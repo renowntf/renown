@@ -1,25 +1,21 @@
 "use client";
 
 // The portal's overlays that only open on demand (renown-portal.tsx): the
-// system menu, the Duck Pass dialog and the screen while TF2 opens. Each is
-// its own chunk, so the first view does not load them; the browser fetches
+// system menu and the screen while TF2 opens. Each is its own chunk, so the first view does not load them; the browser fetches
 // them in a quiet moment after the page loads, so opening one never waits.
 
 import dynamic from "next/dynamic";
 
 const loadSystemMenu = () =>
 	import("./system-menu").then((module) => module.SystemMenu);
-const loadDuckPass = () =>
-	import("../portal/pass-dialog").then((module) => module.DuckPassDialog);
 const loadLaunch = () =>
 	import("./launch-overlay").then((module) => module.LaunchOverlay);
 
 export const SystemMenu = dynamic(loadSystemMenu, { ssr: false });
-export const DuckPassDialog = dynamic(loadDuckPass, { ssr: false });
 export const LaunchOverlay = dynamic(loadLaunch, { ssr: false });
 
 function warm(): void {
-	for (const load of [loadSystemMenu, loadDuckPass, loadLaunch]) {
+	for (const load of [loadSystemMenu, loadLaunch]) {
 		load().catch(() => undefined);
 	}
 }

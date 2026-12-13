@@ -144,8 +144,15 @@ void AnnounceRenownPlaylistWave()
 
 // ---- Commands ----------------------------------------------------------------
 
+// In game !playlist opens the same Playlist screen as !renown > Playlist;
+// the server console and RCON still get the text summary.
 public Action CommandRenownPlaylistInfo(int client, int args)
 {
+    if (IsRenownPlayer(client))
+    {
+        ShowRenownPlaylistPanel(client);
+        return Plugin_Handled;
+    }
     PrintRenownPlaylistSummary(client, true);
     return Plugin_Handled;
 }

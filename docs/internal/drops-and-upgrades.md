@@ -33,12 +33,11 @@ the entity with one SQLite drop record and a picker-only touch path. The player
 who picks it up is told exactly which class/weapon token and quality was
 secured; damage, proximity, and team membership do not grant it retroactively.
 
-## Stars and ducks
+## Stars
 
 Missions and individual waves have five-star records. Time thresholds are
 Mission/map and wave specific; the fastest valid outcome gets five stars.
-Stars become ducks for the earned-only Duck Season Pass, whose high rewards can
-include Elite token choices. The paid shop never grants a token or upgrades a
+Stars pay XP, and all XP fills the season pass. The paid shop never grants a token or upgrades a
 combat stat.
 
 ## Spells and skeletons

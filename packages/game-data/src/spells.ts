@@ -125,4 +125,4 @@ export const SPELL_SHOP_ITEMS: readonly SpellShopItem[] = [
  * plugin's !renown menu, item "Free armory" (menu.inc). The Store says it in
  * this one line; tests/spell-shop-plugin.test.ts checks it against the menu.
  */
-export const SPELL_SHOP_IN_GAME_LINE = "Buy in game: !renown > Free armory";
+export const SPELL_SHOP_IN_GAME_LINE = "Buy in game: !armory";

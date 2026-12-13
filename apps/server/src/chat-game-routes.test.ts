@@ -123,6 +123,7 @@ describe("Chat game bridge: who may", () => {
 			{ text: 5 },
 			{ role: "admin" },
 			{ source: { kind: "web" } },
+			{ local: false },
 		]) {
 			const { response } = await gameSay("hello", overrides);
 			expect(`${JSON.stringify(overrides)} ${response.status}`).toBe(
@@ -368,6 +369,23 @@ describe("Chat game bridge: the held request", () => {
 		expect(page.lines.map((entry) => entry.text)).toEqual(["hello servers"]);
 		expect(page.last).toBe(line.id);
 		expect(heldChatPolls()).toBe(0);
+	});
+
+	test("a merc's match chat shows on the site, and no other server prints it", async () => {
+		chatGameTuning.holdMs = 30;
+		const after = await startId(OTHER);
+		const { data, response } = await gameSay("nice shot", { local: true });
+		expect(response.status).toBe(201);
+		const id = (data.line as { id: string }).id;
+		expect((await history()).lines.at(-1)).toMatchObject({
+			id,
+			source: { kind: "server", local: true, serverId: SERVER },
+			text: "nice shot",
+		});
+		const page = (await (
+			await poll(`serverId=${OTHER}&after=${after}`)
+		).json()) as GamePage;
+		expect(page).toEqual({ last: id, lines: [] });
 	});
 
 	test("a held request answers empty after the hold time, and is let go", async () => {

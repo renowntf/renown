@@ -35,7 +35,6 @@ export function resolveAdminConfig(
 			config?.enabledMapIds ?? base.enabledMapIds,
 			config?.enabledMissionIds ?? base.enabledMissionIds
 		),
-		duckPassRewards: config?.duckPassRewards ?? base.duckPassRewards,
 		enabledAotRouteIds: config?.enabledAotRouteIds ?? base.enabledAotRouteIds,
 		enabledMapIds: config?.enabledMapIds ?? base.enabledMapIds,
 		enabledMissionIds: config?.enabledMissionIds ?? base.enabledMissionIds,

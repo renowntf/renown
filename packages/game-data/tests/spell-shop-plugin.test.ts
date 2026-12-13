@@ -14,9 +14,11 @@ const menu = pluginSource("menu.inc");
 const shop = pluginSource("spellshop.inc");
 const ui = pluginSource("ui.inc");
 
-const ARMORY_ITEM = /menu\.AddItem\("armory", "([^"]+)"\);/;
+const ARMORY_ITEM =
+	/AddRenownScreenItem\(menu, RenownScreen_Armory, "([^"]+)"\);/;
 const ARMORY_OPENS_SHOP =
-	/StrEqual\(info, "armory"\)\)\s*\{\s*ShowRenownArmoryMenu\(client, 0\);/;
+	/case RenownScreen_Armory: ShowRenownArmoryMenu\(client, 0\);/;
+const ARMORY_WORDS = /"(armory\|[^"]*)"/;
 
 describe("the plugin's spell shop matches SPELL_SHOP_ITEMS", () => {
 	test("one plugin slot per item", () => {
@@ -44,17 +46,15 @@ describe("the plugin's spell shop matches SPELL_SHOP_ITEMS", () => {
 	});
 });
 
-describe("the Store's in-game line names the plugin's menu", () => {
-	test("!renown opens the menu that has the Free armory item", () => {
-		expect(ui).toContain('RegConsoleCmd("sm_renown", CommandRenownMenu');
-		const armory = menu.match(ARMORY_ITEM);
-		expect(armory?.[1]).toBe("Free armory");
-		expect(SPELL_SHOP_IN_GAME_LINE).toBe(
-			`Buy in game: !renown > ${armory?.[1]}`
-		);
+describe("the Store's in-game line names the plugin's command", () => {
+	test("!armory opens the menu's Free armory item", () => {
+		expect(ui).toContain('RegConsoleCmd("sm_armory", CommandRenownScreen');
+		expect(menu.match(ARMORY_WORDS)?.[1]?.split("|")).toContain("armory");
+		expect(menu.match(ARMORY_ITEM)?.[1]).toBe("Free armory");
+		expect(SPELL_SHOP_IN_GAME_LINE).toBe("Buy in game: !armory");
 	});
 
-	test("the Free armory item opens the spell shop", () => {
+	test("the Free armory screen opens the spell shop", () => {
 		expect(menu).toMatch(ARMORY_OPENS_SHOP);
 	});
 });

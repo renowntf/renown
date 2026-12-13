@@ -145,7 +145,7 @@ button.bp-cell:hover {
 		scale: 1.18;
 	}
 
-	/* Small ones: class emblems on the picker, ducks and shards in the header. */
+	/* Small ones: class emblems on the picker, shards in the header. */
 	.rn-picks button:hover img,
 	.rn-purse > :hover img {
 		rotate: -14deg;

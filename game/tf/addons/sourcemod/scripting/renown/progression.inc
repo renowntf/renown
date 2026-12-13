@@ -250,6 +250,9 @@ void FlushRenownXpNotice(int client)
     }
 }
 
+// A teammate's pickup: real XP like any other, so it fills the career, the
+// season and the season pass. The two support counters only keep the record
+// of how much of it came from teammates.
 void AddTeamSupportXp(int client, int credits)
 {
     if (!IsRenownPlayer(client) || credits <= 0)
@@ -258,6 +261,7 @@ void AddTeamSupportXp(int client, int credits)
     }
     AddCookieInt(client, g_CookieTeamSupportXp, credits);
     AddCookieInt(client, g_CookieTeamSupportSeasonXp, credits);
+    GrantRenownXp(client, credits);
 }
 
 void EnsureWeeklyBoostPeriod(int client)

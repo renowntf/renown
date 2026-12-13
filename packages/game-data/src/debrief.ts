@@ -5,13 +5,13 @@
 // The game server works the numbers out; the API stores them with the run and
 // sends them as `debrief` next to `run` and `stats` on GET /api/renown/match.
 // The site only shows them. Everything a player earns here is in-game: XP,
-// tokens, spell tokens, Spell Shards and ducks. None of it is ever sold.
+// tokens, spell tokens and Spell Shards. None of it is ever sold.
 
 import type { MvmMissionDifficulty } from "./mvm-missions";
 import { type HeadBanked, parseHeadSack } from "./robot-heads";
 import { parseTradeItemId } from "./trading/stacks";
 
-export type DebriefDropKind = "token" | "spell" | "shards" | "ducks";
+export type DebriefDropKind = "token" | "spell" | "shards";
 
 /** Why a merc got a drop: the run itself, the completion bonus, or a goal. */
 export type DebriefDropSource = "run" | "completion" | "goal";
@@ -22,7 +22,7 @@ export interface DebriefDrop {
 	goalId: string | null;
 	/**
 	 * A token's trade item id (`token:class:elite:medic`) or a spell id
-	 * (`meteor_shower`). Null for Spell Shards and ducks.
+	 * (`meteor_shower`). Null for Spell Shards.
 	 */
 	itemId: string | null;
 	kind: DebriefDropKind;
@@ -113,12 +113,7 @@ const DIFFICULTIES: readonly MvmMissionDifficulty[] = [
 	"expert",
 	"nightmare",
 ];
-const DROP_KINDS: readonly DebriefDropKind[] = [
-	"token",
-	"spell",
-	"shards",
-	"ducks",
-];
+const DROP_KINDS: readonly DebriefDropKind[] = ["token", "spell", "shards"];
 const DROP_SOURCES: readonly DebriefDropSource[] = [
 	"run",
 	"completion",

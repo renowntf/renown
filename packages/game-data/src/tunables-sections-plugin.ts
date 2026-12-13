@@ -20,9 +20,9 @@ import type { TunableSection } from "./tunables-fields";
  * g_RenownDefaultAdverts). {alchemy} and {portal} are its placeholders. */
 const PLUGIN_ADVERT_LINES: readonly string[] = [
 	"Host your own TF2 server: {value}{alchemy}{reset}",
-	"Your career, contracts and tokens carry over. Type {value}!renown{reset} for the menu.",
-	"Every credit you pick up is XP. See what counts on this map in {value}!renown{reset} > Contracts.",
-	"Every record, board and season ranking: {value}{portal}/records{reset}. Type {value}!rank{reset} for your place.",
+	"Your career, contracts and tokens carry over. Type {cmd}!renown{reset} for the menu.",
+	"Every credit you pick up is XP. See what counts on this map in {cmd}!contracts{reset}",
+	"Every record, board and season ranking: {value}{portal}/records{reset}. Type {cmd}!rank{reset} for your place.",
 ];
 
 /**

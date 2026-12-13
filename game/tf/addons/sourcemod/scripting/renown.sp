@@ -80,6 +80,7 @@
 #include "renown/run_objective.inc"
 #include "renown/run_outcome.inc"
 #include "renown/raid.inc"
+#include "renown/last_robots.inc"
 #include "renown/robots.inc"
 // Weapon mastery: the roster's item indexes (generated) and the counts.
 #include "renown/weapons_table.inc"
@@ -233,6 +234,7 @@ public void OnPluginStart()
     InitRenownChaos();
     InitRenownGauntlet();
     InitRenownHeads();
+    InitRenownLastRobots();
     InitRenownVersion();
 #if defined RENOWN_TESTS
     InitRenownTests();
@@ -374,6 +376,7 @@ public void OnClientDisconnect(int client)
     g_RenownX10Applied[client] = false;
     ResetRenownInboundClient(client);
     ResetRenownAutoReadyClient(client);
+    ResetRenownLastRobotsClient(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);
     RenownInvasionClientDisconnect(client);
@@ -387,6 +390,11 @@ public void OnClientDisconnect(int client)
         }
         else
         {
+            if (g_RunActive)
+            {
+                // Mid-run: the heads so far go with this last sync.
+                BankRenownLeavingHeadSack(client);
+            }
             SavePlayerState(client);
             SyncPlayer(client);
         }
@@ -398,8 +406,8 @@ public void OnClientDisconnect(int client)
     SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     // A haul that was not extracted leaves with the merc.
     ResetRenownHaul(client);
-    // So does the sack of robot heads: leaving the run loses it. A closed
-    // sack still waiting for the API went with the sync above.
+    // The robot heads went with the sync above, banked as they leave
+    // (heads_sack.inc).
     ResetRenownHeadClient(client);
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;

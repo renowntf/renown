@@ -127,8 +127,8 @@ option `generate_aot_popfiles` adds the shared templates.
   offered through the Mission or Expedition queue, not a separate public mode.
 
 MvM credits remain normal physical money drops. The picker gets 100% of the
-credit value as XP and `creditsCollected`; living teammates get separate 10%
-support XP. Token drops are generic, tiered class/weapon pickups and are
+credit value as XP and `creditsCollected`; living teammates get 10% of it as
+XP too. Token drops are generic, tiered class/weapon pickups and are
 picker-only. Australium Bars never come from play and are premium shop
 currency only.
 
@@ -195,6 +195,7 @@ open (`GET .../server-chat/poll`), and are printed as
 | --- | --- | --- |
 | `!g <message>`, `!global <message>` | | Write in the global chat. |
 | `renown_global_chat` | `1` | Global chat on this server (1/0). |
+| `renown_global_chat_relay` | `1` | Players' public chat here also shows in the site's global chat, not on other servers (1/0). |
 
 It needs REST in Pawn, `renown_sync_url`, `renown_sync_token` and
 `renown_server_id`. Nothing is asked while no human is connected. See

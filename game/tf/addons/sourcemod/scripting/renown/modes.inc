@@ -177,6 +177,7 @@ void CreateRenownTimers()
     if (g_SpellTimer == null) g_SpellTimer = CreateTimer(75.0, Timer_RenownSpellPickup, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_SkeletonTimer == null) g_SkeletonTimer = CreateTimer(45.0, Timer_RenownSkeletonSpawn, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_RandomEventTimer == null) g_RandomEventTimer = CreateTimer(5.0, Timer_RandomBonusEvent, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    StartRenownLastRobotsTimer();
     StartRenownVppAdsTimer();
 }
 
@@ -199,6 +200,7 @@ void ResetRenownMapTimerHandles()
     g_SpellTimer = null;
     g_SkeletonTimer = null;
     g_RandomEventTimer = null;
+    ForgetRenownLastRobotsTimer();
 }
 
 void KillRenownModeTimers()
@@ -271,6 +273,7 @@ void KillRenownModeTimers()
         KillTimer(g_RandomEventTimer);
         g_RandomEventTimer = null;
     }
+    StopRenownLastRobotsTimer();
     StopRenownVppAdsTimer();
 }
 

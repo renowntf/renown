@@ -6,6 +6,11 @@
 // TF2 ships no Smissmas or summer menu music, so those seasons play the menu
 // themes with their one seasonal piece mixed in. Halloween has its own menu
 // music, and plays only that, as TF2 does during Scream Fortress.
+//
+// The ConTracker has its own music, as in the game: while its screen is on,
+// it plays TF2's tracks through the device's little speaker (the game's
+// CYOA.MenuMusic, the "_tv" cuts of the soundtrack) in place of the menu
+// music.
 
 import type { SeasonalThemeId } from "@renown/game-data";
 
@@ -26,6 +31,24 @@ const MENU_THEMES: readonly MusicTrack[] = [
 	{ id: "menu-soldier", title: "Soldier menu theme" },
 	{ id: "menu-upgrade", title: "Upgrade Station" },
 ];
+
+/** Where the music is playing: the menus, or the ConTracker's speaker. */
+export type MusicPlace = "contracker" | "menu";
+
+const CONTRACKER_TRACKS: readonly MusicTrack[] = [
+	["drunken-pipe-bomb", "Drunken Pipe Bomb"],
+	["faster-than-a-speeding-bullet", "Faster Than a Speeding Bullet"],
+	["intruder-alert", "Intruder Alert"],
+	["medic", "MEDIC!"],
+	["more-gun", "More Gun"],
+	["more-gun-2", "More Gun (second cut)"],
+	["playing-with-danger", "Playing with Danger"],
+	["right-behind-you", "Right Behind You"],
+	["team-fortress-2", "Team Fortress 2"],
+].map(([id, title]) => ({
+	id: `contracker-${id}`,
+	title: `ConTracker radio: ${title}`,
+}));
 
 /** Each theme's own pieces, and how often one of them plays. */
 const SEASONAL: Record<
@@ -61,6 +84,7 @@ export const MUSIC_BASE_URL = "/assets/music/";
 export const ALL_TRACKS: readonly MusicTrack[] = [
 	...MENU_THEMES,
 	...Object.values(SEASONAL).flatMap((season) => season.tracks),
+	...CONTRACKER_TRACKS,
 ];
 
 export function trackUrl(track: MusicTrack): string {
@@ -77,6 +101,19 @@ export function trackFitsTheme(
 		season.tracks.some((own) => own.id === track.id) ||
 		(!season.only && MENU_THEMES.some((menu) => menu.id === track.id))
 	);
+}
+
+/** Whether a track belongs where the music is playing now. The ConTracker
+ * plays only its own radio, whatever the season. */
+export function trackFitsPlace(
+	track: MusicTrack,
+	theme: SeasonalThemeId,
+	place: MusicPlace
+): boolean {
+	if (place === "contracker") {
+		return CONTRACKER_TRACKS.some((own) => own.id === track.id);
+	}
+	return trackFitsTheme(track, theme);
 }
 
 function pickFrom(
@@ -97,13 +134,18 @@ export const RECENT_LIMIT = 12;
 
 /**
  * The next track for a theme: a seasonal piece at the season's share, else a
- * menu theme, never one of the recent ones while others are left.
+ * menu theme, never one of the recent ones while others are left. On the
+ * ConTracker, one of its radio tracks.
  */
 export function pickTrack(
 	theme: SeasonalThemeId,
 	recent: readonly string[],
-	random: () => number = Math.random
+	random: () => number = Math.random,
+	place: MusicPlace = "menu"
 ): MusicTrack {
+	if (place === "contracker") {
+		return pickFrom(CONTRACKER_TRACKS, recent, random);
+	}
 	const season = SEASONAL[theme];
 	if (season.only) {
 		return pickFrom(season.tracks, recent, random);

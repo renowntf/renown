@@ -104,7 +104,7 @@ export function emptyWords(
 	}
 	if (filter === "heads" && !searching) {
 		return {
-			hint: "Robots drop their heads now and then. Grab one before it fades. It comes home when the run ends with you still in it; leave early and that run's heads are lost.",
+			hint: "Robots drop their heads now and then. Grab one before it fades. It comes home when the run ends, or when you leave it.",
 			title: "No heads yet",
 		};
 	}

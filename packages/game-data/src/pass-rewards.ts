@@ -1,4 +1,4 @@
-// The Duck Pass ladder and the season's free and premium reward track.
+// The season's free and premium reward track.
 // Every reward is cosmetic.
 
 import type { CosmeticItem } from "./cosmetics/types";
@@ -8,13 +8,6 @@ import {
 	type SeasonConfig,
 } from "./season-config";
 import { premiumColumnOf } from "./season-pass";
-
-export interface DuckPassReward {
-	ducksRequired: number;
-	elite: boolean;
-	level: number;
-	reward: string;
-}
 
 export type PassRewardKind =
 	| "aura"
@@ -82,30 +75,6 @@ export function shownCosmeticCatalog(
 		? catalog.filter((item) => !premiumPassItem(item))
 		: catalog;
 }
-
-export const DUCK_PASS_REWARDS: readonly DuckPassReward[] = [
-	{ ducksRequired: 5, elite: false, level: 1, reward: "Duckling title" },
-	{
-		ducksRequired: 15,
-		elite: true,
-		level: 2,
-		reward: "Elite Freelance weapon token",
-	},
-	{ ducksRequired: 30, elite: false, level: 3, reward: "Golden quack badge" },
-	{
-		ducksRequired: 50,
-		elite: true,
-		level: 4,
-		reward: "Elite Commando class token",
-	},
-	{ ducksRequired: 75, elite: false, level: 5, reward: "Five-star banner" },
-	{
-		ducksRequired: 105,
-		elite: true,
-		level: 6,
-		reward: "Elite weapon token choice",
-	},
-];
 
 const PASS_REWARD_CATALOG: readonly {
 	free: string;

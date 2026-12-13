@@ -39,6 +39,7 @@ const SHEETS: [file: string, selector: string, property: string][] = [
 	["lobby-today.css", ".lb-orders", "max-height"],
 	["lobby-taunts.css", ".lb-shop", "max-height"],
 	["chat/panel.css", ".ch-panel", "height"],
+	["mode-help.css", ".mh-card", "max-height"],
 ];
 
 describe("drawers and bottom sheets on a phone", () => {

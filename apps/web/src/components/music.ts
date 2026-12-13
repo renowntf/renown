@@ -2,7 +2,9 @@
 
 // The menu music player: one track at a time, picked at random for the
 // season's theme (music-tracks.ts), through the Music channel of the site's
-// mixer (sound.ts), so the Music and Master sliders set it.
+// mixer (sound.ts), so the Music and Master sliders set it. While the
+// ConTracker's screen is on, it plays the ConTracker's own radio instead, as
+// the game does, and goes back to the menu music when the screen goes off.
 //
 // It starts with the visitor's first click or key press, as the sounds do.
 // It stops while the tab is hidden, while TF2 opens from the site, once the
@@ -14,10 +16,11 @@ import type { SeasonalThemeId } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
 import {
+	type MusicPlace,
 	type MusicTrack,
 	pickTrack,
 	RECENT_LIMIT,
-	trackFitsTheme,
+	trackFitsPlace,
 	trackUrl,
 } from "./music-tracks";
 import { musicOutput, unlockSound } from "./sound";
@@ -37,6 +40,7 @@ export interface MusicNow {
 
 let now: MusicNow = { playing: false, track: null };
 let theme: SeasonalThemeId = "foundry";
+let place: MusicPlace = "menu";
 let allowed = false;
 const holds = new Set<MusicHold>();
 let failures = 0;
@@ -44,6 +48,7 @@ let failures = 0;
 let element: HTMLAudioElement | null = null;
 let fader: GainNode | null = null;
 let stopTimer: number | undefined;
+let swapTimer: number | undefined;
 
 const listeners = new Set<() => void>();
 
@@ -68,6 +73,11 @@ function readRecent(): string[] {
 	} catch {
 		return [];
 	}
+}
+
+/** The next track for the theme and the place. */
+function nextTrack(): MusicTrack {
+	return pickTrack(theme, readRecent(), Math.random, place);
 }
 
 function remember(track: MusicTrack) {
@@ -107,7 +117,7 @@ function player(): { audio: HTMLAudioElement; gain: GainNode } | null {
 	audio.addEventListener("ended", () => {
 		failures = 0;
 		if (wanted()) {
-			startTrack(pickTrack(theme, readRecent()));
+			startTrack(nextTrack());
 		} else {
 			publish({ playing: false, track: null });
 		}
@@ -118,7 +128,7 @@ function player(): { audio: HTMLAudioElement; gain: GainNode } | null {
 	audio.addEventListener("error", () => {
 		failures += 1;
 		if (failures < MAX_FAILURES && wanted()) {
-			startTrack(pickTrack(theme, readRecent()));
+			startTrack(nextTrack());
 		} else {
 			publish({ playing: false, track: now.track });
 		}
@@ -146,6 +156,7 @@ function startTrack(track: MusicTrack) {
 	}
 	window.clearTimeout(stopTimer);
 	remember(track);
+	window.clearTimeout(swapTimer);
 	parts.audio.src = trackUrl(track);
 	parts.gain.gain.value = 0;
 	publish({ playing: true, track });
@@ -164,8 +175,8 @@ function resume() {
 		return;
 	}
 	const { track } = now;
-	if (!(track && trackFitsTheme(track, theme)) || parts.audio.ended) {
-		startTrack(pickTrack(theme, readRecent()));
+	if (!(track && trackFitsPlace(track, theme, place)) || parts.audio.ended) {
+		startTrack(nextTrack());
 		return;
 	}
 	window.clearTimeout(stopTimer);
@@ -218,9 +229,30 @@ export function setMusicTheme(next: SeasonalThemeId) {
 		return;
 	}
 	theme = next;
-	if (now.track && !trackFitsTheme(now.track, theme) && now.playing) {
-		startTrack(pickTrack(theme, readRecent()));
+	if (now.track && !trackFitsPlace(now.track, theme, place) && now.playing) {
+		startTrack(nextTrack());
 	}
+}
+
+/** The menus or the ConTracker. Moving between them fades the track out and
+ * the other place's music in; a paused player picks the right one when it
+ * starts again. */
+export function setMusicPlace(next: MusicPlace) {
+	if (next === place) {
+		return;
+	}
+	place = next;
+	const parts = element && fader ? { audio: element, gain: fader } : null;
+	if (!(parts && now.playing)) {
+		return;
+	}
+	fadeTo(parts.gain, 0);
+	window.clearTimeout(swapTimer);
+	swapTimer = window.setTimeout(() => {
+		if (wanted()) {
+			startTrack(nextTrack());
+		}
+	}, FADE_S * 1000);
 }
 
 /** Holds the music for a reason, or lets that reason go. */
@@ -237,7 +269,7 @@ export function holdMusic(reason: MusicHold, held: boolean) {
 export function skipMusic() {
 	failures = 0;
 	if (wanted()) {
-		startTrack(pickTrack(theme, readRecent()));
+		startTrack(nextTrack());
 	}
 }
 

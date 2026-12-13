@@ -11,6 +11,12 @@ public Action Timer_RenownSync(Handle timer)
 {
     for (int client = 1; client <= MaxClients; client++)
     {
+        // A merc whose saved state did not load as they joined loads it now,
+        // so their play is still saved and synced.
+        if (IsRenownPlayer(client) && !g_StateLoaded[client] && AreClientCookiesCached(client))
+        {
+            LoadPlayerState(client);
+        }
         if (IsRenownPlayer(client) && g_StateLoaded[client])
         {
             SavePlayerState(client);

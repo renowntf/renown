@@ -64,6 +64,10 @@
 	--world: linear-gradient(#232323, #1b1b1b);
 }
 
+.s0-part[data-world="storm"] {
+	--world: radial-gradient(60% 60% at 50% 45%, #1f2333, #131520 75%);
+}
+
 .s0-part[data-world="moss"] {
 	--world: linear-gradient(#16261c, #122017);
 }

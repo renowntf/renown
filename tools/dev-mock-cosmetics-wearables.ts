@@ -109,8 +109,6 @@ const MEDAL_TITLES = [
 ];
 const FEAT_TITLES: [string, string, CosmeticQuality, string?][] = [
 	["Extraction Specialist", "Bank 10 extractions", "unique"],
-	["Duckling", "Duck Pass", "unique"],
-	["Duck Lord", "Duck Pass, last level", "unique"],
 	["Mission Control", "Season pass", "unique"],
 	["Five-Star General", "Every mission at 5 stars", "strange"],
 	[

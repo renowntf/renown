@@ -122,7 +122,7 @@ export const STAT_CATALOG: readonly StatDefinition[] = [
 	stat("canteensUsed", "Canteens used", "economy", "canteens", "player_used_powerup_bottle"),
 	stat("buybacks", "Buybacks", "economy", "buybacks", "player_buyback"),
 	stat("buybackCredits", "Credits spent on buybacks", "economy", "credits", "player_buyback cost"),
-	stat("ducksEarned", "Ducks earned", "economy", "ducks", "Run stars"),
+	stat("ducksEarned", "Stars earned", "economy", "stars", "Run stars"),
 	stat("extractions", "Extractions", "economy", "extractions", "Expedition extractions"),
 	stat("haulBanked", "Haul banked", "economy", "XP", "Expedition hauls taken out"),
 	stat("bestHaul", "Best haul", "economy", "XP", "Largest haul taken out at once", { kind: "best" }),

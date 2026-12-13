@@ -18,14 +18,14 @@ void ShowRenownSpellsMenu(int client, int firstItem)
     GetClientCookie(client, g_CookieEquippedSpell, equipped, sizeof(equipped));
     int equippedSpell = FindRenownSpell(equipped);
     Menu menu = new Menu(RenownSpellsMenuHandler);
-    menu.SetTitle("Spells\nSpells work in Expeditions only.\nOne spell type can be equipped at a time.\nEquipped: %s\n ", equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
+    menu.SetTitle("Spells\nEquipped: %s. One at a time, Expeditions only\n ", equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
     char display[64];
     for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
     {
         int tokens = GetCookieInt(client, g_CookieSpellTokens[spell]);
         if (spell == equippedSpell)
         {
-            FormatEx(display, sizeof(display), "%s x%d (equipped)", g_RenownSpellLabels[spell], tokens);
+            FormatEx(display, sizeof(display), "%s x%d  Equipped", g_RenownSpellLabels[spell], tokens);
         }
         else
         {
@@ -97,7 +97,7 @@ void ShowRenownArmoryMenu(int client, int firstItem)
     }
     int shards = GetRenownSpellShards(client);
     Menu menu = new Menu(RenownArmoryMenuHandler);
-    menu.SetTitle("Free armory\nSpell Shards: %d\nEach imprint is bought once and stays on its slot.\n ", shards);
+    menu.SetTitle("Free armory\n%d Spell Shards. Each imprint is yours for good\n ", shards);
     char info[8], display[96];
     for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
     {
@@ -105,7 +105,7 @@ void ShowRenownArmoryMenu(int client, int firstItem)
         bool owned = GetCookieInt(client, g_CookieSpellShopOwned[item]) > 0;
         if (owned)
         {
-            FormatEx(display, sizeof(display), "%s (owned)", g_RenownShopLabels[item]);
+            FormatEx(display, sizeof(display), "%s  Owned", g_RenownShopLabels[item]);
         }
         else
         {
@@ -170,7 +170,7 @@ void ShowRenownArmorySlotMenu(int client, int shopItem)
         return;
     }
     Menu menu = new Menu(RenownArmorySlotMenuHandler);
-    menu.SetTitle("%s\nCosts %d Spell Shards. You have %d.\nPick the weapon slot.\n ", g_RenownShopLabels[shopItem], g_RenownShopCosts[shopItem], GetRenownSpellShards(client));
+    menu.SetTitle("%s\n%d Spell Shards, you have %d. Pick a weapon slot\n ", g_RenownShopLabels[shopItem], g_RenownShopCosts[shopItem], GetRenownSpellShards(client));
     char info[16], display[96], attribute[64];
     bool meleeOnly = shopItem == RENOWN_MAX_SPELL_SHOP_ITEMS - 1;
     for (int slot = 0; slot < 3; slot++)
@@ -180,7 +180,7 @@ void ShowRenownArmorySlotMenu(int client, int shopItem)
         int current = FindRenownShopItemByAttribute(attribute);
         if (current != -1)
         {
-            FormatEx(display, sizeof(display), "%s (replaces %s)", g_RenownSlotNames[slot], g_RenownShopLabels[current]);
+            FormatEx(display, sizeof(display), "%s  Replaces %s", g_RenownSlotNames[slot], g_RenownShopLabels[current]);
         }
         else
         {

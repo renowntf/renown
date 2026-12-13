@@ -224,8 +224,8 @@ void AwardRenownCredits(int picker, int currency)
         return;
     }
 
-    // MvM credit XP is picker-only. Teammates receive a separate 10% support XP
-    // record, while the creditsCollected stat remains exclusive to the picker.
+    // The picker gets the credits as XP. Living teammates get 10% of it as XP
+    // too (AddTeamSupportXp); the creditsCollected stat stays the picker's.
     AddStat(picker, Stat_CreditsCollected, currency);
     // Before the XP, so the XP hint already shows the new haul.
     RenownTrace("credits", "client=%d credits=%d", picker, currency);

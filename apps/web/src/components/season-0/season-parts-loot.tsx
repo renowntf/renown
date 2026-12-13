@@ -21,14 +21,14 @@ const BAR_PAYS: readonly (readonly [string, number])[] = [
 	["A 5-star clear", BAR_EARNINGS.fiveStarClear],
 ];
 
-/** Part 6: tokens, crafting and spells. */
+/** Part 7: tokens, crafting and spells. */
 export function LoadoutPart() {
 	return (
 		<Part
 			id="loadout"
 			kicker="Robots drop tokens. Tokens make your merc stronger, for good."
 			mark="upgraded"
-			number={6}
+			number={7}
 			title="The loadout, upgraded"
 			world="steel"
 		>
@@ -59,14 +59,14 @@ export function LoadoutPart() {
 	);
 }
 
-/** Part 7: the debrief, with the crate demo. */
+/** Part 8: the debrief, with the crate demo. */
 export function DebriefPart() {
 	return (
 		<Part
 			id="debrief"
 			kicker="Mission complete. Now open the crates."
 			mark="Loot"
-			number={7}
+			number={8}
 			title="Loot for the whole squad"
 			world="night"
 		>
@@ -82,14 +82,14 @@ export function DebriefPart() {
 	);
 }
 
-/** Part 8: the Collector's Book. */
+/** Part 9: the Collector's Book. */
 export function CollectPart() {
 	return (
 		<Part
 			id="book"
 			kicker="A place for everything you earn."
 			mark="Book"
-			number={8}
+			number={9}
 			title="Collect them all"
 			world="olive"
 		>
@@ -122,14 +122,14 @@ export function CollectPart() {
 	);
 }
 
-/** Part 9: Australium bars, earned and never bought. */
+/** Part 10: Australium bars, earned and never bought. */
 export function EarnedPart() {
 	return (
 		<Part
 			id="earned"
 			kicker="No store full of shortcuts. No real money. Just Australium bars."
 			mark="Earned"
-			number={9}
+			number={10}
 			title="Earned, not bought"
 			world="iron"
 		>
@@ -156,14 +156,14 @@ export function EarnedPart() {
 	);
 }
 
-/** Part 10: community maps and their stamps. */
+/** Part 11: community maps and their stamps. */
 export function CommunityPart() {
 	return (
 		<Part
 			id="community"
 			kicker="The best MvM maps were never Valve's. Now their makers get the credit."
 			mark="stamps"
-			number={10}
+			number={11}
 			title="Community maps and stamps"
 			world="moss"
 		>

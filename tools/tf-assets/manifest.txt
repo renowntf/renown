@@ -255,6 +255,15 @@ d47046ca7eda0556e366623ace3a3f6d6ca8f6894a19a566a4a88f6a14accb61  apps/web/publi
 673c6279a5ad2945d533217d75387b6e09f85d1ecd1395514b91cf4a58b33cde  apps/web/public/assets/maps/workshop/mvm_underworld_rc3.jpg
 3e747ee471c78b0818f670d4a22fb3b88993ebbe6091a736014b52f428c71d4b  apps/web/public/assets/maps/workshop/mvm_waterfront_rc4.jpg
 8a0226044ad057da909d5727fe3700e58f1a3043171c24c076de5b3659dfd13e  apps/web/public/assets/maps/workshop/mvm_yucatan_rc4.jpg
+aa3a93fd4b7b54ca280444cd14547f1da0b90c0abfc99bfa64de1ba12a6307d3  apps/web/public/assets/music/contracker-drunken-pipe-bomb.mp3
+23c391c9f1c78309f7282094b4b8f564e1a6d51416ec250147e2e0cb0bd2140e  apps/web/public/assets/music/contracker-faster-than-a-speeding-bullet.mp3
+d1a6497701ece5faae20cbcc34d8052a8dbee3b51c1c735ec32719e98f186087  apps/web/public/assets/music/contracker-intruder-alert.mp3
+3e8129fd2d8642565399d05e1d3db03691628f6a89c974047646c6918967f27f  apps/web/public/assets/music/contracker-medic.mp3
+5e89a153752c296a2e8daab137934fbe296f160633b6535cedff607b8bd8921c  apps/web/public/assets/music/contracker-more-gun-2.mp3
+02f36536594a45f734036b885a72f6933ee7b15e54f56ece6f63a0a9e25b7598  apps/web/public/assets/music/contracker-more-gun.mp3
+9a9bb9ee4833a4a0989f64bb4156b120031bc6a12595a411479fa42f16a210f9  apps/web/public/assets/music/contracker-playing-with-danger.mp3
+778ca9b99911ec3bb3cb04da354ac0c073ff58a461dbbea3ead5dd3bc48bfc48  apps/web/public/assets/music/contracker-right-behind-you.mp3
+95caea23f3f464ef52b18359762a621f55adf4d985877dc89b4af811aeae3445  apps/web/public/assets/music/contracker-team-fortress-2.mp3
 64f3b88b7734b2897567419e65ee932b616bd34399609da193e2b75514e557b7  apps/web/public/assets/music/halloween-bump.mp3
 b972b2937d9035daae5c23c439976f6b2401eff6fe0a3862c7b70f99408eb753  apps/web/public/assets/music/halloween-carousel.mp3
 d00f306cfc0b5032688d696cbdd0b8e43e7478876222f5f3f9fa19772ebec444  apps/web/public/assets/music/halloween-haunted.mp3
@@ -2911,6 +2920,7 @@ a28a1bd3157533e1a18a1775d1ac711366099b99d080cadce06b063bebbc4100  apps/web/publi
 8b4ef7d7d86f71bae46b41a3359f53f53b3b8a1c1fa133c4f854b69928399164  apps/web/public/assets/sounds/join.mp3
 f00f4d0610c6ece42d1c7dee99a340bb6c05aeaadb011257ad39bc0d733409e0  apps/web/public/assets/sounds/level-up.mp3
 3055d55da05aa1b601ef5c4bfb3de440a9f82060680de620dbefc72afefce6b3  apps/web/public/assets/sounds/locked.mp3
+a795cf4ec6a97b472f3453d0009419e33b8f9723f73b96f9ccc525b1933130d2  apps/web/public/assets/sounds/map-close.mp3
 9135fdfd4ba14c718e8f57f391bd7062afd9a7f29b0a30d06b4e0f672ed16f68  apps/web/public/assets/sounds/map-open.mp3
 e9562645b9b8bd27c506df9a029cdbd192ba694ebb2e1a4d470eaf066b4dee80  apps/web/public/assets/sounds/medal.mp3
 6e99ddffa8460bb4a8503d0bb996012ef8e01bb41025d8a047b778c94746b0ce  apps/web/public/assets/sounds/mvm-smash-rare.mp3

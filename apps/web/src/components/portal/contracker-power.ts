@@ -14,7 +14,12 @@
 // - The Power switch on the bezel turns it off and on again, as the game's
 //   PowerSwitchButton does: off, the picture folds to a line and a dot and
 //   the glass goes black; on, it runs the same power-on as the first time,
-//   without the second click (the switch itself made it).
+//   without the second click (the switch itself made it). Off, it makes the
+//   game's power-down sound (CYOA.MapClose), as it does when the merc leaves
+//   the Contracts tab with the screen on.
+// - While the screen is on, the device plays its own radio (the game's
+//   CYOA.MenuMusic) in place of the menu music; off, the menu music comes
+//   back (music.ts).
 // - Opening a folder or going back flashes the static, as the game does when
 //   it tunes to another region.
 // - Clicking the map where there is no node drops an orange ring at the
@@ -25,6 +30,7 @@
 // With reduced motion none of this moves: the device simply shows, with the
 // burst of static still heard once as it does.
 
+import { setMusicPlace } from "../music";
 import { playSound } from "../sound";
 
 /** When the switch clicks, when the glass has light (the picked node's sheet
@@ -39,6 +45,27 @@ function stillDevice(): boolean {
 		window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
 		typeof IntersectionObserver === "undefined"
 	);
+}
+
+/** The devices with their screen on: while there is one, the music is the
+ * ConTracker's radio. */
+const lit = new Set<HTMLElement>();
+
+function setLit(device: HTMLElement, on: boolean) {
+	if (on) {
+		lit.add(device);
+	} else {
+		lit.delete(device);
+	}
+	setMusicPlace(lit.size > 0 ? "contracker" : "menu");
+}
+
+/** The screen goes dark: the power-down sound, if it was on. */
+function powerDown(device: HTMLElement) {
+	if (lit.has(device)) {
+		playSound("map-close");
+	}
+	setLit(device, false);
 }
 
 /** The power-on still to come for each device, so the switch can cut it. */
@@ -61,6 +88,7 @@ function boot(device: HTMLElement, click: boolean) {
 	const timers = [
 		window.setTimeout(() => {
 			delete device.dataset.glass;
+			setLit(device, true);
 		}, LIT_AT_MS),
 		window.setTimeout(() => {
 			device.dataset.power = "on";
@@ -80,7 +108,8 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 	}
 	if (stillDevice()) {
 		playSound("map-open");
-		return;
+		setLit(device, true);
+		return () => powerDown(device);
 	}
 	device.dataset.power = "wait";
 	device.dataset.glass = "dark";
@@ -101,6 +130,7 @@ export function powerOn(device: HTMLElement | null): (() => void) | undefined {
 	return () => {
 		seen.disconnect();
 		cancelBoot(device);
+		powerDown(device);
 		delete device.dataset.power;
 		delete device.dataset.glass;
 	};
@@ -117,11 +147,13 @@ export function switchPower(control: HTMLElement, on: boolean) {
 	if (!on) {
 		device.dataset.power = "down";
 		delete device.dataset.glass;
+		powerDown(device);
 		return;
 	}
 	if (stillDevice()) {
 		delete device.dataset.power;
 		playSound("map-open");
+		setLit(device, true);
 		return;
 	}
 	boot(device, false);

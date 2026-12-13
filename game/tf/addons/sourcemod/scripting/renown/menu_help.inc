@@ -1,0 +1,210 @@
+#if defined _RENOWN_MENU_HELP_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_MENU_HELP_INCLUDED
+
+// Menu: How it works. A short guide inside the game, so a new merc learns
+// the chat commands, Spell Shards, tokens and spells without the website.
+// Opened from !renown > How it works, !guide or !help. Each topic is a
+// read-only panel whose Back returns to the topic list.
+// Included from menu.inc.
+
+#define RENOWN_HELP_TOPIC_COUNT 6
+
+char g_RenownHelpTopicIds[RENOWN_HELP_TOPIC_COUNT][] = { "modes", "commands", "records", "shards", "tokens", "spells" };
+char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "Missions and Expeditions", "Commands: menus", "Commands: records and chat", "Spell Shards and the Free armory", "Class and weapon tokens", "Spells" };
+
+public Action CommandRenownGuide(int client, int args)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return Plugin_Handled;
+    }
+    ShowRenownHelpMenu(client);
+    return Plugin_Handled;
+}
+
+int FindRenownHelpTopic(const char[] id)
+{
+    for (int topic = 0; topic < RENOWN_HELP_TOPIC_COUNT; topic++)
+    {
+        if (StrEqual(id, g_RenownHelpTopicIds[topic]))
+        {
+            return topic;
+        }
+    }
+    return -1;
+}
+
+void ShowRenownHelpMenu(int client)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    Menu menu = new Menu(RenownHelpMenuHandler);
+    menu.SetTitle("How it works\nPick a topic. renown.tf/docs has the full rules\n ");
+    for (int topic = 0; topic < RENOWN_HELP_TOPIC_COUNT; topic++)
+    {
+        menu.AddItem(g_RenownHelpTopicIds[topic], g_RenownHelpTopicLabels[topic]);
+    }
+    menu.ExitBackButton = true;
+    menu.Display(client, MENU_TIME_FOREVER);
+}
+
+public int RenownHelpMenuHandler(Menu menu, MenuAction action, int client, int item)
+{
+    if (action == MenuAction_End)
+    {
+        delete menu;
+        return 0;
+    }
+    if (action == MenuAction_Cancel)
+    {
+        if (item == MenuCancel_ExitBack && IsRenownPlayer(client))
+        {
+            ShowRenownMainMenu(client);
+        }
+        return 0;
+    }
+    if (action != MenuAction_Select || !IsRenownPlayer(client))
+    {
+        return 0;
+    }
+    char id[16];
+    if (menu.GetItem(item, id, sizeof(id)))
+    {
+        ShowRenownHelpTopic(client, FindRenownHelpTopic(id));
+    }
+    return 0;
+}
+
+// Back on a topic panel returns to the topic list.
+public int RenownHelpPanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+    if (action == MenuAction_Select && key == RENOWN_PANEL_KEY_BACK && IsRenownPlayer(client))
+    {
+        ShowRenownHelpMenu(client);
+    }
+    return 0;
+}
+
+void ShowRenownHelpTopic(int client, int topic)
+{
+    if (!IsRenownPlayer(client) || topic < 0 || topic >= RENOWN_HELP_TOPIC_COUNT)
+    {
+        return;
+    }
+    Panel panel = new Panel();
+    SetRenownPanelHead(panel, g_RenownHelpTopicLabels[topic], "How it works");
+    switch (topic)
+    {
+        case 0: DrawRenownHelpModes(panel);
+        case 1: DrawRenownHelpCommands(panel);
+        case 2: DrawRenownHelpRecordCommands(panel);
+        case 3: DrawRenownHelpShards(panel, client);
+        case 4: DrawRenownHelpTokens(panel, client);
+        case 5: DrawRenownHelpSpells(panel);
+    }
+    DrawRenownPanelFooter(panel);
+    panel.Send(client, RenownHelpPanelHandler, MENU_TIME_FOREVER);
+    delete panel;
+}
+
+void DrawRenownHelpModes(Panel panel)
+{
+    panel.DrawText("Missions: normal MvM waves against the clock.");
+    panel.DrawText("Faster clears earn more stars, and stars are XP.");
+    panel.DrawText("No spells here, so every record is fair.");
+    panel.DrawText(" ");
+    panel.DrawText("Expeditions: endless waves that get harder.");
+    panel.DrawText("Charged robots and spells are on here only.");
+    panel.DrawText("Leave through the Extraction Teleporter to");
+    panel.DrawText("bank your haul of XP.");
+    panel.DrawText(" ");
+    panel.DrawText("Every credit you pick up is XP in every mode.");
+    panel.DrawText("F4 marks you ready for the next wave.");
+}
+
+// Every menu screen has a chat command of its own name, so what a merc
+// reads in the menu is what they type. !renown <name> works too.
+void DrawRenownHelpCommands(Panel panel)
+{
+    panel.DrawText("Type these in chat:");
+    panel.DrawText("!renown  the menu");
+    panel.DrawText("!live  this match       !playlist  modifiers");
+    panel.DrawText("!stats  your career     !contracts  contracts");
+    panel.DrawText("!mastery  class ranks   !tokens  craft tokens");
+    panel.DrawText("!spells  equip a spell  !armory  spend shards");
+    panel.DrawText("!guide  this guide      !site  renown.tf");
+}
+
+void DrawRenownHelpRecordCommands(Panel panel)
+{
+    panel.DrawText("Type these in chat:");
+    panel.DrawText("!wr  record     !top  top 10     !pb  your best");
+    panel.DrawText("!rank  season place     !splits  wave times");
+    panel.DrawText("!heads  robot heads in your sack");
+    panel.DrawText("!robots  robots you met this visit");
+    panel.DrawText("!achievements  your coins");
+    panel.DrawText("!endscreen  last run    !rate  rate the match");
+    panel.DrawText("!hud  run timer on or off");
+    panel.DrawText("!g <text>  chat with every Renown server");
+}
+
+void DrawRenownHelpShards(Panel panel, int client)
+{
+    DrawRenownPanelLine(panel, "You have %d Spell Shards.", GetRenownSpellShards(client));
+    panel.DrawText(" ");
+    panel.DrawText("How to get them:");
+    panel.DrawText("- 5 for every career level you gain");
+    panel.DrawText("- 10 for every season level you gain");
+    DrawRenownPanelLine(panel, "- %d from the crystal a Chaos robot drops", RENOWN_CHAOS_KILL_SHARDS);
+    panel.DrawText("  (the purple ones in Expeditions; first to grab it)");
+    panel.DrawText("- some level rewards on renown.tf");
+    panel.DrawText(" ");
+    panel.DrawText("Spend them in !armory.");
+    panel.DrawText("Each item is bought once and kept for good.");
+    panel.DrawText("They are earned only: shards are never sold.");
+}
+
+void DrawRenownHelpTokens(Panel panel, int client)
+{
+    DrawRenownPanelLine(panel, "You hold %d tokens.", CountPlayerTokens(client));
+    panel.DrawText(" ");
+    panel.DrawText("Robots drop tokens as small gems.");
+    panel.DrawText("Walk over one to take it: only you get it.");
+    panel.DrawText("Class token: for one class, Scout to Spy.");
+    panel.DrawText("Weapon token: primary, secondary or melee.");
+    panel.DrawText(" ");
+    panel.DrawText("Qualities: Freelance, Mercenary, Commando, Elite.");
+    DrawRenownPanelLine(panel, "Craft up in !tokens: %d Freelance make", g_CommandCraftCounts[1]);
+    DrawRenownPanelLine(panel, "1 Mercenary, %d Mercenary 1 Commando, %d Commando 1 Elite.", g_CommandCraftCounts[2], g_CommandCraftCounts[3]);
+    panel.DrawText("Charged robots in Expeditions drop better ones.");
+}
+
+void DrawRenownHelpSpells(Panel panel)
+{
+    panel.DrawText("Spells work in Expeditions only.");
+    panel.DrawText("Spell books appear on the map now and then.");
+    panel.DrawText("Grab one for a token of a random spell.");
+    panel.DrawText(" ");
+    panel.DrawText("Equip one spell type in !spells,");
+    panel.DrawText("then cast it with TF2's spell key (H by default).");
+    panel.DrawText("Spells never hurt you or your team.");
+}
+
+#if defined RENOWN_TESTS
+public void RenownTest_HelpAndArmory()
+{
+    AssertEq("guide topics found", FindRenownHelpTopic("spells"), 5);
+    AssertEq("records commands topic", FindRenownHelpTopic("records"), 2);
+    AssertEq("first guide topic", FindRenownHelpTopic("modes"), 0);
+    AssertEq("unknown guide topic", FindRenownHelpTopic("nope"), -1);
+    int golden = FindRenownShopItemByAttribute("turn to gold on kill");
+    AssertTrue("Golden finish found by its saved id", golden >= 0);
+    AssertTrue("Golden finish sets TF2's turn to gold", golden >= 0 && StrEqual(g_RenownShopTf2Attributes[golden], "turn to gold"));
+    int fireball = FindRenownShopItemByAttribute("spell: fireball");
+    AssertTrue("spell imprint sets no made-up attribute", fireball >= 0 && g_RenownShopTf2Attributes[fireball][0] == '\0');
+}
+#endif

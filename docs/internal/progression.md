@@ -22,7 +22,7 @@ The rules are in `packages/game-data/src/season-schedule.ts`.
 
 Drops use the seven supplied `robotarm_*_gem.mdl` workshop models as representative TF2-style token pickups: iron, bronze, silver, gold, platinum, donator rainbow, and donator. The server precaches them, selects a model from the token quality band, applies a bounded random `modelscale`, and tracks the drop entity server-side. Only its picker receives the token.
 
-## Stars and the Duck pass
+## Stars
 
 **Star times.** Each wave has a par, estimated from the mission's own popfile by `tools/wave-pars.ts` (rules in game-data `wave-pars.ts`, the plugin's copy in `renown/wave_pars.inc`):
 
@@ -32,7 +32,7 @@ The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squ
 
 Expeditions keep their own stars, one per 10 waves of a merc's session, since an endless wave has no par. Gauntlet stars go by depth: one per 5 waves the run cleared, at most 5. Invasion, where the mercs are the robots, keeps fixed wave times (5 stars in 2:00, 4 in 2:30, 3 in 3:00, 2 in 3:45). The pars are estimates from the popfiles, not measured play; run rows keep every wave's time, so the numbers can be tuned against real clears.
 
-Stars become ducks, and ducks advance the earned-only Duck Season Pass. The compact `DUCKS` header balance is this skill-pass currency. The Duck pass can award Elite token choices and premium-looking profile cosmetics, but it is not a paid pass.
+There are no ducks for players any more: the plugin's `ducksEarned` stat and run field still count stars under their old name, so stored data stays valid. Stars pay XP, and every XP (credits, a teammate's 10% share, stars, coins, contracts) goes through `GrantRenownXp`, which fills career, season and the season pass at once.
 
 ## Achievements
 

@@ -30,7 +30,6 @@ import type { TokenInventory } from "./portal/items-view";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
 import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
-import { usePassEscape } from "./portal/pass-escape";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
 import { PostMatchQueue } from "./portal/post-match-queue";
@@ -148,7 +147,6 @@ export default function RenownPortal({
 	// The tokens the game server last reported for this player. They change in
 	// the game, so the portal only shows them.
 	const inventory: TokenInventory = snapshot.profile.tokens ?? {};
-	const [duckPass, setDuckPass] = useState(false);
 	const playlists = usePlaylists(snapshot, now);
 	// The loading screen over the site while TF2 opens.
 	const [launch, closeLaunch] = useLaunch();
@@ -224,7 +222,6 @@ export default function RenownPortal({
 			(offer) => offer.incoming && offer.status === "open"
 		).length ?? 0);
 
-	usePassEscape(duckPass, setDuckPass);
 	function offlineRefusal(): boolean {
 		if (online) {
 			return false;
@@ -263,7 +260,7 @@ export default function RenownPortal({
 	}
 
 	useMenuKeys({
-		enabled: !duckPass && launch === null,
+		enabled: launch === null,
 		lobby,
 		onBack: openHome,
 		onMenu: () => setMenuOpen(true),
@@ -338,7 +335,6 @@ export default function RenownPortal({
 				authPending={authPending}
 				dataAt={dataAt}
 				online={online}
-				onOpenDuckPass={() => setDuckPass(true)}
 				onOpenHome={openHome}
 				onOpenTab={openTab}
 				player={signedInPlayer}
@@ -479,14 +475,6 @@ export default function RenownPortal({
 				tab={tab}
 				watch={hydrated && online}
 			/>
-
-			{duckPass ? (
-				<Lazy.DuckPassDialog
-					authenticated={isAuthenticated}
-					onClose={() => setDuckPass(false)}
-					snapshot={snapshot}
-				/>
-			) : null}
 		</main>
 	);
 	// The Play block on the lobby reads the queue from here.

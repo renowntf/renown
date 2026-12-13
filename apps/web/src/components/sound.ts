@@ -52,6 +52,7 @@ const SOUNDS = {
 	join: ["mp3", 0.34],
 	"level-up": ["mp3", 0.3],
 	locked: ["mp3", 0.7],
+	"map-close": ["mp3", 0.45],
 	"map-open": ["mp3", 0.5],
 	medal: ["mp3", 0.45],
 	// The Mann Up loot screen's crate smashes (run-debrief-mannup.tsx), in

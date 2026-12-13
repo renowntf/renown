@@ -57,7 +57,6 @@ function configFromStored(stored: StoredRenownConfig): RenownAdminConfig {
 			enabledMapIds,
 			enabledMissionIds
 		),
-		duckPassRewards: nonEmptyOr(data.duckPassRewards, defaults.duckPassRewards),
 		enabledAotRouteIds: nonEmptyOr(
 			data.enabledAotRouteIds,
 			defaults.enabledAotRouteIds

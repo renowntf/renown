@@ -107,6 +107,15 @@ bool IsRenownPlayer(int client)
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) >= view_as<int>(TFTeam_Spectator);
 }
 
+// A merc in the server, on a team or not yet. A merc who just joined has no
+// team until they pick one, so IsRenownPlayer still turns them away; their
+// saved state must load then all the same (database.inc LoadPlayerState),
+// or nothing they do is ever saved or synced to the API.
+bool IsRenownMercInServer(int client)
+{
+    return IsRenownPlayer(client) || (client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsFakeClient(client));
+}
+
 int FillAllRenownPlayers(int actors[MAXPLAYERS + 1], int maxActors)
 {
     int count = 0;

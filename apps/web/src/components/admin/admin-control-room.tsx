@@ -68,9 +68,6 @@ export function AdminControlRoom({
 	const [seasonPassText, setSeasonPassText] = useState(() =>
 		pretty(initialConfig.seasonPassRewards)
 	);
-	const [duckPassText, setDuckPassText] = useState(() =>
-		pretty(initialConfig.duckPassRewards)
-	);
 	const [eventText, setEventText] = useState(() =>
 		pretty(initialConfig.featuredEvent)
 	);
@@ -94,7 +91,6 @@ export function AdminControlRoom({
 			const next = {
 				...config,
 				contracts: JSON.parse(contractsText),
-				duckPassRewards: JSON.parse(duckPassText),
 				featuredEvent: JSON.parse(eventText),
 				mapContracts: JSON.parse(mapContractsText),
 				masteryContracts: JSON.parse(masteryContractsText),
@@ -120,7 +116,6 @@ export function AdminControlRoom({
 			setSeasonContractsText(pretty(saved.seasonContracts));
 			setMasteryContractsText(pretty(saved.masteryContracts));
 			setSeasonPassText(pretty(saved.seasonPassRewards));
-			setDuckPassText(pretty(saved.duckPassRewards));
 			setEventText(pretty(saved.featuredEvent));
 			setMessage("Saved. Playlists and contracts use this configuration now.");
 		} catch (error) {
@@ -391,14 +386,6 @@ export function AdminControlRoom({
 								onChange={(event) => setSeasonPassText(event.target.value)}
 								rows={8}
 								value={seasonPassText}
-							/>
-						</label>
-						<label>
-							<span>Duck pass rewards JSON</span>
-							<textarea
-								onChange={(event) => setDuckPassText(event.target.value)}
-								rows={8}
-								value={duckPassText}
 							/>
 						</label>
 						<label>
