@@ -3,7 +3,7 @@
 // The ConTracker's folders on its glass (contracker-pda.tsx), the way the
 // game nests its contract map: ".\root" is a screen of folders, each one the
 // game's stack of orange folders with its name over a white line and what it
-// holds ("Completed", "Available", and "Active" on the one your work is in).
+// holds ("Completed" and "Available"; every contract counts, none is set active).
 // A folder opens a map of its contracts with "<< back" in the corner and the
 // path grown by one, and a folder on that map opens a deeper one, hanging off
 // the chain on a dashed line. A node that is not open yet is grey under a
@@ -24,7 +24,6 @@ import {
 import type { ContractRotation } from "../contract-rotation";
 import {
 	type Folder,
-	folderActive,
 	folderAt,
 	folderCount,
 	folderTree,
@@ -130,13 +129,13 @@ function FolderKey({
 	const { name } = folder;
 	const open = useCallback(() => onOpen(name), [name, onOpen]);
 	const count = folderCount(folder);
-	const active = folderActive(folder);
+	// Every contract counts at once, so no folder is singled out as "Active".
 	return (
 		<button
 			aria-label={`Folder ${folder.name}: ${count.total} contracts`}
-			className={classes("ct-folder", active && "is-active")}
+			className="ct-folder"
 			data-sound="map-open"
-			data-sound-hover={active ? "ping-progress" : "ping-available"}
+			data-sound-hover="ping-available"
 			onClick={open}
 			style={spot ? { left: `${spot.x}%`, top: `${spot.y}%` } : undefined}
 			type="button"
@@ -163,9 +162,6 @@ function FolderKey({
 						<span className="ct-folder__brief"> contracts</span>
 					</span>
 				)}
-				{active ? (
-					<span className="ct-folder__active ct-folder__long">Active</span>
-				) : null}
 			</span>
 		</button>
 	);

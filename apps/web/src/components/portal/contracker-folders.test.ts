@@ -142,7 +142,7 @@ describe("the ConTracker's folders", () => {
 		}
 	});
 
-	test("a visitor sees no progress anywhere, and only rank I open", () => {
+	test("a visitor sees no progress anywhere, and every rank open", () => {
 		const root = folders.folderTree(merc(), false, { done: 0, total: 8 });
 		const all = walk(root).flatMap(({ folder }) => folder.contracts);
 		expect(all.filter((contract) => contract.done)).toEqual([]);
@@ -150,15 +150,16 @@ describe("the ConTracker's folders", () => {
 		const scout = folders.folderAt(root, ["classes", "scout"]);
 		expect(scout?.contracts.map((contract) => contract.locked)).toEqual([
 			false,
-			true,
-			true,
-			true,
-			true,
+			false,
+			false,
+			false,
+			false,
 		]);
 		expect(folders.folderCount(root).completed).toBe(0);
+		expect(folders.folderCount(root).locked).toBe(0);
 	});
 
-	test("a class's ranks open one at a time", () => {
+	test("a class's ranks all count at once", () => {
 		const root = folders.folderTree(merc(), true, POSTED);
 		const classes = folders.folderAt(root, ["classes"]);
 		expect(classes?.folders.map((folder) => folder.name)).toEqual(
@@ -172,46 +173,40 @@ describe("the ConTracker's folders", () => {
 			false,
 			false,
 		]);
+		// Every rank counts at once: none is locked behind the one before it.
 		expect(scout?.contracts.map((contract) => contract.locked)).toEqual([
 			false,
 			false,
 			false,
-			true,
-			true,
+			false,
+			false,
 		]);
-		// Every rank not done counts as available, the locked ones too, so the
-		// folder shows what is still inside it (3 here, not just the open one).
 		expect(scout && folders.folderCount(scout)).toEqual({
 			available: 3,
 			completed: 2,
-			locked: 2,
+			locked: 0,
 			total: 5,
 		});
 		const fresh = folders.folderAt(root, ["classes", "medic"]);
 		expect(fresh && folders.folderCount(fresh)).toEqual({
 			available: 5,
 			completed: 0,
-			locked: 4,
+			locked: 0,
 			total: 5,
 		});
 		expect(classes && folders.folderCount(classes).available).toBe(
 			CLASS_MASTERY.length * 5 - 2
 		);
-		// The rank being worked on is the one the screen opens on, and the
-		// folder it is in is the active one.
+		// The lowest rank not done is the one the screen opens on.
 		const [, , third, , fifth] = scout?.contracts ?? [];
 		expect(third?.progress).toBe(3);
 		expect(scout && folders.nestPick(scout, null)?.id).toBe(third?.id);
 		expect(scout && folders.nestPick(scout, fifth?.id ?? "")?.id).toBe(
 			fifth?.id
 		);
-		expect(scout && folders.folderActive(scout)).toBe(true);
-		expect(classes && folders.folderActive(classes)).toBe(true);
-		const medic = folders.folderAt(root, ["classes", "medic"]);
-		expect(medic && folders.folderActive(medic)).toBe(false);
 	});
 
-	test("today's orders count as posted, and are active while any are", () => {
+	test("today's orders count as posted", () => {
 		const root = folders.folderTree(visitor(), true, POSTED);
 		const orders = folders.folderAt(root, folders.ORDERS_PATH);
 		expect(orders && folders.folderCount(orders)).toEqual({
@@ -220,10 +215,6 @@ describe("the ConTracker's folders", () => {
 			locked: 0,
 			total: 8,
 		});
-		expect(orders && folders.folderActive(orders)).toBe(true);
-		const none = folders.folderTree(visitor(), true, { done: 0, total: 0 });
-		const idle = folders.folderAt(none, folders.ORDERS_PATH);
-		expect(idle && folders.folderActive(idle)).toBe(false);
 	});
 });
 

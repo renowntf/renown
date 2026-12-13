@@ -6,12 +6,13 @@ import {
 	classMasteryXp,
 	DEFAULT_TUNABLES,
 	MASTERY_NEWS_MAX,
-	MASTERY_RANKS,
 	type MasteryClassId,
 	type MasteryContractState,
 	type MasteryStrike,
+	masteryProgressOf,
 	masteryRankKey,
 	masteryRanksHeld,
+	masteryStepsOf,
 	masteryStrike,
 	masteryTitles,
 	parseMasteryContractId,
@@ -123,8 +124,8 @@ async function readRanks(db: Db, steamId: string) {
 }
 
 /**
- * The snapshot with every struck rank kept: a class is never shown below a
- * rank it was struck at.
+ * The snapshot with every struck rank kept: a rank once struck shows as done
+ * even when no game server reports its contract any more.
  */
 export function withStruckRanks(
 	snapshot: ClassMasterySnapshot,
@@ -134,20 +135,21 @@ export function withStruckRanks(
 		...snapshot,
 	};
 	for (const definition of CLASS_MASTERY) {
-		const kept = Math.max(
-			0,
-			...struck
+		const kept = new Set(
+			struck
 				.filter((entry) => entry.classId === definition.id)
 				.map((entry) => entry.rank)
 		);
-		const current = merged[definition.id];
-		if (kept > (current?.rank ?? 0)) {
-			merged[definition.id] = {
-				// Progress belonged to the lower rank's contract.
-				progress: 0,
-				rank: Math.min(kept, MASTERY_RANKS.length),
-			};
+		if (kept.size === 0) {
+			continue;
 		}
+		const steps = masteryStepsOf(definition, merged[definition.id]).map(
+			(step, index) =>
+				kept.has(index + 1)
+					? { done: true, progress: definition.steps[index]?.goal ?? 0 }
+					: step
+		);
+		merged[definition.id] = masteryProgressOf(steps);
 	}
 	return merged;
 }
@@ -182,9 +184,10 @@ export async function readClassMastery(
 	}
 	return {
 		classMastery,
-		masters: CLASS_MASTERY.filter(
-			(definition) =>
-				(classMastery[definition.id]?.rank ?? 0) >= MASTERY_RANKS.length
+		masters: CLASS_MASTERY.filter((definition) =>
+			masteryStepsOf(definition, classMastery[definition.id]).every(
+				(step) => step.done
+			)
 		).length,
 		steamId,
 		struckAt,

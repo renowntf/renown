@@ -19,6 +19,7 @@ import {
 	MASTERY_RANKS,
 	type MasteryClassId,
 	masteryContractId,
+	type MasteryStepState,
 	masteryTitle,
 } from "./class-mastery";
 import type { AdminContractDefinition } from "./contract-types";
@@ -150,32 +151,70 @@ export interface MasteryContractState {
 }
 
 /**
- * Where a merc stands on each class, from their contract progress. Classes
- * with nothing done and no progress are left out.
+ * Each rank of a class as it stands: from `steps` when the answer has them,
+ * else from the older shape (ranks done from Rank I, progress on the next).
+ */
+export function masteryStepsOf(
+	definition: ClassMasteryDefinition,
+	standing: ClassMasteryProgress | null | undefined
+): MasteryStepState[] {
+	return definition.steps.map((step, index) => {
+		const kept = standing?.steps?.[index];
+		if (kept) {
+			return {
+				done: kept.done,
+				progress: kept.done
+					? step.goal
+					: Math.max(0, Math.min(step.goal, Math.floor(kept.progress))),
+			};
+		}
+		const rank = standing?.rank ?? 0;
+		if (index < rank) {
+			return { done: true, progress: step.goal };
+		}
+		const progress =
+			index === rank ? Math.min(step.goal, standing?.progress ?? 0) : 0;
+		return { done: false, progress: Math.max(0, progress) };
+	});
+}
+
+/** A class's standing from the state of each of its ranks. */
+export function masteryProgressOf(
+	steps: readonly MasteryStepState[]
+): ClassMasteryProgress {
+	const next = steps.find((step) => !step.done);
+	return {
+		progress: next?.progress ?? 0,
+		rank: steps.filter((step) => step.done).length,
+		steps,
+	};
+}
+
+/**
+ * Where a merc stands on each class, from their contract progress. Every
+ * rank counts on its own: a rank is done once its contract is, whatever the
+ * ranks below it. Classes with nothing done and no progress are left out.
  */
 export function classMasterySnapshot(
 	contracts: ReadonlyMap<string, MasteryContractState>
 ): ClassMasterySnapshot {
 	const snapshot: Partial<Record<MasteryClassId, ClassMasteryProgress>> = {};
 	for (const definition of CLASS_MASTERY) {
-		let rank = 0;
-		while (
-			rank < MASTERY_RANKS.length &&
-			contracts.get(masteryContractId(definition.id, rank + 1))?.completed
-		) {
-			rank += 1;
-		}
-		const next =
-			rank < MASTERY_RANKS.length
-				? contracts.get(masteryContractId(definition.id, rank + 1))
-				: undefined;
-		const goal = definition.steps[rank]?.goal ?? 0;
-		const progress = Math.max(
-			0,
-			Math.min(goal, Math.floor(next?.progress ?? 0))
-		);
-		if (rank > 0 || progress > 0) {
-			snapshot[definition.id] = { progress, rank };
+		const steps = definition.steps.map((step, index): MasteryStepState => {
+			const state = contracts.get(masteryContractId(definition.id, index + 1));
+			if (state?.completed) {
+				return { done: true, progress: step.goal };
+			}
+			return {
+				done: false,
+				progress: Math.max(
+					0,
+					Math.min(step.goal, Math.floor(state?.progress ?? 0))
+				),
+			};
+		});
+		if (steps.some((step) => step.done || step.progress > 0)) {
+			snapshot[definition.id] = masteryProgressOf(steps);
 		}
 	}
 	return snapshot;
@@ -188,16 +227,18 @@ export function masteryRankKey(classId: string, rank: number): string {
 	return `${classId}:${rank}`;
 }
 
-/** Every rank a snapshot holds, Rank I up, plus Grand Mercenary. */
+/** Every rank a snapshot holds, in any order, plus Grand Mercenary. */
 export function masteryRanksHeld(snapshot: ClassMasterySnapshot): string[] {
 	const keys: string[] = [];
 	let masters = 0;
 	for (const definition of CLASS_MASTERY) {
-		const rank = snapshot[definition.id]?.rank ?? 0;
-		for (let step = 1; step <= rank; step++) {
-			keys.push(masteryRankKey(definition.id, step));
-		}
-		if (rank >= MASTERY_RANKS.length) {
+		const steps = masteryStepsOf(definition, snapshot[definition.id]);
+		steps.forEach((step, index) => {
+			if (step.done) {
+				keys.push(masteryRankKey(definition.id, index + 1));
+			}
+		});
+		if (steps.length > 0 && steps.every((step) => step.done)) {
 			masters += 1;
 		}
 	}

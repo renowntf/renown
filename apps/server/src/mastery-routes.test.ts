@@ -242,16 +242,15 @@ describe("Class mastery", () => {
 		});
 	});
 
-	test("ranks count in order, and Rank V makes a Pyro Master", async () => {
-		// Rank II and III done first: no rank until Rank I is done.
-		expect(
-			await sync({
-				contracts: [
-					row("class-mastery-pyro-2", 300, 300),
-					row("class-mastery-pyro-3", 15, 15),
-				],
-			})
-		).toEqual([]);
+	test("ranks count in any order, and Rank V makes a Pyro Master", async () => {
+		// Rank II and III done before Rank I: both are struck at once.
+		const early = await sync({
+			contracts: [
+				row("class-mastery-pyro-2", 300, 300),
+				row("class-mastery-pyro-3", 15, 15),
+			],
+		});
+		expect(early.map((n) => n.title)).toEqual(["Pyro Regular", "Pyro Veteran"]);
 		const all = [
 			row("class-mastery-pyro-1", 100, 100),
 			row("class-mastery-pyro-2", 300, 300),
@@ -262,14 +261,13 @@ describe("Class mastery", () => {
 		const news = await sync({ contracts: all });
 		expect(news.map((n) => n.title)).toEqual([
 			"Pyro Recruit",
-			"Pyro Regular",
-			"Pyro Veteran",
 			"Pyro Specialist",
 			"Pyro Master",
 		]);
-		expect(news.reduce((sum, n) => sum + n.xp, 0)).toBe(4500);
+		expect([...early, ...news].reduce((sum, n) => sum + n.xp, 0)).toBe(4500);
 		const merc = await standing(ada.steamId);
-		expect(merc.classMastery.pyro).toEqual({ progress: 0, rank: 5 });
+		expect(merc.classMastery.pyro?.rank).toBe(5);
+		expect(merc.classMastery.pyro?.progress).toBe(0);
 		expect(merc.masters).toBe(1);
 		expect(merc.titles).toEqual(["Pyro Master"]);
 		expect(Object.keys(merc.struckAt)).toHaveLength(5);
@@ -281,10 +279,9 @@ describe("Class mastery", () => {
 			contracts: [row("class-mastery-heavy-1", 30, 100)],
 			serverId: "expeditions-01",
 		});
-		expect((await standing(ada.steamId)).classMastery.heavy).toEqual({
-			progress: 60,
-			rank: 0,
-		});
+		const heavy = (await standing(ada.steamId)).classMastery.heavy;
+		expect(heavy?.rank).toBe(0);
+		expect(heavy?.progress).toBe(60);
 		await sync({ contracts: [row("class-mastery-heavy-1", 100, 100)] });
 		// Both servers' rows lose the contract later: the rank stays.
 		for (const serverId of ["teufort-01", "expeditions-01"]) {
@@ -301,7 +298,8 @@ describe("Class mastery", () => {
 		const portal = (await response.json()) as {
 			classMastery?: ClassMasterySnapshot;
 		};
-		expect(portal.classMastery?.spy).toEqual({ progress: 0, rank: 1 });
+		expect(portal.classMastery?.spy?.rank).toBe(1);
+		expect(portal.classMastery?.spy?.progress).toBe(0);
 		const own = await request("/api/renown/class-mastery");
 		expect(own.status).toBe(200);
 		expect(((await own.json()) as Standing).titles).toEqual(["Spy Recruit"]);

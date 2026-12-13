@@ -15,6 +15,7 @@ import {
 	CLASS_MASTERY,
 	GRAND_MASTERY_TITLE,
 	MASTERY_RANKS,
+	masteryStepsOf,
 	masteryTitle,
 } from "@renown/game-data";
 import { type CSSProperties, useId } from "react";
@@ -132,26 +133,40 @@ function RankLabel({ rank }: { rank: number }) {
 const TRACK_XP = MASTERY_RANKS.reduce((sum, entry) => sum + entry.xp, 0);
 
 /** How far along the rail has come into each rank, 0 to 1: a rank already
- * earned is 1, the one being worked on is its contract's share, the rest 0. */
+ * earned is 1, every other its contract's share. All five count at once. */
 function railFill(
 	definition: ClassMasteryDefinition,
 	mastery: ClassMasteryProgress
 ): number[] {
-	return definition.steps.map((step, index) => {
-		if (index < mastery.rank) {
+	return masteryStepsOf(definition, mastery).map((state, index) => {
+		const goal = definition.steps[index]?.goal ?? 0;
+		if (state.done) {
 			return 1;
 		}
-		if (index > mastery.rank || step.goal <= 0) {
-			return 0;
-		}
-		return Math.min(mastery.progress, step.goal) / step.goal;
+		return goal > 0 ? Math.min(state.progress, goal) / goal : 0;
 	});
+}
+
+/** The highest rank done (its title is the one worn), and the lowest rank
+ * still open, or -1 once all are done. Ranks can be done in any order. */
+function masteryMarks(
+	definition: ClassMasteryDefinition,
+	mastery: ClassMasteryProgress
+): { best: number; next: number } {
+	const states = masteryStepsOf(definition, mastery);
+	return {
+		best: states.reduce(
+			(best, state, index) => (state.done ? index + 1 : best),
+			0
+		),
+		next: states.findIndex((state) => !state.done),
+	};
 }
 
 const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
 /** A class's five ranks as a ladder: a rail runs through a plate for each
- * rank and fills in red as the ranks are earned, so the next rank always
+ * rank and fills in red as the ranks are earned, and every rank not done
  * shows how far off it is. Each plate holds its rank's contract and pay;
  * Rank V's holds the Master title. */
 export function MasteryTrack({
@@ -161,19 +176,15 @@ export function MasteryTrack({
 	definition: ClassMasteryDefinition;
 	mastery: ClassMasteryProgress;
 }) {
-	const { progress, rank } = mastery;
+	const states = masteryStepsOf(definition, mastery);
 	const fill = railFill(definition, mastery);
 	const last = definition.steps.length - 1;
 	return (
 		<ol className="cm-track">
 			{definition.steps.map((step, index) => {
 				const entry = MASTERY_RANKS[index];
-				let state = "locked";
-				if (index < rank) {
-					state = "done";
-				} else if (index === rank) {
-					state = "current";
-				}
+				// Every rank counts at once: done, or under way.
+				const state = states[index]?.done ? "done" : "current";
 				// The rail is drawn in two halves per rank: the half before its
 				// plate (the end of the way here) and the half after it (the start
 				// of the way to the next rank). The first rank's way starts at the
@@ -182,7 +193,7 @@ export function MasteryTrack({
 				const leaving = fill[index + 1] ?? 0;
 				const before = index === 0 ? arriving : Math.max(0, arriving * 2 - 1);
 				const after = Math.min(1, leaving * 2);
-				const shown = Math.min(progress, step.goal);
+				const shown = Math.min(states[index]?.progress ?? 0, step.goal);
 				return (
 					<li
 						className="cm-step"
@@ -246,8 +257,10 @@ export function ClassMasteryPanel({
 	}
 	const total = MASTERY_RANKS.length;
 	const master = mastery.rank >= total;
-	const earnedXp = MASTERY_RANKS.slice(0, mastery.rank).reduce(
-		(sum, entry) => sum + entry.xp,
+	const { best } = masteryMarks(definition, mastery);
+	const earnedXp = masteryStepsOf(definition, mastery).reduce(
+		(sum, state, index) =>
+			state.done ? sum + (MASTERY_RANKS[index]?.xp ?? 0) : sum,
 		0
 	);
 	return (
@@ -261,11 +274,7 @@ export function ClassMasteryPanel({
 				<div className="cm-panel__name">
 					<p className="rn-eyebrow">{definition.label} mastery</p>
 					<h3>
-						{master ? (
-							`${definition.label} Master`
-						) : (
-							<RankLabel rank={mastery.rank} />
-						)}
+						{master ? `${definition.label} Master` : <RankLabel rank={best} />}
 					</h3>
 					<p className="cm-panel__pitch">{definition.pitch}</p>
 				</div>
@@ -316,8 +325,9 @@ export function ClassMasteryBoard({
 			<ul className="cm-grid">
 				{all.map(({ definition, mastery }) => {
 					const master = mastery.rank >= MASTERY_RANKS.length;
-					const step = definition.steps[mastery.rank];
-					const title = masteryTitle(definition, mastery.rank);
+					const { best, next } = masteryMarks(definition, mastery);
+					const step = next === -1 ? undefined : definition.steps[next];
+					const title = masteryTitle(definition, best);
 					return (
 						<li key={definition.id}>
 							<div className="cm-card" data-master={master}>
@@ -343,7 +353,7 @@ export function ClassMasteryBoard({
 												/>
 											) : null}
 											<small>
-												Rank {MASTERY_RANKS[mastery.rank]?.numeral}
+												Rank {MASTERY_RANKS[next]?.numeral}
 												{authenticated
 													? `: ${formatNumber(Math.min(mastery.progress, step.goal))} / ${formatNumber(step.goal)}`
 													: null}

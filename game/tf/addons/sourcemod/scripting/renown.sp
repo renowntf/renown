@@ -363,6 +363,7 @@ public void OnClientAuthorized(int client, const char[] auth)
     CheckRenownCrewAdmission(client);
     RenownCosmeticsClientAuthorized(client);
     RenownWaveCreditClientAuthorized(client);
+    RetryRenownPlayerState(client);
 }
 
 public void OnClientCookiesCached(int client)

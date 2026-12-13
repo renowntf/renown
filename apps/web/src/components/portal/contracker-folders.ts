@@ -15,6 +15,7 @@ import {
 	isSmissmasContract,
 	MASTERY_RANKS,
 	masteryContractId,
+	masteryStepsOf,
 	type PortalSnapshot,
 } from "@renown/game-data";
 
@@ -152,19 +153,6 @@ export function folderCount(folder: Folder): FolderCount {
 	return count;
 }
 
-/** The game marks the folder your work is in "Active": here today's orders
- * while any are posted, and any folder with a contract you have started. */
-export function folderActive(folder: Folder): boolean {
-	if (folder.posted) {
-		return folder.posted.total > 0;
-	}
-	return (
-		folder.contracts.some(
-			(contract) => contract.progress > 0 && !contract.done
-		) || folder.folders.some(folderActive)
-	);
-}
-
 /** The contract a folder's screen shows as picked: the one picked, else the
  * first still open, else the first. Null on a screen of folders only. */
 export function nestPick(
@@ -280,19 +268,18 @@ function classFolder(
 	definition: ClassMasteryDefinition,
 	standing: ClassMasteryProgress
 ): Folder {
+	// Every rank counts at once, so none waits behind a padlock.
+	const states = masteryStepsOf(definition, standing);
 	return {
 		contracts: definition.steps.map((step, index): NestContract => {
 			const rank = MASTERY_RANKS[index];
-			const done = index < standing.rank;
+			const done = states[index]?.done ?? false;
 			const title = rank
 				? `${definition.label} ${rank.title}`
 				: definition.label;
-			let progress = 0;
-			if (done) {
-				progress = step.goal;
-			} else if (index === standing.rank) {
-				progress = Math.min(standing.progress, step.goal);
-			}
+			const progress = done
+				? step.goal
+				: Math.min(states[index]?.progress ?? 0, step.goal);
 			return {
 				done,
 				goal: step.goal,
@@ -302,7 +289,7 @@ function classFolder(
 					? `${definition.label} mastery ${rank.numeral}`
 					: `${definition.label} mastery`,
 				label: title,
-				locked: index > standing.rank,
+				locked: false,
 				pay: rank ? `+${rank.xp.toLocaleString("en-US")} XP` : "",
 				prizes: xpPrizes(rank?.xp ?? 0),
 				progress,

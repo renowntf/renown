@@ -69,29 +69,6 @@
 	display: none;
 }
 
-.ct-folder.is-active .ct-folder__name {
-	color: var(--ct-orange);
-}
-
-/* The game's glow behind the folder your work is in: two soft rings. */
-.ct-folder.is-active::before {
-	position: absolute;
-	top: calc(var(--ct-folder) * 0.54);
-	left: 50%;
-	width: calc(var(--ct-folder) * 2.3);
-	aspect-ratio: 1;
-	pointer-events: none;
-	content: "";
-	background: radial-gradient(
-		closest-side,
-		rgba(212, 127, 25, 0.5) 56%,
-		rgba(212, 127, 25, 0.2) 58% 98%,
-		transparent
-	);
-	border-radius: 50%;
-	translate: -50% -50%;
-}
-
 /* Hover: the folder pops as a node does. */
 .ct-folder:hover .ct-folder__icon,
 .ct-folder:focus-visible .ct-folder__icon {
@@ -147,14 +124,6 @@
 
 	.ct-folder__brief {
 		display: none;
-	}
-
-	.ct-folder__active {
-		color: #a9661a;
-	}
-
-	.ct-folder.is-active::before {
-		left: calc(var(--ct-folder) / 2);
 	}
 
 	/* Four nodes across a grid: their names keep clear of each other. */

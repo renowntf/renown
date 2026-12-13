@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	CLASS_MASTERY,
 	CLASS_MASTERY_CONTRACTS,
 	CONTRACTS,
 	classMasterySnapshot,
@@ -9,6 +10,7 @@ import {
 	MAX_SERVER_CONTRACTS,
 	type MasteryContractState,
 	masteryRanksHeld,
+	masteryStepsOf,
 	masteryStrike,
 	masteryTitles,
 	normalizeAdminContract,
@@ -62,7 +64,7 @@ describe("class mastery contracts", () => {
 		expect(parseMasteryContractId("mission-bigrock")).toBeNull();
 	});
 
-	test("rank counts done contracts in order from Rank I", () => {
+	test("every rank counts on its own, in any order", () => {
 		const contracts = new Map<string, MasteryContractState>([
 			["class-mastery-pyro-1", done(100)],
 			["class-mastery-pyro-2", { completed: false, progress: 120 }],
@@ -71,12 +73,37 @@ describe("class mastery contracts", () => {
 			["class-mastery-scout-1", { completed: false, progress: 9999 }],
 		]);
 		const snapshot = classMasterySnapshot(contracts);
-		expect(snapshot.pyro).toEqual({ progress: 120, rank: 1 });
-		// Rank II done without Rank I is no rank yet.
-		expect(snapshot.heavy).toBeUndefined();
+		// Rank III done before Rank II still counts; progress is on Rank II.
+		expect(snapshot.pyro?.rank).toBe(2);
+		expect(snapshot.pyro?.progress).toBe(120);
+		expect(snapshot.pyro?.steps?.map((step) => step.done)).toEqual([
+			true,
+			false,
+			true,
+			false,
+			false,
+		]);
+		// Rank II done without Rank I is a rank all the same.
+		expect(snapshot.heavy?.rank).toBe(1);
+		expect(snapshot.heavy?.progress).toBe(0);
 		// Progress is capped at the goal.
-		expect(snapshot.scout).toEqual({ progress: 100, rank: 0 });
+		expect(snapshot.scout?.rank).toBe(0);
+		expect(snapshot.scout?.progress).toBe(100);
 		expect(snapshot.soldier).toBeUndefined();
+		const held = masteryRanksHeld(snapshot);
+		expect(held).toContain("pyro:3");
+		expect(held).toContain("heavy:2");
+		expect(held).not.toContain("heavy:1");
+	});
+
+	test("an older answer without steps still reads as ranks from Rank I", () => {
+		const pyro = CLASS_MASTERY.find((entry) => entry.id === "pyro");
+		expect(
+			pyro && masteryStepsOf(pyro, { progress: 7, rank: 2 }).map((s) => s.done)
+		).toEqual([true, true, false, false, false]);
+		expect(
+			pyro && masteryStepsOf(pyro, { progress: 7, rank: 2 })[2]?.progress
+		).toBe(7);
 	});
 
 	test("all nine Masters give Grand Mercenary, and titles take the best rank", () => {

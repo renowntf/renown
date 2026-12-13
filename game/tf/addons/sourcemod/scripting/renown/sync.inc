@@ -7,6 +7,24 @@
 // when a merc leaves. The payload parts are in sync_payload.inc; the answer
 // is handed to each feature that reads its part of it.
 
+// Steam may vouch for a merc only after they are in the server, and their
+// saved state cannot load before that: it loads as soon as Steam does, not
+// two minutes later in the sync below.
+void RetryRenownPlayerState(int client)
+{
+    if (IsClientInGame(client) && AreClientCookiesCached(client))
+    {
+        LoadPlayerState(client);
+    }
+}
+
+// In the server and vouched for by Steam: the last moment a joining merc's
+// saved state can still be missing.
+public void OnClientPostAdminCheck(int client)
+{
+    RetryRenownPlayerState(client);
+}
+
 public Action Timer_RenownSync(Handle timer)
 {
     for (int client = 1; client <= MaxClients; client++)

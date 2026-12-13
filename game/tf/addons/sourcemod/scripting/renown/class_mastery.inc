@@ -102,7 +102,7 @@ void ShowRenownMasteryPanel(int client)
         DrawRenownProgressLine(panel, g_ContractDisplayNames[contract], g_ContractCompleted[client][contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
     }
     panel.DrawText(" ");
-    panel.DrawText("Ranks go in order, I to V");
+    panel.DrawText("All five ranks count at once, in any order");
     DrawRenownPanelLine(panel, "Rank V: %s Master. All nine: Grand Mercenary", g_RenownMasteryClassNames[classIndex]);
     DrawRenownPanelFooter(panel);
     panel.Send(client, RenownContractPanelHandler, MENU_TIME_FOREVER);

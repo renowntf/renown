@@ -332,12 +332,21 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 	},
 ];
 
-/** Where one player stands on one class: ranks done, progress on the next. */
-export interface ClassMasteryProgress {
-	/** Progress on the next rank's contract. */
+/** One rank's contract for one player: done, and how far along. */
+export interface MasteryStepState {
+	done: boolean;
 	progress: number;
-	/** Ranks done, 0 to 5. */
+}
+
+/** Where one player stands on one class. Every rank's contract counts at
+ * once, so any rank can be done before the one below it. */
+export interface ClassMasteryProgress {
+	/** Progress on the lowest rank not done yet. */
+	progress: number;
+	/** Ranks done, 0 to 5, in any order. */
 	rank: number;
+	/** Each rank's own contract, Rank I first. Missing on older answers. */
+	steps?: readonly MasteryStepState[];
 }
 
 export type ClassMasterySnapshot = Readonly<
