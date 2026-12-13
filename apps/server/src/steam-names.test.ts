@@ -1,0 +1,102 @@
+import { afterAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { Effect } from "effect";
+
+// Example data only: the mercs and names below are made up.
+
+const realFetch = globalThis.fetch;
+const testEnv = {
+	ALCHEMY_API_KEY: undefined as string | undefined,
+	ALCHEMY_API_URL: undefined as string | undefined,
+	CORS_ORIGIN: "http://localhost:3000",
+	RENOWN_FLEET: "off",
+	RENOWN_FLEET_DAILY_WAKES: 60,
+	RENOWN_FLEET_SERVERS: undefined as string | undefined,
+	RENOWN_PLAY: "open" as "closed" | "open",
+	RENOWN_SYNC_SERVER_ID: "teufort-01",
+	RENOWN_SYNC_SERVER_IDS: "expeditions-01",
+	RENOWN_SYNC_TOKEN: "renown-test-sync-token-012345678901234567890123",
+	RENOWN_WEB_SPELL_PURCHASES: "off",
+	RENOWN_WEB_URL: "http://localhost:3000",
+	STEAM_API_KEY: "0123456789abcdef0123456789abcdef" as string | undefined,
+};
+mock.module("@renown/env/server", () => ({ env: testEnv }));
+
+const { forgetSteamFriends } = await import("./steam-friends");
+const { withSteamNames } = await import("./steam-names");
+
+const ada = "76561198000009001";
+const bea = "76561198000009002";
+
+let steamCalls = 0;
+
+/** Steam knows Ada's name, not Bea's. */
+function fakeSteam(input: string | URL | Request): Promise<Response> {
+	steamCalls += 1;
+	const ids = (new URL(String(input)).searchParams.get("steamids") ?? "").split(
+		","
+	);
+	return Promise.resolve(
+		Response.json({
+			response: {
+				players: ids
+					.filter((steamid) => steamid === ada)
+					.map((steamid) => ({ personaname: "Ada Lovelace", steamid })),
+			},
+		})
+	);
+}
+
+beforeEach(() => {
+	forgetSteamFriends();
+	steamCalls = 0;
+	testEnv.STEAM_API_KEY = "0123456789abcdef0123456789abcdef";
+	globalThis.fetch = fakeSteam as typeof fetch;
+});
+
+afterAll(() => {
+	globalThis.fetch = realFetch;
+});
+
+const rows = [
+	{ displayName: "Steam 009001", steamId: ada, value: 3 },
+	{ displayName: "Steam 009002", steamId: bea, value: 2 },
+	{ displayName: "Gray Mann", value: 1 },
+];
+
+describe("Steam names on public rows", () => {
+	test("a merc Steam knows shows their Steam name; the rest keep theirs", async () => {
+		const named = await Effect.runPromise(withSteamNames(rows));
+		expect(named.map((row) => row.displayName)).toEqual([
+			"Ada Lovelace",
+			"Steam 009002",
+			"Gray Mann",
+		]);
+		// Every other field stays as it was.
+		expect(named.map((row) => row.value)).toEqual([3, 2, 1]);
+		expect(steamCalls).toBe(1);
+	});
+
+	test("Steam down or no Steam key keeps every name", async () => {
+		globalThis.fetch = (() =>
+			Promise.reject(new Error("Steam is down"))) as unknown as typeof fetch;
+		const down = await Effect.runPromise(withSteamNames(rows));
+		expect(down.map((row) => row.displayName)).toEqual([
+			"Steam 009001",
+			"Steam 009002",
+			"Gray Mann",
+		]);
+		testEnv.STEAM_API_KEY = undefined;
+		globalThis.fetch = fakeSteam as typeof fetch;
+		const keyless = await Effect.runPromise(withSteamNames(rows));
+		expect(keyless[0]?.displayName).toBe("Steam 009001");
+		expect(steamCalls).toBe(0);
+	});
+
+	test("rows without a Steam ID ask Steam nothing", async () => {
+		const named = await Effect.runPromise(
+			withSteamNames([{ displayName: "Gray Mann" }])
+		);
+		expect(named).toEqual([{ displayName: "Gray Mann" }]);
+		expect(steamCalls).toBe(0);
+	});
+});

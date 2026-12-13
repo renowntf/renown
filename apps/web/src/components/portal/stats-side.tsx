@@ -5,12 +5,17 @@
 // a board (board-gate.tsx), left out whole while it has no rows; with none,
 // the side itself is left out.
 
-import { isLiveServer, type PortalSnapshot } from "@renown/game-data";
+import {
+	findMapById,
+	isLiveServer,
+	type PortalSnapshot,
+} from "@renown/game-data";
 
 import { Board, useBoardsShown } from "../board-gate";
 import { playerFacing } from "../playlist-data";
 import { useCompletionists } from "../use-completionists";
 import { MapLink } from "./map-link";
+import { runMissionLabel } from "./run-mission-label";
 import { formatDuration, formatNumber, Rule, Stars } from "./shared";
 import { CompletionistsBoard } from "./stats-completionists";
 
@@ -48,6 +53,22 @@ function RightNow({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
+/** "Machine Massacre · Badlands": the mission, then its map. A mission the
+ *  site knows only by its map shows the map once. */
+function RunWhere({ mapId, mission }: { mapId: string; mission: string }) {
+	const mapLabel = findMapById(mapId)?.label;
+	const missionLabel = runMissionLabel({ mission }, mapLabel);
+	const map = <MapLink fallback={playerFacing(mapId)} mapId={mapId} />;
+	if (missionLabel === mapLabel) {
+		return map;
+	}
+	return (
+		<>
+			{missionLabel} · {map}
+		</>
+	);
+}
+
 function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
 	return (
 		<section
@@ -65,8 +86,7 @@ function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
 						<span className="rn-row__name">
 							{run.displayName}
 							<small>
-								{playerFacing(run.mission)} ·{" "}
-								<MapLink fallback={playerFacing(run.mapId)} mapId={run.mapId} />
+								<RunWhere mapId={run.mapId} mission={run.mission} />
 							</small>
 						</span>
 						<span className="rn-row__value">

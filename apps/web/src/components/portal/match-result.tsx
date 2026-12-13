@@ -14,9 +14,10 @@ import {
 } from "@renown/game-data";
 import Image from "next/image";
 import { useBoardShown, useWayIn } from "../board-gate";
-import { mapHeroImage, playerFacing } from "../playlist-data";
+import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { timerMissionId } from "../timer-view";
+import { runMissionLabel } from "./run-mission-label";
 import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, formatNumber, Stars } from "./shared";
 
@@ -84,26 +85,6 @@ export function runShareText(
 	return run.wave > 0
 		? `${where}: the robots held at wave ${run.wave} after ${time}. Rematch? Co-op MvM on Renown.`
 		: `${where}: the robots held after ${time}. Rematch? Co-op MvM on Renown.`;
-}
-
-/** The mission's name as players know it. For a route that is not in the
- *  game data, the map's name, never a file name. */
-export function runMissionLabel(
-	run: Pick<RunSession, "mission">,
-	mapLabel: string | null
-): string {
-	const known = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS].find(
-		(entry) =>
-			entry.id === run.mission ||
-			entry.popfile === run.mission ||
-			timerMissionId(entry.popfile) === run.mission
-	);
-	if (known) {
-		return known.name;
-	}
-	return /^mvm_/i.test(run.mission) && mapLabel
-		? mapLabel
-		: playerFacing(run.mission);
 }
 
 export function MatchResultPanel({

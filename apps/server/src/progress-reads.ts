@@ -8,6 +8,7 @@ import {
 } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
+import { withSteamNames } from "./steam-names";
 
 // What game servers reported: a player's progress snapshots and the matches.
 
@@ -45,7 +46,21 @@ export const readRecentRuns = Effect.fn("readRecentRuns")(
 				.limit(limit)
 				.toArray()
 		);
-		return rows.map((row): PublicRunSession => publicRunSession(row));
+		// The run carries the merc's Steam name, not the sync's "Steam 123456".
+		const named = yield* withSteamNames(
+			rows.map((row) => publicRunSessionNamed(row))
+		);
+		return named.map(({ steamId: _steamId, ...run }): PublicRunSession => run);
 	},
 	orDefault((): readonly PublicRunSession[] => [])
 );
+
+/** A run as the portal shows it, still holding the merc's Steam ID. */
+function publicRunSessionNamed(
+	row: Record<string, unknown>
+): PublicRunSession & { steamId?: string } {
+	return {
+		...publicRunSession(row),
+		...(typeof row.steamId === "string" ? { steamId: row.steamId } : {}),
+	};
+}

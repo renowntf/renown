@@ -20,6 +20,7 @@ import { orDefault } from "./lib/or-default";
 import { readPlayerClasses } from "./player-class";
 import type { LeaderboardScope } from "./schemas";
 import { Database } from "./services/database";
+import { withSteamNames } from "./steam-names";
 import { seasonInForce } from "./tunables-store";
 
 // The ranked boards of renown_leaderboard_entries, as the portal shows them.
@@ -118,7 +119,9 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 			// A country view, a map board or a Nations read shows no stand-ins.
 			return options.only || options.limit ? [] : defaultBoard(scope);
 		}
-		return yield* entriesWithCountries(yield* withPodiumClasses(entries));
+		return yield* entriesWithCountries(
+			yield* withPodiumClasses(yield* withSteamNames(entries))
+		);
 	}
 );
 

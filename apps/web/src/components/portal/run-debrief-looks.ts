@@ -2,12 +2,11 @@
 // names, and what each drop is called, looks like and sounds like.
 
 import type { DebriefDrop, RunSession } from "@renown/game-data";
-import { MVM_MISSIONS, parseTradeItemId, TOKEN_TIERS } from "@renown/game-data";
+import { parseTradeItemId, TOKEN_TIERS } from "@renown/game-data";
 import type { CSSProperties } from "react";
-
-import { playerFacing } from "../playlist-data";
-import type { SoundId } from "../sound";
 import { sentenceCase } from "@/lib/sentence-case";
+import type { SoundId } from "../sound";
+import { runMissionLabel } from "./run-mission-label";
 import { SPELL_SHARD_IMAGE_URL, spellArt, tokenArt } from "./shared";
 
 export const DIFFICULTY_NAMES: Readonly<Record<string, string>> = {
@@ -117,11 +116,5 @@ export function quality(tone: string): CSSProperties {
 
 /** The mission's name; for a route we do not know, the map's name. */
 export function missionName(run: RunSession, mapLabel: string): string {
-	const known = MVM_MISSIONS.find(
-		(mission) => mission.id === run.mission || mission.popfile === run.mission
-	);
-	if (known) {
-		return known.name;
-	}
-	return /^mvm_/i.test(run.mission) ? mapLabel : playerFacing(run.mission);
+	return runMissionLabel(run, mapLabel);
 }

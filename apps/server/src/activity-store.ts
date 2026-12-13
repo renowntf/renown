@@ -8,6 +8,7 @@ import type {
 } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
+import { readSummaries } from "./steam-friends";
 
 // The live game servers the portal lists, from their heartbeats and the
 // progress their players reported.
@@ -70,7 +71,9 @@ function serverOfProgress(
 /** Each server once, with the players its progress rows name. */
 function groupActivity(
 	heartbeats: readonly StoredServerHeartbeat[],
-	rows: readonly StoredServerProgress[]
+	rows: readonly StoredServerProgress[],
+	/** Steam names by Steam ID; a merc without one shows as "Steam 123456". */
+	names: ReadonlyMap<string, { displayName: string }> = new Map()
 ): PublicActivityServer[] {
 	const heartbeatServers = new Set(
 		heartbeats.map((heartbeat) => heartbeat.serverId)
@@ -95,7 +98,8 @@ function groupActivity(
 			current.players += 1;
 		}
 		if (typeof row.steamId === "string") {
-			const displayName = `Steam ${row.steamId.slice(-6)}`;
+			const displayName =
+				names.get(row.steamId)?.displayName || `Steam ${row.steamId.slice(-6)}`;
 			if (
 				!current.members.some((member) => member.displayName === displayName)
 			) {
@@ -134,5 +138,21 @@ export const readActivityServers = Effect.gen(function* () {
 		],
 		{ concurrency: "unbounded" }
 	);
-	return groupActivity(heartbeats, rows);
+	// A Steam failure keeps the stand-in names, never the list.
+	const steamIds = [
+		...new Set(
+			rows.flatMap((row) =>
+				typeof row.steamId === "string" ? [row.steamId] : []
+			)
+		),
+	];
+	const names =
+		steamIds.length === 0
+			? new Map<string, { displayName: string }>()
+			: yield* Effect.promise(() =>
+					readSummaries(steamIds, cutoff.getTime() + ONLINE_WINDOW_MS).catch(
+						() => new Map<string, { displayName: string }>()
+					)
+				);
+	return groupActivity(heartbeats, rows, names);
 }).pipe(orDefault((): PublicActivityServer[] => []));
