@@ -30,7 +30,6 @@ import { DEFAULT_LEADERBOARDS, type LeaderboardSnapshot } from "./leaderboards";
 import { MODES, type ModeDefinition } from "./modes";
 import { MVM_MISSIONS, type MvmMissionDefinition } from "./mvm-missions";
 import {
-	type DuckPassReward,
 	type ShownSeasonPassReward,
 	shownSeasonPassRewards,
 } from "./pass-rewards";
@@ -86,7 +85,6 @@ export interface PortalSnapshot {
 	dailyExpeditions: readonly DailyRotation[];
 	dailyMission: DailyRotation;
 	defaultStats: PlayerStats;
-	duckPassRewards: readonly DuckPassReward[];
 	featuredEvent: FeaturedBonusEvent;
 	featuredModes: readonly ModeDefinition[];
 	leaderboards: LeaderboardSnapshot;
@@ -174,7 +172,6 @@ export function getPortalSnapshot(
 		dailyExpeditions,
 		dailyMission,
 		defaultStats: DEFAULT_STATS,
-		duckPassRewards: resolved.duckPassRewards,
 		featuredEvent: resolved.featuredEvent ?? DEFAULT_FEATURED_EVENT,
 		featuredModes: MODES,
 		leaderboards: DEFAULT_LEADERBOARDS,

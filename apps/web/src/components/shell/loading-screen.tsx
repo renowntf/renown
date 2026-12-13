@@ -18,7 +18,7 @@ import "../../styles/loading-screen.css";
 /** One line each, and only what the rules say. */
 export const LOADING_TIPS: readonly string[] = [
 	"Every credit you pick up is Renown XP.",
-	"Clear a mission fast and you earn ducks. Ducks unlock Duck Pass rewards.",
+	"Clear a mission fast for more stars. Stars pay XP, and all XP fills your season pass.",
 	"Spell Shards come with every level. Spend them on spells in the Store.",
 	"In Expeditions, leave through the Teleporter to bank your haul. Leave any other way and it is gone.",
 	"Punch in every day. A streak pays more XP.",

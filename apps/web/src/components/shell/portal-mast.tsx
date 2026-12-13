@@ -22,11 +22,7 @@ import { paintColorOf } from "../cosmetics/types";
 import { Currency3D } from "../currency-3d/currency-3d";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
-import {
-	DUCK_JOURNAL_IMAGE_URL,
-	formatNumber,
-	localBadgeAsset,
-} from "../portal/shared";
+import { formatNumber, localBadgeAsset } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { PurseBars } from "./purse-bars";
 import { RosetteMark } from "./rosette-mark";
@@ -43,7 +39,6 @@ interface PortalMastProps {
 	/** When the data on screen came from the API, for the offline note. */
 	dataAt: number | null;
 	online: boolean;
-	onOpenDuckPass: () => void;
 	onOpenHome: () => void;
 	onOpenTab: (tab: PortalTab) => void;
 	/** The signed-in merc, or the one saved on this device while offline. */
@@ -88,7 +83,6 @@ export function PortalMast({
 	authPending,
 	dataAt,
 	online,
-	onOpenDuckPass,
 	onOpenHome,
 	onOpenTab,
 	player,
@@ -135,17 +129,6 @@ export function PortalMast({
 
 			{isAuthenticated ? (
 				<div className="rn-purse">
-					<button
-						aria-label={`${progress.ducks} ducks. Open the Duck Pass`}
-						data-sound="quack"
-						onClick={onOpenDuckPass}
-						title="Ducks: earned for fast mission clears. They unlock Duck Pass rewards."
-						type="button"
-					>
-						<Image alt="" height={24} src={DUCK_JOURNAL_IMAGE_URL} width={24} />
-						{formatNumber(progress.ducks)}
-						<small>{progress.ducks === 1 ? "duck" : "ducks"}</small>
-					</button>
 					<span
 						aria-label={`${spellShards} Spell Shards`}
 						role="img"

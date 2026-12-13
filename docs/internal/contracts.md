@@ -71,7 +71,7 @@ The normal `PrintHintText` HUD shows a player's progress. Looping team contracts
 
 | Event feed | Attribution |
 | --- | --- |
-| `mvm_pickup_currency` | Picker gets the credit value as XP and `creditsCollected`; living teammates get separate 10% support XP. |
+| `mvm_pickup_currency` | Picker gets the credit value as XP and `creditsCollected`; living teammates get 10% of it as XP too. |
 | `player_death` | Attacker, assister, victim, tier, and objective-bot paths are separated. |
 | `player_hurt` / `player_healed` | Damage and healing amount go to the named actor. |
 | `mvm_begin_wave` / `mvm_wave_complete` | Run wave, wave clear, Mission completion, time, and wave leaderboards. |

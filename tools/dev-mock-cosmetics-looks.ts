@@ -129,7 +129,7 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 		nameplate: "nameplate-mann-co-paper",
 		paint: "paint-the-bitter-taste-of-defeat-and-lime",
 		profileEffect: "effect-mann-co-stamp",
-		title: "title-duckling",
+		title: "title-mission-control",
 	},
 	// Example Demo wears nothing: the Steam picture in the Casual shell.
 	"76561198000000015": {},

@@ -1,4 +1,4 @@
-// A merc's levels, XP, Duck Pass and weekly boost, as the portal shows them.
+// A merc's levels, XP and weekly boost, as the portal shows them.
 
 import type { CasualGrade } from "./casual-levels";
 
@@ -11,9 +11,6 @@ export interface ProgressionSnapshot {
 	careerXp: number;
 	careerXpForLevel: number;
 	careerXpToNext: number;
-	duckPassLevel: number;
-	duckPassMaxLevel: number;
-	ducks: number;
 	missionsCompleted: number;
 	/**
 	 * XP the website granted (daily duty, community goals, birthday cake)
@@ -50,9 +47,6 @@ export const DEFAULT_PROGRESSION: ProgressionSnapshot = {
 	careerXp: 0,
 	careerXpForLevel: 0,
 	careerXpToNext: 750,
-	duckPassLevel: 0,
-	duckPassMaxLevel: 6,
-	ducks: 0,
 	missionsCompleted: 0,
 	pendingXp: 0,
 	seasonGrade: "Civilian",

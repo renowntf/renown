@@ -39,13 +39,6 @@ const FEAT_TITLES: [
 		"unique",
 		{ count: 10, stat: "extractions", type: "stat" },
 	],
-	["Duckling", "Duck Pass", "unique", { pass: "duck-pass", type: "pass" }],
-	[
-		"Duck Lord",
-		"Duck Pass, last level",
-		"unique",
-		{ level: 100, pass: "duck-pass", type: "pass" },
-	],
 	[
 		"Mission Control",
 		"Season pass",

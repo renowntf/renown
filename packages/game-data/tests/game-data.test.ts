@@ -19,7 +19,6 @@ import {
 	DEFAULT_RUNS,
 	DEFAULT_SEASON,
 	DEFAULT_STATS,
-	DUCK_PASS_REWARDS,
 	ducksFromStars,
 	getCasualProgression,
 	getDailyExpeditionRotations,
@@ -185,7 +184,6 @@ describe("Renown XP and token economy", () => {
 			DEFAULT_PROGRESSION.weeklyBoostXpBank
 		);
 		expect(DEFAULT_PROGRESSION.seasonPassMaxLevel).toBe(100);
-		expect(DEFAULT_PROGRESSION.duckPassMaxLevel).toBeGreaterThan(0);
 	});
 
 	test("token tiers use the requested 20, 10, and 5 crafting ladder", () => {
@@ -284,7 +282,7 @@ describe("Renown contracts, profiles, and records", () => {
 		}
 	});
 
-	test("activity, run history, stars, ducks, and leaderboards are bounded", () => {
+	test("activity, run history, stars and leaderboards are bounded", () => {
 		expect(
 			DEFAULT_ACTIVITY.every((server) => server.players <= server.maxPlayers)
 		).toBe(true);
@@ -305,7 +303,6 @@ describe("Renown contracts, profiles, and records", () => {
 		]);
 		expect(DEFAULT_FEATURED_EVENT.multiplier).toBe(1);
 		expect(DEFAULT_SEASON.passLevels).toBe(100);
-		expect(DUCK_PASS_REWARDS.at(-1)?.ducksRequired).toBeGreaterThan(100);
 	});
 
 	test("Season 0 level badges use the official TF2 Casual art set", () => {

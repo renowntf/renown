@@ -10,7 +10,6 @@ import { SlipPay } from "./contract-pay";
 import type { BoardContract } from "./live-board-rules";
 import {
 	Breakable,
-	DUCK_JOURNAL_IMAGE_URL,
 	formatDuration,
 	formatNumber,
 	Meter,
@@ -103,7 +102,6 @@ function ExtractionState({
 
 export function LiveSide({
 	contracts,
-	ducksEarned,
 	extraction,
 	extractionLeft,
 	haul,
@@ -112,7 +110,6 @@ export function LiveSide({
 	xpEarned,
 }: {
 	contracts: readonly BoardContract[];
-	ducksEarned: number;
 	/** Expeditions only: null in every other mode. */
 	extraction: LiveMatchExtraction | null;
 	/** Seconds the open Teleporter has left by the page's clock, else 0. */
@@ -134,13 +131,6 @@ export function LiveSide({
 					<dd>
 						<Image alt="" height={40} src={MVM_CASH_IMAGE_URL} width={40} />
 						{formatNumber(xpEarned)}
-					</dd>
-				</div>
-				<div>
-					<dt>Ducks so far</dt>
-					<dd>
-						<Image alt="" height={34} src={DUCK_JOURNAL_IMAGE_URL} width={34} />
-						{formatNumber(ducksEarned)}
 					</dd>
 				</div>
 				{extraction ? (

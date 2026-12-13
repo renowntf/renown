@@ -169,10 +169,6 @@ export function MatchResultPanel({
 					<dt>Credits to XP</dt>
 					<dd>{formatNumber(stats.creditsCollected)}</dd>
 				</div>
-				<div>
-					<dt>Ducks</dt>
-					<dd>+{run.ducksEarned}</dd>
-				</div>
 			</dl>
 			{run.waveStars.length > 0 ? (
 				<ol aria-label="Stars per wave" className="mr__waves">

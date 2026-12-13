@@ -66,14 +66,15 @@ export const RUN_ACHIEVEMENTS: readonly AchievementDefinition[] = [
 	},
 	{
 		category: "runs",
-		emblem: art("/assets/tf2/duck-journal.png"),
+		emblem: art("/assets/renown/upgrades/upgrade_attackspeed.webp"),
 		goals: STAT_GOALS.ducksEarned,
+		// The id and the stat keep their old names, so coins already struck stay.
 		id: "duck-hunter",
-		name: "Duck Hunter",
+		name: "Star Hunter",
 		source: stat("ducksEarned"),
-		task: "Earn {n} ducks from fast clears",
-		title: "Duck Hunter",
-		unit: "ducks",
+		task: "Earn {n} stars from fast clears",
+		title: "Star Hunter",
+		unit: "stars",
 	},
 	{
 		category: "runs",

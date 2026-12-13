@@ -37,7 +37,7 @@ Every item carries a TF2 quality. The quality colours the item's name everywhere
 
 **Medal titles** come with each season medal: Tank Buster, Giant Slayer, Field Medic, Nest Breaker and the rest.
 
-**Feat titles** are one-offs: Extraction Specialist (10 extractions), Duckling and Duck Lord (Duck Pass), Mission Control (pass), Five-Star General (every mission at 5 stars), Founding Merc (played in Season 0).
+**Feat titles** are one-offs: Extraction Specialist (10 extractions), Mission Control (pass), Five-Star General (every mission at 5 stars), Founding Merc (played in Season 0).
 
 ## Avatar hats
 

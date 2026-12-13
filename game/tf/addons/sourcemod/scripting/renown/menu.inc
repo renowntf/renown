@@ -272,13 +272,13 @@ void ShowRenownRecordPanel(int client)
     panel.SetTitle("My stats");
     DrawRenownPanelLine(panel, "Career level %d, %d XP", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp));
     DrawRenownPanelLine(panel, "Season level %d, %d XP", GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp));
-    DrawRenownPanelLine(panel, "Support XP %d", GetCookieInt(client, g_CookieTeamSupportXp));
+    DrawRenownPanelLine(panel, "From teammates' pickups %d XP", GetCookieInt(client, g_CookieTeamSupportXp));
     panel.DrawText(" ");
     DrawRenownPanelLine(panel, "Kills %d, deaths %d, assists %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists]);
     DrawRenownPanelLine(panel, "Damage %d, healing %d", g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing]);
     DrawRenownPanelLine(panel, "Credits %d, revives %d", g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_Revives]);
     DrawRenownPanelLine(panel, "Waves %d, best wave %d", g_Stats[client][Stat_WavesCleared], g_Stats[client][Stat_BestWave]);
-    DrawRenownPanelLine(panel, "Missions %d, ducks %d", g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned]);
+    DrawRenownPanelLine(panel, "Missions %d, stars %d", g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned]);
     DrawRenownPanelLine(panel, "Extractions %d, best haul %d XP", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_BestHaul]);
     DrawRenownPanelLine(panel, "Played %s", played);
     panel.DrawText(" ");

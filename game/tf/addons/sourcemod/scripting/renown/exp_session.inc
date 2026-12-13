@@ -136,7 +136,7 @@ void OnRenownSessionWaveSurvived(int client)
     CheckpointRenownSession(client);
 }
 
-// Pays the ducks of new stars, keeps the best wave, writes the run row, then
+// Counts new stars, keeps the best wave, writes the run row, then
 // saves and syncs. Safe to call again: it only ever adds what is new.
 void CheckpointRenownSession(int client)
 {
@@ -150,7 +150,7 @@ void CheckpointRenownSession(int client)
     {
         AddStat(client, Stat_DucksEarned, stars - g_ExpSessionDucksPaid[client]);
         g_ExpSessionDucksPaid[client] = stars;
-        RenownPlayClientSound(client, RENOWN_SOUND_DUCK_PICKUP);
+        RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
         RenownChat(client, "Session: waves {value}%d{reset}, stars {value}%d{reset}", waves, stars);
     }
     if (waves > g_Stats[client][Stat_BestWave])

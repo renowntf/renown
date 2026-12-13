@@ -8,12 +8,7 @@ import type { CSSProperties } from "react";
 import { playerFacing } from "../playlist-data";
 import type { SoundId } from "../sound";
 import { sentenceCase } from "@/lib/sentence-case";
-import {
-	DUCK_JOURNAL_IMAGE_URL,
-	SPELL_SHARD_IMAGE_URL,
-	spellArt,
-	tokenArt,
-} from "./shared";
+import { SPELL_SHARD_IMAGE_URL, spellArt, tokenArt } from "./shared";
 
 export const DIFFICULTY_NAMES: Readonly<Record<string, string>> = {
 	advanced: "Advanced",
@@ -56,21 +51,13 @@ export function lookOf(drop: DebriefDrop): DropLook {
 			tone: "var(--q-unusual)",
 		};
 	}
-	if (drop.kind === "shards") {
-		return {
-			image: SPELL_SHARD_IMAGE_URL,
-			label: "Spell Shards",
-			rare: false,
-			sound: "item-pick",
-			tone: "var(--q-genuine)",
-		};
-	}
+	// Spell Shards: a token or a spell always has its id (debrief.ts).
 	return {
-		image: DUCK_JOURNAL_IMAGE_URL,
-		label: drop.count === 1 ? "Duck" : "Ducks",
+		image: SPELL_SHARD_IMAGE_URL,
+		label: "Spell Shards",
 		rare: false,
-		sound: "quack",
-		tone: "var(--q-unique)",
+		sound: "item-pick",
+		tone: "var(--q-genuine)",
 	};
 }
 
