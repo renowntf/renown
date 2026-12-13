@@ -8,14 +8,16 @@
 // plugin's own (tools/plugin-build-stamp.ts pluginVersion, this checkout's
 // commit), and the run fails unless the package's renown.smx carries it: a
 // build Updater would install again and again is never written.
-// tools/updater-publish.sh adds the folder to a publish tree and copies it
-// into a channel (test, stable); scripting/renown/auto_update.inc reads them.
+// The host publishes the folder as /sm/renown/builds/<version>/ and points a
+// channel (test, stable) at it: <root>/<channel>/<path> answers with
+// builds/<pinned version>/<path>, and a rollback pins the previous version.
+// scripting/renown/auto_update.inc reads the channels.
 //
 // Updater downloads each file from the update file's own folder: a file
 // listed as Path_SM/<path> comes from <folder of renown.txt>/<path> and is
 // saved under addons/sourcemod/. So a build folder holds the SourceMod files
-// at plugins/, translations/, gamedata/ and configs/, and each channel folder
-// holds a copy of one build. Updater writes over the files listed and never
+// at plugins/, translations/, gamedata/ and configs/, beside renown.txt.
+// Updater writes over the files listed and never
 // deletes one. Not listed: extensions (a loaded .so is not swapped under a
 // running server), cfg/, maps and the rest of the package, which the game
 // autoship installs.
@@ -42,13 +44,18 @@ import { aotLock, repoRoot } from "./aot-source";
 import { pluginBuildStamp, pluginVersion } from "./plugin-build-stamp";
 
 /** Where the channels live; auto_update.inc's RENOWN_UPDATE_ROOT. */
-export const UPDATE_ROOT = "https://zeus.titan.tf/sm/renown";
+export const UPDATE_ROOT = "https://renown.tf/sm/renown";
 export const CHANNELS = ["test", "stable"] as const;
 const COMMITS = "https://github.com/renowntf/renown/commit";
 const SM = "tf/addons/sourcemod/";
 const PLUGIN_FILE = /^plugins\/[^/]+\.smx$/;
 const DATA_FILE = /^(translations|gamedata|configs)\/.+[^/]$/;
-const UNLISTABLE = /["\\\s]/;
+// What the host serves in each part of a path.
+const SAFE_PART = /^[A-Za-z0-9._+-]+$/;
+
+function servedPart(part: string): boolean {
+	return SAFE_PART.test(part) && part !== "." && part !== "..";
+}
 
 /** One file Updater keeps current: its path in the package and in a build folder. */
 export interface PackFile {
@@ -70,9 +77,9 @@ export function packFile(from: string): PackFile | null {
 	if (!(PLUGIN_FILE.test(url) || DATA_FILE.test(url))) {
 		return null;
 	}
-	if (UNLISTABLE.test(url)) {
+	if (!url.split("/").every(servedPart)) {
 		throw new Error(
-			`${from}: Updater's update file cannot list a path with quotes, backslashes or spaces`
+			`${from}: the update host serves only letters, digits and . _ + - in a path`
 		);
 	}
 	const listed = `Path_SM/${url}`;
@@ -237,7 +244,7 @@ async function main() {
 			join(build, "renown.txt"),
 			updateFileText(version, stamp.commit, files)
 		);
-		// What the build holds, for tools/updater-publish.sh and for people.
+		// What the build holds, for people and for checks on the host.
 		await writeFile(
 			join(build, "build.json"),
 			`${JSON.stringify({ commit: stamp.commit, files: manifest, version }, null, "\t")}\n`

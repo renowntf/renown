@@ -17,13 +17,12 @@
 //   stable  <root>/stable/renown.txt: the build the live servers run, the
 //           same one the game autoship installs, so the two never swap
 //           renown.smx back and forth
-// <root> is RENOWN_UPDATE_ROOT, titan's file host (zeus.titan.tf, the same
-// one that serves the game's downloads). Each channel folder holds a copy of
-// one immutable build (tools/updater-pack.ts writes builds,
-// tools/updater-publish.sh copies one into a channel). Updater installs what
-// the channel names whenever it differs from this plugin's version
-// (RENOWN_PLUGIN_VERSION, one per build), so a rollback is the previous
-// build copied back.
+// <root> is RENOWN_UPDATE_ROOT. The host keeps immutable builds at
+// <root>/builds/<version>/ (tools/updater-pack.ts writes them) and answers a
+// channel path with the build the channel is pinned to, uncached. Updater
+// installs what the channel names whenever it differs from this plugin's
+// version (RENOWN_PLUGIN_VERSION, one per build), so a rollback is the
+// channel pinned back to the previous build.
 //
 // Renown asks for a check when it joins Updater's list and at every map
 // start, so a published build or a rollback reaches a server within a map.
@@ -34,7 +33,7 @@
 // its file changed at a map change. An empty server changes to the same map
 // at once; a server with people on keeps its map and run.
 
-#define RENOWN_UPDATE_ROOT "https://zeus.titan.tf/sm/renown"
+#define RENOWN_UPDATE_ROOT "https://renown.tf/sm/renown"
 
 ConVar g_RenownUpdateChannel;
 // The update file Renown is on Updater's list with; empty while it is not.
