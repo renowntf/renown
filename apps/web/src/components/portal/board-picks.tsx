@@ -21,6 +21,7 @@ import {
 	pickableIds,
 	pickGroups,
 	picksLeftOut,
+	queueMark,
 	queueSummary,
 	togglePicks,
 } from "../party-view";
@@ -45,6 +46,13 @@ export function boardPicks(
 	const groups = pickGroups(playlists, members.length);
 	const available = pickableIds(groups);
 	const ids = party.selection.entryIds.filter((id) => available.includes(id));
+	// The same answer the bar's "Queues N missions" reads, so every stamp the
+	// queue draws says so.
+	const resolved = resolveSelection(
+		party.selection,
+		available,
+		members.map((member) => member.cleared)
+	);
 	const leader = isPartyLeader(status);
 	const me = members.find((member) => member.you);
 	const suggestions = missionSuggestions(members);
@@ -62,6 +70,7 @@ export function boardPicks(
 		available,
 		ids,
 		locked: !leader || status.queue !== null,
+		mark: (entryId) => queueMark(entryId, party.selection, resolved, ids),
 		onToggle: (entryId, on) => toggle([entryId], on),
 		onToggleMany: (entryIds, on) => toggle(entryIds, on),
 		shut: new Map(
@@ -100,6 +109,15 @@ export function PickBar({
 		members.map((member) => member.cleared)
 	);
 	const summary = queueSummary(selection, resolved);
+	// Nothing ticked but the switch picks for you: point at the outlined
+	// stamps, so the count has something to match on the board.
+	const drawn =
+		picks.ids.length === 0 &&
+		!resolved.allCleared &&
+		resolved.entryIds.length > 0
+			? "Outlined stamps are the ones it draws."
+			: "";
+	const detail = [summary.detail, drawn].filter(Boolean).join(". ");
 	const leader = isPartyLeader(status);
 	const queued = status.queue !== null;
 	const inParty = members.length > 1;
@@ -110,7 +128,7 @@ export function PickBar({
 				<p aria-live="polite" className="bp__sum">
 					<b>{summary.title}</b>
 					<small>
-						{summary.detail ||
+						{detail ||
 							(leader
 								? "Tick the stamps the party queues for. None ticked is any mission."
 								: "The party leader ticks the stamps the party queues for.")}
