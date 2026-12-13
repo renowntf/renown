@@ -2,7 +2,6 @@ import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { TimerBoardRow } from "@renown/game-data";
 
 import { answer, only } from "./board-answers-fake";
-import type * as EntitiesModule from "./board-entities-store";
 import {
 	BOARD_ROW,
 	DEEP,
@@ -12,7 +11,6 @@ import {
 	forgetScreens,
 	gauntletRuns,
 	HUB,
-	ONE_MAP,
 	RANK_ROW,
 	render,
 	SEASON,
@@ -37,7 +35,6 @@ import type * as StoreModule from "./records-gate-store";
 // only. The boards that were on Stats are in board-screens.test.tsx.
 
 let store: typeof StoreModule;
-let entities: typeof EntitiesModule;
 let Wall: typeof MapsModule.MapsWall;
 let Missions: typeof MissionsModule.MissionsIndex;
 let Recent: typeof RecentModule.RecentView;
@@ -50,7 +47,6 @@ let Gauntlet: typeof GauntletModule.RecordsGauntlet;
 beforeAll(async () => {
 	await fakeBoardScreens(mock);
 	store = await import("./records-gate-store");
-	entities = await import("./board-entities-store");
 	({ MapsWall: Wall } = await import("./portal/records-maps"));
 	({ MissionsIndex: Missions } = await import(
 		"./portal/records-view-missions"
@@ -69,14 +65,14 @@ afterEach(forgetScreens);
 const stay = () => undefined;
 
 describe("Records boards", () => {
-	test("the wall: maps with runs only, nothing with none", () => {
-		answer(store.gateRead, only("runs"));
-		expect(render(<Wall summaries={[]} />)).toBe("");
-		answer(entities.mapsRead, ONE_MAP);
+	test("the wall: every map with a mission, runs or none", () => {
+		// Game data: the wall stands before the gate answers and with no run.
 		const html = render(<Wall summaries={[]} />);
 		expect(html).toContain('href="/records/map/mvm_mannworks"');
-		expect(html).not.toContain("mvm_decoy");
-		expect(html).toContain("1 map");
+		expect(html).toContain('href="/records/map/mvm_decoy"');
+		expect(html).toContain("Mann Co. maps");
+		// A print counts records only on a map that has one.
+		expect(html).not.toContain("mw-print__wr");
 	});
 
 	test("missions: the timed ones, no track picker for one track", () => {
@@ -210,8 +206,7 @@ describe("Records boards", () => {
 					}}
 				/>
 			);
-		answer(store.gateRead, only("runs"));
-		answer(entities.mapsRead, ONE_MAP);
+		// No row anywhere: the wall of maps alone, so no picker.
 		const one = hub();
 		expect(one).toContain('href="/records/map/mvm_mannworks"');
 		expect(one).not.toContain('aria-label="Records"');

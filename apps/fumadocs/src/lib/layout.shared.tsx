@@ -16,6 +16,7 @@ export interface SiteLink {
  * TABS), up to the boards. */
 export const MAIN_SITE_LINKS: readonly SiteLink[] = [
 	{ href: `${MAIN_SITE_URL}/play`, label: "Play" },
+	{ href: `${MAIN_SITE_URL}/pass`, label: "Pass" },
 	{ href: `${MAIN_SITE_URL}/loadout`, label: "Loadout" },
 	{ href: `${MAIN_SITE_URL}/items`, label: "Items" },
 	{ href: `${MAIN_SITE_URL}/mann-co`, label: "Store" },
