@@ -66,7 +66,7 @@ export function MissionPicker({
 		onClose();
 	}
 	return (
-		<PartySheet className="mp" label="Pick missions" onClose={onClose}>
+		<PartySheet className="mpk" label="Pick missions" onClose={onClose}>
 			<SheetHead
 				actions={
 					<button

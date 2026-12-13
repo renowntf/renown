@@ -100,7 +100,8 @@ export function LobbyView({
 	/** The signed-in merc; null for a guest. */
 	you: { image: string | null; name: string } | null;
 }) {
-	// On a narrow screen "Today" opens over the lobby instead of beside it.
+	// On a narrow screen "Today" opens over the lobby instead of beside it, in
+	// the bottom drawer on a phone (lobby-orders.tsx).
 	const [ordersOpen, setOrdersOpen] = useState(false);
 	const taunts = useTauntShop();
 	// The live community goal, asked once for the Today list and the strip.
@@ -108,18 +109,17 @@ export function LobbyView({
 	const goalFeed = { goals, load };
 	// The mission picker: the mission board in a dialog over the lobby.
 	const [pickerOpen, setPickerOpen] = useState(initialPicker);
-	// On a phone the order sheet is a bar under the squad that opens over the
-	// lineup (order-dock.tsx); wider screens show the sheet as it is.
+	// On a phone the order sheet is a bar under the squad that opens in the
+	// bottom drawer (order-dock.tsx); wider screens show the sheet as it is.
 	const dock = useOrderDock();
 	// The picker takes the place of an open sheet, and the focus with it. On
 	// a narrow screen it also closes "Today", which would stand over it.
-	const closeDock = dock.close;
+	const setDockOpen = dock.setOpen;
 	const openPicker = useCallback(() => {
-		closeDock(false);
+		setDockOpen(false);
 		setOrdersOpen(false);
 		setPickerOpen(true);
-	}, [closeDock]);
-	const closeOrders = useCallback(() => setOrdersOpen(false), []);
+	}, [setDockOpen]);
 	const look = useLobbyLook();
 	// The Double XP Rush or Overcharge Storm on every server, on now or next:
 	// a ticket on the order sheet, and a flag on a phone's closed bar.
@@ -209,10 +209,11 @@ export function LobbyView({
 					closed={closed}
 					goals={goalFeed}
 					live={live}
-					onClose={closeOrders}
+					onOpenChange={setOrdersOpen}
 					onOpenLive={onOpenLive}
 					onOpenTab={onOpenTab}
 					onPickMissions={openPicker}
+					open={ordersOpen}
 					recordReady={recordReady}
 					snapshot={snapshot}
 				/>
@@ -232,6 +233,7 @@ export function LobbyView({
 					cleared={cleared}
 					closed={closed}
 					connecting={connecting}
+					dockAction={dock.action}
 					entry={entry}
 					event={
 						<SurgeTicket

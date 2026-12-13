@@ -18,11 +18,6 @@
 	pointer-events: none;
 }
 
-/* A row whose plate has its menu open comes over the rows behind it. */
-.sq__plates:has(.sq-menu) {
-	z-index: 6;
-}
-
 .sq-plate {
 	position: relative;
 	left: calc(var(--sq-nx, 0) * var(--sq-col));
@@ -421,14 +416,6 @@
 
 .sq[data-size="wide"] .sq-stats dd {
 	font-size: 14px;
-}
-
-.sq[data-size="wide"] .sq-menu {
-	min-width: 156px;
-}
-
-.sq[data-size="wide"] .sq-menu button {
-	font-size: 15px;
 }
 
 @media (prefers-reduced-motion: reduce) {

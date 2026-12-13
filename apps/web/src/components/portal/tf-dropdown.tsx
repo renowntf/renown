@@ -6,7 +6,18 @@
 // browser's own select. It is a select-only combobox: arrow keys, Page Up and
 // Down, Home and End move, typing jumps to an option, Enter or Space picks,
 // Escape closes without closing the dialog around it.
+// On a phone the same box opens the site's bottom drawer instead of the list
+// (DropDrawer): the label on top, one row a thumb can hit per option, a check
+// on the chosen one. The drawer brings its own Escape, tap outside and swipe.
 
+import { useCredenzaPhone } from "@renown/ui/components/credenza";
+import {
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerGroup,
+	DropDrawerItem,
+	DropDrawerLabel,
+} from "@renown/ui/components/drop-drawer";
 import {
 	type KeyboardEvent,
 	useEffect,
@@ -21,6 +32,7 @@ import "../../styles/tf-dropdown.css";
 import {
 	dropdownKey,
 	openingIndex,
+	rowScrollTop,
 	typeaheadIndex,
 	typedCharacter,
 } from "./tf-dropdown-keys";
@@ -62,6 +74,7 @@ export function TfDropdown<V extends string>({
 	value: V | null;
 }) {
 	const id = useId();
+	const phone = useCredenzaPhone();
 	const [open, setOpen] = useState(false);
 	const [up, setUp] = useState(false);
 	const [active, setActive] = useState(0);
@@ -72,8 +85,9 @@ export function TfDropdown<V extends string>({
 	const chosen = options.findIndex((option) => option.value === value);
 	const nameId = labelId ?? `${id}-label`;
 
+	// The drawer is drawn outside the box and closes itself on a tap outside.
 	useEffect(() => {
-		if (!open) {
+		if (!open || phone) {
 			return;
 		}
 		const away = (event: PointerEvent) => {
@@ -83,7 +97,7 @@ export function TfDropdown<V extends string>({
 		};
 		document.addEventListener("pointerdown", away);
 		return () => document.removeEventListener("pointerdown", away);
-	}, [open]);
+	}, [open, phone]);
 
 	// A list wider than its box hangs from the box's right edge when it would
 	// run off the screen.
@@ -110,9 +124,9 @@ export function TfDropdown<V extends string>({
 	}, [active, open]);
 
 	function show(at: number) {
-		const box = root.current?.getBoundingClientRect();
-		const below = box ? window.innerHeight - box.bottom : LIST_ROOM;
-		setUp(box !== undefined && below < LIST_ROOM && box.top > below);
+		const rect = root.current?.getBoundingClientRect();
+		const below = rect ? window.innerHeight - rect.bottom : LIST_ROOM;
+		setUp(rect !== undefined && below < LIST_ROOM && rect.top > below);
 		setActive(at);
 		setOpen(true);
 	}
@@ -227,19 +241,24 @@ export function TfDropdown<V extends string>({
 					{label}
 				</span>
 			)}
+			{/* On a phone the box is a plain button that opens a menu drawer;
+			    the combobox keys belong to the list under it on a wider screen. */}
 			<button
-				aria-activedescendant={open ? `${id}-${active}` : undefined}
-				aria-controls={`${id}-list`}
+				{...boxPattern({
+					active,
+					id,
+					onKeyDown,
+					open,
+					phone,
+					show: () => setOpen(true),
+					toggle,
+				})}
 				aria-expanded={open}
-				aria-haspopup="listbox"
 				aria-labelledby={`${nameId} ${id}-value`}
 				className="tf-drop__box"
 				disabled={disabled}
 				id={givenId}
-				onClick={toggle}
-				onKeyDown={onKeyDown}
 				ref={box}
-				role="combobox"
 				type="button"
 			>
 				<span
@@ -250,7 +269,17 @@ export function TfDropdown<V extends string>({
 				</span>
 				<i aria-hidden="true" className="tf-drop__arrow" />
 			</button>
-			{open ? (
+			{phone ? (
+				<DropDrawer onOpenChange={setOpen} open={open}>
+					<DrawerRows
+						chosen={chosen}
+						label={label}
+						onPick={pick}
+						options={options}
+					/>
+				</DropDrawer>
+			) : null}
+			{open && !phone ? (
 				<ul
 					aria-labelledby={nameId}
 					className="tf-drop__list"
@@ -290,6 +319,38 @@ export function TfDropdown<V extends string>({
 	);
 }
 
+/** What the box says it opens: the menu drawer on a phone; on a wider
+ * screen the combobox's listbox, and then the box takes the list's keys. */
+function boxPattern({
+	active,
+	id,
+	onKeyDown,
+	open,
+	phone,
+	show,
+	toggle,
+}: {
+	active: number;
+	id: string;
+	onKeyDown: (event: KeyboardEvent) => void;
+	open: boolean;
+	phone: boolean;
+	show: () => void;
+	toggle: () => void;
+}) {
+	if (phone) {
+		return { "aria-haspopup": "menu" as const, onClick: show };
+	}
+	return {
+		"aria-activedescendant": open ? `${id}-${active}` : undefined,
+		"aria-controls": `${id}-list`,
+		"aria-haspopup": "listbox" as const,
+		onClick: toggle,
+		onKeyDown,
+		role: "combobox",
+	};
+}
+
 function DropRow({
 	active,
 	chosen,
@@ -327,5 +388,76 @@ function DropRow({
 		>
 			{label}
 		</li>
+	);
+}
+
+/** The chosen row starts in view when the list is longer than the drawer,
+ * in the middle of it so the options round it show too. */
+function showChosen(row: HTMLElement | null) {
+	const body = row?.closest<HTMLElement>('[data-slot="drop-drawer-body"]');
+	if (!(row && body)) {
+		return;
+	}
+	body.scrollTop = rowScrollTop({
+		bodyHeight: body.clientHeight,
+		rowHeight: row.offsetHeight,
+		rowTop:
+			row.getBoundingClientRect().top -
+			body.getBoundingClientRect().top +
+			body.scrollTop,
+	});
+}
+
+/** The options as rows of the phone's menu drawer, under the same group
+ * headings as the list. */
+function DrawerRows<V extends string>({
+	chosen,
+	label,
+	onPick,
+	options,
+}: {
+	chosen: number;
+	label: string;
+	onPick: (index: number) => void;
+	options: readonly DropdownOption<V>[];
+}) {
+	const row = (index: number, option: DropdownOption<V>) => (
+		<DropDrawerItem
+			aria-checked={index === chosen}
+			// The list's rows made no sound; only the box clicks.
+			data-sound="none"
+			key={option.value}
+			onClick={() => onPick(index)}
+			ref={index === chosen ? showChosen : undefined}
+			role="menuitemradio"
+		>
+			<span className="tf-drop-drawer__name">{option.label}</span>
+			{index === chosen ? (
+				<svg
+					aria-hidden="true"
+					className="tf-drop-drawer__check"
+					viewBox="0 0 24 24"
+				>
+					<path d="M9.2 16.6 4.8 12.2l-2 2 6.4 6.4L21.2 8.6l-2-2z" />
+				</svg>
+			) : null}
+		</DropDrawerItem>
+	);
+	return (
+		<DropDrawerContent
+			drawerClassName="rn-drawer--menu tf-drop-drawer"
+			label={label}
+		>
+			{dropdownSections(options).map((section) =>
+				section.group === null ? (
+					section.items.map(({ index, option }) => row(index, option))
+				) : (
+					<DropDrawerGroup key={`group-${section.first}`}>
+						<DropDrawerLabel>{section.group}</DropDrawerLabel>
+						{section.items.map(({ index, option }) => row(index, option))}
+					</DropDrawerGroup>
+				)
+			)}
+		</DropDrawerContent>
 	);
 }

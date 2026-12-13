@@ -2,11 +2,11 @@
  * mission board on its own dark brown wall, wide enough for five stamps in a
  * row, scrolling inside the dialog. */
 
-.pt-sheet.mp {
+.pt-sheet.mpk {
 	width: min(1120px, calc(100vw - 24px));
 }
 
-.mp .rn-paper.pt-sheet__body {
+.mpk .rn-paper.pt-sheet__body {
 	gap: 18px;
 	padding: 18px 24px 0;
 	color: var(--rn-cream);
@@ -20,7 +20,7 @@
 }
 
 /* The head sits on the wall: cream on brown, as the board's own headings. */
-.mp .pt-sheet__head {
+.mpk .pt-sheet__head {
 	position: sticky;
 	top: -18px;
 	z-index: 5;
@@ -29,27 +29,27 @@
 	background: linear-gradient(var(--rn-wall) 80%, rgba(38, 32, 28, 0));
 }
 
-.mp .pt-sheet__label {
+.mpk .pt-sheet__label {
 	color: #b9ad97;
 }
 
-.mp .pt-sheet__head h2 {
+.mpk .pt-sheet__head h2 {
 	color: var(--rn-cream);
 }
 
 /* The last row of stamps keeps a little wall under it. */
-.mp .jb {
+.mpk .jb {
 	padding-bottom: 22px;
 }
 
 /* The map's Heavy steps out past the map on the board page; in the dialog
  * that would push a sideways scrollbar, so he stands on the map's edge. */
-.mp .rn-app img.fm__robot,
-.rn-app .mp img.fm__robot {
+.mpk .rn-app img.fm__robot,
+.rn-app .mpk img.fm__robot {
 	right: 0;
 }
 
-.mp .rn-paper.pt-sheet__body {
+.mpk .rn-paper.pt-sheet__body {
 	overflow-x: hidden;
 }
 
@@ -214,5 +214,46 @@
 @media (max-width: 760px) {
 	.mpm-item__head h3 {
 		font-size: 21px;
+	}
+}
+
+/* ---------- The phone drawer ---------- */
+
+/* In the phone's drawer the whole drawer is the wall, and the head stays
+ * put on it while the board scrolls under. */
+.pt-sheet.mpk[data-mode="drawer"] {
+	color: var(--rn-cream);
+	color-scheme: dark;
+	background: var(--rn-wall);
+}
+
+.pt-sheet.mpk[data-mode="drawer"] .rn-paper.pt-sheet__body {
+	padding: 0 14px;
+}
+
+.pt-sheet.mpk[data-mode="drawer"] .pt-sheet__head {
+	background: var(--rn-wall);
+	box-shadow: 0 6px 6px -6px rgba(0, 0, 0, 0.7);
+}
+
+/* Modifiers and Close share the heading's row where the phone is wide enough,
+ * so the board keeps most of the drawer. */
+@media (min-width: 376px) {
+	.pt-sheet.mpk[data-mode="drawer"] .pt-sheet__head {
+		gap: 10px;
+		align-items: center;
+	}
+
+	.pt-sheet.mpk[data-mode="drawer"] .pt-sheet__head h2 {
+		font-size: 26px;
+	}
+
+	.pt-sheet.mpk[data-mode="drawer"] .pt-sheet__actions {
+		flex-wrap: nowrap;
+		gap: 6px;
+	}
+
+	.pt-sheet.mpk[data-mode="drawer"] .pt-sheet__actions .rn-btn {
+		padding-inline: 10px;
 	}
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { OverlayLook } from "@renown/ui/components/drawer-frame";
+
 import { MusicBox } from "./music-box";
 import { SoundBoard } from "./sound-board";
 import { ThemeProvider } from "./theme-provider";
@@ -13,7 +15,12 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			disableTransitionOnChange
 			enableSystem
 		>
-			{children}
+			{/* Drawers and dropdowns are drawn at the end of the page, outside
+			    .rn-app: they carry the class so the site's look reaches them
+			    (styles/base/drawer.css). */}
+			<OverlayLook drawer="rn-app rn-drawer" menu="rn-app rn-pop">
+				{children}
+			</OverlayLook>
 			<SoundBoard />
 			<MusicBox />
 			<ToastLayer />

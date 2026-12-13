@@ -1,5 +1,6 @@
-/* The home lobby's "Today" list down the left (components/lobby/
- * lobby-orders.tsx). The lobby itself is lobby.css. */
+/* The home lobby's "Today" list down the left, and in the bottom drawer on
+ * a phone (components/lobby/lobby-orders.tsx). The lobby itself is
+ * lobby.css. */
 
 /* ---------- Today ---------- */
 
@@ -56,9 +57,9 @@
 	position: relative;
 	display: grid;
 	gap: 8px;
+	align-content: end;
 	justify-items: start;
 	min-height: 184px;
-	align-content: end;
 	padding: 14px 14px 14px 16px;
 	/* Clip, not hidden: a scroll container in the scrolling list would be
 	 * squeezed under its content when the list overflows. */
@@ -119,9 +120,9 @@
 	font-weight: 400;
 	line-height: 0.9;
 	color: var(--rn-cream);
+	-webkit-text-stroke: 6px #26170e;
 	text-transform: uppercase;
 	white-space: nowrap;
-	-webkit-text-stroke: 6px #26170e;
 	text-shadow: 0 3px 0 #26170e;
 	paint-order: stroke fill;
 }
@@ -150,8 +151,8 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		gap: 10px;
 		align-items: center;
-		min-height: 0;
 		height: var(--lb-update-h);
+		min-height: 0;
 		padding: 6px 10px 6px 12px;
 	}
 
@@ -177,8 +178,8 @@
 
 	.lb-season--strip h2 {
 		font-size: 21px;
-		white-space: nowrap;
 		-webkit-text-stroke: 5px #26170e;
+		white-space: nowrap;
 		text-shadow: 0 2px 0 #26170e;
 	}
 
@@ -220,8 +221,8 @@
 	.lb__strips {
 		z-index: 4;
 		display: grid;
-		grid-row: 1;
 		grid-template-columns: minmax(0, 1fr);
+		grid-row: 1;
 		min-width: 0;
 	}
 
@@ -356,9 +357,9 @@
 	}
 }
 
-/* On a phone or a tablet Today is a panel over the lobby. It rises from the
- * bottom, at most half the screen tall (base/tokens.css): its head and close
- * key stay put, the list scrolls. */
+/* On a tablet Today is a panel over the lobby. It rises from the bottom, at
+ * most half the screen tall (base/tokens.css): its head and close key stay
+ * put, the list scrolls. */
 @media (max-width: 1180px) {
 	.lb[data-orders="true"] .lb__side--orders {
 		top: auto;
@@ -368,4 +369,36 @@
 	.lb-orders {
 		max-height: var(--rn-sheet-max);
 	}
+}
+
+/* On a phone it is the site's bottom drawer (lobby-orders.tsx, base/
+ * drawer.css), drawn at the end of the page: the side on the lobby holds
+ * nothing then. The drawer keeps the panel's dark stripes; its body scrolls,
+ * so the list does not scroll by itself. */
+@media (max-width: 760px) {
+	.lb[data-orders="true"] .lb__side--orders {
+		display: none;
+	}
+}
+
+.lb-today[data-mode="drawer"] {
+	color: var(--rn-cream);
+	background: var(--rn-stripes), #1e1a17;
+}
+
+.lb-today .lb-orders__head {
+	padding: 0 14px 8px;
+	background: none;
+	border-radius: 0;
+	box-shadow: 0 2px 0 rgba(12, 10, 9, 0.6);
+}
+
+.lb-today .lb-orders__close {
+	display: inline-flex;
+}
+
+.lb-today .lb-orders__list {
+	min-height: auto;
+	padding: 12px 12px 14px;
+	overflow: visible;
 }

@@ -25,6 +25,7 @@
 @import "./styles/base/reset.css";
 @import "./styles/base/scrollbars.css";
 @import "./styles/base/frame.css";
+@import "./styles/base/drawer.css";
 @import "./styles/base/masthead.css";
 @import "./styles/base/scene-and-wire.css";
 @import "./styles/base/page-and-type.css";

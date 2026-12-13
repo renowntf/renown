@@ -20,12 +20,11 @@ import {
 	showcaseKey,
 } from "@renown/game-data";
 import { type ReactNode, useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { mapThumbnail } from "./playlist-data";
 import { AchievementCoin, achievementStates } from "./portal/achievements-view";
-import { masteryOf, MasteryEmblem } from "./portal/class-mastery";
+import { MasteryEmblem, masteryOf } from "./portal/class-mastery";
 import {
 	buildCollectorBook,
 	CollectorLevelSeal,
@@ -34,9 +33,10 @@ import type { TokenInventory } from "./portal/items-view";
 import { Medal } from "./portal/medal";
 import { robotIcon } from "./portal/robot-dossier";
 import { localBadgeAsset, Rule, spellArt } from "./portal/shared";
+import { showcaseOffer } from "./showcase-offer";
+import { ShowcasePicker } from "./showcase-picker";
 import { playSound } from "./sound";
 import { type RobotLogMap, useRobotLog } from "./use-robot-log";
-import { showcaseOffer } from "./showcase-offer";
 import { type ShowcaseSaveResult, useMyShowcase } from "./use-showcase";
 
 /** What a showcase item looks like: its art, its name, what kind it is. */
@@ -366,92 +366,70 @@ export function ShowcaseEditor({
 				</button>
 			</div>
 
-			{open
-				? createPortal(
-						<div className="rn-app sc-veil">
-							<button
-								aria-label="Close"
-								className="sc-veil__shade"
-								onClick={() => setOpen(false)}
-								tabIndex={-1}
-								type="button"
-							/>
-							<section
-								aria-label="Pick your showcase"
-								aria-modal="true"
-								className="sc-picker"
-								role="dialog"
-							>
-								<header className="sc-picker__head">
-									<div>
-										<h3>Pick up to {SHOWCASE_SLOTS}</h3>
-									</div>
-									<span className="sc-picker__count">
-										{draft.length} / {SHOWCASE_SLOTS}
-									</span>
-								</header>
-								<ShowcaseShelf keys={draft} />
-								<div className="sc-picker__list">
-									{[...groups.entries()].map(([group, keys]) => (
-										<section key={group}>
-											<h4>
-												{group} <small>{keys.length}</small>
-											</h4>
-											<ul>
-												{keys.map((key) => {
-													const face = faceOf(key);
-													const picked = draft.indexOf(key);
-													return face ? (
-														<li key={key}>
-															<button
-																aria-pressed={picked >= 0}
-																className="sc-pick"
-																onClick={() => toggle(key)}
-																type="button"
-															>
-																<span className="sc-pick__art">{face.art}</span>
-																<b>{face.label}</b>
-																<small>{face.sub}</small>
-																{picked >= 0 ? (
-																	<i aria-hidden="true">{picked + 1}</i>
-																) : null}
-															</button>
-														</li>
-													) : null;
-												})}
-											</ul>
-										</section>
-									))}
-								</div>
-								<footer className="sc-picker__foot">
-									<button
-										className="rn-btn"
-										onClick={() => setDraft([])}
-										type="button"
-									>
-										Clear all
-									</button>
-									<span className="sc-picker__gap" />
-									<button
-										className="rn-btn"
-										onClick={() => setOpen(false)}
-										type="button"
-									>
-										Cancel
-									</button>
-									<button
-										className="rn-btn rn-btn--go"
-										onClick={() => void save()}
-										type="button"
-									>
-										Save showcase
-									</button>
-								</footer>
-							</section>
-						</div>,
-						document.body
-					)
-				: null}
+			<ShowcasePicker
+				count={`${draft.length} / ${SHOWCASE_SLOTS}`}
+				foot={
+					<>
+						<button
+							className="rn-btn"
+							onClick={() => setDraft([])}
+							type="button"
+						>
+							Clear all
+						</button>
+						<span className="sc-picker__gap" />
+						<button
+							className="rn-btn"
+							onClick={() => setOpen(false)}
+							type="button"
+						>
+							Cancel
+						</button>
+						<button
+							className="rn-btn rn-btn--go"
+							onClick={() => void save()}
+							type="button"
+						>
+							Save showcase
+						</button>
+					</>
+				}
+				onOpenChange={setOpen}
+				open={open}
+				shelf={<ShowcaseShelf keys={draft} />}
+				title={`Pick up to ${SHOWCASE_SLOTS}`}
+			>
+				{[...groups.entries()].map(([group, keys]) => (
+					<section key={group}>
+						<h4>
+							{group} <small>{keys.length}</small>
+						</h4>
+						<ul>
+							{keys.map((key) => {
+								const face = faceOf(key);
+								const picked = draft.indexOf(key);
+								return face ? (
+									<li key={key}>
+										<button
+											aria-pressed={picked >= 0}
+											className="sc-pick"
+											onClick={() => toggle(key)}
+											type="button"
+										>
+											<span className="sc-pick__art">{face.art}</span>
+											<b>{face.label}</b>
+											<small>{face.sub}</small>
+											{picked >= 0 ? (
+												<i aria-hidden="true">{picked + 1}</i>
+											) : null}
+										</button>
+									</li>
+								) : null;
+							})}
+						</ul>
+					</section>
+				))}
+			</ShowcasePicker>
 		</section>
 	);
 }
