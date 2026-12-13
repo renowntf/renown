@@ -19,6 +19,7 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { modeDocsUrl, modeHelpFacts } from "./mode-help-facts";
+import { ModifierGlyph, modifierLook } from "./modifier-tag";
 import { Coin } from "./shared";
 
 import "../../styles/mode-help.css";
@@ -194,10 +195,14 @@ export function ModeHelp({
 												return (
 													<li
 														className={on ? "is-on" : ""}
+														data-mod={modifierLook(modifier.id)}
 														key={modifier.id}
 														title={modifier.description}
 													>
-														<b>{modifier.label}</b>
+														<b>
+															<ModifierGlyph id={modifier.id} />
+															{modifier.label}
+														</b>
 														<span>
 															{on
 																? "On now"

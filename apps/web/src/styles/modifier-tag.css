@@ -1,0 +1,155 @@
+/* Modifier tags (modifier-tag.tsx): each modifier has its own colour, and its
+ * words and glyph are a darker shade of that same colour. --mod is the tag,
+ * --mod-ink the shade on it. Anything that carries data-mod can use the pair:
+ * the tag itself, a card on the Modifiers sheet, a chip on the "?" card. */
+
+[data-mod] {
+	--mod: #bdb7ab;
+	--mod-ink: #38332c;
+}
+
+[data-mod="bloodlust"] {
+	--mod: #e98580;
+	--mod-ink: #5f1012;
+}
+
+[data-mod="double_xp"] {
+	--mod: #efc350;
+	--mod-ink: #56390a;
+}
+
+[data-mod="x10"] {
+	--mod: #c3cc62;
+	--mod-ink: #3c440d;
+}
+
+[data-mod="field_respawn"] {
+	--mod: #93cf78;
+	--mod-ink: #1d4a18;
+}
+
+[data-mod="haunted"] {
+	--mod: #74dcc0;
+	--mod-ink: #0c4f3e;
+}
+
+[data-mod="glass_cannon"] {
+	--mod: #a4dcef;
+	--mod-ink: #114a61;
+}
+
+[data-mod="big_squad"] {
+	--mod: #8fb4e3;
+	--mod-ink: #163a73;
+}
+
+[data-mod="low_gravity"] {
+	--mod: #b3acf4;
+	--mod-ink: #2c237c;
+}
+
+[data-mod="elite_surge"] {
+	--mod: #d7a2ea;
+	--mod-ink: #53206e;
+}
+
+[data-mod="no_respawn"] {
+	--mod: #f2a5c9;
+	--mod-ink: #6b1744;
+}
+
+[data-mod="hardcore"] {
+	--mod: #bdb7ab;
+	--mod-ink: #38332c;
+}
+
+[data-mod="bots"] {
+	--mod: #a9b7c0;
+	--mod-ink: #25333d;
+}
+
+/* The tag: glyph, then the name, both in the tag's own darker shade. */
+.rn-tag.rn-mod[data-mod] {
+	display: inline-flex;
+	gap: 5px;
+	align-items: center;
+	color: var(--mod-ink);
+	background: linear-gradient(
+		color-mix(in srgb, var(--mod) 80%, #fff),
+		var(--mod) 55%,
+		color-mix(in srgb, var(--mod) 88%, #000)
+	);
+}
+
+.rn-mod__glyph {
+	flex: none;
+	width: 1em;
+	height: 1em;
+	/* TF2 Build sits low in its line; the glyph follows the letters. */
+	margin-top: -2px;
+	fill: currentcolor;
+}
+
+/* The Modifiers sheet: the card's name is the modifier's tag, its one-line
+ * summary is in the tag's colour, and a card that is on glows in it. */
+.mpm-item__head:has(.rn-mod) {
+	flex-wrap: wrap;
+	row-gap: 6px;
+}
+
+.mpm-item__head h3.rn-mod[data-mod] {
+	gap: 7px;
+	padding: 6px 13px 4px;
+	font-size: 20px;
+	color: var(--mod-ink);
+}
+
+/* A phone: one size down, so a long name and "On now" share the line. */
+@media (max-width: 760px) {
+	.mpm-item__head h3.rn-mod[data-mod] {
+		font-size: 18px;
+	}
+}
+
+.mpm-item[data-mod] .mpm-item__short {
+	color: var(--mod);
+}
+
+.mpm-item[data-mod].is-live {
+	background:
+		linear-gradient(
+			color-mix(in srgb, var(--mod) 22%, transparent),
+			transparent 70%
+		),
+		linear-gradient(var(--rn-panel), var(--rn-panel-deep));
+}
+
+/* The "?" card's chips: a wash of the modifier's colour, the full colour
+ * when it is on now. */
+.mh-mods li[data-mod] {
+	color: var(--mod-ink);
+	background: color-mix(in srgb, var(--mod) 42%, transparent);
+}
+
+.mh-mods li[data-mod] b {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.mh-mods li[data-mod] .rn-mod__glyph {
+	margin-top: -1px;
+}
+
+.mh-mods li[data-mod] span {
+	color: var(--mod-ink);
+}
+
+.mh-mods li[data-mod].is-on {
+	color: var(--mod-ink);
+	background: linear-gradient(
+		color-mix(in srgb, var(--mod) 80%, #fff),
+		var(--mod) 55%,
+		color-mix(in srgb, var(--mod) 88%, #000)
+	);
+}

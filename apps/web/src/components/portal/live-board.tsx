@@ -36,6 +36,7 @@ import { LiveSide } from "./live-board-side";
 import { useMatchSounds } from "./live-board-sounds";
 import { LiveSquad } from "./live-board-squad";
 import { WaveTrack } from "./live-board-waves";
+import { ModifierTag } from "./modifier-tag";
 import { ServerPing } from "./region-ping";
 import { Breakable, formatDuration } from "./shared";
 import { useLiveRadar } from "./use-live-radar";
@@ -154,8 +155,8 @@ export function LiveBoard({
 							<li key={fact}>{fact}</li>
 						))}
 						{modifiers.map((modifier) => (
-							<li key={modifier.id} title={modifier.description}>
-								<span className="rn-tag rn-tag--gold">{modifier.label}</span>
+							<li key={modifier.id}>
+								<ModifierTag modifier={modifier} />
 							</li>
 						))}
 					</ul>

@@ -38,6 +38,7 @@ import { EnlistAction } from "./enlist-action";
 import { ExpeditionServers } from "./expedition-servers";
 import { LiveMatchAction } from "./live-match-action";
 import { ModeHelp } from "./mode-help";
+import { ModifierTag } from "./modifier-tag";
 import { PlayAction } from "./play-action";
 import { QueueAction } from "./queue-action";
 import { Breakable, Coin, Glyph } from "./shared";
@@ -215,7 +216,7 @@ export function OrderSheet({
 				<ul aria-label="Modifiers this rotation" className="pl-mods">
 					{modifiers.map((modifier) => (
 						<li key={modifier.id}>
-							<span className="rn-tag">{modifier.label}</span>
+							<ModifierTag modifier={modifier} />
 							{modifier.short}
 						</li>
 					))}

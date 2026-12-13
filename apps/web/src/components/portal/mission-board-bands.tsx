@@ -15,6 +15,7 @@ import {
 } from "../playlist-data";
 import { type BoardPicks, Card } from "./mission-board-card";
 import { ModeHelp } from "./mode-help";
+import { ModifierTag } from "./modifier-tag";
 import { Coin, Glyph } from "./shared";
 
 export function Band({
@@ -73,13 +74,7 @@ export function Band({
 						</span>
 					) : null}
 					{modifiers.map((modifier) => (
-						<span
-							className="rn-tag"
-							key={modifier.id}
-							title={modifier.description}
-						>
-							{modifier.label}
-						</span>
+						<ModifierTag key={modifier.id} modifier={modifier} />
 					))}
 					{picks && !picks.locked && queueable.length > 1 ? (
 						<button

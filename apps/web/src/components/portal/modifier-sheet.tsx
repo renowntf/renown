@@ -11,6 +11,7 @@ import {
 	possibleModifiers,
 } from "@renown/game-data";
 
+import { ModifierGlyph, modifierLook } from "./modifier-tag";
 import { PartySheet, SheetHead } from "./party-parts";
 
 function isOn(state: PlaylistState | undefined, id: string): boolean {
@@ -27,16 +28,21 @@ function ModifierItem({
 	states: ReadonlyMap<string, PlaylistState>;
 }) {
 	const { modifier, rolls } = entry;
+	const look = modifierLook(modifier.id);
 	const live = rolls.some((roll) =>
 		isOn(states.get(roll.playlistId), modifier.id)
 	);
 	return (
 		<li
 			className={`mpm-item ${live ? "is-live" : ""}`}
+			data-mod={look}
 			data-testid={`modifier-${modifier.id}`}
 		>
 			<header className="mpm-item__head">
-				<h3>{modifier.label}</h3>
+				<h3 className="rn-tag rn-mod" data-mod={look}>
+					<ModifierGlyph id={modifier.id} />
+					{modifier.label}
+				</h3>
 				{live ? <span className="rn-tag rn-tag--gold">On now</span> : null}
 			</header>
 			<p className="mpm-item__short">{modifier.short}</p>
