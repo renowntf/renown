@@ -140,7 +140,8 @@ void ConnectRenownDatabase()
 
 void LoadPlayerState(int client)
 {
-    if (!IsRenownPlayer(client) || g_StateLoaded[client]) return;
+    // Not IsRenownPlayer: it runs as the merc joins, before they pick a team.
+    if (!IsRenownMercInServer(client) || g_StateLoaded[client]) return;
     ResetClientState(client);
     g_StateLoaded[client] = true;
     if (g_Database == null) return;
