@@ -40,6 +40,11 @@ integration.
   enemy variants.
 - Install the Defender TFBots dependency set only when its gamedata and runtime
   extensions are available on the server. The Renown core loads without it.
+- Defender TFBots reads its sniper spots from
+  `configs/defenderbots/map/<map>.cfg`, where `<map>` is TF2's own map name. A
+  Steam Workshop map runs as `workshop/<name>.ugc<id>`, so its file goes in
+  `configs/defenderbots/map/workshop/` (Underworld and Waterfront do). A map
+  with no file gets no sniper spots and logs an error at each round start.
 - Shared objective announcements use the native `game_text_tf` entity and
   `KeyHintText`; individual progress uses the normal SourceMod HintText HUD.
 
