@@ -89,7 +89,7 @@ export const BOARD_KINDS = [
 	},
 	{
 		boards:
-			"Latest runs, the wall of maps, map pages and their field report, the All of Renown strip",
+			"Latest runs, Completionists, the wall of maps, map pages and their field report, the All of Renown strip",
 		id: "runs",
 		pages: ["records", "recordsMaps", "recordsMap"],
 		source: "renown_run_sessions",
