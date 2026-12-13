@@ -1,0 +1,192 @@
+"use client";
+
+// The full scoreboard of a live match, as TF2's own board when you hold Tab:
+// every merc on RED with their Steam picture, name, class and each number
+// the game server reports (live-scoreboard-rules.ts). It opens from the
+// Squad on the live page and from the match bar on every screen
+// (shell/queue-status-bar.tsx). It is the browser's own modal dialog: Esc,
+// a click outside or Close shuts it. Wide screens get a centred board; a
+// phone a bottom sheet at most half the screen tall that scrolls inside
+// (styles/live-scoreboard.css).
+
+import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
+import { findMapById, levelClassLabel } from "@renown/game-data";
+import { useId, useRef } from "react";
+
+import {
+	type ScoreColumn,
+	scoreCell,
+	scoreColumns,
+	scorePlayers,
+	scoreStage,
+} from "./live-scoreboard-rules";
+import { CLASS_ICON_URLS } from "./shared";
+
+import "../../styles/live-scoreboard.css";
+
+function MercCell({ player }: { player: LiveMatchPlayer }) {
+	const classLabel = player.classId
+		? levelClassLabel(player.classId)
+		: "Choosing a class";
+	const notes = [
+		player.isYou ? "You" : null,
+		player.bot ? "Bot" : null,
+		player.alive ? null : "Down",
+	].filter(Boolean);
+	return (
+		<th className="lsb-merc" scope="row">
+			<span className="lsb-merc__class" title={classLabel}>
+				{player.classId ? (
+					// biome-ignore lint/performance/noImgElement: TF2's small scoreboard icon, drawn at its own size
+					<img
+						alt={classLabel}
+						height={36}
+						src={CLASS_ICON_URLS[player.classId] ?? ""}
+						width={48}
+					/>
+				) : (
+					<>
+						<i aria-hidden="true">?</i>
+						<span className="sr-only">{classLabel}</span>
+					</>
+				)}
+			</span>
+			{player.avatarUrl ? (
+				// biome-ignore lint/performance/noImgElement: a Steam avatar from another host
+				<img
+					alt=""
+					className="lsb-merc__face"
+					height={32}
+					loading="lazy"
+					src={player.avatarUrl}
+					width={32}
+				/>
+			) : (
+				<span aria-hidden="true" className="lsb-merc__face is-blank" />
+			)}
+			<span className="lsb-merc__name">
+				{player.displayName}
+				{notes.length > 0 ? <small>{notes.join(" · ")}</small> : null}
+			</span>
+		</th>
+	);
+}
+
+function ScoreRow({
+	columns,
+	player,
+}: {
+	columns: readonly ScoreColumn[];
+	player: LiveMatchPlayer;
+}) {
+	return (
+		<tr
+			className={`lsb-row ${player.isYou ? "is-you" : ""} ${player.alive ? "" : "is-down"}`}
+		>
+			<MercCell player={player} />
+			{columns.map((column) => {
+				const cell = scoreCell(player, column.key);
+				return (
+					<td data-key={column.key} key={column.key}>
+						<span aria-hidden="true" className="lsb-label">
+							{column.short}
+						</span>
+						<span className="lsb-full">{cell.full}</span>
+						<span className="lsb-short">{cell.short}</span>
+					</td>
+				);
+			})}
+		</tr>
+	);
+}
+
+/** The board itself, also drawn by the tests. */
+export function ScoreboardTable({ match }: { match: LiveMatch }) {
+	const players = scorePlayers(match);
+	const columns = scoreColumns(players);
+	return (
+		<table className="lsb-table" data-testid="live-scoreboard">
+			<thead>
+				<tr>
+					<th scope="col">Merc</th>
+					{columns.map((column) => (
+						<th data-key={column.key} key={column.key} scope="col">
+							{column.label}
+						</th>
+					))}
+				</tr>
+			</thead>
+			<tbody>
+				{players.map((player) => (
+					<ScoreRow columns={columns} key={player.id} player={player} />
+				))}
+			</tbody>
+		</table>
+	);
+}
+
+/** The Scoreboard button and the board it opens. Nothing while the match
+ * has nobody on it. */
+export function ScoreboardButton({
+	className = "",
+	match,
+}: {
+	className?: string;
+	match: LiveMatch;
+}) {
+	const dialog = useRef<HTMLDialogElement>(null);
+	const titleId = `lsb-${useId().replace(/:/g, "")}`;
+	if (match.players.length === 0) {
+		return null;
+	}
+	const mapLabel = findMapById(match.mapId)?.label ?? match.mapId;
+	const mercs = match.players.length;
+	return (
+		<>
+			<button
+				aria-haspopup="dialog"
+				className={`rn-btn rn-btn--sm lsb-open ${className}`}
+				data-testid="live-scoreboard-open"
+				onClick={() => dialog.current?.showModal()}
+				type="button"
+			>
+				Scoreboard
+			</button>
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: Esc closes the native dialog; the click is the backdrop's */}
+			<dialog
+				aria-labelledby={titleId}
+				className="lsb"
+				onClick={(event) => {
+					// A click on the backdrop lands on the dialog itself.
+					if (event.target === event.currentTarget) {
+						event.currentTarget.close();
+					}
+				}}
+				ref={dialog}
+			>
+				<header className="lsb-head">
+					<div>
+						<h2 id={titleId}>Scoreboard</h2>
+						<p>
+							{[
+								match.missionTitle || mapLabel,
+								scoreStage(match),
+								`${mercs} ${mercs === 1 ? "merc" : "mercs"}`,
+							].join(" · ")}
+						</p>
+					</div>
+					<button
+						className="rn-btn rn-btn--sm"
+						onClick={() => dialog.current?.close()}
+						type="button"
+					>
+						Close
+					</button>
+				</header>
+				<div className="lsb-body">
+					<ScoreboardTable match={match} />
+				</div>
+			</dialog>
+		</>
+	);
+}

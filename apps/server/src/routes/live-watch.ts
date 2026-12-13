@@ -16,6 +16,7 @@ import { Database } from "../services/database";
 import { TIMED_RUNS, TIMER_PBS } from "../timer-store";
 import {
 	LIVE_KEEP_MS,
+	liveAvatars,
 	liveMatchFor,
 	missionOf,
 	type StoredLiveMatch,
@@ -242,8 +243,9 @@ export function registerLiveWatchRoutes(app: Hono<AppEnv>): void {
 								)
 						)
 						.pipe(Effect.orElseSucceed(() => null));
+					const avatars = yield* liveAvatars(stored, now);
 					const view: LiveMatch = {
-						...liveMatchFor(stored, null, null),
+						...liveMatchFor(stored, null, null, avatars),
 						// The page is not a way onto the server.
 						connectAddress: null,
 						location: where?.location ?? null,

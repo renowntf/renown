@@ -109,7 +109,8 @@
 	content: " \203A";
 }
 
-.rn-qbar__cancel {
+.rn-qbar__cancel,
+.rn-qbar__score {
 	flex: none;
 }
 
@@ -131,7 +132,8 @@
 		font-size: 22px;
 	}
 
-	.rn-qbar__cancel.rn-btn--sm {
+	.rn-qbar__cancel.rn-btn--sm,
+	.rn-qbar__score.rn-btn--sm {
 		padding-inline: 10px;
 		font-size: 15px;
 	}
@@ -152,7 +154,11 @@
 
 	.rn-stage:has(> .rn-stage__notices > .rn-qbar) .lb:has(.gc--strip) {
 		--lb-update-off: calc(
-			var(--lb-update-h) + 8px + var(--gc-strip-h) + 6px + 58px
+			var(--lb-update-h) +
+			8px +
+			var(--gc-strip-h) +
+			6px +
+			58px
 		);
 	}
 

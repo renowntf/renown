@@ -4,9 +4,12 @@
 // cleared the most of the missions in rotation now (game-data
 // completionists.ts), "12 / 14" with a Full clear mark for those who cleared
 // them all. A board (board-gate.tsx) of the runs kind: left out whole while
-// it has no rows.
+// it has no rows. Its note says what it ranks, as the Gauntlet board's does.
 
-import type { CompletionistsAnswer } from "@renown/game-data";
+import {
+	COMPLETIONISTS_LIMIT,
+	type CompletionistsAnswer,
+} from "@renown/game-data";
 
 import { Board } from "../board-gate";
 import { timeAgo } from "../timer-view";
@@ -27,7 +30,9 @@ export function CompletionistsBoard({
 				className="sv-done"
 				data-testid="completionists-board"
 			>
-				<Rule note={`${board.total} missions in rotation`}>
+				<Rule
+					note={`Top ${COMPLETIONISTS_LIMIT} by missions cleared this rotation`}
+				>
 					Completionists
 				</Rule>
 				<ol className="rn-rows">

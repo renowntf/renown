@@ -29,6 +29,7 @@ import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { readServerAccess } from "../server-access-store";
 import { Database } from "../services/database";
+import { readSummaries } from "../steam-friends";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import {
 	forgetRadar,
@@ -137,6 +138,31 @@ function avatar(image: unknown): string | null {
 		: null;
 }
 
+/**
+ * The Steam avatar of every merc in a match, by Steam ID, for the
+ * scoreboard. Steam's answers are kept a while (steam-friends.ts), so a page
+ * that asks every few seconds does not ask Steam each time. A Steam failure
+ * or a missing key leaves the pictures out.
+ */
+export function liveAvatars(
+	stored: Pick<StoredLiveMatch, "steamIds">,
+	now: number
+): Effect.Effect<ReadonlyMap<string, string | null>> {
+	return Effect.promise(async () => {
+		const pictures = new Map<string, string | null>();
+		if (stored.steamIds.length === 0) {
+			return pictures;
+		}
+		const summaries = await readSummaries(stored.steamIds, now).catch(
+			() => new Map<string, { image: string | null }>()
+		);
+		for (const [steamId, summary] of summaries) {
+			pictures.set(steamId, avatar(summary.image));
+		}
+		return pictures;
+	});
+}
+
 /** The match a merc is in now, by their Steam ID, or null. */
 export async function findLiveMatchOf(
 	db: Db,
@@ -160,7 +186,8 @@ export async function findLiveMatchOf(
 export function liveMatchFor(
 	stored: StoredLiveMatch,
 	steamId: string | null,
-	avatarUrl: string | null
+	avatarUrl: string | null,
+	avatars: ReadonlyMap<string, string | null> = new Map()
 ): LiveMatch {
 	const you =
 		steamId === null
@@ -170,15 +197,24 @@ export function liveMatchFor(
 	const players = stored.players.map(
 		(player): LiveMatchPlayer => ({
 			alive: player.alive,
-			avatarUrl: player === you ? avatarUrl : null,
+			assists: player.assists ?? null,
+			// Your own picture from your account, everyone's from Steam.
+			avatarUrl:
+				(player === you ? avatarUrl : null) ??
+				(player.steamId ? (avatars.get(player.steamId) ?? null) : null),
+			bot: player.bot,
 			classId: player.classId ?? null,
 			credits: player.credits,
 			damage: player.damage,
+			deaths: player.deaths ?? null,
 			displayName: player.name?.trim() || (player.bot ? "Bot" : "Mercenary"),
 			healing: player.healing,
 			// The game's user ID: stable for the match and not the Steam ID.
 			id: String(player.uid),
 			isYou: player === you,
+			kills: player.kills ?? null,
+			ping: player.bot ? null : (player.ping ?? null),
+			score: player.score ?? null,
 			seasonLevel: player.seasonLevel ?? null,
 			support: player.support,
 			tankDamage: player.tankDamage,
@@ -399,8 +435,14 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 								)
 						)
 						.pipe(Effect.orElseSucceed(() => null));
+					const avatars = yield* liveAvatars(stored, now);
 					return {
-						...liveMatchFor(stored, steamId, avatar(session.user.image)),
+						...liveMatchFor(
+							stored,
+							steamId,
+							avatar(session.user.image),
+							avatars
+						),
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 						radar: radarOf(stored._id, stored.map, now),
