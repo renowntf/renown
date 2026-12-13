@@ -1,4 +1,4 @@
-// The Spells chapter: the spell tokens found in spell books, and the weapon
+// The Spells chapter: the spells bought with Spell Shards in game, and the weapon
 // imprints bought with Spell Shards.
 
 import type { PortalSnapshot } from "@renown/game-data";
@@ -16,7 +16,7 @@ export function spellsChapter(snapshot: PortalSnapshot): BookChapter {
 		number += 1;
 		return {
 			detail: `${spell.effect}.`,
-			how: "Pick up its spell book during a run.",
+			how: "Buy it with Spell Shards in !spells in game.",
 			id: `spell-${spell.id}`,
 			image: spellArt(spell.id),
 			kind: "Spell token",
@@ -49,7 +49,7 @@ export function spellsChapter(snapshot: PortalSnapshot): BookChapter {
 	});
 	return {
 		blurb:
-			"Eight spells hide in the spell books on every map. Pick one up and its token is yours. Spell Shards buy the imprint that puts a spell on a weapon.",
+			"Eight spells, each bought once with Spell Shards in !spells in game. Equip one and cast it with TF2's spell key.",
 		id: "spells",
 		label: "Spells",
 		sets: [
