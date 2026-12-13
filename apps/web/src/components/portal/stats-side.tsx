@@ -1,15 +1,18 @@
 "use client";
 
 // The side of Stats > Leaderboards: Right now (mercs in the field, servers
-// up) and the latest runs. Each is a board (board-gate.tsx), left out whole
-// while it has no rows; with neither, the side itself is left out.
+// up), Completionists (stats-completionists.tsx) and the latest runs. Each is
+// a board (board-gate.tsx), left out whole while it has no rows; with none,
+// the side itself is left out.
 
 import { isLiveServer, type PortalSnapshot } from "@renown/game-data";
 
 import { Board, useBoardsShown } from "../board-gate";
 import { playerFacing } from "../playlist-data";
+import { useCompletionists } from "../use-completionists";
 import { MapLink } from "./map-link";
 import { formatDuration, formatNumber, Rule, Stars } from "./shared";
+import { CompletionistsBoard } from "./stats-completionists";
 
 /** The servers up now: the rows of Right now. */
 export function liveServers(
@@ -79,12 +82,14 @@ function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-/** Right now and the latest runs, each while it has rows. */
+/** Right now, Completionists and the latest runs, each while it has rows. */
 export function StatsSide({ snapshot }: { snapshot: PortalSnapshot }) {
 	const shown = useBoardsShown();
+	const completionists = useCompletionists().data;
 	if (
 		!(
 			shown("servers", liveServers(snapshot)) ||
+			shown("runs", completionists?.rows ?? []) ||
 			shown("runs", snapshot.recentRuns)
 		)
 	) {
@@ -95,6 +100,7 @@ export function StatsSide({ snapshot }: { snapshot: PortalSnapshot }) {
 			<Board kind="servers" rows={liveServers(snapshot)}>
 				<RightNow snapshot={snapshot} />
 			</Board>
+			{completionists ? <CompletionistsBoard board={completionists} /> : null}
 			<Board kind="runs" rows={snapshot.recentRuns}>
 				<LatestRuns snapshot={snapshot} />
 			</Board>

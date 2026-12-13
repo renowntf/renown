@@ -54,3 +54,22 @@
 	width: 16px;
 	height: 16px;
 }
+
+/* Completionists: the count, and a gold mark over it for a full clear. */
+.sv-done__row .rn-row__value {
+	white-space: nowrap;
+}
+
+.sv-done__mark {
+	display: block;
+	width: fit-content;
+	margin: 0 0 4px auto;
+	font-size: 13px;
+}
+
+.sv-done__row.is-full {
+	box-shadow:
+		inset 4px 0 0 var(--rn-gold),
+		var(--rn-bevel),
+		var(--rn-drop);
+}

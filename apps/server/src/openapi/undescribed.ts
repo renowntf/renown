@@ -117,6 +117,7 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"GET /api/renown/stats/player/:steamId",
 	"GET /api/renown/stats/board",
 	"GET /api/renown/stats/community",
+	"GET /api/renown/stats/completionists",
 	"POST /api/renown/discord/link/preview",
 	"POST /api/renown/discord/link",
 	"GET /api/renown/discord/link",

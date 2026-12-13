@@ -98,7 +98,7 @@
 		font-size: 18px;
 	}
 
-	.sv-fixed :is(.sv-board, .sv-latest) > .rn-rule::after {
+	.sv-fixed :is(.sv-board, .sv-latest, .sv-done) > .rn-rule::after {
 		content: none;
 	}
 

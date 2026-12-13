@@ -49,7 +49,7 @@ const ACTION_PROP = /\baction\b/;
 
 /** Reads rows a game server reported. */
 const READS_BOARD_ROWS =
-	/useTimerAnswer\(|useGauntletBoard\(|useStatBoard\(|useCommunityStats\(|usePlayerStatSheet\(|useLevelBoard\(|usePlayerLevels\(|useLevelsLoad\(|usePlayerWeaponMastery\(|useRecentFeed\(|useMapRunStats\(|mapsRead\b|\.leaderboards\[|\.recentRuns\b|liveServers\(/;
+	/useTimerAnswer\(|useGauntletBoard\(|useCompletionists\(|useStatBoard\(|useCommunityStats\(|usePlayerStatSheet\(|useLevelBoard\(|usePlayerLevels\(|useLevelsLoad\(|usePlayerWeaponMastery\(|useRecentFeed\(|useMapRunStats\(|mapsRead\b|\.leaderboards\[|\.recentRuns\b|liveServers\(/;
 /** Leaves a board out while it has no rows. */
 const GATES_BOARD =
 	/<Board\b|useBoardShown\(|useBoardsShown\(|useBoardOpen\(|useStatsTabs\(|useLeaderboardScopes\(|useLevelChoices\(/;

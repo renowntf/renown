@@ -45,6 +45,7 @@ export * from "./competitive-answers";
 export * from "./competitive-boards";
 export * from "./competitive-rating";
 export * from "./competitive-runs";
+export * from "./completionists";
 export * from "./conduct";
 export * from "./contract-bars";
 export * from "./contract-normalize";
