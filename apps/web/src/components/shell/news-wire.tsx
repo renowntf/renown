@@ -62,8 +62,9 @@ function wireItems(
 	}
 	for (const server of snapshot.activity.slice(0, 3)) {
 		if (server.players > 0) {
+			const map = findMapById(server.mapId)?.label;
 			lines.push(
-				`${server.label}: ${server.players} of ${server.maxPlayers} on ${findMapById(server.mapId)?.label ?? server.mapId}`
+				`${server.players} of ${server.maxPlayers} playing${map ? ` on ${map}` : ""}`
 			);
 		}
 	}
