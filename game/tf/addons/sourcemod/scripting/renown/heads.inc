@@ -98,7 +98,6 @@ void InitRenownHeads()
     g_CvarHeads = CreateConVar("renown_heads", "1", "Destroyed robots sometimes drop their heads for the mercs to collect", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_CvarHeadsDropChance = CreateConVar("renown_heads_drop_chance", "-1", "Test override: the chance from 0 to 1 that any robot drops its head; -1 uses the size rules", 0, true, -1.0, true, 1.0);
     RegAdminCmd("sm_renown_heads", CommandRenownHeads, ADMFLAG_GENERIC, "List the robot heads on the ground and every merc's sack");
-    RegConsoleCmd("sm_heads", CommandRenownMyHeads, "Show the robot heads in your sack");
     ResetRenownHeadSlots();
 #if defined RENOWN_TESTS
     InitRenownHeadLiveTests();

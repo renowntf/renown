@@ -13,7 +13,6 @@
 void InitRenownGauntletMenu()
 {
     RegConsoleCmd("sm_perk", CommandRenownGauntletPerk, "Gauntlet: show your perk offers, or take one with !perk <1-3>");
-    RegConsoleCmd("sm_perks", CommandRenownGauntletPerks, "Gauntlet: the perks you hold this run");
     // TF2 runs the panel's "cmd" when the MOTD window closes (motd.inc).
     AddCommandListener(OnRenownGauntletMotdClosed, "closed_htmlpage");
 }
@@ -136,23 +135,6 @@ public Action CommandRenownGauntletPerk(int client, int args)
     {
         RenownChat(client, "Type {cmd}!perk 1{reset} to {cmd}!perk %d{reset}", g_GauntletOfferCount[client]);
     }
-    return Plugin_Handled;
-}
-
-public Action CommandRenownGauntletPerks(int client, int args)
-{
-    if (!IsRenownPlayer(client))
-    {
-        return Plugin_Handled;
-    }
-    char list[512];
-    FormatRenownGauntletBuild(client, list, sizeof(list));
-    if (list[0] == '\0')
-    {
-        RenownChat(client, "You hold no perks this run");
-        return Plugin_Handled;
-    }
-    RenownChat(client, "Your perks this run: {value}%s{reset}", list);
     return Plugin_Handled;
 }
 

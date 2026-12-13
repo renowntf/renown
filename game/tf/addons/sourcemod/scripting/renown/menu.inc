@@ -4,10 +4,11 @@
 #define _RENOWN_MENU_INCLUDED
 
 // The !renown menu, named as on renown.tf: Live match (the /live page),
-// My stats (Stats > My stats), Contracts, Free armory (the Store's Spells
-// shelf says "Buy in game: !armory"), How it works (the in-game guide,
-// also !guide) and Open renown.tf. Each screen also has its own chat
-// command, named as below.
+// My stats (Stats > My stats), Contracts, Records, Tokens, Spells, Free
+// armory (the Store's Spells shelf says "Buy in game: !armory"), Settings
+// and How it works (the in-game guide, also !guide, which ends with Open
+// renown.tf). Each screen also has its own chat command, named as below,
+// and every player command opens a screen: none answers in chat alone.
 // Every screen is rebuilt from live state when it opens,
 // every select handler re-checks the player and the balance before acting,
 // and every action goes through the same function as its console command.
@@ -36,24 +37,32 @@ enum RenownScreen
     RenownScreen_Spells,
     RenownScreen_Armory,
     RenownScreen_Guide,
-    RenownScreen_Site
+    RenownScreen_Site,
+    RenownScreen_Records,
+    RenownScreen_Settings
 };
 
-#define RENOWN_SCREEN_COUNT 11
+#define RENOWN_SCREEN_COUNT 13
+#define RENOWN_SCREEN_MAX_WORDS 12
 
 // Screen ids first, then the other words for it, split by "|".
 char g_RenownScreenWords[RENOWN_SCREEN_COUNT][] = {
     "renown|menu",
-    "live|match|operation",
-    "playlist|modifiers",
-    "stats|mystats|me|record|career",
+    // Heads in the sack, robots met and Gauntlet perks are this match's, so
+    // they are lines of Live match (menu_more.inc), not screens of their own.
+    "live|match|operation|now|heads|sack|robots|robot|perks",
+    "playlist|modifiers|modifier|rotation|next",
+    "stats|mystats|me|career",
     "contracts|contract|orders|dailies|weeklies",
     "mastery|masteries",
     "tokens|token|craft",
     "spells|spell",
-    "armory|armoury|shop|spellshop|shards",
+    "armory|armoury|shop|spellshop|shards|store",
     "guide|help|commands|how",
-    "site|web|portal"
+    // Coins and achievements live on the site.
+    "site|web|portal|achievements|achievement|coins",
+    "records|record|leaderboard|leaderboards|times",
+    "settings|setting|options|prefs"
 };
 
 // The screen a word names, with or without "sm_" and "!", any case.
@@ -75,7 +84,7 @@ RenownScreen FindRenownScreen(const char[] word)
     {
         return RenownScreen_None;
     }
-    char words[8][24];
+    char words[RENOWN_SCREEN_MAX_WORDS][24];
     for (int screen = 0; screen < RENOWN_SCREEN_COUNT; screen++)
     {
         int count = ExplodeString(g_RenownScreenWords[screen], "|", words, sizeof(words), sizeof(words[]));
@@ -93,7 +102,7 @@ RenownScreen FindRenownScreen(const char[] word)
 // The id a menu item carries: the first word of its screen.
 void GetRenownScreenId(RenownScreen screen, char[] buffer, int maxlen)
 {
-    char words[8][24];
+    char words[RENOWN_SCREEN_MAX_WORDS][24];
     ExplodeString(g_RenownScreenWords[view_as<int>(screen)], "|", words, sizeof(words), sizeof(words[]));
     strcopy(buffer, maxlen, words[0]);
 }
@@ -128,6 +137,8 @@ void ShowRenownScreen(int client, RenownScreen screen)
         case RenownScreen_Armory: ShowRenownArmoryMenu(client, 0);
         case RenownScreen_Guide: ShowRenownHelpMenu(client);
         case RenownScreen_Site: OpenRenownPortal(client);
+        case RenownScreen_Records: ShowRenownRecordsMenu(client);
+        case RenownScreen_Settings: ShowRenownSettingsMenu(client);
         default: ShowRenownMainMenu(client);
     }
 }
@@ -178,19 +189,18 @@ void ShowRenownMainMenu(int client)
     }
     Menu menu = new Menu(RenownMainMenuHandler);
     menu.SetTitle("Renown\n%s on %s\n ", GetModeDisplayName(), g_CurrentMap);
+    // Playlist is an item of Live match, Open renown.tf the last item of How
+    // it works, so the nine fit on one page.
     AddRenownScreenItem(menu, RenownScreen_Live, "Live match");
-    if (GetConfiguredRenownPlaylist() >= 0)
-    {
-        AddRenownScreenItem(menu, RenownScreen_Playlist, "Playlist");
-    }
     AddRenownScreenItem(menu, RenownScreen_Stats, "My stats");
     AddRenownScreenItem(menu, RenownScreen_Contracts, "Contracts");
+    AddRenownScreenItem(menu, RenownScreen_Records, "Records");
     AddRenownScreenItem(menu, RenownScreen_Tokens, "Tokens");
     AddRenownScreenItem(menu, RenownScreen_Spells, "Spells");
     AddRenownScreenItem(menu, RenownScreen_Armory, "Free armory");
+    AddRenownScreenItem(menu, RenownScreen_Settings, "Settings");
     AddRenownScreenItem(menu, RenownScreen_Guide, "How it works");
-    AddRenownScreenItem(menu, RenownScreen_Site, "Open renown.tf");
-    // Up to 9 items: keep them on one page, with Exit on 0.
+    // Nine items: keep them on one page, with Exit on 0.
     menu.Pagination = MENU_NO_PAGINATION;
     menu.ExitButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
@@ -309,8 +319,9 @@ void ShowRenownOperationPanel(int client)
         int left = RoundToCeil(g_RandomEventEndsAt - now);
         DrawRenownPanelLine(panel, "Credit Surge: %dx XP, %d:%02d left", g_RandomEventMultiplier, left / 60, left % 60);
     }
+    DrawRenownLiveMatchExtras(panel, client);
     DrawRenownPanelFooter(panel);
-    panel.Send(client, RenownMainPanelHandler, MENU_TIME_FOREVER);
+    panel.Send(client, RenownLivePanelHandler, MENU_TIME_FOREVER);
     delete panel;
 }
 
@@ -421,6 +432,7 @@ void ShowRenownRecordPanel(int client)
 
 #include "renown/menu_shop.inc"
 #include "renown/menu_help.inc"
+#include "renown/menu_more.inc"
 
 #if defined RENOWN_TESTS
 public void RenownTest_MenuScreens()

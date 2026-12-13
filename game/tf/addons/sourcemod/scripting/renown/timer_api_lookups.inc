@@ -118,7 +118,8 @@ public void OnRenownTimerBoardResponse(HTTPResponse response, any value, const c
         panel.DrawText(" ");
         DrawRenownPanelLine(panel, "%d merc%s have a time here", finishersTotal, finishersTotal == 1 ? "" : "s");
         DrawRenownPanelFooter(panel);
-        panel.Send(client, RenownMainPanelHandler, MENU_TIME_FOREVER);
+        // Back leads to Records, where !wr, !top, !pb, !splits and !rank sit.
+        panel.Send(client, RenownRecordsPanelHandler, MENU_TIME_FOREVER);
         delete panel;
     }
     else if (finishersTotal > 0)

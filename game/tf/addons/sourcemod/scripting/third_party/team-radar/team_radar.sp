@@ -268,41 +268,44 @@ public Action Command_RadarMenu(int client, int args) {
 
 void ShowRadarMenu(int client) {
     Menu menu = new Menu(RadarMenuHandler);
-    menu.SetTitle("Radar Menu");
-    menu.AddItem("toggle", g_bRadarEnabled[client] ? "Disable Radar" : "Enable Radar");
-    menu.AddItem("position", "Adjust Position");
-    menu.AddItem("colors", "Change Colors");
+    // Same look as the Renown menus: title, one context line, a gap.
+    menu.SetTitle("Team radar\nWhere your team is on your screen\n ");
+    menu.AddItem("toggle", g_bRadarEnabled[client] ? "Turn radar off" : "Turn radar on");
+    menu.AddItem("position", "Move it");
+    menu.AddItem("colors", "Colors");
     if (CheckCommandAccess(client, "sm_reloadradar", ADMFLAG_CONFIG)) {
-        menu.AddItem("reload", "Reload Configuration");
+        menu.AddItem("reload", "Reload config");
         char spiesInfo[64];
-        FormatEx(spiesInfo, sizeof(spiesInfo), "Show Disguised Spies: %s", g_cvShowDisguisedSpies.BoolValue ? "On" : "Off");
+        FormatEx(spiesInfo, sizeof(spiesInfo), "Disguised Spies shown: %s", g_cvShowDisguisedSpies.BoolValue ? "On" : "Off");
         menu.AddItem("spies", spiesInfo);
     }
+    // Back leads to the Renown settings screen when it is there.
+    menu.ExitBackButton = CommandExists("sm_settings");
     menu.ExitButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
 
 void ShowPositionMenu(int client) {
     Menu menu = new Menu(PositionMenuHandler);
-    menu.SetTitle("Adjust Radar Position");
-    menu.AddItem("up", "Move Up");
-    menu.AddItem("down", "Move Down");
-    menu.AddItem("left", "Move Left");
-    menu.AddItem("right", "Move Right");
-    menu.AddItem("reset", "Reset to Default");
+    menu.SetTitle("Team radar\nMove it on your screen\n ");
+    menu.AddItem("up", "Up");
+    menu.AddItem("down", "Down");
+    menu.AddItem("left", "Left");
+    menu.AddItem("right", "Right");
+    menu.AddItem("reset", "Back to default");
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
 
 void ShowColorMenu(int client) {
     Menu menu = new Menu(ColorMenuHandler);
-    menu.SetTitle("Radar Color Settings");
-    
-    menu.AddItem("self", "Self Icon Color");
-    menu.AddItem("healthy", "Healthy Teammate Color");
-    menu.AddItem("damaged", "Damaged Teammate Color");
-    menu.AddItem("ping", "Ping Color");
-    menu.AddItem("reset", "Reset All Colors");
+    menu.SetTitle("Team radar\nColors\n ");
+
+    menu.AddItem("self", "Your icon");
+    menu.AddItem("healthy", "Healthy teammates");
+    menu.AddItem("damaged", "Hurt teammates");
+    menu.AddItem("ping", "Pings");
+    menu.AddItem("reset", "Back to default colors");
     
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
@@ -336,26 +339,39 @@ public int ColorMenuHandler(Menu menu, MenuAction action, int param1, int param2
 
 void ShowColorSelectionMenu(int client, const char[] elementType) {
     Menu menu = new Menu(ColorSelectionHandler);
-    menu.SetTitle("Select Color");
-    
+    char what[32];
+    if (StrEqual(elementType, "self")) strcopy(what, sizeof(what), "your icon");
+    else if (StrEqual(elementType, "healthy")) strcopy(what, sizeof(what), "healthy teammates");
+    else if (StrEqual(elementType, "damaged")) strcopy(what, sizeof(what), "hurt teammates");
+    else strcopy(what, sizeof(what), "pings");
+    menu.SetTitle("Team radar\nColor for %s\n ", what);
+
+    // Each item carries "element:index", so the title stays clean.
     for (int i = 0; i < sizeof(g_ColorPresets); i++) {
-        char indexStr[8];
-        IntToString(i, indexStr, sizeof(indexStr));
-        menu.AddItem(indexStr, g_ColorPresets[i].name);
+        char info[48];
+        FormatEx(info, sizeof(info), "%s:%d", elementType, i);
+        menu.AddItem(info, g_ColorPresets[i].name);
     }
-    
+
     menu.ExitBackButton = true;
-    PushMenuString(menu, "element", elementType);
     menu.Display(client, MENU_TIME_FOREVER);
 }
 
 public int ColorSelectionHandler(Menu menu, MenuAction action, int param1, int param2) {
     switch (action) {
         case MenuAction_Select: {
-            char elementType[32], indexStr[8];
-            GetMenuString(menu, "element", elementType, sizeof(elementType));
-            menu.GetItem(param2, indexStr, sizeof(indexStr));
-            int colorIndex = StringToInt(indexStr);
+            char info[48], elementType[32];
+            menu.GetItem(param2, info, sizeof(info));
+            int split = FindCharInString(info, ':', true);
+            if (split <= 0) {
+                return 0;
+            }
+            int colorIndex = StringToInt(info[split + 1]);
+            info[split] = '\0';
+            strcopy(elementType, sizeof(elementType), info);
+            if (colorIndex < 0 || colorIndex >= sizeof(g_ColorPresets)) {
+                return 0;
+            }
             
             if (StrEqual(elementType, "self")) {
                 if (colorIndex == 0) colorIndex = 0;  // Yellow for Default
@@ -441,6 +457,11 @@ public int RadarMenuHandler(Menu menu, MenuAction action, int param1, int param2
                 RenownChat(param1, "Show disguised spies {value}%s{reset}", g_cvShowDisguisedSpies.BoolValue ? "on" : "off");
             }
             ShowRadarMenu(param1); // Show the menu again after any action
+        }
+        case MenuAction_Cancel: {
+            if (param2 == MenuCancel_ExitBack && CommandExists("sm_settings")) {
+                FakeClientCommand(param1, "sm_settings");
+            }
         }
         case MenuAction_End: {
             delete menu;
@@ -702,23 +723,6 @@ void PrintToTeam(int client, const char[] message) {
         if (IsValidClient(i) && IsClientInGame(i) && GetClientTeam(i) == team) {
             RenownChat(i, "%s", message);
         }
-    }
-}
-
-void PushMenuString(Menu menu, const char[] unused, const char[] value) {
-    char buffer[256];
-    menu.GetTitle(buffer, sizeof(buffer));
-    Format(buffer, sizeof(buffer), "%s|%s", buffer, value);
-    menu.SetTitle(buffer);
-}
-
-void GetMenuString(Menu menu, const char[] unused, char[] buffer, int maxlength) {
-    char title[256];
-    menu.GetTitle(title, sizeof(title));
-    
-    int splitIndex = StrContains(title, "|");
-    if (splitIndex != -1) {
-        strcopy(buffer, maxlength, title[splitIndex + 1]);
     }
 }
 

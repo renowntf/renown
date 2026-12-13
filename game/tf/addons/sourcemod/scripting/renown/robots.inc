@@ -108,7 +108,6 @@ int g_RobotErrorLoggedAt;
 void InitRenownRobots()
 {
     g_CvarRobotLog = CreateConVar("renown_robot_log", "1", "Record which robots each merc meets and destroys, for the Collector's Book and robot contracts", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    RegConsoleCmd("sm_robots", CommandRenownRobots, "Show the robots you met and destroyed since you joined");
     RegAdminCmd("sm_renown_robots", CommandRenownRobotList, ADMFLAG_GENERIC, "List every robot the server has identified, and what waits to be reported");
     g_RobotBootStamp = GetTime();
     for (int client = 0; client <= MAXPLAYERS; client++)
@@ -304,14 +303,16 @@ public Action Timer_IdentifyRenownRobot(Handle timer, any userId)
 
 #include "renown/robots_report.inc"
 
-public Action CommandRenownRobots(int client, int args)
+// The robot kinds a merc met and destroyed since joining. !robots opens Live
+// match, which shows them (menu_more.inc).
+void CountRenownSessionRobots(int client, int &seen, int &destroyed)
 {
-    if (client < 1 || client > MaxClients || !IsClientInGame(client))
+    seen = 0;
+    destroyed = 0;
+    if (client < 1 || client > MaxClients)
     {
-        return Plugin_Handled;
+        return;
     }
-    int seen = 0;
-    int destroyed = 0;
     for (int robot = 0; robot < g_RobotCount; robot++)
     {
         if (g_RobotSessionSeen[client][robot])
@@ -323,8 +324,6 @@ public Action CommandRenownRobots(int client, int args)
             destroyed++;
         }
     }
-    RenownChat(client, "This visit: {value}%d{reset} robot kinds met, {value}%d{reset} destroyed", seen, destroyed);
-    return Plugin_Handled;
 }
 
 public Action CommandRenownRobotList(int client, int args)

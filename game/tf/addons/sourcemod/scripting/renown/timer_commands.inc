@@ -23,13 +23,21 @@ public Action CommandRenownTimerHud(int client, int args)
     return Plugin_Handled;
 }
 
-public Action CommandRenownTimerRecordsLink(int client, int args)
+// The records pages on the site, in the game's web window, with the link in
+// chat for anyone whose HTML window is off (Records > On renown.tf).
+void OpenRenownRecordsSite(int client)
 {
-    char web[256], link[256];
+    char web[256], link[256], page[288];
     GetRenownPortalUrl(web, sizeof(web));
+    FormatEx(page, sizeof(page), "%s/records", web);
+    ShowRenownMotd(client, page);
     FormatRenownAdvertLink(web, link, sizeof(link));
-    RenownReply(client, "Records and rankings: {cmd}%s/records{reset}", link);
-    return Plugin_Handled;
+    RenownChat(client, "If nothing opens, go to {cmd}%s/records{reset}", link);
+}
+
+bool IsRenownTimerHudOn(int client)
+{
+    return client >= 1 && client <= MaxClients && g_TimerHudOn[client];
 }
 
 public Action CommandRenownTimerRecord(int client, int args)

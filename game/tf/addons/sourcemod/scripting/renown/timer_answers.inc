@@ -159,7 +159,8 @@ void ShowRenownTimerSplits(int value, int startWave, int personalBestMs, const i
         panel.DrawText(" ");
         panel.DrawText(line);
         DrawRenownPanelFooter(panel);
-        panel.Send(client, RenownMainPanelHandler, MENU_TIME_FOREVER);
+        // Back leads to Records, where !wr, !top, !pb, !splits and !rank sit.
+        panel.Send(client, RenownRecordsPanelHandler, MENU_TIME_FOREVER);
         delete panel;
     }
     else

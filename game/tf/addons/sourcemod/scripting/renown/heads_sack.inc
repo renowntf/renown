@@ -274,18 +274,8 @@ void ReplyRenownHeadSacks(int client)
     }
 }
 
-public Action CommandRenownMyHeads(int client, int args)
+// !heads opens Live match, which has the sack's line (menu_more.inc).
+int GetRenownHeadSackKinds(int client)
 {
-    if (client < 1 || client > MaxClients || !IsClientInGame(client))
-    {
-        return Plugin_Handled;
-    }
-    int total = GetRenownHeadSackTotal(client);
-    if (total == 0)
-    {
-        RenownChat(client, "Your sack is empty, pick up heads robots drop");
-        return Plugin_Handled;
-    }
-    RenownChat(client, "Your sack: {value}%d{reset} heads of {value}%d{reset} kinds", total, g_HeadSackKinds[client]);
-    return Plugin_Handled;
+    return client >= 1 && client <= MaxClients ? g_HeadSackKinds[client] : 0;
 }

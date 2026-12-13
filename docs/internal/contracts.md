@@ -139,7 +139,7 @@ Every stock mission has robot bounties built from its population file (`packages
 
 A contract's reward XP (a bounty's "+300 XP") is paid once per merc and contract period. A sync that reports the contract complete makes the API keep the payout in `renown_contract_payouts` and list it in the answer (`contractXp`); the game server pays it and says "Contract paid" in chat. Finishing a contract on two game servers pays once. Bonus objectives, loop contracts and class mastery ranks are not paid this way.
 
-The setting `renown_robot_log` (on by default) switches the robot log and these contracts off. `!robots` shows a merc how many kinds of robot they met since joining. See [Telemetry and sync](/docs/telemetry-and-sync) for what is reported to the API.
+The setting `renown_robot_log` (on by default) switches the robot log and these contracts off. `!robots` (the Live match screen) shows a merc how many kinds of robot they met and destroyed since joining. See [Telemetry and sync](/docs/telemetry-and-sync) for what is reported to the API.
 
 ## Class filter and lists of values
 

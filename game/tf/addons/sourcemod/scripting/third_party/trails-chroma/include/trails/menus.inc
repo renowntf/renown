@@ -22,7 +22,8 @@ int gI_SelectedTrail[MAXPLAYERS + 1] = { TRAILS_NONE, ... };
 Action OpenTrailMenu(int client, int page)
 {
 	Menu menu = new Menu(Menu_Handler);
-	menu.SetTitle("Choose a trail:\n ");
+	// Same look as the Renown menus: title, one context line, a gap.
+	menu.SetTitle("Trail\nWhat follows you as you move\n ");
 
 	char none[8];
 	IntToString(TRAILS_NONE, none, 8);
@@ -40,6 +41,8 @@ Action OpenTrailMenu(int client, int page)
 			menu.AddItem(info, gT_Trails[i].Name, (gI_SelectedTrail[client] == i) ? ITEMDRAW_DISABLED : ITEMDRAW_DEFAULT);
 	}
 
+	// Back leads to the Renown settings screen when it is there.
+	menu.ExitBackButton = CommandExists("sm_settings");
 	menu.ExitButton = true;
 	menu.DisplayAt(client, page, 60);
 
@@ -56,6 +59,8 @@ int Menu_Handler(Menu menu, MenuAction action, int param1, int param2)
 		MenuSelection(param1, info);
 		OpenTrailMenu(param1, GetMenuSelectionPosition());
 	}
+	else if (action == MenuAction_Cancel && param2 == MenuCancel_ExitBack && CommandExists("sm_settings"))
+		FakeClientCommand(param1, "sm_settings");
 	else if (action == MenuAction_End)
 		delete menu;
 

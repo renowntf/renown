@@ -159,7 +159,6 @@ void InitRenownTimer()
     RegConsoleCmd("sm_rank", CommandRenownTimerRank, "Show your season points, place and rank title");
     RegConsoleCmd("sm_splits", CommandRenownTimerSplits, "Show your personal best splits against the record");
     RegConsoleCmd("sm_cp", CommandRenownTimerSplits, "Show your personal best splits against the record");
-    RegConsoleCmd("sm_records", CommandRenownTimerRecordsLink, "Show the link to the records website");
     RegConsoleCmd("sm_hud", CommandRenownTimerHud, "Show or hide the run timer HUD");
     RegConsoleCmd("sm_timer", CommandRenownTimerHud, "Show or hide the run timer HUD");
 }

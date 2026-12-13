@@ -259,6 +259,7 @@ void RunRenownTests()
     RunRenownTestSuite("last robots markers", RenownTest_LastRobots);
     RunRenownTestSuite("guide and Free armory", RenownTest_HelpAndArmory);
     RunRenownTestSuite("menu screens", RenownTest_MenuScreens);
+    RunRenownTestSuite("menu screens: every command", RenownTest_MenuScreensMore);
     RunRenownTestSuite("chaos traits", RenownTest_ChaosTraits);
     // Defined in wave_credit.inc and private_server.inc.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);

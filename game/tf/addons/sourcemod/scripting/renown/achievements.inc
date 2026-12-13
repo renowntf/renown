@@ -20,19 +20,9 @@
 
 void InitRenownAchievements()
 {
-    RegConsoleCmd("sm_achievements", CommandRenownAchievements, "Show where your achievements and coins are");
     RegConsoleCmd("sm_mastery", CommandRenownMastery, "Show your class mastery contracts for the class you play");
 }
 
-public Action CommandRenownAchievements(int client, int args)
-{
-    if (client >= 1 && client <= MaxClients && IsClientInGame(client))
-    {
-        RenownConsole(client, "Achievements are coins you strike in Gravel, Bronze, Silver and Australium. A new coin is announced in chat, and all of them are on {cmd}renown.tf{reset}");
-        RenownChat(client, "Your coins are on {cmd}renown.tf{reset}");
-    }
-    return Plugin_Handled;
-}
 
 #if defined _ripext_included_
 // Reads the "collector" list of a sync answer: the Collector level

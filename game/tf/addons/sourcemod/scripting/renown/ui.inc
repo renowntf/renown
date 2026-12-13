@@ -12,18 +12,31 @@ void RegisterRenownCommands()
 {
     RegConsoleCmd("sm_renown", CommandRenownMenu, "Open the Renown menu, or one screen of it: !renown contracts");
     RegConsoleCmd("sm_guide", CommandRenownGuide, "Open the Renown guide: commands, Spell Shards, tokens and spells");
-    // One chat command per menu screen, named as the screen (menu.inc).
-    // No sm_help: SourceMod's adminhelp has it; !renown help and !guide work.
+    // One chat command per menu screen, named as the screen (menu.inc), and
+    // the words players try first (menu_more.inc). Each opens a screen.
+    // sm_help is SourceMod's adminhelp: a listener opens the guide in game.
     RegConsoleCmd("sm_menu", CommandRenownScreen, "Open the Renown menu");
     RegConsoleCmd("sm_live", CommandRenownScreen, "Renown: this match");
+    RegConsoleCmd("sm_match", CommandRenownScreen, "Renown: this match");
+    RegConsoleCmd("sm_heads", CommandRenownScreen, "Renown: this match, with the robot heads in your sack");
+    RegConsoleCmd("sm_robots", CommandRenownScreen, "Renown: this match, with the robots you met since you joined");
+    RegConsoleCmd("sm_robot", CommandRenownScreen, "Renown: this match, with the robots you met since you joined");
+    RegConsoleCmd("sm_perks", CommandRenownScreen, "Renown: this match, with your Gauntlet perks");
     RegConsoleCmd("sm_stats", CommandRenownScreen, "Renown: my stats");
     RegConsoleCmd("sm_contracts", CommandRenownScreen, "Renown: contracts, daily orders and weekly operations");
     RegConsoleCmd("sm_contract", CommandRenownScreen, "Renown: contracts, daily orders and weekly operations");
+    RegConsoleCmd("sm_records", CommandRenownScreen, "Renown: records, top times, your best and your rank");
+    RegConsoleCmd("sm_pr", CommandRenownTimerPersonalBest, "Show your personal best on this mission, like !pb");
     RegConsoleCmd("sm_tokens", CommandRenownScreen, "Renown: class and weapon tokens, crafting");
     RegConsoleCmd("sm_spells", CommandRenownScreen, "Renown: equip a spell");
     RegConsoleCmd("sm_armory", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
     RegConsoleCmd("sm_shop", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
+    RegConsoleCmd("sm_store", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
+    RegConsoleCmd("sm_settings", CommandRenownScreen, "Renown: run timer HUD, team radar and trail");
+    RegConsoleCmd("sm_setting", CommandRenownScreen, "Renown: run timer HUD, team radar and trail");
     RegConsoleCmd("sm_site", CommandRenownScreen, "Renown: open renown.tf");
+    RegConsoleCmd("sm_achievements", CommandRenownScreen, "Renown: your achievement coins, on renown.tf");
+    AddCommandListener(Listener_RenownHelp, "sm_help");
     RegConsoleCmd("sm_renown_portal", CommandRenownPortal, "Open the Renown web portal in the MOTD");
     RegConsoleCmd("sm_renown_stats", CommandRenownStats, "Show server-side Renown statistics");
     RegConsoleCmd("sm_renown_craft", CommandCraftToken, "Craft a tiered class or weapon token");

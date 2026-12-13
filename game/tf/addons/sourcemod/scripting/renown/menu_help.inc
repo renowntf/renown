@@ -6,7 +6,8 @@
 // Menu: How it works. A short guide inside the game, so a new merc learns
 // the chat commands, Spell Shards, tokens and spells without the website.
 // Opened from !renown > How it works, !guide or !help. Each topic is a
-// read-only panel whose Back returns to the topic list.
+// read-only panel whose Back returns to the topic list; the last item opens
+// renown.tf, as !site does.
 // Included from menu.inc.
 
 #define RENOWN_HELP_TOPIC_COUNT 6
@@ -48,6 +49,7 @@ void ShowRenownHelpMenu(int client)
     {
         menu.AddItem(g_RenownHelpTopicIds[topic], g_RenownHelpTopicLabels[topic]);
     }
+    AddRenownScreenItem(menu, RenownScreen_Site, "Open renown.tf");
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -72,10 +74,17 @@ public int RenownHelpMenuHandler(Menu menu, MenuAction action, int client, int i
         return 0;
     }
     char id[16];
-    if (menu.GetItem(item, id, sizeof(id)))
+    if (!menu.GetItem(item, id, sizeof(id)))
     {
-        ShowRenownHelpTopic(client, FindRenownHelpTopic(id));
+        return 0;
     }
+    int topic = FindRenownHelpTopic(id);
+    if (topic == -1)
+    {
+        ShowRenownScreen(client, FindRenownScreen(id));
+        return 0;
+    }
+    ShowRenownHelpTopic(client, topic);
     return 0;
 }
 
@@ -134,8 +143,9 @@ void DrawRenownHelpCommands(Panel panel)
     panel.DrawText("!renown  the menu");
     panel.DrawText("!live  this match       !playlist  modifiers");
     panel.DrawText("!stats  your career     !contracts  contracts");
-    panel.DrawText("!mastery  class ranks   !tokens  craft tokens");
-    panel.DrawText("!spells  buy and equip  !armory  spend shards");
+    panel.DrawText("!records  times, ranks  !mastery  class ranks");
+    panel.DrawText("!tokens  craft tokens   !spells  buy and equip");
+    panel.DrawText("!armory  spend shards   !settings  HUD, radar");
     panel.DrawText("!guide  this guide      !site  renown.tf");
 }
 
@@ -144,12 +154,13 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("Type these in chat:");
     panel.DrawText("!wr  record     !top  top 10     !pb  your best");
     panel.DrawText("!rank  season place     !splits  wave times");
-    panel.DrawText("!heads  robot heads in your sack");
-    panel.DrawText("!robots  robots you met this visit");
-    panel.DrawText("!achievements  your coins");
+    panel.DrawText("!records opens all of these as a menu.");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!hud  run timer on or off");
     panel.DrawText("!g <text>  chat with every Renown server");
+    panel.DrawText(" ");
+    panel.DrawText("Your head sack, robots met and perks: !live");
+    panel.DrawText("Your coins: !achievements opens renown.tf");
 }
 
 void DrawRenownHelpShards(Panel panel, int client)

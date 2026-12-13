@@ -36,7 +36,7 @@ There are no ducks for players any more: the plugin's `ducksEarned` stat and run
 
 ## Achievements
 
-A new coin is announced in game chat with its XP, and `!achievements` explains the coins. The full list and the goals are in `packages/game-data/src/achievements.ts`. How coins are struck and paid is under Achievements in [Telemetry and sync](/docs/telemetry-and-sync).
+A new coin is announced in game chat with its XP, and `!achievements` opens renown.tf, where the merc's coins are. The full list and the goals are in `packages/game-data/src/achievements.ts`. How coins are struck and paid is under Achievements in [Telemetry and sync](/docs/telemetry-and-sync).
 
 (The page had this section twice, word for word; the copy was dropped.)
 
