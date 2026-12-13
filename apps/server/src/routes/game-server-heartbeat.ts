@@ -20,6 +20,7 @@ import { heartbeatBuildFields } from "../server-builds";
 import { readServerAccess, type ServerAccess } from "../server-access-store";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
+import { Fleet } from "../services/fleet";
 import { Queue, type ServerRoster } from "../services/queue";
 import { heartbeatRunFields } from "../short-handed-store";
 import { ONLINE_WINDOW_MS } from "../store";
@@ -166,12 +167,40 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 				// waits for them, then starts the wave by itself
 				// (renown/inbound.inc, renown/auto_ready.inc). A failed read
 				// sends empty lists: the server then waits for nobody.
-				const { inbound, queued } = yield* (yield* Queue)
+				const roster = yield* (yield* Queue)
 					.roster(heartbeat.serverId)
 					.pipe(
 						softly(
 							"Renown could not read the mercs on their way to a server",
-							(): ServerRoster => ({ inbound: [], queued: [] })
+							(): ServerRoster | null => null
+						)
+					);
+				const { inbound, queued } = roster ?? { inbound: [], queued: [] };
+				// An on-demand server nobody is on, holds a slot for or is on
+				// the way to goes back to sleep before its next paid hour
+				// (alchemy-fleet-idle.ts). Fixed servers are left alone.
+				const now = yield* Clock.currentTimeMillis;
+				yield* (yield* Fleet)
+					.idle({
+						connectAddress: heartbeat.connectAddress || null,
+						empty:
+							heartbeat.players === 0 &&
+							crewHold(heartbeat, now).crewHeld.length === 0 &&
+							roster !== null &&
+							queued.length === 0 &&
+							inbound.length === 0,
+						sequence: heartbeat.sequence,
+						serverId: heartbeat.serverId,
+					})
+					.pipe(
+						Effect.tap((name) =>
+							name
+								? Effect.logInfo(`Renown put the empty server ${name} to sleep`)
+								: Effect.void
+						),
+						softly(
+							"Renown could not put an empty server to sleep",
+							(): string | null => null
 						)
 					);
 				// A private server turns away everyone not on `allow`; a public

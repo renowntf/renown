@@ -22,6 +22,7 @@ import {
 	type LiveServer,
 	parseFleetPools,
 } from "./alchemy-fleet";
+import { type IdleReport, IdleSleeper } from "./alchemy-fleet-idle";
 import { Database } from "./database";
 
 /** The provider of on-demand servers did not answer or refused. */
@@ -65,6 +66,12 @@ type FleetProvider = {
 	): Effect.Effect<FleetStatus, DatabaseError | FleetError>;
 	/** The servers that run or start now, for the admin page. */
 	usage(): Effect.Effect<FleetUsage, FleetError>;
+	/**
+	 * Notes a game server's heartbeat, and puts the server to sleep when it
+	 * sat empty right before its next paid hour (alchemy-fleet-idle.ts). The
+	 * answer is the name of the server put to sleep, or null.
+	 */
+	idle(report: IdleReport): Effect.Effect<string | null, FleetError>;
 };
 
 const OFF: FleetStatus = { etaSeconds: null, state: "off" };
@@ -72,6 +79,7 @@ const BUSY: FleetStatus = { etaSeconds: null, state: "busy" };
 
 /** A deployment without on-demand servers: players queue for live ones only. */
 const offProvider: FleetProvider = {
+	idle: () => Effect.succeed(null),
 	start: () => Effect.succeed(OFF),
 	status: () => Effect.succeed(OFF),
 	usage: () =>
@@ -178,6 +186,7 @@ function makeSimulatedProvider(
 		});
 
 	return {
+		idle: () => Effect.succeed(null),
 		start: (playlistId, _live, _members, cap) => look(playlistId, true, cap),
 		status: (playlistId, _live, cap) => look(playlistId, false, cap),
 		usage: () =>
@@ -218,7 +227,13 @@ const ALCHEMY_TIMEOUT_MS = 5000;
  * missing it stays off and says so once.
  */
 function makeAlchemyProvider(): () => FleetProvider {
-	let built: { fleet: AlchemyFleet | null; settings: string } | undefined;
+	let built:
+		| {
+				fleet: AlchemyFleet | null;
+				settings: string;
+				sleeper: IdleSleeper | null;
+		  }
+		| undefined;
 	let pending: string[] = [];
 
 	const fleet = (): AlchemyFleet | null => {
@@ -236,7 +251,7 @@ function makeAlchemyProvider(): () => FleetProvider {
 			pending.push(
 				"RENOWN_FLEET is alchemy, but ALCHEMY_API_KEY or RENOWN_FLEET_SERVERS is not set. No server is started."
 			);
-			built = { fleet: null, settings };
+			built = { fleet: null, settings, sleeper: null };
 			return null;
 		}
 		try {
@@ -251,13 +266,17 @@ function makeAlchemyProvider(): () => FleetProvider {
 			});
 			// Always-on Expedition servers never sleep (expeditions.ts).
 			const awake = new Set(alwaysOn ? (pools.get("expeditions") ?? []) : []);
-			built = { fleet: new AlchemyFleet(client, pools, awake), settings };
+			built = {
+				fleet: new AlchemyFleet(client, pools, awake),
+				settings,
+				sleeper: new IdleSleeper(client, pools, awake),
+			};
 		} catch (error) {
 			// The SDK refuses some settings, such as an address without https.
 			pending.push(
 				`The Alchemy settings are not usable (${error instanceof Error ? error.name : "error"}). Check ALCHEMY_API_URL. No server is started.`
 			);
-			built = { fleet: null, settings };
+			built = { fleet: null, settings, sleeper: null };
 		}
 		return built.fleet;
 	};
@@ -304,6 +323,19 @@ function makeAlchemyProvider(): () => FleetProvider {
 		});
 
 	const provider: FleetProvider = {
+		idle: (report) =>
+			Effect.gen(function* () {
+				yield* fleetLogged;
+				const sleeper = built?.sleeper;
+				if (!sleeper) {
+					return null;
+				}
+				const now = yield* Clock.currentTimeMillis;
+				return yield* Effect.tryPromise({
+					catch: (cause) => new FleetError({ cause }),
+					try: () => sleeper.report(report, now),
+				});
+			}),
 		start: (playlistId, live, members, cap) =>
 			ask(playlistId, live, true, members, cap),
 		status: (playlistId, live, cap) => ask(playlistId, live, false, [], cap),
@@ -342,6 +374,8 @@ export class Fleet extends Context.Service<
 	{
 		/** Tells the fleet of a cap Admin just saved, so it holds at once. */
 		capChanged(maxActive: number): Effect.Effect<void>;
+		/** Notes a game server's heartbeat; see FleetProvider.idle. */
+		idle(report: IdleReport): Effect.Effect<string | null, FleetError>;
 		start(
 			playlistId: PlaylistId,
 			live: readonly LiveServer[],
@@ -396,6 +430,7 @@ export class Fleet extends Context.Service<
 					Effect.map(Clock.currentTimeMillis, (now) => {
 						cap = { at: now, maxActive };
 					}),
+				idle: (report) => provider().idle(report),
 				start: (playlistId, live, members = []) =>
 					Effect.flatMap(capNow, (limit) =>
 						provider().start(playlistId, live, members, limit)

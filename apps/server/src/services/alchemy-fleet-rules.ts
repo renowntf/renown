@@ -139,3 +139,34 @@ export function pickWake(
 ): GameServer | undefined {
 	return bestServerForGroup(members, wakeable);
 }
+
+/** Alchemy bills a woken server by the started hour, one at least. */
+export const BILLED_HOUR_MS = 3_600_000;
+/** A server sits empty at least this long before Renown puts it to sleep. */
+export const EMPTY_GRACE_MS = 180_000;
+/** An empty server is put to sleep this long before its next paid hour starts. */
+export const SLEEP_LEAD_MS = 300_000;
+/** The game sends a heartbeat every 30 seconds. */
+export const HEARTBEAT_MS = 30_000;
+/** A gap this long between two heartbeats means the server slept in between. */
+export const NEW_RUN_GAP_MS = 180_000;
+
+/**
+ * Whether an empty server should be put to sleep now (alchemy-fleet-idle.ts):
+ * it sat empty for a few minutes, and its paid hour ends within
+ * SLEEP_LEAD_MS. Earlier in the hour it stays up for the next party, as that
+ * costs nothing more. `awakeSince` is about when it was woken.
+ */
+export function sleepsNow(input: {
+	awakeSince: number;
+	emptySince: number;
+	now: number;
+}): boolean {
+	const { awakeSince, emptySince, now } = input;
+	if (now - emptySince < EMPTY_GRACE_MS) {
+		return false;
+	}
+	const hours = Math.max(1, Math.ceil((now - awakeSince) / BILLED_HOUR_MS));
+	const paidUntil = awakeSince + hours * BILLED_HOUR_MS;
+	return now >= paidUntil - SLEEP_LEAD_MS;
+}

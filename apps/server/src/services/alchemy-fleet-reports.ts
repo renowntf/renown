@@ -8,6 +8,8 @@ export type AlchemyClient = {
 	servers: {
 		get(id: string): Promise<GameServer>;
 		wake(id: string): Promise<unknown>;
+		/** Puts a server to sleep (alchemy-fleet-idle.ts). */
+		hibernate(id: string): Promise<unknown>;
 	};
 };
 

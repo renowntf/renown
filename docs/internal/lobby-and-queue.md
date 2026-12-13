@@ -206,7 +206,9 @@ Alchemy bills a woken server for at least one hour, so the queue leans toward wa
 - A server that came up and never reported is left asleep for an hour, then two, then four, up to a day.
 - A failed wake is not repeated for 30 seconds, and a refused one not for a minute. A wake that failed without a clear answer may have started the server, so it counts against the start limits.
 
-The counts of starts live in the memory of the API process and begin again when it restarts. The queue assumes one API process.
+- An empty server goes back to sleep before its next paid hour starts (`alchemy-fleet-idle.ts`). Every heartbeat tells the API whether anyone is on the server. A server with nobody on it, no slot held for a crew and nobody queued for it or on the way stays up while its paid hour lasts, ready for the next party. Once it has been empty for 3 minutes and its paid hour ends within 5 minutes, Renown puts it to sleep. Alchemy's own idle sleep stays on as the backstop. Always-on Expedition servers, servers with auto-hibernate off and servers outside every pool are never put to sleep this way.
+
+The counts of starts live in the memory of the API process and begin again when it restarts. The queue assumes one API process. The time a server was woken is worked out from its heartbeat count, so a restart of the API does not lose it.
 
 ### Server cap
 

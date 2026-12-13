@@ -55,7 +55,7 @@ export function alchemy(servers: Record<string, FakeServer>, apiKey = KEY) {
 			);
 		}
 		const [, id, action] =
-			/^\/api\/servers\/([^/]+)(?:\/(wake))?$/.exec(pathname) ?? [];
+			/^\/api\/servers\/([^/]+)(?:\/(wake|hibernate))?$/.exec(pathname) ?? [];
 		const server = id ? servers[id] : undefined;
 		if (!(id && server) || server.missing) {
 			return Response.json(
@@ -84,6 +84,9 @@ export function alchemy(servers: Record<string, FakeServer>, apiKey = KEY) {
 				throw new TypeError("fetch failed");
 			}
 			server.status = "waking";
+		}
+		if (action === "hibernate") {
+			server.status = "hibernating";
 		}
 		return Response.json({
 			autoHibernate: {
