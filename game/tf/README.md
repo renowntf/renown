@@ -351,6 +351,26 @@ playlist endpoint is public, so it needs no token. The map ids the API can
 send must be installed on the server. A missing map is logged once and the
 server stays where it is.
 
+## Server browser
+
+Every Renown server shows what it runs now in the TF2 server browser, set by
+the plugin (`renown/server_identity.inc`), not by a per-server cfg:
+
+- **Game** column: `Renown | <playlist>` (`Renown | Missions`, `Renown | Gauntlet`,
+  `Renown | Elite Ops`, ...). With no playlist: `Renown | Missions`,
+  `Renown | Expeditions` or `Renown | Attack on Teufort` by mode. It comes
+  from SDKHooks' `OnGetGameDescription`.
+- **Tags** (`sv_tags`): `renown` and `renown.tf`, `mvm` on an MvM map,
+  `missions`, `expedition` or `aot` for the mode, and the playlist's tag
+  (`gauntlet`, `blitz`, `elite`, `raid`, `escort`, `invasion`). Other tags stay
+  (TF2's own, the cfg's `tf2,coop,pve`, other plugins'); a Renown mode tag
+  that no longer fits is taken out. The list stays under Steam's 128
+  characters.
+
+Both are set after the configs, on every mode change and the frame after
+`renown_playlist`, `renown_mode` or `sv_tags` change, so a playlist switch, a
+map change or a later cfg cannot leave them wrong.
+
 ## Team size
 
 `cfg/sourcemod/renown.cfg` requests a stock team of six human defenders with

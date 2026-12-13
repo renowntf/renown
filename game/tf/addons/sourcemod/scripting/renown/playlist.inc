@@ -269,3 +269,6 @@ void RenownPlaylistConfigsExecuted()
 #include "renown/playlist_no_respawn.inc"
 
 #include "renown/playlist_notices.inc"
+
+// The server browser's tags and game name follow the playlist.
+#include "renown/server_identity.inc"

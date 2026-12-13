@@ -63,7 +63,7 @@ public void RenownTest_ExpeditionDropIn()
     bool savedPublic = g_CvarExpPublic.BoolValue;
     bool savedDropIn = g_CvarExpDropIn.BoolValue;
     bool wasListed = g_ExpPublicSaved;
-    // Start from the operator's own hostname, tags and password.
+    // Start from the operator's own hostname and password.
     RestoreRenownExpeditionPublic();
     char savedPassword[128];
     CopyRenownCvar("sv_password", savedPassword, sizeof(savedPassword));

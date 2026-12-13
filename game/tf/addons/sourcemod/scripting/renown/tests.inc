@@ -232,6 +232,8 @@ void RunRenownTests()
     // Defined in join_motd.inc.
     RunRenownTestSuite("join MOTD", RenownTest_JoinMotd);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
+    // Defined in server_identity.inc: browser tags and game name.
+    RunRenownTestSuite("server browser identity", RenownTest_ServerIdentity);
     // Defined in spells.inc and spellshop.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);

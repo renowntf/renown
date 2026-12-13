@@ -35,6 +35,8 @@ void SetRenownExtraSwitch(const char[] name, bool on)
 
 void ApplyRenownExtras()
 {
+    // The browser's tags and game name for the mode (server_identity.inc).
+    RenownServerIdentity_Apply();
     bool on = AreRenownExtrasAllowed();
     SetRenownExtraSwitch("tf_spells_enabled", on);
     SetRenownExtraSwitch("sm_stamina_enabled", on);
