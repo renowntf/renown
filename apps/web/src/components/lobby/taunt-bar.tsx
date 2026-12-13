@@ -43,6 +43,14 @@ function isTyping(target: EventTarget | null): boolean {
 	);
 }
 
+/** What a slot's row says: its taunt, or what an empty slot can do. */
+function slotName(taunt: LobbyTaunt | null, canAdd: boolean): string {
+	if (taunt) {
+		return taunt.name;
+	}
+	return canAdd ? "Add a taunt" : "Empty";
+}
+
 /** Plays a taunt on a merc of the lobby, by the merc's key in the lineup. */
 export function playLobbyTaunt(mercKey: string, taunt: LobbyTaunt) {
 	playLineupTaunt({
@@ -161,9 +169,7 @@ export function TauntBar({
 									onClick={() => (taunt ? play(taunt) : openTauntShelf())}
 								>
 									<kbd className="rn-key">{slot + 1}</kbd>
-									<b>
-										{taunt ? taunt.name : onOpenShop ? "Add a taunt" : "Empty"}
-									</b>
+									<b>{slotName(taunt, Boolean(onOpenShop))}</b>
 								</DropDrawerItem>
 							</li>
 						)
