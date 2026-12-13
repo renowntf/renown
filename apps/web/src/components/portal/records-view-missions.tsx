@@ -20,7 +20,7 @@ import { Board, useBoardsShown } from "../board-gate";
 
 import { periodLabel, type RecordsRoute, recordsHref } from "../timer-view";
 import { RecordsLink, type RecordsShared, RecordsTab } from "./records-parts";
-import { groupMissions } from "./records-view-helpers";
+import { groupMissions, onePerRun } from "./records-view-helpers";
 import { useRowLooks } from "./records-view-looks";
 import { MissionCard } from "./records-view-mission-card";
 import { RankingRow } from "./records-view-ranking";
@@ -41,7 +41,7 @@ function MissionsSide({
 }) {
 	const shown = useBoardsShown();
 	const topLook = useRowLooks(top?.rows ?? []);
-	const feed = useRecentFeed(5);
+	const feed = onePerRun(useRecentFeed(20), 5);
 	if (!(shown("timerFeed", feed) || shown("timer", top?.rows))) {
 		return null;
 	}
