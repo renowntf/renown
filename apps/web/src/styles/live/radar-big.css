@@ -61,7 +61,7 @@
 	padding: 20px 28px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	background: rgba(12, 10, 9, 0.96);
+	background: #0c0a09;
 }
 
 .lv-radar.is-big .lv-radar__body:not(:has(.lv-radar__side)) {
@@ -89,6 +89,11 @@ html.lv-radar-open {
 	.lv-radar.is-big .lv-radar__body {
 		gap: 14px;
 		padding: 10px;
+	}
+
+	/* The big map scrolls on its own: the key takes one name a row, whole. */
+	.lv-radar.is-big .lv-radar__key {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	.lv-radar__grow {
