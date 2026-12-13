@@ -61,7 +61,7 @@ describe("TF2 colours", () => {
 	test("rewards wear a TF2 quality, never a generic green", () => {
 		for (const kind of Object.keys(REWARD_QUALITIES)) {
 			const colour = rewardColour(kind as keyof typeof REWARD_QUALITIES);
-			expect(Object.values(TF2_QUALITY_COLOURS)).toContain(colour);
+			expect(Object.values(TF2_QUALITY_COLOURS) as string[]).toContain(colour);
 			expect(colour).not.toBe("#99CC66");
 		}
 	});
