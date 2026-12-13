@@ -7,7 +7,11 @@
 // (use-duty-tunables.ts) through the shared game-data rules
 // (daily-duty-lines.ts), so a day's bars read as the API credits them.
 
-import type { DailyDuty, TunableValues } from "@renown/game-data";
+import type {
+	DailyDuty,
+	DutyRewardKind,
+	TunableValues,
+} from "@renown/game-data";
 import {
 	DUTY_MAX_SLIPS,
 	dutyMarksWith,
@@ -15,6 +19,7 @@ import {
 } from "@renown/game-data";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { Currency3D } from "../currency-3d/currency-3d";
 import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
 import { playSound } from "../sound";
@@ -26,7 +31,30 @@ import {
 	dutyNextLine,
 	dutyPunchedLine,
 } from "./daily-duty-lines";
-import { Meter, Rule } from "./shared";
+import { ITEM_ART, Meter, MVM_CASH_IMAGE_URL, Rule } from "./shared";
+
+/** The item icon of each star's pay. Late Slips and Rerolls have no game
+ *  icon, so they are drawn as the paper they are. */
+const DUTY_PAY_ART: Partial<Record<DutyRewardKind, string>> = {
+	banner: `${ITEM_ART}/banner.webp`,
+	boost: MVM_CASH_IMAGE_URL,
+	title: `${ITEM_ART}/title.webp`,
+};
+
+/** The picture on a star ticket's stub, as contract slips draw theirs. */
+function DutyPayArt({ kind }: { kind: DutyRewardKind }) {
+	if (kind === "bars") {
+		return <Currency3D className="rn-medal" />;
+	}
+	const art = DUTY_PAY_ART[kind];
+	if (!art) {
+		return <span aria-hidden="true" className="rn-medal dd-paper" />;
+	}
+	return (
+		// biome-ignore lint/performance/noImgElement: small local icon
+		<img alt="" className="rn-medal" height={64} src={art} width={64} />
+	);
+}
 
 /** Late Slips held, as paper slips on the stub, and the double XP if on. */
 function StubExtra({ duty }: { duty: DailyDuty }) {
@@ -83,14 +111,10 @@ function StreakTickets({
 		? Math.floor(Math.max(0, duty.streak - 1) / CARD_DAYS)
 		: Math.floor(duty.streak / CARD_DAYS);
 	const punched = duty.streak - card * CARD_DAYS;
-	const paid = rewards.filter(
-		(entry) => punched >= entry.day
-	).length;
+	const paid = rewards.filter((entry) => punched >= entry.day).length;
 	return (
 		<section aria-label="Streak rewards">
-			<Rule
-				note={`Card ${card + 1} · ${paid} of ${rewards.length} paid`}
-			>
+			<Rule note={`Card ${card + 1} · ${paid} of ${rewards.length} paid`}>
 				Streak rewards
 			</Rule>
 			<ul className="rn-slips ct-season dd-tickets">
@@ -108,7 +132,11 @@ function StreakTickets({
 									{Math.min(punched, entry.day)} of {entry.day} days
 								</small>
 							</div>
-							<span className="rn-slip__pay dd-pay" data-kind={entry.kind}>
+							<span
+								className="rn-slip__pay rn-slip__pay--art dd-pay"
+								data-kind={entry.kind}
+							>
+								<DutyPayArt kind={entry.kind} />
 								<em>{entry.mark}</em>
 							</span>
 							{done ? <span className="rn-stamp">Paid</span> : null}
