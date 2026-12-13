@@ -1,8 +1,8 @@
 // The mission queue in words: the wait, each stage's lines, the one line on
-// the phone's order bar, what a screen reader hears when the stage changes,
-// and the row of stage lamps.
+// the phone's order bar and what a screen reader hears when the stage
+// changes. The words follow TF2's own matchmaking panel.
 
-import type { PartyQueue, PartyQueueStage } from "@renown/game-data";
+import type { PartyQueue } from "@renown/game-data";
 
 /** "4:05" for a wait under an hour, "1:04:05" over it. */
 export function formatWait(totalSeconds: number): string {
@@ -20,43 +20,66 @@ function secondsBetween(fromIso: string, now: number): number {
 	return Number.isNaN(from) ? 0 : Math.max(0, (now - from) / 1000);
 }
 
+/** The queue panel's lines, in TF2's matchmaking words. */
+export interface QueueStageLines {
+	/** The waited time beside the title while the queue searches, "1:24". */
+	clock: string | null;
+	/** The line under the title: the place in line, a start time, the mission. */
+	detail: string;
+	/** "Slots held for 0:45" once a match is ready; null before, or with no
+	 *  end time from the API. */
+	held: string | null;
+	title: string;
+}
+
 /**
- * What the queue is doing, in words. `now` is the clock; `generatedAt` is
- * when the API answered, so a server's start time counts down between polls.
+ * What the queue is doing, in words, after TF2's own matchmaking panel:
+ * "Searching", then "Your match is ready" with Join Now. `now` is the clock;
+ * `generatedAt` is when the API answered, so a server's start time counts
+ * down between polls.
  */
 export function queueStageLines(
 	queue: PartyQueue,
 	generatedAt: string,
 	now: number,
 	missionTitle: string | null
-): { detail: string; title: string } {
+): QueueStageLines {
 	switch (queue.stage) {
 		case "searching":
 			return {
+				clock: searchClock(queue, now),
 				detail: queue.position > 0 ? `Place ${queue.position} in line` : "",
-				title: `Searching ${searchClock(queue, now)}`,
+				held: null,
+				title: "Searching",
 			};
 		case "starting": {
+			const title = "Starting a server";
 			if (queue.etaSeconds === null) {
-				return { detail: "", title: "Starting a server" };
+				return { clock: null, detail: "", held: null, title };
 			}
 			const left = queue.etaSeconds - secondsBetween(generatedAt, now);
 			return {
+				clock: null,
 				detail:
 					left > 1 ? `Up in about ${formatWait(left)}` : "Up any second now",
-				title: "Starting a server",
+				held: null,
+				title,
 			};
 		}
 		case "preparing":
 			return {
+				clock: null,
 				detail: missionTitle ?? "",
-				title: "Preparing",
+				held: null,
+				title: "Preparing your match",
 			};
 		default: {
 			const held = heldClock(queue, now);
 			return {
-				detail: held === null ? "" : `${SLOTS_HELD} for ${held}`,
-				title: missionTitle ? `Match found: ${missionTitle}` : "Match found",
+				clock: null,
+				detail: missionTitle ?? "",
+				held: held === null ? null : `${SLOTS_HELD} for ${held}`,
+				title: "Your match is ready",
 			};
 		}
 	}
@@ -114,10 +137,10 @@ export function queueTicketLine(
 		default: {
 			const held = heldClock(queue, now);
 			return held === null
-				? { clock: null, spoken: "Match found", words: "Match found" }
+				? { clock: null, spoken: "Match ready", words: "Match ready" }
 				: {
 						clock: held,
-						spoken: "Match found, slots held",
+						spoken: "Match ready, slots held",
 						words: SLOTS_HELD,
 					};
 		}
@@ -141,19 +164,11 @@ export function queueAnnouncement(
 			return "A server is starting for your party.";
 		case "preparing":
 			return missionTitle
-				? `Preparing ${missionTitle}. Your slots are held.`
-				: "Preparing the mission. Your slots are held.";
+				? `Preparing your match: ${missionTitle}. Your slots are held.`
+				: "Preparing your match. Your slots are held.";
 		default:
 			return missionTitle
-				? `Match found. ${missionTitle} is waiting. Press Join.`
-				: "Match found. Press Join.";
+				? `Your match is ready: ${missionTitle}. Press Join Now.`
+				: "Your match is ready. Press Join Now.";
 	}
 }
-
-/** The four stages in order, for the row of lamps under the queue. */
-export const QUEUE_STAGES: readonly { id: PartyQueueStage; label: string }[] = [
-	{ id: "searching", label: "Searching" },
-	{ id: "starting", label: "Starting" },
-	{ id: "preparing", label: "Loading" },
-	{ id: "ready", label: "Ready" },
-];

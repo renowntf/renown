@@ -34,32 +34,37 @@ describe("formatWait", () => {
 });
 
 describe("queueStageLines and queueTicketLine share one clock", () => {
-	test("searching: the sheet's title is the ticket's words and clock", () => {
+	test("searching: the sheet's title and clock are the ticket's", () => {
 		const now = JOINED + 84_000;
 		const sheet = queueStageLines(queue(), AT, now, null);
 		const ticket = queueTicketLine(queue(), now);
 		expect(sheet).toEqual({
+			clock: "1:24",
 			detail: "Place 3 in line",
-			title: "Searching 1:24",
+			held: null,
+			title: "Searching",
 		});
-		expect(`${ticket.words} ${ticket.clock}`).toBe(sheet.title);
+		expect(ticket.words).toBe(sheet.title);
+		expect(ticket.clock).toBe(sheet.clock);
 	});
 
-	test("ready: the sheet's detail is the ticket's words, for, and clock", () => {
+	test("ready: TF2's words, and the held line is the ticket's words and clock", () => {
 		const ready = queue({ match, position: 0, stage: "ready" });
 		const sheet = queueStageLines(ready, AT, JOINED, "Mannworks");
 		const ticket = queueTicketLine(ready, JOINED);
 		expect(sheet).toEqual({
-			detail: "Slots held for 0:45",
-			title: "Match found: Mannworks",
+			clock: null,
+			detail: "Mannworks",
+			held: "Slots held for 0:45",
+			title: "Your match is ready",
 		});
 		expect(ticket.words).toBe("Slots held");
-		expect(`${ticket.words} for ${ticket.clock}`).toBe(sheet.detail);
+		expect(`${ticket.words} for ${ticket.clock}`).toBe(sheet.held);
 	});
 
 	test("a ready queue with no end time holds no clock", () => {
 		const ready = queue({ position: 0, stage: "ready" });
-		expect(queueStageLines(ready, AT, JOINED, null).detail).toBe("");
+		expect(queueStageLines(ready, AT, JOINED, null).held).toBeNull();
 		expect(queueTicketLine(ready, JOINED).clock).toBeNull();
 	});
 });

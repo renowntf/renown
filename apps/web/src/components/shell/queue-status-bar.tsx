@@ -29,12 +29,12 @@ interface QueueStatusBarProps {
 	onBack: () => void;
 	/** Opens the live match page. */
 	onOpenLive: () => void;
-	/** Which bars to show: "live" only the match bar (the lobby and the
-	 * live page itself leave the queue to the order sheet), "all" both. */
-	show: "all" | "live";
 	party: PartyState;
 	playlists: readonly PlaylistState[];
 	queue: QueueHandle;
+	/** Which bars to show: "live" only the match bar (the lobby and the
+	 * live page itself leave the queue to the order sheet), "all" both. */
+	show: "all" | "live";
 }
 
 export function QueueStatusBar({
@@ -124,7 +124,7 @@ export function QueueStatusBar({
 					onClick={cancel}
 					type="button"
 				>
-					{leaving ? "Leaving" : "Cancel"}
+					{leaving ? "Leaving" : "Leave queue"}
 				</button>
 			) : null}
 			{/* Read out when the stage changes; the clock stays out of it. */}

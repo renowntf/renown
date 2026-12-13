@@ -95,7 +95,7 @@ describe("dockTicketTop", () => {
 			kind: "queue",
 			line: {
 				clock: "0:45",
-				spoken: "Match found, slots held",
+				spoken: "Match ready, slots held",
 				words: "Slots held",
 			},
 		});
@@ -103,7 +103,7 @@ describe("dockTicketTop", () => {
 			dockTicketTop(queue({ stage: "ready" }), "Missions", JOINED)
 		).toEqual({
 			kind: "queue",
-			line: { clock: null, spoken: "Match found", words: "Match found" },
+			line: { clock: null, spoken: "Match ready", words: "Match ready" },
 		});
 	});
 

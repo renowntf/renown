@@ -148,12 +148,12 @@ function partyView(
 				...base,
 				clock: held === null ? null : formatWait(held),
 				clockLabel: "left to join",
-				detail: join(mission, "press Join on Play"),
+				detail: join(mission, "press Join Now on Play"),
 				go: "Join on Play",
 				spoken: mission
-					? `Match found: ${mission}. Press Join on Play.`
-					: "Match found. Press Join on Play.",
-				title: "Match found",
+					? `Your match is ready: ${mission}. Press Join Now on Play.`
+					: "Your match is ready. Press Join Now on Play.",
+				title: "Match ready",
 				tone: "found",
 			};
 		}
@@ -174,8 +174,8 @@ function ticketView(
 			clockLabel: "left to join",
 			detail: join(`Slot held on ${ticket.match.label}`, "press Join on Play"),
 			go: "Join on Play",
-			spoken: `Slot held on ${ticket.match.label}. Press Join on Play.`,
-			title: "Match found",
+			spoken: `Your match is ready on ${ticket.match.label}. Press Join on Play.`,
+			title: "Match ready",
 			tone: "found",
 		};
 	}

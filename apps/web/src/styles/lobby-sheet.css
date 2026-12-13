@@ -194,9 +194,9 @@
 		font-size: 36px;
 	}
 
-	/* In the queue the bar keeps the clock and the button: the mission is
+	/* In the queue the bar keeps the clock and the buttons: the mission is
 	 * named in the queue's own line, and the squad keeps its room. */
-	.pl-sheet.is-compact:has(.pt-stage) :is(.pl-sheet__mission, .pt-lamps) {
+	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__mission {
 		display: none;
 	}
 
