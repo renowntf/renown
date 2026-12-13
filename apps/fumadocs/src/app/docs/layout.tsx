@@ -3,6 +3,7 @@ import { MessageCircleIcon } from "lucide-react";
 
 import { AISearchPanel, AISearchTrigger } from "@/components/ai/search";
 import { AISearch } from "@/components/ai/search-context";
+import { DrawerEscape } from "@/components/drawer-escape";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { baseOptions, UPDATE_PAGE } from "@/lib/layout.shared";
@@ -31,6 +32,7 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
 				tree={source.getPageTree()}
 				{...baseOptions()}
 			>
+				<DrawerEscape />
 				{/* Shown only when the docs service has an OpenRouter key. */}
 				{isAskAIEnabled() ? (
 					<AISearch>

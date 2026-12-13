@@ -2,6 +2,7 @@ import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 
 import { NoDrag } from "@/components/no-drag";
+import DocsSearch from "@/components/search";
 import { SeasonDress } from "@/components/season-dress";
 import { SEASON_DRESS_SCRIPT } from "@/lib/season";
 import { appName, siteUrl } from "@/lib/shared";
@@ -67,6 +68,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
 				<NoDrag />
 				{/* renown.tf is dark only, so the docs are too. */}
 				<RootProvider
+					search={{ SearchDialog: DocsSearch }}
 					theme={{
 						defaultTheme: "dark",
 						enableSystem: false,
