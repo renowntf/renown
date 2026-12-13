@@ -15,14 +15,12 @@ import type {
 	PlaylistState,
 	PortalSnapshot,
 } from "@renown/game-data";
-import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
 
 import { CommunityGoalCard } from "../community/community-goal-card";
 import { useCommunityGoals } from "../community/use-community-goals";
 import type { EnlistmentState } from "../enlistment";
-import { COVER_PHOTO_SIZES } from "../map-photos";
-import { type ActivityStatus, mapHeroImage } from "../playlist-data";
+import type { ActivityStatus } from "../playlist-data";
 import { MissionPicker } from "../portal/mission-picker";
 import { OrderSheet } from "../portal/order-sheet";
 import { PartyPanels } from "../portal/party-panels";
@@ -30,16 +28,11 @@ import { chosenEntry, clearedMissions, playState } from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
-import {
-	artImage,
-	type BackgroundArt,
-	findArt,
-	menuBackdrop,
-} from "./lobby-art";
+import { findArt } from "./lobby-art";
+import { LobbyBackdrop } from "./lobby-backdrop";
 import { soloMerc } from "./lobby-data";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
-import { lobbySceneOf, MapBackdrop } from "./map-backdrop";
 import { OrderDock } from "./order-dock";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
@@ -53,22 +46,6 @@ import "../../styles/lobby-sheet.css";
 import "../../styles/lobby-dock.css";
 import "../../styles/lobby-today.css";
 import "../../styles/lobby-taunts.css";
-
-/** The picture behind the lobby. "Mission Site" draws the real map in 3D:
- * until its first frame, TF2's main menu waits under it, not the map's
- * photograph (a small picture blown up to the screen reads as a blur). A
- * stock PvP map shows its MvM stand-in (lobbySceneOf); a map with no 3D
- * version keeps its photograph. */
-function lobbyBackdrop(
-	art: BackgroundArt,
-	mapId: string | undefined,
-	missionPhoto: string
-): string {
-	const waitsFor3d = !mapId || lobbySceneOf(mapId) !== null;
-	return art.image === null && !art.menu && waitsFor3d
-		? menuBackdrop()
-		: artImage(art, missionPhoto);
-}
 
 export function LobbyView({
 	activityStatus,
@@ -171,9 +148,7 @@ export function LobbyView({
 	const squad =
 		partyOn && party.status ? partyLineup(party.status).mercs : [soloMerc(you)];
 	const myClass = squad.find((merc) => merc.key === myKey)?.classId ?? null;
-	const missionPhoto = mapHeroImage(entry?.mapId);
 	const art = findArt("lobby", look.lobby);
-	const backdrop = lobbyBackdrop(art, entry?.mapId, missionPhoto);
 
 	return (
 		<div
@@ -184,26 +159,7 @@ export function LobbyView({
 			ref={lobbyRef}
 		>
 			{/* The background: the map the squad stands in. */}
-			<div
-				aria-hidden="true"
-				className="lb__backdrop"
-				data-origin={art.origin}
-				key={backdrop}
-			>
-				<Image
-					alt=""
-					fetchPriority="high"
-					fill
-					priority
-					sizes={COVER_PHOTO_SIZES}
-					src={backdrop}
-					style={{ objectPosition: art.focus }}
-				/>
-				{/* "Mission Site" follows the mission: its real map, live in 3D. */}
-				{art.image ? null : (
-					<MapBackdrop mapId={entry?.mapId} missionId={entry?.id} />
-				)}
-			</div>
+			<LobbyBackdrop art={art} mapId={entry?.mapId} missionId={entry?.id} />
 			<div aria-hidden="true" className="lb__dust" />
 
 			{/* On a phone the update stands on the lobby, above the squad; the

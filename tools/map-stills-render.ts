@@ -7,9 +7,11 @@
 // (map-backdrop.tsx, development only) in headless Chrome at 2560x1440,
 // hides everything but the map's canvas, waits for the first frame and
 // writes the frame to apps/web/public/assets/maps/stills/<map>.webp.
+// With --phone it draws the map's phone still instead: 1290x2796 from the
+// spot in PHONE_STILL_SPOTS, to stills/phone/<map>.webp (phone-stills.ts).
 //
 //   bun run dev:web                      (or next dev on another port)
-//   bun tools/map-stills-render.ts <map> [...]
+//   bun tools/map-stills-render.ts [--phone] <map> [...]
 //   bun tools/map-stills.ts <map> [...]  (writes the list of stills)
 //
 // STILLS_WEB sets the site (default http://localhost:3001), CHROME the
@@ -22,15 +24,26 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const WIDTH = 2560;
-const HEIGHT = 1440;
+import {
+	PHONE_STILL_HEIGHT,
+	PHONE_STILL_SPOTS,
+	PHONE_STILL_WIDTH,
+} from "../apps/web/src/components/lobby/phone-stills";
+
+const phone = process.argv.includes("--phone");
+const WIDTH = phone ? PHONE_STILL_WIDTH : 2560;
+const HEIGHT = phone ? PHONE_STILL_HEIGHT : 1440;
 const QUALITY = 86;
 /** How long one map may take to load and draw in a software renderer. */
 const MAP_WAIT_MS = 240_000;
 const STOP_AFTER_MS = 20 * 60_000;
 
 const root = resolve(import.meta.dir, "..");
-const outDir = join(root, "apps/web/public/assets/maps/stills");
+const outDir = join(
+	root,
+	"apps/web/public/assets/maps/stills",
+	phone ? "phone" : ""
+);
 const TRAILING_SLASH = /\/$/;
 const site = (process.env.STILLS_WEB ?? "http://localhost:3001").replace(
 	TRAILING_SLASH,
@@ -62,9 +75,11 @@ const sharp = createRequire(
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-const maps = process.argv.slice(2);
+const maps = process.argv.slice(2).filter((arg) => arg !== "--phone");
 if (maps.length === 0) {
-	console.error("Name the maps: bun tools/map-stills-render.ts <map> [...]");
+	console.error(
+		"Name the maps: bun tools/map-stills-render.ts [--phone] <map> [...]"
+	);
 	process.exit(1);
 }
 
@@ -180,8 +195,13 @@ const STATE = `(() => {
 })()`;
 
 async function render(mapId: string): Promise<void> {
+	const spot = phone ? PHONE_STILL_SPOTS[mapId] : undefined;
+	if (phone && spot === undefined) {
+		throw new Error(`${mapId}: no spot in PHONE_STILL_SPOTS`);
+	}
+	const shot = spot === undefined ? "" : `&lobbyShot=${spot}`;
 	await send("Page.navigate", {
-		url: `${site}/?lobbyMap=${encodeURIComponent(mapId)}`,
+		url: `${site}/?lobbyMap=${encodeURIComponent(mapId)}${shot}`,
 	});
 	const until = Date.now() + MAP_WAIT_MS;
 	let state = "none";
