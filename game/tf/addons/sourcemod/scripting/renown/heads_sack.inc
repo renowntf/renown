@@ -15,9 +15,11 @@
 //              "sack": [{ "robot": "giant-rapid-fire-soldier", "size": "giant", "count": 2 }] }
 //
 // and goes with every sync until the API answers it with the same runId
-// (the API banks a run's sack once, however often it comes). Leaving the run
-// early, a disconnect, loses the open sack. A sack from a run that was
-// started over without ending is dropped at the next pick-up.
+// (the API banks a run's sack once, however often it comes). A merc who
+// leaves the run early keeps what they picked up: the sack banks as they go,
+// under a run id of its own (BankRenownLeavingHeadSack), so a sack from the
+// same run after a rejoin banks too. A sack from a run that was started over
+// without ending is dropped at the next pick-up.
 
 // Keep in step with HEAD_LIMITS.sack in robot-heads.ts.
 #define RENOWN_HEAD_SACK_KINDS 64
@@ -152,6 +154,44 @@ void BankRenownHeadSack(int client)
         ResetRenownHeadSack(client);
         return;
     }
+    CloseRenownHeadSack(client, runId, true);
+}
+
+// The merc leaves before their run ends: the heads so far still go home,
+// with the sync they leave with (OnClientDisconnect in renown.sp). Banked as
+// "<run>-left-<time>", so the API banks a sack from the same run after a
+// rejoin as well.
+void BankRenownLeavingHeadSack(int client)
+{
+    char runId[RENOWN_HEAD_RUN_LENGTH];
+    GetRenownHeadRunId(client, runId, sizeof(runId));
+    if (g_HeadSackKinds[client] == 0 || !StrEqual(g_HeadSackRun[client], runId))
+    {
+        ResetRenownHeadSack(client);
+        return;
+    }
+    char bankRunId[RENOWN_HEAD_RUN_LENGTH];
+    FormatRenownLeavingHeadRunId(runId, GetTime(), bankRunId, sizeof(bankRunId));
+    CloseRenownHeadSack(client, bankRunId, false);
+}
+
+// "<run>-left-<time>", the run cut short to fit (the API takes 64 characters).
+void FormatRenownLeavingHeadRunId(const char[] runId, int time, char[] buffer, int maxlen)
+{
+    char suffix[24];
+    FormatEx(suffix, sizeof(suffix), "-left-%d", time);
+    int keep = maxlen - strlen(suffix);
+    if (keep < 1)
+    {
+        keep = 1;
+    }
+    strcopy(buffer, keep, runId);
+    StrCat(buffer, maxlen, suffix);
+}
+
+// The sack, closed under this bank's run id, waits for the API.
+void CloseRenownHeadSack(int client, const char[] runId, bool announce)
+{
     if (g_HeadPending[client][0] != '\0')
     {
         LogMessage("Renown heads: the sack of run %s was never answered by the API and is replaced by run %s", g_HeadPendingRun[client], runId);
@@ -168,7 +208,10 @@ void BankRenownHeadSack(int client)
         GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true);
     }
     LogMessage("Renown heads: %s (%s) banks %d heads: %s", name, steamId, total, g_HeadPending[client]);
-    RenownChat(client, "{value}%d{reset} robot %s sent to {cmd}renown.tf{reset}", total, total == 1 ? "head" : "heads");
+    if (announce)
+    {
+        RenownChat(client, "{value}%d{reset} robot %s sent to {cmd}renown.tf{reset}", total, total == 1 ? "head" : "heads");
+    }
 }
 
 #if defined _ripext_included_

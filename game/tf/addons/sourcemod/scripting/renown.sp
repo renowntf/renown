@@ -384,6 +384,11 @@ public void OnClientDisconnect(int client)
         }
         else
         {
+            if (g_RunActive)
+            {
+                // Mid-run: the heads so far go with this last sync.
+                BankRenownLeavingHeadSack(client);
+            }
             SavePlayerState(client);
             SyncPlayer(client);
         }
@@ -395,8 +400,8 @@ public void OnClientDisconnect(int client)
     SDKUnhook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     // A haul that was not extracted leaves with the merc.
     ResetRenownHaul(client);
-    // So does the sack of robot heads: leaving the run loses it. A closed
-    // sack still waiting for the API went with the sync above.
+    // The robot heads went with the sync above, banked as they leave
+    // (heads_sack.inc).
     ResetRenownHeadClient(client);
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;

@@ -6,7 +6,7 @@
 // still in it, the sack goes into the backpack. Each kind of head
 // has a cap: heads past it are melted down for Australium bars, so no
 // pick-up is wasted.
-// Leaving a run early loses the sack.
+// A merc who leaves a run early banks the sack as they go.
 //
 // A head kind is one robot in the Collector's Book (its robot log id): a
 // Giant Rapid Fire Soldier's head is not a Giant Soldier's, and a Crit

@@ -10,8 +10,8 @@
 // outline are not sent to them), the others still do, and the head goes once
 // every merc who can take it has it, or when its time runs out. So nobody
 // steals a head from a squadmate. Heads ride in the merc's sack
-// (heads_sack.inc) until the run ends; then the sack goes to the API with
-// the merc's sync, which puts the heads in the backpack.
+// (heads_sack.inc) until the run ends or the merc leaves; then the sack goes
+// to the API with the merc's sync, which puts the heads in the backpack.
 //
 // The rules are game-data's (packages/game-data/src/robot-heads.ts): the
 // drop chance by the robot's size, the pickup time, the contract event and
