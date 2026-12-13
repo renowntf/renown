@@ -64,7 +64,7 @@ a new painting needs new positions.
 
 The sounds/ files are Team Fortress 2's own sounds, taken from the game's
 tf2_sound_misc archive and cut down for the web (short clicks as WAV, the rest
-as MP3, 56 files, about 1.3 MB). File name, then the game file it came from:
+as MP3, 57 files, about 1.4 MB). File name, then the game file it came from:
 
 - hover, click, release: ui/buttonrollover, buttonclick, buttonclickrelease
 - tab: ui/cyoa_switch. panel-open, panel-close: ui/panel_open, panel_close
@@ -77,6 +77,7 @@ as MP3, 56 files, about 1.3 MB). File name, then the game file it came from:
 - folder-open, folder-close: ui/quest_folder_open, quest_folder_close
 - map-open, node, expand, collapse: ui/cyoa_map_open, cyoa_node_activate,
   cyoa_objective_panel_expand, cyoa_objective_panel_collapse
+- map-close: ui/cyoa_map_close (the ConTracker powering down)
 - ping-available, ping-progress, node-absent: ui/cyoa_ping_available,
   cyoa_ping_in_progress, cyoa_node_absent (the ConTracker map's hover pings
   and its click on empty map)
@@ -93,7 +94,7 @@ sound.ts sets how loud each one plays; sound-board.tsx says which control
 plays which.
 
 The music/ files are TF2's menu music from the same archive, levelled to one
-loudness (-20 LUFS) and encoded as 96 kbps MP3 (38 files, about 49 MB; only
+loudness (-20 LUFS) and encoded as 96 kbps MP3 (47 files, about 61 MB; only
 the track playing is downloaded). File name, then the game file:
 
 - menu-01 to menu-29: ui/gamestartup1 to gamestartup29
@@ -104,6 +105,11 @@ the track playing is downloaded). File name, then the game file:
 - halloween-bump, halloween-carousel: music/bump_in_the_night,
   carousel_of_curses
 - summer-mannrobics: music/mannrobics. winter-cossack: music/cossack_sandvich
+- contracker-drunken-pipe-bomb, -faster-than-a-speeding-bullet,
+  -intruder-alert, -medic, -more-gun, -more-gun-2, -playing-with-danger,
+  -right-behind-you, -team-fortress-2: ui/cyoa_music<name>_tv (the
+  ConTracker's radio, the game's CYOA.MenuMusic, played while its screen is
+  on)
 
 music-tracks.ts names them and says which play in which season.
 

@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-import { ALL_TRACKS, pickTrack, trackFitsTheme } from "./music-tracks";
+import {
+	ALL_TRACKS,
+	pickTrack,
+	trackFitsPlace,
+	trackFitsTheme,
+} from "./music-tracks";
 
 /** A fixed sequence standing in for Math.random. */
 function sequence(...values: number[]): () => number {
@@ -21,7 +26,7 @@ describe("menu music", () => {
 			(track) => !existsSync(join(folder, `${track.id}.mp3`))
 		);
 		expect(missing).toEqual([]);
-		expect(ALL_TRACKS.length).toBe(38);
+		expect(ALL_TRACKS.length).toBe(47);
 	});
 
 	test("Halloween plays only Halloween music", () => {
@@ -61,6 +66,20 @@ describe("menu music", () => {
 		expect(pickTrack("halloween", all, () => 0.99).id).not.toBe(
 			"halloween-carousel"
 		);
+	});
+
+	test("the ConTracker plays only its own radio, in every season", () => {
+		for (const theme of ["foundry", "halloween", "winter"] as const) {
+			for (let roll = 0; roll < 1; roll += 0.05) {
+				const track = pickTrack(theme, [], () => roll, "contracker");
+				expect(track.id).toStartWith("contracker-");
+				expect(trackFitsPlace(track, theme, "contracker")).toBe(true);
+				expect(trackFitsPlace(track, theme, "menu")).toBe(false);
+			}
+		}
+		const menu = { id: "menu-07", title: "Main menu theme 7" };
+		expect(trackFitsPlace(menu, "foundry", "contracker")).toBe(false);
+		expect(trackFitsPlace(menu, "foundry", "menu")).toBe(true);
 	});
 
 	test("a track that does not fit the new season gives way", () => {
