@@ -59,7 +59,7 @@ describe("queueStageLines and queueTicketLine share one clock", () => {
 			title: "Your match is ready",
 		});
 		expect(ticket.words).toBe("Slots held");
-		expect(`${ticket.words} for ${ticket.clock}`).toBe(sheet.held);
+		expect(sheet.held).toBe(`${ticket.words} for ${ticket.clock}`);
 	});
 
 	test("a ready queue with no end time holds no clock", () => {
