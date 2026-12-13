@@ -22,7 +22,10 @@ export interface LeaveReport {
 
 /**
  * The run fields of a heartbeat as they are stored. A report from an older
- * plugin has none, and its server counts as not in a run.
+ * plugin has none, and its server counts as not in a run. The plugin sets a
+ * run up at every map start, before anyone joins, and reports it at wave 0:
+ * until its first wave begins the server is free, so the queue can seat a
+ * party there or take the empty server over for another playlist.
  */
 export function heartbeatRunFields(heartbeat: {
 	openRedSlots?: number;
@@ -33,7 +36,9 @@ export function heartbeatRunFields(heartbeat: {
 	StoredServerHeartbeat,
 	"openRedSlots" | "runInProgress" | "wave" | "waves"
 > {
-	const running = heartbeat.runInProgress === true;
+	const running =
+		heartbeat.runInProgress === true &&
+		(heartbeat.wave === undefined || heartbeat.wave >= 1);
 	return {
 		openRedSlots: running ? (heartbeat.openRedSlots ?? 0) : 0,
 		runInProgress: running,

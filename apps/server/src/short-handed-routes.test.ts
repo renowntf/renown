@@ -243,6 +243,20 @@ describe("heartbeat: a run in progress", () => {
 		});
 	});
 
+	test("a run set up at map start but at wave 0 is not in progress", async () => {
+		const response = await gameServerPost(
+			"/api/renown/server-heartbeat",
+			heartbeat({ openRedSlots: 1, runInProgress: true, wave: 0, waves: 0 })
+		);
+		expect(response.status).toBe(202);
+		expect(database.documents("renown_server_heartbeats")[0]).toMatchObject({
+			openRedSlots: 0,
+			runInProgress: false,
+			wave: null,
+			waves: null,
+		});
+	});
+
 	test("refuses a malformed run field", async () => {
 		const bad = await gameServerPost(
 			"/api/renown/server-heartbeat",
