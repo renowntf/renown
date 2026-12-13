@@ -18,8 +18,9 @@ const connectAddressSchema = z.string().regex(/^[A-Za-z0-9._:-]{0,128}$/);
 
 export const motdTicketRequestSchema = z
 	.object({
-		// "pick" opens the Gauntlet perk pick page (/pick).
-		purpose: z.enum(["match", "pick", "portal"]).default("portal"),
+		// "pick" opens the Gauntlet perk pick page (/pick), "mastery" the class
+		// mastery board (/contracts#mastery).
+		purpose: z.enum(["mastery", "match", "pick", "portal"]).default("portal"),
 		// The plugin sends "" for no run.
 		runId: z
 			.string()

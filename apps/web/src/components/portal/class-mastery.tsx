@@ -1,9 +1,9 @@
 "use client";
 
 // Class mastery: a five-rank track per class, each rank one contract done as
-// that class. Ranks show as chevrons under the class emblem, like stripes on
-// a sleeve; Rank V turns the emblem Australium and makes you that class's
-// Master.
+// that class, in order. Ranks show as chevrons under the class emblem, like
+// stripes on a sleeve; Rank V turns the emblem Australium and makes you that
+// class's Master, with the Master title as the final reward.
 
 import type {
 	ClassMasteryDefinition,
@@ -15,11 +15,13 @@ import {
 	CLASS_MASTERY,
 	GRAND_MASTERY_TITLE,
 	MASTERY_RANKS,
+	masteryOpenIndex,
 	masteryStepsOf,
 	masteryTitle,
 } from "@renown/game-data";
 import { type CSSProperties, useId } from "react";
 
+import { GrandMasteryReward, MasteryFinalReward } from "./class-mastery-reward";
 import { CLASS_ICON_URLS, formatNumber, Meter, Rule } from "./shared";
 
 const NONE: ClassMasteryProgress = { progress: 0, rank: 0 };
@@ -133,22 +135,39 @@ function RankLabel({ rank }: { rank: number }) {
 const TRACK_XP = MASTERY_RANKS.reduce((sum, entry) => sum + entry.xp, 0);
 
 /** How far along the rail has come into each rank, 0 to 1: a rank already
- * earned is 1, every other its contract's share. All five count at once. */
+ * earned is 1, the open rank its contract's share, a locked rank 0. */
 function railFill(
 	definition: ClassMasteryDefinition,
 	mastery: ClassMasteryProgress
 ): number[] {
-	return masteryStepsOf(definition, mastery).map((state, index) => {
+	const states = masteryStepsOf(definition, mastery);
+	const open = masteryOpenIndex(states);
+	return states.map((state, index) => {
 		const goal = definition.steps[index]?.goal ?? 0;
 		if (state.done) {
 			return 1;
+		}
+		if (index !== open) {
+			return 0;
 		}
 		return goal > 0 ? Math.min(state.progress, goal) / goal : 0;
 	});
 }
 
+/** A rank's place on the track: done, the open one that counts now, or
+ * locked until the ranks below it are done. */
+type StepState = "current" | "done" | "locked";
+
+function stepState(done: boolean, index: number, open: number): StepState {
+	if (done) {
+		return "done";
+	}
+	return index === open ? "current" : "locked";
+}
+
 /** The highest rank done (its title is the one worn), and the lowest rank
- * still open, or -1 once all are done. Ranks can be done in any order. */
+ * still open, or -1 once all are done. Ranks go in order; a rank done early
+ * under the old rules is kept. */
 function masteryMarks(
 	definition: ClassMasteryDefinition,
 	mastery: ClassMasteryProgress
@@ -166,9 +185,9 @@ function masteryMarks(
 const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
 
 /** A class's five ranks as a ladder: a rail runs through a plate for each
- * rank and fills in red as the ranks are earned, and every rank not done
- * shows how far off it is. Each plate holds its rank's contract and pay;
- * Rank V's holds the Master title. */
+ * rank and fills in red as the ranks are earned. The open rank shows how far
+ * off it is; the ranks above it are locked. Each plate holds its rank's
+ * contract and pay; Rank V's holds the Master title. */
 export function MasteryTrack({
 	definition,
 	mastery,
@@ -177,14 +196,14 @@ export function MasteryTrack({
 	mastery: ClassMasteryProgress;
 }) {
 	const states = masteryStepsOf(definition, mastery);
+	const open = masteryOpenIndex(states);
 	const fill = railFill(definition, mastery);
 	const last = definition.steps.length - 1;
 	return (
 		<ol className="cm-track">
 			{definition.steps.map((step, index) => {
 				const entry = MASTERY_RANKS[index];
-				// Every rank counts at once: done, or under way.
-				const state = states[index]?.done ? "done" : "current";
+				const state = stepState(states[index]?.done ?? false, index, open);
 				// The rail is drawn in two halves per rank: the half before its
 				// plate (the end of the way here) and the half after it (the start
 				// of the way to the next rank). The first rank's way starts at the
@@ -223,6 +242,11 @@ export function MasteryTrack({
 									</small>
 								</span>
 							) : null}
+							{state === "locked" ? (
+								<span className="cm-step__lock">
+									Opens after Rank {MASTERY_RANKS[index - 1]?.numeral}
+								</span>
+							) : null}
 							<span className="cm-step__foot">
 								<em className="cm-step__pay">
 									{state === "done"
@@ -231,7 +255,7 @@ export function MasteryTrack({
 								</em>
 								{index === last ? (
 									<span className="cm-step__title">
-										<small>Title</small> {definition.label} Master
+										<small>Final reward</small> {definition.label} Master
 									</span>
 								) : null}
 							</span>
@@ -296,6 +320,7 @@ export function ClassMasteryPanel({
 				</dl>
 			</div>
 			<MasteryTrack definition={definition} mastery={mastery} />
+			<MasteryFinalReward classId={classId} master={master} />
 		</section>
 	);
 }
@@ -322,6 +347,7 @@ export function ClassMasteryBoard({
 			>
 				Class mastery
 			</Rule>
+			<GrandMasteryReward authenticated={authenticated} masters={masters} />
 			<ul className="cm-grid">
 				{all.map(({ definition, mastery }) => {
 					const master = mastery.rank >= MASTERY_RANKS.length;
@@ -361,7 +387,8 @@ export function ClassMasteryBoard({
 										</span>
 									) : (
 										<span className="cm-card__done">
-											Every rank done. Title: {definition.label} Master
+											Every rank done. Final reward: {definition.label} Master
+											title
 										</span>
 									)}
 								</span>

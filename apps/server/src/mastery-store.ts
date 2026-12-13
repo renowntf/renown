@@ -1,7 +1,7 @@
 import {
+	CLASS_MASTERY,
 	type ClassMasteryProgress,
 	type ClassMasterySnapshot,
-	CLASS_MASTERY,
 	classMasterySnapshot,
 	classMasteryXp,
 	DEFAULT_TUNABLES,
@@ -11,7 +11,7 @@ import {
 	type MasteryStrike,
 	masteryProgressOf,
 	masteryRankKey,
-	masteryRanksHeld,
+	masteryRanksDue,
 	masteryStepsOf,
 	masteryStrike,
 	masteryTitles,
@@ -32,6 +32,11 @@ import { Database } from "./services/database";
 // Game servers track the mastery contracts like any other and report each
 // merc's progress in their sync. A merc with rows from several game servers
 // gets the best progress on each contract, so nothing is counted twice.
+//
+// Ranks go in order: a sync strikes at most one rank per class, the lowest
+// one not held, and only when its contract is done. Ranks struck out of
+// order before that rule are kept; the ranks below them still have to be
+// done, and a held rank is skipped when the track reaches it.
 //
 // `renown_class_mastery` holds one document per merc and rank, keyed
 // steamId:class:rank ("grand:1" for Grand Mercenary). A rank is written once
@@ -63,9 +68,9 @@ export interface ClassMasteryStanding {
 	classMastery: ClassMasterySnapshot;
 	/** Classes at Rank V. */
 	masters: number;
+	steamId: string | null;
 	/** When each rank was struck, keyed class:rank. */
 	struckAt: Record<string, string>;
-	steamId: string | null;
 	/** Best title per class, then Grand Mercenary: "Pyro Master". */
 	titles: string[];
 }
@@ -171,10 +176,11 @@ export async function readClassMastery(
 		readRanks(db, steamId),
 	]);
 	const classMastery = withStruckRanks(classMasterySnapshot(contracts), ranks);
-	const held = new Set([
-		...masteryRanksHeld(classMastery),
-		...ranks.map((entry) => masteryRankKey(entry.classId, entry.rank)),
-	]);
+	// Titles come from struck ranks only: a contract done above an open rank
+	// gives nothing until the ranks below it are held.
+	const held = new Set(
+		ranks.map((entry) => masteryRankKey(entry.classId, entry.rank))
+	);
 	const struckAt: Record<string, string> = {};
 	for (const entry of ranks) {
 		if (entry.struckAt instanceof Date) {
@@ -195,10 +201,18 @@ export async function readClassMastery(
 	};
 }
 
+/** What a sync's strike answers: the news to pay, and every rank held. */
+export interface MasteryStrikeNews {
+	/** Every rank the merc holds after this call, "pyro:3", "grand:1". */
+	held: string[];
+	strikes: MasteryStrike[];
+}
+
 /**
- * Strikes the ranks a merc's contracts have earned and hands out the ones no
- * game server has announced: at most `MASTERY_NEWS_MAX`, lower ranks first.
- * The game server that gets a rank here pays its XP; no later call gets it.
+ * Strikes the next rank of each class whose contract is done (one per class,
+ * in order) and hands out the ones no game server has announced: at most
+ * `MASTERY_NEWS_MAX`, lower ranks first. The game server that gets a rank
+ * here pays its XP; no later call gets it.
  */
 export async function strikeMasteryRanks(
 	db: Db,
@@ -206,7 +220,7 @@ export async function strikeMasteryRanks(
 	now: Date,
 	/** Admin's tunables: the XP of each rank. */
 	values: TunableValues = DEFAULT_TUNABLES
-): Promise<MasteryStrike[]> {
+): Promise<MasteryStrikeNews> {
 	const { serverId, steamId } = merc;
 	const [contracts, ranks] = await Promise.all([
 		readMasteryContracts(db, steamId),
@@ -217,9 +231,7 @@ export async function strikeMasteryRanks(
 	const struck = new Set(
 		ranks.map((entry) => masteryRankKey(entry.classId, entry.rank))
 	);
-	const fresh = masteryRanksHeld(classMasterySnapshot(contracts)).filter(
-		(key) => !struck.has(key)
-	);
+	const fresh = masteryRanksDue(classMasterySnapshot(contracts), struck);
 	await Promise.all(
 		fresh.map((key) => {
 			const [classId, rankText] = key.split(":");
@@ -247,20 +259,27 @@ export async function strikeMasteryRanks(
 			Number(a.split(":")[1]) - Number(b.split(":")[1]) || a.localeCompare(b)
 	);
 	const strikes: MasteryStrike[] = [];
-	for (const key of waiting.slice(0, MASTERY_NEWS_MAX)) {
+	// One rank per class per answer: a rank left waiting by a lost answer
+	// goes out first, the one above it with the next sync.
+	const told = new Set<string>();
+	for (const key of waiting) {
 		const struck = masteryStrike(key);
-		if (!struck) {
+		if (!struck || told.has(struck.classId)) {
 			continue;
+		}
+		if (strikes.length >= MASTERY_NEWS_MAX) {
+			break;
 		}
 		const news = { ...struck, xp: classMasteryXp(key, values) ?? struck.xp };
 		// Only the call that flips `announcedAt` hands the rank out.
 		if (
 			await announceOnce(collection, docId(key), now, serverId, { xp: news.xp })
 		) {
+			told.add(struck.classId);
 			strikes.push(news);
 		}
 	}
-	return strikes;
+	return { held: [...struck, ...fresh], strikes };
 }
 
 /** Index for the mastery reads, created in the background at start. */

@@ -7,10 +7,7 @@ import {
 	setSystemTime,
 	test,
 } from "bun:test";
-import {
-	type ClassMasterySnapshot,
-	type MasteryStrike,
-} from "@renown/game-data";
+import type { ClassMasterySnapshot, MasteryStrike } from "@renown/game-data";
 
 import type { RenownSyncPayload } from "./renown-sync-schema";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
@@ -120,9 +117,13 @@ interface SyncAnswer {
 	accepted?: boolean;
 	error?: string;
 	mastery?: MasteryStrike[];
+	masteryHeld?: string[];
+	masteryWorn?: string | null;
 }
 
-async function sync(fields: Partial<RenownSyncPayload> = {}) {
+async function syncAnswer(
+	fields: Partial<RenownSyncPayload> = {}
+): Promise<SyncAnswer> {
 	const response = await request("/api/renown/server-sync", {
 		body: JSON.stringify(syncBody(fields)),
 		headers: {
@@ -134,8 +135,20 @@ async function sync(fields: Partial<RenownSyncPayload> = {}) {
 	const data = (await response.json()) as SyncAnswer;
 	expect(data.error).toBeUndefined();
 	expect(response.status).toBe(202);
-	return data.mastery ?? [];
+	return data;
 }
+
+async function sync(fields: Partial<RenownSyncPayload> = {}) {
+	return (await syncAnswer(fields)).mastery ?? [];
+}
+
+const PYRO_ALL = [
+	row("class-mastery-pyro-1", 100, 100),
+	row("class-mastery-pyro-2", 300, 300),
+	row("class-mastery-pyro-3", 15, 15),
+	row("class-mastery-pyro-4", 10, 10),
+	row("class-mastery-pyro-5", 10, 10),
+];
 
 interface Standing {
 	classMastery: ClassMasterySnapshot;
@@ -242,35 +255,121 @@ describe("Class mastery", () => {
 		});
 	});
 
-	test("ranks count in any order, and Rank V makes a Pyro Master", async () => {
-		// Rank II and III done before Rank I: both are struck at once.
-		const early = await sync({
-			contracts: [
-				row("class-mastery-pyro-2", 300, 300),
-				row("class-mastery-pyro-3", 15, 15),
-			],
-		});
-		expect(early.map((n) => n.title)).toEqual(["Pyro Regular", "Pyro Veteran"]);
-		const all = [
-			row("class-mastery-pyro-1", 100, 100),
-			row("class-mastery-pyro-2", 300, 300),
-			row("class-mastery-pyro-3", 15, 15),
-			row("class-mastery-pyro-4", 10, 10),
-			row("class-mastery-pyro-5", 10, 10),
-		];
-		const news = await sync({ contracts: all });
-		expect(news.map((n) => n.title)).toEqual([
-			"Pyro Recruit",
-			"Pyro Specialist",
-			"Pyro Master",
-		]);
-		expect([...early, ...news].reduce((sum, n) => sum + n.xp, 0)).toBe(4500);
+	test("ranks go in order: Rank II done first waits for Rank I", async () => {
+		// Ranks II and III done before Rank I (an older plugin counted them all
+		// at once): nothing is struck.
+		expect(
+			await sync({
+				contracts: [
+					row("class-mastery-pyro-2", 300, 300),
+					row("class-mastery-pyro-3", 15, 15),
+				],
+			})
+		).toEqual([]);
+		expect((await standing(ada.steamId)).titles).toEqual([]);
+		// Rank I done: only Rank I fires on this sync.
+		const first = await syncAnswer({ contracts: PYRO_ALL.slice(0, 3) });
+		expect(first.mastery?.map((n) => n.title)).toEqual(["Pyro Recruit"]);
+		expect(first.masteryHeld).toEqual(["pyro:1"]);
+		// Then Rank II on its own, then Rank III.
+		expect(
+			(await sync({ contracts: PYRO_ALL.slice(0, 3) })).map((n) => n.rank)
+		).toEqual([2]);
+		expect(
+			(await sync({ contracts: PYRO_ALL.slice(0, 3) })).map((n) => n.rank)
+		).toEqual([3]);
+		expect(await sync({ contracts: PYRO_ALL.slice(0, 3) })).toEqual([]);
+	});
+
+	test("Rank V is the final reward: the Pyro Master title, put on", async () => {
+		const ranks: number[] = [];
+		let last: SyncAnswer = {};
+		for (let call = 0; call < 6; call += 1) {
+			last = await syncAnswer({ contracts: PYRO_ALL });
+			ranks.push(...(last.mastery ?? []).map((n) => n.rank));
+			if (call < 4) {
+				expect(last.masteryWorn).toBeNull();
+			}
+			if (call === 4) {
+				expect(last.mastery?.[0]?.title).toBe("Pyro Master");
+				expect(last.masteryWorn).toBe("title-pyro-master");
+			}
+		}
+		// One rank per sync, in order, each paid once.
+		expect(ranks).toEqual([1, 2, 3, 4, 5]);
+		expect(last.masteryHeld).toHaveLength(5);
+		const wallet = database
+			.documents("renown_cosmetics")
+			.find((doc) => doc._id === ada.steamId) as
+			| { equipped?: Record<string, string | null>; owned?: string[] }
+			| undefined;
+		expect(wallet?.owned).toContain("title-pyro-master");
+		expect(wallet?.equipped?.title).toBe("title-pyro-master");
 		const merc = await standing(ada.steamId);
 		expect(merc.classMastery.pyro?.rank).toBe(5);
-		expect(merc.classMastery.pyro?.progress).toBe(0);
 		expect(merc.masters).toBe(1);
 		expect(merc.titles).toEqual(["Pyro Master"]);
-		expect(Object.keys(merc.struckAt)).toHaveLength(5);
+		const xp = database
+			.documents("renown_class_mastery")
+			.reduce((sum, doc) => sum + Number(doc.xp), 0);
+		expect(xp).toBe(4500);
+	});
+
+	test("a title the merc wears is not swapped for the Master title", async () => {
+		database.seed("renown_cosmetics", [
+			{
+				_id: ada.steamId,
+				bars: 0,
+				createdAt: new Date(START),
+				creditCount: 0,
+				credited: [],
+				equipped: { title: "title-own-pick" },
+				owned: ["title-own-pick"],
+				updatedAt: new Date(START),
+			},
+		]);
+		let worn: string | null | undefined;
+		for (let call = 0; call < 5; call += 1) {
+			worn = (await syncAnswer({ contracts: PYRO_ALL })).masteryWorn;
+		}
+		expect(worn).toBeNull();
+		const wallet = database
+			.documents("renown_cosmetics")
+			.find((doc) => doc._id === ada.steamId) as
+			| { equipped?: Record<string, string | null>; owned?: string[] }
+			| undefined;
+		expect(wallet?.owned).toContain("title-pyro-master");
+		expect(wallet?.equipped?.title).toBe("title-own-pick");
+	});
+
+	test("a rank struck early is kept, and the ranks below still go in order", async () => {
+		database.seed("renown_class_mastery", [
+			{
+				_id: `${ada.steamId}:medic:3`,
+				announcedAt: new Date(START),
+				announcedBy: "teufort-01",
+				classId: "medic",
+				rank: 3,
+				steamId: ada.steamId,
+				struckAt: new Date(START),
+				xp: 750,
+			},
+		]);
+		const medic = [
+			row("class-mastery-medic-1", 50_000, 50_000),
+			row("class-mastery-medic-2", 15, 15),
+			row("class-mastery-medic-4", 250_000, 250_000),
+		];
+		const order: string[] = [];
+		for (let call = 0; call < 4; call += 1) {
+			order.push(...(await sync({ contracts: medic })).map((n) => n.name));
+		}
+		// Rank III is not paid twice; Rank IV comes after Rank II.
+		expect(order).toEqual([
+			"Medic mastery I",
+			"Medic mastery II",
+			"Medic mastery IV",
+		]);
 	});
 
 	test("the best progress across servers counts, and a struck rank is kept", async () => {

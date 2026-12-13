@@ -15,6 +15,7 @@ import {
 	isSmissmasContract,
 	MASTERY_RANKS,
 	masteryContractId,
+	masteryOpenIndex,
 	masteryStepsOf,
 	type PortalSnapshot,
 } from "@renown/game-data";
@@ -268,8 +269,10 @@ function classFolder(
 	definition: ClassMasteryDefinition,
 	standing: ClassMasteryProgress
 ): Folder {
-	// Every rank counts at once, so none waits behind a padlock.
+	// Ranks go in order: a rank above the lowest one not done waits behind
+	// a padlock until the rank before it is done.
 	const states = masteryStepsOf(definition, standing);
+	const open = masteryOpenIndex(states);
 	return {
 		contracts: definition.steps.map((step, index): NestContract => {
 			const rank = MASTERY_RANKS[index];
@@ -289,7 +292,7 @@ function classFolder(
 					? `${definition.label} mastery ${rank.numeral}`
 					: `${definition.label} mastery`,
 				label: title,
-				locked: false,
+				locked: !done && open >= 0 && index > open,
 				pay: rank ? `+${rank.xp.toLocaleString("en-US")} XP` : "",
 				prizes: xpPrizes(rank?.xp ?? 0),
 				progress,

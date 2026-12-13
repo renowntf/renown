@@ -1,6 +1,7 @@
 // Titles: Strange ranks, season medals and Australium coins, class mastery
 // and Collector milestones, then the earned titles of titles-earned.ts.
 
+import { GRAND_MASTERY_TITLE_ID, masterTitleId } from "../class-mastery";
 import {
 	coin,
 	contract,
@@ -135,7 +136,7 @@ const masteryTitles: CosmeticItem[] = [
 	...MASTERY_CLASSES.map(
 		([classId, label]): CosmeticItem => ({
 			blurb: `Rank V of ${label} mastery.`,
-			id: `title-${classId}-master`,
+			id: masterTitleId(classId),
 			kind: "title",
 			name: `${label} Master`,
 			quality: "unique",
@@ -148,7 +149,7 @@ const masteryTitles: CosmeticItem[] = [
 	),
 	{
 		blurb: "All nine classes mastered.",
-		id: "title-grand-mercenary",
+		id: GRAND_MASTERY_TITLE_ID,
 		kind: "title",
 		name: "Grand Mercenary",
 		quality: "unique",
