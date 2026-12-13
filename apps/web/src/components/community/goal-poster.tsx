@@ -10,6 +10,7 @@
 import Link from "next/link";
 import type { MouseEvent } from "react";
 
+import { FactGlyph } from "@/components/fact-glyph";
 import { sentenceCase } from "@/lib/sentence-case";
 
 import {
@@ -90,25 +91,37 @@ function Tiles({
 		<dl className="gp__tiles">
 			{facts.contributors > 0 ? (
 				<div>
-					<dt>Mercs</dt>
+					<dt>
+						<FactGlyph name="team" />
+						Mercs
+					</dt>
 					<dd>{tileNumber(facts.contributors)}</dd>
 				</div>
 			) : null}
 			{mine?.rank ? (
 				<div className="is-rank">
-					<dt>Your rank</dt>
+					<dt>
+						<FactGlyph name="rank" />
+						Your rank
+					</dt>
 					<dd>#{fmt(mine.rank)}</dd>
 				</div>
 			) : null}
 			{mine ? (
 				<div>
-					<dt>Your damage</dt>
+					<dt>
+						<FactGlyph name="damage" />
+						Your damage
+					</dt>
 					<dd>{tileNumber(mine.damage)}</dd>
 				</div>
 			) : null}
 			{!mine && phases > 1 ? (
 				<div>
-					<dt>Phase</dt>
+					<dt>
+						<FactGlyph name="phase" />
+						Phase
+					</dt>
 					<dd>
 						{entry.state.phase + 1} of {phases}
 					</dd>

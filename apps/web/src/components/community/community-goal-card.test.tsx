@@ -166,7 +166,7 @@ describe("the card on screen", () => {
 		expect(html).toContain(headlineReward(season)?.name ?? "missing");
 		expect(html).toContain('class="gp__prize"');
 		expect(html).toMatch(TIME_LEFT);
-		expect(html).toContain("<dt>Mercs</dt>");
+		expect(html).toContain("</svg>Mercs</dt>");
 		// The Contracts card keeps its own words.
 		expect(html).not.toContain("gc__facts");
 	});
@@ -181,25 +181,25 @@ describe("the card on screen", () => {
 
 	test("today: a guest sees the boss's phase; a signed-in merc their rank and damage", () => {
 		const guest = render(live, "today");
-		expect(guest).toContain("<dt>Phase</dt>");
-		expect(guest).not.toContain("<dt>Your damage</dt>");
+		expect(guest).toContain("</svg>Phase</dt>");
+		expect(guest).not.toContain("</svg>Your damage</dt>");
 		const mine: CommunityGoalEntry = {
 			...SEASON,
 			me: { bySource: {}, damage: 1234, rank: 3, vote: null },
 		};
 		const html = render({ goals: [mine], load: "live" }, "today");
-		expect(html).toContain("<dt>Your rank</dt>");
+		expect(html).toContain("</svg>Your rank</dt>");
 		expect(html).toMatch(RANK_THREE);
-		expect(html).toContain("<dt>Your damage</dt>");
+		expect(html).toContain("</svg>Your damage</dt>");
 		expect(html).toContain(fmt(1234));
-		expect(html).not.toContain("<dt>Phase</dt>");
+		expect(html).not.toContain("</svg>Phase</dt>");
 		const fresh: CommunityGoalEntry = {
 			...SEASON,
 			me: { bySource: {}, damage: 0, rank: null, vote: null },
 		};
 		const none = render({ goals: [fresh], load: "live" }, "today");
-		expect(none).toContain("<dt>Your damage</dt>");
-		expect(none).not.toContain("<dt>Your rank</dt>");
+		expect(none).toContain("</svg>Your damage</dt>");
+		expect(none).not.toContain("</svg>Your rank</dt>");
 	});
 
 	test("today: a boss with no picture shows its wave icon", () => {

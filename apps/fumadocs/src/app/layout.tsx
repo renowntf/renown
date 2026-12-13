@@ -1,6 +1,7 @@
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata, Viewport } from "next";
 
+import { NoDrag } from "@/components/no-drag";
 import { SeasonDress } from "@/components/season-dress";
 import { SEASON_DRESS_SCRIPT } from "@/lib/season";
 import { appName, siteUrl } from "@/lib/shared";
@@ -63,6 +64,7 @@ export default function Layout({ children }: LayoutProps<"/">) {
 			</head>
 			<body className="flex min-h-screen flex-col">
 				<SeasonDress />
+				<NoDrag />
 				{/* renown.tf is dark only, so the docs are too. */}
 				<RootProvider
 					theme={{

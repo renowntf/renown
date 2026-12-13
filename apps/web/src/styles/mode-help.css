@@ -248,9 +248,26 @@
 }
 
 .mh-facts div {
+	display: grid;
+	grid-template-columns: 24px minmax(0, 1fr);
+	column-gap: 9px;
+	align-content: center;
+	align-items: center;
 	padding: 7px 9px 6px;
 	background: rgba(154, 144, 128, 0.22);
 	border-radius: var(--rn-r-label);
+}
+
+/* The fact's glyph, in the playlist's own colour, beside both lines. */
+.mh-facts svg {
+	grid-row: 1 / span 2;
+	width: 24px;
+	height: 24px;
+	color: var(--mh-accent-dark);
+}
+
+.mh-facts :is(dt, dd) {
+	grid-column: 2;
 }
 
 .mh-facts dt {

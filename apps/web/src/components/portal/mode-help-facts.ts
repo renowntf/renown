@@ -5,6 +5,7 @@ import type { PlaylistDefinition, PlaylistId } from "@renown/game-data";
 import { STOCK_TEAM_SIZE } from "@renown/game-data";
 
 import { docsUrl } from "@/lib/site";
+import type { FactGlyphName } from "../fact-glyph";
 import { formatMultiplier, partySize } from "../playlist-data";
 
 /** The section of the Game modes docs page for each playlist. */
@@ -24,6 +25,7 @@ export function modeDocsUrl(id: PlaylistId): string {
 }
 
 export interface ModeHelpFact {
+	glyph: FactGlyphName;
 	label: string;
 	value: string;
 }
@@ -38,11 +40,16 @@ export function modeHelpFacts(
 		playlist.maxPlayers > STOCK_TEAM_SIZE && !modifiers.includes("big_squad");
 	return [
 		{
+			glyph: "team",
 			label: "Team",
 			value: bigSquad ? `${today}, ${playlist.maxPlayers} on Big Squad` : today,
 		},
-		{ label: "Length", value: playlist.durationLabel },
-		{ label: "Rotation", value: playlist.cadenceLabel },
-		{ label: "Pays", value: `${formatMultiplier(playlist.xpMultiplier)} XP` },
+		{ glyph: "length", label: "Length", value: playlist.durationLabel },
+		{ glyph: "rotation", label: "Rotation", value: playlist.cadenceLabel },
+		{
+			glyph: "pays",
+			label: "Pays",
+			value: `${formatMultiplier(playlist.xpMultiplier)} XP`,
+		},
 	];
 }

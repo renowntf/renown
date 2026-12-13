@@ -18,6 +18,7 @@ import { possibleModifiers } from "@renown/game-data";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { FactGlyph } from "../fact-glyph";
 import { modeDocsUrl, modeHelpFacts } from "./mode-help-facts";
 import { ModePlan } from "./mode-plan";
 import { ModifierGlyph, modifierLook } from "./modifier-tag";
@@ -178,6 +179,7 @@ export function ModeHelp({
 								<dl className="mh-facts">
 									{modeHelpFacts(playlist, modifiers).map((fact) => (
 										<div key={fact.label}>
+											<FactGlyph name={fact.glyph} />
 											<dt>{fact.label}</dt>
 											<dd>{fact.value}</dd>
 										</div>

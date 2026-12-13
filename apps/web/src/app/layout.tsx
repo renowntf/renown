@@ -41,21 +41,21 @@ import "../styles/squad.css";
 import "../styles/season-pass.css";
 import "../styles/tf2-backpack.css";
 import "../styles/tf2-backpack-window.css";
-import Providers from "@/components/providers";
-import { SeasonalEffects } from "@/components/seasonal-effects";
-import { NoImageDrag } from "@/components/no-image-drag";
-import { ServiceWorker } from "@/components/service-worker";
 import { FreshBuild } from "@/components/fresh-build";
 import { SiteJsonLd } from "@/components/json-ld";
+import { NoDrag } from "@/components/no-drag";
 import { titanPromoClosedScript } from "@/components/notifications/titan-promo-data";
+import Providers from "@/components/providers";
+import { SeasonalEffects } from "@/components/seasonal-effects";
+import { ServiceWorker } from "@/components/service-worker";
 import { BUILD_ID, versioned } from "@/lib/build-id";
-import { staleCodeGuardScript } from "@/lib/stale-code-guard";
 import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
 	SITE_NAME,
 	SITE_URL,
 } from "@/lib/site";
+import { staleCodeGuardScript } from "@/lib/stale-code-guard";
 
 const geistSans = Geist({
 	subsets: ["latin"],
@@ -75,12 +75,11 @@ const verification: Metadata["verification"] = {
 
 export const metadata: Metadata = {
 	alternates: { canonical: "/" },
-	applicationName: SITE_NAME,
 	appleWebApp: { capable: true, title: SITE_NAME },
+	applicationName: SITE_NAME,
 	authors: [{ name: SITE_NAME, url: SITE_URL }],
 	category: "games",
 	creator: SITE_NAME,
-	publisher: SITE_NAME,
 	description: SITE_DESCRIPTION,
 	formatDetection: { address: false, email: false, telephone: false },
 	// The build in the URL: a browser asks again after every deploy instead
@@ -91,9 +90,6 @@ export const metadata: Metadata = {
 	},
 	keywords: SITE_KEYWORDS,
 	metadataBase: new URL(SITE_URL),
-	// The build of this page, the one /version.json answers when it is the
-	// deployed one (src/lib/build-id.ts).
-	other: { "renown-build": BUILD_ID },
 	openGraph: {
 		description: SITE_DESCRIPTION,
 		locale: "en_US",
@@ -102,6 +98,10 @@ export const metadata: Metadata = {
 		type: "website",
 		url: "/",
 	},
+	// The build of this page, the one /version.json answers when it is the
+	// deployed one (src/lib/build-id.ts).
+	other: { "renown-build": BUILD_ID },
+	publisher: SITE_NAME,
 	robots: {
 		follow: true,
 		googleBot: {
@@ -181,7 +181,7 @@ export default function RootLayout({
 				<Providers>{children}</Providers>
 				<ServiceWorker />
 				<FreshBuild />
-				<NoImageDrag />
+				<NoDrag />
 				<SeasonalEffects />
 				<SiteJsonLd />
 			</body>

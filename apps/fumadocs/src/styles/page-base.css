@@ -40,3 +40,12 @@ body {
 	outline: 3px solid var(--rn-blu);
 	outline-offset: 3px;
 }
+
+/* Nothing can be dragged off a page, the same as on renown.tf: no picture,
+ * no link. One rule for every element, so a new page is covered the day it
+ * is added. The words stay selectable here: a manual is read, and its console
+ * commands are copied. Firefox ignores this rule, and no CSS stops a drag of
+ * selected words: components/no-drag.tsx cancels the drag there. */
+* {
+	-webkit-user-drag: none;
+}

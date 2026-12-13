@@ -210,6 +210,15 @@
 	text-transform: uppercase;
 }
 
+/* The glyph of a fact sits in the line with its label, and wraps with it. */
+.gp__tiles dt svg {
+	display: inline-block;
+	width: 14px;
+	height: 14px;
+	margin-right: 4px;
+	vertical-align: -2.5px;
+}
+
 /* Your place among the mercs: the one tile in ink and gold. */
 .gp__tiles > .is-rank {
 	background: var(--rn-ink);

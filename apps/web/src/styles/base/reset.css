@@ -27,10 +27,17 @@ body {
 	user-select: text;
 }
 
-/* No picture can be dragged off the page either. Firefox ignores this rule;
- * components/no-image-drag.tsx covers it there. */
-img {
+/* Nothing can be dragged off the page either: no picture, no link, no
+ * button. One rule for every element, so a new screen is covered the day it
+ * is added. Firefox ignores it, and no CSS stops a drag of selected words:
+ * components/no-drag.tsx cancels the drag there. */
+* {
 	-webkit-user-drag: none;
+}
+
+/* The one way back in, for a screen that really uses drag and drop. */
+[data-drag="on"] {
+	-webkit-user-drag: element;
 }
 
 button,
