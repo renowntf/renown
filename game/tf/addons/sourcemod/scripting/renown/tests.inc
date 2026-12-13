@@ -225,6 +225,8 @@ void RunRenownTests()
     RunRenownHeadTests();
     // Defined in mvm_stats_tests.inc: MvM stats and their game-data parity.
     RunRenownMvmStatsTests();
+    // Defined in server_browser.inc.
+    RunRenownTestSuite("server browser tags", RenownTest_ServerBrowserTags);
     // Defined in adverts.inc.
     RunRenownTestSuite("chat adverts", RenownTest_Adverts);
     // Defined in chat_filter_tests.inc.
