@@ -6,8 +6,8 @@
 //                            [--timeout <seconds>] [--live <check>]
 //
 // --live runs one in-game check instead of the unit suites: the test build's
-// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive), which spawns
-// stand-in mercs and prints "<name> live: PASS|FAIL ..." lines.
+// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive, roster), which spawns
+// stand-in mercs or loads a mission, and prints "<name> live: PASS|FAIL ..." lines.
 //
 // --server is the TF2 server folder (the one holding srcds_win64.exe or
 // srcds_run), default $RENOWN_TEST_SERVER or E:\tf2ds. Steps:
@@ -78,6 +78,7 @@ const LIVE_CHECKS: readonly string[] = [
 	"spells",
 	"tanks",
 	"bosses",
+	"roster",
 ];
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];

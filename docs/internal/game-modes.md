@@ -113,6 +113,16 @@ Each session is its own run on the boards (`<map>-s<start time>`), and its sync 
 
 On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it spawns to a place from the map's own nav mesh (read by `include/navfile.inc`, shared with aot.smx): a walkable area wide enough for it, never in a spawn room or a `trigger_hurt`, at least `renown_expedition_spawn_min` (900; it was `renown_expedition_spawn_distance`, 1500) units from every merc, out of every merc's sight, away from the last places robots came. Places in ambush range come first (up to 2.5 times that distance from the nearest merc); only when none passes does it take places farther out. Without that, on an MvM map with the mercs at the hatch, nearly every robot came from the robots' end of the map. Groups of 2 to 5 come together around one place. Giants need room for their size. When no place passes, a second look takes places at half that distance, still out of sight. Only when that finds nothing too does the robot stay at the map's own spawn. Tanks keep the map's track.
 
+### Every robot
+
+The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replaces the stock mission of a plain Expedition (objective none) on an MvM map, with `renown_expedition_roster` (1). Not on AOT maps, and not for Raid, Escort, Invasion or the Gauntlet.
+
+- At map start `ApplyRenownPlaylistPopfile` calls `PrepareRenownRoster`. It reads the playlist's stock popfile from the game files (VPK, read only), keeps its robot spawn points (`Where`), Sniper and Spy mission spots, the first wave's `StartWaveOutput` / `InitWaveOutput` / `DoneOutput` relays and the top settings (`StartingCurrency`, `RespawnWaveTime`, `EventPopfile`, ...), then writes `scripts/population/<map>_renown_roster.pop` (temp file and rename) and loads it with `tf_mvm_popfile`.
+- The file is built from TF2's own templates (`#base robot_standard.pop` and `robot_giant.pop`) and a few inline robots, so no Valve popfile is copied into git. 8 batches (TF2 endless cycles them): a RandomChoice of 36 robots, up to 3 giants from 30, a boss in batch 7, and Sniper, Spy, Engineer and Sentry Buster missions. 77 robots, all but the Tank.
+- The run keeps the playlist's mission name: `RestoreRenownRosterMissionName` in `ResolveRenownMission` and `GetRenownPlaylistQueryPopfile`. The mission reset, wave pars and the Smissmas check read the raw popfile (an unknown name gets the formula par).
+- Any read or write failure logs an error and keeps the stock mission. `renown_expedition_roster 0` turns it off from the next map.
+- Tests: the unit suite "expeditions run the full roster" (also checks every template exists in the server's TF2 files), and the live check `bun tools/plugin-test.ts --live roster` (`sm_renown_test_roster`), which loads the file on a real server.
+
 ### Map pool
 
 Every stock MvM map, and the normal maps that pass the AOT suite (game-data `expeditions.ts`, `EXPEDITION_AOT_MAPS` - Badlands today). A new map joins by a line there.

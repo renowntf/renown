@@ -61,6 +61,8 @@ void GetRenownPlaylistQueryPopfile(char[] popfile, int maxlen)
     {
         // A shared AOT template is asked for under its mission name.
         RestoreRenownAotMissionName(popfile, maxlen);
+        // The Full Roster is asked for under the playlist's mission too.
+        RestoreRenownRosterMissionName(popfile, maxlen);
     }
     LowercaseRenownString(popfile);
     if (popfile[0] != '\0' && !IsRenownSafePopfileName(popfile))

@@ -39,6 +39,8 @@ void CreateRenownModeConVars()
     InitRenownCheatsGuard();
     // Expeditions are one endless wave (one_wave.inc).
     InitRenownOneWave();
+    // Plain Expeditions on MvM maps send every robot (exp_roster.inc).
+    InitRenownExpRoster();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -52,6 +54,8 @@ void ResolveRenownMission(char[] mission, int maxlen)
 {
     if (IsMvMMap() && ReadRenownMvmPopfile(mission, maxlen))
     {
+        // The Full Roster runs under the playlist's mission name.
+        RestoreRenownRosterMissionName(mission, maxlen);
         return;
     }
     if (!IsMvMMap() && g_RenownAotRuntime && g_RenownAotPopfile[0] != '\0')
@@ -280,6 +284,7 @@ void KillRenownModeTimers()
 #include "renown/surges.inc"
 #include "renown/cheats_guard.inc"
 #include "renown/one_wave.inc"
+#include "renown/exp_roster.inc"
 
 #include "renown/modes_players.inc"
 

@@ -273,6 +273,8 @@ void RunRenownTests()
     // Defined in cheats_guard.inc: nothing counts with sv_cheats on.
     RunRenownTestSuite("cheats pause progress", RenownTest_CheatsGuard);
     RunRenownTestSuite("expeditions are one wave", RenownTest_OneWave);
+    // Defined in exp_roster_tests.inc.
+    RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     // Defined in levels.inc.
@@ -406,3 +408,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/invasion_puppet_tests.inc"
 
 #include "renown/queue_ready_tests.inc"
+
+#include "renown/exp_roster_tests.inc"
