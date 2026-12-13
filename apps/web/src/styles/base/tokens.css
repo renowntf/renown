@@ -56,13 +56,8 @@
 	--rn-coin-ring: #a85a2c;
 	--rn-coin-glyph: #8a2a25;
 
-	/* TF2 item qualities: item names only. */
-	--q-normal: #b2b2b2;
-	--q-unique: #ffd700;
-	--q-strange: #cf6a32;
-	--q-unusual: #a66bd0;
-	--q-genuine: #6f9a78;
-	--q-haunted: #38f3ab;
+	/* TF2 item grades and qualities (--grade-*, --q-*, --reward-*) and Titan
+	 * blue: tf2-colours.css, written from game-data's one colour map. */
 
 	/* The Fallback faces stand in while the TF2 ones load (fonts.css). */
 	--rn-display: "TF2 Build", "TF2 Build Fallback", "Arial Narrow", sans-serif;

@@ -237,14 +237,15 @@ void FormatRenownWeaponNumber(int value, char[] text, int maxlen)
 // `colored` puts the chat colours in; the names are shown as text.
 void FormatRenownWeaponStrike(const char[] who, const char[] rawName, const char[] rawTitle, int xp, char[] line, int maxlen, bool colored)
 {
-    char name[96], title[64], format[160], prepared[192], reward[32], number[16];
+    char name[96], title[64], format[160], prepared[192], reward[48], number[16];
     strcopy(name, sizeof(name), rawName);
     strcopy(title, sizeof(title), rawTitle);
     reward[0] = '\0';
     if (xp > 0)
     {
         FormatRenownWeaponNumber(xp, number, sizeof(number));
-        FormatEx(reward, sizeof(reward), " (+%s XP)", number);
+        RenownChatPrepareFormat(" ({xp}+%s XP{reset})", prepared, sizeof(prepared), colored);
+        FormatEx(reward, sizeof(reward), prepared, number);
     }
     if (title[0] != '\0')
     {

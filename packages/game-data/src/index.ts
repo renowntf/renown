@@ -161,6 +161,7 @@ export * from "./tf-birthday-ages";
 export * from "./tf-loadout";
 export * from "./tf-strange";
 export * from "./timer";
+export * from "./tf2-colours";
 export * from "./tokens";
 export * from "./trading";
 export * from "./tunables";

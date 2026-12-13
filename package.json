@@ -33,6 +33,7 @@
     "test:plugin": "bun tools/plugin-test.ts",
     "test:tf2-ci": "bun tools/ci-tf2-tests.ts",
     "aot:fetch": "bun tools/aot-source.ts",
+    "generate:tf2-colours": "bun tools/generate-tf2-colours.ts",
     "generate:mvm-contracts": "bun tools/generate-mvm-contract-seed.ts",
     "seed:season0": "bun tools/seed-season-0.ts",
     "workshop": "bun tools/workshop-import.ts",

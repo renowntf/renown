@@ -42,15 +42,15 @@ void AnnounceRenownLevelPay(int client, int shards, int bars)
     FormatRenownRotationBars(bars, amount, sizeof(amount));
     if (shards > 0 && amount[0] != '\0')
     {
-        RenownChat(client, "{value}+%d Spell Shards{reset} and {value}%s{reset}", shards, amount);
+        RenownChat(client, "{shards}+%d Spell Shards{reset} and {item}%s{reset}", shards, amount);
     }
     else if (shards > 0)
     {
-        RenownChat(client, "{value}+%d Spell Shards{reset}, %d total", shards, GetRenownSpellShards(client));
+        RenownChat(client, "{shards}+%d Spell Shards{reset}, %d total", shards, GetRenownSpellShards(client));
     }
     else if (amount[0] != '\0')
     {
-        RenownChat(client, "{value}%s{reset} added to your {cmd}renown.tf{reset} wallet", amount);
+        RenownChat(client, "{item}%s{reset} added to your {cmd}renown.tf{reset} wallet", amount);
     }
 }
 
@@ -62,14 +62,14 @@ void AnnounceRenownLevelItem(int client, const char[] kind, const char[] name, c
     {
         if (title[0] != '\0')
         {
-            RenownChat(client, "Title earned: {value}%s{reset}", title);
+            RenownChat(client, "Title earned: {title}%s{reset}", title);
         }
     }
     else if (StrEqual(kind, "star"))
     {
         if (title[0] != '\0')
         {
-            RenownChat(client, "{value}%s{reset} earns the title {value}%s{reset}", name, title);
+            RenownChat(client, "{value}%s{reset} earns the title {title}%s{reset}", name, title);
         }
         else
         {
@@ -80,11 +80,11 @@ void AnnounceRenownLevelItem(int client, const char[] kind, const char[] name, c
     {
         if (title[0] != '\0')
         {
-            RenownChat(client, "{value}%s{reset} earns the title {value}%s{reset}", name, title);
+            RenownChat(client, "{value}%s{reset} earns the title {title}%s{reset}", name, title);
         }
         else if (itemName[0] != '\0')
         {
-            RenownChat(client, "{value}%s{reset} earns the banner {value}%s{reset}", name, itemName);
+            RenownChat(client, "{value}%s{reset} earns the banner {item}%s{reset}", name, itemName);
         }
         else
         {
@@ -176,7 +176,7 @@ void AnnounceRenownLevels(int client, HTTPResponse response)
     delete items;
     if (quietCount > 0)
     {
-        RenownChat(client, "{value}%d{reset} more level rewards: {value}+%d Spell Shards{reset}", quietCount, quietShards);
+        RenownChat(client, "{value}%d{reset} more level rewards: {shards}+%d Spell Shards{reset}", quietCount, quietShards);
     }
     if (topName[0] != '\0')
     {

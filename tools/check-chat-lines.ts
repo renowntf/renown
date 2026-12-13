@@ -35,6 +35,7 @@ const CALLS = [
 	"RenownChat",
 	"RenownReply",
 	"RenownSay",
+	"RenownGradeFormat",
 	"PrintToChatAll",
 	"PrintToChat",
 	"CPrintToChatAll",

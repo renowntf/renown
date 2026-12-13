@@ -99,15 +99,15 @@ bool AnnounceRenownRotationPayout(int client, const char[] kind, const char[] ti
     FormatRenownRotationPay(xp, bars, pay, sizeof(pay));
     if (StrEqual(kind, "daily"))
     {
-        RenownChat(client, "Daily order done: {value}%s{reset}, {value}%s{reset}", title, pay);
+        RenownChat(client, "Daily order done: {value}%s{reset}, {item}%s{reset}", title, pay);
     }
     else if (StrEqual(kind, "weekly"))
     {
-        RenownChat(client, "Operation done: {value}%s{reset}, {value}%s{reset}", title, pay);
+        RenownChat(client, "Operation done: {value}%s{reset}, {item}%s{reset}", title, pay);
     }
     else if (StrEqual(kind, "star"))
     {
-        RenownChat(client, "Weekly star earned: {value}%s{reset}", pay);
+        RenownChat(client, "Weekly star earned: {item}%s{reset}", pay);
     }
     else if (StrEqual(kind, "clear"))
     {

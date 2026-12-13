@@ -113,15 +113,15 @@ void AnnounceRenownAchievements(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "%s coin: {value}%s{reset}, {value}+%d XP{reset}", label, name, xp);
+            RenownChat(client, "%s coin: {title}%s{reset}, {xp}+%d XP{reset}", label, name, xp);
         }
         else
         {
-            RenownChat(client, "%s coin: {value}%s{reset}", label, name);
+            RenownChat(client, "%s coin: {title}%s{reset}", label, name);
         }
         if (title[0] != '\0')
         {
-            RenownChat(client, "Title earned: {value}%s{reset}", title);
+            RenownChat(client, "Title earned: {title}%s{reset}", title);
         }
         told++;
     }
