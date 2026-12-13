@@ -3,14 +3,33 @@ title: Gauntlet
 description: The roguelike playlist. A squad's run on endless robot waves, a perk to pick after every wave, three Spare Parts for the squad, and a weekly board of the deepest runs.
 ---
 
-Gauntlet is Renown's roguelike mode: one run on endless robot waves that the
-squad **can** lose. After every cleared wave each merc picks 1 of 3 random
-perks that last for the run, and the squad shares 3 Spare Parts. A wipe spends
-one and the wave starts again; with none left the run is over. The goal is
-depth: how many waves the squad clears.
+<PageHero
+  art="/assets/maps/backgrounds/underworld-1.webp"
+  alt="Underworld, a stock MvM map"
+  kicker="One run. Three spare parts. Pick your perks."
+  line="Renown's roguelike playlist, and the one Expedition run you can lose"
+  facts={[["Squad", "1 to 6"], ["Spare Parts", "3"], ["Perks", "18"], ["XP", "1.25x"]]}
+/>
 
-Expeditions stay as they are (never lost, drop in and out). Gauntlet is its
-own playlist on top of the same engine.
+<InShort>
+- **One run, endless waves.** The goal is depth: how many waves the squad clears.
+- **A perk after every wave.** Each merc picks 1 of 3, and it lasts the whole run.
+- **3 Spare Parts for the squad.** A wipe spends one and the wave starts again. With none left, the run is over.
+- **A boss every 5th wave.** Clear it and the next offer holds an Unusual perk.
+- **Paid by depth.** 120 XP a wave, 400 a boss wave, and a weekly board of the deepest runs.
+</InShort>
+
+<Flow
+  steps={[
+    ["Wave 1 locks the squad", "The mercs on RED when wave 1 starts are the run. Late joiners watch."],
+    ["Clear a wave", "No respawns mid-wave: only a grave revive brings a merc back."],
+    ["Pick a perk", "1 of 3 within 40 seconds, drawn as TF2 item cards."],
+    ["Threat goes up", "+1 every cleared wave, and it never falls."],
+    ["Wipe", "Spend a Spare Part and play the wave again, or the run ends."],
+  ]}
+/>
+
+Expeditions stay as they are (never lost, drop in and out). Gauntlet is its own playlist on top of the same engine.
 
 ## The playlist
 
@@ -42,6 +61,17 @@ out of combat. What changes:
 A Gauntlet run is the one Expedition-mode run that can be lost: plain
 Expeditions, Raid and Escort never are.
 
+Every 5th wave one of the Halloween bosses joins the robots:
+
+<Faces
+  items={[
+    ["/assets/renown/bosses/horsemann.png", "Horseless Headless Horsemann"],
+    ["/assets/renown/bosses/monoculus.png", "MONOCULUS!"],
+    ["/assets/renown/bosses/merasmus.png", "Merasmus"],
+    ["/assets/renown/bosses/skeleton_king.png", "Skeleton King"],
+  ]}
+/>
+
 ## Perk picks
 
 After every cleared wave, each merc of the run, standing or downed, is offered
@@ -60,6 +90,8 @@ taken: Rapid Fire II".
 at its max level is never offered, and an offer never holds the same perk
 twice. Perks last the run, stack to their max level, and come back on respawn
 and on a class change.
+
+<Facts facts={[["From wave 1", "8 Unique", "unique"], ["From wave 4, 25%", "6 Strange", "strange"], ["From wave 8, 10%", "4 Unusual", "unusual"]]} />
 
 | Perk | Quality | Max | Per level |
 | --- | --- | --- | --- |

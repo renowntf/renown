@@ -3,7 +3,22 @@ title: Contracts
 description: How contracts work in Renown. Daily, weekly, season, mastery and team goals, Contract Points and bonus objectives, robot bounties, class mastery and class clears.
 ---
 
+<Infobox
+  name="Contracts"
+  art="/assets/tf2/contracker/pda.webp"
+  facts={[["Daily", "00:00 UTC"], ["Weekly", "Tuesday"], ["Season goals", "18 medals"], ["Weapon mastery", "12"], ["Class ranks", "5 per class"]]}
+  quote="Every contract counts on any Renown server. None of it is sold."
+/>
+
 Contracts are goals you advance by playing on Renown servers. Each one says what to do and, for some, on which map or Mission. The game server counts your progress as you play and shows it on your HUD.
+
+<InShort>
+- **Play anywhere, it counts.** The game server keeps your progress and shows it on your HUD.
+- **Daily, weekly, season.** Dailies turn at 00:00 UTC, weeklies on Tuesday, season goals last the season.
+- **Contract Points.** A contract fills by CP; bonus objectives pay more CP a limited number of times.
+- **Robots by name.** Bounties and robot contracts ask for one robot, the way the mission names it.
+- **Bars and medals.** Contracts pay XP, Australium bars, medals and Catalog items.
+</InShort>
 
 ## Contract scopes
 
@@ -16,6 +31,25 @@ Contracts are goals you advance by playing on Renown servers. Each one says what
 | Team objective | Starts over each time the team completes it | In an Expedition: keep an objective Engineer or the Courier alive for 120 seconds, let the objective Engineers destroy 8 robots with their wrenches and sentries, or get the Courier to its drop point 3 times. Raid and Escort have their own (see [Raid and Escort](./raid-and-escort)). |
 
 ## Mission and route contracts
+
+The 18 season goals each pay a medal:
+
+<Faces
+  items={[
+    ["/assets/renown/medals/tank-buster.webp", "Tank Buster"],
+    ["/assets/renown/medals/giant-slayer.webp", "Giant Slayer"],
+    ["/assets/renown/medals/buster-control.webp", "Buster Control"],
+    ["/assets/renown/medals/boss-breaker.webp", "Boss Breaker"],
+    ["/assets/renown/medals/hatch-guardian.webp", "Hatch Guardian"],
+    ["/assets/renown/medals/field-medic.webp", "Field Medic"],
+    ["/assets/renown/medals/nest-breaker.webp", "Nest Breaker"],
+    ["/assets/renown/medals/backstab-bulletin.webp", "Backstab Bulletin"],
+    ["/assets/renown/medals/credit-runner.webp", "Credit Runner"],
+    ["/assets/renown/medals/hold-the-line.webp", "Hold the Line"],
+    ["/assets/renown/medals/wave-sweep.webp", "Wave Sweep"],
+    ["/assets/renown/medals/season-finisher.webp", "Season Finisher"],
+  ]}
+/>
 
 Every stock MvM mission has three season contracts: complete the Mission, clear its final wave, and complete its signature objective (help destroy a Tank, or stop 3 bomb carriers). Seven more contracts, one for each stock MvM map, cover a map-level objective. A contract counts the real length of the mission you are on, so the final wave is the mission's own last wave.
 
@@ -43,6 +77,17 @@ In game, a bonus shows as a hint with the CP it paid and the contract's new tota
 
 ## Robot contracts
 
+<Faces
+  items={[
+    ["/assets/renown/bosses/goal/giant-charged-soldier.webp", "Giant Charged Soldier"],
+    ["/assets/renown/bosses/goal/sir-nukesalot.webp", "Sir Nukesalot"],
+    ["/assets/renown/bosses/goal/major-bomber.webp", "Major Bomber"],
+    ["/assets/renown/bosses/goal/sergeant-crits.webp", "Sergeant Crits"],
+    ["/assets/renown/bosses/goal/captain-punch.webp", "Captain Punch"],
+    ["/assets/renown/bosses/goal/chief-blast-soldier.webp", "Chief Blast Soldier"],
+  ]}
+/>
+
 A contract can name one robot, the way the mission names it, for example "Destroy 3 Giant Charged Soldiers on Decoy Advanced". This works for every mission, also a Workshop one. A destroyed robot counts for every merc who got the kill or the assist, or damaged the robot before the defenders killed it. A contract can also ask for a robot class, giants only, robots with a boss health bar, one wave, or the class you play ("destroy one as a Medic").
 
 ### Mission bounties
@@ -57,6 +102,8 @@ A contract's reward XP (a bounty's "+300 XP") is paid once per merc and contract
 
 ## Class mastery
 
+<Facts facts={[["Rank I", "Recruit"], ["Rank II", "Regular"], ["Rank III", "Veteran"], ["Rank IV", "Specialist"], ["Rank V", "Master"]]} />
+
 Every class has five ranks, Recruit, Regular, Veteran, Specialist and Master, and each rank is one contract done as that class. Rank V gives the title "Pyro Master" and so on; all nine Masters give "Grand Mercenary".
 
 - The mastery contracts are not on the site's contract lists; the site shows them on their own board.
@@ -65,6 +112,20 @@ Every class has five ranks, Recruit, Regular, Veteran, Specialist and Master, an
 - `!mastery` lists the five contracts of the class the merc is playing.
 
 ## Class clears
+
+<Faces
+  items={[
+    ["/assets/tf2/loadout/class-scout.webp", "Scout"],
+    ["/assets/tf2/loadout/class-soldier.webp", "Soldier"],
+    ["/assets/tf2/loadout/class-pyro.webp", "Pyro"],
+    ["/assets/tf2/loadout/class-demoman.webp", "Demoman"],
+    ["/assets/tf2/loadout/class-heavy.webp", "Heavy"],
+    ["/assets/tf2/loadout/class-engineer.webp", "Engineer"],
+    ["/assets/tf2/loadout/class-medic.webp", "Medic"],
+    ["/assets/tf2/loadout/class-sniper.webp", "Sniper"],
+    ["/assets/tf2/loadout/class-spy.webp", "Spy"],
+  ]}
+/>
 
 A mission is worth playing once as every class. Each wave and the mission pay once more for each class a merc clears them as, and all nine classes on one mission pay a bonus.
 

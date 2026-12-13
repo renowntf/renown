@@ -3,6 +3,13 @@ title: Robot heads
 description: Robots sometimes drop their heads. Every merc grabs their own copy before it fades, see the count on the debrief, and keep them in your backpack as normal items, up to a cap for each kind.
 ---
 
+<Infobox
+  name="Robot head"
+  art="/assets/renown/robots/renders/heavy_giant.webp"
+  facts={[["On the ground", "60 seconds"], ["Who gets one", "Every merc"], ["Kinds", "77"], ["Sack holds", "64 kinds"], ["Sold", "Never"]]}
+  quote="Nobody steals a head from a squadmate. Everyone grabs their own copy."
+/>
+
 A destroyed robot sometimes pops its head off, the way TF2's robots already throw a head gib. The head lies on the ground for 60 seconds. A merc picks it up by walking over it, like credits. Heads ride in the merc's sack until the run ends, then they go into the **backpack**, where a head is an item like any other.
 
 ## Every merc gets their own head
@@ -19,6 +26,15 @@ A dropped head is not first come, first served. Each merc picks up their own cop
 
 A head's size is the size of the robot that dropped it: a big head came off a giant or a boss. It is still one head, not more of them. Bigger robots drop their heads more often, their heads are rarer to collect (fewer of those robots), a stack holds fewer of them, and a spare one melts down for more bars. A charged robot drops its head more often.
 
+<Faces
+  items={[
+    ["/assets/renown/robots/renders/heavy.webp", "Robot", "6%, stack of 40, 1 bar"],
+    ["/assets/renown/bosses/goal/giant-soldier.webp", "Giant", "40%, stack of 15, 3 bars"],
+    ["/assets/renown/bosses/goal/sergeant-crits.webp", "Boss", "Always, stack of 5, 9 bars"],
+    ["/assets/renown/bosses/goal/sentry-buster.webp", "Sentry Buster", "25%, stack of 10, 2 bars"],
+  ]}
+/>
+
 Each size has one colour, the same everywhere: the head's outline on the ground, the size tag in the pick-up chat line ("+1 Giant Soldier head [Giant] (3 in your sack)") and its cell in the backpack.
 
 | Size          | Colour     | Drop chance | Stack holds | Past the cap melts down for |
@@ -29,6 +45,8 @@ Each size has one colour, the same everywhere: the head's outline on the ground,
 | Sentry Buster | red        | 25%         | 10          | 2 Australium bars           |
 
 ### Charged robots drop more
+
+<Facts facts={[["Stock robot", "6%"], ["Overcharged", "25%", "strange"], ["Megacharged", "72%", "unusual"], ["Chaos", "Always", "collectors"]]} />
 
 In Expeditions a [charged robot](./drops-and-upgrades#charged-robots) gets a second roll for its head, on top of the roll for its size. The head is still the robot's own kind: an Overcharged Soldier drops a Soldier head.
 
@@ -50,6 +68,15 @@ The two rolls combine as 1 - (1 - size chance) x (1 - second roll). Sentry Buste
 - Heads are earned in play only and are never sold, like everything made from TF2's art.
 
 ## On the debrief
+
+<Flow
+  steps={[
+    ["Pick up", "Walk over a head, like credits. It goes into your sack."],
+    ["Run ends", "Won or lost, the sack banks. Leave early and it banks as you go."],
+    ["Head count", "The debrief tips out your sack. Spares past the cap melt into bars."],
+    ["Backpack", "Each kind is one cell with its stack count."],
+  ]}
+/>
 
 After the squad loot, the debrief shows a **Head count**: your heads tip out of the sack and the count ticks up. Each head shows how many you picked up and, when its kind was already full, "Stack full, melted" or "2 melted". Under it, how many went to the backpack and the bars the rest melted down for, with a link that opens the backpack on its heads. Beside it, every merc's count as a bar; the one with the most wears **Head hunter**. A run where nobody picked up a head shows no Head count. A run report without the full debrief still ends with the Head count.
 

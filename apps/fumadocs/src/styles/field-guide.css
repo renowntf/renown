@@ -1,0 +1,459 @@
+/* ---------- Field guide parts (components/field-guide.tsx) ----------
+ * A page that reads at a glance, as the Machine Attacks wiki does: picture
+ * first, the numbers under it, an "In short" slip, then picture cards. Same
+ * rules as the rest of the manual: fills, never borders; hard drop shadows;
+ * TF2 Build for labels at 14px or more, Verdana for sentences. */
+
+.fg-hero {
+	margin: 0 0 22px;
+}
+
+.fg-hero-art {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 21 / 9;
+	object-fit: cover;
+	background: var(--rn-panel-deep);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.fg-hero-cap {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	align-items: baseline;
+	margin: 12px 2px 0;
+}
+
+.fg-hero-kicker {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1.1;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+}
+
+.fg-hero-line {
+	font-size: 13px;
+	color: var(--rn-muted);
+}
+
+.fg-facts {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+	gap: 8px;
+	margin: 14px 0 0;
+}
+
+.fg-facts div {
+	min-width: 0;
+	padding: 10px 12px 9px;
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.fg-facts dt {
+	font-size: 12px;
+	color: var(--rn-muted);
+}
+
+.fg-facts dd {
+	margin: 3px 0 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1.05;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+/* "In short": the paper slip of the main site, ink on cream. */
+.fg-short {
+	padding: 16px 20px 6px;
+	margin: 0 0 30px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.prose .fg-short-title {
+	margin: 0 0 8px;
+	font-family: var(--rn-display);
+	font-size: 18px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.prose .fg-short ul {
+	padding: 0;
+	margin: 0 0 10px;
+	list-style: none;
+}
+
+.prose .fg-short li {
+	position: relative;
+	padding-inline-start: 18px;
+	margin: 0 0 8px;
+	font-size: 14.5px;
+	line-height: 1.5;
+	color: var(--rn-ink);
+}
+
+.prose .fg-short li::marker {
+	content: none;
+}
+
+.prose .fg-short li::before {
+	position: absolute;
+	top: 0.55em;
+	left: 0;
+	width: 8px;
+	height: 8px;
+	content: "";
+	background: var(--rn-red);
+	border-radius: 2px;
+}
+
+.prose .fg-short :where(strong, b) {
+	color: var(--rn-ink);
+}
+
+.prose .fg-short a {
+	color: var(--rn-blu-dark);
+}
+
+/* A chat command on the slip: dark ink on a faint tint of the paper, not the dark code chip. */
+.prose .fg-short code {
+	padding: 1px 5px;
+	color: var(--rn-ink);
+	background: rgb(0 0 0 / 9%);
+	border: 0;
+	box-shadow: none;
+}
+
+.prose .fg-short p {
+	margin: 0 0 10px;
+	font-size: 14.5px;
+	color: var(--rn-ink);
+}
+
+/* Picture cards */
+.fg-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+	gap: 14px;
+	margin: 18px 0 28px;
+}
+
+.fg-cards[data-small] {
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 10px;
+}
+
+.fg-card {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	color: var(--rn-cream);
+	text-decoration: none;
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+	transition:
+		filter 90ms,
+		transform 90ms;
+}
+
+a.fg-card:hover {
+	filter: brightness(1.1);
+	transform: translateY(-2px);
+}
+
+a.fg-card:active {
+	transform: translateY(1px);
+}
+
+.fg-card-art {
+	display: block;
+	flex: none;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	background: var(--rn-panel-deep);
+}
+
+.fg-card-art img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.fg-card-art[data-fit="contain"] {
+	background:
+		radial-gradient(60% 40% at 50% 95%, rgb(184 56 59 / 22%), transparent),
+		var(--rn-panel-deep);
+}
+
+.fg-card-art[data-fit="contain"] img {
+	padding: 10px;
+	object-fit: contain;
+}
+
+/* The short cards of a small grid get a squarer picture, the same in every card of a row. */
+.fg-cards[data-small] .fg-card-art {
+	aspect-ratio: 4 / 3;
+}
+
+.fg-card-body {
+	display: grid;
+	gap: 7px;
+	padding: 11px 13px 13px;
+}
+
+.fg-card-title {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.fg-cards[data-small] .fg-card-title {
+	font-size: 16px;
+}
+
+.fg-card-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px;
+}
+
+.fg-card-tags span {
+	padding: 2px 8px;
+	font-size: 11.5px;
+	line-height: 1.5;
+	color: var(--rn-cream);
+	background: rgb(235 226 202 / 10%);
+	border-radius: var(--rn-r-bar);
+}
+
+.fg-card-tags span:first-child {
+	color: #fff3e2;
+	background: var(--rn-blu-dark);
+}
+
+.fg-card-text {
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+/* Faces: robots, bosses and items, in a row */
+.fg-faces {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+	gap: 10px;
+	padding: 0;
+	margin: 16px 0 26px;
+	list-style: none;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: the In short slip list is a different list */
+.fg-faces li {
+	display: grid;
+	gap: 3px;
+	align-content: start;
+	justify-items: center;
+	padding: 10px 8px 12px;
+	text-align: center;
+	background:
+		radial-gradient(60% 34% at 50% 70%, rgb(88 133 162 / 22%), transparent),
+		var(--rn-panel-deep);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.fg-faces img {
+	width: 96px;
+	height: 96px;
+	margin-bottom: 4px;
+	object-fit: contain;
+}
+
+.fg-faces b {
+	font-size: 13px;
+	line-height: 1.25;
+	color: var(--rn-cream);
+}
+
+.fg-faces span {
+	font-size: 12px;
+	line-height: 1.3;
+	color: var(--rn-muted);
+}
+
+/* Infobox, top right on a wide screen */
+.fg-ibox {
+	padding: 14px;
+	margin: 0 0 22px;
+	font-size: 13.5px;
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+@media (min-width: 900px) {
+	.fg-ibox {
+		float: right;
+		width: 250px;
+		margin: 0 0 18px 24px;
+	}
+}
+
+.fg-ibox-name {
+	margin: 0 0 10px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.fg-ibox-art {
+	display: block;
+	width: 100%;
+	height: 190px;
+	padding: 8px;
+	object-fit: contain;
+	background:
+		radial-gradient(60% 34% at 50% 92%, rgb(184 56 59 / 22%), transparent),
+		var(--rn-panel-deep);
+	border-radius: var(--rn-r-control);
+}
+
+.fg-ibox dl {
+	display: grid;
+	gap: 2px;
+	margin: 10px 0 0;
+}
+
+.fg-ibox dl div {
+	display: grid;
+	grid-template-columns: 88px 1fr;
+	gap: 10px;
+	padding: 5px 4px;
+}
+
+.fg-ibox dt {
+	color: var(--rn-muted);
+}
+
+.fg-ibox dd {
+	margin: 0;
+	font-weight: 700;
+	color: var(--rn-cream);
+}
+
+.fg-ibox-quote {
+	padding: 10px 12px;
+	margin: 10px 0 0;
+	font-size: 13px;
+	font-style: italic;
+	line-height: 1.45;
+	color: var(--rn-cream);
+	background: var(--rn-panel-deep);
+	border-radius: var(--rn-r-control);
+}
+
+/* Flow: numbered steps in a row */
+.fg-flow {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+	gap: 10px;
+	padding: 0;
+	margin: 16px 0 28px;
+	list-style: none;
+	counter-reset: none;
+}
+
+/* biome-ignore lint/style/noDescendingSpecificity: the In short slip list is a different list */
+.fg-flow li {
+	display: grid;
+	gap: 5px;
+	align-content: start;
+	padding: 12px 13px 13px;
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.fg-flow-n {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	color: #fff3e2;
+	background: var(--rn-red);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-drop-3-50);
+}
+
+.fg-flow b {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.fg-flow span:last-child {
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+/* A heading, a table or a fold after a floated infobox starts under it, so
+   nothing wide is squeezed in beside the box. */
+.prose:has(.fg-ibox)
+:where(
+	h2,
+	div:has(> table),
+	[data-orientation],
+	.fg-cards,
+	.fg-faces,
+	.fg-flow
+) {
+	clear: both;
+}
+
+@media (max-width: 640px) {
+	.fg-hero-art {
+		aspect-ratio: 16 / 10;
+	}
+
+	.fg-cards {
+		grid-template-columns: 1fr 1fr;
+		gap: 10px;
+	}
+
+	.fg-card-title {
+		font-size: 16px;
+	}
+
+	.fg-card-text {
+		font-size: 12.5px;
+	}
+
+	.fg-flow {
+		grid-template-columns: 1fr 1fr;
+	}
+}

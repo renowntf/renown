@@ -8,6 +8,16 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import type { MDXComponents } from "mdx/types";
 import type { ComponentProps } from "react";
 
+import {
+	Faces,
+	Facts,
+	Flow,
+	Infobox,
+	InShort,
+	PageHero,
+	PicCard,
+	PicCards,
+} from "@/components/field-guide";
 import { HudMap } from "@/components/hud-map";
 import { Mermaid } from "@/components/mermaid";
 
@@ -25,12 +35,20 @@ export function getMDXComponents(components?: MDXComponents) {
 		...defaultMdxComponents,
 		Accordion,
 		Accordions,
+		Faces,
+		Facts,
 		File,
 		Files,
+		Flow,
 		Folder,
 		HudMap,
+		Infobox,
+		InShort,
 		img: ZoomImage,
 		Mermaid,
+		PageHero,
+		PicCard,
+		PicCards,
 		Step,
 		Steps,
 		Tab,

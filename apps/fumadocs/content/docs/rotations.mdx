@@ -1,9 +1,25 @@
 ---
 title: Rotations and maps
 description: Daily and weekly map selection for Renown's MvM and normal-map PvE modes.
+icon: CalendarClock
 ---
 
+<PageHero
+  art="/assets/maps/backgrounds/coaltown-1.webp"
+  alt="Coal Town, a stock MvM map"
+  kicker="Where are we going today?"
+  line="One map for the servers, the contract board and the website"
+  facts={[["Expedition maps", "New daily"], ["Mission routes", "5 a week"], ["Blitz", "Every 2 hours"], ["Stock missions", "29"]]}
+/>
+
 The site always answers one practical question first: where are we going today? Each season's map pool is built on the stock TF2 MvM maps and missions described in the [Mann vs. Machine mission reference](https://wiki.teamfortress.com/wiki/Mann_vs._Machine_mission), plus the normal-map AOT routes. Renown rotates maps by UTC date and attaches the matching mode and contract to that map. The game servers, the contract board and the website use the same map, so a player never accepts a job for one map and loads into another.
+
+<InShort>
+- **UTC, not the server clock.** Daily maps turn at 00:00 UTC, weekly maps on Tuesday 00:00 UTC.
+- **A reconnect never rerolls.** You load into the map the board showed you.
+- **Clear XP once per round.** A mission pays its clear XP again each time it rotates back in.
+- **Map contracts stay on their map.** A Rottenburg job never counts on BigRock.
+</InShort>
 
 ## Rotation cadence
 
@@ -16,6 +32,9 @@ The site always answers one practical question first: where are we going today? 
 | Live 2x event | A random, time-limited multiplier scoped to a server, mode, or map | The site and MOTD mark the active event and its remaining time. |
 
 Selection uses the UTC calendar, not the server's local clock. A reconnect does not reroll the map. A live 2x event is an independent server event, so it can occur during a daily or weekly rotation without changing the selected map. AOT is a map/route family inside both queues, not a separate player-facing mode. The full playlist table is on [Game modes](/docs/game-modes#playlists).
+
+<Accordions type="multiple">
+<Accordion title="Mission names, the catalog and the holiday look">
 
 The finite routes use real MvM mission names rather than generated labels:
 for example **Machine Massacre** on Mannworks and **Bone Shaker** on BigRock.
@@ -31,6 +50,47 @@ the default; Scream Fortress takes over from October 1 through November 7,
 Smissmas runs from December 1 through January 7, and the summer operation runs
 from July 1 through August 14.
 
+</Accordion>
+</Accordions>
+
+## Current map catalog
+
+### MvM maps
+
+The MvM rotation uses stock TF2 content and supports Missions and Expeditions.
+
+<PicCards small>
+  <PicCard art="/assets/maps/backgrounds/rottenburg-1.webp" title="Rottenburg" tags={["mvm_rottenburg"]} />
+  <PicCard art="/assets/maps/backgrounds/mannworks-1.webp" title="Mannworks" tags={["mvm_mannworks"]} />
+  <PicCard art="/assets/maps/backgrounds/coaltown-1.webp" title="Coal Town" tags={["mvm_coaltown"]} />
+  <PicCard art="/assets/maps/backgrounds/bigrock-1.webp" title="BigRock" tags={["mvm_bigrock"]} />
+  <PicCard art="/assets/maps/backgrounds/mannhattan-1.webp" title="Mannhattan" tags={["mvm_mannhattan"]} />
+  <PicCard art="/assets/maps/backgrounds/decoy-1.webp" title="Decoy" tags={["mvm_decoy"]} />
+  <PicCard art="/assets/maps/backgrounds/ghost-town-1.webp" title="Ghost Town" tags={["mvm_ghost_town"]} />
+</PicCards>
+
+### AOT maps
+
+The normal-map AOT route pool:
+
+<PicCards small>
+  <PicCard art="/assets/maps/overview/cp_badlands.webp" title="Badlands" tags={["cp_badlands"]}>
+    Control-point breach contracts.
+  </PicCard>
+  <PicCard art="/assets/maps/overview/cp_foundry.webp" title="Foundry" tags={["cp_foundry"]}>
+    Industrial control-point pressure.
+  </PicCard>
+  <PicCard art="/assets/maps/overview/koth_viaduct.webp" title="Viaduct" tags={["koth_viaduct"]}>
+    Point-hold pressure and flank-heavy waves.
+  </PicCard>
+  <PicCard art="/assets/maps/overview/pl_upward.webp" title="Upward" tags={["pl_upward"]}>
+    Payload-route invasions.
+  </PicCard>
+  <PicCard art="/assets/maps/overview/ctf_2fort.webp" title="2Fort" tags={["ctf_2fort"]}>
+    Two-fort crossfire and intel-room pressure.
+  </PicCard>
+</PicCards>
+
 ## Rotation rounds and clears
 
 A round is one window of a playlist's schedule: from the moment a mission rotates in until the window ends. A mission that comes back in a later window starts a new round, so it is open again for every merc.
@@ -43,34 +103,13 @@ A round is one window of a playlist's schedule: from the moment a mission rotate
 
 **Clear XP.** A won run pays the mission's clear XP once per merc, mission and round. It pays again each time the mission rotates back in, and never twice in one round.
 
-| Rule | Value |
-| --- | --- |
-| Per wave the playlist runs | 100 XP |
-| Least per clear | 200 XP |
-| Most per clear | 800 XP |
-| Expeditions, Raid, Escort | No clear XP and no mark on the board: they have nothing to clear there. For the party's Only uncompleted they count as cleared from the first star in the round. |
+<Facts facts={[["Per wave the playlist runs", "100 XP"], ["Least per clear", "200 XP"], ["Most per clear", "800 XP"]]} />
+
+Expeditions, Raid and Escort pay no clear XP and get no mark on the board: they have nothing to clear there. For the party's Only uncompleted they count as cleared from the first star in the round.
 
 The first clear ever still gives the mission's season title and banner, once. A run reported with no time counts as an earlier round.
 
 The clear XP reaches you in game the next time your progress syncs. The game pays it like contract XP and says so in chat. The party view shows which missions you and each member cleared this round, and which you cleared only in an earlier round.
-
-## Current map catalog
-
-### MvM maps
-
-The MvM rotation uses stock TF2 content and supports Missions and Expeditions:
-
-- Official: `mvm_rottenburg`, `mvm_mannworks`, `mvm_coaltown`, `mvm_bigrock`, `mvm_mannhattan`, `mvm_decoy`, and `mvm_ghost_town`.
-
-### AOT maps
-
-The normal-map AOT route pool is:
-
-- `cp_badlands`, for control-point breach contracts.
-- `cp_foundry`, for industrial control-point pressure.
-- `koth_viaduct`, for point-hold pressure and flank-heavy waves.
-- `pl_upward`, for payload-route invasions.
-- `ctf_2fort`, for two-fort crossfire and intel-room pressure.
 
 ## What a map-specific contract means
 

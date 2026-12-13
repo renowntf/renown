@@ -3,20 +3,48 @@ title: Raid and Escort
 description: The two Expedition playlists with a timed objective on top, control points or the Civilian, and why a run that runs out of time is never lost.
 ---
 
-Raid and Escort are Expeditions with one timed team objective on top. Every
-Expedition rule stays (endless waves, threat, the pressure marker, unlimited
-ammo and regen, charged robots, extraction, Halloween bosses), so neither is
-ever lost: a clock that runs out fails the objective and a new one starts with
-the next wave. See [Game modes](/docs/game-modes#expeditions) for the rules
-they share.
+<PageHero
+  art="/assets/maps/backgrounds/rottenburg-1.webp"
+  alt="Rottenburg, a stock MvM map"
+  kicker="Expeditions with a clock on top"
+  line="Take the points or walk the Civilian home in 10 minutes"
+  facts={[["Clock", "10:00"], ["Raid points", "5"], ["Escort legs", "3"], ["Can be lost", "Never"]]}
+/>
+
+<InShort>
+- **Every Expedition rule stays.** Endless waves, threat, unlimited ammo, regen, charged robots, extraction and the Halloween bosses.
+- **One timed job on top.** Raid: capture 5 points in order. Escort: walk the Civilian through 3 drop points.
+- **Out of time is not lost.** The job fails, a new one starts with the next wave, and the run goes on.
+- **Both count for contracts.** Every point, every leg and every cleared job.
+</InShort>
+
+<PicCards>
+  <PicCard art="/assets/maps/backgrounds/rottenburg-1.webp" title="Raid" href="#raid" tags={["5 points", "10:00", "100 XP a point"]}>
+    Capture control points A to E in order, deeper toward the robots each time.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/bigrock-1.webp" title="Escort" href="#escort" tags={["3 legs", "10:00", "250 XP a leg"]}>
+    Walk the Civilian through three drop points. It gets knocked down, never killed.
+  </PicCard>
+</PicCards>
+
+See [Game modes](/docs/game-modes#expeditions) for the Expedition rules both share.
 
 ## Raid
 
-The Raid playlist plays by the Expedition rules (endless waves, the pressure
-marker, unlimited ammo, regen, charged robots) and adds a timed objective in
-the spirit of TF2 MvM's Raid mode: control points around the map, captured in
-order, against the clock. It replaces the Expedition's Courier escort and the
-standing Engineers; the extraction Teleporter and the Halloween bosses stay.
+Control points around the map, captured in order against the clock, in the spirit of TF2 MvM's Raid mode. It replaces the Expedition's Courier escort and the standing Engineers; the extraction Teleporter and the Halloween bosses stay.
+
+<Flow
+  steps={[
+    ["Points go up", "3 seconds into wave 1, five points (A to E) are laid out from the RED spawn toward the robots."],
+    ["Find the live one", "Only the next point is live: orange outline, a ring, and a marker through walls with the distance."],
+    ["Stand on it", "8 seconds for one merc, faster with more. A robot on the point holds it."],
+    ["+100 XP", "Every merc on RED is paid and the next point goes live at once."],
+    ["All five", "+500 XP each and the run is won, the MvM way."],
+  ]}
+/>
+
+<Accordions type="multiple">
+<Accordion title="Every Raid rule">
 
 | Rule | Value |
 | --- | --- |
@@ -30,20 +58,29 @@ standing Engineers; the extraction Teleporter and the Halloween bosses stay.
 | The clock runs out | The raid fails: no clear XP, chat "Time is up. The raid stopped at point C of 5. A new raid starts with the next wave." The run goes on, since an Expedition is never lost |
 | A lost wave or the end of the run | The point and its markers leave quietly |
 
-A raid that runs out of time is not a lost run; the run goes on until every
-point is taken or the mercs leave. The raid needs the map's nav mesh; the stock
-MvM maps of the pool have one.
+The raid needs the map's nav mesh; the stock MvM maps of the pool have one.
 
-Captured points and cleared raids count for contracts: "Point by point"
-(capture 15 raid points) and "Raid cleared" (clear 3 raids).
+</Accordion>
+</Accordions>
+
+Captured points and cleared raids count for contracts: "Point by point" (capture 15 raid points) and "Raid cleared" (clear 3 raids).
 
 ## Escort
 
-The Escort playlist plays by the Expedition rules too, and turns the
-Expedition's Courier into the objective: protect **the Civilian** through
-three drop points before the clock runs out. Like a VIP escort, except the
-Civilian can't die. The Expeditions playlist keeps its own Courier escort
-exactly as described on [Game modes](/docs/game-modes#escort).
+The Expedition's Courier becomes the objective: protect **the Civilian** through three drop points before the clock runs out. Like a VIP escort, except the Civilian can't die. The Expeditions playlist keeps its own Courier escort exactly as described on [Game modes](/docs/game-modes#escort).
+
+<Flow
+  steps={[
+    ["The Civilian arrives", "3 seconds into wave 1, beside the RED spawn: gold tint, outline, up to 2,000 health."],
+    ["Stay close", "It walks while a living merc is within 500 units, and never waits between waves."],
+    ["Knocked down", "Lethal damage leaves it at 1 HP and down. Stand next to it for 4 seconds to get it up."],
+    ["+250 XP", "Each drop point pays every merc on RED, and the next leg starts at once."],
+    ["Three legs", "+500 XP more each and the run is won, the MvM way."],
+  ]}
+/>
+
+<Accordions type="multiple">
+<Accordion title="Every Escort rule">
 
 | Rule | Value |
 | --- | --- |
@@ -58,12 +95,9 @@ exactly as described on [Game modes](/docs/game-modes#escort).
 | The clock runs out | 10:00 from the start, never paused. The escort fails: no clear XP, the Civilian leaves, and a new escort starts with the next wave. The run goes on, since an Expedition is never lost |
 | A lost wave or the end of the run | The Civilian leaves quietly |
 
-A purple line under the run timer shows the state, for example "Escort · Leg
-2 of 3 · 63% · 820 HP · 7:42", "Escort · Leg 2 of 3 · 63% · down · 7:42" or
-"Escort · Leg 2 of 3 · 63% · 820 HP · waiting for mercs · 7:42". The drop
-point carries the annotation "Drop point 2 of 3" with the distance. The
-announcer warns everyone at 1:00 and at 0:10. A map's own kill trigger, which
-no damage rule can stop, brings the Civilian back down where it fell.
+A purple line under the run timer shows the state, for example "Escort · Leg 2 of 3 · 63% · 820 HP · 7:42", "Escort · Leg 2 of 3 · 63% · down · 7:42" or "Escort · Leg 2 of 3 · 63% · 820 HP · waiting for mercs · 7:42". The drop point carries the annotation "Drop point 2 of 3" with the distance. The announcer warns everyone at 1:00 and at 0:10. A map's own kill trigger, which no damage rule can stop, brings the Civilian back down where it fell.
 
-Delivered legs and cleared escorts count for contracts: "Safe passage"
-(deliver 9 escort legs) and "Civilian protection" (clear 3 escorts).
+</Accordion>
+</Accordions>
+
+Delivered legs and cleared escorts count for contracts: "Safe passage" (deliver 9 escort legs) and "Civilian protection" (clear 3 escorts).

@@ -3,6 +3,14 @@ title: Notifications and announcements
 description: The bell on renown.tf, what each feature tells you, the announcements for everyone, and how the game servers show them.
 ---
 
+<PageHero
+  art="/assets/tf2/menu/mvm.webp"
+  alt="The TF2 main menu art for Mann vs. Machine"
+  kicker="New item acquired!"
+  line="The bell on renown.tf, and the notices on every game server"
+  facts={[["Kept", "30 days"], ["Cards on screen", "3 max"], ["A card stays", "8 seconds"], ["Same event twice", "Never"]]}
+/>
+
 Renown tells a merc when something happens to them, the way TF2's main menu does: a small card slides in ("New item acquired!"), the bell counts what is unread, and the list keeps the last month. Admins can post announcements for everyone, shown as a strip on the site and as a HUD notice and chat line on the game servers.
 
 ## Rules
@@ -15,6 +23,15 @@ Renown tells a merc when something happens to them, the way TF2's main menu does
 
 ## The bell
 
+<Flow
+  steps={[
+    ["Something happens", "A party invite, a coin struck, a level up, a mention."],
+    ["A card slides in", "Only for the last 15 minutes. Invites and held spots stay until you answer."],
+    ["The bell counts it", "Unread until you open it or mark all read."],
+    ["The list keeps it", "30 days, the newest 50 shown, filtered by group."],
+  ]}
+/>
+
 The bell shows how many notifications you have not read. Open it for the list:
 
 - **Mark all read** marks everything read.
@@ -24,6 +41,11 @@ The bell shows how many notifications you have not read. Open it for the list:
 New notifications also pop up as cards, at most 3 on screen at once. A card slides away after 8 seconds, unless your pointer is on it. A party invite and a held spot stay until you answer them. Only notifications from the last 15 minutes pop a card; older ones wait in the list.
 
 ## What you are told
+
+<Facts facts={[["Party", "Invites, joins, your match"], ["Progress", "Coins, contracts, levels"], ["Items", "Badges, new items"], ["Community", "Recruits, goals, chat, surges"], ["Announcements", "For everyone"]]} />
+
+<Accordions type="multiple">
+<Accordion title="Every card, when it is sent and what it opens">
 
 | Card | Group | Sent when | Opens |
 | --- | --- | --- | --- |
@@ -42,11 +64,16 @@ New notifications also pop up as cards, at most 3 on screen at once. A card slid
 | Surge incoming! | Community | A surge you asked to be reminded of is about to start. | Play |
 | Announcement | Announcements | An admin's announcement, for everyone. | Its own link |
 
+</Accordion>
+</Accordions>
+
 Wording is short and in TF2's voice: "Example Saxton invited you to their party."
 
 ## Announcements
 
 Admins post announcements for everyone. Each one shows on the site, on the game servers, or on both.
+
+<Facts facts={[["News", "Blue strip", "vintage"], ["Event", "Gold strip", "unique"], ["Warning", "Red strip", "collectors"], ["Maintenance", "Hazard tape", "normal"]]} />
 
 - **On the site** an announcement is a strip under a screen's title: blue for news, gold for an event, red for a warning, hazard tape for maintenance. One strip shows at a time, the most pressing first, and a stepper at its end goes to the next. The lobby's Today list shows them all as cards.
 - **Putting one away** hides it for you for good. Announcements are in the bell's list too, and reading or dismissing them there works the same way.

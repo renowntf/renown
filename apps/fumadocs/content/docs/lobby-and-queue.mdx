@@ -3,17 +3,49 @@ title: Lobby and queue
 description: How the Play screen seats you on a game server. The queue, parties, Expeditions, ping limits, the squad lineup and the rules for leavers and no-shows.
 ---
 
+<PageHero
+  art="/assets/maps/backgrounds/coastrock-1.webp"
+  alt="Coast Rock, a stock MvM map"
+  kicker="Find a game, together"
+  line="The Play screen seats you and your party on a server with room"
+  facts={[["Party", "Up to 10"], ["Slot held", "5:00"], ["Crash grace", "3 min"], ["Ready-up", "None"]]}
+/>
+
+<InShort>
+- **Expeditions: Join now.** Drop-in public servers, no wait and no lobby.
+- **Everything else: Find a game.** The queue seats your whole party on one server, and starts one when none has room.
+- **The leader picks missions,** the others suggest them. "Only uncompleted" skips what everyone has cleared.
+- **Your crew stays together.** After a run the server holds your slots for 5 minutes, through map changes and crashes.
+- **A crash is not an offence.** Leaving runs and missing matches are, and they close the queue for a while.
+</InShort>
+
 The Play screen is a lobby. For each playlist it shows how many servers are up, how many slots are open and how many mercs wait. A signed-in player who presses Play when no slot is open gets a queue ticket. Renown seats waiting players on servers with room, oldest ticket first, and can start a server when players are left over.
 
 The queue and parties live on your Steam account. An account made with email sees "Link your Steam account to use the queue" (or "parties") with a Sign in with Steam button. While the game servers are closed, the queue answers "Servers are closed right now".
 
 ## How a player moves through the queue
 
+<Flow
+  steps={[
+    ["Searching", "\"Waiting for a slot, place 2\". The ticket waits for a slot on a server that is up."],
+    ["Starting", "\"Starting a server, about 3 min\". A server of the playlist is on its way up."],
+    ["Match found", "\"Slot held on Missions SG 1 for 4:59\". A slot is held for five minutes."],
+    ["Join", "TF2 opens on the server and you are in."],
+  ]}
+/>
+
+<Accordions type="multiple">
+<Accordion title="The same stages as a table">
+
+
 | Stage | What the player sees | What happens |
 | --- | --- | --- |
 | Searching | "Waiting for a slot, place 2" | The ticket waits for a slot on a server that is up. |
 | Starting | "Starting a server, about 3 min" | A server of the playlist is on its way up. |
 | Match found | "Slot held on Missions SG 1 for 4:59" | A slot is held for five minutes and TF2 opens on it. |
+
+</Accordion>
+</Accordions>
 
 - A player holds one ticket. Queueing for another playlist moves the ticket to the back of that queue.
 - Keep the site open while you wait. A ticket the site has not checked on for 30 seconds is passed over, and removed after 10 minutes.
@@ -77,7 +109,7 @@ A mission counts as cleared once a game server reported it completed on that pla
 
 ### The party queue
 
-The row of lamps under the queue walks through four stages: Search, Server, Load and Join. This is how a party moves between them.
+A party goes through four stages: searching, starting a server, loading the mission and joining. This is how it moves between them.
 
 ```mermaid
 flowchart TD
@@ -151,7 +183,8 @@ Each player sets their own ping tolerance in Matchmaking settings, a dialog laid
 
 Under the slider every region shows the player's live ping as a bar, coloured from green to amber inside the limit and grey outside it.
 
-**The rule**
+<Accordions type="multiple">
+<Accordion title="The ping rule in full">
 
 - A server passes for a party (or a player alone) only if every member with ping data pings its region at or under that member's own limit. A member without ping data does not block. A server that does not say where it runs passes.
 - Among servers that pass, the queue keeps its order (the crew's server, the party's held slots, a short-handed run, a wanted mission, one loading, an idle one). A tie goes to the lower worst member ping, then to the fuller server.
@@ -160,6 +193,9 @@ Under the slider every region shows the player's live ping as a bar, coloured fr
 - While the queue searches and no region is inside everyone's limit, the queue line says who to ask, for example "No region is inside everyone's ping limit: Example Heavy 350, you 80". The members named are those over their limit in the regions the fewest members block, and the party panel shows their limit by their name.
 
 **Pings.** The site times your ping to each region from your browser, and sends the latest numbers while you are in a party with others or in the queue. Pings and limits are shown to your party only, never in public, and are dropped when you leave the party.
+
+</Accordion>
+</Accordions>
 
 ## Staying together
 
@@ -185,7 +221,13 @@ When a run ends, the end screen offers the next match, and so does a card in the
 
 **In a party** only the leader's setting counts. The leader's countdown queues the whole party, as the party queue does: everyone must be there and every check applies. The members see the countdown with the leader's name and cannot stop it; a member who wants out leaves the party. When the leader changes, the countdown stops and says who leads now.
 
-**Kept alive.** A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-queue, Queue again or the lobby made is kept alive by Renown for up to 10 minutes while the merc is still around: a game server reported them in the last 150 seconds, or their site asked in the last 90 seconds (the site keeps asking from a background tab). Once neither holds, the ticket lapses as usual: the queue skips it until a site asks again, and it is gone 10 minutes after the last look. In the party queue's away check, a member a game server reported in the last 150 seconds counts as there.
+<Accordions type="multiple">
+<Accordion title="How a waiting ticket is kept alive">
+
+A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-queue, Queue again or the lobby made is kept alive by Renown for up to 10 minutes while the merc is still around: a game server reported them in the last 150 seconds, or their site asked in the last 90 seconds (the site keeps asking from a background tab). Once neither holds, the ticket lapses as usual: the queue skips it until a site asks again, and it is gone 10 minutes after the last look. In the party queue's away check, a member a game server reported in the last 150 seconds counts as there.
+
+</Accordion>
+</Accordions>
 
 **Continue with this lobby.** Everyone who played a run (not an Expedition, which is drop in, drop out) joins its lobby as the run ends for them. The lobby shows once two mercs are in it.
 
@@ -227,6 +269,8 @@ Renown follows the leaver rules of other team games (Dota 2's reconnect timer, O
 | Went AFK | Still in spectator when the grace ran out. |
 | Missed a match | The queue held a slot for the merc and they never joined, while the server kept reporting and had room. A server that went quiet or filled up is not the merc's fault. |
 | Left a found match | Cancelled the queue after the match was ready (like failing to accept). Leaving while the queue still searches costs nothing. |
+
+<Facts facts={[["1st offence", "Warning"], ["2nd", "5 min"], ["3rd", "15 min"], ["4th", "60 min"], ["5th and on", "240 min"]]} />
 
 **What it costs.** Offences count for 24 hours. The first is a warning. Each one after it closes the queue, from that offence on, for 5, 15, 60, then 240 minutes (240 for every later one). A party cannot queue while any member is in a cooldown, and the refusal names that member. The Play screen shows a warning (what the next offence costs) or the cooldown with a live countdown, and the Find a game button stays off until it ends. Once a match is ready, a note under Cancel says that cancelling counts.
 
