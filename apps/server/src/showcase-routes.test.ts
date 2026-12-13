@@ -331,6 +331,44 @@ describe("Profile showcase", () => {
 		}
 	});
 
+	test("your own answer lists every choice, and each choice saves", async () => {
+		// A merc no game server has reported yet: season level 1, as the site
+		// shows them, so the first grade is theirs.
+		as(ada);
+		const fresh = (await (await request("/api/renown/showcase")).json()) as {
+			choices: string[];
+			slots: string[];
+		};
+		expect(fresh.slots).toEqual([]);
+		expect(fresh.choices).toContain("grade:1");
+		expect(fresh.choices.some((key) => key.startsWith("coin:"))).toBe(false);
+
+		await sync({
+			contracts: [
+				{ completed: true, id: "class-mastery-pyro-1", progress: 100 },
+			],
+			stats: { robotsKilled: 100 },
+			...inventory({ [spell]: 1 }),
+		});
+		const own = (await (await request("/api/renown/showcase")).json()) as {
+			choices: string[];
+		};
+		expect(own.choices).toContain("coin:scrap-merchant:0");
+		expect(own.choices).toContain("mastery:pyro:1");
+		expect(own.choices).toContain(`spell:${spell}`);
+		expect(own.choices).toContain("grade:1");
+		// Whatever is offered is kept, six at a time.
+		const picked = own.choices.slice(0, 6);
+		const saved = (await (await put(picked)).json()) as {
+			choices: string[];
+			refused: string[];
+			slots: string[];
+		};
+		expect(saved.refused).toEqual([]);
+		expect(saved.slots).toEqual(picked);
+		expect(saved.choices).toEqual(own.choices);
+	});
+
 	test("the showcase needs a session and a clean body", async () => {
 		expect((await request("/api/renown/showcase")).status).toBe(401);
 		expect((await put(["coin:scrap-merchant:0"])).status).toBe(401);

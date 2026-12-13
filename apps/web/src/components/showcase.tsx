@@ -36,7 +36,8 @@ import { robotIcon } from "./portal/robot-dossier";
 import { localBadgeAsset, Rule, spellArt } from "./portal/shared";
 import { playSound } from "./sound";
 import { type RobotLogMap, useRobotLog } from "./use-robot-log";
-import { useMyShowcase } from "./use-showcase";
+import { showcaseOffer } from "./showcase-offer";
+import { type ShowcaseSaveResult, useMyShowcase } from "./use-showcase";
 
 /** What a showcase item looks like: its art, its name, what kind it is. */
 interface ShowcaseFace {
@@ -296,7 +297,7 @@ export function ShowcaseEditor({
 	slots,
 }: {
 	earned: readonly string[];
-	onSave: (slots: readonly string[]) => Promise<boolean>;
+	onSave: (slots: readonly string[]) => Promise<ShowcaseSaveResult>;
 	slots: readonly string[];
 }) {
 	const [open, setOpen] = useState(false);
@@ -324,10 +325,19 @@ export function ShowcaseEditor({
 	}
 
 	async function save() {
-		await onSave(draft);
+		const result = await onSave(draft);
+		if (!result.ok) {
+			toast.error("Your showcase was not saved. Try again in a minute.");
+			return;
+		}
 		playSound("item-drop");
-		toast.success("Showcase saved");
 		setOpen(false);
+		const refused = result.refused.map((key) => faceOf(key)?.label ?? key);
+		if (refused.length > 0) {
+			toast.error(`Not on your record yet, so left off: ${refused.join(", ")}`);
+			return;
+		}
+		toast.success("Showcase saved");
 	}
 
 	const groups = new Map<string, string[]>();
@@ -461,7 +471,10 @@ export function MyShowcase({
 	if (!authenticated) {
 		return null;
 	}
-	const earned = earnedShowcaseKeys(snapshot, inventory, authenticated, log);
+	const earned = showcaseOffer(
+		earnedShowcaseKeys(snapshot, inventory, authenticated, log),
+		mine.choices
+	);
 	// A key you no longer own (or a stale one) leaves the shelf.
 	const slots = mine.slots.filter((key) => earned.includes(key));
 	return <ShowcaseEditor earned={earned} onSave={mine.save} slots={slots} />;

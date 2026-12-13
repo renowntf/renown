@@ -15,6 +15,7 @@ import {
 import { Database } from "../services/database";
 import {
 	findUserOfSteamId,
+	readOwnShowcase,
 	readShowcase,
 	saveShowcase,
 } from "../showcase-store";
@@ -23,7 +24,8 @@ import { requireOwnSite } from "./queue";
 
 // The profile showcase: up to six earned items a merc features on their
 // profile. Saving keeps only items the merc owns; reading drops items they
-// no longer own. See showcase-store.ts.
+// no longer own. Your own answer also lists `choices`, every item you can
+// feature, for the site's picker. See showcase-store.ts.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const PUBLIC = {
@@ -46,9 +48,9 @@ export function registerShowcaseRoutes(app: Hono<AppEnv>): void {
 				const steamId = (yield* findSteamIdForUser(session.user.id)) ?? null;
 				const config = yield* readRenownConfig;
 				const now = yield* Clock.currentTimeMillis;
-				const slots = yield* database
+				const own = yield* database
 					.run((db) =>
-						readShowcase(
+						readOwnShowcase(
 							db,
 							{ steamId, userId: session.user.id },
 							achievementContractRules(config),
@@ -57,7 +59,7 @@ export function registerShowcaseRoutes(app: Hono<AppEnv>): void {
 						)
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json({ slots, steamId }, 200, PRIVATE);
+				return c.json({ ...own, steamId }, 200, PRIVATE);
 			})
 		)
 	);

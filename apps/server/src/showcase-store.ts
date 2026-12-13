@@ -45,6 +45,9 @@ import type { StoredProfile } from "./store";
 export const SHOWCASES = "renown_showcases";
 
 const GRADE_LEVELS = new Set([1, 26, 51, 76]);
+// Every merc starts at season level 1, with the first grade's badge, before
+// a game server reports any XP (the site shows them at level 1 too).
+const FIRST_SEASON_LEVEL = 1;
 const PROGRESS_LIMIT = 64;
 
 export interface StoredShowcase {
@@ -105,6 +108,49 @@ export function ownsShowcaseKey(
 	}
 }
 
+/**
+ * Every key the merc can feature: the top tier of each coin and rank of each
+ * mastery, every medal, grade, robot, stamp, spell and boss, and the
+ * Collector level and Years of Service reached. The site's picker offers
+ * these, so it never offers what a save would refuse.
+ */
+export function showcaseChoices(owned: ShowcaseOwnership): string[] {
+	const keys: string[] = [];
+	for (const [achievementId, tier] of owned.coins) {
+		keys.push(`coin:${achievementId}:${tier}`);
+	}
+	for (const badge of owned.badges) {
+		keys.push(`medal:${badge}`);
+	}
+	for (const level of GRADE_LEVELS) {
+		if (level <= owned.gradeLevel) {
+			keys.push(`grade:${level}`);
+		}
+	}
+	for (const [classId, rank] of owned.mastery) {
+		keys.push(`mastery:${classId}:${Math.min(rank, 5)}`);
+	}
+	for (const robotId of owned.robots) {
+		keys.push(`robot:${robotId}`);
+	}
+	for (const mapId of owned.stamps) {
+		keys.push(`stamp:${mapId}`);
+	}
+	for (const spellId of owned.spells) {
+		keys.push(`spell:${spellId}`);
+	}
+	for (const bossId of owned.bosses) {
+		keys.push(`boss:${bossId}`);
+	}
+	if (owned.collectorLevel > 0) {
+		keys.push(`collector:${Math.min(owned.collectorLevel, 50)}`);
+	}
+	if (owned.serviceYears > 0) {
+		keys.push(`service:${owned.serviceYears}`);
+	}
+	return keys.filter((key) => ownsShowcaseKey(owned, key));
+}
+
 /** The keys of a list the merc owns, in order. */
 export function ownedShowcase(
 	owned: ShowcaseOwnership,
@@ -139,7 +185,7 @@ export async function readShowcaseOwnership(
 			bosses: new Set(),
 			coins: new Map(),
 			collectorLevel: 0,
-			gradeLevel: 0,
+			gradeLevel: FIRST_SEASON_LEVEL,
 			mastery: new Map(),
 			robots: new Set(),
 			serviceYears: service.years,
@@ -213,7 +259,7 @@ export async function readShowcaseOwnership(
 		bosses: book.bosses,
 		coins,
 		collectorLevel: collector.level,
-		gradeLevel: inputs.seasonLevel,
+		gradeLevel: Math.max(FIRST_SEASON_LEVEL, inputs.seasonLevel),
 		mastery: ranks,
 		robots: book.robots,
 		serviceYears: service.years,
@@ -253,6 +299,24 @@ export async function readShowcase(
 	return ownedShowcase(owned, stored.slots);
 }
 
+/** Your own showcase, and every key you can put on it. */
+export async function readOwnShowcase(
+	db: Db,
+	merc: { steamId: string | null; userId: string },
+	rules: AchievementContractRules,
+	config: RenownAdminConfig,
+	now: number
+): Promise<{ choices: string[]; slots: string[] }> {
+	const [stored, owned] = await Promise.all([
+		db.collection<StoredShowcase>(SHOWCASES).findOne({ _id: merc.userId }),
+		readShowcaseOwnership(db, merc, rules, config, now),
+	]);
+	return {
+		choices: showcaseChoices(owned),
+		slots: stored ? ownedShowcase(owned, stored.slots) : [],
+	};
+}
+
 /**
  * Saves a merc's showcase. Keys they do not own are left out and listed as
  * refused, so the site can say why.
@@ -264,7 +328,7 @@ export async function saveShowcase(
 	rules: AchievementContractRules,
 	config: RenownAdminConfig,
 	now: number
-): Promise<{ refused: string[]; slots: string[] }> {
+): Promise<{ choices: string[]; refused: string[]; slots: string[] }> {
 	const owned = await readShowcaseOwnership(db, merc, rules, config, now);
 	const clean = cleanShowcase(slots);
 	const kept = clean.filter((key) => ownsShowcaseKey(owned, key));
@@ -280,7 +344,7 @@ export async function saveShowcase(
 		},
 		{ upsert: true }
 	);
-	return { refused, slots: kept };
+	return { choices: showcaseChoices(owned), refused, slots: kept };
 }
 
 /** Index for public reads by Steam ID, created in the background at start. */
