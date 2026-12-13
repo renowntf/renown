@@ -19,10 +19,12 @@ import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { modeDocsUrl, modeHelpFacts } from "./mode-help-facts";
+import { ModePlan } from "./mode-plan";
 import { ModifierGlyph, modifierLook } from "./modifier-tag";
 import { Coin } from "./shared";
 
 import "../../styles/mode-help.css";
+import "../../styles/mode-plan.css";
 
 const PHONE = "(max-width: 760px)";
 const EDGE = 12;
@@ -172,6 +174,7 @@ export function ModeHelp({
 							<div className="mh-card__body">
 								<p className="mh-card__tagline">{playlist.tagline}</p>
 								<p className="mh-card__lede">{playlist.description}</p>
+								<ModePlan compact mode={playlist.id} />
 								<dl className="mh-facts">
 									{modeHelpFacts(playlist, modifiers).map((fact) => (
 										<div key={fact.label}>

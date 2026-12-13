@@ -12,6 +12,7 @@ import Link from "next/link";
 
 import { MediaThumb, MediaViewer } from "@/components/media-viewer";
 import { capitalized, PLAYLIST_COUNT_WORD } from "@/lib/site";
+import { ModePlan } from "../portal/mode-plan";
 import { Glyph } from "../portal/shared";
 import { MEDALS, playlistPhoto } from "./season-facts";
 import { Part } from "./season-part";
@@ -62,6 +63,7 @@ export function PlaylistsPart() {
 							</p>
 							<h3>{playlist.label}</h3>
 							<p>{playlist.description}</p>
+							<ModePlan mode={playlist.id} />
 							<ul className="s0-ticks">
 								{playlist.versusStock.map((line) => (
 									<li key={line}>{line}</li>

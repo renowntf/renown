@@ -168,6 +168,11 @@
 	color: #e9dfc6;
 }
 
+/* How the playlist plays, as a picture (styles/mode-plan.css). */
+.s0-stop__text .mp {
+	max-width: 460px;
+}
+
 /* Ticked lines: what stock MvM does not do. */
 .s0-ticks {
 	display: grid;

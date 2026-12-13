@@ -40,6 +40,7 @@ import { ShareBar } from "@/components/share-bar";
 import "../../styles/update.css";
 import "../../styles/update-more.css";
 import "../../styles/update-tour.css";
+import "../../styles/mode-plan.css";
 import { PLAYLIST_COUNT_WORD, pageMeta } from "@/lib/site";
 
 // The Renown Major Update: The Foundry, its own page (the words are in

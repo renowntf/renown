@@ -20,6 +20,23 @@ import {
 } from "@/components/field-guide";
 import { HudMap } from "@/components/hud-map";
 import { Mermaid } from "@/components/mermaid";
+import {
+	ModePlan as ModePlanPicture,
+	ModePlans as ModePlanPictures,
+} from "@/components/mode-plan";
+
+/** The pictures use the art renown.tf serves. */
+const SITE = "https://renown.tf";
+
+/** One playlist's run as a picture, under its name. */
+function ModePlan({ mode }: { mode: string }) {
+	return <ModePlanPicture assets={SITE} mode={mode} title />;
+}
+
+/** Every playlist's run as a picture. */
+function ModePlans() {
+	return <ModePlanPictures assets={SITE} />;
+}
 
 /** Markdown images open full screen on click. */
 function ZoomImage(props: ComponentProps<"img">) {
@@ -46,6 +63,8 @@ export function getMDXComponents(components?: MDXComponents) {
 		InShort,
 		img: ZoomImage,
 		Mermaid,
+		ModePlan,
+		ModePlans,
 		PageHero,
 		PicCard,
 		PicCards,
