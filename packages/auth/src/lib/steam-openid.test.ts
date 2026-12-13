@@ -45,7 +45,7 @@ afterEach(() => {
 	database.verification.length = 0;
 });
 
-async function completeSteamCallback(steamId: string) {
+async function completeSteamCallback(steamId: string, cookie?: string) {
 	const start = await auth.handler(
 		new Request("http://renown.test/api/auth/steam")
 	);
@@ -73,16 +73,18 @@ async function completeSteamCallback(steamId: string) {
 		callback.searchParams.set(key, String(value));
 	}
 
-	const callbackResponse = await auth.handler(
-		new Request(callback.toString(), {
-			headers: { cookie: stateCookie ?? "" },
-		})
-	);
+	const replay = () =>
+		auth.handler(
+			new Request(callback.toString(), {
+				headers: { cookie: cookie ?? stateCookie ?? "" },
+			})
+		);
+	const callbackResponse = await replay();
 	const sessionCookie = callbackResponse.headers
 		.get("set-cookie")
 		?.match(/(?:__Secure-)?better-auth\.session_token=[^;]+/)?.[0];
 
-	return { callbackResponse, sessionCookie, start };
+	return { callbackResponse, replay, sessionCookie, start };
 }
 
 function mockSteamRequests(
@@ -137,7 +139,10 @@ test("uses the public Steam profile when the Web API key is unavailable", async 
 		await completeSteamCallback(steamId);
 
 	expect(callbackResponse.status).toBe(302);
-	expect(database.user[0]).toMatchObject({ image: avatar, name: "Example Merc" });
+	expect(database.user[0]).toMatchObject({
+		image: avatar,
+		name: "Example Merc",
+	});
 
 	const sessionResponse = await auth.handler(
 		new Request("http://renown.test/api/auth/get-session", {
@@ -279,5 +284,56 @@ test("Steam's answer still decides: a refusal stays a 401", async () => {
 	mockSteamRequests();
 	expect(await verifySteamResponse(steamQuery("76561198000000004"))).toBe(
 		"76561198000000004"
+	);
+});
+
+function steamCheckAnswers(answer: () => Promise<Response>) {
+	globalThis.fetch = Object.assign(answer, {
+		preconnect: originalFetch.preconnect,
+	});
+}
+
+test("the same Steam answer twice in one browser still signs in", async () => {
+	mockSteamRequests();
+	const { callbackResponse, replay } =
+		await completeSteamCallback("76561198000000010");
+	expect(callbackResponse.status).toBe(302);
+	const again = await replay();
+	expect(again.status).toBe(302);
+	expect(again.headers.get("location")).toBe(
+		"http://web.test/?steam=connected"
+	);
+	expect(database.user).toHaveLength(1);
+});
+
+test("a Steam answer without this browser's state goes back to the account page", async () => {
+	mockSteamRequests();
+	const { callbackResponse } = await completeSteamCallback(
+		"76561198000000011",
+		"renown-steam-state=someone-else"
+	);
+	expect(callbackResponse.status).toBe(302);
+	expect(callbackResponse.headers.get("location")).toBe(
+		"http://web.test/account?steam=expired"
+	);
+	expect(database.session).toHaveLength(0);
+});
+
+test("Steam refusing the answer goes back to the account page", async () => {
+	steamCheckAnswers(() =>
+		Promise.resolve(new Response("is_valid:false", { status: 200 }))
+	);
+	const { callbackResponse } = await completeSteamCallback("76561198000000012");
+	expect(callbackResponse.headers.get("location")).toBe(
+		"http://web.test/account?steam=failed"
+	);
+	expect(database.session).toHaveLength(0);
+});
+
+test("Steam not answering goes back to the account page", async () => {
+	steamCheckAnswers(() => Promise.reject(new TypeError("fetch failed")));
+	const { callbackResponse } = await completeSteamCallback("76561198000000013");
+	expect(callbackResponse.headers.get("location")).toBe(
+		"http://web.test/account?steam=unreachable"
 	);
 });

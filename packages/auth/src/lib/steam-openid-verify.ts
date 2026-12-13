@@ -68,6 +68,27 @@ export function motdDestination(
 	return "/?steam=connected";
 }
 
+/** The callback's state is missing, used, or out of time. */
+export const STEAM_STATE_EXPIRED = "Steam sign-in state expired";
+
+/** What the account page says when a Steam round trip fails. */
+export type SteamFailure = "expired" | "failed" | "unreachable";
+
+/** The failure a merc can retry from the account page, or null for
+ *  anything else (a redirect, or a fault that must stay a fault). */
+export function steamFailureOutcome(error: unknown): SteamFailure | null {
+	if (!(error instanceof APIError)) {
+		return null;
+	}
+	if (error.status === "SERVICE_UNAVAILABLE") {
+		return "unreachable";
+	}
+	if (error.status !== "UNAUTHORIZED") {
+		return null;
+	}
+	return error.message === STEAM_STATE_EXPIRED ? "expired" : "failed";
+}
+
 export function invalidSteamResponse(message: string): never {
 	throw APIError.fromStatus("UNAUTHORIZED", { message, status: 401 });
 }
