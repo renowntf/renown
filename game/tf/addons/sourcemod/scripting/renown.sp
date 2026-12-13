@@ -17,7 +17,6 @@
 // missing extension/plugin.
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
-#tryinclude <SteamWorks>
 #tryinclude <ripext>
 #tryinclude <tf2attributes>
 #tryinclude <tf_econ_data>
@@ -324,6 +323,7 @@ public void OnConfigsExecuted()
     // for this mode (expedition_extras.inc).
     ApplyRenownExtras();
     RenownAutoUpdateConfigsExecuted();
+    RenownServerBrowserConfigsExecuted();
 }
 
 public void OnClientPutInServer(int client)

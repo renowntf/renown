@@ -65,7 +65,7 @@ void DefeatRenownBoss()
     }
     if (count > 0)
     {
-        RenownChatAll("{value}%s{reset} is down: {value}+%d XP{reset} each", g_RenownBossNames[type], xp);
+        RenownChatAll("{value}%s{reset} is down: {xp}+%d XP{reset} each", g_RenownBossNames[type], xp);
     }
     else
     {

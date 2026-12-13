@@ -47,6 +47,14 @@ const STEAM_OUTCOMES: Readonly<Record<string, SteamOutcomeNote>> = {
 		good: true,
 		text: "Steam is connected. You can sign in with Steam or with your email, and both lead to this account.",
 	},
+	expired: {
+		good: false,
+		text: "Steam sign-in took too long or was opened twice. Sign in with Steam again.",
+	},
+	failed: {
+		good: false,
+		text: "Steam did not confirm the sign-in. Sign in with Steam again.",
+	},
 	joined: {
 		good: true,
 		text: "Your Steam account and your email account are now one account. Rank, items and records stayed with it.",
@@ -62,6 +70,10 @@ const STEAM_OUTCOMES: Readonly<Record<string, SteamOutcomeNote>> = {
 	taken: {
 		good: false,
 		text: "That Steam account belongs to another Renown account that has its own email. Sign in to that account instead.",
+	},
+	unreachable: {
+		good: false,
+		text: "Steam did not answer in time. Sign in with Steam again in a moment.",
 	},
 };
 

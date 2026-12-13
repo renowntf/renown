@@ -58,7 +58,7 @@ void RaiseRenownSquadBanner(const char[] by)
     {
         g_RenownBannerRemainder[client] = 0;
     }
-    RenownChatAll("{value}%s{reset}'s Squad Banner: {value}+%d%% XP{reset} for all", by, RENOWN_SQUAD_BANNER_PERCENT);
+    RenownChatAll("{value}%s{reset}'s Squad Banner: {xp}+%d%% XP{reset} for all", by, RENOWN_SQUAD_BANNER_PERCENT);
 }
 
 // StartRenownRun: a banner that came between missions flies now.
@@ -124,7 +124,7 @@ void ApplyRenownDutyNews(int client, HTTPResponse response)
     if (!boostWasOn && g_RenownDutyBoostUntil[client] > 0)
     {
         int hours = (g_RenownDutyBoostUntil[client] - now + 3599) / 3600;
-        RenownChat(client, "Daily duty: {value}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
+        RenownChat(client, "Daily duty: {xp}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
     }
 
     if (GetRenownJsonBool(duty, "banner"))
@@ -156,7 +156,7 @@ void ApplyRenownDutyNews(int client, HTTPResponse response)
         CleanRenownChatText(reward, sizeof(reward));
         if (day > 0 && reward[0] != '\0')
         {
-            RenownChat(client, "Daily duty day {value}%d{reset} punched: {value}%s{reset}", day, reward);
+            RenownChat(client, "Daily duty day {value}%d{reset} punched: {item}%s{reset}", day, reward);
         }
         else if (day > 0)
         {

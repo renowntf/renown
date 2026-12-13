@@ -157,15 +157,15 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "Class mastery: {value}%s{reset}, {value}+%d XP{reset}", name, xp);
+            RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
         }
         else
         {
-            RenownChat(client, "Class mastery: {value}%s{reset}", name);
+            RenownChat(client, "Class mastery: {title}%s{reset}", name);
         }
         if (title[0] != '\0')
         {
-            RenownChat(client, "Title earned: {value}%s{reset}", title);
+            RenownChat(client, "Title earned: {title}%s{reset}", title);
             // A Master and a Grand Mercenary are news for the whole server.
             if (level >= 5 || StrEqual(classId, "grand"))
             {

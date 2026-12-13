@@ -60,7 +60,7 @@
 #define RENOWN_HEAD_SOUND_PICKUP "ui/item_robot_arm_pickup.wav"
 // "+1 Giant Soldier head [Giant] (3 in your sack)": the size tag in the
 // size's colour, the same colour as the head's outline and its backpack cell.
-#define RENOWN_HEAD_PICKUP_LINE "+1 {value}%s{reset} head %s[%s]{reset} ({value}%d{reset} in your sack)"
+#define RENOWN_HEAD_PICKUP_LINE "+1 {collectors}%s{reset} head %s[%s]{reset} ({value}%d{reset} in your sack)"
 // Mirrors HEAD_SIZES and HEAD_SIZE_RULES in robot-heads.ts. The drop chance
 // is in thousandths: 60 is 6%.
 char g_RenownHeadSizeIds[RENOWN_HEAD_SIZE_COUNT][] = { "robot", "giant", "boss", "buster" };

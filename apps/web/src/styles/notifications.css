@@ -103,7 +103,7 @@
 
 [data-kind="recruit_joined"],
 [data-kind="community_goal"] {
-	--nt-accent: var(--rn-green);
+	--nt-accent: var(--q-community);
 }
 
 [data-kind="announcement"] {

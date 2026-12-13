@@ -2,11 +2,37 @@
 // with their timed tracks.
 
 import type {
+	TimerFeedEntry,
 	TimerMissionSummary,
 	TimerSquadMember,
 	TimerTrack,
 } from "@renown/game-data";
 import { TIMER_TRACKS } from "@renown/game-data";
+
+/**
+ * One row per run and kind, at most `limit`: a run that set the record in
+ * several categories at once (any, stock, duo) reads as one row in the short
+ * feed, which does not show the category.
+ */
+export function onePerRun(
+	entries: readonly TimerFeedEntry[],
+	limit: number
+): TimerFeedEntry[] {
+	const seen = new Set<string>();
+	const rows: TimerFeedEntry[] = [];
+	for (const entry of entries) {
+		const key = `${entry.runId}:${entry.kind}`;
+		if (seen.has(key)) {
+			continue;
+		}
+		seen.add(key);
+		rows.push(entry);
+		if (rows.length >= limit) {
+			break;
+		}
+	}
+	return rows;
+}
 
 export function holderLine(
 	summary: { squad: readonly TimerSquadMember[] } | null

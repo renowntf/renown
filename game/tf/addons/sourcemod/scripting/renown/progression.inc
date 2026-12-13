@@ -89,15 +89,15 @@ void AnnounceRenownLevelUp(int client, bool career, bool season, int shards)
 {
     if (career && season)
     {
-        RenownChat(client, "Career {value}%d{reset}, season {value}%d{reset}: +%d Spell Shards", GetCareerLevel(client), GetSeasonLevel(client), shards);
+        RenownChat(client, "Career {value}%d{reset}, season {value}%d{reset}: {shards}+%d Spell Shards", GetCareerLevel(client), GetSeasonLevel(client), shards);
     }
     else if (career)
     {
-        RenownChat(client, "Career level {value}%d{reset}: {value}+%d Spell Shards{reset}, %d total", GetCareerLevel(client), shards, GetRenownSpellShards(client));
+        RenownChat(client, "Career level {value}%d{reset}: {shards}+%d Spell Shards{reset}, %d total", GetCareerLevel(client), shards, GetRenownSpellShards(client));
     }
     else
     {
-        RenownChat(client, "Season level {value}%d{reset}: {value}+%d Spell Shards{reset}, %d total", GetSeasonLevel(client), shards, GetRenownSpellShards(client));
+        RenownChat(client, "Season level {value}%d{reset}: {shards}+%d Spell Shards{reset}, %d total", GetSeasonLevel(client), shards, GetRenownSpellShards(client));
     }
     RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
 }
@@ -304,7 +304,7 @@ void OnDailyContractCompleted(int client)
     if (streak >= RENOWN_WEEKLY_STREAK_GOAL && GetCookieInt(client, g_CookieWeeklyBoostUnlocked) != 1)
     {
         SetCookieInt(client, g_CookieWeeklyBoostUnlocked, 1);
-        RenownChat(client, "{value}2x XP bank{reset} open for your next %d credit XP", RENOWN_WEEKLY_BOOST_CAP);
+        RenownChat(client, "{xp}2x XP bank{reset} open for your next %d credit XP", RENOWN_WEEKLY_BOOST_CAP);
         // This is one player's streak, so it is told to that player only. The
         // old shared announcement told the whole server their bank was open.
         PrintHintText(client, "Weekly streak complete\n2x XP bank unlocked");

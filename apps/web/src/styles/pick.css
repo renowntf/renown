@@ -61,9 +61,14 @@
 	margin: 0 0 4px;
 	font-family: var(--rn-display);
 	font-size: 15px;
-	color: var(--rn-orange);
+	color: var(--titan-blue);
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
+}
+
+.pk-kicker__mode {
+	font-weight: inherit;
+	color: var(--q-haunted);
 }
 
 .pk-kicker span {

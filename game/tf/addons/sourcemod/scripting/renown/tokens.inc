@@ -178,7 +178,9 @@ void SendRenownCraftResult(int client, bool asReply, RenownCraftResult result, i
         RenownSay(client, asReply, "{error}Need %d %s tokens{reset}, you have %d", g_CommandCraftCounts[targetTier], g_RenownTokenTierNames[sourceTier], GetRenownTokenCount(client, kind, identity, sourceTier));
         return;
     }
-    RenownSay(client, asReply, "Crafted {value}%s %s{reset} token", g_RenownTokenTierNames[targetTier], identityName);
+    char format[64];
+    RenownGradeFormat(g_RenownTokenTierKeys[targetTier], "Crafted {grade}%s %s{reset} token", format, sizeof(format));
+    RenownSay(client, asReply, format, g_RenownTokenTierNames[targetTier], identityName);
     RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
 }
 
@@ -230,6 +232,8 @@ public Action CommandUpgradeWeapon(int client, int args)
     }
     // Slotting is permanent. The token remains owned; the actual MvM station
     // cash upgrade is still performed in-game and is never replaced by this.
-    RenownReply(client, "Slotted {value}%s %s{reset} for good", g_RenownTokenTierNames[tier], identityName);
+    char format[64];
+    RenownGradeFormat(g_RenownTokenTierKeys[tier], "Slotted {grade}%s %s{reset} for good", format, sizeof(format));
+    RenownReply(client, format, g_RenownTokenTierNames[tier], identityName);
     return Plugin_Handled;
 }
