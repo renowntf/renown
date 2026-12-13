@@ -1,6 +1,7 @@
 // The robot tiers: how big, tough and rewarding a robot of each tier is.
 
 import { byId } from "./lib/by-id";
+import { TF2_GRADE_COLOURS } from "./tf2-colours";
 
 export type BotTier =
 	| "civilian"
@@ -23,7 +24,7 @@ export interface BotTierDefinition {
 
 export const BOT_TIERS = [
 	{
-		color: "#b0c3d9",
+		color: TF2_GRADE_COLOURS.civilian,
 		colorName: "pale steel",
 		healthMultiplier: 0.75,
 		id: "civilian",
@@ -33,7 +34,7 @@ export const BOT_TIERS = [
 		tokenChance: 1,
 	},
 	{
-		color: "#5e98d9",
+		color: TF2_GRADE_COLOURS.freelance,
 		colorName: "steel blue",
 		healthMultiplier: 1,
 		id: "freelance",
@@ -43,7 +44,7 @@ export const BOT_TIERS = [
 		tokenChance: 4,
 	},
 	{
-		color: "#4b69ff",
+		color: TF2_GRADE_COLOURS.mercenary,
 		colorName: "signal blue",
 		healthMultiplier: 1.5,
 		id: "mercenary",
@@ -53,7 +54,7 @@ export const BOT_TIERS = [
 		tokenChance: 9,
 	},
 	{
-		color: "#8847ff",
+		color: TF2_GRADE_COLOURS.commando,
 		colorName: "violet",
 		healthMultiplier: 2.25,
 		id: "commando",
@@ -63,7 +64,7 @@ export const BOT_TIERS = [
 		tokenChance: 17,
 	},
 	{
-		color: "#d32ce6",
+		color: TF2_GRADE_COLOURS.assassin,
 		colorName: "magenta",
 		healthMultiplier: 3.5,
 		id: "assassin",
@@ -73,7 +74,7 @@ export const BOT_TIERS = [
 		tokenChance: 32,
 	},
 	{
-		color: "#eb4b4b",
+		color: TF2_GRADE_COLOURS.elite,
 		colorName: "signal red",
 		healthMultiplier: 5.5,
 		id: "elite",

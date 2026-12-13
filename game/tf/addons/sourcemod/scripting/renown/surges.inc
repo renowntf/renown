@@ -229,12 +229,12 @@ void TellRenownSurges()
         int minutes = (g_RenownSurgePlanEnds[active] - now + 59) / 60;
         if (g_RenownSurgeToldKind == Surge_Overcharge)
         {
-            RenownChatAll("{value}Overcharge Storm{reset} on every Renown server for %d min: in Expeditions, 3x charged robots and {value}1.5x{reset} their XP", minutes);
+            RenownChatAll("{value}Overcharge Storm{reset} on every Renown server for %d min: in Expeditions, 3x charged robots and {xp}1.5x{reset} their XP", minutes);
             FormatEx(text, sizeof(text), "OVERCHARGE STORM\n%d min on every server\nExpeditions: 3x charged robots, 1.5x their XP", minutes);
         }
         else
         {
-            RenownChatAll("{value}Double XP Rush{reset} on every Renown server for %d min: {value}2x XP{reset} from credits", minutes);
+            RenownChatAll("{value}Double XP Rush{reset} on every Renown server for %d min: {xp}2x XP{reset} from credits", minutes);
             FormatEx(text, sizeof(text), "DOUBLE XP RUSH\n%d min on every server\n2x XP from credits", minutes);
         }
         ShowRenownAnnouncement(text);

@@ -212,7 +212,7 @@ void GrantContractRewards(int client, int contract)
     // the sole XP source and tokens are earned from play, not a paid pass.
     if (g_ContractRewardCosmetic[contract][0] != '\0')
     {
-        RenownChat(client, "Unlocked {value}%s{reset}", g_ContractRewardCosmetic[contract]);
+        RenownChat(client, "Unlocked {item}%s{reset}", g_ContractRewardCosmetic[contract]);
     }
 }
 

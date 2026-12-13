@@ -54,7 +54,7 @@ void PayRenownContractXp(int client, HTTPResponse response)
         GrantRenownXp(client, xp);
         if (!AnnounceRenownRotationPayout(client, kind, title, xp, bars < 0 ? 0 : bars))
         {
-            RenownChat(client, "Contract paid: {value}%s{reset}, {value}+%d XP{reset}", title, xp);
+            RenownChat(client, "Contract paid: {value}%s{reset}, {xp}+%d XP{reset}", title, xp);
         }
         paid++;
     }
@@ -103,10 +103,10 @@ void PayRenownRecruitDrive(int client, HTTPResponse response)
         return;
     }
     GrantRenownXp(client, xp);
-    RenownChat(client, "Recruitment drive paid {value}+%d XP{reset}", xp);
+    RenownChat(client, "Recruitment drive paid {xp}+%d XP{reset}", xp);
     if (rewards[0] != '\0')
     {
-        RenownChat(client, "Early rewards: {value}%s{reset}", rewards);
+        RenownChat(client, "Early rewards: {item}%s{reset}", rewards);
     }
     PlayRenownContractCompleteSound(client);
     SavePlayerState(client);
@@ -158,7 +158,7 @@ void PayRenownServiceBadges(int client, HTTPResponse response)
         {
             GrantRenownXp(client, xp);
         }
-        RenownChat(client, "Years of Service: {value}%s{reset}, {value}+%d XP{reset}", name, xp);
+        RenownChat(client, "Years of Service: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
         if (years > newestYears)
         {
             newestYears = years;

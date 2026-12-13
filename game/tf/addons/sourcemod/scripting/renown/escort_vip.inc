@@ -156,7 +156,7 @@ void DeliverRenownVipLeg(int courier)
     }
     if (xp > 0)
     {
-        RenownChatAll("Drop point reached, %d to go, {value}+%d XP{reset} each", left, xp);
+        RenownChatAll("Drop point reached, %d to go, {xp}+%d XP{reset} each", left, xp);
     }
     else
     {
@@ -195,7 +195,7 @@ void ClearRenownVip()
     int left = GetRenownObjectiveSecondsLeft();
     if (xp > 0)
     {
-        RenownChatAll("{value}The Civilian is safe{reset}, %d:%02d left, {value}+%d XP{reset}", left / 60, left % 60, xp);
+        RenownChatAll("{value}The Civilian is safe{reset}, %d:%02d left, {xp}+%d XP{reset}", left / 60, left % 60, xp);
     }
     else
     {

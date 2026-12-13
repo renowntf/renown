@@ -1,6 +1,7 @@
 // Upgrade tokens: the tiers, the class token catalog and the weapon recipes.
 
 import { byId } from "./lib/by-id";
+import { TF2_GRADE_COLOURS } from "./tf2-colours";
 
 export type WeaponSlot = "primary" | "secondary" | "melee";
 export type TokenTier = "freelance" | "mercenary" | "commando" | "elite";
@@ -42,7 +43,7 @@ export interface TokenRecipe {
 
 export const TOKEN_TIERS = [
 	{
-		color: "#5e98d9",
+		color: TF2_GRADE_COLOURS.freelance,
 		id: "freelance",
 		inputCount: 0,
 		inputTier: null,
@@ -50,7 +51,7 @@ export const TOKEN_TIERS = [
 		scale: 1,
 	},
 	{
-		color: "#4b69ff",
+		color: TF2_GRADE_COLOURS.mercenary,
 		id: "mercenary",
 		inputCount: 20,
 		inputTier: "freelance",
@@ -58,7 +59,7 @@ export const TOKEN_TIERS = [
 		scale: 1.15,
 	},
 	{
-		color: "#8847ff",
+		color: TF2_GRADE_COLOURS.commando,
 		id: "commando",
 		inputCount: 10,
 		inputTier: "mercenary",
@@ -66,7 +67,7 @@ export const TOKEN_TIERS = [
 		scale: 1.32,
 	},
 	{
-		color: "#eb4b4b",
+		color: TF2_GRADE_COLOURS.elite,
 		id: "elite",
 		inputCount: 5,
 		inputTier: "commando",

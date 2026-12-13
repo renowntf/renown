@@ -123,7 +123,7 @@ void CaptureRenownRaidPoint()
     }
     if (xp > 0)
     {
-        RenownChatAll("Point %s taken, %d to go, {value}+%d XP{reset}", name, left, xp);
+        RenownChatAll("Point %s taken, %d to go, {xp}+%d XP{reset}", name, left, xp);
     }
     else
     {
@@ -143,7 +143,7 @@ void WinRenownRaid()
     RenownTrace("raid_clear", "points=%d seconds_left=%d", g_RaidPointCount, left);
     if (xp > 0)
     {
-        RenownChatAll("{value}Raid cleared{reset}, %d:%02d left, {value}+%d XP{reset}", left / 60, left % 60, xp);
+        RenownChatAll("{value}Raid cleared{reset}, %d:%02d left, {xp}+%d XP{reset}", left / 60, left % 60, xp);
     }
     else
     {

@@ -47,7 +47,7 @@ export function lookOf(drop: DebriefDrop): DropLook {
 			label: `${drop.itemId.split("_").map(sentenceCase).join(" ")} spell`,
 			rare: true,
 			sound: "item-medal",
-			tone: "var(--q-unusual)",
+			tone: "var(--reward-spell)",
 		};
 	}
 	// Spell Shards: a token or a spell always has its id (debrief.ts).
@@ -56,7 +56,7 @@ export function lookOf(drop: DebriefDrop): DropLook {
 		label: "Spell Shards",
 		rare: false,
 		sound: "item-pick",
-		tone: "var(--q-genuine)",
+		tone: "var(--reward-shards)",
 	};
 }
 
