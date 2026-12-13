@@ -9,6 +9,7 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { bestServerContracts, readServerRows } from "../contract-share";
 import {
 	playerProgressionFromProgress,
 	playerStatsFromProgress,
@@ -37,7 +38,8 @@ import { registerRunRoutes } from "./portal-runs";
 
 /**
  * The signed-in merc's own reads for the portal, side by side: what a game
- * server last reported, the website XP no game server has paid yet, and
+ * server last reported, each contract's best count on any of their game
+ * servers, the website XP no game server has paid yet, and
  * their class mastery ranks. A failed mastery read leaves the ranks out, and
  * the site shows every class unranked.
  */
@@ -45,7 +47,7 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 	steamId: string | undefined
 ) {
 	const database = yield* Database;
-	const [latest, pendingXp, mastery] = yield* Effect.all(
+	const [latest, pendingXp, mastery, contracts] = yield* Effect.all(
 		[
 			steamId ? findLatestServerProgress(steamId) : Effect.succeed(undefined),
 			readPendingXp(steamId),
@@ -54,10 +56,20 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 						.run((db) => readClassMastery(db, steamId))
 						.pipe(Effect.orElseSucceed(() => undefined))
 				: Effect.succeed(undefined),
+			// Each contract's best count on any of the merc's game servers
+			// (contract-share.ts), not only the last one they played on.
+			steamId
+				? database
+						.run(async (db) =>
+							bestServerContracts(await readServerRows(db, steamId))
+						)
+						.pipe(Effect.orElseSucceed(() => undefined))
+				: Effect.succeed(undefined),
 		],
 		{ concurrency: "unbounded" }
 	);
 	return {
+		contracts,
 		latest,
 		mastery: mastery ? { classMastery: mastery.classMastery } : {},
 		pendingXp,
@@ -117,14 +129,18 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 					webSpellPurchases: env.RENOWN_WEB_SPELL_PURCHASES === "on",
 				};
 				let snapshot = baseSnapshot;
-				// Contract progress is the caller's own: what their game server
-				// last reported, else 0 on every contract (a new account).
+				// Contract progress is the caller's own: the best count any of
+				// their game servers reported, else 0 on every contract (a new
+				// account).
 				let contractProgress = NO_CONTRACT_PROGRESS;
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
 					const steamId = yield* findSteamIdForUser(session.user.id);
-					const { latest, mastery, pendingXp } = yield* readPortalOwn(steamId);
-					contractProgress = contractProgressFromReport(latest?.contracts);
+					const { contracts, latest, mastery, pendingXp } =
+						yield* readPortalOwn(steamId);
+					contractProgress = contractProgressFromReport(
+						contracts ?? latest?.contracts
+					);
 					snapshot = {
 						...baseSnapshot,
 						...mastery,

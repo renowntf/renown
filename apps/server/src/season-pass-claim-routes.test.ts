@@ -39,15 +39,17 @@ describe("Claiming", () => {
 	test("each reward is claimed and paid once", async () => {
 		await sync(12_430, 3);
 		setSession({ user: merc });
+		// The sync's play pays its own bars (cleared waves, season levels).
+		const before = wallet()?.bars ?? 0;
 		const bars = rewardAt(clock, 1, "bars");
 		const first = await claim(bars.id);
 		expect(first.status).toBe(200);
 		expect(first.data.claimed).toContain(bars.id);
-		expect(wallet()?.bars).toBe(1);
+		expect(wallet()?.bars).toBe(before + 1);
 		const again = await claim(bars.id);
 		expect(again.status).toBe(200);
 		expect(again.data.claimed.filter((id) => id === bars.id)).toHaveLength(1);
-		expect(wallet()?.bars).toBe(1);
+		expect(wallet()?.bars).toBe(before + 1);
 		expect(
 			database
 				.documents("renown_season_pass_claims")

@@ -260,5 +260,6 @@ char g_RenownClassIds[][] = { "", "scout", "sniper", "soldier", "demoman", "medi
 #include "renown/contracts_match.inc"
 
 #include "renown/contracts_progress.inc"
+#include "renown/contracts_share.inc"
 
 #include "renown/contracts_json.inc"

@@ -413,6 +413,10 @@ char g_ContractRewardCosmetic[RENOWN_MAX_CONTRACTS][96];
 int g_ContractProgress[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 int g_ContractPeriod[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 bool g_ContractCompleted[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
+// The count a merc's progress stood at when it last came from elsewhere: the
+// saved state as they joined, or a count their other servers shared
+// (contracts_share.inc). What they earned here since is progress minus this.
+int g_ContractShareBase[MAXPLAYERS + 1][RENOWN_MAX_CONTRACTS];
 
 // The season in force, from the API's server config. Until the API answers it
 // is not known: season XP and season contracts are then left as stored, so a

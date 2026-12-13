@@ -149,12 +149,20 @@ describe("robot heads", () => {
 		const wallet = database
 			.documents("renown_cosmetics")
 			.find((doc) => doc._id === steamId);
-		expect(wallet?.bars).toBe(6);
 		const ledger = database
 			.documents("renown_bar_ledger")
 			.filter((entry) => entry.steamId === steamId);
-		expect(ledger).toHaveLength(1);
-		expect(ledger[0]).toMatchObject({
+		// The run's play pays its own bars too (cleared waves, season levels):
+		// the wallet is every entry, the melt-down one of them, once.
+		expect(wallet?.bars).toBe(
+			ledger.reduce(
+				(sum, entry) => sum + (entry.applied ? Number(entry.amount) : 0),
+				0
+			)
+		);
+		const melted = ledger.filter((entry) => entry.key === `heads:${RUN}`);
+		expect(melted).toHaveLength(1);
+		expect(melted[0]).toMatchObject({
 			amount: 6,
 			applied: true,
 			key: `heads:${RUN}`,

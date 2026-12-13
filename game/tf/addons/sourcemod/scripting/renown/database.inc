@@ -75,6 +75,7 @@ void ResetClientState(int client)
         g_ContractProgress[client][contract] = 0;
         g_ContractPeriod[client][contract] = 0;
         g_ContractCompleted[client][contract] = false;
+        g_ContractShareBase[client][contract] = 0;
     }
     g_StateLoaded[client] = false;
     g_BotTier[client] = -1;
@@ -171,6 +172,7 @@ void LoadPlayerState(int client)
             {
                 g_ContractPeriod[client][contract] = SQL_FetchInt(result, 1);
                 g_ContractProgress[client][contract] = SQL_FetchInt(result, 2);
+                g_ContractShareBase[client][contract] = g_ContractProgress[client][contract];
                 g_ContractCompleted[client][contract] = SQL_FetchInt(result, 3) == 1;
             }
         }

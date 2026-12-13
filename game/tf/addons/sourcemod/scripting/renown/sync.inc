@@ -158,6 +158,8 @@ public void OnRenownSyncResponse(HTTPResponse response, any userId)
         AnnounceRenownCollector(client, response);
         ApplyRenownRotationNews(client, response);
         PayRenownContractXp(client, response);
+        // Counts the merc's other servers are ahead on (contracts_share.inc).
+        ApplyRenownContractShare(client, response);
         PayRenownRecruitDrive(client, response);
         PayRenownServiceBadges(client, response);
         ApplyRenownDutyNews(client, response);

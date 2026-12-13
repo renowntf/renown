@@ -183,6 +183,10 @@ The sync answer carries `rotation`, the merc's board for the game server: `{ dai
 
 Progress clamps at the target and completion is written once. Contracts can award profile cosmetics, badges, titles, Australium bars, and other non-combat unlocks. Contracts are the main source of bars, the currency for the Mann Co. Catalog; a browser request or a random bot drop cannot forge it.
 
+Bars from play are credited by the API on every sync (cosmetics-bars.ts creditSyncBars, called from routes/game-server-sync.ts): each cleared wave (up to 10 a run), finished contracts at their bar rate, a 5-star clear, every 10 season levels and banked extraction hauls. Each credit has its own ledger key, so a resent sync pays nothing twice. The sync answer's `barsEarned` is the total this sync paid.
+
+Each game server keeps its own counts (the plugin's SQLite) and reports them, one `renown_server_progress` row per server and merc. The site shows, per contract, the best count in the newest period across those rows (contract-share.ts bestServerContracts). The sync answer's `contractShare` lists the counts the merc's other servers are ahead on in the same period; the plugin raises its own count to that number plus what the merc earned there since joining (contracts_share.inc), never re-paying a reward. A server's own row is never shared back to it.
+
 Mastery definitions name both class and weapon, such as "Soldier / Buff Banner" or "Spy / Knife," and add a bonus-XP payout. Expedition team definitions can protect an extra-health Engineer, count melee eliminations, count taunts, and replace the protected bot after a death. The profile unlock system can use contract completion to unlock stat displays, badges, titles, and banners.
 
 ## Live 2x events

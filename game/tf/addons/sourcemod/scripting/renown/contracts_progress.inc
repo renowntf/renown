@@ -228,6 +228,7 @@ void EnsureContractPeriod(int client, int contract)
         g_ContractPeriod[client][contract] = period;
         g_ContractProgress[client][contract] = 0;
         g_ContractCompleted[client][contract] = false;
+        g_ContractShareBase[client][contract] = 0;
     }
 }
 

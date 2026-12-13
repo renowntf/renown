@@ -1,7 +1,13 @@
-import { effectiveTunables, pluginTunables } from "@renown/game-data";
+import {
+	effectiveTunables,
+	pluginTunables,
+	withGameServerContracts,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { contractShare, readServerRows } from "../contract-share";
+import { cosmeticsSyncNews } from "../cosmetics-store";
 import { serverContractDefinition } from "../domain";
 import {
 	type AppEnv,
@@ -12,12 +18,14 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { softly } from "../lib/or-default";
 import { syncNotificationNews } from "../notification-producers";
 import {
 	renownSyncPayloadSchema,
 	validateRenownSyncSemantics,
 } from "../renown-sync-schema";
 import { BootstrapCache } from "../services/bootstrap-cache";
+import { Database } from "../services/database";
 import { syncCheckContracts } from "../smissmas-store";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
@@ -99,6 +107,37 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				};
 
 				const rewards = yield* strikeSyncRewards(context);
+				const database = yield* Database;
+				// The Australium bars this sync earns: cleared waves, finished
+				// contracts, a 5-star clear, every 10 season levels, banked
+				// extraction hauls (cosmetics-bars.ts), each once.
+				const barsEarned = yield* database
+					.run(async (db) => {
+						const news = await cosmeticsSyncNews(
+							db,
+							sync,
+							withGameServerContracts(config.contracts),
+							seasonNumber,
+							new Date(now)
+						);
+						return news.barsEarned;
+					})
+					.pipe(softly("Renown could not credit a sync's bars", () => 0));
+				// The counts the merc's other game servers are ahead on, for this
+				// one to go on from (contract-share.ts).
+				const contractShared = yield* database
+					.run(async (db) =>
+						contractShare(
+							sync.contracts,
+							await readServerRows(db, sync.steamId, sync.serverId)
+						)
+					)
+					.pipe(
+						softly(
+							"Renown could not share a merc's contract counts",
+							(): ReturnType<typeof contractShare> => []
+						)
+					);
 				// After the run's row is written above: the robot heads of a run
 				// that ended, banked once (routes/heads.ts).
 				const heads = yield* bankSyncHeads(sync);
@@ -126,6 +165,9 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					{
 						accepted: true,
 						achievements: rewards.achievements,
+						barsEarned,
+						// Counts from the merc's other servers to go on from.
+						contractShare: contractShared,
 						notifications,
 						birthday,
 						collector: rewards.collector,
