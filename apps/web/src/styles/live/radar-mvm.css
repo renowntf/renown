@@ -9,42 +9,60 @@
 	color: var(--rn-muted);
 }
 
-/* A robot: a BLU disc with its class, a giant twice the size. */
+/* A robot: the chip of TF2's wave bar, cream with the robot's own icon
+   (live-radar-icons.ts), inside a BLU ring. A giant is half as big again.
+   Mercs are round and RED, robots square and BLU. */
 .lv-bot {
 	position: absolute;
 	z-index: 1;
 	display: grid;
 	place-items: center;
-	width: 18px;
-	height: 18px;
-	overflow: hidden;
-	background: var(--rn-fill-blu);
-	border-radius: 50%;
+	width: 26px;
+	height: 26px;
+	background: var(--rn-fill-paper);
+	border-radius: 6px;
 	box-shadow:
+		inset 0 0 0 2px var(--rn-blu),
 		0 0 0 2px var(--rn-ink),
-		0 2px 0 rgba(0, 0, 0, 0.5);
+		0 4px 0 rgba(0, 0, 0, 0.45);
 	translate: -50% -50%;
 }
 
 .lv-bot img {
-	width: 82%;
+	width: 74%;
 	height: auto;
-	opacity: 0.9;
 }
 
 .lv-bot.is-giant {
 	z-index: 2;
-	width: 32px;
-	height: 32px;
-	background: var(--rn-blu-dark);
+	width: 40px;
+	height: 40px;
+	border-radius: 9px;
 	box-shadow:
+		inset 0 0 0 3px var(--rn-blu),
 		0 0 0 2px var(--rn-ink),
-		0 0 0 4px var(--rn-blu),
-		0 3px 0 rgba(0, 0, 0, 0.5);
+		0 0 0 4px var(--rn-blu-dark),
+		0 6px 0 rgba(0, 0, 0, 0.45);
 }
 
 /* Whoever has the bomb, robot or merc, wears a gold ring. */
-.lv-bot.has-bomb,
+.lv-bot.has-bomb {
+	z-index: 3;
+	box-shadow:
+		inset 0 0 0 2px var(--rn-blu),
+		0 0 0 2px var(--rn-ink),
+		0 0 0 5px var(--rn-gold),
+		0 7px 0 rgba(0, 0, 0, 0.45);
+}
+
+.lv-bot.is-giant.has-bomb {
+	box-shadow:
+		inset 0 0 0 3px var(--rn-blu),
+		0 0 0 2px var(--rn-ink),
+		0 0 0 5px var(--rn-gold),
+		0 7px 0 rgba(0, 0, 0, 0.45);
+}
+
 .lv-pin.has-bomb b {
 	box-shadow:
 		0 0 0 2px var(--rn-ink),
@@ -52,11 +70,15 @@
 		0 3px 0 rgba(0, 0, 0, 0.5);
 }
 
-.lv-bot.has-bomb {
-	z-index: 3;
+.lv-pin.has-bomb b.is-icon {
+	box-shadow:
+		inset 0 0 0 3px var(--rn-red),
+		0 0 0 2px var(--rn-ink),
+		0 0 0 5px var(--rn-gold),
+		0 3px 0 rgba(0, 0, 0, 0.5);
 }
 
-/* A Tank: a BLU block inside a ring that runs out with its health. */
+/* A Tank: TF2's Tank icon inside a ring that runs out with its health. */
 .lv-tank {
 	position: absolute;
 	z-index: 2;
@@ -75,11 +97,15 @@
 	translate: -50% -50%;
 }
 
-.lv-tank i {
-	width: 24px;
-	height: 18px;
-	background: var(--rn-fill-blu);
-	border-radius: 4px;
+.lv-tank img,
+.lv-radar__legend .lv-tank::after {
+	box-sizing: border-box;
+	width: 30px;
+	height: 30px;
+	padding: 3px;
+	content: "";
+	background: var(--rn-fill-paper);
+	border-radius: 50%;
 	box-shadow: 0 0 0 2px var(--rn-ink);
 }
 
@@ -160,14 +186,34 @@
 	translate: none;
 }
 
+.lv-radar__legend .lv-bot {
+	width: 16px;
+	height: 16px;
+	border-radius: 4px;
+	box-shadow:
+		inset 0 0 0 2px var(--rn-blu),
+		0 0 0 2px var(--rn-ink);
+}
+
 .lv-radar__legend .lv-bot.is-giant {
 	width: 22px;
 	height: 22px;
+	border-radius: 6px;
+	box-shadow:
+		inset 0 0 0 3px var(--rn-blu),
+		0 0 0 2px var(--rn-ink);
 }
 
 .lv-radar__legend .lv-tank {
 	width: 22px;
 	height: 22px;
+}
+
+.lv-radar__legend .lv-tank::after {
+	width: 14px;
+	height: 14px;
+	padding: 0;
+	box-shadow: 0 0 0 1.5px var(--rn-ink);
 }
 
 .lv-radar__legend .lv-hatch {
@@ -193,23 +239,30 @@
 
 @media (max-width: 760px) {
 	.lv-bot {
-		width: 14px;
-		height: 14px;
+		width: 19px;
+		height: 19px;
+		border-radius: 5px;
+	}
+
+	.lv-bot img {
+		width: 78%;
 	}
 
 	.lv-bot.is-giant {
-		width: 24px;
-		height: 24px;
+		width: 30px;
+		height: 30px;
+		border-radius: 7px;
 	}
 
 	.lv-tank {
-		width: 30px;
-		height: 30px;
+		width: 32px;
+		height: 32px;
 	}
 
-	.lv-tank i {
-		width: 17px;
-		height: 13px;
+	.lv-tank img {
+		width: 24px;
+		height: 24px;
+		padding: 2px;
 	}
 
 	.lv-bomb {

@@ -1,12 +1,13 @@
 // The live board's radar: the match's map seen from above (drawn ahead of
-// time by scripts/map-radar.ts from the map itself) with a numbered marker
-// per merc where the game server last saw them. The numbers match the key
-// beside the map, so a phone, with no hover, still tells who is who. In
-// Mann vs. Machine it also draws the robots (giants bigger), each Tank with
-// a ring for its health, the bomb (on its carrier or where it lies) and the
-// hatch. A map without a drawing shows no radar at all. "Big map" lays the
-// same radar over the whole window (styles/live/radar-big.css); Esc or the
-// same button puts it back.
+// time by scripts/map-radar.ts from the map itself) with a marker per merc
+// where the game server last saw them: the class's scoreboard icon and a
+// number. The numbers match the key beside the map, so a phone, with no
+// hover, still tells who is who. In Mann vs. Machine it also draws the
+// robots, each with its own wave icon (live-radar-icons.ts; giants bigger),
+// each Tank with a ring for its health, the bomb (on its carrier or where it
+// lies) and the hatch. A map without a drawing shows no radar at all. "Big
+// map" lays the same radar over the whole window (styles/live/radar-big.css);
+// Esc or the same button puts it back.
 
 import type {
 	LiveMatch,
@@ -23,7 +24,9 @@ import Image from "next/image";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 
 import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
+import { radarRobotIcon } from "./live-radar-icons";
 import { RADAR_MAPS, type RadarMap } from "./live-radar-maps.generated";
+import { PinFace, RadarIcon } from "./live-radar-pin";
 import { CLASS_ICON_URLS, Rule } from "./shared";
 
 export interface RadarMarker {
@@ -52,6 +55,8 @@ export interface RadarRobotMarker extends RadarSpotPercent {
 	bomb: boolean;
 	classId: TfClassId | null;
 	giant: boolean;
+	/** The wave icon it wears (a file of /assets/renown/robots), if any. */
+	icon: string | null;
 	id: string;
 	label: string;
 	yaw: number;
@@ -172,6 +177,7 @@ export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
 			bomb: carrier !== null && robot.id === carrier,
 			classId: robot.classId,
 			giant: robot.giant,
+			icon: radarRobotIcon(robot.icon, robot.classId, robot.giant),
 			id: robot.id,
 			label: `${robot.giant ? "Giant " : ""}${
 				robot.classId ? levelClassLabel(robot.classId) : "Robot"
@@ -337,7 +343,7 @@ export function RadarBoard({
 								style={spotStyle(tank, { "--lv-hp": tank.health })}
 								title={`Tank, ${Math.round(tank.health * 100)}% health`}
 							>
-								<i />
+								<RadarIcon icon="tank" />
 							</span>
 						))}
 						{extras?.robots.map((robot) => (
@@ -349,14 +355,7 @@ export function RadarBoard({
 								style={spotStyle(robot, { "--lv-yaw": `${-robot.yaw}deg` })}
 								title={robot.label}
 							>
-								{robot.classId ? (
-									<Image
-										alt=""
-										height={36}
-										src={CLASS_ICON_URLS[robot.classId] ?? ""}
-										width={48}
-									/>
-								) : null}
+								{robot.icon ? <RadarIcon icon={robot.icon} /> : null}
 							</span>
 						))}
 						{extras?.bomb ? (
@@ -382,7 +381,7 @@ export function RadarBoard({
 								title={marker.label}
 							>
 								{marker.alive ? <i className="lv-pin__aim" /> : null}
-								<b>{marker.number}</b>
+								<PinFace marker={marker} />
 							</span>
 						))}
 					</div>

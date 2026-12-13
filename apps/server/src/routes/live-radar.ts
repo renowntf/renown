@@ -258,6 +258,7 @@ function radarFields(report: LiveRadarReport): Omit<LiveRadar, "at"> {
 					robots: report.robots.map((robot) => ({
 						classId: robot.classId ?? null,
 						giant: robot.giant,
+						...(robot.icon ? { icon: robot.icon } : {}),
 						id: String(robot.uid),
 						x: robot.x,
 						y: robot.y,

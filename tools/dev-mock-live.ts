@@ -31,14 +31,18 @@ const MERCS = [
 	{ x: -770, y: 150, yaw: 40 },
 ] as const;
 const ROBOTS = [
-	{ classId: "heavy", giant: true, x: -90, y: 760 },
-	{ classId: "scout", giant: false, x: -260, y: 560 },
-	{ classId: "scout", giant: false, x: 60, y: 520 },
-	{ classId: "soldier", giant: false, x: -140, y: 1050 },
-	{ classId: "soldier", giant: false, x: 120, y: 1180 },
-	{ classId: "pyro", giant: false, x: -420, y: 900 },
-	{ classId: "demoman", giant: false, x: 380, y: 420 },
-	{ classId: "sniper", giant: false, x: -60, y: 1900 },
+	{ classId: "heavy", giant: true, icon: "heavy_deflector", x: -90, y: 760 },
+	{ classId: "scout", giant: false, icon: "scout_bonk", x: -260, y: 560 },
+	{ classId: "scout", giant: false, icon: "scout", x: 60, y: 520 },
+	{ classId: "soldier", giant: false, icon: "soldier_buff", x: -140, y: 1050 },
+	{ classId: "soldier", giant: false, icon: "soldier", x: 120, y: 1180 },
+	{ classId: "pyro", giant: false, icon: "pyro_flare", x: -420, y: 900 },
+	{ classId: "demoman", giant: false, icon: "demoknight", x: 380, y: 420 },
+	{ classId: "sniper", giant: false, icon: "sniper_bow", x: -60, y: 1900 },
+	{ classId: "heavy", giant: false, icon: "heavy_gru", x: 240, y: 880 },
+	{ classId: "demoman", giant: false, icon: "sentry_buster", x: -560, y: 380 },
+	{ classId: "medic", giant: false, icon: "medic_uber", x: -30, y: 900 },
+	{ classId: "soldier", giant: true, icon: "soldier_spammer", x: 330, y: 1420 },
 ] as const;
 
 function radar() {

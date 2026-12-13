@@ -40,6 +40,10 @@ export interface LiveRadarRobot {
 	classId: TfClassId | null;
 	/** A giant robot: drawn bigger. */
 	giant: boolean;
+	/** The icon TF2 draws for it on the wave bar, such as "heavy_gru" (the
+	 * popfile's ClassIcon). A game server older than icons on the radar sends
+	 * none. */
+	icon?: string;
 	/** The game's user ID of the bot, for this match only. */
 	id: string;
 	x: number;
@@ -141,17 +145,25 @@ function parseMerc(value: unknown): LiveRadarMerc | null {
 	};
 }
 
+/** An icon is a file name, as the game server cleans it. */
+export const RADAR_ICON_NAME = /^[a-z0-9_]{1,47}$/;
+
 function parseRobot(value: unknown): LiveRadarRobot | null {
 	const spot = spotOf(value);
 	if (!(spot && isRecord(value))) {
 		return null;
 	}
 	const id = idOf(value.id);
+	const icon =
+		typeof value.icon === "string" && RADAR_ICON_NAME.test(value.icon)
+			? value.icon
+			: null;
 	return id === null
 		? null
 		: {
 				classId: classOf(value.classId),
 				giant: value.giant === true,
+				...(icon ? { icon } : {}),
 				id,
 				x: spot.x,
 				y: spot.y,

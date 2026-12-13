@@ -1,4 +1,4 @@
-import { TF_CLASS_IDS } from "@renown/game-data";
+import { RADAR_ICON_NAME, TF_CLASS_IDS } from "@renown/game-data";
 import { z } from "zod";
 
 import {
@@ -254,6 +254,9 @@ export const liveRadarReportSchema = z
 					.object({
 						classId: z.enum(TF_CLASS_IDS).optional(),
 						giant: z.boolean(),
+						/** Its wave icon, such as "heavy_gru"; a plugin older
+						 * than icons on the radar sends none. */
+						icon: z.string().regex(RADAR_ICON_NAME).optional(),
 						uid: radarUid,
 						x: radarCoord,
 						y: radarCoord,

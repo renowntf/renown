@@ -68,8 +68,24 @@ describe("live radar", () => {
 				},
 			],
 			robots: [
-				{ classId: "heavy", giant: true, id: "41", x: 5, y: 6, yaw: 90 },
-				{ classId: "nope", giant: "yes", id: "42", x: 7, y: 8, yaw: 0 },
+				{
+					classId: "heavy",
+					giant: true,
+					icon: "heavy_gru_giant",
+					id: "41",
+					x: 5,
+					y: 6,
+					yaw: 90,
+				},
+				{
+					classId: "nope",
+					giant: "yes",
+					icon: "../Heavy",
+					id: "42",
+					x: 7,
+					y: 8,
+					yaw: 0,
+				},
 				{ giant: false, id: "", x: 7, y: 8, yaw: 0 },
 			],
 			tanks: [
@@ -92,9 +108,19 @@ describe("live radar", () => {
 			{ alive: true, classId: "scout", id: "8", x: 1, y: 2, yaw: 0 },
 		]);
 		expect(radar?.robots).toEqual([
-			{ classId: "heavy", giant: true, id: "41", x: 5, y: 6, yaw: 90 },
+			{
+				classId: "heavy",
+				giant: true,
+				icon: "heavy_gru_giant",
+				id: "41",
+				x: 5,
+				y: 6,
+				yaw: 90,
+			},
 			{ classId: null, giant: false, id: "42", x: 7, y: 8, yaw: 0 },
 		]);
+		// An icon that is no file name is dropped, not passed on.
+		expect(radar?.robots?.[1] && "icon" in radar.robots[1]).toBe(false);
 		expect(radar?.tanks).toEqual([{ health: 1, id: "77", x: 0, y: 900 }]);
 		expect(radar?.bomb).toEqual({ carrierId: "41", x: 5, y: 6 });
 		expect(radar?.hatch).toEqual({ x: -900, y: 1200 });

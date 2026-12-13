@@ -62,7 +62,15 @@ function mvmRadar(carrierId: string | null): LiveRadar {
 			{ alive: true, classId: "soldier", id: "3", ...at(0.2, 0.2), yaw: 0 },
 		],
 		robots: [
-			{ classId: "heavy", giant: true, id: "40", ...at(0.5, 0.5), yaw: 90 },
+			{
+				classId: "heavy",
+				giant: true,
+				icon: "heavy_gru",
+				id: "40",
+				...at(0.5, 0.5),
+				yaw: 90,
+			},
+			// An older game server names no icon.
 			{ classId: "scout", giant: false, id: "41", ...at(0.6, 0.4), yaw: 0 },
 		],
 		tanks: [{ health: 1.4, id: "77", ...at(0.75, 0.25) }],
@@ -141,6 +149,16 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(html).toContain("Positions run 15 seconds behind the game.");
 		expect(html.match(/data-testid="radar-robot"/g)?.length).toBe(2);
 		expect(html).toContain("lv-bot is-giant has-bomb");
+		// Each wears TF2's scoreboard icon: the robot its own, or its class's
+		// when the server names none, the Tank the Tank's, the merc its class's.
+		expect(
+			radarExtras(mvmRadar("40"), map()).robots.map((robot) => robot.icon)
+		).toEqual(["heavy_gru", "scout"]);
+		for (const icon of ["heavy_gru", "scout", "tank", "soldier"]) {
+			expect(html).toContain(`robots%2F${icon}.png`);
+		}
+		expect(html).toContain('<b class="is-icon">');
+		expect(html).toContain("<small>1</small>");
 		expect(html).toContain('aria-label="Tank, 100% health"');
 		expect(html).toContain('aria-label="Bomb hatch"');
 		expect(html).not.toContain('data-testid="radar-bomb"');

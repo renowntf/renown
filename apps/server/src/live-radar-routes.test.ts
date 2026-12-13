@@ -292,6 +292,7 @@ describe("Live radar: the horde, the delay and who may follow", () => {
 						{
 							classId: "heavy",
 							giant: true,
+							icon: "heavy_gru",
 							uid: 41,
 							x: 300,
 							y: 310,
@@ -318,7 +319,15 @@ describe("Live radar: the horde, the delay and who may follow", () => {
 				},
 			]);
 			expect(first?.robots).toEqual([
-				{ classId: "heavy", giant: true, id: "41", x: 300, y: 310, yaw: 180 },
+				{
+					classId: "heavy",
+					giant: true,
+					icon: "heavy_gru",
+					id: "41",
+					x: 300,
+					y: 310,
+					yaw: 180,
+				},
 				{ classId: null, giant: false, id: "42", x: 500, y: 0, yaw: 90 },
 			]);
 			expect(first?.tanks).toEqual([{ health: 0.625, id: "77", x: 0, y: 900 }]);
@@ -351,6 +360,20 @@ describe("Live radar: the horde, the delay and who may follow", () => {
 					await postJson(
 						path,
 						radar(1, { robots: [{ uid: 5, x: 0, y: 0, yaw: 0 }] }),
+						headers
+					)
+				).status
+			).toBe(400);
+			// An icon is a file name, nothing else.
+			expect(
+				(
+					await postJson(
+						path,
+						radar(1, {
+							robots: [
+								{ giant: false, icon: "../Heavy", uid: 5, x: 0, y: 0, yaw: 0 },
+							],
+						}),
 						headers
 					)
 				).status
