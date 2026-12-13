@@ -16,6 +16,7 @@ import { softly } from "../lib/or-default";
 import { noteLiveServer } from "../live-counts";
 import { heartbeatAnnouncements } from "../notification-producers";
 import { serverHeartbeatSchema } from "../schemas";
+import { heartbeatBuildFields } from "../server-builds";
 import { readServerAccess, type ServerAccess } from "../server-access-store";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
@@ -76,12 +77,16 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 						return yield* refuse(400, "Heartbeat timestamp is not current");
 					}
 					const existing = yield* database.run((db) =>
-						db
-							.collection("renown_server_heartbeats")
-							.findOne(
-								{ serverId: heartbeat.serverId },
-								{ projection: { sequence: 1, syncedAt: 1 } }
-							)
+						db.collection("renown_server_heartbeats").findOne(
+							{ serverId: heartbeat.serverId },
+							{
+								projection: {
+									buildMissingSince: 1,
+									sequence: 1,
+									syncedAt: 1,
+								},
+							}
+						)
 					);
 					// A sequence may restart from zero only after the last report
 					// expired, which is what a restarted game server does.
@@ -99,6 +104,12 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							{ serverId: heartbeat.serverId },
 							{
 								$set: {
+									// The builds it runs, for the staff list (server-builds.ts).
+									...heartbeatBuildFields(
+										heartbeat,
+										existing,
+										new Date(heartbeat.syncedAt)
+									),
 									connectAddress: heartbeat.connectAddress || null,
 									...crewHold(heartbeat, now),
 									label: heartbeat.label,

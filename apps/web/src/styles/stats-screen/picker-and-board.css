@@ -90,7 +90,7 @@
 
 	/* Both lists scroll inside a darker well, so the cut edge reads as a
 	 * window on the list and not as a clipped page. */
-	.sv-fixed :is(.sv-board, .sv-latest) .rn-rows {
+	.sv-fixed :is(.sv-board, .sv-latest, .sv-done) .rn-rows {
 		flex: 1;
 		gap: 6px;
 		align-content: start;

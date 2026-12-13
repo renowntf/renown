@@ -45,8 +45,9 @@
 		font-size: 26px;
 	}
 
-	/* Latest runs fill the rest of the height and scroll inside. */
-	.sv-fixed .sv-latest {
+	/* Latest runs and Completionists share the rest of the height and
+	 * scroll inside. */
+	.sv-fixed :is(.sv-latest, .sv-done) {
 		display: flex;
 		flex: 1;
 		flex-direction: column;
@@ -59,11 +60,11 @@
 
 	/* With no board beside it, the panel is as tall as its runs: filling the
 	 * frame would leave an empty plate under them. */
-	.sv-fixed:not(:has(> .sv-board)) .sv-latest {
+	.sv-fixed:not(:has(> .sv-board)) :is(.sv-latest, .sv-done) {
 		flex: none;
 	}
 
-	.sv-fixed .sv-latest > .rn-rule {
+	.sv-fixed :is(.sv-latest, .sv-done) > .rn-rule {
 		flex: none;
 		margin: 0 0 8px;
 		font-size: 20px;
@@ -105,6 +106,25 @@
 		margin-top: 3px;
 		font-size: 13px;
 		white-space: nowrap;
+	}
+
+	.sv-fixed .sv-done .rn-rows {
+		gap: 7px;
+	}
+
+	.sv-fixed .sv-done__row {
+		min-height: 46px;
+		padding: 5px 12px 4px;
+	}
+
+	.sv-fixed .sv-done__row .rn-row__name {
+		font-size: 17px;
+		white-space: nowrap;
+	}
+
+	.sv-fixed .sv-done__row :is(.rn-row__name, .rn-row__value) small {
+		margin-top: 3px;
+		font-size: 13px;
 	}
 
 	.sv-fixed .sv-run .rn-stars svg {

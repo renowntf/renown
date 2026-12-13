@@ -1,8 +1,11 @@
 import "@renown/env/web";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
 import { AOT_REDIRECTS } from "./src/lib/aot-addresses";
+import { dayVersion, isCommit, readBuildStamp } from "./src/lib/build-stamp";
 import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
 import {
 	COMMUNITY_REDIRECTS,
@@ -29,6 +32,26 @@ process.env.RENOWN_BUILD_ID ||= `${Date.now().toString(36)}${Math.random()
 	.slice(2, 8)}`;
 const BUILD_ID = process.env.RENOWN_BUILD_ID;
 
+/**
+ * The commit this build was made from, its version name and the time of the
+ * build, for the system menu's "Version · Build" line and /version.json
+ * (src/lib/build-id.ts). The commit is the one `git archive` wrote into
+ * build-stamp.txt, else RENOWN_BUILD_ID when that is a commit; a build from
+ * a checkout has none. The version is the commit's day in UTC, else the
+ * build's. Set once, like the build id, so every build worker reads the same.
+ */
+if (!process.env.RENOWN_BUILT_AT) {
+	const stampFile = join(process.cwd(), "build-stamp.txt");
+	const stamp = existsSync(stampFile)
+		? readBuildStamp(readFileSync(stampFile, "utf8"))
+		: null;
+	const builtAt = new Date();
+	const idCommit = isCommit(BUILD_ID) ? BUILD_ID : "";
+	process.env.RENOWN_BUILT_AT = builtAt.toISOString();
+	process.env.RENOWN_BUILD_COMMIT = stamp?.commit ?? idCommit;
+	process.env.RENOWN_BUILD_VERSION = dayVersion(stamp?.committedAt ?? builtAt);
+}
+
 const nextConfig: NextConfig = {
 	// Lower-memory settings for the Docker image build (infra/dokploy).
 	...imageBuildConfig(),
@@ -37,6 +60,9 @@ const nextConfig: NextConfig = {
 	// Inlined into the code at build time (src/lib/build-id.ts).
 	env: {
 		RENOWN_BUILD_ID: BUILD_ID,
+		RENOWN_BUILD_COMMIT: process.env.RENOWN_BUILD_COMMIT,
+		RENOWN_BUILD_VERSION: process.env.RENOWN_BUILD_VERSION,
+		RENOWN_BUILT_AT: process.env.RENOWN_BUILT_AT,
 		// "1": the kill switch, a worker that removes itself
 		// (infra/dokploy/README.md, "Caching").
 		RENOWN_SW_OFF: process.env.RENOWN_SW_OFF === "1" ? "1" : "",

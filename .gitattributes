@@ -11,3 +11,11 @@ apps/web/src/lib/tf-stage/** text eol=lf
 
 # The TF2 file list and its scripts: sha256sum and sh need LF on every checkout.
 tools/tf-assets/** text eol=lf
+
+# The commit a build was made from and its time ("<sha> <unix time>"):
+# `git archive`, which the deploys build from, fills these in, so the site's
+# version line and /version.json (apps/web/next.config.ts) and the game
+# plugin's !version (tools/plugin-build-stamp.ts) name their commit without
+# anyone typing it. A checkout keeps the placeholder: no commit.
+apps/web/build-stamp.txt export-subst
+tools/build-stamp.txt export-subst

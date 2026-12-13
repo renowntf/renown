@@ -157,6 +157,8 @@ void SyncRenownServerHeartbeat()
     AddRenownRunFields(payload);
     AddRenownServerPlace(payload);
     AddRenownThreatFields(payload);
+    // The plugin and AOT builds, for the staff list of server builds (version.inc).
+    AddRenownBuildFields(payload);
     g_HeartbeatSequence++;
     payload.SetInt("sequence", g_HeartbeatSequence);
 

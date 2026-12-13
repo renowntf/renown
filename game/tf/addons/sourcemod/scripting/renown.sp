@@ -63,6 +63,8 @@
 #include "renown/leaderboards.inc"
 #include "renown/tf_loadout.inc"
 #include "renown/heartbeat.inc"
+// !version: the Renown and AOT builds this server runs (version.inc).
+#include "renown/version.inc"
 #include "renown/sync.inc"
 #include "renown/sync_payload.inc"
 #include "renown/player_config.inc"
@@ -174,6 +176,9 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 {
     // Optional plugins may be missing; the natives they own are then unbound.
     MarkRenownTfLoadoutNativesOptional();
+    // AOT's own !version stays quiet while this library is loaded: Renown's
+    // answers for both (version.inc).
+    RegPluginLibrary("renown");
     return APLRes_Success;
 }
 
@@ -230,6 +235,7 @@ public void OnPluginStart()
     InitRenownGauntlet();
     InitRenownHeads();
     InitRenownLastRobots();
+    InitRenownVersion();
 #if defined RENOWN_TESTS
     InitRenownTests();
     InitRenownInvasionTests();

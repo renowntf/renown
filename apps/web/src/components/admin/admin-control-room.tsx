@@ -19,6 +19,7 @@ import {
 import { AdminEnlistments } from "@/components/admin/admin-enlistments";
 import { ADMIN_SECTION_IDS, AdminNav } from "@/components/admin/admin-nav";
 import { AdminSeason } from "@/components/admin/admin-season";
+import { AdminServerBuilds } from "@/components/admin/admin-server-builds";
 import { AdminServerCap } from "@/components/admin/admin-server-cap";
 import { NavSection } from "@/components/nav/scroll-section-nav";
 import { AdminAnnouncements } from "@/components/notifications/admin-announcements";
@@ -146,6 +147,7 @@ export function AdminControlRoom({
 			</NavSection>
 			<NavSection id={ids.servers}>
 				<AdminServerCap />
+				<AdminServerBuilds />
 			</NavSection>
 			<NavSection id={ids.notices}>
 				<AdminAnnouncements />

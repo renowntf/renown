@@ -8,8 +8,9 @@
 #       SourceMod 1.12's spcomp builds every plugin tools/compile-sourcemod.ps1
 #       builds (the release build, into game/tf/addons/sourcemod/plugins), then
 #       the test builds tools/plugin-test.ts makes (RENOWN_TESTS=1, the
-#       self-test build and tests/renown_aot_selftest.sp). Any compile error
-#       fails the run; every warning is printed.
+#       self-test build and tests/renown_aot_selftest.sp). The release build
+#       carries the build stamp of tools/plugin-build-stamp.ts (needs bun).
+#       Any compile error fails the run; every warning is printed.
 #
 #   bash tools/plugin-linux.sh test [tools/plugin-test.ts options]
 #       Needs `bun install` first (the fixtures read packages/game-data).
@@ -144,7 +145,8 @@ run_spcomp() {
 }
 
 compile_all() {
-	local sm aot navmesh work
+	local sm aot navmesh work stamp
+	command -v bun >/dev/null || die "the compile needs bun (tools/plugin-build-stamp.ts)"
 	sm=$(sourcemod_tree)
 	SPCOMP=$(spcomp_in "$sm")
 	aot=$(aot_checkout)
@@ -154,12 +156,21 @@ compile_all() {
 	mkdir -p "$PLUGINS"
 	local stock=$sm/addons/sourcemod/scripting/include
 	local aot_scripting=$aot/addons/sourcemod/scripting
-	local release_includes=(-i "$stock" -i "$SCRIPTING/include" -i "$aot_scripting/include" -i "$SCRIPTING"
+	# The build stamp !version and the heartbeat report (renown/version.inc),
+	# in a folder of its own; the test builds below compile without it.
+	# aot.sp gets its own: the pinned commit and its day (aot/version.inc).
+	stamp=$(mktemp -d)
+	bun "$ROOT/tools/plugin-build-stamp.ts" "$stamp" "$aot" >/dev/null
+	local aot_defines=()
+	mapfile -t aot_defines < "$stamp/aot-defines.txt"
+	local release_includes=(-i "$stamp" -i "$stock" -i "$SCRIPTING/include" -i "$aot_scripting/include" -i "$SCRIPTING"
 		-i "$SCRIPTING/third_party/trails-chroma/include" -i "$SCRIPTING/third_party/dropweapon" -i "$navmesh/include")
-	local name source
+	local name source defines
 	# The release build, the list and order of tools/compile-sourcemod.ps1.
 	while read -r name source; do
-		run_spcomp "$name" "$ROOT" "${release_includes[@]}" -O2 -o "$PLUGINS/$name" "$source"
+		defines=()
+		[ "$name" != aot.smx ] || defines=("${aot_defines[@]}")
+		run_spcomp "$name" "$ROOT" "${release_includes[@]}" "${defines[@]}" -O2 -o "$PLUGINS/$name" "$source"
 	done <<-LIST
 		aot.smx $aot_scripting/aot.sp
 		renown.smx $SCRIPTING/renown.sp
@@ -185,7 +196,7 @@ compile_all() {
 		RENOWN_ROBOT_TEST=1 RENOWN_ESCORT_TEST=1 -o "$work/renown-selftest.smx"
 	run_spcomp "tests/renown_aot_selftest.sp" "$SCRIPTING" tests/renown_aot_selftest.sp "${test_includes[@]}" \
 		-o "$work/renown_aot_selftest.smx"
-	rm -rf "$work"
+	rm -rf "$work" "$stamp"
 	if [ "$COMPILE_FAILED" -ne 0 ]; then
 		say "compile: $COMPILE_FAILED build(s) failed"
 		exit 1
