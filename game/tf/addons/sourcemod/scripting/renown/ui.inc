@@ -11,6 +11,7 @@
 void RegisterRenownCommands()
 {
     RegConsoleCmd("sm_renown", CommandRenownMenu, "Open the Renown menu");
+    RegConsoleCmd("sm_guide", CommandRenownGuide, "Open the Renown guide: commands, Spell Shards, tokens and spells");
     RegConsoleCmd("sm_renown_portal", CommandRenownPortal, "Open the Renown web portal in the MOTD");
     RegConsoleCmd("sm_renown_stats", CommandRenownStats, "Show server-side Renown statistics");
     RegConsoleCmd("sm_renown_craft", CommandCraftToken, "Craft a tiered class or weapon token");

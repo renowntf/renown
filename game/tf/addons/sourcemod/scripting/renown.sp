@@ -78,6 +78,7 @@
 #include "renown/run_objective.inc"
 #include "renown/run_outcome.inc"
 #include "renown/raid.inc"
+#include "renown/last_robots.inc"
 #include "renown/robots.inc"
 // Weapon mastery: the roster's item indexes (generated) and the counts.
 #include "renown/weapons_table.inc"
@@ -228,6 +229,7 @@ public void OnPluginStart()
     InitRenownChaos();
     InitRenownGauntlet();
     InitRenownHeads();
+    InitRenownLastRobots();
 #if defined RENOWN_TESTS
     InitRenownTests();
     InitRenownInvasionTests();
@@ -368,6 +370,7 @@ public void OnClientDisconnect(int client)
     g_RenownX10Applied[client] = false;
     ResetRenownInboundClient(client);
     ResetRenownAutoReadyClient(client);
+    ResetRenownLastRobotsClient(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);
     RenownInvasionClientDisconnect(client);

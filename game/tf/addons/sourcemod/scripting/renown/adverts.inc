@@ -57,7 +57,7 @@ float g_AdvertQuietUntil;
 char g_RenownDefaultAdverts[][] =
 {
     "Host your own TF2 server: {cmd}{alchemy}{reset}",
-    "{cmd}!renown{reset} for your career and contracts",
+    "{cmd}!renown{reset} for your career, {cmd}!guide{reset} for how it all works",
     "Every credit you pick up is XP",
     "{cmd}!rank{reset} shows your place on the boards",
 };

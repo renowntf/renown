@@ -5,7 +5,8 @@
 
 // The !renown menu, named as on renown.tf: Live match (the /live page),
 // My stats (Stats > My stats), Contracts, Free armory (the Store's Spells
-// shelf says "Buy in game: !renown > Free armory") and Open renown.tf.
+// shelf says "Buy in game: !renown > Free armory"), How it works (the
+// in-game guide, also !guide) and Open renown.tf.
 // Every screen is rebuilt from live state when it opens,
 // every select handler re-checks the player and the balance before acting,
 // and every action goes through the same function as its console command.
@@ -33,7 +34,10 @@ void ShowRenownMainMenu(int client)
     menu.AddItem("tokens", "Tokens");
     menu.AddItem("spells", "Spells");
     menu.AddItem("armory", "Free armory");
+    menu.AddItem("help", "How it works");
     menu.AddItem("portal", "Open renown.tf");
+    // Up to 9 items: keep them on one page, with Exit on 0.
+    menu.Pagination = MENU_NO_PAGINATION;
     menu.ExitButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -81,6 +85,10 @@ public int RenownMainMenuHandler(Menu menu, MenuAction action, int client, int i
     else if (StrEqual(info, "armory"))
     {
         ShowRenownArmoryMenu(client, 0);
+    }
+    else if (StrEqual(info, "help"))
+    {
+        ShowRenownHelpMenu(client);
     }
     else if (StrEqual(info, "portal"))
     {
@@ -297,3 +305,4 @@ void ShowRenownRecordPanel(int client)
 #include "renown/menu_tokens.inc"
 
 #include "renown/menu_shop.inc"
+#include "renown/menu_help.inc"

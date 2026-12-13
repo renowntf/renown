@@ -45,6 +45,36 @@ void HideRenownWorldAnnotation(int client, int id)
     annotation.Cancel();
 }
 
+// Like ShowRenownWorldAnnotation, but the marker moves with an entity, as
+// TF2 does for its training hints.
+void ShowRenownEntityAnnotation(int client, int id, int entity, const char[] text, float lifetime)
+{
+    if (entity <= 0 || !IsValidEntity(entity))
+    {
+        return;
+    }
+    float origin[3];
+    GetEntPropVector(entity, Prop_Send, "m_vecOrigin", origin);
+    Event annotation = CreateEvent("show_annotation", true);
+    if (annotation == null)
+    {
+        return;
+    }
+    annotation.SetFloat("worldPosX", origin[0]);
+    annotation.SetFloat("worldPosY", origin[1]);
+    annotation.SetFloat("worldPosZ", origin[2]);
+    annotation.SetInt("follow_entindex", entity);
+    annotation.SetInt("id", id);
+    annotation.SetString("text", text);
+    annotation.SetFloat("lifetime", lifetime);
+    annotation.SetInt("visibilityBitfield", -1);
+    annotation.SetBool("show_distance", true);
+    annotation.SetBool("show_effect", false);
+    annotation.SetString("play_sound", RENOWN_SOUND_SILENT);
+    annotation.FireToClient(client);
+    annotation.Cancel();
+}
+
 // A client that can see annotations: a real player, on any team.
 bool IsRenownAnnotationViewer(int client)
 {
