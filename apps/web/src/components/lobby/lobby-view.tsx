@@ -34,16 +34,21 @@ import { soloMerc } from "./lobby-data";
 import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
 import { OrderDock } from "./order-dock";
+import { wayToExpeditions } from "./surge-lines";
+import { SurgeFlag, SurgeTicket } from "./surge-ticket";
 import { TauntBar } from "./taunt-bar";
 import { TauntShop } from "./taunt-shop";
 import { TodaySeason } from "./today-season";
 import { useLobbyLook } from "./use-lobby-look";
 import { useOrderDock } from "./use-order-dock";
+import { useSurges } from "./use-surges";
 import { useTauntShop } from "./use-taunt-shop";
 
 import "../../styles/lobby.css";
 import "../../styles/lobby-sheet.css";
 import "../../styles/lobby-dock.css";
+import "../../styles/lobby-surge.css";
+import "../../styles/lobby-surge-fit.css";
 import "../../styles/lobby-today.css";
 import "../../styles/lobby-taunts.css";
 
@@ -116,6 +121,9 @@ export function LobbyView({
 	}, [closeDock]);
 	const closeOrders = useCallback(() => setOrdersOpen(false), []);
 	const look = useLobbyLook();
+	// The Double XP Rush or Overcharge Storm on every server, on now or next:
+	// a ticket on the order sheet, and a flag on a phone's closed bar.
+	const surges = useSurges();
 	const lobbyRef = useRef<HTMLDivElement>(null);
 	const selected =
 		playlists.find((state) => state.playlist.id === selectedId) ?? playlists[0];
@@ -148,6 +156,15 @@ export function LobbyView({
 	const squad =
 		partyOn && party.status ? partyLineup(party.status).mercs : [soloMerc(you)];
 	const myClass = squad.find((merc) => merc.key === myKey)?.classId ?? null;
+	// A Storm counts in Expeditions only: from another playlist's sheet its
+	// ticket opens theirs, unless a queue or a match holds the sheet.
+	const toExpeditions = wayToExpeditions(
+		playlists.map((state) => state.playlist.id),
+		selected.playlist.id,
+		Boolean(queue || live),
+		onSelectPlaylist
+	);
+	const shownSurges = closed ? null : surges;
 	const art = findArt("lobby", look.lobby);
 
 	return (
@@ -203,6 +220,7 @@ export function LobbyView({
 
 			<OrderDock
 				dock={dock}
+				flag={<SurgeFlag surges={shownSurges} />}
 				list={entry ? selected.playlist.label : null}
 				mission={entry?.mapLabel ?? selected.playlist.label}
 				now={now}
@@ -215,6 +233,12 @@ export function LobbyView({
 					closed={closed}
 					connecting={connecting}
 					entry={entry}
+					event={
+						<SurgeTicket
+							onOpenExpeditions={toExpeditions}
+							surges={shownSurges}
+						/>
+					}
 					gate={gate}
 					key={`${selected.playlist.id}:${entry?.id ?? ""}`}
 					live={live}

@@ -2,7 +2,8 @@
 
 // The order sheet: the paper slip for the chosen mission, with the one green
 // Play button, on the home lobby (lobby-view.tsx): the mission, its facts and
-// Play. "All missions" opens the mission picker over the lobby.
+// Play. "All missions" opens the mission picker over the lobby. The surge
+// event on every server (lobby/surge-ticket.tsx) is clipped over the button.
 
 import type {
 	ActivityServer,
@@ -19,6 +20,7 @@ import {
 	workshopItemUrl,
 } from "@renown/game-data";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import type { EnlistmentState } from "../enlistment";
 import { clearedBefore } from "../mission-progress";
 import {
@@ -50,6 +52,7 @@ export function OrderSheet({
 	closed,
 	connecting,
 	entry,
+	event = null,
 	gate,
 	live = null,
 	now,
@@ -72,6 +75,8 @@ export function OrderSheet({
 	closed: boolean;
 	connecting: string | null;
 	entry: PlaylistEntry | null;
+	/** The surge event's ticket (lobby/surge-ticket.tsx), over the button. */
+	event?: ReactNode;
 	gate: EnlistmentState;
 	/** The match the merc is in now: it stands where Find a game was. */
 	live?: LiveMatch | null;
@@ -222,6 +227,8 @@ export function OrderSheet({
 					))}
 				</ul>
 			) : null}
+
+			{event}
 
 			{/* A drop-in playlist (free-for-all Expeditions): its live servers,
 			    each with Join now (expedition-servers.tsx). */}

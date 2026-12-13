@@ -1,0 +1,372 @@
+/* The surge event on the lobby's order sheet (components/lobby/
+ * surge-ticket.tsx): a ticket clipped over the green button. Lit while a
+ * Double XP Rush (gold) or an Overcharge Storm (blue) runs, with a fuse that
+ * burns down; a dark stand-by ticket before, counting to the next one. On a
+ * phone the closed bar wears it as a flag (.sg-flag). */
+
+.sg {
+	--sg-face: linear-gradient(#3d362f, #2a2522);
+	--sg-ink: var(--rn-cream);
+	--sg-soft: #b9ae99;
+	--sg-stub: var(--rn-fill-gold);
+	--sg-stub-ink: var(--rn-ink);
+	--sg-clock: var(--rn-gold);
+	--sg-hole: var(--rn-paper);
+	display: block;
+	container: sg / inline-size;
+	filter: drop-shadow(0 3px 0 rgba(42, 30, 14, 0.45));
+}
+
+.sg[data-kind="overcharge"] {
+	--sg-stub: linear-gradient(160deg, #7fa7c1, #3d6077);
+	--sg-stub-ink: #f4f8fa;
+	--sg-clock: #a9cde3;
+}
+
+/* Lit: the Rush is Australium, the Storm is BLU. */
+.sg[data-state="on"] {
+	--sg-face: var(--rn-foil-gold);
+	--sg-ink: var(--rn-ink);
+	--sg-soft: #5c4410;
+	--sg-stub: linear-gradient(#352f2a, #221e1b);
+	--sg-stub-ink: #f6d264;
+	--sg-clock: var(--rn-ink);
+	rotate: -0.7deg;
+}
+
+.sg[data-state="on"][data-kind="overcharge"] {
+	--sg-face: linear-gradient(160deg, #7ea5bf, #3f6680 58%, #2f5067);
+	--sg-ink: #f6f1e0;
+	--sg-soft: #d3e3ec;
+	--sg-stub: linear-gradient(#1f3442, #14232d);
+	--sg-stub-ink: #f6f1e0;
+	--sg-clock: #fff6da;
+}
+
+/* The ticket: a bite out of each end, and a row of punched holes between
+ * the stub and the rest. */
+.sg__ticket {
+	position: relative;
+	display: grid;
+	grid-template-columns: 50px minmax(0, 1fr);
+	column-gap: 11px;
+	align-items: center;
+	padding: 0 13px 0 0;
+	color: var(--sg-ink);
+	background: var(--sg-face);
+	border-radius: 7px;
+	mask:
+		radial-gradient(circle 6px at 0 50%, #0000 96%, #000),
+		radial-gradient(circle 6px at 100% 50%, #0000 96%, #000);
+	mask-composite: intersect;
+}
+
+.sg[data-state="on"] .sg__ticket {
+	grid-template-columns: 58px minmax(0, 1fr);
+}
+
+.sg__stub {
+	position: relative;
+	display: grid;
+	grid-row: 1 / span 2;
+	place-content: center;
+	align-self: stretch;
+	justify-items: center;
+	padding-left: 5px;
+	font-family: var(--rn-display);
+	line-height: 0.86;
+	color: var(--sg-stub-ink);
+	text-transform: uppercase;
+	background: var(--sg-stub);
+}
+
+.sg__stub::after {
+	position: absolute;
+	top: 0;
+	right: -2px;
+	bottom: 0;
+	width: 4px;
+	content: "";
+	background:
+		radial-gradient(circle, var(--sg-hole) 1.4px, #0000 1.9px) 0 1px / 4px 7px
+		repeat-y;
+}
+
+.sg__stub b {
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.sg__stub small {
+	font-size: 12px;
+	letter-spacing: 0.04em;
+}
+
+.sg[data-state="on"] .sg__stub b {
+	font-size: 30px;
+}
+
+.sg[data-state="on"] .sg__stub small {
+	font-size: 16px;
+}
+
+.sg-storm {
+	display: block;
+	width: 30px;
+	height: 30px;
+}
+
+.sg[data-state="on"] .sg-storm {
+	width: 42px;
+	height: 42px;
+}
+
+.sg-storm__cloud {
+	fill: currentColor;
+}
+
+.sg-storm__bolt {
+	fill: #f6d264;
+	stroke: #1a2a35;
+	stroke-width: 1.6;
+	stroke-linejoin: round;
+	paint-order: stroke;
+}
+
+.sg__body {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 2px;
+	min-width: 0;
+	padding: 8px 0 6px;
+}
+
+.sg[data-state="on"] .sg__body {
+	gap: 3px;
+	padding: 9px 0 14px;
+}
+
+/* The top line: what it is and where, and the clock at its end. */
+.sg__top {
+	display: flex;
+	gap: 6px;
+	align-items: baseline;
+	font-family: var(--rn-label);
+	font-size: clamp(11px, 3.78cqi, 13px);
+	line-height: 1;
+	color: var(--sg-soft);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.sg__top .sg__where {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.sg__where::before {
+	margin-right: 6px;
+	content: "/";
+	opacity: 0.6;
+}
+
+.sg__gives .sg__where {
+	margin-left: 6px;
+	color: var(--sg-ink);
+	white-space: nowrap;
+}
+
+.sg__lamp {
+	display: none;
+}
+
+.sg[data-state="on"] .sg__top {
+	font-size: 14px;
+}
+
+.sg[data-state="on"] .sg__state {
+	color: var(--sg-ink);
+}
+
+.sg[data-state="on"] .sg__lamp {
+	display: block;
+	flex: none;
+	align-self: center;
+	width: 9px;
+	height: 9px;
+	margin: -3px 0 0;
+	background: var(--rn-red);
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px rgba(255, 246, 218, 0.8);
+}
+
+.sg__clock {
+	display: inline-flex;
+	flex: none;
+	gap: 4px;
+	align-items: baseline;
+	margin-left: auto;
+}
+
+.sg__clock b {
+	font-family: var(--rn-display);
+	font-size: clamp(16px, 5.5cqi, 19px);
+	font-weight: 400;
+	color: var(--sg-clock);
+}
+
+.sg[data-long] .sg__clock b {
+	font-size: clamp(13px, 4.4cqi, 15px);
+}
+
+.sg[data-state="on"] .sg__clock b {
+	font-size: 25px;
+}
+
+.sg__clock small {
+	font-size: inherit;
+}
+
+.sg-digit {
+	display: inline-block;
+	width: 0.56em;
+	text-align: center;
+}
+
+.sg__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: clamp(15px, 5.5cqi, 19px);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.sg[data-state="on"] .sg__title {
+	font-size: clamp(16px, 6.4cqi, 23px);
+}
+
+.sg__gives {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.05;
+	color: var(--sg-soft);
+	text-transform: uppercase;
+}
+
+/* The fuse: what is left of the event, along the ticket's foot. */
+.sg__fuse {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 6px;
+	background: rgba(26, 20, 12, 0.28);
+}
+
+.sg__fuse::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	background: var(--rn-red);
+	transform: scaleX(var(--sg-left, 1));
+	transform-origin: left;
+	transition: transform 1s linear;
+}
+
+.sg[data-kind="overcharge"] .sg__fuse::after {
+	background: #f6d264;
+}
+
+/* The way to Expeditions, on a Storm's ticket seen from another playlist. */
+.sg__go {
+	display: inline-flex;
+	grid-column: 2 / -1;
+	gap: 6px;
+	align-items: center;
+	justify-self: start;
+	padding: 6px 9px 4px;
+	margin: -7px 0 15px;
+	font-family: var(--rn-display);
+	font-size: clamp(11.5px, 4.2cqi, 14px);
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: var(--rn-fill-tan-flat);
+	border: 0;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		var(--rn-drop-2-45);
+}
+
+.sg__go:hover {
+	filter: brightness(1.06);
+}
+
+.sg__go:active {
+	translate: 0 1px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.sg[data-state="on"] .sg__lamp {
+		animation: sg-lamp 1.2s steps(2, jump-none) infinite;
+	}
+
+	/* A band of light crosses the lit ticket now and then. */
+	.sg[data-state="on"] .sg__ticket::after {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		content: "";
+		background: linear-gradient(
+			105deg,
+			#0000 42%,
+			rgba(255, 255, 255, 0.34) 50%,
+			#0000 58%
+		);
+		background-size: 300% 100%;
+		animation: sg-sheen 5s ease-in-out infinite;
+	}
+
+	.sg[data-state="on"] .sg-storm__bolt {
+		animation: sg-bolt 2.6s steps(1) infinite;
+	}
+
+	@keyframes sg-lamp {
+		50% {
+			opacity: 0.25;
+		}
+	}
+
+	@keyframes sg-sheen {
+		0%,
+		55% {
+			background-position: 120% 0;
+		}
+
+		100% {
+			background-position: -60% 0;
+		}
+	}
+
+	@keyframes sg-bolt {
+		0%,
+		8%,
+		14% {
+			fill: #fffbe6;
+		}
+
+		4%,
+		11%,
+		20%,
+		100% {
+			fill: #f6d264;
+		}
+	}
+}

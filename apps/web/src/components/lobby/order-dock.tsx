@@ -6,7 +6,8 @@
 // either way, so the squad never moves. Wider screens show the sheet as it
 // is and never see the bar. While the party is in the queue, the ticket's
 // top line is the queue clock in place of the playlist name
-// (order-dock-rules.ts). The behaviour is use-order-dock.ts.
+// (order-dock-rules.ts). The behaviour is use-order-dock.ts. A surge event
+// on now, or within the hour, flags the closed bar (surge-ticket.tsx).
 
 import type { PartyQueue } from "@renown/game-data";
 import type { ReactNode } from "react";
@@ -21,6 +22,7 @@ import { DOCK_SHEET_ID, type OrderDock as Dock } from "./use-order-dock";
 export function OrderDock({
 	children,
 	dock,
+	flag = null,
 	list,
 	mission,
 	now,
@@ -29,6 +31,8 @@ export function OrderDock({
 	/** The order sheet (portal/order-sheet.tsx, compact). */
 	children: ReactNode;
 	dock: Dock;
+	/** The surge event's flag on the closed bar (surge-ticket.tsx). */
+	flag?: ReactNode;
 	/** The playlist over the mission, "Missions"; null when the ticket
 	 *  names the playlist itself. */
 	list: string | null;
@@ -65,6 +69,7 @@ export function OrderDock({
 				type="button"
 			>
 				<span aria-hidden="true" className="lb-dock__grip" />
+				{flag}
 				<TicketTop top={top} />
 				<b className="lb-dock__mission">{mission}</b>
 				<span className="lb-dock__more">

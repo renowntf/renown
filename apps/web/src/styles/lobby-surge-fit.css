@@ -1,0 +1,161 @@
+/* The surge ticket (lobby-surge.css) where the order sheet is short of
+ * room: narrow sheets, short windows, the bar under the lobby, the queue.
+ * And a phone, where the closed bar wears the event as a flag (.sg-flag). */
+
+/* ---------- Where the sheet is short of room ---------- */
+
+/* A narrow sheet: a Storm's stand-by ticket keeps where it counts and its
+ * clock, and the narrowest phone's lit ticket a smaller stub. */
+@container sg (max-width: 330px) {
+	.sg[data-kind="overcharge"][data-state="next"] .sg__state,
+	.sg[data-kind="overcharge"][data-state="next"] .sg__top .sg__where::before {
+		display: none;
+	}
+}
+
+@container sg (max-width: 290px) {
+	.sg[data-state="on"] .sg__ticket {
+		grid-template-columns: 46px minmax(0, 1fr);
+	}
+
+	.sg[data-state="on"] .sg__stub b {
+		font-size: 24px;
+	}
+
+	.sg[data-state="on"] .sg__stub small {
+		font-size: 13px;
+	}
+
+	.sg[data-state="on"] .sg-storm {
+		width: 32px;
+		height: 32px;
+	}
+}
+
+/* A short window keeps the mission and Play (lobby-sheet.css): the lit
+ * ticket drops its last line. */
+@media (min-width: 761px) and (max-height: 820px) {
+	.sg__gives {
+		display: none;
+	}
+}
+
+/* Beside the lobby the ticket takes its room from the photograph where the
+ * window is not tall, so Play stays where it was. */
+@media (min-width: 1181px) and (max-height: 1040px) {
+	.pl-sheet.is-compact:has(.sg) .pl-sheet__photo {
+		height: clamp(104px, 12vh, 176px);
+	}
+}
+
+/* The sheet as a bar under the lobby (lobby-sheet.css): one row, the way to
+ * Expeditions at its end. */
+@media (min-width: 761px) and (max-width: 1180px) {
+	.sg[data-state="on"] {
+		rotate: -0.25deg;
+	}
+
+	.sg__ticket:has(.sg__go) {
+		grid-template-columns: 58px minmax(0, 1fr) auto;
+	}
+
+	.sg__gives {
+		display: none;
+	}
+
+	.sg__go {
+		grid-row: 1;
+		grid-column: 3;
+		margin: 0 0 6px;
+	}
+}
+
+/* In the queue the sheet is the queue: the last line goes there too. */
+.pl-sheet.is-compact:has(.pt-stage) .sg__gives {
+	display: none;
+}
+
+/* ---------- A phone: the flag on the closed bar ---------- */
+
+.sg-flag {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.sg-flag {
+		position: absolute;
+		top: -13px;
+		left: 8px;
+		z-index: 1;
+		display: block;
+		padding: 5px 13px 3px;
+		font-family: var(--rn-display);
+		font-size: 14px;
+		line-height: 1;
+		color: var(--rn-cream);
+		text-transform: uppercase;
+		white-space: nowrap;
+		background: linear-gradient(#3d362f, #2a2522);
+		clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+		rotate: -2deg;
+	}
+
+	.sg-flag > span:first-child {
+		display: flex;
+		gap: 5px;
+		align-items: center;
+	}
+
+	.sg-flag i {
+		font-family: var(--rn-label);
+		font-style: normal;
+		opacity: 0.8;
+	}
+
+	.sg-flag b {
+		font-weight: 400;
+	}
+
+	.sg-flag .sg-storm {
+		width: 15px;
+		height: 15px;
+		margin: -3px -1px 0 -2px;
+	}
+
+	.sg-flag[data-state="next"][data-kind="double_xp"] {
+		color: #f6d264;
+	}
+
+	.sg-flag[data-state="next"][data-kind="overcharge"] {
+		color: #b7d6e8;
+	}
+
+	.sg-flag[data-state="on"] {
+		color: var(--rn-ink);
+		background: var(--rn-fill-gold);
+	}
+
+	.sg-flag[data-state="on"][data-kind="overcharge"] {
+		color: #f6f1e0;
+		background: linear-gradient(160deg, #7ea5bf, #2f5067);
+	}
+
+	/* Open, the sheet shows the whole ticket. */
+	.lb[data-sheet="true"] .sg-flag {
+		display: none;
+	}
+
+	.lb-dock:has(.sg-flag) {
+		position: relative;
+	}
+
+	/* Open, the ticket stands right under the playlist's name: the sheet
+	 * scrolls inside itself there, and the green button keeps its foot. */
+	.lb[data-sheet="true"] .pl-sheet.is-compact > .pl-sheet__head {
+		order: -2;
+	}
+
+	.lb[data-sheet="true"] .pl-sheet.is-compact > .sg {
+		order: -1;
+	}
+}

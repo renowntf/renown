@@ -17,6 +17,8 @@
 //   MOCK_BIRTHDAY=today|opened|soon|unset|closed  see tools/dev-mock-birthday.ts
 //   MOCK_DUTY=open|done|new|closed                see tools/dev-mock-daily-duty.ts
 //   MOCK_ROTATION=open|live|spent|done|closed     see tools/dev-mock-rotation.ts
+//   MOCK_SURGE=next|on|storm|storm-next|none|closed
+//                                                 see tools/dev-mock-surges.ts
 //   MOCK_COMMUNITY=live|defeated|upcoming|closed  see tools/dev-mock-community-goals.ts
 //   MOCK_COSMETICS=closed                         see tools/dev-mock-cosmetics.ts
 //   MOCK_LOADOUT=private|closed                   see tools/dev-mock-loadout.ts
@@ -71,6 +73,7 @@ import { handleMockSeasonPass } from "./dev-mock-season-pass";
 import { handleMockShowcase } from "./dev-mock-showcase";
 import { handleMockStats } from "./dev-mock-stats";
 import { handleMockStreakRewards } from "./dev-mock-streak-rewards";
+import { handleMockSurges } from "./dev-mock-surges";
 import { handleMockTimer } from "./dev-mock-timer";
 import { handleMockTrades, mockTradeUser } from "./dev-mock-trades";
 import { handleMockWeapons } from "./dev-mock-weapons";
@@ -105,6 +108,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockPostMatch,
 	handleMockStreakRewards,
 	handleMockDailyDuty,
+	handleMockSurges,
 	handleMockSeasonPass,
 	handleMockCommunityGoals,
 	handleMockRotation,
