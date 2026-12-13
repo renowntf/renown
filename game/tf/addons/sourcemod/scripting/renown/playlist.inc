@@ -254,6 +254,9 @@ void RenownPlaylistConfigsExecuted()
 
 #include "renown/playlist_lookups.inc"
 
+// The server browser's tags and Game column, named from the playlists.
+#include "renown/server_browser.inc"
+
 #include "renown/playlist_api.inc"
 
 #include "renown/playlist_api_parse.inc"

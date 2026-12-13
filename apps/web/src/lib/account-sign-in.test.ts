@@ -52,7 +52,14 @@ describe("the answer after connecting Steam", () => {
 		for (const outcome of ["connected", "joined", "already"]) {
 			expect(steamOutcomeNote(outcome)?.good).toBe(true);
 		}
-		for (const outcome of ["other-steam", "taken", "signin"]) {
+		for (const outcome of [
+			"other-steam",
+			"taken",
+			"signin",
+			"expired",
+			"failed",
+			"unreachable",
+		]) {
 			expect(steamOutcomeNote(outcome)?.good).toBe(false);
 		}
 	});
