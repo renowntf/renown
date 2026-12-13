@@ -177,16 +177,15 @@ export const dequeuePlayers = (
 		const { orders } = runtime;
 		const now = yield* Clock.currentTimeMillis;
 		let left = false;
+		// Before any ticket goes, so the party still waits on the match.
+		if (by && steamIds.includes(by)) {
+			yield* noteDecline(
+				runtime,
+				yield* runtime.tickets((collection) => collection.findOne({ _id: by })),
+				now
+			);
+		}
 		for (const steamId of steamIds) {
-			if (steamId === by) {
-				yield* noteDecline(
-					runtime,
-					yield* runtime.tickets((collection) =>
-						collection.findOne({ _id: steamId })
-					),
-					now
-				);
-			}
 			const deleted = yield* runtime.tickets((collection) =>
 				collection.deleteOne({ _id: steamId })
 			);

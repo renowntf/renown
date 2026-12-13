@@ -270,7 +270,9 @@ Renown follows the leaver rules of other team games (Dota 2's reconnect timer, O
 | Left a run | The reconnect grace ran out, mid-run. Counted once per run. |
 | Went AFK | Still in spectator when the grace ran out. |
 | Missed a match | The queue held a slot for the merc and they never joined, while the server kept reporting and had room. A server that went quiet or filled up is not the merc's fault. |
-| Left a found match | Cancelled the queue after the match was ready (like failing to accept). Leaving while the queue still searches costs nothing. |
+| Left a found match | Cancelled the queue more than 10 seconds after the match was ready (like failing to accept). Leaving while the queue still searches, or within 10 seconds of the match being found, costs nothing. |
+
+**What never counts.** Nothing counts when nobody else was let down: leaving a run with no other merc on the server, or missing or leaving a match whose server had nobody on it and no other merc (a party member or anyone else the queue sent) matched to it. Admins never get offences or cooldowns.
 
 <Facts facts={[["1st offence", "Warning"], ["2nd", "5 min"], ["3rd", "15 min"], ["4th", "60 min"], ["5th and on", "240 min"]]} />
 

@@ -8,6 +8,11 @@
 // - Three things count: leaving a run mid-way (the grace ran out), not
 //   joining a match the queue held a slot for (no-show), and leaving the queue
 //   once a match was ready (declined, like failing to accept a match).
+// - Nothing counts when nobody else was let down: a run left with no other
+//   merc on the server, or a match missed or left with no other merc on its
+//   server and no party waiting on it. Leaving the queue within
+//   DECLINE_GRACE_MS of the match being found is a slip, not a decline.
+//   Admins never get offences or cooldowns.
 // - The first offence in 24 hours is a warning. Each one after it closes the
 //   queue for longer, from that offence on. Offences age out after 24 hours.
 // - A party cannot queue while one of its mercs is in a cooldown.
@@ -20,6 +25,9 @@ export type ConductOffence = "left" | "afk" | "no_show" | "declined";
 
 /** Offences count for this long. */
 export const CONDUCT_WINDOW_MS = 86_400_000;
+
+/** Leaving the queue this soon after the match was found costs nothing. */
+export const DECLINE_GRACE_MS = 10_000;
 
 /**
  * Minutes the queue stays closed after the nth offence of the window, from

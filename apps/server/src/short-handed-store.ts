@@ -1,7 +1,13 @@
 import type { SeatOpenReason } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import { recordOffence, type StoredLeaver } from "./conduct-store";
+import {
+	emptyLeaver,
+	LEAVERS,
+	mercsOnServer,
+	recordOffence,
+	type StoredLeaver,
+} from "./conduct-store";
 import type { StoredServerHeartbeat } from "./domain";
 
 // Short-handed runs (game-data short-handed.ts): the run a game server is in,
@@ -10,7 +16,9 @@ import type { StoredServerHeartbeat } from "./domain";
 // A game server reports a leave once the merc's reconnect grace ran out, or
 // at once when AFK detection moved them to spectator. One run counts once
 // per merc, so a report sent twice, or a merc who leaves the same run again,
-// adds nothing. What a leave costs is in conduct-store.ts.
+// adds nothing. A merc who leaves a server with no other merc on it let
+// nobody down, and that costs nothing. What a leave costs is in
+// conduct-store.ts.
 
 /** One leave as a game server reports it. */
 export interface LeaveReport {
@@ -49,14 +57,28 @@ export function heartbeatRunFields(heartbeat: {
 
 /**
  * Counts a leave. Answers whether it counted (false for a run already
- * counted) and the merc's record after it.
+ * counted, or one nobody else was on) and the merc's record after it.
  */
-export function recordLeave(
+export async function recordLeave(
 	db: Db,
 	report: LeaveReport,
 	now: number
 ): Promise<{ counted: boolean; leaver: StoredLeaver }> {
-	return recordOffence(
+	// The server reports the leave once the merc is gone or in spectator, so
+	// the mercs on its teams are the others.
+	const heartbeat = await db
+		.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+		.findOne({ serverId: report.serverId });
+	if (mercsOnServer(heartbeat, now) === 0) {
+		const before = await db
+			.collection<StoredLeaver>(LEAVERS)
+			.findOne({ _id: report.steamId });
+		return {
+			counted: false,
+			leaver: before ?? emptyLeaver(report.steamId, now),
+		};
+	}
+	return await recordOffence(
 		db,
 		{
 			key: `${report.serverId}:${report.runId}`,

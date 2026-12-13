@@ -1,8 +1,9 @@
-import type { QueueConduct } from "@renown/game-data";
+import { DECLINE_GRACE_MS, type QueueConduct } from "@renown/game-data";
 import { Effect } from "effect";
 
 import {
 	conductQueueRefusal,
+	mercsOnServer,
 	readConduct,
 	recordOffence,
 } from "../conduct-store";
@@ -10,7 +11,9 @@ import type { StoredServerHeartbeat } from "../domain";
 import { ApiError } from "../errors";
 import {
 	hasHeldSlot,
+	MATCH_HOLD_MS,
 	SEAT_FRESH_MS,
+	type StoredQueueMatch,
 	type StoredQueueTicket,
 } from "../matchmaking";
 import { seatCap } from "../matchmaking-plan";
@@ -20,7 +23,7 @@ import type { QueueRuntime } from "./queue-runtime";
 // Queue conduct (game-data conduct.ts) as the queue applies it: mercs in a
 // cooldown cannot queue, a merc who leaves the queue once their match is
 // ready declined it, and a merc whose held slot ran out without them joining
-// missed it.
+// missed it. Neither counts when nobody else waited on the match.
 
 /** Expired holds are judged at most this often. */
 export const MISSED_SWEEP_MS = 10_000;
@@ -63,8 +66,43 @@ export function waitsOnReadyMatch(
 }
 
 /**
+ * Whether someone besides the merc waited on their match: mercs on its
+ * server when it was found or now, or other mercs matched to it. A
+ * server that went quiet may have had someone, so it counts as waiting.
+ */
+const someoneWaited = (
+	runtime: QueueRuntime,
+	ticket: StoredQueueTicket & { match: StoredQueueMatch },
+	now: number
+) =>
+	Effect.gen(function* () {
+		const { match } = ticket;
+		if ((match.playersAtHold ?? 0) > 0) {
+			return true;
+		}
+		const heartbeat = yield* runtime.database.run((db) =>
+			db
+				.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+				.findOne({ serverId: match.serverId })
+		);
+		if (mercsOnServer(heartbeat, now) !== 0) {
+			return true;
+		}
+		// Party members, or other mercs the queue sent to the same server.
+		const others = yield* runtime.tickets((collection) =>
+			collection.countDocuments({
+				_id: { $ne: ticket._id },
+				"match.serverId": match.serverId,
+			})
+		);
+		return others > 0;
+	});
+
+/**
  * Counts a decline for the merc who left the queue, when their match was
- * ready. Leaving while the queue still searches costs nothing.
+ * ready. Leaving while the queue still searches costs nothing, and so does
+ * leaving within DECLINE_GRACE_MS of the match being found (a slip), or a
+ * match nobody else waited on. Call it before any party member's ticket goes.
  */
 export const noteDecline = (
 	runtime: QueueRuntime,
@@ -76,6 +114,20 @@ export const noteDecline = (
 			return;
 		}
 		const { match } = ticket;
+		// Every ready match is held for MATCH_HOLD_MS from when it was found
+		// (queue-seats.ts), so this is when the merc was told.
+		const foundAt = match.expiresAt.getTime() - MATCH_HOLD_MS;
+		if (now - foundAt < DECLINE_GRACE_MS) {
+			return;
+		}
+		const waited = yield* someoneWaited(
+			runtime,
+			{ ...ticket, match },
+			now
+		).pipe(Effect.orElseSucceed(() => true));
+		if (!waited) {
+			return;
+		}
 		yield* runtime.database
 			.run((db) =>
 				recordOffence(
@@ -111,7 +163,7 @@ export function couldHaveJoined(
 
 /**
  * Judges the tickets whose held slot ran out: a merc who never arrived
- * missed the match, unless the server was gone or full. Every judged ticket
+ * missed the match, unless the server was gone or full, or nobody was on it. Every judged ticket
  * is done and goes. Runs at most every MISSED_SWEEP_MS.
  */
 export const settleMissedHolds = (
@@ -182,12 +234,16 @@ export const judgeExpiredHold = (
 		if (!match || hasHeldSlot(ticket, now)) {
 			return;
 		}
+		const heartbeat = heartbeats.find(
+			(entry) => entry.serverId === match.serverId
+		);
+		// Nobody waited on an empty server: the merc's party never came either.
+		const someoneThere =
+			(match.playersAtHold ?? 0) > 0 || (heartbeat?.players ?? 0) > 0;
 		const missed =
 			!(match.arrivedAt || match.preparingSince) &&
-			couldHaveJoined(
-				heartbeats.find((entry) => entry.serverId === match.serverId),
-				match.expiresAt.getTime()
-			);
+			someoneThere &&
+			couldHaveJoined(heartbeat, match.expiresAt.getTime());
 		if (missed) {
 			yield* runtime.database
 				.run((db) =>

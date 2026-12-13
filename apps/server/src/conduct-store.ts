@@ -9,6 +9,10 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import type { StoredServerHeartbeat } from "./domain";
+import { SEAT_FRESH_MS } from "./matchmaking-model";
+import { adminSteamIds } from "./steam-account";
+
 // Queue conduct (game-data conduct.ts): the offences of each merc and what
 // they cost.
 //
@@ -20,6 +24,9 @@ import type { Db } from "mongodb";
 // Each offence has a key, so the same thing counts once however often it is
 // reported: `serverId:runId` for a run left, `noshow:serverId:holdEnd` for a
 // missed match, `declined:serverId:holdEnd` for a found match left.
+//
+// Admins never get an offence or a cooldown: what they do on the servers is
+// testing and running them.
 
 export const LEAVERS = "renown_leavers";
 
@@ -54,10 +61,14 @@ export interface OffenceReport {
 }
 
 function records(leaves: readonly StoredLeave[]): ConductRecord[] {
-	return leaves.map((leave) => ({ at: leave.at.getTime(), kind: leave.reason }));
+	return leaves.map((leave) => ({
+		at: leave.at.getTime(),
+		kind: leave.reason,
+	}));
 }
 
-function emptyLeaver(steamId: string, now: number): StoredLeaver {
+/** A clean record, for a merc with no offences. */
+export function emptyLeaver(steamId: string, now: number): StoredLeaver {
 	return {
 		_id: steamId,
 		cooldownUntil: null,
@@ -69,8 +80,25 @@ function emptyLeaver(steamId: string, now: number): StoredLeaver {
 }
 
 /**
+ * Mercs on a server's teams as its latest report says, or null when it never
+ * reported or went quiet. A merc in spectator is not on a team.
+ */
+export function mercsOnServer(
+	heartbeat:
+		| Pick<StoredServerHeartbeat, "players" | "syncedAt">
+		| null
+		| undefined,
+	now: number
+): number | null {
+	if (!heartbeat || now - heartbeat.syncedAt.getTime() > SEAT_FRESH_MS) {
+		return null;
+	}
+	return Math.max(0, Math.trunc(heartbeat.players));
+}
+
+/**
  * Counts an offence. Answers whether it counted (false for one already
- * counted) and the merc's record after it.
+ * counted, or for an admin) and the merc's record after it.
  */
 export async function recordOffence(
 	db: Db,
@@ -79,6 +107,12 @@ export async function recordOffence(
 ): Promise<{ counted: boolean; leaver: StoredLeaver }> {
 	const collection = db.collection<StoredLeaver>(LEAVERS);
 	const before = await collection.findOne({ _id: report.steamId });
+	if ((await adminSteamIds(db, [report.steamId])).has(report.steamId)) {
+		return {
+			counted: false,
+			leaver: before ?? emptyLeaver(report.steamId, now),
+		};
+	}
 	const kept = (before?.leaves ?? []).filter(
 		(leave) => now - leave.at.getTime() < CONDUCT_WINDOW_MS
 	);
@@ -118,12 +152,15 @@ export async function recordOffence(
 	return { counted: true, leaver };
 }
 
-/** A merc's standing with the queue, as the portal shows it. */
+/** A merc's standing with the queue, as the portal shows it. Clean for admins. */
 export async function readConduct(
 	db: Db,
 	steamId: string,
 	now: number
 ): Promise<QueueConduct> {
+	if ((await adminSteamIds(db, [steamId])).has(steamId)) {
+		return queueConduct([], now);
+	}
 	const leaver = await db
 		.collection<StoredLeaver>(LEAVERS)
 		.findOne({ _id: steamId });
@@ -143,10 +180,15 @@ export async function conductQueueRefusal(
 	if (steamIds.length === 0) {
 		return null;
 	}
+	const admins = await adminSteamIds(db, steamIds);
+	const judged = steamIds.filter((steamId) => !admins.has(steamId));
+	if (judged.length === 0) {
+		return null;
+	}
 	const leavers = await db
 		.collection<StoredLeaver>(LEAVERS)
-		.find({ _id: { $in: [...steamIds] } })
-		.limit(steamIds.length)
+		.find({ _id: { $in: judged } })
+		.limit(judged.length)
 		.toArray();
 	let worst: { steamId: string; until: number } | null = null;
 	for (const leaver of leavers) {

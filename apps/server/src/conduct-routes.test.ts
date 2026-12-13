@@ -15,7 +15,8 @@ import {
 } from "./party-routes-harness";
 
 // Queue conduct (game-data conduct.ts) through the party endpoints: missed
-// matches, declined matches, what a merc is told, and the cooldown ladder.
+// matches, declined matches, what a merc is told, the cooldown ladder, and
+// what never counts (a slip, nobody let down, an admin).
 // Example data only: the mercs and servers are made up.
 
 usePartyRoutes();
@@ -24,6 +25,8 @@ const NOW = Date.parse("2026-12-04T08:00:00.000Z");
 const MIN = 60_000;
 /** Past the 5-minute hold of a match (matchmaking-model.ts MATCH_HOLD_MS). */
 const AFTER_HOLD = 6 * MIN;
+/** Past the 10-second slip grace of a found match (game-data conduct.ts). */
+const PAST_GRACE = 11_000;
 
 /** A live server with room, reporting now. */
 function liveServer(players = 2): void {
@@ -38,6 +41,35 @@ async function leaderMatched(): Promise<void> {
 	const queued = await post("/queue");
 	expect(queued.response.status).toBe(200);
 	expect(queued.data.queue?.stage).toBe("ready");
+}
+
+/** The leader's match is found PAST_GRACE before `at`, and it is `at` now. */
+async function leaderMatchedBefore(at: number): Promise<void> {
+	setSystemTime(new Date(at - PAST_GRACE));
+	await leaderMatched();
+	setSystemTime(new Date(at));
+}
+
+/** The leader's site account has the admin role. */
+function leaderIsAdmin(): void {
+	database.seed("user", [{ _id: leader.id, name: leader.name, role: "admin" }]);
+}
+
+/** A game server reports the leader left a run (routes/short-handed.ts). */
+function reportLeave(runId: string) {
+	return request("/api/renown/server-leaver", {
+		body: JSON.stringify({
+			reason: "left",
+			runId,
+			serverId: "teufort-01",
+			steamId: leader.steamId,
+		}),
+		headers: {
+			authorization: `Bearer ${syncToken}`,
+			"content-type": "application/json",
+		},
+		method: "POST",
+	});
 }
 
 /** The game server says the merc joined (routes/game-server.ts). */
@@ -123,8 +155,7 @@ describe("missed matches", () => {
 
 describe("declined matches", () => {
 	test("leaving the queue once the match is ready declines it", async () => {
-		setSystemTime(new Date(NOW));
-		await leaderMatched();
+		await leaderMatchedBefore(NOW);
 		const left = await post("/queue/leave");
 		expect(left.response.status).toBe(200);
 		expect(left.data.conduct?.line).toBe(
@@ -143,25 +174,152 @@ describe("declined matches", () => {
 	});
 
 	test("only the member who stopped a party's ready match declined it", async () => {
-		setSystemTime(new Date(NOW));
-		liveServer();
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(0);
 		await partyUp(second);
 		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW));
 		await post("/queue/leave");
 		expect(offences(leader.steamId).map((entry) => entry.reason)).toEqual([
 			"declined",
 		]);
 		expect(offences(second.steamId)).toEqual([]);
 	});
+
+	test("leaving within 10 seconds of the match being found is a slip", async () => {
+		setSystemTime(new Date(NOW));
+		await leaderMatched();
+		setSystemTime(new Date(NOW + 9000));
+		const left = await post("/queue/leave");
+		expect(left.response.status).toBe(200);
+		expect(offences(leader.steamId)).toEqual([]);
+		expect(left.data.conduct?.line ?? null).toBeNull();
+	});
+
+	test("leaving a match nobody else waited on costs nothing", async () => {
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(0);
+		signIn(leader);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW));
+		await post("/queue/leave");
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
+	test("a merc who joined the empty server meanwhile was let down", async () => {
+		setSystemTime(new Date(NOW - PAST_GRACE));
+		liveServer(0);
+		signIn(leader);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW));
+		liveServer(1);
+		await post("/queue/leave");
+		expect(offences(leader.steamId).map((entry) => entry.reason)).toEqual([
+			"declined",
+		]);
+	});
+});
+
+describe("nobody let down", () => {
+	test("a match missed on a server nobody was on costs nothing", async () => {
+		setSystemTime(new Date(NOW));
+		liveServer(0);
+		signIn(leader);
+		expect((await post("/queue")).data.queue?.stage).toBe("ready");
+		setSystemTime(new Date(NOW + AFTER_HOLD));
+		liveServer(0);
+		const after = await status();
+		expect(after.queue).toBeNull();
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
+	test("a run left with nobody else on the server costs nothing", async () => {
+		setSystemTime(new Date(NOW));
+		liveServer(0);
+		const left = await reportLeave("run-1");
+		expect(await left.json()).toMatchObject({ counted: false });
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
+	test("a run left with others on the server counts", async () => {
+		setSystemTime(new Date(NOW));
+		liveServer(2);
+		const left = await reportLeave("run-1");
+		expect(await left.json()).toMatchObject({ counted: true });
+	});
+
+	test("a server that went quiet still counts the leave", async () => {
+		setSystemTime(new Date(NOW));
+		liveServer(0);
+		setSystemTime(new Date(NOW + 2 * MIN));
+		const left = await reportLeave("run-1");
+		expect(await left.json()).toMatchObject({ counted: true });
+	});
+});
+
+describe("admins", () => {
+	test("an admin never gets an offence", async () => {
+		leaderIsAdmin();
+		await leaderMatchedBefore(NOW);
+		await post("/queue/leave");
+		setSystemTime(new Date(NOW));
+		liveServer(2);
+		const left = await reportLeave("run-1");
+		expect(await left.json()).toMatchObject({ counted: false });
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
+	test("an admin with old offences can queue and sees no warning", async () => {
+		setSystemTime(new Date(NOW));
+		database.seed("renown_leavers", [
+			{
+				_id: leader.steamId,
+				cooldownUntil: new Date(NOW + 10 * MIN),
+				leaves: [
+					{ at: new Date(NOW - MIN), key: "a", reason: "declined" },
+					{ at: new Date(NOW - MIN), key: "b", reason: "no_show" },
+				],
+				matchesMissed: 2,
+				runsLeft: 0,
+				updatedAt: new Date(NOW),
+			},
+		]);
+		leaderIsAdmin();
+		liveServer();
+		signIn(leader);
+		expect((await status()).conduct?.line ?? null).toBeNull();
+		expect((await post("/queue")).response.status).toBe(200);
+	});
+
+	test("a party with an admin still waits for its member in a cooldown", async () => {
+		setSystemTime(new Date(NOW));
+		database.seed("renown_leavers", [
+			{
+				_id: second.steamId,
+				cooldownUntil: new Date(NOW + 10 * MIN),
+				leaves: [
+					{ at: new Date(NOW - MIN), key: "a", reason: "declined" },
+					{ at: new Date(NOW - MIN), key: "b", reason: "no_show" },
+				],
+				matchesMissed: 2,
+				runsLeft: 0,
+				updatedAt: new Date(NOW),
+			},
+		]);
+		leaderIsAdmin();
+		liveServer();
+		await partyUp(second);
+		const refused = await post("/queue");
+		expect(refused.response.status).toBe(403);
+		expect(refused.error).toContain("Example Merc 2 is in a queue cooldown");
+	});
 });
 
 describe("the cooldown ladder", () => {
 	test("the second offence closes the queue for 5 minutes, for the party too", async () => {
-		setSystemTime(new Date(NOW));
-		await leaderMatched();
+		await leaderMatchedBefore(NOW);
 		await post("/queue/leave");
-		setSystemTime(new Date(NOW + MIN));
-		await leaderMatched();
+		await leaderMatchedBefore(NOW + MIN);
 		await post("/queue/leave");
 
 		setSystemTime(new Date(NOW + 2 * MIN));
@@ -191,25 +349,10 @@ describe("the cooldown ladder", () => {
 	});
 
 	test("leaves reported by game servers climb the same ladder", async () => {
-		setSystemTime(new Date(NOW));
-		const report = (runId: string) =>
-			request("/api/renown/server-leaver", {
-				body: JSON.stringify({
-					reason: "left",
-					runId,
-					serverId: "teufort-01",
-					steamId: leader.steamId,
-				}),
-				headers: {
-					authorization: `Bearer ${syncToken}`,
-					"content-type": "application/json",
-				},
-				method: "POST",
-			});
-		await report("run-1");
-		await leaderMatched();
+		await leaderMatchedBefore(NOW);
+		await reportLeave("run-1");
 		await post("/queue/leave");
-		const third = (await (await report("run-2")).json()) as {
+		const third = (await (await reportLeave("run-2")).json()) as {
 			cooldownUntil: string;
 		};
 		expect(third.cooldownUntil).toBe(new Date(NOW + 15 * MIN).toISOString());

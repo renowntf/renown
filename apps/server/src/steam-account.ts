@@ -48,6 +48,49 @@ export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
 );
 
 /**
+ * Which of these Steam IDs belong to a site account with the `admin` role,
+ * as everywhere else on the API (http.ts requireAdmin).
+ */
+export async function adminSteamIds(
+	db: Db,
+	steamIds: readonly string[]
+): Promise<Set<string>> {
+	const admins = new Set<string>();
+	if (steamIds.length === 0) {
+		return admins;
+	}
+	const accounts = await db
+		.collection<StoredAccount>("account")
+		.find({ accountId: { $in: [...steamIds] }, providerId: "steam" })
+		.limit(steamIds.length * 2)
+		.toArray();
+	const steamIdOfUser = new Map<string, string>();
+	for (const account of accounts) {
+		if (account.userId && typeof account.accountId === "string") {
+			steamIdOfUser.set(String(account.userId), account.accountId);
+		}
+	}
+	if (steamIdOfUser.size === 0) {
+		return admins;
+	}
+	const users = await db
+		.collection<{ _id: string | ObjectId; role?: unknown }>("user")
+		.find({
+			_id: { $in: [...steamIdOfUser.keys()].flatMap(storedUserIds) },
+			role: "admin",
+		})
+		.limit(steamIdOfUser.size)
+		.toArray();
+	for (const user of users) {
+		const steamId = steamIdOfUser.get(String(user._id));
+		if (steamId) {
+			admins.add(steamId);
+		}
+	}
+	return admins;
+}
+
+/**
  * The name of the site account a Steam ID is linked to, or null when no
  * account has it (a merc who only ever played) or the account has no name.
  */
