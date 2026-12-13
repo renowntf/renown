@@ -68,7 +68,10 @@ function MercRow({
 							className={value > 0 && value === best[stat.key] ? "is-best" : ""}
 							key={stat.key}
 						>
-							<dt>{stat.label}</dt>
+							<dt title={stat.label}>
+								<span className="lv-full">{stat.label}</span>
+								<span className="lv-short">{stat.short}</span>
+							</dt>
 							<dd>
 								<span className="lv-full">{formatNumber(value)}</span>
 								<span className="lv-short">{shortNumber(value)}</span>

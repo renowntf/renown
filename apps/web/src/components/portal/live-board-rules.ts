@@ -18,14 +18,16 @@ export type StatKey =
 	| "support"
 	| "credits";
 
-/** The columns of the in-game scoreboard, in its order. */
-export const STATS: readonly { key: StatKey; label: string }[] = [
-	{ key: "damage", label: "Damage" },
-	{ key: "tankDamage", label: "Tank" },
-	{ key: "healing", label: "Healing" },
-	{ key: "support", label: "Support" },
-	{ key: "credits", label: "Money" },
-];
+/** The columns of the in-game scoreboard, in its order. A phone column is
+ * too narrow for the full names, so each has a short one as well. */
+export const STATS: readonly { key: StatKey; label: string; short: string }[] =
+	[
+		{ key: "damage", label: "Damage", short: "Dmg" },
+		{ key: "tankDamage", label: "Tank", short: "Tank" },
+		{ key: "healing", label: "Healing", short: "Heal" },
+		{ key: "support", label: "Support", short: "Supp" },
+		{ key: "credits", label: "Money", short: "Cash" },
+	];
 
 /** A number that fits a phone column: 131,230 becomes 131K. */
 export function shortNumber(value: number): string {
