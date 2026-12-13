@@ -116,65 +116,29 @@ void HandleExistingBotSpawn(int client)
     g_BotTier[client] = view_as<int>(Tier_Civilian);
     g_BotBaseHealth[client] = 0;
     ClearRenownTierBonus(client);
-    CreateTimer(0.05, Timer_RandomizeThreatSpawn, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
+    CreateTimer(0.05, Timer_PlaceThreatSpawn, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
     CreateTimer(0.2, Timer_ApplyThreatTier, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
-public Action Timer_RandomizeThreatSpawn(Handle timer, any userid)
+// A moment after TF2 placed the robot. Renown moves a robot only in an
+// Expedition, where robots come from every side (exp_spawns.inc), and only
+// there shows the teleport-in effect. In a Mission and on an Attack on Teufort
+// map the robot stays where the mission spawned it.
+public Action Timer_PlaceThreatSpawn(Handle timer, any userid)
 {
     int bot = GetClientOfUserId(userid);
-    if (!IsThreatClient(bot) || !g_RunActive)
+    if (!IsThreatClient(bot) || !g_RunActive || !IsRenownThreatActive())
     {
         return Plugin_Stop;
     }
 
-    float origin[3];
-    if (IsRenownThreatActive())
-    {
-        PlaceRenownExpeditionRobot(bot);
-    }
-    else if (GetConVarBool(g_CvarRandomizeVariantSpawns) && FindRandomThreatSpawnOrigin(origin, bot))
-    {
-        TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
-        QueueThreatGroundCheck(bot);
-    }
+    PlaceRenownExpeditionRobot(bot);
     SpawnMvmTeleport(bot);
     return Plugin_Stop;
 }
 
-void QueueThreatGroundCheck(int bot, int attempt = 0)
-{
-    if (!IsThreatClient(bot))
-    {
-        return;
-    }
-    int data = (GetClientUserId(bot) << 3) | attempt;
-    CreateTimer(0.15, Timer_VerifyThreatSpawn, data, TIMER_FLAG_NO_MAPCHANGE);
-}
-
-public Action Timer_VerifyThreatSpawn(Handle timer, any data)
-{
-    int attempt = data & 7;
-    int bot = GetClientOfUserId(data >> 3);
-    if (!IsThreatClient(bot) || (GetEntityFlags(bot) & FL_ONGROUND) != 0)
-    {
-        return Plugin_Stop;
-    }
-    if (attempt >= 3)
-    {
-        LogError("Renown could not settle threat bot %d on a ground-valid nav position after %d retries", bot, attempt);
-        return Plugin_Stop;
-    }
-
-    float origin[3];
-    if (FindRandomThreatSpawnOrigin(origin, bot))
-    {
-        TeleportEntity(bot, origin, NULL_VECTOR, NULL_VECTOR);
-        QueueThreatGroundCheck(bot, attempt + 1);
-    }
-    return Plugin_Stop;
-}
-
+// A random checked nav spot for a Halloween boss, a skeleton or the Extraction
+// Teleporter. Robots are not put on one.
 bool FindRandomThreatSpawnOrigin(float origin[3], int ignoreEntity = -1)
 {
     float scale = 1.0;

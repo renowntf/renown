@@ -274,9 +274,8 @@ async function main(): Promise<number> {
 			await install(from, to.replace(/^.*\//, ""), folder);
 		}
 		if (options.selftest) {
-			// The NavMesh plugin the live servers load: with it Renown moves
-			// robots to its hiding spots (renown_randomize_variant_spawns), the
-			// path that put cp_foundry's robots on a roof (12 Dec 2026).
+			// The NavMesh plugin the live servers load: Renown takes its hiding
+			// spots for bosses and the Extraction Teleporter, as it does live.
 			const navmesh = await navmeshSource();
 			const navmeshInclude = join(navmesh, "include");
 			await install(

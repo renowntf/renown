@@ -280,7 +280,6 @@ ConVar g_CvarExpeditionAutoReady;
 ConVar g_CvarExpeditionRegenDelay;
 ConVar g_CvarExpeditionRegenRate;
 ConVar g_CvarExpeditionPressureInterval;
-ConVar g_CvarRandomizeVariantSpawns;
 ConVar g_CvarReviveSeconds;
 ConVar g_CvarReviveRadius;
 ConVar g_CvarMvmPlayerSlots;

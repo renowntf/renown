@@ -64,10 +64,10 @@ Rules for every change to the plugin:
 - `tf2attributes` for the Solemn Vow enemy-health view and tier combat
   attributes.
 - LeGone's EntControl navigation extension (optional preferred provider for
-  Renown's random playable-area threat arrivals; it supplies the
+  Renown's random nav spots for bosses and the Extraction Teleporter; it supplies the
   Titan-compatible `EC_Nav_*` cache natives).
 - The build also ships the GPL-3.0 SourcePawn NavMesh parser as `navmesh.smx`
-  so random playable-area arrivals still work when EntControl is not installed.
+  so those random nav spots still work when EntControl is not installed.
 - `sm-ripext` (REST in Pawn) for signed JSON sync, server contract config, and
   secure MOTD auto-auth. Without it, SQLite tracking still works.
 

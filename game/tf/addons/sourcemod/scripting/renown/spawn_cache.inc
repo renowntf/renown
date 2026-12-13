@@ -32,7 +32,7 @@ void InitializeRenownSpawnCache()
     {
         g_RenownSourcePawnNavReady = true;
         g_RenownNavCacheReady = true;
-        LogMessage("Renown loaded the SourcePawn navmesh cache for random threat arrivals");
+        LogMessage("Renown loaded the SourcePawn navmesh cache for random nav spots");
     }
 #endif
     if (!g_RenownNavCacheReady)
@@ -277,7 +277,7 @@ void TryInitializeRenownSpawnProvider()
     {
         g_RenownSourcePawnNavReady = true;
         g_RenownNavCacheReady = true;
-        LogMessage("Renown loaded the SourcePawn navmesh cache for random threat arrivals");
+        LogMessage("Renown loaded the SourcePawn navmesh cache for random nav spots");
     }
 #endif
 }

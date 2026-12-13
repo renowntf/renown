@@ -12,8 +12,8 @@
 //     per map: walkable areas wide enough for a merc, not marked no-spawn by
 //     the nav's author, outside every spawn room and trigger_hurt.
 //     Expedition robots (exp_spawns.inc) pick from them.
-//   - nav spots: a random checked spot for threat arrivals (tiers.inc),
-//     Halloween bosses, the Extraction Teleporter and Escort routes: the
+//   - nav spots: a random checked spot for Halloween bosses, skeletons,
+//     the Extraction Teleporter and Escort routes (never a robot): the
 //     spots found safe before (spawn_cache.inc), then the nav provider's
 //     hiding spots, then the nav places.
 //   - item spots: a dropped token or ammo pack lands where the robot fell

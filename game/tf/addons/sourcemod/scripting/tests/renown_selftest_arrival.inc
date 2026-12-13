@@ -3,26 +3,28 @@
 #endif
 #define _RENOWN_SELFTEST_ARRIVAL_INCLUDED
 
-// AOT self-test: where Renown puts a robot it moves. With
-// renown_randomize_variant_spawns (on by default and on the live servers)
-// Renown moves each robot 0.05 s after its spawn to a random nav spot. A
-// robot put off the map's walk network (renown/nav_network.inc: a pocket, an
-// island, or no nav area at all) cannot walk out: on cp_foundry such robots
-// could not be hurt and wave 1 never ended (12 Dec 2026). One check per
-// wave: every robot that was moved was put on the walk network.
+// AOT self-test: where Renown puts a robot it moves. Renown moves a robot
+// only in an Expedition (renown/exp_spawns.inc), 0.05 s after its spawn. In a
+// Mission and on an Attack on Teufort map the robot stays where the mission
+// spawned it: robots thrown all over pl_upward was a player report
+// (13 Dec 2026). Two checks per wave:
+//   - outside Expeditions no robot was moved;
+//   - in an Expedition every robot that was moved was put on the map's walk
+//     network (renown/nav_network.inc). A robot put on a pocket, an island or
+//     no nav area at all cannot walk out: on cp_foundry such robots could not
+//     be hurt and wave 1 never ended (12 Dec 2026).
 // Robots in a spawn room are AOT's (its forward spawns, stuck.inc) and are
 // left out. Included from renown_aot_selftest.sp.
 
 #include "renown/nav_network.inc"
 
 // Each robot is looked at every 0.1 s from its spawn. Renown moves it 0.05 s
-// after the spawn (then up to 3 retries 0.15 s apart while it is in the air),
-// so a robot that is not further than ARRIVAL_MOVED by ARRIVAL_WATCH_TICKS
-// was not moved. Further than a robot runs in that time: something put it
-// there. The look runs in the same frame as Renown's move, so a moved robot is
-// judged at the ground under the spot it was put on (it can be put a little
-// above the ground). Where it goes after that is its own path: a scout put at
-// the edge of the mesh runs past the edge before it lands.
+// after the spawn, so a robot that is not further than ARRIVAL_MOVED by
+// ARRIVAL_WATCH_TICKS was not moved. Further than a robot runs in that time:
+// something put it there. The look runs in the same frame as Renown's move, so
+// a moved robot is judged at the ground under the spot it was put on (it can
+// be put a little above the ground). Where it goes after that is its own path:
+// a scout put at the edge of the mesh runs past the edge before it lands.
 #define ARRIVAL_MOVED 400.0
 #define ARRIVAL_WATCH_TICKS 8
 #define ARRIVAL_GROUND_DROP 256.0
@@ -165,6 +167,18 @@ void ArrivalResult()
     }
     char check[48];
     FormatEx(check, sizeof(check), "%s robot-arrival", g_WaveCheck);
+    if (!StrEqual(g_EntryMode, "expedition"))
+    {
+        if (g_ArrivalMoved > 0)
+        {
+            Result("FAIL", check, "%d robots were moved after their spawn; Renown moves robots only in an Expedition", g_ArrivalMoved);
+        }
+        else
+        {
+            Result("PASS", check, "no robot was moved after its spawn");
+        }
+        return;
+    }
     if (g_ArrivalOff > 0)
     {
         Result("FAIL", check, "%d of %d robots moved after their spawn were put off the walk network (%d of %d nav areas), where they cannot walk out: %s",

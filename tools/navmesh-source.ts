@@ -1,7 +1,7 @@
 // The SourcePawn NavMesh plugin (KitRifty/sourcepawn-navmesh) the release
 // ships as navmesh.smx, for the self-test runs of tools/plugin-test.ts: the
-// live servers load it, and Renown's random threat arrivals take its hiding
-// spots, so the self-test runs it too. The same pinned commit, cache folder
+// live servers load it, and Renown's random nav spots (bosses, the Extraction
+// Teleporter) take its hiding spots, so the self-test runs it too. The same pinned commit, cache folder
 // and three SourcePawn 1.12 fixes as tools/compile-sourcemod.ps1 and
 // tools/plugin-linux.sh.
 //

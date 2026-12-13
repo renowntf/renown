@@ -19,7 +19,6 @@ void CreateRenownModeConVars()
     g_CvarExpeditionRegenDelay = CreateConVar("renown_expedition_regen_delay", "4.0", "Seconds without damage before Expedition regen begins");
     g_CvarExpeditionRegenRate = CreateConVar("renown_expedition_regen_rate", "18.0", "Expedition health regenerated per second");
     g_CvarExpeditionPressureInterval = CreateConVar("renown_expedition_pressure_interval", "25.0", "Seconds between hidden GameType 6 pressure flag teleports");
-    g_CvarRandomizeVariantSpawns = CreateConVar("renown_randomize_variant_spawns", "1", "Teleport tiered existing bots to a random valid team spawn after they enter the map");
     g_CvarReviveSeconds = CreateConVar("renown_revive_seconds", "4.0", "Base seconds for one living merc to revive a dead player");
     g_CvarReviveRadius = CreateConVar("renown_revive_radius", "96.0", "Radius around a grave/revive marker where mercs contribute");
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "6", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
