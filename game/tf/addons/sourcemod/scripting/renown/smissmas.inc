@@ -313,7 +313,7 @@ void AnnounceRenownSmissmasContract(int client, int contract)
     }
     else
     {
-        RenownChatAll("%N earned the {value}%s{reset} medal", client, g_RenownSmissmasContractMedals[index]);
+        RenownChatAll("%N earned the {title}%s{reset} medal", client, g_RenownSmissmasContractMedals[index]);
     }
     RenownChat(client, "Medal and stamp added to your {cmd}renown.tf{reset} profile");
 }

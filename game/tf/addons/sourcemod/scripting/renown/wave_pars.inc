@@ -227,7 +227,7 @@ void PayRenownStarXp(int wave, int stars, int par, int seconds)
         if (xp > 0)
         {
             AddPlayerXp(client, xp);
-            RenownChat(client, "%s, {value}+%d XP{reset}", line, xp);
+            RenownChat(client, "%s, {xp}+%d XP{reset}", line, xp);
         }
         else
         {
@@ -290,5 +290,5 @@ void PayRenownRunStarXp(int client, int stars)
         return;
     }
     AddPlayerXp(client, xp);
-    RenownChat(client, "Mission time: {value}%d %s{reset}, {value}+%d XP{reset}", stars, stars == 1 ? "star" : "stars", xp);
+    RenownChat(client, "Mission time: {value}%d %s{reset}, {xp}+%d XP{reset}", stars, stars == 1 ? "star" : "stars", xp);
 }

@@ -86,7 +86,7 @@ void PrintRenownPlaylistSummary(int client, bool asCommand)
     {
         char multiplier[16];
         FormatRenownMultiplier(g_RenownPlaylistXpMultiplier, multiplier, sizeof(multiplier));
-        RenownSay(client, asCommand, "Credits earn {value}%sx{reset} Renown XP here", multiplier);
+        RenownSay(client, asCommand, "Credits earn {xp}%sx{reset} Renown XP here", multiplier);
     }
     if (asCommand && g_Playlist.windowEndsAt > 0)
     {

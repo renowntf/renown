@@ -229,6 +229,8 @@ void RunRenownTests()
     RunRenownTestSuite("chat adverts", RenownTest_Adverts);
     // Defined in chat_filter_tests.inc.
     RunRenownTestSuite("chat filter", RenownTest_ChatFilter);
+    // Defined in chat_colours_tests.inc: reward and token lines in TF2 colours.
+    RunRenownTestSuite("chat colours", RenownTest_ChatColours);
     // Defined in join_motd.inc.
     RunRenownTestSuite("join MOTD", RenownTest_JoinMotd);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);

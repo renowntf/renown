@@ -206,7 +206,9 @@ export function PickScreen() {
 		return (
 			<main className="rn-app pk pk--empty" data-testid="pick-motd">
 				<section className="pk-empty">
-					<p className="pk-kicker">Gauntlet perk</p>
+					<p className="pk-kicker">
+						<b className="pk-kicker__mode">Gauntlet</b> perk
+					</p>
 					<h1>{emptyTitle(load)}</h1>
 					{load.kind === "none" ? <p>{load.message}</p> : null}
 					{load.kind === "steam" ? (
@@ -230,7 +232,8 @@ export function PickScreen() {
 			<header className="pk-head">
 				<div className="pk-head__words">
 					<p className="pk-kicker">
-						Wave {pick.wave} cleared · Pick {pick.round}
+						<b className="pk-kicker__mode">Wave {pick.wave} cleared</b> · Pick{" "}
+						{pick.round}
 						{pick.mission ? <span> · {pick.mission}</span> : null}
 					</p>
 					<h1>{chosen ? "Locked in" : timeUp ? "Time's up" : "Pick a perk"}</h1>
