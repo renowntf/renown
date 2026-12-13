@@ -22,18 +22,15 @@
 //   - player spots: the old way, where a player stands right now. The
 //     fallback when the map has no nav spots, and for an item with no nav
 //     place in reach.
-// Every spot passes the stuck checks (FindRenownSpotAt): inside the world,
-// walkable ground under it (no wall or steep slope), room for the hull,
-// outside every spawn room and trigger_hurt. Nav spots and places also stand
-// on the walk network (nav_network.inc): no ledge or roof a bot cannot leave,
-// and on an area as wide as a hull (no rail or fence top).
-// Included from spawn_safety.inc.
+// Every spot passes the stuck checks (FindRenownSpotAt): inside the world, walkable
+// ground (no wall or steep slope), room for the hull, outside every spawn room and
+// trigger_hurt. Nav spots and places also stand on the walk network (nav_network.inc):
+// no ledge or roof a bot cannot leave, an area hull-wide (no rail top). From spawn_safety.inc.
 
 #define RENOWN_SPOT_HULL_WIDTH 48.0
 #define RENOWN_ITEM_SPOT_REACH 600.0
 #define RENOWN_ITEM_SPOT_TRIES 4
-// The steepest ground a player walks on: the engine's floor normal (about 45
-// degrees).
+// The steepest walkable ground: the engine's floor normal (about 45 degrees).
 #define RENOWN_SPOT_WALKABLE_NORMAL 0.7
 // How far under a spot the walkable check looks for its floor.
 #define RENOWN_SPOT_FLOOR_DEPTH 16.0
