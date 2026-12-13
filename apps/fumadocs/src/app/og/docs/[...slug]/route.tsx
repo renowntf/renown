@@ -9,8 +9,8 @@ import { getPageImageUrl, isWrittenPage, source } from "@/lib/source";
 export const revalidate = false;
 
 /*
- * The share card for a docs page, drawn like renown.tf: the painted outpost
- * behind a dark timber wall, the RENOWN.TF wordmark with its orange ".tf", a
+ * The share card for a docs page, drawn like renown.tf: Coal Town at night
+ * (the in-game photo the update card uses) behind a dark timber wall, the RENOWN.TF wordmark with its orange ".tf", a
  * red kicker tab, and the page title in TF2 Build on a paper plate with a hard
  * drop. No glow, no blur.
  */
@@ -29,9 +29,7 @@ const fonts = Promise.all([
 	readFile(join(fontDir, "tf2-build.ttf")),
 	readFile(join(fontDir, "tf2-secondary.ttf")),
 ]);
-const art = readFile(
-	join(process.cwd(), "public", "art", "outpost-dusk-og.jpg")
-)
+const art = readFile(join(process.cwd(), "public", "art", "season-0.jpg"))
 	.then((buffer) => `data:image/jpeg;base64,${buffer.toString("base64")}`)
 	.catch(() => null);
 
