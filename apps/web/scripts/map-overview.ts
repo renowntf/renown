@@ -80,7 +80,8 @@ function chrome(): string {
 }
 
 /** The floors of a map over its radar picture's patch, for the page:
- * a float per cell, rows from the top, and the grid in the headers. */
+ * a float per cell, rows from the top, then a 1 or 0 per cell for whether
+ * a merc gets there, and the grid in the headers. */
 async function floorsOf(map: string): Promise<Response> {
 	const radar = RADAR_MAPS[map] as (typeof RADAR_MAPS)[string];
 	const { seeds, world } = await load(map);
@@ -97,6 +98,8 @@ async function floorsOf(map: string): Promise<Response> {
 		minY: radar.y0 - radar.height * radar.cell,
 	});
 	const { columns, rows } = floors;
+	// The cells a merc gets to, before the walls around them are added.
+	const walked = floors.heights.map((h) => (Number.isNaN(h) ? 0 : 1));
 	let heights = floors.heights;
 	for (let pass = 0; pass < WALL_CELLS; pass += 1) {
 		const next = heights.slice();
@@ -128,7 +131,9 @@ async function floorsOf(map: string): Promise<Response> {
 		}
 		heights = next;
 	}
-	const out = heights.map((h) => (Number.isNaN(h) ? NO_CUT : h));
+	const out = new Float32Array(heights.length * 2);
+	out.set(heights.map((h) => (Number.isNaN(h) ? NO_CUT : h)));
+	out.set(walked, heights.length);
 	return new Response(out.buffer as ArrayBuffer, {
 		headers: {
 			"x-grid": [floors.cell, columns, rows, floors.x0, floors.y0].join(","),

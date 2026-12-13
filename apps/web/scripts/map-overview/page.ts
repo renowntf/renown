@@ -7,8 +7,9 @@
 // game position lands on the same spot of both pictures. Over the floors a
 // merc gets to, everything higher than CUT_ABOVE over the floor (roofs,
 // ceilings, the tops of walls) is cut away, and where a wall is cut its
-// inside is drawn flat dark, as a cutaway drawing does. The picture goes
-// back to the tool as WebP.
+// inside is drawn flat dark, as a cutaway drawing does. A second pass
+// (finish.ts) then makes a map of it: the play space lit and outlined, its
+// surroundings a dim hint. The picture goes back to the tool as WebP.
 
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -20,14 +21,20 @@ import {
 	loadPropLight,
 } from "../../src/components/lobby/map-scene-dress";
 import { GAME_RANGE, meter } from "../../src/components/lobby/map-scene-meter";
+import { finish, type Walked } from "./finish";
 
 /** Scene units per HU when the file does not say (tools/map3d/world.py). */
 const DEFAULT_SCALE = 1 / 50;
 /** How high over a floor things are kept, in HU: a merc is 83 tall, a
  * door 128. */
 const CUT_ABOVE = 144;
-/** The inside of a cut wall, and the underside of what has no top. */
-const CAP = new THREE.Color(0x1b1d22);
+/** How much of the baked light's contrast is taken out, 0 to 1: the game's
+ * light is for standing in, and from above its shadows (most of them cast
+ * by what was cut away) break the floor into patches. */
+const SOFT = 0.45;
+/** The inside of a cut wall, and the underside of what has no top: the
+ * ink of the second pass (finish.ts). */
+const CAP = new THREE.Color(0x1a_15_12);
 
 /** What a material needs to cut itself away above the floors. */
 interface Cut {
@@ -86,6 +93,19 @@ uniform vec3 cutCap;`
 	vec2 cutUv = vec2( cutHu.x - cutGrid.x, cutGrid.y - cutHu.y ) / cutGrid.zw;
 	if ( all( greaterThanEqual( cutUv, vec2( 0.0 ) ) ) && all( lessThan( cutUv, vec2( 1.0 ) ) ) && cutHu.z > texture2D( cutFloors, cutUv ).r + cutAbove ) discard;`
 			);
+		// The baked light, pressed towards an even one.
+		const lit = shader.fragmentShader.replace(
+			"#include <aomap_fragment>",
+			`#ifdef USE_LIGHTMAP
+	float cutLight = dot( reflectedLight.indirectDiffuse, vec3( 0.299, 0.587, 0.114 ) );
+	reflectedLight.indirectDiffuse *= pow( max( cutLight, 0.04 ) * 2.0, - ${SOFT.toFixed(2)} );
+	#endif
+	#include <aomap_fragment>`
+		);
+		if (lit === shader.fragmentShader) {
+			throw new Error("the basic shader no longer has its light step");
+		}
+		shader.fragmentShader = lit;
 		if (cap) {
 			shader.fragmentShader = shader.fragmentShader.replace(
 				"#include <opaque_fragment>",
@@ -98,8 +118,12 @@ uniform vec3 cutCap;`
 	material.needsUpdate = true;
 }
 
-/** The floors under the map's radar patch (map-overview.ts floorsOf). */
-async function floorsOf(map: string, scale: number): Promise<Cut> {
+/** The floors under the map's radar patch, and the cells of it a merc
+ * gets to (map-overview.ts floorsOf). */
+async function floorsOf(
+	map: string,
+	scale: number
+): Promise<{ cut: Cut; walked: Walked }> {
 	const response = await fetch(`/floors/${map}`);
 	if (!response.ok) {
 		throw new Error(`no floors for ${map}: ${response.status}`);
@@ -109,8 +133,9 @@ async function floorsOf(map: string, scale: number): Promise<Cut> {
 	)
 		.split(",")
 		.map(Number);
+	const cells = new Float32Array(await response.arrayBuffer());
 	const texture = new THREE.DataTexture(
-		new Float32Array(await response.arrayBuffer()),
+		cells.slice(0, columns * rows),
 		columns,
 		rows,
 		THREE.RedFormat,
@@ -120,11 +145,16 @@ async function floorsOf(map: string, scale: number): Promise<Cut> {
 	texture.minFilter = THREE.NearestFilter;
 	texture.needsUpdate = true;
 	return {
-		cutAbove: { value: CUT_ABOVE },
-		cutCap: { value: CAP },
-		cutFloors: { value: texture },
-		cutGrid: { value: new THREE.Vector4(x0, y0, columns * cell, rows * cell) },
-		cutScale: { value: scale },
+		cut: {
+			cutAbove: { value: CUT_ABOVE },
+			cutCap: { value: CAP },
+			cutFloors: { value: texture },
+			cutGrid: {
+				value: new THREE.Vector4(x0, y0, columns * cell, rows * cell),
+			},
+			cutScale: { value: scale },
+		},
+		walked: { columns, rows, walked: cells.slice(columns * rows) },
 	};
 }
 
@@ -190,7 +220,7 @@ async function draw(job: Job): Promise<Blob> {
 	}
 	// The scene is (x, z, -y) of the map times its scale (map3d world.py).
 	const scale = Number(info.scale) || DEFAULT_SCALE;
-	const cut = await floorsOf(job.map, scale);
+	const { cut, walked } = await floorsOf(job.map, scale);
 	const cutting = new Set<THREE.Material>();
 	root.traverse((child) => {
 		const mesh = child as THREE.Mesh;
@@ -252,6 +282,7 @@ async function draw(job: Job): Promise<Blob> {
 	renderer.setRenderTarget(null);
 	renderer.clear();
 	renderer.render(scene, camera);
+	finish(renderer, walked, job.cell);
 
 	const blob = await new Promise<Blob | null>((done) =>
 		canvas.toBlob(done, "image/webp", 0.88)

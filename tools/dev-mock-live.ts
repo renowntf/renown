@@ -1,7 +1,7 @@
 // The live board in the mock API (see dev-mock-api.ts and the API's
 // routes/live.ts). EXAMPLE DATA ONLY: a made-up match on a made-up server,
-// so the live board, its squad pings and the server ping show without a
-// real game server.
+// so the live board, its radar, its squad pings and the server ping show
+// without a real game server.
 //
 //   MOCK_LIVE=1   signed in: answer GET /api/renown/live with the example
 //                 match. Otherwise the route is left to the rest of the mock.
@@ -19,6 +19,50 @@ const SQUAD = [
 	{ classId: "engineer", damage: 33_400, name: "Example Engineer", ping: 211 },
 	{ classId: "demoman", damage: 29_950, name: "Example Demoman", ping: 18 },
 ] as const;
+
+/** Where the example match stands on mvm_decoy, in HU: the squad holding
+ * the yard, a push with a giant and the bomb coming down the middle, and a
+ * Tank behind it. */
+const MERCS = [
+	{ x: -200, y: -300, yaw: 95 },
+	{ x: -300, y: -450, yaw: 80 },
+	{ x: 30, y: -990, yaw: 100 },
+	{ x: 700, y: -1440, yaw: 150 },
+	{ x: -770, y: 150, yaw: 40 },
+] as const;
+const ROBOTS = [
+	{ classId: "heavy", giant: true, x: -90, y: 760 },
+	{ classId: "scout", giant: false, x: -260, y: 560 },
+	{ classId: "scout", giant: false, x: 60, y: 520 },
+	{ classId: "soldier", giant: false, x: -140, y: 1050 },
+	{ classId: "soldier", giant: false, x: 120, y: 1180 },
+	{ classId: "pyro", giant: false, x: -420, y: 900 },
+	{ classId: "demoman", giant: false, x: 380, y: 420 },
+	{ classId: "sniper", giant: false, x: -60, y: 1900 },
+] as const;
+
+function radar() {
+	return {
+		at: new Date().toISOString(),
+		bomb: { carrierId: "robot-0", x: -90, y: 760 },
+		hatch: { x: -130, y: -1780 },
+		mapId: "mvm_decoy",
+		players: MERCS.map((spot, index) => ({
+			...spot,
+			alive: index !== 3,
+			classId: SQUAD[index]?.classId ?? null,
+			id: `example-${index}`,
+			team: "red",
+		})),
+		robots: ROBOTS.map((robot, index) => ({
+			...robot,
+			id: `robot-${index}`,
+			yaw: 270,
+		})),
+		tanks: [{ health: 0.62, id: "tank-0", x: -90, y: 1500 }],
+		wave: 4,
+	};
+}
 
 export function handleMockLive(
 	pathname: string,
@@ -60,6 +104,7 @@ export function handleMockLive(
 				tankDamage: merc.classId === "heavy" ? 18_400 : 2100,
 			})),
 			playlistId: "missions",
+			radar: radar(),
 			robotsLeft: 23,
 			robotsTotal: 64,
 			serverId: "example-sg-01",
