@@ -10,7 +10,7 @@ import {
 	type StoredServerOrder,
 	TICKET_IDLE_MS,
 } from "../matchmaking";
-import { notifyQueueReady } from "../notification-producers";
+import { closeQueueReady, notifyQueueReady } from "../notification-producers";
 import { clearArrivals } from "../party-arrivals";
 import { SERVER_ORDERS } from "../server-orders";
 import { ONLINE_WINDOW_MS, readRenownConfig } from "../store";
@@ -79,6 +79,18 @@ export function makeQueueRuntime(
 					db,
 					{ ...seat, entryId: seat.entryId ?? null, expiresAt, steamId },
 					new Date(now)
+				)
+			)
+			.pipe(Effect.ignore);
+
+	/** Closes the "match is ready" notices of mercs who left the queue. */
+	const callOffReady = (steamIds: readonly string[], now: number) =>
+		database
+			.run((db) =>
+				Promise.all(
+					steamIds.map((steamId) =>
+						closeQueueReady(db, steamId, new Date(now))
+					)
 				)
 			)
 			.pipe(Effect.ignore);
@@ -184,6 +196,7 @@ export function makeQueueRuntime(
 
 	return {
 		...memory,
+		callOffReady,
 		conductSweep,
 		database,
 		ensureIndexes,

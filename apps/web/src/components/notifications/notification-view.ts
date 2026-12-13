@@ -92,22 +92,70 @@ export function eventKeys(item: RenownNotification): string[] {
 }
 
 /**
+ * The API's "match is ready" notices the live queue says are over. While the
+ * site knows the queue (`queueSeen`), it makes its own notice for a ready
+ * match; with none, the merc left the queue or the match, and the API's
+ * notice would only send them to a slot that is gone.
+ */
+export function staleReady(
+	server: readonly RenownNotification[],
+	local: readonly RenownNotification[],
+	queueSeen: boolean
+): Set<string> {
+	if (!queueSeen || local.some((item) => item.kind === "queue_ready")) {
+		return new Set();
+	}
+	return new Set(
+		server.filter((item) => item.kind === "queue_ready").map((item) => item.id)
+	);
+}
+
+/**
  * The API's notices and the site's own, as one list, newest first. A local
  * notice the API also sent is dropped: the API's has the id that read and
- * dismiss calls know. Dismissed ones are left out.
+ * dismiss calls know. Dismissed ones, and ready matches that are over
+ * (`staleReady`), are left out.
  */
 export function mergeNotifications(
 	server: readonly RenownNotification[],
 	local: readonly RenownNotification[],
-	ledger: NotificationLedger = EMPTY_LEDGER
+	ledger: NotificationLedger = EMPTY_LEDGER,
+	queueSeen = false
 ): RenownNotification[] {
-	const known = new Set(server.flatMap(eventKeys));
+	const stale = staleReady(server, local, queueSeen);
+	const live = server.filter((item) => !stale.has(item.id));
+	const known = new Set(live.flatMap(eventKeys));
 	const fromSite = local.filter(
 		(item) => !eventKeys(item).some((key) => known.has(key))
 	);
 	return sortNotifications(
-		[...server, ...fromSite].filter((item) => !ledger.dismissed.has(item.id))
+		[...live, ...fromSite].filter((item) => !ledger.dismissed.has(item.id))
 	);
+}
+
+/**
+ * Cards whose notice gave way to another copy of the same event (the API's
+ * copy of the site's own) carry on under the new id, where they were.
+ */
+export function carryCards(
+	cards: readonly string[],
+	known: readonly RenownNotification[],
+	items: readonly RenownNotification[]
+): string[] {
+	const shown = new Set(items.map((item) => item.id));
+	const byId = new Map(known.map((item) => [item.id, item]));
+	const carried = cards.map((id) => {
+		const gone = shown.has(id) ? undefined : byId.get(id);
+		if (!gone) {
+			return id;
+		}
+		const keys = new Set(eventKeys(gone));
+		const twin = items.find((item) =>
+			eventKeys(item).some((key) => keys.has(key))
+		);
+		return twin?.id ?? id;
+	});
+	return carried.filter((id, index) => carried.indexOf(id) === index);
 }
 
 /**
@@ -145,33 +193,56 @@ export function isExpired(item: RenownNotification, now: number): boolean {
 
 /**
  * What the bell counts. The API counts every unread notice it keeps, not only
- * the ones it listed; what this device read since that answer comes off, and
- * the site's own unread notices go on.
+ * the ones it listed; what this device read since that answer comes off, as
+ * do ready matches that are over, and the site's own unread notices go on.
  */
 export function unreadCount(
 	answer: Pick<NotificationsAnswer, "items" | "unread" | "serverTime"> | null,
 	local: readonly RenownNotification[],
-	ledger: NotificationLedger
+	ledger: NotificationLedger,
+	queueSeen = false
 ): number {
 	let server = 0;
 	if (answer) {
+		const stale = staleReady(answer.items, local, queueSeen);
 		const answeredAt = Date.parse(answer.serverTime);
 		if (ledger.allReadAt !== null && answeredAt <= ledger.allReadAt) {
 			// Everything was marked read after this answer: only newer ones count.
-			server = answer.items.filter((item) => !isRead(item, ledger)).length;
+			server = answer.items.filter(
+				(item) => !(isRead(item, ledger) || stale.has(item.id))
+			).length;
 		} else {
 			const readHere = answer.items.filter(
 				(item) =>
 					item.readAt === null &&
-					(isRead(item, ledger) || ledger.dismissed.has(item.id))
+					(isRead(item, ledger) ||
+						ledger.dismissed.has(item.id) ||
+						stale.has(item.id))
 			).length;
 			server = Math.max(0, answer.unread - readHere);
 		}
 	}
-	const own = mergeNotifications(answer?.items ?? [], local, ledger).filter(
+	const own = mergeNotifications(
+		answer?.items ?? [],
+		local,
+		ledger,
+		queueSeen
+	).filter(
 		(item) => isLocalNotification(item) && !isRead(item, ledger)
 	).length;
 	return server + own;
+}
+
+/**
+ * What a notice that popped a card is remembered by. A ready match is told
+ * twice, by the site's own poll and by the API, under two ids; the hold's end
+ * ties the two, so the second copy never pops the card again (after "Later").
+ */
+export function popKeys(item: RenownNotification): string[] {
+	const ends = item.expiresAt ? Date.parse(item.expiresAt) : Number.NaN;
+	return item.kind === "queue_ready" && !Number.isNaN(ends)
+		? [`queue_ready@${ends}`]
+		: [item.id];
 }
 
 /**
@@ -187,7 +258,7 @@ export function itemsToPop(
 	return items
 		.filter(
 			(item) =>
-				!popped.has(item.id) &&
+				!popKeys(item).some((key) => popped.has(key)) &&
 				!ledger.dismissed.has(item.id) &&
 				!isRead(item, ledger) &&
 				!isExpired(item, now) &&

@@ -160,6 +160,18 @@ export function notifyQueueReady(
 	);
 }
 
+/**
+ * The merc left the queue or their match: a "match is ready" notice would
+ * only send them to a slot that is gone, so it is closed.
+ */
+export function closeQueueReady(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<void> {
+	return closeNotifications(db, steamId, { kind: "queue_ready" }, now);
+}
+
 /** What one sync answer handed a game server for a merc. */
 export interface SyncNews {
 	achievements: readonly AchievementStrike[];

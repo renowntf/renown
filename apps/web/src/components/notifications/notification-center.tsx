@@ -96,7 +96,9 @@ export function NotificationCenter({
 	useNotificationsPoll(enabled);
 
 	// The site's own notices, made again from every trade and party answer.
-	// The playlists change with the clock; they are read, not watched.
+	// The playlists change with the clock; they are read, not watched. With
+	// the party known, its queue is what says a match is ready: once it is
+	// not (the merc cancelled), the API's notice of it goes too.
 	const board = trades.board;
 	const status = party.status;
 	const shownPlaylists = useRef(playlists);
@@ -109,7 +111,8 @@ export function NotificationCenter({
 						...tradeNotifications(board, now),
 						...partyNotifications(status, shownPlaylists.current, now),
 					]
-				: []
+				: [],
+			enabled && status !== null
 		);
 	}, [enabled, board, status]);
 

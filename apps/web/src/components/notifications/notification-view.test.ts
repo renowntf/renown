@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { NotificationKind, RenownNotification } from "@renown/game-data";
 
 import {
+	carryCards,
 	EMPTY_LEDGER,
 	categoryCounts,
 	eventKeys,
@@ -15,9 +16,11 @@ import {
 	type NotificationLedger,
 	notificationSound,
 	POP_FRESH_MS,
+	popKeys,
 	REMEMBERED_MAX,
 	remember,
 	safeLink,
+	staleReady,
 	timeAgo,
 	unreadCount,
 } from "./notification-view";
@@ -333,5 +336,55 @@ describe("small helpers", () => {
 		expect(notificationSound("level_up")).toBe("level-up");
 		expect(notificationSound("queue_ready")).toBe("join");
 		expect(notificationSound("trade_offer")).toBe("notify");
+	});
+});
+
+describe("a ready match", () => {
+	const ends = new Date(NOW + 4 * 60_000).toISOString();
+	const fromSite = note("local:queue_ready:203.0.113.5:27015", "queue_ready", {
+		data: { matchId: "teufort-01" },
+		expiresAt: ends,
+	});
+	const fromApi = note("s-ready", "queue_ready", {
+		data: { matchId: `teufort-01.${Date.parse(ends)}` },
+		expiresAt: ends,
+	});
+
+	test("the API's copy does not pop the card again after Later", () => {
+		const popped = new Set(popKeys(fromSite));
+		expect(itemsToPop([fromApi], popped, EMPTY_LEDGER, NOW)).toEqual([]);
+		const next = note("s-next", "queue_ready", {
+			expiresAt: new Date(NOW + 5 * 60_000).toISOString(),
+		});
+		expect(itemsToPop([next], popped, EMPTY_LEDGER, NOW)).toEqual([next]);
+	});
+
+	test("once the queue says it is over, the API's copy goes", () => {
+		expect([...staleReady([fromApi], [], true)]).toEqual(["s-ready"]);
+		expect(mergeNotifications([fromApi], [], EMPTY_LEDGER, true)).toEqual([]);
+		const answer = { items: [fromApi], serverTime: ago(0), unread: 1 };
+		expect(unreadCount(answer, [], EMPTY_LEDGER, true)).toBe(0);
+	});
+
+	test("while the queue holds it, or is not known, the API's copy stays", () => {
+		expect(staleReady([fromApi], [fromSite], true).size).toBe(0);
+		expect(
+			mergeNotifications([fromApi], [fromSite], EMPTY_LEDGER, true).map(
+				(item) => item.id
+			)
+		).toEqual(["s-ready"]);
+		expect(staleReady([fromApi], [], false).size).toBe(0);
+	});
+
+	test("a card the API's copy replaced stays, under the new id", () => {
+		const other = note("b", "badge");
+		expect(
+			carryCards(
+				[fromSite.id, "b", "s-ready"],
+				[fromApi, fromSite, other],
+				[fromApi, other]
+			)
+		).toEqual(["s-ready", "b"]);
+		expect(carryCards(["gone"], [], [other])).toEqual(["gone"]);
 	});
 });

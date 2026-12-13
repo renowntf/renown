@@ -20,6 +20,7 @@ import {
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import {
+	carryCards,
 	EMPTY_LEDGER,
 	isLocalNotification,
 	itemsToPop,
@@ -27,6 +28,7 @@ import {
 	liveCards,
 	mergeNotifications,
 	type NotificationLedger,
+	popKeys,
 	remember,
 	unreadCount,
 } from "./notifications/notification-view";
@@ -59,6 +61,8 @@ interface StoreState {
 	listOpen: boolean;
 	now: number;
 	popped: readonly string[];
+	/** The site knows the merc's queue, so it tells a ready match itself. */
+	queueSeen: boolean;
 	states: readonly RenownNotification[];
 	status: NotificationsStatus;
 }
@@ -71,6 +75,7 @@ const INITIAL: StoreState = {
 	listOpen: false,
 	now: 0,
 	popped: [],
+	queueSeen: false,
 	states: [],
 	status: "off",
 };
@@ -142,7 +147,8 @@ function allItems(current: StoreState): RenownNotification[] {
 	return mergeNotifications(
 		current.answer?.items ?? [],
 		[...current.states, ...current.events],
-		current.ledger
+		current.ledger,
+		current.queueSeen
 	);
 }
 
@@ -150,8 +156,18 @@ function allItems(current: StoreState): RenownNotification[] {
 function update(change: (current: StoreState) => StoreState) {
 	const now = Date.now();
 	let next = { ...change(state), now };
+	const items = allItems(next);
+	// A card whose notice the API's copy replaced stays, under the new id.
+	next = {
+		...next,
+		cards: carryCards(
+			next.cards,
+			[...(next.answer?.items ?? []), ...next.states, ...next.events],
+			items
+		),
+	};
 	const fresh = itemsToPop(
-		allItems(next),
+		items,
 		new Set(next.popped),
 		next.ledger,
 		now
@@ -163,7 +179,7 @@ function update(change: (current: StoreState) => StoreState) {
 			cards: [...next.cards.filter((id) => !ids.includes(id)), ...ids].slice(
 				-20
 			),
-			popped: remember(next.popped, ids),
+			popped: remember(next.popped, fresh.flatMap(popKeys)),
 		};
 	}
 	state = next;
@@ -241,10 +257,14 @@ export const notificationActions = {
 	setListOpen(open: boolean) {
 		update((current) => ({ ...current, listOpen: open }));
 	},
-	/** The site's own notices that hold while their state lasts (an invite). */
-	setLocal(next: readonly RenownNotification[]) {
+	/**
+	 * The site's own notices that hold while their state lasts (an invite).
+	 * `queueSeen`: they come from a known queue, so a ready match is told here.
+	 */
+	setLocal(next: readonly RenownNotification[], queueSeen = false) {
 		update((current) => ({
 			...current,
+			queueSeen,
 			states: keepFirstSeen(current.states, next),
 		}));
 	},
@@ -276,6 +296,7 @@ export function useNotificationsPoll(enabled: boolean) {
 				...current,
 				answer: null,
 				cards: [],
+				queueSeen: false,
 				states: [],
 				status: "off",
 			}));
@@ -379,7 +400,8 @@ export function useNotifications(): NotificationsView {
 			unread: unreadCount(
 				current.answer,
 				[...current.states, ...current.events],
-				current.ledger
+				current.ledger,
+				current.queueSeen
 			),
 		};
 	}, [current]);

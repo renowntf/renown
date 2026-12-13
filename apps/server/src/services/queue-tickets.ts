@@ -197,6 +197,7 @@ export const dequeuePlayers = (
 		// arrivals stay until the server says the mission ended.
 		if (left) {
 			yield* runtime.forgetArrivals(partyId, steamIds);
+			yield* runtime.callOffReady(steamIds, now);
 		}
 		// A mission a server still loads for these players is called off, so
 		// the server is free for the next party.
@@ -221,13 +222,15 @@ export const leaveQueue = (runtime: QueueRuntime, steamId: string) =>
 		const ticket = yield* runtime.tickets((collection) =>
 			collection.findOne({ _id: steamId })
 		);
+		const now = yield* Clock.currentTimeMillis;
 		// Leaving once the match is ready declines it (queue-conduct.ts).
-		yield* noteDecline(runtime, ticket, yield* Clock.currentTimeMillis);
+		yield* noteDecline(runtime, ticket, now);
 		yield* runtime.tickets((collection) =>
 			collection.deleteOne({ _id: steamId })
 		);
 		if (ticket) {
 			yield* runtime.forgetArrivals(ticket.partyId ?? null, [steamId]);
+			yield* runtime.callOffReady([steamId], now);
 		}
 		return (yield* lookAtQueue(runtime, undefined)).status;
 	});

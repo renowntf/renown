@@ -312,19 +312,22 @@ export async function dismissNotifications(
 
 /**
  * Closes the notifications an answer made moot, such as a party invite the
- * merc took or turned down: read, and no longer shown. Never throws.
+ * merc took or turned down: read, and no longer shown. With no data key,
+ * every open one of the kind goes. Never throws.
  */
 export async function closeNotifications(
 	db: Db,
 	steamId: string,
-	filter: { dataKey: string; dataValue: string; kind: NotificationKind },
+	filter: { dataKey?: string; dataValue?: string; kind: NotificationKind },
 	now: Date
 ): Promise<void> {
 	try {
 		const collection = db.collection<StoredNotification>(NOTIFICATIONS);
 		const open = await collection
 			.find({
-				[`data.${filter.dataKey}`]: filter.dataValue,
+				...(filter.dataKey
+					? { [`data.${filter.dataKey}`]: filter.dataValue }
+					: {}),
 				kind: filter.kind,
 				steamId,
 				visibleUntil: { $gt: now },
