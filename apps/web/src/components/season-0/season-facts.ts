@@ -177,11 +177,12 @@ export const NAV_PARTS: readonly NavPart[] = [
 	{ id: "contracts", label: "Medals", number: 3 },
 	{ id: "map", label: "The map", number: 4 },
 	{ id: "extraction", label: "Extraction", number: 5 },
-	{ id: "loadout", label: "Loadout", number: 6 },
-	{ id: "debrief", label: "Loot", number: 7 },
-	{ id: "book", label: "Collecting", number: 8 },
-	{ id: "earned", label: "Bars", number: 9 },
-	{ id: "community", label: "Community", number: 10 },
+	{ id: "charged", label: "Charged", number: 6 },
+	{ id: "loadout", label: "Loadout", number: 7 },
+	{ id: "debrief", label: "Loot", number: 8 },
+	{ id: "book", label: "Collecting", number: 9 },
+	{ id: "earned", label: "Bars", number: 10 },
+	{ id: "community", label: "Community", number: 11 },
 ];
 
 const MISSION_MAPS = new Set(MVM_MISSIONS.map((mission) => mission.mapId)).size;

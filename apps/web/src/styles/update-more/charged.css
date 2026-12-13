@@ -1,0 +1,306 @@
+/* ---------- Part 6: the charged robots ---------- */
+
+/* Overcharged, Megacharged and Chaos: the same Heavy at each charge's size
+   in its outline colour (--tone, from the game's table), standing in cartoon
+   fire that burns bigger with each charge, then the Chaos traits. */
+
+.s0-charged {
+	display: grid;
+	gap: 1.4rem;
+}
+
+.s0-charged__lede {
+	max-width: 46rem;
+	margin: 0 auto;
+	color: #d9ccb2;
+	text-align: center;
+}
+
+.s0-charged__tag {
+	display: inline-block;
+	padding: 0.2rem 0.7rem 0.05rem;
+	margin-right: 0.5rem;
+	font-family: var(--rn-display);
+	font-size: 1.05rem;
+	color: #f6ecd2;
+	text-transform: uppercase;
+	background: #b8383b;
+	border-radius: 6px;
+	box-shadow: 0 3px 0 #6e1f21;
+	rotate: -2deg;
+}
+
+.s0-charged__tiers {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1.2rem;
+	padding: 0;
+	margin: 6rem 0 0;
+	list-style: none;
+}
+
+.s0-charged__tiers > li {
+	/* The fire's three colours: outer, middle, core. */
+	--fire-1: #2f6fb5;
+	--fire-2: #5e98d9;
+	--fire-3: #d6ebff;
+	--fire-size: 190px;
+
+	display: grid;
+	gap: 0.55rem;
+	align-content: start;
+	padding: 0 1.4rem 1.5rem;
+	color: #f1e6cc;
+	background: #2a2420;
+	border: 2px solid color-mix(in srgb, var(--tone) 40%, #0000);
+	border-radius: 14px;
+	box-shadow: 0 7px 0 rgba(0, 0, 0, 0.32);
+}
+
+.s0-charged__tiers > li[data-tier="megacharged"] {
+	--fire-1: #c8590f;
+	--fire-2: #ffb300;
+	--fire-3: #fff3a6;
+	--fire-size: 260px;
+}
+
+/* Chaos fire: purple with a sickly green core, like a Halloween spell. */
+.s0-charged__tiers > li[data-tier="chaos"] {
+	--fire-1: #4b2475;
+	--fire-2: #9a5fd0;
+	--fire-3: #b8f36b;
+	--fire-size: 330px;
+
+	background: #2d2340;
+}
+
+/* The same Heavy at each charge's size, in its outline colour. */
+.s0-charged__art {
+	position: relative;
+	display: grid;
+	place-items: end center;
+	height: 230px;
+	/* Room under the fire at its feet, so it never licks the name. */
+	margin: -2.4rem 0 0.9rem;
+}
+
+.s0-charged__art img {
+	position: relative;
+	z-index: 1;
+	width: auto;
+	height: 140px;
+	filter: drop-shadow(3px 0 0 var(--tone)) drop-shadow(-3px 0 0 var(--tone))
+		drop-shadow(0 3px 0 var(--tone)) drop-shadow(0 -3px 0 var(--tone));
+}
+
+.s0-charged__tiers > li:not([data-tier="overcharged"]) .s0-charged__art img {
+	height: 178px;
+}
+
+.s0-charged__tiers h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(1.8rem, 3vw, 2.4rem);
+	font-weight: 400;
+	line-height: 1;
+	color: var(--tone);
+	text-transform: uppercase;
+}
+
+.s0-charged__tiers > li[data-tier="chaos"] h3 {
+	color: #b98ee0;
+}
+
+.s0-charged__share,
+.s0-charged__reward {
+	margin: 0;
+	font-size: 0.88rem;
+	color: #cfc6b0;
+}
+
+.s0-charged__stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	padding: 0;
+	margin: 0.2rem 0 0;
+	list-style: none;
+}
+
+.s0-charged__stats li {
+	padding: 0.2rem 0.6rem;
+	font-size: 0.82rem;
+	font-weight: 700;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: 999px;
+}
+
+.s0-charged__reward span {
+	margin-right: 0.3rem;
+	font-family: var(--rn-display);
+	color: #ffd75e;
+	text-transform: uppercase;
+}
+
+.s0-charged__traits {
+	display: grid;
+	gap: 0.5rem;
+	padding: 1.8rem clamp(1.2rem, 3vw, 2.2rem) 2rem;
+	color: #f1e6cc;
+	background: #2d2340;
+	border-radius: 14px;
+	box-shadow: 0 7px 0 rgba(0, 0, 0, 0.32);
+}
+
+.s0-charged__traits h3 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 2rem;
+	font-weight: 400;
+	color: #c7a3e3;
+	text-transform: uppercase;
+}
+
+.s0-charged__traits > p {
+	margin: 0;
+	color: #cfc6b0;
+}
+
+.s0-charged__traits dl {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.8rem;
+	margin: 0.8rem 0 0;
+}
+
+.s0-charged__trait {
+	padding: 0.8rem 0.9rem;
+	background: rgba(0, 0, 0, 0.22);
+	border-radius: 10px;
+}
+
+.s0-charged__traits dt {
+	font-family: var(--rn-display);
+	font-size: 1.15rem;
+	color: #f1e6cc;
+	text-transform: uppercase;
+}
+
+.s0-charged__traits dd {
+	margin: 0.2rem 0 0;
+	font-size: 0.85rem;
+	color: #cfc6b0;
+}
+
+/* ---------- The fire ---------- */
+
+.s0-flame {
+	position: absolute;
+	bottom: -6px;
+	left: 50%;
+	width: var(--fire-size);
+	height: var(--fire-size);
+	overflow: visible;
+	pointer-events: none;
+	translate: -50% 0;
+}
+
+.s0-flame--front {
+	bottom: -14px;
+	z-index: 2;
+	width: calc(var(--fire-size) * 0.8);
+	height: calc(var(--fire-size) * 0.8);
+}
+
+.s0-flame__outer {
+	fill: var(--fire-1);
+	stroke: #1d1512;
+	stroke-width: 3;
+	stroke-linejoin: round;
+}
+
+.s0-flame__mid {
+	fill: var(--fire-2);
+}
+
+.s0-flame__core {
+	fill: var(--fire-3);
+}
+
+.s0-flame__ember {
+	opacity: 0;
+	fill: var(--fire-3);
+	stroke: #1d1512;
+	stroke-width: 2;
+}
+
+.s0-flame__lick {
+	transform-origin: 50% 100%;
+	transform-box: fill-box;
+}
+
+/* The flicker only runs for people who allow motion; the rest see it lit. */
+@media (prefers-reduced-motion: no-preference) {
+	.s0-flame__lick {
+		animation: s0-lick var(--t) ease-in-out var(--d) infinite alternate;
+	}
+
+	.s0-flame__ember {
+		animation: s0-ember 1.8s ease-out var(--d) infinite;
+	}
+}
+
+@keyframes s0-lick {
+	0% {
+		transform: scale(1, 1) skewX(0deg);
+	}
+
+	35% {
+		transform: scale(0.92, 1.1) skewX(-6deg);
+	}
+
+	70% {
+		transform: scale(1.06, 0.92) skewX(5deg);
+	}
+
+	100% {
+		transform: scale(0.96, 1.06) skewX(-2deg);
+	}
+}
+
+@keyframes s0-ember {
+	0% {
+		opacity: 1;
+		transform: translate(0, 0) scale(1);
+	}
+
+	100% {
+		opacity: 0;
+		transform: translate(var(--dx), -70px) scale(0.4);
+	}
+}
+
+@media (max-width: 960px) {
+	.s0-charged__traits dl {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 860px) {
+	.s0-charged__tiers {
+		grid-template-columns: 1fr;
+		gap: 4.8rem;
+		margin-top: 4.8rem;
+	}
+
+	/* The Chaos fire burns tallest, so its card needs more room above. */
+	.s0-charged__tiers > li[data-tier="chaos"] {
+		margin-top: 4rem;
+	}
+}
+
+@media (max-width: 520px) {
+	.s0-charged__traits dl {
+		grid-template-columns: 1fr;
+	}
+}

@@ -8,6 +8,7 @@ import Image from "next/image";
 
 import { JoinSteps, PlayOrEnlistLink } from "@/components/enlist-cta";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
+import { ChargedPart } from "@/components/season-0/charged-part";
 import { GhostTown } from "@/components/season-0/ghost-town";
 import { PartNav } from "@/components/season-0/part-nav";
 import { MEDALS, NAV_PARTS, NUMBERS } from "@/components/season-0/season-facts";
@@ -47,8 +48,8 @@ import { PLAYLIST_COUNT_WORD, pageMeta } from "@/lib/site";
 // with art, a case of new items, and the full list of changes at the end.
 //
 // Each part lives in components/season-0: the header (season-hero.tsx), the
-// changes (season-versus.tsx), the parts (season-parts-play.tsx and
-// season-parts-loot.tsx), Ghost Town, Smissmas and the notes. Their words
+// changes (season-versus.tsx), the parts (season-parts-play.tsx,
+// charged-part.tsx and season-parts-loot.tsx), Ghost Town, Smissmas and the notes. Their words
 // and numbers are in season-facts.ts.
 
 export const metadata: Metadata = pageMeta({
@@ -146,6 +147,8 @@ export default function SeasonZeroPage() {
 				<MapPart />
 
 				<ExtractionPart />
+
+				<ChargedPart />
 
 				<LoadoutPart />
 
