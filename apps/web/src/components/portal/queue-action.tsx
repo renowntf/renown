@@ -123,7 +123,6 @@ function QueueStatus({
 		launchGame({
 			connectAddress,
 			entryTitle: title,
-			label: queue.match?.label || "your party's server",
 			mapId: entry?.mapId,
 		});
 	}
@@ -152,9 +151,6 @@ function QueueStatus({
 					</span>
 				) : null}
 				{lines.held ? <em aria-hidden="true">{lines.held}</em> : null}
-				{queue.match?.label && queue.stage !== "searching" ? (
-					<small>{queue.match.label}</small>
-				) : null}
 				{queue.match ? (
 					<ServerPing
 						location={queue.match.location}
@@ -221,7 +217,6 @@ function RejoinCrew({
 		launchGame({
 			connectAddress: rejoin.connectAddress,
 			entryTitle: title,
-			label: rejoin.label,
 			verb: "rejoin",
 		});
 	}
@@ -230,14 +225,13 @@ function RejoinCrew({
 		<>
 			<div className={`${stageClass("ready", launched)} pt-rejoin`}>
 				<p className="sr-only" role="status">
-					{`Your team is still on ${rejoin.label}. Your slot is held.`}
+					Your team is still in a game. Your slot is held.
 				</p>
 				<b aria-hidden="true">{launched ? "Joining" : "Game in progress"}</b>
 				<span aria-hidden="true">
-					{title ? title.replaceAll("+", `+${WRAP_HERE}`) : rejoin.label}
+					{title ? title.replaceAll("+", `+${WRAP_HERE}`) : "Your game"}
 				</span>
 				<em aria-hidden="true">{`Your slot is held for ${formatWait(left)}`}</em>
-				{title ? <small>{rejoin.label}</small> : null}
 				<ServerPing location={rejoin.location} pingUrl={rejoin.pingUrl} />
 				<div className="pt-acts">
 					<button

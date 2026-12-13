@@ -157,11 +157,11 @@ export function ChatLineRow({
 							data-kind={line.source.kind}
 							title={
 								line.source.kind === "server"
-									? `Written in game on ${line.source.label}${line.source.map ? ` (${line.source.map})` : ""}`
+									? `Written in game${line.source.map ? ` (${line.source.map})` : ""}`
 									: "Written on renown.tf"
 							}
 						>
-							{line.source.kind === "server" ? line.source.label : "Web"}
+							{line.source.kind === "server" ? "In game" : "Web"}
 						</span>
 						<time dateTime={line.at}>{chatClock(line.at, now)}</time>
 					</div>

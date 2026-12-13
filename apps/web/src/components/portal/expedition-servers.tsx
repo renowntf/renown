@@ -127,7 +127,6 @@ export function ExpeditionServers({
 		setAwaiting(false);
 		launchGame({
 			connectAddress: address,
-			label: queue?.match?.label || "an Expedition server",
 		});
 	}, [awaiting, queue]);
 

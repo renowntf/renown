@@ -20,11 +20,12 @@ export function LaunchOverlay({
 			<LoadingScreen
 				artKey={launch.artKey}
 				card={{
-					detail: [findMapById(launch.mapId ?? "")?.label, launch.label]
-						.filter(Boolean)
-						.join(" · "),
+					detail: findMapById(launch.mapId ?? "")?.label,
 					kicker: launch.preview ? "Preview" : "Deploying",
-					title: launch.entryTitle || launch.label,
+					title:
+						launch.entryTitle ||
+						findMapById(launch.mapId ?? "")?.label ||
+						"Your game",
 				}}
 				hint={
 					launch.preview

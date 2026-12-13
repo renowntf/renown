@@ -157,7 +157,7 @@ describe("queueBarView", () => {
 		);
 		expect(view).toMatchObject({
 			clock: "0:30",
-			detail: "Slot held on Frankfurt 1, press Join on Play",
+			detail: "Your slot is held, press Join on Play",
 			title: "Match ready",
 		});
 	});
@@ -180,11 +180,11 @@ describe("queueBarView", () => {
 		expect(view?.tone).toBe("live");
 	});
 
-	test("an Expedition shows its threat, and the map falls back to the server", () => {
+	test("an Expedition shows its threat, with no server name", () => {
 		const view = queueBarView(
 			input({ live: live({ threat: 4, waves: null }) })
 		);
-		expect(view?.detail).toBe("Bloodfall on Frankfurt 1, threat 4");
+		expect(view?.detail).toBe("Bloodfall, threat 4");
 	});
 
 	test("a finished match says how it ended", () => {

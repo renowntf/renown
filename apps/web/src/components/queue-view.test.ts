@@ -74,7 +74,7 @@ describe("queueView with a ticket on this playlist", () => {
 		);
 		expect(view.state).toBe("ready");
 		expect(view.buttonLabel).toBe("Join");
-		expect(view.headline).toBe("Slot held on Missions | Chicago for 1:35");
+		expect(view.headline).toBe("Slot held for 1:35");
 		expect(view.secondsLeft).toBe(95);
 		expect(view.connectAddress).toBe("203.0.113.20:27015");
 		expect(view.detail).toBe(
@@ -98,11 +98,9 @@ describe("queueView with a ticket on this playlist", () => {
 			})
 		);
 		expect(view.secondsLeft).toBe(0);
-		expect(view.headline).toBe("Slot held on Missions | Chicago for 0:00");
+		expect(view.headline).toBe("Slot held for 0:00");
 		// What a screen reader hears has no clock in it, so it is said once.
-		expect(view.announce).toBe(
-			"Slot held on Missions | Chicago. Press Join to open TF2."
-		);
+		expect(view.announce).toBe("Your slot is held. Press Join to open TF2.");
 	});
 
 	test("searching shows the place and the names", () => {

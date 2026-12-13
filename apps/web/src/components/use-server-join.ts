@@ -46,7 +46,6 @@ export function useServerJoin({ gateOpen, offlineRefusal }: ServerJoinOptions) {
 		setConnecting(server.id);
 		launchGame({
 			connectAddress: server.connectAddress,
-			label: server.label,
 			mapId: server.mapId,
 		});
 	}

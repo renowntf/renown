@@ -44,7 +44,7 @@ export function LiveMatchAction({
 	onOpenLive: () => void;
 }) {
 	const line = liveMatchLine(match, now);
-	const map = findMapById(match.mapId)?.label || match.serverLabel;
+	const map = findMapById(match.mapId)?.label || "";
 	// A match without a mission title (an older API) is named by its map.
 	const where =
 		match.missionTitle.length === 0

@@ -143,7 +143,6 @@ function readyNotice(
 			: null;
 	const lines = [
 		entry?.title ?? null,
-		match.label && match.label !== entry?.title ? match.label : null,
 		squad ? `Big Squad, ${squad} mercs` : null,
 	].filter(Boolean);
 	return local("queue_ready", address, {

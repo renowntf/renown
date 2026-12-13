@@ -16,8 +16,6 @@ export interface Launch {
 	connectAddress: string;
 	/** The mission, when the site knows which one the server runs. */
 	entryTitle?: string | null;
-	/** The server's name: "Missions | Chicago". */
-	label: string;
 	/** The map, for the loading art that shows the site. */
 	mapId?: string | null;
 	/** True for a look at the loading screen from the picker: nothing opens. */
@@ -40,7 +38,7 @@ export function launchGame(launch: Launch) {
 		return;
 	}
 	toast.success(
-		`Opening TF2 to ${launch.verb === "rejoin" ? "rejoin" : "join"} ${launch.label}`
+		launch.verb === "rejoin" ? "Opening TF2 to rejoin" : "Opening TF2 to join"
 	);
 	window.location.href = `steam://connect/${launch.connectAddress}`;
 }

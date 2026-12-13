@@ -66,7 +66,6 @@ function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
 		match.difficulty
 			? (DIFFICULTY_LABELS[match.difficulty] ?? match.difficulty)
 			: null,
-		match.serverLabel,
 	].filter(Boolean);
 	return (
 		<li>

@@ -130,7 +130,7 @@ export function MatchResultPanel({
 				</span>
 			</div>
 			<p className="mr__label">
-				{run.mode === "rift" ? "Mission" : "Expedition"} · {run.serverLabel}
+				{run.mode === "rift" ? "Mission" : "Expedition"}
 			</p>
 			<h2>{missionLabel}</h2>
 			<div className="mr__stars">

@@ -16,7 +16,7 @@ const OPENED_KEY = "renown:queue-opened";
 
 /** Opens TF2 on the held slot, with the loading screen over the site. */
 export function connectToMatch(match: QueueMatch): void {
-	launchGame({ connectAddress: match.connectAddress, label: match.label });
+	launchGame({ connectAddress: match.connectAddress });
 }
 
 /**

@@ -172,11 +172,11 @@ export function queueView(input: QueueViewInput): QueueView {
 		const secondsLeft = secondsUntil(ticket.match.expiresAt, input.now);
 		return {
 			...NOTHING,
-			announce: `Slot held on ${ticket.match.label}. Press Join to open TF2.`,
+			announce: "Your slot is held. Press Join to open TF2.",
 			buttonLabel: "Join",
 			connectAddress: ticket.match.connectAddress,
 			detail: `Nothing opened? Start Steam, or type "connect ${ticket.match.connectAddress}" in the TF2 console.`,
-			headline: `Slot held on ${ticket.match.label} for ${formatSlotClock(secondsLeft)}`,
+			headline: `Slot held for ${formatSlotClock(secondsLeft)}`,
 			secondaryLabel: "Leave queue",
 			secondsLeft,
 			state: "ready",

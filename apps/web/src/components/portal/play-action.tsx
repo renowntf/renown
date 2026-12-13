@@ -103,7 +103,7 @@ export function PlayAction({
 				>
 					{isConnecting ? "Launching" : "Play"}
 					<small>
-						{server.players} of {server.maxPlayers} mercs on {server.label}
+						{server.players} of {server.maxPlayers} mercs playing
 					</small>
 				</button>
 				{isConnecting ? (

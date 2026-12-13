@@ -74,7 +74,7 @@ export function LobbyOrders({
 							<b>You are deployed</b>
 							<small>
 								{live.missionTitle ? `${live.missionTitle} on ` : ""}
-								{findMapById(live.mapId)?.label ?? live.serverLabel}, wave{" "}
+								{findMapById(live.mapId)?.label ?? "the match"}, wave{" "}
 								{live.wave}
 							</small>
 						</span>

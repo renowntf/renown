@@ -79,7 +79,9 @@ function upIn(left: number | null): string {
 }
 
 function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
-	const where = `${live.missionTitle} on ${mapLabel ?? live.serverLabel}`;
+	const where = mapLabel
+		? `${live.missionTitle} on ${mapLabel}`
+		: live.missionTitle;
 	const wave =
 		typeof live.threat === "number"
 			? `threat ${live.threat}`
@@ -172,9 +174,9 @@ function ticketView(
 			...base,
 			clock: held === null ? null : formatWait(held),
 			clockLabel: "left to join",
-			detail: join(`Slot held on ${ticket.match.label}`, "press Join on Play"),
+			detail: join("Your slot is held", "press Join on Play"),
 			go: "Join on Play",
-			spoken: `Your match is ready on ${ticket.match.label}. Press Join on Play.`,
+			spoken: "Your match is ready. Press Join on Play.",
 			title: "Match ready",
 			tone: "found",
 		};

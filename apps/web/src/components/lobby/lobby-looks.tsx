@@ -143,7 +143,6 @@ export function LobbyLooks({
 										artKey: shown.key,
 										connectAddress: "",
 										entryTitle: "Your mission here",
-										label: "Example server",
 										preview: true,
 									})
 								}
