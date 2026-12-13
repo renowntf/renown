@@ -489,6 +489,40 @@
 		],
 		"additionalProperties": false
 	},
+	"PartyCapacity": {
+		"type": "object",
+		"properties": {
+			"scope": {
+				"$ref": "#/components/schemas/PartyCapacityScope"
+			},
+			"seats": {
+				"type": "number",
+				"description": "The most mercs the party can hold."
+			},
+			"title": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "The picked mission's title when `scope` is `mission`; null otherwise."
+			}
+		},
+		"required": [
+			"scope",
+			"seats",
+			"title"
+		],
+		"additionalProperties": false
+	},
+	"PartyCapacityScope": {
+		"type": "string",
+		"enum": [
+			"any",
+			"mission",
+			"picks"
+		],
+		"description": "What the party's size follows:\n- `mission`: the one mission it picked;\n- `picks`: the biggest team of the missions it picked;\n- `any`: nothing picked, so the biggest team of any mission on now."
+	},
 	"PartyHandover": {
 		"type": "object",
 		"properties": {
@@ -964,6 +998,10 @@
 	"PartyStatus": {
 		"type": "object",
 		"properties": {
+			"capacity": {
+				"$ref": "#/components/schemas/PartyCapacity",
+				"description": "The most mercs the party can hold now: the team of what it queues for (party-size.ts). Invites and joins past it are refused. Missing from an older API."
+			},
 			"conduct": {
 				"anyOf": [
 					{

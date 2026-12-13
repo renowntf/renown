@@ -104,6 +104,7 @@ export * from "./objective-playlists";
 export * from "./party";
 export * from "./party-lead";
 export * from "./party-queue-rules";
+export * from "./party-size";
 export * from "./pass-rewards";
 export * from "./ping-sources";
 export * from "./play-addresses";

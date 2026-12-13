@@ -42,7 +42,10 @@ export function fitSelection(
 			},
 			partySize
 		);
-		reason ??= fit.reason;
+		// "Blitz: up to 6 mercs; your party has 7."
+		reason ??= fit.reason
+			? `${state.playlist.label}: ${fit.reason.charAt(0).toLowerCase()}${fit.reason.slice(1)}.`
+			: null;
 		return fit.ok;
 	});
 	if (playlistIds.length === 0) {

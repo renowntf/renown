@@ -1,6 +1,7 @@
 // The field map's labels over the sheet: a photo pin for each of the chosen
 // playlist's sites (with its clear by round and who is on), and an inked
 // label for every other site, a button when another playlist runs there.
+// Every button filters the mission board by its map (field-map.tsx).
 
 import type { PlaylistEntry } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
@@ -66,34 +67,36 @@ function PinMark({ round }: { round: PinRound }) {
 	);
 }
 
-/** One of the chosen playlist's sites: a photo pin that picks its mission. */
+/** One of the chosen playlist's sites: a photo pin that filters by its map. */
 export function SitePin({
 	cleared,
 	earlier,
 	entry,
 	here,
-	isChosen,
+	isOn,
 	mapId,
-	onChoose,
+	onMap,
 	point,
 }: {
 	cleared: ReadonlySet<string> | undefined;
 	earlier: ReadonlySet<string>;
 	entry: PlaylistEntry;
 	here: number;
-	isChosen: boolean;
+	/** True while the board shows this map's missions only. */
+	isOn: boolean;
 	mapId: string;
-	onChoose: (entryId: string) => void;
+	onMap: (mapId: string) => void;
 	point: Point;
 }) {
 	const round = roundOf(entry.id, cleared, earlier);
 	return (
 		<button
 			aria-label={`${siteLabel(mapId, entry)}${ROUND_WORDS[round]}${onWords(here)}`}
-			aria-pressed={isChosen}
-			className={`fm-pin ${isChosen ? "is-on" : ""} ${ROUND_CLASS[round]}`}
+			aria-pressed={isOn}
+			className={`fm-pin ${isOn ? "is-on" : ""} ${ROUND_CLASS[round]}`}
 			data-edge={edgeOf(point)}
-			onClick={() => onChoose(entry.id)}
+			data-testid={`map-site-${mapId}`}
+			onClick={() => onMap(mapId)}
 			style={place(point)}
 			type="button"
 		>
@@ -110,24 +113,25 @@ export function SitePin({
 }
 
 /** Any other site: its name, the coins of the playlists there and whether
- * the chosen one arrives next. A button to the first other playlist's
- * mission when there is one. */
+ * the chosen one arrives next. A button that filters by its map when another
+ * playlist runs there. */
 export function QuietSite({
 	arrivesNext,
 	here,
+	isOn,
 	mapId,
-	onChoose,
+	onMap,
 	point,
 	present,
 }: {
 	arrivesNext: boolean;
 	here: number;
+	isOn: boolean;
 	mapId: string;
-	onChoose: (entryId: string) => void;
+	onMap: (mapId: string) => void;
 	point: Point;
 	present: readonly OtherPlaylist[];
 }) {
-	const [first] = present;
 	const marks = (
 		<>
 			<span className="fm-quiet__name">{siteLabel(mapId)}</span>
@@ -143,7 +147,7 @@ export function QuietSite({
 			{arrivesNext ? <span className="rn-tag fm-quiet__next">Next</span> : null}
 		</>
 	);
-	if (!first) {
+	if (present.length === 0) {
 		return (
 			<span className="fm-quiet" style={place(point)}>
 				{marks}
@@ -153,8 +157,10 @@ export function QuietSite({
 	return (
 		<button
 			aria-label={`${siteLabel(mapId)}: ${present.map((other) => other.label).join(", ")}${onWords(here)}`}
-			className="fm-quiet fm-quiet--go"
-			onClick={() => onChoose(first.entry.id)}
+			aria-pressed={isOn}
+			className={`fm-quiet fm-quiet--go ${isOn ? "is-on" : ""}`}
+			data-testid={`map-site-${mapId}`}
+			onClick={() => onMap(mapId)}
 			style={place(point)}
 			type="button"
 		>

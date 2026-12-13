@@ -1,8 +1,15 @@
-import type { PartyStatus, PlaylistEntry, TfClassId } from "@renown/game-data";
+import type {
+	PartyStatus,
+	PlaylistEntry,
+	QueueSelection,
+	TfClassId,
+} from "@renown/game-data";
 import {
+	ANY_MISSION,
 	effectiveTunables,
 	getPlaylistStates,
 	type MatchmakingSettings,
+	partyCapacity,
 	pingLimitBlock,
 	roundStarts,
 } from "@renown/game-data";
@@ -80,6 +87,20 @@ export function makePartyReads(
 		readRenownConfig,
 		(config) => effectiveTunables(config).party
 	).pipe(Effect.provideService(Database, database));
+
+	/**
+	 * The most mercs a party that queues for `selection` can hold now: the
+	 * team of what it queues for, never past the admin's cap (party-size.ts).
+	 */
+	const capacityOf = (selection: QueueSelection, now: number) =>
+		Effect.gen(function* () {
+			const caps = yield* partyCaps;
+			return partyCapacity(
+				yield* currentStates(now),
+				selection,
+				caps.maxMembers
+			);
+		});
 
 	/**
 	 * The entries each of these players has cleared in each entry's current
@@ -195,6 +216,7 @@ export function makePartyReads(
 					? pingLimitBlock(shown.members)
 					: null;
 			return {
+				capacity: yield* capacityOf(party?.selection ?? ANY_MISSION, now),
 				conduct: detail.conduct,
 				generatedAt: new Date(now).toISOString(),
 				invites: invited.flatMap(
@@ -230,6 +252,7 @@ export function makePartyReads(
 		});
 
 	return {
+		capacityOf,
 		change,
 		clearedFor,
 		currentEntries,

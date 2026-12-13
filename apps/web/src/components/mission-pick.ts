@@ -10,7 +10,7 @@ import type {
 	QueueSelection,
 	ResolvedSelection,
 } from "@renown/game-data";
-import { type PartyFit, partyFit, QUEUE_MAX_ENTRIES } from "@renown/game-data";
+import { type PartyFit, QUEUE_MAX_ENTRIES, windowFit } from "@renown/game-data";
 
 export interface PickGroup {
 	entries: readonly PlaylistEntry[];
@@ -31,15 +31,7 @@ export function pickGroups(
 		.filter((state) => state.current.entries.length > 0)
 		.map((state) => ({
 			entries: state.current.entries,
-			fit: partyFit(
-				{
-					label: state.playlist.label,
-					maxPlayers: state.playlist.maxPlayers,
-					minPlayers: state.playlist.minPlayers,
-					modifiers: state.current.modifiers,
-				},
-				partySize
-			),
+			fit: windowFit(state, partySize),
 			playlist: state.playlist,
 		}));
 }

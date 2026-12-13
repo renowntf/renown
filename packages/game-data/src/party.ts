@@ -5,6 +5,7 @@
 
 import type { QueueConduct } from "./conduct";
 import type { PartyInviteMode } from "./matchmaking-settings";
+import type { PartyCapacity } from "./party-size";
 import { isPlaylistId, type PlaylistId } from "./playlist-ids";
 
 /** A stock MvM team: what every match holds without Big Squad. */
@@ -229,6 +230,12 @@ export interface PartyRejoin {
 /** The answer of every party endpoint. */
 export interface PartyStatus {
 	/**
+	 * The most mercs the party can hold now: the team of what it queues for
+	 * (party-size.ts). Invites and joins past it are refused. Missing from an
+	 * older API.
+	 */
+	capacity?: PartyCapacity;
+	/**
 	 * The player's standing with the queue (conduct.ts): a warning or a
 	 * cooldown. Missing from an older API.
 	 */
@@ -402,9 +409,9 @@ export function partyFit(rules: TeamSizeRules, partySize: number): PartyFit {
 		fillFromQueue: 0,
 		ok: false,
 		problem: bigSquadWouldFit ? "needs_big_squad" : "too_big",
-		reason: bigSquadWouldFit
-			? `${rules.label} is ${seats} mercs today. A party of ${size} needs a Big Squad day.`
-			: `${rules.label} takes ${seats} mercs at most. Your party has ${size}.`,
+		// The short line of the picker and the order sheet. "today" when a
+		// Big Squad window of the same playlist would take the party.
+		reason: `Up to ${seats} mercs${bigSquadWouldFit ? " today" : ""}; your party has ${size}`,
 		teamSize: seats,
 	};
 }

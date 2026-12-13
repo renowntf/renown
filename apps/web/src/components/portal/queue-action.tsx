@@ -11,7 +11,11 @@ import type {
 	PartyStatus,
 	PlaylistState,
 } from "@renown/game-data";
-import { missionSuggestions, resolveSelection } from "@renown/game-data";
+import {
+	missionSuggestions,
+	resolveSelection,
+	unfitPicks,
+} from "@renown/game-data";
 import { useState } from "react";
 
 import { entriesPlaylistIds, fleetBusyNote } from "../fleet-busy";
@@ -289,6 +293,10 @@ export function QueueAction({
 	}
 	const members = partyMembers(status);
 	const available = pickableIds(pickGroups(playlists, members.length));
+	// A picked mission the party outgrew: the API refuses the queue, so the
+	// button says which one instead (party-size.ts of game-data).
+	const [unfit] = unfitPicks(playlists, party.selection, members.length);
+	const fitsNone = available.length === 0 && playlists.length > 0;
 	const resolved = resolveSelection(
 		party.selection,
 		available,
@@ -309,9 +317,14 @@ export function QueueAction({
 		small = cooldownButtonLine(cooldownUntil, now);
 	} else if (!leader) {
 		small = "The party leader starts the queue";
+	} else if (unfit) {
+		small = `${unfit.title}: ${unfit.reason}`;
+	} else if (fitsNone) {
+		small = `No mission takes ${members.length} mercs`;
 	} else if (starting) {
 		small = "Joining the queue";
 	}
+	const blocked = Boolean(unfit) || fitsNone;
 	const away = members.filter((member) => member.away && !member.you);
 	const busyNote = status.open
 		? fleetBusyNote(status.lobby, resolved.playlistIds, false)
@@ -323,10 +336,13 @@ export function QueueAction({
 				<RejoinCrew now={now} playlists={playlists} rejoin={status.rejoin} />
 			) : null}
 			<button
-				className={`rn-btn rn-btn--xl ${status.open && leader && !status.rejoin && cooldownUntil === null ? "rn-btn--go" : ""}`}
+				className={`rn-btn rn-btn--xl ${status.open && leader && !status.rejoin && cooldownUntil === null && !blocked ? "rn-btn--go" : ""}`}
 				data-testid="queue-button"
 				disabled={
-					!(status.open && leader) || starting || cooldownUntil !== null
+					!(status.open && leader) ||
+					starting ||
+					cooldownUntil !== null ||
+					blocked
 				}
 				onClick={() => void party.queue()}
 				type="button"
@@ -335,6 +351,9 @@ export function QueueAction({
 				<small>{small}</small>
 			</button>
 			<ConductNote conduct={status.conduct} now={now} />
+			{unfit && leader ? (
+				<p role="note">Untick it in Pick missions, or pick a bigger mission.</p>
+			) : null}
 			{away.length > 0 ? (
 				<p>
 					{away.map((member) => member.displayName).join(", ")}{" "}

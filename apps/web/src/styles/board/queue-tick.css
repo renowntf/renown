@@ -91,9 +91,9 @@
 }
 
 /* With a mouse the tick waits for the pointer, so twelve of them do not
- * crowd the board. A ticked, drawn or skipped one always shows. */
+ * crowd the board. A ticked, drawn, skipped or shut one always shows. */
 @media (hover: hover) {
-	.jb-pick:not(.is-on, .is-auto, .is-skip) {
+	.jb-pick:not(.is-on, .is-auto, .is-skip, .is-shut) {
 		opacity: 0;
 		transition: opacity 120ms;
 	}
@@ -127,4 +127,24 @@
 .jb-band__all {
 	padding: 5px 10px 3px;
 	font-size: 14px;
+}
+
+/* A mission too small for the party: its reason where the tick was, and an
+ * untick for one picked before the party grew (mission-board-card.tsx). */
+.jb-pick.is-shut {
+	max-width: calc(100% - 4px);
+	font-size: 12px;
+	line-height: 1.1;
+	color: var(--rn-red-dark);
+	text-transform: none;
+	rotate: 0deg;
+}
+
+.jb-pick.is-shut.is-on {
+	color: #fff9e6;
+	background: var(--rn-red-dark);
+}
+
+.jb-item:has(.jb-pick.is-shut) .jb-card {
+	filter: grayscale(0.6);
 }

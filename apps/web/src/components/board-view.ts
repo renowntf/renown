@@ -120,12 +120,17 @@ export function boardRows(
 	return rows;
 }
 
+/**
+ * The rows the board shows. `map` is the map picked on the field map: only
+ * its missions, with the other filters on top.
+ */
 export function filterRows(
 	rows: readonly BoardRow[],
-	prefs: Pick<BoardPrefs, "live" | "mode" | "todo">
+	prefs: Pick<BoardPrefs, "live" | "mode" | "todo"> & { map?: string | null }
 ): BoardRow[] {
 	return rows.filter(
 		(row) =>
+			!(prefs.map && row.entry.mapId !== prefs.map) &&
 			(prefs.mode === "all" || row.playlist.id === prefs.mode) &&
 			!(prefs.todo && (row.cleared || !row.clearable)) &&
 			!(prefs.live && row.live === 0)
@@ -268,6 +273,17 @@ export function playlistOfEntry(
 }
 
 export const BOARD_PREFS_KEY = "renown.board.v1";
+
+/** The field map's filter, for this tab only (sessionStorage). */
+export const BOARD_MAP_KEY = "renown.board.map.v1";
+
+/** The map the board filters by: the one saved, while missions run on it. */
+export function boardMap(
+	rows: readonly BoardRow[],
+	map: string | null
+): string | null {
+	return map && rows.some((row) => row.entry.mapId === map) ? map : null;
+}
 
 /** The saved filter and sort, with anything unknown set back to the default. */
 export function parseBoardPrefs(raw: string | null): BoardPrefs {

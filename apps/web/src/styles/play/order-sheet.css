@@ -122,6 +122,13 @@
 	border-radius: var(--rn-r-control);
 }
 
+/* The party is too big for this mission's team (order-sheet.tsx). */
+.pl-sheet__facts li.is-shut {
+	color: var(--rn-red-dark);
+	border-color: currentColor;
+	border-style: dashed;
+}
+
 .pl-sheet__lede {
 	margin: 0;
 	font-size: 13.5px;
