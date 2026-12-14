@@ -201,7 +201,12 @@
 }
 
 .lsb-merc__face.is-blank {
-	background: linear-gradient(#4a423a, #2e2925);
+	visibility: hidden;
+}
+
+/* Without a single Steam picture on the board, no room is kept for one. */
+.lsb-table:not(:has(img.lsb-merc__face)) .lsb-merc__face.is-blank {
+	display: none;
 }
 
 .lsb-merc__name {
@@ -287,7 +292,8 @@
 	}
 
 	.lsb-row > *,
-	.lsb-row.is-you > * {
+	.lsb-row.is-you > *,
+	.lsb-row.is-you > :first-child {
 		padding: 0;
 		background: none;
 		border-radius: 0;
