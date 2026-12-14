@@ -15,7 +15,7 @@
 // running with plain rules and the next map asks again.
 
 #define RENOWN_PLAYLIST_COUNT 8
-#define RENOWN_MODIFIER_COUNT 11
+#define RENOWN_MODIFIER_COUNT 13
 #define RENOWN_MAX_MODIFIER_PARTS 12
 #define RENOWN_PLAYLIST_TITLE_LENGTH 96
 // Room for a Steam Workshop id, a number of up to 20 digits.
@@ -47,8 +47,8 @@ char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions",
 char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet" };
 
 // Same order as RenownModifier. Labels and descriptions match the website.
-char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn" };
-char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad", "Field Respawn" };
+char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn", "spell_drops", "wild_magic" };
+char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad", "Field Respawn", "Spell Drops", "Wild Magic" };
 char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
 {
     "Mercs deal 50% more damage and take 50% more damage.",
@@ -62,6 +62,8 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the run is lost.",
     "The team holds up to 10 mercs instead of 6.",
     "Downed mercs respawn where they fell, not at base.",
+    "Spell books turn up around the map. Each holds a random spell for one cast.",
+    "Your spell book always holds a random spell, and every cast rolls a new one.",
 };
 
 enum
