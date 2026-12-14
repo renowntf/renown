@@ -32,6 +32,7 @@ import {
 	type RadarWorld,
 	regionOf,
 } from "./map-radar/bake";
+import { type NavArea, readNav } from "./map-radar/nav";
 import { indexedPng, type Rgba } from "./map-radar/png";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
@@ -39,6 +40,8 @@ const MAPS_3D = join(WEB, "public/assets/maps/3d");
 const OUT = join(WEB, "public/assets/maps/radar");
 const TABLE = join(WEB, "src/components/portal/live-radar-maps.generated.ts");
 const TOOLS = join(WEB, "../../tools");
+/** The nav meshes the game servers run with (tools/tf-assets). */
+const NAVS = join(WEB, "../../game/tf/maps");
 /** Where the maps' own files are, for their player clips: TF2's maps, then
  * the Workshop downloads of TF2 (steamapps/workshop/content/440), and any
  * more folders in TF_WORKSHOP (as from steamcmd +workshop_download_item).
@@ -187,6 +190,23 @@ export function clipsOf(map: string): ClipBrush[] | null {
 	return JSON.parse(run.stdout) as ClipBrush[];
 }
 
+/** The map's nav mesh (map-radar/nav.ts), a Workshop map's under its
+ * `<map>.ugc<id>.nav` name, or none when the checkout has no nav file for
+ * it: the bake then starts from the map's cameras. */
+export function navOf(map: string): NavArea[] {
+	const stock = join(NAVS, `${map}.nav`);
+	if (existsSync(stock)) {
+		return readNav(readFileSync(stock));
+	}
+	const workshop = join(NAVS, "workshop");
+	const file = existsSync(workshop)
+		? readdirSync(workshop).find(
+				(name) => name.startsWith(`${map}.ugc`) && name.endsWith(".nav")
+			)
+		: undefined;
+	return file ? readNav(readFileSync(join(workshop, file))) : [];
+}
+
 interface Placed {
 	cell: number;
 	height: number;
@@ -235,7 +255,7 @@ async function main(): Promise<void> {
 	if (existsSync(TABLE)) {
 		const text = readFileSync(TABLE, "utf8");
 		for (const match of text.matchAll(
-			/\t(\w+): \{ cell: (\d+), height: (\d+), width: (\d+), x0: (-?\d+), y0: (-?\d+) \}/g
+			/\t(\w+): \{\s*cell: (\d+),\s*height: (\d+),\s*width: (\d+),\s*x0: (-?\d+),\s*y0: (-?\d+),?\s*\}/g
 		)) {
 			const [, map = "", cell, height, width, x0, y0] = match;
 			placed.set(map, {
@@ -256,11 +276,21 @@ async function main(): Promise<void> {
 		const clips = found ?? [];
 		// A first, rough bake finds the play space; the picture is then made
 		// again over just that part, at the finer size it allows.
-		const rough = bakeRadar(world, seeds, cellFor(world, PIXELS, LEAST), clips);
+		const nav = navOf(map);
+		const rough = bakeRadar(
+			world,
+			seeds,
+			cellFor(world, PIXELS, LEAST),
+			clips,
+			undefined,
+			nav
+		);
 		const region = regionOf(rough);
 		const cell = cellFor(world, PIXELS, LEAST, region);
 		const bake =
-			cell < rough.cell ? bakeRadar(world, seeds, cell, clips, region) : rough;
+			cell < rough.cell
+				? bakeRadar(world, seeds, cell, clips, region, nav)
+				: rough;
 		writeFileSync(
 			join(OUT, `${map}.png`),
 			indexedPng(bake.width, bake.height, bake.cells, colours)
@@ -273,7 +303,7 @@ async function main(): Promise<void> {
 			y0: bake.y0,
 		});
 		console.log(
-			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${found ? `${clips.length} clips` : "no .bsp here, no clips"}, ${Date.now() - started} ms`
+			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${found ? `${clips.length} clips` : "no .bsp here, no clips"}, ${nav.length > 0 ? `${nav.length} nav areas` : "no nav"}, ${Date.now() - started} ms`
 		);
 	}
 	writeFileSync(TABLE, table(placed));
