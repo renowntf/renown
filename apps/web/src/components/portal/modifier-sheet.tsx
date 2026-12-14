@@ -82,7 +82,11 @@ export function ModifierSheet({
 		playlists.map((state) => [state.playlist.id as string, state])
 	);
 	return (
-		<PartySheet className="mp mpm" label="Possible modifiers" onClose={onClose}>
+		<PartySheet
+			className="mpk mpm"
+			label="Possible modifiers"
+			onClose={onClose}
+		>
 			<SheetHead label="Find a game" onClose={onClose}>
 				Modifiers
 			</SheetHead>

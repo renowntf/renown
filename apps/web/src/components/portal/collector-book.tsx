@@ -108,7 +108,8 @@ export function CollectorBook({
 	const [asked, setChapterId] = useState(tabs[0] ?? "medals");
 	const chapterId = tabs.includes(asked) ? asked : (tabs[0] ?? asked);
 	const [turn, setTurn] = useState<"back" | "next">("next");
-	const { hide, show, tip } = useSlotTip(250);
+	const tips = useSlotTip(250);
+	const { hide, show, tip } = tips;
 	const [file, setFile] = useState<RobotFile | null>(null);
 
 	const chapter = chapters.find((entry) => entry.id === chapterId);
@@ -329,7 +330,7 @@ export function CollectorBook({
 			{file ? <RobotDossier file={file} onClose={() => setFile(null)} /> : null}
 
 			{tip && tipped ? (
-				<MountTip authenticated={authenticated} item={tipped} tip={tip} />
+				<MountTip authenticated={authenticated} item={tipped} tips={tips} />
 			) : null}
 		</section>
 	);

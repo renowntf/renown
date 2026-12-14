@@ -2,15 +2,23 @@
 
 // The order sheet on a phone (styles/lobby-dock.css): closed, a bar under
 // the squad with the mission's ticket and the one green button; open, the
-// whole sheet over the lineup, held like a dialog. The bar keeps its row
-// either way, so the squad never moves. Wider screens show the sheet as it
-// is and never see the bar. While the party is in the queue, the ticket's
-// top line is the queue clock in place of the playlist name
-// (order-dock-rules.ts). The behaviour is use-order-dock.ts. A surge event
-// on now, or within the hour, flags the closed bar (surge-ticket.tsx).
+// whole sheet in the site's bottom drawer (@renown/ui Credenza), its action
+// held at the drawer's foot. The bar keeps its row either way, so the squad
+// never moves. Wider screens show the sheet as it is and never see the bar.
+// While the party is in the queue, the ticket's top line is the queue clock
+// in place of the playlist name (order-dock-rules.ts). The behaviour is
+// use-order-dock.ts. A surge event on now, or within the hour, flags the
+// closed bar (surge-ticket.tsx).
 
 import type { PartyQueue } from "@renown/game-data";
+import {
+	Credenza,
+	CredenzaClose,
+	CredenzaContent,
+	CredenzaTitle,
+} from "@renown/ui/components/credenza";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import {
 	clockCells,
@@ -43,51 +51,72 @@ export function OrderDock({
 	/** The party's queue, null when it is in none. */
 	queue: PartyQueue | null;
 }) {
-	const { open } = dock;
+	const { open, sheet, slots } = dock;
 	const top = dockTicketTop(queue, list, now);
 	return (
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: open, the aside is a dialog over a dimmed lobby, and a tap on that dim beside the sheet closes it; the bar's button, Escape and a swipe down do the same
-		// biome-ignore lint/a11y/useAriaPropsSupportedByRole: aria-modal is set only while open, when the aside has role dialog
-		// biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes it (use-order-dock.ts)
-		<aside
-			aria-label={open ? "Mission orders" : "Orders"}
-			aria-modal={open ? true : undefined}
-			className="lb__side lb__side--deploy"
-			onClick={dock.onBackdropClick}
-			onTouchEnd={dock.onTouchEnd}
-			onTouchStart={dock.onTouchStart}
-			ref={dock.asideRef}
-			role={open ? "dialog" : undefined}
-		>
+		<aside aria-label="Orders" className="lb__side lb__side--deploy">
 			<button
-				aria-controls={DOCK_SHEET_ID}
+				aria-controls={sheet ? undefined : DOCK_SHEET_ID}
 				aria-expanded={open}
+				aria-haspopup="dialog"
 				className="lb-dock"
 				data-testid="lobby-dock"
-				onClick={dock.toggle}
-				ref={dock.barRef}
+				onClick={() => dock.setOpen(true)}
 				type="button"
 			>
-				<span aria-hidden="true" className="lb-dock__grip" />
 				{flag}
 				<TicketTop top={top} />
 				<b className="lb-dock__mission">{mission}</b>
 				<span className="lb-dock__more">
-					<span>{open ? "Close mission details" : "Mission details"}</span>
-					<svg aria-hidden="true" height="12" viewBox="0 0 16 12" width="16">
-						<path
-							d="M2 9.5 8 3l6 6.5"
-							fill="none"
-							stroke="currentColor"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							strokeWidth="3"
-						/>
-					</svg>
+					<span>Mission details</span>
+					<Chevron />
 				</span>
 			</button>
-			{children}
+			{sheet ? (
+				<>
+					{/* The sheet's box stands here while the drawer is shut. */}
+					<div className="lb-hold" ref={slots.bar} />
+					{createPortal(children, sheet)}
+					<Credenza onOpenChange={dock.setOpen} open={open}>
+						<CredenzaContent
+							className="lb-sheet-drawer"
+							footer={<div className="lb-hold" ref={slots.footer} />}
+							header={
+								<div className="lb-sheet-drawer__head">
+									<CredenzaTitle className="sr-only">
+										Mission orders
+									</CredenzaTitle>
+									<CredenzaClose className="lb-sheet-drawer__close">
+										<span className="sr-only">Close mission details</span>
+										<Chevron />
+									</CredenzaClose>
+								</div>
+							}
+						>
+							<div className="lb-hold" ref={slots.body} />
+						</CredenzaContent>
+					</Credenza>
+				</>
+			) : (
+				children
+			)}
 		</aside>
+	);
+}
+
+/** The arrow on the bar's key: up to open, turned down to close. */
+function Chevron() {
+	return (
+		<svg aria-hidden="true" height="12" viewBox="0 0 16 12" width="16">
+			<path
+				d="M2 9.5 8 3l6 6.5"
+				fill="none"
+				stroke="currentColor"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+				strokeWidth="3"
+			/>
+		</svg>
 	);
 }
 

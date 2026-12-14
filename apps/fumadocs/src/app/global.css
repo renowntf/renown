@@ -44,3 +44,5 @@
 @import "../styles/field-guide.css";
 @import "../styles/mode-plan.css";
 @import "../styles/search-and-toc.css";
+/* On a phone, what opens over the page is a bottom drawer. */
+@import "../styles/drawers.css";

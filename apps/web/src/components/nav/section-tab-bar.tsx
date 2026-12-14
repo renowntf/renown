@@ -4,9 +4,15 @@
 // long page cut into sections. It is the site's phone tab bar (phone.css)
 // for pages that are not the portal: the same dark bar, the tab of the
 // section on screen raised in tan. When there are more sections than slots,
-// the last slot is More and opens a sheet with the rest. From the md width
-// up it is not shown at all (section-tab-bar.css).
+// the last slot is More and opens the bottom drawer with the rest. From the
+// md width up it is not shown at all (section-tab-bar.css).
 
+import {
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@renown/ui/components/drop-drawer";
 import { type CSSProperties, useState } from "react";
 
 import "../../styles/section-tab-bar.css";
@@ -17,6 +23,9 @@ import {
 	type SectionTab,
 	splitSectionTabs,
 } from "./section-tabs";
+
+/** Where the bar shows (section-tab-bar.css): below the md width. */
+const BAR_SHOWN = "(width < 48rem)";
 
 /** Four squares: the sections behind More. */
 const MORE_ICON = (
@@ -50,34 +59,62 @@ function TabFace({
 	);
 }
 
-/** The More sheet: a tan card over the bar, one button per section. */
-export function SectionTabSheet({
+/** The rows of the More sheet: every section behind More by its full name,
+ * the one on screen marked. */
+export function sheetRows(
+	tabs: readonly SectionTab[],
+	activeId: string | null
+): { current: boolean; tab: SectionTab; title: string }[] {
+	return tabs.map((tab) => ({
+		current: tab.id === activeId,
+		tab,
+		title: tab.title ?? tab.label,
+	}));
+}
+
+/** The More slot and its sheet: the site's bottom drawer in the tan menu
+ * look, two sections a row (@renown/ui DropDrawer: the dimmed page, Escape,
+ * the tap outside and the swipe down close it). The bar only shows below
+ * the md width, so the sheet is the drawer whenever the bar is there. */
+function MoreSlot({
 	activeId,
-	label,
+	moreLabel,
 	onChoose,
+	shownMore,
 	tabs,
 }: Readonly<{
 	activeId: string | null;
-	label: string;
+	moreLabel: string;
 	onChoose: (id: string) => void;
+	shownMore: SectionTab | null;
 	tabs: readonly SectionTab[];
 }>) {
+	const [open, setOpen] = useState(false);
 	return (
-		<div aria-label={label} className="rn-secbar__sheet" role="menu">
-			{tabs.map((tab) => (
-				<button
-					aria-current={tab.id === activeId ? "location" : undefined}
-					data-testid={`secbar-more-${tab.id}`}
-					key={tab.id}
-					onClick={() => onChoose(tab.id)}
-					role="menuitem"
-					type="button"
-				>
-					<span className="rn-secbar__icon">{tab.icon}</span>
-					<b>{tab.title ?? tab.label}</b>
-				</button>
-			))}
-		</div>
+		<DropDrawer onOpenChange={setOpen} open={open} query={BAR_SHOWN}>
+			<DropDrawerTrigger
+				aria-current={shownMore ? "location" : undefined}
+				data-testid="secbar-more"
+			>
+				<TabFace tab={shownMore ?? { icon: MORE_ICON, label: moreLabel }} />
+			</DropDrawerTrigger>
+			<DropDrawerContent
+				drawerClassName="rn-drawer--menu rn-secbar__sheet"
+				label={moreLabel}
+			>
+				{sheetRows(tabs, activeId).map(({ current, tab, title }) => (
+					<DropDrawerItem
+						aria-current={current ? "location" : undefined}
+						data-testid={`secbar-more-${tab.id}`}
+						key={tab.id}
+						onClick={() => onChoose(tab.id)}
+					>
+						<span className="rn-secbar__icon">{tab.icon}</span>
+						<b>{title}</b>
+					</DropDrawerItem>
+				))}
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }
 
@@ -89,7 +126,6 @@ export function SectionTabBar({
 	slots = DEFAULT_SLOTS,
 	tabs,
 }: Readonly<SectionTabBarProps>) {
-	const [sheetOpen, setSheetOpen] = useState(false);
 	if (tabs.length === 0) {
 		return null;
 	}
@@ -97,30 +133,12 @@ export function SectionTabBar({
 	// While the section on screen is one behind More, the More slot wears its
 	// icon and name, as the portal's bar does for a slot holding two screens.
 	const shownMore = activeMoreTab(more, activeId);
-	const choose = (id: string) => {
-		setSheetOpen(false);
-		onSelect(id);
-	};
 	const columns = bar.length + (more.length > 0 ? 1 : 0);
 	return (
 		<>
-			{sheetOpen ? (
-				<button
-					aria-label={`Close ${moreLabel}`}
-					className="rn-secbar__scrim"
-					onClick={() => setSheetOpen(false)}
-					type="button"
-				/>
-			) : null}
-			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape closes the More sheet; the keys come from the buttons inside */}
 			<nav
 				aria-label={label}
 				className="rn-secbar"
-				onKeyDown={(event) => {
-					if (event.key === "Escape") {
-						setSheetOpen(false);
-					}
-				}}
 				style={{ "--rn-secbar-columns": columns } as CSSProperties}
 			>
 				{bar.map((tab) => (
@@ -128,29 +146,18 @@ export function SectionTabBar({
 						aria-current={tab.id === activeId ? "location" : undefined}
 						data-testid={`secbar-${tab.id}`}
 						key={tab.id}
-						onClick={() => choose(tab.id)}
+						onClick={() => onSelect(tab.id)}
 						type="button"
 					>
 						<TabFace tab={tab} />
 					</button>
 				))}
 				{more.length > 0 ? (
-					<button
-						aria-current={shownMore ? "location" : undefined}
-						aria-expanded={sheetOpen}
-						aria-haspopup="menu"
-						data-testid="secbar-more"
-						onClick={() => setSheetOpen(!sheetOpen)}
-						type="button"
-					>
-						<TabFace tab={shownMore ?? { icon: MORE_ICON, label: moreLabel }} />
-					</button>
-				) : null}
-				{sheetOpen ? (
-					<SectionTabSheet
+					<MoreSlot
 						activeId={activeId}
-						label={moreLabel}
-						onChoose={choose}
+						moreLabel={moreLabel}
+						onChoose={onSelect}
+						shownMore={shownMore}
 						tabs={more}
 					/>
 				) : null}
