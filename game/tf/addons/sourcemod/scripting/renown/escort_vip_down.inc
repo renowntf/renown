@@ -83,8 +83,16 @@ void HideRenownVipDownMarkers()
     HideRenownWorldAnnotationFromAll(RENOWN_VIP_DOWN_ANNOTATION_ID);
 }
 
-// Every escort tick while the Civilian is down.
+// Every escort tick while the Civilian is down. The helpers see the revive
+// line (revives_hud.inc), cleared when they step away or it is up.
 void TickRenownVipRevive(int courier)
+{
+    BeginRenownReviveHud(RENOWN_REVIVE_HUD_CIVILIAN);
+    TickRenownVipReviveHelpers(courier);
+    EndRenownReviveHud(RENOWN_REVIVE_HUD_CIVILIAN);
+}
+
+void TickRenownVipReviveHelpers(int courier)
 {
     if (!IsPlayerAlive(courier))
     {
@@ -111,10 +119,11 @@ void TickRenownVipRevive(int courier)
         ReviveRenownVip(courier, helpers, helperCount);
         return;
     }
-    int percent = RoundToFloor(g_VipReviveProgress * 100.0);
+    char line[128];
+    FormatRenownReviveHelperLine("Getting the Civilian up", GetRenownRevivePercent(RoundToFloor(g_VipReviveProgress * 1000.0), 1000), helperCount - 1, line, sizeof(line));
     for (int index = 0; index < helperCount; index++)
     {
-        PrintCenterText(helpers[index], "Getting the Civilian up: %d%%", percent);
+        ShowRenownReviveHudLine(RENOWN_REVIVE_HUD_CIVILIAN, helpers[index], line);
     }
 }
 
@@ -130,9 +139,9 @@ void ReviveRenownVip(int courier, const int[] helpers, int helperCount)
     RenownTrace("vip_revived", "helpers=%d", helperCount);
     LogMessage("Renown escort on %s: the Civilian is back up (%d merc%s, %d HP)", g_CurrentMap, helperCount, helperCount == 1 ? "" : "s", GetClientHealth(courier));
     RenownChatAll("{value}The Civilian is back up{reset} and walking");
+    // The revive line goes at the end of this tick (EndRenownReviveHud).
     for (int index = 0; index < helperCount; index++)
     {
-        PrintCenterText(helpers[index], "");
         RenownChat(helpers[index], "You got {value}the Civilian{reset} back up");
     }
 }

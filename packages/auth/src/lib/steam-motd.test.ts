@@ -132,7 +132,7 @@ test("the MOTD page keeps the ticket to itself", async () => {
 		html.indexOf("fetch(")
 	);
 	expect(html).toContain('"/exchange"');
-	expect(html).toContain('"http://web.test/"');
+	expect(html).toContain('"http://web.test/?ingame=1"');
 });
 
 test("a fresh ticket signs a new merc in once, as its own Steam account", async () => {
@@ -140,7 +140,7 @@ test("a fresh ticket signs a new merc in once, as its own Steam account", async 
 	const response = await exchange(ticket);
 	expect(response.status).toBe(200);
 	expect(await response.json()).toEqual({
-		url: "http://web.test/?steam=connected",
+		url: "http://web.test/?steam=connected&ingame=1",
 	});
 	expect(response.headers.get("referrer-policy")).toBe("no-referrer");
 	expect(response.headers.get("cache-control")).toBe("no-store");
@@ -175,12 +175,14 @@ test("an unknown or malformed ticket is refused", async () => {
 
 test("a ticket lands on the page it was asked for", async () => {
 	const records = await exchange(await mintTicket({ purpose: "records" }));
-	expect(await records.json()).toEqual({ url: "http://web.test/records" });
+	expect(await records.json()).toEqual({
+		url: "http://web.test/records?ingame=1",
+	});
 	const match = await exchange(
 		await mintTicket({ purpose: "match", runId: "srv1-run42" })
 	);
 	expect(await match.json()).toEqual({
-		url: "http://web.test/match?runId=srv1-run42",
+		url: "http://web.test/match?runId=srv1-run42&ingame=1",
 	});
 });
 
@@ -189,13 +191,13 @@ test("the old ?ticket= form still signs in once, without a referrer", async () =
 	const url = `http://renown.test/api/auth/steam/motd?ticket=${ticket}`;
 	const first = await auth.handler(new Request(url));
 	expect(first.status).toBe(302);
-	expect(first.headers.get("location")).toBe("http://web.test/pick");
+	expect(first.headers.get("location")).toBe("http://web.test/pick?ingame=1");
 	expect(first.headers.get("referrer-policy")).toBe("no-referrer");
 	expect(sessionCookieOf(first)).toBeTruthy();
 
-	// Used: home, signed out.
+	// Used: home, signed out, still marked as in game.
 	const again = await auth.handler(new Request(url));
 	expect(again.status).toBe(302);
-	expect(again.headers.get("location")).toBe("http://web.test/");
+	expect(again.headers.get("location")).toBe("http://web.test/?ingame=1");
 	expect(sessionCookieOf(again)).toBeUndefined();
 });

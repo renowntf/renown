@@ -55,7 +55,14 @@ export interface LiveMatchPlayer {
 	seasonLevel: number | null;
 	support: number;
 	tankDamage: number;
+	/** Where a merc is: on the team ("merc"), still on the team screen
+	 * ("none") or in spectator. Missing means on the team (an older API). */
+	team?: LiveMatchTeam;
 }
+
+/** The team a merc on the server is on, as the live report says it. Only
+ * "merc" plays: the others are still joining and have no numbers. */
+export type LiveMatchTeam = "merc" | "none" | "spectator";
 
 /** One of the signed-in player's contracts: where it stood when the match
  * started and where it stands now. */

@@ -3,12 +3,12 @@
 // Scoreboard button opens every merc's full line (live-scoreboard.tsx).
 
 import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
-import { levelClassLabel } from "@renown/game-data";
 import Image from "next/image";
 import { toast } from "sonner";
 
 import { STATS, type StatKey, shortNumber } from "./live-board-rules";
 import { ScoreboardButton } from "./live-scoreboard";
+import { isMercDown, mercStanding } from "./live-standing";
 import { MercPing } from "./region-ping";
 import { CLASS_ICON_URLS, formatNumber, Rule } from "./shared";
 
@@ -20,12 +20,13 @@ function MercRow({
 	player: LiveMatchPlayer;
 }) {
 	const facts = [
-		player.classId ? levelClassLabel(player.classId) : "Choosing a class",
+		mercStanding(player),
 		player.seasonLevel === null ? null : `Season ${player.seasonLevel}`,
 	].filter(Boolean);
+	const down = isMercDown(player);
 	return (
 		<li
-			className={`rn-row lv-merc ${player.isYou ? "is-on" : ""} ${player.alive ? "" : "is-down"}`}
+			className={`rn-row lv-merc ${player.isYou ? "is-on" : ""} ${down ? "is-down" : ""}`}
 		>
 			<span className="lv-merc__class">
 				{player.classId ? (
@@ -61,7 +62,7 @@ function MercRow({
 					{facts.join(" · ")}
 				</small>
 			</span>
-			{player.alive ? null : <span className="rn-stamp">Down</span>}
+			{down ? <span className="rn-stamp">Down</span> : null}
 			<dl className="lv-merc__stats">
 				{STATS.map((stat) => {
 					const value = player[stat.key];

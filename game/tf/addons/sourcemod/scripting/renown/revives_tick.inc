@@ -8,6 +8,16 @@
 
 public Action Timer_ReviveMarkers(Handle timer)
 {
+    // Whoever was shown a revive line last tick and is not shown one in
+    // this tick has it cleared (revives_hud.inc).
+    BeginRenownReviveHud(RENOWN_REVIVE_HUD_GRAVE);
+    TickRenownReviveMarkers();
+    EndRenownReviveHud(RENOWN_REVIVE_HUD_GRAVE);
+    return Plugin_Continue;
+}
+
+void TickRenownReviveMarkers()
+{
     if (RenownModifierActive(Modifier_Hardcore))
     {
         // Markers made before Hardcore came on are removed with the list.
@@ -20,7 +30,7 @@ public Action Timer_ReviveMarkers(Handle timer)
                 AcceptEntityInput(marker, "Kill");
             }
         }
-        return Plugin_Continue;
+        return;
     }
     EnsureRenownReviveNative();
     for (int record = g_ReviveMarkers.Length - 1; record >= 0; record--)
@@ -144,6 +154,7 @@ public Action Timer_ReviveMarkers(Handle timer)
                     }
                     if (g_RenownReviveNativeStalls < RENOWN_REVIVE_NATIVE_STALL_TICKS)
                     {
+                        ShowRenownGraveReviveHud(owner, helpers, helperCount, GetReviveMarkerHealth(marker), GetReviveMarkerMaxHealth(marker));
                         continue;
                     }
                     DisableRenownReviveNative("CTFReviveMarker::AddMarkerHealth did not raise the marker health");
@@ -185,8 +196,8 @@ public Action Timer_ReviveMarkers(Handle timer)
 
         g_ReviveMarkers.Set(record, view_as<int>(progress), 2);
         SetReviveMarkerHealth(marker, RoundToFloor(progress));
+        ShowRenownGraveReviveHud(owner, helpers, helperCount, RoundToFloor(progress), markerMax);
     }
-    return Plugin_Continue;
 }
 
 public Action Timer_EnsureReviveMarker(Handle timer, any userid)

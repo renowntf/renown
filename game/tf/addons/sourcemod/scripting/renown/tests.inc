@@ -227,6 +227,8 @@ void RunRenownTests()
     RunRenownHeadTests();
     // Defined in mvm_stats_tests.inc: MvM stats and their game-data parity.
     RunRenownMvmStatsTests();
+    // Defined in live_presence.inc: who the live report names.
+    RunRenownLivePresenceTests();
     // Defined in server_browser.inc.
     RunRenownTestSuite("server browser tags", RenownTest_ServerBrowserTags);
     // Defined in adverts.inc.
@@ -300,6 +302,8 @@ void RunRenownTests()
     RunRenownTestSuite("end screen", RenownTest_EndScreen);
     // Defined in wave_loss_tests.inc: a lost wave never ends the run.
     RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
+    // Defined in revives_tests.inc: the stand revive's progress line.
+    RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
