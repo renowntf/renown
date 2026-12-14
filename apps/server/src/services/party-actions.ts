@@ -3,7 +3,12 @@ import type {
 	RegionPingMap,
 	TfClassId,
 } from "@renown/game-data";
-import { PING_REPORT_GAP_MS, resolveSelection } from "@renown/game-data";
+import {
+	PING_REPORT_GAP_MS,
+	resolveSelection,
+	unfitPickRefusal,
+	unfitPicks,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import { notifyPartyRemoved } from "../notification-producers";
@@ -108,6 +113,16 @@ export function makePartyActions(kit: PartyKit) {
 			Effect.gen(function* () {
 				const party = yield* kit.loadOrCreate(player, now);
 				yield* leaderOnly(party, player);
+				// A mission too small for the party is refused, never a reason
+				// to leave members behind (party-size.ts).
+				const [unfit] = unfitPicks(
+					yield* kit.currentStates(now),
+					selection,
+					party.members.length
+				);
+				if (unfit) {
+					return yield* refused(409, unfitPickRefusal(unfit));
+				}
 				// A search for the old missions stops: the leader starts the
 				// queue again for the new ones.
 				yield* kit.stopQueueOf(party);
@@ -156,6 +171,17 @@ export function makePartyActions(kit: PartyKit) {
 						`${away.displayName} is away. Wait for them or remove them from the party.`
 					);
 				}
+				// A picked mission the party outgrew is refused by name, not
+				// left out without a word.
+				const states = yield* kit.currentStates(now);
+				const [unfit] = unfitPicks(
+					states,
+					party.selection,
+					party.members.length
+				);
+				if (unfit) {
+					return yield* refused(409, unfitPickRefusal(unfit));
+				}
 				const entries = yield* kit.currentEntries(now);
 				const cleared = yield* kit.clearedFor(party.memberIds, entries, now);
 				const wanted = resolveSelection(
@@ -164,11 +190,7 @@ export function makePartyActions(kit: PartyKit) {
 					party.memberIds.map((id) => cleared.get(id) ?? [])
 				);
 				// Big Squad: only the playlists whose team fits the party today.
-				const fitted = fitSelection(
-					wanted,
-					yield* kit.currentStates(now),
-					party.members.length
-				);
+				const fitted = fitSelection(wanted, states, party.members.length);
 				if (!fitted.ok) {
 					return yield* refused(409, fitted.reason);
 				}

@@ -214,7 +214,7 @@ When a run ends, the end screen offers the next match, and so does a card in the
 
 **Auto-queue.** "Auto-queue after a run" sits in Matchmaking settings and on the end screen. It is off by default and kept on the Steam account.
 
-- With it on, a 10 second countdown starts when the run ends for you, with Cancel. At zero Renown queues you for the same playlist, as if you had pressed Find a game. The countdown runs on Renown's side, so it works while TF2 hides the site. While auto-queue is on the site asks every 4 seconds, so the card shows a countdown while it runs, and the end screen keeps the countdown and the lobby's timer in view at the foot of the screen.
+- With it on, a 10 second countdown starts when the run ends for you, with Cancel. At zero Renown queues you for the same playlist, as if you had pressed Find a game. The countdown runs on Renown's side, so it works while TF2 hides the site. While auto-queue is on the site asks every 4 seconds, so the card shows a countdown while it runs, and the end screen keeps the countdown and the ready check's timer in view.
 - With it off, the end screen and the card offer Queue again, one click for the same playlist, for 15 minutes after the run.
 - Turning it off stops a running countdown. Turning it on within 15 minutes of a run, with no ticket, starts one.
 - A merc still on the run's server when the countdown ends is not queued: the line says "Stayed on the server with the crew". If they leave the server while its crew hold lasts, the countdown starts again.
@@ -222,36 +222,40 @@ When a run ends, the end screen offers the next match, and so does a card in the
 
 **In a party** only the leader's setting counts. The leader's countdown queues the whole party, as the party queue does: everyone must be there and every check applies. The members see the countdown with the leader's name and cannot stop it; a member who wants out leaves the party. When the leader changes, the countdown stops and says who leads now.
 
+**Where it sits.** On a wide, tall window the next match is a ticket beside the squad. On a window up to 1180 px wide or shorter than 660 px (TF2's own browser, a small laptop, a phone) it lies along the foot of the screen as one bar, and the squad and the end of the page clear it.
+
 <Accordions type="multiple">
 <Accordion title="How a waiting ticket is kept alive">
 
-A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-queue, Queue again or the lobby made is kept alive by Renown for up to 10 minutes while the merc is still around: a game server reported them in the last 150 seconds, or their site asked in the last 90 seconds (the site keeps asking from a background tab). Once neither holds, the ticket lapses as usual: the queue skips it until a site asks again, and it is gone 10 minutes after the last look. In the party queue's away check, a member a game server reported in the last 150 seconds counts as there.
+A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-queue, Queue again or the ready check made is kept alive by Renown for up to 10 minutes while the merc is still around: a game server reported them in the last 150 seconds, or their site asked in the last 90 seconds (the site keeps asking from a background tab). Once neither holds, the ticket lapses as usual: the queue skips it until a site asks again, and it is gone 10 minutes after the last look. In the party queue's away check, a member a game server reported in the last 150 seconds counts as there.
 
 </Accordion>
 </Accordions>
 
-**Continue with this lobby.** Everyone who played a run (not an Expedition, which is drop in, drop out) joins its lobby as the run ends for them. The lobby shows once two mercs are in it.
+**Play again together.** Everyone who played a run (not an Expedition, which is drop in, drop out) joins its ready check as the run ends for them. It shows once two mercs are in it, under the title "Play again together?".
 
-- It has a 60 second ready timer, Ready and Leave, "Ready 2/4" and who is ready.
-- A merc who is still on the run's server counts as ready and plays on with the crew there, not with the lobby. Their line says "Stayed on the server with the crew".
-- When everyone still in the lobby is ready (at least one by hand), or the timer ends, the ready mercs become one party and queue together for the same playlist. The old party leader leads it when ready, else the first merc to ready. Mercs who join it leave the party they were in.
+- It has a 60 second timer, **Ready up** and **Skip**, "Ready 2/4" and who is ready. Each merc's line reads "Ready", "No answer yet", "Skipped" or "Still on the server, playing on there". Once you are ready the title reads "You are in" and Skip becomes **Back out**.
+- One line under the title says what happens next in plain words, such as "Waiting for 2 more. You queue as one party when they answer or the timer ends." or, with auto-queue on, "Auto-queue sends you in alone in 6 s. Ready up to go with the squad instead."
+- A merc who is still on the run's server counts as ready and plays on with the crew there, not with the party. Their line says "Still on the server, playing on there" and is marked in blue, not green.
+- When everyone still in the ready check is ready (at least one by hand), or the timer ends, the ready mercs become one party and queue together for the same playlist. The old party leader leads it when ready, else the first merc to ready. Mercs who join it leave the party they were in.
 - The party is as big as the playlist's team allows (6, or 10 with Big Squad) and the party size limit. Past that, the first mercs to ready form the party and the others queue on their own.
-- One ready merc queues alone. With nobody ready the lobby closes.
-- A ready merc whose ticket already has a match keeps it and stays out. A ready merc who is still searching leaves that search and goes with the lobby.
-- While you are ready, Queue again waits: the lobby queues you when it ends. Leave the lobby to get it back.
-- Readying stops your own countdown; leaving the lobby starts it again when auto-queue is on. Mercs who did not ready or left fall back to auto-queue, when it is on, once the lobby ends.
+- One ready merc queues alone. With nobody ready the ready check closes.
+- A ready merc whose ticket already has a match keeps it and stays out. A ready merc who is still searching leaves that search and goes with the party.
+- While you are ready, Queue again waits: the ready check queues you when it ends. Back out to get it back.
+- Readying stops your own countdown; Skip or Back out starts it again when auto-queue is on. Mercs who did not ready or skipped fall back to auto-queue, when it is on, once the ready check ends.
+- A merc who pressed Skip stops seeing the ready check: the plate goes back to their own next match (the countdown, the search or Queue again).
 - The new party's ticket goes back to the run's server first while it still holds crew slots for them (Staying together), else the queue seats it as usual.
 - Every rule of the queue still applies: the Steam link, servers closed, cooldowns, bans, ping limits and away members. A refusal is the outcome line, in the queue's own words.
 
 | Outcome line | When |
 | --- | --- |
-| Lobby queued, 4 mercs | The ready mercs queued together |
+| Queued together, 4 mercs | The ready mercs queued together |
 | You are queued on your own | Nobody else readied up |
-| The lobby was full, you are queued on your own | More mercs readied than one party holds |
-| The lobby went on without you | Others went; you did not ready |
+| The party was full, so you are queued on your own | More mercs readied than one party holds |
+| The others queued without you | Others went; you did not ready |
 | Nobody readied up | The timer ran out with nobody ready |
-| You left the lobby | You pressed Leave |
-| You already have a match | Your ticket had a match before the lobby ended |
+| You skipped the ready check | You pressed Skip or Back out |
+| You already have a match | Your ticket had a match before the ready check ended |
 | Stayed on the server with the crew | You are still on the run's server |
 
 ## Crashes, leavers and no-shows

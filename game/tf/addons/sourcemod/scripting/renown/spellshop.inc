@@ -224,7 +224,7 @@ void SendRenownSpellPurchaseResult(int client, bool asReply, RenownShopPurchaseR
 {
     if (result == ShopPurchase_Ok)
     {
-        RenownSay(client, asReply, "Bought and equipped {value}%s{reset}, cast it with your spell book key. %d Spell Shards left", g_RenownSpellLabels[spell], GetRenownSpellShards(client));
+        RenownSay(client, asReply, "Bought and equipped {spell}%s{reset}, cast it with your spell book key. %d Spell Shards left", g_RenownSpellLabels[spell], GetRenownSpellShards(client));
         RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
     }
     else if (result == ShopPurchase_Owned)
@@ -250,7 +250,7 @@ void GrantSpellShards(int client, int amount, const char[] reason, bool announce
     AddCookieInt(client, g_CookieSpellShards, amount);
     if (announce)
     {
-        RenownChat(client, "{value}+%d Spell Shards{reset} (%s), %d total", amount, reason, GetCookieInt(client, g_CookieSpellShards));
+        RenownChat(client, "{shards}+%d Spell Shards{reset} (%s), %d total", amount, reason, GetCookieInt(client, g_CookieSpellShards));
     }
 }
 

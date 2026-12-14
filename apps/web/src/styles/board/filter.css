@@ -54,3 +54,21 @@
 .jb-bar .ct-sort {
 	margin-left: auto;
 }
+
+/* The map picked on the field map, with the way to take it off. */
+.jb-bar .jb-map {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.jb-map > span {
+	font-size: 20px;
+	line-height: 0.6;
+}
+
+/* A site on the field map the board is filtered by (field-map-pins.tsx). */
+.fm-quiet--go.is-on .fm-quiet__name {
+	color: #fff3e2;
+	background: var(--rn-red);
+}

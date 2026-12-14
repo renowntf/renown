@@ -42,9 +42,10 @@
 	);
 }
 
-/* You are on that screen already. */
-.rn-tabs a[aria-current="page"] .rn-count.rn-new,
-.rn-dock button[aria-current="page"] .rn-count.rn-new {
+/* You are on that screen already, and nothing new waits inside it. A tab
+ * with new things inside keeps its mark until each one has been looked at. */
+.rn-tabs a[aria-current="page"] .rn-count.rn-new:not(.rn-new--stay),
+.rn-dock button[aria-current="page"] .rn-count.rn-new:not(.rn-new--stay) {
 	display: none;
 }
 
@@ -53,6 +54,49 @@
 	width: 24px;
 	height: 24px;
 	font-size: 17px;
+}
+
+/* On a section on the way down: a sub-tab, a filter chip, a chapter, a
+ * shelf, a page of the backpack. After the name, a size down. */
+.rn-new--section {
+	width: 18px;
+	height: 18px;
+	padding-top: 1px;
+	margin-inline-start: 6px;
+	font-size: 12px;
+	vertical-align: middle;
+}
+
+/* On the thing itself (an item cell, a card, a tile, a reward): small, in
+ * the top right corner, over the art and clear of the count. */
+.rn-new--thing {
+	position: absolute;
+	top: 3px;
+	right: 3px;
+	z-index: 3;
+	width: 18px;
+	height: 18px;
+	padding-top: 1px;
+	font-size: 12px;
+	pointer-events: none;
+	/* A grid of things does not hop all at once; the tabs above them do. */
+	animation: none;
+}
+
+/* A store tile of the running season has the game's NEW! flag in that
+ * corner: the "!" sits under it. */
+.mc-new ~ .rn-new--thing {
+	top: 30px;
+}
+
+@media (max-width: 640px) {
+	.rn-new--thing {
+		top: 2px;
+		right: 2px;
+		width: 16px;
+		height: 16px;
+		font-size: 11px;
+	}
 }
 
 @keyframes rn-new-hop {

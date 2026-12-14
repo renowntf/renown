@@ -24,7 +24,6 @@ const ROOTS = [
 	"renown",
 	"third_party/allclassrevivemarker",
 	"third_party/dropweapon",
-	"third_party/stamina",
 	"third_party/team-radar",
 	"third_party/trails-chroma",
 ];
@@ -35,6 +34,7 @@ const CALLS = [
 	"RenownChat",
 	"RenownReply",
 	"RenownSay",
+	"RenownGradeFormat",
 	"PrintToChatAll",
 	"PrintToChat",
 	"CPrintToChatAll",

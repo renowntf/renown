@@ -7,6 +7,8 @@
 // Money rule: anything made from Valve's TF2 art or sounds is earned with
 // Australium bars from play, never sold for money. Nothing here changes combat.
 
+import { TF2_QUALITY_COLOURS } from "@renown/game-data";
+
 /** The equip slots: one item in each, or nothing. */
 export const COSMETIC_SLOTS = [
 	"paint",
@@ -91,6 +93,17 @@ export const NAMEPLATE_IDS = [
 	"red-dossier",
 	"gravel",
 	"saxxy",
+	// Class mastery's final rewards (game-data cosmetics/card.ts).
+	"scout-master",
+	"soldier-master",
+	"pyro-master",
+	"demoman-master",
+	"heavy-master",
+	"engineer-master",
+	"medic-master",
+	"sniper-master",
+	"spy-master",
+	"grand-mercenary",
 ] as const;
 export type NameplateId = (typeof NAMEPLATE_IDS)[number];
 
@@ -220,14 +233,15 @@ export const QUALITY_WORDS: Readonly<Record<CosmeticQuality, string>> = {
 	vintage: "Vintage",
 };
 
+/** TF2s own quality colours, from game-datas one map (the wiki values). */
 export const QUALITY_COLORS: Readonly<Record<CosmeticQuality, string>> = {
-	collectors: "#aa0000",
-	genuine: "#4d7455",
-	haunted: "#38f3ab",
-	strange: "#cf6a32",
-	unique: "#ffd700",
-	unusual: "#8650ac",
-	vintage: "#476291",
+	collectors: TF2_QUALITY_COLOURS.collectors.toLowerCase(),
+	genuine: TF2_QUALITY_COLOURS.genuine.toLowerCase(),
+	haunted: TF2_QUALITY_COLOURS.haunted.toLowerCase(),
+	strange: TF2_QUALITY_COLOURS.strange.toLowerCase(),
+	unique: TF2_QUALITY_COLOURS.unique.toLowerCase(),
+	unusual: TF2_QUALITY_COLOURS.unusual.toLowerCase(),
+	vintage: TF2_QUALITY_COLOURS.vintage.toLowerCase(),
 };
 
 /**

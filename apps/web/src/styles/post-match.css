@@ -175,6 +175,11 @@
 	max-width: calc(100vw - 24px);
 }
 
+/* The page ends above the plate, so its last buttons are never under it. */
+.rn-solo:has(.pmq[data-variant="end"]) {
+	padding-bottom: calc(var(--pmq-h, 0px) + 34px);
+}
+
 .pmq-ticket {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);

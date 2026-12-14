@@ -292,16 +292,22 @@ public void RenownTest_ServerPool()
     char mode[24];
     GetRenownConfiguredMode(mode, sizeof(mode));
     AssertTrue("on aot the profile's renown_mode gives way", StrEqual(mode, "rift"));
-    AssertTrue("on aot the browser shows AOT before the map changes", GetRenownIdentityMode() == Mode_Aot);
-    char label[32];
-    GetRenownIdentityLabel(GetRenownIdentityMode(), false, -1, label, sizeof(label));
-    AssertTrue("on aot the game name is Attack on Teufort", StrEqual(label, "Attack on Teufort"));
-    char wanted[RENOWN_IDENTITY_TAGS_MAX];
-    GetRenownIdentityWantedTags(GetRenownIdentityMode(), false, false, -1, wanted, sizeof(wanted));
-    AssertTrue("on aot the tags say aot", StrEqual(wanted, "renown,renown.tf,aot"));
+    // The browser (server_browser.inc) shows AOT before the map changes.
+    char tag[32], label[48];
+    GetRenownBrowserMode(tag, sizeof(tag), label, sizeof(label));
+    AssertStrEq("on aot the browser tag is aot", tag, "aot");
+    AssertStrEq("on aot the game name is Attack on Teufort", label, "Attack on Teufort");
+    char wanted[RENOWN_BROWSER_TAGS_MAX];
+    BuildRenownBrowserTags("renown,renown.tf,mvm,coop,pve,missions,tf2", tag, false, wanted, sizeof(wanted));
+    AssertStrEq("on aot the tags say aot, not missions", wanted, "renown,renown.tf,mvm,coop,pve,aot,tf2");
     strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), "expeditions");
     AssertFalse("switched to a playlist: no longer AOT", IsRenownAotServerType());
-    AssertTrue("off aot the browser shows the mode again", GetRenownIdentityMode() == g_Mode);
+    if (g_Mode != Mode_Aot && !g_RenownAotRuntime)
+    {
+        // On an MvM map the browser no longer says aot.
+        GetRenownBrowserMode(tag, sizeof(tag), label, sizeof(label));
+        AssertFalse("off aot the browser tag is no longer aot", StrEqual(tag, "aot"));
+    }
     g_PlaylistAdminOverrideSet = overrideSet;
     strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), overrideId);
 

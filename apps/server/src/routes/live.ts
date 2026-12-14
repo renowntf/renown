@@ -24,6 +24,7 @@ import {
 	route,
 } from "../http";
 import { softly } from "../lib/or-default";
+import { liveAvatars } from "../live-avatars";
 import { settleArrivals } from "../party-arrivals";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
@@ -155,12 +156,15 @@ export async function findLiveMatchOf(
 /**
  * The board's view of a stored match for one signed-in player, or for
  * nobody in it (`steamId` null: the public watch page), which leaves out
- * every merc's own contracts, XP and haul.
+ * every merc's own contracts, XP and haul. `avatars` has the Steam pictures
+ * known for the mercs, by Steam ID (live-avatars.ts); a picture is all of a
+ * merc's Steam account the board ever gets.
  */
 export function liveMatchFor(
 	stored: StoredLiveMatch,
 	steamId: string | null,
-	avatarUrl: string | null
+	avatarUrl: string | null,
+	avatars: ReadonlyMap<string, string> = new Map()
 ): LiveMatch {
 	const you =
 		steamId === null
@@ -170,7 +174,10 @@ export function liveMatchFor(
 	const players = stored.players.map(
 		(player): LiveMatchPlayer => ({
 			alive: player.alive,
-			avatarUrl: player === you ? avatarUrl : null,
+			avatarUrl:
+				(player === you ? avatarUrl : null) ??
+				((!player.bot && player.steamId && avatars.get(player.steamId)) ||
+					null),
 			classId: player.classId ?? null,
 			credits: player.credits,
 			damage: player.damage,
@@ -400,7 +407,12 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						)
 						.pipe(Effect.orElseSucceed(() => null));
 					return {
-						...liveMatchFor(stored, steamId, avatar(session.user.image)),
+						...liveMatchFor(
+							stored,
+							steamId,
+							avatar(session.user.image),
+							liveAvatars(stored.steamIds, now)
+						),
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 						radar: radarOf(stored._id, stored.map, now),

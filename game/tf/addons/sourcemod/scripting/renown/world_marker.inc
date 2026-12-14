@@ -4,7 +4,7 @@
 #define _RENOWN_WORLD_MARKER_INCLUDED
 
 // Marking a place on the map for the mercs: TF2's training annotation (the
-// chat bubble with the distance, seen through walls) and a tf_glow outline.
+// floating label with the distance, seen through walls) and a tf_glow outline.
 // The extraction Teleporter, the escort's drop point, the downed Civilian and
 // the live raid point all use these.
 

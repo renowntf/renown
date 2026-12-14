@@ -49,5 +49,23 @@ public void RenownTest_RadarRules()
     AssertTrue("2% reports", HasRenownRadarTankChanged(1000, 980, 0.0, 0.0, 0.0, 0.0));
     AssertTrue("moving reports", HasRenownRadarTankChanged(500, 500, 0.0, 0.0, 0.0, 60.0));
     AssertTrue("death reports", HasRenownRadarTankChanged(10, 0, 0.0, 0.0, 0.0, 0.0));
+
+    // A merc's or robot's health (radar_health.inc): the dead have none.
+    AssertEq("a live merc's health", RenownRadarHealth(125, true), 125);
+    AssertEq("a dead merc has none", RenownRadarHealth(125, false), 0);
+    AssertEq("never below zero", RenownRadarHealth(-40, true), 0);
+    AssertEq("never more than the API takes", RenownRadarHealth(2000000000, true), RENOWN_RADAR_HEALTH_MOST);
+
+    // It reports on 2% of the most, and always to or from full or none.
+    AssertFalse("the same health is quiet", HasRenownRadarHealthChanged(300, 300, 300));
+    AssertFalse("1% is quiet", HasRenownRadarHealthChanged(200, 197, 300));
+    AssertTrue("2% reports", HasRenownRadarHealthChanged(200, 194, 300));
+    AssertTrue("healing reports", HasRenownRadarHealthChanged(100, 150, 300));
+    AssertTrue("the last point to full reports", HasRenownRadarHealthChanged(299, 300, 300));
+    AssertTrue("the first point off full reports", HasRenownRadarHealthChanged(300, 299, 300));
+    AssertTrue("dying reports", HasRenownRadarHealthChanged(3, 0, 300));
+    AssertTrue("coming back reports", HasRenownRadarHealthChanged(0, 1, 300));
+    AssertFalse("a scratch on a giant is quiet", HasRenownRadarHealthChanged(4000, 3950, 5000));
+    AssertTrue("2% of a giant reports", HasRenownRadarHealthChanged(4000, 3900, 5000));
 }
 #endif

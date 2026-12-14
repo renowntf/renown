@@ -19,8 +19,18 @@ export const LIVE_RADAR_EVENT = "live.radar";
 /** The two playing teams, as TF2 numbers them (2 RED, 3 BLU). */
 export type RadarTeam = "red" | "blu";
 
+/**
+ * Health points now and at full, as the game counts them. Overheal puts
+ * `health` above `maxHealth`. A game server older than health on the radar
+ * sends neither, and the board then shows no health at all.
+ */
+export interface RadarHealth {
+	health?: number;
+	maxHealth?: number;
+}
+
 /** One merc on the radar, in Hammer units (x east, y north). */
-export interface LiveRadarMerc {
+export interface LiveRadarMerc extends RadarHealth {
 	alive: boolean;
 	/** A bot on the mercs' side (Defender Bots, a filled seat). */
 	bot?: boolean;
@@ -36,7 +46,7 @@ export interface LiveRadarMerc {
 }
 
 /** One robot of the Mann vs. Machine horde, alive now. */
-export interface LiveRadarRobot {
+export interface LiveRadarRobot extends RadarHealth {
 	classId: TfClassId | null;
 	/** A giant robot: drawn bigger. */
 	giant: boolean;
@@ -122,6 +132,15 @@ function spotOf(value: unknown): RadarSpot | null {
 	return x === null || y === null ? null : { x, y };
 }
 
+/** Both numbers or neither: half a health bar says nothing. */
+function healthOf(value: Record<string, unknown>): RadarHealth {
+	const health = finite(value.health);
+	const maxHealth = finite(value.maxHealth);
+	return health === null || maxHealth === null || health < 0 || maxHealth < 1
+		? {}
+		: { health: Math.round(health), maxHealth: Math.round(maxHealth) };
+}
+
 function parseMerc(value: unknown): LiveRadarMerc | null {
 	const spot = spotOf(value);
 	if (!(spot && isRecord(value))) {
@@ -135,6 +154,7 @@ function parseMerc(value: unknown): LiveRadarMerc | null {
 		alive: value.alive !== false,
 		...(value.bot === true ? { bot: true } : {}),
 		classId: classOf(value.classId),
+		...healthOf(value),
 		id,
 		...(value.team === "red" || value.team === "blu"
 			? { team: value.team }
@@ -163,6 +183,7 @@ function parseRobot(value: unknown): LiveRadarRobot | null {
 		: {
 				classId: classOf(value.classId),
 				giant: value.giant === true,
+				...healthOf(value),
 				...(icon ? { icon } : {}),
 				id,
 				x: spot.x,

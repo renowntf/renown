@@ -1,0 +1,158 @@
+/* A locked rank: above the open one, it counts once the ranks below it are
+   done. Faded, with no meter. */
+.cm-step[data-state="locked"] .cm-step__node {
+	color: rgba(42, 39, 37, 0.45);
+	background: #e9e0c9;
+	box-shadow:
+		0 0 0 5px var(--rn-paper),
+		inset 0 0 0 2px rgba(42, 39, 37, 0.22);
+}
+
+.cm-step[data-last="true"][data-state="locked"] .cm-step__node {
+	color: rgba(42, 39, 37, 0.55);
+	background: linear-gradient(#efe2b4, #e0cd93);
+}
+
+.cm-step[data-state="locked"] .cm-step__card {
+	background: #efe7d2;
+	box-shadow: inset 0 0 0 2px rgba(42, 39, 37, 0.12);
+}
+
+.cm-step[data-last="true"][data-state="locked"] .cm-step__card {
+	background: linear-gradient(#f5ead0, #ecdcae);
+}
+
+.cm-step[data-state="locked"] :is(.cm-step__rank, .cm-step__task) {
+	color: rgba(42, 39, 37, 0.6);
+}
+
+.cm-step__lock {
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--rn-ink-soft);
+}
+
+/* The final reward: the Master title under the ladder, and on the
+   Contracts board the titles all nine tracks lead to. */
+.cm-reward {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 16px;
+	align-items: center;
+	padding: 12px 16px;
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.07);
+	border-radius: 10px;
+}
+
+.cm-reward[data-earned="true"] {
+	background: linear-gradient(#f7e6ae, #ecd28c);
+	box-shadow:
+		inset 0 0 0 2px var(--rn-gold),
+		inset 0 -3px 0 var(--rn-gold-dark);
+}
+
+.cm-reward__star {
+	flex: none;
+	padding: 4px;
+	background: var(--rn-ink);
+	border-radius: 50%;
+}
+
+.cm-reward[data-earned="true"] .cm-reward__star {
+	background: var(--rn-red);
+}
+
+.cm-reward__text {
+	display: grid;
+	flex: 1 1 220px;
+	gap: 3px;
+	min-width: 0;
+}
+
+.cm-reward__text small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1;
+	color: var(--rn-red);
+	text-transform: uppercase;
+}
+
+.cm-reward__text b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1.05;
+	text-transform: uppercase;
+}
+
+.cm-reward__text > span {
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.cm-reward__tag {
+	padding: 5px 9px 4px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	background: var(--rn-foil-gold);
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.2);
+}
+
+/* The nameplate, drawn as it is worn. */
+.cm-reward__plate {
+	flex: none;
+	align-items: center;
+	font-size: 15px;
+}
+
+.cm-reward__plate .cos-name__text {
+	font-size: 1.15em;
+	line-height: 1.2;
+}
+
+.cm-reward:not([data-earned="true"]) .cm-reward__plate {
+	opacity: 0.8;
+	filter: saturate(0.55);
+}
+
+.cm-reward__wear {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.cm-reward--grand {
+	background: linear-gradient(#fbf5e3, #f1e7cc);
+	box-shadow:
+		inset 0 -4px 0 rgba(42, 39, 37, 0.14),
+		var(--rn-drop-3-35);
+}
+
+@media (max-width: 900px) {
+	.cm-reward {
+		padding: 12px;
+	}
+
+	.cm-reward__star {
+		width: 36px;
+		height: 36px;
+	}
+
+	.cm-reward__text b {
+		font-size: 17px;
+	}
+
+	.cm-reward__wear,
+	.cm-reward > .rn-btn {
+		flex: 1 1 100%;
+	}
+
+	.cm-reward .rn-btn {
+		flex: 1 1 0;
+		justify-content: center;
+	}
+}

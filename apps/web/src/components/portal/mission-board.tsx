@@ -5,11 +5,12 @@
 // its coin, its countdown and its modifiers, and the bands follow each other
 // with nothing hidden behind a tab. Any other sort lays the same postcards
 // out as one list, each with the coin of its playlist. The chips above filter
-// by mode, by what is still to clear and by where mercs are playing.
+// by mode, by what is still to clear and by where mercs are playing; in the
+// mission picker a site picked on the field map filters by map as well.
 // With a queue it is also the mission picker: the leader ticks the stamps the
 // party queues for, the other members suggest (board-picks.tsx).
 
-import type { PlaylistId } from "@renown/game-data";
+import { findMapById, type PlaylistId } from "@renown/game-data";
 import { type ReactNode, useState } from "react";
 
 import {
@@ -53,8 +54,10 @@ function readPrefs(): BoardPrefs {
 export function MissionBoard({
 	children,
 	chosenId,
+	map = null,
 	now,
 	onChoose,
+	onMap,
 	picks = null,
 	rows,
 	signedIn,
@@ -62,8 +65,12 @@ export function MissionBoard({
 	/** Shown under the filters: the queue's picks bar, when there is one. */
 	children?: ReactNode;
 	chosenId: string | null;
+	/** The map picked on the field map: only its missions show. */
+	map?: string | null;
 	now: number;
 	onChoose: (entryId: string) => void;
+	/** Takes the map filter off (null). */
+	onMap?: (mapId: string | null) => void;
 	picks?: BoardPicks | null;
 	/** Every mission on now, before the filter and the sort. */
 	rows: readonly BoardRow[];
@@ -81,11 +88,18 @@ export function MissionBoard({
 	}
 	// A filter for a signed-in merc does nothing for a guest.
 	const active: BoardPrefs = { ...prefs, todo: prefs.todo && signedIn };
-	const counts = modeCounts(rows);
+	// Every count is of the missions on the picked map, when there is one.
+	const mapRows = map
+		? filterRows(rows, { live: false, map, mode: "all", todo: false })
+		: rows;
+	const mapLabel = map
+		? (findMapById(map)?.label ?? mapRows[0]?.entry.mapLabel ?? map)
+		: null;
+	const counts = modeCounts(mapRows);
 	const modes = [
 		...new Map(rows.map((row) => [row.playlist.id, row.playlist])),
 	];
-	const inMode = filterRows(rows, {
+	const inMode = filterRows(mapRows, {
 		live: false,
 		mode: active.mode,
 		todo: false,
@@ -94,9 +108,10 @@ export function MissionBoard({
 		(row) => row.clearable && !row.cleared
 	).length;
 	const liveCount = inMode.filter((row) => row.live > 0).length;
-	const shown = sortRows(filterRows(rows, active), active.sort);
+	const shown = sortRows(filterRows(mapRows, active), active.sort);
 	const grouped = active.sort === "mode";
-	const filtered = active.mode !== "all" || active.todo || active.live;
+	const filtered =
+		active.mode !== "all" || active.todo || active.live || map !== null;
 
 	return (
 		<section
@@ -124,7 +139,7 @@ export function MissionBoard({
 						type="button"
 					>
 						All
-						<i>{rows.length}</i>
+						<i>{mapRows.length}</i>
 					</button>
 					{modes.map(([id, playlist]) => (
 						<button
@@ -145,6 +160,19 @@ export function MissionBoard({
 						</button>
 					))}
 				</div>
+
+				{map && onMap ? (
+					<button
+						aria-label={`Map: ${mapLabel}. Remove the map filter`}
+						className="rn-btn rn-btn--sm jb-map"
+						data-testid="board-map-filter"
+						onClick={() => onMap(null)}
+						type="button"
+					>
+						Map: {mapLabel}
+						<span aria-hidden="true">×</span>
+					</button>
+				) : null}
 
 				<div className="jb-bar__end">
 					{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
@@ -194,7 +222,10 @@ export function MissionBoard({
 					{filtered ? (
 						<button
 							className="rn-btn rn-btn--sm"
-							onClick={() => change({ live: false, mode: "all", todo: false })}
+							onClick={() => {
+								change({ live: false, mode: "all", todo: false });
+								onMap?.(null);
+							}}
 							type="button"
 						>
 							Show every mission

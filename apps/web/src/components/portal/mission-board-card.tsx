@@ -9,7 +9,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { BoardRow } from "../board-view";
-import type { QueueMark } from "../mission-pick";
+import { type QueueMark, stampClick } from "../mission-pick";
 import {
 	DIFFICULTY_LABELS,
 	formatCountdown,
@@ -58,6 +58,8 @@ export interface BoardPicks {
 	/** How the queue treats a mission, for its stamp (mission-pick.ts). */
 	mark: (entryId: string) => QueueMark;
 	onToggle: (entryId: string, on: boolean) => void;
+	/** Picks the party outgrew: the API refuses the queue until untoggled. */
+	outgrown: readonly string[];
 	/** Ticks or clears several at once: a whole playlist. */
 	onToggleMany: (entryIds: readonly string[], on: boolean) => void;
 	/** Why a playlist cannot be queued by a party this size, by playlist id. */
@@ -103,14 +105,26 @@ export function Card({
 	const picked = picks?.ids.includes(entry.id) === true;
 	const mark = pickable && picks ? picks.mark(entry.id) : null;
 	const look = mark ? MARK_LOOK[mark] : null;
+	// Too small for the party: no Queue tick, but the reason, and an untick
+	// for one picked before the party grew.
+	const shut = picks && !pickable ? picks.shut.get(playlist.id) : undefined;
+	const outgrown = picks?.outgrown.includes(entry.id) === true;
+	// A stamp with a usable Queue tick flips it and stays on the board; the
+	// stamp and its box always agree. Without one the click shows the mission.
+	const click = stampClick(entry.id, picks);
+	const on = click.kind === "tick" ? picked : chosen;
 	return (
 		<li className="jb-item">
 			<button
-				aria-pressed={chosen}
-				className={`rn-paper pl-card jb-card ${chosen ? "is-on" : ""} ${row.cleared ? "is-cleared" : ""}`}
+				aria-pressed={on}
+				className={`rn-paper pl-card jb-card ${on ? "is-on" : ""} ${row.cleared ? "is-cleared" : ""}`}
 				data-cleared={row.clearable ? row.cleared : undefined}
 				data-testid={`board-card-${entry.id}`}
-				onClick={() => onChoose(entry.id)}
+				onClick={() =>
+					click.kind === "tick"
+						? picks?.onToggle(entry.id, click.on)
+						: onChoose(entry.id)
+				}
 				type="button"
 			>
 				<span className="pl-card__photo">
@@ -180,6 +194,21 @@ export function Card({
 							for {entry.title}
 							{look?.title ? `. ${look.title}` : ""}
 						</span>
+					</span>
+				</label>
+			) : null}
+			{picks && shut && !picks.want ? (
+				<label className={`jb-pick is-shut ${outgrown ? "is-on" : ""}`}>
+					<input
+						checked={outgrown}
+						disabled={picks.locked || !outgrown}
+						onChange={() => picks.onToggle(entry.id, false)}
+						type="checkbox"
+					/>
+					<i aria-hidden="true">{outgrown ? <Glyph name="check" /> : null}</i>
+					<span>
+						{shut}
+						<span className="sr-only"> for {entry.title}</span>
 					</span>
 				</label>
 			) : null}

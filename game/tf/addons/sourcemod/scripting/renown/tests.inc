@@ -225,15 +225,19 @@ void RunRenownTests()
     RunRenownHeadTests();
     // Defined in mvm_stats_tests.inc: MvM stats and their game-data parity.
     RunRenownMvmStatsTests();
+    // Defined in server_browser.inc.
+    RunRenownTestSuite("server browser tags", RenownTest_ServerBrowserTags);
     // Defined in adverts.inc.
     RunRenownTestSuite("chat adverts", RenownTest_Adverts);
     // Defined in chat_filter_tests.inc.
     RunRenownTestSuite("chat filter", RenownTest_ChatFilter);
+    // Defined in chat_colours_tests.inc: reward and token lines in TF2 colours.
+    RunRenownTestSuite("chat colours", RenownTest_ChatColours);
     // Defined in join_motd.inc.
     RunRenownTestSuite("join MOTD", RenownTest_JoinMotd);
+    // Defined in motd.inc.
+    RunRenownTestSuite("MOTD sign-in", RenownTest_MotdSignIn);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
-    // Defined in server_identity.inc: browser tags and game name.
-    RunRenownTestSuite("server browser identity", RenownTest_ServerIdentity);
     // Defined in server_pool.inc: Attack on Teufort in the pool.
     RunRenownTestSuite("server pool", RenownTest_ServerPool);
     // Defined in spells.inc and spellshop.inc.
@@ -281,6 +285,8 @@ void RunRenownTests()
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
     // Defined in contracts_share_tests.inc.
     RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);
+    // Defined in class_mastery_tests.inc.
+    RunRenownTestSuite("class mastery ranks go in order", RenownTest_ClassMasteryOrder);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     // Defined in levels.inc.
@@ -418,3 +424,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/exp_roster_tests.inc"
 
 #include "renown/contracts_share_tests.inc"
+
+#include "renown/class_mastery_tests.inc"

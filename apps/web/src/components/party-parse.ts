@@ -7,6 +7,7 @@ import type {
 	FriendsAnswer,
 	FriendsProblem,
 	Party,
+	PartyCapacity,
 	PartyInvite,
 	PartyLobbyPlaylist,
 	PartyMember,
@@ -71,6 +72,20 @@ const FRIEND_STATUSES: readonly SteamFriendStatus[] = [
 	"offline",
 ];
 const PROBLEMS: readonly FriendsProblem[] = ["private", "unavailable", "off"];
+
+/** How many mercs the party holds (party-size.ts); none from an older API. */
+function parseCapacity(value: unknown): PartyCapacity | undefined {
+	if (!isRecord(value)) {
+		return;
+	}
+	const seats = count(value.seats);
+	if (!seats) {
+		return;
+	}
+	const scope =
+		value.scope === "mission" || value.scope === "picks" ? value.scope : "any";
+	return { scope, seats, title: text(value.title) };
+}
 
 function parseSelection(value: unknown): QueueSelection {
 	if (!isRecord(value)) {
@@ -287,7 +302,9 @@ export function parsePartyStatus(value: unknown): PartyStatus | null {
 		return null;
 	}
 	const lobby = isRecord(value.lobby) ? value.lobby : {};
+	const capacity = parseCapacity(value.capacity);
 	return {
+		...(capacity ? { capacity } : {}),
 		// A warning or a queue cooldown (conduct.ts); none from an older API.
 		conduct: parseQueueConduct(value.conduct),
 		generatedAt: text(value.generatedAt) ?? new Date().toISOString(),

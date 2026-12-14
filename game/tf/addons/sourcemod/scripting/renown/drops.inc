@@ -271,22 +271,44 @@ void AwardDrop(int client, int entity)
         // GrantSpellShards keeps the balance; the chat line says where from.
         GrantSpellShards(client, identity, "Spell Shard crystal", false);
         LogDropPickup(client, "spell-shards", identity);
-        RenownChat(client, "+%d {value}Spell Shards{reset} from a crystal, %d total", identity, GetRenownSpellShards(client));
+        RenownChat(client, "+%d {shards}Spell Shards{reset} from a crystal, %d total", identity, GetRenownSpellShards(client));
     }
     else if (kind == Drop_ClassToken)
     {
         AddCookieInt(client, g_CookieClassTokens[identity][tier], 1);
         LogDropPickup(client, "class-token", 1);
-        RenownChat(client, "+1 {value}%s %s class token{reset}", g_RenownTokenTierNames[tier], g_RenownClassNames[identity]);
+        char line[RENOWN_CHAT_LENGTH];
+        FormatRenownTokenPickup(kind, view_as<int>(tier), identity, line, sizeof(line), true);
+        RenownChat(client, "%s", line);
     }
     else
     {
         AddCookieInt(client, g_CookieWeaponTokens[identity][tier], 1);
         LogDropPickup(client, "weapon-token", 1);
-        RenownChat(client, "+1 {value}%s %s weapon token{reset}", g_RenownTokenTierNames[tier], g_RenownSlotNames[identity]);
+        char line[RENOWN_CHAT_LENGTH];
+        FormatRenownTokenPickup(kind, view_as<int>(tier), identity, line, sizeof(line), true);
+        RenownChat(client, "%s", line);
     }
     SavePlayerState(client);
     if (IsValidEntity(entity)) AcceptEntityInput(entity, "Kill");
+}
+
+// "+1 Freelance Scout class token": the token in its grade's TF2 colour
+// (Freelance blue up to Elite red, game-data tf2-colours.ts). colored false
+// gives the plain line.
+void FormatRenownTokenPickup(RenownDropKind kind, int tier, int identity, char[] line, int maxlen, bool colored)
+{
+    char format[96], prepared[160];
+    if (kind == Drop_ClassToken)
+    {
+        RenownGradeFormat(g_RenownTokenTierKeys[tier], "+1 {grade}%s %s class token{reset}", format, sizeof(format));
+        RenownChatPrepareFormat(format, prepared, sizeof(prepared), colored);
+        FormatEx(line, maxlen, prepared, g_RenownTokenTierNames[tier], g_RenownClassNames[identity]);
+        return;
+    }
+    RenownGradeFormat(g_RenownTokenTierKeys[tier], "+1 {grade}%s %s weapon token{reset}", format, sizeof(format));
+    RenownChatPrepareFormat(format, prepared, sizeof(prepared), colored);
+    FormatEx(line, maxlen, prepared, g_RenownTokenTierNames[tier], g_RenownSlotNames[identity]);
 }
 
 int FindDropRecord(int entity)
@@ -312,3 +334,5 @@ void LogDropPickup(int client, const char[] kind, int amount)
     FormatEx(query, sizeof(query), "INSERT INTO drop_ledger (steam_id, kind, amount) VALUES ('%s', '%s', %d);", escapedSteamId, escapedKind, amount);
     SQL_FastQuery(g_Database, query);
 }
+
+#include "renown/chat_colours_tests.inc"

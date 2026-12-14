@@ -77,6 +77,7 @@ void ResetClientState(int client)
         g_ContractCompleted[client][contract] = false;
         g_ContractShareBase[client][contract] = 0;
     }
+    ResetRenownMasteryState(client);
     g_StateLoaded[client] = false;
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;

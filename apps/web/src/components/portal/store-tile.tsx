@@ -7,7 +7,10 @@
 import type { CSSProperties } from "react";
 
 import { QUALITY_INK } from "../cosmetics/types";
+import { NewMark } from "../shell/new-mark";
+import { newMarkProps } from "../shell/new-marks-touch";
 import { ItemArt } from "./locker-view-art";
+import { storeThing } from "./new-things";
 import type { StoreGood } from "./store-goods";
 import { priceWords, StorePrice } from "./store-price";
 import { TauntArt } from "./store-taunts";
@@ -34,11 +37,14 @@ export function goodInk(good: StoreGood): string {
 }
 
 export function StoreTile({
+	fresh = false,
 	good,
 	inCart,
 	onOpen,
 	owned,
 }: {
+	/** On the shelves since the merc last looked: the game's "!". */
+	fresh?: boolean;
 	good: StoreGood;
 	inCart: boolean;
 	onOpen: (good: StoreGood) => void;
@@ -64,8 +70,10 @@ export function StoreTile({
 			onClick={() => onOpen(good)}
 			style={{ "--quality": goodInk(good) } as CSSProperties}
 			type="button"
+			{...newMarkProps(fresh, storeThing(good.id))}
 		>
 			{good.isNew && !owned ? <i className="mc-new">New!</i> : null}
+			{fresh ? <NewMark thing /> : null}
 			{inCart ? <i className="mc-tile__cart">In cart</i> : null}
 			<GoodArt good={good} />
 			<span className="mc-tile__name">{good.name}</span>

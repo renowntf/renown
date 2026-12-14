@@ -176,7 +176,7 @@ void CreateRenownPlaylistConVars()
     g_CvarPlaylistRotateDelay = CreateConVar("renown_playlist_rotate_delay", "25", "Seconds between the end of a playlist run and the change to the next map", _, true, 5.0, true, 120.0);
     g_CvarBlitzCashPercent = CreateConVar("renown_blitz_cash_percent", "1.0", "Share of the skipped waves' credits players start with when a playlist starts at a late wave (1.0 = every credit collected)", _, true, 0.0, true, 2.0);
     CreateRenownServerPoolConVars();
-    CreateRenownIdentityConVars();
+    CreateRenownServerBrowserConVars();
 }
 
 void InitRenownPlaylist()
@@ -261,6 +261,9 @@ void RenownPlaylistConfigsExecuted()
 
 #include "renown/playlist_lookups.inc"
 
+// The server browser's tags and Game column, named from the playlists.
+#include "renown/server_browser.inc"
+
 #include "renown/playlist_api.inc"
 
 #include "renown/playlist_api_parse.inc"
@@ -277,7 +280,5 @@ void RenownPlaylistConfigsExecuted()
 
 #include "renown/playlist_notices.inc"
 
-// The server browser's tags and game name follow the playlist.
-#include "renown/server_identity.inc"
-
+// Any server runs any type: Attack on Teufort in the pool.
 #include "renown/server_pool.inc"

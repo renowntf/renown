@@ -82,7 +82,7 @@ From the repository root, run:
 bun run compile:tf2
 ```
 
-The script compiles `renown.smx`, AllClassReviveMarker, Trails Chroma, Team Radar, Stamina, and the DropWeapon library plus
+The script compiles `renown.smx`, AllClassReviveMarker, Trails Chroma, Team Radar, and the DropWeapon library plus
 its config module against SourceMod 1.12. Generated `.smx` files go to
 `addons/sourcemod/plugins/` and are ignored by Git because CI regenerates them.
 
@@ -349,7 +349,7 @@ renown_server_id "expeditions-chicago"
 // Attack on Teufort server, in the pool: it needs the server id and sync
 // token like the others, or it never hears an order
 renown_playlist "aot"
-renown_server_id "aot-chicago"
+renown_server_id "renown-cluster"
 ```
 
 ```cfg
@@ -375,24 +375,25 @@ server stays where it is.
 ## Server browser
 
 Every Renown server shows what it runs now in the TF2 server browser, set by
-the plugin (`renown/server_identity.inc`), not by a per-server cfg:
+the plugin (`renown/server_browser.inc`, the only writer), not by a
+per-server cfg:
 
-- **Game** column: `Renown | <playlist>` (`Renown | Missions`, `Renown | Gauntlet`,
-  `Renown | Elite Ops`, ...). With no playlist: `Renown | Missions`,
-  `Renown | Expeditions` or `Renown | Attack on Teufort` by mode. It comes
-  from SDKHooks' `OnGetGameDescription`.
-- **Tags** (`sv_tags`): `renown` and `renown.tf`, `mvm` on an MvM map,
-  `missions`, `expedition` or `aot` for the mode, and the playlist's tag
-  (`gauntlet`, `blitz`, `elite`, `raid`, `escort`, `invasion`). Other tags stay
-  (TF2's own, the cfg's `tf2,coop,pve`, other plugins'); a Renown mode tag
-  that no longer fits is taken out. The list stays under Steam's 128
+- **Game** column: `Renown | <playlist>` (`Renown | Missions`,
+  `Renown | Gauntlet`, `Renown | Elite Ops`, ...), or
+  `Renown | Attack on Teufort`. With no playlist: `Renown | Missions`,
+  `Renown | Expeditions` or `Renown | Gauntlet` by mode. It needs the
+  SteamWorks extension.
+- **Tags** (`sv_tags`): `renown`, `renown.tf`, `mvm`, `coop`, `pve` and one
+  tag for what runs: `aot`, `missions`, `expedition`, `gauntlet` or the
+  playlist's id. Other tags stay (TF2's own, other plugins'); a Renown mode
+  tag that no longer fits is taken out. The list stays under Steam's 128
   characters.
-- **Name** (`hostname`), with `renown_region` set: `Renown | <playlist> | <region>`
+- **Name** (`hostname`), with `renown_region` set: `Renown | <mode> | <region>`
   (`Renown | Gauntlet | Singapore`, `Renown | Attack on Teufort | Singapore`).
 
-All three are set after the configs, on every mode change and the frame after
-`renown_playlist`, `renown_mode`, `renown_region` or `sv_tags` change, so a playlist switch, a
-map change or a later cfg cannot leave them wrong.
+All three are set after the configs, on every mode change, at once when the
+pool switches the server to another type, and once a minute; a change of
+`sv_tags` from anywhere else is answered on the next frame.
 
 ## Team size
 

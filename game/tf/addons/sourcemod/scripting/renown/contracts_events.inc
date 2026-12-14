@@ -120,8 +120,29 @@ public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroad
     {
         return;
     }
+    // An Engineer putting down a building he carried is not a new building.
+    if (IsRenownRedeployedBuilding(event, name))
+    {
+        return;
+    }
     HandleRenownGameEvent(event, name);
     AdvanceContractsFromEvent(event, name);
+}
+
+// TF2 sends player_builtobject again when an Engineer puts down a building he
+// picked up and carried: the building then has m_bCarryDeploy set.
+bool IsRenownRedeployedBuilding(Event event, const char[] name)
+{
+    if (!StrEqual(name, "player_builtobject", false))
+    {
+        return false;
+    }
+    return IsRenownCarryDeployed(event.GetInt("index"));
+}
+
+bool IsRenownCarryDeployed(int entity)
+{
+    return entity > MaxClients && IsValidEntity(entity) && HasEntProp(entity, Prop_Send, "m_bCarryDeploy") && GetEntProp(entity, Prop_Send, "m_bCarryDeploy") != 0;
 }
 
 // Runs for every hooked event, so it checks only the contracts this event can

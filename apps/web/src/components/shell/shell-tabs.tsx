@@ -16,7 +16,7 @@ import { ContractsTally } from "../portal/contract-rotation-board";
 import { TAB_ROUTES } from "../portal/portal-routes";
 import { Glyph } from "../portal/shared";
 import { NewMark } from "./new-mark";
-import { tabMarked, useMarks } from "./new-marks";
+import { tabHoldsNew, tabMarked, useMarks } from "./new-marks";
 import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 import { useBoardTabs } from "./use-board-tabs";
 import { useSeasonTab } from "./use-season-tab";
@@ -102,8 +102,21 @@ function countOf(
 }
 
 /** A tab's corner: its count, else the game's "!" when something is new
- * there or waits for you (new-marks.ts). A count says more, so it wins. */
-function TabBadge({ count, mark }: { count: number; mark: boolean }) {
+ * there or waits for you (new-marks.ts). A count says more, so it wins,
+ * but not over new things inside (`holds`): those lead to the thing itself,
+ * and the mark stays while the tab is open until each one is seen. */
+function TabBadge({
+	count,
+	holds,
+	mark,
+}: {
+	count: number;
+	holds: boolean;
+	mark: boolean;
+}) {
+	if (holds) {
+		return <NewMark className="rn-count rn-new--stay" />;
+	}
 	if (count > 0) {
 		return <span className="rn-count">{count}</span>;
 	}
@@ -212,6 +225,7 @@ export function MainTabs({
 						) : null}
 						<TabBadge
 							count={countOf(entry.id, openContracts, tradesWaiting)}
+							holds={tabHoldsNew(marks, entry.id)}
 							mark={tabMarked(marks, entry)}
 						/>
 					</a>
@@ -313,6 +327,7 @@ export function Dock({
 											sum + countOf(id, openContracts, tradesWaiting),
 										0
 									)}
+									holds={slot.tabs.some((id) => tabHoldsNew(marks, id))}
 									mark={slot.tabs.some((id) =>
 										tabMarked(marks, tabEntry(tabs, id))
 									)}
@@ -353,6 +368,7 @@ export function Dock({
 									</span>
 									<TabBadge
 										count={countOf(id, openContracts, tradesWaiting)}
+										holds={tabHoldsNew(marks, id)}
 										mark={tabMarked(marks, entry)}
 									/>
 								</button>

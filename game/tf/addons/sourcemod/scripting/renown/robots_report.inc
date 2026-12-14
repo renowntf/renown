@@ -216,11 +216,11 @@ void AnnounceRenownRobotDiscoveries(int client, HTTPResponse response)
     }
     if (total > listed)
     {
-        RenownChat(client, "New in Collector's Book: {value}%s{reset} +%d", names, total - listed);
+        RenownChat(client, "New in Collector's Book: {collectors}%s{reset} +%d", names, total - listed);
     }
     else
     {
-        RenownChat(client, "New in Collector's Book: {value}%s{reset}", names);
+        RenownChat(client, "New in Collector's Book: {collectors}%s{reset}", names);
     }
 }
 #endif

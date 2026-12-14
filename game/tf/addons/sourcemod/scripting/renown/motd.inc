@@ -5,8 +5,10 @@
 
 // The renown.tf portal in the in-game MOTD window. With REST in Pawn the
 // server first asks the API for a one-time ticket that signs the merc in as
-// their own Steam account; without it, or when that fails, the public portal
-// opens instead.
+// their own Steam account; without it, or when that fails, the public page
+// opens instead. The window opens <api>/api/auth/steam/motd#<ticket>: the
+// ticket rides in the fragment, which never reaches a server log or a
+// Referer, and the page there spends it (packages/auth steam-motd.ts).
 
 // TF2's text window reads "cmd" as a number and sends the matching client
 // command when the window closes: 5 is "closed_htmlpage". A string here reads
@@ -20,6 +22,13 @@
 // ad into the same panel would close the page the merc is reading.
 int g_RenownMotdUserId[MAXPLAYERS + 1];
 float g_RenownMotdOpenedAt[MAXPLAYERS + 1];
+// The page the merc last asked a ticket for, so a ticket that fails opens
+// the same page signed out ("records"; the rest fall back below).
+char g_RenownMotdPurpose[MAXPLAYERS + 1][16];
+
+// Steam may not have checked a merc's ID yet when they join and the join
+// window opens: the ticket waits for it, once a second, this many times.
+#define RENOWN_MOTD_AUTH_WAIT_TRIES 10
 
 // The big MOTD window, the way Titan opens it (titan/common/motd.inc): the
 // page's address goes in "msg", "customsvr" makes it the big window. The
@@ -88,6 +97,11 @@ void ShowRenownMotdFallback(int client)
     {
         return;
     }
+    if (client >= 1 && client <= MaxClients && StrEqual(g_RenownMotdPurpose[client], "records"))
+    {
+        ShowRenownPublicRecords(client);
+        return;
+    }
     if (IsRenownEndScreenOpen(client))
     {
         ShowRenownPublicEndScreen(client);
@@ -103,11 +117,22 @@ void ShowRenownPublicPortal(int client)
     ShowRenownMotd(client, publicUrl);
 }
 
-// The MOTD flow that sm_renown used to run, plus a chat line for players who
-// have the HTML MOTD turned off and would otherwise see nothing happen.
-void OpenRenownPortal(int client)
+// The records pages on the site, signed out.
+void ShowRenownPublicRecords(int client)
 {
-    if (!IsRenownPlayer(client))
+    char web[256], page[288];
+    GetRenownPortalUrl(web, sizeof(web));
+    FormatEx(page, sizeof(page), "%s/records", web);
+    ShowRenownMotd(client, page);
+}
+
+// The MOTD flow that sm_renown used to run, plus a chat line for players who
+// have the HTML MOTD turned off and would otherwise see nothing happen
+// (chatLink false: the join window, which says nothing in chat). A merc who
+// just joined has no team yet and is signed in all the same.
+void OpenRenownPortal(int client, bool chatLink = true)
+{
+    if (!IsRenownMercInServer(client))
     {
         return;
     }
@@ -118,7 +143,7 @@ void OpenRenownPortal(int client)
 #else
     ShowRenownMotd(client, publicUrl);
 #endif
-    if (publicUrl[0] != '\0')
+    if (chatLink && publicUrl[0] != '\0')
     {
         char link[256];
         FormatRenownAdvertLink(publicUrl, link, sizeof(link));
@@ -146,17 +171,47 @@ void RequestRenownMatchMOTD(int client, const char[] runId)
     RequestRenownMotdTicket(client, "/api/renown/motd-ticket", "match", runId);
 }
 
+// The records pages, signed in (timer_commands.inc).
+void RequestRenownRecordsMOTD(int client)
+{
+    RequestRenownMotdTicket(client, "/api/renown/motd-ticket", "records", "");
+}
+
 // Asks for a ticket at renown_api_url + path (a URL that already ends in the
 // server-sync route has that swapped for path instead). purpose: "" for the
-// portal, "match" for a run's match page, with that run's id.
-void RequestRenownMotdTicket(int client, const char[] path, const char[] purpose, const char[] runId)
+// portal, "match" for a run's match page, with that run's id, "pick" for the
+// Gauntlet pick, "mastery" for the class mastery board, "records" for the
+// records pages. tries: how many seconds it has waited for Steam to check the
+// merc's ID.
+void RequestRenownMotdTicket(int client, const char[] path, const char[] purpose, const char[] runId, int tries = 0)
 {
+    if (client < 1 || client > MaxClients || !IsClientInGame(client))
+    {
+        return;
+    }
+    strcopy(g_RenownMotdPurpose[client], sizeof(g_RenownMotdPurpose[]), purpose);
     char url[256], token[256], serverId[64], steamId[32];
     GetConVarString(g_CvarApiUrl, url, sizeof(url));
     GetConVarString(g_CvarSyncToken, token, sizeof(token));
     GetConVarString(g_CvarServerId, serverId, sizeof(serverId));
-    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) || url[0] == '\0' || token[0] == '\0')
+    if (url[0] == '\0' || token[0] == '\0')
     {
+        ShowRenownMotdFallback(client);
+        return;
+    }
+    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
+    {
+        if (tries < RENOWN_MOTD_AUTH_WAIT_TRIES && !IsFakeClient(client))
+        {
+            DataPack pack;
+            CreateDataTimer(1.0, Timer_RenownMotdTicketRetry, pack, TIMER_FLAG_NO_MAPCHANGE);
+            pack.WriteCell(GetClientUserId(client));
+            pack.WriteCell(tries + 1);
+            pack.WriteString(path);
+            pack.WriteString(purpose);
+            pack.WriteString(runId);
+            return;
+        }
         ShowRenownMotdFallback(client);
         return;
     }
@@ -181,6 +236,22 @@ void RequestRenownMotdTicket(int client, const char[] path, const char[] purpose
     delete body;
 }
 
+public Action Timer_RenownMotdTicketRetry(Handle timer, DataPack pack)
+{
+    pack.Reset();
+    int client = GetClientOfUserId(pack.ReadCell());
+    int tries = pack.ReadCell();
+    char path[64], purpose[16], runId[72];
+    pack.ReadString(path, sizeof(path));
+    pack.ReadString(purpose, sizeof(purpose));
+    pack.ReadString(runId, sizeof(runId));
+    if (client != 0)
+    {
+        RequestRenownMotdTicket(client, path, purpose, runId, tries);
+    }
+    return Plugin_Stop;
+}
+
 public void OnRenownMotdTicketResponse(HTTPResponse response, any userId)
 {
     // The ticket signs its holder in as the Steam account that asked for it.
@@ -191,7 +262,7 @@ public void OnRenownMotdTicketResponse(HTTPResponse response, any userId)
     {
         return;
     }
-    if (response.Status != HTTPStatus_Created || !IsRenownPlayer(client))
+    if (response.Status != HTTPStatus_Created || !IsRenownMercInServer(client))
     {
         if (IsClientInGame(client))
         {
@@ -201,13 +272,47 @@ public void OnRenownMotdTicketResponse(HTTPResponse response, any userId)
     }
     JSONObject data = view_as<JSONObject>(response.Data);
     char ticket[160], apiUrl[256], motdUrl[448];
-    if (!data.GetString("ticket", ticket, sizeof(ticket)))
+    if (!data.GetString("ticket", ticket, sizeof(ticket)) || !GetRenownApiBase(apiUrl, sizeof(apiUrl))
+        || !FormatRenownMotdSignInUrl(apiUrl, ticket, motdUrl, sizeof(motdUrl)))
     {
         ShowRenownMotdFallback(client);
         return;
     }
-    GetConVarString(g_CvarApiUrl, apiUrl, sizeof(apiUrl));
-    FormatEx(motdUrl, sizeof(motdUrl), "%s/api/auth/steam/motd?ticket=%s", apiUrl, ticket);
     ShowRenownMotd(client, motdUrl);
+}
+#endif
+
+// The address the window opens for a ticket: the API's MOTD sign-in page
+// with the ticket in the fragment. False for a ticket that is not one.
+bool FormatRenownMotdSignInUrl(const char[] apiBase, const char[] ticket, char[] url, int maxlen)
+{
+    int length = strlen(ticket);
+    if (length < 32 || length > 128)
+    {
+        return false;
+    }
+    for (int index = 0; index < length; index++)
+    {
+        if (!IsCharAlpha(ticket[index]) && !IsCharNumeric(ticket[index]) && ticket[index] != '-')
+        {
+            return false;
+        }
+    }
+    FormatEx(url, maxlen, "%s/api/auth/steam/motd#%s", apiBase, ticket);
+    return true;
+}
+
+#if defined RENOWN_TESTS
+#include <testing>
+
+public void RenownTest_MotdSignIn()
+{
+    char ticket[80] = "0123456789abcdef-0123456789ABCDEF-0123456789";
+    char url[448];
+    AssertTrue("a ticket makes the sign-in address", FormatRenownMotdSignInUrl("https://api.renown.tf", ticket, url, sizeof(url)));
+    AssertTrue("the ticket rides in the fragment", StrEqual(url, "https://api.renown.tf/api/auth/steam/motd#0123456789abcdef-0123456789ABCDEF-0123456789"));
+    AssertTrue("never in the query", StrContains(url, "?ticket=") == -1);
+    AssertFalse("a short ticket is refused", FormatRenownMotdSignInUrl("https://api.renown.tf", "abc", url, sizeof(url)));
+    AssertFalse("a ticket with other characters is refused", FormatRenownMotdSignInUrl("https://api.renown.tf", "0123456789abcdef0123456789abcdef&x=1", url, sizeof(url)));
 }
 #endif

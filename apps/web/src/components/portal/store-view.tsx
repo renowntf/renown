@@ -38,7 +38,11 @@ import type { PlayGate } from "../enlistment";
 import { ownedSet } from "../lobby/taunts";
 import { ServerNow } from "../playlist-data";
 import { TickingBalance } from "../purchase/purchase-receipt";
+import { NewMark } from "../shell/new-mark";
+import { useMarks, usePublishScope } from "../shell/new-marks";
 import type { LockerYou } from "./locker-view-state";
+import { storeThing } from "./new-things";
+import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
 import { AuthStrip } from "./shared";
 import { isKindShelf } from "./shelves";
 import { cartGoods, useStoreCart } from "./store-cart";
@@ -146,6 +150,25 @@ export function StoreView({
 	const goods = useMemo(
 		() => [...cosmeticGoods(catalog, seasonId), ...tauntGoods(tauntSources)],
 		[catalog, seasonId, tauntSources]
+	);
+
+	// What is new on the shelves since the merc last looked wears the game's
+	// "!": the good, and the tab it is on (shell/new-marks.ts). Told once the
+	// Catalog has answered; the first answer on a device is the baseline.
+	usePublishScope(
+		"store",
+		authenticated && catalogAnswer.status === "ready"
+			? goods.map((good) => storeThing(good.id))
+			: null
+	);
+	usePublishOwnedCosmetics(authenticated);
+	const { fresh } = useMarks();
+	const freshTabs = new Set<string>(
+		goods.flatMap((good) =>
+			fresh.has(storeThing(good.id))
+				? [good.type === "taunts" ? "taunts" : itemsTabOf(good.type)]
+				: []
+		)
 	);
 
 	// Which tabs stand: one rule for the whole store (store-shelves.ts).
@@ -286,6 +309,9 @@ export function StoreView({
 								type="button"
 							>
 								{TAB_LABELS[entry]}
+								{freshTabs.has(entry) ? (
+									<NewMark className="rn-new--section" />
+								) : null}
 							</button>
 						))}
 					</div>

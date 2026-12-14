@@ -69,12 +69,17 @@ export type PartySlot =
 	| { kind: "empty"; index: number };
 
 /**
- * How many places the party bar shows: a stock team of six, or all ten once
- * the six are taken by members and invites, so a seventh can be asked.
+ * How many places the party has: the team of what it queues for, as the API
+ * counts it (party-size.ts of game-data), never fewer than its members. An
+ * API without that count: a stock team of six, or all ten once the six are
+ * taken by members and invites.
  */
 export function partySeats(status: PartyStatus): number {
-	const taken =
-		partyMembers(status).length + (status.party?.pending.length ?? 0);
+	const members = partyMembers(status).length;
+	if (status.capacity) {
+		return Math.max(status.capacity.seats, members);
+	}
+	const taken = members + (status.party?.pending.length ?? 0);
 	return taken >= STOCK_TEAM_SIZE ? PARTY_MAX_MEMBERS : STOCK_TEAM_SIZE;
 }
 
@@ -106,7 +111,8 @@ export function partySlots(status: PartyStatus): {
 export function partyFull(status: PartyStatus): boolean {
 	const members = partyMembers(status).length;
 	const pending = status.party?.pending.length ?? 0;
-	return members >= PARTY_MAX_MEMBERS || pending >= PARTY_MAX_INVITES;
+	const seats = status.capacity?.seats ?? PARTY_MAX_MEMBERS;
+	return members >= seats || pending >= PARTY_MAX_INVITES;
 }
 
 /** The invite link of a party, on this site. */

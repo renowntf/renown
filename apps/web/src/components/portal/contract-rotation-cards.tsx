@@ -10,12 +10,16 @@ import { useEffect, useId, useState } from "react";
 
 import type { ContractRotation, RotationContract } from "../contract-rotation";
 import { mapHeroImage } from "../playlist-data";
+import { NewMark } from "../shell/new-mark";
+import { useMarks } from "../shell/new-marks";
+import { newMarkProps } from "../shell/new-marks-touch";
 import { CardBody, DoneStamp, Pay } from "./contract-rotation-parts";
 import {
 	photoMapId,
 	placeOf,
 	type RerollBlock,
 } from "./contract-rotation-rules";
+import { orderThing } from "./new-things";
 import { FIELD_MAP_IMAGE_URL, formatNumber, Glyph, Meter } from "./shared";
 
 /** The sticky note a card is drawn on, as TF2's contract drawer colours
@@ -54,6 +58,8 @@ export function DailyCard({
 	rerolled: boolean;
 }) {
 	const whyId = useId();
+	// New in the drawer since the merc last looked: the game's "!".
+	const isNew = useMarks().fresh.has(orderThing(contract.id));
 	const [confirming, setConfirming] = useState(false);
 	const place = placeOf(contract);
 	// A started order loses its progress: ask once more before throwing it out.
@@ -86,7 +92,9 @@ export function DailyCard({
 			className={classes}
 			data-note={noteOf(contract, authenticated)}
 			id={`contract-${contract.id}`}
+			{...newMarkProps(isNew, orderThing(contract.id))}
 		>
+			{isNew ? <NewMark thing /> : null}
 			<p className="rot-card__head">
 				<span>Order {index + 1}</span>
 				{place ? <span className="rot-card__where">{place}</span> : null}
@@ -144,12 +152,15 @@ export function WeeklyCard({
 }) {
 	const place = placeOf(contract);
 	const mapId = photoMapId(contract);
+	const isNew = useMarks().fresh.has(orderThing(contract.id));
 	return (
 		<li
 			className={`rot-card rot-card--weekly ${contract.done ? "is-done" : ""} ${fresh ? "is-fresh" : ""} ${picked ? "is-picked" : ""}`}
 			data-note={noteOf(contract, authenticated)}
 			id={`contract-${contract.id}`}
+			{...newMarkProps(isNew, orderThing(contract.id))}
 		>
+			{isNew ? <NewMark thing /> : null}
 			<div className="rot-card__photo" data-plain={mapId ? undefined : true}>
 				{mapId ? (
 					<Image

@@ -71,13 +71,16 @@ Ensure-Directory $configsRoot
 Ensure-Directory $translationsRoot
 
 # Accelerator replaces the stock SRCDS crash handler and uploads symbolized
-# minidumps to Throttle. This build is compiled against the SourceMod 1.12
-# runtime used by the project and contains both Linux architectures.
-$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.6.0-git166-a4dbe6f-linux.zip"
-$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.6.0-git166-a4dbe6f-linux.zip"
+# minidumps to Throttle (crash.limetech.org). Official 2.6.0 git167 build for
+# SourceMod 1.12, both Linux architectures. The server must start with
+# LD_PRELOAD set to the 32-bit system libstdc++.so.6: without it the libstdc++
+# that Accelerator loads binds its locale ids to the copy inside
+# sourcemod.logic.so, and the server crashes while it prepares the upload.
+$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.6.0-git167-64931dd-linux.zip"
+$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.6.0-git167-64931dd-linux.zip"
 Download-Asset $acceleratorUri $acceleratorArchive
-Assert-Sha256 $acceleratorArchive "01bd4a02b92ce129183e63a415dae45ca2555db23e2429fdfc99462364a7142e"
-$acceleratorExtract = Join-Path $cacheRoot "accelerator-2.6.0-git166-a4dbe6f"
+Assert-Sha256 $acceleratorArchive "3e10aedbb93fcf343853d68e37fb7fffa6c7282eb9422d4a2ca5a961ab731c46"
+$acceleratorExtract = Join-Path $cacheRoot "accelerator-2.6.0-git167-64931dd"
 $acceleratorRoot = Join-Path $acceleratorExtract "linux"
 Extract-Asset $acceleratorArchive $acceleratorExtract (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.ext.so")
 Copy-Item (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.ext.so") (Join-Path $extensionsRoot "accelerator.ext.so") -Force
@@ -210,6 +213,16 @@ $bwreeExtract = Join-Path $cacheRoot "bwree-1.5.6.2"
 Extract-Asset $bwreeArchive $bwreeExtract (Join-Path $bwreeExtract "plugins/tf2_bwree.smx")
 Copy-Item (Join-Path $bwreeExtract "plugins/tf2_bwree.smx") (Join-Path $pluginsRoot "tf2_bwree.smx") -Force
 
+# SteamWorks sets the server browser's "Game" column to "Renown | <mode>"
+# (scripting/renown/server_browser.inc). The git132 build is 32-bit only, like
+# srcds_linux on the game servers; on a 64-bit srcds Renown runs without it.
+$steamworksArchive = Join-Path $cacheRoot "SteamWorks-git132-linux.tar.gz"
+Download-Asset "https://users.alliedmods.net/~kyles/builds/SteamWorks/SteamWorks-git132-linux.tar.gz" $steamworksArchive
+Assert-Sha256 $steamworksArchive "c8b19182b13f9d166e9c113bea3559c3880beb214c819b6c79469772cf35b5fa"
+$steamworksExtract = Join-Path $cacheRoot "steamworks-git132"
+Extract-Tarball $steamworksArchive $steamworksExtract (Join-Path $steamworksExtract "addons/sourcemod/extensions/SteamWorks.ext.so")
+Copy-Item (Join-Path $steamworksExtract "addons/sourcemod/extensions/SteamWorks.ext.so") (Join-Path $extensionsRoot "SteamWorks.ext.so") -Force
+
 # A package missing one of these fails at server start, so stop here instead.
 $required = @(
   "plugins/tf2attributes.smx",
@@ -223,6 +236,7 @@ $required = @(
   "extensions/collisionhook.ext.2.tf2.so",
   "extensions/rip.ext.so",
   "extensions/accelerator.ext.so",
+  "extensions/SteamWorks.ext.so",
   "gamedata/actions.games.txt",
   "gamedata/cbasenpc.txt",
   "gamedata/collisionhook.txt",

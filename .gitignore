@@ -144,5 +144,5 @@ __pycache__/
 /apps/web/public/assets/update/extraction.webp
 season-0.jpg
 /game/tf/scripts/population/*.pop
-/game/tf/maps/*.nav
+/game/tf/maps/**/*.nav
 tools/tf-assets/*.tmp

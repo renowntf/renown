@@ -185,7 +185,7 @@ void CompleteRenownEscort(int courier)
     char announcement[160];
     if (xp > 0)
     {
-        RenownChatAll("{value}Courier delivered{reset}, {value}+%d XP{reset} each", xp);
+        RenownChatAll("{value}Courier delivered{reset}, {xp}+%d XP{reset} each", xp);
         FormatEx(announcement, sizeof(announcement), "ESCORT COMPLETE\nThe Courier reached the drop point\n+%d XP for every merc", xp);
     }
     else

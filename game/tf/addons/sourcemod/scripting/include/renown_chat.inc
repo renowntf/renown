@@ -3,6 +3,8 @@
 #endif
 #define _renown_chat_included
 
+#include <renown_colours>
+
 // Renown's one chat voice. Every server line on Missions, Expeditions and
 // Attack on Teufort prints through these helpers: the Renown plugin, the
 // third-party plugins Renown builds from source (they include this file),
@@ -12,7 +14,12 @@
 // line: the message alone, so chat stays clean.
 //   !renown          commands and links, in TF2's BLU chat blue (#99CCFF;
 //                    on the site BLU is links too)
-//   250 XP           highlights: numbers, rewards, names of things, in
+//   250 XP           a reward, in its TF2 quality: XP in Unique gold,
+//                    Spell Shards in Genuine, titles in Strange, a token
+//                    in its grade (Freelance blue...). One map for game and
+//                    site: game-data tf2-colours.ts, written to
+//                    renown_colours.inc
+//   wave 3           other highlights: numbers, names of things, in
 //                    green (#99CC66)
 //   can't            the reason something failed, in TF2's RED chat red
 //   everything else  TF2's own chat colour (\x01)
@@ -29,7 +36,12 @@
 // Format tokens, replaced in the format string before the arguments are
 // formatted, so a player or contract name can never inject a colour:
 //   {cmd}    a command or a link
-//   {value}  a highlight: numbers, rewards, names of things
+//   {value}  a highlight that is not a reward: numbers, names of things
+//   {xp} {shards} {spell} {item} {title} {collectors} {community}
+//            a reward, in the TF2 quality that kind of reward wears
+//   {freelance} ... {elite}, {unique} ... {valve}, {titan}
+//            one TF2 grade or quality by name, or Titan blue
+//   {grade}  a grade known only at run time: RenownGradeFormat
 //   {error}  the reason something did not happen
 //   {ahead}  a run timer split ahead of the one it is compared to
 //   {behind} a run timer split behind it
@@ -60,6 +72,18 @@ stock void RenownChatPrepareFormat(const char[] format, char[] prepared, int max
     ReplaceString(prepared, maxlen, "{behind}", colored ? RENOWN_CHAT_BEHIND : "");
     ReplaceString(prepared, maxlen, "{gold}", colored ? RENOWN_CHAT_GOLD : "");
     ReplaceString(prepared, maxlen, "{reset}", colored ? RENOWN_CHAT_RESET : "");
+    RenownChatColourTokens(prepared, maxlen, colored);
+}
+
+// A format whose colour is a grade known at run time: "{grade}" becomes that
+// grade's token ("freelance" gives "{freelance}"), so the line still goes
+// through the chat helpers and still prints plain where colour cannot show.
+stock void RenownGradeFormat(const char[] grade, const char[] format, char[] out, int maxlen)
+{
+    char token[24];
+    FormatEx(token, sizeof(token), "{%s}", grade);
+    strcopy(out, maxlen, format);
+    ReplaceString(out, maxlen, "{grade}", token);
 }
 
 // Text from the API or a player, made safe to pass as a chat argument: braces
@@ -76,6 +100,10 @@ stock bool IsRenownChatTarget(int client)
 }
 
 #if defined RENOWN_TESTS
+// Test builds only: a unit test names a merc slot here to have its chat
+// lines echoed with no bot in the slot.
+int g_RenownChatEchoSlot = 0;
+
 // Test builds only: every chat line also goes to the server console as
 // "[RENOWN CHAT] ...", colours shown as {#RRGGBB} and {default}, so a
 // self-test played by bot mercs keeps a record of what players would see.
@@ -108,7 +136,7 @@ stock void RenownChatEcho(const char[] line)
 stock void RenownChat(int client, const char[] format, any ...)
 {
 #if defined RENOWN_TESTS
-    if (client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client))
+    if (client >= 1 && client <= MaxClients && (client == g_RenownChatEchoSlot || (IsClientInGame(client) && IsFakeClient(client))))
     {
         char preparedEcho[RENOWN_CHAT_LENGTH], textEcho[RENOWN_CHAT_LENGTH];
         RenownChatPrepareFormat(format, preparedEcho, sizeof(preparedEcho), true);

@@ -6,6 +6,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { NewMark } from "../shell/new-mark";
+import { newMarkProps } from "../shell/new-marks-touch";
 import { ItemArt } from "./collector-book-art";
 import { countOwned, mountNumber, tone } from "./collector-book-helpers";
 import type { BookItem, BookSet } from "./collector-book-types";
@@ -14,19 +16,25 @@ import { type SlotTip, tipStyle } from "./slot-tip";
 
 export function Mount({
 	caption = false,
+	fresh = false,
 	item,
 	onHide,
 	onOpen,
 	onShow,
+	thing = item.id,
 	tipId,
 }: {
 	/** Print the item's name under its mount. */
 	caption?: boolean;
+	/** Collected since the player last looked: it wears the game's "!". */
+	fresh?: boolean;
 	item: BookItem;
 	onHide: () => void;
 	/** Open the item's own page, for items that have one (robots). */
 	onOpen?: (item: BookItem) => void;
 	onShow: (id: string, cell: HTMLElement) => void;
+	/** The item's name as a new thing (new-things.ts). */
+	thing?: string;
 	tipId: string | null;
 }) {
 	return (
@@ -76,8 +84,10 @@ export function Mount({
 					: tone(item.tone)
 			}
 			type="button"
+			{...newMarkProps(fresh, thing)}
 		>
 			<span className="cb-mount__card">
+				{fresh ? <NewMark thing /> : null}
 				<ItemArt item={item} />
 				{item.owned ? null : <i aria-hidden="true">{mountNumber(item)}</i>}
 				{item.owned && item.count && item.count > 1 ? (
@@ -99,15 +109,21 @@ function bookState(item: BookItem): string {
 
 export function SetBlock({
 	children,
+	fresh = false,
 	set,
 }: {
 	children: ReactNode;
+	/** The set holds a new item: its title wears the game's "!". */
+	fresh?: boolean;
 	set: BookSet;
 }) {
 	return (
 		<section className="cb-set">
 			<header className="cb-set__head">
-				<h4>{set.title}</h4>
+				<h4>
+					{set.title}
+					{fresh ? <NewMark className="rn-new--section" /> : null}
+				</h4>
 				<span>
 					{countOwned(set.items)} of {set.items.length}
 				</span>
