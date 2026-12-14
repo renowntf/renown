@@ -40,6 +40,7 @@ const live = (over: Partial<LiveMatch> = {}): LiveMatch =>
 	({
 		missionTitle: "Bloodfall",
 		phase: "wave",
+		players: [],
 		serverLabel: "Frankfurt 1",
 		wave: 3,
 		waves: 6,
@@ -173,6 +174,25 @@ describe("queueBarView", () => {
 			title: "In match",
 			tone: "live",
 		});
+	});
+
+	test("a merc still on the team screen reads that first", () => {
+		const you = (fields: object) =>
+			live({
+				phase: "setup",
+				players: [{ classId: null, isYou: true, ...fields }],
+			} as unknown as Partial<LiveMatch>);
+		const detail = (match: LiveMatch) =>
+			queueBarView(input({ live: match, liveMapLabel: "Mannhattan" }))?.detail;
+		expect(detail(you({ team: "none" }))).toBe(
+			"Choosing a team, Bloodfall on Mannhattan"
+		);
+		expect(detail(you({ team: "spectator" }))).toBe(
+			"Spectating, Bloodfall on Mannhattan"
+		);
+		expect(detail(you({ classId: "pyro", team: "merc" }))).toBe(
+			"Bloodfall on Mannhattan, setting up"
+		);
 	});
 
 	test("the match comes before the queue", () => {

@@ -52,6 +52,24 @@ describe("your match line", () => {
 		expect(liveMatchLine(match({ threat: 4 }), NOW)).toBe("Threat 4");
 		expect(liveMatchLine(match({}), NOW + 60_000)).toBe("Signal lost");
 	});
+
+	test("a merc still joining sees where they stand, not the wave", () => {
+		const you = (fields: object) =>
+			match({
+				players: [
+					{ classId: null, displayName: "You", isYou: true, ...fields },
+				],
+			} as Partial<LiveMatch>);
+		expect(liveMatchLine(you({ team: "none" }), NOW)).toBe("Choosing a team");
+		expect(liveMatchLine(you({ team: "spectator" }), NOW)).toBe("Spectating");
+		expect(liveMatchLine(you({ team: "merc" }), NOW)).toBe("Choosing a class");
+		expect(liveMatchLine(you({ classId: "medic", team: "merc" }), NOW)).toBe(
+			"Wave 3 of 6"
+		);
+		expect(liveMatchLine(you({ team: "none" }), NOW + 60_000)).toBe(
+			"Signal lost"
+		);
+	});
 });
 
 describe("your match", () => {
@@ -64,5 +82,21 @@ describe("your match", () => {
 		expect(html).toContain("Live match");
 		expect(html).toContain("2 mercs deployed");
 		expect(html).not.toContain("Find a game");
+	});
+
+	test("a match with only a merc on the team screen says no one is deployed", () => {
+		const html = renderToStaticMarkup(
+			<LiveMatchAction
+				match={match({
+					players: [
+						{ classId: null, displayName: "You", isYou: true, team: "none" },
+					],
+				} as Partial<LiveMatch>)}
+				now={NOW}
+				onOpenLive={openLive}
+			/>
+		);
+		expect(html).toContain("Choosing a team");
+		expect(html).toContain("No mercs deployed yet");
 	});
 });

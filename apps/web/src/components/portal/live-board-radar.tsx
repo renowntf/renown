@@ -5,7 +5,10 @@
 // its team's colour (live-radar-pin.tsx). In Mann vs. Machine it also draws
 // the robots, each with its own wave icon (live-radar-icons.ts; giants
 // bigger), each Tank with a ring for its health, the bomb (on its carrier or
-// where it lies) and the hatch. Every merc, robot and Tank is a button: a
+// where it lies) and the hatch. When the mode has another objective (Attack
+// on Teufort's payload cart and checkpoints, the Escort's Civilian, the
+// Raid's point, the extraction Teleporter) it draws that instead
+// (live-radar-objective-layer.tsx). Every merc, robot and Tank is a button: a
 // click opens a card inside the map with its health and numbers
 // (live-radar-card.tsx), and the key beside the map (live-radar-side.tsx)
 // picks the same mercs. A
@@ -33,6 +36,7 @@ import {
 	robotLook,
 	spreadMarkers,
 } from "./live-radar-markers";
+import { RadarObjectiveLayer } from "./live-radar-objective-layer";
 import { MercFace, RadarIcon } from "./live-radar-pin";
 import { RadarSide } from "./live-radar-side";
 import { Rule } from "./shared";
@@ -115,6 +119,10 @@ export function RadarBoard({
 	const label = findMapById(match.mapId)?.label ?? match.mapId;
 	const picked = (kind: RadarPickKey["kind"], id: string) =>
 		open && pickKey?.kind === kind && pickKey.id === id;
+	const words = extras?.objective.words;
+	// Mann vs. Machine keeps its own words; Attack on Teufort uses the map's.
+	const hatchName = words && words.drop !== "Hatch" ? words.drop : "Bomb hatch";
+	const groundName = `The ${(words?.carried ?? "Bomb").toLowerCase()}, on the ground`;
 	return (
 		<section
 			aria-label="Radar"
@@ -175,12 +183,19 @@ export function RadarBoard({
 						) : null}
 						{extras?.hatch ? (
 							<span
-								aria-label="Bomb hatch"
+								aria-label={hatchName}
 								className="lv-hatch"
 								data-testid="radar-hatch"
 								role="img"
 								style={spotStyle(extras.hatch)}
-								title="Bomb hatch"
+								title={hatchName}
+							/>
+						) : null}
+						{extras ? (
+							<RadarObjectiveLayer
+								marks={extras.objective}
+								onPick={choose}
+								picked={picked}
 							/>
 						) : null}
 						{extras?.tanks.map((tank) => (
@@ -215,12 +230,12 @@ export function RadarBoard({
 						))}
 						{extras?.bomb ? (
 							<span
-								aria-label="The bomb, on the ground"
+								aria-label={groundName}
 								className="lv-bomb"
 								data-testid="radar-bomb"
 								role="img"
 								style={spotStyle(extras.bomb)}
-								title="The bomb, on the ground"
+								title={groundName}
 							/>
 						) : null}
 						{pins.map((marker) => (
@@ -246,6 +261,7 @@ export function RadarBoard({
 					</div>
 					{pick ? (
 						<RadarCard
+							carried={words?.carried ?? "Bomb"}
 							key={`${pickKey?.kind}:${pickKey?.id}`}
 							onClose={closeCard}
 							pick={pick}

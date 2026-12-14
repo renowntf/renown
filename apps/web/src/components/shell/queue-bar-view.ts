@@ -5,6 +5,7 @@
 
 import type { LiveMatch, PartyQueue, QueueTicket } from "@renown/game-data";
 
+import { yourStanding } from "../portal/live-standing";
 import { formatWait } from "../queue-lines";
 import { etaWords } from "../queue-view";
 
@@ -87,11 +88,15 @@ function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
 			? `threat ${live.threat}`
 			: `wave ${live.wave}${live.waves ? ` of ${live.waves}` : ""}`;
 	const title = LIVE_TITLES[live.phase] ?? "In match";
+	// Still on TF2's team screen: that first, so a phone's short line has it.
+	const standing = yourStanding(live);
 	return {
 		cancel: null,
 		clock: null,
 		clockLabel: "",
-		detail: join(where, live.phase === "setup" ? "setting up" : wave),
+		detail: standing
+			? join(standing.toLowerCase(), where)
+			: join(where, live.phase === "setup" ? "setting up" : wave),
 		go: "Live match",
 		spoken: `${title}: ${where}`,
 		title,

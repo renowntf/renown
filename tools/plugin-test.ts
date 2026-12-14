@@ -79,6 +79,7 @@ const LIVE_CHECKS: readonly string[] = [
 	"tanks",
 	"bosses",
 	"roster",
+	"radar",
 ];
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];

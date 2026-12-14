@@ -98,6 +98,26 @@ public Action Timer_RenownHeartbeat(Handle timer)
     return Plugin_Continue;
 }
 
+// The players the last heartbeat counted (live_presence.inc sends one early
+// when the count changes).
+int g_HeartbeatPlayers;
+
+// The people on the server: on a team or still on the team screen. Not
+// spectators: they hold no seat, and a seat held for an AFK merc in
+// spectator stays open for the queue (shorthanded.inc).
+int CountRenownHeartbeatPlayers()
+{
+    int players;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) != view_as<int>(TFTeam_Spectator))
+        {
+            players++;
+        }
+    }
+    return players;
+}
+
 void SyncRenownServerHeartbeat()
 {
 #if defined _ripext_included_
@@ -109,14 +129,8 @@ void SyncRenownServerHeartbeat()
     GetConVarString(g_CvarPublicAddress, publicAddress, sizeof(publicAddress));
     GetRenownMapName(map, sizeof(map));
 
-    int players;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (IsClientInGame(client) && !IsFakeClient(client) && GetClientTeam(client) >= 2)
-        {
-            players++;
-        }
-    }
+    int players = CountRenownHeartbeatPlayers();
+    g_HeartbeatPlayers = players;
 
     char mission[RENOWN_MAX_RUN_MISSION];
     strcopy(mission, sizeof(mission), g_CurrentMission);
