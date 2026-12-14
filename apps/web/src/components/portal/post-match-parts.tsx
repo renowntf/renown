@@ -11,6 +11,7 @@ import {
 	type PostMatchRematch,
 	type PostMatchRematchMember,
 	playlistById,
+	rematchReadyLabel,
 } from "@renown/game-data";
 import {
 	type CSSProperties,
@@ -90,50 +91,59 @@ export function Fuse({ endsAt }: { endsAt: string }) {
 
 function memberLine(member: PostMatchRematchMember): string {
 	if (member.left) {
-		return "Left";
+		return "Skipped";
 	}
 	if (member.stayed) {
-		return "Stayed on the server with the crew";
+		return "Still on the server, playing on there";
 	}
-	return member.ready ? "Ready" : "Deciding";
+	return member.ready ? "Ready" : "No answer yet";
 }
 
+/** The squad of the run with everyone's answer. As a bar (post-match-bar.css)
+ * and on the card only the faces show, so each face carries its line as a
+ * tooltip too, and the bar gets the count beside the faces. */
 export function Members({ rematch }: { rematch: PostMatchRematch }) {
 	return (
-		<ul aria-label="This lobby" className="pmq-members">
-			{rematch.members.map((member) => (
-				<li
-					className="pmq-member"
-					data-left={member.left}
-					data-ready={member.ready && !member.left}
-					data-stayed={member.stayed}
-					data-you={member.you}
-					key={member.steamId}
-				>
-					<span className="pmq-member__face">
-						{member.image ? (
-							// biome-ignore lint/performance/noImgElement: a small Steam avatar
-							<img alt="" height={36} src={member.image} width={36} />
-						) : (
-							<b>{member.displayName.slice(0, 1)}</b>
-						)}
-					</span>
-					<span className="pmq-member__name">
-						{member.displayName}
-						{member.you ? <small> (you)</small> : null}
-						{member.leader ? <small> (leader)</small> : null}
-					</span>
-					<span className="pmq-member__line">{memberLine(member)}</span>
-					{member.ready && !member.left ? (
-						<span className="pmq-member__mark">
-							<svg aria-hidden="true" viewBox="0 0 24 24">
-								<path d="M5 12.6l4.6 4.6L19.2 7.4" />
-							</svg>
+		<>
+			<ul aria-label="The squad of this run" className="pmq-members">
+				{rematch.members.map((member) => (
+					<li
+						className="pmq-member"
+						data-left={member.left}
+						data-ready={member.ready && !member.left}
+						data-stayed={member.stayed}
+						data-you={member.you}
+						key={member.steamId}
+						title={`${member.displayName}: ${memberLine(member)}`}
+					>
+						<span className="pmq-member__face">
+							{member.image ? (
+								// biome-ignore lint/performance/noImgElement: a small Steam avatar
+								<img alt="" height={36} src={member.image} width={36} />
+							) : (
+								<b>{member.displayName.slice(0, 1)}</b>
+							)}
 						</span>
-					) : null}
-				</li>
-			))}
-		</ul>
+						<span className="pmq-member__name">
+							{member.displayName}
+							{member.you ? <small> (you)</small> : null}
+							{member.leader ? <small> (leader)</small> : null}
+						</span>
+						<span className="pmq-member__line">{memberLine(member)}</span>
+						{member.ready && !member.left ? (
+							<span className="pmq-member__mark">
+								<svg aria-hidden="true" viewBox="0 0 24 24">
+									<path d="M5 12.6l4.6 4.6L19.2 7.4" />
+								</svg>
+							</span>
+						) : null}
+					</li>
+				))}
+			</ul>
+			<b aria-hidden="true" className="pmq-tally">
+				{rematchReadyLabel(rematch)}
+			</b>
+		</>
 	);
 }
 
@@ -222,7 +232,10 @@ export function AutoToggle({ handle }: { handle: PostMatchHandle }) {
 			<span aria-hidden="true" className="pmq-toggle__track">
 				<span className="pmq-toggle__knob" />
 			</span>
-			<span className="pmq-toggle__label">Auto-queue</span>
+			<span className="pmq-toggle__label">
+				Auto-queue
+				<span className="pmq-toggle__more"> after a run</span>
+			</span>
 		</label>
 	);
 }

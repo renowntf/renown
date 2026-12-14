@@ -1,8 +1,9 @@
-/* After a run, part two (post-match.css has the plate): the lobby's
- * members with their ready marks, the plate folding as the page scrolls,
- * the page around it, and the phone's bar under the squad. */
+/* After a run, part two (post-match.css has the plate): the squad of the
+ * run with everyone's answer to the ready check, the page around the plate,
+ * and the plate folding as the page scrolls. The plate as a bar, on a phone
+ * and on a short or narrow window, is post-match-bar.css. */
 
-/* ---------- The lobby: who is in, who is ready ---------- */
+/* ---------- The ready check: who is in, who answered ---------- */
 
 .pmq-members {
 	display: grid;
@@ -31,6 +32,12 @@
 
 .pmq-member[data-you="true"] {
 	box-shadow: inset 4px 0 0 var(--rn-gold);
+}
+
+/* Still on the run's server: they play on there, not with the party, so
+ * they wear the server's blue, never the green of a merc who readied. */
+.pmq-member[data-stayed="true"] {
+	background: rgba(87, 133, 165, 0.24);
 }
 
 .pmq-member[data-left="true"] {
@@ -95,6 +102,10 @@
 	color: var(--rn-green-dark);
 }
 
+.pmq-member[data-stayed="true"] .pmq-member__line {
+	color: var(--rn-blu-dark);
+}
+
 /* The green check of the lobby (lineup-tags.tsx's sq-ready). */
 .pmq-member__mark {
 	display: grid;
@@ -119,10 +130,26 @@
 	stroke-linejoin: round;
 }
 
+.pmq-member[data-stayed="true"] .pmq-member__mark {
+	background: linear-gradient(#7fa9c6, var(--rn-blu-dark));
+}
+
 @keyframes pmq-mark {
 	from {
 		transform: scale(0.2);
 	}
+}
+
+/* The count beside the faces, where the plate is a bar: there the stub
+ * holds the clock alone. */
+.pmq-tally {
+	display: none;
+}
+
+/* The switch says the whole of it where there is room: the bar is wide,
+ * the ticket and the card are not. */
+.pmq-toggle__more {
+	display: none;
 }
 
 /* A big lobby (five or more, up to ten with Big Squad) packs into two
@@ -180,235 +207,57 @@
 
 /* The squad steps left to stand beside the plate, as beside the order
  * sheet in the lobby. */
-@media (min-width: 1181px) {
+@media (min-width: 1181px) and (min-height: 660px) {
 	:root:has(.pmq[data-variant="end"]) .db-scene .sq {
 		justify-self: start;
 		width: min(calc(100% - 404px), 1400px);
 	}
 }
 
-/* ---------- Phone: the bar under the squad ---------- */
-
-@media (max-width: 760px) {
-	.pmq[data-variant="end"] {
-		right: 10px;
-		bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-		left: 10px;
-		width: auto;
-		max-width: none;
-	}
-
-	/* One column: the band, the line with its clock, the faces, and the
-	 * button row across the full width, as the order dock. */
-	.pmq-ticket {
-		grid-template-areas:
-			"band"
-			"main"
-			"body"
-			"actions";
-		padding: 0;
-	}
-
-	.pmq-band {
-		grid-area: band;
-		min-height: 34px;
-		padding: 6px 12px 8px 14px;
-	}
-
-	.pmq-band .pmq-kicker {
-		font-size: 15px;
-	}
-
-	.pmq-toggle__label {
-		font-size: 13px;
-	}
-
-	.pmq-main {
-		grid-area: main;
-		grid-template-columns: minmax(0, 1fr) auto;
-		gap: 10px;
-		align-items: center;
-		padding: 10px 14px 4px;
-	}
-
-	.pmq-text {
-		gap: 3px;
-	}
-
-	.pmq-title {
-		font-size: clamp(19px, 6vw, 24px);
-		line-height: 1;
-	}
-
-	/* The note is the one line that says what happened: it wraps, never cut. */
-	.pmq-note {
-		font-size: 14px;
-		text-wrap: pretty;
-	}
-
-	/* The stub lies flat beside the words: just the clock. */
-	.pmq-stub {
-		margin: 0;
-		transform: none;
-	}
-
-	.pmq-timer {
-		min-width: 0;
-		padding: 0;
-		background: none;
-		border: 0;
-		box-shadow: none;
-	}
-
-	.pmq-timer .pmq-fuse {
-		display: none;
-	}
-
-	/* "Queuing in 7" reads across on one line. */
-	.pmq-timer {
-		grid-auto-flow: column;
-		gap: 8px;
-		align-items: center;
-	}
-
-	.pmq-timer > small {
-		font-size: 13px;
-	}
-
-	.pmq-timer .pmq-clock,
-	.pmq[data-state="rematch"] .pmq-timer .pmq-clock {
-		font-size: 30px;
-	}
-
-	.pmq-count {
-		font-size: 15px;
-	}
-
-	.pmq-actions {
-		grid-area: actions;
-		gap: 8px;
-		padding: 8px 12px 12px;
-	}
-
-	.pmq-actions > .rn-btn:not(.rn-btn--sm),
-	.pmq-status {
-		flex: 1;
-		height: 52px;
-		padding: 4px 14px 0;
-		font-size: clamp(22px, 7vw, 28px);
-		white-space: nowrap;
-	}
-
-	.pmq-status {
-		gap: 10px;
-		font-size: 21px;
-	}
-
-	.pmq-actions > .rn-btn--sm {
-		flex: none;
-		height: 52px;
-		padding: 4px 16px 0;
-		font-size: 17px;
-	}
-
-	.pmq-stamp.rn-stamp {
-		font-size: 18px;
-	}
-
-	/* The lobby on a phone: a second row of faces, each with its check. */
-	.pmq-body {
-		grid-area: body;
-		padding: 6px 14px 2px;
-	}
-
+/* A window that is wide but not tall (a laptop, TF2's own browser on a big
+ * screen): the squad's rows close up, so the plate stays under the run's
+ * header plate. */
+@media (min-width: 1181px) and (max-height: 859px) {
 	.pmq-members {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
+		gap: 4px;
 	}
 
 	.pmq-member {
-		display: block;
-		padding: 0;
-		background: none;
-	}
-
-	.pmq-member[data-you="true"] {
-		box-shadow: none;
+		grid-template-columns: 28px minmax(0, 1fr) 22px;
+		column-gap: 8px;
+		padding: 3px 7px 3px 4px;
 	}
 
 	.pmq-member__face {
-		width: 34px;
-		height: 34px;
-		box-shadow: 0 0 0 2px rgba(42, 39, 37, 0.15);
+		width: 28px;
+		height: 28px;
+		font-size: 17px;
 	}
 
-	.pmq-member[data-ready="true"] .pmq-member__face {
-		box-shadow: 0 0 0 3px var(--rn-green);
+	.pmq-member__name {
+		font-size: 16px;
 	}
 
-	.pmq-member[data-you="true"] .pmq-member__face {
-		box-shadow: 0 0 0 3px var(--rn-gold);
-	}
-
-	.pmq-member[data-you="true"][data-ready="true"] .pmq-member__face {
-		box-shadow:
-			0 0 0 3px var(--rn-green),
-			0 0 0 5px var(--rn-gold);
-	}
-
-	.pmq-member__name,
 	.pmq-member__line {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		white-space: nowrap;
-		clip-path: inset(50%);
+		font-size: 13px;
+		line-height: 1;
 	}
 
 	.pmq-member__mark {
-		position: absolute;
-		right: -5px;
-		bottom: -5px;
-		width: 18px;
-		height: 18px;
+		width: 22px;
+		height: 22px;
 	}
 
 	.pmq-member__mark svg {
-		width: 12px;
-		height: 12px;
-	}
-
-	/* The squad and the report clear the bar. */
-	:root:has(.pmq[data-variant="end"]) .db-scene {
-		padding-bottom: calc(var(--pmq-h, 0px) + 14px);
-	}
-
-	:root:has(.pmq[data-variant="end"]) .db-sheet {
-		margin-bottom: calc(var(--pmq-h, 0px) + 24px);
-	}
-}
-
-@media (max-width: 360px) {
-	.pmq-band .pmq-kicker {
-		font-size: 13px;
-	}
-
-	.pmq-main {
-		padding-left: 12px;
-	}
-
-	.pmq-actions > .rn-btn:not(.rn-btn--sm),
-	.pmq-status {
-		padding-inline: 10px;
+		width: 14px;
+		height: 14px;
 	}
 }
 
 /* ---------- Folded: once the first screen scrolls away ----------
- * Desktop only: the phone's bar is already as small as it gets. */
+ * The ticket only: a bar is already as small as it gets. */
 
-@media (min-width: 761px) {
+@media (min-width: 1181px) and (min-height: 660px) {
 	.pmq[data-variant="end"][data-folded="true"] .pmq-body,
 	.pmq[data-variant="end"][data-folded="true"] .pmq-note {
 		display: none;
