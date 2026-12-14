@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 
 import { Database } from "./services/database";
-import { TIMER_FEED, TIMER_PBS } from "./timer-store";
+import { TIMED_RUNS, TIMER_FEED, TIMER_PBS } from "./timer-store";
 
 // MongoDB reads the keys of an index in the order written, so these keep
 // their order instead of the usual sorted keys.
@@ -17,6 +17,9 @@ const BOARD_INDEX = {
 } as const;
 // biome-ignore assist/source/useSortedKeys: index key order matters
 const PLAYER_INDEX = { steamId: 1, period: 1, finishedAt: -1 } as const;
+/** The runs of one mission and track, and of one season: wave records. */
+// biome-ignore assist/source/useSortedKeys: index key order matters
+const WAVE_INDEX = { missionId: 1, track: 1, seasonId: 1 } as const;
 
 /**
  * Indexes for the timer boards. The server creates them in the background
@@ -46,6 +49,7 @@ export const ensureTimerIndexes = Effect.gen(function* () {
 			),
 			database.run((db) => db.collection(TIMER_PBS).createIndex(PLAYER_INDEX)),
 			database.run((db) => db.collection(TIMER_PBS).createIndex({ runId: 1 })),
+			database.run((db) => db.collection(TIMED_RUNS).createIndex(WAVE_INDEX)),
 			database.run((db) =>
 				db.collection(TIMER_FEED).createIndex({ createdAt: -1 })
 			),

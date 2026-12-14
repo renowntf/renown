@@ -51,6 +51,7 @@ import {
 	TierTag,
 	TrackChip,
 } from "./records-parts";
+import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
 
@@ -303,6 +304,7 @@ function BestRow({
 					</>
 				) : null}
 			</span>
+			<RunSplits run={best} />
 		</li>
 	);
 }

@@ -1,0 +1,254 @@
+/* Wave by wave (records-waves.tsx, records-run.tsx): each run's own time on
+ * every wave, and the wave records. Gold marks a wave record. */
+
+.rc-splits,
+.rc-waverecs {
+	margin-top: 34px;
+}
+
+.rc-seg[data-gold] {
+	padding: 1px 5px 0;
+	margin: -1px -5px 0;
+	color: var(--rn-gold-dark);
+	background: rgba(214, 170, 64, 0.2);
+	border-radius: 3px;
+	box-shadow: inset 0 0 0 1px rgba(184, 138, 36, 0.55);
+}
+
+/* Sum of best under the world record. */
+.rc-top__sob {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: baseline;
+	margin: 6px 0 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+}
+
+.rc-top__sob .rc-time {
+	font-family: var(--rn-display);
+	font-size: 17px;
+	color: var(--rn-ink);
+}
+
+/* A personal best's waves, under its row. */
+.rc-pb__splits {
+	grid-column: 1 / -1;
+	margin-top: 8px;
+}
+
+.rc-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rc-chips li {
+	display: inline-flex;
+	gap: 5px;
+	align-items: baseline;
+	font-family: var(--rn-display);
+	font-size: 16px;
+}
+
+.rc-chips small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.rc-pb__splits summary {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+.rc-pb__splits details[open] summary {
+	margin-bottom: 6px;
+}
+
+/* The splits table: a column a wave, scrolled sideways on a long mission. */
+.rc-splits__sheet {
+	overflow-x: auto;
+}
+
+.rc-splits__sheet td {
+	font-size: 16px;
+	white-space: nowrap;
+}
+
+.rc-splits__sheet th,
+.rc-splits__sheet td {
+	padding-right: 6px;
+	padding-left: 6px;
+}
+
+.rc-splits__sheet tbody th {
+	font-size: 18px;
+}
+
+.rc-splits__sheet .rc-splits__squad {
+	min-width: 170px;
+	max-width: 280px;
+	font-size: 16px;
+	line-height: 1.25;
+	text-align: left;
+	white-space: normal;
+}
+
+.rc-splits__sheet a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.rc-splits__sheet a:hover {
+	text-decoration: underline;
+}
+
+.rc-splits__sheet tr.is-you .rc-squad .is-you {
+	color: var(--rn-gold-dark);
+}
+
+.rc-splits__sheet tfoot td,
+.rc-splits__sheet tfoot th {
+	font-size: 16px;
+	color: var(--rn-ink-soft);
+}
+
+.rc-splits__sheet tfoot td > small {
+	font-family: var(--rn-label);
+	font-size: 12px;
+	text-transform: uppercase;
+}
+
+/* On a phone: a board row that opens to its waves. */
+.rc-splitrow > summary {
+	cursor: pointer;
+	list-style: none;
+}
+
+.rc-splitrow > summary::-webkit-details-marker {
+	display: none;
+}
+
+.rc-splitrow__more {
+	display: block;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-splitrow__more::after {
+	display: inline-block;
+	margin-left: 4px;
+	content: "\25BE";
+	transition: transform 0.15s ease;
+}
+
+.rc-splitrow[open] .rc-splitrow__more::after {
+	transform: rotate(180deg);
+}
+
+.rc-splitrow__waves {
+	display: grid;
+	gap: 0;
+	padding: 6px 14px 4px 34px;
+	margin: 0;
+	list-style: none;
+}
+
+.rc-splitrow__waves li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 86px;
+	column-gap: 10px;
+	align-items: baseline;
+	padding: 6px 0 5px;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	border-bottom: 1px solid rgba(42, 39, 37, 0.14);
+}
+
+.rc-splitrow__waves li > span:first-child {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rc-splitrow__waves li > :last-child {
+	text-align: right;
+}
+
+.rc-splitrow__waves li[data-gold] .rc-time {
+	color: var(--rn-gold-dark);
+}
+
+.rc-splitrow__waves .rc-delta {
+	font-family: var(--rn-label);
+	font-size: 14px;
+}
+
+.rc-splitrow__open {
+	display: inline-block;
+	padding: 6px 14px 10px 34px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	text-transform: uppercase;
+}
+
+/* The wave records table. */
+.rc-waverecs__sheet .rc-waverecs__squad {
+	font-size: 17px;
+	line-height: 1.25;
+	text-align: left;
+}
+
+.rc-waverecs__sheet .rc-waverecs__squad > small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-ink-soft);
+}
+
+.rc-waverecs__sheet td a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.rc-waverecs__sheet td a:hover {
+	text-decoration: underline;
+}
+
+.rc-waverecs__sheet .lk-faces {
+	margin-right: 6px;
+	vertical-align: middle;
+}
+
+.rc-waverecs__vs {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	color: var(--rn-ink-soft);
+}
+
+/* Small lines under a ledger time. */
+.rc-ledger td > small,
+.rc-ledger thead small {
+	display: block;
+}
+
+.rc-ledger thead small {
+	margin-top: 2px;
+	font-size: 12px;
+}
+
+.rc-ledger td > small .rc-delta {
+	font-family: var(--rn-label);
+	font-size: 14px;
+}
