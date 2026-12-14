@@ -3,14 +3,13 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import type { Db } from "mongodb";
 import { z } from "zod";
-
+import { requireArea } from "../admin-access";
 import {
 	type AppEnv,
 	decode,
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireGameServer,
 	requireJson,
 	route,
@@ -50,8 +49,8 @@ export interface StoredMatchRating {
 	mode: string;
 	modifiers: string[];
 	playlist: string | null;
-	rating: MatchRatingValue;
 	ratedAt: Date;
+	rating: MatchRatingValue;
 	runId: string;
 	serverId: string;
 	steamId: string;
@@ -163,8 +162,8 @@ export async function readMatchRatingSummary(db: Db, now: number) {
 			mission: row.mission,
 			modifiers: row.modifiers,
 			playlist: row.playlist,
-			rating: row.rating,
 			ratedAt: row.ratedAt.toISOString(),
+			rating: row.rating,
 			wave: row.wave,
 		})),
 		total: finish(total),
@@ -214,8 +213,8 @@ export function registerMatchRatingRoutes(app: Hono<AppEnv>): void {
 									mode: rating.mode,
 									modifiers,
 									playlist,
-									rating: rating.rating,
 									ratedAt: new Date(now),
+									rating: rating.rating,
 									runId: rating.runId,
 									serverId: rating.serverId,
 									steamId: rating.steamId,
@@ -236,7 +235,7 @@ export function registerMatchRatingRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/match-ratings",
 		route(
 			Effect.fn("GET /api/renown/admin/match-ratings")(function* (c) {
-				yield* requireAdmin(c);
+				yield* requireArea(c, "moderation");
 				const database = yield* Database;
 				const now = yield* Clock.currentTimeMillis;
 				const summary = yield* database

@@ -1,14 +1,8 @@
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
-
-import {
-	type AppEnv,
-	decode,
-	orUnavailable,
-	requireAdmin,
-	route,
-} from "../http";
+import { requireArea } from "../admin-access";
+import { type AppEnv, decode, orUnavailable, route } from "../http";
 import { Database } from "../services/database";
 import { classifyQuery } from "../trace/trace-model";
 import { searchTrace } from "../trace/trace-store";
@@ -49,7 +43,7 @@ export function registerTraceAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trace",
 		route(
 			Effect.fn("GET /api/renown/admin/trace")(function* (c) {
-				yield* requireAdmin(c);
+				yield* requireArea(c, "moderation");
 				const search = yield* decode(
 					searchSchema,
 					c.req.query(),

@@ -66,6 +66,8 @@ import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { registerAccountLinkRoutes } from "./routes/account-links";
 import { registerAchievementRoutes } from "./routes/achievements";
 import { registerAdminRoutes } from "./routes/admin";
+import { registerAdminPortalRoutes } from "./routes/admin-portal";
+import { registerAdminTeamRoutes } from "./routes/admin-team";
 import { registerBirthdayRoutes } from "./routes/birthday";
 import { registerChatRoutes } from "./routes/chat";
 import { registerChatGameRoutes } from "./routes/chat-game";
@@ -278,6 +280,8 @@ registerStatusRoutes(app);
 registerTraceRoutes(app);
 registerTraceGameRoutes(app);
 registerTraceAdminRoutes(app);
+registerAdminPortalRoutes(app);
+registerAdminTeamRoutes(app);
 
 // A fault no route answered: its stack goes into the request's wide event
 // (and so the trace store), and the answer names the request id.
