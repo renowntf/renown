@@ -59,7 +59,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 function stubFetch(): void {
-	globalThis.fetch = (async (input: RequestInfo | URL) => {
+	globalThis.fetch = (async (input: string | URL | Request) => {
 		const url = new URL(String(input instanceof Request ? input.url : input));
 		asked.push(`${url.host}${url.pathname}`);
 		if (world.down) {
