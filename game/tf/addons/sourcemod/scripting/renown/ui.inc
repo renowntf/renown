@@ -32,8 +32,8 @@ void RegisterRenownCommands()
     RegConsoleCmd("sm_armory", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
     RegConsoleCmd("sm_shop", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
     RegConsoleCmd("sm_store", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
-    RegConsoleCmd("sm_settings", CommandRenownScreen, "Renown: run timer HUD, team radar and trail");
-    RegConsoleCmd("sm_setting", CommandRenownScreen, "Renown: run timer HUD, team radar and trail");
+    RegConsoleCmd("sm_settings", CommandRenownScreen, "Renown: run timer HUD, robot callouts, team radar and trail");
+    RegConsoleCmd("sm_setting", CommandRenownScreen, "Renown: run timer HUD, robot callouts, team radar and trail");
     RegConsoleCmd("sm_site", CommandRenownScreen, "Renown: open renown.tf");
     RegConsoleCmd("sm_achievements", CommandRenownScreen, "Renown: your achievement coins, on renown.tf");
     AddCommandListener(Listener_RenownHelp, "sm_help");
