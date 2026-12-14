@@ -56,6 +56,10 @@ public Action Command_RenownTestRadar(int args)
     float xs[RENOWN_RADAR_TRACK_SPOTS], ys[RENOWN_RADAR_TRACK_SPOTS];
     int spots = watcher != -1 ? ReadRenownRadarTrack(watcher, xs, ys) : 0;
     PrintToServer("%s radar live: track of %d spots", RENOWN_TEST_TAG, spots);
+    for (int index = 0; index < spots; index++)
+    {
+        PrintToServer("%s radar live: track spot %d %.0f %.0f", RENOWN_TEST_TAG, index, xs[index], ys[index]);
+    }
     NoteRenownRadarLive("the track has two spots or more", spots >= 2);
     NoteRenownRadarLive("the track fits the API", spots <= RENOWN_RADAR_TRACK_SPOTS);
 
@@ -63,6 +67,10 @@ public Action Command_RenownTestRadar(int args)
     float pointXs[RENOWN_RADAR_MAX_POINTS], pointYs[RENOWN_RADAR_MAX_POINTS];
     int points = ReadRenownRadarPoints(indexes, owners, pointXs, pointYs);
     PrintToServer("%s radar live: %d checkpoints", RENOWN_TEST_TAG, points);
+    for (int index = 0; index < points; index++)
+    {
+        PrintToServer("%s radar live: checkpoint %d at %.0f %.0f, owner %d", RENOWN_TEST_TAG, indexes[index], pointXs[index], pointYs[index], owners[index]);
+    }
     NoteRenownRadarLive("the checkpoints are found", points > 0);
 
     g_RenownAotRuntime = aot;
