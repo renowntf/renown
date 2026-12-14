@@ -20,6 +20,7 @@ import {
 	ownedOf,
 	readCosmeticsMe,
 } from "../cosmetics-store";
+import { syncMembersSoon } from "../link-sync";
 import { LIVE_KEEP_MS } from "../routes/live";
 import { newLinkCode } from "./link-code";
 import {
@@ -87,9 +88,19 @@ export function discordData(source: DiscordDataSource): DiscordData {
 		board: (query) => readBoard(api, query),
 		classStats: (merc, classId) => readClassLine(api, merc, classId),
 		async confirmLink(discordUserId, steamId) {
-			const taken = await run((db) =>
-				confirmLinkCode(db, discordUserId, steamId, source.now())
-			);
+			const taken = await run(async (db) => {
+				const link = await confirmLinkCode(
+					db,
+					discordUserId,
+					steamId,
+					source.now()
+				);
+				if (link !== null) {
+					// The new link's roles and boost (discord/member-sync.ts).
+					syncMembersSoon(db, { discordUserId });
+				}
+				return link;
+			});
 			return taken !== null;
 		},
 		declineLink: (discordUserId) =>
@@ -158,6 +169,10 @@ export function discordData(source: DiscordDataSource): DiscordData {
 		},
 		stats: (merc) => readStats(api, merc),
 		unlink: (discordUserId) =>
-			run((db) => removeDiscordLink(db, discordUserId)),
+			run(async (db) => {
+				const removed = await removeDiscordLink(db, discordUserId);
+				syncMembersSoon(db, { discordUserId });
+				return removed;
+			}),
 	};
 }

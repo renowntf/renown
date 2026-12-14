@@ -3,7 +3,6 @@ import { env } from "@renown/env/server";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
-import type { GithubReader } from "../github/contributors";
 import {
 	readMercLinks,
 	settleLinks,
@@ -17,6 +16,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { linkReader, syncMembersSoon } from "../link-sync";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../steam-account";
 import { discordAppKey } from "./discord-interactions";
@@ -35,12 +35,18 @@ const UNAVAILABLE = "Linked accounts are not available right now";
 const SITE_ONLY = "Linked accounts take requests from Renown only";
 export const NO_STEAM_TO_UNLINK = "Connect Steam to manage linked accounts";
 
-/** GitHub and Discord, read with the global fetch at call time. */
-export function linkReader(): GithubReader {
-	return {
-		fetch: (url, init) => fetch(url, init),
-		...(env.GITHUB_TOKEN ? { token: env.GITHUB_TOKEN } : {}),
-	};
+/** Adds the Renown app to the merc's own Discord account, so /link works
+ *  in any server or DM. Only while the bot is on. */
+export function discordInstallUrl(): string | null {
+	if (!(env.DISCORD_APPLICATION_ID && discordAppKey())) {
+		return null;
+	}
+	const query = new URLSearchParams({
+		client_id: env.DISCORD_APPLICATION_ID,
+		integration_type: "1",
+		scope: "applications.commands",
+	});
+	return `https://discord.com/oauth2/authorize?${query}`;
 }
 
 const steamOf = Effect.fnUntraced(function* (c: AppContext) {
@@ -62,9 +68,15 @@ export function registerAccountLinkRoutes(app: Hono<AppEnv>): void {
 							.run(async (db) => {
 								// A link that did not settle now stays linked in Better
 								// Auth and is kept on the next read or the next sync.
-								await settleLinks(db, { steamId, userId }, linkReader(), now).catch(
-									() => 0
-								);
+								const kept = await settleLinks(
+									db,
+									{ steamId, userId },
+									linkReader(),
+									now
+								).catch(() => 0);
+								if (kept > 0) {
+									syncMembersSoon(db, { steamId });
+								}
 								return await readMercLinks(db, steamId);
 							})
 							.pipe(orUnavailable(UNAVAILABLE))
@@ -72,8 +84,9 @@ export function registerAccountLinkRoutes(app: Hono<AppEnv>): void {
 				return c.json(
 					{
 						discord: links.discord,
-						// Linking Discord from the bot: /link in Renown's Discord.
+						// Linking Discord from the bot: /link, where the app is.
 						discordBot: !!discordAppKey(),
+						discordInstallUrl: discordInstallUrl(),
 						github: links.github,
 						// Which providers the Link buttons may start (OAuth).
 						linkable: linkableProviders(env),
@@ -102,7 +115,17 @@ export function registerAccountLinkRoutes(app: Hono<AppEnv>): void {
 				}
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const removed = yield* database
-					.run((db) => unlinkProvider(db, provider, { steamId, userId }, now))
+					.run(async (db) => {
+						const gone = await unlinkProvider(
+							db,
+							provider,
+							{ steamId, userId },
+							now
+						);
+						// The roles the link gave go with it (discord/member-sync.ts).
+						syncMembersSoon(db, { steamId });
+						return gone;
+					})
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json({ removed }, 200, PRIVATE);
 			})

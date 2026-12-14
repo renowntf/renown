@@ -3,7 +3,9 @@
 // The account page's Linked accounts: GitHub and Discord on an account with
 // Steam. Link starts Better Auth's link round trip, which comes back to
 // /account?linked=<provider> (lib/account-links.ts words the answer); Unlink
-// asks the API. A row shows only when it is linked or a Link can work.
+// asks the API. Without Discord OAuth, Discord links through the bot's /link:
+// its row offers to add the Renown app to the merc's own Discord account.
+// A row shows only when it is linked or a Link can work.
 
 import { env } from "@renown/env/web";
 import { useCallback, useEffect, useState } from "react";
@@ -114,12 +116,19 @@ export function LinkedAccountsBlock({
 	return (
 		<>
 			<h2>Linked accounts</h2>
-			<p>
-				Your linked names show on your profile.
-				{rows.includes("github")
-					? " A GitHub account with a commit in Renown earns the Contributor title."
-					: null}
-			</p>
+			{rows.includes("github") ? (
+				<p>
+					Your GitHub name shows on your profile. A merged pull request or a
+					commit in a public Renown repository earns the Contributor badge and
+					title.
+				</p>
+			) : null}
+			{rows.includes("discord") ? (
+				<p>
+					Your Discord name stays private. Boosting Renown&apos;s Discord server
+					with a linked account earns the Server Booster title.
+				</p>
+			) : null}
 			<ul className="rn-account__methods" data-testid="account-links">
 				{rows.map((provider) => {
 					const name =
@@ -160,13 +169,28 @@ export function LinkedAccountsBlock({
 									Link
 								</button>
 							) : null}
+							{provider === "discord" &&
+							discordByBot &&
+							links.discordInstallUrl ? (
+								<a
+									className="rn-btn rn-btn--sm rn-btn--blu"
+									data-testid="account-link-discord-app"
+									href={links.discordInstallUrl}
+									rel="noopener noreferrer"
+									target="_blank"
+								>
+									Add Renown app
+								</a>
+							) : null}
 						</li>
 					);
 				})}
 			</ul>
 			{discordByBot ? (
 				<p className="rn-account__hint">
-					To link Discord, run /link in Renown&apos;s Discord server.
+					{links.discordInstallUrl
+						? "To link Discord, add the Renown app to your Discord account, then run /link in any Discord chat and confirm it there."
+						: "To link Discord, run /link in Renown's Discord server and confirm it there."}
 				</p>
 			) : null}
 		</>

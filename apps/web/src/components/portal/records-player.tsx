@@ -59,7 +59,7 @@ type ServedPlayer = TimerPlayer & {
 	birthday: Birthday | null;
 	/** True on the merc's birthday week, date shown or not. */
 	birthdayToday: boolean;
-	/** The merc's linked GitHub and Discord names. */
+	/** The merc's linked GitHub name (a Discord name is never public). */
 	links: PublicLinks;
 	serviceSince: string | null;
 };
@@ -143,14 +143,18 @@ function ServiceMark({ since }: { since: string | null }) {
 }
 
 /** The Contributor medal beside the name: a linked GitHub account with a
- *  commit in a public renowntf repository (the Contributor title). */
+ *  merged pull request or a commit in a public renowntf repository. */
 function ContributorMark({ links }: { links: PublicLinks }) {
 	if (!links.github?.contributor) {
 		return null;
 	}
 	return (
 		<p className="rc-service rc-contributor" data-testid="profile-contributor">
-			<svg aria-hidden="true" className="rc-contributor__medal" viewBox="0 0 46 46">
+			<svg
+				aria-hidden="true"
+				className="rc-contributor__medal"
+				viewBox="0 0 46 46"
+			>
 				<circle cx="23" cy="23" fill="#3b2a1a" r="22" />
 				<circle
 					cx="23"
@@ -177,35 +181,27 @@ function ContributorMark({ links }: { links: PublicLinks }) {
 			</svg>
 			<span>
 				<b>Contributor</b>
-				<small>Has a commit in Renown</small>
+				<small>Has code in Renown</small>
 			</span>
 		</p>
 	);
 }
 
-/** The merc's linked GitHub and Discord names under their name. */
+/** The merc's linked GitHub name under their name. */
 function LinkedNames({ links }: { links: PublicLinks }) {
-	if (!(links.github || links.discord)) {
+	if (!links.github) {
 		return null;
 	}
 	return (
 		<p className="rc-links" data-testid="profile-links">
-			{links.github ? (
-				<a
-					href={`https://github.com/${encodeURIComponent(links.github.login)}`}
-					rel="noopener noreferrer"
-					target="_blank"
-				>
-					<small>GitHub</small>
-					{links.github.login}
-				</a>
-			) : null}
-			{links.discord ? (
-				<span>
-					<small>Discord</small>
-					{links.discord.name}
-				</span>
-			) : null}
+			<a
+				href={`https://github.com/${encodeURIComponent(links.github.login)}`}
+				rel="noopener noreferrer"
+				target="_blank"
+			>
+				<small>GitHub</small>
+				{links.github.login}
+			</a>
 		</p>
 	);
 }

@@ -17,17 +17,21 @@ export interface LinkedAccounts {
 	discord: { name: string } | null;
 	/** Renown's Discord app is on, so /link in Discord can link it. */
 	discordBot: boolean;
+	/** Adds the Renown app to the merc's Discord account, for /link. */
+	discordInstallUrl: string | null;
 	github: { contributor: boolean; login: string } | null;
 	/** Which providers a Link button may start. */
 	linkable: Record<LinkProvider, boolean>;
 	steam: boolean;
 }
 
-/** A merc's linked names as the public profile shows them. */
+/** A merc's linked GitHub as the public profile shows it. The Discord name
+ *  is never public. */
 export interface PublicLinks {
-	discord: { name: string } | null;
 	github: { contributor: boolean; login: string } | null;
 }
+
+const DISCORD_INSTALL = "https://discord.com/oauth2/authorize?";
 
 export function isLinkProvider(value: unknown): value is LinkProvider {
 	return value === "github" || value === "discord";
@@ -45,18 +49,12 @@ function cleanName(value: unknown): string | null {
 		: null;
 }
 
-/** The public part: a GitHub login and a Discord name, or null for each. */
+/** The public part: a GitHub login, or null. */
 export function parsePublicLinks(value: unknown): PublicLinks {
-	const body = record(value);
-	const github = record(body?.github);
-	const discord = record(body?.discord);
+	const github = record(record(value)?.github);
 	const login = cleanName(github?.login);
-	const name = cleanName(discord?.name);
 	return {
-		discord: name ? { name } : null,
-		github: login
-			? { contributor: github?.contributor === true, login }
-			: null,
+		github: login ? { contributor: github?.contributor === true, login } : null,
 	};
 }
 
@@ -66,9 +64,16 @@ export function parseLinkedAccounts(value: unknown): LinkedAccounts | null {
 		return null;
 	}
 	const linkable = record(body.linkable);
+	const name = cleanName(record(body.discord)?.name);
+	const install = body.discordInstallUrl;
 	return {
 		...parsePublicLinks(body),
+		discord: name ? { name } : null,
 		discordBot: body.discordBot === true,
+		discordInstallUrl:
+			typeof install === "string" && install.startsWith(DISCORD_INSTALL)
+				? install
+				: null,
 		linkable: {
 			discord: linkable?.discord === true,
 			github: linkable?.github === true,

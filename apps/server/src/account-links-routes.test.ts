@@ -26,8 +26,14 @@ useDiscordRoutes();
 
 const db = database as unknown as Db;
 
-const { CONTRIBUTOR_TITLE, GITHUB_LINKS, isContributor, settleAllLinks, syncContributors } =
-	await import("./github/account-links-store");
+const {
+	BOOSTER_TITLE,
+	CONTRIBUTOR_TITLE,
+	GITHUB_LINKS,
+	isContributor,
+	settleAllLinks,
+	syncContributors,
+} = await import("./github/account-links-store");
 const { forgetOrgContributors, readOrgContributors } = await import(
 	"./github/contributors"
 );
@@ -39,10 +45,18 @@ const BEA_GITHUB = { id: 9_000_002, login: "example-bea" };
 
 interface GithubWorld {
 	/** Contributors per repo name; a repo missing here answers 204 (empty). */
-	contributors: Record<string, { contributions: number; id: number; type: string }[]>;
+	contributors: Record<
+		string,
+		{ contributions: number; id: number; type: string }[]
+	>;
 	discordName: string;
 	/** Every GitHub and Discord read fails with this status when set. */
 	down: number | null;
+	/** Closed pull requests per repo name; none when missing. */
+	pulls: Record<
+		string,
+		{ merged_at: string | null; user: { id: number; type: string } }[]
+	>;
 	repos: { fork?: boolean; name: string; private?: boolean }[];
 	users: Record<string, string>;
 }
@@ -59,7 +73,7 @@ function json(body: unknown, status = 200): Response {
 }
 
 function stubFetch(): void {
-	globalThis.fetch = (async (input: RequestInfo | URL) => {
+	globalThis.fetch = (async (input: string | URL | Request) => {
 		const url = new URL(String(input instanceof Request ? input.url : input));
 		asked.push(`${url.host}${url.pathname}`);
 		if (world.down) {
@@ -74,10 +88,16 @@ function stubFetch(): void {
 		if (url.pathname === "/orgs/renowntf/repos") {
 			return json(url.searchParams.get("page") === "1" ? world.repos : []);
 		}
-		const repo = /^\/repos\/renowntf\/([^/]+)\/contributors$/.exec(url.pathname);
+		const repo = /^\/repos\/renowntf\/([^/]+)\/contributors$/.exec(
+			url.pathname
+		);
 		if (repo?.[1]) {
 			const people = world.contributors[decodeURIComponent(repo[1])];
 			return people ? json(people) : new Response(null, { status: 204 });
+		}
+		const pulls = /^\/repos\/renowntf\/([^/]+)\/pulls$/.exec(url.pathname);
+		if (pulls?.[1]) {
+			return json(world.pulls[decodeURIComponent(pulls[1])] ?? []);
 		}
 		const user = /^\/user\/([0-9]+)$/.exec(url.pathname);
 		const login = user?.[1] ? world.users[user[1]] : undefined;
@@ -95,6 +115,7 @@ beforeEach(() => {
 		},
 		discordName: "Ada on Discord",
 		down: null,
+		pulls: {},
 		repos: [
 			{ name: "renown" },
 			{ fork: true, name: "forked-tool" },
@@ -140,7 +161,9 @@ function handOff(
 function handOffs(): unknown[] {
 	return database
 		.documents("account")
-		.filter((row) => row.providerId === "github" || row.providerId === "discord");
+		.filter(
+			(row) => row.providerId === "github" || row.providerId === "discord"
+		);
 }
 
 function wearContributor(steamId: string): void {
@@ -167,6 +190,7 @@ async function readLinks() {
 	return (await response.json()) as {
 		discord: { name: string } | null;
 		discordBot: boolean;
+		discordInstallUrl: string | null;
 		github: { contributor: boolean; login: string } | null;
 		linkable: { discord: boolean; github: boolean };
 		steam: boolean;
@@ -177,18 +201,44 @@ describe("GitHub's contributors of the renowntf org", () => {
 	test("counts people with commits in public repos, not forks, bots or empty repos", async () => {
 		const found = await readOrgContributors({ fetch: globalThis.fetch });
 		expect([...found]).toEqual([[String(ADA_GITHUB.id), 12]]);
-		expect(asked).not.toContain("api.github.com/repos/renowntf/forked-tool/contributors");
+		expect(asked).not.toContain(
+			"api.github.com/repos/renowntf/forked-tool/contributors"
+		);
+	});
+
+	test("a merged pull request counts its author; an open or closed unmerged one does not", async () => {
+		world.pulls.renown = [
+			{
+				merged_at: "2026-12-01T00:00:00Z",
+				user: { id: BEA_GITHUB.id, type: "User" },
+			},
+			{ merged_at: null, user: { id: 9_000_003, type: "User" } },
+			{
+				merged_at: "2026-12-02T00:00:00Z",
+				user: { id: 41_898_282, type: "Bot" },
+			},
+		];
+		const found = await readOrgContributors({ fetch: globalThis.fetch });
+		expect(found.get(String(BEA_GITHUB.id))).toBe(1);
+		expect(found.has("9000003")).toBe(false);
+		expect(found.has("41898282")).toBe(false);
 	});
 
 	test("a GitHub that does not answer throws, so no badge is taken on a bad read", async () => {
 		world.down = 503;
-		await expect(readOrgContributors({ fetch: globalThis.fetch })).rejects.toThrow();
+		await expect(
+			readOrgContributors({ fetch: globalThis.fetch })
+		).rejects.toThrow();
 	});
 
 	test("the Contributor title is earned by the contributor rule, from no list", () => {
-		const title = COSMETIC_CATALOG.find((item) => item.id === CONTRIBUTOR_TITLE);
+		const title = COSMETIC_CATALOG.find(
+			(item) => item.id === CONTRIBUTOR_TITLE
+		);
 		expect(title?.kind).toBe("title");
-		expect(title ? cosmeticEarnRule(title) : null).toEqual({ type: "contributor" });
+		expect(title ? cosmeticEarnRule(title) : null).toEqual({
+			type: "contributor",
+		});
 	});
 });
 
@@ -203,6 +253,9 @@ describe("The account page's linked accounts", () => {
 		expect(links).toEqual({
 			discord: null,
 			discordBot: true,
+			// Adds the app to the merc's own Discord account, for /link.
+			discordInstallUrl:
+				"https://discord.com/oauth2/authorize?client_id=100000000000000001&integration_type=1&scope=applications.commands",
 			github: null,
 			linkable: { discord: false, github: false },
 			steam: true,
@@ -216,7 +269,10 @@ describe("The account page's linked accounts", () => {
 		expect((await readLinks()).linkable.github).toBe(false);
 		env.GITHUB_CLIENT_SECRET = "example-github-secret-0123456789";
 		env.DISCORD_CLIENT_SECRET = "example-discord-secret-0123456789";
-		expect((await readLinks()).linkable).toEqual({ discord: true, github: true });
+		expect((await readLinks()).linkable).toEqual({
+			discord: true,
+			github: true,
+		});
 	});
 
 	test("an account without Steam has nothing to link", async () => {
@@ -230,12 +286,17 @@ describe("The account page's linked accounts", () => {
 		handOff(ADA, "github", String(ADA_GITHUB.id));
 		signIn(ADA);
 		const links = await readLinks();
-		expect(links.github).toEqual({ contributor: true, login: ADA_GITHUB.login });
+		expect(links.github).toEqual({
+			contributor: true,
+			login: ADA_GITHUB.login,
+		});
 		expect(handOffs()).toEqual([]);
 		expect(
-			database.documents(GITHUB_LINKS).map((row) => [row._id, row.steamId, row.commits])
+			database
+				.documents(GITHUB_LINKS)
+				.map((row) => [row._id, row.steamId, row.contributions])
 		).toEqual([[String(ADA_GITHUB.id), ADA.steamId, 12]]);
-		expect(await (isContributor(db, ADA.steamId))).toBe(true);
+		expect(await isContributor(db, ADA.steamId)).toBe(true);
 	});
 
 	test("a GitHub account with no commits is linked without the badge", async () => {
@@ -264,7 +325,10 @@ describe("The account page's linked accounts", () => {
 		expect((await readLinks()).github).toBeNull();
 		expect(handOffs()).toHaveLength(1);
 		world.down = null;
-		const kept = await (settleAllLinks(db, { fetch: globalThis.fetch }, Date.now())
+		const kept = await settleAllLinks(
+			db,
+			{ fetch: globalThis.fetch },
+			Date.now()
 		);
 		expect(kept).toBe(1);
 		expect(handOffs()).toEqual([]);
@@ -300,12 +364,22 @@ describe("Unlinking", () => {
 		expect((await readLinks()).github).toBeNull();
 	});
 
-	test("unlinking Discord removes the bot's link too", async () => {
+	test("unlinking Discord removes the bot's link and the Server Booster title", async () => {
 		handOff(ADA, "discord", "200000000000000009");
 		signIn(ADA);
 		await readLinks();
+		database.seed(WALLETS, [
+			{
+				_id: ADA.steamId,
+				bars: 0,
+				equipped: { title: BOOSTER_TITLE },
+				owned: [BOOSTER_TITLE, "title-other"],
+			},
+		]);
 		expect((await fromSite(`${LINKS}/discord`, "DELETE")).status).toBe(200);
 		expect(database.documents(DISCORD_LINKS)).toEqual([]);
+		expect(walletOf(ADA.steamId)?.owned).toEqual(["title-other"]);
+		expect(walletOf(ADA.steamId)?.equipped.title).toBeNull();
 	});
 
 	test("only the site itself, a known provider and an account with Steam may unlink", async () => {
@@ -332,14 +406,17 @@ describe("The scheduled contributor check", () => {
 
 		world.down = 500;
 		await expect(
-			(syncContributors(db, { fetch: globalThis.fetch }, Date.now()))
+			syncContributors(db, { fetch: globalThis.fetch }, Date.now())
 		).rejects.toThrow();
-		expect(await (isContributor(db, ADA.steamId))).toBe(true);
+		expect(await isContributor(db, ADA.steamId)).toBe(true);
 		expect(walletOf(ADA.steamId)?.owned).toContain(CONTRIBUTOR_TITLE);
 
 		world.down = null;
 		world.contributors = {};
-		const changed = await (syncContributors(db, { fetch: globalThis.fetch }, Date.now())
+		const changed = await syncContributors(
+			db,
+			{ fetch: globalThis.fetch },
+			Date.now()
 		);
 		expect(changed).toBe(1);
 		expect((await readLinks()).github).toEqual({
@@ -359,8 +436,7 @@ describe("The scheduled contributor check", () => {
 			type: "User",
 		});
 		expect(
-			await (syncContributors(db, { fetch: globalThis.fetch }, Date.now())
-			)
+			await syncContributors(db, { fetch: globalThis.fetch }, Date.now())
 		).toBe(1);
 		expect((await readLinks()).github?.contributor).toBe(true);
 	});

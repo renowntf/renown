@@ -99,7 +99,9 @@ export type CosmeticEarnRule =
 	| { type: "leaderboard"; scope: "season"; top: number }
 	| { type: "feat"; feat: string }
 	/** A linked GitHub account with commits in the renowntf org. */
-	| { type: "contributor" };
+	| { type: "contributor" }
+	/** A linked Discord account boosting Renown's Discord server. */
+	| { type: "discordBooster" };
 
 /** The rule types the API grants on its own. */
 export const AUTO_GRANTED_RULES: ReadonlySet<CosmeticEarnRule["type"]> =
@@ -110,6 +112,8 @@ export const AUTO_GRANTED_RULES: ReadonlySet<CosmeticEarnRule["type"]> =
 		"classMastery",
 		"collectorLevel",
 		"contract",
+		"contributor",
+		"discordBooster",
 		"missionClear",
 		"playedSeason",
 		"recruitDrive",

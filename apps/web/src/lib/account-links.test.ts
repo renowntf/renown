@@ -13,6 +13,7 @@ import {
 const NONE: LinkedAccounts = {
 	discord: null,
 	discordBot: false,
+	discordInstallUrl: null,
 	github: null,
 	linkable: { discord: false, github: false },
 	steam: true,
@@ -40,6 +41,8 @@ describe("Linked accounts on the account page", () => {
 			parseLinkedAccounts({
 				discord: { name: " Ada " },
 				discordBot: true,
+				discordInstallUrl:
+					"https://discord.com/oauth2/authorize?client_id=1&integration_type=1",
 				github: { contributor: true, login: "example-ada" },
 				linkable: { discord: true, github: "yes" },
 				steam: true,
@@ -47,20 +50,31 @@ describe("Linked accounts on the account page", () => {
 		).toEqual({
 			discord: { name: "Ada" },
 			discordBot: true,
+			discordInstallUrl:
+				"https://discord.com/oauth2/authorize?client_id=1&integration_type=1",
 			github: { contributor: true, login: "example-ada" },
 			linkable: { discord: true, github: false },
 			steam: true,
 		});
 	});
 
-	test("the profile shows names only when they are there", () => {
-		expect(parsePublicLinks(undefined)).toEqual({ discord: null, github: null });
+	test("an install link from anywhere but Discord is dropped", () => {
 		expect(
-			parsePublicLinks({ discord: { name: "" }, github: { login: "example-bea" } })
-		).toEqual({
-			discord: null,
-			github: { contributor: false, login: "example-bea" },
-		});
+			parseLinkedAccounts({
+				discordInstallUrl: "https://example.com/oauth2/authorize?x=1",
+				steam: true,
+			})?.discordInstallUrl
+		).toBeNull();
+	});
+
+	test("the profile shows a GitHub name only, never a Discord one", () => {
+		expect(parsePublicLinks(undefined)).toEqual({ github: null });
+		expect(
+			parsePublicLinks({
+				discord: { name: "Ada" },
+				github: { login: "example-bea" },
+			})
+		).toEqual({ github: { contributor: false, login: "example-bea" } });
 	});
 
 	test("words how a link round trip went", () => {

@@ -27,7 +27,8 @@ import {
 // - `renown_github_links`: one document per GitHub account, `_id` its GitHub
 //   id. A Steam account has at most one (unique index); linking it again
 //   moves it, as the Discord bot's /link does. `contributor` says whether it
-//   has commits in the renowntf org; only a GitHub answer changes it.
+//   has commits or merged pull requests in the renowntf org; only a GitHub
+//   answer (a read, or a signed webhook for a merged pull request) changes it.
 // - Discord goes to the Discord bot's own `renown_discord_links`, so the
 //   bot's /link and the account page's Link Discord are one link.
 // - The Contributor title is earned like any other title (cosmetics-earned.ts
@@ -37,6 +38,8 @@ import {
 export const GITHUB_LINKS = "renown_github_links";
 /** The earned title a contributor's linked GitHub account brings. */
 export const CONTRIBUTOR_TITLE = "title-contributor";
+/** The earned title a linked Discord account boosting the server brings. */
+export const BOOSTER_TITLE = "title-server-booster";
 const ACCOUNTS = "account";
 const LINKED = ["github", "discord"] as const;
 
@@ -44,8 +47,9 @@ export interface StoredGithubLink {
 	/** The GitHub user id. */
 	_id: string;
 	checkedAt: Date | null;
-	/** Commits on the default branches of the org's public repos. */
-	commits: number;
+	/** Commits on the default branches of the org's public repos, plus
+	 *  pull requests merged into them. */
+	contributions: number;
 	contributor: boolean;
 	linkedAt: Date;
 	login: string | null;
@@ -90,8 +94,8 @@ export async function readDiscordName(
 }
 
 function contributorFields(id: string, contributors: Contributors, at: Date) {
-	const commits = contributors.get(id) ?? 0;
-	return { checkedAt: at, commits, contributor: commits > 0 };
+	const contributions = contributors.get(id) ?? 0;
+	return { checkedAt: at, contributions, contributor: contributions > 0 };
 }
 
 /** True when the merc's linked GitHub has code in the renowntf org. */
@@ -104,6 +108,34 @@ export async function isContributor(db: Db, steamId: string): Promise<boolean> {
 	);
 }
 
+/** True when the merc's linked Discord account boosts Renown's server, as
+ *  the last member read found (discord/member-sync.ts). */
+export async function isBooster(db: Db, steamId: string): Promise<boolean> {
+	return (
+		(await db
+			.collection<StoredDiscordLink>(DISCORD_LINKS)
+			.countDocuments({ booster: true, steamId }, { limit: 1 })) > 0
+	);
+}
+
+/** Takes an earned title back from a merc, and off them if worn. */
+export async function takeBackTitle(
+	db: Db,
+	steamId: string,
+	titleId: string,
+	now: Date
+): Promise<void> {
+	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
+	await wallets.updateOne(
+		{ _id: steamId, owned: titleId },
+		{ $pull: { owned: titleId }, $set: { updatedAt: now } }
+	);
+	await wallets.updateOne(
+		{ _id: steamId, "equipped.title": titleId },
+		{ $set: { "equipped.title": null, updatedAt: now } }
+	);
+}
+
 /**
  * Takes the Contributor title back, and off, from each merc whose GitHub link
  * no longer counts. A merc who still counts keeps it.
@@ -113,20 +145,31 @@ export async function matchContributorTitle(
 	steamIds: readonly string[],
 	now: Date
 ): Promise<void> {
-	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
 	for (const steamId of new Set(steamIds)) {
-		if (await isContributor(db, steamId)) {
-			continue;
+		if (!(await isContributor(db, steamId))) {
+			await takeBackTitle(db, steamId, CONTRIBUTOR_TITLE, now);
 		}
-		await wallets.updateOne(
-			{ _id: steamId, owned: CONTRIBUTOR_TITLE },
-			{ $pull: { owned: CONTRIBUTOR_TITLE }, $set: { updatedAt: now } }
-		);
-		await wallets.updateOne(
-			{ _id: steamId, "equipped.title": CONTRIBUTOR_TITLE },
-			{ $set: { "equipped.title": null, updatedAt: now } }
-		);
 	}
+}
+
+/**
+ * A signed webhook said a pull request by this GitHub account was merged:
+ * its link, when it has one, counts at once. Answers the linked Steam ID.
+ */
+export async function markMergedPull(
+	db: Db,
+	githubId: string,
+	now: Date
+): Promise<string | null> {
+	const link = await githubLinks(db).findOneAndUpdate(
+		{ _id: githubId },
+		{
+			$inc: { contributions: 1 },
+			$set: { checkedAt: now, contributor: true },
+		},
+		{ returnDocument: "after" }
+	);
+	return link?.steamId ?? null;
 }
 
 async function keepGithub(
@@ -157,7 +200,13 @@ async function keepGithub(
 			},
 			...(checked
 				? {}
-				: { $setOnInsert: { checkedAt: null, commits: 0, contributor: false } }),
+				: {
+						$setOnInsert: {
+							checkedAt: null,
+							contributions: 0,
+							contributor: false,
+						},
+					}),
 		},
 		{ upsert: true }
 	);
@@ -257,7 +306,8 @@ export async function readMercLinks(
 }
 
 /** Unlinks GitHub or Discord, with any hand-off row left. Unlinking GitHub
- *  takes the Contributor title back. */
+ *  takes the Contributor title back; unlinking Discord, the Server Booster
+ *  title (its roles go in discord/member-sync.ts). */
 export async function unlinkProvider(
 	db: Db,
 	provider: (typeof LINKED)[number],
@@ -276,6 +326,8 @@ export async function unlinkProvider(
 					.deleteMany({ steamId: user.steamId });
 	if (provider === "github") {
 		await matchContributorTitle(db, [user.steamId], now);
+	} else {
+		await takeBackTitle(db, user.steamId, BOOSTER_TITLE, now);
 	}
 	return removed.deletedCount > 0 || handOff.deletedCount > 0;
 }
@@ -327,7 +379,10 @@ export async function settleAllLinks(
 			providerId: "steam",
 			userId: { $in: storedUserIds(userId) },
 		});
-		if (typeof steam?.accountId === "string" && /^[0-9]{17}$/.test(steam.accountId)) {
+		if (
+			typeof steam?.accountId === "string" &&
+			/^[0-9]{17}$/.test(steam.accountId)
+		) {
 			kept += await settleLinks(
 				db,
 				{ steamId: steam.accountId, userId },

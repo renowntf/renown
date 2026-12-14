@@ -17,9 +17,21 @@ export const env = createEnv({
 		DATABASE_URL: z.string().min(1),
 		// The Discord bot (apps/server/src/discord). Off while the application
 		// id or public key is unset. The public key checks Discord's request
-		// signatures. Both are public values. The API never holds the bot token:
-		// only apps/discord's register-commands.ts reads it, for one run.
+		// signatures. Both are public values.
 		DISCORD_APPLICATION_ID: z
+			.string()
+			.regex(/^[0-9]{15,21}$/)
+			.optional(),
+		// Role sync with Renown's Discord server (discord/member-sync.ts): the
+		// bot token and that server's id. The API uses the token only for that
+		// server's members and roles: Renown Contributor and Renown Staff, and
+		// a linked member's boost. Unset: no role sync.
+		DISCORD_BOT_TOKEN: z.string().min(50).optional(),
+		// Linking Discord to an account on the account page (OAuth, with
+		// DISCORD_APPLICATION_ID as the client id). Unset: only the bot's /link
+		// links Discord. The callback is RENOWN_WEB_URL/api/auth/callback/discord.
+		DISCORD_CLIENT_SECRET: z.string().min(16).optional(),
+		DISCORD_GUILD_ID: z
 			.string()
 			.regex(/^[0-9]{15,21}$/)
 			.optional(),
@@ -27,15 +39,13 @@ export const env = createEnv({
 			.string()
 			.regex(/^[0-9a-fA-F]{64}$/)
 			.optional(),
-		// Linking Discord to an account on the account page (OAuth, with
-		// DISCORD_APPLICATION_ID as the client id). Unset: only the bot's /link
-		// links Discord. The callback is RENOWN_WEB_URL/api/auth/callback/discord.
-		DISCORD_CLIENT_SECRET: z.string().min(16).optional(),
 		// Mail through A Major's useSend (@renown/emails/send). Without a key or
 		// a sender nothing is sent: each mail logs one redacted line instead.
 		// The key is a sending key for one domain, so EMAIL_FROM must stay on
 		// renown.tf ("Renown <no-reply@renown.tf>"); any other domain gets 403.
 		EMAIL_FROM: z.string().min(3).optional(),
+		// Where replies go, "support@titan.tf". Optional.
+		EMAIL_REPLY_TO: z.email().optional(),
 		// Linking GitHub to an account (the renowntf org's OAuth app), for the
 		// Contributor badge. Without the secret the Link GitHub button is not
 		// shown. The callback is RENOWN_WEB_URL/api/auth/callback/github.
@@ -44,8 +54,9 @@ export const env = createEnv({
 		// A read-only GitHub token for the contributor check. Optional: public
 		// reads work without it, at GitHub's lower rate limit.
 		GITHUB_TOKEN: z.string().min(16).optional(),
-		// Where replies go, "support@titan.tf". Optional.
-		EMAIL_REPLY_TO: z.email().optional(),
+		// The secret of the renowntf/renown pull_request webhook
+		// (routes/github-webhook.ts). Unset: every delivery is refused.
+		GITHUB_WEBHOOK_SECRET: z.string().min(32).optional(),
 		NODE_ENV: z
 			.enum(["development", "production", "test"])
 			.default("development"),

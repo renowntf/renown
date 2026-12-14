@@ -24,6 +24,7 @@ import {
 	timerBoardWithCountries,
 	timerRankingWithCountries,
 } from "../country-boards-store";
+import { readMercLinks } from "../github/account-links-store";
 import {
 	type AppContext,
 	type AppEnv,
@@ -40,7 +41,6 @@ import { readServiceStanding } from "../service-store";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { findSteamIdForUser, readRenownConfig } from "../store";
-import { readMercLinks } from "../github/account-links-store";
 import { readTimerRanking } from "../timer-ranking";
 import {
 	readTimerBoard,
@@ -441,8 +441,8 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(404, "No such merc on Renown", PUBLIC);
 				}
 				// The merc's first day (Years of Service), their birthday as far
-				// as they show it, and their linked GitHub and Discord names.
-				// None of them may cost the answer.
+				// as they show it, and their linked GitHub (never their Discord
+				// name). None of them may cost the answer.
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const extra = yield* database
@@ -452,7 +452,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 								? readPublicBirthday(db, steamId, now)
 								: { birthday: null, birthdayToday: false },
 							readServiceStanding(db, { steamId }, now),
-							readMercLinks(db, steamId),
+							readMercLinks(db, steamId).then(({ github }) => ({ github })),
 						]);
 						return { ...birthday, links, serviceSince: service.since };
 					})
@@ -460,7 +460,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 						orDefault(() => ({
 							birthday: null,
 							birthdayToday: false,
-							links: { discord: null, github: null },
+							links: { github: null },
 							serviceSince: null,
 						}))
 					);

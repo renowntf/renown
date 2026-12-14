@@ -15,8 +15,8 @@ import {
 } from "./bar-store";
 import { REWARD_GRANTS } from "./birthday-store";
 import { COLLECTOR_MILESTONES_COLLECTION } from "./collector-store";
-import { isContributor } from "./github/account-links-store";
 import type { StoredServerProgress } from "./domain";
+import { isBooster, isContributor } from "./github/account-links-store";
 import { isRecord, whole } from "./lib/stored-values";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { readEarlyRewardsOf } from "./recruit-drive";
@@ -176,6 +176,10 @@ class EarnFacts {
 		return this.once("contributor", () => isContributor(this.db, this.steamId));
 	}
 
+	discordBooster(): Promise<boolean> {
+		return this.once("discordBooster", () => isBooster(this.db, this.steamId));
+	}
+
 	async playedSeason(seasonNumber: number): Promise<boolean> {
 		return (await this.progress()).some(
 			(row) => (row.seasonNumber ?? 0) === seasonNumber
@@ -236,6 +240,8 @@ async function ruleMet(
 			return facts.playedSeason(rule.seasonNumber);
 		case "contributor":
 			return facts.contributor();
+		case "discordBooster":
+			return facts.discordBooster();
 		case "anyOf":
 			for (const inner of rule.rules) {
 				if (await ruleMet(inner, facts)) {

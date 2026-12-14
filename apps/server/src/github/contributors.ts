@@ -1,7 +1,7 @@
-// Who has code in Renown: every GitHub account with at least one commit on the
-// default branch of a public, non-fork repo of the renowntf organisation, as
-// GitHub's contributors list counts them. Public data: a token only raises
-// GitHub's rate limit. No list is kept by hand.
+// Who has code in Renown: every GitHub account with a commit on the default
+// branch of a public, non-fork repo of the renowntf organisation (GitHub's
+// contributors list) or a pull request merged into one. Public data: a token
+// only raises GitHub's rate limit. No list is kept by hand.
 
 export const GITHUB_ORG = "renowntf";
 const API = "https://api.github.com";
@@ -19,10 +19,14 @@ export interface GithubReader {
 	token?: string;
 }
 
-/** GitHub ids (as text) and how many commits each has in the org. */
+/** GitHub ids (as text) and how many commits and merged pull requests each
+ *  has in the org. */
 export type Contributors = ReadonlyMap<string, number>;
 
-async function readList(reader: GithubReader, path: string): Promise<unknown[]> {
+async function readList(
+	reader: GithubReader,
+	path: string
+): Promise<unknown[]> {
 	const rows: unknown[] = [];
 	for (let page = 1; page <= MAX_PAGES; page++) {
 		const separator = path.includes("?") ? "&" : "?";
@@ -80,25 +84,78 @@ export async function readOrgContributors(
 		) {
 			continue;
 		}
+		const name = encodeURIComponent(repo.name);
 		const people = await readList(
 			reader,
-			`/repos/${GITHUB_ORG}/${encodeURIComponent(repo.name)}/contributors`
+			`/repos/${GITHUB_ORG}/${name}/contributors`
 		);
 		for (const person of people.map(record)) {
-			const id = person?.id;
 			const commits = person?.contributions;
-			if (
-				person?.type === "User" &&
-				typeof id === "number" &&
-				typeof commits === "number" &&
-				commits > 0
-			) {
-				const key = String(id);
-				counts.set(key, (counts.get(key) ?? 0) + commits);
+			if (typeof commits === "number" && commits > 0) {
+				add(counts, person, commits);
+			}
+		}
+		// A merged pull request counts even when its commits carry an email
+		// GitHub does not tie to the account (squash merges, other emails).
+		const pulls = await readList(
+			reader,
+			`/repos/${GITHUB_ORG}/${name}/pulls?state=closed`
+		);
+		for (const pull of pulls.map(record)) {
+			if (typeof pull?.merged_at === "string") {
+				add(counts, record(pull.user), 1);
 			}
 		}
 	}
 	return counts;
+}
+
+function add(
+	counts: Map<string, number>,
+	person: Record<string, unknown> | null,
+	amount: number
+): void {
+	const id = person?.id;
+	if (person?.type === "User" && typeof id === "number") {
+		const key = String(id);
+		counts.set(key, (counts.get(key) ?? 0) + amount);
+	}
+}
+
+/** What a GitHub `pull_request` webhook says, once its signature is checked. */
+export interface MergedPull {
+	authorId: string;
+	login: string;
+}
+
+/**
+ * The author of a pull request merged into a public renowntf repo, from a
+ * `pull_request` event's body, or null for any other event.
+ */
+export function mergedPullOf(
+	event: string | undefined,
+	body: unknown
+): MergedPull | null {
+	const root = record(body);
+	const pull = record(root?.pull_request);
+	const repo = record(root?.repository);
+	const owner = record(repo?.owner);
+	const user = record(pull?.user);
+	if (
+		event !== "pull_request" ||
+		root?.action !== "closed" ||
+		pull?.merged !== true ||
+		repo?.private !== false ||
+		repo?.fork === true ||
+		typeof owner?.login !== "string" ||
+		owner.login.toLowerCase() !== GITHUB_ORG ||
+		user?.type !== "User" ||
+		typeof user.id !== "number" ||
+		typeof user.login !== "string"
+	) {
+		return null;
+	}
+	return { authorId: String(user.id), login: user.login };
 }
 
 let kept: { at: number; contributors: Contributors } | null = null;
