@@ -76,7 +76,7 @@ bool EquipRenownSpell(int client, const char[] value)
     }
     bool hadSpell = GetEquippedRenownSpell(client) != -1;
     SetClientCookie(client, g_CookieEquippedSpell, g_RenownSpellIds[spell]);
-    RenownChat(client, "Equipped {value}%s{reset}, cast it with your spell book key", g_RenownSpellLabels[spell]);
+    RenownChat(client, "Equipped {value}%s{reset}, cast it with the spell book key", g_RenownSpellLabels[spell]);
     ApplyRenownSpellEquip(client, hadSpell);
     return true;
 }
@@ -92,7 +92,7 @@ public Action CommandEquipSpell(int client, int args)
     }
     char value[32];
     GetCmdArg(1, value, sizeof(value));
-    if (!EquipRenownSpell(client, value)) RenownReply(client, "{error}You don't own that spell{reset}, buy it with Spell Shards in {cmd}!spells{reset}");
+    if (!EquipRenownSpell(client, value)) RenownReply(client, "{error}You don't own that spell{reset}, buy it in {cmd}!spells{reset}");
     return Plugin_Handled;
 }
 
