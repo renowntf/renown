@@ -28,6 +28,8 @@ export type ModifierId =
 	| "haunted"
 	| "no_respawn"
 	| "field_respawn"
+	| "spell_drops"
+	| "wild_magic"
 	| BotMultiplierId;
 
 export interface ModifierDefinition {

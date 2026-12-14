@@ -69,6 +69,8 @@ enum RenownModifier
     Modifier_NoRespawn,
     Modifier_BigSquad,
     Modifier_FieldRespawn,
+    Modifier_SpellDrops,
+    Modifier_WildMagic,
     Modifier_Count,
 };
 

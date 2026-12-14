@@ -80,11 +80,13 @@ describe("Completionists", () => {
 		expect(render(<Completionists board={board([FULL])} />)).toBe("");
 	});
 
-	test("rows: the count of the missions in rotation, a mark for a full clear", () => {
+	test("rows: the note says what it ranks, a mark for a full clear", () => {
 		answer(store.gateRead, only("runs"));
 		const html = render(<Completionists board={board([FULL, PART])} />);
 		expect(html).toContain('aria-label="Completionists"');
-		expect(html).toContain("3 missions in rotation");
+		// The note says what the board ranks, not only how many missions run.
+		expect(html).toContain("Top 25 by missions cleared this rotation");
+		expect(html).not.toContain("3 missions in rotation");
 		expect(html).toContain("Example Merc One");
 		expect(html).toContain("3 / 3");
 		expect(html).toContain("2 / 3");

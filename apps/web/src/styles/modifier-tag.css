@@ -13,6 +13,11 @@
 	--mod-ink: #5f1012;
 }
 
+[data-mod="spell_drops"] {
+	--mod: #f2a76c;
+	--mod-ink: #5c2a07;
+}
+
 [data-mod="double_xp"] {
 	--mod: #efc350;
 	--mod-ink: #56390a;
@@ -51,6 +56,11 @@
 [data-mod="elite_surge"] {
 	--mod: #d7a2ea;
 	--mod-ink: #53206e;
+}
+
+[data-mod="wild_magic"] {
+	--mod: #e897dc;
+	--mod-ink: #5e1356;
 }
 
 [data-mod="no_respawn"] {

@@ -23,21 +23,34 @@ export type TfClassId = (typeof TF_CLASS_IDS)[number];
  * in-game Mann vs. Machine scoreboard. */
 export interface LiveMatchPlayer {
 	alive: boolean;
+	/** Kill assists in this run. Null or missing when the server did not
+	 * say: a bot, a merc whose record has not loaded, an older plugin. */
+	assists?: number | null;
 	/** Steam avatar, when the server knows it. */
 	avatarUrl: string | null;
+	/** A bot that fills the team, not a merc. Missing means a merc. */
+	bot?: boolean;
 	/** Null while the merc is still choosing a class. */
 	classId: TfClassId | null;
 	/** Credits this merc picked up. */
 	credits: number;
 	damage: number;
+	/** Deaths, as the game counts them. Null or missing from an older
+	 * plugin. */
+	deaths?: number | null;
 	displayName: string;
 	healing: number;
 	/** Stable for the match. Not the Steam id. */
 	id: string;
 	isYou: boolean;
+	/** Kills, as the game counts them. Null or missing from an older plugin. */
+	kills?: number | null;
 	/** The merc's ping to the game server in milliseconds, as the in-game
 	 * scoreboard shows it. Null or missing when the server did not say. */
 	ping?: number | null;
+	/** The Score column of the in-game scoreboard. Null or missing from an
+	 * older plugin. */
+	score?: number | null;
 	/** Null when the merc has no Renown record yet. */
 	seasonLevel: number | null;
 	support: number;

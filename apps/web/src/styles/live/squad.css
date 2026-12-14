@@ -10,6 +10,20 @@
 
 /* ---------- Squad ---------- */
 
+/* The Squad heading with the full board's button at the end of its line. */
+.lv-squad__head {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	margin: 0 0 16px;
+}
+
+.lv-squad__head .rn-rule {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+}
+
 .lv-cols {
 	display: grid;
 	grid-template-columns: repeat(5, var(--lv-col));

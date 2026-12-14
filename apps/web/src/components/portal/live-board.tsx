@@ -184,7 +184,7 @@ export function LiveBoard({
 				<LiveSquad
 					address={watching ? null : address}
 					best={bestStats(players)}
-					maxPlayers={match.maxPlayers}
+					match={match}
 					players={players}
 				/>
 				{watching ? null : (

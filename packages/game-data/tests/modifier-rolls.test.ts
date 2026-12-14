@@ -37,6 +37,8 @@ describe("possible modifiers", () => {
 			"big_squad",
 			"haunted",
 			"field_respawn",
+			"spell_drops",
+			"wild_magic",
 		]);
 		expect(
 			expeditions.every((item) =>
@@ -49,7 +51,7 @@ describe("possible modifiers", () => {
 	test("says how often, and the odds when a pool has more than it picks", () => {
 		const haunted = all.find((item) => item.modifier.id === "haunted");
 		expect(haunted?.rolls).toEqual([
-			{ playlistId: "expeditions", when: "Every other day, 1 of 3" },
+			{ playlistId: "expeditions", when: "Every other day, 1 of 5" },
 		]);
 		// Raid and Escort take turns by day: no odds.
 		const noRespawns = all.find((item) => item.modifier.id === "no_respawn");
@@ -57,5 +59,32 @@ describe("possible modifiers", () => {
 			{ playlistId: "raid", when: "Every other day" },
 			{ playlistId: "escort", when: "Every other day" },
 		]);
+	});
+
+	test("Spell Drops and Wild Magic roll in Expeditions only", () => {
+		for (const id of ["spell_drops", "wild_magic"]) {
+			const entry = all.find((item) => item.modifier.id === id);
+			expect(entry?.rolls).toEqual([
+				{ playlistId: "expeditions", when: "Every other day, 1 of 5" },
+			]);
+			expect(entry?.modifier.description.startsWith("Expeditions only.")).toBe(
+				true
+			);
+		}
+	});
+
+	test("an Expedition window rolls each spell modifier within five weeks", () => {
+		const seen = new Set<string>();
+		for (let at = START; at < START + 35 * 24 * HOUR; at += 2 * HOUR) {
+			for (const state of getPlaylistStates(new Date(at))) {
+				if (state.playlist.id === "expeditions") {
+					for (const id of state.current.modifiers) {
+						seen.add(id);
+					}
+				}
+			}
+		}
+		expect(seen.has("spell_drops")).toBe(true);
+		expect(seen.has("wild_magic")).toBe(true);
 	});
 });
