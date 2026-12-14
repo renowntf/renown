@@ -133,6 +133,17 @@ function communityGoalTitles(): CosmeticItem[] {
 
 const otherTitles: CosmeticItem[] = [
 	{
+		blurb:
+			"For a merc whose code is in Renown: a commit merged into the renowntf repositories on GitHub.",
+		id: "title-contributor",
+		kind: "title",
+		name: "Contributor",
+		quality: "genuine",
+		source: earned("Link a GitHub account with a commit merged into Renown", {
+			type: "contributor",
+		}),
+	},
+	{
 		blurb: "A full daily duty card: 30 days in a row.",
 		id: "title-never-late",
 		kind: "title",

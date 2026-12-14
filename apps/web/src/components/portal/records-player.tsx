@@ -17,6 +17,7 @@ import {
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
 import { notFound } from "next/navigation";
+import { type PublicLinks, parsePublicLinks } from "@/lib/account-links";
 import { Board } from "../board-gate";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
@@ -58,6 +59,8 @@ type ServedPlayer = TimerPlayer & {
 	birthday: Birthday | null;
 	/** True on the merc's birthday week, date shown or not. */
 	birthdayToday: boolean;
+	/** The merc's linked GitHub and Discord names. */
+	links: PublicLinks;
 	serviceSince: string | null;
 };
 
@@ -72,6 +75,7 @@ function parseServedPlayer(value: unknown): ServedPlayer | null {
 	const extra = value as {
 		birthday?: unknown;
 		birthdayToday?: unknown;
+		links?: unknown;
 		serviceSince?: unknown;
 	};
 	const since = extra.serviceSince;
@@ -79,6 +83,7 @@ function parseServedPlayer(value: unknown): ServedPlayer | null {
 		...player,
 		birthday: cleanBirthday(extra.birthday),
 		birthdayToday: extra.birthdayToday === true,
+		links: parsePublicLinks(extra.links),
 		serviceSince:
 			typeof since === "string" && !Number.isNaN(Date.parse(since))
 				? since
@@ -133,6 +138,74 @@ function ServiceMark({ since }: { since: string | null }) {
 					With Renown since {new Date(record.since).getUTCFullYear()}
 				</small>
 			</span>
+		</p>
+	);
+}
+
+/** The Contributor medal beside the name: a linked GitHub account with a
+ *  commit in a public renowntf repository (the Contributor title). */
+function ContributorMark({ links }: { links: PublicLinks }) {
+	if (!links.github?.contributor) {
+		return null;
+	}
+	return (
+		<p className="rc-service rc-contributor" data-testid="profile-contributor">
+			<svg aria-hidden="true" className="rc-contributor__medal" viewBox="0 0 46 46">
+				<circle cx="23" cy="23" fill="#3b2a1a" r="22" />
+				<circle
+					cx="23"
+					cy="23"
+					fill="none"
+					r="18.5"
+					stroke="#d9a441"
+					strokeWidth="2.5"
+				/>
+				<path
+					d="M9 23h8M29 23h8"
+					stroke="#d9a441"
+					strokeLinecap="round"
+					strokeWidth="3"
+				/>
+				<circle
+					cx="23"
+					cy="23"
+					fill="none"
+					r="5.5"
+					stroke="#f2e3c0"
+					strokeWidth="3"
+				/>
+			</svg>
+			<span>
+				<b>Contributor</b>
+				<small>Has a commit in Renown</small>
+			</span>
+		</p>
+	);
+}
+
+/** The merc's linked GitHub and Discord names under their name. */
+function LinkedNames({ links }: { links: PublicLinks }) {
+	if (!(links.github || links.discord)) {
+		return null;
+	}
+	return (
+		<p className="rc-links" data-testid="profile-links">
+			{links.github ? (
+				<a
+					href={`https://github.com/${encodeURIComponent(links.github.login)}`}
+					rel="noopener noreferrer"
+					target="_blank"
+				>
+					<small>GitHub</small>
+					{links.github.login}
+				</a>
+			) : null}
+			{links.discord ? (
+				<span>
+					<small>Discord</small>
+					{links.discord.name}
+				</span>
+			) : null}
 		</p>
 	);
 }
@@ -331,10 +404,12 @@ export function RecordsPlayer({
 					<h2>{player.displayName}</h2>
 					{player.ranking ? <TierTag tierId={player.ranking.tierId} /> : null}
 					<ServiceMark since={player.serviceSince} />
+					<ContributorMark links={player.links} />
 					<BirthdayMark
 						birthday={player.birthday}
 						today={player.birthdayToday}
 					/>
+					<LinkedNames links={player.links} />
 					<TimedLine bests={bests.length} records={records} topTen={topTen} />
 					<GauntletBestLine steamId={player.steamId} />
 				</div>
