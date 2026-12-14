@@ -321,6 +321,43 @@ void ReadRenownMasteryHeld(int client, HTTPResponse response)
     delete held;
 }
 
+// Rank V and Grand Mercenary are the final rewards: a title and a nameplate
+// to wear, and news for the whole server. Ranks I to IV pay XP only.
+bool IsRenownMasteryFinal(const char[] title, int level, bool grand)
+{
+    return title[0] != '\0' && (level >= RENOWN_MASTERY_RANKS || grand);
+}
+
+// What the merc reads for one rank reached: the rank and its XP, then the
+// final reward, or the rank that opens next.
+void SayRenownMasteryRank(int client, const char[] name, const char[] title, int level, bool grand, int xp, bool worn)
+{
+    if (xp > 0)
+    {
+        RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
+    }
+    else
+    {
+        RenownChat(client, "Class mastery: {title}%s{reset}", name);
+    }
+    if (IsRenownMasteryFinal(title, level, grand))
+    {
+        RenownChat(client, "Final reward: {title}%s{reset} title and nameplate", title);
+        if (worn)
+        {
+            RenownChat(client, "Title worn in chat. Swap it in the Loadout on renown.tf");
+        }
+        else
+        {
+            RenownChat(client, "Wear them from the Loadout on renown.tf");
+        }
+    }
+    else if (level >= 1 && level < RENOWN_MASTERY_RANKS && !grand)
+    {
+        RenownChat(client, "Next: Rank %s. Open it with !mastery", g_RenownMasteryNumerals[level + 1]);
+    }
+}
+
 // Reads the "mastery" list of a sync answer: the class mastery ranks this
 // merc reached since the last sync, Rank I first, at most one per class.
 void AnnounceRenownMastery(int client, HTTPResponse response)
@@ -370,34 +407,23 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
         }
-        else
-        {
-            RenownChat(client, "Class mastery: {title}%s{reset}", name);
-        }
+        bool grand = StrEqual(classId, "grand");
+        SayRenownMasteryRank(client, name, title, level, grand, xp, worn[0] != '\0');
         char key[32];
         FormatEx(key, sizeof(key), "%s:%d", classId, level);
         SetRenownMasteryHeldKey(client, key);
-        // Rank V and Grand Mercenary are the final rewards: a title and a
-        // nameplate to wear, and news for the whole server. Ranks I to IV pay XP only.
-        bool grand = StrEqual(classId, "grand");
-        if (title[0] != '\0' && (level >= RENOWN_MASTERY_RANKS || grand))
+        if (IsRenownMasteryFinal(title, level, grand))
         {
-            RenownChat(client, "Final reward: {title}%s{reset} title and nameplate", title);
-            if (worn[0] != '\0')
+            // "an Engineer Master", "a Pyro Master".
+            if (title[0] == 'E')
             {
-                RenownChat(client, "Title worn in chat. Swap it in the Loadout on renown.tf");
+                RenownChatAll("{value}%N{reset} is now an {value}%s{reset}", client, title);
             }
             else
             {
-                RenownChat(client, "Wear them from the Loadout on renown.tf");
+                RenownChatAll("{value}%N{reset} is now a {value}%s{reset}", client, title);
             }
-            RenownChatAll("{value}%N{reset} is now a {value}%s{reset}", client, title);
-        }
-        else if (level >= 1 && level < RENOWN_MASTERY_RANKS && !grand)
-        {
-            RenownChat(client, "Next: Rank %s. Open it with !mastery", g_RenownMasteryNumerals[level + 1]);
         }
         told++;
     }

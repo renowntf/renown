@@ -8,6 +8,8 @@
 // and a carried building put down again is not a new building. Three made-up
 // Engineer ranks sit past the loaded list; the real Engineer ranks are
 // renamed while it runs. Everything it touches is put back.
+// Each stat check goes to the server console as "[RENOWN MASTERY] ...", with
+// the chat lines of the rank it finished as "[RENOWN CHAT] ...".
 
 #define RENOWN_MASTERY_TEST_RANKS 3
 
@@ -26,18 +28,40 @@ static void ResetRenownMasteryTestMerc(int client, int first)
     ResetRenownMasteryState(client);
 }
 
+// The chat lines a merc reads when the API pays a rank, echoed to the server
+// console: the rank's name, title and XP as the API sends them.
+static void SayRenownMasteryTestRank(int client, int level, bool worn)
+{
+    static int pay[] = { 0, 250, 500, 750, 1000, 2000 };
+    static char titles[][] = { "", "Recruit", "Regular", "Veteran", "Specialist", "Master" };
+    char name[64], title[64];
+    FormatEx(name, sizeof(name), "Engineer mastery %s", g_RenownMasteryNumerals[level]);
+    FormatEx(title, sizeof(title), "Engineer %s", titles[level]);
+    g_RenownChatEchoSlot = client;
+    SayRenownMasteryRank(client, name, title, level, false, pay[level], worn);
+    g_RenownChatEchoSlot = 0;
+}
+
 // One game event worth "amount" to every Engineer rank, the way
 // ApplyContractProgress counts it, on stat check "check".
 static void RunRenownMasteryTestEvent(int client, int first, int check, int amount)
 {
     g_RenownMasteryCheckBias = check - GetGameTickCount();
+    PrintToServer("[RENOWN MASTERY] stat check %d: one event worth %d to every Engineer rank", check, amount);
     for (int index = 0; index < RENOWN_MASTERY_TEST_RANKS; index++)
     {
         int contract = first + index;
+        bool done = g_ContractCompleted[client][contract];
         if (RenownMasteryRankCounts(client, contract))
         {
             int points = amount;
             CountContractPoints(client, contract, points);
+        }
+        bool fired = !done && g_ContractCompleted[client][contract];
+        PrintToServer("[RENOWN MASTERY]   Rank %s: %d of %d%s", g_RenownMasteryNumerals[index + 1], g_ContractProgress[client][contract], g_ContractTarget[contract], fired ? ", done on this check" : "");
+        if (fired)
+        {
+            SayRenownMasteryTestRank(client, index + 1, false);
         }
     }
 }
@@ -103,6 +127,7 @@ public void RenownTest_ClassMasteryOrder()
 
     // Check 1: one event worth a whole rank to every rank. Rank I is done;
     // Rank II does not count on the same check, though Rank I is now done.
+    PrintToServer("[RENOWN MASTERY] A merc with no Engineer rank, goals 30, 20 and 10:");
     ResetRenownMasteryTestMerc(client, first);
     RunRenownMasteryTestEvent(client, first, 1000, 30);
     AssertTrue("tier 1 fires", g_ContractCompleted[client][rank1]);
@@ -124,6 +149,7 @@ public void RenownTest_ClassMasteryOrder()
     AssertFalse("tier 3 not done below its goal", g_ContractCompleted[client][rank3]);
 
     // Rank I open: only Rank I counts, never a rank above it.
+    PrintToServer("[RENOWN MASTERY] A new merc, one small event:");
     ResetRenownMasteryTestMerc(client, first);
     RunRenownMasteryTestEvent(client, first, 2000, 10);
     AssertEq("tier 1 counts", g_ContractProgress[client][rank1], 10);
@@ -132,6 +158,7 @@ public void RenownTest_ClassMasteryOrder()
     AssertEq("Rank I is the open rank", GetRenownMasteryOpenRank(client, 9), 1);
 
     // Ranks I and II held from before: Rank III counts, the held ones do not.
+    PrintToServer("[RENOWN MASTERY] A merc who holds Ranks I and II:");
     ResetRenownMasteryTestMerc(client, first);
     AssertTrue("a held key reads", SetRenownMasteryHeldKey(client, "engineer:1"));
     SetRenownMasteryHeldKey(client, "engineer:2");
@@ -141,6 +168,7 @@ public void RenownTest_ClassMasteryOrder()
     AssertTrue("tier 3 fires once the ones below are held", g_ContractCompleted[client][rank3]);
 
     // Rank III held alone (struck early): Rank I still comes first.
+    PrintToServer("[RENOWN MASTERY] A merc who got Rank III early, before the rule:");
     ResetRenownMasteryTestMerc(client, first);
     SetRenownMasteryHeldKey(client, "engineer:3");
     RunRenownMasteryTestEvent(client, first, 4000, 30);
@@ -149,6 +177,13 @@ public void RenownTest_ClassMasteryOrder()
     RunRenownMasteryTestEvent(client, first, 4001, 20);
     AssertTrue("tier 2 fires next", g_ContractCompleted[client][rank2]);
     AssertEq("all three behind the merc", GetRenownMasteryOpenRank(client, 9), 4);
+
+    // Rank V: the final reward, a title and a nameplate, in the merc's chat.
+    PrintToServer("[RENOWN MASTERY] Rank V paid, title put on by the API:");
+    SayRenownMasteryTestRank(client, 5, true);
+    AssertTrue("Rank V is the final reward", IsRenownMasteryFinal("Engineer Master", 5, false));
+    AssertFalse("Rank IV is not", IsRenownMasteryFinal("Engineer Specialist", 4, false));
+    AssertTrue("Grand Mercenary is a final reward", IsRenownMasteryFinal("Grand Mercenary", 1, true));
 
     // Keys that are not a class rank are skipped.
     AssertFalse("grand is not a class rank", SetRenownMasteryHeldKey(client, "grand:1"));
