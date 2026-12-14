@@ -148,3 +148,32 @@
 .lk-art--plate[data-look="saxxy"] span {
 	background: var(--rn-fill-gold);
 }
+
+/* Class mastery's plates: gunmetal edged in gold, Grand Mercenary's blue. */
+.lk-art--plate:is([data-look$="-master"], [data-look="grand-mercenary"]) span {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	justify-content: center;
+	color: var(--rn-cream);
+	background: linear-gradient(#4a443f, #2a2725);
+	border-color: var(--rn-gold);
+	box-shadow: inset 0 -2px 0 var(--titan-blue);
+}
+
+.lk-art--plate[data-look="grand-mercenary"] span {
+	background: linear-gradient(#2a86a8, #17566f);
+}
+
+/* The emblem (--cos-emblem, cosmetics/nameplates.css) on its gold disc. */
+.lk-art--plate:is([data-look$="-master"], [data-look="grand-mercenary"])
+span::before {
+	flex: none;
+	width: 13px;
+	height: 13px;
+	content: "";
+	background:
+		var(--cos-emblem) center / 80% no-repeat,
+		linear-gradient(160deg, #fff1a8, #e7b53b 55%, #a97a1f);
+	border-radius: 50%;
+}

@@ -162,9 +162,43 @@ const smissmasTitles: CosmeticItem[] = SMISSMAS_REWARDS.filter(
 	source: earned(`The "${smissmasContractTitle(reward.id)}" Smissmas contract`),
 }));
 
+// Class mastery's titles (game-data cosmetics/titles.ts).
+const MASTERY_TITLES = [
+	"Scout",
+	"Soldier",
+	"Pyro",
+	"Demoman",
+	"Heavy",
+	"Engineer",
+	"Medic",
+	"Sniper",
+	"Spy",
+];
+const masteryTitles: CosmeticItem[] = [
+	...MASTERY_TITLES.map(
+		(label): CosmeticItem => ({
+			blurb: `Rank V of ${label} mastery.`,
+			id: `title-${kebab(label)}-master`,
+			kind: "title",
+			name: `${label} Master`,
+			quality: "unique",
+			source: earned(`${label} mastery, Rank V`),
+		})
+	),
+	{
+		blurb: "All nine classes mastered.",
+		id: "title-grand-mercenary",
+		kind: "title",
+		name: "Grand Mercenary",
+		quality: "unique",
+		source: earned("Master all nine classes"),
+	},
+];
+
 export const titles: CosmeticItem[] = [
 	...strangeTitles,
 	...smissmasTitles,
+	...masteryTitles,
 	...MEDAL_TITLES.map(
 		(name): CosmeticItem => ({
 			blurb: `Comes with the ${name} season medal.`,

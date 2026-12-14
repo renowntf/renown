@@ -283,6 +283,11 @@ function classFolder(
 			const progress = done
 				? step.goal
 				: Math.min(states[index]?.progress ?? 0, step.goal);
+			// Rank V pays the final reward on top of its XP.
+			const reward =
+				index === MASTERY_RANKS.length - 1
+					? `, ${definition.label} Master title and nameplate`
+					: "";
 			return {
 				done,
 				goal: step.goal,
@@ -293,7 +298,7 @@ function classFolder(
 					: `${definition.label} mastery`,
 				label: title,
 				locked: !done && open >= 0 && index > open,
-				pay: rank ? `+${rank.xp.toLocaleString("en-US")} XP` : "",
+				pay: rank ? `+${rank.xp.toLocaleString("en-US")} XP${reward}` : "",
 				prizes: xpPrizes(rank?.xp ?? 0),
 				progress,
 				task: step.task,

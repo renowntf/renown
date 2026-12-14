@@ -71,6 +71,9 @@ export const me = {
 		...strangeTitles.slice(1, 11).map((item) => item.id),
 		"title-founding-merc",
 		"title-tank-buster",
+		// The example merc is a Pyro Master (dev-mock-examples.ts).
+		"title-pyro-master",
+		"nameplate-pyro-master",
 	],
 };
 

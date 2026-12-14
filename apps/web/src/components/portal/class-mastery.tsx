@@ -3,7 +3,7 @@
 // Class mastery: a five-rank track per class, each rank one contract done as
 // that class, in order. Ranks show as chevrons under the class emblem, like
 // stripes on a sleeve; Rank V turns the emblem Australium and makes you that
-// class's Master, with the Master title as the final reward.
+// class's Master, with the Master title and nameplate as the final reward.
 
 import type {
 	ClassMasteryDefinition,
@@ -255,7 +255,8 @@ export function MasteryTrack({
 								</em>
 								{index === last ? (
 									<span className="cm-step__title">
-										<small>Final reward</small> {definition.label} Master
+										<small>Final reward</small> {definition.label} Master title
+										and nameplate
 									</span>
 								) : null}
 							</span>
@@ -388,7 +389,7 @@ export function ClassMasteryBoard({
 									) : (
 										<span className="cm-card__done">
 											Every rank done. Final reward: {definition.label} Master
-											title
+											title and nameplate
 										</span>
 									)}
 								</span>

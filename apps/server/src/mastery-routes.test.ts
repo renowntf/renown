@@ -281,7 +281,7 @@ describe("Class mastery", () => {
 		expect(await sync({ contracts: PYRO_ALL.slice(0, 3) })).toEqual([]);
 	});
 
-	test("Rank V is the final reward: the Pyro Master title, put on", async () => {
+	test("Rank V is the final reward: the Pyro Master title and nameplate, put on", async () => {
 		const ranks: number[] = [];
 		let last: SyncAnswer = {};
 		for (let call = 0; call < 6; call += 1) {
@@ -305,6 +305,9 @@ describe("Class mastery", () => {
 			| undefined;
 		expect(wallet?.owned).toContain("title-pyro-master");
 		expect(wallet?.equipped?.title).toBe("title-pyro-master");
+		// The Master nameplate comes with it, and goes on too.
+		expect(wallet?.owned).toContain("nameplate-pyro-master");
+		expect(wallet?.equipped?.nameplate).toBe("nameplate-pyro-master");
 		const merc = await standing(ada.steamId);
 		expect(merc.classMastery.pyro?.rank).toBe(5);
 		expect(merc.masters).toBe(1);
@@ -340,6 +343,8 @@ describe("Class mastery", () => {
 			| undefined;
 		expect(wallet?.owned).toContain("title-pyro-master");
 		expect(wallet?.equipped?.title).toBe("title-own-pick");
+		// The nameplate slot was empty, so the Master nameplate went on.
+		expect(wallet?.equipped?.nameplate).toBe("nameplate-pyro-master");
 	});
 
 	test("a rank struck early is kept, and the ranks below still go in order", async () => {

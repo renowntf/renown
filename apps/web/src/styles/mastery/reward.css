@@ -102,6 +102,29 @@
 	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.2);
 }
 
+/* The nameplate, drawn as it is worn. */
+.cm-reward__plate {
+	flex: none;
+	align-items: center;
+	font-size: 15px;
+}
+
+.cm-reward__plate .cos-name__text {
+	font-size: 1.15em;
+	line-height: 1.2;
+}
+
+.cm-reward:not([data-earned="true"]) .cm-reward__plate {
+	opacity: 0.8;
+	filter: saturate(0.55);
+}
+
+.cm-reward__wear {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
 .cm-reward--grand {
 	background: linear-gradient(#fbf5e3, #f1e7cc);
 	box-shadow:
@@ -123,8 +146,13 @@
 		font-size: 17px;
 	}
 
-	.cm-reward .rn-btn {
+	.cm-reward__wear,
+	.cm-reward > .rn-btn {
 		flex: 1 1 100%;
+	}
+
+	.cm-reward .rn-btn {
+		flex: 1 1 0;
 		justify-content: center;
 	}
 }

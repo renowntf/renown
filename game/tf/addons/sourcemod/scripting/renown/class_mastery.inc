@@ -12,7 +12,8 @@
 // stat check (one game tick's events) finishes at most one rank of a class.
 // The API judges the ranks from the synced progress, one per class per sync,
 // and says once, in a sync answer, which rank a merc reached; this file then
-// pays its XP and announces it. Rank V's title is the final reward.
+// pays its XP and announces it. Rank V's title and nameplate are the final
+// reward.
 // sm_mastery is registered in InitRenownAchievements.
 
 #define RENOWN_MASTERY_XP_CAP 5000
@@ -245,8 +246,8 @@ void ShowRenownMasteryPanel(int client)
     }
     panel.DrawText(" ");
     panel.DrawText("Ranks go in order, I to V");
-    DrawRenownPanelLine(panel, "Final reward: %s Master title", g_RenownMasteryClassNames[classIndex]);
-    panel.DrawText("All nine Masters: Grand Mercenary");
+    DrawRenownPanelLine(panel, "Final reward: %s Master title and nameplate", g_RenownMasteryClassNames[classIndex]);
+    panel.DrawText("All nine Masters: Grand Mercenary title and nameplate");
 #if defined _ripext_included_
     panel.DrawText(" ");
     panel.CurrentKey = RENOWN_MASTERY_PANEL_KEY_SITE;
@@ -378,19 +379,19 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         char key[32];
         FormatEx(key, sizeof(key), "%s:%d", classId, level);
         SetRenownMasteryHeldKey(client, key);
-        // Rank V and Grand Mercenary are the final rewards: a title to wear,
-        // and news for the whole server. Ranks I to IV pay XP only.
+        // Rank V and Grand Mercenary are the final rewards: a title and a
+        // nameplate to wear, and news for the whole server. Ranks I to IV pay XP only.
         bool grand = StrEqual(classId, "grand");
         if (title[0] != '\0' && (level >= RENOWN_MASTERY_RANKS || grand))
         {
-            RenownChat(client, "Final reward: {title}%s{reset} title", title);
+            RenownChat(client, "Final reward: {title}%s{reset} title and nameplate", title);
             if (worn[0] != '\0')
             {
-                RenownChat(client, "Now worn in chat. Change it in the Locker on renown.tf");
+                RenownChat(client, "Title worn in chat. Swap it in the Loadout on renown.tf");
             }
             else
             {
-                RenownChat(client, "Wear it from the Locker on renown.tf");
+                RenownChat(client, "Wear them from the Loadout on renown.tf");
             }
             RenownChatAll("{value}%N{reset} is now a {value}%s{reset}", client, title);
         }

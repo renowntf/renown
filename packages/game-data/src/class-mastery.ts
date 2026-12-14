@@ -48,6 +48,14 @@ export function masterTitleId(classId: string): string {
 /** The cosmetic id of the Grand Mercenary title. */
 export const GRAND_MASTERY_TITLE_ID = "title-grand-mercenary";
 
+/** The cosmetic id of a class's Master nameplate, earned with the title. */
+export function masterPlateId(classId: string): string {
+	return `nameplate-${classId}-master`;
+}
+
+/** The cosmetic id of the Grand Mercenary nameplate. */
+export const GRAND_MASTERY_PLATE_ID = "nameplate-grand-mercenary";
+
 export interface MasteryStep {
 	/** Field to add up instead of counting events, such as "amount". */
 	amountField?: string;
