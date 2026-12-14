@@ -78,6 +78,20 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		label: "Field Respawn",
 		short: "Respawn where you fell",
 	},
+	{
+		description:
+			"Expeditions only. Spell books turn up around the map again, a new one every 75 seconds and up to 4 at a time. Walk over one for a random spell, one cast, then your own spell is back. A purple book holds a rare spell.",
+		id: "spell_drops",
+		label: "Spell Drops",
+		short: "Random spell books on the map",
+	},
+	{
+		description:
+			"Expeditions only. Your spell book always holds a random spell in place of your equipped one, and every cast rolls a new one 3 seconds later. Casts never run out. Your own spells are untouched after the run.",
+		id: "wild_magic",
+		label: "Wild Magic",
+		short: "Endless random spells",
+	},
 	NO_RESPAWN_MODIFIER,
 	...(BOT_MULTIPLIER_ON_SERVER ? botMultiplierModifiers() : []),
 ];

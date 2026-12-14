@@ -34,7 +34,7 @@ describe("Watch page answers", () => {
 	const steamA = "76561198000000041";
 	const steamB = "76561198000000042";
 
-	function merc(uid: number, steamId: string, bot = false) {
+	function merc(uid: number, steamId: string, bot = false, ping?: number) {
 		return {
 			alive: true,
 			bot,
@@ -44,6 +44,7 @@ describe("Watch page answers", () => {
 			damage: 900,
 			healing: 0,
 			name: bot ? "Bot Soldier" : `Merc ${uid}`,
+			...(ping === undefined ? {} : { ping }),
 			...(bot ? {} : { steamId }),
 			support: 0,
 			tankDamage: 0,
@@ -223,10 +224,13 @@ describe("Watch page answers", () => {
 		expect(answer).toEqual({ matches: [], recent: [] });
 	});
 
-	test("one public match for anyone: no contracts, XP, haul or join address, radar 15 seconds late", async () => {
+	test("one public match for anyone: no contracts, XP, haul, ping or join address, radar 15 seconds late", async () => {
 		await postJson(
 			"/api/renown/server-live",
-			report("expeditions-01", [merc(3, steamA), merc(4, steamB)]),
+			report("expeditions-01", [
+				merc(3, steamA, false, 48),
+				merc(4, steamB, false, 212),
+			]),
 			headers
 		);
 		await postJson(
@@ -256,12 +260,18 @@ describe("Watch page answers", () => {
 		expect(match?.contracts).toEqual([]);
 		expect(match?.xpEarned).toBe(0);
 		expect(match?.haul).toBe(0);
-		const players = match?.players as { isYou: boolean; displayName: string }[];
+		const players = match?.players as {
+			displayName: string;
+			isYou: boolean;
+			ping: number | null;
+		}[];
 		expect(players.map((player) => player.displayName)).toEqual([
 			"Merc 3",
 			"Merc 4",
 		]);
 		expect(players.every((player) => !player.isYou)).toBe(true);
+		// A ping tells roughly how far a named merc lives from the server.
+		expect(players.map((player) => player.ping)).toEqual([null, null]);
 		expect(text).not.toContain(steamA);
 		expect(text).not.toContain("203.0.113.10");
 		// The radar is not there before the delay.

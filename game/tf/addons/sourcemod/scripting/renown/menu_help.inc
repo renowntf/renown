@@ -206,6 +206,12 @@ void DrawRenownHelpSpells(Panel panel)
     panel.DrawText("Cast it with TF2's spell key (H by default).");
     DrawRenownPanelLine(panel, "One charge, back %d seconds after you cast.", RoundToFloor(RENOWN_SPELL_RECHARGE));
     panel.DrawText("Spells never hurt you or your team.");
+    panel.DrawText(" ");
+    panel.DrawText("Some Expeditions roll a spell modifier:");
+    panel.DrawText("Spell Drops: books on the map, walk over one");
+    panel.DrawText("for a random spell, one cast.");
+    DrawRenownPanelLine(panel, "Wild Magic: a random spell, a new one %d", RoundToFloor(RENOWN_WILD_MAGIC_REROLL));
+    panel.DrawText("seconds after each cast, and it never runs out.");
 }
 
 #if defined RENOWN_TESTS

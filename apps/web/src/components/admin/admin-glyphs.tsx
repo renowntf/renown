@@ -13,6 +13,7 @@ export type AdminGlyphName =
 	| "rules"
 	| "season"
 	| "servers"
+	| "trace"
 	| "workshop";
 
 const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
@@ -67,6 +68,14 @@ const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
 		<path
 			clipRule="evenodd"
 			d="M3 3.5h18v7H3zm3 2.7v1.6h1.6V6.2zm3.2 0v1.6h1.6V6.2zM3 13.5h18v7H3zm3 2.7v1.6h1.6v-1.6zm3.2 0v1.6h1.6v-1.6z"
+			fillRule="evenodd"
+		/>
+	),
+	// A magnifying glass.
+	trace: (
+		<path
+			clipRule="evenodd"
+			d="M10 2a8 8 0 0 1 6.32 12.9l5.39 5.39-1.42 1.42-5.39-5.39A8 8 0 1 1 10 2zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"
 			fillRule="evenodd"
 		/>
 	),

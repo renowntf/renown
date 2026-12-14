@@ -410,6 +410,7 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         {
             GrantRenownXp(client, xp);
         }
+        RenownTrace("mastery", "client=%d class=%s rank=%d title=%s xp=%d", client, classId, level, title, xp);
         bool grand = StrEqual(classId, "grand");
         SayRenownMasteryRank(client, name, title, level, grand, xp, worn[0] != '\0');
         char key[32];

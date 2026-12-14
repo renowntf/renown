@@ -6,8 +6,9 @@
 // the lobby too, until the match ends; the queue bar shows on every screen
 // but the lobby, whose order sheet already holds the queue. It reads the
 // party, the lobby ticket and the live match the portal already holds
-// (renown-portal.tsx), so it asks the API for nothing of its own. Words:
-// queue-bar-view.ts. Look: styles/shell/queue-bar.css.
+// (renown-portal.tsx), so it asks the API for nothing of its own. The match
+// bar also opens the match's full scoreboard (portal/live-scoreboard.tsx).
+// Words: queue-bar-view.ts. Look: styles/shell/queue-bar.css.
 
 import {
 	findMapById,
@@ -17,6 +18,7 @@ import {
 
 import { findPickEntry, pickGroups } from "../mission-pick";
 import { useClock } from "../playlist-data";
+import { ScoreboardButton } from "../portal/live-scoreboard";
 import type { PartyState } from "../use-party";
 import type { QueueHandle } from "../use-queue";
 import { queueBarView } from "./queue-bar-view";
@@ -126,6 +128,9 @@ export function QueueStatusBar({
 				>
 					{leaving ? "Leaving" : "Leave queue"}
 				</button>
+			) : null}
+			{view.tone === "live" && live ? (
+				<ScoreboardButton className="rn-qbar__score" match={live} />
 			) : null}
 			{/* Read out when the stage changes; the clock stays out of it. */}
 			<span className="sr-only" role="status">

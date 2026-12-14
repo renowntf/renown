@@ -22,6 +22,7 @@ void RetryRenownPlayerState(int client)
 // saved state can still be missing.
 public void OnClientPostAdminCheck(int client)
 {
+    TraceRenownPlayerJoin(client);
     RetryRenownPlayerState(client);
 }
 

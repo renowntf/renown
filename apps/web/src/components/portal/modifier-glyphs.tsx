@@ -98,6 +98,25 @@ export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
 			fillRule="evenodd"
 		/>
 	),
+	// A spell book with a spark cut in its cover, its pages showing below.
+	spell_drops: (
+		<path
+			clipRule="evenodd"
+			d="M6.6 1.8H20v16.6H7.3a1.3 1.3 0 0 0 0 2.6H20v1.8H7.1A3.1 3.1 0 0 1 4 19.7V4.4a2.6 2.6 0 0 1 2.6-2.6zM13 5l1.3 3.4 3.4 1.3-3.4 1.3-1.3 3.4-1.3-3.4-3.4-1.3 3.4-1.3z"
+			fillRule="evenodd"
+		/>
+	),
+	// A die mid-roll, with a spark: a new spell every cast.
+	wild_magic: (
+		<>
+			<path
+				clipRule="evenodd"
+				d="M4.5 6.5h11a2.5 2.5 0 0 1 2.5 2.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 2 20V9a2.5 2.5 0 0 1 2.5-2.5zM6.6 9a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm6.8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM10 12.9a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm-3.4 3.9a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zm6.8 0a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2z"
+				fillRule="evenodd"
+			/>
+			<path d="m19.3 1 .9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z" />
+		</>
+	),
 	// Three rounds: ten times the ammo.
 	x10: (
 		<>

@@ -133,6 +133,7 @@ void RenownQueueClientPutInServer(int client)
     char steamId[32];
     if (GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), false) && FindRenownInbound(steamId) != -1)
     {
+        RenownTrace("queue_join", "client=%d", client);
         StartRenownQueueRun();
     }
     RequestRenownQueueHeartbeat();

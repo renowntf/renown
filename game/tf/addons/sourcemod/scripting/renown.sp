@@ -10,11 +10,9 @@
 #include <tf2>
 #include <tf2_stocks>
 
-// Optional extensions. The plugin still tracks locally when HTTP dependencies
-// are absent; the server-config and sync adapters activate when installed.
-// SourceMod's core include defines these macros globally, so clear them before
-// loading optional integrations or the plugin will refuse to load without each
-// missing extension/plugin.
+// Optional extensions: without the HTTP ones the plugin tracks locally. The
+// core include requires every extension and plugin by default, so clear that
+// first or the plugin will not load without each one.
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
 #tryinclude <ripext>
@@ -62,8 +60,9 @@
 #include "renown/leaderboards.inc"
 #include "renown/tf_loadout.inc"
 #include "renown/heartbeat.inc"
-// !version: the Renown and AOT builds this server runs (version.inc).
+// !version (version.inc); game events, error log lines and !report (trace.inc).
 #include "renown/version.inc"
+#include "renown/trace.inc"
 #include "renown/auto_update.inc"
 #include "renown/sync.inc"
 #include "renown/sync_payload.inc"
@@ -139,8 +138,7 @@
 #include "renown/exp.inc"
 // Gauntlet: the squad's roguelike run on the Expedition engine.
 #include "renown/gauntlet.inc"
-// A merc who drops out keeps their seat for a while, then it opens for the
-// queue; queued mercs on their way hold the last ready-up.
+// A merc who drops out keeps their seat a while; queued mercs hold the last ready-up.
 #include "renown/shorthanded.inc"
 #include "renown/inbound.inc"
 // A mission the queue started, and the server's ready so nobody presses F4.
@@ -148,8 +146,7 @@
 #include "renown/auto_ready.inc"
 // Robot heads: drops, pick-ups and each merc's sack.
 #include "renown/heads.inc"
-// Unit tests, in a test build only (spcomp ... RENOWN_TESTS=1). See
-// tools/plugin-test.ts.
+// Unit tests, in a test build only (RENOWN_TESTS=1, tools/plugin-test.ts).
 #if defined RENOWN_TESTS
 #include "renown/tests.inc"
 #include "renown/charge_tests.inc"
@@ -238,6 +235,7 @@ public void OnPluginStart()
     InitRenownLastRobots();
     InitRenownVersion();
     InitRenownAutoUpdate();
+    InitRenownTrace();
 #if defined RENOWN_TESTS
     InitRenownTests();
     InitRenownInvasionTests();
@@ -274,6 +272,7 @@ public void OnMapStart()
     CreateRenownTimers();
     RenownRadarMapStart();
     RenownMapStart();
+    RenownTraceMapStart();
     RenownInvasionMapStart();
     RenownRobotsMapStart();
     RenownPlaylistMapStart();
@@ -302,6 +301,7 @@ public void OnMapEnd()
     StopTeamObjectives();
     StopRenownVppAdsTimer();
     RenownPlaylistMapEnd();
+    RenownTraceMapEnd();
     // Map-change timers die here, so drop anything they were going to show.
     for (int client = 1; client <= MaxClients; client++)
     {
