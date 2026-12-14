@@ -154,7 +154,7 @@ describe("walk-in coverage", () => {
 	test("busy servers and servers promised to players never move", () => {
 		const heartbeats = [
 			server("players-01", "missions", { players: 2 }),
-			server("run-01", "blitz", { runInProgress: true }),
+			server("run-01", "blitz", { players: 1, runInProgress: true }),
 			server("crew-01", "elite", {
 				crewHeld: ["76561198000000001"],
 				crewHeldUntil: new Date(NOW + 60_000),
@@ -170,6 +170,19 @@ describe("walk-in coverage", () => {
 			NOW
 		);
 		expect(moves.size).toBe(0);
+	});
+
+	test("an empty server whose plugin says a run is set up still moves", () => {
+		// Every empty server reports runInProgress: the plugin sets a run up
+		// as soon as a map loads.
+		const moves = walkInMoves(
+			pool([
+				server("missions-01", "missions", { runInProgress: true }),
+				server("missions-02", "missions", { runInProgress: true }),
+			]),
+			NOW
+		);
+		expect(moves.size).toBeGreaterThan(0);
 	});
 
 	test("the last server of a walk-in type stays", () => {
