@@ -7,6 +7,7 @@ import type {
 	StoredServerProgress,
 } from "./domain";
 import { orDefault } from "./lib/or-default";
+import { liveServerType } from "./server-pool";
 import { Database } from "./services/database";
 import { readSummaries } from "./steam-friends";
 
@@ -41,6 +42,8 @@ function serverOfHeartbeat(
 		pingUrl: heartbeat.pingUrl ?? null,
 		robotsAtOnce: heartbeat.robotsAtOnce ?? null,
 		threat: heartbeat.threat ?? null,
+		// What it runs now, as the pool moved it (server-pool.ts).
+		serverType: liveServerType(heartbeat),
 		status: heartbeat.status,
 		...(isPlaylistId(heartbeat.playlistId)
 			? { playlistId: heartbeat.playlistId }

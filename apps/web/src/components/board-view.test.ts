@@ -16,6 +16,7 @@ import {
 	sortRows,
 } from "./board-view";
 import { missionClears } from "./mission-progress";
+import { serverPlaylistId } from "./playlist-data";
 
 // Example data only: a fixed day of the schedule and made-up servers.
 const NOW = new Date("2026-11-30T10:30:00.000Z");
@@ -84,6 +85,38 @@ describe("the mission board", () => {
 			filterRows(rows, { live: true, mode: "missions", todo: false })
 		).toHaveLength(1);
 		expect(sortRows(rows, "busiest")[0]?.entry.id).toBe(first.id);
+	});
+
+	test("a server the pool runs as Attack on Teufort counts on no playlist", () => {
+		const missions = PLAYLISTS.find(
+			(state) => state.playlist.id === "missions"
+		);
+		const [first] = missions?.current.entries ?? [];
+		if (!first) {
+			throw new Error("the example day has no mission");
+		}
+		const aot: ActivityServer = {
+			...server(undefined, first.mapId, 5),
+			id: "pool-aot",
+			mode: "aot",
+			serverType: "aot",
+		};
+		expect(serverPlaylistId(aot)).toBeNull();
+		// An older API sends no type: AOT mode is still no playlist.
+		expect(serverPlaylistId({ ...aot, serverType: undefined })).toBeNull();
+		// What the pool runs it as wins over the playlist it reported before.
+		expect(
+			serverPlaylistId({
+				...server("missions", "x", 0),
+				serverType: "gauntlet",
+			})
+		).toBe("gauntlet");
+		const rows = boardRows(
+			PLAYLISTS,
+			[server("missions", first.mapId, 2), aot],
+			new Set()
+		);
+		expect(rows.find((row) => row.entry.id === first.id)?.mercs).toBe(2);
 	});
 
 	test("filters by mode and by what is left to clear", () => {

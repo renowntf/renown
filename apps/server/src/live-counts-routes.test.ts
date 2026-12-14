@@ -86,6 +86,29 @@ describe("Live counts", () => {
 		expect(await counts()).toMatchObject({ playing: 0, servers: [] });
 	});
 
+	test("a server the pool moves to Attack on Teufort counts as AOT, then Missions again", async () => {
+		await heartbeat({ players: 2 });
+		expect((await counts()).servers[0]?.playlistId).toBe("missions");
+		// Empty, the pool moves it to AOT: its next heartbeat says so.
+		advance(30_000);
+		await heartbeat({
+			map: "ctf_2fort",
+			mode: "aot",
+			playlistId: undefined,
+			players: 3,
+			sequence: 2,
+			serverType: "aot",
+			slots: 64,
+		});
+		const onAot = await counts();
+		expect(onAot.playing).toBe(3);
+		expect(onAot.servers.map((server) => server.playlistId)).toEqual(["aot"]);
+		// Back on Missions when the pool moves it again.
+		advance(30_000);
+		await heartbeat({ players: 0, sequence: 3 });
+		expect((await counts()).servers[0]?.playlistId).toBe("missions");
+	});
+
 	test("the counts carry a server's name and numbers, never its address", async () => {
 		await heartbeat({ connectAddress: "203.0.113.20:27015", players: 2 });
 		const raw = await (await request("/api/renown/live-counts")).text();

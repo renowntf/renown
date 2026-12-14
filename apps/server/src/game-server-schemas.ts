@@ -69,6 +69,9 @@ export const serverHeartbeatSchema = z
 		// The builds it runs (renown/version.inc), for the staff list of
 		// server builds. Optional: an older or a local plugin sends none.
 		aotCommit: commitSchema.optional(),
+		// It has the AOT build and an AOT map, so the pool may move it to AOT.
+		// Optional: an older plugin sends none, and is never moved to AOT.
+		aotReady: z.boolean().optional(),
 		aotVersion: z
 			.string()
 			.regex(/^[0-9A-Za-z.+-]{1,32}$/)
@@ -114,6 +117,14 @@ export const serverHeartbeatSchema = z
 		runInProgress: z.boolean().optional(),
 		sequence: z.number().int().nonnegative(),
 		serverId: shortIdSchema,
+		// "aot" when the server runs Attack on Teufort off every playlist and
+		// takes queue orders (game-data server-types.ts). Optional: an older
+		// plugin sends none, and its AOT server stays out of the pool.
+		serverType: z.literal("aot").optional(),
+		// The player slots it launched with (maxplayers), so the queue never
+		// orders it into a type that needs more. Optional: an older plugin
+		// sends none.
+		slots: z.number().int().min(1).max(255).optional(),
 		status: z.enum(["live", "starting", "quiet"]),
 		syncedAt: z.iso.datetime(),
 		threat: z.number().int().min(1).max(100_000).optional(),

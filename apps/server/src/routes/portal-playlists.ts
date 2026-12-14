@@ -1,4 +1,5 @@
 import {
+	AOT_SERVER_TYPE,
 	getPlaylistNextMap,
 	getPlaylistStates,
 	isPlaylistId,
@@ -9,7 +10,7 @@ import type { Hono } from "hono";
 
 import { type AppEnv, decode, refuse, route } from "../http";
 import { playlistServerQuerySchema } from "../schemas";
-import { applyServerOrder } from "../server-orders";
+import { applyServerOrder, walkInSwitch } from "../server-orders";
 import { GameServers } from "../services/game-servers";
 import { readRenownConfig } from "../store";
 import { PUBLIC_BRIEF } from "./portal-headers";
@@ -43,7 +44,10 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 	// sync token also gets the mission the queue ordered from it: until it
 	// runs that mission, its map counts as out of the window and the ordered
 	// mission is what comes next, so an empty server loads it at once. An
-	// order for another playlist sends `switchPlaylist` instead.
+	// order for another playlist sends `switchPlaylist` instead, and so does
+	// the walk-in rule for an empty server with no order (server-pool.ts).
+	// A server on Attack on Teufort, off every playlist, asks as "aot" and
+	// hears only `switchPlaylist`.
 	app.get(
 		"/api/renown/playlists/:playlistId/server",
 		route(
@@ -55,6 +59,32 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid playlist server query"
 				);
+				const serverId = c.req.query("serverId") ?? "";
+				const gameServers = yield* GameServers;
+				const trusted =
+					gameServers.isKnown(serverId) &&
+					gameServers.authorizes(c.req.header("authorization"));
+				if (playlistId === AOT_SERVER_TYPE) {
+					// A failed read leaves the server where it is.
+					const ordered = trusted
+						? yield* applyServerOrder(
+								serverId,
+								AOT_SERVER_TYPE,
+								[],
+								undefined
+							).pipe(Effect.orElseSucceed(() => undefined))
+						: undefined;
+					const switchTo =
+						ordered?.switchTo ??
+						(trusted && !ordered
+							? yield* walkInSwitch(serverId, AOT_SERVER_TYPE).pipe(
+									Effect.orElseSucceed(() => undefined)
+								)
+							: undefined);
+					return c.json({ playlistId, switchPlaylist: switchTo ?? null }, 200, {
+						"Cache-Control": "no-store",
+					});
+				}
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				if (!isPlaylistId(playlistId)) {
@@ -83,18 +113,22 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 					},
 					config
 				);
-				const serverId = c.req.query("serverId") ?? "";
-				const gameServers = yield* GameServers;
 				// A failed read of the order leaves the usual rotation.
-				const ordered =
-					gameServers.isKnown(serverId) &&
-					gameServers.authorizes(c.req.header("authorization"))
-						? yield* applyServerOrder(
-								serverId,
-								playlistId,
-								entries,
-								current
-							).pipe(Effect.orElseSucceed(() => undefined))
+				const ordered = trusted
+					? yield* applyServerOrder(
+							serverId,
+							playlistId,
+							entries,
+							current
+						).pipe(Effect.orElseSucceed(() => undefined))
+					: undefined;
+				// With no order, an empty server may be moved to a walk-in type
+				// that has no server.
+				const walkIn =
+					trusted && !ordered
+						? yield* walkInSwitch(serverId, playlistId).pipe(
+								Effect.orElseSucceed(() => undefined)
+							)
 						: undefined;
 				const next = ordered?.next
 					? { ...scheduled, entry: ordered.next }
@@ -122,8 +156,9 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 						playlistId,
 						popfile: current?.popfile ?? null,
 						// Set when the queue took this empty server over for
-						// another playlist: the server switches to it.
-						switchPlaylist: ordered?.switchTo ?? null,
+						// another type, or the walk-in rule moves it: the
+						// server switches to it ("aot": Attack on Teufort).
+						switchPlaylist: ordered?.switchTo ?? walkIn ?? null,
 						startWave: current?.startWave ?? 1,
 						title: current?.title ?? null,
 						windowEndsAt: state.current.endsAt,

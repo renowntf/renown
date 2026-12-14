@@ -91,6 +91,7 @@ export const activityResponseSchema = z
 					players: z.number(),
 					playlistId: z.string().optional(),
 					robotsAtOnce: z.number().nullable().optional(),
+					serverType: z.string().optional(),
 					status: z.enum(["live", "starting", "quiet"]),
 					threat: z.number().nullable().optional(),
 				})

@@ -2,6 +2,7 @@
 
 import type { GameModeId } from "./modes";
 import type { PlaylistId } from "./playlist-ids";
+import type { ServerTypeId } from "./server-types";
 
 export interface ActivityServer {
 	connectAddress: string | null;
@@ -26,6 +27,11 @@ export interface ActivityServer {
 	playlistId?: PlaylistId;
 	/** Expeditions: robots at once right now. Missing elsewhere. */
 	robotsAtOnce?: number | null;
+	/**
+	 * What the server runs now, as the pool moved it: a playlist, or "aot"
+	 * for Attack on Teufort (server-types.ts). Missing from an older API.
+	 */
+	serverType?: ServerTypeId;
 	status: "live" | "starting" | "quiet";
 	/** Expeditions: the server's threat (expeditions.ts). Missing elsewhere. */
 	threat?: number | null;

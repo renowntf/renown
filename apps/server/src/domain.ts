@@ -140,6 +140,18 @@ export type StoredServerHeartbeat = {
 	runInProgress?: boolean | null;
 	sequence: number;
 	serverId: string;
+	/**
+	 * "aot" for a server on Attack on Teufort that takes queue orders
+	 * (game-data server-types.ts). Missing: its playlist says.
+	 */
+	serverType?: "aot" | null;
+	/** The player slots it launched with. Missing from an older plugin. */
+	slots?: number | null;
+	/**
+	 * It has the AOT build and an AOT map installed, so the pool may move it
+	 * to AOT (server-pool.ts). Missing from an older plugin: it may not.
+	 */
+	aotReady?: boolean | null;
 	status: "live" | "starting" | "quiet";
 	syncedAt: Date;
 	/** Expeditions: the server's threat. Missing from other modes. */
@@ -393,10 +405,10 @@ export function publicRunSession(
 		mapId: typeof row.map === "string" ? row.map : "unknown",
 		mission: typeof row.missionId === "string" ? row.missionId : "run",
 		mode: isLeaderboardMode(row.mode) ? row.mode : "rift",
+		scoreboard: parseRunScoreboard(row.scoreboard),
 		serverLabel:
 			typeof row.serverId === "string" ? row.serverId : "Renown server",
 		stars: typeof row.stars === "number" ? row.stars : 0,
-		scoreboard: parseRunScoreboard(row.scoreboard),
 		stats: storedRunStats(row.stats),
 		wave: typeof row.wave === "number" ? row.wave : 0,
 		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
