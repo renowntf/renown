@@ -23,14 +23,25 @@ public Action CommandRenownTimerHud(int client, int args)
     return Plugin_Handled;
 }
 
-// The records pages on the site, in the game's web window, with the link in
-// chat for anyone whose HTML window is off (Records > On renown.tf).
+// The records pages on the site, in the game's web window and signed in
+// (motd.inc), with the link in chat for anyone whose HTML window is off
+// (Records > On renown.tf).
 void OpenRenownRecordsSite(int client)
 {
-    char web[256], link[256], page[288];
+    char web[256], link[256];
     GetRenownPortalUrl(web, sizeof(web));
-    FormatEx(page, sizeof(page), "%s/records", web);
-    ShowRenownMotd(client, page);
+#if defined _ripext_included_
+    if (IsRenownMercInServer(client))
+    {
+        RequestRenownRecordsMOTD(client);
+    }
+    else
+    {
+        ShowRenownPublicRecords(client);
+    }
+#else
+    ShowRenownPublicRecords(client);
+#endif
     FormatRenownAdvertLink(web, link, sizeof(link));
     RenownChat(client, "If nothing opens, go to {cmd}%s/records{reset}", link);
 }

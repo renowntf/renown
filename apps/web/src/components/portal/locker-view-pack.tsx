@@ -13,12 +13,16 @@ import {
 	QUALITY_INK,
 	QUALITY_WORDS,
 } from "../cosmetics/types";
+import { NewMark } from "../shell/new-mark";
+import { useMarks } from "../shell/new-marks";
+import { newMarkProps } from "../shell/new-marks-touch";
 import { SkelLines } from "../skeleton-bars";
 import { isSoundId } from "../sound";
 import { BarAmount } from "../tf-backpack-art";
 import { ItemArt, Padlock } from "./locker-view-art";
 import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
+import { cosmeticThing } from "./new-things";
 import { CLASS_ICON_URLS } from "./shared";
 import { openStore } from "./store-nav";
 
@@ -52,6 +56,7 @@ export function LockerPack({
 		setHatFilter,
 		setHoveredId,
 	} = locker;
+	const marks = useMarks().fresh;
 	return (
 		<>
 			{hasClassFilter(kind) ? (
@@ -133,6 +138,11 @@ export function LockerPack({
 						>
 							{items.map((item) => {
 								const mine = authenticated ? has(item) : false;
+								// Came since the merc last looked: the game's "!".
+								const fresh =
+									mode === "locker" &&
+									mine &&
+									marks.has(cosmeticThing(item.id));
 								const on = isWorn(equipped, item);
 								const isSelected = item.id === selected?.id;
 								const price = priceOf(item);
@@ -169,7 +179,9 @@ export function LockerPack({
 											}
 											tabIndex={isSelected ? 0 : -1}
 											type="button"
+											{...newMarkProps(fresh, cosmeticThing(item.id))}
 										>
+											{fresh ? <NewMark thing /> : null}
 											<ItemArt item={item} />
 											<span className="lk-cell__name">{item.name}</span>
 											{mode === "shop" ? (

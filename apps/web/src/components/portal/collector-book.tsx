@@ -10,6 +10,8 @@ import type { PortalSnapshot } from "@renown/game-data";
 import { collectorLevel } from "@renown/game-data";
 import { useState } from "react";
 
+import { NewMark } from "../shell/new-mark";
+import { useMarks } from "../shell/new-marks";
 import type { RobotLogMap } from "../use-robot-log";
 import { ItemArt } from "./collector-book-art";
 import { useBookChapters } from "./collector-book-cosmetics";
@@ -31,6 +33,7 @@ import type {
 	CollectorBookData,
 	TokenInventory,
 } from "./collector-book-types";
+import { bookThing } from "./new-things";
 import { RobotDossier, type RobotFile } from "./robot-dossier";
 import { Meter } from "./shared";
 import { useSlotTip } from "./slot-tip";
@@ -101,6 +104,12 @@ export function CollectorBook({
 	seasonName: string;
 }) {
 	const chapters = useBookChapters(book, authenticated);
+	// What came since the player last looked wears the game's "!": the item,
+	// its set, its chapter tab (shell/new-marks.ts).
+	const { fresh } = useMarks();
+	const holdsNew = (list: readonly BookItem[]) =>
+		fresh.size > 0 &&
+		list.some((item) => item.owned && fresh.has(bookThing(item.id)));
 
 	// Only chapters with items (printedChapters); the cosmetics chapters
 	// (Hats, Paints, Unusuals) join once the Mann Co. Catalog lists items.
@@ -144,11 +153,13 @@ export function CollectorBook({
 		list.map((item) => (
 			<Mount
 				caption={caption}
+				fresh={item.owned && fresh.has(bookThing(item.id))}
 				item={item}
 				key={item.id}
 				onHide={hide}
 				onOpen={(entry) => entry.robot && setFile(entry.robot)}
 				onShow={show}
+				thing={bookThing(item.id)}
 				tipId={tip?.id ?? null}
 			/>
 		));
@@ -185,6 +196,7 @@ export function CollectorBook({
 								<i>
 									{countOwned(all)}/{all.length}
 								</i>
+								{holdsNew(all) ? <NewMark className="rn-new--section" /> : null}
 							</button>
 						);
 					})}
@@ -265,7 +277,7 @@ export function CollectorBook({
 						{chapter ? (
 							<>
 								{chapter.sets.map((set) => (
-									<SetBlock key={set.id} set={set}>
+									<SetBlock fresh={holdsNew(set.items)} key={set.id} set={set}>
 										{set.columns ? (
 											<div className="cb-columns">
 												{set.columns.map((column) => (
