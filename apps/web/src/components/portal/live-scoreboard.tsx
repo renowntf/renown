@@ -153,6 +153,7 @@ export function ScoreboardButton({
 				Scoreboard
 			</button>
 			{/* biome-ignore lint/a11y/useKeyWithClickEvents: Esc closes the native dialog; the click is the backdrop's */}
+			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: the native dialog's backdrop click closes it; Esc and the Close button do the same */}
 			<dialog
 				aria-labelledby={titleId}
 				className="lsb"
