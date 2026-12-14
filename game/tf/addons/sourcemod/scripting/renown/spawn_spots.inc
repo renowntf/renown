@@ -50,8 +50,7 @@ enum RenownSpotSource
 // Nav places: [x, y, z, width], read on first need for each map.
 ArrayList g_RenownNavPlaces;
 bool g_RenownNavPlacesLoaded;
-// The walk network (nav_network.inc), read with the nav places; null when
-// there is none to check against.
+// The walk network (nav_network.inc), read with the nav places; null if none.
 ArrayList g_RenownNavNetwork;
 
 // Map start: the places are read again for the new map, on first need.
@@ -71,8 +70,8 @@ ArrayList GetRenownNavPlaces()
     return g_RenownNavPlaces;
 }
 
-// Reads the nav mesh and keeps every area a merc or robot could stand on. A
-// map without a .nav file keeps no places: every user has its fallback.
+// Reads the nav mesh TF2 reads (a Workshop map's is maps/workshop/<name>.ugc<id>.nav)
+// and keeps every area a merc or robot could stand on; with no .nav, users fall back.
 void LoadRenownNavPlaces()
 {
     g_RenownNavPlacesLoaded = true;
@@ -80,8 +79,9 @@ void LoadRenownNavPlaces()
     delete g_RenownNavNetwork;
     g_RenownNavPlaces = new ArrayList(4);
     ArrayList areas, links;
-    char reason[192];
-    if (!LoadNavFileAreas(g_CurrentMap, areas, links, reason, sizeof(reason)))
+    char reason[192], navMap[PLATFORM_MAX_PATH];
+    GetCurrentMap(navMap, sizeof(navMap));
+    if (!LoadNavFileAreas(navMap, areas, links, reason, sizeof(reason)))
     {
         LogMessage("Renown spawn spots on %s use the nav cache and player positions: %s", g_CurrentMap, reason);
         return;
