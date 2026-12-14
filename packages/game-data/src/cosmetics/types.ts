@@ -97,7 +97,9 @@ export type CosmeticEarnRule =
 	| { type: "event"; event: "scream-fortress" | "smissmas" | "launch" }
 	| { type: "pass"; pass: string; level?: number }
 	| { type: "leaderboard"; scope: "season"; top: number }
-	| { type: "feat"; feat: string };
+	| { type: "feat"; feat: string }
+	/** A linked GitHub account with commits in the renowntf org. */
+	| { type: "contributor" };
 
 /** The rule types the API grants on its own. */
 export const AUTO_GRANTED_RULES: ReadonlySet<CosmeticEarnRule["type"]> =

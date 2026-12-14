@@ -45,6 +45,11 @@ import { ensureContractRotationIndexes } from "./contract-rotation-store";
 import { ensureCountryIndexes } from "./country-store";
 import { ensureDailyDutyIndexes } from "./daily-duty-store";
 import { ensureDiscordIndexes } from "./discord/link-store";
+import {
+	ensureAccountLinkIndexes,
+	settleAllLinks,
+	syncContributors,
+} from "./github/account-links-store";
 import type { ErrorAnswer } from "./errors";
 import { closeAllStreams } from "./events/streams";
 import {
@@ -58,9 +63,11 @@ import {
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ownSiteChangesOnly } from "./own-site";
+import { Database } from "./services/database";
 import { ensureRecruitIndexes } from "./recruit-drive";
 import { ensureRobotLogIndexes } from "./robot-log-store";
 import { ensureRotationClearIndexes } from "./rotation-clear-store";
+import { linkReader, registerAccountLinkRoutes } from "./routes/account-links";
 import { registerAchievementRoutes } from "./routes/achievements";
 import { registerAdminRoutes } from "./routes/admin";
 import { registerBirthdayRoutes } from "./routes/birthday";
@@ -249,6 +256,7 @@ registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);
 registerDiscordLinkRoutes(app);
+registerAccountLinkRoutes(app);
 registerStatusRoutes(app);
 
 app.post(
@@ -330,6 +338,7 @@ const STARTUP_INDEXES = [
 	ensureChatIndexes,
 	ensureChatModerationIndexes,
 	ensureDiscordIndexes,
+	ensureAccountLinkIndexes,
 	ensureBarIndexes,
 	ensureAccountIndexes,
 ] as const;
@@ -366,6 +375,26 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	if (!(await runtime.runPromise(migrateBarsAtStart))) {
 		runtime.runFork(retryBarsMigration());
 	}
+	// Linked GitHub accounts: every 6 hours the Contributor badge follows
+	// GitHub's contributors of the renowntf org, and links nobody came back
+	// for are kept (github/account-links-store.ts). A failed read changes
+	// nothing; the next round tries again.
+	runtime.runFork(
+		Effect.forever(
+			Database.use((database) =>
+				database.run(async (db) => {
+					const now = Date.now();
+					await settleAllLinks(db, linkReader(), now);
+					await syncContributors(db, linkReader(), now);
+				})
+			).pipe(
+				Effect.catchCause((cause) =>
+					Effect.logWarning("The GitHub contributor check failed", cause)
+				),
+				Effect.andThen(Effect.sleep("6 hours"))
+			)
+		)
+	);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

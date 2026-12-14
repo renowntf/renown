@@ -355,6 +355,46 @@
 	text-transform: uppercase;
 }
 
+.rc-contributor .rc-contributor__medal {
+	flex: none;
+	width: 46px;
+	height: 46px;
+}
+
+/* The merc's linked GitHub and Discord names */
+.rc-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 10px 0 0;
+	font-size: 14px;
+	font-weight: 700;
+	color: inherit;
+}
+
+.rc-links a,
+.rc-links span {
+	display: inline-flex;
+	gap: 6px;
+	align-items: baseline;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.rc-links a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.rc-links small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--rn-muted, #b8ad99);
+	text-transform: uppercase;
+}
+
 .rc-service small {
 	font-family: var(--rn-label);
 	font-size: 13px;

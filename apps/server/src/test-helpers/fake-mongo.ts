@@ -14,6 +14,7 @@ export type FakeMongoCollection = {
 	countDocuments(filter: FakeMongoFilter): Promise<number>;
 	createIndex(..._args: unknown[]): Promise<string>;
 	deleteOne(filter: FakeMongoFilter): Promise<{ deletedCount: number }>;
+	deleteMany(filter: FakeMongoFilter): Promise<{ deletedCount: number }>;
 	/** The different values of one field among the matching documents. */
 	distinct(key: string, filter?: FakeMongoFilter): Promise<unknown[]>;
 	estimatedDocumentCount(): Promise<number>;
@@ -233,6 +234,26 @@ function addToSetFields(
 	}
 }
 
+/** $pull of one plain value from an array field. */
+function pullFields(
+	document: FakeMongoDocument,
+	fields: Record<string, unknown> | undefined
+): void {
+	if (!fields) {
+		return;
+	}
+	for (const [key, value] of Object.entries(fields)) {
+		const current = readPath(document, key);
+		if (Array.isArray(current)) {
+			writePath(
+				document,
+				key,
+				current.filter((entry) => !sameValue(entry, value))
+			);
+		}
+	}
+}
+
 function createCursor(
 	source: readonly FakeMongoDocument[],
 	filter: FakeMongoFilter
@@ -317,6 +338,17 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 			}
 			documents.splice(index, 1);
 			return { deletedCount: 1 };
+		},
+		deleteMany: async (filter) => {
+			let deletedCount = 0;
+			for (let index = documents.length - 1; index >= 0; index--) {
+				const document = documents[index];
+				if (document && matches(document, filter)) {
+					documents.splice(index, 1);
+					deletedCount++;
+				}
+			}
+			return { deletedCount };
 		},
 		distinct: async (key, filter = {}) => {
 			const values: unknown[] = [];
@@ -419,6 +451,7 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 			}
 			incrementFields(target, readRecord(update, "$inc"));
 			addToSetFields(target, readRecord(update, "$addToSet"));
+			pullFields(target, readRecord(update, "$pull"));
 			return {
 				matchedCount: shouldInsert ? 0 : 1,
 				modifiedCount: 1,

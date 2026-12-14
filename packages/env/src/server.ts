@@ -27,11 +27,23 @@ export const env = createEnv({
 			.string()
 			.regex(/^[0-9a-fA-F]{64}$/)
 			.optional(),
+		// Linking Discord to an account on the account page (OAuth, with
+		// DISCORD_APPLICATION_ID as the client id). Unset: only the bot's /link
+		// links Discord. The callback is RENOWN_WEB_URL/api/auth/callback/discord.
+		DISCORD_CLIENT_SECRET: z.string().min(16).optional(),
 		// Mail through A Major's useSend (@renown/emails/send). Without a key or
 		// a sender nothing is sent: each mail logs one redacted line instead.
 		// The key is a sending key for one domain, so EMAIL_FROM must stay on
 		// renown.tf ("Renown <no-reply@renown.tf>"); any other domain gets 403.
 		EMAIL_FROM: z.string().min(3).optional(),
+		// Linking GitHub to an account (the renowntf org's OAuth app), for the
+		// Contributor badge. Without the secret the Link GitHub button is not
+		// shown. The callback is RENOWN_WEB_URL/api/auth/callback/github.
+		GITHUB_CLIENT_ID: z.string().min(8).default("Ov23ligyjr6JUDFK4YC0"),
+		GITHUB_CLIENT_SECRET: z.string().min(16).optional(),
+		// A read-only GitHub token for the contributor check. Optional: public
+		// reads work without it, at GitHub's lower rate limit.
+		GITHUB_TOKEN: z.string().min(16).optional(),
 		// Where replies go, "support@titan.tf". Optional.
 		EMAIL_REPLY_TO: z.email().optional(),
 		NODE_ENV: z

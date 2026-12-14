@@ -15,6 +15,7 @@ import {
 } from "./bar-store";
 import { REWARD_GRANTS } from "./birthday-store";
 import { COLLECTOR_MILESTONES_COLLECTION } from "./collector-store";
+import { isContributor } from "./github/account-links-store";
 import type { StoredServerProgress } from "./domain";
 import { isRecord, whole } from "./lib/stored-values";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
@@ -171,6 +172,10 @@ class EarnFacts {
 		);
 	}
 
+	contributor(): Promise<boolean> {
+		return this.once("contributor", () => isContributor(this.db, this.steamId));
+	}
+
 	async playedSeason(seasonNumber: number): Promise<boolean> {
 		return (await this.progress()).some(
 			(row) => (row.seasonNumber ?? 0) === seasonNumber
@@ -229,6 +234,8 @@ async function ruleMet(
 			return facts.missionClear(rule.stars, rule.playlist);
 		case "playedSeason":
 			return facts.playedSeason(rule.seasonNumber);
+		case "contributor":
+			return facts.contributor();
 		case "anyOf":
 			for (const inner of rule.rules) {
 				if (await ruleMet(inner, facts)) {
