@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { type ComponentProps, useCallback, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { useBackCloses, usePhone } from "@/lib/back-closes";
 import { useKeyboardRoom } from "@/lib/keyboard-room";
 
 import { roundButton } from "./round-button";
@@ -93,6 +94,7 @@ export function AISearchPanel() {
 	}, [open]);
 	useHotKey();
 	useKeyboardRoom(open);
+	useBackCloses(usePhone() && open, closePanel);
 
 	if (open && !actualOpen) {
 		setActualOpen(open);

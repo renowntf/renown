@@ -14,6 +14,7 @@ import {
 	type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
 
+import { useBackCloses, usePhone } from "@/lib/back-closes";
 import { useKeyboardRoom } from "@/lib/keyboard-room";
 
 // The same search Fumadocs opens by default (the index at /api/search), with
@@ -24,6 +25,8 @@ const client = fetchClient({ api: "/api/search" });
 export default function DocsSearch(props: SharedProps) {
 	const { search, setSearch, query } = useDocsSearch({ client });
 	useKeyboardRoom(props.open);
+	// On a phone, Back closes the search drawer and the page stays.
+	useBackCloses(usePhone() && props.open, () => props.onOpenChange(false));
 
 	return (
 		<SearchDialog

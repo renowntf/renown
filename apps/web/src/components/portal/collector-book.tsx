@@ -8,6 +8,7 @@
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { collectorLevel } from "@renown/game-data";
+import { useBackState } from "@renown/ui/hooks/use-back";
 import { useState } from "react";
 
 import { NewMark } from "../shell/new-mark";
@@ -114,7 +115,10 @@ export function CollectorBook({
 	// Only chapters with items (printedChapters); the cosmetics chapters
 	// (Hats, Paints, Unusuals) join once the Mann Co. Catalog lists items.
 	const tabs = chapters.map((entry) => entry.id);
-	const [asked, setChapterId] = useState(tabs[0] ?? "medals");
+	const [asked, setChapterId] = useBackState<string>(
+		"book:chapter",
+		tabs[0] ?? "medals"
+	);
 	const chapterId = tabs.includes(asked) ? asked : (tabs[0] ?? asked);
 	const [turn, setTurn] = useState<"back" | "next">("next");
 	const tips = useSlotTip(250);

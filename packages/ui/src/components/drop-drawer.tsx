@@ -16,6 +16,7 @@ import {
 	DrawerFrame,
 	useOverlayLook,
 } from "@renown/ui/components/drawer-frame";
+import { useBackCloses } from "@renown/ui/hooks/use-back";
 import { useMediaQuery } from "@renown/ui/hooks/use-media-query";
 import { cn } from "@renown/ui/lib/utils";
 import {
@@ -73,19 +74,28 @@ function DropDrawer({
 	const phone = useMediaQuery(query);
 	const [path, setPath] = useState<string[]>([]);
 	const [host, setHost] = useState<HTMLElement | null>(null);
+	// The drawer's open state is held here when the owner leaves it to the
+	// trigger, so Back can close it.
+	const [shown, setShown] = useState(false);
+	const isOpen = open ?? shown;
+	const change = (next: boolean) => {
+		setShown(next);
+		onOpenChange?.(next);
+	};
+	useBackCloses(phone && isOpen, () => change(false));
 	if (phone) {
 		return (
 			<Mode.Provider value="drawer">
 				<PagesContext.Provider value={{ host, path, setHost, setPath }}>
 					{/* Shut, the drawer goes back to its first page. */}
 					<Drawer.Root
-						onOpenChange={onOpenChange}
-						onOpenChangeComplete={(isOpen) => {
-							if (!isOpen) {
+						onOpenChange={change}
+						onOpenChangeComplete={(nowOpen) => {
+							if (!nowOpen) {
 								setPath([]);
 							}
 						}}
-						open={open}
+						open={isOpen}
 						swipeDirection="down"
 					>
 						{children}

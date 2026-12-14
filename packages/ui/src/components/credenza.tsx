@@ -17,6 +17,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Drawer } from "@base-ui/react/drawer";
 import { DrawerFrame } from "@renown/ui/components/drawer-frame";
+import { useBackCloses } from "@renown/ui/hooks/use-back";
 import { useMediaQuery } from "@renown/ui/hooks/use-media-query";
 import { cn } from "@renown/ui/lib/utils";
 import {
@@ -183,6 +184,8 @@ function Credenza({
 }) {
 	const mode = credenzaMode(useMediaQuery(query), desktop);
 	const panel = useRef<HTMLDivElement | null>(null);
+	// On a phone, Back closes the drawer and the page stays.
+	useBackCloses(mode === "drawer" && open, () => onOpenChange(false));
 	usePanelDismiss({
 		anchor,
 		enabled: mode === "panel" && open && dismiss,
