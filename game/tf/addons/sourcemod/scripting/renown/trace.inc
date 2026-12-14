@@ -328,7 +328,8 @@ public Action Command_RenownReport(int client, int args)
     TrimString(text);
     if (strlen(text) < 3)
     {
-        RenownReply(client, "Tell staff what went wrong: {cmd}!report <what happened>{reset}. This match and server go with it.");
+        RenownReply(client, "Tell staff what went wrong: {cmd}!report <what happened>{reset}");
+        RenownReply(client, "This match and server go with the report");
         return Plugin_Handled;
     }
     float now = GetEngineTime();
@@ -340,12 +341,12 @@ public Action Command_RenownReport(int client, int args)
     char url[256], token[256], serverId[64], steamId[32];
     if (!GetRenownServerEndpoint("/server-report", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)) || serverId[0] == '\0')
     {
-        RenownReply(client, "{error}Reports are not set up on this server.{reset} Use {value}renown.tf/report{reset}");
+        RenownReply(client, "{error}Reports are off on this server.{reset} Use {value}renown.tf/report{reset}");
         return Plugin_Handled;
     }
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
-        RenownReply(client, "{error}Steam has not confirmed your account yet.{reset} Try again in a moment.");
+        RenownReply(client, "{error}Steam has not confirmed you yet.{reset} Try again in a moment");
         return Plugin_Handled;
     }
     g_RenownTraceReportNext[client] = now + RENOWN_TRACE_REPORT_GAP;
@@ -390,10 +391,11 @@ public void OnRenownReportSent(HTTPResponse response, any userId)
     if (data == null || !data.GetString("reportId", reportId, sizeof(reportId)))
     {
         g_RenownTraceReportNext[client] = 0.0;
-        RenownReply(client, "{error}The report did not go through.{reset} Try again, or use {value}renown.tf/report{reset}");
+        RenownReply(client, "{error}Report not sent.{reset} Try again, or use {value}renown.tf/report{reset}");
         return;
     }
-    RenownReply(client, "Report {value}%s{reset} sent to staff with this match. Quote it if you follow up.", reportId);
+    RenownReply(client, "Report {value}%s{reset} sent to staff with this match", reportId);
+    RenownReply(client, "Quote that number if you follow up");
 }
 #else
 void InitRenownTrace()

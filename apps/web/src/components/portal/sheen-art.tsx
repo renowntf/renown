@@ -2,9 +2,11 @@
 
 // A killstreak sheen's art: its TF2 weapon in 3D with the sheen passing over
 // it (sheen-stage.ts, sheen-weapons.ts). The inked drawing shows first, and stays on a device
-// without 3D.
+// without 3D and in low performance mode (lib/low-perf).
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+
+import { lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 
 import { TEAM_BLU, TEAM_RED } from "./locker-view-items";
 import { mountSheen } from "./sheen-stage";
@@ -36,10 +38,13 @@ export function SheenArt({
 	const tint = color ?? PLAIN_SHEEN;
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [drawn, setDrawn] = useState(false);
+	const lowPerf = useLowPerf().on;
 
 	useEffect(() => {
 		const node = canvas.current;
-		if (!node) {
+		// While hydrating, `lowPerf` is still the server's "off"; the live
+		// mode decides.
+		if (!node || lowPerf || lowPerfOn()) {
 			return;
 		}
 		const tile = mountSheen(node, {
@@ -53,7 +58,7 @@ export function SheenArt({
 			tile?.dispose();
 			setDrawn(false);
 		};
-	}, [team, tint, weapon]);
+	}, [team, tint, weapon, lowPerf]);
 
 	return (
 		<span
