@@ -299,6 +299,8 @@ void RunRenownTests()
     RunRenownTestSuite("end screen", RenownTest_EndScreen);
     // Defined in wave_loss_tests.inc: a lost wave never ends the run.
     RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
+    // Defined in revives_tests.inc: the stand revive's progress line.
+    RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
     RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
