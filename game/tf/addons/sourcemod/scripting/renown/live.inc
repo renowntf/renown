@@ -150,6 +150,9 @@ void OnRenownLiveWaveFailed()
     g_LiveWaveRunning = false;
 }
 
+// A merc playing on the mercs' team: the one rule for stats, contracts and
+// the radar. The live report also names players still joining
+// (IsRenownLivePresent, live_presence.inc).
 bool IsRenownLiveMerc(int client)
 {
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == RenownMercTeam();
@@ -336,5 +339,6 @@ bool ReadRenownLiveRobots(int &left, int &total)
     return true;
 }
 
+#include "renown/live_presence.inc"
 #include "renown/live_sync.inc"
 #include "renown/radar.inc"

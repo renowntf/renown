@@ -298,4 +298,53 @@ public Action Timer_RenownReviveTestWatch(Handle timer)
     }
     return Plugin_Continue;
 }
+
+// The revive progress line (revives_hud.inc): unit suite "revive progress line".
+public void RenownTest_ReviveHud()
+{
+    AssertEq("half way", GetRenownRevivePercent(31, 62), 50);
+    AssertEq("rounds down", GetRenownRevivePercent(32, 62), 51);
+    AssertEq("a fresh marker shows 1%", GetRenownRevivePercent(1, 62), 1);
+    AssertEq("a sliver is 0%", GetRenownRevivePercent(1, 150), 0);
+    AssertEq("almost full stays under 100", GetRenownRevivePercent(199, 200), 99);
+    AssertEq("full", GetRenownRevivePercent(62, 62), 100);
+    AssertEq("over full", GetRenownRevivePercent(70, 62), 100);
+    AssertEq("no max health", GetRenownRevivePercent(5, 0), 0);
+    AssertEq("no health", GetRenownRevivePercent(-3, 62), 0);
+
+    char text[192];
+    FormatRenownReviveBar(0, text, sizeof(text));
+    AssertStrEq("empty bar", text, "[----------]");
+    FormatRenownReviveBar(9, text, sizeof(text));
+    AssertStrEq("9% fills no cell", text, "[----------]");
+    FormatRenownReviveBar(10, text, sizeof(text));
+    AssertStrEq("10% fills one cell", text, "[#---------]");
+    FormatRenownReviveBar(52, text, sizeof(text));
+    AssertStrEq("52% fills five", text, "[#####-----]");
+    FormatRenownReviveBar(99, text, sizeof(text));
+    AssertStrEq("99% leaves one cell", text, "[#########-]");
+    FormatRenownReviveBar(100, text, sizeof(text));
+    AssertStrEq("full bar", text, "[##########]");
+    FormatRenownReviveBar(140, text, sizeof(text));
+    AssertStrEq("never past full", text, "[##########]");
+    char small[6];
+    FormatRenownReviveBar(52, small, sizeof(small));
+    AssertStrEq("a small buffer is cut, not overrun", small, "[####");
+
+    FormatRenownReviveHelperLine("Reviving Scout", 52, 0, text, sizeof(text));
+    AssertStrEq("one helper", text, "Reviving Scout  [#####-----] 52%");
+    FormatRenownReviveHelperLine("Reviving Scout", 52, 1, text, sizeof(text));
+    AssertStrEq("two helpers", text, "Reviving Scout with 1 other merc  [#####-----] 52%");
+    FormatRenownReviveHelperLine("Reviving Scout", 52, 2, text, sizeof(text));
+    AssertStrEq("three helpers", text, "Reviving Scout with 2 other mercs  [#####-----] 52%");
+    FormatRenownReviveHelperLine("Getting the Civilian up", 75, 0, text, sizeof(text));
+    AssertStrEq("the Civilian", text, "Getting the Civilian up  [#######---] 75%");
+
+    FormatRenownReviveOwnerLine("Heavy", 0, 52, text, sizeof(text));
+    AssertStrEq("downed merc, one helper", text, "Heavy is reviving you  52%");
+    FormatRenownReviveOwnerLine("Heavy", 1, 52, text, sizeof(text));
+    AssertStrEq("downed merc, two helpers", text, "Heavy and 1 more are reviving you  52%");
+    FormatRenownReviveOwnerLine("100% Heavy", 2, 7, text, sizeof(text));
+    AssertStrEq("a name with a percent sign", text, "100% Heavy and 2 more are reviving you  7%");
+}
 #endif

@@ -21,7 +21,8 @@
 // with their health, the bomb and, once after each new watcher and each map,
 // the bomb hatch. Positions only: everything here is read from entity
 // properties, nothing is hooked and nothing is shown to the players in the
-// game.
+// game. An Attack on Teufort map shows its own objective instead of the bomb
+// (radar_objective.inc); Renown's modes add their goals (radar_goals.inc).
 
 // A merc counts as moved after this many Hammer units (a merc is 48 wide).
 #define RENOWN_RADAR_MOVE 48.0
@@ -84,6 +85,7 @@ void ForgetRenownRadarSent()
     g_RadarSentBomb = -1;
     g_RadarSentWave = -1;
     g_RadarHatchSent = false;
+    ForgetRenownRadarObjectiveSent();
 }
 
 // A new map: its hatch and its entities are new.
@@ -193,7 +195,7 @@ bool IsRenownRadarRobot(int client, bool mvm)
 
 int GetRenownRadarKind(int client, bool mvm)
 {
-    if (IsRenownLiveMerc(client))
+    if (IsRenownLiveMerc(client) && !IsRenownRadarGoalClient(client))
     {
         return RENOWN_RADAR_MERC;
     }
@@ -264,6 +266,7 @@ bool HasRenownRadarChanged(int client, int kind)
 }
 
 #include "renown/radar_mvm.inc"
+#include "renown/radar_objective.inc"
 
 // ---------------------------------------------------------------- sending
 
@@ -301,7 +304,7 @@ void SendRenownRadarIfChanged()
 
     // The hatch does not move: it goes once per watcher and map.
     bool hatchDue = mvm && !g_RadarHatchSent;
-    changed = changed || hatchDue;
+    changed = changed || hatchDue || HasRenownRadarObjectiveChanged();
     if (!changed)
     {
         return;
@@ -443,6 +446,7 @@ void SendRenownRadarIfChanged()
         g_RadarHatchSent = true;
     }
 
+    AddRenownRadarObjective(payload);
     g_RadarBusy = true;
     g_RadarBusyAt = now;
     HTTPRequest request = NewRenownServerRequest(url, token);

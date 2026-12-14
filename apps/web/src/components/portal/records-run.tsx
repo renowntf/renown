@@ -1,9 +1,10 @@
 "use client";
 
 // One run: its time, its place, and every wave split next to the record's,
-// like the run report of a timer server.
+// like the run report of a timer server. Each wave's own time is set against
+// the wave record (timer-waves.ts), gold when this run holds it.
 
-import type { TimerRunDetail } from "@renown/game-data";
+import type { TimerRunDetail, TimerWaveRecord } from "@renown/game-data";
 import {
 	findMapById,
 	formatRunTime,
@@ -29,6 +30,11 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
+import {
+	markSegments,
+	parseWaveRecords,
+	waveRecordsPath,
+} from "../timer-waves";
 import { useTimerAnswer } from "../use-timer";
 import { MapLink } from "./map-link";
 import {
@@ -45,10 +51,14 @@ import { Breakable, Rule } from "./shared";
 function SplitsLedger({
 	isRecord,
 	run,
+	waves,
 }: {
 	isRecord: boolean;
 	run: TimerRunDetail;
+	/** The wave records of the mission and track; null until read. */
+	waves: readonly TimerWaveRecord[] | null;
 }) {
+	const marks = markSegments(run, waves);
 	const { record } = run;
 	const segments = waveSegments(run.splitsMs);
 	const recordSegments = record ? waveSegments(record.splitsMs) : [];
@@ -64,7 +74,10 @@ function SplitsLedger({
 					<tr>
 						<th scope="col">Wave</th>
 						<th scope="col">Split</th>
-						<th scope="col">Segment</th>
+						<th scope="col">
+							Segment
+							{waves && waves.length > 0 ? <small>Vs wave best</small> : null}
+						</th>
 						<th className="rc-hide-phone" scope="col">
 							Record split
 						</th>
@@ -76,6 +89,7 @@ function SplitsLedger({
 						const wave = run.startWave + position;
 						const segment = segments[position] ?? 0;
 						const recordSplit = record?.splitsMs[position];
+						const mark = marks[position];
 						return (
 							<tr key={wave}>
 								<th scope="row">{wave}</th>
@@ -83,8 +97,21 @@ function SplitsLedger({
 									<RunTime ms={split} />
 								</td>
 								<td>
-									<RunTime ms={segment} />
-									{best[position] && !isRecord ? (
+									<span
+										className="rc-seg"
+										data-gold={mark?.isRecord ? "" : undefined}
+									>
+										<RunTime ms={segment} />
+									</span>
+									{mark?.isRecord ? (
+										<small className="rc-gold">Wave record</small>
+									) : null}
+									{mark && !mark.isRecord && mark.gapMs !== null ? (
+										<small>
+											<Delta ms={mark.gapMs} />
+										</small>
+									) : null}
+									{best[position] && !(isRecord || mark?.isRecord) ? (
 										<small className="rc-gold">Beat the record</small>
 									) : null}
 								</td>
@@ -149,6 +176,19 @@ export function RecordsRun({
 	const answer = useTimerAnswer(
 		index.status === "ready" ? `/runs/${encodeURIComponent(runId)}` : null,
 		parseTimerRun
+	);
+	// Every stored run of the mission and track, all time: the wave records
+	// this run's waves are set against.
+	const waveAnswer = useTimerAnswer(
+		answer.status === "ready"
+			? waveRecordsPath(
+					answer.data.missionId,
+					answer.data.track,
+					"any",
+					TIMER_ALL_TIME
+				)
+			: null,
+		parseWaveRecords
 	);
 	const hub = recordsHref({
 		kind: "hub",
@@ -256,7 +296,11 @@ export function RecordsRun({
 			<div className="rc-runcols">
 				<section aria-label="Splits">
 					<Rule note={splitsNote(run, isRecord)}>Splits</Rule>
-					<SplitsLedger isRecord={isRecord} run={run} />
+					<SplitsLedger
+						isRecord={isRecord}
+						run={run}
+						waves={waveAnswer.status === "ready" ? waveAnswer.data.waves : null}
+					/>
 				</section>
 
 				<div className="rc-side">

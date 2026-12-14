@@ -233,3 +233,7 @@ public Action CommandRenownRaid(int client, int args)
 #include "renown/raid_capture.inc"
 
 #include "renown/raid_hud.inc"
+
+// The live radar's goals of the Raid, Escort and extraction (radar_goals.inc):
+// after all three modes.
+#include "renown/radar_goals.inc"

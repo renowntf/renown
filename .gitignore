@@ -6,6 +6,8 @@ node_modules
 # Build outputs
 dist
 build
+# A TF2 server and steamcmd unpacked beside the repo by a build host
+/target/
 *.tsbuildinfo
 # TF2 server test output (tools/ci-tf2-tests.ts)
 tf2-report

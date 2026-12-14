@@ -1,8 +1,8 @@
 "use client";
 
 // The system menu, the one a game opens on Escape: back to the game,
-// matchmaking settings, full screen, sound and music levels, snow, the
-// manual, Host a Renown
+// matchmaking settings, full screen, sound and music levels, snow, low
+// performance mode, the manual, Host a Renown
 // server, Report a problem, Account, Sign out, the keys, the small print and the build.
 // What a website keeps in a footer lives here, so no screen ends in one.
 
@@ -13,6 +13,7 @@ import { PartySheet, SheetHead } from "../portal/party-parts";
 import { SnowToggle } from "../seasonal-effects";
 import { XpromoFooterLink } from "../xpromo";
 import { BuildLine } from "./build-line";
+import { LowPerfSetting } from "./low-perf-setting";
 import { SoundSettingsPanel } from "./sound-settings-panel";
 
 import "../../styles/system-menu.css";
@@ -113,6 +114,7 @@ export function SystemMenu({
 					<SnowToggle theme={seasonTheme} />
 					<span>Snow</span>
 				</div>
+				<LowPerfSetting />
 				<a
 					className="rn-btn"
 					href={process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf"}

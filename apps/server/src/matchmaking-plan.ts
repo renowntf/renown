@@ -24,7 +24,12 @@ import {
 	groupServerPing,
 	lowerPing,
 } from "./matchmaking-ping";
-import { canHold, serverTypeOf, servingType } from "./server-pool";
+import {
+	canHold,
+	runUnderway,
+	serverTypeOf,
+	servingType,
+} from "./server-pool";
 
 /**
  * Who waits on a playlist and who can be seated now. Slots go to the oldest
@@ -131,8 +136,9 @@ export function planPlaylist(
 			const order = orders.get(heartbeat.serverId);
 			const switching = Boolean(order && !order.fulfilledAt);
 			// A run under way (short-handed.ts). A report from an older plugin
-			// says nothing, and the server counts as between runs.
-			const inProgress = heartbeat.runInProgress
+			// says nothing, and the server counts as between runs, as does an
+			// empty one (runUnderway).
+			const inProgress = runUnderway(heartbeat)
 				? {
 						wave: Math.max(1, Math.trunc(heartbeat.wave ?? 1)),
 						waves: Math.max(0, Math.trunc(heartbeat.waves ?? 0)),
@@ -183,7 +189,7 @@ export function planPlaylist(
 			!context.taken?.has(heartbeat.serverId) &&
 			!holds.has(heartbeat.serverId) &&
 			Math.trunc(heartbeat.players) <= 0 &&
-			!heartbeat.runInProgress &&
+			!runUnderway(heartbeat) &&
 			heldCrew(heartbeat, now).length === 0 &&
 			Boolean(heartbeat.connectAddress) &&
 			now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS &&

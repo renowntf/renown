@@ -1,7 +1,9 @@
 "use client";
 
 // The match the signed-in player is in right now. Asked for only while some
-// server has mercs on it: nobody can be in a match on an empty network.
+// server has mercs on it (nobody can be in a match on an empty network), in
+// the minutes after the player opened TF2 from the site, and while the last
+// answer had a match.
 
 import { env } from "@renown/env/web";
 import type {
@@ -23,8 +25,11 @@ import { useEffect, useState } from "react";
 import { filledText, isRecord } from "@/lib/api-read";
 
 /** How often to ask while a match is on, and while waiting for one to start. */
-const LIVE_POLL_MS = 5000;
-const IDLE_POLL_MS = 20_000;
+export const LIVE_POLL_MS = 5000;
+export const IDLE_POLL_MS = 20_000;
+/** Right after a launch: often, for a few minutes (launch-watch.ts). */
+export const LAUNCH_POLL_MS = 3000;
+export const LAUNCH_WATCH_MS = 180_000;
 
 /** After this long without a report the board says the signal is lost. */
 export const LIVE_LOST_AFTER_MS = 30_000;
@@ -81,6 +86,10 @@ function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 			typeof value.seasonLevel === "number" ? count(value.seasonLevel) : null,
 		support: count(value.support),
 		tankDamage: count(value.tankDamage),
+		// Still on the team screen or in spectator. An older API says
+		// nothing: on the team.
+		team:
+			value.team === "none" || value.team === "spectator" ? value.team : "merc",
 	};
 }
 
@@ -190,25 +199,60 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 	};
 }
 
+export interface LiveAskState {
+	/** Some server has mercs on it (the server list's player counts). */
+	busy: boolean;
+	/** The last answer had a match. */
+	inMatch: boolean;
+	signedIn: boolean;
+	/** TF2 was opened from the site a moment ago (launch-watch.ts). */
+	watching: boolean;
+}
+
+/** Whether to ask for the match at all: never signed out, and otherwise
+ * while some server has mercs, the player just launched, or is in one. */
+export function shouldAskLive(state: LiveAskState): boolean {
+	return state.signedIn && (state.busy || state.watching || state.inMatch);
+}
+
+/** How long to wait before asking again: often in a match, more often in
+ * the minutes after a launch, and rarely while nothing is on. */
+export function livePollDelay(live: boolean, watching: boolean): number {
+	if (live) {
+		return LIVE_POLL_MS;
+	}
+	return watching ? LAUNCH_POLL_MS : IDLE_POLL_MS;
+}
+
 /**
- * The signed-in player's current match, or null. While `enabled` is false it
- * sends nothing. A failed request keeps the last report on screen, and the
- * board marks it as lost once it is old.
+ * The signed-in player's current match, or null. It asks while
+ * shouldAskLive says so, again whenever the tab or window comes back into
+ * view, and on the timer of livePollDelay. A failed request keeps the last
+ * report on screen, and the board marks it as lost once it is old.
  */
-export function useLiveMatch(enabled: boolean): LiveMatch | null {
+export function useLiveMatch({
+	busy,
+	signedIn,
+	watching,
+}: Omit<LiveAskState, "inMatch">): LiveMatch | null {
 	const [match, setMatch] = useState<LiveMatch | null>(null);
+	const inMatch = match !== null;
+	const ask = shouldAskLive({ busy, inMatch, signedIn, watching });
 	useEffect(() => {
-		if (!enabled) {
+		if (!ask) {
 			return;
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
-		let live = false;
+		let live = inMatch;
+		let pending = false;
 		async function refresh() {
 			window.clearTimeout(timer);
-			if (document.visibilityState === "hidden") {
+			// The tab coming back fires both focus and visibilitychange.
+			if (document.visibilityState === "hidden" || pending) {
 				return;
 			}
+			pending = true;
 			try {
 				const response = await fetch(
 					new URL("/api/renown/live", env.NEXT_PUBLIC_SERVER_URL),
@@ -231,16 +275,23 @@ export function useLiveMatch(enabled: boolean): LiveMatch | null {
 				if (error instanceof Error && error.name === "AbortError") {
 					return;
 				}
+			} finally {
+				pending = false;
 			}
-			timer = window.setTimeout(refresh, live ? LIVE_POLL_MS : IDLE_POLL_MS);
+			timer = window.setTimeout(refresh, livePollDelay(live, watching));
 		}
 		void refresh();
 		document.addEventListener("visibilitychange", refresh);
+		// Back from TF2: a click on the browser fires focus, not always a
+		// visibility change.
+		window.addEventListener("focus", refresh);
 		return () => {
 			controller.abort();
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", refresh);
+			window.removeEventListener("focus", refresh);
 		};
-	}, [enabled]);
-	return enabled ? match : null;
+		// inMatch is read once per run: a match found or lost asks again.
+	}, [ask, inMatch, watching]);
+	return signedIn ? match : null;
 }

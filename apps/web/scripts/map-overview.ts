@@ -1,6 +1,6 @@
-// Draws each map's overview for the live match view: the whole map seen
-// from straight above with its real textures and baked light, the way the
-// TF2 Wiki shows a map's overview. It comes from the same 3D version of the
+// Draws each map's overview for the live match view: the play space of the
+// map seen from straight above with its real textures, the way the TF2
+// Wiki shows a map's overview. It comes from the same 3D version of the
 // map the lobby shows (public/assets/maps/3d, made by tools/map3d from the
 // map's own .bsp), so every map that has one gets an overview, stock or
 // Workshop, with no hand work.
@@ -13,7 +13,8 @@
 // Roofs and ceilings over the places a merc gets to are cut away a little
 // over head height, the way the radar picture finds those floors
 // (map-radar/bake.ts), so a room shows its floor, not its roof, and a
-// cut wall is drawn flat dark.
+// cut wall is drawn flat dark. The game's baked light is left out: one
+// sun lights the whole map and casts its shadows (map-overview/page.ts).
 //
 //   cd apps/web && bun scripts/map-overview.ts            every map
 //   cd apps/web && bun scripts/map-overview.ts mvm_decoy  some maps
@@ -36,7 +37,7 @@ import { build, file, serve } from "bun";
 
 import { RADAR_MAPS } from "../src/components/portal/live-radar-maps.generated";
 import { type ClipBrush, floorHeights } from "./map-radar/bake";
-import { clipsOf, load } from "./map-radar";
+import { clipsOf, load, navOf } from "./map-radar";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const MAPS_3D = join(WEB, "public/assets/maps/3d");
@@ -47,9 +48,12 @@ const TABLE = join(
 );
 /** The longer side of an overview, in pixels. */
 const LONG_SIDE = 2048;
-/** Cells a floor's height reaches past its edge, so the walls around it
- * are cut at the same height. */
+/** Cells the cut reaches past a floor's edge, so the walls around it are
+ * cut at the same height. */
 const WALL_CELLS = 2;
+/** How far from a higher floor a floor is cut at that one's height, in HU:
+ * what a railing and its posts keep a merc off a deck's rim. */
+const RIM_HU = 24;
 /** Where nobody walks: nothing is cut. */
 const NO_CUT = 1e9;
 /** How long all the maps may take in a software renderer. */
@@ -79,29 +83,16 @@ function chrome(): string {
 	throw new Error("map-overview: no Chrome (set CHROME)");
 }
 
-/** The floors of a map over its radar picture's patch, for the page:
- * a float per cell, rows from the top, then a 1 or 0 per cell for whether
- * a merc gets there, and the grid in the headers. */
-async function floorsOf(map: string): Promise<Response> {
-	const radar = RADAR_MAPS[map] as (typeof RADAR_MAPS)[string];
-	const { seeds, world } = await load(map);
-	let clips: ClipBrush[] = [];
-	try {
-		clips = clipsOf(map) ?? [];
-	} catch {
-		// No Python or numpy here: the floors are near enough without clips.
-	}
-	const floors = floorHeights(world, seeds, radar.cell, clips, {
-		maxX: radar.x0 + radar.width * radar.cell,
-		maxY: radar.y0,
-		minX: radar.x0,
-		minY: radar.y0 - radar.height * radar.cell,
-	});
-	const { columns, rows } = floors;
-	// The cells a merc gets to, before the walls around them are added.
-	const walked = floors.heights.map((h) => (Number.isNaN(h) ? 0 : 1));
-	let heights = floors.heights;
-	for (let pass = 0; pass < WALL_CELLS; pass += 1) {
+/** Carries each floor's height `cells` cells past its edge (the highest
+ * of the floors beside a cell), so the walls around it are cut too. */
+function spread(
+	from: Float32Array,
+	columns: number,
+	rows: number,
+	cells: number
+): Float32Array {
+	let heights = from;
+	for (let pass = 0; pass < cells; pass += 1) {
 		const next = heights.slice();
 		for (let r = 0; r < rows; r += 1) {
 			for (let c = 0; c < columns; c += 1) {
@@ -131,9 +122,84 @@ async function floorsOf(map: string): Promise<Response> {
 		}
 		heights = next;
 	}
-	const out = new Float32Array(heights.length * 2);
+	return heights;
+}
+
+/** Gives each floor the height of the highest floor within `cells` cells
+ * of it. A deck's rim under its railing is no floor a merc stands on, so
+ * the cell there shows the floor below the deck: cut at that floor's
+ * height, the deck would lose a ragged strip along its edge. */
+function raised(
+	from: Float32Array,
+	columns: number,
+	rows: number,
+	cells: number
+): Float32Array {
+	const highest = (heights: Float32Array, step: number, count: number) => {
+		const out = heights.slice();
+		for (let i = 0; i < heights.length; i += 1) {
+			const at = step === 1 ? i % columns : Math.floor(i / columns);
+			const first = Math.max(-cells, -at);
+			const last = Math.min(cells, count - 1 - at);
+			for (let d = first; d <= last; d += 1) {
+				const h = heights[i + d * step] as number;
+				if (h > (out[i] as number)) {
+					out[i] = h;
+				}
+			}
+		}
+		return out;
+	};
+	return highest(highest(from, 1, columns), columns, rows);
+}
+
+/** The floors of a map over its radar picture's patch, for the page, a
+ * float per cell each, rows from the top: the height to cut above, a 1 or
+ * 0 for whether a merc gets there, and a 1 or 0 for whether the cell is
+ * cut at all. The grid is in the headers. */
+async function floorsOf(map: string): Promise<Response> {
+	const radar = RADAR_MAPS[map] as (typeof RADAR_MAPS)[string];
+	const { seeds, world } = await load(map);
+	let clips: ClipBrush[] = [];
+	try {
+		clips = clipsOf(map) ?? [];
+	} catch {
+		// No Python or numpy here: the floors are near enough without clips.
+	}
+	const floors = floorHeights(
+		world,
+		seeds,
+		radar.cell,
+		clips,
+		{
+			maxX: radar.x0 + radar.width * radar.cell,
+			maxY: radar.y0,
+			minX: radar.x0,
+			minY: radar.y0 - radar.height * radar.cell,
+		},
+		navOf(map)
+	);
+	const { columns, rows } = floors;
+	const cells = columns * rows;
+	// The page reads the cut's edge between cells, so it runs smooth: the
+	// heights reach further out than the cut does.
+	const cut = spread(
+		raised(floors.heights, columns, rows, Math.ceil(RIM_HU / floors.cell)),
+		columns,
+		rows,
+		WALL_CELLS
+	);
+	const heights = spread(cut, columns, rows, 2);
+	const out = new Float32Array(cells * 3);
 	out.set(heights.map((h) => (Number.isNaN(h) ? NO_CUT : h)));
-	out.set(walked, heights.length);
+	out.set(
+		floors.heights.map((h) => (Number.isNaN(h) ? 0 : 1)),
+		cells
+	);
+	out.set(
+		cut.map((h) => (Number.isNaN(h) ? 0 : 1)),
+		cells * 2
+	);
 	return new Response(out.buffer as ArrayBuffer, {
 		headers: {
 			"x-grid": [floors.cell, columns, rows, floors.x0, floors.y0].join(","),

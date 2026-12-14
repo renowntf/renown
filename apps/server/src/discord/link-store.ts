@@ -47,6 +47,9 @@ export interface StoredLinkCode {
 export interface StoredDiscordLink {
 	/** The Discord user id. */
 	_id: string;
+	/** Boosting Renown's Discord server at the last member read
+	 *  (member-sync.ts). Earns a cosmetic title, nothing else. */
+	booster?: boolean;
 	discordHandle?: string;
 	discordName: string;
 	linkedAt: Date;

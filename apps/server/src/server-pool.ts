@@ -37,6 +37,18 @@ export function serverTypeOf(
 }
 
 /**
+ * Whether a run is under way on a server: the plugin says so and a merc is
+ * on it. The plugin sets a run up as soon as a map loads, so an empty server
+ * says it runs one all day. Mercs who drop out of a real run keep their
+ * server through crew holds (`crewHeld`), not through this flag.
+ */
+export function runUnderway(
+	heartbeat: Pick<StoredServerHeartbeat, "players" | "runInProgress">
+): boolean {
+	return heartbeat.runInProgress === true && Math.trunc(heartbeat.players) > 0;
+}
+
+/**
  * What a live server runs, for the site (live counts): its pool type, else
  * AOT for a server in AOT mode, else the default playlist of its mode. An
  * AOT server is never counted as Missions.
@@ -113,7 +125,7 @@ function isFree(
 	const crewUntil = heartbeat.crewHeldUntil?.getTime() ?? 0;
 	const crew = (heartbeat.crewHeld?.length ?? 0) > 0 && crewUntil > now;
 	return (
-		!(promised || crew || heartbeat.runInProgress) &&
+		!(promised || crew || runUnderway(heartbeat)) &&
 		Math.trunc(heartbeat.players) <= 0
 	);
 }

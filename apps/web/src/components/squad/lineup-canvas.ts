@@ -3,10 +3,13 @@
 // The squad lineup's canvas (squad-lineup.tsx): whether it draws in 3D at
 // all, three.js started only once the lineup comes near the screen, the
 // stage (lineup-stage.ts) given the mercs to stand up, and the taunts and
-// the victory taunt played on their models.
+// the victory taunt played on their models. Low performance mode (lib/
+// low-perf) keeps it flat, and turning the mode on or off redecides.
 
 import { type RefObject, useEffect, useRef, useState } from "react";
 
+import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { Column } from "./lineup-columns";
 import { phoneLayout, whenPhoneFree } from "./lineup-later";
@@ -63,6 +66,7 @@ export function useLineupCanvas({
 	// On a phone's home lobby the outlines stand until each model is drawn,
 	// so the squad is never an empty floor while three.js waits and loads.
 	const [outlined, setOutlined] = useState(false);
+	const lowPerf = useLowPerf().on;
 
 	// Decide, and start three.js only once the lineup comes near the screen.
 	useEffect(() => {
@@ -70,7 +74,7 @@ export function useLineupCanvas({
 		if (!set) {
 			return;
 		}
-		if (wantsFlat()) {
+		if (lowPerf || wantsFlat()) {
 			setMode("flat");
 			return;
 		}
@@ -96,7 +100,7 @@ export function useLineupCanvas({
 			watch.disconnect();
 			stopWaiting();
 		};
-	}, [setRef, later]);
+	}, [setRef, later, lowPerf]);
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -113,6 +117,7 @@ export function useLineupCanvas({
 				}
 				stageRef.current = stage;
 				setStageVersion((version) => version + 1);
+				watchFrameRate();
 			})
 			.catch(() => {
 				if (!cancelled) {

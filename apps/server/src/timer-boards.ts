@@ -90,7 +90,9 @@ function rankBoard(
 	return { finishers, missionId, places, runs, track };
 }
 
-export function squadOf(run: StoredTimedRun): TimerSquadMember[] {
+export function squadOf(
+	run: Pick<StoredTimedRun, "squad">
+): TimerSquadMember[] {
 	return run.squad.map((merc) => ({
 		// The class the merc set the time on, so a record's podium shows the
 		// squad as they cleared it.
@@ -123,8 +125,26 @@ export function boardRow(
 					fromStart: true,
 					steamId: member.steamId,
 				})),
+		// The wave numbers of the splits: Blitz starts at a later wave.
+		...(stored ? { startWave: stored.startWave } : {}),
 		timeMs: ranked.timeMs,
 	};
+}
+
+/** The start wave of each run, by run id, for the wave numbers of splits. */
+export async function readStartWaves(
+	db: Db,
+	runIds: readonly string[]
+): Promise<Map<string, number>> {
+	const unique = [...new Set(runIds)];
+	if (unique.length === 0) {
+		return new Map();
+	}
+	const rows = await db
+		.collection<StoredTimedRun>(TIMED_RUNS)
+		.find({ _id: { $in: unique } }, { projection: { startWave: 1 } })
+		.toArray();
+	return new Map(rows.map((row) => [row._id, row.startWave]));
 }
 
 export async function readRuns(

@@ -3,12 +3,16 @@
 // The live map behind the lobby (map-scene.ts) for the "Mission Site"
 // background: the map of the mission on the order sheet, in 3D. The map's
 // photograph stays underneath until the first frame is drawn, and stays for
-// good on a phone, a low-power device, when WebGL is missing, the visitor
-// saves data or asks for less motion, or the map has no 3D version yet
+// good on a phone, in low performance mode (lib/low-perf: a weak device, or
+// the player's choice), when WebGL is missing, the visitor asks for less
+// motion, or the map has no 3D version yet
 // (MAP_SCENES). The scene waits for the page to load, the photograph to be
 // drawn and the browser to be idle, so it never holds up the first view.
 
 import { useEffect, useRef, useState } from "react";
+
+import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { useLowPerf } from "@/lib/low-perf/store";
 
 import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
 import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage";
@@ -68,8 +72,8 @@ export function lobbySceneOf(mapId: string | null | undefined): string | null {
 }
 
 /** True where the photograph stays for good: a phone (the width phone.css
- * lays the lobby out for), a device low on memory or cores, a visitor who
- * saves data (lowPowerDevice) or asks for less motion. */
+ * lays the lobby out for), low performance mode (lowPowerDevice) or a
+ * visitor who asks for less motion. */
 function keepsPhoto(): boolean {
 	return (
 		lowPowerDevice() ||
@@ -206,10 +210,11 @@ export function MapBackdrop({
 		"off"
 	);
 	const live = mapId !== null;
+	const lowPerf = useLowPerf().on;
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
-		if (!(live && canvas && mapId) || keepsPhoto()) {
+		if (!(live && canvas && mapId) || lowPerf || keepsPhoto()) {
 			setState("off");
 			return;
 		}
@@ -231,6 +236,9 @@ export function MapBackdrop({
 				onFade: (visible) => {
 					canvas.dataset.visible = String(visible);
 					setState("on");
+					if (visible) {
+						watchFrameRate();
+					}
 				},
 				propLightUrl: `/assets/maps/3d/${mapId}-props.bin`,
 				stage: () => stageOf(canvas),
@@ -255,7 +263,7 @@ export function MapBackdrop({
 			stopWaiting();
 			scene?.dispose();
 		};
-	}, [live, mapId, missionId]);
+	}, [live, mapId, missionId, lowPerf]);
 
 	if (!live) {
 		return null;

@@ -10,6 +10,8 @@ void CreateRenownModeConVars()
     g_CvarPublicMotdUrl = CreateConVar("renown_motd_url", "https://renown.tf", "Renown portal URL opened by MOTD commands");
     g_CvarSyncUrl = CreateConVar("renown_sync_url", "https://api.renown.tf/api/renown/server-sync", "Backend endpoint for SQLite snapshots");
     g_CvarSyncToken = CreateConVar("renown_sync_token", "", "Bearer token shared with the Renown backend", FCVAR_PROTECTED);
+    // Its convar and listeners, once at plugin start (squad_fill.inc).
+    InitRenownSquadFill();
     g_CvarServerId = CreateConVar("renown_server_id", "teufort-01", "Safe server identifier used in sync payloads");
     g_CvarPublicAddress = CreateConVar("renown_public_address", "", "Public server address shown in the Renown operation browser");
     g_CvarMissionId = CreateConVar("renown_mission_id", "auto", "Current Mission/run ID; auto derives it from map and mode");
@@ -174,6 +176,8 @@ void CreateRenownTimers()
     if (g_SyncTimer == null) g_SyncTimer = CreateTimer(120.0, Timer_RenownSync, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_HeartbeatTimer == null) g_HeartbeatTimer = CreateTimer(30.0, Timer_RenownHeartbeat, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_LiveTimer == null) g_LiveTimer = CreateTimer(5.0, Timer_RenownLive, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    // Joins and team changes report early (live_presence.inc).
+    StartRenownLivePresence();
     if (g_RadarTimer == null) g_RadarTimer = CreateTimer(0.5, Timer_RenownRadar, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_RulesTimer == null) g_RulesTimer = CreateTimer(RENOWN_HEALTH_TICK, Timer_ExpeditionRules, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     if (g_PressureTimer == null) g_PressureTimer = CreateTimer(1.0, Timer_ExpeditionPressure, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);

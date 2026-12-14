@@ -6,6 +6,7 @@
 
 import type * as Three from "three";
 
+import { lowPerfOn } from "@/lib/low-perf/store";
 import { loadStageKit, type StageKit } from "@/lib/tf-stage/kit";
 
 const MODEL_URL = "/assets/renown/models";
@@ -21,9 +22,14 @@ export type MercKit = StageKit;
 
 /**
  * The kit, imported once for every stage on the page (this card, the squad
- * lineup, the podium). Nothing on the GPU, so it can be shared.
+ * lineup, the podium). Nothing on the GPU, so it can be shared. Refused in
+ * low performance mode, so a stage that missed the mode never downloads
+ * three.js; every caller then keeps its still picture.
  */
 export function loadMercKit(): Promise<MercKit> {
+	if (lowPerfOn()) {
+		return Promise.reject(new Error("Low performance mode is on"));
+	}
 	return loadStageKit();
 }
 
@@ -40,22 +46,14 @@ export function hasWebGL(): boolean {
 }
 
 /**
- * A device that should get the flat drawing instead of 3D: the player asked
- * to save data, or the device has little memory or two cores at most. The
- * podium and the squad lineup both ask it.
+ * True where the flat drawing should stand in for 3D: low performance mode
+ * (lib/low-perf), which a weak device turns on by itself (little memory, two
+ * cores at most, data saver, less motion, slow frames) and the player can
+ * turn on or off. The podium, the squad lineup, the lobby map and the sheens
+ * ask it right before they would import three.js.
  */
 export function lowPowerDevice(): boolean {
-	const nav = navigator as Navigator & {
-		connection?: { saveData?: boolean };
-		deviceMemory?: number;
-	};
-	if (nav.connection?.saveData) {
-		return true;
-	}
-	if (typeof nav.deviceMemory === "number" && nav.deviceMemory < 2) {
-		return true;
-	}
-	return nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 2;
+	return lowPerfOn();
 }
 
 /** A see-through, low-power renderer on the canvas, in TF2's neutral tone. */

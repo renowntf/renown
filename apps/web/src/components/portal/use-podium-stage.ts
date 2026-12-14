@@ -1,11 +1,15 @@
 // The 3D mercs of a staged podium: decides 3D or the flat class emblem,
 // starts three.js once the podium comes near the screen, and stands each
-// classed place's merc up in its TF2 loadout (podium-stage.ts).
+// classed place's merc up in its TF2 loadout (podium-stage.ts). Low
+// performance mode (lib/low-perf) keeps the emblem; turning it on or off
+// decides again.
 
 import type { TfClassId } from "@renown/game-data";
 import type { RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import {
@@ -47,6 +51,13 @@ export function usePodiumStage(
 	const [drawn, setDrawn] = useState<ReadonlySet<number>>(NOTHING_DRAWN);
 	const [stageVersion, setStageVersion] = useState(0);
 	const stageRef = useRef<PodiumStage | null>(null);
+	// Low performance mode switched: decide 3D or flat again.
+	const lowPerf = useLowPerf().on;
+	const [decidedFor, setDecidedFor] = useState(lowPerf);
+	if (decidedFor !== lowPerf) {
+		setDecidedFor(lowPerf);
+		setMode("wait");
+	}
 
 	const mercs = places.map((place) => {
 		const classId = podiumClassOf(place);
@@ -87,7 +98,7 @@ export function usePodiumStage(
 		if (!(staged && set) || mode !== "wait") {
 			return;
 		}
-		if (wantsFlat()) {
+		if (lowPerf || wantsFlat()) {
 			setMode("flat");
 			return;
 		}
@@ -102,7 +113,7 @@ export function usePodiumStage(
 		);
 		watch.observe(set);
 		return () => watch.disconnect();
-	}, [staged, mode, setRef]);
+	}, [staged, mode, setRef, lowPerf]);
 
 	const live = staged && mode === "3d";
 	useEffect(() => {
@@ -134,6 +145,7 @@ export function usePodiumStage(
 				}
 				stageRef.current = stage;
 				setStageVersion((version) => version + 1);
+				watchFrameRate();
 			})
 			.catch(() => {
 				if (!cancelled) {

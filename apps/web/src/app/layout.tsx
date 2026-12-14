@@ -43,12 +43,14 @@ import "../styles/tf2-backpack.css";
 import "../styles/tf2-backpack-window.css";
 import { FreshBuild } from "@/components/fresh-build";
 import { SiteJsonLd } from "@/components/json-ld";
+import { LowPerfMark } from "@/components/low-perf-mark";
 import { NoDrag } from "@/components/no-drag";
 import { titanPromoClosedScript } from "@/components/notifications/titan-promo-data";
 import Providers from "@/components/providers";
 import { SeasonalEffects } from "@/components/seasonal-effects";
 import { ServiceWorker } from "@/components/service-worker";
 import { BUILD_ID, versioned } from "@/lib/build-id";
+import { lowPerfBootScript } from "@/lib/low-perf/boot-script";
 import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
@@ -151,6 +153,12 @@ export default function RootLayout({
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, a fixed key
 					dangerouslySetInnerHTML={{ __html: titanPromoClosedScript() }}
 				/>
+				{/* Low performance mode, chosen or detected, marks <html> before the
+				    first paint, so no heavy effect starts (low-perf.css). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, fixed keys
+					dangerouslySetInnerHTML={{ __html: lowPerfBootScript() }}
+				/>
 				{/* The two TF2 faces every screen is lettered in, asked for with
 				    the stylesheets, so they are in before the first paint and the
 				    text does not change size under the reader (fonts.css). */}
@@ -182,6 +190,7 @@ export default function RootLayout({
 				<ServiceWorker />
 				<FreshBuild />
 				<NoDrag />
+				<LowPerfMark />
 				<SeasonalEffects />
 				<SiteJsonLd />
 			</body>

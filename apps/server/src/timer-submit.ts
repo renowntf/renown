@@ -28,6 +28,7 @@ import {
 	TIMER_PBS,
 	type TimerBoardKey,
 } from "./timer-store";
+import { forgetWaveRecords } from "./timer-wave-records";
 
 // Submitting a run: store it once, judge it for every merc in from the start
 // on every board it counts on, keep their personal bests and the records feed.
@@ -306,6 +307,8 @@ export async function submitTimedRun(
 		}
 		throw error;
 	}
+	// The mission's wave records count this run from now on.
+	forgetWaveRecords(run.missionId);
 
 	const boards = timerCategoriesForSquad(finishers.length).flatMap((category) =>
 		periods(seasonId).map(

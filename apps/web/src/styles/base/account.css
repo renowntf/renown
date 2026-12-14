@@ -42,6 +42,35 @@
 	color: var(--rn-ink-soft);
 }
 
+/* A linked GitHub or Discord account: name, then Link or Unlink */
+.rn-account__link strong {
+	flex: 1;
+	text-align: right;
+}
+
+.rn-form .rn-account__link .rn-btn {
+	flex: none;
+	width: auto;
+}
+
+.rn-account__tag {
+	flex: none;
+	padding: 3px 8px 1px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-style: normal;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-control);
+}
+
+.rn-form .rn-account__hint,
+.rn-account__hint {
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+}
+
 /* How connecting Steam or adding an email went */
 .rn-form .rn-account__note,
 .rn-account__note {

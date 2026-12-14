@@ -125,6 +125,21 @@ and Invasion have their own limits: see [Gauntlet](/docs/gauntlet) and
 [Invasion](#invasion) below.
 
 </Accordion>
+<Accordion title="Bots fill empty seats">
+
+In a Mission, Blitz, Elite Ops or Attack on Teufort, bots take the seats no
+merc is in: a merc on their own plays with 5 bots on their team (9 with Big
+Squad). Every merc who joins takes a bot's seat, and a seat kept for a merc
+on the way (from the queue, or back after a drop) stays free for them. The
+bots never ready up before every merc on the team has, and leave when the last
+merc does.
+
+Bots fill whichever side the mercs are on. In Invasion the mercs are the
+robots on BLU, alongside the mission's own robots, and RED is all bots.
+Expeditions, Raid, Escort and Gauntlet get no bots: their robots already
+scale to the number of mercs.
+
+</Accordion>
 </Accordions>
 
 ## Missions
@@ -426,7 +441,7 @@ TF2's own HUD stays as it is. A Renown server adds a few lines of its own, each 
 
 <HudMap />
 
-Over robots in the world, the last robots of a wave carry a marker with their distance (see the shared combat rules below). Announcements arrive as a HUD notice and one chat line.
+Over robots in the world, the last robots of a wave can carry a marker with their distance, for mercs who turn on `!callouts` (see the shared combat rules below). Announcements arrive as a HUD notice and one chat line.
 
 ## Reviving a merc
 
@@ -434,6 +449,10 @@ Every downed merc leaves one shared MvM grave marker. Any living merc can
 stand on it to revive the player. Each additional helper speeds the same
 progress, like multiple players pushing a payload. The revive shows TF2's own
 MvM Medic healing effect at the grave.
+
+While you stand on a grave, a line at the bottom of the screen shows who you
+are reviving and how far along it is, such as `Reviving Scout [#####-----] 52%`.
+The downed merc sees who is reviving them, such as `Heavy is reviving you 52%`.
 
 ## Shared combat rules
 
@@ -468,11 +487,11 @@ clear time never depends on a lucky roll.
 </Accordion>
 <Accordion title="Last robots, the guide and chat commands">
 
-- The last robots of a wave are marked: once 3 or fewer robots are left to destroy (the server setting `renown_last_robots`, 0 turns it off), every robot still alive gets a marker above it for the mercs, "Robot", "Giant robot" or "Tank", with the distance, seen through walls. Sentry Busters keep TF2's own warning, and Invasion has no markers.
+- Robot callouts mark the last robots of a wave for the mercs who turn them on with `!callouts` (or in `!settings`); they are off until you do. Once 3 or fewer robots are left to destroy (the server setting `renown_last_robots`, 0 turns callouts off for everyone), every robot still alive gets a marker above it, "Robot", "Giant robot" or "Tank", with the distance, seen through walls. `!spot` marks them once, for 8 seconds. Sentry Busters keep TF2's own warning, and Invasion has no markers.
 - New players can type `!guide` (or `!help`, or open `!renown` > How it works) on any server for a short in-game guide to the modes, the chat commands, Spell Shards, tokens and spells. Every command is on [Chat commands](/docs/commands).
 - Every screen of the `!renown` menu has its own command too: `!live` (or `!match`), `!playlist`, `!stats`, `!contracts`, `!mastery`, `!records`, `!tokens`, `!spells`, `!armory` (or `!shop`, `!store`), `!settings`, `!guide` (or `!help`) and `!site`. `!renown contracts` works the same way.
 - Every screen looks the same: a title, one line about it, then the items, then Back and Exit. Back always leads to the screen before. `!heads`, `!robots` and `!perks` open Live match, which lists your head sack, the robot kinds you met and your Gauntlet perks. `!achievements` opens the site.
-- `!settings` gathers the run timer HUD, the team radar (`!radar`) and your trail (`!trails`). Their menus lead Back to it.
+- `!settings` gathers the run timer HUD, robot callouts, the team radar (`!radar`) and your trail (`!trails`). Their menus lead Back to it.
 
 </Accordion>
 </Accordions>

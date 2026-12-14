@@ -5,7 +5,7 @@
 // three fastest on the podium. Each merc wears their cosmetics, fetched once
 // for the whole board.
 
-import type { TimerBoardRow } from "@renown/game-data";
+import type { TimerBoardRow, TimerSquadMember } from "@renown/game-data";
 import { Board } from "../board-gate";
 import type { CardLook } from "../cosmetics/types";
 import { formatRunDate, ordinal, recordsHref } from "../timer-view";
@@ -25,7 +25,7 @@ export type BoardLooks = ReadonlyMap<string, CardLook>;
 
 /** Every merc's cosmetics on a board: one batched request for the page. */
 export function useBoardLooks(
-	rows: readonly (TimerBoardRow | null | undefined)[]
+	rows: readonly ({ squad: readonly TimerSquadMember[] } | null | undefined)[]
 ): BoardLooks {
 	const members = rows.flatMap((row) => row?.squad ?? []);
 	const lookFor = useRowLooks(members);
@@ -95,12 +95,15 @@ export function TopRun({
 	label,
 	looks,
 	row,
+	sumOfBestMs = null,
 	you,
 }: {
 	kind: "record" | "season" | "you";
 	label: string;
 	looks?: BoardLooks;
 	row: TimerBoardRow | null;
+	/** The board's wave records added up, under the record. */
+	sumOfBestMs?: number | null;
 	you: string | null;
 }) {
 	return (
@@ -122,6 +125,14 @@ export function TopRun({
 							{kind === "you" ? `${ordinal(row.place)} place · ` : null}
 							{formatRunDate(row.finishedAt)}
 						</p>
+						{sumOfBestMs ? (
+							<p className="rc-top__sob">
+								Sum of best <RunTime ms={sumOfBestMs} />
+								{sumOfBestMs < row.timeMs ? (
+									<Delta ms={sumOfBestMs - row.timeMs} />
+								) : null}
+							</p>
+						) : null}
 					</>
 				) : null}
 			</div>
