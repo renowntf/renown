@@ -203,8 +203,8 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
     if (ReadRenownJsonString(root, "switchPlaylist", snapshot.switchPlaylist, sizeof(snapshot.switchPlaylist)))
     {
         LowercaseRenownString(snapshot.switchPlaylist);
-        // A playlist, or aot for Attack on Teufort (server_pool.inc).
-        if (FindRenownPlaylist(snapshot.switchPlaylist) == -1 && !StrEqual(snapshot.switchPlaylist, RENOWN_AOT_TYPE))
+        // A playlist, or aot for Attack on Teufort with the pool on (server_pool.inc).
+        if (FindRenownPlaylist(snapshot.switchPlaylist) == -1 && !(IsRenownPoolOn() && StrEqual(snapshot.switchPlaylist, RENOWN_AOT_TYPE)))
         {
             snapshot.switchPlaylist[0] = '\0';
         }
