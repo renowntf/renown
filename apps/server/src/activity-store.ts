@@ -7,7 +7,7 @@ import type {
 	StoredServerProgress,
 } from "./domain";
 import { orDefault } from "./lib/or-default";
-import { liveServerType } from "./server-pool";
+import { liveServerType, runUnderway } from "./server-pool";
 import { Database } from "./services/database";
 import { readSummaries } from "./steam-friends";
 
@@ -24,7 +24,7 @@ function serverOfHeartbeat(
 		connectAddress: heartbeat.connectAddress,
 		id: heartbeat.serverId,
 		// A run under way, for the Play button's line (short-handed.ts).
-		inProgress: heartbeat.runInProgress
+		inProgress: runUnderway(heartbeat)
 			? {
 					wave: Math.max(1, heartbeat.wave ?? 1),
 					waves: Math.max(0, heartbeat.waves ?? 0),
