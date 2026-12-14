@@ -1,9 +1,10 @@
 // The live board in the mock API (see dev-mock-api.ts and the API's
 // routes/live.ts). EXAMPLE DATA ONLY: a made-up match on a made-up server,
-// so the live board, its radar, its squad pings and the server ping show
-// without a real game server. The example mercs wear TF2's own boss
-// portraits where a player would wear a Steam picture, one has none, and a
-// defender bot stands with them, so each kind of radar marker shows.
+// so the live board, its radar, its squad pings, its full scoreboard and
+// the server ping show without a real game server. The example mercs wear
+// TF2's own boss portraits where a player would wear a Steam picture, one
+// has none, and a defender bot stands with them, so each kind of radar
+// marker shows.
 //
 //   MOCK_LIVE=1   signed in: answer GET /api/renown/live with the example
 //                 match. Otherwise the route is left to the rest of the mock.
@@ -21,40 +22,50 @@ const SQUAD = [
 		classId: "soldier",
 		damage: 48_210,
 		health: [200, 200],
+		kad: [58, 6, 2],
 		name: "Example Soldier",
 		ping: 38,
+		score: 96,
 	},
 	{
 		avatarUrl: `${BOSSES}/monoculus.png`,
 		classId: "medic",
 		damage: 6120,
 		health: [98, 150],
+		kad: [4, 41, 1],
 		name: "Example Medic",
 		ping: 74,
+		score: 88,
 	},
 	{
 		avatarUrl: `${BOSSES}/horsemann.png`,
 		classId: "heavy",
 		damage: 61_870,
 		health: [450, 300],
+		kad: [71, 9, 3],
 		name: "Example Heavy",
 		ping: 142,
+		score: 121,
 	},
 	{
 		avatarUrl: `${BOSSES}/skeleton_king.png`,
 		classId: "engineer",
 		damage: 33_400,
 		health: [0, 125],
+		kad: [39, 12, 4],
 		name: "Example Engineer",
 		ping: 211,
+		score: 74,
 	},
 	{
 		avatarUrl: null,
 		classId: "demoman",
 		damage: 29_950,
 		health: [41, 175],
+		kad: [33, 7, 1],
 		name: "Example Demoman",
 		ping: 18,
+		score: 61,
 	},
 ] as const;
 
@@ -156,15 +167,20 @@ export function handleMockLive(
 			phase: "wave",
 			players: SQUAD.map((merc, index) => ({
 				alive: index !== 3,
+				assists: merc.kad[1],
 				avatarUrl: merc.avatarUrl,
+				bot: false,
 				classId: merc.classId,
 				credits: 2100 - index * 120,
 				damage: merc.damage,
+				deaths: merc.kad[2],
 				displayName: merc.name,
 				healing: merc.classId === "medic" ? 41_300 : 0,
 				id: `example-${index}`,
 				isYou: index === 0,
+				kills: merc.kad[0],
 				ping: merc.ping,
+				score: merc.score,
 				seasonLevel: 12 + index * 3,
 				support: 900 + index * 210,
 				tankDamage: merc.classId === "heavy" ? 18_400 : 2100,

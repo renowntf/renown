@@ -38,6 +38,7 @@ enum
     LiveBase_Credits,
     LiveBase_TankDamage,
     LiveBase_Robots,
+    LiveBase_Assists,
     LiveBase_Count,
 };
 
@@ -186,6 +187,7 @@ void EnsureRenownLiveBaseline(int client)
     g_LiveBaseStats[client][LiveBase_Credits] = g_Stats[client][Stat_CreditsCollected];
     g_LiveBaseStats[client][LiveBase_TankDamage] = g_Stats[client][Stat_BossDamage];
     g_LiveBaseStats[client][LiveBase_Robots] = g_Stats[client][Stat_RobotsKilled];
+    g_LiveBaseStats[client][LiveBase_Assists] = g_Stats[client][Stat_Assists];
     for (int contract = 0; contract < RENOWN_MAX_CONTRACTS; contract++)
     {
         if (contract < g_ContractCount)

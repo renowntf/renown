@@ -213,6 +213,57 @@ describe("Live match board", () => {
 		expect(text).not.toContain('"progress":9');
 	});
 
+	test("the full scoreboard carries what the game server reports", async () => {
+		await postJson(
+			"/api/renown/server-live",
+			report({
+				players: [
+					merc(3, you, {
+						assists: 7,
+						deaths: 1,
+						kills: 12,
+						ping: 48,
+						score: 40,
+					}),
+					merc(4, squadmate),
+					merc(5, "", {
+						bot: true,
+						name: "Bot Engie",
+						ping: 5,
+						steamId: undefined,
+					}),
+				],
+			}),
+			headers
+		);
+		await signedIn("merc-live-1", you);
+		const players = (await readLive()).body.match?.players as Array<
+			Record<string, unknown>
+		>;
+		expect(players[0]).toMatchObject({
+			assists: 7,
+			bot: false,
+			deaths: 1,
+			kills: 12,
+			ping: 48,
+			score: 40,
+		});
+		// A server before the full board leaves them out: no number is made up.
+		expect(players[1]).toMatchObject({
+			assists: null,
+			deaths: null,
+			kills: null,
+			ping: null,
+			score: null,
+		});
+		// A bot has no ping of its own.
+		expect(players[2]).toMatchObject({ bot: true, ping: null });
+		const bad = report({ players: [merc(3, you, { kills: -1 })] });
+		expect(
+			(await postJson("/api/renown/server-live", bad, headers)).status
+		).toBe(400);
+	});
+
 	test("an Attack on Teufort match is named by its route, or as Attack on Teufort", async () => {
 		const route = AOT_ROUTES[0];
 		if (!route) {
