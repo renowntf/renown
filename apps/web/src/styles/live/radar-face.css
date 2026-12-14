@@ -1,0 +1,119 @@
+/* ---------- Radar faces: who a marker is ----------
+   One face for a merc wherever they show: on the map, in the key beside it
+   and on the card a click opens (live-radar-pin.tsx). A person wears their
+   Steam picture, with their class on the lower right corner. A bot wears
+   only its class, on the scoreboard's cream. Both stand in a ring of their
+   team's colour. Whatever holds the face sets its size with --lv-face. */
+
+.lv-face {
+	--lv-team: var(--rn-red);
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--lv-face, 34px);
+	height: var(--lv-face, 34px);
+	background: var(--rn-fill-paper);
+	border-radius: 50%;
+	/* --lv-halo: the gold of the bomb or of you, or the ring of the picked. */
+	box-shadow:
+		inset 0 0 0 3px var(--lv-team),
+		0 0 0 2px var(--rn-ink),
+		var(--lv-halo, 0 0 0 0 transparent),
+		0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+.lv-face.is-blu {
+	--lv-team: var(--rn-blu);
+}
+
+/* A class's scoreboard icon as the whole face. */
+.lv-face > img {
+	width: 62%;
+	height: auto;
+}
+
+/* No class yet and no picture: the first letter of the name. */
+.lv-face > b {
+	padding-top: 2px;
+	font-family: var(--rn-display);
+	font-size: calc(var(--lv-face, 34px) * 0.5);
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink);
+}
+
+/* A person: the picture fills the face, inside the team's ring. */
+.lv-face.has-avatar {
+	background: var(--lv-team);
+}
+
+.lv-face .lv-face__avatar {
+	width: calc(100% - 6px);
+	height: calc(100% - 6px);
+	object-fit: cover;
+	border-radius: 50%;
+}
+
+/* Their class, on the picture's corner. */
+.lv-face__class {
+	position: absolute;
+	right: calc(var(--lv-face, 34px) * -0.2);
+	bottom: calc(var(--lv-face, 34px) * -0.2);
+	display: grid;
+	place-items: center;
+	width: 54%;
+	height: 54%;
+	background: var(--rn-fill-paper);
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+.lv-face__class img {
+	width: 76%;
+	height: auto;
+}
+
+.lv-face.is-down {
+	--lv-team: #4a423b;
+	background: var(--rn-tan);
+}
+
+.lv-face.is-down.has-avatar {
+	background: #4a423b;
+}
+
+.lv-face.is-down img {
+	filter: grayscale(1);
+}
+
+/* ---------- Health bar ---------- */
+
+.lv-hp {
+	display: block;
+	height: 5px;
+	overflow: hidden;
+	background: rgba(42, 39, 37, 0.24);
+	border-radius: var(--rn-r-bar);
+}
+
+.lv-hp i {
+	display: block;
+	height: 100%;
+	background: var(--rn-fill-green);
+	border-radius: inherit;
+}
+
+.lv-hp.is-hurt i {
+	background: var(--rn-fill-gold);
+}
+
+.lv-hp.is-low i {
+	background: var(--rn-fill-red);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.lv-hp i {
+		transition: width 0.3s ease-out;
+	}
+}

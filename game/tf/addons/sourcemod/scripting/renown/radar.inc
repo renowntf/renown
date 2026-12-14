@@ -11,9 +11,10 @@
 // whether somebody follows this match on the website; only then does the
 // timer (g_RadarTimer, twice a second) look at the match, and it sends where
 // everything stands only when something changed: a merc or robot moved a few
-// steps, turned, died, came back, changed class, joined or left; a Tank moved
-// or lost health; the bomb moved or changed hands; the wave changed. One
-// report is on its way at a time.
+// steps, turned, died, came back, changed class, lost or won health
+// (radar_health.inc), joined or left; a Tank moved or lost health; the bomb
+// moved or changed hands; the wave changed. One report is on its way at a
+// time.
 //
 // On a Mann vs. Machine map the report also has the robots alive (BLU bots,
 // giants flagged, each with the icon the wave bar draws for it), the Tanks
@@ -179,6 +180,8 @@ bool HasRenownRadarTankChanged(int sentHealth, int health, float sentX, float se
     return step >= RENOWN_RADAR_TANK_STEP || (health == 0) != (sentHealth == 0) || HasRenownRadarMoved(sentX, sentY, x, y);
 }
 
+#include "renown/radar_health.inc"
+
 // ---------------------------------------------------------------- reading
 
 // A robot: a bot of the Mann vs. Machine horde (BLU), alive. In Invasion the
@@ -246,6 +249,10 @@ bool HasRenownRadarChanged(int client, int kind)
     if (!IsPlayerAlive(client))
     {
         return false;
+    }
+    if (HasRenownRadarHealthChanged(g_RadarSentHealth[client], GetRenownRadarHealth(client), GetRenownRadarMaxHealth(client)))
+    {
+        return true;
     }
     float origin[3];
     GetClientAbsOrigin(client, origin);
@@ -341,6 +348,14 @@ void SendRenownRadarIfChanged()
         entry.SetInt("x", RoundToNearest(g_RadarSentX[client]));
         entry.SetInt("y", RoundToNearest(g_RadarSentY[client]));
         entry.SetInt("yaw", RoundToNearest(g_RadarSentYaw[client]));
+        // Health goes only with its most: the site draws a bar from both.
+        int maxHealth = GetRenownRadarMaxHealth(client);
+        g_RadarSentHealth[client] = GetRenownRadarHealth(client);
+        if (maxHealth > 0)
+        {
+            entry.SetInt("health", g_RadarSentHealth[client]);
+            entry.SetInt("maxHealth", maxHealth);
+        }
         if (kind == RENOWN_RADAR_ROBOT)
         {
             entry.SetBool("giant", IsRenownRadarGiant(client));

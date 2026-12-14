@@ -7,14 +7,23 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as RadarModule from "./live-board-radar";
 import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
+import type * as CardModule from "./live-radar-card";
 import { RADAR_MAPS } from "./live-radar-maps.generated";
+import type * as MarkersModule from "./live-radar-markers";
 
-// The live board's radar: the baked map from above with a numbered marker
-// per merc, matched to the squad by the game's user ID.
+// The live board's radar: the baked map from above with a marker per merc,
+// matched to the squad by the game's user ID. A person wears their Steam
+// picture and their class, a bot only its class, and a click on any marker
+// opens a card with its health and numbers.
 
-let radarMarkers: typeof RadarModule.radarMarkers;
+let radarMarkers: typeof MarkersModule.radarMarkers;
+let radarExtras: typeof MarkersModule.radarExtras;
+let findRadarPick: typeof MarkersModule.findRadarPick;
+let robotLook: typeof MarkersModule.robotLook;
+let healthGrade: typeof MarkersModule.healthGrade;
 let RadarBoard: typeof RadarModule.RadarBoard;
-let spreadMarkers: typeof RadarModule.spreadMarkers;
+let RadarCard: typeof CardModule.RadarCard;
+let spreadMarkers: typeof MarkersModule.spreadMarkers;
 
 const PUBLIC = join(import.meta.dir, "../../../public");
 const CSS = readFileSync(
@@ -24,9 +33,16 @@ const CSS = readFileSync(
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ radarMarkers, RadarBoard, spreadMarkers } = await import(
-		"./live-board-radar"
-	));
+	({ RadarBoard } = await import("./live-board-radar"));
+	({ RadarCard } = await import("./live-radar-card"));
+	({
+		findRadarPick,
+		healthGrade,
+		radarExtras,
+		radarMarkers,
+		robotLook,
+		spreadMarkers,
+	} = await import("./live-radar-markers"));
 }, 30_000);
 
 function player(id: string, name: string, isYou = false): LiveMatchPlayer {
@@ -95,11 +111,7 @@ describe("radar markers", () => {
 			MAP ?? never(),
 			PLAYERS
 		);
-		expect(markers.map((marker) => [marker.number, marker.id])).toEqual([
-			[1, "3"],
-			[2, "5"],
-			[3, "9"],
-		]);
+		expect(markers.map((marker) => marker.id)).toEqual(["3", "5", "9"]);
 		expect(markers.map((marker) => marker.label)).toEqual([
 			"Ana",
 			"Bo",
@@ -149,7 +161,7 @@ describe("radar board", () => {
 		expect(html).not.toContain("lv-pin");
 	});
 
-	test("numbers each merc on the map and in the key", () => {
+	test("draws each merc on the map and in the key", () => {
 		const html = renderToStaticMarkup(
 			<RadarBoard
 				match={matchOn("mvm_coaltown")}
@@ -159,7 +171,14 @@ describe("radar board", () => {
 		expect(html).not.toContain("Waiting for positions");
 		expect(html).toContain("2 of 3 up");
 		expect(html.match(/class="lv-pin /g)?.length).toBe(3);
+		// Each marker is a button, and so is its row in the key.
+		expect(html.match(/<button[^>]*data-testid="radar-merc"/g)?.length).toBe(3);
+		expect(html.match(/<button[^>]*data-testid="radar-key-row"/g)?.length).toBe(
+			3
+		);
 		expect(html).toContain('title="Bo"');
+		// Nothing is picked until a click: no card.
+		expect(html).not.toContain('data-testid="radar-card"');
 		expect(html).toContain("You");
 		expect(html).toContain("Down");
 	});
@@ -247,7 +266,7 @@ describe("crowded markers", () => {
 		]);
 	});
 
-	test("mercs on one spot fan out so every number shows", () => {
+	test("mercs on one spot fan out so every face shows", () => {
 		const pins = spreadMarkers(
 			[
 				{ left: 40, top: 40 },
@@ -266,8 +285,8 @@ describe("crowded markers", () => {
 		] as const) {
 			const one = pins[a] ?? never();
 			const two = pins[b] ?? never();
-			// Markers are 28 pixels across: their centres sit farther apart.
-			expect(Math.hypot(one.dx - two.dx, one.dy - two.dy)).toBeGreaterThan(28);
+			// Markers are 34 pixels across: their centres sit farther apart.
+			expect(Math.hypot(one.dx - two.dx, one.dy - two.dy)).toBeGreaterThan(34);
 		}
 		expect([pins[3]?.dx, pins[3]?.dy]).toEqual([0, 0]);
 		// The spot itself is kept; only the drawing moves.
@@ -287,5 +306,138 @@ describe("crowded markers", () => {
 			[{ ...player("3", "<#EF8141>Poot {red}Man"), classId: "medic" }]
 		);
 		expect(ana?.label).toBe("Poot Man");
+	});
+});
+
+describe("who a marker is", () => {
+	const STEAM = "https://avatars.steamstatic.com/example_medium.jpg";
+
+	function faces(): LiveRadar {
+		return {
+			at: "2026-12-14T10:00:00.000Z",
+			mapId: "mvm_coaltown",
+			players: [
+				{
+					alive: true,
+					classId: "medic",
+					health: 98,
+					id: "3",
+					maxHealth: 150,
+					team: "red",
+					x: 0,
+					y: 0,
+					yaw: 0,
+				},
+				{
+					alive: true,
+					bot: true,
+					classId: "sniper",
+					health: 125,
+					id: "9",
+					maxHealth: 125,
+					team: "red",
+					x: 0,
+					y: 0,
+					yaw: 0,
+				},
+				{
+					alive: true,
+					classId: "spy",
+					id: "12",
+					team: "blu",
+					x: 0,
+					y: 0,
+					yaw: 0,
+				},
+			],
+			robots: [
+				{
+					classId: "heavy",
+					giant: true,
+					health: 3180,
+					icon: "heavy_gru",
+					id: "40",
+					maxHealth: 5000,
+					x: 0,
+					y: 0,
+					yaw: 0,
+				},
+			],
+			tanks: [{ health: 0.62, id: "77", x: 0, y: 0 }],
+		};
+	}
+
+	const squad = [
+		{ ...player("3", "Ana"), avatarUrl: STEAM, classId: "medic" as const },
+		// A bot never wears a picture, whatever the squad row says.
+		{ ...player("9", "Sniper Bot"), avatarUrl: STEAM },
+	];
+
+	test("a person wears their Steam picture, a bot only its class", () => {
+		const [ana, bot, spy] = radarMarkers(faces(), MAP ?? never(), squad);
+		expect([ana?.avatarUrl, ana?.bot, ana?.team]).toEqual([
+			STEAM,
+			false,
+			"red",
+		]);
+		expect([bot?.avatarUrl, bot?.bot]).toEqual([null, true]);
+		expect([spy?.avatarUrl, spy?.team, spy?.health]).toEqual([
+			null,
+			"blu",
+			null,
+		]);
+		expect(ana?.health).toEqual({ max: 150, now: 98 });
+		const html = renderToStaticMarkup(
+			<RadarBoard
+				match={{ ...matchOn("mvm_coaltown"), players: squad }}
+				radar={faces()}
+			/>
+		);
+		// On the map and in the key: the picture with the class on its corner.
+		expect(html.match(/class="lv-face has-avatar is-red/g)?.length).toBe(2);
+		expect(html.match(/class="lv-face__class"/g)?.length).toBe(2);
+		expect(html).toContain('class="lv-pin is-blu');
+		expect(html).toContain('aria-label="Ana, 98 of 150 health"');
+		expect(html).toContain('aria-label="Giant Heavy, 3180 of 5000 health"');
+	});
+
+	test("a card says what the game server said, and no more", () => {
+		const map = MAP ?? never();
+		const markers = radarMarkers(faces(), map, squad);
+		const extras = radarExtras(faces(), map);
+		const card = (kind: "merc" | "robot" | "tank", id: string, look = "") => {
+			const pick = findRadarPick({ id, kind, look }, markers, extras, null);
+			return pick
+				? renderToStaticMarkup(
+						<RadarCard onClose={() => undefined} pick={pick} top={false} />
+					)
+				: null;
+		};
+		const ana = card("merc", "3") ?? "";
+		expect(ana).toContain("Ana");
+		expect(ana).toContain("Medic");
+		expect(ana).toContain("98<small> / 150</small>");
+		expect(ana).toContain("Damage");
+		// No health from the server: no health line, never a made-up one.
+		const spy = card("merc", "12") ?? "";
+		expect(spy).toContain("BLU");
+		expect(spy).not.toContain("radar-card-health");
+		expect(spy).not.toContain("Damage");
+		expect(card("merc", "9")).toContain(">Bot</em>");
+		const giant = extras.robots[0] ?? never();
+		expect(card("robot", "40", robotLook(giant))).toContain("3,180");
+		// The next robot to take the game ID is not the one that was picked.
+		expect(card("robot", "40", "scout:scout:0")).toBeNull();
+		expect(card("tank", "77")).toContain("62%");
+		expect(card("merc", "404")).toBeNull();
+	});
+
+	test("a health bar turns gold under half and red under a quarter", () => {
+		expect([healthGrade(1), healthGrade(0.5), healthGrade(0.49)]).toEqual([
+			"fine",
+			"fine",
+			"hurt",
+		]);
+		expect([healthGrade(0.25), healthGrade(0.24)]).toEqual(["hurt", "low"]);
 	});
 });
