@@ -16,6 +16,7 @@ bool g_RenownSpellDamageCustom;
 void InitRenownSpellFriendlyFire()
 {
     g_RenownSpellDamageCustom = GetFeatureStatus(FeatureType_Capability, "SDKHook_DmgCustomInOTD") == FeatureStatus_Available;
+    InitRenownSpellRespawn();
 #if defined RENOWN_TESTS
     InitRenownSpellLiveTests();
 #endif

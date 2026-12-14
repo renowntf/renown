@@ -6,10 +6,22 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { admin } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
+import { linkProviders, socialLinksOnly } from "./lib/social-links";
 import { steamOpenId } from "./lib/steam-openid";
 
 export function createAuth() {
 	return betterAuth({
+		// GitHub and Discord link to an account with Steam; they never sign in
+		// (lib/social-links.ts). Their email is not the account's and may be
+		// unverified: only the OAuth round trip is trusted.
+		account: {
+			accountLinking: {
+				allowDifferentEmails: true,
+				enabled: true,
+				trustedProviders: ["github", "discord"],
+				updateUserInfoOnLink: false,
+			},
+		},
 		advanced: {
 			defaultCookieAttributes: {
 				httpOnly: true,
@@ -74,8 +86,10 @@ export function createAuth() {
 			}),
 			admin(),
 			steamOpenId(),
+			socialLinksOnly(),
 		],
 		secret: env.BETTER_AUTH_SECRET,
+		socialProviders: linkProviders(env),
 		trustedOrigins: [env.RENOWN_WEB_URL],
 	});
 }

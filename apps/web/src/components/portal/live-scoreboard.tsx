@@ -10,7 +10,7 @@
 // (styles/live-scoreboard.css).
 
 import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
-import { findMapById, levelClassLabel } from "@renown/game-data";
+import { findMapById } from "@renown/game-data";
 import { useId, useRef } from "react";
 
 import {
@@ -20,18 +20,19 @@ import {
 	scorePlayers,
 	scoreStage,
 } from "./live-scoreboard-rules";
+import { isDeployed, isMercDown, mercStanding } from "./live-standing";
 import { CLASS_ICON_URLS } from "./shared";
 
 import "../../styles/live-scoreboard.css";
 
 function MercCell({ player }: { player: LiveMatchPlayer }) {
-	const classLabel = player.classId
-		? levelClassLabel(player.classId)
-		: "Choosing a class";
+	// The class, or what a merc still joining is doing before they play.
+	const classLabel = mercStanding(player);
 	const notes = [
 		player.isYou ? "You" : null,
 		player.bot ? "Bot" : null,
-		player.alive ? null : "Down",
+		player.classId && isDeployed(player) ? null : classLabel,
+		isMercDown(player) ? "Down" : null,
 	].filter(Boolean);
 	return (
 		<th className="lsb-merc" scope="row">
@@ -81,7 +82,7 @@ function ScoreRow({
 }) {
 	return (
 		<tr
-			className={`lsb-row ${player.isYou ? "is-you" : ""} ${player.alive ? "" : "is-down"}`}
+			className={`lsb-row ${player.isYou ? "is-you" : ""} ${isMercDown(player) ? "is-down" : ""}`}
 		>
 			<MercCell player={player} />
 			{columns.map((column) => {

@@ -13,6 +13,13 @@ import { cleanPlayerName, levelClassLabel } from "@renown/game-data";
 
 import { radarRobotIcon } from "./live-radar-icons";
 import type { RadarMap } from "./live-radar-maps.generated";
+import {
+	progressWords,
+	type RadarCartMarker,
+	type RadarGoalMarker,
+	type RadarObjectiveMarks,
+	radarObjective,
+} from "./live-radar-objective";
 
 /** Health as the game counts it. `now` passes `max` while overhealed. */
 export interface RadarHp {
@@ -70,6 +77,8 @@ export interface RadarExtras {
 	/** The bomb is carried, by a robot or a merc. */
 	bombCarried: boolean;
 	hatch: RadarSpotPercent | null;
+	/** The payload cart, the points and Renown's goals, with their words. */
+	objective: RadarObjectiveMarks;
 	robots: RadarRobotMarker[];
 	tanks: RadarTankMarker[];
 }
@@ -78,7 +87,7 @@ export interface RadarExtras {
  * that spawns, so a robot is also known by what it looks like. */
 export interface RadarPickKey {
 	id: string;
-	kind: "merc" | "robot" | "tank";
+	kind: "cart" | "goal" | "merc" | "robot" | "tank";
 	look: string;
 }
 
@@ -86,7 +95,9 @@ export interface RadarPickKey {
 export type RadarPick =
 	| { bomb: boolean; kind: "merc"; marker: RadarMarker }
 	| { kind: "robot"; robot: RadarRobotMarker }
-	| { kind: "tank"; tank: RadarTankMarker };
+	| { kind: "tank"; tank: RadarTankMarker }
+	| { cart: RadarCartMarker; kind: "cart" }
+	| { goal: RadarGoalMarker; kind: "goal" };
 
 function percent(value: number): number {
 	return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
@@ -193,6 +204,8 @@ export function radarMarkers(
 /** The robots, Tanks, bomb and hatch of a Mann vs. Machine radar. */
 export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
 	const carrier = radar.bomb?.carrierId ?? null;
+	const objective = radarObjective(radar, map);
+	const carrying = `, carrying the ${objective.words.carried.toLowerCase()}`;
 	const robots = (radar.robots ?? []).map(
 		(robot): RadarRobotMarker => ({
 			bomb: carrier !== null && robot.id === carrier,
@@ -203,7 +216,7 @@ export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
 			id: robot.id,
 			label: `${robot.giant ? "Giant " : ""}${
 				robot.classId ? levelClassLabel(robot.classId) : "Robot"
-			}${carrier !== null && robot.id === carrier ? ", carrying the bomb" : ""}`,
+			}${carrier !== null && robot.id === carrier ? carrying : ""}`,
 			...place(map, robot.x, robot.y),
 			yaw: Math.round(robot.yaw),
 		})
@@ -217,6 +230,7 @@ export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
 			radar.bomb && !carried ? place(map, radar.bomb.x, radar.bomb.y) : null,
 		bombCarried: carried,
 		hatch: radar.hatch ? place(map, radar.hatch.x, radar.hatch.y) : null,
+		objective,
 		robots,
 		tanks: (radar.tanks ?? []).map((tank) => ({
 			health: Math.min(1, Math.max(0, tank.health)),
@@ -253,16 +267,32 @@ export function findRadarPick(
 		);
 		return robot ? { kind: "robot", robot } : null;
 	}
+	if (key.kind === "cart") {
+		const cart = extras?.objective.cart ?? null;
+		return cart ? { cart, kind: "cart" } : null;
+	}
+	if (key.kind === "goal") {
+		const goal = extras?.objective.goals.find((row) => row.id === key.id);
+		return goal ? { goal, kind: "goal" } : null;
+	}
 	const tank = extras?.tanks.find((row) => row.id === key.id);
 	return tank ? { kind: "tank", tank } : null;
 }
 
 /** Where the picked marker stands, so its card keeps off it. */
 export function pickSpot(pick: RadarPick): RadarSpotPercent {
-	if (pick.kind === "merc") {
-		return pick.marker;
+	switch (pick.kind) {
+		case "merc":
+			return pick.marker;
+		case "robot":
+			return pick.robot;
+		case "cart":
+			return pick.cart;
+		case "goal":
+			return pick.goal;
+		default:
+			return pick.tank;
 	}
-	return pick.kind === "robot" ? pick.robot : pick.tank;
 }
 
 /** Health for a screen reader and a hover: "120 of 150 health". */
@@ -302,6 +332,9 @@ export function radarNote(
 		parts.push(
 			`${extras.tanks.length} ${extras.tanks.length === 1 ? "tank" : "tanks"}`
 		);
+	}
+	if (extras?.objective.cart) {
+		parts.push(`cart ${progressWords(extras.objective.cart.progress)}`);
 	}
 	return parts.join(", ");
 }

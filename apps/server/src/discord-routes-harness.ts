@@ -48,7 +48,7 @@ export const { postJson, request } = createRequests(app);
 export const { DISCORD_LINKS, LINK_CODES } = await import(
 	"./discord/link-store"
 );
-export const { CODE_GONE, INVALID_CODE, NO_STEAM } = await import(
+export const { CODE_GONE, CODE_TAKEN, INVALID_CODE, NO_STEAM } = await import(
 	"./routes/discord-link"
 );
 
@@ -101,6 +101,30 @@ export function command(
 	};
 }
 
+/**
+ * A press of a button under a /link answer, as Discord posts it. `owner` is
+ * the Discord user whose /link made the message the button is on.
+ */
+export function press(
+	customId: string,
+	user: { global_name: string; id: string },
+	owner: { id: string } = user
+) {
+	return {
+		application_id: APP_ID,
+		data: { component_type: 2, custom_id: customId },
+		guild_id: "400000000000000001",
+		id: "500000000000000002",
+		member: { user: { ...user, username: user.global_name.toLowerCase() } },
+		message: {
+			id: "600000000000000001",
+			interaction_metadata: { user: { id: owner.id } },
+		},
+		token: "example-interaction-token",
+		type: 3,
+	};
+}
+
 /** Posts a body to the interactions endpoint, signed as Discord signs it. */
 export async function interact(
 	payload: unknown,
@@ -140,6 +164,30 @@ export async function startLink(user = ADA_DISCORD): Promise<string> {
 	};
 	const url = answer.data?.components?.[0]?.components?.[0]?.url ?? "";
 	return new URL(url).hash.slice(1);
+}
+
+/** Presses Link on the site's page for a code, as the signed-in merc. */
+export async function askLink(code: string): Promise<Response> {
+	return await fromSite("/api/renown/discord/link", "POST", { code });
+}
+
+/**
+ * A whole link: /link in Discord, Link on the site's page as `merc`, then
+ * the Discord user's yes to that Steam account. Leaves `merc` signed in.
+ */
+export async function linkBoth(
+	user: { global_name: string; id: string },
+	merc: { id: string; name: string; steamId: string }
+): Promise<void> {
+	const code = await startLink(user);
+	signIn(merc);
+	const asked = await askLink(code);
+	const yes = (await (
+		await interact(press(`link:yes:${merc.steamId}`, user))
+	).json()) as { type?: number };
+	if (asked.status !== 200 || yes.type !== 7) {
+		throw new Error("The example link did not go through");
+	}
 }
 
 /** Points the app at this harness, turns the bot on, and resets the data. */

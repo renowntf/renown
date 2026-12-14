@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	discordLabel,
 	GONE,
 	linkCodeFromHash,
 	linkRefusal,
@@ -36,25 +37,44 @@ describe("linkCodeFromHash", () => {
 });
 
 describe("parseLinkPreview", () => {
-	test("reads the Discord name, the end and who the link replaces", () => {
+	test("reads the Discord account, the end, who the link replaces and whether Link was pressed", () => {
 		expect(
 			parseLinkPreview({
+				askedByYou: true,
+				discordHandle: "ada",
 				discordName: "Ada on Discord",
 				expiresAt: "2026-12-10T09:10:00.000Z",
 				replaces: "Cid on Discord",
 			})
 		).toEqual({
+			askedByYou: true,
+			discordHandle: "ada",
 			discordName: "Ada on Discord",
 			expiresAt: new Date("2026-12-10T09:10:00.000Z"),
 			replaces: "Cid on Discord",
 		});
+		// Without the newer fields: not asked, and no @ name.
 		expect(
 			parseLinkPreview({
 				discordName: "Ada on Discord",
 				expiresAt: "2026-12-10T09:10:00.000Z",
 				replaces: null,
-			})?.replaces
-		).toBeNull();
+			})
+		).toEqual({
+			askedByYou: false,
+			discordHandle: null,
+			discordName: "Ada on Discord",
+			expiresAt: new Date("2026-12-10T09:10:00.000Z"),
+			replaces: null,
+		});
+		// Only a real true counts as pressed.
+		expect(
+			parseLinkPreview({
+				askedByYou: "yes",
+				discordName: "Ada",
+				expiresAt: "2026-12-10T09:10:00.000Z",
+			})?.askedByYou
+		).toBe(false);
 	});
 
 	test("an answer without a name or a real time is none", () => {
@@ -85,13 +105,34 @@ describe("parseCurrentLink", () => {
 				},
 			})
 		).toEqual({
+			discordHandle: null,
 			discordName: "Ada on Discord",
 			linkedAt: new Date("2026-12-10T09:00:00.000Z"),
 		});
+		expect(
+			parseCurrentLink({
+				link: {
+					discordHandle: "ada",
+					discordName: "Ada on Discord",
+					linkedAt: "2026-12-10T09:00:00.000Z",
+				},
+			})?.discordHandle
+		).toBe("ada");
 		expect(parseCurrentLink({ link: null })).toBeNull();
 		expect(parseCurrentLink({})).toBeUndefined();
 		expect(parseCurrentLink({ link: { discordName: "Ada" } })).toBeUndefined();
 		expect(parseCurrentLink([])).toBeUndefined();
+	});
+});
+
+describe("discordLabel", () => {
+	test("the name, with the @ name when Discord gave one", () => {
+		expect(
+			discordLabel({ discordHandle: "ada", discordName: "Ada on Discord" })
+		).toBe("Ada on Discord (@ada)");
+		expect(
+			discordLabel({ discordHandle: null, discordName: "Ada on Discord" })
+		).toBe("Ada on Discord");
 	});
 });
 

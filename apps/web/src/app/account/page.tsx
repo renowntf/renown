@@ -4,7 +4,9 @@
 // both lead to the same records. This page lists both, connects Steam to an
 // email account, adds an email to a Steam account (joining an email account
 // of the same person when its password is given), and words the answer the
-// API sends back after connecting Steam (`?steam=<outcome>`).
+// API sends back after connecting Steam (`?steam=<outcome>`). With Steam
+// connected it also links GitHub and Discord (components/linked-accounts.tsx)
+// and words how a link went (`?linked=<provider>`, with `error` on a failure).
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import AddEmailForm from "@/components/add-email-form";
+import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import SteamSignInButton from "@/components/steam-sign-in-button";
@@ -22,6 +25,7 @@ import {
 	signInMethods,
 	steamOutcomeNote,
 } from "@/lib/account-sign-in";
+import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
 import { securitySettingsLive } from "@/lib/security-settings";
 
@@ -43,14 +47,18 @@ export default function AccountPage() {
 		}
 	}, [loadMethods, userId]);
 
-	// The answer of the Steam round trip is read once, then left out of the
-	// address so a reload does not show it again.
+	// The answer of the Steam or link round trip is read once, then left out
+	// of the address so a reload does not show it again.
 	useEffect(() => {
 		const params = new URLSearchParams(window.location.search);
-		const found = steamOutcomeNote(params.get("steam"));
+		const found =
+			steamOutcomeNote(params.get("steam")) ??
+			linkOutcomeNote(params.get("linked"), params.get("error"));
 		if (found) {
 			setNote(found);
-			params.delete("steam");
+			for (const key of ["steam", "linked", "error", "error_description"]) {
+				params.delete(key);
+			}
 			const rest = params.toString();
 			window.history.replaceState(
 				null,
@@ -164,6 +172,8 @@ export default function AccountPage() {
 						<SteamSignInButton label="Connect Steam" link />
 					</>
 				)}
+
+				{ways.steamId ? <LinkedAccountsBlock onNote={setNote} /> : null}
 
 				{ways.email ? null : (
 					<>

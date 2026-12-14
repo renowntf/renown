@@ -1,8 +1,9 @@
 "use client";
 
 // The live server list for the portal: fetched at once, then every 30 seconds
-// while the tab is visible, so the Play button never points at a stale
-// server. A request that fails at the network level marks the API as down.
+// while the tab is visible and whenever it comes back into view, so the Play
+// button never points at a stale server. A request that fails at the network
+// level marks the API as down.
 
 import { env } from "@renown/env/web";
 import type { PortalSnapshot } from "@renown/game-data";
@@ -36,10 +37,13 @@ export function useServerActivity({
 		}
 		setActivityStatus((status) => (status === "offline" ? "loading" : status));
 		const controller = new AbortController();
+		let pending = false;
 		async function refreshActivity() {
-			if (document.visibilityState === "hidden") {
+			// The tab coming back fires both focus and visibilitychange.
+			if (document.visibilityState === "hidden" || pending) {
 				return;
 			}
+			pending = true;
 			try {
 				const response = await fetch(
 					new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
@@ -68,15 +72,21 @@ export function useServerActivity({
 					return;
 				}
 				setActivityStatus((status) => (status === "ready" ? status : "error"));
+			} finally {
+				pending = false;
 			}
 		}
 		void refreshActivity();
 		const interval = window.setInterval(refreshActivity, 30_000);
 		document.addEventListener("visibilitychange", refreshActivity);
+		// Back from TF2: a click on the browser fires focus, not always a
+		// visibility change.
+		window.addEventListener("focus", refreshActivity);
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
 			document.removeEventListener("visibilitychange", refreshActivity);
+			window.removeEventListener("focus", refreshActivity);
 		};
 	}, [networkUp, setActivityStatus, setApiDown, setSnapshot]);
 }

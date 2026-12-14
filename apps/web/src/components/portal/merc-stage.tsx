@@ -8,7 +8,8 @@
 // (lib/tf-stage-renown/robot). Drag to turn it, click to spin it once.
 // three.js loads only here, after the card is on screen. Until the model is
 // ready, or when the device has no WebGL, the painted class art shows; so it
-// does when the browser takes the WebGL context back (merc-stage-run.ts).
+// does in low performance mode, where three.js is not even loaded, and when
+// the browser takes the WebGL context back (merc-stage-run.ts).
 // The scene itself is merc-stage-scene.ts.
 
 import type {
@@ -19,6 +20,8 @@ import type {
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import { hasWebGL, mercModelUrl } from "./merc-stage-kit";
@@ -103,10 +106,19 @@ export function MercStage({
 	// once more on a new canvas (merc-stage-run.ts): the count of those
 	// builds is in the canvas's key, and what is left of them goes to the run.
 	const [build, setBuild] = useState(0);
+	const lowPerf = useLowPerf().on;
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
 		if (!canvas) {
+			return;
+		}
+		// Low performance mode: the painted art, and no three.js. While
+		// hydrating, `lowPerf` is still the server's "off"; the live mode
+		// decides.
+		if (lowPerf || lowPerfOn()) {
+			setState("failed");
+			onWearRef.current?.(new Set());
 			return;
 		}
 		return runMercStage({
@@ -117,7 +129,12 @@ export function MercStage({
 			onStage: (stage) => {
 				stageRef.current = stage;
 			},
-			onState: setState,
+			onState: (next) => {
+				setState(next);
+				if (next === "ready") {
+					watchFrameRate();
+				}
+			},
 			onWear: (worn) => onWearRef.current?.(worn),
 			options: {
 				dressing,
@@ -132,7 +149,7 @@ export function MercStage({
 			rebuilds: { left: STAGE_REBUILDS - build },
 			release: releaseContext,
 		});
-	}, [url, silhouette, dressing, robotLook, build]);
+	}, [url, silhouette, dressing, robotLook, build, lowPerf]);
 
 	return (
 		<span className={`${className} is-${state}`}>

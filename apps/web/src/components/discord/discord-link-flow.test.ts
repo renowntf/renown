@@ -8,11 +8,13 @@ import type {
 } from "@/lib/discord-link";
 
 import {
-	confirmOffer,
+	askOffer,
+	checkWaiting,
 	DECLINED,
 	type DiscordLinkCalls,
 	declineOffer,
 	linkedNote,
+	NOT_FINISHED,
 	NOTHING_TO_UNLINK,
 	openLinkPage,
 	type ReadyState,
@@ -25,13 +27,22 @@ import {
 
 const CODE = `${"a".repeat(22)}.${"b".repeat(22)}`;
 const ADA: CurrentLink = {
+	discordHandle: null,
 	discordName: "Ada on Discord",
 	linkedAt: new Date("2026-12-10T09:00:00.000Z"),
 };
 const OFFER: LinkPreview = {
+	askedByYou: false,
+	discordHandle: "cid",
 	discordName: "Cid on Discord",
 	expiresAt: new Date("2026-12-10T09:10:00.000Z"),
 	replaces: null,
+};
+const ASKED: LinkPreview = { ...OFFER, askedByYou: true };
+const CID: CurrentLink = {
+	discordHandle: "cid",
+	discordName: "Cid on Discord",
+	linkedAt: new Date("2026-12-10T09:03:00.000Z"),
 };
 const GONE_TEXT = "This link was already used or has ended.";
 
@@ -48,15 +59,18 @@ function calls(answers: Partial<DiscordLinkCalls>) {
 	const sent: string[] = [];
 	const unused = () => Promise.reject(new Error("not called in this test"));
 	const api: DiscordLinkCalls = {
-		confirmLink: (code) => {
-			sent.push(`confirm:${code}`);
-			return answers.confirmLink ? answers.confirmLink(code) : unused();
+		askLink: (code) => {
+			sent.push(`ask:${code}`);
+			return answers.askLink ? answers.askLink(code) : unused();
 		},
 		previewLink: (code) => {
 			sent.push(`preview:${code}`);
 			return answers.previewLink ? answers.previewLink(code) : unused();
 		},
-		readCurrentLink: () => answers.readCurrentLink?.() ?? unused(),
+		readCurrentLink: () => {
+			sent.push("read");
+			return answers.readCurrentLink?.() ?? unused();
+		},
 		removeLink: () => {
 			sent.push("remove");
 			return answers.removeLink ? answers.removeLink() : unused();
@@ -71,6 +85,13 @@ const READY: ReadyState = {
 	kind: "ready",
 	note: null,
 	offer: OFFER,
+	waiting: null,
+};
+const WAITING: ReadyState = {
+	...READY,
+	busy: false,
+	offer: null,
+	waiting: ASKED,
 };
 
 describe("openLinkPage", () => {
@@ -82,18 +103,35 @@ describe("openLinkPage", () => {
 			kind: "ready",
 			note: null,
 			offer: null,
+			waiting: null,
 		});
-		expect(sent).toEqual([]);
+		expect(sent).toEqual(["read"]);
 	});
 
-	test("with a code: the preview's Discord user waits for Link; nothing is confirmed", async () => {
+	test("with a code: the preview's Discord user waits for Link; nothing is asked", async () => {
 		const { api, sent } = calls({
 			previewLink: () => ok(OFFER),
 			readCurrentLink: () => ok(null),
 		});
 		const state = await openLinkPage(api, CODE);
-		expect(state).toMatchObject({ current: null, kind: "ready", offer: OFFER });
-		expect(sent).toEqual([`preview:${CODE}`]);
+		expect(state).toMatchObject({
+			current: null,
+			kind: "ready",
+			offer: OFFER,
+			waiting: null,
+		});
+		expect(sent).toEqual(["read", `preview:${CODE}`]);
+	});
+
+	test("opened again after Link was pressed: the page waits for Discord, with no second Link", async () => {
+		const { api } = calls({
+			previewLink: () => ok(ASKED),
+			readCurrentLink: () => ok(null),
+		});
+		expect(await openLinkPage(api, CODE)).toMatchObject({
+			offer: null,
+			waiting: ASKED,
+		});
 	});
 
 	test("a used or ended code: the page says so and offers nothing", async () => {
@@ -139,35 +177,111 @@ describe("openLinkPage", () => {
 	});
 });
 
-describe("confirmOffer", () => {
-	test("Link sends the code once and shows the new link", async () => {
-		const linked: CurrentLink = { ...ADA, discordName: "Cid on Discord" };
-		const { api, sent } = calls({ confirmLink: () => ok(linked) });
-		expect(await confirmOffer(api, CODE, READY)).toEqual({
+describe("askOffer", () => {
+	test("Link sends the code once; the page then waits for Discord and shows nothing as linked", async () => {
+		const { api, sent } = calls({ askLink: () => ok(ASKED) });
+		expect(await askOffer(api, CODE, READY)).toEqual({
 			busy: false,
-			current: linked,
+			current: null,
 			kind: "ready",
-			note: { good: true, text: linkedNote("Cid on Discord") },
+			note: null,
 			offer: null,
+			waiting: ASKED,
 		});
-		expect(sent).toEqual([`confirm:${CODE}`]);
+		expect(sent).toEqual([`ask:${CODE}`]);
 	});
 
-	test("a code used meanwhile: the offer goes and the page says why", async () => {
+	test("a code used meanwhile, or pressed by another account: the offer goes and the page says why", async () => {
 		const { api } = calls({
-			confirmLink: () => no({ kind: "gone", text: GONE_TEXT }),
+			askLink: () => no({ kind: "gone", text: GONE_TEXT }),
 		});
-		expect(await confirmOffer(api, CODE, READY)).toMatchObject({
+		expect(await askOffer(api, CODE, READY)).toMatchObject({
 			busy: false,
 			current: null,
 			note: { good: false, text: GONE_TEXT },
 			offer: null,
+			waiting: null,
 		});
 	});
 
 	test("signed out meanwhile: the sign-in page", async () => {
-		const { api } = calls({ confirmLink: () => no({ kind: "guest" }) });
-		expect(await confirmOffer(api, CODE, READY)).toEqual({
+		const { api } = calls({ askLink: () => no({ kind: "guest" }) });
+		expect(await askOffer(api, CODE, READY)).toEqual({
+			hadCode: true,
+			kind: "guest",
+		});
+	});
+});
+
+describe("checkWaiting", () => {
+	test("no answer from Discord yet: the very same state, and the link is not read", async () => {
+		const { api, sent } = calls({ previewLink: () => ok(ASKED) });
+		expect(await checkWaiting(api, CODE, WAITING)).toBe(WAITING);
+		expect(sent).toEqual([`preview:${CODE}`]);
+		// Not waiting: nothing is asked at all.
+		const idle = calls({});
+		expect(await checkWaiting(idle.api, CODE, READY)).toBe(READY);
+		expect(idle.sent).toEqual([]);
+	});
+
+	test("the Discord user said yes: the new link, in full", async () => {
+		const { api } = calls({
+			previewLink: () => no({ kind: "gone", text: GONE_TEXT }),
+			readCurrentLink: () => ok(CID),
+		});
+		expect(await checkWaiting(api, CODE, WAITING)).toEqual({
+			...WAITING,
+			current: CID,
+			note: { good: true, text: linkedNote("Cid on Discord (@cid)") },
+			waiting: null,
+		});
+	});
+
+	test("a link that moved from another Discord user counts as new", async () => {
+		const { api } = calls({
+			previewLink: () => no({ kind: "gone", text: GONE_TEXT }),
+			readCurrentLink: () => ok(CID),
+		});
+		expect(
+			await checkWaiting(api, CODE, { ...WAITING, current: ADA })
+		).toMatchObject({ current: CID, note: { good: true }, waiting: null });
+	});
+
+	test("the Discord user said no, or the page ended: nothing linked, and the old link stays as it was", async () => {
+		const none = calls({
+			previewLink: () => no({ kind: "gone", text: GONE_TEXT }),
+			readCurrentLink: () => ok(null),
+		});
+		expect(await checkWaiting(none.api, CODE, WAITING)).toEqual({
+			...WAITING,
+			note: { good: false, text: NOT_FINISHED },
+			waiting: null,
+		});
+		const kept = calls({
+			previewLink: () => no({ kind: "gone", text: GONE_TEXT }),
+			readCurrentLink: () => ok(ADA),
+		});
+		expect(
+			await checkWaiting(kept.api, CODE, { ...WAITING, current: ADA })
+		).toMatchObject({
+			current: ADA,
+			note: { good: false, text: NOT_FINISHED },
+			waiting: null,
+		});
+	});
+
+	test("a read that fails keeps the page waiting; signed out ends it", async () => {
+		const down = calls({
+			previewLink: () => no({ kind: "failed", text: "Down." }),
+		});
+		expect(await checkWaiting(down.api, CODE, WAITING)).toBe(WAITING);
+		const half = calls({
+			previewLink: () => no({ kind: "gone", text: GONE_TEXT }),
+			readCurrentLink: () => no({ kind: "failed", text: "Down." }),
+		});
+		expect(await checkWaiting(half.api, CODE, WAITING)).toBe(WAITING);
+		const out = calls({ previewLink: () => no({ kind: "guest" }) });
+		expect(await checkWaiting(out.api, CODE, WAITING)).toEqual({
 			hadCode: true,
 			kind: "guest",
 		});
@@ -180,6 +294,7 @@ describe("declineOffer and unlinkCurrent", () => {
 			busy: false,
 			note: { good: true, text: DECLINED },
 			offer: null,
+			waiting: null,
 		});
 	});
 

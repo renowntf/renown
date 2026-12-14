@@ -1,14 +1,19 @@
 // What the Discord link page shows, from its state alone (the panel,
 // discord-link-panel.tsx, holds the state; discord-link-flow.ts makes each
-// step). The confirm
-// step names the Discord user in full and says what linking hands them, so a
-// link page sent by someone else is not confirmed by mistake.
+// step). The offer names the Discord account in full (its name and @ name)
+// and says what linking hands it, so a link page sent by someone else is not
+// used by mistake. Link here links nothing: the page then says to finish in
+// Discord, where the owner of that Discord account has the last word.
 
 import Link from "next/link";
 
 import { SkelLines } from "@/components/skeleton-bars";
 import SteamSignInButton from "@/components/steam-sign-in-button";
-import type { CurrentLink, LinkPreview } from "@/lib/discord-link";
+import {
+	type CurrentLink,
+	discordLabel,
+	type LinkPreview,
+} from "@/lib/discord-link";
 
 import type { DiscordLinkState } from "./discord-link-flow";
 
@@ -38,11 +43,13 @@ function Offer({
 			<ul className="rn-account__methods">
 				<li className="rn-account__method">
 					<span>Discord</span>
-					<strong data-testid="discord-offer-name">{offer.discordName}</strong>
+					<strong data-testid="discord-offer-name">
+						{discordLabel(offer)}
+					</strong>
 				</li>
 			</ul>
 			<p className="rn-account__note" data-good={false} role="alert">
-				Only press Link if <b>{offer.discordName}</b> is your own Discord
+				Only press Link if <b>{discordLabel(offer)}</b> is your own Discord
 				account. That account can then show your Renown records and change what
 				you wear, from Discord.
 			</p>
@@ -53,7 +60,9 @@ function Offer({
 				</p>
 			) : null}
 			<p>
-				This link page ends {offer.expiresAt.toLocaleString(undefined, WHEN)}.
+				Link does not finish it: {offer.discordName} then confirms your Steam
+				account in Discord. This link page ends{" "}
+				{offer.expiresAt.toLocaleString(undefined, WHEN)}.
 			</p>
 			<div className="rn-form__row">
 				<button
@@ -78,6 +87,38 @@ function Offer({
 	);
 }
 
+/** Link was pressed: the last step is the Discord user's, in Discord. */
+function Waiting({ waiting }: { waiting: LinkPreview }) {
+	return (
+		<div data-testid="discord-waiting">
+			<h2>Finish in Discord</h2>
+			<ul className="rn-account__methods">
+				<li className="rn-account__method">
+					<span>Discord</span>
+					<strong data-testid="discord-waiting-name">
+						{discordLabel(waiting)}
+					</strong>
+				</li>
+			</ul>
+			<ol>
+				<li>
+					Go back to the /link message in Discord and press{" "}
+					<b>Finish linking</b>.
+				</li>
+				<li>
+					Discord shows the Steam account that pressed Link here. If it is
+					yours, press <b>Yes, link it</b>.
+				</li>
+			</ol>
+			<p className="rn-account__note" data-good={false} role="status">
+				Nothing is linked yet. Only {waiting.discordName} can finish it, in
+				Discord, before {waiting.expiresAt.toLocaleString(undefined, WHEN)}.
+				This page shows the link as it is made.
+			</p>
+		</div>
+	);
+}
+
 function Current({
 	busy,
 	current,
@@ -96,7 +137,7 @@ function Current({
 				<li className="rn-account__method" data-testid="discord-current">
 					<span>Discord</span>
 					<strong data-missing={!current}>
-						{current ? current.discordName : "Not linked"}
+						{current ? discordLabel(current) : "Not linked"}
 					</strong>
 				</li>
 			</ul>
@@ -193,10 +234,11 @@ function Body({
 							onLink={actions.onLink}
 						/>
 					) : null}
+					{state.waiting ? <Waiting waiting={state.waiting} /> : null}
 					<Current
 						busy={state.busy}
 						current={state.current}
-						offered={state.offer !== null}
+						offered={state.offer !== null || state.waiting !== null}
 						onUnlink={actions.onUnlink}
 					/>
 				</>

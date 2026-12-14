@@ -49,12 +49,12 @@ function choicesOf(response: InteractionResponse) {
 }
 
 describe("/locker", () => {
-	test("what a merc wears, as a card with the worn hat's art", async () => {
+	test("what a merc wears, as a card with the worn hat's art, shown to the caller only", async () => {
 		state.owned.set(ada.steamId, [SANTA, UNREMARKABLE]);
 		state.equipped.set(ada.steamId, { hat: SANTA });
 		const response = await run(command("locker", { player: ada.steamId }));
 		const [embed] = embedsOf(response);
-		expect(messageOf(response).flags).toBeUndefined();
+		expect(messageOf(response).flags).toBe(EPHEMERAL);
 		expect(embed?.title).toBe("Example Ada: Locker");
 		expect(embed?.url).toBe(`${SITE}/loadout`);
 		expect(embed?.footer?.text).toBe("2 earned | Renown Locker");

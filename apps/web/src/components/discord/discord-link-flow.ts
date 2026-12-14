@@ -1,14 +1,20 @@
 // The Discord link page's steps, apart from React: what the page shows after
-// it opens, after Link, after "This is not me" and after Unlink. Each step
-// takes the API calls (discord-link-api.ts) as an argument, so the tests run
-// every answer the API can give. The panel (discord-link-panel.tsx) holds the
-// state; the view (discord-link-view.tsx) draws it.
+// it opens, after Link, while it waits for Discord, after "This is not me"
+// and after Unlink. Each step takes the API calls (discord-link-api.ts) as an
+// argument, so the tests run every answer the API can give. The panel
+// (discord-link-panel.tsx) holds the state; the view (discord-link-view.tsx)
+// draws it.
+//
+// Link on this page links nothing. It tells the Discord user who ran /link
+// which Steam account asked; they finish the link in Discord. The page then
+// waits and shows the link once it is made.
 
-import type {
-	CurrentLink,
-	LinkPreview,
-	LinkRefusal,
-	LinkResult,
+import {
+	type CurrentLink,
+	discordLabel,
+	type LinkPreview,
+	type LinkRefusal,
+	type LinkResult,
 } from "@/lib/discord-link";
 
 export interface LinkNote {
@@ -23,6 +29,8 @@ export interface ReadyState {
 	note: LinkNote | null;
 	/** The /link page's Discord user, waiting for Link. */
 	offer: LinkPreview | null;
+	/** Link was pressed: the Discord user whose answer the page waits for. */
+	waiting: LinkPreview | null;
 }
 
 export type DiscordLinkState =
@@ -38,7 +46,7 @@ export type DiscordLinkState =
 
 /** The API calls the page makes, as discord-link-api.ts makes them. */
 export interface DiscordLinkCalls {
-	confirmLink: (code: string) => Promise<LinkResult<CurrentLink>>;
+	askLink: (code: string) => Promise<LinkResult<LinkPreview>>;
 	previewLink: (code: string) => Promise<LinkResult<LinkPreview>>;
 	readCurrentLink: () => Promise<LinkResult<CurrentLink | null>>;
 	removeLink: () => Promise<LinkResult<boolean>>;
@@ -46,6 +54,8 @@ export interface DiscordLinkCalls {
 
 export const DECLINED =
 	"Nothing was linked. If someone else sent you this page, ignore it: only the person who ran /link should open it.";
+export const NOT_FINISHED =
+	"Nothing was linked: the link was not finished in Discord. Run /link in Discord again.";
 export const UNLINKED_NOTE =
 	"Your Discord account is no longer linked. Discord commands no longer act for this Steam account.";
 export const NOTHING_TO_UNLINK =
@@ -73,6 +83,13 @@ function refusedState(
 	}
 }
 
+/** Where a preview puts the page: the offer, or the wait once Link was pressed. */
+function withPreview(state: ReadyState, preview: LinkPreview): ReadyState {
+	return preview.askedByYou
+		? { ...state, busy: false, note: null, offer: null, waiting: preview }
+		: { ...state, busy: false, offer: preview, waiting: null };
+}
+
 /** The page as it opens: the current link, and the code's Discord user. */
 export async function openLinkPage(
 	calls: DiscordLinkCalls,
@@ -88,34 +105,29 @@ export async function openLinkPage(
 		kind: "ready",
 		note: null,
 		offer: null,
+		waiting: null,
 	};
 	if (code === null) {
 		return ready;
 	}
 	const preview = await calls.previewLink(code);
 	if (preview.ok) {
-		return { ...ready, offer: preview.data };
+		return withPreview(ready, preview.data);
 	}
 	return preview.refusal.kind === "gone"
 		? { ...ready, note: { good: false, text: preview.refusal.text } }
 		: refusedState(preview.refusal, true);
 }
 
-/** Link pressed: the code is used, once. */
-export async function confirmOffer(
+/** Link pressed: the Discord user is told who asked. Nothing is linked yet. */
+export async function askOffer(
 	calls: DiscordLinkCalls,
 	code: string,
 	state: ReadyState
 ): Promise<DiscordLinkState> {
-	const result = await calls.confirmLink(code);
+	const result = await calls.askLink(code);
 	if (result.ok) {
-		return {
-			...state,
-			busy: false,
-			current: result.data,
-			note: { good: true, text: linkedNote(result.data.discordName) },
-			offer: null,
-		};
+		return withPreview(state, { ...result.data, askedByYou: true });
 	}
 	return result.refusal.kind === "gone"
 		? {
@@ -127,6 +139,61 @@ export async function confirmOffer(
 		: refusedState(result.refusal, true);
 }
 
+/** True when the link read now is one made since the page last read it. */
+function isNewLink(before: CurrentLink | null, now: CurrentLink): boolean {
+	return (
+		!before ||
+		before.discordName !== now.discordName ||
+		before.linkedAt.getTime() !== now.linkedAt.getTime()
+	);
+}
+
+/**
+ * One look while the page waits for Discord: still waiting (the same state),
+ * linked, or ended with nothing linked. A read that fails leaves the page
+ * waiting, so a dropped connection does not end it.
+ */
+export async function checkWaiting(
+	calls: DiscordLinkCalls,
+	code: string,
+	state: ReadyState
+): Promise<DiscordLinkState> {
+	if (!state.waiting) {
+		return state;
+	}
+	const preview = await calls.previewLink(code);
+	if (preview.ok) {
+		return state;
+	}
+	if (preview.refusal.kind === "failed") {
+		return state;
+	}
+	if (preview.refusal.kind !== "gone") {
+		return refusedState(preview.refusal, true);
+	}
+	// The code is spent or dropped: the link now says which.
+	const current = await calls.readCurrentLink();
+	if (!current.ok) {
+		return current.refusal.kind === "failed"
+			? state
+			: refusedState(current.refusal, false);
+	}
+	const linked = current.data;
+	return linked && isNewLink(state.current, linked)
+		? {
+				...state,
+				current: linked,
+				note: { good: true, text: linkedNote(discordLabel(linked)) },
+				waiting: null,
+			}
+		: {
+				...state,
+				current: linked,
+				note: { good: false, text: NOT_FINISHED },
+				waiting: null,
+			};
+}
+
 /** "This is not me": the offer goes, nothing is sent. */
 export function declineOffer(state: ReadyState): ReadyState {
 	return {
@@ -134,6 +201,7 @@ export function declineOffer(state: ReadyState): ReadyState {
 		busy: false,
 		note: { good: true, text: DECLINED },
 		offer: null,
+		waiting: null,
 	};
 }
 

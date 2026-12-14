@@ -1,11 +1,11 @@
 # Discord bot: internal notes
 
-Updated 10 Dec 2026 (ship/renown-1210-final). The bot is built and tested against fakes and on the real routes, and is switched on by two public values on the API: `DISCORD_APPLICATION_ID` (the Renown app is `1580484039440080898`) and `DISCORD_PUBLIC_KEY`. The API needs no bot token and its env schema has no slot for one.
+Updated 14 Dec 2026 (the link is now finished in Discord, and every answer about the caller is private; first written 10 Dec 2026). The bot is built and tested against fakes and on the real routes, and is switched on by two public values on the API: `DISCORD_APPLICATION_ID` (the Renown app is `1580484039440080898`) and `DISCORD_PUBLIC_KEY`. The API needs no bot token and its env schema has no slot for one.
 
 ## Off until the app's values are set
 
 - Every Discord route answers 404 while `DISCORD_APPLICATION_ID` or `DISCORD_PUBLIC_KEY` is unset on the API: `POST /api/discord/interactions`, and `GET`, `POST` and `DELETE /api/renown/discord/link` with `POST /api/renown/discord/link/preview`.
-- The confirm page `/account/discord` is the site's 404 while those routes are off (`apps/web/src/lib/discord-link-gate.ts`). No page on renown.tf links to it; the bot's /link hands out the address.
+- The link page `/account/discord` is the site's 404 while those routes are off (`apps/web/src/lib/discord-link-gate.ts`). No page on renown.tf links to it; the bot's /link hands out the address.
 - The player guide has no Discord page: it documents only what a player can use today (D-03). renown.tf links to no Discord server or bot invite. The site only offers "Copy link, for Discord or Steam chat" on its share bars.
 
 ## How it works
@@ -15,21 +15,34 @@ Updated 10 Dec 2026 (ship/renown-1210-final). The bot is built and tested agains
 - Data (`apps/server/src/discord/data.ts`): public reads go through the API's own public routes in process, so the bot shows what renown.tf shows anyone, with the same data gate and privacy. A board kind with no rows is not read, and a board with no rows (worldwide or one country's) is refused, never shown empty.
 - Country boards: `/leaderboard` takes a two-letter `country` option and reads `/api/renown/leaderboards?country=`. Rows without a country field are never passed off as one country's board.
 
+## Who sees each answer
+
+`COMMAND_VISIBILITY` in `apps/discord/src/commands.ts` lists every command as private or public, and the dispatcher (`handleInteraction`) enforces it: a private command's answer always carries Discord's ephemeral flag (64), whatever its handler returned. A command missing from the table is private. `visibility.test.ts` fails when a command has no entry or a private answer is not ephemeral.
+
+- Private, shown to the caller only: `/link`, `/unlink`, `/bars`, `/equip`, `/unequip`, `/locker`. Also every refusal and error of every command (no link, unknown player, outage, unknown command) and every answer to a button.
+- Public, posted in the channel: `/rank`, `/leaderboard`, `/live`, `/playlist`, `/profile`, `/stats`. These show the same records renown.tf shows anyone.
+- The bot sends nothing outside interaction answers, so there is no message that cannot be ephemeral. A command run in a DM with the bot is answered in that DM.
+
 ## Linking a Discord account to a Steam account
 
-1. `/link` in Discord: the bot makes a one-time code, `<nonce>.<signature>` (16 random bytes, and an HMAC-SHA256 over them with a key derived from `BETTER_AUTH_SECRET` under a label of its own), and stores only the SHA-256 of the nonce in `renown_discord_link_codes`, bound to the caller's Discord id as Discord signed it. The code works for 10 minutes; a newer /link drops the caller's open code. The answer is ephemeral: only the caller sees the button to `/account/discord#<code>`. The code rides in the address's hash, so no server log holds it.
-2. The page previews whose Discord account the code would link (`POST .../preview`, which takes nothing), says that only the person who ran /link should press Link, and shows when the page ends.
-3. Link (`POST /api/renown/discord/link`): from the site's own origin only, JSON only, at most 1 KiB, signed in, with Steam on the account. A code the API did not sign is refused (400) before any read, with a constant-time compare. The code is taken by one atomic `findOneAndUpdate` on "not used and not ended", so it links once even when confirms race; a used, ended or replaced code is 410. The link is made for the Steam account signed in to the site: a typed SteamID never links anything.
-4. One Steam account links to one Discord user (unique index on `steamId` in `renown_discord_links`): linking it again moves it, and the preview names the Discord user it moves from.
-5. Unlink: `/unlink` in Discord, or Unlink on the page (`DELETE`, the signed-in Steam account's link only).
+The link page alone links nothing. The Discord user who ran /link is shown the Steam account that pressed Link and makes the link with a button, in Discord, where Discord vouches for who they are. So a link page that reaches someone else (a screenshot, a forwarded address) cannot link that person's Steam account to the caller's Discord account.
+
+1. `/link` in Discord: the bot makes a one-time code, `<nonce>.<signature>` (16 random bytes, and an HMAC-SHA256 over them with a key derived from `BETTER_AUTH_SECRET` under a label of its own), and stores only the SHA-256 of the nonce in `renown_discord_link_codes`, bound to the caller's Discord id as Discord signed it, with their name and @ name. The code works for 10 minutes; a newer /link drops the caller's open code. The answer is ephemeral: only the caller sees the "Open the link page" button to `/account/discord#<code>` and the "Finish linking" button. The code rides in the address's hash, so no server log holds it.
+2. The page previews whose Discord account the code belongs to (`POST .../preview`, which takes nothing): the name and @ name, a warning to press Link only if that is the reader's own Discord account, and when the page ends.
+3. Link on the page (`POST /api/renown/discord/link`): from the site's own origin only, JSON only, at most 1 KiB, signed in, with Steam on the account. A code the API did not sign is refused (400) before any read, with a constant-time compare. This only records the Steam account that asked (`askedBy`, with its site name), in one atomic `findOneAndUpdate` on "nobody asked, not used, not ended". The first account to ask keeps the code: the same account may ask again, any other account gets 410, as does a used, ended or replaced code. A typed SteamID is never taken. The page then says to finish in Discord and looks every 4 seconds for the result.
+4. "Finish linking" in Discord (button `link:check`): the bot reads the caller's own open code and shows the Steam account that asked (site name, SteamID64, profile address) with "Yes, link it" and "No, not mine". Before anyone pressed Link it says so and links nothing.
+5. "Yes, link it" (`link:yes:<steamId>`): one atomic `findOneAndUpdate` on "this Discord user's code, asked by this Steam account, not used, not ended", then the link is saved. So a code links once even when presses race, only to the account the caller was shown, and only by the Discord user it was made for. "No, not mine" (`link:no`) deletes the open code, so the page stops working for everyone.
+6. Each button acts for the Discord user who pressed it and on their own open code only. A press on someone else's /link message is refused, and a forged press reaches only the presser's own code.
+7. One Steam account links to one Discord user (unique index on `steamId` in `renown_discord_links`): linking it again moves it, and the page names the Discord user it moves from.
+8. Unlink: `/unlink` in Discord, or Unlink on the page (`DELETE`, the signed-in Steam account's link only).
 
 Ended codes are dropped an hour after they end (TTL index), so a replay within that hour is told the code was used.
 
 ## Tests
 
-- The bot's handlers run on the fake data port with `bun test` in `apps/discord`.
+- The bot's handlers run on the fake data port with `bun test` in `apps/discord`. `visibility.test.ts` holds the private and public list; `link.test.ts` the buttons.
 - The server's `test` list runs `discord-crypto`, `discord-standing`, `discord-interactions-routes` and `discord-link-routes` on the fake database.
-- `apps/server/src/discord-link-store-mongo.test.ts` runs the link store on a real MongoDB (25 confirms racing one code, ended and replaced codes, a Steam account moving). It is skipped unless `TEST_MONGO_URL` is set. It mocks `@renown/db` for its process, so the server's `test` script runs it in a `bun test` of its own after the main list; a build pool job with `--mongo` sets the URL.
+- `apps/server/src/discord-link-store-mongo.test.ts` runs the link store on a real MongoDB (25 Steam accounts pressing Link on one code, 25 confirms racing one code, ended, replaced and declined codes, a Steam account moving). It is skipped unless `TEST_MONGO_URL` is set. It mocks `@renown/db` for its process, so the server's `test` script runs it in a `bun test` of its own after the main list; a build pool job with `--mongo` sets the URL.
 - The site's tests are `src/lib/discord-link.test.ts`, `src/lib/discord-link-gate.test.ts` and `src/components/discord` in `apps/web`, covering the page's states, its API calls and its steps.
 
 ## Switching it on, in short
@@ -55,4 +68,4 @@ On the host it is the `discord-presence` Compose service (`infra/dokploy/Dockerf
 
 ## Player page when the bot ships
 
-Add `apps/fumadocs/content/docs/discord-bot.mdx`, listed in `meta.json` under "Items and people", from the commands in `apps/discord/src/commands.ts`. It covers what each command shows, the `player` option (Steam profile link, SteamID64, vanity name or a linked mention), the `country` option of `/leaderboard`, how /link and /unlink work (the one-time page, signed in with Steam), that refusals only show to the caller, and how to add the bot. Link it from the Stats page. The ready text is in the blitz go-live note (`discord-go-live.md`).
+Add `apps/fumadocs/content/docs/discord-bot.mdx`, listed in `meta.json` under "Items and people", from the commands in `apps/discord/src/commands.ts`. It covers what each command shows, the `player` option (Steam profile link, SteamID64, vanity name or a linked mention), the `country` option of `/leaderboard`, how /link and /unlink work (the one-time page, signed in with Steam, then Finish linking in Discord), which answers only show to the caller, and how to add the bot. Link it from the Stats page. The ready text is in the blitz go-live note (`discord-go-live.md`).

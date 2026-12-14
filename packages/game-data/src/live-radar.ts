@@ -12,6 +12,10 @@
 // a board matches to its squad.
 
 import { TF_CLASS_IDS, type TfClassId } from "./live-match";
+import {
+	parseRadarObjective,
+	type RadarObjectiveFields,
+} from "./live-radar-objective";
 
 /** The event type on `live:<serverId>` and `watch:<serverId>`. */
 export const LIVE_RADAR_EVENT = "live.radar";
@@ -84,7 +88,8 @@ export interface RadarSpot {
 	y: number;
 }
 
-export interface LiveRadar {
+/** The objective's fields (cart, track, points, goals): live-radar-objective.ts. */
+export interface LiveRadar extends RadarObjectiveFields {
 	/** When the API took the report (ISO). */
 	at: string;
 	/** Null or missing when the map has no bomb or it is not out. */
@@ -242,6 +247,7 @@ export function parseLiveRadar(value: unknown): LiveRadar | null {
 		...("bomb" in value ? { bomb: parseBomb(value.bomb) } : {}),
 		...("hatch" in value ? { hatch: spotOf(value.hatch) } : {}),
 		mapId,
+		...parseRadarObjective(value),
 		players: listOf(players, parseMerc),
 		...("robots" in value ? { robots: listOf(value.robots, parseRobot) } : {}),
 		...("tanks" in value ? { tanks: listOf(value.tanks, parseTank) } : {}),

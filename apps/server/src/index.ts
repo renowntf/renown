@@ -47,6 +47,7 @@ import { ensureDailyDutyIndexes } from "./daily-duty-store";
 import { ensureDiscordIndexes } from "./discord/link-store";
 import type { ErrorAnswer } from "./errors";
 import { closeAllStreams } from "./events/streams";
+import { ensureAccountLinkIndexes } from "./github/account-links-store";
 import {
 	type AppEnv,
 	decode,
@@ -55,12 +56,14 @@ import {
 	route,
 	runtime,
 } from "./http";
+import { linkRounds } from "./link-sync";
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ownSiteChangesOnly } from "./own-site";
 import { ensureRecruitIndexes } from "./recruit-drive";
 import { ensureRobotLogIndexes } from "./robot-log-store";
 import { ensureRotationClearIndexes } from "./rotation-clear-store";
+import { registerAccountLinkRoutes } from "./routes/account-links";
 import { registerAchievementRoutes } from "./routes/achievements";
 import { registerAdminRoutes } from "./routes/admin";
 import { registerBirthdayRoutes } from "./routes/birthday";
@@ -83,6 +86,7 @@ import { registerFleetCapRoutes } from "./routes/fleet-cap";
 import { registerGameServerRoutes } from "./routes/game-server";
 import { registerGameServerLoadoutRoutes } from "./routes/game-server-loadout";
 import { registerGauntletRoutes } from "./routes/gauntlet";
+import { registerGithubWebhookRoutes } from "./routes/github-webhook";
 import { registerHeadRoutes } from "./routes/heads";
 import { registerLevelRoutes } from "./routes/levels";
 import { registerLiveRoutes } from "./routes/live";
@@ -124,6 +128,7 @@ import {
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
+import { registerTimerWaveRoutes } from "./routes/timer-waves";
 import { registerTraceRoutes } from "./routes/trace";
 import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
@@ -231,6 +236,7 @@ registerLiveRoutes(app);
 registerLiveRadarRoutes(app);
 registerLiveWatchRoutes(app);
 registerTimerRoutes(app);
+registerTimerWaveRoutes(app);
 registerRunStatsRoutes(app);
 registerRobotRoutes(app);
 registerRunPickRoutes(app);
@@ -268,6 +274,8 @@ registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);
 registerDiscordLinkRoutes(app);
+registerAccountLinkRoutes(app);
+registerGithubWebhookRoutes(app);
 registerStatusRoutes(app);
 registerTraceRoutes(app);
 registerTraceGameRoutes(app);
@@ -366,6 +374,7 @@ const STARTUP_INDEXES = [
 	ensureChatIndexes,
 	ensureChatModerationIndexes,
 	ensureDiscordIndexes,
+	ensureAccountLinkIndexes,
 	ensureBarIndexes,
 	ensureAccountIndexes,
 	ensureTraceIndexes,
@@ -403,6 +412,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	if (!(await runtime.runPromise(migrateBarsAtStart))) {
 		runtime.runFork(retryBarsMigration());
 	}
+	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
+	runtime.runFork(linkRounds);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

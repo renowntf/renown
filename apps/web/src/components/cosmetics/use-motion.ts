@@ -1,7 +1,8 @@
 "use client";
 
 // When cosmetics may move: only on screen, and never for a visitor who asked
-// their system for less motion (they get a still frame instead).
+// their system for less motion or turned on low performance mode (they get a
+// still frame instead).
 
 import {
 	type RefObject,
@@ -10,6 +11,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+import { subscribeLowPerf } from "@/lib/low-perf/store";
 import {
 	prefersReducedMotion,
 	REDUCED_MOTION_QUERY,
@@ -21,10 +23,15 @@ function subscribeReduced(listener: () => void): () => void {
 	}
 	const query = window.matchMedia(REDUCED_MOTION_QUERY);
 	query.addEventListener("change", listener);
-	return () => query.removeEventListener("change", listener);
+	const stopLowPerf = subscribeLowPerf(listener);
+	return () => {
+		query.removeEventListener("change", listener);
+		stopLowPerf();
+	};
 }
 
-/** True when the visitor prefers reduced motion. */
+/** True when the visitor prefers reduced motion or low performance mode is
+ * on. */
 export function useReducedMotion(): boolean {
 	// The server draws the still frame; the browser decides after hydration.
 	return useSyncExternalStore(

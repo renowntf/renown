@@ -1,8 +1,8 @@
 import type { DiscordData } from "./data";
 import {
 	EMBED_LIMITS,
-	EPHEMERAL,
 	type Embed,
+	EPHEMERAL,
 	type InteractionResponse,
 	ResponseType,
 } from "./discord-api";
@@ -11,6 +11,8 @@ import { COLORS } from "./style";
 
 // How a handler answers. An answer never pings anyone, and refusals are
 // ephemeral (only the caller sees them), so a typo never spams a channel.
+// The dispatcher passes every answer of a private command, and of a button,
+// through `privately`, so a handler cannot post one to a channel by mistake.
 
 export interface BotContext {
 	data: DiscordData;
@@ -70,4 +72,14 @@ export function reply(
 /** A one-line answer only the caller sees. */
 export function refusal(text: string): InteractionResponse {
 	return reply([noticeEmbed(text, COLORS.dark)], { ephemeral: true });
+}
+
+/**
+ * The same answer, shown to the caller only. A changed message keeps the
+ * visibility of the message it changes, which was sent this way too.
+ */
+export function privately(answer: InteractionResponse): InteractionResponse {
+	return answer.type === ResponseType.ChannelMessage
+		? { ...answer, data: { ...answer.data, flags: EPHEMERAL } }
+		: answer;
 }

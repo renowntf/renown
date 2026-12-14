@@ -71,6 +71,7 @@ const LIVE_CHECKS: readonly string[] = [
 	"tanks",
 	"bosses",
 	"roster",
+	"radar",
 ];
 function readArgs(argv: readonly string[]) {
 	const options = {

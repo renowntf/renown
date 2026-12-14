@@ -27,7 +27,8 @@ void SyncRenownLiveMatch()
 {
 #if defined _ripext_included_
     int now = GetTime();
-    if (now < g_LiveMutedUntil)
+    // One report at a time (live_presence.inc).
+    if (now < g_LiveMutedUntil || IsRenownLiveReportOpen(g_LiveSentAt, now))
     {
         return;
     }
@@ -42,7 +43,8 @@ void SyncRenownLiveMatch()
     int humans = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownLiveMerc(client) && !IsFakeClient(client))
+        // A merc still on the team screen or in spectator counts too.
+        if (IsRenownLivePresent(client))
         {
             humans++;
         }
@@ -162,16 +164,18 @@ void SyncRenownLiveMatch()
 
     int resource = GetPlayerResourceEntity();
     JSONArray players = new JSONArray();
-    // Mercs first, then the bots that fill the team.
+    // Mercs first, those still joining among them, then the bots that fill
+    // the team.
     for (int pass = 0; pass < 2 && humans > 0; pass++)
     {
         for (int client = 1; client <= MaxClients; client++)
         {
-            if (!IsRenownLiveMerc(client) || IsFakeClient(client) != (pass == 1))
+            bool bot = pass == 1;
+            if (bot ? !(IsRenownLiveMerc(client) && IsFakeClient(client)) : !IsRenownLivePresent(client))
             {
                 continue;
             }
-            JSONObject player = BuildRenownLivePlayer(client, pass == 1, resource);
+            JSONObject player = bot || IsRenownLiveMerc(client) ? BuildRenownLivePlayer(client, bot, resource) : BuildRenownLiveJoiner(client);
             players.Push(player);
             delete player;
         }
@@ -181,6 +185,7 @@ void SyncRenownLiveMatch()
 
     HTTPRequest request = NewRenownServerRequest(url, token);
     request.Post(payload, OnRenownLiveResponse, 0);
+    g_LiveSentAt = now;
     delete payload;
 #endif
 }
@@ -278,6 +283,7 @@ JSONObject BuildRenownLivePlayer(int client, bool bot, int resource)
 #if defined _ripext_included_
 public void OnRenownLiveResponse(HTTPResponse response, any value)
 {
+    g_LiveSentAt = 0;
     if (IsRenownHttpSuccess(response))
     {
         // Somebody follows this match on the website: the radar sends.

@@ -15,6 +15,7 @@ import { authClient } from "@/lib/auth-client";
 import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
 import { useLaunch } from "./launch";
+import { useLaunchWatch } from "./launch-watch";
 import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
@@ -175,12 +176,14 @@ export default function RenownPortal({
 	useEffect(() => {
 		publishSeasonTheme(seasonThemeId);
 	}, [seasonThemeId]);
-	// Asked for only while some server has mercs on it.
-	const live = useLiveMatch(
-		online &&
-			isAuthenticated &&
-			snapshot.activity.some((server) => server.players > 0)
-	);
+	// Asked for while some server has mercs on it, and every few seconds in
+	// the minutes after Play, Join or Rejoin opened TF2.
+	const launchWatch = useLaunchWatch();
+	const live = useLiveMatch({
+		busy: snapshot.activity.some((server) => server.players > 0),
+		signedIn: online && isAuthenticated,
+		watching: launchWatch,
+	});
 	// Before the servers open, signing in puts the account on the list.
 	const gate = useEnlistment(
 		sessionUserId,

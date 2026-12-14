@@ -225,7 +225,8 @@ void SendRenownSpellPurchaseResult(int client, bool asReply, RenownShopPurchaseR
 {
     if (result == ShopPurchase_Ok)
     {
-        RenownSay(client, asReply, "Bought and equipped {spell}%s{reset}, cast it with your spell book key. %d Spell Shards left", g_RenownSpellLabels[spell], GetRenownSpellShards(client));
+        RenownSay(client, asReply, "Bought and equipped {spell}%s{reset}, %d Shards left", g_RenownSpellLabels[spell], GetRenownSpellShards(client));
+        RenownSay(client, asReply, "Cast it with your spell book key");
         RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
     }
     else if (result == ShopPurchase_Owned)

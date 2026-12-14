@@ -55,10 +55,22 @@ services:
       RENOWN_WEB_URL: ${RENOWN_WEB_URL}
       STEAM_API_KEY: ${STEAM_API_KEY:-}
       # The Discord bot answers slash commands at /api/discord/interactions.
-      # Off (404) while either value is empty. Both are public values; the bot
-      # token is never on this server (commands are registered elsewhere).
+      # Off (404) while either value is empty. Both are public values.
       DISCORD_APPLICATION_ID: ${DISCORD_APPLICATION_ID:-}
       DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY:-}
+      # Role sync with Renown's Discord server (discord/member-sync.ts): the
+      # bot gives linked members the Renown Contributor and Renown Staff roles
+      # and reads their boost. Needs Manage Roles to give roles. Unset: off.
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      # Linking GitHub (the renowntf org's OAuth app; the client id has a
+      # default) for the Contributor badge. Unset secret: no Link GitHub.
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      # Optional read-only token for the contributor check (higher limit).
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # The renowntf/renown pull_request webhook's secret
+      # (/api/github/webhook). Unset: every delivery is refused.
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
       # Account and security mail through useSend (@renown/emails/send).
       # Unset: nothing is sent. EMAIL_FROM must stay on renown.tf.
       USESEND_API_KEY: ${USESEND_API_KEY:-}
@@ -130,8 +142,8 @@ services:
   # Off by default: Compose skips a service whose profile is not active, so
   # `up` and `build` leave it alone (no image, no container) until
   # COMPOSE_PROFILES=discord-presence is set in the Environment tab together
-  # with DISCORD_BOT_TOKEN. It is the only container that holds the bot
-  # token. No port and no domain: its /health is for the container check.
+  # with DISCORD_BOT_TOKEN. The server also holds the token, for role sync
+  # only. No port and no domain: its /health is for the container check.
   # See "Discord presence" in infra/dokploy/README.md.
   discord-presence:
     profiles: [discord-presence]

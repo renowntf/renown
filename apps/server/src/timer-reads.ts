@@ -19,6 +19,7 @@ import {
 	readBoard,
 	readPeriodBoards,
 	readRuns,
+	readStartWaves,
 } from "./timer-boards";
 import {
 	catalogMission,
@@ -94,6 +95,11 @@ export async function readTimerPlayer(
 			doc.timeMs,
 		])
 	);
+	// The wave numbers of each best's splits: Blitz starts at a later wave.
+	const startWaves = await readStartWaves(
+		db,
+		allTime.map((doc) => doc.runId)
+	);
 	const personalBests = await mapLimited(
 		allTime,
 		PLAYER_READS_AT_ONCE,
@@ -125,6 +131,7 @@ export async function readTimerPlayer(
 					seasonBest.get(`${doc.missionId}:${doc.track}:${doc.category}`) ??
 					null,
 				splitsMs: doc.splitsMs,
+				startWave: startWaves.get(doc.runId) ?? 1,
 				timeMs: doc.timeMs,
 				title: timerMissionTitle(doc.missionId),
 				track: doc.track,

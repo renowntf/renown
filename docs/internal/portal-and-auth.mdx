@@ -82,6 +82,14 @@ big MOTD window, the way Titan does: the page address in the panel's `msg` key,
 `"closed_htmlpage"` reads as 0 and no close is reported. Closing from the
 server loads `about:blank` hidden, so the page stops.
 
+The site plays no menu music in that window. Every MOTD sign-in lands with
+`?ingame=1` (`motdDestination`, home included when a ticket fails), and the
+window's user agent says `Valve Client/`, which also covers the public page
+opened without a ticket. The web app keeps a yes for the window's visit
+(session storage), so links and clicks inside it stay silent
+(`apps/web/src/lib/in-game.ts`). Outside the game, music plays only on pages
+with the system menu, which holds the sound switch and the Music slider.
+
 ## Chat adverts
 
 `adverts.inc` posts one line from a short rotation to everyone's chat, with no

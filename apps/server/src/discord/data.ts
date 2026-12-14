@@ -20,9 +20,17 @@ import {
 	ownedOf,
 	readCosmeticsMe,
 } from "../cosmetics-store";
+import { syncMembersSoon } from "../link-sync";
 import { LIVE_KEEP_MS } from "../routes/live";
 import { newLinkCode } from "./link-code";
-import { linkedSteamIdOf, removeDiscordLink, saveLinkCode } from "./link-store";
+import {
+	confirmLinkCode,
+	dropLinkCode,
+	linkedSteamIdOf,
+	openLinkCodeOf,
+	removeDiscordLink,
+	saveLinkCode,
+} from "./link-store";
 import { readStanding } from "./standing";
 
 // The bot's real data port: public reads go through the API's own public
@@ -79,6 +87,24 @@ export function discordData(source: DiscordDataSource): DiscordData {
 	return {
 		board: (query) => readBoard(api, query),
 		classStats: (merc, classId) => readClassLine(api, merc, classId),
+		async confirmLink(discordUserId, steamId) {
+			const taken = await run(async (db) => {
+				const link = await confirmLinkCode(
+					db,
+					discordUserId,
+					steamId,
+					source.now()
+				);
+				if (link !== null) {
+					// The new link's roles and boost (discord/member-sync.ts).
+					syncMembersSoon(db, { discordUserId });
+				}
+				return link;
+			});
+			return taken !== null;
+		},
+		declineLink: (discordUserId) =>
+			run((db) => dropLinkCode(db, discordUserId)),
 		async equip(steamId, slot, itemId) {
 			const now = new Date(source.now());
 			const refusal = await run((db) =>
@@ -109,6 +135,23 @@ export function discordData(source: DiscordDataSource): DiscordData {
 			);
 			return { bars: me.bars, equipped: me.equipped, owned: [...me.owned] };
 		},
+		async pendingLink(discordUserId) {
+			const code = await run((db) =>
+				openLinkCodeOf(db, discordUserId, source.now())
+			);
+			if (!code) {
+				return null;
+			}
+			return {
+				asked: code.askedBy
+					? {
+							name: code.askedName ?? "Steam account",
+							steamId: code.askedBy,
+						}
+					: null,
+				expiresAt: code.expiresAt.getTime(),
+			};
+		},
 		playlists: () => readPlaylists(api),
 		profile: (merc) => readProfile(api, standingOf, merc),
 		rank: (merc) => readRank(api, standingOf, merc),
@@ -126,6 +169,10 @@ export function discordData(source: DiscordDataSource): DiscordData {
 		},
 		stats: (merc) => readStats(api, merc),
 		unlink: (discordUserId) =>
-			run((db) => removeDiscordLink(db, discordUserId)),
+			run(async (db) => {
+				const removed = await removeDiscordLink(db, discordUserId);
+				syncMembersSoon(db, { discordUserId });
+				return removed;
+			}),
 	};
 }

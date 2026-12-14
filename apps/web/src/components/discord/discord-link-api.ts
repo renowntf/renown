@@ -64,12 +64,15 @@ export function previewLink(code: string): Promise<LinkResult<LinkPreview>> {
 	);
 }
 
-/** Uses the code: links its Discord user to the signed-in Steam account. */
-export function confirmLink(code: string): Promise<LinkResult<CurrentLink>> {
+/**
+ * Link pressed: tells the code's Discord user which Steam account asked.
+ * Nothing is linked until they say yes in Discord.
+ */
+export function askLink(code: string): Promise<LinkResult<LinkPreview>> {
 	return call(
 		DISCORD_LINK_PATH,
 		"POST",
-		(body) => parseCurrentLink(body) ?? undefined,
+		(body) => parseLinkPreview(body) ?? undefined,
 		{
 			code,
 		}
