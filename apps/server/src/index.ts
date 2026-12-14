@@ -113,6 +113,7 @@ import {
 } from "./routes/run-stats";
 import { registerSeasonPassRoutes } from "./routes/season-pass";
 import { registerServerAccessRoutes } from "./routes/server-access";
+import { registerStaffRoutes } from "./routes/staff";
 import { registerServerBuildRoutes } from "./routes/server-builds";
 import { registerServiceRoutes } from "./routes/service";
 import { registerShortHandedRoutes } from "./routes/short-handed";
@@ -134,6 +135,7 @@ import { ensureServiceBadgeIndexes } from "./service-store";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { PostMatch } from "./services/post-match";
 import { ensureShowcaseIndexes } from "./showcase-store";
+import { ensureStaffIndexes } from "./staff-store";
 import { ensureReadIndexes } from "./store";
 import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTimerIndexes } from "./timer-indexes";
@@ -245,6 +247,7 @@ registerEventRoutes(app);
 registerLiveCountRoutes(app);
 registerChatRoutes(app);
 registerChatModerationRoutes(app);
+registerStaffRoutes(app);
 registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);
@@ -329,6 +332,7 @@ const STARTUP_INDEXES = [
 	ensureRunPickIndexes,
 	ensureChatIndexes,
 	ensureChatModerationIndexes,
+	ensureStaffIndexes,
 	ensureDiscordIndexes,
 	ensureBarIndexes,
 	ensureAccountIndexes,

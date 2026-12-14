@@ -1,0 +1,104 @@
+/* Server staff on the admin page (components/admin/admin-staff.tsx). Lists,
+ * rows and sheets are the chat moderation section's (chat-admin.css); the
+ * buttons and fields are the chat's own (chat.css). */
+
+.admin-staff__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: flex-end;
+	justify-content: space-between;
+	margin: 22px 0 10px;
+}
+
+.admin-staff .admin-staff__bar h3 {
+	margin: 0;
+}
+
+/* A server that has not fetched the list for over 10 minutes. */
+.admin-staff__alert {
+	padding: 10px 14px 9px;
+	margin: 0 0 6px;
+	font-family: var(--rn-text);
+	font-size: 14px;
+	line-height: 1.45;
+	color: #fff3e2;
+	background: rgba(178, 54, 40, 0.32);
+	border-radius: var(--rn-r-control);
+	box-shadow: inset 4px 0 0 var(--rn-red);
+}
+
+.admin-staff__server[data-stale="true"] {
+	box-shadow: inset 4px 0 0 var(--rn-red);
+}
+
+.admin-staff__stale {
+	color: var(--rn-gold);
+}
+
+.rn-admin .admin-staff form.admin-staff__form {
+	gap: 12px;
+}
+
+/* Two fields side by side; one above the other on a phone. */
+.admin-staff__pair {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 10px 14px;
+	align-items: end;
+}
+
+.rn-admin .admin-staff input[type="number"] {
+	min-height: 38px;
+	padding: 8px 10px 6px;
+	font-size: 16px;
+}
+
+.rn-admin .admin-staff input:disabled {
+	color: var(--rn-muted);
+	background: rgba(255, 255, 255, 0.08);
+}
+
+.admin-staff__field {
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.admin-staff__field legend {
+	padding: 0;
+	margin-bottom: 6px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.admin-staff__choices {
+	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.admin-staff__flags {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 6px;
+}
+
+.rn-admin .admin-staff label.admin-choice {
+	gap: 10px;
+	padding: 7px 10px 6px;
+}
+
+.admin-staff .admin-choice strong {
+	font-size: 17px;
+}
+
+.admin-staff .admin-choice small {
+	font-size: 13px;
+}
+
+.admin-staff .admin-choice:has(input:disabled) {
+	opacity: 0.6;
+}

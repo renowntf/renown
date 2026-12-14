@@ -153,6 +153,7 @@ export * from "./showcase";
 export * from "./smissmas";
 export * from "./spells";
 export * from "./squad";
+export * from "./staff";
 export * from "./steam-required";
 export * from "./stock-map-labels";
 export * from "./surge-plan";

@@ -13,6 +13,7 @@ export type AdminGlyphName =
 	| "rules"
 	| "season"
 	| "servers"
+	| "staff"
 	| "workshop";
 
 const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
@@ -67,6 +68,14 @@ const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
 		<path
 			clipRule="evenodd"
 			d="M3 3.5h18v7H3zm3 2.7v1.6h1.6V6.2zm3.2 0v1.6h1.6V6.2zM3 13.5h18v7H3zm3 2.7v1.6h1.6v-1.6zm3.2 0v1.6h1.6v-1.6z"
+			fillRule="evenodd"
+		/>
+	),
+	// A shield with a star: the admins and bans of the game servers.
+	staff: (
+		<path
+			clipRule="evenodd"
+			d="M12 1.5 3.5 4.8v6.1c0 5.3 3.6 10 8.5 11.6 4.9-1.6 8.5-6.3 8.5-11.6V4.8zm0 5 1.5 3.2 3.4.4-2.5 2.3.7 3.4-3.1-1.7-3.1 1.7.7-3.4-2.5-2.3 3.4-.4z"
 			fillRule="evenodd"
 		/>
 	),

@@ -1,0 +1,227 @@
+"use client";
+
+// Server staff on the admin page (GET /api/renown/admin/staff, game-data
+// staff.ts): who is an admin on the game servers, who is banned from them,
+// when each server last fetched the list, and what staff did. Every game
+// server reads this list with the staff_sync plugin, so nobody edits
+// admins_simple.ini by hand. The section stays away when the answer is
+// missing: an account without the admin role gets 403 from the API.
+
+import type { StaffAdmin, StaffAnswer } from "@renown/game-data";
+import { useCallback, useEffect, useState } from "react";
+
+import type { ChatResult } from "../chat/chat-api";
+import { StaffAdminForm, StaffBanForm } from "./admin-staff-forms";
+import { AdminRow, BanRow, ServerRow, StaffLogRow } from "./admin-staff-rows";
+import { readStaff } from "./staff-api";
+
+import "../../styles/chat.css";
+import "../../styles/chat-admin.css";
+import "../../styles/staff-admin.css";
+
+/** Log entries shown; the API sends up to 50. */
+const LOG_SHOWN = 30;
+
+type Sheet =
+	| { kind: "admin"; admin: StaffAdmin | null }
+	| { kind: "ban" }
+	| null;
+
+export function AdminStaff() {
+	const [view, setView] = useState<StaffAnswer | null>(null);
+	const [message, setMessage] = useState("");
+	const [now, setNow] = useState(() => Date.now());
+	const [sheet, setSheet] = useState<Sheet>(null);
+
+	const show = useCallback((next: StaffAnswer) => {
+		setView(next);
+		setNow(Date.now());
+	}, []);
+
+	const load = useCallback(
+		async (signal?: AbortSignal) => {
+			const answer = await readStaff(signal);
+			if (answer.ok) {
+				show(answer.data);
+			}
+			return answer;
+		},
+		[show]
+	);
+
+	useEffect(() => {
+		const controller = new AbortController();
+		void load(controller.signal);
+		// The sync times move on their own; read them again every minute.
+		const timer = window.setInterval(() => void load(), 60_000);
+		return () => {
+			controller.abort();
+			window.clearInterval(timer);
+		};
+	}, [load]);
+
+	async function run(
+		action: () => Promise<ChatResult<StaffAnswer>>,
+		done: string
+	) {
+		const answer = await action();
+		if (!answer.ok) {
+			setMessage(answer.error);
+			return;
+		}
+		setMessage(done);
+		show(answer.data);
+	}
+
+	if (!view) {
+		return null;
+	}
+
+	const labelOf = (id: string) =>
+		view.servers.find((server) => server.id === id)?.label ?? id;
+	const stale = view.servers.filter((server) => server.stale);
+
+	return (
+		<section
+			className="rn-panel admin-section admin-chat admin-staff"
+			data-testid="admin-staff"
+		>
+			<div className="admin-section__heading">
+				<div>
+					<p className="rn-eyebrow">Game servers</p>
+					<h2>Server staff</h2>
+				</div>
+				<button className="ch-btn" onClick={() => void load()} type="button">
+					Refresh
+				</button>
+			</div>
+			<p className="admin-section__note">
+				Every game server reads these admins and bans within a minute. Bans
+				typed in game show up here too.
+			</p>
+			{stale.length > 0 ? (
+				<p className="admin-staff__alert" role="alert">
+					{stale.map((server) => server.label).join(", ")}{" "}
+					{stale.length === 1 ? "has" : "have"} not synced for over 10 minutes,
+					so {stale.length === 1 ? "its" : "their"} admins and bans may be out
+					of date.
+				</p>
+			) : null}
+			{message ? (
+				<p aria-live="polite" className="admin-chat__message" role="status">
+					{message}
+				</p>
+			) : null}
+
+			<h3>Servers</h3>
+			<ul className="admin-chat__list">
+				{view.servers.map((server) => (
+					<ServerRow key={server.id} now={now} server={server} />
+				))}
+			</ul>
+
+			<div className="admin-staff__bar">
+				<h3>Admins ({view.admins.length})</h3>
+				<button
+					className="ch-btn ch-btn--go"
+					onClick={() => {
+						setMessage("");
+						setSheet({ admin: null, kind: "admin" });
+					}}
+					type="button"
+				>
+					Add admin
+				</button>
+			</div>
+			{sheet?.kind === "admin" ? (
+				<div className="admin-chat__sheet">
+					<StaffAdminForm
+						admin={sheet.admin}
+						key={sheet.admin?.steamId ?? "new"}
+						onCancel={() => setSheet(null)}
+						onDone={(next, name) => {
+							show(next);
+							setMessage(
+								sheet.admin ? `${name} is saved.` : `${name} is now an admin.`
+							);
+							setSheet(null);
+						}}
+						servers={view.servers}
+					/>
+				</div>
+			) : null}
+			{view.admins.length === 0 ? (
+				<p className="admin-chat__empty">No admins yet.</p>
+			) : (
+				<ul className="admin-chat__list">
+					{view.admins.map((admin) => (
+						<AdminRow
+							admin={admin}
+							key={admin.steamId}
+							labelOf={labelOf}
+							onEdit={(chosen) => {
+								setMessage("");
+								setSheet({ admin: chosen, kind: "admin" });
+							}}
+							run={run}
+						/>
+					))}
+				</ul>
+			)}
+
+			<div className="admin-staff__bar">
+				<h3>Bans ({view.bans.length})</h3>
+				<button
+					className="ch-btn ch-btn--red"
+					onClick={() => {
+						setMessage("");
+						setSheet({ kind: "ban" });
+					}}
+					type="button"
+				>
+					Ban a Steam ID
+				</button>
+			</div>
+			{sheet?.kind === "ban" ? (
+				<div className="admin-chat__sheet">
+					<StaffBanForm
+						onCancel={() => setSheet(null)}
+						onDone={(next, steamId) => {
+							show(next);
+							const banned = next.bans.find((ban) => ban.steamId === steamId);
+							setMessage(`${banned?.name ?? steamId} is banned.`);
+							setSheet(null);
+						}}
+						servers={view.servers}
+					/>
+				</div>
+			) : null}
+			{view.bans.length === 0 ? (
+				<p className="admin-chat__empty">Nobody is banned.</p>
+			) : (
+				<ul className="admin-chat__list">
+					{view.bans.map((ban) => (
+						<BanRow
+							ban={ban}
+							key={ban.steamId}
+							labelOf={labelOf}
+							now={now}
+							run={run}
+						/>
+					))}
+				</ul>
+			)}
+
+			<h3>What staff did</h3>
+			{view.log.length === 0 ? (
+				<p className="admin-chat__empty">Nothing yet.</p>
+			) : (
+				<ul className="admin-chat__list">
+					{view.log.slice(0, LOG_SHOWN).map((entry) => (
+						<StaffLogRow entry={entry} key={entry.id} />
+					))}
+				</ul>
+			)}
+		</section>
+	);
+}

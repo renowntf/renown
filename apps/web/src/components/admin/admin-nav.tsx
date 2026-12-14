@@ -24,6 +24,7 @@ export const ADMIN_SECTION_IDS = {
 	rules: "admin-playlist-rules",
 	season: "admin-season",
 	servers: "admin-server-cap",
+	staff: "admin-staff",
 	workshop: "admin-community-maps",
 } as const;
 
@@ -48,6 +49,12 @@ export const ADMIN_TABS: readonly SectionTab[] = [
 		id: ids.chat,
 		label: "Chat",
 		title: "Chat moderation",
+	},
+	{
+		icon: <AdminGlyph name="staff" />,
+		id: ids.staff,
+		label: "Staff",
+		title: "Server staff and bans",
 	},
 	{ icon: <AdminGlyph name="season" />, id: ids.season, label: "Season" },
 	{

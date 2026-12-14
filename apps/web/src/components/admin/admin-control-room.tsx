@@ -21,6 +21,7 @@ import { ADMIN_SECTION_IDS, AdminNav } from "@/components/admin/admin-nav";
 import { AdminSeason } from "@/components/admin/admin-season";
 import { AdminServerBuilds } from "@/components/admin/admin-server-builds";
 import { AdminServerCap } from "@/components/admin/admin-server-cap";
+import { AdminStaff } from "@/components/admin/admin-staff";
 import { NavSection } from "@/components/nav/scroll-section-nav";
 import { AdminAnnouncements } from "@/components/notifications/admin-announcements";
 import { AdminMatchRatings } from "@/components/portal/admin-match-ratings";
@@ -154,6 +155,9 @@ export function AdminControlRoom({
 			</NavSection>
 			<NavSection id={ids.chat}>
 				<AdminChat />
+			</NavSection>
+			<NavSection id={ids.staff}>
+				<AdminStaff />
 			</NavSection>
 			<NavSection id={ids.ratings}>
 				<AdminMatchRatings />

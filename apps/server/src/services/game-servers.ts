@@ -17,6 +17,8 @@ export class GameServers extends Context.Service<
 		authorizes(authorization: string | undefined): boolean;
 		/** True when the server ID is on the allow-list. */
 		isKnown(serverId: string): boolean;
+		/** Every server ID on the allow-list, sorted. */
+		ids(): readonly string[];
 	}
 >()("renown/server/GameServers") {
 	static readonly layer = Layer.sync(GameServers, () => {
@@ -40,6 +42,7 @@ export class GameServers extends Context.Service<
 				expected !== undefined &&
 				authorization !== undefined &&
 				timingSafeEqual(digest(authorization), expected),
+			ids: () => [...serverIds].sort(),
 			isKnown: (serverId) => serverIds.has(serverId),
 		});
 	});

@@ -1,0 +1,346 @@
+// Server staff: who is an admin on the game servers and who is banned from
+// them. The site's database is the one list; every game server fetches it
+// with the staff_sync plugin (game/tf/addons/sourcemod/scripting/staff_sync.sp)
+// and nobody edits admins_simple.ini by hand. The same API shape serves
+// titan.tf (Shared/staff-sync-spec.md).
+//
+// Game servers, with the sync token:
+//   GET  /api/game/staff?server=<id>   admins and the bans for that server
+//   POST /api/game/staff/bans          a ban or unban typed in game
+// Admins only (the site's `admin` role):
+//   GET    /api/renown/admin/staff             the staff view
+//   POST   /api/renown/admin/staff/admins      adds or changes an admin
+//   DELETE /api/renown/admin/staff/admins/:steamId
+//   POST   /api/renown/admin/staff/bans        bans a Steam ID
+//   DELETE /api/renown/admin/staff/bans/:steamId
+//
+// This file imports nothing but small helpers, so the API and the site keep
+// one copy.
+
+import { isRecord } from "./lib/numbers";
+
+/** A SteamID64 of a personal account. */
+export const STAFF_STEAM_ID = /^7656119[0-9]{10}$/;
+/** SourceMod admin flag letters (a to t, and z for root). */
+export const STAFF_FLAGS = /^[a-tz]{1,21}$/;
+export const STAFF_NAME_MAX = 32;
+export const STAFF_REASON_MAX = 120;
+/** "All servers" in a list of server ids. */
+export const STAFF_ALL_SERVERS = "*";
+/** A game server asks again after this many seconds. */
+export const STAFF_REFRESH_SECONDS = 60;
+/** A server whose last good sync is older than this is flagged for staff. */
+export const STAFF_SYNC_STALE_MS = 10 * 60_000;
+/** Log entries the staff view lists at most. */
+export const STAFF_LOG_MAX = 50;
+/** The longest timed ban, in minutes (one year). Longer is permanent. */
+export const STAFF_BAN_MAX_MINUTES = 525_600;
+
+export const STAFF_ROLES = ["owner", "admin", "moderator"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+/** The flags and immunity each role starts with; both stay editable. */
+export const STAFF_ROLE_PRESETS: Readonly<
+	Record<StaffRole, { flags: string; immunity: number; label: string }>
+> = {
+	admin: { flags: "bcdefgjk", immunity: 80, label: "Admin" },
+	moderator: { flags: "bcejk", immunity: 50, label: "Moderator" },
+	owner: { flags: "z", immunity: 100, label: "Owner" },
+};
+
+/** What each SourceMod flag letter allows, for the staff page. */
+export const STAFF_FLAG_LABELS: Readonly<Record<string, string>> = {
+	a: "Reserved slot",
+	b: "Generic admin",
+	c: "Kick",
+	d: "Ban",
+	e: "Unban",
+	f: "Slay",
+	g: "Change map",
+	h: "Change cvars",
+	i: "Exec configs",
+	j: "Chat",
+	k: "Votes",
+	l: "Password",
+	m: "RCON",
+	n: "Cheat commands",
+	o: "Custom 1",
+	p: "Custom 2",
+	q: "Custom 3",
+	r: "Custom 4",
+	s: "Custom 5",
+	t: "Custom 6",
+	z: "Root (everything)",
+};
+
+/** The lengths the ban form offers, in minutes; null is permanent. */
+export const STAFF_BAN_PRESETS: readonly {
+	label: string;
+	minutes: number | null;
+}[] = [
+	{ label: "1 hour", minutes: 60 },
+	{ label: "1 day", minutes: 1440 },
+	{ label: "7 days", minutes: 10_080 },
+	{ label: "30 days", minutes: 43_200 },
+	{ label: "Permanent", minutes: null },
+];
+
+/** Who did something on the staff page or in game. */
+export interface StaffActor {
+	id: string;
+	name: string;
+}
+
+/** An admin as the staff page lists it. */
+export interface StaffAdmin {
+	steamId: string;
+	name: string;
+	role: StaffRole;
+	flags: string;
+	immunity: number;
+	/** ["*"] for every server, or server ids. */
+	servers: string[];
+	/** "site": an account with the site's admin role, changed on the account. */
+	source: "list" | "site";
+	addedBy: string | null;
+	updatedAt: string | null;
+}
+
+/** A ban in force, as the staff page lists it. */
+export interface StaffBan {
+	steamId: string;
+	name: string;
+	reason: string;
+	servers: string[];
+	at: string;
+	/** null: permanent. */
+	expiresAt: string | null;
+	by: string;
+	/** "game": typed in game. "site": a ban on the site account itself. */
+	source: "game" | "site" | "web";
+}
+
+export interface StaffServer {
+	id: string;
+	label: string;
+	/** The last time the server fetched the list, or null for never. */
+	lastSyncAt: string | null;
+	stale: boolean;
+}
+
+export const STAFF_LOG_ACTIONS = [
+	"admin-add",
+	"admin-edit",
+	"admin-remove",
+	"ban",
+	"unban",
+] as const;
+export type StaffLogAction = (typeof STAFF_LOG_ACTIONS)[number];
+
+export const STAFF_LOG_LABELS: Readonly<Record<StaffLogAction, string>> = {
+	"admin-add": "Added admin",
+	"admin-edit": "Changed admin",
+	"admin-remove": "Removed admin",
+	ban: "Banned",
+	unban: "Unbanned",
+};
+
+export interface StaffLogEntry {
+	id: string;
+	at: string;
+	action: StaffLogAction;
+	by: string;
+	target: { name: string; steamId: string };
+	detail: string;
+	/** "game" when it was typed in game. */
+	from: "game" | "web";
+}
+
+/** GET /api/renown/admin/staff. */
+export interface StaffAnswer {
+	admins: StaffAdmin[];
+	bans: StaffBan[];
+	servers: StaffServer[];
+	log: StaffLogEntry[];
+}
+
+/** The body of POST /api/renown/admin/staff/admins. */
+export interface StaffAdminRequest {
+	steamId: string;
+	name: string;
+	role: StaffRole;
+	flags: string;
+	immunity: number;
+	servers: string[];
+}
+
+/** The body of POST /api/renown/admin/staff/bans. */
+export interface StaffBanRequest {
+	steamId: string;
+	/** Optional: the account's or an admin's name is used when it has one. */
+	name?: string;
+	reason: string;
+	/** null: permanent. */
+	minutes: number | null;
+	servers: string[];
+}
+
+/** "Every server", or the labels of the servers named. */
+export function staffServersWords(
+	servers: readonly string[],
+	labelOf: (id: string) => string
+): string {
+	return servers.includes(STAFF_ALL_SERVERS)
+		? "Every server"
+		: servers.map(labelOf).join(", ");
+}
+
+/** Sorted flag letters with no repeats, as SourceMod prints them. */
+export function staffFlags(flags: string): string {
+	return [...new Set(flags.toLowerCase())].sort().join("");
+}
+
+/** The list of server ids as stored: ["*"] when "*" is in it. */
+export function staffServers(servers: readonly string[]): string[] {
+	return servers.includes(STAFF_ALL_SERVERS)
+		? [STAFF_ALL_SERVERS]
+		: [...new Set(servers)].sort();
+}
+
+function text(value: unknown): string | null {
+	return typeof value === "string" ? value : null;
+}
+
+function textList(value: unknown): string[] | null {
+	return Array.isArray(value) && value.every((item) => typeof item === "string")
+		? (value as string[])
+		: null;
+}
+
+function parseAdmin(value: unknown): StaffAdmin | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const steamId = text(value.steamId);
+	const name = text(value.name);
+	const flags = text(value.flags);
+	const servers = textList(value.servers);
+	const role = STAFF_ROLES.find((entry) => entry === value.role);
+	if (
+		!(steamId && name !== null && flags && servers && role) ||
+		typeof value.immunity !== "number" ||
+		(value.source !== "list" && value.source !== "site")
+	) {
+		return null;
+	}
+	return {
+		addedBy: text(value.addedBy),
+		flags,
+		immunity: value.immunity,
+		name,
+		role,
+		servers,
+		source: value.source,
+		steamId,
+		updatedAt: text(value.updatedAt),
+	};
+}
+
+function parseBan(value: unknown): StaffBan | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const steamId = text(value.steamId);
+	const servers = textList(value.servers);
+	const at = text(value.at);
+	if (
+		!(steamId && servers && at) ||
+		(value.expiresAt !== null && typeof value.expiresAt !== "string") ||
+		(value.source !== "game" &&
+			value.source !== "site" &&
+			value.source !== "web")
+	) {
+		return null;
+	}
+	return {
+		at,
+		by: text(value.by) ?? "",
+		expiresAt: value.expiresAt,
+		name: text(value.name) ?? steamId,
+		reason: text(value.reason) ?? "",
+		servers,
+		source: value.source,
+		steamId,
+	};
+}
+
+function parseServer(value: unknown): StaffServer | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const id = text(value.id);
+	if (
+		!id ||
+		(value.lastSyncAt !== null && typeof value.lastSyncAt !== "string")
+	) {
+		return null;
+	}
+	return {
+		id,
+		label: text(value.label) ?? id,
+		lastSyncAt: value.lastSyncAt,
+		stale: value.stale === true,
+	};
+}
+
+function parseLog(value: unknown): StaffLogEntry | null {
+	if (!(isRecord(value) && isRecord(value.target))) {
+		return null;
+	}
+	const id = text(value.id);
+	const at = text(value.at);
+	const action = STAFF_LOG_ACTIONS.find((entry) => entry === value.action);
+	const steamId = text(value.target.steamId);
+	if (!(id && at && action && steamId)) {
+		return null;
+	}
+	return {
+		action,
+		at,
+		by: text(value.by) ?? "",
+		detail: text(value.detail) ?? "",
+		from: value.from === "game" ? "game" : "web",
+		id,
+		target: { name: text(value.target.name) ?? steamId, steamId },
+	};
+}
+
+function list<T>(value: unknown, parse: (item: unknown) => T | null): T[] {
+	return Array.isArray(value)
+		? value.flatMap((item) => {
+				const parsed = parse(item);
+				return parsed ? [parsed] : [];
+			})
+		: [];
+}
+
+/** The staff view as the API sends it, or null when it is not one. */
+export function parseStaffAnswer(value: unknown): StaffAnswer | null {
+	if (
+		!(
+			isRecord(value) &&
+			Array.isArray(value.admins) &&
+			Array.isArray(value.bans) &&
+			Array.isArray(value.servers) &&
+			Array.isArray(value.log)
+		)
+	) {
+		return null;
+	}
+	return {
+		admins: list(value.admins, parseAdmin),
+		bans: list(value.bans, parseBan),
+		log: list(value.log, parseLog),
+		servers: list(value.servers, parseServer),
+	};
+}
