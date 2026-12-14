@@ -15,6 +15,7 @@ import {
 	cellState,
 	type RewardState,
 } from "../season-pass-view";
+import { NewMark } from "../shell/new-mark";
 import { PassRewardArt } from "./pass-reward-art";
 import type { Selection } from "./season-pass-hooks";
 import { itemName, qualityColor } from "./season-pass-item";
@@ -68,6 +69,8 @@ function TrackCell({
 			onClick={() => onSelect({ level, track })}
 			type="button"
 		>
+			{/* Earned and waiting to be claimed: the game's "!" until it is. */}
+			{state === "earned" && claimsOpen ? <NewMark thing /> : null}
 			<PassRewardArt background={background} reward={main} size={52} />
 			<span
 				className="bp-cell__name"

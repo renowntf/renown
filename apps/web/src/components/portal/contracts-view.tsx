@@ -24,6 +24,8 @@ import {
 	CommunityBossHealth,
 	CommunityGoalBoard,
 } from "../community/community-goal-board";
+import { NewMark } from "../shell/new-mark";
+import { scopesNew, useMarks } from "../shell/new-marks";
 import { ClassMasteryBoard } from "./class-mastery";
 import {
 	ConTrackerDesk,
@@ -65,6 +67,14 @@ export function ContractsView({
 		[go]
 	);
 
+	// A tab holding a contract new since the merc last looked wears the
+	// game's "!", as the contract does (shell/new-marks.ts).
+	const marks = useMarks();
+	const tabNew: Partial<Record<ContractsTab, boolean>> = {
+		drawer: scopesNew(marks, ["orders"]),
+		season: scopesNew(marks, ["season-contracts"]),
+	};
+
 	// The open tab stays in view in a row of tabs that scrolls on a phone.
 	const tabRow = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -105,6 +115,7 @@ export function ContractsView({
 									<ContractsTally authenticated={authenticated} />
 								) : null}
 								{entry === "community" ? <CommunityBossHealth /> : null}
+								{tabNew[entry] ? <NewMark className="rn-new--section" /> : null}
 							</button>
 						))}
 					</div>
