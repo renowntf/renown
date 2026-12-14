@@ -9,11 +9,12 @@
 // particle: flakes drifting down and swaying. It is light on purpose: one
 // canvas, fewer flakes on a phone, no frames until the page has loaded and
 // gone idle, no frames while the tab is hidden, and
-// none at all for visitors who ask for less motion or turn it off with the
-// snowflake next to the speaker.
+// none at all for visitors who ask for less motion, in low performance mode,
+// or once it is turned off with the snowflake next to the speaker.
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useLowPerf } from "@/lib/low-perf/store";
 import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
 import { publishSeasonTheme, setSnowOff, useSeasonTheme } from "./season-theme";
 
@@ -34,7 +35,8 @@ function usePrefersReducedMotion(): boolean {
 /** Mounted once, in the layout. */
 export function SeasonalEffects() {
 	const { snowOff, theme } = useSeasonTheme();
-	const reduced = usePrefersReducedMotion();
+	const lowPerf = useLowPerf().on;
+	const reduced = usePrefersReducedMotion() || lowPerf;
 
 	useEffect(() => {
 		const root = document.documentElement;
@@ -254,7 +256,8 @@ function Snowfall() {
  */
 export function SnowToggle({ theme }: { theme?: unknown }) {
 	const { snowOff, theme: shown } = useSeasonTheme();
-	const reduced = usePrefersReducedMotion();
+	const lowPerf = useLowPerf().on;
+	const reduced = usePrefersReducedMotion() || lowPerf;
 
 	useEffect(() => {
 		publishSeasonTheme(theme);

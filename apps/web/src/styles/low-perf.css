@@ -1,0 +1,52 @@
+/* ==========================================================================
+ * Low performance mode (lib/low-perf): while <html> carries the mark, every
+ * CSS animation jumps to its end at once, so loops, glows and drifting
+ * backdrops stand still, and see-through panels stop blurring what is behind
+ * them. The 3D scenes and the particle canvases leave themselves out in
+ * their own code; their still pictures stay.
+ * ========================================================================== */
+
+html[data-low-perf] *,
+html[data-low-perf] *::before,
+html[data-low-perf] *::after {
+	animation-duration: 0.01ms !important;
+	animation-delay: 0s !important;
+	animation-iteration-count: 1 !important;
+	backdrop-filter: none !important;
+	scroll-behavior: auto !important;
+}
+
+/* The switch in the system menu (components/shell/low-perf-setting.tsx):
+ * the coin and its words, the line under them. */
+.sm__perf {
+	display: grid;
+	gap: 6px;
+}
+
+.sm__perf-line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	align-items: baseline;
+	padding: 0 12px;
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.35;
+	color: var(--rn-ink-soft);
+}
+
+.sm__perf-auto {
+	padding: 0;
+	font: inherit;
+	color: var(--rn-ink);
+	text-decoration: underline;
+	text-underline-offset: 2px;
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.sm__perf-auto:hover,
+.sm__perf-auto:focus-visible {
+	color: var(--rn-orange);
+}
