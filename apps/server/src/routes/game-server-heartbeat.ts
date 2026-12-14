@@ -153,6 +153,7 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							playlistId: heartbeat.playlistId ?? null,
 							private: access?.private,
 							serverId: heartbeat.serverId,
+							serverType: heartbeat.serverType ?? null,
 							status: heartbeat.status,
 							syncedAt: new Date(heartbeat.syncedAt),
 						},

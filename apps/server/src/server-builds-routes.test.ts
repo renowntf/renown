@@ -127,11 +127,20 @@ describe("Server builds", () => {
 			match: "master",
 			maxPlayers: 6,
 			players: 2,
+			runs: "Missions",
 			serverId: "teufort-01",
 		});
 		// Master's head is asked once, then kept.
 		await view();
 		expect(githubCalls).toHaveLength(1);
+	});
+
+	test("the list says what each server runs now, as the pool moves it", async () => {
+		await heartbeat(1, { playlistId: "gauntlet" });
+		setSession({ user: ADMIN });
+		expect((await view()).servers[0]?.runs).toBe("Gauntlet");
+		await heartbeat(2, { map: "ctf_2fort", mode: "aot", serverType: "aot" });
+		expect((await view()).servers[0]?.runs).toBe("Attack on Teufort");
 	});
 
 	test("an older build is behind only when master changed the game since", async () => {

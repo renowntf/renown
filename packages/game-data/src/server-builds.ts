@@ -66,6 +66,11 @@ export interface ServerBuildRow {
 	match: ServerBuildMatch | null;
 	maxPlayers: number;
 	players: number;
+	/**
+	 * What it runs now, as the pool moved it: "Missions", "Attack on
+	 * Teufort" (server-types.ts).
+	 */
+	runs: string;
 	serverId: string;
 }
 

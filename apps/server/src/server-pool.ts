@@ -1,4 +1,5 @@
 import {
+	AOT_SERVER_TYPE,
 	isPlaylistId,
 	type ServerTypeId,
 	serverTypeById,
@@ -6,6 +7,7 @@ import {
 } from "@renown/game-data";
 
 import type { StoredServerHeartbeat } from "./domain";
+import { heartbeatPlaylistId } from "./matchmaking-crew";
 import { SEAT_FRESH_MS, type StoredServerOrder } from "./matchmaking-model";
 
 // The pool: every Renown game server can run every server type (game-data
@@ -30,6 +32,23 @@ export function serverTypeOf(
 	// A server on AOT that takes orders says so. An older plugin's AOT
 	// server, with no playlist, stays out of the pool.
 	return heartbeat.serverType === "aot" ? "aot" : null;
+}
+
+/**
+ * What a live server runs, for the site (live counts): its pool type, else
+ * AOT for a server in AOT mode, else the default playlist of its mode. An
+ * AOT server is never counted as Missions.
+ */
+export function liveServerType(
+	heartbeat: Pick<StoredServerHeartbeat, "mode" | "playlistId" | "serverType">
+): ServerTypeId {
+	const type = serverTypeOf(heartbeat);
+	if (type !== null) {
+		return type;
+	}
+	return heartbeat.mode === "aot"
+		? AOT_SERVER_TYPE
+		: heartbeatPlaylistId(heartbeat);
 }
 
 /**

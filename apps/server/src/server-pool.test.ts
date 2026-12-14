@@ -10,6 +10,7 @@ import type { StoredServerHeartbeat } from "./domain";
 import type { StoredServerOrder } from "./matchmaking";
 import {
 	canHold,
+	liveServerType,
 	type PoolState,
 	serverTypeOf,
 	servingType,
@@ -86,6 +87,23 @@ describe("server types", () => {
 		expect(serverTypeOf(server("b", "aot"))).toBe("aot");
 		expect(serverTypeOf(server("c", "aot", { serverType: null }))).toBeNull();
 		expect(servingType(server("b", "aot"), order("b"))).toBe("missions");
+	});
+
+	test("the site counts a server as what it runs now, AOT included", () => {
+		expect(liveServerType(server("a", "gauntlet"))).toBe("gauntlet");
+		expect(liveServerType(server("b", "aot"))).toBe("aot");
+		// An older plugin on AOT: no pool type, but its mode says AOT.
+		expect(liveServerType(server("c", "aot", { serverType: null }))).toBe(
+			"aot"
+		);
+		expect(
+			liveServerType(
+				server("d", "missions", { mode: "expedition", playlistId: null })
+			)
+		).toBe("expeditions");
+		expect(liveServerType(server("e", "missions", { playlistId: null }))).toBe(
+			"missions"
+		);
 	});
 
 	test("a server is never put on a type that needs more slots than it has", () => {
