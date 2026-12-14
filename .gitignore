@@ -137,9 +137,6 @@ __pycache__/
 !/apps/web/public/assets/renown/*/**/
 !/apps/web/public/assets/renown/**/*.json
 !/apps/web/public/assets/renown/logo/**
-/apps/web/public/assets/aot/badlands.webp
-/apps/web/public/assets/aot/foundry.webp
-/apps/web/public/assets/aot/viaduct.webp
 /apps/web/public/assets/art/badlands.webp
 /apps/web/public/assets/art/outpost-dusk.webp
 /apps/web/public/assets/update/hero.webp

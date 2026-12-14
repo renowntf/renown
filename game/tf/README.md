@@ -82,7 +82,7 @@ From the repository root, run:
 bun run compile:tf2
 ```
 
-The script compiles `renown.smx`, AllClassReviveMarker, Trails Chroma, Team Radar, and the DropWeapon library plus
+The script compiles `aot.smx` (the pinned AOT), `renown.smx`, NavMesh, Trails Chroma, Team Radar, and the DropWeapon library plus
 its config module against SourceMod 1.12. Generated `.smx` files go to
 `addons/sourcemod/plugins/` and are ignored by Git because CI regenerates them.
 
@@ -106,15 +106,6 @@ changes maps one at a time, invokes the engine's `nav_generate`, waits for the
 reload, and skips any map that now has a matching `.nav`. It is opt-in because
 the engine can make a server unresponsive while building a mesh; set
 `renown_navgen_auto 1` only when that interruption is intentional.
-
-The archived AOT batch generator is AOT's `bun tools/generate-popfiles.ts`, run
-in the AOT checkout. It copies each AOT template once, under its own name,
-skips existing files, and supports `--dry-run` and `--overwrite`. A mission
-named `<map>_<template>` loads `<map>_<template>.pop` when that file exists and
-the shared `<template>.pop` otherwise, so one file serves every map.
-`--per-map` (with `--limit`) still makes the upstream one copy per map. A
-deploy uploads only AOT's maintained missions unless its workflow-dispatch
-option `generate_aot_popfiles` adds the shared templates.
 
 ## Modes and attribution
 
