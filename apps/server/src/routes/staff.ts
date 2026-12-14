@@ -7,12 +7,16 @@ import {
 	STAFF_ROLES,
 	STAFF_STEAM_ID,
 	type StaffActor,
+	type StaffAdmin,
+	type StaffPower,
+	type StaffViewer,
+	staffMay,
+	staffMayChange,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
-import { requireChatStaff } from "../chat/chat-staff";
 import {
 	type AppContext,
 	type AppEnv,
@@ -24,9 +28,16 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { GameServers } from "../services/game-servers";
-import { noteStaffSync, readGameStaff, readStaffView } from "../staff-store";
+import {
+	allAdmins,
+	noteStaffSync,
+	readGameStaff,
+	readStaffView,
+	staffViewerOf,
+} from "../staff-store";
 import { requestedWait, waitForStaffChange } from "../staff-push";
 import {
 	banStaff,
@@ -35,12 +46,12 @@ import {
 	saveStaffAdmin,
 	unbanStaff,
 } from "../staff-writes";
-import { findSteamIdForUser } from "../store";
 import { requireOwnSite } from "./queue";
 
 // Server staff (game-data staff.ts): the admin list and bans every game
-// server fetches, and the staff page that changes them. The web routes call
-// `requireAdmin` first (through chat-staff.ts); the game routes take the
+// server fetches, and the staff page that changes them. The web routes take
+// a session with the site's admin role (401 signed out, 403 otherwise), then
+// the power the change needs (game-data staffMay); the game routes take the
 // sync token, like every other game server call.
 
 const PRIVATE = {
@@ -97,11 +108,68 @@ const gameBanSchema = z.object({
 	steamId64: steamIdSchema,
 });
 
-/** The admin of a write, on a request from Renown's own pages. */
-const requireStaffWrite = Effect.fnUntraced(function* (c: AppContext) {
-	const staff = yield* requireChatStaff(c);
-	yield* requireOwnSite(c, OWN_SITE);
-	return { id: staff.id, name: staff.name || "Admin" } satisfies StaffActor;
+type Staff = StaffActor & { you: StaffViewer };
+
+const REFUSED: Readonly<Record<Exclude<StaffPower, "view">, string>> = {
+	ban: "Banning takes the ban flag (d)",
+	manage: "Only owners and admins change staff",
+	unban: "Lifting a ban takes the unban flag (e)",
+};
+
+/**
+ * The signed-in admin and their place on the staff list: 401 signed out,
+ * 403 without the site's admin role or the power asked for. The role is read
+ * from the session on every request, never from the browser. A change must
+ * also come from Renown's own pages.
+ */
+const requireStaff = Effect.fnUntraced(function* (
+	c: AppContext,
+	power: StaffPower
+) {
+	const auth = yield* Auth;
+	const database = yield* Database;
+	const session = yield* auth.session(c.req.raw.headers);
+	if (!session) {
+		return yield* refuse(401, "Authentication required", PRIVATE);
+	}
+	if ((session.user as { role?: unknown }).role !== "admin") {
+		return yield* refuse(403, "Admin role required", PRIVATE);
+	}
+	const name =
+		(typeof session.user.name === "string" && session.user.name.trim()) ||
+		"Admin";
+	const actor: StaffActor = { id: session.user.id, name };
+	const you = yield* database
+		.run((db) => staffViewerOf(db, actor))
+		.pipe(orUnavailable(UNAVAILABLE));
+	if (power !== "view") {
+		if (!staffMay(you, power)) {
+			return yield* refuse(403, REFUSED[power], PRIVATE);
+		}
+		yield* requireOwnSite(c, OWN_SITE);
+	}
+	return { ...actor, you } satisfies Staff;
+});
+
+/** The admin with this Steam ID, on the list or a site owner. */
+const findAdmin = Effect.fnUntraced(function* (steamId: string) {
+	const database = yield* Database;
+	const admins = yield* database
+		.run((db) => allAdmins(db))
+		.pipe(orUnavailable(UNAVAILABLE));
+	return admins.find((admin) => admin.steamId === steamId);
+});
+
+/** A 403 unless the admin may change this one: owners only for owners and root. */
+const requireMayChange = Effect.fnUntraced(function* (
+	staff: Staff,
+	steamId: string,
+	asked?: Pick<StaffAdmin, "flags" | "role">
+) {
+	const target = yield* findAdmin(steamId);
+	if (![target, asked].every((row) => !row || staffMayChange(staff.you, row))) {
+		return yield* refuse(403, "Only an owner changes an owner", PRIVATE);
+	}
 });
 
 /** A 400 unless every server named is "*" or one the API knows. */
@@ -116,12 +184,18 @@ const requireKnownServers = Effect.fnUntraced(function* (
 	}
 });
 
-/** The staff view after a change, so the page shows it at once. */
-const staffAnswer = Effect.fnUntraced(function* (c: AppContext, now: Date) {
+/** The staff view, also after a change so the page shows it at once. */
+const staffAnswer = Effect.fnUntraced(function* (
+	c: AppContext,
+	staff: Staff,
+	now: Date
+) {
 	const database = yield* Database;
 	const gameServers = yield* GameServers;
 	const answer = yield* database
-		.run((db) => readStaffView(db, gameServers.ids(), now))
+		.run(async (db) =>
+			readStaffView(db, gameServers.ids(), now, await staffViewerOf(db, staff))
+		)
 		.pipe(orUnavailable(UNAVAILABLE));
 	return c.json(answer, 200, PRIVATE);
 });
@@ -131,8 +205,12 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/staff",
 		route(
 			Effect.fn("GET /api/renown/admin/staff")(function* (c) {
-				yield* requireChatStaff(c);
-				return yield* staffAnswer(c, new Date(yield* Clock.currentTimeMillis));
+				const staff = yield* requireStaff(c, "view");
+				return yield* staffAnswer(
+					c,
+					staff,
+					new Date(yield* Clock.currentTimeMillis)
+				);
 			})
 		)
 	);
@@ -143,7 +221,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/staff/admins")(function* (c) {
 				const database = yield* Database;
-				const staff = yield* requireStaffWrite(c);
+				const staff = yield* requireStaff(c, "manage");
 				yield* requireJson(c, "An admin must be JSON");
 				const admin = yield* decode(
 					adminSchema,
@@ -152,11 +230,12 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					"An admin needs a Steam ID, a name, a role, flags and servers"
 				);
 				yield* requireKnownServers(admin.servers);
+				yield* requireMayChange(staff, admin.steamId, admin);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				yield* database
 					.run((db) => saveStaffAdmin(db, admin, staff, now))
 					.pipe(orUnavailable(UNAVAILABLE));
-				return yield* staffAnswer(c, now);
+				return yield* staffAnswer(c, staff, now);
 			})
 		)
 	);
@@ -167,13 +246,14 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("DELETE /api/renown/admin/staff/admins/:steamId")(
 				function* (c) {
 					const database = yield* Database;
-					const staff = yield* requireStaffWrite(c);
+					const staff = yield* requireStaff(c, "manage");
 					const steamId = yield* decode(
 						steamIdSchema,
 						c.req.param("steamId"),
 						404,
 						"No such admin"
 					);
+					yield* requireMayChange(staff, steamId);
 					const now = new Date(yield* Clock.currentTimeMillis);
 					const removed = yield* database
 						.run((db) => removeStaffAdmin(db, steamId, staff, now))
@@ -181,7 +261,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					if (!removed) {
 						return yield* refuse(404, "No such admin", PRIVATE);
 					}
-					return yield* staffAnswer(c, now);
+					return yield* staffAnswer(c, staff, now);
 				}
 			)
 		)
@@ -192,7 +272,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/staff/bans")(function* (c) {
 				const database = yield* Database;
-				const staff = yield* requireStaffWrite(c);
+				const staff = yield* requireStaff(c, "ban");
 				yield* requireJson(c, "A ban must be JSON");
 				const ban = yield* decode(
 					banSchema,
@@ -201,14 +281,19 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					`A ban names a Steam ID and a reason, and lasts 1 to ${STAFF_BAN_MAX_MINUTES} minutes or for good`
 				);
 				yield* requireKnownServers(ban.servers);
-				if ((yield* findSteamIdForUser(staff.id)) === ban.steamId) {
+				if (staff.you.steamId === ban.steamId) {
 					return yield* refuse(400, "You cannot ban yourself", PRIVATE);
+				}
+				// A ban on every server also locks the site account, so an owner
+				// steps down (another role, or off the list) before a ban.
+				if ((yield* findAdmin(ban.steamId))?.role === "owner") {
+					return yield* refuse(403, "An owner cannot be banned", PRIVATE);
 				}
 				const now = new Date(yield* Clock.currentTimeMillis);
 				yield* database
 					.run((db) => banStaff(db, ban, staff, "web", now))
 					.pipe(orUnavailable(UNAVAILABLE));
-				return yield* staffAnswer(c, now);
+				return yield* staffAnswer(c, staff, now);
 			})
 		)
 	);
@@ -218,7 +303,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("DELETE /api/renown/admin/staff/bans/:steamId")(function* (c) {
 				const database = yield* Database;
-				const staff = yield* requireStaffWrite(c);
+				const staff = yield* requireStaff(c, "unban");
 				const steamId = yield* decode(
 					steamIdSchema,
 					c.req.param("steamId"),
@@ -232,7 +317,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 				if (!lifted) {
 					return yield* refuse(404, "No such ban", PRIVATE);
 				}
-				return yield* staffAnswer(c, now);
+				return yield* staffAnswer(c, staff, now);
 			})
 		)
 	);

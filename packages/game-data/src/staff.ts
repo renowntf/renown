@@ -7,7 +7,8 @@
 // Game servers, with the sync token:
 //   GET  /api/game/staff?server=<id>   admins and the bans for that server
 //   POST /api/game/staff/bans          a ban or unban typed in game
-// Admins only (the site's `admin` role):
+// Accounts with the site's `admin` role only (401 signed out, 403 for anyone
+// else); changing admins takes an owner or admin (staffMay below):
 //   GET    /api/renown/admin/staff             the staff view
 //   POST   /api/renown/admin/staff/admins      adds or changes an admin
 //   DELETE /api/renown/admin/staff/admins/:steamId
@@ -100,7 +101,7 @@ export interface StaffAdmin {
 	immunity: number;
 	/** ["*"] for every server, or server ids. */
 	servers: string[];
-	/** "site": an account with the site's admin role, changed on the account. */
+	/** "site": an account with the site's admin role, an owner until put on the list. */
 	source: "list" | "site";
 	addedBy: string | null;
 	updatedAt: string | null;
@@ -156,12 +157,69 @@ export interface StaffLogEntry {
 	from: "game" | "web";
 }
 
+/**
+ * The signed-in admin. Their staff role is their row's on the list; a site
+ * admin who is not on it is an owner.
+ */
+export interface StaffViewer {
+	name: string;
+	role: StaffRole;
+	flags: string;
+	/** null: no Steam account linked, so no admin in game. */
+	steamId: string | null;
+}
+
 /** GET /api/renown/admin/staff. */
 export interface StaffAnswer {
 	admins: StaffAdmin[];
 	bans: StaffBan[];
 	servers: StaffServer[];
 	log: StaffLogEntry[];
+	you: StaffViewer;
+}
+
+/** What a staff member may do on the staff page. */
+export type StaffPower = "ban" | "manage" | "unban" | "view";
+
+function hasFlag(flags: string, letter: string): boolean {
+	return flags.includes("z") || flags.includes(letter);
+}
+
+/**
+ * Owners and admins add, change and remove admins; banning and lifting bans
+ * follow the SourceMod flags (d ban, e unban, z everything), as in game.
+ */
+export function staffMay(
+	viewer: Pick<StaffViewer, "flags" | "role">,
+	power: StaffPower
+): boolean {
+	switch (power) {
+		case "view":
+			return true;
+		case "manage":
+			return viewer.role === "owner" || viewer.role === "admin";
+		case "ban":
+			return viewer.role === "owner" || hasFlag(viewer.flags, "d");
+		default:
+			return viewer.role === "owner" || hasFlag(viewer.flags, "e");
+	}
+}
+
+/**
+ * Whether the viewer may add, change or remove this admin: owners anyone,
+ * admins everyone but owners and root (flag z).
+ */
+export function staffMayChange(
+	viewer: Pick<StaffViewer, "flags" | "role">,
+	target: Pick<StaffAdmin, "flags" | "role">
+): boolean {
+	if (!staffMay(viewer, "manage")) {
+		return false;
+	}
+	return (
+		viewer.role === "owner" ||
+		!(target.role === "owner" || target.flags.includes("z"))
+	);
 }
 
 /** The body of POST /api/renown/admin/staff/admins. */
@@ -315,6 +373,19 @@ function parseLog(value: unknown): StaffLogEntry | null {
 	};
 }
 
+function parseViewer(value: unknown): StaffViewer | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const name = text(value.name);
+	const flags = text(value.flags);
+	const role = STAFF_ROLES.find((entry) => entry === value.role);
+	if (name === null || flags === null || !role) {
+		return null;
+	}
+	return { flags, name, role, steamId: text(value.steamId) };
+}
+
 function list<T>(value: unknown, parse: (item: unknown) => T | null): T[] {
 	return Array.isArray(value)
 		? value.flatMap((item) => {
@@ -337,10 +408,15 @@ export function parseStaffAnswer(value: unknown): StaffAnswer | null {
 	) {
 		return null;
 	}
+	const you = parseViewer(value.you);
+	if (!you) {
+		return null;
+	}
 	return {
 		admins: list(value.admins, parseAdmin),
 		bans: list(value.bans, parseBan),
 		log: list(value.log, parseLog),
 		servers: list(value.servers, parseServer),
+		you,
 	};
 }

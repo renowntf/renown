@@ -1,8 +1,9 @@
 "use client";
 
-// The two sheets of the staff section (admin-staff.tsx): add or change an
-// admin, and ban a Steam ID. The API checks every value again; these forms
-// only save a round trip.
+// The two forms of the staff section (admin-staff.tsx): add or change an
+// admin, and ban a Steam ID. The API checks every value and who may send it
+// again; these forms only save a round trip. The choices are radio keys, not
+// drop-downs, so nothing opens over the phone's bottom drawer.
 
 import {
 	STAFF_ALL_SERVERS,
@@ -17,31 +18,66 @@ import {
 	type StaffAnswer,
 	type StaffRole,
 	type StaffServer,
+	type StaffViewer,
 	staffFlags,
 } from "@renown/game-data";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import type { ChatResult } from "../chat/chat-api";
 import { ChatFormNote } from "../chat/chat-mute-form";
-import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { banStaffTarget, saveStaffAdmin } from "./staff-api";
 
 const STEAM_ID_HELP = "A Steam ID is 17 digits, like 76561198000000000.";
 const FLAG_LETTERS = Object.keys(STAFF_FLAG_LABELS);
 
-const ROLE_OPTIONS: DropdownOption<StaffRole>[] = STAFF_ROLES.map((role) => ({
-	label: STAFF_ROLE_PRESETS[role].label,
-	value: role,
+interface Option<T extends string> {
+	label: string;
+	value: T;
+	disabled?: boolean;
+}
+
+/** The value of a permanent ban. */
+const FOREVER = "forever";
+const BAN_LENGTHS: Option<string>[] = STAFF_BAN_PRESETS.map((preset) => ({
+	label: preset.label,
+	value: preset.minutes === null ? FOREVER : String(preset.minutes),
 }));
 
-/** The dropdown's value for a permanent ban. */
-const FOREVER = "forever";
-const BAN_LENGTHS: DropdownOption<string>[] = STAFF_BAN_PRESETS.map(
-	(preset) => ({
-		label: preset.label,
-		value: preset.minutes === null ? FOREVER : String(preset.minutes),
-	})
-);
+/** One of a few choices, as a row of radio keys. */
+function Choice<T extends string>({
+	legend,
+	onChange,
+	options,
+	value,
+}: {
+	legend: string;
+	onChange: (next: T) => void;
+	options: readonly Option<T>[];
+	value: T;
+}) {
+	const name = useId();
+	return (
+		<fieldset className="admin-staff__field">
+			<legend>{legend}</legend>
+			<div className="admin-staff__chips">
+				{options.map((option) => (
+					<label className="admin-choice" key={option.value}>
+						<input
+							checked={value === option.value}
+							disabled={option.disabled}
+							name={name}
+							onChange={() => onChange(option.value)}
+							type="radio"
+						/>
+						<span>
+							<strong>{option.label}</strong>
+						</span>
+					</label>
+				))}
+			</div>
+		</fieldset>
+	);
+}
 
 /** "Every server", or a tick for each server the API knows. */
 function ServerChoice({
@@ -100,13 +136,23 @@ export function StaffAdminForm({
 	onCancel,
 	onDone,
 	servers,
+	you,
 }: {
 	/** The admin to change, or null to add one. */
 	admin: StaffAdmin | null;
-	onCancel: () => void;
+	/** Null when the form is the page's own (no admins yet): no Cancel. */
+	onCancel: (() => void) | null;
 	onDone: (view: StaffAnswer, name: string) => void;
 	servers: readonly StaffServer[];
+	you: StaffViewer;
 }) {
+	// Owners and root are an owner's to give (game-data staffMayChange).
+	const owner = you.role === "owner";
+	const roles: Option<StaffRole>[] = STAFF_ROLES.map((entry) => ({
+		disabled: entry === "owner" && !owner,
+		label: STAFF_ROLE_PRESETS[entry].label,
+		value: entry,
+	}));
 	const [steamId, setSteamId] = useState(admin?.steamId ?? "");
 	const [name, setName] = useState(admin?.name ?? "");
 	const [role, setRole] = useState<StaffRole>(admin?.role ?? "moderator");
@@ -205,11 +251,10 @@ export function StaffAdminForm({
 				</label>
 			</div>
 			<div className="admin-staff__pair">
-				<TfDropdown
-					label="Role"
+				<Choice
+					legend="Role"
 					onChange={pickRole}
-					options={ROLE_OPTIONS}
-					size="sm"
+					options={roles}
 					value={role}
 				/>
 				<label>
@@ -231,6 +276,7 @@ export function StaffAdminForm({
 						<label className="admin-choice" key={letter}>
 							<input
 								checked={flags.includes(letter)}
+								disabled={letter === "z" && !owner}
 								onChange={(event) => toggleFlag(letter, event.target.checked)}
 								type="checkbox"
 							/>
@@ -247,9 +293,11 @@ export function StaffAdminForm({
 				<button className="ch-btn ch-btn--go" disabled={saving} type="submit">
 					{admin ? "Save changes" : "Add admin"}
 				</button>
-				<button className="ch-btn" onClick={onCancel} type="button">
-					Cancel
-				</button>
+				{onCancel ? (
+					<button className="ch-btn" onClick={onCancel} type="button">
+						Cancel
+					</button>
+				) : null}
 			</div>
 			<ChatFormNote message={message} />
 		</form>
@@ -332,24 +380,21 @@ export function StaffBanForm({
 					/>
 				</label>
 			</div>
-			<div className="admin-staff__pair">
-				<TfDropdown
-					label="How long"
-					onChange={setLength}
-					options={BAN_LENGTHS}
-					size="sm"
-					value={length}
+			<label>
+				<span>Reason (the player sees it)</span>
+				<input
+					maxLength={STAFF_REASON_MAX}
+					onChange={(event) => setReason(event.target.value)}
+					type="text"
+					value={reason}
 				/>
-				<label>
-					<span>Reason (the player sees it)</span>
-					<input
-						maxLength={STAFF_REASON_MAX}
-						onChange={(event) => setReason(event.target.value)}
-						type="text"
-						value={reason}
-					/>
-				</label>
-			</div>
+			</label>
+			<Choice
+				legend="How long"
+				onChange={setLength}
+				options={BAN_LENGTHS}
+				value={length}
+			/>
 			<ServerChoice onChange={setChosen} servers={servers} value={chosen} />
 			{chosen.includes(STAFF_ALL_SERVERS) ? (
 				<p className="admin-chat__note">

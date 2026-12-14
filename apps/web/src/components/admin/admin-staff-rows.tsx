@@ -12,6 +12,9 @@ import {
 	type StaffBan,
 	type StaffLogEntry,
 	type StaffServer,
+	type StaffViewer,
+	staffMay,
+	staffMayChange,
 	staffServersWords,
 } from "@renown/game-data";
 
@@ -89,16 +92,22 @@ export function AdminRow({
 	labelOf,
 	onEdit,
 	run,
+	you,
 }: {
 	admin: StaffAdmin;
 	labelOf: (id: string) => string;
 	onEdit: (admin: StaffAdmin) => void;
 	run: RunStaffAction;
+	you: StaffViewer;
 }) {
+	const mine = admin.steamId === you.steamId;
 	return (
 		<li className="admin-chat__row" data-testid="staff-admin">
 			<p className="admin-chat__meta">
-				<b>{admin.name}</b>
+				<b>
+					{admin.name}
+					{mine ? " (you)" : ""}
+				</b>
 				<span>{admin.steamId}</span>
 				<span>{STAFF_ROLE_PRESETS[admin.role].label}</span>
 				<span>Flags {admin.flags}</span>
@@ -107,16 +116,21 @@ export function AdminRow({
 			<p className="admin-chat__note">
 				{staffServersWords(admin.servers, labelOf)}
 				{admin.source === "site"
-					? ". Admin on the site; give them their own flags to change these."
+					? ". A site admin: owner until put on the list."
 					: admin.addedBy
 						? `. Added by ${admin.addedBy}.`
 						: "."}
 			</p>
-			<div className="ch-form__row">
-				<button className="ch-btn" onClick={() => onEdit(admin)} type="button">
-					{admin.source === "site" ? "Set flags" : "Edit"}
-				</button>
-				{admin.source === "list" ? (
+			{staffMayChange(you, admin) ? (
+				<div className="ch-form__row">
+					<button
+						className="ch-btn"
+						onClick={() => onEdit(admin)}
+						type="button"
+					>
+						{admin.source === "site" ? "Set role and flags" : "Edit"}
+					</button>
+					{admin.source === "list" ? (
 					<button
 						className="ch-btn ch-btn--red"
 						onClick={() =>
@@ -125,12 +139,33 @@ export function AdminRow({
 								`${admin.name} is no longer an admin.`
 							)
 						}
-						type="button"
-					>
-						Remove
-					</button>
-				) : null}
-			</div>
+							type="button"
+						>
+							Remove
+						</button>
+					) : null}
+				</div>
+			) : null}
+		</li>
+	);
+}
+
+/**
+ * The signed-in owner when no Steam account is linked to them: they run the
+ * page, but no game server knows them.
+ */
+export function YouRow({ you }: { you: StaffViewer }) {
+	return (
+		<li className="admin-chat__row" data-testid="staff-you">
+			<p className="admin-chat__meta">
+				<b>{you.name} (you)</b>
+				<span>{STAFF_ROLE_PRESETS[you.role].label}</span>
+				<span>Flags {you.flags}</span>
+			</p>
+			<p className="admin-chat__note">
+				No Steam account is linked, so the game servers do not know you. Sign
+				in with Steam on the account page to be an admin in game.
+			</p>
 		</li>
 	);
 }
@@ -161,11 +196,13 @@ export function BanRow({
 	labelOf,
 	now,
 	run,
+	you,
 }: {
 	ban: StaffBan;
 	labelOf: (id: string) => string;
 	now: number;
 	run: RunStaffAction;
+	you: StaffViewer;
 }) {
 	return (
 		<li className="admin-chat__row" data-testid="staff-ban">
@@ -179,17 +216,19 @@ export function BanRow({
 				Reason: {ban.reason}. By {ban.by} {BAN_SOURCES[ban.source]},{" "}
 				{when(ban.at)}.
 			</p>
-			<div className="ch-form__row">
-				<button
-					className="ch-btn"
-					onClick={() =>
-						run(() => liftStaffBan(ban.steamId), `${ban.name} is unbanned.`)
-					}
-					type="button"
-				>
-					Lift ban
-				</button>
-			</div>
+			{staffMay(you, "unban") ? (
+				<div className="ch-form__row">
+					<button
+						className="ch-btn"
+						onClick={() =>
+							run(() => liftStaffBan(ban.steamId), `${ban.name} is unbanned.`)
+						}
+						type="button"
+					>
+						Lift ban
+					</button>
+				</div>
+			) : null}
 		</li>
 	);
 }

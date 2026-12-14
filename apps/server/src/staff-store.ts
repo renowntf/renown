@@ -13,6 +13,7 @@ import {
 	type StaffLogEntry,
 	type StaffRole,
 	type StaffServer,
+	type StaffViewer,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db, ObjectId } from "mongodb";
@@ -269,7 +270,10 @@ async function bansInForce(db: Db, now: Date): Promise<StaffBan[]> {
 	return [...bans.values()].sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** Every admin: the list, then site admins the list does not name. */
+/**
+ * Every admin: the list, then site admins the list does not name. Those are
+ * the site's owners: root on every server until staff put them on the list.
+ */
 export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 	const rows = await db
 		.collection<StoredAdmin>(ADMINS)
@@ -292,9 +296,10 @@ export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 		if (!listed.has(site.steamId)) {
 			admins.push({
 				addedBy: null,
-				...STAFF_ROLE_PRESETS.admin,
+				flags: STAFF_ROLE_PRESETS.owner.flags,
+				immunity: STAFF_ROLE_PRESETS.owner.immunity,
 				name: site.name,
-				role: "admin",
+				role: "owner",
 				servers: [STAFF_ALL_SERVERS],
 				source: "site",
 				steamId: site.steamId,
@@ -387,11 +392,32 @@ export async function staffServerRows(
 	});
 }
 
-/** The staff page's view. */
+/**
+ * The signed-in site admin on the staff list: their row's role and flags, or
+ * an owner's when they are not on it.
+ */
+export async function staffViewerOf(
+	db: Db,
+	user: StaffActor
+): Promise<StaffViewer> {
+	const steamId = (await steamIdsOfUsers(db, [user.id])).get(user.id) ?? null;
+	const row = steamId
+		? await db.collection<StoredAdmin>(ADMINS).findOne({ _id: steamId })
+		: null;
+	return {
+		flags: row?.flags ?? STAFF_ROLE_PRESETS.owner.flags,
+		name: user.name,
+		role: row?.role ?? "owner",
+		steamId,
+	};
+}
+
+/** The staff page's view, for the admin signed in. */
 export async function readStaffView(
 	db: Db,
 	serverIds: readonly string[],
-	now: Date
+	now: Date,
+	you: StaffViewer
 ): Promise<StaffAnswer> {
 	const log = await db
 		.collection<StoredLog>(LOG)
@@ -414,5 +440,6 @@ export async function readStaffView(
 			})
 		),
 		servers: await staffServerRows(db, serverIds, now),
+		you,
 	};
 }

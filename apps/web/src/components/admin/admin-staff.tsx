@@ -5,14 +5,25 @@
 // when each server last fetched the list, and what staff did. Every game
 // server reads this list with the staff_sync plugin, so nobody edits
 // admins_simple.ini by hand. The section stays away when the answer is
-// missing: an account without the admin role gets 403 from the API.
+// missing: an account without the admin role gets 403 from the API. On a
+// phone the add, edit and ban forms open as a bottom drawer.
 
-import type { StaffAdmin, StaffAnswer } from "@renown/game-data";
-import { useCallback, useEffect, useState } from "react";
+import {
+	type StaffAdmin,
+	type StaffAnswer,
+	staffMay,
+} from "@renown/game-data";
+import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
 
 import type { ChatResult } from "../chat/chat-api";
 import { StaffAdminForm, StaffBanForm } from "./admin-staff-forms";
-import { AdminRow, BanRow, ServerRow, StaffLogRow } from "./admin-staff-rows";
+import {
+	AdminRow,
+	BanRow,
+	ServerRow,
+	StaffLogRow,
+	YouRow,
+} from "./admin-staff-rows";
 import { readStaff } from "./staff-api";
 
 import "../../styles/chat.css";
@@ -26,6 +37,53 @@ type Sheet =
 	| { kind: "admin"; admin: StaffAdmin | null }
 	| { kind: "ban" }
 	| null;
+
+/**
+ * A form over the list: a panel under its heading on a wide screen, a
+ * drawer from the bottom on a phone (staff-admin.css). Escape or a tap
+ * outside closes it.
+ */
+function StaffSheet({
+	children,
+	onClose,
+	title,
+}: {
+	children: ReactNode;
+	onClose: () => void;
+	title: string;
+}) {
+	const titleId = useId();
+	useEffect(() => {
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape") {
+				onClose();
+			}
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onClose]);
+	return (
+		<>
+			<button
+				aria-label="Close"
+				className="admin-staff__scrim"
+				onClick={onClose}
+				tabIndex={-1}
+				type="button"
+			/>
+			<div
+				aria-labelledby={titleId}
+				className="admin-chat__sheet admin-staff__sheet"
+				role="dialog"
+			>
+				<h4 className="admin-staff__sheet-title" id={titleId}>
+					{title}
+				</h4>
+				{children}
+			</div>
+		</>
+	);
+}
 
 export function AdminStaff() {
 	const [view, setView] = useState<StaffAnswer | null>(null);
@@ -77,9 +135,17 @@ export function AdminStaff() {
 		return null;
 	}
 
+	const { you } = view;
 	const labelOf = (id: string) =>
 		view.servers.find((server) => server.id === id)?.label ?? id;
 	const stale = view.servers.filter((server) => server.stale);
+	// Nobody on the list yet: the site admins stand in as owners, and the
+	// add form is open under them.
+	const listed = view.admins.some((admin) => admin.source === "list");
+	const unlinked =
+		you.steamId === null ||
+		!view.admins.some((admin) => admin.steamId === you.steamId);
+	const close = () => setSheet(null);
 
 	return (
 		<section
@@ -122,23 +188,28 @@ export function AdminStaff() {
 
 			<div className="admin-staff__bar">
 				<h3>Admins ({view.admins.length})</h3>
-				<button
-					className="ch-btn ch-btn--go"
-					onClick={() => {
-						setMessage("");
-						setSheet({ admin: null, kind: "admin" });
-					}}
-					type="button"
-				>
-					Add admin
-				</button>
+				{listed && staffMay(you, "manage") ? (
+					<button
+						className="ch-btn ch-btn--go"
+						onClick={() => {
+							setMessage("");
+							setSheet({ admin: null, kind: "admin" });
+						}}
+						type="button"
+					>
+						Add admin
+					</button>
+				) : null}
 			</div>
 			{sheet?.kind === "admin" ? (
-				<div className="admin-chat__sheet">
+				<StaffSheet
+					onClose={close}
+					title={sheet.admin ? `Change ${sheet.admin.name}` : "Add an admin"}
+				>
 					<StaffAdminForm
 						admin={sheet.admin}
 						key={sheet.admin?.steamId ?? "new"}
-						onCancel={() => setSheet(null)}
+						onCancel={close}
 						onDone={(next, name) => {
 							show(next);
 							setMessage(
@@ -147,45 +218,61 @@ export function AdminStaff() {
 							setSheet(null);
 						}}
 						servers={view.servers}
+						you={you}
+					/>
+				</StaffSheet>
+			) : null}
+			<ul className="admin-chat__list">
+				{unlinked ? <YouRow you={you} /> : null}
+				{view.admins.map((admin) => (
+					<AdminRow
+						admin={admin}
+						key={admin.steamId}
+						labelOf={labelOf}
+						onEdit={(chosen) => {
+							setMessage("");
+							setSheet({ admin: chosen, kind: "admin" });
+						}}
+						run={run}
+						you={you}
+					/>
+				))}
+			</ul>
+			{listed || !staffMay(you, "manage") ? null : (
+				<div className="admin-chat__sheet admin-staff__first">
+					<h4 className="admin-staff__sheet-title">Add the first admin</h4>
+					<StaffAdminForm
+						admin={null}
+						onCancel={null}
+						onDone={(next, name) => {
+							show(next);
+							setMessage(`${name} is now an admin.`);
+						}}
+						servers={view.servers}
+						you={you}
 					/>
 				</div>
-			) : null}
-			{view.admins.length === 0 ? (
-				<p className="admin-chat__empty">No admins yet.</p>
-			) : (
-				<ul className="admin-chat__list">
-					{view.admins.map((admin) => (
-						<AdminRow
-							admin={admin}
-							key={admin.steamId}
-							labelOf={labelOf}
-							onEdit={(chosen) => {
-								setMessage("");
-								setSheet({ admin: chosen, kind: "admin" });
-							}}
-							run={run}
-						/>
-					))}
-				</ul>
 			)}
 
 			<div className="admin-staff__bar">
 				<h3>Bans ({view.bans.length})</h3>
-				<button
-					className="ch-btn ch-btn--red"
-					onClick={() => {
-						setMessage("");
-						setSheet({ kind: "ban" });
-					}}
-					type="button"
-				>
-					Ban a Steam ID
-				</button>
+				{staffMay(you, "ban") ? (
+					<button
+						className="ch-btn ch-btn--red"
+						onClick={() => {
+							setMessage("");
+							setSheet({ kind: "ban" });
+						}}
+						type="button"
+					>
+						Ban a Steam ID
+					</button>
+				) : null}
 			</div>
 			{sheet?.kind === "ban" ? (
-				<div className="admin-chat__sheet">
+				<StaffSheet onClose={close} title="Ban a Steam ID">
 					<StaffBanForm
-						onCancel={() => setSheet(null)}
+						onCancel={close}
 						onDone={(next, steamId) => {
 							show(next);
 							const banned = next.bans.find((ban) => ban.steamId === steamId);
@@ -194,7 +281,7 @@ export function AdminStaff() {
 						}}
 						servers={view.servers}
 					/>
-				</div>
+				</StaffSheet>
 			) : null}
 			{view.bans.length === 0 ? (
 				<p className="admin-chat__empty">Nobody is banned.</p>
@@ -207,6 +294,7 @@ export function AdminStaff() {
 							labelOf={labelOf}
 							now={now}
 							run={run}
+							you={you}
 						/>
 					))}
 				</ul>
