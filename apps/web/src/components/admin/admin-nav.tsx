@@ -50,13 +50,13 @@ export const ADMIN_TABS: readonly SectionTab[] = [
 		label: "Chat",
 		title: "Chat moderation",
 	},
+	{ icon: <AdminGlyph name="season" />, id: ids.season, label: "Season" },
 	{
 		icon: <AdminGlyph name="staff" />,
 		id: ids.staff,
 		label: "Staff",
 		title: "Server staff and bans",
 	},
-	{ icon: <AdminGlyph name="season" />, id: ids.season, label: "Season" },
 	{
 		icon: <AdminGlyph name="notices" />,
 		id: ids.notices,
