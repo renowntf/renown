@@ -47,7 +47,7 @@ describe("discord-link-api", () => {
 		expect(sent[0]?.init.body).toBeUndefined();
 	});
 
-	test("previewLink and confirmLink send only the code, as JSON", async () => {
+	test("previewLink and askLink send only the code, as JSON", async () => {
 		const preview = answer(200, {
 			discordName: "Ada on Discord",
 			expiresAt: "2026-12-10T09:10:00.000Z",
@@ -59,16 +59,25 @@ describe("discord-link-api", () => {
 		expect(preview[0]?.init.method).toBe("POST");
 		expect(JSON.parse(String(preview[0]?.init.body))).toEqual({ code: CODE });
 
-		const confirm = answer(200, {
-			link: {
-				discordName: "Ada on Discord",
-				linkedAt: "2026-12-10T09:01:00.000Z",
-			},
+		const ask = answer(200, {
+			askedByYou: true,
+			discordHandle: "ada",
+			discordName: "Ada on Discord",
+			expiresAt: "2026-12-10T09:10:00.000Z",
+			replaces: null,
 		});
-		const linked = await api.confirmLink(CODE);
-		expect(linked.ok && linked.data.discordName).toBe("Ada on Discord");
-		expect(confirm[0]?.url).toBe(`${API}/api/renown/discord/link`);
-		expect(JSON.parse(String(confirm[0]?.init.body))).toEqual({ code: CODE });
+		const asked = await api.askLink(CODE);
+		expect(asked.ok && asked.data).toMatchObject({
+			askedByYou: true,
+			discordHandle: "ada",
+			discordName: "Ada on Discord",
+		});
+		expect(ask[0]?.url).toBe(`${API}/api/renown/discord/link`);
+		expect(ask[0]?.init.method).toBe("POST");
+		expect(JSON.parse(String(ask[0]?.init.body))).toEqual({ code: CODE });
+		// An answer that is not the asked page is a failure, never a link.
+		answer(200, { link: { discordName: "Ada on Discord" } });
+		expect((await api.askLink(CODE)).ok).toBe(false);
 	});
 
 	test("removeLink: a DELETE that reads whether a link went", async () => {
@@ -81,7 +90,7 @@ describe("discord-link-api", () => {
 
 	test("a refusal comes back worded; an unknown answer or no answer is a failure", async () => {
 		answer(410, { error: "Used." });
-		expect(await api.confirmLink(CODE)).toEqual({
+		expect(await api.askLink(CODE)).toEqual({
 			ok: false,
 			refusal: { kind: "gone", text: "Used." },
 		});

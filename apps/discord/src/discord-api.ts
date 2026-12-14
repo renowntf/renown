@@ -5,22 +5,24 @@
 // library.
 
 export const InteractionType = {
-	Ping: 1,
 	ApplicationCommand: 2,
-	MessageComponent: 3,
 	Autocomplete: 4,
+	MessageComponent: 3,
+	Ping: 1,
 } as const;
 
 export const ResponseType = {
-	Pong: 1,
-	ChannelMessage: 4,
 	AutocompleteResult: 8,
+	ChannelMessage: 4,
+	Pong: 1,
+	/** Answers a button press by changing the message the button is on. */
+	UpdateMessage: 7,
 } as const;
 
 export const OptionType = {
-	String: 3,
-	Integer: 4,
 	Boolean: 5,
+	Integer: 4,
+	String: 3,
 	User: 6,
 } as const;
 
@@ -31,8 +33,8 @@ export const EPHEMERAL = 64;
 export const EMBED_LIMITS = {
 	description: 4096,
 	fieldName: 256,
-	fieldValue: 1024,
 	fields: 25,
+	fieldValue: 1024,
 	footer: 2048,
 	title: 256,
 	/** All text of all embeds of one message together. */
@@ -43,55 +45,64 @@ export const EMBED_LIMITS = {
 export const AUTOCOMPLETE_MAX = 25;
 
 export interface DiscordUser {
+	global_name?: string | null;
 	id: string;
 	username?: string;
-	global_name?: string | null;
 }
 
 export interface InteractionOption {
-	name: string;
-	type: number;
-	value?: string | number | boolean;
 	/** Autocomplete: the option the caller is typing in. */
 	focused?: boolean;
+	name: string;
 	options?: InteractionOption[];
+	type: number;
+	value?: string | number | boolean;
 }
 
 export interface Interaction {
-	id: string;
-	type: number;
 	application_id?: string;
-	token?: string;
-	guild_id?: string;
 	channel_id?: string;
-	/** Set in a server. */
-	member?: { user?: DiscordUser };
-	/** Set in a DM. */
-	user?: DiscordUser;
 	data?: {
-		name: string;
+		/** A slash command's name. */
+		name?: string;
+		/** A pressed button's id, as the bot set it on the message. */
+		custom_id?: string;
 		options?: InteractionOption[];
 		resolved?: { users?: Record<string, DiscordUser> };
 	};
+	guild_id?: string;
+	id: string;
+	/** Set in a server. */
+	member?: { user?: DiscordUser };
+	/** A button press: the message the button is on, and whose command made it. */
+	message?: {
+		interaction_metadata?: { user?: DiscordUser; user_id?: string };
+		/** The older name of the same field. */
+		interaction?: { user?: DiscordUser };
+	};
+	token?: string;
+	type: number;
+	/** Set in a DM. */
+	user?: DiscordUser;
 }
 
 export interface EmbedField {
+	inline?: boolean;
 	name: string;
 	value: string;
-	inline?: boolean;
 }
 
 export interface Embed {
-	title?: string;
-	description?: string;
-	url?: string;
-	color?: number;
-	fields?: EmbedField[];
-	thumbnail?: { url: string };
-	image?: { url: string };
-	footer?: { text: string; icon_url?: string };
 	author?: { name: string; url?: string; icon_url?: string };
+	color?: number;
+	description?: string;
+	fields?: EmbedField[];
+	footer?: { text: string; icon_url?: string };
+	image?: { url: string };
+	thumbnail?: { url: string };
 	timestamp?: string;
+	title?: string;
+	url?: string;
 }
 
 /** Component type of a row of buttons, and of one button in it. */
@@ -105,35 +116,52 @@ export const LINK_BUTTON = 5;
 
 /** A button that opens a page on the caller's own browser. */
 export interface LinkButton {
-	type: typeof ComponentType.Button;
-	style: typeof LINK_BUTTON;
 	label: string;
+	style: typeof LINK_BUTTON;
+	type: typeof ComponentType.Button;
 	url: string;
 }
 
+/** Button styles that post back to the bot with their `custom_id`. */
+export const ButtonStyle = {
+	Danger: 4,
+	Primary: 1,
+	Secondary: 2,
+	Success: 3,
+} as const;
+
+/** A button that posts back to the bot as the Discord user who pressed it. */
+export interface ActionButton {
+	custom_id: string;
+	label: string;
+	style: (typeof ButtonStyle)[keyof typeof ButtonStyle];
+	type: typeof ComponentType.Button;
+}
+
 export interface ActionRow {
+	components: (LinkButton | ActionButton)[];
 	type: typeof ComponentType.ActionRow;
-	components: LinkButton[];
 }
 
 export interface MessageData {
-	content?: string;
-	embeds?: Embed[];
-	components?: ActionRow[];
-	flags?: number;
 	/** Always empty: an answer never pings anyone. */
 	allowed_mentions: { parse: never[] };
+	components?: ActionRow[];
+	content?: string;
+	embeds?: Embed[];
+	flags?: number;
 }
 
 export type InteractionResponse =
 	| { type: typeof ResponseType.Pong }
 	| { type: typeof ResponseType.ChannelMessage; data: MessageData }
+	| { type: typeof ResponseType.UpdateMessage; data: MessageData }
 	| {
 			type: typeof ResponseType.AutocompleteResult;
 			data: { choices: { name: string; value: string }[] };
 	  };
 
-/** The Discord user who ran the command. */
+/** The Discord user who ran the command or pressed the button. */
 export function callerOf(interaction: Interaction): DiscordUser | null {
 	return interaction.member?.user ?? interaction.user ?? null;
 }
