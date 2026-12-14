@@ -186,10 +186,19 @@ export function usePlaylists(
 	});
 }
 
-/** Which playlist a live server counts toward. Servers older than playlists run the default one for their mode. */
-export function serverPlaylistId(server: ActivityServer): PlaylistId {
-	if (isPlaylistId(server.playlistId)) {
-		return server.playlistId;
+/**
+ * Which playlist a live server counts toward: what the pool runs it as now.
+ * Null for Attack on Teufort, which is on no playlist, so its Play button
+ * never sends anyone there. Servers older than playlists run the default
+ * one for their mode.
+ */
+export function serverPlaylistId(server: ActivityServer): PlaylistId | null {
+	const type = server.serverType ?? server.playlistId;
+	if (isPlaylistId(type)) {
+		return type;
+	}
+	if (type === "aot" || server.mode === "aot") {
+		return null;
 	}
 	return server.mode === "expedition" ? "expeditions" : "missions";
 }

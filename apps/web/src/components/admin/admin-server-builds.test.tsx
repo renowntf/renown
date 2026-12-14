@@ -23,6 +23,7 @@ const ROW: ServerBuildRow = {
 	match: "master",
 	maxPlayers: 6,
 	players: 2,
+	runs: "Attack on Teufort",
 	serverId: "example-01",
 };
 
@@ -47,6 +48,8 @@ describe("Server builds list", () => {
 		expect(html).toContain("v1.1.9 · ccccccc");
 		expect(html).toContain("builds.example.test:27015");
 		expect(html).toContain("2/6");
+		// What the pool runs it as now.
+		expect(html).toContain("<dt>Runs</dt><dd>Attack on Teufort</dd>");
 		expect(html).toContain("On master");
 	});
 

@@ -23,7 +23,7 @@ import { TEST_ORIGIN } from "./test-helpers/route-app";
 
 // POST /api/discord/interactions: off until the app is set, Discord's
 // signature checked before anything else, then the bot's handlers on the real
-// data. The site's confirm step is in discord-link-routes.test.ts.
+// data. The link page and the buttons are in discord-link-routes.test.ts.
 // Example data only: the mercs, ids and countries are made up (harness).
 
 useDiscordRoutes();
@@ -36,7 +36,9 @@ const OLD_CURRENCY = /metal|refined|reclaimed|scrap/i;
 
 interface Answer {
 	data?: {
-		components?: { components?: { label?: string; url?: string }[] }[];
+		components?: {
+			components?: { custom_id?: string; label?: string; url?: string }[];
+		}[];
 		embeds?: {
 			description?: string;
 			image?: { url: string };
@@ -150,9 +152,14 @@ describe("/link and /unlink", () => {
 	test("/link answers a one-time page on the site, shown to the caller only", async () => {
 		const answer = await answerOf(await interact(command("link", ADA_DISCORD)));
 		expect(answer.data?.flags).toBe(64);
-		expect(textOf(answer)).toContain("Only you should open it");
-		const button = answer.data?.components?.[0]?.components?.[0];
-		expect(button?.label).toBe("Link my Steam account");
+		expect(textOf(answer)).toContain("The page alone links nothing");
+		const [button, finish] = answer.data?.components?.[0]?.components ?? [];
+		expect(button?.label).toBe("Open the link page");
+		// The link is finished in Discord, by the caller, never on the page.
+		expect(finish).toMatchObject({
+			custom_id: "link:check",
+			label: "Finish linking",
+		});
 		const url = new URL(button?.url ?? "");
 		expect(`${url.origin}${url.pathname}`).toBe(
 			`${TEST_ORIGIN}/account/discord`
@@ -164,6 +171,8 @@ describe("/link and /unlink", () => {
 		const stored = database.documents(LINK_CODES);
 		expect(stored).toHaveLength(1);
 		expect(stored[0]).toMatchObject({
+			askedBy: null,
+			discordHandle: "ada on discord",
 			discordName: "Ada on Discord",
 			discordUserId: ADA_DISCORD.id,
 			usedAt: null,
@@ -173,7 +182,7 @@ describe("/link and /unlink", () => {
 		const saved = JSON.stringify(stored);
 		expect(saved).not.toContain(nonce);
 		expect(saved).not.toContain(signature);
-		// Nothing is linked until the site confirms.
+		// Nothing is linked until the caller says yes in Discord.
 		expect(database.documents(DISCORD_LINKS)).toHaveLength(0);
 	});
 

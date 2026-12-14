@@ -7,7 +7,7 @@ import {
 	type StoredQueueTicket,
 	type StoredServerOrder,
 } from "./matchmaking";
-import { servingPlaylist } from "./matchmaking-plan";
+import { servingType } from "./server-pool";
 
 // Example data only: the servers, mercs and missions below do not exist.
 // The servers form one pool: an empty server of another playlist can be
@@ -107,16 +107,11 @@ function plan(
 	tickets: StoredQueueTicket[],
 	extra: { orders?: StoredServerOrder[]; taken?: string[] } = {}
 ) {
-	return planPlaylist(
-		"missions",
-		{ heartbeats, held: [], tickets },
-		NOW,
-		{
-			entries: ENTRIES,
-			orders: extra.orders ?? [],
-			taken: new Set(extra.taken ?? []),
-		}
-	);
+	return planPlaylist("missions", { heartbeats, held: [], tickets }, NOW, {
+		entries: ENTRIES,
+		orders: extra.orders ?? [],
+		taken: new Set(extra.taken ?? []),
+	});
 }
 
 describe("one pool of servers", () => {
@@ -170,6 +165,50 @@ describe("one pool of servers", () => {
 		expect(result.servers).toBe(0);
 	});
 
+	test("an AOT server that takes orders is taken over like any other", () => {
+		const result = plan(
+			[
+				expedition({
+					map: "ctf_2fort",
+					mode: "aot",
+					playlistId: null,
+					serverId: "aot-01",
+					serverType: "aot",
+				}),
+			],
+			[ticket(1)]
+		);
+		expect(result.seats.get(ticket(1)._id)).toMatchObject({
+			order: [DECOY.id],
+			serverId: "aot-01",
+		});
+	});
+
+	test("a server without the slots the playlist needs is never taken over", () => {
+		const small = plan([expedition({ slots: 24 })], [ticket(1)]);
+		expect(small.seats.size).toBe(0);
+		expect(small.servers).toBe(0);
+		const big = plan([expedition({ slots: 64 })], [ticket(1)]);
+		expect(big.seats.get(ticket(1)._id)?.serverId).toBe("expeditions-01");
+	});
+
+	test("a server taken over seats the team of the new playlist", () => {
+		// It reports Gauntlet's team of 6; Big Squad Missions seats 10.
+		const tickets = Array.from({ length: 8 }, (_, index) => ticket(index + 1));
+		const result = planPlaylist(
+			"missions",
+			{
+				heartbeats: [expedition({ playlistId: "gauntlet", slots: 64 })],
+				held: [],
+				tickets,
+			},
+			NOW,
+			{ entries: ENTRIES, orders: [], teamSize: 10 }
+		);
+		expect(result.seats.size).toBe(8);
+		expect(result.openSlots).toBe(10);
+	});
+
 	test("a server that switches counts on its new playlist, not its old one", () => {
 		const moving = order();
 		const here = plan([expedition()], [], { orders: [moving] });
@@ -181,9 +220,9 @@ describe("one pool of servers", () => {
 			{ orders: [moving] }
 		);
 		expect(there.servers).toBe(0);
-		expect(servingPlaylist(expedition(), moving)).toBe("missions");
+		expect(servingType(expedition(), moving)).toBe("missions");
 		expect(
-			servingPlaylist(expedition(), { ...moving, fulfilledAt: new Date(NOW) })
+			servingType(expedition(), { ...moving, fulfilledAt: new Date(NOW) })
 		).toBe("expeditions");
 	});
 });

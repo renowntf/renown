@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { COSMETIC_CATALOG } from "@renown/game-data";
+
 // Valve's models, sounds, fonts and art stay out of git: the repo is public
 // under the AGPL, and these files are not ours to license. They are listed in
 // tools/tf-assets/manifest.txt and put in place by tools/tf-assets/fetch.sh.
@@ -85,6 +87,30 @@ describe("every catalog item has its icon", () => {
 				}
 			}
 		}
+		expect(missing).toEqual([]);
+	});
+});
+
+// Renown's own cosmetics (game-data cosmetics.ts) name their picture by its
+// URL. Each one has to be a file the site serves: tracked in git under
+// public/, or a TF2 file the manifest puts in place. One that is neither
+// shows a broken tile on Items, the Mann Co. Catalog and the Loadout.
+describe("every cosmetic picture is served", () => {
+	test("each image a cosmetic names is a tracked or manifest file", () => {
+		const listed = new Set(manifestPaths);
+		const tracked = new Set(git(["ls-files", "apps/web/public"]));
+		const missing = COSMETIC_CATALOG.flatMap((item) => {
+			if (!item.image) {
+				return [];
+			}
+			const path = `apps/web/public${item.image.split("?")[0]}`;
+			return listed.has(path) || tracked.has(path)
+				? []
+				: [`${item.id}: ${path}`];
+		});
+		expect(
+			COSMETIC_CATALOG.filter((item) => item.image).length
+		).toBeGreaterThan(50);
 		expect(missing).toEqual([]);
 	});
 });

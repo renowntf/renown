@@ -37,6 +37,13 @@ function count(value: unknown): number {
 		: 0;
 }
 
+/** A number the server may leave out (an older plugin): null then. */
+function maybeCount(value: unknown): number | null {
+	return typeof value === "number" && Number.isFinite(value)
+		? Math.max(0, Math.trunc(value))
+		: null;
+}
+
 function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 	if (!isRecord(value)) {
 		return null;
@@ -47,16 +54,20 @@ function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 	}
 	return {
 		alive: value.alive !== false,
+		assists: maybeCount(value.assists),
 		avatarUrl: filledText(value.avatarUrl),
+		bot: value.bot === true,
 		classId: TF_CLASS_IDS.includes(value.classId as TfClassId)
 			? (value.classId as TfClassId)
 			: null,
 		credits: count(value.credits),
 		damage: count(value.damage),
+		deaths: maybeCount(value.deaths),
 		displayName,
 		healing: count(value.healing),
 		id: filledText(value.id) ?? `${index}:${displayName}`,
 		isYou: value.isYou === true,
+		kills: maybeCount(value.kills),
 		// TF2 shows ping up to 999; anything past that is a broken report.
 		ping:
 			typeof value.ping === "number" &&
@@ -65,6 +76,7 @@ function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 			value.ping < 1000
 				? Math.round(value.ping)
 				: null,
+		score: maybeCount(value.score),
 		seasonLevel:
 			typeof value.seasonLevel === "number" ? count(value.seasonLevel) : null,
 		support: count(value.support),

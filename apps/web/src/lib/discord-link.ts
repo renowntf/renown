@@ -1,8 +1,9 @@
 // The site's half of the Discord link (the API's routes/discord-link.ts). The
 // bot's /link hands its caller /account/discord#<code>; this reads the code,
 // and the API's answers, for the page. Nothing here trusts a typed Steam ID:
-// the API links the Steam account signed in to the site, and only with a
-// code it signed itself.
+// the API takes the Steam account signed in to the site, and only with a
+// code it signed itself. Link on the page links nothing: it tells Discord
+// which Steam account asked, and the Discord user finishes the link there.
 
 import { filledText, isoTime, isRecord } from "./api-read";
 
@@ -20,6 +21,10 @@ export function linkCodeFromHash(hash: string): string | null {
 
 /** The Discord user a code would link, as the API previews it. */
 export interface LinkPreview {
+	/** This Steam account pressed Link: the Discord user's answer is awaited. */
+	askedByYou: boolean;
+	/** The Discord username (the @ name), when Discord gave one. */
+	discordHandle: string | null;
 	discordName: string;
 	expiresAt: Date;
 	/** The Discord user this Steam account is linked to now, if another. */
@@ -28,8 +33,19 @@ export interface LinkPreview {
 
 /** The Discord user the signed-in Steam account is linked to. */
 export interface CurrentLink {
+	discordHandle: string | null;
 	discordName: string;
 	linkedAt: Date;
+}
+
+/** A Discord account in full: the name, and the @ name when it is known. */
+export function discordLabel(who: {
+	discordHandle: string | null;
+	discordName: string;
+}): string {
+	return who.discordHandle
+		? `${who.discordName} (@${who.discordHandle})`
+		: who.discordName;
 }
 
 function dateOf(value: unknown): Date | null {
@@ -46,7 +62,13 @@ export function parseLinkPreview(body: unknown): LinkPreview | null {
 	if (!(discordName && expiresAt)) {
 		return null;
 	}
-	return { discordName, expiresAt, replaces: filledText(body.replaces) };
+	return {
+		askedByYou: body.askedByYou === true,
+		discordHandle: filledText(body.discordHandle),
+		discordName,
+		expiresAt,
+		replaces: filledText(body.replaces),
+	};
 }
 
 function currentLinkOf(value: unknown): CurrentLink | null {
@@ -55,12 +77,14 @@ function currentLinkOf(value: unknown): CurrentLink | null {
 	}
 	const discordName = filledText(value.discordName);
 	const linkedAt = dateOf(value.linkedAt);
-	return discordName && linkedAt ? { discordName, linkedAt } : null;
+	return discordName && linkedAt
+		? { discordHandle: filledText(value.discordHandle), discordName, linkedAt }
+		: null;
 }
 
 /**
- * The answer of GET (the link now) and of a confirm (the new link): the link,
- * null for none, or undefined for an answer this page does not know.
+ * The answer of GET (the link now): the link, null for none, or undefined
+ * for an answer this page does not know.
  */
 export function parseCurrentLink(
 	body: unknown
@@ -78,7 +102,7 @@ export type LinkRefusal =
 	| { kind: "guest" }
 	/** Signed in without Steam. */
 	| { kind: "no-steam" }
-	/** Used, ended, or replaced by a newer /link. */
+	/** Used, ended, replaced by a newer /link, or another account's by now. */
 	| { kind: "gone"; text: string }
 	| { kind: "failed"; text: string };
 

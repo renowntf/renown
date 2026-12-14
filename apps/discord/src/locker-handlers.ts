@@ -50,7 +50,10 @@ export async function lockerCommand(
 		return refusal(resolved.message);
 	}
 	const view = await ctx.data.locker(resolved.merc);
-	return view ? reply([lockerEmbed(view, ctx.siteUrl)]) : refusal(UNAVAILABLE);
+	// Items are the merc's own business: only the caller sees a Locker.
+	return view
+		? reply([lockerEmbed(view, ctx.siteUrl)], { ephemeral: true })
+		: refusal(UNAVAILABLE);
 }
 
 /** The caller's linked Steam account, or null. */

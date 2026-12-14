@@ -106,6 +106,8 @@ describe("Renown route invariants", () => {
 			mission: heartbeat.missionId,
 			mode: heartbeat.mode,
 			players: heartbeat.players,
+			// No playlist from this plugin: it runs its mode's default one.
+			serverType: "expeditions",
 			status: heartbeat.status,
 		});
 

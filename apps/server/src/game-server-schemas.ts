@@ -18,8 +18,12 @@ const connectAddressSchema = z.string().regex(/^[A-Za-z0-9._:-]{0,128}$/);
 
 export const motdTicketRequestSchema = z
 	.object({
-		// "pick" opens the Gauntlet perk pick page (/pick).
-		purpose: z.enum(["match", "pick", "portal"]).default("portal"),
+		// "pick" opens the Gauntlet perk pick page (/pick), "mastery" the class
+		// mastery board (/contracts#mastery), "records" the records pages
+		// (/records).
+		purpose: z
+			.enum(["mastery", "match", "pick", "portal", "records"])
+			.default("portal"),
 		// The plugin sends "" for no run.
 		runId: z
 			.string()
@@ -65,6 +69,9 @@ export const serverHeartbeatSchema = z
 		// The builds it runs (renown/version.inc), for the staff list of
 		// server builds. Optional: an older or a local plugin sends none.
 		aotCommit: commitSchema.optional(),
+		// It has the AOT build and an AOT map, so the pool may move it to AOT.
+		// Optional: an older plugin sends none, and is never moved to AOT.
+		aotReady: z.boolean().optional(),
 		aotVersion: z
 			.string()
 			.regex(/^[0-9A-Za-z.+-]{1,32}$/)
@@ -110,6 +117,14 @@ export const serverHeartbeatSchema = z
 		runInProgress: z.boolean().optional(),
 		sequence: z.number().int().nonnegative(),
 		serverId: shortIdSchema,
+		// "aot" when the server runs Attack on Teufort off every playlist and
+		// takes queue orders (game-data server-types.ts). Optional: an older
+		// plugin sends none, and its AOT server stays out of the pool.
+		serverType: z.literal("aot").optional(),
+		// The player slots it launched with (maxplayers), so the queue never
+		// orders it into a type that needs more. Optional: an older plugin
+		// sends none.
+		slots: z.number().int().min(1).max(255).optional(),
 		status: z.enum(["live", "starting", "quiet"]),
 		syncedAt: z.iso.datetime(),
 		threat: z.number().int().min(1).max(100_000).optional(),
@@ -135,6 +150,10 @@ const liveCount = z.number().int().min(0).max(2_147_483_647);
 export const liveMatchPlayerReportSchema = z
 	.object({
 		alive: z.boolean(),
+		/** Kill assists in this run, for a merc whose record has loaded. The
+		 * five scoreboard extras (assists, deaths, kills, ping, score) are
+		 * optional: a plugin from before the full scoreboard sends none. */
+		assists: liveCount.optional(),
 		bot: z.boolean(),
 		classId: z.enum(TF_CLASS_IDS).optional(),
 		/** Only for mercs whose Renown record has loaded. */
@@ -152,11 +171,17 @@ export const liveMatchPlayerReportSchema = z
 			.optional(),
 		credits: liveCount,
 		damage: liveCount,
+		deaths: liveCount.optional(),
 		/** Expeditions only: bonus XP the merc carries and has not taken out. */
 		haul: liveCount.optional(),
 		healing: liveCount,
+		kills: liveCount.optional(),
 		/** Left out when the Steam name is not valid UTF-8. */
 		name: z.string().max(128).optional(),
+		/** Milliseconds, as the scoreboard shows it. Not sent for a bot. */
+		ping: z.number().int().min(0).max(9999).optional(),
+		/** The scoreboard's Score column. */
+		score: liveCount.optional(),
 		seasonLevel: z.number().int().min(0).max(100_000).optional(),
 		steamId: steamId64Schema.optional(),
 		support: liveCount,
@@ -214,6 +239,9 @@ const radarCoord = z.number().int().min(-65_536).max(65_536);
 /** A user ID of the game: stable for the match, never a Steam ID. */
 const radarUid = z.number().int().min(1).max(2_147_483_647);
 
+/** Health points of a merc or robot: a boss robot has a few hundred thousand. */
+const radarHealth = z.number().int().min(0).max(10_000_000);
+
 /** A spot on the map, in Hammer units. */
 const radarSpot = z.object({ x: radarCoord, y: radarCoord }).strict();
 
@@ -239,6 +267,10 @@ export const liveRadarReportSchema = z
 						alive: z.boolean(),
 						bot: z.boolean().optional(),
 						classId: z.enum(TF_CLASS_IDS).optional(),
+						/** Health now and at full; a plugin older than health
+						 * on the radar sends neither. */
+						health: radarHealth.optional(),
+						maxHealth: radarHealth.min(1).optional(),
 						team: z.enum(["red", "blu"]).optional(),
 						uid: radarUid,
 						x: radarCoord,
@@ -254,9 +286,11 @@ export const liveRadarReportSchema = z
 					.object({
 						classId: z.enum(TF_CLASS_IDS).optional(),
 						giant: z.boolean(),
+						health: radarHealth.optional(),
 						/** Its wave icon, such as "heavy_gru"; a plugin older
 						 * than icons on the radar sends none. */
 						icon: z.string().regex(RADAR_ICON_NAME).optional(),
+						maxHealth: radarHealth.min(1).optional(),
 						uid: radarUid,
 						x: radarCoord,
 						y: radarCoord,

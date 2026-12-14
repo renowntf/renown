@@ -1,15 +1,19 @@
-import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
+import type { PlaylistEntry, ServerTypeId } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
-import type { StoredServerOrder } from "./matchmaking";
+import type { StoredServerHeartbeat } from "./domain";
+import type { StoredQueueTicket, StoredServerOrder } from "./matchmaking";
+import { walkInMoves } from "./server-pool";
 import { Database } from "./services/database";
+import { ONLINE_WINDOW_MS } from "./store";
 
 // Orders: what the queue told a game server to run. The queue writes one
 // when it seats a party on an empty server that runs another mission, or on
 // an empty server of another playlist (the servers form one pool). The game
 // server reads it through the playlist route every few seconds while it is
 // empty, switches playlist when told to, loads the mission, and says so on
-// its next map start.
+// its next map start. With no order, an empty server can be moved to a
+// walk-in type that has no server (server-pool.ts).
 
 export const SERVER_ORDERS = "renown_server_orders";
 
@@ -26,7 +30,7 @@ export type OrderedPlaylist = {
 	 * Set when the order is for another playlist: the server switches to it
 	 * first, then asks again there.
 	 */
-	switchTo?: PlaylistId;
+	switchTo?: ServerTypeId;
 };
 
 /**
@@ -37,7 +41,7 @@ export type OrderedPlaylist = {
  */
 export const applyServerOrder = Effect.fn("applyServerOrder")(function* (
 	serverId: string,
-	playlistId: PlaylistId,
+	playlistId: ServerTypeId,
 	entries: readonly PlaylistEntry[],
 	current: PlaylistEntry | undefined
 ) {
@@ -71,10 +75,7 @@ export const applyServerOrder = Effect.fn("applyServerOrder")(function* (
 		yield* database.run((db) =>
 			db
 				.collection<StoredServerOrder>(SERVER_ORDERS)
-				.updateOne(
-					{ _id: serverId },
-					{ $set: { fulfilledAt: new Date(now) } }
-				)
+				.updateOne({ _id: serverId }, { $set: { fulfilledAt: new Date(now) } })
 		);
 	}
 	// After the ordered mission the server plays the party's other missions
@@ -92,4 +93,58 @@ export const applyServerOrder = Effect.fn("applyServerOrder")(function* (
 		loaded: true,
 		next: wanted[(index + 1) % wanted.length],
 	} satisfies OrderedPlaylist;
+});
+
+/**
+ * The walk-in type an empty server with no order moves to, if any
+ * (server-pool.ts). `current` is what the server runs now, by its own word.
+ * Every server works out the same moves from the same reports, so only the
+ * chosen one moves.
+ */
+export const walkInSwitch = Effect.fn("walkInSwitch")(function* (
+	serverId: string,
+	current: ServerTypeId
+) {
+	const database = yield* Database;
+	const now = yield* Clock.currentTimeMillis;
+	const [heartbeats, orders, held] = yield* Effect.all(
+		[
+			database.run((db) =>
+				db
+					.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+					// A private server is never moved.
+					.find({
+						private: { $ne: true },
+						syncedAt: { $gte: new Date(now - ONLINE_WINDOW_MS) },
+					})
+					.limit(100)
+					.toArray()
+			),
+			database.run((db) =>
+				db
+					.collection<StoredServerOrder>(SERVER_ORDERS)
+					.find({})
+					.limit(200)
+					.toArray()
+			),
+			database.run((db) =>
+				db
+					.collection<StoredQueueTicket>("renown_queue_tickets")
+					.find(
+						{ "match.expiresAt": { $gt: new Date(now) } },
+						{ projection: { "match.serverId": 1 } }
+					)
+					.limit(500)
+					.toArray()
+			),
+		],
+		{ concurrency: "unbounded" }
+	);
+	const heldServers = new Set(
+		held.flatMap((ticket) => (ticket.match ? [ticket.match.serverId] : []))
+	);
+	return walkInMoves({ heartbeats, heldServers, orders }, now, {
+		serverId,
+		type: current,
+	}).get(serverId);
 });

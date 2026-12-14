@@ -28,6 +28,11 @@ export function createAuth() {
 				sameSite: env.BETTER_AUTH_URL.startsWith("https://") ? "none" : "lax",
 				secure: env.BETTER_AUTH_URL.startsWith("https://"),
 			},
+			// The visitor's address for the sign-in limits, from the header the
+			// edge proxy sets (apps/server lib/client-ip.ts). X-Forwarded-For is
+			// the proxy's own address on prod, which put every visitor in one
+			// bucket: a busy minute refused the MOTD sign-in and session reads.
+			ipAddress: { ipAddressHeaders: ["x-renown-client-ip"] },
 		},
 		appName: "renown.tf",
 		baseURL: env.BETTER_AUTH_URL,

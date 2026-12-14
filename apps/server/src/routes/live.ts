@@ -24,6 +24,7 @@ import {
 	route,
 } from "../http";
 import { softly } from "../lib/or-default";
+import { liveAvatars } from "../live-avatars";
 import { settleArrivals } from "../party-arrivals";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
@@ -155,12 +156,15 @@ export async function findLiveMatchOf(
 /**
  * The board's view of a stored match for one signed-in player, or for
  * nobody in it (`steamId` null: the public watch page), which leaves out
- * every merc's own contracts, XP and haul.
+ * every merc's own contracts, XP, haul and ping. `avatars` has the Steam pictures
+ * known for the mercs, by Steam ID (live-avatars.ts); a picture is all of a
+ * merc's Steam account the board ever gets.
  */
 export function liveMatchFor(
 	stored: StoredLiveMatch,
 	steamId: string | null,
-	avatarUrl: string | null
+	avatarUrl: string | null,
+	avatars: ReadonlyMap<string, string> = new Map()
 ): LiveMatch {
 	const you =
 		steamId === null
@@ -170,15 +174,27 @@ export function liveMatchFor(
 	const players = stored.players.map(
 		(player): LiveMatchPlayer => ({
 			alive: player.alive,
-			avatarUrl: player === you ? avatarUrl : null,
+			assists: player.assists ?? null,
+			// Your own picture from your account, every other merc's from Steam.
+			avatarUrl:
+				(player === you ? avatarUrl : null) ??
+				((!player.bot && player.steamId && avatars.get(player.steamId)) ||
+					null),
+			bot: player.bot,
 			classId: player.classId ?? null,
 			credits: player.credits,
 			damage: player.damage,
+			deaths: player.deaths ?? null,
 			displayName: player.name?.trim() || (player.bot ? "Bot" : "Mercenary"),
 			healing: player.healing,
 			// The game's user ID: stable for the match and not the Steam ID.
 			id: String(player.uid),
 			isYou: player === you,
+			kills: player.kills ?? null,
+			// A merc's ping hints at where they live, so only the squad on
+			// that server reads it, as on the game's own scoreboard.
+			ping: you === undefined || player.bot ? null : (player.ping ?? null),
+			score: player.score ?? null,
 			seasonLevel: player.seasonLevel ?? null,
 			support: player.support,
 			tankDamage: player.tankDamage,
@@ -400,7 +416,12 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						)
 						.pipe(Effect.orElseSucceed(() => null));
 					return {
-						...liveMatchFor(stored, steamId, avatar(session.user.image)),
+						...liveMatchFor(
+							stored,
+							steamId,
+							avatar(session.user.image),
+							liveAvatars(stored.steamIds, now)
+						),
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
 						radar: radarOf(stored._id, stored.map, now),

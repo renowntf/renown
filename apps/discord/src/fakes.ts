@@ -8,10 +8,11 @@ import type {
 	LinkCaller,
 	LiveServer,
 	Merc,
+	PendingLink,
 } from "./data";
 import {
-	EPHEMERAL,
 	type Embed,
+	EPHEMERAL,
 	type Interaction,
 	type InteractionOption,
 	type InteractionResponse,
@@ -44,23 +45,25 @@ export const ADA_DISCORD = "300000000000000001";
 export const STRANGER_DISCORD = "300000000000000009";
 
 export interface FakeState {
-	links: Map<string, string>;
-	mercs: Map<string, Merc>;
-	vanity: Map<string, string>;
+	/** Australium bars per merc; a merc with none has 0. */
+	bars: Map<string, number>;
 	boards: Map<string, BoardRow[]>;
 	/** Boards the fake API does not have. */
 	closedBoards: Set<string>;
-	/** Links started with /link, by the caller. */
-	linkStarts: LinkCaller[];
-	live: LiveServer[] | null;
-	playlists: readonly PlaylistState[] | null;
-	owned: Map<string, string[]>;
-	/** Australium bars per merc; a merc with none has 0. */
-	bars: Map<string, number>;
-	equipped: Map<string, Partial<Record<CosmeticSlot, string>>>;
-	equipCalls: { steamId: string; slot: string; itemId: string | null }[];
 	/** When set, every read throws, as a database outage would. */
 	down: boolean;
+	equipCalls: { steamId: string; slot: string; itemId: string | null }[];
+	equipped: Map<string, Partial<Record<CosmeticSlot, string>>>;
+	/** Links started with /link, by the caller. */
+	linkStarts: LinkCaller[];
+	links: Map<string, string>;
+	live: LiveServer[] | null;
+	mercs: Map<string, Merc>;
+	owned: Map<string, string[]>;
+	/** Open link pages, by the Discord user who ran /link. */
+	pending: Map<string, PendingLink>;
+	playlists: readonly PlaylistState[] | null;
+	vanity: Map<string, string>;
 }
 
 export function fakeState(): FakeState {
@@ -79,6 +82,7 @@ export function fakeState(): FakeState {
 			[ben.steamId, ben],
 		]),
 		owned: new Map(),
+		pending: new Map(),
 		playlists: [],
 		vanity: new Map([["exampleada", ada.steamId]]),
 	};
@@ -109,9 +113,22 @@ export function fakeData(state: FakeState): DiscordData {
 				level: 12,
 				maxed: false,
 				seconds: 7260,
-				stats: { damage: 45000, kills: 310 },
+				stats: { damage: 45_000, kills: 310 },
 				weapons: [{ id: "rocket-launcher", level: 9, strange: "Hale's Own" }],
 			};
+		},
+		async confirmLink(discordUserId, steamId) {
+			guard();
+			if (state.pending.get(discordUserId)?.asked?.steamId !== steamId) {
+				return false;
+			}
+			state.pending.delete(discordUserId);
+			state.links.set(discordUserId, steamId);
+			return true;
+		},
+		async declineLink(discordUserId) {
+			guard();
+			state.pending.delete(discordUserId);
 		},
 		async equip(steamId, slot, itemId) {
 			guard();
@@ -158,6 +175,10 @@ export function fakeData(state: FakeState): DiscordData {
 				owned: state.owned.get(steamId) ?? [],
 			};
 		},
+		async pendingLink(discordUserId) {
+			guard();
+			return state.pending.get(discordUserId) ?? null;
+		},
 		async playlists() {
 			guard();
 			return state.playlists;
@@ -172,7 +193,7 @@ export function fakeData(state: FakeState): DiscordData {
 				prestige: careerPrestige(5_000_000),
 				seasonLevel: 17,
 				showcase: [{ label: "Soldier mastery, rank 3" }],
-				stats: { damage: 120000, missionsCompleted: 9, robotsKilled: 800 },
+				stats: { damage: 120_000, missionsCompleted: 9, robotsKilled: 800 },
 				titles: ["Overtime", "Veteran Soldier"],
 			};
 		},
@@ -187,8 +208,8 @@ export function fakeData(state: FakeState): DiscordData {
 				seasonLevel: 17,
 				seasonNumber: 1,
 				seasonPlace: null,
-				starTitle: "",
 				stars: 2,
+				starTitle: "",
 			};
 		},
 		async resolveVanity(name) {
@@ -197,8 +218,10 @@ export function fakeData(state: FakeState): DiscordData {
 		async startLink(caller) {
 			guard();
 			state.linkStarts.push(caller);
+			const expiresAt = Date.now() + LINK_MINUTES * 60_000;
+			state.pending.set(caller.id, { asked: null, expiresAt });
 			return {
-				expiresAt: Date.now() + LINK_MINUTES * 60_000,
+				expiresAt,
 				url: `${SITE}/account/discord#example-code-${state.linkStarts.length}`,
 			};
 		},
@@ -244,6 +267,25 @@ export function command(
 	};
 }
 
+/**
+ * A button press as Discord posts it: `userId` pressed the button `customId`
+ * on a message that `ownerId`'s command made.
+ */
+export function press(
+	customId: string,
+	userId = ADA_DISCORD,
+	ownerId = userId
+): Interaction {
+	return {
+		data: { custom_id: customId },
+		guild_id: "400000000000000001",
+		id: "500000000000000002",
+		member: { user: { id: userId, username: "example" } },
+		message: { interaction_metadata: { user: { id: ownerId } } },
+		type: InteractionType.MessageComponent,
+	};
+}
+
 /** Discord asking for a command's choices while `option` is being typed. */
 export function autocomplete(
 	name: string,
@@ -276,8 +318,12 @@ export function runOn(
 	});
 }
 
+/** The message of an answer: a new one, or the change to a button's own. */
 export function messageOf(response: InteractionResponse) {
-	if (response.type !== ResponseType.ChannelMessage) {
+	if (
+		response.type !== ResponseType.ChannelMessage &&
+		response.type !== ResponseType.UpdateMessage
+	) {
 		throw new Error(`Expected a message, got type ${response.type}`);
 	}
 	return response.data;
@@ -298,6 +344,7 @@ export function isRefusal(
 ): boolean {
 	const data = messageOf(response);
 	return (
+		response.type === ResponseType.ChannelMessage &&
 		data.flags === EPHEMERAL &&
 		(line === undefined || data.embeds?.[0]?.description === line)
 	);

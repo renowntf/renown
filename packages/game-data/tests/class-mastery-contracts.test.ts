@@ -6,10 +6,14 @@ import {
 	CONTRACTS,
 	classMasterySnapshot,
 	GRAND_MASTERY_KEY,
+	GRAND_MASTERY_TITLE_ID,
 	MASTERY_EVENT_ACTORS,
 	MAX_SERVER_CONTRACTS,
 	type MasteryContractState,
-	masteryRanksHeld,
+	masterTitleId,
+	masteryNextRank,
+	masteryOpenIndex,
+	masteryRanksDue,
 	masteryStepsOf,
 	masteryStrike,
 	masteryTitles,
@@ -64,7 +68,7 @@ describe("class mastery contracts", () => {
 		expect(parseMasteryContractId("mission-bigrock")).toBeNull();
 	});
 
-	test("every rank counts on its own, in any order", () => {
+	test("the snapshot reads each rank's own contract", () => {
 		const contracts = new Map<string, MasteryContractState>([
 			["class-mastery-pyro-1", done(100)],
 			["class-mastery-pyro-2", { completed: false, progress: 120 }],
@@ -73,7 +77,7 @@ describe("class mastery contracts", () => {
 			["class-mastery-scout-1", { completed: false, progress: 9999 }],
 		]);
 		const snapshot = classMasterySnapshot(contracts);
-		// Rank III done before Rank II still counts; progress is on Rank II.
+		// Rank III done early under the old rules is kept; Rank II counts now.
 		expect(snapshot.pyro?.rank).toBe(2);
 		expect(snapshot.pyro?.progress).toBe(120);
 		expect(snapshot.pyro?.steps?.map((step) => step.done)).toEqual([
@@ -83,17 +87,56 @@ describe("class mastery contracts", () => {
 			false,
 			false,
 		]);
-		// Rank II done without Rank I is a rank all the same.
+		// Rank II done early without Rank I still reads as done.
 		expect(snapshot.heavy?.rank).toBe(1);
 		expect(snapshot.heavy?.progress).toBe(0);
 		// Progress is capped at the goal.
 		expect(snapshot.scout?.rank).toBe(0);
 		expect(snapshot.scout?.progress).toBe(100);
 		expect(snapshot.soldier).toBeUndefined();
-		const held = masteryRanksHeld(snapshot);
-		expect(held).toContain("pyro:3");
-		expect(held).toContain("heavy:2");
-		expect(held).not.toContain("heavy:1");
+		expect(snapshot.pyro?.steps && masteryOpenIndex(snapshot.pyro.steps)).toBe(
+			1
+		);
+	});
+
+	test("ranks are struck in order, one per class at a time", () => {
+		const contracts = new Map<string, MasteryContractState>([
+			["class-mastery-pyro-1", done(100)],
+			["class-mastery-pyro-2", done(300)],
+			["class-mastery-pyro-3", done(15)],
+			["class-mastery-heavy-2", done(400)],
+		]);
+		const snapshot = classMasterySnapshot(contracts);
+		// Rank I first; Rank II waits for the next call even though it is done.
+		const first = masteryRanksDue(snapshot, new Set());
+		expect(first).toEqual(["pyro:1"]);
+		// Heavy Rank II waits for Rank I.
+		expect(first).not.toContain("heavy:2");
+		const held = new Set(first);
+		expect(masteryRanksDue(snapshot, held)).toEqual(["pyro:2"]);
+		held.add("pyro:2");
+		expect(masteryRanksDue(snapshot, held)).toEqual(["pyro:3"]);
+		held.add("pyro:3");
+		expect(masteryRanksDue(snapshot, held)).toEqual([]);
+		expect(masteryNextRank("pyro", held)).toBe(4);
+	});
+
+	test("a rank held early is kept and skipped when the ranks below catch up", () => {
+		// Struck out of order before ranks went in order: Medic III alone.
+		const held = new Set(["medic:3"]);
+		expect(masteryNextRank("medic", held)).toBe(1);
+		const contracts = new Map<string, MasteryContractState>([
+			["class-mastery-medic-1", done(5000)],
+			["class-mastery-medic-2", done(25)],
+			["class-mastery-medic-4", done(10)],
+		]);
+		const snapshot = classMasterySnapshot(contracts);
+		expect(masteryRanksDue(snapshot, held)).toEqual(["medic:1"]);
+		held.add("medic:1");
+		expect(masteryRanksDue(snapshot, held)).toEqual(["medic:2"]);
+		held.add("medic:2");
+		// Rank III is held, so Rank IV is next.
+		expect(masteryRanksDue(snapshot, held)).toEqual(["medic:4"]);
 	});
 
 	test("an older answer without steps still reads as ranks from Rank I", () => {
@@ -111,14 +154,27 @@ describe("class mastery contracts", () => {
 		for (const row of CLASS_MASTERY_CONTRACTS) {
 			contracts.set(row.id ?? "", done());
 		}
-		const held = masteryRanksHeld(classMasterySnapshot(contracts));
-		expect(held).toHaveLength(46);
-		expect(held).toContain(GRAND_MASTERY_KEY);
+		const snapshot = classMasterySnapshot(contracts);
+		const held = new Set<string>();
+		for (let call = 0; call < 5; call += 1) {
+			const due = masteryRanksDue(snapshot, held);
+			// One rank per class per call, and no Grand Mercenary yet.
+			expect(due).toHaveLength(9);
+			for (const key of due) {
+				held.add(key);
+			}
+		}
+		expect(held).toHaveLength(45);
+		expect(masteryRanksDue(snapshot, held)).toEqual([GRAND_MASTERY_KEY]);
+		held.add(GRAND_MASTERY_KEY);
+		expect(masteryRanksDue(snapshot, held)).toEqual([]);
 		const titles = masteryTitles(held);
 		expect(titles).toContain("Pyro Master");
 		expect(titles).not.toContain("Pyro Recruit");
 		expect(titles.at(-1)).toBe("Grand Mercenary");
 		expect(masteryTitles(["pyro:1", "pyro:3"])).toEqual(["Pyro Veteran"]);
+		expect(masterTitleId("pyro")).toBe("title-pyro-master");
+		expect(GRAND_MASTERY_TITLE_ID).toBe("title-grand-mercenary");
 	});
 
 	test("strike news says what to pay and announce", () => {

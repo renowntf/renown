@@ -1,6 +1,7 @@
 // The profile card: frames, avatar backgrounds, profile effects, nameplates
 // and banners.
 
+import { GRAND_MASTERY_PLATE_ID, masterPlateId } from "../class-mastery";
 import { LAUNCH_UPDATE } from "../launch-update";
 import {
 	bars,
@@ -11,6 +12,7 @@ import {
 	free,
 	grant,
 	kebab,
+	MASTERY_CLASSES,
 	SCREAM_FORTRESS,
 	SMISSMAS,
 	SMISSMAS_SEASON_ID,
@@ -252,17 +254,56 @@ const NAMEPLATES: [
 	],
 ];
 
-export const nameplates: CosmeticItem[] = NAMEPLATES.map(
-	([name, effect, blurb, source, quality]) => ({
-		blurb,
-		id: `nameplate-${kebab(name)}`,
+/**
+ * Class mastery's final reward, with the Master title: a gunmetal plate
+ * edged in Australium with the class emblem, at Rank V. All nine classes
+ * give the titan blue Grand Mercenary plate.
+ */
+const masteryPlates: CosmeticItem[] = [
+	...MASTERY_CLASSES.map(
+		([classId, label]): CosmeticItem => ({
+			blurb: `Gunmetal and Australium, with the ${label} emblem.`,
+			effect: `${classId}-master`,
+			id: masterPlateId(classId),
+			kind: "nameplate",
+			name: `${label} Master Plate`,
+			quality: "unique",
+			source: earned(`${label} mastery, Rank V`, {
+				class: classId,
+				rank: 5,
+				type: "classMastery",
+			}),
+		})
+	),
+	{
+		blurb: "Titan blue and Australium, with a gold star.",
+		effect: "grand-mercenary",
+		id: GRAND_MASTERY_PLATE_ID,
 		kind: "nameplate",
-		name,
-		quality,
-		source,
-		...(effect ? { effect } : {}),
-	})
-);
+		name: "Grand Mercenary Plate",
+		quality: "unique",
+		source: earned("Master all nine classes", {
+			class: "grand",
+			rank: 1,
+			type: "classMastery",
+		}),
+	},
+];
+
+export const nameplates: CosmeticItem[] = [
+	...NAMEPLATES.map(
+		([name, effect, blurb, source, quality]): CosmeticItem => ({
+			blurb,
+			id: `nameplate-${kebab(name)}`,
+			kind: "nameplate",
+			name,
+			quality,
+			source,
+			...(effect ? { effect } : {}),
+		})
+	),
+	...masteryPlates,
+];
 
 // Banners -------------------------------------------------------------------
 

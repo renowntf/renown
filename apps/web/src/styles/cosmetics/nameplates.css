@@ -97,3 +97,106 @@
 .cos-card__plate[data-plate] .cos-name__text--shine {
 	text-shadow: none;
 }
+
+/* Class mastery's final reward: a gunmetal plate edged in Australium with a
+   titan blue rule at its foot, and the class emblem on a gold disc at its
+   head. Grand Mercenary's plate is titan blue, with a star. */
+.cos-card__plate:is([data-plate$="-master"], [data-plate="grand-mercenary"]) {
+	gap: 0.4em;
+	align-items: center;
+	background: linear-gradient(#4a443f, #2a2725);
+	box-shadow:
+		inset 0 0 0 2px var(--rn-gold),
+		inset 0 -4px 0 var(--titan-blue),
+		var(--rn-drop-2-45);
+}
+
+:is(
+	.cos-card__plate[data-plate="grand-mercenary"],
+	.lk-art--plate[data-look="grand-mercenary"]
+) {
+	--cos-emblem: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='m22 6 4.7 9.6 10.6 1.5-7.7 7.5 1.8 10.5L22 30.2l-9.4 4.9 1.8-10.5-7.7-7.5 10.6-1.5z' fill='%232a2725'/%3E%3C/svg%3E");
+}
+
+.cos-card__plate[data-plate="grand-mercenary"] {
+	background: linear-gradient(#2a86a8, #17566f);
+}
+
+.cos-card__plate:is(
+	[data-plate$="-master"],
+	[data-plate="grand-mercenary"]
+)::before {
+	flex: none;
+	width: 1.3em;
+	height: 1.3em;
+	margin-left: -0.3em;
+	content: "";
+	background:
+		var(--cos-emblem) center / 80% no-repeat,
+		linear-gradient(160deg, #fff1a8, #e7b53b 55%, #a97a1f);
+	border-radius: 50%;
+	box-shadow: 0 0 0 1px #14100d;
+}
+
+:is(
+	.cos-card__plate[data-plate="scout-master"],
+	.lk-art--plate[data-look="scout-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/scout.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="soldier-master"],
+	.lk-art--plate[data-look="soldier-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/soldier.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="pyro-master"],
+	.lk-art--plate[data-look="pyro-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/pyro.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="demoman-master"],
+	.lk-art--plate[data-look="demoman-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/demo.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="heavy-master"],
+	.lk-art--plate[data-look="heavy-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/heavy.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="engineer-master"],
+	.lk-art--plate[data-look="engineer-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/engineer.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="medic-master"],
+	.lk-art--plate[data-look="medic-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/medic.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="sniper-master"],
+	.lk-art--plate[data-look="sniper-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/sniper.png");
+}
+
+:is(
+	.cos-card__plate[data-plate="spy-master"],
+	.lk-art--plate[data-look="spy-master"]
+) {
+	--cos-emblem: url("/assets/renown/robots/spy.png");
+}

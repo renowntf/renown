@@ -10,6 +10,7 @@ import {
 	HIDDEN_POLL_MS,
 	IDLE_POLL_MS,
 	LIVE_POLL_MS,
+	plainLine,
 	pollDelay,
 	postMatchView,
 	readyBySteamId,
@@ -102,6 +103,43 @@ describe("the post-match view", () => {
 		expect(postMatchView({ ...AFTER_RUN, queued: true }, false)).toBe("queued");
 		expect(postMatchView(AFTER_RUN, false)).toBe("again");
 		expect(postMatchView(EMPTY_POST_MATCH, false)).toBe("off");
+	});
+
+	test("a merc who skipped the ready check sees their own next match", () => {
+		const skipped: PostMatchRematch = {
+			...LOBBY,
+			members: LOBBY.members.map((member) =>
+				member.you ? { ...member, left: true, ready: false } : member
+			),
+		};
+		expect(postMatchView({ ...AFTER_RUN, rematch: skipped }, false)).toBe(
+			"again"
+		);
+		expect(
+			postMatchView({ ...AFTER_RUN, rematch: skipped, requeue: PENDING }, false)
+		).toBe("countdown");
+		expect(
+			postMatchView({ ...AFTER_RUN, queued: true, rematch: skipped }, false)
+		).toBe("queued");
+		// Once the check ends, its outcome line shows as for everyone.
+		expect(
+			postMatchView(
+				{ ...AFTER_RUN, rematch: { ...skipped, state: "closed" } },
+				false
+			)
+		).toBe("split");
+	});
+
+	test("the API's lobby lines read in the plate's own words", () => {
+		expect(plainLine("Lobby queued, 4 mercs")).toBe("Queued together, 4 mercs");
+		expect(plainLine("You left the lobby")).toBe("You skipped the ready check");
+		expect(plainLine("The lobby went on without you")).toBe(
+			"The others queued without you"
+		);
+		expect(plainLine("Servers are closed right now")).toBe(
+			"Servers are closed right now"
+		);
+		expect(plainLine(null)).toBeNull();
 	});
 
 	test("seconds left round up and stop at zero", () => {

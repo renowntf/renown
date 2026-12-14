@@ -4,7 +4,9 @@
 // (new-marks.ts): pass rewards earned and not claimed, and a birthday crate
 // to open or a friend's cake to send. Draws nothing. The portal mounts it
 // afresh when the player leaves the Pass or Items, so a claim made there
-// takes its mark with it.
+// takes its mark with it. TabMarks also keeps the new things of the
+// signed-in player (marks-sources.tsx) and takes a thing's mark when the
+// player looks at it (new-marks-touch.ts).
 
 import type { PortalSnapshot } from "@renown/game-data";
 import {
@@ -14,14 +16,26 @@ import {
 	passForSeason,
 	premiumColumnOf,
 } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import { useEffect } from "react";
 
 import { passLevel } from "../portal/season-pass-level";
 import { rewardState } from "../season-pass-view";
 import { useBirthday } from "../use-birthday";
 import { useSeasonPass } from "../use-season-pass";
-import { markSeen, publishWaiting, tabMarkKey } from "./new-marks";
+import {
+	markSeen,
+	publishWaiting,
+	setMarksOwner,
+	tabMarkKey,
+} from "./new-marks";
+import { useSeenOnTouch } from "./new-marks-touch";
 import type { PortalTab, TabEntry } from "./tabs";
+
+const MarksSources = dynamic(
+	() => import("./marks-sources").then((m) => m.MarksSources),
+	{ ssr: false }
+);
 
 type PassAnswer = ReturnType<typeof useSeasonPass>;
 
@@ -82,16 +96,24 @@ export function TabMarksWatch({
 
 /** The tabs' "!" marks, from the portal: the tab on show (here; none in the
  * lobby) is no longer new, and what waits is asked again each time the
- * player leaves the Pass or Items, where a claim clears it. */
+ * player leaves the Pass or Items, where a claim clears it. New things are
+ * kept for the signed-in `player`, told from their record once `record`
+ * says the snapshot on screen is theirs. */
 export function TabMarks({
 	authenticated,
 	here,
+	player,
+	record,
 	snapshot,
 	tab,
 	watch,
 }: {
 	authenticated: boolean;
 	here: TabEntry | undefined;
+	/** The signed-in account's id, or null. */
+	player: string | null;
+	/** True once the snapshot holds the player's own record. */
+	record: boolean;
 	snapshot: PortalSnapshot;
 	tab: PortalTab;
 	watch: boolean;
@@ -102,11 +124,20 @@ export function TabMarks({
 			markSeen(seenKey);
 		}
 	}, [seenKey]);
-	return watch ? (
-		<TabMarksWatch
-			authenticated={authenticated}
-			key={tab === "pass" || tab === "inventory" ? tab : "away"}
-			snapshot={snapshot}
-		/>
-	) : null;
+	useEffect(() => {
+		setMarksOwner(player);
+	}, [player]);
+	useSeenOnTouch();
+	return (
+		<>
+			{watch ? (
+				<TabMarksWatch
+					authenticated={authenticated}
+					key={tab === "pass" || tab === "inventory" ? tab : "away"}
+					snapshot={snapshot}
+				/>
+			) : null}
+			{player !== null && record ? <MarksSources snapshot={snapshot} /> : null}
+		</>
+	);
 }

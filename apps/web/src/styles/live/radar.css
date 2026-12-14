@@ -64,70 +64,51 @@
 
 /* ---------- Markers ---------- */
 
+/* Every merc, robot and Tank is a button: a click opens its card
+   (radar-card.css). The faces they wear are in radar-face.css. */
+.lv-pin,
+button.lv-bot,
+button.lv-tank {
+	padding: 0;
+	font: inherit;
+	appearance: none;
+	cursor: pointer;
+	border: 0;
+}
+
+/* A finger needs more room than the marker shows. */
+.lv-pin::before,
+button.lv-bot::before,
+button.lv-tank::before {
+	position: absolute;
+	inset: -7px;
+	content: "";
+	border-radius: 50%;
+}
+
+.lv-pin:focus-visible,
+button.lv-bot:focus-visible,
+button.lv-tank:focus-visible {
+	outline: none;
+}
+
 .lv-pin {
+	--lv-face: 34px;
 	position: absolute;
 	z-index: 2;
 	display: grid;
 	place-items: center;
-	width: 30px;
-	height: 30px;
+	width: var(--lv-face);
+	height: var(--lv-face);
 	color: var(--rn-red-dark);
+	background: none;
+	border-radius: 50%;
 	/* Mercs on one spot fan out a few pixels (spreadMarkers). */
 	translate: calc(-50% + var(--lv-dx, 0px)) calc(-50% + var(--lv-dy, 0px));
 }
 
-.lv-pin b {
-	position: relative;
-	display: grid;
-	place-items: center;
-	width: 100%;
-	height: 100%;
-	padding-top: 2px;
-	font-family: var(--rn-display);
-	font-size: 17px;
-	font-weight: 400;
-	line-height: 1;
-	color: var(--rn-cream);
-	background: var(--rn-fill-red);
-	border-radius: 50%;
-	box-shadow:
-		0 0 0 2px var(--rn-ink),
-		0 3px 0 rgba(0, 0, 0, 0.5);
-}
-
-/* A merc of a known class: TF2's scoreboard icon of the class on the
-   scoreboard's cream, inside a RED ring. */
-.lv-pin b.is-icon {
-	padding: 0;
-	background: var(--rn-fill-paper);
-	box-shadow:
-		inset 0 0 0 3px var(--rn-red),
-		0 0 0 2px var(--rn-ink),
-		0 3px 0 rgba(0, 0, 0, 0.5);
-}
-
-.lv-pin b.is-icon img {
-	width: 64%;
-	height: auto;
-}
-
-/* The key's number, on the marker's corner. */
-.lv-pin small {
-	position: absolute;
-	top: -7px;
-	right: -8px;
-	display: grid;
-	place-items: center;
-	width: 16px;
-	height: 16px;
-	padding-top: 1px;
-	font-family: var(--rn-display);
-	font-size: 11px;
-	line-height: 1;
-	color: var(--rn-cream);
-	background: var(--rn-fill-red);
-	border-radius: 50%;
-	box-shadow: 0 0 0 1.5px var(--rn-ink);
+.lv-pin.is-blu {
+	color: var(--rn-blu-dark);
 }
 
 /* Where the merc looks: a notch on the ring, turned by the game's yaw. */
@@ -147,55 +128,71 @@
 	translate: 0 -50%;
 }
 
+/* You: the same team ring, in a gold glow. */
 .lv-pin.is-you {
 	z-index: 3;
 	color: var(--rn-gold-dark);
 }
 
-.lv-pin.is-you b {
-	color: var(--rn-ink);
-	background: var(--rn-fill-gold);
-	box-shadow:
-		0 0 0 2px var(--rn-ink),
-		0 0 0 5px rgba(231, 181, 59, 0.45),
-		0 3px 0 rgba(0, 0, 0, 0.5);
-}
-
-.lv-pin.is-you b.is-icon {
-	background: var(--rn-fill-paper);
-	box-shadow:
-		inset 0 0 0 3px var(--rn-gold),
-		0 0 0 2px var(--rn-ink),
-		0 0 0 5px rgba(231, 181, 59, 0.45),
-		0 3px 0 rgba(0, 0, 0, 0.5);
-}
-
-.lv-pin.is-you small {
-	color: var(--rn-ink);
-	background: var(--rn-fill-gold);
+.lv-pin.is-you .lv-face {
+	--lv-halo: 0 0 0 5px rgba(231, 181, 59, 0.5);
 }
 
 .lv-pin.is-down {
 	z-index: 1;
-	opacity: 0.6;
+	opacity: 0.7;
 }
 
-.lv-pin.is-down b,
-.lv-pin.is-down small {
-	color: var(--rn-tan);
-	background: #4a423b;
+/* The picked marker, and the one the keyboard is on. */
+.lv-pin.is-picked,
+button.lv-bot.is-picked,
+button.lv-tank.is-picked {
+	z-index: 4;
+	scale: 1.16;
 }
 
-.lv-pin.is-down b.is-icon {
-	background: var(--rn-tan);
-	box-shadow:
-		inset 0 0 0 3px #4a423b,
-		0 0 0 2px var(--rn-ink),
-		0 3px 0 rgba(0, 0, 0, 0.5);
+.lv-pin.is-picked,
+.lv-pin:focus-visible {
+	opacity: 1;
 }
 
-.lv-pin.is-down img {
-	filter: grayscale(1);
+.lv-pin:focus-visible .lv-face,
+button.lv-bot:focus-visible,
+button.lv-tank:focus-visible {
+	--lv-halo: 0 0 0 3px var(--rn-gold), 0 0 0 5px var(--rn-ink);
+}
+
+.lv-pin.is-picked .lv-face,
+button.lv-bot.is-picked,
+button.lv-tank.is-picked {
+	--lv-halo: 0 0 0 3px var(--rn-cream), 0 0 0 5px var(--rn-ink);
+}
+
+@media (hover: hover) {
+	.lv-pin:hover,
+	button.lv-bot:hover,
+	button.lv-tank:hover {
+		z-index: 4;
+		scale: 1.12;
+	}
+
+	.lv-pin.is-picked:hover,
+	button.lv-bot.is-picked:hover,
+	button.lv-tank.is-picked:hover {
+		scale: 1.16;
+	}
+}
+
+/* A click on the map itself closes the card: this lies over the picture,
+   under every marker. */
+.lv-radar__clear {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	padding: 0;
+	cursor: default;
+	background: none;
+	border: 0;
 }
 
 .lv.is-lost .lv-pin {
@@ -207,7 +204,8 @@
 	.lv-pin {
 		transition:
 			left 0.9s linear,
-			top 0.9s linear;
+			top 0.9s linear,
+			scale 0.14s ease-out;
 	}
 }
 
@@ -222,43 +220,36 @@
 }
 
 .lv-radar__key li {
+	display: grid;
+}
+
+/* A row picks its merc on the map, as a click on the marker does. */
+.lv-radar__key button {
+	--lv-face: 32px;
 	display: flex;
-	gap: 10px;
+	gap: 12px;
 	align-items: center;
-	min-height: 46px;
-	padding: 6px 14px 6px 8px;
+	min-width: 0;
+	min-height: 50px;
+	padding: 7px 14px 7px 10px;
+	font: inherit;
 	color: var(--rn-ink);
+	text-align: left;
+	cursor: pointer;
 	background: var(--rn-fill-paper);
+	border: 0;
 	border-radius: var(--rn-r-label);
 	box-shadow: var(--rn-drop);
 }
 
-.lv-radar__key b {
+.lv-radar__name {
 	display: grid;
-	flex: none;
-	place-items: center;
-	width: 30px;
-	height: 30px;
-	padding-top: 2px;
-	font-family: var(--rn-display);
-	font-size: 18px;
-	font-weight: 400;
-	line-height: 1;
-	color: var(--rn-cream);
-	background: var(--rn-fill-red);
-	border-radius: 50%;
-}
-
-.lv-radar__key img {
-	flex: none;
-	width: 40px;
-	height: 30px;
-	object-fit: contain;
-}
-
-.lv-radar__key span {
 	flex: 1;
+	gap: 5px;
 	min-width: 0;
+}
+
+.lv-radar__name > span:first-child {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-family: var(--rn-display);
@@ -289,18 +280,34 @@
 		var(--rn-drop);
 }
 
-.lv-radar__key .is-you b {
-	color: var(--rn-ink);
-	background: var(--rn-fill-gold);
-}
-
 .lv-radar__key .is-down {
-	opacity: 0.65;
+	opacity: 0.7;
 }
 
-.lv-radar__key .is-down b {
-	color: var(--rn-tan);
-	background: #4a423b;
+.lv-radar__key button:hover {
+	background: var(--rn-fill-tan-soft);
+}
+
+.lv-radar__key button:focus-visible {
+	outline: none;
+	box-shadow:
+		inset 0 0 0 3px var(--rn-blu),
+		var(--rn-drop);
+}
+
+.lv-radar__key .is-picked {
+	background: var(--rn-fill-tan-soft);
+	box-shadow:
+		inset 0 0 0 3px var(--rn-ink),
+		var(--rn-drop);
+	opacity: 1;
+}
+
+.lv-radar__hint {
+	margin: -6px 0 0;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--rn-muted);
 }
 
 /* ---------- Narrow ---------- */
@@ -328,24 +335,13 @@
 	}
 
 	.lv-pin {
-		width: 24px;
-		height: 24px;
+		--lv-face: 28px;
 	}
 
-	.lv-pin b {
-		font-size: 14px;
-	}
-
-	.lv-pin b.is-icon img {
-		width: 66%;
-	}
-
-	.lv-pin small {
-		top: -6px;
-		right: -7px;
-		width: 14px;
-		height: 14px;
-		font-size: 10px;
+	.lv-pin::before,
+	button.lv-bot::before,
+	button.lv-tank::before {
+		inset: -9px;
 	}
 
 	.lv-pin__aim {
@@ -362,11 +358,12 @@
 		gap: 6px;
 	}
 
-	.lv-radar__key li {
-		min-height: 40px;
+	.lv-radar__key button {
+		--lv-face: 28px;
+		min-height: 44px;
 	}
 
-	.lv-radar__key span {
+	.lv-radar__name > span:first-child {
 		font-size: 18px;
 	}
 }

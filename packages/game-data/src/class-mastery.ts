@@ -1,7 +1,9 @@
 // Class mastery: every class has a five-rank track of contracts, done while
-// playing that class. Each rank pays XP and a title, and Rank V makes you
-// that class's Master ("Pyro Master"). All nine Masters make you a Grand
-// Mercenary.
+// playing that class. The ranks go in order: a rank's contract counts only
+// once every rank below it is done, and one game event finishes at most one
+// rank. Each rank pays XP, and the last one is the final reward: Rank V
+// makes you that class's Master and gives the "Pyro Master" title to wear.
+// All nine Masters make you a Grand Mercenary.
 //
 // Every step is a normal contract: a game event, filters on its fields, a
 // goal. They also filter on player_class, the class of the merc who did it,
@@ -37,6 +39,22 @@ export const MASTERY_RANKS: readonly MasteryRankDefinition[] = [
 
 /** The title for mastering all nine classes. */
 export const GRAND_MASTERY_TITLE = "Grand Mercenary";
+
+/** The cosmetic id of a class's Master title, the track's final reward. */
+export function masterTitleId(classId: string): string {
+	return `title-${classId}-master`;
+}
+
+/** The cosmetic id of the Grand Mercenary title. */
+export const GRAND_MASTERY_TITLE_ID = "title-grand-mercenary";
+
+/** The cosmetic id of a class's Master nameplate, earned with the title. */
+export function masterPlateId(classId: string): string {
+	return `nameplate-${classId}-master`;
+}
+
+/** The cosmetic id of the Grand Mercenary nameplate. */
+export const GRAND_MASTERY_PLATE_ID = "nameplate-grand-mercenary";
 
 export interface MasteryStep {
 	/** Field to add up instead of counting events, such as "amount". */
@@ -338,12 +356,13 @@ export interface MasteryStepState {
 	progress: number;
 }
 
-/** Where one player stands on one class. Every rank's contract counts at
- * once, so any rank can be done before the one below it. */
+/** Where one player stands on one class. Ranks go in order; a merc who
+ * did a higher rank before the rules said so keeps it, so a rank above an
+ * open one can still read as done. */
 export interface ClassMasteryProgress {
-	/** Progress on the lowest rank not done yet. */
+	/** Progress on the lowest rank not done yet, the one that counts. */
 	progress: number;
-	/** Ranks done, 0 to 5, in any order. */
+	/** Ranks done, 0 to 5. */
 	rank: number;
 	/** Each rank's own contract, Rank I first. Missing on older answers. */
 	steps?: readonly MasteryStepState[];

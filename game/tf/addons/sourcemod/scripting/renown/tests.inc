@@ -235,9 +235,13 @@ void RunRenownTests()
     RunRenownTestSuite("chat colours", RenownTest_ChatColours);
     // Defined in join_motd.inc.
     RunRenownTestSuite("join MOTD", RenownTest_JoinMotd);
+    // Defined in motd.inc.
+    RunRenownTestSuite("MOTD sign-in", RenownTest_MotdSignIn);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in spells.inc and spellshop.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
+    RunRenownTestSuite("spell equip", RenownTest_SpellEquip);
+    RunRenownTestSuite("spell modifiers", RenownTest_SpellModifiers);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);
@@ -281,6 +285,8 @@ void RunRenownTests()
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
     // Defined in contracts_share_tests.inc.
     RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);
+    // Defined in class_mastery_tests.inc.
+    RunRenownTestSuite("class mastery ranks go in order", RenownTest_ClassMasteryOrder);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     // Defined in levels.inc.
@@ -418,3 +424,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/exp_roster_tests.inc"
 
 #include "renown/contracts_share_tests.inc"
+
+#include "renown/class_mastery_tests.inc"

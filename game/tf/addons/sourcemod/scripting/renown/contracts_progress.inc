@@ -29,6 +29,11 @@ void ApplyContractProgress(int client, int contract, int amount)
     int parent = g_ContractParent[contract];
     if (parent == RENOWN_CONTRACT_NO_PARENT)
     {
+        // Class mastery ranks go in order, one per stat check (class_mastery.inc).
+        if (!RenownMasteryRankCounts(client, contract))
+        {
+            return;
+        }
         AddContractPoints(client, contract, ScaleContractPoints(amount, g_ContractPoints[contract]), "");
         return;
     }
@@ -88,14 +93,19 @@ int ScaleContractPoints(int amount, int points)
     return amount * points;
 }
 
-// Adds points to a contract of its own. "objective" names the bonus
-// objective the points came from, or is empty.
-void AddContractPoints(int client, int contract, int amount, const char[] objective)
+#define RENOWN_POINTS_NONE 0
+#define RENOWN_POINTS_COUNTED 1
+#define RENOWN_POINTS_DONE 2
+
+// Counts points on a contract of its own, up to its goal, with nothing said
+// to the merc. "amount" becomes the points counted. Returns
+// RENOWN_POINTS_DONE when they finish it.
+int CountContractPoints(int client, int contract, int &amount)
 {
     EnsureContractPeriod(client, contract);
     if (g_ContractCompleted[client][contract])
     {
-        return;
+        return RENOWN_POINTS_NONE;
     }
     int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
     if (amount > remaining)
@@ -104,13 +114,31 @@ void AddContractPoints(int client, int contract, int amount, const char[] object
     }
     if (amount <= 0)
     {
-        return;
+        return RENOWN_POINTS_NONE;
     }
     g_ContractProgress[client][contract] += amount;
-    if (g_ContractProgress[client][contract] >= g_ContractTarget[contract])
+    if (g_ContractProgress[client][contract] < g_ContractTarget[contract])
     {
-        g_ContractProgress[client][contract] = g_ContractTarget[contract];
-        g_ContractCompleted[client][contract] = true;
+        return RENOWN_POINTS_COUNTED;
+    }
+    g_ContractProgress[client][contract] = g_ContractTarget[contract];
+    g_ContractCompleted[client][contract] = true;
+    NoteRenownMasteryRankDone(client, contract);
+    return RENOWN_POINTS_DONE;
+}
+
+// Adds points to a contract of its own. "objective" names the bonus
+// objective the points came from, or is empty.
+void AddContractPoints(int client, int contract, int amount, const char[] objective)
+{
+    int counted = CountContractPoints(client, contract, amount);
+    if (counted == RENOWN_POINTS_NONE)
+    {
+        return;
+    }
+    TraceRenownContractStep(client, contract, amount);
+    if (counted == RENOWN_POINTS_DONE)
+    {
         if (StrEqual(g_ContractCadence[contract], "daily", false))
         {
             OnDailyContractCompleted(client);
@@ -201,6 +229,7 @@ void ShowRenownSharedMessage(const char[] text)
 
 void GrantContractRewards(int client, int contract)
 {
+    RenownTrace("contract_done", "client=%d contract=%s", client, g_ContractIds[contract]);
     PlayRenownContractCompleteSound(client);
     // A Smissmas contract says what it pays in the holiday's words.
     if (IsRenownSmissmasContractId(g_ContractIds[contract]))

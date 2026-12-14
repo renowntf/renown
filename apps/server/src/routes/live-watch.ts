@@ -10,6 +10,7 @@ import type { Db, Document } from "mongodb";
 
 import type { StoredServerHeartbeat } from "../domain";
 import { type AppEnv, decode, orUnavailable, route } from "../http";
+import { liveAvatars } from "../live-avatars";
 import { shortIdSchema } from "../schema-fields";
 import { SERVER_ACCESS } from "../server-access-store";
 import { Database } from "../services/database";
@@ -26,7 +27,8 @@ import { delayedRadarOf } from "./live-radar";
 // public servers, and one of them as the live board draws it, for anyone.
 // A private server (server-access-store.ts) never shows. Nothing here holds
 // a Steam ID, a join address or one merc's own contracts, XP or haul, and
-// the radar runs WATCH_DELAY_MS behind the game (live-radar.ts).
+// the radar runs WATCH_DELAY_MS behind the game (live-radar.ts). A merc shows
+// as in the game: by their name and their Steam picture.
 
 const PUBLIC = { "Cache-Control": "public, max-age=2" } as const;
 
@@ -243,7 +245,12 @@ export function registerLiveWatchRoutes(app: Hono<AppEnv>): void {
 						)
 						.pipe(Effect.orElseSucceed(() => null));
 					const view: LiveMatch = {
-						...liveMatchFor(stored, null, null),
+						...liveMatchFor(
+							stored,
+							null,
+							null,
+							liveAvatars(stored.steamIds, now)
+						),
 						// The page is not a way onto the server.
 						connectAddress: null,
 						location: where?.location ?? null,

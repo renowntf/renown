@@ -96,6 +96,31 @@ export function picksLeftOut(
 		.length;
 }
 
+/**
+ * What a click on a board stamp does. Jia Wei, 13 Dec 2026: a stamp click
+ * picks the map, it never queues it. When the stamp has a Queue tick the
+ * player can use (the leader, or a player on their own, out of the queue, on
+ * a mission the party fits), the click flips that tick, as the box does.
+ * Otherwise it only shows the mission on the order sheet. At the most one
+ * queue can name, an untick still works and a tick adds nothing: the board
+ * says why (board-picks.tsx).
+ */
+export type StampClick = { kind: "tick"; on: boolean } | { kind: "view" };
+
+export function stampClick(
+	entryId: string,
+	picks: {
+		available: readonly string[];
+		ids: readonly string[];
+		locked: boolean;
+	} | null
+): StampClick {
+	if (!picks || picks.locked || !picks.available.includes(entryId)) {
+		return { kind: "view" };
+	}
+	return { kind: "tick", on: !picks.ids.includes(entryId) };
+}
+
 /** How a playlist's "all" box reads: every entry, some, or none picked. */
 export function groupPickState(
 	picked: readonly string[],

@@ -11,6 +11,9 @@ import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { NewMark } from "../shell/new-mark";
+import { useMarks } from "../shell/new-marks";
+import { newMarkProps } from "../shell/new-marks-touch";
 import { BarAmount } from "../tf-backpack-art";
 import { PACK_COLS, PACK_ROWS, packColumns } from "./backpack-fit";
 import {
@@ -207,6 +210,13 @@ export function BackpackSheet({
 	const emptyCells = Math.max(0, cells - visible.length);
 	const tipped =
 		shown && tip ? visible.find((item) => item.id === tip.id) : undefined;
+	// New items wear the game's "!", and so does the page they are on.
+	const { fresh } = useMarks();
+	const freshPages = new Set(
+		found.flatMap((item, index) =>
+			fresh.has(item.id) ? [Math.floor(index / cells)] : []
+		)
+	);
 
 	return (
 		<div className="bp-body">
@@ -242,7 +252,9 @@ export function BackpackSheet({
 							}}
 							onPointerLeave={hideTip}
 							type="button"
+							{...newMarkProps(fresh.has(item.id), item.id)}
 						>
+							{fresh.has(item.id) ? <NewMark thing /> : null}
 							<Image
 								alt=""
 								height={96}
@@ -279,6 +291,9 @@ export function BackpackSheet({
 								type="button"
 							>
 								{index + 1}
+								{index !== onPage && freshPages.has(index) ? (
+									<NewMark className="rn-new--section" />
+								) : null}
 							</button>
 						))}
 					</nav>

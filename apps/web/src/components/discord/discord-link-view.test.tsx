@@ -29,10 +29,20 @@ function draw(state: DiscordLinkState): string {
 }
 
 const OFFER = {
+	askedByYou: false,
+	discordHandle: "cid",
 	discordName: "Cid on Discord",
 	expiresAt: new Date("2026-12-10T09:10:00.000Z"),
 	replaces: null,
 };
+const READY = {
+	busy: false,
+	current: null,
+	kind: "ready",
+	note: null,
+	offer: null,
+	waiting: null,
+} as const;
 
 describe("DiscordLinkView", () => {
 	test("loading draws the skeleton, never words", () => {
@@ -55,16 +65,14 @@ describe("DiscordLinkView", () => {
 		expect(draw({ kind: "no-steam" })).toContain('data-testid="steam-connect"');
 	});
 
-	test("the offer names the Discord user, warns, and has Link and This is not me", () => {
-		const html = draw({
-			busy: false,
-			current: null,
-			kind: "ready",
-			note: null,
-			offer: OFFER,
-		});
-		expect(html).toContain('data-testid="discord-offer-name">Cid on Discord');
+	test("the offer names the Discord account in full, warns, and has Link and This is not me", () => {
+		const html = draw({ ...READY, offer: OFFER });
+		expect(html).toContain(
+			'data-testid="discord-offer-name">Cid on Discord (@cid)'
+		);
 		expect(html).toContain("is your own Discord account");
+		expect(html).toContain("Link does not finish it");
+		expect(html).not.toContain("discord-waiting");
 		expect(html).toContain('data-testid="discord-link"');
 		expect(html).toContain("This is not me");
 		expect(html).not.toContain("discord-offer-replaces");
@@ -73,13 +81,13 @@ describe("DiscordLinkView", () => {
 
 	test("an offer that moves the link says from whom, and busy buttons are off", () => {
 		const html = draw({
+			...READY,
 			busy: true,
 			current: {
+				discordHandle: null,
 				discordName: "Ada on Discord",
 				linkedAt: new Date("2026-12-10T08:00:00.000Z"),
 			},
-			kind: "ready",
-			note: null,
 			offer: { ...OFFER, replaces: "Ada on Discord" },
 		});
 		expect(html).toContain('data-testid="discord-offer-replaces"');
@@ -87,26 +95,34 @@ describe("DiscordLinkView", () => {
 		expect(html).toContain("disabled");
 	});
 
+	test("after Link the page sends its merc to Discord and says nothing is linked yet", () => {
+		const html = draw({ ...READY, waiting: { ...OFFER, askedByYou: true } });
+		expect(html).toContain(
+			'data-testid="discord-waiting-name">Cid on Discord (@cid)'
+		);
+		expect(html).toContain("Finish linking");
+		expect(html).toContain("Yes, link it");
+		expect(html).toContain("Nothing is linked yet");
+		// No Link button any more, and the current link still reads as none.
+		expect(html).not.toContain('data-testid="discord-link"');
+		expect(html).toContain("Not linked");
+		expect(html).not.toContain("Run /link");
+	});
+
 	test("the current link has Unlink; no link says how to start one", () => {
 		const linked = draw({
-			busy: false,
+			...READY,
 			current: {
+				discordHandle: "ada",
 				discordName: "Ada on Discord",
 				linkedAt: new Date("2026-12-10T08:00:00.000Z"),
 			},
-			kind: "ready",
 			note: { good: true, text: "Linked to Ada on Discord." },
-			offer: null,
 		});
+		expect(linked).toContain("Ada on Discord (@ada)");
 		expect(linked).toContain('data-testid="discord-unlink"');
 		expect(linked).toContain('data-testid="discord-note"');
-		const none = draw({
-			busy: false,
-			current: null,
-			kind: "ready",
-			note: null,
-			offer: null,
-		});
+		const none = draw(READY);
 		expect(none).toContain("Not linked");
 		expect(none).toContain("Run /link");
 		expect(none).not.toContain("discord-unlink");
@@ -123,7 +139,8 @@ describe("DiscordLinkView", () => {
 			{ kind: "loading" },
 			{ hadCode: true, kind: "guest" },
 			{ kind: "no-steam" },
-			{ busy: false, current: null, kind: "ready", note: null, offer: OFFER },
+			{ ...READY, offer: OFFER },
+			{ ...READY, waiting: { ...OFFER, askedByYou: true } },
 		];
 		for (const state of states) {
 			expect(draw(state)).not.toMatch(LATER_WORDS);

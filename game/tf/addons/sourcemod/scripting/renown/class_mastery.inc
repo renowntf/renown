@@ -7,19 +7,154 @@
 //
 // Five ranks per class, each one a contract done as that class
 // (packages/game-data/src/class-mastery.ts). The contracts count here like
-// any other, with the "player_class" filter checked per merc. The API judges
-// the ranks from the synced progress and says once, in a sync answer, which
-// rank a merc reached; this file then pays its XP and announces its title.
+// any other, with the "player_class" filter checked per merc, but in order:
+// a rank counts only once every rank below it is done here or held, and one
+// stat check (one game tick's events) finishes at most one rank of a class.
+// The API judges the ranks from the synced progress, one per class per sync,
+// and says once, in a sync answer, which rank a merc reached; this file then
+// pays its XP and announces it. Rank V's title and nameplate are the final
+// reward.
 // sm_mastery is registered in InitRenownAchievements.
 
 #define RENOWN_MASTERY_XP_CAP 5000
 #define RENOWN_MASTERY_NEWS_MAX 8
+#define RENOWN_MASTERY_RANKS 5
+#define RENOWN_MASTERY_ID_PREFIX_LENGTH 14
+// The mastery panel line that opens the mastery board in the MOTD.
+#define RENOWN_MASTERY_PANEL_KEY_SITE 1
 
 char g_RenownMasteryClassNames[][] = { "", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+char g_RenownMasteryNumerals[][] = { "", "I", "II", "III", "IV", "V" };
+
+// Ranks the API says the merc holds, per class index: bit 0 is Rank I.
+int g_RenownMasteryHeld[MAXPLAYERS + 1][10];
+// The stat check a rank of each class was last finished on, or -1.
+int g_RenownMasteryDoneCheck[MAXPLAYERS + 1][10];
+// Moves the stat check id; only the self-tests set it.
+int g_RenownMasteryCheckBias;
 
 bool IsRenownMasteryContract(int contract)
 {
     return contract >= 0 && contract < g_ContractCount && StrContains(g_ContractIds[contract], "class-mastery-") == 0;
+}
+
+// One stat check: every event of one game tick.
+int GetRenownMasteryCheck()
+{
+    return GetGameTickCount() + g_RenownMasteryCheckBias;
+}
+
+void ResetRenownMasteryState(int client)
+{
+    for (int classIndex = 0; classIndex < 10; classIndex++)
+    {
+        g_RenownMasteryHeld[client][classIndex] = 0;
+        g_RenownMasteryDoneCheck[client][classIndex] = -1;
+    }
+}
+
+// The class index (1 to 9) of a class id, "pyro", or 0.
+int FindRenownMasteryClass(const char[] classId)
+{
+    for (int classIndex = 1; classIndex < sizeof(g_RenownClassIds); classIndex++)
+    {
+        if (StrEqual(classId, g_RenownClassIds[classIndex]))
+        {
+            return classIndex;
+        }
+    }
+    return 0;
+}
+
+// The class and rank of a mastery contract, "class-mastery-pyro-3".
+bool GetRenownMasteryRank(int contract, int &classIndex, int &rank)
+{
+    if (!IsRenownMasteryContract(contract))
+    {
+        return false;
+    }
+    char id[RENOWN_CONTRACT_ID_LENGTH];
+    strcopy(id, sizeof(id), g_ContractIds[contract]);
+    int dash = FindCharInString(id, '-', true);
+    if (dash <= RENOWN_MASTERY_ID_PREFIX_LENGTH)
+    {
+        return false;
+    }
+    rank = StringToInt(id[dash + 1]);
+    id[dash] = '\0';
+    classIndex = FindRenownMasteryClass(id[RENOWN_MASTERY_ID_PREFIX_LENGTH]);
+    return classIndex != 0 && rank >= 1 && rank <= RENOWN_MASTERY_RANKS;
+}
+
+bool IsRenownMasteryRankHeld(int client, int classIndex, int rank)
+{
+    return (g_RenownMasteryHeld[client][classIndex] & (1 << (rank - 1))) != 0;
+}
+
+// Whether a rank is behind the merc: held, or its contract done here.
+bool IsRenownMasteryRankBehind(int client, int classIndex, int rank)
+{
+    if (IsRenownMasteryRankHeld(client, classIndex, rank))
+    {
+        return true;
+    }
+    char id[RENOWN_CONTRACT_ID_LENGTH];
+    FormatEx(id, sizeof(id), "class-mastery-%s-%d", g_RenownClassIds[classIndex], rank);
+    int contract = FindContractIndex(id);
+    if (contract < 0)
+    {
+        return false;
+    }
+    EnsureContractPeriod(client, contract);
+    return g_ContractCompleted[client][contract];
+}
+
+// Whether a contract may count now. Any contract but a mastery rank does. A
+// rank counts when it is not held, every rank below it is behind the merc,
+// and no rank of its class was finished on this stat check.
+bool RenownMasteryRankCounts(int client, int contract)
+{
+    int classIndex, rank;
+    if (!GetRenownMasteryRank(contract, classIndex, rank))
+    {
+        return true;
+    }
+    if (IsRenownMasteryRankHeld(client, classIndex, rank) || g_RenownMasteryDoneCheck[client][classIndex] == GetRenownMasteryCheck())
+    {
+        return false;
+    }
+    for (int lower = 1; lower < rank; lower++)
+    {
+        if (!IsRenownMasteryRankBehind(client, classIndex, lower))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The lowest rank of a class not behind the merc, or 0 when all five are.
+int GetRenownMasteryOpenRank(int client, int classIndex)
+{
+    for (int rank = 1; rank <= RENOWN_MASTERY_RANKS; rank++)
+    {
+        if (!IsRenownMasteryRankBehind(client, classIndex, rank))
+        {
+            return rank;
+        }
+    }
+    return 0;
+}
+
+// A mastery contract was just finished: no other rank of its class counts
+// until the next stat check.
+void NoteRenownMasteryRankDone(int client, int contract)
+{
+    int classIndex, rank;
+    if (GetRenownMasteryRank(contract, classIndex, rank))
+    {
+        g_RenownMasteryDoneCheck[client][classIndex] = GetRenownMasteryCheck();
+    }
 }
 
 // The class the merc plays, 1 to 9, or 0 before they pick one.
@@ -96,17 +231,45 @@ void ShowRenownMasteryPanel(int client)
     }
     Panel panel = new Panel();
     SetRenownPanelHead(panel, "Class mastery", "%s, %d of %d ranks", g_RenownMasteryClassNames[classIndex], done, count);
+    int open = GetRenownMasteryOpenRank(client, classIndex);
     for (int index = 0; index < count; index++)
     {
         int contract = contracts[index];
-        DrawRenownProgressLine(panel, g_ContractDisplayNames[contract], g_ContractCompleted[client][contract], g_ContractProgress[client][contract], g_ContractTarget[contract]);
+        int rank = index + 1;
+        bool behind = g_ContractCompleted[client][contract] || IsRenownMasteryRankHeld(client, classIndex, rank);
+        if (!behind && open != 0 && rank > open)
+        {
+            DrawRenownPanelLine(panel, "Locked: %s", g_ContractDisplayNames[contract]);
+            continue;
+        }
+        DrawRenownProgressLine(panel, g_ContractDisplayNames[contract], behind, g_ContractProgress[client][contract], g_ContractTarget[contract]);
     }
     panel.DrawText(" ");
-    panel.DrawText("All five ranks count at once, in any order");
-    DrawRenownPanelLine(panel, "Rank V: %s Master. All nine: Grand Mercenary", g_RenownMasteryClassNames[classIndex]);
+    panel.DrawText("Ranks go in order, I to V");
+    DrawRenownPanelLine(panel, "Final reward: %s Master title and nameplate", g_RenownMasteryClassNames[classIndex]);
+    panel.DrawText("All nine Masters: Grand Mercenary title and nameplate");
+#if defined _ripext_included_
+    panel.DrawText(" ");
+    panel.CurrentKey = RENOWN_MASTERY_PANEL_KEY_SITE;
+    panel.DrawItem("See every class and reward");
+#endif
     DrawRenownPanelFooter(panel);
-    panel.Send(client, RenownContractPanelHandler, MENU_TIME_FOREVER);
+    panel.Send(client, RenownMasteryPanelHandler, MENU_TIME_FOREVER);
     delete panel;
+}
+
+// Back goes to Contracts, as on every contract panel. The site line opens the
+// mastery board (the final rewards of all nine classes) in the MOTD.
+public int RenownMasteryPanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+#if defined _ripext_included_
+    if (action == MenuAction_Select && key == RENOWN_MASTERY_PANEL_KEY_SITE && IsRenownPlayer(client))
+    {
+        RequestRenownMotdTicket(client, "/api/renown/motd-ticket", "mastery", "");
+        return 0;
+    }
+#endif
+    return RenownContractPanelHandler(menu, action, client, key);
 }
 
 public Action CommandRenownMastery(int client, int args)
@@ -114,14 +277,103 @@ public Action CommandRenownMastery(int client, int args)
     return CommandRenownScreen(client, args);
 }
 
+// Sets the ranks a merc holds from "pyro:3" keys ("grand:1" is skipped).
+// Returns whether the key was a class rank.
+bool SetRenownMasteryHeldKey(int client, const char[] key)
+{
+    char parts[2][16];
+    if (ExplodeString(key, ":", parts, sizeof(parts), sizeof(parts[])) != 2)
+    {
+        return false;
+    }
+    int classIndex = FindRenownMasteryClass(parts[0]);
+    int rank = StringToInt(parts[1]);
+    if (classIndex == 0 || rank < 1 || rank > RENOWN_MASTERY_RANKS)
+    {
+        return false;
+    }
+    g_RenownMasteryHeld[client][classIndex] |= 1 << (rank - 1);
+    return true;
+}
+
+#if defined _ripext_included_
+// Reads "masteryHeld" of a sync answer, every rank the merc holds, in place
+// of what this server knew. An older API leaves it out: nothing changes.
+void ReadRenownMasteryHeld(int client, HTTPResponse response)
+{
+    JSONArray held = GetRenownAnswerList(response, "masteryHeld");
+    if (held == null)
+    {
+        return;
+    }
+    for (int classIndex = 0; classIndex < 10; classIndex++)
+    {
+        g_RenownMasteryHeld[client][classIndex] = 0;
+    }
+    char key[32];
+    for (int index = 0; index < held.Length; index++)
+    {
+        if (held.GetString(index, key, sizeof(key)))
+        {
+            SetRenownMasteryHeldKey(client, key);
+        }
+    }
+    delete held;
+}
+#endif
+
+// Rank V and Grand Mercenary are the final rewards: a title and a nameplate
+// to wear, and news for the whole server. Ranks I to IV pay XP only.
+bool IsRenownMasteryFinal(const char[] title, int level, bool grand)
+{
+    return title[0] != '\0' && (level >= RENOWN_MASTERY_RANKS || grand);
+}
+
+// What the merc reads for one rank reached: the rank and its XP, then the
+// final reward, or the rank that opens next.
+void SayRenownMasteryRank(int client, const char[] name, const char[] title, int level, bool grand, int xp, bool worn)
+{
+    if (xp > 0)
+    {
+        RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
+    }
+    else
+    {
+        RenownChat(client, "Class mastery: {title}%s{reset}", name);
+    }
+    if (IsRenownMasteryFinal(title, level, grand))
+    {
+        RenownChat(client, "Final reward: {title}%s{reset} title and nameplate", title);
+        if (worn)
+        {
+            RenownChat(client, "Title worn in chat. Swap it in the Loadout on renown.tf");
+        }
+        else
+        {
+            RenownChat(client, "Wear them from the Loadout on renown.tf");
+        }
+    }
+    else if (level >= 1 && level < RENOWN_MASTERY_RANKS && !grand)
+    {
+        RenownChat(client, "Next: Rank %s. Open it with !mastery", g_RenownMasteryNumerals[level + 1]);
+    }
+}
+
 #if defined _ripext_included_
 // Reads the "mastery" list of a sync answer: the class mastery ranks this
-// merc reached since the last sync, Rank I first.
+// merc reached since the last sync, Rank I first, at most one per class.
 void AnnounceRenownMastery(int client, HTTPResponse response)
 {
     if (!IsRenownPlayer(client))
     {
         return;
+    }
+    ReadRenownMasteryHeld(client, response);
+    // The Master title the API just put on, or nothing.
+    char worn[64];
+    if (response.Data == null || !ReadRenownJsonString(view_as<JSONObject>(response.Data), "masteryWorn", worn, sizeof(worn)))
+    {
+        worn[0] = '\0';
     }
     JSONArray ranks = GetRenownAnswerList(response, "mastery");
     if (ranks == null)
@@ -157,17 +409,21 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
         }
-        else
+        RenownTrace("mastery", "client=%d class=%s rank=%d title=%s xp=%d", client, classId, level, title, xp);
+        bool grand = StrEqual(classId, "grand");
+        SayRenownMasteryRank(client, name, title, level, grand, xp, worn[0] != '\0');
+        char key[32];
+        FormatEx(key, sizeof(key), "%s:%d", classId, level);
+        SetRenownMasteryHeldKey(client, key);
+        if (IsRenownMasteryFinal(title, level, grand))
         {
-            RenownChat(client, "Class mastery: {title}%s{reset}", name);
-        }
-        if (title[0] != '\0')
-        {
-            RenownChat(client, "Title earned: {title}%s{reset}", title);
-            // A Master and a Grand Mercenary are news for the whole server.
-            if (level >= 5 || StrEqual(classId, "grand"))
+            // "an Engineer Master", "a Pyro Master".
+            if (title[0] == 'E')
+            {
+                RenownChatAll("{value}%N{reset} is now an {value}%s{reset}", client, title);
+            }
+            else
             {
                 RenownChatAll("{value}%N{reset} is now a {value}%s{reset}", client, title);
             }

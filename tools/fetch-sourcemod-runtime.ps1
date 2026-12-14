@@ -71,13 +71,16 @@ Ensure-Directory $configsRoot
 Ensure-Directory $translationsRoot
 
 # Accelerator replaces the stock SRCDS crash handler and uploads symbolized
-# minidumps to Throttle. This build is compiled against the SourceMod 1.12
-# runtime used by the project and contains both Linux architectures.
-$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.6.0-git166-a4dbe6f-linux.zip"
-$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.6.0-git166-a4dbe6f-linux.zip"
+# minidumps to Throttle (crash.limetech.org). Official 2.6.0 git167 build for
+# SourceMod 1.12, both Linux architectures. The server must start with
+# LD_PRELOAD set to the 32-bit system libstdc++.so.6: without it the libstdc++
+# that Accelerator loads binds its locale ids to the copy inside
+# sourcemod.logic.so, and the server crashes while it prepares the upload.
+$acceleratorArchive = Join-Path $cacheRoot "accelerator-2.6.0-git167-64931dd-linux.zip"
+$acceleratorUri = "https://builds.limetech.io/files/accelerator-2.6.0-git167-64931dd-linux.zip"
 Download-Asset $acceleratorUri $acceleratorArchive
-Assert-Sha256 $acceleratorArchive "01bd4a02b92ce129183e63a415dae45ca2555db23e2429fdfc99462364a7142e"
-$acceleratorExtract = Join-Path $cacheRoot "accelerator-2.6.0-git166-a4dbe6f"
+Assert-Sha256 $acceleratorArchive "3e10aedbb93fcf343853d68e37fb7fffa6c7282eb9422d4a2ca5a961ab731c46"
+$acceleratorExtract = Join-Path $cacheRoot "accelerator-2.6.0-git167-64931dd"
 $acceleratorRoot = Join-Path $acceleratorExtract "linux"
 Extract-Asset $acceleratorArchive $acceleratorExtract (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.ext.so")
 Copy-Item (Join-Path $acceleratorRoot "addons/sourcemod/extensions/accelerator.ext.so") (Join-Path $extensionsRoot "accelerator.ext.so") -Force

@@ -1,0 +1,405 @@
+/* After a run, part three (post-match.css has the plate): the plate lying
+ * down as a bar along the foot of the screen, wherever the ticket has no
+ * room beside the squad. Two layouts:
+ * - the phone's stack, up to 560 px wide: the band, the line with its clock,
+ *   the faces, and the button row across the full width, as the order dock;
+ * - the dock, wider than that, on a window up to 1180 px wide or shorter
+ *   than 660 px (TF2's own browser, a small laptop, a phone on its side):
+ *   the band, then one row with the words, the faces and the buttons.
+ * The squad and the report clear the bar, so it never hides them for good. */
+
+/* ---------- Either bar ---------- */
+
+@media (max-width: 1180px), (max-height: 659px) {
+	.pmq[data-variant="end"] {
+		right: 10px;
+		bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+		left: 10px;
+		width: auto;
+		max-width: 1180px;
+		margin-inline: auto;
+	}
+
+	.pmq[data-variant="end"] .pmq-ticket {
+		padding: 0;
+	}
+
+	.pmq[data-variant="end"] .pmq-band {
+		grid-area: band;
+		min-height: 32px;
+		padding: 5px 12px 8px 14px;
+	}
+
+	.pmq[data-variant="end"] .pmq-band .pmq-kicker {
+		font-size: 15px;
+	}
+
+	.pmq[data-variant="end"] .pmq-toggle__label {
+		font-size: 13px;
+	}
+
+	.pmq[data-variant="end"] .pmq-toggle__track {
+		width: 36px;
+		height: 20px;
+	}
+
+	.pmq[data-variant="end"] .pmq-toggle__knob {
+		width: 14px;
+		height: 14px;
+	}
+
+	.pmq[data-variant="end"]
+		.pmq-toggle
+		input:checked
+		+ .pmq-toggle__track
+		.pmq-toggle__knob {
+		translate: 16px 0;
+	}
+
+	.pmq[data-variant="end"] .pmq-main {
+		grid-area: main;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 12px;
+		align-items: center;
+	}
+
+	.pmq[data-variant="end"] .pmq-text {
+		gap: 3px;
+	}
+
+	/* The note is the one line that says what happens next: it wraps, never
+	 * cut. */
+	.pmq[data-variant="end"] .pmq-note {
+		font-size: 14px;
+		text-wrap: pretty;
+	}
+
+	/* The stub lies flat beside the words: just the clock, the count goes to
+	 * the faces. "Queuing in 7" reads across on one line. */
+	.pmq[data-variant="end"] .pmq-stub {
+		margin: 0;
+		transform: none;
+	}
+
+	.pmq[data-variant="end"] .pmq-timer {
+		grid-auto-flow: column;
+		gap: 8px;
+		align-items: center;
+		min-width: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	.pmq[data-variant="end"] .pmq-timer .pmq-fuse,
+	.pmq[data-variant="end"] .pmq-timer .pmq-count {
+		display: none;
+	}
+
+	.pmq[data-variant="end"] .pmq-timer > small {
+		font-size: 13px;
+	}
+
+	.pmq[data-variant="end"] .pmq-timer .pmq-clock,
+	.pmq[data-variant="end"][data-state="rematch"] .pmq-timer .pmq-clock {
+		font-size: 30px;
+	}
+
+	.pmq[data-variant="end"] .pmq-stamp.rn-stamp {
+		font-size: 18px;
+	}
+
+	.pmq[data-variant="end"] .pmq-stub .pmq-stamp.rn-stamp {
+		margin: 0 4px 0 0;
+	}
+
+	/* The squad: a row of faces, each with its mark, and the count. */
+	.pmq[data-variant="end"] .pmq-body {
+		display: flex;
+		grid-area: body;
+		gap: 10px;
+		align-items: center;
+	}
+
+	.pmq[data-variant="end"] .pmq-members {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 7px;
+	}
+
+	.pmq[data-variant="end"] .pmq-member,
+	.pmq[data-variant="end"] .pmq-members:has(> :nth-child(5)) .pmq-member {
+		display: block;
+		padding: 0;
+		background: none;
+	}
+
+	.pmq[data-variant="end"] .pmq-member[data-you="true"] {
+		box-shadow: none;
+	}
+
+	.pmq[data-variant="end"] .pmq-member__face,
+	.pmq[data-variant="end"] .pmq-members:has(> :nth-child(5)) .pmq-member__face {
+		width: 32px;
+		height: 32px;
+		font-size: 18px;
+		border-radius: 7px;
+		box-shadow: 0 0 0 2px rgba(42, 39, 37, 0.15);
+	}
+
+	.pmq[data-variant="end"] .pmq-member[data-ready="true"] .pmq-member__face {
+		box-shadow: 0 0 0 3px var(--rn-green);
+	}
+
+	.pmq[data-variant="end"] .pmq-member[data-stayed="true"] .pmq-member__face {
+		box-shadow: 0 0 0 3px var(--rn-blu);
+	}
+
+	.pmq[data-variant="end"] .pmq-member[data-you="true"] .pmq-member__face {
+		box-shadow: 0 0 0 3px var(--rn-gold);
+	}
+
+	.pmq[data-variant="end"]
+		.pmq-member[data-you="true"][data-ready="true"]
+		.pmq-member__face {
+		box-shadow:
+			0 0 0 3px var(--rn-green),
+			0 0 0 5px var(--rn-gold);
+	}
+
+	.pmq[data-variant="end"] .pmq-member__name,
+	.pmq[data-variant="end"] .pmq-member__line {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+
+	.pmq[data-variant="end"] .pmq-member__mark,
+	.pmq[data-variant="end"] .pmq-members:has(> :nth-child(5)) .pmq-member__mark {
+		position: absolute;
+		right: -5px;
+		bottom: -5px;
+		width: 17px;
+		height: 17px;
+	}
+
+	.pmq[data-variant="end"] .pmq-member__mark svg,
+	.pmq[data-variant="end"]
+		.pmq-members:has(> :nth-child(5))
+		.pmq-member__mark
+		svg {
+		width: 11px;
+		height: 11px;
+	}
+
+	.pmq[data-variant="end"] .pmq-toggle__more {
+		display: inline;
+	}
+
+	.pmq[data-variant="end"] .pmq-tally {
+		display: block;
+		font-family: var(--rn-display);
+		font-size: 15px;
+		font-weight: 400;
+		line-height: 1;
+		color: var(--rn-green-dark);
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions {
+		grid-area: actions;
+		gap: 8px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn:not(.rn-btn--sm),
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn--sm,
+	.pmq[data-variant="end"] .pmq-status {
+		height: 50px;
+		padding-top: 4px;
+		white-space: nowrap;
+	}
+
+	/* The squad clears the bar. */
+	:root:has(.pmq[data-variant="end"]) .db-scene {
+		padding-bottom: calc(var(--pmq-h, 0px) + 14px);
+	}
+}
+
+/* ---------- Phone: the stack ---------- */
+
+@media (max-width: 560px) {
+	.pmq[data-variant="end"] .pmq-ticket {
+		grid-template-areas:
+			"band"
+			"main"
+			"body"
+			"actions";
+	}
+
+	.pmq[data-variant="end"] .pmq-main {
+		padding: 10px 14px 4px;
+	}
+
+	.pmq[data-variant="end"] .pmq-title {
+		font-size: clamp(19px, 6vw, 24px);
+		line-height: 1;
+	}
+
+	.pmq[data-variant="end"] .pmq-body {
+		justify-content: space-between;
+		padding: 6px 14px 2px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions {
+		padding: 8px 12px 12px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn:not(.rn-btn--sm),
+	.pmq[data-variant="end"] .pmq-status {
+		flex: 1;
+		padding-inline: 14px;
+		font-size: clamp(22px, 7vw, 28px);
+	}
+
+	.pmq[data-variant="end"] .pmq-status {
+		gap: 10px;
+		font-size: 21px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn--sm {
+		flex: none;
+		padding-inline: 16px;
+		font-size: 17px;
+	}
+}
+
+@media (max-width: 360px) {
+	.pmq[data-variant="end"] .pmq-band .pmq-kicker {
+		font-size: 13px;
+	}
+
+	.pmq[data-variant="end"] .pmq-toggle__label {
+		font-size: 12px;
+	}
+
+	.pmq[data-variant="end"] .pmq-main {
+		padding-left: 12px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn:not(.rn-btn--sm),
+	.pmq[data-variant="end"] .pmq-status {
+		padding-inline: 10px;
+	}
+}
+
+/* ---------- The dock: the words, then the faces under them, the buttons
+ * beside both ---------- */
+
+@media (min-width: 561px) and (max-width: 1180px),
+	(min-width: 561px) and (max-height: 659px) {
+	.pmq[data-variant="end"] .pmq-ticket {
+		grid-template-areas:
+			"band band"
+			"main actions"
+			"body actions";
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+	}
+
+	.pmq[data-variant="end"] .pmq-main {
+		padding: 10px 10px 4px 16px;
+	}
+
+	.pmq[data-variant="end"] .pmq-ticket:not(:has(.pmq-body)) .pmq-main {
+		padding-bottom: 10px;
+	}
+
+	.pmq[data-variant="end"] .pmq-title {
+		font-size: 24px;
+		line-height: 1;
+	}
+
+	.pmq[data-variant="end"] .pmq-body {
+		padding: 4px 10px 10px 16px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions {
+		align-self: center;
+		padding: 10px 14px 10px 6px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn:not(.rn-btn--sm),
+	.pmq[data-variant="end"] .pmq-status {
+		flex: none;
+		min-width: 168px;
+		padding-inline: 20px;
+		font-size: 25px;
+	}
+
+	.pmq[data-variant="end"] .pmq-status {
+		font-size: 21px;
+	}
+
+	.pmq[data-variant="end"] .pmq-actions > .rn-btn--sm {
+		align-self: auto;
+		padding-inline: 16px;
+		font-size: 17px;
+	}
+}
+
+/* Room for one row: the words, the faces, the buttons. */
+@media (min-width: 900px) and (max-width: 1180px),
+	(min-width: 900px) and (max-height: 659px) {
+	.pmq[data-variant="end"] .pmq-ticket {
+		grid-template-areas:
+			"band band band"
+			"main body actions";
+		grid-template-columns: minmax(0, 1fr) auto auto;
+	}
+
+	.pmq[data-variant="end"] .pmq-main {
+		padding-bottom: 10px;
+	}
+
+	/* The faces stand in rows of five, the count under them. */
+	.pmq[data-variant="end"] .pmq-body {
+		flex-direction: column;
+		gap: 6px;
+		align-items: flex-start;
+		padding: 8px 12px;
+	}
+
+	.pmq[data-variant="end"] .pmq-members {
+		max-width: 188px;
+	}
+}
+
+/* The Steam link has no buttons of its own row: its panel takes the full
+ * width under the line. */
+@media (min-width: 561px) {
+	.pmq[data-variant="end"][data-state="unlinked"] .pmq-ticket {
+		grid-template-areas:
+			"band"
+			"main"
+			"body";
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.pmq[data-variant="end"][data-state="unlinked"] .pmq-body {
+		display: block;
+		padding: 4px 16px 14px;
+	}
+}
+
+/* A phone on its side: no room for the line of explanation, the question
+ * and its two buttons say it. A warning still shows. */
+@media (min-width: 561px) and (max-height: 420px) {
+	.pmq[data-variant="end"] .pmq-note:not([data-error="true"]) {
+		display: none;
+	}
+}

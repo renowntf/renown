@@ -17,45 +17,45 @@ import type { BoardId } from "./commands";
 // which act for the caller's own account.
 
 export interface Merc {
-	steamId: string;
 	displayName: string;
+	steamId: string;
 }
 
 export interface MercRank extends Merc {
 	careerLevel: number;
+	/** Places on the boards; null when the merc is not on one. */
+	careerPlace: number | null;
+	/** ISO 3166-1 alpha-2, or null when unknown or hidden. */
+	country: string | null;
 	prestige: PrestigeState;
 	seasonLevel: number;
 	seasonNumber: number | null;
+	seasonPlace: number | null;
 	stars: number;
 	/** The season star title held, or "". */
 	starTitle: string;
-	/** Places on the boards; null when the merc is not on one. */
-	careerPlace: number | null;
-	seasonPlace: number | null;
-	/** ISO 3166-1 alpha-2, or null when unknown or hidden. */
-	country: string | null;
 }
 
 export interface BoardQuery {
 	board: BoardId;
-	country?: string;
 	classId?: string;
-	weaponId?: string;
-	missionId?: string;
+	country?: string;
 	mapId?: string;
+	missionId?: string;
+	weaponId?: string;
 }
 
 export interface BoardRow {
-	place: number;
-	displayName: string;
-	steamId?: string;
-	value: number;
-	/** "level", "levels", "waves", "seconds", "ms". */
-	unit: string;
-	country?: string | null;
 	classId?: string | null;
+	country?: string | null;
+	displayName: string;
 	/** One more short fact: a Strange rank, a squad size. */
 	note?: string;
+	place: number;
+	steamId?: string;
+	/** "level", "levels", "waves", "seconds", "ms". */
+	unit: string;
+	value: number;
 }
 
 export type BoardAnswer =
@@ -72,15 +72,15 @@ export interface ShowcaseLine {
 
 export interface MercProfile extends Merc {
 	careerLevel: number;
-	seasonLevel: number;
-	prestige: PrestigeState;
+	country: string | null;
 	/** The title the merc wears, by name. */
 	equippedTitle: string | null;
-	/** Titles held, by name. */
-	titles: string[];
+	prestige: PrestigeState;
+	seasonLevel: number;
 	showcase: ShowcaseLine[];
 	stats: Partial<Record<StatKey, number>> | null;
-	country: string | null;
+	/** Titles held, by name. */
+	titles: string[];
 }
 
 export interface MercStats extends Merc {
@@ -99,17 +99,17 @@ export interface ClassLine extends Merc {
 }
 
 export interface LiveServer {
+	/** Null before the servers open, or when the server gave none. */
+	connectAddress: string | null;
 	id: string;
 	label: string;
 	mapId: string;
+	maxPlayers: number;
 	mission: string;
 	mode: "rift" | "expedition" | "aot";
-	playlistId?: string;
 	players: number;
-	maxPlayers: number;
+	playlistId?: string;
 	status: "live" | "starting" | "quiet";
-	/** Null before the servers open, or when the server gave none. */
-	connectAddress: string | null;
 	wave?: number | null;
 }
 
@@ -123,53 +123,81 @@ export interface LockerView extends Merc {
 export interface OwnLocker {
 	/** Australium bars in the wallet, as the site's Mann Co. Store shows them. */
 	bars: number;
-	owned: string[];
 	equipped: CosmeticLoadout;
+	owned: string[];
 }
 
 export type EquipResult = { ok: true } | { ok: false; error: string };
 
 /** The Discord user who asked to link, as Discord vouched for them. */
 export interface LinkCaller {
+	/** Their Discord username (the @name), shown beside it; null without one. */
+	handle: string | null;
 	id: string;
 	/** Their Discord name, shown on the confirm page. */
 	name: string;
 }
 
 /**
- * A started link: the one-time page where the caller, signed in to the site
- * with Steam, confirms. The page's code is single use and ends at `expiresAt`.
+ * A started link: the one-time page where a merc, signed in to the site with
+ * Steam, asks for the link. The page's code is single use and ends at
+ * `expiresAt`. The page alone links nothing: the caller finishes in Discord.
  */
 export interface LinkStart {
+	/** Unix milliseconds. */
+	expiresAt: number;
 	url: string;
+}
+
+/** The Steam account that pressed Link on a caller's page. */
+export interface LinkAsk {
+	/** Its name on the site. */
+	name: string;
+	steamId: string;
+}
+
+/** The caller's open link page. */
+export interface PendingLink {
+	/** Who pressed Link on it, or null while nobody has. */
+	asked: LinkAsk | null;
 	/** Unix milliseconds. */
 	expiresAt: number;
 }
 
 export interface DiscordData {
-	/** A merc Renown knows (signed in or played), with their name. */
-	findMerc(steamId: string): Promise<Merc | null>;
-	/** A Steam vanity name to its SteamID64, or null. */
-	resolveVanity(name: string): Promise<string | null>;
-	/** The Steam account linked to a Discord user, or null. */
-	linkedSteamId(discordUserId: string): Promise<string | null>;
-	/** Starts a link for the caller; the site's signed-in page finishes it. */
-	startLink(caller: LinkCaller): Promise<LinkStart>;
-	/** Removes the caller's link; false when there was none. */
-	unlink(discordUserId: string): Promise<boolean>;
-	rank(merc: Merc): Promise<MercRank | null>;
 	board(query: BoardQuery): Promise<BoardAnswer>;
-	profile(merc: Merc): Promise<MercProfile | null>;
-	stats(merc: Merc): Promise<MercStats | null>;
 	classStats(merc: Merc, classId: string): Promise<ClassLine | null>;
-	live(): Promise<LiveServer[] | null>;
-	playlists(): Promise<readonly PlaylistState[] | null>;
-	locker(merc: Merc): Promise<LockerView | null>;
-	ownLocker(steamId: string): Promise<OwnLocker | null>;
+	/**
+	 * Links the caller to the Steam account that pressed Link on their own open
+	 * page, and uses the page up. False when the page is gone or that account
+	 * is not the one that pressed Link.
+	 */
+	confirmLink(discordUserId: string, steamId: string): Promise<boolean>;
+	/** Ends the caller's own open link page; nothing is linked. */
+	declineLink(discordUserId: string): Promise<void>;
 	/** The site Locker's equip rules: only owned (or free) items. */
 	equip(
 		steamId: string,
 		slot: CosmeticSlot,
 		itemId: string | null
 	): Promise<EquipResult>;
+	/** A merc Renown knows (signed in or played), with their name. */
+	findMerc(steamId: string): Promise<Merc | null>;
+	/** The Steam account linked to a Discord user, or null. */
+	linkedSteamId(discordUserId: string): Promise<string | null>;
+	live(): Promise<LiveServer[] | null>;
+	locker(merc: Merc): Promise<LockerView | null>;
+	ownLocker(steamId: string): Promise<OwnLocker | null>;
+	/** The caller's own open link page, or null when they have none. */
+	pendingLink(discordUserId: string): Promise<PendingLink | null>;
+	playlists(): Promise<readonly PlaylistState[] | null>;
+	profile(merc: Merc): Promise<MercProfile | null>;
+	rank(merc: Merc): Promise<MercRank | null>;
+	/** A Steam vanity name to its SteamID64, or null. */
+	resolveVanity(name: string): Promise<string | null>;
+	/** Starts a link for the caller: a one-time page on the site. */
+	startLink(caller: LinkCaller): Promise<LinkStart>;
+	stats(merc: Merc): Promise<MercStats | null>;
+	/** Removes the caller's link; false when there was none. */
+	unlink(discordUserId: string): Promise<boolean>;
 }

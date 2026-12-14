@@ -1,11 +1,15 @@
 import {
 	buildDayVersion,
 	buildMatch,
+	isPlaylistId,
 	type ServerBuildMatch,
 	type ServerBuildRow,
 	type ServerBuildsView,
+	serverTypeById,
 } from "@renown/game-data";
 import type { Db, Document } from "mongodb";
+
+import { liveServerType } from "./server-pool";
 
 // The staff list of server builds (routes/server-builds.ts): what each game
 // server's heartbeat says of its Renown plugin and AOT builds, and how its
@@ -175,6 +179,17 @@ export function readHeartbeats(
 		);
 }
 
+/** What a stored heartbeat runs now, by name (server-pool.ts). */
+function runsOf(document: Document): string {
+	const { mode, playlistId, serverType } = document;
+	const type = liveServerType({
+		mode: mode === "expedition" || mode === "aot" ? mode : "rift",
+		playlistId: isPlaylistId(playlistId) ? playlistId : null,
+		serverType: serverType === "aot" ? "aot" : null,
+	});
+	return serverTypeById(type).label;
+}
+
 /** Each stored heartbeat as a row of the staff list, with its build. */
 export async function serverBuildRows(
 	documents: readonly Document[],
@@ -209,6 +224,7 @@ export async function serverBuildRows(
 			match: await matchOf(buildCommit, head),
 			maxPlayers: count(document.maxPlayers),
 			players: count(document.players),
+			runs: runsOf(document),
 			serverId,
 		});
 	}

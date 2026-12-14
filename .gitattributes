@@ -18,4 +18,5 @@ tools/tf-assets/** text eol=lf
 # plugin's !version (tools/plugin-build-stamp.ts) name their commit without
 # anyone typing it. A checkout keeps the placeholder: no commit.
 apps/web/build-stamp.txt export-subst
+apps/server/build-stamp.txt export-subst
 tools/build-stamp.txt export-subst

@@ -19,6 +19,7 @@ import {
 	route,
 } from "../http";
 import { softly } from "../lib/or-default";
+import { wearMasteryReward } from "../mastery-reward";
 import { syncNotificationNews } from "../notification-producers";
 import {
 	renownSyncPayloadSchema,
@@ -110,8 +111,9 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				const database = yield* Database;
 				// The Australium bars this sync earns: cleared waves, finished
 				// contracts, a 5-star clear, every 10 season levels, banked
-				// extraction hauls (cosmetics-bars.ts), each once.
-				const barsEarned = yield* database
+				// extraction hauls (cosmetics-bars.ts), each once. A Master title
+				// a mastery strike just gave is put on if no title is worn.
+				const { barsEarned, masteryWorn } = yield* database
 					.run(async (db) => {
 						const news = await cosmeticsSyncNews(
 							db,
@@ -120,9 +122,21 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 							seasonNumber,
 							new Date(now)
 						);
-						return news.barsEarned;
+						const worn = await wearMasteryReward(
+							db,
+							sync.steamId,
+							rewards.mastery,
+							news.granted,
+							new Date(now)
+						);
+						return { barsEarned: news.barsEarned, masteryWorn: worn };
 					})
-					.pipe(softly("Renown could not credit a sync's bars", () => 0));
+					.pipe(
+						softly("Renown could not credit a sync's bars", () => ({
+							barsEarned: 0,
+							masteryWorn: null as string | null,
+						}))
+					);
 				// The counts the merc's other game servers are ahead on, for this
 				// one to go on from (contract-share.ts).
 				const contractShared = yield* database
@@ -166,22 +180,27 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						accepted: true,
 						achievements: rewards.achievements,
 						barsEarned,
-						// Counts from the merc's other servers to go on from.
-						contractShare: contractShared,
-						notifications,
 						birthday,
 						collector: rewards.collector,
+						// Counts from the merc's other servers to go on from.
+						contractShare: contractShared,
+						contracts: sync.contracts.length,
 						contractXp: rewards.contractXp,
 						dailyDuty,
 						// The robot heads banked: the plugin stops sending a sack
 						// once it sees its run id here.
 						heads,
-						recruitDrive: rewards.recruitDrive,
-						rotation: rewards.rotation?.board ?? null,
-						contracts: sync.contracts.length,
 						// Level milestones to pay shards for and announce.
 						levels: rewards.levels,
 						mastery: rewards.mastery,
+						// Every class mastery rank held, "pyro:3": the game server
+						// counts a rank only once the ranks below it are held.
+						masteryHeld: rewards.masteryHeld,
+						// The Master title put on by this sync, or null.
+						masteryWorn,
+						notifications,
+						recruitDrive: rewards.recruitDrive,
+						rotation: rewards.rotation?.board ?? null,
 						seasonPass,
 						serviceBadges: rewards.serviceBadges,
 						// Surge bonus paid (in birthday.grants) and dropped, by event.

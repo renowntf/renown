@@ -240,6 +240,24 @@ JSONObject BuildRenownLivePlayer(int client, bool bot, int resource)
     player.SetInt("support", support);
     player.SetInt("credits", credits);
 
+    // The rest of the full scoreboard on the website: the Score column and
+    // the ping as the in-game scoreboard has them, kills and deaths as the
+    // game counts them, and assists as this plugin counted them in the run.
+    // A value this build of TF2 does not publish is left out.
+    int score = ReadRenownLiveScore(resource, "m_iTotalScore", client);
+    if (score >= 0) player.SetInt("score", score);
+    player.SetInt("kills", NonNegativeRenownLive(GetClientFrags(client)));
+    player.SetInt("deaths", NonNegativeRenownLive(GetClientDeaths(client)));
+    if (!bot)
+    {
+        int ping = ReadRenownLiveScore(resource, "m_iPing", client);
+        if (ping >= 0) player.SetInt("ping", ping > 9999 ? 9999 : ping);
+    }
+    if (loaded)
+    {
+        player.SetInt("assists", NonNegativeRenownLive(g_Stats[client][Stat_Assists] - g_LiveBaseStats[client][LiveBase_Assists]));
+    }
+
     if (loaded)
     {
         player.SetInt("seasonLevel", GetSeasonLevel(client));

@@ -195,3 +195,36 @@ export const COMMANDS: readonly CommandDefinition[] = [
 	command("link", "Link your Discord account to your Steam account on Renown."),
 	command("unlink", "Remove the link between your Discord and Steam accounts."),
 ];
+
+/**
+ * Who sees each command's answer. Private: only the caller (Discord's
+ * ephemeral flag), for anything about their own account: the Steam link, bars,
+ * items and what they wear. Public: posted in the channel, for what renown.tf
+ * shows anyone: ranks, boards, records and servers. The dispatcher
+ * (handlers.ts) enforces this table, and a command missing from it is private.
+ * Refusals and errors are private on every command.
+ */
+export type CommandVisibility = "private" | "public";
+
+export const COMMAND_VISIBILITY: Readonly<Record<string, CommandVisibility>> = {
+	bars: "private",
+	equip: "private",
+	leaderboard: "public",
+	link: "private",
+	live: "public",
+	locker: "private",
+	playlist: "public",
+	profile: "public",
+	rank: "public",
+	stats: "public",
+	unequip: "private",
+	unlink: "private",
+};
+
+/** True only for a command listed as public. */
+export function isPublicCommand(name: string): boolean {
+	return (
+		Object.hasOwn(COMMAND_VISIBILITY, name) &&
+		COMMAND_VISIBILITY[name] === "public"
+	);
+}

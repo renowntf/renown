@@ -1,6 +1,6 @@
 import { isLevelClass } from "@renown/game-data";
 
-import { isBoardId } from "./commands";
+import { isBoardId, isPublicCommand } from "./commands";
 import type { BoardQuery } from "./data";
 import {
 	callerOf,
@@ -21,7 +21,7 @@ import {
 	rankEmbed,
 	statsEmbed,
 } from "./embeds";
-import { linkCommand, unlinkCommand } from "./link-handlers";
+import { linkButton, linkCommand, unlinkCommand } from "./link-handlers";
 import {
 	barsCommand,
 	equipAutocomplete,
@@ -30,11 +30,19 @@ import {
 	unequipCommand,
 } from "./locker-handlers";
 import { resolvePlayer } from "./player";
-import { type BotContext, refusal, reply, UNAVAILABLE } from "./reply";
+import {
+	type BotContext,
+	privately,
+	refusal,
+	reply,
+	UNAVAILABLE,
+} from "./reply";
 
 // One handler per slash command, and the dispatcher the interactions route
 // calls once a request is verified. Handlers read through the data port only,
-// so the tests run them on fake data.
+// so the tests run them on fake data. The dispatcher also decides who sees an
+// answer: only a command listed as public (commands.ts) may post in the
+// channel; every other answer, and every button's, goes to the caller only.
 
 export type { BotContext } from "./reply";
 
@@ -226,6 +234,14 @@ export async function handleInteraction(
 				}))
 			: { data: { choices: [] }, type: ResponseType.AutocompleteResult };
 	}
+	if (interaction.type === InteractionType.MessageComponent) {
+		// The only buttons the bot sends are the ones under /link.
+		try {
+			return privately(await linkButton(interaction, ctx));
+		} catch {
+			return refusal(UNAVAILABLE);
+		}
+	}
 	const handler =
 		interaction.type === InteractionType.ApplicationCommand &&
 		Object.hasOwn(HANDLERS, name)
@@ -237,7 +253,8 @@ export async function handleInteraction(
 		});
 	}
 	try {
-		return await handler(interaction, ctx);
+		const answer = await handler(interaction, ctx);
+		return isPublicCommand(name) ? answer : privately(answer);
 	} catch {
 		return refusal(UNAVAILABLE);
 	}
