@@ -9,11 +9,17 @@ import type { LiveMatch } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
+import { isDeployed, mercStanding } from "./live-board-rules";
 
-/** The slip's middle line: where the match is now. */
+/** The slip's middle line: where the match is now, or, while the player is
+ * in the server but not playing yet, what they are doing. */
 export function liveMatchLine(match: LiveMatch, now: number): string {
 	if (now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS) {
 		return "Signal lost";
+	}
+	const you = match.players.find((player) => player.isYou);
+	if (you && match.phase !== "won" && !(you.classId && isDeployed(you))) {
+		return mercStanding(you);
 	}
 	if (match.phase === "won") {
 		return "Mission complete";
@@ -31,6 +37,13 @@ export function liveMatchLine(match: LiveMatch, now: number): string {
 		return `${wave}, getting ready`;
 	}
 	return wave;
+}
+
+function deployedLine(mercs: number): string {
+	if (mercs === 0) {
+		return "No mercs deployed yet";
+	}
+	return mercs === 1 ? "1 merc deployed" : `${mercs} mercs deployed`;
 }
 
 export function LiveMatchAction({
@@ -52,7 +65,8 @@ export function LiveMatchAction({
 			: map.length > 0 && map !== match.missionTitle
 				? `${match.missionTitle} on ${map}`
 				: match.missionTitle;
-	const mercs = match.players.length;
+	// On the team: one still joining is not deployed yet.
+	const mercs = match.players.filter(isDeployed).length;
 	return (
 		<div className="pt-queue pl-go" data-testid="play-action">
 			<div className="is-live pt-stage" data-testid="your-match">
@@ -70,9 +84,7 @@ export function LiveMatchAction({
 				type="button"
 			>
 				Live match
-				<small>
-					{mercs === 1 ? "1 merc deployed" : `${mercs} mercs deployed`}
-				</small>
+				<small>{deployedLine(mercs)}</small>
 			</button>
 		</div>
 	);

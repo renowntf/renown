@@ -63,7 +63,8 @@ const LIVE_EXPIRE_MS = 600_000;
 export type StoredLiveMatch = Omit<LiveMatchReport, "serverId" | "syncedAt"> & {
 	_id: string;
 	expiresAt: Date;
-	/** Steam IDs of the mercs on the server, for the player lookup. */
+	/** Steam IDs of the mercs on the server, for the player lookup. Those
+	 * still on the team screen or in spectator are in it too. */
 	steamIds: string[];
 	syncedAt: Date;
 };
@@ -129,6 +130,37 @@ registerMemberCheck("live", async (db, serverId, steamId) => {
 function watchSummary(report: LiveMatchReport, isPublic: boolean): string {
 	const mercs = report.players.filter((player) => !player.bot).length;
 	return [isPublic, mercs, report.wave, report.phase, report.map].join("|");
+}
+
+type ReportedPlayer = LiveMatchReport["players"][number];
+
+/**
+ * A reported player as the match keeps them: only contracts this season
+ * knows, and a merc still joining (on the team screen or in spectator) with
+ * no class, not alive and nothing earned, whatever the server sent.
+ */
+function storedPlayer(known: ReadonlySet<string>) {
+	return (player: ReportedPlayer): ReportedPlayer => {
+		if (player.team) {
+			const {
+				assists: _assists,
+				classId: _classId,
+				contracts: _contracts,
+				haul: _haul,
+				xpEarned: _xpEarned,
+				...joining
+			} = player;
+			return { ...joining, alive: false };
+		}
+		return player.contracts
+			? {
+					...player,
+					contracts: player.contracts.filter((contract) =>
+						known.has(contract.id)
+					),
+				}
+			: player;
+	};
 }
 
 /** A Steam avatar URL the page may show, or null. */
@@ -198,6 +230,8 @@ export function liveMatchFor(
 			seasonLevel: player.seasonLevel ?? null,
 			support: player.support,
 			tankDamage: player.tankDamage,
+			// Still on the team screen or in spectator: not playing yet.
+			team: player.team ?? "merc",
 		})
 	);
 	return {
@@ -346,16 +380,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						...rest,
 						_id: serverId,
 						expiresAt: new Date(now + LIVE_EXPIRE_MS),
-						players: report.players.map((player) => ({
-							...player,
-							...(player.contracts
-								? {
-										contracts: player.contracts.filter((contract) =>
-											known.has(contract.id)
-										),
-									}
-								: {}),
-						})),
+						players: report.players.map(storedPlayer(known)),
 						steamIds,
 						syncedAt: new Date(syncedAt),
 					};

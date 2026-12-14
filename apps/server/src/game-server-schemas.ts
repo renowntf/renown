@@ -186,6 +186,9 @@ export const liveMatchPlayerReportSchema = z
 		steamId: steamId64Schema.optional(),
 		support: liveCount,
 		tankDamage: liveCount,
+		/** A merc still joining: "none" on the team screen, "spectator" in
+		 * spectator. Left out for a merc on the team, and by older plugins. */
+		team: z.enum(["none", "spectator"]).optional(),
 		uid: z.number().int().min(1).max(2_147_483_647),
 		xpEarned: liveCount.optional(),
 	})
