@@ -6,7 +6,7 @@ import type { GenericEndpointContext } from "better-auth";
 import { APIError, createAuthEndpoint } from "better-auth/api";
 import { z } from "zod";
 
-import { motdDestination } from "./steam-openid-verify";
+import { motdDestination, withMotdFlag } from "./steam-openid-verify";
 import { findOrCreateSteamUser, startSession } from "./steam-user";
 
 // MOTD sign-in: a merc who opens a Renown page in TF2's MOTD window lands on
@@ -22,6 +22,10 @@ import { findOrCreateSteamUser, startSession } from "./steam-user";
 // page served here takes it out of the address bar first, posts it to
 // /steam/motd/exchange, which spends it once and sets the normal Better Auth
 // session cookie, and then replaces itself with the page the ticket was for.
+//
+// Every page it lands on, home included when a ticket fails, carries the
+// MOTD flag (?ingame=1, motdDestination), so the site keeps its menu music
+// off in the game window.
 //
 // `?ticket=` in the query is the old form, kept so game servers that still
 // run an older plugin keep signing in until they update.
@@ -118,13 +122,13 @@ export function steamMotdEndpoints(
 			async (ctx) => {
 				const ticket = ctx.query.ticket;
 				if (ticket === undefined) {
-					return motdPage(webURL("/"));
+					return motdPage(webURL(withMotdFlag("/")));
 				}
 				// The old form: spend it here and go on to the page, or home
 				// signed out when it was used, too old or unknown.
 				keepPrivate(ctx);
 				throw ctx.redirect(
-					(await spendTicket(ctx, take, ticket)) ?? webURL("/")
+					(await spendTicket(ctx, take, ticket)) ?? webURL(withMotdFlag("/"))
 				);
 			}
 		),
