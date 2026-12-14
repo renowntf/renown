@@ -79,15 +79,14 @@ Higher classes are rarer and have better loot. Size stays capped at 1.9x
 ### Revive and presentation boundaries
 
 Renown keeps one shared grave marker for the team. A downed player watches as
-a normal TF2 spectator; there is no ghost plugin. Living mercs revive a player by standing on that
+a normal TF2 spectator. Living mercs revive a player by standing on that
 marker, and each valid helper speeds the same revive progress like multiple
 payload pushers. The revive uses the native TF2 MvM/Medic healing effect at the
 grave. Renown does not add a replacement revive beam or custom healing
 particle. The server closes the flow on the native `revive_player_complete`
 event.
 
-Trails Chroma and Team Radar are presentation layers. The Chat Annotations
-(chat bubble) plugin was removed in December 2026.
+Trails Chroma and Team Radar are presentation layers.
 DropWeapon is item interaction plumbing. MvM money remains the XP pickup, and
 generic tiered class/weapon tokens keep their own picker-only ledger.
 
