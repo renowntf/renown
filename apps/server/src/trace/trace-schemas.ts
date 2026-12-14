@@ -52,11 +52,15 @@ export const siteReportSchema = z.object({
 	category: z.enum(["bug", "match", "reward", "account", "other"]),
 	client: clientSchema,
 	errorId: z.string().regex(ERROR_ID).optional(),
+	/** The ticket's place and time, in the player's words; all optional. */
+	map: short(80).optional(),
 	matchId: z.string().regex(MATCH_ID).optional(),
 	requestIds: z.array(z.string().regex(REQUEST_ID)).max(20).optional(),
 	route: short(300).optional(),
+	server: short(80).optional(),
 	text: z.string().trim().min(3).max(2000),
 	url: short(600).optional(),
+	when: short(80).optional(),
 });
 
 const steamIdSchema = z.string().regex(/^7656119\d{10}$/);

@@ -20,9 +20,25 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/trace/client",
 	},
 	{
-		error: "Report is too large",
-		maxSize: 32_768,
+		// The report and up to three screenshots or logs (tickets/ticket-files.ts).
+		error: "Report is too large: attach at most three files of 4 MB",
+		maxSize: 13 * 1024 * 1024,
 		path: "/api/renown/reports",
+	},
+	{
+		error: "Reply is too large: attach at most three files of 4 MB",
+		maxSize: 13 * 1024 * 1024,
+		path: "/api/renown/tickets/*",
+	},
+	{
+		error: "Answer is too large",
+		maxSize: 16_384,
+		path: "/api/renown/admin/tickets/*",
+	},
+	{
+		error: "Bot request is too large",
+		maxSize: 16_384,
+		path: "/api/renown/bot/*",
 	},
 	{
 		error: "Trace batch is too large",

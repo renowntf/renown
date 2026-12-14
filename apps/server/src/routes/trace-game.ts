@@ -12,6 +12,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { createTicket } from "../tickets/ticket-store";
 import {
 	newTraceId,
 	scrub,
@@ -31,7 +32,8 @@ import { CLOCK_SKEW_MS, NO_STORE } from "./game-server-shared";
 //       crash logs. The plugin sends one every few seconds and at map end;
 //       an event older than a day or from the future is dropped.
 //   POST /api/renown/server-report   a player's !report in game. Answers the
-//       report id the plugin shows the player.
+//       report id the plugin shows the player, and the ticket it opened
+//       (the player reads staff answers on their account page).
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -162,10 +164,27 @@ export function registerTraceGameRoutes(app: Hono<AppEnv>): void {
 					steamId: report.steamId,
 				};
 				const database = yield* Database;
-				yield* database
-					.run((db) => insertTraceEvents(db, [event]))
+				const ticket = yield* database
+					.run(async (db) => {
+						await insertTraceEvents(db, [event]);
+						return await createTicket(
+							db,
+							{
+								map: report.map,
+								matchId: report.matchId,
+								reporterName: report.name,
+								reportId,
+								server: report.serverId,
+								source: "game",
+								steamId: report.steamId,
+								text: report.text?.trim() ? report.text : "(no text)",
+							},
+							[],
+							now
+						);
+					})
 					.pipe(orUnavailable("Reports are not available right now"));
-				return c.json({ reportId }, 201, NO_STORE);
+				return c.json({ reportId, ticket: ticket._id }, 201, NO_STORE);
 			})
 		)
 	);

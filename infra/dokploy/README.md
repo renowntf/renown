@@ -123,6 +123,48 @@ bad intents or shard setting (4010 to 4014) stops it with one `FATAL` log line
 and exit code 1; anything else reconnects with backoff. More in
 `docs/internal/discord-bot.md`.
 
+With `RENOWN_BOT_API_TOKEN` also set (see "Support tickets" below), the
+presence DMs players the staff answers to their `/report` tickets.
+
+## Support tickets
+
+Players report problems from `/report` on the site, `/report` in Discord, the
+Steam bot, or the in-game report; staff answer in the admin control room
+(Tickets). The API keeps staff answers for the bots in an outbox they pull
+with one shared service token. Generate it on the host (32+ characters) and
+put it in the Environment tab; the Compose file hands it to `server`,
+`discord-presence` and `steam-bot`:
+
+```text
+RENOWN_BOT_API_TOKEN=<openssl rand -hex 32>
+```
+
+Unset, the bot routes (`/api/renown/bot/*`) answer 503: the site and the
+Discord command still open tickets, but answers reach players only on their
+account page and as site notifications.
+
+## Steam bot
+
+The optional `steam-bot` service (`apps/steam-bot`, `Dockerfile.steam-bot`)
+signs in to Steam as the Renown bot account, accepts friend requests and
+turns chat messages into tickets for the sender's SteamID64. It needs a
+Steam account of its own (never one of another product), with Steam Guard
+on a mobile authenticator so it can sign in unattended. Set in the
+Environment tab and redeploy:
+
+```text
+COMPOSE_PROFILES=discord-presence,steam-bot
+STEAM_BOT_ACCOUNT=<the bot's account name>
+STEAM_BOT_PASSWORD=<its password>
+STEAM_BOT_SHARED_SECRET=<the authenticator's shared_secret, base64>
+RENOWN_BOT_API_TOKEN=<as above>
+```
+
+Without all of them it logs `steam bot: off, not configured: ...` once and
+idles, so it never restart-loops. A refused sign-in waits 15 minutes (an
+hour when Steam rate-limits) before trying again. Its sign-in files stay in
+the `renown-steam-bot` volume.
+
 ## Caching
 
 No visitor needs a hard refresh after a deploy. The work is split:

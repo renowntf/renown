@@ -125,6 +125,9 @@ import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
 import { registerTraceRoutes } from "./routes/trace";
+import { registerTicketRoutes } from "./routes/tickets";
+import { registerTicketAdminRoutes } from "./routes/tickets-admin";
+import { registerTicketBotRoutes } from "./routes/tickets-bot";
 import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
 import { registerTunableRoutes } from "./routes/tunables";
@@ -145,6 +148,7 @@ import {
 	requestIdMiddleware,
 	traceDrain,
 } from "./trace/trace-drain";
+import { ensureTicketIndexes } from "./tickets/ticket-store";
 import { ensureTraceIndexes, flushTraceQueue } from "./trace/trace-store";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 
@@ -272,6 +276,9 @@ registerStatusRoutes(app);
 registerTraceRoutes(app);
 registerTraceGameRoutes(app);
 registerTraceAdminRoutes(app);
+registerTicketRoutes(app);
+registerTicketAdminRoutes(app);
+registerTicketBotRoutes(app);
 
 // A fault no route answered: its stack goes into the request's wide event
 // (and so the trace store), and the answer names the request id.
@@ -369,6 +376,7 @@ const STARTUP_INDEXES = [
 	ensureBarIndexes,
 	ensureAccountIndexes,
 	ensureTraceIndexes,
+	ensureTicketIndexes,
 ] as const;
 
 /** Makes every start-up index and waits for them all. */
