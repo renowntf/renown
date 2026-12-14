@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import type { LiveMatchPlayer } from "@renown/game-data";
 
-import type * as RulesModule from "./portal/live-board-rules";
+import * as rules from "./portal/live-standing";
 import type * as LiveModule from "./use-live-match";
 
 // A merc still on the team screen (or in spectator) is in the match: the
@@ -9,12 +9,10 @@ import type * as LiveModule from "./use-live-match";
 // after a launch it asks often for a few minutes, and an idle visitor rarely.
 
 let live: typeof LiveModule;
-let rules: typeof RulesModule;
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	live = await import("./use-live-match");
-	rules = await import("./portal/live-board-rules");
 }, 30_000);
 
 function answer(players: unknown[]) {

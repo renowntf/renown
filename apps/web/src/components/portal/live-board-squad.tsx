@@ -6,14 +6,9 @@ import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
 import Image from "next/image";
 import { toast } from "sonner";
 
-import {
-	isMercDown,
-	mercStanding,
-	STATS,
-	type StatKey,
-	shortNumber,
-} from "./live-board-rules";
+import { STATS, type StatKey, shortNumber } from "./live-board-rules";
 import { ScoreboardButton } from "./live-scoreboard";
+import { isMercDown, mercStanding } from "./live-standing";
 import { MercPing } from "./region-ping";
 import { CLASS_ICON_URLS, formatNumber, Rule } from "./shared";
 

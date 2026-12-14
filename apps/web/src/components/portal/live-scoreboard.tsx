@@ -13,7 +13,6 @@ import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
 import { useId, useRef } from "react";
 
-import { isDeployed, isMercDown, mercStanding } from "./live-board-rules";
 import {
 	type ScoreColumn,
 	scoreCell,
@@ -21,6 +20,7 @@ import {
 	scorePlayers,
 	scoreStage,
 } from "./live-scoreboard-rules";
+import { isDeployed, isMercDown, mercStanding } from "./live-standing";
 import { CLASS_ICON_URLS } from "./shared";
 
 import "../../styles/live-scoreboard.css";

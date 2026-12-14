@@ -9,7 +9,7 @@ import type { LiveMatch } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
-import { isDeployed, mercStanding } from "./live-board-rules";
+import { isDeployed, yourStanding } from "./live-standing";
 
 /** The slip's middle line: where the match is now, or, while the player is
  * in the server but not playing yet, what they are doing. */
@@ -17,9 +17,9 @@ export function liveMatchLine(match: LiveMatch, now: number): string {
 	if (now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS) {
 		return "Signal lost";
 	}
-	const you = match.players.find((player) => player.isYou);
-	if (you && match.phase !== "won" && !(you.classId && isDeployed(you))) {
-		return mercStanding(you);
+	const standing = yourStanding(match);
+	if (standing) {
+		return standing;
 	}
 	if (match.phase === "won") {
 		return "Mission complete";
