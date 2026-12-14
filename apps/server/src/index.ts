@@ -142,7 +142,9 @@ import { ensureServiceBadgeIndexes } from "./service-store";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { PostMatch } from "./services/post-match";
 import { ensureShowcaseIndexes } from "./showcase-store";
+import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
 import { ensureStaffIndexes } from "./staff-store";
+import { GameServers } from "./services/game-servers";
 import { ensureReadIndexes } from "./store";
 import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTimerIndexes } from "./timer-indexes";
@@ -396,6 +398,24 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 					Effect.logWarning("The GitHub contributor check failed", cause)
 				),
 				Effect.andThen(Effect.sleep("6 hours"))
+			)
+		)
+	);
+	// Staff sync: owners and admins hear when a game server stops fetching
+	// its admins and bans (staff-alert.ts). A failed look changes nothing.
+	runtime.runFork(
+		Effect.forever(
+			Effect.gen(function* () {
+				const gameServers = yield* GameServers;
+				const database = yield* Database;
+				yield* database.run((db) =>
+					alertStaleStaffSync(db, gameServers.ids(), new Date())
+				);
+			}).pipe(
+				Effect.catchCause((cause) =>
+					Effect.logWarning("The staff sync check failed", cause)
+				),
+				Effect.andThen(Effect.sleep(STAFF_ALERT_EVERY))
 			)
 		)
 	);

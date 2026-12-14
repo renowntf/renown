@@ -270,7 +270,7 @@ async function bansInForce(db: Db, now: Date): Promise<StaffBan[]> {
 }
 
 /** Every admin: the list, then site admins the list does not name. */
-async function allAdmins(db: Db): Promise<StaffAdmin[]> {
+export async function allAdmins(db: Db): Promise<StaffAdmin[]> {
 	const rows = await db
 		.collection<StoredAdmin>(ADMINS)
 		.find({})
@@ -356,7 +356,7 @@ export async function noteStaffSync(
 }
 
 /** Each known server, its name from its heartbeat and its last sync. */
-async function staffServerRows(
+export async function staffServerRows(
 	db: Db,
 	serverIds: readonly string[],
 	now: Date
