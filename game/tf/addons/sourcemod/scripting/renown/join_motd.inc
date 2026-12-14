@@ -75,9 +75,11 @@ public void Frame_RenownJoinMotd(any userId)
         return;
     }
     g_RenownJoinMotdUserId[client] = userId;
-    if (IsRenownPlayer(client))
+    // Signed in, though a merc who just joined is on no team yet: that used
+    // to send every joining merc to the public portal, signed out.
+    if (IsRenownMercInServer(client))
     {
-        OpenRenownPortal(client);
+        OpenRenownPortal(client, false);
         return;
     }
     ShowRenownPublicPortal(client);

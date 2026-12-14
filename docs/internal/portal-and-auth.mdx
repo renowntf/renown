@@ -7,9 +7,15 @@ description: The renown.tf MOTD portal, secure Steam identity, Better Auth admin
 
 ## MOTD auto-auth
 
-When a player uses `sm_renown`, the SourceMod plugin sends the authenticated SteamID64 and server ID over a bearer-protected server-to-server request. The backend stores only a short-lived hash of a random one-time ticket. The plugin opens the ticket URL in the TF2 MOTD; Better Auth consumes it once, creates the normal Steam-linked session, and redirects by the ticket's purpose: `portal` to the portal, `match` (with a run id) to that run's match page, and `pick` to the [Gauntlet](/docs/gauntlet) perk pick page, `/pick`.
+Every Renown page the plugin opens in the MOTD window signs the merc in: the join window, `sm_renown` and the menu's site entry, the end screen, the [Gauntlet](/docs/gauntlet) pick and the records pages (`!rank`). The plugin sends the Steam-validated SteamID64 and server ID to `POST /api/renown/motd-ticket` with its sync token. The API answers a random 72-character ticket bound to that SteamID and a page, good for 60 seconds, and stores only its SHA-256.
 
-The raw Steam ID is never treated as proof in a browser URL. If REST in Pawn is unavailable, the plugin opens the public portal and tells the operator that secure auto-auth is not configured.
+The plugin opens `<renown_api_url>/api/auth/steam/motd#<ticket>`. The ticket is in the URL fragment, which the browser never sends to a server, so it is in no access log and no `Referer`. That page (no outside requests, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, a hash-locked CSP) removes the fragment with `history.replaceState`, posts the ticket to `/api/auth/steam/motd/exchange`, and replaces itself with the page the ticket was for. The exchange deletes the ticket as it reads it (one use), creates or finds the merc's Steam account, and sets the normal Better Auth session cookie. Destinations by purpose: `portal` the portal, `match` (with a run id) that run's match page, `pick` `/pick`, `records` `/records`. A used, expired or unknown ticket signs nobody in and the page goes to the portal.
+
+A merc who just joined has no team yet and still gets a ticket. When Steam has not validated the merc's ID yet, the plugin waits for it, once a second for up to 10 seconds, before opening the page signed out. The older `?ticket=` form still works for servers on an older plugin.
+
+Better Auth's limits key on the visitor address from `X-Renown-Client-IP` (set by the edge proxy, see `infra/dokploy/README.md`), not `X-Forwarded-For`, which is the proxy's own address on prod and put every visitor in one bucket.
+
+The raw Steam ID is never treated as proof in a browser URL. If REST in Pawn is unavailable, the plugin opens the public page.
 
 ## Steam login
 
