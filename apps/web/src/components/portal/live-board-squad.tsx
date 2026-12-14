@@ -1,12 +1,14 @@
 // The live board's squad: a scoreboard row per merc (each class shows on its
-// own row's coin), then the room left on the server with an invite.
+// own row's coin), then the room left on the server with an invite. Its
+// Scoreboard button opens every merc's full line (live-scoreboard.tsx).
 
-import type { LiveMatchPlayer } from "@renown/game-data";
+import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
 import { levelClassLabel } from "@renown/game-data";
 import Image from "next/image";
 import { toast } from "sonner";
 
 import { STATS, type StatKey, shortNumber } from "./live-board-rules";
+import { ScoreboardButton } from "./live-scoreboard";
 import { MercPing } from "./region-ping";
 import { CLASS_ICON_URLS, formatNumber, Rule } from "./shared";
 
@@ -95,22 +97,26 @@ function copyInvite(address: string) {
 export function LiveSquad({
 	address,
 	best,
-	maxPlayers,
+	match,
 	players,
 }: {
 	address: string | null;
 	best: Readonly<Record<StatKey, number>>;
-	maxPlayers: number;
+	match: LiveMatch;
 	players: readonly LiveMatchPlayer[];
 }) {
+	const maxPlayers = match.maxPlayers;
 	const openSeats = Math.max(0, maxPlayers - players.length);
 	return (
 		<div className="lv-squad">
-			<Rule
-				note={`${players.length} ${players.length === 1 ? "merc" : "mercs"}`}
-			>
-				Squad
-			</Rule>
+			<div className="lv-squad__head">
+				<Rule
+					note={`${players.length} ${players.length === 1 ? "merc" : "mercs"}`}
+				>
+					Squad
+				</Rule>
+				<ScoreboardButton match={match} />
+			</div>
 			<div aria-hidden="true" className="lv-cols">
 				{STATS.map((stat) => (
 					<span key={stat.key}>{stat.label}</span>

@@ -212,11 +212,12 @@ RenownShopPurchaseResult PurchaseRenownSpell(int client, int spell)
     {
         return result;
     }
+    bool hadSpell = GetEquippedRenownSpell(client) != -1;
     AddCookieInt(client, g_CookieSpellShards, -g_RenownShopCosts[spell]);
     SetCookieInt(client, g_CookieSpellTokens[spell], 1);
     SetClientCookie(client, g_CookieEquippedSpell, g_RenownSpellIds[spell]);
     SavePlayerState(client);
-    RefreshRenownSpellBook(client);
+    ApplyRenownSpellEquip(client, hadSpell);
     return ShopPurchase_Ok;
 }
 

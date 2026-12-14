@@ -1,0 +1,64 @@
+/* The error screen and the report form (components/trace). */
+
+/* Two buttons of one weight side by side; they stack on a narrow phone. */
+.rn-form__row--pair {
+	justify-content: stretch;
+}
+
+.rn-form__row--pair > * {
+	flex: 1 1 160px;
+}
+
+.rn-report__text {
+	min-height: 120px;
+	font-size: 15px;
+	line-height: 1.5;
+	text-transform: none;
+	resize: vertical;
+}
+
+/* What goes with the report on its own, in small type. */
+.rn-report__attached {
+	display: grid;
+	gap: 6px;
+	padding: 10px 0 8px;
+	margin: 0;
+	border-top: var(--rn-rule-dashed);
+	border-bottom: var(--rn-rule-dashed);
+}
+
+.rn-report__attached > div {
+	display: flex;
+	gap: 12px;
+	align-items: baseline;
+	justify-content: space-between;
+	min-width: 0;
+}
+
+.rn-report__attached dt {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.rn-report__attached dd {
+	min-width: 0;
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-mono, ui-monospace, monospace);
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+.rn-form p.rn-report__note {
+	font-size: 12.5px;
+	line-height: 1.45;
+}
+
+.rn-form .rn-btn:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
