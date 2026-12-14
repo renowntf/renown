@@ -73,6 +73,7 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"PUT /api/renown/birthday",
 	"POST /api/renown/birthday/open",
 	"POST /api/renown/birthday/cake",
+	"POST /api/renown/birthday/unwrap",
 	"GET /api/renown/daily-duty",
 	"POST /api/renown/daily-duty",
 	"POST /api/renown/daily-duty/banner",
