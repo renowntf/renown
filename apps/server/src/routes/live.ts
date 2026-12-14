@@ -174,18 +174,25 @@ export function liveMatchFor(
 	const players = stored.players.map(
 		(player): LiveMatchPlayer => ({
 			alive: player.alive,
+			assists: player.assists ?? null,
+			// Your own picture from your account, every other merc's from Steam.
 			avatarUrl:
 				(player === you ? avatarUrl : null) ??
 				((!player.bot && player.steamId && avatars.get(player.steamId)) ||
 					null),
+			bot: player.bot,
 			classId: player.classId ?? null,
 			credits: player.credits,
 			damage: player.damage,
+			deaths: player.deaths ?? null,
 			displayName: player.name?.trim() || (player.bot ? "Bot" : "Mercenary"),
 			healing: player.healing,
 			// The game's user ID: stable for the match and not the Steam ID.
 			id: String(player.uid),
 			isYou: player === you,
+			kills: player.kills ?? null,
+			ping: player.bot ? null : (player.ping ?? null),
+			score: player.score ?? null,
 			seasonLevel: player.seasonLevel ?? null,
 			support: player.support,
 			tankDamage: player.tankDamage,

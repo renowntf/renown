@@ -1,0 +1,337 @@
+/* The full scoreboard of a live match (components/portal/live-scoreboard.tsx):
+ * TF2's Tab board, a dark plate with RED's strip on top and one row per merc.
+ * A wide screen gets it centred over the page; a phone a bottom sheet at
+ * most half the screen tall that scrolls inside, each merc a small card. */
+
+/* ---------- The button ---------- */
+
+.lsb-open {
+	flex: 0 0 auto;
+}
+
+/* ---------- The dialog ---------- */
+
+/* The CSS reset clears the margin a modal dialog centres itself with. */
+.lsb {
+	inset: 0;
+	width: min(1180px, calc(100vw - 32px));
+	max-width: none;
+	max-height: calc(100dvh - 48px);
+	padding: 0;
+	margin: auto;
+	overflow: auto;
+	overscroll-behavior: contain;
+	font-family: var(--rn-text);
+	color: var(--rn-cream);
+	background: var(--rn-fill-timber);
+	border: 0;
+	border-radius: var(--rn-r-surface);
+	box-shadow:
+		var(--rn-inset-shine),
+		0 6px 0 rgba(0, 0, 0, 0.45),
+		0 24px 60px rgba(0, 0, 0, 0.6);
+	color-scheme: dark;
+}
+
+.lsb::backdrop {
+	background: rgba(23, 19, 17, 0.74);
+}
+
+.lsb[open] {
+	animation: lsb-in 180ms ease-out;
+}
+
+@keyframes lsb-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+
+/* RED's strip, as on the game's board. */
+.lsb-head {
+	position: sticky;
+	top: 0;
+	left: 0;
+	z-index: 1;
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 14px 18px 12px;
+	color: #fff6e4;
+	background: var(--rn-stripes), var(--rn-fill-red);
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.lsb-head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 32px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+.lsb-head p {
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.1;
+	color: rgba(255, 246, 228, 0.82);
+	text-transform: uppercase;
+}
+
+.lsb-body {
+	padding: 10px 14px 16px;
+}
+
+/* ---------- The table ---------- */
+
+.lsb-table {
+	width: 100%;
+	border-spacing: 0 4px;
+	border-collapse: separate;
+	font-variant-numeric: tabular-nums;
+}
+
+.lsb-table thead th {
+	padding: 6px 10px 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-align: right;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.lsb-table thead th:first-child {
+	padding-left: 12px;
+	text-align: left;
+}
+
+.lsb-row > * {
+	padding: 6px 10px;
+	background: rgba(184, 56, 59, 0.16);
+}
+
+.lsb-row > :first-child {
+	border-radius: var(--rn-r-control) 0 0 var(--rn-r-control);
+}
+
+.lsb-row > :last-child {
+	border-radius: 0 var(--rn-r-control) var(--rn-r-control) 0;
+}
+
+.lsb-row td {
+	font-size: 15px;
+	text-align: right;
+	white-space: nowrap;
+}
+
+.lsb-row.is-you > * {
+	background: rgba(231, 181, 59, 0.2);
+}
+
+.lsb-row.is-you > :first-child {
+	box-shadow: inset 4px 0 0 var(--rn-gold);
+}
+
+.lsb-row.is-down {
+	opacity: 0.6;
+}
+
+/* Only a phone's card labels each number and shortens it. */
+.lsb-label,
+.lsb-short {
+	display: none;
+}
+
+/* ---------- A merc ---------- */
+
+.lsb-merc {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	min-width: 220px;
+	font-weight: 400;
+	text-align: left;
+}
+
+.lsb-merc__class {
+	display: grid;
+	flex: 0 0 auto;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.4));
+}
+
+.lsb-merc__class img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.lsb-merc__class i {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	padding-top: 3px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-style: normal;
+	line-height: 1;
+	color: var(--rn-cream);
+	background: #3d3632;
+	border-radius: 50%;
+}
+
+.lsb-merc__face {
+	flex: 0 0 auto;
+	width: 32px;
+	height: 32px;
+	object-fit: cover;
+	border-radius: var(--rn-r-label);
+	box-shadow: 0 0 0 2px var(--rn-ink);
+}
+
+.lsb-merc__face.is-blank {
+	visibility: hidden;
+}
+
+/* Without a single Steam picture on the board, no room is kept for one. */
+.lsb-table:not(:has(img.lsb-merc__face)) .lsb-merc__face.is-blank {
+	display: none;
+}
+
+.lsb-merc__name {
+	display: grid;
+	min-width: 0;
+	overflow: hidden;
+	font-size: 15px;
+	line-height: 1.2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lsb-merc__name small {
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+/* ---------- Phone: a bottom sheet of small cards ---------- */
+
+@media (max-width: 760px) {
+	.lsb {
+		inset: auto 0 0;
+		width: 100%;
+		max-height: var(--rn-sheet-max);
+		margin: 0;
+		overflow-x: hidden;
+		overflow-y: auto;
+		border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
+		box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
+	}
+
+	.lsb[open] {
+		animation-name: lsb-up;
+	}
+
+	@keyframes lsb-up {
+		from {
+			transform: translateY(40px);
+		}
+	}
+
+	.lsb-head {
+		padding: 12px 14px 10px;
+	}
+
+	.lsb-head h2 {
+		font-size: 26px;
+	}
+
+	.lsb-head p {
+		font-size: 13px;
+	}
+
+	.lsb-body {
+		padding: 8px 10px 14px;
+	}
+
+	.lsb-table,
+	.lsb-table tbody,
+	.lsb-row {
+		display: block;
+	}
+
+	.lsb-table thead {
+		display: none;
+	}
+
+	.lsb-row {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 4px 6px;
+		padding: 8px 10px 10px;
+		margin-bottom: 6px;
+		background: rgba(184, 56, 59, 0.16);
+		border-radius: var(--rn-r-control);
+	}
+
+	.lsb-row.is-you {
+		background: rgba(231, 181, 59, 0.2);
+		box-shadow: inset 4px 0 0 var(--rn-gold);
+	}
+
+	.lsb-row > *,
+	.lsb-row.is-you > *,
+	.lsb-row.is-you > :first-child {
+		padding: 0;
+		background: none;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.lsb-row > .lsb-merc {
+		grid-column: 1 / -1;
+		min-width: 0;
+		margin-bottom: 2px;
+	}
+
+	.lsb-row td {
+		display: grid;
+		font-size: 14px;
+		line-height: 1.15;
+		text-align: left;
+	}
+
+	.lsb-label {
+		display: block;
+		font-family: var(--rn-label);
+		font-size: 12px;
+		color: var(--rn-muted);
+		text-transform: uppercase;
+	}
+
+	.lsb-full {
+		display: none;
+	}
+
+	.lsb-short {
+		display: block;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lsb[open] {
+		animation: none;
+	}
+}

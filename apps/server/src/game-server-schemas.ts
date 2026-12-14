@@ -136,6 +136,10 @@ const liveCount = z.number().int().min(0).max(2_147_483_647);
 export const liveMatchPlayerReportSchema = z
 	.object({
 		alive: z.boolean(),
+		/** Kill assists in this run, for a merc whose record has loaded. The
+		 * five scoreboard extras (assists, deaths, kills, ping, score) are
+		 * optional: a plugin from before the full scoreboard sends none. */
+		assists: liveCount.optional(),
 		bot: z.boolean(),
 		classId: z.enum(TF_CLASS_IDS).optional(),
 		/** Only for mercs whose Renown record has loaded. */
@@ -153,11 +157,17 @@ export const liveMatchPlayerReportSchema = z
 			.optional(),
 		credits: liveCount,
 		damage: liveCount,
+		deaths: liveCount.optional(),
 		/** Expeditions only: bonus XP the merc carries and has not taken out. */
 		haul: liveCount.optional(),
 		healing: liveCount,
+		kills: liveCount.optional(),
 		/** Left out when the Steam name is not valid UTF-8. */
 		name: z.string().max(128).optional(),
+		/** Milliseconds, as the scoreboard shows it. Not sent for a bot. */
+		ping: z.number().int().min(0).max(9999).optional(),
+		/** The scoreboard's Score column. */
+		score: liveCount.optional(),
 		seasonLevel: z.number().int().min(0).max(100_000).optional(),
 		steamId: steamId64Schema.optional(),
 		support: liveCount,
