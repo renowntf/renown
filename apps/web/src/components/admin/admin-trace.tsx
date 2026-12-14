@@ -70,7 +70,7 @@ function addressOf(search: Search): string {
 	set("tl", search.level === "any" ? null : search.level);
 	set("td", search.days === "7" ? null : search.days);
 	const query = params.toString();
-	return `${window.location.pathname}${query ? `?${query}` : ""}#admin-trace`;
+	return `${window.location.pathname}${query ? `?${query}` : ""}`;
 }
 
 async function loadTrace(search: Search, signal: AbortSignal) {

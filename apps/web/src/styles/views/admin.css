@@ -207,7 +207,7 @@
 }
 
 /* On a phone the save bar stops above the section bar
- * (components/admin/admin-nav.tsx, section-tab-bar.css). */
+ * (components/admin/admin-shell.tsx, section-tab-bar.css). */
 @media (width < 48rem) {
 	.rn-admin__save {
 		bottom: calc(14px + var(--rn-secbar-space, 0px));

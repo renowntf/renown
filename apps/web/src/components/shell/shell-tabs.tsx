@@ -164,7 +164,10 @@ export function MainTabs({
 	passLevel,
 	tab,
 	tradesWaiting,
-}: TabsProps) {
+}: Omit<TabsProps, "tab"> & {
+	/** The screen open, or null on a page that is none of them (/admin). */
+	tab: PortalTab | null;
+}) {
 	const nav = useRef<HTMLElement>(null);
 	const tabs = menuTabs(useSeasonTab(), useBoardTabs());
 	const marks = useMarks();
