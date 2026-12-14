@@ -238,6 +238,7 @@ void RunRenownTests()
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in spells.inc and spellshop.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
+    RunRenownTestSuite("spell modifiers", RenownTest_SpellModifiers);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);

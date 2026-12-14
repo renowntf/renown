@@ -10,6 +10,10 @@
 // random: no spell books lie around the map, and any TF2 places itself (a
 // Halloween map's own pickups) is removed as it spawns.
 //
+//
+// Two Expedition modifiers, Spell Drops and Wild Magic, bring the
+// randomness back for one run (spell_modifiers.inc).
+//
 // The spell token cookie is the "owned" mark (1 once bought); OwnsRenownSpell
 // lists what else counts.
 
@@ -53,12 +57,25 @@ int g_RenownSpellBookIndex[RENOWN_MAX_SPELLS] =
 
 #define RENOWN_SPELL_RECHARGE 30.0
 
-// When each merc's spent charge comes back (0.0: nothing pending).
+// Where the spell in a merc's book came from.
+enum RenownSpellSource
+{
+    SpellSource_Equipped,
+    SpellSource_Drop,
+    SpellSource_WildMagic,
+};
+
+// When each merc's spent charge comes back (0.0: nothing pending). Under
+// Wild Magic, when the next random spell is rolled.
 float g_RenownSpellRechargeAt[MAXPLAYERS + 1];
+RenownSpellSource g_RenownSpellSource[MAXPLAYERS + 1];
+// The Renown spell a drop or Wild Magic put in the book (-1: none).
+int g_RenownSpellHeld[MAXPLAYERS + 1] = { -1, ... };
 
 void RenownSpellsMapStart()
 {
     ResetRenownSpellCharges();
+    ClearRenownSpellDrops();
     // tf_spells_enabled waits for the mode (ApplyRenownExtras, once the cfg
     // files have run). A spell is one charge with a refill, never endless,
     // and no merc drops a random spell book on death.
@@ -85,20 +102,24 @@ void ResetRenownSpellCharges()
     for (int client = 0; client <= MaxClients; client++)
     {
         g_RenownSpellRechargeAt[client] = 0.0;
+        g_RenownSpellSource[client] = SpellSource_Equipped;
+        g_RenownSpellHeld[client] = -1;
     }
 }
 
 // Spells went off for this mode (expedition_extras.inc); TF2 takes the spell
-// books away with tf_spells_enabled.
+// books away with tf_spells_enabled, and Renown's own books go too.
 void StopRenownSpells()
 {
     ResetRenownSpellCharges();
+    ClearRenownSpellDrops();
 }
 
-// From OnEntityCreated: spell book pickups never stay on the map.
+// From OnEntityCreated: spell book pickups never stay on the map, except the
+// ones Spell Drops spawns.
 void HandleRenownSpellPickupCreated(int entity, const char[] classname)
 {
-    if (StrEqual(classname, "tf_spell_pickup", false))
+    if (!IsRenownSpawningSpellDrop() && StrEqual(classname, "tf_spell_pickup", false))
     {
         SDKHook(entity, SDKHook_SpawnPost, OnRenownSpellPickupSpawned);
     }
@@ -159,14 +180,30 @@ bool LoadRenownSpellBook(int client, int bookIndex, int charges)
 }
 
 // Fills the book with the equipped spell now (spawn, equip, purchase), or
-// empties it when the merc owns nothing equipped.
+// empties it when the merc owns nothing equipped. Under Wild Magic the book
+// keeps an unspent random spell, or rolls one.
 void RefreshRenownSpellBook(int client)
 {
     if (!AreRenownExtrasAllowed() || !IsRenownPlayer(client) || !IsPlayerAlive(client))
     {
         return;
     }
+    if (IsRenownWildMagicOn())
+    {
+        int book = FindRenownSpellBook(client);
+        int held = g_RenownSpellHeld[client];
+        if (book != -1 && g_RenownSpellSource[client] == SpellSource_WildMagic && held != -1
+            && GetEntProp(book, Prop_Send, "m_iSpellCharges") > 0
+            && GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex") == g_RenownSpellBookIndex[held])
+        {
+            return;
+        }
+        RollRenownWildMagic(client);
+        return;
+    }
     g_RenownSpellRechargeAt[client] = 0.0;
+    g_RenownSpellSource[client] = SpellSource_Equipped;
+    g_RenownSpellHeld[client] = -1;
     int spell = GetEquippedRenownSpell(client);
     if (spell == -1)
     {
@@ -233,21 +270,49 @@ public Action Timer_RenownSpellCharges(Handle timer)
         return Plugin_Continue;
     }
     float now = GetGameTime();
+    TickRenownSpellDrops(now);
+    bool wild = IsRenownWildMagicOn();
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
         {
             continue;
         }
-        int spell = GetEquippedRenownSpell(client);
-        int book = spell == -1 ? -1 : FindRenownSpellBook(client);
+        int book = FindRenownSpellBook(client);
         if (book == -1)
         {
             continue;
         }
-        int wantIndex = g_RenownSpellBookIndex[spell];
         int charges = GetEntProp(book, Prop_Send, "m_iSpellCharges");
         int bookIndex = GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex");
+        if (wild)
+        {
+            TickRenownWildMagic(client, bookIndex, charges, now);
+            continue;
+        }
+        if (g_RenownSpellSource[client] == SpellSource_WildMagic)
+        {
+            // Wild Magic is over: the equipped spell is back at once.
+            RefreshRenownSpellBook(client);
+            continue;
+        }
+        if (g_RenownSpellSource[client] == SpellSource_Drop)
+        {
+            if (charges > 0)
+            {
+                continue;
+            }
+            // The found spell is cast: the equipped one is back on its own
+            // refill (at once if it was ready when the book was found).
+            g_RenownSpellSource[client] = SpellSource_Equipped;
+            g_RenownSpellHeld[client] = -1;
+        }
+        int spell = GetEquippedRenownSpell(client);
+        if (spell == -1)
+        {
+            continue;
+        }
+        int wantIndex = g_RenownSpellBookIndex[spell];
         switch (NextRenownSpellChargeStep(wantIndex, bookIndex, charges, g_RenownSpellRechargeAt[client], now))
         {
             case SpellCharge_StartRefill:
@@ -365,4 +430,8 @@ public void RenownTest_SpellBook()
         AssertEq("each spell's price is its shop row", FindRenownShopItem(shopId), spell);
     }
 }
+
 #endif
+
+// Spell Drops and Wild Magic, the Expedition spell modifiers.
+#include "renown/spell_modifiers.inc"
