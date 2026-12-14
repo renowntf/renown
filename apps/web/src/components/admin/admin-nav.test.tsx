@@ -72,6 +72,7 @@ describe("The admin phone bar", () => {
 			"Season",
 		]);
 		expect(more.map((tab) => tab.label)).toEqual([
+			"Staff",
 			"Notices",
 			"Ratings",
 			"Rules",
