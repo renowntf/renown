@@ -320,6 +320,7 @@ void ReadRenownMasteryHeld(int client, HTTPResponse response)
     }
     delete held;
 }
+#endif
 
 // Rank V and Grand Mercenary are the final rewards: a title and a nameplate
 // to wear, and news for the whole server. Ranks I to IV pay XP only.
@@ -358,6 +359,7 @@ void SayRenownMasteryRank(int client, const char[] name, const char[] title, int
     }
 }
 
+#if defined _ripext_included_
 // Reads the "mastery" list of a sync answer: the class mastery ranks this
 // merc reached since the last sync, Rank I first, at most one per class.
 void AnnounceRenownMastery(int client, HTTPResponse response)
