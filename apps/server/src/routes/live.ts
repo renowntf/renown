@@ -156,7 +156,7 @@ export async function findLiveMatchOf(
 /**
  * The board's view of a stored match for one signed-in player, or for
  * nobody in it (`steamId` null: the public watch page), which leaves out
- * every merc's own contracts, XP and haul. `avatars` has the Steam pictures
+ * every merc's own contracts, XP, haul and ping. `avatars` has the Steam pictures
  * known for the mercs, by Steam ID (live-avatars.ts); a picture is all of a
  * merc's Steam account the board ever gets.
  */
@@ -191,7 +191,9 @@ export function liveMatchFor(
 			id: String(player.uid),
 			isYou: player === you,
 			kills: player.kills ?? null,
-			ping: player.bot ? null : (player.ping ?? null),
+			// A merc's ping hints at where they live, so only the squad on
+			// that server reads it, as on the game's own scoreboard.
+			ping: you === undefined || player.bot ? null : (player.ping ?? null),
 			score: player.score ?? null,
 			seasonLevel: player.seasonLevel ?? null,
 			support: player.support,

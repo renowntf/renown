@@ -184,7 +184,20 @@ void CheckRenownSpellModifiersLive(int a, int book)
         NoteRenownSpellLive("Spell Drops: for one cast", GetEntProp(book, Prop_Send, "m_iSpellCharges") == 1);
         NoteRenownSpellLive("Spell Drops: a purple book holds a rare spell", spell == 3 || spell == 6 || spell == 7);
         NoteRenownSpellLive("Spell Drops: the book is gone from the list", FindRenownSpellDrop(drop) == -1);
+        ApplyRenownSpellEquip(a, true);
+        NoteRenownSpellLive("Spell Drops: equipping keeps the found spell", g_RenownSpellSource[a] == SpellSource_Drop && GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex") == g_RenownSpellBookIndex[spell] && GetEntProp(book, Prop_Send, "m_iSpellCharges") == 1);
     }
+    // A cast, then an equip: the book stays empty and its refill stays due.
+    float castAt = GetGameTime();
+    g_RenownSpellSource[a] = SpellSource_Equipped;
+    g_RenownSpellHeld[a] = -1;
+    g_RenownSpellRechargeAt[a] = castAt + RENOWN_SPELL_RECHARGE;
+    SetEntProp(book, Prop_Send, "m_iSpellCharges", 0);
+    ApplyRenownSpellEquip(a, true);
+    NoteRenownSpellLive("equipping after a cast hands out no charge", GetEntProp(book, Prop_Send, "m_iSpellCharges") == 0 && g_RenownSpellRechargeAt[a] == castAt + RENOWN_SPELL_RECHARGE);
+    g_RenownSpellRechargeAt[a] = 0.0;
+    ApplyRenownSpellEquip(a, true);
+    NoteRenownSpellLive("nor before the charge timer saw the cast", GetEntProp(book, Prop_Send, "m_iSpellCharges") == 0);
     g_RenownModifierBits = 1 << view_as<int>(Modifier_WildMagic);
     RefreshRenownSpellBook(a);
     int first = g_RenownSpellHeld[a];
@@ -193,6 +206,9 @@ void CheckRenownSpellModifiersLive(int a, int book)
     SetEntProp(book, Prop_Send, "m_iSpellCharges", 0);
     TickRenownWildMagic(a, g_RenownSpellBookIndex[first], 0, now);
     NoteRenownSpellLive("Wild Magic: a cast book waits for its reroll", GetEntProp(book, Prop_Send, "m_iSpellCharges") == 0 && g_RenownSpellRechargeAt[a] > now);
+    ApplyRenownSpellEquip(a, true);
+    RefreshRenownSpellBook(a);
+    NoteRenownSpellLive("Wild Magic: equipping rolls nothing early", GetEntProp(book, Prop_Send, "m_iSpellCharges") == 0 && g_RenownSpellHeld[a] == first && g_RenownSpellRechargeAt[a] > now);
     TickRenownWildMagic(a, g_RenownSpellBookIndex[first], 0, now + RENOWN_WILD_MAGIC_REROLL);
     int second = g_RenownSpellHeld[a];
     NoteRenownSpellLive("Wild Magic: the reroll is a new spell with a charge", second != -1 && second != first && GetEntProp(book, Prop_Send, "m_iSpellCharges") == 1 && GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex") == g_RenownSpellBookIndex[second]);

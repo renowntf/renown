@@ -179,9 +179,12 @@ bool LoadRenownSpellBook(int client, int bookIndex, int charges)
     return true;
 }
 
-// Fills the book with the equipped spell now (spawn, equip, purchase), or
-// empties it when the merc owns nothing equipped. Under Wild Magic the book
-// keeps an unspent random spell, or rolls one.
+// Fills the book with the equipped spell now (spawn, a merc's first spell,
+// Wild Magic ending), or empties it when the merc owns nothing equipped.
+// Equipping and buying go through ApplyRenownSpellEquip (spell_equip.inc),
+// which never hands out a charge. Under Wild Magic the book keeps an unspent
+// random spell, a spent one waits for its reroll (TickRenownWildMagic), and
+// any other book rolls one.
 void RefreshRenownSpellBook(int client)
 {
     if (!AreRenownExtrasAllowed() || !IsRenownPlayer(client) || !IsPlayerAlive(client))
@@ -193,8 +196,8 @@ void RefreshRenownSpellBook(int client)
         int book = FindRenownSpellBook(client);
         int held = g_RenownSpellHeld[client];
         if (book != -1 && g_RenownSpellSource[client] == SpellSource_WildMagic && held != -1
-            && GetEntProp(book, Prop_Send, "m_iSpellCharges") > 0
-            && GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex") == g_RenownSpellBookIndex[held])
+            && (GetEntProp(book, Prop_Send, "m_iSpellCharges") <= 0
+                || GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex") == g_RenownSpellBookIndex[held]))
         {
             return;
         }
@@ -346,34 +349,6 @@ int FindRenownSpell(const char[] value)
     return -1;
 }
 
-bool EquipRenownSpell(int client, const char[] value)
-{
-    int spell = FindRenownSpell(value);
-    if (!IsRenownPlayer(client) || !OwnsRenownSpell(client, spell))
-    {
-        return false;
-    }
-    SetClientCookie(client, g_CookieEquippedSpell, g_RenownSpellIds[spell]);
-    RenownChat(client, "Equipped {value}%s{reset}, cast it with your spell book key", g_RenownSpellLabels[spell]);
-    RefreshRenownSpellBook(client);
-    return true;
-}
-
-public Action CommandEquipSpell(int client, int args)
-{
-    if (!IsRenownPlayer(client)) return Plugin_Handled;
-    if (args < 1)
-    {
-        RenownConsole(client, "Usage: sm_renown_spell <fireball|bats|healing_aura|meteor_shower|teleport|invisibility|plague|skeleton_horde>. Or buy and equip in !spells");
-        ShowRenownSpellsMenu(client, 0);
-        return Plugin_Handled;
-    }
-    char value[32];
-    GetCmdArg(1, value, sizeof(value));
-    if (!EquipRenownSpell(client, value)) RenownReply(client, "{error}You don't own that spell{reset}, buy it with Spell Shards in {cmd}!spells{reset}");
-    return Plugin_Handled;
-}
-
 #if defined _ripext_included_
 // The spell parts of the sync inventory (sync_payload.inc): the spell tokens
 // held, and the equipped spell (null unless it is a spell id exactly).
@@ -433,5 +408,7 @@ public void RenownTest_SpellBook()
 
 #endif
 
+// Equipping a spell (sm_renown_spell, !spells) and what it does to the book.
+#include "renown/spell_equip.inc"
 // Spell Drops and Wild Magic, the Expedition spell modifiers.
 #include "renown/spell_modifiers.inc"
