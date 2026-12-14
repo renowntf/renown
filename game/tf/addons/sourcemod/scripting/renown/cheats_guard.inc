@@ -75,7 +75,7 @@ public void OnRenownCheatsChanged(ConVar convar, const char[] oldValue, const ch
     {
         if (g_RenownProgressPaused)
         {
-            RenownChatAll("sv_cheats is off. Progress counts again from the next map");
+            RenownChatAll("sv_cheats is off. Progress counts again next map");
         }
         return;
     }
@@ -106,7 +106,8 @@ void TellRenownProgressPaused(int client)
         return;
     }
     g_RenownPauseToldUserId[client] = userId;
-    RenownChat(client, "{error}sv_cheats is on:{reset} no XP, stats, drops or records count until a map starts with cheats off");
+    RenownChat(client, "{error}sv_cheats is on:{reset} no XP, stats, drops or records count");
+    RenownChat(client, "It counts again once a map starts with cheats off");
 }
 
 #if defined RENOWN_TESTS
