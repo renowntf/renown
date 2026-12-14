@@ -71,6 +71,17 @@ float g_RenownSpellRechargeAt[MAXPLAYERS + 1];
 RenownSpellSource g_RenownSpellSource[MAXPLAYERS + 1];
 // The Renown spell a drop or Wild Magic put in the book (-1: none).
 int g_RenownSpellHeld[MAXPLAYERS + 1] = { -1, ... };
+// The book each merc was last found with, whether it held a charge at the
+// last look, and until when a spawn is handing it out (spell_respawn.inc).
+int g_RenownSpellBookRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
+bool g_RenownSpellSeenCharged[MAXPLAYERS + 1];
+float g_RenownSpellSpawnHoldUntil[MAXPLAYERS + 1];
+// How long after a spawn the book is left alone: TF2 hands it out with the
+// loadout, and Timer_RefreshRenownSpellBook sets it 0.5 s in.
+#define RENOWN_SPELL_SPAWN_HOLD 0.6
+// 1: a respawn keeps a cast spell's refill. 0: every spawn fills the book,
+// as before (the off switch, should a TF2 update change how books respawn).
+ConVar g_CvarSpellRespawnKeepsRefill;
 
 void RenownSpellsMapStart()
 {
@@ -101,9 +112,7 @@ void ResetRenownSpellCharges()
 {
     for (int client = 0; client <= MaxClients; client++)
     {
-        g_RenownSpellRechargeAt[client] = 0.0;
-        g_RenownSpellSource[client] = SpellSource_Equipped;
-        g_RenownSpellHeld[client] = -1;
+        ResetRenownSpellClient(client);
     }
 }
 
@@ -160,9 +169,11 @@ int FindRenownSpellBook(int client)
     {
         if (GetEntPropEnt(book, Prop_Send, "m_hOwnerEntity") == client && !GetEntProp(book, Prop_Send, "m_bDisguiseWeapon"))
         {
+            g_RenownSpellBookRef[client] = EntIndexToEntRef(book);
             return book;
         }
     }
+    g_RenownSpellBookRef[client] = INVALID_ENT_REFERENCE;
     return -1;
 }
 
@@ -176,11 +187,13 @@ bool LoadRenownSpellBook(int client, int bookIndex, int charges)
     }
     SetEntProp(book, Prop_Send, "m_iSelectedSpellIndex", bookIndex);
     SetEntProp(book, Prop_Send, "m_iSpellCharges", charges);
+    g_RenownSpellSeenCharged[client] = charges > 0;
     return true;
 }
 
 // Fills the book with the equipped spell now (spawn, a merc's first spell,
 // Wild Magic ending), or empties it when the merc owns nothing equipped.
+// A refill a cast started stays due (DoesRenownSpawnFillSpell).
 // Equipping and buying go through ApplyRenownSpellEquip (spell_equip.inc),
 // which never hands out a charge. Under Wild Magic the book keeps an unspent
 // random spell, a spent one waits for its reroll (TickRenownWildMagic), and
@@ -204,16 +217,15 @@ void RefreshRenownSpellBook(int client)
         RollRenownWildMagic(client);
         return;
     }
-    g_RenownSpellRechargeAt[client] = 0.0;
+    bool fill = DoesRenownSpawnFillSpell(g_CvarSpellRespawnKeepsRefill.BoolValue, g_RenownSpellSource[client], g_RenownSpellRechargeAt[client], GetGameTime());
     g_RenownSpellSource[client] = SpellSource_Equipped;
     g_RenownSpellHeld[client] = -1;
     int spell = GetEquippedRenownSpell(client);
-    if (spell == -1)
+    if (spell == -1 || fill)
     {
-        LoadRenownSpellBook(client, -1, 0);
-        return;
+        g_RenownSpellRechargeAt[client] = 0.0;
     }
-    LoadRenownSpellBook(client, g_RenownSpellBookIndex[spell], 1);
+    LoadRenownSpellBook(client, spell == -1 ? -1 : g_RenownSpellBookIndex[spell], spell != -1 && fill ? 1 : 0);
 }
 
 void QueueRenownSpellBook(int client)
@@ -221,6 +233,7 @@ void QueueRenownSpellBook(int client)
     if (AreRenownExtrasAllowed())
     {
         // TF2 hands out the spell book with the loadout, just after spawn.
+        g_RenownSpellSpawnHoldUntil[client] = GetGameTime() + RENOWN_SPELL_SPAWN_HOLD;
         CreateTimer(0.5, Timer_RefreshRenownSpellBook, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
     }
 }
@@ -277,7 +290,7 @@ public Action Timer_RenownSpellCharges(Handle timer)
     bool wild = IsRenownWildMagicOn();
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsRenownPlayer(client) || !IsPlayerAlive(client))
+        if (!IsRenownPlayer(client) || !IsPlayerAlive(client) || IsRenownSpellSpawnHeld(client, now))
         {
             continue;
         }
@@ -410,5 +423,6 @@ public void RenownTest_SpellBook()
 
 // Equipping a spell (sm_renown_spell, !spells) and what it does to the book.
 #include "renown/spell_equip.inc"
+#include "renown/spell_respawn.inc"
 // Spell Drops and Wild Magic, the Expedition spell modifiers.
 #include "renown/spell_modifiers.inc"
