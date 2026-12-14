@@ -5,7 +5,8 @@
 // merc's personal best, fastest first, like a timer server's !top.
 //
 // The parts: records-board-head.tsx (title and tracks), records-board-runs.tsx
-// (a run, a top time, the podium), records-board-rows.tsx (the list).
+// (a run, a top time, the podium), records-board-rows.tsx (the list),
+// records-waves.tsx (each run wave by wave, and the wave records).
 
 import {
 	pickerShown,
@@ -13,6 +14,7 @@ import {
 	TIMER_CATEGORY_LABELS,
 	type TimerBoard,
 	type TimerBoardRow,
+	type TimerWaveRecords,
 	timedSummaries,
 } from "@renown/game-data";
 import { boardPicksRead } from "../board-entities-store";
@@ -25,6 +27,7 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
+import { parseWaveRecords, waveRecordsPath } from "../timer-waves";
 import { useTimerAnswer } from "../use-timer";
 import { BoardHead } from "./records-board-head";
 import {
@@ -38,6 +41,7 @@ import {
 import { BoardRows } from "./records-board-rows";
 import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
 import { type RecordsShared, RecordsTab } from "./records-parts";
+import { WaveRecordsBoard, WaveSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 
 /** A board page: nothing until the mission's times and picks are known
@@ -85,11 +89,19 @@ function BoardScreen({
 			: null,
 		parseTimerBoard
 	);
+	const { allTimeSumMs, waveRecords } = useBoardWaves(route);
+	const periodRecordMs = periodRecordOf(
+		route.period,
+		seasonId,
+		record.data,
+		season.data
+	);
 	const looks = useBoardLooks([
 		...((board.data ?? board.previous)?.rows ?? []),
 		(board.data ?? board.previous)?.you,
 		record.data?.rows[0],
 		season.data?.rows[0],
+		...(waveRecords?.waves ?? []),
 	]);
 
 	const summaries = timedSummaries(index.data).filter(
@@ -125,6 +137,7 @@ function BoardScreen({
 				}}
 				season={shared.season}
 				seasonId={seasonId}
+				sumOfBestMs={allTimeSumMs}
 				you={you}
 			/>
 
@@ -150,9 +163,66 @@ function BoardScreen({
 						/>
 					) : null}
 				</section>
+				{shown ? (
+					<WaveSplits
+						looks={looks}
+						records={waveRecords}
+						rows={shown.rows}
+						you={you}
+					/>
+				) : null}
 			</Board>
+
+			<WaveRecordsBoard
+				looks={looks}
+				recordMs={periodRecordMs}
+				records={waveRecords}
+				you={you}
+			/>
 		</>
 	);
+}
+
+/** The record time of the period the wave records are of: all time, the
+ *  running season, or none for an older season. */
+function periodRecordOf(
+	period: string,
+	seasonId: string,
+	record: TimerBoard | null,
+	season: TimerBoard | null
+): number | null {
+	if (period === TIMER_ALL_TIME) {
+		return record?.rows[0]?.timeMs ?? null;
+	}
+	return period === seasonId ? (season?.rows[0]?.timeMs ?? null) : null;
+}
+
+/** The wave records of the board's size and period, and the all-time sum of
+ *  best that stands under the world record. */
+function useBoardWaves(route: BoardRoute): {
+	allTimeSumMs: number | null;
+	waveRecords: TimerWaveRecords | null;
+} {
+	const allTime = route.period === TIMER_ALL_TIME;
+	const waves = useTimerAnswer(
+		waveRecordsPath(route.missionId, route.track, route.category, route.period),
+		parseWaveRecords
+	);
+	const allTimeWaves = useTimerAnswer(
+		allTime
+			? null
+			: waveRecordsPath(
+					route.missionId,
+					route.track,
+					route.category,
+					TIMER_ALL_TIME
+				),
+		parseWaveRecords
+	);
+	return {
+		allTimeSumMs: (allTime ? waves : allTimeWaves).data?.sumOfBestMs ?? null,
+		waveRecords: waves.data,
+	};
 }
 
 /** The world record, the season record and your best over the board: a
@@ -163,6 +233,7 @@ export function TopTimes({
 	rows,
 	season,
 	seasonId,
+	sumOfBestMs = null,
 	you,
 }: {
 	looks: BoardLooks;
@@ -171,6 +242,8 @@ export function TopTimes({
 	/** The running season, to name the periods. */
 	season: RecordsShared["season"];
 	seasonId: string;
+	/** The all-time wave records added up, under the world record. */
+	sumOfBestMs?: number | null;
 	you: string | null;
 }) {
 	const shown = useBoardsShown();
@@ -199,6 +272,7 @@ export function TopTimes({
 					label={labels[kind]}
 					looks={looks}
 					row={rows[kind]}
+					sumOfBestMs={kind === "record" ? sumOfBestMs : null}
 					you={you}
 				/>
 			))}

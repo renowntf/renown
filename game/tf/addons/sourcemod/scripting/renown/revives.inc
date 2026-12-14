@@ -112,6 +112,8 @@ void RegisterReviveMarker(int marker, int owner)
     }
 }
 
+#include "renown/revives_hud.inc"
+
 #include "renown/revives_tick.inc"
 
 #include "renown/revives_markers.inc"

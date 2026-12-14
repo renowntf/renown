@@ -33,6 +33,8 @@ export interface TimerBoardRow {
 	shortHanded?: number | null;
 	splitsMs: readonly number[];
 	squad: readonly TimerSquadMember[];
+	/** The wave the run started at: 1, or later on Blitz. Missing from an older API. */
+	startWave?: number;
 	timeMs: number;
 }
 
@@ -102,9 +104,36 @@ export interface TimerPersonalBest {
 	/** The merc's best this season on the same board, or null. */
 	seasonBestMs: number | null;
 	splitsMs: readonly number[];
+	/** The wave the run started at: 1, or later on Blitz. Missing from an older API. */
+	startWave?: number;
 	timeMs: number;
 	title: string;
 	track: TimerTrack;
+}
+
+/** The fastest one wave of a board was cleared in, and the run that did it. */
+export interface TimerWaveRecord {
+	finishedAt: string;
+	runId: string;
+	/** The wave on its own: from the wave before it cleared to this one. */
+	segmentMs: number;
+	squad: readonly TimerSquadMember[];
+	/** The wave's number in the mission; Blitz starts at a later wave. */
+	wave: number;
+}
+
+/** The wave records of a board: every stored run of the mission and track. */
+export interface TimerWaveRecords {
+	category: TimerCategory;
+	missionId: string;
+	/** "all" or a season id. */
+	period: string;
+	/** Runs the records were read from. */
+	runs: number;
+	/** The wave records added up over the newest run's waves; null with no run. */
+	sumOfBestMs: number | null;
+	track: TimerTrack;
+	waves: readonly TimerWaveRecord[];
 }
 
 export interface TimerRankingRow {

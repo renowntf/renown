@@ -38,15 +38,20 @@ const OPENID_FIELDS = [
 	"openid.claimed_id",
 ] as const;
 
-/**
- * Where a MOTD sign-in lands, by the ticket's purpose: "match" goes to the
- * run's match page, "pick" to the perk pick page (/pick, which reads the
- * merc's open pick itself), "mastery" to the class mastery board and its
- * final rewards, "records" to the records pages, anything else home.
- */
-export function motdDestination(
-	ticket: Readonly<Record<string, unknown>>
-): string {
+/** The query flag that marks a page as opened in TF2's MOTD window. The web
+ *  app reads it once and keeps the menu music off for the rest of that
+ *  window's visit (apps/web src/lib/in-game.ts, IN_GAME_PARAM). */
+export const MOTD_FLAG = "ingame=1";
+
+/** A site path with the MOTD flag, before any fragment. */
+export function withMotdFlag(path: string): string {
+	const hashAt = path.indexOf("#");
+	const base = hashAt === -1 ? path : path.slice(0, hashAt);
+	const hash = hashAt === -1 ? "" : path.slice(hashAt);
+	return `${base}${base.includes("?") ? "&" : "?"}${MOTD_FLAG}${hash}`;
+}
+
+function motdPath(ticket: Readonly<Record<string, unknown>>): string {
 	if (
 		ticket.purpose === "match" &&
 		typeof ticket.runId === "string" &&
@@ -64,6 +69,19 @@ export function motdDestination(
 		return "/records";
 	}
 	return "/?steam=connected";
+}
+
+/**
+ * Where a MOTD sign-in lands, by the ticket's purpose: "match" goes to the
+ * run's match page, "pick" to the perk pick page (/pick, which reads the
+ * merc's open pick itself), "mastery" to the class mastery board and its
+ * final rewards, "records" to the records pages, anything else home. Every
+ * one carries the MOTD flag.
+ */
+export function motdDestination(
+	ticket: Readonly<Record<string, unknown>>
+): string {
+	return withMotdFlag(motdPath(ticket));
 }
 
 /** The callback's state is missing, used, or out of time. */

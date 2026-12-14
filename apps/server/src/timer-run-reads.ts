@@ -69,6 +69,7 @@ export async function readTimerRunDetail(
 							steamId: record.steamId,
 						},
 					],
+			...(recordRun ? { startWave: recordRun.startWave } : {}),
 			timeMs: record.timeMs,
 		};
 	}

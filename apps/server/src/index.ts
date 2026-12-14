@@ -130,6 +130,7 @@ import {
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
+import { registerTimerWaveRoutes } from "./routes/timer-waves";
 import { registerTraceRoutes } from "./routes/trace";
 import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
@@ -237,6 +238,7 @@ registerLiveRoutes(app);
 registerLiveRadarRoutes(app);
 registerLiveWatchRoutes(app);
 registerTimerRoutes(app);
+registerTimerWaveRoutes(app);
 registerRunStatsRoutes(app);
 registerRobotRoutes(app);
 registerRunPickRoutes(app);
