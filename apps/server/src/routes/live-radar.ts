@@ -217,6 +217,13 @@ function withinRate(serverId: string, now: number): boolean {
 	return true;
 }
 
+/** Health now and at full, when the report has both. */
+function healthOf(entry: { health?: number; maxHealth?: number }) {
+	return entry.health === undefined || entry.maxHealth === undefined
+		? {}
+		: { health: entry.health, maxHealth: entry.maxHealth };
+}
+
 /** The radar a report stands for, without its time. */
 function radarFields(report: LiveRadarReport): Omit<LiveRadar, "at"> {
 	if (report.hatch) {
@@ -228,6 +235,7 @@ function radarFields(report: LiveRadarReport): Omit<LiveRadar, "at"> {
 			alive: player.alive,
 			...(player.bot ? { bot: true } : {}),
 			classId: player.classId ?? null,
+			...healthOf(player),
 			id: String(player.uid),
 			...(player.team ? { team: player.team } : {}),
 			x: player.x,
@@ -258,6 +266,7 @@ function radarFields(report: LiveRadarReport): Omit<LiveRadar, "at"> {
 					robots: report.robots.map((robot) => ({
 						classId: robot.classId ?? null,
 						giant: robot.giant,
+						...healthOf(robot),
 						...(robot.icon ? { icon: robot.icon } : {}),
 						id: String(robot.uid),
 						x: robot.x,

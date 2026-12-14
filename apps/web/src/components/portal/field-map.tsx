@@ -4,15 +4,12 @@
 // survey sheet of the Badlands laid out like TF2's own Map of Badlands. The chosen playlist's sites this rotation are
 // photo pins joined by a length of twine; the other sites are inked dots with
 // a paper label that say which other playlist is there and whether the chosen
-// one arrives next. A site another playlist runs on is a button too: it picks
-// that playlist's mission there. All positions are in map units: the sheet is 1000 wide and
+// one arrives next. Each site with a mission on now is a button: it filters
+// the mission board under the map to that map, and a second click takes the
+// filter off. It never picks a mission. All positions are in map units: the sheet is 1000 wide and
 // 700 tall, and the painting in /assets/art/badlands.webp has the same shape.
 
-import type {
-	ActivityServer,
-	PlaylistEntry,
-	PlaylistState,
-} from "@renown/game-data";
+import type { ActivityServer, PlaylistState } from "@renown/game-data";
 import Image from "next/image";
 
 import { clearedBefore } from "../mission-progress";
@@ -23,19 +20,21 @@ import { FIELD_MAP_IMAGE_URL, Glyph, ROBOT_IMAGE_URL } from "./shared";
 
 export function FieldMap({
 	activity,
-	chosen,
 	cleared,
-	onChoose,
+	map,
+	onMap,
 	playlists,
 	selected,
 }: {
 	activity: readonly ActivityServer[];
-	chosen: PlaylistEntry | null;
 	/** Entry ids the signed-in player has cleared this round: their pins get
 	 * a tick. One cleared only in an earlier round gets the hollow sepia ring
 	 * instead: it is open again. */
 	cleared?: ReadonlySet<string>;
-	onChoose: (entryId: string) => void;
+	/** The map the board is filtered by, or null. */
+	map: string | null;
+	/** A click on a site: filters by its map, or takes the filter off. */
+	onMap: (mapId: string) => void;
 	playlists: readonly PlaylistState[];
 	selected: PlaylistState;
 }) {
@@ -110,19 +109,20 @@ export function FieldMap({
 							earlier={earlier}
 							entry={entry}
 							here={here}
-							isChosen={chosen?.mapId === mapId}
+							isOn={map === mapId}
 							key={mapId}
 							mapId={mapId}
-							onChoose={onChoose}
+							onMap={onMap}
 							point={point}
 						/>
 					) : (
 						<QuietSite
 							arrivesNext={arrivesNext.has(mapId)}
 							here={here}
+							isOn={map === mapId}
 							key={mapId}
 							mapId={mapId}
-							onChoose={onChoose}
+							onMap={onMap}
 							point={point}
 							present={others.get(mapId) ?? []}
 						/>

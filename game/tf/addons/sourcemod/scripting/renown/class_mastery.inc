@@ -369,11 +369,11 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         if (xp > 0)
         {
             GrantRenownXp(client, xp);
-            RenownChat(client, "Class mastery: {value}%s{reset}, {value}+%d XP{reset}", name, xp);
+            RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
         }
         else
         {
-            RenownChat(client, "Class mastery: {value}%s{reset}", name);
+            RenownChat(client, "Class mastery: {title}%s{reset}", name);
         }
         char key[32];
         FormatEx(key, sizeof(key), "%s:%d", classId, level);
@@ -383,7 +383,7 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         bool grand = StrEqual(classId, "grand");
         if (title[0] != '\0' && (level >= RENOWN_MASTERY_RANKS || grand))
         {
-            RenownChat(client, "Final reward: {value}%s{reset} title", title);
+            RenownChat(client, "Final reward: {title}%s{reset} title", title);
             if (worn[0] != '\0')
             {
                 RenownChat(client, "Now worn in chat. Change it in the Locker on renown.tf");

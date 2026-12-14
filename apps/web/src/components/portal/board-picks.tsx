@@ -12,6 +12,7 @@ import {
 	QUEUE_MAX_ENTRIES,
 	queueCapText,
 	resolveSelection,
+	unfitPicks,
 } from "@renown/game-data";
 import { toast } from "sonner";
 
@@ -46,6 +47,9 @@ export function boardPicks(
 	const groups = pickGroups(playlists, members.length);
 	const available = pickableIds(groups);
 	const ids = party.selection.entryIds.filter((id) => available.includes(id));
+	const outgrown = unfitPicks(playlists, party.selection, members.length).map(
+		(pick) => pick.entryId
+	);
 	// The same answer the bar's "Queues N missions" reads, so every stamp the
 	// queue draws says so.
 	const resolved = resolveSelection(
@@ -73,6 +77,7 @@ export function boardPicks(
 		mark: (entryId) => queueMark(entryId, party.selection, resolved, ids),
 		onToggle: (entryId, on) => toggle([entryId], on),
 		onToggleMany: (entryIds, on) => toggle(entryIds, on),
+		outgrown,
 		shut: new Map(
 			groups.flatMap((group) =>
 				group.fit.reason ? [[group.playlist.id, group.fit.reason]] : []

@@ -154,12 +154,15 @@
  * and drops the photo and the facts. The round's line stays, cut to one
  * short line: it is the one that says whether the mission still pays. */
 @media (max-width: 1180px) {
-	.pl-sheet.is-compact .pl-sheet__facts:has(> :is(.is-todo, .is-cleared)) {
+	.pl-sheet.is-compact
+		.pl-sheet__facts:has(> :is(.is-todo, .is-cleared, .is-shut)) {
 		display: flex;
 		margin: 0;
 	}
 
-	.pl-sheet.is-compact .pl-sheet__facts > li:not(.is-todo, .is-cleared),
+	.pl-sheet.is-compact
+		.pl-sheet__facts
+		> li:not(.is-todo, .is-cleared, .is-shut),
 	.pl-sheet.is-compact .cm-fact__more {
 		display: none;
 	}

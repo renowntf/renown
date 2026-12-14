@@ -268,7 +268,7 @@ describe("fitSelection", () => {
 		);
 		expect(fitted).toEqual({
 			ok: false,
-			reason: "Blitz takes 6 mercs at most. Your party has 7.",
+			reason: "Blitz: up to 6 mercs; your party has 7.",
 		});
 	});
 
@@ -280,7 +280,7 @@ describe("fitSelection", () => {
 		);
 		expect(fitted).toEqual({
 			ok: false,
-			reason: "Missions takes 10 mercs at most. Your party has 11.",
+			reason: "Missions: up to 10 mercs; your party has 11.",
 		});
 	});
 });

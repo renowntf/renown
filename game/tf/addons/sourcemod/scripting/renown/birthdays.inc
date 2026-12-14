@@ -194,7 +194,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
     if (!boostWasOn && g_RenownBirthdayBoostUntil[client] > 0)
     {
         int hours = (g_RenownBirthdayBoostUntil[client] - now + 3599) / 3600;
-        RenownChat(client, "Birthday Boost: {value}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
+        RenownChat(client, "Birthday Boost: {xp}2x XP{reset} for %d hour%s", hours, hours == 1 ? "" : "s");
     }
 
     bool week = GetRenownJsonBool(birthday, "week");
@@ -230,7 +230,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
             }
             CleanRenownChatText(label, sizeof(label));
             GrantRenownXp(client, xp);
-            RenownChat(client, "%s: {value}+%d XP{reset}", label, xp);
+            RenownChat(client, "%s: {xp}+%d XP{reset}", label, xp);
             paid++;
         }
         delete grants;

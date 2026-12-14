@@ -9,7 +9,12 @@ import {
 
 import { pickableIds, pickGroups } from "./mission-pick";
 import { parsePartyStatus } from "./party-parse";
-import { partyCodeFromInput, partySeats, partySlots } from "./party-roster";
+import {
+	partyCodeFromInput,
+	partyFull,
+	partySeats,
+	partySlots,
+} from "./party-roster";
 
 // Example data only: made-up mercs and a fixed day of the schedule.
 const NOW = new Date("2026-11-27T10:30:00.000Z");
@@ -62,6 +67,23 @@ describe("party seats", () => {
 		expect(partySeats(statusWith(5, 1))).toBe(10);
 		expect(partySlots(statusWith(6)).slots).toHaveLength(10);
 		expect(partySlots(statusWith(10)).slots).toHaveLength(10);
+	});
+
+	test("with the API's count, the party holds the team of its queue", () => {
+		const capacity = { scope: "mission", seats: 10, title: "Example" } as const;
+		expect(partySeats({ ...statusWith(1), capacity })).toBe(10);
+		const six = { ...capacity, seats: 6 };
+		expect(partySeats({ ...statusWith(1), capacity: six })).toBe(6);
+		expect(partyFull({ ...statusWith(6), capacity: six })).toBe(true);
+		expect(partyFull({ ...statusWith(6), capacity })).toBe(false);
+		// Members past the count keep their places.
+		expect(partySlots({ ...statusWith(8), capacity: six }).slots).toHaveLength(
+			8
+		);
+		expect(parsePartyStatus({ ...statusWith(1), capacity })?.capacity).toEqual(
+			capacity
+		);
+		expect(parsePartyStatus({ ...statusWith(1) })?.capacity).toBeUndefined();
 	});
 });
 

@@ -203,6 +203,8 @@ describe("Parties", () => {
 	});
 
 	test("the invite code lets a player in until the party is full", async () => {
+		// A day a Big Squad window is on: any mission takes up to 10.
+		setSystemTime(new Date("2026-11-28T12:00:00.000Z"));
 		const code = await partyUp(second);
 		expect((await status()).party?.members).toHaveLength(2);
 
@@ -226,7 +228,9 @@ describe("Parties", () => {
 		signIn(mercs[PARTY_MAX_MEMBERS] as (typeof mercs)[number]);
 		const full = await post("/join", { code });
 		expect(full.response.status).toBe(409);
-		expect(full.error).toBe("That party is full");
+		expect(full.error).toBe(
+			"That party is full: no mission on now takes more than 10 mercs."
+		);
 	});
 
 	test("joining another party leaves the first one", async () => {

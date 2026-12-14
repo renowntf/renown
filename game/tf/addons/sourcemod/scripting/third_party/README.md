@@ -11,7 +11,6 @@ manifest.
 | Trails Chroma | `trails-chroma/` | Cosmetic trails, auras, sheens, and color effects for the Locker. | [Trails-Chroma](https://github.com/Nickelony/Trails-Chroma) |
 | Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues in TF2's first-person view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) |
 | DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) |
-| Stamina | `stamina/stamina.sp` | Double-tap sprinting for Expeditions. | [xcalvinsz/stamina](https://github.com/xcalvinsz/stamina) |
 | Defender TFBots | `defenderbots/source/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) |
 | AllClassReviveMarker | `allclassrevivemarker/AllClassReviveMarker.sp` | Extends MvM revive-marker interaction to every class and supplies the native marker-heal SDK-call reference. | [AllClassReviveMarker](https://github.com/tsuza/AllClassReviveMarker) |
 | EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for random nav spots (bosses, the Extraction Teleporter). | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) |
@@ -80,21 +79,19 @@ Higher classes are rarer and have better loot. Size stays capped at 1.9x
 ### Revive and presentation boundaries
 
 Renown keeps one shared grave marker for the team. A downed player watches as
-a normal TF2 spectator; there is no ghost plugin. Living mercs revive a player by standing on that
+a normal TF2 spectator. Living mercs revive a player by standing on that
 marker, and each valid helper speeds the same revive progress like multiple
 payload pushers. The revive uses the native TF2 MvM/Medic healing effect at the
 grave. Renown does not add a replacement revive beam or custom healing
 particle. The server closes the flow on the native `revive_player_complete`
 event.
 
-Trails Chroma and Team Radar are presentation layers. The Chat Annotations
-(chat bubble) plugin was removed in December 2026.
+Trails Chroma and Team Radar are presentation layers.
 DropWeapon is item interaction plumbing. MvM money remains the XP pickup, and
 generic tiered class/weapon tokens keep their own picker-only ledger.
 
 The `enables seeing enemy health` TF2Attributes setting gives every merc the
-Solemn Vow-style enemy health view. Stamina is enabled only for the configured
-Expedition ruleset. Defender TFBots are optional and must not replace the
+Solemn Vow-style enemy health view. Defender TFBots are optional and must not replace the
 existing MvM enemy population.
 
 ### Build and install boundary

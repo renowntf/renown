@@ -1,4 +1,7 @@
-import { DEFAULT_MATCHMAKING_SETTINGS } from "@renown/game-data";
+import {
+	DEFAULT_MATCHMAKING_SETTINGS,
+	partyFullRefusal,
+} from "@renown/game-data";
 import { Effect } from "effect";
 
 import {
@@ -53,8 +56,10 @@ export function makePartyJoins(kit: PartyKit) {
 					return;
 				}
 				const caps = yield* kit.partyCaps;
-				if (party.members.length >= caps.maxMembers) {
-					return yield* refused(409, "The party is full");
+				// The party holds the team of what it queues for (party-size.ts).
+				const capacity = yield* kit.capacityOf(party.selection, now);
+				if (party.members.length >= capacity.seats) {
+					return yield* refused(409, partyFullRefusal(capacity, "The"));
 				}
 				if (party.inviteIds.includes(steamId)) {
 					return;
@@ -148,8 +153,11 @@ export function makePartyJoins(kit: PartyKit) {
 		now: number
 	) =>
 		Effect.gen(function* () {
-			if (party.members.length >= (yield* kit.partyCaps).maxMembers) {
-				return yield* refused(409, "That party is full");
+			// No more than the team of what the party queues for, so nobody
+			// joins a party that then cannot play its mission.
+			const capacity = yield* kit.capacityOf(party.selection, now);
+			if (party.members.length >= capacity.seats) {
+				return yield* refused(409, partyFullRefusal(capacity, "That"));
 			}
 			const current = yield* kit.load(player, now);
 			if (current) {

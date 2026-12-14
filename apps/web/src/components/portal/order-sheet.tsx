@@ -17,12 +17,14 @@ import {
 	findWorkshopMap,
 	rotationClearXp,
 	workshopCredit,
+	windowFit,
 	workshopItemUrl,
 } from "@renown/game-data";
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { EnlistmentState } from "../enlistment";
 import { clearedBefore } from "../mission-progress";
+import { partyMembers } from "../party-roster";
 import {
 	type ActivityStatus,
 	COUNTDOWN_PREFIX,
@@ -112,6 +114,10 @@ export function OrderSheet({
 	// way to its live page stand where Find a game was.
 	const inMatch =
 		live && onOpenLive && !party?.status?.queue && !closed ? live : null;
+	// A party too big for this mission's team: said where its size is.
+	const fit = party?.status
+		? windowFit(selected, partyMembers(party.status).length)
+		: null;
 
 	return (
 		<div
@@ -213,7 +219,13 @@ export function OrderSheet({
 						</a>
 					</li>
 				) : null}
-				<li>{partySize(playlist, current.modifiers)}</li>
+				{fit && !fit.ok ? (
+					<li className="is-shut" data-testid="party-too-big">
+						{fit.reason}
+					</li>
+				) : (
+					<li>{partySize(playlist, current.modifiers)}</li>
+				)}
 				<li>{playlist.durationLabel}</li>
 			</ul>
 

@@ -4,8 +4,10 @@
 // in a dialog. The field map, the filters, the picks bar and every mission as
 // a stamp, on the board's dark brown, scrolling inside the dialog. The order
 // sheet is not repeated: the lobby already shows it beside the dialog.
-// Choosing a stamp or a pin sets the lobby's mission and closes the dialog;
-// ticking Queue or Suggest keeps it open. Modifiers opens the list of every
+// Choosing a stamp sets the lobby's mission and closes the dialog; ticking
+// Queue or Suggest keeps it open. A site on the field map filters the stamps
+// by its map and picks nothing; the filter stays for this tab, through Back
+// and Forward, until it is taken off. Modifiers opens the list of every
 // modifier the board's playlists can roll (modifier-sheet.tsx) over it.
 
 import type {
@@ -16,7 +18,12 @@ import type {
 } from "@renown/game-data";
 import { useState } from "react";
 
-import { boardRows, playlistOfEntry } from "../board-view";
+import {
+	BOARD_MAP_KEY,
+	boardMap,
+	boardRows,
+	playlistOfEntry,
+} from "../board-view";
 import type { PartyState } from "../use-party";
 import { boardPicks, PickBar } from "./board-picks";
 import { FieldMap } from "./field-map";
@@ -25,6 +32,26 @@ import { ModifierSheet } from "./modifier-sheet";
 import { PartySheet, SheetHead } from "./party-parts";
 
 import "../../styles/mission-picker.css";
+
+function readMap(): string | null {
+	try {
+		return window.sessionStorage.getItem(BOARD_MAP_KEY);
+	} catch {
+		return null;
+	}
+}
+
+function saveMap(mapId: string | null) {
+	try {
+		if (mapId) {
+			window.sessionStorage.setItem(BOARD_MAP_KEY, mapId);
+		} else {
+			window.sessionStorage.removeItem(BOARD_MAP_KEY);
+		}
+	} catch {
+		// A private window may refuse to save; the filter still works.
+	}
+}
 
 export function MissionPicker({
 	activity,
@@ -57,6 +84,14 @@ export function MissionPicker({
 }) {
 	const picks = party && queueOpen ? boardPicks(party, playlists) : null;
 	const [modifiersOpen, setModifiersOpen] = useState(false);
+	const rows = boardRows(playlists, activity, cleared);
+	const [savedMap, setSavedMap] = useState<string | null>(readMap);
+	// A map with no mission on now any more filters nothing.
+	const map = boardMap(rows, savedMap);
+	function filterMap(mapId: string | null) {
+		setSavedMap(mapId);
+		saveMap(mapId);
+	}
 	function choose(entryId: string) {
 		const owner = playlistOfEntry(playlists, entryId);
 		if (owner && owner !== selected.playlist.id) {
@@ -85,18 +120,20 @@ export function MissionPicker({
 			</SheetHead>
 			<FieldMap
 				activity={activity}
-				chosen={chosen}
 				cleared={cleared}
-				onChoose={choose}
+				map={map}
+				onMap={(mapId) => filterMap(mapId === map ? null : mapId)}
 				playlists={playlists}
 				selected={selected}
 			/>
 			<MissionBoard
 				chosenId={chosen?.id ?? null}
+				map={map}
 				now={now}
 				onChoose={choose}
+				onMap={filterMap}
 				picks={picks}
-				rows={boardRows(playlists, activity, cleared)}
+				rows={rows}
 				signedIn={authenticated}
 			>
 				{party && picks ? (

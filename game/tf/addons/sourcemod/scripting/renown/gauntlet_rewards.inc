@@ -78,7 +78,7 @@ void SettleRenownGauntletMerc(int client, const char[] why)
         g_Stats[client][Stat_GauntletBestDepth] = waves;
     }
     RenownTrace("gauntlet_paid", "client=%d waves=%d boss_waves=%d xp=%d why=%s stars=%d", client, waves, bossWaves, xp, why, RenownGauntletStars(waves));
-    RenownChat(client, "Gauntlet: waves {value}%d{reset}, boss waves {value}%d{reset}, {value}+%d XP{reset}", waves, bossWaves, xp);
+    RenownChat(client, "Gauntlet: waves {value}%d{reset}, boss waves {value}%d{reset}, {xp}+%d XP{reset}", waves, bossWaves, xp);
 }
 
 // Stars for a session: Gauntlet depth, or the Expedition's own rule.

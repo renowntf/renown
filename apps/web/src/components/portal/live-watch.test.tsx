@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as RadarModule from "./live-board-radar";
 import { RADAR_MAPS } from "./live-radar-maps.generated";
+import type * as MarkersModule from "./live-radar-markers";
 import type * as ScreenModule from "./live-screen";
 import type * as ListModule from "./live-watch-list";
 import { locationState } from "./portal-routes";
@@ -13,7 +14,7 @@ import { locationState } from "./portal-routes";
 // The public live page: the robots, Tanks, bomb and hatch on the radar, the
 // delay it runs on, the watch page's address, and the list's words.
 
-let radarExtras: typeof RadarModule.radarExtras;
+let radarExtras: typeof MarkersModule.radarExtras;
 let RadarBoard: typeof RadarModule.RadarBoard;
 let watchedServerId: typeof ScreenModule.watchedServerId;
 let watchProgress: typeof ListModule.watchProgress;
@@ -29,12 +30,14 @@ const WATCH_CSS = readFileSync(
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ radarExtras, RadarBoard } = await import("./live-board-radar"));
+	({ RadarBoard } = await import("./live-board-radar"));
+	({ radarExtras } = await import("./live-radar-markers"));
 	({ watchedServerId } = await import("./live-screen"));
 	({ watchProgress } = await import("./live-watch-list"));
 }, 30_000);
 
 const MAP = RADAR_MAPS.mvm_coaltown;
+const TANK_BUTTON = /<button[^>]*data-testid="radar-tank"/;
 
 function map() {
 	if (!MAP) {
@@ -157,8 +160,13 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		for (const icon of ["heavy_gru", "scout", "tank", "soldier"]) {
 			expect(html).toContain(`robots%2F${icon}.png`);
 		}
-		expect(html).toContain('<b class="is-icon">');
-		expect(html).toContain("<small>1</small>");
+		expect(html).toContain('class="lv-face is-red');
+		// Each robot and Tank is a button: a click opens its card.
+		expect(html.match(/<button[^>]*data-testid="radar-robot"/g)?.length).toBe(
+			2
+		);
+		expect(html).toMatch(TANK_BUTTON);
+		expect(html).toContain('aria-label="Giant Heavy, carrying the bomb"');
 		expect(html).toContain('aria-label="Tank, 100% health"');
 		expect(html).toContain('aria-label="Bomb hatch"');
 		expect(html).not.toContain('data-testid="radar-bomb"');

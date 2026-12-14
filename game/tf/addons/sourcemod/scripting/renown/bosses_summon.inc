@@ -194,7 +194,7 @@ void TakeRenownBoss(int boss, int type, int seconds, int mercs)
     char announcement[192];
     FormatEx(announcement, sizeof(announcement), "%s HAS CRASHED %s\nTake it down in %d:%02d\n+%d XP for everyone who hits it", g_RenownBossTitles[type], IsRenownOneWaveRun() ? "THE FIGHT" : "THE WAVE", seconds / 60, seconds % 60, xp);
     ShowRenownAnnouncement(announcement);
-    RenownChatAll("Beat {value}%s{reset} in %d:%02d for {value}+%d XP{reset}", g_RenownBossNames[type], seconds / 60, seconds % 60, xp);
+    RenownChatAll("Beat {value}%s{reset} in %d:%02d for {xp}+%d XP{reset}", g_RenownBossNames[type], seconds / 60, seconds % 60, xp);
     LogMessage("Renown brought in %s with %d health for %d mercs", g_RenownBossIds[type], health, mercs);
 }
 

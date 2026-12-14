@@ -21,6 +21,8 @@
 @import "./live/radar.css";
 @import "./live/radar-mvm.css";
 @import "./live/radar-big.css";
+@import "./live/radar-face.css";
+@import "./live/radar-card.css";
 @import "./live/squad.css";
 @import "./live/side.css";
 @import "./live/foot.css";

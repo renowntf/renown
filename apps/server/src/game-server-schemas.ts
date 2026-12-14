@@ -215,6 +215,9 @@ const radarCoord = z.number().int().min(-65_536).max(65_536);
 /** A user ID of the game: stable for the match, never a Steam ID. */
 const radarUid = z.number().int().min(1).max(2_147_483_647);
 
+/** Health points of a merc or robot: a boss robot has a few hundred thousand. */
+const radarHealth = z.number().int().min(0).max(10_000_000);
+
 /** A spot on the map, in Hammer units. */
 const radarSpot = z.object({ x: radarCoord, y: radarCoord }).strict();
 
@@ -240,6 +243,10 @@ export const liveRadarReportSchema = z
 						alive: z.boolean(),
 						bot: z.boolean().optional(),
 						classId: z.enum(TF_CLASS_IDS).optional(),
+						/** Health now and at full; a plugin older than health
+						 * on the radar sends neither. */
+						health: radarHealth.optional(),
+						maxHealth: radarHealth.min(1).optional(),
 						team: z.enum(["red", "blu"]).optional(),
 						uid: radarUid,
 						x: radarCoord,
@@ -255,9 +262,11 @@ export const liveRadarReportSchema = z
 					.object({
 						classId: z.enum(TF_CLASS_IDS).optional(),
 						giant: z.boolean(),
+						health: radarHealth.optional(),
 						/** Its wave icon, such as "heavy_gru"; a plugin older
 						 * than icons on the radar sends none. */
 						icon: z.string().regex(RADAR_ICON_NAME).optional(),
+						maxHealth: radarHealth.min(1).optional(),
 						uid: radarUid,
 						x: radarCoord,
 						y: radarCoord,

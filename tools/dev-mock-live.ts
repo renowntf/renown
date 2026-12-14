@@ -1,7 +1,9 @@
 // The live board in the mock API (see dev-mock-api.ts and the API's
 // routes/live.ts). EXAMPLE DATA ONLY: a made-up match on a made-up server,
 // so the live board, its radar, its squad pings and the server ping show
-// without a real game server.
+// without a real game server. The example mercs wear TF2's own boss
+// portraits where a player would wear a Steam picture, one has none, and a
+// defender bot stands with them, so each kind of radar marker shows.
 //
 //   MOCK_LIVE=1   signed in: answer GET /api/renown/live with the example
 //                 match. Otherwise the route is left to the rest of the mock.
@@ -12,12 +14,48 @@ import { MINUTE } from "./dev-mock/time";
 const on = process.env.MOCK_LIVE === "1";
 const startedAt = Date.now() - 14 * MINUTE;
 
+const BOSSES = "/assets/renown/bosses";
 const SQUAD = [
-	{ classId: "soldier", damage: 48_210, name: "Example Soldier", ping: 38 },
-	{ classId: "medic", damage: 6120, name: "Example Medic", ping: 74 },
-	{ classId: "heavy", damage: 61_870, name: "Example Heavy", ping: 142 },
-	{ classId: "engineer", damage: 33_400, name: "Example Engineer", ping: 211 },
-	{ classId: "demoman", damage: 29_950, name: "Example Demoman", ping: 18 },
+	{
+		avatarUrl: `${BOSSES}/merasmus.png`,
+		classId: "soldier",
+		damage: 48_210,
+		health: [200, 200],
+		name: "Example Soldier",
+		ping: 38,
+	},
+	{
+		avatarUrl: `${BOSSES}/monoculus.png`,
+		classId: "medic",
+		damage: 6120,
+		health: [98, 150],
+		name: "Example Medic",
+		ping: 74,
+	},
+	{
+		avatarUrl: `${BOSSES}/horsemann.png`,
+		classId: "heavy",
+		damage: 61_870,
+		health: [450, 300],
+		name: "Example Heavy",
+		ping: 142,
+	},
+	{
+		avatarUrl: `${BOSSES}/skeleton_king.png`,
+		classId: "engineer",
+		damage: 33_400,
+		health: [0, 125],
+		name: "Example Engineer",
+		ping: 211,
+	},
+	{
+		avatarUrl: null,
+		classId: "demoman",
+		damage: 29_950,
+		health: [41, 175],
+		name: "Example Demoman",
+		ping: 18,
+	},
 ] as const;
 
 /** Where the example match stands on mvm_decoy, in HU: the squad holding
@@ -30,19 +68,22 @@ const MERCS = [
 	{ x: 700, y: -1440, yaw: 150 },
 	{ x: -770, y: 150, yaw: 40 },
 ] as const;
+/** A defender bot beside the squad: on the radar, not on the scoreboard. */
+const BOT = { classId: "sniper", x: 420, y: -620, yaw: 110 } as const;
+/** Each robot: class, giant, wave icon, x, y, health, most health. */
 const ROBOTS = [
-	{ classId: "heavy", giant: true, icon: "heavy_deflector", x: -90, y: 760 },
-	{ classId: "scout", giant: false, icon: "scout_bonk", x: -260, y: 560 },
-	{ classId: "scout", giant: false, icon: "scout", x: 60, y: 520 },
-	{ classId: "soldier", giant: false, icon: "soldier_buff", x: -140, y: 1050 },
-	{ classId: "soldier", giant: false, icon: "soldier", x: 120, y: 1180 },
-	{ classId: "pyro", giant: false, icon: "pyro_flare", x: -420, y: 900 },
-	{ classId: "demoman", giant: false, icon: "demoknight", x: 380, y: 420 },
-	{ classId: "sniper", giant: false, icon: "sniper_bow", x: -60, y: 1900 },
-	{ classId: "heavy", giant: false, icon: "heavy_gru", x: 240, y: 880 },
-	{ classId: "demoman", giant: false, icon: "sentry_buster", x: -560, y: 380 },
-	{ classId: "medic", giant: false, icon: "medic_uber", x: -30, y: 900 },
-	{ classId: "soldier", giant: true, icon: "soldier_spammer", x: 330, y: 1420 },
+	["heavy", true, "heavy_deflector", -90, 760, 3180, 5000],
+	["scout", false, "scout_bonk", -260, 560, 125, 125],
+	["scout", false, "scout", 60, 520, 64, 125],
+	["soldier", false, "soldier_buff", -140, 1050, 200, 200],
+	["soldier", false, "soldier", 120, 1180, 151, 200],
+	["pyro", false, "pyro_flare", -420, 900, 175, 175],
+	["demoman", false, "demoknight", 380, 420, 38, 200],
+	["sniper", false, "sniper_bow", -60, 1900, 125, 125],
+	["heavy", false, "heavy_gru", 240, 880, 300, 300],
+	["demoman", false, "sentry_buster", -560, 380, 2500, 2500],
+	["medic", false, "medic_uber", -30, 900, 150, 150],
+	["soldier", true, "soldier_spammer", 330, 1420, 3800, 3800],
 ] as const;
 
 function radar() {
@@ -51,18 +92,39 @@ function radar() {
 		bomb: { carrierId: "robot-0", x: -90, y: 760 },
 		hatch: { x: -130, y: -1780 },
 		mapId: "mvm_decoy",
-		players: MERCS.map((spot, index) => ({
-			...spot,
-			alive: index !== 3,
-			classId: SQUAD[index]?.classId ?? null,
-			id: `example-${index}`,
-			team: "red",
-		})),
-		robots: ROBOTS.map((robot, index) => ({
-			...robot,
-			id: `robot-${index}`,
-			yaw: 270,
-		})),
+		players: [
+			...MERCS.map((spot, index) => ({
+				...spot,
+				alive: index !== 3,
+				classId: SQUAD[index]?.classId ?? null,
+				health: SQUAD[index]?.health[0],
+				id: `example-${index}`,
+				maxHealth: SQUAD[index]?.health[1],
+				team: "red",
+			})),
+			{
+				...BOT,
+				alive: true,
+				bot: true,
+				health: 125,
+				id: "example-bot",
+				maxHealth: 125,
+				team: "red",
+			},
+		],
+		robots: ROBOTS.map(
+			([classId, giant, icon, x, y, health, maxHealth], index) => ({
+				classId,
+				giant,
+				health,
+				icon,
+				id: `robot-${index}`,
+				maxHealth,
+				x,
+				y,
+				yaw: 270,
+			})
+		),
 		tanks: [{ health: 0.62, id: "tank-0", x: -90, y: 1500 }],
 		wave: 4,
 	};
@@ -94,7 +156,7 @@ export function handleMockLive(
 			phase: "wave",
 			players: SQUAD.map((merc, index) => ({
 				alive: index !== 3,
-				avatarUrl: null,
+				avatarUrl: merc.avatarUrl,
 				classId: merc.classId,
 				credits: 2100 - index * 120,
 				damage: merc.damage,

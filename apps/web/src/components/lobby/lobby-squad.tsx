@@ -6,7 +6,7 @@
 // merc's name tag hangs over their head and moves with it (squad-lineup,
 // lineup-heads).
 
-import { STOCK_TEAM_SIZE } from "@renown/game-data";
+import { capacityNote, STOCK_TEAM_SIZE } from "@renown/game-data";
 
 import { partyRoom } from "../portal/party-room";
 import { SquadLineup } from "../squad/squad-lineup";
@@ -42,6 +42,9 @@ export function LobbySquad({
 	// stays only while none of them can invite (in the queue), so nothing is
 	// said twice.
 	const platesInvite = places.some((place) => place.onInvite);
+	// "1 of 10": the team of what the party queues for and, with no one
+	// mission picked, what that number is (party-size.ts of game-data).
+	const note = status.capacity ? capacityNote(status.capacity) : null;
 	return (
 		<section aria-label="Your party" className="lb-squad">
 			<div className="lb-squad__head">
@@ -50,6 +53,7 @@ export function LobbySquad({
 					<small>
 						{room.members.length} of {room.seats}
 						<span> mercs</span>
+						{note ? <span>, {note}</span> : null}
 						{room.hiddenInvites > 0
 							? ` · ${room.hiddenInvites} more invited`
 							: ""}

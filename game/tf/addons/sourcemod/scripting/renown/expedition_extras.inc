@@ -4,11 +4,10 @@
 #define _RENOWN_EXPEDITION_EXTRAS_INCLUDED
 
 // Extras on top of TF2's own MvM work in Expeditions only (Raid and Escort
-// are Expeditions too): Halloween spells bought with Spell Shards, the
-// double-tap sprint (stamina.smx) and dropping or picking up any weapon
-// (tf2dropweapon.smx). Missions, Blitz and Elite Ops keep timed records, so a
-// clear there must never depend on a fireball, a sprint or a borrowed weapon,
-// and Attack on Teufort plays stock as well.
+// are Expeditions too): Halloween spells bought with Spell Shards and
+// dropping or picking up any weapon (tf2dropweapon.smx). Missions, Blitz and
+// Elite Ops keep timed records, so a clear there must never depend on a
+// fireball or a borrowed weapon, and Attack on Teufort plays stock as well.
 //
 // The other plugins keep their own on/off settings; this sets them for the
 // mode once the cfg files have run (their own cfgs turn them on) and again
@@ -37,7 +36,6 @@ void ApplyRenownExtras()
 {
     bool on = AreRenownExtrasAllowed();
     SetRenownExtraSwitch("tf_spells_enabled", on);
-    SetRenownExtraSwitch("sm_stamina_enabled", on);
     SetRenownExtraSwitch("sm_tf2dropweapon_enabled", on);
     if (!on)
     {
