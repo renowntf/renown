@@ -2,7 +2,6 @@ import {
 	type AchievementStrike,
 	type CollectorStrike,
 	getPlaylistStates,
-	type MasteryStrike,
 	withGameServerContracts,
 	withTunedBounties,
 } from "@renown/game-data";
@@ -30,7 +29,7 @@ import {
 } from "../contract-rotation-store";
 import { type LevelNews, syncLevels } from "../levels-store";
 import { softly } from "../lib/or-default";
-import { strikeMasteryRanks } from "../mastery-store";
+import { type MasteryStrikeNews, strikeMasteryRanks } from "../mastery-store";
 import { playIsOpen } from "../play-gate";
 import { type RecruitPayout, strikeRecruitPayout } from "../recruit-drive";
 import { mercCompletedRun } from "../renown-sync-schema";
@@ -77,14 +76,15 @@ export function strikeSyncRewards(context: SyncContext) {
 				)
 			);
 
-		// Class mastery ranks this merc's contracts now earn: the game server
-		// pays the XP and announces the title.
-		const mastery = yield* database
+		// Class mastery ranks this merc's contracts now earn, one per class in
+		// order: the game server pays the XP and announces the rank. `held`
+		// tells it which ranks are behind the merc already.
+		const { held: masteryHeld, strikes: mastery } = yield* database
 			.run((db) => strikeMasteryRanks(db, merc, new Date(now), values))
 			.pipe(
 				softly(
 					"Renown could not strike class mastery ranks",
-					(): MasteryStrike[] => []
+					(): MasteryStrikeNews => ({ held: [], strikes: [] })
 				)
 			);
 
@@ -294,6 +294,8 @@ export function strikeSyncRewards(context: SyncContext) {
 		return {
 			achievements,
 			collector,
+			/** Only the contracts this sync completed, for community goals. */
+			contractsCompleted: contractXp.length,
 			// The contract XP, daily orders, rotation and class clears paid in
 			// this answer.
 			contractXp: [
@@ -302,10 +304,9 @@ export function strikeSyncRewards(context: SyncContext) {
 				...clearPayouts,
 				...(classPayout ? [classPayout] : []),
 			],
-			/** Only the contracts this sync completed, for community goals. */
-			contractsCompleted: contractXp.length,
 			levels,
 			mastery,
+			masteryHeld,
 			recruitDrive,
 			rotation,
 			serviceBadges,

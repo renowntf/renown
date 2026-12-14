@@ -46,7 +46,8 @@ const OPENID_FIELDS = [
 /**
  * Where a MOTD sign-in lands, by the ticket's purpose: "match" goes to the
  * run's match page, "pick" to the perk pick page (/pick, which reads the
- * merc's open pick itself), anything else home.
+ * merc's open pick itself), "mastery" to the class mastery board and its
+ * final rewards, anything else home.
  */
 export function motdDestination(
 	ticket: Readonly<Record<string, unknown>>
@@ -60,6 +61,9 @@ export function motdDestination(
 	}
 	if (ticket.purpose === "pick") {
 		return "/pick";
+	}
+	if (ticket.purpose === "mastery") {
+		return "/contracts#mastery";
 	}
 	return "/?steam=connected";
 }

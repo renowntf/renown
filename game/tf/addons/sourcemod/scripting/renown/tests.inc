@@ -281,6 +281,8 @@ void RunRenownTests()
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
     // Defined in contracts_share_tests.inc.
     RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);
+    // Defined in class_mastery_tests.inc.
+    RunRenownTestSuite("class mastery ranks go in order", RenownTest_ClassMasteryOrder);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     // Defined in levels.inc.
@@ -418,3 +420,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/exp_roster_tests.inc"
 
 #include "renown/contracts_share_tests.inc"
+
+#include "renown/class_mastery_tests.inc"

@@ -148,7 +148,8 @@ void RequestRenownMatchMOTD(int client, const char[] runId)
 
 // Asks for a ticket at renown_api_url + path (a URL that already ends in the
 // server-sync route has that swapped for path instead). purpose: "" for the
-// portal, "match" for a run's match page, with that run's id.
+// portal, "match" for a run's match page, with that run's id, "mastery" for
+// the class mastery board.
 void RequestRenownMotdTicket(int client, const char[] path, const char[] purpose, const char[] runId)
 {
     char url[256], token[256], serverId[64], steamId[32];

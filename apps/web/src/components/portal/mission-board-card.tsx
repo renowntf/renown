@@ -9,7 +9,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { BoardRow } from "../board-view";
-import type { QueueMark } from "../mission-pick";
+import { type QueueMark, stampClick } from "../mission-pick";
 import {
 	DIFFICULTY_LABELS,
 	formatCountdown,
@@ -109,14 +109,22 @@ export function Card({
 	// for one picked before the party grew.
 	const shut = picks && !pickable ? picks.shut.get(playlist.id) : undefined;
 	const outgrown = picks?.outgrown.includes(entry.id) === true;
+	// A stamp with a usable Queue tick flips it and stays on the board; the
+	// stamp and its box always agree. Without one the click shows the mission.
+	const click = stampClick(entry.id, picks);
+	const on = click.kind === "tick" ? picked : chosen;
 	return (
 		<li className="jb-item">
 			<button
-				aria-pressed={chosen}
-				className={`rn-paper pl-card jb-card ${chosen ? "is-on" : ""} ${row.cleared ? "is-cleared" : ""}`}
+				aria-pressed={on}
+				className={`rn-paper pl-card jb-card ${on ? "is-on" : ""} ${row.cleared ? "is-cleared" : ""}`}
 				data-cleared={row.clearable ? row.cleared : undefined}
 				data-testid={`board-card-${entry.id}`}
-				onClick={() => onChoose(entry.id)}
+				onClick={() =>
+					click.kind === "tick"
+						? picks?.onToggle(entry.id, click.on)
+						: onChoose(entry.id)
+				}
 				type="button"
 			>
 				<span className="pl-card__photo">

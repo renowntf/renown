@@ -1,8 +1,9 @@
 /*
  * Class mastery (portal/class-mastery.tsx): the Loadout panel with its rank
- * ladder, and the nine-class board on Contracts.
+ * ladder and final reward, and the nine-class board on Contracts.
  */
 
 /* The sections, in cascade order (one partial each in mastery/). */
 @import "./mastery/panel.css";
 @import "./mastery/narrow.css";
+@import "./mastery/reward.css";

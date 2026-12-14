@@ -18,8 +18,8 @@ import {
 	GRAND_MASTERY_TITLE,
 	MASTERY_RANKS,
 	type MasteryClassId,
-	masteryContractId,
 	type MasteryStepState,
+	masteryContractId,
 	masteryTitle,
 } from "./class-mastery";
 import type { AdminContractDefinition } from "./contract-types";
@@ -191,9 +191,10 @@ export function masteryProgressOf(
 }
 
 /**
- * Where a merc stands on each class, from their contract progress. Every
- * rank counts on its own: a rank is done once its contract is, whatever the
- * ranks below it. Classes with nothing done and no progress are left out.
+ * Where a merc stands on each class, from their contract progress: a rank is
+ * done once its contract is. Game servers count a rank only once the ranks
+ * below it are done, but a merc who did one early under the old rules keeps
+ * it. Classes with nothing done and no progress are left out.
  */
 export function classMasterySnapshot(
 	contracts: ReadonlyMap<string, MasteryContractState>
@@ -227,25 +228,58 @@ export function masteryRankKey(classId: string, rank: number): string {
 	return `${classId}:${rank}`;
 }
 
-/** Every rank a snapshot holds, in any order, plus Grand Mercenary. */
-export function masteryRanksHeld(snapshot: ClassMasterySnapshot): string[] {
-	const keys: string[] = [];
-	let masters = 0;
-	for (const definition of CLASS_MASTERY) {
-		const steps = masteryStepsOf(definition, snapshot[definition.id]);
-		steps.forEach((step, index) => {
-			if (step.done) {
-				keys.push(masteryRankKey(definition.id, index + 1));
-			}
-		});
-		if (steps.length > 0 && steps.every((step) => step.done)) {
-			masters += 1;
+/**
+ * The rank of a class a merc works on: the lowest one not in `held`, or 0
+ * once all five are. Ranks go in order, so only this one counts.
+ */
+export function masteryNextRank(
+	classId: string,
+	held: ReadonlySet<string>
+): number {
+	for (let rank = 1; rank <= MASTERY_RANKS.length; rank += 1) {
+		if (!held.has(masteryRankKey(classId, rank))) {
+			return rank;
 		}
 	}
-	if (masters === CLASS_MASTERY.length) {
-		keys.push(GRAND_MASTERY_KEY);
+	return 0;
+}
+
+/**
+ * The ranks to strike now, given the ranks already `held`: for each class,
+ * its next rank when that rank's contract is done. At most one rank per
+ * class, so two ranks of a class never come at once; a contract done above
+ * the next rank waits until the ranks below it are held. Grand Mercenary
+ * comes on the call after the last Rank V.
+ */
+export function masteryRanksDue(
+	snapshot: ClassMasterySnapshot,
+	held: ReadonlySet<string>
+): string[] {
+	const due: string[] = [];
+	let masters = 0;
+	for (const definition of CLASS_MASTERY) {
+		const next = masteryNextRank(definition.id, held);
+		if (next === 0) {
+			masters += 1;
+			continue;
+		}
+		const steps = masteryStepsOf(definition, snapshot[definition.id]);
+		if (steps[next - 1]?.done) {
+			due.push(masteryRankKey(definition.id, next));
+		}
 	}
-	return keys;
+	if (masters === CLASS_MASTERY.length && !held.has(GRAND_MASTERY_KEY)) {
+		due.push(GRAND_MASTERY_KEY);
+	}
+	return due;
+}
+
+/**
+ * The index of the rank that counts now: the lowest one not done, or -1 when
+ * all are. A rank above it that is not done is locked.
+ */
+export function masteryOpenIndex(steps: readonly MasteryStepState[]): number {
+	return steps.findIndex((step) => !step.done);
 }
 
 /** What a game server is told about a new rank, so it can pay and announce. */

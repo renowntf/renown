@@ -100,6 +100,10 @@ stock bool IsRenownChatTarget(int client)
 }
 
 #if defined RENOWN_TESTS
+// Test builds only: a unit test names a merc slot here to have its chat
+// lines echoed with no bot in the slot.
+int g_RenownChatEchoSlot = 0;
+
 // Test builds only: every chat line also goes to the server console as
 // "[RENOWN CHAT] ...", colours shown as {#RRGGBB} and {default}, so a
 // self-test played by bot mercs keeps a record of what players would see.
@@ -132,7 +136,7 @@ stock void RenownChatEcho(const char[] line)
 stock void RenownChat(int client, const char[] format, any ...)
 {
 #if defined RENOWN_TESTS
-    if (client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client))
+    if (client >= 1 && client <= MaxClients && (client == g_RenownChatEchoSlot || (IsClientInGame(client) && IsFakeClient(client))))
     {
         char preparedEcho[RENOWN_CHAT_LENGTH], textEcho[RENOWN_CHAT_LENGTH];
         RenownChatPrepareFormat(format, preparedEcho, sizeof(preparedEcho), true);

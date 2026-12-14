@@ -316,17 +316,44 @@ const NAMEPLATES: [
 	],
 ];
 
-export const nameplates: CosmeticItem[] = NAMEPLATES.map(
-	([name, effect, blurb, source, quality]) => ({
-		blurb,
-		id: `nameplate-${kebab(name)}`,
-		kind: "nameplate",
-		name,
-		quality,
-		source,
-		...(effect ? { effect } : {}),
-	})
-);
+// Class mastery's final rewards (game-data cosmetics/card.ts).
+const MASTERY_PLATES: [NameplateId, string, string][] = [
+	["scout-master", "Scout Master Plate", "Scout mastery, Rank V"],
+	["soldier-master", "Soldier Master Plate", "Soldier mastery, Rank V"],
+	["pyro-master", "Pyro Master Plate", "Pyro mastery, Rank V"],
+	["demoman-master", "Demoman Master Plate", "Demoman mastery, Rank V"],
+	["heavy-master", "Heavy Master Plate", "Heavy mastery, Rank V"],
+	["engineer-master", "Engineer Master Plate", "Engineer mastery, Rank V"],
+	["medic-master", "Medic Master Plate", "Medic mastery, Rank V"],
+	["sniper-master", "Sniper Master Plate", "Sniper mastery, Rank V"],
+	["spy-master", "Spy Master Plate", "Spy mastery, Rank V"],
+	["grand-mercenary", "Grand Mercenary Plate", "Master all nine classes"],
+];
+
+export const nameplates: CosmeticItem[] = [
+	...NAMEPLATES.map(
+		([name, effect, blurb, source, quality]): CosmeticItem => ({
+			blurb,
+			id: `nameplate-${kebab(name)}`,
+			kind: "nameplate",
+			name,
+			quality,
+			source,
+			...(effect ? { effect } : {}),
+		})
+	),
+	...MASTERY_PLATES.map(
+		([effect, name, how]): CosmeticItem => ({
+			blurb: "Class mastery's final reward, with the title.",
+			effect,
+			id: `nameplate-${effect}`,
+			kind: "nameplate",
+			name,
+			quality: "unique",
+			source: earned(how),
+		})
+	),
+];
 
 // Banners -------------------------------------------------------------------
 

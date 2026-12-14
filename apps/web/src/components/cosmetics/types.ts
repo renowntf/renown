@@ -93,6 +93,17 @@ export const NAMEPLATE_IDS = [
 	"red-dossier",
 	"gravel",
 	"saxxy",
+	// Class mastery's final rewards (game-data cosmetics/card.ts).
+	"scout-master",
+	"soldier-master",
+	"pyro-master",
+	"demoman-master",
+	"heavy-master",
+	"engineer-master",
+	"medic-master",
+	"sniper-master",
+	"spy-master",
+	"grand-mercenary",
 ] as const;
 export type NameplateId = (typeof NAMEPLATE_IDS)[number];
 

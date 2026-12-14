@@ -142,7 +142,7 @@ describe("the ConTracker's folders", () => {
 		}
 	});
 
-	test("a visitor sees no progress anywhere, and every rank open", () => {
+	test("a visitor sees no progress anywhere, and only Rank I open", () => {
 		const root = folders.folderTree(merc(), false, { done: 0, total: 8 });
 		const all = walk(root).flatMap(({ folder }) => folder.contracts);
 		expect(all.filter((contract) => contract.done)).toEqual([]);
@@ -150,16 +150,16 @@ describe("the ConTracker's folders", () => {
 		const scout = folders.folderAt(root, ["classes", "scout"]);
 		expect(scout?.contracts.map((contract) => contract.locked)).toEqual([
 			false,
-			false,
-			false,
-			false,
-			false,
+			true,
+			true,
+			true,
+			true,
 		]);
 		expect(folders.folderCount(root).completed).toBe(0);
-		expect(folders.folderCount(root).locked).toBe(0);
+		expect(folders.folderCount(root).locked).toBe(CLASS_MASTERY.length * 4);
 	});
 
-	test("a class's ranks all count at once", () => {
+	test("a class's ranks go in order", () => {
 		const root = folders.folderTree(merc(), true, POSTED);
 		const classes = folders.folderAt(root, ["classes"]);
 		expect(classes?.folders.map((folder) => folder.name)).toEqual(
@@ -173,25 +173,25 @@ describe("the ConTracker's folders", () => {
 			false,
 			false,
 		]);
-		// Every rank counts at once: none is locked behind the one before it.
+		// Ranks above the lowest one not done wait behind a padlock.
 		expect(scout?.contracts.map((contract) => contract.locked)).toEqual([
 			false,
 			false,
 			false,
-			false,
-			false,
+			true,
+			true,
 		]);
 		expect(scout && folders.folderCount(scout)).toEqual({
 			available: 3,
 			completed: 2,
-			locked: 0,
+			locked: 2,
 			total: 5,
 		});
 		const fresh = folders.folderAt(root, ["classes", "medic"]);
 		expect(fresh && folders.folderCount(fresh)).toEqual({
 			available: 5,
 			completed: 0,
-			locked: 0,
+			locked: 4,
 			total: 5,
 		});
 		expect(classes && folders.folderCount(classes).available).toBe(

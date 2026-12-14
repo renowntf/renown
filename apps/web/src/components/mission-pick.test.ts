@@ -14,6 +14,7 @@ import {
 	pickGroups,
 	picksLeftOut,
 	queueMark,
+	stampClick,
 	togglePicks,
 } from "./mission-pick";
 
@@ -109,5 +110,36 @@ describe("Queue marks on the stamps", () => {
 		expect(
 			marks({ entryIds: ["missions:mvm_example_a.pop"], pick: "uncompleted" })
 		).toEqual(["ticked", null, null]);
+	});
+});
+
+describe("a stamp click", () => {
+	const A = "missions:mvm_example_a.pop";
+	const B = "missions:mvm_example_b.pop";
+	const open = { available: [A, B], ids: [A], locked: false };
+
+	test("flips a usable tick and never only chooses", () => {
+		expect(stampClick(B, open)).toEqual({ kind: "tick", on: true });
+		expect(stampClick(A, open)).toEqual({ kind: "tick", on: false });
+	});
+
+	test("locked, too small for the party or without a queue, it shows the mission", () => {
+		expect(stampClick(B, { ...open, locked: true })).toEqual({ kind: "view" });
+		expect(stampClick(B, { ...open, available: [A] })).toEqual({
+			kind: "view",
+		});
+		expect(stampClick(B, null)).toEqual({ kind: "view" });
+	});
+
+	test("at the most one queue can name, a tick adds nothing", () => {
+		const full = Array.from({ length: QUEUE_MAX_ENTRIES }, (_, i) => `x${i}`);
+		const available = [...full, B];
+		expect(stampClick(B, { available, ids: full, locked: false })).toEqual({
+			kind: "tick",
+			on: true,
+		});
+		const next = togglePicks(full, available, [B], true);
+		expect(next).toEqual(full);
+		expect(picksLeftOut(next, available, [B])).toBe(1);
 	});
 });
