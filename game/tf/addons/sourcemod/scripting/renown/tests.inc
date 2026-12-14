@@ -242,6 +242,7 @@ void RunRenownTests()
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell equip", RenownTest_SpellEquip);
     RunRenownTestSuite("spell modifiers", RenownTest_SpellModifiers);
+    RunRenownTestSuite("spell respawn", RenownTest_SpellRespawn);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);
