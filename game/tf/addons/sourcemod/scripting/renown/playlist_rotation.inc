@@ -204,6 +204,12 @@ public Action Timer_RenownPlaylistChangeLevel(Handle timer, any serial)
 
 public Action Timer_RenownPlaylistTick(Handle timer)
 {
+    if (IsRenownAotServerType())
+    {
+        // Attack on Teufort asks for orders on its own route (server_pool.inc).
+        TickRenownAotPool();
+        return Plugin_Continue;
+    }
     if (GetConfiguredRenownPlaylist() < 0 || g_PlaylistRotationStage != Rotation_Idle)
     {
         return Plugin_Continue;

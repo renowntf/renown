@@ -234,6 +234,8 @@ void RunRenownTests()
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in server_identity.inc: browser tags and game name.
     RunRenownTestSuite("server browser identity", RenownTest_ServerIdentity);
+    // Defined in server_pool.inc: Attack on Teufort in the pool.
+    RunRenownTestSuite("server pool", RenownTest_ServerPool);
     // Defined in spells.inc and spellshop.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);

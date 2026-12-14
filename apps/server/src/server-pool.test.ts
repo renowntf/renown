@@ -211,3 +211,64 @@ describe("walk-in coverage", () => {
 		expect([...first].sort()).toEqual([...second].sort());
 	});
 });
+
+describe("three servers: Missions, Expeditions and AOT", () => {
+	test("each on its own type, nothing moves", () => {
+		const moves = walkInMoves(
+			pool([
+				server("missions-01", "missions"),
+				server("expeditions-01", "expeditions"),
+				server("aot-01", "aot"),
+			]),
+			NOW
+		);
+		expect(moves.size).toBe(0);
+	});
+
+	test("the queue takes the AOT server; AOT waits until a server is free", () => {
+		// Missions is full, so the queue ordered the empty AOT server to
+		// Missions. Expeditions is the last of its walk-in type.
+		const aot = server("aot-01", "aot");
+		const heartbeats = [
+			server("missions-01", "missions", { players: 6, runInProgress: true }),
+			server("expeditions-01", "expeditions"),
+			aot,
+		];
+		const switching = pool(heartbeats, { orders: [order("aot-01")] });
+		expect(servingType(aot, order("aot-01"))).toBe("missions");
+		expect(walkInMoves(switching, NOW).size).toBe(0);
+		// The party plays on the old AOT server; the first Missions run ends
+		// and that server empties: it goes to AOT.
+		const later = pool([
+			server("missions-01", "missions"),
+			server("expeditions-01", "expeditions"),
+			server("aot-01", "missions", { players: 4, runInProgress: true }),
+		]);
+		expect([...walkInMoves(later, NOW)]).toEqual([["missions-01", "aot"]]);
+	});
+
+	test("the Expeditions server taken for Missions comes back the same way", () => {
+		const moves = walkInMoves(
+			pool([
+				server("missions-01", "missions"),
+				server("expeditions-01", "missions", { players: 3 }),
+				server("aot-01", "aot"),
+			]),
+			NOW,
+			{ serverId: "missions-01", type: "missions" }
+		);
+		expect([...moves]).toEqual([["missions-01", "expeditions"]]);
+	});
+
+	test("an AOT server that says nothing of its type stays off the pool", () => {
+		const older = server("aot-01", "aot", { serverType: null, slots: null });
+		expect(serverTypeOf(older)).toBeNull();
+		const moves = walkInMoves(
+			pool([server("missions-01", "missions"), older]),
+			NOW
+		);
+		// Neither walk-in type has a server in the pool. Expeditions comes
+		// first, so the one free server goes there and AOT waits.
+		expect([...moves]).toEqual([["missions-01", "expeditions"]]);
+	});
+});

@@ -14,9 +14,12 @@
 //     plugins' (bwree). A Renown mode tag that no longer fits is taken out.
 //   - Game column: "Renown | <playlist or mode>", from SDKHooks'
 //     OnGetGameDescription, the engine's own game name call.
+//   - Name (hostname), with renown_region set: "Renown | <playlist or
+//     mode> | <region>", so a server the pool switched to another type shows
+//     it. With renown_region empty the cfg's hostname stays.
 // RenownServerIdentity_Apply runs after the configs and on every mode change
 // (ApplyRenownExtras), and again the next frame whenever sv_tags,
-// renown_playlist or renown_mode change, so a later cfg or plugin cannot
+// renown_playlist, renown_mode or renown_region change, so a later cfg or plugin cannot
 // leave the tags wrong. Server cvars and an engine hook only: nothing here
 // touches a client.
 
@@ -32,15 +35,22 @@
 char g_RenownIdentityModeTags[][] = { "mvm", "aot", "missions", "expedition", "gauntlet", "blitz", "elite", "raid", "escort", "invasion" };
 
 ConVar g_CvarRenownIdentityTags;
+ConVar g_CvarRenownRegion;
 bool g_RenownIdentityQueued;
 bool g_RenownIdentityRetrying;
 bool g_RenownIdentityFightLogged;
 float g_RenownIdentityWindowStart;
 int g_RenownIdentitySets;
 
-// The tags and the game name for what runs now.
+void CreateRenownIdentityConVars()
+{
+    g_CvarRenownRegion = CreateConVar("renown_region", "", "Where this server runs, for its name in the server browser: Renown | <playlist> | <region>. Empty leaves hostname to the cfg", FCVAR_NOTIFY);
+}
+
+// The tags, the name and the game name for what runs now.
 void RenownServerIdentity_Apply()
 {
+    ApplyRenownIdentityHostname();
     if (g_CvarRenownIdentityTags == null)
     {
         g_CvarRenownIdentityTags = FindConVar("sv_tags");
@@ -51,9 +61,13 @@ void RenownServerIdentity_Apply()
         g_CvarRenownIdentityTags.AddChangeHook(OnRenownIdentityCvarChanged);
         g_CvarPlaylist.AddChangeHook(OnRenownIdentityCvarChanged);
         g_CvarMode.AddChangeHook(OnRenownIdentityCvarChanged);
+        if (g_CvarRenownRegion != null)
+        {
+            g_CvarRenownRegion.AddChangeHook(OnRenownIdentityCvarChanged);
+        }
     }
     char wanted[RENOWN_IDENTITY_TAGS_MAX];
-    GetRenownIdentityWantedTags(g_Mode, IsMvMMap(), IsRenownGauntletRun(), GetConfiguredRenownPlaylist(), wanted, sizeof(wanted));
+    GetRenownIdentityWantedTags(GetRenownIdentityMode(), IsMvMMap(), IsRenownGauntletRun(), GetConfiguredRenownPlaylist(), wanted, sizeof(wanted));
     char current[512];
     g_CvarRenownIdentityTags.GetString(current, sizeof(current));
     char tags[RENOWN_IDENTITY_TAGS_MAX];
@@ -112,9 +126,53 @@ public Action Timer_RenownIdentityRetry(Handle timer)
 public Action OnGetGameDescription(char gameDesc[64])
 {
     char label[32];
-    GetRenownIdentityLabel(g_Mode, IsRenownGauntletRun(), GetConfiguredRenownPlaylist(), label, sizeof(label));
+    GetRenownIdentityLabel(GetRenownIdentityMode(), IsRenownGauntletRun(), GetConfiguredRenownPlaylist(), label, sizeof(label));
     FormatEx(gameDesc, sizeof(gameDesc), "Renown | %s", label);
     return Plugin_Changed;
+}
+
+// The mode the browser shows: Attack on Teufort as soon as the pool switches
+// the server to it, before the map change makes it the mode.
+RenownMode GetRenownIdentityMode()
+{
+    return IsRenownAotServerType() ? Mode_Aot : g_Mode;
+}
+
+// Whether Renown names the server (renown_region set).
+bool RenownIdentityNamesServer()
+{
+    if (g_CvarRenownRegion == null)
+    {
+        return false;
+    }
+    char region[64];
+    g_CvarRenownRegion.GetString(region, sizeof(region));
+    TrimString(region);
+    return region[0] != '\0';
+}
+
+void FormatRenownIdentityHostname(const char[] label, const char[] region, char[] hostname, int maxlen)
+{
+    FormatEx(hostname, maxlen, "Renown | %s | %s", label, region);
+}
+
+void ApplyRenownIdentityHostname()
+{
+    ConVar cvar = FindConVar("hostname");
+    if (cvar == null || !RenownIdentityNamesServer())
+    {
+        return;
+    }
+    char region[64], label[32], hostname[128], current[128];
+    g_CvarRenownRegion.GetString(region, sizeof(region));
+    TrimString(region);
+    GetRenownIdentityLabel(GetRenownIdentityMode(), IsRenownGauntletRun(), GetConfiguredRenownPlaylist(), label, sizeof(label));
+    FormatRenownIdentityHostname(label, region, hostname, sizeof(hostname));
+    cvar.GetString(current, sizeof(current));
+    if (!StrEqual(current, hostname))
+    {
+        cvar.SetString(hostname);
+    }
 }
 
 // The playlist's name; with no playlist, the mode's.
@@ -317,5 +375,12 @@ public void RenownTest_ServerIdentity()
     AssertTrue("game name: Attack on Teufort without a playlist", StrEqual(label, "Attack on Teufort"));
     GetRenownIdentityLabel(Mode_Rift, false, FindRenownPlaylist("elite"), label, sizeof(label));
     AssertTrue("game name: the playlist's, Elite Ops", StrEqual(label, "Elite Ops"));
+
+    char hostname[128];
+    FormatRenownIdentityHostname(label, "Singapore", hostname, sizeof(hostname));
+    AssertTrue("name: Renown, the playlist, the region", StrEqual(hostname, "Renown | Elite Ops | Singapore"));
+    GetRenownIdentityLabel(Mode_Aot, false, -1, label, sizeof(label));
+    FormatRenownIdentityHostname(label, "Singapore", hostname, sizeof(hostname));
+    AssertTrue("name: Attack on Teufort in the pool", StrEqual(hostname, "Renown | Attack on Teufort | Singapore"));
 }
 #endif

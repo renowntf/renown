@@ -80,7 +80,11 @@ void ApplyRenownExpeditionPublic()
         CopyRenownCvar("sv_password", g_ExpPasswordBefore, sizeof(g_ExpPasswordBefore));
         g_ExpPublicSaved = true;
     }
-    SetRenownCvarString("hostname", "Renown");
+    // With renown_region set the name is server_identity.inc's.
+    if (!RenownIdentityNamesServer())
+    {
+        SetRenownCvarString("hostname", "Renown");
+    }
     SetRenownCvarString("sv_password", "");
 }
 
@@ -90,7 +94,10 @@ void RestoreRenownExpeditionPublic()
     {
         return;
     }
-    SetRenownCvarString("hostname", g_ExpHostnameBefore);
+    if (!RenownIdentityNamesServer())
+    {
+        SetRenownCvarString("hostname", g_ExpHostnameBefore);
+    }
     SetRenownCvarString("sv_password", g_ExpPasswordBefore);
     g_ExpPublicSaved = false;
 }

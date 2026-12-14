@@ -152,6 +152,14 @@ void SyncRenownServerHeartbeat()
     {
         payload.SetString("playlistId", playlistId);
     }
+    else if (IsRenownAotServerType())
+    {
+        // Attack on Teufort in the pool: the queue may move it (server_pool.inc).
+        payload.SetString("serverType", "aot");
+    }
+    // The player slots it launched with: the API never moves a server to a
+    // type that needs more.
+    payload.SetInt("slots", MaxClients);
     AddRenownCrewHeld(payload);
     // In a run or not, its wave and the seats the queue may fill (shorthanded.inc).
     AddRenownRunFields(payload);

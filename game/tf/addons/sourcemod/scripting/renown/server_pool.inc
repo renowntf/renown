@@ -1,0 +1,323 @@
+#if defined _RENOWN_SERVER_POOL_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SERVER_POOL_INCLUDED
+
+// One pool: every Renown server can run every server type, a playlist or
+// Attack on Teufort (renown_playlist "aot"), and the API says which while
+// the server is empty (docs/internal/lobby-and-queue.md, "One pool"). The
+// API answers switchPlaylist: a playlist id, or "aot".
+//   - A playlist server asks on its playlist route (playlist_rotation.inc).
+//   - An AOT server asks GET /api/renown/playlists/aot/server on the same
+//     15 second tick while nobody is on it, with its server id and sync token.
+//   - Into AOT: renown_playlist "aot" until restart (like sm_renown_playlist),
+//     then the next map of renown_aot_maps. On AOT an MvM map moves on to an
+//     AOT map, the next map is the next AOT map, and the change-level votes
+//     are on. Out of AOT they go back to what they were.
+// A switch happens only with no human on the server.
+// Included from playlist.inc.
+
+#define RENOWN_AOT_MAP_LIST_LENGTH 256
+#define RENOWN_AOT_MAX_MAPS 16
+
+ConVar g_CvarAotMaps;
+// The change-level votes AOT turns on, and their values before; -1 when
+// Renown did not change them.
+char g_RenownAotVoteCvars[][] = { "sv_vote_issue_changelevel_allowed", "sv_vote_issue_nextlevel_allowed" };
+int g_RenownAotVoteSaved[2] = { -1, -1 };
+
+void CreateRenownServerPoolConVars()
+{
+    g_CvarAotMaps = CreateConVar("renown_aot_maps", "ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward", "Maps a server plays as Attack on Teufort (renown_playlist aot), in order, comma separated", FCVAR_NOTIFY);
+}
+
+// Whether this server runs Attack on Teufort in the pool. An admin's or the
+// queue's switch counts before the config files put theirs back.
+bool IsRenownAotServerType()
+{
+    char id[32];
+    if (g_PlaylistAdminOverrideSet)
+    {
+        strcopy(id, sizeof(id), g_PlaylistAdminOverride);
+    }
+    else if (g_CvarPlaylist != null)
+    {
+        g_CvarPlaylist.GetString(id, sizeof(id));
+    }
+    TrimString(id);
+    return StrEqual(id, RENOWN_AOT_TYPE, false);
+}
+
+// The AOT map after current in list (comma separated), from the start when
+// current is not in it. installed: skip maps this server does not have.
+bool NextRenownAotMap(const char[] list, const char[] current, bool installed, char[] map, int maxlen)
+{
+    char maps[RENOWN_AOT_MAX_MAPS][PLATFORM_MAX_PATH];
+    int count = list[0] == '\0' ? 0 : ExplodeString(list, ",", maps, sizeof(maps), sizeof(maps[]));
+    int at = -1;
+    for (int index = 0; index < count; index++)
+    {
+        TrimString(maps[index]);
+        if (at == -1 && StrEqual(maps[index], current, false))
+        {
+            at = index;
+        }
+    }
+    char found[PLATFORM_MAX_PATH];
+    for (int step = 1; step <= count; step++)
+    {
+        int index = (at + step) % count;
+        if (maps[index][0] == '\0' || !IsRenownSafeMapName(maps[index]))
+        {
+            continue;
+        }
+        if (installed && FindMap(maps[index], found, sizeof(found)) == FindMap_NotFound)
+        {
+            continue;
+        }
+        strcopy(map, maxlen, maps[index]);
+        return true;
+    }
+    map[0] = '\0';
+    return false;
+}
+
+bool PickRenownAotMap(char[] map, int maxlen)
+{
+    char list[RENOWN_AOT_MAP_LIST_LENGTH];
+    g_CvarAotMaps.GetString(list, sizeof(list));
+    return NextRenownAotMap(list, g_CurrentMap, true, map, maxlen);
+}
+
+void ScheduleRenownAotMap(const char[] map)
+{
+    DataPack pack = new DataPack();
+    pack.WriteCell(g_PlaylistSerial);
+    pack.WriteString(map);
+    CreateTimer(RENOWN_PLAYLIST_ADMIN_DELAY, Timer_RenownAotChangeLevel, pack, TIMER_FLAG_NO_MAPCHANGE | TIMER_DATA_HNDL_CLOSE);
+}
+
+public Action Timer_RenownAotChangeLevel(Handle timer, DataPack pack)
+{
+    pack.Reset();
+    int serial = pack.ReadCell();
+    char map[PLATFORM_MAX_PATH];
+    pack.ReadString(map, sizeof(map));
+    // A later switch (or a new map) drops this one.
+    if (serial == g_PlaylistSerial && IsRenownAotServerType())
+    {
+        ForceChangeLevel(map, "Renown: Attack on Teufort");
+    }
+    return Plugin_Stop;
+}
+
+// Into Attack on Teufort, onto the next AOT map. False when it already runs
+// AOT or no AOT map is installed.
+bool SwitchRenownServerToAot(const char[] by)
+{
+    if (IsRenownAotServerType())
+    {
+        return false;
+    }
+    char map[PLATFORM_MAX_PATH];
+    if (!PickRenownAotMap(map, sizeof(map)))
+    {
+        LogError("Renown: no map of renown_aot_maps is installed, so this server stays on %s instead of Attack on Teufort", g_CurrentMap);
+        return false;
+    }
+    SetRenownPlaylistOverride(RENOWN_AOT_TYPE);
+    LogMessage("Renown %s moved this empty server to Attack on Teufort on %s", by, map);
+    RenownChatAll("Playlist now {value}Attack on Teufort{reset}, new map in %d s", RoundToNearest(RENOWN_PLAYLIST_ADMIN_DELAY));
+    ScheduleRenownAotMap(map);
+    return true;
+}
+
+// The API's switchPlaylist: a playlist, or Attack on Teufort.
+bool SwitchRenownServerType(const char[] id)
+{
+    if (StrEqual(id, RENOWN_AOT_TYPE, false))
+    {
+        return SwitchRenownServerToAot("the queue");
+    }
+    return SwitchRenownPlaylistForQueue(id);
+}
+
+void CommandRenownPlaylistAot(int client)
+{
+    if (IsRenownAotServerType())
+    {
+        RenownReply(client, "This server already runs {value}Attack on Teufort{reset}");
+        return;
+    }
+    if (!SwitchRenownServerToAot("an admin"))
+    {
+        RenownReply(client, "{error}No Attack on Teufort map is installed{reset} (renown_aot_maps)");
+        return;
+    }
+    LogAction(client, -1, "\"%L\" set the Renown playlist to aot", client);
+    RenownReply(client, "Playlist set to {value}Attack on Teufort{reset}, changing map");
+}
+
+// After the configs: AOT's maps and votes, or the votes put back.
+void RenownServerPoolConfigsExecuted()
+{
+    bool aot = IsRenownAotServerType();
+    ApplyRenownAotVotes(aot);
+    if (!aot)
+    {
+        return;
+    }
+    char map[PLATFORM_MAX_PATH];
+    if (!PickRenownAotMap(map, sizeof(map)))
+    {
+        return;
+    }
+    if (IsMvMMap())
+    {
+        // AOT runs on normal maps: on to one.
+        LogMessage("Renown: Attack on Teufort does not run on %s, changing to %s", g_CurrentMap, map);
+        ScheduleRenownAotMap(map);
+        return;
+    }
+    SetNextMap(map);
+}
+
+void ApplyRenownAotVotes(bool aot)
+{
+    for (int index = 0; index < sizeof(g_RenownAotVoteCvars); index++)
+    {
+        ConVar cvar = FindConVar(g_RenownAotVoteCvars[index]);
+        if (cvar == null)
+        {
+            continue;
+        }
+        if (aot)
+        {
+            if (g_RenownAotVoteSaved[index] == -1)
+            {
+                g_RenownAotVoteSaved[index] = cvar.IntValue;
+            }
+            cvar.IntValue = 1;
+        }
+        else if (g_RenownAotVoteSaved[index] != -1)
+        {
+            cvar.IntValue = g_RenownAotVoteSaved[index];
+            g_RenownAotVoteSaved[index] = -1;
+        }
+    }
+}
+
+// Every playlist tick on AOT: an empty server asks whether to switch.
+void TickRenownAotPool()
+{
+    if (CountRenownPlaylistHumans() == 0 && CanRenownPlaylistTakeOrders())
+    {
+        RequestRenownAotPoolState();
+    }
+}
+
+void RequestRenownAotPoolState()
+{
+#if defined _ripext_included_
+    if (GetExtensionFileStatus("rip.ext") != 1)
+    {
+        return;
+    }
+    char base[256], syncUrl[384], token[256], serverId[64];
+    if (!GetRenownApiBase(base, sizeof(base)) || !GetRenownPlaylistIdentity(base, syncUrl, sizeof(syncUrl), token, sizeof(token), serverId, sizeof(serverId)))
+    {
+        return;
+    }
+    char url[384], map[PLATFORM_MAX_PATH];
+    FormatEx(url, sizeof(url), "%s/api/renown/playlists/%s/server", base, RENOWN_AOT_TYPE);
+    GetRenownPlaylistQueryMap(map, sizeof(map));
+    HTTPRequest request = NewRenownJsonRequest(url, token);
+    request.AppendQueryParam("map", "%s", map);
+    request.AppendQueryParam("serverId", "%s", serverId);
+    request.Get(OnRenownAotPoolResponse, g_PlaylistSerial);
+#endif
+}
+
+#if defined _ripext_included_
+public void OnRenownAotPoolResponse(HTTPResponse response, any serial, const char[] error)
+{
+    char contentType[96];
+    if (serial != g_PlaylistSerial || !IsRenownAotServerType() || response.Status != HTTPStatus_OK || !IsRenownJsonContent(response, contentType, sizeof(contentType)))
+    {
+        return;
+    }
+    JSONObject root = view_as<JSONObject>(response.Data);
+    char id[32];
+    if (root == null || !ReadRenownJsonString(root, "switchPlaylist", id, sizeof(id)))
+    {
+        return;
+    }
+    LowercaseRenownString(id);
+    if (FindRenownPlaylist(id) != -1 && CountRenownPlaylistHumans() == 0)
+    {
+        SwitchRenownPlaylistForQueue(id);
+    }
+}
+#endif
+
+#if defined RENOWN_TESTS
+#include <testing>
+
+public void RenownTest_ServerPool()
+{
+    char map[PLATFORM_MAX_PATH];
+    char list[] = "ctf_2fort, cp_badlands,cp_foundry";
+    AssertTrue("an AOT map after an MvM map", NextRenownAotMap(list, "mvm_decoy", false, map, sizeof(map)));
+    AssertTrue("from an MvM map: the first AOT map", StrEqual(map, "ctf_2fort"));
+    NextRenownAotMap(list, "ctf_2fort", false, map, sizeof(map));
+    AssertTrue("the next AOT map, spaces trimmed", StrEqual(map, "cp_badlands"));
+    NextRenownAotMap(list, "CP_FOUNDRY", false, map, sizeof(map));
+    AssertTrue("after the last map: the first again", StrEqual(map, "ctf_2fort"));
+    NextRenownAotMap("ctf_2fort", "ctf_2fort", false, map, sizeof(map));
+    AssertTrue("one map: that map again", StrEqual(map, "ctf_2fort"));
+    AssertFalse("no map in an empty list", NextRenownAotMap("", "ctf_2fort", false, map, sizeof(map)));
+    NextRenownAotMap("../cfg/x,pl_upward", "mvm_decoy", false, map, sizeof(map));
+    AssertTrue("an unsafe map name is skipped", StrEqual(map, "pl_upward"));
+    AssertTrue("aot is a switch the plugin takes", StrEqual(RENOWN_AOT_TYPE, "aot"));
+    AssertEq("aot is no playlist", FindRenownPlaylist(RENOWN_AOT_TYPE), -1);
+
+    // A switch by the queue or an admin sets the override (and renown_playlist,
+    // left alone here so the test server keeps its own).
+    bool overrideSet = g_PlaylistAdminOverrideSet;
+    char overrideId[sizeof(g_PlaylistAdminOverride)];
+    strcopy(overrideId, sizeof(overrideId), g_PlaylistAdminOverride);
+    g_PlaylistAdminOverrideSet = true;
+    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), RENOWN_AOT_TYPE);
+    AssertTrue("switched to aot: the server runs AOT", IsRenownAotServerType());
+    char mode[24];
+    GetRenownConfiguredMode(mode, sizeof(mode));
+    AssertTrue("on aot the profile's renown_mode gives way", StrEqual(mode, "rift"));
+    AssertTrue("on aot the browser shows AOT before the map changes", GetRenownIdentityMode() == Mode_Aot);
+    char label[32];
+    GetRenownIdentityLabel(GetRenownIdentityMode(), false, -1, label, sizeof(label));
+    AssertTrue("on aot the game name is Attack on Teufort", StrEqual(label, "Attack on Teufort"));
+    char wanted[RENOWN_IDENTITY_TAGS_MAX];
+    GetRenownIdentityWantedTags(GetRenownIdentityMode(), false, false, -1, wanted, sizeof(wanted));
+    AssertTrue("on aot the tags say aot", StrEqual(wanted, "renown,renown.tf,aot"));
+    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), "expeditions");
+    AssertFalse("switched to a playlist: no longer AOT", IsRenownAotServerType());
+    AssertTrue("off aot the browser shows the mode again", GetRenownIdentityMode() == g_Mode);
+    g_PlaylistAdminOverrideSet = overrideSet;
+    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), overrideId);
+
+    // The change-level votes: on for AOT, back to what they were after.
+    ConVar vote = FindConVar(g_RenownAotVoteCvars[0]);
+    if (vote != null && g_RenownAotVoteSaved[0] == -1)
+    {
+        int before = vote.IntValue;
+        vote.IntValue = 0;
+        ApplyRenownAotVotes(true);
+        AssertEq("on aot the change-level vote is on", vote.IntValue, 1);
+        ApplyRenownAotVotes(true);
+        ApplyRenownAotVotes(false);
+        AssertEq("off aot the vote is as it was, after two switches in", vote.IntValue, 0);
+        AssertEq("off aot nothing is left to put back", g_RenownAotVoteSaved[0], -1);
+        vote.IntValue = before;
+    }
+}
+#endif
