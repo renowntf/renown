@@ -264,6 +264,7 @@ public void OnRenownMotdTicketResponse(HTTPResponse response, any userId)
     }
     if (response.Status != HTTPStatus_Created || !IsRenownMercInServer(client))
     {
+        RenownTrace("motd_signin_failed", "client=%d purpose=%s status=%d", client, g_RenownMotdPurpose[client], response.Status);
         if (IsClientInGame(client))
         {
             ShowRenownMotdFallback(client);
@@ -275,9 +276,11 @@ public void OnRenownMotdTicketResponse(HTTPResponse response, any userId)
     if (!data.GetString("ticket", ticket, sizeof(ticket)) || !GetRenownApiBase(apiUrl, sizeof(apiUrl))
         || !FormatRenownMotdSignInUrl(apiUrl, ticket, motdUrl, sizeof(motdUrl)))
     {
+        RenownTrace("motd_signin_failed", "client=%d purpose=%s ticket_unreadable=1", client, g_RenownMotdPurpose[client]);
         ShowRenownMotdFallback(client);
         return;
     }
+    RenownTrace("motd_signin", "client=%d purpose=%s", client, g_RenownMotdPurpose[client]);
     ShowRenownMotd(client, motdUrl);
 }
 #endif

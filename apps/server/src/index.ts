@@ -124,6 +124,9 @@ import {
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
+import { registerTraceRoutes } from "./routes/trace";
+import { registerTraceAdminRoutes } from "./routes/trace-admin";
+import { registerTraceGameRoutes } from "./routes/trace-game";
 import { registerTunableRoutes } from "./routes/tunables";
 import { registerWeaponRoutes } from "./routes/weapons";
 import { ensureXpromoIndexes, registerXpromoRoutes } from "./routes/xpromo";
@@ -137,6 +140,12 @@ import { ensureShowcaseIndexes } from "./showcase-store";
 import { ensureReadIndexes } from "./store";
 import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTimerIndexes } from "./timer-indexes";
+import {
+	API_BUILD,
+	requestIdMiddleware,
+	traceDrain,
+} from "./trace/trace-drain";
+import { ensureTraceIndexes, flushTraceQueue } from "./trace/trace-store";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 
 // The Renown API. Hono routes the requests and runs the middleware. Each
@@ -145,7 +154,11 @@ import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 // that ./http turns into answers.
 
 initLogger({
-	env: { service: "renown-server" },
+	env: {
+		commitHash: API_BUILD.commit,
+		service: "renown-server",
+		version: API_BUILD.version,
+	},
 });
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
@@ -155,9 +168,13 @@ const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
 
 const app = new Hono<AppEnv>();
 
+// One request id per request, in the answer and in every log line; each
+// request's wide event is kept 30 days in the trace store
+// (trace/trace-drain.ts), so a player's report leads to it.
+app.use(requestIdMiddleware);
 app.use(
 	evlog({
-		drain: process.env.NODE_ENV === "production" ? undefined : createFsDrain(),
+		drain: process.env.NODE_ENV === "production" ? traceDrain : createFsDrain(),
 	})
 );
 app.use("*", async (c, next) => {
@@ -173,6 +190,8 @@ app.use(
 		// the site's mission and map ratings.
 		allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 		credentials: true,
+		// The site reads each answer's request id for its error reports.
+		exposeHeaders: ["x-request-id"],
 		origin: env.CORS_ORIGIN,
 	})
 );
@@ -250,6 +269,23 @@ registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);
 registerDiscordLinkRoutes(app);
 registerStatusRoutes(app);
+registerTraceRoutes(app);
+registerTraceGameRoutes(app);
+registerTraceAdminRoutes(app);
+
+// A fault no route answered: its stack goes into the request's wide event
+// (and so the trace store), and the answer names the request id.
+app.onError((error, c) => {
+	c.get("log")?.error?.(error);
+	return c.json(
+		{
+			error: "Something went wrong on our side",
+			requestId: c.req.header("x-request-id"),
+		},
+		500,
+		{ "Cache-Control": "no-store" }
+	);
+});
 
 app.post(
 	"/ai",
@@ -332,6 +368,7 @@ const STARTUP_INDEXES = [
 	ensureDiscordIndexes,
 	ensureBarIndexes,
 	ensureAccountIndexes,
+	ensureTraceIndexes,
 ] as const;
 
 /** Makes every start-up index and waits for them all. */
@@ -374,7 +411,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// close the services (the database connection with them), then exit. A
 	// deploy no longer waits for a kill, and no write is cut off half way.
 	const shutdown = () => {
-		const stop = () => runtime.dispose().finally(() => process.exit(0));
+		const stop = () =>
+			flushTraceQueue()
+				.then(() => runtime.dispose())
+				.finally(() => process.exit(0));
 		// Open event streams never finish on their own: end them first.
 		closeAllStreams();
 		server.close(stop);

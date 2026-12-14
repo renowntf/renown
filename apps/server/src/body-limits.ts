@@ -15,6 +15,26 @@ export interface BodyLimit {
 
 export const BODY_LIMITS: readonly BodyLimit[] = [
 	{
+		error: "Error report is too large",
+		maxSize: 32_768,
+		path: "/api/renown/trace/client",
+	},
+	{
+		error: "Report is too large",
+		maxSize: 32_768,
+		path: "/api/renown/reports",
+	},
+	{
+		error: "Trace batch is too large",
+		maxSize: 262_144,
+		path: "/api/renown/server-trace",
+	},
+	{
+		error: "Report is too large",
+		maxSize: 4096,
+		path: "/api/renown/server-report",
+	},
+	{
 		error: "Sync payload is too large",
 		maxSize: 1_000_000,
 		path: "/api/renown/server-sync",

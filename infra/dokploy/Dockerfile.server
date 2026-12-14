@@ -35,4 +35,5 @@ RUN bun run build
 WORKDIR /app
 ENV NODE_ENV=production
 EXPOSE 3000
-CMD ["node", "apps/server/dist/index.mjs"]
+# Source maps: stacks in the trace store name the TypeScript lines.
+CMD ["node", "--enable-source-maps", "apps/server/dist/index.mjs"]

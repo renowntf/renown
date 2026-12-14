@@ -59,8 +59,8 @@ const nextConfig: NextConfig = {
 	agentRules: false,
 	// Inlined into the code at build time (src/lib/build-id.ts).
 	env: {
-		RENOWN_BUILD_ID: BUILD_ID,
 		RENOWN_BUILD_COMMIT: process.env.RENOWN_BUILD_COMMIT,
+		RENOWN_BUILD_ID: BUILD_ID,
 		RENOWN_BUILD_VERSION: process.env.RENOWN_BUILD_VERSION,
 		RENOWN_BUILT_AT: process.env.RENOWN_BUILT_AT,
 		// "1": the kill switch, a worker that removes itself
@@ -96,6 +96,10 @@ const nextConfig: NextConfig = {
 			},
 		],
 	},
+	// A source map beside each built file, so staff read a player's error
+	// stack in the source (src/lib/trace/source-map.ts). The code is public
+	// on GitHub already.
+	productionBrowserSourceMaps: true,
 	reactCompiler: true,
 	// renown.tf/docs is the field manual's address on the main site; the
 	// manual itself runs on its own host (apps/fumadocs), as Ryu's and

@@ -466,8 +466,9 @@ void GetRenownMapName(char[] map, int maxlen)
 // mode can be proven working from the console without anyone playing:
 //   [RENOWN TRACE] wave_clear wave=3 stars=2
 // Only a test build (spcomp ... RENOWN_TESTS=1) prints them and hands them to
-// the Renown_OnTrace forward that tests/renown_aot_selftest.sp listens to; in
-// a normal build this does nothing.
+// the Renown_OnTrace forward that tests/renown_aot_selftest.sp listens to.
+// Every build hands them to trace.inc, which sends the ones staff need to
+// trace a report to renown.tf.
 #if defined RENOWN_TESTS
 GlobalForward g_RenownTraceForward;
 #endif
@@ -487,10 +488,8 @@ void RenownTrace(const char[] kind, const char[] format = "", any ...)
     Call_PushString(detail);
     Call_Finish();
 #else
-    // Nothing to do; this only keeps the compiler from warning.
-    if (kind[0] == '\0' && format[0] == '\0')
-    {
-        return;
-    }
+    char detail[256];
+    VFormat(detail, sizeof(detail), format, 3);
 #endif
+    ShipRenownTrace(kind, detail);
 }

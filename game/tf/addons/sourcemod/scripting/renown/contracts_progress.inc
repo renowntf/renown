@@ -136,6 +136,7 @@ void AddContractPoints(int client, int contract, int amount, const char[] object
     {
         return;
     }
+    TraceRenownContractStep(client, contract, amount);
     if (counted == RENOWN_POINTS_DONE)
     {
         if (StrEqual(g_ContractCadence[contract], "daily", false))
@@ -228,6 +229,7 @@ void ShowRenownSharedMessage(const char[] text)
 
 void GrantContractRewards(int client, int contract)
 {
+    RenownTrace("contract_done", "client=%d contract=%s", client, g_ContractIds[contract]);
     PlayRenownContractCompleteSound(client);
     // A Smissmas contract says what it pays in the holiday's words.
     if (IsRenownSmissmasContractId(g_ContractIds[contract]))

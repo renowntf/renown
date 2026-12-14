@@ -24,6 +24,7 @@ export const ADMIN_SECTION_IDS = {
 	rules: "admin-playlist-rules",
 	season: "admin-season",
 	servers: "admin-server-cap",
+	trace: "admin-trace",
 	workshop: "admin-community-maps",
 } as const;
 
@@ -55,6 +56,12 @@ export const ADMIN_TABS: readonly SectionTab[] = [
 		id: ids.notices,
 		label: "Notices",
 		title: "Announcements",
+	},
+	{
+		icon: <AdminGlyph name="trace" />,
+		id: ids.trace,
+		label: "Trace",
+		title: "Trace a report",
 	},
 	{
 		icon: <Glyph name="star" />,

@@ -12,6 +12,12 @@ import type { ErrorAnswer } from "./errors";
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const CHANGES = new Set(["DELETE", "PATCH", "POST", "PUT"]);
+/**
+ * Paths any page may post to: they change nothing of a player's. The
+ * browser error catcher of our other sites (aot.titan.tf, the docs) sends
+ * there; the route reads no session for another site (routes/trace.ts).
+ */
+const OPEN_PATHS = new Set(["/api/renown/trace/client"]);
 
 /**
  * True when another site's page sent this request. The portal's origin and
@@ -26,7 +32,9 @@ export function isForeignSite(c: Context): boolean {
 	if (origin === new URL(env.CORS_ORIGIN).origin) {
 		return false;
 	}
-	return !(URL.canParse(origin) && new URL(origin).host === c.req.header("host"));
+	return !(
+		URL.canParse(origin) && new URL(origin).host === c.req.header("host")
+	);
 }
 
 /**
@@ -38,6 +46,7 @@ export const ownSiteChangesOnly: MiddlewareHandler = async (c, next) => {
 	if (
 		CHANGES.has(c.req.method) &&
 		!c.req.path.startsWith("/api/auth/") &&
+		!OPEN_PATHS.has(c.req.path) &&
 		isForeignSite(c)
 	) {
 		return c.json(
