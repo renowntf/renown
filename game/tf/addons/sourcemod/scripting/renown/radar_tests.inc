@@ -69,3 +69,57 @@ public void RenownTest_RadarRules()
     AssertTrue("2% of a giant reports", HasRenownRadarHealthChanged(4000, 3900, 5000));
 }
 #endif
+
+#if defined RENOWN_TESTS
+// The objective of an Attack on Teufort map and the goals of Renown's modes
+// (radar_objective.inc, radar_goals.inc).
+public void RenownTest_RadarObjectiveRules()
+{
+    char name[16];
+    AssertFalse("the bomb has no objective word", GetRenownRadarObjectiveName(RENOWN_RADAR_OBJECTIVE_NONE, name, sizeof(name)));
+    AssertTrue("payload has one", GetRenownRadarObjectiveName(RENOWN_RADAR_OBJECTIVE_PAYLOAD, name, sizeof(name)));
+    AssertStrEq("payload is payload", name, "payload");
+    GetRenownRadarObjectiveName(RENOWN_RADAR_OBJECTIVE_INTEL, name, sizeof(name));
+    AssertStrEq("intel is intel", name, "intel");
+    GetRenownRadarObjectiveName(RENOWN_RADAR_OBJECTIVE_KOTH, name, sizeof(name));
+    AssertStrEq("a hill is koth", name, "koth");
+    GetRenownRadarObjectiveName(RENOWN_RADAR_OBJECTIVE_POINTS, name, sizeof(name));
+    AssertStrEq("control points are points", name, "points");
+
+    // A point owner.
+    GetRenownRadarOwnerName(view_as<int>(TFTeam_Blue), name, sizeof(name));
+    AssertStrEq("a BLU point", name, "blu");
+    GetRenownRadarOwnerName(view_as<int>(TFTeam_Red), name, sizeof(name));
+    AssertStrEq("a RED point", name, "red");
+    GetRenownRadarOwnerName(0, name, sizeof(name));
+    AssertStrEq("nobody's point", name, "none");
+
+    // The track: every node when it fits, else evenly apart with both ends.
+    AssertEq("a short track keeps its nodes", RenownRadarTrackIndex(5, 10, 10), 5);
+    AssertEq("a long track starts at its start", RenownRadarTrackIndex(0, RENOWN_RADAR_TRACK_SPOTS, 200), 0);
+    AssertEq("a long track ends at its end", RenownRadarTrackIndex(RENOWN_RADAR_TRACK_SPOTS - 1, RENOWN_RADAR_TRACK_SPOTS, 200), 199);
+    AssertTrue("a long track is thinned in order", RenownRadarTrackIndex(10, RENOWN_RADAR_TRACK_SPOTS, 200) < RenownRadarTrackIndex(11, RENOWN_RADAR_TRACK_SPOTS, 200));
+
+    // Progress in thousandths, and when it is worth a report.
+    AssertEq("half the track", RenownRadarFractionPermille(0.5), 500);
+    AssertEq("never below the start", RenownRadarFractionPermille(-0.2), 0);
+    AssertEq("never past the end", RenownRadarFractionPermille(1.4), 1000);
+    AssertFalse("half a hundredth is quiet", HasRenownRadarProgressChanged(400, 405));
+    AssertTrue("a hundredth reports", HasRenownRadarProgressChanged(400, 410));
+    AssertTrue("leaving the start reports", HasRenownRadarProgressChanged(0, 1));
+    AssertTrue("reaching the end reports", HasRenownRadarProgressChanged(995, 1000));
+
+    // The goals' words match game-data RADAR_GOAL_KINDS.
+    GetRenownRadarGoalName(RENOWN_RADAR_GOAL_CIVILIAN, name, sizeof(name));
+    AssertStrEq("the Civilian", name, "civilian");
+    GetRenownRadarGoalName(RENOWN_RADAR_GOAL_COURIER, name, sizeof(name));
+    AssertStrEq("the Courier", name, "courier");
+    GetRenownRadarGoalName(RENOWN_RADAR_GOAL_DROP, name, sizeof(name));
+    AssertStrEq("the drop point", name, "drop");
+    GetRenownRadarGoalName(RENOWN_RADAR_GOAL_EXTRACT, name, sizeof(name));
+    AssertStrEq("the Teleporter", name, "extract");
+    GetRenownRadarGoalName(RENOWN_RADAR_GOAL_RAID, name, sizeof(name));
+    AssertStrEq("the raid point", name, "raid");
+    AssertFalse("no other goal", GetRenownRadarGoalName(99, name, sizeof(name)));
+}
+#endif

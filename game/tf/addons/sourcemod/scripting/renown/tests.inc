@@ -117,6 +117,8 @@ void InitRenownTests()
     CreateTimer(1.0, Timer_RenownTestMercs, 0, TIMER_REPEAT);
     // The queue the self-test plays (queue_ready_tests.inc).
     InitRenownQueueReadyTests();
+    // The live radar's objective on a real map (radar_live_tests.inc).
+    InitRenownRadarLiveTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change
@@ -290,6 +292,7 @@ void RunRenownTests()
     RunRenownTestSuite("class mastery ranks go in order", RenownTest_ClassMasteryOrder);
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
+    RunRenownTestSuite("live radar objective rules", RenownTest_RadarObjectiveRules);
     // Defined in levels.inc.
     RunRenownTestSuite("levels and season overtime", RenownTest_Levels);
     RunRenownTestSuite("season name", RenownTest_SeasonName);
@@ -427,3 +430,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/contracts_share_tests.inc"
 
 #include "renown/class_mastery_tests.inc"
+
+#include "renown/radar_live_tests.inc"
