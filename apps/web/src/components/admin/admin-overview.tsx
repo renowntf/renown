@@ -17,10 +17,17 @@ import { useLiveCounts } from "@/components/chat/use-live-counts";
 import { adminRead, formatWhen } from "./admin-api";
 
 function Tile({
+	alert = false,
 	href,
 	label,
 	value,
-}: Readonly<{ href?: "/admin/moderation"; label: string; value: number }>) {
+}: Readonly<{
+	/** The number means work for staff: the tile is red. */
+	alert?: boolean;
+	href?: "/admin/moderation";
+	label: string;
+	value: number;
+}>) {
 	const body = (
 		<>
 			<b>{value}</b>
@@ -28,7 +35,11 @@ function Tile({
 		</>
 	);
 	return href ? (
-		<Link className="rn-staff__tile rn-staff__tile--link" href={href}>
+		<Link
+			className="rn-staff__tile rn-staff__tile--link"
+			data-alert={alert}
+			href={href}
+		>
 			{body}
 		</Link>
 	) : (
@@ -45,7 +56,6 @@ function LiveServers() {
 		<section className="rn-panel admin-section" data-testid="admin-live">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Live</p>
 					<h2>Servers and players now</h2>
 				</div>
 				<span>{formatWhen(counts.at)}</span>
@@ -108,12 +118,12 @@ function StaffQueue() {
 			<section className="rn-panel admin-section" data-testid="admin-waiting">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Moderation</p>
 						<h2>Waiting for staff</h2>
 					</div>
 				</div>
 				<div className="rn-staff__tiles">
 					<Tile
+						alert={reports > 0}
 						href="/admin/moderation"
 						label="Open chat reports"
 						value={reports}
@@ -124,7 +134,6 @@ function StaffQueue() {
 			<section className="rn-panel admin-section" data-testid="admin-actions">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Staff log</p>
 						<h2>Recent staff actions</h2>
 					</div>
 				</div>

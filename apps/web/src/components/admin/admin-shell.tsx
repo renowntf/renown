@@ -20,10 +20,9 @@ import { SystemMenuButton } from "@/components/shell/system-menu-button";
 import { authClient } from "@/lib/auth-client";
 
 import { type AdminPage, groupsFor, pageAt } from "./admin-pages";
+import { RoleTag } from "./admin-staff-context";
 
 import "../../styles/admin-portal.css";
-
-const ROLE_LABEL = { admin: "Admin", mod: "Mod" } as const;
 
 function SideNav({
 	current,
@@ -33,7 +32,8 @@ function SideNav({
 		<nav aria-label="Admin" className="rn-staff__nav">
 			{groupsFor(me).map((group) => (
 				<section className="rn-staff__group" key={group.area}>
-					<h2>{group.label}</h2>
+					{/* A group of one page is its own heading. */}
+					{group.pages.length > 1 ? <h2>{group.label}</h2> : null}
 					<ul>
 						{group.pages.map((page) => (
 							<li key={page.id}>
@@ -82,7 +82,7 @@ export function AdminShell({
 					tradesWaiting={0}
 				/>
 				<span className="rn-staff__who" data-testid="admin-who">
-					<span className="rn-tag">{ROLE_LABEL[me.role]}</span>
+					<RoleTag role={me.role} />
 					<b>{me.name || "Staff"}</b>
 				</span>
 				<SystemMenuButton onOpen={() => setMenuOpen(true)} />

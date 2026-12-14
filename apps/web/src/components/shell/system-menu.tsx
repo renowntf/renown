@@ -138,7 +138,11 @@ export function SystemMenu({
 					Report a problem
 				</a>
 				{onSignOut && staff ? (
-					<a className="rn-btn" data-testid="menu-admin" href="/admin">
+					<a
+						className="rn-btn rn-btn--blu"
+						data-testid="menu-admin"
+						href="/admin"
+					>
 						Admin
 					</a>
 				) : null}

@@ -35,20 +35,7 @@
 	gap: 4px;
 	padding: 10px 12px;
 	background: rgba(0, 0, 0, 0.22);
-	border-left: 6px solid var(--rn-blu);
 	border-radius: var(--rn-r-control);
-}
-
-.na-admin__group li[data-severity="event"] {
-	border-left-color: var(--rn-gold);
-}
-
-.na-admin__group li[data-severity="warning"] {
-	border-left-color: var(--rn-red);
-}
-
-.na-admin__group li[data-severity="maintenance"] {
-	border-left-color: var(--rn-orange);
 }
 
 .na-admin__group[data-phase="ended"] li {
@@ -71,9 +58,21 @@
 	padding: 3px 6px 1px;
 	font-family: var(--rn-display);
 	font-size: 12px;
+	color: var(--rn-cream);
 	text-transform: uppercase;
-	background: rgba(0, 0, 0, 0.3);
+	background: var(--rn-fill-blu);
 	border-radius: var(--rn-r-label);
+}
+
+/* The kind is the tag's colour, never a stripe down the card: blu for
+ * news and events, red for a warning, tan for maintenance. */
+.na-admin__group li[data-severity="warning"] .na-admin__tag {
+	background: var(--rn-fill-red);
+}
+
+.na-admin__group li[data-severity="maintenance"] .na-admin__tag {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-flat);
 }
 
 .na-admin__row-actions {
@@ -106,8 +105,9 @@
 	font: inherit;
 	color: var(--rn-ink);
 	background: var(--rn-paper);
-	border: 2px solid #1e1a17;
+	border: 0;
 	border-radius: var(--rn-r-control);
+	box-shadow: inset 0 3px 0 rgba(42, 39, 37, 0.14);
 }
 
 .na-admin__row {
@@ -124,7 +124,7 @@
 	border-radius: 6px;
 }
 
-.na-admin__preview .rn-eyebrow {
+.na-admin__form .na-admin__preview h3 {
 	margin: 0;
 }
 

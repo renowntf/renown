@@ -51,7 +51,7 @@
 }
 
 .admin-section__heading h2 {
-	margin: 4px 0 0;
+	margin: 0;
 	font-family: var(--rn-display);
 	font-size: 28px;
 	font-weight: 400;

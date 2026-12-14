@@ -75,8 +75,6 @@
 	padding: 18px 14px;
 	overflow-y: auto;
 	background: var(--rn-stripes), #1b1715;
-	background-origin: border-box;
-	border: 2px solid transparent;
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop);
 }
@@ -152,7 +150,7 @@
 }
 
 .rn-staff__head h1 {
-	margin: 4px 0 0;
+	margin: 0;
 	font-family: var(--rn-display);
 	font-size: clamp(34px, 4vw, 52px);
 	font-weight: 400;
@@ -226,7 +224,26 @@
 	transform: translateY(-1px);
 }
 
-/* ---------- Rows: servers, actions, the team, the log ---------- */
+/* A number that means work for staff: the one red plate of the page. */
+.rn-staff__tile[data-alert="true"] {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+/* The role: an admin on red, a mod on blu. */
+.rn-tag.rn-staff__role[data-role="admin"] {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+.rn-tag.rn-staff__role[data-role="mod"] {
+	color: #f2f6f8;
+	background: var(--rn-fill-blu);
+}
+
+/* ---------- Rows: servers, actions, the team, the log ----------
+ * Tan plates on the dark panel, as the rows of the game's screens are. */
 
 .rn-staff__rows {
 	display: grid;
@@ -242,8 +259,10 @@
 	gap: 6px 14px;
 	align-items: center;
 	padding: 10px 14px 8px;
-	background: rgba(0, 0, 0, 0.22);
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-soft);
 	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
 }
 
 .rn-staff__rows strong {
@@ -254,18 +273,19 @@
 	text-transform: uppercase;
 }
 
-.rn-staff__rows span,
+.rn-staff__rows span:not(.rn-tag),
 .rn-staff__rows time {
 	font-family: var(--rn-label);
 	font-size: 17px;
 	line-height: 1;
-	color: var(--rn-muted);
+	color: var(--rn-ink-soft);
 }
 
 .rn-staff__rows em {
 	flex-basis: 100%;
 	font-size: 13px;
-	color: var(--rn-cream);
+	font-style: normal;
+	color: var(--rn-ink);
 }
 
 .rn-staff__rows time,
@@ -282,7 +302,10 @@
 }
 
 .rn-staff__confirm > span {
-	color: var(--rn-cream);
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-ink);
 }
 
 /* ---------- Player lookup ---------- */
@@ -326,8 +349,10 @@
 	gap: 14px;
 	align-items: start;
 	padding: 12px 14px;
-	background: rgba(0, 0, 0, 0.22);
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-soft);
 	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
 }
 
 .rn-staff__player img,
@@ -337,6 +362,18 @@
 	height: 48px;
 	background: #1b1715;
 	border-radius: var(--rn-r-label);
+}
+
+/* No Steam picture: the site's own mark stands in. */
+.rn-staff__avatar {
+	display: grid;
+	place-items: center;
+	color: var(--rn-tan);
+}
+
+.rn-staff__avatar .rn-rosette {
+	width: auto;
+	height: 30px;
 }
 
 .rn-staff__player-name {
@@ -369,7 +406,7 @@
 	font-family: var(--rn-label);
 	font-size: 15px;
 	line-height: 1;
-	color: var(--rn-muted);
+	color: var(--rn-ink-soft);
 	text-transform: uppercase;
 }
 
@@ -426,9 +463,10 @@
 		display: none;
 	}
 
-	/* The bar keeps its own room for the Menu button on a phone. */
+	/* The bar keeps its own room for the Menu button on a phone; this is
+	 * only the gap between the tag and the button. */
 	.rn-staff__who {
-		padding-right: 0;
+		padding-right: 10px;
 	}
 
 	.rn-staff__who b {

@@ -4,7 +4,7 @@
 // first, opening to its ids, stack, last steps and data. Every id is a link
 // to its own search; a site stack reads through the live build's source maps.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { readableStack, type SourceMap } from "@/lib/trace/source-map";
 
@@ -46,6 +46,9 @@ export interface TraceRow {
 	steamId?: string;
 	userId?: string;
 }
+
+/** How many lines open at once, and how many "Show more" adds. */
+const TRACE_STEP = 25;
 
 const KIND_LABEL = Object.fromEntries(
 	TRACE_KINDS.map((kind) => [kind.value, kind.label])
@@ -240,6 +243,10 @@ export function TraceRows({
 	onSearch: (q: string) => void;
 	rows: TraceRow[];
 }) {
+	// 25 lines at a time; a new search starts from the top again.
+	const [shown, setShown] = useState(TRACE_STEP);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new list is a new search
+	useEffect(() => setShown(TRACE_STEP), [rows]);
 	if (rows.length === 0) {
 		return (
 			<p className="admin-trace__empty">
@@ -247,21 +254,48 @@ export function TraceRows({
 			</p>
 		);
 	}
+	const left = rows.length - shown;
 	return (
-		<ol className="admin-trace__rows">
-			{rows.map((row) => (
-				<li data-level={row.level} key={row.id}>
-					<details>
-						<summary>
-							<time dateTime={row.at}>{TIME.format(new Date(row.at))}</time>
-							<span className="admin-trace__kind">{KIND_LABEL[row.kind]}</span>
-							<span className="admin-trace__line">{headline(row)}</span>
-							<span className="admin-trace__place">{place(row)}</span>
-						</summary>
-						<RowDetail onSearch={onSearch} row={row} />
-					</details>
-				</li>
-			))}
-		</ol>
+		<>
+			<ol className="admin-trace__rows">
+				{rows.slice(0, shown).map((row) => (
+					<li data-level={row.level} key={row.id}>
+						<details>
+							<summary>
+								<time dateTime={row.at}>{TIME.format(new Date(row.at))}</time>
+								<span className="admin-trace__kind">
+									{KIND_LABEL[row.kind]}
+								</span>
+								<span className="admin-trace__line">
+									{row.level === "info" ? null : (
+										<b className="admin-trace__level">
+											{row.level === "error" ? "Error" : "Warning"}
+										</b>
+									)}
+									{headline(row)}
+								</span>
+								<span className="admin-trace__place">{place(row)}</span>
+							</summary>
+							<RowDetail onSearch={onSearch} row={row} />
+						</details>
+					</li>
+				))}
+			</ol>
+			{left > 0 ? (
+				<p className="admin-trace__more">
+					<button
+						className="rn-btn rn-btn--sm"
+						data-testid="trace-more"
+						onClick={() => setShown(shown + TRACE_STEP)}
+						type="button"
+					>
+						Show {Math.min(TRACE_STEP, left)} more
+					</button>
+					<span>
+						{shown} of {rows.length} shown
+					</span>
+				</p>
+			) : null}
+		</>
 	);
 }

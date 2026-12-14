@@ -19,9 +19,7 @@ import {
 	PlayerSearchForm,
 	usePlayerSearch,
 } from "./admin-players";
-import { useStaff } from "./admin-staff-context";
-
-const ROLE_LABEL = { admin: "Admin", mod: "Mod" } as const;
+import { RoleTag, useStaff } from "./admin-staff-context";
 
 /** A button that asks once more before it acts. */
 function ConfirmButton({
@@ -33,7 +31,7 @@ function ConfirmButton({
 	label: string;
 	onConfirm: () => Promise<void>;
 	question: string;
-	tone: "go" | "red";
+	tone: "blu" | "red";
 }>) {
 	const [asking, setAsking] = useState(false);
 	const [busy, setBusy] = useState(false);
@@ -125,7 +123,7 @@ export function AdminTeamPage() {
 				label="Make mod"
 				onConfirm={() => change(player.userId as string, player.name, "mod")}
 				question={`Make ${player.name} a mod?`}
-				tone="go"
+				tone="blu"
 			/>
 		) : null;
 
@@ -153,7 +151,6 @@ export function AdminTeamPage() {
 			<section className="rn-panel admin-section" data-testid="admin-team">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Staff</p>
 						<h2>Admins and mods</h2>
 					</div>
 					<span>{members.length} on the team</span>
@@ -161,14 +158,14 @@ export function AdminTeamPage() {
 				<ul className="rn-staff__rows">
 					{members.map((member) => (
 						<li key={member.userId}>
-							<span className="rn-tag">{ROLE_LABEL[member.role]}</span>
+							<RoleTag role={member.role} />
 							<strong>{member.name}</strong>
 							{member.steamId ? <span>{member.steamId}</span> : null}
 							{member.role === "mod" ? (
 								<ConfirmButton
 									label="Take back mod"
 									onConfirm={() => change(member.userId, member.name, null)}
-									question={`Take mod back from ${member.name}?`}
+									question={`Take back mod from ${member.name}?`}
 									tone="red"
 								/>
 							) : null}
@@ -179,13 +176,13 @@ export function AdminTeamPage() {
 			<section className="rn-panel admin-section">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Add a mod</p>
 						<h2>Find a merc</h2>
 					</div>
 				</div>
 				<p className="admin-section__note">
-					Mods use chat moderation, reports, trace, match ratings and player
-					lookup. They cannot change the season, servers or the team.
+					A mod can read reports, mute and ban in chat, look up players, trace
+					reports and read match ratings. A mod cannot change the season, the
+					servers or the team.
 				</p>
 				<PlayerSearchForm
 					initial={query}
@@ -197,7 +194,6 @@ export function AdminTeamPage() {
 			<section className="rn-panel admin-section" data-testid="admin-team-log">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Log</p>
 						<h2>Role changes</h2>
 					</div>
 				</div>
@@ -213,7 +209,7 @@ export function AdminTeamPage() {
 						))}
 					</ul>
 				) : (
-					<p className="admin-section__note">No role change yet.</p>
+					<p className="admin-section__note">No role has changed yet.</p>
 				)}
 			</section>
 		</>

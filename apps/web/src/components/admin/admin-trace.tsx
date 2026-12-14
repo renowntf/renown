@@ -185,7 +185,6 @@ export function AdminTrace() {
 		>
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Player reports</p>
 					<h2 id="admin-trace-title">Trace</h2>
 				</div>
 				<span>{loading ? "Searching" : `${rows?.length ?? 0} events`}</span>

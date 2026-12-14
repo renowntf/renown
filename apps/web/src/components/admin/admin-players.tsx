@@ -18,9 +18,10 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 
 import { AdminEnlistments } from "@/components/admin/admin-enlistments";
 import { RecordsLink } from "@/components/portal/records-parts";
+import { RosetteMark } from "@/components/shell/rosette-mark";
 
 import { adminRead, formatWhen } from "./admin-api";
-import { useStaff } from "./admin-staff-context";
+import { RoleTag, useStaff } from "./admin-staff-context";
 
 const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
 	discord: "Discord",
@@ -28,8 +29,6 @@ const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
 	github: "GitHub",
 	steam: "Steam",
 };
-
-const ROLE_LABEL = { admin: "Admin", mod: "Mod" } as const;
 
 export type PlayerSearch =
 	| { status: "idle" }
@@ -126,7 +125,7 @@ export function PlayerResults({
 		);
 	}
 	if (search.players.length === 0) {
-		return <p className="admin-section__note">No merc matches.</p>;
+		return <p className="admin-section__note">No merc matches that.</p>;
 	}
 	return (
 		<ul className="rn-staff__players" data-testid="admin-players">
@@ -152,14 +151,14 @@ function PlayerRow({
 				// biome-ignore lint/performance/noImgElement: Steam avatars come from Steam's own host
 				<img alt="" height={48} src={player.image} width={48} />
 			) : (
-				<span aria-hidden="true" className="rn-staff__avatar" />
+				<span aria-hidden="true" className="rn-staff__avatar">
+					<RosetteMark />
+				</span>
 			)}
 			<div className="rn-staff__player-main">
 				<p className="rn-staff__player-name">
 					<strong>{player.name}</strong>
-					{player.role ? (
-						<span className="rn-tag">{ROLE_LABEL[player.role]}</span>
-					) : null}
+					{player.role ? <RoleTag role={player.role} /> : null}
 					{player.banned ? (
 						<span className="rn-tag rn-staff__tag--red">Account banned</span>
 					) : null}

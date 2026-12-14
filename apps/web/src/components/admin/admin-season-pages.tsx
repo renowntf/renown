@@ -63,7 +63,6 @@ function PlaylistRules({ config, setConfig }: SectionProps) {
 		<section className="rn-panel admin-section">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Playlist rules</p>
 					<h2>Rotation and party limits</h2>
 				</div>
 			</div>
@@ -121,7 +120,6 @@ function Pools({ config, setConfig }: SectionProps) {
 			<section className="rn-panel admin-section">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Map pool</p>
 						<h2>Maps in rotation</h2>
 					</div>
 					<span>{config.enabledMapIds.length} enabled</span>
@@ -146,7 +144,6 @@ function Pools({ config, setConfig }: SectionProps) {
 			<section className="rn-panel admin-section">
 				<div className="admin-section__heading">
 					<div>
-						<p className="rn-eyebrow">Mission pool</p>
 						<h2>Stock and AOT routes</h2>
 					</div>
 					<span>{config.enabledMissionIds.length} enabled</span>

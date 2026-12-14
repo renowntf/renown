@@ -1,5 +1,6 @@
-/* Chat moderation on the admin page (components/admin/admin-chat.tsx). The
- * buttons and the mute form are the chat's own (chat.css). */
+/* Chat moderation on the admin page (components/admin/admin-chat.tsx). A
+ * report, a mute and a log line are tan plates on the dark panel; the
+ * buttons are the site's. The mute form is the chat's own (chat.css). */
 
 .admin-chat h3 {
 	margin: 22px 0 10px;
@@ -20,16 +21,27 @@
 	list-style: none;
 }
 
-.admin-chat__row,
-.admin-chat__sheet {
-	padding: 12px 14px 10px;
-	background: rgba(0, 0, 0, 0.28);
-	border-radius: var(--rn-r-control);
+.admin-chat__row {
+	padding: 14px 16px 12px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
 }
 
 .admin-chat__sheet {
+	padding: 12px 14px 10px;
 	margin-top: 14px;
+	background: rgba(0, 0, 0, 0.28);
+	border-radius: var(--rn-r-control);
 	box-shadow: inset 4px 0 0 var(--rn-red);
+}
+
+/* The chat's small buttons, at the size of the site's on this page. */
+.admin-chat__sheet .ch-btn {
+	padding: 8px 14px 6px;
+	font-family: var(--rn-display);
+	font-size: 17px;
 }
 
 /* What a merc wrote, as text: line breaks kept, long words wrapped. */
@@ -73,31 +85,45 @@
 }
 
 .admin-chat__message {
-	color: var(--rn-gold);
+	color: var(--rn-cream);
+}
+
+/* On a tan plate the words are ink. */
+.admin-chat__row :is(.admin-chat__text, .admin-chat__meta b),
+.admin-chat__log :is(.admin-chat__text, b) {
+	color: var(--rn-ink);
+}
+
+.admin-chat__row :is(.admin-chat__meta, .admin-chat__note) {
+	color: var(--rn-ink-soft);
+}
+
+.admin-chat__row .ch-form__row {
+	margin: 10px 0 0;
 }
 
 .admin-chat__log {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 2px 14px;
-	padding: 6px 2px;
+	padding: 9px 14px 7px;
 	font-family: var(--rn-label);
-	font-size: 15px;
+	font-size: 16px;
 	line-height: 1.2;
-	color: var(--rn-muted);
-	border-bottom: 1px solid var(--rn-line);
+	color: var(--rn-ink-soft);
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
 }
 
 .admin-chat__log b {
 	font-weight: 400;
-	color: var(--rn-cream);
 }
 
 .admin-chat__log .admin-chat__text {
 	flex-basis: 100%;
 	margin: 2px 0 0;
 	font-size: 13px;
-	color: var(--rn-tan);
 }
 
 /* The admin page lays its one big form out as a grid; these small forms

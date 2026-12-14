@@ -62,7 +62,9 @@ export function ReportRow({
 						.map((reason) => CHAT_REPORT_REASON_LABELS[reason])
 						.join(", ")}
 				</span>
-				{report.lineStanding ? null : <span>Line already gone</span>}
+				{report.lineStanding ? null : (
+					<span className="rn-tag">Line already gone</span>
+				)}
 			</p>
 			{report.note ? (
 				<p className="admin-chat__note">Note: {report.note}</p>
@@ -70,7 +72,7 @@ export function ReportRow({
 			<div className="ch-form__row">
 				{report.lineStanding ? (
 					<button
-						className="ch-btn ch-btn--red"
+						className="rn-btn rn-btn--sm rn-btn--red"
 						onClick={() =>
 							run(
 								() => deleteChatLine(line.id, "Reported"),
@@ -84,7 +86,7 @@ export function ReportRow({
 				) : null}
 				{line.steamId && line.name ? (
 					<button
-						className="ch-btn ch-btn--red"
+						className="rn-btn rn-btn--sm rn-btn--red"
 						onClick={() =>
 							onMute({ name: line.name ?? "", steamId: line.steamId ?? "" })
 						}
@@ -94,7 +96,7 @@ export function ReportRow({
 					</button>
 				) : null}
 				<button
-					className="ch-btn"
+					className="rn-btn rn-btn--sm"
 					onClick={() =>
 						run(() => closeChatReport(report.id), "Report closed.")
 					}
@@ -129,7 +131,7 @@ export function MuteRow({
 			<p className="admin-chat__note">Reason: {mute.reason}</p>
 			<div className="ch-form__row">
 				<button
-					className="ch-btn"
+					className="rn-btn rn-btn--sm"
 					data-testid="chat-lift"
 					onClick={() =>
 						run(
