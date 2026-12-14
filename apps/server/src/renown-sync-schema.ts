@@ -4,6 +4,7 @@ import {
 	DEFAULT_STATS,
 	findMapById,
 	findMissionWaves,
+	GAUNTLET_SEED_PATTERN,
 	getCasualProgression,
 	LEVEL_CLASSES,
 	type MasteryClassId,
@@ -131,6 +132,10 @@ export const renownSyncPayloadSchema = z
 				// and an older plugin send none; a Gauntlet run then counts
 				// the merc's own cleared waves.
 				depth: z.number().int().nonnegative().max(10_000).optional(),
+				// Gauntlet on a generated mission: its seed (game-data
+				// gauntlet-seed.ts), shown on the board. Optional: a stock
+				// mission and an older plugin send none.
+				seed: z.string().regex(GAUNTLET_SEED_PATTERN).optional(),
 				ducksEarned: z.number().int().nonnegative().max(5),
 				durationSeconds: z.number().int().nonnegative().max(31_536_000),
 				healing: z.number().int().nonnegative().max(2_147_483_647).optional(),
