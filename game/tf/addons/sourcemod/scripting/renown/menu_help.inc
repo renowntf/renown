@@ -160,6 +160,7 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("!rank  season place     !splits  wave times");
     panel.DrawText("!records opens all of these as a menu.");
     panel.DrawText("!hud  run timer on or off");
+    panel.DrawText("!callouts  mark the last robots   !spot  once");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");
     panel.DrawText("!perk  Gauntlet perks   !ready  Invasion");

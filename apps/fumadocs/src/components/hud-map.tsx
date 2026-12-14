@@ -67,6 +67,14 @@ const PINS: readonly Pin[] = [
 	},
 	{
 		about:
+			"While you stand on a grave or by the downed Civilian: who you are reviving and a bar of how far along. The downed merc sees who is reviving them.",
+		centred: true,
+		title: "Revive progress",
+		x: 0.5,
+		y: 0.82,
+	},
+	{
+		about:
 			"Invasion, robot side only: the robot team's credits. BLU has no MvM money panel, so they sit next to health.",
 		title: "Robot credits",
 		x: 0.17,
