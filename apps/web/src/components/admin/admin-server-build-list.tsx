@@ -117,6 +117,10 @@ export function ServerBuildList({ view }: { view: ServerBuildsView }) {
 							</dd>
 						</div>
 						<div>
+							<dt>Runs</dt>
+							<dd>{server.runs}</dd>
+						</div>
+						<div>
 							<dt>Map</dt>
 							<dd>{server.map || "None"}</dd>
 						</div>

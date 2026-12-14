@@ -130,9 +130,19 @@ All take a signed-in Steam account and refuse requests another site made a playe
 
 Parties live in the `renown_parties` collection, and the orders to game servers in `renown_server_orders`.
 
-Only a server that follows a playlist (`renown_playlist` set) is ordered to load a mission. A server off every playlist, such as an AOT server on its own map, counts toward Missions but only seats parties that want the mission it runs, or any mission.
+Only a server in the pool is ordered to load a mission: one on a playlist (`renown_playlist` set to a playlist id) or on Attack on Teufort (`renown_playlist "aot"`, heartbeat `serverType: "aot"`). A server with `renown_playlist ""` is off the pool: the planner never orders it and it never asks for orders.
 
 **One pool.** An empty server of another playlist (no players, no order, no crew or held slots, no run under way) can be taken over: when no server of the playlist itself will do, the queue orders it a mission of this playlist (the group's own, else the window's first). The playlist route then answers its old playlist with `switchPlaylist`, and the plugin switches like `sm_renown_playlist` (until restart) and loads the ordered mission. While it switches, the server counts on its new playlist only. It counts in the lobby's `servers` of every playlist that could take it, so a player can queue whenever a free server exists anywhere. The 409 "All servers are full right now" comes only when no server is free and none can be started. An empty server that names itself (its server id and sync token, sent only to the API the token belongs to) asks the playlist route every 15 seconds for orders. Alchemy pools are still per playlist.
+
+**Server types.** Every server can run every type: the 8 playlists and Attack on Teufort (`aot`). The catalog is `SERVER_TYPES` in `packages/game-data/src/server-types.ts`. Each type has the seats it gives players and the slots it needs: players plus robots (22 on Missions and AOT, 24 on the Expedition-mode playlists, 32 robots and 6 defender bots on Invasion) plus 2 spare. Every server launches with the same config, 64 slots (`SERVER_SLOTS`), and every map and popfile, so any type fits. The heartbeat sends `slots` (the server's `maxplayers`); the planner never orders a server into a type that needs more slots than it reports. A report without `slots` (an older plugin) is taken as able. The heartbeat also sends `aotReady`: the AOT build is loaded and a map of `renown_aot_maps` is installed. No server is moved to AOT without it.
+
+**Who decides the type** (`apps/server/src/server-pool.ts`, in this order):
+
+1. A busy server never moves: players on it, a crew hold, slots promised to a ticket, or a run under way.
+2. An empty server follows its queue order first (`switchTo`).
+3. An empty server with no order keeps the walk-in types covered. Walk-in types are the drop-in playlists (Expeditions) and AOT (`WALK_IN_SERVER_TYPES`). When a walk-in type has no fresh server, one free server moves to it: first from the type with the most servers, ties by server id, never the last server of a walk-in type, never a server without the slots. Every server works out the same moves from the same reports, so two servers never both move for one gap. Only a server whose plugin sends `slots` is moved this way; an older plugin stays on what its cfg runs. A fresh server off the pool (an older AOT server, `renown_playlist ""`) never moves but keeps its walk-in type covered. A report older than `SEAT_FRESH_MS` (75 s) counts for nothing.
+
+The answer comes back on the playlist route as `switchPlaylist` (a playlist id or `aot`). An AOT server asks `GET /api/renown/playlists/aot/server?serverId=&map=` with its sync token; the reply is `{ playlistId: "aot", switchPlaylist }`. A plugin too old to know a type ignores it.
 
 ## Staying together
 

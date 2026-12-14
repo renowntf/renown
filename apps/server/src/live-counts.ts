@@ -11,7 +11,7 @@ import type { Db } from "mongodb";
 import { ONLINE_WINDOW_MS } from "./activity-store";
 import type { StoredServerHeartbeat } from "./domain";
 import { eventBus, publishEvent } from "./events";
-import { heartbeatPlaylistId } from "./matchmaking";
+import { liveServerType } from "./server-pool";
 import { TICKET_TTL_MS } from "./services/queue-model";
 
 // Live counts (game-data live-counts.ts): the queue's lobby, the live
@@ -36,6 +36,7 @@ type LiveServer = Pick<
 	| "players"
 	| "playlistId"
 	| "serverId"
+	| "serverType"
 	| "status"
 > & { private?: boolean | null; syncedAt: Date };
 
@@ -67,7 +68,8 @@ function counts(now: number): LiveCounts {
 			map: server.map,
 			maxPlayers: server.maxPlayers,
 			players: server.players,
-			playlistId: heartbeatPlaylistId(server),
+			// What it runs now, as the pool moved it (server-pool.ts).
+			playlistId: liveServerType(server),
 			serverId: server.serverId,
 		})),
 	});
