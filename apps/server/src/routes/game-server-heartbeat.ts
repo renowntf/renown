@@ -11,13 +11,13 @@ import {
 	requireJson,
 	route,
 } from "../http";
-import { crewHold } from "../matchmaking";
 import { softly } from "../lib/or-default";
 import { noteLiveServer } from "../live-counts";
+import { crewHold } from "../matchmaking";
 import { heartbeatAnnouncements } from "../notification-producers";
 import { serverHeartbeatSchema } from "../schemas";
-import { heartbeatBuildFields } from "../server-builds";
 import { readServerAccess, type ServerAccess } from "../server-access-store";
+import { heartbeatBuildFields } from "../server-builds";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
 import { Fleet } from "../services/fleet";
@@ -130,8 +130,10 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									...heartbeatRunFields(heartbeat),
 									// The live list and the queue leave it out.
 									...(access ? { private: access.private } : {}),
+									// What it runs off the playlists, its slots, and whether it
+									// can run AOT (server-pool.ts).
+									aotReady: heartbeat.aotReady ?? null,
 									sequence: heartbeat.sequence,
-									// What it runs off the playlists, and its slots (server-pool.ts).
 									serverType: heartbeat.serverType ?? null,
 									slots: heartbeat.slots ?? null,
 									status: heartbeat.status,

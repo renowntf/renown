@@ -20,7 +20,9 @@ import { SEAT_FRESH_MS, type StoredServerOrder } from "./matchmaking-model";
 //      (walkInMoves below). The game server hears it as `switchPlaylist`
 //      when it asks the playlist route, every 15 seconds while empty.
 // A server is never moved into a type that needs more player slots than it
-// launched with. See docs/internal/lobby-and-queue.md, "One pool".
+// launched with, nor to AOT without the AOT build and map. A server whose
+// report is older than SEAT_FRESH_MS is left out. See
+// docs/internal/lobby-and-queue.md, "One pool".
 
 /** What a heartbeat runs, or null when it is off the pool. */
 export function serverTypeOf(
@@ -69,13 +71,18 @@ export function servingType(
 }
 
 /**
- * Whether a server has the player slots a type needs. A server that does
- * not say (an older plugin) is taken to have them, as before.
+ * Whether a server can run a type: AOT only when it says it has the AOT
+ * build and an AOT map (`aotReady`), and any type only with the player
+ * slots it needs. A server that does not say its slots (an older plugin) is
+ * taken to have them for a playlist, as before.
  */
 export function canHold(
-	heartbeat: Pick<StoredServerHeartbeat, "slots">,
+	heartbeat: Pick<StoredServerHeartbeat, "aotReady" | "slots">,
 	type: ServerTypeId
 ): boolean {
+	if (type === AOT_SERVER_TYPE && heartbeat.aotReady !== true) {
+		return false;
+	}
 	const { slots } = heartbeat;
 	if (typeof slots !== "number" || !Number.isFinite(slots)) {
 		return true;
@@ -129,8 +136,16 @@ function poolServers(
 			asking?.serverId === heartbeat.serverId && !order
 				? asking.type
 				: servingType(heartbeat, order);
-		if (!(heartbeat.connectAddress && fresh) || type === null) {
+		if (!(heartbeat.connectAddress && fresh)) {
 			return [];
+		}
+		if (type === null) {
+			// Off the pool (an older plugin's AOT server): it never moves, but
+			// it keeps its walk-in type covered, so no other server goes there.
+			const covers = liveServerType(heartbeat);
+			return WALK_IN_SERVER_TYPES.includes(covers)
+				? [{ free: false, heartbeat, type: covers }]
+				: [];
 		}
 		const promised =
 			Boolean(order) || state.heldServers.has(heartbeat.serverId);
@@ -167,6 +182,9 @@ export function walkInMoves(
 			.filter(
 				(server) =>
 					server.free &&
+					// Only a plugin that knows the pool (it sends its slots) is
+					// moved unasked; an older one stays on what its cfg runs.
+					typeof server.heartbeat.slots === "number" &&
 					!moves.has(server.heartbeat.serverId) &&
 					canHold(server.heartbeat, walkIn) &&
 					(countOf(server.type) > 1 ||

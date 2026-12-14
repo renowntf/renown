@@ -111,6 +111,15 @@ public Action Timer_RenownAotChangeLevel(Handle timer, DataPack pack)
     return Plugin_Stop;
 }
 
+// Whether this server can run Attack on Teufort: aot.smx is loaded and a map
+// of renown_aot_maps is installed. The heartbeat says so (aotReady), and the
+// pool never moves a server to AOT without it.
+bool IsRenownAotReady()
+{
+    char version[16], map[PLATFORM_MAX_PATH];
+    return GetRenownAotVersion(version, sizeof(version)) && PickRenownAotMap(map, sizeof(map));
+}
+
 // Into Attack on Teufort, onto the next AOT map. False when it already runs
 // AOT or no AOT map is installed.
 bool SwitchRenownServerToAot(const char[] by)

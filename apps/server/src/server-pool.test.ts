@@ -30,6 +30,7 @@ function server(
 ): StoredServerHeartbeat {
 	const aot = type === "aot";
 	return {
+		aotReady: true,
 		connectAddress: "203.0.113.7:27015",
 		label: serverId,
 		map: aot ? "ctf_2fort" : "mvm_decoy",
@@ -285,8 +286,8 @@ describe("three servers: Missions, Expeditions and AOT", () => {
 			pool([server("missions-01", "missions"), older]),
 			NOW
 		);
-		// Neither walk-in type has a server in the pool. Expeditions comes
-		// first, so the one free server goes there and AOT waits.
+		// It still keeps AOT covered, so the one free server goes to
+		// Expeditions, the walk-in type with no server.
 		expect([...moves]).toEqual([["missions-01", "expeditions"]]);
 	});
 });

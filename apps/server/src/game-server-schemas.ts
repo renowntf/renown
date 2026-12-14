@@ -69,6 +69,9 @@ export const serverHeartbeatSchema = z
 		// The builds it runs (renown/version.inc), for the staff list of
 		// server builds. Optional: an older or a local plugin sends none.
 		aotCommit: commitSchema.optional(),
+		// It has the AOT build and an AOT map, so the pool may move it to AOT.
+		// Optional: an older plugin sends none, and is never moved to AOT.
+		aotReady: z.boolean().optional(),
 		aotVersion: z
 			.string()
 			.regex(/^[0-9A-Za-z.+-]{1,32}$/)

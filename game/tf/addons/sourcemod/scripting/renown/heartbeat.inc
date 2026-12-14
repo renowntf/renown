@@ -160,6 +160,8 @@ void SyncRenownServerHeartbeat()
     // The player slots it launched with: the API never moves a server to a
     // type that needs more.
     payload.SetInt("slots", MaxClients);
+    // Whether it can run Attack on Teufort: the AOT build and an AOT map.
+    payload.SetBool("aotReady", IsRenownAotReady());
     AddRenownCrewHeld(payload);
     // In a run or not, its wave and the seats the queue may fill (shorthanded.inc).
     AddRenownRunFields(payload);
