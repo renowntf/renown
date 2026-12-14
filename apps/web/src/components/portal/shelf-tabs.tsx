@@ -10,6 +10,7 @@
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { NewMark } from "../shell/new-mark";
 import type { ShelfGroup } from "./shelves";
 
 import "../../styles/shelves.css";
@@ -20,6 +21,8 @@ export interface ShelfTab<Id extends string> {
 	group: ShelfGroup | "lead";
 	id: Id;
 	label: string;
+	/** Holds something new: the shelf wears the game's "!" (new-marks.ts). */
+	marked?: boolean;
 }
 
 const CAPTIONS: Partial<Record<ShelfTab<string>["group"], string>> = {
@@ -120,6 +123,7 @@ export function ShelfTabs<Id extends string>({
 					>
 						{tab.label}
 						{tab.count ? <small>{tab.count}</small> : null}
+						{tab.marked ? <NewMark className="rn-new--section" /> : null}
 					</button>
 				))}
 			</div>

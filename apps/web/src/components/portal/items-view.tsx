@@ -15,7 +15,13 @@ import { authClient } from "@/lib/auth-client";
 import { useEnlistment } from "../enlistment";
 import { SteamGate } from "../link-steam-panel";
 import { NewMark } from "../shell/new-mark";
-import { marked, markSeen, useMarks } from "../shell/new-marks";
+import {
+	BOOK_SCOPES,
+	marked,
+	markSeen,
+	scopesNew,
+	useMarks,
+} from "../shell/new-marks";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
@@ -35,6 +41,7 @@ import {
 	SORTS,
 	sortItems,
 } from "./items-backpack-sheet";
+import { usePublishItemsMarks } from "./items-marks";
 import { type ItemsPage, itemsPages, shownItemsPage } from "./items-pages";
 import { AuthStrip, spellArt, tokenArt } from "./shared";
 import { type DropdownOption, TfDropdown } from "./tf-dropdown";
@@ -225,6 +232,20 @@ export function ItemsView({
 		}),
 		...headItems(heads.status === "ready" ? heads.backpack : null),
 	];
+	usePublishItemsMarks({
+		book,
+		heads:
+			authenticated && heads.status === "ready"
+				? headItems(heads.backpack)
+				: null,
+		medals:
+			authenticated &&
+			Boolean(snapshot.profile.serviceSince || enlistment.status === "ready"),
+		robots: authenticated && robotLog !== null,
+	});
+	const freshItems = items.filter((item) => marks.fresh.has(item.id));
+	const kindNew = (kind: ItemFilter) =>
+		freshItems.some((item) => kind === "all" || item.kind === kind);
 	// No badges, no Badges chip: a chip that only ever shows an empty page.
 	const hasBadges = snapshot.profile.badges.length > 0;
 	const shown = filter === "badges" && !hasBadges ? "all" : filter;
@@ -272,6 +293,9 @@ export function ItemsView({
 				>
 					Backpack
 					{steam ? null : <i>{items.length}</i>}
+					{freshItems.length > 0 ? (
+						<NewMark className="rn-new--section" />
+					) : null}
 				</button>
 				<button
 					aria-selected={page === "book"}
@@ -285,7 +309,11 @@ export function ItemsView({
 					<i>
 						{book.collected}/{book.total}
 					</i>
-					{page !== "book" && marked(marks, "items:book") ? <NewMark /> : null}
+					{scopesNew(marks, BOOK_SCOPES) ? (
+						<NewMark className="rn-new--section" />
+					) : page !== "book" && marked(marks, "items:book") ? (
+						<NewMark />
+					) : null}
 				</button>
 				{pages.includes("trade") ? (
 					<button
@@ -419,6 +447,9 @@ export function ItemsView({
 											) : (
 												entry.label
 											)}
+											{entry.id !== "all" && kindNew(entry.id) ? (
+												<NewMark className="rn-new--section" />
+											) : null}
 										</button>
 									))}
 								</div>

@@ -471,6 +471,8 @@ export default function RenownPortal({
 			<TabMarks
 				authenticated={isAuthenticated}
 				here={lobby ? undefined : shownTabs.find((entry) => entry.id === tab)}
+				player={signedInPlayer?.id ?? null}
+				record={recordReady}
 				snapshot={snapshot}
 				tab={tab}
 				watch={hydrated && online}

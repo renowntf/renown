@@ -10,8 +10,11 @@ import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
+import { NewMark } from "../shell/new-mark";
+import { useMarks } from "../shell/new-marks";
 import { SkelLines } from "../skeleton-bars";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
+import { storeThing } from "./new-things";
 import { CLASS_ICON_URLS } from "./shared";
 import { type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
 import {
@@ -136,6 +139,14 @@ export function StoreItems({
 		[classId, goods, owned, sort, type]
 	);
 	const view = pageOfGoods(shown, page, size);
+	// Goods new on the shelves wear the game's "!", and so does the way to
+	// the pages they are on (shell/new-marks.ts).
+	const { fresh } = useMarks();
+	const freshAt = shown.flatMap((good, index) =>
+		fresh.has(storeThing(good.id))
+			? [Math.floor(index / Math.max(1, size))]
+			: []
+	);
 	// The class icons stand only on a tab that sells something for one class.
 	const classed = goods.some((good) => good.classes.length > 0);
 	const forSale = shown.filter((good) => !ownsGood(good, owned)).length;
@@ -281,6 +292,7 @@ export function StoreItems({
 						{view.goods.map((good) => (
 							<li key={good.id}>
 								<StoreTile
+									fresh={fresh.has(storeThing(good.id))}
 									good={good}
 									inCart={cartIds.includes(good.id)}
 									onOpen={onOpen}
@@ -304,6 +316,9 @@ export function StoreItems({
 								<svg aria-hidden="true" viewBox="0 0 12 12">
 									<path d="M8 1.5 3.5 6 8 10.5" />
 								</svg>
+								{freshAt.some((at) => at < view.page) ? (
+									<NewMark className="rn-new--section" />
+								) : null}
 							</button>
 							<b aria-live="polite">
 								{view.page + 1}/{view.pages}
@@ -317,6 +332,9 @@ export function StoreItems({
 								<svg aria-hidden="true" viewBox="0 0 12 12">
 									<path d="M4 1.5 8.5 6 4 10.5" />
 								</svg>
+								{freshAt.some((at) => at > view.page) ? (
+									<NewMark className="rn-new--section" />
+								) : null}
 							</button>
 						</nav>
 					) : null}

@@ -7,6 +7,9 @@ import { isSmissmasContract } from "@renown/game-data";
 import { useState } from "react";
 
 import { objectiveLine } from "../playlist-data";
+import { NewMark } from "../shell/new-mark";
+import { useMarks } from "../shell/new-marks";
+import { newMarkProps } from "../shell/new-marks-touch";
 import { SlipPay } from "./contract-pay";
 import { Chip, SortSelect } from "./contracts-view-controls";
 import {
@@ -18,6 +21,7 @@ import {
 	type SeasonContract,
 	type SeasonFilters,
 } from "./contracts-view-model";
+import { seasonContractThing } from "./new-things";
 import { EmptyState, formatNumber, Meter, Rule } from "./shared";
 
 export function SeasonContracts({
@@ -52,6 +56,15 @@ export function SeasonContracts({
 		);
 	}
 	const doneCount = all.filter(isDone).length;
+	// Contracts new since the merc last looked wear the game's "!", and so
+	// does each filter that shows one (shell/new-marks.ts).
+	const { fresh } = useMarks();
+	const isNew = (contract: SeasonContract) =>
+		fresh.has(seasonContractThing(contract.id));
+	const newOpen = all.some((contract) => isNew(contract) && !isDone(contract));
+	const newDone = all.some((contract) => isNew(contract) && isDone(contract));
+	const chipMark = (on: boolean) =>
+		on ? <NewMark className="rn-new--section" /> : null;
 
 	return (
 		<section aria-label="Season contracts">
@@ -74,6 +87,7 @@ export function SeasonContracts({
 								onPress={() => change({ status: "all" })}
 							>
 								Everything
+								{chipMark(newOpen || newDone)}
 							</Chip>
 							<Chip
 								count={all.length - doneCount}
@@ -81,6 +95,7 @@ export function SeasonContracts({
 								onPress={() => change({ status: "open" })}
 							>
 								Open
+								{chipMark(newOpen)}
 							</Chip>
 							<Chip
 								count={doneCount}
@@ -88,6 +103,7 @@ export function SeasonContracts({
 								onPress={() => change({ status: "done" })}
 							>
 								Done
+								{chipMark(newDone)}
 							</Chip>
 						</div>
 						<SortSelect
@@ -118,7 +134,12 @@ export function SeasonContracts({
 							<li
 								className={`rn-slip ${done ? "is-done" : ""}`}
 								key={contract.id}
+								{...newMarkProps(
+									isNew(contract),
+									seasonContractThing(contract.id)
+								)}
 							>
+								{isNew(contract) ? <NewMark thing /> : null}
 								<div className="rn-slip__body">
 									<b>{contract.title}</b>
 									<span>{objectiveLine(contract)}</span>

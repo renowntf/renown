@@ -15,6 +15,7 @@ import {
 	useCosmeticCatalog,
 	useMyCosmetics,
 } from "../cosmetics/use-cosmetics";
+import { usePublishScope } from "../shell/new-marks";
 import type { SoundId } from "../sound";
 import { CLASS_ORDER, printedChapters } from "./collector-book-helpers";
 import type {
@@ -25,6 +26,8 @@ import type {
 	CosmeticChapterKind,
 	CosmeticChapterSpec,
 } from "./collector-book-types";
+import { bookThingIds } from "./new-things";
+import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
 import { CLASS_ICON_URLS } from "./shared";
 
 const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
@@ -287,10 +290,17 @@ export function useBookChapters(
 	const cosmeticNotes = backpackNote
 		? [backpackNote, COSMETIC_POINTS_NOTE]
 		: [COSMETIC_POINTS_NOTE];
-	return printedChapters([
-		...book.chapters,
-		...COSMETIC_CHAPTERS.map((spec) =>
-			cosmeticChapter(spec, catalog, owned, cosmeticNotes)
-		),
-	]);
+	const cosmetics = COSMETIC_CHAPTERS.map((spec) =>
+		cosmeticChapter(spec, catalog, owned, cosmeticNotes)
+	);
+	// The hats, paints and unusuals collected, for the "!" marks, once both
+	// answers are in (shell/new-marks.ts).
+	usePublishOwnedCosmetics(authenticated);
+	usePublishScope(
+		"book:cosmetics",
+		authenticated && catalog.status === "ready" && mine.status === "ready"
+			? cosmetics.flatMap((chapter) => bookThingIds(chapter ?? undefined))
+			: null
+	);
+	return printedChapters([...book.chapters, ...cosmetics]);
 }

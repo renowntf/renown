@@ -21,6 +21,7 @@ import { useState } from "react";
 import { type CosmeticKind, wornId } from "../cosmetics/types";
 import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { LobbyLooks } from "../lobby/lobby-looks";
+import { useMarks } from "../shell/new-marks";
 import { ClassMasteryPanel, masteryOf } from "./class-mastery";
 import type { TokenInventory } from "./items-view";
 import { useHeldWeapon } from "./loadout-hold";
@@ -50,6 +51,8 @@ import {
 } from "./loadout-view-panels";
 import { LockerView, type LockerYou } from "./locker-view";
 import { MercStage } from "./merc-stage";
+import { cosmeticThing } from "./new-things";
+import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
 import { AuthStrip, CLASS_ICON_URLS } from "./shared";
 import { ShelfLayout, type ShelfTab, ShelfTabs } from "./shelf-tabs";
 import { isKindShelf, SHELVES } from "./shelves";
@@ -85,6 +88,20 @@ export function LoadoutView({
 	const { openPage, page } = useLoadoutPage();
 	const catalogAnswer = useCosmeticCatalog();
 	const { answer: myCosmetics } = useMyCosmetics(authenticated);
+	// A cosmetic that came since the merc last looked wears the game's "!",
+	// and so does its shelf (shell/new-marks.ts).
+	usePublishOwnedCosmetics(authenticated);
+	const { fresh } = useMarks();
+	const freshKinds = new Set<string>(
+		fresh.size > 0 && catalogAnswer.status === "ready"
+			? catalogAnswer.data
+					.filter((item) => fresh.has(cosmeticThing(item.id)))
+					.map((item) => item.kind)
+			: []
+	);
+	const tabs = LOADOUT_TABS.map((tab) =>
+		freshKinds.has(tab.id) ? { ...tab, marked: true } : tab
+	);
 	const wornItem = (kind: CosmeticKind) => {
 		const id =
 			myCosmetics.status === "ready"
@@ -135,12 +152,7 @@ export function LoadoutView({
 	// TF2's loadout has the class screen and the item picker; here each
 	// shelf is the picker for its kind.
 	const shelfRow = (
-		<ShelfTabs
-			label="Loadout"
-			onPick={openPage}
-			tabs={LOADOUT_TABS}
-			value={page}
-		/>
+		<ShelfTabs label="Loadout" onPick={openPage} tabs={tabs} value={page} />
 	);
 
 	if (page !== "class") {

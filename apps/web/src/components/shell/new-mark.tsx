@@ -1,14 +1,21 @@
-// The gold "!" on a tab or a page switch: something new there, or something
-// that waits for you (new-marks.ts). Gold, so it never reads as the red
-// counts (shell/new-mark.css).
+// The gold "!" on a tab, a page switch, a section or a single thing:
+// something new there, or something that waits for you (new-marks.ts).
+// Gold, so it never reads as the red counts (shell/new-mark.css). On a single
+// thing (an item cell, a card, a tile) it is the small one in the corner.
 
-export function NewMark({ className }: { className?: string }) {
+export function NewMark({
+	className,
+	thing = false,
+}: {
+	className?: string;
+	/** The small corner mark on one item, card or tile. */
+	thing?: boolean;
+}) {
+	const classes = ["rn-new", thing ? "rn-new--thing" : "", className ?? ""]
+		.filter(Boolean)
+		.join(" ");
 	return (
-		<span
-			aria-label="New"
-			className={className ? `rn-new ${className}` : "rn-new"}
-			role="img"
-		>
+		<span aria-label="New" className={classes} role="img">
 			!
 		</span>
 	);
