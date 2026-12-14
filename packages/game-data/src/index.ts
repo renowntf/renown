@@ -8,6 +8,7 @@ export * from "./achievements";
 export * from "./activity";
 export * from "./admin-config";
 export * from "./aot-routes";
+export * from "./birthday-wraps";
 export * from "./birthdays";
 export * from "./board-answers";
 export * from "./board-catalog";

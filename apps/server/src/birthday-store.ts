@@ -42,7 +42,11 @@ export type {
 	StoredXpGrant,
 	XpGrantNews,
 } from "./birthday-records";
-export { openBirthdayCrate, sendCakeSlice } from "./birthday-gifts";
+export {
+	openBirthdayCrate,
+	sendCakeSlice,
+	unwrapCakeSlice,
+} from "./birthday-gifts";
 
 // Birthdays: the merc's own day and Team Fortress's. The rules are in
 // `@renown/game-data` (birthdays.ts), shared with the site.

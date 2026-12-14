@@ -1,4 +1,9 @@
-import { birthdayConfig, cleanBirthday } from "@renown/game-data";
+import {
+	birthdayConfig,
+	CAKE_WRAPS,
+	cleanBirthday,
+	DEFAULT_CAKE_WRAP,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
@@ -9,6 +14,7 @@ import {
 	readBirthdayStatus,
 	saveBirthday,
 	sendCakeSlice,
+	unwrapCakeSlice,
 } from "../birthday-store";
 import {
 	type AppContext,
@@ -34,7 +40,9 @@ import { requireOwnSite } from "./queue";
 //   GET  /api/renown/birthday        the status
 //   PUT  /api/renown/birthday        { month, day, show } sets it
 //   POST /api/renown/birthday/open   opens this year's gift crate
-//   POST /api/renown/birthday/cake   { steamId } sends a friend a slice
+//   POST /api/renown/birthday/cake   { steamId, wrap } sends a friend a
+//                                    gift-wrapped slice
+//   POST /api/renown/birthday/unwrap { steamId } unwraps that friend's slice
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "Birthdays are not available right now";
@@ -47,9 +55,14 @@ const birthdayBodySchema = z
 		show: z.boolean().default(false),
 	})
 	.strict();
+const STEAM_ID = z.string().regex(/^[0-9]{17}$/);
 const cakeBodySchema = z
-	.object({ steamId: z.string().regex(/^[0-9]{17}$/) })
+	.object({
+		steamId: STEAM_ID,
+		wrap: z.enum(CAKE_WRAPS).default(DEFAULT_CAKE_WRAP),
+	})
 	.strict();
+const unwrapBodySchema = z.object({ steamId: STEAM_ID }).strict();
 
 /** Steam names for the friends list, with the API's own memory of them. */
 const nameFriends =
@@ -175,7 +188,7 @@ export function registerBirthdayRoutes(app: Hono<AppEnv>): void {
 				yield* requireOwnSite(c, SITE_ONLY);
 				const merc = yield* requireMerc(c);
 				yield* requireJson(c, "A slice of cake must be JSON");
-				const { steamId: to } = yield* decode(
+				const { steamId: to, wrap } = yield* decode(
 					cakeBodySchema,
 					yield* jsonBody(c),
 					400,
@@ -202,9 +215,36 @@ export function registerBirthdayRoutes(app: Hono<AppEnv>): void {
 							db,
 							{ name: merc.name, steamId: merc.steamId },
 							to,
-							new Date(nowMs)
+							new Date(nowMs),
+							wrap
 						)
 					)
+					.pipe(orUnavailable(UNAVAILABLE));
+				if (refusal) {
+					return yield* refuse(refusal.status, refusal.error, PRIVATE);
+				}
+				return yield* statusAnswer(c, merc.steamId);
+			})
+		)
+	);
+
+	app.post(
+		"/api/renown/birthday/unwrap",
+		route(
+			Effect.fn("POST /api/renown/birthday/unwrap")(function* (c) {
+				const database = yield* Database;
+				yield* requireOwnSite(c, SITE_ONLY);
+				const merc = yield* requireMerc(c);
+				yield* requireJson(c, "A parcel to unwrap must be JSON");
+				const { steamId: from } = yield* decode(
+					unwrapBodySchema,
+					yield* jsonBody(c),
+					400,
+					"Invalid friend"
+				);
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const refusal = yield* database
+					.run((db) => unwrapCakeSlice(db, merc.steamId, from, now))
 					.pipe(orUnavailable(UNAVAILABLE));
 				if (refusal) {
 					return yield* refuse(refusal.status, refusal.error, PRIVATE);

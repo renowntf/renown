@@ -10,6 +10,8 @@ import {
 	CAKE_SLICES,
 	CAKE_WHOLE_NAMEPLATE,
 	CAKE_WHOLE_XP,
+	type CakeWrap,
+	DEFAULT_CAKE_WRAP,
 	formatBars,
 	giftState,
 	isBirthdayWeek,
@@ -176,7 +178,8 @@ export async function sendCakeSlice(
 	db: Db,
 	from: { name: string; steamId: string },
 	toSteamId: string,
-	now: Date
+	now: Date,
+	wrap: CakeWrap = DEFAULT_CAKE_WRAP
 ): Promise<BirthdayRefusal | null> {
 	if (from.steamId === toSteamId) {
 		return { error: "A merc cannot send cake to themselves", status: 409 };
@@ -203,6 +206,8 @@ export async function sendCakeSlice(
 		fromName: from.name,
 		fromSteamId: from.steamId,
 		toSteamId,
+		unwrappedAt: null,
+		wrap,
 		year,
 	});
 	if (!sent) {
@@ -254,6 +259,32 @@ export async function sendCakeSlice(
 			now
 		);
 		await grantItem(db, toSteamId, CAKE_WHOLE_NAMEPLATE, "birthday-cake", now);
+	}
+	return null;
+}
+
+/** The birthday merc unwraps the slice one friend sent this birthday. The
+ *  slice's XP was owed when it was sent: unwrapping pays nothing more. */
+export async function unwrapCakeSlice(
+	db: Db,
+	steamId: string,
+	fromSteamId: string,
+	now: Date
+): Promise<BirthdayRefusal | null> {
+	const stored = await readStored(db, steamId);
+	if (!stored) {
+		return { error: "There is no birthday on file", status: 409 };
+	}
+	const year = birthdayWeek(stored.birthday, now).year;
+	const cake = db.collection<StoredSlice>(BIRTHDAY_CAKE);
+	const id = `${steamId}:${year}:${fromSteamId}`;
+	const slice = await cake.findOne({ _id: id });
+	if (!slice) {
+		return { error: "They have not sent you a slice", status: 404 };
+	}
+	// Unwrapping twice is fine: the first time stands.
+	if (slice.wrap && !slice.unwrappedAt) {
+		await cake.updateOne({ _id: id }, { $set: { unwrappedAt: now } });
 	}
 	return null;
 }

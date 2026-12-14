@@ -6,13 +6,18 @@ import {
 	birthdayIn,
 	birthdayWeek,
 	CAKE_SLICES,
+	CAKE_WRAP_PAPERS,
+	CAKE_WRAPS,
 	cakeXp,
 	cleanBirthday,
+	cleanCakeWrap,
 	daysToBirthday,
 	formatBirthday,
 	giftState,
 	isBirthdayWeek,
+	isWrapped,
 	tfBirthdayParty,
+	wrappedSlices,
 } from "../src/index";
 
 const at = (iso: string) => new Date(iso);
@@ -182,5 +187,30 @@ describe("Team Fortress birthday", () => {
 		expect(tfBirthdayParty(at("2027-01-01T00:00:00Z")).startsAt).toBe(
 			"2027-08-23T00:00:00.000Z"
 		);
+	});
+});
+
+describe("gift wrap on cake", () => {
+	test("every paper has a name, and only ours are kept", () => {
+		for (const wrap of CAKE_WRAPS) {
+			expect(CAKE_WRAP_PAPERS[wrap].label.length).toBeGreaterThan(0);
+			expect(cleanCakeWrap(wrap)).toBe(wrap);
+		}
+		expect(cleanCakeWrap("tartan")).toBeNull();
+		expect(cleanCakeWrap(undefined)).toBeNull();
+		expect(cleanCakeWrap(3)).toBeNull();
+	});
+
+	test("a parcel is wrapped until it is opened; old slices never were", () => {
+		const closed = { unwrappedAt: null, wrap: "blu" as const };
+		const opened = {
+			unwrappedAt: "2027-03-14T09:00:00.000Z",
+			wrap: "blu" as const,
+		};
+		const old = { unwrappedAt: null, wrap: null };
+		expect(isWrapped(closed)).toBe(true);
+		expect(isWrapped(opened)).toBe(false);
+		expect(isWrapped(old)).toBe(false);
+		expect(wrappedSlices([closed, opened, old, closed])).toBe(2);
 	});
 });
