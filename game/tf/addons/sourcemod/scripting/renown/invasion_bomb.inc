@@ -29,6 +29,14 @@ void InitRenownInvasionBomb()
 {
     HookEventEx("ctf_flag_captured", Event_RenownInvasionFlagCaptured, EventHookMode_Post);
     HookEventEx("teamplay_flag_event", Event_RenownInvasionFlagEvent, EventHookMode_Post);
+    // new GameData throws when the file is missing, which would stop the
+    // whole plugin loading on a server without Be With Robots (the test server).
+    char gamedataPath[PLATFORM_MAX_PATH];
+    BuildPath(Path_SM, gamedataPath, sizeof(gamedataPath), "gamedata/tf2.bwree.txt");
+    if (!FileExists(gamedataPath))
+    {
+        return;
+    }
     GameData gamedata = new GameData("tf2.bwree");
     if (gamedata == null)
     {

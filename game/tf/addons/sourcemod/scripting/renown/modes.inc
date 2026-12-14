@@ -10,6 +10,8 @@ void CreateRenownModeConVars()
     g_CvarPublicMotdUrl = CreateConVar("renown_motd_url", "https://renown.tf", "Renown portal URL opened by MOTD commands");
     g_CvarSyncUrl = CreateConVar("renown_sync_url", "https://api.renown.tf/api/renown/server-sync", "Backend endpoint for SQLite snapshots");
     g_CvarSyncToken = CreateConVar("renown_sync_token", "", "Bearer token shared with the Renown backend", FCVAR_PROTECTED);
+    // Its convar and listeners, once at plugin start (squad_fill.inc).
+    InitRenownSquadFill();
     g_CvarServerId = CreateConVar("renown_server_id", "teufort-01", "Safe server identifier used in sync payloads");
     g_CvarPublicAddress = CreateConVar("renown_public_address", "", "Public server address shown in the Renown operation browser");
     g_CvarMissionId = CreateConVar("renown_mission_id", "auto", "Current Mission/run ID; auto derives it from map and mode");

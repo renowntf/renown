@@ -307,3 +307,7 @@ void ApplyRenownInboundAnswer(JSONObject data, int sequence)
     NoteRenownQueueAnswer(sequence);
 }
 #endif
+
+// Defender Bots in the empty seats of a fixed-size squad: after Invasion and
+// the seat holds it reads (renown.sp includes this file after both).
+#include "renown/squad_fill.inc"

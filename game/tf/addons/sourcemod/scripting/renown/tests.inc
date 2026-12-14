@@ -302,6 +302,8 @@ void RunRenownTests()
     RunRenownTestSuite("end screen", RenownTest_EndScreen);
     // Defined in wave_loss_tests.inc: a lost wave never ends the run.
     RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
+    // Defined in squad_fill_tests.inc: bots in the empty seats.
+    RunRenownTestSuite("squad fill", RenownTest_SquadFill);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.
@@ -412,6 +414,7 @@ void RequireRenownTestFixture(const char[] section)
 
 #include "renown/tests_end_screen.inc"
 #include "renown/wave_loss_tests.inc"
+#include "renown/squad_fill_tests.inc"
 
 #include "renown/exp_tests.inc"
 

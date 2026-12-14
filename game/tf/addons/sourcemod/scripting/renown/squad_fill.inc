@@ -1,0 +1,323 @@
+#if defined _RENOWN_SQUAD_FILL_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_SQUAD_FILL_INCLUDED
+
+// Squad fill: when too few mercs are on the mercs' team, Defender Bots take
+// the empty seats, and a bot steps out for every merc who joins.
+//
+// The mercs' team is RenownMercTeam(). In a Mission, Blitz, Elite Ops and
+// Attack on Teufort that is RED, and RED is filled here. In Invasion the
+// mercs are robots on BLU, which the mission's own robots fill, and RED is all
+// Defender Bots (invasion_teams.inc), so nothing is left to fill. Expeditions,
+// Raid, Escort and Gauntlet size their robots to the mercs who are there
+// (CountRenownExpeditionMercs), so bots there would only make a run easier:
+// they get no fill.
+//
+// Seats held for a merc on the way (the queue's inbound mercs, a dropped merc
+// or a crew member coming back, anyone still loading in) are left free. A bot
+// is not kicked for such a seat: Defender Bots' own manager, when players
+// voted bots in, would put it straight back. It steps out when the merc joins.
+//
+// Fill bots do not ready up before every merc on the team has: one ready
+// player would start TF2's 150 second countdown on a merc still shopping.
+// Defender Bots keeps its own rule for the rest: it kicks its bots when a wave
+// ends, and they come back with the team's cash and buy again.
+
+#define RENOWN_SQUAD_FILL_TICK 1.0
+#define RENOWN_SQUAD_FILL_ADD_COOLDOWN 5.0
+
+ConVar g_CvarSquadFill;
+float g_RenownSquadFillNextTickAt;
+float g_RenownSquadFillNextAddAt;
+bool g_RenownSquadFillReadying;
+
+void InitRenownSquadFill()
+{
+    g_CvarSquadFill = CreateConVar("renown_squad_fill", "1", "Defender Bots fill the empty seats on the mercs' team in a Mission, Blitz, Elite Ops or Attack on Teufort (0 = off)", _, true, 0.0, true, 1.0);
+    AddCommandListener(Listener_RenownSquadFillJoin, "jointeam");
+    AddCommandListener(Listener_RenownSquadFillJoin, "autoteam");
+    AddCommandListener(Listener_RenownSquadFillReady, "tournament_player_readystate");
+}
+
+// The playlists that get fill: fixed waves made for a full squad.
+bool RenownSquadFillModeAllowed(RenownMode mode, bool invasion)
+{
+    return !invasion && mode != Mode_Expedition;
+}
+
+// Seats the bots should take: the squad less the mercs on the team and the
+// seats held for mercs on the way. No bots for a team with no merc on it.
+int RenownSquadFillWanted(int size, int mercs, int reserved)
+{
+    if (mercs <= 0)
+    {
+        return 0;
+    }
+    int want = size - mercs - (reserved > 0 ? reserved : 0);
+    return want > 0 ? want : 0;
+}
+
+// Fill bots to kick now: all of them when no merc is on the team, those over
+// the squad size, and one for a merc waiting to pick a team when it is full.
+int RenownSquadFillExtra(int size, int mercs, int fill, bool mercWaiting)
+{
+    if (fill <= 0)
+    {
+        return 0;
+    }
+    if (mercs <= 0)
+    {
+        return fill;
+    }
+    int extra = fill + mercs - size;
+    if (mercWaiting && fill + mercs >= size && extra < 1)
+    {
+        extra = 1;
+    }
+    if (extra < 0)
+    {
+        return 0;
+    }
+    return extra > fill ? fill : extra;
+}
+
+bool IsRenownSquadFillOn()
+{
+    return g_CvarSquadFill != null && g_CvarSquadFill.BoolValue && RenownSquadFillModeAllowed(g_Mode, g_RenownInvasion) && IsRenownMvmRuntime()
+        && FindConVar("sm_redbots_manager_mode") != null;
+}
+
+int GetRenownSquadFillSize()
+{
+    int size = g_CvarMvmDefenders == null ? 6 : g_CvarMvmDefenders.IntValue;
+    return size > 0 ? size : 6;
+}
+
+// A bot in a merc's seat: any bot on the mercs' team but Renown's own
+// (the Courier and the objective Engineers), SourceTV and the test stand-in.
+bool IsRenownSquadFillBot(int client)
+{
+    if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client) || g_DefenderBot[client])
+    {
+        return false;
+    }
+#if defined RENOWN_TESTS
+    if (IsRenownTestMerc(client))
+    {
+        return false;
+    }
+#endif
+    return GetClientTeam(client) == RenownMercTeam();
+}
+
+bool IsRenownSquadFillMerc(int client)
+{
+    return IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam();
+}
+
+// Every merc on the team is ready (and there is one).
+bool AreRenownSquadFillMercsReady()
+{
+    int mercs;
+    int ready;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownSquadFillMerc(client))
+        {
+            mercs++;
+            if (GameRules_GetProp("m_bPlayerReady", 1, client))
+            {
+                ready++;
+            }
+        }
+    }
+    return mercs > 0 && ready == mercs;
+}
+
+// The bot to step out first: a dead one, else the last one in.
+int FindRenownSquadFillBotToBump()
+{
+    int pick;
+    for (int client = MaxClients; client >= 1; client--)
+    {
+        if (!IsRenownSquadFillBot(client))
+        {
+            continue;
+        }
+        if (!IsPlayerAlive(client))
+        {
+            return client;
+        }
+        if (pick == 0)
+        {
+            pick = client;
+        }
+    }
+    return pick;
+}
+
+int KickRenownSquadFillBots(int count, const char[] reason)
+{
+    int kicked;
+    while (kicked < count)
+    {
+        int bot = FindRenownSquadFillBotToBump();
+        if (bot == 0)
+        {
+            break;
+        }
+        // Off the team at once, so the seat is free this frame; the kick
+        // itself lands next frame.
+        ChangeClientTeam(bot, view_as<int>(TFTeam_Spectator));
+        KickClient(bot, "%s", reason);
+        kicked++;
+    }
+    return kicked;
+}
+
+// From the Expedition rules timer (every 0.25 s, in every mode).
+void TickRenownSquadFill()
+{
+    if (!IsRenownSquadFillOn())
+    {
+        return;
+    }
+    RoundState state = GameRules_GetRoundState();
+    if (state == RoundState_BetweenRounds)
+    {
+        GateRenownSquadFillReady();
+    }
+    float now = GetGameTime();
+    // The game clock starts over on a new map: a time far ahead is stale.
+    if (now < g_RenownSquadFillNextTickAt && g_RenownSquadFillNextTickAt - now <= RENOWN_SQUAD_FILL_TICK)
+    {
+        return;
+    }
+    g_RenownSquadFillNextTickAt = now + RENOWN_SQUAD_FILL_TICK;
+    if (state != RoundState_BetweenRounds && state != RoundState_RoundRunning)
+    {
+        return;
+    }
+    int mercs;
+    int fill;
+    int waiting;
+    int loading;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientConnected(client))
+        {
+            continue;
+        }
+        if (IsRenownSquadFillMerc(client))
+        {
+            mercs++;
+        }
+        else if (IsRenownSquadFillBot(client))
+        {
+            fill++;
+        }
+        else if (!IsFakeClient(client))
+        {
+            if (!IsClientInGame(client))
+            {
+                loading++;
+            }
+            else if (GetClientTeam(client) == view_as<int>(TFTeam_Unassigned))
+            {
+                waiting++;
+            }
+        }
+    }
+    int size = GetRenownSquadFillSize();
+    int extra = RenownSquadFillExtra(size, mercs, fill, waiting > 0);
+    if (extra > 0)
+    {
+        int kicked = KickRenownSquadFillBots(extra, mercs > 0 ? "A merc takes this seat" : "No merc left on the team");
+        RenownTrace("squad_fill_kick", "kicked=%d mercs=%d fill=%d waiting=%d size=%d", kicked, mercs, fill, waiting, size);
+        return;
+    }
+    int inbound = CountRenownInboundWaiting();
+    int arriving = waiting + loading;
+    int reserved = (inbound > arriving ? inbound : arriving) + CountRenownSeatsGone() + CountRenownCrewGone();
+    int want = RenownSquadFillWanted(size, mercs, reserved);
+    if (fill >= want)
+    {
+        return;
+    }
+    if (now < g_RenownSquadFillNextAddAt && g_RenownSquadFillNextAddAt - now <= RENOWN_SQUAD_FILL_ADD_COOLDOWN)
+    {
+        return;
+    }
+    g_RenownSquadFillNextAddAt = now + RENOWN_SQUAD_FILL_ADD_COOLDOWN;
+    ServerCommand("sm_addbots %d", want - fill);
+    RenownTrace("squad_fill_add", "added=%d mercs=%d fill=%d reserved=%d size=%d", want - fill, mercs, fill, reserved, size);
+    LogMessage("Renown squad fill adds %d Defender Bots (%d mercs, %d seats held, squad of %d)", want - fill, mercs, reserved, size);
+}
+
+// Between waves: fill bots are ready exactly when every merc is.
+void GateRenownSquadFillReady()
+{
+    bool want = AreRenownSquadFillMercsReady();
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownSquadFillBot(client) || (GameRules_GetProp("m_bPlayerReady", 1, client) != 0) == want)
+        {
+            continue;
+        }
+        g_RenownSquadFillReadying = true;
+        FakeClientCommand(client, "tournament_player_readystate %d", want ? 1 : 0);
+        g_RenownSquadFillReadying = false;
+    }
+}
+
+// A fill bot readying itself (Defender Bots does once it has bought its
+// upgrades) waits for the mercs.
+public Action Listener_RenownSquadFillReady(int client, const char[] command, int argc)
+{
+    if (g_RenownSquadFillReadying || !IsRenownSquadFillBot(client) || !IsRenownSquadFillOn())
+    {
+        return Plugin_Continue;
+    }
+    if (argc >= 1 && GetCmdArgInt(1) == 0)
+    {
+        return Plugin_Continue;
+    }
+    return AreRenownSquadFillMercsReady() ? Plugin_Continue : Plugin_Handled;
+}
+
+// A merc picking the mercs' team when bots fill it: a bot steps out first, so
+// TF2 does not turn the merc away as the team is full.
+public Action Listener_RenownSquadFillJoin(int client, const char[] command, int argc)
+{
+    if (client < 1 || !IsClientInGame(client) || IsFakeClient(client) || !IsRenownSquadFillOn())
+    {
+        return Plugin_Continue;
+    }
+    int team = RenownMercTeam();
+    if (GetClientTeam(client) == team)
+    {
+        return Plugin_Continue;
+    }
+    if (StrEqual(command, "jointeam", false))
+    {
+        char arg[16];
+        GetCmdArg(1, arg, sizeof(arg));
+        bool wantsTeam = StrEqual(arg, "auto", false)
+            || (team == view_as<int>(TFTeam_Red) && StrEqual(arg, "red", false))
+            || (team == view_as<int>(TFTeam_Blue) && (StrEqual(arg, "blue", false) || StrEqual(arg, "blu", false)));
+        if (!wantsTeam)
+        {
+            return Plugin_Continue;
+        }
+    }
+    if (GetTeamClientCount(team) < GetRenownSquadFillSize())
+    {
+        return Plugin_Continue;
+    }
+    if (KickRenownSquadFillBots(1, "A merc takes this seat") > 0)
+    {
+        RenownTrace("squad_fill_make_room", "client=%d command=%s", client, command);
+    }
+    return Plugin_Continue;
+}
