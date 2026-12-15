@@ -36,6 +36,26 @@ export function syncDisplayName(steamId: string): string {
 /** Writes and reads one merc's leaderboard rows. */
 function leaderboardRows(steamId: string, displayName: string) {
 	return {
+		/**
+		 * Whether this sync's XP is at least what the server behind the merc's
+		 * level board row reported (in the same season, for the season board).
+		 * A row from before rows kept their XP, or from another season, is
+		 * always replaced.
+		 */
+		aheadOf: (filter: BoardFilter, xp: number, seasonNumber?: number) =>
+			Effect.gen(function* () {
+				const entry = yield* (yield* Database).run((db) =>
+					db
+						.collection("renown_leaderboard_entries")
+						.findOne(
+							{ ...filter, steamId },
+							{ projection: { seasonNumber: 1, xp: 1 } }
+						)
+				);
+				const sameSeason =
+					seasonNumber === undefined || entry?.seasonNumber === seasonNumber;
+				return !(sameSeason && typeof entry?.xp === "number" && entry.xp > xp);
+			}),
 		/** The value this merc already holds on one leaderboard. */
 		ranked: (filter: BoardFilter) =>
 			Effect.gen(function* () {
@@ -223,7 +243,7 @@ export function recordSyncProgress(
 		const database = yield* Database;
 		const displayName = syncDisplayName(sync.steamId);
 		const syncedAt = new Date(sync.syncedAt);
-		const { rank, ranked } = leaderboardRows(sync.steamId, displayName);
+		const { aheadOf, rank, ranked } = leaderboardRows(sync.steamId, displayName);
 
 		yield* database.run((db) =>
 			db
@@ -321,20 +341,24 @@ export function recordSyncProgress(
 				)
 		);
 		// A game server still counting last season leaves this season's board
-		// alone.
+		// alone. Each server keeps its own XP for a merc, so a board row is
+		// replaced only by a server at least as far on as the one that wrote
+		// it (#15): a quiet server's sync no longer drops the merc's level.
 		if (seasonNumber === currentSeasonNumber) {
-			yield* rank(
-				{ mapId: "global", mode: "global", scope: "season" },
-				"level",
-				sync.xp.seasonPassLevel,
-				{ seasonNumber }
-			);
+			const filter = { mapId: "global", mode: "global", scope: "season" };
+			if (yield* aheadOf(filter, sync.xp.season, seasonNumber)) {
+				yield* rank(filter, "level", sync.xp.seasonPassLevel, {
+					seasonNumber,
+					xp: sync.xp.season,
+				});
+			}
 		}
-		yield* rank(
-			{ mapId: "global", mode: "global", scope: "career" },
-			"level",
-			sync.xp.careerLevel
-		);
+		const careerBoard = { mapId: "global", mode: "global", scope: "career" };
+		if (yield* aheadOf(careerBoard, sync.xp.career)) {
+			yield* rank(careerBoard, "level", sync.xp.careerLevel, {
+				xp: sync.xp.career,
+			});
+		}
 
 		yield* recordMercKit(sync, syncedAt, now);
 
