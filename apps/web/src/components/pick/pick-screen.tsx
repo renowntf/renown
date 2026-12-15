@@ -21,6 +21,9 @@ import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 import { LinkSteamPanel } from "../link-steam-panel";
 import { CLASS_ICON_URLS } from "../portal/shared";
 
+import "../../styles/pick.css";
+import "../../styles/pick-strip.css";
+
 const POLL_MS = 2000;
 
 function apiUrl(): string {

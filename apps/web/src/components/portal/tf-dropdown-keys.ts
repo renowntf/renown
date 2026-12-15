@@ -120,6 +120,23 @@ export function typeaheadIndex(
 }
 
 /**
+ * Where the phone's drawer scrolls to show the chosen row: centred in the
+ * drawer, never above the first row. The browser stops it at the last row.
+ */
+export function rowScrollTop({
+	bodyHeight,
+	rowHeight,
+	rowTop,
+}: {
+	bodyHeight: number;
+	rowHeight: number;
+	/** The row's top inside the scrolling body's content. */
+	rowTop: number;
+}): number {
+	return Math.max(0, rowTop - (bodyHeight - rowHeight) / 2);
+}
+
+/**
  * One printable character that types into the list, or null. Space opens the
  * list or picks, except in the middle of a word being typed ("stock m").
  */

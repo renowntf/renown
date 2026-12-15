@@ -13,8 +13,14 @@
 
 import type { TfClassId } from "@renown/game-data";
 import { levelClassLabel } from "@renown/game-data";
+import {
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@renown/ui/components/drop-drawer";
 import Image from "next/image";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useRef, useState } from "react";
 
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
@@ -28,116 +34,72 @@ import type { LineupAction, LineupMerc, LineupOpenSlot } from "./lineup-types";
 import "../../styles/squad-plates.css";
 import "../../styles/squad-plate-actions.css";
 
-/** A plate's menu: a paper slip over the plate, keys to move and Escape. */
-function PlateMenu({
-	actions,
-	id,
-	onClose,
-}: {
-	actions: readonly LineupAction[];
-	id: string;
-	onClose: (focusPlate: boolean) => void;
-}) {
-	const ref = useRef<HTMLDivElement>(null);
-	// The lineup renders again on every poll: the menu keeps its focus.
-	const close = useRef(onClose);
-	close.current = onClose;
-	useEffect(() => {
-		ref.current?.querySelector<HTMLButtonElement>("button")?.focus();
-		function closeOutside(event: PointerEvent) {
-			const plate = ref.current?.parentElement;
-			if (plate && !plate.contains(event.target as Node)) {
-				close.current(false);
-			}
-		}
-		document.addEventListener("pointerdown", closeOutside);
-		return () => document.removeEventListener("pointerdown", closeOutside);
-	}, []);
-	return (
-		<div
-			className="sq-menu"
-			id={id}
-			onKeyDown={(event) => {
-				const buttons = [
-					...(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? []),
-				];
-				const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-				if (event.key === "Escape") {
-					event.preventDefault();
-					onClose(true);
-				} else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-					event.preventDefault();
-					const step = event.key === "ArrowDown" ? 1 : -1;
-					buttons[(at + step + buttons.length) % buttons.length]?.focus();
-				}
-			}}
-			ref={ref}
-			role="menu"
-		>
-			{actions.map((action) => (
-				<button
-					className={action.danger ? "is-danger" : undefined}
-					disabled={action.disabled}
-					key={action.key}
-					onClick={() => {
-						action.run();
-						onClose(true);
-					}}
-					role="menuitem"
-					type="button"
-				>
-					{action.label}
-				</button>
-			))}
-		</div>
-	);
-}
-
 /** A plate that stands a little to the side of its column. */
 function nudgeStyle(nudge: number): CSSProperties | undefined {
 	return nudge === 0 ? undefined : ({ "--sq-nx": nudge } as CSSProperties);
 }
 
-/** The see-through button over a plate (or a name tag, lineup-heads.tsx)
- * that opens its menu. */
+/** The see-through button over a plate (or a name tag, lineup-tags.tsx)
+ * that opens its menu: a paper slip over the plate on a wide screen, the
+ * bottom drawer on a phone (@renown/ui DropDrawer, which brings the arrow
+ * keys, Escape and the press outside). `title` names the menu: whose it is. */
 export function useMenu(
 	key: string,
 	actions: readonly LineupAction[] | undefined
 ) {
 	const [open, setOpen] = useState(false);
+	// A crowded lineup has smaller slips (squad-plate-actions.css). The slip
+	// is drawn outside the lineup, so it asks its button which one it is in.
+	const [small, setSmall] = useState(false);
 	const trigger = useRef<HTMLButtonElement>(null);
-	const id = `sq-menu-${key.replace(/[^a-z0-9-]/gi, "-")}`;
 	if (!actions || actions.length === 0) {
-		return { menu: null, trigger: null };
+		return { trigger: null };
 	}
 	return {
-		menu: open ? (
-			<PlateMenu
-				actions={actions}
-				id={id}
-				onClose={(focusPlate) => {
-					setOpen(false);
-					if (focusPlate) {
-						trigger.current?.focus();
-					}
+		trigger: (label: string, title: string) => (
+			<DropDrawer
+				key={key}
+				onOpenChange={(next) => {
+					setSmall(
+						Boolean(
+							trigger.current?.closest(
+								'.sq[data-size="wide"], .sq-head[data-size="small"]'
+							)
+						)
+					);
+					setOpen(next);
 				}}
-			/>
-		) : null,
-		trigger: (label: string) => (
-			<button
-				aria-controls={open ? id : undefined}
-				aria-expanded={open}
-				aria-haspopup="menu"
-				aria-label={label}
-				className="sq-plate__hit"
-				onClick={() => setOpen((was) => !was)}
-				ref={trigger}
-				type="button"
+				open={open}
 			>
-				<svg aria-hidden="true" className="sq-plate__more" viewBox="0 0 12 8">
-					<path d="M1 1.5 6 6.5l5-5" />
-				</svg>
-			</button>
+				<DropDrawerTrigger
+					aria-label={label}
+					className="sq-plate__hit"
+					ref={trigger}
+				>
+					<svg aria-hidden="true" className="sq-plate__more" viewBox="0 0 12 8">
+						<path d="M1 1.5 6 6.5l5-5" />
+					</svg>
+				</DropDrawerTrigger>
+				<DropDrawerContent
+					align="center"
+					className={small ? "sq-menu sq-menu--small" : "sq-menu"}
+					drawerClassName="rn-drawer--menu"
+					label={title}
+					side="top"
+					sideOffset={8}
+				>
+					{actions.map((action) => (
+						<DropDrawerItem
+							className={action.danger ? "is-danger" : undefined}
+							disabled={action.disabled}
+							key={action.key}
+							onClick={action.run}
+						>
+							{action.label}
+						</DropDrawerItem>
+					))}
+				</DropDrawerContent>
+			</DropDrawer>
 		),
 	};
 }
@@ -160,7 +122,7 @@ export function MercPlate({
 	const className = classId ? levelClassLabel(classId) : null;
 	const icon = classId ? CLASS_ICON_URLS[classId] : undefined;
 	const stats = merc.stats?.slice(0, compact ? 2 : 3) ?? [];
-	const { menu, trigger } = useMenu(merc.key, merc.actions);
+	const { trigger } = useMenu(merc.key, merc.actions);
 	const nameRow = useRef<HTMLSpanElement>(null);
 	useNameFit(nameRow, look.displayName);
 	const label = [
@@ -242,8 +204,7 @@ export function MercPlate({
 				</dl>
 			) : null}
 			{merc.ribbon ? <em className="sq-plate__ribbon">{merc.ribbon}</em> : null}
-			{trigger ? trigger(`${label}. Open menu`) : null}
-			{menu}
+			{trigger ? trigger(`${label}. Open menu`, merc.displayName) : null}
 		</li>
 	);
 }
@@ -255,7 +216,7 @@ export function OpenPlate({
 	nudge?: number;
 	slot: LineupOpenSlot;
 }) {
-	const { menu, trigger } = useMenu(slot.key, slot.actions);
+	const { trigger } = useMenu(slot.key, slot.actions);
 	// An empty place has no name plate: the steel plate on the floor says it,
 	// with the Invite plus over it where you can invite (lineup-marks.tsx
 	// InviteTaps). The place in the row stays.
@@ -275,8 +236,12 @@ export function OpenPlate({
 		>
 			<b className="sq-plate__open">Invited</b>
 			{slot.note ? <small className="sq-plate__note">{slot.note}</small> : null}
-			{trigger ? trigger(`${slot.note ?? "Invite"}. Open menu`) : null}
-			{menu}
+			{trigger
+				? trigger(
+						`${slot.note ?? "Invite"}. Open menu`,
+						slot.note ?? "Invite"
+					)
+				: null}
 		</li>
 	);
 }

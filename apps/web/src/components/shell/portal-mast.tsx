@@ -33,6 +33,7 @@ import {
 	plainClick,
 	type TabCounts,
 } from "./shell-tabs";
+import { StaffDoor } from "./staff-door";
 
 interface PortalMastProps {
 	authPending: boolean;
@@ -152,7 +153,14 @@ export function PortalMast({
 					{dataAt ? ` Saved ${formatSavedAt(dataAt)}` : null}
 				</span>
 			)}
-			{isAuthenticated && online ? <NotificationBell /> : null}
+			{isAuthenticated && online ? (
+				<>
+					<StaffDoor
+						role={(session.data?.user as { role?: unknown } | undefined)?.role}
+					/>
+					<NotificationBell />
+				</>
+			) : null}
 			{player ? (
 				<button
 					className="rn-chip"

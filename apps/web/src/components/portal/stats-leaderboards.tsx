@@ -19,7 +19,8 @@ import {
 	pickerShown,
 	pickShown,
 } from "@renown/game-data";
-import { type ChangeEvent, useCallback, useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
+import { type ChangeEvent, useCallback } from "react";
 
 import { useBoardsShown } from "../board-gate";
 import {
@@ -186,8 +187,8 @@ function placesOf(
 }
 
 function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
-	const [picked, setScope] = useState<Scope>("season");
-	const [query, setQuery] = useState("");
+	const [picked, setScope] = useBackState<Scope>("boards:scope", "season");
+	const [query, setQuery] = useBackState("boards:query", "");
 	const scopes = useLeaderboardScopes(snapshot);
 	// The search reads the leaderboards' rows: with none there is no search.
 	const searchable = scopes.length > 0;

@@ -70,7 +70,7 @@ function addressOf(search: Search): string {
 	set("tl", search.level === "any" ? null : search.level);
 	set("td", search.days === "7" ? null : search.days);
 	const query = params.toString();
-	return `${window.location.pathname}${query ? `?${query}` : ""}#admin-trace`;
+	return `${window.location.pathname}${query ? `?${query}` : ""}`;
 }
 
 async function loadTrace(search: Search, signal: AbortSignal) {
@@ -185,7 +185,6 @@ export function AdminTrace() {
 		>
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Player reports</p>
 					<h2 id="admin-trace-title">Trace</h2>
 				</div>
 				<span>{loading ? "Searching" : `${rows?.length ?? 0} events`}</span>

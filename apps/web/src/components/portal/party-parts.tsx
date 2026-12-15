@@ -3,8 +3,22 @@
 // Small parts the party screens share: a merc's Steam picture, and the sheet
 // the friends list and the mission picker open in.
 
+import {
+	Credenza,
+	CredenzaContent,
+	CredenzaTitle,
+	useArrivingCredenza,
+	useCredenzaPhone,
+} from "@renown/ui/components/credenza";
 import Image from "next/image";
-import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
+import {
+	type CSSProperties,
+	createContext,
+	type ReactNode,
+	useContext,
+	useEffect,
+	useRef,
+} from "react";
 
 import { playSound } from "../sound";
 
@@ -33,11 +47,58 @@ export function Face({
 	);
 }
 
+/** The sheet's own way to close, for its Close button: on a phone the
+ * drawer slides away first. */
+const SheetClose = createContext<(() => void) | null>(null);
+
 /**
- * A modal sheet on the browser's own dialog, so focus stays inside it and
- * Escape closes it. A click on the dimmed page around it closes it too.
+ * The sheet the friends list, the mission picker, the settings and the menu
+ * open in. On a phone it is the site's bottom drawer; on a wider screen a
+ * modal sheet on the browser's own dialog, so focus stays inside it, Escape
+ * closes it and so does a click on the dimmed page around it. The owner
+ * renders it only while it is open.
  */
 export function PartySheet({
+	children,
+	className,
+	label,
+	onClose,
+}: {
+	children: ReactNode;
+	className?: string;
+	label: string;
+	onClose: () => void;
+}) {
+	const phone = useCredenzaPhone();
+	const sheet = useArrivingCredenza(onClose);
+	useEffect(() => {
+		playSound("panel-open");
+		return () => playSound("panel-close");
+	}, []);
+	if (!phone) {
+		return (
+			<WideSheet className={className} label={label} onClose={onClose}>
+				{children}
+			</WideSheet>
+		);
+	}
+	return (
+		<Credenza
+			onClosed={sheet.onClosed}
+			onOpenChange={sheet.onOpenChange}
+			open={sheet.open}
+		>
+			<CredenzaContent className={`pt-sheet ${className ?? ""}`}>
+				<CredenzaTitle className="sr-only">{label}</CredenzaTitle>
+				<SheetClose.Provider value={sheet.close}>
+					<div className="rn-paper pt-sheet__body">{children}</div>
+				</SheetClose.Provider>
+			</CredenzaContent>
+		</Credenza>
+	);
+}
+
+function WideSheet({
 	children,
 	className,
 	label,
@@ -59,11 +120,7 @@ export function PartySheet({
 		if (!dialog.open) {
 			dialog.showModal();
 		}
-		playSound("panel-open");
-		return () => {
-			playSound("panel-close");
-			dialog.close();
-		};
+		return () => dialog.close();
 	}, []);
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a dialog by itself; the click is for the dimmed page around it
@@ -102,8 +159,13 @@ export function SheetHead({
 	label: string;
 	onClose: () => void;
 }) {
+	const slide = useContext(SheetClose);
 	const close = (
-		<button className="rn-btn rn-btn--sm" onClick={onClose} type="button">
+		<button
+			className="rn-btn rn-btn--sm"
+			onClick={slide ?? onClose}
+			type="button"
+		>
 			Close
 		</button>
 	);

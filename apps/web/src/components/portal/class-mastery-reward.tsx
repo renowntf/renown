@@ -16,6 +16,8 @@ import {
 
 import { loadoutHref } from "./store-nav";
 
+import "../../styles/mastery.css";
+
 /** A gold star on a plate: the mark of a final reward. */
 function RewardStar() {
 	return (

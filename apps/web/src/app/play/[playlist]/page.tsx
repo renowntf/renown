@@ -8,6 +8,7 @@ import {
 } from "@renown/game-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
@@ -21,9 +22,6 @@ function sentence(line: string): string {
 }
 
 export const dynamicParams = false;
-
-// The lobby's photograph follows the week's missions (app/page.tsx).
-export const revalidate = 3600;
 
 export function generateStaticParams(): { playlist: PlaylistId }[] {
 	return PLAYLIST_IDS.map((playlist) => ({ playlist }));
@@ -61,6 +59,10 @@ export default async function PlaylistPage({
 	if (!isPlaylistId(playlist)) {
 		notFound();
 	}
+	// Drawn on each request, so the lobby itself is in the first HTML
+	// (app/page.tsx).
+	await connection();
+	const now = Date.now();
 	const entry = playlistById(playlist);
 	const path = playlistPage(playlist);
 	return (
@@ -85,7 +87,8 @@ export default async function PlaylistPage({
 				heading={`${entry.label}, co-op MvM`}
 				initialPicker={opensMissionPicker(playlist)}
 				initialPlaylist={playlist}
-				lobbyPhoto={lobbyPhoto(playlist, new Date())}
+				lobbyPhoto={lobbyPhoto(playlist, new Date(now))}
+				serverNow={now}
 			/>
 		</>
 	);

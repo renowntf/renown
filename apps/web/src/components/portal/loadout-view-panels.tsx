@@ -26,6 +26,8 @@ import { MasteryMark, TierPips } from "./loadout-view-marks";
 import type { OpenLoadoutPage } from "./loadout-view-page";
 import { spellArt, tokenArt } from "./shared";
 
+import "../../styles/mastery.css";
+
 type Spell = (typeof SPELLS)[number];
 
 /** Top: the class name and the nine class portraits. */

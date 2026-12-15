@@ -51,31 +51,26 @@
 	background: var(--rn-gold);
 }
 
-/* The menu: a paper slip that opens over the plate, into the room. */
+/* The menu on a wide screen: a paper slip that opens over the plate, into
+ * the room. The shared dropdown (@renown/ui DropDrawer) places it over its
+ * plate and keeps it on the screen; on a phone the same rows are in the
+ * bottom drawer (styles/base/drawer.css) and none of this applies. */
 .sq-menu {
-	position: absolute;
-	bottom: calc(100% + 8px);
-	left: 50%;
-	z-index: 4;
 	display: grid;
 	min-width: 176px;
 	padding: 4px;
 	background: var(--rn-fill-paper);
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop);
-	transform: translateX(-50%);
 }
 
-/* The end places open theirs towards the middle, inside the room. */
-.sq__plates > :first-child:not(:only-child) .sq-menu {
-	left: 0;
-	transform: none;
+/* A crowded lineup (lineup-plates.tsx useMenu) has a smaller slip. */
+.sq-menu--small {
+	min-width: 156px;
 }
 
-.sq__plates > :last-child:not(:only-child) .sq-menu {
-	right: 0;
-	left: auto;
-	transform: none;
+.sq-menu--small button {
+	font-size: 15px;
 }
 
 .sq-menu button {
@@ -93,7 +88,8 @@
 }
 
 .sq-menu button:hover,
-.sq-menu button:focus-visible {
+.sq-menu button:focus-visible,
+.sq-menu button[data-highlighted] {
 	outline: none;
 	background: rgba(0, 0, 0, 0.1);
 }

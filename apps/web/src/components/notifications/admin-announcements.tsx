@@ -122,26 +122,56 @@ export function AdminAnnouncements() {
 	const [editing, setEditing] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	// The list did not come: say so, with a way to ask again.
+	const [failed, setFailed] = useState(false);
 
 	const load = useCallback(async (signal?: AbortSignal) => {
-		const response = await fetch(api(), {
-			cache: "no-store",
-			credentials: "include",
-			signal,
-		});
-		setList(
-			response.ok ? parseList(await response.json().catch(() => null)) : null
-		);
+		try {
+			const response = await fetch(api(), {
+				cache: "no-store",
+				credentials: "include",
+				signal,
+			});
+			const next = response.ok
+				? parseList(await response.json().catch(() => null))
+				: null;
+			if (signal?.aborted) {
+				return;
+			}
+			setList(next);
+			setFailed(next === null);
+		} catch {
+			if (!signal?.aborted) {
+				setFailed(true);
+			}
+		}
 	}, []);
 
 	useEffect(() => {
 		const controller = new AbortController();
-		load(controller.signal).catch(() => undefined);
+		load(controller.signal);
 		return () => controller.abort();
 	}, [load]);
 
 	if (!list) {
-		return null;
+		return failed ? (
+			<section
+				className="rn-panel admin-section rn-staff__failed"
+				data-testid="admin-announcements-failed"
+			>
+				<p role="alert">The announcements did not load.</p>
+				<button
+					className="rn-btn rn-btn--sm"
+					onClick={() => {
+						setFailed(false);
+						load();
+					}}
+					type="button"
+				>
+					Try again
+				</button>
+			</section>
+		) : null;
 	}
 
 	const set = <K extends keyof AnnouncementDraft>(
@@ -250,7 +280,6 @@ export function AdminAnnouncements() {
 		>
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Notifications</p>
 					<h2>Announcements</h2>
 				</div>
 				<span>
@@ -382,7 +411,7 @@ export function AdminAnnouncements() {
 				</div>
 
 				<section aria-label="Preview" className="na-admin__preview">
-					<p className="rn-eyebrow">Preview</p>
+					<h3>Preview</h3>
 					{draft.audience === "game" ? (
 						<p className="na-admin__none">
 							Game servers only: the site shows no banner or card.

@@ -36,7 +36,7 @@ export function MercTag({
 	/** Mark your own tag: only where others stand with you. */
 	showYou: boolean;
 }) {
-	const { menu, trigger } = useMenu(merc.key, merc.actions);
+	const { trigger } = useMenu(merc.key, merc.actions);
 	const nameRow = useRef<HTMLSpanElement>(null);
 	useNameFit(nameRow, look.displayName);
 	const said = [
@@ -98,11 +98,10 @@ export function MercTag({
 				<ReadyCheck className="sq-tag__ready" label={merc.status.label} />
 			) : null}
 			{trigger ? (
-				trigger(`${said}. Open menu`)
+				trigger(`${said}. Open menu`, merc.displayName)
 			) : (
 				<span className="sr-only">{said}</span>
 			)}
-			{menu}
 		</div>
 	);
 }
@@ -128,13 +127,17 @@ function ReadyCheck({
 
 /** An invite still out, with its menu ("Withdraw invite"). */
 export function InvitedTag({ slot }: { slot: LineupOpenSlot }) {
-	const { menu, trigger } = useMenu(slot.key, slot.actions);
+	const { trigger } = useMenu(slot.key, slot.actions);
 	return (
 		<div className={`sq-tag is-open is-pending ${trigger ? "has-menu" : ""}`}>
 			<b className="sq-plate__open">Invited</b>
 			{slot.note ? <small className="sq-plate__note">{slot.note}</small> : null}
-			{trigger ? trigger(`${slot.note ?? "Invite"}. Open menu`) : null}
-			{menu}
+			{trigger
+				? trigger(
+						`${slot.note ?? "Invite"}. Open menu`,
+						slot.note ?? "Invite"
+					)
+				: null}
 		</div>
 	);
 }

@@ -2,17 +2,36 @@
 
 // The chat panel (chat.css): the live counts on top, the lines, and the
 // composer. On a wide screen it sits over the lower right corner of the
-// frame; on a phone it is the whole screen. New lines arrive over the event
+// frame; on a phone it is the site's bottom drawer (the shared Credenza),
+// half the screen tall, the head on top and the message box pinned at its
+// foot while the lines scroll between them. New lines arrive over the event
 // stream (use-chat.ts) and the list follows them while the reader is at the
 // bottom; a reader who scrolled up keeps their place and gets a button down.
 
-import type { LiveCounts } from "@renown/game-data";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ChatLine, LiveCounts } from "@renown/game-data";
+import {
+	Credenza,
+	CredenzaContent,
+	CredenzaTitle,
+	useArrivingCredenza,
+	useCredenzaPhone,
+} from "@renown/ui/components/credenza";
+import {
+	type KeyboardEvent,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
 import { ChatLineRow } from "./chat-line";
-import { ChatLineActions, hasLineActions } from "./chat-line-actions";
+import {
+	ChatLineActions,
+	ChatLineDrawer,
+	hasLineActions,
+} from "./chat-line-actions";
 import { continuesRun, namesMerc } from "./chat-view";
 import { LiveCountsStrip } from "./live-counts-strip";
 import { type ChatState, chatActions } from "./use-chat";
@@ -23,6 +42,49 @@ const NEAR_END = 48;
 /** The chat on its way: the shape of a few lines (skeleton-bars.tsx). */
 const CHAT_WAIT = ["72%", "54%", "86%", "40%"] as const;
 
+/** A phone's keyboard covers the foot of the screen without making the
+ * layout any shorter, so 50dvh stays as it was. While a field in the drawer
+ * has the keyboard up, the drawer is lifted over it (--ch-keyboard) and kept
+ * to the room that is left (--ch-room), so the message box stays in sight
+ * (styles/chat/panel.css). */
+function useKeyboardRoom(list: HTMLElement | null) {
+	useEffect(() => {
+		const drawer = list?.closest<HTMLElement>('[data-slot="credenza-content"]');
+		const view = window.visualViewport;
+		if (!(drawer && view)) {
+			return;
+		}
+		const fit = () => {
+			const field = document.activeElement;
+			const typing =
+				field instanceof HTMLElement &&
+				drawer.contains(field) &&
+				field.matches("textarea, input");
+			const covered = window.innerHeight - view.height - view.offsetTop;
+			if (typing && covered > 0) {
+				drawer.style.setProperty("--ch-keyboard", `${Math.round(covered)}px`);
+				drawer.style.setProperty("--ch-room", `${Math.round(view.height)}px`);
+			} else {
+				drawer.style.removeProperty("--ch-keyboard");
+				drawer.style.removeProperty("--ch-room");
+			}
+		};
+		fit();
+		view.addEventListener("resize", fit);
+		view.addEventListener("scroll", fit);
+		drawer.addEventListener("focusin", fit);
+		drawer.addEventListener("focusout", fit);
+		return () => {
+			view.removeEventListener("resize", fit);
+			view.removeEventListener("scroll", fit);
+			drawer.removeEventListener("focusin", fit);
+			drawer.removeEventListener("focusout", fit);
+			drawer.style.removeProperty("--ch-keyboard");
+			drawer.style.removeProperty("--ch-room");
+		};
+	}, [list]);
+}
+
 export function ChatPanel({
 	chat,
 	counts,
@@ -32,29 +94,36 @@ export function ChatPanel({
 	counts: LiveCounts | null;
 	onClose: () => void;
 }) {
-	const panel = useRef<HTMLElement>(null);
-	const list = useRef<HTMLDivElement>(null);
+	const phone = useCredenzaPhone();
+	// The dock mounts the panel only while the chat is open: it slides in
+	// once it is here and tells the dock once it has left.
+	const sheet = useArrivingCredenza(onClose);
+	/** The list, once it is on the page (the drawer draws it a moment after
+	 * the panel mounts). */
+	const [list, setList] = useState<HTMLDivElement | null>(null);
 	/** True while the list should follow new lines. */
 	const following = useRef(true);
 	const [behind, setBehind] = useState(false);
 	const [activeLine, setActiveLine] = useState<string | null>(null);
+	/** The line the phone's action drawer is about, kept while it slides out. */
+	const [picked, setPicked] = useState<ChatLine | null>(null);
 	const [now, setNow] = useState(() => Date.now());
 	const { lines, me } = chat;
 	const newest = lines.at(-1)?.id ?? "";
 	const oldest = lines[0]?.id ?? "";
 	/** The list's height before older lines were put on top of it. */
 	const heightBefore = useRef<number | null>(null);
+	useKeyboardRoom(phone ? list : null);
 
 	// A new line: follow it, or say there is one below.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the newest line changes
 	useLayoutEffect(() => {
-		const box = list.current;
-		if (!box) {
+		if (!list) {
 			return;
 		}
 		setNow(Date.now());
 		if (following.current) {
-			box.scrollTop = box.scrollHeight;
+			list.scrollTop = list.scrollHeight;
 		} else {
 			setBehind(true);
 		}
@@ -63,167 +132,205 @@ export function ChatPanel({
 	// Older lines on top: keep the line the reader looked at where it was.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the oldest line changes
 	useLayoutEffect(() => {
-		const box = list.current;
-		if (box && heightBefore.current !== null) {
-			box.scrollTop += box.scrollHeight - heightBefore.current;
+		if (list && heightBefore.current !== null) {
+			list.scrollTop += list.scrollHeight - heightBefore.current;
 			heightBefore.current = null;
 		}
 	}, [oldest]);
 
-	useEffect(() => {
-		list.current?.focus({ preventScroll: true });
-	}, []);
+	// The list arrives: start at the newest line, with the keys on the list.
+	useLayoutEffect(() => {
+		if (list) {
+			list.scrollTop = list.scrollHeight;
+			following.current = true;
+			list.focus({ preventScroll: true });
+		}
+	}, [list]);
 
-	// Escape inside the panel closes the chat, not the screen behind it: the
-	// frame's own keys (use-menu-keys.ts) leave a handled key alone. The
-	// listener is added once and calls the newest `onClose`.
-	const close = useRef(onClose);
-	close.current = onClose;
+	// The phone's drawer settles its height after the list is drawn, and the
+	// keyboard makes it shorter again: a reader at the end stays at the end.
 	useEffect(() => {
-		const box = panel.current;
-		if (!box) {
+		if (!list) {
 			return;
 		}
-		function onKey(event: KeyboardEvent) {
-			if (event.key === "Escape") {
-				event.preventDefault();
-				close.current();
+		const watch = new ResizeObserver(() => {
+			if (following.current) {
+				list.scrollTop = list.scrollHeight;
 			}
+		});
+		watch.observe(list);
+		return () => watch.disconnect();
+	}, [list]);
+
+	// Escape inside the wide screen's panel closes the chat, not the screen
+	// behind it: the frame's own keys (use-menu-keys.ts) leave a handled key
+	// alone. The phone's drawer closes on Escape by itself.
+	function onPanelKey(event: KeyboardEvent<HTMLDivElement>) {
+		if (event.key === "Escape" && !event.defaultPrevented) {
+			event.preventDefault();
+			sheet.close();
 		}
-		box.addEventListener("keydown", onKey);
-		return () => box.removeEventListener("keydown", onKey);
-	}, []);
+	}
 
 	function onScroll() {
-		const box = list.current;
-		if (!box) {
+		if (!list) {
 			return;
 		}
 		following.current =
-			box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_END;
+			list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_END;
 		if (following.current) {
 			setBehind(false);
 		}
 	}
 
 	function toEnd() {
-		const box = list.current;
-		if (box) {
-			box.scrollTop = box.scrollHeight;
+		if (list) {
+			list.scrollTop = list.scrollHeight;
 			following.current = true;
 			setBehind(false);
 		}
 	}
 
 	function loadOlder() {
-		heightBefore.current = list.current?.scrollHeight ?? null;
+		heightBefore.current = list?.scrollHeight ?? null;
 		void chatActions.loadOlder();
 	}
 
 	return (
-		<section
-			aria-label="Global chat"
-			className="ch-panel"
-			data-testid="chat-panel"
-			ref={panel}
+		<Credenza
+			desktop="panel"
+			// The wide screen's panel stays open while the reader uses the page
+			// behind it: only its Close button, Escape in it and the Chat button
+			// close it.
+			dismiss={false}
+			onClosed={sheet.onClosed}
+			onOpenChange={sheet.onOpenChange}
+			open={sheet.open}
 		>
-			<header className="ch-panel__head">
-				<h2>Global chat</h2>
-				<LiveCountsStrip counts={counts} />
-				<button
-					aria-label="Close the chat"
-					className="ch-x"
-					data-sound="panel-close"
-					data-testid="chat-close"
-					onClick={onClose}
-					type="button"
-				>
-					<svg aria-hidden="true" viewBox="0 0 16 16">
-						<path d="M4 4l8 8M12 4l-8 8" />
-					</svg>
-				</button>
-			</header>
-			<div
-				className="ch-panel__list"
-				onScroll={onScroll}
-				ref={list}
-				// biome-ignore lint/a11y/noNoninteractiveTabindex: the list scrolls with the keyboard
-				tabIndex={0}
+			<CredenzaContent
+				className="ch-panel"
+				footer={
+					<ChatComposer
+						me={me}
+						ready={chat.status === "ready"}
+						replyTo={chat.replyTo}
+					/>
+				}
+				header={
+					<header className="ch-panel__head" data-testid="chat-panel">
+						<CredenzaTitle>Global chat</CredenzaTitle>
+						<LiveCountsStrip counts={counts} />
+						<button
+							aria-label="Close the chat"
+							className="ch-x"
+							data-sound="none"
+							data-testid="chat-close"
+							onClick={sheet.close}
+							type="button"
+						>
+							<svg aria-hidden="true" viewBox="0 0 16 16">
+								<path d="M4 4l8 8M12 4l-8 8" />
+							</svg>
+						</button>
+					</header>
+				}
+				panelProps={{
+					"aria-label": "Global chat",
+					onKeyDown: onPanelKey,
+					role: "region",
+				}}
 			>
-				{chat.hasOlder ? (
+				<div
+					className="ch-panel__list"
+					onScroll={onScroll}
+					ref={setList}
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: the list scrolls with the keyboard
+					tabIndex={0}
+				>
+					{chat.hasOlder ? (
+						<button
+							className="ch-btn ch-panel__older"
+							disabled={chat.loadingOlder}
+							onClick={loadOlder}
+							type="button"
+						>
+							Older lines
+						</button>
+					) : null}
+					{chat.status === "loading" && lines.length === 0 ? (
+						<SkelLines
+							className="ch-panel__wait"
+							label="Opening the chat"
+							widths={CHAT_WAIT}
+						/>
+					) : null}
+					{chat.status === "error" ? (
+						<p className="ch-panel__note" role="alert">
+							{chat.error ?? "Chat is not available right now"}
+						</p>
+					) : null}
+					{chat.status === "ready" && lines.length === 0 ? (
+						<p className="ch-panel__note">
+							Nobody has said anything yet. Be the first.
+						</p>
+					) : null}
+					<ol aria-live="polite" className="ch-lines">
+						{lines.map((line, index) => {
+							const open = activeLine === line.id && me !== null;
+							return (
+								<ChatLineRow
+									actions={
+										open && me && !phone ? (
+											<ChatLineActions
+												line={line}
+												me={me}
+												onClose={() => setActiveLine(null)}
+											/>
+										) : null
+									}
+									continued={continuesRun(lines[index - 1], line)}
+									key={line.id}
+									line={line}
+									mine={
+										me?.steamId != null && line.author?.steamId === me.steamId
+									}
+									named={namesMerc(line, me?.steamId ?? null)}
+									now={now}
+									onToggleActions={
+										hasLineActions(line, me)
+											? () => {
+													setPicked(line);
+													setActiveLine(open ? null : line.id);
+												}
+											: null
+									}
+								/>
+							);
+						})}
+					</ol>
+				</div>
+				{behind ? (
 					<button
-						className="ch-btn ch-panel__older"
-						disabled={chat.loadingOlder}
-						onClick={loadOlder}
+						className="ch-btn ch-panel__new"
+						data-testid="chat-new-lines"
+						onClick={toEnd}
 						type="button"
 					>
-						Older lines
+						New lines below
 					</button>
 				) : null}
-				{chat.status === "loading" && lines.length === 0 ? (
-					<SkelLines
-						className="ch-panel__wait"
-						label="Opening the chat"
-						widths={CHAT_WAIT}
+				{/* A phone: the line's actions are a menu in a drawer of their own,
+				    over the chat's. */}
+				{phone && me && picked ? (
+					<ChatLineDrawer
+						key={picked.id}
+						line={picked}
+						me={me}
+						onClose={() => setActiveLine(null)}
+						open={activeLine === picked.id}
 					/>
 				) : null}
-				{chat.status === "error" ? (
-					<p className="ch-panel__note" role="alert">
-						{chat.error ?? "Chat is not available right now"}
-					</p>
-				) : null}
-				{chat.status === "ready" && lines.length === 0 ? (
-					<p className="ch-panel__note">
-						Nobody has said anything yet. Be the first.
-					</p>
-				) : null}
-				<ol aria-live="polite" className="ch-lines">
-					{lines.map((line, index) => {
-						const open = activeLine === line.id && me !== null;
-						return (
-							<ChatLineRow
-								actions={
-									open && me ? (
-										<ChatLineActions
-											line={line}
-											me={me}
-											onClose={() => setActiveLine(null)}
-										/>
-									) : null
-								}
-								continued={continuesRun(lines[index - 1], line)}
-								key={line.id}
-								line={line}
-								mine={
-									me?.steamId != null && line.author?.steamId === me.steamId
-								}
-								named={namesMerc(line, me?.steamId ?? null)}
-								now={now}
-								onToggleActions={
-									hasLineActions(line, me)
-										? () => setActiveLine(open ? null : line.id)
-										: null
-								}
-							/>
-						);
-					})}
-				</ol>
-			</div>
-			{behind ? (
-				<button
-					className="ch-btn ch-panel__new"
-					data-testid="chat-new-lines"
-					onClick={toEnd}
-					type="button"
-				>
-					New lines below
-				</button>
-			) : null}
-			<ChatComposer
-				me={me}
-				ready={chat.status === "ready"}
-				replyTo={chat.replyTo}
-			/>
-		</section>
+			</CredenzaContent>
+		</Credenza>
 	);
 }

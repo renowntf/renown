@@ -2,6 +2,7 @@
 // once per level gained, and the track kept centred on your level.
 
 import type { BattlePassTrack } from "@renown/game-data";
+import { useBackState } from "@renown/ui/hooks/use-back";
 import { useEffect, useRef, useState } from "react";
 
 import { playSound } from "../sound";
@@ -20,24 +21,13 @@ export function usePassSelection(
 	level: number | null,
 	levels: number
 ): [Selection, (selection: Selection) => void] {
-	const [selected, setSelected] = useState<Selection>({
+	// The merc's own pick comes back on Back, Forward and reload.
+	const [picked, setPicked] = useBackState<Selection | null>("pass:pick", null);
+	const selected = picked ?? {
 		level: Math.min(levels, (level ?? 0) + 1),
 		track: "free",
-	});
-	const picked = useRef(false);
-	useEffect(() => {
-		if (!picked.current && level !== null) {
-			setSelected({
-				level: Math.min(levels, level + 1),
-				track: "free",
-			});
-		}
-	}, [level, levels]);
-	function select(selection: Selection) {
-		picked.current = true;
-		setSelected(selection);
-	}
-	return [selected, select];
+	};
+	return [selected, setPicked];
 }
 
 /** A level gained since the last look gets the level-up sound, once. */

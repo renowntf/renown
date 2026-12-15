@@ -66,6 +66,8 @@ import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { registerAccountLinkRoutes } from "./routes/account-links";
 import { registerAchievementRoutes } from "./routes/achievements";
 import { registerAdminRoutes } from "./routes/admin";
+import { registerAdminPortalRoutes } from "./routes/admin-portal";
+import { registerAdminTeamRoutes } from "./routes/admin-team";
 import { registerBirthdayRoutes } from "./routes/birthday";
 import { registerChatRoutes } from "./routes/chat";
 import { registerChatGameRoutes } from "./routes/chat-game";
@@ -125,6 +127,7 @@ import {
 	ensureSiteRatingIndexes,
 	registerSiteRatingRoutes,
 } from "./routes/site-ratings";
+import { registerStaffRoutes } from "./routes/staff";
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
@@ -143,8 +146,12 @@ import { aiRequestSchema } from "./schemas";
 import { ensureSeasonPassIndexes } from "./season-pass-store";
 import { ensureServiceBadgeIndexes } from "./service-store";
 import { BootstrapCache } from "./services/bootstrap-cache";
+import { Database } from "./services/database";
+import { GameServers } from "./services/game-servers";
 import { PostMatch } from "./services/post-match";
 import { ensureShowcaseIndexes } from "./showcase-store";
+import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
+import { ensureStaffIndexes } from "./staff-store";
 import { ensureReadIndexes } from "./store";
 import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTimerIndexes } from "./timer-indexes";
@@ -168,6 +175,9 @@ initLogger({
 		service: "renown-server",
 		version: API_BUILD.version,
 	},
+	// Request ids are UUIDs: the card-number pattern masks ones whose first 16 hex digits are all
+	// numbers, which breaks trace search. Secrets are still scrubbed here and again in trace-model.
+	redact: { builtins: ["email", "ipv4", "phone", "jwt", "bearer", "iban"] },
 });
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
@@ -274,6 +284,7 @@ registerEventRoutes(app);
 registerLiveCountRoutes(app);
 registerChatRoutes(app);
 registerChatModerationRoutes(app);
+registerStaffRoutes(app);
 registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);
@@ -284,6 +295,8 @@ registerStatusRoutes(app);
 registerTraceRoutes(app);
 registerTraceGameRoutes(app);
 registerTraceAdminRoutes(app);
+registerAdminPortalRoutes(app);
+registerAdminTeamRoutes(app);
 registerTicketRoutes(app);
 registerTicketAdminRoutes(app);
 registerTicketBotRoutes(app);
@@ -380,6 +393,7 @@ const STARTUP_INDEXES = [
 	ensureRunPickIndexes,
 	ensureChatIndexes,
 	ensureChatModerationIndexes,
+	ensureStaffIndexes,
 	ensureDiscordIndexes,
 	ensureAccountLinkIndexes,
 	ensureBarIndexes,
@@ -422,6 +436,24 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	}
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
+	// Staff sync: owners and admins hear when a game server stops fetching
+	// its admins and bans (staff-alert.ts). A failed look changes nothing.
+	runtime.runFork(
+		Effect.forever(
+			Effect.gen(function* () {
+				const gameServers = yield* GameServers;
+				const database = yield* Database;
+				yield* database.run((db) =>
+					alertStaleStaffSync(db, gameServers.ids(), new Date())
+				);
+			}).pipe(
+				Effect.catchCause((cause) =>
+					Effect.logWarning("The staff sync check failed", cause)
+				),
+				Effect.andThen(Effect.sleep(STAFF_ALERT_EVERY))
+			)
+		)
+	);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),

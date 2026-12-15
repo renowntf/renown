@@ -13,6 +13,8 @@ import { BATTLE_PASS_KIND_NAMES, type RewardState } from "../season-pass-view";
 import { knownFrame, PassRewardArt } from "./pass-reward-art";
 import { RewardName } from "./season-pass-item";
 
+import "../../styles/season-pass.css";
+
 function isProfileEffect(look: string | undefined): look is ProfileEffectId {
 	return !!look && (PROFILE_EFFECT_IDS as readonly string[]).includes(look);
 }

@@ -375,29 +375,78 @@
 	}
 }
 
-@media (max-width: 760px) {
-	/* A card that floats off the sides and the bottom, half the screen tall
-	 * (base/tokens.css): the head, the shelf and Save stay put while the list
-	 * of things to pick scrolls between them. */
-	.sc-veil {
-		place-items: end center;
-		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
-	}
+/* ---------- On a phone: the bottom drawer ----------
+ * base/drawer.css sets where it sits and that it is at most half the screen
+ * tall. The drawer is the paper: the heading, the shelf and the buttons stay
+ * put while the list of things to pick scrolls between them. */
+.sc-picker[data-mode="drawer"] {
+	gap: 0;
+	padding: 0;
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	box-shadow:
+		0 0 0 3px var(--rn-ink),
+		0 -10px 40px rgba(0, 0, 0, 0.45);
+}
 
-	.sc-picker {
-		gap: 10px;
-		height: var(--rn-sheet-max);
-		padding: 12px 14px;
-		border-radius: 16px;
-	}
+.sc-picker__top {
+	display: grid;
+	gap: 8px;
+	padding: 0 14px 10px;
+}
 
-	.sc-picker .sc-shelf {
-		grid-template-columns: repeat(6, minmax(0, 1fr));
-		gap: 4px;
-		padding: 8px 8px 14px;
-	}
+.sc-picker__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
 
-	.sc-picker .sc-case__plaque {
-		display: none;
-	}
+.sc-picker[data-mode="drawer"] .sc-picker__count {
+	font-size: 22px;
+}
+
+.sc-picker[data-mode="drawer"] .sc-shelf {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 4px;
+	padding: 6px 6px 12px;
+}
+
+.sc-picker[data-mode="drawer"] .sc-case__plaque {
+	display: none;
+}
+
+/* The drawer's body scrolls, not the list in it. */
+.sc-picker[data-mode="drawer"] .sc-picker__list {
+	padding: 2px 14px 12px;
+	overflow: visible;
+}
+
+.sc-picker[data-mode="drawer"] .sc-picker__list ul {
+	grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+}
+
+.sc-picker[data-mode="drawer"] .sc-picker__foot {
+	flex-wrap: nowrap;
+	gap: 6px;
+	padding: 10px 14px 12px;
+	border-top: 1.5px solid rgba(42, 39, 37, 0.14);
+}
+
+/* Three buttons on one row down to the smallest phone. */
+.sc-picker[data-mode="drawer"] .sc-picker__foot .rn-btn {
+	min-width: 0;
+	padding-inline: 8px;
+	font-size: clamp(13px, 3.9vw, 15px);
+	white-space: nowrap;
+}
+
+.sc-picker[data-mode="drawer"] .sc-picker__foot .rn-btn--go {
+	flex: 1;
+}
+
+.sc-picker[data-mode="drawer"] .sc-picker__gap {
+	display: none;
 }

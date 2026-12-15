@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { SectionTabBar, SectionTabSheet } from "./section-tab-bar";
+import { SectionTabBar, sheetRows } from "./section-tab-bar";
 import type { SectionTab } from "./section-tabs";
 
 function tabs(...ids: string[]): SectionTab[] {
@@ -75,7 +75,9 @@ describe("SectionTabBar", () => {
 		expect(current(html)).toEqual(["secbar-more"]);
 		const more = moreSlot(html);
 		expect(more?.text).toBe("icon-fF");
-		expect(attr(more?.tag ?? "", "aria-haspopup")).toBe("menu");
+		// The DropDrawer trigger: "menu" on a wide first paint, "dialog" once
+		// it is the phone's drawer. Either way it says it opens something.
+		expect(attr(more?.tag ?? "", "aria-haspopup")).not.toBeNull();
 	});
 
 	test("shows More by its own name while a slotted section is on screen", () => {
@@ -85,7 +87,9 @@ describe("SectionTabBar", () => {
 	});
 
 	test("keeps the sheet shut until More is tapped", () => {
-		expect(bar("a")).not.toContain('role="menu"');
+		const html = bar("a");
+		expect(html).not.toContain('role="menu"');
+		expect(html).not.toContain("secbar-more-");
 	});
 
 	test("renders nothing without tabs", () => {
@@ -102,34 +106,26 @@ describe("SectionTabBar", () => {
 	});
 });
 
-describe("SectionTabSheet", () => {
-	const items = buttons(
-		renderToStaticMarkup(
-			<SectionTabSheet
-				activeId="f"
-				label="More"
-				onChoose={() => undefined}
-				tabs={tabs("e", "f", "g")}
-			/>
-		)
-	);
+// The sheet itself is the shared bottom drawer, drawn in a portal only once
+// it is open in a browser; its rows come from sheetRows.
+describe("the More sheet's rows", () => {
+	const rows = sheetRows(tabs("e", "f", "g"), "f");
 
 	test("holds every tab behind More by its full name", () => {
-		expect(items.map(({ text }) => text)).toEqual([
-			"icon-ee in full",
-			"icon-ff in full",
-			"icon-gg in full",
+		expect(rows.map(({ tab }) => tab.id)).toEqual(["e", "f", "g"]);
+		expect(rows.map(({ title }) => title)).toEqual([
+			"e in full",
+			"f in full",
+			"g in full",
 		]);
-		expect(items.every(({ tag }) => attr(tag, "role") === "menuitem")).toBe(
-			true
-		);
+	});
+
+	test("falls back to the short name without a full one", () => {
+		const [row] = sheetRows([{ icon: null, id: "x", label: "X" }], null);
+		expect(row?.title).toBe("X");
 	});
 
 	test("marks the section on screen", () => {
-		expect(items.map(({ tag }) => attr(tag, "aria-current") ?? "")).toEqual([
-			"",
-			"location",
-			"",
-		]);
+		expect(rows.map((row) => row.current)).toEqual([false, true, false]);
 	});
 });
