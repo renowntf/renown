@@ -9,8 +9,12 @@ import type {
 	LiveServer,
 	Merc,
 	PendingLink,
+	ReportFile,
+	ReportInput,
 } from "./data";
 import {
+	ComponentType,
+	type DiscordAttachment,
 	type Embed,
 	EPHEMERAL,
 	type Interaction,
@@ -63,6 +67,10 @@ export interface FakeState {
 	/** Open link pages, by the Discord user who ran /link. */
 	pending: Map<string, PendingLink>;
 	playlists: readonly PlaylistState[] | null;
+	/** /report's kept files, by key. */
+	reportDrafts: Map<string, { files: ReportFile[]; owner: string }>;
+	/** Tickets opened with /report, in order; the first is #1001. */
+	tickets: ReportInput[];
 	vanity: Map<string, string>;
 }
 
@@ -84,6 +92,8 @@ export function fakeState(): FakeState {
 		owned: new Map(),
 		pending: new Map(),
 		playlists: [],
+		reportDrafts: new Map(),
+		tickets: [],
 		vanity: new Map([["exampleada", ada.steamId]]),
 	};
 }
@@ -167,6 +177,18 @@ export function fakeData(state: FakeState): DiscordData {
 				equipped: state.equipped.get(merc.steamId) ?? {},
 			};
 		},
+		async openTicket(input) {
+			guard();
+			state.tickets.push(input);
+			const filled = !(input.server || input.map) && input.steamId;
+			return {
+				map: filled ? "mvm_example" : input.map,
+				number: 1000 + state.tickets.length,
+				ok: true,
+				placeFrom: filled ? "session" : input.server ? "reporter" : null,
+				server: filled ? "Example Server" : input.server,
+			};
+		},
 		async ownLocker(steamId) {
 			guard();
 			return {
@@ -211,6 +233,21 @@ export function fakeData(state: FakeState): DiscordData {
 				stars: 2,
 				starTitle: "",
 			};
+		},
+		async saveReportDraft(discordUserId, files) {
+			guard();
+			const key = `exampledraft${state.reportDrafts.size + 1}`;
+			state.reportDrafts.set(key, { files, owner: discordUserId });
+			return key;
+		},
+		async takeReportDraft(discordUserId, key) {
+			guard();
+			const draft = state.reportDrafts.get(key);
+			if (draft?.owner !== discordUserId) {
+				return null;
+			}
+			state.reportDrafts.delete(key);
+			return draft.files;
 		},
 		async resolveVanity(name) {
 			return state.vanity.get(name.toLowerCase()) ?? null;
@@ -283,6 +320,51 @@ export function press(
 		member: { user: { id: userId, username: "example" } },
 		message: { interaction_metadata: { user: { id: ownerId } } },
 		type: InteractionType.MessageComponent,
+	};
+}
+
+/** /report as Discord posts it, with files the caller attached. */
+export function reportWith(
+	files: DiscordAttachment[],
+	userId = ADA_DISCORD
+): Interaction {
+	const asked = command("report", {}, userId);
+	return {
+		...asked,
+		data: {
+			name: "report",
+			options: files.map((file, index) => ({
+				name: index ? `file${index + 1}` : "file",
+				type: OptionType.Attachment,
+				value: file.id,
+			})),
+			resolved: {
+				attachments: Object.fromEntries(files.map((file) => [file.id, file])),
+			},
+		},
+	};
+}
+
+/** A form sent back, as Discord posts it: `values` by field id. */
+export function modalSubmit(
+	customId: string,
+	values: Record<string, string>,
+	userId = ADA_DISCORD
+): Interaction {
+	return {
+		data: {
+			components: Object.entries(values).map(([id, value]) => ({
+				components: [
+					{ custom_id: id, type: ComponentType.TextInput, value },
+				],
+				type: ComponentType.ActionRow,
+			})),
+			custom_id: customId,
+		},
+		guild_id: "400000000000000001",
+		id: "500000000000000003",
+		member: { user: { id: userId, username: "example" } },
+		type: InteractionType.ModalSubmit,
 	};
 }
 

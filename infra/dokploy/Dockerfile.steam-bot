@@ -1,0 +1,35 @@
+# The Renown Steam bot (apps/steam-bot): players message it on Steam to open
+# a support ticket, and staff answers come back in the same chat. Bun
+# installs only its packages from the workspace lockfile and bundles its
+# source; Node runs it, because steam-user is a Node library.
+
+# Workspace manifests only, so the install layer is reused until a
+# package.json or bun.lock changes.
+FROM oven/bun:1.4.5 AS manifests
+WORKDIR /app
+COPY apps apps
+COPY packages packages
+RUN find apps packages -mindepth 2 -maxdepth 2 ! -name package.json -exec rm -rf {} +
+
+FROM oven/bun:1.4.5 AS build
+WORKDIR /app
+COPY package.json bun.lock tsconfig.json ./
+COPY --from=manifests /app ./
+RUN bun install --frozen-lockfile --production --filter 'steam-bot' \
+ && rm -rf /root/.bun/install/cache
+COPY apps/steam-bot apps/steam-bot
+WORKDIR /app/apps/steam-bot
+RUN bun build src/main.ts --target=node --packages=external --outfile=dist/main.mjs
+
+FROM node:22-bookworm-slim AS steam-bot
+WORKDIR /app
+COPY --from=build /app /app
+ENV NODE_ENV=production
+# steam-user keeps its sign-in files here (a volume), so a restart does not
+# need a new Steam sign-in each time.
+ENV STEAM_BOT_DATA_DIR=/data
+RUN mkdir -p /data && chown node:node /data
+USER node
+WORKDIR /app/apps/steam-bot
+# Without its settings it logs one line and idles (no restart loop).
+CMD ["node", "dist/main.mjs"]

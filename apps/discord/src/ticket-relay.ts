@@ -1,0 +1,182 @@
+// Staff answers to /report tickets, sent as DMs from the bot. The API keeps
+// them in an outbox (apps/server/src/tickets/ticket-outbox.ts) because the
+// interaction that opened a ticket can only be answered for 15 minutes; this
+// loop in the presence service pulls the outbox with the bot service token,
+// DMs each player, and tells the API which went out and which never can (a
+// player who left every shared server or closed their DMs).
+//
+// It runs only when RENOWN_API_URL and RENOWN_BOT_API_TOKEN are both set.
+// Neither token is ever logged. This file imports nothing, so the presence
+// image's bundle stays these few source files.
+
+const DISCORD_API = "https://discord.com/api/v10";
+const GOLD = 0xe7_b5_3b;
+export const RELAY_EVERY_MS = 30_000;
+const DESCRIPTION_MAX = 4000;
+const TRAILING_SLASHES = /\/+$/;
+const SNOWFLAKE = /^\d{17,20}$/;
+
+export interface RelayNotice {
+	id: string;
+	link: string;
+	text: string;
+	ticket: number;
+	to: string;
+}
+
+export interface RelayDeps {
+	apiToken: string;
+	apiUrl: string;
+	botToken: string;
+	fetch: (url: string, init: RequestInit) => Promise<Response>;
+	log: (line: string) => void;
+}
+
+export interface RelayEnv {
+	RENOWN_API_URL?: string;
+	RENOWN_BOT_API_TOKEN?: string;
+	[name: string]: string | undefined;
+}
+
+/** The relay's API settings, or null when it should not run. */
+export function relayConfig(
+	env: RelayEnv
+): { apiToken: string; apiUrl: string } | null {
+	const apiUrl = env.RENOWN_API_URL?.trim().replace(TRAILING_SLASHES, "") ?? "";
+	const apiToken = env.RENOWN_BOT_API_TOKEN?.trim() ?? "";
+	if (!(apiToken && /^https?:\/\//.test(apiUrl))) {
+		return null;
+	}
+	return { apiToken, apiUrl };
+}
+
+/** The DM a notice becomes: one embed, no pings. */
+export function noticeMessage(notice: RelayNotice) {
+	return {
+		allowed_mentions: { parse: [] },
+		embeds: [
+			{
+				color: GOLD,
+				description: notice.text.slice(0, DESCRIPTION_MAX),
+				footer: { text: "Renown support" },
+				title: `Ticket #${notice.ticket}`,
+				...(notice.link.startsWith("https://") ? { url: notice.link } : {}),
+			},
+		],
+	};
+}
+
+function isNotice(value: unknown): value is RelayNotice {
+	if (!value || typeof value !== "object") {
+		return false;
+	}
+	const notice = value as Record<string, unknown>;
+	return (
+		typeof notice.id === "string" &&
+		typeof notice.text === "string" &&
+		typeof notice.link === "string" &&
+		typeof notice.ticket === "number" &&
+		typeof notice.to === "string"
+	);
+}
+
+type Sent = "delivered" | "failed" | "later";
+
+async function sendOne(deps: RelayDeps, notice: RelayNotice): Promise<Sent> {
+	if (!SNOWFLAKE.test(notice.to)) {
+		return "failed";
+	}
+	const headers = {
+		Authorization: `Bot ${deps.botToken}`,
+		"Content-Type": "application/json",
+	};
+	const channel = await deps.fetch(`${DISCORD_API}/users/@me/channels`, {
+		body: JSON.stringify({ recipient_id: notice.to }),
+		headers,
+		method: "POST",
+	});
+	if (!channel.ok) {
+		// 400/403/404: no such user, or one the bot may not DM. Others: later.
+		return channel.status >= 400 && channel.status < 405 && channel.status !== 401
+			? "failed"
+			: "later";
+	}
+	const { id } = (await channel.json()) as { id?: unknown };
+	if (typeof id !== "string") {
+		return "later";
+	}
+	const sent = await deps.fetch(`${DISCORD_API}/channels/${id}/messages`, {
+		body: JSON.stringify(noticeMessage(notice)),
+		headers,
+		method: "POST",
+	});
+	if (sent.ok) {
+		return "delivered";
+	}
+	// 403 with code 50007: the player does not take DMs from the bot.
+	return sent.status === 403 ? "failed" : "later";
+}
+
+/** One round: pull, send, acknowledge. Answers how many went out. */
+export async function relayOnce(deps: RelayDeps): Promise<number> {
+	const auth = { Authorization: `Bearer ${deps.apiToken}` };
+	const pulled = await deps.fetch(
+		`${deps.apiUrl}/api/renown/bot/outbox?for=discord`,
+		{ headers: auth, method: "GET" }
+	);
+	if (!pulled.ok) {
+		deps.log(`ticket relay: outbox answered ${pulled.status}`);
+		return 0;
+	}
+	const { notices } = (await pulled.json()) as { notices?: unknown };
+	const list = Array.isArray(notices) ? notices.filter(isNotice) : [];
+	const delivered: string[] = [];
+	const failed: string[] = [];
+	for (const notice of list) {
+		const sent = await sendOne(deps, notice).catch((): Sent => "later");
+		if (sent === "delivered") {
+			delivered.push(notice.id);
+		} else if (sent === "failed") {
+			failed.push(notice.id);
+		}
+	}
+	if (delivered.length || failed.length) {
+		const ack = await deps.fetch(
+			`${deps.apiUrl}/api/renown/bot/outbox/ack?for=discord`,
+			{
+				body: JSON.stringify({ delivered, failed }),
+				headers: { ...auth, "Content-Type": "application/json" },
+				method: "POST",
+			}
+		);
+		if (!ack.ok) {
+			deps.log(`ticket relay: ack answered ${ack.status}`);
+		}
+	}
+	if (failed.length) {
+		deps.log(`ticket relay: ${failed.length} answers could not be sent by DM`);
+	}
+	return delivered.length;
+}
+
+/** Runs a round every 30 seconds; answers a stop function. */
+export function startTicketRelay(deps: RelayDeps): () => void {
+	let running = false;
+	const tick = () => {
+		if (running) {
+			return;
+		}
+		running = true;
+		relayOnce(deps)
+			.catch(() => {
+				deps.log("ticket relay: the API could not be reached");
+				return 0;
+			})
+			.finally(() => {
+				running = false;
+			});
+	};
+	const timer = setInterval(tick, RELAY_EVERY_MS);
+	tick();
+	return () => clearInterval(timer);
+}

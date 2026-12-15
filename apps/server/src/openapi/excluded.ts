@@ -43,6 +43,41 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "post", path: "/api/renown/server-report", reason: "game-server" },
 	{ method: "post", path: "/api/renown/trace/client", reason: "internal" },
 	{ method: "post", path: "/api/renown/reports", reason: "internal" },
+	// Tickets (routes/tickets*.ts): a player's own on the account page, the
+	// control room's, and the bots' with the bot service token.
+	{ method: "get", path: "/api/renown/tickets", reason: "internal" },
+	{ method: "get", path: "/api/renown/tickets/:number", reason: "internal" },
+	{
+		method: "post",
+		path: "/api/renown/tickets/:number/messages",
+		reason: "internal",
+	},
+	{
+		method: "get",
+		path: "/api/renown/tickets/:number/files/:fileId",
+		reason: "internal",
+	},
+	{ method: "get", path: "/api/renown/admin/tickets", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/tickets/:number", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/admin/tickets/:number/messages",
+		reason: "admin",
+	},
+	{
+		method: "post",
+		path: "/api/renown/admin/tickets/:number/status",
+		reason: "admin",
+	},
+	{ method: "post", path: "/api/renown/bot/tickets", reason: "internal" },
+	{ method: "get", path: "/api/renown/bot/tickets", reason: "internal" },
+	{
+		method: "post",
+		path: "/api/renown/bot/tickets/:number/messages",
+		reason: "internal",
+	},
+	{ method: "get", path: "/api/renown/bot/outbox", reason: "internal" },
+	{ method: "post", path: "/api/renown/bot/outbox/ack", reason: "internal" },
 	{
 		method: "get",
 		path: "/api/renown/admin/servers/:serverId/access",

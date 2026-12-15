@@ -1,0 +1,192 @@
+import { describe, expect, test } from "bun:test";
+
+import { API_DOWN, NO_TICKET, TicketApi } from "./api";
+import { SteamBot, type SteamClient } from "./bot";
+import { ASK_PLACE, ASK_TEXT } from "./parse";
+
+// The Steam bot on a fake Renown API and a fake Steam client: the ticket
+// calls it makes and what it says back. Example ids and tokens only.
+
+const API = "http://server.example:3000";
+const TOKEN = "example-bot-api-token";
+const PLAYER = "76561198000007001";
+const STRANGER = "76561198000007009";
+
+interface Call {
+	body: Record<string, unknown> | null;
+	method: string;
+	url: string;
+}
+
+function harness(answer: (call: Call) => Response) {
+	const calls: Call[] = [];
+	const sent: { steamId: string; text: string }[] = [];
+	const friends = new Set([PLAYER]);
+	const added: string[] = [];
+	const logs: string[] = [];
+	const api = new TicketApi({
+		apiToken: TOKEN,
+		apiUrl: API,
+		fetch: async (url, init) => {
+			expect((init.headers as Record<string, string>).Authorization).toBe(
+				`Bearer ${TOKEN}`
+			);
+			const call = {
+				body: init.body ? JSON.parse(String(init.body)) : null,
+				method: init.method ?? "GET",
+				url,
+			};
+			calls.push(call);
+			return answer(call);
+		},
+	});
+	const client: SteamClient = {
+		addFriend: (steamId) => added.push(steamId),
+		isFriend: (steamId) => friends.has(steamId),
+		send: async (steamId, text) => {
+			sent.push({ steamId, text });
+		},
+	};
+	let now = 1_000_000;
+	const bot = new SteamBot({
+		api,
+		client,
+		log: (line) => logs.push(line),
+		now: () => now,
+	});
+	return {
+		added,
+		advance: (ms: number) => {
+			now += ms;
+		},
+		bot,
+		calls,
+		logs,
+		sent,
+	};
+}
+
+const opened = () =>
+	Response.json(
+		{
+			map: "mvm_decoy",
+			number: 1042,
+			placeFrom: "session",
+			server: "Example Server",
+			url: "https://renown.example/account/tickets/1042",
+		},
+		{ status: 201 }
+	);
+
+describe("SteamBot", () => {
+	test("accepts friend requests", () => {
+		const h = harness(opened);
+		h.bot.onFriendRequest(STRANGER);
+		expect(h.added).toEqual([STRANGER]);
+	});
+
+	test("report <text> opens a ticket for the sender and answers its number", async () => {
+		const h = harness(opened);
+		await h.bot.onMessage(PLAYER, "report The tank clipped through the wall", "Example Ada");
+		expect(h.calls).toEqual([
+			{
+				body: {
+					name: "Example Ada",
+					steamId: PLAYER,
+					text: "The tank clipped through the wall",
+				},
+				method: "POST",
+				url: `${API}/api/renown/bot/tickets`,
+			},
+		]);
+		const [answer] = h.sent;
+		expect(answer?.steamId).toBe(PLAYER);
+		expect(answer?.text).toContain("Ticket #1042 is open");
+		expect(answer?.text).toContain("Example Server on mvm_decoy (your last match)");
+		expect(answer?.text).toContain("https://renown.example/account/tickets/1042");
+	});
+
+	test("the guided report sends the place the player named", async () => {
+		const h = harness(opened);
+		await h.bot.onMessage(PLAYER, "report");
+		await h.bot.onMessage(PLAYER, "Wave 4 never started");
+		await h.bot.onMessage(PLAYER, "Example Server, mvm_rottenburg");
+		expect(h.sent.map((line) => line.text).slice(0, 2)).toEqual([ASK_TEXT, ASK_PLACE]);
+		expect(h.calls[0]?.body).toEqual({
+			map: "mvm_rottenburg",
+			server: "Example Server",
+			steamId: PLAYER,
+			text: "Wave 4 never started",
+		});
+		// The report is done: the next message is not part of it.
+		await h.bot.onMessage(PLAYER, "thanks");
+		expect(h.calls).toHaveLength(1);
+	});
+
+	test("an API that is down or busy gets a plain answer", async () => {
+		const down = harness(() => new Response("", { status: 503 }));
+		await down.bot.onMessage(PLAYER, "report The tank clipped");
+		expect(down.sent[0]?.text).toBe(API_DOWN);
+		const busy = harness(() => new Response("", { status: 429 }));
+		await busy.bot.onMessage(PLAYER, "report The tank clipped");
+		expect(busy.sent[0]?.text).toContain("a lot just now");
+	});
+
+	test("tickets lists the sender's tickets", async () => {
+		const h = harness(() =>
+			Response.json({
+				tickets: [{ number: 1042, status: "answered", subject: "Tank clipped" }],
+			})
+		);
+		await h.bot.onMessage(PLAYER, "tickets");
+		expect(h.calls[0]?.url).toBe(`${API}/api/renown/bot/tickets?steamId=${PLAYER}`);
+		expect(h.sent[0]?.text).toContain("#1042 answered: Tank clipped");
+	});
+
+	test("reply adds to a ticket, and says when it is not theirs", async () => {
+		const h = harness((call) =>
+			call.url.endsWith("/1042/messages")
+				? Response.json({ number: 1042, status: "open" }, { status: 201 })
+				: Response.json({ error: "No such ticket" }, { status: 404 })
+		);
+		await h.bot.onMessage(PLAYER, "reply 1042 It happened again");
+		expect(h.calls[0]?.body).toEqual({ steamId: PLAYER, text: "It happened again" });
+		expect(h.sent[0]?.text).toBe("Added to ticket #1042. Staff will see it.");
+		await h.bot.onMessage(PLAYER, "reply 1043 Not mine");
+		expect(h.sent[1]?.text).toBe(NO_TICKET);
+	});
+
+	test("sends staff answers to friends and acknowledges them", async () => {
+		const h = harness((call) =>
+			call.url.includes("/outbox/ack")
+				? Response.json({ changed: 2 })
+				: Response.json({
+						notices: [
+							{
+								id: "n1",
+								link: "https://renown.example/account/tickets/1042",
+								text: "Renown staff answered ticket #1042:\n\nFixed.",
+								ticket: 1042,
+								to: PLAYER,
+							},
+							{ id: "n2", link: "", text: "Closed.", ticket: 1043, to: STRANGER },
+							{ bad: true },
+						],
+					})
+		);
+		expect(await h.bot.deliverOutbox()).toBe(1);
+		expect(h.calls[0]?.url).toBe(`${API}/api/renown/bot/outbox?for=steam`);
+		expect(h.sent).toEqual([
+			{
+				steamId: PLAYER,
+				text: "Renown staff answered ticket #1042:\n\nFixed.\n\nhttps://renown.example/account/tickets/1042",
+			},
+		]);
+		expect(h.calls[1]).toEqual({
+			body: { delivered: ["n1"], failed: ["n2"] },
+			method: "POST",
+			url: `${API}/api/renown/bot/outbox/ack?for=steam`,
+		});
+		expect(h.logs.join("\n")).not.toContain(TOKEN);
+	});
+});

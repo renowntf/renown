@@ -194,6 +194,24 @@ export const COMMANDS: readonly CommandDefinition[] = [
 	),
 	command("link", "Link your Discord account to your Steam account on Renown."),
 	command("unlink", "Remove the link between your Discord and Steam accounts."),
+	command(
+		"report",
+		"Report a problem to Renown staff. Only you see the answer; staff reply by DM.",
+		[
+			{
+				description: "A screenshot (PNG, JPG, WebP, GIF) or a log (.txt, .log).",
+				name: "file",
+				required: false,
+				type: OptionType.Attachment,
+			},
+			{
+				description: "Another screenshot or log.",
+				name: "file2",
+				required: false,
+				type: OptionType.Attachment,
+			},
+		]
+	),
 ];
 
 /**
@@ -216,6 +234,7 @@ export const COMMAND_VISIBILITY: Readonly<Record<string, CommandVisibility>> = {
 	playlist: "public",
 	profile: "public",
 	rank: "public",
+	report: "private",
 	stats: "public",
 	unequip: "private",
 	unlink: "private",
