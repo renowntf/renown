@@ -9,18 +9,20 @@
 
 public void RenownTest_SquadFill()
 {
-    AssertEq("a lone merc in a squad of 6 gets 5 bots", RenownSquadFillWanted(6, 1, 0), 5);
-    AssertEq("3 mercs in a squad of 6 get 3 bots", RenownSquadFillWanted(6, 3, 0), 3);
+    AssertEq("a lone merc in a squad of 6 gets 4 bots, one seat stays open", RenownSquadFillWanted(6, 1, 0), 4);
+    AssertEq("3 mercs in a squad of 6 get 2 bots", RenownSquadFillWanted(6, 3, 0), 2);
+    AssertEq("5 mercs leave the last seat open, no bot", RenownSquadFillWanted(6, 5, 0), 0);
     AssertEq("a full squad gets no bot", RenownSquadFillWanted(6, 6, 0), 0);
-    AssertEq("Big Squad: a lone merc gets 9 bots", RenownSquadFillWanted(10, 1, 0), 9);
-    AssertEq("a seat held for a merc on the way stays free", RenownSquadFillWanted(6, 2, 1), 3);
+    AssertEq("Big Squad: a lone merc gets 8 bots", RenownSquadFillWanted(10, 1, 0), 8);
+    AssertEq("a seat held for a merc on the way stays free", RenownSquadFillWanted(6, 2, 1), 2);
     AssertEq("more held seats than room means no bot", RenownSquadFillWanted(6, 2, 9), 0);
     AssertEq("no merc on the team means no bot", RenownSquadFillWanted(6, 0, 0), 0);
 
-    AssertEq("bots in exactly the empty seats stay", RenownSquadFillExtra(6, 2, 4, false), 0);
-    AssertEq("a merc who joined over the size bumps a bot", RenownSquadFillExtra(6, 3, 4, false), 1);
-    AssertEq("a merc waiting for a full team bumps one bot", RenownSquadFillExtra(6, 2, 4, true), 1);
-    AssertEq("a merc waiting with room left bumps no bot", RenownSquadFillExtra(6, 2, 3, true), 0);
+    AssertEq("bots in the empty seats but one stay", RenownSquadFillExtra(6, 2, 3, false), 0);
+    AssertEq("a bot in the open seat steps out", RenownSquadFillExtra(6, 2, 4, false), 1);
+    AssertEq("a merc who joined into the bots' seats bumps a bot", RenownSquadFillExtra(6, 3, 3, false), 1);
+    AssertEq("a merc waiting with no seat open bumps one bot", RenownSquadFillExtra(6, 2, 3, true), 1);
+    AssertEq("a merc waiting with a seat open bumps no bot", RenownSquadFillExtra(6, 2, 2, true), 0);
     AssertEq("the last merc gone takes every bot out", RenownSquadFillExtra(6, 0, 5, false), 5);
     AssertEq("no bot, nothing to kick", RenownSquadFillExtra(6, 7, 0, true), 0);
     AssertEq("never more kicks than bots", RenownSquadFillExtra(6, 9, 2, false), 2);
