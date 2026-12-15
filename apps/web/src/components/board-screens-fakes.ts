@@ -187,6 +187,7 @@ export const DEEP: GauntletBoardRun = {
 	key: "srv:g1",
 	map: "mvm_mannworks",
 	seconds: 600,
+	seed: null,
 	squad: [
 		{ classId: null, displayName: "Merc One", steamId: "76561198000000001" },
 	],
