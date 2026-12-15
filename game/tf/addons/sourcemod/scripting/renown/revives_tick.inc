@@ -219,7 +219,7 @@ public Action Timer_EnsureReviveMarker(Handle timer, any userid)
 
 bool IsRenownFieldRespawnOn()
 {
-    return g_Mode == Mode_Expedition && (IsRenownOneWaveRun() || RenownModifierActive(Modifier_FieldRespawn));
+    return g_Mode == Mode_Expedition && (IsRenownEndlessRun() || RenownModifierActive(Modifier_FieldRespawn));
 }
 
 public Action Timer_TeleportSpawnToGrave(Handle timer, any userid)

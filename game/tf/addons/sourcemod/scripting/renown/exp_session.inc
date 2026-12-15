@@ -86,9 +86,13 @@ void BeginRenownSession(int client)
         strcopy(g_ExpSessionRunId[client], sizeof(g_ExpSessionRunId[]), g_RunId);
     }
     RenownTrace("session_start", "client=%d run=%s threat=%d", client, g_ExpSessionRunId[client], g_RenownThreat);
-    if (IsRenownOneWaveRun())
+    if (IsRenownEndlessRun())
     {
         RenownChat(client, "Session started: survive as long as you can");
+    }
+    else if (IsRenownOneWaveRun())
+    {
+        RenownChat(client, "Session started: win the mission before the clock runs out");
     }
     else if (!IsRenownGauntletRun())
     {

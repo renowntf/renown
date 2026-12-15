@@ -65,6 +65,14 @@ bool ApplyRenownExpeditionMode()
 // on with the playlist.
 void OnRenownExpeditionRunEnded()
 {
+    // A Raid or an Escort is one mission: it never starts again here, the
+    // playlist moves on (mission_end.inc). A plain Expedition is endless.
+    if (IsRenownOneMissionRun())
+    {
+        HoldRenownMissionOver(g_RunCompleted ? "the mission was won" : "the mission was lost");
+        OnRenownPlaylistRunEnded();
+        return;
+    }
     if (CountRenownExpeditionMercs() > 0)
     {
         RenownTrace("expedition_new_run", "mercs=%d", CountRenownExpeditionMercs());
@@ -80,6 +88,8 @@ void OnRenownExpeditionRunStarted()
 {
     // An Expedition announces its one wave once per run (one_wave.inc).
     OnRenownOneWaveRunStarted();
+    // A new mission: nothing is held (mission_end.inc).
+    OnRenownMissionEndRunStarted();
     if (IsRenownThreatActive())
     {
         ResetRenownThreat();

@@ -160,7 +160,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Escort",
-		rule: "You walk him while the robots never stop coming. Out of time is not lost: a new escort starts with the next wave.",
+		rule: "One wave: you walk him while the robots never stop coming. Out of time, the escort is lost and the next mission loads.",
 	},
 	expeditions: {
 		badge: "Never lost",
@@ -340,6 +340,6 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Raid",
-		rule: "You attack while the robots never stop coming. Out of time is not lost: a new raid starts with the next wave.",
+		rule: "One wave: you attack while the robots never stop coming. Out of time, the raid is lost and the next mission loads.",
 	},
 };

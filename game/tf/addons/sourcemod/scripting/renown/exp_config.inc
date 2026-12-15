@@ -14,7 +14,7 @@
 void AddRenownThreatFields(JSONObject payload)
 {
     // Endless survival has no threat: the site shows it as endless.
-    if (!IsRenownThreatActive() || IsRenownOneWaveRun())
+    if (!IsRenownThreatActive() || IsRenownEndlessRun())
     {
         return;
     }

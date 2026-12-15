@@ -76,6 +76,13 @@ void TickRenownRollingWave()
 
 void BeginRenownWave(int eventWaveIndex)
 {
+    // The mission is over (mission_end.inc): a wave TF2 starts anyway opens
+    // no run.
+    if (IsRenownMissionOver())
+    {
+        RenownTrace("mission_over_wave_start", "wave_index=%d", eventWaveIndex);
+        return;
+    }
     g_RollingWaveClearedAt = 0.0;
     g_RunActive = true;
     if (g_Mode == Mode_Expedition)

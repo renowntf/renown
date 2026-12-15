@@ -207,7 +207,7 @@ void SetRenownEndlessCvar(const char[] name, float value, float &before)
 // threat, not how many waves the server has run.
 void ApplyRenownEndlessEscalation(int nextWaveIndex)
 {
-    if (IsRenownOneWaveRun())
+    if (IsRenownEndlessRun())
     {
         // Endless survival: a slow climb with no threat, no Tank boost (an
         // Expedition removes Tanks), and the next batch a second later.
