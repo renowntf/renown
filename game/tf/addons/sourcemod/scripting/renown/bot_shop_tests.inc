@@ -7,8 +7,8 @@
 // check on a real MvM map (RENOWN_TESTS builds only). Included from
 // tests.inc.
 //
-// sm_renown_test_botshop spawns a stand-in Soldier, the one stand-in merc
-// that shops as a Defender Bot, gives it 2000 credits and walks it through a
+// sm_renown_test_botshop adds a TFBot Soldier to the mercs' side the way
+// Defender Bots does (tf_bot_add), the one stand-in merc that shops as one, gives it 2000 credits and walks it through a
 // visit to the station with the commands Defender Bots sends: the canteen's
 // price held back, two upgrades from its list in place of the bot's own pick,
 // the cash back when it readies, and a crit canteen in place of Recall. Then
@@ -165,23 +165,25 @@ public Action Command_RenownTestBotShop(int args)
 {
     g_RenownBotShopLiveFailed = 0;
     g_RenownBotShopLiveShopper = 0;
-    int client = CreateFakeClient(RENOWN_BOT_SHOP_TEST_SHOPPER);
-    if (client > 0)
-    {
-        ChangeClientTeam(client, RenownMercTeam());
-        TF2_SetPlayerClass(client, TFClass_Soldier, false, true);
-        TF2_RespawnPlayer(client);
-        g_RenownBotShopLiveShopper = GetClientUserId(client);
-    }
-    CreateTimer(1.0, Timer_RenownBotShopLiveStation, 0, TIMER_FLAG_NO_MAPCHANGE);
+    // A TFBot, as Defender Bots adds them: TF2 gives it its canteen.
+    ServerCommand("tf_bot_add 1 soldier %s easy noquota \"%s\"", RenownMercTeam() == view_as<int>(TFTeam_Blue) ? "blue" : "red", RENOWN_BOT_SHOP_TEST_SHOPPER);
+    CreateTimer(1.5, Timer_RenownBotShopLiveStation, 0, TIMER_FLAG_NO_MAPCHANGE);
     return Plugin_Handled;
 }
 
 public Action Timer_RenownBotShopLiveStation(Handle timer)
 {
-    int client = GetClientOfUserId(g_RenownBotShopLiveShopper);
+    int client;
+    for (int other = 1; other <= MaxClients && client == 0; other++)
+    {
+        if (IsClientInGame(other) && IsFakeClient(other) && IsRenownBotShopTestShopper(other))
+        {
+            client = other;
+        }
+    }
+    g_RenownBotShopLiveShopper = client > 0 ? GetClientUserId(client) : 0;
     bool ready = client > 0 && IsPlayerAlive(client) && TF2_GetPlayerClass(client) == TFClass_Soldier;
-    NoteRenownBotShopLive("a stand-in Soldier spawned", ready);
+    NoteRenownBotShopLive("a TFBot Soldier joined the mercs", ready);
     if (!ready)
     {
         FinishRenownBotShopLive();
@@ -250,7 +252,7 @@ void DropRenownBotShopLivePack(int client)
         spot[0] += ways[way][0] * RENOWN_BOT_SHOP_TEST_AWAY;
         spot[1] += ways[way][1] * RENOWN_BOT_SHOP_TEST_AWAY;
         spot[2] += 16.0;
-        TR_TraceRay(eye, spot, MASK_PLAYERSOLID, RayType_EndPoint);
+        TR_TraceRay(eye, spot, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
         found = !TR_DidHit();
     }
     NoteRenownBotShopLive("open floor 120 units away", found);
