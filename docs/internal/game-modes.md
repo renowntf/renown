@@ -113,6 +113,8 @@ Each session is its own run on the boards (`<map>-s<start time>`), and its sync 
 
 On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it spawns to a place from the map's own nav mesh (read by `include/navfile.inc`, shared with aot.smx): a walkable area wide enough for it, never in a spawn room or a `trigger_hurt`, at least `renown_expedition_spawn_min` (900; it was `renown_expedition_spawn_distance`, 1500) units from every merc, out of every merc's sight, away from the last places robots came. Places in ambush range come first (up to 2.5 times that distance from the nearest merc); only when none passes does it take places farther out. Without that, on an MvM map with the mercs at the hatch, nearly every robot came from the robots' end of the map. Groups of 2 to 5 come together around one place. Giants need room for their size. When no place passes, a second look takes places at half that distance, still out of sight. Only when that finds nothing too does the robot stay at the map's own spawn. Tanks keep the map's track.
 
+This covers every Expedition run named in `renown_random_spawns`: `expeditions` (no objective), `raid`, `escort` and `gauntlet`, all four by default, apart by spaces or commas. A run not listed keeps the mission's spawns. Missions and Attack on Teufort maps never move their robots, whatever the list says.
+
 ### Every robot
 
 The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replaces the stock mission of a plain Expedition (objective none) on an MvM map, with `renown_expedition_roster` (1). Not on AOT maps, and not for Raid, Escort, Invasion or the Gauntlet.
