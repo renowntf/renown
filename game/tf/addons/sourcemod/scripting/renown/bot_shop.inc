@@ -21,10 +21,13 @@
 //     for the rest of the visit. With nothing on the list affordable, its own
 //     pick goes ahead.
 //   - tournament_player_readystate (done upgrading; the canteen is next):
-//     the held cash is given back.
-//   - MVM_Upgrade for a canteen: becomes its class's canteen, as many
-//     charges as the held cash pays for. Defender Bots reads the bottle after
-//     buying, so it knows what it carries and uses it.
+//     the held cash buys its class's canteen, as many charges as it pays
+//     for. Renown sells it: TF2 sells canteens only for the one in a merc's
+//     loadout, and a bot has none (see KeepRenownBotBottle). Defender Bots
+//     reads the bottle when it is done, so it knows what it carries and
+//     uses it.
+//   - MVM_Upgrade for a canteen (Defender Bots topping up): Renown sells
+//     that, more of the same kind only, as TF2 does.
 //   - MvM_UpgradesDone: anything still held is given back.
 // Credits: a credit pack within renown_bot_cash_reach units of one of these
 // bots, in its sight, is moved onto it and picked up (MvM gives every merc
@@ -291,6 +294,7 @@ void SteerRenownBotShop(int client, KeyValues kv)
     if (StrEqual(command, "MvM_UpgradesDone", false))
     {
         ReturnRenownBotShopHeld(client);
+        g_BotShopWant[client] = BotCanteen_None;
         return;
     }
     if (!StrEqual(command, "MVM_Upgrade", false) || !EnsureRenownBotShopUpgrades() || !kv.GotoFirstSubKey())
@@ -322,21 +326,24 @@ void SteerRenownBotShop(int client, KeyValues kv)
     kv.GoBack();
 }
 
+// TF2 would turn it down (no canteen in the bot's loadout), so Renown sells
+// it and TF2 is left nothing to buy.
 void SteerRenownBotCanteen(int client, KeyValues kv)
 {
+    BuyRenownBotCanteen(client);
+    SellRenownBotCanteen(client, RenownBotCanteenOfUpgrade(kv.GetNum("upgrade", -1)), kv.GetNum("count", 0));
+    kv.SetNum("count", 0);
+}
+
+// The canteen held back for, with the held cash.
+void BuyRenownBotCanteen(int client)
+{
     ReturnRenownBotShopHeld(client);
-    int kind = g_BotShopWant[client];
-    int index = FindRenownBotCanteenUpgrade(kind);
-    if (index == -1 || g_BotShopCost[index] <= 0)
+    if (g_BotShopWant[client] != BotCanteen_None)
     {
-        return;
+        SellRenownBotCanteen(client, g_BotShopWant[client], g_BotShopWantCharges[client]);
+        g_BotShopWant[client] = BotCanteen_None;
     }
-    int afford = GetEntProp(client, Prop_Send, "m_nCurrency") / g_BotShopCost[index];
-    int charges = g_BotShopWantCharges[client] < afford ? g_BotShopWantCharges[client] : afford;
-    kv.SetNum("upgrade", index);
-    kv.SetNum("count", charges);
-    g_BotShopCanteen[client] = kind;
-    g_BotShopWant[client] = BotCanteen_None;
 }
 
 // After TF2 ran it (OnClientCommandKeyValues_Post): an upgrade the cash did
@@ -358,12 +365,14 @@ void NoteRenownBotShopResult(int client)
     g_BotShopLastBought[client] = -1;
 }
 
-// Done upgrading: the canteen comes next, with the held cash back.
+// Done upgrading: the held cash buys the canteen.
 public Action Listener_RenownBotShopReady(int client, const char[] command, int argc)
 {
     if (IsRenownShopBot(client) && g_CvarBotShop.BoolValue)
     {
-        ReturnRenownBotShopHeld(client);
+        ResetRenownBotShopClient(client);
+        BuyRenownBotCanteen(client);
+        // Defender Bots looks for the bottle straight after.
         KeepRenownBotBottle(client);
     }
     return Plugin_Continue;

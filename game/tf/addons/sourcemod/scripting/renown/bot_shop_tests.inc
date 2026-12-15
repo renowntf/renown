@@ -11,8 +11,8 @@
 // Defender Bots does (tf_bot_add), the one stand-in merc that shops as one, gives it 2000 credits and walks it through a
 // visit to the station with the commands Defender Bots sends: the canteen's
 // price held back, two upgrades from its list in place of the bot's own pick,
-// the cash back when it readies, and a crit canteen in place of Recall that
-// lasts a respawn. Then a credit pack 120 units away is picked up. It prints "botshop live:
+// two crit charges bought with it when it readies (not Recall), and the
+// canteen used and kept across a respawn. Then a credit pack 120 units away is moved onto it. It prints "botshop live:
 // PASS|FAIL <check>" lines and "botshop live: DONE failed=<n>"
 // (tools/plugin-test.ts --live botshop).
 
@@ -26,6 +26,7 @@ int g_RenownBotShopLiveFailed;
 int g_RenownBotShopLiveShopper;
 int g_RenownBotShopLivePack = INVALID_ENT_REFERENCE;
 int g_RenownBotShopLiveCash;
+int g_RenownBotShopLiveCharges;
 
 bool IsRenownBotShopTestShopper(int client)
 {
@@ -215,20 +216,31 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
     int second = BuyRenownBotShopLive(client, own);
     NoteRenownBotShopLive("its second is another from its list", second != -1 && second != first && second != own);
 
+    // Readying: the held 200 buys two crit charges.
     cash = RenownBotShopLiveCash(client);
     FakeClientCommand(client, "tournament_player_readystate 1");
-    NoteRenownBotShopLive("readying gives the held cash back", RenownBotShopLiveCash(client) == cash + 200 && g_BotShopHeld[client] == 0);
     FakeClientCommand(client, "tournament_player_readystate 0");
+    int bottle = FindRenownBotBottle(client);
+    int charges = RenownBotBottleCharges(bottle);
+    PrintToServer("%s botshop live: canteen bought: %d charges, kind %d, cash %d (was %d)", RENOWN_TEST_TAG, charges, ReadRenownBotBottle(client, bottle), RenownBotShopLiveCash(client), cash);
+    NoteRenownBotShopLive("readying buys two crit charges with the held cash", g_BotShopHeld[client] == 0 && RenownBotShopLiveCash(client) == cash && charges == 2 && ReadRenownBotBottle(client, bottle) == BotCanteen_Crit);
 
+    // Defender Bots' own top-up, at random: Recall does not replace crits.
     cash = RenownBotShopLiveCash(client);
-    SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Recall), RENOWN_BOT_SHOP_MAX_CHARGES);
-    int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
-    PrintToServer("%s botshop live: canteen bought: %d charges for %d credits", RENOWN_TEST_TAG, charges, cash - RenownBotShopLiveCash(client));
-    NoteRenownBotShopLive("its canteen is two crit charges, not Recall", charges == 2 && cash - RenownBotShopLiveCash(client) == 200 && g_BotShopCanteen[client] == BotCanteen_Crit);
+    SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Recall), 1);
+    bottle = FindRenownBotBottle(client);
+    NoteRenownBotShopLive("a Recall top-up does not replace them", RenownBotBottleCharges(bottle) == 2 && ReadRenownBotBottle(client, bottle) == BotCanteen_Crit && RenownBotShopLiveCash(client) == cash);
+    // A crit top-up is sold: one more charge.
+    SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Crit), 1);
+    NoteRenownBotShopLive("a crit top-up is sold", RenownBotBottleCharges(bottle) == 3 && RenownBotShopLiveCash(client) == cash - 100);
     SendRenownBotShopLive(client, "MvM_UpgradesDone");
     SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
     NoteRenownBotShopLive("nothing is left held", g_BotShopHeld[client] == 0);
 
+    // Defender Bots uses it with this command.
+    SendRenownBotShopLive(client, "use_action_slot_item_server");
+    PrintToServer("%s botshop live: used: %d charges, crit boosted %d", RENOWN_TEST_TAG, RenownBotBottleCharges(bottle), TF2_IsPlayerInCondition(client, TFCond_CritCanteen));
+    g_RenownBotShopLiveCharges = RenownBotBottleCharges(bottle);
     TF2_RespawnPlayer(client);
     CreateTimer(0.5, Timer_RenownBotShopLiveRespawned, 0, TIMER_FLAG_NO_MAPCHANGE);
     return Plugin_Stop;
@@ -245,7 +257,7 @@ public Action Timer_RenownBotShopLiveRespawned(Handle timer)
     }
     int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
     PrintToServer("%s botshop live: after a respawn: canteen %d, %d charges", RENOWN_TEST_TAG, FindRenownBotBottle(client), charges);
-    NoteRenownBotShopLive("its canteen charges last a respawn", charges == 2 && ReadRenownBotBottle(client, FindRenownBotBottle(client)) == BotCanteen_Crit);
+    NoteRenownBotShopLive("its canteen charges last a respawn", charges > 0 && charges == g_RenownBotShopLiveCharges && ReadRenownBotBottle(client, FindRenownBotBottle(client)) == BotCanteen_Crit);
     DropRenownBotShopLivePack(client);
     return Plugin_Stop;
 }
@@ -324,9 +336,20 @@ void DropRenownBotShopLivePack(int client)
 
 public Action Timer_RenownBotShopLiveCash(Handle timer)
 {
+    // TF2 does not let a bot take credits; Defender Bots lets its own bots
+    // (it is not loaded here), so the check is that the pack came to the bot.
     int client = GetClientOfUserId(g_RenownBotShopLiveShopper);
-    bool gone = g_RenownBotShopLivePack != INVALID_ENT_REFERENCE && EntRefToEntIndex(g_RenownBotShopLivePack) == INVALID_ENT_REFERENCE;
-    NoteRenownBotShopLive("it picked up the credit pack 120 units away", gone);
+    int pack = g_RenownBotShopLivePack != INVALID_ENT_REFERENCE ? EntRefToEntIndex(g_RenownBotShopLivePack) : INVALID_ENT_REFERENCE;
+    bool came = pack == INVALID_ENT_REFERENCE;
+    if (pack != INVALID_ENT_REFERENCE && client > 0)
+    {
+        float at[3], origin[3];
+        GetEntPropVector(pack, Prop_Data, "m_vecAbsOrigin", at);
+        GetClientAbsOrigin(client, origin);
+        at[2] = origin[2];
+        came = GetVectorDistance(at, origin) < 32.0;
+    }
+    NoteRenownBotShopLive("the credit pack 120 units away came to it", came);
     if (client > 0)
     {
         PrintToServer("%s botshop live: cash %d after the pack (was %d)", RENOWN_TEST_TAG, RenownBotShopLiveCash(client), g_RenownBotShopLiveCash);

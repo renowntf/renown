@@ -228,16 +228,63 @@ int KeepRenownBotBottle(int client)
     {
         return bottle;
     }
+    if (!FillRenownBotBottle(bottle, kind, g_BotShopKept[client]))
+    {
+        g_BotShopKept[client] = 0;
+    }
+    return bottle;
+}
+
+// Makes the bottle hold charges of a kind, as a purchase at the station
+// does. False without TF2Attributes.
+bool FillRenownBotBottle(int bottle, int kind, int charges)
+{
 #if defined _tf2attributes_included
     if (LibraryExists("tf2attributes"))
     {
+        for (int other = BotCanteen_Crit; other < BotCanteen_Count; other++)
+        {
+            if (other != kind)
+            {
+                TF2Attrib_RemoveByName(bottle, g_RenownBotCanteenAttributes[other]);
+            }
+        }
         TF2Attrib_SetByName(bottle, g_RenownBotCanteenAttributes[kind], 1.0);
-        SetEntProp(bottle, Prop_Send, "m_usNumCharges", g_BotShopKept[client]);
-        return bottle;
+        SetEntProp(bottle, Prop_Send, "m_usNumCharges", charges);
+        return true;
     }
 #endif
-    g_BotShopKept[client] = 0;
-    return bottle;
+    return false;
+}
+
+// Sells a bot charges of a canteen at the station's price: no more than it
+// can pay for or than the bottle holds, and only more of what it holds, as
+// TF2 does. The charges sold.
+int SellRenownBotCanteen(int client, int kind, int charges)
+{
+    int index = FindRenownBotCanteenUpgrade(kind);
+    int bottle = KeepRenownBotBottle(client);
+    if (index == -1 || g_BotShopCost[index] <= 0 || bottle == -1 || charges <= 0)
+    {
+        return 0;
+    }
+    int have = RenownBotBottleCharges(bottle);
+    if (have > 0 && ReadRenownBotBottle(client, bottle) != kind)
+    {
+        return 0;
+    }
+    int cash = GetEntProp(client, Prop_Send, "m_nCurrency");
+    int sold = charges;
+    sold = sold < RENOWN_BOT_SHOP_MAX_CHARGES - have ? sold : RENOWN_BOT_SHOP_MAX_CHARGES - have;
+    sold = sold < cash / g_BotShopCost[index] ? sold : cash / g_BotShopCost[index];
+    if (sold <= 0 || !FillRenownBotBottle(bottle, kind, have + sold))
+    {
+        return 0;
+    }
+    SetEntProp(client, Prop_Send, "m_nCurrency", cash - sold * g_BotShopCost[index]);
+    g_BotShopCanteen[client] = kind;
+    g_BotShopKept[client] = have + sold;
+    return sold;
 }
 
 // TF2's stock Power Up Canteen, worn the way MvM gives it to mercs. The
