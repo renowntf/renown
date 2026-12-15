@@ -1,86 +1,85 @@
 "use client";
 
-// The admin page's door. A visitor gets none of the Season control room: the
-// page renders nothing while the admin config read is pending, and the site's
-// not-found view unless the API answers it with 200. The API's answer is the
-// only check here; the room and its panels mount after that 200.
+// The admin portal's door, around every page under /admin. A visitor gets
+// none of it: nothing renders while the staff read is pending, and the
+// site's not-found view unless the API answers GET /api/renown/admin/me
+// with 200 and a staff role. The pages mount after that answer, inside the
+// shell, and each checks its own area (admin-staff-context.tsx).
 
-import { env } from "@renown/env/web";
-import type { RenownAdminConfig } from "@renown/game-data";
+import type { StaffMe } from "@renown/game-data";
 import { notFound } from "next/navigation";
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType, type ReactNode, useEffect, useState } from "react";
+
+import { type AdminFetch, readStaffMe } from "./admin-api";
+import { StaffContext } from "./admin-staff-context";
 
 export type AdminGateState =
 	| { status: "pending" }
 	| { status: "refused" }
-	| { config: RenownAdminConfig; status: "open" };
+	| { me: StaffMe; status: "open" };
 
-export type AdminConfigFetch = (
-	input: URL,
-	init: RequestInit
-) => Promise<Response>;
-
-export type AdminRoom = ComponentType<{ initialConfig: RenownAdminConfig }>;
+export type AdminFrame = ComponentType<{ children: ReactNode; me: StaffMe }>;
 
 const PENDING: AdminGateState = { status: "pending" };
-const REFUSED: AdminGateState = { status: "refused" };
 
-const browserFetch: AdminConfigFetch = (input, init) => fetch(input, init);
+const browserFetch: AdminFetch = (input, init) => fetch(input, init);
 
-/**
- * Asks the API for the admin config. Only a 200 opens the room; any other
- * status, an unreadable body or a network error keeps it shut.
- */
+/** Asks the API who is signed in. Only a staff answer opens the portal. */
 export async function readAdminGate(
-	fetchConfig: AdminConfigFetch,
+	fetchMe: AdminFetch,
 	signal?: AbortSignal
 ): Promise<AdminGateState> {
-	try {
-		const response = await fetchConfig(
-			new URL("/api/renown/admin/config", env.NEXT_PUBLIC_SERVER_URL),
-			{ cache: "no-store", credentials: "include", signal }
-		);
-		if (response.status !== 200) {
-			return REFUSED;
-		}
-		const config = (await response.json()) as RenownAdminConfig;
-		return { config, status: "open" };
-	} catch {
-		return REFUSED;
-	}
+	const me = await readStaffMe(fetchMe, signal);
+	return me ? { me, status: "open" } : { status: "refused" };
 }
 
-/** One admin config read per visit to the page. */
+/** One staff read per visit to the portal. */
 export function useAdminGate(
-	fetchConfig: AdminConfigFetch = browserFetch
+	fetchMe: AdminFetch = browserFetch
 ): AdminGateState {
 	const [state, setState] = useState<AdminGateState>(PENDING);
 	useEffect(() => {
 		const controller = new AbortController();
 		// readAdminGate never rejects: every failure is a refused state.
-		readAdminGate(fetchConfig, controller.signal).then((next) => {
+		readAdminGate(fetchMe, controller.signal).then((next) => {
 			if (!controller.signal.aborted) {
 				setState(next);
 			}
 		});
 		return () => controller.abort();
-	}, [fetchConfig]);
+	}, [fetchMe]);
 	return state;
 }
 
 export function AdminGateView({
-	room: Room,
+	children,
+	frame: Frame,
 	state,
-}: Readonly<{ room: AdminRoom; state: AdminGateState }>) {
+}: Readonly<{
+	children: ReactNode;
+	frame: AdminFrame;
+	state: AdminGateState;
+}>) {
 	if (state.status === "pending") {
 		return null;
 	}
 	if (state.status === "refused") {
 		notFound();
 	}
-	return <Room initialConfig={state.config} />;
+	return (
+		<StaffContext.Provider value={state.me}>
+			<Frame me={state.me}>{children}</Frame>
+		</StaffContext.Provider>
+	);
 }
 
-export function AdminGate({ room }: Readonly<{ room: AdminRoom }>) {
-	return <AdminGateView room={room} state={useAdminGate()} />;
+export function AdminGate({
+	children,
+	frame,
+}: Readonly<{ children: ReactNode; frame: AdminFrame }>) {
+	return (
+		<AdminGateView frame={frame} state={useAdminGate()}>
+			{children}
+		</AdminGateView>
+	);
 }

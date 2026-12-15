@@ -64,7 +64,6 @@ export function AdminServerBuilds() {
 		>
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Game servers</p>
 					<h2 id="admin-builds-title">Server builds</h2>
 				</div>
 				{view.master ? (

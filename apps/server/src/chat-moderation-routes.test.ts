@@ -81,11 +81,11 @@ describe("Chat moderation: who may", () => {
 		expect(database.documents("renown_chat_mod_log")).toHaveLength(0);
 	});
 
-	test("every admin route answers 403 for a signed-in merc who is not an admin", async () => {
+	test("every admin route answers 403 for a signed-in merc who is not staff", async () => {
 		signIn(ben);
 		const line = await said("a line that stays");
-		for (const role of [undefined, "user", "mod"] as const) {
-			signIn(role === "mod" ? mod : ada, role);
+		for (const role of [undefined, "user"] as const) {
+			signIn(ada, role);
 			for (const route of ADMIN_ROUTES) {
 				const path = route.path.replace(LINE_ID, line.id);
 				const response = await call({ ...route, path });
@@ -97,6 +97,21 @@ describe("Chat moderation: who may", () => {
 		expect((await history()).lines).toHaveLength(1);
 		expect(database.documents("renown_chat_mutes")).toHaveLength(0);
 		expect(database.documents("renown_chat_mod_log")).toHaveLength(0);
+	});
+
+	test("a mod moderates the chat, and the log and the mute say who", async () => {
+		signIn(mod, "mod");
+		expect((await history()).me).toMatchObject({ moderator: true });
+		expect((await modView()).mutes).toHaveLength(0);
+		const { response } = await mute(10);
+		expect(response.status).toBe(200);
+		expect(database.documents("renown_chat_mod_log")[0]).toMatchObject({
+			action: "mute",
+			by: { id: mod.id, name: mod.name },
+		});
+		expect(database.documents("renown_chat_mutes")[0]).toMatchObject({
+			byRole: "mod",
+		});
 	});
 
 	test("the role comes from the session: a role in the body or a header changes nothing", async () => {

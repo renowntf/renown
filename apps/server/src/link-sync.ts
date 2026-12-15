@@ -4,15 +4,17 @@ import type { Db } from "mongodb";
 
 import { type DiscordBot, discordBotOf } from "./discord/guild-roles";
 import { type SyncScope, syncDiscordMembers } from "./discord/member-sync";
-import { settleAllLinks, syncContributors } from "./github/account-links-store";
+import { settleAllLinks } from "./github/account-links-store";
+import { checkContributors } from "./github/contributor-check";
 import type { GithubReader } from "./github/contributors";
 import { Database } from "./services/database";
 
 // The linked accounts' round: every hour links nobody came back for are kept,
-// the Contributor badge follows GitHub's contributors of the renowntf org, and
-// linked Discord members get their roles and boost read
+// the Contributor badge follows the merged pull requests of renowntf/renown
+// (github/contributor-check.ts: the whole history once, GitHub again every
+// six hours), and linked Discord members get their roles and boost read
 // (discord/member-sync.ts). A merged pull request (routes/github-webhook.ts),
-// a new link and an unlink start a round of their own at once. A failed read
+// a new link and an unlink sync their own merc at once. A failed read
 // changes nothing; the next round tries again.
 
 const ROUND_EVERY = "1 hour";
@@ -41,11 +43,19 @@ export function syncMembersSoon(db: Db, scope: SyncScope): void {
 /** GitHub's side, then Discord's for everyone. */
 export async function linkRound(db: Db, now: number): Promise<string[]> {
 	await settleAllLinks(db, linkReader(), now);
-	await syncContributors(db, linkReader(), now);
+	// GitHub not answering must not hold Discord's side back.
+	let failure: unknown = null;
+	await checkContributors(db, linkReader(), now).catch((error: unknown) => {
+		failure = error;
+	});
 	const bot = linkBot();
-	return bot
+	const missing = bot
 		? (await syncDiscordMembers(db, bot, { all: true }, now)).missing
 		: [];
+	if (failure) {
+		throw failure;
+	}
+	return missing;
 }
 
 let lastMissing = "";
