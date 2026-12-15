@@ -23,6 +23,8 @@ import { MapLink } from "./map-link";
 import { PlaceCoin } from "./records-parts";
 import { Coin, Glyph, Rule } from "./shared";
 
+import "../../styles/gauntlet.css";
+
 const STARS = Array.from(
 	{ length: GAUNTLET_MAX_STARS },
 	(_, index) => index + 1

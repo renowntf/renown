@@ -7,6 +7,8 @@ import { ACHIEVEMENT_TIERS, achievementTask } from "@renown/game-data";
 import { AchievementCoin, metalStyle } from "./achievements-coin";
 import { formatNumber, Meter } from "./shared";
 
+import "../../styles/achievements.css";
+
 /** A goal in a few characters, for the ladder: 2.5M, 10k, 750. */
 function short(value: number): string {
 	if (value >= 1_000_000) {

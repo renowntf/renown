@@ -32,6 +32,7 @@ import { CLASS_ICON_URLS } from "./shared";
 import { usePaintKits } from "./use-paint-kits";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
 
+import "../../styles/mastery.css";
 import "../../styles/loadout.css";
 
 const CLASSES: readonly { id: TfClassId; label: string }[] = [

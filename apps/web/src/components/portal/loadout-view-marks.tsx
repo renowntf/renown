@@ -13,6 +13,8 @@ import { formatNumber } from "./shared";
 import { usePressWord } from "./use-press-word";
 import type { TfLoadoutState } from "./use-tf-loadout";
 
+import "../../styles/mastery.css";
+
 export function TierPips({ counts }: { counts: readonly TierCount[] }) {
 	return (
 		<span className="ld-pips">

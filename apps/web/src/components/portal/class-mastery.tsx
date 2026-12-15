@@ -24,6 +24,8 @@ import { type CSSProperties, useId } from "react";
 import { GrandMasteryReward, MasteryFinalReward } from "./class-mastery-reward";
 import { CLASS_ICON_URLS, formatNumber, Meter, Rule } from "./shared";
 
+import "../../styles/mastery.css";
+
 const NONE: ClassMasteryProgress = { progress: 0, rank: 0 };
 
 export function masteryOf(

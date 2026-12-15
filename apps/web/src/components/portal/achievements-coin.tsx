@@ -9,6 +9,8 @@ import type {
 import { ACHIEVEMENT_TIERS } from "@renown/game-data";
 import { type CSSProperties, useId } from "react";
 
+import "../../styles/achievements.css";
+
 const ROBOT_ICONS = "/assets/renown/robots";
 
 /** The metal of each tier: light, mid and dark, for the coin's gradients. */
