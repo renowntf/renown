@@ -31,17 +31,19 @@
 	border-radius: 7px;
 }
 
-.rb-file[data-kind="giant"] .rb-file__icon,
-.rb-file[data-kind="boss"] .rb-file__icon {
+/* The kind sits on the card, or on the drawer's pinned bar. */
+:is(.rb-file, .rb-file__bar)[data-kind="giant"] .rb-file__icon,
+:is(.rb-file, .rb-file__bar)[data-kind="boss"] .rb-file__icon {
 	background: var(--rn-foil-red);
 }
 
-.rb-file[data-kind="support"] .rb-file__icon,
-.rb-file[data-kind="tank"] .rb-file__icon {
+:is(.rb-file, .rb-file__bar)[data-kind="support"] .rb-file__icon,
+:is(.rb-file, .rb-file__bar)[data-kind="tank"] .rb-file__icon {
 	background: linear-gradient(160deg, #9b958b, #4b463f);
 }
 
-.rb-file h3 {
+.rb-file h3,
+.rb-file__title {
 	margin: 0;
 	font-family: var(--rn-display);
 	font-size: clamp(30px, 3.4vw, 42px);

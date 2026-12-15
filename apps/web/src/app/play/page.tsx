@@ -5,6 +5,7 @@ import {
 	playlistPage,
 } from "@renown/game-data";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
@@ -13,16 +14,17 @@ import { pageMeta, playlistNames } from "@/lib/site";
 
 const TITLE = "Play Mann vs. Machine";
 
-// The lobby's photograph follows the week's missions (app/page.tsx).
-export const revalidate = 3600;
-
 export const metadata: Metadata = pageMeta({
 	description: `Pick a playlist and queue for co-op MvM: ${playlistNames("or")}, each on its own schedule.`,
 	path: PLAY_PATH,
 	title: TITLE,
 });
 
-export default function PlayPage() {
+// Drawn on each request, so the lobby itself is in the first HTML
+// (app/page.tsx).
+export default async function PlayPage() {
+	await connection();
+	const now = Date.now();
 	return (
 		<>
 			<BreadcrumbJsonLd
@@ -45,7 +47,8 @@ export default function PlayPage() {
 			<RenownPortal
 				heading={TITLE}
 				initialPlaylist={DEFAULT_PLAYLIST_ID}
-				lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date())}
+				lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date(now))}
+				serverNow={now}
 			/>
 		</>
 	);

@@ -4,6 +4,8 @@
 // Play button, on the home lobby (lobby-view.tsx): the mission, its facts and
 // Play. "All missions" opens the mission picker over the lobby. The surge
 // event on every server (lobby/surge-ticket.tsx) is clipped over the button.
+// On a phone the lobby's dock holds the action at its drawer's foot, so the
+// action is drawn into a box the dock moves (dockAction).
 
 import type {
 	ActivityServer,
@@ -22,7 +24,9 @@ import {
 } from "@renown/game-data";
 import Image from "next/image";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import type { EnlistmentState } from "../enlistment";
+import type { DockAction } from "../lobby/use-order-dock";
 import { clearedBefore } from "../mission-progress";
 import { partyMembers } from "../party-roster";
 import {
@@ -53,6 +57,7 @@ export function OrderSheet({
 	cleared,
 	closed,
 	connecting,
+	dockAction = null,
 	entry,
 	event = null,
 	gate,
@@ -76,6 +81,9 @@ export function OrderSheet({
 	/** True before the servers open: enlisting stands in for Play. */
 	closed: boolean;
 	connecting: string | null;
+	/** On a phone, the box the lobby's dock moves between this sheet and its
+	 * drawer's footer (lobby/use-order-dock.ts): the action is drawn there. */
+	dockAction?: DockAction | null;
 	entry: PlaylistEntry | null;
 	/** The surge event's ticket (lobby/surge-ticket.tsx), over the button. */
 	event?: ReactNode;
@@ -118,6 +126,34 @@ export function OrderSheet({
 	const fit = party?.status
 		? windowFit(selected, partyMembers(party.status).length)
 		: null;
+	const action = (
+		<>
+			{inMatch && onOpenLive ? (
+				<LiveMatchAction match={inMatch} now={now} onOpenLive={onOpenLive} />
+			) : null}
+			{!inMatch &&
+				(closed ? (
+					<EnlistAction authenticated={authenticated} gate={gate} />
+				) : party && queueOpen ? (
+					<QueueAction
+						now={now}
+						onPickMissions={onChangeMission}
+						party={party}
+						playlists={playlists}
+					/>
+				) : (
+					<PlayAction
+						activity={activity}
+						activityStatus={activityStatus}
+						connecting={connecting}
+						onJoin={onJoin}
+						onSelectPlaylist={onSelectPlaylist}
+						playlists={playlists}
+						selected={selected}
+					/>
+				))}
+		</>
+	);
 
 	return (
 		<div
@@ -139,10 +175,13 @@ export function OrderSheet({
 			</div>
 
 			<div className="pl-sheet__photo">
+				{/* Loaded at once, but not from the page's head: the lobby's own
+				    picture goes first (lobby-backdrop.tsx), and on a phone this
+				    sheet starts shut. */}
 				<Image
 					alt=""
 					fill
-					priority
+					loading="eager"
 					sizes="(max-width: 1240px) 100vw, 420px"
 					src={mapHeroImage(entry?.mapId)}
 				/>
@@ -253,30 +292,15 @@ export function OrderSheet({
 				/>
 			) : null}
 
-			{inMatch && onOpenLive ? (
-				<LiveMatchAction match={inMatch} now={now} onOpenLive={onOpenLive} />
-			) : null}
-			{!inMatch &&
-				(closed ? (
-					<EnlistAction authenticated={authenticated} gate={gate} />
-				) : party && queueOpen ? (
-					<QueueAction
-						now={now}
-						onPickMissions={onChangeMission}
-						party={party}
-						playlists={playlists}
-					/>
-				) : (
-					<PlayAction
-						activity={activity}
-						activityStatus={activityStatus}
-						connecting={connecting}
-						onJoin={onJoin}
-						onSelectPlaylist={onSelectPlaylist}
-						playlists={playlists}
-						selected={selected}
-					/>
-				))}
+			{dockAction ? (
+				<>
+					{/* The action's box stands here while the phone's dock is shut. */}
+					<div className="lb-hold" ref={dockAction.slot} />
+					{createPortal(action, dockAction.host)}
+				</>
+			) : (
+				action
+			)}
 
 			{/* With a queue, its Pick missions button opens the picker already. */}
 			{onChangeMission && (inMatch || closed || !(party && queueOpen)) ? (

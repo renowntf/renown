@@ -35,7 +35,6 @@ const CLICK_RULES: readonly (readonly [string, SoundId | null])[] = [
 	[".bp-cell--spells", "item-paper"],
 	[".bp-cell--tokens", "item-token"],
 	[".bp-cell", "item-pick"],
-	[".ps-back__close, .ps__head .rn-btn", "panel-close"],
 	[".rn-chip", "medal"],
 	[".ct-clear", "release"],
 	[".ct-list__rows .rn-row", "folder-open"],

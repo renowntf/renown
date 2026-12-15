@@ -1,17 +1,24 @@
 "use client";
 
 // The bell in the header: how many notices wait unread, and the list of them
-// all, newest first, with a chip per category. On a phone the list is a sheet
-// from the bottom, the width of the screen.
+// all, newest first, with a chip per category. On a wide screen the list is
+// a panel under the bell; on a phone it is the site's bottom drawer (the
+// shared Credenza picks, and closes either one).
 
 import type { RenownNotification } from "@renown/game-data";
 import {
 	NOTIFICATION_CATEGORIES,
 	notificationKindInfo,
 } from "@renown/game-data";
+import {
+	Credenza,
+	CredenzaClose,
+	CredenzaContent,
+	CredenzaTitle,
+} from "@renown/ui/components/credenza";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { playSound } from "../sound";
 import { notificationActions, useNotifications } from "../use-notifications";
@@ -119,31 +126,18 @@ export function NotificationBell() {
 	const root = useRef<HTMLDivElement>(null);
 	const open = view.listOpen;
 
-	function close() {
-		notificationActions.setListOpen(false);
-		playSound("panel-close");
-	}
-
-	// Escape or a click elsewhere closes the list.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: close is stable enough
-	useEffect(() => {
-		if (!open) {
+	// The button, Escape, a press elsewhere, the Close button and a swipe
+	// down on a phone all come through here (the Credenza tells us).
+	function setOpen(next: boolean) {
+		if (next === open) {
 			return;
 		}
-		setNow(Date.now());
-		const onKey = (event: KeyboardEvent) => event.key === "Escape" && close();
-		const onPointer = (event: PointerEvent) => {
-			if (root.current && !root.current.contains(event.target as Node)) {
-				close();
-			}
-		};
-		document.addEventListener("keydown", onKey);
-		document.addEventListener("pointerdown", onPointer);
-		return () => {
-			document.removeEventListener("keydown", onKey);
-			document.removeEventListener("pointerdown", onPointer);
-		};
-	}, [open]);
+		if (next) {
+			setNow(Date.now());
+		}
+		notificationActions.setListOpen(next);
+		playSound(next ? "panel-open" : "panel-close");
+	}
 
 	if (view.status === "off" || view.status === "guest") {
 		return null;
@@ -158,7 +152,7 @@ export function NotificationBell() {
 		action: Parameters<typeof runNotificationAction>[1]
 	) => {
 		if (action === "open") {
-			close();
+			setOpen(false);
 		}
 		runNotificationAction(item, action, (path) => router.push(path as Route));
 	};
@@ -175,10 +169,7 @@ export function NotificationBell() {
 				className="nt-bell__button"
 				data-sound="none"
 				data-testid="notification-bell"
-				onClick={() => {
-					notificationActions.setListOpen(!open);
-					playSound(open ? "panel-close" : "panel-open");
-				}}
+				onClick={() => setOpen(!open)}
 				title="Notifications"
 				type="button"
 			>
@@ -189,83 +180,81 @@ export function NotificationBell() {
 					</span>
 				) : null}
 			</button>
-			{open ? (
-				<>
-					<button
-						aria-label="Close notifications"
-						className="nt-sheet__scrim"
-						onClick={close}
-						type="button"
-					/>
-					<div aria-label="Notifications" className="nt-sheet" role="dialog">
-						<header className="nt-sheet__head">
-							<h2>Notifications</h2>
-							<button
-								className="nt-sheet__all"
-								disabled={view.unread === 0}
-								onClick={() => notificationActions.markAllRead()}
-								type="button"
-							>
-								Mark all read
-							</button>
-							<button
-								aria-label="Close"
-								className="nt-sheet__close"
-								onClick={close}
-								type="button"
-							>
-								<svg aria-hidden="true" viewBox="0 0 16 16">
-									<path d="M4 4l8 8M12 4l-8 8" />
-								</svg>
-							</button>
-						</header>
-						{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
-						<div aria-label="Show" className="nt-chips" role="group">
-							<button
-								aria-pressed={active === "all"}
-								data-sound="tab"
-								onClick={() => setFilter("all")}
-								type="button"
-							>
-								All <small>{view.items.length}</small>
-							</button>
-							{NOTIFICATION_CATEGORIES.filter(
-								(category) => counts[category.id]
-							).map((category) => (
+			<Credenza anchor={root} desktop="panel" onOpenChange={setOpen} open={open}>
+				<CredenzaContent
+					className="nt-sheet"
+					header={
+						<>
+							<header className="nt-sheet__head">
+								<CredenzaTitle>Notifications</CredenzaTitle>
 								<button
-									aria-pressed={active === category.id}
-									data-sound="tab"
-									key={category.id}
-									onClick={() => setFilter(category.id)}
+									className="nt-sheet__all"
+									disabled={view.unread === 0}
+									onClick={() => notificationActions.markAllRead()}
 									type="button"
 								>
-									{category.label} <small>{counts[category.id]}</small>
+									Mark all read
 								</button>
-							))}
-						</div>
-						{shown.length > 0 ? (
-							<ol className="nt-list">
-								{shown.map((item) => (
-									<Row
-										item={item}
-										key={item.id}
-										now={now}
-										read={isRead(item, view.ledger)}
-										run={run}
-									/>
+								<CredenzaClose
+									aria-label="Close"
+									className="nt-sheet__close"
+									data-sound="none"
+								>
+									<svg aria-hidden="true" viewBox="0 0 16 16">
+										<path d="M4 4l8 8M12 4l-8 8" />
+									</svg>
+								</CredenzaClose>
+							</header>
+							{/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of chips */}
+							<div aria-label="Show" className="nt-chips" role="group">
+								<button
+									aria-pressed={active === "all"}
+									data-sound="tab"
+									onClick={() => setFilter("all")}
+									type="button"
+								>
+									All <small>{view.items.length}</small>
+								</button>
+								{NOTIFICATION_CATEGORIES.filter(
+									(category) => counts[category.id]
+								).map((category) => (
+									<button
+										aria-pressed={active === category.id}
+										data-sound="tab"
+										key={category.id}
+										onClick={() => setFilter(category.id)}
+										type="button"
+									>
+										{category.label} <small>{counts[category.id]}</small>
+									</button>
 								))}
-							</ol>
-						) : (
-							<p className="nt-empty">
-								<b>Nothing here, maggot!</b>
-								<span>
-									No offers, no invites, no medals. Get out there and earn some.
-								</span>
-							</p>
-						)}
-					</div>
-				</>
-			) : null}
+							</div>
+						</>
+					}
+					panelProps={{ "aria-label": "Notifications", role: "dialog" }}
+				>
+					{shown.length > 0 ? (
+						<ol className="nt-list">
+							{shown.map((item) => (
+								<Row
+									item={item}
+									key={item.id}
+									now={now}
+									read={isRead(item, view.ledger)}
+									run={run}
+								/>
+							))}
+						</ol>
+					) : (
+						<p className="nt-empty">
+							<b>Nothing here, maggot!</b>
+							<span>
+								No offers, no invites, no medals. Get out there and earn some.
+							</span>
+						</p>
+					)}
+				</CredenzaContent>
+			</Credenza>
 		</div>
 	);
 }

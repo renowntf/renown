@@ -11,11 +11,15 @@ import {
 	useState,
 } from "react";
 
+import { useKeyboardRoom } from "@/lib/keyboard-room";
+
 import { MAX_MESSAGE_LENGTH } from "./common";
 import { useFeedbackSend } from "./use-feedback-send";
 
 const PANEL_WIDTH = 320;
 const MAX_SELECTION = 2000;
+/** Where the open panel is a bottom drawer (styles/drawers.css). */
+const PHONE = "(max-width: 760px)";
 
 interface Target {
 	blockId: string;
@@ -113,11 +117,25 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 				setError(null);
 			}, 10);
 		};
+		// A finger selects text without a mouseup or keyup on the page, so on a
+		// touch screen a finished selection is read when it changes. A tap
+		// that clears the selection is left to onPointerDown below.
+		const onSelectionChange = () => {
+			if (!window.getSelection()?.isCollapsed) {
+				onSelectionEnd(new Event("selectionchange"));
+			}
+		};
+		const touch = window.matchMedia("(pointer: coarse)").matches;
 		function onPointerDown(event: PointerEvent) {
 			if (panelRef.current?.contains(event.target as Node)) {
 				return;
 			}
 			if (!open) {
+				setTarget(null);
+			} else if (window.matchMedia(PHONE).matches) {
+				// On a phone the open panel is a drawer over a tint, and a tap
+				// on the tint closes it, as it closes every other drawer.
+				setOpen(false);
 				setTarget(null);
 			}
 		}
@@ -132,12 +150,16 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 		container.addEventListener("keyup", onSelectionEnd);
 		document.addEventListener("pointerdown", onPointerDown);
 		document.addEventListener("keydown", onKeyDown);
+		if (touch) {
+			document.addEventListener("selectionchange", onSelectionChange);
+		}
 		return () => {
 			window.clearTimeout(timer);
 			container.removeEventListener("mouseup", onSelectionEnd);
 			container.removeEventListener("keyup", onSelectionEnd);
 			document.removeEventListener("pointerdown", onPointerDown);
 			document.removeEventListener("keydown", onKeyDown);
+			document.removeEventListener("selectionchange", onSelectionChange);
 		};
 	}, [container, open, setError]);
 
@@ -149,6 +171,7 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 	}, [setError, setMessage]);
 
 	const openPanel = useCallback(() => setOpen(true), []);
+	useKeyboardRoom(open);
 
 	const submit = useCallback(
 		(event: FormEvent<HTMLFormElement>) => {
@@ -169,7 +192,8 @@ export function BlockFeedback({ children }: { children: ReactNode }) {
 			{children}
 			{target ? (
 				<div
-					className="not-prose absolute z-30 rounded-xl border bg-fd-popover text-fd-popover-foreground text-sm shadow-lg"
+					className="rn-block-feedback not-prose absolute z-30 rounded-xl border bg-fd-popover text-fd-popover-foreground text-sm shadow-lg"
+					data-open={open ? "" : undefined}
 					ref={panelRef}
 					style={{
 						left: target.left,

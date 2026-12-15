@@ -177,7 +177,8 @@ button.bp-cell:hover {
 	--quality: var(--q-strange);
 }
 
-.bp-tip b {
+.bp-tip b,
+.rn-infotip__title {
 	font-family: var(--rn-display);
 	font-size: 21px;
 	font-weight: 400;
@@ -187,7 +188,7 @@ button.bp-cell:hover {
 	text-wrap: balance;
 }
 
-.bp-tip span {
+:is(.bp-tip, .rn-infotip) span {
 	font-family: var(--rn-label);
 	font-size: 16px;
 	line-height: 1;
@@ -195,7 +196,7 @@ button.bp-cell:hover {
 	text-transform: uppercase;
 }
 
-.bp-tip p {
+:is(.bp-tip, .rn-infotip) p {
 	margin: 4px 0 0;
 	font-family: var(--rn-text);
 	font-size: 13px;
@@ -213,6 +214,82 @@ button.bp-cell:hover {
 @media (prefers-reduced-motion: reduce) {
 	.bp-tip {
 		animation: none;
+	}
+}
+
+/* The same box after a tap on a phone: the site's bottom drawer
+   (components/info-tip.tsx), in the box's own dark brown, the name as its
+   heading and the lines under it a size up for a hand-held screen. */
+.rn-infotip-sheet[data-mode="drawer"] {
+	color: var(--rn-cream);
+	background: #2b2623;
+	box-shadow:
+		inset 0 0 0 2px #766b5e,
+		inset 0 0 0 4px #1b1715,
+		0 10px 34px rgba(0, 0, 0, 0.6);
+}
+
+.rn-infotip {
+	display: grid;
+	gap: 6px;
+	justify-items: center;
+	padding: 0 20px;
+	text-align: center;
+}
+
+.rn-infotip-sheet [data-slot="credenza-body"] > .rn-infotip {
+	padding-bottom: 20px;
+}
+
+.rn-infotip .rn-infotip__title {
+	margin: 0 0 2px;
+	font-size: 25px;
+}
+
+.rn-infotip span {
+	font-size: 17px;
+}
+
+.rn-infotip p {
+	font-size: 15px;
+}
+
+/* The round "i" on a slot whose tap moves the item: only a touch screen
+   draws it, as a mouse points at the slot for its box. */
+.rn-infotip-btn {
+	display: none;
+}
+
+@media (hover: none) {
+	.rn-infotip-btn {
+		position: absolute;
+		top: -6px;
+		left: -6px;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		background: none;
+		border: 0;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.rn-infotip-btn svg {
+		width: 20px;
+		height: 20px;
+		background: var(--rn-cream);
+		border: 2px solid #2b2623;
+		border-radius: 50%;
+		box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+		fill: #2b2623;
+	}
+
+	.rn-infotip-btn[aria-expanded="true"] svg {
+		background: #2b2623;
+		border-color: var(--rn-cream);
+		fill: var(--rn-cream);
 	}
 }
 

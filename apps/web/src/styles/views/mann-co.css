@@ -3,7 +3,10 @@
  * under it. Colours are sampled from the game's store panels. Parts are told
  * apart by their fill, never by a line. */
 
-.st {
+/* The sheets over the store (the preview and the cart) take the same fills:
+   on a phone they are drawn at the end of the page, outside .st. */
+.st,
+.mc-sheet {
 	--mc-wall: #2b2726;
 	--mc-strip: #1f1b1a;
 	--mc-black: #110e0c;

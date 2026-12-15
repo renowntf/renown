@@ -14,7 +14,7 @@ import {
 	TIMER_TRACKS,
 	timedSummaries,
 } from "@renown/game-data";
-import { useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
 
 import { Board, useBoardsShown } from "../board-gate";
 
@@ -106,7 +106,7 @@ export function MissionsIndex({
 	shared: RecordsShared;
 	top: TimerRanking | null;
 }) {
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useBackState("missions:query", "");
 	const search = query.trim().toLowerCase();
 	const timed = timedSummaries(index);
 	// Only the tracks with a time; a track asked for with none shows them all.

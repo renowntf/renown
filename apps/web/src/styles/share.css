@@ -66,13 +66,38 @@
 	outline-offset: 2px;
 }
 
-/* "More": the extra plates join the same row, after the button. */
+/* "More" on a wide screen: the extra plates join the same row, after the
+ * button. */
 .sh-bar__more:not([hidden]) {
 	display: contents;
 }
 
 .sh-btn--more[aria-expanded="true"] {
 	filter: brightness(0.9);
+}
+
+/* On a phone "More" opens the bottom drawer in the tan menu look
+ * (base/drawer.css .rn-drawer--menu): one row per place, its mark on a dark
+ * tile like the phone bar's menus, then its name. */
+.rn-drawer--menu.sh-drawer [data-slot="drop-drawer-item"] {
+	grid-template-columns: 36px minmax(0, 1fr);
+	padding: 6px 10px 6px 6px;
+	text-decoration: none;
+}
+
+.sh-drawer__mark {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	color: var(--rn-cream);
+	background: #2a2725;
+	border-radius: 6px;
+}
+
+.sh-drawer__mark svg {
+	width: 20px;
+	height: 20px;
 }
 
 /* Compact: marks only, for a result panel or a narrow sheet. The label
