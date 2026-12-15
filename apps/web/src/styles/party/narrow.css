@@ -55,4 +55,20 @@
 		flex-wrap: wrap;
 		min-width: 0;
 	}
+
+	/* Two buttons beside a friend left the name a few letters wide. They go
+	   on their own line, so the name has the rest of the row to itself. */
+	.pt-friend:has(.pt-friend__actions > * + *) {
+		flex-wrap: wrap;
+	}
+
+	.pt-friend__actions:has(> * + *) {
+		flex: 1 0 100%;
+		max-width: none;
+	}
+
+	/* "Ask to join" and "Not taking invites" fit side by side. */
+	.pt-friend__actions:has(> * + *) > .rn-tag {
+		font-size: 14px;
+	}
 }
