@@ -213,10 +213,12 @@ export function RadarBoard({
 								data-testid="radar-robot"
 								key={robot.id}
 								onClick={() => choose("robot", robot.id, robotLook(robot))}
-								style={spotStyle(robot)}
+								style={spotStyle(robot, { "--lv-yaw": `${-robot.yaw}deg` })}
 								title={robot.label}
 								type="button"
 							>
+								{/* Where the robot looks, as a merc's notch. */}
+								<i className="lv-bot__aim" />
 								{robot.icon ? <RadarIcon icon={robot.icon} /> : null}
 							</button>
 						))}
