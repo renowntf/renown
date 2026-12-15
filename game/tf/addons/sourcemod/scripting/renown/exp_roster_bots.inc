@@ -117,12 +117,15 @@ stock int CountRenownRosterRobots()
 
 // ---- The batches -----------------------------------------------------------
 // TF2's endless mode plays them in a loop, harder every time round. Each is
-// a quiet checkpoint of the one wave (one_wave.inc).
+// a quiet checkpoint of the one wave (one_wave.inc). Many normal robots and
+// a few giants as bosses (#88). The robots' MaxActive is above any server's
+// robots at once, so tf_mvm_max_invaders, which follows the mercs there
+// (exp_threat.inc), sets how many fight at once.
 
-int g_RenownRosterRobotCount[RENOWN_ROSTER_BATCHES] = { 24, 28, 32, 36, 40, 44, 48, 52 };
-int g_RenownRosterRobotActive[RENOWN_ROSTER_BATCHES] = { 8, 9, 10, 11, 12, 12, 13, 14 };
-int g_RenownRosterGiantCount[RENOWN_ROSTER_BATCHES] = { 1, 1, 2, 2, 3, 3, 4, 4 };
-int g_RenownRosterGiantActive[RENOWN_ROSTER_BATCHES] = { 1, 1, 1, 2, 2, 2, 2, 3 };
+#define RENOWN_ROSTER_ROBOT_ACTIVE 32
+int g_RenownRosterRobotCount[RENOWN_ROSTER_BATCHES] = { 40, 45, 50, 55, 60, 65, 70, 75 };
+int g_RenownRosterGiantCount[RENOWN_ROSTER_BATCHES] = { 1, 1, 1, 2, 2, 2, 3, 3 };
+int g_RenownRosterGiantActive[RENOWN_ROSTER_BATCHES] = { 1, 1, 1, 1, 1, 2, 2, 2 };
 
 void WriteRenownRosterBatch(File file, int batch)
 {
@@ -135,11 +138,11 @@ void WriteRenownRosterBatch(File file, int batch)
     file.WriteLine("\t\t\tName \"roster_robots\"");
     WriteRenownRosterSpots(file, RENOWN_ROSTER_MAIN, "\t\t\t");
     file.WriteLine("\t\t\tTotalCount %d", g_RenownRosterRobotCount[index]);
-    file.WriteLine("\t\t\tMaxActive %d", g_RenownRosterRobotActive[index]);
-    file.WriteLine("\t\t\tSpawnCount %d", batch < 4 ? 2 : 3);
+    file.WriteLine("\t\t\tMaxActive %d", RENOWN_ROSTER_ROBOT_ACTIVE);
+    file.WriteLine("\t\t\tSpawnCount %d", batch < 4 ? 3 : 4);
     file.WriteLine("\t\t\tWaitBeforeStarting 0");
-    file.WriteLine("\t\t\tWaitBetweenSpawns 4");
-    file.WriteLine("\t\t\tTotalCurrency %d", 300 + 25 * index);
+    file.WriteLine("\t\t\tWaitBetweenSpawns 3");
+    file.WriteLine("\t\t\tTotalCurrency %d", 10 * g_RenownRosterRobotCount[index]);
     WriteRenownRosterChoice(file, g_RenownRosterRobots, sizeof(g_RenownRosterRobots));
     file.WriteLine("\t\t}");
     file.WriteLine("\t\tWaveSpawn");
@@ -151,7 +154,7 @@ void WriteRenownRosterBatch(File file, int batch)
     file.WriteLine("\t\t\tSpawnCount 1");
     file.WriteLine("\t\t\tWaitBeforeStarting 15");
     file.WriteLine("\t\t\tWaitBetweenSpawns 25");
-    file.WriteLine("\t\t\tTotalCurrency %d", 100 + 25 * index);
+    file.WriteLine("\t\t\tTotalCurrency %d", 75 * g_RenownRosterGiantCount[index]);
     WriteRenownRosterChoice(file, g_RenownRosterGiants, sizeof(g_RenownRosterGiants));
     file.WriteLine("\t\t}");
     if (batch == RENOWN_ROSTER_BOSS_BATCH)
@@ -164,7 +167,7 @@ void WriteRenownRosterBatch(File file, int batch)
         file.WriteLine("\t\t\tMaxActive 1");
         file.WriteLine("\t\t\tSpawnCount 1");
         file.WriteLine("\t\t\tWaitBeforeStarting 40");
-        file.WriteLine("\t\t\tTotalCurrency 200");
+        file.WriteLine("\t\t\tTotalCurrency 300");
         WriteRenownRosterChoice(file, g_RenownRosterBosses, sizeof(g_RenownRosterBosses));
         file.WriteLine("\t\t}");
     }

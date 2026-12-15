@@ -26,13 +26,13 @@ export const MISSIONS_WEEKEND_POOL: readonly ModifierPoolEntry[] = [
 	BOT_MULTIPLIER_FAMILY,
 ];
 /** Expeditions roll one of these every other day, at the run's start.
- * Haunted (skeletons and Halloween bosses), Field Respawn (respawn where
- * you fell), Spell Drops (random spell books on the map) and Wild Magic
- * (endless random spells) are rolled here only. */
+ * Haunted (skeletons and Halloween bosses), Spell Drops (random spell books
+ * on the map) and Wild Magic (endless random spells) are rolled here only.
+ * Field Respawn (respawn where you fell) is not rolled: an Expedition always
+ * plays that way. */
 export const EXPEDITIONS_MODIFIER_POOL: readonly ModifierPoolEntry[] = [
 	"big_squad",
 	"haunted",
-	"field_respawn",
 	"spell_drops",
 	"wild_magic",
 	BOT_MULTIPLIER_FAMILY,

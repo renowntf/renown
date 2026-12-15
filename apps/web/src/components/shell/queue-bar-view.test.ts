@@ -207,6 +207,13 @@ describe("queueBarView", () => {
 		expect(view?.detail).toBe("Bloodfall, threat 4");
 	});
 
+	test("endless survival says so, with no wave", () => {
+		const view = queueBarView(
+			input({ live: live({ mode: "expedition", threat: null, waves: null }) })
+		);
+		expect(view?.detail).toBe("Bloodfall, endless survival");
+	});
+
 	test("a finished match says how it ended", () => {
 		expect(queueBarView(input({ live: live({ phase: "won" }) }))?.title).toBe(
 			"Mission won"

@@ -16,6 +16,7 @@ import type {
 } from "@renown/game-data";
 import {
 	findMapById,
+	isEndlessSurvival,
 	liveMatchSeconds,
 	watchMatchPath,
 } from "@renown/game-data";
@@ -158,12 +159,7 @@ export function LiveBoard({
 					</ul>
 				</div>
 				<div className="rn-stub lv-clock">
-					{/* An Expedition shows threat, never a shared wave count. */}
-					<span>{typeof match.threat === "number" ? "Threat" : "Wave"}</span>
-					<b>
-						{typeof match.threat === "number" ? match.threat : match.wave}
-						{match.waves ? <small>of {match.waves}</small> : null}
-					</b>
+					<MatchStage match={match} />
 					<span role="timer">{formatDuration(elapsed)}</span>
 				</div>
 			</header>
@@ -228,5 +224,38 @@ export function LiveBoard({
 				) : null}
 			</footer>
 		</section>
+	);
+}
+
+/** The clock's stage: threat for an Expedition with an objective, "Endless"
+ * for endless survival, never a shared wave count there; else the wave. */
+function MatchStage({ match }: { match: LiveMatch }) {
+	if (isEndlessSurvival(match)) {
+		return (
+			<>
+				<span>Survival</span>
+				<b>Endless</b>
+			</>
+		);
+	}
+	if (typeof match.threat === "number") {
+		return (
+			<>
+				<span>Threat</span>
+				<b>
+					{match.threat}
+					{match.waves ? <small>of {match.waves}</small> : null}
+				</b>
+			</>
+		);
+	}
+	return (
+		<>
+			<span>Wave</span>
+			<b>
+				{match.wave}
+				{match.waves ? <small>of {match.waves}</small> : null}
+			</b>
+		</>
 	);
 }

@@ -251,6 +251,9 @@ describe("the list", () => {
 		expect(watchProgress(listed({ mode: "expedition", threat: 12 }))).toBe(
 			"Threat 12"
 		);
+		expect(watchProgress(listed({ mode: "expedition", threat: null }))).toBe(
+			"Endless survival"
+		);
 		expect(watchProgress(listed({ phase: "won" }))).toBe("Mission clear");
 		expect(watchProgress(listed({ phase: "lost" }))).toBe("Overrun");
 	});

@@ -13,7 +13,8 @@
 // board. Only in an Expedition.
 void AddRenownThreatFields(JSONObject payload)
 {
-    if (!IsRenownThreatActive())
+    // Endless survival has no threat: the site shows it as endless.
+    if (!IsRenownThreatActive() || IsRenownOneWaveRun())
     {
         return;
     }

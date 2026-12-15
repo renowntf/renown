@@ -4,6 +4,7 @@
 // player reads can be tested.
 
 import type { LiveMatch, PartyQueue, QueueTicket } from "@renown/game-data";
+import { isEndlessSurvival } from "@renown/game-data";
 
 import { yourStanding } from "../portal/live-standing";
 import { formatWait } from "../queue-lines";
@@ -83,10 +84,12 @@ function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
 	const where = mapLabel
 		? `${live.missionTitle} on ${mapLabel}`
 		: live.missionTitle;
-	const wave =
-		typeof live.threat === "number"
-			? `threat ${live.threat}`
-			: `wave ${live.wave}${live.waves ? ` of ${live.waves}` : ""}`;
+	let wave = `wave ${live.wave}${live.waves ? ` of ${live.waves}` : ""}`;
+	if (isEndlessSurvival(live)) {
+		wave = "endless survival";
+	} else if (typeof live.threat === "number") {
+		wave = `threat ${live.threat}`;
+	}
 	const title = LIVE_TITLES[live.phase] ?? "In match";
 	// Still on TF2's team screen: that first, so a phone's short line has it.
 	const standing = yourStanding(live);

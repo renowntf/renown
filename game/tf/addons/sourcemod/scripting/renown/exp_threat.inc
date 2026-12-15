@@ -13,6 +13,16 @@
 //   at once       tf_mvm_max_invaders, which TF2 checks before every spawn
 //   giants        a share of stock robots comes as a giant from some threat
 //   TF2 endless   bot upgrade cash and Tank health follow threat, not waves
+//
+// A plain Expedition is endless survival (#88): it has no threat levels.
+// Threat stays at 1, so the robots there scale only with the mercs present
+// (robots at once, Big Squad health), and TF2's endless bot upgrades rise
+// slowly with time.
+
+// Endless survival: what TF2's robots get to spend each batch (TF2's own
+// endless default is 120), and the second between two batches (TF2: 5).
+#define RENOWN_ONE_WAVE_BOT_CASH 60.0
+#define RENOWN_ONE_WAVE_BATCH_GAP 1.0
 
 #define RENOWN_THREAT_GIANT_SCALE 1.75
 #define RENOWN_THREAT_GIANT_HEALTH 4.0
@@ -36,6 +46,7 @@ bool g_RenownThreatGiant[MAXPLAYERS + 1];
 int g_RenownInvadersBefore = -1;
 float g_RenownBotCashBefore = -1.0;
 float g_RenownTankBoostBefore = -1.0;
+float g_RenownEndlessWaitBefore = -1.0;
 
 void CreateRenownExpeditionConVars()
 {
@@ -121,6 +132,13 @@ void OnRenownThreatWaveStarted()
         ApplyRenownRobotsAtOnce();
         return;
     }
+    // Endless survival has no threat levels.
+    if (IsRenownOneWaveRun())
+    {
+        SetRenownThreat(1, "endless");
+        ApplyRenownRobotsAtOnce();
+        return;
+    }
     SetRenownThreat(RenownThreatAtWaveStart(g_RenownThreat, GetRenownThreatCeilingNow()), "wave_start");
     // The mercs here now saw this threat.
     NoteRenownSessionsThreat(g_RenownThreat);
@@ -138,6 +156,10 @@ void OnRenownThreatWaveCleared(int completedWave)
     if (IsRenownGauntletRun())
     {
         SetRenownThreat(RenownGauntletThreat(GetRenownGauntletDepth()), "gauntlet_clear");
+    }
+    else if (IsRenownOneWaveRun())
+    {
+        SetRenownThreat(1, "endless");
     }
     else
     {
@@ -207,6 +229,16 @@ void SetRenownEndlessCvar(const char[] name, float value, float &before)
 // threat, not how many waves the server has run.
 void ApplyRenownEndlessEscalation(int nextWaveIndex)
 {
+    if (IsRenownOneWaveRun())
+    {
+        // Endless survival: a slow climb with no threat, no Tank boost (an
+        // Expedition removes Tanks), and the next batch a second later.
+        SetRenownEndlessCvar("tf_mvm_endless_bot_cash", RENOWN_ONE_WAVE_BOT_CASH, g_RenownBotCashBefore);
+        SetRenownEndlessCvar("tf_mvm_endless_tank_boost", 0.0, g_RenownTankBoostBefore);
+        SetRenownEndlessCvar("tf_mvm_endless_wait_time", RENOWN_ONE_WAVE_BATCH_GAP, g_RenownEndlessWaitBefore);
+        return;
+    }
+    RestoreRenownEndlessCvar("tf_mvm_endless_wait_time", g_RenownEndlessWaitBefore);
     SetRenownEndlessCvar("tf_mvm_endless_bot_cash", RenownEndlessPerWave(g_RenownThreat, nextWaveIndex, RENOWN_ENDLESS_BOT_CASH), g_RenownBotCashBefore);
     SetRenownEndlessCvar("tf_mvm_endless_tank_boost", RenownEndlessPerWave(g_RenownThreat, nextWaveIndex, RENOWN_ENDLESS_TANK_BOOST), g_RenownTankBoostBefore);
 }
@@ -251,6 +283,7 @@ void RestoreRenownThreatCvars()
     g_RenownRobotsAtOnce = 0;
     RestoreRenownEndlessCvar("tf_mvm_endless_bot_cash", g_RenownBotCashBefore);
     RestoreRenownEndlessCvar("tf_mvm_endless_tank_boost", g_RenownTankBoostBefore);
+    RestoreRenownEndlessCvar("tf_mvm_endless_wait_time", g_RenownEndlessWaitBefore);
 }
 
 // How much tougher this robot is: threat x Big Squad, x more for a giant

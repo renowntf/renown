@@ -50,6 +50,9 @@ describe("your match line", () => {
 
 	test("an Expedition shows its threat, and an old report says so", () => {
 		expect(liveMatchLine(match({ threat: 4 }), NOW)).toBe("Threat 4");
+		expect(
+			liveMatchLine(match({ mode: "expedition", threat: null }), NOW)
+		).toBe("Endless survival");
 		expect(liveMatchLine(match({}), NOW + 60_000)).toBe("Signal lost");
 	});
 

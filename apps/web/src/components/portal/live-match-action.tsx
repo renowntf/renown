@@ -6,7 +6,11 @@
 // to end; the post-match card takes it from there.
 
 import type { LiveMatch } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import {
+	ENDLESS_SURVIVAL_LABEL,
+	findMapById,
+	isEndlessSurvival,
+} from "@renown/game-data";
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
 import { isDeployed, yourStanding } from "./live-standing";
@@ -23,6 +27,9 @@ export function liveMatchLine(match: LiveMatch, now: number): string {
 	}
 	if (match.phase === "won") {
 		return "Mission complete";
+	}
+	if (isEndlessSurvival(match)) {
+		return ENDLESS_SURVIVAL_LABEL;
 	}
 	if (typeof match.threat === "number") {
 		return `Threat ${match.threat}`;

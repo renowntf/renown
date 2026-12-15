@@ -57,7 +57,7 @@ function ServerLine({
 				</b>
 				<span className="xs-threat">
 					{server.threat === null
-						? "Threat rising"
+						? "Endless survival"
 						: threatLabel(server.threat)}
 				</span>
 			</div>

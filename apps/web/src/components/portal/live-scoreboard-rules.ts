@@ -4,6 +4,7 @@
 // column an older server leaves out for everyone is left off the board.
 
 import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
+import { ENDLESS_SURVIVAL_LABEL, isEndlessSurvival } from "@renown/game-data";
 
 import { boardPlayers, shortNumber } from "./live-board-rules";
 import { formatNumber } from "./shared";
@@ -100,8 +101,11 @@ export function scoreCell(
 	return { full: formatNumber(value), short: shortNumber(value) };
 }
 
-/** "Wave 4 of 7", or an Expedition's threat. */
+/** "Wave 4 of 7", an Expedition's threat, or "Endless survival". */
 export function scoreStage(match: LiveMatch): string {
+	if (isEndlessSurvival(match)) {
+		return ENDLESS_SURVIVAL_LABEL;
+	}
 	if (typeof match.threat === "number") {
 		return `Threat ${match.threat}`;
 	}

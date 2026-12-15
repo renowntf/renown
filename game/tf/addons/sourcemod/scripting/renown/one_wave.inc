@@ -3,13 +3,14 @@
 #endif
 #define _RENOWN_ONE_WAVE_INCLUDED
 
-// Expeditions are one endless wave. Underneath, TF2's endless MvM still
-// sends the robots in batches, and Renown still uses each cleared batch as a
-// quiet checkpoint (threat, saves, stars, the Teleporter's rhythm). Players
-// never see one: TF2's HUD stays on wave 1, there is no wave start or clear
-// announcement, sound or music, and the words they read never count waves.
-// A Raid, an Escort and a Gauntlet keep their waves: their objectives and
-// perks run wave by wave.
+// Expeditions are endless survival (#88). Underneath, TF2's endless MvM
+// still sends the robots in batches, and Renown still uses each cleared
+// batch as a quiet checkpoint (saves, the Teleporter's rhythm). Players never
+// see one: TF2's HUD stays on wave 1, its robot icons show no count and its
+// bar never empties, the next batch comes a second later, there is no wave
+// start or clear announcement, sound or music, and the words they read never
+// count waves or threat. A Raid, an Escort and a Gauntlet keep their waves:
+// their objectives and perks run wave by wave.
 
 // The wave TF2 is on underneath while its HUD shows 1. 0 when nothing is
 // held (another mode, or TF2 is really on wave 1).
@@ -18,6 +19,20 @@ int g_RenownHiddenWave;
 bool g_RenownOneWaveAnnounced;
 int g_RenownOneWaveObjectiveRef = INVALID_ENT_REFERENCE;
 float g_RenownOneWaveFindAt;
+
+// TF2's robot icon flags (tf_objective_resource). A support icon shows no
+// count, the way TF2 shows its endless support robots.
+#define RENOWN_ONE_WAVE_CLASS_NORMAL 1
+#define RENOWN_ONE_WAVE_CLASS_SUPPORT 2
+#define RENOWN_ONE_WAVE_CLASS_MISSION 4
+#define RENOWN_ONE_WAVE_CLASS_MINIBOSS 8
+#define RENOWN_ONE_WAVE_ICON_SLOTS 31
+
+char g_RenownOneWaveFlagProps[2][] = { "m_nMannVsMachineWaveClassFlags", "m_nMannVsMachineWaveClassFlags2" };
+// The batch's real robot total while TF2's bar is held full (0 elsewhere).
+int g_RenownOneWaveEnemies;
+// Icon slots this plugin marked as support, one bit a slot, per icon table.
+int g_RenownOneWaveFlagged[2];
 
 void InitRenownOneWave()
 {
@@ -78,6 +93,109 @@ void RenownOneWaveMapStart()
     g_RenownOneWaveAnnounced = false;
     g_RenownOneWaveObjectiveRef = INVALID_ENT_REFERENCE;
     g_RenownOneWaveFindAt = 0.0;
+    g_RenownOneWaveEnemies = 0;
+    g_RenownOneWaveFlagged[0] = 0;
+    g_RenownOneWaveFlagged[1] = 0;
+}
+
+// The pure rule: a robot icon TF2 would count shows as support (no count).
+// Support and mission icons stay as they are.
+int RenownOneWaveIconFlags(int flags)
+{
+    if ((flags & (RENOWN_ONE_WAVE_CLASS_NORMAL | RENOWN_ONE_WAVE_CLASS_MINIBOSS)) == 0 || (flags & (RENOWN_ONE_WAVE_CLASS_SUPPORT | RENOWN_ONE_WAVE_CLASS_MISSION)) != 0)
+    {
+        return flags;
+    }
+    return flags | RENOWN_ONE_WAVE_CLASS_SUPPORT;
+}
+
+// The batch's real robot total; TF2's own value reads 0 while the bar is held.
+int GetRenownOneWaveEnemies()
+{
+    return g_RenownOneWaveEnemies;
+}
+
+bool IsRenownOneWaveBarHeld()
+{
+    return g_RenownOneWaveEnemies > 0 || g_RenownOneWaveFlagged[0] != 0 || g_RenownOneWaveFlagged[1] != 0;
+}
+
+// Every frame of an Expedition: nothing on the wave bar counts down. TF2
+// only redraws the bar while the wave's total is above 0, so with 0 it
+// stays full; every icon shows as support, with no count. The server still
+// counts each icon by its name and its normal or giant flag, which stay.
+void HoldRenownOneWaveBar(int objective)
+{
+    if (HasEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount"))
+    {
+        int enemies = GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount");
+        if (enemies > 0)
+        {
+            g_RenownOneWaveEnemies = enemies;
+            SetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount", 0);
+        }
+    }
+    for (int table = 0; table < 2; table++)
+    {
+        if (!HasEntProp(objective, Prop_Send, g_RenownOneWaveFlagProps[table]))
+        {
+            continue;
+        }
+        int size = GetEntPropArraySize(objective, Prop_Send, g_RenownOneWaveFlagProps[table]);
+        if (size > RENOWN_ONE_WAVE_ICON_SLOTS)
+        {
+            size = RENOWN_ONE_WAVE_ICON_SLOTS;
+        }
+        for (int index = 0; index < size; index++)
+        {
+            int flags = GetEntProp(objective, Prop_Send, g_RenownOneWaveFlagProps[table], _, index);
+            int bit = 1 << index;
+            // TF2 wrote this slot again (a new batch): not ours any more.
+            if ((flags & RENOWN_ONE_WAVE_CLASS_SUPPORT) == 0)
+            {
+                g_RenownOneWaveFlagged[table] &= ~bit;
+            }
+            int shown = RenownOneWaveIconFlags(flags);
+            if (shown != flags)
+            {
+                SetEntProp(objective, Prop_Send, g_RenownOneWaveFlagProps[table], shown, _, index);
+                g_RenownOneWaveFlagged[table] |= bit;
+            }
+        }
+    }
+}
+
+// Another mode on this map: TF2's own bar and icons come back.
+void ReleaseRenownOneWaveBar(int objective)
+{
+    if (g_RenownOneWaveEnemies > 0 && HasEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount") && GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount") == 0)
+    {
+        SetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount", g_RenownOneWaveEnemies);
+    }
+    for (int table = 0; table < 2; table++)
+    {
+        if (g_RenownOneWaveFlagged[table] == 0 || !HasEntProp(objective, Prop_Send, g_RenownOneWaveFlagProps[table]))
+        {
+            continue;
+        }
+        int size = GetEntPropArraySize(objective, Prop_Send, g_RenownOneWaveFlagProps[table]);
+        if (size > RENOWN_ONE_WAVE_ICON_SLOTS)
+        {
+            size = RENOWN_ONE_WAVE_ICON_SLOTS;
+        }
+        for (int index = 0; index < size; index++)
+        {
+            if ((g_RenownOneWaveFlagged[table] & (1 << index)) == 0)
+            {
+                continue;
+            }
+            int flags = GetEntProp(objective, Prop_Send, g_RenownOneWaveFlagProps[table], _, index);
+            SetEntProp(objective, Prop_Send, g_RenownOneWaveFlagProps[table], flags & ~RENOWN_ONE_WAVE_CLASS_SUPPORT, _, index);
+        }
+    }
+    g_RenownOneWaveEnemies = 0;
+    g_RenownOneWaveFlagged[0] = 0;
+    g_RenownOneWaveFlagged[1] = 0;
 }
 
 // A new run: its first batch is announced again.
@@ -109,12 +227,13 @@ int FindRenownOneWaveObjective()
     return objective;
 }
 
-// Every frame: TF2's HUD shows wave 1 for the whole Expedition. Only on MvM
-// maps; Attack on Teufort reads the wave from the same place.
+// Every frame: TF2's HUD shows wave 1 for the whole Expedition, with a bar
+// that never counts down. Only on MvM maps; Attack on Teufort reads the
+// wave from the same place.
 void TickRenownOneWaveHud()
 {
     bool hold = IsRenownOneWaveRun() && IsMvMMap() && !g_RenownAotRuntime;
-    if (!hold && g_RenownHiddenWave == 0)
+    if (!hold && g_RenownHiddenWave == 0 && !IsRenownOneWaveBarHeld())
     {
         return;
     }
@@ -132,6 +251,7 @@ void TickRenownOneWaveHud()
             SetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveCount", g_RenownHiddenWave);
         }
         g_RenownHiddenWave = 0;
+        ReleaseRenownOneWaveBar(objective);
         return;
     }
     if (shown != 1 && shown > 0)
@@ -139,6 +259,7 @@ void TickRenownOneWaveHud()
         g_RenownHiddenWave = shown;
         SetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveCount", 1);
     }
+    HoldRenownOneWaveBar(objective);
 }
 
 // Every frame (renown.sp OnGameFrame).
@@ -160,28 +281,17 @@ bool AnnounceRenownOneWaveStart()
     {
         g_RenownOneWaveAnnounced = true;
         PlayRenownWaveStartSound();
-        ShowRenownAnnouncement("EXPEDITION\nOne endless wave, the robots never stop\nPick up credits for XP");
+        ShowRenownAnnouncement("EXPEDITION\nEndless survival: the robots never stop\nYou respawn where you fell");
         AnnounceRenownPlaylistWave();
     }
     return true;
 }
 
 // A batch was cleared (events_waves.inc). True when handled here: no clear
-// announcement or sound, only news when threat went up.
-bool AnnounceRenownOneWaveCheckpoint(int threatBefore)
+// announcement or sound, the fight just goes on.
+bool AnnounceRenownOneWaveCheckpoint()
 {
-    if (!IsRenownOneWaveRun())
-    {
-        return false;
-    }
-    int threat = GetRenownThreat();
-    if (threat > threatBefore)
-    {
-        char announcement[96];
-        FormatEx(announcement, sizeof(announcement), "THREAT %d\nThe robots get tougher", threat);
-        ShowRenownAnnouncement(announcement);
-    }
-    return true;
+    return IsRenownOneWaveRun();
 }
 
 // "12:34" for a merc's time in the Expedition.
@@ -216,6 +326,11 @@ public void RenownTest_OneWave()
     AssertTrue("one wave: last wave music blocked", IsRenownWaveBreakSound("music.mvm_end_last_wave"));
     AssertFalse("one wave: Tank alert kept", IsRenownWaveBreakSound("Announcer.MVM_Tank_Alert"));
     AssertFalse("one wave: bomb lines kept", IsRenownWaveBreakSound("Announcer.MVM_Bomb_Alert_Near_Hatch"));
+    AssertEq("one wave: a robot icon shows no count", RenownOneWaveIconFlags(RENOWN_ONE_WAVE_CLASS_NORMAL), RENOWN_ONE_WAVE_CLASS_NORMAL | RENOWN_ONE_WAVE_CLASS_SUPPORT);
+    AssertEq("one wave: a giant icon shows no count", RenownOneWaveIconFlags(RENOWN_ONE_WAVE_CLASS_MINIBOSS | 16), RENOWN_ONE_WAVE_CLASS_MINIBOSS | 16 | RENOWN_ONE_WAVE_CLASS_SUPPORT);
+    AssertEq("one wave: a support icon stays", RenownOneWaveIconFlags(RENOWN_ONE_WAVE_CLASS_NORMAL | RENOWN_ONE_WAVE_CLASS_SUPPORT), RENOWN_ONE_WAVE_CLASS_NORMAL | RENOWN_ONE_WAVE_CLASS_SUPPORT);
+    AssertEq("one wave: a mission icon stays", RenownOneWaveIconFlags(RENOWN_ONE_WAVE_CLASS_MISSION), RENOWN_ONE_WAVE_CLASS_MISSION);
+    AssertEq("one wave: an empty slot stays", RenownOneWaveIconFlags(0), 0);
     char text[16];
     FormatRenownOneWaveTime(754, text, sizeof(text));
     AssertStrEq("one wave: 12:34", text, "12:34");

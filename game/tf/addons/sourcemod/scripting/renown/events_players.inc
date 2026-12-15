@@ -151,9 +151,9 @@ void EventPlayerDeath(Event event)
             {
                 GetClientAbsOrigin(victim, g_GraveOrigins[victim]);
                 g_GraveOrigins[victim][2] += 8.0;
-                // Coming back where you fell is the Field Respawn modifier
-                // (revives_tick.inc); without it a respawn is at base.
-                g_RespawnAtGrave[victim] = RenownModifierActive(Modifier_FieldRespawn);
+                // Coming back where you fell: always in endless survival,
+                // else the Field Respawn modifier (revives_tick.inc).
+                g_RespawnAtGrave[victim] = IsRenownFieldRespawnOn();
             }
             CreateTimer(0.2, Timer_EnsureReviveMarker, GetClientUserId(victim), TIMER_FLAG_NO_MAPCHANGE);
             // No Respawns and Gauntlet waves: the grave is the only way back,

@@ -173,8 +173,8 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 			{
 				art: "/assets/renown/robots/soldier.png",
-				name: "One endless wave",
-				note: "No break, and the threat keeps rising",
+				name: "Endless survival",
+				note: "No break: respawn where you fell",
 				tone: "robot",
 			},
 			{

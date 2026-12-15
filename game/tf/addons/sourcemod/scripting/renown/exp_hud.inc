@@ -3,9 +3,10 @@
 #endif
 #define _RENOWN_EXP_HUD_INCLUDED
 
-// Free-for-all Expeditions: what players read. Threat N takes the place of
-// "Wave N" in the HUD line, the announcements and the menu; each merc also
-// sees their own session.
+// Expeditions with an objective (Raid, Escort): what players read. Threat N
+// takes the place of "Wave N" in the HUD line, the announcements and the
+// menu; each merc also sees their own session. Endless survival (a plain
+// Expedition) shows no threat line at all (#88).
 
 #define RENOWN_EXP_HUD_X 0.015
 #define RENOWN_EXP_HUD_Y 0.30
@@ -30,7 +31,7 @@ void FormatRenownProgressLabel(char[] buffer, int maxlen, bool upper)
 // The HUD line, a second at a time, from the rules tick.
 void TickRenownExpeditionHud()
 {
-    if (!IsRenownThreatActive() || !g_RunActive)
+    if (!IsRenownThreatActive() || !g_RunActive || IsRenownOneWaveRun())
     {
         return;
     }
@@ -57,13 +58,7 @@ void TickRenownExpeditionHud()
             continue;
         }
         SetHudTextParams(RENOWN_EXP_HUD_X, RENOWN_EXP_HUD_Y, RENOWN_EXP_HUD_HOLD, 255, 196, 64, 255, 0, 0.0, 0.0, 0.0);
-        if (HasRenownSession(client) && IsRenownOneWaveRun())
-        {
-            char played[16];
-            FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
-            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYou: %s in, %d star%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, played, GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
-        }
-        else if (HasRenownSession(client))
+        if (HasRenownSession(client))
         {
             ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYour session: %d wave%s, %d star%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, g_ExpSessionWaves[client], g_ExpSessionWaves[client] == 1 ? "" : "s", GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
         }
