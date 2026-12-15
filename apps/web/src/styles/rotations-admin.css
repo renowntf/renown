@@ -17,12 +17,14 @@
 	background: var(--rn-gold);
 }
 
-.admin-rotations__now {
-	color: var(--rn-gold);
+/* A window is a tan card, so its words are ink; the picker sits in the dark
+ * sheet and keeps cream. */
+.admin-rotations .admin-rotations__now {
+	color: var(--rn-red-dark);
 }
 
-.admin-rotations__pinned {
-	color: var(--rn-cream);
+.admin-rotations .admin-rotations__pinned {
+	color: var(--rn-ink);
 }
 
 .admin-rotations__window[data-when="current"] {
@@ -43,14 +45,14 @@
 	gap: 6px 10px;
 	align-items: center;
 	padding: 6px 8px;
-	background: rgba(255, 255, 255, 0.04);
+	background: rgba(0, 0, 0, 0.06);
 	border-radius: var(--rn-r-control);
 }
 
 .admin-rotations__num {
 	font-family: var(--rn-label);
 	font-size: 18px;
-	color: var(--rn-muted);
+	color: var(--rn-ink-soft);
 	text-align: center;
 }
 
@@ -66,6 +68,14 @@
 	font-family: var(--rn-text);
 	font-size: 16px;
 	color: var(--rn-cream);
+}
+
+.admin-rotations__window .admin-rotations__entry b {
+	color: var(--rn-ink);
+}
+
+.admin-rotations__window .admin-rotations__entry small {
+	color: var(--rn-ink-soft);
 }
 
 .admin-rotations__entry small,
@@ -144,6 +154,10 @@
 	.admin-rotations__moves {
 		grid-column: 1 / -1;
 		justify-content: flex-start;
+	}
+
+	.admin-rotations__moves .ch-btn {
+		padding-inline: 10px;
 	}
 
 	/* In the drawer the list scrolls with the drawer itself. */
