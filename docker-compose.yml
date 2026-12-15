@@ -58,6 +58,10 @@ services:
       # Off (404) while either value is empty. Both are public values.
       DISCORD_APPLICATION_ID: ${DISCORD_APPLICATION_ID:-}
       DISCORD_PUBLIC_KEY: ${DISCORD_PUBLIC_KEY:-}
+      # The bot service token (32+ characters) the Discord presence and the
+      # Steam bot send to /api/renown/bot/*: ticket DMs and Steam reports.
+      # Unset: those routes answer 503 and the bots stay quiet.
+      RENOWN_BOT_API_TOKEN: ${RENOWN_BOT_API_TOKEN:-}
       # Role sync with Renown's Discord server (discord/member-sync.ts): the
       # bot gives linked members the Renown Contributor and Renown Staff roles
       # and reads their boost. Needs Manage Roles to give roles. Unset: off.
@@ -163,10 +167,45 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_PRESENCE_TEXT: ${DISCORD_PRESENCE_TEXT:-}
       DISCORD_PRESENCE_TYPE: ${DISCORD_PRESENCE_TYPE:-}
+      # Staff answers to /report tickets go out as DMs while both are set.
+      RENOWN_API_URL: ${RENOWN_INTERNAL_API_URL:-http://server:3000}
+      RENOWN_BOT_API_TOKEN: ${RENOWN_BOT_API_TOKEN:-}
+    networks: [renown]
+
+  # The Steam bot (apps/steam-bot): players add it as a friend and message
+  # "report <text>" to open a ticket; staff answers come back in that chat.
+  # Off by default, like the presence: it starts only with
+  # COMPOSE_PROFILES containing steam-bot, and without its five settings it
+  # logs one line and idles. See "Steam bot" in infra/dokploy/README.md.
+  steam-bot:
+    profiles: [steam-bot]
+    build:
+      context: .
+      dockerfile: infra/dokploy/Dockerfile.steam-bot
+      target: steam-bot
+    restart: unless-stopped
+    mem_limit: 256m
+    # Keep container logs small: three files of 10 MB at most.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on: [server]
+    environment:
+      STEAM_BOT_ACCOUNT: ${STEAM_BOT_ACCOUNT:-}
+      STEAM_BOT_PASSWORD: ${STEAM_BOT_PASSWORD:-}
+      STEAM_BOT_SHARED_SECRET: ${STEAM_BOT_SHARED_SECRET:-}
+      RENOWN_API_URL: ${RENOWN_INTERNAL_API_URL:-http://server:3000}
+      RENOWN_BOT_API_TOKEN: ${RENOWN_BOT_API_TOKEN:-}
+      RENOWN_WEB_URL: ${RENOWN_WEB_URL:-https://renown.tf}
+    volumes:
+      - renown-steam-bot:/data
     networks: [renown]
 
 volumes:
   renown-mongo:
+  renown-steam-bot:
 
 networks:
   renown:

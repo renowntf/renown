@@ -14,6 +14,9 @@ import { clientIp } from "../lib/client-ip";
 import { isForeignSite } from "../own-site";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
+import { findSteamIdForUser } from "../store";
+import { checkFiles, filesOfForm, type IncomingFile } from "../tickets/ticket-files";
+import { createTicket } from "../tickets/ticket-store";
 import { requestIdOf } from "../trace/trace-drain";
 import { createLimiter } from "../trace/trace-limits";
 import {
@@ -35,7 +38,10 @@ import { insertTraceEvents } from "../trace/trace-store";
 //       ours may send it too (own-site.ts lets this one path through); the
 //       session is read only when the page is Renown's own. Answers 204.
 //   POST /api/renown/reports        a player's report from the report form,
-//       guest or signed in, with the page's context. Answers its report id.
+//       guest or signed in, with the page's context, as JSON or as a form
+//       with screenshots and logs (`report` and `files`). It also opens a
+//       ticket (tickets/ticket-store.ts). Answers the report id and the
+//       ticket number.
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
@@ -58,6 +64,29 @@ function textBody(c: AppContext): Effect.Effect<unknown> {
 			.then((body) => JSON.parse(body) as unknown)
 			.catch(() => null)
 	);
+}
+
+/** A report as JSON, or as a form with its JSON in `report` and files. */
+function reportBody(
+	c: AppContext
+): Effect.Effect<{ files: IncomingFile[]; report: unknown }> {
+	const type = c.req.header("content-type")?.toLowerCase() ?? "";
+	if (!type.startsWith("multipart/form-data")) {
+		return textBody(c).pipe(Effect.map((report) => ({ files: [], report })));
+	}
+	return Effect.promise(async () => {
+		const form = await c.req.raw.formData().catch(() => null);
+		if (!form) {
+			return { files: [], report: null };
+		}
+		let report: unknown = null;
+		try {
+			report = JSON.parse(String(form.get("report") ?? "null"));
+		} catch {
+			report = null;
+		}
+		return { files: await filesOfForm(form), report };
+	});
 }
 
 /** The signed-in user id, only for a request from Renown's own pages. */
@@ -149,12 +178,17 @@ export function registerTraceRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/reports",
 		route(
 			Effect.fn("POST /api/renown/reports")(function* (c) {
+				const sent = yield* reportBody(c);
 				const report = yield* decode(
 					siteReportSchema,
-					yield* textBody(c),
+					sent.report,
 					400,
 					"Write a few words about what went wrong"
 				);
+				const files = checkFiles(sent.files);
+				if (!files.ok) {
+					return yield* refuse(400, files.error, NO_STORE);
+				}
 				const userId = yield* ownUserId(c);
 				const now = yield* Clock.currentTimeMillis;
 				if (!reportLimiter.allow(userId ?? clientIp(c), now)) {
@@ -187,11 +221,36 @@ export function registerTraceRoutes(app: Hono<AppEnv>): void {
 					source: "renown-web",
 					...(userId ? { userId } : {}),
 				};
+				const steamId = userId ? yield* findSteamIdForUser(userId) : undefined;
 				const database = yield* Database;
-				yield* database
-					.run((db) => insertTraceEvents(db, [event]))
+				const ticket = yield* database
+					.run(async (db) => {
+						await insertTraceEvents(db, [event]);
+						return await createTicket(
+							db,
+							{
+								category: report.category,
+								errorId: report.errorId,
+								map: report.map,
+								matchId: report.matchId,
+								reportId,
+								server: report.server,
+								source: "site",
+								steamId: steamId ?? null,
+								text: report.text,
+								userId: userId ?? null,
+								when: report.when,
+							},
+							files.files,
+							now
+						);
+					})
 					.pipe(orUnavailable("Reports are not available right now"));
-				return c.json({ reportId }, 201, NO_STORE);
+				return c.json(
+					{ reportId, ticket: ticket._id },
+					201,
+					NO_STORE
+				);
 			})
 		)
 	);

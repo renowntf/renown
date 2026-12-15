@@ -31,6 +31,7 @@ const PRIVATE = [
 	"equip",
 	"link",
 	"locker",
+	"report",
 	"unequip",
 	"unlink",
 ] as const;
@@ -61,8 +62,12 @@ beforeEach(() => {
 
 /** True when Discord shows the answer to the caller only. */
 function isPrivate(response: InteractionResponse): boolean {
-	if (response.type === ResponseType.UpdateMessage) {
-		// A change to the /link message, which was sent to the caller only.
+	if (
+		response.type === ResponseType.UpdateMessage ||
+		response.type === ResponseType.Modal
+	) {
+		// A change to the /link message, which was sent to the caller only,
+		// or /report's form, which only the caller ever sees.
 		return true;
 	}
 	return messageOf(response).flags === EPHEMERAL;

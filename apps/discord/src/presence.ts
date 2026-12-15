@@ -7,6 +7,7 @@ import {
 	type GatewayDeps,
 	type SocketLike,
 } from "./presence-gateway";
+import { relayConfig, startTicketRelay } from "./ticket-relay";
 
 // The bot's presence service: one Gateway connection that makes the Renown bot
 // show as online in Discord and answers direct messages with a short card of
@@ -22,6 +23,9 @@ import {
 // (optional, the health port, default 3020). GET /health answers
 // {"connected":true} with 200 while the bot is online, 503 otherwise.
 // The token is never logged, printed or part of any answer.
+//
+// With RENOWN_API_URL and RENOWN_BOT_API_TOKEN also set, it DMs players the
+// staff answers to their /report tickets (ticket-relay.ts).
 
 export const DEFAULT_PRESENCE_TEXT = "renown.tf";
 export const DEFAULT_HEALTH_PORT = 3020;
@@ -138,8 +142,24 @@ function main(): void {
 		`presence: health on :${config.port}/health; activity type ${config.activity.type} "${config.activity.name}"`
 	);
 
+	const relay = relayConfig(process.env);
+	const stopRelay = relay
+		? startTicketRelay({
+				...relay,
+				botToken: config.token,
+				fetch: (url, init) => fetch(url, init),
+				log,
+			})
+		: () => undefined;
+	log(
+		relay
+			? "presence: ticket answers go out by DM"
+			: "presence: ticket DMs off (RENOWN_API_URL and RENOWN_BOT_API_TOKEN are not set)"
+	);
+
 	const shutdown = (signal: string) => {
 		log(`presence: ${signal}, going offline`);
+		stopRelay();
 		client.stop();
 		server?.stop(true);
 		// A moment for the close frame to leave, so Discord shows the bot

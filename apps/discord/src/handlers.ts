@@ -30,6 +30,7 @@ import {
 	unequipCommand,
 } from "./locker-handlers";
 import { resolvePlayer } from "./player";
+import { REPORT_FORM, reportCommand, reportSubmit } from "./report-handlers";
 import {
 	type BotContext,
 	privately,
@@ -209,6 +210,7 @@ export const HANDLERS: Readonly<Record<string, Handler>> = {
 	playlist,
 	profile,
 	rank,
+	report: reportCommand,
 	stats,
 	unequip: unequipCommand,
 	unlink: unlinkCommand,
@@ -233,6 +235,18 @@ export async function handleInteraction(
 					type: ResponseType.AutocompleteResult,
 				}))
 			: { data: { choices: [] }, type: ResponseType.AutocompleteResult };
+	}
+	if (interaction.type === InteractionType.ModalSubmit) {
+		// The only form the bot opens is /report's.
+		const id = interaction.data?.custom_id ?? "";
+		if (!(id === REPORT_FORM || id.startsWith(`${REPORT_FORM}:`))) {
+			return refusal("Renown does not know that form.");
+		}
+		try {
+			return privately(await reportSubmit(interaction, ctx));
+		} catch {
+			return refusal(UNAVAILABLE);
+		}
 	}
 	if (interaction.type === InteractionType.MessageComponent) {
 		// The only buttons the bot sends are the ones under /link.
