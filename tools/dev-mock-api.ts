@@ -39,6 +39,7 @@
 //   MOCK_FLEET=off                                no servers started on demand
 //   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
 //                                                 see tools/dev-mock-party-status.ts
+//   MOCK_RECORDS=open                             see tools/dev-mock-records-gate.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
 //   The queue is scripted                         see tools/dev-mock-queue.ts
@@ -67,6 +68,7 @@ import { exampleServers, handleMockPortal } from "./dev-mock-portal";
 import { handleMockPostMatch } from "./dev-mock-post-match";
 import { handleMockQueue } from "./dev-mock-queue";
 import { handleMockRatings } from "./dev-mock-ratings";
+import { handleMockRecordsGate } from "./dev-mock-records-gate";
 import { handleMockRobots } from "./dev-mock-robots";
 import { handleMockRotation } from "./dev-mock-rotation";
 import { handleMockSeasonPass } from "./dev-mock-season-pass";
@@ -132,6 +134,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockShowcase,
 	handleMockRobots,
 	handleMockClassClears,
+	handleMockRecordsGate,
 	(request, signedIn) => handleMockQueue(request, signedIn, exampleServers),
 ];
 

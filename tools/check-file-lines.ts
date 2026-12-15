@@ -46,7 +46,7 @@ const SKIP: RegExp[] = [
 	/^tools\/weapon-icons\.json$/,
 	// Generated build output and snapshots.
 	/^packages\/gamecloud\/lib\//,
-	/(^|\/)(dist|build|\.next|\.turbo|node_modules|coverage)\//,
+	/(^|\/)(dist|build|target|\.next|\.turbo|node_modules|coverage)\//,
 	/(^|\/)\.next-[^/]+\//,
 	/^tools\/[^/]+\/out\//,
 	/\.snap$/,
