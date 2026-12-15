@@ -77,7 +77,8 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 	},
 	{
 		error: "Live radar payload is too large",
-		maxSize: 16_384,
+		// Room for Attack on Teufort's cart track and points (radar_objective.inc).
+		maxSize: 24_576,
 		path: "/api/renown/server-live/radar",
 	},
 	{
@@ -251,6 +252,11 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		error: "Link request is too large",
 		maxSize: 1024,
 		path: "/api/renown/discord/link/*",
+	},
+	{
+		error: "Delivery is too large",
+		maxSize: 1_048_576,
+		path: "/api/github/webhook",
 	},
 	{ error: "AI request is too large", maxSize: 200_000, path: "/ai" },
 ];

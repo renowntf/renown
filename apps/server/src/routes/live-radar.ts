@@ -23,6 +23,11 @@ import {
 	route,
 } from "../http";
 import { type LiveRadarReport, liveRadarReportSchema } from "../schemas";
+import {
+	clearRadarObjectives,
+	forgetRadarObjective,
+	radarObjectiveFields,
+} from "./live-radar-objective";
 
 // The live radar (game-data live-radar.ts, live-watch.ts). A game server
 // sends where its match stands only when something changed and only while
@@ -185,6 +190,7 @@ export function forgetRadar(serverId: string): void {
 	kept.delete(serverId);
 	delayed.delete(serverId);
 	hatches.delete(serverId);
+	forgetRadarObjective(serverId);
 	buckets.delete(serverId);
 }
 
@@ -193,6 +199,7 @@ export function clearRadars(): void {
 	kept.clear();
 	delayed.clear();
 	hatches.clear();
+	clearRadarObjectives();
 	buckets.clear();
 	publicServers.clear();
 	listKeys.clear();
@@ -260,6 +267,7 @@ function radarFields(report: LiveRadarReport): Omit<LiveRadar, "at"> {
 				}),
 		...(hatch && hatch.mapId === report.map ? { hatch: hatch.spot } : {}),
 		mapId: report.map,
+		...radarObjectiveFields(report),
 		players,
 		...(report.robots
 			? {

@@ -29,10 +29,11 @@ const BANNED: readonly { rule: string; words: RegExp }[] = [
 	{ rule: "developer note", words: /MOCK_|dev-mock|\bEngineering\b/ },
 	// D-05: there is no API reference on the docs site.
 	{ rule: "API reference claim", words: /\/docs\/api/i },
-	// D-06, D-07: private or dead repositories.
+	// D-06, D-07: private or dead repositories. AttackOnTeufort/AOT is public
+	// (the AOT plugin Renown runs), so the guide may link it.
 	{
 		rule: "private or dead repository",
-		words: /AttackOnTeufort|github\.com\/[^)\s]*\/AOT\b|Renown repository/i,
+		words: /renown-ci|renown-archive|Renown repository/i,
 	},
 	// Trading is not live (R-04), so it has no page and no promise.
 	{ rule: "trading", words: /\btrad(e|es|ing)\b/i },

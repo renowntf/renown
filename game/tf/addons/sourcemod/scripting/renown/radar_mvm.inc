@@ -65,29 +65,34 @@ int FindRenownRadarFlagCarrier(int flag)
 }
 
 // The bomb: the flag the robots carry. Renown's own pickups are flags too
-// (drops.inc, the Expedition pressure marker) and are left out. A carried
-// flag comes first, then BLU's. False when there is none.
+// (drops.inc, the Expedition pressure marker), and so is AOT's robot marker;
+// they are left out. A carried flag comes first, then BLU's (RED's intel in
+// Attack on Teufort's capture the flag). False when there is none, and on a
+// map whose objective is a cart or a point (radar_objective.inc).
 bool ReadRenownRadarBomb(int &carrierUserId, float &x, float &y)
 {
+    if (!UsesRenownRadarBomb())
+    {
+        return false;
+    }
+    int team = GetRenownRadarBombTeam();
     int best = -1;
     int bestCarrier = 0;
-    bool bestBlu = false;
+    bool bestOurs = false;
     int flag = -1;
-    char name[64];
     while ((flag = FindEntityByClassname(flag, "item_teamflag")) != -1)
     {
-        GetEntPropString(flag, Prop_Data, "m_iName", name, sizeof(name));
-        if (StrContains(name, "renown_", false) == 0 || IsRenownRadarDisabled(flag, Prop_Send))
+        if (!IsRenownRadarMapFlag(flag) || IsRenownRadarDisabled(flag, Prop_Send))
         {
             continue;
         }
         int carrier = FindRenownRadarFlagCarrier(flag);
-        bool blu = GetEntProp(flag, Prop_Send, "m_iTeamNum") == view_as<int>(TFTeam_Blue);
-        if (best == -1 || (carrier > 0 && bestCarrier == 0) || (bestCarrier == 0 && carrier == 0 && blu && !bestBlu))
+        bool ours = GetEntProp(flag, Prop_Send, "m_iTeamNum") == team;
+        if (best == -1 || (carrier > 0 && bestCarrier == 0) || (bestCarrier == 0 && carrier == 0 && ours && !bestOurs))
         {
             best = flag;
             bestCarrier = carrier;
-            bestBlu = blu;
+            bestOurs = ours;
         }
     }
     if (best == -1)
@@ -122,6 +127,10 @@ bool HasRenownRadarBombChanged(bool bomb, int carrierUserId, float x, float y)
 // BLU's). False when the map has none.
 bool ReadRenownRadarHatch(float &x, float &y)
 {
+    if (!UsesRenownRadarBomb())
+    {
+        return false;
+    }
     int pick = -1;
     int zone = -1;
     while ((zone = FindEntityByClassname(zone, "func_capturezone")) != -1)

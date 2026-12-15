@@ -61,6 +61,14 @@ export default function Layout({ children }: LayoutProps<"/">) {
 					rel="preload"
 					type="font/ttf"
 				/>
+				{/* Page views go to our own Plausible (data.amajor.ai): no cookies, live site only. */}
+				{process.env.NODE_ENV === "production" && (
+					<script
+						data-domain="docs.renown.tf"
+						defer
+						src="https://data.amajor.ai/js/script.outbound-links.js"
+					/>
+				)}
 			</head>
 			<body className="flex min-h-screen flex-col">
 				<SeasonDress />

@@ -5,7 +5,8 @@
 // light sweeping across it. It starts as the still picture of
 // the same bar (styles/currency-3d.css) and the live one takes over once its
 // first frame is drawn, so the spot is never empty, and stays the still
-// where WebGL is missing. Size it with width; the height follows. A click
+// where WebGL is missing and in low performance mode (lib/low-perf), where
+// three.js is not loaded at all. Size it with width; the height follows. A click
 // spins it round twice and it settles back (shared-renderer.ts).
 //
 // Use it where a bar leads its panel (a balance, a reward). Small bars in
@@ -15,6 +16,9 @@
 import "../../styles/currency-3d.css";
 
 import { useEffect, useRef } from "react";
+
+import { watchFrameRate } from "@/lib/low-perf/frame-watch";
+import { lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 
 import { type CurrencyKind, spinIcon, watchIcon } from "./shared-renderer";
 
@@ -28,19 +32,31 @@ export function Currency3D({
 }) {
 	const box = useRef<HTMLSpanElement>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
+	const lowPerf = useLowPerf().on;
 	useEffect(() => {
 		const target = canvas.current;
 		if (!target) {
 			return;
 		}
-		return watchIcon(
+		// Low performance mode: the still picture only. While hydrating,
+		// `lowPerf` is still the server's "off"; the live mode decides.
+		if (lowPerf || lowPerfOn()) {
+			box.current?.removeAttribute("data-live");
+			return;
+		}
+		const stop = watchIcon(
 			target,
 			() => {
 				box.current?.setAttribute("data-live", "");
+				watchFrameRate();
 			},
 			kind
 		);
-	}, [kind]);
+		return () => {
+			stop();
+			box.current?.removeAttribute("data-live");
+		};
+	}, [kind, lowPerf]);
 	// A click spins the bar round: a click on the button or link it sits in
 	// (the purse, a price), else on the bar itself. The click still does
 	// what it did; the spin only answers it. Where the bar is a still

@@ -134,6 +134,14 @@ describe("the robots, Tanks, bomb and hatch", () => {
 			bomb: null,
 			bombCarried: false,
 			hatch: null,
+			objective: {
+				cart: null,
+				goals: [],
+				objective: null,
+				points: [],
+				track: null,
+				words: { carried: "Bomb", drop: "Hatch", point: "Control point" },
+			},
 			robots: [],
 			tanks: [],
 		});

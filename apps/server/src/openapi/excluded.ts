@@ -10,7 +10,7 @@ import type { ExcludedRoute } from "./spec-types";
 //     Polar webhook it mounts), documented by Better Auth.
 //   internal: plumbing for the site's own apps, not an API for players.
 //   webhook: called by another service with its own signature (Discord's
-//     interactions), not by a player.
+//     interactions, GitHub's pull requests), not by a player.
 
 export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "get", path: "/api/auth/*", reason: "auth-handler" },
@@ -157,6 +157,9 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	// Discord's interactions endpoint for the Renown bot's slash commands,
 	// signed with the application's Ed25519 key.
 	{ method: "post", path: "/api/discord/interactions", reason: "webhook" },
+	// GitHub's pull request deliveries, signed with the webhook secret (HMAC
+	// SHA-256), which recheck the Contributor badge.
+	{ method: "post", path: "/api/github/webhook", reason: "webhook" },
 	// The words of the bot's picture cards, which the site draws for Discord.
 	{ method: "get", path: "/api/discord/card", reason: "internal" },
 

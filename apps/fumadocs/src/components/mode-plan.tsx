@@ -39,7 +39,7 @@ const DRAWN: Readonly<Record<string, ReactNode>> = {
 			/>
 			<rect height="27" rx="3" width="18" x="15" y="9" />
 			<path
-				className="mp__cut"
+				className="mplan__cut"
 				d="M24 15.2l2.2 4.9 5.3.6-4 3.6 1.2 5.2-4.7-2.7-4.7 2.7 1.2-5.2-4-3.6 5.3-.6z"
 			/>
 		</>
@@ -110,13 +110,13 @@ function BeatArt({ art, assets }: { art: string; assets: string }) {
 	const [kind, mark] = art.split(":");
 	// A control point is its letter on the round tile.
 	if (kind === "point") {
-		return <span className="mp__letter">{mark}</span>;
+		return <span className="mplan__letter">{mark}</span>;
 	}
 	return (
 		<svg aria-hidden="true" viewBox="0 0 48 48">
 			{DRAWN[kind]}
 			{mark ? (
-				<text className="mp__cut" textAnchor="middle" x="24" y="26">
+				<text className="mplan__cut" textAnchor="middle" x="24" y="26">
 					{mark}
 				</text>
 			) : null}
@@ -148,35 +148,35 @@ export function ModePlan({
 	return (
 		<figure
 			aria-label={`How a ${plan.label} run goes`}
-			className="mp not-prose"
+			className="mplan not-prose"
 			data-compact={compact ? "" : undefined}
 			data-mode={mode}
 		>
-			<figcaption className="mp__head">
-				<span className="mp__title">
+			<figcaption className="mplan__head">
+				<span className="mplan__title">
 					{title ? plan.label : "How a run goes"}
 				</span>
-				<span className="mp__badge">{plan.badge}</span>
+				<span className="mplan__badge">{plan.badge}</span>
 			</figcaption>
 			<ol
-				className="mp__track"
-				style={{ "--mp-beats": plan.beats.length } as CSSProperties}
+				className="mplan__track"
+				style={{ "--mplan-beats": plan.beats.length } as CSSProperties}
 			>
 				{plan.beats.map((beat) => (
-					<li className="mp__beat" data-tone={beat.tone} key={beat.name}>
+					<li className="mplan__beat" data-tone={beat.tone} key={beat.name}>
 						<span
-							className="mp__tile"
+							className="mplan__tile"
 							data-cover={beat.cover ? "" : undefined}
 							data-round={beat.art.startsWith("point:") ? "" : undefined}
 						>
 							<BeatArt art={beat.art} assets={assets} />
 						</span>
-						<b className="mp__name">{beat.name}</b>
-						<span className="mp__note">{beat.note}</span>
+						<b className="mplan__name">{beat.name}</b>
+						<span className="mplan__note">{beat.note}</span>
 					</li>
 				))}
 			</ol>
-			<p className="mp__rule">{plan.rule}</p>
+			<p className="mplan__rule">{plan.rule}</p>
 		</figure>
 	);
 }
@@ -184,7 +184,7 @@ export function ModePlan({
 /** Every playlist's picture, side by side, each under its name. */
 export function ModePlans({ assets = "" }: { assets?: string }) {
 	return (
-		<div className="mp-all not-prose">
+		<div className="mplan-all not-prose">
 			{MODE_PLAN_ORDER.map((mode) => (
 				<ModePlan assets={assets} key={mode} mode={mode} title />
 			))}

@@ -156,6 +156,32 @@ describe("one pool of servers", () => {
 		expect(taken.seats.size).toBe(0);
 	});
 
+	test("an empty server whose plugin says a run is set up is still taken over", () => {
+		// The plugin sets a run up as soon as a map loads, so every empty
+		// server reports runInProgress with wave 1 (seen live, 14 Dec 2026).
+		const idle = expedition({ runInProgress: true, wave: 1, waves: 0 });
+		const result = plan([idle], [ticket(1)]);
+		expect(result.servers).toBe(1);
+		expect(result.seats.get(ticket(1)._id)?.serverId).toBe("expeditions-01");
+	});
+
+	test("a server with mercs mid-run is never taken over", () => {
+		const result = plan(
+			[expedition({ players: 3, runInProgress: true, wave: 4, waves: 6 })],
+			[ticket(1)]
+		);
+		expect(result.seats.size).toBe(0);
+		expect(result.servers).toBe(0);
+	});
+
+	test("an empty server of the playlist is not mid-run for a merc who skips runs in progress", () => {
+		const result = plan(
+			[missions({ runInProgress: true, wave: 1, waves: 0 })],
+			[ticket(1, { joinInProgress: false })]
+		);
+		expect(result.seats.get(ticket(1)._id)?.serverId).toBe("missions-01");
+	});
+
 	test("an AOT server off every playlist is never taken over", () => {
 		const result = plan(
 			[expedition({ playlistId: null, serverId: "aot-01" })],

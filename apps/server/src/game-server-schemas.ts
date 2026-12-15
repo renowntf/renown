@@ -1,4 +1,9 @@
-import { RADAR_ICON_NAME, TF_CLASS_IDS } from "@renown/game-data";
+import {
+	RADAR_GOAL_KINDS,
+	RADAR_GOAL_LABEL,
+	RADAR_ICON_NAME,
+	TF_CLASS_IDS,
+} from "@renown/game-data";
 import { z } from "zod";
 
 import {
@@ -186,6 +191,9 @@ export const liveMatchPlayerReportSchema = z
 		steamId: steamId64Schema.optional(),
 		support: liveCount,
 		tankDamage: liveCount,
+		/** A merc still joining: "none" on the team screen, "spectator" in
+		 * spectator. Left out for a merc on the team, and by older plugins. */
+		team: z.enum(["none", "spectator"]).optional(),
 		uid: z.number().int().min(1).max(2_147_483_647),
 		xpEarned: liveCount.optional(),
 	})
@@ -245,6 +253,62 @@ const radarHealth = z.number().int().min(0).max(10_000_000);
 /** A spot on the map, in Hammer units. */
 const radarSpot = z.object({ x: radarCoord, y: radarCoord }).strict();
 
+/** Thousandths of a whole: the cart's track, a goal's progress. */
+const radarPermille = z.number().int().min(0).max(1000);
+
+/**
+ * The objective of the mode that runs (game-data live-radar-objective.ts).
+ * Attack on Teufort names its objective and sends the payload cart with
+ * every report, its track and the points once per map and on a change;
+ * Renown's Escort, Raid and extraction send their goals. A plugin older than
+ * objectives on the radar sends none of it.
+ */
+const radarObjectiveFields = {
+	cart: z
+		.object({
+			/** How far along its track, in thousandths. */
+			progress: radarPermille,
+			pushers: z.number().int().min(0).max(100).optional(),
+			x: radarCoord,
+			y: radarCoord,
+		})
+		.strict()
+		.nullable()
+		.optional(),
+	goals: z
+		.array(
+			z
+				.object({
+					down: z.boolean().optional(),
+					health: radarHealth.optional(),
+					kind: z.enum(RADAR_GOAL_KINDS),
+					label: z.string().regex(RADAR_GOAL_LABEL).optional(),
+					maxHealth: radarHealth.min(1).optional(),
+					progress: radarPermille.optional(),
+					x: radarCoord,
+					y: radarCoord,
+				})
+				.strict()
+		)
+		.max(8)
+		.optional(),
+	objective: z.enum(["intel", "koth", "payload", "points"]).optional(),
+	points: z
+		.array(
+			z
+				.object({
+					index: z.number().int().min(0).max(7),
+					owner: z.enum(["red", "blu", "none"]),
+					x: radarCoord,
+					y: radarCoord,
+				})
+				.strict()
+		)
+		.max(8)
+		.optional(),
+	track: z.array(radarSpot).min(2).max(64).optional(),
+};
+
 /**
  * Where the mercs stand (game-data live-radar.ts), sent only on a change.
  * A plugin older than robots on the radar sends only `players`; a newer one
@@ -258,6 +322,7 @@ export const liveRadarReportSchema = z
 			.strict()
 			.nullable()
 			.optional(),
+		...radarObjectiveFields,
 		hatch: radarSpot.nullable().optional(),
 		map: mapIdSchema,
 		players: z

@@ -22,6 +22,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { syncMembersSoon } from "../link-sync";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../steam-account";
 import { discordAppKey } from "./discord-interactions";
@@ -227,7 +228,12 @@ export function registerDiscordLinkRoutes(app: Hono<AppEnv>): void {
 				yield* requireOwnSite(c, SITE_ONLY);
 				const { steamId } = yield* requireSteam(c);
 				const removed = yield* database
-					.run((db) => removeLinkOfSteamId(db, steamId))
+					.run(async (db) => {
+						const gone = await removeLinkOfSteamId(db, steamId);
+						// The roles and title the link gave go with it.
+						syncMembersSoon(db, { steamId });
+						return gone;
+					})
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json({ removed }, 200, PRIVATE);
 			})

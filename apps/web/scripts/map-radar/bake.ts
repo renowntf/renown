@@ -3,10 +3,14 @@
 // up). Each cell keeps the floors a merc can stand on there, one above the
 // other (a bridge over a road is two). A cell's floor is walkable when
 // nothing sits between a merc's knees and head on it. From the places the
-// map's own cameras look at, a fill walks to every floor a merc gets to:
-// a step or a jump up, any drop down, never through a wall. The picture
-// shows, for each cell, the highest floor reached, shaded by its height;
-// floors nobody reaches (roofs, closed rooms) are drawn as buildings.
+// map's own cameras look at, a fill walks to every floor a merc gets to
+// (reach.ts): a step or a jump up, any drop down, never through a wall. The
+// picture shows, for each cell, the highest floor reached, shaded by its
+// height; floors nobody reaches (roofs, closed rooms) are drawn as buildings.
+//
+// A map with a nav mesh (nav.ts) says itself where it is played: the fill
+// then starts on the nav areas instead, and floors far from every one of
+// them (the ground past a cliff, a roof a seed landed on) are left out.
 
 import { type ClipBrush, markClips } from "./clips";
 import {
@@ -16,13 +20,14 @@ import {
 	LAYERS,
 	markBlocked,
 	type RadarWorld,
-	STEP,
 } from "./grid";
+import { type NavArea, navCells } from "./nav";
+import { besides, type Point, reachedFloors, walk } from "./reach";
 
 export type { ClipBrush } from "./clips";
 export type { RadarWorld } from "./grid";
-
-export type Point = readonly [number, number, number];
+export type { NavArea } from "./nav";
+export type { Point } from "./reach";
 
 /** What one cell of the picture shows. */
 export const CELL_VOID = 0;
@@ -47,14 +52,11 @@ export interface RadarBake {
 	y0: number;
 }
 
-/** What a jump gets onto. */
-const JUMP = 56;
-/** The longest drop the fill takes: deeper is a pit a merc dies in. */
-const DROP = 320;
 /** A drop this high between neighbours is a ledge line on the picture. */
 const LEDGE = 40;
-/** Cells kept around what was reached. */
-const MARGIN = 6;
+/** How much is kept around what was reached, in HU: the map's overview
+ * shows the surroundings fade out over it (map-overview/finish.ts). */
+const MARGIN_HU = 104;
 /** A patch of floor apart from the rest smaller than this part of the
  * largest is left out. */
 const SPECK = 0.03;
@@ -122,140 +124,6 @@ export function regionOf(bake: RadarBake): Region {
 	};
 }
 
-/** The cells in the square ring `ring` cells out from (c, r). */
-function* ringAround(
-	grid: Grid,
-	c: number,
-	r: number,
-	ring: number
-): Generator<number> {
-	for (let dr = -ring; dr <= ring; dr += 1) {
-		for (let dc = -ring; dc <= ring; dc += 1) {
-			const cc = c + dc;
-			const rr = r + dr;
-			const onRing = Math.max(Math.abs(dr), Math.abs(dc)) === ring;
-			if (onRing && cc >= 0 && rr >= 0 && cc < grid.columns && rr < grid.rows) {
-				yield rr * grid.columns + cc;
-			}
-		}
-	}
-}
-
-/** The four cells next to one, inside the grid. */
-function* besides(grid: Grid, cell: number): Generator<number> {
-	const c = cell % grid.columns;
-	if (c + 1 < grid.columns) {
-		yield cell + 1;
-	}
-	if (c > 0) {
-		yield cell - 1;
-	}
-	if (cell + grid.columns < grid.columns * grid.rows) {
-		yield cell + grid.columns;
-	}
-	if (cell >= grid.columns) {
-		yield cell - grid.columns;
-	}
-}
-
-/** The highest open floor of a cell a merc at height z gets onto, or -1. */
-function standable(floors: Floors, cell: number, z: number): number {
-	for (let k = (floors.count[cell] as number) - 1; k >= 0; k -= 1) {
-		const node = cell * LAYERS + k;
-		if ((floors.heights[node] as number) <= z + JUMP && !floors.blocked[node]) {
-			return node;
-		}
-	}
-	return -1;
-}
-
-/** The node of the floor a merc at a point stands on, searching nearby
- * cells when that one is blocked, or -1. */
-function nodeNear(grid: Grid, floors: Floors, point: Point): number {
-	const c = Math.floor((point[0] - grid.x0) / grid.cell);
-	const r = Math.floor((grid.y0 - point[1]) / grid.cell);
-	for (let ring = 0; ring <= 12; ring += 1) {
-		for (const cell of ringAround(grid, c, r, ring)) {
-			const node = standable(floors, cell, point[2]);
-			if (node >= 0) {
-				return node;
-			}
-		}
-	}
-	return -1;
-}
-
-/** The floors of a neighbour cell a merc at height `h` gets onto: any a
- * jump reaches above, and the first one below (where a drop lands). */
-function* reachable(
-	floors: Floors,
-	cell: number,
-	h: number
-): Generator<number> {
-	const base = cell * LAYERS;
-	const count = floors.count[cell] as number;
-	let landing = -1;
-	for (let k = 0; k < count; k += 1) {
-		const z = floors.heights[base + k] as number;
-		if (z <= h + STEP) {
-			landing = k;
-		} else if (z <= h + JUMP && !floors.blocked[base + k]) {
-			yield base + k;
-		}
-	}
-	if (
-		landing >= 0 &&
-		!floors.blocked[base + landing] &&
-		(floors.heights[base + landing] as number) >= h - DROP
-	) {
-		yield base + landing;
-	}
-}
-
-/** A breadth first walk from `starts` over what `next` gives; returns how
- * many were reached, all marked in `seen`. */
-function walk(
-	starts: Iterable<number>,
-	seen: { [index: number]: number },
-	mark: number,
-	next: (node: number) => Iterable<number>
-): number {
-	const queue: number[] = [];
-	for (const start of starts) {
-		if (start >= 0 && seen[start] !== mark) {
-			seen[start] = mark;
-			queue.push(start);
-		}
-	}
-	// The queue grows as it is walked: for...of reads its length each step.
-	for (const at of queue) {
-		for (const node of next(at)) {
-			if (seen[node] !== mark) {
-				seen[node] = mark;
-				queue.push(node);
-			}
-		}
-	}
-	return queue.length;
-}
-
-function fill(grid: Grid, floors: Floors, seeds: readonly Point[]): Uint8Array {
-	const reached = new Uint8Array(floors.blocked.length);
-	walk(
-		seeds.map((seed) => nodeNear(grid, floors, seed)),
-		reached,
-		1,
-		function* (node) {
-			const cell = Math.floor(node / LAYERS);
-			const h = floors.heights[node] as number;
-			for (const beside of besides(grid, cell)) {
-				yield* reachable(floors, beside, h);
-			}
-		}
-	);
-	return reached;
-}
-
 /** The height shown in each cell: its highest floor reached, else NaN. */
 function shownHeights(floors: Floors, reached: Uint8Array): Float32Array {
 	const shown = new Float32Array(floors.count.length).fill(Number.NaN);
@@ -318,12 +186,13 @@ function extentOf(shown: Float32Array, grid: Grid) {
 		throw new Error("The fill reached no floor: check the seeds");
 	}
 	heights.sort((a, b) => a - b);
+	const margin = Math.ceil(MARGIN_HU / grid.cell);
 	return {
 		heights,
-		maxC: Math.min(grid.columns - 1, maxC + MARGIN),
-		maxR: Math.min(grid.rows - 1, maxR + MARGIN),
-		minC: Math.max(0, minC - MARGIN),
-		minR: Math.max(0, minR - MARGIN),
+		maxC: Math.min(grid.columns - 1, maxC + margin),
+		maxR: Math.min(grid.rows - 1, maxR + margin),
+		minC: Math.max(0, minC - margin),
+		minR: Math.max(0, minR - margin),
 	};
 }
 
@@ -371,32 +240,49 @@ export function floorHeights(
 	seeds: readonly Point[],
 	cell: number,
 	clips: readonly ClipBrush[] = [],
-	region?: Region
+	region?: Region,
+	nav: readonly NavArea[] = []
 ): FloorHeights {
 	const grid = gridFor(world, cell, region);
 	const floors = findFloors(world, grid);
 	markBlocked(world, grid, floors);
 	markClips(clips, grid, floors);
-	const heights = shownHeights(floors, fill(grid, floors, seeds));
+	const played = nav.length > 0 ? navCells(grid, nav, SPECK) : null;
+	const starts = played && played.seeds.length > 0 ? played.seeds : seeds;
+	const onNav = starts !== seeds;
+	const heights = shownHeights(
+		floors,
+		reachedFloors(grid, floors, starts, onNav)
+	);
+	if (played && onNav) {
+		for (let i = 0; i < heights.length; i += 1) {
+			if (!played.near[i]) {
+				heights[i] = Number.NaN;
+			}
+		}
+	}
 	dropSpecks(heights, grid);
 	return { ...grid, heights };
 }
 
 /** Bakes the radar picture of a map from its triangles and the points the
- * fill starts from (where the map's cameras look). */
+ * fill starts from: its nav mesh when it has one, else where the map's
+ * cameras look. */
 export function bakeRadar(
 	world: RadarWorld,
 	seeds: readonly Point[],
 	cell: number,
 	clips: readonly ClipBrush[] = [],
-	region?: Region
+	region?: Region,
+	nav: readonly NavArea[] = []
 ): RadarBake {
 	const { heights: shown, ...grid } = floorHeights(
 		world,
 		seeds,
 		cell,
 		clips,
-		region
+		region,
+		nav
 	);
 	const { heights, maxC, maxR, minC, minR } = extentOf(shown, grid);
 	const low = heights[Math.floor(heights.length * 0.03)] as number;

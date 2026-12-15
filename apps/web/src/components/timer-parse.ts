@@ -74,9 +74,12 @@ function parseSquadMember(value: unknown): TimerSquadMember | null {
 	};
 }
 
-function squad(value: unknown): TimerSquadMember[] {
+/** A run's squad: every merc with a Steam id. */
+export function parseTimerSquad(value: unknown): TimerSquadMember[] {
 	return parsedList(value, parseSquadMember);
 }
+
+const squad = parseTimerSquad;
 
 export function parseBoardRow(value: unknown): TimerBoardRow | null {
 	if (!isRecord(value)) {
@@ -96,6 +99,7 @@ export function parseBoardRow(value: unknown): TimerBoardRow | null {
 		runId,
 		splitsMs: times(value.splitsMs),
 		squad: squad(value.squad),
+		startWave: place(value.startWave) ?? 1,
 		timeMs,
 	};
 }
@@ -251,6 +255,7 @@ function parsePersonalBest(value: unknown): TimerPersonalBest | null {
 		runId,
 		seasonBestMs: seasonBestMs && seasonBestMs > 0 ? seasonBestMs : null,
 		splitsMs: times(value.splitsMs),
+		startWave: place(value.startWave) ?? 1,
 		timeMs,
 		title: filledText(value.title) ?? missionId,
 		track: timerTrackOf(value.track),

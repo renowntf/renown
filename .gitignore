@@ -6,6 +6,8 @@ node_modules
 # Build outputs
 dist
 build
+# A TF2 server and steamcmd unpacked beside the repo by a build host
+/target/
 *.tsbuildinfo
 # TF2 server test output (tools/ci-tf2-tests.ts)
 tf2-report
@@ -135,9 +137,6 @@ __pycache__/
 !/apps/web/public/assets/renown/*/**/
 !/apps/web/public/assets/renown/**/*.json
 !/apps/web/public/assets/renown/logo/**
-/apps/web/public/assets/aot/badlands.webp
-/apps/web/public/assets/aot/foundry.webp
-/apps/web/public/assets/aot/viaduct.webp
 /apps/web/public/assets/art/badlands.webp
 /apps/web/public/assets/art/outpost-dusk.webp
 /apps/web/public/assets/update/hero.webp

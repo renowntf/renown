@@ -172,6 +172,7 @@ void ShowRenownSettingsMenu(int client)
     Menu menu = new Menu(RenownSettingsMenuHandler);
     menu.SetTitle("Settings\nSaved for your next visit\n ");
     menu.AddItem("hud", IsRenownTimerHudOn(client) ? "Run timer HUD: on  !hud" : "Run timer HUD: off  !hud");
+    menu.AddItem("callouts", IsRenownLastRobotsOn(client) ? "Robot callouts: on  !callouts" : "Robot callouts: off  !callouts");
     if (CommandExists("sm_radar"))
     {
         menu.AddItem("radar", "Team radar  !radar");
@@ -211,6 +212,11 @@ public int RenownSettingsMenuHandler(Menu menu, MenuAction action, int client, i
     if (StrEqual(id, "hud"))
     {
         CommandRenownTimerHud(client, 0);
+        ShowRenownSettingsMenu(client);
+    }
+    else if (StrEqual(id, "callouts"))
+    {
+        ToggleRenownLastRobots(client, false);
         ShowRenownSettingsMenu(client);
     }
     else if (StrEqual(id, "radar"))

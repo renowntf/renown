@@ -1,6 +1,8 @@
 // The card a click on a radar marker opens (live-board-radar.tsx): who or
 // what stands there and how it fares. A merc shows health, class, level and
-// the scoreboard's numbers; a robot its kind and health; a Tank its health.
+// the scoreboard's numbers; a robot its kind and health; a Tank its health;
+// the payload cart how far it went and who pushes it; a goal (the Civilian,
+// the drop point, the Raid point, the Teleporter) its health or progress.
 // It sits inside the map's frame, on the half the picked marker is not on,
 // so it never hides what was picked. It only prints what the game server
 // said: a server older than health on the radar gets no health line.
@@ -15,6 +17,8 @@ import type {
 	RadarPick,
 	RadarRobotMarker,
 } from "./live-radar-markers";
+import { ObjectiveBody, objectiveCardWords } from "./live-radar-objective-card";
+import { ObjectiveGlyph } from "./live-radar-objective-layer";
 import { HealthBar, MercFace, RadarIcon } from "./live-radar-pin";
 import { formatNumber } from "./shared";
 
@@ -50,7 +54,15 @@ function mercFacts(marker: RadarMarker): string[] {
 	].filter((fact): fact is string => fact !== null);
 }
 
-function MercBody({ bomb, marker }: { bomb: boolean; marker: RadarMarker }) {
+function MercBody({
+	bomb,
+	carried,
+	marker,
+}: {
+	bomb: boolean;
+	carried: string;
+	marker: RadarMarker;
+}) {
 	const { player } = marker;
 	return (
 		<>
@@ -71,7 +83,9 @@ function MercBody({ bomb, marker }: { bomb: boolean; marker: RadarMarker }) {
 					) : null}
 				</dl>
 			) : null}
-			{bomb ? <p className="lv-card__note">Carrying the bomb</p> : null}
+			{bomb ? (
+				<p className="lv-card__note">Carrying the {carried.toLowerCase()}</p>
+			) : null}
 		</>
 	);
 }
@@ -83,12 +97,18 @@ function robotName(robot: RadarRobotMarker): string {
 }
 
 /** The head's words for each kind of marker. */
-function cardWords(pick: RadarPick): {
+function cardWords(
+	pick: RadarPick,
+	carried: string
+): {
 	chips: { text: string; tone: "gold" | "plain" | "red" }[];
 	facts: string[];
 	name: string;
 	team: "blu" | "red";
 } {
+	if (pick.kind === "cart" || pick.kind === "goal") {
+		return objectiveCardWords(pick);
+	}
 	if (pick.kind === "merc") {
 		const { marker } = pick;
 		const chips: { text: string; tone: "gold" | "plain" | "red" }[] = [];
@@ -110,7 +130,7 @@ function cardWords(pick: RadarPick): {
 	}
 	if (pick.kind === "robot") {
 		return {
-			chips: pick.robot.bomb ? [{ text: "Bomb", tone: "gold" }] : [],
+			chips: pick.robot.bomb ? [{ text: carried, tone: "gold" }] : [],
 			facts: ["BLU", pick.robot.giant ? "Giant robot" : "Robot"],
 			name: robotName(pick.robot),
 			team: "blu",
@@ -122,6 +142,24 @@ function cardWords(pick: RadarPick): {
 function CardFace({ pick }: { pick: RadarPick }) {
 	if (pick.kind === "merc") {
 		return <MercFace marker={pick.marker} />;
+	}
+	if (pick.kind === "cart") {
+		return (
+			<span className="lv-cart">
+				<ObjectiveGlyph kind="cart" />
+			</span>
+		);
+	}
+	if (pick.kind === "goal") {
+		return (
+			<span className={`lv-goal is-${pick.goal.kind}`}>
+				{pick.goal.label ? (
+					<b>{pick.goal.label}</b>
+				) : (
+					<ObjectiveGlyph kind={pick.goal.kind} />
+				)}
+			</span>
+		);
 	}
 	if (pick.kind === "robot") {
 		return (
@@ -141,16 +179,19 @@ function CardFace({ pick }: { pick: RadarPick }) {
 }
 
 export function RadarCard({
+	carried = "Bomb",
 	onClose,
 	pick,
 	top,
 }: {
+	/** What the robots carry: the bomb (the default), or RED's intel. */
+	carried?: string;
 	onClose: () => void;
 	pick: RadarPick;
 	/** Sit at the top of the map: the picked marker is in its lower half. */
 	top: boolean;
 }) {
-	const words = cardWords(pick);
+	const words = cardWords(pick, carried);
 	const card = useRef<HTMLElement>(null);
 	// A card that opens past the edge of the screen comes into sight.
 	useEffect(() => {
@@ -194,10 +235,13 @@ export function RadarCard({
 			</header>
 			<div className="lv-card__body">
 				{pick.kind === "merc" ? (
-					<MercBody bomb={pick.bomb} marker={pick.marker} />
+					<MercBody bomb={pick.bomb} carried={carried} marker={pick.marker} />
 				) : null}
 				{pick.kind === "robot" && pick.robot.health ? (
 					<HealthLine health={pick.robot.health} />
+				) : null}
+				{pick.kind === "cart" || pick.kind === "goal" ? (
+					<ObjectiveBody pick={pick} />
 				) : null}
 				{pick.kind === "tank" ? (
 					<HealthLine

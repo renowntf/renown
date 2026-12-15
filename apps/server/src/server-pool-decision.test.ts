@@ -139,8 +139,13 @@ describe("the pool's decision", () => {
 	test("a server mid-match is never taken, by the queue or the walk-in rule", () => {
 		const busy = [
 			server("players-01", { players: 3 }),
-			// Everyone dropped mid-wave: the run is still under way.
-			server("run-01", { runInProgress: true }),
+			// Everyone dropped mid-wave: the plugin holds their seats. The run
+			// flag alone means nothing, since an empty server reports it too.
+			server("run-01", {
+				crewHeld: ["76561198000000202"],
+				crewHeldUntil: new Date(NOW + 60_000),
+				runInProgress: true,
+			}),
 			server("crew-01", {
 				crewHeld: ["76561198000000201"],
 				crewHeldUntil: new Date(NOW + 60_000),

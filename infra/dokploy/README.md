@@ -165,6 +165,28 @@ idles, so it never restart-loops. A refused sign-in waits 15 minutes (an
 hour when Steam rate-limits) before trying again. Its sign-in files stay in
 the `renown-steam-bot` volume.
 
+## Linked accounts
+
+GitHub and Discord linking on the account page, the Contributor badge and the
+Discord roles (`apps/server/src/link-sync.ts`). In the Environment tab:
+
+```text
+GITHUB_CLIENT_SECRET=<the renowntf OAuth app's secret>   # shows Link GitHub
+GITHUB_WEBHOOK_SECRET=<random, 32 characters or more>     # the webhook
+GITHUB_TOKEN=<read-only token>                            # optional
+DISCORD_BOT_TOKEN=<the Renown bot's token>                # role sync
+DISCORD_GUILD_ID=<Renown's Discord server id>             # role sync
+```
+
+The OAuth callback is `https://renown.tf/api/auth/callback/github`. The
+renowntf/renown webhook sends `pull_request` events as JSON to
+`https://api.renown.tf/api/github/webhook` with the same secret; an unsigned
+or wrongly signed delivery gets 401. Contributors are also read every hour.
+The bot gives the `Renown Contributor` and `Renown Staff` roles only with
+Manage Roles, and only roles below its own; it makes a missing one itself.
+Until then the server logs the role names it cannot give. No Discord role
+grants anything on the site; a boost only earns a cosmetic title.
+
 ## Caching
 
 No visitor needs a hard refresh after a deploy. The work is split:

@@ -54,6 +54,12 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | playlist names and formats | Popfile, map and Workshop id checks, multipliers, durations; mode and start wave only in builds with REST in Pawn |
 | modifiers, and match game-data | Modifier lists both ways; every modifier in game-data's `MODIFIERS` is known to the plugin with the same label |
 
+## Where the AOT plugin comes from
+
+Attack on Teufort (`aot.smx`) is its own plugin, [AttackOnTeufort/AOT](https://github.com/AttackOnTeufort/AOT), released as a zip. No AOT file lives in this repo. `tools/aot.lock.json` pins the commit of an AOT release tag, and `bun tools/aot-source.ts` (or `bun run aot:fetch`) checks that commit out into `.vendor-cache/aot` and prints the folder. The test runner compiles `aot.smx` from there, puts it, its configs and its missions (`tools/aot-files.ts`) on the test server next to the test build of `renown.smx`, and puts the server's own files back after. Renown talks to AOT only through AOT's `include/aot.inc`.
+
+`AOT_DIR=<an AOT checkout>` makes every Renown tool use that checkout instead, to try an AOT change under Renown before it is released and the pin moves.
+
 ## Self-test: every mode without players
 
 ```sh

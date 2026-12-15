@@ -1,7 +1,9 @@
 // Renown: TF2 MvM revive marker (CTFReviveMarker) gamedata, used by
 // scripting/renown/revives.inc. Written for Renown from the TF2 server
 // binaries themselves (PatchVersion 11278981, 30 Nov 2026); it is not a copy
-// of any other plugin's gamedata.
+// of any other plugin's gamedata. windows64 was found again on PatchVersion
+// 11326272 (15 Dec 2026): the old bytes no longer matched, so the 64-bit
+// Windows server fell back to the plugin heal.
 //
 // How to find AddMarkerHealth again after a TF2 update: the string
 // "revive_player_complete" is used only by CTFReviveMarker::ReviveOwner, which
@@ -27,7 +29,7 @@
 			{
 				"library"	"server"
 				"windows"	"\x55\x8B\xEC\x51\x53\x56\x8B\xF1\x8B\x9E\x2A\x2A\x2A\x2A\x85\xDB\x0F\x84\x2A\x2A\x2A\x2A\x8B\x8E"
-				"windows64"	"\x48\x89\x5C\x24\x20\x55\x48\x83\xEC\x30\x48\x8B\xA9\x2A\x2A\x2A\x2A\x48\x8B\xD9\x0F\x29\x7C\x24\x20\x0F\x28\xF9"
+				"windows64"	"\x40\x53\x48\x83\xEC\x30\x48\x8B\xD9\x0F\x29\x7C\x24\x20\x8B\x89\x2A\x2A\x2A\x2A\x0F\x28\xF9\x85\xC9\x0F\x84"
 				"linux"		"@_ZN15CTFReviveMarker15AddMarkerHealthEf"
 				"linux64"	"@_ZN15CTFReviveMarker15AddMarkerHealthEf"
 			}

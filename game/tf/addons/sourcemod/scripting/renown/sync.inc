@@ -24,6 +24,8 @@ public void OnClientPostAdminCheck(int client)
 {
     TraceRenownPlayerJoin(client);
     RetryRenownPlayerState(client);
+    // The website shows them in the match at once (live_presence.inc).
+    RequestRenownLiveSoon();
 }
 
 public Action Timer_RenownSync(Handle timer)

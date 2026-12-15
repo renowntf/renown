@@ -203,4 +203,17 @@
 		flex-wrap: wrap;
 		white-space: normal;
 	}
+
+	.rc-pb__splits {
+		margin-top: 0;
+	}
+
+	.rc-splits,
+	.rc-waverecs {
+		margin-top: 26px;
+	}
+
+	.rc-waverecs__sheet .rc-waverecs__squad {
+		font-size: 15px;
+	}
 }

@@ -14,7 +14,10 @@
 //   a sparkler fountain while an ultra rare crate builds up.
 //
 // Positions are taken from the element each effect is for, so the canvas
-// only needs to cover the panel. Nothing is drawn with reduced motion.
+// only needs to cover the panel. Nothing is drawn with reduced motion or in
+// low performance mode.
+
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import { drawParticle, type Particle } from "./mannup-fx-draw";
 
@@ -61,13 +64,11 @@ function pick<T>(list: readonly T[]): T {
 	return list[Math.floor(Math.random() * list.length)] as T;
 }
 
-/** Effects for the loot panel; null with reduced motion or no 2D canvas. */
+/** Effects for the loot panel; null with reduced motion, low performance
+ * mode or no 2D canvas. */
 export function createLootFx(canvas: HTMLCanvasElement): LootFx | null {
 	const context = canvas.getContext("2d");
-	if (
-		!context ||
-		window.matchMedia("(prefers-reduced-motion: reduce)").matches
-	) {
+	if (!context || prefersReducedMotion()) {
 		return null;
 	}
 	const ctx = context;
