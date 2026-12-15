@@ -4,7 +4,7 @@
 // match bar on every screen, shell/queue-status-bar.tsx, leads here), then
 // every running public match (live-watch-list.tsx). /live/<serverId>: one
 // match. Yours shows your board; anybody else's shows the same board in its
-// public mode, with the radar on the delay and nothing that is one player's
+// public mode, with real-time radar and nothing that is one player's
 // own. A match that ended or is not public sends you to the list.
 
 import type {

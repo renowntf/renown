@@ -3,7 +3,6 @@ import {
 	MVM_MISSIONS,
 	parseLiveRadar,
 	parseWatchList,
-	WATCH_DELAY_MS,
 } from "@renown/game-data";
 
 import {
@@ -15,7 +14,7 @@ import {
 	syncToken,
 	useRenownRoutes,
 } from "./renown-routes-harness";
-import { clearRadars, delayedRadarOf, pumpWatch } from "./routes/live-radar";
+import { clearRadars } from "./routes/live-radar";
 
 useRenownRoutes();
 
@@ -224,7 +223,7 @@ describe("Watch page answers", () => {
 		expect(answer).toEqual({ matches: [], recent: [] });
 	});
 
-	test("one public match for anyone: no contracts, XP, haul, ping or join address, radar 15 seconds late", async () => {
+	test("one public match for anyone: no contracts, XP, haul, ping or join address, real-time radar", async () => {
 		await postJson(
 			"/api/renown/server-live",
 			report("expeditions-01", [
@@ -274,18 +273,9 @@ describe("Watch page answers", () => {
 		expect(players.map((player) => player.ping)).toEqual([null, null]);
 		expect(text).not.toContain(steamA);
 		expect(text).not.toContain("203.0.113.10");
-		// The radar is not there before the delay.
-		expect(match?.radar).toBeNull();
-		pumpWatch(Date.now() + WATCH_DELAY_MS + 100);
-		// The answer reads its own clock, so look at what was sent instead.
-		const later = parseLiveRadar(
-			delayedRadarOf(
-				"expeditions-01",
-				mission.mapId,
-				Date.now() + WATCH_DELAY_MS + 100
-			)
-		);
-		expect(later?.players[0]?.x).toBe(12);
+		// The radar is included right away in real time.
+		const live = parseLiveRadar(match?.radar);
+		expect(live?.players[0]?.x).toBe(12);
 	});
 
 	test("a private, missing or ended match answers no match; a bad id is refused", async () => {

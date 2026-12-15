@@ -6,7 +6,7 @@ import RenownPortal from "@/components/renown-portal";
 import { pageMeta } from "@/lib/site";
 
 // One public match on the watch page: the map from above with its mercs and
-// robots, on a short delay (portal/live-screen.tsx reads the server from the
+// robots, in real time (portal/live-screen.tsx reads the server from the
 // address). A match that ended shows the list of live matches instead.
 
 type Params = { params: Promise<{ serverId: string }> };

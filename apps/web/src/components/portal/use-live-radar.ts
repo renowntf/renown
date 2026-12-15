@@ -4,7 +4,7 @@
 // starts from the last report the board's match answer carried, then follows
 // the match's topic of the event stream: `live:<serverId>` for a merc in the
 // match (real time, theirs only), `watch:<serverId>` for anybody else (the
-// public page, WATCH_DELAY_MS behind the game). Following it is what asks
+// public page, also in real time). Following it is what asks
 // for positions: the game server sends them only while somebody follows,
 // and only when something moved, turned, died, came back or changed class.
 // Nothing here asks on a timer.
