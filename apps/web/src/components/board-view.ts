@@ -248,6 +248,28 @@ export function cadenceGroups(
 	return groups;
 }
 
+/** The paces whose group head has Queue all (owner, 15 Dec 2026, #70). */
+export const QUEUE_ALL_CADENCES: readonly PlaylistDefinition["cadence"][] = [
+	"daily",
+	"weekly",
+];
+
+/**
+ * What a group's Queue all ticks: the group's missions the party may queue
+ * for (`available`), in board order. None for a pace without Queue all.
+ */
+export function groupQueueable(
+	group: BoardCadenceGroup,
+	available: readonly string[]
+): string[] {
+	if (!QUEUE_ALL_CADENCES.includes(group.cadence)) {
+		return [];
+	}
+	return group.bands
+		.flatMap((band) => band.rows.map((row) => row.entry.id))
+		.filter((id) => available.includes(id));
+}
+
 /** How many missions each playlist has on the board. */
 export function modeCounts(
 	rows: readonly BoardRow[]

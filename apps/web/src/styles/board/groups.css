@@ -113,6 +113,12 @@
 	color: #fff3e2;
 }
 
+/* The leader's tick for every playlist of the group (#70). */
+.jb-group__all {
+	padding: 5px 10px 3px;
+	font-size: 14px;
+}
+
 @media (max-width: 720px) {
 	.jb-groups {
 		gap: 36px;
@@ -142,7 +148,8 @@
 	}
 
 	.jb-group__clock,
-	.jb-group__done {
+	.jb-group__done,
+	.jb-group__all {
 		margin-bottom: 10px;
 	}
 

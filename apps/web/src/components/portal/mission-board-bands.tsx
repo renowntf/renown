@@ -6,7 +6,11 @@
 
 import type { ReactNode } from "react";
 
-import type { BoardBand, BoardCadenceGroup } from "../board-view";
+import {
+	type BoardBand,
+	type BoardCadenceGroup,
+	groupQueueable,
+} from "../board-view";
 import {
 	COUNTDOWN_PREFIX,
 	formatCountdown,
@@ -141,17 +145,24 @@ export function CadenceGroup({
 	children,
 	group,
 	now,
+	picks,
 	signedIn,
 }: {
 	children: ReactNode;
 	group: BoardCadenceGroup;
 	now: number;
+	picks: BoardPicks | null;
 	signedIn: boolean;
 }) {
 	const rows = group.bands.flatMap((band) => band.rows);
 	const clearable = rows.filter((row) => row.clearable);
 	const done = clearable.filter((row) => row.cleared).length;
 	const id = `jb-group-${group.cadence}`;
+	// The leader queues every Daily or Weekly mission at once (#70).
+	const queueable = picks ? groupQueueable(group, picks.available) : [];
+	const allQueued =
+		queueable.length > 0 &&
+		queueable.every((entryId) => picks?.ids.includes(entryId));
 	return (
 		<section
 			aria-labelledby={id}
@@ -182,6 +193,23 @@ export function CadenceGroup({
 						</b>{" "}
 						cleared
 					</p>
+				) : null}
+				{/* One playlist alone: its own Queue all says the same. */}
+				{picks &&
+				!picks.locked &&
+				group.bands.length > 1 &&
+				queueable.length > 1 ? (
+					<button
+						aria-pressed={allQueued}
+						className="rn-btn rn-btn--sm jb-group__all"
+						data-testid={`queue-all-${group.cadence}`}
+						onClick={() => picks.onToggleMany(queueable, !allQueued)}
+						type="button"
+					>
+						{allQueued
+							? `Unqueue all ${group.label}`
+							: `Queue all ${group.label}`}
+					</button>
 				) : null}
 			</header>
 			<div className="jb-bands">{children}</div>
