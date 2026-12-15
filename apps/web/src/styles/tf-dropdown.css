@@ -25,8 +25,8 @@
 	width: 1px;
 	height: 1px;
 	overflow: hidden;
-	clip-path: inset(50%);
 	white-space: nowrap;
+	clip-path: inset(50%);
 }
 
 .tf-drop__box {
@@ -188,30 +188,27 @@
 }
 
 @media (max-width: 520px) {
-	.tf-drop__box,
-	.tf-drop__list li[role="option"] {
+	.tf-drop__box {
 		font-size: 17px;
 	}
+}
 
-	/* A finger needs a taller row than a mouse: 44px at least, the compact
-	 * list's rows too. */
-	.tf-drop__list li[role="option"],
-	.tf-drop--sm .tf-drop__list li[role="option"] {
-		display: flex;
-		align-items: center;
-		min-height: 44px;
-		padding-top: 11px;
-		padding-bottom: 9px;
-	}
+/* On a phone (760px or less) the list is the site's bottom drawer instead,
+ * the tan menu card of base/drawer.css with its 52px rows: the chosen row
+ * carries a check, and a long name wraps rather than run off the screen. */
+.tf-drop-drawer [data-slot="drop-drawer-group"] {
+	display: grid;
+	gap: 4px;
+}
 
-	/* A long name wraps on a phone rather than run off the screen. */
-	.tf-drop__list li[role="option"] {
-		line-height: 1.1;
-		white-space: normal;
-	}
+.tf-drop-drawer__name {
+	min-width: 0;
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
 
-	.tf-drop__list {
-		min-width: 0;
-		max-width: calc(100vw - 24px);
-	}
+.tf-drop-drawer__check {
+	width: 22px;
+	height: 22px;
+	fill: currentColor;
 }

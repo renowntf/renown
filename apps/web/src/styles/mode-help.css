@@ -1,7 +1,7 @@
 /* The "?" beside a playlist's name and the card it opens
- * (components/portal/mode-help.tsx). The card is a native popover: a paper
- * slip with a header strip in the playlist's colour, beside the button on a
- * wide screen and a bottom sheet on a phone. */
+ * (components/portal/mode-help.tsx). The card is a paper slip with a
+ * header strip in the playlist's colour: a native popover beside the button
+ * on a wide screen, the site's bottom drawer on a phone. */
 
 /* ---------- Where it sits: right after the playlist's name ---------- */
 
@@ -118,37 +118,37 @@
 	background: transparent;
 }
 
-.mh-card[data-accent="blue"] {
+.mh-card:is([data-accent="blue"], .mh-card--blue) {
 	--mh-accent: var(--rn-blu);
 	--mh-accent-dark: var(--rn-blu-dark);
 }
 
-.mh-card[data-accent="gold"] {
+.mh-card:is([data-accent="gold"], .mh-card--gold) {
 	--mh-accent: var(--rn-gold-dark);
 	--mh-accent-dark: #7a5814;
 }
 
-.mh-card[data-accent="green"] {
+.mh-card:is([data-accent="green"], .mh-card--green) {
 	--mh-accent: var(--rn-green);
 	--mh-accent-dark: var(--rn-green-dark);
 }
 
-.mh-card[data-accent="orange"] {
+.mh-card:is([data-accent="orange"], .mh-card--orange) {
 	--mh-accent: var(--rn-raid);
 	--mh-accent-dark: var(--rn-raid-dark);
 }
 
-.mh-card[data-accent="purple"] {
+.mh-card:is([data-accent="purple"], .mh-card--purple) {
 	--mh-accent: var(--rn-escort);
 	--mh-accent-dark: var(--rn-escort-dark);
 }
 
-.mh-card[data-accent="cyan"] {
+.mh-card:is([data-accent="cyan"], .mh-card--cyan) {
 	--mh-accent: var(--rn-invasion-dark);
 	--mh-accent-dark: #11535b;
 }
 
-.mh-card[data-accent="haunted"] {
+.mh-card:is([data-accent="haunted"], .mh-card--haunted) {
 	--mh-accent: var(--rn-gauntlet-dark);
 	--mh-accent-dark: #0f5a3d;
 }
@@ -392,7 +392,43 @@
 	}
 }
 
-/* ---------- Phone: a bottom sheet, at most half the screen ---------- */
+/* ---------- Phone: the bottom drawer ----------
+ * Its place, size and motion come from base/drawer.css; the card keeps its
+ * paper, its strip under the handle and the link to the rules at the foot. */
+
+.mh-card[data-mode="drawer"] {
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+}
+
+.mh-card[data-mode="drawer"] .mh-card__head {
+	position: static;
+}
+
+.mh-card__foot {
+	display: flex;
+	padding: 10px 16px 12px;
+	border-top: 1px solid rgba(42, 39, 37, 0.16);
+}
+
+.mh-card__foot .mh-card__docs {
+	margin: 0;
+}
+
+/* A modifier's description, a hover tip on a wide screen, written out. */
+.mh-card[data-mode="drawer"] .mh-mods li {
+	flex: 1 1 100%;
+	cursor: default;
+}
+
+.mh-mods__about {
+	margin: 3px 0 0;
+	font-family: var(--rn-text);
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--rn-ink);
+}
 
 @media (max-width: 760px) {
 	.jb-band__name {
@@ -402,31 +438,5 @@
 	.mh-q {
 		width: 26px;
 		height: 26px;
-	}
-
-	.mh-card {
-		top: auto;
-		right: 0;
-		bottom: 0;
-		left: 0;
-		width: 100%;
-		max-height: var(--rn-sheet-max);
-		border-radius: var(--rn-r-surface) var(--rn-r-surface) 0 0;
-		box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.5);
-	}
-
-	.mh-card:popover-open {
-		animation-name: mh-up;
-	}
-
-	@keyframes mh-up {
-		from {
-			transform: translateY(24px);
-			opacity: 0;
-		}
-	}
-
-	.mh-card::backdrop {
-		background: rgba(10, 8, 6, 0.45);
 	}
 }

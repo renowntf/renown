@@ -7,11 +7,20 @@
 // slot opens the Loadout's Taunts shelf, where the bar is set; the button
 // under the bar opens the try-on panel (taunt-shop.tsx). While the Catalog
 // lists no taunt there is no panel and nothing to fill a slot with, so empty
-// slots are not listed (shownTauntSlots).
+// slots are not listed (shownTauntSlots). On a wide screen the bar is a
+// dropdown under the button; on a phone it is the site's bottom drawer, with
+// a row a thumb can hit for each slot (@renown/ui DropDrawer).
 //
 // A taunt of one class shows only while your merc is that class: on any
 // other its slot reads empty, and it keeps its place for when you switch.
 
+import {
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+	useDropDrawerMode,
+} from "@renown/ui/components/drop-drawer";
 import { useEffect, useState } from "react";
 
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
@@ -32,6 +41,14 @@ function isTyping(target: EventTarget | null): boolean {
 		(target.isContentEditable ||
 			target.matches("input, textarea, select, [role='textbox']"))
 	);
+}
+
+/** What a slot's row says: its taunt, or what an empty slot can do. */
+function slotName(taunt: LobbyTaunt | null, canAdd: boolean): string {
+	if (taunt) {
+		return taunt.name;
+	}
+	return canAdd ? "Add a taunt" : "Empty";
 }
 
 /** Plays a taunt on a merc of the lobby, by the merc's key in the lineup. */
@@ -102,13 +119,8 @@ export function TauntBar({
 				setOpen((was) => !was);
 				return;
 			}
+			// Escape, a press outside and a swipe down are the menu's own.
 			if (!open) {
-				return;
-			}
-			if (event.key === "Escape") {
-				event.preventDefault();
-				event.stopPropagation();
-				setOpen(false);
 				return;
 			}
 			const slot = tauntSlotOfKey(event.key);
@@ -127,56 +139,60 @@ export function TauntBar({
 	});
 
 	return (
-		<>
-			<button
-				aria-expanded={open}
+		<DropDrawer onOpenChange={setOpen} open={open}>
+			<DropDrawerTrigger
 				aria-haspopup="menu"
 				className="rn-btn rn-btn--sm lb__taunt"
-				onClick={() => setOpen((was) => !was)}
-				type="button"
 			>
 				<span>
 					<kbd className="rn-key">G</kbd> Taunt
 				</span>
-			</button>
-			{open ? (
-				<div aria-label="Taunts" className="lb-taunts" role="menu">
-					<ol>
-						{shownTauntSlots(slots, Boolean(onOpenShop)).map(
-							({ slot, taunt }) => (
-								<li key={slot}>
-									<button
-										className={taunt ? "" : "is-empty"}
-										disabled={!(taunt || onOpenShop)}
-										onClick={() => (taunt ? play(taunt) : openTauntShelf())}
-										role="menuitem"
-										type="button"
-									>
-										<kbd className="rn-key">{slot + 1}</kbd>
-										<b>
-											{taunt
-												? taunt.name
-												: onOpenShop
-													? "Add a taunt"
-													: "Empty"}
-										</b>
-									</button>
-								</li>
-							)
-						)}
-					</ol>
-					{onOpenShop ? (
-						<button
-							className="rn-btn rn-btn--sm lb-taunts__more"
-							onClick={openShop}
-							role="menuitem"
-							type="button"
-						>
-							Try on taunts
-						</button>
-					) : null}
-				</div>
-			) : null}
-		</>
+			</DropDrawerTrigger>
+			{/* Under the button in the lobby; over it, centred, on the end
+			    screen, where the squad is above. On a phone, the drawer. */}
+			<DropDrawerContent
+				align={onOpenShop ? "start" : "center"}
+				alignOffset={onOpenShop ? -15 : 0}
+				className="lb-taunts"
+				drawerClassName="rn-drawer--menu lb-taunts--drawer"
+				label="Taunts"
+				side={onOpenShop ? "bottom" : "top"}
+				sideOffset={12}
+			>
+				<ol role="none">
+					{shownTauntSlots(slots, Boolean(onOpenShop)).map(
+						({ slot, taunt }) => (
+							<li key={slot} role="none">
+								<DropDrawerItem
+									className={taunt ? "" : "is-empty"}
+									disabled={!(taunt || onOpenShop)}
+									onClick={() => (taunt ? play(taunt) : openTauntShelf())}
+								>
+									<kbd className="rn-key">{slot + 1}</kbd>
+									<b>{slotName(taunt, Boolean(onOpenShop))}</b>
+								</DropDrawerItem>
+							</li>
+						)
+					)}
+				</ol>
+				{onOpenShop ? <TryOnRow onClick={openShop} /> : null}
+			</DropDrawerContent>
+		</DropDrawer>
+	);
+}
+
+/** The way to the try-on panel: a button under the slots in the dropdown, a
+ * row like the others in the phone's drawer. */
+function TryOnRow({ onClick }: { onClick: () => void }) {
+	const drawer = useDropDrawerMode() === "drawer";
+	return (
+		<DropDrawerItem
+			className={
+				drawer ? "lb-taunts__more" : "rn-btn rn-btn--sm lb-taunts__more"
+			}
+			onClick={onClick}
+		>
+			Try on taunts
+		</DropDrawerItem>
 	);
 }

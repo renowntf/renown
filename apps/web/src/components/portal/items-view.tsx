@@ -8,7 +8,8 @@
 
 import type { PortalSnapshot, TradeTokens } from "@renown/game-data";
 import { SPELLS, seasonLabelParts } from "@renown/game-data";
-import { useEffect, useRef, useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
+import { useEffect, useRef } from "react";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -100,11 +101,11 @@ export function ItemsView({
 	trades: TradeBoardState;
 	you: DeskYou;
 }) {
-	const [filter, setFilter] = useState<ItemFilter>("all");
-	const [query, setQuery] = useState("");
-	const [sort, setSort] = useState<BackpackSort>("type");
-	const [sheet, setSheet] = useState(0);
-	const [asked, setPage] = useState<ItemsPage>("backpack");
+	const [filter, setFilter] = useBackState<ItemFilter>("items:filter", "all");
+	const [query, setQuery] = useBackState("items:query", "");
+	const [sort, setSort] = useBackState<BackpackSort>("items:sort", "type");
+	const [sheet, setSheet] = useBackState("items:sheet", 0);
+	const [asked, setPage] = useBackState<ItemsPage>("items:page", "backpack");
 	const pages = itemsPages({ trading: tradingOpen(trades) });
 	const page = shownItemsPage(asked, pages);
 	// A link to /items#book opens the book, /items#trade the trading post

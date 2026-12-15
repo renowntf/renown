@@ -5,6 +5,12 @@
 // dot while you are in a match.
 
 import {
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerItem,
+	DropDrawerTrigger,
+} from "@renown/ui/components/drop-drawer";
+import {
 	type MouseEvent as ReactMouseEvent,
 	useEffect,
 	useRef,
@@ -25,7 +31,8 @@ export { type PortalTab, TABS } from "./tabs";
 
 /** The phone tab bar: five slots under the thumb, Play raised in the
  * middle with two on each side and the Pass right of it. A slot that holds
- * more than one screen opens a small menu: Items holds the Store, and
+ * more than one screen opens a menu in the bottom drawer: Items holds the
+ * Store, and
  * Contracts holds the holiday event while it runs and the open board pages
  * (Stats, Records). */
 interface DockSlot {
@@ -262,121 +269,107 @@ export function Dock({
 		setDockMenu(null);
 	}, [tab]);
 	return (
-		<>
-			{dockMenu === null ? null : (
-				<button
-					aria-label="Close the menu"
-					className="rn-dock__scrim"
-					onClick={() => setDockMenu(null)}
-					type="button"
-				/>
-			)}
-			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape closes the dock menu; the keys come from the buttons inside */}
-			<nav
-				aria-label="Main"
-				className="rn-dock"
-				onKeyDown={(event) => {
-					if (event.key === "Escape") {
-						setDockMenu(null);
-					}
-				}}
-			>
-				{slots.map((slot, index) => {
-					const shown = tabEntry(
-						tabs,
-						slot.tabs.find((id) => id === tab) ?? slot.tabs[0]
-					);
-					const here = slot.tabs.includes(tab);
-					const isPlay = shown.id === "portal";
-					const isMenu = slot.tabs.length > 1;
+		<nav aria-label="Main" className="rn-dock">
+			{slots.map((slot, index) => {
+				const shown = tabEntry(
+					tabs,
+					slot.tabs.find((id) => id === tab) ?? slot.tabs[0]
+				);
+				const isPlay = shown.id === "portal";
+				const look = {
+					"aria-current": slot.tabs.includes(tab)
+						? ("page" as const)
+						: undefined,
+					className: isPlay ? "rn-dock__play" : undefined,
+					// The slot the event lives in says so while another of its
+					// screens is shown (the bow in smissmas/event-tab.css).
+					"data-event-hint":
+						slot.tabs.includes("season") && shown.id !== "season"
+							? ""
+							: undefined,
+					"data-event-tab": shown.id === "season" ? "" : undefined,
+					"data-testid": `dock-${slot.tabs[0]}`,
+				};
+				const face = (
+					<>
+						<span className="rn-dock__icon">
+							<TabIcon entry={shown} passLevel={passLevel} size="sm" />
+							{slot.tabs.includes("contracts") ? (
+								<ContractsTally authenticated={authenticated} dock />
+							) : null}
+							{/* The slot's "!" when one of its screens has one. */}
+							<TabBadge
+								count={slot.tabs.reduce(
+									(sum, id) => sum + countOf(id, openContracts, tradesWaiting),
+									0
+								)}
+								holds={slot.tabs.some((id) => tabHoldsNew(marks, id))}
+								mark={slot.tabs.some((id) =>
+									tabMarked(marks, tabEntry(tabs, id))
+								)}
+							/>
+							<MatchLamp on={isPlay && live} />
+						</span>
+						<span className="rn-dock__label">{shown.label}</span>
+					</>
+				);
+				if (slot.tabs.length === 1) {
 					return (
 						<button
-							aria-current={here ? "page" : undefined}
-							aria-expanded={isMenu ? dockMenu === index : undefined}
-							aria-haspopup={isMenu ? "menu" : undefined}
-							className={isPlay ? "rn-dock__play" : undefined}
-							// The slot the event lives in says so while another of its
-							// screens is shown (the bow in smissmas/event-tab.css).
-							data-event-hint={
-								slot.tabs.includes("season") && shown.id !== "season"
-									? ""
-									: undefined
-							}
-							data-event-tab={shown.id === "season" ? "" : undefined}
-							data-testid={`dock-${slot.tabs[0]}`}
+							{...look}
 							key={slot.tabs[0]}
-							onClick={() => {
-								if (isMenu) {
-									setDockMenu(dockMenu === index ? null : index);
-									return;
-								}
-								setDockMenu(null);
-								onOpen(shown.id);
-							}}
+							onClick={() => onOpen(shown.id)}
 							type="button"
 						>
-							<span className="rn-dock__icon">
-								<TabIcon entry={shown} passLevel={passLevel} size="sm" />
-								{slot.tabs.includes("contracts") ? (
-									<ContractsTally authenticated={authenticated} dock />
-								) : null}
-								{/* The slot's "!" when one of its screens has one. */}
-								<TabBadge
-									count={slot.tabs.reduce(
-										(sum, id) =>
-											sum + countOf(id, openContracts, tradesWaiting),
-										0
-									)}
-									holds={slot.tabs.some((id) => tabHoldsNew(marks, id))}
-									mark={slot.tabs.some((id) =>
-										tabMarked(marks, tabEntry(tabs, id))
-									)}
-								/>
-								<MatchLamp on={isPlay && live} />
-							</span>
-							<span className="rn-dock__label">{shown.label}</span>
+							{face}
 						</button>
 					);
-				})}
-				{dockMenu === null ? null : (
-					<div
-						aria-label={tabEntry(tabs, slots[dockMenu].tabs[0]).label}
-						className="rn-dock__menu"
-						data-side={dockMenu < 2 ? "left" : "right"}
-						role="menu"
+				}
+				// A slot with more than one screen opens them in the site's bottom
+				// drawer (@renown/ui DropDrawer: the dimmed page, Escape, the tap
+				// outside and the swipe down all close it). The bar only shows on
+				// a phone (phone.css), so it is always the drawer here.
+				return (
+					<DropDrawer
+						key={slot.tabs[0]}
+						onOpenChange={(next) => setDockMenu(next ? index : null)}
+						open={dockMenu === index}
 					>
-						{slots[dockMenu].tabs.map((id) => {
-							const entry = tabEntry(tabs, id);
-							return (
-								<button
-									aria-current={id === tab ? "page" : undefined}
-									data-event-tab={id === "season" ? "" : undefined}
-									data-testid={`dock-menu-${id}`}
-									key={id}
-									onClick={() => {
-										setDockMenu(null);
-										onOpen(id);
-									}}
-									role="menuitem"
-									type="button"
-								>
-									<span className="rn-dock__icon">
-										<Glyph name={entry.glyph} />
-									</span>
-									<span className="rn-dock__item">
-										<b>{entry.label}</b>
-									</span>
-									<TabBadge
-										count={countOf(id, openContracts, tradesWaiting)}
-										holds={tabHoldsNew(marks, id)}
-										mark={tabMarked(marks, entry)}
-									/>
-								</button>
-							);
-						})}
-					</div>
-				)}
-			</nav>
-		</>
+						<DropDrawerTrigger {...look}>{face}</DropDrawerTrigger>
+						<DropDrawerContent
+							drawerClassName="rn-drawer--menu rn-dock__menu"
+							label={tabEntry(tabs, slot.tabs[0]).label}
+						>
+							{slot.tabs.map((id) => {
+								const entry = tabEntry(tabs, id);
+								return (
+									<DropDrawerItem
+										aria-current={id === tab ? "page" : undefined}
+										data-event-tab={id === "season" ? "" : undefined}
+										// The row slides its screen in as the bar's slots do.
+										data-sound="panel-open"
+										data-testid={`dock-menu-${id}`}
+										key={id}
+										onClick={() => onOpen(id)}
+									>
+										<span className="rn-dock__icon">
+											<Glyph name={entry.glyph} />
+										</span>
+										<span className="rn-dock__item">
+											<b>{entry.label}</b>
+										</span>
+										<TabBadge
+											count={countOf(id, openContracts, tradesWaiting)}
+											holds={tabHoldsNew(marks, id)}
+											mark={tabMarked(marks, entry)}
+										/>
+									</DropDrawerItem>
+								);
+							})}
+						</DropDrawerContent>
+					</DropDrawer>
+				);
+			})}
+		</nav>
 	);
 }

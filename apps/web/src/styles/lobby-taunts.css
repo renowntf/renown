@@ -22,31 +22,51 @@
 
 /* The bar: eight slots, four to a row, over the squad's heads, as TF2's own
  * taunt menu sits over the game. A slot is wide enough for a taunt's whole
- * name ("Schadenfreude", "Rock, Paper, Scissors" on two lines). */
+ * name ("Schadenfreude", "Rock, Paper, Scissors" on two lines). On a wide
+ * screen it is a dropdown under its button (@renown/ui DropDrawer places
+ * it); on a phone the drawer at the end of this sheet. */
 .lb-taunts {
-	position: absolute;
-	top: 116px;
-	left: 50%;
-	z-index: 6;
 	display: grid;
 	gap: 8px;
 	justify-items: center;
 	width: max-content;
-	max-width: calc(100% - 24px);
+	max-width: calc(100vw - 24px);
 	padding: 12px 12px 8px;
-	background: var(--rn-stripes), rgba(27, 23, 21, 0.94);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: 10px;
 	box-shadow: var(--rn-panel-lift);
-	translate: -50% 0;
 	animation: lb-taunts-in 160ms ease-out backwards;
+}
+
+/* Over the plain look every dropdown starts from (base/drawer.css). */
+.lb-taunts[data-mode="menu"] {
+	background: var(--rn-stripes), rgba(27, 23, 21, 0.94);
+}
+
+/* The slot keys are for a keyboard, as everywhere in the frame
+ * (shell/frame.css); the menu and drawer sit outside the frame, so they are
+ * named here. */
+@media not ((hover: hover) and (pointer: fine)), (max-width: 760px) {
+	:is(.lb-taunts, .lb-taunts--drawer) li .rn-key {
+		display: none;
+	}
+}
+
+/* On a tablet the lobby's bar sits in the middle of the screen, a little
+ * over the Taunt button's foot, where it always has: the dropdown is placed
+ * from the button at the screen's left edge (5px in from it), so it is moved
+ * from there. */
+@media (min-width: 761px) and (max-width: 1180px) {
+	.lb-taunts[data-mode="menu"]:has(.lb-taunts__more) {
+		transform: translate(calc((100vw - 100%) / 2 - 5px), -19px);
+	}
 }
 
 @keyframes lb-taunts-in {
 	from {
 		opacity: 0;
-		translate: -50% 8px;
+		translate: 0 8px;
 	}
 }
 
@@ -132,11 +152,6 @@
 	opacity: 1;
 }
 
-.db-taunt .lb-taunts {
-	top: auto;
-	bottom: calc(100% + 10px);
-}
-
 /* ---------- The taunt shop ---------- */
 
 /* Over the lobby's left side, as wide as that side and its gutter: your
@@ -162,13 +177,6 @@
 	from {
 		opacity: 0;
 		translate: -24px 0;
-	}
-}
-
-@keyframes lb-shop-up {
-	from {
-		opacity: 0;
-		translate: 0 24px;
 	}
 }
 
@@ -410,10 +418,6 @@
 		left: 12px;
 	}
 
-	.lb-taunts {
-		top: 106px;
-	}
-
 	/* Over the lobby's left edge, above the Today and Taunt buttons. */
 	.lb-shop {
 		top: 8px;
@@ -428,24 +432,6 @@
 	.lb__taunt {
 		top: calc(50px + var(--lb-update-off));
 	}
-
-	.lb-taunts {
-		top: calc(94px + var(--lb-update-off));
-	}
-
-	.lb-taunts ol {
-		grid-template-columns: repeat(2, minmax(0, 156px));
-	}
-
-	/* A phone: the shop is the lower half of the screen, your merc above;
-	 * its shelf scrolls under its head (base/tokens.css). */
-	.lb-shop {
-		top: auto;
-		right: 8px;
-		width: auto;
-		max-height: var(--rn-sheet-max);
-		animation-name: lb-shop-up;
-	}
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -453,4 +439,56 @@
 	.lb-shop {
 		animation: none;
 	}
+}
+
+/* ---------- On a phone: the drawer ----------
+ * The bar and the shop each open in the site's bottom drawer (@renown/ui
+ * DropDrawer and Credenza; base/drawer.css sets where it sits and how tall it
+ * gets). The bar is the tan menu card, a row for each slot; the shop keeps
+ * its dark shelf, its list scrolls and what you picked stays at the foot. */
+
+.lb-taunts--drawer ol {
+	display: grid;
+	gap: 4px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.lb-taunts--drawer [data-slot="drop-drawer-item"] {
+	width: 100%;
+}
+
+.lb-taunts--drawer [data-slot="drop-drawer-item"] b {
+	font-weight: 400;
+	text-wrap: balance;
+}
+
+.lb-taunts--drawer [data-slot="drop-drawer-item"].is-empty {
+	color: var(--rn-ink-soft);
+}
+
+.lb-taunts--drawer .lb-taunts__more {
+	grid-template-columns: minmax(0, 1fr);
+	margin: 0;
+	color: var(--rn-red-dark);
+}
+
+.lb-shop[data-mode="drawer"] {
+	background: var(--rn-stripes), #1e1a17;
+}
+
+.lb-shop[data-mode="drawer"] .lb-shop__head {
+	padding-top: 0;
+	background: none;
+}
+
+.lb-shop[data-mode="drawer"] .lb-shop__list {
+	min-height: auto;
+	overflow: visible;
+}
+
+.lb-shop[data-mode="drawer"] .lb-shop__detail {
+	padding-bottom: 12px;
+	border-radius: 12px;
 }

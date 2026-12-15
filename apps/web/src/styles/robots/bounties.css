@@ -103,53 +103,69 @@
 	outline-offset: 3px;
 }
 
-@media (max-width: 760px) {
-	/* A card that floats off the sides and the bottom, half the screen tall
-	 * (base/tokens.css): a short stage on top, the file scrolling under it.
-	 * Named as file.css names it (.rn-app.rb-veil), else its 24px padding
-	 * and centring win and the file never reaches the bottom. */
-	.rb-veil,
-	.rn-app.rb-veil {
-		place-items: end center;
-		padding: 0 var(--rn-float-gap) var(--rn-float-bottom);
-	}
+/* ---------- On a phone: the bottom drawer ----------
+ * base/drawer.css sets where it sits and that it is at most half the screen
+ * tall. The drawer is the paper; the name and Close stay put in its bar,
+ * and under it a short stage and the file scroll. */
+.rb-file[data-mode="drawer"] {
+	color: var(--rn-ink);
+	background: var(--rn-paper);
+	box-shadow:
+		0 0 0 3px var(--rn-ink),
+		0 -10px 40px rgba(0, 0, 0, 0.45);
+}
 
-	.rb-file {
-		grid-template-rows: auto minmax(0, 1fr);
-		grid-template-columns: 1fr;
-		height: var(--rn-sheet-max);
-		border-radius: 16px;
-		box-shadow:
-			0 0 0 3px var(--rn-ink),
-			0 -10px 40px rgba(0, 0, 0, 0.45);
-	}
+.rb-file__bar {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	padding: 0 14px 10px 16px;
+	border-bottom: 1.5px solid rgba(42, 39, 37, 0.12);
+}
 
-	.rb-file__stage {
-		height: min(18dvh, 150px);
-		min-height: 0;
-	}
+.rb-file__bar .rb-file__head {
+	flex: 1;
+	flex-wrap: nowrap;
+	gap: 10px;
+	min-width: 0;
+	padding-right: 0;
+}
 
-	.rb-file__number {
-		font-size: 26px;
-	}
+/* A long name wraps beside its icon instead of dropping under it. */
+.rb-file__bar .rb-file__title {
+	flex: 1;
+	min-width: 0;
+	font-size: clamp(20px, 6.4vw, 26px);
+	overflow-wrap: anywhere;
+}
 
-	.rb-file__close {
-		top: 12px;
-		right: 12px;
-	}
+.rb-file__bar .rb-file__icon {
+	width: 40px;
+	height: 40px;
+}
 
-	.rb-file__text {
-		padding: 18px 18px 28px;
-	}
+.rb-file__bar .rb-file__close {
+	position: static;
+	flex: none;
+}
 
-	.rb-file__head {
-		padding-right: 0;
-	}
+.rb-file--drawer .rb-file__stage {
+	height: min(22dvh, 170px);
+}
 
-	.rb-file__icon {
-		width: 46px;
-		height: 46px;
-	}
+.rb-file--drawer .rb-file__text > .rb-file__unseen {
+	justify-self: start;
+}
+
+.rb-file--drawer .rb-file__number {
+	font-size: 26px;
+}
+
+/* The drawer's body scrolls, not the page in it. */
+.rb-file--drawer .rb-file__text {
+	gap: 14px;
+	padding: 16px 16px 22px;
+	overflow: visible;
 }
 
 @media (prefers-reduced-motion: reduce) {

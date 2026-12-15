@@ -8,6 +8,7 @@ import {
 	dropdownKey,
 	movedIndex,
 	openingIndex,
+	rowScrollTop,
 	typeaheadIndex,
 	typedCharacter,
 } from "./tf-dropdown-keys";
@@ -160,13 +161,35 @@ describe("dropdown groups", () => {
 });
 
 describe("dropdown on a phone", () => {
-	test("every list row, the compact one too, is a 44px touch target", async () => {
+	test("the list is the menu drawer there, with no phone rules of its own", async () => {
 		const css = await Bun.file(
 			new URL("../../styles/tf-dropdown.css", import.meta.url)
 		).text();
+		const source = await Bun.file(
+			new URL("./tf-dropdown.tsx", import.meta.url)
+		).text();
+		// The rows are the drawer's 52px menu rows (base/drawer.css).
+		expect(source).toContain(
+			'drawerClassName="rn-drawer--menu tf-drop-drawer"'
+		);
+		expect(source).toContain('role="menuitemradio"');
+		expect(source).toContain("aria-checked={index === chosen}");
+		expect(source).toContain("useCredenzaPhone()");
+		// The list never shows on a phone, so no phone rule shapes it.
 		const phone = css.slice(css.indexOf("@media (max-width: 520px)"));
-		expect(phone).toContain('.tf-drop--sm .tf-drop__list li[role="option"]');
-		expect(phone).toContain("min-height: 44px");
+		expect(phone).not.toContain(".tf-drop__list");
+		expect(css).toContain(".tf-drop-drawer__check");
+	});
+
+	test("the chosen row starts in the middle of a long drawer", () => {
+		// Row 20 of 52px rows in a drawer 300px tall.
+		expect(
+			rowScrollTop({ bodyHeight: 300, rowHeight: 52, rowTop: 20 * 56 })
+		).toBe(20 * 56 - 124);
+		// A row near the top leaves the drawer at its start.
+		expect(rowScrollTop({ bodyHeight: 300, rowHeight: 52, rowTop: 56 })).toBe(
+			0
+		);
 	});
 });
 
