@@ -62,13 +62,13 @@ int RenownExpeditionMercCap(int mercCap, int base, int maxClients)
     return mercCap < 1 ? 1 : mercCap;
 }
 
-// Robots at once: base + mercs, plus one for every `threatEvery` threat
+// Robots at once: base + perMerc x mercs, plus one for every `threatEvery` threat
 // levels past 1, capped by the cap and by the player slots left once every
 // merc slot the server takes and two spare slots are kept.
-int RenownRobotsAtOnce(int mercs, int threat, int base, int cap, int threatEvery, int maxClients, int mercCap)
+int RenownRobotsAtOnce(int mercs, int threat, int base, int perMerc, int cap, int threatEvery, int maxClients, int mercCap)
 {
     mercCap = RenownExpeditionMercCap(mercCap, base, maxClients);
-    int robots = base + (mercs > 0 ? mercs : 0);
+    int robots = base + perMerc * (mercs > 0 ? mercs : 0);
     if (threatEvery > 0 && threat > 1)
     {
         robots += (threat - 1) / threatEvery;

@@ -47,8 +47,11 @@ export const EXPEDITION_LIMITS = {
 	maxMercs: 32,
 	/** Most robots at once. */
 	robotCap: 24,
-	/** Robots at once before the mercs: base + mercs, up to the cap. */
-	robotBase: 8,
+	/** Robots at once with no mercs: base + per merc x mercs, up to the cap
+	 * (#88 follow-up: a solo merc fights 8, a full squad of 6 fights 23). */
+	robotBase: 5,
+	/** Robots at once added by each merc present. */
+	robotsPerMerc: 3,
 	/** The threat ceiling: base + per merc x mercs present. */
 	threatBase: 6,
 	threatPerMerc: 2,

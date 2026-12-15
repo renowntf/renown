@@ -249,10 +249,17 @@ export const PARTY_SECTION: TunableSection = {
 		),
 		int(
 			"expeditionsRobotBase",
-			"Expeditions: robots at once before the mercs (base + mercs)",
+			"Expeditions: robots at once with no mercs (base + per merc x mercs)",
 			EXPEDITION_LIMITS.robotBase,
 			1,
 			64
+		),
+		int(
+			"expeditionsRobotsPerMerc",
+			"Expeditions: more robots at once for each merc present",
+			EXPEDITION_LIMITS.robotsPerMerc,
+			0,
+			16
 		),
 		int(
 			"expeditionsThreatBase",

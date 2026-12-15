@@ -30,6 +30,7 @@
 ConVar g_CvarExpMaxMercs;
 ConVar g_CvarExpRobotCap;
 ConVar g_CvarExpRobotBase;
+ConVar g_CvarExpRobotsPerMerc;
 ConVar g_CvarExpThreatRobotEvery;
 ConVar g_CvarExpThreatBase;
 ConVar g_CvarExpThreatPerMerc;
@@ -52,7 +53,8 @@ void CreateRenownExpeditionConVars()
 {
     g_CvarExpMaxMercs = CreateConVar("renown_expedition_max_mercs", "10", "Most mercs on an Expedition server (6 unless the window runs Big Squad)", FCVAR_NOTIFY, true, 1.0, true, 100.0);
     g_CvarExpRobotCap = CreateConVar("renown_expedition_robot_cap", "24", "Most Expedition robots at once", FCVAR_NOTIFY, true, 1.0, true, 64.0);
-    g_CvarExpRobotBase = CreateConVar("renown_expedition_robot_base", "8", "Expedition robots at once before the mercs: base + mercs", FCVAR_NOTIFY, true, 1.0, true, 64.0);
+    g_CvarExpRobotBase = CreateConVar("renown_expedition_robot_base", "5", "Expedition robots at once with no mercs: base + per merc x mercs", FCVAR_NOTIFY, true, 1.0, true, 64.0);
+    g_CvarExpRobotsPerMerc = CreateConVar("renown_expedition_robots_per_merc", "3", "Expedition robots at once added by each merc present", FCVAR_NOTIFY, true, 0.0, true, 16.0);
     g_CvarExpThreatRobotEvery = CreateConVar("renown_expedition_threat_robot_every", "4", "One more robot at once for every this many threat levels; 0 off", FCVAR_NOTIFY, true, 0.0, true, 100.0);
     g_CvarExpThreatBase = CreateConVar("renown_expedition_threat_base", "6", "Threat ceiling before the mercs: base + per merc x mercs", FCVAR_NOTIFY, true, 1.0, true, 1000.0);
     g_CvarExpThreatPerMerc = CreateConVar("renown_expedition_threat_per_merc", "2", "Threat ceiling added by each merc present", FCVAR_NOTIFY, true, 0.0, true, 100.0);
@@ -186,7 +188,7 @@ void OnRenownThreatMercsChanged()
 
 int ComputeRenownRobotsAtOnce()
 {
-    return RenownRobotsAtOnce(CountRenownExpeditionMercs(), g_RenownThreat, g_CvarExpRobotBase.IntValue, g_CvarExpRobotCap.IntValue, g_CvarExpThreatRobotEvery.IntValue, MaxClients, g_CvarExpMaxMercs.IntValue);
+    return RenownRobotsAtOnce(CountRenownExpeditionMercs(), g_RenownThreat, g_CvarExpRobotBase.IntValue, g_CvarExpRobotsPerMerc.IntValue, g_CvarExpRobotCap.IntValue, g_CvarExpThreatRobotEvery.IntValue, MaxClients, g_CvarExpMaxMercs.IntValue);
 }
 
 // TF2 waits to spawn the next robot group while BLU has this many players.

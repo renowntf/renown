@@ -64,6 +64,7 @@ void ApplyRenownExpeditionTunables(JSONObject root)
     ApplyRenownExpeditionTunable(tunables, "expeditionsMaxPlayers", g_CvarExpMaxMercs);
     ApplyRenownExpeditionTunable(tunables, "expeditionsRobotCap", g_CvarExpRobotCap);
     ApplyRenownExpeditionTunable(tunables, "expeditionsRobotBase", g_CvarExpRobotBase);
+    ApplyRenownExpeditionTunable(tunables, "expeditionsRobotsPerMerc", g_CvarExpRobotsPerMerc);
     ApplyRenownExpeditionTunable(tunables, "expeditionsThreatBase", g_CvarExpThreatBase);
     ApplyRenownExpeditionTunable(tunables, "expeditionsThreatPerMerc", g_CvarExpThreatPerMerc);
     delete tunables;

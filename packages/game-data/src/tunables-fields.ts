@@ -189,6 +189,7 @@ export interface TunableValues {
 		expeditionsMaxPlayers: number;
 		expeditionsRobotBase: number;
 		expeditionsRobotCap: number;
+		expeditionsRobotsPerMerc: number;
 		expeditionsThreatBase: number;
 		expeditionsThreatPerMerc: number;
 		maxInvites: number;

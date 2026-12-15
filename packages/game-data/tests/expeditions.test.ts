@@ -88,11 +88,13 @@ describe("a public drop-in server", () => {
 	test("the admin's Expedition sizes reach the plugin", () => {
 		expect(DEFAULT_TUNABLES.party.expeditionsMaxPlayers).toBe(32);
 		expect(DEFAULT_TUNABLES.party.expeditionsRobotCap).toBe(24);
-		expect(DEFAULT_TUNABLES.party.expeditionsRobotBase).toBe(8);
+		expect(DEFAULT_TUNABLES.party.expeditionsRobotBase).toBe(5);
+		expect(DEFAULT_TUNABLES.party.expeditionsRobotsPerMerc).toBe(3);
 		expect(DEFAULT_TUNABLES.party.expeditionsThreatBase).toBe(6);
 		expect(DEFAULT_TUNABLES.party.expeditionsThreatPerMerc).toBe(2);
 		const sent = pluginTunables(DEFAULT_TUNABLES, null, NOW);
 		expect(sent.expeditionsRobotCap).toBe(24);
+		expect(sent.expeditionsRobotsPerMerc).toBe(3);
 		expect(sent.expeditionsMaxPlayers).toBe(32);
 	});
 });
