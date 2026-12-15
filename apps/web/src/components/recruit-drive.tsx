@@ -3,7 +3,7 @@
 // The recruitment drive on the recruiting office page, in the same language
 // as the rest of Renown: a Mann Co. time card you punch each day, a call-up
 // card for your squad, and every task as a real contract ticket with its pay
-// stub, the way the Contracts tab shows them. Everything banks XP for the
+// stub, the way the Contracts tab shows them. Everything earns XP for the
 // season level, and the early rewards wait in the supply crate.
 
 import type { EarlyReward, RecruitDrive } from "@renown/game-data";
@@ -15,7 +15,6 @@ import {
 	EARLY_REWARDS,
 	earlyRewardEarned,
 	GENUINE_GREEN,
-	getCasualProgression,
 	nextReferral,
 	nextStreak,
 	RECRUIT_ORDERS,
@@ -260,9 +259,7 @@ export function RecruitDriveBoard({
 	/** Whether the enlisted account has Steam. */
 	steam: boolean;
 }) {
-	const banked = recruitXp(drive);
-	// The XP is paid in on opening day: the season level it is worth now.
-	const dayOneLevel = getCasualProgression(banked).level;
+	const earned = recruitXp(drive);
 	const best = Math.max(drive.checkIns.best, drive.checkIns.streak);
 	const nextUp = nextStreak(drive.checkIns.streak);
 	const friends = drive.referrals.enlisted;
@@ -277,7 +274,7 @@ export function RecruitDriveBoard({
 		const ok = await act("check-in");
 		if (ok) {
 			playSound("item-paper");
-			toast.success(`Punched in. +${CHECK_IN_XP} XP banked`);
+			toast.success(`Punched in. +${CHECK_IN_XP} XP`);
 		} else {
 			playSound("error");
 			toast.error("Could not punch in. Try again in a minute.");
@@ -316,14 +313,10 @@ export function RecruitDriveBoard({
 					<p className="rn-eyebrow">Mann Co. recruitment drive</p>
 					<h2 id="dr-title">Earn your stripes</h2>
 				</div>
-				<div className="dr-bank">
-					<span>XP banked</span>
-					<b>{formatNumber(banked)}</b>
-					<small>
-						{dayOneLevel > 1
-							? `Season level ${dayOneLevel} on day one`
-							: "Paid out on opening day"}
-					</small>
+				<div className="dr-earned">
+					<span>XP earned</span>
+					<b>{formatNumber(earned)}</b>
+					<small>Counts in your level</small>
 				</div>
 			</header>
 

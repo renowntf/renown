@@ -87,7 +87,7 @@ async function grantBars(
 	return result;
 }
 
-/** Owes a merc XP once per id; a game server pays it on the next sync. */
+/** Grants a merc XP once per id. It counts in their level at once (site-xp.ts). */
 async function grantXp(
 	db: Db,
 	grant: Pick<StoredXpGrant, "_id" | "label" | "source" | "steamId" | "xp">,
@@ -264,7 +264,7 @@ export async function sendCakeSlice(
 }
 
 /** The birthday merc unwraps the slice one friend sent this birthday. The
- *  slice's XP was owed when it was sent: unwrapping pays nothing more. */
+ *  slice's XP counted when it was sent: unwrapping pays nothing more. */
 export async function unwrapCakeSlice(
 	db: Db,
 	steamId: string,
@@ -289,7 +289,8 @@ export async function unwrapCakeSlice(
 	return null;
 }
 
-/** Hands a game server the XP the API owes this merc, each grant once. */
+/** Hands a game server this merc's XP from the site to add to its own count,
+ *  each grant once (site-xp.ts keeps the level right meanwhile). */
 export async function claimXpGrants(
 	db: Db,
 	merc: { serverId: string; steamId: string },

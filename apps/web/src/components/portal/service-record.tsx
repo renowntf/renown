@@ -54,30 +54,7 @@ export function RecordGuest({
 	);
 }
 
-/**
- * XP the website granted (daily duty, goals, cake) that no game server has
- * paid yet, beside the XP bar and never in it: it says plainly that a game
- * on a Renown server pays it. Nothing shows while none is waiting.
- */
-function RecordWaiting({ xp }: { xp: number }) {
-	if (!(xp > 0)) {
-		return null;
-	}
-	return (
-		<p className="pl-rank__waiting">
-			<b>{`+${formatNumber(xp)} XP banked`}</b>
-			<span>
-				Earned on the site. Play a game on any Renown server and it lands on
-				your season level
-			</span>
-		</p>
-	);
-}
-
-/**
- * The season level: its badge, rank name, the XP bar to the next and any
- * XP waiting to be paid into it.
- */
+/** The season level: its badge, rank name and the XP bar to the next. */
 export function RecordRank({ progress }: { progress: ProgressionSnapshot }) {
 	const line = seasonXpLine(progress);
 	return (
@@ -100,7 +77,6 @@ export function RecordRank({ progress }: { progress: ProgressionSnapshot }) {
 							: `${formatNumber(line.toNext)} XP to level ${line.nextLevel}`}
 					</span>
 				</p>
-				<RecordWaiting xp={progress.pendingXp} />
 			</div>
 		</div>
 	);

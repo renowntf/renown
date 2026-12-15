@@ -138,7 +138,7 @@ describe("readStanding", () => {
 		expect(await readStanding(db, sid(8), 3)).toBeNull();
 	});
 
-	test("levels are the site's, from every server; the name is not the sync stand-in (#15)", async () => {
+	test("levels are the site's, added up over every server; the name is not the sync stand-in (#15)", async () => {
 		database.seed("renown_leaderboard_entries", [
 			entry(1, 2, { displayName: `Steam ${sid(1).slice(-6)}` }),
 			entry(2, 50),
@@ -166,7 +166,7 @@ describe("readStanding", () => {
 		]);
 		const standing = await readStanding(db, sid(1), 3);
 		expect(standing).toMatchObject({
-			careerLevel: getCasualProgression(30_000).level,
+			careerLevel: getCasualProgression(30_100).level,
 			careerPlace: 2,
 			displayName: "Example Merc",
 			seasonLevel: getCasualProgression(30_000).level,

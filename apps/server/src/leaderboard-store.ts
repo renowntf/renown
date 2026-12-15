@@ -3,7 +3,11 @@ import type {
 	LeaderboardSnapshot,
 	RenownAdminConfig,
 } from "@renown/game-data";
-import { DEFAULT_LEADERBOARDS, effectiveTunables } from "@renown/game-data";
+import {
+	DEFAULT_LEADERBOARDS,
+	effectiveTunables,
+	getCasualProgression,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import {
@@ -18,6 +22,7 @@ import { readRenownConfig } from "./config-store";
 import { publicLeaderboardEntry, type StoredLeaderboardEntry } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { readPlayerClasses } from "./player-class";
+import { latestProgressOf } from "./progress-reads";
 import type { LeaderboardScope } from "./schemas";
 import { Database } from "./services/database";
 import { withSteamNames } from "./steam-names";
@@ -72,6 +77,7 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 		// The season board holds only the season in force. Rows written before
 		// seasons were numbered belong to Season 0.
 		let seasonFilter = {};
+		let season: number | null | undefined;
 		if (scope === "season") {
 			const current =
 				knownSeasonNumber === undefined
@@ -80,6 +86,7 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 							new Date(yield* Clock.currentTimeMillis)
 						)
 					: knownSeasonNumber;
+			season = current;
 			// With Admin's season reset of the board off, it keeps every season.
 			seasonFilter =
 				current === null
@@ -120,10 +127,59 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 			return options.only || options.limit ? [] : defaultBoard(scope);
 		}
 		return yield* entriesWithCountries(
-			yield* withPodiumClasses(yield* withSteamNames(entries))
+			yield* withPodiumClasses(
+				yield* withSteamNames(
+					(scope === "career" || scope === "season") && !options.limit
+						? yield* withLevelsNow(entries, scope, season)
+						: entries
+				)
+			)
 		);
 	}
 );
+
+/**
+ * The level boards with the level each merc has now. A board row is written by
+ * a game server's sync, so XP earned on the site since then (daily duty,
+ * community goals) is not in it yet, and the board would show another level
+ * than the merc's profile (#133). A failed read leaves the board as it is.
+ */
+const withLevelsNow = Effect.fn("withLevelsNow")(function* (
+	entries: LeaderboardEntry[],
+	scope: "career" | "season",
+	season: number | null | undefined
+) {
+	const database = yield* Database;
+	const progress = yield* database
+		.run((db) =>
+			latestProgressOf(
+				db,
+				entries.flatMap((entry) => (entry.steamId ? [entry.steamId] : [])),
+				season
+			)
+		)
+		.pipe(orDefault(() => null));
+	if (!progress) {
+		return entries;
+	}
+	return entries
+		.map((entry) => {
+			const now = entry.steamId ? progress.get(entry.steamId) : undefined;
+			const counts =
+				scope === "career" ||
+				season === null ||
+				(now?.seasonNumber ?? 0) === season;
+			const xp = counts ? now?.xp?.[scope] : undefined;
+			return typeof xp === "number"
+				? {
+						...entry,
+						value: Math.max(entry.value, getCasualProgression(xp).level),
+					}
+				: entry;
+		})
+		.sort((a, b) => b.value - a.value)
+		.map((entry, index) => ({ ...entry, rank: index + 1 }));
+});
 
 /**
  * Gives the podium places their merc's class, so the site can stand each one

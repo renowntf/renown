@@ -72,7 +72,7 @@ function weaponIdsFor(
 	return [];
 }
 
-/** Each merc's best class XP and seconds across their game servers. */
+/** Each merc's class XP and seconds over all their game servers. */
 export async function readClassMercs(db: Db): Promise<LevelBoardMerc[]> {
 	const docs = await db
 		.collection(LEVELS_COLLECTION)

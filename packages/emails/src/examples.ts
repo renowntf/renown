@@ -34,20 +34,20 @@ const confirmEmail: ConfirmEmailData = {
 };
 
 const enlisted: EnlistedData = {
-	bankedXp: 600,
 	callUpCode: "PETE-1204",
+	earnedXp: 600,
 	opensOn: null,
 	recruitNumber: 1204,
 	seasonName: DEFAULT_SEASON.label,
 };
 
 const serversOpen: ServersOpenData = {
-	bankedXp: 2350,
 	earlyRewards: [
 		"Founding Merc badge",
 		"Recruit number plate",
 		"Day One Ready badge",
 	],
+	earnedXp: 2350,
 	regions: ["Europe (Frankfurt)", "North America East (Virginia)"],
 	seasonName: DEFAULT_SEASON.label,
 	startingLevel: 4,
@@ -131,7 +131,7 @@ const referralCredit: ReferralCreditData = {
 	reason: "enlisted",
 	totalFriends: 1,
 	totalXp: 1100,
-	xpBanked: 500,
+	xpEarned: 500,
 };
 
 const achievement: AchievementData = {

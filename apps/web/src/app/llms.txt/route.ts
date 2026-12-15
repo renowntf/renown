@@ -118,7 +118,7 @@ function body(known: BoardsKnown): string {
 			`Enlist for ${DEFAULT_SEASON_PARTS.season}`,
 			"/enlist",
 			// No server status here: this file is static and would go stale.
-			"Sign in with Steam to hold your place, bank XP and call up your squad."
+			"Sign in with Steam to hold your place, earn XP and call up your squad."
 		),
 		link(
 			SEASON_UPDATE_TITLE,

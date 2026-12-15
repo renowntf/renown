@@ -8,7 +8,6 @@ import {
 	DEFAULT_PROFILE,
 	DEFAULT_PROGRESSION,
 	DEFAULT_STATS,
-	effectiveTunables,
 	getPortalSnapshot,
 	withoutContractProgress,
 } from "@renown/game-data";
@@ -24,9 +23,9 @@ import {
 	type StoredSpellLoadout,
 } from "./domain";
 import { readLeaderboardEntries, seasonBoardNumber } from "./leaderboard-store";
-import { readPendingXp } from "./pending-xp";
+import { readOwnProgress, xpSeason } from "./own-progress";
 import { playIsOpen, withoutConnectAddress } from "./play-gate";
-import { findLatestServerProgress, readRecentRuns } from "./progress-reads";
+import { readRecentRuns } from "./progress-reads";
 import { Database } from "./services/database";
 import { withSeasonHolidayContracts } from "./smissmas-store";
 import { findSteamIdForUser } from "./steam-account";
@@ -93,10 +92,12 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 ) {
 	const database = yield* Database;
 	const steamId = yield* findSteamIdForUser(userId);
-	const [latest, stored, loadout, pendingXp] = yield* Effect.all(
+	const nowMs = yield* Clock.currentTimeMillis;
+	const config = yield* readRenownConfig;
+	const [latest, stored, loadout] = yield* Effect.all(
 		[
 			steamId
-				? findLatestServerProgress(steamId).pipe(
+				? readOwnProgress(steamId, config, nowMs).pipe(
 						Effect.orElseSucceed(() => undefined)
 					)
 				: Effect.succeed(undefined),
@@ -116,20 +117,14 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 						)
 						.pipe(Effect.orElseSucceed(() => null))
 				: Effect.succeed(null),
-			readPendingXp(steamId),
 		],
 		{ concurrency: "unbounded" }
 	);
-	const nowMs = yield* Clock.currentTimeMillis;
 	const profile = profileFromProgress(latest, userName, DEFAULT_PROFILE, nowMs);
-	const config = yield* readRenownConfig;
 	const season = seasonInForce(config, new Date(nowMs));
-	// With Admin's season reset of XP off, the merc's last season still counts.
+	// With Admin's season reset of XP off, every season's XP counts.
 	const countedSeason =
-		effectiveTunables(config).seasons.resetXp ||
-		typeof latest?.seasonNumber !== "number"
-			? season.number
-			: latest.seasonNumber;
+		xpSeason(config, new Date(nowMs)) ?? latest?.seasonNumber ?? season.number;
 	const personal: PortalPersonal = {
 		defaultStats: latest ? playerStatsFromProgress(latest) : DEFAULT_STATS,
 		profile: {
@@ -147,16 +142,9 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 					: profile.spellShards),
 			statDisplays: stored?.statDisplays ?? profile.statDisplays,
 		},
-		progression: {
-			...(latest
-				? playerProgressionFromProgress(
-						latest,
-						season.passLevels,
-						countedSeason
-					)
-				: DEFAULT_PROGRESSION),
-			pendingXp,
-		},
+		progression: latest
+			? playerProgressionFromProgress(latest, season.passLevels, countedSeason)
+			: DEFAULT_PROGRESSION,
 	};
 	return personal;
 });

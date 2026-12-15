@@ -3,6 +3,7 @@ import {
 	type CosmeticEarnRule,
 	type CosmeticItem,
 	cosmeticEarnRule,
+	getCasualProgression,
 	weaponRankKey,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -18,6 +19,7 @@ import { COLLECTOR_MILESTONES_COLLECTION } from "./collector-store";
 import type { StoredServerProgress } from "./domain";
 import { isBooster, isContributor } from "./github/account-links-store";
 import { isRecord, whole } from "./lib/stored-values";
+import { latestServerProgress } from "./progress-reads";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { readEarlyRewardsOf } from "./recruit-drive";
 import { WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
@@ -159,16 +161,32 @@ class EarnFacts {
 		);
 	}
 
-	async xp(key: string, seasonNumber?: number): Promise<number> {
+	/** Progress with the XP of every server added up (progress-reads.ts). */
+	private total(): Promise<StoredServerProgress | undefined> {
+		return this.once("total", () =>
+			latestServerProgress(this.db, this.steamId)
+		);
+	}
+
+	async careerLevel(): Promise<number> {
+		const progress = await this.total();
+		return progress
+			? getCasualProgression(whole(progress.xp?.career)).level
+			: 0;
+	}
+
+	/** The level of one season, or the best of any. */
+	async seasonLevel(seasonNumber?: number): Promise<number> {
+		const total = await this.total();
 		return Math.max(
 			0,
-			...(await this.progress())
+			...[...(total ? [total] : []), ...(await this.progress())]
 				.filter(
 					(row) =>
 						seasonNumber === undefined ||
 						(row.seasonNumber ?? 0) === seasonNumber
 				)
-				.map((row) => whole(isRecord(row.xp) ? row.xp[key] : 0))
+				.map((row) => whole(row.xp?.seasonPassLevel))
 		);
 	}
 
@@ -229,11 +247,9 @@ async function ruleMet(
 		case "stat":
 			return (await facts.stat(rule.stat)) >= rule.count;
 		case "careerLevel":
-			return (await facts.xp("careerLevel")) >= rule.level;
+			return (await facts.careerLevel()) >= rule.level;
 		case "seasonLevel":
-			return (
-				(await facts.xp("seasonPassLevel", rule.seasonNumber)) >= rule.level
-			);
+			return (await facts.seasonLevel(rule.seasonNumber)) >= rule.level;
 		case "missionClear":
 			return facts.missionClear(rule.stars, rule.playlist);
 		case "playedSeason":

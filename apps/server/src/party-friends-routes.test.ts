@@ -121,7 +121,7 @@ describe("Steam friends", () => {
 			row("run-3", "server-a", second.steamId, 7),
 		]);
 		database.seed("renown_server_progress", [
-			// Newest report wins over an older one with more XP.
+			// The level counts the XP of every game server.
 			{
 				serverId: "server-a",
 				steamId: second.steamId,
@@ -147,7 +147,7 @@ describe("Steam friends", () => {
 		);
 		expect(byId.get(second.steamId)).toMatchObject({
 			lastPlayedAt: at(5).toISOString(),
-			level: getCasualProgression(4000).level,
+			level: getCasualProgression(94_000).level,
 			playedTogether: 2,
 		});
 		expect(byId.get(STRANGER_TO_RENOWN)).toMatchObject({

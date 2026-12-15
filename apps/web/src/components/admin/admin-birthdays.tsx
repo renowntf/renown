@@ -67,7 +67,7 @@ export function AdminBirthdays({ config, setConfig }: SectionProps) {
 			</div>
 			<p className="rn-lede">
 				Off stops the gift crate, cake and Birthday Boost. XP friends already
-				sent is still paid. The party sets tf_birthday on every server: party
+				sent still counts. The party sets tf_birthday on every server: party
 				hats, balloons and confetti.
 			</p>
 		</section>

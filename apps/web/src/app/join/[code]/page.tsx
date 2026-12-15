@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 	const sender = answer;
 	return pageMeta({
 		description: sender
-			? `${sender.name} called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to join their squad, bank XP and get them their recruiter credit.`
-			: "A friend called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to hold your place, bank XP and get them their recruiter credit.",
+			? `${sender.name} called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to join their squad, earn XP and get them their recruiter credit.`
+			: "A friend called you up for Renown, co-op Mann vs. Machine for TF2. Enlist with Steam to hold your place, earn XP and get them their recruiter credit.",
 		noIndex: true,
 		path: `/join/${encodeURIComponent(code)}`,
 		siteCard: false,

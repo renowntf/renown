@@ -1,4 +1,7 @@
-import { getCasualProgression, isCurrentSeasonProgress } from "@renown/game-data";
+import {
+	getCasualProgression,
+	isCurrentSeasonProgress,
+} from "@renown/game-data";
 import type { MercStanding } from "discord/source-mercs";
 import type { Db } from "mongodb";
 
@@ -76,7 +79,7 @@ export async function readStanding(
 			db.collection<StoredLevelEntry>(ENTRIES).findOne({ ...season, steamId }),
 			findAccountNameOfSteamId(db, steamId),
 			readCountries(db, [steamId]),
-			latestServerProgress(db, steamId).catch(() => undefined),
+			latestServerProgress(db, steamId, seasonNumber).catch(() => undefined),
 			readSummaries([steamId], Date.now()).catch(() => undefined),
 		]);
 	const boardName =

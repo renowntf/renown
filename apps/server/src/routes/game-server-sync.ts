@@ -30,6 +30,7 @@ import { Database } from "../services/database";
 import { syncCheckContracts } from "../smissmas-store";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
+import { noXpShare, readXpShare } from "../xp-share";
 import { CLOCK_SKEW_MS, type SyncContext } from "./game-server-shared";
 import { syncCalendarNews } from "./game-server-sync-news";
 import { recordSyncProgress } from "./game-server-sync-progress";
@@ -92,7 +93,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				// A plugin that sends none is taken to be in the season in force.
 				const currentSeasonNumber = seasonInForce(config, new Date(now)).number;
 				const seasonNumber = sync.seasonNumber ?? currentSeasonNumber;
-				const previousStats = yield* recordSyncProgress(
+				const { previousStats, total } = yield* recordSyncProgress(
 					sync,
 					seasonNumber,
 					currentSeasonNumber,
@@ -104,20 +105,23 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					previousStats,
 					seasonNumber,
 					sync,
+					total,
 					values: effectiveTunables(config),
 				};
 
 				const rewards = yield* strikeSyncRewards(context);
 				const database = yield* Database;
 				// The Australium bars this sync earns: cleared waves, finished
-				// contracts, a 5-star clear, every 10 season levels, banked
-				// extraction hauls (cosmetics-bars.ts), each once. A Master title
+				// contracts, a 5-star clear, every 10 season levels of all their
+				// XP, banked extraction hauls (cosmetics-bars.ts), each once. A Master title
 				// a mastery strike just gave is put on if no title is worn.
 				const { barsEarned, masteryWorn } = yield* database
 					.run(async (db) => {
 						const news = await cosmeticsSyncNews(
 							db,
-							sync,
+							total?.seasonNumber === seasonNumber
+								? { ...sync, xp: { ...sync.xp, ...total.xp } }
+								: sync,
 							withGameServerContracts(config.contracts),
 							seasonNumber,
 							new Date(now)
@@ -150,6 +154,17 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						softly(
 							"Renown could not share a merc's contract counts",
 							(): ReturnType<typeof contractShare> => []
+						)
+					);
+				// What the merc's other game servers hold, for the level this one
+				// shows (xp-share.ts).
+				const xpShare = yield* database
+					.run((db) =>
+						readXpShare(db, sync.steamId, sync.serverId, seasonNumber)
+					)
+					.pipe(
+						softly("Renown could not share a merc's XP", () =>
+							noXpShare(seasonNumber)
 						)
 					);
 				// After the run's row is written above: the robot heads of a run
@@ -211,6 +226,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 							config.tunables,
 							new Date(now)
 						),
+						// The merc's XP on their other game servers, to show one level.
+						xpShare,
 					},
 					202
 				);

@@ -5,11 +5,9 @@
 // level and prestige, stars this season, missions cleared and best wave,
 // with the way to Top Mercs. The same parts as the board's record
 // (portal/service-record.tsx), cut to the list's width (styles/
-// lobby-record.css). XP the website granted and no game server has paid
-// yet shows beside the XP bar as waiting. A guest sees the steps to start
-// one, a merc with no games the way to a first mission (with their season
-// level when XP waits for it), and nothing shows numbers before the record
-// has loaded.
+// lobby-record.css). A guest sees the steps to start one, a merc with no
+// games the way to a first mission (under their season level once they have
+// XP from the site), and nothing shows numbers before the record has loaded.
 
 import type { LevelsAnswer, PortalSnapshot } from "@renown/game-data";
 import Link from "next/link";
@@ -19,7 +17,7 @@ import { useWayIn } from "../board-gate";
 import { LEADERBOARDS_ROUTE } from "../portal/portal-routes";
 import { PrestigeStrip } from "../portal/prestige-strip";
 import { RecordGuest, RecordRank, RecordTally } from "../portal/service-record";
-import { hasServiceRecord } from "../portal/service-record-xp";
+import { hasPlayed, hasXp } from "../portal/service-record-xp";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { useLevels } from "../use-levels";
 
@@ -102,7 +100,7 @@ export function LobbyRecordPanel({
 		body = <RecordWait />;
 	} else if (!authenticated) {
 		body = <RecordGuest closed={closed} snapshot={snapshot} />;
-	} else if (hasServiceRecord(progress)) {
+	} else if (hasPlayed(progress)) {
 		body = (
 			<div className="lb-record__card">
 				<RecordRank progress={progress} />
@@ -112,9 +110,9 @@ export function LobbyRecordPanel({
 				) : null}
 			</div>
 		);
-	} else if (progress.pendingXp > 0) {
-		// No game yet, but website XP waits for the first one: the level it
-		// goes into, and the way to that game.
+	} else if (hasXp(progress)) {
+		// XP from the site and no game yet: their level, and the way to a
+		// first mission in place of a tally of zeros.
 		body = (
 			<div className="lb-record__card">
 				<RecordRank progress={progress} />

@@ -29,7 +29,7 @@ import { insertOnce } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
 
 // Punching the daily duty card (daily-duty-store.ts) and paying the punch:
-// the XP owed to the next sync, the day's Australium bars and the star
+// the XP, the day's Australium bars and the star
 // day's items.
 
 /** Gives a reward grant once per key. */
@@ -77,7 +77,7 @@ async function grantBarsOnce(
 	);
 }
 
-/** Pays a punch: the XP owed to the next sync, the bars and the items. */
+/** Pays a punch: the XP, the bars and the items. */
 async function payPunch(
 	db: Db,
 	steamId: string,

@@ -264,7 +264,7 @@ describe("Renown route invariants", () => {
 		expect(publicPortal.headers.get("cache-control")).toContain("public");
 	});
 
-	test("a quiet server's sync does not drop a merc's level on the boards (#15)", async () => {
+	test("the boards rank a merc by the XP of every server (#15, #133)", async () => {
 		const headers = { authorization: `Bearer ${syncToken}` };
 		const board = (scope: string) =>
 			database
@@ -292,9 +292,13 @@ describe("Renown route invariants", () => {
 			headers
 		);
 		expect(quiet.status).toBe(202);
-		expect(board("career")).toMatchObject({ value: busy.careerLevel });
+		expect(board("career")).toMatchObject({
+			// With the 100 XP of the daily duty card the first run punched.
+			value: syncXp(30_300).careerLevel,
+			xp: 30_300,
+		});
 		expect(board("season")).toMatchObject({ value: busy.seasonPassLevel });
-		// That server catching up does move the board.
+		// XP earned there later adds to the first server's.
 		const ahead = syncXp(40_000, 31_000);
 		await postJson(
 			"/api/renown/server-sync",
@@ -306,9 +310,9 @@ describe("Renown route invariants", () => {
 			headers
 		);
 		expect(board("career")).toMatchObject({
-			value: ahead.careerLevel,
-			xp: 40_000,
+			value: syncXp(70_100).careerLevel,
+			xp: 70_100,
 		});
-		expect(board("season")).toMatchObject({ xp: 31_000 });
+		expect(board("season")).toMatchObject({ xp: 61_100 });
 	});
 });

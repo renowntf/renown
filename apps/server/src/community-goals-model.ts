@@ -29,8 +29,8 @@ import { seasonInForce } from "./tunables-store";
 // - `renown_community_votes`: one vote per merc, goal and week, keyed
 //   goalId:week:steamId. A merc may change it while voting is open.
 // - `renown_community_rewards`: what each merc got from a goal, keyed
-//   goalId:steamId, written once. The XP goes to `renown_xp_grants` (the next
-//   game server sync pays it, as cake and daily duty) and Locker items to
+//   goalId:steamId, written once. The XP goes to `renown_xp_grants` (it counts
+//   at once, as cake and daily duty do) and Locker items to
 //   `renown_reward_grants`, both keyed so each is given once.
 // - `renown_community_settlements`: one per goal whose rewards are paid.
 //

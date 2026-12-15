@@ -1,0 +1,215 @@
+import {
+	afterAll,
+	beforeEach,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
+import { getCasualProgression } from "@renown/game-data";
+
+import {
+	database,
+	defaultPayload,
+	makePayload,
+	postJson,
+	request,
+	resetRouteInvariants,
+	setSession,
+	syncToken,
+	useRenownRoutes,
+} from "./renown-routes-harness";
+import { syncXp } from "./test-helpers/sync-payload";
+
+// XP earned on the site (daily duty, community goals, cake) counts in the
+// level at once, and only once: a game server takes it into its own count
+// later (#133). Example data only: the mercs, servers and XP are made up.
+
+useRenownRoutes();
+
+const STEAM_ID = defaultPayload.steamId;
+const OTHER_STEAM_ID = "76561198000000999";
+const PATHS = ["/api/renown/portal", "/api/renown/me"] as const;
+const START = Date.parse("2026-12-10T12:00:00.000Z");
+let clock = START;
+let sequence = 0;
+
+function tick(ms = 60_000) {
+	clock += ms;
+	setSystemTime(new Date(clock));
+}
+
+function grant(id: string, xp: number, steamId = STEAM_ID) {
+	return {
+		_id: id,
+		createdAt: new Date(clock),
+		label: id,
+		paidAt: null,
+		paidBy: null,
+		source: id.split(":")[0],
+		steamId,
+		xp,
+	};
+}
+
+interface Progression {
+	careerLevel: number;
+	careerXp: number;
+	seasonPassLevel: number;
+	seasonXp: number;
+}
+
+async function progression(path: string): Promise<Progression> {
+	const response = await request(path);
+	expect(response.status).toBe(200);
+	return ((await response.json()) as { progression: Progression }).progression;
+}
+
+/** Expects this XP on the portal and on /me. */
+async function expectXp(careerXp: number, seasonXp: number) {
+	for (const path of PATHS) {
+		const answer = await progression(path);
+		expect(answer.careerXp).toBe(careerXp);
+		expect(answer.seasonXp).toBe(seasonXp);
+	}
+}
+
+interface SyncAnswer {
+	birthday: { grants: { xp: number }[] };
+	xpShare: {
+		careerXp: number;
+		classXp: Record<string, number>;
+		seasonXp: number;
+	};
+}
+
+/** One sync of the merc with what this server has counted itself. */
+async function sync(
+	career: number,
+	season: number,
+	serverId = "teufort-01",
+	classXp?: Record<string, number>
+): Promise<SyncAnswer> {
+	tick();
+	sequence += 1;
+	const response = await postJson(
+		"/api/renown/server-sync",
+		{
+			...makePayload({
+				sequence,
+				serverId,
+				xp: syncXp(career, season),
+			}),
+			...(classXp ? { classXp } : {}),
+		},
+		{ authorization: `Bearer ${syncToken}` }
+	);
+	expect(response.status).toBe(202);
+	return (await response.json()) as SyncAnswer;
+}
+
+describe("XP from the site in the level (#133)", () => {
+	beforeEach(() => {
+		clock = START;
+		sequence = 0;
+		resetRouteInvariants();
+		setSystemTime(new Date(clock));
+		database.seed("account", [
+			{ accountId: STEAM_ID, providerId: "steam", userId: "merc-1" },
+		]);
+		setSession({ user: { id: "merc-1", name: "Example merc" } });
+	});
+
+	afterAll(() => {
+		setSystemTime();
+	});
+
+	test("counts at once for a merc who never played, and only their own", async () => {
+		database.seed("renown_xp_grants", [
+			grant("daily-duty:1", 1000),
+			grant("community-goal:1", 800),
+			grant("daily-duty:other", 900, OTHER_STEAM_ID),
+		]);
+		await expectXp(1800, 1800);
+		const { careerLevel, seasonPassLevel } = await progression(PATHS[0]);
+		expect(careerLevel).toBe(getCasualProgression(1800).level);
+		expect(seasonPassLevel).toBe(getCasualProgression(1800).level);
+	});
+
+	test("is not doubled or lost while a game server takes it", async () => {
+		await sync(3000, 2000);
+		database.seed("renown_xp_grants", [grant("daily-duty:1", 100)]);
+		await expectXp(3100, 2100);
+		// The server takes the grant with this answer; its report had none of it.
+		const answer = await sync(3000, 2000);
+		expect(answer.birthday.grants.map(({ xp }) => xp)).toEqual([100]);
+		await expectXp(3100, 2100);
+		// A report of another server says nothing about it.
+		await sync(50, 50, "expeditions-01");
+		await expectXp(3150, 2150);
+		// From here the first server's own count holds it.
+		expect((await sync(3100, 2100)).birthday.grants).toEqual([]);
+		await expectXp(3150, 2150);
+	});
+
+	test("every sync answer says what the other servers hold, never its own", async () => {
+		const first = await sync(3000, 2000, "teufort-01", { medic: 500 });
+		expect(first.xpShare).toMatchObject({
+			careerXp: 0,
+			classXp: {},
+			seasonXp: 0,
+		});
+		const second = await sync(200, 100, "expeditions-01", { medic: 40 });
+		expect(second.xpShare).toMatchObject({
+			careerXp: 3000,
+			classXp: { medic: 500 },
+			seasonXp: 2000,
+		});
+		const third = await sync(3000, 2000, "teufort-01", { medic: 500 });
+		expect(third.xpShare).toMatchObject({
+			careerXp: 200,
+			classXp: { medic: 40 },
+			seasonXp: 100,
+		});
+	});
+
+	test("the level boards show the level the profile shows", async () => {
+		await sync(3000, 2000);
+		database.seed("renown_xp_grants", [grant("community-goal:1", 20_000)]);
+		for (const [scope, xp] of [
+			["career", 23_000],
+			["season", 22_000],
+		] as const) {
+			const response = await request(`/api/renown/leaderboards?scope=${scope}`);
+			const { entries } = (await response.json()) as {
+				entries: { rank: number; value: number }[];
+			};
+			expect(entries).toHaveLength(1);
+			expect(entries[0]).toMatchObject({
+				rank: 1,
+				value: getCasualProgression(xp).level,
+			});
+		}
+	});
+
+	test("the recruitment drive counts from the first visit, once", async () => {
+		database.seed("renown_enlistments", [
+			{
+				_id: "merc-1",
+				enlistedAt: new Date("2026-11-20T12:00:00.000Z"),
+				number: 1,
+				userId: "merc-1",
+			},
+		]);
+		const first = await progression(PATHS[0]);
+		expect(first.careerXp).toBeGreaterThan(0);
+		await expectXp(first.careerXp, first.careerXp);
+		expect(database.documents("renown_recruit_payouts")).toHaveLength(1);
+	});
+
+	test("a visitor has none", async () => {
+		database.seed("renown_xp_grants", [grant("daily-duty:1", 100)]);
+		setSession(null);
+		expect((await progression(PATHS[0])).careerXp).toBe(0);
+	});
+});

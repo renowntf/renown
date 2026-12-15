@@ -65,7 +65,7 @@ export const EMAIL_TEMPLATES = {
 	}),
 	enlisted: entry({
 		description:
-			"Welcome to the list: recruit number, call-up link, ways to bank XP before day one.",
+			"Welcome to the list: recruit number, call-up link, ways to earn XP before day one.",
 		id: "enlisted",
 		kind: "transactional",
 		preference: "account",
@@ -96,7 +96,7 @@ export const EMAIL_TEMPLATES = {
 		render: receipt,
 	}),
 	"referral-credit": entry({
-		description: "A friend answered your call-up: XP banked, next milestone.",
+		description: "A friend answered your call-up: XP earned, next milestone.",
 		id: "referral-credit",
 		kind: "transactional",
 		preference: "recruitment",

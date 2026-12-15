@@ -142,12 +142,12 @@ tokens, XP, or MvM upgrades.
 
 ## Recruitment drive
 
-Before the servers open (`RENOWN_PLAY=closed`), enlisted mercs bank XP on the recruitment board at `/enlist`. The rules and amounts are in `packages/game-data/src/recruitment.ts`, shared with the site.
+Before the servers open (`RENOWN_PLAY=closed`), enlisted mercs earn XP on the recruitment board at `/enlist`. It counts in their season and career level from opening day. The rules and amounts are in `packages/game-data/src/recruitment.ts`, shared with the site.
 
 - `GET /api/renown/enlistment/drive` answers the signed-in merc's drive: check-ins (streak, best, total, today), orders done, and their call-up code with friend counts. It is 404 for an account that has not enlisted.
 - `POST /api/renown/enlistment/drive` with `{ "action": "check-in" }` reports for duty, once per UTC day; a missed day breaks the streak and the best streak is kept. `"call-up"` and `"season-update"` mark the two orders only the site can see. Enlisting, Steam, region and the opening notice are read from the enlistment itself and cannot be claimed.
 - Each enlisted merc gets a random 8-character call-up code. A first-time enlist that sends `referredBy` with a friend's code credits that friend once; it counts again in the Steam count once the new recruit links Steam. An account already on the list, an unknown code and the merc's own code credit nobody.
-- On opening day (`RENOWN_PLAY=open`) the drive stops taking reports. The first game server sync of the merc's Steam account freezes the drive, keeps it in `renown_recruit_payouts`, and answers it once as `recruitDrive` (XP and the early rewards earned); the game server pays the XP and names the rewards in chat. The drive answer also lists `earlyRewards` (ids: live before opening day, frozen at the payout) and `payout` (when it was paid and how much XP). `GET /api/renown/early-rewards/player/{steamId}` lists any merc's early rewards for public profiles.
+- On opening day (`RENOWN_PLAY=open`) the drive stops taking reports. The merc's next portal visit or game server sync freezes the drive in `renown_recruit_payouts`, and its XP counts in their level from then. The first game server sync of their Steam account answers it once as `recruitDrive` (XP and the early rewards earned); that server adds the XP to its own count and names the rewards in chat. The drive answer also lists `earlyRewards` (ids: live before opening day, frozen at the payout) and `payout` (when it was paid and how much XP). `GET /api/renown/early-rewards/player/{steamId}` lists any merc's early rewards for public profiles.
 
 ## Profile showcase
 

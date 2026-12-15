@@ -22,7 +22,8 @@ export interface StoredRecruitDrive {
 	updatedAt: Date;
 }
 
-/** One merc's banked drive, paid to a game server once. */
+/** One merc's finished drive: its XP counts at once, and a game server takes
+ * it into its own count once. */
 export interface StoredRecruitPayout {
 	/** The account ID. */
 	_id: string;

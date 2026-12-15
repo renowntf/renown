@@ -368,14 +368,14 @@ describe("Recruitment drive", () => {
 		as(cy);
 		await enlist({ referredBy: code });
 		as(ada);
-		const banked = recruitXp(await drive());
+		const earned = recruitXp(await drive());
 		testEnv.RENOWN_PLAY = "open";
 		expect(
 			(await post("/api/renown/enlistment/drive", { action: "check-in" }))
 				.status
 		).toBe(409);
 		const paid = (await sync(ada.steamId)) as { rewards: string[]; xp: number };
-		expect(paid.xp).toBe(banked);
+		expect(paid.xp).toBe(earned);
 		expect(paid.rewards).toContain("Founding Merc");
 		expect(paid.rewards).toContain("Recruiter");
 		expect(await sync(ada.steamId)).toBeNull();

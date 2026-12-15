@@ -317,7 +317,7 @@ export default function EnlistPage() {
 					<aside className="dr-teaser">
 						<b>Recruitment drive</b>
 						<span>
-							Enlisted mercs bank XP: report for duty each day, bring friends in
+							Enlisted mercs earn XP: report for duty each day, bring friends in
 							with your call-up link, and earn the Early Bird badge and the
 							Squad Leader title.
 						</span>

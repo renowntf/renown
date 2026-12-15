@@ -160,7 +160,7 @@ describe("Levels", () => {
 		).toBe(true);
 	});
 
-	test("a new sync keeps class XP and seconds, the best of each across servers", async () => {
+	test("a new sync keeps class XP and seconds, added up across servers", async () => {
 		await sync({
 			classSeconds: { pyro: 600, spy: 30 },
 			classXp: { pyro: 4000 },
@@ -186,7 +186,7 @@ describe("Levels", () => {
 		});
 		const levels = await publicLevels();
 		const pyro = levels.classes.find((entry) => entry.classId === "pyro");
-		expect(pyro).toMatchObject({ level: 5, seconds: 600, totalXp: 4000 });
+		expect(pyro).toMatchObject({ level: 7, seconds: 900, totalXp: 6000 });
 		expect(
 			levels.classes.find((entry) => entry.classId === "medic")
 		).toMatchObject({
@@ -353,9 +353,17 @@ describe("Levels", () => {
 		expect(first[3]).toMatchObject({ shards: 50, title: "Veteran Pyro" });
 		expect(first[4]).toMatchObject({ bars: 3, kind: "weapon", shards: 0 });
 
-		// The same sync again, from this or another server, pays nothing.
+		// The same sync again pays nothing, nor does one from another server
+		// that adds too little for a next milestone.
 		expect(await sync(fields)).toEqual([]);
-		expect(await sync({ ...fields, serverId: "expeditions-01" })).toEqual([]);
+		expect(
+			await sync({
+				classXp: { pyro: 10 },
+				seasonOvertimeXp: 10,
+				serverId: "expeditions-01",
+				xp: syncXp(10, 10),
+			})
+		).toEqual([]);
 
 		const rows = grants();
 		const byId = new Map(rows.map((row) => [row._id, row]));

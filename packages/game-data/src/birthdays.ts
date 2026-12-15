@@ -433,8 +433,8 @@ export const TF_BIRTHDAY_GIFTS: readonly BirthdayGift[] = [
 
 /** The Admin page's birthday settings (config `birthdays`). */
 export interface BirthdayConfig {
-	/** Off: no birthday routes, crates, cake or boost. XP already owed is
-	 *  still paid. */
+	/** Off: no birthday routes, crates, cake or boost. XP already earned
+	 *  still counts. */
 	enabled: boolean;
 	/** Team Fortress's party: "auto" by the date (23 to 25 August, UTC),
 	 *  "on" now, "off" never. */

@@ -25,13 +25,13 @@ import type { EmailContext, RenderedEmail } from "../types";
 export interface ReferralCreditData {
 	/** The friend's name as shown on Renown. */
 	friendName: string;
-	/** XP banked for this friend: 500 for enlisting, +250 when they link Steam. */
-	xpBanked: number;
+	/** XP earned for this friend: 500 for enlisting, +250 when they link Steam. */
+	xpEarned: number;
 	/** What earned it: they enlisted, or they also linked Steam. */
 	reason: "enlisted" | "steam";
 	/** Friends called up so far, this one included. */
 	totalFriends: number;
-	/** Total XP banked from the drive so far. */
+	/** Total XP earned from the drive so far. */
 	totalXp: number;
 	/** A milestone this friend just reached, if any: "The Recruiter badge". */
 	milestoneReached?: string | null;
@@ -58,9 +58,9 @@ export function referralCredit(
 			kicker: "Call-up answered",
 			sub: [
 				{ b: data.friendName },
-				` ${what}. Good recruiting, ${name}. The XP is already in the bank.`,
+				` ${what}. Good recruiting, ${name}. The XP already counts in your level.`,
 			],
-			title: `+${num(data.xpBanked)} XP banked`,
+			title: `+${num(data.xpEarned)} XP earned`,
 		}),
 		sheet(
 			parts([
@@ -69,7 +69,7 @@ export function referralCredit(
 						{
 							color: GAME_GOLD,
 							label: "This friend",
-							value: `+${num(data.xpBanked)}`,
+							value: `+${num(data.xpEarned)}`,
 						},
 						{ label: "Friends called up", value: num(data.totalFriends) },
 						{ color: GAME_GOLD, label: "Drive XP", value: num(data.totalXp) },
@@ -118,7 +118,7 @@ export function referralCredit(
 			preheader: `${data.friendName} ${what}. ${num(data.totalFriends)} friends called up so far.`,
 			reason:
 				"You got this because a friend used your call-up link and you allow recruitment emails.",
-			subject: `${data.friendName} answered your call-up: +${num(data.xpBanked)} XP`,
+			subject: `${data.friendName} answered your call-up: +${num(data.xpEarned)} XP`,
 			tag: "Recruitment",
 		},
 		ctx

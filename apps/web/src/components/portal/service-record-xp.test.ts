@@ -7,7 +7,8 @@ import {
 } from "@renown/game-data";
 
 import {
-	hasServiceRecord,
+	hasPlayed,
+	hasXp,
 	seasonXpLine,
 	seasonXpText,
 } from "./service-record-xp";
@@ -83,23 +84,29 @@ describe("XP to the next season level", () => {
 	});
 });
 
-describe("a merc with a record", () => {
-	test("a new account has none", () => {
-		expect(hasServiceRecord(DEFAULT_PROGRESSION)).toBe(false);
+describe("what a merc has to show", () => {
+	test("a new account has not played and has no XP", () => {
+		expect(hasPlayed(DEFAULT_PROGRESSION)).toBe(false);
+		expect(hasXp(DEFAULT_PROGRESSION)).toBe(false);
 	});
 
-	test("one wave reached, one mission or any XP makes one", () => {
-		expect(hasServiceRecord({ ...DEFAULT_PROGRESSION, bestWave: 1 })).toBe(
-			true
-		);
-		expect(
-			hasServiceRecord({ ...DEFAULT_PROGRESSION, missionsCompleted: 1 })
-		).toBe(true);
-		expect(hasServiceRecord({ ...DEFAULT_PROGRESSION, seasonXp: 5 })).toBe(
-			true
-		);
-		expect(hasServiceRecord({ ...DEFAULT_PROGRESSION, careerXp: 5 })).toBe(
-			true
-		);
+	test("a mission, a wave or time in a run counts as played", () => {
+		for (const stat of [
+			"bestWave",
+			"missionsCompleted",
+			"timePlayedSeconds",
+		] as const) {
+			expect(hasPlayed({ ...DEFAULT_PROGRESSION, [stat]: 1 })).toBe(true);
+		}
+	});
+
+	test("XP from the site is XP, not a game played", () => {
+		const progress = { ...DEFAULT_PROGRESSION, careerXp: 5, seasonXp: 5 };
+		expect(hasXp(progress)).toBe(true);
+		expect(hasPlayed(progress)).toBe(false);
+	});
+
+	test("career XP alone is enough when a new season has just started", () => {
+		expect(hasXp({ ...DEFAULT_PROGRESSION, careerXp: 5 })).toBe(true);
 	});
 });

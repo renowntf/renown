@@ -1,3 +1,9 @@
+import {
+	casualXpRequiredForLevel,
+	DEFAULT_PROGRESSION,
+	getCasualProgression,
+	MAX_PASS_LEVELS,
+} from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
@@ -8,12 +14,16 @@ import {
 } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { Database } from "./services/database";
+import { readSiteXp } from "./site-xp";
 import { withSteamNames } from "./steam-names";
 
 // What game servers reported: a player's progress snapshots and the matches.
 
 /** How many of a merc's per-server rows one read looks at. */
 const SERVER_ROWS_MAX = 64;
+
+/** Season XP stops at level 100; more of it is overtime (levels-store.ts). */
+const SEASON_XP_MAX = casualXpRequiredForLevel(MAX_PASS_LEVELS);
 
 /** A row's season number; a missing or odd one means Season 0. */
 function rowSeason(row: StoredServerProgress): number {
@@ -29,70 +39,114 @@ function rowXp(row: StoredServerProgress, key: string): number {
 		: 0;
 }
 
+/** How a merc's rows are added up. */
+export interface XpCount {
+	/**
+	 * The season in force, or null when seasons keep their XP (Admin's
+	 * seasons.resetXp off) and every row's season XP counts. Left out, the
+	 * newest season a server reports counts, without the site's XP in it.
+	 */
+	seasonNumber?: number | null;
+	/** XP from the site that no server's report holds yet (site-xp.ts). */
+	siteXp?: number;
+}
+
 /**
- * One progress snapshot from all of a merc's per-server rows, newest first.
- * Each game server keeps its own row, so the newest row alone could be a
- * server the merc barely played on, and the header, service record and pass
- * would each show a different level (#58). So, like the pass
- * (season-pass-store.ts readSeasonXp):
+ * One progress snapshot from all of a merc's per-server rows, newest first,
+ * with one level from all their XP (#133). Every game server keeps its own
+ * count of what the merc earned there, so:
  *
- * - career XP is the highest any server reports;
- * - season XP and pass level are the highest among rows of the newest season
- *   any server reports, and that season is the snapshot's season;
+ * - career XP is the sum of every server's, plus the site's;
+ * - season XP is the same sum over the rows of the season that counts, up to
+ *   level 100, and the pass level comes from it;
  * - everything else (stats, inventory, contracts, map) is the newest row's.
+ *
+ * A merc with XP from the site only gets a snapshot with just that XP: no
+ * server, map or sync time.
  */
 export function mergeServerProgress(
-	rows: readonly StoredServerProgress[]
+	rows: readonly StoredServerProgress[],
+	{ seasonNumber, siteXp = 0 }: XpCount = {},
+	steamId = rows[0]?.steamId ?? ""
 ): StoredServerProgress | undefined {
 	const latest = rows[0];
-	if (!latest) {
+	if (!latest && siteXp <= 0) {
 		return;
 	}
-	const season = Math.max(...rows.map(rowSeason));
-	let career = 0;
-	let seasonXp = 0;
-	let passLevel = 0;
+	const siteSeason = siteXp > 0 ? (seasonNumber ?? 0) : 0;
+	const season = Math.max(siteSeason, ...rows.map(rowSeason));
+	let career = siteXp;
+	let seasonXp = seasonNumber === undefined ? 0 : siteXp;
 	for (const row of rows) {
-		career = Math.max(career, rowXp(row, "career"));
-		if (rowSeason(row) === season) {
-			seasonXp = Math.max(seasonXp, rowXp(row, "season"));
-			passLevel = Math.max(passLevel, rowXp(row, "seasonPassLevel"));
+		career += rowXp(row, "career");
+		if (seasonNumber === null || rowSeason(row) === season) {
+			seasonXp += rowXp(row, "season");
 		}
 	}
+	seasonXp = Math.min(seasonXp, SEASON_XP_MAX);
 	return {
-		...latest,
+		...(latest ?? { steamId }),
 		seasonNumber: season,
 		xp: {
-			...latest.xp,
+			...(latest?.xp ?? {
+				weeklyBoostBank: DEFAULT_PROGRESSION.weeklyBoostXpBank,
+			}),
 			career,
 			season: seasonXp,
-			seasonPassLevel: passLevel,
+			seasonPassLevel: getCasualProgression(seasonXp).level,
 		},
 	};
 }
 
+/** `latestServerProgress` of many mercs at once, by Steam ID. */
+export async function latestProgressOf(
+	db: Db,
+	steamIds: readonly string[],
+	seasonNumber?: number | null
+): Promise<Map<string, StoredServerProgress>> {
+	const merged = new Map<string, StoredServerProgress>();
+	if (steamIds.length === 0) {
+		return merged;
+	}
+	const rows = await db
+		.collection<StoredServerProgress>("renown_server_progress")
+		.find({ steamId: { $in: [...steamIds] } })
+		.sort({ syncedAt: -1 })
+		.limit(SERVER_ROWS_MAX * steamIds.length)
+		.toArray();
+	const siteXp = await readSiteXp(db, steamIds, rows);
+	for (const steamId of steamIds) {
+		const progress = mergeServerProgress(
+			rows.filter((row) => row.steamId === steamId),
+			{ seasonNumber, siteXp: siteXp.get(steamId) },
+			steamId
+		);
+		if (progress) {
+			merged.set(steamId, progress);
+		}
+	}
+	return merged;
+}
+
 /**
- * A player's progress across every game server they synced from: the newest
- * row, with the levels and XP merged (mergeServerProgress).
+ * A merc's progress across every game server they synced from and the site:
+ * the newest row, with the XP added up (mergeServerProgress).
  */
 export async function latestServerProgress(
 	db: Db,
-	steamId: string
+	steamId: string,
+	seasonNumber?: number | null
 ): Promise<StoredServerProgress | undefined> {
-	const rows = await db
-		.collection<StoredServerProgress>("renown_server_progress")
-		.find({ steamId })
-		.sort({ syncedAt: -1 })
-		.limit(SERVER_ROWS_MAX)
-		.toArray();
-	return mergeServerProgress(rows);
+	return (await latestProgressOf(db, [steamId], seasonNumber)).get(steamId);
 }
 
 /** `latestServerProgress` as an Effect for handlers. */
 export const findLatestServerProgress = Effect.fn("findLatestServerProgress")(
-	function* (steamId: string) {
+	function* (steamId: string, seasonNumber?: number | null) {
 		const database = yield* Database;
-		return yield* database.run((db) => latestServerProgress(db, steamId));
+		return yield* database.run((db) =>
+			latestServerProgress(db, steamId, seasonNumber)
+		);
 	}
 );
 

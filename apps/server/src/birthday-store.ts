@@ -56,9 +56,10 @@ export {
 //   how many crates were opened and this year's boost.
 // - `renown_birthday_cake` keeps one slice per friend and birthday, keyed
 //   to:year:from, so a friend can send one slice a birthday.
-// - `renown_xp_grants` is XP the API owes a merc: cake slices, the giver's
-//   thanks, a whole cake. The first game server that syncs the merc claims
-//   each grant once and pays it (see routes/game-server.ts).
+// - `renown_xp_grants` is XP a merc earned on the site: cake slices, the
+//   giver's thanks, a whole cake. It counts in their level at once
+//   (site-xp.ts); the first game server that syncs the merc takes each grant
+//   once into its own count.
 // - `renown_reward_grants` is what the merc now owns from a gift: a keepsake
 //   (once, keyed steamId:itemId) or Australium bars (keyed by its source and
 //   year). The cosmetics locker and the bar balance read it.
@@ -134,7 +135,7 @@ export async function birthdaySyncNews(
 	settings: BirthdaySettings,
 	now: Date
 ): Promise<BirthdaySyncNews> {
-	// Grants already owed are paid even with birthdays switched off: the merc
+	// Grants already given go out even with birthdays switched off: the merc
 	// earned them.
 	const grants = await claimXpGrants(db, merc, now);
 	if (!settings.enabled) {

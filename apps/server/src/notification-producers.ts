@@ -320,7 +320,7 @@ export async function notifySyncNews(
 			db,
 			steamId,
 			{
-				body: `New item acquired: ${rewards.join(", ")}. Your recruitment drive paid out.`,
+				body: `New item acquired: ${rewards.join(", ")}. They come from your recruitment drive.`,
 				dedupeKey: "recruit_drive_payout",
 				kind: "item_received",
 				link: LOADOUT_LINK,

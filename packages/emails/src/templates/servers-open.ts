@@ -24,8 +24,8 @@ export interface ServersOpenData {
 	playPath?: string;
 	/** Regions with servers up now: ["Europe", "North America East"]. */
 	regions?: readonly string[];
-	/** XP they banked before opening day, now paid in. */
-	bankedXp?: number | null;
+	/** XP they earned before opening day. */
+	earnedXp?: number | null;
 	/** The season level that XP bought them. */
 	startingLevel?: number | null;
 	/** Early rewards waiting in their locker, by label. */
@@ -39,15 +39,15 @@ export function serversOpen(
 ): RenderedEmail {
 	const name = recipient(ctx);
 	const play = link(ctx, data.playPath ?? "/play");
-	const banked = data.bankedXp ?? 0;
+	const earned = data.earnedXp ?? 0;
 	const regions = data.regions ?? [];
 	const rewards = data.earlyRewards ?? [];
 
 	const sheetParts = parts([
-		banked > 0
+		earned > 0
 			? stats(
 					[
-						{ color: GAME_GOLD, label: "XP paid in", value: num(banked) },
+						{ color: GAME_GOLD, label: "XP earned", value: num(earned) },
 						{
 							color: GAME_GOLD,
 							label: "You start at",
@@ -90,8 +90,8 @@ export function serversOpen(
 		{
 			body,
 			preheader:
-				banked > 0
-					? `${data.seasonName} is live. Your ${num(banked)} banked XP is paid in.`
+				earned > 0
+					? `${data.seasonName} is live. You start with ${num(earned)} XP.`
 					: `${data.seasonName} is live. The first wave is rolling out.`,
 			reason:
 				"You got this because you asked to be told when the Renown servers open. This notice is sent once.",

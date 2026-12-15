@@ -2,7 +2,7 @@
 
 // The birthday cake your friends fill one slice each. A slice arrives as a
 // gift-wrapped parcel in the paper its sender picked; unwrapping it puts the
-// slice on the cake. The XP of a slice is owed when it is sent, so a parcel
+// slice on the cake. The XP of a slice counts when it is sent, so a parcel
 // left closed costs nothing.
 
 import type { BirthdayStatus, CakeSlice } from "@renown/game-data";

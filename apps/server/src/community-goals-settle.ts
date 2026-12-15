@@ -46,7 +46,7 @@ const XP_GRANT_MAX = 1000;
 /** Settlement is looked for at most this often by one API process. */
 const SETTLE_EVERY_MS = 60_000;
 
-/** XP owed through the grant path, in grants the plugin pays whole. */
+/** XP through the grant path, in grants the plugin takes whole. */
 async function owe(
 	db: Db,
 	goal: CommunityGoalDefinition,

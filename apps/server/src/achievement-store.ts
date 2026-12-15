@@ -33,6 +33,7 @@ import {
 } from "./domain";
 import { announceOnce, insertOnce } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
+import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
 import { Database } from "./services/database";
 
@@ -42,8 +43,8 @@ import { Database } from "./services/database";
 //
 // The numbers are the ones game servers already report:
 // - career stats, career level and spell tokens from `renown_server_progress`.
-//   A merc with rows from several game servers gets the highest of each, so a
-//   number is never counted twice.
+//   A merc with rows from several game servers gets the highest of each stat;
+//   the career level comes from all their XP (progress-reads.ts).
 // - missions cleared from the completed runs in `renown_run_sessions` and
 //   from completed mission-clear contracts.
 // - season medals from completed season contracts.
@@ -136,7 +137,7 @@ export async function readAchievementNumbers(
 	steamId: string,
 	rules: AchievementContractRules
 ): Promise<AchievementNumbers> {
-	const [rows, clearedRuns, robotDocs] = await Promise.all([
+	const [rows, clearedRuns, robotDocs, progress] = await Promise.all([
 		db
 			.collection<StoredServerProgress>("renown_server_progress")
 			.find({ steamId })
@@ -146,8 +147,9 @@ export async function readAchievementNumbers(
 			.collection("renown_run_sessions")
 			.distinct("missionId", { completed: true, steamId }),
 		db.collection(ROBOT_LOG).find({ steamId }).limit(ROBOT_LIMIT).toArray(),
+		latestServerProgress(db, steamId),
 	]);
-	if (rows.length === 0 && clearedRuns.length === 0 && robotDocs.length === 0) {
+	if (!progress && clearedRuns.length === 0 && robotDocs.length === 0) {
 		return EMPTY_ACHIEVEMENT_NUMBERS;
 	}
 	const logged = robotDocs.flatMap((doc): LoggedRobot[] =>
@@ -159,7 +161,10 @@ export async function readAchievementNumbers(
 	const stats: Partial<Record<StatKey, number>> = {};
 	const spells = new Set<string>();
 	const completed = new Set<string>();
-	let careerLevel = 0;
+	// One level from all their XP (progress-reads.ts), 0 before any.
+	const careerLevel = progress
+		? getCasualProgression(nonNegativeNumber(progress.xp?.career)).level
+		: 0;
 	for (const row of rows) {
 		for (const key of SERVER_STAT_KEYS) {
 			stats[key] = Math.max(
@@ -167,10 +172,6 @@ export async function readAchievementNumbers(
 				Math.floor(nonNegativeNumber(row.stats?.[key]))
 			);
 		}
-		careerLevel = Math.max(
-			careerLevel,
-			getCasualProgression(nonNegativeNumber(row.xp?.career)).level
-		);
 		for (const spell of inventoryFromProgress(row).spellTokens) {
 			spells.add(spell);
 		}

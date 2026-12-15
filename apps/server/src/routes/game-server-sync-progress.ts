@@ -1,11 +1,17 @@
-import { gauntletRunDepth, isObjectivePlaylistId } from "@renown/game-data";
+import {
+	gauntletRunDepth,
+	getCasualProgression,
+	isObjectivePlaylistId,
+} from "@renown/game-data";
 import { Effect } from "effect";
 
 import { noteMercRegistered } from "../auto-register";
 import { refreshSteamCountries } from "../country-store";
+import { nonNegativeNumber } from "../domain";
 import { orUnavailable, refuse } from "../http";
 import { isDuplicateKey } from "../lib/mongo-once";
 import { recordPlayedClass } from "../player-class";
+import { latestServerProgress } from "../progress-reads";
 import {
 	mercCompletedRun,
 	mercHoldsWaveRecord,
@@ -36,26 +42,6 @@ export function syncDisplayName(steamId: string): string {
 /** Writes and reads one merc's leaderboard rows. */
 function leaderboardRows(steamId: string, displayName: string) {
 	return {
-		/**
-		 * Whether this sync's XP is at least what the server behind the merc's
-		 * level board row reported (in the same season, for the season board).
-		 * A row from before rows kept their XP, or from another season, is
-		 * always replaced.
-		 */
-		aheadOf: (filter: BoardFilter, xp: number, seasonNumber?: number) =>
-			Effect.gen(function* () {
-				const entry = yield* (yield* Database).run((db) =>
-					db
-						.collection("renown_leaderboard_entries")
-						.findOne(
-							{ ...filter, steamId },
-							{ projection: { seasonNumber: 1, xp: 1 } }
-						)
-				);
-				const sameSeason =
-					seasonNumber === undefined || entry?.seasonNumber === seasonNumber;
-				return !(sameSeason && typeof entry?.xp === "number" && entry.xp > xp);
-			}),
 		/** The value this merc already holds on one leaderboard. */
 		ranked: (filter: BoardFilter) =>
 			Effect.gen(function* () {
@@ -230,8 +216,9 @@ function recordMercKit(sync: RenownSyncPayload, syncedAt: Date, now: number) {
 
 /**
  * Keeps the sync's progress, boards, kit and run. Refuses a stale snapshot
- * (409) and answers what this server reported before, for community goals
- * and daily orders to count only what is new.
+ * (409). Answers what this server reported before, for community goals and
+ * daily orders to count only what is new, and the merc's progress with all
+ * their XP added up.
  */
 export function recordSyncProgress(
 	sync: RenownSyncPayload,
@@ -243,7 +230,7 @@ export function recordSyncProgress(
 		const database = yield* Database;
 		const displayName = syncDisplayName(sync.steamId);
 		const syncedAt = new Date(sync.syncedAt);
-		const { aheadOf, rank, ranked } = leaderboardRows(sync.steamId, displayName);
+		const { rank, ranked } = leaderboardRows(sync.steamId, displayName);
 
 		yield* database.run((db) =>
 			db
@@ -288,6 +275,7 @@ export function recordSyncProgress(
 					...(sync.inventory ? { inventory: sync.inventory } : {}),
 					map: sync.map,
 					mode: sync.mode,
+					receivedAt: new Date(now),
 					seasonNumber,
 					sequence: sync.sequence,
 					stats: sync.stats,
@@ -340,31 +328,36 @@ export function recordSyncProgress(
 					{ unique: true }
 				)
 		);
-		// A game server still counting last season leaves this season's board
-		// alone. Each server keeps its own XP for a merc, so a board row is
-		// replaced only by a server at least as far on as the one that wrote
-		// it (#15): a quiet server's sync no longer drops the merc's level.
+		// The level boards rank the merc's one level, from the XP of every
+		// server and the site (#133). A game server still counting last season
+		// leaves this season's board alone.
+		const total = yield* database.run((db) =>
+			latestServerProgress(db, sync.steamId, currentSeasonNumber)
+		);
+		const answer = { previousStats, total };
+		const global = { mapId: "global", mode: "global" };
 		if (seasonNumber === currentSeasonNumber) {
-			const filter = { mapId: "global", mode: "global", scope: "season" };
-			if (yield* aheadOf(filter, sync.xp.season, seasonNumber)) {
-				yield* rank(filter, "level", sync.xp.seasonPassLevel, {
-					seasonNumber,
-					xp: sync.xp.season,
-				});
-			}
+			const xp = nonNegativeNumber(total?.xp?.season);
+			yield* rank(
+				{ ...global, scope: "season" },
+				"level",
+				getCasualProgression(xp).level,
+				{ seasonNumber, xp }
+			);
 		}
-		const careerBoard = { mapId: "global", mode: "global", scope: "career" };
-		if (yield* aheadOf(careerBoard, sync.xp.career)) {
-			yield* rank(careerBoard, "level", sync.xp.careerLevel, {
-				xp: sync.xp.career,
-			});
-		}
+		const careerXp = nonNegativeNumber(total?.xp?.career);
+		yield* rank(
+			{ ...global, scope: "career" },
+			"level",
+			getCasualProgression(careerXp).level,
+			{ xp: careerXp }
+		);
 
 		yield* recordMercKit(sync, syncedAt, now);
 
 		const run = sync.run;
 		if (!run) {
-			return previousStats;
+			return answer;
 		}
 		yield* database.run(async (db) => {
 			const sessions = db.collection("renown_run_sessions");
@@ -383,7 +376,7 @@ export function recordSyncProgress(
 		});
 
 		if (!keepsRunRecords(sync.playlistId)) {
-			return previousStats;
+			return answer;
 		}
 		const waveBoard = { mapId: sync.map, mode: sync.mode, scope: "wave" };
 		const bestWave = yield* ranked(waveBoard);
@@ -406,6 +399,6 @@ export function recordSyncProgress(
 				yield* rank(missionBoard, "seconds", run.durationSeconds);
 			}
 		}
-		return previousStats;
+		return answer;
 	}).pipe(orUnavailable("Could not persist sync payload"));
 }

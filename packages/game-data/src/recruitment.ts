@@ -1,6 +1,6 @@
 // The recruitment drive: contracts for the waitlist, before the servers open.
-// Enlisted mercs bank XP by reporting for duty each day, bringing friends in
-// and filling in their papers. The XP is paid into the season level (the
+// Enlisted mercs earn XP by reporting for duty each day, bringing friends in
+// and filling in their papers. The XP counts in the season level (the
 // season config's, DEFAULT_SEASON). Every reward is earned, never sold, and
 // none of them touch combat: XP, titles, badges and a profile banner.
 
@@ -135,7 +135,7 @@ export interface RecruitDrive {
 	};
 }
 
-/** XP the drive has banked so far. */
+/** XP earned in the drive so far. */
 export function recruitXp(drive: RecruitDrive): number {
 	const orders = RECRUIT_ORDERS.filter((order) =>
 		drive.done.includes(order.id)

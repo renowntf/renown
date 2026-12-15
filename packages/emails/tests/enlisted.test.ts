@@ -36,9 +36,9 @@ describe("enlisted mail", () => {
 		expect(text).not.toMatch(PROMISE);
 	});
 
-	test("the XP list is headed as ways to bank XP", () => {
+	test("the XP list is headed as ways to earn XP", () => {
 		const mail = enlisted(EMAIL_EXAMPLES.enlisted, EXAMPLE_CONTEXT);
-		expect(mail.text).toContain("WAYS TO BANK XP");
+		expect(mail.text).toContain("WAYS TO EARN XP");
 		expect(mail.text.toLowerCase()).not.toContain("before day one");
 	});
 });

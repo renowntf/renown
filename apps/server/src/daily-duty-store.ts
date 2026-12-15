@@ -34,8 +34,8 @@ import { Database } from "./services/database";
 //   Banners, double XP hours waiting for the next mission).
 // - A punch comes from the site (POST /api/renown/daily-duty) or from a game
 //   server: a sync that reports a cleared wave punches the day by itself.
-// - The day's XP is owed through `renown_xp_grants`, so the next game server
-//   sync pays it once, the same way as cake. Bars, the title and the
+// - The day's XP is a grant in `renown_xp_grants`, so it counts in the merc's
+//   level at once, the same way as cake (site-xp.ts). Bars, the title and the
 //   nameplate go to `renown_reward_grants`, keyed so each is given once.
 // - A missed day spends a Late Slip when the merc holds one, so the streak
 //   lives on; with none it starts over. The best streak is never lost.

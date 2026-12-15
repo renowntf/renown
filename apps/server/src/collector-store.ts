@@ -27,6 +27,7 @@ import {
 } from "./domain";
 import { announceOnce, insertOnce } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
+import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
 import { Database } from "./services/database";
 
@@ -94,7 +95,7 @@ export async function readCollectorInputs(
 	steamId: string,
 	rules: AchievementContractRules
 ): Promise<CollectorInputs> {
-	const [rows, clearedRuns, robotDocs, loadout] = await Promise.all([
+	const [rows, clearedRuns, robotDocs, loadout, progress] = await Promise.all([
 		db
 			.collection<StoredServerProgress>("renown_server_progress")
 			.find({ steamId })
@@ -107,6 +108,7 @@ export async function readCollectorInputs(
 		db
 			.collection<StoredSpellLoadout>("renown_spell_loadouts")
 			.findOne({ _id: steamId }),
+		latestServerProgress(db, steamId),
 	]);
 
 	const cleared = new Set<string>();
@@ -118,7 +120,8 @@ export async function readCollectorInputs(
 	const spells = new Set<string>();
 	const tokens = new Set<string>();
 	const completed = new Set<string>();
-	let seasonLevel = 0;
+	// This season's XP from every server, or an older season's row above it.
+	let seasonLevel = progress ? seasonLevelOf(progress) : 0;
 	for (const row of rows) {
 		const inventory = inventoryFromProgress(row);
 		for (const spell of inventory.spellTokens) {

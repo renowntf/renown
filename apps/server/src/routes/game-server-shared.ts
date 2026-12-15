@@ -1,5 +1,6 @@
 import type { RenownAdminConfig, TunableValues } from "@renown/game-data";
 
+import type { StoredServerProgress } from "../domain";
 import type { RenownSyncPayload } from "../renown-sync-schema";
 
 // What the game server routes (game-server*.ts) share: their answer headers,
@@ -22,6 +23,9 @@ export interface SyncContext {
 	/** The season this sync's season XP and season contracts count in. */
 	readonly seasonNumber: number;
 	readonly sync: RenownSyncPayload;
+	/** The merc's progress with this sync in it and all their XP added up
+	 * (progress-reads.ts). */
+	readonly total: StoredServerProgress | undefined;
 	/** Admin's tunables: every payout reads them. */
 	readonly values: TunableValues;
 }

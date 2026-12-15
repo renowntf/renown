@@ -27,6 +27,7 @@ import {
 	countRotationSync,
 	type RotationSyncNews,
 } from "../contract-rotation-store";
+import { nonNegativeNumber } from "../domain";
 import { type LevelNews, syncLevels } from "../levels-store";
 import { softly } from "../lib/or-default";
 import { type MasteryStrikeNews, strikeMasteryRanks } from "../mastery-store";
@@ -54,7 +55,8 @@ import type { SyncContext } from "./game-server-shared";
 
 /** The rewards one sync struck, in the order the API struck them. */
 export function strikeSyncRewards(context: SyncContext) {
-	const { config, now, previousStats, seasonNumber, sync, values } = context;
+	const { config, now, previousStats, seasonNumber, sync, total, values } =
+		context;
 	const merc = { serverId: sync.serverId, steamId: sync.steamId };
 	return Effect.gen(function* () {
 		const database = yield* Database;
@@ -109,6 +111,7 @@ export function strikeSyncRewards(context: SyncContext) {
 									sync.xp.seasonLevel >= 100 ? (sync.seasonOvertimeXp ?? 0) : 0,
 								serverId: sync.serverId,
 								steamId: sync.steamId,
+								totalCareerXp: nonNegativeNumber(total?.xp?.career),
 							},
 							new Date(now),
 							values
@@ -257,8 +260,8 @@ export function strikeSyncRewards(context: SyncContext) {
 				)
 			);
 
-		// Opening day: the recruitment drive the merc banked on the waitlist,
-		// paid once by the first game server they sync from.
+		// The XP of the merc's recruitment drive, which counts on the site
+		// already: the first game server they sync from adds it to its count.
 		const recruitDrive = playIsOpen()
 			? yield* database
 					.run((db) => strikeRecruitPayout(db, merc, now, values))

@@ -15,8 +15,7 @@ import type { LobbyRecordPanel as LobbyRecordPanelType } from "./lobby-record";
 // be able to see my season level and all those xp etc"). A merc with games
 // sees each number, a new account the way to a first mission and no grid of
 // zeros, a guest the sign-in steps, and nothing shows before it has loaded.
-// XP the website granted that no game server has paid yet shows as waiting,
-// outside the level and the bar.
+// XP earned on the site counts in the level before the first game too.
 
 let LobbyRecordPanel: typeof LobbyRecordPanelType;
 
@@ -49,6 +48,21 @@ const PLAYED = snapshotWith({
 	seasonXp: SEASON_XP,
 	seasonXpForLevel: SEASON.xpForLevel,
 	seasonXpToNext: SEASON.xpToNext,
+});
+
+// Never in a game: every XP came from the site.
+const SITE_XP = casualXpRequiredForLevel(2) + 250;
+const SITE = getCasualProgression(SITE_XP);
+const SITE_ONLY = snapshotWith({
+	careerGrade: SITE.grade,
+	careerLevel: SITE.level,
+	careerXp: SITE_XP,
+	seasonGrade: SITE.grade,
+	seasonLevel: SITE.level,
+	seasonTier: SITE.tier,
+	seasonXp: SITE_XP,
+	seasonXpForLevel: SITE.xpForLevel,
+	seasonXpToNext: SITE.xpToNext,
 });
 
 const LEVELS = buildLevelsAnswer({
@@ -89,15 +103,6 @@ function render(props: {
 
 function tally(html: string, label: string): string | undefined {
 	return html.match(new RegExp(`<dt>${label}</dt><dd>([^<]*)</dd>`))?.[1];
-}
-
-const PAID_LINE =
-	"Play a game on any Renown server and it lands on your season level";
-const METER_TEXT = /aria-valuetext="([^"]*)"/;
-
-/** The words the season XP bar reads out: what it counts. */
-function meterText(html: string): string | undefined {
-	return html.match(METER_TEXT)?.[1];
 }
 
 describe("the lobby's service record", () => {
@@ -165,56 +170,29 @@ describe("the lobby's service record", () => {
 		expect(html).toContain(SERVERS_CLOSED);
 	});
 
-	test("XP the website granted and no game paid yet waits beside the bar, not in it", () => {
-		const waiting = render({
-			authenticated: true,
-			levels: LEVELS,
-			snapshot: {
-				...PLAYED,
-				progression: { ...PLAYED.progression, pendingXp: 700 },
-			},
-		});
-		expect(waiting).toContain("+700 XP banked");
-		expect(waiting).toContain(PAID_LINE);
-		// The level and the bar are what the game server paid, as before.
-		const paid = render({ authenticated: true, levels: LEVELS });
-		expect(waiting).toContain(`Season level ${SEASON.level}`);
-		expect(meterText(waiting)).toBe(meterText(paid));
-		expect(meterText(waiting)).toContain("340 of ");
-		expect(waiting).toContain(
-			`<span>${SEASON_XP.toLocaleString("en-US")} XP</span>`
-		);
-	});
-
-	test("no waiting line while no XP waits", () => {
-		const html = render({ authenticated: true, levels: LEVELS });
-		expect(PLAYED.progression.pendingXp).toBe(0);
-		expect(html).not.toContain("XP banked");
-		expect(html).not.toContain(PAID_LINE);
-	});
-
-	test("a merc with no games but XP waiting sees level 1 and the XP it waits for", () => {
+	test("a merc with XP from the site and no games sees their level and the way to a first mission", () => {
 		const html = render({
 			authenticated: true,
 			levels: LEVELS,
-			snapshot: snapshotWith({ pendingXp: 700 }),
+			snapshot: SITE_ONLY,
 		});
-		expect(html).toContain("Season level 1");
-		expect(html).toContain("<span>0 XP</span>");
-		expect(html).toContain("+700 XP banked");
-		expect(html).toContain(PAID_LINE);
+		const toNext = SITE.xpToNext - SITE_XP;
+		expect(html).toContain("Season level 2");
+		expect(html).toContain(
+			`<span>${SITE_XP.toLocaleString("en-US")} XP</span>`
+		);
+		expect(html).toContain(
+			`aria-valuetext="250 of ${(SITE.xpToNext - SITE.xpForLevel).toLocaleString("en-US")} XP, ${toNext.toLocaleString("en-US")} XP to level 3"`
+		);
 		expect(html).toContain("Pick a mission");
 		expect(html).not.toContain("No missions yet");
 		expect(html).not.toContain("pl-tally");
 	});
 
-	test("a guest sees no waiting XP", () => {
-		const html = render({
-			authenticated: false,
-			snapshot: snapshotWith({ pendingXp: 700 }),
-		});
-		expect(html).toContain("SIGN IN WITH STEAM");
-		expect(html).not.toContain("XP banked");
+	test("a merc with games gets their tally, not the first mission button", () => {
+		const html = render({ authenticated: true, levels: LEVELS });
+		expect(html).toContain("pl-tally");
+		expect(html).not.toContain("Pick a mission");
 	});
 
 	test("before the record loads it shows its shape and no numbers", () => {

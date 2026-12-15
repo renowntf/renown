@@ -23,8 +23,8 @@ import { readWeaponCounts } from "./weapon-mastery-store";
 // - `renown_levels` holds one document per merc, keyed by Steam ID: what
 //   each game server last reported (career XP, class XP and seconds, season
 //   XP past level 100 and its season), and `paid`, every milestone key a
-//   game server was told to pay. A merc with rows from several game servers
-//   gets the best figure of each, so nothing is counted twice.
+//   game server was told to pay. Every server keeps its own count of what a
+//   merc earned there, so a merc's figures are the sum of them (#133).
 // - Weapon levels come from the weapon mastery counts (weapon-mastery-store).
 // - A milestone key is added to `paid` by a write that only goes through
 //   while the key is not there, so it is paid once, also when two servers
@@ -62,6 +62,8 @@ export interface StoredLevels {
 /** A sync's level figures, as the route hands them over. */
 export interface LevelSyncReport {
 	careerXp: number;
+	/** Their career XP from every server and the site (progress-reads.ts). */
+	totalCareerXp?: number;
 	classSeconds: Readonly<Partial<Record<string, number>>>;
 	classXp: Readonly<Partial<Record<string, number>>>;
 	/** The season the sync's season XP counts in. */
@@ -77,7 +79,7 @@ export type LevelNews = Pick<
 	"bars" | "itemName" | "key" | "kind" | "name" | "shards" | "title"
 >;
 
-/** The best figures across a merc's game servers. */
+/** A merc's figures over all their game servers. */
 export interface LevelFigures {
 	careerXp: number;
 	classSeconds: Record<string, number>;
@@ -108,10 +110,9 @@ function paidOf(doc: unknown): string[] {
 }
 
 /**
- * The best figures across the merc's game servers: the most class XP and
- * seconds per class, the most career XP, and the most season XP past level
- * 100 among the rows of `seasonNumber` (null: every row counts, for seasons
- * that keep their XP).
+ * The merc's figures over all their game servers, added up: class XP and
+ * seconds per class, career XP, and the season XP past level 100 in the rows
+ * of `seasonNumber` (null: every row counts, for seasons that keep their XP).
  */
 export function levelFiguresOf(
 	doc: unknown,
@@ -131,20 +132,17 @@ export function levelFiguresOf(
 		if (!isRecord(row)) {
 			continue;
 		}
-		figures.careerXp = Math.max(figures.careerXp, whole(row.careerXp));
-		for (const [field, best] of [
+		figures.careerXp += whole(row.careerXp);
+		for (const [field, sum] of [
 			["classXp", figures.classXp],
 			["classSeconds", figures.classSeconds],
 		] as const) {
 			for (const [classId, amount] of Object.entries(byClass(row[field]))) {
-				best[classId] = Math.max(best[classId] ?? 0, amount);
+				sum[classId] = (sum[classId] ?? 0) + amount;
 			}
 		}
 		if (seasonNumber === null || row.seasonNumber === seasonNumber) {
-			figures.seasonOvertimeXp = Math.max(
-				figures.seasonOvertimeXp,
-				whole(row.seasonOvertimeXp)
-			);
+			figures.seasonOvertimeXp += whole(row.seasonOvertimeXp);
 		}
 	}
 	return figures;
@@ -259,7 +257,7 @@ export async function syncLevels(
 	const paid = new Set(paidOf(doc));
 	const keys = levelKeysReached(
 		{
-			careerXp: figures.careerXp,
+			careerXp: Math.max(figures.careerXp, whole(report.totalCareerXp)),
 			classXp: figures.classXp,
 			seasonKey: resetXp ? report.seasonNumber : 0,
 			seasonOvertimeXp: figures.seasonOvertimeXp,
@@ -303,8 +301,9 @@ export async function syncLevels(
 }
 
 /**
- * A merc's levels answer. `latestCareerXp` is the latest synced career XP,
- * so a merc no new plugin reported yet still shows their prestige.
+ * A merc's levels answer. `latestCareerXp` is their career XP from every
+ * server and the site (progress-reads.ts), so a merc no new plugin reported
+ * yet still shows their prestige.
  */
 export async function readLevels(
 	db: Db,

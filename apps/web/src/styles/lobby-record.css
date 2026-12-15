@@ -43,15 +43,6 @@
 	font-size: 12px;
 }
 
-.lb-record .pl-rank__waiting {
-	margin-top: 6px !important;
-	font-size: 12px;
-}
-
-.lb-record .pl-rank__waiting b {
-	font-size: 12px;
-}
-
 .lb-record__play {
 	justify-self: start;
 }

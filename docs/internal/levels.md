@@ -4,6 +4,12 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 
 The rules are in `packages/game-data/src/levels.ts` (the numbers and milestones) and `levels-answer.ts` (the API answer and the site's reader), the same file in the API and site worktrees. Every number is an admin tunable: Admin, Tunables, Progression, "Prestige, season stars, class and weapon levels".
 
+## One level from every source
+
+XP from every Renown server and from the site (daily duty, community goals, birthday cake, recruitment drive) adds up to one career level and one season level, and site XP counts at once. A merc who has never played has both levels from site XP alone. A new season resets season XP only.
+
+Each game server keeps its own count per merc, and the site adds them up (`apps/server/src/progress-reads.ts`). Site XP is a grant (`renown_xp_grants`, or `renown_recruit_payouts` for the drive). It is added apart (`site-xp.ts`) until a game server has taken it into its own count and reported that count, so it is never missing and never counted twice. Every sync answer carries `xpShare`, what the merc has on the other game servers, for the level this one shows (`xp-share.ts`).
+
 ## Career prestige
 
 Each prestige pays its title ("Prestige III", a Locker title that also shows in game chat when equipped), the tier's Casual badge shell on the site (the TF2 Wiki art in `CASUAL_BADGE_ASSETS`) and 50 spell shards. After tier 8 the rank keeps counting; the merc stays Prestige VII.

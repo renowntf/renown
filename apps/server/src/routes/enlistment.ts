@@ -123,7 +123,7 @@ export function registerEnlistmentRoutes(app: Hono<AppEnv>): void {
 	);
 
 	// The recruitment drive of the signed-in merc: check-ins, call-ups and
-	// orders, banked as XP until the servers open. 404 when not enlisted.
+	// orders, and the XP they add up to. 404 when not enlisted.
 	app.get(
 		"/api/renown/enlistment/drive",
 		route(

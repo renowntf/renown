@@ -68,17 +68,17 @@ The public player answer (`/api/renown/timer/players/:steamId`) adds `birthday` 
 | --- | --- |
 | `renown_birthdays` | One per merc, keyed by Steam id: the month and day, `show`, when it was set, crates opened, this year's boost |
 | `renown_birthday_cake` | One slice per friend and birthday, keyed `to:year:from` |
-| `renown_xp_grants` | XP the API owes a merc (each slice +100 to them and +50 to the sender, a whole cake +500). The first game server that syncs the merc claims each grant once and pays it |
+| `renown_xp_grants` | XP a merc earned on the site (each slice +100 to them and +50 to the sender, a whole cake +500). It counts in their season and career level at once |
 | `renown_reward_grants` | What the merc owns from a gift: a keepsake once (keyed `steamId:itemId`), or Australium bars (kind `"bars"`, the amount in `bars`) keyed by its source and year. The cosmetics locker and the bar balance read it |
 
 ### Game servers
 
-The sync answer has a `birthday` object: `boostUntil` (Unix seconds, 0 for none), `week`, `grants` (`{ label, xp }`, paid once) and `partyGifts` (names for chat).
+The sync answer has a `birthday` object: `boostUntil` (Unix seconds, 0 for none), `week`, `grants` (`{ label, xp }`, XP from the site, given to one game server once) and `partyGifts` (names for chat).
 
 The plugin (`renown/birthdays.inc`):
 
 - Doubles XP from play and from paid contracts until `boostUntil`, shown as "from your Birthday Boost" in the XP line. It is one more bonus on the raw credits, so it adds to the 2x bank and the playlist bonus instead of multiplying them.
-- Pays each grant with a chat line.
+- Adds each grant to its own XP count, with a chat line. The site has counted it already and stops adding it apart once this server reports it.
 - Tells the whole server once per connection when a merc in their birthday week joins, with the link to send cake. Only for a merc who shows their birthday: `week` is false otherwise.
 - Sets `tf_birthday 1` during Team Fortress's party and puts the old value back after. `renown_tf_birthday` picks the mode: -1 by the date (UTC), 0 never, 1 now.
 
@@ -86,7 +86,7 @@ Team Fortress's party gifts are struck when a game server syncs a merc who playe
 
 ### Admin
 
-Config `birthdays` (Admin page, Birthdays): `enabled` (off stops the routes, crates, cake and boost; XP already owed is still paid) and `tfParty` (`auto` by the date, `on`, `off`). The server config hands both to the game servers, with `tfPartyOn`.
+Config `birthdays` (Admin page, Birthdays): `enabled` (off stops the routes, crates, cake and boost; XP already earned still counts) and `tfParty` (`auto` by the date, `on`, `off`). The server config hands both to the game servers, with `tfPartyOn`.
 
 ## Site
 

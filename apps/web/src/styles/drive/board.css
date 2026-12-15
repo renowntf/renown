@@ -45,8 +45,8 @@
 	color: var(--rn-muted);
 }
 
-/* The XP bank: a gold pay envelope with the total stamped on it. */
-.dr-bank {
+/* The XP earned: a gold pay envelope with the total stamped on it. */
+.dr-earned {
 	display: grid;
 	justify-items: center;
 	min-width: 200px;
@@ -59,15 +59,15 @@
 	rotate: 2deg;
 }
 
-.dr-bank span,
-.dr-bank small {
+.dr-earned span,
+.dr-earned small {
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1.1;
 	text-transform: uppercase;
 }
 
-.dr-bank b {
+.dr-earned b {
 	font-family: var(--rn-display);
 	font-size: 46px;
 	font-weight: 400;

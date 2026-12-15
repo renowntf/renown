@@ -2,7 +2,7 @@
 //
 // A friend picks a paper, and their slice arrives as a wrapped parcel with
 // their name on the tag. The birthday merc unwraps it to put the slice on
-// their cake. The paper is for show only: the XP of a slice is owed the
+// their cake. The paper is for show only: the XP of a slice counts the
 // moment it is sent, wrapped or not, so nobody loses XP by leaving a parcel
 // closed.
 //

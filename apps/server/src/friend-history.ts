@@ -2,26 +2,23 @@ import { getCasualProgression } from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { nonNegativeNumber } from "./domain";
+import { latestProgressOf } from "./progress-reads";
 
 // What the friends list knows of each friend from Renown's own records:
 // the runs the player and the friend played together (both had a row in
 // `renown_run_sessions` for the same run on the same game server) and the
-// friend's career level from their latest game server report. Nothing here
+// friend's career level. Nothing here
 // asks Steam; Steam has no "played with" list for other games' servers.
 
 const RUN_SESSIONS = "renown_run_sessions";
-const SERVER_PROGRESS = "renown_server_progress";
 
 /** The player's latest runs that count for "played together". */
 export const TOGETHER_RUNS = 300;
-/** Most progress rows read per friend (one per game server they played on). */
-const PROGRESS_ROWS_PER_FRIEND = 8;
 
 export interface FriendHistory {
 	/** When the latest run together was reported (ISO), null with none. */
 	lastPlayedAt: string | null;
-	/** Career level from the latest report, null when no game server has
-	 * reported the friend. */
+	/** Career level, null for a friend with no XP and no game. */
 	level: number | null;
 	/** Runs played together among the player's latest `TOGETHER_RUNS`. */
 	playedTogether: number;
@@ -32,12 +29,6 @@ interface SessionRow {
 	serverId?: unknown;
 	steamId?: unknown;
 	syncedAt?: unknown;
-}
-
-interface ProgressRow {
-	steamId?: unknown;
-	syncedAt?: unknown;
-	xp?: { career?: unknown } | null;
 }
 
 function runKey(row: SessionRow): string | null {
@@ -113,32 +104,16 @@ export async function readPlayedTogether(
 	return together;
 }
 
-/** Each friend's career level from their newest game server report. */
+/** Each friend's career level, from all their XP (progress-reads.ts). */
 export async function readCareerLevels(
 	db: Db,
 	ids: readonly string[]
 ): Promise<Map<string, number>> {
 	const levels = new Map<string, number>();
-	if (ids.length === 0) {
-		return levels;
-	}
-	const rows = await db
-		.collection<ProgressRow>(SERVER_PROGRESS)
-		.find(
-			{ steamId: { $in: [...ids] } },
-			{ projection: { steamId: 1, syncedAt: 1, "xp.career": 1 } }
-		)
-		.sort({ syncedAt: -1 })
-		.limit(ids.length * PROGRESS_ROWS_PER_FRIEND)
-		.toArray();
-	for (const row of rows) {
-		// Newest first: the first row of a merc is their latest report.
-		if (typeof row.steamId !== "string" || levels.has(row.steamId)) {
-			continue;
-		}
+	for (const [steamId, progress] of await latestProgressOf(db, ids)) {
 		levels.set(
-			row.steamId,
-			getCasualProgression(nonNegativeNumber(row.xp?.career)).level
+			steamId,
+			getCasualProgression(nonNegativeNumber(progress.xp?.career)).level
 		);
 	}
 	return levels;

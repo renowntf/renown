@@ -1,6 +1,6 @@
 // The sums behind a merc's service record: how far into the season level
-// they are, how much XP the next level still needs, and whether they have a
-// record at all. The board's record (service-record.tsx) and the lobby's
+// they are, how much XP the next level still needs, and whether they have
+// played or have any XP yet. The board's record (service-record.tsx) and the lobby's
 // (lobby/lobby-record.tsx) both read them.
 
 import {
@@ -64,20 +64,26 @@ export function seasonXpText(
 }
 
 /**
- * True once the merc has played: a mission cleared, a wave reached or any
- * XP earned. A new account has none of them, and its record would be a
- * grid of zeros.
+ * True once the merc has played: a mission cleared, a wave reached or time
+ * in a run. Before that their tally would be a row of zeros.
  */
-export function hasServiceRecord(
+export function hasPlayed(
 	progress: Pick<
 		ProgressionSnapshot,
-		"bestWave" | "careerXp" | "missionsCompleted" | "seasonXp"
+		"bestWave" | "missionsCompleted" | "timePlayedSeconds"
 	>
 ): boolean {
 	return (
 		progress.missionsCompleted > 0 ||
 		progress.bestWave > 0 ||
-		progress.careerXp > 0 ||
-		progress.seasonXp > 0
+		progress.timePlayedSeconds > 0
 	);
+}
+
+/** True once the merc has any XP, from a game or from the site: they have a
+ * level and an XP bar to show. */
+export function hasXp(
+	progress: Pick<ProgressionSnapshot, "careerXp" | "seasonXp">
+): boolean {
+	return progress.careerXp > 0 || progress.seasonXp > 0;
 }

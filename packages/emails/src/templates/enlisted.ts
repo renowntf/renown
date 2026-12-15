@@ -27,7 +27,7 @@ export interface XpWay {
 }
 
 /**
- * Ways an enlisted merc banks XP. Mirrors RECRUIT_ORDERS,
+ * Ways an enlisted merc earns XP. Mirrors RECRUIT_ORDERS,
  * CHECK_IN_XP, CHECK_IN_STREAKS and REFERRAL_XP in @renown/game-data
  * (recruitment.ts), and the update page's name and path, LAUNCH_UPDATE
  * (launch-update.ts). Pass `xpWays` to override.
@@ -58,9 +58,9 @@ export interface EnlistedData {
 	 * once Admin has set it. Without it the mail names no day at all.
 	 */
 	opensOn?: string | null;
-	/** XP banked so far (250 for signing the papers). */
-	bankedXp: number;
-	/** Override the list of ways to bank XP. */
+	/** XP earned so far (250 for signing the papers). */
+	earnedXp: number;
+	/** Override the list of ways to earn XP. */
 	xpWays?: readonly XpWay[];
 }
 
@@ -84,21 +84,21 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 						{ label: "Recruit", value: recruitNo },
 						{
 							color: GAME_GOLD,
-							label: "XP banked",
-							value: num(data.bankedXp),
+							label: "XP earned",
+							value: num(data.earnedXp),
 						},
 						...(opensOn ? [{ label: "Servers open", value: opensOn }] : []),
 					],
 					"dark"
 				),
 				para(
-					`Every point you bank is paid into your ${data.seasonName} level. None of it touches combat: XP buys titles and badges, it is earned and never sold.`,
+					`Every point you earn counts in your ${data.seasonName} level straight away. None of it touches combat: XP buys titles and badges, it is earned and never sold.`,
 					"dark"
 				),
 			]),
 			{ form: "Enlistment papers", stamp: "Enlisted" }
 		),
-		plate("Ways to bank XP", "dark"),
+		plate("Ways to earn XP", "dark"),
 		ledger(
 			ways.map((way) => ({
 				main: way.path
@@ -111,7 +111,7 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 		label("Your call-up link", "dark", { top: 4 }),
 		linkBox(callUp, "dark"),
 		para(
-			"Send it to the friends you want on your squad. Each one who enlists with it banks you XP and counts towards the Recruiter badge and the Squad Leader title.",
+			"Send it to the friends you want on your squad. Each one who enlists with it earns you XP and counts towards the Recruiter badge and the Squad Leader title.",
 			"dark",
 			{ bottom: 22, muted: true, size: 13 }
 		),
@@ -123,7 +123,7 @@ export function enlisted(data: EnlistedData, ctx: EmailContext): RenderedEmail {
 	return shell(
 		{
 			body,
-			preheader: `Recruit ${recruitNo}. ${num(data.bankedXp)} XP banked, and your call-up link is inside.`,
+			preheader: `Recruit ${recruitNo}. ${num(data.earnedXp)} XP earned, and your call-up link is inside.`,
 			reason: `You got this because you enlisted for ${data.seasonName} on Renown with this address.`,
 			subject: `You're on the list, recruit ${recruitNo}`,
 			tag: "Enlisted",

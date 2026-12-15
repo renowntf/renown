@@ -3,6 +3,7 @@ import {
 	contractProgressFromReport,
 	getPortalSnapshot,
 	NO_CONTRACT_PROGRESS,
+	type RenownAdminConfig,
 	withContractProgress,
 	withoutContractProgress,
 } from "@renown/game-data";
@@ -17,14 +18,13 @@ import {
 } from "../domain";
 import { type AppEnv, requireSession, route } from "../http";
 import { readClassMastery } from "../mastery-store";
-import { readPendingXp } from "../pending-xp";
+import { readOwnProgress, xpSeason } from "../own-progress";
 import { mayPlay, playIsOpen, withoutConnectAddress } from "../play-gate";
 import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
 import { withSeasonHolidayContracts } from "../smissmas-store";
 import {
-	findLatestServerProgress,
 	findSteamIdForUser,
 	readActivityServers,
 	readPortalPersonal,
@@ -37,20 +37,22 @@ import { registerPlaylistRoutes } from "./portal-playlists";
 import { registerRunRoutes } from "./portal-runs";
 
 /**
- * The signed-in merc's own reads for the portal, side by side: what a game
- * server last reported, each contract's best count on any of their game
- * servers, the website XP no game server has paid yet, and
- * their class mastery ranks. A failed mastery read leaves the ranks out, and
+ * The signed-in merc's own reads for the portal, side by side: their progress
+ * with all their XP (own-progress.ts), each contract's best count on any of
+ * their game servers, and their class mastery ranks. A failed mastery read leaves the ranks out, and
  * the site shows every class unranked.
  */
 const readPortalOwn = Effect.fn("readPortalOwn")(function* (
-	steamId: string | undefined
+	steamId: string | undefined,
+	config: RenownAdminConfig,
+	nowMs: number
 ) {
 	const database = yield* Database;
-	const [latest, pendingXp, mastery, contracts] = yield* Effect.all(
+	const [latest, mastery, contracts] = yield* Effect.all(
 		[
-			steamId ? findLatestServerProgress(steamId) : Effect.succeed(undefined),
-			readPendingXp(steamId),
+			steamId
+				? readOwnProgress(steamId, config, nowMs)
+				: Effect.succeed(undefined),
 			steamId
 				? database
 						.run((db) => readClassMastery(db, steamId))
@@ -72,7 +74,6 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 		contracts,
 		latest,
 		mastery: mastery ? { classMastery: mastery.classMastery } : {},
-		pendingXp,
 	};
 });
 
@@ -136,8 +137,11 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
 					const steamId = yield* findSteamIdForUser(session.user.id);
-					const { contracts, latest, mastery, pendingXp } =
-						yield* readPortalOwn(steamId);
+					const { contracts, latest, mastery } = yield* readPortalOwn(
+						steamId,
+						config,
+						now
+					);
 					contractProgress = contractProgressFromReport(
 						contracts ?? latest?.contracts
 					);
@@ -153,17 +157,16 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 							baseSnapshot.profile,
 							now
 						),
-						progression: {
-							...(latest
-								? playerProgressionFromProgress(
-										latest,
-										baseSnapshot.season.passLevels,
+						progression: latest
+							? playerProgressionFromProgress(
+									latest,
+									baseSnapshot.season.passLevels,
+									// Seasons that keep their XP: every season's counts.
+									xpSeason(config, new Date(now)) ??
+										latest.seasonNumber ??
 										baseSnapshot.season.number
-									)
-								: baseSnapshot.progression),
-							// Website XP no game server has paid yet, shown apart.
-							pendingXp,
-						},
+								)
+							: baseSnapshot.progression,
 					};
 				}
 				const rows = yield* readRecentRuns(12);

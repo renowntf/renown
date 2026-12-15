@@ -25,8 +25,9 @@ import {
 } from "./bar-store";
 import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
 import { addDutyReroll } from "./daily-duty-store";
-import { nonNegativeNumber, type StoredServerProgress } from "./domain";
+import { nonNegativeNumber } from "./domain";
 import { insertOnce } from "./lib/mongo-once";
+import { latestServerProgress } from "./progress-reads";
 import { Database } from "./services/database";
 import { seasonInForce } from "./tunables-store";
 
@@ -38,9 +39,9 @@ import { seasonInForce } from "./tunables-store";
 // - The season is the one in force (resolveSeason: in automated mode a new
 //   one every calendar month), and its pass is `passForSeason` of it, so the
 //   theme (Foundry, Scream Fortress, Smissmas, Summer) changes by itself.
-// - The pass level comes from the merc's season XP: the highest any game
-//   server reports for this season, on Admin's pass curve (the tunables),
-//   up to the season's pass length.
+// - The pass level comes from the merc's season XP, added up over every game
+//   server and the site (progress-reads.ts), on Admin's pass curve (the
+//   tunables), up to the season's pass length.
 // - `renown_season_pass_claims` keeps one document per merc and reward,
 //   keyed steamId:rewardId (also a unique index), so a reward is claimed
 //   once. Claiming again answers the same state and pays nothing.
@@ -71,7 +72,6 @@ export const SEASON_PASS_LEVELS = "renown_season_pass_levels";
 export const SEASON_PASS_CLAIM_INDEX = { steamId: 1, rewardId: 1 } as const;
 
 /** Most progress rows read for one merc: one per game server. */
-const PROGRESS_LIMIT = 64;
 /** Most claims read for one merc. */
 const CLAIM_LIMIT = 2000;
 /** Most past items an answer lists. */
@@ -191,24 +191,16 @@ export function claimQuality(
 		: claim.quality;
 }
 
-/** The merc's season XP: the highest a game server reports this season. */
+/** The merc's season XP from every game server and the site. */
 export async function readSeasonXp(
 	db: Db,
 	steamId: string,
 	seasonNumber: number
 ): Promise<number> {
-	const rows = await db
-		.collection<StoredServerProgress>("renown_server_progress")
-		.find({ steamId })
-		.limit(PROGRESS_LIMIT)
-		.toArray();
-	let xp = 0;
-	for (const row of rows) {
-		if (isCurrentSeasonProgress(row.seasonNumber, seasonNumber)) {
-			xp = Math.max(xp, Math.floor(nonNegativeNumber(row.xp?.season)));
-		}
-	}
-	return xp;
+	const progress = await latestServerProgress(db, steamId, seasonNumber);
+	return isCurrentSeasonProgress(progress?.seasonNumber, seasonNumber)
+		? Math.floor(nonNegativeNumber(progress?.xp?.season))
+		: 0;
 }
 
 async function readClaims(

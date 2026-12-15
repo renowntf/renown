@@ -168,6 +168,8 @@ function masteryRank(steamId: string, classId: string, rank: number) {
 }
 
 const adaPyro = classXpForLevel(20) + 100;
+/** What Ada played on a second server: it adds to the first. */
+const adaPyroElsewhere = 500;
 const beaPyro = classXpForLevel(20) + 900;
 const cidPyro = classXpForLevel(30);
 
@@ -179,7 +181,7 @@ const dotMedigun: WeaponCounts = { healing: 90_000, worn: 400 };
 function seed(): void {
 	database.seed("renown_levels", [
 		levelsDoc(ada, {
-			"expeditions-01": { classXp: { pyro: 500 } },
+			"expeditions-01": { classXp: { pyro: adaPyroElsewhere } },
 			"teufort-01": {
 				classSeconds: { pyro: 3600 },
 				classXp: { pyro: adaPyro, scout: 2000 },
@@ -286,7 +288,7 @@ describe("Level leaderboards", () => {
 				steamId: ada,
 				unit: "level",
 				value: 20,
-				xp: adaPyro,
+				xp: adaPyro + adaPyroElsewhere,
 			},
 		]);
 	});
@@ -303,8 +305,8 @@ describe("Level leaderboards", () => {
 		const expected = [
 			{
 				steamId: ada,
-				value: sumOf({ pyro: adaPyro, scout: 2000 }),
-				xp: adaPyro + 2000,
+				value: sumOf({ pyro: adaPyro + adaPyroElsewhere, scout: 2000 }),
+				xp: adaPyro + adaPyroElsewhere + 2000,
 			},
 			{ steamId: bea, value: sumOf({ pyro: beaPyro }), xp: beaPyro },
 			{

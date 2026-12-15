@@ -11,7 +11,7 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import type { StoredEnlistment } from "./enlistment";
-import { announceOnce, isDuplicateKey } from "./lib/mongo-once";
+import { announceOnce, insertOnce, isDuplicateKey } from "./lib/mongo-once";
 import { Database } from "./services/database";
 import {
 	type ClaimableOrder,
@@ -59,8 +59,8 @@ export {
 // - Orders: enlisting, Steam, region and the opening notice are read from
 //   the enlistment itself; the site can only claim the two it sees happen
 //   (the call-up link shared, the Season 0 update read).
-// - Everything is banked. On opening day (RENOWN_PLAY=open) the first game
-//   server sync of the merc's Steam account pays the banked XP once.
+// - On opening day (RENOWN_PLAY=open) the drive's XP goes into the merc's
+//   level, once, when they next open the site or play.
 
 function emptyDrive(userId: string, now: Date): StoredRecruitDrive {
 	return {
@@ -285,66 +285,73 @@ export async function claimOrder(
 }
 
 /**
- * On opening day: the banked drive of the merc behind a Steam account, handed
- * to one game server once, which pays the XP. Null when there is nothing to
- * pay or it was paid already. Only runs once play is open.
+ * Settles the drive of the merc behind a Steam account, once play is open:
+ * frozen at what it was worth then, it counts in their level from here on
+ * (site-xp.ts). Answers the account it belongs to, or null without one.
  */
-export async function strikeRecruitPayout(
+export async function settleRecruitDrive(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	steamId: string,
 	now: number,
 	/** Admin's tunables: the drive's XP and the early rewards switch. */
 	values: TunableValues = DEFAULT_TUNABLES
-): Promise<RecruitPayout | null> {
+): Promise<StoredRecruitPayout | null> {
 	const account = await db
 		.collection<{ accountId?: string; providerId?: string; userId?: string }>(
 			"account"
 		)
-		.findOne({ accountId: merc.steamId, providerId: "steam" });
+		.findOne({ accountId: steamId, providerId: "steam" });
 	const userId = account?.userId;
 	if (!userId) {
 		return null;
 	}
 	const payouts = db.collection<StoredRecruitPayout>(RECRUIT_PAYOUTS);
 	const existing = await payouts.findOne({ _id: userId });
-	if (existing?.announcedAt instanceof Date) {
+	if (existing) {
+		return existing;
+	}
+	const enlistment = await db
+		.collection<StoredEnlistment>(ENLISTMENTS)
+		.findOne({ _id: userId });
+	if (!enlistment) {
 		return null;
 	}
-	if (!existing) {
-		const enlistment = await db
-			.collection<StoredEnlistment>(ENLISTMENTS)
-			.findOne({ _id: userId });
-		if (!enlistment) {
-			return null;
-		}
-		const drive = await readRecruitDrive(db, enlistment, now);
-		const xp = recruitXpWith(drive, values);
-		const rewards = earnedEarlyRewards(drive, enlistment, values);
-		try {
-			// The drive is frozen here: what it was worth when the servers opened.
-			await payouts.insertOne({
-				_id: userId,
-				announcedAt: null,
-				announcedBy: null,
-				rewards,
-				steamId: merc.steamId,
-				struckAt: new Date(now),
-				xp,
-			});
-		} catch (error) {
-			if (!isDuplicateKey(error)) {
-				throw error;
-			}
-		}
+	const drive = await readRecruitDrive(db, enlistment, now);
+	await insertOnce(payouts, userId, {
+		announcedAt: null,
+		announcedBy: null,
+		rewards: earnedEarlyRewards(drive, enlistment, values),
+		steamId,
+		struckAt: new Date(now),
+		xp: recruitXpWith(drive, values),
+	});
+	return payouts.findOne({ _id: userId });
+}
+
+/**
+ * Hands a merc's settled drive to one game server once, which adds the XP to
+ * its own count and tells the merc. Null when there is nothing to hand out or
+ * it was already. Only runs once play is open.
+ */
+export async function strikeRecruitPayout(
+	db: Db,
+	merc: { serverId: string; steamId: string },
+	now: number,
+	values: TunableValues = DEFAULT_TUNABLES
+): Promise<RecruitPayout | null> {
+	const settled = await settleRecruitDrive(db, merc.steamId, now, values);
+	if (!settled || settled.announcedAt instanceof Date) {
+		return null;
 	}
+	const payouts = db.collection<StoredRecruitPayout>(RECRUIT_PAYOUTS);
 	// Only the call that flips `announcedAt` hands the payout out.
 	const claimed = (await announceOnce(
 		payouts,
-		userId,
+		settled._id,
 		new Date(now),
 		merc.serverId
 	))
-		? await payouts.findOne({ _id: userId })
+		? await payouts.findOne({ _id: settled._id })
 		: null;
 	if (!claimed || claimed.xp <= 0) {
 		return null;
@@ -386,6 +393,10 @@ export const ensureRecruitIndexes = Effect.gen(function* () {
 			),
 			database.run((db) =>
 				db.collection(ENLISTMENTS).createIndex({ referredBy: 1 })
+			),
+			// The level reads look a merc's drive up by Steam ID (site-xp.ts).
+			database.run((db) =>
+				db.collection(RECRUIT_PAYOUTS).createIndex({ steamId: 1 })
 			),
 		],
 		(createIndex) => createIndex,
