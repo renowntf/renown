@@ -104,6 +104,19 @@ export function parseBirthdayStatus(value: unknown): BirthdayStatus | null {
 
 const PATH = "/api/renown/birthday";
 
+/**
+ * Runs calls one after the other. Every answer is the whole status, so two
+ * asked at once could land in the wrong order and bring old news back.
+ */
+export function takeTurns() {
+	let last: Promise<unknown> = Promise.resolve();
+	return <T>(call: () => Promise<T>): Promise<T> => {
+		const turn = last.then(call, call);
+		last = turn;
+		return turn;
+	};
+}
+
 async function send(
 	path: string,
 	method: "POST" | "PUT",
@@ -147,6 +160,8 @@ export function birthdayPhase(state: {
 }
 
 export interface BirthdayState {
+	/** A save, a crate or a slice is on its way. Unwrapping does not count:
+	 *  only the parcel being opened waits (birthday-view-cake.tsx). */
 	busy: boolean;
 	/** Sends a friend a slice of cake in the paper picked. */
 	giveSlice: (steamId: string, wrap: CakeWrap) => Promise<boolean>;
@@ -169,6 +184,7 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 	const [status, setStatus] = useState<BirthdayStatus | null>(null);
 	const [steam, setSteam] = useState<SteamFeature | null>(null);
 	const [busy, setBusy] = useState(false);
+	const [inTurn] = useState(takeTurns);
 	const [failed, setFailed] = useState(false);
 	const [asked, setAsked] = useState(0);
 	const retry = useCallback(() => setAsked((value) => value + 1), []);
@@ -204,17 +220,25 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 		return () => controller.abort();
 	}, [authenticated, asked]);
 
-	const run = useCallback(
+	const ask = useCallback(
 		async (call: () => Promise<BirthdayStatus | null>) => {
-			setBusy(true);
-			const next = await call();
-			setBusy(false);
+			const next = await inTurn(call);
 			if (next) {
 				setStatus(next);
 			}
 			return next !== null;
 		},
-		[]
+		[inTurn]
+	);
+
+	const run = useCallback(
+		async (call: () => Promise<BirthdayStatus | null>) => {
+			setBusy(true);
+			const ok = await ask(call);
+			setBusy(false);
+			return ok;
+		},
+		[ask]
 	);
 
 	return {
@@ -229,6 +253,6 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 		status,
 		steam,
 		unwrap: (fromSteamId) =>
-			run(() => send(`${PATH}/unwrap`, "POST", { steamId: fromSteamId })),
+			ask(() => send(`${PATH}/unwrap`, "POST", { steamId: fromSteamId })),
 	};
 }

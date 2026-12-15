@@ -42,6 +42,18 @@
 	color: var(--rn-ink-soft);
 }
 
+/* On a touch screen a notice can lie over a key for a few seconds. A tap goes
+ * through it to the key; only the notice's own keys and links take one. */
+@media (hover: none) {
+	[data-sonner-toaster] [data-sonner-toast] {
+		pointer-events: none;
+	}
+
+	[data-sonner-toaster] [data-sonner-toast] :is(a, button) {
+		pointer-events: auto;
+	}
+}
+
 /* A notice's button is a small game button, not sonner's black pill. */
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
 	height: auto;

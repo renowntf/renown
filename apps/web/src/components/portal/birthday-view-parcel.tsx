@@ -56,9 +56,15 @@ export function Parcel({
 				/>
 			) : null}
 			{wrap === "mannco" ? (
-				<text className="bd-parcel__stencil" x="24" y="100">
-					MANN CO.
-				</text>
+				// The string hangs in the gap between the two words.
+				<g className="bd-parcel__stencil">
+					<text textAnchor="end" x="55" y="99">
+						MANN
+					</text>
+					<text x="65" y="99">
+						CO.
+					</text>
+				</g>
 			) : null}
 			{wrap === "australium" ? (
 				<path className="bd-parcel__shine" d="M24 108 58 50h14L38 108Z" />

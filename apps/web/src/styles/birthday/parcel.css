@@ -61,8 +61,8 @@
 
 .bd-parcel__stencil {
 	font-family: var(--rn-display);
-	font-size: 13px;
-	letter-spacing: 0.04em;
+	font-size: 11px;
+	letter-spacing: 0.02em;
 	fill: rgba(58, 34, 12, 0.5);
 }
 

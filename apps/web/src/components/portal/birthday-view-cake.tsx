@@ -122,16 +122,18 @@ function Parcels({
 	birthday: BirthdayState;
 	parcels: readonly CakeSlice[];
 }) {
-	const [opening, setOpening] = useState<string | null>(null);
+	// Only a parcel being opened waits; the others stay ready to unwrap.
+	const [opening, setOpening] = useState<readonly string[]>([]);
 
 	async function unwrap(slice: CakeSlice) {
-		if (!slice.fromSteamId) {
+		const from = slice.fromSteamId;
+		if (!from) {
 			return;
 		}
-		setOpening(slice.fromSteamId);
+		setOpening((ids) => [...ids, from]);
 		playSound("item-paper");
-		const ok = await birthday.unwrap(slice.fromSteamId);
-		setOpening(null);
+		const ok = await birthday.unwrap(from);
+		setOpening((ids) => ids.filter((id) => id !== from));
 		if (ok) {
 			playSound("item-drop");
 			toast.success(`A slice from ${slice.fromName} is on your cake.`);
@@ -149,14 +151,15 @@ function Parcels({
 					: `${parcels.length} parcels to unwrap`}
 			</h3>
 			<ul>
-				{parcels.map((slice) =>
-					slice.wrap ? (
+				{parcels.map((slice) => {
+					const open = opening.includes(slice.fromSteamId ?? "");
+					return slice.wrap ? (
 						<li key={slice.fromSteamId}>
 							<button
 								className="bd-gift"
-								data-opening={opening === slice.fromSteamId}
+								data-opening={open}
 								data-sound="none"
-								disabled={birthday.busy}
+								disabled={open}
 								onClick={() => void unwrap(slice)}
 								title={CAKE_WRAP_PAPERS[slice.wrap].label}
 								type="button"
@@ -169,8 +172,8 @@ function Parcels({
 								<span className="rn-btn rn-btn--go rn-btn--sm">Unwrap</span>
 							</button>
 						</li>
-					) : null
-				)}
+					) : null;
+				})}
 			</ul>
 		</div>
 	);
