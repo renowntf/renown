@@ -120,10 +120,12 @@ void HandleExistingBotSpawn(int client)
     CreateTimer(0.2, Timer_ApplyThreatTier, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
-// A moment after TF2 placed the robot. Renown moves a robot only in an
-// Expedition, where robots come from every side (exp_spawns.inc), and only
-// there shows the teleport-in effect. In a Mission and on an Attack on Teufort
-// map the robot stays where the mission spawned it.
+// A moment after TF2 placed the robot. In an Expedition it may roll a threat
+// giant. Renown moves a robot only in the Expedition runs renown_random_spawns
+// lists (Expeditions, Raid, Escort and Gauntlet by default), where robots
+// come from every side (exp_spawns.inc), and only there shows the teleport-in
+// effect. In a Mission and on an Attack on Teufort map the robot stays where
+// the mission spawned it.
 public Action Timer_PlaceThreatSpawn(Handle timer, any userid)
 {
     int bot = GetClientOfUserId(userid);
@@ -132,6 +134,11 @@ public Action Timer_PlaceThreatSpawn(Handle timer, any userid)
         return Plugin_Stop;
     }
 
+    RollRenownThreatGiant(bot);
+    if (!IsRenownRandomSpawnRun())
+    {
+        return Plugin_Stop;
+    }
     PlaceRenownExpeditionRobot(bot);
     SpawnMvmTeleport(bot);
     return Plugin_Stop;
