@@ -10,6 +10,7 @@ import {
 	type BoardKindId,
 	type BoardKinds,
 	isLiveServer,
+	modeRecordSources,
 } from "@renown/game-data";
 import { Effect } from "effect";
 
@@ -36,6 +37,11 @@ export function kindSources(kind: StoredRowKind): readonly RowSource[] {
 			},
 		],
 		leaderboards: [{ collection: "renown_leaderboard_entries", filter: {} }],
+		// The rows some mode record board keeps (mode-records-store.ts).
+		modes: modeRecordSources().map((filter) => ({
+			collection: RUN_SESSIONS,
+			filter,
+		})),
 		mvmStats: [{ collection: STAT_TOTALS, filter: {} }],
 		runs: [{ collection: RUN_SESSIONS, filter: {} }],
 		timer: [{ collection: TIMER_PBS, filter: {} }],

@@ -56,6 +56,7 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"POST /api/renown/pick",
 	"GET /api/renown/gauntlet/board",
 	"GET /api/renown/gauntlet/mission.pop",
+	"GET /api/renown/mode-records",
 	"GET /api/renown/weapons",
 	"GET /api/renown/weapons/player/:steamId",
 	"GET /api/renown/achievements",

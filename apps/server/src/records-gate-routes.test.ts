@@ -44,6 +44,17 @@ function rowOf(kind: BoardKindId): [string, Record<string, unknown>[]] {
 			"renown_levels",
 			{ _id: MERC, servers: { s1: { classXp: { pyro: 900 } } }, steamId: MERC },
 		],
+		modes: [
+			"renown_run_sessions",
+			{
+				map: "mvm_decoy",
+				playlistId: "raid",
+				robots: 12,
+				runId: "m1",
+				steamId: MERC,
+				syncedAt: now,
+			},
+		],
 		mvmStats: ["renown_stat_totals", { career: { kills: 3 }, steamId: MERC }],
 		runs: [
 			"renown_run_sessions",
@@ -115,9 +126,11 @@ describe("GET /api/renown/records/open", () => {
 			// Every kind fills a page, the MvM stats too (Stats > MvM stats).
 			expect(body.open).toBe(true);
 			for (const other of BOARD_KIND_IDS) {
-				// A Gauntlet run is a run, too: it fills both kinds.
+				// A Gauntlet run or a mode's run is a run, too: it fills both
+				// kinds.
 				const filled =
-					other === kind || (kind === "gauntlet" && other === "runs");
+					other === kind ||
+					((kind === "gauntlet" || kind === "modes") && other === "runs");
 				expect([other, body.kinds?.[other]]).toEqual([other, filled]);
 			}
 		});
@@ -177,6 +190,17 @@ describe("GET /api/renown/records/open", () => {
 		const { body } = await read("/api/renown/records/open");
 		expect(body.kinds?.runs).toBe(true);
 		expect(body.kinds?.gauntlet).toBe(false);
+	});
+
+	test("a mode run with nothing to rank opens no mode records", async () => {
+		database.seed("renown_run_sessions", [
+			{ playlistId: "raid", robots: 0, runId: "r0" },
+			{ durationSeconds: 300, playlistId: "raid", runId: "r1" },
+			{ playlistId: "missions", robots: 30, runId: "m1" },
+		]);
+		const { body } = await read("/api/renown/records/open");
+		expect(body.kinds?.runs).toBe(true);
+		expect(body.kinds?.modes).toBe(false);
 	});
 
 	test("a kind whose rows cannot be read stays closed", async () => {

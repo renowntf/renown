@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	oldStatsHashHref,
 	parseRecordsLocation,
+	recordsHref,
 	statsRedirectHref,
 } from "./records-routes";
 
@@ -40,5 +41,33 @@ describe("the old Stats addresses", () => {
 				view,
 			});
 		}
+	});
+});
+
+describe("Records > Modes", () => {
+	function read(address: string) {
+		const url = new URL(address, "https://renown.tf");
+		return parseRecordsLocation(url.pathname, url.search);
+	}
+
+	test("the mode and span on screen survive the address", () => {
+		for (const address of [
+			"/records?view=modes",
+			"/records?view=modes&mode=raid",
+			"/records?view=modes&mode=expeditions&span=week",
+		]) {
+			expect(recordsHref(read(address))).toBe(address);
+		}
+	});
+
+	test("all time is the default span, and other views carry no mode", () => {
+		expect(recordsHref(read("/records?view=modes&span=all"))).toBe(
+			"/records?view=modes"
+		);
+		const modes = read("/records?view=modes&mode=raid&span=week");
+		expect(recordsHref({ ...modes, view: "gauntlet" })).toBe(
+			"/records?view=gauntlet"
+		);
+		expect(read("/records?view=gauntlet&mode=raid")).not.toHaveProperty("mode");
 	});
 });

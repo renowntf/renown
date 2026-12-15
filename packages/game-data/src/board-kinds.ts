@@ -102,6 +102,13 @@ export const BOARD_KINDS = [
 	},
 	{
 		boards:
+			"Mode records: Blitz, Elite Ops, Raid, Escort, Invasion and Expeditions",
+		id: "modes",
+		pages: ["records"],
+		source: "renown_run_sessions (runs of those modes)",
+	},
+	{
+		boards:
 			"Time trials: mission boards, ranking, Top mercs, Your records, a merc's personal bests, run reports",
 		id: "timer",
 		pages: ["records", "recordsMission", "recordsRun"],

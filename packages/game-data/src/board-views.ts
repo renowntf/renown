@@ -32,6 +32,7 @@ export const RECORDS_VIEWS = [
 	{ id: "ranking", kinds: ["timer"] },
 	{ id: "recent", kinds: ["timerFeed"] },
 	{ id: "gauntlet", kinds: ["gauntlet"] },
+	{ id: "modes", kinds: ["modes"] },
 	{ id: "mvm", kinds: ["mvmStats"] },
 	{
 		id: "achievements",

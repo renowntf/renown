@@ -39,6 +39,7 @@ import { RecordsBoard } from "./records-board";
 import { RecordsGauntlet } from "./records-gauntlet";
 import { RecordsMap } from "./records-map";
 import { MapsWall } from "./records-maps";
+import { RecordsModes } from "./records-modes";
 import {
 	RecordsLink,
 	RecordsNav,
@@ -149,6 +150,7 @@ const LABELS: Record<RecordsHubView, string> = {
 	leaderboards: "Leaderboards",
 	maps: "Maps",
 	missions: "Missions",
+	modes: "Modes",
 	mvm: "MvM stats",
 	ranking: "Ranking",
 	recent: "Recent records",
@@ -248,6 +250,13 @@ function RecordsHub({
 			) : null}
 			{view === "gauntlet" ? (
 				<RecordsGauntlet mySteamId={mySteamId} now={shared.now} />
+			) : null}
+			{view === "modes" ? (
+				<RecordsModes
+					mySteamId={mySteamId}
+					now={shared.now}
+					route={shownRoute}
+				/>
 			) : null}
 			{isStatsView(view) ? stats[view] : null}
 		</>

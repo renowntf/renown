@@ -19,7 +19,10 @@ export type { RecordsHubView } from "@renown/game-data";
 export type RecordsRoute =
 	| {
 			kind: "hub";
+			/** Records > Modes: the mode and span on screen (?mode=, ?span=). */
+			mode?: string | null;
 			period: string;
+			span?: string | null;
 			track: TimerTrack | null;
 			view: RecordsHubView;
 	  }
@@ -92,12 +95,15 @@ export function parseRecordsLocation(
 	const asked = query.get("view");
 	const view = isRecordsHubView(asked) ? asked : null;
 	const filter = query.get("track");
-	return {
+	const hub: RecordsRoute = {
 		kind: "hub",
 		period,
 		track: isTimerTrack(filter) ? filter : null,
 		view: view ?? "missions",
 	};
+	return view === "modes"
+		? { ...hub, mode: query.get("mode"), span: query.get("span") }
+		: hub;
 }
 
 function withQuery(path: string, query: URLSearchParams): string {
@@ -118,6 +124,12 @@ function hubHref(route: Extract<RecordsRoute, { kind: "hub" }>): string {
 	}
 	if (route.view === "ranking" && route.period !== TIMER_ALL_TIME) {
 		query.set("period", route.period);
+	}
+	if (route.view === "modes" && route.mode) {
+		query.set("mode", route.mode);
+	}
+	if (route.view === "modes" && route.span && route.span !== "all") {
+		query.set("span", route.span);
 	}
 	return withQuery("/records", query);
 }

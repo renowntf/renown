@@ -97,6 +97,7 @@ export * from "./live-watch";
 export * from "./map-unlocks";
 export * from "./maps";
 export * from "./matchmaking-settings";
+export * from "./mode-records";
 export * from "./modes";
 export * from "./modifier-rolls";
 export * from "./modifiers";

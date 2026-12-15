@@ -66,8 +66,8 @@ import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { registerAccountLinkRoutes } from "./routes/account-links";
 import { registerAchievementRoutes } from "./routes/achievements";
 import { registerAdminRoutes } from "./routes/admin";
-import { registerRotationRoutes } from "./routes/admin-rotations";
 import { registerAdminPortalRoutes } from "./routes/admin-portal";
+import { registerRotationRoutes } from "./routes/admin-rotations";
 import { registerAdminTeamRoutes } from "./routes/admin-team";
 import { registerBirthdayRoutes } from "./routes/birthday";
 import { registerChatRoutes } from "./routes/chat";
@@ -103,6 +103,7 @@ import {
 } from "./routes/match-ratings";
 import { registerPublicMatchRatingRoutes } from "./routes/match-ratings-public";
 import { registerMatchmakingSettingsRoutes } from "./routes/matchmaking-settings";
+import { registerModeRecordsRoutes } from "./routes/mode-records";
 import { ensureMvmStatsIndexes } from "./routes/mvm-stats";
 import { registerNotificationRoutes } from "./routes/notifications";
 import { registerPartyRoutes } from "./routes/party";
@@ -131,12 +132,12 @@ import {
 import { registerStaffRoutes } from "./routes/staff";
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
-import { registerTimerRoutes } from "./routes/timer";
-import { registerTimerWaveRoutes } from "./routes/timer-waves";
-import { registerTraceRoutes } from "./routes/trace";
 import { registerTicketRoutes } from "./routes/tickets";
 import { registerTicketAdminRoutes } from "./routes/tickets-admin";
 import { registerTicketBotRoutes } from "./routes/tickets-bot";
+import { registerTimerRoutes } from "./routes/timer";
+import { registerTimerWaveRoutes } from "./routes/timer-waves";
+import { registerTraceRoutes } from "./routes/trace";
 import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
 import { registerTunableRoutes } from "./routes/tunables";
@@ -155,13 +156,13 @@ import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
 import { ensureStaffIndexes } from "./staff-store";
 import { ensureReadIndexes } from "./store";
 import { ensureSurgeIndexes } from "./surge-store";
+import { ensureTicketIndexes } from "./tickets/ticket-store";
 import { ensureTimerIndexes } from "./timer-indexes";
 import {
 	API_BUILD,
 	requestIdMiddleware,
 	traceDrain,
 } from "./trace/trace-drain";
-import { ensureTicketIndexes } from "./tickets/ticket-store";
 import { ensureTraceIndexes, flushTraceQueue } from "./trace/trace-store";
 import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
 
@@ -257,6 +258,7 @@ registerRunStatsRoutes(app);
 registerRobotRoutes(app);
 registerRunPickRoutes(app);
 registerGauntletRoutes(app);
+registerModeRecordsRoutes(app);
 registerWeaponRoutes(app);
 registerAchievementRoutes(app);
 registerClassMasteryRoutes(app);

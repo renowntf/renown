@@ -1,0 +1,145 @@
+/* Mode records on Records (records-modes.tsx): the mode picker, then the
+ * mode's header in its playlist colour (the one its band wears on the
+ * board, mode-help.css) and its boards side by side, one column on a
+ * phone. */
+
+.mr {
+	--mr-accent: var(--rn-red-dark);
+	display: grid;
+	gap: 18px;
+}
+
+.mr[data-accent="blue"] {
+	--mr-accent: var(--rn-blu-dark);
+}
+
+.mr[data-accent="gold"] {
+	--mr-accent: var(--rn-gold-dark);
+}
+
+.mr[data-accent="green"] {
+	--mr-accent: var(--rn-green-dark);
+}
+
+.mr[data-accent="orange"] {
+	--mr-accent: var(--rn-raid-dark);
+}
+
+.mr[data-accent="purple"] {
+	--mr-accent: var(--rn-escort-dark);
+}
+
+.mr[data-accent="cyan"] {
+	--mr-accent: var(--rn-invasion-dark);
+}
+
+.mr-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 14px;
+	align-items: center;
+	padding: 14px 18px;
+	background: var(--rn-fill-tan-soft);
+	border-left: 6px solid var(--mr-accent);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.mr-head > div:not(.rn-picks) {
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
+.mr-head h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	line-height: 1;
+	color: var(--mr-accent);
+	text-transform: uppercase;
+}
+
+.mr-head p {
+	margin: 4px 0 0;
+	color: var(--rn-ink-soft);
+}
+
+.mr-head .rn-coin {
+	flex: none;
+}
+
+.mr-boards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+	gap: 18px;
+	align-items: start;
+}
+
+.mr-board {
+	display: grid;
+	gap: 10px;
+	min-width: 0;
+}
+
+.mr-row.is-you {
+	box-shadow:
+		inset 4px 0 0 var(--mr-accent),
+		var(--rn-bevel),
+		var(--rn-drop);
+}
+
+.mr-row .rn-row__name {
+	display: grid;
+	flex: 1 1 auto;
+	gap: 2px;
+	min-width: 0;
+}
+
+.mr-row__map {
+	font-weight: 700;
+}
+
+.mr-row__squad {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.mr-row .rn-row__name small {
+	color: var(--rn-ink-soft);
+}
+
+.mr-row__value {
+	flex: none;
+	text-align: right;
+}
+
+.mr-row__value b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+	.mr-boards {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	/* A phone row is narrow: the squad takes two lines before it cuts. */
+	.mr-row__squad {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		white-space: normal;
+	}
+
+	.mr-head h2 {
+		font-size: 24px;
+	}
+
+	.mr-row__value b {
+		font-size: 18px;
+	}
+}
