@@ -7,12 +7,14 @@
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { isRecord } from "@/lib/api-read";
 import { Store } from "@/lib/shared-store";
 
 import { type Answer, ERROR, LOADING, MISSING } from "./cosmetics-answer";
 import { askCosmetics } from "./cosmetics-request";
 import { keepLooks, type LookEntry, withKeptLooks } from "./looks-storage";
 import { parseLoadoutAnswer, parseLooks } from "./parse-cosmetics";
+import { parsePictures, setPictures, steamPicture } from "./player-pictures";
 import type { CosmeticLoadout } from "./types";
 
 /** How long another merc's look is trusted before it is asked for again. */
@@ -81,6 +83,13 @@ async function askOne(steamId: string): Promise<void> {
 		setLooks([[steamId, MISSING]]);
 		return;
 	}
+	const picture =
+		reply?.ok && isRecord(reply.answer)
+			? steamPicture(reply.answer.picture)
+			: null;
+	if (picture) {
+		setPictures(new Map([[steamId, picture]]));
+	}
 	const loadout = reply?.ok ? parseLoadoutAnswer(reply.answer) : null;
 	setLooks([[steamId, loadout ? { data: loadout, status: "ready" } : ERROR]]);
 }
@@ -120,6 +129,7 @@ async function askBatch(steamIds: string[]): Promise<void> {
 		return;
 	}
 	batchSupported = true;
+	setPictures(parsePictures(reply.answer));
 	const looks = parseLooks(reply.answer);
 	setLooks(
 		steamIds.map((id) => {

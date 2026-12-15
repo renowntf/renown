@@ -80,6 +80,16 @@ const nextConfig: NextConfig = {
 				protocol: "https",
 			},
 			{
+				hostname: "avatars.akamai.steamstatic.com",
+				pathname: "/**",
+				protocol: "https",
+			},
+			{
+				hostname: "avatars.cloudflare.steamstatic.com",
+				pathname: "/**",
+				protocol: "https",
+			},
+			{
 				hostname: "avatars.fastly.steamstatic.com",
 				pathname: "/**",
 				protocol: "https",
