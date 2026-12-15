@@ -239,6 +239,7 @@ export function MissionBoard({
 							group={group}
 							key={group.cadence + group.label}
 							now={now}
+							picks={picks}
 							signedIn={signedIn}
 						>
 							{group.bands.map((band) => (
