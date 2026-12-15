@@ -4,6 +4,7 @@ import type { LobbyPlaylist, LobbyState, QueueTicket } from "@renown/game-data";
 import {
 	etaWords,
 	formatSlotClock,
+	hasRoom,
 	parseLobby,
 	parseQueueStatus,
 	type QueueViewInput,
@@ -303,5 +304,76 @@ describe("parsing answers", () => {
 				?.stage
 		).toBe("searching");
 		expect(parseQueueStatus({ lobby: lobbyWith({}), ticket: 3 })).toBeNull();
+	});
+});
+
+describe("a long wait in line (#4)", () => {
+	const entry = (fields: Partial<LobbyPlaylist>): LobbyPlaylist => ({
+		etaSeconds: null,
+		fleet: "off",
+		openSlots: 0,
+		playlistId: "missions",
+		queued: 0,
+		servers: 0,
+		...fields,
+	});
+
+	test("every server of the pool mid-run: the merc gets the first one free", () => {
+		const view = queueView(
+			input({
+				lobby: lobbyWith({ fleet: "off", pool: 2, servers: 0 }),
+				ticket: ticketWith({}),
+			})
+		);
+		expect(view.state).toBe("searching");
+		expect(view.detail).toBe(
+			"You are the only merc waiting so far. Every server is mid-run. You get the first one that frees up."
+		);
+	});
+
+	test("the last server went away after the merc queued: they are told, and keep their place", () => {
+		const view = queueView(
+			input({
+				lobby: lobbyWith({ fleet: "off", pool: 0, servers: 0 }),
+				ticket: ticketWith({}),
+			})
+		);
+		expect(view.state).toBe("searching");
+		expect(view.secondaryLabel).toBe("Leave queue");
+		expect(view.detail).toBe(
+			"You are the only merc waiting so far. No server can run this playlist right now. You keep your place, or pick another playlist to play sooner."
+		);
+	});
+
+	test("a server on the playlist, or one starting: nothing more to say", () => {
+		const onIt = queueView(
+			input({
+				lobby: lobbyWith({ fleet: "off", servers: 1 }),
+				ticket: ticketWith({}),
+			})
+		);
+		expect(onIt.detail).toBe("You are the only merc waiting so far.");
+		const starting = queueView(
+			input({
+				lobby: lobbyWith({ fleet: "starting", servers: 0 }),
+				ticket: ticketWith({ stage: "starting" }),
+			})
+		);
+		expect(starting.detail).toBe("You are the only merc waiting so far.");
+	});
+
+	test("another playlist has room only with more open slots than mercs in line", () => {
+		expect(hasRoom(entry({ openSlots: 3, servers: 1 }), false)).toBe(true);
+		// Every open slot is promised to the mercs waiting for it.
+		expect(hasRoom(entry({ openSlots: 2, queued: 2, servers: 1 }), true)).toBe(
+			false
+		);
+		// Only busy servers of the pool: a wait, not room.
+		expect(hasRoom(entry({ openSlots: 0, pool: 2, servers: 0 }), false)).toBe(
+			false
+		);
+		// No lobby entry (an older API): the server list decides.
+		expect(hasRoom(null, true)).toBe(true);
+		expect(hasRoom(null, false)).toBe(false);
 	});
 });

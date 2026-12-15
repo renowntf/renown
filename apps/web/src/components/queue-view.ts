@@ -144,6 +144,38 @@ function findDetail(entry: LobbyPlaylist): string {
 	return entry.queued > 0 ? `${detail} ${mercCount(entry.queued)}.` : detail;
 }
 
+/**
+ * Why a merc in line waits longer than usual, or null: every server that
+ * could run the playlist is mid-run, or none can run it any more (the last
+ * one went offline after they queued). They keep their place either way.
+ */
+function waitReason(entry: LobbyPlaylist | null): string | null {
+	if (!entry || entry.servers > 0) {
+		return null;
+	}
+	if (!canQueue(entry)) {
+		return "No server can run this playlist right now. You keep your place, or pick another playlist to play sooner.";
+	}
+	return entry.fleet === "off"
+		? "Every server is mid-run. You get the first one that frees up."
+		: null;
+}
+
+/**
+ * Whether a merc who picks another playlist gets a slot on it now: a server
+ * runs it or can take it over, with more open slots than mercs waiting for
+ * them. Without its lobby entry, a joinable server in the list says so.
+ */
+export function hasRoom(
+	entry: LobbyPlaylist | null,
+	joinableServer: boolean
+): boolean {
+	if (!entry) {
+		return joinableServer;
+	}
+	return entry.servers > 0 && entry.openSlots > entry.queued;
+}
+
 export function lobbyEntry(
 	lobby: LobbyState | null,
 	playlistId: PlaylistId
@@ -192,11 +224,16 @@ export function queueView(input: QueueViewInput): QueueView {
 		const headline = starting
 			? `Starting a server, ${etaWords(ticket.etaSeconds)}`
 			: `Waiting for a slot, place ${Math.max(1, ticket.position)}`;
+		const why = starting
+			? null
+			: waitReason(lobbyEntry(input.lobby, input.playlistId));
 		return {
 			...NOTHING,
 			announce: headline,
 			buttonLabel: "In queue",
-			detail: waitingLine(ticket.mercs),
+			detail: why
+				? `${waitingLine(ticket.mercs)} ${why}`
+				: waitingLine(ticket.mercs),
 			headline,
 			secondaryLabel: "Leave queue",
 			state: starting ? "starting" : "searching",

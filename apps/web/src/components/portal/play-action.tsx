@@ -18,7 +18,7 @@ import {
 	joinableServer,
 	playlistServers,
 } from "../playlist-data";
-import { lobbyEntry, queueView } from "../queue-view";
+import { hasRoom, lobbyEntry, queueView } from "../queue-view";
 import { useLobbyQueue } from "./lobby-queue-context";
 import { TicketAction } from "./ticket-action";
 
@@ -75,10 +75,11 @@ export function PlayAction({
 		if (other === id || (!ticket && (lobbyNow?.openSlots ?? 0) > 0)) {
 			return false;
 		}
-		const entry = queue ? lobbyEntry(queue.lobby, other) : null;
-		return (
-			Boolean(joinableServer(activity, other)) ||
-			(entry !== null && entry.servers > 0 && entry.openSlots > 0)
+		// The lobby knows the slots promised to mercs in line; the server
+		// list does not.
+		return hasRoom(
+			queue ? lobbyEntry(queue.lobby, other) : null,
+			Boolean(joinableServer(activity, other))
 		);
 	});
 	const ticketAction =

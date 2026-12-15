@@ -15,19 +15,15 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Store } from "@/lib/shared-store";
 
 import { followStream } from "./chat/event-stream";
+import {
+	NO_PRESENCE,
+	type PresenceState,
+	presenceAfter,
+	presenceBumped,
+	presenceInGame,
+} from "./presence-state";
 
-interface PresenceState {
-	/** The last push said the merc is on a game server. */
-	inGame: boolean;
-	/** Bumped by every push, so listeners hear a repeat too. */
-	serial: number;
-}
-
-const store = new Store<PresenceState>({ inGame: false, serial: 0 });
-
-function note(inGame: boolean): void {
-	store.set({ inGame, serial: store.get().serial + 1 });
-}
+const store = new Store<PresenceState>(NO_PRESENCE);
 
 /** Follows the merc's own presence while `steamId` is set. */
 export function usePresencePush(steamId: string | null): void {
@@ -40,16 +36,17 @@ export function usePresencePush(steamId: string | null): void {
 				const data =
 					event.type === PRESENCE_EVENT ? parsePresenceEvent(event.data) : null;
 				if (data) {
-					note(data.inGame);
+					store.set(presenceAfter(store.get(), data));
 				}
 			},
 			// The stream could not resume: a push may be lost, ask again.
-			onReset: () => note(store.get().inGame),
+			onReset: () => store.set(presenceBumped(store.get())),
 			topics: ["queue:me"],
 		});
 		return () => {
 			unfollow();
-			store.set({ inGame: false, serial: store.get().serial + 1 });
+			// Signed out or another account: what was pushed is not theirs.
+			store.set({ ...store.get(), servers: [] });
 		};
 	}, [steamId]);
 }
@@ -59,11 +56,11 @@ export function onPresenceChange(listener: () => void): () => void {
 	return store.subscribe(listener);
 }
 
-/** Whether the last push said the merc is on a game server. */
+/** Whether the pushes say the merc is on a game server now. */
 export function usePresenceInGame(): boolean {
 	return useSyncExternalStore(
 		store.subscribe,
-		() => store.get().inGame,
+		() => presenceInGame(store.get()),
 		() => false
 	);
 }
