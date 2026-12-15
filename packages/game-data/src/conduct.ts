@@ -52,6 +52,11 @@ export interface ConductRecord {
 export interface QueueConduct {
 	/** Until when the queue is closed to the merc, ISO time; null when open. */
 	cooldownUntil: string | null;
+	/**
+	 * Set while leaving or missing a match counts for this merc: penalties are
+	 * on (QUEUE_PENALTIES_DEFAULT) and the merc is no admin.
+	 */
+	counts?: boolean;
 	/** What the merc is told: the cooldown, or the warning. Null when clean. */
 	line: string | null;
 	/** Minutes the next offence would close the queue for. */
@@ -98,7 +103,8 @@ export function conductCooldownUntil(
 }
 
 const PHRASES: Record<ConductOffence, (count: number) => string> = {
-	afk: (count) => (count === 1 ? "went AFK in a run" : `went AFK in ${count} runs`),
+	afk: (count) =>
+		count === 1 ? "went AFK in a run" : `went AFK in ${count} runs`,
 	declined: (count) =>
 		count === 1
 			? "left the queue after a match was found"
@@ -159,7 +165,8 @@ export function queueConduct(
 
 /**
  * A standing as the API sent it, or null when it is none: a missing field, an
- * older API, or a clean record. Bad parts fall back to "no cooldown".
+ * older API, or a clean record while nothing counts. Bad parts fall back to
+ * "no cooldown" and "nothing counts".
  */
 export function parseQueueConduct(value: unknown): QueueConduct | null {
 	if (typeof value !== "object" || value === null) {
@@ -179,11 +186,13 @@ export function parseQueueConduct(value: unknown): QueueConduct | null {
 		typeof field === "number" && Number.isFinite(field)
 			? Math.max(0, Math.trunc(field))
 			: 0;
-	if (!(line || until)) {
+	const counts = record.counts === true;
+	if (!(line || until || counts)) {
 		return null;
 	}
 	return {
 		cooldownUntil: until,
+		...(counts ? { counts } : {}),
 		line,
 		nextCooldownMinutes: whole(record.nextCooldownMinutes),
 		offences: whole(record.offences),

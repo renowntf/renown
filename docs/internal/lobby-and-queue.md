@@ -153,6 +153,8 @@ The server reports the held slots with its heartbeat (`crewHeld`, `crewHeldUntil
 
 ## Crashes, leavers and no-shows
 
+**Penalties are off for now** while matchmaking is mended (#84): the tunable `party.queuePenalties` (Admin: "Queue penalties") is false by default. Off, no offence is recorded, old ones are ignored, nobody gets a cooldown, and the Play screen's note under Cancel stays away. Held seats work the same either way.
+
 Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `renown/shorthanded.inc` and `renown/inbound.inc`.
 
 **A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for `renown_reconnect_grace` seconds, 3 minutes by default.
@@ -161,7 +163,7 @@ Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `
 
 **When the grace runs out** the seat opens. The game server reports the leave to the API (`POST /api/renown/server-leaver`, reason `left`, or `afk` when the merc is still on the server in spectator), and its heartbeat reports the open seat (`openRedSlots`, with `runInProgress`, `wave` and `waves`) so the queue sends a reinforcement before it opens a new server. A run that ends while a seat is held lets it go without an offence, and that merc keeps a slot with the crew for the next run.
 
-The party and queue answers carry the standing as `conduct` (`cooldownUntil`, `line`, `offences`, `nextCooldownMinutes`). Offences are kept in `renown_leavers`, one record per merc. Admins see them at `GET /api/renown/admin/leavers`.
+The party and queue answers carry the standing as `conduct` (`cooldownUntil`, `line`, `offences`, `nextCooldownMinutes`, and `counts`, set while an offence would count for this merc). Offences are kept in `renown_leavers`, one record per merc. Admins see them at `GET /api/renown/admin/leavers`.
 
 ## Backfill before a run
 

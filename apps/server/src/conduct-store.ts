@@ -187,7 +187,7 @@ export async function readConduct(
 	const leaver = await db
 		.collection<StoredLeaver>(LEAVERS)
 		.findOne({ _id: steamId });
-	return queueConduct(records(leaver?.leaves ?? []), now);
+	return { ...queueConduct(records(leaver?.leaves ?? []), now), counts: true };
 }
 
 /**

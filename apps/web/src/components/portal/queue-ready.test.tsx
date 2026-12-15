@@ -164,6 +164,22 @@ describe("Leaving the queue", () => {
 		);
 	});
 
+	test("cancelling a found match warns only while that counts", () => {
+		const found = statusOf([member(1, inQueue)], MATCHED);
+		const clean = {
+			cooldownUntil: null,
+			line: null,
+			nextCooldownMinutes: 0,
+			offences: 0,
+		};
+		const warning = "Cancelling now counts";
+		expect(drawn(found)).not.toContain(warning);
+		expect(drawn({ ...found, conduct: clean })).not.toContain(warning);
+		expect(drawn({ ...found, conduct: { ...clean, counts: true } })).toContain(
+			warning
+		);
+	});
+
 	test("a party in the queue without you says so", () => {
 		const left = statusOf([
 			member(1, { ...inQueue, ...asOther }),

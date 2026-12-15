@@ -50,8 +50,18 @@ export function ConductNote({
 	);
 }
 
-/** Over Cancel once a match is ready: leaving now is a declined match. */
-export function DeclineWarning() {
+/**
+ * Over Cancel once a match is ready: leaving now is a declined match. Only
+ * while that counts for this merc (Admin's queue penalties are on).
+ */
+export function DeclineWarning({
+	conduct,
+}: {
+	conduct: QueueConduct | null | undefined;
+}) {
+	if (!conduct?.counts) {
+		return null;
+	}
 	return (
 		<p className="pt-conduct" data-testid="decline-warning" role="note">
 			<b>Your slot is held</b>

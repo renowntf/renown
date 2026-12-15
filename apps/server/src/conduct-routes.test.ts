@@ -108,6 +108,7 @@ describe("missed matches", () => {
 		expect(after.queue).toBeNull();
 		expect(after.conduct).toEqual({
 			cooldownUntil: null,
+			counts: true,
 			line: "You missed a match in the last 24 hours. Next time the queue closes for 5 min.",
 			nextCooldownMinutes: 5,
 			offences: 1,

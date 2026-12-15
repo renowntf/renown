@@ -117,6 +117,15 @@ describe("parseQueueConduct", () => {
 		expect(parseQueueConduct("cooldown")).toBeNull();
 	});
 
+	test("a clean record says when leaving counts", () => {
+		const clean = queueConduct([], NOW);
+		expect(parseQueueConduct({ ...clean, counts: true })).toEqual({
+			...clean,
+			counts: true,
+		});
+		expect(parseQueueConduct({ ...clean, counts: "yes" })).toBeNull();
+	});
+
 	test("a bad time or count falls back instead of breaking", () => {
 		expect(
 			parseQueueConduct({

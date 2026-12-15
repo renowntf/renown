@@ -65,7 +65,9 @@ const MOCK_OFFENCES: Record<string, ConductRecord[]> = {
 
 function conductStatus(): PartyStatus["conduct"] {
 	const offences = MOCK_OFFENCES[process.env.MOCK_CONDUCT ?? ""];
-	return offences ? queueConduct(offences, Date.now()) : null;
+	return offences
+		? { ...queueConduct(offences, Date.now()), counts: true }
+		: null;
 }
 
 /** EXAMPLE DATA: the seconds after joining the queue at which each stage

@@ -1192,6 +1192,10 @@
 				],
 				"description": "Until when the queue is closed to the merc, ISO time; null when open."
 			},
+			"counts": {
+				"type": "boolean",
+				"description": "Set while leaving or missing a match counts for this merc: penalties are on (QUEUE_PENALTIES_DEFAULT) and the merc is no admin."
+			},
 			"line": {
 				"type": [
 					"string",

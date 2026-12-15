@@ -201,7 +201,9 @@ function QueueStatus({
 				</p>
 			) : null}
 			<PingLimitLine enabled />
-			{queue.stage === "ready" ? <DeclineWarning /> : null}
+			{queue.stage === "ready" ? (
+				<DeclineWarning conduct={status.conduct} />
+			) : null}
 		</div>
 	);
 }
