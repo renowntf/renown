@@ -76,8 +76,9 @@ int g_RenownSpellHeld[MAXPLAYERS + 1] = { -1, ... };
 int g_RenownSpellBookRef[MAXPLAYERS + 1] = { INVALID_ENT_REFERENCE, ... };
 bool g_RenownSpellSeenCharged[MAXPLAYERS + 1];
 float g_RenownSpellSpawnHoldUntil[MAXPLAYERS + 1];
-// How long after a spawn the book is left alone: TF2 hands it out with the
-// loadout, and Timer_RefreshRenownSpellBook sets it 0.5 s in.
+// How long after a spawn the book is left alone at most: TF2 hands it out
+// with the loadout, and Timer_RefreshRenownSpellBook sets it 0.5 s in and
+// ends the hold there.
 #define RENOWN_SPELL_SPAWN_HOLD 0.6
 // 1: a respawn keeps a cast spell's refill. 0: every spawn fills the book,
 // as before (the off switch, should a TF2 update change how books respawn).
@@ -244,6 +245,8 @@ public Action Timer_RefreshRenownSpellBook(Handle timer, any userId)
     if (client > 0)
     {
         RefreshRenownSpellBook(client);
+        // The book is set: every look from here on counts.
+        g_RenownSpellSpawnHoldUntil[client] = 0.0;
     }
     return Plugin_Stop;
 }

@@ -9,7 +9,7 @@ const TITLE = "Live match";
 
 export const metadata: Metadata = pageMeta({
 	description:
-		"Watch any public Mann vs. Machine match on Renown from above as it happens, 15 seconds behind the game, and follow your own: the wave, the robots left, your squad and your contracts.",
+		"Watch any public Mann vs. Machine match on Renown from above in real time, and follow your own: the wave, the robots left, your squad and your contracts.",
 	path: "/live",
 	siteCard: false,
 	title: TITLE,

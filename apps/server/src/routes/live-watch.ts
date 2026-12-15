@@ -21,13 +21,13 @@ import {
 	missionOf,
 	type StoredLiveMatch,
 } from "./live";
-import { delayedRadarOf } from "./live-radar";
+import { publicRadarOf } from "./live-radar";
 
 // The public watch page (game-data live-watch.ts): the running matches on
 // public servers, and one of them as the live board draws it, for anyone.
 // A private server (server-access-store.ts) never shows. Nothing here holds
 // a Steam ID, a join address or one merc's own contracts, XP or haul, and
-// the radar runs WATCH_DELAY_MS behind the game (live-radar.ts). A merc shows
+// the radar streams in real time (live-radar.ts). A merc shows
 // as in the game: by their name and their Steam picture.
 
 const PUBLIC = { "Cache-Control": "public, max-age=2" } as const;
@@ -255,7 +255,7 @@ export function registerLiveWatchRoutes(app: Hono<AppEnv>): void {
 						connectAddress: null,
 						location: where?.location ?? null,
 						pingUrl: where?.pingUrl ?? null,
-						radar: delayedRadarOf(serverId, stored.map, now),
+						radar: publicRadarOf(serverId, stored.map, now),
 					};
 					return view;
 				}).pipe(orUnavailable("Could not read the live match"));

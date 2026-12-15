@@ -1,5 +1,5 @@
 // The public watch page (/live and /live/<serverId>): every running match on
-// a public server can be followed by anyone, from above, on a fixed delay.
+// a public server can be followed by anyone, from above, in real time.
 //
 //   GET /api/renown/watch             { matches, recent }: the running public
 //                                     matches, and the last finished ones
@@ -7,20 +7,17 @@
 //   GET /api/renown/watch/:serverId   { match }: one public match as the
 //                                     live board draws it, without anything
 //                                     that is one player's own (contracts,
-//                                     XP, haul, the join address) and with
-//                                     the radar delayed
+//                                     XP, haul, the join address), with the
+//                                     real-time radar
 //
-// The radar of a public match goes out on the public topic
-// `watch:<serverId>` WATCH_DELAY_MS after the game sent it, so nobody can
-// use the page to see a match ahead of the mercs in it. The live topic
-// `live:<serverId>` is for the mercs in that match only. The public topic
-// `watch` (no parameter) says `watch.list` whenever the list changed: a
-// match started or ended, its wave, phase or head count moved.
+// The radar of a public match goes out at once on the public topic
+// `watch:<serverId>` as the game sends it. Private servers never publish to
+// `watch:<serverId>`; the live topic `live:<serverId>` is for the mercs in
+// that match only. The public topic `watch` (no parameter) says `watch.list`
+// whenever the list changed: a match started or ended, its wave, phase or
+// head count moved.
 
 import type { LiveMatch } from "./live-match";
-
-/** How far behind the game the public radar runs. */
-export const WATCH_DELAY_MS = 15_000;
 
 export const WATCH_LIST_PATH = "/api/renown/watch";
 
@@ -30,7 +27,7 @@ export const WATCH_LIST_TOPIC = "watch";
 /** Said on `watch` when the list changed; its data is not needed. */
 export const WATCH_LIST_EVENT = "watch.list";
 
-/** The public, delayed radar topic of one server's match. */
+/** The public real-time radar topic of one server's match. */
 export function watchRadarTopic(serverId: string): string {
 	return `watch:${serverId}`;
 }

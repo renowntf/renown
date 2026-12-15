@@ -11,8 +11,8 @@ import type * as ScreenModule from "./live-screen";
 import type * as ListModule from "./live-watch-list";
 import { locationState } from "./portal-routes";
 
-// The public live page: the robots, Tanks, bomb and hatch on the radar, the
-// delay it runs on, the watch page's address, and the list's words.
+// The public live page: the robots, Tanks, bomb and hatch on the radar,
+// real-time watch mode, the watch page's address, and the list's words.
 
 let radarExtras: typeof MarkersModule.radarExtras;
 let RadarBoard: typeof RadarModule.RadarBoard;
@@ -147,17 +147,13 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		});
 	});
 
-	test("the board draws each, says the delay, and keys them", () => {
+	test("the board draws each and keys them, with no delay notice", () => {
 		const html = renderToStaticMarkup(
-			<RadarBoard
-				delayNote="Positions run 15 seconds behind the game."
-				match={matchOn("mvm_coaltown")}
-				radar={mvmRadar("40")}
-			/>
+			<RadarBoard match={matchOn("mvm_coaltown")} radar={mvmRadar("40")} />
 		);
 		expect(html).toContain("1 of 1 up, 2 robots (1 giant), 1 tank");
-		expect(html).toContain('data-testid="live-radar-delay"');
-		expect(html).toContain("Positions run 15 seconds behind the game.");
+		expect(html).not.toContain("live-radar-delay");
+		expect(html).not.toContain("15 seconds");
 		expect(html.match(/data-testid="radar-robot"/g)?.length).toBe(2);
 		expect(html).toContain("lv-bot is-giant has-bomb");
 		// Each wears TF2's scoreboard icon: the robot its own, or its class's
@@ -182,7 +178,7 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(html).not.toContain("—");
 	});
 
-	test("the private board has no delay line", () => {
+	test("a dropped bomb shows on the board with no delay line", () => {
 		const html = renderToStaticMarkup(
 			<RadarBoard match={matchOn("mvm_coaltown")} radar={mvmRadar(null)} />
 		);
