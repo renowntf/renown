@@ -92,6 +92,7 @@ Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-ch
 Compile-Plugin "team_radar.smx" (Join-Path $sourceRoot "third_party/team-radar/team_radar.sp")
 Compile-Plugin "tf2dropweapon.smx" (Join-Path $dropWeaponRoot "tf2dropweapon.sp")
 Compile-Plugin "tf2dropweapon_config.smx" (Join-Path $dropWeaponRoot "tf2dropweapon_config.sp")
+Compile-Plugin "staff_sync.smx" (Join-Path $sourceRoot "staff_sync.sp")
 
 if (-not $SkipOptionalAi) {
   Write-Host "Defender TFBots sources are installed under third_party/defenderbots; compile them only after the upstream CBaseNPC, Actions, TF2Utils, and Econ Data dependencies are present."

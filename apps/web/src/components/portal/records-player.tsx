@@ -146,7 +146,7 @@ function ServiceMark({ since }: { since: string | null }) {
 }
 
 /** The Contributor medal beside the name: a linked GitHub account with a
- *  merged pull request or a commit in a public renowntf repository. */
+ *  merged pull request in renowntf/renown. */
 function ContributorMark({ links }: { links: PublicLinks }) {
 	if (!links.github?.contributor) {
 		return null;

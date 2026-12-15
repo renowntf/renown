@@ -58,7 +58,6 @@ export function AdminEnlistments() {
 		<section className="rn-panel admin-section">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Before the servers open</p>
 					<h2>Enlistment list</h2>
 				</div>
 				<a

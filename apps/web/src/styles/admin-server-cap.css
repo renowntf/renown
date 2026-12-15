@@ -62,10 +62,13 @@
 	list-style: none;
 }
 
+/* One tan plate a server, as the site's rows are. */
 .admin-builds > li {
-	padding: 14px 16px;
-	border: 1px solid var(--rn-line);
+	padding: 14px 16px 12px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-soft);
 	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel-drop);
 }
 
 .admin-builds__name {
@@ -77,22 +80,28 @@
 }
 
 .admin-builds__name strong {
-	font-family: var(--rn-label);
-	font-size: 18px;
+	font-family: var(--rn-display);
+	font-size: 21px;
 	font-weight: 400;
-	color: var(--rn-cream);
+	line-height: 1;
 }
 
+/* The state against master, as a tag: blu when it matches, red when not. */
 .admin-builds__name span {
-	font-family: var(--rn-label);
-	font-size: 14px;
-	color: var(--rn-muted);
+	padding: 5px 9px 3px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: #f2f6f8;
 	text-transform: uppercase;
+	background: var(--rn-fill-blu);
+	border-radius: var(--rn-r-label);
 }
 
 .admin-builds__name span[data-match="behind"],
 .admin-builds__name span[data-match="off-master"] {
-	color: var(--rn-red);
+	color: #fff3e2;
+	background: var(--rn-fill-red);
 }
 
 .admin-builds dl {
@@ -104,8 +113,9 @@
 
 .admin-builds dt {
 	font-family: var(--rn-label);
-	font-size: 13px;
-	color: var(--rn-muted);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
 	text-transform: uppercase;
 }
 

@@ -27,10 +27,6 @@ export const env = createEnv({
 		// server's members and roles: Renown Contributor and Renown Staff, and
 		// a linked member's boost. Unset: no role sync.
 		DISCORD_BOT_TOKEN: z.string().min(50).optional(),
-		// Linking Discord to an account on the account page (OAuth, with
-		// DISCORD_APPLICATION_ID as the client id). Unset: only the bot's /link
-		// links Discord. The callback is RENOWN_WEB_URL/api/auth/callback/discord.
-		DISCORD_CLIENT_SECRET: z.string().min(16).optional(),
 		DISCORD_GUILD_ID: z
 			.string()
 			.regex(/^[0-9]{15,21}$/)
