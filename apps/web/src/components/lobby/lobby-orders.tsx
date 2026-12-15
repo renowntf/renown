@@ -6,9 +6,21 @@
 // daily punch-in, the bonus event, your service record (lobby-record.tsx),
 // your contracts and the news. It scrolls inside itself, never the page.
 // The surge event on every server is on the order sheet (surge-ticket.tsx).
+//
+// A wide screen has it down the left; a tablet opens it over the lobby from
+// its Today button (styles/lobby-today.css), both as they always were. A
+// phone opens it as the site's bottom drawer (the shared Credenza), which
+// closes it on Escape, a tap outside, a swipe down and its Close button.
 
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
+import {
+	Credenza,
+	CredenzaClose,
+	CredenzaContent,
+	CredenzaTitle,
+	useCredenzaMode,
+} from "@renown/ui/components/credenza";
 
 import { CommunityGoalCard } from "../community/community-goal-card";
 import type { GoalFeed } from "../community/goal-card-pick";
@@ -21,18 +33,7 @@ import { XpromoBanner } from "../xpromo";
 import { LobbyRecord } from "./lobby-record";
 import { TodaySeason } from "./today-season";
 
-export function LobbyOrders({
-	authenticated,
-	closed,
-	goals,
-	live,
-	onClose,
-	onOpenLive,
-	onOpenTab,
-	onPickMissions,
-	recordReady,
-	snapshot,
-}: {
+interface TodayProps {
 	authenticated: boolean;
 	/** True before the servers open: a guest enlists, nobody plays. */
 	closed: boolean;
@@ -40,8 +41,6 @@ export function LobbyOrders({
 	goals: GoalFeed;
 	/** The match the signed-in player is in right now, if any. */
 	live: LiveMatch | null;
-	/** Closes the panel where it opens over the lobby (a narrow screen). */
-	onClose: () => void;
 	/** Opens the live match page (/live) of the match you are in. */
 	onOpenLive: () => void;
 	onOpenTab: (tab: "contracts" | "inventory") => void;
@@ -50,8 +49,51 @@ export function LobbyOrders({
 	/** False until the record on screen is this visitor's own. */
 	recordReady: boolean;
 	snapshot: PortalSnapshot;
+}
+
+export function LobbyOrders({
+	onOpenChange,
+	open,
+	...today
+}: TodayProps & {
+	/** Opens and closes it where it opens over the lobby (a narrow screen). */
+	onOpenChange: (open: boolean) => void;
+	/** True while it is open over the lobby; a wide screen always shows it. */
+	open: boolean;
 }) {
-	const event = snapshot.featuredEvent;
+	return (
+		<Credenza desktop="inline" onOpenChange={onOpenChange} open={open}>
+			<TodayPanel onClose={() => onOpenChange(false)} today={today} />
+		</Credenza>
+	);
+}
+
+/** The panel in its container: the drawer on a phone, its own box wider. */
+function TodayPanel({
+	onClose,
+	today,
+}: {
+	onClose: () => void;
+	today: TodayProps;
+}) {
+	const list = <TodayList {...today} />;
+	if (useCredenzaMode() === "drawer") {
+		return (
+			<CredenzaContent
+				className="lb-today"
+				header={
+					<header className="lb-orders__head">
+						<CredenzaTitle>Today</CredenzaTitle>
+						<CredenzaClose className="rn-btn rn-btn--sm lb-orders__close">
+							Close
+						</CredenzaClose>
+					</header>
+				}
+			>
+				{list}
+			</CredenzaContent>
+		);
+	}
 	return (
 		<div className="lb-orders">
 			<header className="lb-orders__head">
@@ -64,72 +106,89 @@ export function LobbyOrders({
 					Close
 				</button>
 			</header>
-			<div className="lb-orders__list">
-				<CommunityGoalCard feed={goals} place="today" />
-				<TodaySeason />
-				{live ? (
-					<button className="lb-live" onClick={onOpenLive} type="button">
-						<span aria-hidden="true" className="lv-dot" />
-						<span>
-							<b>You are deployed</b>
-							<small>
-								{live.missionTitle ? `${live.missionTitle} on ` : ""}
-								{findMapById(live.mapId)?.label ?? "the match"}, wave{" "}
-								{live.wave}
-							</small>
-						</span>
-						<span className="lb-live__go">Live match</span>
+			{list}
+		</div>
+	);
+}
+
+function TodayList({
+	authenticated,
+	closed,
+	goals,
+	live,
+	onOpenLive,
+	onOpenTab,
+	onPickMissions,
+	recordReady,
+	snapshot,
+}: TodayProps) {
+	const event = snapshot.featuredEvent;
+	return (
+		<div className="lb-orders__list">
+			<CommunityGoalCard feed={goals} place="today" />
+			<TodaySeason />
+			{live ? (
+				<button className="lb-live" onClick={onOpenLive} type="button">
+					<span aria-hidden="true" className="lv-dot" />
+					<span>
+						<b>You are deployed</b>
+						<small>
+							{live.missionTitle ? `${live.missionTitle} on ` : ""}
+							{findMapById(live.mapId)?.label ?? "the match"}, wave{" "}
+							{live.wave}
+						</small>
+					</span>
+					<span className="lb-live__go">Live match</span>
+				</button>
+			) : null}
+			<BirthdayNotice
+				authenticated={authenticated}
+				name={snapshot.profile.displayName}
+				onOpen={() => onOpenTab("inventory")}
+			/>
+			<DailyDutyNotice
+				authenticated={authenticated}
+				onOpen={() => onOpenTab("contracts")}
+			/>
+			{event.multiplier > 1 ? (
+				<section aria-label="Bonus event" className="pl-event">
+					<span className="rn-tag rn-tag--gold">
+						{formatMultiplier(event.multiplier)} XP
+					</span>
+					<p>
+						<b>{event.label}</b>
+						{event.description}
+					</p>
+				</section>
+			) : null}
+			<LobbyRecord
+				authenticated={authenticated}
+				closed={closed}
+				onPlay={onPickMissions}
+				ready={recordReady}
+				snapshot={snapshot}
+			/>
+			<section className="lb-block">
+				<h3>
+					Contracts
+					<button
+						className="rn-textlink"
+						onClick={() => onOpenTab("contracts")}
+						type="button"
+					>
+						All contracts
 					</button>
-				) : null}
-				<BirthdayNotice
+				</h3>
+				<BoardContracts
 					authenticated={authenticated}
-					name={snapshot.profile.displayName}
-					onOpen={() => onOpenTab("inventory")}
-				/>
-				<DailyDutyNotice
-					authenticated={authenticated}
-					onOpen={() => onOpenTab("contracts")}
-				/>
-				{event.multiplier > 1 ? (
-					<section aria-label="Bonus event" className="pl-event">
-						<span className="rn-tag rn-tag--gold">
-							{formatMultiplier(event.multiplier)} XP
-						</span>
-						<p>
-							<b>{event.label}</b>
-							{event.description}
-						</p>
-					</section>
-				) : null}
-				<LobbyRecord
-					authenticated={authenticated}
-					closed={closed}
-					onPlay={onPickMissions}
-					ready={recordReady}
+					limit={3}
+					live={live}
 					snapshot={snapshot}
 				/>
-				<section className="lb-block">
-					<h3>
-						Contracts
-						<button
-							className="rn-textlink"
-							onClick={() => onOpenTab("contracts")}
-							type="button"
-						>
-							All contracts
-						</button>
-					</h3>
-					<BoardContracts
-						authenticated={authenticated}
-						limit={3}
-						live={live}
-						snapshot={snapshot}
-					/>
-				</section>
-				<AnnouncementBanner />
-				{/* Shows only while a tentpole runs; closed per campaign. */}
-				<XpromoBanner />
-			</div>
+			</section>
+			<AnnouncementBanner />
+			{/* Shows only while a tentpole runs; closed per campaign. */}
+			<XpromoBanner />
 		</div>
 	);
 }

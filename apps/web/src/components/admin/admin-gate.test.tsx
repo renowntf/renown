@@ -1,31 +1,19 @@
-import { beforeAll, describe, expect, mock, test } from "bun:test";
-import { DEFAULT_ADMIN_CONFIG } from "@renown/game-data";
+import { beforeAll, describe, expect, test } from "bun:test";
+import type { StaffMe } from "@renown/game-data";
+import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type * as RoomModule from "./admin-control-room";
 import type * as GateModule from "./admin-gate";
+import type * as StaffModule from "./admin-staff-context";
 
 let gate: typeof GateModule;
-let AdminControlRoom: typeof RoomModule.AdminControlRoom;
-
-// The panels that read their own admin API show nothing until that answer
-// comes, so each stands in as a marker that proves it mounted.
-const FETCHING_PANELS = [
-	["./admin-enlistments", "AdminEnlistments"],
-	["./admin-server-cap", "AdminServerCap"],
-	["./admin-chat", "AdminChat"],
-	["../notifications/admin-announcements", "AdminAnnouncements"],
-	["../portal/admin-match-ratings", "AdminMatchRatings"],
-] as const;
+let staff: typeof StaffModule;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	for (const [path, name] of FETCHING_PANELS) {
-		mock.module(path, () => ({ [name]: () => <i>{`panel:${name}`}</i> }));
-	}
 	gate = await import("./admin-gate");
-	({ AdminControlRoom } = await import("./admin-control-room"));
+	staff = await import("./admin-staff-context");
 });
 
 interface Call {
@@ -36,22 +24,34 @@ interface Call {
 /** A fetch that answers every call the same way and keeps what it was asked. */
 function answering(answer: () => Promise<Response>) {
 	const calls: Call[] = [];
-	const fetchConfig: GateModule.AdminConfigFetch = (input, init) => {
+	const fetchMe = (input: URL, init: RequestInit) => {
 		calls.push({ init, url: input.toString() });
 		return answer();
 	};
-	return { calls, fetchConfig };
+	return { calls, fetchMe };
+}
+
+/** A frame that shows who it was given, so the test can see it mounted. */
+function Frame({ children, me }: { children: ReactNode; me: StaffMe }) {
+	return (
+		<div>
+			{`frame:${me.role}:${me.areas.join(",")}`}
+			{children}
+		</div>
+	);
 }
 
 /** The markup, or the digest of the error the render threw. */
-function render(state: GateModule.AdminGateState): {
-	digest?: string;
-	markup?: string;
-} {
+function render(
+	state: GateModule.AdminGateState,
+	children: ReactNode = <i>page</i>
+): { digest?: string; markup?: string } {
 	try {
 		return {
 			markup: renderToStaticMarkup(
-				<gate.AdminGateView room={AdminControlRoom} state={state} />
+				<gate.AdminGateView frame={Frame} state={state}>
+					{children}
+				</gate.AdminGateView>
 			),
 		};
 	} catch (error) {
@@ -67,31 +67,38 @@ function isNotFound(result: { digest?: string }): boolean {
 	);
 }
 
-describe("The admin page gate", () => {
-	test("renders nothing while the config read is pending", () => {
+const MOD: StaffMe = {
+	areas: ["overview", "moderation", "players"],
+	id: "u-mod",
+	name: "Mod",
+	role: "mod",
+};
+
+describe("The admin portal gate", () => {
+	test("renders nothing while the staff read is pending", () => {
 		expect(render({ status: "pending" })).toEqual({ markup: "" });
 	});
 
-	test("asks the API once for the admin config, with the session cookie", async () => {
-		const { calls, fetchConfig } = answering(
+	test("asks the API once who is signed in, with the session cookie", async () => {
+		const { calls, fetchMe } = answering(
 			async () => new Response(null, { status: 403 })
 		);
-		await gate.readAdminGate(fetchConfig);
+		await gate.readAdminGate(fetchMe);
 		expect(calls).toHaveLength(1);
-		expect(calls[0]?.url).toBe("http://localhost:8787/api/renown/admin/config");
+		expect(calls[0]?.url).toBe("http://localhost:8787/api/renown/admin/me");
 		expect(calls[0]?.init.credentials).toBe("include");
 	});
 
-	test("shows the not-found view on a 403, and on any status but 200", async () => {
+	test("shows the not-found view on any status but 200", async () => {
 		const states = await Promise.all(
 			[401, 403, 404, 500, 204].map((status) =>
 				gate.readAdminGate(
 					answering(
 						async () =>
-							new Response(status === 204 ? null : "{}", {
+							new Response(status === 204 ? null : JSON.stringify(MOD), {
 								status,
 							})
-					).fetchConfig
+					).fetchMe
 				)
 			)
 		);
@@ -103,17 +110,14 @@ describe("The admin page gate", () => {
 		}
 	});
 
-	test("shows the not-found view on a network error or an unreadable body", async () => {
-		const offline = answering(() =>
-			Promise.reject(new TypeError("Failed to fetch"))
-		);
-		const garbled = answering(
-			async () => new Response("<html>", { status: 200 })
-		);
+	test("shows the not-found view on a network error, a bad body or a non-staff role", async () => {
+		const answers = [
+			answering(() => Promise.reject(new TypeError("Failed to fetch"))),
+			answering(async () => new Response("<html>", { status: 200 })),
+			answering(async () => Response.json({ ...MOD, role: "user" })),
+		];
 		const states = await Promise.all(
-			[offline, garbled].map(({ fetchConfig }) =>
-				gate.readAdminGate(fetchConfig)
-			)
+			answers.map(({ fetchMe }) => gate.readAdminGate(fetchMe))
 		);
 		for (const state of states) {
 			expect(state).toEqual({ status: "refused" });
@@ -121,34 +125,43 @@ describe("The admin page gate", () => {
 		}
 	});
 
-	test("a 200 opens the Season control room with the API's config", async () => {
-		const { fetchConfig } = answering(async () =>
-			Response.json(DEFAULT_ADMIN_CONFIG)
+	test("a staff answer opens the frame with the page inside", async () => {
+		const { fetchMe } = answering(async () => Response.json(MOD));
+		const state = await gate.readAdminGate(fetchMe);
+		expect(state).toEqual({ me: MOD, status: "open" });
+		expect(render(state).markup).toBe(
+			"<div>frame:mod:overview,moderation,players<i>page</i></div>"
 		);
-		const state = await gate.readAdminGate(fetchConfig);
-		expect(state).toEqual({ config: DEFAULT_ADMIN_CONFIG, status: "open" });
-		const { markup } = render(state);
-		expect(markup).toContain("Season control room");
-		expect(markup).toContain("mvm_rottenburg");
-		expect(markup).not.toContain("Admin role required");
-		// Every panel mounts with the room, after the 200.
-		for (const [, name] of FETCHING_PANELS) {
-			expect(markup).toContain(`panel:${name}`);
-		}
-		for (const heading of [
-			'<p class="rn-eyebrow">Season</p>',
-			"Gift crates, cake and TF2&#x27;s party",
-			"Community maps",
-		]) {
-			expect(markup).toContain(heading);
+	});
+
+	test("a page outside the role's areas shows the not-found view", () => {
+		const open: GateModule.AdminGateState = { me: MOD, status: "open" };
+		const chat = render(
+			open,
+			<staff.AdminPageFrame page="chat">
+				<i>chat</i>
+			</staff.AdminPageFrame>
+		);
+		expect(chat.markup).toContain("Chat moderation");
+		expect(chat.markup).toContain("<i>chat</i>");
+		for (const page of ["season", "servers", "team", "contracts"] as const) {
+			const result = render(
+				open,
+				<staff.AdminPageFrame page={page}>
+					<i>secret</i>
+				</staff.AdminPageFrame>
+			);
+			expect(result.markup).toBeUndefined();
+			expect(isNotFound(result)).toBe(true);
 		}
 	});
 
-	test("no panel mounts while pending or refused", () => {
-		const shut = [render({ status: "pending" }), render({ status: "refused" })];
-		for (const result of shut) {
-			expect(result.markup ?? "").not.toContain("panel:");
-			expect(result.markup ?? "").not.toContain("Season control room");
+	test("no page mounts while pending or refused", () => {
+		for (const state of [
+			{ status: "pending" },
+			{ status: "refused" },
+		] as const) {
+			expect(render(state).markup ?? "").not.toContain("page");
 		}
 	});
 });

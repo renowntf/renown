@@ -8,7 +8,7 @@
 }
 
 .admin-trace__search .rn-input {
-	font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+	font-family: var(--rn-text);
 	font-size: 14px;
 }
 
@@ -42,7 +42,7 @@
 .admin-trace__kinds input {
 	width: 18px;
 	height: 18px;
-	accent-color: var(--rn-gold, #e3a325);
+	accent-color: var(--rn-red);
 }
 
 .admin-trace__problem {
@@ -94,16 +94,36 @@
 .admin-trace__rows > li {
 	min-width: 0;
 	background: rgba(0, 0, 0, 0.2);
-	border-left: 4px solid rgba(255, 255, 255, 0.18);
 	border-radius: var(--rn-r-label);
 }
 
+/* A problem is the row's own colour and a word, never a stripe. */
 .admin-trace__rows > li[data-level="warn"] {
-	border-left-color: #e3a325;
+	background: rgba(235, 226, 202, 0.1);
 }
 
 .admin-trace__rows > li[data-level="error"] {
-	border-left-color: #d6463f;
+	background: rgba(184, 56, 59, 0.3);
+}
+
+.admin-trace__level {
+	display: inline-block;
+	padding: 3px 6px 1px;
+	margin-right: 8px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1;
+	vertical-align: 1px;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	background: var(--rn-fill-tan-flat);
+	border-radius: 4px;
+}
+
+.admin-trace__rows > li[data-level="error"] .admin-trace__level {
+	color: var(--rn-cream);
+	background: var(--rn-fill-red);
 }
 
 .admin-trace__rows summary {
@@ -190,8 +210,9 @@ details[open] .admin-trace__line {
 	gap: 4px 8px;
 	min-width: 0;
 	margin: 0;
-	font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-	font-size: 12.5px;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
 	color: var(--rn-cream);
 	overflow-wrap: anywhere;
 }
@@ -223,8 +244,9 @@ details[open] .admin-trace__line {
 	padding: 10px 12px;
 	margin: 0;
 	overflow: auto;
-	font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-	font-size: 12px;
+	font-family: var(--rn-text);
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
 	line-height: 1.5;
 	color: #f4ead7;
 	white-space: pre;
@@ -264,6 +286,20 @@ details[open] .admin-trace__line {
 	margin: 16px 0 0;
 	font-size: 14px;
 	color: var(--rn-muted);
+}
+
+/* 25 lines at a time: the rest wait behind this. */
+.admin-trace__more {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 16px;
+	align-items: center;
+	margin: 14px 0 0;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
 }
 
 @media (max-width: 760px) {

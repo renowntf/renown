@@ -55,6 +55,8 @@ import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
 
+import "../../styles/records.css";
+
 type ServedPlayer = TimerPlayer & {
 	/** The date, only when the merc chose to show it. */
 	birthday: Birthday | null;
@@ -144,7 +146,7 @@ function ServiceMark({ since }: { since: string | null }) {
 }
 
 /** The Contributor medal beside the name: a linked GitHub account with a
- *  merged pull request or a commit in a public renowntf repository. */
+ *  merged pull request in renowntf/renown. */
 function ContributorMark({ links }: { links: PublicLinks }) {
 	if (!links.github?.contributor) {
 		return null;

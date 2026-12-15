@@ -21,6 +21,8 @@ import type { Selection } from "./season-pass-hooks";
 import { itemName, qualityColor } from "./season-pass-item";
 import { stateWord } from "./season-pass-words";
 
+import "../../styles/season-pass.css";
+
 function TrackCell({
 	background,
 	claimsOpen,

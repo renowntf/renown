@@ -11,14 +11,15 @@ import { steamOpenId } from "./lib/steam-openid";
 
 export function createAuth() {
 	return betterAuth({
-		// GitHub and Discord link to an account with Steam; they never sign in
-		// (lib/social-links.ts). Their email is not the account's and may be
-		// unverified: only the OAuth round trip is trusted.
+		// GitHub links to an account with Steam; it never signs in
+		// (lib/social-links.ts). Its email is not the account's and may be
+		// unverified: only the OAuth round trip is trusted. Discord links
+		// through the Renown bot's /link only.
 		account: {
 			accountLinking: {
 				allowDifferentEmails: true,
 				enabled: true,
-				trustedProviders: ["github", "discord"],
+				trustedProviders: ["github"],
 				updateUserInfoOnLink: false,
 			},
 		},

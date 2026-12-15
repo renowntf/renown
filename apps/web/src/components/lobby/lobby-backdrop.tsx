@@ -15,7 +15,11 @@ import { COVER_PHOTO_SIZES } from "../map-photos";
 import { mapHeroImage } from "../playlist-data";
 import { artImage, type BackgroundArt, menuBackdrop } from "./lobby-art";
 import { lobbySceneOf, MapBackdrop } from "./map-backdrop";
-import { PHONE_LOBBY_MEDIA, phoneStill } from "./phone-stills";
+import {
+	PHONE_LOBBY_MEDIA,
+	phoneStill,
+	WIDE_LOBBY_MEDIA,
+} from "./phone-stills";
 
 /** The picture under the lobby on a wide screen, and on a phone when it
  * differs (null: the same picture everywhere). */
@@ -32,7 +36,10 @@ export function lobbyBackdrop(
 }
 
 /** One picture for both widths: a <picture> whose phone source the browser
- * picks by width, so a phone never downloads the wide one. */
+ * picks by width, so a phone never downloads the wide one. It is the biggest
+ * thing on the first screen, so each width's picture is asked for from the
+ * page's head, ahead of the scripts: one preload per width, told apart by
+ * media, and only the matching one is fetched. */
 function ArtDirected({
 	focus,
 	phone,
@@ -54,19 +61,40 @@ function ArtDirected({
 		src: wide,
 	});
 	return (
-		<picture>
-			<source
+		<>
+			<link
+				as="image"
+				fetchPriority="high"
+				href={phoneProps.src}
+				imageSizes={phoneProps.sizes}
+				imageSrcSet={phoneProps.srcSet}
 				media={PHONE_LOBBY_MEDIA}
-				sizes={phoneProps.sizes}
-				srcSet={phoneProps.srcSet}
+				rel="preload"
 			/>
-			{/* biome-ignore lint/correctness/useImageSize: fill: the picture covers the backdrop */}
-			<img
-				{...wideProps}
-				alt=""
-				style={{ ...wideProps.style, objectPosition: focus }}
+			<link
+				as="image"
+				fetchPriority="high"
+				href={wideProps.src}
+				imageSizes={wideProps.sizes}
+				imageSrcSet={wideProps.srcSet}
+				media={WIDE_LOBBY_MEDIA}
+				rel="preload"
 			/>
-		</picture>
+			<picture>
+				<source
+					media={PHONE_LOBBY_MEDIA}
+					sizes={phoneProps.sizes}
+					srcSet={phoneProps.srcSet}
+				/>
+				{/* biome-ignore lint/correctness/useImageSize: fill: the picture covers the backdrop */}
+				<img
+					{...wideProps}
+					alt=""
+					fetchPriority="high"
+					style={{ ...wideProps.style, objectPosition: focus }}
+				/>
+			</picture>
+		</>
 	);
 }
 

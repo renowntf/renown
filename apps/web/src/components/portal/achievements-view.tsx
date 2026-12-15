@@ -11,7 +11,8 @@ import {
 	ACHIEVEMENT_COIN_COUNT,
 	ACHIEVEMENT_TIERS,
 } from "@renown/game-data";
-import { type ReactNode, useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
+import type { ReactNode } from "react";
 
 import { useWayIn } from "../board-gate";
 import { ShareBar } from "../share-bar";
@@ -33,6 +34,8 @@ import { useServedAchievements } from "./achievements-served";
 import type { TokenInventory } from "./items-view";
 import { AuthStrip, Meter, Rule } from "./shared";
 
+import "../../styles/achievements.css";
+
 // The showcase reads the coin and the states from here.
 export { AchievementCoin } from "./achievements-coin";
 export { achievementStates } from "./achievements-count";
@@ -53,7 +56,10 @@ export function AchievementsView({
 	 *  is open, a share bar sends it, /records/player/<id>; else no bar. */
 	steamId?: string | null;
 }) {
-	const [filter, setFilter] = useState<AchievementFilter>("all");
+	const [filter, setFilter] = useBackState<AchievementFilter>(
+		"medals:filter",
+		"all"
+	);
 	const log = useRobotLog(authenticated);
 	const served = useServedAchievements(authenticated);
 	const states = withServed(

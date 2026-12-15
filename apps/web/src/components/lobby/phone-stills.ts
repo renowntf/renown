@@ -13,6 +13,8 @@
 /** The width at which the lobby lays out for a phone (phone.css), the same
  * one at which map-backdrop.tsx keeps the 3D map off. */
 export const PHONE_LOBBY_MEDIA = "(max-width: 760px)";
+/** Every width above it: the wide lobby. */
+export const WIDE_LOBBY_MEDIA = "(min-width: 760.01px)";
 
 export const PHONE_STILL_WIDTH = 1290;
 export const PHONE_STILL_HEIGHT = 2796;

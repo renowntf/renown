@@ -3,10 +3,13 @@
 // The system menu, the one a game opens on Escape: back to the game,
 // matchmaking settings, full screen, sound and music levels, snow, low
 // performance mode, the manual, Host a Renown
-// server, Report a problem, Account, Sign out, the keys, the small print and the build.
+// server, Report a problem, Admin (staff only), Account, Sign out, the keys, the small print and the build.
 // What a website keeps in a footer lives here, so no screen ends in one.
 
+import { staffRoleOf } from "@renown/game-data";
 import { useEffect, useState } from "react";
+
+import { authClient } from "../../lib/auth-client";
 
 import { HostServerButton } from "../host-server-button";
 import { PartySheet, SheetHead } from "../portal/party-parts";
@@ -82,6 +85,10 @@ export function SystemMenu({
 	seasonTheme?: unknown;
 }) {
 	const fullscreen = useFullscreen();
+	// Staff only: the API decides again on every admin call.
+	const staff = staffRoleOf(
+		(authClient.useSession().data?.user as { role?: unknown } | undefined)?.role
+	);
 	return (
 		<PartySheet className="sm" label="Menu" onClose={onClose}>
 			<SheetHead label="Renown" onClose={onClose}>
@@ -130,6 +137,15 @@ export function SystemMenu({
 				<a className="rn-btn" data-testid="menu-report" href="/report">
 					Report a problem
 				</a>
+				{onSignOut && staff ? (
+					<a
+						className="rn-btn rn-btn--blu"
+						data-testid="menu-admin"
+						href="/admin"
+					>
+						Admin
+					</a>
+				) : null}
 				{onSignOut ? (
 					<a className="rn-btn" data-testid="menu-account" href="/account">
 						Account

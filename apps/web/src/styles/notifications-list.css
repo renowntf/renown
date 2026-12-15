@@ -1,6 +1,7 @@
 /*
  * The bell's list and the announcement strips. The list is the card plate
- * made tall; on a phone it is a sheet from the bottom that floats as a card.
+ * made tall: a panel under the bell on a wide screen, the site's bottom
+ * drawer on a phone (base/drawer.css sets where that sits and how tall).
  */
 
 /* ---------- The list ---------- */
@@ -34,8 +35,17 @@
 	}
 }
 
-.nt-sheet__scrim {
-	display: none;
+/* In the drawer the plate keeps its look; the list is the part that
+ * scrolls, under the head and the chips. */
+.nt-sheet[data-mode="drawer"] {
+	box-shadow:
+		inset 0 0 0 1px var(--nt-rim),
+		0 10px 34px rgba(0, 0, 0, 0.6);
+}
+
+.nt-sheet[data-mode="drawer"] .nt-list {
+	max-height: none;
+	overflow: visible;
 }
 
 .nt-sheet__head {
@@ -374,35 +384,6 @@
 	.nt-card .nt-icon {
 		width: 48px;
 		height: 48px;
-	}
-
-	.nt-sheet__scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 80;
-		display: block;
-		padding: 0;
-		background: rgba(12, 9, 7, 0.62);
-		border: 0;
-	}
-
-	/* A card that floats off the sides and the bottom, at most half the
-	 * screen tall: the head and the chips stay put while the list scrolls
-	 * (base/tokens.css). */
-	.nt-sheet {
-		position: fixed;
-		inset: auto var(--rn-float-gap) var(--rn-float-bottom);
-		z-index: 81;
-		width: auto;
-		max-height: var(--rn-sheet-max);
-		border-radius: 14px;
-		animation: nt-sheet-up 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
-	}
-
-	@keyframes nt-sheet-up {
-		from {
-			transform: translateY(calc(100% + var(--rn-float-bottom)));
-		}
 	}
 
 	.nt-banner__strip {

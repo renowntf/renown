@@ -1,15 +1,20 @@
 /* ---------- Narrow screens ---------- */
 
 @media (max-width: 760px) {
-	.pt-sheet,
-	.pt-sheet.pt-friends {
-		width: calc(100vw - 16px);
-		max-height: calc(100svh - 16px);
+	.pt-sheet__body {
+		padding: 0 14px;
 	}
 
-	.pt-sheet__body {
-		max-height: calc(100svh - 16px);
-		padding: 16px 14px 0;
+	/* The heading and its Close button stay put while the rest scrolls under
+	   them; it is as wide as the drawer, so nothing shows beside it. */
+	.pt-sheet[data-mode="drawer"] .pt-sheet__head {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		padding: 4px 14px 10px;
+		margin: 0 -14px -6px;
+		background: var(--rn-paper);
+		box-shadow: 0 6px 6px -6px rgba(42, 39, 37, 0.35);
 	}
 
 	.pt-sheet__head h2 {

@@ -24,6 +24,8 @@ import {
 import { spellArt, tokenArt } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
+import "../../styles/tf2-backpack.css";
+
 /** When the backpack fills the window (styles/tf2-backpack.css). */
 const FILLS = "(min-width: 1101px) and (min-height: 620px)";
 

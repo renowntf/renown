@@ -12,10 +12,10 @@ import {
 } from "./discord-routes-harness";
 
 // GitHub's pull_request webhook (routes/github-webhook.ts): only a delivery
-// signed with the hook's secret is read, and a merged pull request by a
-// linked GitHub account counts at once, with the Contributor title. GitHub is
-// a fetch that always fails here, so the round the hook starts changes
-// nothing and nothing leaves the test.
+// signed with the hook's secret is read, and a pull request merged into
+// renowntf/renown by a person is kept once and makes a linked GitHub count at
+// once, with the Contributor title. GitHub is a fetch that always fails here,
+// so nothing leaves the test.
 // Example data only: the ids, logins and secrets below are made up.
 
 useDiscordRoutes();
@@ -25,6 +25,7 @@ const { CONTRIBUTOR_TITLE, GITHUB_LINKS } = await import(
 	"./github/account-links-store"
 );
 const { mergedPullOf } = await import("./github/contributors");
+const { MERGED_PULLS } = await import("./github/merged-pulls");
 const { githubSignature, verifyGithubSignature } = await import(
 	"./github/webhook-signature"
 );
@@ -33,28 +34,32 @@ const HOOK = "/api/github/webhook";
 const SECRET = "example-webhook-secret-0123456789abcdef";
 const WALLETS = "renown_cosmetics";
 const ADA_GITHUB = { id: 9_000_001, login: "example-ada" };
+const MERGED_AT = "2026-12-10T00:00:00Z";
 const realFetch = globalThis.fetch;
 
 function pullEvent(
 	overrides: {
 		action?: string;
 		fork?: boolean;
+		fullName?: string;
 		merged?: boolean;
-		owner?: string;
+		number?: number;
 		private?: boolean;
 		user?: { id: number; login: string; type: string };
 	} = {}
 ) {
+	const merged = overrides.merged ?? true;
 	return {
 		action: overrides.action ?? "closed",
 		pull_request: {
-			merged: overrides.merged ?? true,
+			merged,
+			merged_at: merged ? MERGED_AT : null,
+			number: overrides.number ?? 7,
 			user: overrides.user ?? { ...ADA_GITHUB, type: "User" },
 		},
 		repository: {
 			fork: overrides.fork ?? false,
-			name: "renown",
-			owner: { login: overrides.owner ?? "renowntf" },
+			full_name: overrides.fullName ?? "renowntf/renown",
 			private: overrides.private ?? false,
 		},
 	};
@@ -102,7 +107,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-	// The round a merged pull request starts runs on: let it end on the stub.
+	// The Discord sync a counted merge starts runs on: let it end on the stub.
 	await new Promise((done) => setTimeout(done, 25));
 	globalThis.fetch = realFetch;
 	(testEnv as Record<string, unknown>).GITHUB_WEBHOOK_SECRET = undefined;
@@ -127,10 +132,13 @@ describe("GitHub's webhook signature", () => {
 });
 
 describe("Which deliveries count", () => {
-	test("a merged pull request into a public renowntf repo by a person", () => {
+	test("a pull request merged into renowntf/renown by a person", () => {
 		expect(mergedPullOf("pull_request", pullEvent())).toEqual({
 			authorId: String(ADA_GITHUB.id),
 			login: ADA_GITHUB.login,
+			mergedAt: new Date(MERGED_AT),
+			number: 7,
+			repo: "renowntf/renown",
 		});
 		expect(mergedPullOf("push", pullEvent())).toBeNull();
 		expect(
@@ -143,15 +151,23 @@ describe("Which deliveries count", () => {
 			mergedPullOf("pull_request", pullEvent({ private: true }))
 		).toBeNull();
 		expect(mergedPullOf("pull_request", pullEvent({ fork: true }))).toBeNull();
+	});
+
+	test("another repo, a bot or a coding agent's account does not count", () => {
 		expect(
-			mergedPullOf("pull_request", pullEvent({ owner: "elsewhere" }))
+			mergedPullOf("pull_request", pullEvent({ fullName: "renowntf/docs" }))
 		).toBeNull();
 		expect(
-			mergedPullOf(
-				"pull_request",
-				pullEvent({ user: { id: 41_898_282, login: "a-bot", type: "Bot" } })
-			)
+			mergedPullOf("pull_request", pullEvent({ fullName: "elsewhere/renown" }))
 		).toBeNull();
+		for (const user of [
+			{ id: 41_898_282, login: "dependabot[bot]", type: "Bot" },
+			{ id: 9_000_050, login: "renown-helper[bot]", type: "User" },
+			{ id: 9_000_051, login: "Copilot", type: "User" },
+			{ id: 9_000_052, login: "devin-ai-integration", type: "User" },
+		]) {
+			expect(mergedPullOf("pull_request", pullEvent({ user }))).toBeNull();
+		}
 	});
 });
 
@@ -171,6 +187,7 @@ describe("The webhook route", () => {
 		});
 		expect(forged.status).toBe(401);
 		expect(database.documents(GITHUB_LINKS)[0]?.contributor).toBe(false);
+		expect(database.documents(MERGED_PULLS)).toEqual([]);
 	});
 
 	test("GitHub's ping is answered once signed", async () => {
@@ -201,7 +218,21 @@ describe("The webhook route", () => {
 		expect(wallet?.owned).toContain(CONTRIBUTOR_TITLE);
 	});
 
-	test("a closed pull request that was not merged, or by nobody linked, changes nothing", async () => {
+	test("the same merge delivered again is kept once", async () => {
+		linkGithub(ADA.steamId, ADA.id);
+		await deliver(pullEvent());
+		await deliver(pullEvent());
+		expect(
+			database
+				.documents(MERGED_PULLS)
+				.map((row) => [row._id, row.authorId, row.number])
+		).toEqual([["renowntf/renown#7", String(ADA_GITHUB.id), 7]]);
+		expect(database.documents(GITHUB_LINKS)[0]?.contributions).toBe(1);
+		await deliver(pullEvent({ number: 8 }));
+		expect(database.documents(GITHUB_LINKS)[0]?.contributions).toBe(2);
+	});
+
+	test("a closed pull request that was not merged, or by nobody linked, changes no link", async () => {
 		linkGithub(ADA.steamId, ADA.id);
 		const closed = await deliver(pullEvent({ merged: false }));
 		expect(await closed.json()).toEqual({ counted: false, ok: true });
@@ -213,6 +244,8 @@ describe("The webhook route", () => {
 			linked: false,
 			ok: true,
 		});
+		// Kept for when that GitHub account links.
+		expect(database.documents(MERGED_PULLS)).toHaveLength(1);
 		expect(database.documents(GITHUB_LINKS)[0]?.contributor).toBe(false);
 		expect(await db.collection(WALLETS).countDocuments({})).toBe(0);
 	});

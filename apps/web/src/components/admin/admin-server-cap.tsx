@@ -16,6 +16,7 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import "../../styles/enlist.css";
 import "../../styles/admin-server-cap.css";
 
 /** Usage is read again this often while the page is open. */
@@ -144,7 +145,6 @@ export function AdminServerCap() {
 		>
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Game servers</p>
 					<h2 id="admin-cap-title">Server cap</h2>
 				</div>
 				{view.atCap ? (
