@@ -13,6 +13,7 @@
 // This file imports only lib/ helpers and the release dates, so the server
 // and the site use the same copy.
 
+import type { CakeWrap } from "./birthday-wraps";
 import { DAY_MS, MONTH_NAMES } from "./lib/calendar";
 import {
 	FIRST_TF_RELEASE,
@@ -297,6 +298,10 @@ export interface CakeSlice {
 	/** The sender's name as shown. */
 	fromName: string;
 	fromSteamId: string | null;
+	/** When the birthday merc unwrapped it, as an ISO date, or null. */
+	unwrappedAt: string | null;
+	/** The gift wrap it came in, or null for a slice sent before gift wrap. */
+	wrap: CakeWrap | null;
 }
 
 /** XP a birthday's cake has paid the merc. */

@@ -1,0 +1,200 @@
+/* ---------- A gift-wrapped slice (portal/birthday-view-parcel.tsx) ----------
+ * The paper is the sender's pick: RED or BLU with cream dots and ribbon,
+ * Mann Co. brown paper with a stencil and string, or Australium foil under a
+ * RED ribbon. The parcel sets its own colours, so it draws the same on the
+ * Gifts page and in the wrapping sheet, which opens outside the page. */
+
+.bd-parcel {
+	--p-paper: #b8383b;
+	--p-lid: #cb4d50;
+	--p-ribbon: #ebe2ca;
+	--p-fold: #c4b68f;
+	--p-dots: rgba(235, 226, 202, 0.32);
+	display: block;
+	width: 100%;
+	overflow: visible;
+}
+
+.bd-parcel[data-wrap="blu"] {
+	--p-paper: #5885a2;
+	--p-lid: #6d9ab7;
+}
+
+.bd-parcel[data-wrap="mannco"] {
+	--p-paper: #b48a58;
+	--p-lid: #c69d6a;
+	--p-ribbon: #f1e8d2;
+	--p-fold: #b8383b;
+}
+
+.bd-parcel[data-wrap="australium"] {
+	--p-paper: #e2ad33;
+	--p-lid: #f2c855;
+	--p-ribbon: #b8383b;
+	--p-fold: #7a2427;
+}
+
+.bd-parcel__paper {
+	fill: var(--p-paper);
+}
+
+.bd-parcel__lid {
+	fill: var(--p-lid);
+	transform-box: fill-box;
+	transform-origin: 0 100%;
+	transition:
+		translate 260ms ease,
+		rotate 260ms ease;
+}
+
+.bd-parcel pattern circle {
+	fill: var(--p-dots);
+}
+
+.bd-parcel__shade {
+	fill: rgba(30, 12, 6, 0.22);
+}
+
+.bd-parcel__shine {
+	fill: rgba(255, 255, 255, 0.3);
+}
+
+.bd-parcel__stencil {
+	font-family: var(--rn-display);
+	font-size: 13px;
+	letter-spacing: 0.04em;
+	fill: rgba(58, 34, 12, 0.5);
+}
+
+.bd-parcel__ribbon,
+.bd-parcel__bow path,
+.bd-parcel__bow circle {
+	fill: var(--p-ribbon);
+}
+
+.bd-parcel__bow .bd-parcel__fold {
+	fill: var(--p-fold);
+}
+
+.bd-parcel__bow {
+	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.28));
+	transition:
+		translate 260ms ease,
+		opacity 200ms ease 60ms;
+}
+
+/* ---------- Parcels waiting under the cake ---------- */
+
+.bd-parcels {
+	display: grid;
+	gap: 12px;
+	padding-top: 16px;
+	margin-top: 18px;
+	box-shadow: inset 0 2px 0 rgba(235, 226, 202, 0.1);
+}
+
+.bd-parcels__title {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--rn-gold);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.bd-parcels ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+	gap: 10px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.bd-gift {
+	display: grid;
+	gap: 8px;
+	justify-items: center;
+	width: 100%;
+	padding: 14px 10px 12px;
+	color: var(--rn-cream);
+	cursor: pointer;
+	background: rgba(235, 226, 202, 0.07);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition:
+		background 140ms ease,
+		transform 140ms ease;
+}
+
+.bd-gift:hover {
+	background: rgba(235, 226, 202, 0.13);
+	transform: translateY(-2px);
+}
+
+.bd-gift:disabled {
+	cursor: default;
+}
+
+.bd-gift:focus-visible,
+.bd-paper:focus-visible {
+	outline: 2px solid var(--rn-gold);
+	outline-offset: 2px;
+}
+
+.bd-gift .bd-parcel {
+	width: 72px;
+}
+
+.bd-gift:hover .bd-parcel {
+	animation: bd-parcel-shake 520ms ease-in-out;
+}
+
+/* Unwrapping: the bow comes off and the lid lifts. */
+.bd-gift[data-opening="true"] .bd-parcel__bow {
+	opacity: 0;
+	translate: 0 -16px;
+}
+
+.bd-gift[data-opening="true"] .bd-parcel__lid {
+	rotate: -9deg;
+	translate: 0 -7px;
+}
+
+.bd-gift__from {
+	display: grid;
+	gap: 1px;
+	font-size: 13px;
+	line-height: 1.2;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.bd-gift__from small {
+	font-family: var(--rn-label);
+	font-size: 10px;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+@keyframes bd-parcel-shake {
+	25% {
+		rotate: -5deg;
+	}
+
+	60% {
+		rotate: 4deg;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bd-gift,
+	.bd-gift .bd-parcel,
+	.bd-parcel__bow,
+	.bd-parcel__lid {
+		transition: none;
+		animation: none !important;
+	}
+}

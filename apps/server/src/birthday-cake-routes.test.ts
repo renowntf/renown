@@ -49,7 +49,12 @@ describe("Cake from friends", () => {
 
 		signIn(host);
 		expect((await status()).cake).toMatchObject([
-			{ fromName: friend.name, fromSteamId: friend.steamId },
+			{
+				fromName: friend.name,
+				fromSteamId: friend.steamId,
+				unwrappedAt: null,
+				wrap: "red",
+			},
 		]);
 
 		expect((await sync(host.steamId)).grants).toEqual([
@@ -60,6 +65,52 @@ describe("Cake from friends", () => {
 		).toEqual([]);
 		expect((await sync(friend.steamId)).grants).toEqual([
 			{ label: `Cake for ${host.name}`, xp: CAKE_GIVER_XP },
+		]);
+	});
+
+	test("a slice comes in the paper its sender picked, and its merc unwraps it", async () => {
+		await setHostBirthday();
+		setClock(ON_THE_DAY);
+		signIn(friend);
+		expect(
+			(await send("POST", "/cake", { steamId: host.steamId, wrap: "tartan" }))
+				.status
+		).toBe(400);
+		expect(
+			(
+				await send("POST", "/cake", {
+					steamId: host.steamId,
+					wrap: "australium",
+				})
+			).status
+		).toBe(200);
+		// Nobody unwraps a parcel that is not theirs.
+		expect(
+			(await send("POST", "/unwrap", { steamId: host.steamId })).status
+		).toBe(409);
+
+		signIn(host);
+		expect((await status()).cake).toMatchObject([
+			{ unwrappedAt: null, wrap: "australium" },
+		]);
+		expect(
+			(await send("POST", "/unwrap", { steamId: STRANGER.steamId })).status
+		).toBe(404);
+		expect((await send("POST", "/unwrap", { steamId: "nope" })).status).toBe(
+			400
+		);
+		const opened = await send("POST", "/unwrap", { steamId: friend.steamId });
+		expect(opened.status).toBe(200);
+		const unwrappedAt = opened.data.cake[0]?.unwrappedAt;
+		expect(unwrappedAt).toBe(new Date(ON_THE_DAY).toISOString());
+
+		// A second unwrap changes nothing, and the XP is the same as ever.
+		setClock(ON_THE_DAY + 60_000);
+		const again = await send("POST", "/unwrap", { steamId: friend.steamId });
+		expect(again.status).toBe(200);
+		expect(again.data.cake[0]?.unwrappedAt).toBe(unwrappedAt);
+		expect((await sync(host.steamId)).grants).toEqual([
+			{ label: `Cake from ${friend.name}`, xp: CAKE_SLICE_XP },
 		]);
 	});
 

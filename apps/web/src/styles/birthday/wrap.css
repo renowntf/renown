@@ -1,0 +1,218 @@
+/* ---------- Wrapping a slice (portal/birthday-view-wrap.tsx) ----------
+ * @renown/ui Credenza sets where it sits: a centred dialog on a wide screen,
+ * a drawer from the bottom on a phone, at most half the screen tall, with
+ * the papers scrolling inside and the two keys staying put. It opens
+ * outside the Gifts page, so it takes nothing from .bd. */
+
+.bd-wrap {
+	color: var(--rn-cream);
+	background:
+		radial-gradient(120% 60% at 50% 0%, rgba(255, 235, 200, 0.08), #0000 70%),
+		var(--rn-panel);
+	border-radius: 14px;
+	box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+
+.bd-wrap__head {
+	display: grid;
+	gap: 6px;
+	padding: 22px 24px 0;
+}
+
+.bd-wrap__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.bd-wrap__lede {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+}
+
+/* The parcel on show, on a lit patch of the table. */
+.bd-wrap__stage {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	justify-content: center;
+	padding: 16px 12px 8px;
+	margin: 14px 24px 0;
+	background:
+		radial-gradient(55% 75% at 42% 62%, rgba(231, 181, 59, 0.2), #0000 72%),
+		var(--rn-panel-deep);
+	border-radius: 10px;
+}
+
+.bd-wrap__stage .bd-parcel {
+	flex: none;
+	width: 128px;
+	animation: bd-land 420ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+/* The paper tag, as on the birthday crate. */
+.bd-wrap__tag {
+	position: relative;
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	max-width: 190px;
+	padding: 10px 12px 9px 26px;
+	font-size: 11px;
+	line-height: 1.3;
+	color: var(--rn-ink);
+	background: var(--rn-grain), linear-gradient(#f8efd8, #e9dbb8);
+	filter: drop-shadow(0 3px 0 rgba(20, 10, 4, 0.4));
+	clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+	rotate: 5deg;
+}
+
+.bd-wrap__tag i {
+	position: absolute;
+	top: calc(50% - 4px);
+	left: 10px;
+	width: 8px;
+	height: 8px;
+	background: var(--rn-panel-deep);
+	border-radius: 50%;
+	box-shadow: 0 0 0 2px #c9a24c;
+}
+
+.bd-wrap__tag span {
+	overflow: hidden;
+	font-family: var(--rn-label);
+	color: var(--rn-ink-soft);
+	text-overflow: ellipsis;
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	white-space: nowrap;
+}
+
+.bd-wrap__tag b {
+	margin-top: 3px;
+	font-family: var(--rn-display);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-red-dark);
+	text-transform: uppercase;
+}
+
+.bd-papers {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	padding: 14px 24px 4px;
+}
+
+.bd-paper {
+	display: grid;
+	gap: 6px;
+	align-content: start;
+	justify-items: center;
+	padding: 10px 6px 9px;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1.15;
+	color: var(--rn-cream);
+	text-align: center;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: rgba(235, 226, 202, 0.07);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition:
+		background 140ms ease,
+		transform 140ms ease;
+}
+
+.bd-paper .bd-parcel {
+	width: 52px;
+}
+
+.bd-paper:hover {
+	background: rgba(235, 226, 202, 0.13);
+}
+
+.bd-paper[aria-checked="true"] {
+	background: rgba(231, 181, 59, 0.2);
+	box-shadow: inset 0 0 0 2px var(--rn-gold);
+	transform: translateY(-2px);
+}
+
+.bd-wrap__keys {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 14px 24px 22px;
+}
+
+@media (max-width: 760px) {
+	.bd-wrap__head {
+		padding: 4px 16px 0;
+	}
+
+	.bd-wrap__title {
+		font-size: 20px;
+	}
+
+	.bd-wrap__lede {
+		font-size: 12px;
+	}
+
+	.bd-wrap__stage {
+		padding: 10px 8px 4px;
+		margin: 10px 16px 0;
+	}
+
+	.bd-wrap__stage .bd-parcel {
+		width: 80px;
+	}
+
+	.bd-wrap__tag {
+		max-width: 170px;
+	}
+
+	.bd-papers {
+		gap: 6px;
+		padding: 10px 16px 8px;
+	}
+
+	.bd-paper {
+		padding: 8px 4px;
+		font-size: 11px;
+	}
+
+	.bd-paper .bd-parcel {
+		width: 42px;
+	}
+
+	.bd-wrap__keys {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+		padding: 8px 16px 14px;
+	}
+
+	.bd-wrap__keys .rn-btn {
+		padding-right: 10px;
+		padding-left: 10px;
+		font-size: 17px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bd-wrap__stage .bd-parcel {
+		animation: none;
+	}
+
+	.bd-paper {
+		transition: none;
+	}
+}

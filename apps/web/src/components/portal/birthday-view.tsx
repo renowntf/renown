@@ -2,7 +2,8 @@
 
 // Gifts: birthdays. Your birthday on file (month and day, never the year),
 // a gift-wrapped Mann Co. crate you untie on your birthday week, a cake your
-// friends fill one slice each, their birthdays so you can send yours back,
+// friends fill one gift-wrapped slice each (you unwrap them), their
+// birthdays so you can wrap a slice back,
 // and Team Fortress's own birthday party on 24 August. The rules live in
 // game-data birthdays.ts, so the server pays exactly what this page shows.
 
@@ -11,6 +12,7 @@ import {
 	CAKE_SLICE_XP,
 	giftState,
 	isBirthdayWeek,
+	wrappedSlices,
 } from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -92,8 +94,8 @@ export function GiftsPage({
 						/>
 					</div>
 					<div className="bd-cols">
-						<CakePanel now={now} status={status} />
-						<FriendsPanel birthday={birthday} now={now} />
+						<CakePanel birthday={birthday} now={now} status={status} />
+						<FriendsPanel birthday={birthday} name={name} now={now} />
 					</div>
 					<Keepsakes
 						celebrated={status.celebrated}
@@ -125,7 +127,8 @@ export function GiftsPage({
 	);
 }
 
-/** On Play: a line when your crate is waiting or a friend has a birthday. */
+/** On Play: a line when your crate is waiting, friends' parcels are still
+ *  wrapped, or a friend has a birthday. */
 export function BirthdayNotice({
 	authenticated,
 	name,
@@ -145,8 +148,27 @@ export function BirthdayNotice({
 	const friend = status.friends.find(
 		(entry) => !entry.sliceSent && isBirthdayWeek(entry.birthday, now)
 	);
-	if (!(ready || friend)) {
+	const parcels = wrappedSlices(status.cake);
+	if (!(ready || parcels > 0 || friend)) {
 		return null;
+	}
+	let title = `It is ${friend?.name}'s birthday week`;
+	let line = `Wrap them a slice of cake: +${CAKE_GIVER_XP} XP for you, +${CAKE_SLICE_XP} XP for them.`;
+	let go = "Wrap a slice";
+	if (ready) {
+		title = `Happy birthday, ${name}!`;
+		line =
+			parcels > 0
+				? `Your birthday crate is waiting, with ${parcels === 1 ? "a parcel" : `${parcels} parcels`} from your friends.`
+				: "Your birthday crate is waiting.";
+		go = "Open it";
+	} else if (parcels > 0) {
+		title =
+			parcels === 1
+				? "A friend sent you cake"
+				: `${parcels} friends sent you cake`;
+		line = "Gift-wrapped and waiting on your Gifts page.";
+		go = "Unwrap";
 	}
 	return (
 		<button
@@ -163,20 +185,10 @@ export function BirthdayNotice({
 				<PartyHatMini />
 			</span>
 			<span>
-				<b>
-					{ready
-						? `Happy birthday, ${name}!`
-						: `It is ${friend?.name}'s birthday week`}
-				</b>
-				<small>
-					{ready
-						? "Your birthday crate is waiting."
-						: `Send a slice of cake: +${CAKE_GIVER_XP} XP for you, +${CAKE_SLICE_XP} XP for them.`}
-				</small>
+				<b>{title}</b>
+				<small>{line}</small>
 			</span>
-			<span className="bd-notice__go">
-				{ready ? "Open it" : "Send a slice"}
-			</span>
+			<span className="bd-notice__go">{go}</span>
 		</button>
 	);
 }

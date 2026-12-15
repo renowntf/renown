@@ -4,7 +4,9 @@
 //   GET  /api/renown/birthday             the status
 //   PUT  /api/renown/birthday             { month, day, show } sets it
 //   POST /api/renown/birthday/open        opens this year's gift crate
-//   POST /api/renown/birthday/cake        { steamId } sends a friend a slice
+//   POST /api/renown/birthday/cake        { steamId, wrap } sends a friend a
+//                                         gift-wrapped slice
+//   POST /api/renown/birthday/unwrap      { steamId } unwraps a friend's slice
 // Every answer is the whole status again. The API checks the dates, the
 // birthday week, the one-change-a-year rule and who counts as a friend; the
 // site only asks. A malformed answer never reaches the screen. An account
@@ -16,8 +18,9 @@ import type {
 	BirthdayFriend,
 	BirthdayStatus,
 	CakeSlice,
+	CakeWrap,
 } from "@renown/game-data";
-import { CAKE_SLICES, cleanBirthday } from "@renown/game-data";
+import { CAKE_SLICES, cleanBirthday, cleanCakeWrap } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
@@ -37,11 +40,15 @@ function parseSlice(value: unknown): CakeSlice | null {
 	if (!at || typeof slice.fromName !== "string") {
 		return null;
 	}
+	const fromSteamId =
+		typeof slice.fromSteamId === "string" ? slice.fromSteamId : null;
 	return {
 		at,
 		fromName: slice.fromName.slice(0, 32),
-		fromSteamId:
-			typeof slice.fromSteamId === "string" ? slice.fromSteamId : null,
+		fromSteamId,
+		unwrappedAt: isoOrNull(slice.unwrappedAt),
+		// A parcel nobody can be asked to unwrap is shown as plain cake.
+		wrap: fromSteamId ? cleanCakeWrap(slice.wrap) : null,
 	};
 }
 
@@ -141,8 +148,8 @@ export function birthdayPhase(state: {
 
 export interface BirthdayState {
 	busy: boolean;
-	/** Sends a friend a slice of cake. */
-	giveSlice: (steamId: string) => Promise<boolean>;
+	/** Sends a friend a slice of cake in the paper picked. */
+	giveSlice: (steamId: string, wrap: CakeWrap) => Promise<boolean>;
 	/** Opens this year's crate. */
 	open: () => Promise<boolean>;
 	phase: BirthdayPhase;
@@ -152,6 +159,8 @@ export interface BirthdayState {
 	save: (birthday: Birthday, show: boolean) => Promise<boolean>;
 	/** Null: signed out, loading, no Steam, or the API did not answer. */
 	status: BirthdayStatus | null;
+	/** Unwraps the slice a friend sent, by the friend's Steam id. */
+	unwrap: (fromSteamId: string) => Promise<boolean>;
 	/** Set when the account has no Steam: birthdays live on the Steam account. */
 	steam: SteamFeature | null;
 }
@@ -210,8 +219,8 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 
 	return {
 		busy,
-		giveSlice: (steamId) =>
-			run(() => send(`${PATH}/cake`, "POST", { steamId })),
+		giveSlice: (steamId, wrap) =>
+			run(() => send(`${PATH}/cake`, "POST", { steamId, wrap })),
 		open: () => run(() => send(`${PATH}/open`, "POST")),
 		phase: birthdayPhase({ authenticated, failed, status, steam }),
 		retry,
@@ -219,5 +228,7 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 			run(() => send(PATH, "PUT", { ...birthday, show })),
 		status,
 		steam,
+		unwrap: (fromSteamId) =>
+			run(() => send(`${PATH}/unwrap`, "POST", { steamId: fromSteamId })),
 	};
 }

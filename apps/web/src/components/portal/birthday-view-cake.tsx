@@ -1,14 +1,26 @@
-// The birthday cake your friends fill one slice each.
+"use client";
 
-import type { BirthdayStatus } from "@renown/game-data";
+// The birthday cake your friends fill one slice each. A slice arrives as a
+// gift-wrapped parcel in the paper its sender picked; unwrapping it puts the
+// slice on the cake. The XP of a slice is owed when it is sent, so a parcel
+// left closed costs nothing.
+
+import type { BirthdayStatus, CakeSlice } from "@renown/game-data";
 import {
 	CAKE_SLICE_XP,
 	CAKE_SLICES,
 	CAKE_WHOLE_NAMEPLATE,
 	CAKE_WHOLE_XP,
+	CAKE_WRAP_PAPERS,
 	isBirthdayWeek,
+	isWrapped,
 } from "@renown/game-data";
+import { useState } from "react";
+import { toast } from "sonner";
 
+import { playSound } from "../sound";
+import type { BirthdayState } from "../use-birthday";
+import { Parcel } from "./birthday-view-parcel";
 import { formatNumber, Rule } from "./shared";
 
 /** A round cake from above, eight slices. A slice from a friend is iced with
@@ -32,7 +44,7 @@ function Cake({ candles, slices }: { candles: number; slices: number }) {
 	const lit = Math.min(Math.max(candles, 1), 12);
 	return (
 		<svg
-			aria-label={`${slices} of ${CAKE_SLICES} slices`}
+			aria-label={`${slices} of ${CAKE_SLICES} slices on the cake`}
 			className="bd-cake"
 			role="img"
 			viewBox="0 0 200 200"
@@ -102,14 +114,80 @@ function Cake({ candles, slices }: { candles: number; slices: number }) {
 	);
 }
 
+/** The parcels still closed, each a key that unwraps it. */
+function Parcels({
+	birthday,
+	parcels,
+}: {
+	birthday: BirthdayState;
+	parcels: readonly CakeSlice[];
+}) {
+	const [opening, setOpening] = useState<string | null>(null);
+
+	async function unwrap(slice: CakeSlice) {
+		if (!slice.fromSteamId) {
+			return;
+		}
+		setOpening(slice.fromSteamId);
+		playSound("item-paper");
+		const ok = await birthday.unwrap(slice.fromSteamId);
+		setOpening(null);
+		if (ok) {
+			playSound("item-drop");
+			toast.success(`A slice from ${slice.fromName} is on your cake.`);
+		} else {
+			playSound("error");
+			toast.error("Could not unwrap it. Try again in a minute.");
+		}
+	}
+
+	return (
+		<div className="bd-parcels">
+			<h3 className="bd-parcels__title">
+				{parcels.length === 1
+					? "1 parcel to unwrap"
+					: `${parcels.length} parcels to unwrap`}
+			</h3>
+			<ul>
+				{parcels.map((slice) =>
+					slice.wrap ? (
+						<li key={slice.fromSteamId}>
+							<button
+								className="bd-gift"
+								data-opening={opening === slice.fromSteamId}
+								data-sound="none"
+								disabled={birthday.busy}
+								onClick={() => void unwrap(slice)}
+								title={CAKE_WRAP_PAPERS[slice.wrap].label}
+								type="button"
+							>
+								<Parcel wrap={slice.wrap} />
+								<span className="bd-gift__from">
+									<small>From</small>
+									{slice.fromName}
+								</span>
+								<span className="rn-btn rn-btn--go rn-btn--sm">Unwrap</span>
+							</button>
+						</li>
+					) : null
+				)}
+			</ul>
+		</div>
+	);
+}
+
 export function CakePanel({
+	birthday,
 	status,
 	now,
 }: {
+	birthday: BirthdayState;
 	now: Date;
 	status: BirthdayStatus;
 }) {
 	const slices = status.cake.length;
+	const parcels = status.cake.filter(isWrapped);
+	const onCake = status.cake.filter((slice) => !isWrapped(slice));
 	const week = status.birthday ? isBirthdayWeek(status.birthday, now) : false;
 	return (
 		<section aria-labelledby="bd-cake-title" className="rn-panel bd-cakebox">
@@ -117,7 +195,7 @@ export function CakePanel({
 				<span id="bd-cake-title">Your cake</span>
 			</Rule>
 			<div className="bd-cakebox__body">
-				<Cake candles={Math.max(1, status.celebrated)} slices={slices} />
+				<Cake candles={Math.max(1, status.celebrated)} slices={onCake.length} />
 				<div className="bd-cakebox__text">
 					<p>
 						Each slice +{CAKE_SLICE_XP} XP. A whole cake +
@@ -125,22 +203,26 @@ export function CakePanel({
 						{CAKE_WHOLE_NAMEPLATE.label.replace("Nameplate: ", "the ")}{" "}
 						nameplate.
 					</p>
-					{slices > 0 ? (
+					{onCake.length > 0 ? (
 						<ul className="bd-givers">
-							{status.cake.map((slice) => (
+							{onCake.map((slice) => (
 								<li key={`${slice.fromName}-${slice.at}`}>
 									<i aria-hidden="true" />
 									{slice.fromName}
 								</li>
 							))}
 						</ul>
-					) : (
+					) : null}
+					{slices === 0 ? (
 						<p className="bd-muted">
 							{week ? "No slices yet." : "Slices arrive on your birthday week."}
 						</p>
-					)}
+					) : null}
 				</div>
 			</div>
+			{parcels.length > 0 ? (
+				<Parcels birthday={birthday} parcels={parcels} />
+			) : null}
 		</section>
 	);
 }

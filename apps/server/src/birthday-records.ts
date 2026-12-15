@@ -7,6 +7,7 @@ import {
 	birthdayWeek,
 	CAKE_SLICES,
 	type CakeSlice,
+	cleanCakeWrap,
 	daysToBirthday,
 	tfBirthdayParty,
 } from "@renown/game-data";
@@ -45,6 +46,12 @@ export interface StoredSlice {
 	fromName: string;
 	fromSteamId: string;
 	toSteamId: string;
+	/** When the birthday merc unwrapped it. Missing on a closed parcel, and
+	 *  on a slice from before gift wrap. */
+	unwrappedAt?: Date | null;
+	/** The gift wrap the sender picked. Missing on a slice from before gift
+	 *  wrap, which is already on the cake. */
+	wrap?: string;
 	year: number;
 }
 
@@ -151,6 +158,8 @@ async function readCake(
 		at: iso(slice.at) ?? new Date(0).toISOString(),
 		fromName: slice.fromName,
 		fromSteamId: slice.fromSteamId,
+		unwrappedAt: iso(slice.unwrappedAt ?? null),
+		wrap: cleanCakeWrap(slice.wrap),
 	}));
 }
 

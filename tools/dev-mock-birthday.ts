@@ -21,7 +21,9 @@ import {
 	BIRTHDAY_BOOST_HOURS,
 	BIRTHDAY_CHANGE_DAYS,
 	CAKE_SLICES,
+	CAKE_WRAPS,
 	cleanBirthday,
+	cleanCakeWrap,
 	giftState,
 	isBirthdayWeek,
 } from "../packages/game-data/src/index";
@@ -53,6 +55,12 @@ function slices(count: number): CakeSlice[] {
 		at: new Date(Date.now() - (count - index) * HOUR).toISOString(),
 		fromName,
 		fromSteamId: `7656119800000010${index}`,
+		// The first is on the cake already; the rest wait in their paper.
+		unwrappedAt:
+			index === 0 || mode === "opened"
+				? new Date(Date.now() - HOUR).toISOString()
+				: null,
+		wrap: CAKE_WRAPS[index % CAKE_WRAPS.length] ?? null,
 	}));
 }
 
@@ -158,15 +166,31 @@ export async function handleMockBirthday(
 			openedAt: new Date().toISOString(),
 		};
 	} else if (path === "/cake" && request.method === "POST") {
-		const { steamId } = await readJsonBody(request);
+		const { steamId, wrap } = await readJsonBody(request);
 		const friend = status.friends.find((entry) => entry.steamId === steamId);
 		if (!(friend && isBirthdayWeek(friend.birthday)) || friend.sliceSent) {
 			return refuse("Cannot send a slice", 409);
+		}
+		if (wrap !== undefined && !cleanCakeWrap(wrap)) {
+			return refuse("Invalid friend", 400);
 		}
 		status = {
 			...status,
 			friends: status.friends.map((entry) =>
 				entry === friend ? { ...entry, sliceSent: true } : entry
+			),
+		};
+	} else if (path === "/unwrap" && request.method === "POST") {
+		const { steamId } = await readJsonBody(request);
+		if (!status.cake.some((slice) => slice.fromSteamId === steamId)) {
+			return refuse("They have not sent you a slice", 404);
+		}
+		status = {
+			...status,
+			cake: status.cake.map((slice) =>
+				slice.fromSteamId === steamId && !slice.unwrappedAt
+					? { ...slice, unwrappedAt: new Date().toISOString() }
+					: slice
 			),
 		};
 	} else if (path !== "" || request.method !== "GET") {
