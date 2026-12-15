@@ -27,6 +27,35 @@
 	height: auto;
 }
 
+/* Where the robot looks: the merc's notch (radar.css), in BLU, turned by
+   the game's yaw. */
+.lv-bot__aim {
+	position: absolute;
+	inset: -11px;
+	color: var(--rn-blu-dark);
+	pointer-events: none;
+	rotate: var(--lv-yaw, 0deg);
+}
+
+.lv-bot__aim::after {
+	position: absolute;
+	top: 50%;
+	right: 0;
+	content: "";
+	border-block: 6px solid transparent;
+	border-left: 9px solid currentColor;
+	translate: 0 -50%;
+}
+
+.lv-bot.is-giant .lv-bot__aim {
+	inset: -13px;
+}
+
+.lv-bot.is-giant .lv-bot__aim::after {
+	border-block-width: 8px;
+	border-left-width: 11px;
+}
+
 .lv-bot.is-giant {
 	--lv-edge: 3px;
 	--lv-halo: 0 0 0 4px var(--rn-blu-dark);
@@ -224,6 +253,24 @@
 		width: 30px;
 		height: 30px;
 		border-radius: 7px;
+	}
+
+	.lv-bot__aim {
+		inset: -8px;
+	}
+
+	.lv-bot__aim::after {
+		border-block-width: 4px;
+		border-left-width: 7px;
+	}
+
+	.lv-bot.is-giant .lv-bot__aim {
+		inset: -10px;
+	}
+
+	.lv-bot.is-giant .lv-bot__aim::after {
+		border-block-width: 6px;
+		border-left-width: 8px;
 	}
 
 	.lv-tank {

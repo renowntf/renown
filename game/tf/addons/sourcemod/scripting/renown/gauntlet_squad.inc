@@ -4,9 +4,10 @@
 #define _RENOWN_GAUNTLET_SQUAD_INCLUDED
 
 // Gauntlet: who is in the run. The mercs on RED when the run's first wave
-// starts are the squad, at most six, kept by user ID so a reconnect is a new
-// merc. A merc who comes later watches from spectator until the run ends and
-// joins the next one. A merc of the squad who leaves forfeits their run (it
+// starts are the squad, kept by user ID so a reconnect is a new merc. A merc
+// who comes later, between waves, after a wipe or mid-wave, joins the squad
+// while it has room (six at most), with no perks yet; only when it is full
+// do they watch from spectator and join the next run. A merc of the squad who leaves forfeits their run (it
 // was paid when they left, gauntlet_rewards.inc); when the last one leaves
 // the run is over.
 // Included from gauntlet.inc.
@@ -81,25 +82,51 @@ bool LockRenownGauntletSquad()
     return true;
 }
 
+// A merc who arrives while the squad has room joins it.
+void AdmitRenownGauntletMerc(int client)
+{
+    g_GauntletSquadUserId[client] = GetClientUserId(client);
+    g_GauntletBenchUserId[client] = 0;
+    ResetRenownGauntletMerc(client);
+    RenownTrace("gauntlet_join", "client=%d wave=%d squad=%d", client, GetRenownGauntletWave(), CountRenownGauntletSquad());
+    RenownChat(client, "You join the {value}Gauntlet{reset} squad at wave {value}%d{reset}", GetRenownGauntletWave());
+}
+
+bool HasRenownGauntletRoom()
+{
+    return CountRenownGauntletSquad() < RENOWN_GAUNTLET_SQUAD_MAX;
+}
+
 bool IsRenownGauntletBenched(int client)
 {
     return g_GauntletBenchUserId[client] != 0 && g_GauntletBenchUserId[client] == GetClientUserId(client);
 }
 
-// True when this merc must stay out of RED: a run is on and they are not in
-// its squad. Moves them to spectator once. From the join tick
-// (exp_public.inc) and the Gauntlet tick.
+// True when this merc must stay out of RED: a run is on, they are not in its
+// squad, and the squad is full (moved to spectator once) or they chose to
+// watch. A new arrival while the squad has room joins it. From the join
+// tick (exp_public.inc) and the Gauntlet tick.
 bool HoldRenownGauntletJoin(int client)
 {
     if (!IsRenownGauntletRun() || !g_GauntletLocked || !IsRenownPlayer(client) || IsRenownGauntletSquad(client))
     {
         return false;
     }
+    if (HasRenownGauntletRoom())
+    {
+        if (GetClientTeam(client) == view_as<int>(TFTeam_Spectator))
+        {
+            // Watching by choice: jointeam lets them in while there is room.
+            return true;
+        }
+        AdmitRenownGauntletMerc(client);
+        return false;
+    }
     if (!IsRenownGauntletBenched(client))
     {
         g_GauntletBenchUserId[client] = GetClientUserId(client);
         RenownTrace("gauntlet_bench", "client=%d", client);
-        RenownChat(client, "A {value}Gauntlet{reset} run is on, you join the next one");
+        RenownChat(client, "The {value}Gauntlet{reset} squad is full, you join the next run");
     }
     if (GetClientTeam(client) != view_as<int>(TFTeam_Spectator))
     {
@@ -118,6 +145,18 @@ void TickRenownGauntletSquad()
         }
         if (g_GauntletLocked)
         {
+            if (IsRenownGauntletBenched(client) && !IsRenownGauntletSquad(client) && HasRenownGauntletRoom())
+            {
+                // A seat opened: the benched merc may join now.
+                g_GauntletBenchUserId[client] = 0;
+                RenownTrace("gauntlet_unbench", "client=%d room=1", client);
+                RenownChat(client, "A seat opened in the {value}Gauntlet{reset} squad, join {value}RED{reset}");
+                if (!IsFakeClient(client))
+                {
+                    ShowVGUIPanel(client, "team");
+                }
+                continue;
+            }
             HoldRenownGauntletJoin(client);
             continue;
         }
@@ -141,8 +180,9 @@ void TickRenownGauntletSquad()
     }
 }
 
-// jointeam and autoteam: a merc outside the squad cannot join a team while a
-// run is on. Spectating stays open.
+// jointeam and autoteam: a merc outside the squad joins it while it has room;
+// once it is full they cannot join a team until the run ends. Spectating
+// stays open.
 public Action OnRenownGauntletJoinTeam(int client, const char[] command, int args)
 {
     if (!IsRenownGauntletRun() || !g_GauntletLocked || !IsRenownPlayer(client) || IsRenownGauntletSquad(client))
@@ -155,7 +195,12 @@ public Action OnRenownGauntletJoinTeam(int client, const char[] command, int arg
     {
         return Plugin_Continue;
     }
-    RenownChat(client, "{error}This run is the squad's{reset}, you join the next");
+    if (HasRenownGauntletRoom())
+    {
+        AdmitRenownGauntletMerc(client);
+        return Plugin_Continue;
+    }
+    RenownChat(client, "{error}The Gauntlet squad is full{reset} (six mercs), you join the next run");
     return Plugin_Handled;
 }
 
