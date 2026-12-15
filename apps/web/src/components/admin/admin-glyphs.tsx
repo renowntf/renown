@@ -14,6 +14,7 @@ export type AdminGlyphName =
 	| "notices"
 	| "overview"
 	| "players"
+	| "rotations"
 	| "rules"
 	| "season"
 	| "servers"
@@ -72,6 +73,14 @@ const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
 	// A merc's head and shoulders.
 	players: (
 		<path d="M12 2.5a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6zM3 21.5c0-4.4 3.6-7.6 9-7.6s9 3.2 9 7.6z" />
+	),
+	// A calendar page with one day marked: the playlist rotations.
+	rotations: (
+		<path
+			clipRule="evenodd"
+			d="M7 2h2v2h6V2h2v2h4v17H3V4h4zM5 9v10h14V9zm2 2h4v4H7z"
+			fillRule="evenodd"
+		/>
 	),
 	// Three sliders.
 	rules: (

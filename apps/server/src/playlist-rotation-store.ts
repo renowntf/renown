@@ -60,7 +60,11 @@ export function readPlaylistOverrides(now: Date) {
 		const overrides: PlaylistOverrides = Object.fromEntries(
 			rows.map((row) => [
 				row._id,
-				{ editedAt: row.editedAt, editedBy: row.editedBy, entries: row.entries },
+				{
+					editedAt: row.editedAt,
+					editedBy: row.editedBy,
+					entries: row.entries,
+				},
 			])
 		);
 		return overrides;

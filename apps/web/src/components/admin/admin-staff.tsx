@@ -8,14 +8,11 @@
 // (a mod never gets here: the page and the API are admin only). On a phone
 // the add, edit and ban forms open as a bottom drawer.
 
-import {
-	type StaffAdmin,
-	type StaffAnswer,
-	staffMay,
-} from "@renown/game-data";
-import { type ReactNode, useCallback, useEffect, useId, useState } from "react";
+import { type StaffAdmin, type StaffAnswer, staffMay } from "@renown/game-data";
+import { useCallback, useEffect, useState } from "react";
 
 import type { ChatResult } from "../chat/chat-api";
+import { AdminSheet as StaffSheet } from "./admin-sheet";
 import { StaffAdminForm, StaffBanForm } from "./admin-staff-forms";
 import {
 	AdminRow,
@@ -37,53 +34,6 @@ type Sheet =
 	| { kind: "admin"; admin: StaffAdmin | null }
 	| { kind: "ban" }
 	| null;
-
-/**
- * A form over the list: a panel under its heading on a wide screen, a
- * drawer from the bottom on a phone (staff-admin.css). Escape or a tap
- * outside closes it.
- */
-function StaffSheet({
-	children,
-	onClose,
-	title,
-}: {
-	children: ReactNode;
-	onClose: () => void;
-	title: string;
-}) {
-	const titleId = useId();
-	useEffect(() => {
-		const onKey = (event: KeyboardEvent) => {
-			if (event.key === "Escape") {
-				onClose();
-			}
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [onClose]);
-	return (
-		<>
-			<button
-				aria-label="Close"
-				className="admin-staff__scrim"
-				onClick={onClose}
-				tabIndex={-1}
-				type="button"
-			/>
-			<div
-				aria-labelledby={titleId}
-				className="admin-chat__sheet admin-staff__sheet"
-				role="dialog"
-			>
-				<h4 className="admin-staff__sheet-title" id={titleId}>
-					{title}
-				</h4>
-				{children}
-			</div>
-		</>
-	);
-}
 
 export function AdminStaff() {
 	const [view, setView] = useState<StaffAnswer | null>(null);

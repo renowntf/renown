@@ -120,7 +120,10 @@ function windowFrom(
 }
 
 function previousStart(playlist: PlaylistDefinition, startsAt: number): number {
-	return playlistWindowBounds(playlist, new Date(startsAt - 1)).startsAt.getTime();
+	return playlistWindowBounds(
+		playlist,
+		new Date(startsAt - 1)
+	).startsAt.getTime();
 }
 
 /** The window running at `date`, `past` before it and `upcoming` after it. */
@@ -136,7 +139,10 @@ function windowsAround(
 	let start = Date.parse(current.startsAt);
 	for (let step = 0; step < past; step++) {
 		start = previousStart(playlist, start);
-		before.unshift({ when: "past", window: windowFrom(playlist, start, config) });
+		before.unshift({
+			when: "past",
+			window: windowFrom(playlist, start, config),
+		});
 	}
 	const after: { when: RotationWhen; window: PlaylistWindow }[] = [];
 	let next = Date.parse(current.endsAt);

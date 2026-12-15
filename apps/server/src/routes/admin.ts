@@ -17,14 +17,14 @@ import {
 	adminConfigSchema,
 	adminConfigTunablesProblem,
 } from "../schemas";
-import { Auth } from "../services/auth";
-import { BootstrapCache } from "../services/bootstrap-cache";
-import { Database } from "../services/database";
 import {
 	seasonDatesProblem,
 	withoutSeasonAnswer,
 	withSeasonMonthlyFrom,
 } from "../season-admin";
+import { Auth } from "../services/auth";
+import { BootstrapCache } from "../services/bootstrap-cache";
+import { Database } from "../services/database";
 import { readRenownConfig } from "../store";
 import { saveTunables } from "../tunables-store";
 
@@ -36,7 +36,8 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/admin/config")(function* (c) {
 				yield* requireAdmin(c);
 				// Window edits have their own page and route (admin-rotations.ts).
-				const { playlistOverrides: _edits, ...config } = yield* readRenownConfig;
+				const { playlistOverrides: _edits, ...config } =
+					yield* readRenownConfig;
 				return c.json(withSeasonMonthlyFrom(config));
 			})
 		)

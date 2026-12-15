@@ -4,9 +4,9 @@ import { DEFAULT_ADMIN_CONFIG } from "./admin-config";
 import { playlistOverrideKey } from "./playlist-overrides";
 import { getPlaylistNextMap, getPlaylistState } from "./playlist-state";
 import {
+	type RecordedWindow,
 	ROTATION_PAST,
 	ROTATION_UPCOMING,
-	type RecordedWindow,
 	rotationAnswer,
 	rotationEditPlan,
 } from "./rotation-admin";
@@ -153,9 +153,9 @@ describe("admin rotations", () => {
 			);
 		expect(ask(past.key, ids)).toHaveProperty("problem");
 		expect(ask(current.key, [])).toHaveProperty("problem");
-		expect(ask(current.key, [ids[0] as string, ids[0] as string])).toHaveProperty(
-			"problem"
-		);
+		expect(
+			ask(current.key, [ids[0] as string, ids[0] as string])
+		).toHaveProperty("problem");
 		expect(ask(current.key, ["missions:not-a-mission"])).toHaveProperty(
 			"problem"
 		);

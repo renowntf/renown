@@ -23,7 +23,10 @@ function strings(value: unknown): string[] | null {
 		: null;
 }
 
-function list<T>(value: unknown, parse: (item: unknown) => T | null): T[] | null {
+function list<T>(
+	value: unknown,
+	parse: (item: unknown) => T | null
+): T[] | null {
 	if (!Array.isArray(value)) {
 		return null;
 	}
