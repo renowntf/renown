@@ -13,6 +13,8 @@ import {
 } from "./podium-places";
 import { CLASS_ICON_URLS } from "./shared";
 
+import "../../styles/podium.css";
+
 /** A plain anchor, for a podium outside the portal's router; plain text
  *  while the page it leads to is closed (board-gate.tsx). */
 export function PlainLink({

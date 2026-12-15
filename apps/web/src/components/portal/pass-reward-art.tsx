@@ -15,6 +15,8 @@ import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { FRAME_IDS, type FrameId, QUALITY_COLORS } from "../cosmetics/types";
 import { Currency3D } from "../currency-3d/currency-3d";
 
+import "../../styles/season-pass.css";
+
 type Vars = CSSProperties & Record<`--${string}`, string>;
 
 export function knownFrame(look: string | undefined): FrameId | undefined {

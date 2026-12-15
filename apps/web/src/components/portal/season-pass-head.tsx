@@ -13,6 +13,8 @@ import type { PassLevel } from "./season-pass-level";
 import { formatDay } from "./season-pass-words";
 import { formatNumber, Meter } from "./shared";
 
+import "../../styles/season-pass.css";
+
 export function PassHead({
 	authenticated,
 	daysLeft,

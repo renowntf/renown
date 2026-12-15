@@ -42,6 +42,8 @@ import { HeadlineShow } from "./season-pass-show";
 import { RewardTrack } from "./season-pass-track";
 import { AuthStrip } from "./shared";
 
+import "../../styles/season-pass.css";
+
 export function SeasonPassSheet({
 	authenticated,
 	snapshot,

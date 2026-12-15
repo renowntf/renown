@@ -23,6 +23,8 @@ import { BarAmount } from "../tf-backpack-art";
 import { useCountUp } from "./run-debrief-reveal";
 import { CLASS_ICON_URLS } from "./shared";
 
+import "../../styles/heads.css";
+
 /** One head on a round plate tinted by its size, with its count. */
 export function HeadPlate({
 	count,
