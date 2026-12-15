@@ -246,6 +246,7 @@ and the next map.
 | Convar | Default | Meaning |
 | --- | --- | --- |
 | `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
+| `renown_pool` | `0` | `1` puts the server in the match pool: while empty, the API may move it to any playlist or to `aot`, and the heartbeat sends `serverType`, `slots` and `aotReady`. `0` keeps it as before the pool. The missions and expeditions cfgs set `1`. |
 | `renown_aot_maps` | `ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward` | The maps a server plays on `aot`, in order. |
 | `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| <playlist> \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
 | `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |
