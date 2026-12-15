@@ -49,6 +49,9 @@ import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
 
+import "../../styles/tf2-backpack.css";
+import "../../styles/tf2-backpack-window.css";
+
 export type TokenInventory = Record<string, number>;
 
 /** The address of the book inside Items: /items#book. */

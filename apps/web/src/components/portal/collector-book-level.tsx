@@ -9,6 +9,8 @@ import type { CSSProperties } from "react";
 
 import { formatNumber, Meter } from "./shared";
 
+import "../../styles/levels.css";
+
 /** The Collector level badge: a book-plate seal in Collector's red with the
  * level on it. At level 50 it turns Australium. */
 export function CollectorLevelSeal({

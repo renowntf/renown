@@ -44,6 +44,7 @@ import { WeaponLevelTag } from "./class-levels";
 import { CLASS_ICON_URLS, formatNumber, Meter, Rule } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
+import "../../styles/mastery.css";
 import "../../styles/weapon-mastery.css";
 
 function classLabel(classId: MasteryClassId): string {

@@ -55,6 +55,8 @@ import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
 
+import "../../styles/records.css";
+
 type ServedPlayer = TimerPlayer & {
 	/** The date, only when the merc chose to show it. */
 	birthday: Birthday | null;

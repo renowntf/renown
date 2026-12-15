@@ -15,6 +15,8 @@ import { RecordsLink, RunTime, TrackChip } from "./records-parts";
 import { holderLine, type MissionGroup } from "./records-view-helpers";
 import { Breakable, formatNumber } from "./shared";
 
+import "../../styles/records.css";
+
 export function MissionCard({
 	group,
 	seasonName,

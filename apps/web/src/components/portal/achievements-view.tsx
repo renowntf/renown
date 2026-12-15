@@ -34,6 +34,8 @@ import { useServedAchievements } from "./achievements-served";
 import type { TokenInventory } from "./items-view";
 import { AuthStrip, Meter, Rule } from "./shared";
 
+import "../../styles/achievements.css";
+
 // The showcase reads the coin and the states from here.
 export { AchievementCoin } from "./achievements-coin";
 export { achievementStates } from "./achievements-count";
