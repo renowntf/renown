@@ -1,7 +1,13 @@
-/* The queue and live-match bar over every screen but the lobby
+/* The queue and live-match bar over every screen
    (components/shell/queue-status-bar.tsx). It sits in the screen's top line
    (.rn-scene, screen.css), in the page's flow, so it never covers the mast,
-   the tabs or the phone's dock. */
+   the tabs or the phone's dock.
+
+   Shaped like TF2's own matchmaking popup (resource/ui/
+   matchmakingdashboardpopup.res: Searching, Your new match is ready, Rematch):
+   one small dark rounded panel hung from the top centre, 260 wide on TF2's
+   480-tall screen, TanLight words over a smaller line, small tan buttons.
+   So a short panel in the middle of the line, not a slab across the screen. */
 
 .rn-scene:has(> .rn-qbar) {
 	padding-block: 10px 8px;
@@ -9,10 +15,23 @@
 
 .rn-qbar {
 	display: flex;
-	flex: 1 1 100%;
-	gap: 8px;
-	align-items: stretch;
+	flex: 0 1 auto;
+	gap: 6px;
+	align-items: center;
+	/* As wide as its words, never a slab: TF2's popup is about a third of
+	   the screen. */
+	width: fit-content;
 	min-width: 0;
+	max-width: min(620px, 100%);
+	padding: 5px;
+	margin-inline: auto;
+	/* TF2's TanLight. */
+	color: #ebe2ca;
+	background: linear-gradient(#3a332c, #221e1a);
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 243, 226, 0.1),
+		var(--rn-drop-3-50);
 }
 
 .rn-qbar__go {
@@ -21,28 +40,18 @@
 	gap: 10px;
 	align-items: center;
 	min-width: 0;
-	padding: 8px 12px;
+	padding: 2px 2px 2px 8px;
 	font: inherit;
-	color: #fff3e2;
+	color: inherit;
 	text-align: left;
 	cursor: pointer;
-	background: var(--rn-panel-deep);
+	background: none;
 	border: 0;
-	border-radius: var(--rn-r-control);
-	box-shadow: var(--rn-bevel-drop);
-}
-
-.rn-qbar[data-tone="found"] .rn-qbar__go {
-	color: var(--rn-ink);
-	background: var(--rn-fill-gold);
-}
-
-.rn-qbar[data-tone="live"] .rn-qbar__go {
-	background: var(--rn-fill-red);
+	border-radius: calc(var(--rn-r-control) - 3px);
 }
 
 .rn-qbar__go:hover {
-	filter: brightness(1.08);
+	background: rgba(255, 243, 226, 0.06);
 }
 
 .rn-qbar__go:focus-visible {
@@ -50,28 +59,31 @@
 	outline-offset: 2px;
 }
 
-/* The lamp: gold while the queue waits, dark while a slot is held, cream
-   on the red bar while a match is on. Round, like the Play tab's lamp. */
+/* The lamp: gold blinking while the queue waits, steady gold while a slot is
+   held, a lit red bulb while a match is on. Round, like the Play tab's lamp. */
 .rn-qbar__lamp {
 	flex: none;
-	width: 10px;
-	height: 10px;
+	width: 9px;
+	height: 9px;
 	background: var(--rn-gold);
 	border-radius: 50%;
 	animation: rn-blink 1.2s steps(2, jump-none) infinite;
 }
 
 .rn-qbar[data-tone="found"] .rn-qbar__lamp {
-	background: var(--rn-ink);
+	box-shadow: 0 0 6px rgba(240, 190, 70, 0.7);
+	animation: none;
 }
 
 .rn-qbar[data-tone="live"] .rn-qbar__lamp {
-	background: #fff3e2;
+	background: #e5564f;
+	box-shadow: 0 0 7px rgba(229, 86, 79, 0.8);
 }
 
 .rn-qbar__text {
 	display: grid;
 	flex: 1 1 auto;
+	gap: 1px;
 	min-width: 0;
 }
 
@@ -79,7 +91,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-family: var(--rn-display);
-	font-size: 18px;
+	font-size: 16px;
 	font-weight: 400;
 	line-height: 1.05;
 	text-transform: uppercase;
@@ -88,21 +100,44 @@
 
 .rn-qbar__clock {
 	font-variant-numeric: tabular-nums;
+	color: var(--rn-gold);
 }
 
 .rn-qbar__text small {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	font-size: 12px;
+	line-height: 1.2;
+	color: #b3a892;
 	white-space: nowrap;
 }
 
-.rn-qbar__way {
+/* The way on, drawn as TF2's small tan button (Join Now) though the whole
+   panel is the one button. */
+.rn-qbar__way,
+.rn-qbar .rn-btn--sm {
 	flex: none;
-	font-family: var(--rn-label);
+	padding: 6px 10px 5px;
+	font-family: var(--rn-display);
 	font-size: 14px;
+	line-height: 1;
 	text-transform: uppercase;
 	white-space: nowrap;
+	border-radius: calc(var(--rn-r-control) - 3px);
+}
+
+.rn-qbar .rn-btn--sm {
+	min-height: 0;
+}
+
+.rn-qbar__way {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan);
+	box-shadow: var(--rn-bevel);
+}
+
+.rn-qbar__go:hover .rn-qbar__way {
+	filter: brightness(1.08);
 }
 
 .rn-qbar__way::after {
@@ -115,27 +150,31 @@
 }
 
 @media (max-width: 760px) {
+	.rn-qbar {
+		width: 100%;
+	}
+
 	.rn-qbar__go {
-		padding: 7px 10px;
+		padding-left: 6px;
 	}
 
-	.rn-qbar__text b {
-		font-size: 16px;
+	/* Thumb-sized, but no taller than the two lines beside them. */
+	.rn-qbar__way,
+	.rn-qbar .rn-btn--sm {
+		display: inline-flex;
+		align-items: center;
+		min-height: 34px;
 	}
 
-	/* The whole bar already leads back; the words would crowd the clock. */
+	/* The whole panel already leads on; the words would crowd the line. */
 	.rn-qbar__way {
+		padding-inline: 9px;
 		font-size: 0;
 	}
 
 	.rn-qbar__way::after {
-		font-size: 22px;
-	}
-
-	.rn-qbar__cancel.rn-btn--sm,
-	.rn-qbar__score.rn-btn--sm {
-		padding-inline: 10px;
-		font-size: 15px;
+		font-size: 18px;
+		content: "\203A";
 	}
 }
 
@@ -173,7 +212,7 @@
 		animation: none;
 	}
 
-	.rn-qbar__go:hover {
+	.rn-qbar__go:hover .rn-qbar__way {
 		filter: none;
 	}
 }
