@@ -396,6 +396,13 @@ public Action Timer_RenownBotCash(Handle timer, any value)
     return Plugin_Continue;
 }
 
+// A trace for a bot's view: players (the bot's own box among them) do not
+// block it.
+public bool TraceRenownBotShopSight(int entity, int contentsMask, any data)
+{
+    return entity == 0 || entity > MaxClients;
+}
+
 // The nearest living bot that has the pack in reach and in sight, or 0.
 int FindRenownCashBot(const float pack[3], float reach)
 {
@@ -417,7 +424,7 @@ int FindRenownCashBot(const float pack[3], float reach)
         GetClientEyePosition(client, eye);
         target = pack;
         target[2] += 8.0;
-        TR_TraceRay(eye, target, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+        TR_TraceRayFilter(eye, target, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRenownBotShopSight);
         if (TR_DidHit())
         {
             continue;

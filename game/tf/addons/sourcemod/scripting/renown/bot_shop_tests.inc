@@ -224,6 +224,7 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
     SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Recall), RENOWN_BOT_SHOP_MAX_CHARGES);
     int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
     PrintToServer("%s botshop live: canteen bought: %d charges for %d credits", RENOWN_TEST_TAG, charges, cash - RenownBotShopLiveCash(client));
+    PrintRenownBotShopLiveBottle(client);
     NoteRenownBotShopLive("its canteen is two crit charges, not Recall", charges == 2 && cash - RenownBotShopLiveCash(client) == 200 && g_BotShopCanteen[client] == BotCanteen_Crit);
     SendRenownBotShopLive(client, "MvM_UpgradesDone");
     SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
@@ -248,6 +249,25 @@ public Action Timer_RenownBotShopLiveRespawned(Handle timer)
     NoteRenownBotShopLive("its canteen charges last a respawn", charges == 2);
     DropRenownBotShopLivePack(client);
     return Plugin_Stop;
+}
+
+// What the bottle is, and what an unsteered crit charge does to it.
+void PrintRenownBotShopLiveBottle(int client)
+{
+    int bottle = FindRenownBotBottle(client);
+    int maxCharges = -1;
+    if (bottle != -1 && LibraryExists("tf2attributes"))
+    {
+        maxCharges = TF2Attrib_HookValueInt(0, "powerup_max_charges", bottle);
+    }
+    PrintToServer("%s botshop live: bottle %d def %d initialised %d max charges %d, canteen %d, in zone %d", RENOWN_TEST_TAG, bottle,
+        bottle != -1 ? GetEntProp(bottle, Prop_Send, "m_iItemDefinitionIndex") : -1, bottle != -1 ? GetEntProp(bottle, Prop_Send, "m_bInitialized") : -1,
+        maxCharges, g_BotShopCanteen[client], GetEntProp(client, Prop_Send, "m_bInUpgradeZone"));
+    g_CvarBotShop.SetBool(false);
+    int cash = RenownBotShopLiveCash(client);
+    SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Crit), 1);
+    PrintToServer("%s botshop live: unsteered crit charge: %d charges, %d credits", RENOWN_TEST_TAG, RenownBotBottleCharges(bottle), cash - RenownBotShopLiveCash(client));
+    g_CvarBotShop.SetBool(true);
 }
 
 // One MVM_Upgrade as Defender Bots sends it. The upgrade bought, or -1.
@@ -279,9 +299,9 @@ void DropRenownBotShopLivePack(int client)
         spot[0] += Cosine(angle) * RENOWN_BOT_SHOP_TEST_AWAY;
         spot[1] += Sine(angle) * RENOWN_BOT_SHOP_TEST_AWAY;
         // Clear from its knee and its eye...
-        TR_TraceRay(knee, spot, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint);
+        TR_TraceRayFilter(knee, spot, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint, TraceRenownBotShopSight);
         bool clear = !TR_DidHit();
-        TR_TraceRay(eye, spot, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
+        TR_TraceRayFilter(eye, spot, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRenownBotShopSight);
         clear = clear && !TR_DidHit();
         if (!clear)
         {
@@ -301,7 +321,7 @@ void DropRenownBotShopLivePack(int client)
         float below[3];
         below = spot;
         below[2] -= 48.0;
-        TR_TraceRay(spot, below, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint);
+        TR_TraceRayFilter(spot, below, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint, TraceRenownBotShopSight);
         if (TR_DidHit())
         {
             TR_GetEndPosition(spot);
