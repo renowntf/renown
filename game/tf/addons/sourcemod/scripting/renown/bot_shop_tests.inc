@@ -224,7 +224,6 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
     SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Recall), RENOWN_BOT_SHOP_MAX_CHARGES);
     int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
     PrintToServer("%s botshop live: canteen bought: %d charges for %d credits", RENOWN_TEST_TAG, charges, cash - RenownBotShopLiveCash(client));
-    PrintRenownBotShopLiveBottle(client);
     NoteRenownBotShopLive("its canteen is two crit charges, not Recall", charges == 2 && cash - RenownBotShopLiveCash(client) == 200 && g_BotShopCanteen[client] == BotCanteen_Crit);
     SendRenownBotShopLive(client, "MvM_UpgradesDone");
     SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
@@ -246,28 +245,9 @@ public Action Timer_RenownBotShopLiveRespawned(Handle timer)
     }
     int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
     PrintToServer("%s botshop live: after a respawn: canteen %d, %d charges", RENOWN_TEST_TAG, FindRenownBotBottle(client), charges);
-    NoteRenownBotShopLive("its canteen charges last a respawn", charges == 2);
+    NoteRenownBotShopLive("its canteen charges last a respawn", charges == 2 && ReadRenownBotBottle(client, FindRenownBotBottle(client)) == BotCanteen_Crit);
     DropRenownBotShopLivePack(client);
     return Plugin_Stop;
-}
-
-// What the bottle is, and what an unsteered crit charge does to it.
-void PrintRenownBotShopLiveBottle(int client)
-{
-    int bottle = FindRenownBotBottle(client);
-    int maxCharges = -1;
-    if (bottle != -1 && LibraryExists("tf2attributes"))
-    {
-        maxCharges = TF2Attrib_HookValueInt(0, "powerup_max_charges", bottle);
-    }
-    PrintToServer("%s botshop live: bottle %d def %d initialised %d max charges %d, canteen %d, in zone %d", RENOWN_TEST_TAG, bottle,
-        bottle != -1 ? GetEntProp(bottle, Prop_Send, "m_iItemDefinitionIndex") : -1, bottle != -1 ? GetEntProp(bottle, Prop_Send, "m_bInitialized") : -1,
-        maxCharges, g_BotShopCanteen[client], GetEntProp(client, Prop_Send, "m_bInUpgradeZone"));
-    g_CvarBotShop.SetBool(false);
-    int cash = RenownBotShopLiveCash(client);
-    SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Crit), 1);
-    PrintToServer("%s botshop live: unsteered crit charge: %d charges, %d credits", RENOWN_TEST_TAG, RenownBotBottleCharges(bottle), cash - RenownBotShopLiveCash(client));
-    g_CvarBotShop.SetBool(true);
 }
 
 // One MVM_Upgrade as Defender Bots sends it. The upgrade bought, or -1.
@@ -277,7 +257,7 @@ int BuyRenownBotShopLive(int client, int own)
     SendRenownBotShopLiveUpgrade(client, 0, own, 1);
     int bought = g_BotShopLastBought[client];
     int spent = cash - RenownBotShopLiveCash(client);
-    PrintToServer("%s botshop live: bought upgrade %d (%s) for %d", RENOWN_TEST_TAG, bought, bought != -1 ? g_BotShopAttribute[bought] : "none", spent);
+    PrintToServer("%s botshop live: bought upgrade %d (%s) for %d, canteen %d", RENOWN_TEST_TAG, bought, bought != -1 ? g_BotShopAttribute[bought] : "none", spent, FindRenownBotBottle(client));
     return bought != -1 && spent == g_BotShopCost[bought] ? bought : -1;
 }
 

@@ -208,6 +208,38 @@ int FindRenownBotBottle(int client)
     return -1;
 }
 
+// A bot's canteen, worn. TF2 gives mercs the stock canteen in MvM from their
+// loadout, but a bot has none in its loadout: it gets no bottle, and TF2
+// takes one given to it away again when it refits the bot (a respawn).
+// Without a bottle Defender Bots cannot buy a canteen, so the bot is given
+// one, and the charges it had are put back. The bottle, or -1.
+int KeepRenownBotBottle(int client)
+{
+    ResetRenownBotShopClient(client);
+    int bottle = FindRenownBotBottle(client);
+    if (bottle != -1)
+    {
+        g_BotShopKept[client] = RenownBotBottleCharges(bottle);
+        return bottle;
+    }
+    bottle = GiveRenownBotBottle(client);
+    int kind = g_BotShopCanteen[client];
+    if (bottle == -1 || g_BotShopKept[client] <= 0 || kind == BotCanteen_None)
+    {
+        return bottle;
+    }
+#if defined _tf2attributes_included
+    if (LibraryExists("tf2attributes"))
+    {
+        TF2Attrib_SetByName(bottle, g_RenownBotCanteenAttributes[kind], 1.0);
+        SetEntProp(bottle, Prop_Send, "m_usNumCharges", g_BotShopKept[client]);
+        return bottle;
+    }
+#endif
+    g_BotShopKept[client] = 0;
+    return bottle;
+}
+
 // TF2's stock Power Up Canteen, worn the way MvM gives it to mercs. The
 // bottle, or -1.
 int GiveRenownBotBottle(int client)

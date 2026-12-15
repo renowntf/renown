@@ -115,6 +115,9 @@ int g_BotShopRefused[MAXPLAYERS + 1][RENOWN_BOT_SHOP_PLAN_SIZE];
 int g_BotShopNext[MAXPLAYERS + 1];
 int g_BotShopCanteen[MAXPLAYERS + 1];
 int g_BotShopLastBought[MAXPLAYERS + 1] = { -1, ... };
+// The charges in its canteen when last seen, put back when TF2 takes the
+// bottle away (bots have no canteen in their loadout, see KeepRenownBotBottle).
+int g_BotShopKept[MAXPLAYERS + 1];
 
 void InitRenownBotShop()
 {
@@ -156,6 +159,7 @@ void ResetRenownBotShopClient(int client)
         g_BotShopNext[client] = 0;
         g_BotShopCanteen[client] = BotCanteen_None;
         g_BotShopLastBought[client] = -1;
+        g_BotShopKept[client] = 0;
     }
 }
 
@@ -180,12 +184,7 @@ void BeginRenownBotShop(int client)
     {
         g_BotShopRefused[client][entry] = 0;
     }
-    int bottle = FindRenownBotBottle(client);
-    if (bottle == -1)
-    {
-        // Without one, Defender Bots cannot buy a canteen at all.
-        bottle = GiveRenownBotBottle(client);
-    }
+    int bottle = KeepRenownBotBottle(client);
     if (!EnsureRenownBotShopUpgrades() || bottle == -1)
     {
         return;
@@ -362,9 +361,10 @@ void NoteRenownBotShopResult(int client)
 // Done upgrading: the canteen comes next, with the held cash back.
 public Action Listener_RenownBotShopReady(int client, const char[] command, int argc)
 {
-    if (IsRenownShopBot(client))
+    if (IsRenownShopBot(client) && g_CvarBotShop.BoolValue)
     {
         ReturnRenownBotShopHeld(client);
+        KeepRenownBotBottle(client);
     }
     return Plugin_Continue;
 }
@@ -373,8 +373,19 @@ public Action Listener_RenownBotShopReady(int client, const char[] command, int 
 
 public Action Timer_RenownBotCash(Handle timer, any value)
 {
+    if (!IsMvMMap())
+    {
+        return Plugin_Continue;
+    }
+    for (int client = 1; client <= MaxClients && g_CvarBotShop.BoolValue; client++)
+    {
+        if (IsRenownShopBot(client) && IsPlayerAlive(client))
+        {
+            KeepRenownBotBottle(client);
+        }
+    }
     float reach = g_CvarBotCashReach.FloatValue;
-    if (reach <= 0.0 || !IsMvMMap())
+    if (reach <= 0.0)
     {
         return Plugin_Continue;
     }
