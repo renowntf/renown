@@ -223,6 +223,30 @@ $steamworksExtract = Join-Path $cacheRoot "steamworks-git132"
 Extract-Tarball $steamworksArchive $steamworksExtract (Join-Path $steamworksExtract "addons/sourcemod/extensions/SteamWorks.ext.so")
 Copy-Item (Join-Path $steamworksExtract "addons/sourcemod/extensions/SteamWorks.ext.so") (Join-Path $extensionsRoot "SteamWorks.ext.so") -Force
 
+# StAC (Steph's AntiCheat), the server-side TF2 anticheat (#113), pinned to
+# the v6.4.0 release. Its zip also brings the Connect, Conplex and SourceTV
+# Manager extensions StAC needs (all 32-bit and 64-bit but Conplex, which is
+# 32-bit only, like srcds_linux on the game servers). The SteamWorks build
+# above stays: StAC only calls SteamWorks_GetPublicIP, which it has. Webcon
+# and the Windows builds are left out. The settings are in
+# cfg/sourcemod/stac.cfg.
+$stacArchive = Join-Path $cacheRoot "stac-6.4.0.zip"
+Download-Asset "https://github.com/sapphonie/StAC-tf2/releases/download/v6.4.0/stac.zip" $stacArchive
+Assert-Sha256 $stacArchive "470752bd23d3df010eabd7bc4783ebc3c2dac02969e748ef5cbe65e1f911c7b5"
+$stacExtract = Join-Path $cacheRoot "stac-6.4.0"
+Extract-Asset $stacArchive $stacExtract (Join-Path $stacExtract "plugins/stac.smx")
+Copy-Item (Join-Path $stacExtract "plugins/stac.smx") (Join-Path $pluginsRoot "stac.smx") -Force
+foreach ($name in @("connect.ext.2.tf2.so", "conplex.ext.so", "sourcetvmanager.ext.2.tf2.so")) {
+  Copy-Item (Join-Path $stacExtract "extensions/$name") (Join-Path $extensionsRoot $name) -Force
+}
+foreach ($name in @("connect.ext.2.tf2.so", "sourcetvmanager.ext.2.tf2.so")) {
+  Copy-Item (Join-Path $stacExtract "extensions/x64/$name") (Join-Path $extensionsRoot "x64/$name") -Force
+}
+foreach ($name in @("stac.txt", "connect.games.txt", "conplex.games.txt", "sourcetvmanager.games.txt")) {
+  Copy-Item (Join-Path $stacExtract "gamedata/$name") (Join-Path $gamedataRoot $name) -Force
+}
+Copy-Item (Join-Path $stacExtract "translations/stac.phrases.txt") (Join-Path $translationsRoot "stac.phrases.txt") -Force
+
 # A package missing one of these fails at server start, so stop here instead.
 $required = @(
   "plugins/tf2attributes.smx",
@@ -231,12 +255,16 @@ $required = @(
   "plugins/tf2playerclassdata.smx",
   "plugins/tf2_defenderbots.smx",
   "plugins/tf2_bwree.smx",
+  "plugins/stac.smx",
   "extensions/actions.ext.2.tf2.so",
   "extensions/cbasenpc.ext.2.tf2.so",
   "extensions/collisionhook.ext.2.tf2.so",
   "extensions/rip.ext.so",
   "extensions/accelerator.ext.so",
   "extensions/SteamWorks.ext.so",
+  "extensions/connect.ext.2.tf2.so",
+  "extensions/conplex.ext.so",
+  "extensions/sourcetvmanager.ext.2.tf2.so",
   "gamedata/actions.games.txt",
   "gamedata/cbasenpc.txt",
   "gamedata/collisionhook.txt",
@@ -247,7 +275,12 @@ $required = @(
   "gamedata/tfdropweapon.games.txt",
   "gamedata/tf2.defenderbots.txt",
   "gamedata/tf2.bwree.txt",
+  "gamedata/stac.txt",
+  "gamedata/connect.games.txt",
+  "gamedata/conplex.games.txt",
+  "gamedata/sourcetvmanager.games.txt",
   "translations/bwree.phrases.txt",
+  "translations/stac.phrases.txt",
   "configs/bwree/general.cfg",
   "configs/defenderbots"
 )

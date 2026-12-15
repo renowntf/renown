@@ -70,6 +70,8 @@ Rules for every change to the plugin:
   so those random nav spots still work when EntControl is not installed.
 - `sm-ripext` (REST in Pawn) for signed JSON sync, server contract config, and
   secure MOTD auto-auth. Without it, SQLite tracking still works.
+- StAC (Steph's AntiCheat) with its Connect, Conplex and SourceTV Manager
+  extensions, from the runtime fetch. Its settings are `cfg/sourcemod/stac.cfg`.
 
 The full optional integration list, source URLs, and licenses are in
 `addons/sourcemod/scripting/third_party/README.md`.
