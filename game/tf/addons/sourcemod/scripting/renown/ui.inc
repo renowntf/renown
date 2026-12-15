@@ -44,7 +44,7 @@ void RegisterRenownCommands()
     RegConsoleCmd("sm_renown_spell", CommandEquipSpell, "Equip exactly one owned Halloween spell type");
     RegConsoleCmd("sm_renown_spellshop", CommandSpellShop, "Show earned Spell Shards and free weapon imprints");
     RegConsoleCmd("sm_renown_buy_spell", CommandBuySpell, "Buy a free spell imprint with Spell Shards");
-    RegAdminCmd("sm_renown_mode", CommandSetMode, ADMFLAG_GENERIC, "Set Renown mode: mission, expedition, or aot");
+    RegAdminCmd("sm_renown_mode", CommandSetMode, ADMFLAG_GENERIC, "Set Renown mode: mission, expedition, aot, blitz, elite, raid, escort, invasion or gauntlet");
     RegAdminCmd("sm_renown_start", CommandStartRun, ADMFLAG_GENERIC, "Start a Renown run");
     RegAdminCmd("sm_renown_sync", CommandSync, ADMFLAG_GENERIC, "Flush SQLite and sync connected players");
     RegAdminCmd("sm_renown_contracts_reload", CommandReloadContracts, ADMFLAG_CONFIG, "Reload contracts from the server-side store");
@@ -106,13 +106,32 @@ public Action CommandRenownStats(int client, int args)
     return Plugin_Handled;
 }
 
+// sm_renown_mode takes every mode name. Mission, Expedition and Attack on
+// Teufort switch on the current map. The rest (Blitz, Elite Ops, Raid,
+// Escort, Invasion, Gauntlet) bring their own maps and rules, so they switch
+// the server playlist and reload, exactly as sm_renown_playlist does.
+#define RENOWN_MODE_CHOICES "mission, expedition, aot, blitz, elite, raid, escort, invasion or gauntlet"
+
 public Action CommandSetMode(int client, int args)
 {
-    if (args < 1) { RenownReply(client, "Pick a mode: mission, expedition or aot"); return Plugin_Handled; }
-    char mode[24]; GetCmdArg(1, mode, sizeof(mode));
-    if (StrEqual(mode, "mission", false)) strcopy(mode, sizeof(mode), "rift");
+    if (args < 1) { RenownReply(client, "Pick a mode: %s", RENOWN_MODE_CHOICES); return Plugin_Handled; }
+    char mode[32]; GetCmdArg(1, mode, sizeof(mode));
+    TrimString(mode);
+    LowercaseRenownString(mode);
+    if (StrEqual(mode, "mission") || StrEqual(mode, "missions")) strcopy(mode, sizeof(mode), "rift");
+    else if (StrEqual(mode, "expeditions")) strcopy(mode, sizeof(mode), "expedition");
+    else if (FindRenownPlaylist(mode) != -1)
+    {
+        // A playlist reloads the map, so it needs the change-map flag.
+        if (!CheckCommandAccess(client, "sm_renown_playlist", ADMFLAG_CHANGEMAP))
+        {
+            RenownReply(client, "{error}%s reloads the map{reset}, which needs the change-map admin flag", mode);
+            return Plugin_Handled;
+        }
+        return CommandRenownPlaylistSwitch(client, args);
+    }
     RenownMode previous = g_Mode;
-    if (!SetModeFromString(mode)) { RenownReply(client, "{error}Unknown mode{reset}, pick mission, expedition or aot"); return Plugin_Handled; }
+    if (!SetModeFromString(mode)) { RenownReply(client, "{error}Unknown mode{reset}, pick %s", RENOWN_MODE_CHOICES); return Plugin_Handled; }
     // Another mode is another mission: between waves on an MvM map it starts
     // a new run, with no upgrades or cash from the old one (modes.inc).
     if (g_Mode != previous && ResetRenownMvmMission("a mode switch"))

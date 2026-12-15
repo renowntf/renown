@@ -307,6 +307,11 @@ Commands:
   `sm_renown_playlist default` hands control back to the config files.
   `aot` switches to Attack on Teufort and changes to the next map of
   `renown_aot_maps` within 5 seconds.
+- `sm_renown_mode <mission|expedition|aot|blitz|elite|raid|escort|invasion|gauntlet>`
+  (generic admin flag): one command for every mode. `mission`, `expedition`
+  and `aot` switch on the current map (between waves on an MvM map this
+  starts a new run). Any other mode is a playlist with its own maps, so it
+  does what `sm_renown_playlist` does and needs the change-map flag too.
 
 One pool: every server can run every type, so launch every server alike, with
 `-unrestricted_maxplayers +maxplayers 64` and every map and popfile. The API
