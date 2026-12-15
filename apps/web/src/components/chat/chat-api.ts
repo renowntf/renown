@@ -58,7 +58,7 @@ function errorOf(body: unknown, fallback: string): string {
 }
 
 /** Runs a call and reads its answer with `parse`. */
-async function ask<T>(
+export async function ask<T>(
 	path: string,
 	init: Parameters<typeof call>[1],
 	parse: (body: unknown) => T | null,

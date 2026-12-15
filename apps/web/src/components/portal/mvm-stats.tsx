@@ -17,7 +17,7 @@ import {
 	pickerShown,
 	STAT_SCOPES,
 } from "@renown/game-data";
-import { useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
 
 import {
 	communitySections,
@@ -122,7 +122,7 @@ function StatSheet({
 	sheet: PlayerStatSheet;
 }) {
 	const scopes = scopesWithRows(sheet);
-	const [picked, setScope] = useState<StatScope>("career");
+	const [picked, setScope] = useBackState<StatScope>("mvm:own-scope", "career");
 	const scope = scopes.includes(picked) ? picked : scopes[0];
 	if (!scope) {
 		return null;
@@ -207,7 +207,7 @@ export function CommunityMvmStats({
 }) {
 	const load = useCommunityStats();
 	const open = useBoardOpen("mvmStats");
-	const [picked, setScope] = useState<StatScope>("career");
+	const [picked, setScope] = useBackState<StatScope>("mvm:all-scope", "career");
 	const answer = load.status === "ready" ? load.data : null;
 	const scopes = answer ? scopesWithRows(answer, communitySections) : [];
 	const scope = scopes.includes(picked) ? picked : scopes[0];

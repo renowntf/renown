@@ -55,6 +55,8 @@ import { RecentView } from "./records-view-recent";
 import { formatNumber } from "./shared";
 import { type StatsViewId, useStatsTabs } from "./stats-tabs";
 
+import "../../styles/records.css";
+
 /** The screens of the views that were the Stats sub-tabs. */
 export type StatsScreens = Record<StatsViewId, ReactNode>;
 

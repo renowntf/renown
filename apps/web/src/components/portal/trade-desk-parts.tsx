@@ -6,10 +6,9 @@
 
 import type { PortalSnapshot, TradeStack } from "@renown/game-data";
 import type { ReactNode } from "react";
-import { createPortal } from "react-dom";
 
 import { SkelLines } from "../skeleton-bars";
-import { tipStyle, type useSlotTip } from "./slot-tip";
+import type { SlotTips } from "./slot-tip";
 import {
 	MANY,
 	SHELF_CELLS,
@@ -17,9 +16,9 @@ import {
 	TRAY_STATES,
 	type TrayState,
 } from "./trade-desk-rules";
-import { countLine, describeTradeItem, Face, TradeCell } from "./trade-parts";
+import { countLine, Face, TradeCell, TradeTip } from "./trade-parts";
 
-export type SlotTips = ReturnType<typeof useSlotTip>;
+export type { SlotTips } from "./slot-tip";
 
 /** The backpack on its way: rows of the shelf (skeleton-bars.tsx). */
 const SHELF_WAIT = ["100%", "100%", "62%"] as const;
@@ -186,7 +185,7 @@ export function Tray({
 						onPick={onPick}
 						snapshot={snapshot}
 						stack={stack}
-						tip={onPick ? tips : undefined}
+						tip={tips}
 					/>
 				))}
 				{blanks(stacks.length, TRAY_CELLS, team)}
@@ -205,7 +204,7 @@ export function SwapCoin() {
 	);
 }
 
-/** The info box of the cell the pointer is on. */
+/** The info box of the cell the pointer is on, or whose "i" was tapped. */
 export function DeskTip({
 	snapshot,
 	tips,
@@ -213,21 +212,5 @@ export function DeskTip({
 	snapshot: PortalSnapshot;
 	tips: SlotTips;
 }) {
-	if (!tips.tip) {
-		return null;
-	}
-	const info = describeTradeItem(tips.tip.id, snapshot);
-	return createPortal(
-		<div
-			className="bp-tip"
-			key={tips.tip.id}
-			role="tooltip"
-			style={{ ...tipStyle(tips.tip), "--quality": info.tone } as never}
-		>
-			<b>{info.label}</b>
-			<span>{info.kind}</span>
-			<p>{info.detail}</p>
-		</div>,
-		document.body
-	);
+	return <TradeTip snapshot={snapshot} tips={tips} />;
 }

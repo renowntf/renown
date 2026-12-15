@@ -30,7 +30,7 @@ import {
 import type { LockerYou } from "./locker-view-state";
 import { SheenArt } from "./sheen-art";
 import { sheenWeapon } from "./sheen-weapons";
-import { StoreDialog } from "./store-dialog";
+import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { goTo, openLoadout } from "./store-nav";
 import { StorePrice } from "./store-price";
@@ -176,8 +176,79 @@ export function StorePreview({
 	const earned = item ? alsoEarnedLine(item) : null;
 	const slot = item && isCosmeticSlot(item.kind) ? item.kind : null;
 	const canBuy = !owned && itemActionsShown(meState);
+	const acts = (
+		<div className="mc-preview__acts">
+			{owned && (slot || good.taunt) ? (
+				<button
+					className="mc-btn mc-btn--go"
+					onClick={() =>
+						slot && item ? openLoadout(slot, item.id) : openLoadout("taunts")
+					}
+					type="button"
+				>
+					Open your Loadout
+				</button>
+			) : null}
+			{canBuy && inCart ? (
+				<>
+					<button
+						className="mc-btn mc-btn--go"
+						onClick={onCheckout}
+						type="button"
+					>
+						Checkout
+					</button>
+					<button
+						className="mc-btn"
+						data-sound="item-drop"
+						onClick={() => onRemove(good)}
+						type="button"
+					>
+						Remove from cart
+					</button>
+				</>
+			) : null}
+			{canBuy && !inCart ? (
+				<button
+					className="mc-btn mc-btn--go"
+					data-sound="cart"
+					onClick={() => onAdd(good)}
+					type="button"
+				>
+					Add to cart
+				</button>
+			) : null}
+			{sound && isSoundId(sound) ? (
+				<button
+					className="mc-btn"
+					data-sound="none"
+					onClick={() => playSound(sound)}
+					type="button"
+				>
+					Play it
+				</button>
+			) : null}
+			{good.taunt && !owned ? (
+				<button
+					className="mc-btn"
+					onClick={() => goTo("/?taunts")}
+					type="button"
+				>
+					Try it on
+				</button>
+			) : null}
+			<StoreClose className="mc-btn mc-btn--quiet">
+				Back to the shelf
+			</StoreClose>
+		</div>
+	);
 	return (
-		<StoreDialog label={`${good.name} preview`} onClose={onClose} wide>
+		<StoreDialog
+			acts={acts}
+			label={`${good.name} preview`}
+			onClose={onClose}
+			wide
+		>
 			<div
 				className="mc-preview"
 				style={{ "--quality": goodInk(good) } as CSSProperties}
@@ -206,77 +277,7 @@ export function StorePreview({
 						</p>
 					)}
 
-					<div className="mc-preview__acts">
-						{owned && (slot || good.taunt) ? (
-							<button
-								className="mc-btn mc-btn--go"
-								onClick={() =>
-									slot && item
-										? openLoadout(slot, item.id)
-										: openLoadout("taunts")
-								}
-								type="button"
-							>
-								Open your Loadout
-							</button>
-						) : null}
-						{canBuy && inCart ? (
-							<>
-								<button
-									className="mc-btn mc-btn--go"
-									onClick={onCheckout}
-									type="button"
-								>
-									Checkout
-								</button>
-								<button
-									className="mc-btn"
-									data-sound="item-drop"
-									onClick={() => onRemove(good)}
-									type="button"
-								>
-									Remove from cart
-								</button>
-							</>
-						) : null}
-						{canBuy && !inCart ? (
-							<button
-								className="mc-btn mc-btn--go"
-								data-sound="cart"
-								onClick={() => onAdd(good)}
-								type="button"
-							>
-								Add to cart
-							</button>
-						) : null}
-						{sound && isSoundId(sound) ? (
-							<button
-								className="mc-btn"
-								data-sound="none"
-								onClick={() => playSound(sound)}
-								type="button"
-							>
-								Play it
-							</button>
-						) : null}
-						{good.taunt && !owned ? (
-							<button
-								className="mc-btn"
-								onClick={() => goTo("/?taunts")}
-								type="button"
-							>
-								Try it on
-							</button>
-						) : null}
-						<button
-							className="mc-btn mc-btn--quiet"
-							data-sound="panel-close"
-							onClick={onClose}
-							type="button"
-						>
-							Back to the shelf
-						</button>
-					</div>
+					<StoreActs>{acts}</StoreActs>
 				</div>
 			</div>
 		</StoreDialog>

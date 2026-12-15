@@ -12,6 +12,8 @@ import { PassRewardArt } from "./pass-reward-art";
 import { RewardName } from "./season-pass-item";
 import { detailStateLine, ruleLine } from "./season-pass-words";
 
+import "../../styles/season-pass.css";
+
 export function PassDetail({
 	authenticated,
 	busy,

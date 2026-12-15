@@ -16,6 +16,8 @@ import { CollectorLevelCard } from "./collector-book-level";
 import type { TokenInventory } from "./items-view";
 import { formatNumber } from "./shared";
 
+import "../../styles/levels.css";
+
 /** Every level a merc has, side by side: career, season, collector, class
  * mastery and achievement coins. */
 export function LevelsStrip({

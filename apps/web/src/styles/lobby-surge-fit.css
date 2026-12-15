@@ -70,8 +70,10 @@
 	}
 }
 
-/* In the queue the sheet is the queue: the last line goes there too. */
-.pl-sheet.is-compact:has(.pt-stage) .sg__gives {
+/* In the queue the sheet is the queue: the last line goes there too. In a
+ * phone's drawer the queue stands in the footer, beside the sheet. */
+.pl-sheet.is-compact:has(.pt-stage) .sg__gives,
+.lb-sheet-drawer:has(.pt-stage) .sg__gives {
 	display: none;
 }
 
@@ -148,14 +150,15 @@
 	.lb-dock:has(.sg-flag) {
 		position: relative;
 	}
+}
 
-	/* Open, the ticket stands right under the playlist's name: the sheet
-	 * scrolls inside itself there, and the green button keeps its foot. */
-	.lb[data-sheet="true"] .pl-sheet.is-compact > .pl-sheet__head {
-		order: -2;
-	}
+/* Open, in the drawer (lobby-dock.css), the ticket stands right under the
+ * playlist's name: the sheet scrolls there, and the green button keeps the
+ * drawer's foot. */
+.lb-sheet-drawer .pl-sheet.is-compact > .pl-sheet__head {
+	order: -2;
+}
 
-	.lb[data-sheet="true"] .pl-sheet.is-compact > .sg {
-		order: -1;
-	}
+.lb-sheet-drawer .pl-sheet.is-compact > .sg {
+	order: -1;
 }

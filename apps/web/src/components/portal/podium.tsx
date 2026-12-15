@@ -31,6 +31,8 @@ import {
 import { PlainLink, Spot } from "./podium-spot";
 import { usePodiumStage } from "./use-podium-stage";
 
+import "../../styles/podium.css";
+
 export {
 	type PodiumPlace,
 	podiumInitials,

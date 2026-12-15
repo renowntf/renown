@@ -2,18 +2,21 @@
 
 import dynamic from "next/dynamic";
 
-import { AdminGate } from "@/components/admin/admin-gate";
+import { AdminPageFrame } from "@/components/admin/admin-staff-context";
 
-// The room's code is its own chunk, fetched only once the gate is open, so
-// neither this page's HTML nor its bundle carries any of it.
-const AdminControlRoom = dynamic(
+// Fetched only once the portal's gate opened (app/admin/layout.tsx).
+const Body = dynamic(
 	() =>
-		import("@/components/admin/admin-control-room").then(
-			(module) => module.AdminControlRoom
+		import("@/components/admin/admin-overview").then(
+			(module) => module.AdminOverviewPage
 		),
 	{ loading: () => null, ssr: false }
 );
 
-export default function AdminPage() {
-	return <AdminGate room={AdminControlRoom} />;
+export default function Page() {
+	return (
+		<AdminPageFrame page="overview">
+			<Body />
+		</AdminPageFrame>
+	);
 }

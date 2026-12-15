@@ -5,17 +5,33 @@
 // the mode plays. Every line is read from the playlist's own definition and
 // modifier pools in game-data, so it says what the servers run.
 //
-// It is the browser's own popover: it opens above the mission picker's modal
-// dialog, closes on Esc, a click outside or its Close button, and needs no
-// library. The card is moved out of the name's heading (a portal) so the
-// heading's own rules, like .pl-sheet__head p, do not reach it; into the
-// picker's dialog when there is one, since the page outside a modal dialog
-// is inert. Beside the button on a wide screen; on a phone a bottom sheet at
-// most half the screen tall (--rn-sheet-max, styles/mode-help.css).
+// On a wide screen it is the browser's own popover beside the button: it
+// opens above the mission picker's modal dialog, closes on Esc, a click
+// outside or its Close button, and needs no library. The card is moved out
+// of the name's heading (a portal) so the heading's own rules, like
+// .pl-sheet__head p, do not reach it; into the picker's dialog when there is
+// one, since the page outside a modal dialog is inert. On a phone a tap
+// opens the same card in the site's bottom drawer (the shared Credenza), the
+// head on top and the link to the full rules at the foot while the rest
+// scrolls (styles/mode-help.css).
 
 import type { PlaylistDefinition } from "@renown/game-data";
 import { possibleModifiers } from "@renown/game-data";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import {
+	Credenza,
+	CredenzaClose,
+	CredenzaContent,
+	CredenzaTitle,
+	useCredenzaPhone,
+} from "@renown/ui/components/credenza";
+import {
+	type ReactNode,
+	type RefObject,
+	useEffect,
+	useId,
+	useRef,
+	useState,
+} from "react";
 import { createPortal } from "react-dom";
 
 import { FactGlyph } from "../fact-glyph";
@@ -27,16 +43,12 @@ import { Coin } from "./shared";
 import "../../styles/mode-help.css";
 import "../../styles/mode-plan.css";
 
-const PHONE = "(max-width: 760px)";
 const EDGE = 12;
 const GAP = 10;
 
 /** Puts the card under the button (over it when there is no room below),
- * kept on screen. A phone's bottom sheet ignores the two values. */
+ * kept on screen. */
 function place(button: HTMLElement, card: HTMLElement) {
-	if (window.matchMedia(PHONE).matches) {
-		return;
-	}
 	const from = button.getBoundingClientRect();
 	const width = card.offsetWidth;
 	const height = card.offsetHeight;
@@ -106,16 +118,182 @@ function useFollow(
 	}, [button, card, onOpen, host]);
 }
 
-export function ModeHelp({
-	className = "",
-	modifiers,
-	playlist,
-}: {
+interface ModeHelpProps {
 	className?: string;
 	/** The modifiers the playlist's window runs now. */
 	modifiers: readonly string[];
 	playlist: PlaylistDefinition;
+}
+
+/** The card's coloured strip: the playlist's coin, its name and Close. */
+function CardHead({
+	close,
+	playlist,
+	title,
+}: {
+	close: ReactNode;
+	playlist: PlaylistDefinition;
+	title: ReactNode;
 }) {
+	return (
+		<header className="mh-card__head">
+			<Coin glyph={playlist.id} />
+			<div>
+				<p className="mh-card__kicker">How it plays</p>
+				{title}
+			</div>
+			{close}
+		</header>
+	);
+}
+
+function DocsLink({ playlist }: { playlist: PlaylistDefinition }) {
+	return (
+		<a
+			className="mh-card__docs"
+			href={modeDocsUrl(playlist.id)}
+			rel="noopener"
+			target="_blank"
+		>
+			Read the full rules
+		</a>
+	);
+}
+
+/** How the mode plays: its lines, facts, rules and the modifiers it rolls.
+ * In the phone's drawer a modifier's description, a hover tip on a wide
+ * screen, is written out under it, since a finger has no hover. */
+function CardBody({
+	drawer,
+	modifiers,
+	playlist,
+}: {
+	drawer: boolean;
+	modifiers: readonly string[];
+	playlist: PlaylistDefinition;
+}) {
+	const lines =
+		playlist.versusStock.length > 0 ? playlist.versusStock : playlist.rules;
+	const rollable = possibleModifiers([playlist.id]);
+	return (
+		<div className="mh-card__body">
+			<p className="mh-card__tagline">{playlist.tagline}</p>
+			<p className="mh-card__lede">{playlist.description}</p>
+			<ModePlan compact mode={playlist.id} />
+			<dl className="mh-facts">
+				{modeHelpFacts(playlist, modifiers).map((fact) => (
+					<div key={fact.label}>
+						<FactGlyph name={fact.glyph} />
+						<dt>{fact.label}</dt>
+						<dd>{fact.value}</dd>
+					</div>
+				))}
+			</dl>
+			<h3 className="mh-card__sub">Not like stock MvM</h3>
+			<ul className="mh-lines">
+				{lines.map((line) => (
+					<li key={line}>{line}</li>
+				))}
+			</ul>
+			{rollable.length > 0 ? (
+				<>
+					<h3 className="mh-card__sub">Modifiers it can roll</h3>
+					<ul className="mh-mods">
+						{rollable.map(({ modifier, rolls }) => {
+							const on = modifiers.includes(modifier.id);
+							return (
+								<li
+									className={on ? "is-on" : ""}
+									data-mod={modifierLook(modifier.id)}
+									key={modifier.id}
+									title={drawer ? undefined : modifier.description}
+								>
+									<b>
+										<ModifierGlyph id={modifier.id} />
+										{modifier.label}
+									</b>
+									<span>
+										{on ? "On now" : (rolls[0]?.when ?? modifier.short)}
+									</span>
+									{drawer ? (
+										<p className="mh-mods__about">{modifier.description}</p>
+									) : null}
+								</li>
+							);
+						})}
+					</ul>
+				</>
+			) : null}
+			{drawer ? null : <DocsLink playlist={playlist} />}
+		</div>
+	);
+}
+
+/** A phone: the "?" opens the card in the bottom drawer. */
+function ModeHelpDrawer({
+	className = "",
+	modifiers,
+	playlist,
+}: ModeHelpProps) {
+	const [open, setOpen] = useState(false);
+	const label = `How ${playlist.label} works`;
+	return (
+		<>
+			<button
+				aria-expanded={open}
+				aria-haspopup="dialog"
+				aria-label={label}
+				className={`mh-q ${className}`}
+				data-testid={`mode-help-${playlist.id}`}
+				onClick={() => setOpen(true)}
+				title={label}
+				type="button"
+			>
+				<span aria-hidden="true">?</span>
+			</button>
+			<Credenza onOpenChange={setOpen} open={open}>
+				<CredenzaContent
+					className={`mh-card mh-card--${playlist.accent}`}
+					footer={
+						<div className="mh-card__foot">
+							<DocsLink playlist={playlist} />
+						</div>
+					}
+					header={
+						<CardHead
+							close={
+								<CredenzaClose className="mh-card__close">Close</CredenzaClose>
+							}
+							playlist={playlist}
+							title={
+								<CredenzaTitle className="mh-card__title">
+									{playlist.label}
+								</CredenzaTitle>
+							}
+						/>
+					}
+				>
+					<CardBody drawer modifiers={modifiers} playlist={playlist} />
+				</CredenzaContent>
+			</Credenza>
+		</>
+	);
+}
+
+export function ModeHelp(props: ModeHelpProps) {
+	return useCredenzaPhone() ? (
+		<ModeHelpDrawer {...props} />
+	) : (
+		<ModeHelpPopover {...props} />
+	);
+}
+
+/** A wide screen: the browser's own popover beside the "?". */
+function ModeHelpPopover({
+	className = "",
+	modifiers,
+	playlist,
+}: ModeHelpProps) {
 	const id = `mode-help-${useId().replace(/:/g, "")}`;
 	const button = useRef<HTMLButtonElement>(null);
 	const card = useRef<HTMLDivElement>(null);
@@ -125,10 +303,6 @@ export function ModeHelp({
 		setHost(button.current?.closest("dialog") ?? document.body);
 	}, []);
 	useFollow(button, card, setOpen, host);
-
-	const lines =
-		playlist.versusStock.length > 0 ? playlist.versusStock : playlist.rules;
-	const rollable = possibleModifiers([playlist.id]);
 	const label = `How ${playlist.label} works`;
 
 	return (
@@ -157,77 +331,25 @@ export function ModeHelp({
 							ref={card}
 							role="dialog"
 						>
-							<header className="mh-card__head">
-								<Coin glyph={playlist.id} />
-								<div>
-									<p className="mh-card__kicker">How it plays</p>
-									<h2 className="mh-card__title">{playlist.label}</h2>
-								</div>
-								<button
-									className="mh-card__close"
-									popoverTarget={id}
-									popoverTargetAction="hide"
-									type="button"
-								>
-									Close
-								</button>
-							</header>
-							<div className="mh-card__body">
-								<p className="mh-card__tagline">{playlist.tagline}</p>
-								<p className="mh-card__lede">{playlist.description}</p>
-								<ModePlan compact mode={playlist.id} />
-								<dl className="mh-facts">
-									{modeHelpFacts(playlist, modifiers).map((fact) => (
-										<div key={fact.label}>
-											<FactGlyph name={fact.glyph} />
-											<dt>{fact.label}</dt>
-											<dd>{fact.value}</dd>
-										</div>
-									))}
-								</dl>
-								<h3 className="mh-card__sub">Not like stock MvM</h3>
-								<ul className="mh-lines">
-									{lines.map((line) => (
-										<li key={line}>{line}</li>
-									))}
-								</ul>
-								{rollable.length > 0 ? (
-									<>
-										<h3 className="mh-card__sub">Modifiers it can roll</h3>
-										<ul className="mh-mods">
-											{rollable.map(({ modifier, rolls }) => {
-												const on = modifiers.includes(modifier.id);
-												return (
-													<li
-														className={on ? "is-on" : ""}
-														data-mod={modifierLook(modifier.id)}
-														key={modifier.id}
-														title={modifier.description}
-													>
-														<b>
-															<ModifierGlyph id={modifier.id} />
-															{modifier.label}
-														</b>
-														<span>
-															{on
-																? "On now"
-																: (rolls[0]?.when ?? modifier.short)}
-														</span>
-													</li>
-												);
-											})}
-										</ul>
-									</>
-								) : null}
-								<a
-									className="mh-card__docs"
-									href={modeDocsUrl(playlist.id)}
-									rel="noopener"
-									target="_blank"
-								>
-									Read the full rules
-								</a>
-							</div>
+							<CardHead
+								close={
+									<button
+										className="mh-card__close"
+										popoverTarget={id}
+										popoverTargetAction="hide"
+										type="button"
+									>
+										Close
+									</button>
+								}
+								playlist={playlist}
+								title={<h2 className="mh-card__title">{playlist.label}</h2>}
+							/>
+							<CardBody
+								drawer={false}
+								modifiers={modifiers}
+								playlist={playlist}
+							/>
 						</div>,
 						host
 					)

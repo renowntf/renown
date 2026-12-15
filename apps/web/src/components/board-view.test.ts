@@ -10,6 +10,7 @@ import {
 	DEFAULT_BOARD_PREFS,
 	difficultyLevel,
 	filterRows,
+	groupQueueable,
 	modeCounts,
 	parseBoardPrefs,
 	playlistOfEntry,
@@ -235,6 +236,28 @@ describe("the mission board", () => {
 		const weekly = groups.find((group) => group.cadence === "weekly");
 		expect(weekly?.bands.map((band) => band.playlist.id)).toContain("missions");
 		expect(cadenceGroups([])).toEqual([]);
+	});
+
+	test("Queue all under Daily and Weekly ticks the group's queueable missions", () => {
+		const groups = cadenceGroups(
+			boardBands(boardRows(PLAYLISTS, [], new Set()))
+		);
+		const paced = groups.filter((group) =>
+			["daily", "weekly"].includes(group.cadence)
+		);
+		expect(paced.length).toBeGreaterThan(0);
+		for (const group of groups) {
+			const ids = group.bands.flatMap((band) =>
+				band.rows.map((row) => row.entry.id)
+			);
+			const takes = paced.includes(group);
+			expect(groupQueueable(group, ids)).toEqual(takes ? ids : []);
+			// A mission the party may not queue for is left out.
+			expect(groupQueueable(group, ids.slice(1))).toEqual(
+				takes ? ids.slice(1) : []
+			);
+			expect(groupQueueable(group, [])).toEqual([]);
+		}
 	});
 
 	test("finds the playlist of a mission", () => {

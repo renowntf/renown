@@ -193,56 +193,6 @@
 		display: none;
 	}
 
-	.ps-back {
-		padding: 10px 8px;
-	}
-
-	.ps {
-		max-height: calc(100svh - 20px);
-		padding: 20px 16px 20px;
-	}
-
-	.ps__head {
-		flex-wrap: wrap;
-		gap: 14px;
-	}
-
-	.ps__head > div:first-child {
-		flex: 1 1 100%;
-		order: 1;
-		padding-right: 84px;
-	}
-
-	.ps__head h2 {
-		font-size: 40px;
-	}
-
-	.ps__head .rn-btn {
-		position: absolute;
-		top: 16px;
-		right: 14px;
-	}
-
-	.ps__level {
-		flex: 1 1 100%;
-		order: 2;
-		transform: none;
-	}
-
-	.ps__rows li {
-		grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr);
-		gap: 10px;
-		padding: 10px 8px 8px;
-	}
-
-	.ps__rows li b {
-		font-size: 22px;
-	}
-
-	.ps__rows li span {
-		font-size: 16px;
-	}
-
 	.mr__stamp {
 		right: 12px;
 		bottom: -16px;

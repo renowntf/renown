@@ -3,12 +3,11 @@
  *
  * Below the md width a long page gets the site's phone tab bar (phone.css):
  * the same dark striped bar under the thumb, the same tan tab rising out of
- * it for the section on screen, the same TF2 label font. More opens a tan
- * sheet over the bar with the other sections. From md up none of it shows.
+ * it for the section on screen, the same TF2 label font. More opens the
+ * other sections in the bottom drawer. From md up none of it shows.
  */
 
 .rn-secbar,
-.rn-secbar__scrim,
 .rn-secbar__spacer {
 	display: none;
 }
@@ -103,8 +102,7 @@
 		filter: brightness(1.15);
 	}
 
-	.rn-secbar > button:focus-visible,
-	.rn-secbar__sheet button:focus-visible {
+	.rn-secbar > button:focus-visible {
 		outline: 2px solid var(--rn-gold);
 		outline-offset: -3px;
 	}
@@ -133,48 +131,18 @@
 		background: rgba(255, 255, 255, 0.08);
 	}
 
-	/* The More sheet: a tan card over the bar, two sections a row, at most
-	 * half the screen tall; more sections scroll inside it (base/tokens.css). */
-	.rn-secbar__sheet {
-		position: absolute;
-		right: 8px;
-		bottom: calc(100% + 14px);
-		left: 8px;
-		display: grid;
+	/* The More sheet: the site's bottom drawer in its tan menu look
+	 * (base/drawer.css .rn-drawer--menu: the name on top, at most half the
+	 * screen tall, the rows scroll inside it, the section on screen shaded),
+	 * here two sections a row, each with its icon on a dark tile. */
+	.rn-drawer--menu.rn-secbar__sheet
+	[data-slot="drop-drawer-page"]:not([hidden]) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 4px;
-		max-height: var(--rn-sheet-max);
-		padding: 6px;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		background: var(--rn-fill-tan-flat);
-		border-radius: 8px;
-		box-shadow:
-			inset 0 2px 0 rgba(255, 255, 255, 0.55),
-			0 4px 0 #0c0a09,
-			0 14px 30px rgba(0, 0, 0, 0.55);
-		animation: rn-secbar-sheet 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
 	}
 
-	.rn-secbar__sheet button {
-		display: grid;
+	.rn-drawer--menu.rn-secbar__sheet [data-slot="drop-drawer-item"] {
 		grid-template-columns: 36px minmax(0, 1fr);
-		gap: 10px;
-		align-items: center;
-		min-height: 52px;
 		padding: 6px 8px 6px 6px;
-		color: var(--rn-ink);
-		text-align: left;
-		cursor: pointer;
-		background: none;
-		border: 0;
-		border-radius: 6px;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.rn-secbar__sheet button:active,
-	.rn-secbar__sheet button[aria-current] {
-		background: rgba(42, 39, 37, 0.1);
 	}
 
 	.rn-secbar__sheet .rn-secbar__icon {
@@ -190,7 +158,7 @@
 		fill: var(--rn-cream);
 	}
 
-	.rn-secbar__sheet button[aria-current] .rn-secbar__icon {
+	.rn-secbar__sheet [aria-current] .rn-secbar__icon {
 		background: var(--rn-red);
 	}
 
@@ -203,20 +171,6 @@
 		text-transform: uppercase;
 		overflow-wrap: anywhere;
 	}
-
-	/* Behind the open sheet the page dims, and a tap anywhere closes it. */
-	.rn-secbar__scrim {
-		position: fixed;
-		inset: 0;
-		z-index: 39;
-		display: block;
-		padding: 0;
-		appearance: none;
-		cursor: default;
-		background: rgba(12, 10, 9, 0.5);
-		border: 0;
-		animation: rn-secbar-scrim 140ms ease-out;
-	}
 }
 
 @media (width < 360px) {
@@ -227,25 +181,5 @@
 
 	.rn-secbar > button {
 		font-size: 10.5px;
-	}
-}
-
-@keyframes rn-secbar-sheet {
-	from {
-		opacity: 0;
-		transform: translateY(8px);
-	}
-}
-
-@keyframes rn-secbar-scrim {
-	from {
-		opacity: 0;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.rn-secbar__sheet,
-	.rn-secbar__scrim {
-		animation: none;
 	}
 }

@@ -9,31 +9,26 @@ import {
 } from "../discord/link-store";
 import { Database } from "../services/database";
 import { storedUserIds } from "../steam-account";
-import {
-	type Contributors,
-	type GithubReader,
-	orgContributors,
-	readGithubLogin,
-	readOrgContributors,
-} from "./contributors";
+import { type GithubReader, readGithubLogin } from "./contributors";
+import { ensureMergedPullIndexes, mergedPullCount } from "./merged-pulls";
 
 // GitHub and Discord linked to a merc's account, kept by Steam ID like every
 // other record.
 //
-// - Better Auth writes an `account` row at the end of a GitHub or Discord
-//   link (packages/auth lib/social-links.ts). That row is only a hand-off:
+// - Better Auth writes an `account` row at the end of a GitHub link
+//   (packages/auth lib/social-links.ts). That row is only a hand-off:
 //   `settleLinks` reads who it is, keeps it here, and removes the row with
 //   its token. So nothing signs in with it, and linking again works.
 // - `renown_github_links`: one document per GitHub account, `_id` its GitHub
 //   id. A Steam account has at most one (unique index); linking it again
 //   moves it, as the Discord bot's /link does. `contributor` says whether it
-//   has commits or merged pull requests in the renowntf org; only a GitHub
-//   answer (a read, or a signed webhook for a merged pull request) changes it.
-// - Discord goes to the Discord bot's own `renown_discord_links`, so the
-//   bot's /link and the account page's Link Discord are one link.
+//   has a merged pull request in renowntf/renown (github/merged-pulls.ts).
+// - Discord links through the bot's /link into `renown_discord_links`. A
+//   Discord hand-off row left from before is still kept there.
 // - The Contributor title is earned like any other title (cosmetics-earned.ts
 //   grants it). Earned items are never taken back elsewhere, so this file
 //   takes it back when the link that earned it is gone or no longer counts.
+//   The title follows the GitHub account: moving the link moves the title.
 
 export const GITHUB_LINKS = "renown_github_links";
 /** The earned title a contributor's linked GitHub account brings. */
@@ -47,8 +42,7 @@ export interface StoredGithubLink {
 	/** The GitHub user id. */
 	_id: string;
 	checkedAt: Date | null;
-	/** Commits on the default branches of the org's public repos, plus
-	 *  pull requests merged into them. */
+	/** Pull requests merged into renowntf/renown. */
 	contributions: number;
 	contributor: boolean;
 	linkedAt: Date;
@@ -93,12 +87,13 @@ export async function readDiscordName(
 		: null;
 }
 
-function contributorFields(id: string, contributors: Contributors, at: Date) {
-	const contributions = contributors.get(id) ?? 0;
+/** A GitHub account's badge, from the merged pull requests kept for it. */
+async function contributorFields(db: Db, githubId: string, at: Date) {
+	const contributions = await mergedPullCount(db, githubId);
 	return { checkedAt: at, contributions, contributor: contributions > 0 };
 }
 
-/** True when the merc's linked GitHub has code in the renowntf org. */
+/** True when the merc's linked GitHub has a merged pull request in Renown. */
 export async function isContributor(db: Db, steamId: string): Promise<boolean> {
 	return (
 		(await githubLinks(db).countDocuments(
@@ -153,29 +148,29 @@ export async function matchContributorTitle(
 }
 
 /**
- * A signed webhook said a pull request by this GitHub account was merged:
- * its link, when it has one, counts at once. Answers the linked Steam ID.
+ * Sets a GitHub account's link, when it has one, to the merged pull requests
+ * kept for it (after a signed webhook kept one). Answers the linked Steam ID
+ * and whether it counts now.
  */
-export async function markMergedPull(
+export async function refreshGithubLink(
 	db: Db,
 	githubId: string,
 	now: Date
-): Promise<string | null> {
+): Promise<{ contributor: boolean; steamId: string } | null> {
+	const fields = await contributorFields(db, githubId, now);
 	const link = await githubLinks(db).findOneAndUpdate(
 		{ _id: githubId },
-		{
-			$inc: { contributions: 1 },
-			$set: { checkedAt: now, contributor: true },
-		},
+		{ $set: fields },
 		{ returnDocument: "after" }
 	);
-	return link?.steamId ?? null;
+	return link
+		? { contributor: fields.contributor, steamId: link.steamId }
+		: null;
 }
 
 async function keepGithub(
 	db: Db,
 	link: { githubId: string; login: string; steamId: string; userId: string },
-	contributors: Contributors | null,
 	now: Date
 ): Promise<void> {
 	// A GitHub account linked to another Steam account before moves here.
@@ -185,9 +180,6 @@ async function keepGithub(
 		_id: { $ne: link.githubId },
 		steamId: link.steamId,
 	});
-	const checked = contributors
-		? contributorFields(link.githubId, contributors, now)
-		: null;
 	await githubLinks(db).updateOne(
 		{ _id: link.githubId },
 		{
@@ -196,17 +188,8 @@ async function keepGithub(
 				login: link.login,
 				steamId: link.steamId,
 				userId: link.userId,
-				...(checked ?? {}),
+				...(await contributorFields(db, link.githubId, now)),
 			},
-			...(checked
-				? {}
-				: {
-						$setOnInsert: {
-							checkedAt: null,
-							contributions: 0,
-							contributor: false,
-						},
-					}),
 		},
 		{ upsert: true }
 	);
@@ -249,13 +232,9 @@ export async function settleLinks(
 					await db.collection<HandOffRow>(ACCOUNTS).deleteOne({ _id: row._id });
 					continue;
 				}
-				const contributors = await orgContributors(reader, now).catch(
-					() => null
-				);
 				await keepGithub(
 					db,
 					{ githubId: accountId, login, ...user },
-					contributors,
 					new Date(now)
 				);
 			} else {
@@ -333,31 +312,29 @@ export async function unlinkProvider(
 }
 
 /**
- * The scheduled check: reads the org's contributors once and sets every
- * linked GitHub account's badge to match. A failed read changes nothing.
- * Answers how many links changed.
+ * Sets every linked GitHub account's badge to the merged pull requests kept
+ * for it, and takes the title back where the badge is gone. Answers the
+ * Steam IDs whose link counts now and did not before.
  */
-export async function syncContributors(
+export async function matchContributors(
 	db: Db,
-	github: GithubReader,
 	now: number
-): Promise<number> {
-	const contributors = await readOrgContributors(github);
+): Promise<string[]> {
 	const at = new Date(now);
-	let changed = 0;
+	const gained: string[] = [];
 	const lost: string[] = [];
 	for (const link of await githubLinks(db).find({}).toArray()) {
-		const fields = contributorFields(link._id, contributors, at);
+		const fields = await contributorFields(db, link._id, at);
 		await githubLinks(db).updateOne({ _id: link._id }, { $set: fields });
-		if (fields.contributor !== link.contributor) {
-			changed++;
+		if (fields.contributor && !link.contributor) {
+			gained.push(link.steamId);
 		}
 		if (!fields.contributor) {
 			lost.push(link.steamId);
 		}
 	}
 	await matchContributorTitle(db, lost, at);
-	return changed;
+	return gained;
 }
 
 /**
@@ -394,11 +371,14 @@ export async function settleAllLinks(
 	return kept;
 }
 
-/** The index, created in the background at start. */
+/** The indexes, created in the background at start. */
 export const ensureAccountLinkIndexes = Effect.gen(function* () {
 	const database = yield* Database;
 	yield* database
-		.run((db) => githubLinks(db).createIndex({ steamId: 1 }, { unique: true }))
+		.run(async (db) => {
+			await githubLinks(db).createIndex({ steamId: 1 }, { unique: true });
+			await ensureMergedPullIndexes(db);
+		})
 		.pipe(
 			Effect.tapError(() =>
 				Effect.logWarning("Renown could not create the GitHub link index")

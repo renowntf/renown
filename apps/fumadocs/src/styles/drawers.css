@@ -1,0 +1,301 @@
+/* ==========================================================================
+ * The phone's drawers. On a phone (760px or less) everything that opens over
+ * the page is one bottom drawer, as on renown.tf (apps/web .rn-drawer): the
+ * docs menu, search, Ask AI, "On this page", feedback on a part of a page,
+ * and every Fumadocs popover, menu and picker (the page's "Open" menu, the
+ * API reference's language, example and type pickers). Each floats 8px off
+ * the sides and the bottom, is at most half the screen tall, scrolls inside,
+ * has a grabber on top and a dark tint behind it, and slides up from the
+ * bottom edge. Wider screens keep the side card, the search box, the chat
+ * column and the menus under their buttons: every rule here is inside the
+ * phone query.
+ *
+ * The drawer is the sidebar's timber panel (sidebar.css), so the manual has
+ * one drawer look. Fumadocs sets where its parts sit with utility classes
+ * in Tailwind layers, so the plain rules here win over them; Base UI places
+ * a popover with an inline style, which needs !important to move.
+ * ========================================================================== */
+
+@keyframes rn-drawer-in {
+	from {
+		translate: 0 calc(100% + 8px);
+	}
+}
+
+@keyframes rn-drawer-out {
+	to {
+		translate: 0 calc(100% + 8px);
+	}
+}
+
+@media (max-width: 760px) {
+	:root {
+		/* Half the screen, or what the on-screen keyboard leaves to see while
+		 * a text box is in use (lib/keyboard-room.ts sets --rn-seen and
+		 * --rn-keyboard while one of those drawers is open). */
+		--rn-drawer-max: min(50dvh, calc(var(--rn-seen, 100dvh) - 16px));
+		--rn-drawer-bottom: calc(var(--rn-float-bottom) + var(--rn-keyboard, 0px));
+		--rn-drawer-tint: rgba(12, 10, 9, 0.65);
+		--rn-drawer-fill: var(--rn-stripes), var(--rn-panel);
+		--rn-drawer-shadow:
+			var(--rn-inset-shine), 0 -4px 0 rgba(0, 0, 0, 0.3),
+			0 4px 0 rgba(0, 0, 0, 0.5);
+		/* Search and Ask AI draw their tint in this colour too. */
+		--color-fd-overlay: var(--rn-drawer-tint);
+	}
+
+	/* ---------- What sits behind a drawer ---------- */
+
+	/* Search, Ask AI and the docs menu bring their own tint. A popover, a
+	 * picker, "On this page" and the feedback panel have none, so the page
+	 * gets one while one is open. A tap on it closes them: it lands outside
+	 * the drawer. Every tint sits at 58, over the docs bar (#nd-subnav, 55)
+	 * and under the drawers (60). */
+	body:has(
+		[data-base-ui-portal] > [role="presentation"][data-side][data-open]
+	)::before,
+	body:has([data-toc-popover-content][data-open])::before,
+	body:has(.rn-block-feedback[data-open])::before {
+		position: fixed;
+		inset: 0;
+		z-index: 58;
+		content: "";
+		background: var(--rn-drawer-tint);
+	}
+
+	/* The page stays still under them, as under search. */
+	html:has([data-base-ui-portal] > [role="presentation"][data-side][data-open]),
+	html:has([data-toc-popover-content][data-open]),
+	html:has(.rn-block-feedback[data-open]) {
+		overflow: hidden;
+	}
+
+	/* The docs menu's own tint (Fumadocs draws it with a blur, which the
+	 * manual turns off, so it had no colour). */
+	:has(+ #nd-sidebar-mobile) {
+		z-index: 58;
+		background: var(--rn-drawer-tint);
+	}
+
+	/* ---------- One drawer ---------- */
+
+	/* :is() takes the weight of its id, so this look wins over the manual's
+	 * card and dialog rules (components.css, search-and-toc.css), which would
+	 * give search and Ask AI smaller corners and another shadow. */
+	:is(
+		#nd-sidebar-mobile,
+		.rn-search-drawer,
+		.rn-ask-panel,
+		[data-toc-popover-content],
+		.rn-block-feedback[data-open],
+		[data-base-ui-portal] > [role="presentation"][data-side] > *
+	) {
+		color: var(--rn-cream);
+		background: var(--rn-drawer-fill);
+		border: 0;
+		border-radius: 18px;
+		box-shadow: var(--rn-drawer-shadow);
+		backdrop-filter: none;
+	}
+
+	/* The grabber on top of each. */
+	#nd-sidebar-mobile::before,
+	.rn-search-drawer::before,
+	.rn-ask-panel::before,
+	[data-toc-popover-content]::before,
+	.rn-block-feedback[data-open]::before,
+	[data-base-ui-portal] > [role="presentation"][data-side] > *::before {
+		position: absolute;
+		top: 8px;
+		left: 50%;
+		z-index: 1;
+		width: 44px;
+		height: 6px;
+		content: "";
+		background: color-mix(in srgb, var(--rn-cream) 32%, transparent);
+		border-radius: 3px;
+		translate: -50% 0;
+	}
+
+	/* ---------- The docs menu (Fumadocs' sidebar drawer) ---------- */
+
+	/* It was a card down the right edge (sidebar.css); here it sits at the
+	 * bottom. Its link list scrolls inside while the close row and the gold
+	 * ticket stay put. The list is always longer than half the screen, so
+	 * the drawer is half the screen tall: a set height, which the list's
+	 * scroller needs to stop at the ticket instead of running under it. */
+	#nd-sidebar-mobile {
+		inset-block: auto var(--rn-float-bottom);
+		inset-inline: var(--rn-float-gap);
+		z-index: 60;
+		width: auto;
+		max-width: none;
+		height: 50dvh;
+		max-height: 50dvh;
+	}
+
+	#nd-sidebar-mobile > :first-child {
+		padding-top: 22px;
+	}
+
+	/* ---------- Search ---------- */
+
+	/* It sits on the keyboard while it is up, and fits in what is left. */
+	.rn-search-drawer {
+		inset: auto var(--rn-float-gap) var(--rn-drawer-bottom);
+		width: auto;
+		max-width: none;
+		max-height: var(--rn-drawer-max);
+		padding-top: 16px;
+		translate: none;
+	}
+
+	/* The results scroll under the search box. */
+	.rn-search-drawer__list > div {
+		max-height: calc(var(--rn-drawer-max) - 80px);
+		overscroll-behavior: contain;
+	}
+
+	/* ---------- Ask AI (components/ai/search.tsx) ---------- */
+
+	/* The tint over the whole page, header included. */
+	.rn-ask-tint {
+		z-index: 58;
+	}
+
+	/* A dialog nearly as tall as the screen becomes the drawer: the chat
+	 * scrolls between its header and the question box, and the drawer sits
+	 * on the keyboard while the question is typed. */
+	.rn-ask-panel {
+		inset: auto var(--rn-float-gap) var(--rn-drawer-bottom);
+		z-index: 60;
+		display: flex;
+		flex-direction: column;
+		max-height: var(--rn-drawer-max);
+		padding-top: 14px;
+	}
+
+	.rn-ask-panel__body {
+		flex: 1 1 auto;
+		height: auto;
+		min-height: 0;
+	}
+
+	/* The header and the question box keep their height (a flex item never
+	 * shrinks below its content); the chat between them gives way. */
+	.rn-ask-panel__body > .fd-scroll-container {
+		min-height: 0;
+		overscroll-behavior: contain;
+	}
+
+	/* ---------- "On this page" ---------- */
+
+	/* The bar stays where it is, over the tint, and its list is the drawer. */
+	[data-toc-popover]:has([data-toc-popover-content][data-open]),
+	#nd-subnav:has([data-toc-popover-content][data-open]) {
+		z-index: 60;
+	}
+
+	[data-toc-popover-content] {
+		position: fixed;
+		inset: auto var(--rn-float-gap) var(--rn-float-bottom);
+		height: auto;
+		max-height: 50dvh;
+		padding: 22px 0 10px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		transition: none;
+	}
+
+	[data-toc-popover-content] > div {
+		max-height: none;
+	}
+
+	/* Rows a thumb can hit. */
+	[data-toc-popover-content] a {
+		display: flex;
+		align-items: center;
+		min-height: 52px;
+		font-size: 1rem;
+	}
+
+	/* ---------- Feedback on a part of a page (feedback/block-feedback.tsx) ----------
+	 * The small "Feedback on this part" button stays under the selected
+	 * text; the panel it opens is the drawer. It is placed with an inline
+	 * style, so these need !important. */
+	.rn-block-feedback[data-open] {
+		position: fixed;
+		inset: auto var(--rn-float-gap) var(--rn-drawer-bottom) !important;
+		z-index: 60;
+		width: auto !important;
+		max-height: var(--rn-drawer-max);
+		padding-top: 14px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	/* ---------- Popovers, menus and pickers (Base UI) ----------
+	 * The page's "Open" menu, the API reference's pickers and the menu of
+	 * its folded type path. Base UI places each under its button with an
+	 * inline style. */
+	[data-base-ui-portal] > [role="presentation"][data-side] {
+		position: fixed !important;
+		inset: auto var(--rn-float-gap) var(--rn-drawer-bottom) !important;
+		z-index: 60 !important;
+		width: auto !important;
+		transform: none !important;
+	}
+
+	[data-base-ui-portal] > [role="presentation"][data-side] > * {
+		position: relative;
+		width: 100%;
+		min-width: 0;
+		max-width: none;
+		max-height: var(--rn-drawer-max);
+		padding: 22px 8px 8px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		font-size: 1rem;
+	}
+
+	/* Rows a thumb can hit. */
+	[data-base-ui-portal]
+		> [role="presentation"][data-side]
+		:is(a, [role="option"], [role="menuitem"]) {
+		display: flex;
+		align-items: center;
+		min-height: 52px;
+		padding-inline: 12px;
+		font-size: 1rem;
+	}
+
+	/* ---------- The slide ---------- */
+
+	#nd-sidebar-mobile[data-state="open"],
+	.rn-search-drawer[data-open],
+	.rn-ask-panel[data-state="open"],
+	[data-toc-popover-content][data-open],
+	.rn-block-feedback[data-open],
+	[data-base-ui-portal] > [role="presentation"][data-side] > [data-open] {
+		animation: rn-drawer-in 280ms cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
+
+	#nd-sidebar-mobile[data-state="closed"],
+	.rn-search-drawer[data-closed],
+	.rn-ask-panel[data-state="closed"],
+	[data-toc-popover-content][data-ending-style],
+	[data-base-ui-portal] > [role="presentation"][data-side] > [data-closed] {
+		animation: rn-drawer-out 200ms ease-in;
+	}
+}
+
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+	#nd-sidebar-mobile[data-state],
+	.rn-search-drawer,
+	.rn-ask-panel,
+	[data-toc-popover-content],
+	.rn-block-feedback,
+	[data-base-ui-portal] > [role="presentation"][data-side] > * {
+		animation-duration: 1ms;
+	}
+}

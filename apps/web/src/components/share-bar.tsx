@@ -7,10 +7,18 @@
 // opengraph-image, so a pasted link always shows the same card.
 //
 // Facebook, WhatsApp, Telegram and the card wait behind "More", so the strip
-// stays one short row. Every target is a plain link: no third-party script,
+// stays one short row: on a wide screen they join the row, on a phone they
+// open in the bottom drawer. Every target is a plain link: no third-party script,
 // no tracking. The shared address is the page itself and nothing else: never
 // append utm or any other tracking parameter to it.
 
+import { CREDENZA_PHONE } from "@renown/ui/components/credenza";
+import {
+	DropDrawer,
+	DropDrawerContent,
+	DropDrawerTrigger,
+} from "@renown/ui/components/drop-drawer";
+import { useMediaQuery } from "@renown/ui/hooks/use-media-query";
 import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -141,30 +149,74 @@ function CardMark() {
 	);
 }
 
-/** One plate that opens a ready post in a new tab. */
-function Target({
-	href,
-	label,
-	mark,
-	name,
-}: {
+interface Place {
+	/** A file name: the link saves a file here instead of opening a tab. */
+	download?: string;
 	href: string;
 	label: string;
 	mark: ReactNode;
 	name: string;
-}) {
+}
+
+/** The link attributes of a place besides its address: a ready post opens in
+ * a new tab, a file is saved where you are. */
+function placeLink({ download, label }: Place) {
+	return {
+		"aria-label": label,
+		download,
+		rel: download ? undefined : "noopener noreferrer",
+		target: download ? undefined : "_blank",
+		title: label,
+	};
+}
+
+/** One plate that opens a ready post in a new tab. */
+function Target(place: Place) {
 	return (
-		<a
-			aria-label={label}
-			className="sh-btn"
-			href={href}
-			rel="noopener noreferrer"
-			target="_blank"
-			title={label}
-		>
-			{mark}
-			<span className="sh-btn__name">{name}</span>
+		<a {...placeLink(place)} className="sh-btn" href={place.href}>
+			{place.mark}
+			<span className="sh-btn__name">{place.name}</span>
 		</a>
+	);
+}
+
+/** On a phone, "More" opens the other places in the site's bottom drawer
+ * (@renown/ui DropDrawer, in its tan menu look: the dimmed page, Escape, the
+ * tap outside and the swipe down close it). A row is the place's link; a tap
+ * follows it and closes the drawer. */
+function MoreDrawer({ places }: { places: readonly Place[] }) {
+	const [open, setOpen] = useState(false);
+	return (
+		<DropDrawer onOpenChange={setOpen} open={open}>
+			<DropDrawerTrigger
+				aria-label="More places to share"
+				className="sh-btn sh-btn--more"
+				title="More places to share"
+			>
+				<MoreMark />
+				<span className="sh-btn__name">More</span>
+			</DropDrawerTrigger>
+			<DropDrawerContent
+				drawerClassName="rn-drawer--menu sh-drawer"
+				label="More places to share"
+			>
+				{places.map((place) => (
+					// A real link, so the drawer row behaves as the plate does (new
+					// tab, saved file); it wears the shared row look by its slot.
+					<a
+						key={place.name}
+						{...placeLink(place)}
+						data-slot="drop-drawer-item"
+						href={place.href}
+						onClick={() => setOpen(false)}
+						role="menuitem"
+					>
+						<span className="sh-drawer__mark">{place.mark}</span>
+						<span>{place.name}</span>
+					</a>
+				))}
+			</DropDrawerContent>
+		</DropDrawer>
 	);
 }
 
@@ -175,6 +227,7 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 	const [more, setMore] = useState(false);
 	const moreId = useId();
 	const moreButton = useRef<HTMLButtonElement>(null);
+	const phone = useMediaQuery(CREDENZA_PHONE);
 	useEffect(() => {
 		setOrigin(window.location.origin);
 		setCanShare(typeof navigator.share === "function");
@@ -211,16 +264,44 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 	}
 
 	const both = encodeURIComponent(`${text} ${url}`);
+	const places: Place[] = [
+		{
+			href: `https://www.facebook.com/sharer/sharer.php?u=${link}`,
+			label: "Share on Facebook",
+			mark: <FacebookMark />,
+			name: "Facebook",
+		},
+		{
+			href: `https://wa.me/?text=${both}`,
+			label: "Send on WhatsApp",
+			mark: <WhatsAppMark />,
+			name: "WhatsApp",
+		},
+		{
+			href: `https://t.me/share/url?url=${link}&text=${post}`,
+			label: "Send on Telegram",
+			mark: <TelegramMark />,
+			name: "Telegram",
+		},
+		{
+			download: "renown-card.png",
+			href: card,
+			label: "Save the share card",
+			mark: <CardMark />,
+			name: "Card",
+		},
+	];
 
 	return (
-		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape folds the More menu back; the keys come from the buttons inside
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: Escape folds the More plates back; the keys come from the buttons inside
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of share buttons
 		<div
 			aria-label={`Share: ${title}`}
-			className={`sh-bar${compact ? " sh-bar--compact" : ""} ${className ?? ""}`}
+			className={`sh-bar${compact ? "sh-bar--compact" : ""} ${className ?? ""}`}
 			onKeyDown={(event) => {
-				// Escape folds "More" away and hands focus back to its button.
-				if (event.key === "Escape" && more) {
+				// On a wide screen Escape folds "More" away and hands focus back
+				// to its button; on a phone the drawer does that itself.
+				if (event.key === "Escape" && more && !phone) {
 					event.stopPropagation();
 					setMore(false);
 					moreButton.current?.focus();
@@ -278,50 +359,32 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 				mark={<BlueskyMark />}
 				name="Bluesky"
 			/>
-			<button
-				aria-controls={moreId}
-				aria-expanded={more}
-				aria-label="More places to share"
-				className="sh-btn sh-btn--more"
-				onClick={() => setMore((open) => !open)}
-				ref={moreButton}
-				title="More places to share"
-				type="button"
-			>
-				{/* One name; aria-expanded and the darker plate tell the state. */}
-				<MoreMark />
-				<span className="sh-btn__name">More</span>
-			</button>
-			<div className="sh-bar__more" hidden={!more} id={moreId}>
-				<Target
-					href={`https://www.facebook.com/sharer/sharer.php?u=${link}`}
-					label="Share on Facebook"
-					mark={<FacebookMark />}
-					name="Facebook"
-				/>
-				<Target
-					href={`https://wa.me/?text=${both}`}
-					label="Send on WhatsApp"
-					mark={<WhatsAppMark />}
-					name="WhatsApp"
-				/>
-				<Target
-					href={`https://t.me/share/url?url=${link}&text=${post}`}
-					label="Send on Telegram"
-					mark={<TelegramMark />}
-					name="Telegram"
-				/>
-				<a
-					aria-label="Save the share card"
-					className="sh-btn"
-					download="renown-card.png"
-					href={card}
-					title="Save the share card"
-				>
-					<CardMark />
-					<span className="sh-btn__name">Card</span>
-				</a>
-			</div>
+			{phone ? (
+				<MoreDrawer places={places} />
+			) : (
+				<>
+					{/* On a wide screen the extra plates join the row (share.css). */}
+					<button
+						aria-controls={moreId}
+						aria-expanded={more}
+						aria-label="More places to share"
+						className="sh-btn sh-btn--more"
+						onClick={() => setMore((open) => !open)}
+						ref={moreButton}
+						title="More places to share"
+						type="button"
+					>
+						{/* One name; aria-expanded and the darker plate tell the state. */}
+						<MoreMark />
+						<span className="sh-btn__name">More</span>
+					</button>
+					<div className="sh-bar__more" hidden={!more} id={moreId}>
+						{places.map((place) => (
+							<Target key={place.name} {...place} />
+						))}
+					</div>
+				</>
+			)}
 		</div>
 	);
 }
