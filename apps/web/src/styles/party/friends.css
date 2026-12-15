@@ -452,10 +452,11 @@
 	flex: none;
 }
 
-.pt-friend__level {
+/* On the picture's corner. Two classes: level-badge.css loads later. */
+.pt-friend__face > .pt-friend__level {
 	position: absolute;
-	right: -8px;
-	bottom: -6px;
+	right: -3px;
+	bottom: -9px;
 }
 
 /* Runs played together, under the Steam status. */
