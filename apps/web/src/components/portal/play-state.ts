@@ -59,17 +59,55 @@ export function chosenEntry(
 	);
 }
 
+/**
+ * The mission the party's queue is about, which the lobby shows over the one
+ * picked on the order sheet, so the sheet, the background and "Your match is
+ * ready" never name two maps (#86). Once a server holds the slots, the
+ * match's; while the queue searches, the sheet's own mission when the queue
+ * takes it, else the first it waits for. Null with no queue, a queue for any
+ * mission, or a mission that has left the rotation.
+ */
+export function queuedEntry(
+	playlists: readonly PlaylistState[],
+	queue: PartyQueue | null,
+	entryChoice: string | null
+): { entry: PlaylistEntry; state: PlaylistState } | null {
+	if (!queue) {
+		return null;
+	}
+	let wanted: readonly string[] = queue.entryIds;
+	if (queue.match?.entryId) {
+		wanted = [queue.match.entryId];
+	} else if (entryChoice && queue.entryIds.includes(entryChoice)) {
+		wanted = [entryChoice];
+	}
+	for (const id of wanted) {
+		for (const state of playlists) {
+			const entry = state.current.entries.find(
+				(candidate) => candidate.id === id
+			);
+			if (entry) {
+				return { entry, state };
+			}
+		}
+	}
+	return null;
+}
+
 /** The photograph of the mission on the order sheet, as the lobby shows it
- * and the Loadout stands the merc in front of. */
+ * and the Loadout stands the merc in front of: the queue's mission while
+ * there is one. */
 export function chosenMissionPhoto(
 	playlists: readonly PlaylistState[],
 	selectedId: string,
-	entryChoice: string | null
+	entryChoice: string | null,
+	queue: PartyQueue | null = null
 ): string {
 	const selected =
-		playlists.find((state) => state.playlist.id === selectedId) ??
-		playlists[0];
-	const entry = selected ? chosenEntry(selected, entryChoice) : null;
+		playlists.find((state) => state.playlist.id === selectedId) ?? playlists[0];
+	const entry =
+		queuedEntry(playlists, queue, entryChoice)?.entry ??
+		(selected ? chosenEntry(selected, entryChoice) : null);
 	return mapHeroImage(entry?.mapId);
 }
 

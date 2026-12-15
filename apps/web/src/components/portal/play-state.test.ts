@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import { getPlaylistStates, type PortalSnapshot } from "@renown/game-data";
+import {
+	getPlaylistStates,
+	type PartyQueue,
+	type PortalSnapshot,
+} from "@renown/game-data";
 
 import { clearedBefore } from "../mission-progress";
+import { mapHeroImage } from "../playlist-data";
 import type { PartyState } from "../use-party";
-import { clearedMissions } from "./play-state";
+import { chosenMissionPhoto, clearedMissions, queuedEntry } from "./play-state";
 
 // Example data only: a fixed day of the schedule and a made-up merc.
 const NOW = new Date("2026-11-30T10:30:00.000Z");
@@ -79,5 +84,87 @@ describe("what the merc cleared, by rotation round", () => {
 		);
 		expect(clears.size).toBe(0);
 		expect(clearedBefore(clears).size).toBe(0);
+	});
+});
+
+function queueOf(entryIds: string[], matchEntryId: string | null): PartyQueue {
+	return {
+		entryIds,
+		etaSeconds: null,
+		joinedAt: NOW.toISOString(),
+		match: matchEntryId
+			? ({ entryId: matchEntryId } as PartyQueue["match"])
+			: null,
+		position: matchEntryId ? 0 : 1,
+		stage: matchEntryId ? "ready" : "searching",
+	};
+}
+
+describe("the mission a queue shows (#86)", () => {
+	// Two missions on different maps, from different playlists when the
+	// schedule has them: the sheet shows one, the match is on the other.
+	const first = finite[0];
+	const other =
+		finite.find(
+			(entry) =>
+				entry.mapId !== first?.mapId &&
+				PLAYLISTS.find((state) => state.current.entries.includes(entry)) !==
+					SELECTED
+		) ?? finite.find((entry) => entry.mapId !== first?.mapId);
+
+	test("the example schedule has two maps", () => {
+		expect(first).toBeDefined();
+		expect(other).toBeDefined();
+	});
+
+	test("no queue, or a queue for any mission, keeps the sheet's own", () => {
+		expect(queuedEntry(PLAYLISTS, null, first?.id ?? null)).toBeNull();
+		expect(
+			queuedEntry(PLAYLISTS, queueOf([], null), first?.id ?? null)
+		).toBeNull();
+	});
+
+	test("a ready match shows its mission and playlist, not the sheet's", () => {
+		const shown = queuedEntry(
+			PLAYLISTS,
+			queueOf([], other?.id ?? null),
+			first?.id ?? null
+		);
+		expect(shown?.entry.id).toBe(other?.id);
+		expect(shown?.state.current.entries).toContain(other);
+	});
+
+	test("searching keeps the sheet's mission when the queue takes it", () => {
+		const both = [other?.id ?? "", first?.id ?? ""];
+		expect(
+			queuedEntry(PLAYLISTS, queueOf(both, null), first?.id ?? null)?.entry.id
+		).toBe(first?.id);
+	});
+
+	test("searching for other missions shows the first of them", () => {
+		expect(
+			queuedEntry(
+				PLAYLISTS,
+				queueOf([other?.id ?? ""], null),
+				first?.id ?? null
+			)?.entry.id
+		).toBe(other?.id);
+	});
+
+	test("a match on a mission gone from the rotation shows nothing new", () => {
+		expect(
+			queuedEntry(PLAYLISTS, queueOf([], "gone-mission"), null)
+		).toBeNull();
+	});
+
+	test("the other screens' photo is the match's map", () => {
+		expect(
+			chosenMissionPhoto(
+				PLAYLISTS,
+				SELECTED?.playlist.id ?? "",
+				first?.id ?? null,
+				queueOf([], other?.id ?? null)
+			)
+		).toBe(mapHeroImage(other?.mapId));
 	});
 });

@@ -24,7 +24,12 @@ import type { ActivityStatus } from "../playlist-data";
 import { MissionPicker } from "../portal/mission-picker";
 import { OrderSheet } from "../portal/order-sheet";
 import { PartyPanels } from "../portal/party-panels";
-import { chosenEntry, clearedMissions, playState } from "../portal/play-state";
+import {
+	chosenEntry,
+	clearedMissions,
+	playState,
+	queuedEntry,
+} from "../portal/play-state";
 import { EmptyState } from "../portal/shared";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
@@ -139,11 +144,17 @@ export function LobbyView({
 		activityStatus,
 		party
 	);
-	const entry = chosenEntry(selected, entryChoice);
+	// The mission picked in the mission picker, and the one the lobby shows:
+	// a queue's own while it runs, so the sheet, the background and "Your
+	// match is ready" name the same map (#86).
+	const picked = chosenEntry(selected, entryChoice);
+	const queued = queuedEntry(playlists, queue, entryChoice);
+	const sheet = queued?.state ?? selected;
+	const entry = queued?.entry ?? picked;
 	const cleared = clearedMissions(
 		authenticated,
 		playlists,
-		selected,
+		sheet,
 		snapshot,
 		party
 	);
@@ -222,8 +233,8 @@ export function LobbyView({
 			<OrderDock
 				dock={dock}
 				flag={<SurgeFlag surges={shownSurges} />}
-				list={entry ? selected.playlist.label : null}
-				mission={entry?.mapLabel ?? selected.playlist.label}
+				list={entry ? sheet.playlist.label : null}
+				mission={entry?.mapLabel ?? sheet.playlist.label}
 				now={now}
 				queue={queue}
 			>
@@ -242,7 +253,7 @@ export function LobbyView({
 						/>
 					}
 					gate={gate}
-					key={`${selected.playlist.id}:${entry?.id ?? ""}`}
+					key={`${sheet.playlist.id}:${entry?.id ?? ""}`}
 					live={live}
 					now={now}
 					onChangeMission={openPicker}
@@ -252,7 +263,7 @@ export function LobbyView({
 					party={party}
 					playlists={playlists}
 					queueOpen={queueOpen}
-					selected={selected}
+					selected={sheet}
 					snapshot={snapshot}
 				/>
 			</OrderDock>
@@ -262,7 +273,7 @@ export function LobbyView({
 				<MissionPicker
 					activity={snapshot.activity}
 					authenticated={authenticated}
-					chosen={entry}
+					chosen={picked}
 					cleared={cleared}
 					now={now}
 					onChooseEntry={onChooseEntry}

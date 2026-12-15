@@ -407,7 +407,8 @@ export default function RenownPortal({
 							missionPhoto={chosenMissionPhoto(
 								playlists,
 								nav.playlistId,
-								entryChoice
+								entryChoice,
+								party.status?.queue ?? null
 							)}
 							now={now}
 							onOpenContracts={() => openTab("contracts")}
