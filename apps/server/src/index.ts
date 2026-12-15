@@ -166,6 +166,9 @@ initLogger({
 		service: "renown-server",
 		version: API_BUILD.version,
 	},
+	// Request ids are UUIDs: the card-number pattern masks ones whose first 16 hex digits are all
+	// numbers, which breaks trace search. Secrets are still scrubbed here and again in trace-model.
+	redact: { builtins: ["email", "ipv4", "phone", "jwt", "bearer", "iban"] },
 });
 
 const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {

@@ -12,7 +12,7 @@ import { searchTrace } from "../trace/trace-store";
 //
 //   GET /api/renown/admin/trace   admin: the events behind an id, newest
 //       first. `q` is a Steam id (any form), a report id (R-...), an error id
-//       (E-...), a match id (M-...) or a request id; a report or an error
+//       (E-...), a match id (map-start time) or a request id; a report or an error
 //       brings the requests and the match it names. Without `q`, the newest
 //       events. Filters: kind (comma list), level, serverId, days (1-30).
 
@@ -55,7 +55,7 @@ export function registerTraceAdminRoutes(app: Hono<AppEnv>): void {
 					return c.json(
 						{
 							error:
-								"Search by Steam id, report id (R-...), error id (E-...), match id (M-...) or request id",
+								"Search by Steam id, report id (R-...), error id (E-...), match id (map and start time, mvm_decoy-17...) or request id",
 						},
 						400,
 						PRIVATE
