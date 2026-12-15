@@ -145,6 +145,16 @@
 		white-space: normal;
 	}
 
+	/* The map and the time take a second line before they cut. */
+	.mdr-row .rn-row__name small {
+		white-space: normal;
+	}
+
+	/* The note is under its heading here: no line between the two. */
+	.mdr-board > .rn-rule::after {
+		display: none;
+	}
+
 	.mdr-head h2 {
 		font-size: 24px;
 	}
