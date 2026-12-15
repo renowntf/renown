@@ -112,7 +112,6 @@ public void Event_RenownInvasionRoundStart(Event event, const char[] name, bool 
 void RenownInvasionMapStart()
 {
     g_RenownInvasion = false;
-    g_RenownInvasionTimer = null;
     ResetRenownInvasionWaves();
     ResetRenownAugmentsAll();
     ClearRenownHomingRockets();
@@ -135,7 +134,9 @@ void StartRenownInvasion()
     RefreshRenownInvasionMap();
     if (g_RenownInvasionTimer == null)
     {
-        g_RenownInvasionTimer = CreateTimer(RENOWN_INVASION_TICK, Timer_RenownInvasionTick, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+        // Lives past a map change, so its handle is never a dead one: the next
+        // map stops it here or in its own tick.
+        g_RenownInvasionTimer = CreateTimer(RENOWN_INVASION_TICK, Timer_RenownInvasionTick, _, TIMER_REPEAT);
     }
     for (int client = 1; client <= MaxClients; client++)
     {
