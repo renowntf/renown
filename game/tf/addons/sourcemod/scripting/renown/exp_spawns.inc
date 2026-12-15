@@ -23,6 +23,13 @@
 // (still out of sight), so crowded maps still spread their robots. Only when
 // that finds nothing too does the robot stay where the map spawned it.
 // Plain Expeditions have no Tanks (exp_tanks.inc).
+//
+// Which runs move their robots: renown_random_spawns lists them by kind,
+// "expeditions" (no objective), "raid", "escort" and "gauntlet"; all four by
+// default. A run kind not listed keeps the mission's own spawns, as Missions
+// and Attack on Teufort maps always do (robots thrown behind the mercs on
+// pl_upward, 13 Dec 2026). An objective switched off for the map runs as a
+// plain Expedition and follows "expeditions".
 
 #define RENOWN_EXP_SPAWN_SAMPLES 64
 #define RENOWN_EXP_SPAWN_RECENT 6
@@ -46,6 +53,11 @@
 // had when the file was written, so a new default under the old name would
 // never reach them.
 ConVar g_CvarExpSpawnDistance;
+ConVar g_CvarRandomSpawns;
+
+// renown_random_spawns names for each objective, RenownObjective order. An
+// Invasion is a Mission, never an Expedition, so it has no name here.
+char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "", "gauntlet" };
 
 // The last places robots came, for spreading: [x, y, z].
 ArrayList g_ExpSpawnRecent;
@@ -57,6 +69,46 @@ int g_ExpGroupSize;
 void CreateRenownExpeditionSpawnConVars()
 {
     g_CvarExpSpawnDistance = CreateConVar("renown_expedition_spawn_min", "900", "Expedition robots spawn at least this far from every merc, and first try places up to 2.5 times this far", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
+    g_CvarRandomSpawns = CreateConVar("renown_random_spawns", "expeditions raid escort gauntlet", "Expedition runs whose robots spawn at random nav-checked places: any of expeditions, raid, escort, gauntlet, apart by spaces or commas. Others keep the mission's spawns", FCVAR_NOTIFY);
+}
+
+// The pure rule: an Expedition whose kind is on the list. Missions and
+// Attack on Teufort maps never move their robots.
+bool RenownRandomSpawnsOn(bool expedition, RenownObjective objective, const char[] list)
+{
+    if (!expedition || objective < RenownObjective_None || objective >= RenownObjective_Count)
+    {
+        return false;
+    }
+    if (g_RenownRandomSpawnKinds[objective][0] == '\0')
+    {
+        return false;
+    }
+    char spaced[128];
+    strcopy(spaced, sizeof(spaced), list);
+    ReplaceString(spaced, sizeof(spaced), ",", " ");
+    char words[8][16];
+    int count = ExplodeString(spaced, " ", words, sizeof(words), sizeof(words[]));
+    for (int index = 0; index < count; index++)
+    {
+        TrimString(words[index]);
+        if (StrEqual(words[index], g_RenownRandomSpawnKinds[objective], false))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// This run moves its robots to random places (renown_random_spawns).
+bool IsRenownRandomSpawnRun()
+{
+    char list[128];
+    if (g_CvarRandomSpawns != null)
+    {
+        g_CvarRandomSpawns.GetString(list, sizeof(list));
+    }
+    return RenownRandomSpawnsOn(g_Mode == Mode_Expedition, GetRenownRunObjective(), list);
 }
 
 // Map start: no recent places and no group. The nav places themselves are
@@ -269,10 +321,10 @@ void RememberRenownSpawnPlace(const float place[3])
     }
 }
 
-// The robot's spawn, a moment after TF2 placed it: maybe a giant, then moved.
+// The robot's spawn, a moment after TF2 placed it and after the threat giant
+// roll, which sets its size: moved to a random place.
 void PlaceRenownExpeditionRobot(int bot)
 {
-    RollRenownThreatGiant(bot);
     bool giant = IsRenownGiantRobot(bot);
     float scale = giant ? RENOWN_TIER_MAX_GIANT_SCALE : RENOWN_TIER_MAX_SCALE;
     float now = GetGameTime();

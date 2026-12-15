@@ -62,8 +62,10 @@ export function BoardPodium({
 	const places: PodiumPlace[] = rows.map((row) => {
 		const finishers = row.squad.filter((member) => member.fromStart);
 		const lead = finishers[0]?.displayName ?? row.squad[0]?.displayName;
+		const merc = podiumSquadMerc(row.squad);
 		return {
-			...podiumSquadMerc(row.squad),
+			...merc,
+			avatarUrl: merc ? (looks?.get(merc.steamId)?.avatarUrl ?? null) : null,
 			detail: (
 				<>
 					<RecordGap row={row} />
