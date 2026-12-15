@@ -6,21 +6,29 @@ of record. Local source paths are what `tools/compile-sourcemod.ps1` reads;
 compiled `.smx` files are deployment artifacts and do not belong in this
 manifest.
 
-| Integration | Local source | Renown role | Upstream source |
-| --- | --- | --- | --- |
-| Trails Chroma | `trails-chroma/` | Cosmetic trails, auras, sheens, and color effects for the Locker. | [Trails-Chroma](https://github.com/Nickelony/Trails-Chroma) |
-| Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues in TF2's first-person view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) |
-| DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) |
-| Defender TFBots | `defenderbots/source/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) |
-| AllClassReviveMarker | `allclassrevivemarker/AllClassReviveMarker.sp` | Extends MvM revive-marker interaction to every class and supplies the native marker-heal SDK-call reference. | [AllClassReviveMarker](https://github.com/tsuza/AllClassReviveMarker) |
-| EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for random nav spots (bosses, the Extraction Teleporter). | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) |
-| SourcePawn NavMesh | Fetched by `tools/compile-sourcemod.ps1` | Self-contained fallback nav cache when the Titan EntControl extension is unavailable; filters TF2 spawn-room and no-spawn nav attributes. | [sourcepawn-navmesh](https://github.com/KitRifty/sourcepawn-navmesh) |
-| REST in Pawn | External include/runtime dependency | JSON HTTP transport for admin config, one-time MOTD tickets, activity heartbeats, and SQLite snapshot sync. | [sm-ripext](https://github.com/ErikMinekus/sm-ripext) |
-| Jansson | External include/runtime dependency | Optional JSON primitives for companion SourceMod integrations. | [sm-jansson](https://github.com/rejchev/sm-jansson) |
+| Integration | Local source | Renown role | Upstream source | Licence |
+| --- | --- | --- | --- | --- |
+| Trails Chroma | `trails-chroma/` | Cosmetic trails, auras, sheens, and color effects for the Locker. | [Trails-Chroma](https://github.com/Nickelony/Trails-Chroma) | GPL-3.0, `licenses/Trails-Chroma.LICENSE` |
+| Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues in TF2's first-person view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) | MIT, `licenses/TF2-Team-Radar.LICENSE` |
+| DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) | MIT, `licenses/TF2-DropWeapon.LICENSE` |
+| Defender TFBots | `defenderbots/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. The server runs the release binary (`tools/fetch-sourcemod-runtime.ps1`). | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) | GPL-3.0, `licenses/TF2-MvM-Defender-TFBots.LICENSE` |
+| Be With Robots: Expanded & Enhanced | `bwree/` | Humans on BLU as robots. The server runs the release binary (`tools/fetch-sourcemod-runtime.ps1`); the source and configs here are its reference. | [TF2-Be-With-Robots-Expanded-Enhanced](https://github.com/OfficerSpy/TF2-Be-With-Robots-Expanded-Enhanced) | GPL-3.0, `licenses/TF2-Be_With_Robots_Expanded_Enhanced.LICENSE` |
+| TF2 Utils | `dependencies/tf2utils.sp` | Library plugin Defender TFBots and BWREE need. The server runs the release binary. | [SM-TFUtils](https://github.com/nosoop/SM-TFUtils) | GPL-3.0, `licenses/SM-TFUtils.LICENSE` |
+| TF Econ Data | `dependencies/tf_econ_data.sp` | Library plugin Defender TFBots and BWREE need. The server runs the release binary. | [SM-TFEconData](https://github.com/nosoop/SM-TFEconData) | GPL-3.0, `licenses/SM-TFEconData.LICENSE` |
+| PlayerClassDataHook | `dependencies/tf2playerclassdata.sp` | Library plugin DropWeapon needs. The server runs the release binary. | [TF2-PlayerClassDataHook](https://github.com/DosMike/TF2-PlayerClassDataHook) | MIT, `licenses/TF2-PlayerClassDataHook.LICENSE` |
+| GraviHands | `dependencies/tf2gravihands*.sp` | Optional DropWeapon companion, source only. | [TF2-GraviHands](https://github.com/DosMike/TF2-GraviHands) | MIT, `licenses/TF2-GraviHands.LICENSE` |
+| EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for random nav spots (bosses, the Extraction Teleporter). | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) | GPL-3.0 |
+| SourcePawn NavMesh | Fetched by `tools/compile-sourcemod.ps1` | Self-contained fallback nav cache when the Titan EntControl extension is unavailable; filters TF2 spawn-room and no-spawn nav attributes. | [sourcepawn-navmesh](https://github.com/KitRifty/sourcepawn-navmesh) | GPL-3.0, `licenses/SourcePawn-NavMesh.LICENSE` |
+| REST in Pawn | External include/runtime dependency | JSON HTTP transport for admin config, one-time MOTD tickets, activity heartbeats, and SQLite snapshot sync. | [sm-ripext](https://github.com/ErikMinekus/sm-ripext) | GPL-3.0 |
+| Jansson | External include/runtime dependency | Optional JSON primitives for companion SourceMod integrations. | [sm-jansson](https://github.com/rejchev/sm-jansson) | GPL-3.0 |
 
-The copied sources have their corresponding license records under
-`third_party/licenses/`. Keep those records with the source when updating an
-integration.
+Every copied source has its upstream licence text under `third_party/licenses/`
+(the Licence column names the file). Keep the record with the source when
+updating an integration, and copy nothing whose upstream has no licence.
+
+Revives are Renown's own code (`renown/revives*.inc`) with Renown's own
+gamedata (`gamedata/renown.revivemarker.txt`: windows, windows64, linux,
+linux64). No third-party revive plugin runs on the server.
 
 ## Runtime notes
 

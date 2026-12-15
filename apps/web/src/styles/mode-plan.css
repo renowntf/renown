@@ -7,10 +7,10 @@
  * The same file lives in apps/web and apps/fumadocs (see mode-plan.tsx), so it
  * uses only the tokens both apps share and writes the mode colours out. */
 
-.mp {
-	--mp-accent: #b8383b;
-	--mp-on: #ebe2ca;
-	--mp-cream: #ebe2ca;
+.mplan {
+	--mplan-accent: #b8383b;
+	--mplan-on: #ebe2ca;
+	--mplan-cream: #ebe2ca;
 	box-sizing: border-box;
 	display: grid;
 	gap: 12px;
@@ -20,7 +20,7 @@
 	margin: 0;
 	container-type: inline-size;
 	overflow: hidden;
-	color: var(--mp-cream);
+	color: var(--mplan-cream);
 	text-align: left;
 	background:
 		radial-gradient(
@@ -33,36 +33,36 @@
 	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.32);
 }
 
-.mp[data-mode="expeditions"] {
-	--mp-accent: #5885a2;
+.mplan[data-mode="expeditions"] {
+	--mplan-accent: #5885a2;
 }
-.mp[data-mode="blitz"] {
-	--mp-accent: #e7b53b;
-	--mp-on: #2a2725;
+.mplan[data-mode="blitz"] {
+	--mplan-accent: #e7b53b;
+	--mplan-on: #2a2725;
 }
-.mp[data-mode="elite"] {
-	--mp-accent: #7fa645;
-	--mp-on: #1d2410;
+.mplan[data-mode="elite"] {
+	--mplan-accent: #7fa645;
+	--mplan-on: #1d2410;
 }
-.mp[data-mode="raid"] {
-	--mp-accent: #cf6a32;
-	--mp-on: #2a2725;
+.mplan[data-mode="raid"] {
+	--mplan-accent: #cf6a32;
+	--mplan-on: #2a2725;
 }
-.mp[data-mode="escort"] {
-	--mp-accent: #8650ac;
+.mplan[data-mode="escort"] {
+	--mplan-accent: #8650ac;
 }
-.mp[data-mode="invasion"] {
-	--mp-accent: #2db9c8;
-	--mp-on: #10282c;
+.mplan[data-mode="invasion"] {
+	--mplan-accent: #2db9c8;
+	--mplan-on: #10282c;
 }
-.mp[data-mode="gauntlet"] {
-	--mp-accent: #38f3ab;
-	--mp-on: #0f2d21;
+.mplan[data-mode="gauntlet"] {
+	--mplan-accent: #38f3ab;
+	--mplan-on: #0f2d21;
 }
 
 /* ---- header: what it is, and the one fact that sets the mode apart ---- */
 
-.mp__head {
+.mplan__head {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 6px 10px;
@@ -70,65 +70,65 @@
 	justify-content: space-between;
 }
 
-.mp__title {
+.mplan__title {
 	display: inline-flex;
 	gap: 8px;
 	align-items: center;
 	font-family: var(--rn-display);
 	font-size: 14px;
 	line-height: 1.1;
-	color: var(--mp-cream);
+	color: var(--mplan-cream);
 	text-transform: uppercase;
 }
 
-.mp__title::before {
+.mplan__title::before {
 	width: 9px;
 	height: 9px;
 	content: "";
-	background: var(--mp-accent);
+	background: var(--mplan-accent);
 	border-radius: 2px;
 	transform: skewX(-12deg);
 }
 
-.mp__badge {
+.mplan__badge {
 	padding: 5px 9px 3px;
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1.1;
-	color: var(--mp-on);
+	color: var(--mplan-on);
 	text-transform: uppercase;
 	white-space: nowrap;
-	background: var(--mp-accent);
+	background: var(--mplan-accent);
 	border-radius: var(--rn-r-label, 5px);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 }
 
 /* ---- the run, left to right ---- */
 
-.mp__track {
-	--mp-tile: clamp(42px, 10cqi, 60px);
-	--mp-gap: 12px;
+.mplan__track {
+	--mplan-tile: clamp(42px, 10cqi, 60px);
+	--mplan-gap: 12px;
 	position: relative;
 	display: grid;
-	grid-template-columns: repeat(var(--mp-beats, 5), minmax(0, 1fr));
-	gap: var(--mp-gap);
+	grid-template-columns: repeat(var(--mplan-beats, 5), minmax(0, 1fr));
+	gap: var(--mplan-gap);
 	padding: 0;
 	margin: 0;
 	list-style: none;
 }
 
 /* The rail the tiles sit on. */
-.mp__track::before {
+.mplan__track::before {
 	position: absolute;
-	top: calc(var(--mp-tile) / 2 - 1px);
-	right: calc(50% / var(--mp-beats, 5));
-	left: calc(50% / var(--mp-beats, 5));
+	top: calc(var(--mplan-tile) / 2 - 1px);
+	right: calc(50% / var(--mplan-beats, 5));
+	left: calc(50% / var(--mplan-beats, 5));
 	height: 2px;
 	content: "";
 	background: rgba(235, 226, 202, 0.2);
 }
 
-.mp__beat {
+.mplan__beat {
 	position: relative;
 	display: grid;
 	gap: 3px;
@@ -141,10 +141,10 @@
 }
 
 /* The arrow from the beat before. */
-.mp__beat + .mp__beat::before {
+.mplan__beat + .mplan__beat::before {
 	position: absolute;
-	top: calc(var(--mp-tile) / 2 - 5px);
-	left: calc(var(--mp-gap) / -2 - 5px);
+	top: calc(var(--mplan-tile) / 2 - 5px);
+	left: calc(var(--mplan-gap) / -2 - 5px);
 	width: 10px;
 	height: 10px;
 	content: "";
@@ -152,29 +152,29 @@
 	clip-path: polygon(0 0, 42% 0, 100% 50%, 42% 100%, 0 100%, 58% 50%);
 }
 
-.mp__tile {
-	--mp-tile-bg: #d9cdb0;
+.mplan__tile {
+	--mplan-tile-bg: #d9cdb0;
 	position: relative;
 	z-index: 1;
 	display: grid;
 	place-items: center;
-	width: var(--mp-tile);
-	height: var(--mp-tile);
+	width: var(--mplan-tile);
+	height: var(--mplan-tile);
 	margin-bottom: 4px;
 	color: #2a2725;
-	background: var(--mp-tile-bg);
+	background: var(--mplan-tile-bg);
 	border-radius: 7px;
 	box-shadow:
 		inset 0 -3px 0 rgba(0, 0, 0, 0.18),
 		0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
-.mp__tile[data-round] {
+.mplan__tile[data-round] {
 	border-radius: 50%;
 }
 
-.mp__tile img,
-.mp__tile svg {
+.mplan__tile img,
+.mplan__tile svg {
 	display: block;
 	width: 76%;
 	max-width: none;
@@ -183,11 +183,11 @@
 	object-fit: contain;
 }
 
-.mp__tile svg {
+.mplan__tile svg {
 	fill: currentColor;
 }
 
-.mp__tile[data-cover] img {
+.mplan__tile[data-cover] img {
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -195,29 +195,29 @@
 }
 
 /* A shape cut out of a drawing shows the tile through it. */
-.mp__cut {
+.mplan__cut {
 	font-family: var(--rn-display);
 	font-size: 18px;
-	fill: var(--mp-tile-bg);
+	fill: var(--mplan-tile-bg);
 }
 
-.mp__letter {
+.mplan__letter {
 	font-family: var(--rn-display);
-	font-size: calc(var(--mp-tile) * 0.46);
+	font-size: calc(var(--mplan-tile) * 0.46);
 	line-height: 1;
 }
 
-.mp__name {
+.mplan__name {
 	font-family: var(--rn-label);
 	font-size: 13px;
 	font-weight: 400;
 	line-height: 1.08;
-	color: var(--mp-cream);
+	color: var(--mplan-cream);
 	text-transform: uppercase;
 	text-wrap: balance;
 }
 
-.mp__note {
+.mplan__note {
 	font-family: var(--rn-text);
 	font-size: 11.5px;
 	line-height: 1.3;
@@ -227,18 +227,18 @@
 
 /* ---- how a tile is painted ---- */
 
-.mp__beat[data-tone="red"] .mp__tile {
-	--mp-tile-bg: #b8383b;
+.mplan__beat[data-tone="red"] .mplan__tile {
+	--mplan-tile-bg: #b8383b;
 	color: #ebe2ca;
 }
 
-.mp__beat[data-tone="blu"] .mp__tile {
-	--mp-tile-bg: #5885a2;
+.mplan__beat[data-tone="blu"] .mplan__tile {
+	--mplan-tile-bg: #5885a2;
 	color: #ebe2ca;
 }
 
-.mp__beat[data-tone="boss"] .mp__tile {
-	--mp-tile-bg: #b8383b;
+.mplan__beat[data-tone="boss"] .mplan__tile {
+	--mplan-tile-bg: #b8383b;
 	color: #ebe2ca;
 	box-shadow:
 		inset 0 -3px 0 rgba(0, 0, 0, 0.22),
@@ -246,58 +246,58 @@
 		0 5px 0 rgba(0, 0, 0, 0.4);
 }
 
-.mp__beat[data-tone="prize"] .mp__tile {
-	--mp-tile-bg: #3b3531;
+.mplan__beat[data-tone="prize"] .mplan__tile {
+	--mplan-tile-bg: #3b3531;
 	color: #e7b53b;
 	box-shadow:
 		inset 0 -3px 0 rgba(231, 181, 59, 0.6),
 		0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
-.mp__beat[data-tone="perk"] .mp__tile {
-	--mp-tile-bg: #1d4636;
+.mplan__beat[data-tone="perk"] .mplan__tile {
+	--mplan-tile-bg: #1d4636;
 	color: #38f3ab;
 }
 
-.mp__beat[data-tone="live"] .mp__tile {
-	--mp-tile-bg: var(--mp-accent);
-	color: var(--mp-on);
-	animation: mp-live 1.6s ease-out infinite;
+.mplan__beat[data-tone="live"] .mplan__tile {
+	--mplan-tile-bg: var(--mplan-accent);
+	color: var(--mplan-on);
+	animation: mplan-live 1.6s ease-out infinite;
 }
 
-.mp__beat[data-tone="live"] .mp__name {
-	color: var(--mp-accent);
+.mplan__beat[data-tone="live"] .mplan__name {
+	color: var(--mplan-accent);
 }
 
-.mp__beat[data-tone="locked"] .mp__tile {
-	--mp-tile-bg: #45403c;
+.mplan__beat[data-tone="locked"] .mplan__tile {
+	--mplan-tile-bg: #45403c;
 	color: rgba(235, 226, 202, 0.42);
 	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
-.mp__beat[data-tone="locked"] .mp__name {
+.mplan__beat[data-tone="locked"] .mplan__name {
 	color: rgba(235, 226, 202, 0.6);
 }
 
-.mp__beat[data-tone="ghost"] .mp__tile {
-	--mp-tile-bg: #37322f;
+.mplan__beat[data-tone="ghost"] .mplan__tile {
+	--mplan-tile-bg: #37322f;
 	color: rgba(235, 226, 202, 0.55);
 	box-shadow: none;
 }
 
-.mp__beat[data-tone="ghost"] .mp__tile img {
+.mplan__beat[data-tone="ghost"] .mplan__tile img {
 	opacity: 0.4;
 	filter: invert(1);
 }
 
-.mp__beat[data-tone="ghost"] .mp__name {
+.mplan__beat[data-tone="ghost"] .mplan__name {
 	color: rgba(235, 226, 202, 0.6);
 }
 
-@keyframes mp-live {
+@keyframes mplan-live {
 	0% {
 		box-shadow:
-			0 0 0 0 var(--mp-accent),
+			0 0 0 0 var(--mplan-accent),
 			0 2px 0 rgba(0, 0, 0, 0.4);
 	}
 	100% {
@@ -308,7 +308,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.mp__beat[data-tone="live"] .mp__tile {
+	.mplan__beat[data-tone="live"] .mplan__tile {
 		box-shadow:
 			0 0 0 3px rgba(235, 226, 202, 0.55),
 			0 2px 0 rgba(0, 0, 0, 0.4);
@@ -318,7 +318,7 @@
 
 /* ---- the rule underneath ---- */
 
-.mp__rule {
+.mplan__rule {
 	max-width: none;
 	padding: 9px 14px 10px;
 	margin: 0 -14px;
@@ -333,23 +333,23 @@
 /* ---- narrow: the run reads top to bottom, notes beside the tiles ---- */
 
 @container (max-width: 519px) {
-	.mp:not([data-compact]) .mp__track {
-		--mp-tile: 44px;
+	.mplan:not([data-compact]) .mplan__track {
+		--mplan-tile: 44px;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 9px;
 	}
 
-	.mp:not([data-compact]) .mp__track::before {
-		top: calc(var(--mp-tile) / 2);
+	.mplan:not([data-compact]) .mplan__track::before {
+		top: calc(var(--mplan-tile) / 2);
 		right: auto;
-		bottom: calc(var(--mp-tile) / 2);
-		left: calc(var(--mp-tile) / 2 - 1px);
+		bottom: calc(var(--mplan-tile) / 2);
+		left: calc(var(--mplan-tile) / 2 - 1px);
 		width: 2px;
 		height: auto;
 	}
 
-	.mp:not([data-compact]) .mp__beat {
-		grid-template-columns: var(--mp-tile) minmax(0, 1fr);
+	.mplan:not([data-compact]) .mplan__beat {
+		grid-template-columns: var(--mplan-tile) minmax(0, 1fr);
 		row-gap: 1px;
 		column-gap: 12px;
 		align-content: center;
@@ -357,21 +357,21 @@
 		text-align: left;
 	}
 
-	.mp:not([data-compact]) .mp__beat + .mp__beat::before {
+	.mplan:not([data-compact]) .mplan__beat + .mplan__beat::before {
 		content: none;
 	}
 
-	.mp:not([data-compact]) .mp__tile {
+	.mplan:not([data-compact]) .mplan__tile {
 		grid-row: 1 / span 2;
 		margin-bottom: 0;
 	}
 
-	.mp:not([data-compact]) .mp__name {
+	.mplan:not([data-compact]) .mplan__name {
 		align-self: end;
 		font-size: 14px;
 	}
 
-	.mp:not([data-compact]) .mp__note {
+	.mplan:not([data-compact]) .mplan__note {
 		align-self: start;
 		font-size: 12.5px;
 	}
@@ -379,29 +379,29 @@
 
 /* ---- compact: tiles and names only, for the "?" card ---- */
 
-.mp[data-compact] {
+.mplan[data-compact] {
 	gap: 10px;
 	padding: 10px 10px 0;
 }
 
-.mp[data-compact] .mp__track {
-	--mp-tile: clamp(38px, 12cqi, 50px);
+.mplan[data-compact] .mplan__track {
+	--mplan-tile: clamp(38px, 12cqi, 50px);
 	gap: 4px;
 }
 
-.mp[data-compact] .mp__beat + .mp__beat::before {
+.mplan[data-compact] .mplan__beat + .mplan__beat::before {
 	left: -7px;
 }
 
-.mp[data-compact] .mp__name {
+.mplan[data-compact] .mplan__name {
 	font-size: 12px;
 }
 
-.mp[data-compact] .mp__note {
+.mplan[data-compact] .mplan__note {
 	display: none;
 }
 
-.mp[data-compact] .mp__rule {
+.mplan[data-compact] .mplan__rule {
 	padding: 8px 10px 9px;
 	margin: 0 -10px;
 	font-size: 12px;
@@ -409,7 +409,7 @@
 
 /* ---- all eight, one under the other (the manual) ---- */
 
-.mp-all {
+.mplan-all {
 	display: grid;
 	gap: 14px;
 	margin: 18px 0 26px;

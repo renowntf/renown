@@ -9,6 +9,20 @@
 	margin: 0 auto;
 }
 
+/* The squad over the plain report (app/match/page.tsx). Its room is sized by
+ * its container and has no width of its own, so on the centred sheet column
+ * it takes the report's width instead of shrinking to its caption. */
+.rn-solo__body > .sq {
+	width: 100%;
+	max-width: 900px;
+	margin-bottom: 18px;
+}
+
+.rn-solo__body > .sq > .sq__caption {
+	color: var(--rn-cream);
+	text-shadow: 0 1px 2px rgba(20, 13, 9, 0.8);
+}
+
 .mr__stamp {
 	position: absolute;
 	right: 22px;

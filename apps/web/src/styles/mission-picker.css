@@ -2,11 +2,11 @@
  * mission board on its own dark brown wall, wide enough for five stamps in a
  * row, scrolling inside the dialog. */
 
-.pt-sheet.mp {
+.pt-sheet.mpick {
 	width: min(1120px, calc(100vw - 24px));
 }
 
-.mp .rn-paper.pt-sheet__body {
+.mpick .rn-paper.pt-sheet__body {
 	gap: 18px;
 	padding: 18px 24px 0;
 	color: var(--rn-cream);
@@ -20,7 +20,7 @@
 }
 
 /* The head sits on the wall: cream on brown, as the board's own headings. */
-.mp .pt-sheet__head {
+.mpick .pt-sheet__head {
 	position: sticky;
 	top: -18px;
 	z-index: 5;
@@ -29,27 +29,27 @@
 	background: linear-gradient(var(--rn-wall) 80%, rgba(38, 32, 28, 0));
 }
 
-.mp .pt-sheet__label {
+.mpick .pt-sheet__label {
 	color: #b9ad97;
 }
 
-.mp .pt-sheet__head h2 {
+.mpick .pt-sheet__head h2 {
 	color: var(--rn-cream);
 }
 
 /* The last row of stamps keeps a little wall under it. */
-.mp .jb {
+.mpick .jb {
 	padding-bottom: 22px;
 }
 
 /* The map's Heavy steps out past the map on the board page; in the dialog
  * that would push a sideways scrollbar, so he stands on the map's edge. */
-.mp .rn-app img.fm__robot,
-.rn-app .mp img.fm__robot {
+.mpick .rn-app img.fm__robot,
+.rn-app .mpick img.fm__robot {
 	right: 0;
 }
 
-.mp .rn-paper.pt-sheet__body {
+.mpick .rn-paper.pt-sheet__body {
 	overflow-x: hidden;
 }
 

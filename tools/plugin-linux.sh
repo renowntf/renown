@@ -177,7 +177,6 @@ compile_all() {
 		navmesh.smx $navmesh/navmesh.sp
 		trails-chroma.smx $SCRIPTING/third_party/trails-chroma/trails-chroma.sp
 		team_radar.smx $SCRIPTING/third_party/team-radar/team_radar.sp
-		AllClassReviveMarker.smx $SCRIPTING/third_party/allclassrevivemarker/AllClassReviveMarker.sp
 		tf2dropweapon.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon.sp
 		tf2dropweapon_config.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon_config.sp
 	LIST
