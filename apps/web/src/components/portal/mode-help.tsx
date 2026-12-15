@@ -34,6 +34,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { linkTarget } from "../../lib/site";
 import { FactGlyph } from "../fact-glyph";
 import { modeDocsUrl, modeHelpFacts } from "./mode-help-facts";
 import { ModePlan } from "./mode-plan";
@@ -147,14 +148,11 @@ function CardHead({
 	);
 }
 
+/** The manual is part of the site: its rules open in this tab. */
 function DocsLink({ playlist }: { playlist: PlaylistDefinition }) {
+	const href = modeDocsUrl(playlist.id);
 	return (
-		<a
-			className="mh-card__docs"
-			href={modeDocsUrl(playlist.id)}
-			rel="noopener"
-			target="_blank"
-		>
+		<a className="mh-card__docs" href={href} {...linkTarget(href)}>
 			Read the full rules
 		</a>
 	);

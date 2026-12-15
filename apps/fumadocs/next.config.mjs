@@ -41,6 +41,9 @@ const config = {
 	output: "standalone",
 	outputFileTracingRoot: join(appRoot, "../.."),
 	reactStrictMode: true,
+	// The own-link rule shared with renown.tf (game-data own-links.ts) ships
+	// as TypeScript source.
+	transpilePackages: ["@renown/game-data"],
 	turbopack: {
 		resolveAlias: Object.fromEntries(
 			Object.entries(frameworkAliases).map(([specifier, path]) => [

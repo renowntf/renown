@@ -3,6 +3,11 @@
 // a staging host; production is renown.tf.
 
 import { PLAYLISTS } from "@renown/game-data";
+import {
+	type LinkTargetProps,
+	linkTargetProps,
+	opensNewTab,
+} from "@renown/game-data/own-links";
 
 export const SITE_URL = (
 	process.env.NEXT_PUBLIC_SITE_URL ?? "https://renown.tf"
@@ -19,6 +24,20 @@ export const DOCS_URL = (
 /** An absolute address for a page of the field manual, such as "/docs/contracts". */
 export function docsUrl(path = "/docs"): string {
 	return `${DOCS_URL}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+/** The site and the manual, staging hosts included: one product. */
+export const OWN_ORIGINS: readonly string[] = [SITE_URL, DOCS_URL];
+
+/** True only for a third-party site's address (game-data own-links.ts). */
+export function leavesSite(href: string | null | undefined): boolean {
+	return opensNewTab(href, OWN_ORIGINS);
+}
+
+/** target and rel for a link: none for the site and the manual, a new tab
+ * for a third-party site. Spread onto the anchor. */
+export function linkTarget(href: string | null | undefined): LinkTargetProps {
+	return linkTargetProps(href, OWN_ORIGINS);
 }
 
 export const SITE_NAME = "Renown";

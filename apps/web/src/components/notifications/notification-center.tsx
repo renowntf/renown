@@ -14,6 +14,7 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { leavesSite } from "../../lib/site";
 import { playSound } from "../sound";
 import {
 	notificationActions,
@@ -32,7 +33,8 @@ import { safeLink } from "./notification-view";
 
 type Navigate = (path: string) => void;
 
-/** Opens a notice's link: a hash on this page, a page of the site, or a new tab. */
+/** Opens a notice's link: a hash on this page, a page of the site, the
+ * manual in this tab, or a third-party site in a new tab. */
 export function followLink(link: string | null, navigate: Navigate) {
 	const target = safeLink(link);
 	if (!target) {
@@ -40,7 +42,11 @@ export function followLink(link: string | null, navigate: Navigate) {
 	}
 	const url = new URL(target, window.location.origin);
 	if (url.origin !== window.location.origin) {
-		window.open(url.toString(), "_blank", "noopener");
+		if (leavesSite(url.toString())) {
+			window.open(url.toString(), "_blank", "noopener");
+		} else {
+			window.location.assign(url.toString());
+		}
 		return;
 	}
 	if (

@@ -8,6 +8,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { linkTarget } from "@/lib/own-links";
+
 const SITE = "https://renown.tf";
 
 /** A renown.tf asset path ("/assets/...") as a full address; anything else as given. */
@@ -33,8 +35,14 @@ function Go({
 			</Link>
 		);
 	}
+	// renown.tf stays in this tab; only a third-party site opens a new one.
 	return (
-		<a aria-label={label} className={className} href={href} rel="noopener">
+		<a
+			aria-label={label}
+			className={className}
+			href={href}
+			{...linkTarget(href)}
+		>
 			{children}
 		</a>
 	);

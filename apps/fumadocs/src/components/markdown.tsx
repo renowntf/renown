@@ -17,6 +17,8 @@ import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import { visit } from "unist-util-visit";
 
+import { SiteLink } from "@/components/site-link";
+
 const wordBoundary = /(?=\s)/;
 
 export interface Processor {
@@ -76,6 +78,8 @@ function createProcessor(): Processor {
 			return toJsxRuntime(hast, {
 				components: {
 					...defaultMdxComponents,
+					// renown.tf and the manual stay in this tab.
+					a: SiteLink,
 					img: undefined, // use JSX
 					pre: Pre,
 				},
