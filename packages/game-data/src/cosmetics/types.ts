@@ -98,7 +98,7 @@ export type CosmeticEarnRule =
 	| { type: "pass"; pass: string; level?: number }
 	| { type: "leaderboard"; scope: "season"; top: number }
 	| { type: "feat"; feat: string }
-	/** A linked GitHub account with commits in the renowntf org. */
+	/** A linked GitHub account with a merged pull request in renowntf/renown. */
 	| { type: "contributor" }
 	/** A linked Discord account boosting Renown's Discord server. */
 	| { type: "discordBooster" };

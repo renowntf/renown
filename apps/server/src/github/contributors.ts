@@ -1,17 +1,34 @@
-// Who has code in Renown: every GitHub account with a pull request merged
-// into a public, non-fork repo of the renowntf organisation, keyed by its
-// numeric GitHub id (a login can be renamed or reused). A commit pushed
-// straight to a branch does not count. Public data: a token only raises
-// GitHub's rate limit. No list is kept by hand.
+// Who has code in Renown: the author of a pull request merged into
+// renowntf/renown, keyed by the numeric GitHub id (a login can be renamed or
+// reused). A commit pushed straight to a branch does not count, and neither
+// do bots or coding agents' accounts. Each merged pull request is kept once
+// (github/merged-pulls.ts), from GitHub's signed webhook, a re-check every
+// six hours and a one-time read of the whole history. Public data: a token
+// only raises GitHub's rate limit. No list is kept by hand.
 
-export const GITHUB_ORG = "renowntf";
+export const CONTRIBUTOR_REPO = "renowntf/renown";
 const API = "https://api.github.com";
 const PAGE = 100;
-/** More pages than this per list is a runaway, not an organisation. */
-const MAX_PAGES = 20;
+/** The re-check reads the most recently updated closed pull requests. */
+export const RECHECK_PAGES = 3;
+/** The one-time read of the whole history; more is a runaway. */
+export const BACKFILL_PAGES = 50;
 const TIMEOUT_MS = 10_000;
-/** An answer is reused this long, so a burst of links asks GitHub once. */
-export const CONTRIBUTORS_KEEP_MS = 10 * 60_000;
+
+/** Coding agents that open pull requests from an account GitHub calls a
+ *  User. Lower case; `[bot]` logins and Bot accounts are left out anyway. */
+const AGENT_LOGINS = new Set([
+	"claude",
+	"codegen-sh",
+	"codex",
+	"copilot",
+	"copilot-swe-agent",
+	"cursor-agent",
+	"devin-ai-integration",
+	"google-labs-jules",
+	"openhands-agent",
+	"sweep-ai",
+]);
 
 export type GithubFetch = (url: string, init: RequestInit) => Promise<Response>;
 
@@ -20,33 +37,36 @@ export interface GithubReader {
 	token?: string;
 }
 
-/** GitHub ids (as text) and how many merged pull requests each has in the
- *  org. */
-export type Contributors = ReadonlyMap<string, number>;
+/** One pull request merged into renowntf/renown, by a person. */
+export interface MergedPull {
+	authorId: string;
+	login: string;
+	mergedAt: Date;
+	number: number;
+	repo: string;
+}
+
+function headers(reader: GithubReader): Record<string, string> {
+	return {
+		accept: "application/vnd.github+json",
+		"user-agent": "renown.tf",
+		"x-github-api-version": "2022-11-28",
+		...(reader.token ? { authorization: `Bearer ${reader.token}` } : {}),
+	};
+}
 
 async function readList(
 	reader: GithubReader,
-	path: string
+	path: string,
+	pages: number
 ): Promise<unknown[]> {
 	const rows: unknown[] = [];
-	for (let page = 1; page <= MAX_PAGES; page++) {
+	for (let page = 1; page <= pages; page++) {
 		const separator = path.includes("?") ? "&" : "?";
 		const response = await reader.fetch(
 			`${API}${path}${separator}per_page=${PAGE}&page=${page}`,
-			{
-				headers: {
-					accept: "application/vnd.github+json",
-					"user-agent": "renown.tf",
-					"x-github-api-version": "2022-11-28",
-					...(reader.token ? { authorization: `Bearer ${reader.token}` } : {}),
-				},
-				signal: AbortSignal.timeout(TIMEOUT_MS),
-			}
+			{ headers: headers(reader), signal: AbortSignal.timeout(TIMEOUT_MS) }
 		);
-		// An empty repository has no contributors list.
-		if (response.status === 204) {
-			return rows;
-		}
 		if (!response.ok) {
 			throw new Error(`GitHub answered ${response.status} for ${path}`);
 		}
@@ -68,105 +88,83 @@ function record(value: unknown): Record<string, unknown> | null {
 		: null;
 }
 
-/** Reads every author of a merged pull request in the org's public repos.
- *  Throws when GitHub does not answer, so a failed read never takes a badge
- *  away. */
-export async function readOrgContributors(
-	reader: GithubReader
-): Promise<Contributors> {
-	const repos = await readList(reader, `/orgs/${GITHUB_ORG}/repos?type=public`);
-	const counts = new Map<string, number>();
-	for (const value of repos) {
-		const repo = record(value);
-		if (
-			!repo ||
-			repo.fork === true ||
-			repo.private === true ||
-			typeof repo.name !== "string"
-		) {
-			continue;
-		}
-		const name = encodeURIComponent(repo.name);
-		// A closed pull request that was not merged has no merged_at.
-		const pulls = await readList(
-			reader,
-			`/repos/${GITHUB_ORG}/${name}/pulls?state=closed`
-		);
-		for (const pull of pulls.map(record)) {
-			if (typeof pull?.merged_at === "string") {
-				add(counts, record(pull.user), 1);
-			}
-		}
-	}
-	return counts;
+/** A person, not a bot or a coding agent: the only authors that count. */
+export function isPerson(user: unknown): user is { id: number; login: string } {
+	const found = record(user);
+	const login = found?.login;
+	return (
+		found?.type === "User" &&
+		typeof found.id === "number" &&
+		Number.isSafeInteger(found.id) &&
+		found.id > 0 &&
+		typeof login === "string" &&
+		!login.toLowerCase().endsWith("[bot]") &&
+		!AGENT_LOGINS.has(login.toLowerCase())
+	);
 }
 
-function add(
-	counts: Map<string, number>,
-	person: Record<string, unknown> | null,
-	amount: number
-): void {
-	const id = person?.id;
-	if (person?.type === "User" && typeof id === "number") {
-		const key = String(id);
-		counts.set(key, (counts.get(key) ?? 0) + amount);
+/** A merged pull request of renowntf/renown by a person, or null. */
+function mergedOf(pull: Record<string, unknown> | null): MergedPull | null {
+	const user = pull?.user;
+	const mergedAt =
+		typeof pull?.merged_at === "string" ? new Date(pull.merged_at) : null;
+	if (
+		!(pull && mergedAt) ||
+		Number.isNaN(mergedAt.getTime()) ||
+		typeof pull.number !== "number" ||
+		!Number.isSafeInteger(pull.number) ||
+		!isPerson(user)
+	) {
+		return null;
 	}
-}
-
-/** What a GitHub `pull_request` webhook says, once its signature is checked. */
-export interface MergedPull {
-	authorId: string;
-	login: string;
+	return {
+		authorId: String(user.id),
+		login: user.login,
+		mergedAt,
+		number: pull.number,
+		repo: CONTRIBUTOR_REPO,
+	};
 }
 
 /**
- * The author of a pull request merged into a public renowntf repo, from a
- * `pull_request` event's body, or null for any other event.
+ * Reads the merged pull requests of renowntf/renown, newest change first, up
+ * to `pages` pages of closed ones. Throws when GitHub does not answer, so a
+ * failed read never changes a badge.
+ */
+export async function readMergedPulls(
+	reader: GithubReader,
+	pages: number
+): Promise<MergedPull[]> {
+	const pulls = await readList(
+		reader,
+		`/repos/${CONTRIBUTOR_REPO}/pulls?state=closed&sort=updated&direction=desc`,
+		pages
+	);
+	return pulls.flatMap((pull) => mergedOf(record(pull)) ?? []);
+}
+
+/**
+ * The pull request a GitHub `pull_request` webhook says was merged into
+ * renowntf/renown by a person, or null for any other event.
  */
 export function mergedPullOf(
 	event: string | undefined,
 	body: unknown
 ): MergedPull | null {
 	const root = record(body);
-	const pull = record(root?.pull_request);
 	const repo = record(root?.repository);
-	const owner = record(repo?.owner);
-	const user = record(pull?.user);
 	if (
 		event !== "pull_request" ||
 		root?.action !== "closed" ||
-		pull?.merged !== true ||
-		repo?.private !== false ||
-		repo?.fork === true ||
-		typeof owner?.login !== "string" ||
-		owner.login.toLowerCase() !== GITHUB_ORG ||
-		user?.type !== "User" ||
-		typeof user.id !== "number" ||
-		typeof user.login !== "string"
+		typeof repo?.full_name !== "string" ||
+		repo.full_name.toLowerCase() !== CONTRIBUTOR_REPO ||
+		repo.private === true ||
+		repo.fork === true
 	) {
 		return null;
 	}
-	return { authorId: String(user.id), login: user.login };
-}
-
-let kept: { at: number; contributors: Contributors } | null = null;
-
-/** The org's contributors, read again once the kept answer is old. */
-export async function orgContributors(
-	reader: GithubReader,
-	now: number
-): Promise<Contributors> {
-	if (kept && now - kept.at < CONTRIBUTORS_KEEP_MS) {
-		return kept.contributors;
-	}
-	const contributors = await readOrgContributors(reader);
-	kept = { at: now, contributors };
-	return contributors;
-}
-
-/** Forgets the kept answer (tests). */
-export function forgetOrgContributors(): void {
-	kept = null;
+	const pull = record(root.pull_request);
+	return pull?.merged === true ? mergedOf(pull) : null;
 }
 
 /** The login of a GitHub account by its id, or null when GitHub has none. */
@@ -178,12 +176,7 @@ export async function readGithubLogin(
 		return null;
 	}
 	const response = await reader.fetch(`${API}/user/${githubId}`, {
-		headers: {
-			accept: "application/vnd.github+json",
-			"user-agent": "renown.tf",
-			"x-github-api-version": "2022-11-28",
-			...(reader.token ? { authorization: `Bearer ${reader.token}` } : {}),
-		},
+		headers: headers(reader),
 		signal: AbortSignal.timeout(TIMEOUT_MS),
 	});
 	if (response.status === 404) {

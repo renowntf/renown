@@ -2,8 +2,8 @@
 
 // The account page's Linked accounts: GitHub and Discord on an account with
 // Steam. Link starts Better Auth's link round trip, which comes back to
-// /account?linked=<provider> (lib/account-links.ts words the answer); Unlink
-// asks the API. Without Discord OAuth, Discord links through the bot's /link:
+// /account?linked=github (lib/account-links.ts words the answer); Unlink
+// asks the API. Discord links through the bot's /link and its one-time code:
 // its row offers to add the Renown app to the merc's own Discord account.
 // A row shows only when it is linked or a Link can work.
 
@@ -118,9 +118,8 @@ export function LinkedAccountsBlock({
 			<h2>Linked accounts</h2>
 			{rows.includes("github") ? (
 				<p>
-					Your GitHub name shows on your profile. A merged pull request or a
-					merged pull request in a public Renown repository earns the Contributor badge and
-					title.
+					Your GitHub name shows on your profile. A merged pull request in
+					renowntf/renown earns the Contributor badge and title.
 				</p>
 			) : null}
 			{rows.includes("discord") ? (

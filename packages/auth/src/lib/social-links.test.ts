@@ -16,25 +16,18 @@ import {
 const WEB = "http://web.test";
 const API = "http://renown.test/api/auth";
 const ENV = {
-	DISCORD_APPLICATION_ID: "100000000000000001",
-	DISCORD_CLIENT_SECRET: "example-discord-secret-0123",
 	GITHUB_CLIENT_ID: "Ov23example0000000000",
 	GITHUB_CLIENT_SECRET: "example-github-secret-0123",
 	RENOWN_WEB_URL: WEB,
 };
 
 describe("which providers can link", () => {
-	test("a provider needs both its client id and its secret", () => {
-		expect(Object.keys(linkProviders(ENV)).sort()).toEqual([
-			"discord",
-			"github",
-		]);
+	test("GitHub needs both its client id and its secret; Discord links by the bot only", () => {
+		expect(Object.keys(linkProviders(ENV))).toEqual(["github"]);
+		expect(linkableProviders(ENV)).toEqual({ discord: false, github: true });
 		expect(
 			linkableProviders({ ...ENV, GITHUB_CLIENT_SECRET: undefined })
-		).toEqual({ discord: true, github: false });
-		expect(
-			linkableProviders({ ...ENV, DISCORD_APPLICATION_ID: undefined })
-		).toEqual({ discord: false, github: true });
+		).toEqual({ discord: false, github: false });
 		expect(linkableProviders({ RENOWN_WEB_URL: WEB })).toEqual({
 			discord: false,
 			github: false,
@@ -45,9 +38,6 @@ describe("which providers can link", () => {
 		const github = linkProviders({ ...ENV, RENOWN_WEB_URL: `${WEB}/` }).github;
 		expect(github?.redirectURI).toBe(`${WEB}/api/auth/callback/github`);
 		expect(github?.disableSignUp).toBe(true);
-		expect(linkProviders(ENV).discord?.redirectURI).toBe(
-			`${WEB}/api/auth/callback/discord`
-		);
 	});
 });
 
