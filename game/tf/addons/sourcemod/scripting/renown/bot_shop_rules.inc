@@ -222,6 +222,10 @@ int KeepRenownBotBottle(int client)
         g_BotShopKept[client] = RenownBotBottleCharges(bottle);
         return bottle;
     }
+    if (!CanRenownSellBotCanteens())
+    {
+        return -1;
+    }
     bottle = GiveRenownBotBottle(client);
     int kind = g_BotShopCanteen[client];
     if (bottle == -1 || g_BotShopKept[client] <= 0 || kind == BotCanteen_None)
@@ -233,6 +237,18 @@ int KeepRenownBotBottle(int client)
         g_BotShopKept[client] = 0;
     }
     return bottle;
+}
+
+// Renown fills a bot's bottle through TF2Attributes (which Defender Bots
+// needs too). Without it, bots get no canteen from Renown and no cash is
+// held back for one.
+bool CanRenownSellBotCanteens()
+{
+#if defined _tf2attributes_included
+    return LibraryExists("tf2attributes");
+#else
+    return false;
+#endif
 }
 
 // Makes the bottle hold charges of a kind, as a purchase at the station

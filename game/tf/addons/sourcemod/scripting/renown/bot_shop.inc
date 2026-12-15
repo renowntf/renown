@@ -29,6 +29,8 @@
 //   - MVM_Upgrade for a canteen (Defender Bots topping up): Renown sells
 //     that, more of the same kind only, as TF2 does.
 //   - MvM_UpgradesDone: anything still held is given back.
+// The canteen part needs TF2Attributes (to set what the bottle holds);
+// without it only the upgrades are steered and nothing is held back.
 // Credits: a credit pack within renown_bot_cash_reach units of one of these
 // bots, in its sight, is moved onto it and picked up (MvM gives every merc
 // the credits, as when a merc picks it up).
@@ -305,7 +307,7 @@ void SteerRenownBotShop(int client, KeyValues kv)
     int slot = kv.GetNum("itemslot", -1);
     int upgrade = kv.GetNum("upgrade", -1);
     int count = kv.GetNum("count", 0);
-    if (slot == RENOWN_BOT_SHOP_ACTION_SLOT && RenownBotCanteenOfUpgrade(upgrade) != BotCanteen_None)
+    if (slot == RENOWN_BOT_SHOP_ACTION_SLOT && RenownBotCanteenOfUpgrade(upgrade) != BotCanteen_None && CanRenownSellBotCanteens())
     {
         SteerRenownBotCanteen(client, kv);
     }

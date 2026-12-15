@@ -12,8 +12,10 @@
 // visit to the station with the commands Defender Bots sends: the canteen's
 // price held back, two upgrades from its list in place of the bot's own pick,
 // two crit charges bought with it when it readies (not Recall), and the
-// canteen used and kept across a respawn. Then a credit pack 120 units away is moved onto it. It prints "botshop live:
-// PASS|FAIL <check>" lines and "botshop live: DONE failed=<n>"
+// canteen used and kept across a respawn (without TF2Attributes: that no
+// cash is held back instead). Then a credit pack 120 units away is moved
+// onto it. It prints "botshop live: PASS|FAIL <check>" lines and
+// "botshop live: DONE failed=<n>"
 // (tools/plugin-test.ts --live botshop).
 
 #if defined RENOWN_TESTS
@@ -204,10 +206,19 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
     SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 1);
     SetEntProp(client, Prop_Send, "m_nCurrency", RENOWN_BOT_SHOP_TEST_CASH);
     SendRenownBotShopLive(client, "MvM_UpgradesBegin");
-    NoteRenownBotShopLive("it carries a canteen at the station", FindRenownBotBottle(client) != -1);
+    bool canteens = CanRenownSellBotCanteens();
     int cash = RenownBotShopLiveCash(client);
-    PrintToServer("%s botshop live: at the station: cash %d, held %d, canteen %d x%d", RENOWN_TEST_TAG, cash, g_BotShopHeld[client], g_BotShopWant[client], g_BotShopWantCharges[client]);
-    NoteRenownBotShopLive("two crit charges' price is held back", g_BotShopWant[client] == BotCanteen_Crit && g_BotShopHeld[client] == 200 && cash == RENOWN_BOT_SHOP_TEST_CASH - 200);
+    PrintToServer("%s botshop live: at the station: cash %d, held %d, canteen %d x%d, TF2Attributes %d", RENOWN_TEST_TAG, cash, g_BotShopHeld[client], g_BotShopWant[client], g_BotShopWantCharges[client], canteens);
+    if (canteens)
+    {
+        NoteRenownBotShopLive("it carries a canteen at the station", FindRenownBotBottle(client) != -1);
+        NoteRenownBotShopLive("two crit charges' price is held back", g_BotShopWant[client] == BotCanteen_Crit && g_BotShopHeld[client] == 200 && cash == RENOWN_BOT_SHOP_TEST_CASH - 200);
+    }
+    else
+    {
+        PrintToServer("%s botshop live: TF2Attributes is not loaded: the canteen checks are left out", RENOWN_TEST_TAG);
+        NoteRenownBotShopLive("without TF2Attributes no cash is held back", g_BotShopHeld[client] == 0 && cash == RENOWN_BOT_SHOP_TEST_CASH);
+    }
 
     // Defender Bots' own pick, which the steering replaces.
     int own = FindRenownBotShopUpgrade("maxammo primary increased", false, 0);
@@ -216,6 +227,15 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
     int second = BuyRenownBotShopLive(client, own);
     NoteRenownBotShopLive("its second is another from its list", second != -1 && second != first && second != own);
 
+    if (!canteens)
+    {
+        SendRenownBotShopLive(client, "MvM_UpgradesDone");
+        SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
+        g_RenownBotShopLiveCharges = -1;
+        TF2_RespawnPlayer(client);
+        CreateTimer(0.5, Timer_RenownBotShopLiveRespawned, 0, TIMER_FLAG_NO_MAPCHANGE);
+        return Plugin_Stop;
+    }
     // Readying: the held 200 buys two crit charges.
     cash = RenownBotShopLiveCash(client);
     FakeClientCommand(client, "tournament_player_readystate 1");
@@ -257,7 +277,10 @@ public Action Timer_RenownBotShopLiveRespawned(Handle timer)
     }
     int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
     PrintToServer("%s botshop live: after a respawn: canteen %d, %d charges", RENOWN_TEST_TAG, FindRenownBotBottle(client), charges);
-    NoteRenownBotShopLive("its canteen charges last a respawn", charges > 0 && charges == g_RenownBotShopLiveCharges && ReadRenownBotBottle(client, FindRenownBotBottle(client)) == BotCanteen_Crit);
+    if (g_RenownBotShopLiveCharges != -1)
+    {
+        NoteRenownBotShopLive("its canteen charges last a respawn", charges > 0 && charges == g_RenownBotShopLiveCharges && ReadRenownBotBottle(client, FindRenownBotBottle(client)) == BotCanteen_Crit);
+    }
     DropRenownBotShopLivePack(client);
     return Plugin_Stop;
 }
