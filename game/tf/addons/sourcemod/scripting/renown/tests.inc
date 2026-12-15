@@ -119,6 +119,8 @@ void InitRenownTests()
     InitRenownQueueReadyTests();
     // The live radar's objective on a real map (radar_live_tests.inc).
     InitRenownRadarLiveTests();
+    // A stand-in Defender Bot at the station (bot_shop_tests.inc).
+    InitRenownBotShopLiveTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change
@@ -297,6 +299,9 @@ void RunRenownTests()
     // Defined in radar_tests.inc.
     RunRenownTestSuite("live radar rules", RenownTest_RadarRules);
     RunRenownTestSuite("live radar objective rules", RenownTest_RadarObjectiveRules);
+    // Defined in bot_shop_tests.inc.
+    RunRenownTestSuite("bot shop rules", RenownTest_BotShopRules);
+    RunRenownTestSuite("bot shop reads the station's upgrades", RenownTest_BotShopUpgrades);
     // Defined in levels.inc.
     RunRenownTestSuite("levels and season overtime", RenownTest_Levels);
     RunRenownTestSuite("season name", RenownTest_SeasonName);

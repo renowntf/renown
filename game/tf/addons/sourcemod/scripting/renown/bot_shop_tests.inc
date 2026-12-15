@@ -1,0 +1,298 @@
+#if defined _RENOWN_BOT_SHOP_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_BOT_SHOP_TESTS_INCLUDED
+
+// Bot shopping (bot_shop.inc): unit tests, and sm_renown_test_botshop, the
+// check on a real MvM map (RENOWN_TESTS builds only). Included from
+// bot_shop.inc.
+//
+// sm_renown_test_botshop spawns a stand-in Soldier, the one stand-in merc
+// that shops as a Defender Bot, gives it 2000 credits and walks it through a
+// visit to the station with the commands Defender Bots sends: the canteen's
+// price held back, two upgrades from its list in place of the bot's own pick,
+// the cash back when it readies, and a crit canteen in place of Recall. Then
+// a credit pack 120 units away is picked up. It prints "botshop live:
+// PASS|FAIL <check>" lines and "botshop live: DONE failed=<n>"
+// (tools/plugin-test.ts --live botshop).
+
+#if defined RENOWN_TESTS
+
+#define RENOWN_BOT_SHOP_TEST_SHOPPER "Renown Test Merc Shopper"
+#define RENOWN_BOT_SHOP_TEST_CASH 2000
+#define RENOWN_BOT_SHOP_TEST_AWAY 120.0
+
+int g_RenownBotShopLiveFailed;
+int g_RenownBotShopLiveShopper;
+int g_RenownBotShopLivePack = INVALID_ENT_REFERENCE;
+int g_RenownBotShopLiveCash;
+
+bool IsRenownBotShopTestShopper(int client)
+{
+    char name[MAX_NAME_LENGTH];
+    GetClientName(client, name, sizeof(name));
+    return StrEqual(name, RENOWN_BOT_SHOP_TEST_SHOPPER);
+}
+
+public void RenownTest_BotShopRules()
+{
+    int costs[BotCanteen_Count], held[BotCanteen_Count];
+    costs[BotCanteen_Crit] = 100;
+    costs[BotCanteen_Uber] = 75;
+    costs[BotCanteen_Ammo] = 25;
+    costs[BotCanteen_Build] = 50;
+    costs[BotCanteen_Recall] = 10;
+    AssertEq("a Soldier carries crits", ChooseRenownBotCanteen(TFClass_Soldier, held, costs, 1000), BotCanteen_Crit);
+    AssertEq("a Medic carries uber", ChooseRenownBotCanteen(TFClass_Medic, held, costs, 1000), BotCanteen_Uber);
+    AssertEq("an Engineer carries building upgrades", ChooseRenownBotCanteen(TFClass_Engineer, held, costs, 1000), BotCanteen_Build);
+    AssertEq("80 credits buy uber, not crits", ChooseRenownBotCanteen(TFClass_Soldier, held, costs, 80), BotCanteen_Uber);
+    AssertEq("5 credits buy no canteen", ChooseRenownBotCanteen(TFClass_Soldier, held, costs, 5), BotCanteen_None);
+    AssertEq("no class, no canteen", ChooseRenownBotCanteen(TFClass_Unknown, held, costs, 1000), BotCanteen_None);
+    held[BotCanteen_Crit] = 1;
+    AssertEq("a teammate on crits: uber, for a mix", ChooseRenownBotCanteen(TFClass_Soldier, held, costs, 1000), BotCanteen_Uber);
+    held[BotCanteen_Uber] = 2;
+    AssertEq("fewer on crits than uber: crits", ChooseRenownBotCanteen(TFClass_Soldier, held, costs, 1000), BotCanteen_Crit);
+    held[BotCanteen_Crit] = 0;
+    held[BotCanteen_Uber] = 0;
+    bool recall;
+    for (int class = 1; class <= 9; class++)
+    {
+        recall = recall || ChooseRenownBotCanteen(view_as<TFClassType>(class), held, costs, 1000) == BotCanteen_Recall;
+    }
+    AssertFalse("no class picks Recall", recall);
+
+    AssertEq("one charge for a canteen's worth", RenownBotCanteenCharges(100, 100), 1);
+    AssertEq("two charges for sixteen canteens' worth", RenownBotCanteenCharges(1600, 100), 2);
+    AssertEq("never more than three", RenownBotCanteenCharges(9000, 100), 3);
+    AssertEq("none short of one", RenownBotCanteenCharges(99, 100), 0);
+    AssertEq("none without a price", RenownBotCanteenCharges(1000, 0), 0);
+
+    float bot[3] = { 0.0, 0.0, 0.0 };
+    float near[3] = { 150.0, 0.0, 0.0 };
+    float far[3] = { 250.0, 0.0, 0.0 };
+    float above[3] = { 0.0, 0.0, 120.0 };
+    float step[3] = { 100.0, 100.0, 50.0 };
+    AssertTrue("credits 150 units away are in reach", RenownBotCashInReach(bot, near, 200.0));
+    AssertFalse("credits 250 units away are not", RenownBotCashInReach(bot, far, 200.0));
+    AssertFalse("credits a floor up are not", RenownBotCashInReach(bot, above, 200.0));
+    AssertTrue("credits up a step are", RenownBotCashInReach(bot, step, 200.0));
+    AssertFalse("reach 0 is off", RenownBotCashInReach(bot, near, 0.0));
+
+    int slot;
+    char attribute[RENOWN_BOT_SHOP_ATTRIBUTE];
+    AssertTrue("a player upgrade reads", ReadRenownBotShopPlanEntry("-1 health regen", slot, attribute, sizeof(attribute)));
+    AssertEq("its slot is -1", slot, -1);
+    AssertTrue("its attribute has spaces", StrEqual(attribute, "health regen"));
+    AssertFalse("an entry without a slot does not", ReadRenownBotShopPlanEntry("damage", slot, attribute, sizeof(attribute)));
+}
+
+// The real upgrades file of the test server.
+public void RenownTest_BotShopUpgrades()
+{
+    AssertTrue("TF2's upgrades file reads, from its VPK", LoadRenownBotShopUpgrades("scripts/items/mvm_upgrades.txt") >= 60);
+    int crit = FindRenownBotCanteenUpgrade(BotCanteen_Crit);
+    AssertEq("crits are the 15th upgrade, as TF2 numbers them", crit, 14);
+    int recall = FindRenownBotCanteenUpgrade(BotCanteen_Recall);
+    AssertTrue("Recall costs 10", recall != -1 && g_BotShopCost[recall] == 10);
+    AssertEq("Recall reads as Recall", RenownBotCanteenOfUpgrade(recall), BotCanteen_Recall);
+    AssertEq("damage bonus is no canteen", RenownBotCanteenOfUpgrade(FindRenownBotShopUpgrade("damage bonus", false, 0)), BotCanteen_None);
+    AssertTrue("health regen is a player upgrade", FindRenownBotShopUpgrade("health regen", true, 0) != -1);
+    AssertEq("damage bonus is not", FindRenownBotShopUpgrade("damage bonus", true, 0), -1);
+    AssertTrue("damage bonus comes twice", FindRenownBotShopUpgrade("damage bonus", false, 1) != -1);
+    for (int kind = BotCanteen_Crit; kind < BotCanteen_Count; kind++)
+    {
+        AssertTrue(g_RenownBotCanteenAttributes[kind], FindRenownBotCanteenUpgrade(kind) != -1);
+    }
+    for (int class = 1; class <= 9; class++)
+    {
+        char entries[RENOWN_BOT_SHOP_PLAN_SIZE][RENOWN_BOT_SHOP_ATTRIBUTE + 8];
+        int count = SplitRenownBotShopPlan(view_as<TFClassType>(class), entries);
+        AssertTrue("every class has a plan", count >= 5);
+        for (int entry = 0; entry < count; entry++)
+        {
+            int slot;
+            char attribute[RENOWN_BOT_SHOP_ATTRIBUTE], text[128];
+            bool read = ReadRenownBotShopPlanEntry(entries[entry], slot, attribute, sizeof(attribute));
+            Format(text, sizeof(text), "class %d plan: %s is a station upgrade", class, entries[entry]);
+            AssertTrue(text, read && FindRenownBotShopUpgrade(attribute, slot == -1, 0) != -1);
+        }
+    }
+    // Read again as the server needs it.
+    g_BotShopUpgradeCount = 0;
+}
+
+// ------------------------------------------------------------ live check
+
+void InitRenownBotShopLiveTests()
+{
+    RegServerCmd("sm_renown_test_botshop", Command_RenownTestBotShop, "Test build: walk a stand-in Defender Bot through the upgrade station and a credit pickup");
+}
+
+void NoteRenownBotShopLive(const char[] check, bool passed)
+{
+    PrintToServer("%s botshop live: %s %s", RENOWN_TEST_TAG, passed ? "PASS" : "FAIL", check);
+    if (!passed)
+    {
+        g_RenownBotShopLiveFailed++;
+    }
+}
+
+void SendRenownBotShopLive(int client, const char[] command)
+{
+    KeyValues kv = new KeyValues(command);
+    FakeClientCommandKeyValues(client, kv);
+    delete kv;
+}
+
+void SendRenownBotShopLiveUpgrade(int client, int slot, int upgrade, int count)
+{
+    KeyValues kv = new KeyValues("MVM_Upgrade");
+    kv.JumpToKey("upgrade", true);
+    kv.SetNum("itemslot", slot);
+    kv.SetNum("upgrade", upgrade);
+    kv.SetNum("count", count);
+    kv.Rewind();
+    FakeClientCommandKeyValues(client, kv);
+    delete kv;
+}
+
+int RenownBotShopLiveCash(int client)
+{
+    return GetEntProp(client, Prop_Send, "m_nCurrency");
+}
+
+public Action Command_RenownTestBotShop(int args)
+{
+    g_RenownBotShopLiveFailed = 0;
+    g_RenownBotShopLiveShopper = 0;
+    int client = CreateFakeClient(RENOWN_BOT_SHOP_TEST_SHOPPER);
+    if (client > 0)
+    {
+        ChangeClientTeam(client, RenownMercTeam());
+        TF2_SetPlayerClass(client, TFClass_Soldier, false, true);
+        TF2_RespawnPlayer(client);
+        g_RenownBotShopLiveShopper = GetClientUserId(client);
+    }
+    CreateTimer(1.0, Timer_RenownBotShopLiveStation, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Handled;
+}
+
+public Action Timer_RenownBotShopLiveStation(Handle timer)
+{
+    int client = GetClientOfUserId(g_RenownBotShopLiveShopper);
+    bool ready = client > 0 && IsPlayerAlive(client) && TF2_GetPlayerClass(client) == TFClass_Soldier;
+    NoteRenownBotShopLive("a stand-in Soldier spawned", ready);
+    if (!ready)
+    {
+        FinishRenownBotShopLive();
+        return Plugin_Stop;
+    }
+    NoteRenownBotShopLive("it shops as a Defender Bot", IsRenownShopBot(client));
+    int bottle = FindRenownBotBottle(client);
+    NoteRenownBotShopLive("it carries a canteen", bottle != -1);
+    NoteRenownBotShopLive("the station's upgrades are read", EnsureRenownBotShopUpgrades());
+    PrintToServer("%s botshop live: %d upgrades from %s", RENOWN_TEST_TAG, g_BotShopUpgradeCount, g_BotShopUpgradesFile);
+
+    SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 1);
+    SetEntProp(client, Prop_Send, "m_nCurrency", RENOWN_BOT_SHOP_TEST_CASH);
+    SendRenownBotShopLive(client, "MvM_UpgradesBegin");
+    int cash = RenownBotShopLiveCash(client);
+    PrintToServer("%s botshop live: at the station: cash %d, held %d, canteen %d x%d", RENOWN_TEST_TAG, cash, g_BotShopHeld[client], g_BotShopWant[client], g_BotShopWantCharges[client]);
+    NoteRenownBotShopLive("two crit charges' price is held back", g_BotShopWant[client] == BotCanteen_Crit && g_BotShopHeld[client] == 200 && cash == RENOWN_BOT_SHOP_TEST_CASH - 200);
+
+    // Defender Bots' own pick, which the steering replaces.
+    int own = FindRenownBotShopUpgrade("maxammo primary increased", false, 0);
+    int first = BuyRenownBotShopLive(client, own);
+    NoteRenownBotShopLive("its first upgrade is the first on its list (damage bonus)", first != -1 && first == FindRenownBotShopUpgrade("damage bonus", false, 0));
+    int second = BuyRenownBotShopLive(client, own);
+    NoteRenownBotShopLive("its second is another from its list", second != -1 && second != first && second != own);
+
+    cash = RenownBotShopLiveCash(client);
+    FakeClientCommand(client, "tournament_player_readystate 1");
+    NoteRenownBotShopLive("readying gives the held cash back", RenownBotShopLiveCash(client) == cash + 200 && g_BotShopHeld[client] == 0);
+    FakeClientCommand(client, "tournament_player_readystate 0");
+
+    cash = RenownBotShopLiveCash(client);
+    SendRenownBotShopLiveUpgrade(client, RENOWN_BOT_SHOP_ACTION_SLOT, FindRenownBotCanteenUpgrade(BotCanteen_Recall), RENOWN_BOT_SHOP_MAX_CHARGES);
+    int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
+    PrintToServer("%s botshop live: canteen bought: %d charges for %d credits", RENOWN_TEST_TAG, charges, cash - RenownBotShopLiveCash(client));
+    NoteRenownBotShopLive("its canteen is two crit charges, not Recall", charges == 2 && cash - RenownBotShopLiveCash(client) == 200 && g_BotShopCanteen[client] == BotCanteen_Crit);
+    SendRenownBotShopLive(client, "MvM_UpgradesDone");
+    SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
+    NoteRenownBotShopLive("nothing is left held", g_BotShopHeld[client] == 0);
+
+    DropRenownBotShopLivePack(client);
+    return Plugin_Stop;
+}
+
+// One MVM_Upgrade as Defender Bots sends it. The upgrade bought, or -1.
+int BuyRenownBotShopLive(int client, int own)
+{
+    int cash = RenownBotShopLiveCash(client);
+    SendRenownBotShopLiveUpgrade(client, 0, own, 1);
+    int bought = g_BotShopLastBought[client];
+    int spent = cash - RenownBotShopLiveCash(client);
+    PrintToServer("%s botshop live: bought upgrade %d (%s) for %d", RENOWN_TEST_TAG, bought, bought != -1 ? g_BotShopAttribute[bought] : "none", spent);
+    return bought != -1 && spent == g_BotShopCost[bought] ? bought : -1;
+}
+
+// A credit pack out of its touch, in sight on its floor.
+void DropRenownBotShopLivePack(int client)
+{
+    float origin[3], eye[3], spot[3];
+    GetClientAbsOrigin(client, origin);
+    GetClientEyePosition(client, eye);
+    float ways[4][2] = { { 1.0, 0.0 }, { -1.0, 0.0 }, { 0.0, 1.0 }, { 0.0, -1.0 } };
+    bool found;
+    for (int way = 0; way < 4 && !found; way++)
+    {
+        spot = origin;
+        spot[0] += ways[way][0] * RENOWN_BOT_SHOP_TEST_AWAY;
+        spot[1] += ways[way][1] * RENOWN_BOT_SHOP_TEST_AWAY;
+        spot[2] += 16.0;
+        TR_TraceRay(eye, spot, MASK_PLAYERSOLID, RayType_EndPoint);
+        found = !TR_DidHit();
+    }
+    NoteRenownBotShopLive("open floor 120 units away", found);
+    int pack = found ? CreateEntityByName("item_currencypack_small") : -1;
+    if (pack != -1)
+    {
+        TeleportEntity(pack, spot, NULL_VECTOR, NULL_VECTOR);
+        DispatchSpawn(pack);
+        g_RenownBotShopLivePack = EntIndexToEntRef(pack);
+    }
+    NoteRenownBotShopLive("a credit pack dropped", pack != -1);
+    g_RenownBotShopLiveCash = RenownBotShopLiveCash(client);
+    CreateTimer(1.0, Timer_RenownBotShopLiveCash, 0, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+public Action Timer_RenownBotShopLiveCash(Handle timer)
+{
+    int client = GetClientOfUserId(g_RenownBotShopLiveShopper);
+    bool gone = g_RenownBotShopLivePack != INVALID_ENT_REFERENCE && EntRefToEntIndex(g_RenownBotShopLivePack) == INVALID_ENT_REFERENCE;
+    NoteRenownBotShopLive("it picked up the credit pack 120 units away", gone);
+    if (client > 0)
+    {
+        PrintToServer("%s botshop live: cash %d after the pack (was %d)", RENOWN_TEST_TAG, RenownBotShopLiveCash(client), g_RenownBotShopLiveCash);
+    }
+    FinishRenownBotShopLive();
+    return Plugin_Stop;
+}
+
+void FinishRenownBotShopLive()
+{
+    int pack = g_RenownBotShopLivePack != INVALID_ENT_REFERENCE ? EntRefToEntIndex(g_RenownBotShopLivePack) : INVALID_ENT_REFERENCE;
+    if (pack != INVALID_ENT_REFERENCE)
+    {
+        RemoveEntity(pack);
+    }
+    g_RenownBotShopLivePack = INVALID_ENT_REFERENCE;
+    int client = GetClientOfUserId(g_RenownBotShopLiveShopper);
+    if (client > 0)
+    {
+        KickClient(client, "Renown test done");
+    }
+    PrintToServer("%s botshop live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownBotShopLiveFailed);
+}
+
+#endif

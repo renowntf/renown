@@ -337,6 +337,8 @@ public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponname
 // An upgrade station's purchase: the cash it took is what the upgrades cost.
 public Action OnClientCommandKeyValues(int client, KeyValues kv)
 {
+    // Defender Bots' shopping, steered (bot_shop.inc).
+    SteerRenownBotShop(client, kv);
     char command[32];
     kv.GetSectionName(command, sizeof(command));
     g_MvmCashBeforeUpgrade[client] = StrEqual(command, "MVM_Upgrade", false) && IsRenownPlayer(client) ? GetEntProp(client, Prop_Send, "m_nCurrency") : -1;
@@ -345,6 +347,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 
 public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
 {
+    NoteRenownBotShopResult(client);
     int before = g_MvmCashBeforeUpgrade[client];
     g_MvmCashBeforeUpgrade[client] = -1;
     if (before < 0 || !IsClientInGame(client))
@@ -385,3 +388,5 @@ int CountRenownMvmUpgrades(KeyValues kv)
 }
 
 #include "renown/mvm_stats_store.inc"
+
+#include "renown/bot_shop.inc"

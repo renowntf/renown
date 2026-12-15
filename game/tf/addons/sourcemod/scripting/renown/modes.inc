@@ -10,6 +10,9 @@ void CreateRenownModeConVars()
     g_CvarPublicMotdUrl = CreateConVar("renown_motd_url", "https://renown.tf", "Renown portal URL opened by MOTD commands");
     g_CvarSyncUrl = CreateConVar("renown_sync_url", "https://api.renown.tf/api/renown/server-sync", "Backend endpoint for SQLite snapshots");
     g_CvarSyncToken = CreateConVar("renown_sync_token", "", "Bearer token shared with the Renown backend", FCVAR_PROTECTED);
+    // Defender Bots' shopping (bot_shop.inc). Before squad fill, whose
+    // listener can block a bot's ready: the cash it held comes back first.
+    InitRenownBotShop();
     // Its convar and listeners, once at plugin start (squad_fill.inc).
     InitRenownSquadFill();
     g_CvarServerId = CreateConVar("renown_server_id", "teufort-01", "Safe server identifier used in sync payloads");

@@ -353,6 +353,17 @@ particle.
 
 A downed player watches as a normal TF2 spectator until the grave revive.
 
+## Defender Bots shop
+
+The Defender Bots on the mercs' side (the squad fill, `third_party/defenderbots`) pick up credits and shop at the upgrade station by themselves, but at random: they spent everything on upgrades and bought a canteen last with what was left, which was only ever enough for Recall. Renown steers it through the commands the bots send, without changing their plugin (`renown/bot_shop.inc`, `renown_bot_shop`, on by default):
+
+- At the station, the price of a canteen that suits the class is held back from the bot's cash: crits or uber for Soldier, Demoman, Heavy and Pyro, uber for Medic and Spy, uber or crits for Scout, crits or ammo for Sniper, building upgrades or ammo for Engineer. A class with two takes the one the fewest teammate bots carry, so the team gets a mix. One charge, a second from 1600 credits on crits, a third from 2400. A bottle that still has charges gets more of the same.
+- Each upgrade the bot buys becomes the next one it can afford on its class's list (`g_RenownBotShopPlans`), in turn, so the cash is spread: damage, clip and reload first, then health regen and resistances. One TF2 turns down (at its cap, or for a weapon the bot does not carry) is skipped for the rest of the visit.
+- When it readies, the held cash is back, and its canteen purchase becomes the class's canteen.
+- A credit pack within `renown_bot_cash_reach` units (200) of a bot, on its floor and in its sight, is moved onto it and picked up, as a merc walking over it would.
+
+Prices and the station's numbering come from the upgrades file TF2 uses (the map's own, else `scripts/items/mvm_upgrades.txt`). The test build's `sm_renown_test_botshop` (`bun run test:plugin -- --live botshop`) walks a stand-in Soldier through a visit and a pickup on mvm_decoy.
+
 ## Shared combat rules
 
 - Charged robots roll in Expeditions only. Missions, Blitz and Elite Ops are timed and ranked, so every robot there is the one the mission's popfile made, and a clear time never depends on a lucky or unlucky roll.
