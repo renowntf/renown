@@ -24,6 +24,7 @@
 //
 // With no playlist, or no next map it can load, the hold ends with a change
 // to SourceMod's next map once the end screens are closed.
+// Included from run_outcome.inc.
 
 // How often the hold looks whether the playlist is moving on.
 #define RENOWN_MISSION_END_CHECK 1.0

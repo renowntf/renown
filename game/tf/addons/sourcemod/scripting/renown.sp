@@ -78,7 +78,6 @@
 #include "renown/objective_clock.inc"
 #include "renown/run_objective.inc"
 #include "renown/run_outcome.inc"
-#include "renown/mission_end.inc"
 #include "renown/raid.inc"
 #include "renown/last_robots.inc"
 #include "renown/robots.inc"

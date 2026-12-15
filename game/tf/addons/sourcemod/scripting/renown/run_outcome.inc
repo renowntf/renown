@@ -114,3 +114,6 @@ void OnRenownObjectiveRunEnded()
     }
     OnRenownPlaylistRunEnded();
 }
+
+// One mission that ends: Raid, Escort and Expedition.
+#include "renown/mission_end.inc"
