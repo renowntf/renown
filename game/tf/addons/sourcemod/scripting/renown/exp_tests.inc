@@ -91,6 +91,17 @@ public void RenownTest_ExpeditionRules()
     AssertEq("stars: 5 waves, 1", RenownExpeditionStars(5), 1);
     AssertEq("stars: 15 waves, 2", RenownExpeditionStars(15), 2);
     AssertEq("stars: 200 waves, 5", RenownExpeditionStars(200), 5);
+    char defaults[128];
+    g_CvarRandomSpawns.GetDefault(defaults, sizeof(defaults));
+    AssertTrue("random spawns: a plain Expedition", RenownRandomSpawnsOn(true, RenownObjective_None, defaults));
+    AssertTrue("random spawns: Raid", RenownRandomSpawnsOn(true, RenownObjective_Raid, defaults));
+    AssertTrue("random spawns: Escort", RenownRandomSpawnsOn(true, RenownObjective_Escort, defaults));
+    AssertTrue("random spawns: Gauntlet", RenownRandomSpawnsOn(true, RenownObjective_Gauntlet, defaults));
+    AssertTrue("random spawns: never in a Mission", !RenownRandomSpawnsOn(false, RenownObjective_None, defaults));
+    AssertTrue("random spawns: never in an Invasion", !RenownRandomSpawnsOn(true, RenownObjective_Invasion, defaults));
+    AssertTrue("random spawns: Raid off when not listed", !RenownRandomSpawnsOn(true, RenownObjective_Raid, "expeditions, escort"));
+    AssertTrue("random spawns: commas and any case", RenownRandomSpawnsOn(true, RenownObjective_Escort, "expeditions,ESCORT"));
+    AssertTrue("random spawns: an empty list moves none", !RenownRandomSpawnsOn(true, RenownObjective_None, ""));
     char runId[64];
     FormatRenownSessionRunId(runId, sizeof(runId), "mvm_bigrock", 1764547200);
     AssertStrEq("session run id: map and start", runId, "mvm_bigrock-s1764547200");

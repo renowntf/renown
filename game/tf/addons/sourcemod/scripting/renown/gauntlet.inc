@@ -9,9 +9,10 @@
 // of combat) as playlist mode "expedition" with objective "gauntlet", and
 // differs from an Expedition in this:
 //
-//   - It is a squad's run: the mercs on RED when its first wave starts are
-//     the run (at most six). Anyone who joins later spectates until it ends;
-//     a merc who leaves forfeits their run, with their XP so far paid.
+//   - It is a squad's run: the mercs on RED when its first wave starts begin
+//     it, and anyone who joins later joins the squad while it has room (at
+//     most six); the mercs ready wave 1 with F4, there is no auto ready. A
+//     merc who leaves forfeits their run, with their XP so far paid.
 //   - No extraction Teleporter, no haul, no Courier escort.
 //   - Threat rises by one with every cleared wave and never falls.
 //   - No respawns during a wave: only a grave revive brings a merc back. The

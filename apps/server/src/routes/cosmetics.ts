@@ -25,6 +25,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { readSummaries } from "../steam-friends";
 import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
@@ -38,8 +39,8 @@ import { requireOwnSite } from "./queue";
 //   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles
 //   POST /api/renown/cosmetics/buy    { itemId }          bars only, never earned items
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
-//   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, weapons }
-//   GET  /api/renown/cosmetics/players?ids=a,b  { players: { [steamId]: equipped } }
+//   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, picture, weapons }
+//   GET  /api/renown/cosmetics/players?ids=a,b  { pictures: { [steamId]: url }, players: { [steamId]: equipped } }
 //
 // A look is only items the merc owns (or free ones). `inGame` is what the
 // game server puts on the merc (cosmetics-in-game.ts, plugin equip.inc) and
@@ -60,6 +61,25 @@ const SITE_ONLY = "The Locker takes changes from Renown only";
 const STEAM_ID = /^\d{17}$/;
 /** Ids one players request answers; the site asks for up to 100. */
 const PLAYERS_MAX = 100;
+
+/**
+ * The public Steam pictures of these mercs (Steam's cached summaries), so
+ * boards, run reports and merc pages show a face. A Steam that cannot be
+ * asked leaves them out: the cards fall back to the class emblem.
+ */
+const steamPictures = (steamIds: readonly string[], now: number) =>
+	Effect.tryPromise(() => readSummaries(steamIds, now)).pipe(
+		Effect.map((summaries) => {
+			const pictures: Record<string, string> = {};
+			for (const [steamId, summary] of summaries) {
+				if (summary.image) {
+					pictures[steamId] = summary.image;
+				}
+			}
+			return pictures;
+		}),
+		Effect.orElseSucceed((): Record<string, string> => ({}))
+	);
 
 const buySchema = z.object({ itemId: z.string().min(1).max(200) });
 const equipSchema = z.object({
@@ -198,10 +218,15 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 					.run((db) => readWallet(db, steamId))
 					.pipe(orUnavailable(UNAVAILABLE));
 				const equipped = lookOf(wallet);
+				const pictures = yield* steamPictures(
+					[steamId],
+					yield* Clock.currentTimeMillis
+				);
 				return c.json(
 					{
 						equipped,
 						inGame: inGameItems(equipped),
+						picture: pictures[steamId] ?? null,
 						steamId,
 						weapons: inGameWeapons(equipped, ownedOf(wallet)),
 					},
@@ -228,7 +253,11 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 				const players = yield* database
 					.run((db) => readLooks(db, ids))
 					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json({ players }, 200, PUBLIC);
+				const pictures = yield* steamPictures(
+					ids,
+					yield* Clock.currentTimeMillis
+				);
+				return c.json({ pictures, players }, 200, PUBLIC);
 			})
 		)
 	);

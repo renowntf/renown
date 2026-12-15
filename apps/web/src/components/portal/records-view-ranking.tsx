@@ -102,6 +102,7 @@ function RankingPodium({
 	rows: readonly TimerRankingRow[];
 }) {
 	const places: PodiumPlace[] = rows.map((row) => ({
+		avatarUrl: lookFor?.(row).avatarUrl ?? null,
 		classId: row.classId ?? undefined,
 		detail: `${row.records > 0 ? `${formatNumber(row.records)} record${row.records === 1 ? "" : "s"} · ` : ""}${formatNumber(row.runs)} board${row.runs === 1 ? "" : "s"}`,
 		href: recordsHref({ kind: "player", steamId: row.steamId }),

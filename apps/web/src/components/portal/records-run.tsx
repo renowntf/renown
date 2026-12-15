@@ -20,6 +20,7 @@ import {
 	lookOf,
 	useCosmeticCatalog,
 	usePlayerLooks,
+	usePlayerPictures,
 } from "../cosmetics/use-cosmetics";
 import { ShareBar } from "../share-bar";
 import {
@@ -196,12 +197,13 @@ export function RecordsRun({
 		track: null,
 		view: "missions",
 	});
-	// One batched request for the whole squad's looks.
-	const looks = usePlayerLooks(
+	// One batched request for the whole squad's looks and Steam pictures.
+	const squadIds =
 		answer.status === "ready"
 			? answer.data.squad.map((member) => member.steamId)
-			: []
-	);
+			: [];
+	const looks = usePlayerLooks(squadIds);
+	const pictures = usePlayerPictures(squadIds);
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : [];
 
@@ -332,6 +334,7 @@ export function RecordsRun({
 											<ProfileCard
 												look={lookOf(
 													{
+														avatarUrl: pictures.get(member.steamId) ?? null,
 														displayName: member.displayName,
 														steamId: member.steamId,
 													},
