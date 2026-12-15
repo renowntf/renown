@@ -62,6 +62,7 @@ export function lobbyPlaylist(
 		fleet: fleet.state,
 		openSlots: seated ? plan.openSlots - plan.seats.size : plan.openSlots,
 		playlistId,
+		pool: plan.pool,
 		queued: seated ? plan.unseated.length : plan.waiting.length,
 		servers: plan.servers,
 	};

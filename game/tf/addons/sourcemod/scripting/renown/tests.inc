@@ -242,6 +242,8 @@ void RunRenownTests()
     // Defined in motd.inc.
     RunRenownTestSuite("MOTD sign-in", RenownTest_MotdSignIn);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
+    // Defined in server_pool.inc: Attack on Teufort in the pool.
+    RunRenownTestSuite("server pool", RenownTest_ServerPool);
     // Defined in spells.inc and spellshop.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell equip", RenownTest_SpellEquip);

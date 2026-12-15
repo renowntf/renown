@@ -360,7 +360,7 @@ describe("who a marker is", () => {
 					maxHealth: 5000,
 					x: 0,
 					y: 0,
-					yaw: 0,
+					yaw: 90,
 				},
 			],
 			tanks: [{ health: 0.62, id: "77", x: 0, y: 0 }],
@@ -399,6 +399,9 @@ describe("who a marker is", () => {
 		expect(html).toContain('class="lv-pin is-blu');
 		expect(html).toContain('aria-label="Ana, 98 of 150 health"');
 		expect(html).toContain('aria-label="Giant Heavy, 3180 of 5000 health"');
+		// A robot shows which way it faces, as a merc does.
+		expect(html.match(/class="lv-bot__aim"/g)?.length).toBe(1);
+		expect(html).toMatch(/data-testid="radar-robot"[^>]*--lv-yaw:-90deg/);
 	});
 
 	test("a card says what the game server said, and no more", () => {

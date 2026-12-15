@@ -197,7 +197,15 @@ export function serverPlaylistId(server: ActivityServer): PlaylistId | null {
 	if (isPlaylistId(type)) {
 		return type;
 	}
-	if (type === "aot" || server.mode === "aot") {
+	// AOT, or a server off the pool on a map that is not MvM (every MvM map
+	// is mvm_*): the AOT server of an older API reads as Missions otherwise,
+	// and Play would send a Missions player to 2fort.
+	const map = server.mapId;
+	if (
+		type === "aot" ||
+		server.mode === "aot" ||
+		(map && map !== "unknown" && !map.startsWith("mvm_"))
+	) {
 		return null;
 	}
 	return server.mode === "expedition" ? "expeditions" : "missions";

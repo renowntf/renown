@@ -59,7 +59,34 @@ function Pulse() {
 	return <i aria-hidden="true" className="pl-pulse" />;
 }
 
+/** Another playlist with room, offered while the player waits here. */
+export interface PlaylistAlternative {
+	label: string;
+	onSelect: () => void;
+}
+
+function AlternativeButton({
+	alternative,
+}: {
+	alternative: PlaylistAlternative | null;
+}) {
+	if (!alternative) {
+		return null;
+	}
+	return (
+		<button
+			className="rn-btn rn-btn--sm"
+			data-testid="queue-alternative"
+			onClick={alternative.onSelect}
+			type="button"
+		>
+			{alternative.label} has open slots
+		</button>
+	);
+}
+
 interface TicketActionProps {
+	alternative: PlaylistAlternative | null;
 	match: QueueMatch | null;
 	onJoin: () => void;
 	onLeave: () => void;
@@ -68,6 +95,7 @@ interface TicketActionProps {
 }
 
 function QueueBody({
+	alternative,
 	match,
 	onJoin,
 	onLeave,
@@ -126,6 +154,7 @@ function QueueBody({
 				>
 					{view.secondaryLabel}
 				</button>
+				<AlternativeButton alternative={alternative} />
 			</>
 		);
 	}
@@ -187,6 +216,7 @@ function QueueBody({
 				<small>{view.headline}</small>
 			</button>
 			<p>{view.detail}</p>
+			<AlternativeButton alternative={alternative} />
 		</>
 	);
 }

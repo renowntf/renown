@@ -117,6 +117,8 @@ describe("The party queue", () => {
 		signIn(leader);
 		const none = await post("/queue");
 		expect(none.response.status).toBe(409);
-		expect(none.error).toBe("All servers are full right now. Try again in a minute.");
+		expect(none.error).toBe(
+			"No server can run this playlist right now. Pick another one or try again later."
+		);
 	});
 });

@@ -6,9 +6,11 @@
 // Auto ready: the server readies the mercs, so nobody has to press F4.
 //
 // Two rules share it (GetRenownAutoReadyRule):
-//   - Expedition, a Gauntlet too (renown_expedition_auto_ready): a merc on
+//   - Expedition, but not a Gauntlet (renown_expedition_auto_ready): a merc on
 //     RED is readied a second after they spawn and after each cleared wave,
-//     once tf_mvm_min_players_to_start mercs are on RED.
+//     once tf_mvm_min_players_to_start mercs are on RED. A Gauntlet is a
+//     squad's run, so its mercs ready with F4 (or by the queue rule
+//     below): a lone merc no longer starts wave 1 a second after spawning.
 //   - A queue run in any other mode (renown_queue_auto_ready, queue_run.inc):
 //     between waves, once every merc the queue sent is in, on the mercs' team
 //     (RED, BLU in Invasion), alive and with a class, every merc on that team
@@ -87,7 +89,7 @@ RenownAutoReadyRule GetRenownAutoReadyRule()
     {
         return RenownAutoReady_None;
     }
-    if (g_Mode == Mode_Expedition)
+    if (g_Mode == Mode_Expedition && !IsRenownGauntletRun())
     {
         return GetConVarBool(g_CvarExpeditionAutoReady) ? RenownAutoReady_Expedition : RenownAutoReady_None;
     }

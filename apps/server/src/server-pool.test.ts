@@ -107,6 +107,33 @@ describe("server types", () => {
 		);
 	});
 
+	test("a server off the pool on a map that is not MvM is AOT, not Missions", () => {
+		// The AOT server before the pool: no playlist, the Missions mode, 2fort.
+		const twoFort = server("f", "missions", {
+			map: "ctf_2fort",
+			playlistId: null,
+		});
+		expect(liveServerType(twoFort)).toBe("aot");
+		// An unknown map says nothing.
+		expect(
+			liveServerType(server("g", "missions", { map: "", playlistId: null }))
+		).toBe("missions");
+		// What the pool runs wins over the map.
+		expect(liveServerType(server("h", "gauntlet", { map: "ctf_2fort" }))).toBe(
+			"gauntlet"
+		);
+		// It covers AOT, so no other server is moved there for walk-ins.
+		const moves = walkInMoves(
+			{
+				heartbeats: [twoFort, server("i", "missions"), server("j", "missions")],
+				heldServers: new Set(),
+				orders: [],
+			},
+			NOW
+		);
+		expect([...moves.values()]).not.toContain("aot");
+	});
+
 	test("a server is never put on a type that needs more slots than it has", () => {
 		expect(canHold(server("a", "missions", { slots: 32 }), "missions")).toBe(
 			false

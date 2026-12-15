@@ -240,6 +240,7 @@ describe("what players see", () => {
 			fleet: "idle",
 			openSlots: 1,
 			playlistId: "missions",
+			pool: 1,
 			queued: 3,
 			servers: 1,
 		});
