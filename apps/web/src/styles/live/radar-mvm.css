@@ -1,14 +1,5 @@
 /* ---------- Radar: robots, Tanks, the bomb and the hatch (Mann vs. Machine) ---------- */
 
-/* The public page says how far behind the game the map runs. */
-.lv-radar__delay {
-	max-width: 70ch;
-	margin: -4px 0 16px;
-	font-size: 15px;
-	line-height: 1.4;
-	color: var(--rn-muted);
-}
-
 /* A robot: the chip of TF2's wave bar, cream with the robot's own icon
    (live-radar-icons.ts), inside a ring of its team's colour, BLU. A giant is
    half as big again. Mercs are round, robots square. */
