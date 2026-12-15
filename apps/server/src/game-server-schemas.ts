@@ -185,6 +185,8 @@ export const liveMatchPlayerReportSchema = z
 		name: z.string().max(128).optional(),
 		/** Milliseconds, as the scoreboard shows it. Not sent for a bot. */
 		ping: z.number().int().min(0).max(9999).optional(),
+		/** Readied up for the next wave. Sent between waves only. */
+		ready: z.boolean().optional(),
 		/** The scoreboard's Score column. */
 		score: liveCount.optional(),
 		seasonLevel: z.number().int().min(0).max(100_000).optional(),
@@ -235,6 +237,8 @@ export const liveMatchReportSchema = z
 		syncedAt: z.iso.datetime(),
 		threat: z.number().int().min(1).max(100_000).optional(),
 		wave: z.number().int().min(0).max(10_000),
+		// When the countdown to the next wave ends. Sent only while one runs.
+		waveStartsAt: z.iso.datetime().optional(),
 		waveStars: z.array(z.number().int().min(0).max(5)).max(256),
 		waves: z.number().int().min(1).max(10_000).optional(),
 	})

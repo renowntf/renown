@@ -149,6 +149,7 @@ function storedPlayer(known: ReadonlySet<string>) {
 				classId: _classId,
 				contracts: _contracts,
 				haul: _haul,
+				ready: _ready,
 				xpEarned: _xpEarned,
 				...joining
 			} = player;
@@ -228,6 +229,9 @@ export function liveMatchFor(
 			// A merc's ping hints at where they live, so only the squad on
 			// that server reads it, as on the game's own scoreboard.
 			ping: you === undefined || player.bot ? null : (player.ping ?? null),
+			// Between waves only, and only a person readies up.
+			ready:
+				stored.phase === "setup" && !player.bot ? (player.ready ?? null) : null,
 			score: player.score ?? null,
 			seasonLevel: player.seasonLevel ?? null,
 			support: player.support,
@@ -271,6 +275,8 @@ export function liveMatchFor(
 		threat: stored.threat ?? null,
 		updatedAt: stored.syncedAt.toISOString(),
 		wave: Math.max(1, stored.wave),
+		waveStartsAt:
+			(stored.phase === "setup" ? stored.waveStartsAt : null) ?? null,
 		waveStars: stored.waveStars,
 		waves: stored.waves ?? null,
 		xpEarned: you?.xpEarned ?? 0,

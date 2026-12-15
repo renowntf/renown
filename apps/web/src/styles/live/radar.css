@@ -5,7 +5,7 @@
 	   Its width follows its own shape, up to the column it shares with the
 	   squad, so a tall map fills it. */
 	--lv-radar-tall: max(780px, calc(100svh - 200px));
-	padding-top: 40px;
+	padding-top: 24px;
 }
 
 .lv-radar__body {
@@ -15,8 +15,7 @@
 	align-items: start;
 }
 
-/* Before the first positions there is no key beside the map, so the map
-   takes the whole width rather than leaving an empty column. */
+/* Nobody on the team: the map takes the whole width. */
 .lv-radar__body:not(:has(.lv-radar__side)) {
 	grid-template-columns: minmax(0, 1fr);
 }
@@ -223,8 +222,9 @@ button.lv-tank.is-picked {
 	display: grid;
 }
 
-/* A row picks its merc on the map, as a click on the marker does. */
-.lv-radar__key button {
+/* A row picks its merc on the map, as a click on the marker does. One the
+   radar does not show yet is a plain row. */
+.lv-team {
 	--lv-face: 32px;
 	display: flex;
 	gap: 12px;
@@ -235,7 +235,6 @@ button.lv-tank.is-picked {
 	font: inherit;
 	color: var(--rn-ink);
 	text-align: left;
-	cursor: pointer;
 	background: var(--rn-fill-paper);
 	border: 0;
 	border-radius: var(--rn-r-label);
@@ -274,6 +273,28 @@ button.lv-tank.is-picked {
 	text-transform: uppercase;
 }
 
+/* Their health in numbers, beside the bar under their name. */
+.lv-team > b {
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+}
+
+/* Ready between waves: green on the row, as TF2's ready panel ticks it. */
+.lv-radar__key em.is-ready {
+	padding: 5px 9px 3px;
+	color: #fff3e2;
+	background: var(--rn-green-dark);
+	border-radius: var(--rn-r-label);
+}
+
+.lv-radar__key em:is(.is-waiting, .is-joining) {
+	color: var(--rn-ink-soft);
+}
+
 .lv-radar__key .is-you {
 	box-shadow:
 		inset 0 0 0 3px var(--rn-gold),
@@ -282,6 +303,10 @@ button.lv-tank.is-picked {
 
 .lv-radar__key .is-down {
 	opacity: 0.7;
+}
+
+.lv-radar__key button {
+	cursor: pointer;
 }
 
 .lv-radar__key button:hover {
@@ -303,16 +328,9 @@ button.lv-tank.is-picked {
 	opacity: 1;
 }
 
-.lv-radar__hint {
-	margin: -6px 0 0;
-	font-size: 14px;
-	line-height: 1.4;
-	color: var(--rn-muted);
-}
-
 /* ---------- Narrow ---------- */
 
-@media (max-width: 1240px) {
+@media (max-width: 1099px) {
 	.lv-radar__body {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 18px;
@@ -327,7 +345,7 @@ button.lv-tank.is-picked {
 	.lv-radar {
 		/* Room for the key under it on a phone held upright. */
 		--lv-radar-tall: min(560px, 68svh);
-		padding-top: 30px;
+		padding-top: 20px;
 	}
 
 	.lv-radar__frame {
@@ -358,7 +376,7 @@ button.lv-tank.is-picked {
 		gap: 6px;
 	}
 
-	.lv-radar__key button {
+	.lv-team {
 		--lv-face: 28px;
 		min-height: 44px;
 	}

@@ -39,6 +39,7 @@ import {
 import { RadarObjectiveLayer } from "./live-radar-objective-layer";
 import { MercFace, RadarIcon } from "./live-radar-pin";
 import { RadarSide } from "./live-radar-side";
+import { teamRows } from "./live-team";
 import { Rule } from "./shared";
 
 function spotStyle(spot: RadarSpotPercent, extra?: object): CSSProperties {
@@ -47,6 +48,11 @@ function spotStyle(spot: RadarSpotPercent, extra?: object): CSSProperties {
 		top: `${spot.top}%`,
 		...extra,
 	} as CSSProperties;
+}
+
+/** Whether the map has a drawing: without one the board shows no map. */
+export function hasRadarMap(mapId: string): boolean {
+	return RADAR_MAPS[mapId] !== undefined;
 }
 
 export function RadarBoard({
@@ -71,6 +77,7 @@ export function RadarBoard({
 	const map = RADAR_MAPS[match.mapId];
 	const shown = map && radar?.mapId === match.mapId ? radar : null;
 	const markers = shown && map ? radarMarkers(shown, map, match.players) : [];
+	const rows = teamRows(match.players, markers);
 	const extras = shown && map ? radarExtras(shown, map) : null;
 	const carrier = shown?.bomb?.carrierId ?? null;
 	const pick = findRadarPick(pickKey, markers, extras, carrier);
@@ -127,7 +134,7 @@ export function RadarBoard({
 			data-testid="live-radar"
 			style={{ "--lv-radar-ratio": map.width / map.height } as CSSProperties}
 		>
-			<Rule note={shown ? radarNote(markers, extras) : null}>Radar</Rule>
+			<Rule note={shown ? radarNote(markers, extras) : null}>On the map</Rule>
 			<div className="lv-radar__body">
 				<div className="lv-radar__frame">
 					<button
@@ -268,13 +275,14 @@ export function RadarBoard({
 						</p>
 					)}
 				</div>
-				{markers.length > 0 ? (
+				{rows.length > 0 ? (
 					<RadarSide
 						carrier={carrier}
 						extras={extras}
-						markers={markers}
 						onPick={pickMerc}
+						phase={match.phase}
 						pickedId={open && pickKey?.kind === "merc" ? pickKey.id : null}
+						rows={rows}
 					/>
 				) : null}
 			</div>

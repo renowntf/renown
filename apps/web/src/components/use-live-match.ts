@@ -28,6 +28,8 @@ import { onPresenceChange, usePresenceInGame } from "./presence-push";
 
 /** How often to ask while a match is on, and while waiting for one to start. */
 export const LIVE_POLL_MS = 5000;
+/** Between waves: who is ready and the countdown move faster than a wave. */
+export const SETUP_POLL_MS = 2500;
 export const IDLE_POLL_MS = 20_000;
 /** Right after a launch: often, for a few minutes (launch-watch.ts). */
 export const LAUNCH_POLL_MS = 3000;
@@ -83,6 +85,7 @@ function parsePlayer(value: unknown, index: number): LiveMatchPlayer | null {
 			value.ping < 1000
 				? Math.round(value.ping)
 				: null,
+		ready: typeof value.ready === "boolean" ? value.ready : null,
 		score: maybeCount(value.score),
 		seasonLevel:
 			typeof value.seasonLevel === "number" ? count(value.seasonLevel) : null,
@@ -137,6 +140,7 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 	const mapId = filledText(match.mapId);
 	const startedAt = filledText(match.startedAt);
 	const updatedAt = filledText(match.updatedAt);
+	const waveStartsAt = filledText(match.waveStartsAt);
 	if (
 		!(mapId && startedAt && updatedAt && Array.isArray(match.players)) ||
 		Number.isNaN(Date.parse(startedAt)) ||
@@ -193,6 +197,10 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 				: null,
 		updatedAt,
 		wave: Math.max(1, count(match.wave)),
+		waveStartsAt:
+			waveStartsAt && !Number.isNaN(Date.parse(waveStartsAt))
+				? waveStartsAt
+				: null,
 		waveStars: Array.isArray(match.waveStars)
 			? match.waveStars.map((stars) => Math.min(5, count(stars)))
 			: [],
@@ -217,11 +225,15 @@ export function shouldAskLive(state: LiveAskState): boolean {
 	return state.signedIn && (state.busy || state.watching || state.inMatch);
 }
 
-/** How long to wait before asking again: often in a match, more often in
- * the minutes after a launch, and rarely while nothing is on. */
-export function livePollDelay(live: boolean, watching: boolean): number {
-	if (live) {
-		return LIVE_POLL_MS;
+/** How long to wait before asking again: often in a match, more often
+ * between waves and in the minutes after a launch, and rarely while nothing
+ * is on. */
+export function livePollDelay(
+	phase: LiveMatchPhase | null,
+	watching: boolean
+): number {
+	if (phase) {
+		return phase === "setup" ? SETUP_POLL_MS : LIVE_POLL_MS;
 	}
 	return watching ? LAUNCH_POLL_MS : IDLE_POLL_MS;
 }
@@ -254,7 +266,7 @@ export function useLiveMatch({
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
-		let live = inMatch;
+		let phase: LiveMatchPhase | null = inMatch ? "wave" : null;
 		let pending = false;
 		async function refresh() {
 			window.clearTimeout(timer);
@@ -274,11 +286,11 @@ export function useLiveMatch({
 				);
 				if (response.ok) {
 					const next = parseLiveMatch(await response.json().catch(() => null));
-					live = next !== null;
+					phase = next?.phase ?? null;
 					setMatch(next);
 				} else if (response.status < 500) {
 					// Signed out, or an API older than the live board.
-					live = false;
+					phase = null;
 					setMatch(null);
 				}
 			} catch (error) {
@@ -288,7 +300,7 @@ export function useLiveMatch({
 			} finally {
 				pending = false;
 			}
-			timer = window.setTimeout(refresh, livePollDelay(live, watching));
+			timer = window.setTimeout(refresh, livePollDelay(phase, watching));
 		}
 		void refresh();
 		document.addEventListener("visibilitychange", refresh);

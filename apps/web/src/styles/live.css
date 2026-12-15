@@ -4,10 +4,12 @@
  *
  *   head     the map photo behind hazard tape, the mission name, and the wave
  *            and match clock on a paper stub
- *   waves    one tile per wave, and the robots left in this one (in BLU)
- *   radar    the map from above with a numbered marker per merc, and its key
+ *   waves    one tile per wave, the robots left in this one (in BLU) and,
+ *            between waves, the countdown and who is ready
+ *   radar    the map from above with a marker per merc, and the team beside it
  *   radar-mvm  robots, giants, Tanks, the bomb and the hatch on that map
  *   radar-big  the same radar over the whole window ("Big map")
+ *   stage    on a wide window: the map down one side, all the rest beside it
  *   squad    the in-game scoreboard as roster tags: class coin, name, numbers
  *   side     the player's contracts as tickets, and what the match has paid
  *   watch    the public matches on now, or the last ones played
@@ -29,3 +31,4 @@
 @import "./live/foot.css";
 @import "./live/watch.css";
 @import "./live/narrow.css";
+@import "./live/stage.css";

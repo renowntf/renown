@@ -1,0 +1,125 @@
+/* ---------- Stage: the spectator's screen ----------
+   On a wide window the map fills one side from top to bottom, and the
+   mission, the wave, the robots left (or who is ready) and the team stand
+   beside it, so the whole match is in one view with no scrolling. The
+   squad's numbers and the contracts come under it. The radar's own boxes
+   step aside (display: contents) so the map and the team join the same
+   grid. A map without a drawing keeps the plain stack. */
+
+@media (min-width: 1100px) {
+	.lv.has-map {
+		grid-template-areas:
+			"map head"
+			"map waves"
+			"map note"
+			"map team"
+			"body body"
+			"foot foot";
+		grid-template-rows: auto auto auto 1fr;
+		grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+	}
+
+	.lv.has-map .lv-head {
+		grid-area: head;
+		flex-direction: column;
+		align-items: stretch;
+		padding: 28px 22px 14px;
+	}
+
+	.lv.has-map .lv-head h2 {
+		font-size: clamp(30px, 2.7vw, 40px);
+	}
+
+	.lv.has-map .lv-waves {
+		grid-area: waves;
+		gap: 12px;
+		padding: 12px 22px 12px;
+	}
+
+	.lv.has-map .lv-waves__row {
+		flex: 1 0 100%;
+	}
+
+	.lv.has-map .lv-waves__row li {
+		flex: 1 1 40px;
+		max-width: 64px;
+	}
+
+	.lv.has-map .lv-next,
+	.lv.has-map .lv-bots {
+		justify-content: flex-start;
+	}
+
+	.lv.has-map .lv-next {
+		column-gap: 22px;
+	}
+
+	.lv.has-map .lv-next small {
+		text-align: left;
+	}
+
+	.lv.has-map .lv-body {
+		grid-area: body;
+	}
+
+	.lv.has-map .lv-foot {
+		grid-area: foot;
+	}
+
+	.lv.has-map .lv-radar,
+	.lv.has-map .lv-radar:not(.is-big) .lv-radar__body {
+		display: contents;
+	}
+
+	/* The window between the bars, less the line under the top one. */
+	.lv.has-map .lv-radar:not(.is-big) {
+		--lv-radar-tall: max(600px, calc(100svh - 190px));
+	}
+
+	.lv.has-map .lv-radar > .rn-rule {
+		grid-area: note;
+		padding: 16px 22px 0;
+		margin: 0 0 10px;
+		font-size: 22px;
+		white-space: nowrap;
+		column-gap: 8px;
+	}
+
+	.lv.has-map .lv-radar > .rn-rule small {
+		font-size: 14px;
+		text-align: right;
+		white-space: normal;
+	}
+
+	/* Six mercs and the key fit beside the map without a scroll. */
+	.lv.has-map .lv-radar:not(.is-big) .lv-radar__key {
+		gap: 6px;
+	}
+
+	.lv.has-map .lv-radar:not(.is-big) .lv-team {
+		min-height: 44px;
+		padding-block: 4px;
+	}
+
+	.lv.has-map .lv-radar:not(.is-big) .lv-radar__frame {
+		display: grid;
+		grid-area: map;
+		place-items: start center;
+		justify-self: stretch;
+		width: auto;
+		min-height: var(--lv-radar-tall);
+		margin: 24px 0 14px 14px;
+	}
+
+	.lv.has-map .lv-radar:not(.is-big) .lv-radar__plot {
+		width: min(
+			100%,
+			calc((var(--lv-radar-tall) - 20px) * var(--lv-radar-ratio, 1))
+		);
+	}
+
+	.lv.has-map .lv-radar:not(.is-big) .lv-radar__side {
+		grid-area: team;
+		padding: 0 22px 18px;
+	}
+}

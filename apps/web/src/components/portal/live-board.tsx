@@ -2,9 +2,12 @@
 
 // The live board: the live match page (/live) while the signed-in player is
 // in a match, and the public watch page (/live/<serverId>, `watching`) for
-// anybody else. It follows the in-game Mann vs. Machine scoreboard: the
-// wave, then the radar, then the squad with class and numbers, then (your
-// own match only) your contracts and what the match has paid so far. The
+// anybody else. It reads like a spectator's screen: the map fills the
+// window, and beside it the mission, the wave, the robots left (or, between
+// waves, the countdown and who is ready) and the team with their health
+// (styles/live/stage.css). Under it the squad's numbers as on the in-game
+// Mann vs. Machine scoreboard, then (your own match only) your contracts
+// and what the match has paid so far. The
 // public board shows nothing that is one player's own, and its radar streams
 // in real time. Every number comes from the game server's
 // report; nothing here is made up.
@@ -30,7 +33,7 @@ import {
 	windowModifiers,
 } from "../playlist-data";
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
-import { RadarBoard } from "./live-board-radar";
+import { hasRadarMap, RadarBoard } from "./live-board-radar";
 import { bestStats, boardContracts, boardPlayers } from "./live-board-rules";
 import { LiveSide } from "./live-board-side";
 import { useMatchSounds } from "./live-board-sounds";
@@ -128,7 +131,7 @@ export function LiveBoard({
 	return (
 		<section
 			aria-label={watching ? "Live match" : "Your match"}
-			className={`lv ${lost ? "is-lost" : ""} ${watching ? "is-watch" : ""}`}
+			className={`lv ${lost ? "is-lost" : ""} ${watching ? "is-watch" : ""} ${hasRadarMap(match.mapId) ? "has-map" : ""}`}
 			data-phase={match.phase}
 			data-testid="live-board"
 		>
@@ -164,7 +167,7 @@ export function LiveBoard({
 				</div>
 			</header>
 
-			<WaveTrack match={match} />
+			<WaveTrack lost={lost} match={match} now={now} />
 
 			<RadarBoard match={match} radar={radar} />
 

@@ -19,7 +19,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { followStream } from "./chat/event-stream";
-import { parseLiveMatch } from "./use-live-match";
+import { parseLiveMatch, SETUP_POLL_MS } from "./use-live-match";
 
 /** The numbers of the match on screen move every few seconds. */
 const MATCH_POLL_MS = 10_000;
@@ -110,6 +110,8 @@ export function useWatchMatch(serverId: string | null): WatchedMatch {
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
+		// Between waves, who is ready and the countdown move every second.
+		let delay = MATCH_POLL_MS;
 		async function refresh() {
 			window.clearTimeout(timer);
 			if (document.visibilityState !== "hidden") {
@@ -117,6 +119,7 @@ export function useWatchMatch(serverId: string | null): WatchedMatch {
 					const match = parseLiveMatch(
 						await readJson(watchMatchApiPath(serverId ?? ""), controller.signal)
 					);
+					delay = match?.phase === "setup" ? SETUP_POLL_MS : MATCH_POLL_MS;
 					setShown({
 						serverId: serverId ?? "",
 						watched: match ? { match, state: "live" } : { state: "gone" },
@@ -132,7 +135,7 @@ export function useWatchMatch(serverId: string | null): WatchedMatch {
 					}
 				}
 			}
-			timer = window.setTimeout(refresh, MATCH_POLL_MS);
+			timer = window.setTimeout(refresh, delay);
 		}
 		void refresh();
 		const stop = followListChanges((changed) => {

@@ -192,12 +192,10 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(CSS.indexOf("transition")).toBeGreaterThan(motion);
 	});
 
-	test("on a phone, who is where sits in a drawer of half the screen at most", () => {
+	test("on a phone the map leaves room for the team under it, which never covers it", () => {
 		const phone = CSS.slice(CSS.indexOf("@media (max-width: 760px)"));
-		const drawer = phone.slice(phone.indexOf(".lv.is-watch .lv-radar__side {"));
-		expect(drawer).toContain("max-height: 50dvh;");
-		expect(drawer).toContain("overflow-y: auto;");
-		expect(drawer).toContain("overscroll-behavior: contain;");
+		expect(phone).toContain("--lv-radar-tall: min(100vw, 46svh);");
+		expect(phone).not.toContain("sticky");
 	});
 
 	test("the list's lamp blinks only for players who allow motion", () => {

@@ -57,6 +57,32 @@ describe("reading the match", () => {
 	});
 });
 
+describe("between waves", () => {
+	test("keeps who is ready and when the wave starts, and nothing it was not told", () => {
+		const body = answer([
+			{ displayName: "Ana", ready: true },
+			{ displayName: "Bo", ready: false },
+			{ displayName: "Cy" },
+			{ displayName: "Di", ready: "yes" },
+		]);
+		const match = live.parseLiveMatch({
+			match: { ...body.match, waveStartsAt: "2026-12-14T10:00:15.000Z" },
+		});
+		expect(match?.players.map((p) => p.ready)).toEqual([
+			true,
+			false,
+			null,
+			null,
+		]);
+		expect(match?.waveStartsAt).toBe("2026-12-14T10:00:15.000Z");
+		expect(live.parseLiveMatch(body)?.waveStartsAt).toBeNull();
+		expect(
+			live.parseLiveMatch({ match: { ...body.match, waveStartsAt: "soon" } })
+				?.waveStartsAt
+		).toBeNull();
+	});
+});
+
 describe("when to ask", () => {
 	const idle = { busy: false, inMatch: false, signedIn: true, watching: false };
 
@@ -74,10 +100,12 @@ describe("when to ask", () => {
 	});
 
 	test("asks every 3 s after a launch, never faster for an idle visitor", () => {
-		expect(live.livePollDelay(false, true)).toBe(3000);
-		expect(live.livePollDelay(false, false)).toBe(live.IDLE_POLL_MS);
-		expect(live.livePollDelay(true, true)).toBe(live.LIVE_POLL_MS);
-		expect(live.livePollDelay(true, false)).toBe(live.LIVE_POLL_MS);
+		expect(live.livePollDelay(null, true)).toBe(3000);
+		expect(live.livePollDelay(null, false)).toBe(live.IDLE_POLL_MS);
+		expect(live.livePollDelay("wave", true)).toBe(live.LIVE_POLL_MS);
+		expect(live.livePollDelay("wave", false)).toBe(live.LIVE_POLL_MS);
+		expect(live.livePollDelay("setup", false)).toBe(live.SETUP_POLL_MS);
+		expect(live.SETUP_POLL_MS).toBeLessThan(live.LIVE_POLL_MS);
 		expect(live.IDLE_POLL_MS).toBeGreaterThanOrEqual(20_000);
 		expect(live.LAUNCH_WATCH_MS).toBe(180_000);
 	});

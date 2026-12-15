@@ -19,10 +19,8 @@
 
 	.lv-head {
 		flex-direction: column;
-		gap: 18px;
 		align-items: flex-start;
-		min-height: 0;
-		padding: 32px 18px 20px;
+		padding: 26px 16px 14px;
 	}
 
 	.lv-head__photo::after {
@@ -35,37 +33,23 @@
 	}
 
 	.lv-head ul {
-		font-size: 18px;
+		font-size: 17px;
 	}
 
 	.lv-clock {
-		display: flex;
-		gap: 12px;
-		align-items: baseline;
-		min-width: 0;
-		padding: 13px 18px 9px;
-		rotate: -1.5deg;
+		padding: 9px 14px 5px;
 	}
 
 	.lv-clock b {
-		font-size: 44px;
-	}
-
-	.lv-clock small {
-		font-size: 19px;
+		font-size: 34px;
 	}
 
 	.lv-clock [role="timer"] {
-		width: auto;
-		padding: 0 0 0 12px;
-		margin: 0;
-		font-size: 24px;
-		border-top: 0;
-		border-left: 2px dashed rgba(42, 39, 37, 0.38);
+		font-size: 22px;
 	}
 
 	.lv-waves {
-		padding: 14px 18px;
+		padding: 10px 16px 12px;
 	}
 
 	/* Eight tiles to a line, so a seven-wave mission stays on one. */
@@ -78,7 +62,7 @@
 
 	.lv-waves__row li {
 		width: auto;
-		height: 50px;
+		height: 44px;
 	}
 
 	.lv-waves__row b {
@@ -101,6 +85,14 @@
 
 	.lv-bots b {
 		font-size: 26px;
+	}
+
+	.lv-next {
+		justify-content: flex-start;
+	}
+
+	.lv-next small {
+		text-align: left;
 	}
 
 	.lv-body {

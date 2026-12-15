@@ -133,6 +133,12 @@
 	transform: translateY(-50%) rotate(-12deg);
 }
 
+.lv-ready {
+	flex: none;
+	color: #fff3e2;
+	background: var(--rn-green-dark);
+}
+
 .lv-merc__stats {
 	display: grid;
 	flex: none;

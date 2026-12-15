@@ -427,6 +427,59 @@ describe("Live match board", () => {
 		});
 	});
 
+	test("between waves the board says who is ready and when the next wave starts", async () => {
+		const waveStartsAt = new Date(Date.now() + 8000).toISOString();
+		const mercs = [
+			merc(3, you, { ready: true }),
+			merc(4, squadmate, { ready: false }),
+			// A bot never readies up, and one still joining has not yet.
+			merc(5, "", {
+				bot: true,
+				contracts: undefined,
+				ready: true,
+				steamId: undefined,
+			}),
+			merc(6, "76561198000000013", { ready: true, team: "spectator" }),
+			// An older plugin says nothing.
+			merc(7, "76561198000000014"),
+		];
+		await signedIn("merc-1", you);
+		await postJson(
+			"/api/renown/server-live",
+			report({ phase: "setup", players: mercs, waveStartsAt }),
+			headers
+		);
+		const waiting = (await readLive()).body.match;
+		expect(waiting?.waveStartsAt).toBe(waveStartsAt);
+		expect(
+			(waiting?.players as { ready: unknown }[]).map((row) => row.ready)
+		).toEqual([true, false, null, null, null]);
+
+		// The wave runs: what was said before it is over.
+		setSystemTime(new Date(Date.now() + 9000));
+		await postJson(
+			"/api/renown/server-live",
+			report({ players: mercs, waveStartsAt }),
+			headers
+		);
+		const fighting = (await readLive()).body.match;
+		expect(fighting?.waveStartsAt).toBeNull();
+		expect(
+			(fighting?.players as { ready: unknown }[]).some((row) => row.ready)
+		).toBe(false);
+	});
+
+	test("a malformed ready state or countdown is refused", async () => {
+		for (const bad of [
+			report({ phase: "setup", waveStartsAt: "soon" }),
+			report({ phase: "setup", players: [merc(3, you, { ready: "yes" })] }),
+		]) {
+			expect(
+				(await postJson("/api/renown/server-live", bad, headers)).status
+			).toBe(400);
+		}
+	});
+
 	test("a malformed extraction or haul is refused", async () => {
 		for (const bad of [
 			report({ extraction: { inWaves: -1, open: false } }),

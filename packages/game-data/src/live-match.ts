@@ -48,6 +48,9 @@ export interface LiveMatchPlayer {
 	/** The merc's ping to the game server in milliseconds, as the in-game
 	 * scoreboard shows it. Null or missing when the server did not say. */
 	ping?: number | null;
+	/** Between waves: whether the merc has readied up for the next one. Null
+	 * or missing while a wave runs, for a bot, and from an older plugin. */
+	ready?: boolean | null;
 	/** The Score column of the in-game scoreboard. Null or missing from an
 	 * older plugin. */
 	score?: number | null;
@@ -128,6 +131,9 @@ export interface LiveMatch {
 	updatedAt: string;
 	/** The wave being played, counted from 1. */
 	wave: number;
+	/** Between waves: when the countdown ends and the next wave starts. Null
+	 * or missing while nothing counts down, and from an older plugin. */
+	waveStartsAt?: string | null;
 	/** Stars for each wave already cleared, in order. */
 	waveStars: readonly number[];
 	/** Null for a run with no last wave. */

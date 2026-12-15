@@ -7,7 +7,7 @@
 	align-items: center;
 	justify-content: space-between;
 	min-height: 20px;
-	padding: 14px 36px 16px;
+	padding: 12px 28px 14px;
 	background: #14110f;
 	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
 }
@@ -29,8 +29,8 @@
 	display: grid;
 	align-content: center;
 	justify-items: center;
-	width: 54px;
-	height: 58px;
+	width: 46px;
+	height: 48px;
 	color: #8d8474;
 	background: #2e2824;
 	border-radius: var(--rn-r-control);
@@ -39,7 +39,7 @@
 
 .lv-waves__row b {
 	font-family: var(--rn-display);
-	font-size: 26px;
+	font-size: 23px;
 	font-weight: 400;
 	line-height: 1;
 }
@@ -70,7 +70,7 @@
 }
 
 .lv-waves__row .is-clear b {
-	font-size: 21px;
+	font-size: 18px;
 }
 
 /* The wave being played stands up out of the row. */
@@ -86,7 +86,7 @@
 }
 
 .lv-waves__row .is-now b {
-	font-size: 32px;
+	font-size: 28px;
 }
 
 .lv-bots {
@@ -135,4 +135,52 @@
 	font-weight: 400;
 	font-variant-numeric: tabular-nums;
 	color: var(--rn-cream);
+}
+
+/* Between waves: the countdown, and who the squad waits for. */
+.lv-next {
+	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
+	gap: 4px 28px;
+	align-items: baseline;
+	justify-content: flex-end;
+}
+
+.lv-next p {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 9px;
+	align-items: baseline;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-transform: uppercase;
+}
+
+.lv-next b {
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	color: var(--rn-cream);
+}
+
+.lv-next [role="timer"] {
+	font-size: 38px;
+	color: var(--rn-gold);
+}
+
+.lv-next small {
+	flex: 1 0 100%;
+	max-width: 100%;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.15;
+	color: var(--rn-muted);
+	text-align: right;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
 }

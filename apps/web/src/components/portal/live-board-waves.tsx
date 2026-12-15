@@ -1,14 +1,58 @@
-// The live board's wave track: a tile per wave with its stars, and the
-// robots left in the wave being fought.
+// The live board's wave track: a tile per wave with its stars, then the
+// robots left in the wave being fought or, between waves, the countdown to
+// the next one and who has readied up (live-ready.ts).
 
 import type { LiveMatch } from "@renown/game-data";
 import type { CSSProperties } from "react";
 
-import { formatNumber, Glyph } from "./shared";
+import { readyUp, waitingLine, waveCountdown } from "./live-ready";
+import { formatDuration, formatNumber, Glyph } from "./shared";
 
 const MAX_WAVE_TILES = 12;
 
-export function WaveTrack({ match }: { match: LiveMatch }) {
+/** Between waves, as TF2's ready panel: the countdown once it runs, and how
+ * many of the squad are ready. */
+function NextWave({ match, now }: { match: LiveMatch; now: number }) {
+	const left = waveCountdown(match, now);
+	const squad = readyUp(match);
+	if (left === null && squad === null) {
+		return (
+			<p className="lv-bots">
+				<span className="rn-tag rn-tag--gold">Between waves</span>
+			</p>
+		);
+	}
+	return (
+		<div className="lv-next" data-testid="live-next-wave">
+			{left === null ? null : (
+				<p>
+					<span>Next wave in</span>
+					<b role="timer">{formatDuration(left)}</b>
+				</p>
+			)}
+			{squad ? (
+				<p>
+					<b>
+						{squad.ready} of {squad.total}
+					</b>
+					<span>ready</span>
+				</p>
+			) : null}
+			{squad ? <small>{waitingLine(squad)}</small> : null}
+		</div>
+	);
+}
+
+export function WaveTrack({
+	lost = false,
+	match,
+	now,
+}: {
+	/** No report for a while: what it last said about the wait is old. */
+	lost?: boolean;
+	match: LiveMatch;
+	now: number;
+}) {
 	const { phase, robotsLeft, robotsTotal, wave, waves, waveStars } = match;
 	const tiles =
 		waves && waves <= MAX_WAVE_TILES
@@ -65,11 +109,7 @@ export function WaveTrack({ match }: { match: LiveMatch }) {
 					{robotsLeft === 1 ? "robot left" : "robots left"}
 				</p>
 			) : null}
-			{phase === "setup" ? (
-				<p className="lv-bots">
-					<span className="rn-tag rn-tag--gold">Between waves</span>
-				</p>
-			) : null}
+			{phase === "setup" && !lost ? <NextWave match={match} now={now} /> : null}
 		</div>
 	);
 }

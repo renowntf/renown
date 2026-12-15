@@ -63,6 +63,10 @@ function MercRow({
 				</small>
 			</span>
 			{down ? <span className="rn-stamp">Down</span> : null}
+			{/* Between waves only: the API says nothing while a wave runs. */}
+			{player.ready === true ? (
+				<span className="rn-tag lv-ready">Ready</span>
+			) : null}
 			<dl className="lv-merc__stats">
 				{STATS.map((stat) => {
 					const value = player[stat.key];
