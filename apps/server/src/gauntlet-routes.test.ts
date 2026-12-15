@@ -1,7 +1,9 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
 import {
+	encodeGauntletSeed,
 	type GauntletBoardAnswer,
 	getCasualProgression,
+	parseGauntletSeed,
 } from "@renown/game-data";
 
 import {
@@ -89,7 +91,8 @@ describe("Gauntlet board", () => {
 		runId: string,
 		depth: number,
 		at: number,
-		playlistId = "gauntlet"
+		playlistId = "gauntlet",
+		seed?: string
 	) {
 		sequence += 1;
 		setSystemTime(new Date(at));
@@ -110,6 +113,7 @@ describe("Gauntlet board", () => {
 						durationSeconds: depth * 90,
 						missionId: "mvm_decoy",
 						runId,
+						...(seed ? { seed } : {}),
 						stars: Math.min(5, Math.floor(depth / 5)),
 						wave: depth + 1,
 						waveStars: [],
@@ -171,5 +175,112 @@ describe("Gauntlet board", () => {
 			ben.steamId,
 		]);
 		expect(board.allTime.map((run) => run.depth)).toEqual([21, 12]);
+	});
+
+	test("keeps the seed of a generated mission and lists only that seed's runs", async () => {
+		const seed = encodeGauntletSeed(2, 1, 123_456).code;
+		await syncRun(ada.steamId, "run-plain", 14, START + 60_000);
+		await syncRun(
+			ada.steamId,
+			"run-seeded",
+			8,
+			START + 120_000,
+			"gauntlet",
+			seed
+		);
+		await syncRun(
+			ben.steamId,
+			"run-seeded",
+			8,
+			START + 180_000,
+			"gauntlet",
+			seed
+		);
+		await syncRun(
+			ben.steamId,
+			"run-other",
+			6,
+			START + 240_000,
+			"expeditions",
+			seed
+		);
+		const rows = database.documents("renown_run_sessions");
+		expect(rows.find((row) => row.runId === "run-other")?.seed).toBeUndefined();
+
+		const all = (await (
+			await request("/api/renown/gauntlet/board")
+		).json()) as GauntletBoardAnswer;
+		expect(all.seed).toBeNull();
+		expect(all.today.map((run) => [run.key, run.seed])).toEqual([
+			["teufort-01:run-plain", null],
+			["teufort-01:run-seeded", seed],
+		]);
+
+		const typed = `${seed.slice(0, 4).toLowerCase()}-${seed.slice(4)}`;
+		const response = await request(`/api/renown/gauntlet/board?seed=${typed}`);
+		expect(response.status).toBe(200);
+		const only = (await response.json()) as GauntletBoardAnswer;
+		expect(only.seed).toBe(seed);
+		expect(only.today.map((run) => run.key)).toEqual(["teufort-01:run-seeded"]);
+		expect(only.allTime.map((run) => run.key)).toEqual([
+			"teufort-01:run-seeded",
+		]);
+		expect((await request("/api/renown/gauntlet/board?seed=nope")).status).toBe(
+			400
+		);
+	});
+});
+
+describe("generated Gauntlet mission", () => {
+	const seed = encodeGauntletSeed(4, 2, 987_654).code;
+
+	test("a seed gives the same popfile every time", async () => {
+		const first = await request(
+			`/api/renown/gauntlet/mission.pop?map=mvm_decoy&seed=${seed}`
+		);
+		expect(first.status).toBe(200);
+		expect(first.headers.get("X-Renown-Seed")).toBe(seed);
+		expect(first.headers.get("X-Renown-Popfile")).toBe(
+			`mvm_decoy_gauntlet_${seed.toLowerCase()}`
+		);
+		expect(first.headers.get("Cache-Control")).toContain("immutable");
+		const text = await first.text();
+		expect(text.startsWith(`// renown-gauntlet v1 ${seed} mvm_decoy 30`)).toBe(
+			true
+		);
+		const again = await request(
+			`/api/renown/gauntlet/mission.pop?map=MVM_DECOY&seed=${seed}`
+		);
+		expect(await again.text()).toBe(text);
+	});
+
+	test("rolls a new seed for the squad and the mission's tier", async () => {
+		const response = await request(
+			"/api/renown/gauntlet/mission.pop?map=mvm_coaltown&mission=mvm_coaltown_expert1&mercs=5"
+		);
+		expect(response.status).toBe(200);
+		expect(response.headers.get("Cache-Control")).toBe("no-store");
+		const rolled = parseGauntletSeed(
+			response.headers.get("X-Renown-Seed") ?? ""
+		);
+		expect(rolled?.mercs).toBe(5);
+		expect(rolled?.tier).toBe(3);
+	});
+
+	test("refuses maps it does not cover, bad seeds and bad squads", async () => {
+		const answers = await Promise.all(
+			[
+				`map=mvm_example&seed=${seed}`,
+				"map=mvm_decoy&seed=hello",
+				"map=mvm_decoy&mercs=0",
+				"map=mvm_decoy&mercs=7",
+				"map=mvm_decoy",
+			].map((query) =>
+				request(`/api/renown/gauntlet/mission.pop?${query}`).then(
+					(response) => response.status
+				)
+			)
+		);
+		expect(answers).toEqual([422, 400, 400, 400, 400]);
 	});
 });

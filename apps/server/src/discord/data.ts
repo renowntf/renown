@@ -31,6 +31,7 @@ import {
 	removeDiscordLink,
 	saveLinkCode,
 } from "./link-store";
+import { reportPort } from "./report-port";
 import { readStanding } from "./standing";
 
 // The bot's real data port: public reads go through the API's own public
@@ -152,6 +153,7 @@ export function discordData(source: DiscordDataSource): DiscordData {
 				expiresAt: code.expiresAt.getTime(),
 			};
 		},
+		...reportPort(source),
 		playlists: () => readPlaylists(api),
 		profile: (merc) => readProfile(api, standingOf, merc),
 		rank: (merc) => readRank(api, standingOf, merc),

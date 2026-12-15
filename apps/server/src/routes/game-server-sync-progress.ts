@@ -114,6 +114,8 @@ function runSessionFields(
 		// The most mercs on RED at once (Big Squad).
 		...(run.squadSize === undefined ? {} : { squadSize: run.squadSize }),
 		...(sync.playlistId === "gauntlet" ? { depth: gauntletRunDepth(run) } : {}),
+		// The generated mission's seed (gauntlet-procgen.ts), for the board.
+		...(sync.playlistId === "gauntlet" && run.seed ? { seed: run.seed } : {}),
 		displayName,
 		ducksEarned: run.ducksEarned,
 		durationSeconds: run.durationSeconds,

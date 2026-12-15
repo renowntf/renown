@@ -3,9 +3,12 @@
 // merc in `renown_run_sessions` with `playlistId: "gauntlet"`, and its depth
 // is the waves the squad cleared. The API folds the rows into runs with
 // foldGauntletRuns (GET /api/renown/gauntlet/board) and the site reads the
-// answer with parseGauntletBoard.
+// answer with parseGauntletBoard. A run on a generated mission
+// (gauntlet-procgen.ts) carries its seed, so the board can show it and list
+// the runs of one seed; runs from before generated missions have none.
 
 import { gauntletStars } from "./gauntlet";
+import { GAUNTLET_SEED_PATTERN } from "./gauntlet-seed";
 
 /** Runs one board lists. */
 export const GAUNTLET_BOARD_LIMIT = 25;
@@ -21,6 +24,8 @@ export interface GauntletRunRow {
 	/** Waves the squad had cleared when this merc's run ended. */
 	depth?: number | null;
 	durationSeconds?: number | null;
+	/** The generated mission's seed (8 characters); none on a stock one. */
+	seed?: string | null;
 	syncedAt: Date | string;
 }
 
@@ -40,6 +45,8 @@ export interface GauntletBoardRun {
 	/** ISO time of the run's last report. */
 	at: string;
 	seconds: number;
+	/** The generated mission's seed, null for a run on a stock mission. */
+	seed: string | null;
 	squad: readonly GauntletBoardMerc[];
 }
 
@@ -47,6 +54,8 @@ export interface GauntletBoardAnswer {
 	/** The Gauntlet week the "today" board covers ("week-2969"). The names
 	 * dayKey and today stay for the API; the window is now a week. */
 	dayKey: string;
+	/** The seed the boards are narrowed to, null for every run. */
+	seed: string | null;
 	today: readonly GauntletBoardRun[];
 	allTime: readonly GauntletBoardRun[];
 }
@@ -66,6 +75,12 @@ function whole(value: unknown): number {
 	return typeof value === "number" && Number.isFinite(value)
 		? Math.max(0, Math.floor(value))
 		: 0;
+}
+
+function seedOf(value: unknown): string | null {
+	return typeof value === "string" && GAUNTLET_SEED_PATTERN.test(value)
+		? value
+		: null;
 }
 
 function iso(value: Date | string): string {
@@ -99,6 +114,7 @@ export function foldGauntletRuns(
 					key,
 					map: row.map,
 					seconds: whole(row.durationSeconds),
+					seed: seedOf(row.seed),
 					squad: [],
 					stars: 0,
 				},
@@ -108,6 +124,7 @@ export function foldGauntletRuns(
 		seen.rows.push(row);
 		seen.run.depth = Math.max(seen.run.depth, depth);
 		seen.run.seconds = Math.max(seen.run.seconds, whole(row.durationSeconds));
+		seen.run.seed ??= seedOf(row.seed);
 		if (at > seen.run.at) {
 			seen.run.at = at;
 		}
@@ -171,6 +188,7 @@ function parseRuns(value: unknown): GauntletBoardRun[] {
 				key: raw.key,
 				map: raw.map,
 				seconds: whole(raw.seconds),
+				seed: seedOf(raw.seed),
 				squad,
 				stars: Math.min(5, whole(raw.stars)),
 			},
@@ -186,6 +204,7 @@ export function parseGauntletBoard(value: unknown): GauntletBoardAnswer | null {
 	return {
 		allTime: parseRuns(value.allTime),
 		dayKey: value.dayKey,
+		seed: seedOf(value.seed),
 		today: parseRuns(value.today),
 	};
 }

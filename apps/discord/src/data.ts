@@ -13,8 +13,8 @@ import type { BoardId } from "./commands";
 // server builds the real port (apps/server/src/discord/data.ts) and the tests
 // pass a fake (fakes.ts).
 // Every answer here is public on renown.tf already, except `linkedSteamId`,
-// the link calls, `ownLocker` (with the bar balance) and the equip calls,
-// which act for the caller's own account.
+// the link calls, `ownLocker` (with the bar balance), the equip calls and
+// the report calls, which act for the caller's own account.
 
 export interface Merc {
 	displayName: string;
@@ -164,6 +164,40 @@ export interface PendingLink {
 	expiresAt: number;
 }
 
+/** A file attached to /report, as Discord resolved it; checked by type and size. */
+export interface ReportFile {
+	contentType: string;
+	name: string;
+	size: number;
+	/** Discord's CDN address; the server downloads it once. */
+	url: string;
+}
+
+/** A report from the /report form. */
+export interface ReportInput {
+	discordUserId: string;
+	files: ReportFile[];
+	map: string | null;
+	/** Their Discord name, for staff. */
+	reporterName: string;
+	server: string | null;
+	/** The linked Steam account, or null: the ticket still opens. */
+	steamId: string | null;
+	text: string;
+	when: string | null;
+}
+
+export type ReportResult =
+	| {
+			ok: true;
+			map: string | null;
+			number: number;
+			/** Where the server and map came from when the player gave none. */
+			placeFrom: "reporter" | "live" | "session" | null;
+			server: string | null;
+	  }
+	| { ok: false; error: string };
+
 export interface DiscordData {
 	board(query: BoardQuery): Promise<BoardAnswer>;
 	classStats(merc: Merc, classId: string): Promise<ClassLine | null>;
@@ -195,6 +229,12 @@ export interface DiscordData {
 	rank(merc: Merc): Promise<MercRank | null>;
 	/** A Steam vanity name to its SteamID64, or null. */
 	resolveVanity(name: string): Promise<string | null>;
+	/** Opens a ticket for the caller (tickets on the server). */
+	openTicket(input: ReportInput): Promise<ReportResult>;
+	/** Keeps /report's files until the caller sends the form; answers its key. */
+	saveReportDraft(discordUserId: string, files: ReportFile[]): Promise<string>;
+	/** The caller's own kept files for a form, once; null when gone. */
+	takeReportDraft(discordUserId: string, key: string): Promise<ReportFile[] | null>;
 	/** Starts a link for the caller: a one-time page on the site. */
 	startLink(caller: LinkCaller): Promise<LinkStart>;
 	stats(merc: Merc): Promise<MercStats | null>;

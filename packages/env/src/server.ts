@@ -110,6 +110,10 @@ export const env = createEnv({
 			.regex(/^[a-z0-9_-]{1,32}(,[a-z0-9_-]{1,32})*$/)
 			.optional(),
 		RENOWN_SYNC_TOKEN: z.string().min(32).optional(),
+		// The bots' service token: the Steam bot opens tickets with it, and the
+		// Steam bot and the Discord presence container pull the staff answers
+		// to send (routes/tickets-bot.ts). Without it those routes answer 503.
+		RENOWN_BOT_API_TOKEN: z.string().min(32).optional(),
 		// Buying spell imprints on the website. Keep it off until game servers
 		// add the Spell Shards a player earns to the web balance: today the
 		// plugin replaces a player's in-game shards and imprints with the web
