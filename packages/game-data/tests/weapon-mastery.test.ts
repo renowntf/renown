@@ -80,9 +80,29 @@ describe("weapon mastery roster", () => {
 		expect(new Set(all).size).toBe(all.length);
 	});
 
+	test("a banner is mastered by blowing it, never by robots destroyed (#64)", () => {
+		for (const id of ["buff-banner", "battalions-backup", "concheror"]) {
+			const banner = definition(id);
+			expect(banner.track).toBe("banner");
+			expect(banner.strangeCounter).toBe("charges");
+			const counters = banner.steps.map((step) => step.counter);
+			expect(counters).not.toContain("worn");
+			expect(counters).not.toContain("wornGiants");
+			expect(counters).not.toContain("kills");
+			const blows = banner.steps
+				.filter((step) => step.counter === "charges")
+				.map((step) => step.goal);
+			expect(blows).toEqual([...blows].sort((a, b) => a - b));
+			expect(new Set(blows).size).toBe(blows.length);
+		}
+		expect(definition("buff-banner").steps[0]?.task).toBe(
+			"Blow the Buff Banner 10 times"
+		);
+	});
+
 	test("tracks fit the weapon", () => {
 		expect(weaponTrack(definition("medi-gun").weapon)).toBe("medigun");
-		expect(weaponTrack(definition("buff-banner").weapon)).toBe("worn");
+		expect(weaponTrack(definition("buff-banner").weapon)).toBe("banner");
 		expect(weaponTrack(definition("chargin-targe").weapon)).toBe("worn");
 		expect(weaponTrack(definition("invis-watch").weapon)).toBe("worn");
 		expect(weaponTrack(definition("knife").weapon)).toBe("primary");

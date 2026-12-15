@@ -3,13 +3,22 @@
 // The system menu, the one a game opens on Escape: back to the game,
 // matchmaking settings, full screen, sound and music levels, snow, low
 // performance mode, the manual, Host a Renown
-// server, Report a problem, Admin (staff only), Account, Sign out, the keys, the small print and the build.
+// server, Report a problem, Admin (staff only), Account, Sign out, the pages
+// no tab opens, the keys, the small print and the build.
 // What a website keeps in a footer lives here, so no screen ends in one.
 
 import { staffRoleOf } from "@renown/game-data";
+import type { Route } from "next";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { authClient } from "../../lib/auth-client";
+import {
+	BRAND_HREF,
+	DOCS_HREF,
+	MENU_PAGES,
+	REPORT_HREF,
+} from "../../lib/site-links";
 
 import { HostServerButton } from "../host-server-button";
 import { PartySheet, SheetHead } from "../portal/party-parts";
@@ -122,19 +131,16 @@ export function SystemMenu({
 					<span>Snow</span>
 				</div>
 				<LowPerfSetting />
-				<a
-					className="rn-btn"
-					href={process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf"}
-				>
+				<a className="rn-btn" href={DOCS_HREF}>
 					Field manual
 				</a>
-				<a className="rn-btn" href="/brand">
+				<a className="rn-btn" href={BRAND_HREF}>
 					Brand kit
 				</a>
 				{/* Draws nothing while Alchemy hosting is not open. */}
 				<HostServerButton className="rn-btn" />
 				<XpromoFooterLink />
-				<a className="rn-btn" data-testid="menu-report" href="/report">
+				<a className="rn-btn" data-testid="menu-report" href={REPORT_HREF}>
 					Report a problem
 				</a>
 				{onSignOut && staff ? (
@@ -164,6 +170,27 @@ export function SystemMenu({
 					</button>
 				) : null}
 			</div>
+			{/* The pages no tab opens (lib/site-links.ts), as a footer would. */}
+			<nav aria-label="Pages" className="sm__pages" data-testid="menu-pages">
+				{MENU_PAGES.map((group) => (
+					<section key={group.label}>
+						<h3>{group.label}</h3>
+						<ul>
+							{group.links.map((link) => (
+								<li key={link.href}>
+									{link.href.startsWith("/") ? (
+										<Link href={link.href as Route} onClick={onClose}>
+											{link.label}
+										</Link>
+									) : (
+										<a href={link.href}>{link.label}</a>
+									)}
+								</li>
+							))}
+						</ul>
+					</section>
+				))}
+			</nav>
 			<dl className="sm__keys">
 				{KEYS.map((row) => (
 					<div key={row.what}>

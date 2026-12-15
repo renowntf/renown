@@ -12,6 +12,7 @@ import { Clock, Effect } from "effect";
 import type { StoredRenownConfig } from "./domain";
 import { adminConfigSchema } from "./admin-config-schema";
 import { orDefault } from "./lib/or-default";
+import { readPlaylistOverrides } from "./playlist-rotation-store";
 import { Database } from "./services/database";
 import { seasonInForce, storedTunables } from "./tunables-store";
 
@@ -89,10 +90,19 @@ const readStoredConfig = Effect.gen(function* () {
 /**
  * The admin configuration, or the defaults when none is stored or readable,
  * with the community maps of the seasons so far in the pool
- * (season-community-maps.ts).
+ * (season-community-maps.ts), and staff edits to single playlist windows
+ * (playlist-rotation-store.ts), which the site and the game servers follow.
  */
 export const readRenownConfig = Effect.gen(function* () {
 	const now = new Date(yield* Clock.currentTimeMillis);
 	const config = yield* readStoredConfig;
-	return withSeasonCommunityMaps(config, seasonInForce(config, now), now);
+	const withMaps = withSeasonCommunityMaps(
+		config,
+		seasonInForce(config, now),
+		now
+	);
+	const playlistOverrides = yield* readPlaylistOverrides(now);
+	return Object.keys(playlistOverrides).length > 0
+		? { ...withMaps, playlistOverrides }
+		: withMaps;
 });

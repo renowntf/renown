@@ -209,7 +209,13 @@ export const COSMETICS_SECTION: TunableSection = {
 
 export const PARTY_SECTION: TunableSection = {
 	fields: [
-		int("maxMembers", "Most mercs in a party", PARTY_MAX_MEMBERS, 2, 10),
+		int(
+			"maxMembers",
+			"Most mercs in a party",
+			PARTY_MAX_MEMBERS,
+			2,
+			PARTY_MAX_MEMBERS
+		),
 		int("maxInvites", "Invites out at one time", PARTY_MAX_INVITES, 1, 32),
 		int("stockTeamSize", "Team size without Big Squad", STOCK_TEAM_SIZE, 1, 10),
 		int(

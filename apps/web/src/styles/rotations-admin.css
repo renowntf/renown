@@ -1,0 +1,168 @@
+/* Playlist rotations on the admin page (components/admin/admin-rotations.tsx).
+ * Lists and rows are the chat moderation section's (chat-admin.css), the
+ * mission picker is the staff page's sheet (staff-admin.css), buttons and
+ * fields are the chat's own (chat.css). */
+
+/* The playlists: a row of keys that wraps on a wide screen and scrolls
+ * sideways on a phone. */
+.admin-rotations__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 16px;
+}
+
+.admin-rotations__tabs .ch-btn[aria-pressed="true"] {
+	color: #1b1715;
+	background: var(--rn-gold);
+}
+
+/* A window is a tan card, so its words are ink; the picker sits in the dark
+ * sheet and keeps cream. */
+.admin-rotations .admin-rotations__now {
+	color: var(--rn-red-dark);
+}
+
+.admin-rotations .admin-rotations__pinned {
+	color: var(--rn-ink);
+}
+
+.admin-rotations__window[data-when="current"] {
+	box-shadow: inset 4px 0 0 var(--rn-gold);
+}
+
+.admin-rotations__entries {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 10px 0 0;
+	list-style: none;
+}
+
+.admin-rotations__entries > li {
+	display: grid;
+	grid-template-columns: 28px minmax(0, 1fr) auto;
+	gap: 6px 10px;
+	align-items: center;
+	padding: 6px 8px;
+	background: rgba(0, 0, 0, 0.06);
+	border-radius: var(--rn-r-control);
+}
+
+.admin-rotations__num {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	color: var(--rn-ink-soft);
+	text-align: center;
+}
+
+.admin-rotations__entry,
+.admin-rotations__pick {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+
+.admin-rotations__entry b,
+.admin-rotations__pick b {
+	font-family: var(--rn-text);
+	font-size: 16px;
+	color: var(--rn-cream);
+}
+
+.admin-rotations__window .admin-rotations__entry b {
+	color: var(--rn-ink);
+}
+
+.admin-rotations__window .admin-rotations__entry small {
+	color: var(--rn-ink-soft);
+}
+
+.admin-rotations__entry small,
+.admin-rotations__pick small {
+	font-family: var(--rn-text);
+	font-size: 13px;
+	color: var(--rn-muted);
+}
+
+.admin-rotations__moves {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+}
+
+.admin-rotations .admin-rotations__actions {
+	margin-top: 10px;
+}
+
+.admin-rotations__find {
+	margin: 0 0 10px;
+}
+
+.rn-admin .admin-rotations .admin-rotations__find input {
+	width: 100%;
+}
+
+/* The missions to pick from: their own scroll inside the panel. */
+.admin-rotations__pool {
+	display: grid;
+	gap: 4px;
+	max-height: 320px;
+	padding: 0;
+	margin: 0 0 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	list-style: none;
+}
+
+.admin-rotations__pick {
+	width: 100%;
+	padding: 8px 10px 7px;
+	text-align: left;
+	cursor: pointer;
+	background: rgba(255, 255, 255, 0.05);
+	border: 0;
+	border-radius: var(--rn-r-control);
+}
+
+.admin-rotations__pick:is(:hover, :focus-visible) {
+	background: rgba(255, 255, 255, 0.12);
+}
+
+.admin-rotations__pick:disabled {
+	cursor: default;
+	opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+	.admin-rotations__tabs {
+		flex-wrap: nowrap;
+		padding-bottom: 4px;
+		overflow-x: auto;
+	}
+
+	.admin-rotations__tabs .ch-btn {
+		flex: none;
+	}
+
+	/* The moves go under the mission's name. */
+	.admin-rotations__entries > li {
+		grid-template-columns: 24px minmax(0, 1fr);
+	}
+
+	.admin-rotations__moves {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+	}
+
+	.admin-rotations__moves .ch-btn {
+		padding-inline: 10px;
+	}
+
+	/* In the drawer the list scrolls with the drawer itself. */
+	.admin-rotations__pool {
+		max-height: none;
+		overflow: visible;
+	}
+}

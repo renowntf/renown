@@ -40,6 +40,9 @@ const NO_WAY_IN_HERE = [
 	/^components\/portal\/(portal-routes|portal-screens|records-board-rows)\.tsx?$/,
 	/^components\/shell\/use-board-tabs\.ts$/,
 	/^lib\/records-proxy\.ts$/,
+	// Links only to Records and its Maps, catalog pages open with no rows
+	// (anyPageOpen): the system menu's Pages, the old-address redirects, the lost-pages check.
+	/^lib\/(site-links|old-addresses|route-links|link-scan)\.ts$/,
 ];
 
 /** Classes that draw a link as a button or a pill: closed, it would be a

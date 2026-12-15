@@ -14,7 +14,8 @@ import type {
 import { playlistWindowAt } from "./playlist-window";
 import { PLAYLISTS, playlistById } from "./playlists";
 
-function enabledPlaylists(
+/** The playlists Admin has on (all of them when none is picked). */
+export function enabledPlaylists(
 	config: RenownAdminConfig
 ): readonly PlaylistDefinition[] {
 	const enabled = config.enabledPlaylistIds?.filter(isPlaylistId);

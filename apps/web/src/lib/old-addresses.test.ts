@@ -5,7 +5,11 @@ import { isPlaylistId, playlistPage } from "@renown/game-data";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
 
-import { PLAY_REDIRECTS } from "./old-addresses";
+import {
+	MATCH_REDIRECTS,
+	PICK_REDIRECTS,
+	PLAY_REDIRECTS,
+} from "./old-addresses";
 
 const APP = join(import.meta.dir, "..", "app");
 const NEXT_CONFIG = join(import.meta.dir, "..", "..", "next.config.ts");
@@ -71,5 +75,60 @@ describe("one address per playlist", () => {
 
 	test("next.config.ts serves the rules", () => {
 		expect(readFileSync(NEXT_CONFIG, "utf8")).toContain("...PLAY_REDIRECTS,");
+	});
+});
+
+describe("a run report with no run", () => {
+	test("/match without ?runId= goes to Records for good; with one it stays", () => {
+		const [rule] = MATCH_REDIRECTS;
+		expect(MATCH_REDIRECTS).toHaveLength(1);
+		expect(rule?.source).toBe("/match");
+		expect(rule?.destination).toBe("/records");
+		expect(rule?.permanent).toBe(true);
+		// Next applies the rule only while the query has no runId, so the
+		// game's /match?runId=<run> still opens the report.
+		expect(rule?.missing).toEqual([{ key: "runId", type: "query" }]);
+		expect(existsSync(join(APP, "match", "page.tsx"))).toBe(true);
+	});
+
+	test("next.config.ts serves the rule", () => {
+		expect(readFileSync(NEXT_CONFIG, "utf8")).toContain("...MATCH_REDIRECTS,");
+	});
+});
+
+describe("a perk pick outside the game", () => {
+	const [rule] = PICK_REDIRECTS;
+
+	/** Whether Next applies the rule: every missing item must be absent. */
+	function applies(search: string, userAgent: string): boolean {
+		const query = new URLSearchParams(search);
+		return (rule?.missing ?? []).every((item) =>
+			item.type === "query"
+				? !query.has(item.key)
+				: !new RegExp(`^${item.value}$`).test(userAgent)
+		);
+	}
+
+	test("a browser goes to the Gauntlet for good", () => {
+		expect(PICK_REDIRECTS).toHaveLength(1);
+		expect(rule?.source).toBe("/pick");
+		expect(rule?.destination).toBe(playlistPage("gauntlet"));
+		expect(rule?.permanent).toBe(true);
+		expect(applies("", "Mozilla/5.0 (iPhone) Safari/604.1")).toBe(true);
+	});
+
+	test("the game's window keeps the pick", () => {
+		expect(applies("?ingame=1", "Mozilla/5.0")).toBe(false);
+		expect(
+			applies(
+				"",
+				"Mozilla/5.0 (Windows NT 10.0; Win64; x64; Valve Client/default/1) Chrome/126"
+			)
+		).toBe(false);
+		expect(existsSync(join(APP, "pick", "page.tsx"))).toBe(true);
+	});
+
+	test("next.config.ts serves the rule", () => {
+		expect(readFileSync(NEXT_CONFIG, "utf8")).toContain("...PICK_REDIRECTS,");
 	});
 });

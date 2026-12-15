@@ -10,6 +10,8 @@ import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
 import {
 	COMMUNITY_REDIRECTS,
 	LOCKER_REDIRECTS,
+	MATCH_REDIRECTS,
+	PICK_REDIRECTS,
 	PLAY_REDIRECTS,
 } from "./src/lib/old-addresses";
 import { STORE_REDIRECTS } from "./src/lib/store-addresses";
@@ -80,16 +82,6 @@ const nextConfig: NextConfig = {
 				protocol: "https",
 			},
 			{
-				hostname: "avatars.akamai.steamstatic.com",
-				pathname: "/**",
-				protocol: "https",
-			},
-			{
-				hostname: "avatars.cloudflare.steamstatic.com",
-				pathname: "/**",
-				protocol: "https",
-			},
-			{
 				hostname: "avatars.fastly.steamstatic.com",
 				pathname: "/**",
 				protocol: "https",
@@ -132,6 +124,10 @@ const nextConfig: NextConfig = {
 			...AOT_REDIRECTS,
 			// /expeditions, a second address for a playlist, to its Play page.
 			...PLAY_REDIRECTS,
+			// /match with no run named, to Records.
+			...MATCH_REDIRECTS,
+			// /pick outside the game's window, to the Gauntlet's Play page.
+			...PICK_REDIRECTS,
 		];
 	},
 	transpilePackages: ["shiki", "@renown/game-data"],

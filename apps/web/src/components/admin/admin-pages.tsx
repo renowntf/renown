@@ -20,6 +20,7 @@ export type AdminPageId =
 	| "players"
 	| "pools"
 	| "ratings"
+	| "rotations"
 	| "season"
 	| "servers"
 	| "team"
@@ -112,6 +113,14 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 				id: "season",
 				label: "Season",
 				title: "Season and playlists",
+			},
+			{
+				area: "season",
+				href: "/admin/season/rotations",
+				icon: <AdminGlyph name="rotations" />,
+				id: "rotations",
+				label: "Rotations",
+				title: "Playlist rotations",
 			},
 			{
 				area: "season",

@@ -33,6 +33,8 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "post", path: "/api/renown/admin/bosses/preview", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/config", reason: "admin" },
 	{ method: "post", path: "/api/renown/admin/config", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/rotations", reason: "admin" },
+	{ method: "post", path: "/api/renown/admin/rotations", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/enlistments", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/fleet", reason: "admin" },
 	{ method: "post", path: "/api/renown/admin/fleet", reason: "admin" },

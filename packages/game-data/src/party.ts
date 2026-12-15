@@ -15,10 +15,12 @@ export const BIG_SQUAD_TEAM_SIZE = 10;
 /** The modifier that opens a match to 7 to 10 mercs. Matches `ModifierId`. */
 export const BIG_SQUAD_MODIFIER = "big_squad";
 /**
- * The most mercs a party can hold. A party of more than STOCK_TEAM_SIZE can
- * only queue for a playlist whose current window runs Big Squad.
+ * The most mercs a party can hold: the biggest team of any playlist, a
+ * drop-in Expedition server's 32 (EXPEDITION_LIMITS.maxMercs). A party of
+ * more than STOCK_TEAM_SIZE fits a window that runs Big Squad (up to 10) or
+ * a drop-in playlist; party-size.ts holds each party to what it queues for.
  */
-export const PARTY_MAX_MEMBERS = BIG_SQUAD_TEAM_SIZE;
+export const PARTY_MAX_MEMBERS = 32;
 /** Invites a party can have out at one time. */
 export const PARTY_MAX_INVITES = 12;
 // The most missions one queue request can name is QUEUE_MAX_ENTRIES of
@@ -342,8 +344,8 @@ export function entryPlaylistId(entryId: string): PartyPlaylistId | undefined {
 
 /** What the size rules need to know of a playlist's current window. */
 export interface TeamSizeRules {
-	/** A drop-in playlist (free-for-all Expeditions). It keeps the same team
-	 * size as the rest: 6, or 10 with Big Squad. */
+	/** A drop-in playlist (free-for-all Expeditions): a public server, so its
+	 * team is the playlist's own ceiling, not 6 or Big Squad's 10. */
 	dropIn?: boolean;
 	label: string;
 	/** The playlist's own ceiling, as on `PlaylistDefinition`. */
@@ -356,11 +358,15 @@ export interface TeamSizeRules {
 
 /**
  * The most mercs one match of this window holds: 6, or up to 10 when the
- * window runs Big Squad, never more than the playlist's own ceiling.
+ * window runs Big Squad, never more than the playlist's own ceiling. A
+ * drop-in server takes its whole ceiling (Expeditions: 32).
  */
 export function teamSize(
 	rules: Pick<TeamSizeRules, "dropIn" | "maxPlayers" | "modifiers">
 ): number {
+	if (rules.dropIn === true) {
+		return Math.max(1, Math.trunc(rules.maxPlayers));
+	}
 	const cap = rules.modifiers.includes(BIG_SQUAD_MODIFIER)
 		? BIG_SQUAD_TEAM_SIZE
 		: STOCK_TEAM_SIZE;

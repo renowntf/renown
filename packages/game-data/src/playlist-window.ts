@@ -29,6 +29,7 @@ import {
 	expeditionPool,
 	playlistEntry,
 } from "./playlist-entries";
+import { playlistOverrideKey } from "./playlist-overrides";
 import {
 	BLITZ_MODIFIER_POOL,
 	ELITE_MODIFIER_POOL,
@@ -37,12 +38,12 @@ import {
 	type ModifierPoolEntry,
 	pickModifiers,
 } from "./playlist-pools";
+import { BLITZ_SLOT_MAPS, ELITE_WEEKLY_MISSIONS } from "./playlist-sizes";
 import type {
 	PlaylistDefinition,
 	PlaylistEntry,
 	PlaylistWindow,
 } from "./playlist-types";
-import { BLITZ_SLOT_MAPS, ELITE_WEEKLY_MISSIONS } from "./playlist-sizes";
 import {
 	playlistPickDate,
 	playlistWindowBounds,
@@ -273,6 +274,11 @@ export function playlistWindowAt(
 		playlist,
 		startsAt: playlistPickDate(playlist, bounds),
 	});
+	// Staff's edit to this window (admin rotation page) replaces its picks.
+	const edited =
+		config.playlistOverrides?.[playlistOverrideKey(playlist.id, picks.key)]
+			?.entries;
+	const entries = edited && edited.length > 0 ? edited : picks.entries;
 	// Big Squad comes only from a playlist's own roll (playlist-pools.ts).
 	const modifiers = picks.modifiers;
 	// The Bot Multiplier's level comes from the window's own seed, then
@@ -287,7 +293,7 @@ export function playlistWindowAt(
 	);
 	return {
 		endsAt: endsAt.toISOString(),
-		entries: picks.entries.map((entry) => {
+		entries: entries.map((entry) => {
 			const botMultiplier = fitBotMultiplierId(rolled, entry.popfile, bots);
 			return botMultiplier ? { ...entry, botMultiplier } : entry;
 		}),

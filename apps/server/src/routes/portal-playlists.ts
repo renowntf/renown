@@ -9,6 +9,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { type AppEnv, decode, refuse, route } from "../http";
+import { recordPlaylistWindows } from "../playlist-rotation-store";
 import { playlistServerQuerySchema } from "../schemas";
 import { applyServerOrder, walkInSwitch } from "../server-orders";
 import { GameServers } from "../services/game-servers";
@@ -25,11 +26,14 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/playlists")(function* (c) {
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
+				const playlists = getPlaylistStates(now, config);
+				// The admin rotation page's history: each window as served.
+				yield* recordPlaylistWindows(playlists, config, now);
 				return c.json(
 					{
 						generatedAt: now.toISOString(),
 						modifiers: MODIFIERS,
-						playlists: getPlaylistStates(now, config),
+						playlists,
 					},
 					200,
 					PUBLIC_BRIEF
@@ -155,11 +159,11 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 						objective: next.objective,
 						playlistId,
 						popfile: current?.popfile ?? null,
+						startWave: current?.startWave ?? 1,
 						// Set when the queue took this empty server over for
 						// another type, or the walk-in rule moves it: the
 						// server switches to it ("aot": Attack on Teufort).
 						switchPlaylist: ordered?.switchTo ?? walkIn ?? null,
-						startWave: current?.startWave ?? 1,
 						title: current?.title ?? null,
 						windowEndsAt: state.current.endsAt,
 						windowEndsInSeconds: Math.max(

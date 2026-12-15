@@ -27,12 +27,12 @@ const [big] = playlist("missions").current.entries;
 const [small] = playlist("invasion").current.entries;
 
 describe("partyCapacity", () => {
-	test("nothing picked: the biggest team of any mission on now", () => {
+	test("nothing picked: the biggest team of any mission on now, an Expedition's 32", () => {
 		const capacity = partyCapacity(states, { entryIds: [] });
-		expect(capacity).toEqual({ scope: "any", seats: 10, title: null });
+		expect(capacity).toEqual({ scope: "any", seats: 32, title: null });
 		expect(capacityNote(capacity)).toBe("the most any mission takes");
 		expect(partyFullRefusal(capacity, "That")).toBe(
-			"That party is full: no mission on now takes more than 10 mercs."
+			"That party is full: no mission on now takes more than 32 mercs."
 		);
 	});
 
