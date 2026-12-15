@@ -12,6 +12,7 @@ import {
 	testEnv,
 	useRenownRoutes,
 } from "./renown-routes-harness";
+import { syncXp } from "./test-helpers/sync-payload";
 
 // Route invariants of the portal reads: the public bootstrap, the loadout a
 // game server reported, the store and the private progression endpoint.
@@ -261,5 +262,53 @@ describe("Renown route invariants", () => {
 		setSession(null);
 		const publicPortal = await request("/api/renown/portal");
 		expect(publicPortal.headers.get("cache-control")).toContain("public");
+	});
+
+	test("a quiet server's sync does not drop a merc's level on the boards (#15)", async () => {
+		const headers = { authorization: `Bearer ${syncToken}` };
+		const board = (scope: string) =>
+			database
+				.documents("renown_leaderboard_entries")
+				.find((entry) => entry.scope === scope);
+		const busy = syncXp(30_000, 30_000);
+		const first = await postJson(
+			"/api/renown/server-sync",
+			makePayload({ serverId: "teufort-01", xp: busy }),
+			headers
+		);
+		expect(first.status).toBe(202);
+		expect(board("career")).toMatchObject({
+			value: busy.careerLevel,
+			xp: 30_000,
+		});
+		expect(board("season")).toMatchObject({ value: busy.seasonPassLevel });
+		// The merc's first sync on a second server, far behind.
+		const quiet = await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				serverId: "expeditions-01",
+				xp: syncXp(200, 0),
+			}),
+			headers
+		);
+		expect(quiet.status).toBe(202);
+		expect(board("career")).toMatchObject({ value: busy.careerLevel });
+		expect(board("season")).toMatchObject({ value: busy.seasonPassLevel });
+		// That server catching up does move the board.
+		const ahead = syncXp(40_000, 31_000);
+		await postJson(
+			"/api/renown/server-sync",
+			makePayload({
+				sequence: 2,
+				serverId: "expeditions-01",
+				xp: ahead,
+			}),
+			headers
+		);
+		expect(board("career")).toMatchObject({
+			value: ahead.careerLevel,
+			xp: 40_000,
+		});
+		expect(board("season")).toMatchObject({ xp: 31_000 });
 	});
 });

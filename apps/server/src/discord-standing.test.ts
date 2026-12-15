@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from "bun:test";
+import { getCasualProgression } from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
@@ -135,5 +136,42 @@ describe("readStanding", () => {
 			entry(8, 3, { displayName: " " }),
 		]);
 		expect(await readStanding(db, sid(8), 3)).toBeNull();
+	});
+
+	test("levels are the site's, from every server; the name is not the sync stand-in (#15)", async () => {
+		database.seed("renown_leaderboard_entries", [
+			entry(1, 2, { displayName: `Steam ${sid(1).slice(-6)}` }),
+			entry(2, 50),
+			entry(1, 1, { scope: "season", seasonNumber: 3 }),
+		]);
+		database.seed("account", [
+			{ accountId: sid(1), providerId: "steam", userId: "standing-merc-1" },
+		]);
+		database.seed("user", [{ _id: "standing-merc-1", name: "Example Merc" }]);
+		database.seed("renown_server_progress", [
+			{
+				seasonNumber: 3,
+				serverId: "quiet",
+				steamId: sid(1),
+				syncedAt: new Date("2026-12-14T10:00:00.000Z"),
+				xp: { career: 100, season: 0 },
+			},
+			{
+				seasonNumber: 3,
+				serverId: "busy",
+				steamId: sid(1),
+				syncedAt: new Date("2026-12-14T09:00:00.000Z"),
+				xp: { career: 30_000, season: 30_000 },
+			},
+		]);
+		const standing = await readStanding(db, sid(1), 3);
+		expect(standing).toMatchObject({
+			careerLevel: getCasualProgression(30_000).level,
+			careerPlace: 2,
+			displayName: "Example Merc",
+			seasonLevel: getCasualProgression(30_000).level,
+		});
+		// Last season's XP is not this season's level.
+		expect((await readStanding(db, sid(1), 4))?.seasonLevel).toBeNull();
 	});
 });

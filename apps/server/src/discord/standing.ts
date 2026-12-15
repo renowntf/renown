@@ -1,14 +1,23 @@
+import { getCasualProgression, isCurrentSeasonProgress } from "@renown/game-data";
 import type { MercStanding } from "discord/source-mercs";
 import type { Db } from "mongodb";
 
 import { readCountries } from "../country-store";
+import { latestServerProgress } from "../progress-reads";
 import { findAccountNameOfSteamId } from "../steam-account";
+import { readSummaries } from "../steam-friends";
 
 // One merc's standing on the two level boards (renown_leaderboard_entries,
 // written by every progress sync): their levels, their places and the country
 // they show. The public boards show only the top 50; a place here counts
 // everyone above, so a merc further down still learns where they stand.
 // Mercs on the same value share the place.
+//
+// The levels shown are the ones the site shows (header and service record):
+// from the merc's progress merged across their game servers
+// (progress-reads.ts), not from one server's board row (#15, #58). The name
+// is the merc's Steam name, as on the public boards, not the "Steam 123456"
+// stand-in a sync writes.
 
 const ENTRIES = "renown_leaderboard_entries";
 
@@ -24,6 +33,10 @@ function level(entry: StoredLevelEntry | null): number | null {
 	return typeof entry?.value === "number" && Number.isFinite(entry.value)
 		? Math.max(0, Math.trunc(entry.value))
 		: null;
+}
+
+function xpOf(value: unknown): number {
+	return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
 async function placeOf(
@@ -57,26 +70,43 @@ export async function readStanding(
 		scope: "season",
 		...(seasonNumber === null ? {} : { seasonNumber }),
 	};
-	const [careerEntry, seasonEntry, accountName, countries] = await Promise.all([
-		db.collection<StoredLevelEntry>(ENTRIES).findOne({ ...career, steamId }),
-		db.collection<StoredLevelEntry>(ENTRIES).findOne({ ...season, steamId }),
-		findAccountNameOfSteamId(db, steamId),
-		readCountries(db, [steamId]),
-	]);
+	const [careerEntry, seasonEntry, accountName, countries, progress, steam] =
+		await Promise.all([
+			db.collection<StoredLevelEntry>(ENTRIES).findOne({ ...career, steamId }),
+			db.collection<StoredLevelEntry>(ENTRIES).findOne({ ...season, steamId }),
+			findAccountNameOfSteamId(db, steamId),
+			readCountries(db, [steamId]),
+			latestServerProgress(db, steamId).catch(() => undefined),
+			readSummaries([steamId], Date.now()).catch(() => undefined),
+		]);
 	const boardName =
+		typeof careerEntry?.displayName === "string" &&
+		careerEntry.displayName.trim() &&
+		careerEntry.displayName !== `Steam ${steamId.slice(-6)}`
+			? careerEntry.displayName
+			: null;
+	const stand =
 		typeof careerEntry?.displayName === "string" &&
 		careerEntry.displayName.trim()
 			? careerEntry.displayName
 			: null;
-	const displayName = boardName ?? accountName;
+	const displayName =
+		steam?.get(steamId)?.displayName ?? boardName ?? accountName ?? stand;
 	if (!displayName) {
 		return null;
 	}
-	const careerLevel = level(careerEntry);
-	const seasonLevel = level(seasonEntry);
+	const careerLevel = progress
+		? getCasualProgression(xpOf(progress.xp?.career)).level
+		: level(careerEntry);
+	const seasonLevel =
+		progress &&
+		(seasonNumber === null ||
+			isCurrentSeasonProgress(progress.seasonNumber, seasonNumber))
+			? getCasualProgression(xpOf(progress.xp?.season)).level
+			: level(seasonEntry);
 	const [careerPlace, seasonPlace] = await Promise.all([
-		placeOf(db, career, careerLevel),
-		placeOf(db, season, seasonLevel),
+		placeOf(db, career, level(careerEntry)),
+		placeOf(db, season, level(seasonEntry)),
 	]);
 	return {
 		careerLevel,
