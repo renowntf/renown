@@ -71,6 +71,7 @@ function RunRow({
 				</span>
 				<small>
 					<MapLink mapId={run.map} /> · {timeAgo(run.at, now)}
+					{run.seed ? <> · Seed <code>{run.seed}</code></> : null}
 				</small>
 			</span>
 			<span className="rn-row__value gb-run__depth">
