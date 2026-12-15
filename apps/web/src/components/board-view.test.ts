@@ -104,6 +104,14 @@ describe("the mission board", () => {
 		expect(serverPlaylistId(aot)).toBeNull();
 		// An older API sends no type: AOT mode is still no playlist.
 		expect(serverPlaylistId({ ...aot, serverType: undefined })).toBeNull();
+		// Nor is the AOT server of an older API that says Missions, on 2fort.
+		expect(
+			serverPlaylistId({
+				...server(undefined, "ctf_2fort", 0),
+				mode: "rift",
+				serverType: undefined,
+			})
+		).toBeNull();
 		// What the pool runs it as wins over the playlist it reported before.
 		expect(
 			serverPlaylistId({
