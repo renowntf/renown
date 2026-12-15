@@ -49,18 +49,39 @@ export function runUnderway(
 }
 
 /**
+ * Whether a server is on a map that is not Mann vs. Machine (every MvM map
+ * is mvm_*): an Attack on Teufort server off the pool, whose plugin may
+ * still report the Missions mode. Unknown maps say nothing.
+ */
+export function onNonMvmMap(map: unknown): boolean {
+	return (
+		typeof map === "string" &&
+		map !== "" &&
+		map !== "unknown" &&
+		!map.startsWith("mvm_")
+	);
+}
+
+/**
  * What a live server runs, for the site (live counts): its pool type, else
- * AOT for a server in AOT mode, else the default playlist of its mode. An
- * AOT server is never counted as Missions.
+ * AOT for a server in AOT mode or on a map that is not MvM, else the default
+ * playlist of its mode. An AOT server is never counted as Missions, so the
+ * site never sends a Missions player to 2fort, and the pool never takes it
+ * for a missing AOT server.
  */
 export function liveServerType(
-	heartbeat: Pick<StoredServerHeartbeat, "mode" | "playlistId" | "serverType">
+	heartbeat: Pick<
+		StoredServerHeartbeat,
+		"mode" | "playlistId" | "serverType"
+	> & {
+		map?: unknown;
+	}
 ): ServerTypeId {
 	const type = serverTypeOf(heartbeat);
 	if (type !== null) {
 		return type;
 	}
-	return heartbeat.mode === "aot"
+	return heartbeat.mode === "aot" || onNonMvmMap(heartbeat.map)
 		? AOT_SERVER_TYPE
 		: heartbeatPlaylistId(heartbeat);
 }

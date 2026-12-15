@@ -19,6 +19,13 @@
 // Game column: "Renown | <mode>", for example "Renown | Missions". It needs
 // the SteamWorks extension (32-bit srcds, tools/fetch-sourcemod-runtime.ps1);
 // without it the column stays "Team Fortress" and nothing else changes.
+//
+// Name: with renown_region set, hostname is "Renown | <mode> | <region>", so
+// a server the pool moved to another type (server_pool.inc) says so. With
+// renown_region empty the cfg's hostname stays.
+//
+// The pool's switches call ApplyRenownServerBrowser at once, so the browser
+// shows the new type while the map changes.
 
 // Steam keeps 128 bytes of tags and 64 of game description.
 #define RENOWN_BROWSER_TAGS_MAX 128
@@ -32,11 +39,23 @@ char g_RenownBrowserBaseTags[][] = { "renown", "renown.tf", "mvm", "coop", "pve"
 char g_RenownBrowserModeTags[][] = { "aot", "missions", "expedition", "expeditions", "gauntlet", "blitz", "elite", "raid", "escort", "invasion" };
 
 ConVar g_RenownBrowserTagsCvar;
+ConVar g_CvarRenownRegion;
 Handle g_RenownBrowserTimer;
 bool g_RenownBrowserSetting;
 bool g_RenownBrowserQueued;
 int g_RenownBrowserFixes;
 char g_RenownBrowserDesc[RENOWN_BROWSER_DESC_MAX];
+
+void CreateRenownServerBrowserConVars()
+{
+    g_CvarRenownRegion = CreateConVar("renown_region", "", "Where this server runs, for its name in the server browser: Renown | <mode> | <region>. Empty leaves hostname to the cfg", FCVAR_NOTIFY);
+    g_CvarRenownRegion.AddChangeHook(OnRenownRegionChanged);
+}
+
+public void OnRenownRegionChanged(ConVar cvar, const char[] oldValue, const char[] newValue)
+{
+    ApplyRenownBrowserHostname();
+}
 
 // Last in OnConfigsExecuted, once per map (and on a late load), after the cfg
 // files and the playlist: hooks sv_tags the first time, starts the minute
@@ -63,6 +82,44 @@ void ApplyRenownServerBrowser()
 {
     ApplyRenownBrowserTags();
     ApplyRenownBrowserDescription(false);
+    ApplyRenownBrowserHostname();
+}
+
+// Whether Renown names the server (renown_region set).
+bool RenownBrowserNamesServer()
+{
+    if (g_CvarRenownRegion == null)
+    {
+        return false;
+    }
+    char region[64];
+    g_CvarRenownRegion.GetString(region, sizeof(region));
+    TrimString(region);
+    return region[0] != '\0';
+}
+
+void FormatRenownBrowserHostname(const char[] label, const char[] region, char[] hostname, int maxlen)
+{
+    FormatEx(hostname, maxlen, "Renown | %s | %s", label, region);
+}
+
+void ApplyRenownBrowserHostname()
+{
+    ConVar cvar = FindConVar("hostname");
+    if (cvar == null || !RenownBrowserNamesServer())
+    {
+        return;
+    }
+    char tag[32], label[48], region[64], hostname[128], current[128];
+    GetRenownBrowserMode(tag, sizeof(tag), label, sizeof(label));
+    g_CvarRenownRegion.GetString(region, sizeof(region));
+    TrimString(region);
+    FormatRenownBrowserHostname(label, region, hostname, sizeof(hostname));
+    cvar.GetString(current, sizeof(current));
+    if (!StrEqual(current, hostname))
+    {
+        cvar.SetString(hostname);
+    }
 }
 
 #if defined _SteamWorks_Included
@@ -115,7 +172,8 @@ public void Frame_RenownBrowserTags(any data)
 void GetRenownBrowserMode(char[] tag, int tagLen, char[] label, int labelLen)
 {
     // AOT's renown_mode reads "rift" (modes_names.inc), so check AOT first.
-    if (g_Mode == Mode_Aot || g_RenownAotRuntime)
+    // A server the pool moved to AOT shows it before its map changes.
+    if (IsRenownAotServerType() || g_Mode == Mode_Aot || g_RenownAotRuntime)
     {
         strcopy(tag, tagLen, "aot");
         strcopy(label, labelLen, "Attack on Teufort");
@@ -336,5 +394,9 @@ public void RenownTest_ServerBrowserTags()
     AssertTrue("crowded keeps renown", HasRenownBrowserTag(out, "renown"));
     AssertTrue("crowded keeps the mode", HasRenownBrowserTag(out, "expedition"));
     AssertTrue("crowded keeps some others", HasRenownBrowserTag(out, "othertag00"));
+
+    char hostname[128];
+    FormatRenownBrowserHostname("Gauntlet", "Singapore", hostname, sizeof(hostname));
+    AssertStrEq("name: Renown, the mode, the region", hostname, "Renown | Gauntlet | Singapore");
 }
 #endif

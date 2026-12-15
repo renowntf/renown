@@ -28,7 +28,7 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
         if (ok && snapshot.switchPlaylist[0] != '\0' && CountRenownPlaylistHumans() == 0)
         {
             g_PlaylistRotationStage = Rotation_Idle;
-            SwitchRenownPlaylistForQueue(snapshot.switchPlaylist);
+            SwitchRenownServerType(snapshot.switchPlaylist);
             return;
         }
         if (ok)
@@ -46,7 +46,7 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
     if (snapshot.switchPlaylist[0] != '\0' && CountRenownPlaylistHumans() == 0)
     {
         // The queue took this empty server over for another playlist.
-        SwitchRenownPlaylistForQueue(snapshot.switchPlaylist);
+        SwitchRenownServerType(snapshot.switchPlaylist);
         return;
     }
     if (purpose == PlaylistFetch_Refresh)
@@ -203,7 +203,8 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
     if (ReadRenownJsonString(root, "switchPlaylist", snapshot.switchPlaylist, sizeof(snapshot.switchPlaylist)))
     {
         LowercaseRenownString(snapshot.switchPlaylist);
-        if (FindRenownPlaylist(snapshot.switchPlaylist) == -1)
+        // A playlist, or aot for Attack on Teufort with the pool on (server_pool.inc).
+        if (FindRenownPlaylist(snapshot.switchPlaylist) == -1 && !(IsRenownPoolOn() && StrEqual(snapshot.switchPlaylist, RENOWN_AOT_TYPE)))
         {
             snapshot.switchPlaylist[0] = '\0';
         }

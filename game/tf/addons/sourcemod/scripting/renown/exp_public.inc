@@ -104,7 +104,11 @@ void ApplyRenownExpeditionPublic()
     }
     char tags[256];
     BuildRenownExpeditionTags(g_ExpTagsBefore, tags, sizeof(tags));
-    SetRenownCvarString("hostname", "Renown");
+    // With renown_region set the name is server_browser.inc's.
+    if (!RenownBrowserNamesServer())
+    {
+        SetRenownCvarString("hostname", "Renown");
+    }
     SetRenownCvarString("sv_tags", tags);
     SetRenownCvarString("sv_password", "");
 }
@@ -115,7 +119,10 @@ void RestoreRenownExpeditionPublic()
     {
         return;
     }
-    SetRenownCvarString("hostname", g_ExpHostnameBefore);
+    if (!RenownBrowserNamesServer())
+    {
+        SetRenownCvarString("hostname", g_ExpHostnameBefore);
+    }
     SetRenownCvarString("sv_tags", g_ExpTagsBefore);
     SetRenownCvarString("sv_password", g_ExpPasswordBefore);
     g_ExpPublicSaved = false;

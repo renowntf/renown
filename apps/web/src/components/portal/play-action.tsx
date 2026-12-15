@@ -18,7 +18,7 @@ import {
 	joinableServer,
 	playlistServers,
 } from "../playlist-data";
-import { lobbyEntry, queueView } from "../queue-view";
+import { hasRoom, lobbyEntry, queueView } from "../queue-view";
 import { useLobbyQueue } from "./lobby-queue-context";
 import { TicketAction } from "./ticket-action";
 
@@ -68,9 +68,31 @@ export function PlayAction({
 					ticket,
 				})
 			: null;
+	// Another playlist with room: offered when this one has none, and to a
+	// merc who waits, so a full playlist never leaves them stuck (#4).
+	const alternative = playlists.find((state) => {
+		const other = state.playlist.id;
+		if (other === id || (!ticket && (lobbyNow?.openSlots ?? 0) > 0)) {
+			return false;
+		}
+		// The lobby knows the slots promised to mercs in line; the server
+		// list does not.
+		return hasRoom(
+			queue ? lobbyEntry(queue.lobby, other) : null,
+			Boolean(joinableServer(activity, other))
+		);
+	});
 	const ticketAction =
 		queue && queued ? (
 			<TicketAction
+				alternative={
+					alternative
+						? {
+								label: alternative.playlist.label,
+								onSelect: () => onSelectPlaylist(alternative.playlist.id),
+							}
+						: null
+				}
 				match={ticket?.match ?? null}
 				onJoin={() => void queue.join(id)}
 				onLeave={() => void queue.leave()}
@@ -117,10 +139,6 @@ export function PlayAction({
 	if (queued?.state === "find") {
 		return ticketAction;
 	}
-	const alternative = playlists.find(
-		(state) =>
-			state.playlist.id !== id && joinableServer(activity, state.playlist.id)
-	);
 	const full = servers.length > 0;
 	const unreachable = activityStatus === "error" && activity.length === 0;
 	let headline = "No server on this playlist right now";

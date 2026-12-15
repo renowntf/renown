@@ -1,0 +1,66 @@
+"use client";
+
+// The merc's own comings and goings, pushed by the API (#1). A game server
+// that reports them joined or gone sends PRESENCE_EVENT on their stream
+// topic `queue:me` (game-data events.ts). The match bar, the server list,
+// the queue and the party ask again at once instead of on their next poll,
+// so joining a game shows on the site without a reload.
+//
+// `queue:me` needs a signed-in merc with Steam, or the whole stream is
+// refused: it is followed only with the Steam ID of the party answer.
+
+import { PRESENCE_EVENT, parsePresenceEvent } from "@renown/game-data";
+import { useEffect, useSyncExternalStore } from "react";
+
+import { Store } from "@/lib/shared-store";
+
+import { followStream } from "./chat/event-stream";
+import {
+	NO_PRESENCE,
+	type PresenceState,
+	presenceAfter,
+	presenceBumped,
+	presenceInGame,
+} from "./presence-state";
+
+const store = new Store<PresenceState>(NO_PRESENCE);
+
+/** Follows the merc's own presence while `steamId` is set. */
+export function usePresencePush(steamId: string | null): void {
+	useEffect(() => {
+		if (!steamId) {
+			return;
+		}
+		const unfollow = followStream({
+			onEvent(event) {
+				const data =
+					event.type === PRESENCE_EVENT ? parsePresenceEvent(event.data) : null;
+				if (data) {
+					store.set(presenceAfter(store.get(), data));
+				}
+			},
+			// The stream could not resume: a push may be lost, ask again.
+			onReset: () => store.set(presenceBumped(store.get())),
+			topics: ["queue:me"],
+		});
+		return () => {
+			unfollow();
+			// Signed out or another account: what was pushed is not theirs.
+			store.set({ ...store.get(), servers: [] });
+		};
+	}, [steamId]);
+}
+
+/** Calls `listener` on every push. Returns the function that stops it. */
+export function onPresenceChange(listener: () => void): () => void {
+	return store.subscribe(listener);
+}
+
+/** Whether the pushes say the merc is on a game server now. */
+export function usePresenceInGame(): boolean {
+	return useSyncExternalStore(
+		store.subscribe,
+		() => presenceInGame(store.get()),
+		() => false
+	);
+}

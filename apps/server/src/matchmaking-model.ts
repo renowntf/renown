@@ -255,6 +255,11 @@ export type QueueSnapshot = {
 export type PlaylistPlan = {
 	/** Free slots on the live servers before `seats` are taken. */
 	openSlots: number;
+	/**
+	 * `servers`, and the fresh servers of the pool that could take the
+	 * playlist over once they are free: busy, promised or mid-run ones too.
+	 */
+	pool: number;
 	/** The slot each waiting player gets now, by Steam ID. */
 	seats: ReadonlyMap<string, Seat>;
 	/**
