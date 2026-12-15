@@ -27,7 +27,7 @@ import {
 // - `renown_github_links`: one document per GitHub account, `_id` its GitHub
 //   id. A Steam account has at most one (unique index); linking it again
 //   moves it, as the Discord bot's /link does. `contributor` says whether it
-//   has commits or merged pull requests in the renowntf org; only a GitHub
+//   has merged pull requests in the renowntf org; only a GitHub
 //   answer (a read, or a signed webhook for a merged pull request) changes it.
 // - Discord goes to the Discord bot's own `renown_discord_links`, so the
 //   bot's /link and the account page's Link Discord are one link.

@@ -107,15 +107,34 @@ function stubFetch(): void {
 
 beforeEach(() => {
 	world = {
+		// Commits alone never count: Bea has commits and no merged pull request.
 		contributors: {
-			renown: [
-				{ contributions: 12, id: ADA_GITHUB.id, type: "User" },
-				{ contributions: 40, id: 41_898_282, type: "Bot" },
-			],
+			renown: [{ contributions: 12, id: BEA_GITHUB.id, type: "User" }],
 		},
 		discordName: "Ada on Discord",
 		down: null,
-		pulls: {},
+		pulls: {
+			"forked-tool": [
+				{
+					merged_at: "2026-11-30T00:00:00Z",
+					user: { id: BEA_GITHUB.id, type: "User" },
+				},
+			],
+			renown: [
+				{
+					merged_at: "2026-11-01T00:00:00Z",
+					user: { id: ADA_GITHUB.id, type: "User" },
+				},
+				{
+					merged_at: "2026-11-02T00:00:00Z",
+					user: { id: ADA_GITHUB.id, type: "User" },
+				},
+				{
+					merged_at: "2026-11-03T00:00:00Z",
+					user: { id: 41_898_282, type: "Bot" },
+				},
+			],
+		},
 		repos: [
 			{ name: "renown" },
 			{ fork: true, name: "forked-tool" },
@@ -198,16 +217,18 @@ async function readLinks() {
 }
 
 describe("GitHub's contributors of the renowntf org", () => {
-	test("counts people with commits in public repos, not forks, bots or empty repos", async () => {
+	test("counts authors of merged pull requests by GitHub id, not commits, forks, bots or empty repos", async () => {
 		const found = await readOrgContributors({ fetch: globalThis.fetch });
-		expect([...found]).toEqual([[String(ADA_GITHUB.id), 12]]);
+		expect([...found]).toEqual([[String(ADA_GITHUB.id), 2]]);
 		expect(asked).not.toContain(
-			"api.github.com/repos/renowntf/forked-tool/contributors"
+			"api.github.com/repos/renowntf/forked-tool/pulls"
 		);
+		expect(asked.some((path) => path.endsWith("/contributors"))).toBe(false);
 	});
 
 	test("a merged pull request counts its author; an open or closed unmerged one does not", async () => {
 		world.pulls.renown = [
+			...(world.pulls.renown ?? []),
 			{
 				merged_at: "2026-12-01T00:00:00Z",
 				user: { id: BEA_GITHUB.id, type: "User" },
@@ -295,11 +316,11 @@ describe("The account page's linked accounts", () => {
 			database
 				.documents(GITHUB_LINKS)
 				.map((row) => [row._id, row.steamId, row.contributions])
-		).toEqual([[String(ADA_GITHUB.id), ADA.steamId, 12]]);
+		).toEqual([[String(ADA_GITHUB.id), ADA.steamId, 2]]);
 		expect(await isContributor(db, ADA.steamId)).toBe(true);
 	});
 
-	test("a GitHub account with no commits is linked without the badge", async () => {
+	test("a GitHub account with commits but no merged pull request is linked without the badge", async () => {
 		handOff(BEA, "github", String(BEA_GITHUB.id));
 		signIn(BEA);
 		expect((await readLinks()).github).toEqual({
@@ -398,7 +419,7 @@ describe("Unlinking", () => {
 });
 
 describe("The scheduled contributor check", () => {
-	test("a merc whose commits are gone loses the badge and the title; a failed read changes nothing", async () => {
+	test("a merc whose merged pull requests are gone loses the badge and the title; a failed read changes nothing", async () => {
 		handOff(ADA, "github", String(ADA_GITHUB.id));
 		signIn(ADA);
 		await readLinks();
@@ -412,7 +433,7 @@ describe("The scheduled contributor check", () => {
 		expect(walletOf(ADA.steamId)?.owned).toContain(CONTRIBUTOR_TITLE);
 
 		world.down = null;
-		world.contributors = {};
+		world.pulls = {};
 		const changed = await syncContributors(
 			db,
 			{ fetch: globalThis.fetch },
@@ -430,10 +451,9 @@ describe("The scheduled contributor check", () => {
 		handOff(BEA, "github", String(BEA_GITHUB.id));
 		signIn(BEA);
 		expect((await readLinks()).github?.contributor).toBe(false);
-		world.contributors.renown?.push({
-			contributions: 1,
-			id: BEA_GITHUB.id,
-			type: "User",
+		world.pulls.renown?.push({
+			merged_at: "2026-12-03T00:00:00Z",
+			user: { id: BEA_GITHUB.id, type: "User" },
 		});
 		expect(
 			await syncContributors(db, { fetch: globalThis.fetch }, Date.now())

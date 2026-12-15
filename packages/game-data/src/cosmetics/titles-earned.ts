@@ -134,13 +134,13 @@ function communityGoalTitles(): CosmeticItem[] {
 const otherTitles: CosmeticItem[] = [
 	{
 		blurb:
-			"For a merc whose code is in Renown: a commit or a merged pull request in the renowntf repositories on GitHub.",
+			"For a merc whose code is in Renown: a merged pull request in the renowntf repositories on GitHub.",
 		id: "title-contributor",
 		kind: "title",
 		name: "Contributor",
 		quality: "genuine",
 		source: earned(
-			"Link a GitHub account with a commit or merged pull request in Renown",
+			"Link a GitHub account with a merged pull request in Renown",
 			{ type: "contributor" }
 		),
 	},

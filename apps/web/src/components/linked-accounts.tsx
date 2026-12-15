@@ -119,7 +119,7 @@ export function LinkedAccountsBlock({
 			{rows.includes("github") ? (
 				<p>
 					Your GitHub name shows on your profile. A merged pull request or a
-					commit in a public Renown repository earns the Contributor badge and
+					merged pull request in a public Renown repository earns the Contributor badge and
 					title.
 				</p>
 			) : null}

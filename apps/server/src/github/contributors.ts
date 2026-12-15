@@ -1,7 +1,8 @@
-// Who has code in Renown: every GitHub account with a commit on the default
-// branch of a public, non-fork repo of the renowntf organisation (GitHub's
-// contributors list) or a pull request merged into one. Public data: a token
-// only raises GitHub's rate limit. No list is kept by hand.
+// Who has code in Renown: every GitHub account with a pull request merged
+// into a public, non-fork repo of the renowntf organisation, keyed by its
+// numeric GitHub id (a login can be renamed or reused). A commit pushed
+// straight to a branch does not count. Public data: a token only raises
+// GitHub's rate limit. No list is kept by hand.
 
 export const GITHUB_ORG = "renowntf";
 const API = "https://api.github.com";
@@ -19,8 +20,8 @@ export interface GithubReader {
 	token?: string;
 }
 
-/** GitHub ids (as text) and how many commits and merged pull requests each
- *  has in the org. */
+/** GitHub ids (as text) and how many merged pull requests each has in the
+ *  org. */
 export type Contributors = ReadonlyMap<string, number>;
 
 async function readList(
@@ -67,8 +68,9 @@ function record(value: unknown): Record<string, unknown> | null {
 		: null;
 }
 
-/** Reads every contributor of the org's public repos. Throws when GitHub
- *  does not answer, so a failed read never takes a badge away. */
+/** Reads every author of a merged pull request in the org's public repos.
+ *  Throws when GitHub does not answer, so a failed read never takes a badge
+ *  away. */
 export async function readOrgContributors(
 	reader: GithubReader
 ): Promise<Contributors> {
@@ -85,18 +87,7 @@ export async function readOrgContributors(
 			continue;
 		}
 		const name = encodeURIComponent(repo.name);
-		const people = await readList(
-			reader,
-			`/repos/${GITHUB_ORG}/${name}/contributors`
-		);
-		for (const person of people.map(record)) {
-			const commits = person?.contributions;
-			if (typeof commits === "number" && commits > 0) {
-				add(counts, person, commits);
-			}
-		}
-		// A merged pull request counts even when its commits carry an email
-		// GitHub does not tie to the account (squash merges, other emails).
+		// A closed pull request that was not merged has no merged_at.
 		const pulls = await readList(
 			reader,
 			`/repos/${GITHUB_ORG}/${name}/pulls?state=closed`
