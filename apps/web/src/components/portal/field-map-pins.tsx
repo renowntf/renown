@@ -10,7 +10,7 @@ import Image from "next/image";
 import { mapHeroImage } from "../playlist-data";
 import { edgeOf, type Point, place } from "./field-map-sheet";
 import type { OtherPlaylist } from "./field-map-sites";
-import { Glyph } from "./shared";
+import { Coin, Glyph } from "./shared";
 
 /** A pin's clear by rotation round: this round, only an earlier one, none. */
 type PinRound = "done" | "before" | "open";
@@ -138,9 +138,7 @@ export function QuietSite({
 			{present.length > 0 ? (
 				<span className="fm-quiet__coins">
 					{present.map((other) => (
-						<span className="rn-coin" key={other.id} title={other.label}>
-							<Glyph name={other.id} />
-						</span>
+						<Coin glyph={other.id} key={other.id} title={other.label} />
 					))}
 				</span>
 			) : null}

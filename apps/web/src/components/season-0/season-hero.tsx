@@ -8,7 +8,7 @@ import Image from "next/image";
 import { PLAYLIST_COUNT_WORD } from "@/lib/site";
 import { PlayOrEnlistLink } from "../enlist-cta";
 import { GateNote } from "../gate-note";
-import { Glyph } from "../portal/shared";
+import { Coin } from "../portal/shared";
 import { SantaHat } from "../portal/smissmas-art";
 import { playlistPhoto } from "./season-facts";
 import { SEASON_UPDATE } from "./season-update";
@@ -73,9 +73,7 @@ export function SeasonHero() {
 									src={playlistPhoto(playlist.id)}
 								/>
 							</span>
-							<span className="rn-coin s0-headliners__coin">
-								<Glyph name={playlist.id} />
-							</span>
+							<Coin className="s0-headliners__coin" glyph={playlist.id} />
 							<b>{playlist.label}</b>
 							<small>{playlist.durationLabel}</small>
 						</a>

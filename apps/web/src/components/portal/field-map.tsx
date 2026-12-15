@@ -16,7 +16,7 @@ import { clearedBefore } from "../mission-progress";
 import { FieldInk, FieldMargin } from "./field-map-ink";
 import { QuietSite, SitePin } from "./field-map-pins";
 import { fieldSites } from "./field-map-sites";
-import { FIELD_MAP_IMAGE_URL, Glyph, ROBOT_IMAGE_URL } from "./shared";
+import { Coin, FIELD_MAP_IMAGE_URL, ROBOT_IMAGE_URL } from "./shared";
 
 export function FieldMap({
 	activity,
@@ -93,9 +93,7 @@ export function FieldMap({
 			</svg>
 
 			<div className="fm__title">
-				<span className="rn-coin fm__title-coin">
-					<Glyph name={selected.playlist.id} />
-				</span>
+				<Coin className="fm__title-coin" glyph={selected.playlist.id} />
 				<b>{selected.playlist.label}</b>
 			</div>
 
