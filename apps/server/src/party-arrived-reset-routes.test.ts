@@ -18,6 +18,7 @@ import {
 	leader,
 	partyUp,
 	post,
+	readyUp,
 	second,
 	signIn,
 	status,
@@ -75,12 +76,14 @@ describe("the party leaves the queue or its match", () => {
 		signIn(second);
 		expect((await post("/leave")).response.status).toBe(200);
 		signIn(leader);
-		expect(arrivals(await status())).toEqual({ [leader.steamId]: null });
+		// The match is still theirs, so the others stay arrived.
+		expect(arrivals(await status())).toEqual({ [leader.steamId]: at(0) });
 	});
 
 	test("the party queues again after the mission it was on", async () => {
 		await onMission();
 		expect(arrivals(await status())).toEqual(BOTH());
+		await readyUp(second);
 		const again = await post("/queue");
 		expect(again.data.queue?.match?.serverId).toBe("teufort-01");
 		expect(arrivals(again.data)).toEqual(NOBODY());

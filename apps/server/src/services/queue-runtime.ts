@@ -12,6 +12,7 @@ import {
 } from "../matchmaking";
 import { closeQueueReady, notifyQueueReady } from "../notification-producers";
 import { clearArrivals } from "../party-arrivals";
+import { markReady } from "../party-ready";
 import { SERVER_ORDERS } from "../server-orders";
 import { ONLINE_WINDOW_MS, readRenownConfig } from "../store";
 import { type LiveServer, UncertainWake } from "./alchemy-fleet";
@@ -88,9 +89,7 @@ export function makeQueueRuntime(
 		database
 			.run((db) =>
 				Promise.all(
-					steamIds.map((steamId) =>
-						closeQueueReady(db, steamId, new Date(now))
-					)
+					steamIds.map((steamId) => closeQueueReady(db, steamId, new Date(now)))
 				)
 			)
 			.pipe(Effect.ignore);
@@ -104,6 +103,10 @@ export function makeQueueRuntime(
 		partyId: string | null,
 		steamIds: readonly string[]
 	) => database.run((db) => clearArrivals(db, partyId, steamIds));
+
+	/** A party got its match: its members ready up again for the next one. */
+	const spendReady = (partyId: string, steamIds: readonly string[]) =>
+		database.run((db) => markReady(db, partyId, steamIds, null));
 
 	const readSnapshot = (now: number) =>
 		Effect.all(
@@ -205,6 +208,7 @@ export function makeQueueRuntime(
 		orders,
 		playlistStates,
 		readSnapshot,
+		spendReady,
 		tellReady,
 		tickets,
 	};

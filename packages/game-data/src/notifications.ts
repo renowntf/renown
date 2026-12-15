@@ -63,6 +63,7 @@ export const NOTIFICATION_KINDS = [
 	"party_left",
 	"party_leader",
 	"party_removed",
+	"queue_left",
 	"queue_ready",
 	"item_received",
 	"achievement",
@@ -116,6 +117,8 @@ const KIND_INFO: Record<NotificationKind, NotificationKindInfo> = {
 	party_left: { actionable: false, category: "party", heading: "Party", sound: "notify", sticky: false },
 	party_leader: { actionable: false, category: "party", heading: "Party leader", sound: "notify", sticky: false },
 	party_removed: { actionable: false, category: "party", heading: "Party", sound: "notify", sticky: false },
+	// A party member left the queue, or joined a server from the game instead.
+	queue_left: { actionable: false, category: "party", heading: "Queue", sound: "notify", sticky: false },
 	queue_ready: { actionable: true, category: "party", heading: "Your match is ready!", sound: "alert", sticky: true },
 	recruit_joined: { actionable: false, category: "community", heading: "A recruit enlisted!", sound: "notify", sticky: false },
 	// Only for mercs who asked to be told (surge-store.ts), once per event.

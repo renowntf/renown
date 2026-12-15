@@ -110,6 +110,7 @@ describe("Party notifications", () => {
 		const code = (created.data.party as { code: string }).code;
 		signIn(ben);
 		await send("POST", "/api/renown/party/join", { code });
+		await send("POST", "/api/renown/party/ready", { ready: true });
 		signIn(ada);
 		const queued = await send("POST", "/api/renown/party/queue", {});
 		expect((queued.data.queue as { stage: string }).stage).toBe("ready");

@@ -41,7 +41,7 @@ const KEYS: readonly {
 }[] = [
 	{ join: "to", keys: ["1", "7"], what: "Open a screen" },
 	{ join: "and", keys: ["Q", "E"], what: "Screen before, screen after" },
-	{ keys: ["Space"], what: "Play, Find a game, Join" },
+	{ keys: ["Space"], what: "Play, Find a game, Ready up, Join" },
 	{ keys: ["Esc"], what: "Back to the lobby, then this menu" },
 ];
 

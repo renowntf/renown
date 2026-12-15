@@ -11,8 +11,8 @@ import { ARRIVED_LABEL, partyLineup } from "./lineup-data";
 // The green check of the squad lineup (tone `ready`) is drawn from one real
 // fact only: when the member's game client joined the server of the party's
 // match (`arrivedAt`, kept by the API for the whole mission), in a party of
-// two or more. The site has no ready-up step. Example data only: made-up
-// mercs and times.
+// two or more. Who readied up before the queue is a word on the plate, never
+// that check. Example data only: made-up mercs and times.
 
 const AT = "2026-12-08T08:00:00.000Z";
 const SAYS_READY = /ready/i;
@@ -147,6 +147,39 @@ describe("a party of two", () => {
 			null,
 			{ label: ARRIVED_LABEL, tone: "ready" },
 		]);
+	});
+
+	test("before the queue, the members read ready or not ready", () => {
+		const status = statusOf(
+			[
+				member(1, { queued: false, ready: true }),
+				member(2, { queued: false, ready: true }),
+				member(3, { queued: false, ready: false }),
+			],
+			null
+		);
+		expect(partyLineup(status).mercs.map((merc) => merc.status)).toEqual([
+			null,
+			{ label: "Ready", tone: "held" },
+			{ label: "Not ready", tone: "waiting" },
+		]);
+	});
+
+	test("in the queue, a member who left it reads so, on every page", () => {
+		const members = [
+			member(1, { queued: true, ready: true }),
+			member(2, { queued: false, ready: false }),
+		];
+		const out = { label: "Not in queue", tone: "waiting" } as const;
+		expect(
+			partyLineup(statusOf(members, queueAt("ready"))).mercs.map(
+				(merc) => merc.status
+			)
+		).toEqual([{ label: "Slot held", tone: "held" }, out]);
+		// The page of the member who left: no queue of their own.
+		expect(
+			partyLineup(statusOf(members, null)).mercs.map((merc) => merc.status)
+		).toEqual([{ label: "In queue", tone: "queued" }, out]);
 	});
 
 	test("nobody arrived, nobody has the check", () => {

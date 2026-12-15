@@ -32,14 +32,18 @@ export {
  * most. The leader picks the missions and starts the queue; the other
  * members suggest missions to the leader (party-lead.ts). A leader who is
  * away while the party waits hands the lead to a member who is here. Any
- * member can invite a Steam friend, stop the queue or leave.
+ * member can invite a Steam friend or leave.
+ *
+ * Every member readies up before the leader can start the queue
+ * (party-ready.ts). The leader stops it for everyone; a member who leaves
+ * the queue or the party leaves alone, and the others stay in line.
  *
  * A party lives in one document. Every change reads it, changes it and
  * writes it back, one change at a time (party-store.ts). That holds for one
  * API process, as for the queue.
  *
- * When the members of a party change, its queue is stopped: the slots the
- * queue held were for the old party.
+ * When someone joins a party, its queue is stopped: the slots the queue
+ * held were for a smaller party, and the new member is not ready yet.
  */
 export class Parties extends Context.Service<
 	Parties,
@@ -100,6 +104,11 @@ export class Parties extends Context.Service<
 			player: PartyPlayer,
 			pings: RegionPingMap
 		): Effect.Effect<PartyStatus, Failure>;
+		/** The member is ready for the queue (`on`), or no longer. */
+		ready(
+			player: PartyPlayer,
+			on: boolean
+		): Effect.Effect<PartyStatus, Failure>;
 		/**
 		 * After a run: queues the player's party (or the player) again for one
 		 * playlist, as Find a game does. `present` counts as here: mercs a
@@ -120,6 +129,7 @@ export class Parties extends Context.Service<
 			player: PartyPlayer,
 			ask?: StatusAsk
 		): Effect.Effect<PartyStatus, DatabaseError>;
+		/** The leader stops the party's queue; a member leaves it alone. */
 		stopQueue(player: PartyPlayer): Effect.Effect<PartyStatus, Failure>;
 		/** Suggests a mission to the leader (`on`), or takes it back. */
 		want(

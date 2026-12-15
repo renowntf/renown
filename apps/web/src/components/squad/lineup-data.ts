@@ -15,21 +15,23 @@ import { formatNumber } from "../portal/shared";
 import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
 import { LINEUP_SQUAD_MAX } from "./lineup-types";
 
-/** What the green check by a merc says: where they are, never "Ready". */
+/** What the green check by a merc says: where they are, never "Ready". The
+ * ready-up before the queue is a word on the plate, not the check. */
 export const ARRIVED_LABEL = "In the server";
 
 /**
- * A party member's status, from real facts only. The site has no ready-up
- * step, so nobody is "ready": a member out of the queue has no status
- * (unless away), a member in it reads the queue's stage, and the green
- * check (tone `ready`) is only for a member whose game client joined the
- * server of the party's match (`arrivedAt`, kept by the API for the whole
- * mission), in a party of two or more.
+ * A party member's status, from real facts only. Before the queue, a party
+ * of two or more shows who readied up (party-ready.ts) and who it waits for;
+ * the leader only starts the queue, so nothing is said of them. In the queue
+ * a member reads its stage, or that they left it. The green check (tone
+ * `ready`) is only for a member whose game client joined the server of the
+ * party's match (`arrivedAt`, kept by the API for the whole mission).
  */
 function memberStatus(
 	member: PartyMember,
 	queue: PartyStatus["queue"],
-	together: boolean
+	together: boolean,
+	searching: boolean
 ): LineupMerc["status"] {
 	if (together && member.arrivedAt !== null) {
 		return { label: ARRIVED_LABEL, tone: "ready" };
@@ -37,14 +39,22 @@ function memberStatus(
 	if (member.away && !member.you) {
 		return { label: "Away", tone: "away" };
 	}
+	if (searching && member.queued === false) {
+		return { label: "Not in queue", tone: "waiting" };
+	}
 	if (queue?.stage === "ready") {
 		return { label: "Slot held", tone: "held" };
 	}
 	if (queue?.stage === "preparing") {
 		return { label: "Loading", tone: "loading" };
 	}
-	if (queue) {
+	if (queue || searching) {
 		return { label: "In queue", tone: "queued" };
+	}
+	if (together && !member.leader && member.ready !== undefined) {
+		return member.ready
+			? { label: "Ready", tone: "held" }
+			: { label: "Not ready", tone: "waiting" };
 	}
 	return null;
 }
@@ -60,13 +70,17 @@ export function partyLineup(status: PartyStatus): {
 	variant: "party" | "lobby";
 } {
 	const { queue } = status;
-	const together = (status.party?.members.length ?? 0) > 1;
+	const members = status.party?.members ?? [];
+	const together = members.length > 1;
+	// The party is in the queue when any member is, the reader or not.
+	const searching =
+		together && members.some((member) => member.queued === true);
 	const mercs: LineupMerc[] = [];
 	const open: LineupOpenSlot[] = [];
 	for (const slot of partySlots(status).slots) {
 		if (slot.kind === "member") {
 			const { member } = slot;
-			const state = memberStatus(member, queue, together);
+			const state = memberStatus(member, queue, together, searching);
 			mercs.push({
 				avatarUrl: member.image,
 				classId: member.playerClass ?? null,

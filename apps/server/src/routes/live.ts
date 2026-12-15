@@ -31,6 +31,7 @@ import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { readServerAccess } from "../server-access-store";
 import { Database } from "../services/database";
+import { Queue } from "../services/queue";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import {
 	forgetRadar,
@@ -404,6 +405,16 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 					noteWatchList(serverId, watchSummary(report, isPublic));
 					pushPresence(serverId, existing?.steamIds, steamIds);
 					yield* settle;
+					// A queued merc who joined straight from the game leaves the
+					// queue. It never fails the report.
+					yield* (yield* Queue)
+						.onServer(serverId, steamIds)
+						.pipe(
+							softly(
+								"Renown could not check the queue for the mercs on a server",
+								() => undefined
+							)
+						);
 				}).pipe(orUnavailable("Could not store live match"));
 
 				// `radar`: somebody watches the match, so the server sends where

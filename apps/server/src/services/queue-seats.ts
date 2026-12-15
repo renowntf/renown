@@ -126,7 +126,8 @@ export const settleOrders = (
 
 /**
  * Holds the slots of a plan, and orders the missions they need. A party
- * matched now has a new match: the arrivals of the one before go.
+ * matched now has a new match: the arrivals of the one before go, and its
+ * members ready up again for the next.
  */
 export const writeSeats = (
 	runtime: QueueRuntime,
@@ -218,5 +219,8 @@ export const writeSeats = (
 		}
 		for (const [partyId, steamIds] of matched) {
 			yield* runtime.forgetArrivals(partyId, steamIds);
+			if (partyId) {
+				yield* runtime.spendReady(partyId, steamIds);
+			}
 		}
 	});

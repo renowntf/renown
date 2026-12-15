@@ -14,6 +14,7 @@ import { Clock, Effect } from "effect";
 import { notifyPartyRemoved } from "../notification-producers";
 import { fitSelection } from "../party-fit";
 import { withLeader, withWant } from "../party-lead";
+import { notReadyRefusal } from "../party-ready";
 import { MEMBER_AWAY_MS, memberPings, withMemberPings } from "../party-rules";
 import { serversClosed } from "../play-gate";
 import { recordPickedClass } from "../player-class";
@@ -29,7 +30,7 @@ import { leaderOnly, queueParty } from "./party-store";
 /**
  * What members do in a party once they are in: leave, remove others, hand
  * on the lead, pick missions and classes, suggest missions, report pings,
- * and start or stop the queue.
+ * ready up, and start or stop the queue.
  */
 export function makePartyActions(kit: PartyKit) {
 	const { change, gates, queue, save } = kit;
@@ -171,6 +172,10 @@ export function makePartyActions(kit: PartyKit) {
 						`${away.displayName} is away. Wait for them or remove them from the party.`
 					);
 				}
+				const notReady = notReadyRefusal(party);
+				if (notReady) {
+					return yield* refused(409, notReady);
+				}
 				// A picked mission the party outgrew is refused by name, not
 				// left out without a word.
 				const states = yield* kit.currentStates(now);
@@ -274,10 +279,34 @@ export function makePartyActions(kit: PartyKit) {
 			})
 		);
 
+	/**
+	 * A member says they are ready for the queue (party-ready.ts), or takes it
+	 * back. The leader always is. It changes nothing in a queue that runs.
+	 */
+	const ready = (player: PartyPlayer, on: boolean) =>
+		change(player, (now) =>
+			Effect.gen(function* () {
+				const party = yield* kit.loadOwn(player, now);
+				yield* kit.noteReady(
+					party._id,
+					[player.steamId],
+					on ? new Date(now) : null
+				);
+			})
+		);
+
+	/**
+	 * The leader stops the queue for the whole party. Any other member leaves
+	 * it alone, and the rest of the party stays in line.
+	 */
 	const stopQueue = (player: PartyPlayer) =>
 		change(player, (now) =>
 			Effect.gen(function* () {
 				const party = yield* kit.load(player, now);
+				if (party && party.leaderId !== player.steamId) {
+					yield* queue.dequeue([player.steamId], null, player.steamId);
+					return;
+				}
 				yield* queue.dequeue(
 					party ? party.memberIds : [player.steamId],
 					party?._id ?? null,
@@ -293,6 +322,7 @@ export function makePartyActions(kit: PartyKit) {
 		notePings,
 		pickClass,
 		promote,
+		ready,
 		select,
 		startQueue,
 		stopQueue,

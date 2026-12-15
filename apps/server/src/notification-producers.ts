@@ -124,6 +124,58 @@ export function notifyPartyRemoved(
 	);
 }
 
+/** How a merc got out of the queue without their party. */
+export type QueueLeftWhy = "joined_server" | "left";
+
+/**
+ * Tells a party that a member is out of the queue while the others stay in
+ * line. A merc who left by joining a server from the game is told too.
+ */
+export async function notifyQueueLeft(
+	db: Db,
+	left: {
+		displayName: string;
+		partyId: string | null;
+		steamId: string;
+		why: QueueLeftWhy;
+	},
+	now: Date
+): Promise<void> {
+	const joined = left.why === "joined_server";
+	const party = left.partyId
+		? await db
+				.collection<{ _id: string; memberIds: string[] }>("renown_parties")
+				.findOne({ _id: left.partyId })
+		: null;
+	const told = new Set(party?.memberIds ?? []);
+	if (joined) {
+		told.add(left.steamId);
+	} else {
+		told.delete(left.steamId);
+	}
+	for (const steamId of told) {
+		const body =
+			steamId === left.steamId
+				? "You joined a Renown server, so you left the queue."
+				: `${left.displayName} ${joined ? "joined a server and left the queue" : "left the queue"}.`;
+		await notifyDb(
+			db,
+			steamId,
+			{
+				body,
+				data: {
+					...(left.partyId ? { partyId: left.partyId } : {}),
+					steamId: left.steamId,
+				},
+				dedupeKey: `queue_left:${left.steamId}:${now.getTime()}`,
+				kind: "queue_left",
+				link: PLAY_PATH,
+			},
+			now
+		);
+	}
+}
+
 /** A slot is held on a server: the merc's match is ready. */
 export function notifyQueueReady(
 	db: Db,

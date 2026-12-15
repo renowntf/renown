@@ -148,7 +148,21 @@ export async function status(): Promise<PartyStatus> {
 	return (await response.json()) as PartyStatus;
 }
 
-/** The leader invites a merc, who accepts. Ends signed in as the leader. */
+/** These members ready up for the queue. Ends signed in as the leader. */
+export async function readyUp(
+	...members: (typeof mercs)[number][]
+): Promise<void> {
+	for (const member of members) {
+		signIn(member);
+		expect((await post("/ready", { ready: true })).response.status).toBe(200);
+	}
+	signIn(leader);
+}
+
+/**
+ * The leader invites mercs, who accept and ready up. Ends signed in as the
+ * leader.
+ */
 export async function partyUp(
 	...others: (typeof mercs)[number][]
 ): Promise<string> {
@@ -159,7 +173,7 @@ export async function partyUp(
 		signIn(other);
 		expect((await post("/join", { code })).response.status).toBe(200);
 	}
-	signIn(leader);
+	await readyUp(...others);
 	return code;
 }
 

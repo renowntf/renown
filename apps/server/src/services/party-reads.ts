@@ -199,6 +199,10 @@ export function makePartyReads(
 				.pipe(Effect.orElseSucceed(() => new Map<string, TfClassId>()));
 			const detail = yield* queue.detail(player.steamId);
 			const settings = yield* settingsFor(shownIds);
+			// A read that fails shows nobody in the queue.
+			const queued = yield* queue
+				.queued(shownIds)
+				.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()));
 			const shown = party
 				? publicParty(
 						party,
@@ -207,7 +211,8 @@ export function makePartyReads(
 						now,
 						classes,
 						settings,
-						yield* arrivedAtOf(party, detail)
+						yield* arrivedAtOf(party, detail),
+						queued
 					)
 				: null;
 			// Who to ask when no region suits every member's own limit.

@@ -83,6 +83,9 @@ describe("Parties", () => {
 				pingLimit: null,
 				pings: null,
 				playerClass: null,
+				// In the queue now, and ready for it: a leader always is.
+				queued: false,
+				ready: true,
 				steamId: leader.steamId,
 				// Missions suggested to the leader (party-lead.ts): none yet.
 				wants: [],

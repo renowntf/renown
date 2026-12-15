@@ -745,6 +745,14 @@
 				],
 				"description": "The TF2 class the merc will play (`scout` ... `spy`), for the squad lineup's model: the class they picked on the site or the one they played last on a Renown server, whichever is newer. Null when neither is known, and missing from an API older than the field."
 			},
+			"queued": {
+				"type": "boolean",
+				"description": "True while this member holds a place in the queue. A member can leave the queue alone while the rest of the party stays in line. Missing from an older API."
+			},
+			"ready": {
+				"type": "boolean",
+				"description": "True when this member is ready for the party to queue. The leader always is; everyone else says so for each match. Missing from an older API."
+			},
 			"steamId": {
 				"type": "string"
 			},

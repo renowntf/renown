@@ -32,6 +32,7 @@ import {
 	queueSummary,
 } from "../party-view";
 import type { PartyState } from "../use-party";
+import { leadsParty, memberReady, waitingLine } from "./party-ready";
 import { PingLimitLine } from "./ping-limit-line";
 import {
 	ConductNote,
@@ -39,6 +40,7 @@ import {
 	cooldownEnd,
 	DeclineWarning,
 } from "./queue-conduct";
+import { QueuedWithoutYou, ReadyButton } from "./ready-action";
 import { ServerPing } from "./region-ping";
 
 import "../../styles/party.css";
@@ -52,25 +54,36 @@ function stageClass(stage: string, joining: boolean): string {
 	return joining ? `pt-stage is-${stage} is-joining` : `pt-stage is-${stage}`;
 }
 
+/** The way out of the queue. A member leaves it alone; the party's leader
+ *  stops it for everyone, so their button says so. */
+function leaveLabel(match: boolean, leads: boolean, leaving: boolean): string {
+	if (leaving) {
+		return leads ? "Stopping" : "Leaving";
+	}
+	if (match) {
+		return leads ? "Abandon for all" : "Abandon";
+	}
+	return leads ? "Stop queue" : "Leave queue";
+}
+
 /** TF2's buttons at the foot of the panel: Join Now and Abandon once a
- *  match is ready, Leave queue before. */
+ *  match is ready, Leave queue (or the leader's Stop queue) before. */
 function QueueButtons({
 	address,
 	joining,
+	leads,
 	leaving,
 	onJoin,
 	onLeave,
 }: {
 	address: string | null;
 	joining: boolean;
+	/** True for the leader of a party, who stops it for everyone. */
+	leads: boolean;
 	leaving: boolean;
 	onJoin: (connectAddress: string) => void;
 	onLeave: () => Promise<unknown>;
 }) {
-	let leaveLabel = address ? "Abandon" : "Leave queue";
-	if (leaving) {
-		leaveLabel = "Leaving";
-	}
 	return (
 		<div className="pt-acts">
 			{address ? (
@@ -90,7 +103,7 @@ function QueueButtons({
 				onClick={() => void onLeave()}
 				type="button"
 			>
-				{leaveLabel}
+				{leaveLabel(address !== null, leads, leaving)}
 			</button>
 		</div>
 	);
@@ -164,6 +177,7 @@ function QueueStatus({
 				<QueueButtons
 					address={address ?? null}
 					joining={joining}
+					leads={leadsParty(status)}
 					leaving={party.busy("queue-leave")}
 					onJoin={launch}
 					onLeave={party.cancelQueue}
@@ -310,21 +324,30 @@ export function QueueAction({
 	// A queue cooldown for leaving or missing matches (conduct.ts). The API
 	// refuses a party with any member in one; the merc's own shows here.
 	const cooldownUntil = cooldownEnd(status.conduct, now);
-	let small = summary.title;
+	// Why the merc cannot queue at all, leader or not.
+	let shut: string | null = null;
 	if (!status.open) {
-		small = "The queue opens with the servers";
+		shut = "The queue opens with the servers";
 	} else if (cooldownUntil !== null) {
-		small = cooldownButtonLine(cooldownUntil, now);
-	} else if (!leader) {
-		small = "The party leader starts the queue";
+		shut = cooldownButtonLine(cooldownUntil, now);
+	}
+	// Who still has to ready up; the API refuses the queue until then.
+	const waiting = waitingLine(members);
+	let small = summary.title;
+	if (shut) {
+		small = shut;
 	} else if (unfit) {
 		small = `${unfit.title}: ${unfit.reason}`;
 	} else if (fitsNone) {
 		small = `No mission takes ${members.length} mercs`;
+	} else if (waiting) {
+		small = waiting;
 	} else if (starting) {
 		small = "Joining the queue";
 	}
-	const blocked = Boolean(unfit) || fitsNone;
+	const blocked =
+		shut !== null || Boolean(unfit) || fitsNone || waiting !== null;
+	const me = members.find((member) => member.you);
 	const away = members.filter((member) => member.away && !member.you);
 	const busyNote = status.open
 		? fleetBusyNote(status.lobby, resolved.playlistIds, false)
@@ -335,21 +358,25 @@ export function QueueAction({
 			{status.rejoin ? (
 				<RejoinCrew now={now} playlists={playlists} rejoin={status.rejoin} />
 			) : null}
-			<button
-				className={`rn-btn rn-btn--xl ${status.open && leader && !status.rejoin && cooldownUntil === null && !blocked ? "rn-btn--go" : ""}`}
-				data-testid="queue-button"
-				disabled={
-					!(status.open && leader) ||
-					starting ||
-					cooldownUntil !== null ||
-					blocked
-				}
-				onClick={() => void party.queue()}
-				type="button"
-			>
-				Find a game
-				<small>{small}</small>
-			</button>
+			{leader ? (
+				<button
+					className={`rn-btn rn-btn--xl ${status.rejoin || blocked ? "" : "rn-btn--go"}`}
+					data-testid="queue-button"
+					disabled={starting || blocked}
+					onClick={() => void party.queue()}
+					type="button"
+				>
+					Find a game
+					<small>{small}</small>
+				</button>
+			) : (
+				<ReadyButton
+					blocked={shut}
+					party={party}
+					ready={me ? memberReady(me) : false}
+				/>
+			)}
+			<QueuedWithoutYou party={party} status={status} />
 			<ConductNote conduct={status.conduct} now={now} />
 			{unfit && leader ? (
 				<p role="note">Untick it in Pick missions, or pick a bigger mission.</p>

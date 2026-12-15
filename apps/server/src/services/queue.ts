@@ -16,14 +16,19 @@ import {
 	type QueueRequest,
 	queueTuning,
 } from "./queue-model";
-import { makeQueueRuntime } from "./queue-runtime";
 import {
 	dequeuePlayers,
+	leaveForServer,
+	leaveQueue,
+	ticketsOnServer,
+} from "./queue-leave";
+import { makeQueueRuntime } from "./queue-runtime";
+import {
 	enqueuePlayers,
 	joinQueue,
-	leaveQueue,
 	noteArrival,
 	noteTicket,
+	queuedOf,
 	type ServerRoster,
 	serverRoster,
 } from "./queue-tickets";
@@ -53,8 +58,8 @@ export type { ServerRoster } from "./queue-tickets";
  *
  * The parts live in their own modules: queue-model.ts (types and tuning),
  * queue-memory.ts (in-memory limits), queue-runtime.ts (shared reads),
- * queue-seats.ts (holds and orders), queue-view.ts (one matchmaking pass)
- * and queue-tickets.ts (changes to tickets).
+ * queue-seats.ts (holds and orders), queue-view.ts (one matchmaking pass),
+ * queue-tickets.ts (changes to tickets) and queue-leave.ts (the ways out).
  */
 export class Queue extends Context.Service<
 	Queue,
@@ -70,9 +75,10 @@ export class Queue extends Context.Service<
 			serverId: string
 		): Effect.Effect<void, DatabaseError>;
 		/**
-		 * Takes players out of the queue and frees their held slots. `by` is
-		 * the player who chose to stop: a ready match they leave counts as
-		 * declined (queue-conduct.ts).
+		 * Takes players out of the queue and frees their held slots: the whole
+		 * party with `partyId`, else only these players. `by` is the player
+		 * who chose to stop: a ready match they leave counts as declined
+		 * (queue-conduct.ts).
 		 */
 		dequeue(
 			steamIds: readonly string[],
@@ -106,6 +112,10 @@ export class Queue extends Context.Service<
 		leave(
 			steamId: string
 		): Effect.Effect<QueueStatus, ApiError | DatabaseError>;
+		/** Which of these players hold a place in the queue. */
+		queued(
+			steamIds: readonly string[]
+		): Effect.Effect<ReadonlySet<string>, DatabaseError>;
 		/**
 		 * The queue's roster for a game server: every merc whose match on it
 		 * is ready and whose slot is held (`queued`), and those of them who
@@ -114,6 +124,15 @@ export class Queue extends Context.Service<
 		 * renown/auto_ready.inc). It changes nothing.
 		 */
 		roster(serverId: string): Effect.Effect<ServerRoster, DatabaseError>;
+		/**
+		 * A game server reports the mercs on it. One who queued and then joined
+		 * it straight from the game, with no match there, leaves the queue and
+		 * their party is told (queue-leave.ts).
+		 */
+		onServer(
+			serverId: string,
+			steamIds: readonly string[]
+		): Effect.Effect<void, DatabaseError>;
 		/** Every playlist as the lobby shows it. It changes nothing. */
 		readonly lobby: Effect.Effect<LobbyState, DatabaseError>;
 		/**
@@ -246,6 +265,23 @@ export class Queue extends Context.Service<
 							noteTicket(runtime, steamId, { pings, pingsAt: new Date(now) })
 						)
 					),
+				// The first look is outside the turn: servers report every few
+				// seconds, and hardly any report changes a ticket.
+				onServer: (serverId, steamIds) =>
+					Effect.flatMap(
+						ticketsOnServer(runtime, serverId, steamIds),
+						(found) =>
+							found.length > 0
+								? serial(
+										leaveForServer(
+											runtime,
+											serverId,
+											found.map(({ ticket }) => ticket._id)
+										)
+									)
+								: Effect.void
+					),
+				queued: (steamIds) => queuedOf(runtime, steamIds),
 				roster: (serverId) => serverRoster(runtime, serverId),
 				status: (steamId) =>
 					Effect.map(throttledLook(steamId), (answer) => answer.status),

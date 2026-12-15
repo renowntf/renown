@@ -349,6 +349,13 @@ export function useParty(userId: string | null, ready: boolean): PartyState {
 		queue,
 		selection: draft ?? (status ? partySelection(status) : ANY_MISSION),
 		sendLink,
+		setReady: async (on) => {
+			const saved = await run("ready", "/ready", { ready: on });
+			if (saved && on) {
+				playSound("item-paper");
+			}
+			return saved;
+		},
 		setSelection,
 		status: enabled ? status : null,
 		want: (entryId, on) =>

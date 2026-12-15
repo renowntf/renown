@@ -8,6 +8,7 @@ import {
 	partyMemberSchema,
 	partyPingReportSchema,
 	partyQueueStartSchema,
+	partyReadySchema,
 	partyRequestAnswerSchema,
 	partySelectionSchema,
 	partyWantSchema,
@@ -148,7 +149,7 @@ export const partyOperations = tagged("Party", [
 	change(
 		"leave",
 		"Leave the party",
-		"Takes the player out of their party and out of the queue. The lead passes on when the leader leaves.",
+		"Takes the player out of their party and out of the queue. The rest of the party stays in line. The lead passes on when the leader leaves.",
 		emptyPartyRequestSchema
 	),
 	change(
@@ -199,13 +200,20 @@ export const partyOperations = tagged("Party", [
 		partyClassSchema
 	),
 	change(
+		"ready",
+		"Ready up",
+		"The player says they are ready for the party to queue (`ready: true`), or takes it back. The leader always counts as ready. It lasts until the party's match is found, or the player leaves the queue or the party.",
+		partyReadySchema,
+		{ 404: NOT_IN_PARTY }
+	),
+	change(
 		"queue",
 		"Queue the party",
 		"The leader puts the whole party in the queue for the picked missions, with their latest pings when sent.",
 		partyQueueStartSchema,
 		{
 			403: `The request came from another site, Renown is not open yet, or ${LEADER_ONLY.toLowerCase()}`,
-			409: `${NO_STEAM} Or a member is away, or no picked mission fits the party today.`,
+			409: `${NO_STEAM} Or a member is away or not ready, or no picked mission fits the party today.`,
 		}
 	),
 	change(
@@ -217,8 +225,8 @@ export const partyOperations = tagged("Party", [
 	),
 	change(
 		"queue/leave",
-		"Stop the party's queue",
-		"Takes the party, or the player on their own, out of the queue.",
+		"Leave the queue",
+		"The leader takes the whole party out of the queue. Any other member leaves the queue alone, and the rest of the party stays in line.",
 		emptyPartyRequestSchema
 	),
 ]);

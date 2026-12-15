@@ -21,6 +21,7 @@ import {
 	partyMemberSchema,
 	partyPingReportSchema,
 	partyQueueStartSchema,
+	partyReadySchema,
 	partyRequestAnswerSchema,
 	partySelectionSchema,
 	partyWantSchema,
@@ -186,6 +187,10 @@ export function registerPartyRoutes(app: Hono<AppEnv>): void {
 	change("/api/renown/party/class", partyClassSchema, (parties, player, body) =>
 		parties.pickClass(player, body.playerClass)
 	);
+	// Every member readies up before the leader can start the queue.
+	change("/api/renown/party/ready", partyReadySchema, (parties, player, body) =>
+		parties.ready(player, body.ready)
+	);
 	change(
 		"/api/renown/party/queue",
 		partyQueueStartSchema,
@@ -198,6 +203,7 @@ export function registerPartyRoutes(app: Hono<AppEnv>): void {
 		partyPingReportSchema,
 		(parties, player, body) => parties.notePings(player, body.pings)
 	);
+	// The leader stops the queue for the party; a member leaves it alone.
 	change(
 		"/api/renown/party/queue/leave",
 		emptyPartyRequestSchema,

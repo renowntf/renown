@@ -38,7 +38,7 @@ export interface PartyState {
 	availability: PartyAvailability;
 	/** True while the action with this key is on its way. */
 	busy: (key: string) => boolean;
-	/** Cancels the queue for the whole party. */
+	/** Leaves the queue: a member alone, the leader for the whole party. */
 	cancelQueue: () => Promise<boolean>;
 	/** Copies the party code, making a party of one first when needed.
 	 * Answers whether it is on the clipboard. */
@@ -78,6 +78,8 @@ export interface PartyState {
 	 */
 	pickClass: (playerClass: string) => Promise<boolean>;
 	promote: (steamId: string) => Promise<boolean>;
+	/** A member is ready for the queue, or backs out (party-ready.ts). */
+	setReady: (on: boolean) => Promise<boolean>;
 	/** Starts the queue with the saved missions. Leader only. */
 	queue: () => Promise<boolean>;
 	/** The missions picked, with a change on screen before the API has it. */

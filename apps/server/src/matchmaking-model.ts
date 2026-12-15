@@ -109,6 +109,12 @@ export type StoredQueueTicket = {
 	pings?: RegionPingMap | null;
 	/** When `pings` came, for the limit on reports. */
 	pingsAt?: Date | null;
+	/**
+	 * The server the player was on as they queued, and when it last reported
+	 * them. Playing on there keeps the ticket; joining any other server
+	 * without a match on it ends the search (services/queue-leave.ts).
+	 */
+	playing?: { seenAt: Date; serverId: string } | null;
 	/** The first playlist the ticket waits on. */
 	playlistId: PlaylistId;
 	/** Every playlist the ticket waits on. Missing means `playlistId` only. */

@@ -7,6 +7,7 @@ import {
 	MEMBER_AWAY_MS,
 	partyUp,
 	post,
+	readyUp,
 	second,
 	signIn,
 	status,
@@ -18,7 +19,7 @@ import {
 usePartyRoutes();
 
 describe("The party queue", () => {
-	test("a party gets slots on one server, and any member can cancel", async () => {
+	test("a party gets slots on one server, and the leader can cancel", async () => {
 		database.seed("renown_server_heartbeats", [
 			heartbeat({ players: 5, serverId: "teufort-01" }),
 			heartbeat({
@@ -50,10 +51,10 @@ describe("The party queue", () => {
 				.map((ticket) => (ticket.match as { serverId: string }).serverId)
 		).toEqual(["expeditions-01", "expeditions-01", "expeditions-01"]);
 
-		signIn(third);
+		signIn(leader);
 		expect((await post("/queue/leave")).data.queue).toBeNull();
 		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
-		signIn(leader);
+		signIn(third);
 		expect((await status()).queue).toBeNull();
 	});
 
@@ -73,7 +74,7 @@ describe("The party queue", () => {
 		).toMatchObject({ openSlots: 2, queued: 3 });
 	});
 
-	test("the queue stops when the party changes", async () => {
+	test("the queue stops when a merc joins, and goes on when one leaves", async () => {
 		database.seed("renown_server_heartbeats", [heartbeat({ players: 4 })]);
 		const code = await partyUp(second);
 		await post("/queue");
@@ -83,12 +84,16 @@ describe("The party queue", () => {
 		await post("/join", { code });
 		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
 
-		signIn(leader);
+		// Their match was found before the third merc came, so the second one
+		// readies up for this start too.
+		await readyUp(second, third);
 		await post("/queue");
 		expect(database.documents("renown_queue_tickets")).toHaveLength(3);
 		signIn(second);
 		await post("/leave");
-		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
+		expect(
+			database.documents("renown_queue_tickets").map((ticket) => ticket._id)
+		).toEqual([leader.steamId, third.steamId]);
 	});
 
 	test("everyone has to be here to start, and nobody queues before the servers open", async () => {

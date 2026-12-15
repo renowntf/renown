@@ -165,6 +165,7 @@ describe("only the party sees it", () => {
 		const code = (await post("/create")).data.party?.code ?? "";
 		signIn(fifth);
 		expect((await post("/join", { code })).response.status).toBe(200);
+		await post("/ready", { ready: true });
 		signIn(fourth);
 		expect((await post("/queue")).data.queue?.match?.serverId).toBe(
 			"teufort-01"

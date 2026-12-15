@@ -124,6 +124,9 @@ function parseMember(value: unknown): PartyMember | null {
 		pingLimit: parsePingLimit(value.pingLimit),
 		pings: cleanRegionPings(value.pings),
 		playerClass: playerClassOf(value),
+		// Missing from an older API: then nobody has to ready up.
+		...(typeof value.queued === "boolean" ? { queued: value.queued } : {}),
+		...(typeof value.ready === "boolean" ? { ready: value.ready } : {}),
 		steamId,
 		wants: strings(value.wants),
 		you: value.you === true,

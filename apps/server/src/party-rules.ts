@@ -16,6 +16,7 @@ import {
 } from "@renown/game-data";
 
 import type { StoredPartyArrivals } from "./party-arrivals";
+import type { StoredPartyReady } from "./party-ready";
 
 // The rules of a party as pure functions: who is in it, who leads it, which
 // invites still stand, and what its members see. Nothing here reads the
@@ -169,6 +170,11 @@ export type StoredParty = {
 	/** The Steam IDs of `members`, so a member finds the party. */
 	memberIds: string[];
 	members: StoredPartyMember[];
+	/**
+	 * When each member readied up for the queue (party-ready.ts). A party save
+	 * never writes it; only party-ready.ts does.
+	 */
+	ready?: StoredPartyReady;
 	/** Friends waiting for the leader's yes (party-requests.ts). */
 	requests?: StoredPartyRequest[];
 	selection: QueueSelection;
@@ -244,6 +250,18 @@ export function partyChanged(before: StoredParty, after: StoredParty): boolean {
 	);
 }
 
+/** True when this member is ready for the queue. The leader always is. */
+export function isReady(
+	party: Pick<StoredParty, "leaderId" | "ready">,
+	member: Pick<StoredPartyMember, "joinedAt" | "steamId">
+): boolean {
+	const at = party.ready?.[member.steamId];
+	return (
+		member.steamId === party.leaderId ||
+		(at instanceof Date && at.getTime() >= member.joinedAt.getTime())
+	);
+}
+
 /** The party as one of its members sees it. */
 export function publicParty(
 	party: StoredParty,
@@ -258,7 +276,9 @@ export function publicParty(
 	 * When each member's game client joined the server of the party's
 	 * current match, ISO 8601 (party-arrivals.ts arrivalTimes).
 	 */
-	arrivedAt: ReadonlyMap<string, string> = new Map()
+	arrivedAt: ReadonlyMap<string, string> = new Map(),
+	/** The members who hold a ticket in the queue now. */
+	queued: ReadonlySet<string> = new Set()
 ): Party {
 	return {
 		code: party.code,
@@ -279,6 +299,8 @@ export function publicParty(
 			pingLimit: settingsOf.get(member.steamId)?.pingLimit ?? null,
 			pings: memberPings(member, now),
 			playerClass: classOf.get(member.steamId) ?? null,
+			queued: queued.has(member.steamId),
+			ready: isReady(party, member),
 			steamId: member.steamId,
 			wants: member.wants ?? [],
 			you: member.steamId === viewerId,

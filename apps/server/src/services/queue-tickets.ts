@@ -10,11 +10,11 @@ import {
 	ticketPlaylists,
 } from "../matchmaking";
 import { recordArrival } from "../party-arrivals";
-import { conductGate, noteDecline, waitsOnReadyMatch } from "./queue-conduct";
+import { conductGate, waitsOnReadyMatch } from "./queue-conduct";
+import { readPlaying } from "./queue-leave";
 import {
 	type QueuePlayer,
 	type QueueRequest,
-	soloKey,
 	TICKET_TTL_MS,
 } from "./queue-model";
 import type { QueueRuntime } from "./queue-runtime";
@@ -67,6 +67,9 @@ export const joinQueue = (
 			!existing.partyId &&
 			(existing.entryIds ?? []).length === 0 &&
 			!(existing.match && !hasHeldSlot(existing, now));
+		const playing = yield* runtime.database.run((db) =>
+			readPlaying(db, [player.steamId], now)
+		);
 		const refreshed = {
 			displayName: player.displayName,
 			expiresAt: new Date(now + TICKET_TTL_MS),
@@ -88,6 +91,7 @@ export const joinQueue = (
 								partyId: null,
 								// This route sends no pings: seated as before pings.
 								pings: null,
+								playing: playing.get(player.steamId) ?? null,
 								playlistId,
 								playlistIds: null,
 							},
@@ -131,6 +135,13 @@ export const enqueuePlayers = (
 		yield* runtime.ensureIndexes;
 		// One time for the whole party, so its tickets stand together in line.
 		const joinedAt = new Date(now);
+		const playing = yield* runtime.database.run((db) =>
+			readPlaying(
+				db,
+				players.map((player) => player.steamId),
+				now
+			)
+		);
 		for (const player of players) {
 			yield* runtime.tickets((collection) =>
 				collection.updateOne(
@@ -150,6 +161,8 @@ export const enqueuePlayers = (
 							// Each member's latest pings (matchmaking-ping.ts).
 							pings: player.pings ?? null,
 							pingsAt: player.pings ? new Date(now) : null,
+							// Still on a server: queueing again there is fine.
+							playing: playing.get(player.steamId) ?? null,
 							playlistId: first,
 							playlistIds,
 							seenAt: new Date(now),
@@ -167,79 +180,6 @@ export const enqueuePlayers = (
 			players.map((player) => player.steamId)
 		);
 		return (yield* lookAtQueue(runtime, leader.steamId)).detail;
-	});
-
-/**
- * Takes players out of the queue and calls off the missions ordered for them.
- * `by` is the player who chose to stop: if their match was ready, they
- * declined it (queue-conduct.ts). The others are not at fault.
- */
-export const dequeuePlayers = (
-	runtime: QueueRuntime,
-	steamIds: readonly string[],
-	partyId: string | null,
-	by: string | null = null
-) =>
-	Effect.gen(function* () {
-		const { orders } = runtime;
-		const now = yield* Clock.currentTimeMillis;
-		let left = false;
-		// Before any ticket goes, so the party still waits on the match.
-		if (by && steamIds.includes(by)) {
-			yield* noteDecline(
-				runtime,
-				yield* runtime.tickets((collection) => collection.findOne({ _id: by })),
-				now
-			);
-		}
-		for (const steamId of steamIds) {
-			const deleted = yield* runtime.tickets((collection) =>
-				collection.deleteOne({ _id: steamId })
-			);
-			left ||= deleted.deletedCount > 0;
-			runtime.answers.forget(steamId);
-		}
-		// The party left the queue or its match. With no ticket it was in
-		// neither (a mission under way after the holds were let go), and the
-		// arrivals stay until the server says the mission ended.
-		if (left) {
-			yield* runtime.forgetArrivals(partyId, steamIds);
-			yield* runtime.callOffReady(steamIds, now);
-		}
-		// A mission a server still loads for these players is called off, so
-		// the server is free for the next party.
-		const keys = [...(partyId ? [partyId] : []), ...steamIds.map(soloKey)];
-		for (const key of keys) {
-			const waiting = yield* orders((collection) =>
-				collection.find({ partyId: key }).limit(10).toArray()
-			);
-			for (const order of waiting) {
-				if (!order.fulfilledAt) {
-					yield* orders((collection) =>
-						collection.deleteOne({ _id: order._id })
-					);
-				}
-			}
-		}
-	});
-
-/** Takes the player out of the queue. Answers the queue as a stranger sees it. */
-export const leaveQueue = (runtime: QueueRuntime, steamId: string) =>
-	Effect.gen(function* () {
-		const ticket = yield* runtime.tickets((collection) =>
-			collection.findOne({ _id: steamId })
-		);
-		const now = yield* Clock.currentTimeMillis;
-		// Leaving once the match is ready declines it (queue-conduct.ts).
-		yield* noteDecline(runtime, ticket, now);
-		yield* runtime.tickets((collection) =>
-			collection.deleteOne({ _id: steamId })
-		);
-		if (ticket) {
-			yield* runtime.forgetArrivals(ticket.partyId ?? null, [steamId]);
-			yield* runtime.callOffReady([steamId], now);
-		}
-		return (yield* lookAtQueue(runtime, undefined)).status;
 	});
 
 /** Steam IDs a server is told of in each list, at most a full Big Squad. */
@@ -283,6 +223,19 @@ export const serverRoster = (runtime: QueueRuntime, serverId: string) =>
 		};
 		return roster;
 	});
+
+/** Which of these players hold a ticket now. */
+export const queuedOf = (runtime: QueueRuntime, steamIds: readonly string[]) =>
+	Effect.map(
+		runtime.tickets((collection) =>
+			collection
+				.find({ _id: { $in: [...steamIds] } }, { projection: { _id: 1 } })
+				.limit(steamIds.length)
+				.toArray()
+		),
+		(tickets): ReadonlySet<string> =>
+			new Set(tickets.map((ticket) => ticket._id))
+	);
 
 /** New ping facts for a player's ticket, if they have one. */
 export const noteTicket = (

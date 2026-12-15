@@ -172,7 +172,10 @@ export async function status(): Promise<PartyStatus> {
 	return (await response.json()) as PartyStatus;
 }
 
-/** The first merc makes a party the others join by code. Ends signed in as the leader. */
+/**
+ * The first merc makes a party the others join by code, ready for the queue.
+ * Ends signed in as the leader.
+ */
 export async function partyUp(
 	leader: Merc,
 	...others: Merc[]
@@ -182,6 +185,7 @@ export async function partyUp(
 	for (const other of others) {
 		signIn(other);
 		expect((await post("/join", { code })).response.status).toBe(200);
+		expect((await post("/ready", { ready: true })).response.status).toBe(200);
 	}
 	signIn(leader);
 	return code;

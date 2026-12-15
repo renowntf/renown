@@ -4,6 +4,7 @@ import type { Db } from "mongodb";
 
 import { dropArrivals } from "../party-arrivals";
 import { idleLeadSuccessor, withLeader } from "../party-lead";
+import { markReady } from "../party-ready";
 import {
 	newPartyCode,
 	PARTIES,
@@ -78,10 +79,11 @@ export function makePartyStore(
 		indexed = true;
 	});
 
-	// The arrivals are left out: only party-arrivals.ts writes them, so a
-	// save of a party read a moment ago never puts an older record back.
+	// The arrivals and the ready ups are left out: only party-arrivals.ts and
+	// party-ready.ts write them, so a save of a party read a moment ago never
+	// puts an older record back.
 	const save = (party: StoredParty, now: number) => {
-		const { _id, arrivals: _arrivals, ...fields } = party;
+		const { _id, arrivals: _arrivals, ready: _ready, ...fields } = party;
 		return parties((collection) =>
 			collection.updateOne(
 				{ _id },
@@ -108,6 +110,28 @@ export function makePartyStore(
 	const dropArrivalsOf = (partyId: string, steamIds: readonly string[]) =>
 		database.run((db) => dropArrivals(db, partyId, steamIds));
 
+	/** Notes that members are ready for the queue, or with null not. */
+	const noteReady = (
+		partyId: string,
+		steamIds: readonly string[],
+		at: Date | null
+	) => database.run((db) => markReady(db, partyId, steamIds, at));
+
+	/**
+	 * Takes the members who are in `before` and no longer in `after` out of
+	 * the queue, with their arrivals. The others keep their place in line.
+	 */
+	const letGo = (before: StoredParty, after: StoredParty) =>
+		Effect.gen(function* () {
+			const gone = before.memberIds.filter(
+				(id) => !after.memberIds.includes(id)
+			);
+			if (gone.length > 0) {
+				yield* queue.dequeue(gone, null);
+				yield* dropArrivalsOf(after._id, gone);
+			}
+		});
+
 	/** Stops the queue of everyone who was in the party a moment ago. */
 	const stopQueueOf = (party: StoredParty) =>
 		queue.dequeue(party.memberIds, party._id);
@@ -124,7 +148,7 @@ export function makePartyStore(
 
 	/**
 	 * The party after a leader who is away handed the lead on. Only while
-	 * the party is not in the queue: a handover stops it.
+	 * the leader is not in the queue: there they just wait for the match.
 	 */
 	const passIdleLead = (party: StoredParty, now: number) =>
 		Effect.gen(function* () {
@@ -182,11 +206,7 @@ export function makePartyStore(
 			}
 			const party = yield* passIdleLead(pruned, now);
 			if (partyChanged(stored, party)) {
-				yield* stopQueueOf(stored);
-				yield* dropArrivalsOf(
-					party._id,
-					stored.memberIds.filter((id) => !party.memberIds.includes(id))
-				);
+				yield* letGo(stored, party);
 				yield* save(party, now);
 			} else if (stale) {
 				yield* save(party, now);
@@ -225,18 +245,18 @@ export function makePartyStore(
 			return party;
 		});
 
-	/** Takes a member out. The party goes when nobody is left. */
+	/**
+	 * Takes a member out of the party and the queue. The others stay in line.
+	 * The party goes when nobody is left.
+	 */
 	const withoutMember = (party: StoredParty, steamId: string, now: number) =>
 		Effect.gen(function* () {
-			yield* stopQueueOf(party);
 			const rest = pruneParty(party, now, undefined, steamId);
 			if (rest) {
-				yield* dropArrivalsOf(
-					party._id,
-					party.memberIds.filter((id) => !rest.memberIds.includes(id))
-				);
+				yield* letGo(party, rest);
 				yield* save(rest, now);
 			} else {
+				yield* stopQueueOf(party);
 				yield* remove(party);
 			}
 		});
@@ -253,6 +273,7 @@ export function makePartyStore(
 		load,
 		loadOrCreate,
 		loadOwn,
+		noteReady,
 		parties,
 		queue,
 		save,

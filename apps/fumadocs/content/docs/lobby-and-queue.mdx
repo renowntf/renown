@@ -8,13 +8,14 @@ description: How the Play screen seats you on a game server. The queue, parties,
   alt="Coast Rock, a stock MvM map"
   kicker="Find a game, together"
   line="The Play screen seats you and your party on a server with room"
-  facts={[["Party", "Up to 10"], ["Slot held", "5:00"], ["Crash grace", "3 min"], ["Ready-up", "None"]]}
+  facts={[["Party", "Up to 10"], ["Slot held", "5:00"], ["Crash grace", "3 min"], ["Ready up", "Whole party"]]}
 />
 
 <InShort>
 - **Expeditions: Join now.** Drop-in public servers, no wait and no lobby.
 - **Everything else: Find a game.** The queue seats your whole party on one server, and starts one when none has room.
 - **The leader picks missions,** the others suggest them. "Only uncompleted" skips what everyone has cleared.
+- **The party readies up first.** Every member presses Ready up, then the leader can press Find a game.
 - **Your crew stays together.** After a run the server holds your slots for 5 minutes, through map changes and crashes.
 - **A crash is not an offence.** Leaving runs and missing matches are, and they close the queue for a while.
 </InShort>
@@ -48,6 +49,7 @@ The queue and parties live on your Steam account. An account made with email see
 </Accordions>
 
 - A player holds one ticket. Queueing for another playlist moves the ticket to the back of that queue.
+- A queued player who joins a Renown server straight from TF2 (the server browser, a favourite, a friend) leaves the queue, so no match is made for them while they play. Joining the server the queue found for them keeps it. A merc who pressed Find a game while already playing on a Renown server can stay there and wait.
 - Keep the site open while you wait. A ticket the site has not checked on for 30 seconds is passed over, and removed after 10 minutes.
 - While a playlist has no open slot or mercs wait for it, the Play button goes through the queue, so nobody walks into a slot that is held for someone else.
 
@@ -113,7 +115,8 @@ A party goes through four stages: searching, starting a server, loading the miss
 
 ```mermaid
 flowchart TD
-  find(["The leader presses Find a game"]) --> check{{"Everyone here and free to queue?"}}
+  ready(["Every member presses Ready up"]) --> find(["The leader presses Find a game"])
+  find --> check{{"Everyone here, ready and free to queue?"}}
   check -- "No" --> refused["Refused, naming who or why"]
   check -- "Yes" --> searching("Searching<br/>Place 2 in line")
   searching -- "No server has room" --> starting("Starting a server<br/>Up in about 1:30")
@@ -136,15 +139,17 @@ flowchart TD
   class refused,missed stop
 ```
 
-Everyone here and free to queue means: Steam linked, nobody away or in a cooldown, and the servers open. A load that fails or takes over 2:30 sends the party back with its place in line. A match holds its slots for 5 minutes. Any member can cancel at any stage, and a change to the party stops the queue. The playlist queue, which picks no missions, shows Preparing as Starting a server.
+Everyone here, ready and free to queue means: Steam linked, every member readied up, nobody away or in a cooldown, and the servers open. A load that fails or takes over 2:30 sends the party back with its place in line. A match holds its slots for 5 minutes. Any member can leave the queue at any stage, the leader can stop it for everyone, and a merc who joins the party stops it. The playlist queue, which picks no missions, shows Preparing as Starting a server.
 
+- **Ready up.** Every member but the leader has a Ready up button where Find a game stands, and can press it again to back out. The lineup shows **Ready** or **Not ready** on each merc, and the leader's button says who the party waits for. Ready lasts until a match is found, and stays when the leader stops the queue or picks other missions. A merc who leaves the queue or the party, or joins a server from TF2, readies up again. A merc on their own has nothing to ready.
 - The leader presses Find a game. Everyone in the party must be there (not away), and the party gets slots on one server or none.
 - A server already running a wanted mission with enough open slots takes the party at once.
 - Otherwise an empty server of the playlist is told to load the first wanted mission. Its slots are held while it loads, and the party is let in once the server reports that mission. A mission the server fails to load sends the party back in line.
 - All servers form one pool. With no empty server on the playlist, an empty server of another playlist switches over and loads the mission. When every server that could run the playlist is mid-run, you can still queue: you get the first one that frees up, and the Play block offers another playlist that has open slots now. The queue turns you away only when no server online can run the playlist at all.
 - Any server can run any playlist or Attack on Teufort. A server switches only while it is empty, never with players on it. Spare empty servers keep at least one server on Expeditions and one on Attack on Teufort, so there is always somewhere to drop in.
 - A party too big for the open slots waits, and players behind it who fit go first.
-- Any member can cancel. A change to the party (someone joins or leaves, the leader changes the picks) stops the queue.
+- **Leaving the queue.** A member who presses Leave queue leaves it alone: the rest keep their place and their match, the party gets a card ("Example Heavy left the queue."), and that merc waits for the next start. A member who leaves the party, is removed, or joins a Renown server from TF2 leaves it alone too.
+- **Stopping the queue.** Only the leader's button, Stop queue, stops it for everyone. A merc who joins the party and a change of picks stop it as well, because the party then looks for something else.
 - The place in line counts parties, not players.
 - Each member's own ping limit counts (below). While no region suits everyone, the queue keeps searching and says who to ask.
 
@@ -154,8 +159,8 @@ The squad lineup stands the mercs side by side on a RED stage in their own TF2 c
 
 | Where | What it shows |
 | --- | --- |
-| Party (Play screen, the party section) | Every member, the leader a step in front, and **Away** for a member who is not on the site. There is no ready-up step, so nobody is marked ready. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite). |
-| Queue (the same section while queued) | The lobby: who waits with you, **In queue**, **Loading** or **Slot held**, and the queue stage over the stage. In a party of two or more, a member the game server saw arrive on the party's match gets a green check (**In the server**) while the queue holds their slot. A player on their own never gets the check. |
+| Party (Play screen, the party section) | Every member, the leader a step in front, **Ready** or **Not ready** on each member before the queue, and **Away** on a member who is not on the site. An empty place is a steel plate on the floor with nobody on it; where you can invite, a plus floats over the plate, and the plus and the plate are the Invite button (not while queued). An invite still out is the same plate with an **Invited** tag and its menu (Withdraw invite). |
+| Queue (the same section while queued) | The lobby: who waits with you, **In queue**, **Loading** or **Slot held**, **Not in queue** for a member who left it, and the queue stage over the stage. In a party of two or more, a member the game server saw arrive on the party's match gets a green check (**In the server**) while the queue holds their slot. A player on their own never gets the check. |
 | End screen (top, before the loot) | The squad in scoreboard order with damage, robots, credits and XP, their ribbon, and a gold **MVP** ribbon; on a clear the MVP plays the proud pose. |
 
 The row is drawn only while it is on screen. With reduced motion the mercs stand still. Without WebGL, with Save-Data, or on a small or low-power device, the class emblems stand in the same places. Robot models are never used for players.
@@ -220,7 +225,7 @@ When a run ends, the end screen offers the next match, and so does a card in the
 - A merc still on the run's server when the countdown ends is not queued: the line says "Stayed on the server with the crew". If they leave the server while its crew hold lasts, the countdown starts again.
 - The run ends for a merc when the game server opens their end screen. A merc who turned off HTML MOTD in TF2 never gets it, and nothing starts for them.
 
-**In a party** only the leader's setting counts. The leader's countdown queues the whole party, as the party queue does: everyone must be there and every check applies. The members see the countdown with the leader's name and cannot stop it; a member who wants out leaves the party. When the leader changes, the countdown stops and says who leads now.
+**In a party** only the leader's setting counts. The leader's countdown queues the whole party, as the party queue does: everyone must be there and every check applies. Members still on the run's server count as ready; anyone else readies up first. The members see the countdown with the leader's name and cannot stop it; a member who wants out leaves the party. When the leader changes, the countdown stops and says who leads now.
 
 **Where it sits.** On a wide, tall window the next match is a ticket beside the squad. On a window up to 1180 px wide or shorter than 660 px (TF2's own browser, a small laptop, a phone) it lies along the foot of the screen as one bar, and the squad and the end of the page clear it.
 

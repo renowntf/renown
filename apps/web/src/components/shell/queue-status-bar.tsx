@@ -19,6 +19,7 @@ import {
 import { findPickEntry, pickGroups } from "../mission-pick";
 import { useClock } from "../playlist-data";
 import { ScoreboardButton } from "../portal/live-scoreboard";
+import { leadsParty } from "../portal/party-ready";
 import type { PartyState } from "../use-party";
 import type { QueueHandle } from "../use-queue";
 import { queueBarView } from "./queue-bar-view";
@@ -65,6 +66,7 @@ export function QueueStatusBar({
 		now,
 		party: partyQueue,
 		partyAt: party.status?.generatedAt ?? null,
+		partyLead: party.status ? leadsParty(party.status) : false,
 		ticket,
 		ticketPlaylist: ticket
 			? (playlists.find((state) => state.playlist.id === ticket.playlistId)
@@ -126,7 +128,7 @@ export function QueueStatusBar({
 					onClick={cancel}
 					type="button"
 				>
-					{leaving ? "Leaving" : "Leave queue"}
+					{leaving ? "Leaving" : view.cancelLabel}
 				</button>
 			) : null}
 			{view.tone === "live" && live ? (

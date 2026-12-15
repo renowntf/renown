@@ -79,7 +79,11 @@ function family(kind: NotificationKind): string {
 export function eventKeys(item: RenownNotification): string[] {
 	const head = `${family(item.kind)}:`;
 	// Comings and goings are about one merc in one party.
-	if (item.kind === "party_joined" || item.kind === "party_left") {
+	if (
+		item.kind === "party_joined" ||
+		item.kind === "party_left" ||
+		item.kind === "queue_left"
+	) {
 		return item.data.partyId
 			? [`${head}${item.data.partyId}:${item.data.steamId ?? ""}`]
 			: [];
@@ -227,9 +231,7 @@ export function unreadCount(
 		local,
 		ledger,
 		queueSeen
-	).filter(
-		(item) => isLocalNotification(item) && !isRead(item, ledger)
-	).length;
+	).filter((item) => isLocalNotification(item) && !isRead(item, ledger)).length;
 	return server + own;
 }
 
@@ -367,6 +369,7 @@ const KIND_ICONS: Readonly<Record<NotificationKind, string>> = {
 	party_left: "/assets/tf2/class-heavy.png",
 	party_leader: "/assets/tf2/class-soldier.png",
 	party_removed: "/assets/tf2/class-heavy.png",
+	queue_left: "/assets/tf2/class-heavy.png",
 	queue_ready: "/assets/tf2/mvm-tab.png",
 	recruit_joined: "/assets/renown/logo/rosette-round-128.png",
 	surge_starting: "/assets/tf2/casual-xp-breakdown.png",

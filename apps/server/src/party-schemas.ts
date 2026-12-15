@@ -76,6 +76,8 @@ export const partyRequestAnswerSchema = z
 export const partyWantSchema = z
 	.object({ entryId: entryIdSchema, want: z.boolean() })
 	.strict();
+/** The member is ready for the queue, or takes it back. */
+export const partyReadySchema = z.object({ ready: z.boolean() }).strict();
 export const partyPingReportSchema = z.object({ pings: pingsSchema }).strict();
 // An older site sends {} to start the queue: pings are optional.
 export const partyQueueStartSchema = z

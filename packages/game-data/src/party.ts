@@ -84,6 +84,17 @@ export interface PartyMember {
 	 * and missing from an API older than the field.
 	 */
 	playerClass?: string | null;
+	/**
+	 * True while this member holds a place in the queue. A member can leave
+	 * the queue alone while the rest of the party stays in line. Missing from
+	 * an older API.
+	 */
+	queued?: boolean;
+	/**
+	 * True when this member is ready for the party to queue. The leader always
+	 * is; everyone else says so for each match. Missing from an older API.
+	 */
+	ready?: boolean;
 	steamId: string;
 	/**
 	 * Entries this member suggests to the leader (party-lead.ts), at most

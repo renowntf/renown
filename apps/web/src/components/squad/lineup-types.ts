@@ -6,7 +6,15 @@ export const LINEUP_MAX = 6;
 /** The end screen stands the whole squad, up to the larger modes' ten. */
 export const LINEUP_SQUAD_MAX = 10;
 
-export type LineupTone = "ready" | "away" | "held" | "queued" | "loading";
+/** `ready` is the green check of a merc in the server, `waiting` the plain
+ * word of one the party still waits for. */
+export type LineupTone =
+	| "ready"
+	| "away"
+	| "held"
+	| "queued"
+	| "loading"
+	| "waiting";
 
 export interface LineupStat {
 	label: string;

@@ -6,6 +6,7 @@ import {
 	mercs,
 	partyUp,
 	post,
+	readyUp,
 	request,
 	second,
 	signIn,
@@ -156,6 +157,7 @@ describe("The party's size follows its missions", () => {
 			signIn(merc);
 			expect((await post("/join", { code })).response.status).toBe(200);
 		}
+		await readyUp(...mercs.filter((merc) => merc !== leader).slice(0, 6));
 		signIn(leader);
 
 		const queued = await post("/queue");

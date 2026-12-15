@@ -78,6 +78,13 @@ describe("queueBarView", () => {
 		expect(view?.spoken).not.toContain("1:24");
 	});
 
+	test("only a party's leader stops the queue for everyone", () => {
+		const own = queueBarView(input({ party: partyQueue() }));
+		expect(own?.cancelLabel).toBe("Leave queue");
+		const lead = queueBarView(input({ party: partyQueue(), partyLead: true }));
+		expect(lead?.cancelLabel).toBe("Stop queue");
+	});
+
 	test("a starting server counts down from the party answer", () => {
 		const view = queueBarView(
 			input({

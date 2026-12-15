@@ -134,6 +134,7 @@ async function partyUp(...others: Merc[]): Promise<void> {
 	for (const other of others) {
 		signIn(other);
 		expect((await post("/join", { code })).status).toBe(200);
+		expect((await post("/ready", { ready: true })).status).toBe(200);
 	}
 }
 

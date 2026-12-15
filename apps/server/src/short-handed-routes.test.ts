@@ -355,6 +355,7 @@ describe("leavers", () => {
 		expect(
 			(await party("/join", { code: created.data.party?.code })).status
 		).toBe(200);
+		expect((await party("/ready", { ready: true })).status).toBe(200);
 		signIn(MERC);
 		const refused = await party("/queue");
 		expect(refused.status).toBe(403);

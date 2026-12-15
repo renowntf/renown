@@ -16,6 +16,8 @@ export type QueueBarTone = "wait" | "found" | "live";
 export interface QueueBarView {
 	/** Which queue the Cancel button leaves; null when there is none. */
 	cancel: "party" | "ticket" | null;
+	/** What that button says: the party's leader stops it for everyone. */
+	cancelLabel: string;
 	/** The ticking clock, apart from the words; null for none. */
 	clock: string | null;
 	/** What the clock counts, for a screen reader: "in the queue". */
@@ -40,6 +42,8 @@ export interface QueueBarInput {
 	party: PartyQueue | null;
 	/** When the party answer was made, so a server's start counts down. */
 	partyAt: string | null;
+	/** True when the reader leads a party of two or more. */
+	partyLead?: boolean;
 	ticket: QueueTicket | null;
 	/** The playlist the lobby ticket is on. */
 	ticketPlaylist: string | null;
@@ -93,6 +97,7 @@ function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
 	const standing = yourStanding(live);
 	return {
 		cancel: null,
+		cancelLabel: "",
 		clock: null,
 		clockLabel: "",
 		detail: standing
@@ -109,9 +114,14 @@ function partyView(
 	queue: PartyQueue,
 	at: string | null,
 	now: number,
-	mission: string | null
+	mission: string | null,
+	leads: boolean
 ): QueueBarView {
-	const base = { cancel: "party" as const, go: BACK };
+	const base = {
+		cancel: "party" as const,
+		cancelLabel: leads ? "Stop queue" : "Leave queue",
+		go: BACK,
+	};
 	switch (queue.stage) {
 		case "searching":
 			return {
@@ -173,7 +183,11 @@ function ticketView(
 	playlist: string | null,
 	now: number
 ): QueueBarView {
-	const base = { cancel: "ticket" as const, go: BACK };
+	const base = {
+		cancel: "ticket" as const,
+		cancelLabel: "Leave queue",
+		go: BACK,
+	};
 	if (ticket.stage === "ready" && ticket.match) {
 		const held = secondsUntil(ticket.match.expiresAt, now);
 		return {
@@ -219,7 +233,13 @@ export function queueBarView(input: QueueBarInput): QueueBarView | null {
 		return liveView(input.live, input.liveMapLabel);
 	}
 	if (input.party) {
-		return partyView(input.party, input.partyAt, input.now, input.missionTitle);
+		return partyView(
+			input.party,
+			input.partyAt,
+			input.now,
+			input.missionTitle,
+			input.partyLead ?? false
+		);
 	}
 	if (input.ticket) {
 		return ticketView(input.ticket, input.ticketPlaylist, input.now);
