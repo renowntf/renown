@@ -76,7 +76,6 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 		<section className="rn-panel admin-section">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Season</p>
 					<h2>{currentSeason.label}</h2>
 				</div>
 				<TfDropdown

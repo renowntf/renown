@@ -60,7 +60,6 @@ export function AdminCommunityMaps({ config, setConfig }: PoolProps) {
 		<section className="rn-panel admin-section">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Steam Workshop</p>
 					<h2>Community maps</h2>
 				</div>
 				<span>

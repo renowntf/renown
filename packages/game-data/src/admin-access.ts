@@ -1,0 +1,296 @@
+// Who may use which part of the admin portal (renown.tf/admin). The API
+// reads the role from the session on every request and checks it against
+// these lists (apps/server admin-access.ts); the site asks the API once per
+// visit (GET /api/renown/admin/me) and shows only the areas it answers.
+//
+// - admin: every area, and the only role that grants or takes back `mod`.
+// - mod: Overview, Moderation (chat, trace, match ratings) and Players.
+//   Season and content, Servers and Team stay admin only.
+
+import { isRecord } from "./lib/numbers";
+
+export const STAFF_ROLES = ["admin", "mod"] as const;
+export type StaffRole = (typeof STAFF_ROLES)[number];
+
+export const ADMIN_AREAS = [
+	"overview",
+	"moderation",
+	"players",
+	"season",
+	"servers",
+	"team",
+] as const;
+export type AdminArea = (typeof ADMIN_AREAS)[number];
+
+const AREAS_OF: Readonly<Record<StaffRole, readonly AdminArea[]>> = {
+	admin: ADMIN_AREAS,
+	mod: ["overview", "moderation", "players"],
+};
+
+/** The staff role of an account's stored role, or null for everyone else. */
+export function staffRoleOf(role: unknown): StaffRole | null {
+	return role === "admin" || role === "mod" ? role : null;
+}
+
+/** The areas a staff role may open. */
+export function areasOf(role: StaffRole): readonly AdminArea[] {
+	return AREAS_OF[role];
+}
+
+/** Whether a staff role may open an area. */
+export function mayOpen(role: StaffRole | null, area: AdminArea): boolean {
+	return role !== null && AREAS_OF[role].includes(area);
+}
+
+/** The answer of GET /api/renown/admin/me. */
+export interface StaffMe {
+	areas: AdminArea[];
+	id: string;
+	name: string;
+	role: StaffRole;
+}
+
+const str = (value: unknown): string | null =>
+	typeof value === "string" ? value : null;
+
+/** The staff session's answer, or null when it is not one. */
+export function parseStaffMe(value: unknown): StaffMe | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const role = staffRoleOf(value.role);
+	const id = str(value.id);
+	if (!(role && id && Array.isArray(value.areas))) {
+		return null;
+	}
+	return {
+		// Never more than the role allows, whatever the answer says.
+		areas: areasOf(role).filter((area) =>
+			(value.areas as unknown[]).includes(area)
+		),
+		id,
+		name: str(value.name) ?? "",
+		role,
+	};
+}
+
+/** One staff action, as the Overview lists it. */
+export interface StaffAction {
+	at: string;
+	by: string;
+	id: string;
+	/** "Muted", "Made mod", ... */
+	label: string;
+	reason: string;
+	/** The merc acted on, by name, when there is one. */
+	target: string | null;
+}
+
+/** The answer of GET /api/renown/admin/overview. */
+export interface AdminOverview {
+	actions: StaffAction[];
+	/** Mutes and chat bans in force. */
+	mutes: number;
+	/** Chat reports that wait for staff. */
+	reports: number;
+}
+
+function parseAction(value: unknown): StaffAction | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const id = str(value.id);
+	const at = str(value.at);
+	const label = str(value.label);
+	return id && at && label
+		? {
+				at,
+				by: str(value.by) ?? "",
+				id,
+				label,
+				reason: str(value.reason) ?? "",
+				target: str(value.target),
+			}
+		: null;
+}
+
+const count = (value: unknown): number =>
+	typeof value === "number" && Number.isFinite(value) && value > 0
+		? Math.floor(value)
+		: 0;
+
+/** The Overview's answer, or null when it is not one. */
+export function parseAdminOverview(value: unknown): AdminOverview | null {
+	if (!(isRecord(value) && Array.isArray(value.actions))) {
+		return null;
+	}
+	return {
+		actions: value.actions.flatMap((entry) => parseAction(entry) ?? []),
+		mutes: count(value.mutes),
+		reports: count(value.reports),
+	};
+}
+
+/** The ways into an account the player lookup names. */
+export const PLAYER_LINKS = ["steam", "email", "discord", "github"] as const;
+export type PlayerLink = (typeof PLAYER_LINKS)[number];
+
+/** One merc as the player lookup shows them. */
+export interface AdminPlayer {
+	banned: boolean;
+	/** A mute or chat ban in force; until null is a ban. */
+	chatMute: { by: string; reason: string; until: string | null } | null;
+	image: string | null;
+	/** ISO time the site account was made; null without one. */
+	joinedAt: string | null;
+	/** The newest progress a game server sent for the merc. */
+	lastGame: { at: string; serverId: string | null } | null;
+	links: PlayerLink[];
+	name: string;
+	role: StaffRole | null;
+	steamId: string | null;
+	/** The site account; null for a merc who only played. */
+	userId: string | null;
+}
+
+/** The answer of GET /api/renown/admin/players. */
+export interface AdminPlayersAnswer {
+	players: AdminPlayer[];
+}
+
+function parseMute(value: unknown): AdminPlayer["chatMute"] {
+	return isRecord(value)
+		? {
+				by: str(value.by) ?? "",
+				reason: str(value.reason) ?? "",
+				until: str(value.until),
+			}
+		: null;
+}
+
+function parsePlayer(value: unknown): AdminPlayer | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const userId = str(value.userId);
+	const steamId = str(value.steamId);
+	if (!(userId || steamId)) {
+		return null;
+	}
+	const lastGame =
+		isRecord(value.lastGame) && str(value.lastGame.at)
+			? {
+					at: String(value.lastGame.at),
+					serverId: str(value.lastGame.serverId),
+				}
+			: null;
+	return {
+		banned: value.banned === true,
+		chatMute: parseMute(value.chatMute),
+		image: str(value.image),
+		joinedAt: str(value.joinedAt),
+		lastGame,
+		links: Array.isArray(value.links)
+			? PLAYER_LINKS.filter((link) => (value.links as unknown[]).includes(link))
+			: [],
+		name: str(value.name) ?? "",
+		role: staffRoleOf(value.role),
+		steamId,
+		userId,
+	};
+}
+
+/** The player lookup's answer, or null when it is not one. */
+export function parseAdminPlayers(value: unknown): AdminPlayersAnswer | null {
+	return isRecord(value) && Array.isArray(value.players)
+		? {
+				players: value.players.flatMap((entry) => parsePlayer(entry) ?? []),
+			}
+		: null;
+}
+
+export const TEAM_ACTIONS = ["grant_mod", "revoke_mod"] as const;
+export type TeamAction = (typeof TEAM_ACTIONS)[number];
+
+export const TEAM_ACTION_LABELS: Readonly<Record<TeamAction, string>> = {
+	grant_mod: "Made mod",
+	revoke_mod: "Took back mod",
+};
+
+/** A staff account on the Team page. */
+export interface TeamMember {
+	image: string | null;
+	name: string;
+	role: StaffRole;
+	steamId: string | null;
+	userId: string;
+}
+
+/** One role change: who changed whom, and when. */
+export interface TeamLogEntry {
+	action: TeamAction;
+	at: string;
+	by: { id: string; name: string };
+	id: string;
+	target: { id: string; name: string };
+}
+
+/** The answer of GET /api/renown/admin/team. */
+export interface TeamAnswer {
+	log: TeamLogEntry[];
+	members: TeamMember[];
+}
+
+function parsePerson(value: unknown): { id: string; name: string } | null {
+	return isRecord(value) && str(value.id)
+		? { id: String(value.id), name: str(value.name) ?? "" }
+		: null;
+}
+
+function parseMember(value: unknown): TeamMember | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const role = staffRoleOf(value.role);
+	const userId = str(value.userId);
+	return role && userId
+		? {
+				image: str(value.image),
+				name: str(value.name) ?? "",
+				role,
+				steamId: str(value.steamId),
+				userId,
+			}
+		: null;
+}
+
+function parseTeamLog(value: unknown): TeamLogEntry | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const action = TEAM_ACTIONS.find((each) => each === value.action);
+	const by = parsePerson(value.by);
+	const target = parsePerson(value.target);
+	const id = str(value.id);
+	const at = str(value.at);
+	return action && by && target && id && at
+		? { action, at, by, id, target }
+		: null;
+}
+
+/** The Team page's answer, or null when it is not one. */
+export function parseTeamAnswer(value: unknown): TeamAnswer | null {
+	if (
+		!(
+			isRecord(value) &&
+			Array.isArray(value.members) &&
+			Array.isArray(value.log)
+		)
+	) {
+		return null;
+	}
+	return {
+		log: value.log.flatMap((entry) => parseTeamLog(entry) ?? []),
+		members: value.members.flatMap((entry) => parseMember(entry) ?? []),
+	};
+}

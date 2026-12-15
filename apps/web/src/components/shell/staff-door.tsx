@@ -1,0 +1,83 @@
+"use client";
+
+// The staff's way into /admin from the game (staff-door.css): a shield left
+// of the bell in the top bar, drawn for an admin or a mod only, wearing the
+// number of chat reports that wait. The number is read once when the bar is
+// drawn and again when the tab comes back into view, never on a timer; the
+// API decides on every call who may read it, and a refusal shows no number.
+// A phone has no room for it: there the system menu's Admin row is the way in.
+
+import { parseAdminOverview, staffRoleOf } from "@renown/game-data";
+import { useEffect, useState } from "react";
+
+import { adminRead } from "../admin/admin-api";
+import { AdminGlyph } from "../admin/admin-glyphs";
+
+import "../../styles/notifications.css";
+import "../../styles/shell/staff-door.css";
+
+/** The chat reports that wait for staff; 0 until the API has answered. */
+function useWaitingReports(enabled: boolean): number {
+	const [reports, setReports] = useState(0);
+	useEffect(() => {
+		if (!enabled) {
+			return;
+		}
+		let controller: AbortController | null = null;
+		const read = () => {
+			if (document.visibilityState !== "visible") {
+				return;
+			}
+			controller?.abort();
+			controller = new AbortController();
+			const { signal } = controller;
+			adminRead("/api/renown/admin/overview", parseAdminOverview, signal).then(
+				(answer) => {
+					if (!signal.aborted && "data" in answer) {
+						setReports(answer.data.reports);
+					}
+				}
+			);
+		};
+		read();
+		document.addEventListener("visibilitychange", read);
+		return () => {
+			controller?.abort();
+			document.removeEventListener("visibilitychange", read);
+		};
+	}, [enabled]);
+	return reports;
+}
+
+export function StaffDoor({
+	role,
+}: Readonly<{
+	/** The session's role as the sign-in gave it; anything else draws nothing. */
+	role: unknown;
+}>) {
+	const staff = staffRoleOf(role) !== null;
+	const reports = useWaitingReports(staff);
+	if (!staff) {
+		return null;
+	}
+	return (
+		<a
+			aria-label={
+				reports > 0
+					? `Admin, ${reports} ${reports === 1 ? "report waits" : "reports wait"}`
+					: "Admin"
+			}
+			className="nt-bell__button rn-staffdoor"
+			data-testid="staff-door"
+			href="/admin"
+			title="Admin"
+		>
+			<AdminGlyph name="team" />
+			{reports > 0 ? (
+				<span className="rn-count nt-bell__count">
+					{reports > 99 ? "99+" : String(reports)}
+				</span>
+			) : null}
+		</a>
+	);
+}

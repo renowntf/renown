@@ -1,6 +1,7 @@
-// The admin sections' glyphs for the phone section bar: filled shapes in the
-// style of the portal's own (portal/shared.tsx, Glyph), never line icons.
-// Sections the portal already has a glyph for use that one (admin-nav.tsx).
+// The admin pages' glyphs for the side nav and the phone section bar: filled
+// shapes in the style of the portal's own (portal/shared.tsx, Glyph), never
+// line icons. Pages the portal already has a glyph for use that one
+// (admin-pages.tsx).
 
 import type { ReactNode } from "react";
 
@@ -10,9 +11,12 @@ export type AdminGlyphName =
 	| "enlist"
 	| "maps"
 	| "notices"
+	| "overview"
+	| "players"
 	| "rules"
 	| "season"
 	| "servers"
+	| "team"
 	| "trace"
 	| "workshop";
 
@@ -48,6 +52,18 @@ const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
 	notices: (
 		<path d="M2.5 8.5H7l9.5-5v17L7 15.5H2.5zm4.7 8.1h3.3l1.3 4.9H8.5zm11.3-5.8H22v2.4h-3.5z" />
 	),
+	// A gauge with its needle: how things stand now.
+	overview: (
+		<path
+			clipRule="evenodd"
+			d="M12 3a10 10 0 0 1 10 10c0 2.6-1 5-2.6 6.8l-1.8-1.6A7.5 7.5 0 1 0 6.4 18.2l-1.8 1.6A10 10 0 0 1 12 3zm4.6 4.6 1.4 1.4-4.3 5.1a2 2 0 1 1-2.8-2.8z"
+			fillRule="evenodd"
+		/>
+	),
+	// A merc's head and shoulders.
+	players: (
+		<path d="M12 2.5a4.8 4.8 0 1 1 0 9.6 4.8 4.8 0 0 1 0-9.6zM3 21.5c0-4.4 3.6-7.6 9-7.6s9 3.2 9 7.6z" />
+	),
 	// Three sliders.
 	rules: (
 		<path d="M2 5.1h20v1.8H2zm0 6h20v1.8H2zm0 6h20v1.8H2zM6 3.5h3.5v5H6zm8 6h3.5v5H14zm-5.5 6H12v5H8.5z" />
@@ -68,6 +84,14 @@ const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
 		<path
 			clipRule="evenodd"
 			d="M3 3.5h18v7H3zm3 2.7v1.6h1.6V6.2zm3.2 0v1.6h1.6V6.2zM3 13.5h18v7H3zm3 2.7v1.6h1.6v-1.6zm3.2 0v1.6h1.6v-1.6z"
+			fillRule="evenodd"
+		/>
+	),
+	// A shield with a star: the staff.
+	team: (
+		<path
+			clipRule="evenodd"
+			d="M12 1.5 21 5v6.2c0 5.4-3.8 9.6-9 11.3-5.2-1.7-9-5.9-9-11.3V5zm0 5-1.5 3.4-3.6.3 2.7 2.4-.8 3.6 3.2-1.9 3.2 1.9-.8-3.6 2.7-2.4-3.6-.3z"
 			fillRule="evenodd"
 		/>
 	),

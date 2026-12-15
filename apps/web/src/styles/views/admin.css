@@ -51,7 +51,7 @@
 }
 
 .admin-section__heading h2 {
-	margin: 4px 0 0;
+	margin: 0;
 	font-family: var(--rn-display);
 	font-size: 28px;
 	font-weight: 400;
@@ -207,7 +207,7 @@
 }
 
 /* On a phone the save bar stops above the section bar
- * (components/admin/admin-nav.tsx, section-tab-bar.css). */
+ * (components/admin/admin-shell.tsx, section-tab-bar.css). */
 @media (width < 48rem) {
 	.rn-admin__save {
 		bottom: calc(14px + var(--rn-secbar-space, 0px));

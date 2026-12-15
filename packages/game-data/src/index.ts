@@ -6,6 +6,7 @@
 export * from "./achievement-progress";
 export * from "./achievements";
 export * from "./activity";
+export * from "./admin-access";
 export * from "./admin-config";
 export * from "./aot-routes";
 export * from "./birthdays";
@@ -163,8 +164,8 @@ export * from "./tentpoles";
 export * from "./tf-birthday-ages";
 export * from "./tf-loadout";
 export * from "./tf-strange";
-export * from "./timer";
 export * from "./tf2-colours";
+export * from "./timer";
 export * from "./tokens";
 export * from "./trading";
 export * from "./tunables";
