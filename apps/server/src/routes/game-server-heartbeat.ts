@@ -36,7 +36,7 @@ import { CLOCK_SKEW_MS } from "./game-server-shared";
  * replaced.
  */
 export function isStaleHeartbeat(
-	existing: { sequence?: unknown; syncedAt?: unknown } | null,
+	existing: Readonly<Record<string, unknown>> | null,
 	heartbeat: { sequence: number; syncedAt: string },
 	now: number
 ): boolean {
