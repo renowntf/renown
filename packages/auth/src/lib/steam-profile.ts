@@ -5,6 +5,8 @@ import { env } from "@renown/env/server";
 import { z } from "zod";
 
 const STEAM_AVATAR_HOSTS = new Set([
+	"avatars.akamai.steamstatic.com",
+	"avatars.cloudflare.steamstatic.com",
 	"avatars.fastly.steamstatic.com",
 	"avatars.steamstatic.com",
 	"steamcdn-a.akamaihd.net",

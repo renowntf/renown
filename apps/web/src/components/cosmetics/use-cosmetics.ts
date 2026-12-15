@@ -27,3 +27,4 @@ export { useCosmeticCatalog, useTauntSources } from "./catalog-store";
 export type { Answer } from "./cosmetics-answer";
 export { useMyCosmetics } from "./my-cosmetics";
 export { usePlayerLook, usePlayerLooks } from "./player-looks";
+export { usePlayerPicture, usePlayerPictures } from "./player-pictures";

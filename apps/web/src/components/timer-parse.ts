@@ -20,6 +20,7 @@ import type {
 	TimerTrack,
 } from "@renown/game-data";
 import {
+	isTfClassId,
 	isTimerCategory,
 	isTimerTrack,
 	TIMER_ALL_TIME,
@@ -67,7 +68,10 @@ function parseSquadMember(value: unknown): TimerSquadMember | null {
 	if (!steamId) {
 		return null;
 	}
+	const country = filledText(value.country);
 	return {
+		classId: isTfClassId(value.classId) ? value.classId : null,
+		country: country && /^[A-Z]{2}$/.test(country) ? country : null,
 		displayName: filledText(value.displayName) ?? "Mercenary",
 		fromStart: value.fromStart !== false,
 		steamId,
