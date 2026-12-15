@@ -2,6 +2,8 @@
 
 .rn-account__methods {
 	display: grid;
+	/* A long name or button never widens the column past the card. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: 8px;
 	padding: 0;
 	margin: 0;
@@ -51,6 +53,21 @@
 .rn-form .rn-account__link .rn-btn {
 	flex: none;
 	width: auto;
+}
+
+/* A linked account wraps its button under the name, on the right, when the
+   row is narrow, instead of running out of the card. */
+.rn-account__link {
+	flex-wrap: wrap;
+	gap: 8px 10px;
+}
+
+.rn-account__link strong {
+	flex: 1 1 auto;
+}
+
+.rn-form .rn-account__link .rn-btn {
+	margin-left: auto;
 }
 
 .rn-account__tag {

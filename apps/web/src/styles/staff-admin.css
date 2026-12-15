@@ -91,6 +91,17 @@
 	padding: 7px 10px 6px;
 }
 
+/* A radio or tick box inside a form: chat/lines.css sizes .ch-form inputs
+   as text fields, which stretched it over its label on phones. */
+.admin-staff .admin-choice input {
+	width: 20px;
+	min-height: 0;
+	height: 20px;
+	padding: 0;
+	background: none;
+	box-shadow: none;
+}
+
 .admin-staff .admin-choice strong {
 	font-size: 17px;
 }

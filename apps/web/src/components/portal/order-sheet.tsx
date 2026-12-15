@@ -175,13 +175,15 @@ export function OrderSheet({
 			</div>
 
 			<div className="pl-sheet__photo">
-				{/* Loaded at once, but not from the page's head: the lobby's own
-				    picture goes first (lobby-backdrop.tsx), and on a phone this
-				    sheet starts shut. */}
+				{/* Not asked for from the page's head: the lobby's own picture
+				    goes first (lobby-backdrop.tsx). React gives an eager <img> a
+				    preload in the head, ahead of that picture, so a phone, where
+				    this sheet starts shut, downloaded both. Lazy: a wide screen
+				    shows the sheet at once and loads it at its first layout. */}
 				<Image
 					alt=""
 					fill
-					loading="eager"
+					loading="lazy"
 					sizes="(max-width: 1240px) 100vw, 420px"
 					src={mapHeroImage(entry?.mapId)}
 				/>
