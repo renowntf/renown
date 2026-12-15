@@ -273,7 +273,7 @@ describe("Renown route invariants", () => {
 		const busy = syncXp(30_000, 30_000);
 		const first = await postJson(
 			"/api/renown/server-sync",
-			makePayload({ run: null, serverId: "teufort-01", xp: busy }),
+			makePayload({ serverId: "teufort-01", xp: busy }),
 			headers
 		);
 		expect(first.status).toBe(202);
@@ -286,7 +286,6 @@ describe("Renown route invariants", () => {
 		const quiet = await postJson(
 			"/api/renown/server-sync",
 			makePayload({
-				run: null,
 				serverId: "expeditions-01",
 				xp: syncXp(200, 0),
 			}),
@@ -300,7 +299,6 @@ describe("Renown route invariants", () => {
 		await postJson(
 			"/api/renown/server-sync",
 			makePayload({
-				run: null,
 				sequence: 2,
 				serverId: "expeditions-01",
 				xp: ahead,
