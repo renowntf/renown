@@ -33,6 +33,8 @@ export function createTestEnv<Extra extends Record<string, unknown>>(
 		ALCHEMY_API_KEY: undefined as string | undefined,
 		ALCHEMY_API_URL: undefined as string | undefined,
 		CORS_ORIGIN: TEST_ORIGIN,
+		/** The bot service token: unset, as on a host without the bots. */
+		RENOWN_BOT_API_TOKEN: undefined as string | undefined,
 		RENOWN_FLEET: "off",
 		RENOWN_FLEET_DAILY_WAKES: 60,
 		RENOWN_FLEET_SERVERS: undefined as string | undefined,
