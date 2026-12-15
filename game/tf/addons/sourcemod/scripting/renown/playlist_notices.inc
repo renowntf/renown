@@ -170,10 +170,13 @@ void SetRenownPlaylistOverride(const char[] id)
     g_PlaylistBlindWarned = false;
     g_PlaylistFailureLogged = false;
     SetConVarString(g_CvarPlaylist, id);
+    // Tags, Game column and name show the new type at once (server_browser.inc).
+    ApplyRenownServerBrowser();
 }
 
 // The queue took this empty server over for another playlist: switch to it
-// and load the mission it ordered (the next answer names it).
+// and load the mission it ordered (the next answer names it). Attack on
+// Teufort goes through SwitchRenownServerType (server_pool.inc).
 bool SwitchRenownPlaylistForQueue(const char[] id)
 {
     int playlist = FindRenownPlaylist(id);
@@ -193,7 +196,7 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
     {
         char current[64];
         GetConVarString(g_CvarPlaylist, current, sizeof(current));
-        RenownConsole(client, "Usage: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|off|default>. Current: %s%s", current[0] != '\0' ? current : "off", g_PlaylistAdminOverrideSet ? " (set by an admin)" : "");
+        RenownConsole(client, "Usage: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|off|default>. Current: %s%s", current[0] != '\0' ? current : "off", g_PlaylistAdminOverrideSet ? " (set by an admin)" : "");
         if (GetCmdReplySource() == SM_REPLY_TO_CHAT)
         {
             RenownReply(client, "Sent to your console");
@@ -213,12 +216,17 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
         RenownReply(client, "Server config picks the playlist from next map");
         return Plugin_Handled;
     }
+    if (StrEqual(id, RENOWN_AOT_TYPE))
+    {
+        CommandRenownPlaylistAot(client);
+        return Plugin_Handled;
+    }
     bool off = StrEqual(id, "off") || StrEqual(id, "none");
     int playlist = off ? -1 : FindRenownPlaylist(id);
     if (!off && playlist == -1)
     {
         RenownReply(client, "{error}Unknown playlist:{reset} %s", id);
-        RenownConsole(client, "Playlists: missions, expeditions, blitz, elite, raid, escort, off or default");
+        RenownConsole(client, "Playlists: missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, aot, off or default");
         return Plugin_Handled;
     }
     SetRenownPlaylistOverride(off ? "" : g_RenownPlaylistIds[playlist]);

@@ -135,7 +135,7 @@ void RenownMapStart()
     g_SpawnCacheTimer = CreateTimer(5.0, Timer_RenownSpawnCache, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 
     char configuredMode[24];
-    GetConVarString(g_CvarMode, configuredMode, sizeof(configuredMode));
+    GetRenownConfiguredMode(configuredMode, sizeof(configuredMode));
     if (!SetModeFromString(configuredMode) || (StrEqual(configuredMode, "rift", false) && !IsMvMMap()))
     {
         SetMode(IsMvMMap() ? Mode_Rift : Mode_Aot);
@@ -154,10 +154,21 @@ void RenownMapStart()
     }
 }
 
+// renown_mode, except that Attack on Teufort in the pool runs its maps as
+// AOT whatever the profile says.
+void GetRenownConfiguredMode(char[] mode, int maxlen)
+{
+    GetConVarString(g_CvarMode, mode, maxlen);
+    if (IsRenownAotServerType())
+    {
+        strcopy(mode, maxlen, "rift");
+    }
+}
+
 void ApplyRenownConfiguration()
 {
     char configuredMode[24];
-    GetConVarString(g_CvarMode, configuredMode, sizeof(configuredMode));
+    GetRenownConfiguredMode(configuredMode, sizeof(configuredMode));
     if (!SetModeFromString(configuredMode) || (StrEqual(configuredMode, "rift", false) && !IsMvMMap()))
     {
         SetMode(IsMvMMap() ? Mode_Rift : Mode_Aot);

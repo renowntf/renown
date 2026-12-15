@@ -245,7 +245,9 @@ and the next map.
 
 | Convar | Default | Meaning |
 | --- | --- | --- |
-| `renown_playlist` | `""` | `missions`, `expeditions`, `blitz` or `elite`. Empty keeps the old behaviour: `renown_mode` picks the mode and the map never changes by itself. |
+| `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
+| `renown_aot_maps` | `ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward` | The maps a server plays on `aot`, in order. |
+| `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| <playlist> \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
 | `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |
 | `renown_blitz_cash_percent` | `1.0` | When a playlist starts at a late wave, players get this share of the skipped waves' credits (1.0 = all of it). |
 
@@ -296,12 +298,24 @@ Commands:
   one-line descriptions, credit XP rate, time left in the window and the next
   map. Players also see this a few seconds after they first spawn on a map,
   and one summary line at every wave start. It is also in `!renown` > Playlist.
-- `sm_renown_playlist <missions|expeditions|blitz|elite|off>` (change-map
+- `sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|off>` (change-map
   admin flag): switches the playlist, asks the schedule and reloads within 5
   seconds. It reloads the current map if that map is in the new window, and
   goes to the window's first map if not. The choice survives map changes, even
   though server.cfg runs again, until the server restarts.
   `sm_renown_playlist default` hands control back to the config files.
+  `aot` switches to Attack on Teufort and changes to the next map of
+  `renown_aot_maps` within 5 seconds.
+
+One pool: every server can run every type, so launch every server alike, with
+`-unrestricted_maxplayers +maxplayers 64` and every map and popfile. The API
+says which type an empty server runs (`switchPlaylist` on the playlist route;
+an `aot` server asks `/api/renown/playlists/aot/server` every 15 seconds while
+empty). On `aot` the plugin turns an MvM map into the next AOT map, sets the
+next map from `renown_aot_maps` and turns the change-level votes on; leaving
+`aot` puts the votes back. The heartbeat sends `serverType: "aot"` and
+`slots` (`maxplayers`), and the API never moves a server into a type that
+needs more slots. See `docs/internal/lobby-and-queue.md`, "One pool".
 
 `server.cfg` examples, one per server. SourceMod runs
 `cfg/sourcemod/renown.cfg` after `server.cfg`. Set `renown_playlist` in one of
@@ -323,6 +337,13 @@ renown_server_id "expeditions-chicago"
 ```
 
 ```cfg
+// Attack on Teufort server, in the pool: it needs the server id and sync
+// token like the others, or it never hears an order
+renown_playlist "aot"
+renown_server_id "renown-cluster"
+```
+
+```cfg
 // Blitz server: final three waves, two-hour slots, one modifier
 renown_playlist "blitz"
 renown_mode "rift"
@@ -341,6 +362,29 @@ Every server also needs `renown_api_url` and the REST in Pawn extension. The
 playlist endpoint is public, so it needs no token. The map ids the API can
 send must be installed on the server. A missing map is logged once and the
 server stays where it is.
+
+## Server browser
+
+Every Renown server shows what it runs now in the TF2 server browser, set by
+the plugin (`renown/server_browser.inc`, the only writer), not by a
+per-server cfg:
+
+- **Game** column: `Renown | <playlist>` (`Renown | Missions`,
+  `Renown | Gauntlet`, `Renown | Elite Ops`, ...), or
+  `Renown | Attack on Teufort`. With no playlist: `Renown | Missions`,
+  `Renown | Expeditions` or `Renown | Gauntlet` by mode. It needs the
+  SteamWorks extension.
+- **Tags** (`sv_tags`): `renown`, `renown.tf`, `mvm`, `coop`, `pve` and one
+  tag for what runs: `aot`, `missions`, `expedition`, `gauntlet` or the
+  playlist's id. Other tags stay (TF2's own, other plugins'); a Renown mode
+  tag that no longer fits is taken out. The list stays under Steam's 128
+  characters.
+- **Name** (`hostname`), with `renown_region` set: `Renown | <mode> | <region>`
+  (`Renown | Gauntlet | Singapore`, `Renown | Attack on Teufort | Singapore`).
+
+All three are set after the configs, on every mode change, at once when the
+pool switches the server to another type, and once a minute; a change of
+`sv_tags` from anywhere else is answered on the next frame.
 
 ## Team size
 
