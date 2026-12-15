@@ -134,6 +134,10 @@ function findDetail(entry: LobbyPlaylist): string {
 	} else if (entry.fleet === "idle") {
 		detail =
 			"No server is up. Press Play and one starts for you. That takes a few minutes.";
+	} else if (entry.fleet === "off") {
+		// Only the busy servers of the pool are left (canQueue).
+		detail =
+			"Every server is mid-run. Press Play to take the first one that frees up.";
 	} else {
 		detail = "Every server is in use. Press Play to wait for a slot.";
 	}

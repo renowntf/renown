@@ -43,6 +43,7 @@ describe("Queue and lobby", () => {
 			fleet: "off",
 			openSlots: 2,
 			playlistId: "missions",
+			pool: 1,
 			queued: 0,
 			servers: 1,
 		});

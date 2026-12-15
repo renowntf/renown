@@ -68,9 +68,30 @@ export function PlayAction({
 					ticket,
 				})
 			: null;
+	// Another playlist with room: offered when this one has none, and to a
+	// merc who waits, so a full playlist never leaves them stuck (#4).
+	const alternative = playlists.find((state) => {
+		const other = state.playlist.id;
+		if (other === id || (!ticket && (lobbyNow?.openSlots ?? 0) > 0)) {
+			return false;
+		}
+		const entry = queue ? lobbyEntry(queue.lobby, other) : null;
+		return (
+			Boolean(joinableServer(activity, other)) ||
+			(entry !== null && entry.servers > 0 && entry.openSlots > 0)
+		);
+	});
 	const ticketAction =
 		queue && queued ? (
 			<TicketAction
+				alternative={
+					alternative
+						? {
+								label: alternative.playlist.label,
+								onSelect: () => onSelectPlaylist(alternative.playlist.id),
+							}
+						: null
+				}
 				match={ticket?.match ?? null}
 				onJoin={() => void queue.join(id)}
 				onLeave={() => void queue.leave()}
@@ -117,10 +138,6 @@ export function PlayAction({
 	if (queued?.state === "find") {
 		return ticketAction;
 	}
-	const alternative = playlists.find(
-		(state) =>
-			state.playlist.id !== id && joinableServer(activity, state.playlist.id)
-	);
 	const full = servers.length > 0;
 	const unreachable = activityStatus === "error" && activity.length === 0;
 	let headline = "No server on this playlist right now";

@@ -206,6 +206,24 @@ describe("queueView without a ticket", () => {
 		);
 	});
 
+	test("every server of the pool busy elsewhere", () => {
+		const view = queueView(
+			input({ lobby: lobbyWith({ fleet: "off", pool: 2, servers: 0 }) })
+		);
+		expect(view.state).toBe("find");
+		expect(view.buttonLabel).toBe("Play");
+		expect(view.detail).toBe(
+			"Every server is mid-run. Press Play to take the first one that frees up."
+		);
+	});
+
+	test("an older API without the pool keeps the screen as it was", () => {
+		const view = queueView(
+			input({ lobby: lobbyWith({ fleet: "off", servers: 0 }) })
+		);
+		expect(view.state).toBe("none");
+	});
+
 	test("fleet busy", () => {
 		const view = queueView(input({ lobby: lobbyWith({ fleet: "busy" }) }));
 		expect(view.detail).toBe(

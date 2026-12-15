@@ -174,6 +174,38 @@ describe("one pool of servers", () => {
 		expect(result.servers).toBe(0);
 	});
 
+	test("a busy server of the pool is one a merc can wait for", () => {
+		// Every server is mid-run: nothing takes the playlist now, but the
+		// first server that empties does, so the queue stays open (#4).
+		const busy = expedition({
+			players: 3,
+			runInProgress: true,
+			wave: 4,
+			waves: 6,
+		});
+		const result = plan([busy, missions({ players: 6 })], [ticket(1)]);
+		expect(result.servers).toBe(1);
+		expect(result.pool).toBe(2);
+		const away = plan([busy], [ticket(1)]);
+		expect(away.servers).toBe(0);
+		expect(away.pool).toBe(1);
+	});
+
+	test("a server that could never take the playlist is not one to wait for", () => {
+		const small = plan([expedition({ players: 2, slots: 24 })], [ticket(1)]);
+		expect(small.pool).toBe(0);
+		const offPool = plan(
+			[expedition({ playlistId: null, players: 2, serverId: "aot-01" })],
+			[ticket(1)]
+		);
+		expect(offPool.pool).toBe(0);
+		const stale = plan(
+			[expedition({ players: 2, syncedAt: new Date(NOW - 3_600_000) })],
+			[ticket(1)]
+		);
+		expect(stale.pool).toBe(0);
+	});
+
 	test("an empty server of the playlist is not mid-run for a merc who skips runs in progress", () => {
 		const result = plan(
 			[missions({ runInProgress: true, wave: 1, waves: 0 })],

@@ -272,8 +272,23 @@ export function planPlaylist(
 			});
 		}
 	}
+	// A busy server of the pool frees up when its run ends: a player can
+	// wait for it even while no server takes the playlist right now.
+	const pool = new Set(live.map((heartbeat) => heartbeat.serverId));
+	for (const heartbeat of snapshot.heartbeats) {
+		if (
+			serverTypeOf(heartbeat) !== null &&
+			canHold(heartbeat, playlistId) &&
+			Boolean(heartbeat.connectAddress) &&
+			now - heartbeat.syncedAt.getTime() <= SEAT_FRESH_MS &&
+			borrowedSeats(heartbeat, playlistId, context.teamSize) > 0
+		) {
+			pool.add(heartbeat.serverId);
+		}
+	}
 	return {
 		openSlots,
+		pool: pool.size,
 		seats,
 		servers: live.length + spare.length,
 		unseated,
