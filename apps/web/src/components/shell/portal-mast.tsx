@@ -15,6 +15,7 @@ import {
 } from "@renown/game-data";
 import Image from "next/image";
 import { authClient } from "@/lib/auth-client";
+import { RankBadge } from "../badge-3d/rank-badge";
 import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
@@ -22,7 +23,7 @@ import { paintColorOf } from "../cosmetics/types";
 import { Currency3D } from "../currency-3d/currency-3d";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
-import { formatNumber, localBadgeAsset } from "../portal/shared";
+import { formatNumber } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { PurseBars } from "./purse-bars";
 import { RosetteMark } from "./rosette-mark";
@@ -179,13 +180,10 @@ export function PortalMast({
 								width={38}
 							/>
 						) : null}
-						<Image
-							alt={`${seasonBadge.grade} level ${seasonBadge.level}`}
+						<RankBadge
 							className="rn-chip__badge"
-							height={26}
-							src={localBadgeAsset(seasonBadge.imageUrl)}
-							unoptimized
-							width={26}
+							label={`${seasonBadge.grade} level ${seasonBadge.level}`}
+							level={seasonBadge.level}
 						/>
 					</span>
 					<span>

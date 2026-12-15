@@ -6,18 +6,14 @@
 // lobby's record (lobby/lobby-record.tsx) is made of the same ones.
 
 import type { PortalSnapshot, ProgressionSnapshot } from "@renown/game-data";
-import {
-	getSeasonLevelBadge,
-	SERVERS_CLOSED,
-	seasonLabelParts,
-} from "@renown/game-data";
-import Image from "next/image";
+import { SERVERS_CLOSED, seasonLabelParts } from "@renown/game-data";
 
+import { Badge3D } from "../badge-3d/badge-3d";
 import SteamSignInButton from "../steam-sign-in-button";
 import { TAB_ROUTES } from "./portal-routes";
 import { MyPrestige } from "./prestige-strip";
 import { seasonXpLine, seasonXpText } from "./service-record-xp";
-import { formatNumber, localBadgeAsset, Meter, passRewardName } from "./shared";
+import { formatNumber, Meter, passRewardName } from "./shared";
 import { goTo } from "./store-nav";
 
 /** The steps a guest takes to start a record, and the Steam button. */
@@ -83,17 +79,10 @@ function RecordWaiting({ xp }: { xp: number }) {
  * XP waiting to be paid into it.
  */
 export function RecordRank({ progress }: { progress: ProgressionSnapshot }) {
-	const badge = getSeasonLevelBadge(progress.seasonLevel);
 	const line = seasonXpLine(progress);
 	return (
 		<div className="pl-rank">
-			<Image
-				alt=""
-				height={132}
-				src={localBadgeAsset(badge.imageUrl)}
-				unoptimized
-				width={132}
-			/>
+			<Badge3D className="pl-rank__badge" level={progress.seasonLevel} />
 			<div>
 				<p className="pl-rank__grade">Season level {progress.seasonLevel}</p>
 				<p className="pl-rank__name">{progress.seasonGrade}</p>

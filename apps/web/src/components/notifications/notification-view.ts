@@ -363,7 +363,7 @@ const KIND_ICONS: Readonly<Record<NotificationKind, string>> = {
 	contract_complete: "/assets/tf2/contracker-shell.png",
 	honor: "/assets/renown/medals/hold-the-line.webp",
 	item_received: "/assets/renown/currency/australium-bar.png",
-	level_up: "/assets/tf2/casual-tier5.png",
+	level_up: "/assets/tf2/badges/level-25.webp",
 	party_invite: "/assets/tf2/class-soldier.png",
 	party_joined: "/assets/tf2/class-heavy.png",
 	party_left: "/assets/tf2/class-heavy.png",

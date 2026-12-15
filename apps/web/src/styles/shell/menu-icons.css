@@ -27,7 +27,8 @@
 }
 
 .rn-tabs__icon[data-level] .rn-lvbadge {
-	margin: -4px 0 -3px;
+	--lv-w: var(--rn-tab-level-w, 28px);
+	margin: -4px var(--rn-tab-level-side, 6px) -3px;
 }
 
 /* Alone in the row of icons, it keeps room on its right for the corner's
@@ -226,6 +227,8 @@
 	.rn-tabs__row {
 		--rn-tab-pad: 7px;
 		--rn-tab-icon-size: 22px;
+		--rn-tab-level-side: 0;
+		--rn-tab-level-w: 25px;
 		--rn-tab-count-here: none;
 		gap: 2px;
 	}
@@ -235,6 +238,8 @@
 	.rn-tabs__row {
 		--rn-tab-pad: 7px;
 		--rn-tab-icon-size: 22px;
+		--rn-tab-level-side: 0;
+		--rn-tab-level-w: 25px;
 		--rn-tab-count-here: none;
 		gap: 2px;
 	}

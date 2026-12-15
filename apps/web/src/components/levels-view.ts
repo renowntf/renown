@@ -3,7 +3,6 @@
 // nothing here decides a level, it only reads one.
 
 import type {
-	CasualBadgeAsset,
 	ClassLevelEntry,
 	LevelsAnswer,
 	MasteryClassId,
@@ -12,7 +11,6 @@ import type {
 	WeaponLevelEntry,
 } from "@renown/game-data";
 import {
-	CASUAL_BADGE_ASSETS,
 	LEVEL_CLASSES,
 	LEVEL_DEFAULTS,
 	strangeRankName,
@@ -281,11 +279,6 @@ export function strangeWeaponName(entry: WeaponLevelEntry): string {
 }
 
 // ---------- Prestige and stars ----------
-
-/** The Casual badge shell of a tier (2 to 8), or null for tier 1. */
-export function prestigeShell(tier: number): CasualBadgeAsset | null {
-	return CASUAL_BADGE_ASSETS.find((entry) => entry.tier === tier) ?? null;
-}
 
 /** "Prestige II · Rank 312", or "Rank 87" before the first prestige. */
 export function prestigeLine(prestige: LevelsAnswer["prestige"]): string {

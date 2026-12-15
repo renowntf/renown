@@ -113,6 +113,12 @@
 	min-width: 0;
 }
 
+/* Room for the badge's bullets and plates, which stand out of its box. */
+.ml-class__level > .rn-lvbadge,
+.ml-weapon__level > .rn-lvbadge {
+	margin-inline: 8px;
+}
+
 /* The words beside the badge; the badge (level-badge.css) keeps its size. */
 .ml-class__level > span:not(.rn-lvbadge),
 .ml-weapon__level > span:not(.rn-lvbadge) {

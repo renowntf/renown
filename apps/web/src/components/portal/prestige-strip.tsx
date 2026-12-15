@@ -1,8 +1,8 @@
 "use client";
 
 // Career prestige and season stars, on the merc's record. Each Casual tier
-// past the first is a prestige, shown in that tier's badge shell; season XP
-// past level 100 makes stars. Hidden while the API has no levels answer.
+// past the first is a prestige; the badge is the one TF2 gives that very
+// rank. Season XP past level 100 makes stars. Hidden while the API has no levels answer.
 
 import {
 	automatedSeasonId,
@@ -10,11 +10,11 @@ import {
 	type SeasonConfig,
 	seasonKeyLabel,
 } from "@renown/game-data";
-import Image from "next/image";
 
-import { prestigeShell, starRow } from "../levels-view";
+import { RankBadge } from "../badge-3d/rank-badge";
+import { starRow } from "../levels-view";
 import { useLevels, usePlayerLevels } from "../use-levels";
-import { formatNumber, Glyph, localBadgeAsset, Meter } from "./shared";
+import { formatNumber, Glyph, Meter } from "./shared";
 
 import "../../styles/class-levels.css";
 
@@ -31,26 +31,15 @@ export function PrestigeStrip({
 		season.seasonNumber === null
 			? null
 			: seasonKeyLabel(automatedSeasonId(season.seasonNumber), running);
-	const shell = prestigeShell(prestige.tier);
 	const { drawn, more } = starRow(season.stars);
 	return (
 		<div className="ml-prestige">
 			<div className="ml-prestige__career">
-				<span className="ml-prestige__shell" data-tier={prestige.tier}>
-					{shell ? (
-						<Image
-							alt={`Casual tier ${prestige.tier} badge`}
-							height={72}
-							src={localBadgeAsset(shell.imageUrl)}
-							unoptimized
-							width={72}
-						/>
-					) : (
-						<span aria-hidden="true" className="ml-prestige__plain">
-							{prestige.rank}
-						</span>
-					)}
-				</span>
+				<RankBadge
+					className="ml-prestige__badge"
+					label={`Casual badge of rank ${prestige.rank}`}
+					level={prestige.rank}
+				/>
 				<span className="ml-prestige__text">
 					<small>Career</small>
 					<b>{prestige.title || "No prestige yet"}</b>

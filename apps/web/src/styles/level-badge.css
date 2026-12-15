@@ -1,107 +1,86 @@
 /*
- * The level badge (components/level-badge.tsx): a merc's shield in TF2's
- * paint. A metal rim, a dark face with a lighter top half like the game's
- * bevelled plates, and the number in cream. The rim is gunmetal, then
- * bronze, silver and gold; the season pass wears a RED face. Every size is
- * fixed, so a grid or flex row can never stretch it into an oval.
+ * The level badge (components/level-badge.tsx): TF2's Casual badge of the
+ * level, from the sheets of components/badge-3d, with the number struck over
+ * its foot. The box is the size a row makes room for; the badge is drawn
+ * larger around it, so its ring fills the box and its bullets and plates
+ * stand out at the sides. Every size is fixed: no row can stretch it.
  */
 
 .rn-lvbadge {
 	--lv-w: 32px;
-	--lv-rim: #6b5f55;
-	--lv-rim-light: #b3a597;
-	--lv-face: #433830;
-	--lv-face-dark: #1d1815;
-	--lv-ink: var(--rn-cream);
-	--lv-shape: polygon(50% 0, 100% 15%, 100% 63%, 50% 100%, 0 63%, 0 15%);
+	--lv-ink: #fff3df;
 	position: relative;
 	display: inline-grid;
 	flex: none;
-	place-items: center;
+	place-items: end center;
 	align-self: center;
 	justify-self: start;
 	box-sizing: border-box;
 	width: var(--lv-w);
 	min-width: var(--lv-w);
 	max-width: var(--lv-w);
-	height: calc(var(--lv-w) * 1.14);
-	padding: 0 0 calc(var(--lv-w) * 0.12);
+	height: calc(var(--lv-w) * 1.1);
 	font-family: var(--rn-display);
-	font-size: calc(var(--lv-w) * 0.47);
+	font-size: max(12px, calc(var(--lv-w) * 0.46));
 	font-style: normal;
 	font-weight: 400;
-	line-height: 1;
+	line-height: 0.9;
 	color: var(--lv-ink);
 	text-align: center;
-	text-shadow: 0 1.5px 0 rgba(12, 10, 9, 0.85);
+	white-space: nowrap;
+	/* TF2's own number style: a hard dark edge all round. */
+	text-shadow:
+		1px 0 0 #171210,
+		-1px 0 0 #171210,
+		0 1px 0 #171210,
+		0 -1px 0 #171210,
+		1px 1px 0 #171210,
+		-1px 1px 0 #171210,
+		1px -1px 0 #171210,
+		-1px -1px 0 #171210,
+		0 2px 0 #171210;
 	isolation: isolate;
-	filter: drop-shadow(0 2px 0 rgba(12, 10, 9, 0.5));
-}
-
-/* The rim, then the face inside it, both cut to the shield. */
-.rn-lvbadge::before,
-.rn-lvbadge::after {
-	position: absolute;
-	content: "";
-	clip-path: var(--lv-shape);
 }
 
 .rn-lvbadge::before {
-	inset: 0;
-	z-index: -2;
-	background: linear-gradient(
-		165deg,
-		var(--lv-rim-light),
-		var(--lv-rim) 48%,
-		#241c16
-	);
-}
-
-.rn-lvbadge::after {
-	inset: max(2px, calc(var(--lv-w) * 0.1));
+	position: absolute;
+	top: 50%;
+	left: 50%;
 	z-index: -1;
-	background:
-		linear-gradient(rgba(255, 243, 226, 0.09) 0 42%, transparent 42%),
-		linear-gradient(var(--lv-face), var(--lv-face-dark) 78%);
+	width: calc(var(--lv-w) * 1.6);
+	height: calc(var(--lv-w) * 1.6);
+	pointer-events: none;
+	content: "";
+	background: var(--rb-sheet) var(--rb-x) var(--rb-y) / 500% 500% no-repeat;
+	translate: -50% -54%;
 }
 
 .rn-lvbadge[data-size="xs"] {
-	--lv-w: 21px;
+	--lv-w: 24px;
 }
 
 .rn-lvbadge[data-size="sm"] {
-	--lv-w: 25px;
+	--lv-w: 28px;
 }
 
 .rn-lvbadge[data-size="lg"] {
-	--lv-w: 40px;
+	--lv-w: 44px;
 }
 
-/* Three digits (level 100 and up) fit the same shield. */
-.rn-lvbadge[data-digits="3"] {
-	font-size: calc(var(--lv-w) * 0.37);
+/* Three digits (level 100 and up) fit the same badge. */
+.rn-lvbadge[data-digits] {
+	letter-spacing: -0.02em;
 }
 
 .rn-lvbadge[data-tone="bronze"] {
-	--lv-rim: #9a5427;
-	--lv-rim-light: #f0b07a;
+	--lv-ink: #f0b07a;
 }
 
 .rn-lvbadge[data-tone="silver"] {
-	--lv-rim: #858c93;
-	--lv-rim-light: #f4f6f7;
+	--lv-ink: #dfe6ec;
 }
 
-.rn-lvbadge[data-tone="gold"] {
-	--lv-rim: #b9831f;
-	--lv-rim-light: #fff1a8;
-	--lv-ink: #ffe28a;
-}
-
-/* The season pass: TF2 RED face, gold rim, as the pass's own plates. */
+.rn-lvbadge[data-tone="gold"],
 .rn-lvbadge[data-tone="pass"] {
-	--lv-rim: #b9831f;
-	--lv-rim-light: #fff1a8;
-	--lv-face: #b8433b;
-	--lv-face-dark: #6e211c;
+	--lv-ink: #ffd75e;
 }

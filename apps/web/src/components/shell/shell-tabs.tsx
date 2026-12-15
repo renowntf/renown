@@ -132,7 +132,7 @@ function TabBadge({
 }
 
 /** The Pass tab's icon: the merc's season pass level in the site's level
- * badge (RED face, gold rim) once signed in, else the tab's glyph. */
+ * badge (gold number) once signed in, else the tab's glyph. */
 function TabIcon({
 	entry,
 	passLevel,

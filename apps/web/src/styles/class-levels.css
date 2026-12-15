@@ -1,7 +1,7 @@
 /*
  * Class and weapon levels (portal/class-levels.tsx, prestige-strip.tsx): the
  * level bar, the Loadout tile's corner and the prestige strip. The level
- * badge is the site's one badge (level-badge.css): its rim turns bronze,
+ * badge is the site's one badge (level-badge.css): its number turns bronze,
  * silver or gold once a weapon reaches level 10, 20 or 30 (a class at 10,
  * 25 or 50). The Classes and weapons table is in classes-and-weapons.css.
  */
@@ -55,7 +55,7 @@
 .ml-tile__level {
 	position: absolute;
 	bottom: -6px;
-	left: -5px;
+	left: 5px;
 	z-index: 1;
 	pointer-events: none;
 }
@@ -108,32 +108,10 @@
 	min-width: 0;
 }
 
-.ml-prestige__shell {
-	display: grid;
-	flex: none;
-	place-items: center;
-	width: 72px;
-	height: 72px;
-}
-
-.ml-prestige__shell img {
-	width: 72px;
-	height: 72px;
-	object-fit: contain;
+.ml-prestige__badge {
+	width: 88px;
+	margin: -8px -4px -8px -8px;
 	filter: var(--rn-lift-3);
-}
-
-.ml-prestige__plain {
-	display: grid;
-	place-items: center;
-	width: 60px;
-	height: 60px;
-	font-family: var(--rn-display);
-	font-size: 22px;
-	color: var(--rn-cream);
-	background: radial-gradient(circle at 50% 38%, #4a4037, #1c1814 75%);
-	border: 3px solid #5a5047;
-	border-radius: 50%;
 }
 
 .ml-prestige__text,

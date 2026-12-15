@@ -6,9 +6,10 @@ import {
 	AOT_ROUTES,
 	BOT_TIERS,
 	botTierById,
-	CASUAL_BADGE_ASSETS,
+	CASUAL_BADGE_LEVELS,
 	CASUAL_LEVEL_XP,
 	CONTRACTS,
+	casualBadge,
 	casualXpRequiredForLevel,
 	DEFAULT_ACTIVITY,
 	DEFAULT_ADMIN_CONFIG,
@@ -305,14 +306,50 @@ describe("Renown contracts, profiles, and records", () => {
 		expect(DEFAULT_SEASON.passLevels).toBe(100);
 	});
 
-	test("Season 0 level badges use the official TF2 Casual art set", () => {
-		expect(CASUAL_BADGE_ASSETS).toHaveLength(7);
+	test("season grades last 25 levels each", () => {
 		expect(getSeasonLevelBadge(1).grade).toBe("Civilian Grade");
 		expect(getSeasonLevelBadge(51).grade).toBe("Mercenary Grade");
-		expect(getSeasonLevelBadge(100).tier).toBe(5);
-		expect(getSeasonLevelBadge(100).imageUrl).toContain(
-			"Casual_Mode_Tier5.png"
+		expect(getSeasonLevelBadge(100)).toEqual({
+			grade: "Commando Grade",
+			level: 100,
+		});
+		expect(getSeasonLevelBadge(0).level).toBe(1);
+	});
+
+	test("a level wears the parts TF2's Casual badge gives it", () => {
+		expect(casualBadge(1)).toEqual({
+			banner: 0,
+			bullets: 0,
+			level: 1,
+			plates: 0,
+			skin: 0,
+			stars: 1,
+			tier: 1,
+		});
+		// The last level of the first skin wears everything.
+		expect(casualBadge(25)).toMatchObject({
+			banner: 1,
+			bullets: 4,
+			plates: 3,
+			skin: 0,
+			stars: 5,
+		});
+		// A new tier of metal every 150 levels, starting bare again.
+		expect(casualBadge(150)).toMatchObject({ skin: 5, stars: 5, tier: 1 });
+		expect(casualBadge(151)).toMatchObject({ bullets: 0, skin: 6, tier: 2 });
+		expect(casualBadge(312)).toMatchObject({ bullets: 2, stars: 2, tier: 3 });
+	});
+
+	test("a level outside the badge's range wears the nearest badge", () => {
+		expect(casualBadge(CASUAL_BADGE_LEVELS + 400)).toEqual(
+			casualBadge(CASUAL_BADGE_LEVELS)
 		);
+		expect(casualBadge(CASUAL_BADGE_LEVELS)).toMatchObject({
+			skin: 47,
+			tier: 8,
+		});
+		expect(casualBadge(0)).toEqual(casualBadge(1));
+		expect(casualBadge(Number.NaN)).toEqual(casualBadge(1));
 	});
 });
 

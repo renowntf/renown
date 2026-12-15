@@ -122,22 +122,6 @@ export function tokenArt(key: string): string {
 	return `${ITEM_ART}/token-${known}-${TOKEN_TIER_IDS.includes(tier) ? tier : "freelance"}.webp`;
 }
 
-const LOCAL_BADGE_ASSETS: Readonly<Record<string, string>> = {
-	"Casual_Mode_Tier2.png": "/assets/tf2/casual-tier2.png",
-	"Casual_Mode_Tier3.png": "/assets/tf2/casual-tier3.png",
-	"Casual_Mode_Tier4.png": "/assets/tf2/casual-tier4.png",
-	"Casual_Mode_Tier5.png": "/assets/tf2/casual-tier5.png",
-	"Casual_Mode_Tier6.png": "/assets/tf2/casual-tier6.png",
-	"Casual_Mode_Tier7.png": "/assets/tf2/casual-tier7.png",
-	"Casual_Mode_Tier8.png": "/assets/tf2/casual-tier8.png",
-};
-
-/** The badge image we host ourselves, when we have it. */
-export function localBadgeAsset(url: string): string {
-	const filename = decodeURIComponent(url.slice(url.lastIndexOf("/") + 1));
-	return LOCAL_BADGE_ASSETS[filename] ?? url;
-}
-
 const numberFormatter = new Intl.NumberFormat("en-US");
 
 export function formatNumber(value: number): string {

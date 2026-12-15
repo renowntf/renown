@@ -160,13 +160,11 @@
 	object-fit: cover;
 }
 
-.rn-chip__face img.rn-chip__badge {
+.rn-chip__face .rn-chip__badge {
 	position: absolute;
-	right: -9px;
-	bottom: -8px;
-	width: 26px;
-	height: 26px;
-	object-fit: contain;
+	right: -13px;
+	bottom: -11px;
+	width: 34px;
 }
 
 .rn-chip b {

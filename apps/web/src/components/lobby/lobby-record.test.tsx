@@ -119,7 +119,7 @@ describe("the lobby's service record", () => {
 		expect(html).toContain(`Season level ${SEASON.level}`);
 		expect(html).toContain(`<p class="pl-rank__name">${SEASON.grade}</p>`);
 		expect(html).toContain("pl-rank");
-		expect(html).toContain("<img");
+		expect(html).toContain("/assets/tf2/badges/0.webp");
 		const toNext = SEASON.xpToNext - SEASON_XP;
 		expect(html).toContain(
 			`${toNext.toLocaleString("en-US")} XP to level ${SEASON.level + 1}`

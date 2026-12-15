@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
 	buildLevelsAnswer,
-	CASUAL_BADGE_ASSETS,
 	careerPrestige,
 	parseLevels,
 } from "@renown/game-data";
@@ -15,7 +14,6 @@ import {
 	MAIN_STATS,
 	mainStats,
 	prestigeLine,
-	prestigeShell,
 	ringLabel,
 	ringTone,
 	sortClasses,
@@ -186,14 +184,6 @@ describe("rings", () => {
 });
 
 describe("prestige and stars", () => {
-	test("the shell is the Casual badge of the tier", () => {
-		expect(prestigeShell(1)).toBeNull();
-		expect(prestigeShell(3)).toBe(
-			CASUAL_BADGE_ASSETS.find((asset) => asset.tier === 3) ?? null
-		);
-		expect(prestigeShell(8)?.tier).toBe(8);
-	});
-
 	test("the line names the prestige and the rank", () => {
 		expect(prestigeLine(answer.prestige)).toBe(
 			`Prestige II · Rank ${answer.prestige.rank}`

@@ -18,9 +18,8 @@
 	gap: 10px;
 }
 
-.lb-record .pl-rank img {
-	width: 64px;
-	height: 64px;
+.lb-record .pl-rank__badge {
+	width: 80px;
 }
 
 .lb-record .pl-rank__grade {
@@ -89,16 +88,8 @@
 	flex: none;
 }
 
-.lb-record .ml-prestige__shell,
-.lb-record .ml-prestige__shell img {
-	width: 48px;
-	height: 48px;
-}
-
-.lb-record .ml-prestige__plain {
-	width: 44px;
-	height: 44px;
-	font-size: 18px;
+.lb-record .ml-prestige__badge {
+	width: 64px;
 }
 
 .lb-record .ml-prestige__text b {

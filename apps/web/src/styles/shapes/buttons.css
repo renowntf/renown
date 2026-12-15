@@ -16,7 +16,7 @@
 }
 
 .rn-chip__face,
-.rn-chip__face img:not(.rn-chip__badge) {
+.rn-chip__face img {
 	border-radius: 50%;
 }
 

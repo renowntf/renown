@@ -1,0 +1,24 @@
+/*
+ * TF2's Casual badge (components/badge-3d): a cell of its skin's sheet, and
+ * the live 3D one laid over it once it is drawn. Size it with width.
+ */
+
+.rn-rank {
+	position: relative;
+	display: inline-block;
+	flex: none;
+	width: 48px;
+	aspect-ratio: 1;
+	background: var(--rb-sheet) var(--rb-x) var(--rb-y) / 500% 500% no-repeat;
+}
+
+.rn-rank > canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.rn-rank[data-live] {
+	background: none;
+}

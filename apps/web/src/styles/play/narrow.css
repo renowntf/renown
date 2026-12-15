@@ -183,9 +183,8 @@
 		height: 13px;
 	}
 
-	.pl-rank img {
-		width: 84px;
-		height: 84px;
+	.pl-rank__badge {
+		width: 100px;
 	}
 
 	.pl-rank__name {

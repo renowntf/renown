@@ -85,14 +85,14 @@
 	}
 
 	/* The Steam picture is in the account screens; here only the badge. */
-	.rn-chip__face img:not(.rn-chip__badge) {
+	.rn-chip__face img {
 		display: none;
 	}
 
-	.rn-chip__face img.rn-chip__badge {
+	.rn-chip__face .rn-chip__badge {
 		position: static;
-		width: 30px;
-		height: 30px;
+		width: 38px;
+		margin: -4px;
 	}
 
 	/* ---------- Bottom: the tab bar ---------- */

@@ -22,6 +22,7 @@ import {
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { gradeBadge } from "./badge-3d/badge-picture";
 import { mapThumbnail } from "./playlist-data";
 import { AchievementCoin, achievementStates } from "./portal/achievements-view";
 import { MasteryEmblem, masteryOf } from "./portal/class-mastery";
@@ -32,7 +33,7 @@ import {
 import type { TokenInventory } from "./portal/items-view";
 import { Medal } from "./portal/medal";
 import { robotIcon } from "./portal/robot-dossier";
-import { localBadgeAsset, Rule, spellArt } from "./portal/shared";
+import { Rule, spellArt } from "./portal/shared";
 import { showcaseOffer } from "./showcase-offer";
 import { ShowcasePicker } from "./showcase-picker";
 import { playSound } from "./sound";
@@ -80,12 +81,7 @@ export function showcaseFace(item: ShowcaseItem): ShowcaseFace | null {
 			return {
 				art: (
 					// biome-ignore lint/performance/noImgElement: small local badge
-					<img
-						alt=""
-						height={84}
-						src={localBadgeAsset(badge.imageUrl)}
-						width={84}
-					/>
+					<img alt="" height={84} src={gradeBadge(item.level)} width={84} />
 				),
 				group: "Medals and badges",
 				label: badge.grade,

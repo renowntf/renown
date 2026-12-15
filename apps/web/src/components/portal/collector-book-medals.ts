@@ -12,9 +12,10 @@ import {
 	serviceRecord,
 } from "@renown/game-data";
 
+import { gradeBadge } from "../badge-3d/badge-picture";
 import { objectiveLine, progressLine } from "../playlist-data";
 import type { BookChapter, BookItem } from "./collector-book-types";
-import { formatNumber, localBadgeAsset } from "./shared";
+import { formatNumber } from "./shared";
 
 const GRADE_LEVELS = [1, 26, 51, 76] as const;
 
@@ -93,10 +94,10 @@ export function medalsChapter(
 		number += 1;
 		const badge = getSeasonLevelBadge(start);
 		return {
-			detail: `The badge shell of season levels ${start} to ${start + 24}.`,
+			detail: `The badge of season levels ${start} to ${start + 24}, as it looks at level ${start + 24}.`,
 			how: `Reach season level ${start}.`,
 			id: `grade-${start}`,
-			image: localBadgeAsset(badge.imageUrl),
+			image: gradeBadge(start),
 			kind: "Season grade",
 			label: badge.grade,
 			number,

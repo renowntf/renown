@@ -15,11 +15,9 @@
 	align-items: center;
 }
 
-.pl-rank img {
-	flex: none;
-	width: 112px;
-	height: 112px;
-	object-fit: contain;
+.pl-rank__badge {
+	width: 128px;
+	margin: -8px 0 -8px -8px;
 }
 
 .pl-rank > div {

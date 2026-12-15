@@ -2,7 +2,7 @@
 
 // Class and weapon levels on the Loadout: a thin level bar and the level on
 // each class tile, and a weapon's level in a badge next to its Strange rank.
-// The badge wears a bronze, silver or gold ring at weapon level 10, 20, 30.
+// Its number turns bronze, silver or gold at weapon level 10, 20, 30.
 // Everything hides while the API has no levels answer.
 
 import type { LevelsAnswer, WeaponLevelEntry } from "@renown/game-data";
@@ -25,8 +25,8 @@ function fill(share: number): CSSProperties {
 	return { "--ml-fill": `${Math.round(share * 100)}%` } as CSSProperties;
 }
 
-/** A class or weapon level in the site's one level badge; the rim's metal
- * shows ring 10, 20 or 30 reached. */
+/** A class or weapon level in the site's one level badge; the number's
+ * metal shows ring 10, 20 or 30 reached. */
 export function LevelBadge({
 	className,
 	level,

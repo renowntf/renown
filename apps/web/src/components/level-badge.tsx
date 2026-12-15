@@ -1,12 +1,14 @@
-// One badge for every level on the site: a merc's shield in TF2's paint, a
-// metal rim round a dark face with the number struck in cream. Classes,
-// weapons, the Loadout's class tiles and the season pass button all wear it,
-// so a level reads the same wherever it shows. Styles: styles/level-badge.css.
+// One badge for every level on the site: the Casual badge TF2 itself gives
+// that level (badge-3d/), with the number on it. Classes, weapons, friends,
+// the Loadout's class tiles and the season pass button all wear it, so a
+// level reads the same wherever it shows. Styles: styles/level-badge.css.
 
 import "../styles/level-badge.css";
 
-/** The rim's metal: plain gunmetal, then bronze, silver and gold as a class
- * or weapon climbs; "pass" is the season pass's RED face with a gold rim. */
+import { badgePicture } from "./badge-3d/badge-picture";
+
+/** The number's colour: cream, then bronze, silver and gold as a class or
+ * weapon climbs; the season pass's number is gold. */
 export type LevelTone = "bronze" | "gold" | "none" | "pass" | "silver";
 
 export function LevelBadge({
@@ -30,6 +32,7 @@ export function LevelBadge({
 		"data-digits": digits > 2 ? digits : undefined,
 		"data-size": size,
 		"data-tone": tone,
+		style: badgePicture(level),
 	};
 	return label ? (
 		<span aria-label={label} role="img" {...look}>
