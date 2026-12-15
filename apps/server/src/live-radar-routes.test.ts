@@ -3,7 +3,6 @@ import {
 	LIVE_RADAR_EVENT,
 	MVM_MISSIONS,
 	parseLiveRadar,
-	WATCH_DELAY_MS,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
@@ -18,12 +17,7 @@ import {
 	syncToken,
 	useRenownRoutes,
 } from "./renown-routes-harness";
-import {
-	clearRadars,
-	delayedRadarOf,
-	pumpWatch,
-	RADAR_BURST,
-} from "./routes/live-radar";
+import { clearRadars, publicRadarOf, RADAR_BURST } from "./routes/live-radar";
 
 useRenownRoutes();
 
@@ -202,10 +196,10 @@ describe("Live radar", () => {
 	});
 });
 
-// The radar of the whole match, on the public watch page 15 seconds late.
+// The radar of the whole match, on the public watch page in real time.
 // Example data only.
 
-describe("Live radar: the horde, the delay and who may follow", () => {
+describe("Live radar: the horde, real-time watch and who may follow", () => {
 	const headers = { authorization: `Bearer ${syncToken}` };
 	const serverId = "expeditions-01";
 	const mapId = MVM_MISSIONS[0]?.mapId ?? "mvm_mannworks";
@@ -401,30 +395,23 @@ describe("Live radar: the horde, the delay and who may follow", () => {
 		}
 	});
 
-	test("a public match reaches the watch topic 15 seconds late, never sooner", async () => {
+	test("a public match reaches the watch topic immediately in real time", async () => {
 		await postJson("/api/renown/server-live", liveReport(), headers);
 		const watch = follow(`watch:${serverId}`);
 		try {
 			const answer = await postJson(path, radar(64), headers);
 			// Somebody on the watch page counts as watching.
 			expect(await answer.json()).toEqual({ watched: true });
-			const now = Date.now();
-			pumpWatch(now);
-			pumpWatch(now + WATCH_DELAY_MS - 1000);
-			expect(watch.events).toHaveLength(0);
-			expect(delayedRadarOf(serverId, mapId, now)).toBeNull();
-			pumpWatch(now + WATCH_DELAY_MS + 100);
 			expect(watch.events.map((event) => event.type)).toEqual([
 				LIVE_RADAR_EVENT,
 			]);
 			expect(parseLiveRadar(watch.events[0]?.data)?.players[0]?.x).toBe(64);
-			// Each frame goes out once.
-			pumpWatch(now + WATCH_DELAY_MS + 2000);
+			expect(publicRadarOf(serverId, mapId, Date.now())?.players[0]?.x).toBe(
+				64
+			);
+			// Unchanged frames are not re-sent.
+			await postJson(path, radar(64), headers);
 			expect(watch.events).toHaveLength(1);
-			expect(
-				delayedRadarOf(serverId, mapId, now + WATCH_DELAY_MS + 100)?.players[0]
-					?.x
-			).toBe(64);
 		} finally {
 			watch.stop();
 		}
@@ -440,11 +427,8 @@ describe("Live radar: the horde, the delay and who may follow", () => {
 			const answer = await postJson(path, radar(64), headers);
 			// The watch page does not count for a private server.
 			expect(await answer.json()).toEqual({ watched: false });
-			pumpWatch(Date.now() + WATCH_DELAY_MS * 2);
 			expect(watch.events).toHaveLength(0);
-			expect(
-				delayedRadarOf(serverId, mapId, Date.now() + WATCH_DELAY_MS * 2)
-			).toBeNull();
+			expect(publicRadarOf(serverId, mapId, Date.now())).toBeNull();
 		} finally {
 			watch.stop();
 		}
@@ -470,7 +454,7 @@ describe("Live radar: the horde, the delay and who may follow", () => {
 		expect(await resolveTopics(db, [topic], merc)).toEqual(
 			new Map([[topic, topic]])
 		);
-		// Anybody may follow the delayed one.
+		// Anybody may follow the public watch topic.
 		const watch = `watch:${serverId}`;
 		expect(await resolveTopics(db, [watch], undefined)).toEqual(
 			new Map([[watch, watch]])

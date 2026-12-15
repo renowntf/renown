@@ -50,12 +50,9 @@ function spotStyle(spot: RadarSpotPercent, extra?: object): CSSProperties {
 }
 
 export function RadarBoard({
-	delayNote,
 	match,
 	radar,
 }: {
-	/** The public page: how far behind the game the radar runs. */
-	delayNote?: string;
 	match: LiveMatch;
 	radar: LiveRadar | null;
 }) {
@@ -131,11 +128,6 @@ export function RadarBoard({
 			style={{ "--lv-radar-ratio": map.width / map.height } as CSSProperties}
 		>
 			<Rule note={shown ? radarNote(markers, extras) : null}>Radar</Rule>
-			{delayNote ? (
-				<p className="lv-radar__delay" data-testid="live-radar-delay">
-					{delayNote}
-				</p>
-			) : null}
 			<div className="lv-radar__body">
 				<div className="lv-radar__frame">
 					<button

@@ -5,8 +5,8 @@
 // anybody else. It follows the in-game Mann vs. Machine scoreboard: the
 // wave, then the radar, then the squad with class and numbers, then (your
 // own match only) your contracts and what the match has paid so far. The
-// public board shows nothing that is one player's own, and its radar runs
-// WATCH_DELAY_MS behind the game. Every number comes from the game server's
+// public board shows nothing that is one player's own, and its radar streams
+// in real time. Every number comes from the game server's
 // report; nothing here is made up.
 
 import type {
@@ -17,7 +17,6 @@ import type {
 import {
 	findMapById,
 	liveMatchSeconds,
-	WATCH_DELAY_MS,
 	watchMatchPath,
 } from "@renown/game-data";
 import Image from "next/image";
@@ -41,9 +40,6 @@ import { ServerPing } from "./region-ping";
 import { Breakable, formatDuration } from "./shared";
 import { useLiveRadar } from "./use-live-radar";
 
-/** The public page's line under the radar head. */
-export const WATCH_DELAY_NOTE = `Positions run ${Math.round(WATCH_DELAY_MS / 1000)} seconds behind the game, so nobody can call out where the mercs are.`;
-
 /** Copies the public watch link of a match, for a friend. */
 function copyWatchLink(serverId: string) {
 	const url = new URL(watchMatchPath(serverId), window.location.origin).href;
@@ -66,7 +62,7 @@ export function LiveBoard({
 	onOpenContracts: () => void;
 	playlists: readonly PlaylistState[];
 	snapshot: PortalSnapshot;
-	/** The public watch page: somebody else's match, radar on the delay. */
+	/** The public watch page: somebody else's match in real time. */
 	watching?: boolean;
 }) {
 	const lost = now - Date.parse(match.updatedAt) > LIVE_LOST_AFTER_MS;
@@ -119,7 +115,7 @@ export function LiveBoard({
 		!watching
 	);
 
-	let lamp = watching ? "Live, 15 s delay" : "Live";
+	let lamp = "Live";
 	if (lost) {
 		lamp = "Signal lost";
 	} else if (match.phase === "won") {
@@ -174,11 +170,7 @@ export function LiveBoard({
 
 			<WaveTrack match={match} />
 
-			<RadarBoard
-				delayNote={watching ? WATCH_DELAY_NOTE : undefined}
-				match={match}
-				radar={radar}
-			/>
+			<RadarBoard match={match} radar={radar} />
 
 			<div className="lv-body">
 				<LiveSquad

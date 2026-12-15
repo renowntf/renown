@@ -4,9 +4,8 @@
 // only when something moved, turned, died, came back or changed class, and
 // only while somebody follows the match on the website. The API pushes each
 // report at once on the match's topic `live:<serverId>`, which only the
-// mercs in that match may follow, and 15 seconds later on the public topic
-// `watch:<serverId>` (live-watch.ts), so a viewer never sees the match ahead
-// of the game.
+// mercs in that match may follow, and, for a public server, at once on the
+// public topic `watch:<serverId>` (live-watch.ts).
 //
 // A report holds no names and no Steam IDs: only the game's user IDs, which
 // a board matches to its squad.

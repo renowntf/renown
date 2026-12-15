@@ -113,7 +113,7 @@ export function missionOf(
 
 // The real-time radar topic `live:<serverId>` is for the mercs in that match
 // only (live-radar.ts): a merc may follow it while the server's last report
-// has them on it. Everyone else watches `watch:<serverId>`, on the delay.
+// has them on it. Everyone else watches `watch:<serverId>`, in real time.
 registerMemberCheck("live", async (db, serverId, steamId) => {
 	const match = await db
 		.collection<StoredLiveMatch>(COLLECTION)

@@ -10,7 +10,6 @@ import {
 	isPlaylistId,
 	liveMatchSeconds,
 	playlistById,
-	WATCH_DELAY_MS,
 	type WatchListMatch,
 	type WatchRecentMatch,
 	watchMatchPath,
@@ -172,7 +171,6 @@ export function WatchList({
 		(match) => match.serverId !== exclude
 	);
 	const recent = list?.recent ?? [];
-	const delay = Math.round(WATCH_DELAY_MS / 1000);
 	return (
 		<section
 			aria-labelledby="lv-watch-title"
@@ -184,7 +182,8 @@ export function WatchList({
 					{inMatch ? "Other live matches" : "Live matches"}
 				</h2>
 				<p>
-					{`Watch any public match from above, mercs and robots as they move. Positions run ${delay} seconds behind the game.`}
+					Watch any public match from above in real time, mercs and robots as
+					they move.
 				</p>
 			</header>
 			{notice ? (
