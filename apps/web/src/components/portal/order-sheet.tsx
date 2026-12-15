@@ -284,8 +284,9 @@ export function OrderSheet({
 			{event}
 
 			{/* A drop-in playlist (free-for-all Expeditions): its live servers,
-			    each with Join now (expedition-servers.tsx). */}
-			{playlist.dropIn && !inMatch ? (
+			    each with Join now (expedition-servers.tsx). Not once the queue
+			    holds slots on a server: its own Join Now is the one way in. */}
+			{playlist.dropIn && !inMatch && !party?.status?.queue?.match ? (
 				<ExpeditionServers
 					activity={activity}
 					onJoin={onJoin}
