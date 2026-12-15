@@ -127,6 +127,8 @@ export interface InGameWeapons {
 export interface PlayerAnswer {
 	equipped: Record<string, string>;
 	inGame: InGameItem[];
+	/** The public Steam picture (Steam's cached summaries), null without one. */
+	picture: string | null;
 	steamId: string;
 	weapons: InGameWeapons;
 }
@@ -135,6 +137,7 @@ export interface PlayerAnswer {
 export const NOTHING_WORN: Omit<PlayerAnswer, "steamId"> = {
 	equipped: {},
 	inGame: [],
+	picture: null,
 	weapons: { australium: [] },
 };
 

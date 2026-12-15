@@ -24,6 +24,7 @@ import {
 	lookOf,
 	useCosmeticCatalog,
 	usePlayerLook,
+	usePlayerPicture,
 } from "../cosmetics/use-cosmetics";
 import { ShareBar } from "../share-bar";
 import { ShowcaseShelf } from "../showcase";
@@ -360,6 +361,7 @@ export function RecordsPlayer({
 	});
 	const showcase = usePlayerShowcase(steamId);
 	const lookAnswer = usePlayerLook(steamId);
+	const picture = usePlayerPicture(steamId);
 	const catalog = useCosmeticCatalog();
 
 	// A merc Renown does not know has no page: it ends on the not-found page,
@@ -390,7 +392,11 @@ export function RecordsPlayer({
 			<div className="lk-hero">
 				<ProfileCard
 					look={lookOf(
-						{ displayName: player.displayName, steamId: player.steamId },
+						{
+							avatarUrl: picture,
+							displayName: player.displayName,
+							steamId: player.steamId,
+						},
 						lookAnswer.status === "ready" ? lookAnswer.data : undefined,
 						catalog.status === "ready" ? catalog.data : []
 					)}
