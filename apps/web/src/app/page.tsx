@@ -1,5 +1,6 @@
 import { DEFAULT_PLAYLIST_ID } from "@renown/game-data";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { GameJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
@@ -13,10 +14,6 @@ import {
 
 const TITLE = `${SITE_NAME}: ${SITE_TAGLINE}`;
 
-// The lobby's photograph follows the week's missions, so the page is drawn
-// again every hour.
-export const revalidate = 3600;
-
 export const metadata: Metadata = {
 	...pageMeta({
 		description: SITE_DESCRIPTION,
@@ -27,13 +24,19 @@ export const metadata: Metadata = {
 	title: { absolute: SITE_NAME },
 };
 
-export default function Page() {
+// Drawn on each request, so the lobby itself is in the first HTML at the
+// time it is asked for (renown-portal.tsx serverNow): a phone shows it
+// before any script has run, not a loading screen until the scripts are in.
+export default async function Page() {
+	await connection();
+	const now = Date.now();
 	return (
 		<>
 			<GameJsonLd />
 			<RenownPortal
 				heading={TITLE}
-				lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date())}
+				lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date(now))}
+				serverNow={now}
 			/>
 		</>
 	);

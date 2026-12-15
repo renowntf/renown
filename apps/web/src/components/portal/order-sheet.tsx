@@ -175,10 +175,13 @@ export function OrderSheet({
 			</div>
 
 			<div className="pl-sheet__photo">
+				{/* Loaded at once, but not from the page's head: the lobby's own
+				    picture goes first (lobby-backdrop.tsx), and on a phone this
+				    sheet starts shut. */}
 				<Image
 					alt=""
 					fill
-					priority
+					loading="eager"
 					sizes="(max-width: 1240px) 100vw, 420px"
 					src={mapHeroImage(entry?.mapId)}
 				/>
