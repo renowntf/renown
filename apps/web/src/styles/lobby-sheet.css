@@ -146,8 +146,8 @@
 	}
 }
 
-/* The big button's key, on its corner: only with a mouse and a screen wider
- * than a phone (shell/frame.css hides the other key caps the same way). */
+/* The big button's key, over its top edge so it never covers a word: only
+ * with a mouse and a screen wider than a phone (shell/frame.css hides the other key caps the same way). */
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
 	.lb .pl-go > .rn-btn--xl:not(:disabled) {
 		position: relative;
@@ -155,7 +155,7 @@
 
 	.lb .pl-go > .rn-btn--xl:not(:disabled)::after {
 		position: absolute;
-		top: 8px;
+		top: -8px;
 		right: 8px;
 		padding: 4px 7px 2px;
 		font-family: var(--rn-label);

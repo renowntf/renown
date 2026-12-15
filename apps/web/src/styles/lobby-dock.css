@@ -311,6 +311,27 @@
 		display: none;
 	}
 
+	/* A grey button says why, such as who still has to ready up. */
+	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go > .rn-btn--xl:disabled {
+		flex-direction: column;
+		gap: 3px;
+		padding-top: 2px;
+		font-size: clamp(15px, 4.8vw, 22px);
+	}
+
+	.lb[data-sheet="false"]
+		.pl-sheet.is-compact
+		.pl-go
+		> .rn-btn--xl:disabled
+		small {
+		display: block;
+		font-size: 13px;
+		line-height: 1.05;
+		color: #cfc6b5;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
 	/* A notice lands above the bar, never on the green button. */
 	:root:has(.lb[data-sheet="false"]) .nt-stack {
 		bottom: max(
