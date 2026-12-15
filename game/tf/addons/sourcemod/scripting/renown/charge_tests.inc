@@ -322,8 +322,29 @@ public void RenownTest_ShardCrystal()
         AssertEq("pays Spell Shards", g_Drops.Get(record, 1), view_as<int>(Drop_SpellShards));
         AssertEq("pays all ten", g_Drops.Get(record, 4), RENOWN_CHAOS_KILL_SHARDS);
     }
+    AssertRenownDropIsNoFlag("a crystal", crystal);
     RemoveDropRecord(crystal);
     AcceptEntityInput(crystal, "Kill");
+
+    int token = CreateRenownBonusPack(origin, Drop_ClassToken, TokenTier_Freelance, 0);
+    AssertTrue("a token pickup was made", token > 0 && IsValidEntity(token));
+    if (token > 0 && IsValidEntity(token))
+    {
+        AssertRenownDropIsNoFlag("a token", token);
+        RemoveDropRecord(token);
+        AcceptEntityInput(token, "Kill");
+    }
+}
+
+// Every flag on the map is an intelligence icon on everyone's MvM HUD.
+void AssertRenownDropIsNoFlag(const char[] what, int drop)
+{
+    char classname[64], line[96];
+    GetEntityClassname(drop, classname, sizeof(classname));
+    FormatEx(line, sizeof(line), "%s is TF2's plain pickup, not a flag", what);
+    AssertTrue(line, StrEqual(classname, RENOWN_DROP_CLASS));
+    FormatEx(line, sizeof(line), "%s is left to Renown: TF2's own pickup never runs", what);
+    AssertTrue(line, OnBonusDropTouch(drop, 1) == Plugin_Handled);
 }
 
 // Each trait sets its state and clears it again; the roll is two distinct.

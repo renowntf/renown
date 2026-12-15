@@ -70,9 +70,7 @@ public Action OnDisabledObjectiveTouch(int entity, int other)
     return Plugin_Continue;
 }
 
-// A robot (BLU) touching a flag Renown made for mercs: a token drop or the
-// Expedition pressure marker. Robots can pick up any neutral flag and carry
-// it to the hatch, so these are refused (found by the self-test).
+// A robot (BLU) touching something Renown left on the floor for mercs.
 bool IsRenownRobotTouch(int other)
 {
     return other >= 1 && other <= MaxClients && IsClientInGame(other) && GetClientTeam(other) == view_as<int>(TFTeam_Blue);
@@ -130,6 +128,9 @@ int GetRenownPressureFlag()
 //   - nobody can touch it (OnPressureFlagStartTouch);
 //   - it is kept "dropped". TF2 hands a flag that is "home" straight to a
 //     robot that just spawned, without a touch.
+// Only the robots use it, and they run on the server, so no player is sent it
+// (HidePressureFlagFromPlayers): TF2's MvM HUD shows an intelligence icon for
+// every flag a player's game knows.
 void HoldPressureFlagDropped()
 {
     int flag = GetRenownPressureFlag();
@@ -154,6 +155,23 @@ void HoldPressureFlagDropped()
     {
         SetEntPropFloat(flag, Prop_Send, "m_flResetTime", GetGameTime() + 600.0);
     }
+    KeepPressureFlagUnsent(flag);
+}
+
+// FL_EDICT_DONTSEND is the engine's own state for an entity nobody gets. Taking
+// FL_EDICT_ALWAYS off and refusing in a SetTransmit hook is not enough: TF2 then
+// asks the flag itself, which sets FL_EDICT_ALWAYS again for every player after
+// the first. A flag that is dropped sets it too, so this runs again after each
+// change here and after each of the flag's thinks.
+void HidePressureFlagFromPlayers(int flag)
+{
+    SDKHook(flag, SDKHook_ThinkPost, KeepPressureFlagUnsent);
+    KeepPressureFlagUnsent(flag);
+}
+
+public void KeepPressureFlagUnsent(int flag)
+{
+    SetEdictFlags(flag, (GetEdictFlags(flag) & ~(FL_EDICT_ALWAYS | FL_EDICT_PVSCHECK)) | FL_EDICT_DONTSEND);
 }
 
 void CreatePressureFlag()
@@ -165,7 +183,7 @@ void CreatePressureFlag()
     int entity = CreateRenownPickup("item_teamflag", "renown_expedition_pressure");
     if (entity == -1)
     {
-        LogError("Renown Expedition could not create the GameType 6 pressure flag");
+        LogError("Renown Expedition could not create the pressure flag");
         return;
     }
     SetEntityRenderMode(entity, RENDER_NONE);
@@ -176,6 +194,7 @@ void CreatePressureFlag()
     SDKHook(entity, SDKHook_StartTouch, OnPressureFlagStartTouch);
     SDKHook(entity, SDKHook_Touch, OnPressureFlagStartTouch);
     g_ExpeditionPressureFlag = EntIndexToEntRef(entity);
+    HidePressureFlagFromPlayers(entity);
 }
 
 // A merc the robots can walk to: alive and on RED. Not a spectator, whose

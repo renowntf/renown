@@ -229,6 +229,12 @@ void NoteBeforeKill(int merc)
             GetEntPropVector(flag, Prop_Data, "m_vecAbsOrigin", flagPos);
             FormatEx(marker, sizeof(marker), "%.0f units from the merc (type %d, status %d)", merc > 0 ? GetVectorDistance(flagPos, mercPos) : -1.0,
                 GetEntProp(flag, Prop_Send, "m_nType"), GetEntProp(flag, Prop_Send, "m_nFlagStatus"));
+            // A flag a player is sent puts an intelligence icon on the HUD.
+            if (StrEqual(target, "renown_expedition_pressure"))
+            {
+                int state = GetEdictFlags(flag);
+                Result((state & FL_EDICT_DONTSEND) && !(state & FL_EDICT_ALWAYS) ? "PASS" : "FAIL", "marker-hidden", "the robots' marker %s players (edict state %x)", (state & FL_EDICT_DONTSEND) ? "is not sent to" : "is sent to", state);
+            }
         }
     }
     Info("%s after %.0f s: %d robots alive, %d left their spawn, farthest %.0f units, nearest to the merc %.0f units; pressure marker %s",

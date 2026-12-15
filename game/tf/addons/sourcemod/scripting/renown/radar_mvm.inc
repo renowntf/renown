@@ -64,9 +64,8 @@ int FindRenownRadarFlagCarrier(int flag)
     return 0;
 }
 
-// The bomb: the flag the robots carry. Renown's own pickups are flags too
-// (drops.inc, the Expedition pressure marker), and so is AOT's robot marker;
-// they are left out. A carried flag comes first, then BLU's (RED's intel in
+// The bomb: the flag the robots carry. The Expedition pressure marker is a
+// flag too, and so is AOT's robot marker; they are left out. A carried flag comes first, then BLU's (RED's intel in
 // Attack on Teufort's capture the flag). False when there is none, and on a
 // map whose objective is a cart or a point (radar_objective.inc).
 bool ReadRenownRadarBomb(int &carrierUserId, float &x, float &y)

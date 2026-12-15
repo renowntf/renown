@@ -26,8 +26,10 @@ Renown never invents a free-world coordinate or a fake enemy to represent a char
 
 Renown uses the seven supplied `robotarm_*_gem.mdl` workshop models as
 representative token pickups: iron, bronze, silver, gold, platinum, donator
-rainbow, and donator. The pickup remains a Game Type `6` `item_teamflag` with
-an `item_bonuspack` fallback. The server precaches the gems, chooses one from
+rainbow, and donator. The pickup is a `tf_halloween_pickup`, TF2's plain
+pickup that wears any model, with an `item_bonuspack` fallback. It is never an
+`item_teamflag`: TF2's MvM HUD shows everyone an intelligence icon for each flag
+on the map. The server precaches the gems, chooses one from
 the token quality band, applies a bounded random `modelscale`, and associates
 the entity with one SQLite drop record and a picker-only touch path. The player
 who picks it up is told exactly which class/weapon token and quality was

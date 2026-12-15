@@ -3,6 +3,11 @@
 #endif
 #define _RENOWN_DROPS_INCLUDED
 
+// What a drop on the floor is: TF2's plain pickup, which wears any model. Never
+// an item_teamflag: TF2's MvM HUD shows an intelligence icon to everyone for
+// each flag on the map, so every drop put one on the screen.
+#define RENOWN_DROP_CLASS "tf_halloween_pickup"
+
 float g_RenownTokenTierScale[RENOWN_TOKEN_TIER_COUNT] = { 1.0, 1.15, 1.32, 1.58 };
 
 char MDL_GEMS_NORMAL[RENOWN_GEM_MODEL_COUNT][] =
@@ -68,23 +73,20 @@ int GetRenownGemModelIndex(RenownTokenTier tier)
     return index;
 }
 
+// The first merc to touch a drop gets it. TF2's own pickup (a duck's quack and
+// its effect) never runs, for a merc or a robot: Renown pays and removes it.
 public Action OnBonusDropStartTouch(int entity, int other)
 {
-    // A drop is for mercs: a robot would pick the flag up and carry it off.
-    if (IsRenownRobotTouch(other))
-    {
-        return Plugin_Handled;
-    }
-    if (IsRenownPlayer(other))
+    if (!IsRenownRobotTouch(other) && IsRenownPlayer(other))
     {
         AwardDrop(other, entity);
     }
-    return Plugin_Continue;
+    return OnBonusDropTouch(entity, other);
 }
 
 public Action OnBonusDropTouch(int entity, int other)
 {
-    return IsRenownRobotTouch(other) ? Plugin_Handled : Plugin_Continue;
+    return other >= 1 && other <= MaxClients ? Plugin_Handled : Plugin_Continue;
 }
 
 void DropBotLoot(int bot, RenownTier tier)
@@ -136,7 +138,7 @@ int CreateRenownBonusPack(const float origin[3], RenownDropKind kind, RenownToke
     {
         strcopy(dropModel, sizeof(dropModel), g_RenownSeasonalGemModels[seasonal]);
     }
-    int entity = CreateRenownPickup("item_teamflag", "renown_token_drop", dropModel, modelScale);
+    int entity = CreateRenownPickup(RENOWN_DROP_CLASS, "renown_token_drop", dropModel, modelScale);
     if (entity == -1)
     {
         entity = CreateRenownPickup("item_bonuspack", "renown_token_drop", dropModel, modelScale);
@@ -162,7 +164,7 @@ int CreateRenownShardCrystal(const float origin[3], int shards)
     float size = g_RenownShardCrystalScale[crystal];
     char modelScale[16];
     FloatToString(size, modelScale, sizeof(modelScale));
-    int entity = CreateRenownPickup("item_teamflag", "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
+    int entity = CreateRenownPickup(RENOWN_DROP_CLASS, "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
     if (entity == -1)
     {
         entity = CreateRenownPickup("item_bonuspack", "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
@@ -228,17 +230,12 @@ int CreateRenownPickup(const char[] classname, const char[] targetname, const ch
         DispatchKeyValue(entity, "powerup_model", model);
     }
     if (modelScale[0] != '\0') DispatchKeyValue(entity, "modelscale", modelScale);
-    if (StrEqual(targetname, "renown_token_drop") || StrEqual(targetname, "renown_shard_drop"))
-    {
-        DispatchKeyValue(entity, "pickup_sound", RENOWN_SOUND_TOKEN_PICKUP);
-        DispatchKeyValue(entity, "pickup_particle", "bday_confetti_colors");
-    }
     if (StrEqual(classname, "item_teamflag"))
     {
-        // Type 6 (Player Destruction) is a flag no robot looks for. The
-        // Expedition pressure marker is type 1, the bomb's own type, so the
-        // robots walk to it (modes.inc HoldPressureFlagDropped).
-        DispatchKeyValue(entity, "GameType", StrEqual(targetname, "renown_expedition_pressure") ? "1" : "6");
+        // The Expedition pressure marker, the one flag Renown makes. Type 1 is
+        // the bomb's own type, so the robots walk to it
+        // (modes_objectives.inc HoldPressureFlagDropped).
+        DispatchKeyValue(entity, "GameType", "1");
         DispatchKeyValue(entity, "TeamNum", "0");
     }
     if (!DispatchSpawn(entity) || !IsValidEntity(entity))
