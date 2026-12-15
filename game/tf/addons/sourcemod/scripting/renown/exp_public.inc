@@ -159,7 +159,7 @@ void TickRenownExpeditionJoins()
     }
     for (int client = 1; client <= MaxClients; client++)
     {
-        // A Gauntlet run keeps its squad: anyone else waits in spectator.
+        // A full Gauntlet squad keeps anyone else in spectator.
         if (!IsRenownPlayer(client) || HoldRenownGauntletJoin(client))
         {
             continue;
