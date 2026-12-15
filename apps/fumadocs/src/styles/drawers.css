@@ -120,13 +120,17 @@
 	/* ---------- The docs menu (Fumadocs' sidebar drawer) ---------- */
 
 	/* It was a card down the right edge (sidebar.css); here it sits at the
-	 * bottom. Its link list scrolls inside while the close row stays put. */
+	 * bottom. Its link list scrolls inside while the close row and the gold
+	 * ticket stay put. The list is always longer than half the screen, so
+	 * the drawer is half the screen tall: a set height, which the list's
+	 * scroller needs to stop at the ticket instead of running under it. */
 	#nd-sidebar-mobile {
 		inset-block: auto var(--rn-float-bottom);
 		inset-inline: var(--rn-float-gap);
 		z-index: 60;
 		width: auto;
 		max-width: none;
+		height: 50dvh;
 		max-height: 50dvh;
 	}
 
