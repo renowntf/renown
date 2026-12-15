@@ -7,6 +7,7 @@ import {
 	hasFullHistory,
 	MANIFEST_FILE,
 	readManifest,
+	settleDates,
 	staleEntries,
 } from "../src/lib/content-history";
 
@@ -39,7 +40,10 @@ if (args.has("--check")) {
 	}
 	process.stdout.write(`${MANIFEST_FILE}: current\n`);
 } else {
-	const dates = await collectPageDates(appDir, args.has("--staged"));
+	const dates = settleDates(
+		await collectPageDates(appDir, args.has("--staged")),
+		readManifest(appDir)
+	);
 	writeFileSync(
 		path.join(appDir, MANIFEST_FILE),
 		`${JSON.stringify(dates, null, 2)}\n`

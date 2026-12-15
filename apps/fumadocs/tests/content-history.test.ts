@@ -8,9 +8,12 @@ import path from "node:path";
 import {
 	collectPageDates,
 	createDateLookup,
+	gitDate,
 	hasFullHistory,
 	MANIFEST_FILE,
+	manifestDate,
 	manifestKey,
+	settleDates,
 	staleEntries,
 } from "../src/lib/content-history";
 import { createContentTimestampReader } from "../src/lib/content-timestamps";
@@ -47,6 +50,46 @@ describe("staleEntries", () => {
 		expect(staleEntries(git, { "content/docs/a.mdx": "soon" })).toEqual([
 			"content/docs/a.mdx",
 		]);
+	});
+});
+
+describe("manifestDate", () => {
+	it("writes one moment one way, however Git or the clock prints it", () => {
+		for (const text of [
+			"2026-12-15T16:06:01Z",
+			"2026-12-15T16:06:01+00:00",
+			"2026-12-16T00:06:01+08:00",
+			"2026-12-15T16:06:01.842Z",
+		]) {
+			expect(manifestDate(text)).toBe("2026-12-15T16:06:01Z");
+		}
+	});
+
+	it("is empty for a page Git has no date for", () => {
+		expect(manifestDate("")).toBe("");
+	});
+});
+
+describe("settleDates", () => {
+	it("leaves a current page's line alone and writes the rest", () => {
+		expect(
+			settleDates(
+				{
+					"content/docs/a.mdx": "2026-12-01T02:00:07Z",
+					"content/docs/b.mdx": "2026-12-05T00:00:00Z",
+					"content/docs/new.mdx": "2026-12-06T00:00:00Z",
+				},
+				{
+					"content/docs/a.mdx": "2026-12-01T02:00:00Z",
+					"content/docs/b.mdx": "2026-11-01T00:00:00Z",
+					"content/docs/gone.mdx": "2026-10-01T00:00:00Z",
+				}
+			)
+		).toEqual({
+			"content/docs/a.mdx": "2026-12-01T02:00:00Z",
+			"content/docs/b.mdx": "2026-12-05T00:00:00Z",
+			"content/docs/new.mdx": "2026-12-06T00:00:00Z",
+		});
 	});
 });
 
@@ -126,8 +169,18 @@ describe("the pre-commit hook in a merge", () => {
 			"content/docs/a.mdx": Date.parse("2026-11-03T00:00:00Z"),
 			"content/docs/b.mdx": Date.parse("2026-11-02T00:00:00Z"),
 		});
+		expect(hook["content/docs/b.mdx"]).toBe("2026-11-02T00:00:00Z");
 		git(["commit", "-qm", "merge side"]);
 		expect(staleEntries(await collectPageDates(repo), hook)).toEqual([]);
+	});
+
+	it("dates a commit made in another time zone in UTC", async () => {
+		write("zone.mdx", "from Singapore\n");
+		git(["add", "content"]);
+		git(["commit", "-qm", "zone"], "2026-12-16T00:06:01+08:00");
+		expect(await gitDate(repo, "content/docs/zone.mdx")).toBe(
+			"2026-12-15T16:06:01Z"
+		);
 	});
 });
 

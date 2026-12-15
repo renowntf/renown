@@ -9,6 +9,7 @@ const PAGES_DIR = "content/docs";
 const PAGE_FILE = /\.mdx?$/;
 const OBJECT_ID = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/;
 const WHITESPACE = /\s+/;
+const MILLISECONDS = /\.\d{3}Z$/;
 
 /**
  * Committed page dates, keyed by the page path relative to apps/fumadocs
@@ -19,8 +20,21 @@ const WHITESPACE = /\s+/;
 export const MANIFEST_FILE = "content-timestamps.json";
 
 /**
- * The last commit date (author date, ISO 8601) of one file in the history of
- * `rev`, or "" when Git has none.
+ * One moment in the manifest's one format, `2026-12-15T16:06:01Z`, or "" for
+ * text that is no date. Git prints UTC as `Z` or as `+00:00` depending on its
+ * version, and other zones with their offset; written as they come, every
+ * commit would rewrite every page's line.
+ */
+export function manifestDate(text: string) {
+	const time = Date.parse(text);
+	return Number.isNaN(time)
+		? ""
+		: new Date(time).toISOString().replace(MILLISECONDS, "Z");
+}
+
+/**
+ * The last commit date (author date, as `manifestDate` writes it) of one file
+ * in the history of `rev`, or "" when Git has none.
  */
 export async function gitDate(cwd: string, relativePath: string, rev = "HEAD") {
 	const { stdout } = await execFileAsync(
@@ -28,7 +42,7 @@ export async function gitDate(cwd: string, relativePath: string, rev = "HEAD") {
 		["log", "-1", "--format=%aI", rev, "--", relativePath],
 		{ cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS }
 	);
-	return stdout.trim();
+	return manifestDate(stdout.trim());
 }
 
 /** A git command's output split on NUL (the commands here run with -z). */
@@ -90,7 +104,7 @@ export async function collectPageDates(cwd: string, staged = false) {
 		blobs: pageBlobs(cwd, ["ls-tree", "-r", "-z", rev]),
 		rev,
 	}));
-	const now = new Date().toISOString();
+	const now = manifestDate(new Date().toISOString());
 	const dateOf = (file: string) => {
 		if (!changed.has(file)) {
 			return gitDate(cwd, file);
@@ -168,6 +182,24 @@ export function staleEntries(
 		const gap = Math.abs(Date.parse(want) - Date.parse(have));
 		return Number.isNaN(gap) || gap > toleranceMs;
 	});
+}
+
+/**
+ * The dates to write: a page whose manifest date is still current keeps its
+ * line. The hook's date is seconds older than the commit's own, so without
+ * this the next commit would touch the line again.
+ */
+export function settleDates(
+	found: Record<string, string>,
+	manifest: Record<string, string>
+) {
+	const stale = new Set(staleEntries(found, manifest));
+	return Object.fromEntries(
+		Object.entries(found).map(([page, date]) => [
+			page,
+			stale.has(page) ? date : manifestDate(manifest[page] ?? date),
+		])
+	);
 }
 
 /**
