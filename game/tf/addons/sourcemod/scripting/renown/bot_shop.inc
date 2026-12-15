@@ -37,6 +37,8 @@
 #define RENOWN_BOT_SHOP_PLAN_SIZE 12
 #define RENOWN_BOT_SHOP_ACTION_SLOT 9
 #define RENOWN_BOT_SHOP_MAX_CHARGES 3
+// The Power Up Canteen.
+#define RENOWN_BOT_SHOP_BOTTLE_DEFINDEX 489
 #define RENOWN_BOT_CASH_HEIGHT 96.0
 
 // Canteens, by what they do (plain ints: they index the arrays below).
@@ -179,6 +181,11 @@ void BeginRenownBotShop(int client)
         g_BotShopRefused[client][entry] = 0;
     }
     int bottle = FindRenownBotBottle(client);
+    if (bottle == -1)
+    {
+        // Without one, Defender Bots cannot buy a canteen at all.
+        bottle = GiveRenownBotBottle(client);
+    }
     if (!EnsureRenownBotShopUpgrades() || bottle == -1)
     {
         return;

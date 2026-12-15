@@ -251,6 +251,22 @@ void RemoveRenownSmissmasHat(int client)
     }
 }
 
+// Puts a spawned wearable on a player. False without the EquipWearable call.
+bool EquipRenownWearable(int client, int wearable)
+{
+    if (g_RenownEquipWearableCall == null)
+    {
+        return false;
+    }
+    // A wearable the economy did not hand out is drawn only when validated.
+    if (HasEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity"))
+    {
+        SetEntProp(wearable, Prop_Send, "m_bValidatedAttachedEntity", 1);
+    }
+    SDKCall(g_RenownEquipWearableCall, client, wearable);
+    return true;
+}
+
 // The B.M.O.C. as a wearable, with the model of the robot's class.
 void GiveRenownSmissmasHat(int client)
 {
@@ -264,12 +280,7 @@ void GiveRenownSmissmasHat(int client)
     {
         return;
     }
-    // A wearable the economy did not hand out is drawn only when validated.
-    if (HasEntProp(hat, Prop_Send, "m_bValidatedAttachedEntity"))
-    {
-        SetEntProp(hat, Prop_Send, "m_bValidatedAttachedEntity", 1);
-    }
-    SDKCall(g_RenownEquipWearableCall, client, hat);
+    EquipRenownWearable(client, hat);
     char model[PLATFORM_MAX_PATH];
     FormatEx(model, sizeof(model), RENOWN_SMISSMAS_HAT_MODEL, g_RenownSmissmasHatClasses[classIndex]);
     SetEntProp(hat, Prop_Send, "m_nModelIndex", PrecacheModel(model, true));

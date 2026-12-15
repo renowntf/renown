@@ -208,6 +208,29 @@ int FindRenownBotBottle(int client)
     return -1;
 }
 
+// TF2's stock Power Up Canteen, worn the way MvM gives it to mercs. The
+// bottle, or -1.
+int GiveRenownBotBottle(int client)
+{
+    int bottle = CreateEntityByName("tf_powerup_bottle");
+    if (bottle == -1)
+    {
+        return -1;
+    }
+    SetEntProp(bottle, Prop_Send, "m_iItemDefinitionIndex", RENOWN_BOT_SHOP_BOTTLE_DEFINDEX);
+    SetEntProp(bottle, Prop_Send, "m_bInitialized", 1);
+    SetEntProp(bottle, Prop_Send, "m_iEntityLevel", 1);
+    // SetEntProp does not take on m_iEntityQuality.
+    SetEntData(bottle, FindSendPropInfo("CTFWearable", "m_iEntityQuality"), 6);
+    DispatchSpawn(bottle);
+    if (!EquipRenownWearable(client, bottle))
+    {
+        RemoveEntity(bottle);
+        return -1;
+    }
+    return bottle;
+}
+
 int RenownBotBottleCharges(int bottle)
 {
     return bottle != -1 ? GetEntProp(bottle, Prop_Send, "m_usNumCharges") : 0;

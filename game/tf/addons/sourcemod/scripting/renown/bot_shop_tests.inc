@@ -11,8 +11,8 @@
 // Defender Bots does (tf_bot_add), the one stand-in merc that shops as one, gives it 2000 credits and walks it through a
 // visit to the station with the commands Defender Bots sends: the canteen's
 // price held back, two upgrades from its list in place of the bot's own pick,
-// the cash back when it readies, and a crit canteen in place of Recall. Then
-// a credit pack 120 units away is picked up. It prints "botshop live:
+// the cash back when it readies, and a crit canteen in place of Recall that
+// lasts a respawn. Then a credit pack 120 units away is picked up. It prints "botshop live:
 // PASS|FAIL <check>" lines and "botshop live: DONE failed=<n>"
 // (tools/plugin-test.ts --live botshop).
 
@@ -190,14 +190,20 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
         return Plugin_Stop;
     }
     NoteRenownBotShopLive("it shops as a Defender Bot", IsRenownShopBot(client));
-    int bottle = FindRenownBotBottle(client);
-    NoteRenownBotShopLive("it carries a canteen", bottle != -1);
+    int bottles, owned;
+    for (int entity = FindEntityByClassname(-1, "tf_powerup_bottle"); entity != -1; entity = FindEntityByClassname(entity, "tf_powerup_bottle"))
+    {
+        bottles++;
+        owned += GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client ? 1 : 0;
+    }
+    PrintToServer("%s botshop live: canteens in the world %d, its own from TF2 %d", RENOWN_TEST_TAG, bottles, owned);
     NoteRenownBotShopLive("the station's upgrades are read", EnsureRenownBotShopUpgrades());
     PrintToServer("%s botshop live: %d upgrades from %s", RENOWN_TEST_TAG, g_BotShopUpgradeCount, g_BotShopUpgradesFile);
 
     SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 1);
     SetEntProp(client, Prop_Send, "m_nCurrency", RENOWN_BOT_SHOP_TEST_CASH);
     SendRenownBotShopLive(client, "MvM_UpgradesBegin");
+    NoteRenownBotShopLive("it carries a canteen at the station", FindRenownBotBottle(client) != -1);
     int cash = RenownBotShopLiveCash(client);
     PrintToServer("%s botshop live: at the station: cash %d, held %d, canteen %d x%d", RENOWN_TEST_TAG, cash, g_BotShopHeld[client], g_BotShopWant[client], g_BotShopWantCharges[client]);
     NoteRenownBotShopLive("two crit charges' price is held back", g_BotShopWant[client] == BotCanteen_Crit && g_BotShopHeld[client] == 200 && cash == RENOWN_BOT_SHOP_TEST_CASH - 200);
@@ -223,6 +229,23 @@ public Action Timer_RenownBotShopLiveStation(Handle timer)
     SetEntProp(client, Prop_Send, "m_bInUpgradeZone", 0);
     NoteRenownBotShopLive("nothing is left held", g_BotShopHeld[client] == 0);
 
+    TF2_RespawnPlayer(client);
+    CreateTimer(0.5, Timer_RenownBotShopLiveRespawned, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownBotShopLiveRespawned(Handle timer)
+{
+    int client = GetClientOfUserId(g_RenownBotShopLiveShopper);
+    if (client == 0 || !IsPlayerAlive(client))
+    {
+        NoteRenownBotShopLive("it is back after a respawn", false);
+        FinishRenownBotShopLive();
+        return Plugin_Stop;
+    }
+    int charges = RenownBotBottleCharges(FindRenownBotBottle(client));
+    PrintToServer("%s botshop live: after a respawn: canteen %d, %d charges", RENOWN_TEST_TAG, FindRenownBotBottle(client), charges);
+    NoteRenownBotShopLive("its canteen charges last a respawn", charges == 2);
     DropRenownBotShopLivePack(client);
     return Plugin_Stop;
 }
@@ -244,16 +267,47 @@ void DropRenownBotShopLivePack(int client)
     float origin[3], eye[3], spot[3];
     GetClientAbsOrigin(client, origin);
     GetClientEyePosition(client, eye);
-    float ways[4][2] = { { 1.0, 0.0 }, { -1.0, 0.0 }, { 0.0, 1.0 }, { 0.0, -1.0 } };
+    PrintToServer("%s botshop live: the bot stands at %.0f %.0f %.0f", RENOWN_TEST_TAG, origin[0], origin[1], origin[2]);
     bool found;
-    for (int way = 0; way < 4 && !found; way++)
+    for (int way = 0; way < 16 && !found; way++)
     {
-        spot = origin;
-        spot[0] += ways[way][0] * RENOWN_BOT_SHOP_TEST_AWAY;
-        spot[1] += ways[way][1] * RENOWN_BOT_SHOP_TEST_AWAY;
-        spot[2] += 16.0;
+        float angle = way * 22.5 * FLOAT_PI / 180.0;
+        float knee[3];
+        knee = origin;
+        knee[2] += 24.0;
+        spot = knee;
+        spot[0] += Cosine(angle) * RENOWN_BOT_SHOP_TEST_AWAY;
+        spot[1] += Sine(angle) * RENOWN_BOT_SHOP_TEST_AWAY;
+        // Clear from its knee and its eye...
+        TR_TraceRay(knee, spot, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint);
+        bool clear = !TR_DidHit();
         TR_TraceRay(eye, spot, MASK_SOLID_BRUSHONLY, RayType_EndPoint);
-        found = !TR_DidHit();
+        clear = clear && !TR_DidHit();
+        if (!clear)
+        {
+            if (way == 0)
+            {
+                char hit[64];
+                int entity = TR_GetEntityIndex();
+                if (entity > 0 && IsValidEntity(entity))
+                {
+                    GetEntityClassname(entity, hit, sizeof(hit));
+                }
+                PrintToServer("%s botshop live: way 0 blocked at %.2f by %d %s", RENOWN_TEST_TAG, TR_GetFraction(), entity, hit);
+            }
+            continue;
+        }
+        // ...with floor under it, at the bot's height.
+        float below[3];
+        below = spot;
+        below[2] -= 48.0;
+        TR_TraceRay(spot, below, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint);
+        if (TR_DidHit())
+        {
+            TR_GetEndPosition(spot);
+            spot[2] += 8.0;
+            found = FloatAbs(spot[2] - origin[2]) < 24.0;
+        }
     }
     NoteRenownBotShopLive("open floor 120 units away", found);
     int pack = found ? CreateEntityByName("item_currencypack_small") : -1;
