@@ -17,14 +17,24 @@ export interface WeaponStep {
  * How a weapon is mastered. Weapons that kill count their kills, at a pace
  * set by how fast that slot kills robots. Weapons that help instead (banners,
  * shields, boots, lunchboxes, jars, PDAs, watches, sappers, wrenches) count
- * what the merc does while carrying them. Medi Guns count healing.
+ * what the merc does while carrying them. Medi Guns count healing. Banners
+ * count what they are for: being blown (the plugin counts each
+ * deploy_buff_banner as a charge of the banner).
  */
 export type WeaponTrack =
 	| "primary"
 	| "secondary"
 	| "melee"
 	| "worn"
+	| "banner"
 	| "medigun";
+
+// The Soldier's banners: mastered by blowing them, not by robots destroyed.
+const BANNERS: Readonly<Record<string, string>> = {
+	"battalions-backup": "Sound the Battalion's Backup",
+	"buff-banner": "Blow the Buff Banner",
+	concheror: "Blow the Concheror",
+};
 
 // Weapons that are mastered by carrying them, not by their killing blows.
 const WORN = new Set([
@@ -83,6 +93,9 @@ export function weaponTrack(weapon: Tf2Weapon): WeaponTrack {
 	if (weapon.itemClass === "tf_weapon_medigun") {
 		return "medigun";
 	}
+	if (weapon.id in BANNERS) {
+		return "banner";
+	}
 	if (WORN.has(weapon.id) || weapon.slot === "pda" || weapon.slot === "pda2") {
 		return "worn";
 	}
@@ -121,13 +134,6 @@ const SIGNATURES: Readonly<Record<string, Signature>> = {
 	"direct-hit": ["giants", 100, "Destroy 100 giant robots"],
 	"black-box": ["tankDamage", 75_000, "Deal 75,000 damage to Tanks"],
 	"reserve-shooter": ["crits", 100, "Destroy 100 robots with mini-crits"],
-	"buff-banner": ["charges", 100, "Blow the Buff Banner 100 times"],
-	"battalions-backup": [
-		"charges",
-		100,
-		"Sound the Battalion's Backup 100 times",
-	],
-	concheror: ["charges", 100, "Blow the Concheror 100 times"],
 	"market-gardener": [
 		"crits",
 		100,
@@ -227,6 +233,16 @@ function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 				rankFour(step("charges", 150, "Deploy 150 charges")),
 				step("healing", 1_000_000, "Heal 1,000,000 health"),
 			];
+		case "banner": {
+			const blow = BANNERS[weapon.id] ?? "Blow it";
+			return [
+				step("charges", 10, `${blow} 10 times`),
+				step("charges", 50, `${blow} 50 times`),
+				step("clears", 5, "Clear 5 missions with it equipped"),
+				rankFour(step("charges", 250, `${blow} 250 times`)),
+				step("charges", 1000, `${blow} 1,000 times`),
+			];
+		}
 		case "worn":
 			return [
 				step("worn", 100, "Destroy 100 robots with it equipped"),
