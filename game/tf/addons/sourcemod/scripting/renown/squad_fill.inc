@@ -4,7 +4,9 @@
 #define _RENOWN_SQUAD_FILL_INCLUDED
 
 // Squad fill: when too few mercs are on the mercs' team, Defender Bots take
-// the empty seats, and a bot steps out for every merc who joins.
+// the empty seats but one, and a bot steps out for every merc who joins. The
+// one open seat keeps the server joinable from the server browser and the
+// queue, so a human can always come in and take over from the bots.
 //
 // The mercs' team is RenownMercTeam(). In a Mission, Blitz, Elite Ops and
 // Attack on Teufort that is RED, and RED is filled here. In Invasion the
@@ -46,20 +48,22 @@ bool RenownSquadFillModeAllowed(RenownMode mode, bool invasion)
     return !invasion && mode != Mode_Expedition;
 }
 
-// Seats the bots should take: the squad less the mercs on the team and the
-// seats held for mercs on the way. No bots for a team with no merc on it.
+// Seats the bots should take: the squad less one open seat, the mercs on the
+// team and the seats held for mercs on the way. No bots for a team with no
+// merc on it.
 int RenownSquadFillWanted(int size, int mercs, int reserved)
 {
     if (mercs <= 0)
     {
         return 0;
     }
-    int want = size - mercs - (reserved > 0 ? reserved : 0);
+    int want = size - 1 - mercs - (reserved > 0 ? reserved : 0);
     return want > 0 ? want : 0;
 }
 
-// Fill bots to kick now: all of them when no merc is on the team, those over
-// the squad size, and one for a merc waiting to pick a team when it is full.
+// Fill bots to kick now: all of them when no merc is on the team, those that
+// leave no seat open, and one for a merc waiting to pick a team when no seat
+// is open.
 int RenownSquadFillExtra(int size, int mercs, int fill, bool mercWaiting)
 {
     if (fill <= 0)
@@ -70,8 +74,8 @@ int RenownSquadFillExtra(int size, int mercs, int fill, bool mercWaiting)
     {
         return fill;
     }
-    int extra = fill + mercs - size;
-    if (mercWaiting && fill + mercs >= size && extra < 1)
+    int extra = fill + mercs - (size - 1);
+    if (mercWaiting && fill + mercs >= size - 1 && extra < 1)
     {
         extra = 1;
     }
