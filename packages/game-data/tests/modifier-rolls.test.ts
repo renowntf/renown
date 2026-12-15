@@ -36,6 +36,7 @@ describe("possible modifiers", () => {
 		expect(expeditions.map((item) => item.modifier.id)).toEqual([
 			"big_squad",
 			"haunted",
+			"field_respawn",
 			"spell_drops",
 			"wild_magic",
 		]);

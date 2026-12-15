@@ -72,9 +72,9 @@ void InitRenownExpRoster()
 #define RENOWN_ROSTER_STARTING_CASH 2000
 
 // The pure rule: the roster's starting cash, the stock mission's when higher.
-int RenownRosterStartingCurrency(int stock)
+int RenownRosterStartingCurrency(int missionCash)
 {
-    return stock > RENOWN_ROSTER_STARTING_CASH ? stock : RENOWN_ROSTER_STARTING_CASH;
+    return missionCash > RENOWN_ROSTER_STARTING_CASH ? missionCash : RENOWN_ROSTER_STARTING_CASH;
 }
 
 // The cash in a kept setting written as `StartingCurrency "900"`; -1 for
