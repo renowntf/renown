@@ -10,11 +10,17 @@
 // A screen with two addresses keeps one: the other is sent on for good
 // (permanent), so links and search results move with it.
 
+/** A condition on the request: a query key, or a header whose value
+ * matches the regular expression in value. */
+export type AddressCondition =
+	| { key: string; type: "query" }
+	| { key: string; type: "header"; value: string };
+
 /** A redirect rule, in the shape next.config.ts redirects() returns. */
 export interface OldAddress {
 	destination: string;
-	has?: { key: string; type: "query" }[];
-	missing?: { key: string; type: "query" }[];
+	has?: AddressCondition[];
+	missing?: AddressCondition[];
 	permanent: boolean;
 	source: string;
 }
@@ -54,5 +60,34 @@ export const PLAY_REDIRECTS: OldAddress[] = [
 		destination: "/play/expeditions",
 		permanent: true,
 		source: "/expeditions",
+	},
+];
+
+// /match is a run's report, which the game opens in its MOTD window with the
+// run named (/match?runId=). Without a run there is no report to show, so
+// the bare address goes to Records, where the runs are, for good.
+export const MATCH_REDIRECTS: OldAddress[] = [
+	{
+		destination: "/records",
+		missing: [{ key: "runId", type: "query" }],
+		permanent: true,
+		source: "/match",
+	},
+];
+
+// /pick is the Gauntlet perk pick, which only the game's MOTD window can use:
+// every MOTD sign-in lands on /pick?ingame=1 (packages/auth
+// steam-openid-verify.ts, MOTD_FLAG), and the window's user agent says
+// "Valve Client/" (lib/in-game.ts). A browser with neither has nothing to
+// pick, so it goes to the Gauntlet's Play page, where the perks are.
+export const PICK_REDIRECTS: OldAddress[] = [
+	{
+		destination: "/play/gauntlet",
+		missing: [
+			{ key: "ingame", type: "query" },
+			{ key: "user-agent", type: "header", value: ".*Valve Client/.*" },
+		],
+		permanent: true,
+		source: "/pick",
 	},
 ];

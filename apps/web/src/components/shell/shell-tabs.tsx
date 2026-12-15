@@ -36,8 +36,9 @@ export { type PortalTab, TABS } from "./tabs";
  * Contracts holds the holiday event while it runs and the open board pages
  * (Stats, Records). */
 interface DockSlot {
-	/** The first tab is the one the slot shows when none of its tabs is open. */
-	tabs: readonly PortalTab[];
+	/** The first tab is the one the slot shows when none of its tabs is open;
+	 * a slot always has one. */
+	tabs: readonly [PortalTab, ...PortalTab[]];
 }
 
 /** The phone bar's five slots, whatever is open. */
@@ -45,7 +46,7 @@ export function dockSlots(
 	season: boolean,
 	boards: readonly PortalTab[]
 ): readonly DockSlot[] {
-	const contracts: PortalTab[] = ["contracts"];
+	const contracts: [PortalTab, ...PortalTab[]] = ["contracts"];
 	if (season) {
 		contracts.push("season");
 	}
