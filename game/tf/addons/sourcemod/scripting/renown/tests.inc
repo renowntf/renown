@@ -446,3 +446,5 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/class_mastery_tests.inc"
 
 #include "renown/radar_live_tests.inc"
+
+#include "renown/bot_shop_tests.inc"

@@ -5,7 +5,7 @@
 
 // Bot shopping (bot_shop.inc): unit tests, and sm_renown_test_botshop, the
 // check on a real MvM map (RENOWN_TESTS builds only). Included from
-// bot_shop.inc.
+// tests.inc.
 //
 // sm_renown_test_botshop spawns a stand-in Soldier, the one stand-in merc
 // that shops as a Defender Bot, gives it 2000 credits and walks it through a

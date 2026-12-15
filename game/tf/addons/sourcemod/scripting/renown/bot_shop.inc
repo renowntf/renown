@@ -426,5 +426,3 @@ int FindRenownCashBot(const float pack[3], float reach)
 }
 
 #include "renown/bot_shop_rules.inc"
-
-#include "renown/bot_shop_tests.inc"
