@@ -146,8 +146,14 @@
 	}
 }
 
+/* Why the button is grey, light enough to read. */
+.lb .pl-go > .rn-btn--xl:disabled:not(.pl-queue__wait) small {
+	color: #cfc6b5;
+}
+
 /* The big button's key, over its top edge so it never covers a word: only
- * with a mouse and a screen wider than a phone (shell/frame.css hides the other key caps the same way). */
+ * with a mouse and a screen wider than a phone (shell/frame.css hides the
+ * other key caps the same way). */
 @media (hover: hover) and (pointer: fine) and (min-width: 761px) {
 	.lb .pl-go > .rn-btn--xl:not(:disabled) {
 		position: relative;
@@ -162,6 +168,7 @@
 		font-size: 13px;
 		line-height: 1;
 		color: var(--rn-ink);
+		text-shadow: none;
 		content: "Space";
 		background: var(--rn-fill-tan-flat);
 		border-radius: var(--rn-r-label);
