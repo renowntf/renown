@@ -1,6 +1,7 @@
 /* ==========================================================================
  * The system menu (components/shell/system-menu.tsx): the sheet Escape opens
- * from the lobby. One column of big buttons, the keys, the small print.
+ * from the lobby. One column of big buttons, the pages no tab opens, the
+ * keys, the small print.
  * The sheet itself is the party sheets' (party.css).
  * ========================================================================== */
 
@@ -177,6 +178,57 @@
 
 .sm__skip {
 	padding-inline: 14px;
+}
+
+/* The pages no tab opens, as a site's footer would list them: a group's
+ * name, then its links in one wrapping line. */
+.sm__pages {
+	display: grid;
+	gap: 8px;
+	padding: 12px 0 0;
+	margin: 12px 0 0;
+	border-top: 2px dashed rgba(42, 39, 37, 0.25);
+}
+
+.sm__pages section {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr);
+	gap: 10px;
+	align-items: baseline;
+}
+
+.sm__pages h3 {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.sm__pages ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.sm__pages a {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.4;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	text-decoration: none;
+}
+
+.sm__pages a:hover,
+.sm__pages a:focus-visible {
+	color: var(--rn-orange);
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 
 .sm__keys {
