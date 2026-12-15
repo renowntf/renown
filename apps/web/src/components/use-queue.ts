@@ -23,6 +23,7 @@ import { toast } from "sonner";
 
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
+import { onPresenceChange } from "./presence-push";
 import { errorText, parseLobby, parseQueueStatus } from "./queue-view";
 
 const LOBBY_EVERY_MS = 15_000;
@@ -146,10 +147,12 @@ export function useQueue(authenticated: boolean): QueueHandle {
 		void refreshLobby();
 		const interval = window.setInterval(refreshLobby, LOBBY_EVERY_MS);
 		document.addEventListener("visibilitychange", refreshLobby);
+		const stopPresence = onPresenceChange(() => void refreshLobby());
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
 			document.removeEventListener("visibilitychange", refreshLobby);
+			stopPresence();
 		};
 	}, [hasTicket]);
 
@@ -224,9 +227,14 @@ export function useQueue(authenticated: boolean): QueueHandle {
 			() => void pollQueue(controller.signal),
 			TICKET_EVERY_MS
 		);
+		// On the server: the held slot is taken, the bar says so at once.
+		const stopPresence = onPresenceChange(
+			() => void pollQueue(controller.signal)
+		);
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
+			stopPresence();
 		};
 	}, [hasTicket, pollQueue]);
 

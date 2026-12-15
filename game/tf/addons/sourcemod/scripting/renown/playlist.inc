@@ -15,6 +15,9 @@
 // running with plain rules and the next map asks again.
 
 #define RENOWN_PLAYLIST_COUNT 8
+// renown_playlist "aot": the server runs Attack on Teufort and stays in the
+// pool, so the queue can move it to a playlist and back (server_pool.inc).
+#define RENOWN_AOT_TYPE "aot"
 #define RENOWN_MODIFIER_COUNT 13
 #define RENOWN_MAX_MODIFIER_PARTS 12
 #define RENOWN_PLAYLIST_TITLE_LENGTH 96
@@ -171,9 +174,11 @@ float g_HardcoreSavedRespawnTime;
 
 void CreateRenownPlaylistConVars()
 {
-    g_CvarPlaylist = CreateConVar("renown_playlist", "", "Playlist this server runs: missions, expeditions, blitz, elite, raid, escort, invasion or gauntlet. Empty keeps renown_mode and never rotates maps.", FCVAR_NOTIFY);
+    g_CvarPlaylist = CreateConVar("renown_playlist", "", "Playlist this server runs: missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, or aot for Attack on Teufort. Empty keeps renown_mode, never rotates maps and leaves the pool.", FCVAR_NOTIFY);
     g_CvarPlaylistRotateDelay = CreateConVar("renown_playlist_rotate_delay", "25", "Seconds between the end of a playlist run and the change to the next map", _, true, 5.0, true, 120.0);
     g_CvarBlitzCashPercent = CreateConVar("renown_blitz_cash_percent", "1.0", "Share of the skipped waves' credits players start with when a playlist starts at a late wave (1.0 = every credit collected)", _, true, 0.0, true, 2.0);
+    CreateRenownServerPoolConVars();
+    CreateRenownServerBrowserConVars();
 }
 
 void InitRenownPlaylist()
@@ -184,7 +189,7 @@ void InitRenownPlaylist()
 void RegisterRenownPlaylistCommands()
 {
     RegConsoleCmd("sm_playlist", CommandRenownPlaylistInfo, "Show this server's playlist, modifiers, window and next map");
-    RegAdminCmd("sm_renown_playlist", CommandRenownPlaylistSwitch, ADMFLAG_CHANGEMAP, "Switch the server playlist and reload: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|off>");
+    RegAdminCmd("sm_renown_playlist", CommandRenownPlaylistSwitch, ADMFLAG_CHANGEMAP, "Switch the server playlist and reload: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|off>");
 }
 
 void RenownPlaylistMapStart()
@@ -247,6 +252,8 @@ void RenownPlaylistConfigsExecuted()
     {
         SetConVarString(g_CvarPlaylist, g_PlaylistAdminOverride);
     }
+    // Attack on Teufort in the pool: its maps and votes (server_pool.inc).
+    RenownServerPoolConfigsExecuted();
     if (GetConfiguredRenownPlaylist() < 0)
     {
         return;
@@ -274,3 +281,6 @@ void RenownPlaylistConfigsExecuted()
 #include "renown/playlist_no_respawn.inc"
 
 #include "renown/playlist_notices.inc"
+
+// Any server runs any type: Attack on Teufort in the pool.
+#include "renown/server_pool.inc"

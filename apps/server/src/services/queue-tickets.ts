@@ -20,6 +20,13 @@ import {
 import type { QueueRuntime } from "./queue-runtime";
 import { lookAtQueue, viewQueue } from "./queue-view";
 
+/**
+ * The refusal when no live server runs the playlist and none of the pool
+ * can take it over, not even once its run ends: a queue would never end.
+ */
+export const NO_SERVER =
+	"No server can run this playlist right now. Pick another one or try again later.";
+
 /** Puts the player in the queue of a playlist, or moves their ticket. */
 export const joinQueue = (
 	runtime: QueueRuntime,
@@ -43,7 +50,7 @@ export const joinQueue = (
 		if (!canQueue(playlist)) {
 			return yield* Effect.fail(
 				new ApiError({
-					message: "All servers are full right now. Try again in a minute.",
+					message: NO_SERVER,
 					status: 409,
 				})
 			);
@@ -116,7 +123,7 @@ export const enqueuePlayers = (
 		if (!(first && leader)) {
 			return yield* Effect.fail(
 				new ApiError({
-					message: "All servers are full right now. Try again in a minute.",
+					message: NO_SERVER,
 					status: 409,
 				})
 			);

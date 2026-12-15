@@ -24,6 +24,8 @@ import { useEffect, useState } from "react";
 
 import { filledText, isRecord } from "@/lib/api-read";
 
+import { onPresenceChange, usePresenceInGame } from "./presence-push";
+
 /** How often to ask while a match is on, and while waiting for one to start. */
 export const LIVE_POLL_MS = 5000;
 export const IDLE_POLL_MS = 20_000;
@@ -237,7 +239,15 @@ export function useLiveMatch({
 }: Omit<LiveAskState, "inMatch">): LiveMatch | null {
 	const [match, setMatch] = useState<LiveMatch | null>(null);
 	const inMatch = match !== null;
-	const ask = shouldAskLive({ busy, inMatch, signedIn, watching });
+	// A push that the merc joined a server asks at once, before the server
+	// list shows anybody on it (presence-push.ts).
+	const pushedIn = usePresenceInGame();
+	const ask = shouldAskLive({
+		busy: busy || pushedIn,
+		inMatch,
+		signedIn,
+		watching,
+	});
 	useEffect(() => {
 		if (!ask) {
 			return;
@@ -285,11 +295,13 @@ export function useLiveMatch({
 		// Back from TF2: a click on the browser fires focus, not always a
 		// visibility change.
 		window.addEventListener("focus", refresh);
+		const stopPresence = onPresenceChange(() => void refresh());
 		return () => {
 			controller.abort();
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", refresh);
 			window.removeEventListener("focus", refresh);
+			stopPresence();
 		};
 		// inMatch is read once per run: a match found or lost asks again.
 	}, [ask, inMatch, watching]);

@@ -32,6 +32,7 @@ export type QueueAnswer = {
 			fleet: string;
 			openSlots: number;
 			playlistId: string;
+			pool?: number;
 			queued: number;
 			servers: number;
 		}[];

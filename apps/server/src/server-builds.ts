@@ -181,8 +181,9 @@ export function readHeartbeats(
 
 /** What a stored heartbeat runs now, by name (server-pool.ts). */
 function runsOf(document: Document): string {
-	const { mode, playlistId, serverType } = document;
+	const { map, mode, playlistId, serverType } = document;
 	const type = liveServerType({
+		map,
 		mode: mode === "expedition" || mode === "aot" ? mode : "rift",
 		playlistId: isPlaylistId(playlistId) ? playlistId : null,
 		serverType: serverType === "aot" ? "aot" : null,

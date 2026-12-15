@@ -136,6 +136,10 @@
 					"playlistId": {
 						"$ref": "#/components/schemas/PlaylistId"
 					},
+					"pool": {
+						"type": "number",
+						"description": "Servers of the pool that can run the playlist once they are free, busy ones included, and live servers on it. A player can wait for one of them. Missing from an older API."
+					},
 					"queued": {
 						"type": "number",
 						"description": "Mercs waiting in the queue, not counting those with a held slot."

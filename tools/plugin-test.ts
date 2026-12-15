@@ -32,20 +32,13 @@
 //
 // Never point it at a live server: it replaces renown.smx while it runs.
 
-import {
-	copyFile,
-	mkdir,
-	mkdtemp,
-	readFile,
-	rm,
-	writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, relative, resolve } from "node:path";
+import { join, resolve } from "node:path";
 
-import { aotRuntimeFiles, aotScripting } from "./aot-files";
 import { navmeshSource } from "./navmesh-source";
 import { fixturesText } from "./plugin-test-fixtures";
+import { pluginInstaller } from "./plugin-test-install";
 import {
 	compileTestBuild,
 	exists,
@@ -53,7 +46,6 @@ import {
 	hasRipExtension,
 	runningServers,
 	runServer,
-	scriptingRoot,
 	serverBinary,
 	serverExitCode,
 	serverGuardLines,
@@ -81,9 +73,6 @@ const LIVE_CHECKS: readonly string[] = [
 	"roster",
 	"radar",
 ];
-/** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
-const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
-
 function readArgs(argv: readonly string[]) {
 	const options = {
 		live: null as string | null,
@@ -228,52 +217,19 @@ async function main(): Promise<number> {
 	await writeFile(fixtures, fixturesText(), "utf8");
 
 	const work = await mkdtemp(join(tmpdir(), "renown-plugin-test-"));
-	// Every plugin file the run replaces, and where the server's own copy waits.
-	const installed: { backup: string; had: boolean; path: string }[] = [];
-	const install = async (build: string, name: string, folder = "plugins") => {
-		const path = join(sourcemod, folder, name);
-		const backup = join(
-			work,
-			`${folder.replace(/[\\/.]+/g, "_")}-${name}.server`
-		);
-		const had = await exists(path);
-		if (had) {
-			await copyFile(path, backup);
-		}
-		installed.push({ backup, had, path });
-		await mkdir(join(sourcemod, folder), { recursive: true });
-		await copyFile(build, path);
-	};
+	// Every file the run replaces is put back after (plugin-test-install.ts).
+	const { install, installRuntime, restore } = pluginInstaller(
+		server,
+		sourcemod,
+		work
+	);
 	try {
-		// Gamedata renown.smx ships with (revives.inc): the run uses the repo's
-		// copy, as a deploy would, and puts the server's own back after.
-		for (const name of RENOWN_GAMEDATA) {
-			await install(join(scriptingRoot, "../gamedata", name), name, "gamedata");
-		}
 		const withRip = await hasRipExtension(sourcemod);
 		console.log(
 			`compiling the test build${withRip ? "" : " (without REST in Pawn: the server lacks it)"}`
 		);
-		// AOT, the game mode Renown runs on normal maps: the pinned AOT's
-		// aot.smx, its configs and missions (the release's file list), the
-		// server's own put back after, like renown.smx.
-		await install(
-			await compileTestBuild(
-				sourcemod,
-				work,
-				withRip,
-				join(await aotScripting(), "aot.sp"),
-				[]
-			),
-			"aot.smx"
-		);
-		for (const { from, to } of await aotRuntimeFiles()) {
-			const folder = relative(
-				sourcemod,
-				join(server, "tf", dirname(to))
-			).replaceAll("\\", "/");
-			await install(from, to.replace(/^.*\//, ""), folder);
-		}
+		// Renown's gamedata and the pinned AOT, as a deploy has them.
+		await installRuntime(withRip);
 		if (options.selftest) {
 			// The NavMesh plugin the live servers load: Renown takes its hiding
 			// spots for bosses and the Extraction Teleporter, as it does live.
@@ -430,13 +386,7 @@ async function main(): Promise<number> {
 			? 0
 			: 1;
 	} finally {
-		for (const entry of installed) {
-			if (entry.had && (await exists(entry.backup))) {
-				await copyFile(entry.backup, entry.path);
-			} else if (!entry.had) {
-				await rm(entry.path, { force: true });
-			}
-		}
+		await restore();
 		await rm(work, { force: true, recursive: true });
 	}
 }

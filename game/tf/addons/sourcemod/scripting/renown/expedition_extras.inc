@@ -34,6 +34,9 @@ void SetRenownExtraSwitch(const char[] name, bool on)
 
 void ApplyRenownExtras()
 {
+    // Every mode change: the browser's tags, Game column and name follow
+    // at once (server_browser.inc).
+    ApplyRenownServerBrowser();
     bool on = AreRenownExtrasAllowed();
     SetRenownExtraSwitch("tf_spells_enabled", on);
     SetRenownExtraSwitch("sm_tf2dropweapon_enabled", on);

@@ -137,3 +137,26 @@ export function parseStreamEvent(text: string): RenownStreamEvent | null {
 		return null;
 	}
 }
+
+/**
+ * On the merc's own `queue:me`: a game server reported them joined
+ * (`inGame` true) or gone (false). The site asks for the match bar, the
+ * server list, the queue and the party again at once (#1).
+ */
+export const PRESENCE_EVENT = "presence.changed";
+
+export interface PresenceEventData {
+	inGame: boolean;
+	serverId: string;
+}
+
+/** The data of a presence event, or null when it is not one. */
+export function parsePresenceEvent(value: unknown): PresenceEventData | null {
+	if (typeof value !== "object" || value === null) {
+		return null;
+	}
+	const { inGame, serverId } = value as Partial<PresenceEventData>;
+	return typeof inGame === "boolean" && typeof serverId === "string"
+		? { inGame, serverId }
+		: null;
+}
