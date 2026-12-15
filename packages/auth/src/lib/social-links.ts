@@ -1,12 +1,15 @@
-// GitHub and Discord on a Renown account. They are linked to an account that
-// already has Steam, to show on the profile and to earn the Contributor badge;
-// they are never a way to sign in or to make an account. So:
-// - a provider runs only when its client id and secret are both set;
+// GitHub on a Renown account, through the renowntf organisation's OAuth app.
+// It is linked to an account that already has Steam, to show on the profile
+// and to earn the Contributor badge; it is never a way to sign in or to make
+// an account. So:
+// - GitHub runs only when its client id and secret are both set;
 // - `/sign-in/social` is refused for every provider (Steam and email are the
 //   only ways in), and so is a link from an account without Steam;
-// - the OAuth callback comes back through the site (renown.tf), which hands
-//   it to this API (apps/web app/api/auth/callback/[provider]/route.ts), so
-//   one callback address is registered with each provider.
+// - the OAuth callback comes back through the site
+//   (renown.tf/api/auth/callback/github), which hands it to this API
+//   (apps/web app/api/auth/callback/[provider]/route.ts).
+// Discord links only through the Renown bot's /link and its one-time code
+// (apps/server discord/), so there is no second Discord flow here.
 
 import type { BetterAuthPlugin } from "better-auth";
 import {
@@ -15,13 +18,11 @@ import {
 	getSessionFromCtx,
 } from "better-auth/api";
 
-export const LINK_PROVIDERS = ["github", "discord"] as const;
+export const LINK_PROVIDERS = ["github"] as const;
 export type LinkProvider = (typeof LINK_PROVIDERS)[number];
 
-/** The values each provider needs, from the server env. */
+/** The values GitHub needs, from the server env. */
 export interface LinkProviderEnv {
-	DISCORD_APPLICATION_ID?: string;
-	DISCORD_CLIENT_SECRET?: string;
 	GITHUB_CLIENT_ID?: string;
 	GITHUB_CLIENT_SECRET?: string;
 	RENOWN_WEB_URL: string;
@@ -43,37 +44,32 @@ function callbackOf(env: LinkProviderEnv, provider: LinkProvider): string {
 	return `${env.RENOWN_WEB_URL.replace(/\/+$/, "")}/api/auth/callback/${provider}`;
 }
 
-/** The providers whose client id and secret are both set, ready to link. */
+/** GitHub, when its client id and secret are both set, ready to link. */
 export function linkProviders(
 	env: LinkProviderEnv
 ): Partial<Record<LinkProvider, ProviderConfig>> {
-	const pairs: Record<LinkProvider, [string | undefined, string | undefined]> =
-		{
-			discord: [env.DISCORD_APPLICATION_ID, env.DISCORD_CLIENT_SECRET],
-			github: [env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET],
-		};
-	const ready: Partial<Record<LinkProvider, ProviderConfig>> = {};
-	for (const provider of LINK_PROVIDERS) {
-		const [clientId, clientSecret] = pairs[provider];
-		if (clientId && clientSecret) {
-			ready[provider] = {
-				clientId,
-				clientSecret,
-				disableImplicitSignUp: true,
-				disableSignUp: true,
-				redirectURI: callbackOf(env, provider),
-			};
-		}
+	const clientId = env.GITHUB_CLIENT_ID;
+	const clientSecret = env.GITHUB_CLIENT_SECRET;
+	if (!(clientId && clientSecret)) {
+		return {};
 	}
-	return ready;
+	return {
+		github: {
+			clientId,
+			clientSecret,
+			disableImplicitSignUp: true,
+			disableSignUp: true,
+			redirectURI: callbackOf(env, "github"),
+		},
+	};
 }
 
-/** Which providers can link now, for the account page. */
+/** Which Link buttons can start now, for the account page. Discord never
+ *  starts here: the bot's /link links it. */
 export function linkableProviders(
 	env: LinkProviderEnv
-): Record<LinkProvider, boolean> {
-	const ready = linkProviders(env);
-	return { discord: !!ready.discord, github: !!ready.github };
+): Record<"discord" | "github", boolean> {
+	return { discord: false, github: !!linkProviders(env).github };
 }
 
 /** Refuses social sign-in, and a link from an account with no Steam. */

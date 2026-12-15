@@ -216,3 +216,44 @@
 		font-size: 21px;
 	}
 }
+
+/* ---------- The phone drawer ---------- */
+
+/* In the phone's drawer the whole drawer is the wall, and the head stays
+ * put on it while the board scrolls under. */
+.pt-sheet.mpick[data-mode="drawer"] {
+	color: var(--rn-cream);
+	color-scheme: dark;
+	background: var(--rn-wall);
+}
+
+.pt-sheet.mpick[data-mode="drawer"] .rn-paper.pt-sheet__body {
+	padding: 0 14px;
+}
+
+.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head {
+	background: var(--rn-wall);
+	box-shadow: 0 6px 6px -6px rgba(0, 0, 0, 0.7);
+}
+
+/* Modifiers and Close share the heading's row where the phone is wide enough,
+ * so the board keeps most of the drawer. */
+@media (min-width: 376px) {
+	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head {
+		gap: 10px;
+		align-items: center;
+	}
+
+	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__head h2 {
+		font-size: 26px;
+	}
+
+	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__actions {
+		flex-wrap: nowrap;
+		gap: 6px;
+	}
+
+	.pt-sheet.mpick[data-mode="drawer"] .pt-sheet__actions .rn-btn {
+		padding-inline: 10px;
+	}
+}

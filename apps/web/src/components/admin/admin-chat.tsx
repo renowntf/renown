@@ -78,10 +78,13 @@ export function AdminChat() {
 		>
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Global chat</p>
-					<h2>Chat moderation</h2>
+					<h2>Reports and mutes</h2>
 				</div>
-				<button className="ch-btn" onClick={() => void load()} type="button">
+				<button
+					className="rn-btn rn-btn--sm"
+					onClick={() => void load()}
+					type="button"
+				>
 					Refresh
 				</button>
 			</div>
@@ -157,12 +160,12 @@ export function AdminChat() {
 						value={steamId}
 					/>
 				</label>
-				<button className="ch-btn" type="submit">
+				<button className="rn-btn rn-btn--sm" type="submit">
 					Choose length
 				</button>
 			</form>
 
-			<h3>What admins did</h3>
+			<h3>What staff did</h3>
 			{view.log.length === 0 ? (
 				<p className="admin-chat__empty">Nothing yet.</p>
 			) : (

@@ -30,7 +30,6 @@ export function AdminBirthdays({ config, setConfig }: SectionProps) {
 		<section className="rn-panel admin-section">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">Birthdays</p>
 					<h2>Gift crates, cake and TF2's party</h2>
 				</div>
 			</div>

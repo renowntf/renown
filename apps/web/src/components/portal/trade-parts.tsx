@@ -1,7 +1,8 @@
 "use client";
 
 // The pieces the trading post and the trade counter share: how a tradable
-// item reads and looks, the item cell with its count, and a merc's face.
+// item reads and looks, the item cell with its count and its info box, and a
+// merc's face.
 
 import type {
 	PortalSnapshot,
@@ -10,12 +11,13 @@ import type {
 } from "@renown/game-data";
 import { parseTradeItemId } from "@renown/game-data";
 import Image from "next/image";
-
-import { sentenceCase } from "@/lib/sentence-case";
 import type { CSSProperties, ReactNode } from "react";
+import { sentenceCase } from "@/lib/sentence-case";
 
+import { InfoTip, InfoTipButton } from "../info-tip";
 import type { SoundId } from "../sound";
 import { tokenArt } from "./shared";
+import { type SlotTips, useSlotTip } from "./slot-tip";
 
 export interface TradeItemInfo {
 	detail: string;
@@ -109,6 +111,8 @@ function quality(tone: string): CSSProperties {
 /**
  * One item in a backpack cell, with how many. With `onPick` it is a button;
  * without, it only shows the item (a closed offer, the other merc's side).
+ * With `tip` a pointer resting on it opens its info box, and on a touch
+ * screen a small "i" beside it does, since a tap on the cell moves the item.
  */
 export function TradeCell({
 	count,
@@ -127,10 +131,7 @@ export function TradeCell({
 	onPick?: (itemId: string, many: boolean) => void;
 	snapshot: PortalSnapshot;
 	stack: TradeStack;
-	tip?: {
-		hide: () => void;
-		show: (id: string, cell: HTMLElement) => void;
-	};
+	tip?: SlotTips;
 }) {
 	const info = describeTradeItem(stack.itemId, snapshot);
 	const shown = count ?? stack.count;
@@ -142,43 +143,78 @@ export function TradeCell({
 			) : null}
 		</>
 	);
+	const more = tip ? (
+		<InfoTipButton itemId={stack.itemId} label={info.label} tips={tip} />
+	) : null;
 	if (!onPick) {
 		return (
-			<span
-				aria-label={`${stack.count} ${info.label}`}
-				className="bp-cell tr-cell tr-cell--still"
-				role="img"
-				style={quality(info.tone)}
-				title={`${info.label}${stack.count > 1 ? ` x${stack.count}` : ""}`}
-			>
-				{body}
+			<span className="tr-slot">
+				<span
+					aria-label={`${stack.count} ${info.label}`}
+					className="bp-cell tr-cell tr-cell--still"
+					role="img"
+					style={quality(info.tone)}
+					title={`${info.label}${stack.count > 1 ? ` x${stack.count}` : ""}`}
+				>
+					{body}
+				</span>
+				{more}
 			</span>
 		);
 	}
 	return (
-		<button
-			aria-label={`${label ?? "Pick"} ${info.label}, ${shown} here`}
-			className={`bp-cell tr-cell ${dim ? "is-spent" : ""}`}
-			data-sound={dim ? "locked" : info.sound}
-			disabled={dim}
-			onBlur={tip?.hide}
-			onClick={(event) => onPick(stack.itemId, event.shiftKey)}
-			onFocus={(event) => {
-				if (event.currentTarget.matches(":focus-visible")) {
-					tip?.show(stack.itemId, event.currentTarget);
-				}
-			}}
-			onPointerEnter={(event) => {
-				if (event.pointerType !== "touch") {
-					tip?.show(stack.itemId, event.currentTarget);
-				}
-			}}
-			onPointerLeave={tip?.hide}
-			style={quality(info.tone)}
-			type="button"
-		>
-			{body}
-		</button>
+		<span className="tr-slot">
+			<button
+				aria-label={`${label ?? "Pick"} ${info.label}, ${shown} here`}
+				className={`bp-cell tr-cell ${dim ? "is-spent" : ""}`}
+				data-sound={dim ? "locked" : info.sound}
+				disabled={dim}
+				onBlur={tip?.hide}
+				onClick={(event) => {
+					// A tap moves the item: a box opened by its "i" goes with it.
+					if ((event.nativeEvent as PointerEvent).pointerType !== "mouse") {
+						tip?.hide();
+					}
+					onPick(stack.itemId, event.shiftKey);
+				}}
+				onFocus={(event) => {
+					if (event.currentTarget.matches(":focus-visible")) {
+						tip?.show(stack.itemId, event.currentTarget);
+					}
+				}}
+				onPointerEnter={(event) => {
+					if (event.pointerType !== "touch") {
+						tip?.show(stack.itemId, event.currentTarget);
+					}
+				}}
+				onPointerLeave={tip?.hide}
+				style={quality(info.tone)}
+				type="button"
+			>
+				{body}
+			</button>
+			{more}
+		</span>
+	);
+}
+
+/** The info box of a trade item: its name, kind and what it is for. */
+export function TradeTip({
+	snapshot,
+	tips,
+}: {
+	snapshot: PortalSnapshot;
+	tips: SlotTips;
+}) {
+	if (!tips.tip) {
+		return null;
+	}
+	const info = describeTradeItem(tips.tip.id, snapshot);
+	return (
+		<InfoTip style={quality(info.tone)} tips={tips} title={info.label}>
+			<span>{info.kind}</span>
+			{info.detail ? <p>{info.detail}</p> : null}
+		</InfoTip>
 	);
 }
 
@@ -192,14 +228,22 @@ export function StackRow({
 	snapshot: PortalSnapshot;
 	stacks: readonly TradeStack[];
 }) {
+	// A finger cannot rest on a cell: each row has its own box for the "i".
+	const tips = useSlotTip();
 	if (stacks.length === 0) {
 		return <p className="tr-none">{empty}</p>;
 	}
 	return (
 		<div className="tr-cells">
 			{stacks.map((stack) => (
-				<TradeCell key={stack.itemId} snapshot={snapshot} stack={stack} />
+				<TradeCell
+					key={stack.itemId}
+					snapshot={snapshot}
+					stack={stack}
+					tip={tips}
+				/>
 			))}
+			<TradeTip snapshot={snapshot} tips={tips} />
 		</div>
 	);
 }

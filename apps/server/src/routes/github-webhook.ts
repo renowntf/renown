@@ -3,21 +3,23 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { grantEarnedCosmetics } from "../cosmetics-earned";
-import { markMergedPull } from "../github/account-links-store";
-import { forgetOrgContributors, mergedPullOf } from "../github/contributors";
+import { refreshGithubLink } from "../github/account-links-store";
+import { mergedPullOf } from "../github/contributors";
+import { recordMergedPulls } from "../github/merged-pulls";
 import { verifyGithubSignature } from "../github/webhook-signature";
 import { type AppEnv, orUnavailable, refuse, route } from "../http";
-import { linkRound, syncMembersSoon } from "../link-sync";
+import { syncMembersSoon } from "../link-sync";
 import { Database } from "../services/database";
 
 // GitHub's webhook for the renowntf/renown repo: a merged pull request
-// (`pull_request`, action `closed`, `merged` true, in a public renowntf repo)
-// makes its author's linked GitHub count at once, with the Contributor title
-// and Discord role, then starts a full round (link-sync.ts) that reads the
-// org again. Every delivery must carry GitHub's HMAC SHA-256 signature made
-// with GITHUB_WEBHOOK_SECRET; an unsigned or wrongly signed one is refused,
-// and so is every delivery while the secret is unset. GitHub's `ping` is
-// answered once signed.
+// (`pull_request`, action `closed`, `merged` true) by a person is kept once
+// (github/merged-pulls.ts, by repo and number, so a redelivery changes
+// nothing) and makes its author's linked GitHub count at once, with the
+// Contributor title and Discord role. Every delivery must carry GitHub's HMAC
+// SHA-256 signature made with GITHUB_WEBHOOK_SECRET; an unsigned or wrongly
+// signed one is refused, and so is every delivery while the secret is unset.
+// GitHub's `ping` is answered once signed. A missed delivery is found by the
+// six-hourly re-check (github/contributor-check.ts).
 
 export const GITHUB_WEBHOOK_PATH = "/api/github/webhook";
 /** GitHub caps a delivery at 25 MB; a pull request event is far smaller. */
@@ -71,19 +73,14 @@ export function registerGithubWebhookRoutes(app: Hono<AppEnv>): void {
 				const now = yield* Clock.currentTimeMillis;
 				const steamId = yield* database
 					.run(async (db) => {
-						const linked = await markMergedPull(
-							db,
-							merged.authorId,
-							new Date(now)
-						);
-						if (linked) {
-							await grantEarnedCosmetics(db, linked, new Date(now));
-							syncMembersSoon(db, { steamId: linked });
+						const at = new Date(now);
+						await recordMergedPulls(db, [merged], at);
+						const link = await refreshGithubLink(db, merged.authorId, at);
+						if (link?.contributor) {
+							await grantEarnedCosmetics(db, link.steamId, at);
+							syncMembersSoon(db, { steamId: link.steamId });
 						}
-						// The full read, in the background: GitHub has the merge now.
-						forgetOrgContributors();
-						linkRound(db, now).catch(() => undefined);
-						return linked;
+						return link?.steamId ?? null;
 					})
 					.pipe(
 						orUnavailable(

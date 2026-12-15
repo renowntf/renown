@@ -3,7 +3,8 @@ import type { ExcludedRoute } from "./spec-types";
 // The routes the app registers that the published document leaves out, one
 // by one. openapi-routes.test.ts fails when a route is in neither this list
 // nor ./operations, so a new route has to be described or listed here.
-//   admin: needs the admin role (requireAdmin).
+//   admin: needs a staff role (requireAdmin, or requireArea for the areas
+//     a mod may open too).
 //   game-server: called by the TF2 plugin with the sync token
 //     (requireGameServer), including the /server-* sync family.
 //   auth-handler: Better Auth's own routes (Steam sign-in, sessions, and the
@@ -39,6 +40,15 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "get", path: "/api/renown/admin/match-ratings", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/server-builds", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/trace", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/me", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/overview", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/players", reason: "admin" },
+	{ method: "get", path: "/api/renown/admin/team", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/admin/team/:userId/role",
+		reason: "admin",
+	},
 	{ method: "post", path: "/api/renown/server-trace", reason: "game-server" },
 	{ method: "post", path: "/api/renown/server-report", reason: "game-server" },
 	{ method: "post", path: "/api/renown/trace/client", reason: "internal" },
@@ -88,6 +98,21 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/admin/servers/:serverId/access",
 		reason: "admin",
 	},
+	{ method: "get", path: "/api/renown/admin/staff", reason: "admin" },
+	{ method: "post", path: "/api/renown/admin/staff/admins", reason: "admin" },
+	{
+		method: "delete",
+		path: "/api/renown/admin/staff/admins/:steamId",
+		reason: "admin",
+	},
+	{ method: "post", path: "/api/renown/admin/staff/bans", reason: "admin" },
+	{
+		method: "delete",
+		path: "/api/renown/admin/staff/bans/:steamId",
+		reason: "admin",
+	},
+	{ method: "get", path: "/api/game/staff", reason: "game-server" },
+	{ method: "post", path: "/api/game/staff/bans", reason: "game-server" },
 	{ method: "get", path: "/api/renown/admin/surges", reason: "admin" },
 	{
 		method: "post",

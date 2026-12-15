@@ -136,6 +136,9 @@ function matches(
 ): boolean {
 	return Object.entries(filter).every(([key, expected]) => {
 		const actual = readPath(document, key);
+		if (expected instanceof RegExp) {
+			return typeof actual === "string" && expected.test(actual);
+		}
 		const operators = isRecord(expected) ? expected : undefined;
 		if (!operators) {
 			// As in MongoDB, a plain value matches an array that holds it.
@@ -329,16 +332,6 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 			}
 			return "fake-index";
 		},
-		deleteOne: async (filter) => {
-			const index = documents.findIndex((document) =>
-				matches(document, filter)
-			);
-			if (index === -1) {
-				return { deletedCount: 0 };
-			}
-			documents.splice(index, 1);
-			return { deletedCount: 1 };
-		},
 		deleteMany: async (filter) => {
 			let deletedCount = 0;
 			for (let index = documents.length - 1; index >= 0; index--) {
@@ -349,6 +342,16 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 				}
 			}
 			return { deletedCount };
+		},
+		deleteOne: async (filter) => {
+			const index = documents.findIndex((document) =>
+				matches(document, filter)
+			);
+			if (index === -1) {
+				return { deletedCount: 0 };
+			}
+			documents.splice(index, 1);
+			return { deletedCount: 1 };
 		},
 		distinct: async (key, filter = {}) => {
 			const values: unknown[] = [];
@@ -394,13 +397,13 @@ function createCollection(documents: FakeMongoDocument[]): FakeMongoCollection {
 				before ?? (result.upsertedCount === 1 ? documents.at(-1) : undefined);
 			return found ? cloneDocument(found) : null;
 		},
-		insertOne: async (document) => {
-			documents.push(cloneDocument(document));
-			return { insertedId: `${documents.length}` };
-		},
 		insertMany: async (inserted) => {
 			documents.push(...inserted.map(cloneDocument));
 			return { insertedCount: inserted.length };
+		},
+		insertOne: async (document) => {
+			documents.push(cloneDocument(document));
+			return { insertedId: `${documents.length}` };
 		},
 		replaceOne: async (filter, replacement, options) => {
 			const index = documents.findIndex((document) =>

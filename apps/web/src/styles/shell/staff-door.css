@@ -1,0 +1,21 @@
+/* The staff's way into /admin (components/shell/staff-door.tsx): the bell's
+ * coin (notifications.css) in team blu with a shield on it, left of the
+ * bell. Blu is the site's colour for a link, so it never reads as the bell. */
+
+.rn-mast .rn-staffdoor {
+	flex: none;
+	color: var(--rn-cream);
+	text-decoration: none;
+	background: var(--rn-fill-blu);
+	box-shadow:
+		inset 0 0 0 3px var(--rn-blu-dark),
+		var(--rn-drop-3-50);
+}
+
+/* Below a tablet the bar has no room: the system menu's Admin row is the
+ * way in there. */
+@media (width < 48rem) {
+	.rn-mast .rn-staffdoor {
+		display: none;
+	}
+}

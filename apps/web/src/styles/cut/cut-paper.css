@@ -108,15 +108,3 @@
 	background: var(--cut-shade);
 	translate: 0 var(--cut-drop);
 }
-
-/* The pass dialog scrolls inside itself, so it stays one plain sheet. */
-.rn-paper.ps {
-	background: var(--rn-fill-paper);
-	border-radius: 10px;
-	box-shadow: var(--rn-drop-6-50);
-}
-
-.rn-paper.ps::before,
-.rn-paper.ps::after {
-	content: none;
-}

@@ -1,18 +1,19 @@
 "use client";
 
 // One item's mount on a page of the Collector's Book, the set of mounts it
-// sits in, and the info box that opens over it.
+// sits in, and the info box that opens over it (in the bottom drawer after
+// a tap on a phone).
 
 import type { CSSProperties, ReactNode } from "react";
-import { createPortal } from "react-dom";
 
+import { InfoTip } from "../info-tip";
 import { NewMark } from "../shell/new-mark";
 import { newMarkProps } from "../shell/new-marks-touch";
 import { ItemArt } from "./collector-book-art";
 import { countOwned, mountNumber, tone } from "./collector-book-helpers";
 import type { BookItem, BookSet } from "./collector-book-types";
 import { formatNumber, Meter } from "./shared";
-import { type SlotTip, tipStyle } from "./slot-tip";
+import type { SlotTips, TipHow } from "./slot-tip";
 
 export function Mount({
 	caption = false,
@@ -32,7 +33,7 @@ export function Mount({
 	onHide: () => void;
 	/** Open the item's own page, for items that have one (robots). */
 	onOpen?: (item: BookItem) => void;
-	onShow: (id: string, cell: HTMLElement) => void;
+	onShow: (id: string, cell: HTMLElement, how?: TipHow) => void;
 	/** The item's name as a new thing (new-things.ts). */
 	thing?: string;
 	tipId: string | null;
@@ -51,13 +52,16 @@ export function Mount({
 					onOpen(item);
 					return;
 				}
-				// A tap opens the box and a second tap puts it away. The mouse
-				// has it open already from pointing, and keeps it.
+				// A tap opens the box (the bottom drawer on a phone) and a second
+				// tap puts it away. The mouse has it open already from pointing,
+				// and keeps it.
 				const pointer = (event.nativeEvent as PointerEvent).pointerType;
-				if (pointer !== "mouse" && tipId === item.id) {
+				if (pointer === "mouse") {
+					onShow(item.id, event.currentTarget);
+				} else if (tipId === item.id) {
 					onHide();
 				} else {
-					onShow(item.id, event.currentTarget);
+					onShow(item.id, event.currentTarget, "tap");
 				}
 			}}
 			onFocus={(event) => {
@@ -133,25 +137,24 @@ export function SetBlock({
 	);
 }
 
-/** The info box of the item pointed at, put on the page body. */
+/** The info box of the item pointed at or tapped. */
 export function MountTip({
 	authenticated,
 	item,
-	tip,
+	tips,
 }: {
 	authenticated: boolean;
 	item: BookItem;
-	tip: SlotTip;
+	tips: SlotTips;
 }) {
-	return createPortal(
-		<div
-			className={`bp-tip cb-tip ${item.owned ? "" : "is-missing"}`}
+	return (
+		<InfoTip
+			className={`cb-tip ${item.owned ? "" : "is-missing"}`}
 			id="cb-tip"
-			key={item.id}
-			role="tooltip"
-			style={{ ...tipStyle(tip), ...tone(item.tone) }}
+			style={tone(item.tone)}
+			tips={tips}
+			title={item.label}
 		>
-			<b>{item.label}</b>
 			<span>{item.kind}</span>
 			<p>{item.detail}</p>
 			{item.owned ? (
@@ -178,7 +181,6 @@ export function MountTip({
 					) : null}
 				</>
 			)}
-		</div>,
-		document.body
+		</InfoTip>
 	);
 }
