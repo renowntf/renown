@@ -12,6 +12,7 @@ import { MAPS } from "./maps";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { SEASON_PASS_REWARDS, type SeasonPassReward } from "./pass-rewards";
 import type { PlaylistId } from "./playlist-ids";
+import type { PlaylistOverrides } from "./playlist-overrides";
 import { DEFAULT_SEASON, type SeasonConfig } from "./season-config";
 import { MASTERY_CONTRACTS, SEASON_CONTRACTS } from "./season-contracts";
 import type { BossOverrides } from "./tunables-bosses-types";
@@ -49,6 +50,10 @@ export interface RenownAdminConfig {
 	mapContracts: Readonly<Record<string, readonly string[]>>;
 	masteryContracts: readonly AdminContractDefinition[];
 	operation: OperationConfig;
+	/** Staff edits to single playlist windows (playlist-overrides.ts), kept
+	 * apart from this config (the API's renown_playlist_overrides) and added
+	 * when it is read; absent means none. */
+	playlistOverrides?: PlaylistOverrides;
 	season: SeasonConfig;
 	seasonContracts: readonly AdminContractDefinition[];
 	seasonPassRewards: readonly SeasonPassReward[];

@@ -36,6 +36,7 @@ export function withoutSeasonAnswer(body: unknown): unknown {
 	}
 	const {
 		[SEASON_MONTHLY_FROM]: _answer,
+		playlistOverrides: _edits,
 		saved: _saved,
 		...rest
 	} = body as Record<string, unknown>;

@@ -10,6 +10,7 @@ import type { Hono } from "hono";
 
 import { type AppEnv, decode, refuse, route } from "../http";
 import { playlistServerQuerySchema } from "../schemas";
+import { recordPlaylistWindows } from "../playlist-rotation-store";
 import { applyServerOrder, walkInSwitch } from "../server-orders";
 import { GameServers } from "../services/game-servers";
 import { readRenownConfig } from "../store";
@@ -25,11 +26,14 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/playlists")(function* (c) {
 				const config = yield* readRenownConfig;
 				const now = new Date(yield* Clock.currentTimeMillis);
+				const playlists = getPlaylistStates(now, config);
+				// The admin rotation page's history: each window as served.
+				yield* recordPlaylistWindows(playlists, config, now);
 				return c.json(
 					{
 						generatedAt: now.toISOString(),
 						modifiers: MODIFIERS,
-						playlists: getPlaylistStates(now, config),
+						playlists,
 					},
 					200,
 					PUBLIC_BRIEF

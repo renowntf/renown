@@ -35,7 +35,9 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("GET /api/renown/admin/config")(function* (c) {
 				yield* requireAdmin(c);
-				return c.json(withSeasonMonthlyFrom(yield* readRenownConfig));
+				// Window edits have their own page and route (admin-rotations.ts).
+				const { playlistOverrides: _edits, ...config } = yield* readRenownConfig;
+				return c.json(withSeasonMonthlyFrom(config));
 			})
 		)
 	);
