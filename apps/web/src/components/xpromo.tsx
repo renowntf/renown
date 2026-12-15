@@ -19,6 +19,7 @@ import {
 	useSyncExternalStore,
 } from "react";
 
+import { linkTarget } from "../lib/site";
 import {
 	localPromo,
 	parsePromo,
@@ -114,20 +115,20 @@ export function XpromoLink({
 	surface: XpromoSurface;
 }) {
 	const report = () => reportXpromoClick(surface, promo.campaign);
+	const href = xpromoUrl(promo, surface);
 	return (
 		<a
 			className={className}
 			data-campaign={promo.campaign}
 			data-surface={surface}
-			href={xpromoUrl(promo, surface)}
+			href={href}
 			onAuxClick={(event) => {
 				if (event.button === 1) {
 					report();
 				}
 			}}
 			onClick={report}
-			rel="noopener"
-			target="_blank"
+			{...linkTarget(href)}
 		>
 			{children}
 		</a>

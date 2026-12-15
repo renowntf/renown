@@ -5,7 +5,8 @@
   "sideEffects": false,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./own-links": "./src/own-links.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

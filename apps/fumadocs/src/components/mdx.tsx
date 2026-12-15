@@ -24,6 +24,7 @@ import {
 	ModePlan as ModePlanPicture,
 	ModePlans as ModePlanPictures,
 } from "@/components/mode-plan";
+import { SiteCard, SiteLink } from "@/components/site-link";
 
 /** The pictures use the art renown.tf serves. */
 const SITE = "https://renown.tf";
@@ -52,6 +53,9 @@ export function getMDXComponents(components?: MDXComponents) {
 		...defaultMdxComponents,
 		Accordion,
 		Accordions,
+		// renown.tf and the manual stay in this tab (components/site-link.tsx).
+		a: SiteLink,
+		Card: SiteCard,
 		Faces,
 		Facts,
 		File,

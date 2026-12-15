@@ -17,6 +17,7 @@
   "dependencies": {
     "@ai-sdk/react": "^4.0.82",
     "@openrouter/ai-sdk-provider": "^3.0.0",
+    "@renown/game-data": "workspace:*",
     "ai": "^7.0.79",
     "class-variance-authority": "^0.7.1",
     "cnfast": "^0.1.0",
