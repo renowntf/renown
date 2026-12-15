@@ -32,3 +32,23 @@ public void RenownTest_SquadFill()
     AssertFalse("Expeditions, Raid, Escort and Gauntlet scale to the mercs instead", RenownSquadFillModeAllowed(Mode_Expedition, false));
     AssertFalse("Invasion's own fill keeps RED, BLU is the mission's robots", RenownSquadFillModeAllowed(Mode_Rift, true));
 }
+
+// Invasion's Defender Bots on RED (invasion_teams.inc, #96).
+public void RenownTest_InvasionFill()
+{
+    AssertEq("Invasion: an empty server has no bot", RenownInvasionDefendersWanted(0), 0);
+    AssertEq("Invasion: one player gets 5 bots, one seat stays open", RenownInvasionDefendersWanted(1), 5);
+    AssertEq("Invasion: a full squad of robots still meets 5 bots", RenownInvasionDefendersWanted(6), 5);
+
+    AssertEq("Invasion: the last player gone takes every bot out", RenownInvasionDefendersExtra(0, 5, 5, false), 5);
+    AssertEq("Invasion: 5 bots stay", RenownInvasionDefendersExtra(1, 5, 5, false), 0);
+    AssertEq("Invasion: a 6th bot steps out", RenownInvasionDefendersExtra(1, 6, 6, false), 1);
+    AssertEq("Invasion: a player passing through RED bumps no bot", RenownInvasionDefendersExtra(1, 5, 6, false), 0);
+    AssertEq("Invasion: a waiting player with a seat open bumps no bot", RenownInvasionDefendersExtra(2, 5, 5, true), 0);
+    AssertEq("Invasion: a waiting player with RED full bumps one bot", RenownInvasionDefendersExtra(2, 5, 6, true), 1);
+    AssertEq("Invasion: no bot, nothing to kick", RenownInvasionDefendersExtra(7, 0, 6, true), 0);
+
+    AssertTrue("Invasion: bots come in between rounds", RenownInvasionCanAddDefenders(false, 3));
+    AssertFalse("Invasion: no bot joins others in a running round", RenownInvasionCanAddDefenders(true, 3));
+    AssertTrue("Invasion: an empty RED gets its bots back in a running round", RenownInvasionCanAddDefenders(true, 0));
+}

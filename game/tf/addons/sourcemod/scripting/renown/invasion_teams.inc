@@ -4,7 +4,7 @@
 #define _RENOWN_INVASION_TEAMS_INCLUDED
 
 // Invasion teams: every human plays a robot on BLU, RED is Defender Bots
-// filled to the stock 6, and the wave starts when the robots are ready.
+// in every seat but one, and the wave starts when the robots are ready.
 //
 // Be With Robots makes a human a robot with its own sm_joinblue, and keeps
 // the class they picked through sm_bwree_berobot (own loadout of a class).
@@ -18,7 +18,8 @@
 // queue started the server readies the robots once every merc it sent is in
 // (auto_ready.inc).
 
-#define RENOWN_INVASION_DEFENDERS 6
+// tf_mvm_defenders_team_size in invasion_config.inc.
+#define RENOWN_INVASION_RED_SEATS 6
 #define RENOWN_INVASION_FILL_COOLDOWN 15.0
 
 bool g_RenownInvasionReady[MAXPLAYERS + 1];
@@ -38,6 +39,8 @@ bool IsRenownInvasionBluPlayer(int client)
 
 void InitRenownInvasionTeams()
 {
+    AddCommandListener(Listener_RenownInvasionJoin, "jointeam");
+    AddCommandListener(Listener_RenownInvasionJoin, "autoteam");
     AddCommandListener(Listener_RenownInvasionReady, "tournament_player_readystate");
     RegConsoleCmd("sm_ready", Command_RenownInvasionReady, "Invasion: the robots are ready for the wave");
     HookEventEx("player_team", Event_RenownInvasionPlayerTeam, EventHookMode_Post);
@@ -102,23 +105,93 @@ void KeepRenownInvasionClass(int client)
     RenownTrace("invasion_keep_class", "client=%d class=%d", client, desired);
 }
 
-// RED is Defender Bots only, filled to the stock 6 between waves.
+// Defender Bots RED should have: every seat but one while a player is in the
+// server, none in an empty server. Everyone joins through a seat on RED, so a
+// full RED would keep them out.
+int RenownInvasionDefendersWanted(int humans)
+{
+    return humans > 0 ? RENOWN_INVASION_RED_SEATS - 1 : 0;
+}
+
+// Defender Bots to take out now: those above the wanted number, and one for a
+// player who waits to join while every seat on RED is taken.
+int RenownInvasionDefendersExtra(int humans, int bots, int red, bool waiting)
+{
+    int extra = bots - RenownInvasionDefendersWanted(humans);
+    if (extra < 1 && waiting && bots > 0 && red >= RENOWN_INVASION_RED_SEATS)
+    {
+        return 1;
+    }
+    return extra > 0 ? extra : 0;
+}
+
+// Bots come in between rounds. In a running round only a RED with no bot at
+// all gets them: the last player left, the bots went too, and somebody is back.
+bool RenownInvasionCanAddDefenders(bool running, int bots)
+{
+    return !running || bots == 0;
+}
+
+// RED is Defender Bots only, one seat left open (#96).
 void FillRenownInvasionDefenders()
 {
-    RoundState state = GameRules_GetRoundState();
-    if (state == RoundState_RoundRunning || GetGameTime() < g_RenownInvasionNextFillAt)
+    int red = view_as<int>(TFTeam_Red);
+    int humans;
+    int bots;
+    bool waiting;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientConnected(client))
+        {
+            continue;
+        }
+        if (IsRenownFillBotOnTeam(client, red))
+        {
+            bots++;
+        }
+        // A player still loading in counts too, as after a map change.
+        else if (IsRenownPlayer(client) || !IsFakeClient(client))
+        {
+            humans++;
+            waiting = waiting || (IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Unassigned));
+        }
+    }
+    int extra = RenownInvasionDefendersExtra(humans, bots, GetTeamClientCount(red), waiting);
+    if (extra > 0)
+    {
+        int kicked = KickRenownFillBots(red, extra, humans > 0 ? "A player takes this seat" : "No player left on the server");
+        RenownTrace("invasion_kick_red", "kicked=%d humans=%d bots=%d waiting=%d", kicked, humans, bots, waiting);
+        return;
+    }
+    int missing = RenownInvasionDefendersWanted(humans) - bots;
+    float now = GetGameTime();
+    // The game clock starts over on a new map: a time far ahead is stale.
+    bool cooling = now < g_RenownInvasionNextFillAt && g_RenownInvasionNextFillAt - now <= RENOWN_INVASION_FILL_COOLDOWN;
+    if (missing <= 0 || cooling || !RenownInvasionCanAddDefenders(GameRules_GetRoundState() == RoundState_RoundRunning, bots))
     {
         return;
     }
-    int missing = RENOWN_INVASION_DEFENDERS - GetTeamClientCount(view_as<int>(TFTeam_Red));
-    if (missing <= 0)
-    {
-        return;
-    }
-    g_RenownInvasionNextFillAt = GetGameTime() + RENOWN_INVASION_FILL_COOLDOWN;
+    g_RenownInvasionNextFillAt = now + RENOWN_INVASION_FILL_COOLDOWN;
     ServerCommand("sm_addbots %d", missing);
-    RenownTrace("invasion_fill_red", "added=%d", missing);
+    RenownTrace("invasion_fill_red", "added=%d humans=%d bots=%d", missing, humans, bots);
     LogMessage("Renown Invasion adds %d Defender Bots to RED", missing);
+}
+
+// A player picks a team while RED is full: a bot steps out first, so TF2 does
+// not turn them away. They go on to BLU as soon as they are in.
+public Action Listener_RenownInvasionJoin(int client, const char[] command, int argc)
+{
+    int red = view_as<int>(TFTeam_Red);
+    if (!g_RenownInvasion || client < 1 || !IsClientInGame(client) || IsFakeClient(client) || GetClientTeam(client) == red
+        || GetClientTeam(client) == view_as<int>(TFTeam_Blue) || GetTeamClientCount(red) < RENOWN_INVASION_RED_SEATS)
+    {
+        return Plugin_Continue;
+    }
+    if (KickRenownFillBots(red, 1, "A player takes this seat") > 0)
+    {
+        RenownTrace("invasion_make_room", "client=%d command=%s", client, command);
+    }
+    return Plugin_Continue;
 }
 
 // ---- Ready ------------------------------------------------------------------

@@ -313,6 +313,7 @@ void RunRenownTests()
     RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
     // Defined in squad_fill_tests.inc: bots in the empty seats.
     RunRenownTestSuite("squad fill", RenownTest_SquadFill);
+    RunRenownTestSuite("invasion fill", RenownTest_InvasionFill);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.

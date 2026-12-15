@@ -11,7 +11,8 @@
 // The mercs' team is RenownMercTeam(). In a Mission, Blitz, Elite Ops and
 // Attack on Teufort that is RED, and RED is filled here. In Invasion the
 // mercs are robots on BLU, which the mission's own robots fill, and RED is all
-// Defender Bots (invasion_teams.inc), so nothing is left to fill. Expeditions,
+// Defender Bots, which Invasion adds and takes out by its own rule
+// (invasion_teams.inc) with the bot helpers below. Expeditions,
 // Raid, Escort and Gauntlet size their robots to the mercs who are there
 // (CountRenownExpeditionMercs), so bots there would only make a run easier:
 // they get no fill.
@@ -98,9 +99,15 @@ int GetRenownSquadFillSize()
     return size > 0 ? size : 6;
 }
 
-// A bot in a merc's seat: any bot on the mercs' team but Renown's own
-// (the Courier and the objective Engineers), SourceTV and the test stand-in.
+// A bot in a merc's seat: a fill bot on the mercs' team.
 bool IsRenownSquadFillBot(int client)
+{
+    return IsRenownFillBotOnTeam(client, RenownMercTeam());
+}
+
+// A Defender Bot on this team: any bot but Renown's own (the Courier and the
+// objective Engineers), SourceTV and the test stand-in.
+bool IsRenownFillBotOnTeam(int client, int team)
 {
     if (client < 1 || client > MaxClients || !IsClientInGame(client) || !IsFakeClient(client) || IsClientSourceTV(client) || IsClientReplay(client) || g_DefenderBot[client])
     {
@@ -112,7 +119,7 @@ bool IsRenownSquadFillBot(int client)
         return false;
     }
 #endif
-    return GetClientTeam(client) == RenownMercTeam();
+    return GetClientTeam(client) == team;
 }
 
 bool IsRenownSquadFillMerc(int client)
@@ -140,12 +147,12 @@ bool AreRenownSquadFillMercsReady()
 }
 
 // The bot to step out first: a dead one, else the last one in.
-int FindRenownSquadFillBotToBump()
+int FindRenownFillBotToBump(int team)
 {
     int pick;
     for (int client = MaxClients; client >= 1; client--)
     {
-        if (!IsRenownSquadFillBot(client))
+        if (!IsRenownFillBotOnTeam(client, team))
         {
             continue;
         }
@@ -161,12 +168,12 @@ int FindRenownSquadFillBotToBump()
     return pick;
 }
 
-int KickRenownSquadFillBots(int count, const char[] reason)
+int KickRenownFillBots(int team, int count, const char[] reason)
 {
     int kicked;
     while (kicked < count)
     {
-        int bot = FindRenownSquadFillBotToBump();
+        int bot = FindRenownFillBotToBump(team);
         if (bot == 0)
         {
             break;
@@ -237,7 +244,7 @@ void TickRenownSquadFill()
     int extra = RenownSquadFillExtra(size, mercs, fill, waiting > 0);
     if (extra > 0)
     {
-        int kicked = KickRenownSquadFillBots(extra, mercs > 0 ? "A merc takes this seat" : "No merc left on the team");
+        int kicked = KickRenownFillBots(RenownMercTeam(), extra, mercs > 0 ? "A merc takes this seat" : "No merc left on the team");
         RenownTrace("squad_fill_kick", "kicked=%d mercs=%d fill=%d waiting=%d size=%d", kicked, mercs, fill, waiting, size);
         return;
     }
@@ -319,7 +326,7 @@ public Action Listener_RenownSquadFillJoin(int client, const char[] command, int
     {
         return Plugin_Continue;
     }
-    if (KickRenownSquadFillBots(1, "A merc takes this seat") > 0)
+    if (KickRenownFillBots(team, 1, "A merc takes this seat") > 0)
     {
         RenownTrace("squad_fill_make_room", "client=%d command=%s", client, command);
     }
