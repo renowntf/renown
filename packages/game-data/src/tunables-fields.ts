@@ -194,6 +194,9 @@ export interface TunableValues {
 		maxInvites: number;
 		maxMembers: number;
 		missionsMaxPlayers: number;
+		/** Queue cooldowns and offences (conduct.ts); off while the queue
+		 * is mended (#84). */
+		queuePenalties: boolean;
 		stockTeamSize: number;
 	};
 	plugin: {

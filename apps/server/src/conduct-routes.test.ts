@@ -1,4 +1,4 @@
-import { describe, expect, setSystemTime, test } from "bun:test";
+import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 
 import {
 	database,
@@ -20,6 +20,14 @@ import {
 // Example data only: the mercs and servers are made up.
 
 usePartyRoutes();
+
+// Admin's queue penalties are off by default while matchmaking is mended
+// (#84); these tests are about them, so they turn them on.
+beforeEach(() => {
+	database.seed("renown_game_config", [
+		{ _id: "current", tunables: { party: { queuePenalties: true } } },
+	]);
+});
 
 const NOW = Date.parse("2026-12-04T08:00:00.000Z");
 const MIN = 60_000;
@@ -360,5 +368,43 @@ describe("the cooldown ladder", () => {
 		expect((await status()).conduct?.line).toBe(
 			"You left 2 runs mid-way and left the queue after a match was found in the last 24 hours. The queue opens again in 15 min."
 		);
+	});
+});
+
+describe("penalties off (the admin default)", () => {
+	beforeEach(() => {
+		database.clear("renown_game_config");
+	});
+
+	test("a missed match and a left run count nothing", async () => {
+		setSystemTime(new Date(NOW));
+		await leaderMatched();
+		setSystemTime(new Date(NOW + AFTER_HOLD));
+		liveServer(2);
+		expect((await status()).conduct?.line ?? null).toBeNull();
+		const left = await reportLeave("run-1");
+		expect(await left.json()).toMatchObject({ counted: false });
+		expect(offences(leader.steamId)).toEqual([]);
+	});
+
+	test("old offences in a cooldown never close the queue", async () => {
+		setSystemTime(new Date(NOW));
+		database.seed("renown_leavers", [
+			{
+				_id: leader.steamId,
+				cooldownUntil: new Date(NOW + 10 * MIN),
+				leaves: [
+					{ at: new Date(NOW - MIN), key: "a", reason: "declined" },
+					{ at: new Date(NOW - MIN), key: "b", reason: "no_show" },
+				],
+				matchesMissed: 2,
+				runsLeft: 0,
+				updatedAt: new Date(NOW),
+			},
+		]);
+		liveServer();
+		signIn(leader);
+		expect((await status()).conduct?.line ?? null).toBeNull();
+		expect((await post("/queue")).response.status).toBe(200);
 	});
 });

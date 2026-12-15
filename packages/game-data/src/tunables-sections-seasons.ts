@@ -10,6 +10,7 @@ import {
 } from "./community-goals-rotation-config";
 import { COSMETIC_CATALOG } from "./cosmetics";
 import { BAR_EARNINGS, BAR_WAVES_PER_RUN } from "./cosmetics/bars";
+import { QUEUE_PENALTIES_DEFAULT } from "./conduct";
 import { EXPEDITION_LIMITS } from "./expeditions";
 import {
 	bool,
@@ -281,6 +282,11 @@ export const PARTY_SECTION: TunableSection = {
 			PLAYLIST_SIZES.eliteMin,
 			1,
 			10
+		),
+		bool(
+			"queuePenalties",
+			"Queue penalties: cooldowns for leaving runs and missing matches",
+			QUEUE_PENALTIES_DEFAULT
 		),
 	],
 	group: "parties",
