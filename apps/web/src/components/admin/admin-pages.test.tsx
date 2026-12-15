@@ -18,6 +18,8 @@ describe("The admin portal's pages", () => {
 		expect(pageAt("/admin/moderation/trace")?.id).toBe("trace");
 		expect(pageAt("/admin/season/pools")?.id).toBe("pools");
 		expect(pageAt("/admin/team")?.id).toBe("team");
+		expect(pageAt("/admin/servers")?.id).toBe("servers");
+		expect(pageAt("/admin/servers/staff")?.id).toBe("bans");
 		expect(pageAt("/")).toBeNull();
 		expect(pageAt("/administrator")).toBeNull();
 	});

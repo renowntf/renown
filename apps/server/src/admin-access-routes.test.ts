@@ -62,6 +62,32 @@ const ADMIN_ONLY_ROUTES: readonly AdminRoute[] = [
 		method: "POST",
 		path: `/api/renown/admin/team/${mod.id}/role`,
 	},
+	// Game server admins and bans (routes/staff.ts).
+	{ method: "GET", path: "/api/renown/admin/staff" },
+	{
+		body: {
+			flags: "z",
+			immunity: 100,
+			name: "Example",
+			role: "owner",
+			servers: ["*"],
+			steamId: ada.steamId,
+		},
+		method: "POST",
+		path: "/api/renown/admin/staff/admins",
+	},
+	{ method: "DELETE", path: `/api/renown/admin/staff/admins/${ada.steamId}` },
+	{
+		body: {
+			minutes: null,
+			reason: "Example",
+			servers: ["*"],
+			steamId: ada.steamId,
+		},
+		method: "POST",
+		path: "/api/renown/admin/staff/bans",
+	},
+	{ method: "DELETE", path: `/api/renown/admin/staff/bans/${ada.steamId}` },
 ];
 
 function call(route: AdminRoute): Promise<Response> {
@@ -151,6 +177,8 @@ describe("Admin portal: what a mod may do", () => {
 		]);
 		expect(database.documents("renown_staff_role_log")).toHaveLength(0);
 		expect(database.documents("renown_game_config")).toHaveLength(0);
+		expect(database.documents("renown_staff_admins")).toHaveLength(0);
+		expect(database.documents("renown_staff_bans")).toHaveLength(0);
 	});
 
 	test("a role in the body or a header does not make a merc staff", async () => {

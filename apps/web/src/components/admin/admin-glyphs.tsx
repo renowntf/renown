@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 export type AdminGlyphName =
+	| "bans"
 	| "birthdays"
 	| "chat"
 	| "enlist"
@@ -21,6 +22,14 @@ export type AdminGlyphName =
 	| "workshop";
 
 const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
+	// A no-entry sign: the game servers' admins and bans.
+	bans: (
+		<path
+			clipRule="evenodd"
+			d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zM5.5 10.5v3h13v-3z"
+			fillRule="evenodd"
+		/>
+	),
 	// A cake with three candles.
 	birthdays: (
 		<path d="M3 14h18v7H3zm2-4.5h14V13H5zM7.3 5h1.6v3.5H7.3zm3.9 0h1.6v3.5h-1.6zm3.9 0h1.6v3.5h-1.6zM8.1 1.5l1 1.6-1 1.2-1-1.2zm3.9 0 1 1.6-1 1.2-1-1.2zm3.9 0 1 1.6-1 1.2-1-1.2z" />

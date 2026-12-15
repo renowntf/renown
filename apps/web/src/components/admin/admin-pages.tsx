@@ -12,6 +12,7 @@ import { Glyph } from "@/components/portal/shared";
 import { AdminGlyph } from "./admin-glyphs";
 
 export type AdminPageId =
+	| "bans"
 	| "chat"
 	| "contracts"
 	| "notices"
@@ -149,6 +150,14 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 				id: "servers",
 				label: "Servers",
 				title: "Server cap and builds",
+			},
+			{
+				area: "servers",
+				href: "/admin/servers/staff",
+				icon: <AdminGlyph name="bans" />,
+				id: "bans",
+				label: "Bans",
+				title: "Server admins and bans",
 			},
 		],
 	},

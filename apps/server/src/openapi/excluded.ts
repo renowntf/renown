@@ -63,6 +63,21 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/admin/servers/:serverId/access",
 		reason: "admin",
 	},
+	{ method: "get", path: "/api/renown/admin/staff", reason: "admin" },
+	{ method: "post", path: "/api/renown/admin/staff/admins", reason: "admin" },
+	{
+		method: "delete",
+		path: "/api/renown/admin/staff/admins/:steamId",
+		reason: "admin",
+	},
+	{ method: "post", path: "/api/renown/admin/staff/bans", reason: "admin" },
+	{
+		method: "delete",
+		path: "/api/renown/admin/staff/bans/:steamId",
+		reason: "admin",
+	},
+	{ method: "get", path: "/api/game/staff", reason: "game-server" },
+	{ method: "post", path: "/api/game/staff/bans", reason: "game-server" },
 	{ method: "get", path: "/api/renown/admin/surges", reason: "admin" },
 	{
 		method: "post",

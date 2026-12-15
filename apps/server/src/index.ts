@@ -127,6 +127,7 @@ import {
 	ensureSiteRatingIndexes,
 	registerSiteRatingRoutes,
 } from "./routes/site-ratings";
+import { registerStaffRoutes } from "./routes/staff";
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTimerRoutes } from "./routes/timer";
@@ -142,8 +143,12 @@ import { aiRequestSchema } from "./schemas";
 import { ensureSeasonPassIndexes } from "./season-pass-store";
 import { ensureServiceBadgeIndexes } from "./service-store";
 import { BootstrapCache } from "./services/bootstrap-cache";
+import { Database } from "./services/database";
+import { GameServers } from "./services/game-servers";
 import { PostMatch } from "./services/post-match";
 import { ensureShowcaseIndexes } from "./showcase-store";
+import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
+import { ensureStaffIndexes } from "./staff-store";
 import { ensureReadIndexes } from "./store";
 import { ensureSurgeIndexes } from "./surge-store";
 import { ensureTimerIndexes } from "./timer-indexes";
@@ -275,6 +280,7 @@ registerEventRoutes(app);
 registerLiveCountRoutes(app);
 registerChatRoutes(app);
 registerChatModerationRoutes(app);
+registerStaffRoutes(app);
 registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);
@@ -380,6 +386,7 @@ const STARTUP_INDEXES = [
 	ensureRunPickIndexes,
 	ensureChatIndexes,
 	ensureChatModerationIndexes,
+	ensureStaffIndexes,
 	ensureDiscordIndexes,
 	ensureAccountLinkIndexes,
 	ensureBarIndexes,
@@ -421,6 +428,24 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	}
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
+	// Staff sync: owners and admins hear when a game server stops fetching
+	// its admins and bans (staff-alert.ts). A failed look changes nothing.
+	runtime.runFork(
+		Effect.forever(
+			Effect.gen(function* () {
+				const gameServers = yield* GameServers;
+				const database = yield* Database;
+				yield* database.run((db) =>
+					alertStaleStaffSync(db, gameServers.ids(), new Date())
+				);
+			}).pipe(
+				Effect.catchCause((cause) =>
+					Effect.logWarning("The staff sync check failed", cause)
+				),
+				Effect.andThen(Effect.sleep(STAFF_ALERT_EVERY))
+			)
+		)
+	);
 	const server = serve({
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),
