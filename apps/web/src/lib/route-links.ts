@@ -48,6 +48,21 @@ export const PRIVATE_ROUTES: Readonly<Record<string, string>> = {
 	"/success": "Where the checkout returns a buyer, with the order.",
 };
 
+/** Whole sections that are private, every page under them included, and
+ * why. Their own navigation links their pages. */
+export const PRIVATE_SECTIONS: Readonly<Record<string, string>> = {
+	"/admin": "Staff only; the admin portal's side nav links its pages.",
+};
+
+function isPrivate(path: string): boolean {
+	return (
+		path in PRIVATE_ROUTES ||
+		Object.keys(PRIVATE_SECTIONS).some((section) =>
+			path.startsWith(`${section}/`)
+		)
+	);
+}
+
 /** Pages reached through signing in (the Sign in button, the account menu),
  * not from the tabs or the system menu. They still need a link (rule 1). */
 export const SIGN_IN_ROUTES: Readonly<Record<string, string>> = {
@@ -119,7 +134,7 @@ export function publicPages(
 	routes: readonly AppRoute[] = appRoutes()
 ): AppRoute[] {
 	return routes.filter(
-		(route) => route.kind === "page" && !(route.path in PRIVATE_ROUTES)
+		(route) => route.kind === "page" && !isPrivate(route.path)
 	);
 }
 

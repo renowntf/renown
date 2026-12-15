@@ -57,6 +57,12 @@ describe("no lost pages", () => {
 		expect(dead).toEqual([]);
 	});
 
+	test("the admin portal is private, every page of it", () => {
+		const paths = publicPages(routes).map((route) => route.path);
+		expect(pagePaths.some((path) => path.startsWith("/admin/"))).toBe(true);
+		expect(paths.filter((path) => path.startsWith("/admin"))).toEqual([]);
+	});
+
 	test("every reason names a page that exists", () => {
 		const listed = [
 			...Object.keys(PRIVATE_ROUTES),
