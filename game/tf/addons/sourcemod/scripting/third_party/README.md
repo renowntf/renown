@@ -19,6 +19,7 @@ manifest.
 | GraviHands | `dependencies/tf2gravihands*.sp` | Optional DropWeapon companion, source only. | [TF2-GraviHands](https://github.com/DosMike/TF2-GraviHands) | MIT, `licenses/TF2-GraviHands.LICENSE` |
 | EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for random nav spots (bosses, the Extraction Teleporter). | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) | GPL-3.0 |
 | SourcePawn NavMesh | Fetched by `tools/compile-sourcemod.ps1` | Self-contained fallback nav cache when the Titan EntControl extension is unavailable; filters TF2 spawn-room and no-spawn nav attributes. | [sourcepawn-navmesh](https://github.com/KitRifty/sourcepawn-navmesh) | GPL-3.0, `licenses/SourcePawn-NavMesh.LICENSE` |
+| StAC (Steph's AntiCheat) | Release binary only (`tools/fetch-sourcemod-runtime.ps1`, v6.4.0 with its Connect, Conplex and SourceTV Manager extensions) | Server-side anticheat on every Renown server. Settings in `cfg/sourcemod/stac.cfg`; bots are never checked. | [StAC-tf2](https://github.com/sapphonie/StAC-tf2) | GPL-3.0 |
 | REST in Pawn | External include/runtime dependency | JSON HTTP transport for admin config, one-time MOTD tickets, activity heartbeats, and SQLite snapshot sync. | [sm-ripext](https://github.com/ErikMinekus/sm-ripext) | GPL-3.0 |
 | Jansson | External include/runtime dependency | Optional JSON primitives for companion SourceMod integrations. | [sm-jansson](https://github.com/rejchev/sm-jansson) | GPL-3.0 |
 
