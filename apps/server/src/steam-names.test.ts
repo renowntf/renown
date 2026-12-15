@@ -99,4 +99,16 @@ describe("Steam names on public rows", () => {
 		expect(named).toEqual([{ displayName: "Gray Mann" }]);
 		expect(steamCalls).toBe(0);
 	});
+
+	test("more mercs than one Steam call answers for are asked in batches", async () => {
+		const many = Array.from({ length: 150 }, (_, index) => ({
+			displayName: `Steam ${index}`,
+			steamId: `76561198000${String(100_000 + index)}`,
+		}));
+		const named = await Effect.runPromise(
+			withSteamNames([...many, { displayName: "Steam 009001", steamId: ada }])
+		);
+		expect(named.at(-1)?.displayName).toBe("Ada Lovelace");
+		expect(steamCalls).toBe(2);
+	});
 });

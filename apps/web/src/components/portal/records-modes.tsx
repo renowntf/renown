@@ -52,15 +52,15 @@ function RecordRow({
 		mySteamId !== null && row.squad.some((merc) => merc.steamId === mySteamId);
 	const byMap = MODE_RECORD_STAT_RULES[stat].per === "map";
 	return (
-		<div className={`rn-row mr-row ${mine ? "is-you" : ""}`}>
+		<div className={`rn-row mdr-row ${mine ? "is-you" : ""}`}>
 			<PlaceCoin place={place} />
 			<span className="rn-row__name">
 				{byMap ? (
-					<span className="mr-row__map">
+					<span className="mdr-row__map">
 						<MapLink mapId={row.map} />
 					</span>
 				) : null}
-				<span className="mr-row__squad">
+				<span className="mdr-row__squad">
 					{row.squad.map((merc, index) => (
 						<span key={merc.steamId}>
 							{index > 0 ? ", " : ""}
@@ -77,7 +77,7 @@ function RecordRow({
 					{timeAgo(row.at, now)}
 				</small>
 			</span>
-			<span className="rn-row__value mr-row__value">
+			<span className="rn-row__value mdr-row__value">
 				<b>{formatModeRecordValue(stat, row.value)}</b>
 			</span>
 		</div>
@@ -97,7 +97,7 @@ function RecordBoard({
 	return (
 		<section
 			aria-label={rule.label}
-			className="mr-board"
+			className="mdr-board"
 			data-testid={`mode-board-${board.stat}`}
 		>
 			<Rule note={rule.note}>{rule.label}</Rule>
@@ -156,12 +156,12 @@ export function RecordsModes({
 		});
 	return (
 		<div
-			className="mr"
+			className="mdr"
 			data-accent={playlist.accent}
 			data-testid="mode-records"
 		>
 			{modes.length > 1 ? (
-				<div aria-label="Mode" className="rn-picks mr-modes" role="tablist">
+				<div aria-label="Mode" className="rn-picks mdr-modes" role="tablist">
 					{modes.map((entry) => (
 						<RecordsTab
 							href={href({ mode: entry.playlistId })}
@@ -172,14 +172,14 @@ export function RecordsModes({
 					))}
 				</div>
 			) : null}
-			<header className="mr-head">
+			<header className="mdr-head">
 				<Coin glyph={mode.playlistId} />
 				<div>
 					<h2>{playlist.label} records</h2>
 					<p>{playlist.tagline}</p>
 				</div>
 				{spans.length > 1 ? (
-					<div aria-label="Span" className="rn-picks mr-spans" role="tablist">
+					<div aria-label="Span" className="rn-picks mdr-spans" role="tablist">
 						{spans.map((id) => (
 							<RecordsTab
 								href={href({ span: id })}
@@ -191,7 +191,7 @@ export function RecordsModes({
 					</div>
 				) : null}
 			</header>
-			<div className="mr-boards">
+			<div className="mdr-boards">
 				{mode.boards.map((board) => (
 					<RecordBoard
 						board={board}

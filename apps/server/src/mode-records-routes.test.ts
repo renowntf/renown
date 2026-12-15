@@ -1,5 +1,6 @@
 import {
 	afterAll,
+	afterEach,
 	beforeEach,
 	describe,
 	expect,
@@ -10,8 +11,10 @@ import { type ModeRecordsAnswer, parseModeRecords } from "@renown/game-data";
 
 import {
 	database,
+	realFetch,
 	request,
 	resetRouteInvariants,
+	testEnv,
 	useRenownRoutes,
 } from "./renown-routes-harness";
 
@@ -21,6 +24,7 @@ import {
 useRenownRoutes();
 
 const DAY = 24 * 60 * 60 * 1000;
+const keptKey = testEnv.STEAM_API_KEY;
 // Each test starts a few minutes after the last, past the 60 s keep.
 let clock = Date.UTC(2026, 11, 15, 12);
 
@@ -38,6 +42,10 @@ describe("GET /api/renown/mode-records", () => {
 		resetRouteInvariants();
 		clock += 5 * 60 * 1000;
 		setSystemTime(new Date(clock));
+	});
+	afterEach(() => {
+		globalThis.fetch = realFetch;
+		testEnv.STEAM_API_KEY = keptKey;
 	});
 	afterAll(() => setSystemTime());
 
@@ -112,5 +120,37 @@ describe("GET /api/renown/mode-records", () => {
 		expect(week.body.modes.map((mode) => mode.playlistId)).toEqual([
 			"expeditions",
 		]);
+	});
+
+	test("a merc shows by their Steam name, or the reported one when Steam fails", async () => {
+		const run = {
+			damage: 900,
+			displayName: "Steam 265731",
+			map: "mvm_decoy",
+			playlistId: "raid",
+			runId: "r2",
+			serverId: "fra-1",
+			steamId: "76561197960265731",
+			syncedAt: new Date(clock),
+		};
+		const nameOn = async (path: string) =>
+			(await read(path)).body.modes[0]?.boards[0]?.rows[0]?.squad[0]
+				?.displayName;
+		testEnv.STEAM_API_KEY = "0123456789abcdef0123456789abcdef";
+		database.seed("renown_run_sessions", [run]);
+		globalThis.fetch = (() =>
+			Promise.reject(new Error("Steam is down"))) as unknown as typeof fetch;
+		expect(await nameOn("/api/renown/mode-records?span=all")).toBe(
+			"Steam 265731"
+		);
+		globalThis.fetch = (() =>
+			Promise.resolve(
+				Response.json({
+					response: {
+						players: [{ personaname: "Cleo", steamid: run.steamId }],
+					},
+				})
+			)) as unknown as typeof fetch;
+		expect(await nameOn("/api/renown/mode-records?span=week")).toBe("Cleo");
 	});
 });

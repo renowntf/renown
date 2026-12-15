@@ -3,7 +3,11 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
 import { type AppEnv, orUnavailable, refuse, route } from "../http";
-import { ensureModeRecordsIndex, readModeRecords } from "../mode-records-store";
+import {
+	ensureModeRecordsIndex,
+	nameModeRecords,
+	readModeRecords,
+} from "../mode-records-store";
 import { TtlCache } from "../run-stats";
 import { Database } from "../services/database";
 
@@ -33,12 +37,13 @@ export function registerModeRecordsRoutes(app: Hono<AppEnv>): void {
 					return c.json(kept, 200, PUBLIC);
 				}
 				const database = yield* Database;
-				const answer = yield* database
+				const records = yield* database
 					.run(async (db) => {
 						await ensureModeRecordsIndex(db);
 						return readModeRecords(db, span, now);
 					})
 					.pipe(orUnavailable("Could not read the mode records"));
+				const answer = yield* nameModeRecords(records);
 				cache.set(span, answer, now);
 				return c.json(answer, 200, PUBLIC);
 			})
