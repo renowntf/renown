@@ -59,7 +59,7 @@ describe("The party's size follows its missions", () => {
 		await post("/create");
 		expect((await status()).capacity).toEqual({
 			scope: "any",
-			seats: 10,
+			seats: 32,
 			title: null,
 		});
 
