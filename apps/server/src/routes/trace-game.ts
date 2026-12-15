@@ -93,7 +93,7 @@ export function registerTraceGameRoutes(app: Hono<AppEnv>): void {
 						event: event.event,
 						kind: "game",
 						level: event.level ?? "info",
-						map: batch.map,
+						map: event.map ?? batch.map,
 						matchId: event.matchId ?? batch.matchId,
 						message: event.message ? scrubText(event.message, 1000) : undefined,
 						serverId: batch.serverId,

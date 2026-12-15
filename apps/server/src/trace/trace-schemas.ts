@@ -71,6 +71,9 @@ export const gameEventSchema = z.object({
 	data: z.record(z.string(), z.unknown()).optional(),
 	event: z.string().regex(/^[a-z_]{2,32}$/),
 	level: z.enum(["error", "info", "warn"]).optional(),
+	/** The map the event happened on: a batch sent at map end can already name
+	 * the next one. */
+	map: short(64).optional(),
 	matchId: z.string().regex(MATCH_ID).optional(),
 	message: short(1000).optional(),
 	steamId: steamIdSchema.optional(),

@@ -71,7 +71,12 @@ async function search(q: string) {
 	);
 	expect(answer.status).toBe(200);
 	return (await answer.json()) as {
-		events: { event?: string; kind: string; reportId?: string }[];
+		events: {
+			event?: string;
+			kind: string;
+			map?: string;
+			reportId?: string;
+		}[];
 	};
 }
 
@@ -170,7 +175,12 @@ describe("Tracing", () => {
 			"/api/renown/server-trace",
 			{
 				events: [
-					{ at: now, event: "match_start", matchId: MATCH },
+					{
+						at: now,
+						event: "match_start",
+						map: "mvm_decoy",
+						matchId: MATCH,
+					},
 					{ at: now, data: { xp: 40 }, event: "reward", steamId: STEAM },
 					{ at: now - 3 * 86_400, event: "wave_end" },
 				],
@@ -207,6 +217,11 @@ describe("Tracing", () => {
 		]);
 		const match = await search(MATCH);
 		expect(match.events.length).toBe(4);
+		const maps = Object.fromEntries(
+			match.events.map((event) => [event.event, event.map])
+		);
+		expect(maps.match_start).toBe("mvm_decoy");
+		expect(maps.game_report).toBe("mvm_coaltown");
 	});
 
 	test("game routes need the sync token and a known server", async () => {
