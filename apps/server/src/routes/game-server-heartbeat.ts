@@ -27,6 +27,36 @@ import { ONLINE_WINDOW_MS } from "../store";
 import { CLOCK_SKEW_MS } from "./game-server-shared";
 
 /**
+ * Whether a heartbeat is older than the report already stored. Reports are
+ * ordered by the time the game server took them, then by its counter. The
+ * counter starts again from zero when the plugin reloads (a restart, a
+ * switch of playlist), so a lower one with a later time is a fresh report,
+ * not a stale one: refusing it kept the server on its old mission for
+ * minutes, and the queue gave up on it (#90). An expired report is always
+ * replaced.
+ */
+export function isStaleHeartbeat(
+	existing: Readonly<Record<string, unknown>> | null,
+	heartbeat: { sequence: number; syncedAt: string },
+	now: number
+): boolean {
+	if (
+		!existing ||
+		typeof existing.sequence !== "number" ||
+		!(existing.syncedAt instanceof Date) ||
+		existing.syncedAt.getTime() < now - ONLINE_WINDOW_MS
+	) {
+		return false;
+	}
+	const sentAt = Date.parse(heartbeat.syncedAt);
+	const storedAt = existing.syncedAt.getTime();
+	if (sentAt !== storedAt) {
+		return sentAt < storedAt;
+	}
+	return heartbeat.sequence <= existing.sequence;
+}
+
+/**
  * The game server's heartbeat: where it runs, who is on it and what it
  * plays. The answer carries its access list and the live announcements.
  */
@@ -89,15 +119,7 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 							}
 						)
 					);
-					// A sequence may restart from zero only after the last report
-					// expired, which is what a restarted game server does.
-					if (
-						existing &&
-						typeof existing.sequence === "number" &&
-						heartbeat.sequence <= existing.sequence &&
-						existing.syncedAt instanceof Date &&
-						existing.syncedAt.getTime() >= now - ONLINE_WINDOW_MS
-					) {
+					if (isStaleHeartbeat(existing, heartbeat, now)) {
 						return yield* refuse(409, "Stale heartbeat");
 					}
 					yield* database.run((db) =>

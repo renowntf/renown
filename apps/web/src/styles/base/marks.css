@@ -20,6 +20,59 @@
 	fill: currentColor;
 }
 
+/* A playlist's coin wears its playlist's colour (owner, 15 Dec 2026): the
+ * same one its rows carry on the Modifiers sheet (mission-picker.css). The
+ * face is that colour, the ring its dark shade, the glyph darker still.
+ * Setting the three tokens on the coin itself means every screen's own coin
+ * rule (map pins, map title, sheet heads) follows without a change. */
+.rn-coin[data-accent="red"] {
+	--rn-coin: #c4433e;
+	--rn-coin-ring: var(--rn-red-dark);
+	--rn-coin-glyph: #43100f;
+}
+
+.rn-coin[data-accent="blue"] {
+	--rn-coin: var(--rn-blu);
+	--rn-coin-ring: var(--rn-blu-dark);
+	--rn-coin-glyph: #172b3a;
+}
+
+.rn-coin[data-accent="gold"] {
+	--rn-coin: var(--rn-gold);
+	--rn-coin-ring: var(--rn-gold-dark);
+	--rn-coin-glyph: #573808;
+}
+
+.rn-coin[data-accent="green"] {
+	--rn-coin: var(--rn-green);
+	--rn-coin-ring: var(--rn-green-dark);
+	--rn-coin-glyph: #24360b;
+}
+
+.rn-coin[data-accent="orange"] {
+	--rn-coin: var(--rn-raid);
+	--rn-coin-ring: var(--rn-raid-dark);
+	--rn-coin-glyph: #4a1c08;
+}
+
+.rn-coin[data-accent="purple"] {
+	--rn-coin: #9259b8;
+	--rn-coin-ring: var(--rn-escort-dark);
+	--rn-coin-glyph: #2a0f3c;
+}
+
+.rn-coin[data-accent="cyan"] {
+	--rn-coin: var(--rn-invasion);
+	--rn-coin-ring: var(--rn-invasion-dark);
+	--rn-coin-glyph: #0a3b42;
+}
+
+.rn-coin[data-accent="haunted"] {
+	--rn-coin: #2cc08a;
+	--rn-coin-ring: var(--rn-gauntlet-dark);
+	--rn-coin-glyph: #093b28;
+}
+
 /* Australium stamp: the only place a bonus is announced. */
 .rn-seal {
 	position: absolute;

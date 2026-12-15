@@ -22,6 +22,33 @@ export function heartbeatPlaylistId(
 }
 
 /**
+ * The playlist a live server plays for the queue, or null for a server on
+ * Attack on Teufort. An AOT server with no playlist says mode "rift" like a
+ * Missions server, so its AOT type, its mode or a map that is not MvM tells
+ * it apart: the queue never takes it for a Missions server (#90).
+ */
+export function queuePlaylistId(
+	heartbeat: Pick<StoredServerHeartbeat, "mode" | "playlistId"> & {
+		map?: unknown;
+		serverType?: unknown;
+	}
+): PlaylistId | null {
+	if (isPlaylistId(heartbeat.playlistId)) {
+		return heartbeat.playlistId;
+	}
+	const map = heartbeat.map;
+	const offMvm =
+		typeof map === "string" &&
+		map !== "" &&
+		map !== "unknown" &&
+		!map.startsWith("mvm_");
+	if (heartbeat.serverType === "aot" || heartbeat.mode === "aot" || offMvm) {
+		return null;
+	}
+	return heartbeatPlaylistId(heartbeat);
+}
+
+/**
  * The crew hold of a heartbeat as it is stored: who the server holds slots
  * for and until when. A hold that already ended, or names nobody, is none.
  */
@@ -84,7 +111,10 @@ export function crewRejoin(
 		) {
 			continue;
 		}
-		const playlistId = heartbeatPlaylistId(heartbeat);
+		const playlistId = queuePlaylistId(heartbeat);
+		if (!playlistId) {
+			continue;
+		}
 		return {
 			connectAddress: heartbeat.connectAddress,
 			entryId: serverEntry(heartbeat, entriesOf(playlistId))?.id ?? null,

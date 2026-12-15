@@ -2,7 +2,7 @@
 
 // The Expeditions card's live servers. An Expedition is a public server like
 // any TF2 server: join any time, leave any time. Each line is one server:
-// the map, its threat, mercs on it out of its cap, your ping and Join now.
+// the map, mercs on it out of its cap, your ping and Join now.
 //
 // Join now on a line opens TF2 on that server at once. A party leader with
 // mercs in the party joins through the queue instead: the API seats the
@@ -17,7 +17,6 @@ import {
 	type ExpeditionServerView,
 	expeditionServerViews,
 	findMapById,
-	threatLabel,
 	watchMatchPath,
 } from "@renown/game-data";
 import type { Route } from "next";
@@ -55,11 +54,7 @@ function ServerLine({
 				<b>
 					<MapLink fallback={map} mapId={server.mapId} />
 				</b>
-				<span className="xs-threat">
-					{server.threat === null
-						? "Threat rising"
-						: threatLabel(server.threat)}
-				</span>
+				<span className="xs-threat">Endless survival</span>
 			</div>
 			<div className="xs-facts">
 				<span>

@@ -3,11 +3,11 @@ import { Effect } from "effect";
 
 import {
 	hasHeldSlot,
-	heartbeatPlaylistId,
 	MATCH_HOLD_MS,
 	type PlaylistPlan,
 	PREPARE_MS,
 	type QueueSnapshot,
+	queuePlaylistId,
 	type StoredServerOrder,
 	serverEntry,
 } from "../matchmaking";
@@ -41,7 +41,7 @@ export const settleOrders = (
 					: undefined;
 				if (
 					heartbeat &&
-					heartbeatPlaylistId(heartbeat) === order.playlistId &&
+					queuePlaylistId(heartbeat) === order.playlistId &&
 					current?.id === order.entryId &&
 					heartbeat.syncedAt.getTime() >= order.createdAt.getTime()
 				) {
@@ -177,6 +177,26 @@ export const writeSeats = (
 			}
 			ordered.add(seat.serverId);
 			const wanted = seat.order;
+			// A player alone gets a key too, so that leaving the queue can
+			// call the order off.
+			const owner = partyId ?? soloKey(steamId);
+			// The server is already loading this mission: the order keeps its
+			// time, so the server does not start the load over (#90).
+			const kept = yield* orders((collection) =>
+				collection.updateOne(
+					{ _id: seat.serverId, entryId, fulfilledAt: null, playlistId },
+					{
+						$set: {
+							expiresAt: new Date(now + ORDER_TTL_MS),
+							partyId: owner,
+							wanted,
+						},
+					}
+				)
+			);
+			if (kept.matchedCount > 0) {
+				continue;
+			}
 			yield* orders((collection) =>
 				collection.updateOne(
 					{ _id: seat.serverId },
@@ -186,9 +206,7 @@ export const writeSeats = (
 							entryId,
 							expiresAt: new Date(now + ORDER_TTL_MS),
 							fulfilledAt: null,
-							// A player alone gets a key too, so that leaving the
-							// queue can call the order off.
-							partyId: partyId ?? soloKey(steamId),
+							partyId: owner,
 							playlistId,
 							wanted,
 						},

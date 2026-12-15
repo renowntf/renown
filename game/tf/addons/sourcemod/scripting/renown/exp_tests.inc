@@ -57,26 +57,22 @@ bool RenownExpNear(float value, float expected)
 
 public void RenownTest_ExpeditionRules()
 {
-    AssertEq("ceiling, no mercs: the base", RenownThreatCeiling(0, 6, 2), 6);
-    AssertEq("ceiling, 1 merc: 8", RenownThreatCeiling(1, 6, 2), 8);
-    AssertEq("ceiling, 30 mercs: 66", RenownThreatCeiling(30, 6, 2), 66);
-    AssertEq("ceiling is never under 1", RenownThreatCeiling(0, 0, 0), 1);
-    AssertEq("a clear raises threat by 1", RenownThreatAfterClear(4, 8), 5);
-    AssertEq("a clear never passes the ceiling", RenownThreatAfterClear(8, 8), 8);
-    AssertEq("over the ceiling after mercs left: a clear brings it to the ceiling", RenownThreatAfterClear(20, 8), 8);
-    AssertEq("wave start: over the ceiling falls to it", RenownThreatAtWaveStart(20, 12), 12);
-    AssertEq("wave start: under the ceiling stays", RenownThreatAtWaveStart(5, 12), 5);
-    AssertEq("robots at once: no mercs, the base", RenownRobotsAtOnce(0, 1, 8, 24, 4, 100, 30), 8);
-    AssertEq("robots at once: 10 mercs, 8 + 10", RenownRobotsAtOnce(10, 1, 8, 24, 4, 100, 30), 18);
-    AssertEq("robots at once: 30 mercs, the cap", RenownRobotsAtOnce(30, 1, 8, 24, 4, 100, 30), 24);
-    AssertEq("robots at once: threat 9 adds 2", RenownRobotsAtOnce(4, 9, 8, 24, 4, 100, 30), 14);
-    AssertEq("robots at once: threat bonus off", RenownRobotsAtOnce(4, 9, 8, 24, 0, 100, 30), 12);
+    AssertEq("robots at once: no mercs, the base", RenownRobotsAtOnce(0, 1, 8, 1, 24, 4, 100, 30), 8);
+    AssertEq("robots at once: 10 mercs, 8 + 10", RenownRobotsAtOnce(10, 1, 8, 1, 24, 4, 100, 30), 18);
+    AssertEq("robots at once: 30 mercs, the cap", RenownRobotsAtOnce(30, 1, 8, 1, 24, 4, 100, 30), 24);
+    AssertEq("robots at once: threat 9 adds 2", RenownRobotsAtOnce(4, 9, 8, 1, 24, 4, 100, 30), 14);
+    AssertEq("robots at once: threat bonus off", RenownRobotsAtOnce(4, 9, 8, 1, 24, 0, 100, 30), 12);
+    AssertEq("robots at once: solo merc, 5 + 3", RenownRobotsAtOnce(1, 1, 5, 3, 24, 4, 64, 10), 8);
+    AssertEq("robots at once: 3 mercs, 5 + 9", RenownRobotsAtOnce(3, 1, 5, 3, 24, 4, 64, 10), 14);
+    AssertEq("robots at once: 6 mercs, 5 + 18", RenownRobotsAtOnce(6, 1, 5, 3, 24, 4, 64, 10), 23);
+    AssertEq("robots at once: 7 mercs, the cap 24", RenownRobotsAtOnce(7, 1, 5, 3, 24, 4, 64, 10), 24);
+    AssertEq("robots at once: per merc 0, the base only", RenownRobotsAtOnce(6, 1, 5, 0, 24, 4, 64, 10), 5);
     AssertEq("merc cap: 32 slots keep the robot base and 2 spare: 22", RenownExpeditionMercCap(30, 8, 32), 22);
     AssertEq("merc cap: 64 slots take all 30", RenownExpeditionMercCap(30, 8, 64), 30);
     AssertEq("merc cap: never under 1", RenownExpeditionMercCap(30, 8, 8), 1);
-    AssertEq("robots at once: 32 slots, 22 merc slots, 2 spare: the base 8", RenownRobotsAtOnce(5, 1, 8, 24, 4, 32, 30), 8);
-    AssertEq("robots at once: 64 slots keep 30 + 2 free: 24 fits", RenownRobotsAtOnce(30, 1, 8, 24, 4, 64, 30), 24);
-    AssertEq("robots at once: 50 slots: 18 at most", RenownRobotsAtOnce(30, 1, 8, 24, 4, 50, 30), 18);
+    AssertEq("robots at once: 32 slots, 22 merc slots, 2 spare: the base 8", RenownRobotsAtOnce(5, 1, 8, 1, 24, 4, 32, 30), 8);
+    AssertEq("robots at once: 64 slots keep 30 + 2 free: 24 fits", RenownRobotsAtOnce(30, 1, 8, 1, 24, 4, 64, 30), 24);
+    AssertEq("robots at once: 50 slots: 18 at most", RenownRobotsAtOnce(30, 1, 8, 1, 24, 4, 50, 30), 18);
     AssertTrue("Big Squad health: 6 mercs, stock", RenownExpNear(RenownSquadHealthFactor(6), 1.0));
     AssertTrue("Big Squad health: 10 mercs, +48%", RenownExpNear(RenownSquadHealthFactor(10), 1.48));
     AssertTrue("threat health: threat 1, stock", RenownExpNear(RenownThreatHealthFactor(1, 0.05), 1.0));
@@ -107,13 +103,17 @@ public void RenownTest_ExpeditionRules()
     AssertStrEq("session run id: map and start", runId, "mvm_bigrock-s1764547200");
 }
 
-// Threat on a live server: the ceiling follows the mercs present, it falls at
-// the next wave when mercs leave, and an empty server is back at 1.
+// Threat on a live server: no Expedition outside a Gauntlet has threat
+// levels (#118). A Raid's cleared or started wave keeps it at 1, as endless
+// survival does, and robots at once follow only the mercs present.
 public void RenownTest_ExpeditionThreat()
 {
     RenownMode savedMode = g_Mode;
     int savedThreat = g_RenownThreat;
+    char savedObjective[16];
+    GetConVarString(g_CvarObjective, savedObjective, sizeof(savedObjective));
     g_Mode = Mode_Expedition;
+    SetConVarString(g_CvarObjective, "raid");
     // No mercs on the server yet: threat goes back to 1.
     g_RenownThreat = 7;
     OnRenownThreatMercsChanged();
@@ -121,7 +121,6 @@ public void RenownTest_ExpeditionThreat()
     int first = CreateRenownExpTestMerc("T1");
     int second = CreateRenownExpTestMerc("T2");
     int mercs = CountRenownExpeditionMercs();
-    int ceilingTwo = GetRenownThreatCeilingNow();
     g_RenownThreat = 3;
     OnRenownThreatWaveCleared(40);
     int afterClear = g_RenownThreat;
@@ -129,24 +128,37 @@ public void RenownTest_ExpeditionThreat()
     float cashSet = cash != null ? cash.FloatValue : -1.0;
     g_RenownThreat = 30;
     OnRenownThreatWaveStarted();
-    int fellToCeiling = g_RenownThreat;
+    int raidStart = g_RenownThreat;
     ConVar invaders = FindConVar("tf_mvm_max_invaders");
     int invadersSet = invaders != null ? invaders.IntValue : -1;
+    // Endless survival: threat stays at 1, the next batch comes a second later.
+    SetConVarString(g_CvarObjective, "none");
+    g_RenownThreat = 3;
+    OnRenownThreatWaveCleared(40);
+    int endlessThreat = g_RenownThreat;
+    ConVar wait = FindConVar("tf_mvm_endless_wait_time");
+    float waitSet = wait != null ? wait.FloatValue : -1.0;
+    OnRenownThreatWaveStarted();
+    int endlessStart = g_RenownThreat;
+    SetConVarString(g_CvarObjective, "raid");
     KickRenownExpTestMerc(second);
-    int ceilingOne = RenownThreatCeiling(1, g_CvarExpThreatBase.IntValue, g_CvarExpThreatPerMerc.IntValue);
     KickRenownExpTestMerc(first);
     RestoreRenownThreatCvars();
+    float waitBack = wait != null ? wait.FloatValue : -1.0;
+    SetConVarString(g_CvarObjective, savedObjective);
     g_Mode = savedMode;
     g_RenownThreat = savedThreat;
 
     AssertEq("two stand-in mercs on RED", mercs, 2);
-    AssertEq("ceiling with 2 mercs: 6 + 2 x 2", ceilingTwo, 10);
-    AssertEq("a cleared wave raises threat", afterClear, 4);
-    AssertTrue("TF2's endless bot cash follows threat 4 at wave 40", RenownExpNear(cashSet, 120.0 * 3.0 / 40.0));
-    AssertEq("wave start over the ceiling: falls to 10", fellToCeiling, 10);
-    AssertEq("robots at once set on TF2: 8 + 2 mercs + (10 - 1) / 4", invadersSet, ComputeRenownRobotsAtOnceFor(2, 10));
-    AssertEq("ceiling with 1 merc: 8", ceilingOne, 8);
+    AssertEq("a Raid's cleared wave keeps threat at 1", afterClear, 1);
+    AssertTrue("a Raid adds no endless bot cash on top of TF2's", RenownExpNear(cashSet, 0.0));
+    AssertEq("a Raid's new wave keeps threat at 1", raidStart, 1);
+    AssertEq("robots at once set on TF2: 5 + 3 x 2 mercs", invadersSet, ComputeRenownRobotsAtOnceFor(2, 1));
     AssertEq("an empty server is back at threat 1", emptyThreat, 1);
+    AssertEq("endless survival: a cleared batch keeps threat at 1", endlessThreat, 1);
+    AssertEq("endless survival: a new batch keeps threat at 1", endlessStart, 1);
+    AssertTrue("endless survival: the next batch a second later", RenownExpNear(waitSet, 1.0));
+    AssertTrue("TF2's gap between batches comes back", RenownExpNear(waitBack, 5.0));
 }
 
 // Turning sv_cheats off resets TF2's endless switch; an Expedition turns it
@@ -185,7 +197,7 @@ public void RenownTest_ExpeditionEndlessStaysOn()
 
 int ComputeRenownRobotsAtOnceFor(int mercs, int threat)
 {
-    return RenownRobotsAtOnce(mercs, threat, g_CvarExpRobotBase.IntValue, g_CvarExpRobotCap.IntValue, g_CvarExpThreatRobotEvery.IntValue, MaxClients, g_CvarExpMaxMercs.IntValue);
+    return RenownRobotsAtOnce(mercs, threat, g_CvarExpRobotBase.IntValue, g_CvarExpRobotsPerMerc.IntValue, g_CvarExpRobotCap.IntValue, g_CvarExpThreatRobotEvery.IntValue, MaxClients, g_CvarExpMaxMercs.IntValue);
 }
 
 #include "renown/exp_tests_sessions.inc"

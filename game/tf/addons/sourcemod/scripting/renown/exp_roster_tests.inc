@@ -53,6 +53,10 @@ public void RenownTest_ExpRoster()
     AssertEq("roster: spy spot named before its objective", g_RenownRosterSpotCount[RENOWN_ROSTER_SPY], 1);
     AssertEq("roster: settings kept", g_RenownRosterSettingCount, 2);
     AssertStrEq("roster: cash without its comment", g_RenownRosterSettings[0], "StartingCurrency \"900\"");
+    AssertEq("roster: the stock cash read back", ReadRenownRosterStartingCurrency(g_RenownRosterSettings[0]), 900);
+    AssertEq("roster: another setting is no cash", ReadRenownRosterStartingCurrency(g_RenownRosterSettings[1]), -1);
+    AssertEq("roster: endless survival starts with 2000", RenownRosterStartingCurrency(900), 2000);
+    AssertEq("roster: a richer stock mission keeps its cash", RenownRosterStartingCurrency(5000), 5000);
     AssertStrEq("roster: the first wave's relay", g_RenownRosterOutputs[0], " \"Target\" \"wave_start_relay\" \"Action\" \"Trigger\"");
     AssertStrEq("roster: no done relay", g_RenownRosterOutputs[1], "");
 
@@ -242,7 +246,8 @@ public Action Timer_RenownRosterLive(Handle timer)
     }
     NoteRenownRosterLive("TF2 loaded the roster", StrEqual(loaded, name, false));
     int batches = objective != -1 ? GetEntProp(objective, Prop_Send, "m_nMannVsMachineMaxWaveCount") : -1;
-    int robots = objective != -1 ? GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount") : -1;
+    // While an Expedition holds TF2's bar full, its total reads from Renown.
+    int robots = objective != -1 ? ReadRenownWaveEnemyCount() : -1;
     ConVar endless = FindConVar("tf_mvm_endless_force_on");
     bool looped = endless != null && endless.BoolValue;
     PrintToServer("%s roster live: %s has %d batches, %d robots in the first (endless %d)", RENOWN_TEST_TAG, loaded, batches, robots, looped ? 1 : 0);

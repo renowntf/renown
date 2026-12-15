@@ -38,7 +38,7 @@
 //   gauntlet_effects.inc   what a perk does: attributes, health, speed
 //   gauntlet_combat.inc    damage, kills, Second Wind, Phoenix
 //   gauntlet_rewards.inc   XP at the end, stats, contracts, stars
-//   gauntlet_hud.inc       "Gauntlet · Wave 7 · Spare Parts 2 · Threat 9"
+//   gauntlet_hud.inc       "Gauntlet · Wave 7 · Spare Parts 2"
 
 // Perks offered to each merc after a cleared wave.
 #define RENOWN_GAUNTLET_OFFERS 3

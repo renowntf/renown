@@ -21,8 +21,11 @@ import {
  * saved before still carries them.
  * - seasons.passLevels: the pass is as long as the season config's
  *   passLevels (`passLevelsOf`), set on the Season card.
+ * - party.expeditionsThreatBase, party.expeditionsThreatPerMerc: Expeditions
+ *   have no threat ceiling any more (#118).
  */
 const RETIRED_TUNABLES: Readonly<Record<string, readonly string[]>> = {
+	party: ["expeditionsThreatBase", "expeditionsThreatPerMerc"],
 	seasons: ["passLevels"],
 };
 
@@ -58,7 +61,7 @@ export function withoutRetiredTunables<T>(input: T): T {
  */
 export function tunablesProblem(input: unknown): string | undefined {
 	if (input === undefined) {
-		return undefined;
+		return;
 	}
 	if (!isRecord(input)) {
 		return "Tunables must be an object of sections";
@@ -90,7 +93,6 @@ export function tunablesProblem(input: unknown): string | undefined {
 			return problem;
 		}
 	}
-	return undefined;
 }
 
 function mergeTunables(overrides: TunableOverrides): TunableValues {

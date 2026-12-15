@@ -86,9 +86,17 @@ void BeginRenownSession(int client)
         strcopy(g_ExpSessionRunId[client], sizeof(g_ExpSessionRunId[]), g_RunId);
     }
     RenownTrace("session_start", "client=%d run=%s threat=%d", client, g_ExpSessionRunId[client], g_RenownThreat);
-    if (!IsRenownGauntletRun())
+    if (IsRenownEndlessRun())
     {
-        RenownChat(client, "Session started at {value}Threat %d{reset}", g_RenownThreat);
+        RenownChat(client, "Session started: survive as long as you can");
+    }
+    else if (IsRenownOneWaveRun())
+    {
+        RenownChat(client, "Session started: win the mission before the clock runs out");
+    }
+    else if (!IsRenownGauntletRun())
+    {
+        RenownChat(client, "Session started: every wave you clear counts");
     }
 }
 
@@ -155,7 +163,7 @@ void CheckpointRenownSession(int client)
         {
             char played[16];
             FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
-            RenownChat(client, "Session: {value}%s{reset} in, stars {value}%d{reset}", played, stars);
+            RenownChat(client, "Survived {value}%s{reset}: a duck for you", played);
         }
         else
         {
@@ -215,7 +223,7 @@ void EndRenownSession(int client, const char[] why)
     {
         char played[16];
         FormatRenownOneWaveTime(seconds, played, sizeof(played));
-        RenownChat(client, "Session over: {value}%s{reset} in, stars {value}%d{reset}", played, GetRenownSessionStars(client));
+        RenownChat(client, "Session over: you survived {value}%s{reset}", played);
     }
     else
     {

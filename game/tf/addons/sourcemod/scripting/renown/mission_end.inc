@@ -5,21 +5,22 @@
 
 // One mission that ends (titantf/titan#611, renowntf/renown#85).
 //
-// An Expedition, a Raid and an Escort are one wave (one_wave.inc) and one
-// mission. Each has one way to win and ends for good when it is won or lost:
+// A Raid and an Escort are one wave (one_wave.inc) and one mission. Each has
+// one way to win and ends for good when it is won or lost:
 //
 //   Raid      every point captured in time; the clock running out loses it
 //   Escort    the Civilian through every drop point in time; the clock loses
-//   Expedition  hold out for renown_expedition_seconds from the first robots
 //
-// A wipe under No Respawns loses any of them (playlist_no_respawn.inc), and
-// a wave the robots take loses a Raid or an Escort; a plain Expedition plays
-// a lost batch again, its clock still running. A loss is closed the way a
-// Gauntlet out of Spare Parts is (events.inc). The run is closed (won or lost), TF2 shows the round's winner, every merc gets
-// the end screen (end_screen.inc), and the playlist moves on to the next
-// mission (playlist_rotation.inc). Until the map changes the server holds:
-// no ready starts another wave and nothing opens a new run, so the same
-// mission never starts again on its own. A Gauntlet keeps its own waves and
+// A wave the robots take loses either, and so does a wipe under No Respawns
+// (playlist_no_respawn.inc). A loss is closed the way a Gauntlet out of
+// Spare Parts is (events.inc). The run is closed (won or lost), TF2 shows
+// the round's winner, every merc gets the end screen (end_screen.inc), and
+// the playlist moves on to the next mission (playlist_rotation.inc). Until
+// the map changes the server holds: no ready starts another wave and nothing
+// opens a new run, so the same mission never starts again on its own.
+//
+// A plain Expedition is endless survival (#88): it has no clock and no end,
+// and a lost batch plays again (exp.inc). A Gauntlet keeps its own waves and
 // Spare Parts (gauntlet.inc); a Mission plays to its last wave as before.
 //
 // With no playlist, or no next map it can load, the hold ends with a change
@@ -32,23 +33,16 @@
 // itself.
 #define RENOWN_MISSION_LOSS_WAIT 5.0
 
-ConVar g_CvarExpeditionSeconds;
 // The run of this map ended for good; cleared by a new run or a new map.
 bool g_RenownMissionOver;
 // The robots won this run's one wave: TF2's lost wave closes it (events.inc).
 bool g_RenownMissionLost;
 float g_RenownMissionOverAt;
 int g_RenownMissionOverSerial;
-// The Expedition's own clock: started with the run's first robots.
-bool g_ExpMissionClockStarted;
-float g_ExpMissionEndsAt;
-bool g_ExpMissionWarnedMinute;
-bool g_ExpMissionWarnedTen;
 
 // From CreateRenownObjectiveConVars (run_objective.inc).
 void CreateRenownMissionEndConVars()
 {
-    g_CvarExpeditionSeconds = CreateConVar("renown_expedition_seconds", "1200", "Expeditions: seconds from the first robots until the mission ends and the mercs still in it win. 0 keeps it endless", FCVAR_NOTIFY, true, 0.0, true, 7200.0);
     AddCommandListener(Listener_RenownMissionOverReady, "tournament_player_readystate");
 }
 
@@ -58,7 +52,6 @@ void RenownMissionEndMapStart()
     g_RenownMissionOver = false;
     g_RenownMissionLost = false;
     g_RenownMissionOverSerial++;
-    ResetRenownExpeditionMissionClock();
 }
 
 // From OnRenownExpeditionRunStarted: a run started by hand (an admin, a mode
@@ -68,7 +61,6 @@ void OnRenownMissionEndRunStarted()
     g_RenownMissionOver = false;
     g_RenownMissionLost = false;
     g_RenownMissionOverSerial++;
-    ResetRenownExpeditionMissionClock();
 }
 
 bool IsRenownMissionOver()
@@ -76,10 +68,11 @@ bool IsRenownMissionOver()
     return g_RenownMissionOver;
 }
 
-// The pure rule: the run that ends for good is the one-wave run.
+// The pure rule: the run that ends for good is a Raid or an Escort. A plain
+// Expedition is endless survival (#88).
 bool RenownRunEndsMission(bool expedition, RenownObjective objective)
 {
-    return RenownIsOneWaveRun(expedition, objective);
+    return RenownIsOneWaveRun(expedition, objective) && !RenownIsEndlessRun(expedition, objective);
 }
 
 bool IsRenownOneMissionRun()
@@ -95,7 +88,7 @@ bool IsRenownRunLost()
 }
 
 // The pure rule: a lost wave ends a Raid or an Escort; a plain Expedition
-// plays the batch again.
+// (never a mission that ends) plays the batch again.
 bool RenownLostWaveEndsMission(bool oneMission, RenownObjective objective)
 {
     return oneMission && objective != RenownObjective_None;
@@ -167,7 +160,6 @@ void HoldRenownMissionOver(const char[] reason)
     g_RenownMissionOver = true;
     g_RenownMissionOverAt = GetEngineTime();
     g_RenownMissionOverSerial++;
-    ResetRenownExpeditionMissionClock();
     RenownTrace("mission_over", "%s", reason);
     LogMessage("Renown mission over on %s: %s. No new wave until the next map.", g_CurrentMap, reason);
     CreateTimer(RENOWN_MISSION_END_CHECK, Timer_RenownMissionOverFallback, g_RenownMissionOverSerial, TIMER_FLAG_NO_MAPCHANGE | TIMER_REPEAT);
@@ -228,118 +220,14 @@ public Action Timer_RenownMissionOverFallback(Handle timer, any serial)
     return Plugin_Stop;
 }
 
-// ---- The Expedition's clock ------------------------------------------------
-
-void ResetRenownExpeditionMissionClock()
-{
-    g_ExpMissionClockStarted = false;
-    g_ExpMissionEndsAt = 0.0;
-    g_ExpMissionWarnedMinute = false;
-    g_ExpMissionWarnedTen = false;
-}
-
-// The pure rule: a plain Expedition (no Raid or Escort clock of its own),
-// unless an operator set it endless.
-bool RenownExpeditionClockOn(bool oneMission, RenownObjective objective, int seconds)
-{
-    return oneMission && objective == RenownObjective_None && seconds > 0;
-}
-
-int GetRenownExpeditionMissionSecondsLeft()
-{
-    if (!g_ExpMissionClockStarted)
-    {
-        return 0;
-    }
-    float left = g_ExpMissionEndsAt - GetGameTime();
-    return left > 0.0 ? RoundToCeil(left) : 0;
-}
-
-// The rules tick (exp_hud.inc). The clock starts with the run's first
-// robots; an empty server starts it again for the next merc.
-void TickRenownExpeditionMission()
-{
-    int seconds = g_CvarExpeditionSeconds != null ? g_CvarExpeditionSeconds.IntValue : 0;
-    if (!g_RunActive || g_RenownMissionOver || !RenownExpeditionClockOn(IsRenownOneMissionRun(), GetRenownRunObjective(), seconds))
-    {
-        return;
-    }
-    if (CountRenownExpeditionMercs() == 0)
-    {
-        if (g_ExpMissionClockStarted)
-        {
-            RenownTrace("expedition_clock_reset", "empty");
-            ResetRenownExpeditionMissionClock();
-        }
-        return;
-    }
-    if (!g_ExpMissionClockStarted)
-    {
-        if (!g_LiveWaveRunning)
-        {
-            return;
-        }
-        g_ExpMissionClockStarted = true;
-        g_ExpMissionEndsAt = GetGameTime() + float(seconds);
-        g_ExpMissionWarnedMinute = seconds <= 60;
-        g_ExpMissionWarnedTen = seconds <= 10;
-        RenownTrace("expedition_clock_start", "seconds=%d", seconds);
-        RenownChatAll("Hold out {value}%d:%02d{reset}, then every haul is banked", seconds / 60, seconds % 60);
-    }
-    int left = GetRenownExpeditionMissionSecondsLeft();
-    if (!g_ExpMissionWarnedMinute && left <= 60)
-    {
-        g_ExpMissionWarnedMinute = true;
-        EmitSoundToAll(RENOWN_OBJECTIVE_SOUND_MINUTE);
-        RenownChatAll("{value}One minute left{reset} in the Expedition");
-    }
-    if (!g_ExpMissionWarnedTen && left <= 10)
-    {
-        g_ExpMissionWarnedTen = true;
-        EmitSoundToAll(RENOWN_OBJECTIVE_SOUND_TEN);
-        RenownChatAll("{value}Ten seconds left{reset} in the Expedition");
-    }
-    if (left <= 0)
-    {
-        WinRenownExpeditionMission(seconds);
-    }
-}
-
-// "\nHold out 14:32" for the Threat line (exp_hud.inc) while the clock runs,
-// else "".
-void FormatRenownExpeditionMissionLine(char[] buffer, int maxlen)
-{
-    buffer[0] = '\0';
-    if (!g_ExpMissionClockStarted || g_RenownMissionOver)
-    {
-        return;
-    }
-    int left = GetRenownExpeditionMissionSecondsLeft();
-    FormatEx(buffer, maxlen, "\nHold out %d:%02d", left / 60, left % 60);
-}
-
-// The mercs held out: the run is won and every haul is banked
-// (extraction_run.inc).
-void WinRenownExpeditionMission(int seconds)
-{
-    RenownTrace("expedition_clear", "seconds=%d mercs=%d", seconds, CountRenownExpeditionMercs());
-    RenownChatAll("{value}Expedition complete{reset}, held out %d:%02d", seconds / 60, seconds % 60);
-    ShowRenownAnnouncement("EXPEDITION COMPLETE\nYou held out\nThe robots lose this round");
-    EndRenownRunAsWin("the mercs held out to the end of the Expedition");
-}
-
 #if defined RENOWN_TESTS
 public void RenownTest_MissionEnd()
 {
-    AssertTrue("mission end: an Expedition ends", RenownRunEndsMission(true, RenownObjective_None));
+    AssertFalse("mission end: an Expedition is endless", RenownRunEndsMission(true, RenownObjective_None));
     AssertTrue("mission end: a Raid ends", RenownRunEndsMission(true, RenownObjective_Raid));
     AssertTrue("mission end: an Escort ends", RenownRunEndsMission(true, RenownObjective_Escort));
     AssertFalse("mission end: a Gauntlet keeps its Spare Parts", RenownRunEndsMission(true, RenownObjective_Gauntlet));
     AssertFalse("mission end: a Mission plays to its last wave", RenownRunEndsMission(false, RenownObjective_None));
-    AssertTrue("mission end: the Expedition has a clock", RenownExpeditionClockOn(true, RenownObjective_None, 1200));
-    AssertFalse("mission end: 0 keeps it endless", RenownExpeditionClockOn(true, RenownObjective_None, 0));
-    AssertFalse("mission end: a Raid keeps its own clock", RenownExpeditionClockOn(true, RenownObjective_Raid, 1200));
-    AssertFalse("mission end: an Escort keeps its own clock", RenownExpeditionClockOn(true, RenownObjective_Escort, 1200));
     AssertTrue("mission end: a lost wave ends a Raid", RenownLostWaveEndsMission(true, RenownObjective_Raid));
     AssertTrue("mission end: a lost wave ends an Escort", RenownLostWaveEndsMission(true, RenownObjective_Escort));
     AssertFalse("mission end: an Expedition plays a lost batch again", RenownLostWaveEndsMission(true, RenownObjective_None));

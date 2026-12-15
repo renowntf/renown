@@ -10,9 +10,9 @@
 // A BLU win is a lost wave, the same as a deployed bomb. A lost wave does not
 // end a Mission's or Attack on Teufort's run (events.inc): it just starts
 // again, with everyone back. It ends the run as lost in a Gauntlet whose
-// squad wiped with no Spare Part left (gauntlet.inc), and in an Expedition,
-// Raid or Escort, which are one mission that ends (mission_end.inc): the
-// playlist moves on. A RED win is a won run, so the run is closed here as
+// squad wiped with no Spare Part left (gauntlet.inc), and in a Raid or an
+// Escort, which are one mission that ends (mission_end.inc): the playlist
+// moves on. A plain Expedition is endless and plays the batch again. A RED win is a won run, so the run is closed here as
 // completed and reported like every other run.
 
 // False when the game_round_win could not be made.
@@ -98,8 +98,8 @@ void EndRenownRunAsWin(const char[] reason)
     OnRenownObjectiveRunEnded();
 }
 
-// After a run an objective ended: a lost Gauntlet, an Expedition, Raid or
-// Escort (exp.inc) and any other mode move on with the playlist.
+// After a run an objective ended: a lost Gauntlet, a Raid or an Escort
+// (exp.inc) and any other mode move on with the playlist.
 void OnRenownObjectiveRunEnded()
 {
     if (IsRenownGauntletRunLost())
@@ -115,5 +115,5 @@ void OnRenownObjectiveRunEnded()
     OnRenownPlaylistRunEnded();
 }
 
-// One mission that ends: Raid, Escort and Expedition.
+// One mission that ends: Raid and Escort.
 #include "renown/mission_end.inc"

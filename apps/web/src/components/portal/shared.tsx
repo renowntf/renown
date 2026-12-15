@@ -3,11 +3,13 @@
 // Parts every screen shares: glyphs, the emblem coin, meters, stars, the
 // sign-in strip, and the small text helpers.
 
-import type {
-	PassRewardItem,
-	PassRewardKind,
-	PlaylistId,
-	WeaponSlot,
+import {
+	type PassRewardItem,
+	type PassRewardKind,
+	PLAYLISTS,
+	type PlaylistDefinition,
+	type PlaylistId,
+	type WeaponSlot,
 } from "@renown/game-data";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -300,10 +302,29 @@ export function Glyph({ name }: { name: GlyphName }) {
 	);
 }
 
-/** The emblem coin. Every playlist uses the same coin; only the glyph changes. */
-export function Coin({ glyph }: { glyph: GlyphName }) {
+const PLAYLIST_ACCENTS: ReadonlyMap<string, PlaylistDefinition["accent"]> =
+	new Map(PLAYLISTS.map((playlist) => [playlist.id, playlist.accent]));
+
+/**
+ * The emblem coin. A playlist's coin wears that playlist's colour, the one
+ * its rows carry on the Modifiers sheet (owner, 15 Dec 2026; marks.css).
+ * Any other glyph keeps the TF2 emblem orange.
+ */
+export function Coin({
+	className,
+	glyph,
+	title,
+}: {
+	className?: string;
+	glyph: GlyphName;
+	title?: string;
+}) {
 	return (
-		<span className="rn-coin">
+		<span
+			className={className ? `rn-coin ${className}` : "rn-coin"}
+			data-accent={PLAYLIST_ACCENTS.get(glyph)}
+			title={title}
+		>
 			<Glyph name={glyph} />
 		</span>
 	);

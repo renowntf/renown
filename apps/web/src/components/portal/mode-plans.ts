@@ -163,7 +163,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 		rule: "One wave: you walk him while the robots never stop coming. Out of time, the escort is lost and the next mission loads.",
 	},
 	expeditions: {
-		badge: "20:00 to hold",
+		badge: "Never lost",
 		beats: [
 			{
 				art: "/assets/tf2/loadout/class-scout.webp",
@@ -173,8 +173,8 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 			{
 				art: "/assets/renown/robots/soldier.png",
-				name: "One wave",
-				note: "No break, and the threat keeps rising",
+				name: "Endless survival",
+				note: "No break: respawn where you fell",
 				tone: "robot",
 			},
 			{
@@ -192,13 +192,13 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 			{
 				art: "loop",
-				name: "Hold out 20:00",
-				note: "Every haul is banked, then the next mission loads",
+				name: "No end",
+				note: "Extract, or stay and risk it for more",
 				tone: "ghost",
 			},
 		],
 		label: "Expeditions",
-		rule: "One wave of 20 minutes: no bomb, no hatch, no wave count. Extract or hold out to the end and the haul is yours; leave without extracting and it is lost.",
+		rule: "One wave that never ends: no bomb, no hatch, no wave count. Extract and the haul is yours; leave without extracting and it is lost.",
 	},
 	gauntlet: {
 		badge: "3 Spare Parts",
@@ -235,7 +235,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Gauntlet",
-		rule: "Endless waves, and threat goes up 1 with every clear and never falls. The goal is depth.",
+		rule: "Endless waves, each one tougher than the last. The goal is depth.",
 	},
 	invasion: {
 		badge: "You are the robots",

@@ -45,7 +45,7 @@ export const GAUNTLET_PLAYLIST: PlaylistDefinition & {
 	slotHours: 0,
 	tagline: "One run. Three spare parts. Pick your perks.",
 	versusStock: [
-		"No bomb and no hatch: endless waves, threat rises by 1 every wave cleared and never falls",
+		"No bomb and no hatch: endless waves, each one tougher than the last",
 		`After every wave each merc picks 1 of 3 perks in ${GAUNTLET_PICK_SECONDS} s; perks stack and last the run`,
 		"No respawns during a wave: only a grave revive brings a merc back, and everyone is back for the next wave",
 		`A wipe spends 1 of the squad's ${GAUNTLET_SPARE_PARTS} Spare Parts and the wave starts again; with none left the run is lost`,

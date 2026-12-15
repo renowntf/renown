@@ -180,7 +180,6 @@ void EventMvmWaveComplete()
     }
     int completedWave = g_Wave;
     int completedWaveStars = 0;
-    int threatBefore = GetRenownThreat();
     // The run's clock stops until the next wave starts.
     EndRenownRunPlayWave();
     if (completedWave >= 1 && completedWave <= RENOWN_MAX_WAVE_RECORDS)
@@ -203,8 +202,8 @@ void EventMvmWaveComplete()
     // The split, before the run is closed on the last wave.
     OnRenownTimerWaveCleared();
     OnRenownBossesWaveCleared(completedWave);
-    // An Expedition's batch clears quietly: only threat going up is news.
-    bool quietClear = AnnounceRenownOneWaveCheckpoint(threatBefore);
+    // An Expedition's batch clears quietly (one_wave.inc).
+    bool quietClear = AnnounceRenownOneWaveCheckpoint();
     if (!quietClear && !(g_Mode == Mode_Rift && g_Wave >= GetRenownTotalWaves()))
     {
         PlayRenownWaveCompleteSound(false);
@@ -216,11 +215,11 @@ void EventMvmWaveComplete()
     }
     else if (IsRenownGauntletRun())
     {
-        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nPick a perk: !perk\nThreat %d next", GetRenownGauntletDepth(), GetRenownThreat());
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nPick a perk: !perk", GetRenownGauntletDepth());
     }
     else if (IsRenownThreatActive())
     {
-        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE CLEAR\nThreat %d next\nYour waves count for your session", GetRenownThreat());
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nYour waves count for your session", completedWave);
     }
     else
     {

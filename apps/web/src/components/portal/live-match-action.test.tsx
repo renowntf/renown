@@ -48,8 +48,13 @@ describe("your match line", () => {
 		expect(liveMatchLine(match({ waves: null }), NOW)).toBe("Wave 3");
 	});
 
-	test("an Expedition shows its threat, and an old report says so", () => {
-		expect(liveMatchLine(match({ threat: 4 }), NOW)).toBe("Threat 4");
+	test("an Expedition shows its wave, never a threat, and an old report says so", () => {
+		expect(
+			liveMatchLine(match({ mode: "expedition", threat: 4, waves: null }), NOW)
+		).toBe("Wave 3");
+		expect(
+			liveMatchLine(match({ mode: "expedition", threat: null }), NOW)
+		).toBe("Endless survival");
 		expect(liveMatchLine(match({}), NOW + 60_000)).toBe("Signal lost");
 	});
 

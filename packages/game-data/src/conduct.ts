@@ -23,6 +23,13 @@
 /** What a merc did. "afk": the game server moved them to spectator mid-run. */
 export type ConductOffence = "left" | "afk" | "no_show" | "declined";
 
+/**
+ * Whether the queue counts offences and hands out cooldowns when Admin has
+ * not said (tunable party.queuePenalties). Off while matchmaking is mended
+ * (#84): a merc stuck in a broken match must not pay for it.
+ */
+export const QUEUE_PENALTIES_DEFAULT = false;
+
 /** Offences count for this long. */
 export const CONDUCT_WINDOW_MS = 86_400_000;
 

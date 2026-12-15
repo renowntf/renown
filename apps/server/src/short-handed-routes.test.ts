@@ -112,6 +112,10 @@ beforeEach(() => {
 	partyTuning.clearedMs = 0;
 	partyTuning.invitesPerWindow = 1000;
 	partyTuning.codesPerMinute = 1000;
+	// Queue penalties are off by default (#84); leavers are about them.
+	database.seed("renown_game_config", [
+		{ _id: "current", tunables: { party: { queuePenalties: true } } },
+	]);
 	database.seed(
 		"account",
 		[MERC, FRIEND, ADMIN].map((merc) => ({

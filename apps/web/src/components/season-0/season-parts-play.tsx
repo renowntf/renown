@@ -13,7 +13,7 @@ import Link from "next/link";
 import { MediaThumb, MediaViewer } from "@/components/media-viewer";
 import { capitalized, PLAYLIST_COUNT_WORD } from "@/lib/site";
 import { ModePlan } from "../portal/mode-plan";
-import { Glyph } from "../portal/shared";
+import { Coin } from "../portal/shared";
 import { MEDALS, playlistPhoto } from "./season-facts";
 import { Part } from "./season-part";
 
@@ -44,9 +44,7 @@ export function PlaylistsPart() {
 								src={playlistPhoto(playlist.id)}
 							/>
 							<span className="s0-stop__sign">
-								<span className="rn-coin">
-									<Glyph name={playlist.id} />
-								</span>
+								<Coin glyph={playlist.id} />
 								{playlist.label}
 							</span>
 						</figure>

@@ -26,8 +26,7 @@ export interface PluginTunables {
 	expeditionsMaxPlayers: number;
 	expeditionsRobotBase: number;
 	expeditionsRobotCap: number;
-	expeditionsThreatBase: number;
-	expeditionsThreatPerMerc: number;
+	expeditionsRobotsPerMerc: number;
 	extractionEnabled: boolean;
 	extractionEvery: number;
 	extractionSeconds: number;
@@ -75,8 +74,7 @@ const PLUGIN_SOURCES: Readonly<
 	expeditionsMaxPlayers: "party.expeditionsMaxPlayers",
 	expeditionsRobotBase: "party.expeditionsRobotBase",
 	expeditionsRobotCap: "party.expeditionsRobotCap",
-	expeditionsThreatBase: "party.expeditionsThreatBase",
-	expeditionsThreatPerMerc: "party.expeditionsThreatPerMerc",
+	expeditionsRobotsPerMerc: "party.expeditionsRobotsPerMerc",
 	extractionEnabled: "plugin.extractionEnabled",
 	extractionEvery: "plugin.extractionEvery",
 	extractionSeconds: "plugin.extractionSeconds",

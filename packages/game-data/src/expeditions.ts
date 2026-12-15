@@ -1,7 +1,7 @@
 // Free-for-all Expeditions: a public server anyone joins at any time, with
 // robots that never stop coming. This file holds what the API, the site and
-// the plugin share about them: the map pool, the server limits, the threat
-// rule and the server list the Expeditions card shows.
+// the plugin share about them: the map pool, the server limits and the server
+// list the Expeditions card shows.
 //
 // Map pool: every stock MvM map, plus the normal TF2 maps that run through
 // AOT once they pass the AOT self-test suite. A new map (the giant merged map
@@ -47,29 +47,12 @@ export const EXPEDITION_LIMITS = {
 	maxMercs: 32,
 	/** Most robots at once. */
 	robotCap: 24,
-	/** Robots at once before the mercs: base + mercs, up to the cap. */
-	robotBase: 8,
-	/** The threat ceiling: base + per merc x mercs present. */
-	threatBase: 6,
-	threatPerMerc: 2,
+	/** Robots at once with no mercs: base + per merc x mercs, up to the cap
+	 * (#88 follow-up: a solo merc fights 8, a full squad of 6 fights 23). */
+	robotBase: 5,
+	/** Robots at once added by each merc present. */
+	robotsPerMerc: 3,
 } as const;
-
-/** The highest threat this many mercs can reach. */
-export function expeditionThreatCeiling(
-	mercs: number,
-	base: number = EXPEDITION_LIMITS.threatBase,
-	perMerc: number = EXPEDITION_LIMITS.threatPerMerc
-): number {
-	return Math.max(
-		1,
-		Math.trunc(base + perMerc * Math.max(0, Math.trunc(mercs)))
-	);
-}
-
-/** "Threat 7": the word players see instead of a wave number. */
-export function threatLabel(threat: number): string {
-	return `Threat ${Math.max(1, Math.trunc(threat))}`;
-}
 
 /** A plain host:port, the only thing a steam://connect link may carry. */
 export function isConnectAddress(value: unknown): value is string {
@@ -95,7 +78,6 @@ export interface ExpeditionServerSource {
 	pingUrl?: string | null;
 	playlistId?: string;
 	players: number;
-	threat?: number | null;
 }
 
 /** One line of the Expeditions card. */
@@ -110,8 +92,6 @@ export interface ExpeditionServerView {
 	maxPlayers: number;
 	pingUrl: string | null;
 	players: number;
-	/** Null from a plugin older than threat. */
-	threat: number | null;
 }
 
 /**
@@ -142,10 +122,6 @@ export function expeditionServerViews(
 				maxPlayers,
 				pingUrl: server.pingUrl ?? null,
 				players,
-				threat:
-					typeof server.threat === "number" && server.threat >= 1
-						? Math.trunc(server.threat)
-						: null,
 			};
 		})
 		.sort(

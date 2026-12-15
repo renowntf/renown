@@ -210,16 +210,22 @@ public Action Timer_EnsureReviveMarker(Handle timer, any userid)
     return Plugin_Stop;
 }
 
-// Field Respawn (Expedition modifier field_respawn): a merc who respawns
-// comes back where they fell instead of at base, with a moment of cover.
-// The spot must have ground under it, room to stand, and no spawn room or
+// Field Respawn: a merc who respawns comes back where they fell instead of
+// at base, with a moment of cover. Always on in endless survival (a plain
+// Expedition, #88), else the Expedition modifier field_respawn. The spot
+// must have ground under it, room to stand, and no spawn room or
 // trigger_hurt (a pit, a grinder), else the merc stays at base.
 #define RENOWN_FIELD_RESPAWN_COVER 2.0
+
+bool IsRenownFieldRespawnOn()
+{
+    return g_Mode == Mode_Expedition && (IsRenownEndlessRun() || RenownModifierActive(Modifier_FieldRespawn));
+}
 
 public Action Timer_TeleportSpawnToGrave(Handle timer, any userid)
 {
     int client = GetClientOfUserId(userid);
-    if (g_Mode != Mode_Expedition || !RenownModifierActive(Modifier_FieldRespawn) || !IsRenownPlayer(client) || !IsPlayerAlive(client) || !g_RespawnAtGrave[client])
+    if (!IsRenownFieldRespawnOn() || !IsRenownPlayer(client) || !IsPlayerAlive(client) || !g_RespawnAtGrave[client])
     {
         return Plugin_Stop;
     }
@@ -234,7 +240,7 @@ public Action Timer_TeleportSpawnToGrave(Handle timer, any userid)
     float still[3];
     TeleportEntity(client, spot, NULL_VECTOR, still);
     TF2_AddCondition(client, TFCond_UberchargedHidden, RENOWN_FIELD_RESPAWN_COVER);
-    PrintHintText(client, "Field Respawn: back where you fell");
+    PrintHintText(client, "Back where you fell");
     return Plugin_Stop;
 }
 

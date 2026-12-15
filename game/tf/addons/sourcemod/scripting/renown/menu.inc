@@ -281,12 +281,12 @@ void ShowRenownOperationPanel(int client)
     {
         char played[16];
         FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
-        DrawRenownPanelLine(panel, "Threat: %d of %d, one endless wave", GetRenownThreat(), GetRenownThreatCeilingNow());
-        DrawRenownPanelLine(panel, "Your session: %s in, %d star%s", played, GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
+        panel.DrawText("Endless survival: the robots never stop");
+        panel.DrawText("You respawn where you fell");
+        DrawRenownPanelLine(panel, "Your session: %s survived", played);
     }
     else if (g_Mode == Mode_Expedition)
     {
-        DrawRenownPanelLine(panel, "Threat: %d of %d, no end", GetRenownThreat(), GetRenownThreatCeilingNow());
         DrawRenownPanelLine(panel, "Your session: %d wave%s, %d star%s", GetRenownSessionWaves(client), GetRenownSessionWaves(client) == 1 ? "" : "s", GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
     }
     else

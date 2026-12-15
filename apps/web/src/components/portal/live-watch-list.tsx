@@ -6,7 +6,9 @@
 // leading to its run report while that page is open, and a way to Play.
 
 import {
+	ENDLESS_SURVIVAL_LABEL,
 	findMapById,
+	isEndlessSurvival,
 	isPlaylistId,
 	liveMatchSeconds,
 	playlistById,
@@ -40,7 +42,7 @@ function kindOf(match: {
 		: MODE_LABELS[match.mode];
 }
 
-/** "Wave 3 of 7", "Threat 12", or the phase when it says more. */
+/** "Wave 3 of 7", "Endless survival", or the phase when it says more. */
 export function watchProgress(match: WatchListMatch): string {
 	if (match.phase === "won") {
 		return "Mission clear";
@@ -48,8 +50,8 @@ export function watchProgress(match: WatchListMatch): string {
 	if (match.phase === "lost") {
 		return "Overrun";
 	}
-	if (match.threat !== null && match.mode === "expedition") {
-		return `Threat ${match.threat}`;
+	if (isEndlessSurvival(match)) {
+		return ENDLESS_SURVIVAL_LABEL;
 	}
 	return match.waves
 		? `Wave ${match.wave} of ${match.waves}`

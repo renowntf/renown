@@ -1,12 +1,16 @@
 "use client";
 
 // What stands where Find a game was while the merc is in a match: the
-// match's slip (the mission, its map, the wave or the threat) and one big
+// match's slip (the mission, its map and the wave) and one big
 // button to the live match page (/live). Queueing again waits for the match
 // to end; the post-match card takes it from there.
 
 import type { LiveMatch } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import {
+	ENDLESS_SURVIVAL_LABEL,
+	findMapById,
+	isEndlessSurvival,
+} from "@renown/game-data";
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
 import { isDeployed, yourStanding } from "./live-standing";
@@ -24,8 +28,8 @@ export function liveMatchLine(match: LiveMatch, now: number): string {
 	if (match.phase === "won") {
 		return "Mission complete";
 	}
-	if (typeof match.threat === "number") {
-		return `Threat ${match.threat}`;
+	if (isEndlessSurvival(match)) {
+		return ENDLESS_SURVIVAL_LABEL;
 	}
 	const wave = match.waves
 		? `Wave ${match.wave} of ${match.waves}`

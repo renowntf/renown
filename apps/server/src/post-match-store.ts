@@ -8,7 +8,7 @@ import type { Db, ObjectId } from "mongodb";
 import type { StoredServerHeartbeat } from "./domain";
 import {
 	hasHeldSlot,
-	heartbeatPlaylistId,
+	queuePlaylistId,
 	heldCrew,
 	SEAT_FRESH_MS,
 } from "./matchmaking";
@@ -262,5 +262,5 @@ export async function runPlaylist(
 	const heartbeat = await db
 		.collection<StoredServerHeartbeat>("renown_server_heartbeats")
 		.findOne({ serverId });
-	return heartbeat ? heartbeatPlaylistId(heartbeat) : "missions";
+	return (heartbeat && queuePlaylistId(heartbeat)) || "missions";
 }

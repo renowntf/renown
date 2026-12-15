@@ -1,11 +1,13 @@
 import {
 	CONDUCT_WINDOW_MS,
+	effectiveTunables,
 	type ConductOffence,
 	type ConductRecord,
 	conductCooldownUntil,
 	conductRefusalLine,
 	type QueueConduct,
 	queueConduct,
+	type TunableOverrides,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
@@ -26,7 +28,8 @@ import { adminSteamIds } from "./steam-account";
 // missed match, `declined:serverId:holdEnd` for a found match left.
 //
 // Admins never get an offence or a cooldown: what they do on the servers is
-// testing and running them.
+// testing and running them. With Admin's queue penalties off (the default
+// for now, #84), nobody does.
 
 export const LEAVERS = "renown_leavers";
 
@@ -51,6 +54,20 @@ export interface StoredLeaver {
 	/** Runs left mid-way in all. Admin view only. */
 	runsLeft: number;
 	updatedAt: Date;
+}
+
+/**
+ * Whether the queue counts offences and closes itself to mercs in a
+ * cooldown: Admin's tunable `party.queuePenalties`, off by default while
+ * matchmaking is mended (#84). Off, nothing is counted and nobody waits.
+ */
+export async function queuePenaltiesOn(db: Db): Promise<boolean> {
+	const stored = await db
+		.collection<{ _id: string; tunables?: TunableOverrides }>(
+			"renown_game_config"
+		)
+		.findOne({ _id: "current" }, { projection: { tunables: 1 } });
+	return effectiveTunables(stored).party.queuePenalties;
 }
 
 /** One offence to count. */
@@ -107,7 +124,10 @@ export async function recordOffence(
 ): Promise<{ counted: boolean; leaver: StoredLeaver }> {
 	const collection = db.collection<StoredLeaver>(LEAVERS);
 	const before = await collection.findOne({ _id: report.steamId });
-	if ((await adminSteamIds(db, [report.steamId])).has(report.steamId)) {
+	if (
+		!(await queuePenaltiesOn(db)) ||
+		(await adminSteamIds(db, [report.steamId])).has(report.steamId)
+	) {
 		return {
 			counted: false,
 			leaver: before ?? emptyLeaver(report.steamId, now),
@@ -158,7 +178,10 @@ export async function readConduct(
 	steamId: string,
 	now: number
 ): Promise<QueueConduct> {
-	if ((await adminSteamIds(db, [steamId])).has(steamId)) {
+	if (
+		!(await queuePenaltiesOn(db)) ||
+		(await adminSteamIds(db, [steamId])).has(steamId)
+	) {
 		return queueConduct([], now);
 	}
 	const leaver = await db
@@ -177,7 +200,7 @@ export async function conductQueueRefusal(
 	now: number,
 	names: ReadonlyMap<string, string> = new Map()
 ): Promise<string | null> {
-	if (steamIds.length === 0) {
+	if (steamIds.length === 0 || !(await queuePenaltiesOn(db))) {
 		return null;
 	}
 	const admins = await adminSteamIds(db, steamIds);

@@ -8,9 +8,10 @@
 // back; the grave and its revive marker work as always. It holds RED's
 // respawns the way Hardcore does (playlist_effects.inc), for the whole run.
 // When every merc on RED is down, nobody is left to revive anyone: the
-// robots take the wave the way a deployed bomb does (run_outcome.inc). An
-// Expedition, a Raid or an Escort is one mission, and it is lost
-// (mission_end.inc).
+// robots take the wave the way a deployed bomb does (run_outcome.inc). A
+// Raid or an Escort is one mission, and it is lost (mission_end.inc); in a
+// plain Expedition (endless survival) the wave starts again with every merc
+// back.
 //
 // A Gauntlet (gauntlet.inc) holds respawns the same way for each wave, and
 // lets go when the wave is cleared. Its wipe costs a Spare Part, or ends the

@@ -5,7 +5,6 @@ import {
 	EXPEDITION_AOT_MAPS,
 	EXPEDITION_LIMITS,
 	expeditionServerViews,
-	expeditionThreatCeiling,
 	getPlaylistState,
 	isExpeditionAotMap,
 	MVM_MISSIONS,
@@ -13,8 +12,11 @@ import {
 	playlistById,
 	pluginTunables,
 	steamConnectUrl,
+	type TunableOverrides,
 	teamSize,
-	threatLabel,
+	tunableKeysSet,
+	tunablesProblem,
+	withoutRetiredTunables,
 } from "../src/index";
 
 // Free-for-all Expeditions (expeditions.ts). Example data only: the servers
@@ -88,26 +90,28 @@ describe("a public drop-in server", () => {
 	test("the admin's Expedition sizes reach the plugin", () => {
 		expect(DEFAULT_TUNABLES.party.expeditionsMaxPlayers).toBe(32);
 		expect(DEFAULT_TUNABLES.party.expeditionsRobotCap).toBe(24);
-		expect(DEFAULT_TUNABLES.party.expeditionsRobotBase).toBe(8);
-		expect(DEFAULT_TUNABLES.party.expeditionsThreatBase).toBe(6);
-		expect(DEFAULT_TUNABLES.party.expeditionsThreatPerMerc).toBe(2);
+		expect(DEFAULT_TUNABLES.party.expeditionsRobotBase).toBe(5);
+		expect(DEFAULT_TUNABLES.party.expeditionsRobotsPerMerc).toBe(3);
+		expect("expeditionsThreatBase" in DEFAULT_TUNABLES.party).toBe(false);
 		const sent = pluginTunables(DEFAULT_TUNABLES, null, NOW);
 		expect(sent.expeditionsRobotCap).toBe(24);
+		expect(sent.expeditionsRobotsPerMerc).toBe(3);
 		expect(sent.expeditionsMaxPlayers).toBe(32);
 	});
-});
 
-describe("threat", () => {
-	test("the ceiling is 6 + 2 per merc present", () => {
-		expect(expeditionThreatCeiling(0)).toBe(6);
-		expect(expeditionThreatCeiling(1)).toBe(8);
-		expect(expeditionThreatCeiling(30)).toBe(66);
-		expect(expeditionThreatCeiling(4, 10, 1)).toBe(14);
-	});
-
-	test("players read Threat N", () => {
-		expect(threatLabel(7)).toBe("Threat 7");
-		expect(threatLabel(0)).toBe("Threat 1");
+	test("a stored config with the retired threat ceiling still reads and saves", () => {
+		const stored = {
+			party: {
+				expeditionsRobotCap: 20,
+				expeditionsThreatBase: 6,
+				expeditionsThreatPerMerc: 2,
+			},
+		} as unknown as TunableOverrides;
+		expect(tunablesProblem(stored)).toBeUndefined();
+		expect(tunableKeysSet(stored)).toEqual(["party.expeditionsRobotCap"]);
+		expect(withoutRetiredTunables(stored)).toEqual({
+			party: { expeditionsRobotCap: 20 },
+		});
 	});
 });
 
@@ -120,7 +124,7 @@ describe("the Expeditions card's server list", () => {
 		playlistId: "expeditions",
 	};
 
-	test("open servers first, then the busiest, with threat and ping data", () => {
+	test("open servers first, then the busiest, with ping data", () => {
 		const views = expeditionServerViews([
 			{
 				...base,
@@ -128,14 +132,12 @@ describe("the Expeditions card's server list", () => {
 				id: "a",
 				location: "nbg1",
 				players: 4,
-				threat: 9,
 			},
 			{
 				...base,
 				connectAddress: "203.0.113.6:27015",
 				id: "b",
 				players: 30,
-				threat: 20,
 			},
 			{
 				...base,
@@ -149,14 +151,12 @@ describe("the Expeditions card's server list", () => {
 				connectAddress: "203.0.113.8:27015",
 				id: "m",
 				mode: "rift",
-				playlistId: "missions",
 				players: 3,
+				playlistId: "missions",
 			},
 		]);
 		expect(views.map((view) => view.id)).toEqual(["c", "a", "b"]);
-		expect(views[1]?.threat).toBe(9);
 		expect(views[1]?.location).toBe("nbg1");
-		expect(views[0]?.threat).toBeNull();
 		expect(views[0]?.pingUrl).toBe("https://c.example/ping");
 		expect(views[2]?.full).toBe(true);
 	});

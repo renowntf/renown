@@ -68,6 +68,27 @@ void InitRenownExpRoster()
 #endif
 }
 
+// Endless survival starts with this much cash at least (#88).
+#define RENOWN_ROSTER_STARTING_CASH 2000
+
+// The pure rule: the roster's starting cash, the stock mission's when higher.
+int RenownRosterStartingCurrency(int missionCash)
+{
+    return missionCash > RENOWN_ROSTER_STARTING_CASH ? missionCash : RENOWN_ROSTER_STARTING_CASH;
+}
+
+// The cash in a kept setting written as `StartingCurrency "900"`; -1 for
+// another setting.
+int ReadRenownRosterStartingCurrency(const char[] setting)
+{
+    if (StrContains(setting, "StartingCurrency ", false) != 0)
+    {
+        return -1;
+    }
+    int quote = FindCharInString(setting, '"');
+    return quote == -1 ? 0 : StringToInt(setting[quote + 1]);
+}
+
 // The pure rule: a plain (one wave) Expedition on an MvM map. Attack on
 // Teufort's maps keep their routes.
 bool RenownWantsRoster(bool enabled, bool aotRuntime, bool mvmMap, bool oneWave)
@@ -103,7 +124,7 @@ bool PrepareRenownRoster(const char[] popfile, const char[] loadName, char[] ros
     roster[0] = '\0';
     g_RenownRosterFor[0] = '\0';
     bool enabled = g_CvarExpRoster != null && g_CvarExpRoster.BoolValue;
-    if (!RenownWantsRoster(enabled, g_RenownAotRuntime, IsMvMMap(), IsRenownOneWaveRun() && GetRenownRunObjective() == RenownObjective_None))
+    if (!RenownWantsRoster(enabled, g_RenownAotRuntime, IsMvMMap(), IsRenownEndlessRun()))
     {
         return false;
     }
@@ -383,9 +404,21 @@ bool WriteRenownRoster(const char[] name)
     file.WriteLine("");
     file.WriteLine("WaveSchedule");
     file.WriteLine("{");
+    bool cash;
     for (int setting = 0; setting < g_RenownRosterSettingCount; setting++)
     {
+        int stockCash = ReadRenownRosterStartingCurrency(g_RenownRosterSettings[setting]);
+        if (stockCash != -1)
+        {
+            file.WriteLine("\tStartingCurrency %d", RenownRosterStartingCurrency(stockCash));
+            cash = true;
+            continue;
+        }
         file.WriteLine("\t%s", g_RenownRosterSettings[setting]);
+    }
+    if (!cash)
+    {
+        file.WriteLine("\tStartingCurrency %d", RenownRosterStartingCurrency(0));
     }
     WriteRenownRosterMissions(file);
     for (int batch = 1; batch <= RENOWN_ROSTER_BATCHES; batch++)

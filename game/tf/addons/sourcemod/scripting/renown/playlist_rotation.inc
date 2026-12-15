@@ -8,8 +8,8 @@
 
 // ---- Rotation ---------------------------------------------------------------
 
-// A Mission was completed, or an Expedition, Raid or Escort ended (won or
-// lost, mission_end.inc): move on to the next map.
+// A Mission was completed, a Raid or Escort ended (won or lost,
+// mission_end.inc), or an empty Expedition run ended: move on to the next map.
 void OnRenownPlaylistRunEnded()
 {
     if (GetConfiguredRenownPlaylist() >= 0)

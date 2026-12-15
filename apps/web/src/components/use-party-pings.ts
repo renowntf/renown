@@ -44,8 +44,10 @@ export function usePartyPings(party: PartyState) {
 		if (!active) {
 			return;
 		}
-		// The first round needs a moment; then the steady pace.
-		const first = window.setTimeout(() => void report(), 8000);
+		// The first round needs a moment; then the steady pace. The start of
+		// a queue carries pings too, and the API takes one report per 10
+		// seconds, so the first comes after that (#90: 429s at 8 seconds).
+		const first = window.setTimeout(() => void report(), 12_000);
 		const every = window.setInterval(() => {
 			if (document.visibilityState === "visible") {
 				void report();

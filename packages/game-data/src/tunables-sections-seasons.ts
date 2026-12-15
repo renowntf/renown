@@ -10,6 +10,7 @@ import {
 } from "./community-goals-rotation-config";
 import { COSMETIC_CATALOG } from "./cosmetics";
 import { BAR_EARNINGS, BAR_WAVES_PER_RUN } from "./cosmetics/bars";
+import { QUEUE_PENALTIES_DEFAULT } from "./conduct";
 import { EXPEDITION_LIMITS } from "./expeditions";
 import {
 	bool,
@@ -248,24 +249,17 @@ export const PARTY_SECTION: TunableSection = {
 		),
 		int(
 			"expeditionsRobotBase",
-			"Expeditions: robots at once before the mercs (base + mercs)",
+			"Expeditions: robots at once with no mercs (base + per merc x mercs)",
 			EXPEDITION_LIMITS.robotBase,
 			1,
 			64
 		),
 		int(
-			"expeditionsThreatBase",
-			"Expeditions: threat ceiling before the mercs (base + per merc x mercs)",
-			EXPEDITION_LIMITS.threatBase,
-			1,
-			1000
-		),
-		int(
-			"expeditionsThreatPerMerc",
-			"Expeditions: threat ceiling added per merc",
-			EXPEDITION_LIMITS.threatPerMerc,
+			"expeditionsRobotsPerMerc",
+			"Expeditions: more robots at once for each merc present",
+			EXPEDITION_LIMITS.robotsPerMerc,
 			0,
-			100
+			16
 		),
 		int("blitzMaxPlayers", "Blitz: most mercs", PLAYLIST_SIZES.blitzMax, 1, 10),
 		int(
@@ -281,6 +275,11 @@ export const PARTY_SECTION: TunableSection = {
 			PLAYLIST_SIZES.eliteMin,
 			1,
 			10
+		),
+		bool(
+			"queuePenalties",
+			"Queue penalties: cooldowns for leaving runs and missing matches",
+			QUEUE_PENALTIES_DEFAULT
 		),
 	],
 	group: "parties",

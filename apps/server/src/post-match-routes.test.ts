@@ -33,6 +33,10 @@ const [ada, bo, cy] = mercs as [
 beforeEach(() => {
 	resetPartyTest();
 	seedUsers();
+	// Queue penalties are off by default (#84); a test here meets a cooldown.
+	database.seed("renown_game_config", [
+		{ _id: "current", tunables: { party: { queuePenalties: true } } },
+	]);
 });
 afterAll(restorePartyTest);
 

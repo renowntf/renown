@@ -163,7 +163,10 @@ int ReadRenownWaveEnemyCount()
     {
         return 0;
     }
-    return GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount");
+    // An Expedition holds TF2's total at 0 so its bar never counts down
+    // (one_wave.inc), and keeps the real one.
+    int enemies = GetEntProp(objective, Prop_Send, "m_nMannVsMachineWaveEnemyCount");
+    return enemies > 0 ? enemies : GetRenownOneWaveEnemies();
 }
 
 void OnRenownWaveParsWaveStarted()

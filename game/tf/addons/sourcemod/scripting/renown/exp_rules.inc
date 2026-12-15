@@ -21,33 +21,6 @@
 #define RENOWN_ENDLESS_BOT_CASH 120.0
 #define RENOWN_ENDLESS_TANK_BOOST 0.2
 
-// The highest threat this many mercs can reach.
-int RenownThreatCeiling(int mercs, int base, int perMerc)
-{
-    int ceiling = base + perMerc * (mercs > 0 ? mercs : 0);
-    return ceiling < 1 ? 1 : ceiling;
-}
-
-// A wave was cleared: one higher, never over the ceiling.
-int RenownThreatAfterClear(int threat, int ceiling)
-{
-    int next = threat + 1;
-    if (next > ceiling)
-    {
-        next = ceiling;
-    }
-    return next < 1 ? 1 : next;
-}
-
-// A wave starts: a threat over the ceiling (mercs left) falls to it.
-int RenownThreatAtWaveStart(int threat, int ceiling)
-{
-    if (threat > ceiling)
-    {
-        threat = ceiling;
-    }
-    return threat < 1 ? 1 : threat;
-}
 
 // The mercs a server takes: the cvar, or fewer when the player slots could
 // not also hold the robot base and two spare slots (a 32-slot server takes
@@ -62,13 +35,13 @@ int RenownExpeditionMercCap(int mercCap, int base, int maxClients)
     return mercCap < 1 ? 1 : mercCap;
 }
 
-// Robots at once: base + mercs, plus one for every `threatEvery` threat
+// Robots at once: base + perMerc x mercs, plus one for every `threatEvery` threat
 // levels past 1, capped by the cap and by the player slots left once every
 // merc slot the server takes and two spare slots are kept.
-int RenownRobotsAtOnce(int mercs, int threat, int base, int cap, int threatEvery, int maxClients, int mercCap)
+int RenownRobotsAtOnce(int mercs, int threat, int base, int perMerc, int cap, int threatEvery, int maxClients, int mercCap)
 {
     mercCap = RenownExpeditionMercCap(mercCap, base, maxClients);
-    int robots = base + (mercs > 0 ? mercs : 0);
+    int robots = base + perMerc * (mercs > 0 ? mercs : 0);
     if (threatEvery > 0 && threat > 1)
     {
         robots += (threat - 1) / threatEvery;
