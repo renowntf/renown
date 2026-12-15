@@ -283,10 +283,14 @@
 }
 
 @media (max-width: 760px) {
+	/* As wide as the column allows, not as the map: a tall map's picture is
+	   half the phone's width, which left a name only a few letters. */
 	.lv-card {
-		right: 14px;
+		--lv-card-wide: min(100vw - 84px, 440px);
+		right: auto;
 		bottom: 14px;
-		left: 14px;
+		left: calc(50% - var(--lv-card-wide) / 2);
+		width: var(--lv-card-wide);
 		max-height: min(calc(100% - 28px), var(--rn-sheet-max));
 	}
 

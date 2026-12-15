@@ -201,4 +201,14 @@ button.lv-goal:focus-visible {
 	.lv-goal b {
 		font-size: 13px;
 	}
+
+	/* The cart and goal names are short: on a phone they wrap beside the chip
+	   rather than end in dots. */
+	.lv-card__head:has(
+			.lv-card__face .lv-cart,
+			.lv-card__face .lv-goal
+		) .lv-card__who
+		strong {
+		white-space: normal;
+	}
 }
