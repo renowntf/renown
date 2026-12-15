@@ -94,8 +94,6 @@ export interface QueueStatus {
  */
 export function canQueue(playlist: LobbyPlaylist): boolean {
 	return (
-		playlist.servers > 0 ||
-		(playlist.pool ?? 0) > 0 ||
-		playlist.fleet !== "off"
+		playlist.servers > 0 || (playlist.pool ?? 0) > 0 || playlist.fleet !== "off"
 	);
 }

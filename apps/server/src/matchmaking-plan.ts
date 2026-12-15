@@ -24,12 +24,7 @@ import {
 	groupServerPing,
 	lowerPing,
 } from "./matchmaking-ping";
-import {
-	canHold,
-	runUnderway,
-	serverTypeOf,
-	servingType,
-} from "./server-pool";
+import { canHold, runUnderway, serverTypeOf, servingType } from "./server-pool";
 
 /**
  * Who waits on a playlist and who can be seated now. Slots go to the oldest

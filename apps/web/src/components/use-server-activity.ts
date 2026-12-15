@@ -10,6 +10,7 @@ import type { PortalSnapshot } from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 
 import type { ActivityStatus } from "./playlist-data";
+import { onPresenceChange } from "./presence-push";
 
 interface ServerActivityOptions {
 	networkUp: boolean;
@@ -82,11 +83,14 @@ export function useServerActivity({
 		// Back from TF2: a click on the browser fires focus, not always a
 		// visibility change.
 		window.addEventListener("focus", refreshActivity);
+		// The merc joined or left a server (presence-push.ts).
+		const stopPresence = onPresenceChange(() => void refreshActivity());
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
 			document.removeEventListener("visibilitychange", refreshActivity);
 			window.removeEventListener("focus", refreshActivity);
+			stopPresence();
 		};
 	}, [networkUp, setActivityStatus, setApiDown, setSnapshot]);
 }

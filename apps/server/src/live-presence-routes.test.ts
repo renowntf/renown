@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, setSystemTime, test } from "bun:test";
-import { CONTRACTS, MVM_MISSIONS } from "@renown/game-data";
+import { CONTRACTS, MVM_MISSIONS, PRESENCE_EVENT } from "@renown/game-data";
 
+import { type BusEvent, eventBus } from "./events";
 import {
 	database,
 	downCollections,
@@ -81,6 +82,49 @@ describe("Live match: mercs still joining", () => {
 		downCollections.clear();
 		setSession(null);
 		setSystemTime();
+	});
+
+	test("each merc is told at once when they join and leave a server", async () => {
+		const events: BusEvent[] = [];
+		const subscription = eventBus().subscribe(
+			[`queue:${you}`, `queue:${squadmate}`],
+			(event) => {
+				events.push(event);
+			}
+		);
+		const send = async (players: unknown[]) =>
+			(await postJson("/api/renown/server-live", report(players), headers))
+				.status;
+		expect(await send([player(7, you)])).toBe(202);
+		expect(await send([player(7, you), player(3, squadmate)])).toBe(202);
+		// The same mercs again: nothing changed, nothing is sent.
+		expect(await send([player(7, you), player(3, squadmate)])).toBe(202);
+		expect(await send([])).toBe(202);
+		subscription.unsubscribe();
+		expect(
+			events.map((event) => [event.topic, event.type, event.data])
+		).toEqual([
+			[
+				`queue:${you}`,
+				PRESENCE_EVENT,
+				{ inGame: true, serverId: "expeditions-01" },
+			],
+			[
+				`queue:${squadmate}`,
+				PRESENCE_EVENT,
+				{ inGame: true, serverId: "expeditions-01" },
+			],
+			[
+				`queue:${you}`,
+				PRESENCE_EVENT,
+				{ inGame: false, serverId: "expeditions-01" },
+			],
+			[
+				`queue:${squadmate}`,
+				PRESENCE_EVENT,
+				{ inGame: false, serverId: "expeditions-01" },
+			],
+		]);
 	});
 
 	test("a merc on the team screen alone is in the match", async () => {

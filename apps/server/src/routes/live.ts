@@ -25,6 +25,7 @@ import {
 } from "../http";
 import { softly } from "../lib/or-default";
 import { liveAvatars } from "../live-avatars";
+import { pushPresence } from "../live-presence-push";
 import { settleArrivals } from "../party-arrivals";
 import { mayPlay } from "../play-gate";
 import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
@@ -343,11 +344,16 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 					// The last merc left: the match is over for the website.
 					if (!report.players.some((player) => !player.bot)) {
 						forgetRadar(report.serverId);
-						yield* database.run((db) =>
-							db
-								.collection<StoredLiveMatch>(COLLECTION)
-								.deleteOne({ _id: report.serverId })
-						);
+						const gone = yield* database.run(async (db) => {
+							const collection = db.collection<StoredLiveMatch>(COLLECTION);
+							const last = await collection.findOne(
+								{ _id: report.serverId },
+								{ projection: { steamIds: 1 } }
+							);
+							await collection.deleteOne({ _id: report.serverId });
+							return last;
+						});
+						pushPresence(report.serverId, gone?.steamIds, []);
 						noteWatchList(report.serverId, null);
 						yield* settle;
 						return;
@@ -357,7 +363,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							.collection<StoredLiveMatch>(COLLECTION)
 							.findOne(
 								{ _id: report.serverId },
-								{ projection: { syncedAt: 1 } }
+								{ projection: { steamIds: 1, syncedAt: 1 } }
 							)
 					);
 					// Reports can arrive out of order. An older one never
@@ -396,6 +402,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 						});
 					});
 					noteWatchList(serverId, watchSummary(report, isPublic));
+					pushPresence(serverId, existing?.steamIds, steamIds);
 					yield* settle;
 				}).pipe(orUnavailable("Could not store live match"));
 

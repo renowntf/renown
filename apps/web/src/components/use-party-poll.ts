@@ -12,6 +12,7 @@ import { nextPartyPoll, partyOutcome } from "./party-poll-rules";
 import { askPartyDesk } from "./party-request";
 import { PARTY_POLL_BUSY_MS, partyPollDelay } from "./party-roster";
 import type { PartyAvailability } from "./party-state";
+import { onPresenceChange, usePresencePush } from "./presence-push";
 import { useInputIdle } from "./use-input-idle";
 
 /** Polls the party desk while `enabled`, into `setStatus` and `setAvailability`. */
@@ -23,6 +24,9 @@ export function usePartyPoll(
 ): void {
 	const isIdle = useInputIdle();
 	const fast = partyPollDelay(status) === PARTY_POLL_BUSY_MS;
+	// The party desk answers a merc with Steam only, so its Steam ID is the
+	// one the presence push may follow.
+	usePresencePush(enabled ? status?.me.steamId || null : null);
 	useEffect(() => {
 		if (!enabled) {
 			return;
@@ -71,10 +75,12 @@ export function usePartyPoll(
 		}
 		void load();
 		document.addEventListener("visibilitychange", load);
+		const stopPresence = onPresenceChange(() => void load());
 		return () => {
 			controller.abort();
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", load);
+			stopPresence();
 		};
 	}, [enabled, fast, isIdle, setAvailability, setStatus]);
 }
