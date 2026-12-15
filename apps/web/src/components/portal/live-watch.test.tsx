@@ -249,7 +249,7 @@ describe("the list", () => {
 		expect(watchProgress(listed({}))).toBe("Wave 3 of 7");
 		expect(watchProgress(listed({ waves: 0 }))).toBe("Wave 3");
 		expect(watchProgress(listed({ mode: "expedition", threat: 12 }))).toBe(
-			"Threat 12"
+			"Wave 3 of 7"
 		);
 		expect(watchProgress(listed({ mode: "expedition", threat: null }))).toBe(
 			"Endless survival"

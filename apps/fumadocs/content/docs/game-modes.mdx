@@ -166,7 +166,7 @@ takes home is the haul.
 <Flow
   steps={[
     ["Join any time", "Straight onto RED, into the fight. Nobody readies up."],
-    ["Threat climbs", "The longer the fight goes on, the higher the threat and the tougher the robots."],
+    ["Robots never stop", "The more mercs on the server, the more robots come at once."],
     ["Fill your haul", "Each credit you pick up adds bonus XP to your haul."],
     ["Extract", "Stand on the RED Teleporter for 6 seconds to take the haul home."],
   ]}
@@ -176,39 +176,32 @@ takes home is the haul.
 
 - The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password.
 - A merc who joins goes straight onto RED and spawns as soon as they pick a class, in the middle of the fight.
-- Up to 6 mercs, or 10 when the day rolls Big Squad. Robots at once are 5 plus 3 per merc (8 solo, 14 for three, 23 for six), at most 24, and one more for every 4 threat levels.
-- The site's Expeditions card lists every live server with its map, threat, mercs and your ping, and a Join now button (see [Lobby and queue](/docs/lobby-and-queue)).
+- Up to 6 mercs, or 10 when the day rolls Big Squad. Robots at once are 5 plus 3 per merc (8 solo, 14 for three, 23 for six), at most 24.
+- The site's Expeditions card lists every live server with its map, mercs and your ping, and a Join now button (see [Lobby and queue](/docs/lobby-and-queue)).
 - A busy server keeps its map after the daily window moves on and changes once it is empty.
 
-### One wave, and threat
+### One endless wave
 
 An Expedition is one wave that never ends. TF2's wave counter stays on 1, there
-is no "wave complete" and no break, and the robots never stop coming. Players
-see **Threat N** (the HUD line on the left, the announcements, `!renown`, the
-live board and the site card), and an announcement only when it goes up.
+is no "wave complete" and no break, and the robots never stop coming. There is
+no threat level and no robot count to watch: the fight only grows as more mercs
+join.
 
 Underneath, TF2 still sends the robots in batches. A batch the mercs clear is a
-quiet **checkpoint**, a few minutes apart: no sound and no pause, but it moves
-the threat, saves your session and counts toward the Teleporter, the Courier
-and the Halloween bosses.
+quiet **checkpoint**, a few minutes apart: no sound and no pause, but it saves
+your session and counts toward the Teleporter, the Courier and the Halloween
+bosses.
 
 | Rule | Value |
 | --- | --- |
-| A checkpoint | Threat + 1 |
-| Ceiling | 6 + 2 x mercs present |
-| Mercs leave | Over the new ceiling, threat falls to it at the next checkpoint |
-| The server empties | Threat 1 |
-| Every merc goes down | The robots fall back, everyone comes back, and the fight goes on at the same threat |
+| Robots at once | 5 + 3 x mercs present, at most 24 |
+| Robot health | +12% per merc over 6 (Big Squad) |
+| Every merc goes down | The robots fall back, everyone comes back, and the fight goes on |
 
 <Accordions type="multiple">
-<Accordion title="What threat changes">
-
-Threat drives the robots, never a reset or a jump of the TF2 round (that would respawn everyone): robot health +5% per level times Big Squad's +12% per merc over 6, the charge grade odds (rolled by threat instead of the wave), robots at once, and from threat 5 a share of stock robots comes as a giant (1% more per level, at most 15%). TF2's own endless escalation (bot upgrade cash and Tank health per wave) follows threat too.
-
-</Accordion>
 <Accordion title="Your session">
 
-Each merc's run is their own session, from the moment they are on RED: the time they played, the highest threat while they were there and the checkpoints they survived on RED. Stars (one per 10 checkpoints), the best run, contracts and the run rows read the session, never the server. A session is saved at every checkpoint (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards. Records and contracts that say "waves" count these checkpoints.
+Each merc's run is their own session, from the moment they are on RED: the time they played and the checkpoints they survived on RED. Stars (one per 10 checkpoints), the best run, contracts and the run rows read the session, never the server. A session is saved at every checkpoint (a crash loses at most one), and closed when the merc leaves, the map changes or an objective ends the run. Each session is its own run on the boards. Records and contracts that say "waves" count these checkpoints.
 
 </Accordion>
 <Accordion title="Robots spawn anywhere">

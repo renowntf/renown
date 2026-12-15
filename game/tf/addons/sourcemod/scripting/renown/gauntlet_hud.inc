@@ -3,9 +3,8 @@
 #endif
 #define _RENOWN_GAUNTLET_HUD_INCLUDED
 
-// Gauntlet: the HUD line under the run timer, in place of the Expedition's
-// threat line (exp_hud.inc):
-//   Gauntlet · Wave 7 · Spare Parts 2 · Threat 9
+// Gauntlet: the HUD line under the run timer (exp_hud.inc ticks it):
+//   Gauntlet · Wave 7 · Spare Parts 2
 // with a second line while the merc has a perk to pick, before the run's
 // first wave, and for a merc waiting for the next run.
 // Included from gauntlet.inc.
@@ -15,10 +14,10 @@
 
 void FormatRenownGauntletHudLine(char[] buffer, int maxlen)
 {
-    FormatEx(buffer, maxlen, "Gauntlet · Wave %d · Spare Parts %d · Threat %d", GetRenownGauntletWave(), GetRenownGauntletSpareParts(), GetRenownThreat());
+    FormatEx(buffer, maxlen, "Gauntlet · Wave %d · Spare Parts %d", GetRenownGauntletWave(), GetRenownGauntletSpareParts());
 }
 
-// True when the Gauntlet line took the place of the threat line.
+// True when this is a Gauntlet and the line was shown.
 bool ShowRenownGauntletHud(int client, Handle sync, float hold)
 {
     if (!IsRenownGauntletRun())

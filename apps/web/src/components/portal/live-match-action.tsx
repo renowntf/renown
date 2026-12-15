@@ -1,7 +1,7 @@
 "use client";
 
 // What stands where Find a game was while the merc is in a match: the
-// match's slip (the mission, its map, the wave or the threat) and one big
+// match's slip (the mission, its map and the wave) and one big
 // button to the live match page (/live). Queueing again waits for the match
 // to end; the post-match card takes it from there.
 
@@ -30,9 +30,6 @@ export function liveMatchLine(match: LiveMatch, now: number): string {
 	}
 	if (isEndlessSurvival(match)) {
 		return ENDLESS_SURVIVAL_LABEL;
-	}
-	if (typeof match.threat === "number") {
-		return `Threat ${match.threat}`;
 	}
 	const wave = match.waves
 		? `Wave ${match.wave} of ${match.waves}`

@@ -122,7 +122,7 @@ export interface LiveMatch {
 	serverId: string;
 	serverLabel: string;
 	startedAt: string;
-	/** Expeditions: the server's threat, shown instead of the wave. */
+	/** Expeditions: data only, never shown. Missing means endless survival. */
 	threat?: number | null;
 	/** When the game server last reported. The page calls it lost after 30 s. */
 	updatedAt: string;

@@ -3,35 +3,28 @@
 #endif
 #define _RENOWN_EXP_HUD_INCLUDED
 
-// Expeditions with an objective (Raid, Escort): what players read. Threat N
-// takes the place of "Wave N" in the HUD line, the announcements and the
-// menu; each merc also sees their own session. Endless survival (a plain
-// Expedition) shows no threat line at all (#88).
+// Expeditions: what players read. No threat level and no robots-at-once
+// count (#118): the announcements and the menu say "Wave N" as in every
+// mode, and only a Gauntlet keeps a HUD line (gauntlet_hud.inc).
 
-#define RENOWN_EXP_HUD_X 0.015
-#define RENOWN_EXP_HUD_Y 0.30
 #define RENOWN_EXP_HUD_HOLD 1.2
 #define RENOWN_EXP_HUD_EVERY 1.0
 
 Handle g_ExpHudSync;
 float g_ExpHudNextAt;
 
-// "THREAT 7" in an Expedition, "WAVE 3" elsewhere: the word the
-// announcements and the menu use for where the run stands.
+// "WAVE 3": the word the announcements use for where the run stands. A
+// Gauntlet counts its depth.
 void FormatRenownProgressLabel(char[] buffer, int maxlen, bool upper)
 {
-    if (IsRenownThreatActive())
-    {
-        FormatEx(buffer, maxlen, "%s %d", upper ? "THREAT" : "Threat", g_RenownThreat);
-        return;
-    }
-    FormatEx(buffer, maxlen, "%s %d", upper ? "WAVE" : "Wave", g_Wave);
+    int wave = IsRenownGauntletRun() ? GetRenownGauntletDepth() : g_Wave;
+    FormatEx(buffer, maxlen, "%s %d", upper ? "WAVE" : "Wave", wave);
 }
 
-// The HUD line, a second at a time, from the rules tick.
+// The Gauntlet's HUD line, a second at a time, from the rules tick.
 void TickRenownExpeditionHud()
 {
-    if (!IsRenownThreatActive() || !g_RunActive || IsRenownOneWaveRun())
+    if (!IsRenownGauntletRun() || !g_RunActive)
     {
         return;
     }
@@ -45,26 +38,11 @@ void TickRenownExpeditionHud()
     {
         g_ExpHudSync = CreateHudSynchronizer();
     }
-    int ceiling = GetRenownThreatCeilingNow();
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsRenownPlayer(client) || IsFakeClient(client))
+        if (IsRenownPlayer(client) && !IsFakeClient(client))
         {
-            continue;
-        }
-        // A Gauntlet has its own line (gauntlet_hud.inc).
-        if (ShowRenownGauntletHud(client, g_ExpHudSync, RENOWN_EXP_HUD_HOLD))
-        {
-            continue;
-        }
-        SetHudTextParams(RENOWN_EXP_HUD_X, RENOWN_EXP_HUD_Y, RENOWN_EXP_HUD_HOLD, 255, 196, 64, 255, 0, 0.0, 0.0, 0.0);
-        if (HasRenownSession(client))
-        {
-            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYour session: %d wave%s, %d star%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, g_ExpSessionWaves[client], g_ExpSessionWaves[client] == 1 ? "" : "s", GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
-        }
-        else
-        {
-            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d", g_RenownThreat, ceiling, g_RenownRobotsAtOnce);
+            ShowRenownGauntletHud(client, g_ExpHudSync, RENOWN_EXP_HUD_HOLD);
         }
     }
 }
@@ -72,7 +50,7 @@ void TickRenownExpeditionHud()
 // The rules tick's Expedition part (modes_expedition.inc).
 void TickRenownExpedition()
 {
-    // Robots at once follow the mercs; an empty server is back at threat 1.
+    // Robots at once follow the mercs present.
     OnRenownThreatMercsChanged();
     TickRenownExpeditionJoins();
     TickRenownSessions();

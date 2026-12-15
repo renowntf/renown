@@ -261,20 +261,6 @@ export const PARTY_SECTION: TunableSection = {
 			0,
 			16
 		),
-		int(
-			"expeditionsThreatBase",
-			"Expeditions: threat ceiling before the mercs (base + per merc x mercs)",
-			EXPEDITION_LIMITS.threatBase,
-			1,
-			1000
-		),
-		int(
-			"expeditionsThreatPerMerc",
-			"Expeditions: threat ceiling added per merc",
-			EXPEDITION_LIMITS.threatPerMerc,
-			0,
-			100
-		),
 		int("blitzMaxPlayers", "Blitz: most mercs", PLAYLIST_SIZES.blitzMax, 1, 10),
 		int(
 			"eliteMaxPlayers",

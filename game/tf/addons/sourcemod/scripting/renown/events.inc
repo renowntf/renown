@@ -132,7 +132,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
                 }
                 else if (!IsRenownGauntletRun())
                 {
-                    RenownChatAll("Robots took the wave, it restarts at {value}Threat %d{reset}", GetRenownThreat());
+                    RenownChatAll("Robots took the wave, it starts again");
                 }
                 return;
             }

@@ -208,11 +208,11 @@ void EventMvmWaveComplete()
     }
     else if (IsRenownGauntletRun())
     {
-        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nPick a perk: !perk\nThreat %d next", GetRenownGauntletDepth(), GetRenownThreat());
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nPick a perk: !perk", GetRenownGauntletDepth());
     }
     else if (IsRenownThreatActive())
     {
-        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE CLEAR\nThreat %d next\nYour waves count for your session", GetRenownThreat());
+        FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nYour waves count for your session", completedWave);
     }
     else
     {

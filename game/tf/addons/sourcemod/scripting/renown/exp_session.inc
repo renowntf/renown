@@ -92,7 +92,7 @@ void BeginRenownSession(int client)
     }
     else if (!IsRenownGauntletRun())
     {
-        RenownChat(client, "Session started at {value}Threat %d{reset}", g_RenownThreat);
+        RenownChat(client, "Session started: every wave you clear counts");
     }
 }
 

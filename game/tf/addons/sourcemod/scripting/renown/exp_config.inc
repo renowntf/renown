@@ -9,8 +9,8 @@
 // (listed in "set") overrides its cvar; the rest keep the cvars.
 
 #if defined _ripext_included_
-// "threat", "robotsAtOnce": for the server list, the site card and the live
-// board. Only in an Expedition.
+// "threat", "robotsAtOnce": data only, never shown to players. The site reads
+// a missing threat as endless survival. Only in an Expedition.
 void AddRenownThreatFields(JSONObject payload)
 {
     // Endless survival has no threat: the site shows it as endless.
@@ -65,8 +65,6 @@ void ApplyRenownExpeditionTunables(JSONObject root)
     ApplyRenownExpeditionTunable(tunables, "expeditionsRobotCap", g_CvarExpRobotCap);
     ApplyRenownExpeditionTunable(tunables, "expeditionsRobotBase", g_CvarExpRobotBase);
     ApplyRenownExpeditionTunable(tunables, "expeditionsRobotsPerMerc", g_CvarExpRobotsPerMerc);
-    ApplyRenownExpeditionTunable(tunables, "expeditionsThreatBase", g_CvarExpThreatBase);
-    ApplyRenownExpeditionTunable(tunables, "expeditionsThreatPerMerc", g_CvarExpThreatPerMerc);
     delete tunables;
     if (IsRenownThreatActive())
     {

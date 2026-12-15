@@ -227,25 +227,13 @@ export function LiveBoard({
 	);
 }
 
-/** The clock's stage: threat for an Expedition with an objective, "Endless"
- * for endless survival, never a shared wave count there; else the wave. */
+/** The clock's stage: "Endless" for endless survival, else the wave. */
 function MatchStage({ match }: { match: LiveMatch }) {
 	if (isEndlessSurvival(match)) {
 		return (
 			<>
 				<span>Survival</span>
 				<b>Endless</b>
-			</>
-		);
-	}
-	if (typeof match.threat === "number") {
-		return (
-			<>
-				<span>Threat</span>
-				<b>
-					{match.threat}
-					{match.waves ? <small>of {match.waves}</small> : null}
-				</b>
 			</>
 		);
 	}

@@ -3,21 +3,18 @@
 #endif
 #define _RENOWN_EXP_THREAT_INCLUDED
 
-// Free-for-all Expeditions: threat and what it does to the robots. The rules
-// themselves are in exp_rules.inc. TF2's round is never reset or jumped to
-// change difficulty (that respawns everyone): threat works on the robots as
-// they come, through TF2's own settings and Renown's own scaling.
+// Free-for-all Expeditions: how hard the robots are. Players never see a
+// threat level or a robots-at-once count (#118): an Expedition's robots
+// scale only with the mercs present, through TF2's own settings.
 //
-//   health        threat step x Big Squad factor, as less damage taken
-//   charge odds   charge.inc rolls by threat instead of the wave
-//   at once       tf_mvm_max_invaders, which TF2 checks before every spawn
-//   giants        a share of stock robots comes as a giant from some threat
-//   TF2 endless   bot upgrade cash and Tank health follow threat, not waves
+//   at once       tf_mvm_max_invaders: base + per merc x mercs (#116)
+//   health        Big Squad factor, as less damage taken
+//   TF2 endless   bot upgrade cash and Tank health, as TF2 rolls them
 //
-// A plain Expedition is endless survival (#88): it has no threat levels.
-// Threat stays at 1, so the robots there scale only with the mercs present
-// (robots at once, Big Squad health), and TF2's endless bot upgrades rise
-// slowly with time.
+// g_RenownThreat stays at 1 in every Expedition except a Gauntlet, where it
+// is the run's depth (gauntlet_rules.inc) and drives the Gauntlet's own
+// climb: health step, charge odds and giants. A Gauntlet shows it as its
+// wave, never as threat.
 
 // Endless survival: what TF2's robots get to spend each batch (TF2's own
 // endless default is 120), and the second between two batches (TF2: 5).
@@ -32,8 +29,6 @@ ConVar g_CvarExpRobotCap;
 ConVar g_CvarExpRobotBase;
 ConVar g_CvarExpRobotsPerMerc;
 ConVar g_CvarExpThreatRobotEvery;
-ConVar g_CvarExpThreatBase;
-ConVar g_CvarExpThreatPerMerc;
 ConVar g_CvarExpThreatHealthStep;
 ConVar g_CvarExpGiantThreat;
 ConVar g_CvarExpGiantStep;
@@ -56,8 +51,6 @@ void CreateRenownExpeditionConVars()
     g_CvarExpRobotBase = CreateConVar("renown_expedition_robot_base", "5", "Expedition robots at once with no mercs: base + per merc x mercs", FCVAR_NOTIFY, true, 1.0, true, 64.0);
     g_CvarExpRobotsPerMerc = CreateConVar("renown_expedition_robots_per_merc", "3", "Expedition robots at once added by each merc present", FCVAR_NOTIFY, true, 0.0, true, 16.0);
     g_CvarExpThreatRobotEvery = CreateConVar("renown_expedition_threat_robot_every", "4", "One more robot at once for every this many threat levels; 0 off", FCVAR_NOTIFY, true, 0.0, true, 100.0);
-    g_CvarExpThreatBase = CreateConVar("renown_expedition_threat_base", "6", "Threat ceiling before the mercs: base + per merc x mercs", FCVAR_NOTIFY, true, 1.0, true, 1000.0);
-    g_CvarExpThreatPerMerc = CreateConVar("renown_expedition_threat_per_merc", "2", "Threat ceiling added by each merc present", FCVAR_NOTIFY, true, 0.0, true, 100.0);
     g_CvarExpThreatHealthStep = CreateConVar("renown_expedition_threat_health_step", "0.05", "Robot health added per threat level past 1 (0.05 = +5%)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_CvarExpGiantThreat = CreateConVar("renown_expedition_giant_threat", "5", "Threat from which stock robots can come as giants", FCVAR_NOTIFY, true, 1.0, true, 1000.0);
     g_CvarExpGiantStep = CreateConVar("renown_expedition_giant_step", "10", "Giants per thousand stock robots added per threat level", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
@@ -95,18 +88,13 @@ int CountRenownExpeditionMercs()
     return mercs;
 }
 
-int GetRenownThreatCeilingNow()
-{
-    return RenownThreatCeiling(CountRenownExpeditionMercs(), g_CvarExpThreatBase.IntValue, g_CvarExpThreatPerMerc.IntValue);
-}
-
 void SetRenownThreat(int threat, const char[] why)
 {
     if (threat == g_RenownThreat)
     {
         return;
     }
-    RenownTrace("threat", "threat=%d from=%d why=%s ceiling=%d mercs=%d", threat, g_RenownThreat, why, GetRenownThreatCeilingNow(), CountRenownExpeditionMercs());
+    RenownTrace("threat", "threat=%d from=%d why=%s mercs=%d", threat, g_RenownThreat, why, CountRenownExpeditionMercs());
     g_RenownThreat = threat;
     ApplyRenownRobotsAtOnce();
     NoteRenownSessionsThreat(threat);
@@ -134,16 +122,8 @@ void OnRenownThreatWaveStarted()
         ApplyRenownRobotsAtOnce();
         return;
     }
-    // Endless survival has no threat levels.
-    if (IsRenownOneWaveRun())
-    {
-        SetRenownThreat(1, "endless");
-        ApplyRenownRobotsAtOnce();
-        return;
-    }
-    SetRenownThreat(RenownThreatAtWaveStart(g_RenownThreat, GetRenownThreatCeilingNow()), "wave_start");
-    // The mercs here now saw this threat.
-    NoteRenownSessionsThreat(g_RenownThreat);
+    // Every other Expedition has no threat levels.
+    SetRenownThreat(1, "expedition");
     ApplyRenownRobotsAtOnce();
 }
 
@@ -159,13 +139,9 @@ void OnRenownThreatWaveCleared(int completedWave)
     {
         SetRenownThreat(RenownGauntletThreat(GetRenownGauntletDepth()), "gauntlet_clear");
     }
-    else if (IsRenownOneWaveRun())
-    {
-        SetRenownThreat(1, "endless");
-    }
     else
     {
-        SetRenownThreat(RenownThreatAfterClear(g_RenownThreat, GetRenownThreatCeilingNow()), "wave_clear");
+        SetRenownThreat(1, "expedition");
     }
     ApplyRenownEndlessEscalation(completedWave);
 }

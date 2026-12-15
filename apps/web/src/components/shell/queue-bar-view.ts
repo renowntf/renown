@@ -87,8 +87,6 @@ function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
 	let wave = `wave ${live.wave}${live.waves ? ` of ${live.waves}` : ""}`;
 	if (isEndlessSurvival(live)) {
 		wave = "endless survival";
-	} else if (typeof live.threat === "number") {
-		wave = `threat ${live.threat}`;
 	}
 	const title = LIVE_TITLES[live.phase] ?? "In match";
 	// Still on TF2's team screen: that first, so a phone's short line has it.

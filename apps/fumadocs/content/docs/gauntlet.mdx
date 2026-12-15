@@ -26,7 +26,7 @@ description: The roguelike playlist. A squad's run on endless robot waves, a per
     ["Ready up", "The squad readies with F4, so everyone is in before wave 1. Late joiners join while there is room."],
     ["Clear a wave", "No respawns mid-wave: only a grave revive brings a merc back."],
     ["Pick a perk", "1 of 3 within 40 seconds, drawn as TF2 item cards."],
-    ["Threat goes up", "+1 every cleared wave, and it never falls."],
+    ["Waves get tougher", "Every cleared wave makes the next one harder."],
     ["Wipe", "Spend a Spare Part and play the wave again, or the run ends."],
   ]}
 />
@@ -46,7 +46,7 @@ Expeditions stay as they are (never lost, drop in and out). Gauntlet is its own 
 
 ## The run
 
-The Expedition engine underneath: endless waves, threat, robots spawning
+The Expedition engine underneath: endless waves, robots spawning
 anywhere out of sight, charged and Chaos robots, the pressure marker, regen
 out of combat. What changes:
 
@@ -54,11 +54,11 @@ out of combat. What changes:
 | --- | --- |
 | The squad | Up to 6 mercs. Wave 1 starts when the mercs ready up with F4; nobody is readied for you. A merc who joins later, after a wipe or mid-run, joins the squad while it has room, with no perks yet. Leaving forfeits that merc's run; their XP so far is still paid |
 | No extras | No extraction Teleporter, no haul, no Courier escort |
-| Threat | Rises by 1 every cleared wave and never falls |
+| Getting tougher | Every cleared wave makes the next one harder, and it never eases |
 | Going down | No respawns during a wave: only a grave revive brings a merc back. Everyone is back for the next wave |
 | Spare Parts | The squad shares 3. When every merc on RED is down, the squad loses 1 and the wave starts again with everyone back. With none left, the next wipe ends the run as lost |
 | Boss waves | Every 5th wave a Halloween boss joins. Clearing a boss wave makes the next offer hold at least one Unusual perk |
-| HUD | A line under the run timer: "Gauntlet · Wave 7 · Spare Parts 2 · Threat 9" |
+| HUD | A line under the run timer: "Gauntlet · Wave 7 · Spare Parts 2" |
 
 A Gauntlet run is the one Expedition-mode run that can be lost: plain
 Expeditions, Raid and Escort never are.

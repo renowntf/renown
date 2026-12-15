@@ -235,7 +235,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Gauntlet",
-		rule: "Endless waves, and threat goes up 1 with every clear and never falls. The goal is depth.",
+		rule: "Endless waves, each one tougher than the last. The goal is depth.",
 	},
 	invasion: {
 		badge: "You are the robots",

@@ -101,13 +101,10 @@ export function scoreCell(
 	return { full: formatNumber(value), short: shortNumber(value) };
 }
 
-/** "Wave 4 of 7", an Expedition's threat, or "Endless survival". */
+/** "Wave 4 of 7", or "Endless survival". */
 export function scoreStage(match: LiveMatch): string {
 	if (isEndlessSurvival(match)) {
 		return ENDLESS_SURVIVAL_LABEL;
-	}
-	if (typeof match.threat === "number") {
-		return `Threat ${match.threat}`;
 	}
 	return match.waves
 		? `Wave ${match.wave} of ${match.waves}`

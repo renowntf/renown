@@ -186,7 +186,7 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 		serverId: filledText(match.serverId) ?? "",
 		serverLabel: filledText(match.serverLabel) ?? "",
 		startedAt,
-		// Expeditions: shown instead of the wave (expeditions.ts).
+		// Expeditions: data only; missing means endless survival (live-match.ts).
 		threat:
 			typeof match.threat === "number" && match.threat >= 1
 				? count(match.threat)
