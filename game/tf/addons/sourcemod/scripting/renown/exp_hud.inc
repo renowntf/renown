@@ -45,6 +45,9 @@ void TickRenownExpeditionHud()
         g_ExpHudSync = CreateHudSynchronizer();
     }
     int ceiling = GetRenownThreatCeilingNow();
+    // An Expedition's time left to hold out (mission_end.inc).
+    char holdOut[32];
+    FormatRenownExpeditionMissionLine(holdOut, sizeof(holdOut));
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsRenownPlayer(client) || IsFakeClient(client))
@@ -61,7 +64,7 @@ void TickRenownExpeditionHud()
         {
             char played[16];
             FormatRenownOneWaveTime(GetRenownSessionSeconds(client), played, sizeof(played));
-            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYou: %s in, %d star%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, played, GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s");
+            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d\nYou: %s in, %d star%s%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, played, GetRenownSessionStars(client), GetRenownSessionStars(client) == 1 ? "" : "s", holdOut);
         }
         else if (HasRenownSession(client))
         {
@@ -69,7 +72,7 @@ void TickRenownExpeditionHud()
         }
         else
         {
-            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d", g_RenownThreat, ceiling, g_RenownRobotsAtOnce);
+            ShowSyncHudText(client, g_ExpHudSync, "THREAT %d / %d\nRobots at once %d%s", g_RenownThreat, ceiling, g_RenownRobotsAtOnce, holdOut);
         }
     }
 }
@@ -81,6 +84,8 @@ void TickRenownExpedition()
     OnRenownThreatMercsChanged();
     TickRenownExpeditionJoins();
     TickRenownSessions();
+    // One mission that ends: the Expedition's clock (mission_end.inc).
+    TickRenownExpeditionMission();
     TickRenownExpeditionHud();
     TickRenownExpeditionTanks();
 }

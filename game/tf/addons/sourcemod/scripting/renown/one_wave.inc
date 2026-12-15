@@ -3,13 +3,13 @@
 #endif
 #define _RENOWN_ONE_WAVE_INCLUDED
 
-// Expeditions are one endless wave. Underneath, TF2's endless MvM still
-// sends the robots in batches, and Renown still uses each cleared batch as a
-// quiet checkpoint (threat, saves, stars, the Teleporter's rhythm). Players
-// never see one: TF2's HUD stays on wave 1, there is no wave start or clear
+// An Expedition, a Raid and an Escort are one wave, and one mission that
+// ends (mission_end.inc). Underneath, TF2's endless MvM still sends the
+// robots in batches, and Renown still uses each cleared batch as a quiet
+// checkpoint (threat, saves, stars, the Teleporter's rhythm). Players never
+// see one: TF2's HUD stays on wave 1, there is no wave start or clear
 // announcement, sound or music, and the words they read never count waves.
-// A Raid, an Escort and a Gauntlet keep their waves: their objectives and
-// perks run wave by wave.
+// A Gauntlet keeps its waves: its perks and Spare Parts run wave by wave.
 
 // The wave TF2 is on underneath while its HUD shows 1. 0 when nothing is
 // held (another mode, or TF2 is really on wave 1).
@@ -24,10 +24,10 @@ void InitRenownOneWave()
     HookEventEx("teamplay_broadcast_audio", Event_RenownOneWaveAudio, EventHookMode_Pre);
 }
 
-// The pure rule: an Expedition with no Raid, Escort or Gauntlet objective.
+// The pure rule: an Expedition with no objective, a Raid or an Escort.
 bool RenownIsOneWaveRun(bool expedition, RenownObjective objective)
 {
-    return expedition && objective == RenownObjective_None;
+    return expedition && (objective == RenownObjective_None || objective == RenownObjective_Raid || objective == RenownObjective_Escort);
 }
 
 bool IsRenownOneWaveRun()
@@ -149,7 +149,8 @@ void TickRenownFrame()
 }
 
 // A batch started (events_waves.inc). True when the wave start was handled
-// here: only the run's first batch is announced.
+// here: only the run's first batch is announced. A Raid or an Escort
+// announces its objective a moment later (run_objective.inc).
 bool AnnounceRenownOneWaveStart()
 {
     if (!IsRenownOneWaveRun())
@@ -160,7 +161,10 @@ bool AnnounceRenownOneWaveStart()
     {
         g_RenownOneWaveAnnounced = true;
         PlayRenownWaveStartSound();
-        ShowRenownAnnouncement("EXPEDITION\nOne endless wave, the robots never stop\nPick up credits for XP");
+        if (GetRenownRunObjective() == RenownObjective_None)
+        {
+            ShowRenownAnnouncement("EXPEDITION\nOne wave, the robots never stop\nHold out to win");
+        }
         AnnounceRenownPlaylistWave();
     }
     return true;
@@ -203,8 +207,8 @@ void FormatRenownOneWaveTime(int seconds, char[] buffer, int maxlen)
 public void RenownTest_OneWave()
 {
     AssertTrue("one wave: a plain Expedition", RenownIsOneWaveRun(true, RenownObjective_None));
-    AssertFalse("one wave: a Raid keeps its waves", RenownIsOneWaveRun(true, RenownObjective_Raid));
-    AssertFalse("one wave: an Escort keeps its waves", RenownIsOneWaveRun(true, RenownObjective_Escort));
+    AssertTrue("one wave: a Raid", RenownIsOneWaveRun(true, RenownObjective_Raid));
+    AssertTrue("one wave: an Escort", RenownIsOneWaveRun(true, RenownObjective_Escort));
     AssertFalse("one wave: a Gauntlet keeps its waves", RenownIsOneWaveRun(true, RenownObjective_Gauntlet));
     AssertFalse("one wave: Missions keep their waves", RenownIsOneWaveRun(false, RenownObjective_None));
     AssertEq("one wave: the held HUD reads TF2's wave", RenownOneWaveRead(1, 7), 7);

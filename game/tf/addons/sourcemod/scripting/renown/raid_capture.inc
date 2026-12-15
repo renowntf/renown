@@ -154,9 +154,8 @@ void WinRenownRaid()
     EndRenownRunAsWin("every raid point was captured");
 }
 
-// The clock ran out: the raid fails, with no clear reward. An Expedition is
-// never lost, so the run goes on and a new raid starts with the next wave
-// (run_objective.inc).
+// The clock ran out: the raid fails, with no clear reward, and the mission
+// is lost (mission_end.inc).
 void LoseRenownRaid()
 {
     char name[4];
@@ -164,6 +163,7 @@ void LoseRenownRaid()
     RenownTrace("raid_clock_out", "point=%s", name);
     EmitSoundToAll(RENOWN_SOUND_MISSION_FAIL);
     RenownChatAll("{error}Time is up{reset} at point %s of %d", name, g_RaidPointCount);
-    ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nA new raid starts next wave");
+    ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nThe robots win this round");
     StopRenownRaid();
+    EndRenownRunAsLoss("the raid clock ran out");
 }

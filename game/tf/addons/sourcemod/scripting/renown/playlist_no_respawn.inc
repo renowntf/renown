@@ -8,9 +8,9 @@
 // back; the grave and its revive marker work as always. It holds RED's
 // respawns the way Hardcore does (playlist_effects.inc), for the whole run.
 // When every merc on RED is down, nobody is left to revive anyone: the
-// robots take the wave the way a deployed bomb does (run_outcome.inc). A
-// Mission's run is lost; an Expedition is never lost, so there the wave
-// starts again with every merc back.
+// robots take the wave the way a deployed bomb does (run_outcome.inc). An
+// Expedition, a Raid or an Escort is one mission, and it is lost
+// (mission_end.inc).
 //
 // A Gauntlet (gauntlet.inc) holds respawns the same way for each wave, and
 // lets go when the wave is cleared. Its wipe costs a Spare Part, or ends the
@@ -91,7 +91,12 @@ void CheckRenownNoRespawnWipe()
         OnRenownGauntletWipe();
         return;
     }
-    if (g_Mode == Mode_Expedition)
+    if (IsRenownOneMissionRun())
+    {
+        RenownChatAll("{error}Every merc is down{reset}, the mission is lost");
+        ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nThe robots win this round");
+    }
+    else if (g_Mode == Mode_Expedition)
     {
         RenownChatAll("{error}Every merc is down{reset}, the wave restarts");
         ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nThe wave starts again");

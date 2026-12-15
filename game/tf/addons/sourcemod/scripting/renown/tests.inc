@@ -290,6 +290,8 @@ void RunRenownTests()
     // Defined in cheats_guard.inc: nothing counts with sv_cheats on.
     RunRenownTestSuite("cheats pause progress", RenownTest_CheatsGuard);
     RunRenownTestSuite("expeditions are one wave", RenownTest_OneWave);
+    // Defined in mission_end.inc: a Raid, Escort or Expedition ends once.
+    RunRenownTestSuite("one mission ends", RenownTest_MissionEnd);
     // Defined in exp_roster_tests.inc.
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
     // Defined in contracts_share_tests.inc.

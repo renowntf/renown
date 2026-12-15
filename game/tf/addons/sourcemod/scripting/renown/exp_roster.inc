@@ -103,7 +103,7 @@ bool PrepareRenownRoster(const char[] popfile, const char[] loadName, char[] ros
     roster[0] = '\0';
     g_RenownRosterFor[0] = '\0';
     bool enabled = g_CvarExpRoster != null && g_CvarExpRoster.BoolValue;
-    if (!RenownWantsRoster(enabled, g_RenownAotRuntime, IsMvMMap(), IsRenownOneWaveRun()))
+    if (!RenownWantsRoster(enabled, g_RenownAotRuntime, IsMvMMap(), IsRenownOneWaveRun() && GetRenownRunObjective() == RenownObjective_None))
     {
         return false;
     }

@@ -8,14 +8,26 @@
 
 // ---- Rotation ---------------------------------------------------------------
 
-// A Mission was completed, or an objective (Raid, Escort, No Respawns) ended
-// an Expedition run: move on to the next map.
+// A Mission was completed, or an Expedition, Raid or Escort ended (won or
+// lost, mission_end.inc): move on to the next map.
 void OnRenownPlaylistRunEnded()
 {
     if (GetConfiguredRenownPlaylist() >= 0)
     {
         BeginRenownPlaylistRotation(Rotation_RunEnd, true);
     }
+}
+
+// No move to the next map is under way.
+bool IsRenownPlaylistRotationIdle()
+{
+    return g_PlaylistRotationStage == Rotation_Idle;
+}
+
+// How long a finished run waits before the next map.
+float GetRenownPlaylistRotateDelay()
+{
+    return g_CvarPlaylistRotateDelay != null ? GetConVarFloat(g_CvarPlaylistRotateDelay) : 25.0;
 }
 
 void BeginRenownPlaylistRotation(RenownRotationReason reason, bool refresh)

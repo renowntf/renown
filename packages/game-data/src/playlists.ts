@@ -41,7 +41,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		cadence: "daily",
 		cadenceLabel: "New maps every day",
 		description:
-			"A public server that never ends: join any time, leave any time. One wave that never ends: robots come from anywhere and the threat keeps rising. Ammo never runs out and health comes back out of combat.",
+			"A public server: join any time, leave any time. One wave of 20 minutes: robots come from anywhere and the threat keeps rising. Hold out to the end and every haul is banked. Ammo never runs out and health comes back out of combat.",
 		dropIn: true,
 		durationLabel: "Drop in, drop out",
 		id: "expeditions",
@@ -52,13 +52,13 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		objective: "none",
 		rules: [
 			"Join and leave any time, up to 32 mercs",
-			"One endless wave: no wave count and no break",
+			"One wave of 20 minutes: no wave count and no break",
 			"Threat rises as the fight goes on, and stars as your session goes deeper",
 		],
 		slotHours: 0,
 		tagline: "How deep can you go?",
 		versusStock: [
-			"No bomb, no hatch, no wave count: one wave that never stops, so there is no win, only how far you get",
+			"No bomb, no hatch, no wave count: one wave, won by holding out for 20 minutes",
 			"Never lost: free-for-all PvE, and if every merc goes down the fight just goes on",
 			"Unlimited ammo, and health comes back after a few seconds out of combat",
 			"Every few minutes a RED Teleporter opens: bank your haul as XP, or risk it for more",

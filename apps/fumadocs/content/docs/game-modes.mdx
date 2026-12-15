@@ -1,6 +1,6 @@
 ---
 title: Game modes
-description: The eight Renown playlists, from full Missions and endless Expeditions to Raid, Escort, Invasion and Gauntlet, and how each one plays.
+description: The eight Renown playlists, from full Missions and one-wave Expeditions to Raid, Escort, Invasion and Gauntlet, and how each one plays.
 icon: Swords
 ---
 
@@ -15,7 +15,7 @@ icon: Swords
 
 <InShort>
 - **Pick on Play.** Every playlist that is on shows its missions on one board on renown.tf. Picking a mission picks its playlist with it.
-- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. An Expedition is one endless wave, and Raid and Escort roll wave after wave, as long as you stay. Gauntlet goes on until the squad runs out of Spare Parts.
+- **Every mission ends.** Missions, Blitz, Elite Ops and Invasion play to a last wave. An Expedition, a Raid and an Escort are one wave that ends when it is won or lost, then the next mission loads. Gauntlet goes on until the squad runs out of Spare Parts.
 - **A lost wave starts again.** As in TF2's own MvM, everyone comes back and the wave is played again.
 - **Down? Wait at your grave.** Any merc can stand on it to revive you, and more helpers are faster.
 </InShort>
@@ -27,7 +27,7 @@ icon: Swords
     A full MvM mission, boss wave included. Five routes, new every Tuesday.
   </PicCard>
   <PicCard art="/assets/maps/backgrounds/decoy-1.webp" title="Expeditions" href="#expeditions" tags={["1-32 mercs", "1x XP", "Daily"]}>
-    One endless wave on a public server. Drop in, drop out, take your haul home.
+    One 20-minute wave on a public server. Drop in, drop out, take your haul home.
   </PicCard>
   <PicCard art="/assets/maps/backgrounds/spacepost-1.webp" title="Blitz" href="#playlists" tags={["1-6 mercs", "1.25x XP", "Every 2 hours"]}>
     The last three waves of a mission, with starting cash and one modifier.
@@ -67,7 +67,7 @@ the game servers always agree on what is live.
 | Playlist | Rules underneath | Rotation | Party | XP |
 | --- | --- | --- | --- | --- |
 | Missions | Full MvM mission, boss wave included | Five routes, new every Tuesday 09:00 UTC (5 pm SGT) | 1-10 | 1x |
-| Expeditions | One endless wave, unlimited ammo, regen | Two maps, new every day 09:00 UTC (5 pm SGT) | 1-10 | 1x |
+| Expeditions | One wave: hold out 20 minutes, unlimited ammo, regen | Two maps, new every day 09:00 UTC (5 pm SGT) | 1-10 | 1x |
 | Blitz | The final three waves of a mission, starting cash, one modifier | Two maps and a modifier, new every 2 hours | 1-6 | 1.25x |
 | Elite Ops | Advanced, Expert and Nightmare (Ghost Town) missions with two modifiers; Big Squad every other week | Three missions and two modifiers, new every Tuesday 09:00 UTC (5 pm SGT) | 3-10 | 1.5x |
 | Raid | Expedition rules plus 5 control points to capture in order in 10 minutes; No Respawns every other day | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Escort maps of the day | 1-10 | 1.25x |
@@ -158,10 +158,11 @@ Nobody readies up in a Mission the queue started: once every merc the queue sent
 
 ## Expeditions
 
-Expeditions are the infinite mode: a free-for-all public server like any TF2
-server, and one wave that never ends. No wave count, no bomb, no hatch, no
-break between waves, and an Expedition is never lost. What a merc risks and
-takes home is the haul.
+Expeditions are the drop-in mode: a free-for-all public server like any TF2
+server, and one wave of 20 minutes. No wave count, no bomb, no hatch, no
+break between waves. Hold out to the end and the Expedition is won: every
+haul is banked, the end screen shows, and the next mission loads. It never
+starts over on its own. What a merc risks and takes home is the haul.
 
 <Flow
   steps={[
@@ -182,8 +183,12 @@ takes home is the haul.
 
 ### One wave, and threat
 
-An Expedition is one wave that never ends. TF2's wave counter stays on 1, there
-is no "wave complete" and no break, and the robots never stop coming. Players
+An Expedition is one wave. TF2's wave counter stays on 1, there is no "wave
+complete" and no break, and the robots never stop coming until the clock runs
+out. The clock (20:00, `renown_expedition_seconds`) starts with the first
+robots and shows under the threat line as "Hold out 14:32"; the announcer
+warns at 1:00 and 0:10. An empty server starts it over for the next merc.
+Under No Respawns, a squad that is all down loses the Expedition. Players
 see **Threat N** (the HUD line on the left, the announcements, `!renown`, the
 live board and the site card), and an announcement only when it goes up.
 
@@ -260,7 +265,7 @@ Every stock MvM map, plus Badlands as an AOT route.
   facts={[["Opens", "Every 3 checkpoints"], ["Open for", "60 seconds"], ["Stand on it", "6 seconds"], ["Haul share", "20%, +10% a checkpoint"], ["Leave early", "Haul lost"]]}
 />
 
-An Expedition never ends, so its stake is the haul. Credit XP is paid at
+An Expedition is won by holding out, and its stake is the haul. Credit XP is paid at
 once, as in every mode. On top of it each credit pickup fills the picker's
 **haul**: bonus XP that only becomes theirs when they take it out on the RED
 Teleporter.
@@ -311,7 +316,7 @@ earns 250 XP; if it dies the escort fails and the run goes on.
 | The route | From free ground next to the RED spawn to a drop point about 2,000 to 4,000 units of walking away, as far toward the robots' spawn as that allows. The path is laid out on the map's nav mesh |
 | Moving | About 150 units per second while at least one living merc is within 500 units. It stops when nobody is near, and waits for the next robots after a checkpoint |
 | Arriving | Every merc on RED earns 250 XP (the playlist XP multiplier applies) and the escort counts for contracts |
-| The Courier dies | "The Courier is down. Escort failed." No reward, and the run goes on. An Expedition is never lost |
+| The Courier dies | "The Courier is down. Escort failed." No reward, and the run goes on |
 | A wipe, a lost wave or the end of the run | The Courier leaves quietly |
 
 The robots go after the Courier on their own, since it is a RED player. For

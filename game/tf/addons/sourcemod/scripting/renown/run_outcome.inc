@@ -7,12 +7,13 @@
 // point or escort leg done.
 //
 // In MvM the round is won the game's own way, with a game_round_win entity.
-// A BLU win is a lost wave, the same as a deployed bomb. A lost wave never
-// ends the run (events.inc): in a Mission, Attack on Teufort or an
-// Expedition it just starts again, with everyone back. The one exception is
-// a Gauntlet whose squad wiped with no Spare Part left (gauntlet.inc): that
-// run is lost, and the playlist moves on. A RED win is a won run, so the run
-// is closed here as completed and reported like every other run.
+// A BLU win is a lost wave, the same as a deployed bomb. A lost wave does not
+// end a Mission's or Attack on Teufort's run (events.inc): it just starts
+// again, with everyone back. It ends the run as lost in a Gauntlet whose
+// squad wiped with no Spare Part left (gauntlet.inc), and in an Expedition,
+// Raid or Escort, which are one mission that ends (mission_end.inc): the
+// playlist moves on. A RED win is a won run, so the run is closed here as
+// completed and reported like every other run.
 
 // False when the game_round_win could not be made.
 bool ForceRenownRoundWin(TFTeam team)
@@ -46,15 +47,17 @@ bool ForceRenownRoundWin(TFTeam team)
 }
 
 // The robots win the round. Only the wave is lost: it starts again and the
-// run goes on (events.inc), unless it is a Gauntlet out of Spare Parts.
-// Without MvM there is no round to win, so the run is closed here instead.
+// run goes on (events.inc), unless it is a Gauntlet out of Spare Parts or a
+// mission that ends. Without MvM there is no round to win, so the run is
+// closed here instead.
 void EndRenownRunAsLoss(const char[] reason)
 {
     if (!g_RunActive)
     {
         return;
     }
-    if (!IsRenownGauntletRunLost())
+    MarkRenownMissionLost();
+    if (!IsRenownRunLost())
     {
         RenownTrace("wave_lost", "%s", reason);
         LogMessage("Renown restarts the wave on %s: %s. A lost wave never ends the run.", g_CurrentMap, reason);
@@ -86,12 +89,17 @@ void EndRenownRunAsWin(const char[] reason)
     // The wave in play counts as cleared, as at the end of a mission.
     SettleRenownWaveCredit(g_Wave);
     FinishRenownRun(true);
+    // A mission that ends is held before TF2's round reset (mission_end.inc).
+    if (IsRenownOneMissionRun())
+    {
+        HoldRenownMissionOver("the mission was won");
+    }
     ForceRenownRoundWin(TFTeam_Red);
     OnRenownObjectiveRunEnded();
 }
 
-// After a run an objective ended: an Expedition keeps a busy server's map
-// (exp.inc), a lost Gauntlet and any other mode move on with the playlist.
+// After a run an objective ended: a lost Gauntlet, an Expedition, Raid or
+// Escort (exp.inc) and any other mode move on with the playlist.
 void OnRenownObjectiveRunEnded()
 {
     if (IsRenownGauntletRunLost())

@@ -5,9 +5,9 @@
 
 // The timed objective of the Raid and Escort playlists. Both play by the
 // Expedition rules (endless waves, the pressure marker, unlimited ammo,
-// regen, charged robots) and add one objective that wins the run. An
-// Expedition is never lost: when the clock runs out the objective fails and
-// a new one starts with the next wave.
+// regen, charged robots) and add one objective that wins the run. Each is
+// one wave and one mission (mission_end.inc): when the clock runs out, or
+// the robots take the wave, the run is lost and the playlist moves on.
 //
 //   raid    control points to capture in order (raid.inc)
 //   escort  the Civilian to walk through its drop points (escort_vip.inc)
@@ -43,6 +43,7 @@ void CreateRenownObjectiveConVars()
     g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort, invasion or gauntlet", FCVAR_NOTIFY);
     CreateRenownRaidConVars();
     CreateRenownVipConVars();
+    CreateRenownMissionEndConVars();
     HookEventEx("mvm_begin_wave", Event_RenownObjectiveWaveBegin, EventHookMode_Post);
     HookEventEx("teamplay_round_win", Event_RenownObjectiveRoundEnd, EventHookMode_Post);
 }
@@ -55,6 +56,7 @@ void RenownObjectiveMapStart()
     StopRenownObjectiveClock();
     RenownRaidMapStart();
     RenownVipMapStart();
+    RenownMissionEndMapStart();
 }
 
 // An unknown value is none.
@@ -167,9 +169,9 @@ public void Event_RenownObjectiveWaveBegin(Event event, const char[] name, bool 
     QueueRenownRunObjective();
 }
 
-// At every wave start: the game's own event, and the endless waves that
-// send none (events_waves.inc). Starts the objective unless one runs, so a
-// raid or escort that failed on the clock comes back with the next wave.
+// At every wave start: the game's own event, and the endless batches that
+// send none (events_waves.inc). Starts the objective unless one runs, so an
+// objective still waiting for a route tries again with the next batch.
 void QueueRenownRunObjective()
 {
     if (GetRenownRunObjective() != RenownObjective_None)

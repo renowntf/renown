@@ -160,10 +160,10 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Escort",
-		rule: "You walk him while the robots never stop coming. Out of time is not lost: a new escort starts with the next wave.",
+		rule: "One wave: you walk him while the robots never stop coming. Out of time, the escort is lost and the next mission loads.",
 	},
 	expeditions: {
-		badge: "Never lost",
+		badge: "20:00 to hold",
 		beats: [
 			{
 				art: "/assets/tf2/loadout/class-scout.webp",
@@ -173,7 +173,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 			{
 				art: "/assets/renown/robots/soldier.png",
-				name: "One endless wave",
+				name: "One wave",
 				note: "No break, and the threat keeps rising",
 				tone: "robot",
 			},
@@ -192,13 +192,13 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 			{
 				art: "loop",
-				name: "No end",
-				note: "Extract, or stay and risk it for more",
+				name: "Hold out 20:00",
+				note: "Every haul is banked, then the next mission loads",
 				tone: "ghost",
 			},
 		],
 		label: "Expeditions",
-		rule: "One wave that never ends: no bomb, no hatch, no wave count. Extract and the haul is yours; leave without extracting and it is lost.",
+		rule: "One wave of 20 minutes: no bomb, no hatch, no wave count. Extract or hold out to the end and the haul is yours; leave without extracting and it is lost.",
 	},
 	gauntlet: {
 		badge: "3 Spare Parts",
@@ -340,6 +340,6 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Raid",
-		rule: "You attack while the robots never stop coming. Out of time is not lost: a new raid starts with the next wave.",
+		rule: "One wave: you attack while the robots never stop coming. Out of time, the raid is lost and the next mission loads.",
 	},
 };

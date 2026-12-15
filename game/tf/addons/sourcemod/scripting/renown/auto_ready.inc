@@ -136,7 +136,9 @@ bool IsRenownQueueRosterIn()
 // One merc, a second from now, by the rule in force.
 void QueueRenownAutoReady(int client)
 {
-    if (GetRenownAutoReadyRule() == RenownAutoReady_None || !IsRenownPlayer(client) || GetClientTeam(client) != RenownMercTeam())
+    // The mission is over: nothing readies up for another wave
+    // (mission_end.inc).
+    if (IsRenownMissionOver() || GetRenownAutoReadyRule() == RenownAutoReady_None || !IsRenownPlayer(client) || GetClientTeam(client) != RenownMercTeam())
     {
         return;
     }
