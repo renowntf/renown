@@ -38,6 +38,7 @@ export {
 	hasHeldSlot,
 	heartbeatPlaylistId,
 	heldCrew,
+	queuePlaylistId,
 	serverEntry,
 	ticketPlaylists,
 } from "./matchmaking-crew";

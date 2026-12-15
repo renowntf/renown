@@ -4,6 +4,7 @@ import type { StoredServerHeartbeat } from "./domain";
 import {
 	hasHeldSlot,
 	heartbeatPlaylistId,
+	queuePlaylistId,
 	lobbyPlaylist,
 	MATCH_HOLD_MS,
 	planPlaylist,
@@ -209,6 +210,29 @@ describe("planPlaylist", () => {
 			NOW
 		);
 		expect(plan.waiting.map((waiting) => waiting._id)).toEqual([ticket(2)._id]);
+	});
+});
+
+describe("queuePlaylistId", () => {
+	test("an AOT server with no playlist is not taken for Missions", () => {
+		expect(
+			queuePlaylistId({ map: "ctf_2fort", mode: "rift", playlistId: null })
+		).toBe(null);
+		expect(
+			queuePlaylistId({
+				map: "mvm_coaltown",
+				mode: "rift",
+				playlistId: null,
+				serverType: "aot",
+			})
+		).toBe(null);
+		expect(queuePlaylistId({ mode: "aot", playlistId: undefined })).toBe(null);
+		expect(
+			queuePlaylistId({ map: "mvm_coaltown", mode: "rift", playlistId: null })
+		).toBe("missions");
+		expect(
+			queuePlaylistId({ map: "ctf_2fort", mode: "rift", playlistId: "raid" })
+		).toBe("raid");
 	});
 });
 

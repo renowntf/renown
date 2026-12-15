@@ -119,6 +119,61 @@ describe("Renown route invariants", () => {
 		expect(stale.status).toBe(409);
 	});
 
+	test("takes the reports of a restarted game server whose counter starts over", async () => {
+		const before = Date.now() - 20_000;
+		const heartbeat = {
+			connectAddress: "missions.example.test:27015",
+			label: "Missions · Chicago",
+			map: "mvm_rottenburg",
+			maxPlayers: 6,
+			missionId: "rottenburg-advanced",
+			mode: "rift",
+			players: 0,
+			playlistId: "missions",
+			sequence: 40,
+			serverId: "teufort-01",
+			status: "quiet",
+			syncedAt: new Date(before).toISOString(),
+		};
+		const auth = { authorization: `Bearer ${syncToken}` };
+		expect(
+			(await postJson("/api/renown/server-heartbeat", heartbeat, auth)).status
+		).toBe(202);
+
+		// The plugin reloads (a restart, a switch of playlist) and counts from
+		// 1 again, on the mission the queue ordered.
+		const restarted = await postJson(
+			"/api/renown/server-heartbeat",
+			{
+				...heartbeat,
+				map: "mvm_decoy",
+				missionId: "decoy-advanced",
+				sequence: 1,
+				syncedAt: new Date().toISOString(),
+			},
+			auth
+		);
+		expect(restarted.status).toBe(202);
+		expect(database.documents("renown_server_heartbeats")).toMatchObject([
+			{ map: "mvm_decoy", sequence: 1, serverId: "teufort-01" },
+		]);
+
+		// A report taken before the restart that arrives late is still stale.
+		const late = await postJson(
+			"/api/renown/server-heartbeat",
+			{
+				...heartbeat,
+				sequence: 41,
+				syncedAt: new Date(before + 1000).toISOString(),
+			},
+			auth
+		);
+		expect(late.status).toBe(409);
+		expect(database.documents("renown_server_heartbeats")).toMatchObject([
+			{ map: "mvm_decoy", sequence: 1 },
+		]);
+	});
+
 	test("serves the public playlist schedule", async () => {
 		const response = await request("/api/renown/playlists");
 		expect(response.status).toBe(200);

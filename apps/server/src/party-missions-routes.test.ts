@@ -9,11 +9,13 @@ import {
 	partyUp,
 	post,
 	PREPARE_MS,
+	request,
 	second,
 	serverAsks,
 	serverOn,
 	signIn,
 	status,
+	syncToken,
 	usePartyRoutes,
 } from "./party-routes-harness";
 
@@ -145,6 +147,45 @@ describe("A queue for chosen missions", () => {
 			stage: "ready",
 		});
 		expect(database.documents("renown_server_orders")).toHaveLength(0);
+	});
+
+	test("a server that restarts while it loads the mission still lets the party in", async () => {
+		const [running, wanted] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		// The server has reported for a while: its counter is far along.
+		database.seed("renown_server_heartbeats", [
+			serverOn(running, {
+				sequence: 40,
+				syncedAt: new Date(Date.now() - 10_000),
+			}),
+		]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		expect((await post("/queue")).data.queue?.stage).toBe("preparing");
+		expect((await serverAsks(running)).next.popfile).toBe(wanted.popfile);
+
+		// It restarts on the ordered mission, and its plugin counts from 1.
+		const report = serverOn(wanted);
+		const answer = await request("/api/renown/server-heartbeat", {
+			body: JSON.stringify({
+				...report,
+				sequence: 1,
+				status: "quiet",
+				syncedAt: new Date().toISOString(),
+			}),
+			headers: {
+				authorization: `Bearer ${syncToken}`,
+				"content-type": "application/json",
+			},
+			method: "POST",
+		});
+		expect(answer.status).toBe(202);
+		expect((await status()).queue).toMatchObject({
+			match: { entryId: wanted.id, serverId: "teufort-01" },
+			stage: "ready",
+		});
 	});
 
 	test("a mission the server never loads sends the party back in line", async () => {

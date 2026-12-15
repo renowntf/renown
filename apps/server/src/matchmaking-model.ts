@@ -33,9 +33,11 @@ export const SEAT_FRESH_MS = 75_000;
 
 /**
  * How long a server gets to load the mission a party was seated for. After
- * that the slots are let go and the party waits again.
+ * that the slots are let go and the party waits again. It is longer than a
+ * server report stays current (ONLINE_WINDOW_MS, 3 minutes), so a server
+ * whose first reports after a reload were held up still confirms in time.
  */
-export const PREPARE_MS = 150_000;
+export const PREPARE_MS = 240_000;
 
 /** What a waiting player is told a mission load takes, in seconds. */
 export const PREPARE_ETA_SECONDS = 45;
