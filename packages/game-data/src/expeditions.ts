@@ -42,8 +42,9 @@ export function isExpeditionAotMap(mapId: string): boolean {
  * party section).
  */
 export const EXPEDITION_LIMITS = {
-	/** Most mercs on one server: 10, reached only with Big Squad (6 without). */
-	maxMercs: 10,
+	/** Most mercs on one server: 32, a public server like any TF2 server.
+	 * A drop-in team is not held to 6 or Big Squad's 10 (party.ts teamSize). */
+	maxMercs: 32,
 	/** Most robots at once. */
 	robotCap: 24,
 	/** Robots at once before the mercs: base + mercs, up to the cap. */

@@ -1,5 +1,6 @@
 // Every playlist on the Play screen, with the rules players see.
 
+import { EXPEDITION_LIMITS } from "./expeditions";
 import { GAUNTLET_PLAYLIST } from "./gauntlet-playlist";
 import { INVASION_PLAYLIST } from "./invasion-playlist";
 import { byId } from "./lib/by-id";
@@ -45,12 +46,12 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		durationLabel: "Drop in, drop out",
 		id: "expeditions",
 		label: "Expeditions",
-		maxPlayers: 10,
+		maxPlayers: EXPEDITION_LIMITS.maxMercs,
 		minPlayers: 1,
 		mode: "expedition",
 		objective: "none",
 		rules: [
-			"Join and leave any time, up to 6 mercs (10 with Big Squad)",
+			"Join and leave any time, up to 32 mercs",
 			"One endless wave: no wave count and no break",
 			"Threat rises as the fight goes on, and stars as your session goes deeper",
 		],
@@ -61,7 +62,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 			"Never lost: free-for-all PvE, and if every merc goes down the fight just goes on",
 			"Unlimited ammo, and health comes back after a few seconds out of combat",
 			"Every few minutes a RED Teleporter opens: bank your haul as XP, or risk it for more",
-			"A public server like any TF2 server: up to 6 mercs (10 with Big Squad), join and leave any time, no ready check",
+			"A public server like any TF2 server: up to 32 mercs, join and leave any time, no ready check",
 			"Robots spawn anywhere on the map, never in sight of a merc",
 			"Threat, not a wave count: it rises as the fight goes on, up to a ceiling set by the mercs there",
 		],
