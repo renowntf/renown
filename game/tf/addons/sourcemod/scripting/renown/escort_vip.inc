@@ -12,6 +12,7 @@
 //   - It moves like the Courier (only with a living merc within 500 units)
 //     but never waits between waves, and it cannot die: lethal damage knocks
 //     it down instead (escort_vip_down.inc).
+//   - The robots come for it, and it shoots back (escort_fight.inc).
 //   - Each leg pays renown_vip_leg_xp to every merc on RED and fires the team
 //     objective "escort-leg"; the last one pays renown_vip_clear_xp more,
 //     fires "escort-clear" and wins the run. When the clock
@@ -52,6 +53,7 @@ void RenownVipMapStart()
     g_VipDown = false;
     g_VipLegCount = 0;
     g_VipLeg = 0;
+    ResetRenownVipFight();
 }
 
 bool IsRenownVipWanted()
@@ -87,6 +89,7 @@ bool StartRenownVip()
     }
     g_VipLeg = 0;
     g_VipDown = false;
+    ResetRenownVipFight();
     g_EscortVip = true;
     if (!LaunchRenownEscortCourier())
     {
@@ -95,7 +98,7 @@ bool StartRenownVip()
     }
     ClearRenownObjectiveHold();
     StartRenownObjectiveClock(GetConVarInt(g_CvarVipSeconds));
-    RenownTrace("vip_start", "legs=%d", g_VipLegCount);
+    RenownTrace("vip_start", "legs=%d courier=%d", g_VipLegCount, GetRenownEscortCourier());
     return true;
 }
 
@@ -122,6 +125,7 @@ void StopRenownVip(int courier)
     }
     g_EscortVip = false;
     g_VipDown = false;
+    ResetRenownVipFight();
     StopRenownObjectiveClock();
 }
 
@@ -136,6 +140,10 @@ bool TickRenownVip(int courier)
     if (g_VipDown)
     {
         TickRenownVipRevive(courier);
+    }
+    else
+    {
+        PickRenownVipTarget(courier);
     }
     return true;
 }

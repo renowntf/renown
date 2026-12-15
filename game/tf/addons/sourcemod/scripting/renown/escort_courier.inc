@@ -66,10 +66,11 @@ void SetRenownEscortHealth(int courier)
     SetEntityHealth(courier, health);
 }
 
-// The Civilian model, the health for the squad, the gold tint and the outline.
+// The Civilian model (bigger in the Escort playlist), the health for the squad, the gold tint and the outline.
 void DressRenownEscortCourier(int courier)
 {
     SetRenownCivilianModel(courier);
+    ScaleRenownEscortCourier(courier);
     SetRenownEscortHealth(courier);
     SetEntityRenderColor(courier, 219, 164, 65, 255);
     if (HasEntProp(courier, Prop_Send, "m_bGlowEnabled"))

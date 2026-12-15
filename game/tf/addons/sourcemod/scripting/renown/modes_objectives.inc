@@ -125,7 +125,8 @@ int GetRenownPressureFlag()
 // robots walk to a flag they could carry and stand still when there is none
 // (the self-test found every robot waiting at its spawn, where it cannot be
 // hurt). The marker is a neutral flag of the bomb's type, so they come for
-// the merc it sits on. Two things keep it from becoming a bomb:
+// the merc it sits on, or for the Civilian of an Escort (escort_fight.inc).
+// Two things keep it from becoming a bomb:
 //   - nobody can touch it (OnPressureFlagStartTouch);
 //   - it is kept "dropped". TF2 hands a flag that is "home" straight to a
 //     robot that just spawned, without a touch.

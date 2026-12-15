@@ -18,7 +18,8 @@
 //     never lost.
 //
 // The robots attack it on their own because it is a RED player, and Medics
-// and dispensers heal it for the same reason. It never fires.
+// and dispensers heal it for the same reason. It never fires;
+// the Escort playlist's Civilian does (escort_fight.inc).
 //
 // Whether OnPlayerRunCmd drives a CreateFakeClient bot on current TF2 still
 // has to be shown on a live server, so renown_escort_steer picks the driver:
@@ -32,7 +33,8 @@
 //
 // The Escort playlist runs the same Courier as "the Civilian" from wave 1:
 // three legs on a clock, and it cannot die (escort_vip.inc,
-// escort_vip_down.inc).
+// escort_vip_down.inc). The robots come for it and it shoots back
+// (escort_fight.inc).
 
 #define RENOWN_ESCORT_NAME "Mann Co. Courier"
 #define RENOWN_ESCORT_SOUND_START "player/cyoa_pda_beep8.wav"
@@ -267,6 +269,8 @@ void SyncRenownEscortRun()
 
 // The Escort playlist's Civilian first: the files after it read its state.
 #include "renown/escort_vip.inc"
+
+#include "renown/escort_fight.inc"
 
 #include "renown/escort_vip_down.inc"
 

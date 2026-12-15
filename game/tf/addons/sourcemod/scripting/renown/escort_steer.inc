@@ -145,7 +145,7 @@ void DriveRenownEscortVelocity(int courier, bool jumpNow)
         velocity[2] = RENOWN_ESCORT_JUMP_SPEED;
     }
     float angles[3];
-    angles[1] = g_EscortYaw;
+    GetRenownEscortFacing(courier, angles);
     TeleportEntity(courier, NULL_VECTOR, angles, velocity);
 }
 
@@ -168,6 +168,8 @@ void DriveRenownEscortTeleport(int courier, const float origin[3])
     bottom[2] = next[2] - 64.0;
     float mins[3] = { -24.0, -24.0, 0.0 };
     float maxs[3] = { 24.0, 24.0, 82.0 };
+    ScaleVector(mins, GetRenownEscortScale());
+    ScaleVector(maxs, GetRenownEscortScale());
     Handle trace = TR_TraceHullFilterEx(top, bottom, mins, maxs, MASK_PLAYERSOLID, RenownEscortTraceFilter, courier);
     bool blocked = TR_StartSolid(trace);
     if (!blocked && TR_DidHit(trace))
@@ -181,7 +183,7 @@ void DriveRenownEscortTeleport(int courier, const float origin[3])
         return;
     }
     float angles[3];
-    angles[1] = g_EscortYaw;
+    GetRenownEscortFacing(courier, angles);
     TeleportEntity(courier, next, angles, g_EscortStill);
 }
 
@@ -198,7 +200,7 @@ void TeleportRenownEscortToWaypoint(int courier, int index)
     target[1] = g_EscortWaypoints[index][1];
     target[2] = g_EscortWaypoints[index][2];
     float safe[3];
-    if (!FindRenownSafeSpawnCandidate(target, safe, courier, 1.0))
+    if (!FindRenownSafeSpawnCandidate(target, safe, courier, GetRenownEscortScale()))
     {
         safe[0] = target[0];
         safe[1] = target[1];
@@ -218,21 +220,33 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
     g_EscortCmdCount++;
     if (g_EscortSteerMode != RENOWN_ESCORT_STEER_CMD)
     {
-        return Plugin_Continue;
+        if (!g_EscortVip)
+        {
+            return Plugin_Continue;
+        }
+        FightRenownVip(client, buttons, angles, weapon);
+        return Plugin_Changed;
     }
-    // The Courier never fires: only walking and jumping go through.
+    // Only walking and jumping go through, and the Civilian's own fight.
     buttons = 0;
     impulse = 0;
     vel[0] = 0.0;
     vel[1] = 0.0;
     vel[2] = 0.0;
+    bool aims = g_EscortVip && FightRenownVip(client, buttons, angles, weapon);
     if (g_EscortWantMove)
     {
-        buttons |= IN_FORWARD;
         if (GetGameTime() < g_EscortJumpUntil)
         {
             buttons |= IN_JUMP;
         }
+        if (aims)
+        {
+            GetRenownVipWalk(g_EscortYaw, angles[1], RENOWN_ESCORT_SPEED, vel[0], vel[1]);
+            buttons |= GetRenownVipWalkButtons(vel[0], vel[1]);
+            return Plugin_Changed;
+        }
+        buttons |= IN_FORWARD;
         vel[0] = RENOWN_ESCORT_SPEED;
         angles[0] = 0.0;
         angles[1] = g_EscortYaw;

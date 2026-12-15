@@ -113,6 +113,12 @@ public Action Timer_RenownEscortSetup(Handle timer, any serial)
     origin[0] = g_EscortWaypoints[0][0];
     origin[1] = g_EscortWaypoints[0][1];
     origin[2] = g_EscortWaypoints[0][2];
+    float safe[3];
+    if (g_EscortVip && FindRenownSafeSpawnCandidate(origin, safe, courier, RENOWN_VIP_SCALE))
+    {
+        // Room for its bigger hull.
+        origin = safe;
+    }
     TeleportEntity(courier, origin, angles, g_EscortStill);
     g_EscortYaw = angles[1];
     float now = GetGameTime();

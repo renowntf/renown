@@ -9,6 +9,9 @@
 //   mvm_decoy@expedition+gauntlet#6    a Gauntlet: six waves with perk picks,
 //                                      then wipes until the run is lost
 //                                      (renown_selftest_gauntlet.inc)
+//   mvm_decoy@expedition+escort#1      an Escort: the robots come for the
+//                                      Civilian and it shoots back
+//                                      (renown_selftest_civilian.inc)
 //   mvm_decoy@rift+queue+heads#3       a Mission the queue started
 //                                      (renown_selftest_queue.inc), with
 //                                      every robot dropping its head
@@ -66,6 +69,7 @@ void InitModes()
 {
     g_TraceMap = new StringMap();
     g_TraceWave = new StringMap();
+    InitCivilian();
 }
 
 // ---------------------------------------------------------------- entries
@@ -216,6 +220,8 @@ bool HasRenownTrace()
 }
 
 #include "renown_selftest_gauntlet.inc"
+
+#include "renown_selftest_civilian.inc"
 
 #include "renown_selftest_queue.inc"
 

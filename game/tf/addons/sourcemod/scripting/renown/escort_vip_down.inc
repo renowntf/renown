@@ -5,7 +5,8 @@
 
 // The Escort playlist's Civilian cannot die. Damage that would kill it
 // leaves it at 1 HP and knocks it down: stunned, not moving, and taking no
-// damage. TF2's annotation "The Civilian is down" shows to everyone through
+// damage. The robots turn to the mercs until it is up (escort_fight.inc).
+// TF2's annotation "The Civilian is down" shows to everyone through
 // walls. Mercs standing within RENOWN_VIP_REVIVE_RADIUS get it up with the
 // grave revive's rule: renown_vip_revive_seconds for one merc, n mercs n
 // times faster. It stands up at half health and walks on.
@@ -50,6 +51,7 @@ void KnockDownRenownVip(int courier)
     g_VipReviveProgress = 0.0;
     g_VipDownTicks = 0;
     g_EscortMoving = false;
+    ResetRenownVipFight();
     RenownTrace("vip_down", "leg=%d", g_VipLeg + 1);
     LogMessage("Renown escort on %s: the Civilian is down", g_CurrentMap);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
@@ -74,7 +76,7 @@ void ShowRenownVipDownMarkers(int courier)
 {
     float marker[3];
     GetClientAbsOrigin(courier, marker);
-    marker[2] += 72.0;
+    marker[2] += 72.0 * RENOWN_VIP_SCALE;
     ShowRenownWorldAnnotationToAll(RENOWN_VIP_DOWN_ANNOTATION_ID, marker, "The Civilian is down", 11.0);
 }
 

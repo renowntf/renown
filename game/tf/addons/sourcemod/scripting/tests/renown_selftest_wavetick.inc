@@ -56,7 +56,7 @@ void TickWave()
         return;
     }
 
-    if (seconds >= g_CvarWatch.FloatValue)
+    if (seconds >= WatchSeconds())
     {
         KillRobots();
     }
@@ -249,6 +249,7 @@ void KillRobots()
     {
         g_KillNoted = true;
         NoteBeforeKill(GetMerc());
+        CivilianResult();
     }
     if (g_KillNext == 0)
     {

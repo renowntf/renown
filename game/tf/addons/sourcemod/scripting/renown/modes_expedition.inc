@@ -104,6 +104,15 @@ public Action Timer_ExpeditionPressure(Handle timer)
         return Plugin_Continue;
     }
 
+    // Escort: the robots come for the Civilian. When it goes down, the next
+    // pass puts the marker on a merc at once.
+    if (IsRenownPressureOnCivilian())
+    {
+        HoldPressureFlagOnCivilian();
+        g_NextPressureAt = 0.0;
+        return Plugin_Continue;
+    }
+
     HoldPressureFlagDropped();
     float now = GetGameTime();
     if (now < g_NextPressureAt)

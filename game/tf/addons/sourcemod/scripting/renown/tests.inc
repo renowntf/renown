@@ -314,6 +314,7 @@ void RunRenownTests()
     // Defined in squad_fill_tests.inc: bots in the empty seats.
     RunRenownTestSuite("squad fill", RenownTest_SquadFill);
     RunRenownTestSuite("invasion fill", RenownTest_InvasionFill);
+    RunRenownTestSuite("escort fight", RenownTest_EscortFight);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.
@@ -437,6 +438,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/ground_tests.inc"
 #include "renown/objective_ground_tests.inc"
 #include "renown/raid_fallback_tests.inc"
+#include "renown/escort_fight_tests.inc"
 
 #include "renown/wave_pars_tests.inc"
 

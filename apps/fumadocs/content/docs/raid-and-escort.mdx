@@ -77,7 +77,8 @@ The Expedition's Courier becomes the objective: protect **the Civilian** through
 
 <Flow
   steps={[
-    ["The Civilian arrives", "3 seconds into wave 1, beside the RED spawn: gold tint, outline, up to 2,000 health."],
+    ["The Civilian arrives", "3 seconds into wave 1, beside the RED spawn: bigger than a merc, gold tint, outline, up to 2,000 health."],
+    ["The robots come for it", "They walk to the Civilian, not to you. It shoots back with a shotgun."],
     ["Stay close", "It walks while a living merc is within 500 units, and never waits between waves."],
     ["Knocked down", "Lethal damage leaves it at 1 HP and down. Stand next to it for 4 seconds to get it up."],
     ["+250 XP", "Each drop point pays every merc on RED, and the next leg starts at once."],
@@ -91,7 +92,9 @@ The Expedition's Courier becomes the objective: protect **the Civilian** through
 | Rule | Value |
 | --- | --- |
 | When | 3 seconds after the wave starts. The clock starts with it. The escort is the whole mission: one wave, one escort |
-| The Civilian | The Courier bot under the name "The Civilian": Civilian model, gold tint, outline, 600 health plus 200 for every merc on RED, up to 2,000. It never fires |
+| The Civilian | The Courier bot under the name "The Civilian": Civilian model a quarter bigger than a merc, gold tint, outline, 600 health plus 200 for every merc on RED, up to 2,000 |
+| The robots | They come for the Civilian. While it is down they come for a random merc instead, until it is back up |
+| Its shotgun | It shoots the nearest robot it can see within 900 units, walking or waiting, with the Engineer's stock shotgun. It reloads like anybody and never runs out of shells. Cloaked, disguised and ubered robots are left alone |
 | The legs | 3. Leg 1 runs from free ground beside the RED spawn to a drop point 2,000 to 4,000 units of walking away; legs 2 and 3 start where the last one ended and head further toward the robots' spawn, each ending at least 1,200 units from every earlier end. A map with room for fewer gets fewer (at least 1); with room for none the escort is off and the run is a plain Expedition |
 | Moving | As the Courier: about 150 units per second while a living merc is within 500 units. It never waits between waves |
 | Knocked down, never dead | Damage that would kill it leaves it at 1 HP and knocks it down: stunned, not moving, and taking no damage. TF2's training annotation "The Civilian is down" shows to everyone through walls |

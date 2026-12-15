@@ -11,6 +11,7 @@ void OnModesMapStart()
     g_BossRef = INVALID_ENT_REFERENCE;
     g_WaveCheckSerial++;
     OnGauntletMapStart();
+    OnCivilianMapStart();
 }
 
 // After the static checks, before the first wave.
@@ -77,7 +78,8 @@ void TickModes()
         int courier = FindCourier();
         float courierPos[3];
         GetClientAbsOrigin(courier, courierPos);
-        if (GetVectorDistance(mercPos, courierPos) > 160.0)
+        // Near enough to get a downed Civilian up (120 units).
+        if (GetVectorDistance(mercPos, courierPos) > (g_CivilianUp ? 100.0 : 160.0))
         {
             courierPos[0] += 48.0;
             courierPos[2] += 8.0;
@@ -92,6 +94,7 @@ void TickModes()
 
     // The Courier's guard, also while the merc stands on the Teleporter.
     GuardCourier(merc);
+    TickCivilian();
 
     // A defender shoots the bomb carrier first: a robot holding a flag is
     // taken down at once, so a wave is not lost while the rest walk.
@@ -167,7 +170,8 @@ int FindCourier()
 void GuardCourier(int merc)
 {
     int courier = FindCourier();
-    if (courier == 0)
+    // The Civilian cannot die, and its check needs the robots to reach it.
+    if (courier == 0 || g_CivilianUp)
     {
         return;
     }

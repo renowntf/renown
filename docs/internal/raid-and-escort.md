@@ -46,6 +46,9 @@ exactly as described above.
 | Rule | Value |
 | --- | --- |
 | The legs | 3. Leg 1 runs from free ground beside the RED spawn to a drop point 2,000 to 4,000 units of walking away (the Courier's route planner); legs 2 and 3 start where the last one ended and head further toward the robots' spawn, each ending at least 1,200 units from every earlier end. A map with room for fewer gets fewer (at least 1) and the log says why; with room for none the escort is off and the run is a plain Expedition |
+| The robots | Their marker (the Expedition's pressure flag) sits on the Civilian while it stands, so they walk to it. While it is down the marker goes to a random living merc, as in any Expedition |
+| Size | 1.25 times a merc, collision hull included (60 wide, 102.5 high), so it still fits TF2's 64 unit gaps and 128 unit doors |
+| Fighting | The Engineer's stock shotgun at the nearest robot in sight within 900 units, while walking and while waiting. It reloads a whole clip when empty and never runs out of shells. It does not shoot cloaked, disguised or ubered robots, or while it is down |
 | A leg delivered | 250 XP to every merc on RED (the playlist XP multiplier applies), the team objective `escort-leg`, chat "Drop point reached. 2 to go.", and the next leg starts at once |
 | Every leg delivered | 500 XP more, the team objective `escort-clear`, and the run is won: RED wins the round the MvM way and the run is reported as completed |
 

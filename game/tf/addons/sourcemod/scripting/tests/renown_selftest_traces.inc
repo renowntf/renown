@@ -136,6 +136,14 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
         g_FollowCourier = true;
         Info("escort started: %s", detail);
     }
+    else if (StrEqual(kind, "vip_start"))
+    {
+        OnCivilianStart(detail);
+    }
+    else if (StrEqual(kind, "vip_down"))
+    {
+        Info("the Civilian was knocked down: %s", detail);
+    }
     else if (StrEqual(kind, "escort_done") || StrEqual(kind, "escort_fail"))
     {
         g_FollowCourier = false;
