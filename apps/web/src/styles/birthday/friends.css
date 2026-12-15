@@ -51,3 +51,14 @@
 	color: var(--rn-ink);
 	text-transform: uppercase;
 }
+
+/* On a phone the button takes its own line, so the name and day are not cut. */
+@media (max-width: 760px) {
+	.bd-friend {
+		flex-wrap: wrap;
+	}
+
+	.bd-friend .rn-btn {
+		width: 100%;
+	}
+}
