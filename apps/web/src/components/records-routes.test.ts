@@ -65,6 +65,9 @@ describe("Records > Modes", () => {
 			"/records?view=modes"
 		);
 		const modes = read("/records?view=modes&mode=raid&span=week");
+		if (modes.kind !== "hub") {
+			throw new Error("the Modes view is a hub view");
+		}
 		expect(recordsHref({ ...modes, view: "gauntlet" })).toBe(
 			"/records?view=gauntlet"
 		);
