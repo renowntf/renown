@@ -18,6 +18,7 @@ import { isFeedbackEnabled } from "@/components/feedback/config";
 import { PageFeedback } from "@/components/feedback/page-feedback";
 import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
+import { SiteLink } from "@/components/site-link";
 import {
 	appDescription,
 	appName,
@@ -142,8 +143,9 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 				<Body>
 					<MDX
 						components={getMDXComponents({
-							// this allows you to link to other pages with relative file paths
-							a: createRelativeLink(source, page),
+							// Links to other pages by their file path work, and
+							// renown.tf stays in this tab (components/site-link.tsx).
+							a: createRelativeLink(source, page, SiteLink),
 						})}
 					/>
 				</Body>
