@@ -107,13 +107,17 @@ public void RenownTest_ExpeditionRules()
     AssertStrEq("session run id: map and start", runId, "mvm_bigrock-s1764547200");
 }
 
-// Threat on a live server: the ceiling follows the mercs present, it falls at
-// the next wave when mercs leave, and an empty server is back at 1.
+// Threat on a live server (a Raid: endless survival has none): the ceiling
+// follows the mercs present, it falls at the next wave when mercs leave, and
+// an empty server is back at 1.
 public void RenownTest_ExpeditionThreat()
 {
     RenownMode savedMode = g_Mode;
     int savedThreat = g_RenownThreat;
+    char savedObjective[16];
+    GetConVarString(g_CvarObjective, savedObjective, sizeof(savedObjective));
     g_Mode = Mode_Expedition;
+    SetConVarString(g_CvarObjective, "raid");
     // No mercs on the server yet: threat goes back to 1.
     g_RenownThreat = 7;
     OnRenownThreatMercsChanged();
@@ -132,10 +136,22 @@ public void RenownTest_ExpeditionThreat()
     int fellToCeiling = g_RenownThreat;
     ConVar invaders = FindConVar("tf_mvm_max_invaders");
     int invadersSet = invaders != null ? invaders.IntValue : -1;
+    // Endless survival: threat stays at 1, the next batch comes a second later.
+    SetConVarString(g_CvarObjective, "none");
+    g_RenownThreat = 3;
+    OnRenownThreatWaveCleared(40);
+    int endlessThreat = g_RenownThreat;
+    ConVar wait = FindConVar("tf_mvm_endless_wait_time");
+    float waitSet = wait != null ? wait.FloatValue : -1.0;
+    OnRenownThreatWaveStarted();
+    int endlessStart = g_RenownThreat;
+    SetConVarString(g_CvarObjective, "raid");
     KickRenownExpTestMerc(second);
     int ceilingOne = RenownThreatCeiling(1, g_CvarExpThreatBase.IntValue, g_CvarExpThreatPerMerc.IntValue);
     KickRenownExpTestMerc(first);
     RestoreRenownThreatCvars();
+    float waitBack = wait != null ? wait.FloatValue : -1.0;
+    SetConVarString(g_CvarObjective, savedObjective);
     g_Mode = savedMode;
     g_RenownThreat = savedThreat;
 
@@ -147,6 +163,10 @@ public void RenownTest_ExpeditionThreat()
     AssertEq("robots at once set on TF2: 8 + 2 mercs + (10 - 1) / 4", invadersSet, ComputeRenownRobotsAtOnceFor(2, 10));
     AssertEq("ceiling with 1 merc: 8", ceilingOne, 8);
     AssertEq("an empty server is back at threat 1", emptyThreat, 1);
+    AssertEq("endless survival: a cleared batch keeps threat at 1", endlessThreat, 1);
+    AssertEq("endless survival: a new batch keeps threat at 1", endlessStart, 1);
+    AssertTrue("endless survival: the next batch a second later", RenownExpNear(waitSet, 1.0));
+    AssertTrue("TF2's gap between batches comes back", RenownExpNear(waitBack, 5.0));
 }
 
 // Turning sv_cheats off resets TF2's endless switch; an Expedition turns it
