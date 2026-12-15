@@ -339,6 +339,9 @@ void RunRenownTests()
     // mesh, on the map's own ground.
     RunRenownTestSuite("no nav mesh objective hold", RenownTest_NoNavObjectiveHold);
     RunRenownTestSuite("no nav mesh objective anchors", RenownTest_NoNavObjectiveAnchors);
+    // Defined in raid_fallback_tests.inc: every raid gets its points (#100).
+    RunRenownTestSuite("raid fallback points", RenownTest_RaidFallbackPoints);
+    RunRenownTestSuite("raid fallback on the map", RenownTest_RaidFallbackOnMap);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
@@ -432,6 +435,7 @@ void RequireRenownTestFixture(const char[] section)
 
 #include "renown/ground_tests.inc"
 #include "renown/objective_ground_tests.inc"
+#include "renown/raid_fallback_tests.inc"
 
 #include "renown/wave_pars_tests.inc"
 

@@ -39,6 +39,7 @@ public Action Timer_RenownRaidTick(Handle timer, any serial)
     if (g_RaidTicks % 40 == 0)
     {
         ShowRenownRaidMarkers();
+        KeepRenownRaidPointShown();
     }
     ShowRenownRaidHud();
     return Plugin_Continue;

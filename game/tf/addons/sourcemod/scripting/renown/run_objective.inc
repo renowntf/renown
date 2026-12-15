@@ -16,7 +16,8 @@
 // forces one, for an operator or a test. It starts a moment after wave 1
 // starts. Its route comes from the nav mesh or, on a map without one, from
 // the ground graph (ground_graph.inc), which grows as mercs and robots walk.
-// When no plan fits:
+// When no plan fits (a Raid first takes the fallback points of
+// raid_fallback.inc, and only holds when not one point fits):
 //   - with a nav mesh, it is off for the map at once;
 //   - without one, the standing Protect the Engineers objective stands in and
 //     the plan runs again at the next wave start, up to

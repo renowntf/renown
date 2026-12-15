@@ -10,8 +10,9 @@
 //     to 1,600 units of walking from the RED spawn, each next one as far
 //     again from the one before, on toward the robots' spawn. A map with room
 //     for fewer gets fewer, at least 3. A map without a nav mesh plans them
-//     over the ground graph (ground_graph.inc). With room for less the raid
-//     waits for a route or is off for the map (HoldRenownObjective).
+//     over the ground graph (ground_graph.inc). With room for less, the
+//     fallback places them by straight line over the known ground
+//     (raid_fallback.inc), so every raid has a point to capture (#100).
 //   - Only the next point is live: TF2's control point base, an outline, a
 //     ring on the capture radius every second and TF2's training annotation
 //     ("Point B · capture", with the distance) to everyone, through walls.
@@ -22,8 +23,7 @@
 //   - Every point pays renown_raid_point_xp and fires the team objective
 //     "raid-point"; the last pays renown_raid_clear_xp more, fires
 //     "raid-clear" and wins the run. When renown_raid_seconds run out first,
-//     the raid fails and the run goes on (an Expedition is never lost); a
-//     new raid starts with the next wave.
+//     the raid fails and the mission is lost (mission_end.inc).
 
 #define RENOWN_RAID_MAX_POINTS 8
 #define RENOWN_RAID_MIN_POINTS 3
@@ -118,9 +118,10 @@ void GetRenownRaidPointName(int index, char[] buffer, int maxlen)
     FormatEx(buffer, maxlen, "%c", 'A' + index);
 }
 
-// Plans the points and makes the first one live. False when it could not
-// start: without room for 3 points the raid waits for a route or is
-// switched off (HoldRenownObjective).
+// Plans the points and makes the first one live. Without room for 3 the
+// fallback places what fits (raid_fallback.inc). False only when not even
+// one point fits: the raid waits for ground, and on a map with neither a
+// RED spawn nor a merc it is off (HoldRenownObjective).
 bool StartRenownRaid()
 {
     if (g_RaidActive || GetRenownRunObjective() != RenownObjective_Raid)
@@ -131,10 +132,12 @@ bool StartRenownRaid()
     float started = GetEngineTime();
     if (!PlanRenownRaidRoute(wanted) || g_RaidPointCount < RENOWN_RAID_MIN_POINTS)
     {
-        char reason[160];
-        FormatEx(reason, sizeof(reason), "only %d control points fit %.0f to %.0f units of walking apart, and a raid needs %d", g_RaidPointCount, RENOWN_RAID_WALK_LOOSE_MIN, RENOWN_RAID_WALK_LOOSE_MAX, RENOWN_RAID_MIN_POINTS);
-        HoldRenownObjective(RenownObjective_Raid, reason);
-        return false;
+        bool lastTry = !ShouldRenownObjectiveWait(g_RenownObjectiveWaits + 1, IsRenownEscortNavReady());
+        if (PlanRenownRaidFallback(wanted, lastTry) == 0)
+        {
+            HoldRenownObjective(RenownObjective_Raid, "no free ground for a control point");
+            return false;
+        }
     }
     ClearRenownObjectiveHold();
     LogRenownRaidPlan(wanted, GetEngineTime() - started);
@@ -229,6 +232,8 @@ public Action CommandRenownRaid(int client, int args)
 }
 
 #include "renown/raid_points.inc"
+
+#include "renown/raid_fallback.inc"
 
 #include "renown/raid_capture.inc"
 

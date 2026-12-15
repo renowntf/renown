@@ -40,6 +40,17 @@ void ShowRenownRaidPoint()
     DrawRenownRaidRing();
 }
 
+// The point's base is gone (it failed to spawn, or the map took it): it is
+// built again, so the live point never stands without one (#100).
+void KeepRenownRaidPointShown()
+{
+    if (EntRefToEntIndex(g_RaidProp) == INVALID_ENT_REFERENCE)
+    {
+        RenownTrace("raid_point_again", "point=%d", g_RaidCurrent);
+        ShowRenownRaidPoint();
+    }
+}
+
 void RemoveRenownRaidPoint()
 {
     RemoveRenownEntityReference(g_RaidGlow);
