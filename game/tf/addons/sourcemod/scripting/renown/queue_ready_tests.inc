@@ -174,6 +174,20 @@ public void RenownTest_QueueReady()
     AssertEq("Expedition unchanged: its own rule", GetRenownAutoReadyRule(), RenownAutoReady_Expedition);
     SetConVarBool(g_CvarExpeditionAutoReady, false);
     AssertEq("Expedition with its cvar off: no auto ready, queue run or not", GetRenownAutoReadyRule(), RenownAutoReady_None);
+    // A Raid or an Escort waits for F4, queue run or not (#101).
+    SetConVarBool(g_CvarExpeditionAutoReady, true);
+    char savedObjective[16];
+    GetConVarString(g_CvarObjective, savedObjective, sizeof(savedObjective));
+    RenownObjective savedOff = g_RenownObjectiveOff;
+    g_RenownObjectiveOff = RenownObjective_None;
+    SetConVarString(g_CvarObjective, "raid");
+    AssertEq("Raid: no auto ready, the mercs upgrade and press F4", GetRenownAutoReadyRule(), RenownAutoReady_None);
+    SetConVarString(g_CvarObjective, "escort");
+    AssertEq("Escort: no auto ready, the mercs upgrade and press F4", GetRenownAutoReadyRule(), RenownAutoReady_None);
+    SetConVarString(g_CvarObjective, "none");
+    AssertEq("a plain Expedition keeps its auto ready", GetRenownAutoReadyRule(), RenownAutoReady_Expedition);
+    SetConVarString(g_CvarObjective, savedObjective);
+    g_RenownObjectiveOff = savedOff;
     SetConVarBool(g_CvarExpeditionAutoReady, savedExpeditionAutoReady);
     g_Mode = Mode_Rift;
 
