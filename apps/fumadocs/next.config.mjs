@@ -41,6 +41,15 @@ const config = {
 	output: "standalone",
 	outputFileTracingRoot: join(appRoot, "../.."),
 	reactStrictMode: true,
+	// The API reference has one page per route and no page of its own, so its
+	// folder address goes to the first route (the Status group comes first).
+	redirects: async () => [
+		{
+			destination: "/docs/api/status/getRoot",
+			permanent: false,
+			source: "/docs/api",
+		},
+	],
 	// The own-link rule shared with renown.tf (game-data own-links.ts) ships
 	// as TypeScript source.
 	transpilePackages: ["@renown/game-data"],
