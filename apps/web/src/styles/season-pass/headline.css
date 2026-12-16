@@ -8,7 +8,7 @@
 	padding: 20px 22px;
 	margin: 0 var(--bp-pad);
 	color: var(--rn-cream);
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }

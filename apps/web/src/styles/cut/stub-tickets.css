@@ -53,7 +53,7 @@
 	--cut-fill:
 		linear-gradient(90deg, rgba(235, 226, 202, 0.5) 56%, #0000 0) 5px 0 / 9px
 		2px repeat-x,
-		var(--rn-stripes), var(--rn-ink);
+		var(--rn-ink);
 	grid-row: 5;
 	padding: 18px 28px 16px;
 }

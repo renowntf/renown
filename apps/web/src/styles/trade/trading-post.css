@@ -55,16 +55,14 @@
 	padding: 14px 20px;
 	margin: 0;
 	color: #f2f6f8;
-	background:
-		var(--rn-stripes), linear-gradient(var(--rn-blu), var(--rn-blu-dark));
+	background: linear-gradient(var(--rn-blu), var(--rn-blu-dark));
 	border-radius: 12px;
 	box-shadow: var(--rn-drop);
 }
 
 .tp-strip--red {
 	color: #fff3e2;
-	background:
-		var(--rn-stripes), linear-gradient(var(--rn-red), var(--rn-red-dark));
+	background: linear-gradient(var(--rn-red), var(--rn-red-dark));
 }
 
 .tp-strip p {

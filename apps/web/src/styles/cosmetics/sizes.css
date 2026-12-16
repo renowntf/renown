@@ -73,7 +73,7 @@
 	flex-direction: column;
 	width: 100%;
 	max-width: 380px;
-	background: var(--rn-stripes), linear-gradient(#3a332c, var(--cos-bg) 40%);
+	background: linear-gradient(#3a332c, var(--cos-bg) 40%);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: 10px;
@@ -121,7 +121,7 @@ img.cos-card__banner-img {
 .cos-card__banner-plain {
 	position: absolute;
 	inset: 0;
-	background: var(--rn-stripes), linear-gradient(135deg, #574a3e, #2f2823);
+	background: linear-gradient(135deg, #574a3e, #2f2823);
 }
 
 .cos-card__body {

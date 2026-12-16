@@ -36,13 +36,7 @@ html[data-season="winter"] .s0-hero::before {
 	gap: 26px;
 	padding: 34px clamp(16px, 3vw, 34px) 30px;
 	scroll-margin-top: 20px;
-	background:
-		repeating-linear-gradient(
-			135deg,
-			rgba(255, 255, 255, 0.025) 0 2px,
-			#0000 2px 9px
-		),
-		linear-gradient(var(--xm-green-dark), #1d2b0f);
+	background: linear-gradient(var(--xm-green-dark), #1d2b0f);
 	border-top: 6px solid var(--xm-red);
 	border-radius: 12px;
 	box-shadow: 0 5px 0 #0c0a09;

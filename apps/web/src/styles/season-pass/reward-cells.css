@@ -12,7 +12,7 @@
 	color: var(--rn-cream);
 	text-align: center;
 	cursor: pointer;
-	background: var(--rn-stripes), var(--bp-slot);
+	background: var(--bp-slot);
 	border: 2px solid rgba(0, 0, 0, 0.45);
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop);
@@ -44,7 +44,7 @@
 }
 
 .bp-cell[data-track="premium"] {
-	background: var(--rn-stripes), var(--bp-slot-deep);
+	background: var(--bp-slot-deep);
 }
 
 .bp-cell[data-headline] {

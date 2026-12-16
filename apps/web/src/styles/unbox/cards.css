@@ -46,7 +46,7 @@
 	min-width: 0;
 	padding: 16px 10px 14px;
 	text-align: center;
-	background: var(--rn-stripes), linear-gradient(#352e28, #1f1b18);
+	background: linear-gradient(#352e28, #1f1b18);
 	border: 2px solid color-mix(in srgb, var(--quality) 70%, #120e0c);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);

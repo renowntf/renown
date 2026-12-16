@@ -118,7 +118,7 @@
 	padding: 14px 24px 13px;
 	margin: 0 -10px;
 	color: var(--rn-cream);
-	background: var(--rn-stripes), var(--rn-ink);
+	background: var(--rn-ink);
 	border-radius: 0 0 var(--rn-r-surface) var(--rn-r-surface);
 }
 

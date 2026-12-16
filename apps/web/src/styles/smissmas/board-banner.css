@@ -155,7 +155,7 @@
 	color: var(--rn-cream);
 	text-transform: uppercase;
 	white-space: nowrap;
-	background: var(--rn-stripes), var(--rn-panel-deep);
+	background: var(--rn-panel-deep);
 	border-radius: var(--rn-r-control);
 	box-shadow: 0 3px 0 rgba(30, 12, 10, 0.45);
 }

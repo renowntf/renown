@@ -42,7 +42,7 @@
 	align-items: end;
 	justify-content: space-between;
 	padding: 18px 22px 0;
-	background: var(--rn-stripes), var(--mc-strip);
+	background: var(--mc-strip);
 }
 
 .mc-tabs {

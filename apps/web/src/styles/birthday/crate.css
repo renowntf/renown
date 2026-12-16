@@ -8,7 +8,7 @@
 	padding: 26px;
 	background:
 		radial-gradient(70% 90% at 25% 40%, rgba(231, 181, 59, 0.18), #0000 70%),
-		var(--rn-stripes), linear-gradient(var(--rn-panel), var(--rn-panel-deep));
+		linear-gradient(var(--rn-panel), var(--rn-panel-deep));
 	border-radius: 10px;
 	box-shadow: var(--rn-drop);
 }

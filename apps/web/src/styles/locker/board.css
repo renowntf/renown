@@ -11,7 +11,7 @@
 			rgba(255, 214, 160, 0.08),
 			transparent 70%
 		),
-		var(--rn-stripes), var(--rn-fill-timber);
+		var(--rn-fill-timber);
 	background-origin: border-box;
 	border: 3px solid transparent;
 	border-radius: 8px;

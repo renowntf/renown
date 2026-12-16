@@ -4,12 +4,7 @@
 	--stub: 218px;
 	--scoop: 12px;
 	--cut-fill:
-		repeating-linear-gradient(
-			135deg,
-			var(--rn-gold) 0 12px,
-			var(--rn-ink) 12px 24px
-		)
-		0 0 / 14px 100% no-repeat,
+		linear-gradient(90deg, var(--rn-gold) 0 14px, #0000 0),
 		var(--rn-fill-paper);
 	padding-left: 40px;
 	overflow: visible;
@@ -18,12 +13,7 @@
 @media (min-width: 761px) {
 	.st-pass {
 		--cut-fill:
-			repeating-linear-gradient(
-				135deg,
-				var(--rn-gold) 0 12px,
-				var(--rn-ink) 12px 24px
-			)
-			0 0 / 14px 100% no-repeat,
+			linear-gradient(90deg, var(--rn-gold) 0 14px, #0000 0),
 			linear-gradient(var(--perf) 56%, #0000 0) calc(100% - var(--stub) + 1px)
 			4px / 2px 10px repeat-y,
 			linear-gradient(

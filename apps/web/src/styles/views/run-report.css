@@ -112,7 +112,7 @@
 }
 
 .mr__numbers > div.is-gold {
-	background: var(--rn-stripes), var(--rn-ink);
+	background: var(--rn-ink);
 }
 
 .mr__numbers > div.is-gold dt {

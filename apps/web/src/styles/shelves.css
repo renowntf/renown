@@ -100,7 +100,7 @@
 .sh-tab[aria-selected="true"] {
 	padding-bottom: 12px;
 	color: var(--rn-cream);
-	background: var(--rn-stripes), var(--rn-fill-timber);
+	background: var(--rn-fill-timber);
 	box-shadow: var(--rn-inset-shine);
 }
 

@@ -10,13 +10,7 @@
 	display: grid;
 	place-items: center;
 	padding: 20px 16px;
-	background:
-		repeating-linear-gradient(
-			135deg,
-			rgba(255, 255, 255, 0.02) 0 3px,
-			transparent 3px 9px
-		),
-		rgba(14, 10, 8, 0.86);
+	background: rgba(14, 10, 8, 0.86);
 	animation: mc-back-in 160ms backwards;
 }
 
@@ -39,7 +33,7 @@
 	overscroll-behavior: contain;
 	color: var(--mc-cream);
 	outline: 0;
-	background: var(--rn-stripes), var(--mc-wall);
+	background: var(--mc-wall);
 	border-radius: var(--rn-r-surface);
 	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
 	animation: mc-sheet-in 220ms cubic-bezier(0.3, 1.3, 0.5, 1) backwards;
@@ -398,7 +392,7 @@
 .mc-sheet[data-mode="drawer"] {
 	padding: 0;
 	color: var(--mc-cream);
-	background: var(--rn-stripes), var(--mc-wall);
+	background: var(--mc-wall);
 	box-shadow:
 		inset 0 0 0 1px rgba(255, 240, 210, 0.1),
 		0 10px 34px rgba(0, 0, 0, 0.6);

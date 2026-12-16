@@ -12,7 +12,7 @@
 	min-width: 0;
 	padding: 22px 26px 30px;
 	color: var(--rn-cream);
-	background: var(--rn-stripes), var(--rn-fill-timber);
+	background: var(--rn-fill-timber);
 	border-radius: 0 8px 8px;
 	box-shadow: var(--rn-inset-shine), var(--rn-drop-6-50);
 }
