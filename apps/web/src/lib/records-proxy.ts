@@ -5,14 +5,18 @@
 // for any other address under /records. Once a row exists the same request
 // passes through, with no deploy. The map wall (/records/map) is the one
 // exception: closed while the hub is open, it sends to the hub, so the old
-// /stats#maps links land on Records rather than a 404.
+// /stats#maps links land on Records rather than a 404. A made-up map or
+// mission is no page at all, so it stays a 404 (#17).
 
 import {
 	type BoardPlace,
 	boardPlaceOf,
+	findMapById,
 	isRecordsPath,
 } from "@renown/game-data";
 import { NextResponse } from "next/server";
+
+import { missionByTimerId } from "./share-data";
 
 /** No route lives here, so a rewrite to it is a real 404. */
 export const RECORDS_CLOSED_PATH = "/_records-closed";
@@ -33,6 +37,20 @@ const REDIRECTED_TO_HUB: ReadonlySet<BoardPlace["page"]> = new Set([
 	"recordsMission",
 ]);
 
+/** The map wall, or a map or mission the game knows: one that may still
+ *  get a run, so it sends to the hub rather than a 404. */
+function waitsForRuns(place: BoardPlace): boolean {
+	if (!REDIRECTED_TO_HUB.has(place.page)) {
+		return false;
+	}
+	if (place.entity === null) {
+		return true;
+	}
+	return place.page === "recordsMap"
+		? findMapById(place.entity) !== undefined
+		: missionByTimerId(place.entity) !== null;
+}
+
 /** Wraps the other proxy work: board addresses are decided here, the rest go on. */
 export function recordsProxy<R extends GateRequest, T>(
 	isOpen: (place: BoardPlace) => Promise<boolean>,
@@ -49,10 +67,10 @@ export function recordsProxy<R extends GateRequest, T>(
 		}
 		// The map wall, a map or a mission with no run yet: the hub, while it
 		// is open, rather than a 404 (12 Dec 2026). A merc or a run that is
-		// not there stays a 404.
+		// not there stays a 404, and so does a map or mission no one made.
 		if (
 			place &&
-			REDIRECTED_TO_HUB.has(place.page) &&
+			waitsForRuns(place) &&
 			(await isOpen({ entity: null, page: "records" }))
 		) {
 			return NextResponse.redirect(new URL(RECORDS_HUB_PATH, request.url));

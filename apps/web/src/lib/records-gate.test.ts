@@ -276,6 +276,17 @@ describe("recordsProxy", () => {
 		).toBe(true);
 	});
 
+	test("a made-up map or mission is a 404, even with the hub open", async () => {
+		const { proxy } = proxyWith((at) => at.page === "records");
+		for (const path of [
+			"/records/map/zz_no_such_map",
+			"/records/zz_no_such_mission",
+			"/records/map/zz_no_such_map/opengraph-image",
+		]) {
+			expect(rewritten(await proxy(request(path)))).toBe(true);
+		}
+	});
+
 	test("an address under the boards that no page answers is a 404", async () => {
 		const { asked, proxy } = proxyWith(() => true);
 		expect(rewritten(await proxy(request("/records/map/a/b")))).toBe(true);
