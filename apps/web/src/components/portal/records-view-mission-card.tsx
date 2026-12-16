@@ -19,9 +19,13 @@ import "../../styles/records.css";
 
 export function MissionCard({
 	group,
+	lead = false,
 	seasonName,
 }: {
 	group: MissionGroup;
+	/** The first card: its photo is the hub's largest paint, so it is asked
+	 *  for at once and first, not lazily. */
+	lead?: boolean;
 	/** The current season in words (periodLabel). */
 	seasonName: string;
 }) {
@@ -39,7 +43,9 @@ export function MissionCard({
 			<RecordsLink className="rc-card__photo" href={href}>
 				<Image
 					alt=""
+					fetchPriority={lead ? "high" : undefined}
 					fill
+					loading={lead ? "eager" : undefined}
 					sizes="(max-width: 760px) 90vw, 260px"
 					src={mapHeroImage(group.mapId)}
 				/>

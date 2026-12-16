@@ -163,10 +163,11 @@ export function MissionsIndex({
 					</div>
 					{missions.length > 0 ? (
 						<div className="rc-cards">
-							{groupMissions(missions).map((group) => (
+							{groupMissions(missions).map((group, place) => (
 								<MissionCard
 									group={group}
 									key={group.missionId}
+									lead={place === 0}
 									seasonName={periodLabel(shared.seasonId, shared.season)}
 								/>
 							))}

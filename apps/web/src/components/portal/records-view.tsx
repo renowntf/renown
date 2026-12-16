@@ -184,6 +184,10 @@ function RecordsHub({
 	stats: StatsScreens;
 }) {
 	const { index } = shared;
+	// The run totals of the brief at the top are asked with the records
+	// index, not after the hub shows, so the brief is less often late and
+	// pushes the hub down less often as it lands (layout shift).
+	useShared(mapsRead);
 	const kinds = useBoardKinds().value;
 	const statsTabs = useStatsTabs(snapshot, shared.authenticated);
 	// The top of the all-time ranking, with the signed-in merc's own row.
