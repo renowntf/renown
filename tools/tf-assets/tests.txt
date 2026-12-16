@@ -1,0 +1,32 @@
+# Test files that open TF2's own files (models, pictures, music, popfiles) or
+# the AOT missions. Those files are not in this public repo, so the public CI
+# (tools/public-tests.ts) leaves these tests out. The private build runs every
+# test, these too, before anything is deployed.
+#
+# One path per line. A new test that needs a file of manifest.txt fails on the
+# public CI until it is listed here.
+apps/web/src/components/community/community-goal-card.test.tsx
+apps/web/src/components/community/robot-melee-shield.test.ts
+apps/web/src/components/lobby/lobby-art.test.ts
+apps/web/src/components/lobby/lobby-spots-geometry.test.ts
+apps/web/src/components/lobby/taunts.test.ts
+apps/web/src/components/map-photos.test.ts
+apps/web/src/components/music-tracks.test.ts
+apps/web/src/components/portal/contracker-folders.test.ts
+apps/web/src/components/portal/contracker-map.test.ts
+apps/web/src/components/portal/live-board-radar.test.tsx
+apps/web/src/components/portal/live-radar-icons.test.ts
+apps/web/src/components/portal/robot-sightings.test.ts
+apps/web/src/components/portal/robot-stage.test.ts
+apps/web/src/components/portal/robot-stance.test.ts
+apps/web/src/components/portal/robot-tank.test.ts
+apps/web/src/components/season-0/season-community.test.ts
+apps/web/src/components/squad/lineup-stage-taunt-held.test.ts
+apps/web/src/components/squad/lineup-stage-taunts.test.ts
+apps/web/src/lib/tf-stage-renown/grip.test.ts
+apps/web/src/lib/tf-stage-renown/held-matrix.test.ts
+apps/web/src/lib/tf-stage-renown/robot-build.test.ts
+apps/web/src/lib/tf-stage-renown/robot-hat.test.ts
+apps/web/src/lib/tf-stage-renown/worn-matrix.test.ts
+packages/game-data/tests/gauntlet.test.ts
+packages/game-data/tests/workshop.test.ts

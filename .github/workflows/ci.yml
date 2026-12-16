@@ -1,101 +1,96 @@
-# Manual runs only, on GitHub-hosted runners. Web and API deploys do not use
-# Actions: a GitHub push webhook calls Dokploy, which builds on the production
-# host. The TF2 server tests run from the private renowntf/renown-ci repo, so
-# no self-hosted runner is attached to this public repo. Actions are pinned to
-# commit SHAs.
+# Runs on every push to master and every pull request, on GitHub-hosted
+# runners: types, tests, file lengths and a compile of every server plugin.
+# Nothing here deploys, and no step has a secret or more than read access.
+#
+# Left out, because this repo is public and holds none of TF2's own files: the
+# test files in tools/tf-assets/tests.txt, the site's build, and the plugin
+# tests on a TF2 server. The private build runs those before a deploy.
+#
+# By hand (Run workflow) it also builds the whole Linux server package.
+# Actions are pinned to commit SHAs.
 name: Renown CI
 
 on:
   workflow_dispatch:
   workflow_call:
+  push:
+    branches: [master]
+  pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  # A new push to a pull request stops its old run. Every push to master runs.
+  group: ci-${{ github.event.pull_request.number || github.sha }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   web-and-server:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       NEXT_PUBLIC_SERVER_URL: http://localhost:8787
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run check-types
-      - run: bun run test
-      - run: bun run build
+      - run: bun run check:lines
+      - name: Tests
+        run: bun tools/public-tests.ts
 
   sourcemod:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Download SourceMod 1.12 compiler
-        run: |
-          mkdir -p tools/.sourcemod
-          curl --fail --location --retry 3 \
-            https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/sourcemod-1.12.0-git7251-linux.tar.gz \
-            | tar -xz -C tools/.sourcemod
-          chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
-          python-version: "3.12"
-      - name: Build patched REST in Pawn runtime
-        shell: bash
-        run: |
-          sudo dpkg --add-architecture i386
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends g++-multilib libstdc++6 lib32stdc++6 perl
-          python -m pip install --upgrade pip setuptools wheel
-          python -m pip install git+https://github.com/alliedmodders/ambuild
-          git clone --depth 1 --branch 1.3.2 https://github.com/ErikMinekus/sm-ripext.git .ci/ripext
-          git clone --depth 1 --branch 1.12-dev --recurse-submodules https://github.com/alliedmodders/sourcemod.git .ci/sourcemod-source
-          git -C .ci/ripext apply "$GITHUB_WORKSPACE/tools/patches/ripext-frame-hook-lock.patch"
-          mkdir -p .ci/ripext/build
-          cd .ci/ripext/build
-          perl ../curl/lib/mk-ca-bundle.pl
-          export CC=gcc
-          export CXX=g++
-          python ../configure.py --enable-optimize --targets=x86,x86_64 --sm-path="$GITHUB_WORKSPACE/.ci/sourcemod-source"
-          ambuild
-          mkdir -p "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64" "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/configs/ripext"
-          cp package/addons/sourcemod/extensions/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/rip.ext.so"
-          cp package/addons/sourcemod/extensions/x64/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64/rip.ext.so"
-          cp package/addons/sourcemod/configs/ripext/ca-bundle.crt "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/configs/ripext/ca-bundle.crt"
+          persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
+      - name: Download SourceMod 1.12 compiler
+        run: |
+          mkdir -p tools/.sourcemod
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/sourcemod-1.12.0-git7251-linux.tar.gz \
+            | tar -xz -C tools/.sourcemod
+          chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libstdc++6:i386
       - name: Generate MvM mission contract seed
         run: bun tools/generate-mvm-contract-seed.ts
       - name: Compile server plugins
         shell: pwsh
         run: ./tools/compile-sourcemod.ps1 -SkipOptionalAi
-      - name: Fetch SourceMod runtime dependencies
-        shell: pwsh
-        run: ./tools/fetch-sourcemod-runtime.ps1
-      - name: Restore patched REST in Pawn runtime after dependency fetch
-        shell: bash
+
+  server-package:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Install the 32-bit C++ tools
         run: |
-          cp .ci/ripext/build/package/addons/sourcemod/extensions/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/rip.ext.so"
-          cp .ci/ripext/build/package/addons/sourcemod/extensions/x64/rip.ext.so "$GITHUB_WORKSPACE/game/tf/addons/sourcemod/extensions/x64/rip.ext.so"
-      - name: Verify patched REST in Pawn runtime
-        shell: pwsh
-        run: ./tools/verify-ripext-runtime.ps1
-      - name: Verify Accelerator runtime
-        shell: pwsh
-        run: ./tools/verify-accelerator-runtime.ps1
-      - name: Upload SourceMod artifacts
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            g++-multilib libstdc++6 lib32stdc++6 perl python3-venv
+      - name: Build the package
+        run: bash tools/build-server-package.sh renown-server.tgz
+      - name: Upload the package
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: renown-sourcemod-plugins
-          path: |
-            game/tf/addons/sourcemod/plugins/*.smx
-            game/tf/addons/sourcemod/configs/**
-            game/tf/addons/sourcemod/gamedata/**
-            game/tf/addons/sourcemod/extensions/**
-            game/tf/addons/sourcemod/translations/**
-            game/tf/cfg/sourcemod/**
-            game/tf/materials/trails/**
-            game/tf/maps/**
-            game/tf/scripts/population/*.pop
+          name: renown-server-package
+          path: renown-server.tgz

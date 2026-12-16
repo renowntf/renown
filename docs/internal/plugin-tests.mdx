@@ -127,7 +127,7 @@ The server tests do not run from this repo: it is public, and the runner is our 
 - It uses the folder in `RENOWN_CI_SERVER`, set by the runner on that VM: a TF2 server that belongs to CI alone, on port 27290, bots only, `sv_lan 1`, bound to 127.0.0.1, with `sv_voiceenable 0` and `sv_allowupload 0`. Tests swap that server's plugins, so no other test or builder may use it.
 - Before each server start it waits until the machine has 3 GB memory free (`--min-free-gb`; a 32-slot test server uses about 2 GB), and until no other run holds the server (`CI-LOCK.txt`), up to 60 minutes each (`--wait-minutes`). A lock left by a cancelled run is taken over, and the TF2 server it left running from that folder is stopped.
 - Running TF2 servers are found per platform (`tools/srcds-processes.ts`): `tasklist` on Windows, the process list on Linux. PowerShell and WMI are not used, since one PowerShell process list once took 5 minutes on a busy machine.
-- The runner lives on the Azure build VM and is managed by Infra. This repo's own workflow (`ci.yml`) runs only by hand, on GitHub-hosted runners.
+- The runner lives on the Azure build VM and is managed by Infra. This repo's own workflow (`ci.yml`) runs on every push and pull request, on GitHub-hosted runners: types, every test that needs no TF2 file (`tools/public-tests.ts`) and a compile of every plugin, never a TF2 server.
 - It deletes that server's logs older than a week, prints each suite's result to the job summary, and keeps the output and console log of a failed run as the `tf2-report` artifact for 7 days.
 - All runs share one TF2 server, so they run one after another (`concurrency: tf2-server`).
 
