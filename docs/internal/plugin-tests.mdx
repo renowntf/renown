@@ -53,6 +53,9 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | contract matching | Filters (`any`, `*`, `contains:`, lists with `|`), merc class filters, point scaling, safe ids, run ids |
 | playlist names and formats | Popfile, map and Workshop id checks, multipliers, durations; mode and start wave only in builds with REST in Pawn |
 | modifiers, and match game-data | Modifier lists both ways; every modifier in game-data's `MODIFIERS` is known to the plugin with the same label |
+| weapon mastery | The roster table, counting a kill, counts that wait, reports of at most 24 weapons, the report's JSON, the chat lines, paying a rank once |
+| weapon jobs | Which item an index is, what each item's effect is, whose a sentry gun's kill is |
+| weapon jobs on the server | Every item job with stand-ins and TF2's own events, user messages and conditions: uses only in a wave, kills while the effect is up, robots covered, saves, damage blocked, repair, food, one ally per banner. `packages/game-data/tests/weapon-mastery-plugin.test.ts` checks that the counters, caps and table match the rules |
 
 ## Where the AOT plugin comes from
 

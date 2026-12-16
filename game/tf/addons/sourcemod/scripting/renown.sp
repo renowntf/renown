@@ -349,6 +349,7 @@ public void OnClientPutInServer(int client)
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
     // Gauntlet perks without tf2attributes, and Second Wind (gauntlet_effects.inc).
     HookRenownGauntletClient(client);
+    HookRenownWeaponClient(client);
     if (AreClientCookiesCached(client))
     {
         LoadPlayerState(client);

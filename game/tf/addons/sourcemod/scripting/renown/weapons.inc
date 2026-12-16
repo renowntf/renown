@@ -17,7 +17,10 @@
 //   - healing: player_healed, for the healer's active weapon;
 //   - charges: an UberCharge (the Medic's secondary) or a banner (the
 //     Soldier's secondary);
-//   - clears: a mission won, for every weapon in the loadout.
+//   - clears: a mission won, for every weapon in the loadout;
+//   - allies, uses, covered, saves, blocked, boosted, sentryKills, repaired:
+//     the jobs of banners, shields, boots, lunchboxes, jars, watches, sappers
+//     and wrenches (weapons_jobs.inc).
 // Only indexes of roster weapons count (weapons_table.inc, written by
 // tools/weapon-defindexes.ts). A Festive or reskinned copy is sent under its
 // own index; the API knows which weapon it is.
@@ -29,8 +32,11 @@
 //
 // renown_weapon_mastery 0 turns counting and reporting off.
 
-// Keep in step with WEAPON_COUNTERS and WEAPON_REPORT_CAPS in weapon-mastery.ts.
-#define RENOWN_WM_COUNTERS 12
+// Keep in step with WEAPON_COUNTERS and WEAPON_REPORT_CAPS in
+// weapon-counters.ts (weapon-mastery-plugin.test.ts checks it). The report carries
+// the number of counters: from WEAPON_JOB_COUNTERS on, the API puts the
+// progress made under the older rules on record, once per merc and weapon.
+#define RENOWN_WM_COUNTERS 20
 #define RENOWN_WM_KILLS 0
 #define RENOWN_WM_GIANTS 1
 #define RENOWN_WM_CRITS 2
@@ -43,6 +49,14 @@
 #define RENOWN_WM_HEALING 9
 #define RENOWN_WM_CHARGES 10
 #define RENOWN_WM_CLEARS 11
+#define RENOWN_WM_ALLIES 12
+#define RENOWN_WM_USES 13
+#define RENOWN_WM_COVERED 14
+#define RENOWN_WM_SAVES 15
+#define RENOWN_WM_BLOCKED 16
+#define RENOWN_WM_BOOSTED 17
+#define RENOWN_WM_SENTRY_KILLS 18
+#define RENOWN_WM_REPAIRED 19
 // Keep in step with WEAPON_REPORT_MAX_WEAPONS.
 #define RENOWN_WM_REPORT_WEAPONS 24
 // Mercs in one report; the rest go in the next one.
@@ -54,7 +68,7 @@
 // A count waits at most this many reports' worth (cap times this).
 #define RENOWN_WM_HOLD_REPORTS 4
 // 12 mercs of 24 weapons of every counter at its cap fit in this.
-#define RENOWN_WM_BODY_LENGTH 65536
+#define RENOWN_WM_BODY_LENGTH 98304
 #define RENOWN_WM_RETRY_SECONDS 300
 // A report with no answer after this long is sent again.
 #define RENOWN_WM_ANSWER_SECONDS 60
@@ -76,8 +90,8 @@
 #define RENOWN_WM_ANSWER_ACCEPTED 2
 #define RENOWN_WM_ANSWER_DROPPED 3
 
-char g_WeaponMasteryCounterNames[RENOWN_WM_COUNTERS][] = { "kills", "giants", "crits", "headshots", "backstabs", "busters", "tankDamage", "worn", "wornGiants", "healing", "charges", "clears" };
-int g_WeaponMasteryCounterCaps[RENOWN_WM_COUNTERS] = { 1500, 300, 1500, 1500, 500, 60, 1000000, 2000, 300, 400000, 120, 3 };
+char g_WeaponMasteryCounterNames[RENOWN_WM_COUNTERS][] = { "kills", "giants", "crits", "headshots", "backstabs", "busters", "tankDamage", "worn", "wornGiants", "healing", "charges", "clears", "allies", "uses", "covered", "saves", "blocked", "boosted", "sentryKills", "repaired" };
+int g_WeaponMasteryCounterCaps[RENOWN_WM_COUNTERS] = { 1500, 300, 1500, 1500, 500, 60, 1000000, 2000, 300, 400000, 120, 3, 1000, 600, 1500, 100, 400000, 1500, 2000, 200000 };
 
 ConVar g_CvarWeaponMastery;
 
@@ -119,6 +133,7 @@ void InitRenownWeapons()
     // Not one of the contract events; a contract that names it is counted
     // there, never here.
     HookEventEx("deploy_buff_banner", Event_RenownWeaponBanner, EventHookMode_Post);
+    InitRenownWeaponJobs();
     g_WeaponMasteryBootStamp = GetTime();
     g_WeaponMasteryPaid = new StringMap();
     ResetRenownWeaponRecords();
@@ -179,11 +194,18 @@ void ResetRenownWeaponClient(int client)
         g_WeaponMasteryUserId[record] = 0;
     }
     g_WeaponMasteryRecordOfClient[client] = -1;
+    ResetRenownWeaponJobsClient(client);
 }
 
 #include "renown/weapons_records.inc"
 
 #include "renown/weapons_counts.inc"
+
+#include "renown/weapons_jobs.inc"
+
+#include "renown/weapons_jobs_health.inc"
+
+#include "renown/weapons_jobs_events.inc"
 
 #include "renown/weapons_report.inc"
 
@@ -220,3 +242,4 @@ public Action CommandRenownWeapons(int client, int args)
 }
 
 #include "renown/weapons_tests.inc"
+#include "renown/weapons_jobs_tests.inc"

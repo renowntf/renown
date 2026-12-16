@@ -54,6 +54,7 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
     {
         OnRenownInvasionConditionAdded(client, condition);
     }
+    OnRenownWeaponConditionAdded(client, condition);
 }
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
@@ -62,6 +63,7 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
     {
         OnRenownInvasionConditionRemoved(client, condition);
     }
+    OnRenownWeaponConditionRemoved(client, condition);
 }
 
 void ResetRenownEatingClient(int client)

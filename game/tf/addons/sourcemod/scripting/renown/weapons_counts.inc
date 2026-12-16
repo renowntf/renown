@@ -154,15 +154,15 @@ void HandleRenownWeaponEvent(Event event, const char[] name)
     {
         int healer = GetClientOfUserId(event.GetInt("healer"));
         int patient = GetClientOfUserId(event.GetInt("patient"));
-        if (healer == patient)
-        {
-            return;
-        }
         int record = GetRenownWeaponRecord(healer);
         if (record != -1)
         {
-            AddRenownWeaponCount(record, GetRenownWeaponEntityDefindex(GetEntPropEnt(healer, Prop_Send, "m_hActiveWeapon")), RENOWN_WM_HEALING, event.GetInt("amount"));
+            AddRenownWeaponCount(record, GetRenownWeaponHealingDefindex(healer, patient), RENOWN_WM_HEALING, event.GetInt("amount"));
         }
+        return;
+    }
+    if (HandleRenownWeaponJobEvent(event, name))
+    {
         return;
     }
     if (StrEqual(name, "player_chargedeployed", false))
@@ -221,6 +221,7 @@ void OnRenownWeaponRobotDeath(Event event)
     int loadout[RENOWN_TF_LOADOUT_MAX];
     int loadoutCount = GetRenownWeaponLoadout(attacker, loadout, sizeof(loadout));
     CountRenownWeaponKill(record, event.GetInt("weapon_def_index", -1), giant, event.GetInt("crit_type"), event.GetInt("customkill"), IsRenownSentryBusterClient(victim), loadout, loadoutCount);
+    CountRenownWeaponJobKill(attacker, record, event, loadout, loadoutCount);
 }
 
 // An UberCharge or a banner: both are the merc's secondary.
@@ -237,7 +238,9 @@ public void Event_RenownWeaponBanner(Event event, const char[] name, bool dontBr
 {
     if (IsRenownWeaponMasteryActive())
     {
-        CountRenownWeaponCharge(GetClientOfUserId(event.GetInt("buff_owner")));
+        int owner = GetClientOfUserId(event.GetInt("buff_owner"));
+        CountRenownWeaponCharge(owner);
+        ForgetRenownWeaponAllies(owner);
     }
 }
 

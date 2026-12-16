@@ -267,6 +267,7 @@ void RunRenownTests()
     RunRenownTestSuite("smissmas festive live robot", RenownTest_SmissmasFestiveLive);
     // Defined in weapons.inc.
     RunRenownTestSuite("weapon mastery", RenownTest_WeaponMastery);
+    RunRenownTestSuite("weapon jobs", RenownTest_WeaponJobs);
     RunRenownTestSuite("robot tiers", RenownTest_RobotTiers);
     // Defined in tf_loadout_tests.inc.
     RunRenownTestSuite("tf loadout reports", RenownTest_TfLoadout);
@@ -371,6 +372,8 @@ void RunRenownTests()
     // Its stand-in mercs leave after this frame, so no suite that counts
     // mercs may follow.
     RunRenownTestSuite("robot scale on the server", RenownTest_RobotScaleLive);
+    // Defined in weapons_jobs_tests.inc, with a stand-in merc too.
+    RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)
