@@ -4,7 +4,10 @@
 	position: relative;
 	flex: none;
 	padding: 8px 10px 4px;
-	border-top: 2px solid rgba(0, 0, 0, 0.4);
+	/* A darker band, not a line, under the messages (G2-25). */
+	background: rgba(0, 0, 0, 0.22);
+	border-radius: 0 0 calc(var(--rn-r-surface) - 2px)
+		calc(var(--rn-r-surface) - 2px);
 }
 
 .ch-compose__row {

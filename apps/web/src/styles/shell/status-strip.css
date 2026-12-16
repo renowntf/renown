@@ -8,8 +8,8 @@
 	height: var(--rn-strip);
 	/* Room for the Menu button at the end. */
 	padding-right: calc(var(--rn-frame-gutter) + 104px);
+	/* No black line on top: the darker fill alone sets it apart (G2-25). */
 	background: #14110f;
-	border-top: 2px solid #000;
 }
 
 /* The wire ends where the chat dock's counts start (--ch-dock-w, set by

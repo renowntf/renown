@@ -17,7 +17,8 @@
 	color: var(--rn-cream);
 	background: var(--rn-fill-timber);
 	background-origin: border-box;
-	border: 2px solid #0e0c0b;
+	/* No black outline (G2-25): the timber and its drop set it off. */
+	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);
 	box-shadow:
 		var(--rn-inset-shine),
@@ -46,7 +47,10 @@
 	gap: 6px 12px;
 	align-items: center;
 	padding: 10px 10px 8px 14px;
-	border-bottom: 2px solid rgba(0, 0, 0, 0.4);
+	/* A darker band, not a line, under the title (G2-25). */
+	background: rgba(0, 0, 0, 0.22);
+	border-radius: calc(var(--rn-r-surface) - 2px) calc(var(--rn-r-surface) - 2px)
+		0 0;
 }
 
 .ch-panel__head h2 {
@@ -121,7 +125,7 @@
 	color: var(--rn-cream);
 	background: var(--rn-fill-timber);
 	background-origin: border-box;
-	border: 2px solid #0e0c0b;
+	border: 2px solid transparent;
 	box-shadow:
 		var(--rn-inset-shine),
 		0 10px 34px rgba(0, 0, 0, 0.6);
@@ -138,7 +142,8 @@
 }
 
 .ch-panel[data-mode="drawer"] .ch-panel__head {
-	padding: 0 12px 10px 14px;
+	padding: 8px 12px 10px 14px;
+	border-radius: 0;
 }
 
 .ch-panel[data-mode="drawer"] .ch-x {

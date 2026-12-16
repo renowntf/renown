@@ -25,7 +25,6 @@
 	/* Inside the panel's rounded top, less its 2px edge. */
 	border-radius: calc(var(--rn-r-surface) - 2px) calc(var(--rn-r-surface) - 2px)
 		0 0;
-	box-shadow: 0 2px 0 #0c0a09;
 }
 
 .lb-orders__head h2 {
@@ -390,7 +389,6 @@
 	padding: 0 14px 8px;
 	background: none;
 	border-radius: 0;
-	box-shadow: 0 2px 0 rgba(12, 10, 9, 0.6);
 }
 
 .lb-today .lb-orders__close {

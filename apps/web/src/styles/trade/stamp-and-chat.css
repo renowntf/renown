@@ -154,7 +154,9 @@
 	display: flex;
 	gap: 8px;
 	padding: 8px;
-	border-top: 2px solid #17120f;
+	/* A darker band, not a line, under the lines (G2-25). */
+	background: rgba(0, 0, 0, 0.22);
+	border-radius: 0 0 10px 10px;
 }
 
 .td-chat .rn-input {
