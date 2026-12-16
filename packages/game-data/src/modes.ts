@@ -30,7 +30,7 @@ export const MODES = [
 		accent: "blue",
 		cadence: "Daily featured map",
 		description:
-			"Endless pressure with no bomb objective, looping team contracts, and an invisible Player Destruction flag that can teleport to a random merc.",
+			"Endless pressure with no bomb objective, looping team contracts, and robots that roam the map and fight whoever they meet.",
 		eyebrow: "Infinite waves",
 		id: "expedition",
 		label: "Expedition",

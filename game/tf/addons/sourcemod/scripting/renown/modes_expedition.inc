@@ -3,7 +3,7 @@
 #endif
 #define _RENOWN_MODES_EXPEDITION_INCLUDED
 
-// Modes: Expedition rules, pressure and random bonus event timers.
+// Modes: Expedition rules, the robots' markers and random bonus event timers.
 // Included from modes.inc.
 
 public Action Timer_ExpeditionRules(Handle timer)
@@ -82,10 +82,11 @@ public Action Timer_ExpeditionRules(Handle timer)
 }
 
 // Robots need something to walk to. In a Mission on an MvM map that is the
-// bomb. An Expedition has the bomb off: there the pressure marker leads the
-// robots to the mercs. On a map with no flag run as AOT, aot.smx leads them
-// with a marker of its own (AOT_OnRobotMarker, aot_bridge.inc).
-bool IsRenownPressureWanted()
+// bomb. An Expedition has the bomb off (and an AOT map's intel): there
+// Renown's markers lead the robots, on MvM and AOT maps alike, and AOT keeps
+// its own marker off (AOT_OnRobotMarker, aot_bridge.inc). In Attack on
+// Teufort, on a map with no flag, aot.smx leads them with its marker.
+bool IsRenownRobotMarkerWanted()
 {
     if (!g_RunActive)
     {
@@ -102,14 +103,24 @@ bool IsRenownPressureWanted()
 
 public Action Timer_ExpeditionPressure(Handle timer)
 {
-    if (!IsRenownPressureWanted())
+    if (!IsRenownRobotMarkerWanted())
     {
-        RemovePressureFlag();
+        RemoveRenownRobotMarkers();
         return Plugin_Continue;
     }
 
-    // Escort: the robots come for the Civilian. When it goes down, the next
-    // pass puts the marker on a merc at once.
+    // Expeditions and the Gauntlet: the robots roam the map (robot_roam.inc).
+    if (RenownRobotsRoam(GetRenownRunObjective()))
+    {
+        RemovePressureFlag();
+        TickRenownRoamMarkers();
+        return Plugin_Continue;
+    }
+    RemoveRenownRoamMarkers();
+
+    // Raid and Escort: the robots come for the one holder of the pressure
+    // flag. Escort: that is the Civilian. When it goes down, the next pass
+    // puts the marker on a merc at once.
     if (IsRenownPressureOnCivilian())
     {
         HoldPressureFlagOnCivilian();

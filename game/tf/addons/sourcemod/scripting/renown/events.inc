@@ -99,7 +99,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         if (IsRenownMissionOver())
         {
             RenownTrace("mission_over_fail_event", "wave=%d", g_Wave);
-            RemovePressureFlag();
+            RemoveRenownRobotMarkers();
             ReleaseRenownHardcoreLock(false);
             OnRenownLiveWaveRestarted();
             return;
@@ -107,7 +107,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         if (!g_LiveWaveRunning)
         {
             RenownTrace("mission_reset_fail_event", "wave=%d reset=%d", g_Wave, IsRenownMvmResetPending());
-            RemovePressureFlag();
+            RemoveRenownRobotMarkers();
             ReleaseRenownHardcoreLock(false);
             return;
         }
@@ -119,7 +119,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         EndRenownRunPlayWave();
         g_RollingWaveClearedAt = 0.0;
         // TF2 restarts the round next; the marker must not be there for it.
-        RemovePressureFlag();
+        RemoveRenownRobotMarkers();
         // TF2 respawns everyone when it resets the wave.
         ReleaseRenownHardcoreLock(false);
         OnRenownBossesWaveFailed();

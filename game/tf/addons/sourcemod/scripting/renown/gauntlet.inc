@@ -5,7 +5,7 @@
 
 // Gauntlet: the roguelike playlist. One run, three Spare Parts, perks picked
 // after every wave. It plays on the Expedition engine (endless waves,
-// robots anywhere, charged and Chaos robots, the pressure marker, regen out
+// robots anywhere, charged and Chaos robots, robots roaming the map, regen out
 // of combat) as playlist mode "expedition" with objective "gauntlet", and
 // differs from an Expedition in this:
 //

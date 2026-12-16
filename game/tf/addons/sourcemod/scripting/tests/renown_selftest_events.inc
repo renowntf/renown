@@ -87,7 +87,7 @@ public void Event_WaveComplete(Event event, const char[] name, bool dontBroadcas
         Format(problems, sizeof(problems), "%s; %d of %d stayed at their spawn (%s)", problems, g_Stuck, checked, g_StuckClasses);
     }
     // The bomb, or the map's intel on an AOT map, is the robots' objective.
-    // The flag Renown made (the pressure marker) is not.
+    // The flags Renown made (the robots' markers) are not.
     if (g_FlagPickups > 0 || g_FlagCaptures > 0)
     {
         Format(problems, sizeof(problems), "%s; robots picked up a flag Renown made %d times; flags captured %d", problems, g_FlagPickups, g_FlagCaptures);
@@ -236,8 +236,8 @@ public void Event_FlagEvent(Event event, const char[] name, bool dontBroadcast)
         }
     }
     // The robots' objective is the map's own: the BLU bomb, or RED's intel
-    // on a CTF map run as AOT. The flag Renown made (the
-    // Expedition pressure marker) or AOT's robot marker is never theirs to
+    // on a CTF map run as AOT. The flags Renown made (the
+    // robots' markers) or AOT's robot marker are never theirs to
     // carry.
     char heldName[64];
     if (held != -1)

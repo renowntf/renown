@@ -3,7 +3,10 @@
 #endif
 #define _RENOWN_MODES_OBJECTIVES_INCLUDED
 
-// Modes: disabled bomb objectives and the pressure flag.
+// Modes: disabled bomb objectives and the robots' markers: the hidden flags
+// the robots walk to with the bomb off. Raid and Escort have one, the
+// pressure flag, on a merc or the Civilian; Expeditions and the Gauntlet a
+// few that roam the map (robot_roam.inc).
 // Included from modes.inc.
 
 void DisableExpeditionBombObjective()
@@ -21,7 +24,7 @@ void DisableObjectiveClass(const char[] classname)
     int entity = -1;
     while ((entity = FindEntityByClassname(entity, classname)) != -1)
     {
-        if (entity == GetRenownPressureFlag() || FindDropRecord(entity) != -1)
+        if (IsRenownRobotMarker(entity) || FindDropRecord(entity) != -1)
         {
             continue;
         }
@@ -119,32 +122,32 @@ int GetRenownPressureFlag()
     return entity;
 }
 
-// With the bomb off, the pressure marker is the robots' only objective: TF2's
+// The pressure flag or a roam marker: a flag Renown made for the robots.
+bool IsRenownRobotMarker(int entity)
+{
+    return entity == GetRenownPressureFlag() || FindRenownRoamMarker(entity) != -1;
+}
+
+// With the bomb off, the markers are the robots' only objective: TF2's
 // robots walk to a flag they could carry and stand still when there is none
 // (the self-test found every robot waiting at its spawn, where it cannot be
-// hurt). The marker is a neutral flag of the bomb's type, so they come for
-// the merc it sits on, or for the Civilian of an Escort (escort_fight.inc).
+// hurt). A marker is a neutral flag of the bomb's type, so they walk to it.
 // Two things keep it from becoming a bomb:
-//   - nobody can touch it (OnPressureFlagStartTouch);
+//   - nobody can touch it (OnRenownRobotMarkerTouch);
 //   - it is kept "dropped". TF2 hands a flag that is "home" straight to a
 //     robot that just spawned, without a touch.
 // Only the robots use it, and they run on the server, so no player is sent it
-// (HidePressureFlagFromPlayers): TF2's MvM HUD shows an intelligence icon for
+// (HideRenownRobotMarker): TF2's MvM HUD shows an intelligence icon for
 // every flag a player's game knows.
-void HoldPressureFlagDropped()
+// True when a robot had got it in the moment it was home: it is dropped again.
+bool HoldRenownRobotMarkerDropped(int flag)
 {
-    int flag = GetRenownPressureFlag();
-    if (flag == -1)
-    {
-        return;
-    }
+    bool taken = false;
     int owner = GetEntPropEnt(flag, Prop_Send, "m_hOwnerEntity");
     if (owner >= 1 && owner <= MaxClients)
     {
-        // A robot got it in the moment it was home: take it back and put it
-        // on a merc again.
         AcceptEntityInput(flag, "ForceDrop");
-        g_NextPressureAt = 0.0;
+        taken = true;
     }
     if (HasEntProp(flag, Prop_Send, "m_nFlagStatus"))
     {
@@ -155,7 +158,18 @@ void HoldPressureFlagDropped()
     {
         SetEntPropFloat(flag, Prop_Send, "m_flResetTime", GetGameTime() + 600.0);
     }
-    KeepPressureFlagUnsent(flag);
+    KeepRenownRobotMarkerUnsent(flag);
+    return taken;
+}
+
+void HoldPressureFlagDropped()
+{
+    int flag = GetRenownPressureFlag();
+    if (flag != -1 && HoldRenownRobotMarkerDropped(flag))
+    {
+        // Taken back from a robot: put it on a merc again.
+        g_NextPressureAt = 0.0;
+    }
 }
 
 // FL_EDICT_DONTSEND is the engine's own state for an entity nobody gets. Taking
@@ -163,15 +177,35 @@ void HoldPressureFlagDropped()
 // asks the flag itself, which sets FL_EDICT_ALWAYS again for every player after
 // the first. A flag that is dropped sets it too, so this runs again after each
 // change here and after each of the flag's thinks.
-void HidePressureFlagFromPlayers(int flag)
+void HideRenownRobotMarker(int flag)
 {
-    SDKHook(flag, SDKHook_ThinkPost, KeepPressureFlagUnsent);
-    KeepPressureFlagUnsent(flag);
+    SDKHook(flag, SDKHook_ThinkPost, KeepRenownRobotMarkerUnsent);
+    KeepRenownRobotMarkerUnsent(flag);
 }
 
-public void KeepPressureFlagUnsent(int flag)
+public void KeepRenownRobotMarkerUnsent(int flag)
 {
     SetEdictFlags(flag, (GetEdictFlags(flag) & ~(FL_EDICT_ALWAYS | FL_EDICT_PVSCHECK)) | FL_EDICT_DONTSEND);
+}
+
+// An invisible, untouchable, hidden neutral flag; -1 when TF2 made none.
+int CreateRenownRobotMarker(const char[] targetname)
+{
+    int entity = CreateRenownPickup("item_teamflag", targetname);
+    if (entity == -1)
+    {
+        LogError("Renown could not create the robots' marker %s", targetname);
+        return -1;
+    }
+    SetEntityRenderMode(entity, RENDER_NONE);
+    if (HasEntProp(entity, Prop_Send, "m_iTeamNum"))
+    {
+        SetEntProp(entity, Prop_Send, "m_iTeamNum", 0);
+    }
+    SDKHook(entity, SDKHook_StartTouch, OnRenownRobotMarkerTouch);
+    SDKHook(entity, SDKHook_Touch, OnRenownRobotMarkerTouch);
+    HideRenownRobotMarker(entity);
+    return entity;
 }
 
 void CreatePressureFlag()
@@ -180,21 +214,11 @@ void CreatePressureFlag()
     {
         return;
     }
-    int entity = CreateRenownPickup("item_teamflag", "renown_expedition_pressure");
-    if (entity == -1)
+    int entity = CreateRenownRobotMarker("renown_expedition_pressure");
+    if (entity != -1)
     {
-        LogError("Renown Expedition could not create the pressure flag");
-        return;
+        g_ExpeditionPressureFlag = EntIndexToEntRef(entity);
     }
-    SetEntityRenderMode(entity, RENDER_NONE);
-    if (HasEntProp(entity, Prop_Send, "m_iTeamNum"))
-    {
-        SetEntProp(entity, Prop_Send, "m_iTeamNum", 0);
-    }
-    SDKHook(entity, SDKHook_StartTouch, OnPressureFlagStartTouch);
-    SDKHook(entity, SDKHook_Touch, OnPressureFlagStartTouch);
-    g_ExpeditionPressureFlag = EntIndexToEntRef(entity);
-    HidePressureFlagFromPlayers(entity);
 }
 
 // A merc the robots can walk to: alive and on RED. Not a spectator, whose
@@ -217,9 +241,10 @@ int FindRandomLivingMerc(int exclude)
     return players[GetRandomInt(0, count - 1)];
 }
 
+// Raid and Escort (with the Civilian down): the robots come for one merc.
 void TeleportPressureFlagToRandomPlayer(int exclude)
 {
-    if (!IsRenownPressureWanted())
+    if (!IsRenownRobotMarkerWanted())
     {
         return;
     }
@@ -245,12 +270,26 @@ void TeleportPressureFlagToRandomPlayer(int exclude)
     PrintHintText(target, "The robots are coming for you");
 }
 
-public Action OnPressureFlagStartTouch(int entity, int other)
+public Action OnRenownRobotMarkerTouch(int entity, int other)
 {
-    // The flag is intentionally invisible and has no pickup reward. It is the
-    // Expedition pressure marker the robots walk to. Nobody takes it: not a
-    // robot, which would carry it to the hatch, and not a merc.
+    // The marker is intentionally invisible and has no pickup reward. Nobody
+    // takes it: not a robot, which would carry it to the hatch, and not a merc.
     return Plugin_Handled;
+}
+
+// Back to an ordinary flag at home first, then gone at once, not at the end
+// of the frame: a round restart may follow in this frame.
+void RemoveRenownRobotMarker(int flag)
+{
+    if (HasEntProp(flag, Prop_Send, "m_nFlagStatus"))
+    {
+        SetEntProp(flag, Prop_Send, "m_nFlagStatus", 0);
+    }
+    if (HasEntProp(flag, Prop_Send, "m_flResetTime"))
+    {
+        SetEntPropFloat(flag, Prop_Send, "m_flResetTime", 0.0);
+    }
+    RemoveEntity(flag);
 }
 
 void RemovePressureFlag()
@@ -258,17 +297,14 @@ void RemovePressureFlag()
     int flag = GetRenownPressureFlag();
     if (flag != -1)
     {
-        // Back to an ordinary flag at home first, then gone at once, not at
-        // the end of the frame: a round restart may follow in this frame.
-        if (HasEntProp(flag, Prop_Send, "m_nFlagStatus"))
-        {
-            SetEntProp(flag, Prop_Send, "m_nFlagStatus", 0);
-        }
-        if (HasEntProp(flag, Prop_Send, "m_flResetTime"))
-        {
-            SetEntPropFloat(flag, Prop_Send, "m_flResetTime", 0.0);
-        }
-        RemoveEntity(flag);
+        RemoveRenownRobotMarker(flag);
     }
     g_ExpeditionPressureFlag = INVALID_ENT_REFERENCE;
+}
+
+// Every marker: a round restart, a lost wave, a new map, no run.
+void RemoveRenownRobotMarkers()
+{
+    RemovePressureFlag();
+    RemoveRenownRoamMarkers();
 }

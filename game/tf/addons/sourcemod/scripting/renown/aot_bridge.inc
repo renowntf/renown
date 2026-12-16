@@ -67,8 +67,8 @@ public Action AOT_OnPlanMission(const char[] map, char[] popfile, int maxlen)
     return GetRenownPlaylistPopfileFor(map, popfile, maxlen) ? Plugin_Changed : Plugin_Continue;
 }
 
-// An Expedition leads the robots with its own pressure marker
-// (modes_objectives.inc), so AOT keeps its marker off.
+// An Expedition leads the robots with its own markers
+// (robot_roam.inc, modes_objectives.inc), so AOT keeps its marker off.
 public Action AOT_OnRobotMarker()
 {
     return g_Mode == Mode_Expedition ? Plugin_Handled : Plugin_Continue;

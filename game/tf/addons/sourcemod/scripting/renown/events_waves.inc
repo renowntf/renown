@@ -91,7 +91,7 @@ void BeginRenownWave(int eventWaveIndex)
         // Again a second later: the map's own wave-start outputs can turn
         // the bomb back on after this event.
         ScheduleExpeditionObjectiveDisable();
-        // The robots' objective is on a merc from the wave's first second.
+        // The robots get their markers from the wave's first second.
         g_NextPressureAt = 0.0;
     }
     RefreshRenownMvmContext();

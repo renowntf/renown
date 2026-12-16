@@ -172,8 +172,9 @@ int LiveRobots()
     return count;
 }
 
-// One line before the first kill of a wave: how far the robots got, and
-// where the Expedition's pressure marker is.
+// One line before the first kill of a wave: how far the robots got, where
+// the pressure marker is (Raid, Escort) and how many roam markers are out
+// (Expeditions, the Gauntlet).
 void NoteBeforeKill(int merc)
 {
     int alive;
@@ -217,28 +218,35 @@ void NoteBeforeKill(int merc)
     }
     char marker[96];
     strcopy(marker, sizeof(marker), "none");
+    int roamMarkers;
     int flag = -1;
     char target[64];
     while ((flag = FindEntityByClassname(flag, "item_teamflag")) != -1)
     {
         GetEntPropString(flag, Prop_Data, "m_iName", target, sizeof(target));
-        // Renown's Expedition marker, or AOT's own on maps with no flag.
-        if (StrEqual(target, "renown_expedition_pressure") || StrEqual(target, "aot_robot_marker"))
+        bool roam = StrEqual(target, "renown_expedition_roam");
+        bool pressure = StrEqual(target, "renown_expedition_pressure");
+        if (roam)
+        {
+            roamMarkers++;
+        }
+        // Renown's pressure marker, or AOT's own on maps with no flag.
+        if (pressure || StrEqual(target, "aot_robot_marker"))
         {
             float flagPos[3];
             GetEntPropVector(flag, Prop_Data, "m_vecAbsOrigin", flagPos);
             FormatEx(marker, sizeof(marker), "%.0f units from the merc (type %d, status %d)", merc > 0 ? GetVectorDistance(flagPos, mercPos) : -1.0,
                 GetEntProp(flag, Prop_Send, "m_nType"), GetEntProp(flag, Prop_Send, "m_nFlagStatus"));
-            // A flag a player is sent puts an intelligence icon on the HUD.
-            if (StrEqual(target, "renown_expedition_pressure"))
-            {
-                int state = GetEdictFlags(flag);
-                Result((state & FL_EDICT_DONTSEND) && !(state & FL_EDICT_ALWAYS) ? "PASS" : "FAIL", "marker-hidden", "the robots' marker %s players (edict state %x)", (state & FL_EDICT_DONTSEND) ? "is not sent to" : "is sent to", state);
-            }
+        }
+        // A flag a player is sent puts an intelligence icon on the HUD.
+        if (roam || pressure)
+        {
+            int state = GetEdictFlags(flag);
+            Result((state & FL_EDICT_DONTSEND) && !(state & FL_EDICT_ALWAYS) ? "PASS" : "FAIL", "marker-hidden", "the robots' marker %s players (edict state %x)", (state & FL_EDICT_DONTSEND) ? "is not sent to" : "is sent to", state);
         }
     }
-    Info("%s after %.0f s: %d robots alive, %d left their spawn, farthest %.0f units, nearest to the merc %.0f units; pressure marker %s",
-        g_WaveCheck, StateSeconds(), alive, left, farthest, nearestMerc, marker);
+    Info("%s after %.0f s: %d robots alive, %d left their spawn, farthest %.0f units, nearest to the merc %.0f units; pressure marker %s; %d roam markers",
+        g_WaveCheck, StateSeconds(), alive, left, farthest, nearestMerc, marker, roamMarkers);
 }
 
 // Robots die a few per game frame, not all in one timer tick: each death runs

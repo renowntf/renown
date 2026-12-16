@@ -232,9 +232,9 @@ int CreateRenownPickup(const char[] classname, const char[] targetname, const ch
     if (modelScale[0] != '\0') DispatchKeyValue(entity, "modelscale", modelScale);
     if (StrEqual(classname, "item_teamflag"))
     {
-        // The Expedition pressure marker, the one flag Renown makes. Type 1 is
-        // the bomb's own type, so the robots walk to it
-        // (modes_objectives.inc HoldPressureFlagDropped).
+        // The robots' markers, the only flags Renown makes. Type 1 is
+        // the bomb's own type, so the robots walk to them
+        // (modes_objectives.inc HoldRenownRobotMarkerDropped).
         DispatchKeyValue(entity, "GameType", "1");
         DispatchKeyValue(entity, "TeamNum", "0");
     }

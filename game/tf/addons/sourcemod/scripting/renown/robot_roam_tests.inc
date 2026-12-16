@@ -1,0 +1,21 @@
+#if defined _RENOWN_ROBOT_ROAM_TESTS_INCLUDED
+    #endinput
+#endif
+#define _RENOWN_ROBOT_ROAM_TESTS_INCLUDED
+
+// Unit tests: which runs roam and when a roam marker moves on (robot_roam.inc).
+// Included from tests.inc.
+
+public void RenownTest_RobotRoam()
+{
+    AssertTrue("an Expedition's robots roam", RenownRobotsRoam(RenownObjective_None));
+    AssertTrue("the Gauntlet's robots roam", RenownRobotsRoam(RenownObjective_Gauntlet));
+    AssertFalse("Raid keeps its marker on a merc", RenownRobotsRoam(RenownObjective_Raid));
+    AssertFalse("Escort keeps its marker on the Civilian", RenownRobotsRoam(RenownObjective_Escort));
+
+    AssertFalse("a marker stays while robots walk to it", ShouldRenownRoamMarkerMove(10.0, 30.0, 1500.0));
+    AssertFalse("and while no robot is alive", ShouldRenownRoamMarkerMove(10.0, 30.0, -1.0));
+    AssertTrue("a robot reached it", ShouldRenownRoamMarkerMove(10.0, 30.0, RENOWN_ROAM_REACHED - 1.0));
+    AssertTrue("its time is up", ShouldRenownRoamMarkerMove(30.0, 30.0, 1500.0));
+    AssertTrue("a new marker is placed at once", ShouldRenownRoamMarkerMove(10.0, 0.0, -1.0));
+}

@@ -18,12 +18,12 @@ void CreateRenownModeConVars()
     g_CvarServerId = CreateConVar("renown_server_id", "teufort-01", "Safe server identifier used in sync payloads");
     g_CvarPublicAddress = CreateConVar("renown_public_address", "", "Public server address shown in the Renown operation browser");
     g_CvarMissionId = CreateConVar("renown_mission_id", "auto", "Current Mission/run ID; auto derives it from map and mode");
-    g_CvarExpeditionAutostart = CreateConVar("renown_expedition_autostart", "1", "Start Expedition pressure waves on non-MvM maps", FCVAR_NOTIFY);
+    g_CvarExpeditionAutostart = CreateConVar("renown_expedition_autostart", "1", "Start Expedition waves on non-MvM maps", FCVAR_NOTIFY);
     g_CvarExpeditionUnlimitedAmmo = CreateConVar("renown_expedition_unlimited_ammo", "1", "Give Expedition players unlimited ammo", FCVAR_NOTIFY);
     g_CvarExpeditionAutoReady = CreateConVar("renown_expedition_auto_ready", "1", "Automatically ready all human players when an Expedition MvM run is waiting to start", FCVAR_NOTIFY);
     g_CvarExpeditionRegenDelay = CreateConVar("renown_expedition_regen_delay", "4.0", "Seconds without damage before Expedition regen begins");
     g_CvarExpeditionRegenRate = CreateConVar("renown_expedition_regen_rate", "18.0", "Expedition health regenerated per second");
-    g_CvarExpeditionPressureInterval = CreateConVar("renown_expedition_pressure_interval", "25.0", "Seconds between hidden GameType 6 pressure flag teleports");
+    g_CvarExpeditionPressureInterval = CreateConVar("renown_expedition_pressure_interval", "25.0", "Raid and Escort: seconds between hidden pressure flag moves to a random merc");
     g_CvarReviveSeconds = CreateConVar("renown_revive_seconds", "4.0", "Base seconds for one living merc to revive a dead player");
     g_CvarReviveRadius = CreateConVar("renown_revive_radius", "96.0", "Radius around a grave/revive marker where mercs contribute");
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "6", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
@@ -125,7 +125,7 @@ void RenownMapStart()
         g_SpawnCacheTimer = null;
     }
 
-    RemovePressureFlag();
+    RemoveRenownRobotMarkers();
     RestoreExpeditionBombObjective();
     if (g_Drops != null)
     {
@@ -311,6 +311,7 @@ void KillRenownModeTimers()
 #include "renown/robot_walls.inc"
 
 #include "renown/modes_objectives.inc"
+#include "renown/robot_roam.inc"
 
 #include "renown/modes_names.inc"
 

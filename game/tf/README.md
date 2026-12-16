@@ -114,8 +114,8 @@ the engine can make a server unresponsive while building a mesh; set
 - **Missions** (`rift` compatibility ID): the loaded MvM population's wave
   count, weekly map, boss cache, and Mission leaderboard.
 - **Expedition**: infinite MvM waves, no bomb/hatch objective, unlimited ammo,
-  combat-delay health regeneration, hidden Game Type 6 pressure flag, looping
-  team objectives, and random 2x credit events.
+  combat-delay health regeneration, robots that roam the map (hidden roam
+  markers), looping team objectives, and random 2x credit events.
 - **AOT routes** (`aot` internal route ID): PvE populations on standard TF2 maps
   offered through the Mission or Expedition queue, not a separate public mode.
 
