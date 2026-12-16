@@ -48,6 +48,23 @@
 	}
 }
 
+/* While an event is lit its ticket is tall, and beside the lobby the sheet
+ * must still end above the foot with every button on it. A window under
+ * 980 px drops the mission's facts, and one under 780 px shrinks the
+ * photograph, so "Find a game" and "Pick missions" never fall off the
+ * bottom (the side scrolls only as a last resort, and has no scrollbar). */
+@media (min-width: 1181px) and (max-height: 980px) {
+	.pl-sheet.is-compact:has(.sg[data-state="on"]) .pl-sheet__facts {
+		display: none;
+	}
+}
+
+@media (min-width: 1181px) and (max-height: 780px) {
+	.pl-sheet.is-compact:has(.sg[data-state="on"]) .pl-sheet__photo {
+		height: 70px;
+	}
+}
+
 /* The sheet as a bar under the lobby (lobby-sheet.css): one row, the way to
  * Expeditions at its end. */
 @media (min-width: 761px) and (max-width: 1180px) {

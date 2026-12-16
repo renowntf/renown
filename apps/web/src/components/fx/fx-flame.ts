@@ -293,6 +293,8 @@ function draw(state: Gl, entry: Entry, seconds: number) {
 	gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
 	context.clearRect(0, 0, width, height);
+	context.imageSmoothingEnabled = true;
+	context.imageSmoothingQuality = "high";
 	context.drawImage(
 		glCanvas,
 		0,

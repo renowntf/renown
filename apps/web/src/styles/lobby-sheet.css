@@ -140,7 +140,7 @@
 	}
 }
 
-@media (max-height: 720px) {
+@media (max-height: 800px) {
 	.pl-sheet.is-compact .pl-sheet__facts {
 		display: none;
 	}

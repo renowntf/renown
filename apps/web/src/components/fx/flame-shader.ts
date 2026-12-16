@@ -138,6 +138,8 @@ float voronoiF1(vec2 x) {
   return sqrt(md);
 }
 
+float pow2(float x) { return x * x; }
+
 float sdRR(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + r;
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
@@ -150,8 +152,12 @@ vec4 modeCelKiFlame(vec2 px, vec2 sizeCss) {
   float lvl = clamp(uLevel, 0.25, 1.65);
 
   // Soft canvas margin fade so curling tips never clip cleanly
-  float mFade = smoothstep(0.0, 18.0, px.x) * (1.0 - smoothstep(sizeCss.x - 18.0, sizeCss.x, px.x))
-              * smoothstep(0.0, 22.0, px.y) * (1.0 - smoothstep(sizeCss.y - 12.0, sizeCss.y, px.y));
+  // (proportional, so a small card fades as gently as a big one)
+  float mx = max(18.0, sizeCss.x * 0.16);
+  float my = max(22.0, sizeCss.y * 0.24);
+  float fx = smoothstep(0.0, mx, px.x) * (1.0 - smoothstep(sizeCss.x - mx, sizeCss.x, px.x));
+  float fy = smoothstep(0.0, my, px.y) * (1.0 - smoothstep(sizeCss.y - 12.0, sizeCss.y, px.y));
+  float mFade = fx * fx * (3.0 - 2.0 * fx) * fy * fy * (3.0 - 2.0 * fy);
   if (mFade < 0.002) return vec4(0.0);
 
   // Coordinate measured upward from the pill top lip (yUp = 0 at pill center, > hh above pill)
@@ -169,8 +175,8 @@ vec4 modeCelKiFlame(vec2 px, vec2 sizeCss) {
   // Hero multi-tongue flame crown: tall curling central spire + twin flanking curling hook tongues!
   float xHalf = uBox.z * (0.96 + 0.08 * lvl);
   float xEnv = 1.0 - pow(abs(q.x) / max(xHalf, 1.0), 1.85);
-  float centralArch = exp(-pow(q.x / (xHalf * 0.42), 2.0)) * 0.56;
-  float sideTongues = exp(-pow((abs(q.x) - xHalf * 0.58) / (xHalf * 0.22), 2.0)) * 0.40;
+  float centralArch = exp(-pow2(q.x / (xHalf * 0.42))) * 0.56;
+  float sideTongues = exp(-pow2((abs(q.x) - xHalf * 0.58) / (xHalf * 0.22))) * 0.40;
 
   // Dual-scale Voronoi + scrolling FBM cel erosion (carves dramatic concave anime flame bites & curling fingers!)
   float vor1 = voronoiF1(vec2(q.x * 0.026, (yUp - t * 82.0) * 0.020));
@@ -203,10 +209,10 @@ vec4 modeCelKiFlame(vec2 px, vec2 sizeCss) {
   }
 
   // --- RAZOR-SHARP 4-TIER STEPPED CEL SHADING + DEEP SHADOW CURL + BOLD DARK-INK OUTLINE ---
-  float aa = 0.028;
+  float aa = 0.14;
   float outerMask = smoothstep(-aa, aa, field);
   // Crisp anime sumi/deep-indigo ink outline around the outer silhouette!
-  float inkWidth = mix(0.115, 0.10, uDark);
+  float inkWidth = mix(0.20, 0.18, uDark);
   float innerBody = smoothstep(inkWidth - aa, inkWidth + aa, field);
 
   // Stepped internal temperature (deep shadow outer curl tips -> royal primary -> vivid neon mid -> jagged white mini-flame!)
@@ -214,15 +220,16 @@ vec4 modeCelKiFlame(vec2 px, vec2 sizeCss) {
   float coreCurl = fbm2(vec2(q.x * 0.040 + 7.4, (yUp - t * 124.0) * 0.032));
   float temp = clamp(field * 0.36 + lipHeat * 0.78 + (coreCurl - 0.48) * 0.28, 0.0, 1.0);
 
-  float bandPri = smoothstep(0.16, 0.21, temp);
-  float bandMid = smoothstep(0.42, 0.47, temp);
-  float bandHot = smoothstep(0.76, 0.81, temp);
+  float bandPri = smoothstep(0.14, 0.24, temp);
+  float bandMid = smoothstep(0.40, 0.50, temp);
+  float bandHot = smoothstep(0.74, 0.84, temp);
 
   vec3 cDeep  = mix(uOuter * 0.58, mix(uRim * 0.90, uOuter * 0.62, 0.55), uDark);
   vec3 cOuter = mix(uOuter * 0.94, uOuter * 1.12, uDark);
   vec3 cMid   = uMid;
   vec3 cHot   = mix(uCore, vec3(1.0, 0.996, 0.99), 0.90);
-  vec3 cInk   = mix(uRim * 0.72, uRim * 0.32, uDark);
+  // A deep tint of the flame's own colour, never black: no dark fringe.
+  vec3 cInk   = mix(uOuter * 0.62, uRim, 0.22);
 
   vec3 bodyCol = mix(cDeep, cOuter, bandPri);
   bodyCol = mix(bodyCol, cMid, bandMid);
@@ -238,31 +245,10 @@ vec4 modeCelKiFlame(vec2 px, vec2 sizeCss) {
   float a = clamp(outerMask + glowA * (1.0 - outerMask), 0.0, 1.0);
   vec3 rgb = (fillCol * outerMask + glowCol * glowA * (1.0 - outerMask)) / max(a, 0.0001);
 
-  // --- DETACHED 4-POINT ANIME DIAMOND MANA SPARKS FLOATING AROUND THE FLAME! ---
-  vec2 spGrid = vec2((rel.x + sway * 0.35) / 28.0, (yUp - t * 52.0) / 30.0);
-  vec2 si = floor(spGrid), sf = fract(spGrid) - 0.5;
-  float sh = hash21(si + vec2(4.7, 9.3));
-  if (sh > 0.76) {
-    vec2 jitter = (hash22(si + vec2(1.9, 6.1)) - 0.5) * 0.46;
-    vec2 dp = sf - jitter;
-    float dDia = abs(dp.x) * 2.15 + abs(dp.y) * 1.12;
-    float sR = 0.14 + 0.10 * hash21(si + vec2(2.3, 5.1));
-    float sZone = smoothstep(8.0, 28.0, above) * (1.0 - smoothstep(flameH * 1.15, flameH * 1.65, above))
-                * (1.0 - smoothstep(xHalf * 0.85, xHalf * 1.42, abs(rel.x)));
-    if (sZone > 0.02) {
-      float diaOut = (1.0 - smoothstep(sR - 0.025, sR + 0.025, dDia)) * sZone;
-      float diaIn  = (1.0 - smoothstep(sR * 0.58 - 0.02, sR * 0.58 + 0.02, dDia)) * sZone;
-      vec3 diaCol  = mix(cInk, mix(uMid, vec3(1.0), 0.65), diaIn);
-      float outA = clamp(a + diaOut * (1.0 - a), 0.0, 1.0);
-      rgb = mix(rgb, diaCol, diaOut);
-      a = outA;
-    }
-  }
-
   // Cleanly mask out the pill interior so the flame emerges seamlessly from behind the Obsidian rim
   float outPill = mix(1.0, smoothstep(-2.0, 1.2, dPill), uHole);
   a *= outPill * mFade;
-  return vec4(rgb, a);
+  return vec4(clamp(rgb, 0.0, 1.0), clamp(a, 0.0, 1.0));
 }
 
 void main() {
@@ -270,5 +256,11 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uDpr;
   vec4 c = modeCelKiFlame(px, sizeCss);
   float alpha = clamp(c.a * uLit, 0.0, 1.0);
-  outColor = vec4(c.rgb * alpha, alpha);
+  // Premultiplied once, here; a NaN would draw as a black speck.
+  vec3 rgb = c.rgb;
+  if (rgb.r != rgb.r || rgb.g != rgb.g || rgb.b != rgb.b || alpha != alpha) {
+    outColor = vec4(0.0);
+    return;
+  }
+  outColor = vec4(rgb * alpha, alpha);
 }`;

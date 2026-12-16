@@ -13,6 +13,14 @@
 	overflow: hidden;
 	pointer-events: none;
 	border-radius: inherit;
+	/* The fire fades out toward the card's sides, so no flame is cut by an edge. */
+	mask-image: linear-gradient(
+		to right,
+		transparent,
+		#000 14%,
+		#000 86%,
+		transparent
+	);
 }
 
 .fx-fire > .fx-flame {
@@ -50,7 +58,10 @@
 .s0-craft__step > .fx-fire {
 	z-index: -1;
 	/* Stray wisps die out before the card's top edge instead of being cut. */
-	mask-image: linear-gradient(transparent 4%, #000 30%);
+	mask-image:
+		linear-gradient(transparent 4%, #000 30%),
+		linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+	mask-composite: intersect;
 }
 
 @media (prefers-reduced-motion: reduce) {

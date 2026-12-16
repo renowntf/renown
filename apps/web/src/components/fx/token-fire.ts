@@ -58,7 +58,7 @@ export function lightTokenFire(
 		height: room(),
 		hole: false,
 		level,
-		maxDpr: 1.5,
+		maxDpr: 2,
 		palette: fire.palette,
 		radius: art.offsetWidth * 0.36,
 		source: art,
