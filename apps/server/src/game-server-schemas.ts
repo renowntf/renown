@@ -25,9 +25,10 @@ export const motdTicketRequestSchema = z
 	.object({
 		// "pick" opens the Gauntlet perk pick page (/pick), "mastery" the class
 		// mastery board (/contracts#mastery), "records" the records pages
-		// (/records).
+		// (/records), "store" the Mann Co. Store (/mann-co) and "pass" the
+		// season pass (/pass).
 		purpose: z
-			.enum(["mastery", "match", "pick", "portal", "records"])
+			.enum(["mastery", "match", "pass", "pick", "portal", "records", "store"])
 			.default("portal"),
 		// The plugin sends "" for no run.
 		runId: z

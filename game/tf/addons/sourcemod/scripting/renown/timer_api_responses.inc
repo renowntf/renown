@@ -225,7 +225,7 @@ void AnnounceRenownTimerOutcomes(JSONObject root)
         char rank[48];
         if (place[slot] > 0 && finishers[slot] > 0)
         {
-            FormatEx(rank, sizeof(rank), ", rank {value}%d{reset}/%d", place[slot], finishers[slot]);
+            FormatEx(rank, sizeof(rank), ", place {value}%d{reset} of %d", place[slot], finishers[slot]);
         }
         else
         {
@@ -325,8 +325,11 @@ void JoinRenownTimerSquad(JSONObject row, char[] buffer, int maxlen)
         {
             continue;
         }
+        char steamId[24];
+        ReadRenownJsonString(merc, "steamId", steamId, sizeof(steamId));
         if (ReadRenownJsonString(merc, "displayName", name, sizeof(name)))
         {
+            FixRenownApiName(name, sizeof(name), steamId);
             if (shown > 0)
             {
                 StrCat(buffer, maxlen, ", ");

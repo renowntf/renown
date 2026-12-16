@@ -23,7 +23,7 @@
 int g_RenownMotdUserId[MAXPLAYERS + 1];
 float g_RenownMotdOpenedAt[MAXPLAYERS + 1];
 // The page the merc last asked a ticket for, so a ticket that fails opens
-// the same page signed out ("records"; the rest fall back below).
+// the same page signed out (GetRenownSitePath; the rest fall back below).
 char g_RenownMotdPurpose[MAXPLAYERS + 1][16];
 
 // Steam may not have checked a merc's ID yet when they join and the join
@@ -117,9 +117,10 @@ void ShowRenownMotdFallback(int client)
     {
         return;
     }
-    if (client >= 1 && client <= MaxClients && StrEqual(g_RenownMotdPurpose[client], "records"))
+    char path[16];
+    if (client >= 1 && client <= MaxClients && GetRenownSitePath(g_RenownMotdPurpose[client], path, sizeof(path)))
     {
-        ShowRenownPublicRecords(client);
+        ShowRenownPublicPage(client, path);
         return;
     }
     if (IsRenownEndScreenOpen(client))
@@ -137,13 +138,50 @@ void ShowRenownPublicPortal(int client)
     ShowRenownMotd(client, publicUrl);
 }
 
-// The records pages on the site, signed out.
-void ShowRenownPublicRecords(int client)
+// The site's page for a ticket purpose that is open to anyone: the records
+// pages, the Mann Co. Store and the season pass. False for the others.
+bool GetRenownSitePath(const char[] purpose, char[] path, int maxlen)
+{
+    if (StrEqual(purpose, "records") || StrEqual(purpose, "pass"))
+    {
+        FormatEx(path, maxlen, "/%s", purpose);
+        return true;
+    }
+    if (StrEqual(purpose, "store"))
+    {
+        strcopy(path, maxlen, "/mann-co");
+        return true;
+    }
+    return false;
+}
+
+// One page of the site, signed out.
+void ShowRenownPublicPage(int client, const char[] path)
 {
     char web[256], page[288];
     GetRenownPortalUrl(web, sizeof(web));
-    FormatEx(page, sizeof(page), "%s/records", web);
+    FormatEx(page, sizeof(page), "%s%s", web, path);
     ShowRenownMotd(client, page);
+}
+
+// The same page in the game's web window, signed in when it can be, with the
+// link in chat for anyone whose HTML window is off.
+void OpenRenownSitePage(int client, const char[] purpose)
+{
+    char path[16];
+    if (!IsRenownMercInServer(client) || !GetRenownSitePath(purpose, path, sizeof(path)))
+    {
+        return;
+    }
+#if defined _ripext_included_
+    RequestRenownMotdTicket(client, "/api/renown/motd-ticket", purpose, "");
+#else
+    ShowRenownPublicPage(client, path);
+#endif
+    char web[256], link[256];
+    GetRenownPortalUrl(web, sizeof(web));
+    FormatRenownAdvertLink(web, link, sizeof(link));
+    RenownChat(client, "If nothing opens, go to {cmd}%s%s{reset}", link, path);
 }
 
 // The MOTD flow that sm_renown used to run, plus a chat line for players who
@@ -191,17 +229,11 @@ void RequestRenownMatchMOTD(int client, const char[] runId)
     RequestRenownMotdTicket(client, "/api/renown/motd-ticket", "match", runId);
 }
 
-// The records pages, signed in (timer_commands.inc).
-void RequestRenownRecordsMOTD(int client)
-{
-    RequestRenownMotdTicket(client, "/api/renown/motd-ticket", "records", "");
-}
-
 // Asks for a ticket at renown_api_url + path (a URL that already ends in the
 // server-sync route has that swapped for path instead). purpose: "" for the
 // portal, "match" for a run's match page, with that run's id, "pick" for the
-// Gauntlet pick, "mastery" for the class mastery board, "records" for the
-// records pages. tries: how many seconds it has waited for Steam to check the
+// Gauntlet pick, "mastery" for the class mastery board, "records", "store" and
+// "pass" for those pages. tries: how many seconds it has waited for Steam to check the
 // merc's ID.
 void RequestRenownMotdTicket(int client, const char[] path, const char[] purpose, const char[] runId, int tries = 0)
 {
@@ -336,6 +368,15 @@ public void RenownTest_MotdSignIn()
     AssertTrue("the ticket rides in the fragment", StrEqual(url, "https://api.renown.tf/api/auth/steam/motd#0123456789abcdef-0123456789ABCDEF-0123456789"));
     AssertTrue("never in the query", StrContains(url, "?ticket=") == -1);
     AssertFalse("a short ticket is refused", FormatRenownMotdSignInUrl("https://api.renown.tf", "abc", url, sizeof(url)));
+    char path[16];
+    AssertTrue("the store has a page", GetRenownSitePath("store", path, sizeof(path)));
+    AssertStrEq("the store is the Mann Co. Store", path, "/mann-co");
+    AssertTrue("the pass has a page", GetRenownSitePath("pass", path, sizeof(path)));
+    AssertStrEq("the pass page", path, "/pass");
+    AssertTrue("the records have a page", GetRenownSitePath("records", path, sizeof(path)));
+    AssertStrEq("the records page", path, "/records");
+    AssertFalse("the portal falls back on its own", GetRenownSitePath("", path, sizeof(path)));
+    AssertFalse("a pick falls back to its menu", GetRenownSitePath("pick", path, sizeof(path)));
     AssertFalse("a ticket with other characters is refused", FormatRenownMotdSignInUrl("https://api.renown.tf", "0123456789abcdef0123456789abcdef&x=1", url, sizeof(url)));
 }
 #endif

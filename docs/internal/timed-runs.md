@@ -65,7 +65,7 @@ The game server plugin times runs in `renown/timer.inc`. It follows the rules ab
 | --- | --- |
 | `!hud` or `!timer` | Shows or hides the timer HUD. The choice is kept in a client cookie |
 
-The board commands read the board of the mission and track the server is running now, Any squad and all time. `!rank` reads the player endpoint, which holds the merc's own ranking rows wherever they place.
+The board commands read the board of the mission and track the server is running now, Any squad and all time. `!rank` opens My rank (`menu_rank.inc`): levels from the game, places from `/api/renown/leaderboards`, and the records line from the player endpoint, which holds the merc's own ranking rows wherever they place.
 
 ### Server settings
 

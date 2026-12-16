@@ -29,7 +29,7 @@ void ShowRenownTokensMenu(int client)
         return;
     }
     Menu menu = new Menu(RenownTokensMenuHandler);
-    menu.SetTitle("Tokens\nCraft up: %d Freelance make 1 Mercenary,\n%d Mercenary make 1 Commando, %d Commando make 1 Elite\n ", g_CommandCraftCounts[1], g_CommandCraftCounts[2], g_CommandCraftCounts[3]);
+    menu.SetTitle("My merc > Tokens\nCraft up: %d Freelance make 1 Mercenary,\n%d Mercenary make 1 Commando, %d Commando make 1 Elite\n ", g_CommandCraftCounts[1], g_CommandCraftCounts[2], g_CommandCraftCounts[3]);
     char display[64];
     FormatEx(display, sizeof(display), "Class tokens  %d", CountRenownTokensOfKind(client, RENOWN_TOKEN_KIND_CLASS));
     menu.AddItem("0", display);
@@ -50,7 +50,7 @@ public int RenownTokensMenuHandler(Menu menu, MenuAction action, int client, int
     {
         if (item == MenuCancel_ExitBack && IsRenownPlayer(client))
         {
-            ShowRenownMainMenu(client);
+            ShowRenownMercMenu(client);
         }
         return 0;
     }

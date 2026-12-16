@@ -68,6 +68,12 @@ function motdPath(ticket: Readonly<Record<string, unknown>>): string {
 	if (ticket.purpose === "records") {
 		return "/records";
 	}
+	if (ticket.purpose === "store") {
+		return "/mann-co";
+	}
+	if (ticket.purpose === "pass") {
+		return "/pass";
+	}
 	return "/?steam=connected";
 }
 
@@ -75,8 +81,9 @@ function motdPath(ticket: Readonly<Record<string, unknown>>): string {
  * Where a MOTD sign-in lands, by the ticket's purpose: "match" goes to the
  * run's match page, "pick" to the perk pick page (/pick, which reads the
  * merc's open pick itself), "mastery" to the class mastery board and its
- * final rewards, "records" to the records pages, anything else home. Every
- * one carries the MOTD flag.
+ * final rewards, "records" to the records pages, "store" to the Mann Co.
+ * Store, "pass" to the season pass, anything else home. Every one carries
+ * the MOTD flag.
  */
 export function motdDestination(
 	ticket: Readonly<Record<string, unknown>>

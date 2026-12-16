@@ -3,12 +3,14 @@
 #endif
 #define _RENOWN_MENU_INCLUDED
 
-// The !renown menu, named as on renown.tf: Live match (the /live page),
-// My stats (Stats > My stats), Contracts, Records, Tokens, Spells, Free
-// armory (the Store's Spells shelf says "Buy in game: !armory"), Settings
-// and How it works (the in-game guide, also !guide, which ends with Open
-// renown.tf). Each screen also has its own chat command, named as below,
-// and every player command opens a screen: none answers in chat alone.
+// The !renown menu: a hub of seven items (menu_hub.inc), each with one line
+// about the merc who opened it, and the groups behind them. Live match and
+// Contracts; Ranks and boards; Shop (Spells, Free armory, Mann Co. Store);
+// Season pass; My merc (My stats, Class mastery, Tokens, Achievements);
+// Settings and help. Each screen also has its own chat command, named as
+// below, its title says where it is, and Back leads to that group, also when
+// the command opened it.
+// Every player command opens a screen: none answers in chat alone.
 // Every screen is rebuilt from live state when it opens,
 // every select handler re-checks the player and the balance before acting,
 // and every action goes through the same function as its console command.
@@ -16,6 +18,9 @@
 #define RENOWN_PANEL_KEY_BACK 8
 #define RENOWN_PANEL_KEY_EXIT 10
 
+// The first item of the Contracts page a panel was opened from, or that it was
+// opened from My merc.
+#define RENOWN_CONTRACTS_FROM_MERC -1
 int g_RenownContractsMenuFirst[MAXPLAYERS + 1];
 
 // ---- Screens ----------------------------------------------------------------
@@ -39,10 +44,19 @@ enum RenownScreen
     RenownScreen_Guide,
     RenownScreen_Site,
     RenownScreen_Records,
-    RenownScreen_Settings
+    RenownScreen_Settings,
+    RenownScreen_Ranks,
+    RenownScreen_MyRank,
+    RenownScreen_SeasonBoard,
+    RenownScreen_CareerBoard,
+    RenownScreen_Nations,
+    RenownScreen_Shop,
+    RenownScreen_Store,
+    RenownScreen_Pass,
+    RenownScreen_Merc
 };
 
-#define RENOWN_SCREEN_COUNT 13
+#define RENOWN_SCREEN_COUNT 22
 #define RENOWN_SCREEN_MAX_WORDS 12
 
 // Screen ids first, then the other words for it, split by "|".
@@ -52,18 +66,31 @@ char g_RenownScreenWords[RENOWN_SCREEN_COUNT][] = {
     // they are lines of Live match (menu_more.inc), not screens of their own.
     "live|match|operation|now|heads|sack|robots|robot|perks",
     "playlist|modifiers|modifier|rotation|next",
-    "stats|mystats|me|career",
+    "stats|mystats|career",
     "contracts|contract|orders|dailies|weeklies",
     "mastery|masteries",
     "tokens|token|craft",
     "spells|spell",
-    "armory|armoury|shop|spellshop|shards|store",
+    "armory|armoury|imprints|imprint|spellshop|shards",
     "guide|help|commands|how",
     // Coins and achievements live on the site.
     "site|web|portal|achievements|achievement|coins",
-    "records|record|leaderboard|leaderboards|times",
-    "settings|setting|options|prefs"
+    "records|record|times",
+    "settings|setting|options|prefs",
+    "ranks|boards|lb|leaderboard|leaderboards",
+    "myrank|rank|level|xp|place",
+    "seasonboard|seasontop",
+    "careerboard|careertop",
+    "nations|countries|country",
+    "shop|store",
+    "mannco|catalog|catalogue|bars|wallet",
+    "pass|seasonpass|battlepass|bp",
+    "merc|profile|me"
 };
+
+// Text rules, then what the boards know: the screens below use both.
+#include "renown/menu_text.inc"
+#include "renown/menu_boards_data.inc"
 
 // The screen a word names, with or without "sm_" and "!", any case.
 RenownScreen FindRenownScreen(const char[] word)
@@ -120,6 +147,7 @@ void ShowRenownScreen(int client, RenownScreen screen)
     {
         return;
     }
+    ForgetRenownRanksWait(client);
     switch (screen)
     {
         case RenownScreen_Live: ShowRenownOperationPanel(client);
@@ -128,8 +156,8 @@ void ShowRenownScreen(int client, RenownScreen screen)
         case RenownScreen_Contracts: ShowRenownContractsMenu(client, 0);
         case RenownScreen_Mastery:
         {
-            // Its Back leads to Contracts, from the top.
-            g_RenownContractsMenuFirst[client] = 0;
+            // Its Back leads to My merc; opened from Contracts, to Contracts.
+            g_RenownContractsMenuFirst[client] = RENOWN_CONTRACTS_FROM_MERC;
             ShowRenownMasteryPanel(client);
         }
         case RenownScreen_Tokens: ShowRenownTokensMenu(client);
@@ -139,7 +167,28 @@ void ShowRenownScreen(int client, RenownScreen screen)
         case RenownScreen_Site: OpenRenownPortal(client);
         case RenownScreen_Records: ShowRenownRecordsMenu(client);
         case RenownScreen_Settings: ShowRenownSettingsMenu(client);
+        case RenownScreen_Ranks: ShowRenownRanksMenu(client);
+        case RenownScreen_MyRank: ShowRenownMyRank(client);
+        case RenownScreen_SeasonBoard: ShowRenownBoard(client, RenownBoard_Season, 0);
+        case RenownScreen_CareerBoard: ShowRenownBoard(client, RenownBoard_Career, 0);
+        case RenownScreen_Nations: ShowRenownNations(client, 0);
+        case RenownScreen_Shop: ShowRenownShopMenu(client);
+        case RenownScreen_Store: OpenRenownSitePage(client, "store");
+        case RenownScreen_Pass: ShowRenownPassPanel(client);
+        case RenownScreen_Merc: ShowRenownMercMenu(client);
         default: ShowRenownMainMenu(client);
+    }
+}
+
+// A chat command for each word of a screen, from this word on (ui.inc).
+void RegisterRenownScreenWords(RenownScreen screen, int first, const char[] description)
+{
+    char words[RENOWN_SCREEN_MAX_WORDS][24], command[32];
+    int count = ExplodeString(g_RenownScreenWords[view_as<int>(screen)], "|", words, sizeof(words), sizeof(words[]));
+    for (int index = first; index < count; index++)
+    {
+        FormatEx(command, sizeof(command), "sm_%s", words[index]);
+        RegConsoleCmd(command, CommandRenownScreen, description);
     }
 }
 
@@ -181,50 +230,6 @@ void SetRenownPanelHead(Panel panel, const char[] title, const char[] format, an
     panel.SetTitle(head);
 }
 
-void ShowRenownMainMenu(int client)
-{
-    if (!IsRenownPlayer(client))
-    {
-        return;
-    }
-    Menu menu = new Menu(RenownMainMenuHandler);
-    menu.SetTitle("Renown\n%s on %s\n ", GetModeDisplayName(), g_CurrentMap);
-    // Playlist is an item of Live match, Open renown.tf the last item of How
-    // it works, so the nine fit on one page.
-    AddRenownScreenItem(menu, RenownScreen_Live, "Live match");
-    AddRenownScreenItem(menu, RenownScreen_Stats, "My stats");
-    AddRenownScreenItem(menu, RenownScreen_Contracts, "Contracts");
-    AddRenownScreenItem(menu, RenownScreen_Records, "Records");
-    AddRenownScreenItem(menu, RenownScreen_Tokens, "Tokens");
-    AddRenownScreenItem(menu, RenownScreen_Spells, "Spells");
-    AddRenownScreenItem(menu, RenownScreen_Armory, "Free armory");
-    AddRenownScreenItem(menu, RenownScreen_Settings, "Settings");
-    AddRenownScreenItem(menu, RenownScreen_Guide, "How it works");
-    // Nine items: keep them on one page, with Exit on 0.
-    menu.Pagination = MENU_NO_PAGINATION;
-    menu.ExitButton = true;
-    menu.Display(client, MENU_TIME_FOREVER);
-}
-
-public int RenownMainMenuHandler(Menu menu, MenuAction action, int client, int item)
-{
-    if (action == MenuAction_End)
-    {
-        delete menu;
-        return 0;
-    }
-    if (action != MenuAction_Select || !IsRenownPlayer(client))
-    {
-        return 0;
-    }
-    char info[24];
-    if (menu.GetItem(item, info, sizeof(info)))
-    {
-        ShowRenownScreen(client, FindRenownScreen(info));
-    }
-    return 0;
-}
-
 // Read-only panels end with "8. Back" and "0. Exit", like the paginated menus.
 void DrawRenownPanelFooter(Panel panel)
 {
@@ -249,6 +254,24 @@ public int RenownMainPanelHandler(Menu menu, MenuAction action, int client, int 
     if (action == MenuAction_Select && key == RENOWN_PANEL_KEY_BACK && IsRenownPlayer(client))
     {
         ShowRenownMainMenu(client);
+    }
+    return 0;
+}
+
+public int RenownPlaylistPanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+    if (action == MenuAction_Select && key == RENOWN_PANEL_KEY_BACK && IsRenownPlayer(client))
+    {
+        ShowRenownOperationPanel(client);
+    }
+    return 0;
+}
+
+public int RenownStatsPanelHandler(Menu menu, MenuAction action, int client, int key)
+{
+    if (action == MenuAction_Select && key == RENOWN_PANEL_KEY_BACK && IsRenownPlayer(client))
+    {
+        ShowRenownMercMenu(client);
     }
     return 0;
 }
@@ -393,7 +416,7 @@ void ShowRenownPlaylistPanel(int client)
         }
     }
     DrawRenownPanelFooter(panel);
-    panel.Send(client, RenownMainPanelHandler, MENU_TIME_FOREVER);
+    panel.Send(client, RenownPlaylistPanelHandler, MENU_TIME_FOREVER);
     delete panel;
 }
 
@@ -433,26 +456,30 @@ void ShowRenownRecordPanel(int client)
     int spell = FindRenownSpell(equipped);
     DrawRenownPanelLine(panel, "Spell: %s", spell == -1 ? "none equipped" : g_RenownSpellLabels[spell]);
     DrawRenownPanelFooter(panel);
-    panel.Send(client, RenownMainPanelHandler, MENU_TIME_FOREVER);
+    panel.Send(client, RenownStatsPanelHandler, MENU_TIME_FOREVER);
     delete panel;
 }
 
+#include "renown/menu_hub.inc"
+#include "renown/menu_boards.inc"
+#include "renown/menu_rank.inc"
 #include "renown/menu_contracts.inc"
-
 #include "renown/menu_tokens.inc"
-
 #include "renown/menu_shop.inc"
 #include "renown/menu_help.inc"
 #include "renown/menu_more.inc"
 
 #if defined RENOWN_TESTS
+#include "renown/menu_groups_tests.inc"
+
 public void RenownTest_MenuScreens()
 {
+    RunRenownMenuGroupsTests();
     AssertEq("!contracts opens Contracts", view_as<int>(FindRenownScreen("sm_contracts")), view_as<int>(RenownScreen_Contracts));
     AssertEq("!contract opens Contracts", view_as<int>(FindRenownScreen("sm_contract")), view_as<int>(RenownScreen_Contracts));
     AssertEq("!renown contracts opens Contracts", view_as<int>(FindRenownScreen("Contracts")), view_as<int>(RenownScreen_Contracts));
     AssertEq("!stats opens My stats", view_as<int>(FindRenownScreen("sm_stats")), view_as<int>(RenownScreen_Stats));
-    AssertEq("!shop opens the Free armory", view_as<int>(FindRenownScreen("!shop")), view_as<int>(RenownScreen_Armory));
+    AssertEq("!shop opens the Shop", view_as<int>(FindRenownScreen("!shop")), view_as<int>(RenownScreen_Shop));
     AssertEq("!help opens the guide", view_as<int>(FindRenownScreen("help")), view_as<int>(RenownScreen_Guide));
     AssertEq("!mastery opens Class mastery", view_as<int>(FindRenownScreen("sm_mastery")), view_as<int>(RenownScreen_Mastery));
     AssertEq("!menu opens the menu", view_as<int>(FindRenownScreen("sm_menu")), view_as<int>(RenownScreen_Menu));

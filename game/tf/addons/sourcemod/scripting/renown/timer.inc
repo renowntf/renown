@@ -59,7 +59,6 @@
 #define RENOWN_TIMER_ASK_TOP 1
 #define RENOWN_TIMER_ASK_PB 2
 #define RENOWN_TIMER_ASK_SPLITS 3
-#define RENOWN_TIMER_ASK_RANK 4
 
 ConVar g_CvarTimer;
 ConVar g_CvarTimerHudDefault;
@@ -156,7 +155,6 @@ void InitRenownTimer()
     RegConsoleCmd("sm_wr", CommandRenownTimerRecord, "Show the record and the top 3 times of this mission");
     RegConsoleCmd("sm_top", CommandRenownTimerTop, "Show the top 10 times of this mission");
     RegConsoleCmd("sm_pb", CommandRenownTimerPersonalBest, "Show your personal best on this mission, or another merc's: sm_pb [name]");
-    RegConsoleCmd("sm_rank", CommandRenownTimerRank, "Show your season points, place and rank title");
     RegConsoleCmd("sm_splits", CommandRenownTimerSplits, "Show your personal best splits against the record");
     RegConsoleCmd("sm_cp", CommandRenownTimerSplits, "Show your personal best splits against the record");
     RegConsoleCmd("sm_hud", CommandRenownTimerHud, "Show or hide the run timer HUD");

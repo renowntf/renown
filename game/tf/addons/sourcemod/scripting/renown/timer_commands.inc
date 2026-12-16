@@ -23,29 +23,6 @@ public Action CommandRenownTimerHud(int client, int args)
     return Plugin_Handled;
 }
 
-// The records pages on the site, in the game's web window and signed in
-// (motd.inc), with the link in chat for anyone whose HTML window is off
-// (Records > On renown.tf).
-void OpenRenownRecordsSite(int client)
-{
-    char web[256], link[256];
-    GetRenownPortalUrl(web, sizeof(web));
-#if defined _ripext_included_
-    if (IsRenownMercInServer(client))
-    {
-        RequestRenownRecordsMOTD(client);
-    }
-    else
-    {
-        ShowRenownPublicRecords(client);
-    }
-#else
-    ShowRenownPublicRecords(client);
-#endif
-    FormatRenownAdvertLink(web, link, sizeof(link));
-    RenownChat(client, "If nothing opens, go to {cmd}%s/records{reset}", link);
-}
-
 bool IsRenownTimerHudOn(int client)
 {
     return client >= 1 && client <= MaxClients && g_TimerHudOn[client];
@@ -154,29 +131,6 @@ public Action CommandRenownTimerSplits(int client, int args)
     }
 #if defined _ripext_included_
     RequestRenownTimerCompareFor(client, mission, track, steamId, RENOWN_TIMER_ASK_SPLITS);
-#endif
-    return Plugin_Handled;
-}
-
-public Action CommandRenownTimerRank(int client, int args)
-{
-    if (client < 1)
-    {
-        RenownReply(client, "{cmd}!rank{reset} only works in game");
-        return Plugin_Handled;
-    }
-    char steamId[32];
-    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
-    {
-        RenownReply(client, "{error}Steam has not confirmed your account yet");
-        return Plugin_Handled;
-    }
-    if (!CheckRenownTimerApi(client) || !AllowRenownTimerAsk(client))
-    {
-        return Plugin_Handled;
-    }
-#if defined _ripext_included_
-    RequestRenownTimerRanking(client, steamId);
 #endif
     return Plugin_Handled;
 }

@@ -3,11 +3,12 @@
 #endif
 #define _RENOWN_MENU_MORE_INCLUDED
 
-// Menu: the Live match extras, Records and Settings.
+// Menu: the Live match extras, This mission, and Settings and help.
 // Every player command opens a screen that looks like the others: title,
 // one line of context, a blank line, then items or lines, then Back and
 // Exit. The commands that used to answer in chat only (!heads, !robots,
-// !perks, !records, !achievements) now open Live match, Records or the site.
+// !perks, !records, !achievements) now open Live match, This mission or the
+// site.
 // Included from menu.inc.
 
 #define RENOWN_LIVE_KEY_PLAYLIST 7
@@ -64,13 +65,13 @@ public int RenownLivePanelHandler(Menu menu, MenuAction action, int client, int 
     return 0;
 }
 
-// ---- Records -----------------------------------------------------------------
+// ---- This mission ------------------------------------------------------------
 //
-// !wr, !top, !pb, !splits and !rank as one menu. Each item runs its command,
-// and the answer's panel leads Back here.
+// !records: !wr, !top, !pb and !splits as one menu. Each item runs its
+// command, and the answer's panel leads Back here.
 
-char g_RenownRecordsItemIds[][] = { "wr", "top", "pb", "splits", "rank", "site" };
-char g_RenownRecordsItemLabels[][] = { "Mission record  !wr", "Top 10  !top", "My best  !pb", "My splits  !splits", "Season rank  !rank", "All records on renown.tf" };
+char g_RenownRecordsItemIds[][] = { "wr", "top", "pb", "splits" };
+char g_RenownRecordsItemLabels[][] = { "Mission record  !wr", "Top 10  !top", "My best  !pb", "My splits  !splits" };
 
 void ShowRenownRecordsMenu(int client)
 {
@@ -79,9 +80,9 @@ void ShowRenownRecordsMenu(int client)
         return;
     }
     Menu menu = new Menu(RenownRecordsMenuHandler);
-    char mission[64];
-    strcopy(mission, sizeof(mission), g_CurrentMission[0] != '\0' ? g_CurrentMission : g_CurrentMap);
-    menu.SetTitle("Records\nTimes on %s, and the season\n ", mission);
+    char mission[96];
+    GetRenownTimerTitle(mission, sizeof(mission));
+    menu.SetTitle("Ranks and boards > This mission\n%s\n \n", mission);
     for (int index = 0; index < sizeof(g_RenownRecordsItemIds); index++)
     {
         menu.AddItem(g_RenownRecordsItemIds[index], g_RenownRecordsItemLabels[index]);
@@ -101,7 +102,7 @@ public int RenownRecordsMenuHandler(Menu menu, MenuAction action, int client, in
     {
         if (item == MenuCancel_ExitBack && IsRenownPlayer(client))
         {
-            ShowRenownMainMenu(client);
+            ShowRenownRanksMenu(client);
         }
         return 0;
     }
@@ -139,14 +140,6 @@ void RunRenownRecordsItem(int client, const char[] id)
     {
         CommandRenownTimerSplits(client, 0);
     }
-    else if (StrEqual(id, "rank"))
-    {
-        CommandRenownTimerRank(client, 0);
-    }
-    else if (StrEqual(id, "site"))
-    {
-        OpenRenownRecordsSite(client);
-    }
 }
 
 public int RenownRecordsPanelHandler(Menu menu, MenuAction action, int client, int key)
@@ -158,10 +151,11 @@ public int RenownRecordsPanelHandler(Menu menu, MenuAction action, int client, i
     return 0;
 }
 
-// ---- Settings ----------------------------------------------------------------
+// ---- Settings and help -------------------------------------------------------
 //
 // The run timer HUD, plus the team radar's and trails' own menus when those
-// plugins run here. Their menus are titled the same way (third_party).
+// plugins run here (titled the same way, third_party), then the guide and
+// the site.
 
 void ShowRenownSettingsMenu(int client)
 {
@@ -170,7 +164,7 @@ void ShowRenownSettingsMenu(int client)
         return;
     }
     Menu menu = new Menu(RenownSettingsMenuHandler);
-    menu.SetTitle("Settings\nSaved for your next visit\n ");
+    menu.SetTitle("Settings and help\nSettings are saved for your next visit\n \n");
     menu.AddItem("hud", IsRenownTimerHudOn(client) ? "Run timer HUD: on  !hud" : "Run timer HUD: off  !hud");
     menu.AddItem("callouts", IsRenownLastRobotsOn(client) ? "Robot callouts: on  !callouts" : "Robot callouts: off  !callouts");
     if (CommandExists("sm_radar"))
@@ -181,6 +175,8 @@ void ShowRenownSettingsMenu(int client)
     {
         menu.AddItem("trails", "Trail  !trails");
     }
+    AddRenownGroupItem(menu, RenownScreen_Guide, "How it works", "Modes, commands, shards, tokens");
+    AddRenownScreenItem(menu, RenownScreen_Site, "Open renown.tf");
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -227,6 +223,10 @@ public int RenownSettingsMenuHandler(Menu menu, MenuAction action, int client, i
     {
         FakeClientCommand(client, "sm_trails");
     }
+    else
+    {
+        ShowRenownScreen(client, FindRenownScreen(id));
+    }
     return 0;
 }
 
@@ -248,7 +248,7 @@ public Action Listener_RenownHelp(int client, const char[] command, int args)
 #if defined RENOWN_TESTS
 public void RenownTest_MenuScreensMore()
 {
-    AssertEq("!records opens Records", view_as<int>(FindRenownScreen("sm_records")), view_as<int>(RenownScreen_Records));
+    AssertEq("!records opens This mission", view_as<int>(FindRenownScreen("sm_records")), view_as<int>(RenownScreen_Records));
     AssertEq("!settings opens Settings", view_as<int>(FindRenownScreen("sm_settings")), view_as<int>(RenownScreen_Settings));
     AssertEq("!setting opens Settings", view_as<int>(FindRenownScreen("sm_setting")), view_as<int>(RenownScreen_Settings));
     AssertEq("!match opens Live match", view_as<int>(FindRenownScreen("sm_match")), view_as<int>(RenownScreen_Live));
@@ -257,10 +257,14 @@ public void RenownTest_MenuScreensMore()
     AssertEq("!robot opens Live match", view_as<int>(FindRenownScreen("sm_robot")), view_as<int>(RenownScreen_Live));
     AssertEq("!perks opens Live match", view_as<int>(FindRenownScreen("sm_perks")), view_as<int>(RenownScreen_Live));
     AssertEq("!achievements opens renown.tf", view_as<int>(FindRenownScreen("sm_achievements")), view_as<int>(RenownScreen_Site));
-    AssertEq("!store opens the Free armory", view_as<int>(FindRenownScreen("sm_store")), view_as<int>(RenownScreen_Armory));
-    AssertEq("record opens Records", view_as<int>(FindRenownScreen("record")), view_as<int>(RenownScreen_Records));
+    AssertEq("!store opens the Shop", view_as<int>(FindRenownScreen("sm_store")), view_as<int>(RenownScreen_Shop));
+    AssertEq("record opens This mission", view_as<int>(FindRenownScreen("record")), view_as<int>(RenownScreen_Records));
     // Every word a chat command is registered for leads to a screen.
-    char commands[][] = { "sm_menu", "sm_live", "sm_match", "sm_playlist", "sm_stats", "sm_contracts", "sm_contract", "sm_mastery", "sm_records", "sm_tokens", "sm_spells", "sm_armory", "sm_shop", "sm_store", "sm_settings", "sm_setting", "sm_guide", "sm_site", "sm_heads", "sm_robots", "sm_robot", "sm_perks", "sm_achievements" };
+    char commands[][] = { "sm_menu", "sm_live", "sm_match", "sm_playlist", "sm_stats", "sm_contracts", "sm_contract", "sm_mastery", "sm_records", "sm_tokens", "sm_spells", "sm_armory", "sm_shop", "sm_store", "sm_settings", "sm_setting", "sm_guide", "sm_site", "sm_heads", "sm_robots", "sm_robot", "sm_perks", "sm_achievements",
+        "sm_armoury", "sm_imprints", "sm_shards", "sm_ranks", "sm_boards", "sm_lb", "sm_leaderboard", "sm_leaderboards",
+        "sm_myrank", "sm_rank", "sm_level", "sm_xp", "sm_place", "sm_seasonboard", "sm_seasontop", "sm_careerboard",
+        "sm_careertop", "sm_nations", "sm_countries", "sm_country", "sm_mannco", "sm_catalog", "sm_bars", "sm_wallet",
+        "sm_pass", "sm_seasonpass", "sm_battlepass", "sm_bp", "sm_merc", "sm_profile", "sm_me" };
     for (int index = 0; index < sizeof(commands); index++)
     {
         AssertTrue(commands[index], FindRenownScreen(commands[index]) != RenownScreen_None);

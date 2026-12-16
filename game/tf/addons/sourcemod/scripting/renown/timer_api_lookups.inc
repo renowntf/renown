@@ -203,7 +203,7 @@ public void OnRenownTimerLookupCompareResponse(HTTPResponse response, any value,
         FormatRenownRunTime(data[RENOWN_TIMER_MERC_PB], best, sizeof(best));
         if (data[RENOWN_TIMER_MERC_PLACE] > 0)
         {
-            FormatEx(place, sizeof(place), ", rank %d", data[RENOWN_TIMER_MERC_PLACE]);
+            FormatEx(place, sizeof(place), ", place %d", data[RENOWN_TIMER_MERC_PLACE]);
         }
         else
         {
@@ -242,40 +242,6 @@ public void OnRenownTimerLookupCompareResponse(HTTPResponse response, any value,
         {
             RenownTimerTell(value, "Record {value}%s{reset} by %s.", record, recordName[0] != '\0' ? recordName : "a squad");
         }
-    }
-}
-
-public void OnRenownTimerRankingResponse(HTTPResponse response, any value, const char[] error)
-{
-    bool colored;
-    int client = ResolveRenownTimerAsker(value, colored);
-    if (client < 1)
-    {
-        return;
-    }
-    if (response.Status == HTTPStatus_NotFound)
-    {
-        RenownTimerTell(value, "You have no timed runs yet. Clear a mission to get on the ranking. See it all with !records.");
-        return;
-    }
-    JSONObject root = ReadRenownTimerLookup(response, error, value, "rank lookup");
-    if (root == null)
-    {
-        return;
-    }
-    char tier[24];
-    int place, points, records, runs;
-    if (ReadRenownTimerRankingRow(root, "seasonRanking", place, points, records, runs, tier, sizeof(tier)))
-    {
-        RenownTimerTell(value, "Season rank {value}%d{reset}: {value}%s{reset}. %d points, %d record%s, %d board%s.", place, tier, points, records, records == 1 ? "" : "s", runs, runs == 1 ? "" : "s");
-    }
-    else
-    {
-        RenownTimerTell(value, "You have no season points yet. Finish a timed mission this season to get on the ranking.");
-    }
-    if (ReadRenownTimerRankingRow(root, "ranking", place, points, records, runs, tier, sizeof(tier)))
-    {
-        RenownTimerTell(value, "All time: rank {value}%d{reset}, %s, %d points.", place, tier, points);
     }
 }
 

@@ -134,20 +134,3 @@ void RequestRenownTimerCompareFor(int client, const char[] mission, const char[]
     request.Get(OnRenownTimerLookupCompareResponse, PackRenownTimerAsk(client, purpose));
 }
 #endif
-
-#if defined _ripext_included_
-void RequestRenownTimerRanking(int client, const char[] steamId)
-{
-    // The player answer holds the merc's own season and all-time ranking
-    // rows, wherever they place, so no ranking page has to be searched.
-    char endpoint[64];
-    FormatEx(endpoint, sizeof(endpoint), "players/%s", steamId);
-    HTTPRequest request = NewRenownTimerRequest(endpoint);
-    if (request == null)
-    {
-        RenownReply(client, "{error}This server is not linked to the records");
-        return;
-    }
-    request.Get(OnRenownTimerRankingResponse, PackRenownTimerAsk(client, RENOWN_TIMER_ASK_RANK));
-}
-#endif

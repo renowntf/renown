@@ -11,6 +11,8 @@ test("a MOTD ticket lands on the page of its purpose, marked as in game", () => 
 		"/contracts?ingame=1#mastery"
 	);
 	expect(motdDestination({ purpose: "records" })).toBe("/records?ingame=1");
+	expect(motdDestination({ purpose: "store" })).toBe("/mann-co?ingame=1");
+	expect(motdDestination({ purpose: "pass" })).toBe("/pass?ingame=1");
 	expect(motdDestination({ purpose: "portal" })).toBe(
 		"/?steam=connected&ingame=1"
 	);

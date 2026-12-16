@@ -25,13 +25,23 @@ void RegisterRenownCommands()
     RegConsoleCmd("sm_stats", CommandRenownScreen, "Renown: my stats");
     RegConsoleCmd("sm_contracts", CommandRenownScreen, "Renown: contracts, daily orders and weekly operations");
     RegConsoleCmd("sm_contract", CommandRenownScreen, "Renown: contracts, daily orders and weekly operations");
-    RegConsoleCmd("sm_records", CommandRenownScreen, "Renown: records, top times, your best and your rank");
+    RegConsoleCmd("sm_records", CommandRenownScreen, "Renown: this mission's record, top times, your best and splits");
     RegConsoleCmd("sm_pr", CommandRenownTimerPersonalBest, "Show your personal best on this mission, like !pb");
     RegConsoleCmd("sm_tokens", CommandRenownScreen, "Renown: class and weapon tokens, crafting");
     RegConsoleCmd("sm_spells", CommandRenownScreen, "Renown: equip a spell");
     RegConsoleCmd("sm_armory", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
-    RegConsoleCmd("sm_shop", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
-    RegConsoleCmd("sm_store", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
+    // The boards, the Shop, the season pass and My merc answer to every word
+    // the menu knows them by (menu.inc): !rank, !lb, !shop, !pass, !merc.
+    RegisterRenownScreenWords(RenownScreen_Armory, 1, "Renown: the Free armory, spend Spell Shards");
+    RegisterRenownScreenWords(RenownScreen_Ranks, 0, "Renown: ranks and boards");
+    RegisterRenownScreenWords(RenownScreen_MyRank, 0, "Renown: your levels and your places on the boards");
+    RegisterRenownScreenWords(RenownScreen_SeasonBoard, 0, "Renown: the top mercs this season");
+    RegisterRenownScreenWords(RenownScreen_CareerBoard, 0, "Renown: the top mercs of all time");
+    RegisterRenownScreenWords(RenownScreen_Nations, 0, "Renown: the top nations");
+    RegisterRenownScreenWords(RenownScreen_Shop, 0, "Renown: spells, the Free armory and the Mann Co. Store");
+    RegisterRenownScreenWords(RenownScreen_Store, 0, "Renown: the Mann Co. Store, on renown.tf");
+    RegisterRenownScreenWords(RenownScreen_Pass, 0, "Renown: your season pass");
+    RegisterRenownScreenWords(RenownScreen_Merc, 0, "Renown: your stats, class mastery, tokens and coins");
     RegConsoleCmd("sm_settings", CommandRenownScreen, "Renown: run timer HUD, robot callouts, team radar and trail");
     RegConsoleCmd("sm_setting", CommandRenownScreen, "Renown: run timer HUD, robot callouts, team radar and trail");
     RegConsoleCmd("sm_site", CommandRenownScreen, "Renown: open renown.tf");

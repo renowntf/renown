@@ -110,6 +110,12 @@ void ReadRenownTimerCompareRecord(JSONObject root, const char[] key, int &timeMs
     }
     timeMs = ReadRenownJsonInt(record, "timeMs", -1);
     ReadRenownJsonString(record, "displayName", name, nameLength);
+    if (name[0] != '\0')
+    {
+        char steamId[24];
+        ReadRenownJsonString(record, "steamId", steamId, sizeof(steamId));
+        FixRenownApiName(name, nameLength, steamId);
+    }
     splitCount = ReadRenownTimerSplits(record, "splitsMs", splits, RENOWN_TIMER_MAX_SPLITS);
     delete record;
 }

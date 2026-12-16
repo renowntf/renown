@@ -39,6 +39,34 @@ bool IsRenownContractInPlay(int contract)
     return true;
 }
 
+// The contracts the menu lists under "This map": in play, not a bonus of
+// another one, and not class mastery.
+bool IsRenownMapContract(int contract)
+{
+    return IsRenownContractInPlay(contract) && g_ContractParent[contract] == RENOWN_CONTRACT_NO_PARENT && !IsRenownMasteryContract(contract);
+}
+
+int CountRenownMapContracts(int client, int &done)
+{
+    done = 0;
+    int total = 0;
+    for (int contract = 0; contract < g_ContractCount; contract++)
+    {
+        if (!IsRenownMapContract(contract))
+        {
+            continue;
+        }
+        bool completed;
+        GetRenownContractDisplayProgress(client, contract, completed);
+        total++;
+        if (completed)
+        {
+            done++;
+        }
+    }
+    return total;
+}
+
 // Reads progress without touching it. A contract whose period has rolled over
 // shows as fresh, which is what the next progress event will make it.
 int GetRenownContractDisplayProgress(int client, int contract, bool &completed)
@@ -59,8 +87,8 @@ void ShowRenownContractsMenu(int client, int firstItem)
         return;
     }
     Menu menu = new Menu(RenownContractsMenuHandler);
-    int total = 0;
-    int done = 0;
+    int done;
+    int total = CountRenownMapContracts(client, done);
     char display[160];
     // Daily orders and weekly operations first (contract_rotation.inc), then
     // the contracts of this map.
@@ -76,7 +104,7 @@ void ShowRenownContractsMenu(int client, int firstItem)
         for (int contract = 0; contract < g_ContractCount; contract++)
         {
             // A bonus objective is listed inside its contract.
-            if (!IsRenownContractInPlay(contract) || g_ContractParent[contract] != RENOWN_CONTRACT_NO_PARENT || IsRenownMasteryContract(contract))
+            if (!IsRenownMapContract(contract))
             {
                 continue;
             }
@@ -86,10 +114,8 @@ void ShowRenownContractsMenu(int client, int firstItem)
             {
                 continue;
             }
-            total++;
             if (completed)
             {
-                done++;
                 FormatEx(display, sizeof(display), "  %s  Done", g_ContractDisplayNames[contract]);
             }
             else
@@ -103,7 +129,7 @@ void ShowRenownContractsMenu(int client, int firstItem)
     {
         menu.AddItem("", "  No contracts count on this map", ITEMDRAW_DISABLED);
     }
-    menu.SetTitle("Contracts\n%d of %d done on this map\n ", done, total);
+    menu.SetTitle("Contracts\n%d of %d done on this map\n \n", done, total);
     menu.ExitBackButton = true;
     menu.DisplayAt(client, firstItem, MENU_TIME_FOREVER);
 }
@@ -214,6 +240,12 @@ public int RenownContractPanelHandler(Menu menu, MenuAction action, int client, 
 {
     if (action == MenuAction_Select && key == RENOWN_PANEL_KEY_BACK && IsRenownPlayer(client))
     {
+        // Class mastery can be opened from My merc too.
+        if (g_RenownContractsMenuFirst[client] == RENOWN_CONTRACTS_FROM_MERC)
+        {
+            ShowRenownMercMenu(client);
+            return 0;
+        }
         ShowRenownContractsMenu(client, g_RenownContractsMenuFirst[client]);
     }
     return 0;

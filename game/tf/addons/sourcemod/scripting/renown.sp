@@ -280,6 +280,7 @@ public void OnMapStart()
     StartRenownVppAdsTimer();
     RenownAdvertsMapStart();
     RenownCosmeticsMapStart();
+    RenownBoardsMapStart();
     RenownSmissmasMapStart();
     RenownNotificationsMapStart();
     RenownHeadsMapStart();

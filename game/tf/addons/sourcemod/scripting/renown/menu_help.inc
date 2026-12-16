@@ -5,9 +5,8 @@
 
 // Menu: How it works. A short guide inside the game, so a new merc learns
 // the chat commands, Spell Shards, tokens and spells without the website.
-// Opened from !renown > How it works, !guide or !help. Each topic is a
-// read-only panel whose Back returns to the topic list; the last item opens
-// renown.tf, as !site does.
+// Opened from !renown > Settings and help > How it works, !guide or !help.
+// Each topic is a read-only panel whose Back returns to the topic list.
 // Included from menu.inc.
 
 #define RENOWN_HELP_TOPIC_COUNT 6
@@ -44,12 +43,11 @@ void ShowRenownHelpMenu(int client)
         return;
     }
     Menu menu = new Menu(RenownHelpMenuHandler);
-    menu.SetTitle("How it works\nPick a topic. renown.tf/docs has the full rules\n ");
+    menu.SetTitle("Settings and help > How it works\nPick a topic. renown.tf/docs has the full rules\n \n");
     for (int topic = 0; topic < RENOWN_HELP_TOPIC_COUNT; topic++)
     {
         menu.AddItem(g_RenownHelpTopicIds[topic], g_RenownHelpTopicLabels[topic]);
     }
-    AddRenownScreenItem(menu, RenownScreen_Site, "Open renown.tf");
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
 }
@@ -65,7 +63,7 @@ public int RenownHelpMenuHandler(Menu menu, MenuAction action, int client, int i
     {
         if (item == MenuCancel_ExitBack && IsRenownPlayer(client))
         {
-            ShowRenownMainMenu(client);
+            ShowRenownSettingsMenu(client);
         }
         return 0;
     }
@@ -78,13 +76,7 @@ public int RenownHelpMenuHandler(Menu menu, MenuAction action, int client, int i
     {
         return 0;
     }
-    int topic = FindRenownHelpTopic(id);
-    if (topic == -1)
-    {
-        ShowRenownScreen(client, FindRenownScreen(id));
-        return 0;
-    }
-    ShowRenownHelpTopic(client, topic);
+    ShowRenownHelpTopic(client, FindRenownHelpTopic(id));
     return 0;
 }
 
@@ -144,23 +136,26 @@ void DrawRenownHelpCommands(Panel panel)
 {
     panel.DrawText("Type these in chat:");
     panel.DrawText("!renown  the menu");
-    panel.DrawText("!live  this match       !playlist  modifiers");
-    panel.DrawText("!stats  your career     !contracts  contracts");
-    panel.DrawText("!records  times, ranks  !mastery  class ranks");
-    panel.DrawText("!tokens  craft tokens   !spells  buy and equip");
-    panel.DrawText("!armory  spend shards   !settings  HUD, radar");
-    panel.DrawText("!radar  team radar      !trails  your trail");
-    panel.DrawText("!guide  this guide      !site  renown.tf");
+    panel.DrawText("!live  this match      !playlist  modifiers");
+    panel.DrawText("!contracts  contracts  !ranks  boards");
+    panel.DrawText("!rank  your place      !nations  countries");
+    panel.DrawText("!seasonboard, !careerboard  top mercs");
+    panel.DrawText("!shop  spells, imprints and the store");
+    panel.DrawText("!pass  season pass     !merc  your merc");
+    panel.DrawText("!stats  your career    !mastery  class ranks");
+    panel.DrawText("!tokens  craft tokens  !spells  buy, equip");
+    panel.DrawText("!armory  imprints      !settings  HUD, radar");
+    panel.DrawText("!guide  this guide     !site  renown.tf");
 }
 
 void DrawRenownHelpRecordCommands(Panel panel)
 {
     panel.DrawText("Type these in chat:");
     panel.DrawText("!wr  record     !top  top 10     !pb  your best");
-    panel.DrawText("!rank  season place     !splits  wave times");
-    panel.DrawText("!records opens all of these as a menu.");
+    panel.DrawText("!splits  wave times     !records  all of these");
     panel.DrawText("!hud  run timer on or off");
     panel.DrawText("!callouts  mark the last robots   !spot  once");
+    panel.DrawText("!radar  team radar      !trails  your trail");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");
     panel.DrawText("!perk  Gauntlet perks   !ready  Invasion");

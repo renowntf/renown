@@ -11,11 +11,12 @@ import { defined, numbers, pluginSource, texts } from "./plugin-source";
 
 const common = pluginSource("common.inc");
 const menu = pluginSource("menu.inc");
+const shopGroup = pluginSource("menu_hub.inc");
 const shop = pluginSource("spellshop.inc");
 const ui = pluginSource("ui.inc");
 
 const ARMORY_ITEM =
-	/AddRenownScreenItem\(menu, RenownScreen_Armory, "([^"]+)"\);/;
+	/AddRenownGroupItem\(menu, RenownScreen_Armory, "([^"]+)",/;
 const ARMORY_OPENS_SHOP =
 	/case RenownScreen_Armory: ShowRenownArmoryMenu\(client, 0\);/;
 const ARMORY_WORDS = /"(armory\|[^"]*)"/;
@@ -47,11 +48,17 @@ describe("the plugin's spell shop matches SPELL_SHOP_ITEMS", () => {
 });
 
 describe("the Store's in-game line names the plugin's command", () => {
-	test("!armory opens the menu's Free armory item", () => {
+	test("!armory opens the Shop's Free armory item", () => {
 		expect(ui).toContain('RegConsoleCmd("sm_armory", CommandRenownScreen');
 		expect(menu.match(ARMORY_WORDS)?.[1]?.split("|")).toContain("armory");
-		expect(menu.match(ARMORY_ITEM)?.[1]).toBe("Free armory");
+		expect(shopGroup.match(ARMORY_ITEM)?.[1]).toBe("Free armory");
 		expect(SPELL_SHOP_IN_GAME_LINE).toBe("Buy in game: !armory");
+	});
+
+	test("the Shop calls the bars store by its one name", () => {
+		expect(shopGroup).toContain(
+			'AddRenownGroupItem(menu, RenownScreen_Store, "Mann Co. Store",'
+		);
 	});
 
 	test("the Free armory screen opens the spell shop", () => {
