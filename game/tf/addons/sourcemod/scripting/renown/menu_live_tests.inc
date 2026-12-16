@@ -4,10 +4,10 @@
 #define _RENOWN_MENU_LIVE_TESTS_INCLUDED
 
 // The menus in a running game (RENOWN_TESTS builds only). Included from
-// menu.inc's test block.
+// renown.sp's test block.
 //
 // sm_renown_test_menus has a stand-in merc join as a Soldier, fills the
-// boards through the reader the API's answers go through (a season board of
+// boards the way the API's answers are read (a season board of
 // 50 with a Steam stand-in name, an empty name, a long one and a Japanese
 // one; a career board; twelve nations with long names), then draws each
 // screen for that merc from its own state and prints it line by line the way
@@ -27,7 +27,12 @@
 
 int g_RenownMenuLiveMerc;
 int g_RenownMenuLiveFailed;
+#if defined _ripext_included_
 char g_RenownMenuLiveJson[8192];
+bool g_RenownHasRipLive = true;
+#else
+bool g_RenownHasRipLive = false;
+#endif
 
 void InitRenownMenuLiveTests()
 {
@@ -85,11 +90,11 @@ public Action Timer_RenownMenuLive(Handle timer, any value)
 
 // ---- The boards, as the API sends them -----------------------------------------
 
-void AddRenownMenuLiveRow(int index, const char[] row)
-{
-    StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), index > 0 ? "," : "[");
-    StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), row);
-}
+// The twenty Japanese characters of row 9's name, three UTF-8 bytes each.
+int g_RenownMenuLiveKana[] = {
+    0x30c6, 0x30b9, 0x30c8, 0x30de, 0x30fc, 0x30af, 0x30b9, 0x30de, 0x30f3, 0x306e,
+    0x30c6, 0x30b9, 0x30c8, 0x30de, 0x30fc, 0x30af, 0x30b9, 0x30de, 0x30f3, 0x3055
+};
 
 void GetRenownMenuLiveName(int row, char[] name, int maxlen)
 {
@@ -98,61 +103,101 @@ void GetRenownMenuLiveName(int row, char[] name, int maxlen)
         case 2: strcopy(name, maxlen, "Steam 76561198000000042");
         case 4: name[0] = '\0';
         case 6: strcopy(name, maxlen, "The Longest Merc Name Anyone Has On Renown");
-        // Twenty Japanese characters, three bytes each.
-        case 8: strcopy(name, maxlen, "\\u30c6\\u30b9\\u30c8\\u30de\\u30fc\\u30af\\u30b9\\u30de\\u30f3\\u306e\\u30c6\\u30b9\\u30c8\\u30de\\u30fc\\u30af\\u30b9\\u30de\\u30f3\\u3055");
+        case 8:
+        {
+            int at = 0;
+            for (int index = 0; index < sizeof(g_RenownMenuLiveKana) && at + 3 < maxlen; index++)
+            {
+                int code = g_RenownMenuLiveKana[index];
+                name[at++] = 0xE0 | (code >> 12);
+                name[at++] = 0x80 | ((code >> 6) & 0x3F);
+                name[at++] = 0x80 | (code & 0x3F);
+            }
+            name[at] = '\0';
+        }
         default: FormatEx(name, maxlen, "Merc Number %d", row + 1);
     }
 }
 
-// Every board the screens read, through the API's own reader.
+char g_RenownMenuLiveNations[][] = {
+    "GB|United Kingdom of Great Britain and Northern Ireland", "BA|Bosnia and Herzegovina", "VC|Saint Vincent and the Grenadines", "SG|Singapore",
+    "JP|Japan", "AU|Australia", "DE|Germany", "BR|Brazil", "MY|Malaysia", "US|United States", "ID|Indonesia", "PH|Philippines"
+};
+
+// Every board the screens read: through the reader the API's answers go
+// through when the build has REST in Pawn, else row by row the way it reads.
 bool LoadRenownMenuLiveBoards()
 {
+    char name[160], steamId[24], parts[2][64];
 #if defined _ripext_included_
-    char name[160], row[320];
+    char row[320];
     g_RenownMenuLiveJson[0] = '\0';
-    for (int index = 0; index < RENOWN_BOARD_ROWS; index++)
-    {
-        GetRenownMenuLiveName(index, name, sizeof(name));
-        FormatEx(row, sizeof(row), "{\"rank\":%d,\"value\":%d,\"steamId\":\"765611980000%05d\",\"displayName\":\"%s\"}", index + 1, 150 - index * 2, index + 1, name);
-        AddRenownMenuLiveRow(index, row);
-    }
-    StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), "]");
-    ReadRenownMenuLiveBoard(RenownBoard_Season);
-
-    g_RenownMenuLiveJson[0] = '\0';
-    for (int index = 0; index < 12; index++)
-    {
-        FormatEx(row, sizeof(row), "{\"rank\":%d,\"value\":%d,\"steamId\":\"765611980001%05d\",\"displayName\":\"Career Merc %d\"}", index + 1, 150 - index * 7, index + 1, index + 1);
-        AddRenownMenuLiveRow(index, row);
-    }
-    StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), "]");
-    ReadRenownMenuLiveBoard(RenownBoard_Career);
-
-    char nations[][] = {
-        "GB|United Kingdom of Great Britain and Northern Ireland", "BA|Bosnia and Herzegovina", "VC|Saint Vincent and the Grenadines", "SG|Singapore",
-        "JP|Japan", "AU|Australia", "DE|Germany", "BR|Brazil", "MY|Malaysia", "US|United States", "ID|Indonesia", "PH|Philippines"
-    };
-    char parts[2][64];
-    g_RenownMenuLiveJson[0] = '\0';
-    for (int index = 0; index < sizeof(nations); index++)
-    {
-        ExplodeString(nations[index], "|", parts, sizeof(parts), sizeof(parts[]));
-        FormatEx(row, sizeof(row), "{\"country\":\"%s\",\"name\":\"%s\",\"mercs\":%d}", parts[0], parts[1], 60 - index * 4);
-        AddRenownMenuLiveRow(index, row);
-    }
-    StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), "]");
-    ReadRenownMenuLiveBoard(RenownBoard_Nations);
-    g_RenownNationMinMercs = 10;
-    return true;
-#else
-    NoteRenownMenuLive("this build reads the boards (REST in Pawn)", false);
-    return false;
 #endif
+    for (int index = 0; index < RENOWN_BOARD_ROWS + 12; index++)
+    {
+        bool season = index < RENOWN_BOARD_ROWS;
+        int at = season ? index : index - RENOWN_BOARD_ROWS;
+        FormatEx(steamId, sizeof(steamId), "76561198%04d%05d", season ? 0 : 1, at + 1);
+        if (season)
+        {
+            GetRenownMenuLiveName(at, name, sizeof(name));
+        }
+        else
+        {
+            FormatEx(name, sizeof(name), "Career Merc %d", at + 1);
+        }
+        int level = season ? 150 - at * 2 : 150 - at * 7;
+#if defined _ripext_included_
+        FormatEx(row, sizeof(row), "{\"rank\":%d,\"value\":%d,\"steamId\":\"%s\",\"displayName\":\"%s\"}", at + 1, level, steamId, name);
+        StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), at > 0 ? "," : "[");
+        StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), row);
+        if (at == (season ? RENOWN_BOARD_ROWS : 12) - 1)
+        {
+            ReadRenownMenuLiveBoard(season ? RenownBoard_Season : RenownBoard_Career);
+            g_RenownMenuLiveJson[0] = '\0';
+        }
+#else
+        RenownBoardRow entry;
+        entry.rank = at + 1;
+        entry.level = level;
+        strcopy(entry.steamId, sizeof(entry.steamId), steamId);
+        FixRenownApiName(name, sizeof(name), entry.steamId);
+        CutRenownMenuName(name, entry.name, sizeof(entry.name));
+        g_RenownBoardRows[(season ? 0 : 1) * RENOWN_BOARD_ROWS + at] = entry;
+        g_RenownBoardCount[season ? 0 : 1] = at + 1;
+        MarkRenownMenuLiveFresh(season ? RenownBoard_Season : RenownBoard_Career);
+#endif
+    }
+    for (int index = 0; index < sizeof(g_RenownMenuLiveNations); index++)
+    {
+        ExplodeString(g_RenownMenuLiveNations[index], "|", parts, sizeof(parts), sizeof(parts[]));
+#if defined _ripext_included_
+        FormatEx(row, sizeof(row), "{\"country\":\"%s\",\"name\":\"%s\",\"mercs\":%d}", parts[0], parts[1], 60 - index * 4);
+        StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), index > 0 ? "," : "[");
+        StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), row);
+#else
+        RenownNation nation;
+        nation.mercs = 60 - index * 4;
+        strcopy(nation.code, sizeof(nation.code), parts[0]);
+        CutRenownMenuName(parts[1], nation.name, sizeof(nation.name), 24, 24);
+        g_RenownNations[index] = nation;
+        g_RenownBoardCount[view_as<int>(RenownBoard_Nations)] = index + 1;
+#endif
+    }
+#if defined _ripext_included_
+    ReadRenownMenuLiveBoard(RenownBoard_Nations);
+#else
+    MarkRenownMenuLiveFresh(RenownBoard_Nations);
+#endif
+    g_RenownNationMinMercs = 10;
+    PrintToServer("%s menus live: boards filled %s", RENOWN_TEST_TAG, g_RenownHasRipLive ? "through the API reader" : "row by row (no REST in Pawn here)");
+    return true;
 }
 
 #if defined _ripext_included_
 void ReadRenownMenuLiveBoard(RenownBoard board)
 {
+    StrCat(g_RenownMenuLiveJson, sizeof(g_RenownMenuLiveJson), "]");
     JSONArray rows = JSONArray.FromString(g_RenownMenuLiveJson);
     if (board == RenownBoard_Nations)
     {
@@ -163,11 +208,16 @@ void ReadRenownMenuLiveBoard(RenownBoard board)
         ReadRenownBoardRows(board, rows);
     }
     delete rows;
-    // Fresh, so no screen asks the API.
+    MarkRenownMenuLiveFresh(board);
+}
+#endif
+
+// Fresh, so no screen asks the API.
+void MarkRenownMenuLiveFresh(RenownBoard board)
+{
     g_RenownBoardLoadedAt[view_as<int>(board)] = GetEngineTime();
     g_RenownBoardFailedAt[view_as<int>(board)] = 0.0;
 }
-#endif
 
 bool HasRenownMenuLiveSteamId(const char[] text)
 {
