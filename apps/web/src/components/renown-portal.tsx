@@ -456,7 +456,11 @@ export default function RenownPortal({
 			<NewsWire hydrated={hydrated} lines={wireLines} />
 
 			{/* The global chat and the live counts, on every screen. */}
-			<ChatDock enabled={hydrated && online} userId={sessionUserId} />
+			<ChatDock
+				enabled={hydrated && online}
+				party={party.status?.party ?? null}
+				userId={sessionUserId}
+			/>
 
 			{menuOpen ? (
 				<Lazy.SystemMenu

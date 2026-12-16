@@ -99,18 +99,18 @@ function rateRefusal(seconds: number): ChatPostResult {
 }
 
 /**
- * Writes a merc's line and pushes it, or says why it was not taken. The
- * place in the rate limit is taken before anything is read from the
- * database, and given back when the line is refused or fails after that.
+ * Cleans the text, takes the merc's place in the rate limits, then runs
+ * `write` with the clean text. The place is taken before anything is read
+ * from the database, and given back when the line is refused or fails after
+ * that. The global and the party chat share it, so one limit holds for both.
  */
-export async function postChatLine(
-	db: Db,
-	poster: ChatPoster,
-	post: { replyTo?: string | null; text: string },
-	context: BadgeRules,
-	now: Date
+export async function withChatTurn(
+	poster: Pick<ChatPoster, "address" | "author">,
+	text: string,
+	now: Date,
+	write: (text: string) => Promise<ChatPostResult>
 ): Promise<ChatPostResult> {
-	const prepared = prepareChatText(post.text);
+	const prepared = prepareChatText(text);
 	if ("problem" in prepared) {
 		return {
 			refusal: { error: prepared.problem, reason: "invalid" },
@@ -131,13 +131,7 @@ export async function postChatLine(
 	}
 	let taken = false;
 	try {
-		const result = await writeChatLine(
-			db,
-			poster,
-			{ replyTo: post.replyTo, text: prepared.text },
-			context,
-			now
-		);
+		const result = await write(prepared.text);
 		taken = "line" in result;
 		return result;
 	} finally {
@@ -145,6 +139,43 @@ export async function postChatLine(
 			places.giveBack();
 		}
 	}
+}
+
+/** The refusal for a merc who is muted or banned from chat, else null. */
+export async function muteRefusal(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<ChatPostResult | null> {
+	const mute = await readChatMute(db, steamId, now);
+	if (!mute) {
+		return null;
+	}
+	const shown = publicChatMute(mute);
+	return {
+		refusal: {
+			error:
+				shown.until === null
+					? "You are banned from chat"
+					: "You are muted in chat",
+			mute: shown,
+			reason: "muted",
+		},
+		status: 403,
+	};
+}
+
+/** Writes a merc's line and pushes it, or says why it was not taken. */
+export function postChatLine(
+	db: Db,
+	poster: ChatPoster,
+	post: { replyTo?: string | null; text: string },
+	context: BadgeRules,
+	now: Date
+): Promise<ChatPostResult> {
+	return withChatTurn(poster, post.text, now, (text) =>
+		writeChatLine(db, poster, { replyTo: post.replyTo, text }, context, now)
+	);
 }
 
 /** The checks that read the database, then the line and its notices. */
@@ -157,20 +188,9 @@ async function writeChatLine(
 ): Promise<ChatPostResult> {
 	const { steamId } = poster.author;
 	const at = now.getTime();
-	const mute = await readChatMute(db, steamId, now);
-	if (mute) {
-		const shown = publicChatMute(mute);
-		return {
-			refusal: {
-				error:
-					shown.until === null
-						? "You are banned from chat"
-						: "You are muted in chat",
-				mute: shown,
-				reason: "muted",
-			},
-			status: 403,
-		};
+	const muted = await muteRefusal(db, steamId, now);
+	if (muted) {
+		return muted;
 	}
 	const last = await findLastLineOf(db, steamId);
 	if (

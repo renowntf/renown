@@ -446,9 +446,9 @@ describe("Live radar: the horde, real-time watch and who may follow", () => {
 		expect(
 			await resolveTopics(db, [topic, "chat"], "76561198000000032")
 		).toEqual(new Map([["chat", "chat"]]));
-		// A party topic still refuses a stranger.
-		expect(await resolveTopics(db, ["party:p1"], "76561198000000032")).toEqual({
-			error: "Not a member of party:p1",
+		// A trade topic still refuses a stranger.
+		expect(await resolveTopics(db, ["trade:t1"], "76561198000000032")).toEqual({
+			error: "Not a member of trade:t1",
 			status: 403,
 		});
 		expect(await resolveTopics(db, [topic], merc)).toEqual(

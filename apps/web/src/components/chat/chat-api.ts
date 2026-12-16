@@ -14,10 +14,12 @@ import {
 	type ChatPost,
 	type ChatPostRefusal,
 	type ChatReportRequest,
+	type PartyChatAnswer,
 	parseChatAnswer,
 	parseChatLine,
 	parseChatModAnswer,
 	parseChatRefusal,
+	parsePartyChatAnswer,
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
@@ -95,11 +97,33 @@ export function readChat(
 	);
 }
 
+/** The party chat's newest lines, or the page before the line `before`. */
+export function readPartyChat(
+	before: string | null,
+	signal?: AbortSignal
+): Promise<ChatResult<PartyChatAnswer>> {
+	const query = before ? `?before=${encodeURIComponent(before)}` : "";
+	return ask(
+		`/api/renown/chat/party${query}`,
+		{ signal },
+		parsePartyChatAnswer,
+		"Party chat is not available right now"
+	);
+}
+
+/** Posts a line to the party chat. A refusal says why, for the composer. */
+export function postPartyChat(
+	text: string
+): Promise<{ line: ChatLine } | { refusal: ChatPostRefusal }> {
+	return postChat({ text }, "/api/renown/chat/party");
+}
+
 /** Posts a line. A refusal says why, for the composer. */
 export async function postChat(
-	post: ChatPost
+	post: ChatPost,
+	path = "/api/renown/chat"
 ): Promise<{ line: ChatLine } | { refusal: ChatPostRefusal }> {
-	const answer = await call("/api/renown/chat", { body: post, method: "POST" });
+	const answer = await call(path, { body: post, method: "POST" });
 	if (!answer) {
 		return { refusal: { error: OFFLINE, reason: "invalid" } };
 	}

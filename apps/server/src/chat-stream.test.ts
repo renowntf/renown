@@ -333,7 +333,7 @@ describe("Chat stream: limits and clean-up", () => {
 		signIn(null);
 		const before = eventBus().listeners("chat");
 		await request("/api/renown/events?topics=chat,chat:me");
-		await request("/api/renown/events?topics=chat,party:nobody");
+		await request("/api/renown/events?topics=chat,trade:nobody");
 		expect(eventBus().listeners("chat")).toBe(before);
 		expect(openStreamCount()).toBe(0);
 	});

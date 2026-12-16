@@ -7,6 +7,8 @@
 // foot while the lines scroll between them. New lines arrive over the event
 // stream (use-chat.ts) and the list follows them while the reader is at the
 // bottom; a reader who scrolled up keeps their place and gets a button down.
+// A merc in a party of two or more gets a tab for the party's own chat
+// (use-party-chat.ts), which only the party sees.
 
 import type { ChatLine, LiveCounts } from "@renown/game-data";
 import {
@@ -32,9 +34,11 @@ import {
 	ChatLineDrawer,
 	hasLineActions,
 } from "./chat-line-actions";
+import { ChatRoomTabs } from "./chat-rooms";
 import { continuesRun, namesMerc } from "./chat-view";
 import { LiveCountsStrip } from "./live-counts-strip";
 import { type ChatState, chatActions } from "./use-chat";
+import { type PartyChatState, partyChatActions } from "./use-party-chat";
 
 /** This close to the end counts as "at the bottom", in px. */
 const NEAR_END = 48;
@@ -89,10 +93,13 @@ export function ChatPanel({
 	chat,
 	counts,
 	onClose,
+	party,
 }: {
 	chat: ChatState;
 	counts: LiveCounts | null;
 	onClose: () => void;
+	/** The party chat, with `partyId` null while the merc is in no party. */
+	party: PartyChatState;
 }) {
 	const phone = useCredenzaPhone();
 	// The dock mounts the panel only while the chat is open: it slides in
@@ -108,7 +115,11 @@ export function ChatPanel({
 	/** The line the phone's action drawer is about, kept while it slides out. */
 	const [picked, setPicked] = useState<ChatLine | null>(null);
 	const [now, setNow] = useState(() => Date.now());
-	const { lines, me } = chat;
+	const { me } = chat;
+	const room = party.partyId ? party.room : "global";
+	/** The room on screen: its lines and how far they are read. */
+	const view = room === "party" ? party : chat;
+	const { lines } = view;
 	const newest = lines.at(-1)?.id ?? "";
 	const oldest = lines[0]?.id ?? "";
 	/** The list's height before older lines were put on top of it. */
@@ -127,7 +138,7 @@ export function ChatPanel({
 		} else {
 			setBehind(true);
 		}
-	}, [newest, chat.status]);
+	}, [newest, view.status]);
 
 	// Older lines on top: keep the line the reader looked at where it was.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the oldest line changes
@@ -146,6 +157,17 @@ export function ChatPanel({
 			list.focus({ preventScroll: true });
 		}
 	}, [list]);
+
+	// Another room: start at its newest line.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs when the room changes
+	useLayoutEffect(() => {
+		setActiveLine(null);
+		setBehind(false);
+		following.current = true;
+		if (list) {
+			list.scrollTop = list.scrollHeight;
+		}
+	}, [room]);
 
 	// The phone's drawer settles its height after the list is drawn, and the
 	// keyboard makes it shorter again: a reader at the end stays at the end.
@@ -193,7 +215,9 @@ export function ChatPanel({
 
 	function loadOlder() {
 		heightBefore.current = list?.scrollHeight ?? null;
-		void chatActions.loadOlder();
+		void (room === "party"
+			? partyChatActions.loadOlder()
+			: chatActions.loadOlder());
 	}
 
 	return (
@@ -212,13 +236,16 @@ export function ChatPanel({
 				footer={
 					<ChatComposer
 						me={me}
-						ready={chat.status === "ready"}
-						replyTo={chat.replyTo}
+						ready={chat.status === "ready" && view.status === "ready"}
+						replyTo={room === "global" ? chat.replyTo : null}
+						room={room}
 					/>
 				}
 				header={
 					<header className="ch-panel__head" data-testid="chat-panel">
-						<CredenzaTitle>Global chat</CredenzaTitle>
+						<CredenzaTitle>
+							{room === "party" ? "Party chat" : "Global chat"}
+						</CredenzaTitle>
 						<LiveCountsStrip counts={counts} />
 						<button
 							aria-label="Close the chat"
@@ -232,10 +259,13 @@ export function ChatPanel({
 								<path d="M4 4l8 8M12 4l-8 8" />
 							</svg>
 						</button>
+						{party.partyId ? (
+							<ChatRoomTabs room={room} unread={party.unread} />
+						) : null}
 					</header>
 				}
 				panelProps={{
-					"aria-label": "Global chat",
+					"aria-label": room === "party" ? "Party chat" : "Global chat",
 					onKeyDown: onPanelKey,
 					role: "region",
 				}}
@@ -247,36 +277,39 @@ export function ChatPanel({
 					// biome-ignore lint/a11y/noNoninteractiveTabindex: the list scrolls with the keyboard
 					tabIndex={0}
 				>
-					{chat.hasOlder ? (
+					{view.hasOlder ? (
 						<button
 							className="ch-btn ch-panel__older"
-							disabled={chat.loadingOlder}
+							disabled={view.loadingOlder}
 							onClick={loadOlder}
 							type="button"
 						>
 							Older lines
 						</button>
 					) : null}
-					{chat.status === "loading" && lines.length === 0 ? (
+					{view.status === "loading" && lines.length === 0 ? (
 						<SkelLines
 							className="ch-panel__wait"
 							label="Opening the chat"
 							widths={CHAT_WAIT}
 						/>
 					) : null}
-					{chat.status === "error" ? (
+					{view.status === "error" ? (
 						<p className="ch-panel__note" role="alert">
-							{chat.error ?? "Chat is not available right now"}
+							{view.error ?? "Chat is not available right now"}
 						</p>
 					) : null}
-					{chat.status === "ready" && lines.length === 0 ? (
+					{view.status === "ready" && lines.length === 0 ? (
 						<p className="ch-panel__note">
-							Nobody has said anything yet. Be the first.
+							{room === "party"
+								? "Only your party sees this room. Nobody has written yet."
+								: "Nobody has said anything yet. Be the first."}
 						</p>
 					) : null}
 					<ol aria-live="polite" className="ch-lines">
 						{lines.map((line, index) => {
-							const open = activeLine === line.id && me !== null;
+							const open =
+								room === "global" && activeLine === line.id && me !== null;
 							return (
 								<ChatLineRow
 									actions={
@@ -297,7 +330,7 @@ export function ChatPanel({
 									named={namesMerc(line, me?.steamId ?? null)}
 									now={now}
 									onToggleActions={
-										hasLineActions(line, me)
+										room === "global" && hasLineActions(line, me)
 											? () => {
 													setPicked(line);
 													setActiveLine(open ? null : line.id);
@@ -321,7 +354,7 @@ export function ChatPanel({
 				) : null}
 				{/* A phone: the line's actions are a menu in a drawer of their own,
 				    over the chat's. */}
-				{phone && me && picked ? (
+				{phone && me && picked && room === "global" ? (
 					<ChatLineDrawer
 						key={picked.id}
 						line={picked}

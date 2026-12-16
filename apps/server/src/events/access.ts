@@ -18,8 +18,10 @@ const memberChecks = new Map<string, MemberCheck>();
  * Families whose failed check only leaves the topic out instead of refusing
  * the whole stream: `live:<serverId>` (routes/live.ts) is asked by a board
  * whose match may have just ended, and the same stream carries the chat.
+ * `party:<partyId>` carries the party chat (routes/party-chat.ts) on that
+ * same stream, and a merc who just left the party may still ask for it.
  */
-const quietFamilies = new Set<string>(["live"]);
+const quietFamilies = new Set<string>(["live", "party"]);
 
 /** Lets members of a `family:<id>` topic follow it. */
 export function registerMemberCheck(family: string, check: MemberCheck): void {

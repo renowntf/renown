@@ -58,6 +58,18 @@
 	border-radius: var(--rn-r-bar);
 }
 
+/* Party lines that came while the party room was not on screen. */
+.ch-dock__unread {
+	min-width: 20px;
+	padding: 2px 5px 0;
+	font-style: normal;
+	color: #fff9e6;
+	text-align: center;
+	background: var(--rn-fill-red);
+	border-radius: var(--rn-r-bar);
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
 /* A narrow window: the numbers stay in the panel, the button stays here. */
 @media (max-width: 1100px) {
 	.ch-dock .ch-counts {

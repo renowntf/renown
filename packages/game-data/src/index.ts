@@ -112,6 +112,7 @@ export * from "./notifications";
 export * from "./objective-contracts";
 export * from "./objective-playlists";
 export * from "./party";
+export * from "./party-chat";
 export * from "./party-lead";
 export * from "./party-queue-rules";
 export * from "./party-size";

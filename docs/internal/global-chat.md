@@ -24,6 +24,8 @@ The contract lives in `packages/game-data/src` - `chat.ts` (lines, limits, refus
 | `GET /api/renown/chat` | anyone | `ChatAnswer` - `lines`, `hasOlder` and `me` (null for a guest; else `canPost`, `handle`, `moderator`, `mute`, `steamId`). |
 | `POST /api/renown/chat` | signed-in merc with a Steam ID | `{ text, replyTo? }`. Answers 201 with `{ line }`, or a `ChatPostRefusal` with `reason` - `guest` (401), `no-steam` (403), `muted` (403), `rate` (429, with `retryAfterSeconds` and `Retry-After`), `invalid` (400). |
 | `POST /api/renown/chat/report` | signed-in merc with a Steam ID | `{ lineId, reason, note? }`. One report per line and merc, never on your own line. |
+| `GET /api/renown/chat/party` | signed-in merc with a Steam ID | `PartyChatAnswer` - `lines`, `hasOlder` and `partyId` (null and no lines for a merc in no party). Only lines written since the merc joined the party. |
+| `POST /api/renown/chat/party` | signed-in merc with a Steam ID | `{ text }`. The global chat's checks (chat-post.ts `withChatTurn`, `muteRefusal`): same text rules, the same rate places, mutes, a repeat check within the party. No mentions, replies or notices. 409 `You are not in a party`. Lines in `renown_party_chat_lines` with `partyId`, TTL 14 days, pushed as `party.chat.line` on `party:<partyId>`. |
 | `GET /api/renown/live-counts` | anyone | `LiveCounts` - `queued`, `playing`, `inChat`, and per playlist and server. |
 | `GET /api/renown/events?topics=...` | anyone | The event stream (below). |
 
@@ -37,6 +39,7 @@ Writes take JSON from Renown's own pages only.
 - A comment line every 25 seconds keeps proxies from closing a quiet stream.
 - Limits: 6 streams per account (or per address for guests), 24 per network address across accounts, 2000 in all. One more answers 429 with `Retry-After: 30`. A tab that opens a new stream ends its old one.
 - A stream ends when the tab goes, when a write to it fails, or when the API stops. Its listener and its place in the limits go with it.
+- `party:<partyId>` carries the party chat. Only members may follow it, and like `live:<serverId>` a failed check leaves the topic out instead of refusing the stream, since the same stream carries the global chat. The site follows it while the merc is in a party of two or more, panel open or not, to count unread party lines.
 - `inChat` counts the open streams that follow `chat`. The site follows it only while the panel is open.
 
 ## Moderation (admin)

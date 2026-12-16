@@ -13,6 +13,7 @@ import {
 	CHAT_STANDING_EVENT,
 	type ChatLine,
 	type ChatMe,
+	type ChatMute,
 	type ChatPostRefusal,
 	parseChatLine,
 	parseChatMute,
@@ -193,10 +194,17 @@ export const chatActions = {
 			});
 			return null;
 		}
-		if (answer.refusal.reason === "muted" && current.me) {
-			change({ me: { ...current.me, mute: answer.refusal.mute } });
+		if (answer.refusal.reason === "muted") {
+			chatActions.muted(answer.refusal.mute);
 		}
 		return answer.refusal;
+	},
+	/** A post, here or in the party chat, was refused for a mute. */
+	muted(mute: ChatMute): void {
+		const { me } = store.get();
+		if (me) {
+			change({ me: { ...me, mute } });
+		}
 	},
 	setOpen(open: boolean): void {
 		change({ open });

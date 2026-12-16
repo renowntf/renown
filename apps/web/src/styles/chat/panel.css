@@ -149,3 +149,50 @@
 .ch-panel[data-mode="drawer"] .ch-panel__new {
 	bottom: 10px;
 }
+
+/* The room tabs: global and party (chat-rooms.tsx), under the counts. */
+.ch-rooms {
+	display: flex;
+	order: 4;
+	gap: 6px;
+	width: 100%;
+}
+
+.ch-rooms__tab {
+	display: flex;
+	flex: 1;
+	gap: 6px;
+	align-items: center;
+	justify-content: center;
+	min-height: 32px;
+	padding: 2px 10px 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: rgba(0, 0, 0, 0.35);
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.ch-rooms__tab:hover {
+	filter: brightness(1.15);
+}
+
+.ch-rooms__tab[aria-selected="true"] {
+	color: var(--rn-ink);
+	background: var(--rn-fill-tan-flat);
+	box-shadow: var(--rn-drop-2-45);
+}
+
+.ch-rooms__tab b {
+	min-width: 20px;
+	padding: 2px 5px 0;
+	font-weight: 400;
+	color: #fff9e6;
+	text-align: center;
+	background: var(--rn-fill-red);
+	border-radius: var(--rn-r-bar);
+}

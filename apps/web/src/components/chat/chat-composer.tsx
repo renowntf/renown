@@ -28,6 +28,7 @@ import { LinkSteamPanel } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { composerState, secondsLeft } from "./chat-view";
 import { chatActions } from "./use-chat";
+import { type ChatRoom, partyChatActions } from "./use-party-chat";
 
 /** The counter shows once this few characters are left. */
 const COUNTER_FROM = 60;
@@ -108,10 +109,13 @@ export function ChatComposer({
 	me,
 	ready,
 	replyTo,
+	room,
 }: {
 	me: ChatMe | null;
 	ready: boolean;
 	replyTo: ChatLine | null;
+	/** Where the line goes: the global chat or the party's. */
+	room: ChatRoom;
 }) {
 	const [text, setText] = useState("");
 	const [sending, setSending] = useState(false);
@@ -139,7 +143,9 @@ export function ChatComposer({
 		}
 		setSending(true);
 		setProblem("");
-		const refusal = await chatActions.send(text);
+		const refusal = await (room === "party"
+			? partyChatActions.send(text)
+			: chatActions.send(text));
 		setSending(false);
 		if (!refusal) {
 			setText("");
@@ -216,7 +222,7 @@ export function ChatComposer({
 			data-testid="chat-composer"
 			onSubmit={onSubmit}
 		>
-			{replyTo?.author ? (
+			{replyTo?.author && room === "global" ? (
 				<p className="ch-compose__reply">
 					<span>
 						Replying to <b>{replyTo.author.name}</b>
@@ -251,7 +257,11 @@ export function ChatComposer({
 					/>
 				</button>
 				<textarea
-					aria-label="Write in the global chat"
+					aria-label={
+						room === "party"
+							? "Write in the party chat"
+							: "Write in the global chat"
+					}
 					data-testid="chat-input"
 					enterKeyHint="send"
 					maxLength={CHAT_TEXT_MAX * 2}
@@ -260,7 +270,11 @@ export function ChatComposer({
 						setProblem("");
 					}}
 					onKeyDown={onKeyDown}
-					placeholder="Say something to every server"
+					placeholder={
+						room === "party"
+							? "Say something to your party"
+							: "Say something to every server"
+					}
 					ref={field}
 					rows={1}
 					value={text}

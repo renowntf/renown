@@ -37,6 +37,7 @@ import { ensureBirthdayIndexes } from "./birthday-store";
 import { BODY_LIMITS } from "./body-limits";
 import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
 import { ensureChatIndexes } from "./chat/chat-store";
+import { ensurePartyChatIndexes } from "./chat/party-chat";
 import { ensureClassClearIndexes } from "./class-clear-store";
 import { ensureCollectorIndexes } from "./collector-store";
 import { ensureCommunityGoalIndexes } from "./community-goals-store";
@@ -107,6 +108,7 @@ import { registerModeRecordsRoutes } from "./routes/mode-records";
 import { ensureMvmStatsIndexes } from "./routes/mvm-stats";
 import { registerNotificationRoutes } from "./routes/notifications";
 import { registerPartyRoutes } from "./routes/party";
+import { registerPartyChatRoutes } from "./routes/party-chat";
 import { registerPlayerRoutes } from "./routes/player";
 import { registerPortalRoutes } from "./routes/portal";
 import { registerPostMatchRoutes } from "./routes/post-match";
@@ -287,6 +289,7 @@ registerShortHandedRoutes(app);
 registerEventRoutes(app);
 registerLiveCountRoutes(app);
 registerChatRoutes(app);
+registerPartyChatRoutes(app);
 registerChatModerationRoutes(app);
 registerStaffRoutes(app);
 registerChatGameRoutes(app);
@@ -396,6 +399,7 @@ const STARTUP_INDEXES = [
 	ensureSurgeIndexes,
 	ensureRunPickIndexes,
 	ensureChatIndexes,
+	ensurePartyChatIndexes,
 	ensureChatModerationIndexes,
 	ensureStaffIndexes,
 	ensureDiscordIndexes,

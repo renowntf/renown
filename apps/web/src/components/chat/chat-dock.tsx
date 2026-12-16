@@ -4,6 +4,7 @@
 // button at the end of the status strip (on a phone, the button in the top
 // bar), and the panel they open. Mounted once by the portal.
 
+import type { Party } from "@renown/game-data";
 import { useCallback } from "react";
 
 import { playSound } from "../sound";
@@ -11,20 +12,27 @@ import { ChatPanel } from "./chat-panel";
 import { LiveCountsStrip } from "./live-counts-strip";
 import { chatActions, useChat } from "./use-chat";
 import { useLiveCounts } from "./use-live-counts";
+import { usePartyChat } from "./use-party-chat";
 
 import "../../styles/chat.css";
 
 export function ChatDock({
 	enabled,
+	party,
 	userId,
 }: {
 	/** False before the page is ready or without a connection. */
 	enabled: boolean;
+	/** The merc's party, or null; its chat opens at two members. */
+	party: Party | null;
 	/** The signed-in account, or null for a guest. */
 	userId: string | null;
 }) {
 	const counts = useLiveCounts(enabled);
 	const chat = useChat(userId, enabled);
+	const partyId =
+		enabled && userId && party && party.members.length > 1 ? party.id : null;
+	const partyChat = usePartyChat(partyId, chat.open);
 	const dockRef = useDockWidth();
 	if (!enabled) {
 		return null;
@@ -51,6 +59,15 @@ export function ChatDock({
 					</svg>
 					<span>Chat</span>
 					{counts ? <b>{counts.inChat}</b> : null}
+					{partyId && partyChat.unread > 0 ? (
+						<i
+							className="ch-dock__unread"
+							data-testid="chat-party-unread"
+							title={`${partyChat.unread} new in the party chat`}
+						>
+							{partyChat.unread > 99 ? "99+" : partyChat.unread}
+						</i>
+					) : null}
 				</button>
 			</div>
 			{open ? (
@@ -61,6 +78,7 @@ export function ChatDock({
 						playSound("panel-close");
 						chatActions.setOpen(false);
 					}}
+					party={partyChat}
 				/>
 			) : null}
 		</>
