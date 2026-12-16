@@ -29,7 +29,7 @@
 	pointer-events: none;
 	content: "";
 	border: 3px solid var(--quality);
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 	opacity: 0;
 }
 

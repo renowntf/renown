@@ -11,7 +11,7 @@
 	line-height: 1;
 	color: #fff3e2;
 	background: var(--rn-red);
-	border-radius: 11px;
+	border-radius: var(--rn-r-bar);
 }
 
 /* ---------- The wire: one line of live news ---------- */

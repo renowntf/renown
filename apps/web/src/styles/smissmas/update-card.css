@@ -13,7 +13,7 @@
 	padding: clamp(22px, 3.4vw, 44px);
 	overflow: hidden;
 	background: #1b1715;
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 	isolation: isolate;
 }

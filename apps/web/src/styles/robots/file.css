@@ -34,7 +34,7 @@
 	overflow: hidden;
 	color: var(--rn-ink);
 	background: var(--rn-paper);
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		0 0 0 3px var(--rn-ink),
 		0 18px 0 -6px rgba(0, 0, 0, 0.35),

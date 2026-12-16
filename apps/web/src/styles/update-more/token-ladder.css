@@ -18,7 +18,7 @@
 	padding: 16px 10px 14px;
 	text-align: center;
 	background: linear-gradient(#3d3632, #2c2622);
-	border-radius: 11px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		var(--rn-inset-shine-thin),
 		0 4px 0 #0c0a09;

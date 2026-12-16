@@ -34,7 +34,7 @@
 	padding: 12px 12px 8px;
 	background-origin: border-box;
 	border: 2px solid transparent;
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
 	animation: lb-taunts-in 160ms ease-out backwards;
 }
@@ -93,7 +93,7 @@
 	cursor: pointer;
 	background: var(--rn-fill-tan-flat);
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel-drop);
 }
 
@@ -232,7 +232,7 @@
 	cursor: pointer;
 	background: #3a332c;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-inset-shine), var(--rn-drop-3-45);
 }
 
@@ -269,7 +269,7 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 	background: #26201c;
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 }
 
 .lb-shop__item[data-state="owned"] .lb-shop__note {
@@ -360,7 +360,7 @@
 	cursor: pointer;
 	background: rgba(42, 39, 37, 0.13);
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--rn-r-control);
 }
 
 .lb-shop__slots button.is-taken {

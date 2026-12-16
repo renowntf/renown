@@ -37,7 +37,7 @@
 		rgba(184, 56, 59, 0.16) 0 6px,
 		rgba(184, 56, 59, 0.05) 6px 12px
 	);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 }
 
 .bk-space__art {
@@ -124,7 +124,7 @@
 	aspect-ratio: 1;
 	overflow: hidden;
 	background: var(--rn-grain), var(--rn-fill-paper);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 }
 
 .bk-dont__art {

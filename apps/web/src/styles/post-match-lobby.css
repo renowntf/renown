@@ -57,7 +57,7 @@
 	color: var(--rn-cream);
 	text-transform: uppercase;
 	background: var(--rn-ink);
-	border-radius: 7px;
+	border-radius: var(--rn-r-label);
 }
 
 .pmq-member__face img {

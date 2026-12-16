@@ -14,7 +14,7 @@
 		radial-gradient(80% 60% at 85% 10%, rgba(56, 243, 171, 0.14), #0000 70%),
 		linear-gradient(160deg, #13201c, #0c1311 70%);
 	border: 2px solid rgba(56, 243, 171, 0.35);
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		0 0 0 4px rgba(0, 0, 0, 0.35),
 		0 18px 40px rgba(0, 0, 0, 0.45);
@@ -133,7 +133,7 @@
 	padding: 10px 6px 8px;
 	background: rgba(56, 243, 171, 0.07);
 	border: 1.5px solid rgba(56, 243, 171, 0.25);
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 }
 
 .s0-ghost__facts b {
@@ -161,7 +161,7 @@
 	margin: 0;
 	list-style: none;
 	background: rgba(0, 0, 0, 0.35);
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 }
 
 .s0-ghost__bar li {

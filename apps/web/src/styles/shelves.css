@@ -140,7 +140,7 @@
 
 	/* No tab joins the panel here, so its corner rounds like the rest. */
 	.sh-layout__screen > :is(.st-panel, .ld-shelf) {
-		border-radius: 8px;
+		border-radius: var(--rn-r-surface);
 	}
 
 	.sh-tabs[data-more-start] .sh-tabs__row,
@@ -156,7 +156,7 @@
 		padding: 12px 10px 14px;
 		overflow: visible;
 		background: rgba(12, 10, 9, 0.32);
-		border-radius: 10px;
+		border-radius: var(--rn-r-control);
 	}
 
 	.sh-tab {

@@ -30,7 +30,7 @@
 	overflow: visible;
 	color: var(--pack-text);
 	background: var(--pack-page);
-	border-radius: 8px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
 	animation: none;
 }
@@ -77,7 +77,7 @@
 	color: #2e2b2a;
 	background: #fbeccb;
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--rn-r-control);
 	box-shadow: none;
 }
 
@@ -99,7 +99,7 @@
 	color: var(--pack-text);
 	text-shadow: none;
 	background: var(--pack-button);
-	border-radius: 4px;
+	border-radius: var(--rn-r-control);
 	box-shadow: none;
 }
 
@@ -247,7 +247,7 @@
 	cursor: pointer;
 	background: var(--pack-button);
 	border: 0;
-	border-radius: 4px;
+	border-radius: var(--rn-r-control);
 }
 
 .bp.bp--pack .bp-pager button:hover {
@@ -266,7 +266,7 @@
 	margin-top: 0;
 	color: var(--pack-text);
 	background: #231f1d;
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 	box-shadow: none;
 	transform: none;
 }

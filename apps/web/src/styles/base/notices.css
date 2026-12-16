@@ -113,7 +113,7 @@
 	background:
 		url("/assets/renown/logo/rosette-round-128.png") center / 78% no-repeat,
 		radial-gradient(circle at 50% 40%, #4c4238, #231e1a 75%);
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow:
 		inset 0 0 0 2px var(--nt-accent),
 		inset 0 2px 6px rgba(0, 0, 0, 0.6);

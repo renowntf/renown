@@ -30,7 +30,7 @@
 		linear-gradient(180deg, #0000 calc(100% - 16px), #5a3a22 calc(100% - 16px)),
 		repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.06) 0 2px, #0000 2px 26px),
 		linear-gradient(180deg, #3b2717, #2a1b10);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		inset 0 -4px 0 #3a2414,
 		var(--rn-inset-shine),
@@ -147,7 +147,7 @@
 	width: 72px;
 	height: 72px;
 	background: var(--rn-foil-blu);
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 }
 
 .sc-robot[data-kind="giant"],
@@ -214,7 +214,7 @@
 	padding: 20px 22px;
 	color: var(--rn-ink);
 	background: var(--rn-paper);
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		0 0 0 3px var(--rn-ink),
 		0 30px 60px rgba(0, 0, 0, 0.45);
@@ -286,7 +286,7 @@
 	cursor: pointer;
 	background: #fbf5e3;
 	border: 2px solid rgba(42, 39, 37, 0.14);
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 }
 
 .sc-pick[aria-pressed="true"] {

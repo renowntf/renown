@@ -51,7 +51,7 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 	text-decoration: none;
-	border-radius: 7px;
+	border-radius: var(--rn-r-control);
 	transition:
 		background-color 160ms ease,
 		color 160ms ease;

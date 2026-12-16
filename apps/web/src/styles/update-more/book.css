@@ -50,7 +50,7 @@
 		linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent 40px),
 		var(--rn-paper);
 	border: 10px solid var(--rn-red-dark);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 6px 0 #0c0a09;
 }
 

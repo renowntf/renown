@@ -16,7 +16,7 @@
 	text-transform: uppercase;
 	cursor: pointer;
 	background: var(--rn-fill-tan);
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow: var(--rn-bevel-drop);
 	rotate: 3deg;
 }

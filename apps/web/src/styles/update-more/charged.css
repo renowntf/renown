@@ -53,7 +53,7 @@
 	color: #f1e6cc;
 	background: #2a2420;
 	border: 2px solid color-mix(in srgb, var(--tone) 40%, #0000);
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 7px 0 rgba(0, 0, 0, 0.32);
 }
 
@@ -148,7 +148,7 @@
 	padding: 1.8rem clamp(1.2rem, 3vw, 2.2rem) 2rem;
 	color: #f1e6cc;
 	background: #2d2340;
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 7px 0 rgba(0, 0, 0, 0.32);
 }
 
@@ -176,7 +176,7 @@
 .s0-charged__trait {
 	padding: 0.8rem 0.9rem;
 	background: rgba(0, 0, 0, 0.22);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 }
 
 .s0-charged__traits dt {

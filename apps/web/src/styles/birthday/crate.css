@@ -9,7 +9,7 @@
 	background:
 		radial-gradient(70% 90% at 25% 40%, rgba(231, 181, 59, 0.18), #0000 70%),
 		linear-gradient(var(--rn-panel), var(--rn-panel-deep));
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 

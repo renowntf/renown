@@ -27,9 +27,8 @@
 	align-items: center;
 	justify-content: space-between;
 	padding: 6px 9px 5px;
-	background: rgba(42, 39, 37, 0.06);
-	border-left: var(--rn-edge-gold);
-	border-radius: 0 5px 5px 0;
+	background: rgba(231, 181, 59, 0.2);
+	border-radius: var(--rn-r-control);
 }
 
 .ct-bonus li > span {
@@ -74,7 +73,7 @@
 	line-height: 1;
 	white-space: nowrap;
 	background: var(--rn-foil-gold);
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow: var(--rn-bevel);
 }
 
@@ -86,8 +85,7 @@
 	padding: 10px 12px;
 	font-size: 13px;
 	background: rgba(88, 133, 162, 0.14);
-	border-left: 4px solid var(--rn-blu);
-	border-radius: 0 6px 6px 0;
+	border-radius: var(--rn-r-control);
 }
 
 .rb-file__log b {

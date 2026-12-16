@@ -44,7 +44,7 @@
 	color: var(--rn-ink);
 	white-space: nowrap;
 	background: var(--rn-foil-gold);
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow: var(--rn-bevel);
 }
 

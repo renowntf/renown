@@ -31,7 +31,7 @@
 		radial-gradient(ellipse at 50% 108%, #b9a98f 0 11px, transparent 11.5px),
 		#2a2420;
 	border: 3px solid var(--rn-tan);
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow:
 		0 0 0 2px #14100d,
 		0 2px 0 2px rgba(0, 0, 0, 0.4);

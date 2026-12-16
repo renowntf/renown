@@ -63,7 +63,7 @@
 	place-items: center;
 	height: 64px;
 	background: var(--mu-panel);
-	border-radius: 4px;
+	border-radius: var(--rn-r-label);
 }
 
 .mu-ticket img {
@@ -97,7 +97,7 @@
 	place-items: center;
 	aspect-ratio: 50 / 40;
 	background: var(--mu-panel);
-	border-radius: 4px;
+	border-radius: var(--rn-r-label);
 }
 
 .mu-slot.is-blank {

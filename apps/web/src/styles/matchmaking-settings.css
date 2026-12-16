@@ -40,7 +40,7 @@
 	background: var(--rn-panel-deep, #241f1c);
 	border: 2px solid #f4ead4;
 	/* A tick box, not a radio button: only softly rounded. */
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow: 0 0 0 2px var(--rn-ink);
 }
 

@@ -9,7 +9,7 @@
 	background:
 		linear-gradient(180deg, rgba(255, 244, 200, 0.45) 0 3px, #0000 3px),
 		linear-gradient(160deg, #f0c45a, #c8952c 55%, #8a6418);
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 	box-shadow:
 		inset 0 0 0 2px rgba(90, 60, 10, 0.55),
 		var(--rn-drop-3-45);

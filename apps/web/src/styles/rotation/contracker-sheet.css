@@ -24,7 +24,7 @@
 	color: var(--ct-pale);
 	background: #302f2b;
 	border: 2px solid var(--ct-state);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 
@@ -164,7 +164,7 @@
 	padding: 9px 12px;
 	margin: 10px 12px 12px;
 	background: #3d3a38;
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 	box-shadow: inset 0 0 0 1px #5a5653;
 }
 

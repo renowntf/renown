@@ -18,7 +18,7 @@
 	background: linear-gradient(#3d3632, #2c2622);
 	background-origin: border-box;
 	border: 2px solid transparent;
-	border-radius: 11px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		var(--rn-inset-shine-thin),
 		0 4px 0 #0c0a09;

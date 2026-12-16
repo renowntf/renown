@@ -9,7 +9,7 @@
 	background:
 		radial-gradient(120% 60% at 50% 0%, rgba(255, 235, 200, 0.08), #0000 70%),
 		var(--rn-panel);
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
 }
 
@@ -47,7 +47,7 @@
 	background:
 		radial-gradient(55% 75% at 42% 62%, rgba(231, 181, 59, 0.2), #0000 72%),
 		var(--rn-panel-deep);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 }
 
 .bd-wrap__stage .bd-parcel {

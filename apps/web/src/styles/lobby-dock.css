@@ -41,7 +41,7 @@
 	cursor: pointer;
 	background: var(--rn-ink);
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 }
 
 .lb-sheet-drawer__close svg {

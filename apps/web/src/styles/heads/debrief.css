@@ -14,7 +14,7 @@
 /* The sack and the squad list sit in the debrief's dark well. */
 .db-heads__sack,
 .db-heads__squad {
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 	box-shadow: inset 0 4px 0 rgba(0, 0, 0, 0.5);
 }
 

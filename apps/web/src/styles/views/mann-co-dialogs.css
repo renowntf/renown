@@ -298,7 +298,7 @@
 	cursor: pointer;
 	background: var(--mc-quiet);
 	border: 0;
-	border-radius: 7px;
+	border-radius: var(--rn-r-control);
 	transition: background-color 90ms;
 }
 

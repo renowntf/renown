@@ -16,7 +16,7 @@
 		--bp-cell-w: 116px;
 		--bp-cell-h: 150px;
 
-		border-radius: 10px;
+		border-radius: var(--rn-r-surface);
 	}
 
 	/* No close button to clear at the top any more. */

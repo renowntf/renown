@@ -73,7 +73,7 @@
 	min-width: 124px;
 	padding: 11px 16px 10px;
 	background: rgba(42, 39, 37, 0.08);
-	border-radius: 10px;
+	border-radius: var(--rn-r-control);
 }
 
 .cm-panel__tally dt {
@@ -227,7 +227,7 @@
 	width: 100%;
 	padding: 14px 15px 13px;
 	background: #ebe0c2;
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 }
 
 .cm-step__card::before {
@@ -365,7 +365,7 @@
 	padding: 12px 14px 12px 12px;
 	color: var(--rn-ink);
 	background: linear-gradient(#fbf5e3, #f1e7cc);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		inset 0 -4px 0 rgba(42, 39, 37, 0.14),
 		var(--rn-drop-3-35);

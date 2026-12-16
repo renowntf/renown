@@ -154,7 +154,7 @@
 	background:
 		linear-gradient(#3d3834 0 0) 0 0 / 100% 104px no-repeat,
 		#2e2b2a;
-	border-radius: 7px;
+	border-radius: var(--rn-r-label);
 	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.4);
 }
 

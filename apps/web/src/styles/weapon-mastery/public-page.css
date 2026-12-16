@@ -39,7 +39,7 @@
 	background: var(--rn-fill-timber);
 	background-origin: border-box;
 	border: 3px solid transparent;
-	border-radius: 8px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
 }
 

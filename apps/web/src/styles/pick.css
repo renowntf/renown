@@ -260,7 +260,7 @@
 	position: relative;
 	width: clamp(84px, 14vh, 128px);
 	height: auto;
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.55));
 	transition: transform 200ms cubic-bezier(0.3, 1.6, 0.5, 1);
 }

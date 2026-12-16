@@ -16,7 +16,7 @@
 		var(--rn-grain),
 		radial-gradient(60% 120% at 0 0, rgba(231, 181, 59, 0.35), #0000 60%),
 		linear-gradient(#f3e9cf, #e0d5b8);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 

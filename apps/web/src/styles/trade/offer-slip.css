@@ -118,7 +118,7 @@
 	padding: 20px 12px 11px;
 	background: #2a2420;
 	border-left: 6px solid var(--rn-red);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-inset-shade);
 }
 
@@ -181,7 +181,7 @@
 	justify-content: flex-end;
 	padding: 12px 12px 12px 14px;
 	border: 2px solid var(--rn-gold-dark);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 }
 
 .tp-slip__sure p {
@@ -199,8 +199,7 @@
 	line-height: 1.45;
 	color: var(--rn-red-dark);
 	background: rgba(184, 56, 59, 0.13);
-	border-left: 5px solid var(--rn-red);
-	border-radius: 0 8px 8px 0;
+	border-radius: var(--rn-r-control);
 }
 
 .td .td-warn {

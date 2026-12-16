@@ -174,9 +174,8 @@
 	gap: 6px;
 	padding: 10px 12px;
 	margin-top: auto;
-	background: rgba(184, 56, 59, 0.08);
-	border-left: 4px solid var(--rn-red);
-	border-radius: 0 4px 4px 0;
+	background: rgba(184, 56, 59, 0.14);
+	border-radius: var(--rn-r-control);
 }
 
 .s0-card__versus b {

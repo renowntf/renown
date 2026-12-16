@@ -11,7 +11,7 @@
 	overflow: hidden;
 	color: var(--rn-cream);
 	background: var(--map-texture), var(--map-deep);
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 }
 
 /* The Mecha Update poster prints in its red. */

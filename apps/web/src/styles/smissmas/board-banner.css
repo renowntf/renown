@@ -9,7 +9,7 @@
 	overflow: hidden;
 	color: var(--rn-ink);
 	background: var(--rn-grain), linear-gradient(#f3e9cf, #e0d5b8);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 }
 

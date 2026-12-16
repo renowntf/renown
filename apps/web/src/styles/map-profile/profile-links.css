@@ -53,7 +53,7 @@ a.rc-head__map {
 @media (max-width: 760px) {
 	.mp {
 		margin: 0 -4px;
-		border-radius: 10px;
+		border-radius: var(--rn-r-surface);
 	}
 
 	.mp-hero {

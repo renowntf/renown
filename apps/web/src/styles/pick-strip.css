@@ -61,7 +61,7 @@
 }
 
 .pk-build li img {
-	border-radius: 7px;
+	border-radius: var(--rn-r-label);
 }
 
 .pk-build li b {
@@ -131,7 +131,7 @@
 
 .pk-merc__pick img {
 	flex: none;
-	border-radius: 5px;
+	border-radius: var(--rn-r-label);
 }
 
 .pk-merc__wait {

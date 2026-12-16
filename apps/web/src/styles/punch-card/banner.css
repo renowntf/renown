@@ -118,7 +118,7 @@
 		var(--rn-red-dark)
 	);
 	border: 0;
-	border-radius: 5px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel), var(--rn-drop-3-35);
 }
 
@@ -168,7 +168,7 @@
 	cursor: pointer;
 	background: var(--rn-fill-tan);
 	border: 0;
-	border-radius: 5px;
+	border-radius: var(--rn-r-control);
 	box-shadow:
 		var(--rn-bevel),
 		0 3px 0 rgba(0, 0, 0, 0.3);

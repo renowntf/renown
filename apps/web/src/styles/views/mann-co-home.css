@@ -55,7 +55,7 @@
 	cursor: pointer;
 	background: radial-gradient(circle at 50% 40%, #3b3533, #1c1817 72%);
 	border: 0;
-	border-radius: 14px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
 	transition: transform 110ms;
 }
@@ -165,7 +165,7 @@
 
 .mc-letter__page:last-child,
 .mc-letter__page:has(+ .mc-letter__go) {
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4);
 }
 
@@ -244,7 +244,7 @@
 	cursor: pointer;
 	background: #bab4ad;
 	border: 0;
-	border-radius: 8px;
+	border-radius: var(--rn-r-control);
 	transition:
 		background-color 90ms,
 		transform 90ms;

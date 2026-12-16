@@ -25,7 +25,7 @@
 	font-family: var(--rn-text);
 	color: var(--rn-ink);
 	background: var(--rn-fill-paper);
-	border-radius: 10px;
+	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
 	animation: ps-in 280ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
 }
