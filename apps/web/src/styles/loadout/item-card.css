@@ -2,7 +2,7 @@
 
 /* A tile's item card (loadout-item-card.tsx), after TF2's own: a near-black
    card under the tile, the name in the item's quality colour, TF2's lines
-   about it in the game's tan, and where it comes from at the foot. Only a
+   about it in the game's tan, and "TF2 stock" at the foot of stock. Only a
    pointer opens it, on hover or when the tile's Hold button has focus; a
    phone shows the lines the name does not already say under the name. */
 .ld-card {
