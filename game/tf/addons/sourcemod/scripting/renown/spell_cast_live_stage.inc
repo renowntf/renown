@@ -188,3 +188,48 @@ void JudgeRenownSpellCast(int c)
         RemoveEntity(skeleton);
     }
 }
+
+// What C holds and what its book says, for a cast that never left the book.
+void PrintRenownSpellCastBook(int c, const char[] label)
+{
+    int book = FindRenownSpellBook(c);
+    int active = GetEntPropEnt(c, Prop_Send, "m_hActiveWeapon");
+    char held[64];
+    if (active == -1 || !GetEntityClassname(active, held, sizeof(held)))
+    {
+        strcopy(held, sizeof(held), "nothing");
+    }
+    float now = GetGameTime();
+    float next = book == -1 ? 0.0 : GetEntPropFloat(book, Prop_Send, "m_flNextPrimaryAttack") - now;
+    float spell = book != -1 && HasEntProp(book, Prop_Send, "m_flTimeNextSpell") ? GetEntPropFloat(book, Prop_Send, "m_flTimeNextSpell") - now : 0.0;
+    int fired = book != -1 && HasEntProp(book, Prop_Send, "m_bFiredAttack") ? GetEntProp(book, Prop_Send, "m_bFiredAttack") : -1;
+    PrintToServer("%s spells live: %s: C holds %s (the book: %s), spell %d, charges %d, next attack %.1f s, next spell %.1f s, fired %d", RENOWN_TEST_TAG, label, held, active == book ? "yes" : "no",
+        book == -1 ? -1 : GetEntProp(book, Prop_Send, "m_iSelectedSpellIndex"), GetRenownSpellCastCharges(c), next, spell, fired);
+}
+
+// Who hurts C or B during the casts: the stand-ins never shoot.
+public void OnRenownSpellCastHurt(Event event, const char[] name, bool dontBroadcast)
+{
+    int victim = GetClientOfUserId(event.GetInt("userid"));
+    if (g_RenownSpellCastMerc == 0 || g_RenownSpellCastHurtLines >= 24 || victim < 1
+        || (victim != GetClientOfUserId(g_RenownSpellCastMerc) && victim != GetClientOfUserId(g_RenownSpellLiveB)))
+    {
+        return;
+    }
+    g_RenownSpellCastHurtLines++;
+    int attacker = GetClientOfUserId(event.GetInt("attacker"));
+    char who[MAX_NAME_LENGTH], what[64];
+    strcopy(who, sizeof(who), "the world");
+    if (attacker > 0)
+    {
+        GetClientName(attacker, who, sizeof(who));
+    }
+    int inflictor = attacker > 0 ? GetEntPropEnt(attacker, Prop_Send, "m_hActiveWeapon") : -1;
+    if (inflictor == -1 || !GetEntityClassname(inflictor, what, sizeof(what)))
+    {
+        strcopy(what, sizeof(what), "-");
+    }
+    PrintToServer("%s spells live: %s lost %d health to %s (holding %s, weapon id %d, custom %d)", RENOWN_TEST_TAG, victim == GetClientOfUserId(g_RenownSpellLiveB) ? "B" : "C",
+        event.GetInt("damageamount"), who, what, event.GetInt("weaponid"), event.GetInt("custom"));
+}
+

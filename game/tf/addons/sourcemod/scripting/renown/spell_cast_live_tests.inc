@@ -69,6 +69,7 @@ int g_RenownSpellCastWrongSkeletons;
 int g_RenownSpellCastWild;
 RenownMode g_RenownSpellCastMode;
 int g_RenownSpellCastBits;
+int g_RenownSpellCastHurtLines;
 
 void StartRenownSpellCasts()
 {
@@ -79,6 +80,8 @@ void StartRenownSpellCasts()
     g_Mode = Mode_Expedition;
     g_RenownModifierBits = 1 << view_as<int>(Modifier_SpellDrops);
     ClearRenownSpellDrops();
+    g_RenownSpellCastHurtLines = 0;
+    HookEvent("player_hurt", OnRenownSpellCastHurt);
     ServerCommand("tf_bot_add 1 soldier %s easy noquota \"%s\"", RenownMercTeam() == view_as<int>(TFTeam_Blue) ? "blue" : "red", RENOWN_SPELL_CAST_MERC);
     SetRenownSpellCastStep(SpellCastStep_Join);
     CreateTimer(0.1, Timer_RenownSpellCasts, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
@@ -278,6 +281,10 @@ public Action Timer_RenownSpellCasts(Handle timer)
             {
                 return Plugin_Continue;
             }
+            if (charges != 0)
+            {
+                PrintRenownSpellCastBook(c, g_RenownSpellLabels[g_RenownSpellCastSpell]);
+            }
             PressRenownSpellCast(false);
             NoteRenownSpellCast(g_RenownSpellLabels[g_RenownSpellCastSpell], "is cast with its one charge", charges == 0);
             SetRenownSpellCastStep(SpellCastStep_Watch);
@@ -331,6 +338,10 @@ Action StepRenownSpellCastBook(int c, int b, int robot, int charges, float spent
             if (charges > 0 && spent < RENOWN_SPELL_CAST_WAIT)
             {
                 return Plugin_Continue;
+            }
+            if (charges != 0)
+            {
+                PrintRenownSpellCastBook(c, "Wild Magic");
             }
             PressRenownSpellCast(false);
             NoteRenownSpellLive("Wild Magic: the random spell is cast", charges == 0);
@@ -403,6 +414,7 @@ Action StepRenownSpellCastBook(int c, int b, int robot, int charges, float spent
 Action EndRenownSpellCasts()
 {
     PressRenownSpellCast(false);
+    UnhookEvent("player_hurt", OnRenownSpellCastHurt);
     g_RenownSpellCastStep = SpellCastStep_Done;
     int c = FindRenownSpellCastMerc();
     if (c > 0)
