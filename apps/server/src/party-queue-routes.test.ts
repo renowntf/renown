@@ -74,17 +74,31 @@ describe("The party queue", () => {
 		).toMatchObject({ openSlots: 2, queued: 3 });
 	});
 
-	test("the queue stops when a merc joins, and goes on when one leaves", async () => {
+	test("nobody joins a queued party, and the queue goes on when one leaves", async () => {
 		database.seed("renown_server_heartbeats", [heartbeat({ players: 4 })]);
 		const code = await partyUp(second);
 		await post("/queue");
 		expect(database.documents("renown_queue_tickets")).toHaveLength(2);
 
+		// Only the leader stops the queue for everyone (#142): a merc with the
+		// link waits, and the party stays in line.
 		signIn(third);
-		await post("/join", { code });
+		const early = await post("/join", { code });
+		expect(early.response.status).toBe(409);
+		expect(early.error).toBe(
+			"This party is in the queue right now. You can join once the leader stops the search or the match is over."
+		);
+		expect(database.documents("renown_queue_tickets")).toHaveLength(2);
+		signIn(second);
+		expect((await status()).party?.members).toHaveLength(2);
+
+		signIn(leader);
+		await post("/queue/leave");
+		signIn(third);
+		expect((await post("/join", { code })).response.status).toBe(200);
 		expect(database.documents("renown_queue_tickets")).toHaveLength(0);
 
-		// Their match was found before the third merc came, so the second one
+		// Their match was found before the leader stopped, so the second merc
 		// readies up for this start too.
 		await readyUp(second, third);
 		await post("/queue");

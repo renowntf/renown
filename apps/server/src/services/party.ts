@@ -42,8 +42,9 @@ export {
  * writes it back, one change at a time (party-store.ts). That holds for one
  * API process, as for the queue.
  *
- * When someone joins a party, its queue is stopped: the slots the queue
- * held were for a smaller party, and the new member is not ready yet.
+ * Nobody joins a party while it is in the queue: only the leader stops it
+ * for everyone (#142). A join request the leader accepts stops it, as the
+ * slots the queue held were for a smaller party.
  */
 export class Parties extends Context.Service<
 	Parties,

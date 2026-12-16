@@ -143,16 +143,26 @@ export function makePartyJoins(kit: PartyKit) {
 
 	/**
 	 * Brings a player into a party. A player is in one party: they leave the
-	 * one they were in and their queue, and the party's queue stops, as its
-	 * slots were for the old team.
+	 * one they were in and their queue. Only the leader stops the party's
+	 * queue for everyone (#142): a merc who comes in by an invite, the link or
+	 * the friends list waits while the party is in the queue. A join request
+	 * the leader accepts (`byLeader`) stops it, as its slots were for the old
+	 * team.
 	 */
 	const admit = (
 		stored: StoredParty,
 		party: StoredParty,
 		player: PartyPlayer,
-		now: number
+		now: number,
+		byLeader = false
 	) =>
 		Effect.gen(function* () {
+			if (!byLeader && (yield* queue.queued(stored.memberIds)).size > 0) {
+				return yield* refused(
+					409,
+					"This party is in the queue right now. You can join once the leader stops the search or the match is over."
+				);
+			}
 			// No more than the team of what the party queues for, so nobody
 			// joins a party that then cannot play its mission.
 			const capacity = yield* kit.capacityOf(party.selection, now);
@@ -317,7 +327,7 @@ export function makePartyJoins(kit: PartyKit) {
 					return;
 				}
 				// The friend asked to come: they join as they asked.
-				yield* admit(party, party, { ...request, mayQueue: false }, now);
+				yield* admit(party, party, { ...request, mayQueue: false }, now, true);
 			})
 		);
 
