@@ -111,8 +111,8 @@ int FindRenownSpellCastMerc()
 }
 
 // The caster's own user command (escort_steer.inc's OnPlayerRunCmd): it
-// stands still, looks where the test aims and fires nothing. It casts the
-// way a player does, with the action key (PressRenownSpellCast).
+// stands still and looks where the test aims; while a cast is asked for it
+// takes out the book and fires it.
 bool DriveRenownSpellCaster(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
 {
     if (g_RenownSpellCastMerc == 0 || client != GetClientOfUserId(g_RenownSpellCastMerc))
@@ -127,7 +127,29 @@ bool DriveRenownSpellCaster(int client, int &buttons, int &impulse, float vel[3]
         vel[axis] = 0.0;
         angles[axis] = g_RenownSpellCastAngles[axis];
     }
+    int book = g_RenownSpellCastPress ? FindRenownSpellBook(client) : -1;
+    if (book != -1 && GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") != book)
+    {
+        weapon = book;
+    }
+    else if (book != -1)
+    {
+        buttons = IN_ATTACK;
+    }
     return true;
+}
+
+// The bot's own mind takes its rocket launcher out again every moment, so
+// the book never got to fire after the first cast. While a cast is asked
+// for, the book stays out until its charge is spent.
+public Action OnRenownSpellCastSwitch(int client, int weapon)
+{
+    int book = g_RenownSpellCastPress ? FindRenownSpellBook(client) : -1;
+    if (book == -1 || weapon == book || GetRenownSpellCastCharges(client) <= 0)
+    {
+        return Plugin_Continue;
+    }
+    return Plugin_Handled;
 }
 
 // The run's own robots stay out of the casts: only the stand-in robot is
@@ -207,6 +229,7 @@ public Action Timer_RenownSpellCasts(Handle timer)
             return EndRenownSpellCasts();
         }
         g_RenownSpellCastMerc = GetClientUserId(joined);
+        SDKHook(joined, SDKHook_WeaponSwitch, OnRenownSpellCastSwitch);
         PlaceRenownSpellCast(joined, g_RenownSpellCastSpotC);
         SetRenownSpellCastStep(SpellCastStep_Books);
         return Plugin_Continue;
