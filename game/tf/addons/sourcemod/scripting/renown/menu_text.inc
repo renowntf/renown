@@ -51,7 +51,7 @@ int GetRenownUtf8Bytes(int first)
     return 1;
 }
 
-int CountRenownCharacters(const char[] text)
+stock int CountRenownCharacters(const char[] text)
 {
     int count = 0;
     for (int index = 0; text[index] != '\0'; index++)
@@ -119,7 +119,15 @@ stock void FixRenownApiName(char[] name, int maxlen, const char[] steamId)
     {
         return;
     }
-    int client = steamId[0] != '\0' ? FindRenownTimerClientBySteamId(steamId) : 0;
+    int client = 0;
+#if defined _ripext_included_
+    if (steamId[0] != '\0')
+    {
+        client = FindRenownTimerClientBySteamId(steamId);
+    }
+#else
+    #pragma unused steamId
+#endif
     if (client < 1 || !GetClientName(client, name, maxlen) || name[0] == '\0')
     {
         strcopy(name, maxlen, "Merc");
