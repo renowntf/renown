@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 
 import { linkTarget } from "@/lib/own-links";
 
+import { PageArt } from "./page-art";
+
 const SITE = "https://renown.tf";
 
 /** A renown.tf asset path ("/assets/...") as a full address; anything else as given. */
@@ -97,11 +99,9 @@ export function PageHero({
 }) {
 	return (
 		<figure className="fg-hero not-prose">
-			{/* biome-ignore lint/performance/noImgElement: TF2 art served by renown.tf, sized in CSS */}
-			<img
+			<PageArt
 				alt={alt}
 				className="fg-hero-art"
-				decoding="async"
 				fetchPriority="high"
 				height={360}
 				src={artUrl(art)}
@@ -241,11 +241,8 @@ export function Infobox({
 	return (
 		<aside aria-label={`${name} at a glance`} className="fg-ibox not-prose">
 			<p className="fg-ibox-name">{name}</p>
-			{/* biome-ignore lint/performance/noImgElement: TF2 art served by renown.tf, sized in CSS */}
-			<img
-				alt=""
+			<PageArt
 				className="fg-ibox-art"
-				decoding="async"
 				height={200}
 				src={artUrl(art)}
 				width={240}

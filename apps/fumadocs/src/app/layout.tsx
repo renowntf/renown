@@ -8,6 +8,9 @@ import { SEASON_DRESS_SCRIPT } from "@/lib/season";
 import { appName, siteUrl } from "@/lib/shared";
 
 import "./global.css";
+// The picture zoom is part of every manual page. Asked for here, its few rules
+// join the site stylesheet instead of being preloaded apart and unused on home.
+import "fumadocs-ui/components/image-zoom2.css";
 
 export const metadata: Metadata = {
 	applicationName: appName,
@@ -51,16 +54,16 @@ export default function Layout({ children }: LayoutProps<"/">) {
 				<link
 					as="font"
 					crossOrigin=""
-					href="/fonts/tf2-build.ttf"
+					href="/fonts/tf2-build.woff2"
 					rel="preload"
-					type="font/ttf"
+					type="font/woff2"
 				/>
 				<link
 					as="font"
 					crossOrigin=""
-					href="/fonts/tf2-secondary.ttf"
+					href="/fonts/tf2-secondary.woff2"
 					rel="preload"
-					type="font/ttf"
+					type="font/woff2"
 				/>
 				{/* Page views go to our own Plausible (data.amajor.ai): no cookies, live site only. */}
 				{process.env.NODE_ENV === "production" && (

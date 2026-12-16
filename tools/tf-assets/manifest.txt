@@ -1,6 +1,8 @@
 d293e4d9e38040b9c97a32444ced3b6efca399329ec6a2d97dd061f0898fb97b  apps/fumadocs/public/art/season-0.jpg
 95a87a65da0b20911b7606dae8096b2b31134a4f7c712627c36a6da9b6973a31  apps/fumadocs/public/fonts/tf2-build.ttf
+f4c54fbdafe645aa22da4ddc712b2a387b023e027819b0df06296415a97fa76c  apps/fumadocs/public/fonts/tf2-build.woff2
 a541a60b559fb54a138c02e155d7da81beb3aa205f85e4b7ee5fefb16d53e89f  apps/fumadocs/public/fonts/tf2-secondary.ttf
+f3ddd006fa38babc31aeed2fde3831e469c55f44d431b7530b7dafc7f66bdb9c  apps/fumadocs/public/fonts/tf2-secondary.woff2
 5c3475c52839cd7a1de95b8e05d0891e1b287ed320d30f3bb652207b9c3e764e  apps/web/public/assets/art/badlands.webp
 c8f15092cab51a719b4ed5cd447277280ab5fcea024fc7e870dbf029c140c359  apps/web/public/assets/art/outpost-dusk.webp
 ef8df6600ea4a20fc2e4152adfb7ed24fcd1a166dc44d508298d1a78646e3a6a  apps/web/public/assets/maps/3d/cp_badlands-light.webp

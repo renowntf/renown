@@ -1,12 +1,12 @@
 @font-face {
 	font-family: "TF2 Build";
-	src: url("/fonts/tf2-build.ttf") format("truetype");
+	src: url("/fonts/tf2-build.woff2") format("woff2");
 	font-display: swap;
 }
 
 @font-face {
 	font-family: "TF2 Secondary";
-	src: url("/fonts/tf2-secondary.ttf") format("truetype");
+	src: url("/fonts/tf2-secondary.woff2") format("woff2");
 	font-display: swap;
 }
 
