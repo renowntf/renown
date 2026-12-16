@@ -162,8 +162,7 @@ public Action CommandRenownPlaylistInfo(int client, int args)
 // map change.
 void SetRenownPlaylistOverride(const char[] id)
 {
-    g_PlaylistAdminOverrideSet = true;
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), id);
+    HoldRenownPlaylistOverride(id);
     g_PlaylistSerial++;
     g_PlaylistRotationStage = Rotation_Idle;
     g_PlaylistBlindChanges = 0;
@@ -227,8 +226,7 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
     if (StrEqual(id, "default"))
     {
         // Hand control back to server.cfg / renown.cfg from the next map on.
-        g_PlaylistAdminOverrideSet = false;
-        g_PlaylistAdminOverride[0] = '\0';
+        DropRenownPlaylistOverride();
         LogAction(client, -1, "\"%L\" handed the Renown mode back to the server config", client);
         RenownReply(client, "Server config picks the mode from next map");
         return Plugin_Handled;

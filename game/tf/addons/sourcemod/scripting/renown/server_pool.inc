@@ -53,8 +53,7 @@ public void OnRenownPoolChanged(ConVar cvar, const char[] oldValue, const char[]
     {
         // Turned off while the queue or an admin had it on AOT: the config's
         // playlist from the next map on, as after sm_renown_mode default.
-        g_PlaylistAdminOverrideSet = false;
-        g_PlaylistAdminOverride[0] = '\0';
+        DropRenownPlaylistOverride();
         LogMessage("Renown: renown_pool is 0, so this server leaves Attack on Teufort at the next map");
     }
     ApplyRenownAotVotes(IsRenownAotServerType());
@@ -407,6 +406,23 @@ public void RenownTest_ServerPool()
     g_CvarPool.SetBool(false);
     AssertFalse("turned off on aot: the override is dropped", g_PlaylistAdminOverrideSet);
     AssertFalse("turned off on aot: no longer AOT", IsRenownAotServerType());
+    // A switch outlives a reload of the plugin (#146): it is kept in
+    // renown_playlist_held, which the next build reads back.
+    char heldBefore[32];
+    g_CvarPlaylistHeld.GetString(heldBefore, sizeof(heldBefore));
+    HoldRenownPlaylistOverride("invasion");
+    char held[32];
+    g_CvarPlaylistHeld.GetString(held, sizeof(held));
+    AssertStrEq("a switch is held in renown_playlist_held", held, "invasion");
+    g_PlaylistAdminOverrideSet = false;
+    g_PlaylistAdminOverride[0] = '\0';
+    RestoreRenownHeldPlaylist();
+    AssertTrue("after a reload the switch is back", g_PlaylistAdminOverrideSet && StrEqual(g_PlaylistAdminOverride, "invasion"));
+    DropRenownPlaylistOverride();
+    g_CvarPlaylistHeld.GetString(held, sizeof(held));
+    AssertTrue("sm_renown_mode default lets go of it", !g_PlaylistAdminOverrideSet && held[0] == '\0');
+    g_CvarPlaylistHeld.SetString(heldBefore);
+
     g_PlaylistAdminOverrideSet = overrideSet;
     strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), overrideId);
     g_CvarPool.SetBool(poolBefore);

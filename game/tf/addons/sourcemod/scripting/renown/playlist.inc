@@ -161,6 +161,7 @@ char g_PlaylistMissingMapLogged[PLATFORM_MAX_PATH];
 // restarts or "sm_renown_mode default" hands control back to the config.
 bool g_PlaylistAdminOverrideSet;
 char g_PlaylistAdminOverride[32];
+ConVar g_CvarPlaylistHeld;
 
 bool g_LowGravityApplied;
 float g_LowGravityOriginal;
@@ -179,6 +180,49 @@ void CreateRenownPlaylistConVars()
     g_CvarBlitzCashPercent = CreateConVar("renown_blitz_cash_percent", "1.0", "Share of the skipped waves' credits players start with when a playlist starts at a late wave (1.0 = every credit collected)", _, true, 0.0, true, 2.0);
     CreateRenownServerPoolConVars();
     CreateRenownServerBrowserConVars();
+    // The switch outlives a reload of this plugin (a new build loads at the
+    // next map change): TF2 keeps a cvar's value when its plugin reloads, so
+    // the switch comes back from it. Never in a config (FCVAR_DONTRECORD).
+    // Without it the queue's switch to Invasion was lost when a new build
+    // loaded during the map change, and the config's Gauntlet came back (#146).
+    g_CvarPlaylistHeld = CreateConVar("renown_playlist_held", "", "Set by Renown: the mode an admin or the queue switched this server to, kept until the server restarts. Do not set it in a config.", FCVAR_DONTRECORD);
+    RestoreRenownHeldPlaylist();
+}
+
+// After a reload: the switch the last build held, if any.
+void RestoreRenownHeldPlaylist()
+{
+    char held[32];
+    g_CvarPlaylistHeld.GetString(held, sizeof(held));
+    TrimString(held);
+    if (held[0] != '\0' && !g_PlaylistAdminOverrideSet)
+    {
+        g_PlaylistAdminOverrideSet = true;
+        strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), held);
+        LogMessage("Renown keeps the switch to %s over the plugin reload", held);
+    }
+}
+
+// An admin's or the queue's switch, held until the server restarts.
+void HoldRenownPlaylistOverride(const char[] id)
+{
+    g_PlaylistAdminOverrideSet = true;
+    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), id);
+    if (g_CvarPlaylistHeld != null)
+    {
+        g_CvarPlaylistHeld.SetString(id);
+    }
+}
+
+// Back to the config's playlist from the next map on.
+void DropRenownPlaylistOverride()
+{
+    g_PlaylistAdminOverrideSet = false;
+    g_PlaylistAdminOverride[0] = '\0';
+    if (g_CvarPlaylistHeld != null)
+    {
+        g_CvarPlaylistHeld.SetString("");
+    }
 }
 
 void InitRenownPlaylist()
