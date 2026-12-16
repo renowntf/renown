@@ -23,7 +23,8 @@ export const ARRIVED_LABEL = "In the server";
  * A party member's status, from real facts only. Before the queue, a party
  * of two or more shows who readied up (party-ready.ts) and who it waits for;
  * the leader only starts the queue, so nothing is said of them. In the queue
- * a member reads its stage, or that they left it. The green check (tone
+ * a member reads only that they left it, or that their slot is held once the
+ * match is ready. The green check (tone
  * `ready`) is only for a member whose game client joined the server of the
  * party's match (`arrivedAt`, kept by the API for the whole mission).
  */
@@ -45,11 +46,10 @@ function memberStatus(
 	if (queue?.stage === "ready") {
 		return { label: "Slot held", tone: "held" };
 	}
-	if (queue?.stage === "preparing") {
-		return { label: "Loading", tone: "loading" };
-	}
+	// Otherwise the plates say nothing in the queue: its one clock and stage
+	// already show on the sheet and the bar (#106).
 	if (queue || searching) {
-		return { label: "In queue", tone: "queued" };
+		return null;
 	}
 	if (together && !member.leader && member.ready !== undefined) {
 		return member.ready

@@ -99,16 +99,17 @@ describe("a solo player never gets the green check", () => {
 		test(`${name}: no status out of the queue`, () => {
 			expect(partyLineup(statusOf(members, null)).mercs[0]?.status).toBeNull();
 		});
-		test(`${name}: the queue's stage as words, never ready`, () => {
+		test(`${name}: no badge while the queue runs, slot held once ready`, () => {
 			const seen = STAGES.map((stage) => {
 				const [merc] = partyLineup(statusOf(members, queueAt(stage))).mercs;
 				expect(merc?.status?.tone).not.toBe("ready");
 				return merc?.status;
 			});
+			// The queue's clock says it already (#106).
 			expect(seen).toEqual([
-				{ label: "In queue", tone: "queued" },
-				{ label: "In queue", tone: "queued" },
-				{ label: "Loading", tone: "loading" },
+				null,
+				null,
+				null,
 				{ label: "Slot held", tone: "held" },
 			]);
 		});
@@ -179,7 +180,17 @@ describe("a party of two", () => {
 		// The page of the member who left: no queue of their own.
 		expect(
 			partyLineup(statusOf(members, null)).mercs.map((merc) => merc.status)
-		).toEqual([{ label: "In queue", tone: "queued" }, out]);
+		).toEqual([null, out]);
+	});
+
+	test("a ready member in the queue does not read Ready again", () => {
+		const members = [
+			member(1, { queued: true, ready: true }),
+			member(2, { queued: true, ready: true }),
+		];
+		for (const stage of ["searching", "starting", "preparing"] as const) {
+			expect(tones(statusOf(members, queueAt(stage)))).toEqual([null, null]);
+		}
 	});
 
 	test("nobody arrived, nobody has the check", () => {

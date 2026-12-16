@@ -52,14 +52,17 @@ export function queueStageLines(
 				held: null,
 				title: "Searching",
 			};
+		// The wait keeps counting while a server starts and while it loads the
+		// mission: every member reads the one clock of the party (#106).
 		case "starting": {
 			const title = "Starting a server";
+			const clock = searchClock(queue, now);
 			if (queue.etaSeconds === null) {
-				return { clock: null, detail: "", held: null, title };
+				return { clock, detail: "", held: null, title };
 			}
 			const left = queue.etaSeconds - secondsBetween(generatedAt, now);
 			return {
-				clock: null,
+				clock,
 				detail:
 					left > 1 ? `Up in about ${formatWait(left)}` : "Up any second now",
 				held: null,
@@ -68,7 +71,7 @@ export function queueStageLines(
 		}
 		case "preparing":
 			return {
-				clock: null,
+				clock: searchClock(queue, now),
 				detail: missionTitle ?? "",
 				held: null,
 				title: "Preparing your match",
@@ -128,12 +131,16 @@ export function queueTicketLine(
 			};
 		case "starting":
 			return {
-				clock: null,
+				clock: searchClock(queue, now),
 				spoken: "Starting a server",
 				words: "Starting a server",
 			};
 		case "preparing":
-			return { clock: null, spoken: "Preparing", words: "Preparing" };
+			return {
+				clock: searchClock(queue, now),
+				spoken: "Preparing",
+				words: "Preparing",
+			};
 		default: {
 			const held = heldClock(queue, now);
 			return held === null

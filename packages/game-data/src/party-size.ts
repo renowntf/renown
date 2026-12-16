@@ -142,14 +142,6 @@ export function unfitPickRefusal(pick: UnfitPick): string {
 	return `${pick.title}: ${pick.reason.charAt(0).toLowerCase()}${pick.reason.slice(1)}. Untick it or pick a bigger mission.`;
 }
 
-/** What the party's size follows, in a few words for the party line. */
-export function capacityNote(capacity: PartyCapacity): string | null {
-	if (capacity.scope === "any") {
-		return "the most any mission takes";
-	}
-	return capacity.scope === "picks" ? "the most your picks take" : null;
-}
-
 /** The API's answer to an invite or a join past the party's capacity. */
 export function partyFullRefusal(
 	capacity: PartyCapacity,

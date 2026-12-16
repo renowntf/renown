@@ -122,12 +122,17 @@ function partyView(
 		cancelLabel: leads ? "Stop queue" : "Leave queue",
 		go: BACK,
 	};
+	// The party's one queue clock, the same for every member, runs until the
+	// match is ready (#106).
+	const waited = {
+		clock: formatWait(secondsSince(queue.joinedAt, now)),
+		clockLabel: "in the queue",
+	};
 	switch (queue.stage) {
 		case "searching":
 			return {
 				...base,
-				clock: formatWait(secondsSince(queue.joinedAt, now)),
-				clockLabel: "in the queue",
+				...waited,
 				detail: join(place(queue.position)),
 				spoken: "Searching for a match",
 				title: "Searching",
@@ -140,8 +145,7 @@ function partyView(
 					: queue.etaSeconds - (at ? secondsSince(at, now) : 0);
 			return {
 				...base,
-				clock: null,
-				clockLabel: "",
+				...waited,
 				detail: upIn(left),
 				spoken: "A server is starting",
 				title: "Starting a server",
@@ -151,8 +155,7 @@ function partyView(
 		case "preparing":
 			return {
 				...base,
-				clock: null,
-				clockLabel: "",
+				...waited,
 				detail: join(mission, "your slots are held"),
 				spoken: mission ? `Joining ${mission}` : "Joining the match",
 				title: "Joining",

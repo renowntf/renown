@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	capacityNote,
 	partyCapacity,
 	partyFullRefusal,
 	unfitPickRefusal,
@@ -30,7 +29,6 @@ describe("partyCapacity", () => {
 	test("nothing picked: the biggest team of any mission on now, an Expedition's 32", () => {
 		const capacity = partyCapacity(states, { entryIds: [] });
 		expect(capacity).toEqual({ scope: "any", seats: 32, title: null });
-		expect(capacityNote(capacity)).toBe("the most any mission takes");
 		expect(partyFullRefusal(capacity, "That")).toBe(
 			"That party is full: no mission on now takes more than 32 mercs."
 		);
@@ -43,7 +41,6 @@ describe("partyCapacity", () => {
 			seats: 6,
 			title: small?.title ?? null,
 		});
-		expect(capacityNote(capacity)).toBeNull();
 		expect(partyFullRefusal(capacity, "The")).toBe(
 			`The party is full: ${small?.title} takes up to 6 mercs.`
 		);
@@ -55,7 +52,6 @@ describe("partyCapacity", () => {
 			entryIds: [small?.id ?? "", big?.id ?? ""],
 		});
 		expect(capacity).toEqual({ scope: "picks", seats: 10, title: null });
-		expect(capacityNote(capacity)).toBe("the most your picks take");
 	});
 
 	test("never past the admin's cap, and picks no longer on count as none", () => {

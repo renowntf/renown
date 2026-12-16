@@ -48,6 +48,16 @@ describe("queueStageLines and queueTicketLine share one clock", () => {
 		expect(ticket.clock).toBe(sheet.clock);
 	});
 
+	test("the wait keeps counting while a server starts and loads (#106)", () => {
+		const now = JOINED + 95_000;
+		for (const stage of ["starting", "preparing"] as const) {
+			const waiting = queue({ etaSeconds: 30, stage });
+			const sheet = queueStageLines(waiting, AT, now, "Mannworks");
+			expect(sheet.clock).toBe("1:35");
+			expect(queueTicketLine(waiting, now).clock).toBe(sheet.clock);
+		}
+	});
+
 	test("ready: TF2's words, and the held line is the ticket's words and clock", () => {
 		const ready = queue({ match, position: 0, stage: "ready" });
 		const sheet = queueStageLines(ready, AT, JOINED, "Mannworks");

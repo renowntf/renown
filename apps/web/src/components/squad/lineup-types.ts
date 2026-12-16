@@ -7,14 +7,9 @@ export const LINEUP_MAX = 6;
 export const LINEUP_SQUAD_MAX = 10;
 
 /** `ready` is the green check of a merc in the server, `waiting` the plain
- * word of one the party still waits for. */
-export type LineupTone =
-	| "ready"
-	| "away"
-	| "held"
-	| "queued"
-	| "loading"
-	| "waiting";
+ * word of one the party still waits for. The queue itself has no badge: its
+ * clock says it (#106). */
+export type LineupTone = "ready" | "away" | "held" | "waiting";
 
 export interface LineupStat {
 	label: string;

@@ -275,11 +275,6 @@
 	background: var(--rn-green-dark);
 }
 
-.sq-status.is-queued,
-.sq-status.is-loading {
-	background: var(--rn-blu-dark);
-}
-
 .sq-status.is-away {
 	color: var(--rn-ink);
 	background: var(--rn-tan-dark);

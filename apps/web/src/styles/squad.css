@@ -283,14 +283,6 @@
 	--sq-plate-side: #1f2f10;
 }
 
-.sq-spot.is-queued,
-.sq-spot.is-loading {
-	--sq-plate-hi: #6a9cc0;
-	--sq-plate-lo: #3f6886;
-	--sq-plate-lip: rgba(216, 232, 244, 0.86);
-	--sq-plate-side: #162836;
-}
-
 .sq-spot.is-away,
 .sq-spot.is-plain {
 	--sq-plate-hi: #9a9080;

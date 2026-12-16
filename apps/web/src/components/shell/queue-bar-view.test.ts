@@ -94,7 +94,9 @@ describe("queueBarView", () => {
 			})
 		);
 		expect(view).toMatchObject({
-			clock: null,
+			// The queue clock keeps running while the server starts (#106).
+			clock: "0:30",
+			clockLabel: "in the queue",
 			detail: "Up in about 1:00",
 			title: "Starting a server",
 		});
@@ -108,6 +110,7 @@ describe("queueBarView", () => {
 			})
 		);
 		expect(view).toMatchObject({
+			clock: "1:24",
 			detail: "Bloodfall, your slots are held",
 			spoken: "Joining Bloodfall",
 			title: "Joining",

@@ -56,28 +56,28 @@ describe("dockTicketTop", () => {
 		expect(later?.kind === "queue" && later.line.clock).toBe("1:02:05");
 	});
 
-	test("a starting server and a loading mission show the stage alone", () => {
+	test("a starting server and a loading mission keep the queue clock (#106)", () => {
 		const starting = dockTicketTop(
 			queue({ etaSeconds: 30, stage: "starting" }),
 			"Missions",
-			JOINED
+			JOINED + 84_000
 		);
 		const preparing = dockTicketTop(
 			queue({ stage: "preparing" }),
 			"Missions",
-			JOINED
+			JOINED + 95_000
 		);
 		expect(starting).toEqual({
 			kind: "queue",
 			line: {
-				clock: null,
+				clock: "1:24",
 				spoken: "Starting a server",
 				words: "Starting a server",
 			},
 		});
 		expect(preparing).toEqual({
 			kind: "queue",
-			line: { clock: null, spoken: "Preparing", words: "Preparing" },
+			line: { clock: "1:35", spoken: "Preparing", words: "Preparing" },
 		});
 	});
 

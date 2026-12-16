@@ -6,11 +6,7 @@
 // merc's name tag hangs over their head and moves with it (squad-lineup,
 // lineup-heads).
 
-import {
-	BIG_SQUAD_TEAM_SIZE,
-	capacityNote,
-	STOCK_TEAM_SIZE,
-} from "@renown/game-data";
+import { BIG_SQUAD_TEAM_SIZE, STOCK_TEAM_SIZE } from "@renown/game-data";
 
 import { partyRoom } from "../portal/party-room";
 import { SquadLineup } from "../squad/squad-lineup";
@@ -46,10 +42,9 @@ export function LobbySquad({
 	// stays only while none of them can invite (in the queue), so nothing is
 	// said twice.
 	const platesInvite = places.some((place) => place.onInvite);
-	// "1 of 10": the team of what the party queues for and, with no one
-	// mission picked, what that number is (party-size.ts of game-data). The
-	// Big Squad tag is for 7 to 10; an Expeditions drop-in of 32 is no squad.
-	const note = status.capacity ? capacityNote(status.capacity) : null;
+	// "1 of 10": the team of what the party queues for (party-size.ts of
+	// game-data), the number alone (#106). The Big Squad tag is for 7 to 10;
+	// an Expeditions drop-in of 32 is no squad.
 	return (
 		<section aria-label="Your party" className="lb-squad">
 			<div className="lb-squad__head">
@@ -58,13 +53,11 @@ export function LobbySquad({
 					<small>
 						{room.members.length} of {room.seats}
 						<span> mercs</span>
-						{note ? <span>, {note}</span> : null}
 						{room.hiddenInvites > 0
 							? ` · ${room.hiddenInvites} more invited`
 							: ""}
 					</small>
-					{room.seats > STOCK_TEAM_SIZE &&
-					room.seats <= BIG_SQUAD_TEAM_SIZE ? (
+					{room.seats > STOCK_TEAM_SIZE && room.seats <= BIG_SQUAD_TEAM_SIZE ? (
 						<span className="pt-bigtag">Big Squad</span>
 					) : null}
 				</p>
