@@ -190,13 +190,31 @@ bool SwitchRenownPlaylistForQueue(const char[] id)
     return true;
 }
 
+// sm_renown_mode, and sm_renown_playlist under its old name: the one admin
+// command for what a server runs. Every mode reloads into its own maps and
+// rules and holds until the server restarts. "default" hands the choice back
+// to the server config, "off" drops to a plain map with no rotation and no
+// queue (for test servers).
+#define RENOWN_MODE_USAGE "missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet or aot. Also: default (back to the server config), off (no rotation, no queue)"
+
+// The name an admin typed, as the playlist id: the singular forms work too.
+void NormalizeRenownModeArg(char[] id, int maxlen)
+{
+    TrimString(id);
+    LowercaseRenownString(id);
+    if (StrEqual(id, "mission")) strcopy(id, maxlen, "missions");
+    else if (StrEqual(id, "expedition")) strcopy(id, maxlen, "expeditions");
+    else if (StrEqual(id, "none")) strcopy(id, maxlen, "off");
+}
+
 public Action CommandRenownPlaylistSwitch(int client, int args)
 {
     if (args < 1)
     {
         char current[64];
         GetConVarString(g_CvarPlaylist, current, sizeof(current));
-        RenownConsole(client, "Usage: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|off|default>. Current: %s%s", current[0] != '\0' ? current : "off", g_PlaylistAdminOverrideSet ? " (set by an admin)" : "");
+        RenownConsole(client, "Usage: sm_renown_mode <mode>. Modes: %s", RENOWN_MODE_USAGE);
+        RenownConsole(client, "Current: %s%s", current[0] != '\0' ? current : "off", g_PlaylistAdminOverrideSet ? " (set by an admin)" : "");
         if (GetCmdReplySource() == SM_REPLY_TO_CHAT)
         {
             RenownReply(client, "Sent to your console");
@@ -205,15 +223,14 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
     }
     char id[32];
     GetCmdArg(1, id, sizeof(id));
-    TrimString(id);
-    LowercaseRenownString(id);
+    NormalizeRenownModeArg(id, sizeof(id));
     if (StrEqual(id, "default"))
     {
         // Hand control back to server.cfg / renown.cfg from the next map on.
         g_PlaylistAdminOverrideSet = false;
         g_PlaylistAdminOverride[0] = '\0';
-        LogAction(client, -1, "\"%L\" handed the Renown playlist back to the server config", client);
-        RenownReply(client, "Server config picks the playlist from next map");
+        LogAction(client, -1, "\"%L\" handed the Renown mode back to the server config", client);
+        RenownReply(client, "Server config picks the mode from next map");
         return Plugin_Handled;
     }
     if (StrEqual(id, RENOWN_AOT_TYPE))
@@ -221,24 +238,24 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
         CommandRenownPlaylistAot(client);
         return Plugin_Handled;
     }
-    bool off = StrEqual(id, "off") || StrEqual(id, "none");
+    bool off = StrEqual(id, "off");
     int playlist = off ? -1 : FindRenownPlaylist(id);
     if (!off && playlist == -1)
     {
-        RenownReply(client, "{error}Unknown playlist:{reset} %s", id);
-        RenownConsole(client, "Playlists: missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, aot, off or default");
+        RenownReply(client, "{error}Unknown mode:{reset} %s", id);
+        RenownConsole(client, "Modes: %s", RENOWN_MODE_USAGE);
         return Plugin_Handled;
     }
     SetRenownPlaylistOverride(off ? "" : g_RenownPlaylistIds[playlist]);
-    LogAction(client, -1, "\"%L\" set the Renown playlist to %s", client, off ? "off" : g_RenownPlaylistIds[playlist]);
+    LogAction(client, -1, "\"%L\" set the Renown mode to %s", client, off ? "off" : g_RenownPlaylistIds[playlist]);
     if (off)
     {
-        RenownReply(client, "Playlist off, reloading %s", g_CurrentMap);
+        RenownReply(client, "Mode off, reloading %s", g_CurrentMap);
         BeginRenownPlaylistRotation(Rotation_AdminOff, false);
     }
     else
     {
-        RenownReply(client, "Playlist set to {value}%s{reset}, reloading", g_RenownPlaylistLabels[playlist]);
+        RenownReply(client, "Mode set to {value}%s{reset}, reloading", g_RenownPlaylistLabels[playlist]);
         BeginRenownPlaylistRotation(Rotation_Admin, true);
     }
     return Plugin_Handled;

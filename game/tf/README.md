@@ -301,19 +301,19 @@ Commands:
   one-line descriptions, credit XP rate, time left in the window and the next
   map. Players also see this a few seconds after they first spawn on a map,
   and one summary line at every wave start. It is also in `!renown` > Playlist.
-- `sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|off>` (change-map
-  admin flag): switches the playlist, asks the schedule and reloads within 5
-  seconds. It reloads the current map if that map is in the new window, and
-  goes to the window's first map if not. The choice survives map changes, even
+- `sm_renown_mode <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot>`
+  (change-map admin flag): the one admin command for what the server runs.
+  Every mode works the same way: it sets the server's playlist, asks the
+  schedule and reloads within 5 seconds. It reloads the current map if that
+  map is in the new window, and goes to the window's first map if not.
+  `mission` and `expedition` work too. The choice survives map changes, even
   though server.cfg runs again, until the server restarts.
-  `sm_renown_playlist default` hands control back to the config files.
   `aot` switches to Attack on Teufort and changes to the next map of
   `renown_aot_maps` within 5 seconds.
-- `sm_renown_mode <mission|expedition|aot|blitz|elite|raid|escort|invasion|gauntlet>`
-  (generic admin flag): one command for every mode. `mission`, `expedition`
-  and `aot` switch on the current map (between waves on an MvM map this
-  starts a new run). Any other mode is a playlist with its own maps, so it
-  does what `sm_renown_playlist` does and needs the change-map flag too.
+  `sm_renown_mode default` hands control back to the config files.
+  `sm_renown_mode off` drops to a plain map: no rotation and no queue, for
+  test servers. With no mode it prints the list and the current one.
+  `sm_renown_playlist` is the same command under its old name.
 
 One pool: every server can run every type, so launch every server alike, with
 `-unrestricted_maxplayers +maxplayers 64` and every map and popfile. The API

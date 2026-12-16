@@ -156,9 +156,9 @@ bool g_PlaylistBlindWarned;
 bool g_PlaylistFailureLogged;
 char g_PlaylistBadIdLogged[64];
 char g_PlaylistMissingMapLogged[PLATFORM_MAX_PATH];
-// sm_renown_playlist outlives the server.cfg that runs on every map change:
+// sm_renown_mode outlives the server.cfg that runs on every map change:
 // the admin's choice is put back after configs execute until the server
-// restarts or "sm_renown_playlist default" hands control back to the config.
+// restarts or "sm_renown_mode default" hands control back to the config.
 bool g_PlaylistAdminOverrideSet;
 char g_PlaylistAdminOverride[32];
 
@@ -189,7 +189,8 @@ void InitRenownPlaylist()
 void RegisterRenownPlaylistCommands()
 {
     RegConsoleCmd("sm_playlist", CommandRenownPlaylistInfo, "Show this server's playlist, modifiers, window and next map");
-    RegAdminCmd("sm_renown_playlist", CommandRenownPlaylistSwitch, ADMFLAG_CHANGEMAP, "Switch the server playlist and reload: sm_renown_playlist <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|off>");
+    // The old name of sm_renown_mode (ui.inc), kept for scripts and RCON.
+    RegAdminCmd("sm_renown_playlist", CommandRenownPlaylistSwitch, ADMFLAG_CHANGEMAP, "Same as sm_renown_mode");
 }
 
 void RenownPlaylistMapStart()

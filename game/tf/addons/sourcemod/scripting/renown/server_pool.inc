@@ -10,7 +10,7 @@
 //   - A playlist server asks on its playlist route (playlist_rotation.inc).
 //   - An AOT server asks GET /api/renown/playlists/aot/server on the same
 //     15 second tick while nobody is on it, with its server id and sync token.
-//   - Into AOT: renown_playlist "aot" until restart (like sm_renown_playlist),
+//   - Into AOT: renown_playlist "aot" until restart (like sm_renown_mode aot),
 //     then the next map of renown_aot_maps. On AOT an MvM map moves on to an
 //     AOT map, the next map is the next AOT map, and the change-level votes
 //     are on. Out of AOT they go back to what they were.
@@ -52,7 +52,7 @@ public void OnRenownPoolChanged(ConVar cvar, const char[] oldValue, const char[]
     if (!IsRenownPoolOn() && IsRenownAotPlaylistSet() && g_PlaylistAdminOverrideSet)
     {
         // Turned off while the queue or an admin had it on AOT: the config's
-        // playlist from the next map on, as after sm_renown_playlist default.
+        // playlist from the next map on, as after sm_renown_mode default.
         g_PlaylistAdminOverrideSet = false;
         g_PlaylistAdminOverride[0] = '\0';
         LogMessage("Renown: renown_pool is 0, so this server leaves Attack on Teufort at the next map");
@@ -206,7 +206,7 @@ void CommandRenownPlaylistAot(int client)
         return;
     }
     LogAction(client, -1, "\"%L\" set the Renown playlist to aot", client);
-    RenownReply(client, "Playlist set to {value}Attack on Teufort{reset}, changing map");
+    RenownReply(client, "Mode set to {value}Attack on Teufort{reset}, changing map");
 }
 
 // After the configs: AOT's maps and votes, or the votes put back.
@@ -332,6 +332,21 @@ public void RenownTest_ServerPool()
     AssertTrue("an unsafe map name is skipped", StrEqual(map, "pl_upward"));
     AssertTrue("aot is a switch the plugin takes", StrEqual(RENOWN_AOT_TYPE, "aot"));
     AssertEq("aot is no playlist", FindRenownPlaylist(RENOWN_AOT_TYPE), -1);
+
+    // sm_renown_mode takes the mode names admins type (playlist_notices.inc).
+    char typed[32] = " Mission ";
+    NormalizeRenownModeArg(typed, sizeof(typed));
+    AssertTrue("sm_renown_mode mission is Missions", StrEqual(typed, "missions") && FindRenownPlaylist(typed) != -1);
+    strcopy(typed, sizeof(typed), "EXPEDITION");
+    NormalizeRenownModeArg(typed, sizeof(typed));
+    AssertTrue("sm_renown_mode expedition is Expeditions", StrEqual(typed, "expeditions") && FindRenownPlaylist(typed) != -1);
+    strcopy(typed, sizeof(typed), "none");
+    NormalizeRenownModeArg(typed, sizeof(typed));
+    AssertTrue("sm_renown_mode none is off", StrEqual(typed, "off"));
+    strcopy(typed, sizeof(typed), "Raid");
+    NormalizeRenownModeArg(typed, sizeof(typed));
+    AssertTrue("sm_renown_mode raid is the Raid playlist", StrEqual(typed, "raid") && FindRenownPlaylist(typed) != -1);
+    AssertTrue("one admin command under both names", CommandExists("sm_renown_mode") && CommandExists("sm_renown_playlist"));
 
     // A switch by the queue or an admin sets the override (and renown_playlist,
     // left alone here so the test server keeps its own).

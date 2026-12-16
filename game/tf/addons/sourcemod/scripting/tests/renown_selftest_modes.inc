@@ -204,7 +204,7 @@ public void OnConfigsExecuted()
     // Renown read the config's mode in its own OnConfigsExecuted, which runs
     // before this one; only its command switches it now.
     Info("the server config set renown_mode %s; back to %s and the run starts over", current, g_EntryMode);
-    ServerCommand("sm_renown_mode %s", g_EntryMode);
+    ServerCommand("sm_renown_test_mode %s", g_EntryMode);
     ServerCommand("sm_renown_start");
 }
 
