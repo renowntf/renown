@@ -85,7 +85,7 @@ void ApplyMvMPlayerLimits()
     }
     if (g_CvarMvmDefenders != null)
     {
-        SetConVarInt(g_CvarMvmDefenders, players);
+        SetConVarInt(g_CvarMvmDefenders, GetRenownDefendersTeamSize(players, maxConnected));
     }
     if (g_CvarMvmMaxConnectedPlayers != null)
     {

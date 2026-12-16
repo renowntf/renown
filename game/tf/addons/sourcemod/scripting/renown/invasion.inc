@@ -128,6 +128,7 @@ void RenownInvasionMapStart()
 void StartRenownInvasion()
 {
     ApplyRenownInvasionSettings();
+    ApplyMvMPlayerLimits();
     ResetRenownInvasionWaves();
     ResetRenownInvasionCreditsAll();
     ResetRenownAugmentsAll();
@@ -147,6 +148,7 @@ void StartRenownInvasion()
 void StopRenownInvasion()
 {
     RestoreRenownInvasionSettings();
+    ApplyMvMPlayerLimits();
     UnhookRenownInvasionCaptureZones();
     RemoveRenownInvasionStation();
     RestoreRenownInvasionSigns();

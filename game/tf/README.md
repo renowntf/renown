@@ -402,5 +402,7 @@ pool switches the server to another type, and once a minute; a change of
 `cfg/sourcemod/renown.cfg` requests a stock team of six human defenders with
 `tf_mvm_defenders_team_size` and the official `tf_mvm_max_connected_players`
 cvar when present. A playlist window with Big Squad raises the team to ten.
+Invasion adds its 5 Defender Bots to the defenders limit (11 for six players),
+since Steam counts bots as players and would list the server as full.
 Launch the server with enough `+maxplayers` capacity; Renown
 does not overwrite an existing server installation during deployment.

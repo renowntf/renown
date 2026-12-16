@@ -3,8 +3,8 @@
 #endif
 #define _RENOWN_INVASION_TEAMS_INCLUDED
 
-// Invasion teams: every human plays a robot on BLU, RED is Defender Bots
-// in every seat but one, and the wave starts when the robots are ready.
+// Invasion teams: every human plays a robot on BLU, RED is 5 Defender Bots,
+// and the wave starts when the robots are ready.
 //
 // Be With Robots makes a human a robot with its own sm_joinblue, and keeps
 // the class they picked through sm_bwree_berobot (own loadout of a class).
@@ -18,8 +18,7 @@
 // queue started the server readies the robots once every merc it sent is in
 // (auto_ready.inc).
 
-// tf_mvm_defenders_team_size in invasion_config.inc.
-#define RENOWN_INVASION_RED_SEATS 6
+#define RENOWN_INVASION_DEFENDERS 5
 #define RENOWN_INVASION_FILL_COOLDOWN 15.0
 
 bool g_RenownInvasionReady[MAXPLAYERS + 1];
@@ -105,20 +104,33 @@ void KeepRenownInvasionClass(int client)
     RenownTrace("invasion_keep_class", "client=%d class=%d", client, desired);
 }
 
-// Defender Bots RED should have: every seat but one while a player is in the
-// server, none in an empty server. Everyone joins through a seat on RED, so a
-// full RED would keep them out.
+// tf_mvm_defenders_team_size in Invasion: the bots and everyone who may connect.
+// Everyone joins through a seat on RED. It is also the maximum TF2 gives Steam,
+// and Defender Bots count as players there, so with 6 seats Steam called
+// the server full for the second player (#149).
+int RenownInvasionRedSize(int maxConnected)
+{
+    return RENOWN_INVASION_DEFENDERS + (maxConnected > 0 ? maxConnected : 0);
+}
+
+// RED's size for a squad of this many (ApplyMvMPlayerLimits).
+int GetRenownDefendersTeamSize(int squad, int maxConnected)
+{
+    return g_RenownInvasion ? RenownInvasionRedSize(maxConnected) : squad;
+}
+
+// Defender Bots RED should have: none in an empty server.
 int RenownInvasionDefendersWanted(int humans)
 {
-    return humans > 0 ? RENOWN_INVASION_RED_SEATS - 1 : 0;
+    return humans > 0 ? RENOWN_INVASION_DEFENDERS : 0;
 }
 
 // Defender Bots to take out now: those above the wanted number, and one for a
 // player who waits to join while every seat on RED is taken.
-int RenownInvasionDefendersExtra(int humans, int bots, int red, bool waiting)
+int RenownInvasionDefendersExtra(int humans, int bots, bool redFull, bool waiting)
 {
     int extra = bots - RenownInvasionDefendersWanted(humans);
-    if (extra < 1 && waiting && bots > 0 && red >= RENOWN_INVASION_RED_SEATS)
+    if (extra < 1 && waiting && bots > 0 && redFull)
     {
         return 1;
     }
@@ -132,7 +144,12 @@ bool RenownInvasionCanAddDefenders(bool running, int bots)
     return !running || bots == 0;
 }
 
-// RED is Defender Bots only, one seat left open (#96).
+bool IsRenownInvasionRedFull()
+{
+    return GetTeamClientCount(view_as<int>(TFTeam_Red)) >= GetRenownSquadFillSize();
+}
+
+// RED is Defender Bots only (#96).
 void FillRenownInvasionDefenders()
 {
     int red = view_as<int>(TFTeam_Red);
@@ -156,7 +173,7 @@ void FillRenownInvasionDefenders()
             waiting = waiting || (IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Unassigned));
         }
     }
-    int extra = RenownInvasionDefendersExtra(humans, bots, GetTeamClientCount(red), waiting);
+    int extra = RenownInvasionDefendersExtra(humans, bots, IsRenownInvasionRedFull(), waiting);
     if (extra > 0)
     {
         int kicked = KickRenownFillBots(red, extra, humans > 0 ? "A player takes this seat" : "No player left on the server");
@@ -183,7 +200,7 @@ public Action Listener_RenownInvasionJoin(int client, const char[] command, int 
 {
     int red = view_as<int>(TFTeam_Red);
     if (!g_RenownInvasion || client < 1 || !IsClientInGame(client) || IsFakeClient(client) || GetClientTeam(client) == red
-        || GetClientTeam(client) == view_as<int>(TFTeam_Blue) || GetTeamClientCount(red) < RENOWN_INVASION_RED_SEATS)
+        || GetClientTeam(client) == view_as<int>(TFTeam_Blue) || !IsRenownInvasionRedFull())
     {
         return Plugin_Continue;
     }

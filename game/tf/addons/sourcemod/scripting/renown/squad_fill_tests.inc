@@ -37,16 +37,30 @@ public void RenownTest_SquadFill()
 public void RenownTest_InvasionFill()
 {
     AssertEq("Invasion: an empty server has no bot", RenownInvasionDefendersWanted(0), 0);
-    AssertEq("Invasion: one player gets 5 bots, one seat stays open", RenownInvasionDefendersWanted(1), 5);
+    AssertEq("Invasion: one player gets 5 bots", RenownInvasionDefendersWanted(1), 5);
     AssertEq("Invasion: a full squad of robots still meets 5 bots", RenownInvasionDefendersWanted(6), 5);
 
-    AssertEq("Invasion: the last player gone takes every bot out", RenownInvasionDefendersExtra(0, 5, 5, false), 5);
-    AssertEq("Invasion: 5 bots stay", RenownInvasionDefendersExtra(1, 5, 5, false), 0);
-    AssertEq("Invasion: a 6th bot steps out", RenownInvasionDefendersExtra(1, 6, 6, false), 1);
-    AssertEq("Invasion: a player passing through RED bumps no bot", RenownInvasionDefendersExtra(1, 5, 6, false), 0);
-    AssertEq("Invasion: a waiting player with a seat open bumps no bot", RenownInvasionDefendersExtra(2, 5, 5, true), 0);
-    AssertEq("Invasion: a waiting player with RED full bumps one bot", RenownInvasionDefendersExtra(2, 5, 6, true), 1);
-    AssertEq("Invasion: no bot, nothing to kick", RenownInvasionDefendersExtra(7, 0, 6, true), 0);
+    AssertEq("Invasion: RED has room for 5 bots and all 6 players", RenownInvasionRedSize(6), 11);
+    if (g_CvarMvmDefenders != null && IsRenownMvmRuntime() && g_Mode != Mode_Expedition)
+    {
+        bool savedInvasion = g_RenownInvasion;
+        g_RenownInvasion = true;
+        ApplyMvMPlayerLimits();
+        AssertEq("Invasion: Steam lists a seat for every player besides the bots", g_CvarMvmDefenders.IntValue, RenownInvasionRedSize(g_CvarMvmMaxConnectedPlayers.IntValue));
+        g_RenownInvasion = false;
+        ApplyMvMPlayerLimits();
+        AssertTrue("Invasion: RED is the squad's size again after it", g_CvarMvmDefenders.IntValue <= 10);
+        g_RenownInvasion = savedInvasion;
+        ApplyMvMPlayerLimits();
+    }
+
+    AssertEq("Invasion: the last player gone takes every bot out", RenownInvasionDefendersExtra(0, 5, false, false), 5);
+    AssertEq("Invasion: 5 bots stay", RenownInvasionDefendersExtra(1, 5, false, false), 0);
+    AssertEq("Invasion: a 6th bot steps out", RenownInvasionDefendersExtra(1, 6, true, false), 1);
+    AssertEq("Invasion: a player passing through RED bumps no bot", RenownInvasionDefendersExtra(1, 5, true, false), 0);
+    AssertEq("Invasion: a waiting player with a seat open bumps no bot", RenownInvasionDefendersExtra(2, 5, false, true), 0);
+    AssertEq("Invasion: a waiting player with RED full bumps one bot", RenownInvasionDefendersExtra(2, 5, true, true), 1);
+    AssertEq("Invasion: no bot, nothing to kick", RenownInvasionDefendersExtra(7, 0, true, true), 0);
 
     AssertTrue("Invasion: bots come in between rounds", RenownInvasionCanAddDefenders(false, 3));
     AssertFalse("Invasion: no bot joins others in a running round", RenownInvasionCanAddDefenders(true, 3));

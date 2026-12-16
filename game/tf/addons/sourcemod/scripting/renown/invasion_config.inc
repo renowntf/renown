@@ -8,7 +8,7 @@
 // (sm_redbots_manager_*) stay unmodified; these are their own settings,
 // set while Invasion is on and put back when it stops.
 
-#define RENOWN_INVASION_SETTING_COUNT 15
+#define RENOWN_INVASION_SETTING_COUNT 14
 
 char g_RenownInvasionSettings[RENOWN_INVASION_SETTING_COUNT][2][48] =
 {
@@ -34,8 +34,6 @@ char g_RenownInvasionSettings[RENOWN_INVASION_SETTING_COUNT][2][48] =
     { "sm_redbots_manager_defender_team_size", "6" },
     { "sm_redbots_manager_min_players", "-1" },
     { "sm_redbots_manager_bot_request_credits", "0" },
-    // The stock 6 defenders: TF2 keeps RED at this size.
-    { "tf_mvm_defenders_team_size", "6" },
 };
 
 // The values the server had before Invasion set them, by convar name.
