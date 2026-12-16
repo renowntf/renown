@@ -30,7 +30,7 @@
 		display: grid;
 		grid-template-columns: repeat(var(--rn-secbar-columns, 5), minmax(0, 1fr));
 		padding: 0 2px env(safe-area-inset-bottom, 0px);
-		background: var(--rn-stripes), #1b1715;
+		background: #1b1715;
 		box-shadow:
 			0 -2px 0 rgba(12, 10, 9, 0.6),
 			0 -10px 24px rgba(0, 0, 0, 0.45);

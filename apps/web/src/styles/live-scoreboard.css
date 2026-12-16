@@ -60,7 +60,7 @@
 	justify-content: space-between;
 	padding: 14px 18px 12px;
 	color: #fff6e4;
-	background: var(--rn-stripes), var(--rn-fill-red);
+	background: var(--rn-fill-red);
 	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
 }
 

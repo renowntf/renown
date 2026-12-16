@@ -7,7 +7,7 @@
 	display: grid;
 	gap: 10px;
 	padding: 12px;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);
@@ -118,7 +118,7 @@
 	gap: 10px;
 	justify-items: start;
 	padding: 12px;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);
@@ -151,7 +151,7 @@
 	display: grid;
 	gap: 12px;
 	padding: 12px;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);

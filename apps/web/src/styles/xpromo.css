@@ -53,7 +53,7 @@
 .rn-panel.xp-card.is-loud,
 .rn-panel.xp-banner {
 	--cut-fill:
-		linear-gradient(90deg, var(--rn-gold) 0 8px, #0000 0), var(--rn-stripes),
+		linear-gradient(90deg, var(--rn-gold) 0 8px, #0000 0),
 		var(--rn-panel);
 }
 

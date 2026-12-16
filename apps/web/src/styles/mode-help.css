@@ -164,8 +164,7 @@
 	align-items: center;
 	padding: 12px 14px 12px 12px;
 	color: #fff6e4;
-	background:
-		var(--rn-stripes), linear-gradient(var(--mh-accent), var(--mh-accent-dark));
+	background: linear-gradient(var(--mh-accent), var(--mh-accent-dark));
 	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
 }
 

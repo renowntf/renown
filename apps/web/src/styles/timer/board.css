@@ -70,7 +70,7 @@
 }
 
 .rc-top[data-kind="you"] {
-	--cut-fill: var(--rn-stripes), var(--rn-panel);
+	--cut-fill: var(--rn-panel);
 	color: var(--rn-cream);
 }
 

@@ -7,7 +7,6 @@
 	color: var(--rn-cream);
 	background:
 		linear-gradient(var(--rn-orange), var(--rn-orange)) top / 100% 2px no-repeat,
-		var(--rn-stripes),
 		linear-gradient(#3b322b, #2b2520 55%, #211c18);
 }
 

@@ -9,7 +9,7 @@
 	grid-template-rows: auto minmax(0, 1fr);
 	min-height: 0;
 	max-height: 100%;
-	background: var(--rn-stripes), rgba(30, 26, 23, 0.93);
+	background: rgba(30, 26, 23, 0.93);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);
@@ -383,7 +383,7 @@
 
 .lb-today[data-mode="drawer"] {
 	color: var(--rn-cream);
-	background: var(--rn-stripes), #1e1a17;
+	background: #1e1a17;
 }
 
 .lb-today .lb-orders__head {

@@ -67,7 +67,7 @@
 
 .mv-group {
 	padding: 12px 14px 14px;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);

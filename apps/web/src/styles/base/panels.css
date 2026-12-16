@@ -10,7 +10,7 @@
 
 .rn-panel {
 	padding: 22px 24px;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	background-origin: border-box;
 	border: 2px solid transparent;
 	border-radius: var(--rn-r-surface);

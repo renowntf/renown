@@ -70,7 +70,7 @@
 		padding: 12px;
 		container: sv-board / size;
 		overflow: hidden auto;
-		background: var(--rn-stripes), var(--rn-panel);
+		background: var(--rn-panel);
 		border-radius: var(--rn-r-surface);
 		box-shadow: var(--rn-panel-lift);
 	}

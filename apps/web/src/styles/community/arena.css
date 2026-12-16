@@ -6,7 +6,7 @@
 	gap: 24px;
 	align-items: stretch;
 	padding: 20px;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
 }

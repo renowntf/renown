@@ -41,7 +41,7 @@
 
 /* Over the plain look every dropdown starts from (base/drawer.css). */
 .lb-taunts[data-mode="menu"] {
-	background: var(--rn-stripes), rgba(27, 23, 21, 0.94);
+	background: rgba(27, 23, 21, 0.94);
 }
 
 /* The slot keys are for a keyboard, as everywhere in the frame
@@ -167,7 +167,7 @@
 	grid-template-columns: minmax(0, 1fr);
 	width: calc(var(--lb-left) + var(--lb-pad) - 8px);
 	overflow: hidden;
-	background: var(--rn-stripes), rgba(30, 26, 23, 0.96);
+	background: rgba(30, 26, 23, 0.96);
 	border-radius: 12px;
 	box-shadow: var(--rn-panel-lift);
 	animation: lb-shop-in 200ms cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
@@ -475,7 +475,7 @@
 }
 
 .lb-shop[data-mode="drawer"] {
-	background: var(--rn-stripes), #1e1a17;
+	background: #1e1a17;
 }
 
 .lb-shop[data-mode="drawer"] .lb-shop__head {

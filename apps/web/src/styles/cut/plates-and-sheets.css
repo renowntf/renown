@@ -2,12 +2,12 @@
 
 .rn-panel {
 	--scoop: 11px;
-	--cut-fill: var(--rn-stripes), var(--rn-panel);
+	--cut-fill: var(--rn-panel);
 }
 
 .pl-event {
 	--cut-fill:
-		linear-gradient(90deg, var(--rn-gold) 0 8px, #0000 0), var(--rn-stripes),
+		linear-gradient(90deg, var(--rn-gold) 0 8px, #0000 0),
 		var(--rn-panel);
 	padding-left: 26px;
 }

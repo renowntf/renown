@@ -23,7 +23,7 @@
 			rgba(232, 133, 61, 0.2),
 			rgba(232, 133, 61, 0) 70%
 		),
-		var(--rn-grain), var(--rn-stripes),
+		var(--rn-grain),
 		linear-gradient(180deg, #2a221d, var(--rn-wall-deep) 70%);
 }
 
@@ -252,7 +252,6 @@
 	background:
 		radial-gradient(closest-side, var(--q-tint), rgba(0, 0, 0, 0) 100%) 50% 58%
 		/ 78% 120% no-repeat,
-		var(--rn-stripes),
 		linear-gradient(var(--q-tint), rgba(0, 0, 0, 0) 85%),
 		#1b1715;
 }

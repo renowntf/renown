@@ -108,7 +108,7 @@
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 0;
 		padding: 0 2px env(safe-area-inset-bottom, 0px);
-		background: var(--rn-stripes), #1b1715;
+		background: #1b1715;
 		/* Like the top bar: no tape on its edge, a soft shadow above it. */
 		box-shadow:
 			0 -2px 0 rgba(12, 10, 9, 0.6),
