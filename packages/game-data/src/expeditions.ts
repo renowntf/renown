@@ -4,11 +4,12 @@
 // list the Expeditions card shows.
 //
 // Map pool: every stock MvM map, plus the normal TF2 maps that run through
-// AOT once they pass the AOT self-test suite. A new map (the giant merged map
-// of the giant-map prototype, for one) joins the pool by a line in
-// EXPEDITION_AOT_MAPS and nothing else.
+// AOT once they pass their test run (aot-map-pool.ts, issue #164). A map
+// joins the pool by its line there and nothing else.
 
-/** Where a normal map stands with the AOT self-test suite. */
+import { AOT_MAP_POOL, isAotPoolMap } from "./aot-map-pool";
+
+/** Where a normal map stands with its AOT test run. */
 export type ExpeditionSuite = "pass" | "pending";
 
 export interface ExpeditionAotMap {
@@ -16,24 +17,16 @@ export interface ExpeditionAotMap {
 	suite: ExpeditionSuite;
 }
 
-/**
- * Normal maps for Expeditions through AOT. Only those that pass the suite
- * are in the pool (AOT runs of 30 Nov 2026: Badlands 7 of 7 waves; Foundry,
- * Viaduct, Upward and 2Fort wait on queued fixes).
- */
-export const EXPEDITION_AOT_MAPS: readonly ExpeditionAotMap[] = [
-	{ mapId: "cp_badlands", suite: "pass" },
-	{ mapId: "cp_foundry", suite: "pending" },
-	{ mapId: "koth_viaduct", suite: "pending" },
-	{ mapId: "pl_upward", suite: "pending" },
-	{ mapId: "ctf_2fort", suite: "pending" },
-];
+/** Every normal map, and whether it may host Expeditions through AOT. */
+export const EXPEDITION_AOT_MAPS: readonly ExpeditionAotMap[] =
+	AOT_MAP_POOL.map((map) => ({
+		mapId: map.mapId,
+		suite: map.status === "pass" ? "pass" : "pending",
+	}));
 
-/** True when a normal map passed the AOT suite and may host Expeditions. */
+/** True when a normal map passed its AOT test run and may host Expeditions. */
 export function isExpeditionAotMap(mapId: string): boolean {
-	return EXPEDITION_AOT_MAPS.some(
-		(entry) => entry.mapId === mapId && entry.suite === "pass"
-	);
+	return isAotPoolMap(mapId);
 }
 
 /**
@@ -69,8 +62,8 @@ export interface ExpeditionServerSource {
 	maxPlayers: number;
 	mode: string;
 	pingUrl?: string | null;
-	playlistId?: string;
 	players: number;
+	playlistId?: string;
 }
 
 /** One line of the Expeditions card. */

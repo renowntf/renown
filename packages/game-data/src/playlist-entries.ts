@@ -2,6 +2,7 @@
 // pool. Used by playlist-window.ts, not part of the public API.
 
 import type { RenownAdminConfig } from "./admin-config";
+import { AOT_POOL_ROUTES } from "./aot-routes";
 import { isExpeditionAotMap } from "./expeditions";
 import { dayIndex } from "./lib/rotation-calendar";
 import { findMapById } from "./maps";
@@ -57,12 +58,21 @@ export function playlistEntry(
 
 /**
  * The Expedition map pool (expeditions.ts): stock MvM maps, and normal maps
- * that pass the AOT suite; every candidate when none is in it.
+ * that pass their AOT test run, with the pool's own route on a map that has
+ * no route in the rotation (aot-routes.ts AOT_POOL_ROUTES). A rotation of
+ * stock missions only (Admin's rotation pool "stock") gets no AOT maps.
+ * Every candidate when none is in it.
  */
 export function expeditionPool(
 	candidates: readonly RotationCandidate[]
 ): readonly RotationCandidate[] {
-	const pool = candidates.filter((candidate) =>
+	const withPool = candidates.some((candidate) => candidate.kind === "aot")
+		? [
+				...candidates,
+				...AOT_POOL_ROUTES.map((route) => ({ kind: "aot" as const, route })),
+			]
+		: candidates;
+	const pool = withPool.filter((candidate) =>
 		candidate.kind === "aot"
 			? isExpeditionAotMap(candidate.route.mapId)
 			: MVM_MISSIONS.some((mission) => mission.id === candidate.mission.id)

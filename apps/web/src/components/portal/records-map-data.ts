@@ -4,8 +4,9 @@
 // mission, in its three shelves. No React, no API.
 
 import {
-	AOT_ROUTES,
+	AOT_BLOCKED_MAPS,
 	bountiesOfMission,
+	EVERY_AOT_ROUTE,
 	MAPS,
 	MVM_MISSIONS,
 	MVM_ROBOTS,
@@ -37,7 +38,7 @@ export function missionsOf(mapId: string): ProfileMission[] {
 		}));
 	// A stock TF2 map played as Mann vs. Machine runs Attack on Teufort's
 	// missions.
-	for (const route of AOT_ROUTES) {
+	for (const route of EVERY_AOT_ROUTE) {
 		if (route.mapId === mapId) {
 			missions.push({
 				difficulty: route.difficulty,
@@ -187,4 +188,22 @@ export function wallShelves(): WallShelf[] {
 		},
 	];
 	return shelves.filter((shelf) => shelf.maps.length > 0);
+}
+
+export interface BlockedMapGroup {
+	maps: { id: string; label: string }[];
+	reason: string;
+}
+
+/** The normal maps AOT cannot run for Renown yet, grouped by the reason
+ * (game-data aot-map-pool.ts), the biggest group first. */
+export function blockedMapGroups(): BlockedMapGroup[] {
+	const groups = new Map<string, BlockedMapGroup>();
+	for (const map of AOT_BLOCKED_MAPS) {
+		const reason = map.reason ?? "";
+		const group = groups.get(reason) ?? { maps: [], reason };
+		group.maps.push({ id: map.mapId, label: map.label });
+		groups.set(reason, group);
+	}
+	return [...groups.values()].sort((a, b) => b.maps.length - a.maps.length);
 }

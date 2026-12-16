@@ -146,7 +146,7 @@ The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replace
 
 ### Map pool
 
-Every stock MvM map, and the normal maps that pass the AOT suite (game-data `expeditions.ts`, `EXPEDITION_AOT_MAPS` - Badlands today). A new map joins by a line there.
+Every stock MvM map, and the normal maps that pass their AOT test run (game-data `aot-map-pool.ts`, issue #164: `<map>@expedition#1` in the self-test, with the live servers' nav meshes). Each map there has a status: `pass`, or the reason it is out, which the map wall shows. A pool map without a route of its own runs AOT's shared `adv_machine_massacre` (`AOT_POOL_ROUTES`; not `int_big_apple_barricade`, whose gate bots stay in their spawn on maps without gates) with one daily Expedition contract. A map changes status by its line there.
 
 - Steady money (`exp_cash.inc`, #145): while an Expedition run is live on an MvM map and a wave runs, every merc on the defending team, Defender Bots too, gets `renown_expedition_cash_regen` ($25) every `renown_expedition_cash_regen_every` seconds (10), so $150 a minute on top of kill pay. x10 Cash pays ten times. It is set straight on the merc, never past TF2's 30000, so it is no credit pickup and gives no XP.
 - Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.

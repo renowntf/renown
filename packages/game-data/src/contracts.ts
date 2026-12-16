@@ -3,7 +3,12 @@
 // (contract-stat-events.ts). The season board and weapon mastery are in
 // season-contracts.ts.
 
-import { AOT_ROUTES, type AotRouteDefinition } from "./aot-routes";
+import { AOT_POOL_MAPS } from "./aot-map-pool";
+import {
+	AOT_POOL_ROUTES,
+	AOT_ROUTES,
+	type AotRouteDefinition,
+} from "./aot-routes";
 import {
 	contractEventFields,
 	requiredStatKeyEvent,
@@ -53,6 +58,17 @@ export const AOT_ROUTE_CONTRACTS: readonly ContractDefinition[] =
 		createAotRouteContract(route, "daily", "rift", route.label),
 		createAotRouteContract(route, "weekly", "rift", `${route.label} · Weekly`),
 	]);
+
+/** The pool's routes run as Expeditions only: one daily contract each. */
+export const AOT_POOL_ROUTE_CONTRACTS: readonly ContractDefinition[] =
+	AOT_POOL_ROUTES.map((route) =>
+		createAotRouteContract(
+			route,
+			"daily",
+			"expedition",
+			`${AOT_POOL_MAPS.find((map) => map.mapId === route.mapId)?.label ?? route.mapId} · Expedition`
+		)
+	);
 
 /** A daily Expedition contract on one stock map, counted by its stat. */
 function dailyMapContract(
@@ -195,6 +211,7 @@ export const CONTRACTS: readonly ContractDefinition[] = [
 		title: "Courier escort",
 	}),
 	...AOT_ROUTE_CONTRACTS,
+	...AOT_POOL_ROUTE_CONTRACTS,
 	...MVM_MISSION_CONTRACTS,
 	...MVM_MAP_CONTRACTS,
 ] as const satisfies readonly ContractDefinition[];

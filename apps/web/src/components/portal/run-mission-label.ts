@@ -1,5 +1,9 @@
 import type { RunSession } from "@renown/game-data";
-import { AOT_ROUTES, MVM_MISSIONS, WORKSHOP_MISSIONS } from "@renown/game-data";
+import {
+	EVERY_AOT_ROUTE,
+	MVM_MISSIONS,
+	WORKSHOP_MISSIONS,
+} from "@renown/game-data";
 
 import { playerFacing } from "../playlist-data";
 import { timerMissionId } from "../records-routes";
@@ -26,7 +30,7 @@ export function knownMissionName(mission: string): string | null {
 	if (mvm) {
 		return mvm.name;
 	}
-	const route = AOT_ROUTES.find(
+	const route = EVERY_AOT_ROUTE.find(
 		(entry) => entry.popfile === mission || timerMissionId(entry.popfile) === id
 	);
 	return route?.label ?? null;

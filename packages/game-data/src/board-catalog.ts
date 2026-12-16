@@ -3,7 +3,7 @@
 // on the wall of maps, while it has a mission to play: Valve's, the Steam
 // Workshop's, or an Attack on Teufort route on a stock map.
 
-import { AOT_ROUTES } from "./aot-routes";
+import { EVERY_AOT_ROUTE } from "./aot-routes";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { WORKSHOP_MISSIONS } from "./workshop";
 
@@ -12,6 +12,6 @@ export function mapHasProfile(mapId: string): boolean {
 	return (
 		MVM_MISSIONS.some((mission) => mission.mapId === mapId) ||
 		WORKSHOP_MISSIONS.some((mission) => mission.mapId === mapId) ||
-		AOT_ROUTES.some((route) => route.mapId === mapId)
+		EVERY_AOT_ROUTE.some((route) => route.mapId === mapId)
 	);
 }

@@ -1,6 +1,8 @@
 // The maps Renown runs, and the lookups by map and by run mission.
 
-import { AOT_ROUTES } from "./aot-routes";
+import { aotGameType } from "./aot-map-labels";
+import { AOT_POOL_MAPS } from "./aot-map-pool";
+import { EVERY_AOT_ROUTE } from "./aot-routes";
 import type { GameModeId } from "./modes";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { STOCK_MVM_MAP_LABELS } from "./stock-map-labels";
@@ -15,7 +17,7 @@ export interface MapDefinition {
 	threat: string;
 }
 
-export const MAPS = [
+const NAMED_MAPS = [
 	{
 		id: "mvm_rottenburg",
 		label: STOCK_MVM_MAP_LABELS.mvm_rottenburg,
@@ -114,6 +116,22 @@ export const MAPS = [
 	},
 ] as const satisfies readonly MapDefinition[];
 
+/** The normal maps of the AOT map pool (aot-map-pool.ts) not named above:
+ * Expedition maps, shown on the map wall's Attack on Teufort shelf. */
+const POOL_MAPS: readonly MapDefinition[] = AOT_POOL_MAPS.filter(
+	(map) => !NAMED_MAPS.some((named) => named.id === map.mapId)
+).map((map) => ({
+	id: map.mapId,
+	label: map.label,
+	modes: ["expedition"],
+	origin: aotGameType(map.mapId),
+	source: "standard",
+	threat: "A normal TF2 map, invaded through AOT",
+}));
+
+/** Every map Renown runs: Valve's MvM maps, then the normal (AOT) ones. */
+export const MAPS: readonly MapDefinition[] = [...NAMED_MAPS, ...POOL_MAPS];
+
 export function findMapById(mapId: string): MapDefinition | undefined {
 	const map = MAPS.find((entry) => entry.id === mapId);
 	if (map) {
@@ -136,7 +154,7 @@ const RUN_MISSION_WAVES: ReadonlyMap<string, number> = new Map(
 	[
 		...MVM_MISSIONS,
 		...WORKSHOP_MISSIONS,
-		...AOT_ROUTES.map((route) => ({
+		...EVERY_AOT_ROUTE.map((route) => ({
 			popfile: route.popfile,
 			waves: route.waves,
 		})),

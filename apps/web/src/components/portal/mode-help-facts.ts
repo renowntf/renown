@@ -2,7 +2,11 @@
 // apart from its markup so tests read them without the browser parts.
 
 import type { PlaylistDefinition, PlaylistId } from "@renown/game-data";
-import { STOCK_TEAM_SIZE } from "@renown/game-data";
+import {
+	AOT_POOL_MAPS,
+	MVM_MISSIONS,
+	STOCK_TEAM_SIZE,
+} from "@renown/game-data";
 
 import { docsUrl } from "@/lib/site";
 import type { FactGlyphName } from "../fact-glyph";
@@ -30,7 +34,22 @@ export interface ModeHelpFact {
 	value: string;
 }
 
-/** The short facts strip: team, length, rotation and the XP it pays. */
+/** The playlists that pick from the Expedition map pool (game-data
+ * expeditions.ts): every stock MvM map and the normal maps AOT runs. */
+const POOL_PLAYLISTS: ReadonlySet<PlaylistId> = new Set([
+	"expeditions",
+	"gauntlet",
+]);
+
+/** How many maps the Expedition pool holds, as the card says it. */
+export function poolMapsFact(): string {
+	const stock = new Set(MVM_MISSIONS.map((mission) => mission.mapId)).size;
+	const normal = AOT_POOL_MAPS.length;
+	return `${stock} MvM maps and ${normal} normal map${normal === 1 ? "" : "s"} (AOT)`;
+}
+
+/** The short facts strip: team, length, rotation, the maps it picks from
+ * when that is the Expedition pool, and the XP it pays. */
 export function modeHelpFacts(
 	playlist: PlaylistDefinition,
 	modifiers: readonly string[]
@@ -46,6 +65,9 @@ export function modeHelpFacts(
 		},
 		{ glyph: "length", label: "Length", value: playlist.durationLabel },
 		{ glyph: "rotation", label: "Rotation", value: playlist.cadenceLabel },
+		...(POOL_PLAYLISTS.has(playlist.id)
+			? [{ glyph: "rotation" as const, label: "Maps", value: poolMapsFact() }]
+			: []),
 		{
 			glyph: "pays",
 			label: "Pays",

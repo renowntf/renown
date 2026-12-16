@@ -275,3 +275,22 @@
 		scale: none;
 	}
 }
+
+/* The normal maps not in the pool yet, each group under its reason. */
+.mw-blocked {
+	display: grid;
+	gap: 14px;
+	margin: 0;
+}
+
+.mw-blocked dt {
+	font-family: var(--rn-label);
+}
+
+.mw-blocked dd {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	margin: 6px 0 0;
+	opacity: 0.75;
+}

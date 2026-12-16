@@ -11,7 +11,11 @@
 
 import { CLASS_MASTERY_CONTRACTS } from "./class-mastery-contracts";
 import type { AdminContractDefinition } from "./contract-types";
-import { AOT_ROUTE_CONTRACTS, CONTRACTS } from "./contracts";
+import {
+	AOT_POOL_ROUTE_CONTRACTS,
+	AOT_ROUTE_CONTRACTS,
+	CONTRACTS,
+} from "./contracts";
 import {
 	MVM_MAP_CONTRACTS,
 	MVM_MISSION_CONTRACTS,
@@ -32,6 +36,7 @@ export const CONTRACT_SEED_PATH =
 
 const MVM_SEED_ROWS: readonly AdminContractDefinition[] = [
 	...AOT_ROUTE_CONTRACTS,
+	...AOT_POOL_ROUTE_CONTRACTS,
 	...MVM_MISSION_CONTRACTS,
 	...MVM_MAP_CONTRACTS,
 	// Masteries count on every server, with or without the API's list.

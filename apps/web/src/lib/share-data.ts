@@ -9,7 +9,7 @@ import type {
 	TimerRunDetail,
 } from "@renown/game-data";
 import {
-	AOT_ROUTES,
+	EVERY_AOT_ROUTE,
 	findMapById,
 	formatRunTime,
 	MVM_MISSIONS,
@@ -97,7 +97,7 @@ export function missionByTimerId(missionId: string): MissionFacts | null {
 			waves: mission.waves,
 		};
 	}
-	const route = AOT_ROUTES.find(
+	const route = EVERY_AOT_ROUTE.find(
 		(entry) => timerMissionId(entry.popfile) === missionId
 	);
 	return route
@@ -118,7 +118,7 @@ export function missionsOnMap(mapId: string): number {
 	return (
 		[...MVM_MISSIONS, ...WORKSHOP_MISSIONS].filter(
 			(entry) => entry.mapId === mapId
-		).length + AOT_ROUTES.filter((entry) => entry.mapId === mapId).length
+		).length + EVERY_AOT_ROUTE.filter((entry) => entry.mapId === mapId).length
 	);
 }
 

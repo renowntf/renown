@@ -15,7 +15,11 @@ import { mapFont } from "../map-fonts";
 import { mapTheme } from "../map-themes";
 import { DIFFICULTY_LABELS, mapHeroImage } from "../playlist-data";
 import { recordsHref } from "../timer-view";
-import { type WallMap, wallShelves } from "./records-map-data";
+import {
+	blockedMapGroups,
+	type WallMap,
+	wallShelves,
+} from "./records-map-data";
 import { RecordsLink } from "./records-parts";
 import { formatNumber, Rule } from "./shared";
 
@@ -80,6 +84,43 @@ function MapPrint({ map, records }: { map: WallMap; records: number }) {
 	);
 }
 
+/** The normal maps not in the pool yet, each under its reason, so none is
+ * left off the wall without a word. */
+function BlockedMaps() {
+	const groups = blockedMapGroups();
+	const count = groups.reduce((sum, group) => sum + group.maps.length, 0);
+	if (count === 0) {
+		return null;
+	}
+	return (
+		<section
+			aria-label="Not in the pool yet"
+			className="mw-shelf"
+			id="not-in-pool"
+		>
+			<Rule
+				note={`${plural(count, "map")} · Attack on Teufort cannot run them yet`}
+			>
+				Not in the pool yet
+			</Rule>
+			<dl className="mw-blocked">
+				{groups.map((group) => (
+					<div key={group.reason}>
+						<dt>{group.reason}</dt>
+						<dd>
+							{group.maps.map((map) => (
+								<span key={map.id} title={map.id}>
+									{map.label}
+								</span>
+							))}
+						</dd>
+					</div>
+				))}
+			</dl>
+		</section>
+	);
+}
+
 export function MapsWall({
 	summaries,
 }: {
@@ -109,6 +150,7 @@ export function MapsWall({
 					</ul>
 				</section>
 			))}
+			<BlockedMaps />
 		</div>
 	);
 }

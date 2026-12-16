@@ -1,5 +1,5 @@
 import {
-	AOT_ROUTES,
+	EVERY_AOT_ROUTE,
 	type LiveMatch,
 	type LiveMatchPlayer,
 	MVM_MISSIONS,
@@ -80,7 +80,7 @@ const MISSIONS = new Map(
 
 /** The AOT routes, by their id and by their popfile's name. */
 const AOT_BY_KEY = new Map(
-	AOT_ROUTES.flatMap((route) => [
+	EVERY_AOT_ROUTE.flatMap((route) => [
 		[route.id, route] as const,
 		[route.popfile, route] as const,
 	])
@@ -274,9 +274,9 @@ export function liveMatchFor(
 		startedAt: stored.startedAt,
 		updatedAt: stored.syncedAt.toISOString(),
 		wave: Math.max(1, stored.wave),
+		waveStars: stored.waveStars,
 		waveStartsAt:
 			(stored.phase === "setup" ? stored.waveStartsAt : null) ?? null,
-		waveStars: stored.waveStars,
 		waves: stored.waves ?? null,
 		xpEarned: you?.xpEarned ?? 0,
 	};

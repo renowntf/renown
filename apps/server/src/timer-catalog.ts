@@ -1,5 +1,5 @@
 import {
-	AOT_ROUTES,
+	EVERY_AOT_ROUTE,
 	MVM_MISSIONS,
 	type RenownAdminConfig,
 	WORKSHOP_MISSIONS,
@@ -19,7 +19,7 @@ function runMissionId(popfile: string): string {
 
 const CATALOG: ReadonlyMap<string, CatalogMission> = new Map(
 	[
-		...AOT_ROUTES.map((route) => ({
+		...EVERY_AOT_ROUTE.map((route) => ({
 			mapId: route.mapId,
 			popfile: route.popfile,
 			title: route.label,

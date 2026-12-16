@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	AOT_BLOCKED_MAPS,
+	AOT_POOL_MAPS,
 	DEFAULT_TUNABLES,
 	EXPEDITION_AOT_MAPS,
 	EXPEDITION_LIMITS,
@@ -26,15 +28,19 @@ const NOW = new Date("2026-12-01T10:00:00.000Z");
 const STOCK_MAPS = new Set(MVM_MISSIONS.map((mission) => mission.mapId));
 
 describe("the Expedition map pool", () => {
-	test("an AOT map is in the pool only once it passes the suite", () => {
+	test("an AOT map is in the pool only once it passes its test run", () => {
 		expect(isExpeditionAotMap("cp_badlands")).toBe(true);
 		expect(isExpeditionAotMap("cp_foundry")).toBe(false);
 		expect(isExpeditionAotMap("pl_unknown")).toBe(false);
+		const blocked = AOT_BLOCKED_MAPS[0];
+		if (blocked) {
+			expect(isExpeditionAotMap(blocked.mapId)).toBe(false);
+		}
 		expect(
 			EXPEDITION_AOT_MAPS.filter((entry) => entry.suite === "pass").map(
 				(entry) => entry.mapId
 			)
-		).toEqual(["cp_badlands"]);
+		).toEqual(AOT_POOL_MAPS.map((map) => map.mapId));
 	});
 
 	test("every day's Expedition maps are stock MvM maps or passing AOT maps", () => {

@@ -1,6 +1,6 @@
 import {
-	AOT_ROUTES,
 	boardPathOpen,
+	EVERY_AOT_ROUTE,
 	MAPS,
 	MVM_MISSIONS,
 	PLAY_PATH,
@@ -112,7 +112,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
 	const boards = [
 		...MVM_MISSIONS.map((mission) => mission.popfile),
-		...AOT_ROUTES.map((route) => route.popfile),
+		...EVERY_AOT_ROUTE.map((route) => route.popfile),
 	].map((popfile) =>
 		page(
 			`/records/${encodeURIComponent(timerMissionId(popfile))}`,
