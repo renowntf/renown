@@ -33,6 +33,7 @@ import type { LineupAction, LineupMerc, LineupOpenSlot } from "./lineup-types";
 
 import "../../styles/squad-plates.css";
 import "../../styles/squad-plate-actions.css";
+import "../../styles/squad-ready-plate.css";
 
 /** A plate that stands a little to the side of its column. */
 function nudgeStyle(nudge: number): CSSProperties | undefined {
@@ -142,6 +143,10 @@ export function MercPlate({
 				merc.you ? "is-you" : "",
 				merc.mvp ? "is-mvp" : "",
 				merc.status?.tone === "away" ? "is-away" : "",
+				// Readied up or in the server: the plate stands raised, in green.
+				merc.status?.tone === "ready" || merc.status?.tone === "readied"
+					? "is-ready"
+					: "",
 				trigger ? "has-menu" : "",
 			]
 				.filter(Boolean)

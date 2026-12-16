@@ -1,0 +1,58 @@
+/* The green ready plate (#44): a merc who readied up before the queue, or
+ * who is in the server, stands on a raised green name plate instead of the
+ * tan one (squad-plates.css). The home lobby's head tags go green the same
+ * way in squad-heads.css; the big check by the head is squad-ready.css. */
+
+/* "Ready" before the queue: a word you can read across the room, in the
+ * game's heading type on a dark green chip set into the green plate. */
+.sq-status.is-readied {
+	padding: 3px 10px 1px;
+	font-family: var(--rn-display);
+	font-size: 15px;
+	line-height: 1;
+	color: #f2f7df;
+	background: var(--rn-green-dark);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.22),
+		0 2px 0 #2c4115;
+}
+
+/* Readied up, or in the server: the plate stands raised off the floor in
+ * green, the colour of the spot under the merc's feet (squad.css). Its
+ * thicker side and the gap to its shadow say it is up; tan says not yet. */
+.sq-plate.is-ready {
+	background: linear-gradient(180deg, #a9c95c 0%, var(--rn-green) 100%);
+	box-shadow:
+		var(--rn-bevel),
+		0 6px 0 #3e5a1b,
+		0 8px 0 rgba(0, 0, 0, 0.35);
+	translate: 0 -4px;
+}
+
+.sq-plate.is-ready.is-you {
+	box-shadow:
+		inset 0 -3px 0 var(--rn-red),
+		var(--rn-bevel),
+		0 6px 0 #3e5a1b,
+		0 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+.sq-plate.is-ready::after {
+	bottom: -17px;
+}
+
+.sq-plate.is-ready.has-menu:hover,
+.sq-plate.is-ready.has-menu:has(.sq-plate__hit[aria-expanded="true"]) {
+	translate: 0 -7px;
+}
+
+.sq-plate.is-ready .sq-plate__class,
+.sq-plate.is-ready .sq-stats dt {
+	color: #22300f;
+}
+
+/* The wide lineup has smaller plates, so a smaller word. */
+.sq[data-size="wide"] .sq-status.is-readied {
+	padding: 2px 7px 1px;
+	font-size: 13px;
+}

@@ -161,7 +161,7 @@ describe("a party of two", () => {
 		);
 		expect(partyLineup(status).mercs.map((merc) => merc.status)).toEqual([
 			null,
-			{ label: "Ready", tone: "held" },
+			{ label: "Ready", tone: "readied" },
 			{ label: "Not ready", tone: "waiting" },
 		]);
 	});

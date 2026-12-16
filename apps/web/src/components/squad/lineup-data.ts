@@ -53,7 +53,7 @@ function memberStatus(
 	}
 	if (together && !member.leader && member.ready !== undefined) {
 		return member.ready
-			? { label: "Ready", tone: "held" }
+			? { label: "Ready", tone: "readied" }
 			: { label: "Not ready", tone: "waiting" };
 	}
 	return null;

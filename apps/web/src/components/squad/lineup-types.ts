@@ -6,10 +6,12 @@ export const LINEUP_MAX = 6;
 /** The end screen stands the whole squad, up to the larger modes' ten. */
 export const LINEUP_SQUAD_MAX = 10;
 
-/** `ready` is the green check of a merc in the server, `waiting` the plain
- * word of one the party still waits for. The queue itself has no badge: its
+/** `ready` is the green check of a merc in the server, `readied` a member
+ * who readied up before the queue, `waiting` the plain word of one the party
+ * still waits for. Both `ready` and `readied` raise the merc's plate in green
+ * (squad-plates.css, squad-heads.css). The queue itself has no badge: its
  * clock says it (#106). */
-export type LineupTone = "ready" | "away" | "held" | "waiting";
+export type LineupTone = "ready" | "readied" | "away" | "held" | "waiting";
 
 export interface LineupStat {
 	label: string;

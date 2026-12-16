@@ -418,9 +418,33 @@
 	pointer-events: none;
 }
 
-/* A ready merc's tag stands on green, like the spot under their feet. */
-.sq-tag.is-ready {
-	--sq-tail: #8db33f;
+/* Readied up, or in the server (the check on its corner): the tag stands
+ * raised in green, like the spot under the merc's feet. It sits a little
+ * higher on a thicker green side, and its tail grows to still reach the
+ * head. */
+.sq-tag:is(.is-ready, .is-readied) {
+	--sq-tail: var(--rn-green);
+	background: linear-gradient(180deg, #a9c95c 0%, var(--rn-green) 100%);
+	box-shadow:
+		0 4px 0 #3e5a1b,
+		0 7px 0 rgba(0, 0, 0, 0.4);
+	translate: calc(-50% + var(--sq-slide, 0px)) -3px;
+}
+
+.sq-tag:is(.is-ready, .is-readied)::before,
+.sq-tag:is(.is-ready, .is-readied)::after {
+	height: calc(11px + var(--sq-step, 0px));
+}
+
+.sq-tag:is(.is-ready, .is-readied)::before {
+	top: calc(100% + 4px);
+}
+
+.sq-tag.has-menu:is(.is-ready, .is-readied):hover,
+.sq-tag.has-menu:is(.is-ready, .is-readied):has(
+		.sq-plate__hit[aria-expanded="true"]
+	) {
+	translate: calc(-50% + var(--sq-slide, 0px)) -5px;
 }
 
 /* By the head instead, where the tags are put away (the ranks behind on a

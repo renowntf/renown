@@ -83,6 +83,9 @@ export function spotOf(column: Column): string {
 	if (merc.mvp) {
 		return "mvp";
 	}
+	if (merc.status?.tone === "readied") {
+		return "ready";
+	}
 	if (merc.status && merc.status.tone !== "waiting") {
 		return merc.status.tone;
 	}

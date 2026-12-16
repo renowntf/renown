@@ -60,6 +60,8 @@ export function MercTag({
 				merc.you ? "is-you" : "",
 				ready ? "is-ready" : "",
 				status?.tone === "away" ? "is-away" : "",
+				// Readied up: the tag stands raised, in green, like an arrival's.
+				status?.tone === "readied" ? "is-readied" : "",
 				trigger ? "has-menu" : "",
 			]
 				.filter(Boolean)
