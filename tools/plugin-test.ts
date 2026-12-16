@@ -232,11 +232,8 @@ async function main(): Promise<number> {
 
 	const work = await mkdtemp(join(tmpdir(), "renown-plugin-test-"));
 	// Every file the run replaces is put back after (plugin-test-install.ts).
-	const { install, installRuntime, restore } = pluginInstaller(
-		server,
-		sourcemod,
-		work
-	);
+	const { install, installRuntime, parkTestPlugins, restore } =
+		pluginInstaller(server, sourcemod, work);
 	try {
 		const withRip = await hasRipExtension(sourcemod);
 		console.log(
@@ -287,6 +284,11 @@ async function main(): Promise<number> {
 				await compileTestBuild(sourcemod, work, withRip),
 				"renown.smx"
 			);
+		}
+
+		const parked = await parkTestPlugins();
+		if (parked.length > 0) {
+			console.log(`left out, test plugins of another check: ${parked.join(", ")}`);
 		}
 
 		const consoleLog = join(server, "tf/console.log");
