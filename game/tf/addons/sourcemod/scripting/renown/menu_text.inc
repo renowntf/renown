@@ -81,7 +81,12 @@ void CutRenownMenuName(const char[] name, char[] buffer, int maxlen, int maxChar
     }
     for (int index = 0; index < used; index++)
     {
-        buffer[index] = name[index] == '\n' || name[index] == '\r' || name[index] == '\t' ? ' ' : name[index];
+        bool space = name[index] == '\n' || name[index] == '\r' || name[index] == '\t';
+        buffer[index] = name[index];
+        if (space)
+        {
+            buffer[index] = ' ';
+        }
     }
     buffer[used] = '\0';
     TrimString(buffer);

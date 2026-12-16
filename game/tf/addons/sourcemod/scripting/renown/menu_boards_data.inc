@@ -224,7 +224,13 @@ bool AskRenownBoard(RenownBoard board, const char[] country = "")
 // nation nobody looks at any more is told apart.
 stock int PackRenownCountry(const char[] country)
 {
-    return country[0] == '\0' ? 0 : (country[0] << 8) | (country[1] << 16);
+    if (country[0] == '\0')
+    {
+        return 0;
+    }
+    int first = country[0];
+    int second = country[1];
+    return (first << 8) | (second << 16);
 }
 
 #if defined _ripext_included_
