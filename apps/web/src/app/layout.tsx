@@ -1,3 +1,4 @@
+import { env } from "@renown/env/web";
 import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
@@ -48,6 +49,8 @@ import {
 	SITE_URL,
 } from "@/lib/site";
 import { staleCodeGuardScript } from "@/lib/stale-code-guard";
+
+const API_ORIGIN = new URL(env.NEXT_PUBLIC_SERVER_URL).origin;
 
 const geistSans = Geist({
 	subsets: ["latin"],
@@ -156,6 +159,10 @@ export default function RootLayout({
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, fixed theme ids
 					dangerouslySetInnerHTML={{ __html: seasonBootScript() }}
 				/>
+				{/* Every page asks the API as its code loads, so the connection is
+				    opened now. No crossOrigin: those requests carry the session
+				    cookie, and a connection opened without it is not reused. */}
+				<link href={API_ORIGIN} rel="preconnect" />
 				{/* The two TF2 faces every screen is lettered in, asked for with
 				    the stylesheets, so they are in before the first paint and the
 				    text does not change size under the reader (fonts.css). */}

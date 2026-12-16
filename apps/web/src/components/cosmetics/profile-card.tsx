@@ -226,7 +226,9 @@ function AvatarCore({
 	const reduced = useReducedMotion();
 	const frame: FrameId = look.frame ?? "casual-shell";
 	const seed = hashOf(look.steamId ?? look.displayName);
-	const fallback = `/assets/tf2/class-${CLASSES[seed % CLASSES.length]}.png`;
+	// The 512 px class picture, sized for the largest avatar (128 px, drawn at
+	// 1.32 times) on a sharp screen: 46 KB as the file, a fraction so.
+	const fallback = `/_next/image?url=${encodeURIComponent(`/assets/tf2/class-${CLASSES[seed % CLASSES.length]}.png`)}&w=384&q=75`;
 	const isHovered = hovered ?? ownHover;
 	const showUnusual =
 		!!look.unusual && (mode === "live" || (mode === "hover" && isHovered));
