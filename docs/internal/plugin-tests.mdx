@@ -22,6 +22,8 @@ or `bun tools/plugin-test.ts --server <tf2 server folder>`. The default server i
 
 Never point it at a live server: it puts the test build in place of `plugins/renown.smx` while it runs, and puts the server's own file back after, also on failure. It refuses to start while any TF2 server runs on the machine.
 
+Test plugins another check left in `plugins/` (names ending in check, probe or test, such as AOT's `aot_host_check.smx`) do not load during a run. The run prints their names and puts them back after.
+
 ## What the runner does
 
 1. Writes `addons/sourcemod/data/renown_test_fixtures.cfg` on the test server from game-data's rules.
