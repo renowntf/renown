@@ -158,7 +158,9 @@ describe("Queue and lobby", () => {
 
 	test("a started server reports in and takes the players who waited for it", async () => {
 		testEnv.RENOWN_FLEET = "simulated";
-		const start = Date.now();
+		// Simulated servers outlive a test. Hours from now, any that an earlier
+		// test or file started are long gone, so this one is the only server.
+		const start = Date.now() + 6 * 3_600_000;
 		setSystemTime(new Date(start));
 		signIn(mercs[0]);
 		const joined = await queue("/api/renown/queue", {
