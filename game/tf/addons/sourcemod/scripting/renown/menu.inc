@@ -471,7 +471,6 @@ void ShowRenownRecordPanel(int client)
 
 #if defined RENOWN_TESTS
 #include "renown/menu_groups_tests.inc"
-#include "renown/menu_live_tests.inc"
 
 public void RenownTest_MenuScreens()
 {
