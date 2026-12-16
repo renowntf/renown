@@ -213,6 +213,13 @@ void TeleportRenownEscortToWaypoint(int courier, int index)
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
 {
+#if defined RENOWN_TESTS
+    // The live spell check's caster (spell_cast_live_tests.inc).
+    if (DriveRenownSpellCaster(client, buttons, impulse, vel, angles, weapon))
+    {
+        return Plugin_Changed;
+    }
+#endif
     if (!g_EscortActive || client != GetRenownEscortCourier())
     {
         return Plugin_Continue;

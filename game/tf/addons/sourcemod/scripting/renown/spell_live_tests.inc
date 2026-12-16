@@ -11,7 +11,8 @@
 // path: a spell fireball from A does nothing to B, A's own pumpkin bomb does
 // nothing to A, a fireball with no attacker does nothing to A's team, and
 // A's fireball and pumpkin bomb still hurt the robot, as a robot's fireball
-// still hurts B (so the harness really hurts). It prints "spells live:
+// still hurts B (so the harness really hurts). Then a TFBot casts every spell
+// for real (spell_cast_live_tests.inc). It prints "spells live:
 // PASS|FAIL <check>" lines and "spells live: DONE failed=<n>"
 // (tools/plugin-test.ts --live spells).
 
@@ -158,7 +159,8 @@ public Action Timer_RenownSpellLiveHits(Handle timer)
     {
         RemoveEntity(pumpkin);
     }
-    FinishRenownSpellLive();
+    // Real casts, books on the map and Wild Magic (spell_cast_live_tests.inc).
+    StartRenownSpellCasts();
     return Plugin_Stop;
 }
 
@@ -239,4 +241,6 @@ void FinishRenownSpellLive()
     }
     PrintToServer("%s spells live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownSpellLiveFailed);
 }
+
+#include "renown/spell_cast_live_tests.inc"
 #endif
