@@ -10,7 +10,7 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import type { StoreGood } from "./store-goods";
-import { priceWords, StorePrice } from "./store-price";
+import { StorePrice } from "./store-price";
 import { GoodArt, goodInk } from "./store-tile";
 
 const ART = "/assets/tf2/store";
@@ -57,7 +57,6 @@ export function StoreHome({
 					/>
 					{hero ? (
 						<button
-							aria-label={`Featured item: ${hero.name}, ${priceWords(hero.bars)}`}
 							className="mc-feature"
 							data-sound="item-pick"
 							data-testid="store-featured"
@@ -107,7 +106,6 @@ export function StoreHome({
 							{picks.map((good) => (
 								<li key={good.id}>
 									<button
-										aria-label={`${good.name}, ${priceWords(good.bars)}`}
 										className="mc-pick"
 										data-sound="item-pick"
 										data-sound-hover="item-hover"

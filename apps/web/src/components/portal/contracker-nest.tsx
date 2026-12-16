@@ -132,7 +132,6 @@ function FolderKey({
 	// Every contract counts at once, so no folder is singled out as "Active".
 	return (
 		<button
-			aria-label={`Folder ${folder.name}: ${count.total} contracts`}
 			className="ct-folder"
 			data-sound="map-open"
 			data-sound-hover="ping-available"
@@ -141,7 +140,8 @@ function FolderKey({
 			type="button"
 		>
 			{FOLDER_ICON}
-			<span aria-hidden="true" className="ct-folder__words">
+			{/* The button is named by these words (WCAG label in name). */}
+			<span className="ct-folder__words">
 				<b className="ct-folder__name">{folder.name}</b>
 				{authenticated ? (
 					<>

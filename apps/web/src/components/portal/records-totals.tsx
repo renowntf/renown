@@ -46,9 +46,9 @@ export function RecordsTotals({ board }: { board: MapTotalsBoard | null }) {
 	}
 	return (
 		<section aria-labelledby="rc-totals" className="mp-section ms">
-			<h3 className="mp-title" id="rc-totals">
+			<h2 className="mp-title" id="rc-totals">
 				All of Renown
-			</h3>
+			</h2>
 			<ul aria-label="Totals on every map" className="ms-strip">
 				{items.map((item) => (
 					<li key={item.label}>
