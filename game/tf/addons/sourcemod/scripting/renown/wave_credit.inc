@@ -362,7 +362,7 @@ bool RenownMercCompletedRun(int client)
 // every other event is not gated here.
 bool RenownMercEarnsEventCredit(int client, const char[] eventName)
 {
-    if (StrEqual(eventName, "mvm_wave_complete", false) || StrEqual(eventName, "mvm_adv_wave_complete_no_gates", false))
+    if (StrEqual(eventName, "mvm_wave_complete", false))
     {
         EnsureRenownWaveCreditRun();
         return client >= 1 && client <= MaxClients && g_WaveCreditCleared[client];
