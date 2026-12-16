@@ -32,7 +32,10 @@ bool PlanRenownEscortRoute()
 
 // Known-good ground spots: the persisted spawn cache, topped up with fresh
 // nav samples on a map that has few yet. rawNav samples the nav mesh itself
-// instead of the cache, for a plan that needs spots all over the map (raid).
+// instead of the cache, for a plan that needs spots all over the map (raid):
+// a hiding spot, or a nav place (spawn_spots.inc) when that one does not do.
+// Many nav meshes of normal maps have hiding spots in few places or none, and
+// every spot must be on the walk network, or no path leads there (#164).
 // Without a nav mesh the spots are the ground graph's nodes.
 ArrayList CollectRenownEscortSpots(int extraSamples = RENOWN_ESCORT_EXTRA_SAMPLES, int maxSpots = 64, bool rawNav = false)
 {
@@ -55,7 +58,8 @@ ArrayList CollectRenownEscortSpots(int extraSamples = RENOWN_ESCORT_EXTRA_SAMPLE
     {
         float raw[3];
         bool found = rawNav
-            ? (GetRandomRenownRawNavPosition(raw) && FindRenownSafeSpawnCandidate(raw, spot, -1, 1.0))
+            ? ((GetRandomRenownRawNavPosition(raw) && FindRenownSafeSpawnCandidate(raw, spot, -1, 1.0) && IsRenownNavSpotOpen(spot))
+                || (GetRandomRenownNavPlace(raw) && FindRenownSafeSpawnCandidate(raw, spot, -1, 1.0) && IsRenownNavSpotOpen(spot)))
             : FindRandomRenownNavSpawnOrigin(spot, -1, 1.0);
         if (found)
         {

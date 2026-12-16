@@ -5,6 +5,7 @@ void OnModesMapStart()
 {
     g_StartSeen = false;
     g_ClearedWaveHadStart = false;
+    ForgetLiveReady();
     g_Hold = false;
     g_FollowCourier = false;
     g_CourierUserId = 0;
