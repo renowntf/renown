@@ -6,7 +6,7 @@
 /__pycache__/
 ^apps/web/public/assets/maps/
 ^apps/web/public/assets/tf2/
-^apps/web/public/assets/renown/(bosses|cosmetics|currency|items|medals|models|robots|stances|taunt-icons|taunts|tf|upgrades|weapons)/.+\.(png|webp|jpe?g|avif|gif|bin|svg)$
+^apps/web/public/assets/renown/(bosses|cosmetics|currency|items|medals|models|portraits|robots|stances|taunt-icons|taunts|tf|upgrades|weapons)/.+\.(png|webp|jpe?g|avif|gif|bin|svg)$
 ^apps/web/public/assets/art/(badlands|outpost-dusk)\.webp$
 ^apps/web/public/assets/update/(hero|extraction)\.webp$
 (^|/)season-0\.jpg$
