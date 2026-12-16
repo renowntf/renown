@@ -229,6 +229,8 @@ public void RenownTest_HeadParity()
     char eventName[64];
     g_RenownTestFixtures.GetString("event", eventName, sizeof(eventName));
     AssertStrEq("pickup contract event", RENOWN_HEAD_EVENT, eventName);
+    AssertTrue("pickup event is the plugin's own, not hooked from the game", IsRenownOwnEvent(eventName));
+    AssertTrue("a game event is hooked", !IsRenownOwnEvent("player_death"));
     char sizes[64];
     g_RenownTestFixtures.GetString("sizes", sizes, sizeof(sizes));
     char mine[64];
