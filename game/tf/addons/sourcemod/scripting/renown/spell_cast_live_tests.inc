@@ -386,11 +386,18 @@ Action StepRenownSpellCastBook(int c, int b, int robot, int charges, float spent
         }
         case SpellCastStep_WildOver:
         {
-            if (spent < 1.5)
+            // The charge timer runs each second.
+            bool over = g_RenownSpellSource[c] == SpellSource_Equipped && charges == 0;
+            if (!over && spent < 2.5)
             {
                 return Plugin_Continue;
             }
-            NoteRenownSpellLive("Wild Magic over: a merc with no spell has an empty book", g_RenownSpellSource[c] == SpellSource_Equipped && charges == 0);
+            if (!over)
+            {
+                PrintToServer("%s spells live: Wild Magic over: source %d, held %d, spawn hold %.1f s", RENOWN_TEST_TAG, g_RenownSpellSource[c], g_RenownSpellHeld[c], g_RenownSpellSpawnHoldUntil[c] - GetGameTime());
+                PrintRenownSpellCastBook(c, "Wild Magic over");
+            }
+            NoteRenownSpellLive("Wild Magic over: a merc with no spell has an empty book", over);
             SetCookieInt(c, g_CookieSpellTokens[0], 1);
             SetClientCookie(c, g_CookieEquippedSpell, g_RenownSpellIds[0]);
             NoteRenownSpellLive("equipped: C owns and equips Fireball", GetEquippedRenownSpell(c) == 0);
