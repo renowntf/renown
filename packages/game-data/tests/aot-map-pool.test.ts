@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	aotExpeditionContractId,
 	AOT_BLOCKED_MAPS,
 	AOT_MAP_POOL,
 	AOT_POOL_MAPS,
@@ -53,7 +54,7 @@ describe("the AOT map pool", () => {
 			if (route) {
 				expect(
 					CONTRACTS.some(
-						(contract) => contract.id === `daily-aot-${route.id}-expedition`
+						(contract) => contract.id === aotExpeditionContractId(route)
 					)
 				).toBe(true);
 				expect(findMissionWaves(route.popfile)).toBe(route.waves);
@@ -61,15 +62,26 @@ describe("the AOT map pool", () => {
 		}
 	});
 
-	test("a pool route runs AOT's shared Machine Massacre on its map", () => {
+	test("a pool route runs its map's shared AOT mission", () => {
 		for (const route of AOT_POOL_ROUTES) {
-			expect(route.popfile).toBe(`${route.mapId}_adv_machine_massacre`);
-			expect(route.sourceUrl.endsWith("/adv_machine_massacre.pop")).toBe(
-				true
-			);
+			const map = AOT_POOL_MAPS.find((entry) => entry.mapId === route.mapId);
+			expect(route.popfile).toBe(`${route.mapId}_${map?.mission}`);
+			expect(route.sourceUrl.endsWith(`/${map?.mission}.pop`)).toBe(true);
 			expect(AOT_ROUTES.some((entry) => entry.mapId === route.mapId)).toBe(
 				false
 			);
+		}
+	});
+
+	test("each day's Expeditions are an MvM map and a normal map", () => {
+		for (let day = 0; day < 60; day += 1) {
+			const { entries } = getPlaylistState(
+				"expeditions",
+				new Date(NOW.getTime() + day * 86_400_000)
+			).current;
+			const normal = entries.filter((entry) => entry.aotRouteId !== null);
+			expect(entries.length).toBe(2);
+			expect(normal.length).toBe(1);
 		}
 	});
 
