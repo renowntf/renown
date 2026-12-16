@@ -6,6 +6,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import { TokenFire } from "../fx/token-fire-layer";
 import { InfoTip } from "../info-tip";
 import { NewMark } from "../shell/new-mark";
 import { newMarkProps } from "../shell/new-marks-touch";
@@ -91,6 +92,7 @@ export function Mount({
 			{...newMarkProps(fresh, thing)}
 		>
 			<span className="cb-mount__card">
+				{item.owned && item.tier ? <TokenFire tier={item.tier} /> : null}
 				{fresh ? <NewMark thing /> : null}
 				<ItemArt item={item} />
 				{item.owned ? null : <i aria-hidden="true">{mountNumber(item)}</i>}

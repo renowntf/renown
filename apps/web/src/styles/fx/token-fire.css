@@ -1,0 +1,60 @@
+/* ---------- Token fire: inked flames behind a held token (components/fx) ---------- */
+
+.fx-flame {
+	position: absolute;
+	pointer-events: none;
+}
+
+/* The fire layer in a card: fills it, clipped to its corners, under the art. */
+.fx-fire {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	overflow: hidden;
+	pointer-events: none;
+	border-radius: inherit;
+}
+
+.fx-fire > .fx-flame {
+	display: block;
+}
+
+/* A burning token in the Collector's Book sits smaller and lower, so the fire
+   has room to climb behind it; its image paints over the fire, and its glint
+   moves down with it. Without a fire (no WebGL2, reduced motion, low
+   performance mode) the card stays as it was. */
+.rn-app .cb-column .cb-mount.is-got .cb-mount__card:has(> .fx-fire[data-lit]) {
+	--art-size: 66%;
+}
+
+.rn-app .cb-mount__card:has(> .fx-fire[data-lit]) > :is(img, svg) {
+	position: relative;
+	z-index: 0;
+	translate: 0 17%;
+}
+
+.cb-mount.is-got .cb-mount__card:has(> .fx-fire[data-lit])::before {
+	translate: 0 11.2%;
+}
+
+/* The Season 0 token ladder: each step's coin burns, the fire behind the
+   step's words and button. */
+.s0-craft__step:has(> .fx-fire[data-lit]) {
+	position: relative;
+	/* Headroom, so the flame rises over the coin and tapers out inside the
+	   card instead of being cut off at its top edge. */
+	padding-top: 40px;
+	isolation: isolate;
+}
+
+.s0-craft__step > .fx-fire {
+	z-index: -1;
+	/* Stray wisps die out before the card's top edge instead of being cut. */
+	mask-image: linear-gradient(transparent 4%, #000 30%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.fx-fire {
+		display: none;
+	}
+}

@@ -7,6 +7,8 @@ import { TOKEN_TIERS } from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import { TokenFire } from "../fx/token-fire-layer";
+
 export function TokenLadder() {
 	return (
 		<ol className="s0-craft__ladder">
@@ -18,6 +20,11 @@ export function TokenLadder() {
 						key={tier.id}
 						style={{ "--tier": tier.color } as CSSProperties}
 					>
+						<TokenFire
+							art=":scope > .s0-craft__coin > img"
+							calm
+							tier={tier.id}
+						/>
 						<span className="s0-craft__coin">
 							<Image
 								alt=""
