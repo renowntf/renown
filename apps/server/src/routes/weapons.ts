@@ -63,6 +63,8 @@ const weaponSchema = z.object({
 
 const reportSchema = z
 	.object({
+		// How many counters the game server knows (WEAPON_JOB_COUNTERS).
+		counters: z.number().int().min(0).max(1000).optional(),
 		players: z
 			.array(
 				z

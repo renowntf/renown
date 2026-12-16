@@ -20,6 +20,7 @@ import {
 	weaponLevel,
 	weaponXp,
 } from "./levels";
+import type { WeaponCarried } from "./weapon-carried";
 import {
 	WEAPON_COUNTERS,
 	type WeaponCounter,
@@ -71,6 +72,9 @@ const LOADOUT_COUNTERS = new Set<WeaponCounter>([
 	"worn",
 	"wornGiants",
 	"clears",
+	"boosted",
+	"sentryKills",
+	"uses",
 ]);
 
 /** A class's stats: the "with" counts added up, loadout counts at their best. */
@@ -96,15 +100,19 @@ export function classStats(
 	return out;
 }
 
-/** One weapon's level entry, from its counts. */
+/**
+ * One weapon's level entry, from its counts. `strangeCarried` is the Strange
+ * count its older rules earned (weapon-carried.ts).
+ */
 export function weaponLevelEntry(
 	id: string,
 	counts: WeaponCounts,
-	tuning: LevelTuning = LEVEL_DEFAULTS
+	tuning: LevelTuning = LEVEL_DEFAULTS,
+	strangeCarried = 0
 ): WeaponLevelEntry {
 	const definition = weaponMasteryDefinition(id);
 	const strangeCount = definition
-		? positiveWhole(counts[definition.strangeCounter])
+		? positiveWhole(counts[definition.strangeCounter]) + strangeCarried
 		: 0;
 	return {
 		...weaponLevel(weaponXp(counts, tuning), tuning),
@@ -123,6 +131,8 @@ export interface LevelsInput {
 	classXp: Readonly<Partial<Record<string, number>>>;
 	classSeconds: Readonly<Partial<Record<string, number>>>;
 	weaponCounts: Readonly<Record<string, WeaponCounts>>;
+	/** What the items' older rules earned (weapon-carried.ts). */
+	weaponCarried?: WeaponCarried;
 	/** Milestone keys paid: their titles are listed. */
 	paid: readonly string[];
 }
@@ -136,7 +146,12 @@ export function buildLevelsAnswer(
 		const weapons = weaponsOfClass(id)
 			.filter((weapon) => input.weaponCounts[weapon.id])
 			.map((weapon) =>
-				weaponLevelEntry(weapon.id, input.weaponCounts[weapon.id] ?? {}, tuning)
+				weaponLevelEntry(
+					weapon.id,
+					input.weaponCounts[weapon.id] ?? {},
+					tuning,
+					input.weaponCarried?.[weapon.id]?.strange
+				)
 			)
 			.filter((entry) => entry.totalXp > 0 || entry.strangeCount > 0)
 			.sort((a, b) => b.totalXp - a.totalXp || a.id.localeCompare(b.id));

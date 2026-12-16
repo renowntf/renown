@@ -3,6 +3,7 @@ import {
 	buildLevelsAnswer,
 	careerPrestige,
 	parseLevels,
+	WEAPON_COUNTERS,
 } from "@renown/game-data";
 
 import {
@@ -92,6 +93,12 @@ describe("main stats", () => {
 		expect(cells[1]?.label).toBe("ÜberCharges");
 		expect(statLabel("charges", "soldier")).toBe("Banners");
 		expect(statLabel("charges", "engineer")).toBe("Charges");
+		expect(statLabel("allies", "soldier")).toBe("Allies buffed");
+		// Every count a weapon keeps has a name on the page.
+		for (const counter of WEAPON_COUNTERS) {
+			expect(statLabel(counter)).not.toBe(counter);
+			expect(statLabel(counter)).toMatch(/^[A-ZÜ]/);
+		}
 	});
 
 	test("lists a weapon's counts above zero in order", () => {

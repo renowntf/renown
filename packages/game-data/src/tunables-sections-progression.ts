@@ -172,7 +172,7 @@ export const LEVELS_SECTION: TunableSection = {
 			LEVEL_DEFAULTS.weaponXpPer,
 			0,
 			1000,
-			"In this order: kills, giants, crits, headshots, backstabs, busters, tank damage, worn, worn giants, healing, charges, clears."
+			"In this order: kills, giants, crits, headshots, backstabs, busters, tank damage, worn, worn giants, healing, charges, clears, allies buffed, uses, robots covered, saves, damage blocked, kills while active, sentry kills, repairs."
 		),
 		ints(
 			"weaponRings",

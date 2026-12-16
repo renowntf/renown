@@ -67,20 +67,33 @@ describe("weapon levels", () => {
 	test("weapon XP follows the counts", () => {
 		expect(
 			weaponXp({
+				allies: 1,
 				backstabs: 1,
+				blocked: 50,
+				boosted: 1,
 				busters: 1,
 				charges: 1,
 				clears: 1,
+				covered: 1,
 				crits: 1,
 				giants: 1,
 				headshots: 1,
 				healing: 100,
 				kills: 1,
+				repaired: 200,
+				saves: 1,
+				sentryKills: 1,
 				tankDamage: 300,
+				uses: 1,
 				worn: 1,
 				wornGiants: 1,
 			})
-		).toBe(10 + 40 + 5 + 5 + 10 + 50 + 3 + 2 + 10 + 2 + 30 + 100);
+		).toBe(
+			10 + 40 + 5 + 5 + 10 + 50 + 3 + 2 + 10 + 2 + 30 + 100 +
+				// The items' own jobs: allies, blocked, boosted, covered,
+				// repaired, saves, sentryKills, uses.
+				5 + 1 + 5 + 4 + 2 + 40 + 5 + 5
+		);
 		expect(weaponXp({ tankDamage: 99 })).toBe(0);
 		expect(weaponXp({})).toBe(0);
 	});

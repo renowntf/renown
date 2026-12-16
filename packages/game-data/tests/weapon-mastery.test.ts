@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import {
-	clampWeaponCounts,
 	addWeaponCounts,
+	clampWeaponCounts,
+	ITEM_STEPS,
 	masteredDefindexes,
 	QUARTERMASTER_XP,
 	strangeRankName,
@@ -86,6 +87,7 @@ describe("weapon mastery roster", () => {
 			expect(banner.track).toBe("banner");
 			expect(banner.strangeCounter).toBe("charges");
 			const counters = banner.steps.map((step) => step.counter);
+			expect(counters).toContain("allies");
 			expect(counters).not.toContain("worn");
 			expect(counters).not.toContain("wornGiants");
 			expect(counters).not.toContain("kills");
@@ -100,11 +102,57 @@ describe("weapon mastery roster", () => {
 		);
 	});
 
+	test("no weapon is mastered by robots destroyed while it is carried (#64)", () => {
+		for (const entry of WEAPON_MASTERY) {
+			for (const step of entry.steps) {
+				expect(["worn", "wornGiants", "clears"]).not.toContain(step.counter);
+				expect(step.task).not.toContain("{n}");
+				expect(step.task).not.toContain("equipped");
+			}
+		}
+	});
+
+	test("an item that cannot kill has its own steps, and every item is real", () => {
+		const helpers = new Set([
+			"tf_wearable",
+			"tf_wearable_demoshield",
+			"tf_wearable_razorback",
+			"tf_weapon_builder",
+			"tf_weapon_invis",
+			"tf_weapon_jar",
+			"tf_weapon_jar_gas",
+			"tf_weapon_jar_milk",
+			"tf_weapon_laser_pointer",
+			"tf_weapon_lunchbox",
+			"tf_weapon_lunchbox_drink",
+			"tf_weapon_parachute",
+			"tf_weapon_pda_engineer_build",
+			"tf_weapon_rocketpack",
+			"tf_weapon_sapper",
+		]);
+		for (const entry of WEAPON_MASTERY) {
+			if (helpers.has(entry.weapon.itemClass)) {
+				expect([entry.weapon.id, entry.track]).toEqual([
+					entry.weapon.id,
+					"item",
+				]);
+				const counters = entry.steps.map((step) => step.counter);
+				expect(counters).not.toContain("kills");
+			}
+		}
+		for (const id of ITEM_STEPS.keys()) {
+			expect([id, weaponById(id)?.id]).toEqual([id, id]);
+		}
+	});
+
 	test("tracks fit the weapon", () => {
 		expect(weaponTrack(definition("medi-gun").weapon)).toBe("medigun");
 		expect(weaponTrack(definition("buff-banner").weapon)).toBe("banner");
-		expect(weaponTrack(definition("chargin-targe").weapon)).toBe("worn");
-		expect(weaponTrack(definition("invis-watch").weapon)).toBe("worn");
+		expect(weaponTrack(definition("chargin-targe").weapon)).toBe("item");
+		expect(weaponTrack(definition("invis-watch").weapon)).toBe("item");
+		expect(
+			weaponTrack(definition("gloves-of-running-urgently").weapon)
+		).toBe("melee");
 		expect(weaponTrack(definition("knife").weapon)).toBe("primary");
 		expect(weaponTrack(definition("bat").weapon)).toBe("melee");
 		expect(weaponTrack(definition("shotgun").weapon)).toBe("secondary");

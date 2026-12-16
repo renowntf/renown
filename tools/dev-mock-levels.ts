@@ -70,7 +70,7 @@ const EXAMPLE_WEAPONS: Record<string, WeaponCounts> = {
 		tankDamage: 61_000,
 		worn: 2700,
 	},
-	"buff-banner": { charges: 410, worn: 6100, wornGiants: 380 },
+	"buff-banner": { allies: 1180, charges: 410, worn: 6100, wornGiants: 380 },
 	"crusaders-crossbow": { healing: 92_000, kills: 210 },
 	degreaser: { kills: 230 },
 	// Soldier: the Direct Hit is at the top level, gold ring.
@@ -85,7 +85,7 @@ const EXAMPLE_WEAPONS: Record<string, WeaponCounts> = {
 	// Pyro
 	"flame-thrower": { giants: 40, kills: 1260, tankDamage: 18_000 },
 	"frontier-justice": { crits: 520, giants: 30, kills: 1050 },
-	gunboats: { worn: 1210, wornGiants: 60 },
+	gunboats: { boosted: 48, uses: 340, worn: 1210, wornGiants: 60 },
 	// Spy
 	knife: { backstabs: 900, giants: 45, kills: 1000 },
 	kritzkrieg: { charges: 96, healing: 380_000 },
@@ -101,7 +101,7 @@ const EXAMPLE_WEAPONS: Record<string, WeaponCounts> = {
 		kills: 1380,
 		tankDamage: 24_000,
 	},
-	sandvich: { worn: 2100 },
+	sandvich: { healing: 16_400, uses: 92, worn: 2100 },
 	shotgun: { giants: 9, kills: 640 },
 	// Sniper
 	"sniper-rifle": { headshots: 48, kills: 90 },
@@ -166,11 +166,15 @@ const BOARD_NAMES = [
 /** How much of a weapon's kills its main count is, by what it counts. */
 const MAIN_SHARE: Partial<Record<WeaponCounter, number>> = {
 	backstabs: 0.7,
+	blocked: 12,
 	charges: 0.08,
+	covered: 0.6,
 	headshots: 0.45,
 	healing: 900,
+	saves: 0.02,
+	sentryKills: 0.9,
 	tankDamage: 35,
-	worn: 1.4,
+	uses: 0.2,
 };
 
 function boardMerc(name: string, index: number): LevelBoardMerc {

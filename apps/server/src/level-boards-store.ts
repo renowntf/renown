@@ -19,7 +19,11 @@ import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { Database } from "./services/database";
 import { readSummaries } from "./steam-friends";
 import { readRenownConfig } from "./store";
-import { countsOf, WEAPON_MASTERY_COLLECTION } from "./weapon-mastery-store";
+import {
+	carriedOf,
+	countsOf,
+	WEAPON_MASTERY_COLLECTION,
+} from "./weapon-mastery-store";
 
 // Level leaderboards: scopes "class", "classes", "weapon" and "quartermaster"
 // of GET /api/renown/leaderboards. The ranking rules are in
@@ -106,9 +110,11 @@ export async function readWeaponMercs(
 	}
 	const projection: Record<string, 1> = { steamId: 1 };
 	if (weaponIds === "all") {
+		projection.carried = 1;
 		projection.counts = 1;
 	}
 	for (const id of weaponIds === "all" ? [] : weaponIds) {
+		projection[`carried.${id}`] = 1;
 		projection[`counts.${id}`] = 1;
 	}
 	const docs = await db
@@ -122,7 +128,14 @@ export async function readWeaponMercs(
 		if (!steamId || Object.keys(weaponCounts).length === 0) {
 			return [];
 		}
-		return [{ displayName: fallbackName(steamId), steamId, weaponCounts }];
+		return [
+			{
+				displayName: fallbackName(steamId),
+				steamId,
+				weaponCarried: carriedOf(doc),
+				weaponCounts,
+			},
+		];
 	});
 }
 

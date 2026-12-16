@@ -3,29 +3,23 @@
 // ranks are read from.
 
 import { groupThousands } from "./lib/numbers";
-import { type Tf2Weapon, WEAPONS } from "./weapon-mastery";
 import type { WeaponCounter } from "./weapon-counters";
-
-export interface WeaponStep {
-	counter: WeaponCounter;
-	goal: number;
-	/** What to do, read as a contract: "Destroy 250 robots with it". */
-	task: string;
-}
+import { ITEM_STEPS, type WeaponStep } from "./weapon-items";
+import { type Tf2Weapon, WEAPONS } from "./weapon-mastery";
 
 /**
  * How a weapon is mastered. Weapons that kill count their kills, at a pace
- * set by how fast that slot kills robots. Weapons that help instead (banners,
- * shields, boots, lunchboxes, jars, PDAs, watches, sappers, wrenches) count
- * what the merc does while carrying them. Medi Guns count healing. Banners
- * count what they are for: being blown (the plugin counts each
- * deploy_buff_banner as a charge of the banner).
+ * set by how fast that slot kills robots. Items that help instead (shields,
+ * boots, lunchboxes, jars, watches, sappers, wrenches) count the job they do
+ * (weapon-items.ts). Medi Guns count healing. Banners count what they are
+ * for: being blown (the plugin counts each deploy_buff_banner as a charge of
+ * the banner) and the allies inside the buff.
  */
 export type WeaponTrack =
 	| "primary"
 	| "secondary"
 	| "melee"
-	| "worn"
+	| "item"
 	| "banner"
 	| "medigun";
 
@@ -35,49 +29,6 @@ const BANNERS: Readonly<Record<string, string>> = {
 	"buff-banner": "Blow the Buff Banner",
 	concheror: "Blow the Concheror",
 };
-
-// Weapons that are mastered by carrying them, not by their killing blows.
-const WORN = new Set([
-	"bonk-atomic-punch",
-	"crit-a-cola",
-	"mad-milk",
-	"rocket-jumper",
-	"buff-banner",
-	"gunboats",
-	"battalions-backup",
-	"concheror",
-	"mantreads",
-	"base-jumper",
-	"thermal-thruster",
-	"gas-passer",
-	"ali-babas-wee-booties",
-	"chargin-targe",
-	"sticky-jumper",
-	"splendid-screen",
-	"tide-turner",
-	"sandvich",
-	"dalokohs-bar",
-	"buffalo-steak-sandvich",
-	"second-banana",
-	"gloves-of-running-urgently",
-	"wrangler",
-	"short-circuit",
-	"wrench",
-	"gunslinger",
-	"southern-hospitality",
-	"jag",
-	"eureka-effect",
-	"construction-pda",
-	"razorback",
-	"jarate",
-	"darwins-danger-shield",
-	"cozy-camper",
-	"sapper",
-	"red-tape-recorder",
-	"invis-watch",
-	"dead-ringer",
-	"cloak-and-dagger",
-]);
 
 // Melee weapons that are a class's main way to kill, so they keep the
 // primary pace: the Spy's knives.
@@ -96,8 +47,8 @@ export function weaponTrack(weapon: Tf2Weapon): WeaponTrack {
 	if (weapon.id in BANNERS) {
 		return "banner";
 	}
-	if (WORN.has(weapon.id) || weapon.slot === "pda" || weapon.slot === "pda2") {
-		return "worn";
+	if (ITEM_STEPS.has(weapon.id)) {
+		return "item";
 	}
 	if (PRIMARY_PACE.has(weapon.id)) {
 		return "primary";
@@ -238,19 +189,13 @@ function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 			return [
 				step("charges", 10, `${blow} 10 times`),
 				step("charges", 50, `${blow} 50 times`),
-				step("clears", 5, "Clear 5 missions with it equipped"),
-				rankFour(step("charges", 250, `${blow} 250 times`)),
+				step("allies", 250, "Buff 250 allies with it"),
+				step("charges", 250, `${blow} 250 times`),
 				step("charges", 1000, `${blow} 1,000 times`),
 			];
 		}
-		case "worn":
-			return [
-				step("worn", 100, "Destroy 100 robots with it equipped"),
-				step("worn", 500, "Destroy 500 robots with it equipped"),
-				step("wornGiants", 25, "Destroy 25 giant robots with it equipped"),
-				rankFour(step("clears", 15, "Clear 15 missions with it equipped")),
-				step("worn", 4000, "Destroy 4,000 robots with it equipped"),
-			];
+		case "item":
+			return ITEM_STEPS.get(weapon.id) ?? [];
 		default: {
 			const pace = {
 				melee: { first: 10, giants: 5, last: 300, second: 50, tank: 10_000 },

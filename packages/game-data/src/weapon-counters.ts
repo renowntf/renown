@@ -4,7 +4,11 @@
 /**
  * What the plugin counts per merc and weapon. "With" counts go to the
  * weapon that dealt the blow; "worn" counts go to every weapon in the
- * merc's loadout, so a banner, a shield or a Sandvich can be mastered too.
+ * merc's loadout. From "allies" on, a count goes to the item whose job it is
+ * (weapon-items.ts): a shield's charges, a jar's robots, a watch's saves.
+ *
+ * The order is also the plugin's and that of the admin's "Weapon XP per
+ * count": new counters go at the end.
  */
 export const WEAPON_COUNTERS = [
 	/** Robots destroyed with it (the killing blow). */
@@ -31,7 +35,30 @@ export const WEAPON_COUNTERS = [
 	"charges",
 	/** Missions cleared with it in the loadout. */
 	"clears",
+	/** Allies a banner buffed, each once per time it was blown. */
+	"allies",
+	/** Times the item did its job in a wave: a charge, a drink, a launch. */
+	"uses",
+	/** Robots covered by a jar, gassed and set on fire, or sapped. */
+	"covered",
+	/** Deaths cheated (Dead Ringer) and backstabs stopped (Razorback). */
+	"saves",
+	/** Damage dodged or kept off the merc by it. */
+	"blocked",
+	/** Robots the merc destroyed while its effect was up. */
+	"boosted",
+	/** Robots the merc's sentry gun destroyed, for what builds or steers it. */
+	"sentryKills",
+	/** Health repaired on buildings with it. */
+	"repaired",
 ] as const;
+
+/**
+ * A game server that counts at least this many counters knows the jobs
+ * above. It says so in its report (`counters`), and the progress a merc made
+ * under the older rules is put on record then (weapon-carried.ts).
+ */
+export const WEAPON_JOB_COUNTERS = 20;
 
 export type WeaponCounter = (typeof WEAPON_COUNTERS)[number];
 
@@ -43,16 +70,24 @@ export type WeaponCounts = Readonly<Partial<Record<WeaponCounter, number>>>;
  * larger number is a broken or lying server; the API cuts it down.
  */
 export const WEAPON_REPORT_CAPS: Readonly<Record<WeaponCounter, number>> = {
+	allies: 1000,
 	backstabs: 500,
+	blocked: 400_000,
+	boosted: 1500,
 	busters: 60,
 	charges: 120,
 	clears: 3,
+	covered: 1500,
 	crits: 1500,
 	giants: 300,
 	headshots: 1500,
 	healing: 400_000,
 	kills: 1500,
+	repaired: 200_000,
+	saves: 100,
+	sentryKills: 2000,
 	tankDamage: 1_000_000,
+	uses: 600,
 	worn: 2000,
 	wornGiants: 300,
 };

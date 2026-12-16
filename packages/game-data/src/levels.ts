@@ -64,16 +64,24 @@ export interface LevelTuning {
 
 /** Weapon XP per count: kills*10, giants*40, tankDamage/100, healing/50... */
 const WEAPON_XP_PER: Readonly<Record<WeaponCounter, number>> = {
+	allies: 5,
 	backstabs: 10,
+	blocked: 0.02,
+	boosted: 5,
 	busters: 50,
 	charges: 30,
 	clears: 100,
+	covered: 4,
 	crits: 5,
 	giants: 40,
 	headshots: 5,
 	healing: 0.02,
 	kills: 10,
+	repaired: 0.01,
+	saves: 40,
+	sentryKills: 5,
 	tankDamage: 0.01,
+	uses: 5,
 	worn: 2,
 	wornGiants: 10,
 };

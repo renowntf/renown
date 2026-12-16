@@ -244,7 +244,7 @@ export async function syncLevels(
 ): Promise<LevelNews[]> {
 	await recordLevelSync(db, report, now);
 	const collection = db.collection<StoredLevels>(LEVELS_COLLECTION);
-	const [doc, weaponCounts] = await Promise.all([
+	const [doc, weapons] = await Promise.all([
 		collection.findOne({ _id: report.steamId }),
 		readWeaponCounts(db, report.steamId),
 	]);
@@ -261,7 +261,7 @@ export async function syncLevels(
 			classXp: figures.classXp,
 			seasonKey: resetXp ? report.seasonNumber : 0,
 			seasonOvertimeXp: figures.seasonOvertimeXp,
-			weaponCounts,
+			weaponCounts: weapons.counts,
 		},
 		tuning
 	);
@@ -311,7 +311,7 @@ export async function readLevels(
 	known: { latestCareerXp: number; seasonNumber: number },
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<LevelsAnswer> {
-	const [doc, weaponCounts] = await Promise.all([
+	const [doc, weapons] = await Promise.all([
 		db.collection<StoredLevels>(LEVELS_COLLECTION).findOne({ _id: steamId }),
 		readWeaponCounts(db, steamId),
 	]);
@@ -328,7 +328,8 @@ export async function readLevels(
 			seasonNumber: known.seasonNumber,
 			seasonOvertimeXp: figures.seasonOvertimeXp,
 			steamId,
-			weaponCounts,
+			weaponCarried: weapons.carried,
+			weaponCounts: weapons.counts,
 		},
 		levelTuningWith(values)
 	);

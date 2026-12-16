@@ -8,6 +8,7 @@ import {
 import type { LevelTuning } from "./levels";
 import type { TunableValues } from "./tunables-fields";
 import { DEFAULT_TUNABLES } from "./tunables-sections";
+import { carryWeapons, type WeaponCarried } from "./weapon-carried";
 import { WEAPON_MILESTONES } from "./weapon-mastery";
 import {
 	type WeaponCountsById,
@@ -60,10 +61,23 @@ function tunedWeaponDefinition(id: string, values: TunableValues) {
 	};
 }
 
+/**
+ * What a merc's items earned under the older rules, in the steps in force
+ * (weapon-carried.ts). `paid` is every rank key a game server paid.
+ */
+export function weaponCarriedWith(
+	counts: WeaponCountsById,
+	paid: readonly string[],
+	values: TunableValues = DEFAULT_TUNABLES
+): WeaponCarried {
+	return carryWeapons(counts, paid, (id) => tunedWeaponDefinition(id, values));
+}
+
 /** weaponMasterySnapshot, with the step goals in force. */
 export function weaponMasterySnapshotWith(
 	counts: WeaponCountsById,
-	values: TunableValues = DEFAULT_TUNABLES
+	values: TunableValues = DEFAULT_TUNABLES,
+	carried: WeaponCarried = {}
 ): WeaponMasterySnapshot {
 	const out: Record<string, ReturnType<typeof weaponProgress>> = {};
 	for (const [id, weaponCounts] of Object.entries(counts)) {
@@ -71,7 +85,7 @@ export function weaponMasterySnapshotWith(
 		if (!definition) {
 			continue;
 		}
-		const progress = weaponProgress(definition, weaponCounts);
+		const progress = weaponProgress(definition, weaponCounts, carried[id]);
 		if (
 			progress.rank > 0 ||
 			progress.progress > 0 ||

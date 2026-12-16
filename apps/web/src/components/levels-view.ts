@@ -82,16 +82,24 @@ export const MAIN_STATS: Readonly<
 };
 
 const STAT_LABELS: Readonly<Record<WeaponCounter, string>> = {
+	allies: "Allies buffed",
 	backstabs: "Backstabs",
+	blocked: "Damage blocked",
+	boosted: "Kills while active",
 	busters: "Busters",
 	charges: "Charges",
 	clears: "Clears",
+	covered: "Robots covered",
 	crits: "Crit kills",
 	giants: "Giants",
 	headshots: "Headshots",
 	healing: "Healing",
 	kills: "Kills",
+	repaired: "Repairs",
+	saves: "Saves",
+	sentryKills: "Sentry kills",
 	tankDamage: "Tank damage",
+	uses: "Uses",
 	worn: "Kills carried",
 	wornGiants: "Giants carried",
 };

@@ -19,6 +19,7 @@ import {
 	weaponLevel,
 	weaponXp,
 } from "./levels";
+import type { WeaponCarried } from "./weapon-carried";
 import {
 	WEAPON_COUNTERS,
 	type WeaponCounter,
@@ -77,6 +78,8 @@ export interface LevelBoardMerc {
 	/** Class mastery rank per class, 0 to 5. */
 	masteryRanks?: Readonly<Partial<Record<string, number>>>;
 	weaponCounts?: Readonly<Record<string, WeaponCounts>>;
+	/** What the items' older rules earned (weapon-carried.ts). */
+	weaponCarried?: WeaponCarried;
 }
 
 /** Highest value first, then XP; the Steam ID keeps the order fixed. */
@@ -162,7 +165,10 @@ export function weaponBoard(
 				mainCounter,
 				steamId: merc.steamId,
 				strange: strangeRankName(
-					definition ? positiveWhole(counts[definition.strangeCounter]) : 0
+					definition
+						? positiveWhole(counts[definition.strangeCounter]) +
+								(merc.weaponCarried?.[weaponId]?.strange ?? 0)
+						: 0
 				),
 				unit: "level",
 				value: weaponLevel(xp, tuning).level,

@@ -2,8 +2,11 @@ import {
 	addWeaponCounts,
 	clampWeaponCounts,
 	WEAPON_COUNTERS,
+	WEAPON_JOB_COUNTERS,
 	WEAPON_NEWS_MAX,
 	WEAPON_REPORT_MAX_WEAPONS,
+	type WeaponCarried,
+	type WeaponCarriedEntry,
 	type WeaponCounter,
 	type WeaponCounts,
 	type WeaponCountsById,
@@ -11,6 +14,7 @@ import {
 	type WeaponStrike,
 	DEFAULT_TUNABLES,
 	type TunableValues,
+	weaponCarriedWith,
 	weaponForDefindex,
 	weaponMasteryDefinition,
 	weaponMasterySnapshotWith,
@@ -18,7 +22,7 @@ import {
 	weaponStrikeWith,
 } from "@renown/game-data";
 import { Effect } from "effect";
-import type { Db } from "mongodb";
+import type { Collection, Db } from "mongodb";
 
 import { claimOnce, upsertOnce } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
@@ -38,6 +42,10 @@ import { Database } from "./services/database";
 //   server was told to pay. A key is added to `paid` in the same write that
 //   hands it out, so a rank is paid at most once, also when two servers
 //   report at once. Seasons do not reset any of it, like class mastery.
+//   `carried` is what the merc's items earned under the older rules
+//   (game-data weapon-carried.ts). It is worked out on every read until the
+//   first report of a game server that counts the items' own jobs, and kept
+//   from then on.
 
 export const WEAPON_REPORTS = "renown_weapon_reports";
 export const WEAPON_MASTERY_COLLECTION = "renown_weapon_mastery";
@@ -55,6 +63,8 @@ export interface StoredWeaponReport {
 export interface StoredWeaponMastery {
 	/** The Steam ID. */
 	_id: string;
+	/** What older rules earned, once put on record; see carriedOf. */
+	carried?: WeaponCarried | null;
 	counts: Record<string, Partial<Record<WeaponCounter, number>>>;
 	createdAt: Date;
 	paid: string[];
@@ -126,15 +136,45 @@ export function countsOf(doc: unknown): WeaponCountsById {
 	return out;
 }
 
-/** A merc's lifetime counts by weapon id (levels-store.ts reads them). */
+function amountOf(value: unknown): number {
+	return typeof value === "number" && Number.isFinite(value) && value > 0
+		? Math.floor(value)
+		: 0;
+}
+
+/**
+ * What a merc's items earned under the older rules: as it was put on record,
+ * or worked out from the counts and paid ranks while it is not.
+ */
+export function carriedOf(
+	doc: unknown,
+	values: TunableValues = DEFAULT_TUNABLES
+): WeaponCarried {
+	const stored = isRecord(doc) ? doc.carried : undefined;
+	if (!isRecord(stored)) {
+		return weaponCarriedWith(countsOf(doc), paidOf(doc), values);
+	}
+	const out: Record<string, WeaponCarriedEntry> = {};
+	for (const [id, entry] of Object.entries(stored)) {
+		if (weaponMasteryDefinition(id) && isRecord(entry)) {
+			out[id] = {
+				steps: Array.isArray(entry.steps) ? entry.steps.map(amountOf) : [],
+				strange: amountOf(entry.strange),
+			};
+		}
+	}
+	return out;
+}
+
+/** A merc's lifetime counts by weapon id, and what older rules earned. */
 export async function readWeaponCounts(
 	db: Db,
 	steamId: string
-): Promise<WeaponCountsById> {
+): Promise<{ carried: WeaponCarried; counts: WeaponCountsById }> {
 	const doc = await db
 		.collection<StoredWeaponMastery>(WEAPON_MASTERY_COLLECTION)
 		.findOne({ _id: steamId });
-	return countsOf(doc);
+	return { carried: carriedOf(doc), counts: countsOf(doc) };
 }
 
 function paidOf(doc: unknown): string[] {
@@ -151,6 +191,24 @@ function newsOrder(key: string): number {
 }
 
 /**
+ * Puts on record what a merc's items earned under the older rules, once:
+ * from here on their steps only move by the jobs the game server counts.
+ */
+async function keepCarried(
+	collection: Collection<StoredWeaponMastery>,
+	steamId: string,
+	values: TunableValues
+): Promise<void> {
+	const doc = await collection.findOne({ _id: steamId });
+	if (doc && !isRecord(doc.carried)) {
+		await collection.updateOne(
+			{ _id: steamId, carried: null },
+			{ $set: { carried: carriedOf(doc, values) } }
+		);
+	}
+}
+
+/**
  * Adds one merc's counts and hands out the ranks no game server was told to
  * pay yet: at most `WEAPON_NEWS_MAX`, lower ranks first. The game server
  * that gets a rank here pays its XP; no later report gets it.
@@ -160,7 +218,8 @@ async function countMerc(
 	steamId: string,
 	counts: ReadonlyMap<string, WeaponCounts>,
 	now: Date,
-	values: TunableValues
+	values: TunableValues,
+	countsJobs: boolean
 ): Promise<WeaponStrike[]> {
 	const collection = db.collection<StoredWeaponMastery>(
 		WEAPON_MASTERY_COLLECTION
@@ -172,13 +231,22 @@ async function countMerc(
 		}
 	}
 	if (Object.keys(inc).length > 0) {
+		if (countsJobs) {
+			await keepCarried(collection, steamId, values);
+		}
 		await upsertOnce(() =>
 			collection.updateOne(
 				{ _id: steamId },
 				{
 					$inc: inc,
 					$set: { updatedAt: now },
-					$setOnInsert: { createdAt: now, paid: [], steamId },
+					$setOnInsert: {
+						createdAt: now,
+						paid: [],
+						steamId,
+						// A new merc has nothing from before.
+						...(countsJobs ? { carried: {} } : {}),
+					},
 				},
 				{ upsert: true }
 			)
@@ -190,7 +258,7 @@ async function countMerc(
 	}
 	const paid = new Set(paidOf(doc));
 	const waiting = weaponRanksHeld(
-		weaponMasterySnapshotWith(countsOf(doc), values)
+		weaponMasterySnapshotWith(countsOf(doc), values, carriedOf(doc, values))
 	)
 		.filter((key) => !paid.has(key))
 		.map((key, index) => ({ index, key }))
@@ -224,6 +292,8 @@ async function countMerc(
 export async function recordWeaponReport(
 	db: Db,
 	report: {
+		/** How many counters the game server knows; older ones do not say. */
+		counters?: number | undefined;
 		players: readonly WeaponReportPlayer[];
 		reportId: string;
 		serverId: string;
@@ -238,6 +308,7 @@ export async function recordWeaponReport(
 		const first = await reports.findOne({ _id: reportKey });
 		return Array.isArray(first?.news) ? first.news : [];
 	}
+	const countsJobs = (report.counters ?? 0) >= WEAPON_JOB_COUNTERS;
 	try {
 		// A merc listed twice is one merc.
 		const mercs = new Map<string, WeaponReportPlayer["weapons"][number][]>();
@@ -252,7 +323,14 @@ export async function recordWeaponReport(
 		// earlier answer that was full.
 		for (const [steamId, weapons] of mercs) {
 			const counts = foldWeaponReport(weapons);
-			const strikes = await countMerc(db, steamId, counts, now, values);
+			const strikes = await countMerc(
+				db,
+				steamId,
+				counts,
+				now,
+				values,
+				countsJobs
+			);
 			if (strikes.length > 0) {
 				news.push({ steamId, strikes });
 			}
@@ -308,7 +386,11 @@ export async function readWeaponMastery(
 	}
 	const counts = countsOf(doc);
 	const paid = paidOf(doc);
-	const snapshot = weaponMasterySnapshotWith(counts, values);
+	const snapshot = weaponMasterySnapshotWith(
+		counts,
+		values,
+		carriedOf(doc, values)
+	);
 	const weapons: Record<string, WeaponMasteryEntry> = {};
 	for (const [id, progress] of Object.entries(snapshot)) {
 		weapons[id] = { counts: counts[id] ?? {}, ...progress };
