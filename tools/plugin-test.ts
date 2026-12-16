@@ -125,9 +125,21 @@ function readArgs(argv: readonly string[]) {
 		}
 	}
 	if (options.timeoutSeconds <= 0) {
-		options.timeoutSeconds = options.selftest ? 5400 : 240;
+		options.timeoutSeconds = options.selftest
+			? selftestSeconds(options.selftest)
+			: 240;
 	}
 	return options;
+}
+
+/**
+ * The self-test's time limit: 18 minutes an entry, at least 90. The whole
+ * default list (ten entries, every AOT map with all its waves) takes about two
+ * hours, so a flat 90 minutes cut the nightly run short on 13 Dec 2026.
+ */
+function selftestSeconds(entries: string): number {
+	const count = entries.split(",").filter((entry) => entry.trim()).length;
+	return Math.max(90, 18 * count) * 60;
 }
 
 // ------------------------------------------------------------- results
