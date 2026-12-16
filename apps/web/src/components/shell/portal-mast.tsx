@@ -165,6 +165,9 @@ export function PortalMast({
 			) : null}
 			{player ? (
 				<button
+					// The name and levels hide on a narrow bar, which left the
+					// badges words as the buttons only name.
+					aria-label={`${(player.name || "Mercenary").replace("Mercenary ", "")}, ${seasonBadge.grade} level ${seasonBadge.level}: open your items`}
 					className="rn-chip"
 					data-auth-state="signed-in"
 					onClick={() => onOpenTab("inventory")}
