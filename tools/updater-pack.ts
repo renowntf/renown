@@ -1,32 +1,24 @@
-// Writes one Renown build for SourceMod's Updater plugin (updater.smx): the
-// update file renown.txt and every file it lists, from a server package
-// (tools/build-server-package.sh output, top folder tf/).
+// Writes one Renown build the way live servers fetch it, from a server package
+// (tools/package-sourcemod.ps1 output, top folder tf/).
 //
 //   bun tools/updater-pack.ts --package <pkg.tgz | folder holding tf/> --out <dir>
 //
-// Writes <dir>/builds/<version>/ and prints the version. The version is the
-// plugin's own (tools/plugin-build-stamp.ts pluginVersion, this checkout's
-// commit), and the run fails unless the package's renown.smx carries it: a
-// build Updater would install again and again is never written.
-// The host publishes the folder as /sm/renown/builds/<version>/ and points a
-// channel (test, stable) at it: <root>/<channel>/<path> answers with
-// builds/<pinned version>/<path>, and a rollback pins the previous version.
-// scripting/renown/auto_update.inc reads the channels.
+// Writes into <dir>, and prints the version:
+//   stable.txt            the version, its commit and time, and every file
+//                         with its size and CRC32
+//   builds/<version>/...  the files, by their path under tf/
+// The version is the plugin's own (tools/plugin-build-stamp.ts pluginVersion,
+// this checkout's commit), and the run fails unless the package's renown.smx
+// carries it: a build servers would install again and again is never written.
 //
-// Updater downloads each file from the update file's own folder: a file
-// listed as Path_SM/<path> comes from <folder of renown.txt>/<path> and is
-// saved under addons/sourcemod/. So a build folder holds the SourceMod files
-// at plugins/, translations/, gamedata/ and configs/, beside renown.txt.
-// Updater writes over the files listed and never
-// deletes one. Not listed: extensions (a loaded .so is not swapped under a
-// running server), cfg/, maps and the rest of the package, which the game
-// autoship installs.
+// .github/workflows/release.yml puts <dir> on GitHub Pages, and
+// scripting/renown_updater.sp on each server reads it there. Not in a build:
+// extensions (a loaded .so is not swapped under a running server), cfg/, maps
+// and materials, which a full ship of the server package installs.
 
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import {
-	copyFile,
 	mkdir,
 	mkdtemp,
 	readFile,
@@ -36,92 +28,79 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { inflateSync } from "node:zlib";
+import { crc32, inflateSync } from "node:zlib";
 
 import { Glob } from "bun";
 
 import { aotLock, repoRoot } from "./aot-source";
-import { pluginBuildStamp, pluginVersion } from "./plugin-build-stamp";
+import {
+	type PluginBuildStamp,
+	pluginBuildStamp,
+	pluginVersion,
+} from "./plugin-build-stamp";
 
-/** Where the channels live; auto_update.inc's RENOWN_UPDATE_ROOT. */
-export const UPDATE_ROOT = "https://renown.tf/sm/renown";
-export const CHANNELS = ["test", "stable"] as const;
-const COMMITS = "https://github.com/renowntf/renown/commit";
-const SM = "tf/addons/sourcemod/";
-const PLUGIN_FILE = /^plugins\/[^/]+\.smx$/;
-const DATA_FILE = /^(translations|gamedata|configs)\/.+[^/]$/;
-// What the host serves in each part of a path.
-const SAFE_PART = /^[A-Za-z0-9._+-]+$/;
+const PLUGIN = "addons/sourcemod/plugins/renown.smx";
+const FILES = [
+	/^addons\/sourcemod\/plugins\/[^/]+\.smx$/,
+	/^addons\/sourcemod\/(translations|gamedata|configs)\/.+[^/]$/,
+	/^scripts\/population\/.+\.pop$/,
+];
+// renown_updater.sp takes the same characters (IsPlainPath), and paths that
+// fit its 256.
+const SAFE_PATH =
+	/^[A-Za-z0-9_+-][A-Za-z0-9._+-]*(\/[A-Za-z0-9_+-][A-Za-z0-9._+-]*)*$/;
+const LONGEST_PATH = 200;
 
-function servedPart(part: string): boolean {
-	return SAFE_PART.test(part) && part !== "." && part !== "..";
-}
-
-/** One file Updater keeps current: its path in the package and in a build folder. */
-export interface PackFile {
-	from: string;
-	url: string;
-	listed: string;
+/** One file of a build: its path under tf/, its size and its CRC32. */
+export interface PackedFile {
+	crc: string;
+	path: string;
+	size: number;
 }
 
 /**
- * How Updater lists, fetches and saves a package file, or null for one it
- * leaves to the game autoship: plugins/*.smx (not plugins/disabled/),
- * translations, gamedata and configs.
+ * The path under tf/ of a package file servers fetch, or null for one a full
+ * ship installs: plugins/*.smx (not plugins/disabled/), translations,
+ * gamedata, configs and missions are fetched.
  */
-export function packFile(from: string): PackFile | null {
-	if (!from.startsWith(SM)) {
+export function packPath(from: string): string | null {
+	const path = from.startsWith("tf/") ? from.slice(3) : "";
+	if (!FILES.some((pattern) => pattern.test(path))) {
 		return null;
 	}
-	const url = from.slice(SM.length);
-	if (!(PLUGIN_FILE.test(url) || DATA_FILE.test(url))) {
-		return null;
-	}
-	if (!url.split("/").every(servedPart)) {
+	if (!SAFE_PATH.test(path) || path.length > LONGEST_PATH) {
 		throw new Error(
-			`${from}: the update host serves only letters, digits and . _ + - in a path`
+			`${from}: servers fetch only paths of letters, digits and . _ + -, up to ${LONGEST_PATH} characters`
 		);
 	}
-	const listed = `Path_SM/${url}`;
-	// Updater keeps a path in 16 parts of 63 characters and a URL in 255.
-	const parts = listed.split("/");
-	const longest = Math.max(
-		...CHANNELS.map((channel) => `${UPDATE_ROOT}/${channel}/${url}`.length)
-	);
-	if (
-		parts.length > 16 ||
-		parts.some((part) => part.length > 63) ||
-		longest > 255
-	) {
-		throw new Error(`${from}: too long a path for Updater`);
-	}
-	return { from, listed, url };
+	return path;
 }
 
-/** renown.txt, in Updater's KeyValues format. */
-export function updateFileText(
-	version: string,
-	commit: string,
-	files: readonly PackFile[]
+export function packedFile(path: string, data: Buffer): PackedFile {
+	return {
+		crc: crc32(data).toString(16).padStart(8, "0"),
+		path,
+		size: data.length,
+	};
+}
+
+/** stable.txt, in SourceMod's KeyValues format. */
+export function buildText(
+	stamp: PluginBuildStamp,
+	files: readonly PackedFile[]
 ): string {
-	const listed = files
-		.map((file) => file.listed)
-		.sort((a, b) => a.localeCompare(b, "en"));
 	return [
-		'"Updater"',
+		'"renown"',
 		"{",
-		'\t"Information"',
+		`\t"version" "${pluginVersion(stamp)}"`,
+		`\t"commit" "${stamp.commit}"`,
+		`\t"time" "${stamp.committedAt}"`,
+		'\t"files"',
 		"\t{",
-		'\t\t"Version"',
-		"\t\t{",
-		`\t\t\t"Latest"\t"${version}"`,
-		"\t\t}",
-		`\t\t"Notes"\t"Renown ${version}"`,
-		`\t\t"Notes"\t"${COMMITS}/${commit}"`,
-		"\t}",
-		'\t"Files"',
-		"\t{",
-		...listed.map((path) => `\t\t"Plugin"\t"${path}"`),
+		...files.map(
+			(file, index) =>
+				`\t\t"${index}" { "path" "${file.path}" "size" "${file.size}" "crc" "${file.crc}" }`
+		),
 		"\t}",
 		"}",
 		"",
@@ -156,12 +135,6 @@ function listFiles(root: string): string[] {
 	]
 		.map((path) => path.replaceAll("\\", "/"))
 		.sort((a, b) => a.localeCompare(b, "en"));
-}
-
-async function sha256(path: string): Promise<string> {
-	return createHash("sha256")
-		.update(await readFile(path))
-		.digest("hex");
 }
 
 function readArgs(argv: readonly string[]) {
@@ -216,42 +189,32 @@ async function main() {
 	const version = pluginVersion(stamp);
 	if (!version) {
 		throw new Error(
-			"this checkout has no commit (local changes?): a local build is never published to Updater"
+			"this checkout has no commit (local changes?): a local build is never released"
 		);
 	}
 	const pkg = await packageRoot(options.package);
 	try {
-		const files = listFiles(pkg.root).flatMap((path) => packFile(path) ?? []);
-		const plugin = files.find((file) => file.url === "plugins/renown.smx");
-		if (!plugin) {
-			throw new Error(`${options.package} has no ${SM}plugins/renown.smx`);
+		const paths = listFiles(pkg.root).flatMap((path) => packPath(path) ?? []);
+		if (!paths.includes(PLUGIN)) {
+			throw new Error(`${options.package} has no tf/${PLUGIN}`);
 		}
-		if (!smxHasString(await readFile(join(pkg.root, plugin.from)), version)) {
+		if (!smxHasString(await readFile(join(pkg.root, "tf", PLUGIN)), version)) {
 			throw new Error(
-				`${SM}plugins/renown.smx is not version ${version}: build the package from this checkout`
+				`tf/${PLUGIN} is not version ${version}: build the package from this checkout`
 			);
 		}
 		const build = join(options.out, "builds", version);
 		await rm(build, { force: true, recursive: true });
-		const manifest: { path: string; sha256: string }[] = [];
-		for (const file of files) {
-			const target = join(build, file.url);
+		const files: PackedFile[] = [];
+		for (const path of paths) {
+			const data = await readFile(join(pkg.root, "tf", path));
+			const target = join(build, path);
 			await mkdir(dirname(target), { recursive: true });
-			await copyFile(join(pkg.root, file.from), target);
-			manifest.push({ path: file.url, sha256: await sha256(target) });
+			await writeFile(target, data);
+			files.push(packedFile(path, data));
 		}
-		await writeFile(
-			join(build, "renown.txt"),
-			updateFileText(version, stamp.commit, files)
-		);
-		// What the build holds, for people and for checks on the host.
-		await writeFile(
-			join(build, "build.json"),
-			`${JSON.stringify({ commit: stamp.commit, files: manifest, version }, null, "\t")}\n`
-		);
-		console.error(
-			`Updater build ${version}: ${files.length} files in ${build}`
-		);
+		await writeFile(join(options.out, "stable.txt"), buildText(stamp, files));
+		console.error(`Renown ${version}: ${files.length} files in ${build}`);
 		console.log(version);
 	} finally {
 		await pkg.done();

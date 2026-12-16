@@ -31,6 +31,8 @@ export interface PluginBuildStamp {
 	builtDay: string;
 	/** Empty for a local build. */
 	commit: string;
+	/** When the commit was made, in Unix seconds; 0 for a local build. */
+	committedAt: number;
 	/** The commit's day in UTC, "2026.12.13"; the build's day without one. */
 	version: string;
 }
@@ -80,16 +82,17 @@ export function pluginBuildStamp(
 		aotCommit: COMMIT.test(aotCommit) ? aotCommit : "",
 		builtDay: day(now),
 		commit: source ? source.commit : "",
+		committedAt: source ? source.committedAt.getTime() / 1000 : 0,
 		version: day(source ? source.committedAt : now).replaceAll("-", "."),
 	};
 }
 
 /**
- * The plugin's version as SourceMod and Updater see it (myinfo): the commit's
- * day and its first ten characters, "2026.12.13.dfff0a5221", one per build,
- * because Updater installs a channel's build whenever its version differs
- * (scripting/renown/auto_update.inc, tools/updater-pack.ts). Empty for a
- * local build, which keeps RENOWN_VERSION and never asks Updater.
+ * The plugin's version as SourceMod sees it (myinfo): the commit's day and
+ * its first ten characters, "2026.12.13.dfff0a5221", one per build, because a
+ * server installs a released build when its version differs
+ * (scripting/renown_updater.sp, tools/updater-pack.ts). Empty for a local
+ * build, which keeps RENOWN_VERSION and never updates.
  */
 export function pluginVersion(stamp: PluginBuildStamp): string {
 	return stamp.commit ? `${stamp.version}.${stamp.commit.slice(0, 10)}` : "";
@@ -105,6 +108,7 @@ export function stampInclude(stamp: PluginBuildStamp): string {
 		"#endif",
 		"#define _renown_build_included",
 		`#define RENOWN_BUILD_COMMIT "${stamp.commit}"`,
+		`#define RENOWN_BUILD_TIME ${stamp.committedAt}`,
 		`#define RENOWN_BUILD_VERSION "${stamp.version}"`,
 		`#define RENOWN_BUILT_DAY "${stamp.builtDay}"`,
 		`#define RENOWN_AOT_COMMIT "${stamp.aotCommit}"`,

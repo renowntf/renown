@@ -4,7 +4,8 @@
 #
 # Left out, because this repo is public and holds none of TF2's own files: the
 # test files in tools/tf-assets/tests.txt, the site's build, and the plugin
-# tests on a TF2 server. The private build runs those before a deploy.
+# tests on a TF2 server, which release.yml runs. The private build runs the
+# rest before a deploy.
 #
 # By hand (Run workflow) it also builds the whole Linux server package.
 # Actions are pinned to commit SHAs.

@@ -63,7 +63,6 @@
 // !version (version.inc); game events, error log lines and !report (trace.inc).
 #include "renown/version.inc"
 #include "renown/trace.inc"
-#include "renown/auto_update.inc"
 #include "renown/sync.inc"
 #include "renown/sync_payload.inc"
 #include "renown/player_config.inc"
@@ -234,7 +233,6 @@ public void OnPluginStart()
     InitRenownHeads();
     InitRenownLastRobots();
     InitRenownVersion();
-    InitRenownAutoUpdate();
     InitRenownTrace();
 #if defined RENOWN_TESTS
     InitRenownTests();
@@ -323,7 +321,6 @@ public void OnConfigsExecuted()
     // After the cfg files and the playlist: spells and weapon drops
     // for this mode (expedition_extras.inc).
     ApplyRenownExtras();
-    RenownAutoUpdateConfigsExecuted();
     RenownServerBrowserConfigsExecuted();
 }
 

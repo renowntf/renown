@@ -1,0 +1,201 @@
+# Every push to master that changes the game package becomes a release that
+# live Renown servers install by themselves, all on GitHub-hosted runners:
+#
+#   build        compiles every plugin with the pinned SourceMod, a warning
+#                fails it, and packs the files servers fetch
+#   server-test  runs the plugin's unit tests in a TF2 dedicated server
+#   publish      makes the GitHub Release (a zip, the .smx files, what
+#                changed) and puts the build on GitHub Pages as stable
+#
+# scripting/renown_updater.sp on each server reads stable.txt there and
+# installs the build at the next map change. Nothing here reaches a server,
+# and no step has a secret.
+#
+# To go back: Run workflow with the release to run again. Servers take it at
+# their next map change, and the next push to master moves them on.
+# Actions are pinned to commit SHAs.
+name: Release
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/release.yml"
+      - "game/**"
+      - "packages/game-data/**"
+      - "tools/aot*"
+      - "tools/compile-sourcemod.ps1"
+      - "tools/fetch-sourcemod-runtime.ps1"
+      - "tools/generate-mvm-contract-seed.ts"
+      - "tools/package-sourcemod.ps1"
+      - "tools/patches/**"
+      - "tools/plugin-*"
+      - "tools/updater-pack.ts"
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: "Release to go back to, such as 2026.12.16.7918ada149. Empty: release the newest commit."
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  # One at a time; of the pushes that wait, only the newest runs.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: inputs.rollback_to == '' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # What changed since the last release comes from the history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Download SourceMod 1.12
+        run: |
+          mkdir -p tools/.sourcemod
+          curl --fail --location --retry 3 --silent --show-error -o "$RUNNER_TEMP/sourcemod.tar.gz" \
+            https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/sourcemod-1.12.0-git7251-linux.tar.gz
+          echo "a7d40c35bf32d396327d887c13a3d348a096d896c3f81c4d3528d92ad10cb820  $RUNNER_TEMP/sourcemod.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/sourcemod.tar.gz" -C tools/.sourcemod
+          chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libstdc++6:i386
+      - name: Compile and package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          # The build's commit and time, as `git archive` writes them.
+          git log -1 --format='%H %ct' | Set-Content tools/build-stamp.txt
+          bun tools/generate-mvm-contract-seed.ts
+          ./tools/compile-sourcemod.ps1 -SkipOptionalAi
+          New-Item -ItemType Directory -Force release/assets | Out-Null
+          Copy-Item game/tf/addons/sourcemod/plugins/*.smx release/assets
+          ./tools/fetch-sourcemod-runtime.ps1
+          ./tools/package-sourcemod.ps1 -SkipBuild -OutFile "$env:RUNNER_TEMP/package.tgz"
+      - name: Pack the build servers fetch
+        id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bun tools/updater-pack.ts --package "$RUNNER_TEMP/package.tgz" --out release/site)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cp release/site/stable.txt release/assets/
+          mkdir zip && cp -r "release/site/builds/$version" zip/tf
+          (cd zip && zip -qr "../release/assets/renown-$version.zip" tf)
+          last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null) || last=""
+          range=-20
+          [ -z "$last" ] || ! git merge-base --is-ancestor "$last" HEAD || range="$last..HEAD"
+          {
+            echo "Renown servers install this build by themselves at their next map change. By hand: unzip \`renown-$version.zip\` over the server's folder."
+            echo
+            echo "### What changed"
+            echo
+            git log --no-merges --format='- %s (%h)' "$range" -- game packages/game-data tools .github/workflows/release.yml
+          } > release/notes.md
+          cat release/notes.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: release
+          retention-days: 7
+
+  server-test:
+    if: inputs.rollback_to == '' || github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6
+          df -h /
+      - run: bun install --frozen-lockfile
+      - name: Unit tests in a TF2 server
+        run: bash tools/plugin-linux.sh test
+
+  publish:
+    needs: [build, server-test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}stable.txt
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release
+          path: release
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "$VERSION is out already"
+          else
+            gh release create "$VERSION" --target "$GITHUB_SHA" --title "Renown $VERSION" \
+              --notes-file release/notes.md release/assets/*
+          fi
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: release/site
+      - id: pages
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && inputs.rollback_to != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}stable.txt
+    steps:
+      - name: Take the build from its release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.rollback_to }}
+        run: |
+          gh release download "$VERSION" --pattern stable.txt --pattern "renown-$VERSION.zip"
+          unzip -q "renown-$VERSION.zip"
+          mkdir -p site/builds && mv tf "site/builds/$VERSION"
+          # Servers ignore an older build without this line.
+          sed '0,/^{/s//{\n\t"rollback" "1"/' stable.txt > site/stable.txt
+          head -n 8 site/stable.txt
+          grep -q '"rollback" "1"' site/stable.txt
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        with:
+          path: site
+      - id: pages
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

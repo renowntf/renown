@@ -79,7 +79,10 @@ if ($PSVersionTable.PSVersion -lt [version]"7.3") {
 function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @()) {
   $output = Join-Path $pluginRoot $name
   Write-Host "Compiling $source -> $output"
-  & $compiler @includeArgs @defines -O2 -o $output $source
+  # A warning fails the build, except in navmesh.sp: pinned upstream code
+  # that SourcePawn 1.12 warns about and Renown does not edit.
+  $strict = if ($name -eq "navmesh.smx") { @() } else { @("-E") }
+  & $compiler @includeArgs @defines @strict -O2 -o $output $source
   if ($LASTEXITCODE -ne 0) {
     throw "spcomp failed for $source with exit code $LASTEXITCODE"
   }
@@ -93,6 +96,7 @@ Compile-Plugin "team_radar.smx" (Join-Path $sourceRoot "third_party/team-radar/t
 Compile-Plugin "tf2dropweapon.smx" (Join-Path $dropWeaponRoot "tf2dropweapon.sp")
 Compile-Plugin "tf2dropweapon_config.smx" (Join-Path $dropWeaponRoot "tf2dropweapon_config.sp")
 Compile-Plugin "staff_sync.smx" (Join-Path $sourceRoot "staff_sync.sp")
+Compile-Plugin "renown_updater.smx" (Join-Path $sourceRoot "renown_updater.sp")
 
 if (-not $SkipOptionalAi) {
   Write-Host "Defender TFBots sources are installed under third_party/defenderbots; compile them only after the upstream CBaseNPC, Actions, TF2Utils, and Econ Data dependencies are present."

@@ -19,6 +19,7 @@ describe("plugin build stamp", () => {
 			aotCommit: AOT,
 			builtDay: "2026-12-14",
 			commit: SHA,
+			committedAt: 1_765_584_000,
 			version: "2025.12.13",
 		});
 		expect(stampInclude(stamp)).toContain(
@@ -28,6 +29,9 @@ describe("plugin build stamp", () => {
 			'#define RENOWN_BUILD_VERSION "2025.12.13"'
 		);
 		expect(stampInclude(stamp)).toContain(`#define RENOWN_AOT_COMMIT "${AOT}"`);
+		expect(stampInclude(stamp)).toContain(
+			"#define RENOWN_BUILD_TIME 1765584000"
+		);
 		expect(pluginVersion(stamp)).toBe("2025.12.13.0123456789");
 		expect(stampInclude(stamp)).toContain(
 			'#define RENOWN_PLUGIN_VERSION "2025.12.13.0123456789"'

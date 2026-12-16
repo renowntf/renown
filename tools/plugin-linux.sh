@@ -180,6 +180,7 @@ compile_all() {
 		tf2dropweapon.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon.sp
 		tf2dropweapon_config.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon_config.sp
 		staff_sync.smx $SCRIPTING/staff_sync.sp
+		renown_updater.smx $SCRIPTING/renown_updater.sp
 	LIST
 	# The test builds, the way tools/plugin-test-server.ts compiles them: the
 	# repo's and AOT's includes without navmesh.inc; the self-test build with

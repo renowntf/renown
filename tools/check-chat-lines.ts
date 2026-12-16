@@ -22,6 +22,7 @@ const WIDTH = 56;
 const ROOTS = [
 	"renown.sp",
 	"renown",
+	"renown_updater.sp",
 	"third_party/dropweapon",
 	"third_party/team-radar",
 	"third_party/trails-chroma",
