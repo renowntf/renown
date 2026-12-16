@@ -21,7 +21,7 @@
     "better-auth": "catalog:",
     "evlog": "catalog:",
     "lucide-react": "catalog:",
-    "next": "^16.4.6",
+    "next": "^16.5.2",
     "next-themes": "catalog:",
     "qrcode": "^1.5.4",
     "react": "^19.2.8",
