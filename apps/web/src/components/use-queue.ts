@@ -23,7 +23,7 @@ import { toast } from "sonner";
 
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
-import { onPresenceChange } from "./presence-push";
+import { onPresenceChange, onQueueChange } from "./presence-push";
 import { errorText, parseLobby, parseQueueStatus } from "./queue-view";
 
 const LOBBY_EVERY_MS = 15_000;
@@ -231,10 +231,13 @@ export function useQueue(authenticated: boolean): QueueHandle {
 		const stopPresence = onPresenceChange(
 			() => void pollQueue(controller.signal)
 		);
+		// A match was found, or the server of one is up.
+		const stopQueue = onQueueChange(() => void pollQueue(controller.signal));
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
 			stopPresence();
+			stopQueue();
 		};
 	}, [hasTicket, pollQueue]);
 

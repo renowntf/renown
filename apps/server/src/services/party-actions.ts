@@ -18,6 +18,7 @@ import { notReadyRefusal } from "../party-ready";
 import { MEMBER_AWAY_MS, memberPings, withMemberPings } from "../party-rules";
 import { serversClosed } from "../play-gate";
 import { recordPickedClass } from "../player-class";
+import { pushQueueChange } from "../queue-push";
 import {
 	type PartyPlayer,
 	partyTuning,
@@ -47,6 +48,13 @@ export function makePartyActions(kit: PartyKit) {
 			const now = yield* Clock.currentTimeMillis;
 			yield* kit.database.run((db) =>
 				recordPickedClass(db, player.steamId, classId, new Date(now))
+			);
+			// The squad sees the class in its lineup.
+			const party = yield* kit.parties((collection) =>
+				collection.findOne({ memberIds: player.steamId })
+			);
+			pushQueueChange(
+				(party?.memberIds ?? []).filter((id) => id !== player.steamId)
 			);
 			return yield* kit.status(player);
 		});
@@ -93,6 +101,7 @@ export function makePartyActions(kit: PartyKit) {
 					yield* leaderOnly(party, player);
 				}
 				yield* save(kit.withoutInvite(party, steamId), now);
+				kit.news.note([steamId]);
 			})
 		);
 
@@ -219,6 +228,7 @@ export function makePartyActions(kit: PartyKit) {
 					partyId: queueParty(party),
 					playlistIds: fitted.playlistIds,
 				});
+				kit.news.note(party.memberIds);
 			})
 		);
 
@@ -231,7 +241,11 @@ export function makePartyActions(kit: PartyKit) {
 				}
 				const party = yield* kit.load(player, now);
 				if (party) {
-					yield* save(withMemberPings(party, player.steamId, pings, now), now);
+					// Every 30 seconds from each member: their next poll shows it.
+					yield* kit.write(
+						withMemberPings(party, player.steamId, pings, now),
+						now
+					);
 				}
 				yield* queue.notePings(player.steamId, pings);
 			})
@@ -292,6 +306,7 @@ export function makePartyActions(kit: PartyKit) {
 					[player.steamId],
 					on ? new Date(now) : null
 				);
+				kit.news.note(party.memberIds);
 			})
 		);
 
@@ -303,6 +318,7 @@ export function makePartyActions(kit: PartyKit) {
 		change(player, (now) =>
 			Effect.gen(function* () {
 				const party = yield* kit.load(player, now);
+				kit.news.note(party?.memberIds ?? []);
 				if (party && party.leaderId !== player.steamId) {
 					yield* queue.dequeue([player.steamId], null, player.steamId);
 					return;

@@ -8,8 +8,15 @@
 //
 // `queue:me` needs a signed-in merc with Steam, or the whole stream is
 // refused: it is followed only with the Steam ID of the party answer.
+//
+// The same topic says when the merc's party, invites or queue changed
+// (QUEUE_EVENT): the party and the ticket ask again, nothing else does.
 
-import { PRESENCE_EVENT, parsePresenceEvent } from "@renown/game-data";
+import {
+	PRESENCE_EVENT,
+	parsePresenceEvent,
+	QUEUE_EVENT,
+} from "@renown/game-data";
 import { useEffect, useSyncExternalStore } from "react";
 
 import { Store } from "@/lib/shared-store";
@@ -24,6 +31,8 @@ import {
 } from "./presence-state";
 
 const store = new Store<PresenceState>(NO_PRESENCE);
+/** Counts the QUEUE_EVENTs, so each one is heard. */
+const queueNews = new Store<number>(0);
 
 /** Follows the merc's own presence while `steamId` is set. */
 export function usePresencePush(steamId: string | null): void {
@@ -33,6 +42,10 @@ export function usePresencePush(steamId: string | null): void {
 		}
 		const unfollow = followStream({
 			onEvent(event) {
+				if (event.type === QUEUE_EVENT) {
+					queueNews.set(queueNews.get() + 1);
+					return;
+				}
 				const data =
 					event.type === PRESENCE_EVENT ? parsePresenceEvent(event.data) : null;
 				if (data) {
@@ -54,6 +67,11 @@ export function usePresencePush(steamId: string | null): void {
 /** Calls `listener` on every push. Returns the function that stops it. */
 export function onPresenceChange(listener: () => void): () => void {
 	return store.subscribe(listener);
+}
+
+/** Calls `listener` when the merc's party, invites or queue changed. */
+export function onQueueChange(listener: () => void): () => void {
+	return queueNews.subscribe(listener);
 }
 
 /** Whether the pushes say the merc is on a game server now. */

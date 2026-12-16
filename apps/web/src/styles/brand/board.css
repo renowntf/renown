@@ -4,6 +4,7 @@
 	--bk-col: min(1120px, 100% - 40px);
 	--bk-text: var(--font-geist-sans), "Segoe UI", sans-serif;
 	min-height: 100vh;
+	min-height: 100dvh;
 	color: var(--rn-cream);
 	background:
 		repeating-linear-gradient(

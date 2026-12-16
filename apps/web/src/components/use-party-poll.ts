@@ -2,7 +2,8 @@
 
 // The party answer, asked for again and again: every 4 seconds while
 // something is going on (other members, invites, a queue), every 15 seconds
-// otherwise, never while the tab is hidden. When to ask again after a known
+// otherwise, never while the tab is hidden, and at once when the API says the
+// party, an invite or the queue changed (presence-push.ts). When to ask again after a known
 // state or a failure is party-poll-rules.ts.
 
 import type { PartyStatus } from "@renown/game-data";
@@ -12,7 +13,11 @@ import { nextPartyPoll, partyOutcome } from "./party-poll-rules";
 import { askPartyDesk } from "./party-request";
 import { PARTY_POLL_BUSY_MS, partyPollDelay } from "./party-roster";
 import type { PartyAvailability } from "./party-state";
-import { onPresenceChange, usePresencePush } from "./presence-push";
+import {
+	onPresenceChange,
+	onQueueChange,
+	usePresencePush,
+} from "./presence-push";
 import { useInputIdle } from "./use-input-idle";
 
 /** Polls the party desk while `enabled`, into `setStatus` and `setAvailability`. */
@@ -35,8 +40,11 @@ export function usePartyPoll(
 		let timer: number | undefined;
 		let stopped = false;
 		let failures = 0;
+		let turn = 0;
 		async function load() {
 			window.clearTimeout(timer);
+			turn += 1;
+			const mine = turn;
 			if (stopped || document.visibilityState === "hidden") {
 				return;
 			}
@@ -49,6 +57,11 @@ export function usePartyPoll(
 				if (error instanceof Error && error.name === "AbortError") {
 					return;
 				}
+			}
+			// A push came while this was on its way: the ask it started knows
+			// more, and sets the next one.
+			if (mine !== turn) {
+				return;
 			}
 			const outcome = partyOutcome(answer);
 			failures = outcome.kind === "failed" ? failures + 1 : 0;
@@ -76,11 +89,13 @@ export function usePartyPoll(
 		void load();
 		document.addEventListener("visibilitychange", load);
 		const stopPresence = onPresenceChange(() => void load());
+		const stopQueue = onQueueChange(() => void load());
 		return () => {
 			controller.abort();
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", load);
 			stopPresence();
+			stopQueue();
 		};
 	}, [enabled, fast, isIdle, setAvailability, setStatus]);
 }

@@ -139,6 +139,18 @@ export function parseStreamEvent(text: string): RenownStreamEvent | null {
 }
 
 /**
+ * On the merc's own `queue:me`: their party, their invites or their place in
+ * the queue changed. It carries nothing: the site asks for both again.
+ */
+export const QUEUE_EVENT = "queue.changed";
+
+/**
+ * On `surges`: the plan of surge events changed (an admin's start, cancel or
+ * settings, or a Flash Rush). It carries nothing: ask for the plan again.
+ */
+export const SURGES_EVENT = "surges.changed";
+
+/**
  * On the merc's own `queue:me`: a game server reported them joined
  * (`inGame` true) or gone (false). The site asks for the match bar, the
  * server list, the queue and the party again at once (#1).

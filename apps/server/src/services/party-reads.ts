@@ -55,6 +55,9 @@ export function makePartyReads(
 	oneAtATime: Semaphore.Semaphore
 ) {
 	const { database, queue } = store;
+	/** Tells everyone the change reached but the player (queue-push.ts). */
+	const tellOthers = (player: PartyPlayer) =>
+		Effect.sync(() => store.news.send(player.steamId));
 	/** The cleared entries of a player, for one schedule. */
 	const clearedOf = new Map<
 		string,
@@ -183,7 +186,9 @@ export function makePartyReads(
 		Effect.gen(function* () {
 			const now = yield* Clock.currentTimeMillis;
 			const party = yield* oneAtATime.withPermits(1)(
-				store.load(player, now, ask.idle === true)
+				store
+					.load(player, now, ask.idle === true)
+					.pipe(Effect.ensuring(tellOthers(player)))
 			);
 			const invited = yield* store.parties((collection) =>
 				collection.find({ inviteIds: player.steamId }).limit(10).toArray()
@@ -252,7 +257,9 @@ export function makePartyReads(
 	) =>
 		Effect.gen(function* () {
 			const now = yield* Clock.currentTimeMillis;
-			yield* oneAtATime.withPermits(1)(run(now));
+			yield* oneAtATime.withPermits(1)(
+				run(now).pipe(Effect.ensuring(tellOthers(player)))
+			);
 			return yield* status(player);
 		});
 

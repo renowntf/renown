@@ -2,6 +2,7 @@
 	--s0-col: min(1040px, 100% - 40px);
 	--s0-text: var(--font-geist-sans), "Segoe UI", sans-serif;
 	min-height: 100vh;
+	min-height: 100dvh;
 	color: var(--rn-cream);
 	/* A warm dark page with faint diagonal brushing, like the backing board
 	   of a TF2 update page. */

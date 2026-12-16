@@ -11,6 +11,7 @@ import {
 	type StoredServerOrder,
 	serverEntry,
 } from "../matchmaking";
+import { pushQueueChange } from "../queue-push";
 import { ORDER_TTL_MS } from "../server-orders";
 import { ORDER_IDLE_MS, soloKey, TICKET_TTL_MS } from "./queue-model";
 import type { QueueRuntime } from "./queue-runtime";
@@ -111,6 +112,7 @@ export const settleOrders = (
 				)
 			);
 			runtime.answers.forget(ticket._id);
+			pushQueueChange([ticket._id]);
 			changed = true;
 			if (order) {
 				yield* runtime.tellReady(
@@ -168,6 +170,7 @@ export const writeSeats = (
 				)
 			);
 			runtime.answers.forget(steamId);
+			pushQueueChange([steamId]);
 			// The match is ready unless the server loads the mission first.
 			if (!seat.preparing) {
 				yield* runtime.tellReady(steamId, seat, holdUntil, now);

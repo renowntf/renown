@@ -115,17 +115,17 @@ function makeAnswers() {
 
 /** The missions servers failed to load, which are not ordered from them again for a while. */
 function makeBlocked() {
-	/** `serverId:entryId` pairs that failed to load, and until when. */
+	/** `serverId:entryId` pairs that failed to load, and when. */
 	const blocked = new Map<string, number>();
 	return {
 		/** Notes that a server did not load a mission in time. */
 		add(serverId: string, entryId: string, now: number): void {
-			blocked.set(`${serverId}:${entryId}`, now + BLOCK_MS);
+			blocked.set(`${serverId}:${entryId}`, now);
 		},
 		/** The `serverId:entryId` pairs blocked now. Drops the ones that ended. */
 		current(now: number): Set<string> {
-			for (const [key, until] of blocked) {
-				if (until <= now) {
+			for (const [key, at] of blocked) {
+				if (!isFresh(at, now, BLOCK_MS)) {
 					blocked.delete(key);
 				}
 			}

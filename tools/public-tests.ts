@@ -43,6 +43,9 @@ let passed = run(
 		"run",
 		"test",
 		"--continue",
+		// "test" depends on the tests of the packages below it (turbo.json), and
+		// that would bring back the two packages left out here.
+		"--only",
 		...PACKAGES.map((entry) => `--filter=!${entry.name}`),
 	],
 	root

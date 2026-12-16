@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
+	SURGES_EVENT,
 	type Surge,
 	type SurgesAnswer,
 	surgesAnswer,
 	surgesForDay,
 } from "@renown/game-data";
 
+import { eventBus } from "./events";
 import {
 	type Claim,
 	DAY,
@@ -175,6 +177,24 @@ describe("admin", () => {
 			(await json("/api/renown/admin/surges/start", "POST", { kind: "triple" }))
 				.status
 		).toBe(400);
+	});
+
+	test("a start and a cancel tell every open site, a refusal does not", async () => {
+		const types: string[] = [];
+		const subscription = eventBus().subscribe(["surges"], (event) => {
+			types.push(event.type);
+		});
+		signIn("admin");
+		setClock(quietStretch(120));
+		const start = () =>
+			json("/api/renown/admin/surges/start", "POST", { kind: "double_xp" });
+		expect((await start()).status).toBe(201);
+		expect(types).toEqual([SURGES_EVENT]);
+		expect((await start()).status).toBe(409);
+		expect(types).toHaveLength(1);
+		await json("/api/renown/admin/surges/admin-20270303-1/cancel", "POST");
+		expect(types).toEqual([SURGES_EVENT, SURGES_EVENT]);
+		subscription.unsubscribe();
 	});
 
 	test("cancel an upcoming one; a started one or an unknown id cannot be", async () => {

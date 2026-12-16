@@ -2,6 +2,7 @@ import {
 	DEFAULT_SURGE_CONFIG,
 	SURGE_ID_PATTERN,
 	SURGE_LIMITS,
+	SURGES_EVENT,
 	type SurgeConfig,
 	type SurgeKind,
 	surgeConfigProblem,
@@ -12,6 +13,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { publishEvent } from "../events";
 import {
 	type AppContext,
 	type AppEnv,
@@ -65,6 +67,11 @@ const remindSchema = z.object({ on: z.boolean() }).strict();
 const startSchema = z
 	.object({ kind: z.enum(["double_xp", "overcharge"]) })
 	.strict();
+
+/** The plan changed: every open site asks for it again (game-data events.ts). */
+function pushSurges(): void {
+	publishEvent("surges", SURGES_EVENT, {});
+}
 
 /** The signed-in merc's Steam id; reminders go to it. */
 const requireSteamMerc = Effect.fnUntraced(function* (c: AppContext) {
@@ -124,6 +131,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 						softly("Renown could not run the Flash Rush watch", () => null)
 					);
 				if (flash) {
+					pushSurges();
 					yield* Effect.logInfo(
 						`Renown added a Flash Rush: ${flash.id} at ${flash.startsAt}`
 					);
@@ -269,6 +277,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 				yield* database
 					.run((db) => saveSurgeConfig(db, config, by, now))
 					.pipe(orUnavailable("Could not save the surge settings"));
+				pushSurges();
 				return c.json(yield* adminView(now), 200, NO_STORE);
 			})
 		)
@@ -296,6 +305,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 				if ("error" in result) {
 					return yield* refuse(result.status, result.error);
 				}
+				pushSurges();
 				return c.json(
 					{ started: result.surge, ...(yield* adminView(now)) },
 					201,
@@ -323,6 +333,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 				if ("error" in result) {
 					return yield* refuse(result.status, result.error);
 				}
+				pushSurges();
 				return c.json(
 					{ cancelled: result.cancelled, ...(yield* adminView(now)) },
 					200,

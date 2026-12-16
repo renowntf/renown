@@ -262,6 +262,7 @@ export function makePartyJoins(kit: PartyKit) {
 			yield* parties((collection) =>
 				collection.updateOne({ _id: stored._id }, { $set: { requests } })
 			);
+			kit.news.note(party.memberIds);
 		});
 
 	const join = (player: PartyPlayer, target: PartyJoin) =>
@@ -324,6 +325,7 @@ export function makePartyJoins(kit: PartyKit) {
 				}
 				if (!accept) {
 					yield* save(withoutRequest(party, steamId, now), now);
+					kit.news.note([steamId]);
 					return;
 				}
 				// The friend asked to come: they join as they asked.

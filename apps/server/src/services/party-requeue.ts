@@ -82,6 +82,7 @@ export function makePartyRequeue(kit: PartyKit) {
 					partyId: queueParty(party),
 					playlistIds: fitted.playlistIds,
 				});
+				kit.news.note(party.memberIds);
 			})
 		);
 
@@ -107,6 +108,7 @@ export function makePartyRequeue(kit: PartyKit) {
 					current.memberIds.every((id) => wanted.has(id))
 				) {
 					yield* kit.noteReady(current._id, [...wanted], readyAt);
+					kit.news.note([...wanted]);
 					return;
 				}
 				for (const player of everyone) {

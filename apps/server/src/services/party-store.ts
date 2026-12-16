@@ -15,6 +15,7 @@ import {
 	type StoredParty,
 	type StoredPartyMember,
 } from "../party-rules";
+import { makePartyNews } from "../queue-push";
 import type { Database } from "./database";
 import { type PartyPlayer, rateGate, refused } from "./party-model";
 import type { Queue } from "./queue";
@@ -58,6 +59,8 @@ export function makePartyStore(
 	queue: Queue["Service"]
 ) {
 	let indexed = false;
+	/** The mercs to tell about the change that runs now. */
+	const news = makePartyNews();
 
 	const parties = <A>(
 		query: (collection: ReturnType<typeof partyCollection>) => Promise<A>
@@ -82,7 +85,7 @@ export function makePartyStore(
 	// The arrivals and the ready ups are left out: only party-arrivals.ts and
 	// party-ready.ts write them, so a save of a party read a moment ago never
 	// puts an older record back.
-	const save = (party: StoredParty, now: number) => {
+	const write = (party: StoredParty, now: number) => {
 		const { _id, arrivals: _arrivals, ready: _ready, ...fields } = party;
 		return parties((collection) =>
 			collection.updateOne(
@@ -99,8 +102,18 @@ export function makePartyStore(
 		);
 	};
 
+	/** Saves a party and tells its members and the mercs it invites. */
+	const save = (party: StoredParty, now: number) =>
+		Effect.tap(write(party, now), () =>
+			Effect.sync(() => news.note([...party.memberIds, ...party.inviteIds]))
+		);
+
 	const remove = (party: StoredParty) =>
-		parties((collection) => collection.deleteOne({ _id: party._id }));
+		Effect.tap(
+			parties((collection) => collection.deleteOne({ _id: party._id })),
+			() =>
+				Effect.sync(() => news.note([...party.memberIds, ...party.inviteIds]))
+		);
 
 	/** A notification (notification-producers.ts): it never fails a change. */
 	const tell = (run: (db: Db) => Promise<unknown>) =>
@@ -129,6 +142,7 @@ export function makePartyStore(
 			if (gone.length > 0) {
 				yield* queue.dequeue(gone, null);
 				yield* dropArrivalsOf(after._id, gone);
+				news.note(gone);
 			}
 		});
 
@@ -209,7 +223,8 @@ export function makePartyStore(
 				yield* letGo(stored, party);
 				yield* save(party, now);
 			} else if (stale) {
-				yield* save(party, now);
+				// Only that the player was here: nobody needs to hear it.
+				yield* write(party, now);
 			}
 			return party;
 		});
@@ -273,6 +288,7 @@ export function makePartyStore(
 		load,
 		loadOrCreate,
 		loadOwn,
+		news,
 		noteReady,
 		parties,
 		queue,
@@ -281,6 +297,7 @@ export function makePartyStore(
 		tell,
 		withoutInvite,
 		withoutMember,
+		write,
 	};
 }
 
