@@ -11,19 +11,20 @@
 		overflow-x: hidden;
 	}
 
-	/* A record row's second line ("Mission · Map") wraps to two lines
+	/* A record row's second line ("Mission · Map") wraps to up to three lines
 	 * instead of running off the right edge, where the map link was cut
 	 * off and out of reach. */
 	.rn-row__name small {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
+		-webkit-line-clamp: 3;
 		line-height: 1.15;
 		white-space: normal;
 	}
 
 	/* Taps: tabs, drop-downs and the store buttons reach 40px high. */
 	.tf-drop__box,
+	.tf-drop--sm .tf-drop__box,
 	.cx-tab,
 	.mc-tab,
 	.sh-tab,
