@@ -4,7 +4,8 @@
 import type { RenownAdminConfig } from "./admin-config";
 import { AOT_POOL_ROUTES } from "./aot-routes";
 import { isExpeditionAotMap } from "./expeditions";
-import { dayIndex } from "./lib/rotation-calendar";
+import { cycleItem, dayIndex } from "./lib/rotation-calendar";
+import { seededRandom, shuffleWith } from "./lib/seeded";
 import { findMapById } from "./maps";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { objectiveSubtitle, playlistObjective } from "./objective-playlists";
@@ -83,15 +84,42 @@ export function expeditionPool(
 	return pool.length > 0 ? pool : candidates;
 }
 
-/** The day's Expedition picks; Raid and Escort keep off their maps. */
+/**
+ * The pool in the order the days take it: an MvM map, a normal map, an MvM
+ * map, and so on, each half shuffled once so that sister maps (cp_gorge and
+ * cp_gorge_event) do not follow each other. `slot` counts every pick of every
+ * day, so no map comes back before its half has run out.
+ */
+function expeditionPick(
+	stock: readonly RotationCandidate[],
+	normal: readonly RotationCandidate[],
+	slot: number
+): RotationCandidate {
+	const half = Math.floor(slot / 2);
+	if (stock.length === 0 || normal.length === 0) {
+		return cycleItem(stock.length > 0 ? stock : normal, slot);
+	}
+	return cycleItem(slot % 2 === 0 ? stock : normal, half);
+}
+
+/** The day's Expedition picks; Raid and Escort keep off their maps. With two
+ * picks a day that is one MvM map and one normal map. */
 export function expeditionCandidates(
 	candidates: readonly RotationCandidate[],
 	startsAt: Date,
 	config: RenownAdminConfig
 ): readonly RotationCandidate[] {
-	return pickDistinctCandidates(
-		expeditionPool(candidates),
-		dayIndex(startsAt),
-		dailyExpeditionCount(config.operation)
+	const pool = shuffleWith(
+		seededRandom("expeditions"),
+		expeditionPool(candidates)
 	);
+	const stock = pool.filter((candidate) => candidate.kind === "stock");
+	const normal = pool.filter((candidate) => candidate.kind === "aot");
+	const count = dailyExpeditionCount(config.operation);
+	const first = dayIndex(startsAt) * count;
+	const order = Array.from(
+		{ length: Math.max(pool.length, count) * 2 },
+		(_, index) => expeditionPick(stock, normal, first + index)
+	);
+	return pickDistinctCandidates(order, 0, count);
 }
