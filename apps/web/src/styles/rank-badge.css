@@ -22,3 +22,53 @@
 .rn-rank[data-live] {
 	background: none;
 }
+
+/* The service record's live badge is a button: press it and it spins once
+ * round (badge-3d.tsx). Only the picture's spin is here, for the moment
+ * before the live badge is in; the live one spins in its own scene. */
+.rn-rank--spin {
+	padding: 0;
+	border: 0;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	appearance: none;
+	-webkit-tap-highlight-color: transparent;
+}
+
+.rn-rank--spin:focus-visible {
+	outline: 2px solid var(--rn-gold, #e7b53b);
+	outline-offset: 2px;
+}
+
+.rn-rank--spin[data-spun="a"]:not([data-live]) {
+	animation: rn-rank-spin-a 1.1s cubic-bezier(0.3, 1.45, 0.45, 1);
+}
+
+.rn-rank--spin[data-spun="b"]:not([data-live]) {
+	animation: rn-rank-spin-b 1.1s cubic-bezier(0.3, 1.45, 0.45, 1);
+}
+
+@keyframes rn-rank-spin-a {
+	from {
+		transform: perspective(400px) rotateY(0);
+	}
+	to {
+		transform: perspective(400px) rotateY(360deg);
+	}
+}
+
+@keyframes rn-rank-spin-b {
+	from {
+		transform: perspective(400px) rotateY(0);
+	}
+	to {
+		transform: perspective(400px) rotateY(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-rank--spin[data-spun] {
+		animation: none;
+	}
+}
