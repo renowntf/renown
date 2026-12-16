@@ -3,6 +3,9 @@
 	--s0-text: var(--font-geist-sans), "Segoe UI", sans-serif;
 	min-height: 100vh;
 	min-height: 100dvh;
+	/* The colour bands run 100vw wide; where a scroll bar takes room
+	   (Windows), that is wider than the page. Clip keeps the sticky nav. */
+	overflow-x: clip;
 	color: var(--rn-cream);
 	/* A warm dark page with a soft glow, like the backing board of a TF2
 	   update page. */
