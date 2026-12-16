@@ -166,7 +166,7 @@ void TellRenownRank(int client)
     if (g_RenownRankTellUser[client] == user && now - g_RenownRankTellAt[client] < RENOWN_RANK_TELL_GAP)
     {
         int wait = RoundToCeil(RENOWN_RANK_TELL_GAP - (now - g_RenownRankTellAt[client]));
-        RenownChat(client, "{error}Wait %d more second%s{reset} to tell everyone again", wait, wait == 1 ? "" : "s");
+        RenownChat(client, "{error}Wait %d second%s{reset} to tell everyone again", wait, wait == 1 ? "" : "s");
         return;
     }
     g_RenownRankTellUser[client] = user;

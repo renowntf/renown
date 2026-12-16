@@ -84,7 +84,7 @@ void RunRenownMenuTextTests()
 
     CutRenownMenuName("Pootis", text, sizeof(text));
     AssertStrEq("a short name stays", text, "Pootis");
-    CutRenownMenuName("The Administrator of Mann", text, sizeof(text));
+    CutRenownMenuName("TheAdministratorOfMann", text, sizeof(text));
     AssertEq("a long name is cut", CountRenownCharacters(text), RENOWN_MENU_NAME_CHARS);
     // Four Japanese letters, three bytes each: never half of one.
     CutRenownMenuName("\xE3\x81\x82\xE3\x81\x82\xE3\x81\x82\xE3\x81\x82", text, sizeof(text), 18, 10);
