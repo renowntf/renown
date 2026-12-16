@@ -56,28 +56,32 @@ void EndRenownRunPlayWave()
 
 #if defined _ripext_included_
 // "xp": career and season XP, ranks, levels, grades and the weekly boost.
+// This server's own XP only, never GetCareerLevel and the like: those add
+// what the merc has on other servers (xp_share.inc says why).
 void AddRenownXpSync(int client, JSONObject payload)
 {
+    RenownOwnXp own;
+    GetRenownOwnXpFigures(client, own);
     JSONObject xp = new JSONObject();
-    xp.SetInt("career", GetCookieInt(client, g_CookieCareerXp));
-    xp.SetInt("season", GetCookieInt(client, g_CookieSeasonXp));
-    xp.SetInt("careerRank", GetCareerRank(client));
-    xp.SetInt("careerTier", GetCareerTier(client));
-    xp.SetInt("careerXpForLevel", GetCasualXpRequiredForLevel(GetCareerLevel(client)));
-    xp.SetInt("careerXpToNext", GetCasualXpRequiredForLevel(GetCareerLevel(client) + 1));
+    xp.SetInt("career", own.career);
+    xp.SetInt("season", own.season);
+    xp.SetInt("careerRank", own.careerRank);
+    xp.SetInt("careerTier", own.careerTier);
+    xp.SetInt("careerXpForLevel", GetCasualXpRequiredForLevel(own.careerLevel));
+    xp.SetInt("careerXpToNext", GetCasualXpRequiredForLevel(own.careerLevel + 1));
     char careerGrade[16];
-    GetCasualGradeForLevel(GetCareerLevel(client), careerGrade, sizeof(careerGrade));
+    GetCasualGradeForLevel(own.careerLevel, careerGrade, sizeof(careerGrade));
     xp.SetString("careerGrade", careerGrade);
     xp.SetInt("teamSupport", GetCookieInt(client, g_CookieTeamSupportXp));
     xp.SetInt("spellShards", GetRenownSpellShards(client));
-    xp.SetInt("seasonPassLevel", GetSeasonLevel(client));
-    xp.SetInt("careerLevel", GetCareerLevel(client));
-    xp.SetInt("seasonLevel", GetSeasonLevel(client));
-    xp.SetInt("seasonTier", GetSeasonTier(client));
-    xp.SetInt("seasonXpForLevel", GetCasualXpRequiredForLevel(GetSeasonLevel(client)));
-    xp.SetInt("seasonXpToNext", GetCasualXpRequiredForLevel(GetSeasonLevel(client) + 1));
+    xp.SetInt("seasonPassLevel", own.seasonLevel);
+    xp.SetInt("careerLevel", own.careerLevel);
+    xp.SetInt("seasonLevel", own.seasonLevel);
+    xp.SetInt("seasonTier", own.seasonTier);
+    xp.SetInt("seasonXpForLevel", GetCasualXpRequiredForLevel(own.seasonLevel));
+    xp.SetInt("seasonXpToNext", GetCasualXpRequiredForLevel(own.seasonLevel + 1));
     char seasonGrade[16];
-    GetCasualGradeForLevel(GetSeasonLevel(client), seasonGrade, sizeof(seasonGrade));
+    GetCasualGradeForLevel(own.seasonLevel, seasonGrade, sizeof(seasonGrade));
     xp.SetString("seasonGrade", seasonGrade);
     xp.SetInt("weeklyBoostBank", RENOWN_WEEKLY_BOOST_CAP);
     xp.SetInt("weeklyBoostConsumed", g_WeeklyBoostConsumed[client]);

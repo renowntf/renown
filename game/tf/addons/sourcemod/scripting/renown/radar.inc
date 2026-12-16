@@ -71,6 +71,8 @@ bool g_RadarHatchSent;
 public Action Timer_RenownRadar(Handle timer)
 {
     SendRenownRadarIfChanged();
+    // A ready or a start timer sends the live report (live_ready.inc).
+    LookRenownLiveReady();
     return Plugin_Continue;
 }
 

@@ -77,6 +77,7 @@ void ResolveRenownMission(char[] mission, int maxlen)
 
 void RenownMapStart()
 {
+    KeepRenownTraceMap();
     RenownCheatsMapStart();
     RenownOneWaveMapStart();
     PrecacheRenownSounds();

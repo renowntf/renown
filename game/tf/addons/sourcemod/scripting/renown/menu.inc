@@ -408,7 +408,7 @@ void ShowRenownRecordPanel(int client)
     FormatRenownPlayTime(g_Stats[client][Stat_TimePlayedSeconds], played, sizeof(played));
     Panel panel = new Panel();
     SetRenownPanelHead(panel, "My stats", "Career level %d, season level %d", GetCareerLevel(client), GetSeasonLevel(client));
-    DrawRenownPanelLine(panel, "Career XP %d, season XP %d", GetCookieInt(client, g_CookieCareerXp), GetCookieInt(client, g_CookieSeasonXp));
+    DrawRenownPanelLine(panel, "Career XP %d, season XP %d", GetRenownCareerXp(client), GetRenownSeasonXp(client));
     DrawRenownPanelLine(panel, "From teammates' pickups %d XP", GetCookieInt(client, g_CookieTeamSupportXp));
     panel.DrawText(" ");
     DrawRenownPanelLine(panel, "Kills %d, deaths %d, assists %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists]);

@@ -60,6 +60,7 @@ void CreateRenownCookies()
     }
     // Class XP, class play time and season overtime (levels.inc).
     CreateRenownLevelCookies();
+    CreateRenownXpShareCookies();
 }
 
 void ResetClientState(int client)
@@ -202,7 +203,8 @@ void EnsureRenownPlayerSeason(int client)
     {
         return;
     }
-    bool hadSeasonXp = GetCookieInt(client, g_CookieSeasonXp) > 0;
+    // With the old season's XP from other servers, which stops counting here.
+    bool hadSeasonXp = GetRenownSeasonXp(client) > 0;
     SetCookieInt(client, g_CookieSeasonXp, 0);
     // Season stars start over with the season XP (levels.inc).
     ResetRenownSeasonOvertimeXp(client);

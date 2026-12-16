@@ -103,7 +103,7 @@ public Action CommandRenownStats(int client, int args)
     EnsureWeeklyBoostPeriod(client);
     char played[32];
     FormatRenownPlayTime(g_Stats[client][Stat_TimePlayedSeconds], played, sizeof(played));
-    RenownConsole(client, "Career level %d (%d XP). Season level %d (%d XP). From teammates %d XP", GetCareerLevel(client), GetCookieInt(client, g_CookieCareerXp), GetSeasonLevel(client), GetCookieInt(client, g_CookieSeasonXp), GetCookieInt(client, g_CookieTeamSupportXp));
+    RenownConsole(client, "Career level %d (%d XP). Season level %d (%d XP). From teammates %d XP", GetCareerLevel(client), GetRenownCareerXp(client), GetSeasonLevel(client), GetRenownSeasonXp(client), GetCookieInt(client, g_CookieTeamSupportXp));
     RenownConsole(client, "Kills %d, deaths %d, damage %d, healing %d, credits %d, waves %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared]);
     RenownConsole(client, "Played %s. Best wave %d. Missions %d. Stars %d. 2x bank %d of %d used", played, g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_WeeklyBoostConsumed[client], RENOWN_WEEKLY_BOOST_CAP);
     RenownConsole(client, "Extractions %d. Banked %d XP, best haul %d XP", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);

@@ -75,7 +75,7 @@ void SyncRenownLiveMatch()
     {
         strcopy(phase, sizeof(phase), "won");
     }
-    else if (g_LiveOutcome == RENOWN_LIVE_OUTCOME_LOST && now - g_LiveOutcomeAt < RENOWN_LIVE_LOST_SECONDS)
+    else if (IsRenownLiveLostShown(now))
     {
         strcopy(phase, sizeof(phase), "lost");
     }
@@ -117,6 +117,8 @@ void SyncRenownLiveMatch()
     payload.SetInt("playedSeconds", g_LivePlayedSeconds);
     payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
     payload.SetInt("wave", wave);
+    // Between waves: when TF2's start timer runs out (live_ready.inc).
+    AddRenownLiveStart(payload, ReadRenownLiveStartUnix());
     payload.SetInt("ducksEarned", g_RunDucks);
     char playlistId[32];
     if (GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
@@ -185,6 +187,7 @@ void SyncRenownLiveMatch()
     HTTPRequest request = NewRenownServerRequest(url, token);
     request.Post(payload, OnRenownLiveResponse, 0);
     g_LiveSentAt = now;
+    g_LiveReadyPending = false;
     delete payload;
 #endif
 }
@@ -221,6 +224,7 @@ JSONObject BuildRenownLivePlayer(int client, bool bot, int resource)
         player.SetString("classId", classId);
     }
     player.SetBool("alive", IsPlayerAlive(client));
+    AddRenownLiveReady(player, IsRenownLiveReadyShown(), bot, IsRenownMercReady(client));
 
     int damage = ReadRenownLiveScore(resource, "m_iDamage", client);
     int tankDamage = ReadRenownLiveScore(resource, "m_iDamageBoss", client);

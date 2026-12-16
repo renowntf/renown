@@ -265,3 +265,33 @@ public Action Timer_ReadyAgain(Handle timer, int userid)
     }
     return Plugin_Stop;
 }
+
+// The live report's ready state (renown/live_ready.inc): the report asked for
+// when the merc readied up, with TF2's own start timer in it.
+bool g_LiveReadyGood;
+char g_LiveReadyLast[96];
+
+void OnLiveReadyTrace(const char[] detail)
+{
+    if (g_State != State_PreWave)
+    {
+        return;
+    }
+    float left = GameRules_GetPropFloat("m_flRestartRoundTime") - GetGameTime();
+    FormatEx(g_LiveReadyLast, sizeof(g_LiveReadyLast), "%s (TF2's start timer %.1f s)", detail, left);
+    int startIn = ReadTraceInt(detail, "start_in");
+    if (ReadTraceInt(detail, "ready") >= 1 && startIn > 0 && FloatAbs(left - float(startIn)) <= 1.5)
+    {
+        g_LiveReadyGood = true;
+    }
+}
+
+// The wave started after the merc's own ready.
+void CheckLiveReady()
+{
+    char check[48];
+    FormatEx(check, sizeof(check), "%s live report", g_WaveCheck);
+    Result(g_LiveReadyGood ? "PASS" : "FAIL", check, "a ready-up and TF2's start timer %s: %s", g_LiveReadyGood ? "were reported before the wave" : "were not reported together", g_LiveReadyLast);
+    g_LiveReadyGood = false;
+    g_LiveReadyLast[0] = '\0';
+}

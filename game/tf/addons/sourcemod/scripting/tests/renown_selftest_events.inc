@@ -60,6 +60,7 @@ void WaveBegan(int waveIndex, int maxWaves, bool announced)
     else
     {
         Result("PASS", readyCheck, "the wave started %.0f s after the game took the merc's ready (%.0f s after the test began readying)", readyAt > 0.0 ? waited - readyAt : 0.0, waited - 2.0);
+        CheckLiveReady();
     }
     if (g_EventWave != g_WaveIndex)
     {

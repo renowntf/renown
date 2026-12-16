@@ -349,17 +349,16 @@ void TickRenownTimePlayed()
     }
 }
 
+// The levels a merc sees and levels up by: XP from every Renown server
+// (xp_share.inc). The sync payload has its own, GetRenownOwnXpFigures.
 int GetCareerLevel(int client)
 {
-    int xp = GetCookieInt(client, g_CookieCareerXp);
-    return GetCasualLevelForXp(xp);
+    return GetCasualLevelForXp(GetRenownCareerXp(client));
 }
 
 int GetSeasonLevel(int client)
 {
-    int xp = GetCookieInt(client, g_CookieSeasonXp);
-    int level = GetCasualLevelForXp(xp);
-    return level > 100 ? 100 : level;
+    return GetRenownSeasonLevelForXp(GetRenownSeasonXp(client));
 }
 
 int GetCasualXpStepForLevel(int level)
@@ -419,17 +418,9 @@ void GetCasualGradeForLevel(int level, char[] buffer, int maxlen)
     else strcopy(buffer, maxlen, "Elite");
 }
 
-int GetCareerTier(int client)
-{
-    return GetCasualTierForXp(GetCookieInt(client, g_CookieCareerXp));
-}
-
 int GetCareerRank(int client)
 {
-    return GetCasualRankForXp(GetCookieInt(client, g_CookieCareerXp));
+    return GetCasualRankForXp(GetRenownCareerXp(client));
 }
 
-int GetSeasonTier(int client)
-{
-    return GetCasualTierForXp(GetCookieInt(client, g_CookieSeasonXp));
-}
+#include "renown/xp_share.inc"

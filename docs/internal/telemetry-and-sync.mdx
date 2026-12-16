@@ -67,6 +67,8 @@ Every two minutes the plugin sends a strict JSON snapshot to `POST /api/renown/s
 - the current run's Mission ID, wave, duration, completion state, event ID, player count, and server status;
 - completed wave and Mission records used by the public leaderboards.
 
+The XP, ranks and levels in the snapshot are this server's own count only. The answer's `xpShare` is what the merc has on the other game servers (`careerXp`, and `seasonXp` for `seasonNumber`). The plugin (`renown/xp_share.inc`) keeps it in its own cookies and adds it to every XP number and level the merc sees, and to the level-up check. It never goes back to the API, which adds up the servers itself. A share that arrives or grows raises the level without a chat line or Spell Shards, because the other server already paid them.
+
 The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. Its `syncedAt` value is UTC so the API can apply the short freshness window consistently across server timezones. The API accepts a reset sequence after the previous heartbeat expires, so a plugin reload or server restart can recover without manual database cleanup. The comma-separated IDs in `RENOWN_SYNC_SERVER_IDS` are required when more than one game server reports to the same backend.
 
 After a run, the heartbeat can also carry `crewHeld` (up to 10 SteamID64s) and `crewHeldUntil` (UTC): the mercs of the last run whose slots the server holds, and until when. See [Lobby and queue](/docs/lobby-and-queue#staying-together). The API keeps a hold for 15 minutes at most and refuses a heartbeat with anything but Steam IDs in it.

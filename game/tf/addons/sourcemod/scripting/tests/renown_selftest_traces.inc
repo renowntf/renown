@@ -87,7 +87,11 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
     {
         g_StartSeen = false;
     }
-    if (StrEqual(kind, "run_start"))
+    if (StrEqual(kind, "live_ready"))
+    {
+        OnLiveReadyTrace(detail);
+    }
+    else if (StrEqual(kind, "run_start"))
     {
         strcopy(g_RunStartDetail, sizeof(g_RunStartDetail), detail);
     }

@@ -231,6 +231,8 @@ void RunRenownTests()
     RunRenownMvmStatsTests();
     // Defined in live_presence.inc: who the live report names.
     RunRenownLivePresenceTests();
+    // Defined in trace.inc.
+    RunRenownTestSuite("trace map", RenownTest_TraceMap);
     // Defined in server_browser.inc.
     RunRenownTestSuite("server browser tags", RenownTest_ServerBrowserTags);
     // Defined in adverts.inc.
@@ -354,6 +356,10 @@ void RunRenownTests()
     // Defined in motd_hud.inc. Late: a kicked stand-in stays for the rest of
     // the run, which the suites that count mercs would see.
     RunRenownTestSuite("health after a web window", RenownTest_MotdHud);
+    // Defined in live_ready.inc: who is ready and when the wave starts.
+    RunRenownTestSuite("live ready", RenownTest_LiveReady);
+    // Defined in xp_share_tests.inc: one level from every server's XP.
+    RunRenownTestSuite("xp share", RenownTest_XpShare);
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
     // readies a stand-in.
     RunRenownQueueReadyTests();

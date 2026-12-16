@@ -9,7 +9,7 @@
 //   - the game's moments that RenownTrace (common.inc) names, from the list
 //     below: run and wave start and end, rewards, mastery and contract
 //     progress, queue joins, MOTD sign-ins, players joining and leaving,
-//     with the map, the run id (the match id staff search by) and the
+//     with the map it happened on, the run id (the match id staff search by) and the
 //     player's Steam id when the moment names a client;
 //   - every new line of SourceMod's error log (plugin errors, this one's and
 //     AOT's) and the crash lines of its main log (Accelerator's crash ids).
@@ -29,6 +29,31 @@
 #define RENOWN_TRACE_SCAN_LINES 4000
 #define RENOWN_TRACE_REPORT_GAP 60.0
 #define RENOWN_TRACE_STREAMS 2
+
+// The map the moments now belong to, from the first step of one map's start
+// to that of the next. At a map's end the game can already name the next map,
+// and what waits for the next batch goes out on it.
+char g_RenownTraceMap[64];
+
+void KeepRenownTraceMap()
+{
+    GetCurrentMap(g_RenownTraceMap, sizeof(g_RenownTraceMap));
+}
+
+// Before the first map start (a plugin loaded on a running map) it is the one
+// the game names. False when the server has none yet.
+bool GetRenownTraceMap(char[] map, int size)
+{
+    if (g_RenownTraceMap[0] != '\0')
+    {
+        strcopy(map, size, g_RenownTraceMap);
+    }
+    else
+    {
+        GetCurrentMap(map, size);
+    }
+    return map[0] != '\0';
+}
 
 #if defined _ripext_included_
 // The moments worth keeping. The others (each robot spawn, each credit pack)
@@ -118,6 +143,11 @@ void ShipRenownTrace(const char[] kind, const char[] detail)
     {
         event.SetString("message", detail);
     }
+    char map[64];
+    if (GetRenownTraceMap(map, sizeof(map)))
+    {
+        event.SetString("map", map);
+    }
     char steamId[32];
     if (GetRenownTraceSteamId(GetRenownTraceClient(detail), steamId, sizeof(steamId)))
     {
@@ -167,7 +197,7 @@ bool GetRenownTraceSteamId(int client, char[] steamId, int size)
 bool GetRenownTraceMatchId(char[] matchId, int size)
 {
     char map[64];
-    GetCurrentMap(map, sizeof(map));
+    GetRenownTraceMap(map, sizeof(map));
     int mapLength = strlen(map);
     int length = strlen(g_RunId);
     if (mapLength < 2 || mapLength > 48 || length <= mapLength + 9 || length > mapLength + 12
@@ -423,5 +453,29 @@ void TraceRenownPlayerJoin(int client)
 void TraceRenownContractStep(int client, int contract, int amount)
 {
     #pragma unused client, contract, amount
+}
+#endif
+
+#if defined RENOWN_TESTS
+#include <testing>
+
+// A moment keeps the map it happened on.
+public void RenownTest_TraceMap()
+{
+    char saved[64], now[64], map[64];
+    strcopy(saved, sizeof(saved), g_RenownTraceMap);
+    GetCurrentMap(now, sizeof(now));
+
+    g_RenownTraceMap[0] = '\0';
+    AssertTrue("before the first map start there is a map", GetRenownTraceMap(map, sizeof(map)));
+    AssertStrEq("the one the game names", map, now);
+    strcopy(g_RenownTraceMap, sizeof(g_RenownTraceMap), "mvm_renown_last");
+    GetRenownTraceMap(map, sizeof(map));
+    AssertStrEq("until the next map starts it is the last one", map, "mvm_renown_last");
+    KeepRenownTraceMap();
+    GetRenownTraceMap(map, sizeof(map));
+    AssertStrEq("and then the new one", map, now);
+
+    strcopy(g_RenownTraceMap, sizeof(g_RenownTraceMap), saved);
 }
 #endif

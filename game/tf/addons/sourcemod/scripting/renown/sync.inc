@@ -156,6 +156,9 @@ public void OnRenownSyncResponse(HTTPResponse response, any userId)
     int client = GetClientOfUserId(userId);
     if (client >= 1 && client <= MaxClients)
     {
+        // XP from the merc's other servers, before anything below pays XP, so
+        // a level-up is judged on the whole total (xp_share.inc).
+        ApplyRenownXpShare(client, response);
         AnnounceRenownAchievements(client, response);
         AnnounceRenownMastery(client, response);
         AnnounceRenownCollector(client, response);
