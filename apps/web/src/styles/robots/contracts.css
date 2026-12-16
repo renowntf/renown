@@ -181,11 +181,7 @@
 	bottom: 8px;
 	left: 10%;
 	height: 7px;
-	background: repeating-linear-gradient(
-		135deg,
-		#e7b53b 0 10px,
-		#2a2725 10px 20px
-	);
+	background: var(--rn-gold);
 	border-radius: 2px;
 }
 

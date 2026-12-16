@@ -42,11 +42,7 @@
 	z-index: 1;
 	height: 12px;
 	content: "";
-	background: repeating-linear-gradient(
-		-45deg,
-		var(--rn-gold) 0 16px,
-		#1b1715 16px 32px
-	);
+	background: var(--rn-gold);
 	box-shadow: var(--rn-drop-3-45);
 }
 

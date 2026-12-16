@@ -4,14 +4,9 @@
 	min-height: 100vh;
 	min-height: 100dvh;
 	color: var(--rn-cream);
-	/* A warm dark page with faint diagonal brushing, like the backing board
-	   of a TF2 update page. */
+	/* A warm dark page with a soft glow, like the backing board of a TF2
+	   update page. */
 	background:
-		repeating-linear-gradient(
-			135deg,
-			rgba(255, 236, 200, 0.018) 0 2px,
-			#0000 2px 9px
-		),
 		radial-gradient(90% 40% at 50% 38%, rgba(120, 70, 40, 0.18), #0000 70%),
 		radial-gradient(90% 40% at 50% 78%, rgba(120, 70, 40, 0.14), #0000 70%),
 		#1b1715;

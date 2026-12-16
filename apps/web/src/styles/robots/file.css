@@ -99,8 +99,7 @@
 	height: 46px;
 	pointer-events: none;
 	background:
-		repeating-linear-gradient(135deg, #e7b53b 0 12px, var(--rn-ink) 12px 24px)
-		bottom / 100% 9px no-repeat,
+		linear-gradient(var(--rn-gold), var(--rn-gold)) bottom / 100% 9px no-repeat,
 		radial-gradient(closest-side, rgba(0, 0, 0, 0.5), #0000) center 30% / 100%
 		70% no-repeat;
 	border-radius: 0 0 6px 6px;

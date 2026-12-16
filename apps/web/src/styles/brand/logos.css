@@ -65,7 +65,7 @@
 }
 
 .bk-logo__stage[data-backdrop="wall"] {
-	background: var(--rn-stripes), var(--rn-wall);
+	background: var(--rn-wall);
 }
 
 .bk-logo__stage[data-backdrop="red"] {

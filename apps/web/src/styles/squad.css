@@ -77,7 +77,6 @@
 			rgba(255, 208, 160, 0.17),
 			transparent 70%
 		),
-		var(--rn-stripes),
 		linear-gradient(180deg, #5f2722 0%, #4a221c 55%, #3a1b16 100%);
 	background-origin: border-box;
 	border: 2px solid transparent;

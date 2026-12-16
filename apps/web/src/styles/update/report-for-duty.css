@@ -7,8 +7,7 @@
 	padding: clamp(28px, 5vw, 48px);
 	text-align: center;
 	background:
-		repeating-linear-gradient(135deg, #e7b53b 0 22px, #1b1715 22px 44px) top /
-		100% 10px no-repeat,
+		linear-gradient(var(--rn-gold), var(--rn-gold)) top / 100% 10px no-repeat,
 		linear-gradient(#3a2a20, #231d1a);
 	background-origin: border-box;
 	border: 2px solid transparent;

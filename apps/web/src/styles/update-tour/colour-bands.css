@@ -10,13 +10,7 @@
 	inset: calc(clamp(56px, 8vw, 96px) * -0.5) calc(50% - 50vw);
 	z-index: -1;
 	content: "";
-	background:
-		repeating-linear-gradient(
-			135deg,
-			rgba(255, 236, 200, 0.022) 0 2px,
-			#0000 2px 9px
-		),
-		var(--world, transparent);
+	background: var(--world, transparent);
 	/* Torn edges top and bottom. */
 	-webkit-mask:
 		linear-gradient(#000 0 0) center / 100% calc(100% - 24px) no-repeat,
