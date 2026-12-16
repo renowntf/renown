@@ -177,6 +177,8 @@ public Action Timer_AutoStart(Handle timer)
 
 #include "renown_selftest_static.inc"
 
+#include "renown_selftest_season.inc"
+
 #include "renown_selftest_assets.inc"
 
 #include "renown_selftest_wavestart.inc"
