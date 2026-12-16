@@ -1,7 +1,7 @@
 // AOT routes: normal TF2 maps that the AOT plugin turns into Mann vs.
 // Machine, each with its population file from the AOT repository.
 
-import { AOT_POOL_MAPS } from "./aot-map-pool";
+import { AOT_POOL_MAPS, type AotPoolMission } from "./aot-map-pool";
 import type { MvmMissionDifficulty } from "./mvm-missions";
 
 export interface AotRouteDefinition {
@@ -113,11 +113,25 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 	}),
 ];
 
-/** The mission every map of the AOT map pool runs: Machine Massacre, as on
- * Badlands, which AOT fits to any map when it loads. Not Big Apple Barricade
- * (AOT's default): its first robots are gate bots and support Scouts, which
- * stay in their spawn on a map without gates or intel (test runs, #164). */
-const AOT_POOL_MISSION = "adv_machine_massacre";
+/** The missions of the AOT map pool, which AOT fits to any map when it
+ * loads. Machine Massacre (as on Badlands) by default; not Big Apple
+ * Barricade (AOT's default), whose first robots are gate bots and support
+ * Scouts that stay in their spawn on a map without gates or intel. A few
+ * maps passed only with Big Apple Barricade (test runs, #164). */
+const AOT_POOL_MISSIONS: Readonly<
+	Record<AotPoolMission, { label: string; slug: string; waves: number }>
+> = {
+	adv_machine_massacre: {
+		label: "Machine Massacre",
+		slug: "machine-massacre",
+		waves: 7,
+	},
+	int_big_apple_barricade: {
+		label: "Big Apple Barricade",
+		slug: "big-apple-barricade",
+		waves: 6,
+	},
+};
 
 /**
  * One route for each map of the AOT map pool (aot-map-pool.ts) without a
@@ -127,18 +141,19 @@ const AOT_POOL_MISSION = "adv_machine_massacre";
 export const AOT_POOL_ROUTES: readonly AotRouteDefinition[] =
 	AOT_POOL_MAPS.filter(
 		(map) => !AOT_ROUTES.some((route) => route.mapId === map.mapId)
-	).map((map) =>
-		aotRoute({
-			description: `${map.label} as Mann vs. Machine: Machine Massacre, fitted to the map.`,
-			file: AOT_POOL_MISSION,
-			id: `${map.mapId.replaceAll("_", "-")}-machine-massacre`,
-			label: "Machine Massacre",
+	).map((map) => {
+		const mission = AOT_POOL_MISSIONS[map.mission];
+		return aotRoute({
+			description: `${map.label} as Mann vs. Machine: ${mission.label}, fitted to the map.`,
+			file: map.mission,
+			id: `${map.mapId.replaceAll("_", "-")}-${mission.slug}`,
+			label: mission.label,
 			mapId: map.mapId,
 			objective: "Hold the map while the robots keep coming",
-			popfile: `${map.mapId}_${AOT_POOL_MISSION}`,
-			waves: 7,
-		})
-	);
+			popfile: `${map.mapId}_${map.mission}`,
+			waves: mission.waves,
+		});
+	});
 
 /** Every AOT route: the ones above and one for each map of the pool. */
 export const EVERY_AOT_ROUTE: readonly AotRouteDefinition[] = [

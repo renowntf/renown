@@ -61,12 +61,11 @@ describe("the AOT map pool", () => {
 		}
 	});
 
-	test("a pool route runs AOT's shared Machine Massacre on its map", () => {
+	test("a pool route runs its map's shared AOT mission", () => {
 		for (const route of AOT_POOL_ROUTES) {
-			expect(route.popfile).toBe(`${route.mapId}_adv_machine_massacre`);
-			expect(route.sourceUrl.endsWith("/adv_machine_massacre.pop")).toBe(
-				true
-			);
+			const map = AOT_POOL_MAPS.find((entry) => entry.mapId === route.mapId);
+			expect(route.popfile).toBe(`${route.mapId}_${map?.mission}`);
+			expect(route.sourceUrl.endsWith(`/${map?.mission}.pop`)).toBe(true);
 			expect(AOT_ROUTES.some((entry) => entry.mapId === route.mapId)).toBe(
 				false
 			);
