@@ -184,7 +184,8 @@ void TickRenownRobotScale()
     g_RenownScaleSquad = squad;
     g_RenownScaleHealth = health;
     g_RenownScaleDamage = damage;
-    LogMessage("Renown: robots at %.2fx health and %.2fx damage for a squad of %d", health, damage, squad);
+    // In whole percent, as the chat line: SourceMod's %.2f cuts 0.76 to 0.75.
+    LogMessage("Renown: robots at %d%% health and %d%% damage for a squad of %d", RoundToNearest(health * 100.0), RoundToNearest(damage * 100.0), squad);
     RenownTrace("robot_scale", "squad=%d health=%d damage=%d", squad, RoundToNearest(health * 100.0), RoundToNearest(damage * 100.0));
 }
 

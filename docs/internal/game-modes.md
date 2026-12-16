@@ -109,7 +109,7 @@ There is no threat level, no robots at once that follow the mercs and no added g
 - Each defender over 6 adds 12% health and 5% damage; each one under 6 takes the same off, never below half (50%). Defenders are the humans on RED plus Defender Bots in merc seats.
 - Modifiers multiply on top: x10 gives 2.5x health and 1.25x damage, Wild Magic 1.2x health. Caps: 10x health, 2.5x damage.
 - Invasion leaves the cvars at 1 (the mercs are the robots) and scales RED's Defender Bots instead, on hits in `ApplyRenownInvasionScale`.
-- A chat line at wave start reads "Robots at N% health, N% damage for a squad of N" (or "with x10"); one-wave runs only show it when the numbers change. Each change writes `Renown: robots at ...` to the server log.
+- A chat line at wave start reads "Robots at N% health, N% damage for a squad of N" (or "with x10"); one-wave runs only show it when the numbers change. Each change writes `Renown: robots at N% health and N% damage for a squad of N` to the server log.
 - Plugin unload, `renown_robot_scale 0` and a map that does not scale (not MvM, not AOT) put both cvars back to 1 on the next rules tick.
 
 | Convar | Default | What it does |
