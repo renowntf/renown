@@ -132,7 +132,9 @@ public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroad
         return;
     }
     HandleRenownGameEvent(event, name);
+    StartRenownContractCost();
     AdvanceContractsFromEvent(event, name);
+    StopRenownContractCost();
 }
 
 // TF2 sends player_builtobject again when an Engineer puts down a building he

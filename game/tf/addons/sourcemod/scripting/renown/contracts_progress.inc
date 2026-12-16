@@ -26,6 +26,7 @@ void ApplyContractProgress(int client, int contract, int amount)
     {
         return;
     }
+    RepeatRenownContractCredit(contract, amount);
     int parent = g_ContractParent[contract];
     if (parent == RENOWN_CONTRACT_NO_PARENT)
     {

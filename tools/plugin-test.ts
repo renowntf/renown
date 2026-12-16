@@ -199,6 +199,8 @@ function readResults(log: string) {
 		/Exception reported|\[SM\] (Blaming|Call stack)/.test(line)
 	);
 	return {
+		// What a suite measured, such as a cost in milliseconds.
+		benches: run.filter((line) => line.startsWith(`${TAG} BENCH`)),
 		done,
 		errors,
 		failed,
@@ -364,7 +366,7 @@ async function main(): Promise<number> {
 		}
 		const results = readResults(log);
 
-		for (const line of results.suites) {
+		for (const line of [...results.suites, ...results.benches]) {
 			console.log(line);
 		}
 		for (const line of results.failed) {
