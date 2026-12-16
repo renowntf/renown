@@ -89,7 +89,12 @@ export function packedFile(path: string, data: Buffer): PackedFile {
 	};
 }
 
-/** stable.txt, in SourceMod's KeyValues format. */
+/**
+ * stable.txt, in SourceMod's KeyValues format. The CRC goes out as "x" plus
+ * its 8 hex digits: KeyValues turns a value that reads as a number into one,
+ * so "03e93692" came back as a float and "01234567" as 1234567, and the
+ * updater refused the whole build.
+ */
 export function buildText(
 	stamp: PluginBuildStamp,
 	files: readonly PackedFile[]
@@ -104,7 +109,7 @@ export function buildText(
 		"\t{",
 		...files.map(
 			(file, index) =>
-				`\t\t"${index}" { "path" "${file.path}" "size" "${file.size}" "crc" "${file.crc}" }`
+				`\t\t"${index}" { "path" "${file.path}" "size" "${file.size}" "crc" "x${file.crc}" }`
 		),
 		"\t}",
 		"}",

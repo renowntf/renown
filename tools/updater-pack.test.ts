@@ -80,7 +80,7 @@ describe("Updater pack", () => {
 				'\t"time" "1765584000"',
 				'\t"files"',
 				"\t{",
-				'\t\t"0" { "path" "addons/sourcemod/plugins/renown.smx" "size" "9" "crc" "cbf43926" }',
+				'\t\t"0" { "path" "addons/sourcemod/plugins/renown.smx" "size" "9" "crc" "xcbf43926" }',
 				"\t}",
 				"}",
 				"",

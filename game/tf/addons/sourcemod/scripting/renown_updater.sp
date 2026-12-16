@@ -229,13 +229,17 @@ bool ReadBuild(const char[] path, char[] why, int size)
     }
     bool hasSelf = false;
     UpdateFile file;
+    char crc[16];
     do
     {
         build.GetString("path", file.path, sizeof(file.path));
-        build.GetString("crc", file.crc, sizeof(file.crc));
+        // "x" plus 8 hex digits: KeyValues turns a bare "03e93692" into a
+        // number. Builds before the x still give 8 digits when they survive.
+        build.GetString("crc", crc, sizeof(crc));
+        strcopy(file.crc, sizeof(file.crc), crc[crc[0] == 'x' ? 1 : 0]);
         file.size = build.GetNum("size", -1);
         file.slot = g_Files.Length;
-        if (!CanUpdate(file.path) || file.size < 0 || strlen(file.crc) != 8 || file.slot >= UPDATE_MAX_FILES)
+        if (!CanUpdate(file.path) || file.size < 0 || strlen(crc) != (crc[0] == 'x' ? 9 : 8) || file.slot >= UPDATE_MAX_FILES)
         {
             Format(why, size, "stable.txt lists a file this server does not take: %s", file.path);
             g_Files.Clear();
