@@ -43,6 +43,8 @@ public void HandleRenownEntityCreated(int entity, const char[] classname)
     {
         SDKHook(entity, SDKHook_SpawnPost, OnReviveMarkerSpawnPost);
     }
+    // The holiday bomb and cash (seasonal_models.inc).
+    HandleRenownHolidayEntityCreated(entity, classname);
 }
 
 public void OnReviveMarkerSpawnPost(int entity)

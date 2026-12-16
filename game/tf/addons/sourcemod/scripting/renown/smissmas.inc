@@ -41,6 +41,7 @@ Handle g_RenownEquipWearableCall;
 int g_RenownSmissmasHat[MAXPLAYERS + 1] = {INVALID_ENT_REFERENCE, ...};
 
 #include "renown/smissmas_festive.inc"
+#include "renown/seasonal_models.inc"
 
 // TFClassType -> the class part of TF2's per-class hat models.
 char g_RenownSmissmasHatClasses[10][] =
@@ -103,6 +104,7 @@ void InitRenownSmissmas()
 {
     g_CvarRenownSmissmas = CreateConVar("renown_smissmas", "auto", "Smissmas in the server: robots wear the B.M.O.C. and Festive weapons (auto: the API's season theme, else December to 7 January UTC; on; off)");
     HookEventEx("post_inventory_application", Event_RenownSmissmasSpawn, EventHookMode_Post);
+    InitRenownHolidayLooks();
     // CTFPlayer::EquipWearable sits just before RemoveWearable in the vtable,
     // and SourceMod's own TF2 gamedata knows RemoveWearable.
     GameData conf = new GameData("sm-tf2.games");
@@ -138,6 +140,7 @@ void RenownSmissmasMapStart()
     {
         PrecacheModel(g_RenownFestiveModels[index], true);
     }
+    PrecacheRenownHolidayLooks();
 }
 
 #if defined _ripext_included_
@@ -152,6 +155,8 @@ void ApplyRenownSmissmasConfig(JSONObject root)
     if (root.GetString("theme", theme, sizeof(theme)))
     {
         strcopy(g_RenownSmissmasApiTheme, sizeof(g_RenownSmissmasApiTheme), theme);
+        // The bomb follows the season (seasonal_models.inc).
+        ApplyRenownHolidayBombs();
     }
 }
 #endif
