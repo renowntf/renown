@@ -103,6 +103,8 @@ bool SendRenownWeaponJobMessage(const char[] name, int first, int second)
 
 int CreateRenownWeaponJobClient(const char[] name, TFTeam team, TFClassType class)
 {
+    // MvM keeps RED to six mercs; the stand-ins need room (exp_tests.inc).
+    OpenRenownTestRed();
     int client = CreateFakeClient(name);
     if (client <= 0)
     {

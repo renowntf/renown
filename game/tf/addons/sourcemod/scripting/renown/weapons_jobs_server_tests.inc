@@ -23,7 +23,10 @@ public void RenownTest_WeaponJobsLive()
     int merc = CreateRenownWeaponJobClient("Renown Test Merc Jobs", TFTeam_Red, TFClass_Soldier);
     int ally = CreateRenownWeaponJobClient("Renown Test Ally Jobs", TFTeam_Red, TFClass_Scout);
     int robot = CreateRenownWeaponJobClient("Renown Test Robot Jobs", TFTeam_Blue, TFClass_Heavy);
-    bool ready = merc > 0 && ally > 0 && robot > 0 && GetRenownWeaponRecord(merc) != -1 && IsRenownWeaponRobot(robot) && GetRenownWeaponRecord(robot) == -1;
+    bool made = merc > 0 && ally > 0 && robot > 0;
+    bool mercCounts = made && GetRenownWeaponRecord(merc) != -1;
+    bool robotIsRobot = made && IsRenownWeaponRobot(robot) && GetRenownWeaponRecord(robot) == -1;
+    bool ready = mercCounts && robotIsRobot;
     if (ready)
     {
         RunRenownWeaponJobEffects(merc, robot);
@@ -43,7 +46,9 @@ public void RenownTest_WeaponJobsLive()
     g_CvarWeaponMastery.SetInt(savedSwitch);
 
     AssertTrue("weapon mastery is on", active);
-    AssertTrue("the stand-ins are a merc, an ally and a robot", ready);
+    AssertTrue("three stand-ins joined", made);
+    AssertTrue("the stand-in merc counts", mercCounts);
+    AssertTrue("the stand-in robot is a robot", robotIsRobot);
     int count = g_WeaponJobTestCount;
     for (int index = 0; index < count && index < RENOWN_WMJ_TEST_MAX_CHECKS; index++)
     {
