@@ -19,11 +19,19 @@ import { newMarkProps } from "../shell/new-marks-touch";
 import { SkelLines } from "../skeleton-bars";
 import { isSoundId } from "../sound";
 import { BarAmount } from "../tf-backpack-art";
+import {
+	CosmeticTip,
+	focusTip,
+	ITEM_TIP_ID,
+	ITEM_TIP_ROOM,
+	pointTip,
+} from "./item-tip";
 import { ItemArt, Padlock } from "./locker-view-art";
 import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
 import { cosmeticThing } from "./new-things";
 import { CLASS_ICON_URLS } from "./shared";
+import { useSlotTip } from "./slot-tip";
 import { openStore } from "./store-nav";
 
 /** The catalog on its way: rows of the grid (skeleton-bars.tsx). */
@@ -57,6 +65,9 @@ export function LockerPack({
 		setHoveredId,
 	} = locker;
 	const marks = useMarks().fresh;
+	// TF2's info box over the item the mouse rests on (item-tip.tsx). The
+	// picked item has its detail card under the shelf, so it needs none.
+	const tips = useSlotTip(ITEM_TIP_ROOM);
 	return (
 		<>
 			{hasClassFilter(kind) ? (
@@ -131,7 +142,10 @@ export function LockerPack({
 							className="lk-grid"
 							id="lk-grid"
 							onKeyDown={onGridKey}
-							onPointerLeave={() => setHoveredId(null)}
+							onPointerLeave={() => {
+								setHoveredId(null);
+								tips.hide();
+							}}
 							ref={gridRef}
 							role="listbox"
 							tabIndex={-1}
@@ -151,6 +165,11 @@ export function LockerPack({
 								return (
 									<div className="lk-slot" key={item.id}>
 										<button
+											aria-describedby={
+												tips.tip?.id === item.id && !isSelected
+													? ITEM_TIP_ID
+													: undefined
+											}
 											aria-label={`${item.name}, ${QUALITY_WORDS[item.quality]}${on ? ", equipped" : mine ? ", owned" : mode === "shop" ? ", for sale" : ", locked"}`}
 											aria-selected={isSelected}
 											className="lk-cell"
@@ -168,9 +187,20 @@ export function LockerPack({
 													: "item-pick"
 											}
 											data-sound-hover="item-hover"
-											onClick={() => select(item)}
-											onFocus={() => setHoveredId(null)}
-											onPointerEnter={() => setHoveredId(item.id)}
+											onBlur={tips.hide}
+											onClick={() => {
+												tips.hide();
+												select(item);
+											}}
+											onFocus={(event) => {
+												setHoveredId(null);
+												focusTip(tips, item.id, event);
+											}}
+											onPointerEnter={(event) => {
+												setHoveredId(item.id);
+												pointTip(tips, item.id, event);
+											}}
+											onPointerLeave={tips.hide}
 											role="option"
 											style={
 												{
@@ -261,6 +291,13 @@ export function LockerPack({
 					<p className="lk-empty" role="status">
 						The catalog is closed right now. Try again soon.
 					</p>
+				)}
+				{tips.tip?.id === selected?.id ? null : (
+					<CosmeticTip
+						items={items}
+						mine={(item) => (authenticated ? has(item) : false)}
+						tips={tips}
+					/>
 				)}
 			</div>
 		</>

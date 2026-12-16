@@ -204,6 +204,17 @@ button.bp-cell:hover {
 	text-wrap: pretty;
 }
 
+/* How to get a Store or Loadout item, last in its box
+   (portal/item-tip.tsx): a price or a way to earn it, in gold. */
+:is(.bp-tip, .rn-infotip) .rn-item-tip__how {
+	margin-top: 2px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.15;
+	color: var(--rn-gold);
+	text-wrap: balance;
+}
+
 @keyframes bp-tip-in {
 	from {
 		opacity: 0;

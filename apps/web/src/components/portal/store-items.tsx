@@ -13,9 +13,11 @@ import { sentenceCase } from "@/lib/sentence-case";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { SkelLines } from "../skeleton-bars";
+import { ITEM_TIP_ROOM, StoreGoodTip } from "./item-tip";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { storeThing } from "./new-things";
 import { CLASS_ICON_URLS } from "./shared";
+import { useSlotTip } from "./slot-tip";
 import { type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
 import {
 	fitsGoodClass,
@@ -123,6 +125,8 @@ export function StoreItems({
 	const [page, setPage] = useState(0);
 	const [grid, setGrid] = useState<HTMLUListElement | null>(null);
 	const fit = useShelfFit(grid);
+	// TF2's info box over the tile the mouse rests on (item-tip.tsx).
+	const tips = useSlotTip(ITEM_TIP_ROOM);
 	const size = fit.cols * fit.rows;
 
 	const shown = useMemo(
@@ -297,11 +301,19 @@ export function StoreItems({
 									inCart={cartIds.includes(good.id)}
 									onOpen={onOpen}
 									owned={ownsGood(good, owned)}
+									tips={tips}
 								/>
 							</li>
 						))}
 					</ul>
 				)}
+				{state === "ready" ? (
+					<StoreGoodTip
+						goods={view.goods}
+						owned={(good) => ownsGood(good, owned)}
+						tips={tips}
+					/>
+				) : null}
 
 				<div className="mc-panel__foot">
 					<p className="mc-count">{state === "ready" ? countWords : null}</p>

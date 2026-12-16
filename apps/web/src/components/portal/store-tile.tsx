@@ -9,9 +9,11 @@ import type { CSSProperties } from "react";
 import { QUALITY_INK } from "../cosmetics/types";
 import { NewMark } from "../shell/new-mark";
 import { newMarkProps } from "../shell/new-marks-touch";
+import { focusTip, ITEM_TIP_ID, pointTip } from "./item-tip";
 import { ItemArt } from "./locker-view-art";
 import { storeThing } from "./new-things";
 import type { StoreGood } from "./store-goods";
+import type { SlotTips } from "./slot-tip";
 import { priceWords, StorePrice } from "./store-price";
 import { TauntArt } from "./store-taunts";
 
@@ -42,6 +44,7 @@ export function StoreTile({
 	inCart,
 	onOpen,
 	owned,
+	tips,
 }: {
 	/** On the shelves since the merc last looked: the game's "!". */
 	fresh?: boolean;
@@ -49,6 +52,8 @@ export function StoreTile({
 	inCart: boolean;
 	onOpen: (good: StoreGood) => void;
 	owned: boolean;
+	/** The shelf's info box, opened by pointing at the tile (item-tip.tsx). */
+	tips?: SlotTips;
 }) {
 	let state = "sale";
 	if (owned) {
@@ -58,6 +63,7 @@ export function StoreTile({
 	}
 	return (
 		<button
+			aria-describedby={tips?.tip?.id === good.id ? ITEM_TIP_ID : undefined}
 			aria-label={`${good.name}, ${owned ? "owned" : priceWords(good.bars)}${inCart ? ", in your cart" : ""}`}
 			className="mc-tile"
 			data-sound={good.taunt ? "item-paper" : "item-pick"}
@@ -67,7 +73,17 @@ export function StoreTile({
 				good.taunt ? `store-taunt-${good.taunt.id}` : `store-item-${good.id}`
 			}
 			data-type={good.type}
-			onClick={() => onOpen(good)}
+			onBlur={tips?.hide}
+			onClick={() => {
+				// The Store's look at the good says it all: the box makes way.
+				tips?.hide();
+				onOpen(good);
+			}}
+			onFocus={(event) => (tips ? focusTip(tips, good.id, event) : undefined)}
+			onPointerEnter={(event) =>
+				tips ? pointTip(tips, good.id, event) : undefined
+			}
+			onPointerLeave={tips?.hide}
 			style={{ "--quality": goodInk(good) } as CSSProperties}
 			type="button"
 			{...newMarkProps(fresh, storeThing(good.id))}
