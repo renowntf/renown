@@ -141,6 +141,7 @@ void BeginRenownWave(int eventWaveIndex)
         ShowRenownAnnouncement(waveAnnouncement);
         AnnounceRenownPlaylistWave();
     }
+    AnnounceRenownRobotScale();
     // After the wave announcements: an opening Teleporter is the news.
     OnRenownExtractionWaveStarted();
     OnRenownBossesWaveStarted();

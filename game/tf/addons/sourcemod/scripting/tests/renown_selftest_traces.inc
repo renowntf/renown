@@ -158,6 +158,10 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
     {
         g_ModifierBits = ReadTraceInt(detail, "bits");
     }
+    else if (StrEqual(kind, "robot_scale"))
+    {
+        OnScaleTrace(detail);
+    }
     else if (StrEqual(kind, "queue_ready"))
     {
         OnQueueReadyTrace();

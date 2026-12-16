@@ -38,6 +38,7 @@ void CreateRenownModeConVars()
     CreateRenownEndScreenConVars();
     CreateRenownHeartbeatConVars();
     CreateRenownExpeditionConVars();
+    CreateRenownRobotScaleConVars();
     CreateRenownGauntletConVars();
     // No progress counts with sv_cheats on (cheats_guard.inc).
     InitRenownCheatsGuard();
@@ -230,6 +231,8 @@ void ResetRenownMapTimerHandles()
 
 void KillRenownModeTimers()
 {
+    // Nobody is left to follow the squad (robot_scale.inc).
+    ResetRenownRobotScale();
     if (g_SyncTimer != null)
     {
         KillTimer(g_SyncTimer);

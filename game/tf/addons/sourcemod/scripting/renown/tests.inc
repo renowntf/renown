@@ -321,6 +321,8 @@ void RunRenownTests()
     // Defined in robot_walls_tests.inc: a giant that spawned inside a wall.
     RunRenownTestSuite("robot in a wall", RenownTest_RobotInWall);
     RunRenownTestSuite("escort fight", RenownTest_EscortFight);
+    // Defined in robot_scale_tests.inc: robots by squad size and modifiers.
+    RunRenownTestSuite("robot scale rules", RenownTest_RobotScaleRules);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.
@@ -362,9 +364,12 @@ void RunRenownTests()
     RunRenownTestSuite("live ready", RenownTest_LiveReady);
     // Defined in xp_share_tests.inc: one level from every server's XP.
     RunRenownTestSuite("xp share", RenownTest_XpShare);
-    // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
+    // Defined in queue_ready_tests.inc: the queue run's ready. Late: it
     // readies a stand-in.
     RunRenownQueueReadyTests();
+    // Its stand-in mercs leave after this frame, so no suite that counts
+    // mercs may follow.
+    RunRenownTestSuite("robot scale on the server", RenownTest_RobotScaleLive);
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)
@@ -457,6 +462,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/raid_fallback_tests.inc"
 #include "renown/raid_cp_tests.inc"
 #include "renown/escort_fight_tests.inc"
+#include "renown/robot_scale_tests.inc"
 
 #include "renown/wave_pars_tests.inc"
 

@@ -445,8 +445,9 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
     {
         result = Plugin_Changed;
     }
-    // Gauntlet perks: damage dealt and taken (gauntlet_combat.inc).
-    if (ApplyRenownGauntletDamage(victim, attacker, damage))
+    // Gauntlet perks (gauntlet_combat.inc), or Invasion's RED by the squad's
+    // size (robot_scale.inc): never both in one run.
+    if (ApplyRenownGauntletDamage(victim, attacker, damage) || ApplyRenownInvasionScale(victim, attacker, damage))
     {
         result = Plugin_Changed;
     }

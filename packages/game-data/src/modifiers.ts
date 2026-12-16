@@ -52,7 +52,7 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 	},
 	{
 		description:
-			"The x10 servers' rule, MvM style: every credit pays ten times the cash at the Upgrade Station, and every weapon holds ten times the clip and ammo. Max out in two waves. Renown XP stays the same.",
+			"The x10 servers' rule, MvM style: every credit pays ten times the cash at the Upgrade Station, and every weapon holds ten times the clip and ammo. Max out in two waves, against robots with 2.5 times the health that hit 25% harder. Renown XP stays the same.",
 		id: "x10",
 		label: "x10",
 		short: "10x cash, clips and ammo",
@@ -87,7 +87,7 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 	},
 	{
 		description:
-			"Expeditions only. Your spell book always holds a random spell in place of your equipped one, and every cast rolls a new one 3 seconds later. Casts never run out. Your own spells are untouched after the run.",
+			"Expeditions only. Your spell book always holds a random spell in place of your equipped one, and every cast rolls a new one 3 seconds later. Casts never run out, and robots have 20% more health. Your own spells are untouched after the run.",
 		id: "wild_magic",
 		label: "Wild Magic",
 		short: "Endless random spells",

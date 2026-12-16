@@ -60,13 +60,13 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "No passive regen. Every robot you destroy heals you 40 health.",
     "No grave revives. Downed mercs come back when the wave ends.",
     "Every credit is worth twice the Renown XP.",
-    "Ten times the cash from every credit, and ten times the clip and ammo.",
+    "Ten times the cash, clip and ammo, against robots with 2.5 times the health.",
     "A Halloween boss crashes every other wave. Take it down for bonus XP.",
     "Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the run is lost.",
     "The team holds up to 10 mercs instead of 6.",
     "Downed mercs respawn where they fell, not at base.",
     "Spell books turn up around the map. Each holds a random spell for one cast.",
-    "Your spell book always holds a random spell, and every cast rolls a new one.",
+    "Your spell book always holds a random spell, and robots have 20% more health.",
 };
 
 enum

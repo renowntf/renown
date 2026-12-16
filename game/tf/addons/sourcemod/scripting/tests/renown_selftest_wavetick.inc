@@ -256,6 +256,7 @@ void KillRobots()
         g_KillNoted = true;
         NoteBeforeKill(GetMerc());
         CivilianResult();
+        ScaleResult();
     }
     if (g_KillNext == 0)
     {

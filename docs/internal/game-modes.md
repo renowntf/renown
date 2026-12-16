@@ -100,7 +100,28 @@ The Expeditions playlist (objective none) plays as one endless wave (`one_wave.i
 - Only the first batch of a run gets the start sound and announcement. A cleared batch is a quiet checkpoint: no sound and no announcement.
 - Player text says time, never a wave number. Records, stars, community goals and contracts still count checkpoints as waves.
 
-There is no difficulty of Renown's own on top (#147): no threat level, no robots at once that follow the mercs, no extra robot health for a bigger squad and no added giants, in any Expedition. TF2's own rules decide. The Gauntlet plays its waves in order and gets harder the way TF2's endless mode does; only the odds of a charged robot follow its wave.
+There is no threat level, no robots at once that follow the mercs and no added giants (#147): TF2's own limits decide. The Gauntlet plays its waves in order and gets harder the way TF2's endless mode does; only the odds of a charged robot follow its wave. Robot health and damage do follow the squad and the modifiers, through TF2's own multipliers (#123, below).
+
+### Robots scale with the squad (#123)
+
+`robot_scale.inc` sets TF2's `tf_populator_health_multiplier` (robots and Tanks, applied at spawn) and `tf_populator_damage_multiplier` (robot hits) every rules tick, in every mode on an MvM map and on AOT routes (`IsRenownMvmRuntime`). The mission's own balance (or AOT's) is the base: 6 defenders play it as written.
+
+- Each defender over 6 adds 12% health and 5% damage; each one under 6 takes the same off, down to a floor of 50%. Defenders are the humans on RED plus Defender Bots in merc seats.
+- Modifiers multiply on top: x10 gives 2.5x health and 1.25x damage, Wild Magic 1.2x health. Caps: 10x health, 2.5x damage.
+- Invasion leaves the cvars at 1 (the mercs are the robots) and scales RED's Defender Bots instead, on hits in `ApplyRenownInvasionScale`.
+- A chat line at wave start reads "Robots at N% health, N% damage for a squad of N" (or "with x10"); one-wave runs only show it when the numbers change. Each change writes `Renown: robots at ...` to the server log.
+- Plugin unload, `renown_robot_scale 0` and a map that does not scale (not MvM, not AOT) put both cvars back to 1 on the next rules tick.
+
+| Convar | Default | What it does |
+| --- | --- | --- |
+| `renown_robot_scale` | 1 | Turn scaling on or off |
+| `renown_robot_scale_base` | 6 | The squad size the mission is balanced for |
+| `renown_robot_scale_health` | 0.12 | Health per defender over or under the base |
+| `renown_robot_scale_damage` | 0.05 | Damage per defender over or under the base |
+| `renown_robot_scale_floor` | 0.5 | Lowest share for a small squad |
+| `renown_robot_scale_health_cap` | 10 | Highest health multiplier |
+| `renown_robot_scale_damage_cap` | 2.5 | Highest damage multiplier |
+| `renown_robot_scale_modifiers` | `x10:2.5:1.25 wild_magic:1.2:1` | Each modifier's health and damage multiplier |
 
 ### Your session
 

@@ -15,10 +15,12 @@
 //   exp_hud.inc       the Gauntlet line and the words players read
 //   exp_config.inc    the admin's tunables
 //   exp_tanks.inc     no Tanks: they are removed as they appear
+//   robot_scale.inc   robots by squad size and modifiers, in every mode
 
 #include <navfile>
 #include "renown/exp_rules.inc"
 #include "renown/exp_endless.inc"
+#include "renown/robot_scale.inc"
 #include "renown/exp_session.inc"
 #include "renown/exp_spawns.inc"
 #include "renown/exp_public.inc"

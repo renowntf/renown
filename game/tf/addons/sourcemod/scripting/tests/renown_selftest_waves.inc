@@ -12,6 +12,7 @@ void OnModesMapStart()
     g_WaveCheckSerial++;
     OnGauntletMapStart();
     OnCivilianMapStart();
+    OnScaleMapStart();
 }
 
 // After the static checks, before the first wave.
@@ -30,6 +31,7 @@ void OnModesStaticDone()
     {
         ServerCommand("sm_renown_test_modifiers none");
     }
+    OnScaleStaticDone();
     FindMercPost();
     OnQueueStaticDone();
     OnHeadsStaticDone();
@@ -38,6 +40,7 @@ void OnModesStaticDone()
 void OnModesWaveStart()
 {
     g_TraceWave.Clear();
+    OnScaleWaveStart();
 }
 
 // Each second while waves run: play the merc's part.
@@ -95,6 +98,7 @@ void TickModes()
     // The Courier's guard, also while the merc stands on the Teleporter.
     GuardCourier(merc);
     TickCivilian();
+    TickScale(merc);
 
     // A defender shoots the bomb carrier first: a robot holding a flag is
     // taken down at once, so a wave is not lost while the rest walk.

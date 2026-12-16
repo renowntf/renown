@@ -12,6 +12,8 @@
 //   mvm_decoy@expedition+escort#1      an Escort: the robots come for the
 //                                      Civilian and it shoots back
 //                                      (renown_selftest_civilian.inc)
+//   mvm_decoy@rift+x10+squad10#1       robots for a squad of ten with x10
+//                                      (renown_selftest_scale.inc)
 //   mvm_decoy@rift+queue+heads#3       a Mission the queue started
 //                                      (renown_selftest_queue.inc), with
 //                                      every robot dropping its head
@@ -120,6 +122,7 @@ void ParseSuiteEntry(const char[] entry, char[] map, int maxlen)
     // renown_objective: none of them is a modifier.
     g_EntryQueue = TakeEntryPart("queue");
     g_EntryHeads = TakeEntryPart("heads");
+    ParseEntrySquad();
     ParseEntryObjective();
 }
 
@@ -222,6 +225,8 @@ bool HasRenownTrace()
 #include "renown_selftest_gauntlet.inc"
 
 #include "renown_selftest_civilian.inc"
+
+#include "renown_selftest_scale.inc"
 
 #include "renown_selftest_queue.inc"
 

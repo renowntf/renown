@@ -190,6 +190,7 @@ void TrackRobot(int client)
     GetClientAbsOrigin(client, g_SpawnPos[client]);
     g_SpawnAt[client] = GetEngineTime();
     g_Tracked[client] = true;
+    NoteScaleRobot(client);
 }
 
 public void Event_PlayerDeath(Event event, const char[] name, bool dontBroadcast)
