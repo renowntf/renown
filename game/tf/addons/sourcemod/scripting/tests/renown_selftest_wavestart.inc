@@ -267,13 +267,15 @@ public Action Timer_ReadyAgain(Handle timer, int userid)
 }
 
 // The live report's ready state (renown/live_ready.inc): the report asked for
-// when the merc readied up, with TF2's own start timer in it.
+// when the merc readied up, with TF2's own start timer in it. Taken at any
+// time outside a wave: in an Expedition Renown readies the merc as the map
+// starts, before the test gets to its own ready-up.
 bool g_LiveReadyGood;
 char g_LiveReadyLast[96];
 
 void OnLiveReadyTrace(const char[] detail)
 {
-    if (g_State != State_PreWave)
+    if (g_State == State_Wave)
     {
         return;
     }
@@ -292,6 +294,12 @@ void CheckLiveReady()
     char check[48];
     FormatEx(check, sizeof(check), "%s live report", g_WaveCheck);
     Result(g_LiveReadyGood ? "PASS" : "FAIL", check, "a ready-up and TF2's start timer %s: %s", g_LiveReadyGood ? "were reported before the wave" : "were not reported together", g_LiveReadyLast);
+    ForgetLiveReady();
+}
+
+// A wave began: what was reported before it does not count for the next.
+void ForgetLiveReady()
+{
     g_LiveReadyGood = false;
     g_LiveReadyLast[0] = '\0';
 }
