@@ -31,30 +31,14 @@
 		padding: 16px 16px 18px;
 	}
 
-	.s0-craft__btn {
-		white-space: normal;
-	}
-
-	.s0-craft__step {
+	.s0-craft__step,
+	.s0-haul li {
 		width: calc(50% - 8px);
 	}
 
-	.s0-loot {
-		padding: 6px;
-	}
-
-	.s0-loot__row.db-merc {
-		padding: 10px 8px;
-	}
-
-	.s0-loot .db-drop {
-		width: 52px;
-		height: 52px;
-	}
-
-	.s0-loot .db-drop__item img {
-		width: 40px;
-		height: 40px;
+	.s0-haul img {
+		width: 64px;
+		height: 64px;
 	}
 
 	.s0-binder__page {

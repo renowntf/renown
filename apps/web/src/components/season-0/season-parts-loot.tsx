@@ -7,11 +7,11 @@ import { BAR_EARNINGS } from "@renown/game-data";
 import Image from "next/image";
 
 import { BarAmount, TfBar } from "../tf-backpack-art";
-import { CrateDemo } from "./crate-demo";
+import { CrateContents } from "./crate-demo";
 import { communityMapsOfSeason } from "./season-community";
 import { MEDALS, SPELLS } from "./season-facts";
 import { Part } from "./season-part";
-import { TokenCraft } from "./token-craft";
+import { TokenLadder } from "./token-craft";
 
 /** What play pays in bars, smallest first (game-data BAR_EARNINGS). */
 const BAR_PAYS: readonly (readonly [string, number])[] = [
@@ -35,10 +35,10 @@ export function LoadoutPart() {
 			<div className="s0-copy s0-copy--wide">
 				<p>
 					Robots drop class and weapon tokens. Craft them up four tiers to push
-					the Upgrade Station past stock limits. Try it:
+					the Upgrade Station past stock limits.
 				</p>
 			</div>
-			<TokenCraft />
+			<TokenLadder />
 			<div className="s0-copy s0-copy--wide">
 				<p>And spells bought with Spell Shards. Equip one at a time.</p>
 			</div>
@@ -59,7 +59,7 @@ export function LoadoutPart() {
 	);
 }
 
-/** Part 8: the debrief, with the crate demo. */
+/** Part 8: the debrief, and what its crates hold. */
 export function DebriefPart() {
 	return (
 		<Part
@@ -73,11 +73,11 @@ export function DebriefPart() {
 			<div className="s0-copy s0-copy--wide">
 				<p>
 					Every merc's loot, crate by crate. Meet the squad's <b>objectives</b>{" "}
-					for extra rolls; a first clear doubles the <b>bonus</b>.
+					for extra rolls; a first clear doubles the <b>bonus</b>. Each crate
+					holds one of these.
 				</p>
 			</div>
-			<CrateDemo />
-			<p className="s0-demo-note">Try it: example loot.</p>
+			<CrateContents />
 		</Part>
 	);
 }

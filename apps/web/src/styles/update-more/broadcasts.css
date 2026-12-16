@@ -77,17 +77,3 @@
 		opacity: 0.25;
 	}
 }
-
-/* A demo's small print, under it. */
-.s0-demo-note {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px;
-	align-items: center;
-	justify-content: center;
-	margin: -10px 0 0;
-	font-family: var(--rn-label);
-	font-size: 15px;
-	color: var(--rn-tan);
-	text-transform: uppercase;
-}

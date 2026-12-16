@@ -1,64 +1,52 @@
-/* ---------- Part 7: the crates ---------- */
+/* ---------- Part 8: what a crate can hold ---------- */
 
-.s0-loot {
-	display: grid;
-	gap: 12px;
-	padding: 10px;
-	background: #15110e;
-	border-radius: 10px;
-	box-shadow:
-		inset 0 4px 0 rgba(0, 0, 0, 0.5),
-		0 5px 0 #0c0a09;
-}
-
-.s0-loot__row.db-merc {
-	padding: 14px 18px;
-}
-
-.s0-loot .db-drop {
-	width: 84px;
-	height: 84px;
-}
-
-.s0-loot .db-drop__item img {
-	width: 62px;
-	height: 62px;
-}
-
-.s0-loot__hit {
-	position: absolute;
-	inset: 0;
-	z-index: 4;
-	cursor: pointer;
-	background: none;
-	border: 0;
-	border-radius: 6px;
-}
-
-.s0-loot .db-drop[data-open="true"] .s0-loot__hit {
-	cursor: default;
-}
-
-.s0-loot__hit:focus-visible {
-	outline: 3px solid var(--rn-orange);
-	outline-offset: 2px;
-}
-
-.s0-loot .db-drop[data-open="false"]:hover .ub-mini__body {
-	transform: translateY(-3px) rotate(-3deg);
-}
-
-.s0-loot__bar {
+/* One card per kind of drop, with its rarity on a coloured tag. */
+.s0-haul {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 12px;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0 8px 4px;
+	gap: 14px;
+	justify-content: center;
+	padding: 0;
+	margin: 0;
+	list-style: none;
 }
 
-.s0-loot__bar p {
-	margin: 0;
-	font-size: 14px;
-	color: var(--rn-tan);
+.s0-haul li {
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	gap: 8px;
+	justify-items: center;
+	width: 196px;
+	padding: 16px 12px 14px;
+	text-align: center;
+	background: linear-gradient(#3d3632, #2c2622);
+	border-radius: 11px;
+	box-shadow:
+		var(--rn-inset-shine-thin),
+		0 4px 0 #0c0a09;
+}
+
+.s0-haul img {
+	width: 80px;
+	height: 80px;
+	object-fit: contain;
+}
+
+.s0-haul b {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.15;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.s0-haul small {
+	padding: 3px 9px 1px;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	background: var(--quality);
+	border-radius: var(--rn-r-label);
 }
