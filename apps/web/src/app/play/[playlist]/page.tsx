@@ -10,10 +10,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
+import { GoalsSeedProvider } from "@/components/community/goals-seed";
 import { BreadcrumbJsonLd, WebPageJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
 import { opensMissionPicker } from "@/components/portal/portal-routes";
 import RenownPortal from "@/components/renown-portal";
+import { readGoalsSeed } from "@/lib/goals-seed-server";
 import { fitDescription, pageMeta } from "@/lib/site";
 
 /** A line ends with a full stop unless it already ends a sentence. */
@@ -63,6 +65,8 @@ export default async function PlaylistPage({
 	// (app/page.tsx).
 	await connection();
 	const now = Date.now();
+	// The boss card in the first HTML (community/goals-seed.tsx).
+	const goals = await readGoalsSeed();
 	const entry = playlistById(playlist);
 	const path = playlistPage(playlist);
 	return (
@@ -83,13 +87,15 @@ export default async function PlaylistPage({
 			/>
 			{/* The lobby with this playlist chosen; a playlist of missions opens
 			    the mission picker over it, a drop-in one shows its servers. */}
-			<RenownPortal
-				heading={`${entry.label}, co-op MvM`}
-				initialPicker={opensMissionPicker(playlist)}
-				initialPlaylist={playlist}
-				lobbyPhoto={lobbyPhoto(playlist, new Date(now))}
-				serverNow={now}
-			/>
+			<GoalsSeedProvider goals={goals}>
+				<RenownPortal
+					heading={`${entry.label}, co-op MvM`}
+					initialPicker={opensMissionPicker(playlist)}
+					initialPlaylist={playlist}
+					lobbyPhoto={lobbyPhoto(playlist, new Date(now))}
+					serverNow={now}
+				/>
+			</GoalsSeedProvider>
 		</>
 	);
 }

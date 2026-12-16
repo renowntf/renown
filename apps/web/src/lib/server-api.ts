@@ -15,9 +15,17 @@ export function apiBase(): string | null {
 	);
 }
 
+/** A read that must not hold a page up long, or must be fresher than the
+ *  crawler default: its own time limit and cache age. */
+export interface ReadOptions {
+	revalidateSeconds?: number;
+	timeoutMs?: number;
+}
+
 export async function readApi<T>(
 	path: string,
-	parse: (value: unknown) => T | null
+	parse: (value: unknown) => T | null,
+	options: ReadOptions = {}
 ): Promise<T | null> {
 	const base = apiBase();
 	if (!base) {
@@ -25,8 +33,8 @@ export async function readApi<T>(
 	}
 	try {
 		const response = await fetch(new URL(path, base), {
-			next: { revalidate: REVALIDATE_SECONDS },
-			signal: AbortSignal.timeout(TIMEOUT_MS),
+			next: { revalidate: options.revalidateSeconds ?? REVALIDATE_SECONDS },
+			signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
 		});
 		return response.ok ? parse(await response.json()) : null;
 	} catch {

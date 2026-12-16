@@ -2,9 +2,11 @@ import { DEFAULT_PLAYLIST_ID } from "@renown/game-data";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { GoalsSeedProvider } from "@/components/community/goals-seed";
 import { GameJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
 import RenownPortal from "@/components/renown-portal";
+import { readGoalsSeed } from "@/lib/goals-seed-server";
 import {
 	pageMeta,
 	SITE_DESCRIPTION,
@@ -30,14 +32,18 @@ export const metadata: Metadata = {
 export default async function Page() {
 	await connection();
 	const now = Date.now();
+	// The boss card in the first HTML (community/goals-seed.tsx).
+	const goals = await readGoalsSeed();
 	return (
 		<>
 			<GameJsonLd />
-			<RenownPortal
-				heading={TITLE}
-				lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date(now))}
-				serverNow={now}
-			/>
+			<GoalsSeedProvider goals={goals}>
+				<RenownPortal
+					heading={TITLE}
+					lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date(now))}
+					serverNow={now}
+				/>
+			</GoalsSeedProvider>
 		</>
 	);
 }

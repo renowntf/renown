@@ -12,15 +12,15 @@
 // time is up (ask-community-goals.ts).
 
 import { env } from "@renown/env/web";
-import type {
-	CommunityGoalDefinition,
-	CommunityGoalState,
-} from "@renown/game-data";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
-
-import { isRecord } from "@/lib/api-read";
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useSyncExternalStore,
+} from "react";
 
 import { pollCommunityGoals } from "./ask-community-goals";
+import { GoalsSeed } from "./goals-seed";
 import {
 	goalChanged,
 	goalsAnswered,
@@ -28,138 +28,22 @@ import {
 	readNoGoals,
 	subscribeGoals,
 } from "./goals-store";
+import {
+	type CommunityGoalEntry,
+	type CommunityLoad,
+	GOALS_PATH as PATH,
+	parseCommunityGoal,
+	parseCommunityGoals,
+} from "./parse-goals";
 
-export interface CommunityTopMerc {
-	damage: number;
-	displayName: string;
-	rank: number;
-}
+export type {
+	CommunityGoalEntry,
+	CommunityLoad,
+	CommunityMe,
+	CommunityTopMerc,
+} from "./parse-goals";
 
-export interface CommunityMe {
-	bySource: Readonly<Record<string, { count: number; damage: number }>>;
-	damage: number;
-	rank: number | null;
-	/** The option the merc voted for this week. */
-	vote: string | null;
-}
-
-export interface CommunityGoalEntry {
-	contributors: number;
-	definition: CommunityGoalDefinition;
-	me: CommunityMe | null;
-	state: CommunityGoalState;
-	top: readonly CommunityTopMerc[];
-}
-
-const PATH = "/api/renown/community-goals";
 const REFRESH_MS = 60_000;
-
-function finite(value: unknown): value is number {
-	return typeof value === "number" && Number.isFinite(value);
-}
-
-function parseDefinition(value: unknown): CommunityGoalDefinition | null {
-	if (!isRecord(value)) {
-		return null;
-	}
-	const { boss } = value;
-	const ok =
-		typeof value.id === "string" &&
-		typeof value.name === "string" &&
-		(value.cadence === "season" || value.cadence === "weekly") &&
-		finite(value.maxHp) &&
-		value.maxHp > 0 &&
-		typeof value.startsAt === "string" &&
-		typeof value.endsAt === "string" &&
-		Array.isArray(value.phases) &&
-		value.phases.length > 0 &&
-		Array.isArray(value.sources) &&
-		Array.isArray(value.rewards) &&
-		isRecord(value.objectives) &&
-		isRecord(boss) &&
-		typeof boss.name === "string" &&
-		typeof boss.robotId === "string";
-	return ok ? (value as unknown as CommunityGoalDefinition) : null;
-}
-
-function parseState(value: unknown): CommunityGoalState | null {
-	if (!isRecord(value)) {
-		return null;
-	}
-	const ok =
-		finite(value.hp) &&
-		finite(value.maxHp) &&
-		value.maxHp > 0 &&
-		typeof value.status === "string" &&
-		typeof value.asOf === "string" &&
-		finite(value.phase) &&
-		Array.isArray(value.events) &&
-		Array.isArray(value.objectives) &&
-		isRecord(value.bySource);
-	return ok ? (value as unknown as CommunityGoalState) : null;
-}
-
-function parseMe(value: unknown): CommunityMe | null {
-	if (!(isRecord(value) && finite(value.damage))) {
-		return null;
-	}
-	return {
-		bySource: isRecord(value.bySource)
-			? (value.bySource as CommunityMe["bySource"])
-			: {},
-		damage: Math.max(0, value.damage),
-		rank: finite(value.rank) ? value.rank : null,
-		vote: typeof value.vote === "string" ? value.vote : null,
-	};
-}
-
-export function parseCommunityGoal(value: unknown): CommunityGoalEntry | null {
-	if (!isRecord(value)) {
-		return null;
-	}
-	const definition = parseDefinition(value.definition);
-	const state = parseState(value.state);
-	if (!(definition && state) || state.goalId !== definition.id) {
-		return null;
-	}
-	const top = Array.isArray(value.top)
-		? value.top.flatMap((entry): CommunityTopMerc[] =>
-				isRecord(entry) &&
-				typeof entry.displayName === "string" &&
-				finite(entry.damage) &&
-				finite(entry.rank)
-					? [
-							{
-								damage: entry.damage,
-								displayName: entry.displayName,
-								rank: entry.rank,
-							},
-						]
-					: []
-			)
-		: [];
-	return {
-		contributors: finite(value.contributors) ? value.contributors : 0,
-		definition,
-		me: parseMe(value.me),
-		state,
-		top,
-	};
-}
-
-export function parseCommunityGoals(
-	value: unknown
-): CommunityGoalEntry[] | null {
-	if (!(isRecord(value) && Array.isArray(value.goals))) {
-		return null;
-	}
-	return value.goals.flatMap((entry) => {
-		const goal = parseCommunityGoal(entry);
-		return goal && goal.definition.enabled !== false ? [goal] : [];
-	});
-}
-
-export type CommunityLoad = "loading" | "live" | "offline";
 
 export function useCommunityGoals(): {
 	goals: CommunityGoalEntry[];
@@ -167,12 +51,26 @@ export function useCommunityGoals(): {
 	vote: (goalId: string, optionId: string) => Promise<boolean>;
 } {
 	// The last answer, kept between screens (goals-store.ts): this one starts
-	// from it, so a boss already known is there from the first draw.
+	// from it, so a boss already known is there from the first draw. Before
+	// any ask has ended, the answer the server read for this page stands in
+	// (goals-seed.tsx), so the first HTML already has the boss and nothing
+	// drops in above the Today list a second later.
+	const seed = useContext(GoalsSeed);
 	const { goals, load } = useSyncExternalStore(
 		subscribeGoals,
-		readGoals,
-		readNoGoals
+		() => {
+			const kept = readGoals();
+			return kept.load === "loading" && seed ? seed : kept;
+		},
+		() => seed ?? readNoGoals()
 	);
+	// The seed becomes the kept answer, so a failed first ask keeps the boss
+	// on screen as a failed later ask does.
+	useEffect(() => {
+		if (seed && readGoals().load === "loading") {
+			goalsAnswered(seed.goals);
+		}
+	}, [seed]);
 
 	// Asks now and every minute while the tab shows; stops when the page goes.
 	useEffect(

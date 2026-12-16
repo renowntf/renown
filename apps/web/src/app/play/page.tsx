@@ -7,9 +7,11 @@ import {
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { GoalsSeedProvider } from "@/components/community/goals-seed";
 import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
 import RenownPortal from "@/components/renown-portal";
+import { readGoalsSeed } from "@/lib/goals-seed-server";
 import { pageMeta, playlistNames } from "@/lib/site";
 
 const TITLE = "Play Mann vs. Machine";
@@ -25,6 +27,8 @@ export const metadata: Metadata = pageMeta({
 export default async function PlayPage() {
 	await connection();
 	const now = Date.now();
+	// The boss card in the first HTML (community/goals-seed.tsx).
+	const goals = await readGoalsSeed();
 	return (
 		<>
 			<BreadcrumbJsonLd
@@ -44,12 +48,14 @@ export default async function PlayPage() {
 			{/* Play is the lobby with the default playlist chosen. The mission
 			    picker stays closed until the merc opens it (Pick missions);
 			    a playlist's own Play address still opens it on arrival. */}
-			<RenownPortal
-				heading={TITLE}
-				initialPlaylist={DEFAULT_PLAYLIST_ID}
-				lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date(now))}
-				serverNow={now}
-			/>
+			<GoalsSeedProvider goals={goals}>
+				<RenownPortal
+					heading={TITLE}
+					initialPlaylist={DEFAULT_PLAYLIST_ID}
+					lobbyPhoto={lobbyPhoto(DEFAULT_PLAYLIST_ID, new Date(now))}
+					serverNow={now}
+				/>
+			</GoalsSeedProvider>
 		</>
 	);
 }

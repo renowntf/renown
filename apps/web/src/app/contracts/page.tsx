@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 
+import { GoalsSeedProvider } from "@/components/community/goals-seed";
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
+import { readGoalsSeed } from "@/lib/goals-seed-server";
 import { pageMeta } from "@/lib/site";
 
 const TITLE = "MvM contracts";
@@ -19,6 +21,8 @@ export const metadata: Metadata = pageMeta({
 // time it is asked for (renown-portal.tsx serverNow).
 export default async function ContractsPage() {
 	await connection();
+	// The boss card in the first HTML (community/goals-seed.tsx).
+	const goals = await readGoalsSeed();
 	return (
 		<>
 			<BreadcrumbJsonLd
@@ -27,11 +31,13 @@ export default async function ContractsPage() {
 					{ name: "Contracts", path: "/contracts" },
 				]}
 			/>
-			<RenownPortal
-				heading={TITLE}
-				initialTab="contracts"
-				serverNow={Date.now()}
-			/>
+			<GoalsSeedProvider goals={goals}>
+				<RenownPortal
+					heading={TITLE}
+					initialTab="contracts"
+					serverNow={Date.now()}
+				/>
+			</GoalsSeedProvider>
 		</>
 	);
 }
