@@ -1,45 +1,184 @@
-/* ---------- Notices: the toast is a tan plate with a coloured edge ---------- */
+/* ---------- Notices: one look for every notice on the site ----------
+ * TF2's main-menu notice: a rounded brown plate with a thin tan rim, a framed
+ * picture on the left, the heading in TF2 Build, the text in TF2 Secondary
+ * and the menu's own buttons. The notice cards (notifications.css: a ready
+ * match, a party invite) and every short toast (sonner, toast-layer.tsx)
+ * wear it. The plate and the button live here, loaded on every page, so a
+ * toast said from any screen looks like the match-ready card (#162). */
+
+.nt-stack,
+.nt-sheet,
+.nt-card--still,
+[data-sonner-toaster] {
+	--nt-plate: linear-gradient(180deg, #5a4e42 0%, #43392f 48%, #362e27 100%);
+	--nt-rim: rgba(197, 187, 165, 0.28);
+}
+
+/* ---------- The menu's button ---------- */
+
+.nt-btn,
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+	height: auto;
+	padding: 7px 13px 5px;
+	font-family: var(--rn-display);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: linear-gradient(#8c8172, #756b5e 55%, #5e554a);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 244, 220, 0.28),
+		var(--rn-drop-2-50);
+}
+
+.nt-btn:hover,
+.nt-btn:focus-visible,
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:hover,
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-button]:focus-visible {
+	outline: none;
+	background: linear-gradient(#c07052, #a0503a 55%, #7f3b2a);
+}
+
+.nt-btn:active,
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button]:active {
+	box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.2);
+	transform: translateY(2px);
+}
+
+.nt-btn--go,
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"][data-type="success"]
+	[data-button]:not([data-cancel]) {
+	background: linear-gradient(#93b257, #6f8f3c 55%, #4c6b22);
+}
+
+/* ---------- A toast: the card's plate ---------- */
 
 [data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+	--nt-accent: #756b5e;
 	gap: 10px;
-	padding: 13px 16px 12px;
+	min-height: 64px;
+	padding: 10px 12px 10px 66px;
 	font-family: var(--rn-text);
-	font-size: 13px;
-	line-height: 1.4;
-	color: var(--rn-ink);
-	background: var(--rn-fill-tan-soft);
-	border: 0;
-	border-left: 8px solid var(--rn-ink);
-	border-radius: var(--rn-r-surface);
-	box-shadow: var(--rn-bevel), var(--rn-drop);
+	color: var(--rn-cream);
+	background: var(--rn-grain), var(--nt-plate);
+	background-origin: border-box;
+	border: 2px solid transparent;
+	border-radius: 9px;
+	box-shadow:
+		inset 0 0 0 1px var(--nt-rim),
+		inset 0 2px 0 rgba(255, 240, 210, 0.12),
+		0 5px 0 rgba(0, 0, 0, 0.38),
+		0 12px 26px rgba(0, 0, 0, 0.45);
 }
 
 [data-sonner-toaster] [data-sonner-toast][data-type="success"] {
-	border-left-color: var(--rn-green-dark);
+	--nt-accent: #6f8f3c;
 }
 
 [data-sonner-toaster] [data-sonner-toast][data-type="error"] {
-	border-left-color: var(--rn-red);
+	--nt-accent: var(--rn-red);
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-title] {
-	font-weight: 700;
+[data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
+	--nt-accent: var(--rn-gold);
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-icon] {
-	color: var(--rn-ink);
+[data-sonner-toaster] [data-sonner-toast][data-type="info"] {
+	--nt-accent: var(--rn-blu);
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
-	color: var(--rn-green-dark);
+/* The card's framed picture, on every toast, plain ones too (sonner gives
+ * those no icon): Renown's rosette, its rim tinted by the kind. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-content] {
+	gap: 3px;
 }
 
-[data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
-	color: var(--rn-red);
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-content]::before {
+	position: absolute;
+	top: 50%;
+	left: 10px;
+	width: 44px;
+	height: 44px;
+	pointer-events: none;
+	content: "";
+	background:
+		url("/assets/renown/logo/rosette-round-128.png") center / 78% no-repeat,
+		radial-gradient(circle at 50% 40%, #4c4238, #231e1a 75%);
+	border-radius: 5px;
+	box-shadow:
+		inset 0 0 0 2px var(--nt-accent),
+		inset 0 2px 6px rgba(0, 0, 0, 0.6);
+	transform: translateY(-50%);
 }
 
-[data-sonner-toaster] [data-sonner-toast] [data-description] {
-	color: var(--rn-ink-soft);
+/* The picture says the kind; sonner's line icons go. A wait keeps its
+ * spinner. */
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]:not([data-type="loading"])
+	[data-icon] {
+	display: none;
+}
+
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-icon] {
+	color: var(--rn-cream);
+}
+
+/* The message is the heading, in TF2 Build; a description is the line
+ * under it, in TF2 Secondary. */
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-title] {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: #f2e8cf;
+	text-shadow: var(--rn-drop-2-45);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-description] {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.15;
+	color: var(--rn-tan);
+}
+
+[data-sonner-toaster]
+	[data-sonner-toast][data-styled="true"]
+	[data-button][data-cancel] {
+	background: rgba(0, 0, 0, 0.22);
+	box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.12);
+}
+
+/* The card's round close key, in its corner. */
+[data-sonner-toaster][dir]
+	[data-sonner-toast][data-styled="true"]
+	[data-close-button] {
+	top: 6px;
+	right: 6px;
+	left: auto;
+	width: 24px;
+	height: 24px;
+	color: var(--rn-tan);
+	background: rgba(0, 0, 0, 0.22);
+	border: 0;
+	transform: none;
+}
+
+[data-sonner-toaster][dir]
+	[data-sonner-toast][data-styled="true"]
+	[data-close-button]:hover {
+	color: #fff3e2;
+	background: #a0503a;
 }
 
 /* On a touch screen a notice can lie over a key for a few seconds. A tap goes
@@ -52,43 +191,4 @@
 	[data-sonner-toaster] [data-sonner-toast] :is(a, button) {
 		pointer-events: auto;
 	}
-}
-
-/* A notice's button is a small game button, not sonner's black pill. */
-[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
-	height: auto;
-	padding: 7px 12px 5px;
-	font-family: var(--rn-display);
-	font-size: 16px;
-	line-height: 1;
-	color: #fff9e6;
-	text-transform: uppercase;
-	text-shadow: var(--rn-text-drop);
-	background: var(--rn-fill-blu);
-	border: 0;
-	border-radius: var(--rn-r-control);
-	box-shadow: var(--rn-bevel-drop);
-}
-
-[data-sonner-toaster]
-	[data-sonner-toast][data-styled="true"][data-type="success"]
-	[data-button] {
-	background: var(--rn-fill-green);
-}
-
-[data-sonner-toaster]
-	[data-sonner-toast][data-styled="true"]
-	[data-button][data-cancel] {
-	color: var(--rn-ink);
-	text-shadow: none;
-	background: var(--rn-fill-tan);
-}
-
-[data-sonner-toaster]
-	[data-sonner-toast][data-styled="true"]
-	[data-close-button] {
-	color: var(--rn-ink);
-	background: var(--rn-paper);
-	background-origin: border-box;
-	border: 2px solid transparent;
 }

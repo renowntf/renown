@@ -4,47 +4,11 @@
  * item picture on the left and the menu's own buttons (dark tan, orange when
  * pointed at). Cards slide in from the right; the bell's list and the
  * announcement strips use the same plate.
+ *
+ * The plate's colours (--nt-plate, --nt-rim) and the menu's button (.nt-btn)
+ * live in base/notices.css, loaded on every page: every sonner toast wears
+ * them too, so all notices on the site share one look (#162).
  */
-
-.nt-stack,
-.nt-sheet,
-.nt-card--still {
-	--nt-plate: linear-gradient(180deg, #5a4e42 0%, #43392f 48%, #362e27 100%);
-	--nt-rim: rgba(197, 187, 165, 0.28);
-}
-
-/* ---------- The menu's button ---------- */
-
-.nt-btn {
-	padding: 7px 13px 5px;
-	font-family: var(--rn-display);
-	font-size: 16px;
-	line-height: 1;
-	color: var(--rn-cream);
-	text-transform: uppercase;
-	cursor: pointer;
-	background: linear-gradient(#8c8172, #756b5e 55%, #5e554a);
-	border: 0;
-	border-radius: var(--rn-r-control);
-	box-shadow:
-		inset 0 1px 0 rgba(255, 244, 220, 0.28),
-		var(--rn-drop-2-50);
-}
-
-.nt-btn:hover,
-.nt-btn:focus-visible {
-	outline: none;
-	background: linear-gradient(#c07052, #a0503a 55%, #7f3b2a);
-}
-
-.nt-btn:active {
-	box-shadow: inset 0 1px 0 rgba(255, 244, 220, 0.2);
-	transform: translateY(2px);
-}
-
-.nt-btn--go {
-	background: linear-gradient(#93b257, #6f8f3c 55%, #4c6b22);
-}
 
 /* ---------- Picture ---------- */
 

@@ -44,7 +44,9 @@ export function ToastLayer() {
 	return (
 		<div className="toast-layer" popover="manual" ref={ref}>
 			{/* On a phone, toasts sit above the bottom tab bar. */}
-			{/* No richColors: its green and red fills cover the tan notice plate. */}
+			{/* No richColors: its green and red fills would cover the notice
+			    plate every toast shares with the match-ready card
+			    (styles/base/notices.css). */}
 			<Toaster mobileOffset={{ bottom: 88 }} />
 		</div>
 	);
