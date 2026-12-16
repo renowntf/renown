@@ -140,7 +140,7 @@ void DrawRenownHelpCommands(Panel panel)
     panel.DrawText("!contracts  contracts  !ranks  boards");
     panel.DrawText("!rank  your place      !nations  countries");
     panel.DrawText("!seasonboard, !careerboard  top mercs");
-    panel.DrawText("!shop  spells, imprints and the store");
+    panel.DrawText("!shop  spells, imprints, Mann Co. Store");
     panel.DrawText("!pass  season pass     !merc  your merc");
     panel.DrawText("!stats  your career    !mastery  class ranks");
     panel.DrawText("!tokens  craft tokens  !spells  buy, equip");

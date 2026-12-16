@@ -288,12 +288,18 @@ void ShowRenownMercMenu(int client)
     {
         return;
     }
+    Menu menu = BuildRenownMercMenuFor(client);
+    menu.Display(client, MENU_TIME_FOREVER);
+}
+
+// My merc as this merc sees it: their name, the title they wear, their class.
+Menu BuildRenownMercMenuFor(int client)
+{
     char full[MAX_NAME_LENGTH], name[RENOWN_MENU_NAME_BYTES + 4], worn[64], title[40], titleHex[8], nameHex[8];
     GetClientName(client, full, sizeof(full));
     CutRenownMenuName(full, name, sizeof(name));
     GetRenownCosmeticChatLook(client, worn, sizeof(worn), titleHex, sizeof(titleHex), nameHex, sizeof(nameHex));
     CutRenownMenuName(worn, title, sizeof(title), 36);
     int classIndex = GetRenownMasteryClass(client);
-    Menu menu = BuildRenownMercMenu(name, title, classIndex, GetRenownMasteryTopRank(client, classIndex), CountPlayerTokens(client));
-    menu.Display(client, MENU_TIME_FOREVER);
+    return BuildRenownMercMenu(name, title, classIndex, GetRenownMasteryTopRank(client, classIndex), CountPlayerTokens(client));
 }

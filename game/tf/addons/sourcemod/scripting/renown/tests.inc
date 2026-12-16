@@ -121,6 +121,8 @@ void InitRenownTests()
     InitRenownRadarLiveTests();
     // A stand-in Defender Bot at the station (bot_shop_tests.inc).
     InitRenownBotShopLiveTests();
+    // Every menu screen drawn for a stand-in merc (menu_live_tests.inc).
+    InitRenownMenuLiveTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change

@@ -116,9 +116,18 @@ void DrawRenownMyRank(int client, bool ask)
     ForgetRenownRanksWait(client);
     RenownRankFacts facts;
     ReadRenownRankFacts(client, facts);
-    char full[MAX_NAME_LENGTH], name[RENOWN_MENU_NAME_BYTES + 4], card[384];
+    char full[MAX_NAME_LENGTH], name[RENOWN_MENU_NAME_BYTES + 4];
     GetClientName(client, full, sizeof(full));
     CutRenownMenuName(full, name, sizeof(name));
+    Panel panel = BuildRenownMyRankPanel(name, facts);
+    panel.Send(client, RenownMyRankPanelHandler, MENU_TIME_FOREVER);
+    delete panel;
+}
+
+// name: the name of the merc, cut to fit a line.
+Panel BuildRenownMyRankPanel(const char[] name, RenownRankFacts facts)
+{
+    char card[384];
     FormatRenownRankCard(facts, card, sizeof(card));
     Panel panel = new Panel();
     SetRenownPanelHead(panel, "My rank", "%s", name);
@@ -134,8 +143,7 @@ void DrawRenownMyRank(int client, bool ask)
         panel.DrawItem("Tell the server");
     }
     DrawRenownPanelFooter(panel);
-    panel.Send(client, RenownMyRankPanelHandler, MENU_TIME_FOREVER);
-    delete panel;
+    return panel;
 }
 
 public int RenownMyRankPanelHandler(Menu menu, MenuAction action, int client, int key)

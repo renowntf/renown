@@ -230,6 +230,14 @@ void ShowRenownBoard(int client, RenownBoard board, int page, const char[] count
     }
     FormatRenownBoardContext(board, page, context, sizeof(context));
     FormatRenownBoardPage(board, page, FindRenownBoardClient(board, client), rows, sizeof(rows));
+    Panel panel = BuildRenownBoardPanel(board, page, pages, title, context, rows);
+    panel.Send(client, RenownBoardPanelHandler, MENU_TIME_FOREVER);
+    delete panel;
+}
+
+// One page of a board. rows: the text of FormatRenownBoardPage.
+Panel BuildRenownBoardPanel(RenownBoard board, int page, int pages, const char[] title, const char[] context, const char[] rows)
+{
     Panel panel = new Panel();
     SetRenownPanelHead(panel, title, "%s", context);
     panel.DrawText(rows);
@@ -248,8 +256,7 @@ void ShowRenownBoard(int client, RenownBoard board, int page, const char[] count
     }
     panel.CurrentKey = RENOWN_PANEL_KEY_EXIT;
     panel.DrawItem("Exit");
-    panel.Send(client, RenownBoardPanelHandler, MENU_TIME_FOREVER);
-    delete panel;
+    return panel;
 }
 
 public int RenownBoardPanelHandler(Menu menu, MenuAction action, int client, int key)
