@@ -402,3 +402,13 @@ export function entryFacts(entry: PlaylistEntry): readonly string[] {
 	}
 	return facts;
 }
+
+const nameKey = (name: string): string =>
+	name.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/** The mission name under the order sheet's photo, or null when the entry has
+ * none of its own: Expeditions, Raid, Escort and Gauntlet run a map, not a
+ * mission, so their title is the map name the photo already shows. */
+export function missionHeading(entry: PlaylistEntry): string | null {
+	return nameKey(entry.title) === nameKey(entry.mapLabel) ? null : entry.title;
+}

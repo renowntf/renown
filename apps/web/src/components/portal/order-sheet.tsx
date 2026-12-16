@@ -37,6 +37,7 @@ import {
 	formatMultiplier,
 	mapHeroImage,
 	mercsOnPlaylist,
+	missionHeading,
 	partySize,
 	windowModifiers,
 } from "../playlist-data";
@@ -118,6 +119,7 @@ export function OrderSheet({
 	const entryCleared = entry ? cleared.has(entry.id) : false;
 	const entryBefore = entry ? before.has(entry.id) : false;
 	const entryXp = entry ? rotationClearXp(entry) : 0;
+	const heading = entry ? missionHeading(entry) : playlist.label;
 	// In a match and not queued for the next one: the match's slip and the
 	// way to its live page stand where Find a game was.
 	const inMatch =
@@ -210,9 +212,12 @@ export function OrderSheet({
 					{mercs} merc{mercs === 1 ? "" : "s"} playing
 				</p>
 			) : null}
-			<h3 className="pl-sheet__mission">
-				<Breakable text={entry?.title ?? playlist.label} />
-			</h3>
+			{/* A map with no mission name of its own is named once, on the photo. */}
+			{heading ? (
+				<h3 className="pl-sheet__mission">
+					<Breakable text={heading} />
+				</h3>
+			) : null}
 			<ul className="pl-sheet__facts">
 				{entry && clearable.includes(entry) ? (
 					<li
