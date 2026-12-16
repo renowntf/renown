@@ -106,7 +106,6 @@ export function PortalMast({
 	return (
 		<header className="rn-mast">
 			<a
-				aria-label="Renown, back to Play"
 				className="rn-logo"
 				href="/"
 				onClick={(event) => {
@@ -126,6 +125,8 @@ export function PortalMast({
 				<span className="rn-logo__word">
 					Renown<b>.tf</b>
 				</span>
+				{/* Its name starts with the words on it (WCAG label in name). */}
+				<span className="sr-only">, back to Play</span>
 			</a>
 
 			<MainTabs onOpen={onOpenTab} tab={tab} {...tabCounts} />

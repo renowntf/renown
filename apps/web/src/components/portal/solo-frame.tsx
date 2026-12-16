@@ -24,7 +24,6 @@ export function SoloFrame({
 				<Image alt="" fill priority sizes="100vw" src={KEY_ART_URL} />
 			</div>
 			<Link
-				aria-label="Renown, back to Play"
 				className="rn-solo__logo"
 				href="/"
 			>
@@ -33,6 +32,8 @@ export function SoloFrame({
 				<span className="rn-logo__word">
 					Renown<b>.tf</b>
 				</span>
+				{/* Its name starts with the words on it (WCAG label in name). */}
+				<span className="sr-only">, back to Play</span>
 			</Link>
 			<div className="rn-solo__body">{children}</div>
 			<p className="rn-solo__foot">

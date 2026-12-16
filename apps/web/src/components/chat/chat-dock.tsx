@@ -43,7 +43,6 @@ export function ChatDock({
 			<div className="ch-dock" data-testid="chat-dock" ref={dockRef}>
 				<LiveCountsStrip counts={counts} />
 				<button
-					aria-label={open ? "Close the global chat" : "Open the global chat"}
 					aria-pressed={open}
 					className="ch-dock__button"
 					data-sound="none"
@@ -57,6 +56,9 @@ export function ChatDock({
 					<svg aria-hidden="true" viewBox="0 0 24 24">
 						<path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
 					</svg>
+					{/* Named by its words (WCAG label in name); aria-pressed says
+					    whether it is open. */}
+					<span className="sr-only">Global </span>
 					<span>Chat</span>
 					{counts ? <b>{counts.inChat}</b> : null}
 					{partyId && partyChat.unread > 0 ? (

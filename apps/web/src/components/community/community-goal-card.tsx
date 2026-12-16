@@ -62,7 +62,6 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 	const facts = goalCardFacts(entry, now);
 	return (
 		<Link
-			aria-label={`Community contract: ${definition.boss.name}, ${Math.round(facts.health * 100)}% health, ${facts.timeLeft}`}
 			className="gc gc--strip"
 			data-sound="item-paper"
 			data-testid="community-goal-strip"
@@ -70,7 +69,7 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 			onClick={openInPlace}
 		>
 			<span className="gc__words">
-				<span className="gc__kicker">Community contract</span>
+				<span className="gc__kicker">Community contract</span>{" "}
 				<b className="gc__name">{definition.boss.name}</b>
 			</span>
 			<BossBar
@@ -80,7 +79,14 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 				mini
 				state={state}
 			/>
-			<span className="gc__time">{facts.timeLeft}</span>
+			{/* Named by the words on it, then the health the bar draws (WCAG
+			    label in name); the space above is dropped by the flex row. */}
+			<span className="gc__time">
+				{facts.timeLeft}
+				<span className="sr-only">
+					, {Math.round(facts.health * 100)}% health
+				</span>
+			</span>
 		</Link>
 	);
 }
