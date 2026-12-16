@@ -36,8 +36,10 @@
 	transform: translateY(3px);
 }
 
+/* The second line is in the button's own face too (owner, 27 Nov 2026: no
+ * odd font in the green buttons), only smaller. */
 .rn-btn small {
-	font-family: var(--rn-label);
+	font-family: var(--rn-display);
 	font-size: 17px;
 	opacity: 0.92;
 }
