@@ -118,12 +118,12 @@ export default function BrandPage() {
 				<BrandChapter
 					id="badges"
 					kicker="Part 2"
-					lead="Ready-made squares for profile pictures, Discord servers and app icons, in light and dark."
+					lead="Ready-made squares for profile pictures, Discord servers and app icons, in light, dark and black, and a black header for social profiles."
 					title="Badges"
 				>
 					<ul className="bk-grid bk-grid--badges">
 						{BADGES.map((logo) => (
-							<LogoCard key={logo.file} logo={logo} />
+							<LogoCard key={logo.file} logo={logo} wide={logo.wide} />
 						))}
 					</ul>
 				</BrandChapter>

@@ -16,6 +16,8 @@ export interface BrandLogo {
 	png: string;
 	/** The drawing's width and height, from its viewBox. */
 	size: readonly [number, number];
+	/** A wide one gets a whole row of its grid. */
+	wide?: boolean;
 }
 
 export const BRAND_KIT_ZIP = "/brand/renown-logo-kit.zip";
@@ -104,6 +106,23 @@ export const BADGES: readonly BrandLogo[] = [
 		note: "The same with a red mark.",
 		png: "1024",
 		size: [1024, 1024],
+	},
+	{
+		backdrop: "paper",
+		file: "renown-avatar-black",
+		name: "Black avatar",
+		note: "A white mark on pure black, flat, for social profiles. Safe for round crops.",
+		png: "1024",
+		size: [1024, 1024],
+	},
+	{
+		backdrop: "paper",
+		file: "renown-header-black",
+		name: "Black header",
+		note: "The white mark and RENOWN on pure black, 1500 by 500, for profile headers on X and other socials.",
+		png: "1500x500",
+		size: [1500, 500],
+		wide: true,
 	},
 ];
 
