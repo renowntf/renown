@@ -240,6 +240,10 @@ void FinishRenownSpellLive()
         spells.SetInt(g_RenownSpellLiveWasEnabled);
     }
     PrintToServer("%s spells live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownSpellLiveFailed);
+    if (FindCommandLineParam("-renown_test_quit"))
+    {
+        CreateTimer(1.0, Timer_RenownTestQuit, 0);
+    }
 }
 
 #include "renown/spell_cast_live_tests.inc"

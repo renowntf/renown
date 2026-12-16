@@ -149,9 +149,9 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         ServerCommand("%s", live);
         if (FindCommandLineParam("-renown_test_quit"))
         {
-            // The revive check runs three deaths and revives and quits by
-            // itself when done; this is only its backstop.
-            CreateTimer(StrEqual(live, "sm_renown_test_revive") ? 90.0 : 10.0, Timer_RenownTestQuit, 0);
+            // Long checks quit by themselves when done; this is only
+            // their backstop.
+            CreateTimer(GetRenownLiveBackstop(live), Timer_RenownTestQuit, 0);
         }
         return Plugin_Stop;
     }
@@ -161,6 +161,14 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         ServerCommand("quit");
     }
     return Plugin_Stop;
+}
+
+// Seconds before the server quits under a live check: revive runs three
+// deaths, spells casts all eight and plays Wild Magic (about 110 s).
+float GetRenownLiveBackstop(const char[] live)
+{
+    if (StrEqual(live, "sm_renown_test_spells")) return 180.0;
+    return StrEqual(live, "sm_renown_test_revive") ? 90.0 : 10.0;
 }
 
 public Action Timer_RenownTestQuit(Handle timer, any value)
