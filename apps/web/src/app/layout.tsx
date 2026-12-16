@@ -40,6 +40,7 @@ import { SeasonalEffects } from "@/components/seasonal-effects";
 import { ServiceWorker } from "@/components/service-worker";
 import { BUILD_ID, versioned } from "@/lib/build-id";
 import { lowPerfBootScript } from "@/lib/low-perf/boot-script";
+import { seasonBootScript } from "@/lib/season-boot-script";
 import {
 	SITE_DESCRIPTION,
 	SITE_KEYWORDS,
@@ -147,6 +148,13 @@ export default function RootLayout({
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, fixed keys
 					dangerouslySetInnerHTML={{ __html: lowPerfBootScript() }}
+				/>
+				{/* The season's dress marks <html> before the first paint too, so
+				    the festive rules do not move the page as its code loads
+				    (src/lib/season-boot-script.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, fixed theme ids
+					dangerouslySetInnerHTML={{ __html: seasonBootScript() }}
 				/>
 				{/* The two TF2 faces every screen is lettered in, asked for with
 				    the stylesheets, so they are in before the first paint and the

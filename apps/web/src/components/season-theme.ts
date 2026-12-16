@@ -19,7 +19,8 @@ import {
 } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
-const THEME_KEY = "renown.season-theme";
+import { SEASON_THEME_KEY as THEME_KEY } from "@/lib/season-boot-script";
+
 const SNOW_KEY = "renown.snow";
 
 export interface SeasonThemeState {
