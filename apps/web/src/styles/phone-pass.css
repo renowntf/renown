@@ -1,0 +1,38 @@
+/*
+ * Phone pass (G2-22). Small fixes found walking every page at 390 wide:
+ * a sheet that scrolled sideways, record rows that cut off the map link,
+ * and tap targets under 40px.
+ */
+
+@media (max-width: 760px) {
+	/* A bottom sheet scrolls up and down only. The mission map pokes out by
+	 * a pixel or two, which showed a sideways scroll bar along the bottom. */
+	[role="dialog"] .overflow-y-auto.overscroll-contain {
+		overflow-x: hidden;
+	}
+
+	/* A record row's second line ("Mission · Map") wraps to two lines
+	 * instead of running off the right edge, where the map link was cut
+	 * off and out of reach. */
+	.rn-row__name small {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-height: 1.15;
+		white-space: normal;
+	}
+
+	/* Taps: tabs, drop-downs and the store buttons reach 40px high. */
+	.tf-drop__box,
+	.cx-tab,
+	.mc-tab,
+	.sh-tab,
+	.mc-cartbtn,
+	.mc-btn--quiet {
+		min-height: 40px;
+	}
+
+	.mc-class {
+		min-height: 40px;
+	}
+}

@@ -29,6 +29,7 @@ import "../styles/phone.css";
 import "../styles/locker.css";
 import "../styles/cosmetics.css";
 import "../styles/squad.css";
+import "../styles/phone-pass.css";
 import { FreshBuild } from "@/components/fresh-build";
 import { SiteJsonLd } from "@/components/json-ld";
 import { LowPerfMark } from "@/components/low-perf-mark";
