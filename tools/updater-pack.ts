@@ -45,6 +45,8 @@ const FILES = [
 	/^addons\/sourcemod\/(translations|gamedata|configs)\/.+[^/]$/,
 	/^scripts\/population\/.+\.pop$/,
 ];
+// REST in Pawn's certificate list comes with the extension.
+const EXTENSION_FILES = "addons/sourcemod/configs/ripext/";
 // renown_updater.sp takes the same characters (IsPlainPath), and paths that
 // fit its 256.
 const SAFE_PATH =
@@ -65,7 +67,10 @@ export interface PackedFile {
  */
 export function packPath(from: string): string | null {
 	const path = from.startsWith("tf/") ? from.slice(3) : "";
-	if (!FILES.some((pattern) => pattern.test(path))) {
+	if (
+		path.startsWith(EXTENSION_FILES) ||
+		!FILES.some((pattern) => pattern.test(path))
+	) {
 		return null;
 	}
 	if (!SAFE_PATH.test(path) || path.length > LONGEST_PATH) {

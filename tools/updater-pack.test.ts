@@ -34,6 +34,7 @@ describe("Updater pack", () => {
 		for (const path of [
 			`${SM}/plugins/disabled/old.smx`,
 			`${SM}/extensions/rip.ext.so`,
+			`${SM}/configs/ripext/ca-bundle.crt`,
 			`${SM}/scripting/renown.sp`,
 			"tf/cfg/sourcemod/renown.cfg",
 			"tf/maps/mvm_decoy.bsp",

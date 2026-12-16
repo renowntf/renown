@@ -81,7 +81,7 @@ function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @()
   Write-Host "Compiling $source -> $output"
   # A warning fails the build, except in navmesh.sp: pinned upstream code
   # that SourcePawn 1.12 warns about and Renown does not edit.
-  $strict = if ($name -eq "navmesh.smx") { @() } else { @("-E") }
+  $strict = @(if ($name -ne "navmesh.smx") { "-E" })
   & $compiler @includeArgs @defines @strict -O2 -o $output $source
   if ($LASTEXITCODE -ne 0) {
     throw "spcomp failed for $source with exit code $LASTEXITCODE"
