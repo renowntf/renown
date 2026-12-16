@@ -1,0 +1,57 @@
+---
+title: Discord bot
+description: Renown's slash commands in Discord, who sees each answer, and how to link your Discord account to your Steam account.
+---
+
+<PageHero
+  art="/assets/tf2/menu/tough-break.webp"
+  alt="The TF2 main menu art for Tough Break"
+  kicker="Renown in your Discord server"
+  line="Ranks, boards, live servers and your Locker, one slash command away"
+  facts={[["Commands", "13"], ["Board rows", "Top 10"], ["A /link page works", "10 minutes"], ["Steam accounts per Discord", "1"]]}
+/>
+
+Renown's Discord app answers slash commands in any server that added it, in a DM with the bot, and in your own DMs once you add it to your account. Every public answer shows what renown.tf shows anyone. When a command cannot answer (a merc Renown does not know, a board with no rows), only you see why.
+
+## Commands
+
+| Command | What it shows | Who sees it |
+|---|---|---|
+| `/rank` | A merc's career and season level, prestige and places on the boards. | Everyone in the channel |
+| `/leaderboard` | The top 10 of a board: Season level, Career level, Best wave, Mission clear times, Map, Timed clears, Class level, All classes, Weapon level or Quartermaster. | Everyone in the channel |
+| `/profile` | A merc's profile card: titles, showcase and main stats. | Everyone in the channel |
+| `/stats` | A merc's main MvM stats, or one class's. | Everyone in the channel |
+| `/live` | The Renown servers with mercs on them right now. | Everyone in the channel |
+| `/playlist` | What is on now in each playlist. | Everyone in the channel |
+| `/locker` | A merc's earned items and what they wear. | Only you |
+| `/equip`, `/unequip` | Wear an item from your Locker, or empty one slot of your look. | Only you |
+| `/bars` | Your Australium bars for the Mann Co. Store. | Only you |
+| `/report` | Report a problem to Renown staff, with up to two screenshots or logs. | Only you |
+| `/link`, `/unlink` | Link your Discord account to your Steam account, or remove the link. | Only you |
+
+Every refusal and error, and every answer to a button, shows to you only.
+
+## Pick a merc
+
+`/rank`, `/profile`, `/stats` and `/locker` take a `player` option: a Steam profile link, a SteamID64, a Steam vanity name, or an @mention of someone who linked their account. Leave it out to see your own, once you have linked your account. `/stats` also takes a `class`.
+
+## Boards
+
+`/leaderboard` takes a `board` (Season level when left out) and a `country`, the two-letter code such as SG or DE, for the mercs who show that country on their profile. The class boards and Quartermaster take a `class`, the weapon board a `weapon`, and the mission and map boards a `mission` or `map`. A board answers only once it has a row: the same boards as the Records tab, see [Records](/docs/stats).
+
+## Link your Discord account
+
+1. Run `/link`. Only you see the answer, with two buttons: **Open the link page** and **Finish linking**.
+2. Open the page where you are signed in to Renown with Steam. It names the Discord account that asked. Press **Link** only if that is your own.
+3. Back in Discord, press **Finish linking**. The bot shows the Steam account that pressed Link. Press **Yes, link it**, or **No, not mine** to throw the page away.
+
+The page works once, for ten minutes; run `/link` again for a new one. Your Steam account links to one Discord account at a time. To remove the link, run `/unlink`, or press **Unlink** on your account page on renown.tf. `/equip`, `/unequip` and `/bars` act only on the account linked to the Discord account that runs them.
+
+## Report a problem
+
+`/report` takes up to two files (PNG, JPG, WebP or GIF screenshots up to 4 MB, or .txt and .log files up to 1 MB) and opens a form for what happened, the server, the map and when. Sending it opens a ticket and shows you its number. Staff answer by DM from the bot, and the ticket also shows on your account page once your Discord account is linked.
+
+## Add the bot
+
+- **To a server:** a server admin opens [the server invite](https://discord.com/oauth2/authorize?client_id=1580484039440080898&scope=applications.commands) and picks the server.
+- **To your own account:** open [the account invite](https://discord.com/oauth2/authorize?client_id=1580484039440080898&integration_type=1&scope=applications.commands) to use the commands in any DM. Your account page on renown.tf has the same link.
