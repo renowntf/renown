@@ -41,7 +41,7 @@ const AOT_SEATS = 6;
 
 export interface ServerTypeDefinition {
 	id: ServerTypeId;
-	/** The name in the server browser: "Renown | <label> | <region>". */
+	/** The Game column in the server browser: "Renown | <label>". */
 	label: string;
 	/** The mercs it seats at most (Big Squad included). */
 	seats: number;

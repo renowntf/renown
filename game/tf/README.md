@@ -250,7 +250,7 @@ and the next map.
 | `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
 | `renown_pool` | `0` | `1` puts the server in the match pool: while empty, the API may move it to any playlist or to `aot`, and the heartbeat sends `serverType`, `slots` and `aotReady`. `0` keeps it as before the pool. The missions and expeditions cfgs set `1`. |
 | `renown_aot_maps` | `ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward` | The maps a server plays on `aot`, in order. |
-| `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| <playlist> \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
+| `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| Go to renown.tf to queue \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
 | `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |
 | `renown_blitz_cash_percent` | `1.0` | When a playlist starts at a late wave, players get this share of the skipped waves' credits (1.0 = all of it). |
 
@@ -387,8 +387,11 @@ per-server cfg:
   playlist's id. Other tags stay (TF2's own, other plugins'); a Renown mode
   tag that no longer fits is taken out. The list stays under Steam's 128
   characters.
-- **Name** (`hostname`), with `renown_region` set: `Renown | <mode> | <region>`
-  (`Renown | Gauntlet | Singapore`, `Renown | Attack on Teufort | Singapore`).
+- **Name** (`hostname`), with `renown_region` set:
+  `Renown | Go to renown.tf to queue | <region>`
+  (`Renown | Go to renown.tf to queue | Singapore`), the same in every mode.
+  Outside public Expeditions a server has a join password, so the name tells
+  a merc in the browser where to get in; the Game column says what runs.
 
 All three are set after the configs, on every mode change, at once when the
 pool switches the server to another type, and once a minute; a change of

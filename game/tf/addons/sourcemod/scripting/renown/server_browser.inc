@@ -20,9 +20,11 @@
 // the SteamWorks extension (32-bit srcds, tools/fetch-sourcemod-runtime.ps1);
 // without it the column stays "Team Fortress" and nothing else changes.
 //
-// Name: with renown_region set, hostname is "Renown | <mode> | <region>", so
-// a server the pool moved to another type (server_pool.inc) says so. With
-// renown_region empty the cfg's hostname stays.
+// Name: with renown_region set, hostname is
+// "Renown | Go to renown.tf to queue | <region>" on every server and in every
+// mode (#141). Outside public Expeditions the servers have a join password,
+// so the name tells a merc in the browser where to get in; the Game column
+// already says what runs. With renown_region empty the cfg's hostname stays.
 //
 // The pool's switches call ApplyRenownServerBrowser at once, so the browser
 // shows the new type while the map changes.
@@ -48,7 +50,7 @@ char g_RenownBrowserDesc[RENOWN_BROWSER_DESC_MAX];
 
 void CreateRenownServerBrowserConVars()
 {
-    g_CvarRenownRegion = CreateConVar("renown_region", "", "Where this server runs, for its name in the server browser: Renown | <mode> | <region>. Empty leaves hostname to the cfg", FCVAR_NOTIFY);
+    g_CvarRenownRegion = CreateConVar("renown_region", "", "Where this server runs, for its name in the server browser: Renown | Go to renown.tf to queue | <region>. Empty leaves hostname to the cfg", FCVAR_NOTIFY);
     g_CvarRenownRegion.AddChangeHook(OnRenownRegionChanged);
 }
 
@@ -98,9 +100,9 @@ bool RenownBrowserNamesServer()
     return region[0] != '\0';
 }
 
-void FormatRenownBrowserHostname(const char[] label, const char[] region, char[] hostname, int maxlen)
+void FormatRenownBrowserHostname(const char[] region, char[] hostname, int maxlen)
 {
-    FormatEx(hostname, maxlen, "Renown | %s | %s", label, region);
+    FormatEx(hostname, maxlen, "Renown | Go to renown.tf to queue | %s", region);
 }
 
 void ApplyRenownBrowserHostname()
@@ -110,11 +112,10 @@ void ApplyRenownBrowserHostname()
     {
         return;
     }
-    char tag[32], label[48], region[64], hostname[128], current[128];
-    GetRenownBrowserMode(tag, sizeof(tag), label, sizeof(label));
+    char region[64], hostname[128], current[128];
     g_CvarRenownRegion.GetString(region, sizeof(region));
     TrimString(region);
-    FormatRenownBrowserHostname(label, region, hostname, sizeof(hostname));
+    FormatRenownBrowserHostname(region, hostname, sizeof(hostname));
     cvar.GetString(current, sizeof(current));
     if (!StrEqual(current, hostname))
     {
@@ -396,7 +397,7 @@ public void RenownTest_ServerBrowserTags()
     AssertTrue("crowded keeps some others", HasRenownBrowserTag(out, "othertag00"));
 
     char hostname[128];
-    FormatRenownBrowserHostname("Gauntlet", "Singapore", hostname, sizeof(hostname));
-    AssertStrEq("name: Renown, the mode, the region", hostname, "Renown | Gauntlet | Singapore");
+    FormatRenownBrowserHostname("Singapore", hostname, sizeof(hostname));
+    AssertStrEq("name: Renown, where to queue, the region", hostname, "Renown | Go to renown.tf to queue | Singapore");
 }
 #endif

@@ -43,7 +43,7 @@ interface Info {
 }
 
 interface Want {
-	/** "Missions": the Game column "Renown | Missions" and the name. */
+	/** "Missions": the Game column "Renown | Missions". */
 	label: string;
 	/** The map must match, for a step that changes map. */
 	map?: (map: string) => boolean;
@@ -170,7 +170,7 @@ function tagSet(keywords: string) {
 function problems(info: Info, want: Want, gameColumn: boolean): string[] {
 	const tags = tagSet(info.keywords);
 	const wrong: string[] = [];
-	const name = `Renown | ${want.label} | ${REGION}`;
+	const name = `Renown | Go to renown.tf to queue | ${REGION}`;
 	if (info.name !== name) {
 		wrong.push(`name is not "${name}"`);
 	}
