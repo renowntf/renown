@@ -154,5 +154,9 @@ export function useLineupSizes({
 		overhead,
 		rankLiftPx,
 		roomHeight,
+		// On the home lobby all of this is known only once the room is
+		// measured in the browser: squad.css keeps the lineup out of sight
+		// until then, so it does not jump into place (layout shift).
+		sized: !hero || (width > 0 && roomHeight > 0),
 	};
 }

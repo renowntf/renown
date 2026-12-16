@@ -336,6 +336,13 @@
 	opacity: 0;
 }
 
+/* The home lobby's lineup before its room is measured (lineup-room.ts): the
+ * page's first paint has no sizes for it, so it is out of sight until it
+ * stands at its own size, not drawn at another and moved (layout shift). */
+.sq[data-sized="false"] .sq__set {
+	visibility: hidden;
+}
+
 /* ---------- Where it stands ---------- */
 
 /* The home lobby places it itself (lobby.css), and so does the end screen,

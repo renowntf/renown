@@ -194,6 +194,7 @@ export function SquadLineup({
 		overhead,
 		rankLiftPx,
 		roomHeight,
+		sized,
 	} = useLineupSizes({
 		debrief: variant === "debrief",
 		hero,
@@ -255,6 +256,7 @@ export function SquadLineup({
 			data-settled={mode === "flat" || settled}
 			data-names={overhead ? "heads" : "feet"}
 			data-ranks={ranksKey}
+			data-sized={sized}
 			data-size={compact ? "wide" : "team"}
 			ref={sectionRef}
 		>
