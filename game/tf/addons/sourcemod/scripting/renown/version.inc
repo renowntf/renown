@@ -81,14 +81,21 @@ void GetRenownAotConVar(const char[] name, char[] value, int size)
     }
 }
 
-// The release of the AOT plugin running here (its aot_version); false when
-// AOT is not loaded.
+// The release of the AOT plugin running here; false when AOT is not loaded.
+// Its own version comes first: aot_version keeps the value of the first AOT
+// loaded since the server started, so a release installed at a map change
+// would still show the old one there.
 bool GetRenownAotVersion(char[] version, int size)
 {
     if (!LibraryExists("aot"))
     {
         version[0] = '\0';
         return false;
+    }
+    Handle aot = FindPluginByFile("aot.smx");
+    if (aot != null && GetPluginInfo(aot, PlInfo_Version, version, size) && version[0] != '\0')
+    {
+        return true;
     }
     GetRenownAotConVar("aot_version", version, size);
     return version[0] != '\0';
