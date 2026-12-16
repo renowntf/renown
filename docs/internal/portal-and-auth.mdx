@@ -188,7 +188,7 @@ After the first visit the worker also stores the small art of every screen (icon
 
 The last board the portal loaded is saved in the browser, per player, and shown with the time it was saved. Signing out deletes that player's copy, and a copy older than 30 days is ignored. The API, sign-in, the admin screen and checkout are never stored: anything that changes data needs a connection and says so.
 
-Each build has its own stores, named with the build id, and a new deploy's worker takes over on the next load and deletes the stores of every older build. An open tab also asks `/version.json` which build is deployed and loads again, quietly and once, at a safe moment; `infra/dokploy/README.md` ("Caching") has the rules and the kill switch. The menu music is never stored: it streams in parts, which a cache cannot hold, so offline the menu is silent.
+Each build has its own stores, named with the build id, and a new deploy's worker takes over on the next load and deletes the stores of every older build. An open tab also asks `/version.json` which build is deployed and moves to a new one on the player's next change of screen, never by itself on a tab left idle, hidden or behind the game; `infra/dokploy/README.md` ("Caching") has the rules and the kill switch. The menu music is never stored: it streams in parts, which a cache cannot hold, so offline the menu is silent.
 
 ## Sound and music
 

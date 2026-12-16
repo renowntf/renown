@@ -26,7 +26,6 @@ describe("claimReload", () => {
 		expect(claimReload(marks, { build: "b2", kind: "deploy" })).toBe(true);
 		expect(claimReload(marks, { build: "b3", kind: "deploy" })).toBe(true);
 		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(true);
-		expect(claimReload(marks, { build: "b3", kind: "new-worker" })).toBe(true);
 		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(false);
 	});
 
@@ -122,24 +121,22 @@ describe("shouldReloadNow", () => {
 	const busy = {
 		editing: false,
 		held: false,
-		hidden: false,
-		idle: false,
+		justLoaded: false,
 		navigated: false,
 		unsaved: false,
 	};
 
-	test("waits while the player uses the shown tab on the same screen", () => {
+	test("waits while the player stays on the same screen, idle or not", () => {
 		expect(shouldReloadNow(busy)).toBe(false);
 	});
 
-	test("reloads when the tab is idle or hidden, or the player changes screen", () => {
-		expect(shouldReloadNow({ ...busy, idle: true })).toBe(true);
-		expect(shouldReloadNow({ ...busy, hidden: true })).toBe(true);
+	test("reloads when the player changes screen or the page just loaded", () => {
+		expect(shouldReloadNow({ ...busy, justLoaded: true })).toBe(true);
 		expect(shouldReloadNow({ ...busy, navigated: true })).toBe(true);
 	});
 
 	test("never while typing, with typing not sent, or in the queue", () => {
-		const ready = { ...busy, hidden: true, idle: true, navigated: true };
+		const ready = { ...busy, justLoaded: true, navigated: true };
 		expect(shouldReloadNow({ ...ready, editing: true })).toBe(false);
 		expect(shouldReloadNow({ ...ready, unsaved: true })).toBe(false);
 		expect(shouldReloadNow({ ...ready, held: true })).toBe(false);

@@ -12,11 +12,11 @@ export type ReloadMarks = Pick<Storage, "getItem" | "setItem">;
 
 /**
  * Why the page loads again, and for which build: "deploy" names the new
- * build /version.json answered, the others the page's own build.
+ * build /version.json answered, "stale-code" the page's own build.
  */
 export interface ReloadReason {
 	build: string;
-	kind: "deploy" | "new-worker" | "stale-code";
+	kind: "deploy" | "stale-code";
 }
 
 /**
@@ -90,10 +90,8 @@ export interface PageMoment {
 	editing: boolean;
 	/** The page is in the queue, a match was found or a server is ready. */
 	held: boolean;
-	/** The tab is not shown (another tab, a minimised window). */
-	hidden: boolean;
-	/** No input for a while, or the page has only just loaded. */
-	idle: boolean;
+	/** The page has only just loaded and the player has not touched it. */
+	justLoaded: boolean;
 	/** The player has just moved to another screen of the site. */
 	navigated: boolean;
 	/** A form field holds typing that was not sent. */
@@ -103,15 +101,16 @@ export interface PageMoment {
 /**
  * The rule for a waiting reload: never while the player types, has typing
  * that was not sent, is in the queue or has a match on the way; otherwise
- * when the tab is idle or not shown, or when the player moves to another
- * screen (which then loads in full instead of in place). Nothing is shown
+ * only when the player moves to another screen (which then loads in full
+ * instead of in place) or the page has only just loaded. A tab left idle,
+ * hidden or behind the game never loads again by itself. Nothing is shown
  * while it waits.
  */
 export function shouldReloadNow(moment: PageMoment): boolean {
 	if (moment.editing || moment.unsaved || moment.held) {
 		return false;
 	}
-	return moment.hidden || moment.idle || moment.navigated;
+	return moment.justLoaded || moment.navigated;
 }
 
 /** Elements that take typing: the keyboard is in use while one has focus. */

@@ -9,9 +9,10 @@ import { isEditable } from "@/lib/fresh-build";
 import { type Field, trackUnsavedInput } from "@/lib/unsaved-input";
 
 // Keeps an open page on the deployed build: connects the build check
-// (lib/build-watch.ts) to the page's focus, tab, input, screen changes and
-// service worker. Code of a build that is gone is the stale-code guard's
-// (lib/stale-code-guard.ts, an inline script in app/layout.tsx).
+// (lib/build-watch.ts) to the page's focus, tab, input and screen changes.
+// A new deploy loads on the next change of screen, never on a tab left idle,
+// hidden or behind the game. Code of a build that is gone is the stale-code
+// guard's (lib/stale-code-guard.ts, an inline script in app/layout.tsx).
 //
 // Off in development, where the dev server reloads by itself.
 
@@ -53,26 +54,20 @@ export function FreshBuild() {
 		if (process.env.NODE_ENV !== "production") {
 			return;
 		}
-		const worker =
-			"serviceWorker" in navigator ? navigator.serviceWorker : null;
 		const fields = trackUnsavedInput();
-		const watching = watchBuild(
-			{
-				build: BUILD_ID,
-				deployed: () =>
-					fetch("/version.json", { cache: "no-store" }).then((response) =>
-						response.ok ? response.json() : null
-					),
-				editing: () => isEditable(document.activeElement as HTMLElement | null),
-				held: () => holds > 0,
-				hidden: () => document.visibilityState === "hidden",
-				marks: window.sessionStorage,
-				now: () => Date.now(),
-				reload: () => window.location.reload(),
-				unsaved: () => fields.unsaved(),
-			},
-			Boolean(worker?.controller)
-		);
+		const watching = watchBuild({
+			build: BUILD_ID,
+			deployed: () =>
+				fetch("/version.json", { cache: "no-store" }).then((response) =>
+					response.ok ? response.json() : null
+				),
+			editing: () => isEditable(document.activeElement as HTMLElement | null),
+			held: () => holds > 0,
+			marks: window.sessionStorage,
+			now: () => Date.now(),
+			reload: () => window.location.reload(),
+			unsaved: () => fields.unsaved(),
+		});
 		watch.current = watching;
 
 		const onInput = () => watching.input();
@@ -82,8 +77,6 @@ export function FreshBuild() {
 		const onVisibility = () => {
 			if (document.visibilityState === "visible") {
 				watching.check();
-			} else {
-				watching.hidden();
 			}
 		};
 		const onFieldFocus = (event: FocusEvent) => {
@@ -107,8 +100,6 @@ export function FreshBuild() {
 				);
 			}
 		};
-		const onWorker = () => watching.workerChanged();
-
 		for (const type of INPUT_EVENTS) {
 			window.addEventListener(type, onInput, { capture: true, passive: true });
 		}
@@ -117,7 +108,6 @@ export function FreshBuild() {
 		document.addEventListener("focusin", onFieldFocus, true);
 		document.addEventListener("input", onFieldInput, true);
 		document.addEventListener("submit", onSubmit, true);
-		worker?.addEventListener("controllerchange", onWorker);
 		return () => {
 			for (const type of INPUT_EVENTS) {
 				window.removeEventListener(type, onInput, { capture: true });
@@ -127,7 +117,6 @@ export function FreshBuild() {
 			document.removeEventListener("focusin", onFieldFocus, true);
 			document.removeEventListener("input", onFieldInput, true);
 			document.removeEventListener("submit", onSubmit, true);
-			worker?.removeEventListener("controllerchange", onWorker);
 			watching.stop();
 			watch.current = null;
 		};

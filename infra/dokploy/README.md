@@ -199,16 +199,18 @@ No visitor needs a hard refresh after a deploy. The work is split:
 - In the web app: `/version.json` answers the build id, no-cache, and every
   page carries the same id (`<meta name="renown-build">`). An open tab asks
   `/version.json` on focus, when it is shown again and every 3 minutes; on a
-  new id it loads again at the next change of screen or once the tab is idle
-  or hidden, never while a field has the keyboard, holds typing that was not
-  sent, or the player is in the queue (`apps/web/src/lib/build-watch.ts`). A
+  new id it loads the new build at the next change of screen (or at once on a
+  page that has just loaded and was not touched), never on a tab left idle,
+  hidden or behind the game, never while a field has the keyboard, holds
+  typing that was not sent, or the player is in the queue
+  (`apps/web/src/lib/build-watch.ts`). A
   chunk of code or styles that fails to load reloads the page once per build,
   guarded in `sessionStorage` (`apps/web/src/lib/stale-code-guard.ts`).
 - The service worker (`/sw.js`, `apps/web/src/app/sw.js/route.ts` and
   `apps/web/public/sw/`) names its stores `renown-<build id>-*`, asks art
   that keeps its name with `cache: "no-cache"`, deletes every other store
-  when it takes over (the first worker's `renown-v1-*` too), and an open page
-  that an older worker controlled loads again once.
+  when it takes over (the first worker's `renown-v1-*` too), and never
+  reloads the open pages it takes over.
 
 The build id is the build argument `RENOWN_BUILD_ID` (the git commit), read by
 `apps/web/next.config.ts`, which falls back to a random id per build. Set it

@@ -3,9 +3,7 @@ import { afterEach, beforeEach, describe, expect, jest, test } from "bun:test";
 import {
 	type BuildWatch,
 	CHECK_EVERY_MS,
-	IDLE_MS,
 	JUST_LOADED_MS,
-	RETRY_MS,
 	watchBuild,
 } from "./build-watch";
 import { memoryMarks } from "./test-marks";
@@ -20,7 +18,6 @@ let reloads: number;
 let state: {
 	editing: boolean;
 	held: boolean;
-	hidden: boolean;
 	unsaved: boolean;
 };
 let marks: ReturnType<typeof memoryMarks>;
@@ -37,29 +34,35 @@ async function advance(ms: number) {
 	);
 }
 
-function start(hadWorker = false): BuildWatch {
-	watching = watchBuild(
-		{
-			build: "a",
-			deployed: () => {
-				asked += 1;
-				return deployed instanceof Error
-					? Promise.reject(deployed)
-					: Promise.resolve(deployed);
-			},
-			editing: () => state.editing,
-			held: () => state.held,
-			hidden: () => state.hidden,
-			marks,
-			now: () => clock,
-			reload: () => {
-				reloads += 1;
-			},
-			unsaved: () => state.unsaved,
+function start(): BuildWatch {
+	watching = watchBuild({
+		build: "a",
+		deployed: () => {
+			asked += 1;
+			return deployed instanceof Error
+				? Promise.reject(deployed)
+				: Promise.resolve(deployed);
 		},
-		hadWorker
-	);
+		editing: () => state.editing,
+		held: () => state.held,
+		marks,
+		now: () => clock,
+		reload: () => {
+			reloads += 1;
+		},
+		unsaved: () => state.unsaved,
+	});
 	return watching;
+}
+
+/** A page the player has been using for a while when build "b" ships. */
+async function inUseWhenDeployed(): Promise<BuildWatch> {
+	const watch = start();
+	await advance(JUST_LOADED_MS);
+	watch.input();
+	deployed = { build: "b" };
+	await watch.check();
+	return watch;
 }
 
 beforeEach(() => {
@@ -68,7 +71,7 @@ beforeEach(() => {
 	deployed = { build: "a" };
 	asked = 0;
 	reloads = 0;
-	state = { editing: false, held: false, hidden: false, unsaved: false };
+	state = { editing: false, held: false, unsaved: false };
 	marks = memoryMarks();
 	watching = null;
 });
@@ -100,11 +103,12 @@ describe("asking which build is deployed", () => {
 
 	test("the same build, no answer or no network: nothing happens", async () => {
 		const watch = start();
-		await advance(IDLE_MS * 3);
+		await advance(CHECK_EVERY_MS * 3);
 		deployed = null;
 		await watch.check();
 		deployed = new Error("offline");
 		await watch.check();
+		watch.navigated();
 		await advance(CHECK_EVERY_MS);
 		expect(reloads).toBe(0);
 	});
@@ -119,73 +123,59 @@ describe("a new deploy", () => {
 		expect(marks.keys()).toEqual(["renown-reload:deploy:b"]);
 	});
 
-	test("an open tab left alone loads again by itself at the next check", async () => {
+	test("a page the player touched does not, even just loaded", async () => {
 		const watch = start();
-		await advance(JUST_LOADED_MS);
-		watch.input();
-		deployed = { build: "b" };
-		await advance(CHECK_EVERY_MS);
-		expect(asked).toBe(2);
-		expect(reloads).toBe(1);
-	});
-
-	test("waits while the player is active, then goes when the tab is idle", async () => {
-		const watch = start();
-		await advance(JUST_LOADED_MS);
 		watch.input();
 		deployed = { build: "b" };
 		await watch.check();
 		expect(reloads).toBe(0);
-		await advance(IDLE_MS / 2);
-		watch.input();
-		await advance(IDLE_MS - RETRY_MS);
-		expect(reloads).toBe(0);
-		await advance(RETRY_MS);
-		expect(reloads).toBe(1);
 	});
 
-	test("goes on the next change of screen", async () => {
-		const watch = start();
-		await advance(JUST_LOADED_MS);
-		watch.input();
-		deployed = { build: "b" };
+	test("a tab left alone never loads again by itself", async () => {
+		const watch = await inUseWhenDeployed();
+		// Idle for hours, checked on every tick and focus: the page stays.
+		await advance(CHECK_EVERY_MS * 40);
 		await watch.check();
+		expect(reloads).toBe(0);
+	});
+
+	test("a tab behind the game (hidden, then shown) stays as it was", async () => {
+		// Joining a server hands the screen to TF2: the tab is hidden, then
+		// shown again when the player comes back. Neither reloads it.
+		const watch = await inUseWhenDeployed();
+		await advance(CHECK_EVERY_MS * 10);
+		await watch.check();
+		expect(reloads).toBe(0);
+	});
+
+	test("goes on the next change of screen, once", async () => {
+		const watch = await inUseWhenDeployed();
 		expect(reloads).toBe(0);
 		watch.navigated();
 		expect(reloads).toBe(1);
-	});
-
-	test("goes when the tab is hidden", async () => {
-		const watch = start();
-		await advance(JUST_LOADED_MS);
-		watch.input();
-		deployed = { build: "b" };
-		await watch.check();
-		state.hidden = true;
-		watch.hidden();
+		watch.navigated();
 		expect(reloads).toBe(1);
 	});
 
 	test("never while typing, with typing not sent, or in the queue", async () => {
-		const watch = start();
-		deployed = { build: "b" };
+		const watch = await inUseWhenDeployed();
 		for (const busy of ["editing", "unsaved", "held"] as const) {
 			state = { ...state, [busy]: true };
 		}
-		await advance(0);
 		watch.navigated();
-		state.hidden = true;
-		watch.hidden();
-		await advance(IDLE_MS * 10);
+		await advance(CHECK_EVERY_MS * 10);
 		expect(reloads).toBe(0);
 		state.editing = false;
-		await advance(RETRY_MS);
+		watch.navigated();
 		expect(reloads).toBe(0);
 		state.unsaved = false;
-		await advance(RETRY_MS);
+		watch.navigated();
 		expect(reloads).toBe(0);
+		// Out of the queue: still nothing until the player changes screen.
 		state.held = false;
-		await advance(RETRY_MS);
+		await advance(CHECK_EVERY_MS);
+		expect(reloads).toBe(0);
+		watch.navigated();
 		expect(reloads).toBe(1);
 	});
 
@@ -199,50 +189,14 @@ describe("a new deploy", () => {
 		const again = start();
 		await advance(0);
 		await again.check();
-		await advance(CHECK_EVERY_MS);
+		again.navigated();
 		expect(reloads).toBe(1);
-		// A later deploy gets its own reload.
+		// A later deploy gets its own reload, on the next change of screen.
+		again.input();
 		deployed = { build: "c" };
 		await again.check();
-		await advance(IDLE_MS);
+		expect(reloads).toBe(1);
+		again.navigated();
 		expect(reloads).toBe(2);
-	});
-});
-
-describe("a new service worker takes over", () => {
-	test("a page an older worker controlled loads again, once", async () => {
-		const watch = start(true);
-		await advance(0);
-		watch.workerChanged();
-		expect(reloads).toBe(1);
-		expect(marks.keys()).toEqual(["renown-reload:new-worker:a"]);
-		watch.workerChanged();
-		await advance(IDLE_MS);
-		expect(reloads).toBe(1);
-	});
-
-	test("the first install, with no worker before it, does not reload", async () => {
-		const watch = start(false);
-		await advance(0);
-		watch.workerChanged();
-		await advance(IDLE_MS * 2);
-		expect(reloads).toBe(0);
-		// A later deploy's worker replaces that first one: now it does.
-		watch.workerChanged();
-		await advance(RETRY_MS);
-		expect(reloads).toBe(1);
-	});
-
-	test("waits for the same safe moment as a deploy", async () => {
-		const watch = start(true);
-		await advance(JUST_LOADED_MS);
-		watch.input();
-		state.editing = true;
-		watch.workerChanged();
-		await advance(IDLE_MS * 2);
-		expect(reloads).toBe(0);
-		state.editing = false;
-		await advance(RETRY_MS);
-		expect(reloads).toBe(1);
 	});
 });

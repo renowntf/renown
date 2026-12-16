@@ -3,8 +3,9 @@
 // network and never keeps a visitor on an older deploy:
 //
 // - Each build has its own stores (stores.js). A new deploy's worker takes
-//   over at once (skipWaiting, clients.claim) and deletes every other store,
-//   then each open page loads again once (src/lib/build-watch.ts).
+//   over at once (skipWaiting, clients.claim) and deletes every other store.
+//   An open page is not reloaded for it: the page moves to the new build on
+//   its next change of screen (src/lib/build-watch.ts).
 // - Pages and art are asked from the network first, built code and art
 //   whose URL names the build come from the stores (routes.js).
 // - After one visit every screen of the portal and its small art are stored,
@@ -187,8 +188,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
 	// Every other build's stores go, then this worker takes over the open
-	// pages. A page an older worker controlled loads again once, quietly
-	// (controllerchange, src/lib/build-watch.ts).
+	// pages without reloading them.
 	event.waitUntil(dropOldStores().then(() => self.clients.claim()));
 });
 
