@@ -115,6 +115,10 @@ export function reportSelfTest(log: string, ending: "quit" | "timeout", timeoutS
 	for (const line of summary) {
 		console.log(line);
 	}
+	// What the run measured, such as the cost of contracts in each wave.
+	for (const line of run.filter((next) => next.includes("[RENOWN TEST] BENCH"))) {
+		console.log(line);
+	}
 	console.log(`${passes.length} checks passed, ${fails.length} failed, ${warns.length} warnings, ${errors.filter((line) => line.includes("Exception reported")).length} plugin errors`);
 	if (!finished) {
 		console.log(
