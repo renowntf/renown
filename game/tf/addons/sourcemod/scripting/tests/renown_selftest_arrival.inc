@@ -8,7 +8,11 @@
 // Mission and on an Attack on Teufort map the robot stays where the mission
 // spawned it: robots thrown all over pl_upward was a player report
 // (13 Dec 2026). Two checks per wave:
-//   - outside Expeditions no robot was moved;
+//   - outside Expeditions no robot was moved. TF2 itself moves one kind: an
+//     Engineer of an MvM mission teleports from its spawn to its nest
+//     (TeleportToHint, 0.1 s after it spawns): on cp_foundry the check failed
+//     in just the waves with an Engineer (#169). An Engineer that lands on a
+//     bot_hint_engineer_nest is TF2's move and is counted apart;
 //   - in an Expedition every robot that was moved was put on the map's walk
 //     network (renown/nav_network.inc). A robot put on a pocket, an island or
 //     no nav area at all cannot walk out: on cp_foundry such robots could not
@@ -29,13 +33,18 @@
 #define ARRIVAL_MOVED 400.0
 #define ARRIVAL_WATCH_TICKS 8
 #define ARRIVAL_GROUND_DROP 256.0
+// TF2 puts the Engineer 10 units above its nest; the look comes up to 0.1 s later.
+#define ARRIVAL_NEST_NEAR 96.0
 
 ArrayList g_NavNet;
 int g_NavNetOpen;
 int g_NavNetAreas;
 int g_ArrivalMoved;
 int g_ArrivalOff;
+int g_ArrivalNests;
 char g_ArrivalOffAt[400];
+// Outside Expeditions: the first robots that were moved, from and to.
+char g_ArrivalMovedAt[400];
 float g_BirthPos[MAXPLAYERS + 1][3];
 float g_ArrivalLast[MAXPLAYERS + 1][3];
 
@@ -64,7 +73,9 @@ void ResetArrival()
 {
     g_ArrivalMoved = 0;
     g_ArrivalOff = 0;
+    g_ArrivalNests = 0;
     g_ArrivalOffAt[0] = '\0';
+    g_ArrivalMovedAt[0] = '\0';
 }
 
 // A robot spawned: where the game put it.
@@ -95,6 +106,18 @@ public Action Timer_WatchArrival(Handle timer, int data)
         }
         return Plugin_Stop;
     }
+    if (!StrEqual(g_EntryMode, "expedition"))
+    {
+        if (IsAtEngineerNest(client, pos))
+        {
+            g_ArrivalNests++;
+        }
+        else
+        {
+            NoteRobotMoved(client, pos, ticks);
+        }
+        return Plugin_Stop;
+    }
     g_ArrivalMoved++;
     GetArrivalGround(client, pos);
     int area = FindRenownNavNetworkArea(g_NavNet, pos);
@@ -116,6 +139,39 @@ public Action Timer_WatchArrival(Handle timer, int data)
         StrCat(g_ArrivalOffAt, sizeof(g_ArrivalOffAt), where);
     }
     return Plugin_Stop;
+}
+
+// An Engineer on one of the map's Engineer nests.
+bool IsAtEngineerNest(int client, const float pos[3])
+{
+    if (TF2_GetPlayerClass(client) != TFClass_Engineer)
+    {
+        return false;
+    }
+    int nest = -1;
+    while ((nest = FindEntityByClassname(nest, "bot_hint_engineer_nest")) != -1)
+    {
+        float at[3];
+        GetEntPropVector(nest, Prop_Data, "m_vecAbsOrigin", at);
+        if (GetVectorDistance(at, pos) <= ARRIVAL_NEST_NEAR)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void NoteRobotMoved(int client, const float pos[3], int ticks)
+{
+    g_ArrivalMoved++;
+    if (g_ArrivalMoved > 3)
+    {
+        return;
+    }
+    char where[128];
+    FormatEx(where, sizeof(where), "%s%N from %.0f %.0f %.0f to %.0f %.0f %.0f within %.1f s", g_ArrivalMovedAt[0] != '\0' ? "; " : "", client,
+        g_ArrivalLast[client][0], g_ArrivalLast[client][1], g_ArrivalLast[client][2], pos[0], pos[1], pos[2], float(ticks) * 0.1);
+    StrCat(g_ArrivalMovedAt, sizeof(g_ArrivalMovedAt), where);
 }
 
 // The ground under a spot, at most ARRIVAL_GROUND_DROP down; the spot itself
@@ -175,11 +231,11 @@ void ArrivalResult()
     {
         if (g_ArrivalMoved > 0)
         {
-            Result("FAIL", check, "%d robots were moved after their spawn; Renown moves robots only in an Expedition", g_ArrivalMoved);
+            Result("FAIL", check, "%d robots were moved after their spawn; Renown moves robots only in an Expedition: %s", g_ArrivalMoved, g_ArrivalMovedAt);
         }
         else
         {
-            Result("PASS", check, "no robot was moved after its spawn");
+            Result("PASS", check, "no robot was moved after its spawn (%d Engineers went to their nest, TF2's own teleport)", g_ArrivalNests);
         }
         return;
     }
