@@ -69,7 +69,7 @@ char g_RenownTraceKinds[][] = {
     "vip_clear", "vip_fell", "vip_clock_out", "extraction_open", "extraction_none", "raid_start",
     "raid_clear", "raid_clock_out", "objective_off", "objective_wait", "objective_loss",
     "objective_win", "invasion_state", "invasion_victory", "invasion_reset", "invasion_wave_won",
-    "invasion_wave_lost", "invasion_augment", "private_kick", "robot_stuck", "modifiers",
+    "invasion_wave_lost", "invasion_augment", "private_kick", "robot_stuck", "robot_unstuck", "modifiers",
     "wave_credit_clear", "revive", "no_respawn_wipe", "gauntlet_wave_start", "gauntlet_wave_clear",
     "gauntlet_wipe", "gauntlet_run_over", "gauntlet_new_run", "gauntlet_paid", "gauntlet_pick",
     "gauntlet_api_failed", "gauntlet_api_choice_failed", "gauntlet_fallback", "gauntlet_squad",

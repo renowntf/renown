@@ -318,6 +318,8 @@ void RunRenownTests()
     // Defined in squad_fill_tests.inc: bots in the empty seats.
     RunRenownTestSuite("squad fill", RenownTest_SquadFill);
     RunRenownTestSuite("invasion fill", RenownTest_InvasionFill);
+    // Defined in robot_walls_tests.inc: a giant that spawned inside a wall.
+    RunRenownTestSuite("robot in a wall", RenownTest_RobotInWall);
     RunRenownTestSuite("escort fight", RenownTest_EscortFight);
     // Defined in revives_tests.inc: the stand revive's progress line.
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
@@ -443,6 +445,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_end_screen.inc"
 #include "renown/wave_loss_tests.inc"
 #include "renown/squad_fill_tests.inc"
+#include "renown/robot_walls_tests.inc"
 
 #include "renown/exp_tests.inc"
 

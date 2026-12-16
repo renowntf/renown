@@ -138,8 +138,9 @@ void TickRenownDefenderBotsReady()
 // robot is gone. On a normal map run as AOT a robot can fail to get out: the
 // self-test found two Giant Heavies wedged in BLU's spawn room on Foundry,
 // and the wave never ended. A robot that has stood there for a minute is
-// removed in Expeditions; a Mission on an MvM map is left to TF2. On an AOT
-// map aot.smx keeps the same watch itself (aot/stuck.inc).
+// removed in Expeditions; a Mission may hold robots in spawn on purpose. A
+// robot inside a wall is freed in every mode (robot_walls.inc). On an AOT map
+// aot.smx keeps the same watch itself (aot/stuck.inc).
 void TickRenownStuckRobots()
 {
     float now = GetGameTime();

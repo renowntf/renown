@@ -102,6 +102,7 @@ void RenownMapStart()
     // Game time starts again with every map: a time kept from the last map
     // would stop these checks for as long as that map ran.
     g_NextStuckRobotCheckAt = 0.0;
+    ResetRenownRobotWalls();
     for (int client = 1; client <= MaxClients; client++)
     {
         g_RobotInSpawnSince[client] = 0.0;
@@ -304,6 +305,7 @@ void KillRenownModeTimers()
 #include "renown/exp_roster.inc"
 
 #include "renown/modes_players.inc"
+#include "renown/robot_walls.inc"
 
 #include "renown/modes_objectives.inc"
 

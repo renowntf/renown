@@ -12,6 +12,7 @@ public Action Timer_ExpeditionRules(Handle timer)
     TickRenownSquadFill();
     TickRenownRollingWave();
     TickRenownStuckRobots();
+    TickRenownRobotsInWalls();
     TickRenownTimePlayed();
     TickRenownHardcoreLock();
     TickRenownWavePars();
