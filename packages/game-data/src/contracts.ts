@@ -3,11 +3,12 @@
 // (contract-stat-events.ts). The season board and weapon mastery are in
 // season-contracts.ts.
 
-import { AOT_POOL_MAPS } from "./aot-map-pool";
+import type { AotPoolMission } from "./aot-map-pool";
 import {
-	AOT_POOL_ROUTES,
+	AOT_POOL_MISSIONS,
 	AOT_ROUTES,
 	type AotRouteDefinition,
+	aotPoolContractId,
 } from "./aot-routes";
 import {
 	contractEventFields,
@@ -59,16 +60,31 @@ export const AOT_ROUTE_CONTRACTS: readonly ContractDefinition[] =
 		createAotRouteContract(route, "weekly", "rift", `${route.label} · Weekly`),
 	]);
 
-/** The pool's routes run as Expeditions only: one daily contract each. */
+/**
+ * The pool's routes run as Expeditions only. They share one daily contract per
+ * mission: a contract for each of the many maps would push the list a game
+ * server tracks past its limit (MAX_SERVER_CONTRACTS in workshop.ts). A pool
+ * map's mission is "<map>_<mission>", so "contains:" matches it on any map.
+ */
 export const AOT_POOL_ROUTE_CONTRACTS: readonly ContractDefinition[] =
-	AOT_POOL_ROUTES.map((route) =>
-		createAotRouteContract(
-			route,
-			"daily",
-			"expedition",
-			`${AOT_POOL_MAPS.find((map) => map.mapId === route.mapId)?.label ?? route.mapId} · Expedition`
-		)
-	);
+	Object.entries(AOT_POOL_MISSIONS).map(([file, mission]) => ({
+		actorField: "all",
+		actorType: "index",
+		amountField: "",
+		cadence: "daily",
+		description: `Clear ${mission.waves} waves of ${mission.label} on a normal TF2 map in Expeditions.`,
+		event: "mvm_wave_complete",
+		filters: {},
+		goal: mission.waves,
+		id: aotPoolContractId(file as AotPoolMission),
+		mapId: "any",
+		mission: `contains:${file}`,
+		mode: "expedition",
+		progress: 0,
+		reward: emptyContractReward(),
+		statKey: "wavesCleared",
+		title: `${mission.label} · Expedition`,
+	}));
 
 /** A daily Expedition contract on one stock map, counted by its stat. */
 function dailyMapContract(
