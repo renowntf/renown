@@ -5,7 +5,7 @@
 // item's info box while a slot is pointed at. items-view.tsx owns the search,
 // sort and filters and hands over the items they leave.
 
-import { robotHeadArt } from "@renown/game-data";
+import { robotHeadStillUrl } from "@renown/game-data";
 import Image from "next/image";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -68,7 +68,7 @@ const WAYS_IN: readonly {
 	label: string;
 }[] = [
 	{
-		art: robotHeadArt("sentry_buster"),
+		art: robotHeadStillUrl("sentry_buster"),
 		how: "Grab them off robots. They come home when the run ends, or when you leave it.",
 		id: "heads",
 		label: "Robot heads",

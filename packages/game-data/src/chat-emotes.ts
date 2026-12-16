@@ -2,6 +2,8 @@
 // already has (class emblems, robots, bosses, items). Free for everyone,
 // never sold, and no new art. The picker shows them by group, in this order.
 
+import { robotHeadStillUrl } from "./robot-head-stills";
+
 export type ChatEmoteGroup = "classes" | "robots" | "bosses" | "items";
 
 export interface ChatEmote {
@@ -36,6 +38,14 @@ const robot = (name: string, file: string, label: string): ChatEmote => ({
 	src: `/assets/renown/robots/${file}.png`,
 });
 
+/** A robot by its head, named by its look (robot-head-stills.ts). */
+const robotHead = (name: string, look: string, label: string): ChatEmote => ({
+	group: "robots",
+	label,
+	name,
+	src: robotHeadStillUrl(look),
+});
+
 const boss = (name: string, file: string, label: string): ChatEmote => ({
 	group: "bosses",
 	label,
@@ -60,13 +70,13 @@ export const CHAT_EMOTES: readonly ChatEmote[] = [
 	tfClass("medic", "Medic"),
 	tfClass("sniper", "Sniper"),
 	tfClass("spy", "Spy"),
-	robot("tank", "tank", "Tank"),
-	robot("buster", "sentry_buster", "Sentry Buster"),
-	robot("giant", "heavy_giant", "Giant Heavy"),
-	robot("deflector", "heavy_deflector", "Deflector Heavy"),
-	robot("uber", "medic_uber", "Uber Medic"),
-	robot("crits", "soldier_crit", "Crit Soldier"),
-	robot("samurai", "demoknight_samurai", "Samurai Demo"),
+	robotHead("tank", "tank", "Tank"),
+	robotHead("buster", "sentry_buster", "Sentry Buster"),
+	robotHead("giant", "heavy_boss", "Giant Heavy"),
+	robotHead("deflector", "heavy.robo_ushanka", "Deflector Heavy"),
+	robotHead("uber", "medic", "Uber Medic"),
+	robotHead("crits", "soldier", "Crit Soldier"),
+	robotHead("samurai", "demo.demo_shogun_kabuto", "Samurai Demo"),
 	robot("blimp", "special_blimp", "Blimp"),
 	robot("teleporter", "teleporter", "Teleporter"),
 	boss("horsemann", "horsemann", "Horseless Headless Horsemann"),

@@ -15,6 +15,7 @@ import {
 	MASTERY_RANKS,
 	MVM_ROBOTS,
 	parseShowcaseKey,
+	robotHeadStill,
 	SHOWCASE_SLOTS,
 	SPELLS,
 	showcaseKey,
@@ -32,7 +33,6 @@ import {
 } from "./portal/collector-book";
 import type { TokenInventory } from "./portal/items-view";
 import { Medal } from "./portal/medal";
-import { robotIcon } from "./portal/robot-dossier";
 import { Rule, spellArt } from "./portal/shared";
 import { showcaseOffer } from "./showcase-offer";
 import { ShowcasePicker } from "./showcase-picker";
@@ -94,8 +94,14 @@ export function showcaseFace(item: ShowcaseItem): ShowcaseFace | null {
 				? {
 						art: (
 							<span className="sc-robot" data-kind={robot.kind}>
-								{/* biome-ignore lint/performance/noImgElement: small local icon */}
-								<img alt="" height={64} src={robotIcon(robot)} width={64} />
+								{/* biome-ignore lint/performance/noImgElement: small local picture */}
+								<img
+									alt=""
+									height={64}
+									loading="lazy"
+									src={robotHeadStill(robot)}
+									width={64}
+								/>
 							</span>
 						),
 						group: "Robots",

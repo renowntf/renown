@@ -2,9 +2,10 @@
 // the map, in the key beside it and on the card a click opens
 // (live-radar-card.tsx). A person wears their Steam picture with their class
 // on its corner; a bot wears only its class. Both stand in a ring of their
-// team's colour. The icons are TF2's scoreboard icons, by name
-// (live-radar-icons.ts).
+// team's colour. A robot shows its own head; the icons are TF2's scoreboard
+// icons, by name (live-radar-icons.ts).
 
+import { robotHeadStillUrl } from "@renown/game-data";
 import Image from "next/image";
 
 import { radarClassIcon, radarIconUrl } from "./live-radar-icons";
@@ -13,11 +14,43 @@ import {
 	healthShare,
 	type RadarHp,
 	type RadarMarker,
+	type RadarRobotMarker,
 } from "./live-radar-markers";
 
 /** One scoreboard icon; the marker's styles size it. */
-export function RadarIcon({ icon }: { icon: string }) {
+function RadarIcon({ icon }: { icon: string }) {
 	return <Image alt="" height={32} src={radarIconUrl(icon)} width={32} />;
+}
+
+/** A head's still, filling the marker. */
+function Head({ src }: { src: string }) {
+	return (
+		<Image
+			alt=""
+			className="lv-head"
+			height={64}
+			src={src}
+			unoptimized
+			width={64}
+		/>
+	);
+}
+
+/** A robot's face: its own head in its own cosmetics, or the wave icon of a
+ * robot its mission does not tell apart. */
+export function RobotFace({
+	robot,
+}: {
+	robot: Pick<RadarRobotMarker, "head" | "icon">;
+}) {
+	if (robot.head) {
+		return <Head src={robot.head} />;
+	}
+	return robot.icon ? <RadarIcon icon={robot.icon} /> : null;
+}
+
+export function TankFace() {
+	return <Head src={robotHeadStillUrl("tank")} />;
 }
 
 /** A merc's face. The styles around it set its size (--lv-face). */

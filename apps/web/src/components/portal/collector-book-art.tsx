@@ -1,7 +1,7 @@
 "use client";
 
 // How an item of the Collector's Book is drawn in its mount: a medal, a map
-// stamp, a paint can, a hat, a boss portrait, a robot tile or its picture.
+// stamp, a paint can, a hat, a boss portrait, a robot's head or its picture.
 
 import { QUALITY_COLORS } from "../cosmetics/types";
 import { TfPaintCan } from "../tf-backpack-art";
@@ -140,23 +140,44 @@ export function ItemArt({ item }: { item: BookItem }) {
 				data-kind="halloween"
 			>
 				{/* biome-ignore lint/performance/noImgElement: small local portrait */}
-				<img alt="" decoding="async" height={64} src={item.image} width={64} />
+				<img
+					alt=""
+					decoding="async"
+					height={64}
+					loading="lazy"
+					src={item.image}
+					width={64}
+				/>
 			</span>
 		);
 	}
 	if (item.robot) {
-		// The wave bar tile: TF2's icon on its plate. Giants and bosses get
+		// The robot's own head on its wave bar plate. Giants and bosses get
 		// the red plate the wave bar gives them.
 		return (
 			<span className="cb-robot" data-kind={item.robot.robot.kind}>
-				{/* biome-ignore lint/performance/noImgElement: small local icon */}
-				<img alt="" decoding="async" height={64} src={item.image} width={64} />
+				{/* biome-ignore lint/performance/noImgElement: small local picture */}
+				<img
+					alt=""
+					decoding="async"
+					height={64}
+					loading="lazy"
+					src={item.image}
+					width={64}
+				/>
 				<FestiveWeapon loadout={item.robot.robot.loadout} />
 			</span>
 		);
 	}
 	return (
 		// biome-ignore lint/performance/noImgElement: small local painting
-		<img alt="" decoding="async" height={96} src={item.image} width={96} />
+		<img
+			alt=""
+			decoding="async"
+			height={96}
+			loading="lazy"
+			src={item.image}
+			width={96}
+		/>
 	);
 }

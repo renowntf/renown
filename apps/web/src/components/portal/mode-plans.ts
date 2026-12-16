@@ -55,7 +55,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 		badge: "1 modifier",
 		beats: [
 			{
-				art: "/assets/renown/robots/scout.png",
+				art: "/assets/renown/robots/heads/scout.webp",
 				name: "Early waves",
 				note: "Skipped",
 				tone: "ghost",
@@ -67,19 +67,19 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 				tone: "prize",
 			},
 			{
-				art: "/assets/renown/robots/soldier.png",
+				art: "/assets/renown/robots/heads/soldier.webp",
 				name: "3 waves to go",
 				note: "You start here, with one modifier on",
 				tone: "robot",
 			},
 			{
-				art: "/assets/renown/robots/heavy_giant.png",
+				art: "/assets/renown/robots/heads/heavy_boss.webp",
 				name: "2 to go",
 				note: "No warm-up waves",
 				tone: "red",
 			},
 			{
-				art: "/assets/renown/robots/heavy_chief.png",
+				art: "/assets/renown/robots/heads/heavy_boss.trn_heavy_knight.webp",
 				name: "Boss wave",
 				note: "Over in about ten minutes",
 				tone: "boss",
@@ -98,7 +98,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 				tone: "red",
 			},
 			{
-				art: "/assets/renown/robots/sentry_buster.png",
+				art: "/assets/renown/robots/heads/sentry_buster.webp",
 				name: "Hard missions",
 				note: "Advanced, Expert and Nightmare only",
 				tone: "robot",
@@ -110,7 +110,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 				tone: "perk",
 			},
 			{
-				art: "/assets/renown/robots/heavy_chief.png",
+				art: "/assets/renown/robots/heads/heavy_boss.trn_heavy_knight.webp",
 				name: "Boss wave",
 				note: "The last wave, with both still on",
 				tone: "boss",
@@ -172,7 +172,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 				tone: "red",
 			},
 			{
-				art: "/assets/renown/robots/soldier.png",
+				art: "/assets/renown/robots/heads/soldier.webp",
 				name: "Endless survival",
 				note: "No break: respawn where you fell",
 				tone: "robot",
@@ -204,7 +204,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 		badge: "3 Spare Parts",
 		beats: [
 			{
-				art: "/assets/renown/robots/soldier.png",
+				art: "/assets/renown/robots/heads/soldier.webp",
 				name: "Clear a wave",
 				note: "No respawns mid-wave, only grave revives",
 				tone: "robot",
@@ -222,7 +222,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 				tone: "boss",
 			},
 			{
-				art: "/assets/renown/robots/engineer.png",
+				art: "/assets/renown/robots/heads/engineer.webp",
 				name: "A wipe",
 				note: "Costs 1 Spare Part and the wave starts again",
 				tone: "red",
@@ -247,7 +247,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 				tone: "blu",
 			},
 			{
-				art: "/assets/renown/robots/demo.png",
+				art: "/assets/renown/robots/heads/demo.webp",
 				name: "The bomb",
 				note: "Pick it up and carry it to the hatch",
 				tone: "blu",
@@ -272,25 +272,25 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 		badge: "Up to 5 stars",
 		beats: [
 			{
-				art: "/assets/renown/robots/scout.png",
+				art: "/assets/renown/robots/heads/scout.webp",
 				name: "Wave 1",
 				note: "Robots carry the bomb to your hatch",
 				tone: "robot",
 			},
 			{
-				art: "/assets/renown/robots/soldier.png",
+				art: "/assets/renown/robots/heads/soldier.webp",
 				name: "Wave 2",
 				note: "A new mix of robots every wave",
 				tone: "robot",
 			},
 			{
-				art: "/assets/renown/robots/tank.png",
+				art: "/assets/renown/robots/heads/tank.webp",
 				name: "Later waves",
 				note: "Giants and Tanks join in",
 				tone: "red",
 			},
 			{
-				art: "/assets/renown/robots/heavy_chief.png",
+				art: "/assets/renown/robots/heads/heavy_boss.trn_heavy_knight.webp",
 				name: "Boss wave",
 				note: "The last wave of the mission",
 				tone: "boss",

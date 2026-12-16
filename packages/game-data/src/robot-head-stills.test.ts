@@ -1,0 +1,152 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { CHAT_EMOTES } from "./chat-emotes";
+import { MVM_MISSIONS } from "./mvm-missions";
+import { MVM_ROBOTS, robotById, robotsOfMission } from "./mvm-robots";
+import {
+	ROBOT_HEAD_STILLS_URL,
+	robotHeadLooks,
+	robotHeadOnWave,
+	robotHeadStill,
+	robotHeadStillUrl,
+} from "./robot-head-stills";
+import { ROBOT_HEAD_KINDS, robotHeadArt, robotHeadKind } from "./robot-heads";
+
+// Every robot the site shows by its head has a still of that head
+// (tools/robot-heads-render.ts draws them, tools/tf-assets keeps them).
+
+const MANIFEST = readFileSync(
+	join(import.meta.dir, "../../../tools/tf-assets/manifest.txt"),
+	"utf8"
+);
+const still = (id: string, missionId?: string) => {
+	const robot = robotById(id);
+	if (!robot) {
+		throw new Error(`No robot ${id}`);
+	}
+	return robotHeadStill(robot, missionId);
+};
+
+describe("robot head stills", () => {
+	test("every look has its still in both sizes", () => {
+		const missing = [...robotHeadLooks().keys()].flatMap((look) =>
+			[robotHeadStillUrl(look), robotHeadStillUrl(look, "large")].filter(
+				(url) => !MANIFEST.includes(`  apps/web/public${url}\n`)
+			)
+		);
+		// Draw it with tools/robot-heads-render.ts.
+		expect(missing).toEqual([]);
+	});
+
+	test("a robot on a mission has a still of what that mission gives it", () => {
+		const looks = new Set(
+			[...robotHeadLooks().keys()].map((look) => robotHeadStillUrl(look))
+		);
+		for (const mission of MVM_MISSIONS) {
+			for (const { robot } of robotsOfMission(mission.id)) {
+				expect(looks).toContain(robotHeadStill(robot, mission.id));
+			}
+		}
+	});
+
+	test("a head wears its robot's own cosmetics", () => {
+		expect(still("captain-punch")).toBe(
+			`${ROBOT_HEAD_STILLS_URL}/heavy_boss.trn_heavy_knight.webp`
+		);
+		expect(still("sergeant-crits")).toBe(
+			`${ROBOT_HEAD_STILLS_URL}/soldier_boss.soldier_viking.webp`
+		);
+		// Three Giant Heavies, three hats.
+		expect(
+			new Set(
+				[
+					"giant-heavy",
+					"giant-deflector-heavy",
+					"giant-heal-on-kill-heavy",
+				].map((id) => still(id))
+			).size
+		).toBe(3);
+		expect(still("tank")).toBe(`${ROBOT_HEAD_STILLS_URL}/tank.webp`);
+	});
+
+	test("every head of the Book is its robot's still", () => {
+		for (const kind of ROBOT_HEAD_KINDS) {
+			expect(robotHeadArt(kind)).toBe(still(kind.id));
+		}
+	});
+
+	test("a Workshop robot's head keeps its class's icon", () => {
+		const kind = robotHeadKind("cyber-scout:robot");
+		expect(kind && robotHeadArt(kind)).toBe("/assets/renown/robots/scout.png");
+	});
+
+	test("every robot emote with a head is a still there is", () => {
+		const heads = CHAT_EMOTES.filter((emote) =>
+			emote.src.startsWith(ROBOT_HEAD_STILLS_URL)
+		);
+		expect(heads).toHaveLength(7);
+		for (const emote of heads) {
+			expect(MANIFEST).toContain(`  apps/web/public${emote.src}\n`);
+		}
+	});
+});
+
+describe("a robot's head on the live radar", () => {
+	const nameOf = (id: string) =>
+		MVM_MISSIONS.find((mission) => mission.id === id)?.name;
+
+	test("the mission and the icon tell which robot it is", () => {
+		expect(
+			robotHeadOnWave({
+				giant: true,
+				icon: "heavy_chief",
+				mapId: "mvm_bigrock",
+				missionTitle: nameOf("mvm_bigrock_advanced2"),
+			})
+		).toBe(still("captain-punch"));
+	});
+
+	test("health tells apart two robots with one icon", () => {
+		const title = nameOf("mvm_mannhattan_advanced2");
+		const seen = (id: string) => {
+			const robot = MVM_ROBOTS.find((each) => each.id === id);
+			const sighting = robot?.missions.find(
+				(each) => each.missionId === "mvm_mannhattan_advanced2"
+			);
+			return robotHeadOnWave({
+				giant: true,
+				icon: sighting?.icon,
+				mapId: "mvm_mannhattan",
+				maxHealth: sighting?.health,
+				missionTitle: title,
+			});
+		};
+		expect(seen("major-crits")).toBe(
+			still("major-crits", "mvm_mannhattan_advanced2")
+		);
+		expect(seen("colonel-barrage")).toBe(
+			still("colonel-barrage", "mvm_mannhattan_advanced2")
+		);
+	});
+
+	test("a Workshop mission's robot gets no head", () => {
+		expect(
+			robotHeadOnWave({
+				giant: false,
+				icon: "scout",
+				mapId: "mvm_bigrock",
+				missionTitle: "Somebody's own mission",
+			})
+		).toBeNull();
+		expect(
+			robotHeadOnWave({
+				giant: false,
+				icon: undefined,
+				mapId: "mvm_bigrock",
+				missionTitle: nameOf("mvm_bigrock_advanced2"),
+			})
+		).toBeNull();
+	});
+});

@@ -22,6 +22,7 @@
 
 import { MVM_ROBOTS, type MvmRobotKind, robotById } from "./mvm-robots";
 import { ROBOT_CHARGE_CLASSES, type RobotChargeClass } from "./robot-charge";
+import { robotHeadStill } from "./robot-head-stills";
 
 export const HEAD_SIZES = ["robot", "giant", "boss", "buster"] as const;
 export type HeadSize = (typeof HEAD_SIZES)[number];
@@ -75,7 +76,7 @@ export const HEAD_PICKUP_EVENT = "renown_head_collected";
 export interface RobotHeadKind {
 	/** The robot's class, to sort heads in the backpack. Null for none. */
 	className: string | null;
-	/** The robot's wave bar icon, which is the head's art. */
+	/** The robot's wave bar icon. */
 	icon: string;
 	/** The Collector's Book robot id (`giant-rapid-fire-soldier`), or
 	 * `<robot log id>:<size>` for a Workshop robot not in the Book. */
@@ -145,9 +146,17 @@ export function parseRobotHeadId(
 	return size ? { robot: value, size } : null;
 }
 
-/** The art of a head: TF2's own robot portrait for its icon. */
-export function robotHeadArt(icon: string): string {
-	return `/assets/renown/robots/${icon}.png`;
+/**
+ * The art of a head: a still of the robot's own head in its own cosmetics
+ * (robot-head-stills.ts). The Book knows what each of its robots wears. A
+ * Workshop robot's head is its id and size only, so it keeps TF2's icon of
+ * its class rather than a head that is not its own.
+ */
+export function robotHeadArt(kind: Pick<RobotHeadKind, "icon" | "id">): string {
+	const robot = robotById(kind.id);
+	return robot
+		? robotHeadStill(robot)
+		: `/assets/renown/robots/${kind.icon}.png`;
 }
 
 const CLASS_ORDER = [

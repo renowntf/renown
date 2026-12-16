@@ -7,6 +7,7 @@ import {
 	bountiesOfMission,
 	bountyCount,
 	MVM_ROBOTS,
+	robotHeadStill,
 	robotLoadoutOn,
 } from "@renown/game-data";
 import { useState } from "react";
@@ -19,15 +20,15 @@ import {
 	ROBOT_KIND_LABELS,
 	RobotDossier,
 	type RobotFile,
-	robotIcon,
 } from "./robot-dossier";
 import { robotFileNumber } from "./robot-file-numbers";
 import { type WaveBarTile, waveBar } from "./robot-sightings";
 import { robotStage } from "./robot-stage";
 import { formatNumber, Meter } from "./shared";
 
-/** The mission's robots as TF2's wave bar draws them, and the bounties that
- * name them. A robot opens its file from the Collector's Book. */
+/** The mission's robots in the order of TF2's wave bar, each by its own head
+ * as this mission dresses it, and the bounties that name them. A robot opens
+ * its file from the Collector's Book. */
 export function MissionRobots({
 	authenticated,
 	missionId,
@@ -91,8 +92,14 @@ export function MissionRobots({
 				title={tile.title}
 				type="button"
 			>
-				{/* biome-ignore lint/performance/noImgElement: small local icon */}
-				<img alt="" height={44} src={robotIcon(tile)} width={44} />
+				{/* biome-ignore lint/performance/noImgElement: small local picture */}
+				<img
+					alt=""
+					height={44}
+					loading="lazy"
+					src={robotHeadStill(tile.robot, missionId)}
+					width={44}
+				/>
 				<FestiveWeapon loadout={robotLoadoutOn(tile.robot, missionId)} />
 				{tile.count === null ? null : <i>{tile.count}</i>}
 			</button>
@@ -135,7 +142,7 @@ export function MissionRobots({
 								<MercStage
 									classId={robot.id}
 									className="rb-stage"
-									fallbackSrc={robotIcon(robot)}
+									fallbackSrc={robotHeadStill(robot, missionId, "large")}
 									label={robot.name}
 									modelUrl={stage.modelUrl}
 									robot={stage.preview}
@@ -144,8 +151,14 @@ export function MissionRobots({
 							</div>
 						) : (
 							<span className="ct-bounty__art" data-kind={robot.kind}>
-								{/* biome-ignore lint/performance/noImgElement: small local icon */}
-								<img alt="" height={52} src={robotIcon(robot)} width={52} />
+								{/* biome-ignore lint/performance/noImgElement: small local picture */}
+								<img
+									alt=""
+									height={52}
+									loading="lazy"
+									src={robotHeadStill(robot, missionId)}
+									width={52}
+								/>
 							</span>
 						)}
 						<div className="ct-bounty__text">

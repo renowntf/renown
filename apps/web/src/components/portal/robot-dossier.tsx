@@ -8,7 +8,7 @@
 // screen the two-page card over the dimmed page it has always been.
 
 import type { MvmRobotDefinition, MvmRobotKind } from "@renown/game-data";
-import { MVM_ROBOT_BOUNTIES } from "@renown/game-data";
+import { MVM_ROBOT_BOUNTIES, robotHeadStill } from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaClose,
@@ -23,7 +23,7 @@ import type { RobotLogLine } from "../use-robot-log";
 import { MercStage } from "./merc-stage";
 import { robotMissionName } from "./robot-mission-name";
 import { robotHealthText, sightingText } from "./robot-sightings";
-import { ROBOT_ASSETS, robotStage } from "./robot-stage";
+import { robotStage } from "./robot-stage";
 import { formatNumber } from "./shared";
 
 export const ROBOT_KIND_LABELS: Record<MvmRobotKind, string> = {
@@ -33,11 +33,6 @@ export const ROBOT_KIND_LABELS: Record<MvmRobotKind, string> = {
 	support: "Support",
 	tank: "Tank",
 };
-
-/** TF2's wave bar icon of a robot. */
-export function robotIcon(robot: Pick<MvmRobotDefinition, "icon">): string {
-	return `${ROBOT_ASSETS}/${robot.icon}.png`;
-}
 
 export interface RobotFile {
 	/** What the game's robot log says, when the API has one. */
@@ -175,7 +170,7 @@ function FileStage({ file }: { file: RobotFile }) {
 			<MercStage
 				classId={robot.id}
 				className="rb-stage"
-				fallbackSrc={robotIcon(robot)}
+				fallbackSrc={robotHeadStill(robot, file.missionId, "large")}
 				label={robot.name}
 				modelUrl={stage.modelUrl}
 				robot={stage.preview}
@@ -190,7 +185,7 @@ function FileStage({ file }: { file: RobotFile }) {
 	);
 }
 
-/** The robot's icon, its name (the heading each container brings) and
+/** The robot's head, its name (the heading each container brings) and
  * whether it is collected yet. On the card the army line sits over it; in
  * the drawer that line and the stamp go under the stage, so the pinned bar
  * stays one short row. */
@@ -210,12 +205,12 @@ function FileHead({
 		<>
 			{eyebrow ? <ArmyLine robot={robot} /> : null}
 			<div className="rb-file__head">
-				{/* biome-ignore lint/performance/noImgElement: small local icon */}
+				{/* biome-ignore lint/performance/noImgElement: small local picture */}
 				<img
 					alt=""
 					className="rb-file__icon"
 					height={56}
-					src={robotIcon(robot)}
+					src={robotHeadStill(robot, file.missionId)}
 					width={56}
 				/>
 				{children}

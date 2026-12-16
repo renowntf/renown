@@ -37,7 +37,7 @@ import {
 	spreadMarkers,
 } from "./live-radar-markers";
 import { RadarObjectiveLayer } from "./live-radar-objective-layer";
-import { MercFace, RadarIcon } from "./live-radar-pin";
+import { MercFace, RobotFace, TankFace } from "./live-radar-pin";
 import { RadarSide } from "./live-radar-side";
 import { teamRows } from "./live-team";
 import { Rule } from "./shared";
@@ -78,7 +78,8 @@ export function RadarBoard({
 	const shown = map && radar?.mapId === match.mapId ? radar : null;
 	const markers = shown && map ? radarMarkers(shown, map, match.players) : [];
 	const rows = teamRows(match.players, markers);
-	const extras = shown && map ? radarExtras(shown, map) : null;
+	const extras =
+		shown && map ? radarExtras(shown, map, match.missionTitle) : null;
 	const carrier = shown?.bomb?.carrierId ?? null;
 	const pick = findRadarPick(pickKey, markers, extras, carrier);
 	const open = pick !== null;
@@ -209,7 +210,7 @@ export function RadarBoard({
 								title={`Tank, ${Math.round(tank.health * 100)}% health`}
 								type="button"
 							>
-								<RadarIcon icon="tank" />
+								<TankFace />
 							</button>
 						))}
 						{extras?.robots.map((robot) => (
@@ -226,7 +227,7 @@ export function RadarBoard({
 							>
 								{/* Where the robot looks, as a merc's notch. */}
 								<i className="lv-bot__aim" />
-								{robot.icon ? <RadarIcon icon={robot.icon} /> : null}
+								<RobotFace robot={robot} />
 							</button>
 						))}
 						{extras?.bomb ? (

@@ -54,7 +54,7 @@ export function HeadPlate({
 			<Image
 				alt=""
 				height={size}
-				src={robotHeadArt(kind.icon)}
+				src={robotHeadArt(kind)}
 				unoptimized
 				width={size}
 			/>
