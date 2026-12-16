@@ -19,6 +19,12 @@ int g_WeaponMealHealed[MAXPLAYERS + 1];
 // His health before a fire hit, -1 when the Danger Shield takes none of it.
 int g_WeaponFireHealth[MAXPLAYERS + 1];
 
+void ResetRenownWeaponJobsHealth(int client)
+{
+    g_WeaponMealDefindex[client] = -1;
+    g_WeaponFireHealth[client] = -1;
+}
+
 // ---- Food -------------------------------------------------------------------
 
 bool IsRenownWeaponFood(int item)

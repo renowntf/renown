@@ -119,8 +119,7 @@ RenownWeaponEffect GetRenownWeaponConditionEffect(TFCond condition)
 void ResetRenownWeaponJobsClient(int client)
 {
     ResetRenownWeaponEffects(client);
-    g_WeaponMealDefindex[client] = -1;
-    g_WeaponFireHealth[client] = -1;
+    ResetRenownWeaponJobsHealth(client);
     ForgetRenownWeaponAllies(client);
 }
 
