@@ -49,7 +49,8 @@ public void RenownTest_RaidRealControlPoints()
     float decaySet = GetConVarFloat(decay);
 
     bool opened = OpenRenownRaidArea() && EntRefToEntIndex(g_RaidArea) != INVALID_ENT_REFERENCE;
-    float capTime = GetEntPropFloat(resource, Prop_Send, "m_flTeamCapTime", 2);
+    // TF2 keeps this array by team, then point: point + team * 8.
+    float capTime = GetEntPropFloat(resource, Prop_Send, "m_flTeamCapTime", 0 + view_as<int>(TFTeam_Red) * 8);
     float progress = ReadRenownRaidCapProgress(0);
 
     // RED's capture output, as TF2 fires it.
