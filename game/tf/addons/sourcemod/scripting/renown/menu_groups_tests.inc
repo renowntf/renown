@@ -122,7 +122,7 @@ void RunRenownMenuTextTests()
     AssertStrEq("the top pass level", text, "Every level reached");
 }
 
-// A board of 50 mercs whose names are as long as a row lets them be.
+// A full board whose names are as long as a row lets them be.
 void FillRenownTestBoard(RenownBoard board)
 {
     RenownBoardRow entry;
