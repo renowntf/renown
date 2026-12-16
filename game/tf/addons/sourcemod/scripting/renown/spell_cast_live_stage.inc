@@ -128,9 +128,20 @@ void SampleRenownSpellCast(int c, int b, int robot)
     }
 }
 
+// The action key, as a player's client sends it: the book comes out, casts
+// and goes away again.
 void PressRenownSpellCast(bool press)
 {
+    if (press == g_RenownSpellCastPress)
+    {
+        return;
+    }
     g_RenownSpellCastPress = press;
+    int c = GetClientOfUserId(g_RenownSpellCastMerc);
+    if (c > 0)
+    {
+        FakeClientCommand(c, press ? "+use_action_slot_item_server" : "-use_action_slot_item_server");
+    }
 }
 
 // How many charges C's book holds (-1 without a book).

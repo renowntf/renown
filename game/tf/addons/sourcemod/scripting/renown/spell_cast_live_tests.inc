@@ -111,7 +111,8 @@ int FindRenownSpellCastMerc()
 }
 
 // The caster's own user command (escort_steer.inc's OnPlayerRunCmd): it
-// stands still, looks where the test aims, and only ever fires its book.
+// stands still, looks where the test aims and fires nothing. It casts the
+// way a player does, with the action key (PressRenownSpellCast).
 bool DriveRenownSpellCaster(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon)
 {
     if (g_RenownSpellCastMerc == 0 || client != GetClientOfUserId(g_RenownSpellCastMerc))
@@ -126,20 +127,20 @@ bool DriveRenownSpellCaster(int client, int &buttons, int &impulse, float vel[3]
         vel[axis] = 0.0;
         angles[axis] = g_RenownSpellCastAngles[axis];
     }
-    int book = g_RenownSpellCastPress ? FindRenownSpellBook(client) : -1;
-    if (book == -1)
-    {
-        return true;
-    }
-    if (GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") != book)
-    {
-        weapon = book;
-    }
-    else
-    {
-        buttons = IN_ATTACK;
-    }
     return true;
+}
+
+// The run's own robots stay out of the casts: only the stand-in robot is
+// there to be hit, and nobody else hurts C or B.
+void ClearRenownSpellCastRobots(int robot)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (client != robot && IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) > 1 && GetClientTeam(client) != RenownMercTeam())
+        {
+            ForcePlayerSuicide(client);
+        }
+    }
 }
 
 #include "renown/spell_cast_live_stage.inc"
@@ -211,6 +212,7 @@ public Action Timer_RenownSpellCasts(Handle timer)
         return Plugin_Continue;
     }
     int c = GetClientOfUserId(g_RenownSpellCastMerc);
+    ClearRenownSpellCastRobots(robot);
     if (c == 0 || b == 0 || robot == 0 || !IsPlayerAlive(c) || !IsPlayerAlive(b) || !IsPlayerAlive(robot))
     {
         NoteRenownSpellLive("everyone stayed alive for the casts", false);
