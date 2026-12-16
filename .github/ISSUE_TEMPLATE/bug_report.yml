@@ -1,0 +1,63 @@
+name: Bug report
+description: Something is broken or behaves wrongly.
+labels:
+  - type:bug
+type: Bug
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: Include the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen instead
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |-
+        1. Open ...
+        2. Click ...
+        3. See ...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Website
+        - Queue and matchmaking
+        - Game server or plugin
+        - Discord bot
+        - Steam bot
+        - Admin
+        - Docs
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Page link, or match link and map.
+      placeholder: renown.tf/play
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Device and time
+      description: Browser and system. For match bugs, the time helps find it in the server log.
+      placeholder: Safari, iPhone, 16 Dec 20:30 SGT
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots, video, demo or console output
+      description: Remove passwords, keys, tokens and private details first.
