@@ -30,6 +30,9 @@ char g_RenownMotdPurpose[MAXPLAYERS + 1][16];
 // window opens: the ticket waits for it, once a second, this many times.
 #define RENOWN_MOTD_AUTH_WAIT_TRIES 10
 
+// Health and ammo back after a window closes.
+#include "renown/motd_hud.inc"
+
 // The big MOTD window, the way Titan opens it (titan/common/motd.inc): the
 // page's address goes in "msg", "customsvr" makes it the big window. The
 // address used to sit in "title" with "renown.tf" in "msg", so TF2 loaded
@@ -54,6 +57,7 @@ void ShowRenownMotd(int client, const char[] url)
     delete data;
     g_RenownMotdUserId[client] = GetClientUserId(client);
     g_RenownMotdOpenedAt[client] = GetEngineTime();
+    WatchRenownMotdHud(client);
 }
 
 bool IsRenownMotdOpen(int client)
@@ -72,10 +76,26 @@ void ForgetRenownMotdOpen(int client)
     }
 }
 
+// The ad about to load (ads.inc) takes the panel from a window whose close
+// never came back, so it ends here.
+void ForgetRenownMotdBehindAd(int client)
+{
+    if (g_RenownMotdUserId[client] != 0)
+    {
+        ForgetRenownMotdOpen(client);
+        ResendRenownMotdHud(client);
+    }
+}
+
 // Closes the window and unloads its page, as Titan does.
 void CloseRenownMotd(int client)
 {
+    bool open = IsRenownMotdOpen(client);
     ForgetRenownMotdOpen(client);
+    if (open)
+    {
+        ResendRenownMotdHud(client);
+    }
     if (client < 1 || client > MaxClients || !IsClientInGame(client) || IsFakeClient(client))
     {
         return;

@@ -351,6 +351,9 @@ void RunRenownTests()
     RunRenownTestSuite("raid real capture time", RenownTest_RaidRealCaptureTime);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
+    // Defined in motd_hud.inc. Late: a kicked stand-in stays for the rest of
+    // the run, which the suites that count mercs would see.
+    RunRenownTestSuite("health after a web window", RenownTest_MotdHud);
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
     // readies a stand-in.
     RunRenownQueueReadyTests();

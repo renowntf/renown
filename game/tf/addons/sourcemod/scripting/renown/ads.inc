@@ -77,4 +77,5 @@ void ShowRenownVppAd(int client)
     // interrupting a merc during combat, an upgrade, or a revive.
     ShowVGUIPanel(client, "info", setup, false);
     delete setup;
+    ForgetRenownMotdBehindAd(client);
 }
