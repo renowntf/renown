@@ -71,7 +71,7 @@ void FinishRenownRun(bool completed)
     {
         FormatEx(recordMessage, sizeof(recordMessage), "GAUNTLET RUN ENDED\nDepth %d · %d star%s\nYour run is saved", GetRenownGauntletDepth(), RenownGauntletStars(GetRenownGauntletDepth()), RenownGauntletStars(GetRenownGauntletDepth()) == 1 ? "" : "s");
     }
-    else if (IsRenownThreatActive())
+    else if (IsRenownExpeditionMode())
     {
         strcopy(recordMessage, sizeof(recordMessage), "EXPEDITION RUN ENDED\nYour session is saved");
     }

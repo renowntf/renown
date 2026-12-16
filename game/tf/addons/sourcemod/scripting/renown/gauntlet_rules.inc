@@ -24,13 +24,6 @@ int RenownGauntletStars(int waves)
     return stars > RENOWN_GAUNTLET_MAX_STARS ? RENOWN_GAUNTLET_MAX_STARS : stars;
 }
 
-// Threat rises by one with every cleared wave and never falls: wave 1 is
-// Threat 1, the wave after six clears is Threat 7.
-int RenownGauntletThreat(int wavesCleared)
-{
-    return wavesCleared > 0 ? wavesCleared + 1 : 1;
-}
-
 // Every `every`-th wave a Halloween boss joins: waves 5, 10, 15 at 5.
 bool RenownGauntletIsBossWave(int wave, int every)
 {

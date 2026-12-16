@@ -31,7 +31,6 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		tagline: "Five missions a week",
 		versusStock: [
 			"A team of 6; some weekends roll Big Squad: up to 10 mercs",
-			"Some robots roll a threat grade: bigger, tougher, and dropped in away from the robot spawn",
 			"Your clear time earns up to five stars",
 		],
 		xpMultiplier: 1,
@@ -41,7 +40,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		cadence: "daily",
 		cadenceLabel: "New maps every day",
 		description:
-			"A public server that never ends: join any time, leave any time. Endless survival: robots come from anywhere and never stop, more of them as more mercs join, and you respawn where you fell. Ammo never runs out and health comes back out of combat.",
+			"A public server that never ends: join any time, leave any time. Endless survival: robots come from anywhere and never stop, and you respawn where you fell. Ammo never runs out and health comes back out of combat.",
 		dropIn: true,
 		durationLabel: "Drop in, drop out",
 		id: "expeditions",
@@ -53,7 +52,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		rules: [
 			"Join and leave any time, up to 32 mercs",
 			"Endless survival: no waves, no break, no end",
-			"Respawn where you fell, and more robots as more mercs join",
+			"Respawn where you fell, not back at base",
 		],
 		slotHours: 0,
 		tagline: "How deep can you go?",
@@ -64,7 +63,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 			"Every few minutes a RED Teleporter opens: bank your haul as XP, or risk it for more",
 			"A public server like any TF2 server: up to 32 mercs, join and leave any time, no ready check",
 			"Robots spawn anywhere on the map, never in sight of a merc",
-			"Many robots at once, more with every merc there, and now and then a giant",
+			"The robots never stop coming, and now and then one is a giant",
 			"Respawn where you fell, not back at base",
 			"More starting cash to upgrade with",
 		],

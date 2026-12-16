@@ -28,7 +28,7 @@ void FinishGauntletChecks()
         Result(g_GauntletClears >= 5 ? "FAIL" : "WARN", "gauntlet-boss", "no Halloween boss came (boss pending %d)", TraceCount(g_TraceMap, "boss_pending"));
     }
     int starts = TraceCount(g_TraceMap, "gauntlet_wave_start");
-    Result(starts >= waves && g_GauntletThreatOff == 0 ? "PASS" : "FAIL", "gauntlet-threat", "%d wave starts, %d of them not at threat = waves cleared + 1", starts, g_GauntletThreatOff);
+    Result(starts >= waves ? "PASS" : "FAIL", "gauntlet-waves", "%d wave starts for %d waves", starts, waves);
     bool falling = true;
     int wipes = g_GauntletWipes - (g_GauntletOver ? 1 : 0);
     for (int index = 1; index < wipes && index < GAUNTLET_MAX_WIPES; index++)

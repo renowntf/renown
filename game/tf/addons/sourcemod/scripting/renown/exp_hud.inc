@@ -3,9 +3,9 @@
 #endif
 #define _RENOWN_EXP_HUD_INCLUDED
 
-// Expeditions: what players read. No threat level and no robots-at-once
-// count (#118): the announcements and the menu say "Wave N" as in every
-// mode, and only a Gauntlet keeps a HUD line (gauntlet_hud.inc).
+// Expeditions: what players read. The announcements and the menu say
+// "Wave N" as in every mode, and only a Gauntlet keeps a HUD line
+// (gauntlet_hud.inc).
 
 #define RENOWN_EXP_HUD_HOLD 1.2
 #define RENOWN_EXP_HUD_EVERY 1.0
@@ -50,8 +50,6 @@ void TickRenownExpeditionHud()
 // The rules tick's Expedition part (modes_expedition.inc).
 void TickRenownExpedition()
 {
-    // Robots at once follow the mercs present.
-    OnRenownThreatMercsChanged();
     TickRenownExpeditionJoins();
     TickRenownSessions();
     TickRenownExpeditionHud();

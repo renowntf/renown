@@ -44,18 +44,11 @@ const PINS: readonly Pin[] = [
 	},
 	{
 		about:
-			"One line under the timer: the Raid or Escort clock and its objective, or the Gauntlet's wave, Spare Parts and threat.",
+			"One line under the timer: the Raid or Escort clock and its objective, or the Gauntlet's wave and Spare Parts.",
 		centred: true,
 		title: "Objective or Gauntlet line",
 		x: 0.53,
 		y: 0.15,
-	},
-	{
-		about:
-			"Expeditions: the threat out of its ceiling, how many robots fight at once, and your own session's waves and stars.",
-		title: "Threat line",
-		x: 0.015,
-		y: 0.3,
 	},
 	{
 		about:

@@ -29,8 +29,6 @@ export const SERVER_SLOTS = 64;
 
 /** TF2's robots at once in Mann vs. Machine (tf_mvm_max_invaders). */
 const MVM_ROBOTS = 22;
-/** An Expedition's most robots at once (renown_expedition_robot_cap). */
-const EXPEDITION_ROBOTS = 24;
 /** Invasion: robot players (sm_bwree_max_invaders) and RED Defender Bots. */
 const INVASION_ROBOTS = 32;
 const INVASION_DEFENDER_BOTS = 6;
@@ -59,12 +57,10 @@ export interface ServerTypeDefinition {
 
 function playlistType(id: PlaylistId): ServerTypeDefinition {
 	const playlist = playlistById(id);
-	let robots = MVM_ROBOTS;
-	if (playlist.objective === "invasion") {
-		robots = INVASION_ROBOTS + INVASION_DEFENDER_BOTS;
-	} else if (playlist.mode === "expedition") {
-		robots = EXPEDITION_ROBOTS;
-	}
+	const robots =
+		playlist.objective === "invasion"
+			? INVASION_ROBOTS + INVASION_DEFENDER_BOTS
+			: MVM_ROBOTS;
 	return {
 		id,
 		label: playlist.label,

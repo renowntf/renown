@@ -123,7 +123,6 @@ describe("Watch page answers", () => {
 				serverId: "expeditions-01",
 				serverLabel: "Server expeditions-01",
 				startedAt: expect.any(String),
-				threat: null,
 				updatedAt: expect.any(String),
 				wave: 2,
 				waves: null,

@@ -136,8 +136,6 @@ export type StoredServerHeartbeat = {
 	openRedSlots?: number | null;
 	players: number;
 	playlistId?: PlaylistId | null;
-	/** Expeditions: robots at once right now (expeditions.ts). */
-	robotsAtOnce?: number | null;
 	/** True while a run is under way. Missing from an older plugin: false. */
 	runInProgress?: boolean | null;
 	sequence: number;
@@ -156,8 +154,6 @@ export type StoredServerHeartbeat = {
 	aotReady?: boolean | null;
 	status: "live" | "starting" | "quiet";
 	syncedAt: Date;
-	/** Expeditions: the server's threat. Missing from other modes. */
-	threat?: number | null;
 	/** The wave in play or next, and the run's waves (0 when endless). */
 	wave?: number | null;
 	waves?: number | null;

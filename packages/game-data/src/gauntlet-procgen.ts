@@ -39,8 +39,8 @@ import { MVM_MISSIONS } from "./mvm-missions";
 /** Bump when a seed would build a different mission: old seeds stop
  * replaying the same waves, so the board shows the version with them. */
 export const GAUNTLET_PROCGEN_VERSION = 1;
-/** Waves in a generated mission; past them TF2's endless mode loops them
- * while the plugin's threat keeps rising. */
+/** Waves in a generated mission; past them TF2's endless mode loops them,
+ * with more robot upgrades each time. */
 export const GAUNTLET_PROCGEN_WAVES = 30;
 /** Robots TF2 keeps alive on BLU at once. */
 export const GAUNTLET_ROBOT_LIMIT = 22;

@@ -13,7 +13,7 @@
 //
 // A plain Expedition is endless survival (#88) on top: its robot icons show
 // no count and its bar never empties, the next batch comes a second later,
-// there is no threat, and mercs respawn where they fell. A Gauntlet keeps
+// and mercs respawn where they fell. A Gauntlet keeps
 // its waves: its perks and Spare Parts run wave by wave.
 
 // The wave TF2 is on underneath while its HUD shows 1. 0 when nothing is

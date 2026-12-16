@@ -69,6 +69,13 @@ export const playlistServerQuerySchema = z
 /** A full git commit sha, as the plugin's build stamp has it. */
 const commitSchema = z.string().regex(/^[0-9a-f]{40}$/);
 
+/**
+ * A number an older plugin still sends and nothing reads any more: the threat
+ * and the robots at once of an Expedition (#147). It is taken, so the report
+ * of a server that is not updated yet still counts, and never kept.
+ */
+const retiredNumber = z.number().optional();
+
 export const serverHeartbeatSchema = z
 	.object({
 		// The builds it runs (renown/version.inc), for the staff list of
@@ -116,9 +123,7 @@ export const serverHeartbeatSchema = z
 			.optional(),
 		players: z.number().int().min(0).max(100),
 		playlistId: playlistIdSchema.optional(),
-		// Expeditions (expeditions.ts): the server's threat and robots at
-		// once. Optional: other modes and an older plugin send none.
-		robotsAtOnce: z.number().int().min(0).max(100).optional(),
+		robotsAtOnce: retiredNumber,
 		runInProgress: z.boolean().optional(),
 		sequence: z.number().int().nonnegative(),
 		serverId: shortIdSchema,
@@ -132,7 +137,7 @@ export const serverHeartbeatSchema = z
 		slots: z.number().int().min(1).max(255).optional(),
 		status: z.enum(["live", "starting", "quiet"]),
 		syncedAt: z.iso.datetime(),
-		threat: z.number().int().min(1).max(100_000).optional(),
+		threat: retiredNumber,
 		wave: z.number().int().min(0).max(10_000).optional(),
 		waves: z.number().int().min(0).max(10_000).optional(),
 	})
@@ -226,23 +231,22 @@ export const liveMatchReportSchema = z
 		playedSeconds: z.number().int().min(0).max(10_000_000).optional(),
 		players: z.array(liveMatchPlayerReportSchema).max(100),
 		playlistId: playlistIdSchema.optional(),
-		// Expeditions (expeditions.ts): the server's threat and robots at
-		// once. Optional: other modes and an older plugin send none.
-		robotsAtOnce: z.number().int().min(0).max(100).optional(),
+		robotsAtOnce: retiredNumber,
 		robotsLeft: z.number().int().min(0).max(100_000).optional(),
 		robotsTotal: z.number().int().min(0).max(100_000).optional(),
 		runId: z.string().max(128),
 		serverId: shortIdSchema,
 		startedAt: z.iso.datetime(),
 		syncedAt: z.iso.datetime(),
-		threat: z.number().int().min(1).max(100_000).optional(),
+		threat: retiredNumber,
 		wave: z.number().int().min(0).max(10_000),
 		// When the countdown to the next wave ends. Sent only while one runs.
 		waveStartsAt: z.iso.datetime().optional(),
 		waveStars: z.array(z.number().int().min(0).max(5)).max(256),
 		waves: z.number().int().min(1).max(10_000).optional(),
 	})
-	.strict();
+	.strict()
+	.transform(({ robotsAtOnce: _robots, threat: _threat, ...report }) => report);
 export type LiveMatchReport = z.infer<typeof liveMatchReportSchema>;
 
 /** A spot on a map, in Hammer units: Source maps stay within +-32768. */

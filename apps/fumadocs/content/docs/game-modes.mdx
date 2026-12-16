@@ -166,7 +166,7 @@ takes home is the haul.
 <Flow
   steps={[
     ["Join any time", "Straight onto RED, into the fight. Nobody readies up."],
-    ["Robots never stop", "The more mercs on the server, the more robots come at once."],
+    ["Robots never stop", "No break and no end: beat some and the next ones are on their way."],
     ["Fill your haul", "Each credit you pick up adds bonus XP to your haul."],
     ["Extract", "Stand on the RED Teleporter for 6 seconds to take the haul home."],
   ]}
@@ -176,27 +176,22 @@ takes home is the haul.
 
 - The server is public: it is in the TF2 server browser as `Renown | Go to renown.tf to queue | Singapore`, with `Renown | Expeditions` in the Game column, the tags `renown,expedition` and no password. You can join it straight from the browser, or queue on renown.tf.
 - A merc who joins goes straight onto RED and spawns as soon as they pick a class, in the middle of the fight.
-- Up to 6 mercs, or 10 when the day rolls Big Squad. Robots at once are 5 plus 3 per merc (8 solo, 14 for three, 23 for six), at most 24.
+- Up to 6 mercs, or 10 when the day rolls Big Squad.
 - The site's Expeditions card lists every live server with its map, mercs and your ping, and a Join now button (see [Lobby and queue](/docs/lobby-and-queue)).
 - A busy server keeps its map after the daily window moves on and changes once it is empty.
 
 ### One endless wave
 
 An Expedition is one wave that never ends. TF2's wave counter stays on 1, there
-is no "wave complete" and no break, and the robots never stop coming. There is
-no threat level and no robot count to watch: the fight only grows as more mercs
-join.
+is no "wave complete" and no break, and the robots never stop coming.
 
 Underneath, TF2 still sends the robots in batches. A batch the mercs clear is a
 quiet **checkpoint**, a few minutes apart: no sound and no pause, but it saves
 your session and counts toward the Teleporter, the Courier and the Halloween
 bosses.
 
-| Rule | Value |
-| --- | --- |
-| Robots at once | 5 + 3 x mercs present, at most 24 |
-| Robot health | +12% per merc over 6 (Big Squad) |
-| Every merc goes down | The robots fall back, everyone comes back, and the fight goes on |
+When every merc goes down, the robots fall back, everyone comes back, and the
+fight goes on.
 
 <Accordions type="multiple">
 <Accordion title="Your session">

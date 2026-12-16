@@ -321,7 +321,7 @@ void RunRenownTests()
     RunRenownTestSuite("revive progress line", RenownTest_ReviveHud);
     // Defined in exp_tests.inc: free-for-all Expeditions.
     RunRenownTestSuite("expedition rules", RenownTest_ExpeditionRules);
-    RunRenownTestSuite("expedition threat", RenownTest_ExpeditionThreat);
+    RunRenownTestSuite("expedition TF2 settings", RenownTest_ExpeditionSettings);
     RunRenownTestSuite("expedition endless waves", RenownTest_ExpeditionEndlessStaysOn);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
     RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);

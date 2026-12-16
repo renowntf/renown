@@ -3,25 +3,12 @@
 #endif
 #define _RENOWN_EXP_CONFIG_INCLUDED
 
-// Free-for-all Expeditions and the API: threat in the heartbeat and the live
-// report, and the admin's Expedition tunables from the server config answer
-// (game-data tunables.ts, section "expeditions"). A tunable the admin set
-// (listed in "set") overrides its cvar; the rest keep the cvars.
+// Free-for-all Expeditions and the API: the admin's Expedition tunables from
+// the server config answer (game-data tunables.ts, section "expeditions"). A
+// tunable the admin set (listed in "set") overrides its cvar; the rest keep
+// the cvars.
 
 #if defined _ripext_included_
-// "threat", "robotsAtOnce": data only, never shown to players. The site reads
-// a missing threat as endless survival. Only in an Expedition.
-void AddRenownThreatFields(JSONObject payload)
-{
-    // Endless survival has no threat: the site shows it as endless.
-    if (!IsRenownThreatActive() || IsRenownEndlessRun())
-    {
-        return;
-    }
-    payload.SetInt("threat", g_RenownThreat);
-    payload.SetInt("robotsAtOnce", ComputeRenownRobotsAtOnce());
-}
-
 bool IsRenownTunableSet(JSONObject tunables, const char[] name)
 {
     if (!HasRenownJsonValue(tunables, "set"))
@@ -62,11 +49,8 @@ void ApplyRenownExpeditionTunables(JSONObject root)
     }
     JSONObject tunables = view_as<JSONObject>(root.Get("tunables"));
     ApplyRenownExpeditionTunable(tunables, "expeditionsMaxPlayers", g_CvarExpMaxMercs);
-    ApplyRenownExpeditionTunable(tunables, "expeditionsRobotCap", g_CvarExpRobotCap);
-    ApplyRenownExpeditionTunable(tunables, "expeditionsRobotBase", g_CvarExpRobotBase);
-    ApplyRenownExpeditionTunable(tunables, "expeditionsRobotsPerMerc", g_CvarExpRobotsPerMerc);
     delete tunables;
-    if (IsRenownThreatActive())
+    if (IsRenownExpeditionMode())
     {
         ApplyRenownExpeditionLimits();
     }

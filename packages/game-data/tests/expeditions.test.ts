@@ -87,30 +87,27 @@ describe("a public drop-in server", () => {
 		expect(over.reason).toBe("Up to 32 mercs; your party has 33");
 	});
 
-	test("the admin's Expedition sizes reach the plugin", () => {
+	test("the admin's Expedition size reaches the plugin", () => {
 		expect(DEFAULT_TUNABLES.party.expeditionsMaxPlayers).toBe(32);
-		expect(DEFAULT_TUNABLES.party.expeditionsRobotCap).toBe(24);
-		expect(DEFAULT_TUNABLES.party.expeditionsRobotBase).toBe(5);
-		expect(DEFAULT_TUNABLES.party.expeditionsRobotsPerMerc).toBe(3);
-		expect("expeditionsThreatBase" in DEFAULT_TUNABLES.party).toBe(false);
 		const sent = pluginTunables(DEFAULT_TUNABLES, null, NOW);
-		expect(sent.expeditionsRobotCap).toBe(24);
-		expect(sent.expeditionsRobotsPerMerc).toBe(3);
 		expect(sent.expeditionsMaxPlayers).toBe(32);
 	});
 
-	test("a stored config with the retired threat ceiling still reads and saves", () => {
+	test("a stored config with the retired threat and robot numbers still reads and saves", () => {
 		const stored = {
 			party: {
+				expeditionsMaxPlayers: 20,
+				expeditionsRobotBase: 8,
 				expeditionsRobotCap: 20,
+				expeditionsRobotsPerMerc: 2,
 				expeditionsThreatBase: 6,
 				expeditionsThreatPerMerc: 2,
 			},
 		} as unknown as TunableOverrides;
 		expect(tunablesProblem(stored)).toBeUndefined();
-		expect(tunableKeysSet(stored)).toEqual(["party.expeditionsRobotCap"]);
+		expect(tunableKeysSet(stored)).toEqual(["party.expeditionsMaxPlayers"]);
 		expect(withoutRetiredTunables(stored)).toEqual({
-			party: { expeditionsRobotCap: 20 },
+			party: { expeditionsMaxPlayers: 20 },
 		});
 	});
 });

@@ -13,7 +13,7 @@
 //   - after "#waves" clears the merc goes down a few seconds into every wave
 //     (a wipe, the squad is just the merc) until the Spare Parts are gone and
 //     Renown ends the run as lost.
-// Then the map checks the squad, offers, picks, the held wave, threat, the
+// Then the map checks the squad, offers, picks, the held wave, the
 // boss wave's Unusual, every wipe and the lost run with its pay.
 
 #define GAUNTLET_PICK_SECONDS "12"
@@ -34,8 +34,6 @@ float g_GauntletPickAt;
 bool g_GauntletMenuShown;
 int g_GauntletPartsSeen[GAUNTLET_MAX_WIPES + 1];
 int g_GauntletUnusualAfterBoss;
-// Waves that started at another threat than waves cleared + 1.
-int g_GauntletThreatOff;
 
 bool IsGauntletEntry()
 {
@@ -117,7 +115,6 @@ void OnGauntletMapStart()
     g_GauntletPickAt = 0.0;
     g_GauntletMenuShown = false;
     g_GauntletUnusualAfterBoss = -1;
-    g_GauntletThreatOff = 0;
 }
 
 bool IsGauntletWipePhase()
@@ -222,10 +219,6 @@ void OnGauntletTrace(const char[] kind, const char[] detail, int merc)
     }
     else if (StrEqual(kind, "gauntlet_wave_start"))
     {
-        if (ReadTraceInt(detail, "threat") != ReadTraceInt(detail, "wave"))
-        {
-            g_GauntletThreatOff++;
-        }
         Info("gauntlet_wave_start: %s", detail);
     }
     else if (StrEqual(kind, "gauntlet_pick") && StrContains(detail, "via=timeout") != -1)

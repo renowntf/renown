@@ -8,7 +8,6 @@
 // they did not play. A session starts when the merc is first on RED in the
 // run and holds:
 //   waves    the waves they survived on RED (wave credit, wave_credit.inc)
-//   peak     the highest threat while they were here
 //   time     seconds since they joined
 // Stars, ducks, best wave, contracts and the run rows read these, never the
 // server's wave. It is saved after every cleared wave (a crash loses at most
@@ -17,7 +16,6 @@
 int g_ExpSessionUserId[MAXPLAYERS + 1];
 int g_ExpSessionStartedAt[MAXPLAYERS + 1];
 int g_ExpSessionWaves[MAXPLAYERS + 1];
-int g_ExpSessionPeakThreat[MAXPLAYERS + 1];
 int g_ExpSessionDucksPaid[MAXPLAYERS + 1];
 char g_ExpSessionRunId[MAXPLAYERS + 1][64];
 
@@ -31,7 +29,6 @@ void ClearRenownSession(int client)
     g_ExpSessionUserId[client] = 0;
     g_ExpSessionStartedAt[client] = 0;
     g_ExpSessionWaves[client] = 0;
-    g_ExpSessionPeakThreat[client] = 0;
     g_ExpSessionDucksPaid[client] = 0;
     g_ExpSessionRunId[client][0] = '\0';
 }
@@ -56,7 +53,7 @@ int GetRenownSessionStars(int client)
 // in an Expedition (waves survived, at least 1), the server's elsewhere.
 int GetRenownMercWave(int client)
 {
-    if (!IsRenownThreatActive())
+    if (!IsRenownExpeditionMode())
     {
         return g_Wave;
     }
@@ -66,7 +63,7 @@ int GetRenownMercWave(int client)
 
 void BeginRenownSession(int client)
 {
-    if (!IsRenownThreatActive() || !g_RunActive || HasRenownSession(client) || !IsRenownRobotMerc(client) || !g_StateLoaded[client])
+    if (!IsRenownExpeditionMode() || !g_RunActive || HasRenownSession(client) || !IsRenownRobotMerc(client) || !g_StateLoaded[client])
     {
         return;
     }
@@ -78,14 +75,13 @@ void BeginRenownSession(int client)
     ClearRenownSession(client);
     g_ExpSessionUserId[client] = GetClientUserId(client);
     g_ExpSessionStartedAt[client] = GetTime();
-    g_ExpSessionPeakThreat[client] = g_RenownThreat;
     FormatRenownSessionRunId(g_ExpSessionRunId[client], sizeof(g_ExpSessionRunId[]), g_CurrentMap, g_ExpSessionStartedAt[client]);
     if (IsRenownGauntletRun())
     {
         // The squad shares one run: one match, one row each on the boards.
         strcopy(g_ExpSessionRunId[client], sizeof(g_ExpSessionRunId[]), g_RunId);
     }
-    RenownTrace("session_start", "client=%d run=%s threat=%d", client, g_ExpSessionRunId[client], g_RenownThreat);
+    RenownTrace("session_start", "client=%d run=%s", client, g_ExpSessionRunId[client]);
     if (IsRenownEndlessRun())
     {
         RenownChat(client, "Session started: survive as long as you can");
@@ -103,7 +99,7 @@ void BeginRenownSession(int client)
 // Every rules tick: mercs on RED without a session get one.
 void TickRenownSessions()
 {
-    if (!IsRenownThreatActive() || !g_RunActive)
+    if (!IsRenownExpeditionMode() || !g_RunActive)
     {
         return;
     }
@@ -116,17 +112,6 @@ void TickRenownSessions()
     }
 }
 
-void NoteRenownSessionsThreat(int threat)
-{
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (HasRenownSession(client) && IsRenownRobotMerc(client) && threat > g_ExpSessionPeakThreat[client])
-        {
-            g_ExpSessionPeakThreat[client] = threat;
-        }
-    }
-}
-
 // The merc was on RED from this wave's start to its clear (wave_credit.inc).
 void OnRenownSessionWaveSurvived(int client)
 {
@@ -135,10 +120,6 @@ void OnRenownSessionWaveSurvived(int client)
         return;
     }
     g_ExpSessionWaves[client]++;
-    if (g_RenownThreat > g_ExpSessionPeakThreat[client])
-    {
-        g_ExpSessionPeakThreat[client] = g_RenownThreat;
-    }
     // A Gauntlet merc's wave: boss waves and its contracts.
     OnRenownGauntletMercWaveCleared(client);
     CheckpointRenownSession(client);
@@ -177,7 +158,7 @@ void CheckpointRenownSession(int client)
     char waveStars[512];
     FormatRenownSessionWaveStars(waves, waveStars, sizeof(waveStars));
     RecordLeaderboardRow(client, g_ExpSessionRunId[client], waves, GetRenownSessionSeconds(client), false, stars, g_ExpSessionDucksPaid[client], waveStars, true);
-    RenownTrace("session_save", "client=%d waves=%d peak=%d stars=%d seconds=%d", client, waves, g_ExpSessionPeakThreat[client], stars, GetRenownSessionSeconds(client));
+    RenownTrace("session_save", "client=%d waves=%d stars=%d seconds=%d", client, waves, stars, GetRenownSessionSeconds(client));
     SavePlayerState(client);
     SyncPlayer(client);
 }
@@ -217,7 +198,7 @@ void EndRenownSession(int client, const char[] why)
     // A Gauntlet pays the run's XP now, before the last save and sync.
     SettleRenownGauntletMerc(client, why);
     CheckpointRenownSession(client);
-    RenownTrace("session_end", "client=%d why=%s waves=%d peak=%d seconds=%d", client, why, g_ExpSessionWaves[client], g_ExpSessionPeakThreat[client], GetRenownSessionSeconds(client));
+    RenownTrace("session_end", "client=%d why=%s waves=%d seconds=%d", client, why, g_ExpSessionWaves[client], GetRenownSessionSeconds(client));
     int seconds = GetRenownSessionSeconds(client);
     if (IsRenownOneWaveRun())
     {
@@ -245,7 +226,6 @@ void AddRenownSessionRunSync(int client, JSONObject run)
     run.SetBool("completed", false);
     run.SetInt("stars", RenownSessionStarsFor(waves));
     run.SetInt("ducksEarned", g_ExpSessionDucksPaid[client]);
-    run.SetInt("peakThreat", g_ExpSessionPeakThreat[client]);
     if (IsRenownGauntletRun())
     {
         // The Gauntlet board's depth: the waves the squad had cleared.
@@ -266,7 +246,7 @@ void AddRenownSessionRunSync(int client, JSONObject run)
 // session (contracts_index.inc), never against the server's wave.
 bool IsRenownMercWaveFilter(const char[] field)
 {
-    return IsRenownThreatActive() && (StrEqual(field, "wave", false) || StrEqual(field, "wave_index", false));
+    return IsRenownExpeditionMode() && (StrEqual(field, "wave", false) || StrEqual(field, "wave_index", false));
 }
 
 bool RenownContractFitsMercWave(int contract, int client)

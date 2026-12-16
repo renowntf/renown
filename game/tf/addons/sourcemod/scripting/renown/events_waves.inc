@@ -123,10 +123,9 @@ void BeginRenownWave(int eventWaveIndex)
     }
     // The mercs on RED now are the ones who can clear this wave.
     OpenRenownWaveCredit(g_Wave);
-    // A Gauntlet's first wave makes its squad (gauntlet.inc). Before threat
-    // and the boss, which read the Gauntlet's wave.
+    // A Gauntlet's first wave makes its squad (gauntlet.inc). Before
+    // the boss, which reads the Gauntlet's wave.
     OnRenownGauntletWaveStarted();
-    OnRenownThreatWaveStarted();
     // A wave reported twice keeps the time it already had.
     EndRenownRunPlayWave();
     g_WaveStartedAt = GetGameTime();
@@ -193,10 +192,9 @@ void EventMvmWaveComplete()
     // A wave with every star is a top wave for its mercs (mvm_stats.inc).
     CountRenownMvmWaveCleared(completedWaveStars);
     RenownTrace("wave_clear", "wave=%d stars=%d", completedWave, completedWaveStars);
-    // The Gauntlet is one wave deeper and picks perks; before threat, which
-    // follows its depth (gauntlet.inc).
+    // The Gauntlet is one wave deeper and picks perks (gauntlet.inc).
     OnRenownGauntletWaveCleared();
-    OnRenownThreatWaveCleared(completedWave);
+    OnRenownExpeditionWaveCleared();
     QueueRenownRollingWave();
     OnRenownLiveWaveCleared(completedWave);
     // The split, before the run is closed on the last wave.
@@ -217,7 +215,7 @@ void EventMvmWaveComplete()
     {
         FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nPick a perk: !perk", GetRenownGauntletDepth());
     }
-    else if (IsRenownThreatActive())
+    else if (IsRenownExpeditionMode())
     {
         FormatEx(waveClearAnnouncement, sizeof(waveClearAnnouncement), "WAVE %d CLEAR\nYour waves count for your session", completedWave);
     }
@@ -239,6 +237,6 @@ void EventMvmWaveComplete()
         // After the wave-clear announcement: a called-in Teleporter is the news.
         OnRenownExtractionWaveCleared(completedWave);
         QueueRenownAutoReadyAll();
-        StartNextThreatWave();
+        StartNextRenownWave();
     }
 }

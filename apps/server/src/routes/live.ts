@@ -272,7 +272,6 @@ export function liveMatchFor(
 		serverId: stored._id,
 		serverLabel: stored.label,
 		startedAt: stored.startedAt,
-		threat: stored.threat ?? null,
 		updatedAt: stored.syncedAt.toISOString(),
 		wave: Math.max(1, stored.wave),
 		waveStartsAt:

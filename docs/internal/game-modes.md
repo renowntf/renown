@@ -87,25 +87,22 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 
 - The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`; the server then keeps its own hostname, tags and `sv_password`.
 - Drop-in is its own option, `renown_expedition_dropin` (1): a merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included, and nothing waits for anyone to ready up. It does not need public, so a test server with `renown_expedition_public 0` and a password still takes mercs mid-wave. `renown_expedition_dropin 0` leaves joining to TF2's own team and class menus.A private server and a running Gauntlet keep their own rules (the Gauntlet benches anyone outside its squad).
-- Up to `renown_expedition_max_mercs` mercs (30). Robots at once are `min(renown_expedition_robot_cap, renown_expedition_robot_base + renown_expedition_robots_per_merc x mercs)` (24, 5 and 3). A Gauntlet adds one more for every `renown_expedition_threat_robot_every` waves of depth (4). Mercs, robots and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown sets TF2's `tf_mvm_max_invaders` to it, which TF2 checks before every robot group spawns. An admin can change the mercs, robot cap, robot base, and robots per merc in the tunables (party section).
+- Up to `renown_expedition_max_mercs` mercs (30). Mercs, TF2's own robot limit (`tf_mvm_max_invaders`, 22) and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown never changes TF2's robot limit, however many mercs are there. An admin can change the mercs in the tunables (party section).
 
-### One wave, no threat
+### One endless wave
 
 The Expeditions playlist (objective none) plays as one endless wave (`one_wave.inc`). Raid, Escort, Invasion and the Gauntlet keep their waves.
 
 - TF2's HUD wave count (`m_nMannVsMachineWaveCount`) is held on 1 on MvM maps. The plugin keeps the real value in `g_RenownHiddenWave` and `ReadRenownMvmCurrentWave` reads it through `RenownOneWaveRead`, so extraction, sessions, stars, bosses and the Courier run as before. Not on AOT maps: `aot.smx` reads that prop.
 - TF2's wave start and end announcer lines and music are blocked in a `teamplay_broadcast_audio` pre hook (names with `wave_start`, `wave_end`, `start_wave`, `end_wave`, `mid_wave`, `last_wave`, `final_wave` or `wave_complete`). Tank and bomb alerts stay.
 - Only the first batch of a run gets the start sound and announcement. A cleared batch is a quiet checkpoint: no sound and no announcement.
-- Player text says time, never a wave number or a threat level. Records, stars, community goals and contracts still count checkpoints as waves.
+- Player text says time, never a wave number. Records, stars, community goals and contracts still count checkpoints as waves.
 
-
-No Expedition outside the Gauntlet has threat levels (#118): no HUD line, no "Threat N" in chat, the menu or on the site, no ceiling and no ceiling cvars or tunables. `g_RenownThreat` stays at 1, so the robots scale only with the mercs present (robots at once, Big Squad's +12% health per merc over 6).
-
-The Gauntlet keeps `g_RenownThreat` as its depth, never shown as threat: it drives robot health + `renown_expedition_threat_health_step` (5%) per wave, the charge grade odds, one more robot at once per `renown_expedition_threat_robot_every` waves, giants from `renown_expedition_giant_threat` (5), and TF2's endless bot cash and Tank health. The heartbeat still sends `threat` and `robotsAtOnce` as data; the site never shows them.
+There is no difficulty of Renown's own on top (#147): no threat level, no robots at once that follow the mercs, no extra robot health for a bigger squad and no added giants, in any Expedition. TF2's own rules decide. The Gauntlet plays its waves in order and gets harder the way TF2's endless mode does; only the odds of a charged robot follow its wave.
 
 ### Your session
 
-Each session is its own run on the boards (`<map>-s<start time>`), and its sync carries `peakThreat` (data only).
+Each session is its own run on the boards (`<map>-s<start time>`).
 
 ### Robots spawn anywhere
 

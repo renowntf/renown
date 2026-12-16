@@ -190,11 +190,6 @@ export function parseLiveMatch(value: unknown): LiveMatch | null {
 		serverId: filledText(match.serverId) ?? "",
 		serverLabel: filledText(match.serverLabel) ?? "",
 		startedAt,
-		// Expeditions: data only; missing means endless survival (live-match.ts).
-		threat:
-			typeof match.threat === "number" && match.threat >= 1
-				? count(match.threat)
-				: null,
 		updatedAt,
 		wave: Math.max(1, count(match.wave)),
 		waveStartsAt:

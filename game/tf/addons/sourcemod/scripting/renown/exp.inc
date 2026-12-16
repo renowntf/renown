@@ -4,22 +4,21 @@
 #define _RENOWN_EXP_INCLUDED
 
 // Free-for-all Expeditions: a public server like any TF2 server, with robots
-// that never stop coming. Join and leave at any time. Players see Threat N
-// instead of a shared wave count, each merc's run is their own session, and
-// robots spawn anywhere on the map.
+// that never stop coming. Join and leave at any time. Each merc's run is
+// their own session, and robots spawn anywhere on the map.
 //
-//   exp_rules.inc     the pure rules (threat, robots at once, stars, ...)
-//   exp_threat.inc    threat and what it does to the robots
+//   exp_rules.inc     the pure rules (merc cap, stars, session ids)
+//   exp_endless.inc   TF2's endless waves and settings
 //   exp_session.inc   each merc's own run
 //   exp_spawns.inc    robots spawn anywhere (nav mesh, include/navfile.inc)
 //   exp_public.inc    browser name, tags, no password, join RED and spawn
-//   exp_hud.inc       the Threat line and the words players read
-//   exp_config.inc    threat for the API, the admin's tunables
+//   exp_hud.inc       the Gauntlet line and the words players read
+//   exp_config.inc    the admin's tunables
 //   exp_tanks.inc     no Tanks: they are removed as they appear
 
 #include <navfile>
 #include "renown/exp_rules.inc"
-#include "renown/exp_threat.inc"
+#include "renown/exp_endless.inc"
 #include "renown/exp_session.inc"
 #include "renown/exp_spawns.inc"
 #include "renown/exp_public.inc"
@@ -27,35 +26,33 @@
 #include "renown/exp_config.inc"
 #include "renown/exp_tanks.inc"
 
-// Map start, before the run starts: threat 1, no sessions, places found
-// again for the new map. Sessions were closed at the last map's end.
+// Map start, before the run starts: no sessions, places found again for
+// the new map. Sessions were closed at the last map's end.
 void RenownExpeditionMapStart()
 {
     ResetRenownExpeditionSpawns();
-    g_RenownThreat = 1;
     g_ExpHudNextAt = 0.0;
     g_ExpSlotsWarned = false;
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
         ClearRenownSession(client);
-        ResetRenownThreatClient(client);
         g_ExpJoinUserId[client] = 0;
     }
 }
 
 // The mode is set (SetMode, configs, a playlist answer). An Expedition
-// takes the server's team size and robots and makes it public; any other
+// takes the server's team size and makes it public; any other
 // mode gets TF2's and the operator's values back. True in an Expedition.
 bool ApplyRenownExpeditionMode()
 {
-    if (IsRenownThreatActive())
+    if (IsRenownExpeditionMode())
     {
         ApplyRenownExpeditionPublic();
         ApplyRenownExpeditionLimits();
         return true;
     }
     RestoreRenownExpeditionPublic();
-    RestoreRenownThreatCvars();
+    RestoreRenownExpeditionCvars();
     return false;
 }
 
@@ -82,18 +79,14 @@ void OnRenownExpeditionRunEnded()
     OnRenownPlaylistRunEnded();
 }
 
-// A new run on this map: threat starts at 1, and the mercs here begin new
-// sessions on the next rules tick.
+// A new run on this map: the mercs here begin new sessions on the next
+// rules tick.
 void OnRenownExpeditionRunStarted()
 {
     // An Expedition announces its one wave once per run (one_wave.inc).
     OnRenownOneWaveRunStarted();
     // A new mission: nothing is held (mission_end.inc).
     OnRenownMissionEndRunStarted();
-    if (IsRenownThreatActive())
-    {
-        ResetRenownThreat();
-    }
     // A new Gauntlet: a new squad, no perks, the Spare Parts back.
     OnRenownGauntletRunStarted();
 }

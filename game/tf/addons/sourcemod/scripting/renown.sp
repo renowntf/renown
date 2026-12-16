@@ -134,7 +134,7 @@
 #include "renown/notifications.inc"
 // The global chat with renown.tf and the other servers: !g and its poll.
 #include "renown/global_chat.inc"
-// Free-for-all Expeditions: threat, sessions, spawns anywhere, public server.
+// Free-for-all Expeditions: sessions, spawns anywhere, public server.
 #include "renown/exp.inc"
 // Gauntlet: the squad's roguelike run on the Expedition engine.
 #include "renown/gauntlet.inc"
@@ -449,11 +449,6 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
     }
     // Gauntlet perks: damage dealt and taken (gauntlet_combat.inc).
     if (ApplyRenownGauntletDamage(victim, attacker, damage))
-    {
-        result = Plugin_Changed;
-    }
-    // Expedition robots are tougher with threat (exp_threat.inc).
-    if (ApplyRenownThreatArmor(victim, damage))
     {
         result = Plugin_Changed;
     }

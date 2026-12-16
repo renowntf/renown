@@ -22,14 +22,12 @@ public void RenownTest_ExpeditionSessions()
 {
     RenownMode savedMode = g_Mode;
     bool savedRunActive = g_RunActive;
-    int savedThreat = g_RenownThreat;
     int savedWave = g_Wave;
     bool savedTesting = g_WaveCreditTesting;
     bool savedOpen = g_WaveCreditOpen;
     int savedCreditWave = g_WaveCreditWave;
     g_Mode = Mode_Expedition;
     g_RunActive = true;
-    g_RenownThreat = 4;
     // The server has played 200 waves; the merc has played none of them.
     g_Wave = 200;
     int merc = CreateRenownExpTestMerc("S1");
@@ -55,9 +53,6 @@ public void RenownTest_ExpeditionSessions()
     int ducks = merc > 0 ? g_Stats[merc][Stat_DucksEarned] - ducksBefore : 0;
     int cleared = merc > 0 ? g_Stats[merc][Stat_WavesCleared] - clearedBefore : 0;
     int mercWave = GetRenownMercWave(merc);
-    NoteRenownSessionsThreat(9);
-    NoteRenownSessionsThreat(3);
-    int peak = g_ExpSessionPeakThreat[merc];
     char prefix[PLATFORM_MAX_PATH];
     FormatEx(prefix, sizeof(prefix), "%s-s", g_CurrentMap);
     LowercaseRenownString(prefix);
@@ -80,7 +75,6 @@ public void RenownTest_ExpeditionSessions()
     JSONObject run = new JSONObject();
     AddRenownSessionRunSync(merc, run);
     int syncWave = run.GetInt("wave");
-    int syncPeak = run.GetInt("peakThreat");
     bool syncCompleted = run.GetBool("completed");
     bool syncNoCredit = !run.HasKey("wavesCompleted");
     delete run;
@@ -93,7 +87,6 @@ public void RenownTest_ExpeditionSessions()
     g_WaveCreditWave = savedCreditWave;
     g_Mode = savedMode;
     g_RunActive = savedRunActive;
-    g_RenownThreat = savedThreat;
     g_Wave = savedWave;
 
     AssertTrue("a stand-in merc joined", merc > 0);
@@ -105,7 +98,6 @@ public void RenownTest_ExpeditionSessions()
     AssertEq("five waves: one star", stars, 1);
     AssertEq("one star counted on the way, once", ducks, 1);
     AssertEq("best wave and contracts read the merc's own wave", mercWave, 5);
-    AssertEq("peak threat is the highest seen", peak, 9);
     AssertTrue("the session has its own run id on this map", runIdMine);
     AssertStrEq("wave stars of the session", waveStars, "0,0,0,0,1");
     AssertTrue("an Expedition wave filter is a merc filter", mercFilter);
@@ -114,7 +106,6 @@ public void RenownTest_ExpeditionSessions()
     AssertTrue("outside an Expedition the wave filter stays on the event", riftEventFilter);
 #if defined _ripext_included_
     AssertEq("sync: the session's waves", syncWave, 5);
-    AssertEq("sync: the session's peak threat", syncPeak, 9);
     AssertFalse("sync: a session is never a completed run", syncCompleted);
     AssertTrue("sync: no wavesCompleted, the session counts whole", syncNoCredit);
 #endif

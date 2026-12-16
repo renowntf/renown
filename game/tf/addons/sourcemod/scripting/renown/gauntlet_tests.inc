@@ -9,7 +9,7 @@
 // the perk catalog, 200 offer rolls, the run rules, the playlist ids and the
 // stats.
 //
-//   gauntlet rules                    stars, threat, boss waves, Spare
+//   gauntlet rules                    stars, boss waves, Spare
 //                                     Parts, XP, names and numerals
 //   gauntlet roll                     game-data's golden vector and the
 //                                     roll's own rules over many seeds
@@ -39,9 +39,6 @@ public void RenownTest_GauntletRules()
     AssertEq("25 waves, 5 stars", RenownGauntletStars(25), 5);
     AssertEq("90 waves, still 5 stars", RenownGauntletStars(90), 5);
 
-    AssertEq("threat at wave 1", RenownGauntletThreat(0), 1);
-    AssertEq("threat after 6 clears", RenownGauntletThreat(6), 7);
-    AssertEq("threat after 40 clears, no ceiling", RenownGauntletThreat(40), 41);
 
     AssertTrue("wave 5 is a boss wave", RenownGauntletIsBossWave(5, 5));
     AssertTrue("wave 10 is a boss wave", RenownGauntletIsBossWave(10, 5));

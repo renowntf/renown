@@ -127,7 +127,7 @@ describe("Join now: the best drop-in server for the whole group", () => {
 });
 
 describe("reports from a 30-merc Expedition", () => {
-	test("a heartbeat with 30 mercs and its threat is valid; an older one too", () => {
+	test("a heartbeat with 30 mercs is valid, an older one with its threat too", () => {
 		const fields = {
 			connectAddress: "203.0.113.20:27015",
 			label: "expeditions-01",
@@ -159,22 +159,32 @@ describe("reports from a 30-merc Expedition", () => {
 				players: 31,
 			}).success
 		).toBe(false);
-		expect(
-			serverHeartbeatSchema.safeParse({
-				...fields,
-				maxPlayers: 30,
-				players: 3,
-				threat: 0,
-			}).success
-		).toBe(false);
 	});
 
-	test("the live report takes threat", () => {
-		const shape = liveMatchReportSchema.shape;
-		expect(shape.threat.safeParse(12).success).toBe(true);
-		expect(shape.threat.safeParse(undefined).success).toBe(true);
-		expect(shape.robotsAtOnce.safeParse(24).success).toBe(true);
-		expect(shape.maxPlayers.safeParse(30).success).toBe(true);
+	test("the live report takes 30 mercs, and drops an older plugin's threat", () => {
+		const syncedAt = new Date(NOW).toISOString();
+		const report = liveMatchReportSchema.parse({
+			connectAddress: "203.0.113.20:27015",
+			ducksEarned: 0,
+			label: "expeditions-01",
+			map: "mvm_bigrock",
+			maxPlayers: 30,
+			missionId: "mvm_bigrock",
+			mode: "expedition",
+			phase: "wave",
+			players: [],
+			robotsAtOnce: 24,
+			runId: "mvm_bigrock-s1764547200",
+			serverId: "expeditions-01",
+			startedAt: syncedAt,
+			syncedAt,
+			threat: 12,
+			wave: 3,
+			waveStars: [],
+		});
+		expect(report.maxPlayers).toBe(30);
+		expect(report).not.toHaveProperty("robotsAtOnce");
+		expect(report).not.toHaveProperty("threat");
 	});
 });
 

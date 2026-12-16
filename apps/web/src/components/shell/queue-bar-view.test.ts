@@ -210,10 +210,15 @@ describe("queueBarView", () => {
 		expect(view?.tone).toBe("live");
 	});
 
-	test("an Expedition shows its wave, never a threat, with no server name", () => {
+	test("a Gauntlet shows its wave, with no server name", () => {
 		const view = queueBarView(
 			input({
-				live: live({ mode: "expedition", threat: 4, wave: 5, waves: null }),
+				live: live({
+					mode: "expedition",
+					playlistId: "gauntlet",
+					wave: 5,
+					waves: null,
+				}),
 			})
 		);
 		expect(view?.detail).toBe("Bloodfall, wave 5");
@@ -221,7 +226,13 @@ describe("queueBarView", () => {
 
 	test("endless survival says so, with no wave", () => {
 		const view = queueBarView(
-			input({ live: live({ mode: "expedition", threat: null, waves: null }) })
+			input({
+				live: live({
+					mode: "expedition",
+					playlistId: "expeditions",
+					waves: null,
+				}),
+			})
 		);
 		expect(view?.detail).toBe("Bloodfall, endless survival");
 	});

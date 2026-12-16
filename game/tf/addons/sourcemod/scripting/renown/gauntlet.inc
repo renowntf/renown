@@ -4,7 +4,7 @@
 #define _RENOWN_GAUNTLET_INCLUDED
 
 // Gauntlet: the roguelike playlist. One run, three Spare Parts, perks picked
-// after every wave. It plays on the Expedition engine (endless waves, threat,
+// after every wave. It plays on the Expedition engine (endless waves,
 // robots anywhere, charged and Chaos robots, the pressure marker, regen out
 // of combat) as playlist mode "expedition" with objective "gauntlet", and
 // differs from an Expedition in this:
@@ -14,7 +14,8 @@
 //     most six); the mercs ready wave 1 with F4, there is no auto ready. A
 //     merc who leaves forfeits their run, with their XP so far paid.
 //   - No extraction Teleporter, no haul, no Courier escort.
-//   - Threat rises by one with every cleared wave and never falls.
+//   - Charged robots come more often with every cleared wave, and TF2's own
+//     endless upgrades make each wave's robots stronger.
 //   - No respawns during a wave: only a grave revive brings a merc back. The
 //     hold is released when the wave is cleared, so everyone starts the next
 //     one (the No Respawns hold, playlist_no_respawn.inc).
@@ -28,7 +29,7 @@
 //     perks for this run only, in the MOTD window or a menu, while the next
 //     wave waits (gauntlet_picks.inc).
 //
-//   gauntlet_rules.inc     the pure rules (stars, threat, boss waves, XP)
+//   gauntlet_rules.inc     the pure rules (stars, boss waves, XP)
 //   gauntlet_catalog.inc   the perks, mirrored from game-data
 //   gauntlet_roll.inc      the seeded offer roll, mirrored from game-data
 //   gauntlet_squad.inc     who is in the run, late joiners, leavers
@@ -171,7 +172,7 @@ void OnRenownGauntletWaveStarted()
     CloseRenownGauntletPicks(true);
     g_GauntletWaveLive = true;
     ResetRenownGauntletWavePerks();
-    RenownTrace("gauntlet_wave_start", "wave=%d parts=%d threat=%d boss=%d squad=%d", GetRenownGauntletWave(), g_GauntletSpareParts, GetRenownThreat(), IsRenownGauntletBossWave(GetRenownGauntletWave()), CountRenownGauntletSquad());
+    RenownTrace("gauntlet_wave_start", "wave=%d parts=%d boss=%d squad=%d", GetRenownGauntletWave(), g_GauntletSpareParts, IsRenownGauntletBossWave(GetRenownGauntletWave()), CountRenownGauntletSquad());
 }
 
 // From EventMvmWaveComplete, after the wave credit was settled: the squad is

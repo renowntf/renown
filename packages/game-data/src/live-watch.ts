@@ -59,8 +59,6 @@ export interface WatchListMatch {
 	serverId: string;
 	serverLabel: string;
 	startedAt: string;
-	/** Expeditions: shown instead of the wave. */
-	threat: number | null;
 	/** When the server last reported (ISO). */
 	updatedAt?: string | null;
 	wave: number;
@@ -136,7 +134,6 @@ function parseListMatch(value: unknown): WatchListMatch | null {
 		serverId,
 		serverLabel: text(value.serverLabel) ?? serverId,
 		startedAt,
-		threat: int(value.threat),
 		updatedAt: text(value.updatedAt),
 		wave: Math.max(1, int(value.wave) ?? 1),
 		waves: int(value.waves) || null,

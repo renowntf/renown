@@ -183,7 +183,6 @@ void SyncRenownServerHeartbeat()
     // In a run or not, its wave and the seats the queue may fill (shorthanded.inc).
     AddRenownRunFields(payload);
     AddRenownServerPlace(payload);
-    AddRenownThreatFields(payload);
     // The plugin and AOT builds, for the staff list of server builds (version.inc).
     AddRenownBuildFields(payload);
     g_HeartbeatSequence++;

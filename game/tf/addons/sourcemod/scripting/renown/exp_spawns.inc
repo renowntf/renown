@@ -18,7 +18,7 @@
 //   - out of sight: no merc's eyes see its head or its middle
 //   - spread out: away from the last places robots came
 //   - groups of 2 to 5 robots arrive together around one place
-//   - giants, stock or made by threat, need room for their size
+//   - giants need room for their size
 // When nothing passes, a second look takes places at half that distance
 // (still out of sight), so crowded maps still spread their robots. Only when
 // that finds nothing too does the robot stay where the map spawned it.
@@ -321,8 +321,7 @@ void RememberRenownSpawnPlace(const float place[3])
     }
 }
 
-// The robot's spawn, a moment after TF2 placed it and after the threat giant
-// roll, which sets its size: moved to a random place.
+// The robot's spawn, a moment after TF2 placed it: moved to a random place.
 void PlaceRenownExpeditionRobot(int bot)
 {
     bool giant = IsRenownGiantRobot(bot);

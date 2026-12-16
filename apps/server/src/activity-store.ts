@@ -37,11 +37,9 @@ function serverOfHeartbeat(
 		mission: heartbeat.missionId || "Operation in progress",
 		mode: heartbeat.mode,
 		players: heartbeat.players,
-		// For the Expeditions card: the player's ping and the threat.
+		// For the Expeditions card: the player's ping.
 		location: heartbeat.location ?? null,
 		pingUrl: heartbeat.pingUrl ?? null,
-		robotsAtOnce: heartbeat.robotsAtOnce ?? null,
-		threat: heartbeat.threat ?? null,
 		// What it runs now, as the pool moved it (server-pool.ts).
 		serverType: liveServerType(heartbeat),
 		status: heartbeat.status,

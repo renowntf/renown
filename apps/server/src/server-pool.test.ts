@@ -78,8 +78,8 @@ describe("server types", () => {
 			expect(type.slots).toBeLessThanOrEqual(SERVER_SLOTS);
 		}
 		expect(serverTypeById("missions").slots).toBe(34);
-		// 32 mercs, 24 robots and 2 spare (#62).
-		expect(serverTypeById("expeditions").slots).toBe(58);
+		// 32 mercs, 22 robots and 2 spare (#62).
+		expect(serverTypeById("expeditions").slots).toBe(56);
 		expect(serverTypeById("expeditions").seats).toBe(32);
 		expect(serverTypeById("invasion").slots).toBe(46);
 		expect(serverTypeById("aot").label).toBe("Attack on Teufort");

@@ -313,7 +313,6 @@ RenownMode g_Mode = Mode_Rift;
 int g_Wave;
 int g_TotalWaves;
 bool g_RunActive;
-bool g_CustomThreatLoop;
 // Whether aot.smx runs this map as AOT, and its mission (aot_bridge.inc).
 bool g_RenownAotRuntime;
 char g_RenownAotPopfile[RENOWN_MAX_RUN_MISSION];

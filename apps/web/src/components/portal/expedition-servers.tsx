@@ -54,7 +54,7 @@ function ServerLine({
 				<b>
 					<MapLink fallback={map} mapId={server.mapId} />
 				</b>
-				<span className="xs-threat">Endless survival</span>
+				<span className="xs-endless">Endless survival</span>
 			</div>
 			<div className="xs-facts">
 				<span>

@@ -18,9 +18,10 @@ import { startingXp } from "./test-helpers/sync-payload";
 const { Database } = await import("./services/database");
 const { readActivityServers } = await import("./store");
 
-// Free-for-all Expeditions through the API: a 30-merc server reports its
-// threat, the server list shows it, Join now seats a merc at once, and a
-// merc's session reports its peak threat. Example servers and mercs only.
+// Free-for-all Expeditions through the API: a 30-merc server reports, the
+// server list shows it, Join now seats a merc at once, and a merc's session is
+// kept. What an older plugin says of threat and robots at once is taken and
+// dropped (#147). Example servers and mercs only.
 
 beforeEach(() => resetPartyTest());
 afterAll(() => restorePartyTest());
@@ -51,45 +52,37 @@ function heartbeat(fields: Record<string, unknown> = {}) {
 		mode: "expedition",
 		players: 12,
 		playlistId: "expeditions",
-		robotsAtOnce: 20,
 		sequence: Date.now() + sequence,
 		serverId: SERVER,
 		status: "live",
 		syncedAt: new Date().toISOString(),
-		threat: 7,
 		...fields,
 	});
 }
 
 describe("a 30-merc Expedition server", () => {
-	test("its heartbeat is kept with threat and robots at once", async () => {
+	function stored() {
+		return database
+			.documents("renown_server_heartbeats")
+			.find((row) => row.serverId === SERVER);
+	}
+
+	test("its heartbeat is kept", async () => {
 		expect((await heartbeat()).status).toBe(202);
-		const stored = database
-			.documents("renown_server_heartbeats")
-			.find((row) => row.serverId === SERVER);
-		expect(stored).toMatchObject({
-			maxPlayers: 30,
-			players: 12,
-			robotsAtOnce: 20,
-			threat: 7,
-		});
+		expect(stored()).toMatchObject({ maxPlayers: 30, players: 12 });
 	});
 
-	test("an older plugin's heartbeat without threat still counts", async () => {
-		// JSON leaves undefined fields out: the report an older plugin sends.
-		const response = await heartbeat({
-			robotsAtOnce: undefined,
-			threat: undefined,
-		});
+	test("an older plugin's threat and robots at once are dropped, not refused", async () => {
+		const response = await heartbeat({ robotsAtOnce: 20, threat: 7 });
 		expect(response.status).toBe(202);
-		const stored = database
-			.documents("renown_server_heartbeats")
-			.find((row) => row.serverId === SERVER);
-		expect(stored?.threat).toBeNull();
+		const row = stored();
+		expect(row).toMatchObject({ players: 12 });
+		expect(row).not.toHaveProperty("robotsAtOnce");
+		expect(row).not.toHaveProperty("threat");
 	});
 
-	test("the server list shows its threat and where it runs", async () => {
-		await heartbeat({ threat: 9 });
+	test("the server list shows where it runs", async () => {
+		await heartbeat();
 		const servers = await Effect.runPromise(
 			readActivityServers.pipe(
 				Effect.provideService(
@@ -108,7 +101,6 @@ describe("a 30-merc Expedition server", () => {
 			location: "nbg1",
 			maxPlayers: 30,
 			playlistId: "expeditions",
-			threat: 9,
 		});
 	});
 });
@@ -136,7 +128,7 @@ describe("Join now on Expeditions", () => {
 });
 
 describe("a merc's session", () => {
-	test("its sync keeps the peak threat on the session row", async () => {
+	test("its sync keeps the session row, without an older plugin's peak threat", async () => {
 		const [merc] = mercs;
 		const response = await asGameServer("/api/renown/server-sync", {
 			contracts: [],
@@ -166,9 +158,9 @@ describe("a merc's session", () => {
 			.documents("renown_run_sessions")
 			.find((entry) => entry.steamId === merc?.steamId);
 		expect(row).toMatchObject({
-			peakThreat: 11,
 			runId: "mvm_bigrock-s1764547200",
 			wave: 6,
 		});
+		expect(row).not.toHaveProperty("peakThreat");
 	});
 });

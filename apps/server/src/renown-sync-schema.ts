@@ -159,9 +159,8 @@ export const renownSyncPayloadSchema = z
 				// The most mercs on RED at once in the run (Big Squad: 7 to
 				// 10). Optional: an older plugin sends none.
 				squadSize: z.number().int().min(1).max(10).optional(),
-				// A free-for-all Expedition session's highest threat. Optional:
-				// other runs and an older plugin send none.
-				peakThreat: z.number().int().min(1).max(100_000).optional(),
+				// An older plugin still sends it. Taken, never kept (#147).
+				peakThreat: z.number().optional(),
 				stars: z.number().int().min(0).max(5),
 				wave: z.number().int().nonnegative().max(10_000),
 				// The class each of `wavesCompleted` was cleared as, in the same

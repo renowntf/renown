@@ -22,10 +22,19 @@ import {
  * - seasons.passLevels: the pass is as long as the season config's
  *   passLevels (`passLevelsOf`), set on the Season card.
  * - party.expeditionsThreatBase, party.expeditionsThreatPerMerc: Expeditions
- *   have no threat ceiling any more (#118).
+ *   have no threat any more (#118, #147).
+ * - party.expeditionsRobotBase, party.expeditionsRobotCap,
+ *   party.expeditionsRobotsPerMerc: TF2 says how many robots fight at once
+ *   (#147).
  */
 const RETIRED_TUNABLES: Readonly<Record<string, readonly string[]>> = {
-	party: ["expeditionsThreatBase", "expeditionsThreatPerMerc"],
+	party: [
+		"expeditionsRobotBase",
+		"expeditionsRobotCap",
+		"expeditionsRobotsPerMerc",
+		"expeditionsThreatBase",
+		"expeditionsThreatPerMerc",
+	],
 	seasons: ["passLevels"],
 };
 

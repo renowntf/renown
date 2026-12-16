@@ -97,7 +97,6 @@ void RenownMapStart()
     g_RenownAotRuntime = false;
     g_RenownAotPopfile[0] = '\0';
     g_RunActive = false;
-    g_CustomThreatLoop = false;
     g_NextPressureAt = GetGameTime() + 5.0;
     // Game time starts again with every map: a time kept from the last map
     // would stop these checks for as long as that map ran.

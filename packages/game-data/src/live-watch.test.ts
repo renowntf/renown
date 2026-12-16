@@ -26,7 +26,6 @@ describe("watch list", () => {
 					serverId: "ex-01",
 					serverLabel: "Example 01",
 					startedAt: "2026-12-12T10:00:00.000Z",
-					threat: 4,
 					updatedAt: "2026-12-12T10:05:00.000Z",
 					wave: 0,
 					waves: 7,
@@ -63,7 +62,6 @@ describe("watch list", () => {
 				serverId: "ex-01",
 				serverLabel: "Example 01",
 				startedAt: "2026-12-12T10:00:00.000Z",
-				threat: 4,
 				updatedAt: "2026-12-12T10:05:00.000Z",
 				// A match counts its wave from 1.
 				wave: 1,

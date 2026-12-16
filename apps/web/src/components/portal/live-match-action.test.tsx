@@ -25,7 +25,6 @@ function match(fields: Partial<LiveMatch>): LiveMatch {
 		phase: "wave",
 		players: [{ displayName: "Ana" }, { displayName: "Bo" }],
 		serverLabel: "Renown Missions",
-		threat: null,
 		updatedAt: "2026-12-12T13:00:00.000Z",
 		wave: 3,
 		waves: 6,
@@ -48,12 +47,18 @@ describe("your match line", () => {
 		expect(liveMatchLine(match({ waves: null }), NOW)).toBe("Wave 3");
 	});
 
-	test("an Expedition shows its wave, never a threat, and an old report says so", () => {
+	test("a Gauntlet shows its wave, an Expedition says it is endless, and an old report says so", () => {
 		expect(
-			liveMatchLine(match({ mode: "expedition", threat: 4, waves: null }), NOW)
+			liveMatchLine(
+				match({ mode: "expedition", playlistId: "gauntlet", waves: null }),
+				NOW
+			)
 		).toBe("Wave 3");
 		expect(
-			liveMatchLine(match({ mode: "expedition", threat: null }), NOW)
+			liveMatchLine(
+				match({ mode: "expedition", playlistId: "expeditions" }),
+				NOW
+			)
 		).toBe("Endless survival");
 		expect(liveMatchLine(match({}), NOW + 60_000)).toBe("Signal lost");
 	});

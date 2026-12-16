@@ -118,9 +118,8 @@ stock int CountRenownRosterRobots()
 // ---- The batches -----------------------------------------------------------
 // TF2's endless mode plays them in a loop, harder every time round. Each is
 // a quiet checkpoint of the one wave (one_wave.inc). Many normal robots and
-// a few giants as bosses (#88). The robots' MaxActive is above any server's
-// robots at once, so tf_mvm_max_invaders, which follows the mercs there
-// (exp_threat.inc), sets how many fight at once.
+// a few giants as bosses (#88). The robots' MaxActive is above TF2's own
+// limit, so tf_mvm_max_invaders (22) sets how many fight at the same time.
 
 #define RENOWN_ROSTER_ROBOT_ACTIVE 32
 int g_RenownRosterRobotCount[RENOWN_ROSTER_BATCHES] = { 40, 45, 50, 55, 60, 65, 70, 75 };

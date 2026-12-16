@@ -128,9 +128,8 @@ void RestoreRenownExpeditionPublic()
     g_ExpPublicSaved = false;
 }
 
-// RED holds every merc the server takes. Mercs, the most robots and two
-// spare slots must fit the player slots; when they do not, the merc cap gives
-// way down to what leaves the robot base, then robots give way.
+// RED holds every merc the server takes. Mercs, TF2's robots and two spare
+// slots must fit the player slots; when they do not, the merc cap gives way.
 void ApplyRenownExpeditionLimits()
 {
     int wanted = g_CvarExpMaxMercs.IntValue;
@@ -138,7 +137,7 @@ void ApplyRenownExpeditionLimits()
     wanted = LimitRenownGauntletSquad(wanted);
     // A playlist window without Big Squad: a stock team of 6 (playlist_modifiers.inc).
     wanted = LimitRenownPlaylistSquad(wanted);
-    int mercs = RenownExpeditionMercCap(wanted, g_CvarExpRobotBase.IntValue, MaxClients);
+    int mercs = RenownExpeditionMercCap(wanted, GetRenownTf2RobotLimit(), MaxClients);
     if (g_CvarMvmDefenders != null)
     {
         SetConVarInt(g_CvarMvmDefenders, mercs);
@@ -147,13 +146,12 @@ void ApplyRenownExpeditionLimits()
     {
         SetConVarInt(g_CvarMvmMaxConnectedPlayers, mercs);
     }
-    int needed = wanted + g_CvarExpRobotCap.IntValue + 2;
+    int needed = wanted + GetRenownTf2RobotLimit() + 2;
     if (needed > MaxClients && !g_ExpSlotsWarned)
     {
         g_ExpSlotsWarned = true;
-        LogError("Renown Expedition: %d mercs + %d robots + 2 spare need %d player slots, the server has %d. It takes %d mercs and keeps %d slots for robots. Launch with -unrestricted_maxplayers +maxplayers %d.", wanted, g_CvarExpRobotCap.IntValue, needed, MaxClients, mercs, MaxClients - mercs - 2, needed);
+        LogError("Renown Expedition: %d mercs + %d robots + 2 spare need %d player slots, the server has %d. It takes %d mercs. Launch with -unrestricted_maxplayers +maxplayers %d.", wanted, GetRenownTf2RobotLimit(), needed, MaxClients, mercs, needed);
     }
-    ApplyRenownRobotsAtOnce();
 }
 
 // Every rules tick with drop-in on: a new connection goes onto RED, and a

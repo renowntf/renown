@@ -97,8 +97,8 @@ bool IsRenownGiantRobot(int bot)
 }
 
 // Most robots are stock. At wave 1 about 1 robot in 9 is charged, each wave
-// adds a little, up to about 1 in 3.6 from wave 20. An Expedition rolls by
-// threat instead of the wave (exp_threat.inc). Of the charged ones 85%
+// adds a little, up to about 1 in 3.6 from wave 20. A Gauntlet rolls
+// by its own wave, every other Expedition as wave 1 (exp_endless.inc). Of the charged ones 85%
 // are Overcharged, 12% Megacharged and 3% Chaos.
 // An Overcharge Storm (surges.inc) makes them 3x as common and stronger.
 RenownTier GetRandomTier()

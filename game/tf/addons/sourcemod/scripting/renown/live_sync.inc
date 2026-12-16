@@ -118,7 +118,6 @@ void SyncRenownLiveMatch()
     payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
     payload.SetInt("wave", wave);
     payload.SetInt("ducksEarned", g_RunDucks);
-    AddRenownThreatFields(payload);
     char playlistId[32];
     if (GetConfiguredRenownPlaylistId(playlistId, sizeof(playlistId)))
     {

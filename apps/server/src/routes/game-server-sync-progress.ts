@@ -105,7 +105,6 @@ function runSessionFields(
 		// squad's result stands.
 		completed: mercCompletedRun(run),
 		squadCompleted: run.completed,
-		...(run.peakThreat === undefined ? {} : { peakThreat: run.peakThreat }),
 		...(run.wavesCompleted === undefined
 			? {}
 			: { wavesCompleted: run.wavesCompleted }),

@@ -125,8 +125,6 @@ export interface LiveMatch {
 	serverId: string;
 	serverLabel: string;
 	startedAt: string;
-	/** Expeditions: data only, never shown. Missing means endless survival. */
-	threat?: number | null;
 	/** When the game server last reported. The page calls it lost after 30 s. */
 	updatedAt: string;
 	/** The wave being played, counted from 1. */
@@ -142,16 +140,19 @@ export interface LiveMatch {
 	xpEarned: number;
 }
 
-/** Endless survival: a plain Expedition, which reports no threat (an
- * Expedition with a Raid, Escort or Gauntlet reports its threat). It has no
- * waves or threat to show, only that it never ends. */
+/** Endless survival: the Expeditions playlist, or an Expedition on no
+ * playlist. Raid, Escort and Gauntlet are Expeditions with waves to show.
+ * It has none, only that it never ends. */
 export const ENDLESS_SURVIVAL_LABEL = "Endless survival";
 
 export function isEndlessSurvival(match: {
 	mode: LiveMatch["mode"];
-	threat?: number | null;
+	playlistId?: PlaylistId | null;
 }): boolean {
-	return match.mode === "expedition" && typeof match.threat !== "number";
+	return (
+		match.mode === "expedition" &&
+		(match.playlistId ?? "expeditions") === "expeditions"
+	);
 }
 
 /** A report is counted on for this long while a wave runs; after that the

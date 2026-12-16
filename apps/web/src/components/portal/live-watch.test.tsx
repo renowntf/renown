@@ -236,7 +236,6 @@ describe("the list", () => {
 			serverId: "missions-chicago",
 			serverLabel: "Chicago",
 			startedAt: "2026-12-12T14:00:00.000Z",
-			threat: null,
 			wave: 3,
 			waves: 7,
 			...over,
@@ -246,10 +245,14 @@ describe("the list", () => {
 	test("says how far each match is", () => {
 		expect(watchProgress(listed({}))).toBe("Wave 3 of 7");
 		expect(watchProgress(listed({ waves: 0 }))).toBe("Wave 3");
-		expect(watchProgress(listed({ mode: "expedition", threat: 12 }))).toBe(
-			"Wave 3 of 7"
-		);
-		expect(watchProgress(listed({ mode: "expedition", threat: null }))).toBe(
+		expect(
+			watchProgress(listed({ mode: "expedition", playlistId: "raid" }))
+		).toBe("Wave 3 of 7");
+		expect(
+			watchProgress(listed({ mode: "expedition", playlistId: "expeditions" }))
+		).toBe("Endless survival");
+		// No playlist: a plain Expedition.
+		expect(watchProgress(listed({ mode: "expedition" }))).toBe(
 			"Endless survival"
 		);
 		expect(watchProgress(listed({ phase: "won" }))).toBe("Mission clear");

@@ -42,7 +42,6 @@ void StartRenownRun()
     OnRenownDutyRunStarted();
     OnRenownLiveRunStarted();
     OnRenownExpeditionRunStarted();
-    g_CustomThreatLoop = g_Mode == Mode_Expedition && !IsRenownMvmRuntime();
 
     if (g_Mode == Mode_Expedition)
     {
@@ -58,7 +57,7 @@ void StartRenownRun()
         StopTeamObjectives();
     }
     RenownTrace("run_start", "mode=%s map=%s mission=%s", g_Mode == Mode_Expedition ? "expedition" : g_Mode == Mode_Aot ? "aot" : "rift", g_CurrentMap, g_CurrentMission);
-    StartNextThreatWave();
+    StartNextRenownWave();
     bool charged = RenownRareGradesActive();
     RenownChatAll("%s started, {cmd}!renown{reset} for the menu", GetModeDisplayName());
     char startAnnouncement[192];
@@ -66,41 +65,15 @@ void StartRenownRun()
     ShowRenownAnnouncement(startAnnouncement);
 }
 
-void StartNextThreatWave()
+// Counts the next wave. TF2's population director makes its robots: Renown
+// only decorates one when its player_spawn event arrives.
+void StartNextRenownWave()
 {
     g_Wave++;
     if (g_Wave > g_RunBestWave)
     {
         g_RunBestWave = g_Wave;
     }
-    StartThreatWave(g_Wave);
-}
-
-void StartThreatWave(int wave)
-{
-    if (wave < 1)
-    {
-        return;
-    }
-    g_Wave = wave;
-    g_RunBestWave = wave > g_RunBestWave ? wave : g_RunBestWave;
-    // The MvM population director owns bot creation. Renown only decorates an
-    // existing robot when its player_spawn event arrives; it never creates a
-    // fake replacement that could bypass the map's population and nav logic.
-}
-
-public Action Timer_SpawnThreat(Handle timer)
-{
-    return Plugin_Stop;
-}
-
-public Action Timer_NextThreatWave(Handle timer)
-{
-    if (g_CustomThreatLoop && g_RunActive)
-    {
-        StartNextThreatWave();
-    }
-    return Plugin_Stop;
 }
 
 void HandleExistingBotSpawn(int client)
@@ -120,8 +93,7 @@ void HandleExistingBotSpawn(int client)
     CreateTimer(0.2, Timer_ApplyThreatTier, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
-// A moment after TF2 placed the robot. In an Expedition it may roll a threat
-// giant. Renown moves a robot only in the Expedition runs renown_random_spawns
+// A moment after TF2 placed the robot. Renown moves a robot only in the Expedition runs renown_random_spawns
 // lists (Expeditions, Raid, Escort and Gauntlet by default), where robots
 // come from every side (exp_spawns.inc), and only there shows the teleport-in
 // effect. In a Mission and on an Attack on Teufort map the robot stays where
@@ -129,12 +101,11 @@ void HandleExistingBotSpawn(int client)
 public Action Timer_PlaceThreatSpawn(Handle timer, any userid)
 {
     int bot = GetClientOfUserId(userid);
-    if (!IsThreatClient(bot) || !g_RunActive || !IsRenownThreatActive())
+    if (!IsThreatClient(bot) || !g_RunActive || !IsRenownExpeditionMode())
     {
         return Plugin_Stop;
     }
 
-    RollRenownThreatGiant(bot);
     if (!IsRenownRandomSpawnRun())
     {
         return Plugin_Stop;

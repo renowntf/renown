@@ -90,10 +90,8 @@ export const activityResponseSchema = z
 					pingUrl: z.string().nullable().optional(),
 					players: z.number(),
 					playlistId: z.string().optional(),
-					robotsAtOnce: z.number().nullable().optional(),
 					serverType: z.string().optional(),
 					status: z.enum(["live", "starting", "quiet"]),
-					threat: z.number().nullable().optional(),
 				})
 				.strict()
 		),

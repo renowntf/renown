@@ -240,27 +240,6 @@ export const PARTY_SECTION: TunableSection = {
 			1,
 			100
 		),
-		int(
-			"expeditionsRobotCap",
-			"Expeditions: most robots at once",
-			EXPEDITION_LIMITS.robotCap,
-			1,
-			64
-		),
-		int(
-			"expeditionsRobotBase",
-			"Expeditions: robots at once with no mercs (base + per merc x mercs)",
-			EXPEDITION_LIMITS.robotBase,
-			1,
-			64
-		),
-		int(
-			"expeditionsRobotsPerMerc",
-			"Expeditions: more robots at once for each merc present",
-			EXPEDITION_LIMITS.robotsPerMerc,
-			0,
-			16
-		),
 		int("blitzMaxPlayers", "Blitz: most mercs", PLAYLIST_SIZES.blitzMax, 1, 10),
 		int(
 			"eliteMaxPlayers",

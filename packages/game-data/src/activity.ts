@@ -25,16 +25,12 @@ export interface ActivityServer {
 	players: number;
 	/** The playlist the server runs; absent on servers older than playlists. */
 	playlistId?: PlaylistId;
-	/** Expeditions: robots at once right now. Missing elsewhere. */
-	robotsAtOnce?: number | null;
 	/**
 	 * What the server runs now, as the pool moved it: a playlist, or "aot"
 	 * for Attack on Teufort (server-types.ts). Missing from an older API.
 	 */
 	serverType?: ServerTypeId;
 	status: "live" | "starting" | "quiet";
-	/** Expeditions: the server's threat (expeditions.ts). Missing elsewhere. */
-	threat?: number | null;
 }
 
 /** The status of a server in a run: the only one Right now counts. */

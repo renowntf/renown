@@ -31,8 +31,8 @@
 #define RENOWN_TRACE_STREAMS 2
 
 #if defined _ripext_included_
-// The moments worth keeping. The others (each robot spawn, each credit pack,
-// threat steps) would bury them.
+// The moments worth keeping. The others (each robot spawn, each credit pack)
+// would bury them.
 char g_RenownTraceKinds[][] = {
     "run_start", "run_end", "wave_start", "wave_clear", "wave_fail", "wave_lost", "wave_par",
     "mission_reset", "mission_reset_fail_event", "mission_wave_retry", "expedition_wave_retry",

@@ -21,9 +21,9 @@ public Action Timer_ExpeditionRules(Handle timer)
     {
         return Plugin_Continue;
     }
-    // The waves never run out, even after sv_cheats went off (exp_threat.inc).
+    // The waves never run out, even after sv_cheats went off (exp_endless.inc).
     KeepRenownEndlessWaves();
-    // Free-for-all: joins, sessions, threat and the Threat line (exp.inc).
+    // Free-for-all: joins, sessions and the Gauntlet line (exp.inc).
     TickRenownExpedition();
     // Gauntlet: the squad and its perk picks (gauntlet.inc).
     TickRenownGauntlet();
