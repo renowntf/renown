@@ -193,6 +193,7 @@ void EventMvmWaveComplete()
     // A wave with every star is a top wave for its mercs (mvm_stats.inc).
     CountRenownMvmWaveCleared(completedWaveStars);
     RenownTrace("wave_clear", "wave=%d stars=%d", completedWave, completedWaveStars);
+    ReportRenownContractCost(completedWave);
     // The Gauntlet is one wave deeper and picks perks (gauntlet.inc).
     OnRenownGauntletWaveCleared();
     OnRenownExpeditionWaveCleared();

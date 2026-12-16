@@ -78,6 +78,7 @@ void ResetClientState(int client)
         g_ContractCompleted[client][contract] = false;
         g_ContractShareBase[client][contract] = 0;
     }
+    ForgetRenownContractSaves(client);
     ResetRenownMasteryState(client);
     g_StateLoaded[client] = false;
     g_BotTier[client] = -1;
@@ -159,27 +160,8 @@ void LoadPlayerState(int client)
         delete result;
     }
     LoadRenownMvmStats(client, escapedSteamId);
-    FormatEx(query, sizeof(query), "SELECT contract_id, period_key, progress, completed FROM contract_progress WHERE steam_id = '%s';", escapedSteamId);
-    result = SQL_Query(g_Database, query);
-    if (result != null)
-    {
-        while (SQL_FetchRow(result))
-        {
-            char id[RENOWN_CONTRACT_ID_LENGTH];
-            SQL_FetchString(result, 0, id, sizeof(id));
-            int contract = FindContractIndex(id);
-            // Before the API names the season, season progress loads as
-            // stored; the season check runs once the season is known.
-            if (contract != -1 && (SQL_FetchInt(result, 1) == GetContractPeriod(contract) || IsSeasonPeriodPending(contract)))
-            {
-                g_ContractPeriod[client][contract] = SQL_FetchInt(result, 1);
-                g_ContractProgress[client][contract] = SQL_FetchInt(result, 2);
-                g_ContractShareBase[client][contract] = g_ContractProgress[client][contract];
-                g_ContractCompleted[client][contract] = SQL_FetchInt(result, 3) == 1;
-            }
-        }
-        delete result;
-    }
+    // Contract rows (contracts_saved.inc).
+    LoadRenownContractRows(client, escapedSteamId);
     g_WeeklyBoostPeriod[client] = GetCookieInt(client, g_CookieWeeklyBoostPeriod);
     g_WeeklyBoostConsumed[client] = GetCookieInt(client, g_CookieWeeklyBoostConsumed);
     EnsureWeeklyBoostPeriod(client);
@@ -286,21 +268,20 @@ void SavePlayerState(int client)
     SQL_EscapeString(g_Database, steamId, escapedSteamId, sizeof(escapedSteamId));
     // One transaction for every row: a commit per contract row took 70 to
     // 100 ms per save on a test PC, and contracts save inside game events.
+    StartRenownContractCost();
     SQL_FastQuery(g_Database, "BEGIN;");
     FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO player_stats (steam_id, kills, deaths, assists, damage, healing, buildings_built, buildings_destroyed, robots_killed, giants_killed, tanks_destroyed, sentry_busters_destroyed, credits_collected, waves_cleared, revives, boss_damage, bomb_resets, headshots, backstabs, captures, damage_taken, time_played_seconds, best_wave, missions_completed, ducks_earned, extractions, haul_banked, best_haul, halloween_bosses, bombs_deployed, defenders_destroyed, gauntlet_runs, gauntlet_best_depth, perks_picked) VALUES ('%s', %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d);", escapedSteamId, g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Assists], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_BuildingsBuilt], g_Stats[client][Stat_BuildingsDestroyed], g_Stats[client][Stat_RobotsKilled], g_Stats[client][Stat_GiantsKilled], g_Stats[client][Stat_TanksDestroyed], g_Stats[client][Stat_SentryBustersDestroyed], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared], g_Stats[client][Stat_Revives], g_Stats[client][Stat_BossDamage], g_Stats[client][Stat_BombResets], g_Stats[client][Stat_Headshots], g_Stats[client][Stat_Backstabs], g_Stats[client][Stat_Captures], g_Stats[client][Stat_DamageTaken], g_Stats[client][Stat_TimePlayedSeconds], g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul], g_Stats[client][Stat_HalloweenBosses], g_Stats[client][Stat_BombsDeployed], g_Stats[client][Stat_DefendersDestroyed], g_Stats[client][Stat_GauntletRuns], g_Stats[client][Stat_GauntletBestDepth], g_Stats[client][Stat_PerksPicked]);
     SQL_FastQuery(g_Database, query);
     SaveRenownMvmStats(client, escapedSteamId);
-    for (int contract = 0; contract < g_ContractCount; contract++)
+    // Only the contracts whose count changed (contracts_saved.inc).
+    WriteRenownContractRows(client, escapedSteamId);
+    if (!SQL_FastQuery(g_Database, "COMMIT;"))
     {
-        EnsureContractPeriod(client, contract);
-        char escapedId[RENOWN_CONTRACT_ID_LENGTH * 2 + 1];
-        SQL_EscapeString(g_Database, g_ContractIds[contract], escapedId, sizeof(escapedId));
-        // The period the progress was counted in: the same as the current one,
-        // except for season progress kept as stored until the season is known.
-        FormatEx(query, sizeof(query), "INSERT OR REPLACE INTO contract_progress (steam_id, contract_id, period_key, progress, completed, updated_at) VALUES ('%s', '%s', %d, %d, %d, strftime('%%s','now'));", escapedSteamId, escapedId, g_ContractPeriod[client][contract], g_ContractProgress[client][contract], g_ContractCompleted[client][contract] ? 1 : 0);
-        SQL_FastQuery(g_Database, query);
+        // Nothing of this save may be in the store: write every row next time.
+        SQL_FastQuery(g_Database, "ROLLBACK;");
+        DoubtRenownContractSaves(client);
     }
-    SQL_FastQuery(g_Database, "COMMIT;");
+    StopRenownContractCost();
     SetCookieInt(client, g_CookieWeeklyBoostPeriod, g_WeeklyBoostPeriod[client]);
     SetCookieInt(client, g_CookieWeeklyBoostConsumed, g_WeeklyBoostConsumed[client]);
 }
