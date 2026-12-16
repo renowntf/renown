@@ -16,6 +16,7 @@ void InitializeRenownSpawnCache()
     g_RenownNavCacheReady = false;
     g_RenownEntControlNavReady = false;
     g_RenownSourcePawnNavReady = false;
+    g_RenownNavHidingSpots = -1;
     // The map's nav places are read again on first need (spawn_spots.inc).
     ResetRenownNavPlaces();
     LoadRenownSpawnLocations();
@@ -228,6 +229,40 @@ public Action Timer_RenownSpawnCache(Handle timer)
     return Plugin_Continue;
 }
 
+#if defined _navmesh_included
+// The navmesh plugin throws on a random hiding spot when the mesh has none,
+// as on zi_murky (#164). Looked up once per map.
+bool HasRenownNavHidingSpots()
+{
+    if (g_RenownNavHidingSpots != -1)
+    {
+        return g_RenownNavHidingSpots == 1;
+    }
+    g_RenownNavHidingSpots = 0;
+    ArrayStack areas = new ArrayStack();
+    ArrayStack spots = new ArrayStack();
+    int sizeX = NavMesh_GetGridSizeX();
+    int sizeY = NavMesh_GetGridSizeY();
+    for (int cell = 0; cell < sizeX * sizeY && g_RenownNavHidingSpots == 0; cell++)
+    {
+        NavMesh_GetAreasOnGrid(areas, cell % sizeX, cell / sizeX);
+        while (!areas.Empty)
+        {
+            CNavArea area = areas.Pop();
+            area.GetHidingSpots(spots);
+            if (!spots.Empty)
+            {
+                g_RenownNavHidingSpots = 1;
+                break;
+            }
+        }
+    }
+    delete areas;
+    delete spots;
+    return g_RenownNavHidingSpots == 1;
+}
+#endif
+
 bool GetRandomRenownRawNavPosition(float origin[3])
 {
 #if defined _entcontrol_included
@@ -237,7 +272,7 @@ bool GetRandomRenownRawNavPosition(float origin[3])
     }
 #endif
 #if defined _navmesh_included
-    if (g_RenownSourcePawnNavReady)
+    if (g_RenownSourcePawnNavReady && HasRenownNavHidingSpots())
     {
         HidingSpot spot = NavMesh_GetRandomHidingSpot();
         if (spot == INVALID_NAV_HIDING_SPOT)
@@ -259,6 +294,18 @@ bool GetRandomRenownRawNavPosition(float origin[3])
     }
 #endif
     return false;
+}
+
+// A random nav place (spawn_spots.inc), unchecked since the map start. False without one.
+bool GetRandomRenownNavPlace(float point[3])
+{
+    ArrayList places = GetRenownNavPlaces();
+    if (places == null || places.Length == 0)
+    {
+        return false;
+    }
+    GetRenownNavPlace(places, GetRandomInt(0, places.Length - 1), point);
+    return true;
 }
 
 void TryInitializeRenownSpawnProvider()

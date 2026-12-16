@@ -44,7 +44,7 @@ bool HandleRenownInvasionWaveEvent(const char[] name)
     {
         return false;
     }
-    if (StrEqual(name, "mvm_wave_complete", false) || StrEqual(name, "mvm_adv_wave_complete_no_gates", false))
+    if (StrEqual(name, "mvm_wave_complete", false))
     {
         LoseRenownInvasionWave();
         return true;

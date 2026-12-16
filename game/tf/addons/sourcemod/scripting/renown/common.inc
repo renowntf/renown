@@ -247,8 +247,9 @@ char g_CoreContractEvents[][] =
     "mvm_bomb_reset_by_player",
     "mvm_bomb_deploy_reset_by_player",
     "mvm_begin_wave",
+    // Not mvm_adv_wave_complete_no_gates: TF2 sends it right after this one
+    // when RED holds every control point, and the wave would clear twice (#164).
     "mvm_wave_complete",
-    "mvm_adv_wave_complete_no_gates",
     "mvm_mission_complete",
     "mvm_wave_failed",
     "mvm_creditbonus_wave",
@@ -341,6 +342,8 @@ bool g_DefenderBot[MAXPLAYERS + 1];
 bool g_RenownNavCacheReady;
 bool g_RenownEntControlNavReady;
 bool g_RenownSourcePawnNavReady;
+// Whether the nav mesh has hiding spots: -1 until the first look on this map.
+int g_RenownNavHidingSpots = -1;
 int g_RenownSpawnPersistedCount;
 bool g_RespawnAtGrave[MAXPLAYERS + 1];
 float g_GraveOrigins[MAXPLAYERS + 1][3];
