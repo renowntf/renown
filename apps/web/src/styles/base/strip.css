@@ -1,0 +1,71 @@
+/* ---------- The strip of file tabs ----------
+ * One wall holds several pages, each behind a file tab: the Contracts wall
+ * (views/contracts-tabs.css) and the areas of the admin portal
+ * (admin/frame.css). Each one sets its own size with --strip-size. */
+
+.rn-strip {
+	--strip-wall: #2b2726;
+	--strip-tab: #2a2523;
+	--strip-tab-hover: #332d2b;
+	--strip-cream: #ece3cb;
+	--strip-dim: #9c8f80;
+	display: flex;
+	gap: 6px;
+	min-width: 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.rn-strip::-webkit-scrollbar {
+	display: none;
+}
+
+.rn-strip__tab {
+	padding: 11px 18px 9px;
+	font-family: var(--rn-display);
+	font-size: var(--strip-size, 23px);
+	line-height: 1;
+	color: var(--strip-dim);
+	text-decoration: none;
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+	background: var(--strip-tab);
+	border: 0;
+	border-radius: 11px 11px 0 0;
+	transition:
+		color 90ms ease,
+		background-color 90ms ease;
+}
+
+.rn-strip__tab:hover {
+	color: var(--strip-cream);
+	background: var(--strip-tab-hover);
+}
+
+.rn-strip__tab:is([aria-selected="true"], [aria-current="page"]) {
+	color: var(--strip-cream);
+	background: var(--strip-wall);
+}
+
+.rn-strip__tab:focus-visible {
+	outline: 2px solid var(--strip-cream);
+	outline-offset: -4px;
+}
+
+@media (max-width: 560px) {
+	.rn-strip {
+		gap: 4px;
+	}
+
+	.rn-strip__tab {
+		padding: 10px 10px 8px;
+		font-size: var(--strip-size-phone, 17px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-strip__tab {
+		transition: none;
+	}
+}
