@@ -41,7 +41,9 @@ void CountRenownRobotSeen(int robot, int classIndex, bool giant, bool boss, cons
             AddRenownRobotCount(client, robot, false);
         }
     }
+    StartRenownContractCost();
     AdvanceRenownRobotContracts("renown_robot_seen", robot, classIndex, giant, boss, icon, credited);
+    StopRenownContractCost();
 }
 
 void OnRenownRobotDeath(Event event)
@@ -75,7 +77,9 @@ void OnRenownRobotDeath(Event event)
                 }
             }
         }
+        StartRenownContractCost();
         AdvanceRenownRobotContracts("renown_robot_destroyed", robot, g_RobotClientClass[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotClientIcon[victim], credited);
+        StopRenownContractCost();
     }
     // Sometimes it drops its head (heads.inc), while it is still known.
     OnRenownHeadRobotDeath(victim, robot, byDefenders);
@@ -147,7 +151,9 @@ void OnRenownTankDestroyed()
     }
     if (robot != -1)
     {
+        StartRenownContractCost();
         AdvanceRenownRobotContracts("renown_robot_destroyed", robot, RENOWN_ROBOT_CLASS_TANK, false, true, "tank", credited);
+        StopRenownContractCost();
     }
 }
 
