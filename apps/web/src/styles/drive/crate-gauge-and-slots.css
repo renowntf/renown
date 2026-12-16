@@ -56,8 +56,10 @@
 		grid-column: 1 / -1;
 	}
 
+	/* Clear of the steel bracket in the bottom left corner. */
 	.dr-crate__brand {
 		justify-items: start;
+		padding-left: 24px;
 	}
 
 	.dr-crate__lid h3 {
