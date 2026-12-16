@@ -230,6 +230,14 @@ public Action Timer_RenownSpellCasts(Handle timer)
         }
         g_RenownSpellCastMerc = GetClientUserId(joined);
         SDKHook(joined, SDKHook_WeaponSwitch, OnRenownSpellCastSwitch);
+        // A bot's slot can keep the spells of the bot before it: C starts
+        // with none, as the Wild Magic end expects.
+        SetClientCookie(joined, g_CookieEquippedSpell, "");
+        for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
+        {
+            SetCookieInt(joined, g_CookieSpellTokens[spell], 0);
+            SetCookieInt(joined, g_CookieSpellShopOwned[spell], 0);
+        }
         PlaceRenownSpellCast(joined, g_RenownSpellCastSpotC);
         SetRenownSpellCastStep(SpellCastStep_Books);
         return Plugin_Continue;
@@ -238,6 +246,8 @@ public Action Timer_RenownSpellCasts(Handle timer)
     ClearRenownSpellCastRobots(robot);
     if (c == 0 || b == 0 || robot == 0 || !IsPlayerAlive(c) || !IsPlayerAlive(b) || !IsPlayerAlive(robot))
     {
+        PrintToServer("%s spells live: at step %d, C %s, B %s, the robot %s", RENOWN_TEST_TAG, g_RenownSpellCastStep,
+            c > 0 && IsPlayerAlive(c) ? "alive" : "gone", b > 0 && IsPlayerAlive(b) ? "alive" : "gone", robot > 0 && IsPlayerAlive(robot) ? "alive" : "gone");
         NoteRenownSpellLive("everyone stayed alive for the casts", false);
         return EndRenownSpellCasts();
     }

@@ -212,8 +212,10 @@ void PrintRenownSpellCastBook(int c, const char[] label)
 public void OnRenownSpellCastHurt(Event event, const char[] name, bool dontBroadcast)
 {
     int victim = GetClientOfUserId(event.GetInt("userid"));
+    int robot = GetClientOfUserId(g_RenownSpellLiveRobot);
+    bool dead = victim > 0 && victim == robot && event.GetInt("health") <= 0;
     if (g_RenownSpellCastMerc == 0 || g_RenownSpellCastHurtLines >= 24 || victim < 1
-        || (victim != GetClientOfUserId(g_RenownSpellCastMerc) && victim != GetClientOfUserId(g_RenownSpellLiveB)))
+        || (victim != GetClientOfUserId(g_RenownSpellCastMerc) && victim != GetClientOfUserId(g_RenownSpellLiveB) && !dead))
     {
         return;
     }
@@ -230,7 +232,7 @@ public void OnRenownSpellCastHurt(Event event, const char[] name, bool dontBroad
     {
         strcopy(what, sizeof(what), "-");
     }
-    PrintToServer("%s spells live: %s lost %d health to %s (holding %s, weapon id %d, custom %d)", RENOWN_TEST_TAG, victim == GetClientOfUserId(g_RenownSpellLiveB) ? "B" : "C",
+    PrintToServer("%s spells live: %s lost %d health to %s (holding %s, weapon id %d, custom %d)", RENOWN_TEST_TAG, dead ? "the robot (its last)" : victim == GetClientOfUserId(g_RenownSpellLiveB) ? "B" : "C",
         event.GetInt("damageamount"), who, what, event.GetInt("weaponid"), event.GetInt("custom"));
 }
 
