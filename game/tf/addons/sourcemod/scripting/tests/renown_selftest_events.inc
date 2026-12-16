@@ -34,6 +34,7 @@ void WaveBegan(int waveIndex, int maxWaves, bool announced)
     FormatEx(readyCheck, sizeof(readyCheck), "%s ready-up", g_WaveCheck);
     if (!announced)
     {
+        ForgetLiveReady();
         Info("wave %d/%d began by itself %.0f s after the last clear (endless MvM, game wave %d)", g_WaveIndex + 1, g_MaxWaves, waited + 6.0, waveIndex + 1);
         // The robots that are here already.
         for (int client = 1; client <= MaxClients; client++)
@@ -64,6 +65,7 @@ void WaveBegan(int waveIndex, int maxWaves, bool announced)
         Result("PASS", readyCheck, "the wave started %.0f s after the game took the merc's ready (%.0f s after the test began readying)", readyAt > 0.0 ? waited - readyAt : 0.0, waited - 2.0);
         CheckLiveReady();
     }
+    ForgetLiveReady();
     if (g_EventWave != g_WaveIndex)
     {
         Result("WARN", g_WaveCheck, "the game started wave index %d instead of %d", g_EventWave, g_WaveIndex);
