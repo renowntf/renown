@@ -7,7 +7,7 @@
 // team_control_point with TF2's hologram on a control point base, under one
 // team_control_point_master, so the HUD shows the points as icons, A to E,
 // as on a control point map, and TF2 runs the capture itself:
-//   - Only the live point has a capture area (trigger_area_capture); the
+//   - Only the live point has a capture area (trigger_capture_area); the
 //     points after it wait for the one before (team_previouspoint).
 //   - The points start neutral; only RED captures. One merc alone needs
 //     renown_raid_capture_seconds, more go faster by TF2's capture rule.
@@ -74,7 +74,7 @@ bool CanRenownRaidUseRealPoints()
     {
         return false;
     }
-    return !HasRenownMapEntity("team_control_point") && !HasRenownMapEntity("team_control_point_master") && !HasRenownMapEntity("trigger_area_capture");
+    return !HasRenownMapEntity("team_control_point") && !HasRenownMapEntity("team_control_point_master") && !HasRenownMapEntity("trigger_capture_area");
 }
 
 // An entity of the class that is not one of the raid's own.
@@ -224,9 +224,11 @@ public Action OnRenownRaidPointCaptured(const char[] output, int caller, int act
 bool OpenRenownRaidArea()
 {
     RemoveRenownEntityReference(g_RaidArea);
-    int area = CreateEntityByName("trigger_area_capture");
+    // TF2's class name of the capture area (CTriggerAreaCapture).
+    int area = CreateEntityByName("trigger_capture_area");
     if (area == -1)
     {
+        LogError("Renown raid on %s: no trigger_capture_area could be made", g_CurrentMap);
         return false;
     }
     char name[32], seconds[16];
