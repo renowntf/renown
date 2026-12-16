@@ -48,7 +48,7 @@ describe("the Spells shelf", () => {
 		expect(html).not.toContain("<button");
 		expect(html).not.toContain("Owned");
 		expect(
-			html.split(SPELL_SHOP_IN_GAME_LINE.replace(">", "&gt;"))
+			html.split(SPELL_SHOP_IN_GAME_LINE.replaceAll(">", "&gt;"))
 		).toHaveLength(2);
 		expect(prices(html)).toEqual(
 			SPELL_SHOP_ITEMS.map((item) => item.costSpellShards)
@@ -57,7 +57,7 @@ describe("the Spells shelf", () => {
 
 	test("buy: a Buy on each spell not owned, Owned on the one owned", () => {
 		const html = render("buy", 500);
-		expect(html).not.toContain(SPELL_SHOP_IN_GAME_LINE.replace(">", "&gt;"));
+		expect(html).not.toContain(SPELL_SHOP_IN_GAME_LINE.replaceAll(">", "&gt;"));
 		expect(html.match(/>Buy<\/button>/g)).toHaveLength(
 			SPELL_SHOP_ITEMS.length - 1
 		);

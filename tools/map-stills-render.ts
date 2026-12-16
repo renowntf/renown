@@ -154,8 +154,11 @@ const answers = new Map<
 >();
 socket.addEventListener("message", (event) => {
 	const message = JSON.parse(String(event.data));
-	answers.get(message.id)?.(message);
-	answers.delete(message.id);
+	const answer = answers.get(message.id);
+	if (typeof answer === "function") {
+		answers.delete(message.id);
+		answer(message);
+	}
 });
 async function send(
 	method: string,

@@ -45,7 +45,10 @@ globalThis.fetch = (async (input: string | URL | Request) => {
 	const url = new URL(
 		typeof input === "string" || input instanceof URL ? input : input.url
 	);
-	if (url.hostname.endsWith("steampowered.com")) {
+	if (
+		url.hostname === "steampowered.com" ||
+		url.hostname.endsWith(".steampowered.com")
+	) {
 		return Response.json({ response: { players: [] } });
 	}
 	return new Response("Not reachable in a tear model", { status: 503 });

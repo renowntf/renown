@@ -24,7 +24,15 @@ import {
 export const USESEND_DEFAULT_URL = "https://send.amajor.ai";
 /** Deadline of one request to useSend. */
 export const SEND_TIMEOUT_MS = 10_000;
-const TRAILING_SLASHES = /\/+$/;
+
+/** The value without trailing slashes. A loop, not a regex: linear. */
+function trimTrailingSlashes(value: string): string {
+	let end = value.length;
+	while (end > 0 && value[end - 1] === "/") {
+		end -= 1;
+	}
+	return value.slice(0, end);
+}
 
 export interface OutgoingEmail {
 	html: string;
@@ -112,7 +120,7 @@ type Attempt =
 	| { retry: SendResult; retryAfter: number | null };
 
 function endpointOf(url: string | null | undefined): string {
-	const origin = (url || USESEND_DEFAULT_URL).replace(TRAILING_SLASHES, "");
+	const origin = trimTrailingSlashes(url || USESEND_DEFAULT_URL);
 	return `${origin}/api/v1/emails`;
 }
 

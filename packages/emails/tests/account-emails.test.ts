@@ -117,7 +117,7 @@ describe("account email content", () => {
 			ACCOUNT_EXAMPLE_CONTEXT
 		);
 		expect(
-			hrefs(mail.html).filter((h) => h === url.replace("&", "&amp;"))
+			hrefs(mail.html).filter((h) => h === url.replaceAll("&", "&amp;"))
 		).toHaveLength(2);
 		expect(mail.text).toContain(url);
 		expect(mail.text).toContain("1 hour");

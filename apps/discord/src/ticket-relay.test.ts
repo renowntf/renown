@@ -112,7 +112,7 @@ describe("relayOnce", () => {
 	test("skips what is not a notice and fails an id that is not a Discord user", async () => {
 		const h = harness([{ id: 3 }, notice({ id: "n2", to: "not-a-user" })]);
 		await relayOnce(h.deps);
-		expect(h.calls.filter((call) => call.url.includes("discord.com"))).toHaveLength(0);
+		expect(h.calls.filter((call) => call.url.startsWith("https://discord.com/"))).toHaveLength(0);
 		expect(h.calls.at(-1)?.body).toEqual({ delivered: [], failed: ["n2"] });
 	});
 

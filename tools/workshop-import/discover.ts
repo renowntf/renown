@@ -49,6 +49,16 @@ export function collectBrowseResults(node: unknown, found: SteamItem[]): void {
 	}
 }
 
+/** True for a link to imgur.com or one of its subdomains (images, not maps). */
+function isImgur(link: string): boolean {
+	try {
+		const host = new URL(link).hostname;
+		return host === "imgur.com" || host.endsWith(".imgur.com");
+	} catch {
+		return false;
+	}
+}
+
 export async function runDiscover(options: Options): Promise<void> {
 	const sources = await readSources();
 	const known = new Set(sources.maps.map((map) => map.workshopId));
@@ -86,7 +96,7 @@ export async function runDiscover(options: Options): Promise<void> {
 		const links = new Set((item.description ?? "").match(LINK) ?? []);
 		for (const link of links) {
 			const target = missionDownloadLink(link);
-			if (target.kind === "download" && !link.includes("imgur.com")) {
+			if (target.kind === "download" && !isImgur(link)) {
 				console.log(`    link: ${link}`);
 			} else if (target.kind === "manual" && link.includes("tf2maps")) {
 				console.log(`    by hand: ${link} (${target.reason})`);
