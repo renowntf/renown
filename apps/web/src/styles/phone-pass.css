@@ -36,3 +36,26 @@
 		min-height: 40px;
 	}
 }
+
+/* A tablet held upright: the tab row (icons and the open screen's name)
+ * was 18px wider than the bar beside the logo, so "Records" was cut off by
+ * the account buttons. The logo steps down a little, and where even that is
+ * not enough the open tab keeps its icon and gives up its word (it stays
+ * for screen readers). */
+@media (min-width: 761px) and (max-width: 900px) {
+	.rn-mast :is(.rn-logo__word, .rn-logo__mark) {
+		font-size: 26px;
+		-webkit-text-stroke-width: 4px;
+	}
+}
+
+@container rn-tabs (max-width: 440px) {
+	.rn-tabs a[aria-current="page"] .rn-tabs__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
