@@ -51,7 +51,7 @@ export const WORKSHOP_CATALOG_MISSIONS_6: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "Hydrogen and Alias",
-			bytes: 15707,
+			bytes: 15686,
 			difficulty: "expert",
 			downloadUrl:
 				"https://www.dropbox.com/s/cxuldda2m23fymk/mvm_yucatan_rc4.zip?dl=1",
@@ -62,7 +62,7 @@ export const WORKSHOP_CATALOG_MISSIONS_6: readonly WorkshopMissionDefinition[] =
 			name: "Yucatan Expert",
 			popfile: "mvm_yucatan_rc4_expert",
 			sha256:
-				"db5ff5660d3502eb0b2ae1b1e684d86cfbfb3e948611c32d6aaa643ec0acfae6",
+				"6fe03c0a061e3ca0fed812218c6109da4b770259da070a6331dca2a11ee5d973",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=528867291",

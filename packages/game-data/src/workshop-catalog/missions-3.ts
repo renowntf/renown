@@ -11,7 +11,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "Lvl. 100 Spycrab",
-			bytes: 17038,
+			bytes: 17020,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://www.dropbox.com/s/gl68rmuakblrlm9/mvm_isolation_rc3_missions_and_nav_only.zip?dl=0",
@@ -22,7 +22,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			name: "Isolation Advanced",
 			popfile: "mvm_isolation_rc3_advanced1",
 			sha256:
-				"894d93b001482862956b103026bdb2e8ca557aae67e1ea55e79637e32423a185",
+				"d91626c2ae4fd50fa509479ef1c8ff923aa8a46d58f8a4fe4f1a3204aa669fcc",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512476725",
@@ -51,7 +51,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "Alias and Hydrogen",
-			bytes: 19211,
+			bytes: 19205,
 			difficulty: "expert",
 			downloadUrl:
 				"https://www.dropbox.com/s/gl68rmuakblrlm9/mvm_isolation_rc3_missions_and_nav_only.zip?dl=0",
@@ -62,7 +62,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			name: "Isolation Expert",
 			popfile: "mvm_isolation_rc3_expert",
 			sha256:
-				"9bb00ee6b0a151554a0f53ae46d805ece9789f7ad2680a04582c63805e55efec",
+				"92df998ff625eb1437540205e3a44896fb5d5947844d228980f180b647484729",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512476725",

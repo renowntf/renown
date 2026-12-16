@@ -41,6 +41,7 @@ Run `check` at the start of every season. A Workshop author can replace the map 
 - A `.pop` file without waves is a template. It is copied only when a mission loads it with `#base`.
 - A mission whose `#base` file is missing from the archive is skipped.
 - Difficulty comes from the file name (`_advanced2`, `_exp_...`). A mission is named "Map Difficulty N" unless `missions.notes` in the sources gives its real name and author. The author stays empty when the source does not say who wrote the mission.
+- Robots whose wave bar icon is not one of TF2's own get the closest TF2 icon (`scout_conch_yoovy` becomes `scout`). Players do not have the author's icon, so it would show as a purple square. The rest of the file stays as the author wrote it.
 - Nothing else is unpacked. Maps, navigation meshes, sounds and HUD icons in the archive are ignored.
 
 ### Links a script cannot download
@@ -55,7 +56,7 @@ Run `check` at the start of every season. A Workshop author can replace the map 
 ## Limits
 
 - A game server tracks at most 512 contracts. Every enabled Workshop mission adds one, on top of the 121 that ship with Renown, the 45 class mastery contracts and the 168 robot bounty rows. `bun test` fails when the whole catalog no longer fits.
-- Custom robot icons and sounds that a mission archive ships outside the map are not installed. Players see a placeholder icon for those robots.
+- Custom robot icons and sounds that a mission archive ships outside the map are not installed. The wave bar shows those robots with a TF2 icon, and two kinds of robot that end up with the same icon share one entry.
 - The tool needs `steamcmd` to read a map's file name and the missions packed into it. Without it, set `mapId` in the sources by hand; packed missions are then not read. `steamcmd` downloads Team Fortress 2 Workshop items without a Steam account.
 - A Workshop map has no mission of its own name on a Renown server, so it starts without one. The playlist sets the mission a moment after the map loads, the way the map authors describe it (`map workshop/<id>`, then `tf_mvm_popfile <name>`).
 

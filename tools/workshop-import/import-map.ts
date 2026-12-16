@@ -8,6 +8,7 @@ import type {
 	WorkshopMapDefinition,
 	WorkshopMissionDefinition,
 } from "../../packages/game-data/src/workshop";
+import { withTf2ClassIcons } from "../../packages/game-data/src/workshop-icons";
 import {
 	difficultyFromPopfileName,
 	fallbackMissionName,
@@ -25,10 +26,10 @@ import {
 	BSP_ENTRY,
 	CACHE_DIR,
 	MAP_NAME,
-	type MapSource,
 	MAX_ARCHIVE_BYTES,
 	MAX_IMAGE_BYTES,
 	MAX_POPFILE_BYTES,
+	type MapSource,
 	type Options,
 	POP_ENTRY,
 	ROOT,
@@ -47,6 +48,17 @@ import {
 export interface PopEntry {
 	bytes: Buffer;
 	name: string;
+}
+
+/**
+ * The file with TF2's own pictures in the wave bar: a server sends players no
+ * extra files, so an author's own picture would show as a purple square.
+ */
+function tf2IconsOnly(bytes: Buffer): Buffer {
+	return Buffer.from(
+		withTf2ClassIcons(bytes.toString("latin1")).text,
+		"latin1"
+	);
 }
 
 /** Every readable population file of an archive, by lower-case name. */
@@ -82,7 +94,7 @@ export function populationFiles(archive: Buffer): {
 		}
 		const bytes = readArchiveEntry(archive, entry, MAX_POPFILE_BYTES);
 		if (bytes) {
-			pops.set(name, { bytes, name });
+			pops.set(name, { bytes: tf2IconsOnly(bytes), name });
 		} else {
 			unreadable.push(name);
 		}
@@ -91,7 +103,9 @@ export function populationFiles(archive: Buffer): {
 }
 
 /** The archive behind the mission link, or null for missions packed in the map. */
-export async function missionArchive(source: MapSource): Promise<Buffer | null> {
+export async function missionArchive(
+	source: MapSource
+): Promise<Buffer | null> {
 	if (source.missions.file) {
 		return readFile(resolve(ROOT, source.missions.file));
 	}

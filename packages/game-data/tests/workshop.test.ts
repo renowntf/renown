@@ -23,6 +23,7 @@ import {
 	workshopItemUrl,
 	workshopMissionContractId,
 } from "../src/index";
+import { withTf2ClassIcons } from "../src/workshop-icons";
 import {
 	difficultyFromPopfileName,
 	fallbackMissionName,
@@ -264,6 +265,16 @@ describe("workshop catalog", () => {
 			expect(summarizePopfile(bytes.toString("utf8"))?.waves).toBe(
 				mission.waves
 			);
+		}
+	});
+
+	test("every robot has a wave bar picture TF2 has", () => {
+		for (const name of WORKSHOP_POPULATION_FILES) {
+			const text = readFileSync(popfilePath(name), "latin1");
+			expect({ name, swaps: withTf2ClassIcons(text).swaps }).toEqual({
+				name,
+				swaps: [],
+			});
 		}
 	});
 

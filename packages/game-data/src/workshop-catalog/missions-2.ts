@@ -68,7 +68,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "Jakapoa",
-			bytes: 66868,
+			bytes: 66845,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
@@ -78,7 +78,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 			name: "Coastal Calamity",
 			popfile: "mvm_coastrock_rc3_advanced3",
 			sha256:
-				"180bceb8934d74028d5e665c867c36734806424a27ca52aa4271bea38f89433c",
+				"ebe7d095b0b11d7360fe0a86998c2e3612950f5df37f7039aeef0de18534681b",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1231287299",
@@ -87,7 +87,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "Mo_",
-			bytes: 61048,
+			bytes: 61026,
 			difficulty: "expert",
 			downloadUrl:
 				"https://drive.google.com/file/d/1jki5yhnoPdzLYv32oBwm0nFDpS8jNMq2/view?usp=drive_link",
@@ -97,7 +97,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 			name: "Coastal Cash-in",
 			popfile: "mvm_coastrock_rc3_expert",
 			sha256:
-				"e0d01830c7a4733f5c09565457bb6ddef3f6c7d1a10c0da3a2f2f1117711355c",
+				"37512fca36f54e862b80dbaf5866be5fd4a6630aa8f27e504b0c6eea897fe7ce",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1231287299",
@@ -239,7 +239,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 21575,
+			bytes: 21563,
 			difficulty: "normal",
 			downloadUrl:
 				"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
@@ -250,7 +250,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 			name: "Giza Normal",
 			popfile: "mvm_giza_b7",
 			sha256:
-				"5e17a461f49a7f302a64341b49a43544fc24cf1017e6bfbcd9df435424583cfe",
+				"1cebdcedacaff742bf020499fe1f87cfb0d7af33815197ac23940856513333bd",
 			signature: "bomb-carrier",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=705485024",
