@@ -7,7 +7,9 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 | Rule | Value |
 | --- | --- |
 | The points | 5 (A to E), planned on the map's nav mesh with the Courier's route planner: A about 900 to 1,600 units of walking from the RED spawn, each next point as far again from the one before, on toward the robots' spawn and at least 700 units from every earlier point. A map with room for fewer gets fewer, at least 3. With room for less, the fallback (raid_fallback.inc, #100) places the missing points by straight line over the known ground spots, 700 units apart (350 when nothing fits) and clear of the BLU spawn; with no spot at all the raid waits for ground like any objective, and its last try puts point A on the free ground beside the RED spawn. The log says which points came from the fallback |
-| The live point | Only the next point is live. It shows TF2's control point base (`models/props_gameplay/cap_point_base.mdl`), an orange `tf_glow` outline, an orange ring on the capture radius every second, and TF2's training annotation to everyone through walls: "Point B · capture" with the distance |
+| TF2's control points (#99) | Every point is a real `team_control_point` (`renown_raid_cp_<n>`) with TF2's hologram (`models/effects/cappoint_hologram.mdl`) on a control point base, under one `team_control_point_master` with `cpm_restrict_team_cap_win 1` (owning every point never ends the round). The objective resource carries them, so the HUD shows the A to E icons, who owns each, and TF2's own capture bar. Points start neutral; each needs the one before (`team_previouspoint_2_0`). Only the live point has a `trigger_area_capture`, an invisible box the size of the capture radius, with RED allowed to capture and BLU not. A map with control points of its own (mvm_mannhattan), `renown_raid_real_points 0`, or a point that fails to spawn keeps the plugin's own capture (below) |
+| The live point | Only the next point is live. It shows an orange `tf_glow` outline on its base and TF2's training annotation to everyone through walls: "Point B · capture" with the distance. Without TF2's points the plugin's base (`models/props_gameplay/cap_point_base.mdl`) stands there and an orange ring marks the capture radius every second |
+| Capturing | TF2 runs it (`mp_capstyle 1`): 40 seconds for one merc alone, about 27 with two, 22 with three, 19 with four (n mercs capture 1 + 1/2 + ... + 1/n times as fast; a Scout counts twice). A robot on the point blocks it; robots alone on it push the bar back. With nobody on it a full bar drains in 20 seconds (`mp_capdeteriorate_time` is set to `renown_raid_decay_seconds` while the points stand and put back after). The plugin's own capture uses the same times, holds while a robot stands on it and counts mercs up to 4 |
 | A captured point | TF2's capture sound and announcer line to everyone, chat "Point B captured. 3 to go.", 100 XP to every merc on RED (the playlist XP multiplier applies) and the team objective `raid-point`. The next point goes live at once |
 | Every point taken | 500 XP to every merc on RED, the team objective `raid-clear`, and the run is won: RED wins the round the MvM way and the run is reported as completed |
 
@@ -25,7 +27,9 @@ Server settings:
 | `renown_objective` | `auto` | The run's objective: `auto` takes the playlist's answer; `none`, `raid`, `escort`, `invasion` or `gauntlet` force one (for an operator or a test) |
 | `renown_raid_seconds` | `600` | Seconds on the clock |
 | `renown_raid_points` | `5` | Points to plan (3 to 8; fewer when the map has no room) |
-| `renown_raid_capture_seconds` | `8` | Seconds one merc needs to capture a point |
+| `renown_raid_capture_seconds` | `40` | Seconds one merc alone needs to capture a point; more mercs go faster |
+| `renown_raid_decay_seconds` | `20` | Seconds a full capture bar takes to drain with nobody on the point |
+| `renown_raid_real_points` | `1` | `1`: TF2's own control points, holograms and HUD icons; `0`: the plugin's own capture |
 | `renown_raid_radius` | `160` | Capture radius in units |
 | `renown_raid_point_xp` | `100` | XP for every merc on RED per captured point |
 | `renown_raid_clear_xp` | `500` | XP for every merc on RED when every point is taken |

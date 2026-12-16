@@ -344,6 +344,9 @@ void RunRenownTests()
     // Defined in raid_fallback_tests.inc: every raid gets its points (#100).
     RunRenownTestSuite("raid fallback points", RenownTest_RaidFallbackPoints);
     RunRenownTestSuite("raid fallback on the map", RenownTest_RaidFallbackOnMap);
+    // Defined in raid_cp_tests.inc: the raid on TF2's control points (#99).
+    RunRenownTestSuite("raid real control points", RenownTest_RaidRealControlPoints);
+    RunRenownTestSuite("raid real capture time", RenownTest_RaidRealCaptureTime);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
     // Defined in queue_ready_tests.inc: the queue run's ready. Last: it
@@ -438,6 +441,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/ground_tests.inc"
 #include "renown/objective_ground_tests.inc"
 #include "renown/raid_fallback_tests.inc"
+#include "renown/raid_cp_tests.inc"
 #include "renown/escort_fight_tests.inc"
 
 #include "renown/wave_pars_tests.inc"

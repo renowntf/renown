@@ -15,7 +15,9 @@ void ShowRenownRaidPoint()
     point[0] = g_RaidPoints[g_RaidCurrent][0];
     point[1] = g_RaidPoints[g_RaidCurrent][1];
     point[2] = g_RaidPoints[g_RaidCurrent][2];
-    int prop = CreateEntityByName("prop_dynamic_override");
+    // TF2's points stand already: the live one gets the capture area and the
+    // outline (raid_cp.inc). When they fail, the plugin's own base comes up.
+    int prop = g_RaidReal && ShowRenownRaidRealPoint() ? -1 : CreateEntityByName("prop_dynamic_override");
     if (prop != -1)
     {
         DispatchKeyValue(prop, "targetname", RENOWN_RAID_TARGETNAME);
@@ -37,14 +39,18 @@ void ShowRenownRaidPoint()
     RenownTrace("raid_point_live", "point=%s x=%.0f y=%.0f z=%.0f prop=%d glow=%d", name, point[0], point[1], point[2], EntRefToEntIndex(g_RaidProp), EntRefToEntIndex(g_RaidGlow));
     LogMessage("Renown raid on %s: point %s is live at %.0f %.0f %.0f (base %d, outline %d)", g_CurrentMap, name, point[0], point[1], point[2], EntRefToEntIndex(g_RaidProp), EntRefToEntIndex(g_RaidGlow));
     ShowRenownRaidMarkers();
-    DrawRenownRaidRing();
+    if (!g_RaidReal)
+    {
+        DrawRenownRaidRing();
+    }
 }
 
 // The point's base is gone (it failed to spawn, or the map took it): it is
 // built again, so the live point never stands without one (#100).
 void KeepRenownRaidPointShown()
 {
-    if (EntRefToEntIndex(g_RaidProp) == INVALID_ENT_REFERENCE)
+    // TF2's points are kept up every tick (StepRenownRaidRealCapture).
+    if (!g_RaidReal && EntRefToEntIndex(g_RaidProp) == INVALID_ENT_REFERENCE)
     {
         RenownTrace("raid_point_again", "point=%d", g_RaidCurrent);
         ShowRenownRaidPoint();

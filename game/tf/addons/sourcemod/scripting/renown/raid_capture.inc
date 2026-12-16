@@ -24,15 +24,24 @@ public Action Timer_RenownRaidTick(Handle timer, any serial)
         return Plugin_Stop;
     }
     g_RaidTicks++;
-    StepRenownRaidCapture();
+    if (g_RaidReal)
+    {
+        // TF2 captures (raid_cp.inc); its HUD shows the progress.
+        StepRenownRaidRealCapture();
+    }
+    else
+    {
+        StepRenownRaidCapture();
+    }
     if (!g_RaidActive)
     {
         // The last point fell and the run is won.
         return Plugin_Stop;
     }
-    // A ring every second; the annotation lives 11 seconds and is sent again
-    // every 10, so it also reaches players who joined or respawned since.
-    if (g_RaidTicks % 4 == 0)
+    // A ring every second without TF2's points; the annotation lives 11
+    // seconds and is sent again every 10, so it also reaches players who
+    // joined or respawned since.
+    if (!g_RaidReal && g_RaidTicks % 4 == 0)
     {
         DrawRenownRaidRing();
     }
@@ -69,8 +78,8 @@ void StepRenownRaidCapture()
     }
     if (mercs == 0)
     {
-        // Nobody on it: the progress drains at half speed.
-        g_RaidProgress -= step * 0.5;
+        // Nobody on it: a full bar drains in renown_raid_decay_seconds.
+        g_RaidProgress -= RENOWN_RAID_TICK / GetConVarFloat(g_CvarRaidDecaySeconds);
         if (g_RaidProgress < 0.0)
         {
             g_RaidProgress = 0.0;

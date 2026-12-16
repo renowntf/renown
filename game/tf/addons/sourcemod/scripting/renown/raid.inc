@@ -13,13 +13,18 @@
 //     over the ground graph (ground_graph.inc). With room for less, the
 //     fallback places them by straight line over the known ground
 //     (raid_fallback.inc), so every raid has a point to capture (#100).
-//   - Only the next point is live: TF2's control point base, an outline, a
-//     ring on the capture radius every second and TF2's training annotation
-//     ("Point B · capture", with the distance) to everyone, through walls.
+//   - The points are TF2's own control points with their holograms, shown
+//     on the HUD as on a control point map, and TF2 runs the capture
+//     (raid_cp.inc, #99). A map with control points of its own keeps the
+//     plugin's capture below.
+//   - Only the next point is live: an outline on its base and TF2's training
+//     annotation ("Point B · capture", with the distance) to everyone,
+//     through walls; the plugin's capture also draws a ring on its radius.
 //   - Capturing it takes renown_raid_capture_seconds with one living merc
 //     inside renown_raid_radius, faster with more by TF2's own capture rate
-//     rule. A living robot on it holds the progress; an empty point drains
-//     at half speed.
+//     rule. A living robot on it holds the progress; robots alone on it push
+//     it back (TF2's points); an empty point drains in
+//     renown_raid_decay_seconds.
 //   - Every point pays renown_raid_point_xp and fires the team objective
 //     "raid-point"; the last pays renown_raid_clear_xp more, fires
 //     "raid-clear" and wins the run. When renown_raid_seconds run out first,
@@ -74,6 +79,8 @@ int g_RaidPointCount;
 int g_RaidCurrent;
 float g_RaidProgress;
 int g_RaidTicks;
+// True while the raid runs on TF2's own control points (raid_cp.inc).
+bool g_RaidReal;
 int g_RaidProp = INVALID_ENT_REFERENCE;
 int g_RaidGlow = INVALID_ENT_REFERENCE;
 int g_RaidBeamSprite;
@@ -83,10 +90,11 @@ void CreateRenownRaidConVars()
 {
     g_CvarRaidSeconds = CreateConVar("renown_raid_seconds", "600", "Raid playlist: seconds on the clock to capture every point", FCVAR_NOTIFY, true, 10.0, true, 7200.0);
     g_CvarRaidPoints = CreateConVar("renown_raid_points", "5", "Raid playlist: control points to capture (fewer when the map has no room)", FCVAR_NOTIFY, true, float(RENOWN_RAID_MIN_POINTS), true, float(RENOWN_RAID_MAX_POINTS));
-    g_CvarRaidCaptureSeconds = CreateConVar("renown_raid_capture_seconds", "8", "Raid playlist: seconds one merc needs to capture a point", FCVAR_NOTIFY, true, 1.0, true, 120.0);
+    g_CvarRaidCaptureSeconds = CreateConVar("renown_raid_capture_seconds", "40", "Raid playlist: seconds one merc alone needs to capture a point (more mercs go faster)", FCVAR_NOTIFY, true, 1.0, true, 300.0);
     g_CvarRaidRadius = CreateConVar("renown_raid_radius", "160", "Raid playlist: capture radius of a point in units", FCVAR_NOTIFY, true, 48.0, true, 1000.0);
     g_CvarRaidPointXp = CreateConVar("renown_raid_point_xp", "100", "Raid playlist: XP for every merc on RED for each captured point", FCVAR_NOTIFY, true, 0.0, true, 100000.0);
     g_CvarRaidClearXp = CreateConVar("renown_raid_clear_xp", "500", "Raid playlist: XP for every merc on RED when every point is captured", FCVAR_NOTIFY, true, 0.0, true, 100000.0);
+    CreateRenownRaidCpConVars();
     g_RaidHud = CreateHudSynchronizer();
     RegAdminCmd("sm_renown_raid", CommandRenownRaid, ADMFLAG_GENERIC, "Start a raid now, or sm_renown_raid stop to call it off");
 }
@@ -105,6 +113,7 @@ void RenownRaidMapStart()
     g_RaidPointCount = 0;
     g_RaidProp = INVALID_ENT_REFERENCE;
     g_RaidGlow = INVALID_ENT_REFERENCE;
+    RenownRaidCpMapStart();
 }
 
 bool IsRenownRaidActive()
@@ -147,6 +156,7 @@ bool StartRenownRaid()
     g_RaidProgress = 0.0;
     g_RaidTicks = 0;
     StartRenownObjectiveClock(GetConVarInt(g_CvarRaidSeconds));
+    g_RaidReal = CanRenownRaidUseRealPoints() && BuildRenownRaidControlPoints();
     ShowRenownRaidPoint();
     CreateTimer(RENOWN_RAID_TICK, Timer_RenownRaidTick, g_RaidSerial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     AnnounceRenownRaidStart();
@@ -190,6 +200,8 @@ void StopRenownRaid()
     g_RaidSerial++;
     g_RaidActive = false;
     RemoveRenownRaidPoint();
+    RemoveRenownRaidControlPoints();
+    g_RaidReal = false;
     ClearRenownObjectiveHud(g_RaidHud);
     StopRenownObjectiveClock();
 }
@@ -234,6 +246,8 @@ public Action CommandRenownRaid(int client, int args)
 #include "renown/raid_points.inc"
 
 #include "renown/raid_fallback.inc"
+
+#include "renown/raid_cp.inc"
 
 #include "renown/raid_capture.inc"
 
