@@ -3,7 +3,7 @@
 // configs and missions (tools/aot-source.ts). Shared by tools/plugin-test.ts
 // and tools/server-browser-check.ts.
 
-import { copyFile, mkdir, rm } from "node:fs/promises";
+import { copyFile, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
 import { aotRuntimeFiles, aotScripting } from "./aot-files";
@@ -12,11 +12,22 @@ import { compileTestBuild, exists, scriptingRoot } from "./plugin-test-server";
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 export const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
 
+/** A plugin that tests something itself: aot_host_check.smx, robot_test.smx. */
+const TEST_PLUGIN = /(?:check|probe|test)\.smx$/i;
+const PARKED = ".parked";
+
 export interface PluginInstaller {
 	/** Puts a file in place of the server's own, which is kept in `work`. */
 	install: (build: string, name: string, folder?: string) => Promise<void>;
 	/** Renown's gamedata, and AOT built with the server's spcomp. */
 	installRuntime: (withRip: boolean) => Promise<void>;
+	/**
+	 * Keeps test plugins another check left on the server from loading until
+	 * `restore`, and returns their names: such a plugin can play the waves
+	 * itself (AOT's host check ended wave 1 of ctf_2fort after 45 s). Call it
+	 * after the last `install`.
+	 */
+	parkTestPlugins: () => Promise<string[]>;
 	/** Puts every replaced file back, and removes the ones the server lacked. */
 	restore: () => Promise<void>;
 }
@@ -68,7 +79,27 @@ export function pluginInstaller(
 			await install(from, to.replace(/^.*\//, ""), folder);
 		}
 	};
+	const plugins = join(sourcemod, "plugins");
+	const parkTestPlugins = async () => {
+		const own = new Set(installed.map(({ path }) => path));
+		const others = (await readdir(plugins)).filter(
+			(name) => TEST_PLUGIN.test(name) && !own.has(join(plugins, name))
+		);
+		for (const name of others) {
+			await rename(join(plugins, name), join(plugins, name + PARKED));
+		}
+		return others;
+	};
 	const restore = async () => {
+		// Also those of a run that was killed before it could do this.
+		for (const name of await readdir(plugins)) {
+			if (name.endsWith(PARKED)) {
+				await rename(
+					join(plugins, name),
+					join(plugins, name.slice(0, -PARKED.length))
+				);
+			}
+		}
 		for (const entry of installed) {
 			if (entry.had && (await exists(entry.backup))) {
 				await copyFile(entry.backup, entry.path);
@@ -77,5 +108,5 @@ export function pluginInstaller(
 			}
 		}
 	};
-	return { install, installRuntime, restore };
+	return { install, installRuntime, parkTestPlugins, restore };
 }
