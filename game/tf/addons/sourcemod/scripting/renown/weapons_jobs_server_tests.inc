@@ -8,13 +8,12 @@
 
 public void RenownTest_WeaponJobsLive()
 {
-    // The test server runs a plain map with sv_cheats on: count as on an
-    // MvM map with cheats off for the length of the test.
-    bool savedAot = g_RenownAotRuntime;
+    // The test server has sv_cheats on, which pauses all counting: count
+    // as with cheats off for the length of the test.
     bool savedPaused = g_RenownProgressPaused;
     int savedSwitch = g_CvarWeaponMastery.IntValue;
-    g_RenownAotRuntime = true;
     g_RenownProgressPaused = false;
+    FreeRenownWeaponJobSlots();
     g_CvarWeaponMastery.SetInt(1);
     bool active = IsRenownWeaponMasteryActive();
     bool savedWave = g_LiveWaveRunning;
@@ -41,7 +40,6 @@ public void RenownTest_WeaponJobsLive()
     KickRenownWeaponJobClient(ally);
     KickRenownWeaponJobClient(robot);
     ResetRenownWeaponRecords();
-    g_RenownAotRuntime = savedAot;
     g_RenownProgressPaused = savedPaused;
     g_CvarWeaponMastery.SetInt(savedSwitch);
 

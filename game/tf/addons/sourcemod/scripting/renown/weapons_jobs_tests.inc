@@ -101,6 +101,20 @@ bool SendRenownWeaponJobMessage(const char[] name, int first, int second)
     return true;
 }
 
+// The stand-ins of every suite before this one are kicked but keep their
+// slots until the next frame, which fills the server. This suite runs last,
+// so they can go now.
+void FreeRenownWeaponJobSlots()
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && IsFakeClient(client) && IsClientInKickQueue(client))
+        {
+            KickClientEx(client, "Renown test");
+        }
+    }
+}
+
 int CreateRenownWeaponJobClient(const char[] name, TFTeam team, TFClassType class)
 {
     // MvM keeps RED to six mercs; the stand-ins need room (exp_tests.inc).

@@ -372,7 +372,8 @@ void RunRenownTests()
     // Its stand-in mercs leave after this frame, so no suite that counts
     // mercs may follow.
     RunRenownTestSuite("robot scale on the server", RenownTest_RobotScaleLive);
-    // Defined in weapons_jobs_tests.inc, with a stand-in merc too.
+    // Defined in weapons_jobs_server_tests.inc. Last: it frees the slots of
+    // every kicked stand-in before it adds its own.
     RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
 
     delete g_RenownTestFixtures;
