@@ -9,6 +9,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { withSteamPaint } from "./tf-loadout-paint";
 import type { TfLoadoutReport } from "./tf-loadout-schema";
 
 // A merc's real TF2 loadout, for the site's Loadout screen (the TfLoadout of
@@ -324,7 +325,11 @@ export function loadoutAnswer(
 		let newest = read;
 		for (const [classId, worn] of Object.entries(game)) {
 			if (worn && worn.at.getTime() > read) {
-				classes[classId as TfClassId] = worn.items;
+				classes[classId as TfClassId] = withSteamPaint(
+					worn.items,
+					classId as TfClassId,
+					steam.classes
+				);
 				newest = Math.max(newest, worn.at.getTime());
 			}
 		}
