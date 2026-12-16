@@ -8,7 +8,15 @@
 
 public void RenownTest_WeaponJobsLive()
 {
-    AssertTrue("weapon mastery is on", IsRenownWeaponMasteryActive());
+    // The test server runs a plain map with sv_cheats on: count as on an
+    // MvM map with cheats off for the length of the test.
+    bool savedAot = g_RenownAotRuntime;
+    bool savedPaused = g_RenownProgressPaused;
+    int savedSwitch = g_CvarWeaponMastery.IntValue;
+    g_RenownAotRuntime = true;
+    g_RenownProgressPaused = false;
+    g_CvarWeaponMastery.SetInt(1);
+    bool active = IsRenownWeaponMasteryActive();
     bool savedWave = g_LiveWaveRunning;
     g_WeaponJobTestCount = 0;
     g_LiveWaveRunning = true;
@@ -30,7 +38,11 @@ public void RenownTest_WeaponJobsLive()
     KickRenownWeaponJobClient(ally);
     KickRenownWeaponJobClient(robot);
     ResetRenownWeaponRecords();
+    g_RenownAotRuntime = savedAot;
+    g_RenownProgressPaused = savedPaused;
+    g_CvarWeaponMastery.SetInt(savedSwitch);
 
+    AssertTrue("weapon mastery is on", active);
     AssertTrue("the stand-ins are a merc, an ally and a robot", ready);
     int count = g_WeaponJobTestCount;
     for (int index = 0; index < count && index < RENOWN_WMJ_TEST_MAX_CHECKS; index++)
