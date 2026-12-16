@@ -143,7 +143,7 @@ void WriteRenownRosterBatch(File file, int batch)
     file.WriteLine("\t\t\tWaitBeforeStarting 0");
     file.WriteLine("\t\t\tWaitBetweenSpawns 3");
     file.WriteLine("\t\t\tTotalCurrency %d", 10 * g_RenownRosterRobotCount[index]);
-    WriteRenownRosterChoice(file, g_RenownRosterRobots, sizeof(g_RenownRosterRobots));
+    WriteRenownRosterChoice(file, g_RenownRosterRobots, sizeof(g_RenownRosterRobots), batch);
     file.WriteLine("\t\t}");
     file.WriteLine("\t\tWaveSpawn");
     file.WriteLine("\t\t{");
@@ -155,7 +155,7 @@ void WriteRenownRosterBatch(File file, int batch)
     file.WriteLine("\t\t\tWaitBeforeStarting 15");
     file.WriteLine("\t\t\tWaitBetweenSpawns 25");
     file.WriteLine("\t\t\tTotalCurrency %d", 75 * g_RenownRosterGiantCount[index]);
-    WriteRenownRosterChoice(file, g_RenownRosterGiants, sizeof(g_RenownRosterGiants));
+    WriteRenownRosterChoice(file, g_RenownRosterGiants, sizeof(g_RenownRosterGiants), batch);
     file.WriteLine("\t\t}");
     if (batch == RENOWN_ROSTER_BOSS_BATCH)
     {
@@ -168,25 +168,51 @@ void WriteRenownRosterBatch(File file, int batch)
         file.WriteLine("\t\t\tSpawnCount 1");
         file.WriteLine("\t\t\tWaitBeforeStarting 40");
         file.WriteLine("\t\t\tTotalCurrency 300");
-        WriteRenownRosterChoice(file, g_RenownRosterBosses, sizeof(g_RenownRosterBosses));
+        WriteRenownRosterChoice(file, g_RenownRosterBosses, sizeof(g_RenownRosterBosses), batch);
         file.WriteLine("\t\t}");
     }
     file.WriteLine("\t}");
 }
 
-void WriteRenownRosterChoice(File file, const char[][] bots, int count)
+void WriteRenownRosterChoice(File file, const char[][] bots, int count, int batch)
 {
     file.WriteLine("\t\t\tRandomChoice");
     file.WriteLine("\t\t\t{");
     for (int bot = 0; bot < count; bot++)
     {
-        file.WriteLine("\t\t\t\tTFBot { %s }", bots[bot]);
+        if (RenownRosterBotFits(bots[bot], batch))
+        {
+            file.WriteLine("\t\t\t\tTFBot { %s }", bots[bot]);
+        }
     }
     file.WriteLine("\t\t\t}");
 }
 
+// The first batches are a warm-up: no robot that always crits, so a merc
+// has time to buy upgrades before the crit robots come (#145).
+#define RENOWN_ROSTER_CALM_BATCHES 2
+
+bool RenownRosterBotFits(const char[] bot, int batch)
+{
+    return batch > RENOWN_ROSTER_CALM_BATCHES || StrContains(bot, "AlwaysCrit") == -1;
+}
+
+stock int CountRenownRosterCritBots(const char[][] bots, int count)
+{
+    int crits;
+    for (int bot = 0; bot < count; bot++)
+    {
+        if (!RenownRosterBotFits(bots[bot], 1))
+        {
+            crits++;
+        }
+    }
+    return crits;
+}
+
 // Missions run the whole time: they start at the first batch, since TF2's
-// HUD stays on wave 1, and wait a while before their first robot.
+// HUD stays on wave 1, and wait a while before their first robot: two
+// minutes or more, so the first fights are only robots in the open (#145).
 void WriteRenownRosterMission(File file, const char[] objective, int spot, int firstWait, int cooldown, int count, const char[] bot)
 {
     file.WriteLine("\tMission");
@@ -217,7 +243,7 @@ void WriteRenownRosterMission(File file, const char[] objective, int spot, int f
 void WriteRenownRosterMissions(File file)
 {
     WriteRenownRosterMission(file, "DestroySentries", RENOWN_ROSTER_MAIN, 0, 35, 1, RENOWN_ROSTER_BUSTER_BOT);
-    WriteRenownRosterMission(file, "Sniper", RENOWN_ROSTER_SNIPER, 60, 50, 2, "");
-    WriteRenownRosterMission(file, "Spy", RENOWN_ROSTER_SPY, 90, 60, 2, RENOWN_ROSTER_SPY_BOT);
-    WriteRenownRosterMission(file, "Engineer", RENOWN_ROSTER_MAIN, 45, 50, 1, RENOWN_ROSTER_ENGINEER_BOT);
+    WriteRenownRosterMission(file, "Sniper", RENOWN_ROSTER_SNIPER, 150, 60, 2, "");
+    WriteRenownRosterMission(file, "Spy", RENOWN_ROSTER_SPY, 180, 75, 2, RENOWN_ROSTER_SPY_BOT);
+    WriteRenownRosterMission(file, "Engineer", RENOWN_ROSTER_MAIN, 120, 60, 1, RENOWN_ROSTER_ENGINEER_BOT);
 }

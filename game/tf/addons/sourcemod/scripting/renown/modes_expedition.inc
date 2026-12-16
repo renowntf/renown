@@ -27,6 +27,8 @@ public Action Timer_ExpeditionRules(Handle timer)
     TickRenownExpedition();
     // Gauntlet: the squad and its perk picks (gauntlet.inc).
     TickRenownGauntlet();
+    // Steady money while the run is live (exp_cash.inc).
+    TickRenownExpeditionCash();
 
     float now = GetGameTime();
     float delay = GetConVarFloat(g_CvarExpeditionRegenDelay);

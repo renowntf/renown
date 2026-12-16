@@ -294,6 +294,8 @@ void RunRenownTests()
     RunRenownTestSuite("one mission ends", RenownTest_MissionEnd);
     // Defined in exp_roster_tests.inc.
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
+    // Defined in exp_roster_tests.inc: steady money (exp_cash.inc).
+    RunRenownTestSuite("expeditions pay steady cash", RenownTest_ExpCash);
     // Defined in contracts_share_tests.inc.
     RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);
     // Defined in class_mastery_tests.inc.

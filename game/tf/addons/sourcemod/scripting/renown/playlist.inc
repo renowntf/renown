@@ -276,6 +276,8 @@ void RenownPlaylistConfigsExecuted()
 #include "renown/playlist_rotation.inc"
 
 #include "renown/playlist_modifiers.inc"
+// Expedition steady money, paid ten times with x10 Cash.
+#include "renown/exp_cash.inc"
 
 #include "renown/playlist_effects.inc"
 

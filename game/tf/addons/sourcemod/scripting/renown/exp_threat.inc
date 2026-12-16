@@ -17,8 +17,9 @@
 // wave, never as threat.
 
 // Endless survival: what TF2's robots get to spend each batch (TF2's own
-// endless default is 120), and the second between two batches (TF2: 5).
-#define RENOWN_ONE_WAVE_BOT_CASH 60.0
+// endless default is 120; 60 until #145 made Expeditions easier), and the
+// second between two batches (TF2: 5).
+#define RENOWN_ONE_WAVE_BOT_CASH 30.0
 #define RENOWN_ONE_WAVE_BATCH_GAP 1.0
 
 #define RENOWN_THREAT_GIANT_SCALE 1.75
@@ -56,6 +57,8 @@ void CreateRenownExpeditionConVars()
     g_CvarExpGiantStep = CreateConVar("renown_expedition_giant_step", "10", "Giants per thousand stock robots added per threat level", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
     g_CvarExpGiantCap = CreateConVar("renown_expedition_giant_cap", "150", "Most giants per thousand stock robots", FCVAR_NOTIFY, true, 0.0, true, 1000.0);
     CreateRenownExpeditionPublicConVars();
+    // Steady money (exp_cash.inc).
+    CreateRenownExpeditionCashConVars();
 }
 
 bool IsRenownThreatActive()

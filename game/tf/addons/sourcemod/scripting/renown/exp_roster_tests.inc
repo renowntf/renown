@@ -69,7 +69,15 @@ public void RenownTest_ExpRoster()
     CountRenownRosterFile(path, waves, missions, bots, opened, closed);
     AssertEq("roster: 8 batches", waves, RENOWN_ROSTER_BATCHES);
     AssertEq("roster: 4 missions", missions, 4);
-    AssertEq("roster: every robot written once per batch, bosses once", bots, RENOWN_ROSTER_BATCHES * (sizeof(g_RenownRosterRobots) + sizeof(g_RenownRosterGiants)) + sizeof(g_RenownRosterBosses) + sizeof(g_RenownRosterSnipers) + 3);
+    int robotCrits = CountRenownRosterCritBots(g_RenownRosterRobots, sizeof(g_RenownRosterRobots));
+    int giantCrits = CountRenownRosterCritBots(g_RenownRosterGiants, sizeof(g_RenownRosterGiants));
+    AssertEq("roster: always-crit normal robots", robotCrits, 6);
+    AssertEq("roster: always-crit giants", giantCrits, 1);
+    AssertFalse("roster: no crit robot in the first batch", RenownRosterBotFits("Class Scout Attributes AlwaysCrit", 1));
+    AssertFalse("roster: none in the last calm batch", RenownRosterBotFits("Class Scout Attributes AlwaysCrit", RENOWN_ROSTER_CALM_BATCHES));
+    AssertTrue("roster: crit robots after the calm batches", RenownRosterBotFits("Class Scout Attributes AlwaysCrit", RENOWN_ROSTER_CALM_BATCHES + 1));
+    AssertTrue("roster: other robots from the first", RenownRosterBotFits("Class Scout", 1));
+    AssertEq("roster: every robot written once per batch, bosses once, crit robots after the calm batches", bots, RENOWN_ROSTER_BATCHES * (sizeof(g_RenownRosterRobots) + sizeof(g_RenownRosterGiants)) - RENOWN_ROSTER_CALM_BATCHES * (robotCrits + giantCrits) + sizeof(g_RenownRosterBosses) + sizeof(g_RenownRosterSnipers) + 3);
     AssertEq("roster: braces balance", opened, closed);
     DeleteFile(path);
 
@@ -93,6 +101,25 @@ public void RenownTest_ExpRoster()
     RestoreRenownRosterMissionName(popfile, sizeof(popfile));
     AssertStrEq("roster: another popfile keeps its name", popfile, "mvm_other");
     strcopy(g_RenownRosterFor, sizeof(g_RenownRosterFor), saved);
+}
+
+// Steady money (exp_cash.inc, #145).
+public void RenownTest_ExpCash()
+{
+    AssertTrue("cash: an Expedition run that is live pays", RenownCashRegenLive(true, true, true, true, 25));
+    AssertFalse("cash: not in another mode", RenownCashRegenLive(false, true, true, true, 25));
+    AssertFalse("cash: not on a map with no upgrade station", RenownCashRegenLive(true, false, true, true, 25));
+    AssertFalse("cash: not before the run", RenownCashRegenLive(true, true, false, true, 25));
+    AssertFalse("cash: not in setup or between waves", RenownCashRegenLive(true, true, true, false, 25));
+    AssertFalse("cash: off at 0", RenownCashRegenLive(true, true, true, true, 0));
+    AssertEq("cash: one payout", RenownCashRegenNext(2000, 25), 2025);
+    AssertEq("cash: stops at TF2's cap", RenownCashRegenNext(29990, 25), RENOWN_CASH_REGEN_CAP);
+    AssertEq("cash: never takes cash away", RenownCashRegenNext(31000, 25), 31000);
+    AssertEq("cash: nothing for no pay", RenownCashRegenNext(500, 0), 500);
+    AssertEq("cash: x10 Cash pays ten times", RenownCashRegenPay(25, true), 250);
+    AssertEq("cash: a plain payout", RenownCashRegenPay(25, false), 25);
+    AssertEq("cash: the default payout", GetConVarInt(g_CvarExpCashRegen), 25);
+    AssertEq("cash: the default seconds", RoundToNearest(GetConVarFloat(g_CvarExpCashRegenEvery)), 10);
 }
 
 void CountRenownRosterFile(const char[] path, int &waves, int &missions, int &bots, int &opened, int &closed)
