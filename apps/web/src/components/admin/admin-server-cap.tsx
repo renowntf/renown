@@ -3,8 +3,7 @@
 // The hard cap on game servers running at once (GET/POST
 // /api/renown/admin/fleet, game-data fleet-cap.ts): what runs now, the cap in
 // force, a field to change it, a button that stops new starts, and who changed
-// it when. The section stays away when the answer is missing: an older API,
-// or an account without the admin role.
+// it when.
 
 import { env } from "@renown/env/web";
 import type { FleetCapView } from "@renown/game-data";
@@ -15,6 +14,8 @@ import {
 	playlistById,
 } from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+
+import { LoadFailed, LoadWait } from "./admin-wait";
 
 import "../../styles/enlist.css";
 import "../../styles/admin-server-cap.css";
@@ -60,31 +61,34 @@ async function errorOf(response: Response, fallback: string): Promise<string> {
 
 export function AdminServerCap() {
 	const [view, setView] = useState<FleetCapView | null>(null);
-	const [draft, setDraft] = useState("");
+	const [failed, setFailed] = useState(false);
+	const [draft, setDraft] = useState<string | null>(null);
 	const [message, setMessage] = useState("");
 	const [saving, setSaving] = useState(false);
 
 	const load = useCallback(async (signal?: AbortSignal) => {
-		const response = await fetch(API(), { credentials: "include", signal });
-		const next: unknown = response.ok ? await response.json() : null;
-		if (isView(next)) {
-			setView(next);
-			return next;
+		try {
+			const response = await fetch(API(), { credentials: "include", signal });
+			const next: unknown = response.ok ? await response.json() : null;
+			if (isView(next)) {
+				setView(next);
+				setFailed(false);
+				// The field starts at the cap in force; later reads leave what
+				// was typed.
+				setDraft((typed) => typed ?? String(next.maxActive));
+				return;
+			}
+			setFailed(true);
+		} catch {
+			setFailed(!signal?.aborted);
 		}
-		return null;
 	}, []);
 
 	useEffect(() => {
 		const controller = new AbortController();
-		load(controller.signal)
-			.then((first) => {
-				if (first) {
-					setDraft(String(first.maxActive));
-				}
-			})
-			.catch(() => undefined);
+		void load(controller.signal);
 		const timer = setInterval(() => {
-			load(controller.signal).catch(() => undefined);
+			void load(controller.signal);
 		}, REFRESH_MS);
 		return () => {
 			clearInterval(timer);
@@ -129,11 +133,11 @@ export function AdminServerCap() {
 
 	function submit(event: FormEvent<HTMLFormElement>) {
 		event.preventDefault();
-		save(draft.trim() === "" ? Number.NaN : Number(draft));
+		save(draft?.trim() ? Number(draft) : Number.NaN);
 	}
 
 	if (!view) {
-		return null;
+		return failed ? <LoadFailed onRetry={() => void load()} /> : <LoadWait />;
 	}
 	const { usage } = view;
 	const running = usage?.active ?? null;
@@ -212,7 +216,7 @@ export function AdminServerCap() {
 						onChange={(event) => setDraft(event.target.value)}
 						step={1}
 						type="number"
-						value={draft}
+						value={draft ?? ""}
 					/>
 				</label>
 				<button className="rn-btn rn-btn--go" disabled={saving} type="submit">

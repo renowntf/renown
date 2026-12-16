@@ -123,3 +123,27 @@ export function useMenuKeys(handlers: {
 		return () => window.removeEventListener("keydown", onKey);
 	}, []);
 }
+
+/** Escape opens the system menu, on a page with no screen to go back from
+ *  (the admin portal). It stays with a field or anything open, as above. */
+export function useEscapeMenu(onMenu: () => void) {
+	useEffect(() => {
+		function onKey(event: KeyboardEvent) {
+			if (
+				event.key !== "Escape" ||
+				event.defaultPrevented ||
+				event.ctrlKey ||
+				event.altKey ||
+				event.metaKey ||
+				isTyping(event.target) ||
+				document.querySelector(SOMETHING_OPEN)
+			) {
+				return;
+			}
+			event.preventDefault();
+			onMenu();
+		}
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [onMenu]);
+}

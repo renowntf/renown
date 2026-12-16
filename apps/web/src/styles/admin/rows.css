@@ -1,0 +1,224 @@
+/* ---------- The rows of the admin pages ----------
+ * (components/admin/admin-rows.tsx): the game's tan rows (base/panels.css)
+ * with the words on the left and the buttons on the right. */
+
+.rn-staff__row {
+	flex-wrap: wrap;
+	padding: 14px 16px;
+}
+
+.rn-staff__words {
+	display: grid;
+	flex: 1 1 300px;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 5px;
+	min-width: 0;
+}
+
+.rn-staff__words > p {
+	margin: 0;
+}
+
+.rn-staff__name {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px 10px;
+	align-items: center;
+	min-width: 0;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	line-height: 1.05;
+	color: var(--rn-ink);
+	overflow-wrap: anywhere;
+}
+
+.rn-staff__name--small {
+	font-size: 19px;
+}
+
+.rn-staff__name .rn-tag,
+.rn-staff__facts .rn-tag {
+	font-size: 14px;
+}
+
+.rn-staff__facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 5px 10px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.2;
+	color: var(--rn-ink-soft);
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+/* What a merc wrote: line breaks kept, long words wrapped. */
+.rn-staff__said {
+	font-size: 15px;
+	line-height: 1.45;
+	color: var(--rn-ink);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.rn-staff__note {
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+	overflow-wrap: anywhere;
+	user-select: text;
+}
+
+.rn-staff__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+	margin-left: auto;
+}
+
+.rn-staff__row[data-stacked] .rn-staff__words,
+.rn-staff__row[data-stacked] .rn-staff__buttons {
+	flex-basis: 100%;
+}
+
+.rn-staff__face {
+	flex: none;
+	align-self: flex-start;
+	width: 44px;
+	height: 44px;
+	background: #1b1715;
+	border-radius: var(--rn-r-label);
+}
+
+/* No Steam picture: the site's own mark stands in. */
+span.rn-staff__face {
+	display: grid;
+	place-items: center;
+	color: var(--rn-tan);
+}
+
+.rn-staff__face .rn-rosette {
+	width: auto;
+	height: 27px;
+}
+
+/* The role: an admin on red, a mod on blu. */
+.rn-staff__role[data-role="admin"] {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+.rn-staff__role[data-role="mod"] {
+	color: #f2f6f8;
+	background: var(--rn-fill-blu);
+}
+
+/* A state that passes by itself, on a tan row. */
+.rn-staff__tag--tan {
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.16);
+}
+
+/* ---------- Nothing there, and what went wrong ---------- */
+
+.rn-staff__empty {
+	padding: 26px 10px;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.rn-staff__callout {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 18px;
+	align-items: center;
+	justify-content: space-between;
+	min-width: 0;
+	padding: 14px 18px;
+	transform: none;
+}
+
+.rn-staff__callout strong {
+	font-size: 20px;
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
+
+.rn-staff__message {
+	margin: 0 0 12px;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.2;
+	color: var(--rn-cream);
+}
+
+/* ---------- A field with its button ---------- */
+
+.rn-staff__find {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 12px;
+	align-items: flex-end;
+	margin-bottom: 16px;
+}
+
+.rn-staff__find label {
+	flex: 0 1 320px;
+	min-width: 0;
+}
+
+.rn-staff__find .rn-input {
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	height: 44px;
+	font-size: 16px;
+}
+
+.rn-staff__find .rn-btn {
+	height: 44px;
+}
+
+.rn-staff__find--wide label {
+	flex: 1 1 260px;
+}
+
+.rn-staff__find--wide :is(.rn-input, .rn-btn) {
+	height: 52px;
+}
+
+/* ---------- Phones: the buttons go under the words, a thumb tall ---------- */
+
+@media (width < 48rem) {
+	.rn-staff__row {
+		gap: 12px;
+		padding: 12px;
+	}
+
+	.rn-staff__words {
+		flex-basis: 220px;
+	}
+
+	.rn-staff__buttons {
+		flex-basis: 100%;
+		justify-content: stretch;
+	}
+
+	.rn-staff__buttons .rn-btn {
+		flex: 1 1 40%;
+		min-height: 44px;
+	}
+
+	.rn-staff__find label,
+	.rn-staff__find--wide label,
+	.rn-staff__find .rn-btn {
+		flex: 1 1 100%;
+	}
+}

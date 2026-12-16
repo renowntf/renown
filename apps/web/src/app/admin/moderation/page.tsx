@@ -7,13 +7,15 @@ import { AdminPageFrame } from "@/components/admin/admin-staff-context";
 // Fetched only once the portal's gate opened (app/admin/layout.tsx).
 const Body = dynamic(
 	() =>
-		import("@/components/admin/admin-chat").then((module) => module.AdminChat),
+		import("@/components/admin/admin-chat").then(
+			(module) => module.AdminReports
+		),
 	{ loading: () => null, ssr: false }
 );
 
 export default function Page() {
 	return (
-		<AdminPageFrame page="chat">
+		<AdminPageFrame page="reports" refresh>
 			<Body />
 		</AdminPageFrame>
 	);

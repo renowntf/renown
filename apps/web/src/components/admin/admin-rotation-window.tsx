@@ -3,7 +3,7 @@
 // One playlist window on the admin rotation page (admin-rotations.tsx): its
 // dates, modifiers and missions in the order game servers load them, and
 // for the running and coming windows the moves staff make on them. The
-// mission picker for Swap and Add opens under the window, or as a bottom
+// mission picker for Swap and Add opens in the portal's sheet, a bottom
 // drawer on a phone.
 
 import {
@@ -14,7 +14,7 @@ import {
 import { type ReactNode, useState } from "react";
 
 import { formatWhen } from "./admin-api";
-import { AdminSheet } from "./admin-sheet";
+import { StaffSheet } from "./staff-sheet";
 
 const DAY_TIME = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
@@ -69,7 +69,7 @@ function MissionPicker({
 				`${entry.title} ${entry.subtitle}`.toLowerCase().includes(words))
 	);
 	return (
-		<AdminSheet
+		<StaffSheet
 			onClose={onClose}
 			title={replacing ? `Swap ${replacing.title}` : "Add a mission"}
 		>
@@ -104,11 +104,11 @@ function MissionPicker({
 				</ul>
 			)}
 			<div className="ch-form__row">
-				<button className="ch-btn" onClick={onClose} type="button">
+				<button className="rn-btn rn-btn--sm" onClick={onClose} type="button">
 					Cancel
 				</button>
 			</div>
-		</AdminSheet>
+		</StaffSheet>
 	);
 }
 
@@ -131,7 +131,7 @@ function Moves({
 		<div className="admin-rotations__moves">
 			<button
 				aria-label={`Move ${entry.title} up`}
-				className="ch-btn"
+				className="rn-btn rn-btn--sm"
 				disabled={busy || index === 0}
 				onClick={() =>
 					onSave(moved(ids, index, -1), `${entry.title} moved up.`)
@@ -142,7 +142,7 @@ function Moves({
 			</button>
 			<button
 				aria-label={`Move ${entry.title} down`}
-				className="ch-btn"
+				className="rn-btn rn-btn--sm"
 				disabled={busy || index === ids.length - 1}
 				onClick={() =>
 					onSave(moved(ids, index, 1), `${entry.title} moved down.`)
@@ -153,7 +153,7 @@ function Moves({
 			</button>
 			<button
 				aria-label={`Swap ${entry.title}`}
-				className="ch-btn"
+				className="rn-btn rn-btn--sm"
 				disabled={busy}
 				onClick={onSwap}
 				type="button"
@@ -163,7 +163,7 @@ function Moves({
 			{ids.length > 1 ? (
 				<button
 					aria-label={`Take ${entry.title} out`}
-					className="ch-btn ch-btn--red"
+					className="rn-btn rn-btn--sm rn-btn--red"
 					disabled={busy}
 					onClick={() =>
 						onSave(
@@ -276,7 +276,7 @@ export function RotationWindowRow({
 				<div className="ch-form__row admin-rotations__actions">
 					{window.edited ? (
 						<button
-							className="ch-btn"
+							className="rn-btn rn-btn--sm"
 							disabled={busy}
 							onClick={() => save(null, "The window is back on its own picks.")}
 							type="button"
@@ -285,7 +285,7 @@ export function RotationWindowRow({
 						</button>
 					) : (
 						<button
-							className="ch-btn"
+							className="rn-btn rn-btn--sm"
 							disabled={busy}
 							onClick={() =>
 								save(
@@ -300,7 +300,7 @@ export function RotationWindowRow({
 					)}
 					{ids.length < ROTATION_MAX_ENTRIES ? (
 						<button
-							className="ch-btn ch-btn--go"
+							className="rn-btn rn-btn--sm rn-btn--blu"
 							disabled={busy}
 							onClick={() => setPicking("add")}
 							type="button"

@@ -136,14 +136,14 @@ describe("The admin portal gate", () => {
 
 	test("a page outside the role's areas shows the not-found view", () => {
 		const open: GateModule.AdminGateState = { me: MOD, status: "open" };
-		const chat = render(
+		const reports = render(
 			open,
-			<staff.AdminPageFrame page="chat">
-				<i>chat</i>
+			<staff.AdminPageFrame page="reports">
+				<i>reports</i>
 			</staff.AdminPageFrame>
 		);
-		expect(chat.markup).toContain("Chat moderation");
-		expect(chat.markup).toContain("<i>chat</i>");
+		expect(reports.markup).toContain("<h1>Moderation</h1>");
+		expect(reports.markup).toContain("<i>reports</i>");
 		for (const page of ["season", "servers", "team", "contracts"] as const) {
 			const result = render(
 				open,

@@ -51,7 +51,8 @@ export const PRIVATE_ROUTES: Readonly<Record<string, string>> = {
 /** Whole sections that are private, every page under them included, and
  * why. Their own navigation links their pages. */
 export const PRIVATE_SECTIONS: Readonly<Record<string, string>> = {
-	"/admin": "Staff only; the admin portal's side nav links its pages.",
+	"/admin":
+		"Staff only; the admin portal's side menu and strips link its pages.",
 };
 
 function isPrivate(path: string): boolean {

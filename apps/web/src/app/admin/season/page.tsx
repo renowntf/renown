@@ -8,7 +8,7 @@ import { AdminPageFrame } from "@/components/admin/admin-staff-context";
 const Body = dynamic(
 	() =>
 		import("@/components/admin/admin-season-pages").then(
-			(module) => module.AdminSeasonPage
+			(module) => module.AdminSchedulePage
 		),
 	{ loading: () => null, ssr: false }
 );

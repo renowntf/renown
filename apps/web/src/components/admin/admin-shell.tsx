@@ -1,56 +1,108 @@
 "use client";
 
-// The admin portal's frame (admin-portal.css): the site's own top bar (the
-// logo, the main tabs out to the game's screens, who is signed in and the
-// system menu), the side nav grouped by job on desktop and iPad, and on a
-// phone the site's section bar under the thumb, whose More sheet holds the
-// pages that do not fit (at most half the screen tall).
+// What stands around every admin page, inside the game's frame
+// (admin-frame.tsx): the side menu with one link per area on desktop and
+// iPad, the phone bar with the same areas under the thumb, and the one save
+// bar of the Season area at the foot of the page column.
 
 import type { StaffMe } from "@renown/game-data";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { SectionTabBar } from "@/components/nav/section-tab-bar";
-import { TAB_ROUTES } from "@/components/portal/portal-routes";
-import { SystemMenu } from "@/components/shell/lazy-overlays";
-import { RosetteMark } from "@/components/shell/rosette-mark";
-import { MainTabs } from "@/components/shell/shell-tabs";
-import { SystemMenuButton } from "@/components/shell/system-menu-button";
-import { authClient } from "@/lib/auth-client";
+import { screenScrollProps } from "@/components/shell/scroll";
 
-import { type AdminPage, groupsFor, pageAt } from "./admin-pages";
+import { AdminDeskProvider, useDesk } from "./admin-desk";
+import { AdminFrame, useTopOnOpen } from "./admin-frame";
+import { type AdminGroup, areaHref, groupsFor, pageAt } from "./admin-pages";
 import { RoleTag } from "./admin-staff-context";
+import { SeasonSaveBar } from "./season-save-bar";
+import { SeasonProvider, useSeason } from "./season-store";
 
-import "../../styles/admin-portal.css";
+import "../../styles/admin/frame.css";
+import "../../styles/admin/pages.css";
+import "../../styles/admin/rows.css";
 
 function SideNav({
-	current,
+	area,
 	me,
-}: Readonly<{ current: AdminPage | null; me: StaffMe }>) {
+}: Readonly<{ area: AdminGroup["area"] | null; me: StaffMe }>) {
+	const waiting = useDesk().overview?.reports ?? 0;
+	const groups = groupsFor(me);
+	const link = (group: AdminGroup) => (
+		<li key={group.area}>
+			<Link
+				aria-current={group.area === area ? "page" : undefined}
+				data-testid={`admin-nav-${group.area}`}
+				href={areaHref(group)}
+			>
+				<span className="rn-staff__icon">{group.icon}</span>
+				{group.label}
+				{group.area === "moderation" && waiting > 0 ? (
+					<span className="rn-count">{waiting}</span>
+				) : null}
+			</Link>
+		</li>
+	);
+	const adminsOnly = groups.filter((group) => group.adminsOnly);
 	return (
 		<nav aria-label="Admin" className="rn-staff__nav">
-			{groupsFor(me).map((group) => (
-				<section className="rn-staff__group" key={group.area}>
-					{/* A group of one page is its own heading. */}
-					{group.pages.length > 1 ? <h2>{group.label}</h2> : null}
-					<ul>
-						{group.pages.map((page) => (
-							<li key={page.id}>
-								<Link
-									aria-current={page.id === current?.id ? "page" : undefined}
-									data-testid={`admin-nav-${page.id}`}
-									href={page.href}
-								>
-									<span className="rn-staff__icon">{page.icon}</span>
-									{page.title}
-								</Link>
-							</li>
-						))}
-					</ul>
-				</section>
-			))}
+			<div className="rn-staff__who" data-testid="admin-who">
+				<b>Admin</b>
+				<span>{me.name || "Staff"}</span>
+				<RoleTag role={me.role} />
+			</div>
+			<ul>{groups.filter((group) => !group.adminsOnly).map(link)}</ul>
+			{adminsOnly.length > 0 ? (
+				<>
+					<h2>Admins only</h2>
+					<ul>{adminsOnly.map(link)}</ul>
+				</>
+			) : null}
+			<Link className="rn-btn rn-btn--sm rn-staff__back" href="/">
+				Back to the game
+			</Link>
 		</nav>
+	);
+}
+
+function Desk({
+	children,
+	me,
+}: Readonly<{ children: ReactNode; me: StaffMe }>) {
+	const pathname = usePathname();
+	const { leave } = useSeason();
+	const area = pageAt(pathname)?.area ?? null;
+	const groups = groupsFor(me);
+	const scroller = useTopOnOpen(pathname);
+	return (
+		<AdminFrame onLeave={leave}>
+			<div className="rn-page">
+				<div className="rn-page__scroll" ref={scroller} {...screenScrollProps}>
+					<div className="rn-staff__body">
+						<SideNav area={area} me={me} />
+						<div className="rn-staff__main rn-admin">{children}</div>
+					</div>
+				</div>
+				{area === "season" ? <SeasonSaveBar /> : null}
+			</div>
+			<SectionTabBar
+				activeId={area}
+				label="Admin"
+				onSelect={(id) => {
+					const group = groups.find((entry) => entry.area === id);
+					if (group) {
+						leave(areaHref(group));
+					}
+				}}
+				tabs={groups.map((group) => ({
+					icon: group.icon,
+					id: group.area,
+					label: group.label,
+				}))}
+			/>
+		</AdminFrame>
 	);
 }
 
@@ -58,64 +110,11 @@ export function AdminShell({
 	children,
 	me,
 }: Readonly<{ children: ReactNode; me: StaffMe }>) {
-	const router = useRouter();
-	const current = pageAt(usePathname());
-	const [menuOpen, setMenuOpen] = useState(false);
-	const pages = groupsFor(me).flatMap((group) => group.pages);
 	return (
-		<div className="rn-app rn-staff">
-			<header className="rn-mast rn-staff__mast">
-				<Link aria-label="Renown, back to Play" className="rn-logo" href="/">
-					<RosetteMark className="rn-logo__mark" outlined />
-					<span className="rn-logo__kicker">Staff room</span>
-					<span className="rn-logo__word">
-						Renown<b>.tf</b>
-					</span>
-				</Link>
-				<MainTabs
-					authenticated
-					live={false}
-					onOpen={(tab) => router.push(TAB_ROUTES[tab])}
-					openContracts={0}
-					passLevel={null}
-					tab={null}
-					tradesWaiting={0}
-				/>
-				<span className="rn-staff__who" data-testid="admin-who">
-					<RoleTag role={me.role} />
-					<b>{me.name || "Staff"}</b>
-				</span>
-				<SystemMenuButton onOpen={() => setMenuOpen(true)} />
-			</header>
-			<div className="rn-staff__body">
-				<SideNav current={current} me={me} />
-				<main className="rn-staff__main rn-admin">{children}</main>
-			</div>
-			<SectionTabBar
-				activeId={current?.id ?? null}
-				label="Admin pages"
-				onSelect={(id) => {
-					const page = pages.find((entry) => entry.id === id);
-					if (page) {
-						router.push(page.href);
-					}
-				}}
-				tabs={pages.map((page) => ({
-					...page,
-					// The More sheet's longer name, when it is more than one word.
-					title: page.title.includes(" ") ? page.title : page.label,
-				}))}
-			/>
-			{menuOpen ? (
-				<SystemMenu
-					onClose={() => setMenuOpen(false)}
-					onSignOut={() =>
-						authClient.signOut({
-							fetchOptions: { onSuccess: () => window.location.assign("/") },
-						})
-					}
-				/>
-			) : null}
-		</div>
+		<AdminDeskProvider>
+			<SeasonProvider me={me}>
+				<Desk me={me}>{children}</Desk>
+			</SeasonProvider>
+		</AdminDeskProvider>
 	);
 }

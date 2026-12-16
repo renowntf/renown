@@ -45,12 +45,6 @@
 	accent-color: var(--rn-red);
 }
 
-.admin-trace__problem {
-	margin: 14px 0 0;
-	font-size: 14px;
-	color: var(--rn-red-light, #ff8a7a);
-}
-
 .admin-trace__summary {
 	display: flex;
 	flex-wrap: wrap;

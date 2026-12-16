@@ -1,49 +1,146 @@
 "use client";
 
-// /admin: the live servers and the mercs on them now (the site's live
-// counts, kept current by the event stream), what waits for staff (open chat
-// reports, mutes in force) and the newest staff actions. Each part shows
-// once its answer came; one that failed says so.
+// /admin: what needs a person right now. The tiles lead to the page that
+// answers them, under them the live servers and the newest staff actions,
+// and for an admin the enlistment list. A number that is not known yet is
+// not drawn, never a made-up 0.
 
-import {
-	type AdminOverview as Overview,
-	parseAdminOverview,
-} from "@renown/game-data";
+import type { StaffAction } from "@renown/game-data";
+import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
 import { useLiveCounts } from "@/components/chat/use-live-counts";
 
-import { adminRead, formatWhen } from "./admin-api";
+import { formatWhen, shortWhen } from "./admin-api";
+import { useDesk } from "./admin-desk";
+import { AdminEnlistments } from "./admin-enlistments";
+import { Empty, Facts, Row, Rows } from "./admin-rows";
+import { useStaff } from "./admin-staff-context";
+import { LoadFailed, LoadWait } from "./admin-wait";
+import { useAdminRead } from "./use-admin-read";
+
+interface FleetNow {
+	cap: number;
+	/** Null while the server host does not answer. */
+	running: number | null;
+}
+
+function parseFleet(value: unknown): FleetNow | null {
+	const view = value as {
+		maxActive?: unknown;
+		usage?: { active?: unknown } | null;
+	} | null;
+	if (typeof view?.maxActive !== "number") {
+		return null;
+	}
+	const active = view.usage?.active;
+	return {
+		cap: view.maxActive,
+		running: typeof active === "number" ? active : null,
+	};
+}
+
+/** How many servers run a build behind master. */
+function parseBehind(value: unknown): { behind: number } | null {
+	const servers = (value as { servers?: unknown } | null)?.servers;
+	return Array.isArray(servers)
+		? {
+				behind: servers.filter(
+					(server: { match?: unknown } | null) => server?.match === "behind"
+				).length,
+			}
+		: null;
+}
+
+function parseEnlisted(value: unknown): { total: number } | null {
+	const total = (value as { total?: unknown } | null)?.total;
+	return typeof total === "number" ? { total } : null;
+}
 
 function Tile({
 	alert = false,
 	href,
 	label,
+	testId,
 	value,
 }: Readonly<{
 	/** The number means work for staff: the tile is red. */
 	alert?: boolean;
-	href?: "/admin/moderation";
+	href: string;
 	label: string;
-	value: number;
+	testId: string;
+	value: number | string;
 }>) {
-	const body = (
-		<>
+	return (
+		<Link
+			className="rn-staff__tile"
+			data-alert={alert || undefined}
+			data-testid={testId}
+			href={href as Route}
+		>
 			<b>{value}</b>
 			<span>{label}</span>
-		</>
-	);
-	return href ? (
-		<Link
-			className="rn-staff__tile rn-staff__tile--link"
-			data-alert={alert}
-			href={href}
-		>
-			{body}
 		</Link>
-	) : (
-		<div className="rn-staff__tile">{body}</div>
+	);
+}
+
+/** The four tiles; each stands once its number is known. */
+function Tiles() {
+	const isAdmin = useStaff()?.role === "admin";
+	const { overview } = useDesk();
+	const fleet = useAdminRead(
+		isAdmin ? "/api/renown/admin/fleet" : null,
+		parseFleet
+	).data;
+	const builds = useAdminRead(
+		isAdmin ? "/api/renown/admin/server-builds" : null,
+		parseBehind
+	).data;
+	const enlisted = useAdminRead(
+		isAdmin ? "/api/renown/admin/enlistments" : null,
+		parseEnlisted
+	).data;
+	return (
+		<div className="rn-staff__tiles" data-testid="admin-tiles">
+			{overview ? (
+				<>
+					<Tile
+						alert={overview.reports > 0}
+						href="/admin/moderation"
+						label="Reports that wait"
+						testId="tile-reports"
+						value={overview.reports}
+					/>
+					<Tile
+						href="/admin/moderation/muted"
+						label="Muted or banned in chat"
+						testId="tile-muted"
+						value={overview.mutes}
+					/>
+				</>
+			) : null}
+			{fleet && fleet.running !== null ? (
+				<Tile
+					alert={(builds?.behind ?? 0) > 0}
+					href="/admin/servers"
+					label={
+						builds && builds.behind > 0
+							? `Servers running, ${builds.behind} behind master`
+							: "Servers running"
+					}
+					testId="tile-servers"
+					value={`${fleet.running}/${fleet.cap}`}
+				/>
+			) : null}
+			{enlisted ? (
+				<Tile
+					href="#enlistment-list"
+					label="Enlisted"
+					testId="tile-enlisted"
+					value={enlisted.total}
+				/>
+			) : null}
+		</div>
 	);
 }
 
@@ -60,108 +157,81 @@ function LiveServers() {
 				</div>
 				<span>{formatWhen(counts.at)}</span>
 			</div>
-			<div className="rn-staff__tiles">
-				<Tile label="Playing" value={counts.playing} />
-				<Tile label="In the queue" value={counts.queued} />
-				<Tile label="In the chat" value={counts.inChat} />
-				<Tile label="Servers up" value={counts.servers.length} />
-			</div>
+			<p className="rn-staff__line">
+				{counts.playing} playing · {counts.queued} in the queue ·{" "}
+				{counts.inChat} in the chat · {counts.servers.length} servers up
+			</p>
 			{counts.servers.length > 0 ? (
-				<ul className="rn-staff__rows">
+				<Rows>
 					{counts.servers.map((server) => (
-						<li key={server.serverId}>
-							<strong>{server.label}</strong>
-							<span>{server.map}</span>
-							<span className="rn-tag">
-								{server.players}/{server.maxPlayers}
-							</span>
-						</li>
+						<Row key={server.serverId}>
+							<p className="rn-staff__name">
+								{server.label}
+								<span className="rn-tag">
+									{server.players}/{server.maxPlayers}
+								</span>
+							</p>
+							<Facts facts={[server.map]} />
+						</Row>
 					))}
-				</ul>
+				</Rows>
 			) : (
-				<p className="admin-section__note">No game server is up.</p>
+				<Empty>No game server is up.</Empty>
 			)}
 		</section>
 	);
 }
 
-function StaffQueue() {
-	const [state, setState] = useState<
-		{ data: Overview } | { error: string } | null
-	>(null);
-	useEffect(() => {
-		const controller = new AbortController();
-		adminRead(
-			"/api/renown/admin/overview",
-			parseAdminOverview,
-			controller.signal
-		).then((next) => {
-			if (!controller.signal.aborted) {
-				setState(next);
-			}
-		});
-		return () => controller.abort();
-	}, []);
-	if (!state) {
-		return null;
-	}
-	if ("error" in state) {
-		return (
-			<section className="rn-panel admin-section rn-staff__failed">
-				<p role="alert">Staff counts did not load: {state.error}.</p>
-			</section>
-		);
-	}
-	const { actions, mutes, reports } = state.data;
+function ActionRow({ action }: Readonly<{ action: StaffAction }>) {
 	return (
-		<>
-			<section className="rn-panel admin-section" data-testid="admin-waiting">
-				<div className="admin-section__heading">
-					<div>
-						<h2>Waiting for staff</h2>
-					</div>
+		<Row>
+			<p className="rn-staff__name rn-staff__name--small">
+				{action.target ? `${action.label} ${action.target}` : action.label}
+			</p>
+			<Facts facts={[`by ${action.by}`, shortWhen(action.at), action.reason]} />
+		</Row>
+	);
+}
+
+function LatestActions() {
+	const { failed, overview, refresh } = useDesk();
+	if (!overview) {
+		return failed ? <LoadFailed onRetry={refresh} /> : <LoadWait />;
+	}
+	return (
+		<section className="rn-panel admin-section" data-testid="admin-actions">
+			<div className="admin-section__heading">
+				<div>
+					<h2>Latest staff actions</h2>
 				</div>
-				<div className="rn-staff__tiles">
-					<Tile
-						alert={reports > 0}
-						href="/admin/moderation"
-						label="Open chat reports"
-						value={reports}
-					/>
-					<Tile href="/admin/moderation" label="Mutes and bans" value={mutes} />
-				</div>
-			</section>
-			<section className="rn-panel admin-section" data-testid="admin-actions">
-				<div className="admin-section__heading">
-					<div>
-						<h2>Recent staff actions</h2>
-					</div>
-				</div>
-				{actions.length > 0 ? (
-					<ul className="rn-staff__rows">
-						{actions.map((action) => (
-							<li key={action.id}>
-								<strong>{action.label}</strong>
-								{action.target ? <span>{action.target}</span> : null}
-								<span>by {action.by}</span>
-								{action.reason ? <em>{action.reason}</em> : null}
-								<time dateTime={action.at}>{formatWhen(action.at)}</time>
-							</li>
-						))}
-					</ul>
-				) : (
-					<p className="admin-section__note">No staff action yet.</p>
-				)}
-			</section>
-		</>
+			</div>
+			{overview.actions.length > 0 ? (
+				<Rows>
+					{overview.actions.map((action) => (
+						<ActionRow action={action} key={action.id} />
+					))}
+				</Rows>
+			) : (
+				<Empty>Nothing yet.</Empty>
+			)}
+			<Link
+				className="rn-btn rn-btn--sm rn-staff__more"
+				href={"/admin/moderation/log" as Route}
+			>
+				Whole log
+			</Link>
+		</section>
 	);
 }
 
 export function AdminOverviewPage() {
+	const isAdmin = useStaff()?.role === "admin";
 	return (
 		<>
+			<Tiles />
 			<LiveServers />
-			<StaffQueue />
+			<LatestActions />
+			{isAdmin ? <AdminEnlistments /> : null}
 		</>
 	);
 }

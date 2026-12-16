@@ -179,7 +179,6 @@ describe("The admin view", () => {
 					steamId: "76561198000009002",
 					until: null,
 				}}
-				now={NOW}
 				run={() => undefined}
 			/>
 		);

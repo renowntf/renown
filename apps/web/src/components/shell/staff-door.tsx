@@ -3,14 +3,16 @@
 // The staff's way into /admin from the game (staff-door.css): a shield left
 // of the bell in the top bar, drawn for an admin or a mod only, wearing the
 // number of chat reports that wait. The number is read once when the bar is
-// drawn and again when the tab comes back into view, never on a timer; the
-// API decides on every call who may read it, and a refusal shows no number.
-// A phone has no room for it: there the system menu's Admin row is the way in.
+// drawn, again when the tab comes back into view and after staff cleared
+// something in the portal (admin-desk.tsx), never on a timer; the API decides
+// on every call who may read it, and a refusal shows no number. A phone has
+// no room for it: there the system menu's Admin row is the way in.
 
 import { parseAdminOverview, staffRoleOf } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
 import { adminRead } from "../admin/admin-api";
+import { STAFF_COUNTS_EVENT } from "../admin/admin-desk";
 import { AdminGlyph } from "../admin/admin-glyphs";
 
 import "../../styles/notifications.css";
@@ -41,9 +43,11 @@ function useWaitingReports(enabled: boolean): number {
 		};
 		read();
 		document.addEventListener("visibilitychange", read);
+		window.addEventListener(STAFF_COUNTS_EVENT, read);
 		return () => {
 			controller?.abort();
 			document.removeEventListener("visibilitychange", read);
+			window.removeEventListener(STAFF_COUNTS_EVENT, read);
 		};
 	}, [enabled]);
 	return reports;

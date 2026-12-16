@@ -3,8 +3,7 @@
 // The builds each game server runs (GET /api/renown/admin/server-builds,
 // game-data server-builds.ts): its Renown plugin and AOT builds as its last
 // heartbeat reported them, with where it runs, its map and players, and
-// whether its plugin matches master. Staff only: the section stays away when
-// the answer is missing, as for an account without the admin role.
+// whether its plugin matches master.
 
 import { env } from "@renown/env/web";
 import { RENOWN_COMMIT_URL, type ServerBuildsView } from "@renown/game-data";
@@ -14,6 +13,7 @@ import {
 	CommitLink,
 	ServerBuildList,
 } from "@/components/admin/admin-server-build-list";
+import { LoadFailed, LoadWait } from "@/components/admin/admin-wait";
 
 import "../../styles/admin-server-cap.css";
 
@@ -33,19 +33,26 @@ function isView(value: unknown): value is ServerBuildsView {
 export function AdminServerBuilds() {
 	const [view, setView] = useState<ServerBuildsView | null>(null);
 
+	const [failed, setFailed] = useState(false);
+
 	const load = useCallback(async (signal?: AbortSignal) => {
-		const response = await fetch(API(), { credentials: "include", signal });
-		const next: unknown = response.ok ? await response.json() : null;
-		if (isView(next)) {
-			setView(next);
+		try {
+			const response = await fetch(API(), { credentials: "include", signal });
+			const next: unknown = response.ok ? await response.json() : null;
+			if (isView(next)) {
+				setView(next);
+			}
+			setFailed(!isView(next));
+		} catch {
+			setFailed(!signal?.aborted);
 		}
 	}, []);
 
 	useEffect(() => {
 		const controller = new AbortController();
-		load(controller.signal).catch(() => undefined);
+		void load(controller.signal);
 		const timer = setInterval(() => {
-			load(controller.signal).catch(() => undefined);
+			void load(controller.signal);
 		}, REFRESH_MS);
 		return () => {
 			clearInterval(timer);
@@ -54,7 +61,7 @@ export function AdminServerBuilds() {
 	}, [load]);
 
 	if (!view) {
-		return null;
+		return failed ? <LoadFailed onRetry={() => void load()} /> : <LoadWait />;
 	}
 
 	return (

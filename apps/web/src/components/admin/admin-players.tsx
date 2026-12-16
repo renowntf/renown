@@ -1,27 +1,30 @@
 "use client";
 
-// /admin/players: find a merc by Steam ID or name. Each row shows the
-// profile, the sign-ins linked to the account, the role, a chat mute or ban
-// in force, and links to the public profile (while it is open) and to a
-// report trace. The search sits in the address (?q=), so Back and Forward
-// keep it.
+// /admin/players: find a merc by Steam ID, profile link or name. Each row
+// shows the account, its role and a chat mute or ban in force, with what
+// staff can do about it. The search sits in the address (?q=), so Back and
+// Forward keep it.
 
-import {
-	type AdminPlayer,
-	type PlayerLink,
-	parseAdminPlayers,
-} from "@renown/game-data";
+import type { AdminPlayer, PlayerLink } from "@renown/game-data";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 
-import { AdminEnlistments } from "@/components/admin/admin-enlistments";
-import { RecordsLink } from "@/components/portal/records-parts";
-import { RosetteMark } from "@/components/shell/rosette-mark";
-
-import { adminRead, formatWhen } from "./admin-api";
+import { liftChatMute } from "../chat/chat-api";
+import { dayOf, shortWhen } from "./admin-api";
+import { useDesk } from "./admin-desk";
+import { MuteSheet, type MuteTarget } from "./admin-mute-sheet";
+import {
+	type PlayerSearch,
+	PlayerSearchForm,
+	SEARCH_ROWS,
+	usePlayerSearch,
+} from "./admin-player-search";
+import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { RoleTag, useStaff } from "./admin-staff-context";
+import { LoadFailed } from "./admin-wait";
+import { type ModChange, ModRoleSheet } from "./mod-role-sheet";
 
 const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
 	discord: "Discord",
@@ -30,226 +33,223 @@ const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
 	steam: "Steam",
 };
 
-export type PlayerSearch =
-	| { status: "idle" }
-	| { status: "loading" }
-	| { error: string; status: "failed" }
-	| { players: AdminPlayer[]; status: "done" };
-
-/** The players a query finds; idle below two characters. */
-export function usePlayerSearch(query: string): PlayerSearch {
-	const [state, setState] = useState<PlayerSearch>({ status: "idle" });
-	useEffect(() => {
-		const q = query.trim();
-		if (q.length < 2) {
-			setState({ status: "idle" });
-			return;
-		}
-		const controller = new AbortController();
-		setState({ status: "loading" });
-		adminRead(
-			`/api/renown/admin/players?q=${encodeURIComponent(q)}`,
-			parseAdminPlayers,
-			controller.signal
-		).then((next) => {
-			if (controller.signal.aborted) {
-				return;
-			}
-			setState(
-				"error" in next
-					? { error: next.error, status: "failed" }
-					: { players: next.data.players, status: "done" }
-			);
-		});
-		return () => controller.abort();
-	}, [query]);
-	return state;
+function MuteTag({ mute }: Readonly<{ mute: AdminPlayer["chatMute"] }>) {
+	if (!mute) {
+		return null;
+	}
+	return mute.until === null ? (
+		<span className="rn-tag rn-tag--red">Chat ban</span>
+	) : (
+		<span className="rn-tag rn-staff__tag--tan">
+			Muted until {shortWhen(mute.until)}
+		</span>
+	);
 }
 
-/** The search box: submits a trimmed query of 2 to 64 characters. */
-export function PlayerSearchForm({
-	initial,
-	label,
-	onSearch,
-}: Readonly<{
-	initial: string;
-	label: string;
-	onSearch: (query: string) => void;
-}>) {
-	const [text, setText] = useState(initial);
-	useEffect(() => setText(initial), [initial]);
-	const submit = (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		onSearch(text.trim());
-	};
+function PlayerRow({
+	buttons,
+	player,
+}: Readonly<{ buttons: ReactNode; player: AdminPlayer }>) {
+	const { chatMute, lastGame } = player;
 	return (
-		<form className="rn-staff__search" onSubmit={submit} role="search">
-			<label>
-				{label}
-				<input
-					autoComplete="off"
-					maxLength={64}
-					minLength={2}
-					name="q"
-					onChange={(event) => setText(event.target.value)}
-					placeholder="76561198000000000 or a name"
-					required
-					type="search"
-					value={text}
-				/>
-			</label>
-			<button className="rn-btn rn-btn--go" type="submit">
-				Search
-			</button>
-		</form>
+		<Row
+			buttons={buttons}
+			face={<StaffFace image={player.image} />}
+			testId="admin-player"
+		>
+			<p className="rn-staff__name">
+				{player.name}
+				{player.role ? <RoleTag role={player.role} /> : null}
+				{player.banned ? (
+					<span className="rn-tag rn-tag--red">Banned</span>
+				) : null}
+				<MuteTag mute={chatMute} />
+			</p>
+			<Facts
+				facts={[
+					player.steamId,
+					player.joinedAt ? `Joined ${dayOf(player.joinedAt)}` : null,
+					player.userId ? null : "Played only, no site account",
+					lastGame
+						? `Last game ${shortWhen(lastGame.at)}${
+								lastGame.serverId ? ` on ${lastGame.serverId}` : ""
+							}`
+						: null,
+					player.links.map((link) => LINK_LABEL[link]).join(", "),
+				]}
+			/>
+			{chatMute ? (
+				<p className="rn-staff__note">
+					Chat: by {chatMute.by}
+					{chatMute.reason ? `, ${chatMute.reason}` : ""}
+				</p>
+			) : null}
+		</Row>
 	);
 }
 
 /** What a search found: the rows, or why there are none. */
 export function PlayerResults({
-	action,
+	buttons,
+	onRetry,
 	search,
 }: Readonly<{
-	/** An extra control at the end of each row (the Team page's). */
-	action?: (player: AdminPlayer) => ReactNode;
+	/** The buttons at the end of a row. */
+	buttons: (player: AdminPlayer) => ReactNode;
+	onRetry: () => void;
 	search: PlayerSearch;
 }>) {
-	if (search.status === "idle" || search.status === "loading") {
-		return null;
+	if (search.status === "idle") {
+		return <Empty>Type at least 2 letters.</Empty>;
+	}
+	if (search.status === "loading") {
+		return <Empty>Searching</Empty>;
 	}
 	if (search.status === "failed") {
-		return (
-			<p className="admin-section__note" role="alert">
-				The search failed: {search.error}.
-			</p>
-		);
+		return <LoadFailed onRetry={onRetry} />;
 	}
 	if (search.players.length === 0) {
-		return <p className="admin-section__note">No merc matches that.</p>;
+		return <Empty>No merc matches that.</Empty>;
 	}
 	return (
-		<ul className="rn-staff__players" data-testid="admin-players">
-			{search.players.map((player) => (
-				<PlayerRow
-					action={action?.(player)}
-					key={player.userId ?? player.steamId}
-					player={player}
-				/>
-			))}
-		</ul>
-	);
-}
-
-function PlayerRow({
-	action,
-	player,
-}: Readonly<{ action?: ReactNode; player: AdminPlayer }>) {
-	const mute = player.chatMute;
-	return (
-		<li className="rn-staff__player">
-			{player.image ? (
-				// biome-ignore lint/performance/noImgElement: Steam avatars come from Steam's own host
-				<img alt="" height={48} src={player.image} width={48} />
-			) : (
-				<span aria-hidden="true" className="rn-staff__avatar">
-					<RosetteMark />
-				</span>
-			)}
-			<div className="rn-staff__player-main">
-				<p className="rn-staff__player-name">
-					<strong>{player.name}</strong>
-					{player.role ? <RoleTag role={player.role} /> : null}
-					{player.banned ? (
-						<span className="rn-tag rn-staff__tag--red">Account banned</span>
-					) : null}
-					{player.userId ? null : (
-						<span className="rn-tag">No site account</span>
-					)}
+		<>
+			<Rows testId="admin-players">
+				{search.players.map((player) => (
+					<PlayerRow
+						buttons={buttons(player)}
+						key={player.userId ?? player.steamId}
+						player={player}
+					/>
+				))}
+			</Rows>
+			{search.players.length >= SEARCH_ROWS ? (
+				<p className="admin-section__note rn-staff__more">
+					Showing the first {SEARCH_ROWS}. Type more to narrow it.
 				</p>
-				<dl className="rn-staff__facts">
-					{player.steamId ? (
-						<div>
-							<dt>Steam ID</dt>
-							<dd>{player.steamId}</dd>
-						</div>
-					) : null}
-					{player.joinedAt ? (
-						<div>
-							<dt>Joined</dt>
-							<dd>{formatWhen(player.joinedAt)}</dd>
-						</div>
-					) : null}
-					{player.lastGame ? (
-						<div>
-							<dt>Last game</dt>
-							<dd>
-								{formatWhen(player.lastGame.at)}
-								{player.lastGame.serverId
-									? ` on ${player.lastGame.serverId}`
-									: ""}
-							</dd>
-						</div>
-					) : null}
-					{player.links.length > 0 ? (
-						<div>
-							<dt>Sign-ins</dt>
-							<dd>{player.links.map((link) => LINK_LABEL[link]).join(", ")}</dd>
-						</div>
-					) : null}
-					{mute ? (
-						<div>
-							<dt>{mute.until ? "Muted" : "Chat ban"}</dt>
-							<dd>
-								{mute.until ? `until ${formatWhen(mute.until)}, ` : ""}
-								by {mute.by}
-								{mute.reason ? `: ${mute.reason}` : ""}
-							</dd>
-						</div>
-					) : null}
-				</dl>
-			</div>
-			<div className="rn-staff__player-links">
-				{player.steamId ? (
-					<>
-						<RecordsLink
-							action
-							className="rn-btn rn-btn--sm"
-							href={`/records/player/${player.steamId}`}
-						>
-							Profile
-						</RecordsLink>
-						<Link
-							className="rn-btn rn-btn--sm"
-							href={`/admin/moderation/trace?trace=${player.steamId}`}
-						>
-							Trace
-						</Link>
-					</>
-				) : null}
-				{action}
-			</div>
-		</li>
+			) : null}
+		</>
 	);
 }
 
 export function AdminPlayersPage() {
 	const router = useRouter();
 	const query = useSearchParams().get("q") ?? "";
-	const search = usePlayerSearch(query);
+	const { reload, search } = usePlayerSearch(query);
 	const me = useStaff();
+	const desk = useDesk();
+	const [message, setMessage] = useState("");
+	const [muting, setMuting] = useState<MuteTarget | null>(null);
+	const [change, setChange] = useState<ModChange | null>(null);
+	const done = (words: string) => {
+		setMessage(words);
+		setMuting(null);
+		setChange(null);
+		reload();
+		desk.refresh();
+	};
+	const lift = async (player: AdminPlayer, steamId: string) => {
+		const answer = await liftChatMute(steamId);
+		if (answer.ok) {
+			done(`${player.name} can write in chat again.`);
+		} else {
+			setMessage(answer.error);
+		}
+	};
+
+	const buttons = (player: AdminPlayer) => {
+		const { steamId, userId } = player;
+		const mayChangeRole =
+			me?.role === "admin" &&
+			userId !== null &&
+			userId !== me.id &&
+			player.role !== "admin";
+		return (
+			<>
+				{steamId && player.chatMute ? (
+					<button
+						className="rn-btn rn-btn--sm"
+						onClick={() => void lift(player, steamId)}
+						type="button"
+					>
+						Lift
+					</button>
+				) : null}
+				{steamId && !player.chatMute ? (
+					<button
+						className="rn-btn rn-btn--sm rn-btn--red"
+						onClick={() => setMuting({ name: player.name, steamId })}
+						type="button"
+					>
+						Mute or ban
+					</button>
+				) : null}
+				{steamId ? (
+					<>
+						<Link
+							className="rn-btn rn-btn--sm"
+							href={`/admin/moderation/trace?q=${steamId}` as Route}
+						>
+							Trace
+						</Link>
+						<a
+							className="rn-btn rn-btn--sm"
+							href={`https://steamcommunity.com/profiles/${steamId}`}
+							rel="noopener noreferrer"
+							target="_blank"
+						>
+							Steam profile
+						</a>
+					</>
+				) : null}
+				{mayChangeRole ? (
+					<button
+						className={`rn-btn rn-btn--sm rn-btn--${player.role ? "red" : "blu"}`}
+						onClick={() =>
+							setChange({
+								name: player.name,
+								role: player.role ? null : "mod",
+								userId,
+							})
+						}
+						type="button"
+					>
+						{player.role ? "Take back mod" : "Make mod"}
+					</button>
+				) : null}
+			</>
+		);
+	};
+
 	return (
-		<>
-			<section className="rn-panel admin-section">
-				<PlayerSearchForm
-					initial={query}
-					label="Steam ID or name"
-					onSearch={(next) =>
-						router.push(`/admin/players?q=${encodeURIComponent(next)}` as Route)
-					}
+		<section className="rn-panel admin-section">
+			<PlayerSearchForm
+				autoFocus
+				initial={query}
+				onSearch={(next) => {
+					setMessage("");
+					router.push(`/admin/players?q=${encodeURIComponent(next)}` as Route);
+				}}
+			/>
+			{message ? (
+				<p aria-live="polite" className="rn-staff__message" role="status">
+					{message}
+				</p>
+			) : null}
+			<PlayerResults buttons={buttons} onRetry={reload} search={search} />
+			{muting ? (
+				<MuteSheet
+					onClose={() => setMuting(null)}
+					onDone={(_, words) => done(words)}
+					target={muting}
 				/>
-				<PlayerResults search={search} />
-			</section>
-			{me?.role === "admin" ? <AdminEnlistments /> : null}
-		</>
+			) : null}
+			{change ? (
+				<ModRoleSheet
+					change={change}
+					onClose={() => setChange(null)}
+					onDone={done}
+				/>
+			) : null}
+		</section>
 	);
 }

@@ -4,43 +4,6 @@
 	padding: 0 var(--rn-gutter) 60px;
 }
 
-.rn-admin__head {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 16px 30px;
-	align-items: flex-end;
-	justify-content: space-between;
-	max-width: 1240px;
-	padding: 34px 0 22px;
-	margin: 0 auto;
-}
-
-.rn-admin__head h1 {
-	margin: 4px 0 8px;
-	font-family: var(--rn-display);
-	font-size: clamp(40px, 5vw, 60px);
-	font-weight: 400;
-	line-height: 0.92;
-	text-transform: uppercase;
-}
-
-/* One column for the whole room: the sections above the season form keep its
-   width and its gap, so every panel lines up under the heading. */
-.rn-admin > .rn-secnav-target {
-	max-width: 1240px;
-	margin: 0 auto 22px;
-}
-
-/* The season form only: the small forms inside a section (the server cap,
-   a chat mute) lay out on their own, and their buttons keep their own width. */
-.rn-admin__config {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr);
-	gap: 22px;
-	max-width: 1240px;
-	margin: 0 auto;
-}
-
 .admin-section__heading {
 	display: flex;
 	flex-wrap: wrap;
@@ -175,41 +138,4 @@
 	font-size: 16px;
 	line-height: 1.2;
 	color: var(--rn-muted);
-}
-
-.admin-editors {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 20px;
-}
-
-.rn-admin__save {
-	position: sticky;
-	bottom: 14px;
-	z-index: 3;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 12px 22px;
-	align-items: center;
-	justify-content: space-between;
-	padding: 12px 18px;
-	background: var(--rn-stripes), #1b1715;
-	background-origin: border-box;
-	border: 2px solid transparent;
-	border-radius: var(--rn-r-control);
-	box-shadow: var(--rn-drop);
-}
-
-.rn-admin__save p {
-	margin: 0;
-	font-size: 13px;
-	color: #e3d9c2;
-}
-
-/* On a phone the save bar stops above the section bar
- * (components/admin/admin-shell.tsx, section-tab-bar.css). */
-@media (width < 48rem) {
-	.rn-admin__save {
-		bottom: calc(14px + var(--rn-secbar-space, 0px));
-	}
 }

@@ -102,3 +102,35 @@ export function formatWhen(iso: string): string {
 	const time = Date.parse(iso);
 	return Number.isFinite(time) ? WHEN.format(time) : iso;
 }
+
+const SHORT = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	hour: "2-digit",
+	minute: "2-digit",
+	month: "short",
+});
+
+/** An ISO time in a row: "15 Dec, 20:00"; nothing for one that is not. */
+export function shortWhen(iso: string): string {
+	const time = Date.parse(iso);
+	return Number.isFinite(time) ? SHORT.format(time) : "";
+}
+
+const DAY = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "short",
+	year: "numeric",
+});
+
+/** The day of an ISO time: "3 Dec 2026"; nothing for one that is not. */
+export function dayOf(iso: string): string {
+	const time = Date.parse(iso);
+	return Number.isFinite(time) ? DAY.format(time) : "";
+}
+
+/** How a mute stands: "Muted until 15 Dec, 20:00", or a ban without end. */
+export function mutedWords(until: string | null): string {
+	return until === null
+		? "Banned from chat"
+		: `Muted until ${shortWhen(until)}`;
+}

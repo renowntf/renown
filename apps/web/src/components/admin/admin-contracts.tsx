@@ -1,96 +1,76 @@
 "use client";
 
 // /admin/season/contracts: the contracts, the season pass rewards and the
-// live bonus event, each as JSON. A save parses every editor first; one
-// that does not parse keeps the form as it is and says which.
+// live bonus event, each as JSON in a fold-out of its own, closed on open.
+// Under an open editor one line says whether it reads. The text is an edit
+// of the season like any other: the area's bar saves it, and a text that
+// does not read is never saved.
 
 import type { RenownAdminConfig } from "@renown/game-data";
-import { useEffect, useState } from "react";
 
-import { ConfigForm, useAdminConfig } from "./admin-config";
+import { LoadFailed, LoadWait } from "./admin-wait";
+import { EDITORS, editorText, entryCount, jsonProblem } from "./season-changes";
+import { useSeason } from "./season-store";
 
-type EditorKey =
-	| "contracts"
-	| "featuredEvent"
-	| "mapContracts"
-	| "masteryContracts"
-	| "seasonContracts"
-	| "seasonPassRewards";
-
-const EDITORS: readonly { key: EditorKey; label: string; rows: number }[] = [
-	{ key: "contracts", label: "Mission contracts", rows: 12 },
-	{ key: "mapContracts", label: "Map contract assignments", rows: 8 },
-	{ key: "seasonContracts", label: "Season contracts", rows: 8 },
-	{ key: "masteryContracts", label: "Mastery contracts", rows: 8 },
-	{ key: "seasonPassRewards", label: "Season pass rewards", rows: 8 },
-	{
-		key: "featuredEvent",
-		label: "Live bonus event (null for none)",
-		rows: 5,
-	},
-];
-
-type Texts = Record<EditorKey, string>;
-
-function textsOf(config: RenownAdminConfig): Texts {
-	const texts = {} as Texts;
-	for (const { key } of EDITORS) {
-		texts[key] = JSON.stringify(config[key], null, 2);
-	}
-	return texts;
+function Editor({
+	config,
+	editor: { key, label, rows },
+}: Readonly<{
+	config: RenownAdminConfig;
+	editor: (typeof EDITORS)[number];
+}>) {
+	const { drafts, setDraft } = useSeason();
+	const text = drafts[key] ?? editorText(config, key);
+	const count = entryCount(text);
+	const problem = jsonProblem(text);
+	return (
+		<details className="rn-staff__editor motion-details">
+			<summary>
+				{label}
+				{count === null ? null : <small> · {count}</small>}
+			</summary>
+			<div>
+				{key === "featuredEvent" ? (
+					<p className="admin-section__note">
+						One event, or null while none runs.
+					</p>
+				) : null}
+				<textarea
+					aria-describedby={`editor-${key}`}
+					aria-invalid={problem !== null}
+					aria-label={label}
+					onChange={(event) => setDraft(key, event.target.value)}
+					rows={rows}
+					spellCheck={false}
+					value={text}
+				/>
+				<p
+					className="rn-staff__reads"
+					data-problem={problem !== null || undefined}
+					id={`editor-${key}`}
+				>
+					{problem ?? "Reads fine."}
+				</p>
+			</div>
+		</details>
+	);
 }
 
 export function AdminContractsPage() {
-	const admin = useAdminConfig();
-	const [texts, setTexts] = useState<Texts | null>(null);
-	const { config } = admin;
-
-	// The editors start from each answer of the API: the read, then each save.
-	useEffect(() => {
-		if (config) {
-			setTexts(textsOf(config));
-		}
-	}, [config]);
-
-	const build = (current: RenownAdminConfig): RenownAdminConfig | null => {
-		if (!texts) {
-			return null;
-		}
-		const next: Record<string, unknown> = { ...current };
-		for (const editor of EDITORS) {
-			try {
-				next[editor.key] = JSON.parse(texts[editor.key]);
-			} catch {
-				admin.say(`${editor.label} is not valid JSON. Nothing was saved.`);
-				return null;
-			}
-		}
-		return next as unknown as RenownAdminConfig;
-	};
-
+	const { config, failed, retry } = useSeason();
+	if (!config) {
+		return failed ? <LoadFailed onRetry={retry} /> : <LoadWait />;
+	}
 	return (
-		<ConfigForm admin={admin} onSubmit={build}>
-			{texts ? (
-				<div className="rn-panel admin-section admin-editors">
-					{EDITORS.map((editor) => (
-						<label key={editor.key}>
-							<span>{editor.label}</span>
-							<textarea
-								onChange={(event) =>
-									setTexts((current) =>
-										current
-											? { ...current, [editor.key]: event.target.value }
-											: current
-									)
-								}
-								rows={editor.rows}
-								spellCheck={false}
-								value={texts[editor.key]}
-							/>
-						</label>
-					))}
+		<section className="rn-panel admin-section" data-testid="admin-editors">
+			<div className="admin-section__heading">
+				<div>
+					<h2>Contracts and rewards</h2>
 				</div>
-			) : null}
-		</ConfigForm>
+			</div>
+			{EDITORS.map((editor) => (
+				<Editor config={config} editor={editor} key={editor.key} />
+			))}
+		</section>
 	);
 }
