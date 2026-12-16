@@ -102,7 +102,8 @@ export function reportXpromoClick(surface: XpromoSurface, campaign: string) {
 	}
 }
 
-/** A real link to the promo's target, in a new tab, that reports the click. */
+/** A real link to the promo's target that reports the click. Alchemy is ours,
+ * so it stays in the tab (lib/site linkTarget). */
 export function XpromoLink({
 	children,
 	className,

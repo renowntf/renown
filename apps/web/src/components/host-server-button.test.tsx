@@ -36,6 +36,16 @@ describe("Host a Renown server button", () => {
 		);
 	});
 
+	test("Alchemy is ours, so the button stays in the tab", () => {
+		const markup = renderToStaticMarkup(
+			<HostServerButton
+				config={{ baseUrl: "https://alchemy.titan.tf", hosting: "1" }}
+			/>
+		);
+		expect(markup).toContain(">Host a Renown server</a>");
+		expect(markup).not.toContain("_blank");
+	});
+
 	test("keeps a path on the base address and drops a trailing slash", () => {
 		expect(
 			hrefOf(

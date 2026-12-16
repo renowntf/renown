@@ -28,6 +28,7 @@ describe("links in the manual's pages", () => {
 			`${siteUrl}/docs/contracts`,
 			"https://renown.tf/season-0",
 			"https://docs.renown.tf/docs/game-modes#missions",
+			"https://aot.titan.tf",
 		]) {
 			const html = link(href);
 			expect(html).toContain(`href="${href}"`);

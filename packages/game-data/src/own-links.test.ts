@@ -20,6 +20,18 @@ describe("own links stay in the tab", () => {
 		}
 	});
 
+	test("Titan.TF's sites are ours too", () => {
+		for (const href of [
+			"https://titan.tf/?utm_source=renown",
+			"https://aot.titan.tf/",
+			"https://aot.titan.tf/docs/install",
+			"https://alchemy.titan.tf/deploy?game=tf2",
+		]) {
+			expect(opensNewTab(href)).toBe(false);
+			expect(linkTargetProps(href)).toEqual({});
+		}
+	});
+
 	test("paths, hashes and empty links stay in the tab", () => {
 		for (const href of [
 			"/docs",
@@ -55,6 +67,7 @@ describe("own links stay in the tab", () => {
 	test("look-alike hosts are not ours", () => {
 		expect(isOwnHost("renown.tf.example.com")).toBe(false);
 		expect(isOwnHost("notrenown.tf")).toBe(false);
+		expect(isOwnHost("nottitan.tf")).toBe(false);
 		expect(opensNewTab("https://renown.tf.example.com/")).toBe(true);
 	});
 
@@ -63,7 +76,6 @@ describe("own links stay in the tab", () => {
 			"https://github.com/renowntf/renown",
 			"https://discord.gg/example",
 			"https://steamcommunity.com/sharedfiles/filedetails/?id=1",
-			"https://titan.tf/?utm_source=renown",
 		]) {
 			expect(opensNewTab(href)).toBe(true);
 			expect(linkTargetProps(href)).toEqual(NEW_TAB);

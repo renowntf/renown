@@ -5,6 +5,7 @@
 import { env } from "@renown/env/web";
 
 import { type AlchemyHostingConfig, alchemyDeployUrl } from "../lib/alchemy-hosting";
+import { linkTarget } from "../lib/site";
 
 const ENV_CONFIG: AlchemyHostingConfig = {
 	baseUrl: env.NEXT_PUBLIC_ALCHEMY_URL,
@@ -27,8 +28,7 @@ export function HostServerButton({
 			className={className}
 			data-testid="host-server-button"
 			href={href}
-			rel="noopener"
-			target="_blank"
+			{...linkTarget(href)}
 		>
 			Host a Renown server
 		</a>

@@ -94,8 +94,6 @@ export function TitanPromoStrip({
 				className="nt-btn nt-btn--titan"
 				data-sound="click"
 				href={titanPromoUrl()}
-				rel="noopener"
-				target="_blank"
 			>
 				{copy.cta}
 			</a>

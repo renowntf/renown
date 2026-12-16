@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 import { PLAYLIST_IDS } from "@renown/game-data";
 import { opensNewTab } from "@renown/game-data/own-links";
 
+import { titanPromoUrl } from "../components/notifications/titan-promo-data";
 import { modeDocsUrl } from "../components/portal/mode-help-facts";
 import { DOCS_URL, docsUrl, leavesSite, linkTarget, SITE_URL } from "./site";
 import { DOCS_HREF, MENU_PAGES } from "./site-links";
@@ -21,7 +22,7 @@ const BLANK = /target=["']_blank["']|target=\{["']_blank["']\}/g;
 const HREF = /href=(?:"([^"]*)"|\{([^}]*)\})/g;
 /** Names that hold one of our own addresses, on the site or in the manual. */
 const OWN_NAMES =
-	/\b(SITE_URL|DOCS_URL|DOCS_HREF|docsUrl|modeDocsUrl|siteUrl|MAIN_SITE_URL|MAIN_SITE_LINKS|BOARD_LINKS|SEASON_EVENT_LINK|UPDATE_PAGE)\b|renown\.tf/;
+	/\b(SITE_URL|DOCS_URL|DOCS_HREF|docsUrl|modeDocsUrl|siteUrl|MAIN_SITE_URL|MAIN_SITE_LINKS|BOARD_LINKS|SEASON_EVENT_LINK|UPDATE_PAGE|TITAN_URL|titanPromoUrl|alchemyDeployUrl)\b|renown\.tf|titan\.tf/;
 
 function sourceFiles(dir: string): string[] {
 	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -55,6 +56,7 @@ describe("own links stay in the tab", () => {
 			DOCS_HREF,
 			docsUrl("/docs/contracts"),
 			...PLAYLIST_IDS.map((id) => modeDocsUrl(id)),
+			titanPromoUrl(),
 		]) {
 			expect(leavesSite(href)).toBe(false);
 			expect(linkTarget(href)).toEqual({});

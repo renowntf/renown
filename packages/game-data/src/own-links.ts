@@ -1,13 +1,15 @@
 // Which links stay in the tab. renown.tf, its field manual (docs.renown.tf)
-// and every other renown.tf host are one product: a link between them opens
-// in the same tab, so Back works both ways. Only a third-party site (GitHub,
-// Discord, Steam, a sister community) may open a new tab. Every link that
+// and every other renown.tf host are one product, and Titan.TF's sites
+// (titan.tf, Attack on Teufort on aot.titan.tf, Alchemy) are ours too, as
+// AOT's own rule has it: a link between any of them opens in the same tab, so
+// Back works both ways. Only a third-party site (GitHub, Discord, Steam) may
+// open a new tab. Every link that
 // could leave the page asks here, on the site (apps/web) and in the manual
 // (apps/fumadocs), so no own link gets target="_blank". No imports: the
 // manual uses this file without the rest of the package.
 
-/** The product's own domain; every host under it is ours too. */
-export const OWN_DOMAIN = "renown.tf";
+/** Our own domains; every host under one is ours too. */
+export const OWN_DOMAINS = ["renown.tf", "titan.tf"] as const;
 
 const SCHEME = /^([a-z][a-z\d+.-]*):/i;
 const TRAILING_DOT = /\.$/;
@@ -28,14 +30,14 @@ function hostOf(origin: string): string | null {
 	}
 }
 
-/** True for renown.tf, any host under it, and any extra host given (a
+/** True for our domains, any host under one, and any extra host given (a
  * staging site's or the manual's own address, from its build settings). */
 export function isOwnHost(
 	host: string,
 	alsoOwn: readonly string[] = []
 ): boolean {
 	const name = host.toLowerCase().replace(TRAILING_DOT, "");
-	if (name === OWN_DOMAIN || name.endsWith(`.${OWN_DOMAIN}`)) {
+	if (OWN_DOMAINS.some((own) => name === own || name.endsWith(`.${own}`))) {
 		return true;
 	}
 	return alsoOwn.some((origin) => hostOf(origin) === name);
@@ -43,7 +45,7 @@ export function isOwnHost(
 
 /**
  * True only for a web address on another site's host. A path, a hash, a
- * query, any renown.tf address and any address with a non-web scheme
+ * query, any address of ours and any address with a non-web scheme
  * (mailto:, steam:) stay in the tab.
  */
 export function opensNewTab(
