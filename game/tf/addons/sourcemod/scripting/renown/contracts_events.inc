@@ -18,11 +18,13 @@ void RegisterContractEventHooks()
     }
 }
 
-// The plugin raises these itself (renown_head_collected, renown_perk_picked):
-// the game has no such event to hook.
+// The plugin raises these itself: the game has no such event to hook.
 bool IsRenownOwnEvent(const char[] eventName)
 {
-    return strncmp(eventName, "renown_", 7, false) == 0;
+    return StrEqual(eventName, "renown_team_objective", false) || StrEqual(eventName, "renown_extraction", false) || StrEqual(eventName, "renown_robot_destroyed", false) || StrEqual(eventName, "renown_robot_seen", false) || StrEqual(eventName, "renown_boss_defeated", false)
+        || StrEqual(eventName, "renown_bomb_deployed", false) || StrEqual(eventName, "renown_defender_destroyed", false)
+        || StrEqual(eventName, "renown_gauntlet_wave", false) || StrEqual(eventName, "renown_perk_picked", false)
+        || StrEqual(eventName, "renown_head_collected", false);
 }
 
 void HookContractEvent(const char[] eventName)
