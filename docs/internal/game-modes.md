@@ -106,7 +106,7 @@ There is no threat level, no robots at once that follow the mercs and no added g
 
 `robot_scale.inc` sets TF2's `tf_populator_health_multiplier` (robots and Tanks, applied at spawn) and `tf_populator_damage_multiplier` (robot hits) every rules tick, in every mode on an MvM map and on AOT routes (`IsRenownMvmRuntime`). The mission's own balance (or AOT's) is the base: 6 defenders play it as written.
 
-- Each defender over 6 adds 12% health and 5% damage; each one under 6 takes the same off, down to a floor of 50%. Defenders are the humans on RED plus Defender Bots in merc seats.
+- Each defender over 6 adds 12% health and 5% damage; each one under 6 takes the same off, never below half (50%). Defenders are the humans on RED plus Defender Bots in merc seats.
 - Modifiers multiply on top: x10 gives 2.5x health and 1.25x damage, Wild Magic 1.2x health. Caps: 10x health, 2.5x damage.
 - Invasion leaves the cvars at 1 (the mercs are the robots) and scales RED's Defender Bots instead, on hits in `ApplyRenownInvasionScale`.
 - A chat line at wave start reads "Robots at N% health, N% damage for a squad of N" (or "with x10"); one-wave runs only show it when the numbers change. Each change writes `Renown: robots at ...` to the server log.
