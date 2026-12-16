@@ -1,4 +1,4 @@
-import { QUEUE_EVENT } from "@renown/game-data";
+import { POST_MATCH_EVENT, QUEUE_EVENT } from "@renown/game-data";
 
 import { publishEvent } from "./events";
 
@@ -12,6 +12,14 @@ export function pushQueueChange(steamIds: Iterable<string>): void {
 	for (const steamId of new Set(steamIds)) {
 		publishEvent(`queue:${steamId}`, QUEUE_EVENT, {});
 	}
+}
+
+/**
+ * A game server said this merc's run ended: their site asks for the end
+ * screen now, not on its next poll (up to 10 seconds later).
+ */
+export function pushRunEnded(steamId: string): void {
+	publishEvent(`queue:${steamId}`, POST_MATCH_EVENT, {});
 }
 
 /**

@@ -10,9 +10,12 @@
 // refused: it is followed only with the Steam ID of the party answer.
 //
 // The same topic says when the merc's party, invites or queue changed
-// (QUEUE_EVENT): the party and the ticket ask again, nothing else does.
+// (QUEUE_EVENT): the party and the ticket ask again, nothing else does. And
+// when a game server said their run ended (POST_MATCH_EVENT): the end
+// screen and the post-match card ask again (use-post-match.ts).
 
 import {
+	POST_MATCH_EVENT,
 	PRESENCE_EVENT,
 	parsePresenceEvent,
 	QUEUE_EVENT,
@@ -33,6 +36,8 @@ import {
 const store = new Store<PresenceState>(NO_PRESENCE);
 /** Counts the QUEUE_EVENTs, so each one is heard. */
 const queueNews = new Store<number>(0);
+/** Counts the POST_MATCH_EVENTs the same way. */
+const postMatchNews = new Store<number>(0);
 
 /** Follows the merc's own presence while `steamId` is set. */
 export function usePresencePush(steamId: string | null): void {
@@ -44,6 +49,10 @@ export function usePresencePush(steamId: string | null): void {
 			onEvent(event) {
 				if (event.type === QUEUE_EVENT) {
 					queueNews.set(queueNews.get() + 1);
+					return;
+				}
+				if (event.type === POST_MATCH_EVENT) {
+					postMatchNews.set(postMatchNews.get() + 1);
 					return;
 				}
 				const data =
@@ -72,6 +81,11 @@ export function onPresenceChange(listener: () => void): () => void {
 /** Calls `listener` when the merc's party, invites or queue changed. */
 export function onQueueChange(listener: () => void): () => void {
 	return queueNews.subscribe(listener);
+}
+
+/** Calls `listener` when a game server said the merc's run ended. */
+export function onPostMatchChange(listener: () => void): () => void {
+	return postMatchNews.subscribe(listener);
 }
 
 /** Whether the pushes say the merc is on a game server now. */

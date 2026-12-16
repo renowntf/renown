@@ -1,0 +1,35 @@
+import type { LiveCounts } from "@renown/game-data";
+
+// The server list follows the live counts (use-server-activity.ts): every
+// heartbeat a game server sends that changes them is pushed on the topic
+// `live-counts`. Only a change the list shows sends it asking again: a
+// server that came or went, changed map, or gained or lost a merc. A change
+// in the queue or the chat alone does not.
+
+/** What of the live counts the server list shows, as one string. */
+export function liveServersKey(counts: LiveCounts): string {
+	return counts.servers
+		.map((server) =>
+			[
+				server.serverId,
+				server.map,
+				server.players,
+				server.maxPlayers,
+				server.playlistId ?? "",
+			].join("|")
+		)
+		.sort((a, b) => (a < b ? -1 : Number(a > b)))
+		.join(",");
+}
+
+/**
+ * Whether the server list should ask again: the key changed from the one
+ * before. The first counts after a connect only set the key, as the list
+ * was just fetched.
+ */
+export function liveServersChanged(
+	before: string | null,
+	next: string
+): boolean {
+	return before !== null && before !== next;
+}

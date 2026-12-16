@@ -27,6 +27,7 @@ import { PostMatch } from "../services/post-match";
 import { Queue } from "../services/queue";
 import { activeSeasonTheme, gameServerContracts } from "../smissmas-store";
 import { noteMercJoined } from "../steam-loadout-cache";
+import { pushRunEnded } from "../queue-push";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 import { registerHeartbeatRoute } from "./game-server-heartbeat";
@@ -223,6 +224,8 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 								Effect.logWarning("Post-match did not start", error.cause)
 							)
 						);
+					// The merc's open site shows it at once (queue-push.ts).
+					pushRunEnded(request.steamId);
 				}
 
 				return c.json({ ticket }, 201, NO_STORE);

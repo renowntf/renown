@@ -1,16 +1,27 @@
 "use client";
 
-// The live server list for the portal: fetched at once, then every 30 seconds
-// while the tab is visible and whenever it comes back into view, so the Play
-// button never points at a stale server. A request that fails at the network
-// level marks the API as down.
+// The live server list for the portal: fetched at once, again whenever a
+// game server's heartbeat changes what the list shows (pushed on the topic
+// `live-counts`, live-servers-key.ts) and whenever the tab comes back into
+// view, so the Play button never points at a stale server. A slow poll stays
+// for what the push leaves out (private servers) and a stream that is down.
+// A request that fails at the network level marks the API as down.
 
 import { env } from "@renown/env/web";
-import type { PortalSnapshot } from "@renown/game-data";
+import {
+	LIVE_COUNTS_EVENT,
+	type PortalSnapshot,
+	parseLiveCounts,
+} from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 
+import { followStream } from "./chat/event-stream";
+import { liveServersChanged, liveServersKey } from "./live-servers-key";
 import type { ActivityStatus } from "./playlist-data";
 import { onPresenceChange } from "./presence-push";
+
+/** The poll under the push (#42): was every 30 seconds. */
+const ACTIVITY_EVERY_MS = 120_000;
 
 interface ServerActivityOptions {
 	networkUp: boolean;
@@ -78,7 +89,27 @@ export function useServerActivity({
 			}
 		}
 		void refreshActivity();
-		const interval = window.setInterval(refreshActivity, 30_000);
+		const interval = window.setInterval(refreshActivity, ACTIVITY_EVERY_MS);
+		// A game server came or went, changed map, or a merc joined or left.
+		let shownKey: string | null = null;
+		const unfollow = followStream({
+			onEvent(event) {
+				const counts =
+					event.type === LIVE_COUNTS_EVENT ? parseLiveCounts(event.data) : null;
+				if (!counts) {
+					return;
+				}
+				const key = liveServersKey(counts);
+				const changed = liveServersChanged(shownKey, key);
+				shownKey = key;
+				if (changed) {
+					void refreshActivity();
+				}
+			},
+			// The stream could not resume: a push may be lost, ask again.
+			onReset: () => void refreshActivity(),
+			topics: ["live-counts"],
+		});
 		document.addEventListener("visibilitychange", refreshActivity);
 		// Back from TF2: a click on the browser fires focus, not always a
 		// visibility change.
@@ -88,6 +119,7 @@ export function useServerActivity({
 		return () => {
 			controller.abort();
 			window.clearInterval(interval);
+			unfollow();
 			document.removeEventListener("visibilitychange", refreshActivity);
 			window.removeEventListener("focus", refreshActivity);
 			stopPresence();

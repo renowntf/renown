@@ -145,6 +145,13 @@ export function parseStreamEvent(text: string): RenownStreamEvent | null {
 export const QUEUE_EVENT = "queue.changed";
 
 /**
+ * On the merc's own `queue:me`: a game server said their run ended, so the
+ * end screen, the countdown and the lobby to continue with are there to
+ * read. It carries nothing: the site asks for the post-match state again.
+ */
+export const POST_MATCH_EVENT = "post-match.changed";
+
+/**
  * On `surges`: the plan of surge events changed (an admin's start, cancel or
  * settings, or a Flash Rush). It carries nothing: ask for the plan again.
  */

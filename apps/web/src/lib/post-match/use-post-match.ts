@@ -9,6 +9,8 @@
 // (post-match-view.ts pollDelay). It keeps asking with the tab in the
 // background, slower: TF2 hides the browser, and the API counts a site that
 // asked lately as the merc being here. Actions answer the new state at once.
+// A run's end is pushed (presence-push.ts): the end screen opens as the
+// game server says so, not on the next poll.
 
 import { env } from "@renown/env/web";
 import {
@@ -21,6 +23,7 @@ import {
 } from "@renown/game-data";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { onPostMatchChange } from "@/components/presence-push";
 import { noteAutoQueue } from "@/components/use-matchmaking-settings";
 import { Store } from "../shared-store";
 import { steamRequiredOf } from "../steam-required";
@@ -100,6 +103,7 @@ let users = 0;
 let pollTimer: ReturnType<typeof setTimeout> | null = null;
 let tickTimer: ReturnType<typeof setInterval> | null = null;
 let forgetTimer: ReturnType<typeof setTimeout> | null = null;
+let stopPush: (() => void) | null = null;
 let polling = false;
 
 function update(patch: Partial<Snapshot>) {
@@ -227,6 +231,7 @@ function start() {
 	}
 	tickTimer = setInterval(tick, LIVE_POLL_MS);
 	document.addEventListener("visibilitychange", onVisible);
+	stopPush = onPostMatchChange(() => schedule(0));
 	schedule(0);
 }
 
@@ -240,6 +245,8 @@ function stop() {
 		tickTimer = null;
 	}
 	document.removeEventListener("visibilitychange", onVisible);
+	stopPush?.();
+	stopPush = null;
 	// Signed out, or the last screen with the block went: the next merc
 	// reads their own state.
 	forgetTimer = setTimeout(() => {
