@@ -5,7 +5,11 @@ import { formatBars } from "@renown/game-data";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
-import type { CosmeticItem, CosmeticKind } from "../cosmetics/types";
+import {
+	type CosmeticItem,
+	type CosmeticKind,
+	QUALITY_WORDS,
+} from "../cosmetics/types";
 
 /** One item, as a backpack slot calls it. */
 export const KIND_ONE: Readonly<Record<CosmeticKind, string>> = {
@@ -23,6 +27,26 @@ export const KIND_ONE: Readonly<Record<CosmeticKind, string>> = {
 	title: "Title",
 	unusual: "Unusual effect",
 };
+
+type QualityAndKind = Pick<CosmeticItem, "kind" | "quality">;
+
+/** An item's quality word and kind word, for a line that colours the first.
+ * An unusual effect's kind already says its quality, so that one is empty. */
+export function qualityKindParts(item: QualityAndKind): {
+	kind: string;
+	quality: string;
+} {
+	return {
+		kind: KIND_ONE[item.kind],
+		quality: item.kind === "unusual" ? "" : QUALITY_WORDS[item.quality],
+	};
+}
+
+/** "Genuine Hat", "Unusual effect": an item's quality and kind in one line. */
+export function qualityKind(item: QualityAndKind): string {
+	const { kind, quality } = qualityKindParts(item);
+	return quality ? `${quality} ${kind}` : kind;
+}
 
 export const HAT_CLASSES = [
 	"scout",

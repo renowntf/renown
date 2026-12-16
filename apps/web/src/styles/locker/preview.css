@@ -70,13 +70,12 @@
 	cursor: pointer;
 	background: rgba(0, 0, 0, 0.2);
 	border: 1px solid rgba(235, 226, 202, 0.1);
-	border-left: 3px solid rgba(235, 226, 202, 0.2);
 	border-radius: var(--rn-r-control);
 }
 
 .lk-slots button[aria-pressed="true"] {
 	background: rgba(235, 226, 202, 0.1);
-	border-left-color: var(--rn-cream);
+	border-color: var(--rn-cream);
 }
 
 .lk-slots span {

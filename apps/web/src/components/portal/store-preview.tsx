@@ -15,7 +15,6 @@ import {
 	type CosmeticSlot,
 	type CosmeticsMe,
 	isCosmeticSlot,
-	QUALITY_WORDS,
 } from "../cosmetics/types";
 import { lookOf } from "../cosmetics/use-cosmetics";
 import { tauntReachLabel } from "../lobby/taunt-classes";
@@ -23,7 +22,7 @@ import { isSoundId, playSound } from "../sound";
 import {
 	alsoEarnedLine,
 	hasClassFilter,
-	KIND_ONE,
+	qualityKind,
 	VISITOR_BASE,
 	wornBy,
 } from "./locker-view-items";
@@ -50,7 +49,7 @@ function kindLine(
 	}
 	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
 	return [
-		`${QUALITY_WORDS[item.quality]} ${KIND_ONE[item.kind]}`,
+		qualityKind(item),
 		hasClassFilter(item.kind) ? wornBy(item) : null,
 		seasonWords,
 	]

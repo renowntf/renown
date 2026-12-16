@@ -6,6 +6,8 @@
 
 import type { CSSProperties } from "react";
 
+import { withThe } from "@/lib/with-the";
+
 import type { TokenInventory } from "./items-view";
 import { agoText, type WeaponBox } from "./loadout-parts";
 import { bestTier, type TierCount, tokenCounts } from "./loadout-view-data";
@@ -72,7 +74,7 @@ export function TokenLine({
 			className="ld-tokens"
 			title={`${
 				moved
-					? `In game the ${itemName} sits in ${classLabel}'s ${box.token} weapon slot, so ${box.token} weapon tokens count for it. `
+					? `In game ${withThe(itemName)} sits in ${classLabel}'s ${box.token} weapon slot, so ${box.token} weapon tokens count for it. `
 					: ""
 			}Robots drop ${box.token} weapon tokens. 20 Freelance make a Mercenary, 10 Mercenary a Commando, 5 Commando an Elite. Each tier raises this weapon's Upgrade Station limits in game. Best held: ${best ? best.label : "none yet"}.`}
 		>

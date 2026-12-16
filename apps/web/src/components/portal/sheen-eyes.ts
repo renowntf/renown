@@ -1,9 +1,8 @@
 // Professional Killstreak eyes on the 3D merc: when the weapon in his hands
 // is a Professional Killstreak one (TF2's killstreak tier 3), his eyes burn
 // in the weapon's sheen colour, a small flame streaming back from each eye
-// the way TF2 draws it. The flames start at TF2's own eye glow attachments
-// (eyeglow_L and eyeglow_R on bip_head, kept in the class model's extras),
-// so they sit where the game puts them, Pyro's mask included, and the
+// the way TF2 draws it. The flames start just in front of his own eyes, or
+// on the lenses of a Pyro or an Engineer (sheen-eye-place.ts), and the
 // eyeballs glow with them where the model has eyeballs.
 //
 // The sparks live in the scene, so a turning merc leaves his trail behind
@@ -23,6 +22,7 @@ import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
 import { mercOutfit, tfCatalog, wornEntry } from "@/lib/tf-stage-renown/catalog";
 
 import { materialsOf } from "./merc-stage-kit";
+import { type Attachment, type EyeSide, eyePlace } from "./sheen-eye-place";
 
 /** TF2's killstreak tier for a Professional Killstreak weapon. */
 export const PRO_KILLSTREAK = 3;
@@ -77,35 +77,34 @@ export async function killstreakEyeTint(
 }
 
 const SPARK_VERTEX = `
-attribute vec4 aColor;
+attribute float aAge;
 attribute float aSize;
 uniform float uScale;
-varying vec4 vColor;
+varying float vAge;
 void main() {
 	vec4 view = modelViewMatrix * vec4(position, 1.0);
 	gl_Position = projectionMatrix * view;
 	gl_PointSize = aSize * uScale / -view.z;
-	vColor = aColor;
+	vAge = aAge;
 }`;
 
-/** A soft round spark with a hot centre, added to the picture as light. */
+/** A soft round spark in the sheen's colour. It covers what is behind it
+ * rather than adding to it: added light turned green yellow on warm skin.
+ * Only the heart of a new spark burns white, so the white stays in the eye. */
 const SPARK_FRAGMENT = `
-varying vec4 vColor;
+uniform vec3 uColor;
+varying float vAge;
 void main() {
 	float d = length(gl_PointCoord - 0.5) * 2.0;
 	if (d > 1.0) discard;
 	float glow = (1.0 - d) * (1.0 - d);
 	float core = pow(max(1.0 - d * 3.0, 0.0), 2.0);
-	vec3 color = mix(vColor.rgb, vec3(1.0), core * 0.7);
-	float a = vColor.a * (glow + core);
-	gl_FragColor = vec4(color * a, min(a, 1.0) * 0.6);
+	float hot = core * max(1.0 - vAge * 5.0, 0.0);
+	vec3 color = mix(uColor, vec3(1.0), hot * 0.8);
+	float fade = pow(max(1.0 - vAge, 0.0), 1.4) * 0.75;
+	float a = min(fade * (glow + core), 1.0);
+	gl_FragColor = vec4(color * a, a * 0.85);
 }`;
-
-interface Attachment {
-	bone: string;
-	local: number[];
-	name: string;
-}
 
 export interface KillstreakEyes {
 	/** Hands over the dressed merc and his model, once he is on the stage. */
@@ -122,14 +121,14 @@ export interface KillstreakEyes {
 const valueAt = (list: Float32Array, i: number): number => list[i] ?? 0;
 const rand = (low: number, high: number) => low + Math.random() * (high - low);
 
-/** The eye glow attachment of that name, as a marker on its bone. */
+/** Where one eye burns, as a marker on its bone. */
 function marker(
 	THREE: typeof Three,
 	merc: BuiltMerc,
 	attachments: readonly Attachment[],
-	name: string
+	side: EyeSide
 ): Three.Object3D | null {
-	const found = attachments.find((entry) => entry.name === name);
+	const found = eyePlace(attachments, side);
 	const bone =
 		found?.bone === "bip_head" && merc.head
 			? merc.head
@@ -139,13 +138,8 @@ function marker(
 	if (!(found && bone)) {
 		return null;
 	}
-	// Source's 3x4 matrix, row by row: the place is its last column.
 	const at = new THREE.Object3D();
-	at.position.set(
-		found.local[3] ?? 0,
-		found.local[7] ?? 0,
-		found.local[11] ?? 0
-	);
+	at.position.set(...found.at);
 	bone.add(at);
 	return at;
 }
@@ -178,7 +172,7 @@ export function createKillstreakEyes(
 	// The sparks: plain arrays, copied to the GPU each frame.
 	const pos = new Float32Array(POOL * 3);
 	const vel = new Float32Array(POOL * 3);
-	const color = new Float32Array(POOL * 4);
+	const aged = new Float32Array(POOL);
 	const size = new Float32Array(POOL);
 	const age = new Float32Array(POOL);
 	const life = new Float32Array(POOL);
@@ -189,21 +183,19 @@ export function createKillstreakEyes(
 	const space = reducedMotion ? turntable : scene;
 	/** Pixels per scene unit at one unit away, for the sparks' sizes. */
 	const pointScale = { value: 1 };
+	/** The sheen's colour as the screen shows it, for the sparks. */
+	const sparkColor = { value: new THREE.Color() };
 	const geometry = new THREE.BufferGeometry();
 	geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-	geometry.setAttribute("aColor", new THREE.BufferAttribute(color, 4));
+	geometry.setAttribute("aAge", new THREE.BufferAttribute(aged, 1));
 	geometry.setAttribute("aSize", new THREE.BufferAttribute(size, 1));
 	geometry.setDrawRange(0, 0);
 	const material = new THREE.ShaderMaterial({
-		blendDst: THREE.OneFactor,
-		blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-		blending: THREE.CustomBlending,
-		blendSrc: THREE.OneFactor,
-		blendSrcAlpha: THREE.OneFactor,
 		depthWrite: false,
 		fragmentShader: SPARK_FRAGMENT,
+		premultipliedAlpha: true,
 		transparent: true,
-		uniforms: { uScale: pointScale },
+		uniforms: { uColor: sparkColor, uScale: pointScale },
 		vertexShader: SPARK_VERTEX,
 	});
 
@@ -223,8 +215,8 @@ export function createKillstreakEyes(
 		const { gltf, merc } = model;
 		const attachments =
 			(gltf.userData as { attachments?: Attachment[] }).attachments ?? [];
-		const eyeL = marker(THREE, merc, attachments, "eyeglow_L");
-		const eyeR = marker(THREE, merc, attachments, "eyeglow_R");
+		const eyeL = marker(THREE, merc, attachments, "left");
+		const eyeR = marker(THREE, merc, attachments, "right");
 		if (!(eyeL && eyeR && merc.head)) {
 			eyeL?.removeFromParent();
 			eyeR?.removeFromParent();
@@ -263,6 +255,7 @@ export function createKillstreakEyes(
 		.then((found) => {
 			if (found) {
 				tint = new THREE.Color(found);
+				sparkColor.value.copy(tint).convertLinearToSRGB();
 				build();
 			}
 		})
@@ -337,19 +330,15 @@ export function createKillstreakEyes(
 		}
 	}
 
-	/** Sizes and colours for the GPU: hot sparks run toward white. */
-	function paint(color3: Three.Color, scale: number) {
+	/** Ages and sizes for the GPU: a spark shrinks and fades as it ages. */
+	function paint(scale: number) {
 		for (let i = 0; i < alive; i += 1) {
 			const t = valueAt(age, i) / valueAt(life, i);
-			const hot = Math.max(0, Math.min(1, 0.9 - t)) * 0.55;
-			color[i * 4] = color3.r + (1 - color3.r) * hot;
-			color[i * 4 + 1] = color3.g + (1 - color3.g) * hot;
-			color[i * 4 + 2] = color3.b + (1 - color3.b) * hot;
-			color[i * 4 + 3] = (1 - t) ** 1.4 * 0.75;
+			aged[i] = t;
 			size[i] = 0.06 * (1 - t * 0.5) * scale;
 		}
 		geometry.setDrawRange(0, alive);
-		for (const name of ["position", "aColor", "aSize"]) {
+		for (const name of ["position", "aAge", "aSize"]) {
 			const attribute = geometry.getAttribute(name) as Three.BufferAttribute;
 			attribute.needsUpdate = true;
 		}
@@ -388,7 +377,7 @@ export function createKillstreakEyes(
 				}
 				warm = true;
 			}
-			paint(tint, rig.scale);
+			paint(rig.scale);
 			// The eyeballs glow with a flame's flicker.
 			const flicker = reducedMotion
 				? 1

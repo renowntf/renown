@@ -9,17 +9,13 @@
 
 import type { CSSProperties, FocusEvent, PointerEvent } from "react";
 
-import {
-	type CosmeticItem,
-	QUALITY_INK,
-	QUALITY_WORDS,
-} from "../cosmetics/types";
+import { type CosmeticItem, QUALITY_INK } from "../cosmetics/types";
 import { InfoTip } from "../info-tip";
 import { tauntReachLabel } from "../lobby/taunt-classes";
 import {
 	alsoEarnedLine,
 	hasClassFilter,
-	KIND_ONE,
+	qualityKind,
 	sourceLine,
 	wornBy,
 } from "./locker-view-items";
@@ -57,7 +53,7 @@ export function focusTip(
 
 /** "Genuine Hat · Soldier, Demoman": the line under the name. */
 function kindLine(item: CosmeticItem): string {
-	const kind = `${QUALITY_WORDS[item.quality]} ${KIND_ONE[item.kind]}`;
+	const kind = qualityKind(item);
 	return hasClassFilter(item.kind) ? `${kind} · ${wornBy(item)}` : kind;
 }
 

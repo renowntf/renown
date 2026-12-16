@@ -5,7 +5,6 @@
 // buy, and an item you have points back to the Locker.
 
 import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
-import type { CSSProperties } from "react";
 import {
 	itemActionsShown,
 	lockerRefusal,
@@ -15,7 +14,6 @@ import {
 	type CosmeticItem,
 	isCosmeticSlot,
 	QUALITY_COLORS,
-	QUALITY_WORDS,
 } from "../cosmetics/types";
 import { isSoundId } from "../sound";
 import { BarAmount, barsLabel } from "../tf-backpack-art";
@@ -23,8 +21,8 @@ import { ItemArt } from "./locker-view-art";
 import {
 	alsoEarnedLine,
 	hasClassFilter,
-	KIND_ONE,
 	priceOf,
+	qualityKindParts,
 	sourceLine,
 	wornBy,
 } from "./locker-view-items";
@@ -64,6 +62,7 @@ export function Detail({
 }) {
 	const price = priceOf(item);
 	const colour = QUALITY_COLORS[item.quality];
+	const words = qualityKindParts(item);
 	let reason: string | null = null;
 	if (!authenticated) {
 		reason = "Sign in with Steam to buy";
@@ -77,19 +76,19 @@ export function Detail({
 		item.kind === "noisemaker" && item.sound && isSoundId(item.sound);
 
 	return (
-		<article
-			aria-label={`${item.name} details`}
-			className="lk-detail"
-			style={{ "--quality": colour } as CSSProperties}
-		>
+		<article aria-label={`${item.name} details`} className="lk-detail">
 			<div className="lk-detail__art">
 				<ItemArt item={item} />
 			</div>
 			<div className="lk-detail__text">
 				<h3 style={{ color: colour }}>{item.name}</h3>
 				<p className="lk-detail__kind">
-					<span style={{ color: colour }}>{QUALITY_WORDS[item.quality]}</span>{" "}
-					{KIND_ONE[item.kind]}
+					{words.quality ? (
+						<>
+							<span style={{ color: colour }}>{words.quality}</span>{" "}
+						</>
+					) : null}
+					{words.kind}
 					{hasClassFilter(item.kind) ? ` · ${wornBy(item)}` : ""}
 					{seasonWords ? ` · ${seasonWords}` : ""}
 				</p>

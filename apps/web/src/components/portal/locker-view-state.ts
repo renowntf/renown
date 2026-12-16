@@ -10,6 +10,9 @@
 // you do not have is only in the Store.
 
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
+
+import { sentenceCase } from "@/lib/sentence-case";
+
 import {
 	type CardLook,
 	COSMETIC_KINDS,
@@ -17,7 +20,6 @@ import {
 	type CosmeticKind,
 	type CosmeticLoadout,
 	isCosmeticSlot,
-	QUALITY_WORDS,
 	wornId,
 } from "../cosmetics/types";
 import {
@@ -31,8 +33,8 @@ import {
 	fitsClass,
 	type HatFilter,
 	hasClassFilter,
-	KIND_ONE,
 	priceOf,
+	qualityKind,
 	VISITOR_BASE,
 } from "./locker-view-items";
 
@@ -246,7 +248,7 @@ export function useLocker({
 			playPurchaseFx({
 				balance: Math.max(0, before - price),
 				currency: "bars",
-				detail: `${QUALITY_WORDS[item.quality]} ${KIND_ONE[item.kind].toLowerCase()}`,
+				detail: sentenceCase(qualityKind(item).toLowerCase()),
 				from: button,
 				image: item.image ?? null,
 				item: item.name,

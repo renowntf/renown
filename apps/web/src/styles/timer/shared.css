@@ -132,7 +132,7 @@ span.rc-tier {
 	white-space: nowrap;
 	text-decoration: none;
 	background: var(--rn-fill-tan);
-	border-radius: 6px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel-drop);
 }
 

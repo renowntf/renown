@@ -17,13 +17,16 @@ function BackScroll() {
 	return null;
 }
 
+/** The site is drawn dark only, so the theme is dark whatever the device
+ * asks for: a light one would turn the page white under the dark screens. */
 export default function Providers({ children }: { children: React.ReactNode }) {
 	return (
 		<ThemeProvider
 			attribute="class"
-			defaultTheme="system"
+			defaultTheme="dark"
 			disableTransitionOnChange
-			enableSystem
+			enableSystem={false}
+			forcedTheme="dark"
 		>
 			{/* Drawers and dropdowns are drawn at the end of the page, outside
 			    .rn-app: they carry the class so the site's look reaches them

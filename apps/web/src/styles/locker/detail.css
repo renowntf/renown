@@ -8,7 +8,6 @@
 	padding: 14px 16px;
 	color: var(--rn-ink);
 	background: var(--rn-paper);
-	border-left: 6px solid var(--quality);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 }

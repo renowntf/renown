@@ -9,6 +9,8 @@
 
 import type { CSSProperties, ReactNode } from "react";
 
+import { withThe } from "@/lib/with-the";
+
 import type { HoldControl } from "./loadout-hold";
 import { ItemCard, ItemFactLines } from "./loadout-item-card";
 import { type BoxItem, longestWord, type WeaponBox } from "./loadout-rules";
@@ -129,7 +131,7 @@ export function WeaponCard({
 			<span className="ld-item__slot">{box.label}</span>
 			{hold ? (
 				<button
-					aria-label={`Hold the ${item.name}`}
+					aria-label={`Hold ${withThe(item.name)}`}
 					aria-pressed={hold.inHand}
 					className="ld-item__hold"
 					data-slot={box.tf}

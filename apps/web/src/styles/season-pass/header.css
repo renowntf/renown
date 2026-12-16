@@ -149,7 +149,6 @@
 	color: var(--rn-ink);
 	text-transform: uppercase;
 	background: var(--rn-tan);
-	border-left: 6px solid var(--rn-gold);
 	border-radius: var(--rn-r-label);
 	box-shadow: var(--rn-bevel);
 }
