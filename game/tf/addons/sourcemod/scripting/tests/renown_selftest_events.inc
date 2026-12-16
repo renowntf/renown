@@ -27,6 +27,7 @@ void WaveBegan(int waveIndex, int maxWaves, bool announced)
     bool forced = g_Forced;
     bool toggled = g_Toggled;
     SetState(State_Wave);
+    ResetSeasonWave();
     OnGauntletWaveBegan();
     char readyCheck[48];
     FormatEx(readyCheck, sizeof(readyCheck), "%s ready-up", g_WaveCheck);
@@ -108,6 +109,7 @@ public void Event_WaveComplete(Event event, const char[] name, bool dontBroadcas
     Result(level, g_WaveCheck, "%d robots (%d kinds, %d giants, %d tanks, %d busters), %d killed, %d cash drops, %d of %d watched left their spawn, bomb or intel taken %d times, %.0f s%s",
         g_Spawned, g_WaveNames.Size, g_Giants, g_Tanks, g_Busters, g_Killed, g_Currency, g_Moved, checked, g_BombPickups, seconds, problems);
     ArrivalResult();
+    SeasonResult();
     QueueModesWaveCheck(g_WaveCheck, g_Killed, g_Currency);
     // The next break's queue, set before it can ready anyone.
     OnQueueWaveComplete(g_WaveIndex);
@@ -130,6 +132,7 @@ public void Event_WaveFailed(Event event, const char[] name, bool dontBroadcast)
     }
     Result("FAIL", g_WaveCheck, "wave failed after %.0f s (robots won): %d spawned, %d killed, intel pickups %d, captures %d", StateSeconds(), g_Spawned, g_Killed, g_FlagPickups, g_FlagCaptures);
     ArrivalResult();
+    SeasonResult();
     NextWave();
 }
 
@@ -252,6 +255,7 @@ public void Event_FlagEvent(Event event, const char[] name, bool dontBroadcast)
     else if (bomb)
     {
         g_BombPickups++;
+        NoteSeasonBomb(held);
         return;
     }
     else
@@ -293,6 +297,7 @@ public void OnEntityCreated(int entity, const char[] classname)
     if (strncmp(classname, "item_currencypack", 17) == 0)
     {
         g_Currency++;
+        NoteSeasonCash(entity);
     }
     else if (StrEqual(classname, "tank_boss"))
     {
