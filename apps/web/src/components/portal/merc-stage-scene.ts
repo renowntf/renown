@@ -30,6 +30,7 @@ import {
 import { lightStage, shadeModel } from "./merc-stage-look";
 import { createRobotScan, type RobotScan } from "./merc-stage-scan";
 import { createTurnControl } from "./merc-stage-turn";
+import { createKillstreakEyes } from "./sheen-eyes";
 
 export type Stage = {
 	dispose: () => void;
@@ -102,6 +103,14 @@ export async function createStage(
 
 	const turntable = new THREE.Group();
 	scene.add(turntable);
+	// A Professional Killstreak weapon in his hands lights his eyes.
+	const eyes = createKillstreakEyes(
+		THREE,
+		scene,
+		turntable,
+		silhouette ? undefined : dressing,
+		reducedMotion
+	);
 
 	let mixer: Three.AnimationMixer | null = null;
 	/** Where the model rests, for the Tank's engine rumble. */
@@ -195,6 +204,7 @@ export async function createStage(
 			return null;
 		}
 		built = merc;
+		eyes?.attach(merc, gltf);
 		if (robot && robotLight) {
 			// A robot breathes in its stand pose; the stage adds its slow
 			// scan on top, as on its clip.
@@ -320,6 +330,7 @@ export async function createStage(
 				height * (0.0035 * Math.sin(now * 41) + 0.002 * Math.sin(now * 2.3));
 			idleModel.rotation.z = 0.004 * Math.sin(now * 1.7);
 		}
+		eyes?.update(delta, camera, renderer);
 		renderer.render(scene, camera);
 	});
 
@@ -333,6 +344,7 @@ export async function createStage(
 			// What the merc wears is his own; the rest is the loaded model's.
 			built?.release();
 			built = null;
+			eyes?.dispose();
 			skins.dispose();
 			freeMeshes(THREE, scene);
 			scene.environment?.dispose();
