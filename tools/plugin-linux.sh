@@ -298,6 +298,10 @@ case "${1:-}" in
 			say "last 60 console lines:"
 			tail -n 60 "$SERVER/tf/console.log"
 		fi
+		if [ "$status" -ne 0 ] && [ -f "$SERVER/srcds-run.log" ]; then
+			say "last 40 lines srcds_run printed:"
+			tail -n 40 "$SERVER/srcds-run.log"
+		fi
 		exit "$status"
 		;;
 	*)

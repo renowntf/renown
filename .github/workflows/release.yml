@@ -115,7 +115,8 @@ jobs:
 
   server-test:
     if: inputs.rollback_to == '' || github.event_name == 'push'
-    runs-on: ubuntu-24.04
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -129,7 +130,8 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386
           df -h /
       - run: bun install --frozen-lockfile
       - name: Unit tests in a TF2 server

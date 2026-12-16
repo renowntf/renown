@@ -2,7 +2,7 @@
 // builds with its spcomp, and running it until it quits.
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, openSync } from "node:fs";
 import { cp, readdir, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
@@ -189,6 +189,19 @@ export function exitCodeText(code: number | null): string {
 		: `exit code ${code}`;
 }
 
+/** What srcds_run itself printed in its last run on Linux, in the server's folder. */
+const SRCDS_LOG = "srcds-run.log";
+
+// The live servers' systemd unit preloads the system's 32-bit libstdc++;
+// the test server starts the same way.
+const SYSTEM_LIBSTDCPP = "/usr/lib32/libstdc++.so.6";
+
+function linuxServerEnv(): NodeJS.ProcessEnv {
+	return existsSync(SYSTEM_LIBSTDCPP)
+		? { ...process.env, LD_PRELOAD: SYSTEM_LIBSTDCPP }
+		: process.env;
+}
+
 export function runServer(
 	binary: string,
 	server: string,
@@ -233,6 +246,7 @@ export function runServer(
 		...run,
 	];
 	const windows = process.platform === "win32";
+	const output = windows ? "ignore" : openSync(join(server, SRCDS_LOG), "w");
 	return new Promise((resolveRun) => {
 		// On Windows srcds needs a console of its own: with no console for its
 		// input it stops with "CTextConsoleWin32::GetLine" at once. start /wait
@@ -258,9 +272,12 @@ export function runServer(
 				)
 			: // srcds_run starts the server again after a crash unless told
 				// not to: a crash must end the run, not loop until the timeout.
+				// Its own output is kept: a library it cannot load is named
+				// there and not in console.log.
 				spawn(binary, [...args, "-norestart"], {
 					cwd: server,
-					stdio: "ignore",
+					env: linuxServerEnv(),
+					stdio: ["ignore", output, output],
 				});
 		const timer = setTimeout(() => {
 			if (windows && child.pid) {
