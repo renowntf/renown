@@ -70,10 +70,6 @@ export const AUSTRALIUM_BAR_IMAGE_URL =
 	"/assets/renown/currency/australium-bar.png";
 /** The robot Heavy, rendered from the game model (robots/models/heavy.glb). */
 export const ROBOT_IMAGE_URL = "/assets/renown/robots/renders/heavy.webp";
-// The picture behind every screen's name and every stand-alone page: TF2's
-// own main menu from the Tough Break update (TF2 Wiki, 1820 px wide). No
-// generated painting here (owner, 1 Dec 2026: they read as AI at a glance).
-export const KEY_ART_URL = "/assets/tf2/menu/tough-break.webp";
 /** The painted Badlands under the field map, laid out like TF2's own Map of
  * Badlands. */
 export const FIELD_MAP_IMAGE_URL = "/assets/art/badlands.webp";

@@ -1,13 +1,4 @@
-/* The error screen and the report form (components/trace). */
-
-/* Two buttons of one weight side by side; they stack on a narrow phone. */
-.rn-form__row--pair {
-	justify-content: stretch;
-}
-
-.rn-form__row--pair > * {
-	flex: 1 1 160px;
-}
+/* The report form (components/trace/report-form.tsx). */
 
 .rn-report__text {
 	min-height: 120px;

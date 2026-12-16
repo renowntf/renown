@@ -7,7 +7,13 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { RosetteMark } from "../shell/rosette-mark";
-import { KEY_ART_URL } from "./shared";
+
+// The picture behind every stand-alone page: TF2's own main menu from the
+// Tough Break update (TF2 Wiki, 1820 px wide). No generated painting here
+// (owner, 1 Dec 2026: they read as AI at a glance). Kept here and not in
+// shared.tsx: the error and 404 screens load with every page, and shared.tsx
+// brought the map lists with it.
+const KEY_ART_URL = "/assets/tf2/menu/tough-break.webp";
 
 export function SoloFrame({
 	children,
@@ -21,12 +27,16 @@ export function SoloFrame({
 	return (
 		<main className="rn-app rn-solo" data-testid={testId}>
 			<div className="rn-solo__scene">
-				<Image alt="" fill priority sizes="100vw" src={KEY_ART_URL} />
+				<Image
+					alt=""
+					fetchPriority="high"
+					fill
+					priority
+					sizes="100vw"
+					src={KEY_ART_URL}
+				/>
 			</div>
-			<Link
-				className="rn-solo__logo"
-				href="/"
-			>
+			<Link className="rn-solo__logo" href="/">
 				<RosetteMark className="rn-logo__mark" outlined />
 				<span className="rn-logo__kicker">{kicker}</span>
 				<span className="rn-logo__word">

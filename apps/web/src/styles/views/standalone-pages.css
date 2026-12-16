@@ -205,6 +205,15 @@
 	justify-content: space-between;
 }
 
+/* Two buttons of one weight side by side; they stack on a narrow phone. */
+.rn-form__row--pair {
+	justify-content: stretch;
+}
+
+.rn-form__row--pair > * {
+	flex: 1 1 160px;
+}
+
 /* The stamp shares the eyebrow's line, so it clears a heading of any length. */
 .rn-form .rn-stamp {
 	position: absolute;
