@@ -1,11 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
-	drawerOpenIn,
-	drawersIn,
 	entryKey,
+	entryMarks,
 	type HistoryLike,
-	popDrawer,
-	pushDrawer,
 	readBack,
 	type StoreLike,
 	writeBack,
@@ -15,11 +12,7 @@ import {
 function fakeHistory(first: unknown = null) {
 	const entries: unknown[] = [first];
 	let at = 0;
-	const history: HistoryLike & { at: () => number; size: () => number } = {
-		at: () => at,
-		back() {
-			at = Math.max(0, at - 1);
-		},
+	const history: HistoryLike = {
 		pushState(state: unknown) {
 			entries.splice(at + 1);
 			entries.push(state);
@@ -28,7 +21,6 @@ function fakeHistory(first: unknown = null) {
 		replaceState(state: unknown) {
 			entries[at] = state;
 		},
-		size: () => entries.length,
 		get state() {
 			return entries[at];
 		},
@@ -108,62 +100,14 @@ describe("page state comes back on Back and Forward", () => {
 	});
 });
 
-describe("Back closes a phone drawer", () => {
-	test("opening adds an entry with the page's key", () => {
-		const { history } = fakeHistory({ __NA: true });
-		const store = fakeStore();
-		writeBack("items:filter", "hats", store, history);
+describe("an address changed in place keeps what the entry holds", () => {
+	test("its key and the drawers open on it, and nothing of the router's", () => {
+		const { history } = fakeHistory({ __NA: true, rnDrawers: ["a"] });
 		const key = entryKey(history);
-		pushDrawer("d1", history);
-		expect(history.size()).toBe(2);
-		expect(entryKey(history)).toBe(key);
-		expect(drawersIn(history.state)).toEqual(["d1"]);
-		// What the page keeps is the same on the drawer's entry.
-		expect(readBack<unknown>("items:filter", store, history)).toBe("hats");
+		expect(entryMarks(history)).toEqual({ rnDrawers: ["a"], rnKey: key });
 	});
 
-	test("Back lands on an entry where the drawer is shut", () => {
-		const { history } = fakeHistory();
-		pushDrawer("d1", history);
-		history.back();
-		expect(drawerOpenIn(history.state, "d1")).toBe(false);
-	});
-
-	test("a drawer over a drawer: Back closes the top one only", () => {
-		const { history } = fakeHistory();
-		pushDrawer("d1", history);
-		pushDrawer("d2", history);
-		expect(drawersIn(history.state)).toEqual(["d1", "d2"]);
-		history.back();
-		expect(drawerOpenIn(history.state, "d2")).toBe(false);
-		expect(drawerOpenIn(history.state, "d1")).toBe(true);
-	});
-
-	test("opening twice adds one entry", () => {
-		const { history } = fakeHistory();
-		pushDrawer("d1", history);
-		pushDrawer("d1", history);
-		expect(history.size()).toBe(2);
-	});
-
-	test("closed by its own button, its entry is taken off", () => {
-		const { history } = fakeHistory();
-		pushDrawer("d1", history);
-		expect(popDrawer("d1", history)).toBe(true);
-		expect(history.at()).toBe(0);
-	});
-
-	test("after a link moved on, closing leaves history alone", () => {
-		const { history } = fakeHistory();
-		pushDrawer("d1", history);
-		history.pushState({ __NA: true }, "");
-		expect(popDrawer("d1", history)).toBe(false);
-		expect(history.at()).toBe(2);
-	});
-
-	test("odd states read as no drawers", () => {
-		expect(drawersIn(null)).toEqual([]);
-		expect(drawersIn("x")).toEqual([]);
-		expect(drawersIn({ rnDrawers: [1, "a"] })).toEqual(["a"]);
+	test("an entry with nothing on it gives nothing", () => {
+		expect(entryMarks(fakeHistory().history)).toEqual({});
 	});
 });

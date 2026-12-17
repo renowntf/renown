@@ -1,21 +1,15 @@
 "use client";
 
-// The React side of back-entry.ts: page state that comes back on Back and
+// The React side of back-entry.ts and drawer-stack.ts: page state that comes back on Back and
 // Forward, a phone drawer that Back closes, and the screen's scroll.
 
-import {
-	drawerOpenIn,
-	popDrawer,
-	pushDrawer,
-	readBack,
-	writeBack,
-} from "@renown/ui/lib/back-entry";
+import { entryKey, readBack, writeBack } from "@renown/ui/lib/back-entry";
+import { pageDrawers } from "@renown/ui/lib/drawer-stack";
 import {
 	type Dispatch,
 	type SetStateAction,
 	useCallback,
 	useEffect,
-	useId,
 	useRef,
 	useState,
 } from "react";
@@ -59,29 +53,16 @@ export function useBackState<T>(
  * `close` and the page stays. Closed any other way, its history entry is
  * taken off again. */
 export function useBackCloses(active: boolean, close: () => void): void {
-	const id = useId();
 	const shut = useRef(close);
 	shut.current = close;
 	useEffect(() => {
 		if (!active) {
 			return;
 		}
-		pushDrawer(id);
-		let popped = false;
-		const onPop = (event: PopStateEvent) => {
-			if (!drawerOpenIn(event.state, id)) {
-				popped = true;
-				shut.current();
-			}
-		};
-		window.addEventListener("popstate", onPop);
-		return () => {
-			window.removeEventListener("popstate", onPop);
-			if (!popped) {
-				popDrawer(id);
-			}
-		};
-	}, [active, id]);
+		// The drawer's entry has the page's key, so what the page keeps stays.
+		entryKey();
+		return pageDrawers().open(() => shut.current());
+	}, [active]);
 }
 
 const SCROLL = "scroll";

@@ -2,18 +2,13 @@
 // gets a key of its own (history.state.rnKey). What a page wants back when a
 // visitor returns to that entry (a filter, a tab, search text, how far down
 // it was) is kept in sessionStorage under that key, so it survives the page
-// being left and even reloaded. A phone drawer adds an entry of its own (same
-// address, same key, its id in history.state.rnDrawers), so Back closes the
-// drawer instead of leaving the page.
+// being left and even reloaded. A phone drawer adds an entry of its own with
+// the same key (drawer-stack.ts).
 
 const KEY = "rnKey";
-const DRAWERS = "rnDrawers";
 const PREFIX = "rn-back:";
 
-export type HistoryLike = Pick<
-	History,
-	"back" | "pushState" | "replaceState" | "state"
->;
+export type HistoryLike = Pick<History, "pushState" | "replaceState" | "state">;
 export type StoreLike = Pick<Storage, "getItem" | "setItem">;
 
 type EntryState = Record<string, unknown> & {
@@ -75,46 +70,15 @@ export function writeBack(
 	}
 }
 
-/** The drawers open on an entry, the top one last. */
-export function drawersIn(state: unknown): string[] {
-	if (!(state && typeof state === "object")) {
-		return [];
-	}
-	const list = (state as EntryState)[DRAWERS];
-	return Array.isArray(list)
-		? list.filter((id): id is string => typeof id === "string")
-		: [];
-}
-
-/** A drawer opened: an entry of its own over the page's, at the same
- * address and with the same key, so what the page keeps stays with it. */
-export function pushDrawer(
-	id: string,
+/** What an entry holds besides the router's own state, for a replaceState
+ * that changes the address in place: without it the entry loses its key and
+ * the drawers open on it. */
+export function entryMarks(
 	history: HistoryLike = window.history
-): void {
-	entryKey(history);
-	const state = stateOf(history);
-	if (drawersIn(state).at(-1) === id) {
-		return;
-	}
-	history.pushState({ ...state, [DRAWERS]: [...drawersIn(state), id] }, "");
-}
-
-/** A drawer closed by itself (its Close, a tap outside, a swipe, Escape):
- * its entry goes too, so the next Back leaves the page as it should. Only
- * when its entry is the one on show; after a link moved on, it stays. */
-export function popDrawer(
-	id: string,
-	history: HistoryLike = window.history
-): boolean {
-	if (drawersIn(history.state).at(-1) !== id) {
-		return false;
-	}
-	history.back();
-	return true;
-}
-
-/** True while the entry on show still has the drawer open. */
-export function drawerOpenIn(state: unknown, id: string): boolean {
-	return drawersIn(state).includes(id);
+): Record<string, unknown> {
+	const { rnDrawers, rnKey } = stateOf(history);
+	return {
+		...(rnDrawers ? { rnDrawers } : {}),
+		...(rnKey ? { rnKey } : {}),
+	};
 }

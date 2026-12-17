@@ -1,0 +1,204 @@
+// Opens the site on a phone-sized touch screen and follows every way from one
+// bottom drawer to the next: Mission details to Pick missions and on to
+// Modifiers, Taunts to the try-on panel, the menu to
+// Matchmaking settings and to a page; and Find a game. The second drawer must stay, stand on
+// the screen, and leave with Back on its own (#175).
+//
+//   bun tools/phone-drawers.ts [folder for pictures]
+//
+// It starts the site (next dev) and the stand-in API (dev-mock-api.ts) by
+// itself. PHONE_URL=<address> checks a site that already runs instead. Needs
+// Chrome (CHROME=<path> when it is not in the usual place).
+
+import { type ChildProcess, spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { sleep } from "bun";
+import { PHONE, type Phone, startPhone } from "./phone-browser";
+
+const ROOT = resolve(import.meta.dir, "..");
+const pictures = process.argv[2] ? resolve(process.argv[2]) : null;
+const site = process.env.PHONE_URL ?? "http://localhost:3001/";
+/** A drawer that another one shuts is gone within this time. */
+const SETTLE_MS = 2500;
+
+const OPEN = '[data-mode="drawer"][data-open]';
+/** The open drawers' names, the top one last. */
+const NAMES = `[...document.querySelectorAll('${OPEN}')].map((el) => (document.getElementById(el.getAttribute("aria-labelledby") ?? "")?.textContent ?? "").trim())`;
+const DOCK = `document.querySelector('[data-testid="lobby-dock"]')`;
+
+/** The button or link whose words are `words`, in `within`. */
+function button(words: string, within = "body"): string {
+	return `[...document.querySelectorAll('${within} button, ${within} a')].find((el) => el.textContent.trim().endsWith(${JSON.stringify(words)}) && el.getClientRects().length > 0)`;
+}
+/** The same, in an open drawer. */
+const inDrawer = (words: string) => button(words, OPEN);
+
+function same(got: unknown, want: unknown, what: string) {
+	if (JSON.stringify(got) !== JSON.stringify(want)) {
+		throw new Error(
+			`${what}: wanted ${JSON.stringify(want)}, got ${JSON.stringify(got)}`
+		);
+	}
+}
+
+async function showing(phone: Phone, want: string[], what: string) {
+	await sleep(SETTLE_MS);
+	same(await phone.read(NAMES), want, what);
+	if (want.length === 0) {
+		return;
+	}
+	const box = await phone.read<{ bottom: number; top: number }>(
+		`(() => { const box = [...document.querySelectorAll('${OPEN}')].at(-1).getBoundingClientRect(); return { bottom: box.bottom, top: box.top }; })()`
+	);
+	if (box.top < 0 || box.bottom > PHONE.height) {
+		throw new Error(`${what}: off the screen, ${JSON.stringify(box)}`);
+	}
+}
+
+const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
+	"A mission is picked from Mission details": async (phone) => {
+		await phone.tap(DOCK, "Mission details");
+		await phone.tap(inDrawer("Pick missions"), "Pick missions");
+		// A stamp with a Queue tick flips it and the list stays open, so more
+		// can be picked.
+		const tick = `document.querySelector('${OPEN} .jb-item .jb-pick input:not(:disabled)')`;
+		const before = await phone.read<boolean>(`${tick}.checked`);
+		await phone.tap(
+			`${tick}.closest(".jb-item").querySelector(".jb-card")`,
+			"a mission"
+		);
+		await phone.until(`${tick}.checked !== ${before}`, "the tick");
+		await showing(phone, ["Pick missions"], "after the pick");
+		await phone.tap(inDrawer("Close"), "Close");
+		await showing(phone, [], "after Close");
+		await phone.tap(DOCK, "Mission details");
+		await phone.tap(inDrawer("Pick missions"), "Pick missions");
+		same(await phone.read(`${tick}.checked`), !before, "the pick stays");
+	},
+	"Matchmaking settings from the menu": async (phone) => {
+		await phone.tap(
+			`document.querySelector('[data-testid="system-menu-button"]')`,
+			"Menu"
+		);
+		await phone.tap(inDrawer("Matchmaking settings"), "Matchmaking settings");
+		await showing(phone, ["Matchmaking settings"], "from the menu");
+		await phone.back();
+		await showing(phone, [], "after Back");
+	},
+	"Pick missions from Mission details": async (phone) => {
+		await phone.tap(DOCK, "Mission details");
+		await phone.tap(inDrawer("Pick missions"), "Pick missions");
+		await showing(phone, ["Pick missions"], "from Mission details");
+		await phone.tap(inDrawer("Modifiers"), "Modifiers");
+		await showing(phone, ["Pick missions", "Possible modifiers"], "Modifiers");
+		await phone.back();
+		await showing(phone, ["Pick missions"], "Back from Modifiers");
+		await phone.back();
+		await showing(phone, [], "Back from Pick missions");
+		same(await phone.read("location.pathname"), "/", "still on Play");
+	},
+	"The menu opens a page": async (phone) => {
+		await phone.tap(
+			`document.querySelector('[data-testid="system-menu-button"]')`,
+			"Menu"
+		);
+		await phone.tap(inDrawer("Live matches"), "Live matches");
+		// A page that is not ready yet keeps the drawer's step back waiting.
+		await phone.until('location.pathname === "/live"', "the Live matches page");
+		const path = await phone.read("location.pathname");
+		await sleep(SETTLE_MS);
+		same(await phone.read("location.pathname"), path, "the page stays");
+	},
+	"Try on taunts from the taunt menu": async (phone) => {
+		await phone.tap(`document.querySelector(".lb__taunt")`, "Taunt");
+		await phone.tap(inDrawer("Try on taunts"), "Try on taunts");
+		await sleep(SETTLE_MS);
+		same(await phone.read(`(${NAMES}).length`), 1, "the try-on panel is open");
+		await phone.back();
+		await showing(phone, [], "after Back");
+	},
+	// Last: it leaves the merc in the queue.
+	"With no drawer open, Find a game queues": async (phone) => {
+		const findGame = `[...document.querySelectorAll('[data-testid="queue-button"]')].find((el) => el.getClientRects().length > 0)`;
+		const before = await phone.read<string>(`${DOCK}.textContent`);
+		await phone.tap(findGame, "Find a game");
+		await phone.until(
+			`!(${findGame}) && ${DOCK}.textContent !== ${JSON.stringify(before)}`,
+			"the queue on the Play screen"
+		);
+		await showing(phone, [], "while it finds a game");
+	},
+};
+
+function start(command: string[], folder: string, env: object): ChildProcess {
+	return spawn(command[0] as string, command.slice(1), {
+		cwd: join(ROOT, folder),
+		detached: true,
+		env: { ...process.env, ...env },
+		stdio: ["ignore", "ignore", "inherit"],
+	});
+}
+
+/** The stand-in API and the site, as a signed-in merc with play open. */
+function startSite(): ChildProcess[] {
+	return [
+		start([process.execPath, "tools/dev-mock-api.ts"], ".", {
+			MOCK_PLAY: "open",
+			MOCK_SIGNED_IN: "1",
+		}),
+		start([process.execPath, "run", "dev"], "apps/web", {
+			NEXT_PUBLIC_SERVER_URL: "http://localhost:8787",
+			NEXT_TELEMETRY_DISABLED: "1",
+		}),
+	];
+}
+
+async function main() {
+	const started = process.env.PHONE_URL ? [] : startSite();
+	let phone: Phone | null = null;
+	let failed = 0;
+	try {
+		for (let i = 0; i < 120; i += 1) {
+			// biome-ignore lint/performance/noAwaitInLoops: polls until the site is up.
+			const answer = await fetch(site).catch(() => null);
+			if (answer?.ok) {
+				break;
+			}
+			await sleep(1000);
+		}
+		if (pictures) {
+			mkdirSync(pictures, { recursive: true });
+		}
+		phone = await startPhone();
+		for (const [name, check] of Object.entries(CHECKS)) {
+			try {
+				// biome-ignore lint/performance/noAwaitInLoops: one phone, so one way at a time.
+				await phone.open(site);
+				await phone.until(DOCK, "the Play screen");
+				// The page takes taps once React runs it.
+				await sleep(SETTLE_MS);
+				await check(phone);
+				console.log(`ok    ${name}`);
+			} catch (error) {
+				failed += 1;
+				console.error(`FAIL  ${name}\n      ${String(error)}`);
+			}
+			if (pictures) {
+				await phone.shot(join(pictures, `${name.replaceAll(" ", "-")}.png`));
+			}
+		}
+	} finally {
+		phone?.close();
+		for (const child of started) {
+			if (child.pid) {
+				// Its own group: next dev has children of its own.
+				process.kill(-child.pid, "SIGTERM");
+			}
+		}
+	}
+	console.log(failed > 0 ? `${failed} failed` : "All ways through work");
+	process.exit(failed > 0 ? 1 : 0);
+}
+
+await main();

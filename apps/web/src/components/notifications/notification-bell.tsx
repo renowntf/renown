@@ -16,6 +16,7 @@ import {
 	CredenzaContent,
 	CredenzaTitle,
 } from "@renown/ui/components/credenza";
+import { leavingPage } from "@renown/ui/lib/drawer-stack";
 import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -154,7 +155,11 @@ export function NotificationBell() {
 		if (action === "open") {
 			setOpen(false);
 		}
-		runNotificationAction(item, action, (path) => router.push(path as Route));
+		runNotificationAction(item, action, (path) => {
+			// On a phone the list is a drawer that closes for the page.
+			leavingPage();
+			router.push(path as Route);
+		});
 	};
 	return (
 		<div className="nt-bell" ref={root}>
@@ -180,7 +185,12 @@ export function NotificationBell() {
 					</span>
 				) : null}
 			</button>
-			<Credenza anchor={root} desktop="panel" onOpenChange={setOpen} open={open}>
+			<Credenza
+				anchor={root}
+				desktop="panel"
+				onOpenChange={setOpen}
+				open={open}
+			>
 				<CredenzaContent
 					className="nt-sheet"
 					header={

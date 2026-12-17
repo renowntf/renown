@@ -11,6 +11,7 @@ import {
 	type PlaylistId,
 	playlistPath,
 } from "@renown/game-data";
+import { entryMarks } from "@renown/ui/lib/back-entry";
 import type { Route } from "next";
 import { useEffect, useState } from "react";
 
@@ -72,7 +73,7 @@ export function usePortalNav({
 		const path = playlistPath(id);
 		const here = locationState(window.location.pathname);
 		if (here?.playlist && window.location.pathname !== path) {
-			window.history.replaceState(null, "", path);
+			window.history.replaceState(entryMarks(), "", path);
 		}
 	}
 	function openHome() {
