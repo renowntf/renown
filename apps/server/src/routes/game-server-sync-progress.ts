@@ -121,6 +121,8 @@ function runSessionFields(
 		...(sync.playlistId === "gauntlet" ? { depth: gauntletRunDepth(run) } : {}),
 		// The generated mission's seed (gauntlet-procgen.ts), for the board.
 		...(sync.playlistId === "gauntlet" && run.seed ? { seed: run.seed } : {}),
+		// The side of an AOT mission (#177).
+		...(run.aotSide ? { aotSide: run.aotSide } : {}),
 		displayName,
 		ducksEarned: run.ducksEarned,
 		durationSeconds: run.durationSeconds,

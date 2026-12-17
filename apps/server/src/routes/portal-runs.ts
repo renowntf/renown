@@ -1,6 +1,7 @@
 import {
 	DEFAULT_RUNS,
 	DEFAULT_STATS,
+	isAotSide,
 	parseRunScoreboard,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
@@ -42,6 +43,7 @@ function countOf(value: unknown): number {
 /** The fields every view of one stored run row shares. */
 function storedRunBasics(row: Document) {
 	return {
+		...(isAotSide(row.aotSide) ? { aotSide: row.aotSide } : {}),
 		completed: row.completed === true,
 		ducksEarned: countOf(row.ducksEarned),
 		durationSeconds: countOf(row.durationSeconds),

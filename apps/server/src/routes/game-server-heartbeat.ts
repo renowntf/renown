@@ -152,6 +152,8 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									// What it runs off the playlists, its slots, and whether it
 									// can run AOT (server-pool.ts).
 									aotReady: heartbeat.aotReady ?? null,
+									// The side of its AOT mission (#177).
+									aotSide: heartbeat.aotSide ?? null,
 									sequence: heartbeat.sequence,
 									serverType: heartbeat.serverType ?? null,
 									slots: heartbeat.slots ?? null,

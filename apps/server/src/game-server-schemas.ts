@@ -7,6 +7,7 @@ import {
 import { z } from "zod";
 
 import {
+	aotSideSchema,
 	anySteamIdSchema,
 	gameModeSchema,
 	mapIdSchema,
@@ -65,6 +66,10 @@ export const playlistServerQuerySchema = z
 			.string()
 			.regex(/^[a-z0-9_+.-]{0,96}$/)
 			.optional(),
+		// The side the server plays its AOT mission on (#177), so the API
+		// tells an Attack entry from the Defend one of the same popfile.
+		// Empty or missing: Defend, or not an AOT map.
+		side: z.union([aotSideSchema, z.literal("")]).optional(),
 	})
 	.strict();
 /** A full git commit sha, as the plugin's build stamp has it. */
@@ -85,6 +90,9 @@ export const serverHeartbeatSchema = z
 		// It has the AOT build and an AOT map, so the pool may move it to AOT.
 		// Optional: an older plugin sends none, and is never moved to AOT.
 		aotReady: z.boolean().optional(),
+		// The side its AOT mission plays (#177). Optional: an MvM map, or an
+		// older plugin, sends none.
+		aotSide: aotSideSchema.optional(),
 		aotVersion: z
 			.string()
 			.regex(/^[0-9A-Za-z.+-]{1,32}$/)
@@ -210,6 +218,8 @@ export const liveMatchPlayerReportSchema = z
 /** What a game server reports every few seconds while mercs are on it. */
 export const liveMatchReportSchema = z
 	.object({
+		// The side its AOT mission plays (#177). Optional, as in heartbeats.
+		aotSide: aotSideSchema.optional(),
 		connectAddress: connectAddressSchema,
 		ducksEarned: z.number().int().min(0).max(1000),
 		/** Expeditions only. A plugin older than extraction does not send it. */

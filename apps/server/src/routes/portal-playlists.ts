@@ -1,5 +1,6 @@
 import {
 	AOT_SERVER_TYPE,
+	findPlaylistEntryIndex,
 	getPlaylistNextMap,
 	getPlaylistStates,
 	isPlaylistId,
@@ -59,7 +60,11 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 				const playlistId = c.req.param("playlistId");
 				const query = yield* decode(
 					playlistServerQuerySchema,
-					{ map: c.req.query("map"), popfile: c.req.query("popfile") },
+					{
+						map: c.req.query("map"),
+						popfile: c.req.query("popfile"),
+						side: c.req.query("side"),
+					},
 					400,
 					"Invalid playlist server query"
 				);
@@ -103,15 +108,21 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 				const map = query.map || null;
 				const popfile = query.popfile || null;
 				const entries = state.current.entries;
-				const current =
-					(popfile
-						? entries.find((entry) => entry.popfile === popfile)
-						: undefined) ??
-					(map ? entries.find((entry) => entry.mapId === map) : undefined);
+				// The side picks between an Attack and a Defend entry of one
+				// popfile (#177).
+				const side = query.side || null;
+				const current = entries[
+					findPlaylistEntryIndex(entries, {
+						aotSide: side,
+						mapId: map,
+						popfile,
+					})
+				] as (typeof entries)[number] | undefined;
 				const scheduled = getPlaylistNextMap(
 					playlistId,
 					now,
 					{
+						aotSide: current?.aotSide ?? side,
 						mapId: current?.mapId ?? map,
 						popfile: current?.popfile ?? popfile,
 					},
@@ -140,11 +151,16 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 				const endsAt = Date.parse(state.current.endsAt);
 				return c.json(
 					{
+						// The side of the AOT mission it runs (#177): null on MvM.
+						aotSide: current?.aotSide ?? null,
 						inWindow: Boolean(current) && ordered?.loaded !== false,
 						mode: current?.mode ?? state.playlist.mode,
 						modifierCsv: state.current.modifiers.join(","),
 						modifiers: state.current.modifiers,
 						next: {
+							// The side the server sets before it loads the
+							// next AOT mission, and keeps all of it (#177).
+							aotSide: next.entry.aotSide,
 							mapId: next.entry.mapId,
 							mode: next.entry.mode,
 							popfile: next.entry.popfile,

@@ -1,8 +1,9 @@
-import type {
-	LiveMatch,
-	WatchListAnswer,
-	WatchListMatch,
-	WatchRecentMatch,
+import {
+	isAotSide,
+	type LiveMatch,
+	type WatchListAnswer,
+	type WatchListMatch,
+	type WatchRecentMatch,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -77,6 +78,7 @@ export async function readWatchMatches(
 		.map((stored): WatchListMatch => {
 			const mission = missionOf(stored.missionId, stored.mode);
 			return {
+				aotSide: stored.aotSide ?? null,
 				difficulty: mission.difficulty,
 				mapId: stored.map,
 				maxPlayers: Math.max(stored.maxPlayers, mercsOf(stored)),
@@ -164,6 +166,7 @@ export async function readWatchRecent(
 	return [...runs].map(([id, run]): WatchRecentMatch => {
 		const { syncedAt } = run.first;
 		return {
+			aotSide: isAotSide(run.first.aotSide) ? run.first.aotSide : null,
 			completed: run.won,
 			endedAt: (syncedAt instanceof Date
 				? syncedAt
