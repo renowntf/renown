@@ -21,6 +21,7 @@ const IDLE_FLEET = { etaSeconds: null, state: "idle" } as const;
 function entry(popfile: string, mapId: string): PlaylistEntry {
 	return {
 		aotRouteId: null,
+		aotSide: null,
 		contractId: null,
 		difficulty: "advanced",
 		id: `missions:${popfile}`,

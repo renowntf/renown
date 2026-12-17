@@ -1,0 +1,73 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+	AOT_ATTACK_MISSIONS_OPEN,
+	AOT_MISSION_ROUTES,
+	AOT_POOL_ROUTES,
+	AOT_ROUTES,
+	EVERY_AOT_ROUTE,
+	findAotRouteSide,
+	getPlaylistStates,
+	isAotSide,
+} from "../src";
+
+// Every AOT mission has a fixed side, Attack or Defend (issue #177): the
+// game server sets it before the map loads and keeps it for the mission.
+describe("AOT mission sides", () => {
+	test("every AOT mission has a side", () => {
+		for (const route of [...AOT_MISSION_ROUTES, ...EVERY_AOT_ROUTE]) {
+			expect(`${route.id}: ${isAotSide(route.side)}`).toBe(`${route.id}: true`);
+		}
+	});
+
+	test("a map with both sides has one entry per side", () => {
+		const ids = AOT_MISSION_ROUTES.map((route) => route.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		const byMap = new Map<string, Set<string>>();
+		for (const route of AOT_MISSION_ROUTES) {
+			const sides = byMap.get(route.mapId) ?? new Set();
+			expect(sides.has(route.side)).toBe(false);
+			sides.add(route.side);
+			byMap.set(route.mapId, sides);
+		}
+		expect(byMap.get("cp_badlands")).toEqual(new Set(["defend", "attack"]));
+	});
+
+	test("the pool's Expedition routes are Defend", () => {
+		for (const route of AOT_POOL_ROUTES) {
+			expect(route.side).toBe("defend");
+		}
+	});
+
+	test("Attack missions stay out of playlists until #132 is live", () => {
+		expect(AOT_ATTACK_MISSIONS_OPEN).toBe(false);
+		expect(AOT_ROUTES.map((route) => route.side)).not.toContain("attack");
+		expect(
+			AOT_MISSION_ROUTES.filter((route) => route.side === "attack").length
+		).toBeGreaterThan(0);
+	});
+
+	test("every playlist entry of an AOT mission carries its route's side", () => {
+		for (const day of [0, 1, 2, 3, 4, 5, 6, 7, 14, 21]) {
+			const date = new Date(Date.UTC(2026, 11, 17 + day, 12));
+			for (const state of getPlaylistStates(date, {
+				operation: {
+					dailyExpeditionCount: 2,
+					maxPlayers: 6,
+					minPlayers: 1,
+					rotationPool: "aot",
+					weeklyMissionCount: 5,
+				},
+			})) {
+				for (const entry of [...state.current.entries, ...state.next.entries]) {
+					if (entry.aotRouteId) {
+						expect(entry.aotSide).toBe(findAotRouteSide(entry.aotRouteId));
+						expect(entry.aotSide).toBe("defend");
+					} else {
+						expect(entry.aotSide).toBeNull();
+					}
+				}
+			}
+		}
+	});
+});

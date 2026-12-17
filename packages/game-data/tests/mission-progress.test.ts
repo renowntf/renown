@@ -33,6 +33,7 @@ function contract(overrides: Partial<Contract>): Contract {
 function entry(overrides: Partial<PlaylistEntry>): PlaylistEntry {
 	return {
 		aotRouteId: null,
+		aotSide: null,
 		contractId: null,
 		difficulty: "normal",
 		id: "missions:mvm_decoy",

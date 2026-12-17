@@ -12,6 +12,7 @@
 // modifiers.ts, the windows in playlist-window.ts and the answers in
 // playlist-state.ts.
 
+import type { AotSide } from "./aot-routes";
 import type { BotMultiplierId } from "./bot-multiplier";
 import type { PlaylistId, PlaylistObjective } from "./playlist-ids";
 
@@ -79,6 +80,9 @@ export interface PlaylistDefinition {
 
 export interface PlaylistEntry {
 	aotRouteId: string | null;
+	/** The side the mercs play on an AOT mission, fixed for the whole
+	 * mission (aot-routes.ts); null for any other mission. */
+	aotSide: AotSide | null;
 	contractId: string | null;
 	difficulty: string | null;
 	id: string;
