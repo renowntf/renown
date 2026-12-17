@@ -10,7 +10,7 @@
 // use-order-dock.ts. A surge event on now, or within the hour, flags the
 // closed bar (surge-ticket.tsx).
 
-import type { PartyQueue } from "@renown/game-data";
+import type { AotSide, PartyQueue } from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaClose,
@@ -20,6 +20,7 @@ import {
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { AotTags } from "../portal/aot-tags";
 import {
 	clockCells,
 	type DockTicketTop,
@@ -28,6 +29,7 @@ import {
 import { DOCK_SHEET_ID, type OrderDock as Dock } from "./use-order-dock";
 
 export function OrderDock({
+	aotSide = null,
 	children,
 	dock,
 	flag = null,
@@ -36,6 +38,8 @@ export function OrderDock({
 	now,
 	queue,
 }: {
+	/** The mission's Attack on Teufort side; null for any other mission. */
+	aotSide?: AotSide | null;
 	/** The order sheet (portal/order-sheet.tsx, compact). */
 	children: ReactNode;
 	dock: Dock;
@@ -66,7 +70,14 @@ export function OrderDock({
 			>
 				{flag}
 				<TicketTop top={top} />
-				<b className="lb-dock__mission">{mission}</b>
+				{aotSide ? (
+					<span className="lb-dock__line">
+						<b className="lb-dock__mission">{mission}</b>
+						<AotTags side={aotSide} size="sm" />
+					</span>
+				) : (
+					<b className="lb-dock__mission">{mission}</b>
+				)}
 				<span className="lb-dock__more">
 					<span>Mission details</span>
 					<Chevron />

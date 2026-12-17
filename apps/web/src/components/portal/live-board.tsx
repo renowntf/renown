@@ -18,6 +18,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 import {
+	aotMissionSide,
 	findMapById,
 	isEndlessSurvival,
 	liveMatchSeconds,
@@ -33,6 +34,7 @@ import {
 	windowModifiers,
 } from "../playlist-data";
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
+import { AotTags } from "./aot-tags";
 import { hasRadarMap, RadarBoard } from "./live-board-radar";
 import { bestStats, boardContracts, boardPlayers } from "./live-board-rules";
 import { LiveSide } from "./live-board-side";
@@ -84,6 +86,7 @@ export function LiveBoard({
 	);
 	const modifiers = playlist ? windowModifiers(playlist.current.modifiers) : [];
 	const mapLabel = findMapById(match.mapId)?.label ?? match.mapId;
+	const aotSide = aotMissionSide(match);
 	const facts = [
 		mapLabel,
 		playlist?.playlist.label,
@@ -154,6 +157,11 @@ export function LiveBoard({
 						{facts.map((fact) => (
 							<li key={fact}>{fact}</li>
 						))}
+						{aotSide ? (
+							<li>
+								<AotTags side={aotSide} />
+							</li>
+						) : null}
 						{modifiers.map((modifier) => (
 							<li key={modifier.id}>
 								<ModifierTag modifier={modifier} />
@@ -199,6 +207,7 @@ export function LiveBoard({
 					{match.missionTitle && match.missionTitle !== mapLabel ? (
 						<span>on {mapLabel}</span>
 					) : null}
+					<AotTags side={aotSide} size="sm" />
 					<ServerPing location={match.location} pingUrl={match.pingUrl} />
 				</p>
 				{lost ? (

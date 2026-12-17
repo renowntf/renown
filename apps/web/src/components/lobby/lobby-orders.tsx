@@ -13,7 +13,7 @@
 // closes it on Escape, a tap outside, a swipe down and its Close button.
 
 import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import { aotMissionSide, findMapById } from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaClose,
@@ -26,6 +26,7 @@ import { CommunityGoalCard } from "../community/community-goal-card";
 import type { GoalFeed } from "../community/goal-card-pick";
 import { AnnouncementBanner } from "../notifications/announcement-banner";
 import { formatMultiplier } from "../playlist-data";
+import { AotTags } from "../portal/aot-tags";
 import { BirthdayNotice } from "../portal/birthday-view";
 import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/daily-duty";
@@ -134,9 +135,9 @@ function TodayList({
 						<b>You are deployed</b>
 						<small>
 							{live.missionTitle ? `${live.missionTitle} on ` : ""}
-							{findMapById(live.mapId)?.label ?? "the match"}, wave{" "}
-							{live.wave}
+							{findMapById(live.mapId)?.label ?? "the match"}, wave {live.wave}
 						</small>
+						<AotTags side={aotMissionSide(live)} size="sm" />
 					</span>
 					<span className="lb-live__go">Live match</span>
 				</button>

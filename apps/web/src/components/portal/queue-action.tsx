@@ -32,6 +32,7 @@ import {
 	queueSummary,
 } from "../party-view";
 import type { PartyState } from "../use-party";
+import { AotTags } from "./aot-tags";
 import { leadsParty, memberReady, waitingLine } from "./party-ready";
 import { PingLimitLine } from "./ping-limit-line";
 import {
@@ -167,6 +168,9 @@ function QueueStatus({
 						{lines.detail.replaceAll("+", `+${WRAP_HERE}`)}
 					</span>
 				) : null}
+				{title && lines.detail === title ? (
+					<AotTags side={entry?.aotSide} size="sm" />
+				) : null}
 				{lines.held ? <em aria-hidden="true">{lines.held}</em> : null}
 				{queue.match ? (
 					<ServerPing
@@ -229,8 +233,8 @@ function RejoinCrew({
 	if (!(left > 0)) {
 		return null;
 	}
-	const title =
-		findPickEntry(pickGroups(playlists), rejoin.entryId)?.title ?? null;
+	const entry = findPickEntry(pickGroups(playlists), rejoin.entryId);
+	const title = entry?.title ?? null;
 
 	function launch() {
 		setLaunched(true);
@@ -251,6 +255,7 @@ function RejoinCrew({
 				<span aria-hidden="true">
 					{title ? title.replaceAll("+", `+${WRAP_HERE}`) : "Your game"}
 				</span>
+				<AotTags side={entry?.aotSide} size="sm" />
 				<em aria-hidden="true">{`Your slot is held for ${formatWait(left)}`}</em>
 				<ServerPing location={rejoin.location} pingUrl={rejoin.pingUrl} />
 				<div className="pt-acts">

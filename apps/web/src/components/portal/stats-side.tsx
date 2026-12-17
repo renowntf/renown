@@ -6,6 +6,8 @@
 // the side itself is left out.
 
 import {
+	type AotSide,
+	aotMissionSide,
 	findMapById,
 	isLiveServer,
 	type PortalSnapshot,
@@ -14,6 +16,7 @@ import {
 import { Board, useBoardsShown } from "../board-gate";
 import { playerFacing } from "../playlist-data";
 import { useCompletionists } from "../use-completionists";
+import { AotTags } from "./aot-tags";
 import { MapLink } from "./map-link";
 import { runMissionLabel } from "./run-mission-label";
 import { formatDuration, formatNumber, Rule, Stars } from "./shared";
@@ -53,18 +56,32 @@ function RightNow({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-/** "Machine Massacre · Badlands": the mission, then its map. A mission the
- *  site knows only by its map shows the map once. */
-function RunWhere({ mapId, mission }: { mapId: string; mission: string }) {
+/** "Machine Massacre · Badlands": the mission, then its map, then the AOT
+ *  tags of an Attack on Teufort mission. A mission the site knows only by
+ *  its map shows the map once. */
+function RunWhere({
+	aotSide,
+	mapId,
+	mission,
+}: {
+	aotSide: AotSide | null;
+	mapId: string;
+	mission: string;
+}) {
 	const mapLabel = findMapById(mapId)?.label;
 	const missionLabel = runMissionLabel({ mission }, mapLabel);
 	const map = <MapLink fallback={playerFacing(mapId)} mapId={mapId} />;
-	if (missionLabel === mapLabel) {
-		return map;
-	}
 	return (
 		<>
-			{missionLabel} · {map}
+			{missionLabel === mapLabel ? (
+				map
+			) : (
+				<>
+					{missionLabel} · {map}
+				</>
+			)}
+			{aotSide ? " " : null}
+			<AotTags side={aotSide} size="sm" />
 		</>
 	);
 }
@@ -86,7 +103,11 @@ function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
 						<span className="rn-row__name">
 							{run.displayName}
 							<small>
-								<RunWhere mapId={run.mapId} mission={run.mission} />
+								<RunWhere
+									aotSide={aotMissionSide(run)}
+									mapId={run.mapId}
+									mission={run.mission}
+								/>
 							</small>
 						</span>
 						<span className="rn-row__value">
