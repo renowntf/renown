@@ -74,7 +74,10 @@
 	grid-template-rows: auto 1fr auto;
 	height: clamp(540px, 45vw, 680px);
 	padding: 30px 40px 36px;
-	overflow: hidden;
+	/* clip, not hidden: the boss stands wider than the stage, and a hidden box
+	 * can still be scrolled sideways (a find, a focus, scrollIntoView), which
+	 * slid the name, the heads and the bar off its left edge. */
+	overflow: clip;
 	background: var(--cf-navy);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
