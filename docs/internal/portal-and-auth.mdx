@@ -213,6 +213,8 @@ The music pauses while the tab is hidden and while TF2 opens from Play or Join, 
 
 Polar checkout is wired in the code but nothing is on sale: no Polar products exist, and the store lists only offers that can be bought and delivered, which is none today. The rule for any future paid product: it may only be Renown's own original work, never an item made from Valve's TF2 assets (those are earned with Australium bars only), and no checkout can award combat XP, tokens, or MvM upgrades.
 
+Every request to Polar is pinned to API version `2026-10`: the only Polar client, made in `packages/auth/src/lib/polar-client.ts`, adds a `Polar-Version` header (renowntf/renown#176). Without it Polar answers with its current version, which becomes `2027-01` on 11 January 2027 and changes checkout and customer fields. `polar-client.test.ts` fails if the header goes missing or if other code makes its own Polar client or calls Polar directly. Renown has no Polar webhook route today; a webhook endpoint added later must be set to the same version in Polar, because webhook payloads follow the endpoint's own `api_version`, not this header. Move the version only together with an SDK upgrade.
+
 ## Trust boundaries
 
 - SourceMod owns combat, pickups, contract completion, progression, and local recovery.
