@@ -1,8 +1,42 @@
 // AOT routes: normal TF2 maps that the AOT plugin turns into Mann vs.
-// Machine, each with its population file from the AOT repository.
+// Machine, each with its population file from the AOT repository and the
+// side the mercs play there, fixed for the whole mission (issue #177).
 
 import { AOT_POOL_MAPS } from "./aot-map-pool";
 import type { MvmMissionDifficulty } from "./mvm-missions";
+
+/**
+ * The side the mercs play on an AOT mission. Defend: RED, and the robots
+ * attack as in Mann vs. Machine (AOT's aot_mode "defend"). Attack: BLU, from
+ * BLU's own base on BLU's objective, while the robots defend RED's (aot_mode
+ * "team", aot_team_start "blu", aot_blu_role "attack"). The game server sets
+ * it before the map loads and keeps it until the mission ends.
+ */
+export type AotSide = "attack" | "defend";
+
+export const AOT_SIDES: readonly AotSide[] = ["defend", "attack"];
+
+export const AOT_SIDE_LABELS: Readonly<Record<AotSide, string>> = {
+	attack: "Attack",
+	defend: "Defend",
+};
+
+/**
+ * Attack missions are offered once Renown pays when the mercs play BLU
+ * (issue #132): today kills, credits and XP count only robots on BLU. Until
+ * then they stay in AOT_MISSION_ROUTES, and no playlist, rotation or mission
+ * picker offers them.
+ */
+export const AOT_ATTACK_MISSIONS_OPEN = false;
+
+/** Whether playlists and the mission picker offer missions on this side. */
+export function isAotSideOffered(side: AotSide): boolean {
+	return side === "defend" || AOT_ATTACK_MISSIONS_OPEN;
+}
+
+export function isAotSide(value: unknown): value is AotSide {
+	return value === "attack" || value === "defend";
+}
 
 export interface AotRouteDefinition {
 	description: string;
@@ -13,6 +47,8 @@ export interface AotRouteDefinition {
 	mapId: string;
 	objective: string;
 	popfile: string;
+	/** The side the mercs play for the whole mission. */
+	side: AotSide;
 	sourceUrl: string;
 	waves: number;
 }
@@ -59,7 +95,8 @@ function aotRoute({
 	};
 }
 
-export const AOT_ROUTES: readonly AotRouteDefinition[] = [
+/** The Missions routes with the mercs on RED. */
+const DEFEND_ROUTES: readonly AotRouteDefinition[] = [
 	aotRoute({
 		description:
 			"Control-point breach route with a heavy final push through Badlands.",
@@ -68,6 +105,7 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 		mapId: "cp_badlands",
 		objective: "Hold the control points through the breach",
 		popfile: "cp_badlands_adv_machine_massacre",
+		side: "defend",
 		waves: 7,
 	}),
 	aotRoute({
@@ -78,6 +116,7 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 		mapId: "cp_foundry",
 		objective: "Keep the Foundry line from collapsing",
 		popfile: "cp_foundry_adv_bone_shaker",
+		side: "defend",
 		waves: 8,
 	}),
 	aotRoute({
@@ -88,6 +127,7 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 		mapId: "koth_viaduct",
 		objective: "Own the point while the invasion escalates",
 		popfile: "koth_viaduct_exp_cataclysm",
+		side: "defend",
 		waves: 7,
 	}),
 	aotRoute({
@@ -99,6 +139,7 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 		mapId: "pl_upward",
 		objective: "Stop the payload route from being overrun",
 		popfile: "pl_upward_int_big_apple_barricade",
+		side: "defend",
 		waves: 6,
 	}),
 	aotRoute({
@@ -109,9 +150,84 @@ export const AOT_ROUTES: readonly AotRouteDefinition[] = [
 		mapId: "ctf_2fort",
 		objective: "Break the two-fort crossfire before the core falls",
 		popfile: "ctf_2fort_adv_overclock",
+		side: "defend",
 		waves: 6,
 	}),
 ];
+
+/**
+ * The same missions with the mercs on BLU, attacking: every map above has an
+ * objective BLU plays (AOT 1.4.0). Each wave gives BLU 8 minutes, and
+ * attacking waves bring no Tanks. Offered once AOT_ATTACK_MISSIONS_OPEN.
+ */
+const ATTACK_ROUTES: readonly AotRouteDefinition[] = [
+	aotRoute({
+		description:
+			"Badlands from BLU's side: take the points while the robots hold RED's.",
+		id: "badlands-machine-massacre-attack",
+		label: "Machine Massacre",
+		mapId: "cp_badlands",
+		objective: "Take the control points from the robots",
+		popfile: "cp_badlands_adv_machine_massacre",
+		side: "attack",
+		waves: 7,
+	}),
+	aotRoute({
+		description:
+			"Foundry from BLU's side: break the robots' hold on every point.",
+		id: "foundry-bone-shaker-attack",
+		label: "Bone Shaker",
+		mapId: "cp_foundry",
+		objective: "Take the Foundry points before the clock runs out",
+		popfile: "cp_foundry_adv_bone_shaker",
+		side: "attack",
+		waves: 8,
+	}),
+	aotRoute({
+		description:
+			"Viaduct from BLU's side: take the hill and hold it against the robots.",
+		id: "viaduct-cataclysm-attack",
+		label: "Cataclysm",
+		mapId: "koth_viaduct",
+		objective: "Take the hill and keep it",
+		popfile: "koth_viaduct_exp_cataclysm",
+		side: "attack",
+		waves: 7,
+	}),
+	aotRoute({
+		description:
+			"Upward from BLU's side: push the cart through the robots' defense.",
+		file: "int_big_apple_barricade",
+		id: "upward-big-apple-barricade-attack",
+		label: "Big Apple Barricade",
+		mapId: "pl_upward",
+		objective: "Push the cart to the end of the track",
+		popfile: "pl_upward_int_big_apple_barricade",
+		side: "attack",
+		waves: 6,
+	}),
+	aotRoute({
+		description:
+			"2Fort from BLU's side: carry RED's intelligence home through the robots.",
+		id: "twofort-overclock-attack",
+		label: "Overclock",
+		mapId: "ctf_2fort",
+		objective: "Capture RED's intelligence",
+		popfile: "ctf_2fort_adv_overclock",
+		side: "attack",
+		waves: 6,
+	}),
+];
+
+/** Every Missions route on both sides, offered or not. */
+export const AOT_MISSION_ROUTES: readonly AotRouteDefinition[] = [
+	...DEFEND_ROUTES,
+	...ATTACK_ROUTES,
+];
+
+/** The Missions routes playlists and the mission picker offer now. */
+export const AOT_ROUTES: readonly AotRouteDefinition[] =
+	AOT_MISSION_ROUTES.filter((route) => isAotSideOffered(route.side));
 
 /** The mission every map of the AOT map pool runs: Machine Massacre, as on
  * Badlands, which AOT fits to any map when it loads. Not Big Apple Barricade
@@ -136,12 +252,26 @@ export const AOT_POOL_ROUTES: readonly AotRouteDefinition[] =
 			mapId: map.mapId,
 			objective: "Hold the map while the robots keep coming",
 			popfile: `${map.mapId}_${AOT_POOL_MISSION}`,
+			side: "defend",
 			waves: 7,
 		})
 	);
 
-/** Every AOT route: the ones above and one for each map of the pool. */
+/** Every AOT route offered: the Missions routes and one for each pool map. */
 export const EVERY_AOT_ROUTE: readonly AotRouteDefinition[] = [
 	...AOT_ROUTES,
 	...AOT_POOL_ROUTES,
 ];
+
+/** The side of an AOT mission by its route id; null for any other mission. */
+export function findAotRouteSide(
+	routeId: string | null | undefined
+): AotSide | null {
+	if (!routeId) {
+		return null;
+	}
+	const route = [...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES].find(
+		(item) => item.id === routeId
+	);
+	return route?.side ?? null;
+}

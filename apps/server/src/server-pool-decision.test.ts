@@ -19,6 +19,7 @@ function entry(playlistId: PlaylistId, mapId: string): PlaylistEntry {
 	const expedition = playlistId !== "missions";
 	return {
 		aotRouteId: null,
+		aotSide: null,
 		contractId: null,
 		difficulty: "advanced",
 		id: `${playlistId}:${mapId}_advanced.pop`,

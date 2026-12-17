@@ -18,6 +18,7 @@ const NOW = Date.parse("2026-11-28T12:00:00.000Z");
 function entry(popfile: string, mapId: string): PlaylistEntry {
 	return {
 		aotRouteId: null,
+		aotSide: null,
 		contractId: null,
 		difficulty: "advanced",
 		id: `missions:${popfile}`,
