@@ -10,7 +10,7 @@
 //   Taunts     TF2's taunts for Australium bars, on the same grid
 //   Weapons    Australium weapons and sheens, on the same grid
 //   Card       what goes on your card, on the same grid
-//   Spells     weapon spells for Spell Shards earned in play: sold here
+//   Spells     weapon spells for Australium bars earned in play: sold here
 //              while the web sells them, else shown with the game's menu
 //              while the servers are open (spellShelf, store-spells.tsx)
 //   Mann Co.   the Renown Pass and the money shelf (store-offers.tsx)
@@ -33,11 +33,9 @@ import { meStateOf, purseWords } from "../cosmetics/me-words";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import type { CosmeticItem } from "../cosmetics/types";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
-import { Currency3D } from "../currency-3d/currency-3d";
 import type { PlayGate } from "../enlistment";
 import { ownedSet } from "../lobby/taunts";
 import { ServerNow } from "../playlist-data";
-import { TickingBalance } from "../purchase/purchase-receipt";
 import { NewMark } from "../shell/new-mark";
 import { useMarks, usePublishScope } from "../shell/new-marks";
 import type { LockerYou } from "./locker-view-state";
@@ -117,7 +115,6 @@ export function StoreView({
 	onBuySpell,
 	ownedSpellItems,
 	snapshot,
-	spellShards,
 	you,
 }: {
 	authenticated: boolean;
@@ -127,7 +124,6 @@ export function StoreView({
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
 	ownedSpellItems: ReadonlySet<string>;
 	snapshot: PortalSnapshot;
-	spellShards: number;
 	you?: LockerYou;
 }) {
 	// Only what the server lists as on sale. The pass and the money shelf are
@@ -328,19 +324,6 @@ export function StoreView({
 								)}
 							</dd>
 						</div>
-						{spells && authenticated ? (
-							<div>
-								<dt>Spell Shards</dt>
-								<dd className="mc-wallet__shards">
-									<Currency3D kind="shard" />
-									<TickingBalance
-										currency="shards"
-										unit="shards"
-										value={spellShards}
-									/>
-								</dd>
-							</div>
-						) : null}
 					</dl>
 				</header>
 
@@ -392,11 +375,11 @@ export function StoreView({
 					{tab === "spells" && spells ? (
 						<div className="mc-shelf">
 							<SpellShelf
+								bars={me?.bars ?? 0}
 								mode={spells.mode}
 								onBuySpell={onBuySpell}
 								ownedSpellItems={ownedSpellItems}
 								snapshot={snapshot}
-								spellShards={spellShards}
 							/>
 						</div>
 					) : null}

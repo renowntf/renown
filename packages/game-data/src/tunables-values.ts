@@ -26,6 +26,8 @@ import {
  * - party.expeditionsRobotBase, party.expeditionsRobotCap,
  *   party.expeditionsRobotsPerMerc: TF2 says how many robots fight at once
  *   (#147).
+ * - levels.classMilestoneShards, levels.prestigeShards, levels.starShards:
+ *   Renown has one currency, Australium bars (#178).
  */
 const RETIRED_TUNABLES: Readonly<Record<string, readonly string[]>> = {
 	party: [
@@ -35,6 +37,7 @@ const RETIRED_TUNABLES: Readonly<Record<string, readonly string[]>> = {
 		"expeditionsThreatBase",
 		"expeditionsThreatPerMerc",
 	],
+	levels: ["classMilestoneShards", "prestigeShards", "starShards"],
 	seasons: ["passLevels"],
 };
 

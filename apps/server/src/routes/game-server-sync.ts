@@ -205,7 +205,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						// The robot heads banked: the plugin stops sending a sack
 						// once it sees its run id here.
 						heads,
-						// Level milestones to pay shards for and announce.
+						// Level milestones to announce; the API pays their bars.
 						levels: rewards.levels,
 						mastery: rewards.mastery,
 						// Every class mastery rank held, "pyro:3": the game server

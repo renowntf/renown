@@ -13,12 +13,7 @@ import {
 	useState,
 } from "react";
 
-import {
-	formatNumber,
-	Glyph,
-	MVM_CASH_IMAGE_URL,
-	SPELL_SHARD_IMAGE_URL,
-} from "../portal/shared";
+import { formatNumber, Glyph, MVM_CASH_IMAGE_URL } from "../portal/shared";
 import { BarAmount } from "../tf-backpack-art";
 import {
 	CALM_TIMES,
@@ -53,11 +48,11 @@ function Price({
 				alt=""
 				className="pfx-coin"
 				height={22}
-				src={currency === "shards" ? SPELL_SHARD_IMAGE_URL : MVM_CASH_IMAGE_URL}
+				src={MVM_CASH_IMAGE_URL}
 				width={22}
 			/>
 			{formatNumber(amount)}
-			<small>{currency === "shards" ? "shards" : "credits"}</small>
+			<small>credits</small>
 		</>
 	);
 }

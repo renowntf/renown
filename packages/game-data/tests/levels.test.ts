@@ -89,10 +89,28 @@ describe("weapon levels", () => {
 				wornGiants: 1,
 			})
 		).toBe(
-			10 + 40 + 5 + 5 + 10 + 50 + 3 + 2 + 10 + 2 + 30 + 100 +
+			10 +
+				40 +
+				5 +
+				5 +
+				10 +
+				50 +
+				3 +
+				2 +
+				10 +
+				2 +
+				30 +
+				100 +
 				// The items' own jobs: allies, blocked, boosted, covered,
 				// repaired, saves, sentryKills, uses.
-				5 + 1 + 5 + 4 + 2 + 40 + 5 + 5
+				5 +
+				1 +
+				5 +
+				4 +
+				2 +
+				40 +
+				5 +
+				5
 		);
 		expect(weaponXp({ tankDamage: 99 })).toBe(0);
 		expect(weaponXp({})).toBe(0);
@@ -170,15 +188,13 @@ describe("season stars", () => {
 describe("milestones", () => {
 	test("each key pays what the spec says", () => {
 		expect(levelReward("prestige:3")).toMatchObject({
-			bars: 0,
+			bars: 10,
 			itemId: "title-prestige-3",
-			shards: 50,
 			title: "Prestige III",
 		});
 		expect(levelReward("star:4:1")).toMatchObject({
-			bars: 1,
+			bars: 3,
 			itemId: null,
-			shards: 10,
 		});
 		expect(levelReward("star:4:5")).toMatchObject({
 			itemId: "title-overtime",
@@ -186,23 +202,23 @@ describe("milestones", () => {
 		});
 		expect(levelReward("star:4:25")?.title).toBe("Company Man");
 		expect(levelReward("class:pyro:10")).toMatchObject({
+			bars: 5,
 			itemId: "banner-class-pyro",
 			itemKind: "banner",
-			shards: 25,
 			title: "",
 		});
 		expect(levelReward("class:pyro:25")).toMatchObject({
-			shards: 50,
+			bars: 10,
 			title: "Veteran Pyro",
 		});
 		expect(levelReward("class:pyro:50")).toMatchObject({
-			shards: 100,
+			bars: 20,
 			title: "Pyro Lifer",
 		});
 		expect(levelReward("weapon-top:direct-hit")).toMatchObject({
 			bars: 3,
-			shards: 0,
 		});
+		expect(levelReward("weapon-top:direct-hit")).not.toHaveProperty("shards");
 		for (const bad of [
 			"prestige:8",
 			"prestige:0",
@@ -359,7 +375,13 @@ describe("tunables", () => {
 		expect(tunablesProblem({ levels: { weaponXpPer: [1] } })).toContain(
 			"weaponXpPer"
 		);
-		expect(tunablesProblem({ levels: { prestigeShards: 75 } })).toBeUndefined();
+		expect(tunablesProblem({ levels: { prestigeBars: 75 } })).toBeUndefined();
+		// Saved before Renown had one currency (#178): retired, not refused.
+		expect(
+			tunablesProblem({
+				levels: { classMilestoneShards: [1, 2, 3], starShards: 10 },
+			})
+		).toBeUndefined();
 	});
 
 	test("every class has weapons to level", () => {

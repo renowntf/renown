@@ -336,22 +336,22 @@ describe("Levels", () => {
 			"weapon-top:flame-thrower",
 		]);
 		expect(first[0]).toEqual({
-			bars: 0,
+			bars: 10,
 			itemName: "Prestige I",
 			key: "prestige:1",
 			kind: "prestige",
 			name: "Prestige I",
-			shards: 50,
 			title: "Prestige I",
 		});
-		expect(first[1]).toMatchObject({ bars: 1, kind: "star", shards: 10 });
+		expect(first[1]).toMatchObject({ bars: 3, kind: "star" });
 		expect(first[2]).toMatchObject({
+			bars: 5,
 			itemName: "Pyro Service Banner",
-			shards: 25,
 			title: "",
 		});
-		expect(first[3]).toMatchObject({ shards: 50, title: "Veteran Pyro" });
-		expect(first[4]).toMatchObject({ bars: 3, kind: "weapon", shards: 0 });
+		expect(first[3]).toMatchObject({ bars: 10, title: "Veteran Pyro" });
+		expect(first[4]).toMatchObject({ bars: 3, kind: "weapon" });
+		expect(first.some((news) => "shards" in news)).toBe(false);
 
 		// The same sync again pays nothing, nor does one from another server
 		// that adds too little for a next milestone.
@@ -367,7 +367,11 @@ describe("Levels", () => {
 
 		const rows = grants();
 		const byId = new Map(rows.map((row) => [row._id, row]));
-		expect(rows).toHaveLength(5);
+		// Three Locker items and a bar grant per milestone (#178).
+		expect(rows).toHaveLength(8);
+		const barsOf = (key: string) =>
+			byId.get(`${ada.steamId}:levels:${key}`)?.bars;
+		expect(keysOf(first).map(barsOf)).toEqual([10, 3, 5, 10, 3]);
 		expect(byId.get(`${ada.steamId}:title-prestige-1`)).toMatchObject({
 			bars: 0,
 			itemId: "title-prestige-1",
@@ -385,19 +389,11 @@ describe("Levels", () => {
 			kind: "title",
 		});
 		expect(byId.get(`${ada.steamId}:levels:star:${season}:1`)).toMatchObject({
-			bars: 1,
-			itemId: "australium-bars",
-			kind: "bars",
-			label: "1 Australium bar",
-			source: "levels",
-		});
-		expect(
-			byId.get(`${ada.steamId}:levels:weapon-top:flame-thrower`)
-		).toMatchObject({
 			bars: 3,
 			itemId: "australium-bars",
 			kind: "bars",
 			label: "3 Australium bars",
+			source: "levels",
 		});
 		const [doc] = database.documents("renown_levels");
 		expect([...((doc?.paid ?? []) as string[])].sort()).toEqual(

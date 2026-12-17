@@ -1,18 +1,25 @@
 "use client";
 
 // The Store's spell imprints: buying a spell for a weapon slot with
-// Spell Shards through the API. The balance and the owned spells live with the
-// portal data (use-portal-data.ts); a purchase updates both.
+// Australium bars through the API. The bars are the wallet
+// (cosmetics/my-cosmetics.ts) and the owned spells live with the portal data
+// (use-portal-data.ts); a purchase updates both.
 
 import { env } from "@renown/env/web";
-import type {
-	PortalSnapshot,
-	SpellShopItem,
-	WeaponSlot,
+import {
+	formatBars,
+	type PortalSnapshot,
+	type SpellShopItem,
+	type WeaponSlot,
 } from "@renown/game-data";
 import type { Dispatch, SetStateAction } from "react";
 import { toast } from "sonner";
 
+import {
+	reloadMyCosmetics,
+	setMyBars,
+	useMyCosmetics,
+} from "../cosmetics/my-cosmetics";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { playSound } from "../sound";
 import { spellArt } from "./shared";
@@ -23,14 +30,14 @@ interface SpellShopOptions {
 	ownedSpellItems: ReadonlySet<string>;
 	setOwnedSpellItems: Dispatch<SetStateAction<Set<string>>>;
 	setSnapshot: Dispatch<SetStateAction<PortalSnapshot>>;
-	setSpellShards: Dispatch<SetStateAction<number>>;
-	spellShards: number;
+	/** Signed in and online: the wallet can be read. */
+	walletOpen: boolean;
 }
 
 type PurchaseAnswer = {
+	bars?: number;
 	error?: string;
 	ownedSpellItems?: string[];
-	spellShards?: number;
 } | null;
 
 export function useSpellShop({
@@ -38,16 +45,18 @@ export function useSpellShop({
 	ownedSpellItems,
 	setOwnedSpellItems,
 	setSnapshot,
-	setSpellShards,
-	spellShards,
+	walletOpen,
 }: SpellShopOptions) {
+	const { answer } = useMyCosmetics(walletOpen);
+	const bars = answer.status === "ready" ? answer.data.bars : null;
+
 	async function buySpell(item: SpellShopItem, slot: WeaponSlot) {
 		if (ownedSpellItems.has(item.id) || offlineRefusal()) {
 			return;
 		}
-		if (spellShards < item.costSpellShards) {
+		if (bars !== null && bars < item.costBars) {
 			playSound("locked");
-			toast.error(`You need ${item.costSpellShards} Spell Shards`);
+			toast.error(`You need ${formatBars(item.costBars)}`);
 			return;
 		}
 		try {
@@ -63,31 +72,31 @@ export function useSpellShop({
 			const result = (await response
 				.json()
 				.catch(() => null)) as PurchaseAnswer;
-			if (!response.ok || typeof result?.spellShards !== "number") {
+			if (!response.ok || typeof result?.bars !== "number") {
+				if (response.status === 409) {
+					reloadMyCosmetics();
+				}
 				throw new Error(
 					result?.error ?? "Sign in with Steam to keep this spell"
 				);
 			}
-			setSpellShards(result.spellShards);
-			setOwnedSpellItems(new Set(result.ownedSpellItems ?? [item.id]));
+			const owned = result.ownedSpellItems ?? [item.id];
+			setMyBars(result.bars);
+			setOwnedSpellItems(new Set(owned));
 			setSnapshot((current) => ({
 				...current,
-				profile: {
-					...current.profile,
-					ownedSpellItems: result.ownedSpellItems ?? [item.id],
-					spellShards: result.spellShards ?? current.profile.spellShards,
-				},
+				profile: { ...current.profile, ownedSpellItems: owned },
 			}));
 			playPurchaseFx({
-				balance: result.spellShards,
-				currency: "shards",
-				detail: `On your ${slot} weapon`,
+				balance: result.bars,
+				currency: "bars",
+				detail: "Put it on a weapon in game",
 				image: spellArt(item.spellId),
 				item: item.label,
-				price: item.costSpellShards,
+				price: item.costBars,
 				target: "loadout",
 			});
-			toast.success(`${item.label} added to your ${slot} weapon`);
+			toast.success(`${item.label} is yours. Put it on a weapon in game.`);
 		} catch (error) {
 			failPurchaseFx();
 			toast.error(

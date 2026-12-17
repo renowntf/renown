@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
 import type { SoundId } from "../sound";
 import { runMissionLabel } from "./run-mission-label";
-import { SPELL_SHARD_IMAGE_URL, spellArt, tokenArt } from "./shared";
+import { AUSTRALIUM_BAR_IMAGE_URL, spellArt, tokenArt } from "./shared";
 
 export const DIFFICULTY_NAMES: Readonly<Record<string, string>> = {
 	advanced: "Advanced",
@@ -50,13 +50,13 @@ export function lookOf(drop: DebriefDrop): DropLook {
 			tone: "var(--reward-spell)",
 		};
 	}
-	// Spell Shards: a token or a spell always has its id (debrief.ts).
+	// Australium bars: a token or a spell always has its id (debrief.ts).
 	return {
-		image: SPELL_SHARD_IMAGE_URL,
-		label: "Spell Shards",
+		image: AUSTRALIUM_BAR_IMAGE_URL,
+		label: "Australium bars",
 		rare: false,
 		sound: "item-pick",
-		tone: "var(--reward-shards)",
+		tone: "var(--reward-item)",
 	};
 }
 

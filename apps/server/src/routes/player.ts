@@ -1,8 +1,10 @@
 import { env } from "@renown/env/server";
 import { DEFAULT_PROFILE, SPELL_SHOP_ITEMS } from "@renown/game-data";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { readWallet } from "../bar-store";
+import { BARS_NOT_READY, BARS_RETRY_AFTER, barsReady } from "../bars-ready";
 import { inventoryFromProgress, type StoredSpellLoadout } from "../domain";
 import {
 	type AppEnv,
@@ -16,7 +18,23 @@ import {
 } from "../http";
 import { profileUpdateSchema, spellPurchaseSchema } from "../schemas";
 import { Database } from "../services/database";
+import type { ConvertedWallet } from "../shard-conversion";
+import { spendBarsOnSpell, walletSpellItems } from "../spell-bars";
 import { findLatestServerProgress, findSteamIdForUser } from "../store";
+
+/** Imprints a merc owns: bought with bars, or on an older site record. */
+function ownedImprints(
+	wallet: ConvertedWallet | null,
+	listed: readonly string[] | undefined
+): string[] {
+	const known = new Set(SPELL_SHOP_ITEMS.map((item) => item.id));
+	return [
+		...new Set([
+			...walletSpellItems(wallet, "imprint"),
+			...(listed ?? []).filter((id) => known.has(id)),
+		]),
+	].sort();
+}
 
 /** What a signed-in player reads and changes about their own account. */
 export function registerPlayerRoutes(app: Hono<AppEnv>): void {
@@ -34,7 +52,6 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 								_id: string;
 								badges?: string[];
 								ownedSpellItems?: string[];
-								spellShards?: number;
 								statDisplays?: string[];
 							}>("renown_profiles")
 							.findOne({ _id: session.user.id })
@@ -50,20 +67,20 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 									.findOne({ _id: steamId })
 							)
 						: undefined;
+					const wallet = steamId
+						? ((yield* database.run((db) =>
+								readWallet(db, steamId)
+							)) as ConvertedWallet | null)
+						: null;
 					return c.json({
 						...DEFAULT_PROFILE,
 						...inventoryFromProgress(latest),
 						badges: stored?.badges ?? DEFAULT_PROFILE.badges,
 						displayName,
-						ownedSpellItems:
-							loadout?.ownedSpellItems ??
-							stored?.ownedSpellItems ??
-							DEFAULT_PROFILE.ownedSpellItems,
-						spellShards:
-							loadout?.spellShards ??
-							stored?.spellShards ??
-							latest?.xp?.spellShards ??
-							DEFAULT_PROFILE.spellShards,
+						ownedSpellItems: ownedImprints(
+							wallet,
+							loadout?.ownedSpellItems ?? stored?.ownedSpellItems
+						),
 						statDisplays: stored?.statDisplays ?? DEFAULT_PROFILE.statDisplays,
 					});
 				}).pipe(
@@ -108,14 +125,6 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 							"Steam account required for spell imprints"
 						);
 					}
-					const latest = yield* findLatestServerProgress(steamId);
-					const syncedBalance = latest?.xp?.spellShards;
-					if (typeof syncedBalance !== "number") {
-						return yield* refuse(
-							409,
-							"Play a Renown round before spending Spell Shards"
-						);
-					}
 
 					// Web purchases are off by default (see the note on
 					// RENOWN_WEB_SPELL_PURCHASES). The answer is the one this
@@ -123,70 +132,40 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 					if (env.RENOWN_WEB_SPELL_PURCHASES !== "on") {
 						return yield* refuse(503, "Could not persist spell imprint");
 					}
-
-					// The first purchase copies the balance the game server last
-					// reported. After that the stored loadout is the ledger. The
-					// Steam ID is the document `_id`, which MongoDB always keeps
-					// unique, so the collection needs no index of its own.
-					yield* database.run((db) =>
-						db
-							.collection<StoredSpellLoadout>("renown_spell_loadouts")
-							.updateOne(
-								{ _id: steamId },
-								{
-									$setOnInsert: {
-										ownedSpellItems: [],
-										spellShards: syncedBalance,
-										updatedAt: new Date(),
-										weaponSpells: {
-											melee: null,
-											primary: null,
-											secondary: null,
-										},
-									},
-								},
-								{ upsert: true }
-							)
-					);
-					// One conditional update spends the shards, so two requests at
-					// once cannot both buy with the same balance.
-					const result = yield* database.run((db) =>
-						db
-							.collection<StoredSpellLoadout>("renown_spell_loadouts")
-							.updateOne(
-								{
-									_id: steamId,
-									ownedSpellItems: { $ne: item.id },
-									spellShards: { $gte: item.costSpellShards },
-								},
-								{
-									$addToSet: { ownedSpellItems: item.id },
-									$inc: { spellShards: -item.costSpellShards },
-									$set: {
-										[`weaponSpells.${purchase.slot}`]: item.attributeName,
-										updatedAt: new Date(),
-									},
-								}
-							)
-					);
-					if (result.matchedCount !== 1) {
-						return yield* refuse(
-							409,
-							"Spell Shards are insufficient or the imprint is already owned"
-						);
+					if (!barsReady()) {
+						return yield* refuse(503, BARS_NOT_READY, BARS_RETRY_AFTER);
 					}
-					const updated = yield* database.run((db) =>
+
+					// Australium bars pay, from the wallet, in one conditional
+					// write (spell-bars.ts). The game server marks the imprint
+					// owned at its next player config; the merc puts it on a
+					// weapon in !armory. Only bars: nothing here reads or
+					// spends the old spell balance.
+					const now = new Date(yield* Clock.currentTimeMillis);
+					const spend = yield* database.run((db) =>
+						spendBarsOnSpell(db, steamId, item, "imprint", now)
+					);
+					if (spend.refused === "poor") {
+						return yield* refuse(409, "Not enough Australium bars");
+					}
+					if (!spend.charged) {
+						return yield* refuse(409, "You already own that imprint");
+					}
+					const wallet = (yield* database.run((db) =>
+						readWallet(db, steamId)
+					)) as ConvertedWallet | null;
+					const loadout = yield* database.run((db) =>
 						db
 							.collection<StoredSpellLoadout>("renown_spell_loadouts")
 							.findOne({ _id: steamId })
 					);
 					return c.json(
 						{
+							bars: spend.bars,
 							itemId: item.id,
-							ownedSpellItems: updated?.ownedSpellItems ?? [],
+							ownedSpellItems: ownedImprints(wallet, loadout?.ownedSpellItems),
 							saved: true,
 							slot: purchase.slot,
-							spellShards: updated?.spellShards ?? 0,
 						},
 						202
 					);

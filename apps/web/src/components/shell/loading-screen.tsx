@@ -19,7 +19,7 @@ import "../../styles/loading-screen.css";
 export const LOADING_TIPS: readonly string[] = [
 	"Every credit you pick up is Renown XP.",
 	"Clear a mission fast for more stars. Stars pay XP, and all XP fills your season pass.",
-	"Spell Shards come with every level. Spend them on spells in the Store.",
+	"Every level pays Australium bars. Spend them on spells and cosmetics in the Store.",
 	"In Expeditions, leave through the Teleporter to bank your haul. Leave any other way and it is gone.",
 	"Punch in every day. A streak pays more XP.",
 	"Invite Steam friends from the lobby. The whole party queues together.",

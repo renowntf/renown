@@ -190,6 +190,21 @@ export const COSMETICS_SECTION: TunableSection = {
 			"Australium bars every 10 season levels",
 			BAR_EARNINGS.tenSeasonLevels
 		),
+		barEarning(
+			"careerLevel",
+			"Australium bars per career level",
+			BAR_EARNINGS.careerLevel
+		),
+		barEarning(
+			"seasonLevel",
+			"Australium bars per season level",
+			BAR_EARNINGS.seasonLevel
+		),
+		barEarning(
+			"chaosCrystal",
+			"Australium bars in a Chaos robot's crystal",
+			BAR_EARNINGS.chaosCrystal
+		),
 		idMap({
 			help: "Per catalog item id, its price in Australium bars. Only items sold for bars have one; nothing is sold for money.",
 			item: "int",

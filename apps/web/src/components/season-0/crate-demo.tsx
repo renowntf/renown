@@ -21,10 +21,10 @@ const KINDS: readonly Kind[] = [
 		tone: "#4b69ff",
 	},
 	{
-		image: "/assets/renown/items/spell-shard.webp",
-		name: "Spell Shards",
+		image: "/assets/renown/currency/australium-bar.png",
+		name: "Australium bars",
 		rarity: "Common",
-		tone: "var(--q-genuine)",
+		tone: "var(--q-unique)",
 	},
 	{
 		image: "/assets/renown/items/token-soldier-elite.webp",

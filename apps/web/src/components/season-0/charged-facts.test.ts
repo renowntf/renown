@@ -29,7 +29,7 @@ test("each charge's stats and bounty come from the game's table", () => {
 	expect(mega?.stats).toContain("Moves 15% faster");
 	expect(mega?.reward).toBe("150 XP and a Commando token every time");
 	expect(chaos?.reward).toBe(
-		"400 XP, two Elite tokens and a crystal of 10 Spell Shards"
+		"400 XP, two Elite tokens and a crystal of 2 Australium bars"
 	);
 	expect(chaos?.share).toBe("3% of charged robots");
 });
