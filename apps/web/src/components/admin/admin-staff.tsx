@@ -12,14 +12,10 @@ import { type StaffAdmin, type StaffAnswer, staffMay } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
 import type { ChatResult } from "../chat/chat-api";
-import { StaffAdminForm, StaffBanForm } from "./admin-staff-forms";
-import {
-	AdminRow,
-	BanRow,
-	ServerRow,
-	StaffLogRow,
-	YouRow,
-} from "./admin-staff-rows";
+import { StaffBanForm } from "./admin-staff-ban-form";
+import { BanRow, IpBanRow } from "./admin-staff-ban-rows";
+import { StaffAdminForm } from "./admin-staff-forms";
+import { AdminRow, ServerRow, StaffLogRow, YouRow } from "./admin-staff-rows";
 import { LoadFailed, LoadWait } from "./admin-wait";
 import { readStaff } from "./staff-api";
 import { StaffSheet } from "./staff-sheet";
@@ -100,6 +96,12 @@ export function AdminStaff() {
 	const unlinked =
 		you.steamId === null ||
 		!view.admins.some((admin) => admin.steamId === you.steamId);
+	// An IP banned with an account is in the account's row.
+	const banned = new Set(view.bans.map((ban) => ban.steamId));
+	const ipAlone = view.ipBans.filter(
+		(ban) => !(ban.steamId && banned.has(ban.steamId))
+	);
+	const banCount = view.bans.length + ipAlone.length;
 	const close = () => setSheet(null);
 
 	return (
@@ -121,7 +123,7 @@ export function AdminStaff() {
 			</div>
 			<p className="admin-section__note">
 				Every game server reads these admins and bans within a minute. Bans
-				typed in game show up here too.
+				typed in game and bans by StAC, the anti-cheat, show up here too.
 			</p>
 			{stale.length > 0 ? (
 				<p className="admin-staff__alert" role="alert">
@@ -213,7 +215,7 @@ export function AdminStaff() {
 			)}
 
 			<div className="admin-staff__bar">
-				<h3>Bans ({view.bans.length})</h3>
+				<h3>Bans ({banCount})</h3>
 				{staffMay(you, "ban") ? (
 					<button
 						className="rn-btn rn-btn--sm rn-btn--red"
@@ -223,32 +225,47 @@ export function AdminStaff() {
 						}}
 						type="button"
 					>
-						Ban a Steam ID
+						Ban a player or IP
 					</button>
 				) : null}
 			</div>
 			{sheet?.kind === "ban" ? (
-				<StaffSheet onClose={close} title="Ban a Steam ID">
+				<StaffSheet onClose={close} title="Ban a player or IP">
 					<StaffBanForm
 						onCancel={close}
-						onDone={(next, steamId) => {
+						onDone={(next, target) => {
 							show(next);
-							const banned = next.bans.find((ban) => ban.steamId === steamId);
-							setMessage(`${banned?.name ?? steamId} is banned.`);
+							const name = next.bans.find(
+								(ban) => ban.steamId === target
+							)?.name;
+							setMessage(`${name ?? target} is banned.`);
 							setSheet(null);
 						}}
 						servers={view.servers}
 					/>
 				</StaffSheet>
 			) : null}
-			{view.bans.length === 0 ? (
+			{banCount === 0 ? (
 				<p className="admin-chat__empty">Nobody is banned.</p>
 			) : (
 				<ul className="admin-chat__list">
 					{view.bans.map((ban) => (
 						<BanRow
 							ban={ban}
+							ips={view.ipBans
+								.filter((entry) => entry.steamId === ban.steamId)
+								.map((entry) => entry.ip)}
 							key={ban.steamId}
+							labelOf={labelOf}
+							now={now}
+							run={run}
+							you={you}
+						/>
+					))}
+					{ipAlone.map((ban) => (
+						<IpBanRow
+							ban={ban}
+							key={ban.id}
 							labelOf={labelOf}
 							now={now}
 							run={run}

@@ -72,6 +72,12 @@ Rules for every change to the plugin:
   secure MOTD auto-auth. Without it, SQLite tracking still works.
 - StAC (Steph's AntiCheat) with its Connect, Conplex and SourceTV Manager
   extensions, from the runtime fetch. Its settings are `cfg/sourcemod/stac.cfg`.
+  `staff_sync.smx` sends its bans to the staff page, with the detection and the
+  demo, and they hold on every server.
+- `staff_sync.smx` brings the admins and bans of the staff page: a banned IP is
+  refused before it joins, a banned account once Steam names it. `sm_ban`,
+  `sm_addban`, `sm_banip` and `sm_unban` change the same list, also while the API
+  is away. `sm_staff_check <Steam ID or IP>` says whether a join is refused.
 
 The full optional integration list, source URLs, and licenses are in
 `addons/sourcemod/scripting/third_party/README.md`.

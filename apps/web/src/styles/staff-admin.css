@@ -120,3 +120,8 @@
 	color: var(--rn-cream);
 	text-transform: uppercase;
 }
+
+/* A demo's file name is one long word. */
+.admin-staff__seen {
+	overflow-wrap: anywhere;
+}

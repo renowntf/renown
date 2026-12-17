@@ -1,10 +1,25 @@
-// Bans of staff_sync.sp: the check on join, kicks, and bans or unbans typed
-// in game, sent to the site. Steam ID helpers at the end.
+// Bans of staff_sync.sp at the door: a banned IP is refused before it joins,
+// a banned account as soon as Steam names it. Bans and unbans made here, typed
+// by an admin (sm_ban, sm_addban, sm_banip, sm_unban) or by StAC, go to the
+// site (queue.inc) and never to banned_user.cfg or banned_ip.cfg.
+
+public bool OnClientConnect(int client, char[] rejectmsg, int maxlen)
+{
+    char ip[16];
+    StaffIpBan ban;
+    if (!GetPlayerIp(client, ip, sizeof(ip)) || FindIpBan(ip, ban) == -1)
+    {
+        return true;
+    }
+    FormatRefusal(ban.expiresAt, ban.reason, rejectmsg, maxlen);
+    return false;
+}
 
 public void OnClientAuthorized(int client, const char[] auth)
 {
     if (!IsFakeClient(client))
     {
+        RememberIp(client);
         KickIfBanned(client);
     }
 }
@@ -13,239 +28,185 @@ void KickBannedPlayers()
 {
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsClientConnected(client) && IsClientAuthorized(client) && !IsFakeClient(client))
+        if (IsClientConnected(client) && !IsFakeClient(client))
         {
             KickIfBanned(client);
         }
     }
 }
 
+public void Frame_KickBannedPlayers(any data)
+{
+    KickBannedPlayers();
+}
+
 void KickIfBanned(int client)
 {
-    char steamId64[24];
-    if (!GetClientAuthId(client, AuthId_SteamID64, steamId64, sizeof(steamId64)))
-    {
-        return;
-    }
+    char steamId64[24], ip[16], message[192];
     StaffBan ban;
-    if (!g_Bans.GetArray(steamId64, ban, sizeof(ban)))
+    StaffIpBan ipBan;
+    if (IsClientAuthorized(client)
+        && GetClientAuthId(client, AuthId_SteamID64, steamId64, sizeof(steamId64))
+        && FindBan(steamId64, ban))
     {
-        return;
+        AnswerWaitingIp(steamId64);
+        FormatRefusal(ban.expiresAt, ban.reason, message, sizeof(message));
+        KickClient(client, "%s", message);
     }
-    int now = GetTime();
-    if (ban.expiresAt != 0 && ban.expiresAt <= now)
+    else if (GetPlayerIp(client, ip, sizeof(ip)) && FindIpBan(ip, ipBan) != -1)
     {
-        g_Bans.Remove(steamId64);
-        return;
+        FormatRefusal(ipBan.expiresAt, ipBan.reason, message, sizeof(message));
+        KickClient(client, "%s", message);
     }
-    if (ban.expiresAt == 0)
+}
+
+void FormatRefusal(int expiresAt, const char[] reason, char[] message, int maxlen)
+{
+    if (expiresAt == 0)
     {
-        KickClient(client, "You are banned from Renown servers: %s. Appeal on renown.tf", ban.reason);
+        Format(message, maxlen, "You are banned from Renown servers: %s. Appeal on renown.tf", reason);
     }
     else
     {
-        int minutes = (ban.expiresAt - now + 59) / 60;
-        KickClient(client, "You are banned from Renown servers for %d more min: %s", minutes, ban.reason);
-    }
-}
-
-void AddLocalBan(const char[] steamId64, int minutes, const char[] reason)
-{
-    StaffBan ban;
-    ban.expiresAt = minutes > 0 ? GetTime() + minutes * 60 : 0;
-    strcopy(ban.reason, sizeof(ban.reason), reason);
-    g_Bans.SetArray(steamId64, ban, sizeof(ban));
-}
-
-// sm_ban: the site keeps it instead of banned_user.cfg. The kick still happens.
-public Action OnBanClient(int client, int time, int flags, const char[] reason, const char[] kick_message, const char[] command, any source)
-{
-    char steamId64[24];
-    if ((flags & BANFLAG_IP) || !GetClientAuthId(client, AuthId_SteamID64, steamId64, sizeof(steamId64)) || !IsSteamId64(steamId64))
-    {
-        return Plugin_Continue;
-    }
-    QueueCall(false, steamId64, time, reason, source);
-    return Plugin_Handled;
-}
-
-// sm_addban
-public Action OnBanIdentity(const char[] identity, int time, int flags, const char[] reason, const char[] command, any source)
-{
-    char steamId64[24];
-    if ((flags & BANFLAG_IP) || !IdentityToSteamId64(identity, steamId64, sizeof(steamId64)))
-    {
-        return Plugin_Continue;
-    }
-    QueueCall(false, steamId64, time, reason, source);
-    return Plugin_Handled;
-}
-
-// sm_unban: also lets the engine lift an old banned_user.cfg entry.
-public Action OnRemoveBan(const char[] identity, int flags, const char[] command, any source)
-{
-    char steamId64[24];
-    if (!(flags & BANFLAG_IP) && IdentityToSteamId64(identity, steamId64, sizeof(steamId64)))
-    {
-        QueueCall(true, steamId64, 0, "", source);
-    }
-    return Plugin_Continue;
-}
-
-void QueueCall(bool unban, const char[] steamId64, int minutes, const char[] reason, int source)
-{
-    StaffCall call;
-    call.unban = unban;
-    strcopy(call.steamId64, sizeof(call.steamId64), steamId64);
-    call.minutes = minutes;
-    strcopy(call.reason, sizeof(call.reason), reason);
-    if (source > 0 && source <= MaxClients && IsClientInGame(source))
-    {
-        GetClientAuthId(source, AuthId_SteamID64, call.by, sizeof(call.by));
-    }
-    // In force here at once, whatever the site says.
-    if (unban)
-    {
-        g_Bans.Remove(steamId64);
-    }
-    else
-    {
-        AddLocalBan(steamId64, minutes, reason);
-    }
-    char url[256], token[256], serverId[64];
-    if (GetEndpoint(url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)))
-    {
-        SendCall(call, url, token, serverId);
-    }
-    else
-    {
-        g_Pending.PushArray(call);
-    }
-}
-
-void SendCall(StaffCall call, const char[] listUrl, const char[] token, const char[] serverId)
-{
-    char url[300];
-    Format(url, sizeof(url), "%s/bans", listUrl);
-    JSONObject body = new JSONObject();
-    body.SetString("action", call.unban ? "unban" : "ban");
-    body.SetString("steamId64", call.steamId64);
-    body.SetString("server", serverId);
-    if (!call.unban)
-    {
-        body.SetInt("minutes", call.minutes);
-        body.SetString("reason", call.reason);
-    }
-    if (IsSteamId64(call.by))
-    {
-        body.SetString("bySteamId64", call.by);
-    }
-    DataPack pack = new DataPack();
-    pack.WriteCell(call.unban);
-    pack.WriteString(call.steamId64);
-    pack.WriteCell(call.minutes);
-    pack.WriteString(call.reason);
-    pack.WriteString(call.by);
-    NewStaffRequest(url, token).Post(body, OnCallSent, pack);
-    delete body;
-}
-
-public void OnCallSent(HTTPResponse response, DataPack pack, const char[] error)
-{
-    StaffCall call;
-    pack.Reset();
-    call.unban = pack.ReadCell();
-    pack.ReadString(call.steamId64, sizeof(call.steamId64));
-    call.minutes = pack.ReadCell();
-    pack.ReadString(call.reason, sizeof(call.reason));
-    pack.ReadString(call.by, sizeof(call.by));
-    delete pack;
-
-    if (error[0] != '\0' || response.Status != HTTPStatus_OK)
-    {
-        // Tried again with the next fetch; in force here meanwhile.
-        LogError("Could not send a %s of %s to renown.tf (%s); trying again with the next sync.",
-            call.unban ? "unban" : "ban", call.steamId64, error[0] != '\0' ? error : "refused");
-        g_Pending.PushArray(call);
-        return;
-    }
-    // The site's list now has it; fetch so this server matches.
-    g_ETag[0] = '\0';
-    Fetch();
-}
-
-void SendPending(const char[] url, const char[] token, const char[] serverId)
-{
-    int count = g_Pending.Length;
-    for (int i = 0; i < count; i++)
-    {
-        StaffCall call;
-        g_Pending.GetArray(0, call);
-        g_Pending.Erase(0);
-        SendCall(call, url, token, serverId);
+        Format(message, maxlen, "You are banned from Renown servers for %d more min: %s",
+            (expiresAt - GetTime() + 59) / 60, reason);
     }
 }
 
 // ---------------------------------------------------------------------------
-// Steam IDs
+// Bans made here
 
-bool IsSteamId64(const char[] value)
+// StAC bans as the console, with "stac" as its command, or through sm_addban
+// and sm_banip when Steam has not named the player.
+bool IsStac(const char[] reason, const char[] command, int source)
 {
-    if (strlen(value) != 17 || strncmp(value, "7656119", 7) != 0)
-    {
-        return false;
-    }
-    for (int i = 0; i < 17; i++)
-    {
-        if (!IsCharNumeric(value[i]))
-        {
-            return false;
-        }
-    }
-    return true;
+    return StrEqual(command, "stac") || (source == 0 && strncmp(reason, "[StAC]", 6, false) == 0);
 }
 
-// 76561197960265729 -> STEAM_0:1:0
-bool SteamId64ToSteam2(const char[] steamId64, char[] auth, int maxlen)
+// sm_ban and StAC. The kick says why in the site's words, not StAC's.
+public Action OnBanClient(int client, int time, int flags, const char[] reason, const char[] kick_message, const char[] command, any source)
 {
-    int parts[2];
-    if (!IsSteamId64(steamId64) || StringToInt64(steamId64, parts) != 17 || parts[1] != STAFF_STEAM64_HIGH)
+    StaffCall call;
+    if (flags & BANFLAG_IP)
     {
-        return false;
+        if (!GetPlayerIp(client, call.ip, sizeof(call.ip)))
+        {
+            return Plugin_Continue;
+        }
     }
-    int account = parts[0];
-    Format(auth, maxlen, "STEAM_0:%d:%d", account & 1, account >>> 1);
-    return true;
+    else if (!GetClientAuthId(client, AuthId_SteamID64, call.steamId64, sizeof(call.steamId64)) || !IsSteamId64(call.steamId64))
+    {
+        return Plugin_Continue;
+    }
+    GetClientName(client, call.name, sizeof(call.name));
+    call.minutes = time;
+    call.stac = IsStac(reason, command, source);
+    strcopy(call.reason, sizeof(call.reason), reason);
+    QueueCall(call, source);
+    if (!(flags & BANFLAG_NOKICK))
+    {
+        KickIfBanned(client);
+    }
+    return Plugin_Handled;
 }
 
-// STEAM_X:Y:Z or [U:1:N] -> SteamID64. False for an IP or anything else.
-bool IdentityToSteamId64(const char[] identity, char[] steamId64, int maxlen)
+// sm_addban and sm_banip
+public Action OnBanIdentity(const char[] identity, int time, int flags, const char[] reason, const char[] command, any source)
 {
-    int account;
-    if (strncmp(identity, "STEAM_", 6, false) == 0)
+    StaffCall call;
+    if (!ReadIdentity(identity, flags, call))
     {
-        char pieces[3][16];
-        if (ExplodeString(identity[6], ":", pieces, sizeof(pieces), sizeof(pieces[])) != 3)
-        {
-            return false;
-        }
-        account = StringToInt(pieces[2]) * 2 + StringToInt(pieces[1]);
+        return Plugin_Continue;
     }
-    else if (strncmp(identity, "[U:1:", 5) == 0)
+    FindNameOf(call, call.name, sizeof(call.name));
+    call.minutes = time;
+    call.stac = IsStac(reason, command, source);
+    strcopy(call.reason, sizeof(call.reason), reason);
+    QueueCall(call, source);
+    RequestFrame(Frame_KickBannedPlayers);
+    return Plugin_Handled;
+}
+
+// sm_unban: also lets the engine lift an old banned_user.cfg or banned_ip.cfg
+// entry.
+public Action OnRemoveBan(const char[] identity, int flags, const char[] command, any source)
+{
+    StaffCall call;
+    if (ReadIdentity(identity, flags, call))
     {
-        account = StringToInt(identity[5]);
+        call.action = StaffAction_Unban;
+        QueueCall(call, source);
+    }
+    return Plugin_Continue;
+}
+
+// The Steam ID or the IP a command names.
+bool ReadIdentity(const char[] identity, int flags, StaffCall call)
+{
+    if (flags & BANFLAG_IP)
+    {
+        strcopy(call.ip, sizeof(call.ip), identity);
+        return strlen(identity) < sizeof(call.ip) && IsPlayerIp(identity);
+    }
+    return IdentityToSteamId64(identity, call.steamId64, sizeof(call.steamId64));
+}
+
+// The name of the player on this server the ban is for, if there is one.
+void FindNameOf(StaffCall call, char[] name, int maxlen)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientConnected(client) || IsFakeClient(client))
+        {
+            continue;
+        }
+        char steamId64[24], ip[16];
+        bool same = call.ip[0] != '\0'
+            ? GetPlayerIp(client, ip, sizeof(ip)) && StrEqual(ip, call.ip)
+            : GetClientAuthId(client, AuthId_SteamID64, steamId64, sizeof(steamId64)) && StrEqual(steamId64, call.steamId64);
+        if (same)
+        {
+            GetClientName(client, name, maxlen);
+            return;
+        }
+    }
+}
+
+// sm_staff_check <Steam ID or IP>: what happens when they join.
+public Action Command_Check(int client, int args)
+{
+    char identity[64], message[192], steamId64[24];
+    GetCmdArgString(identity, sizeof(identity));
+    StripQuotes(identity);
+    TrimString(identity);
+    StaffBan ban;
+    StaffIpBan ipBan;
+    if (IsPlayerIp(identity))
+    {
+        if (FindIpBan(identity, ipBan) != -1)
+        {
+            FormatRefusal(ipBan.expiresAt, ipBan.reason, message, sizeof(message));
+        }
+    }
+    else if (IsSteamId64(identity) || IdentityToSteamId64(identity, steamId64, sizeof(steamId64)))
+    {
+        if (FindBan(steamId64[0] != '\0' ? steamId64 : identity, ban))
+        {
+            FormatRefusal(ban.expiresAt, ban.reason, message, sizeof(message));
+        }
     }
     else
     {
-        return false;
+        ReplyToCommand(client, "[staff] Usage: sm_staff_check <Steam ID or IP>");
+        return Plugin_Handled;
     }
-    if (account <= 0)
+    if (message[0] == '\0')
     {
-        return false;
+        ReplyToCommand(client, "[staff] Not banned here.");
     }
-    int parts[2];
-    parts[0] = account;
-    parts[1] = STAFF_STEAM64_HIGH;
-    Int64ToString(parts, steamId64, maxlen);
-    return IsSteamId64(steamId64);
+    else
+    {
+        ReplyToCommand(client, "[staff] Refused: %s", message);
+    }
+    return Plugin_Handled;
 }

@@ -236,7 +236,9 @@ describe("Staff: bans", () => {
 		const user = database.documents("user").find((row) => row._id === ben.id);
 		expect(user?.banned).toBe(true);
 		expect(user?.banReason).toBe("Cheating");
-		expect((user?.banExpires as Date).getTime()).toBe(START + 3_600_000);
+		expect((user?.banExpires as Date | undefined)?.getTime()).toBe(
+			START + 3_600_000
+		);
 		const view = await staffView();
 		expect(view.bans[0]).toMatchObject({
 			by: admin.name,
@@ -432,7 +434,7 @@ describe("Staff: game servers", () => {
 			servers: ["*"],
 			source: "game",
 		});
-		expect((row?.by as { name: string }).name).toBe(admin.name);
+		expect((row?.by as { name: string } | undefined)?.name).toBe(admin.name);
 
 		const lifted = await send(
 			"POST",

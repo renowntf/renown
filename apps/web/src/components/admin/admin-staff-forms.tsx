@@ -1,16 +1,14 @@
 "use client";
 
-// The two forms of the staff section (admin-staff.tsx): add or change an
-// admin, and ban a Steam ID. The API checks every value and who may send it
-// again; these forms only save a round trip. The choices are radio keys, not
+// The admin form of the staff section (admin-staff.tsx) and the fields it
+// shares with the ban form (admin-staff-ban-form.tsx). The API checks every
+// value and who may send it again; the forms only save a round trip. The choices are radio keys, not
 // drop-downs, so nothing opens over the phone's bottom drawer.
 
 import {
 	STAFF_ALL_SERVERS,
-	STAFF_BAN_PRESETS,
 	STAFF_FLAG_LABELS,
 	STAFF_NAME_MAX,
-	STAFF_REASON_MAX,
 	STAFF_ROLE_PRESETS,
 	SERVER_STAFF_ROLES,
 	STAFF_STEAM_ID,
@@ -23,28 +21,20 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useId, useState } from "react";
 
-import type { ChatResult } from "../chat/chat-api";
 import { ChatFormNote } from "../chat/chat-mute-form";
-import { banStaffTarget, saveStaffAdmin } from "./staff-api";
+import { saveStaffAdmin } from "./staff-api";
 
-const STEAM_ID_HELP = "A Steam ID is 17 digits, like 76561198000000000.";
+export const STEAM_ID_HELP = "A Steam ID is 17 digits, like 76561198000000000.";
 const FLAG_LETTERS = Object.keys(STAFF_FLAG_LABELS);
 
-interface Option<T extends string> {
+export interface Option<T extends string> {
 	label: string;
 	value: T;
 	disabled?: boolean;
 }
 
-/** The value of a permanent ban. */
-const FOREVER = "forever";
-const BAN_LENGTHS: Option<string>[] = STAFF_BAN_PRESETS.map((preset) => ({
-	label: preset.label,
-	value: preset.minutes === null ? FOREVER : String(preset.minutes),
-}));
-
 /** One of a few choices, as a row of radio keys. */
-function Choice<T extends string>({
+export function Choice<T extends string>({
 	legend,
 	onChange,
 	options,
@@ -80,7 +70,7 @@ function Choice<T extends string>({
 }
 
 /** "Every server", or a tick for each server the API knows. */
-function ServerChoice({
+export function ServerChoice({
 	onChange,
 	servers,
 	value,
@@ -306,121 +296,6 @@ export function StaffAdminForm({
 						Cancel
 					</button>
 				) : null}
-			</div>
-			<ChatFormNote message={message} />
-		</form>
-	);
-}
-
-export function StaffBanForm({
-	onCancel,
-	onDone,
-	servers,
-}: {
-	onCancel: () => void;
-	onDone: (view: StaffAnswer, steamId: string) => void;
-	servers: readonly StaffServer[];
-}) {
-	const [steamId, setSteamId] = useState("");
-	const [name, setName] = useState("");
-	const [length, setLength] = useState(String(STAFF_BAN_PRESETS[1].minutes));
-	const [reason, setReason] = useState("");
-	const [chosen, setChosen] = useState<string[]>([STAFF_ALL_SERVERS]);
-	const [message, setMessage] = useState("");
-	const [saving, setSaving] = useState(false);
-
-	async function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		const id = steamId.trim();
-		if (!STAFF_STEAM_ID.test(id)) {
-			setMessage(STEAM_ID_HELP);
-			return;
-		}
-		if (!reason.trim()) {
-			setMessage("Say why. The player sees the reason when kicked.");
-			return;
-		}
-		if (chosen.length === 0) {
-			setMessage("Pick every server or at least one.");
-			return;
-		}
-		setSaving(true);
-		const answer: ChatResult<StaffAnswer> = await banStaffTarget({
-			minutes: length === FOREVER ? null : Number(length),
-			...(name.trim() ? { name: name.trim() } : {}),
-			reason: reason.trim(),
-			servers: chosen,
-			steamId: id,
-		});
-		setSaving(false);
-		if (answer.ok) {
-			onDone(answer.data, id);
-		} else {
-			setMessage(answer.error);
-		}
-	}
-
-	return (
-		<form
-			className="ch-form admin-staff__form"
-			data-testid="staff-ban-form"
-			onSubmit={submit}
-		>
-			<div className="admin-staff__pair">
-				<label>
-					<span>Steam ID</span>
-					<input
-						inputMode="numeric"
-						maxLength={17}
-						onChange={(event) => setSteamId(event.target.value)}
-						placeholder="76561198000000000"
-						type="text"
-						value={steamId}
-					/>
-				</label>
-				<label>
-					<span>Name (if no account)</span>
-					<input
-						maxLength={STAFF_NAME_MAX}
-						onChange={(event) => setName(event.target.value)}
-						type="text"
-						value={name}
-					/>
-				</label>
-			</div>
-			<label>
-				<span>Reason (the player sees it)</span>
-				<input
-					maxLength={STAFF_REASON_MAX}
-					onChange={(event) => setReason(event.target.value)}
-					type="text"
-					value={reason}
-				/>
-			</label>
-			<Choice
-				legend="How long"
-				onChange={setLength}
-				options={BAN_LENGTHS}
-				value={length}
-			/>
-			<ServerChoice onChange={setChosen} servers={servers} value={chosen} />
-			{chosen.includes(STAFF_ALL_SERVERS) ? (
-				<p className="admin-chat__note">
-					A ban on every server also stops their Renown account signing in until
-					it ends.
-				</p>
-			) : null}
-			<div className="ch-form__row">
-				<button
-					className="rn-btn rn-btn--sm rn-btn--red"
-					disabled={saving}
-					type="submit"
-				>
-					Ban
-				</button>
-				<button className="rn-btn rn-btn--sm" onClick={onCancel} type="button">
-					Cancel
-				</button>
 			</div>
 			<ChatFormNote message={message} />
 		</form>

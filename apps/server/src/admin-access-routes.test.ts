@@ -88,6 +88,10 @@ const ADMIN_ONLY_ROUTES: readonly AdminRoute[] = [
 		path: "/api/renown/admin/staff/bans",
 	},
 	{ method: "DELETE", path: `/api/renown/admin/staff/bans/${ada.steamId}` },
+	{
+		method: "DELETE",
+		path: "/api/renown/admin/staff/ip-bans/00000000-0000-4000-8000-000000000000",
+	},
 ];
 
 function call(route: AdminRoute): Promise<Response> {

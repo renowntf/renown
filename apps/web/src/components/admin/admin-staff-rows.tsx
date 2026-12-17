@@ -1,25 +1,24 @@
 "use client";
 
 // The rows of the staff section (admin-staff.tsx): a server and when it last
-// fetched the list, an admin, a ban and a log entry. Names and reasons were
-// typed by somebody; each goes on the page as a text node, never as HTML.
+// fetched the list, an admin and a log entry; the bans' are in
+// admin-staff-ban-rows.tsx. Names and reasons were typed by somebody; each
+// goes on the page as a text node, never as HTML.
 
 import {
 	STAFF_LOG_LABELS,
 	STAFF_ROLE_PRESETS,
 	type StaffAdmin,
 	type StaffAnswer,
-	type StaffBan,
 	type StaffLogEntry,
 	type StaffServer,
 	type StaffViewer,
-	staffMay,
 	staffMayChange,
 	staffServersWords,
 } from "@renown/game-data";
 
 import type { ChatResult } from "../chat/chat-api";
-import { liftStaffBan, removeStaffAdmin } from "./staff-api";
+import { removeStaffAdmin } from "./staff-api";
 
 /** Runs a staff action and says `done` when it worked. */
 export type RunStaffAction = (
@@ -170,67 +169,12 @@ export function YouRow({ you }: { you: StaffViewer }) {
 	);
 }
 
-function banLength(ban: StaffBan, now: number): string {
-	if (ban.expiresAt === null) {
-		return "Permanent";
+/** "Example Scout (203.0.113.9)", or the IP of a ban with no name. */
+function targetWords({ ip, name }: StaffLogEntry["target"]): string {
+	if (!ip) {
+		return name;
 	}
-	const minutes = Math.max(
-		1,
-		Math.ceil((Date.parse(ban.expiresAt) - now) / 60_000)
-	);
-	if (minutes < 60) {
-		return `${minutes} min left`;
-	}
-	const hours = Math.ceil(minutes / 60);
-	return hours < 48 ? `${hours} h left` : `${Math.ceil(hours / 24)} days left`;
-}
-
-const BAN_SOURCES: Readonly<Record<StaffBan["source"], string>> = {
-	game: "in game",
-	site: "on the site account",
-	web: "on this page",
-};
-
-export function BanRow({
-	ban,
-	labelOf,
-	now,
-	run,
-	you,
-}: {
-	ban: StaffBan;
-	labelOf: (id: string) => string;
-	now: number;
-	run: RunStaffAction;
-	you: StaffViewer;
-}) {
-	return (
-		<li className="admin-chat__row" data-testid="staff-ban">
-			<p className="admin-chat__meta">
-				<b>{ban.name}</b>
-				<span>{ban.steamId}</span>
-				<span>{banLength(ban, now)}</span>
-				<span>{staffServersWords(ban.servers, labelOf)}</span>
-			</p>
-			<p className="admin-chat__note">
-				Reason: {ban.reason}. By {ban.by} {BAN_SOURCES[ban.source]},{" "}
-				{when(ban.at)}.
-			</p>
-			{staffMay(you, "unban") ? (
-				<div className="ch-form__row">
-					<button
-						className="rn-btn rn-btn--sm"
-						onClick={() =>
-							run(() => liftStaffBan(ban.steamId), `${ban.name} is unbanned.`)
-						}
-						type="button"
-					>
-						Lift ban
-					</button>
-				</div>
-			) : null}
-		</li>
-	);
+	return name ? `${name} (${ip})` : ip;
 }
 
 export function StaffLogRow({ entry }: { entry: StaffLogEntry }) {
@@ -239,7 +183,7 @@ export function StaffLogRow({ entry }: { entry: StaffLogEntry }) {
 			<span>{when(entry.at)}</span>
 			<b>{entry.by || "Admin"}</b>
 			<span>
-				{STAFF_LOG_LABELS[entry.action]} {entry.target.name}
+				{STAFF_LOG_LABELS[entry.action]} {targetWords(entry.target)}
 				{entry.from === "game" ? " in game" : ""}
 			</span>
 			{entry.detail ? <span>{entry.detail}</span> : null}

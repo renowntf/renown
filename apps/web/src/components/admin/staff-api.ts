@@ -59,6 +59,16 @@ export function banStaffTarget(
 	);
 }
 
+/** Lifts an IP ban by its id, so no address is in a request's path. */
+export function liftStaffIpBan(id: string): Promise<ChatResult<StaffAnswer>> {
+	return ask(
+		`/api/renown/admin/staff/ip-bans/${encodeURIComponent(id)}`,
+		{ method: "DELETE" },
+		parseStaffAnswer,
+		"The ban was not lifted"
+	);
+}
+
 export function liftStaffBan(
 	steamId: string
 ): Promise<ChatResult<StaffAnswer>> {

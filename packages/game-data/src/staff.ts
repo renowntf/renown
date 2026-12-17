@@ -6,7 +6,7 @@
 //
 // Game servers, with the sync token:
 //   GET  /api/game/staff?server=<id>   admins and the bans for that server
-//   POST /api/game/staff/bans          a ban or unban typed in game
+//   POST /api/game/staff/bans          a ban or unban typed in game, or StAC's
 // Accounts with the site's `admin` role only (403 for anyone else, signed
 // out too); changing admins takes an owner or admin (staffMay below):
 //   GET    /api/renown/admin/staff             the staff view
@@ -14,11 +14,18 @@
 //   DELETE /api/renown/admin/staff/admins/:steamId
 //   POST   /api/renown/admin/staff/bans        bans a Steam ID
 //   DELETE /api/renown/admin/staff/bans/:steamId
+// IP bans and StAC's automatic bans: staff-ip.ts.
 //
 // This file imports nothing but small helpers, so the API and the site keep
 // one copy.
 
 import { isRecord } from "./lib/numbers";
+import {
+	parseStaffIpBan,
+	STAFF_BAN_SOURCES,
+	type StaffBanSource,
+	type StaffIpBan,
+} from "./staff-ip";
 
 /** A SteamID64 of a personal account. */
 export const STAFF_STEAM_ID = /^7656119[0-9]{10}$/;
@@ -117,8 +124,13 @@ export interface StaffBan {
 	/** null: permanent. */
 	expiresAt: string | null;
 	by: string;
-	/** "game": typed in game. "site": a ban on the site account itself. */
-	source: "game" | "site" | "web";
+	source: StaffBanSource;
+	/** Their IP is to be banned too, once a game server sees them. */
+	waitsForIp: boolean;
+	/** What StAC saw, when it made the ban. */
+	detection: string | null;
+	/** The SourceTV recording StAC named, if the server was recording. */
+	demo: string | null;
 }
 
 export interface StaffServer {
@@ -134,6 +146,7 @@ export const STAFF_LOG_ACTIONS = [
 	"admin-edit",
 	"admin-remove",
 	"ban",
+	"ban-ip",
 	"unban",
 ] as const;
 export type StaffLogAction = (typeof STAFF_LOG_ACTIONS)[number];
@@ -143,6 +156,7 @@ export const STAFF_LOG_LABELS: Readonly<Record<StaffLogAction, string>> = {
 	"admin-edit": "Changed admin",
 	"admin-remove": "Removed admin",
 	ban: "Banned",
+	"ban-ip": "Banned the IP of",
 	unban: "Unbanned",
 };
 
@@ -151,7 +165,8 @@ export interface StaffLogEntry {
 	at: string;
 	action: StaffLogAction;
 	by: string;
-	target: { name: string; steamId: string };
+	/** A ban of an IP alone has no Steam ID (""). */
+	target: { ip?: string; name: string; steamId: string };
 	detail: string;
 	/** "game" when it was typed in game. */
 	from: "game" | "web";
@@ -173,6 +188,7 @@ export interface StaffViewer {
 export interface StaffAnswer {
 	admins: StaffAdmin[];
 	bans: StaffBan[];
+	ipBans: StaffIpBan[];
 	servers: StaffServer[];
 	log: StaffLogEntry[];
 	you: StaffViewer;
@@ -232,9 +248,12 @@ export interface StaffAdminRequest {
 	servers: string[];
 }
 
-/** The body of POST /api/renown/admin/staff/bans. */
+/** The body of POST /api/renown/admin/staff/bans: a Steam ID, an IP or both. */
 export interface StaffBanRequest {
-	steamId: string;
+	steamId?: string;
+	ip?: string;
+	/** Also ban the account's IP, as soon as a game server sees them. */
+	withIp?: boolean;
 	/** Optional: the account's or an admin's name is used when it has one. */
 	name?: string;
 	reason: string;
@@ -311,24 +330,25 @@ function parseBan(value: unknown): StaffBan | null {
 	const steamId = text(value.steamId);
 	const servers = textList(value.servers);
 	const at = text(value.at);
+	const source = STAFF_BAN_SOURCES.find((entry) => entry === value.source);
 	if (
-		!(steamId && servers && at) ||
-		(value.expiresAt !== null && typeof value.expiresAt !== "string") ||
-		(value.source !== "game" &&
-			value.source !== "site" &&
-			value.source !== "web")
+		!(steamId && servers && at && source) ||
+		(value.expiresAt !== null && typeof value.expiresAt !== "string")
 	) {
 		return null;
 	}
 	return {
 		at,
 		by: text(value.by) ?? "",
+		demo: text(value.demo),
+		detection: text(value.detection),
 		expiresAt: value.expiresAt,
 		name: text(value.name) ?? steamId,
 		reason: text(value.reason) ?? "",
 		servers,
-		source: value.source,
+		source,
 		steamId,
+		waitsForIp: value.waitsForIp === true,
 	};
 }
 
@@ -358,8 +378,9 @@ function parseLog(value: unknown): StaffLogEntry | null {
 	const id = text(value.id);
 	const at = text(value.at);
 	const action = STAFF_LOG_ACTIONS.find((entry) => entry === value.action);
-	const steamId = text(value.target.steamId);
-	if (!(id && at && action && steamId)) {
+	const steamId = text(value.target.steamId) ?? "";
+	const ip = text(value.target.ip);
+	if (!(id && at && action && (steamId || ip))) {
 		return null;
 	}
 	return {
@@ -369,7 +390,11 @@ function parseLog(value: unknown): StaffLogEntry | null {
 		detail: text(value.detail) ?? "",
 		from: value.from === "game" ? "game" : "web",
 		id,
-		target: { name: text(value.target.name) ?? steamId, steamId },
+		target: {
+			...(ip ? { ip } : {}),
+			name: text(value.target.name) ?? steamId,
+			steamId,
+		},
 	};
 }
 
@@ -415,6 +440,7 @@ export function parseStaffAnswer(value: unknown): StaffAnswer | null {
 	return {
 		admins: list(value.admins, parseAdmin),
 		bans: list(value.bans, parseBan),
+		ipBans: list(value.ipBans, parseStaffIpBan),
 		log: list(value.log, parseLog),
 		servers: list(value.servers, parseServer),
 		you,

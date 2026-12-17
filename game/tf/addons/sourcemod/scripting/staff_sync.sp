@@ -1,18 +1,20 @@
 // Server staff from renown.tf: the admins and bans of this server come from
 // the site (packages/game-data/src/staff.ts), so nobody edits
 // admins_simple.ini by hand. Staff change them on the admin page; a ban or
-// unban typed here (sm_ban, sm_addban, sm_unban) is sent to the site and
-// holds on every server.
+// unban typed here (sm_ban, sm_addban, sm_banip, sm_unban) and every ban by
+// StAC is sent to the site and holds on every server. A ban is of an account,
+// an IP or both.
 //
 // GET  <api>/api/game/staff?server=<id>  with If-None-Match: 304 when nothing changed
 //      With the newest list it also sends &wait=25: the site holds the answer
 //      until staff change something (the push), so a change is here in about
 //      a second. The timer below stays as the backstop.
-// POST <api>/api/game/staff/bans         a ban or unban typed here
+// POST <api>/api/game/staff/bans         a ban or unban made here
 //
 // Fails open: when the site cannot be reached the last good list stays in
-// force (data/staff_sync_cache.json, read on start), and admins_simple.ini
-// still works next to it. It reads and kicks nothing but staff and bans: no
+// force (data/staff_sync_cache.json, read on start), bans made here wait for
+// the site (data/staff_sync_pending.json), and admins_simple.ini still works
+// next to it. It reads and kicks nothing but staff and bans: no
 // game hooks, nothing a cheat check looks at.
 //
 // Cvars (cfg/sourcemod/staff_sync.cfg). Empty ones fall back to Renown's:
@@ -20,6 +22,7 @@
 //   staff_sync_token      (renown_sync_token)
 //   staff_sync_server_id  (renown_server_id)
 // sm_staff_refresh: fetch now and print what is in force.
+// sm_staff_check <Steam ID or IP>: what happens when they join.
 
 #pragma semicolon 1
 #pragma newdecls required
@@ -41,7 +44,7 @@ public Plugin myinfo =
     name = "Renown staff sync",
     author = "Renown",
     description = "Admins and bans of this server from renown.tf",
-    version = "1.0.0",
+    version = "1.1.0",
     url = "https://renown.tf"
 };
 
@@ -53,28 +56,11 @@ enum struct StaffAdmin
     int immunity;
 }
 
-enum struct StaffBan
-{
-    int expiresAt; // 0: permanent
-    char reason[128];
-}
-
-enum struct StaffCall
-{
-    bool unban;
-    char steamId64[24];
-    int minutes;
-    char reason[128];
-    char by[24];
-}
-
 ConVar g_CvarUrl;
 ConVar g_CvarToken;
 ConVar g_CvarServerId;
 
 ArrayList g_Admins;    // StaffAdmin
-StringMap g_Bans;      // SteamID64 -> StaffBan
-ArrayList g_Pending;   // StaffCall not yet taken by the site
 char g_ETag[64];
 int g_RefreshSeconds = 60;
 int g_FetchStartedAt;   // GetTime() of the request in flight
@@ -82,6 +68,11 @@ bool g_FetchHeld;       // the request in flight asked the site to hold it
 int g_LastGoodSync;    // GetTime() of the last 200 or 304, 0 for never
 bool g_Fetching;
 Handle g_Timer;
+
+#include "staff_sync/steam_ids.inc"
+#include "staff_sync/queue.inc"
+#include "staff_sync/ban_list.inc"
+#include "staff_sync/bans.inc"
 
 public void OnPluginStart()
 {
@@ -92,11 +83,15 @@ public void OnPluginStart()
 
     g_Admins = new ArrayList(sizeof(StaffAdmin));
     g_Bans = new StringMap();
+    g_IpBans = new ArrayList(sizeof(StaffIpBan));
+    g_RecentIps = new StringMap();
     g_Pending = new ArrayList(sizeof(StaffCall));
 
     RegAdminCmd("sm_staff_refresh", Command_Refresh, ADMFLAG_RCON, "Fetch the staff list from renown.tf now");
+    RegAdminCmd("sm_staff_check", Command_Check, ADMFLAG_RCON, "Whether a Steam ID or IP is banned here");
 
     // The last good list holds until the site answers.
+    LoadPending();
     if (LoadCache())
     {
         DumpAdminCache(AdminCache_Admins, true);
@@ -139,8 +134,8 @@ public Action Command_Refresh(int client, int args)
     {
         Format(last, sizeof(last), "%d s ago", GetTime() - g_LastGoodSync);
     }
-    ReplyToCommand(client, "[staff] %d admins, %d bans in force, %d waiting to send. Last good sync: %s. Fetching now.",
-        g_Admins.Length, g_Bans.Size, g_Pending.Length, last);
+    ReplyToCommand(client, "[staff] %d admins, %d bans and %d IP bans in force, %d waiting to send. Last good sync: %s. Fetching now.",
+        g_Admins.Length, g_Bans.Size, g_IpBans.Length, g_Pending.Length, last);
     return Plugin_Handled;
 }
 
@@ -208,6 +203,7 @@ HTTPRequest NewStaffRequest(const char[] url, const char[] token)
 
 void Fetch()
 {
+    SendNext();
     if (g_Fetching)
     {
         return;
@@ -218,7 +214,6 @@ void Fetch()
         LogError("Staff sync has no token or server id; the cached list stays in force.");
         return;
     }
-    SendPending(url, token, serverId);
 
     HTTPRequest request = NewStaffRequest(url, token);
     request.AppendQueryParam("server", "%s", serverId);
@@ -286,6 +281,7 @@ public void OnStaffList(HTTPResponse response, any value, const char[] error)
     response.GetHeader("ETag", g_ETag, sizeof(g_ETag));
     g_LastGoodSync = GetTime();
     DumpAdminCache(AdminCache_Admins, true);
+    AnswerWaitingIps();
     KickBannedPlayers();
     FetchAgain(true);
 }
@@ -325,10 +321,12 @@ bool ApplyList(JSONObject root)
     }
     JSONArray admins = view_as<JSONArray>(root.Get("admins"));
     JSONArray bans = view_as<JSONArray>(root.Get("bans"));
+    JSONArray ipBans = root.HasKey("ipBans") ? view_as<JSONArray>(root.Get("ipBans")) : null;
     if (admins == null || bans == null)
     {
         delete admins;
         delete bans;
+        delete ipBans;
         return false;
     }
 
@@ -348,38 +346,10 @@ bool ApplyList(JSONObject root)
         }
     }
 
-    g_Bans.Clear();
-    for (int i = 0; i < bans.Length; i++)
-    {
-        JSONObject entry = view_as<JSONObject>(bans.Get(i));
-        char steamId64[24];
-        StaffBan ban;
-        entry.GetString("steamId64", steamId64, sizeof(steamId64));
-        entry.GetString("reason", ban.reason, sizeof(ban.reason));
-        ban.expiresAt = entry.IsNull("expiresAt") ? 0 : entry.GetInt("expiresAt");
-        delete entry;
-        if (IsSteamId64(steamId64))
-        {
-            g_Bans.SetArray(steamId64, ban, sizeof(ban));
-        }
-    }
+    ReadBanLists(bans, ipBans);
     delete admins;
     delete bans;
-
-    // Bans typed here that the site has not taken yet stay in force.
-    for (int i = 0; i < g_Pending.Length; i++)
-    {
-        StaffCall call;
-        g_Pending.GetArray(i, call);
-        if (call.unban)
-        {
-            g_Bans.Remove(call.steamId64);
-        }
-        else
-        {
-            AddLocalBan(call.steamId64, call.minutes, call.reason);
-        }
-    }
+    delete ipBans;
 
     if (root.HasKey("refreshSeconds"))
     {
@@ -447,5 +417,3 @@ public void OnRebuildAdminCache(AdminCachePart part)
         }
     }
 }
-
-#include "staff_sync/bans.inc"

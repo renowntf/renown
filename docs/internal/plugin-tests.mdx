@@ -140,6 +140,14 @@ The server tests do not run from this repo: it is public, and the runner is our 
 bun tools/ci-tf2-tests.ts --suite selftest --entries ctf_2fort,pl_upward
 ```
 
+## Bans at the door
+
+```sh
+RENOWN_CI_SERVER=<tf2 server folder> bun test ./tools/staff-ban-check.ts --timeout 1200000
+```
+
+Checks `staff_sync.smx` on the Windows CI server against the API's own routes with the route tests' in-memory database. A scripted client (`tools/staff-ban-client.ts`) does the engine's connection handshake, as far as the server asking its plugins whether the player may join. It covers a StAC ban with its detection and demo, `sm_banip` and `sm_unban`, an account and IP banned on the site, one unban lifting both, bots, and bans and unbans while the API is away. The server listens on the VM's private address with `sv_lan 1`, since 127.0.0.1 is never banned.
+
 ## Adding tests
 
 Write a `public void RenownTest_<Name>()` in `tests.inc` and add a `RunRenownTestSuite("<name>", RenownTest_<Name>)` line to `RunRenownTests`. Restore any convar or player state before the checks, not after, since a failed check ends the suite. For a rule that also lives in TypeScript, add a section to the fixtures in `tools/plugin-test.ts` and read it with `RequireRenownTestFixture`.

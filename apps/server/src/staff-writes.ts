@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
 	STAFF_ALL_SERVERS,
 	STAFF_ROLE_PRESETS,
+	STAFF_STAC_NAME,
 	type StaffActor,
 	type StaffAdminRequest,
 	staffFlags,
@@ -9,32 +10,27 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import {
-	ADMINS,
-	BANS,
-	LOG,
-	type StoredAdmin,
-	type StoredBan,
-	type StoredLog,
-	type StoredUser,
-	userName,
-	userOfSteamId,
-} from "./staff-store";
+import { ADMINS, LOG, type StoredAdmin, type StoredLog } from "./staff-store";
+import { userName, userOfSteamId } from "./staff-users";
 import { announceStaffChange } from "./staff-push";
 
 // The changes of server staff (staff-store.ts has the reads): adding,
-// changing and removing admins, bans and unbans from the staff page or typed
-// in game, each written to the log.
+// changing and removing admins, each written to the log. Bans and unbans are
+// in staff-bans.ts.
 
-async function writeLog(db: Db, entry: Omit<StoredLog, "_id">): Promise<void> {
+export async function writeLog(
+	db: Db,
+	entry: Omit<StoredLog, "_id">,
+	key?: string
+): Promise<void> {
 	await db
 		.collection<StoredLog>(LOG)
-		.insertOne({ _id: randomUUID(), ...entry });
+		.insertOne({ _id: key ?? randomUUID(), ...entry });
 	// Every change is logged, so this wakes the servers waiting for one.
 	announceStaffChange();
 }
 
-function serversDetail(servers: readonly string[]): string {
+export function serversDetail(servers: readonly string[]): string {
 	return servers.includes(STAFF_ALL_SERVERS)
 		? "every server"
 		: servers.join(", ");
@@ -103,7 +99,7 @@ export async function removeStaffAdmin(
 }
 
 /** The name to show for a Steam ID: its account's, an admin's, or the one given. */
-async function nameOfSteamId(
+export async function nameOfSteamId(
 	db: Db,
 	steamId: string,
 	given: string | undefined
@@ -118,6 +114,12 @@ async function nameOfSteamId(
 	return admin?.name || given?.trim() || steamId;
 }
 
+/** StAC, for the bans it makes on its own. */
+export const STAC_ACTOR: StaffActor = {
+	id: "game:stac",
+	name: STAFF_STAC_NAME,
+};
+
 /** The name of the admin behind a ban typed in game, or the console's. */
 export async function gameActor(
 	db: Db,
@@ -130,110 +132,4 @@ export async function gameActor(
 		id: `game:${bySteamId}`,
 		name: await nameOfSteamId(db, bySteamId, undefined),
 	};
-}
-
-export interface StaffBanInput {
-	steamId: string;
-	name?: string;
-	reason: string;
-	/** null: permanent. */
-	minutes: number | null;
-	servers: string[];
-}
-
-/** Bans a Steam ID; a ban on every server also bans its site account. */
-export async function banStaff(
-	db: Db,
-	ban: StaffBanInput,
-	actor: StaffActor,
-	from: "game" | "web",
-	now: Date,
-	where = ""
-): Promise<void> {
-	const servers = staffServers(ban.servers);
-	const expiresAt =
-		ban.minutes === null
-			? null
-			: new Date(now.getTime() + ban.minutes * 60_000);
-	const name = await nameOfSteamId(db, ban.steamId, ban.name);
-	await db.collection<StoredBan>(BANS).updateOne(
-		{ _id: ban.steamId },
-		{
-			$set: {
-				at: now,
-				by: actor,
-				expiresAt,
-				name,
-				reason: ban.reason,
-				servers,
-				source: from,
-				steamId: ban.steamId,
-			},
-		},
-		{ upsert: true }
-	);
-	if (servers.includes(STAFF_ALL_SERVERS)) {
-		const user = await userOfSteamId(db, ban.steamId);
-		if (user) {
-			await db.collection<StoredUser>("user").updateOne(
-				{ _id: user._id },
-				{
-					$set: {
-						banExpires: expiresAt,
-						banReason: ban.reason,
-						banned: true,
-					},
-				}
-			);
-		}
-	}
-	await writeLog(db, {
-		action: "ban",
-		at: now,
-		by: actor,
-		detail: `${ban.minutes === null ? "Permanent" : `${ban.minutes} min`}, ${serversDetail(servers)}${where}: ${ban.reason}`,
-		from,
-		target: { name, steamId: ban.steamId },
-	});
-}
-
-/** Lifts a ban, on the list and on the site account. False when there was none. */
-export async function unbanStaff(
-	db: Db,
-	steamId: string,
-	actor: StaffActor,
-	from: "game" | "web",
-	now: Date,
-	where = ""
-): Promise<boolean> {
-	const bans = db.collection<StoredBan>(BANS);
-	const row = await bans.findOne({ _id: steamId });
-	const user = await userOfSteamId(db, steamId);
-	const siteBanned = user?.banned === true;
-	if (!(row || siteBanned)) {
-		return false;
-	}
-	if (row) {
-		await bans.deleteOne({ _id: steamId });
-	}
-	if (user && siteBanned) {
-		await db
-			.collection<StoredUser>("user")
-			.updateOne(
-				{ _id: user._id },
-				{ $set: { banExpires: null, banReason: null, banned: false } }
-			);
-	}
-	await writeLog(db, {
-		action: "unban",
-		at: now,
-		by: actor,
-		detail: where.replace(/^, /, ""),
-		from,
-		target: {
-			name: row?.name || (user ? userName(user) : "") || steamId,
-			steamId,
-		},
-	});
-	return true;
 }

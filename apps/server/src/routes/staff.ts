@@ -10,6 +10,7 @@ import {
 	type StaffAdmin,
 	type StaffPower,
 	type StaffViewer,
+	staffIp,
 	staffMay,
 	staffMayChange,
 } from "@renown/game-data";
@@ -39,20 +40,16 @@ import {
 	staffViewerOf,
 } from "../staff-store";
 import { requestedWait, waitForStaffChange } from "../staff-push";
-import {
-	banStaff,
-	gameActor,
-	removeStaffAdmin,
-	saveStaffAdmin,
-	unbanStaff,
-} from "../staff-writes";
+import { banStaff, unbanStaff, unbanStaffIpById } from "../staff-bans";
+import { removeStaffAdmin, saveStaffAdmin } from "../staff-writes";
 import { requireOwnSite } from "./queue";
 
 // Server staff (game-data staff.ts): the admin list and bans every game
 // server fetches, and the staff page that changes them. The web routes take
 // a session with the site's admin role (403 for anyone else, signed out too), then
 // the power the change needs (game-data staffMay); the game routes take the
-// sync token, like every other game server call.
+// sync token, like every other game server call. Bans typed in game and
+// StAC's: staff-game-bans.ts.
 
 const PRIVATE = {
 	"Cache-Control": "private, no-store",
@@ -64,6 +61,18 @@ const OWN_SITE = "Staff changes come from Renown only";
 
 const steamIdSchema = z.string().regex(STAFF_STEAM_ID);
 const serverIdSchema = z.string().min(1).max(64);
+/** An IPv4 address a player can have (game-data staffIp). */
+export const staffIpSchema = z
+	.string()
+	.max(40)
+	.transform((value, context) => {
+		const ip = staffIp(value);
+		if (!ip) {
+			context.addIssue({ code: "custom", message: "Not a player's IP" });
+			return z.NEVER;
+		}
+		return ip;
+	});
 const oneLine = (max: number) =>
 	z
 		.string()
@@ -83,6 +92,7 @@ const adminSchema = z
 
 const banSchema = z
 	.object({
+		ip: staffIpSchema.optional(),
 		minutes: z.number().int().min(1).max(STAFF_BAN_MAX_MINUTES).nullable(),
 		name: z
 			.string()
@@ -90,23 +100,11 @@ const banSchema = z
 			.optional(),
 		reason: oneLine(STAFF_REASON_MAX),
 		servers: z.array(serverIdSchema).min(1).max(20),
-		steamId: steamIdSchema,
+		steamId: steamIdSchema.optional(),
+		withIp: z.boolean().optional(),
 	})
-	.strict();
-
-// What staff_sync.smx sends for a ban or unban typed in game. SourceMod's
-// 0 minutes is a permanent ban.
-const gameBanSchema = z.object({
-	action: z.enum(["ban", "unban"]),
-	bySteamId64: steamIdSchema.optional(),
-	minutes: z.number().int().min(0).optional(),
-	reason: z
-		.string()
-		.max(STAFF_REASON_MAX * 2)
-		.optional(),
-	server: serverIdSchema.optional(),
-	steamId64: steamIdSchema,
-});
+	.strict()
+	.refine((ban) => ban.steamId || (ban.ip && !ban.withIp));
 
 type Staff = StaffActor & { you: StaffViewer };
 
@@ -273,20 +271,37 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					banSchema,
 					yield* jsonBody(c),
 					400,
-					`A ban names a Steam ID and a reason, and lasts 1 to ${STAFF_BAN_MAX_MINUTES} minutes or for good`
+					`A ban names a Steam ID or an IPv4 address and a reason, and lasts 1 to ${STAFF_BAN_MAX_MINUTES} minutes or for good`
 				);
 				yield* requireKnownServers(ban.servers);
-				if (staff.you.steamId === ban.steamId) {
+				if (ban.steamId && staff.you.steamId === ban.steamId) {
 					return yield* refuse(400, "You cannot ban yourself", PRIVATE);
 				}
 				// A ban on every server also locks the site account, so an owner
 				// steps down (another role, or off the list) before a ban.
-				if ((yield* findAdmin(ban.steamId))?.role === "owner") {
+				if (ban.steamId && (yield* findAdmin(ban.steamId))?.role === "owner") {
 					return yield* refuse(403, "An owner cannot be banned", PRIVATE);
 				}
 				const now = new Date(yield* Clock.currentTimeMillis);
 				yield* database
-					.run((db) => banStaff(db, ban, staff, "web", now))
+					.run((db) =>
+						banStaff(
+							db,
+							{
+								expiresAt:
+									ban.minutes === null
+										? null
+										: new Date(now.getTime() + ban.minutes * 60_000),
+								ip: ban.ip ?? null,
+								name: ban.name,
+								reason: ban.reason,
+								servers: ban.servers,
+								steamId: ban.steamId ?? null,
+								withIp: ban.withIp,
+							},
+							{ actor: { id: staff.id, name: staff.name }, from: "web", now }
+						)
+					)
 					.pipe(orUnavailable(UNAVAILABLE));
 				return yield* staffAnswer(c, staff, now);
 			})
@@ -307,7 +322,45 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const lifted = yield* database
-					.run((db) => unbanStaff(db, steamId, staff, "web", now))
+					.run((db) =>
+						unbanStaff(db, steamId, {
+							actor: { id: staff.id, name: staff.name },
+							from: "web",
+							now,
+						})
+					)
+					.pipe(orUnavailable(UNAVAILABLE));
+				if (!lifted) {
+					return yield* refuse(404, "No such ban", PRIVATE);
+				}
+				return yield* staffAnswer(c, staff, now);
+			})
+		)
+	);
+
+	// By the ban's id, so no address is in a request's path or a log of one.
+	// An IP banned with an account is lifted with it.
+	app.delete(
+		"/api/renown/admin/staff/ip-bans/:id",
+		route(
+			Effect.fn("DELETE /api/renown/admin/staff/ip-bans/:id")(function* (c) {
+				const database = yield* Database;
+				const staff = yield* requireStaff(c, "unban");
+				const id = yield* decode(
+					z.string().uuid(),
+					c.req.param("id"),
+					404,
+					"No such ban"
+				);
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const lifted = yield* database
+					.run((db) =>
+						unbanStaffIpById(db, id, {
+							actor: { id: staff.id, name: staff.name },
+							from: "web",
+							now,
+						})
+					)
 					.pipe(orUnavailable(UNAVAILABLE));
 				if (!lifted) {
 					return yield* refuse(404, "No such ban", PRIVATE);
@@ -359,71 +412,6 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					return c.body(null, 304, { ...GAME, ETag: etag });
 				}
 				return c.json(answer, 200, { ...GAME, ETag: etag });
-			})
-		)
-	);
-
-	// A ban or unban typed in game (sm_ban, sm_addban, sm_unban). It lands on
-	// the site for every server.
-	app.post(
-		"/api/game/staff/bans",
-		route(
-			Effect.fn("POST /api/game/staff/bans")(function* (c) {
-				const database = yield* Database;
-				const gameServers = yield* requireGameServer(
-					c,
-					"Staff sync is not configured"
-				);
-				yield* requireJson(c, "A ban must be JSON");
-				const ban = yield* decode(
-					gameBanSchema,
-					yield* jsonBody(c),
-					400,
-					"A ban names an action and a Steam ID"
-				);
-				if (ban.server !== undefined && !gameServers.isKnown(ban.server)) {
-					return yield* refuse(403, "Unknown server", GAME);
-				}
-				const where = ban.server ? `, typed on ${ban.server}` : "";
-				const now = new Date(yield* Clock.currentTimeMillis);
-				const done = yield* database
-					.run(async (db) => {
-						const actor = await gameActor(db, ban.bySteamId64);
-						if (ban.action === "unban") {
-							return await unbanStaff(
-								db,
-								ban.steamId64,
-								actor,
-								"game",
-								now,
-								where
-							);
-						}
-						const minutes = ban.minutes
-							? Math.min(ban.minutes, STAFF_BAN_MAX_MINUTES)
-							: null;
-						const reason =
-							(ban.reason ?? "")
-								.replace(/\s+/g, " ")
-								.trim()
-								.slice(0, STAFF_REASON_MAX) || "Banned in game";
-						await banStaff(
-							db,
-							{
-								minutes,
-								reason,
-								servers: [STAFF_ALL_SERVERS],
-								steamId: ban.steamId64,
-							},
-							actor,
-							"game",
-							now,
-							where
-						);
-						return true;
-					})
-					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json({ done }, 200, GAME);
 			})
 		)
 	);

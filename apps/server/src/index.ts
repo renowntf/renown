@@ -132,6 +132,7 @@ import {
 	registerSiteRatingRoutes,
 } from "./routes/site-ratings";
 import { registerStaffRoutes } from "./routes/staff";
+import { registerStaffGameBanRoutes } from "./routes/staff-game-bans";
 import { registerStatusRoutes } from "./routes/status";
 import { registerSurgeRoutes } from "./routes/surges";
 import { registerTicketRoutes } from "./routes/tickets";
@@ -292,6 +293,7 @@ registerChatRoutes(app);
 registerPartyChatRoutes(app);
 registerChatModerationRoutes(app);
 registerStaffRoutes(app);
+registerStaffGameBanRoutes(app);
 registerChatGameRoutes(app);
 registerPublicReadRoutes(app);
 registerDiscordInteractionRoutes(app);

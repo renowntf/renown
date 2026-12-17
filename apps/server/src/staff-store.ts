@@ -8,7 +8,6 @@ import {
 	type StaffActor,
 	type StaffAdmin,
 	type StaffAnswer,
-	type StaffBan,
 	type StaffLogAction,
 	type StaffLogEntry,
 	type ServerStaffRole,
@@ -16,18 +15,24 @@ import {
 	type StaffViewer,
 } from "@renown/game-data";
 import { Effect } from "effect";
-import type { Db, ObjectId } from "mongodb";
+import type { Db } from "mongodb";
 
 import { Database } from "./services/database";
-import { storedUserIds } from "./steam-account";
+import { IP_BANS, staffBansInForce } from "./staff-ban-store";
+import {
+	LIST_MAX,
+	type StoredUser,
+	steamIdsOfUsers,
+	userName,
+} from "./staff-users";
 
 // Server staff (game-data staff.ts): the admins and bans every game server
 // fetches, the staff page's view of them, and the log of who changed what.
-// The changes are in staff-writes.ts.
+// The changes are in staff-writes.ts and staff-bans.ts.
 //
 // Collections:
 //   renown_staff_admins  one per Steam ID on the admin list
-//   renown_staff_bans    one per banned Steam ID, with or without an account
+//   renown_staff_bans, renown_staff_ip_bans  the bans (staff-ban-store.ts)
 //   renown_staff_log     every change, newest first on the page
 //   renown_staff_sync    when each game server last fetched the list
 //
@@ -37,11 +42,8 @@ import { storedUserIds } from "./steam-account";
 // banned on every server too.
 
 export const ADMINS = "renown_staff_admins";
-export const BANS = "renown_staff_bans";
 export const LOG = "renown_staff_log";
 const SYNC = "renown_staff_sync";
-/** Rows read at most per list; far more than a staff list holds. */
-const LIST_MAX = 2000;
 
 export interface StoredAdmin {
 	_id: string;
@@ -55,41 +57,15 @@ export interface StoredAdmin {
 	updatedAt: Date;
 }
 
-export interface StoredBan {
-	_id: string;
-	steamId: string;
-	name: string;
-	reason: string;
-	servers: string[];
-	at: Date;
-	expiresAt: Date | null;
-	by: StaffActor;
-	source: "game" | "web";
-}
-
 export interface StoredLog {
 	_id: string;
 	at: Date;
 	action: StaffLogAction;
 	by: StaffActor;
-	target: { name: string; steamId: string };
+	/** A ban of an IP alone has no Steam ID (""). */
+	target: { ip?: string; name: string; steamId: string };
 	detail: string;
 	from: "game" | "web";
-}
-
-export interface StoredUser {
-	_id: string | ObjectId;
-	name?: unknown;
-	role?: unknown;
-	banned?: unknown;
-	banReason?: unknown;
-	banExpires?: unknown;
-}
-
-interface StoredAccount {
-	accountId?: unknown;
-	providerId?: unknown;
-	userId?: unknown;
 }
 
 /** An admin as a game server gets it. */
@@ -107,6 +83,16 @@ export interface GameStaffBan {
 	reason: string;
 	expiresAt: number | null;
 	servers: string[];
+	/** Only when the site still needs this account's IP (action "add-ip"). */
+	withIp?: true;
+}
+
+/** A banned IP as a game server gets it, and the account it belongs to. */
+export interface GameStaffIpBan {
+	ip: string;
+	steamId64: string | null;
+	reason: string;
+	expiresAt: number | null;
 }
 
 export interface GameStaffAnswer {
@@ -114,70 +100,21 @@ export interface GameStaffAnswer {
 	refreshSeconds: number;
 	admins: GameStaffAdmin[];
 	bans: GameStaffBan[];
+	ipBans: GameStaffIpBan[];
 }
 
 export const ensureStaffIndexes = Effect.gen(function* () {
 	const database = yield* Database;
 	yield* database.run(async (db) => {
 		await db.collection(LOG).createIndex({ at: -1 });
+		await db
+			.collection(IP_BANS)
+			.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 	});
 }).pipe(Effect.ignore);
 
 function appliesTo(servers: readonly string[], serverId: string): boolean {
 	return servers.includes(STAFF_ALL_SERVERS) || servers.includes(serverId);
-}
-
-function inForce(expiresAt: unknown, now: Date): boolean {
-	return (
-		expiresAt === null ||
-		expiresAt === undefined ||
-		(expiresAt instanceof Date && expiresAt.getTime() > now.getTime())
-	);
-}
-
-/** Steam ID by site user id, for the users given. */
-async function steamIdsOfUsers(
-	db: Db,
-	userIds: readonly string[]
-): Promise<Map<string, string>> {
-	const steamIds = new Map<string, string>();
-	if (userIds.length === 0) {
-		return steamIds;
-	}
-	const accounts = await db
-		.collection<StoredAccount>("account")
-		.find({
-			providerId: "steam",
-			userId: { $in: userIds.flatMap(storedUserIds) },
-		})
-		.limit(userIds.length * 2)
-		.toArray();
-	for (const account of accounts) {
-		if (typeof account.accountId === "string" && account.userId) {
-			steamIds.set(String(account.userId), account.accountId);
-		}
-	}
-	return steamIds;
-}
-
-/** The site user a Steam ID signed in as, if any. */
-export async function userOfSteamId(
-	db: Db,
-	steamId: string
-): Promise<StoredUser | null> {
-	const account = await db
-		.collection<StoredAccount>("account")
-		.findOne({ accountId: steamId, providerId: "steam" });
-	if (!account?.userId) {
-		return null;
-	}
-	return await db
-		.collection<StoredUser>("user")
-		.findOne({ _id: { $in: storedUserIds(String(account.userId)) } });
-}
-
-export function userName(user: StoredUser): string {
-	return typeof user.name === "string" ? user.name.trim() : "";
 }
 
 /** Accounts with the site's admin role that play with a Steam account. */
@@ -197,77 +134,6 @@ async function siteAdmins(
 		const steamId = steamIds.get(String(user._id));
 		return steamId ? [{ name: userName(user) || steamId, steamId }] : [];
 	});
-}
-
-/** Accounts banned on the site itself, still in force. */
-async function siteBans(
-	db: Db,
-	now: Date
-): Promise<
-	{ expiresAt: Date | null; name: string; reason: string; steamId: string }[]
-> {
-	const users = (
-		await db
-			.collection<StoredUser>("user")
-			.find({ banned: true })
-			.limit(LIST_MAX)
-			.toArray()
-	).filter((user) => inForce(user.banExpires, now));
-	const steamIds = await steamIdsOfUsers(
-		db,
-		users.map((user) => String(user._id))
-	);
-	return users.flatMap((user) => {
-		const steamId = steamIds.get(String(user._id));
-		return steamId
-			? [
-					{
-						expiresAt: user.banExpires instanceof Date ? user.banExpires : null,
-						name: userName(user) || steamId,
-						reason:
-							typeof user.banReason === "string" ? user.banReason : "Banned",
-						steamId,
-					},
-				]
-			: [];
-	});
-}
-
-/** Every ban in force: the list's rows, then the site's own bans on top. */
-async function bansInForce(db: Db, now: Date): Promise<StaffBan[]> {
-	const rows = (
-		await db.collection<StoredBan>(BANS).find({}).limit(LIST_MAX).toArray()
-	).filter((row) => inForce(row.expiresAt, now));
-	const bans = new Map<string, StaffBan>();
-	for (const row of rows) {
-		bans.set(row.steamId, {
-			at: row.at.toISOString(),
-			by: row.by.name,
-			expiresAt: row.expiresAt?.toISOString() ?? null,
-			name: row.name,
-			reason: row.reason,
-			servers: row.servers,
-			source: row.source,
-			steamId: row.steamId,
-		});
-	}
-	for (const ban of await siteBans(db, now)) {
-		const row = bans.get(ban.steamId);
-		if (row?.servers.includes(STAFF_ALL_SERVERS)) {
-			continue;
-		}
-		bans.set(ban.steamId, {
-			at: row?.at ?? now.toISOString(),
-			by: row?.by ?? "Site ban",
-			expiresAt: ban.expiresAt?.toISOString() ?? null,
-			name: row?.name ?? ban.name,
-			reason: ban.reason,
-			servers: [STAFF_ALL_SERVERS],
-			source: "site",
-			steamId: ban.steamId,
-		});
-	}
-	return [...bans.values()].sort((a, b) => b.at.localeCompare(a.at));
 }
 
 /**
@@ -326,23 +192,45 @@ export async function readGameStaff(
 			steamId64: admin.steamId,
 		}))
 		.sort((a, b) => a.steamId64.localeCompare(b.steamId64));
-	const bans = (await bansInForce(db, now))
+	const inForce = await staffBansInForce(db, now);
+	const seconds = (at: string | null) =>
+		at === null ? null : Math.floor(Date.parse(at) / 1000);
+	const bans = inForce.bans
 		.filter((ban) => appliesTo(ban.servers, serverId))
-		.map((ban) => ({
-			expiresAt:
-				ban.expiresAt === null
-					? null
-					: Math.floor(Date.parse(ban.expiresAt) / 1000),
-			reason: ban.reason,
-			servers: ban.servers,
-			steamId64: ban.steamId,
-		}))
+		.map(
+			(ban): GameStaffBan => ({
+				expiresAt: seconds(ban.expiresAt),
+				reason: ban.reason,
+				servers: ban.servers,
+				steamId64: ban.steamId,
+				...(ban.waitsForIp ? { withIp: true } : {}),
+			})
+		)
 		.sort((a, b) => a.steamId64.localeCompare(b.steamId64));
+	const ipBans = inForce.ipBans
+		.filter((ban) => appliesTo(ban.servers, serverId))
+		.map(
+			(ban): GameStaffIpBan => ({
+				expiresAt: seconds(ban.expiresAt),
+				ip: ban.ip,
+				reason: ban.reason,
+				steamId64: ban.steamId,
+			})
+		)
+		.sort((a, b) =>
+			`${a.ip} ${a.steamId64}`.localeCompare(`${b.ip} ${b.steamId64}`)
+		);
 	const version = createHash("sha256")
-		.update(JSON.stringify({ admins, bans }))
+		.update(JSON.stringify({ admins, bans, ipBans }))
 		.digest("hex")
 		.slice(0, 16);
-	return { admins, bans, refreshSeconds: STAFF_REFRESH_SECONDS, version };
+	return {
+		admins,
+		bans,
+		ipBans,
+		refreshSeconds: STAFF_REFRESH_SECONDS,
+		version,
+	};
 }
 
 /** A game server got a good answer. */
@@ -427,7 +315,7 @@ export async function readStaffView(
 		.toArray();
 	return {
 		admins: await allAdmins(db),
-		bans: await bansInForce(db, now),
+		...(await staffBansInForce(db, now)),
 		log: log.map(
 			(entry): StaffLogEntry => ({
 				action: entry.action,
