@@ -123,6 +123,12 @@ bool RequestRenownPlaylistState(int purpose)
     HTTPRequest request = NewRenownJsonRequest(url);
     request.AppendQueryParam("map", "%s", map);
     request.AppendQueryParam("popfile", "%s", popfile);
+    char aotSide[RENOWN_AOT_SIDE_LENGTH];
+    GetRenownAotQuerySide(aotSide, sizeof(aotSide));
+    if (aotSide[0] != '\0')
+    {
+        request.AppendQueryParam("side", "%s", aotSide);
+    }
     // The server names itself with its sync token, so the API can tell it the
     // mission the queue ordered. Only to the API the token belongs to.
     char syncUrl[384], token[256], serverId[64];

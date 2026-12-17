@@ -52,6 +52,8 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
     PrepareRenownPlaylistNextMap(snapshot);
     g_PlaylistPendingMap[0] = '\0';
     g_PlaylistPendingPopfile[0] = '\0';
+    g_PlaylistPendingAotSide[0] = '\0';
+    CheckRenownAotAnswerSide(snapshot.aotSide);
 
     char modifiers[192], multiplier[16];
     FormatRenownModifierList(snapshot.modifierBits, modifiers, sizeof(modifiers));

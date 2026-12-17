@@ -81,6 +81,8 @@ void FinishRenownPlaylistRotation()
         return;
     }
     char map[PLATFORM_MAX_PATH], popfile[RENOWN_MAX_RUN_MISSION], title[RENOWN_PLAYLIST_TITLE_LENGTH];
+    // The AOT side the map loads for; empty keeps the running one on a reload.
+    char aotSide[RENOWN_AOT_SIDE_LENGTH];
     RenownRotationReason reason = g_PlaylistRotationReason;
     if (reason == Rotation_AdminOff)
     {
@@ -96,12 +98,14 @@ void FinishRenownPlaylistRotation()
             // playlist's rules apply from a clean start.
             strcopy(map, sizeof(map), g_CurrentMap);
             strcopy(popfile, sizeof(popfile), g_PlaylistFresh.popfile);
+            strcopy(aotSide, sizeof(aotSide), g_PlaylistFresh.aotSide);
             strcopy(title, sizeof(title), g_PlaylistFresh.title[0] != '\0' ? g_PlaylistFresh.title : g_CurrentMap);
         }
         else if (g_PlaylistFreshValid && g_PlaylistFresh.nextMap[0] != '\0')
         {
             strcopy(map, sizeof(map), g_PlaylistFresh.nextMap);
             strcopy(popfile, sizeof(popfile), g_PlaylistFresh.nextPopfile);
+            strcopy(aotSide, sizeof(aotSide), g_PlaylistFresh.nextAotSide);
             strcopy(title, sizeof(title), g_PlaylistFresh.nextTitle);
         }
         else
@@ -122,12 +126,14 @@ void FinishRenownPlaylistRotation()
             }
             strcopy(map, sizeof(map), g_PlaylistFresh.nextMap);
             strcopy(popfile, sizeof(popfile), g_PlaylistFresh.nextPopfile);
+            strcopy(aotSide, sizeof(aotSide), g_PlaylistFresh.nextAotSide);
             strcopy(title, sizeof(title), g_PlaylistFresh.nextTitle);
         }
         else if (g_PlaylistActive)
         {
             strcopy(map, sizeof(map), g_Playlist.nextMap);
             strcopy(popfile, sizeof(popfile), g_Playlist.nextPopfile);
+            strcopy(aotSide, sizeof(aotSide), g_Playlist.nextAotSide);
             strcopy(title, sizeof(title), g_Playlist.nextTitle);
         }
         else
@@ -168,6 +174,7 @@ void FinishRenownPlaylistRotation()
     strcopy(g_PlaylistPendingMap, sizeof(g_PlaylistPendingMap), map);
     strcopy(g_PlaylistPendingLevel, sizeof(g_PlaylistPendingLevel), level);
     strcopy(g_PlaylistPendingPopfile, sizeof(g_PlaylistPendingPopfile), popfile);
+    strcopy(g_PlaylistPendingAotSide, sizeof(g_PlaylistPendingAotSide), aotSide);
     g_PlaylistRotationStage = Rotation_Scheduled;
     CreateTimer(delay, Timer_RenownPlaylistChangeLevel, g_PlaylistSerial, TIMER_FLAG_NO_MAPCHANGE);
 
