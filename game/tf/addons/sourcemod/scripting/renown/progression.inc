@@ -73,31 +73,46 @@ void GrantRenownXp(int client, int earned)
     // Class XP is added here only: every XP passes here once (AddPlayerXp
     // calls this), so adding it there too would count it twice.
     AddRenownClassXp(client, earned);
-    int careerLevelsGained = GetCareerRank(client) - careerRankBefore;
-    int seasonLevelsGained = GetSeasonLevel(client) - seasonLevelBefore;
-    int shardReward = SaturatingAdd(careerLevelsGained * 5, seasonLevelsGained * 10);
-    if (shardReward > 0)
+    // Each career rank and season level reached is one bar grant, which the
+    // API pays once (bars.inc). The levels are judged on the total with the
+    // share from other servers, so a level another server paid is no grant.
+    int careerRank = GetCareerRank(client);
+    int seasonLevel = GetSeasonLevel(client);
+    bool career = careerRank > careerRankBefore;
+    bool season = seasonLevel > seasonLevelBefore;
+    if (!career && !season)
     {
-        GrantSpellShards(client, shardReward, "level-up reward", false);
-        AnnounceRenownLevelUp(client, careerLevelsGained > 0, seasonLevelsGained > 0, shardReward);
+        return;
     }
+    if (career)
+    {
+        QueueRenownLevelBarGrants(client, BarGrant_CareerLevel, careerRankBefore, careerRank);
+    }
+    if (season)
+    {
+        QueueRenownLevelBarGrants(client, BarGrant_SeasonLevel, seasonLevelBefore, seasonLevel);
+    }
+    AnnounceRenownLevelUp(client, career, season);
+#if defined _ripext_included_
+    SendRenownBarGrants(client);
+#endif
 }
 
-// One line and one sound per level-up. The shards were already granted by
-// AddPlayerXp; this only tells the player.
-void AnnounceRenownLevelUp(int client, bool career, bool season, int shards)
+// One line and one sound per level-up. The bars are announced when the API
+// pays them (AnnounceRenownBarsPaid).
+void AnnounceRenownLevelUp(int client, bool career, bool season)
 {
     if (career && season)
     {
-        RenownChat(client, "Career {value}%d{reset}, season {value}%d{reset}: {shards}+%d Spell Shards", GetCareerLevel(client), GetSeasonLevel(client), shards);
+        RenownChat(client, "You reached career level {value}%d{reset}, season level {value}%d{reset}", GetCareerLevel(client), GetSeasonLevel(client));
     }
     else if (career)
     {
-        RenownChat(client, "Career level {value}%d{reset}: {shards}+%d Spell Shards{reset}, %d total", GetCareerLevel(client), shards, GetRenownSpellShards(client));
+        RenownChat(client, "You reached career level {value}%d{reset}", GetCareerLevel(client));
     }
     else
     {
-        RenownChat(client, "Season level {value}%d{reset}: {shards}+%d Spell Shards{reset}, %d total", GetSeasonLevel(client), shards, GetRenownSpellShards(client));
+        RenownChat(client, "You reached season level {value}%d{reset}", GetSeasonLevel(client));
     }
     RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
 }

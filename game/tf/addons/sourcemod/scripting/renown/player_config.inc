@@ -3,13 +3,20 @@
 #endif
 #define _RENOWN_PLAYER_CONFIG_INCLUDED
 
-// One merc's Spell Shards and spell imprints as the API holds them, asked
-// for on every periodic sync (Timer_RenownSync).
+// One merc's Australium bars and owned spells and imprints as the API holds
+// them, asked for once their saved state loads (database.inc) and on every
+// periodic sync (Timer_RenownSync).
+//
+// The answer only adds: what the merc owns here is merged with what the API
+// says, never cleared. The old spell balance (the renown_spell_shards
+// cookie) is sent along and never written; the API turns it into bars once,
+// and the merc is told that once (the renown_bars_converted cookie).
 
 #if defined _ripext_included_
 void RequestRenownPlayerConfig(int client)
 {
-    if (!IsRenownPlayer(client))
+    // Not IsRenownPlayer: it runs as the merc joins, before they pick a team.
+    if (!IsRenownMercInServer(client) || IsFakeClient(client) || !AreClientCookiesCached(client))
     {
         return;
     }
@@ -21,73 +28,86 @@ void RequestRenownPlayerConfig(int client)
     HTTPRequest request = NewRenownServerRequest(url, token, false);
     request.AppendQueryParam("serverId", "%s", serverId);
     request.AppendQueryParam("steamId", "%s", steamId);
+    request.AppendQueryParam("currency", "bars");
+    request.AppendQueryParam("shards", "%d", ClampRenownOldBalance(GetCookieInt(client, g_CookieSpellShards)));
     request.Get(OnRenownPlayerConfigResponse, GetClientUserId(client));
 }
 
 public void OnRenownPlayerConfigResponse(HTTPResponse response, any userId)
 {
-    // This answer holds one Steam account's shards and imprints. A client slot
+    // This answer holds one Steam account's bars and spells. A client slot
     // can change hands while the request is in flight, so match it to the
     // player by user ID, never by slot.
     int client = GetClientOfUserId(userId);
-    if (response.Status != HTTPStatus_OK || client == 0 || !IsRenownPlayer(client))
+    if (response.Status != HTTPStatus_OK || client == 0 || !IsRenownMercInServer(client) || !AreClientCookiesCached(client))
+    {
+        return;
+    }
+    char contentType[64];
+    if (!IsRenownJsonContent(response, contentType, sizeof(contentType)))
     {
         return;
     }
     JSONObject root = view_as<JSONObject>(response.Data);
-    int shards = root.GetInt("spellShards");
-    if (shards < 0)
+    if (root == null)
     {
         return;
     }
-    SetCookieInt(client, g_CookieSpellShards, shards);
+    // null keeps the last balance.
+    SetRenownBars(client, ReadRenownJsonInt(root, "bars", -1));
 
-    for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
+    JSONArray owned = GetRenownJsonList(root, "ownedSpellItems");
+    if (owned != null)
     {
-        SetCookieInt(client, g_CookieSpellShopOwned[item], 0);
-    }
-    if (root.HasKey("ownedSpellItems"))
-    {
-        JSON ownedData = root.Get("ownedSpellItems");
-        JSONArray owned = view_as<JSONArray>(ownedData);
-        if (owned != null)
+        for (int index = 0; index < owned.Length; index++)
         {
-            for (int index = 0; index < owned.Length; index++)
+            char itemId[64];
+            if (owned.GetString(index, itemId, sizeof(itemId)))
             {
-                char itemId[64];
-                if (owned.GetString(index, itemId, sizeof(itemId)))
+                int item = FindRenownShopItem(itemId);
+                if (item >= 0)
                 {
-                    int item = FindRenownShopItem(itemId);
-                    if (item >= 0)
-                    {
-                        SetCookieInt(client, g_CookieSpellShopOwned[item], 1);
-                    }
+                    SetCookieInt(client, g_CookieSpellShopOwned[item], 1);
                 }
             }
         }
         delete owned;
     }
-    if (root.HasKey("weaponSpells"))
+    // Spells to cast, by shop id (the shop's first rows are the spells) or by
+    // spell id. A count already above 1 is kept.
+    JSONArray spells = GetRenownJsonList(root, "ownedSpells");
+    if (spells != null)
     {
-        JSON weaponData = root.Get("weaponSpells");
-        JSONObject weapons = view_as<JSONObject>(weaponData);
-        if (weapons != null)
+        for (int index = 0; index < spells.Length; index++)
         {
-            for (int slot = 0; slot < 3; slot++)
+            char itemId[64];
+            if (spells.GetString(index, itemId, sizeof(itemId)))
             {
-                char attribute[64];
-                if (weapons.GetString(g_RenownSlotNames[slot], attribute, sizeof(attribute)) && IsRenownShopAttribute(attribute))
+                int spell = FindRenownShopItem(itemId);
+                if (!IsRenownSpellShopRow(spell))
                 {
-                    SetClientCookie(client, g_CookieWeaponSpell[slot], attribute);
+                    spell = FindRenownSpell(itemId);
                 }
-                else
+                if (IsRenownSpellShopRow(spell) && GetCookieInt(client, g_CookieSpellTokens[spell]) < 1)
                 {
-                    SetClientCookie(client, g_CookieWeaponSpell[slot], "");
+                    SetCookieInt(client, g_CookieSpellTokens[spell], 1);
                 }
             }
         }
-        delete weapons;
+        delete spells;
     }
-    QueueRenownWeaponImprintApplication(client);
+
+    JSONObject conversion = GetRenownJsonObject(root, "conversion");
+    if (conversion != null)
+    {
+        int oldBalance = ReadRenownJsonInt(conversion, "shards", 0);
+        int bars = ReadRenownJsonInt(conversion, "bars", 0);
+        delete conversion;
+        if (ShouldRenownTellBarConversion(oldBalance, GetCookieInt(client, g_CookieBarsConverted) != 0))
+        {
+            SetCookieInt(client, g_CookieBarsConverted, 1);
+            TellRenownBarConversion(client, oldBalance, bars);
+        }
+    }
 }
 #endif

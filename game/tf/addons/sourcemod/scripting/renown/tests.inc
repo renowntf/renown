@@ -258,12 +258,13 @@ void RunRenownTests()
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in server_pool.inc: Attack on Teufort in the pool.
     RunRenownTestSuite("server pool", RenownTest_ServerPool);
-    // Defined in spells.inc and spellshop.inc.
+    // Defined in spells.inc, spellshop.inc and bars_tests.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell equip", RenownTest_SpellEquip);
     RunRenownTestSuite("spell modifiers", RenownTest_SpellModifiers);
     RunRenownTestSuite("spell respawn", RenownTest_SpellRespawn);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);
+    RunRenownTestSuite("Australium bars", RenownTest_Bars);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);
     // Defined in cosmetics.inc.
@@ -285,7 +286,7 @@ void RunRenownTests()
     RunRenownTestSuite("charge classes", RenownTest_ChargeClasses);
     RunRenownTestSuite("charge roll", RenownTest_ChargeRoll);
     RunRenownTestSuite("charged robot look and reset", RenownTest_ChargeLook);
-    RunRenownTestSuite("Chaos Spell Shard crystal", RenownTest_ShardCrystal);
+    RunRenownTestSuite("Chaos bar crystal", RenownTest_BarCrystal);
     RunRenownTestSuite("last robots markers", RenownTest_LastRobots);
     RunRenownTestSuite("guide and Free armory", RenownTest_HelpAndArmory);
     RunRenownTestSuite("menu screens", RenownTest_MenuScreens);
@@ -305,9 +306,8 @@ void RunRenownTests()
     RunRenownTestSuite("expeditions are one wave", RenownTest_OneWave);
     // Defined in mission_end.inc: a Raid or an Escort ends once.
     RunRenownTestSuite("one mission ends", RenownTest_MissionEnd);
-    // Defined in exp_roster_tests.inc.
+    // Defined in exp_roster_tests.inc: the roster, steady money (exp_cash.inc).
     RunRenownTestSuite("expeditions run the full roster", RenownTest_ExpRoster);
-    // Defined in exp_roster_tests.inc: steady money (exp_cash.inc).
     RunRenownTestSuite("expeditions pay steady cash", RenownTest_ExpCash);
     // Defined in contracts_share_tests.inc.
     RunRenownTestSuite("contract counts carry across servers", RenownTest_ContractShare);

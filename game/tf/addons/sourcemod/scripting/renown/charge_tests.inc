@@ -139,7 +139,7 @@ public void RenownTest_ChargeClasses()
     AssertEq("Overcharged drop chance", g_RenownTierDropChance[Tier_Overcharged], 40);
     AssertEq("Megacharged drop chance", g_RenownTierDropChance[Tier_Megacharged], 100);
     AssertEq("Chaos drop chance", g_RenownTierDropChance[Tier_Chaos], 100);
-    AssertEq("Chaos kill shards", RENOWN_CHAOS_KILL_SHARDS, 10);
+    AssertEq("Chaos kill bars", RENOWN_CHAOS_KILL_BARS, 2);
     AssertEq("Overcharged glow is TF2 electric blue", PackRenownTierColor(Tier_Overcharged), 0x5E98D9);
 
     // Caps: 1.9x size, a giant 2.2x, a giant's health 3x and damage 1.5x.
@@ -298,13 +298,13 @@ public void RenownTest_ChargeLook()
     AssertChargeChecks(bot > 0 && merc > 0 ? 19 : 1);
 }
 
-// A Chaos kill leaves its Spell Shards on the floor as one of the moonbase
-// crystals Titan used, remembered as a shard drop worth all ten.
-public void RenownTest_ShardCrystal()
+// A Chaos kill leaves its Australium bars on the floor as one of the moonbase
+// crystals, remembered as a bar crystal worth both bars.
+public void RenownTest_BarCrystal()
 {
     float origin[3];
-    AssertEq("no crystal for no shards", CreateRenownShardCrystal(origin, 0), -1);
-    int crystal = CreateRenownShardCrystal(origin, RENOWN_CHAOS_KILL_SHARDS);
+    AssertEq("no crystal for no bars", CreateRenownBarCrystal(origin, 0), -1);
+    int crystal = CreateRenownBarCrystal(origin, RENOWN_CHAOS_KILL_BARS);
     AssertTrue("a crystal pickup was made", crystal > 0 && IsValidEntity(crystal));
     if (crystal <= 0 || !IsValidEntity(crystal))
     {
@@ -313,14 +313,14 @@ public void RenownTest_ShardCrystal()
     char name[64], model[PLATFORM_MAX_PATH];
     GetEntPropString(crystal, Prop_Data, "m_iName", name, sizeof(name));
     GetEntPropString(crystal, Prop_Data, "m_ModelName", model, sizeof(model));
-    AssertTrue("named as a shard drop", StrEqual(name, "renown_shard_drop"));
-    AssertTrue("wears a moonbase crystal", StrEqual(model, MDL_SHARD_CRYSTALS[0]) || StrEqual(model, MDL_SHARD_CRYSTALS[1]));
+    AssertTrue("named as a bar drop", StrEqual(name, "renown_bar_drop"));
+    AssertTrue("wears a moonbase crystal", StrEqual(model, MDL_BAR_CRYSTALS[0]) || StrEqual(model, MDL_BAR_CRYSTALS[1]));
     int record = FindDropRecord(crystal);
     AssertTrue("remembered as a drop", record != -1);
     if (record != -1)
     {
-        AssertEq("pays Spell Shards", g_Drops.Get(record, 1), view_as<int>(Drop_SpellShards));
-        AssertEq("pays all ten", g_Drops.Get(record, 4), RENOWN_CHAOS_KILL_SHARDS);
+        AssertEq("pays Australium bars", g_Drops.Get(record, 1), view_as<int>(Drop_BarCrystal));
+        AssertEq("pays both bars", g_Drops.Get(record, 4), RENOWN_CHAOS_KILL_BARS);
     }
     AssertRenownDropIsNoFlag("a crystal", crystal);
     RemoveDropRecord(crystal);

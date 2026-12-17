@@ -27,7 +27,8 @@ enum struct RenownHubFacts
     int contracts;
     int seasonPlace;
     int seasonTotal;
-    int shards;
+    // Australium bars, -1 while the API has not said.
+    int bars;
     int classIndex;
     // The highest mastery rank reached with that class, 0 for none.
     int masteryRank;
@@ -64,7 +65,7 @@ void ReadRenownHubFacts(int client, RenownHubFacts facts)
     facts.contracts = CountRenownMapContracts(client, facts.contractsDone);
     facts.seasonPlace = GetRenownBoardPlace(RenownBoard_Season, client);
     facts.seasonTotal = g_RenownBoardCount[view_as<int>(RenownBoard_Season)];
-    facts.shards = GetRenownSpellShards(client);
+    facts.bars = GetRenownBars(client);
     facts.classIndex = GetRenownMasteryClass(client);
     facts.masteryRank = GetRenownMasteryTopRank(client, facts.classIndex);
     facts.tokens = CountPlayerTokens(client);
@@ -117,7 +118,7 @@ void FormatRenownHubMerc(RenownHubFacts facts, char[] buffer, int maxlen)
 
 Menu BuildRenownHub(RenownHubFacts facts)
 {
-    char grade[16], status[64], number[16];
+    char grade[16], status[64];
     GetCasualGradeForLevel(facts.careerLevel, grade, sizeof(grade));
     Menu menu = new Menu(RenownGroupMenuHandler);
     menu.SetTitle("Renown\nCareer level %d %s, season level %d\n \n", facts.careerLevel, grade, facts.seasonLevel);
@@ -140,8 +141,16 @@ Menu BuildRenownHub(RenownHubFacts facts)
     {
         AddRenownGroupItem(menu, RenownScreen_Ranks, "Ranks and boards", "Season, career and records");
     }
-    FormatRenownThousands(facts.shards, number, sizeof(number));
-    AddRenownGroupItem(menu, RenownScreen_Shop, "Shop", "%s Spell Shard%s", number, facts.shards == 1 ? "" : "s");
+    if (facts.bars >= 0)
+    {
+        char bars[48];
+        FormatRenownBarCount(facts.bars, bars, sizeof(bars));
+        AddRenownGroupItem(menu, RenownScreen_Shop, "Shop", "%s", bars);
+    }
+    else
+    {
+        AddRenownGroupItem(menu, RenownScreen_Shop, "Shop", "Spells, imprints, Mann Co. Store");
+    }
     AddRenownGroupItem(menu, RenownScreen_Pass, "Season pass", "Level %d", facts.seasonLevel);
     FormatRenownHubMerc(facts, status, sizeof(status));
     AddRenownGroupItem(menu, RenownScreen_Merc, "My merc", "%s", status);
@@ -194,14 +203,14 @@ int CountRenownOwnedImprints(int client)
     return owned;
 }
 
-// Spells and the Free armory take Spell Shards. The Mann Co. Store takes
-// Australium bars and is on renown.tf: the game server has no say in bars.
-Menu BuildRenownShopMenu(int shards, int spells, int imprints)
+// Spells, the Free armory and the Mann Co. Store (on renown.tf) all take
+// Australium bars, from the one wallet on renown.tf. bars is -1 while unknown.
+Menu BuildRenownShopMenu(int bars, int spells, int imprints)
 {
-    char number[16];
-    FormatRenownThousands(shards, number, sizeof(number));
+    char balance[48];
+    FormatRenownBarBalance(bars, balance, sizeof(balance));
     Menu menu = new Menu(RenownGroupMenuHandler);
-    menu.SetTitle("Shop\n%s Spell Shard%s\n \n", number, shards == 1 ? "" : "s");
+    menu.SetTitle("Shop\n%s\n \n", balance);
     AddRenownGroupItem(menu, RenownScreen_Spells, "Spells", "%d of %d owned. Expeditions only", spells, RENOWN_MAX_SPELLS);
     AddRenownGroupItem(menu, RenownScreen_Armory, "Free armory", "Weapon imprints, %d of %d owned", imprints, RENOWN_MAX_SPELL_SHOP_ITEMS - RENOWN_MAX_SPELLS);
     AddRenownGroupItem(menu, RenownScreen_Store, "Mann Co. Store", "On renown.tf, for Australium bars");
@@ -215,7 +224,7 @@ void ShowRenownShopMenu(int client)
     {
         return;
     }
-    Menu menu = BuildRenownShopMenu(GetRenownSpellShards(client), CountRenownOwnedSpells(client), CountRenownOwnedImprints(client));
+    Menu menu = BuildRenownShopMenu(GetRenownBars(client), CountRenownOwnedSpells(client), CountRenownOwnedImprints(client));
     menu.Display(client, MENU_TIME_FOREVER);
 }
 

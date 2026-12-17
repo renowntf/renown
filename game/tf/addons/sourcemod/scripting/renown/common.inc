@@ -99,7 +99,8 @@ enum RenownDropKind
     Drop_ClassToken,
     Drop_WeaponToken,
     Drop_SpellToken,
-    Drop_SpellShards,
+    // A Chaos robot's crystal: the API pays it in Australium bars.
+    Drop_BarCrystal,
 };
 
 enum RenownTokenTier
@@ -427,8 +428,8 @@ bool g_RenownSeasonKnown = false;
 char g_HookedEvents[RENOWN_MAX_HOOKED_EVENTS][64];
 int g_HookedEventCount;
 
-// Australium Bars are premium shop balance only and are never written by this
-// plugin. Gameplay uses tiered class and weapon tokens instead.
+// Australium bars, the one currency, live in the renown.tf wallet (bars.inc).
+// Gameplay also uses tiered class and weapon tokens.
 Cookie g_CookieClassTokens[9][RENOWN_TOKEN_TIER_COUNT];
 Cookie g_CookieWeaponTokens[3][RENOWN_TOKEN_TIER_COUNT];
 Cookie g_CookieCareerXp;
@@ -442,7 +443,9 @@ Cookie g_CookieWeeklyDailyStreak;
 Cookie g_CookieWeeklyBoostUnlocked;
 Cookie g_CookieEquippedSpell;
 Cookie g_CookieSpellTokens[RENOWN_MAX_SPELLS];
+// The old spell balance (read, never written); whether it was told as bars.
 Cookie g_CookieSpellShards;
+Cookie g_CookieBarsConverted;
 Cookie g_CookieSpellShopOwned[RENOWN_MAX_SPELL_SHOP_ITEMS];
 Cookie g_CookieWeaponSpell[3];
 

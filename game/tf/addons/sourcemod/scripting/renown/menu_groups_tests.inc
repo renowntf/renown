@@ -207,7 +207,7 @@ void RunRenownMenuSizeTests()
     facts.contractsDone = 99;
     facts.seasonPlace = 50;
     facts.seasonTotal = 50;
-    facts.shards = 1234567;
+    facts.bars = 1234567;
     facts.classIndex = 9;
     facts.masteryRank = 3;
     facts.tokens = 1234;

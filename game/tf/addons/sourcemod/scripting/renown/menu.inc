@@ -71,7 +71,7 @@ char g_RenownScreenWords[RENOWN_SCREEN_COUNT][] = {
     "mastery|masteries",
     "tokens|token|craft",
     "spells|spell",
-    "armory|armoury|imprints|imprint|spellshop|shards",
+    "armory|armoury|imprints|imprint|spellshop",
     "guide|help|commands|how",
     // Coins and achievements live on the site.
     "site|web|portal|achievements|achievement|coins",
@@ -83,7 +83,8 @@ char g_RenownScreenWords[RENOWN_SCREEN_COUNT][] = {
     "careerboard|careertop",
     "nations|countries|country",
     "shop|store",
-    "mannco|catalog|catalogue|bars|wallet",
+    // !bars is the Australium bars guide (ui.inc), not the Store.
+    "mannco|catalog|catalogue|wallet",
     "pass|seasonpass|battlepass|bp",
     "merc|profile|me"
 };
@@ -450,7 +451,9 @@ void ShowRenownRecordPanel(int client)
     {
         DrawRenownPanelLine(panel, "2x XP bank: locked, %d of %d dailies", GetCookieInt(client, g_CookieWeeklyDailyStreak), RENOWN_WEEKLY_STREAK_GOAL);
     }
-    DrawRenownPanelLine(panel, "Tokens %d, Spell Shards %d", CountPlayerTokens(client), GetRenownSpellShards(client));
+    // The bars only once the player config has told them.
+    int bars = GetRenownBars(client);
+    DrawRenownPanelLine(panel, bars >= 0 ? "Tokens %d, Australium bars %d" : "Tokens %d", CountPlayerTokens(client), bars);
     char equipped[32];
     GetClientCookie(client, g_CookieEquippedSpell, equipped, sizeof(equipped));
     int spell = FindRenownSpell(equipped);

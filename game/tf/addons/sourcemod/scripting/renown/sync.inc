@@ -53,6 +53,10 @@ public Action Timer_RenownSync(Handle timer)
     RefreshRenownCosmetics();
     // Robot counts the API has not answered for yet, and new ones.
     SendAllRenownRobotReports();
+#if defined _ripext_included_
+    // Bar grants the API was too busy for (bars.inc).
+    SendAllRenownBarGrants();
+#endif
     return Plugin_Continue;
 }
 

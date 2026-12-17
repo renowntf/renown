@@ -3,7 +3,7 @@
 #endif
 #define _RENOWN_MENU_SHOP_INCLUDED
 
-// Menu: spells and the free armory.
+// Menu: spells and the free armory, paid in Australium bars.
 // Included from menu.inc.
 
 // ---- Spells -------------------------------------------------------------
@@ -15,9 +15,11 @@ void ShowRenownSpellsMenu(int client, int firstItem)
         return;
     }
     int equippedSpell = GetEquippedRenownSpell(client);
-    int shards = GetRenownSpellShards(client);
+    int bars = GetRenownBars(client);
+    char balance[48];
+    FormatRenownBarBalance(bars, balance, sizeof(balance));
     Menu menu = new Menu(RenownSpellsMenuHandler);
-    menu.SetTitle("Shop > Spells\n%d Spell Shards. Equipped: %s\nExpeditions only. Buy once, equip one\n \n", shards, equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
+    menu.SetTitle("Shop > Spells\n%s. Equipped: %s\nExpeditions only. Buy once, equip one\n \n", balance, equippedSpell == -1 ? "none" : g_RenownSpellLabels[equippedSpell]);
     char display[64];
     for (int spell = 0; spell < RENOWN_MAX_SPELLS; spell++)
     {
@@ -34,8 +36,9 @@ void ShowRenownSpellsMenu(int client, int firstItem)
         }
         else
         {
-            FormatEx(display, sizeof(display), "%s  %d shards", g_RenownSpellLabels[spell], g_RenownShopCosts[spell]);
-            style = shards >= g_RenownShopCosts[spell] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED;
+            FormatEx(display, sizeof(display), "%s  %d bars", g_RenownSpellLabels[spell], g_RenownShopCosts[spell]);
+            // While the balance is unknown the API judges the price.
+            style = bars < 0 || bars >= g_RenownShopCosts[spell] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED;
         }
         menu.AddItem(g_RenownSpellIds[spell], display, style);
     }
@@ -70,14 +73,20 @@ public int RenownSpellsMenuHandler(Menu menu, MenuAction action, int client, int
     int firstItem = menu.Selection;
     int spell = FindRenownSpell(spellId);
     // The same paths as sm_renown_spell and sm_renown_buy_spell, which check
-    // ownership and the shard balance again.
+    // ownership and the bar balance again.
     if (OwnsRenownSpell(client, spell))
     {
         EquipRenownSpell(client, spellId);
     }
     else
     {
-        SendRenownSpellPurchaseResult(client, false, PurchaseRenownSpell(client, spell), spell);
+        RenownShopPurchaseResult result = PurchaseRenownSpell(client, spell, true);
+        SendRenownSpellPurchaseResult(client, false, result, spell);
+        // The API's answer opens the menu again.
+        if (result == ShopPurchase_Sent)
+        {
+            return 0;
+        }
     }
     ShowRenownSpellsMenu(client, firstItem);
     return 0;
@@ -107,9 +116,11 @@ void ShowRenownArmoryMenu(int client, int firstItem)
     {
         return;
     }
-    int shards = GetRenownSpellShards(client);
+    int bars = GetRenownBars(client);
+    char balance[48];
+    FormatRenownBarBalance(bars, balance, sizeof(balance));
     Menu menu = new Menu(RenownArmoryMenuHandler);
-    menu.SetTitle("Shop > Free armory\n%d Spell Shards\nEach imprint is yours for good\n \n", shards);
+    menu.SetTitle("Shop > Free armory\n%s\nEach imprint is yours for good\n \n", balance);
     char info[8], display[96];
     // The spell rows are sold in !spells, for the spell book.
     for (int item = RENOWN_MAX_SPELLS; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
@@ -122,9 +133,9 @@ void ShowRenownArmoryMenu(int client, int firstItem)
         }
         else
         {
-            FormatEx(display, sizeof(display), "%s  %d shards", g_RenownShopLabels[item], g_RenownShopCosts[item]);
+            FormatEx(display, sizeof(display), "%s  %d bars", g_RenownShopLabels[item], g_RenownShopCosts[item]);
         }
-        menu.AddItem(info, display, !owned && shards >= g_RenownShopCosts[item] ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
+        menu.AddItem(info, display, !owned && (bars < 0 || bars >= g_RenownShopCosts[item]) ? ITEMDRAW_DEFAULT : ITEMDRAW_DISABLED);
     }
     menu.ExitBackButton = true;
     menu.DisplayAt(client, firstItem, MENU_TIME_FOREVER);
@@ -166,7 +177,7 @@ public int RenownArmoryMenuHandler(Menu menu, MenuAction action, int client, int
         ShowRenownArmoryMenu(client, menu.Selection);
         return 0;
     }
-    if (GetRenownSpellShards(client) < g_RenownShopCosts[shopItem])
+    if (CheckRenownSpellPurchase(false, GetRenownBars(client), g_RenownShopCosts[shopItem]) == ShopPurchase_Insufficient)
     {
         SendRenownPurchaseResult(client, false, ShopPurchase_Insufficient, shopItem, 0);
         ShowRenownArmoryMenu(client, menu.Selection);
@@ -183,7 +194,15 @@ void ShowRenownArmorySlotMenu(int client, int shopItem)
         return;
     }
     Menu menu = new Menu(RenownArmorySlotMenuHandler);
-    menu.SetTitle("Shop > Free armory > %s\nCosts %d Spell Shards, you have %d\nPick a weapon slot\n \n", g_RenownShopLabels[shopItem], g_RenownShopCosts[shopItem], GetRenownSpellShards(client));
+    int bars = GetRenownBars(client);
+    if (bars >= 0)
+    {
+        menu.SetTitle("Shop > Free armory > %s\nCosts %d Australium bars, you have %d\nPick a weapon slot\n \n", g_RenownShopLabels[shopItem], g_RenownShopCosts[shopItem], bars);
+    }
+    else
+    {
+        menu.SetTitle("Shop > Free armory > %s\nCosts %d Australium bars\nPick a weapon slot\n \n", g_RenownShopLabels[shopItem], g_RenownShopCosts[shopItem]);
+    }
     char info[16], display[96], attribute[64];
     bool meleeOnly = shopItem == RENOWN_MAX_SPELL_SHOP_ITEMS - 1;
     for (int slot = 0; slot < 3; slot++)
@@ -231,9 +250,13 @@ public int RenownArmorySlotMenuHandler(Menu menu, MenuAction action, int client,
         return 0;
     }
     // Same path as sm_renown_buy_spell. It validates the item, the slot,
-    // ownership and the shard balance again before spending anything.
-    RenownShopPurchaseResult result = PurchaseRenownSpellImprint(client, shopItem, slot);
+    // ownership and the bar balance again before asking the API.
+    RenownShopPurchaseResult result = PurchaseRenownSpellImprint(client, shopItem, slot, true);
     SendRenownPurchaseResult(client, false, result, shopItem, slot);
-    ShowRenownArmoryMenu(client, 0);
+    // The API's answer opens the menu again.
+    if (result != ShopPurchase_Sent)
+    {
+        ShowRenownArmoryMenu(client, 0);
+    }
     return 0;
 }
