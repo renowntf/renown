@@ -438,7 +438,14 @@
 		animation: none;
 	}
 
-	.pmq-fuse::before {
+	/* The time left is not decoration: the line keeps its time, in steps. */
+	.pmq .pmq-fuse::before {
+		animation-duration: var(--pmq-fuse, 10s) !important;
 		animation-timing-function: steps(10);
 	}
+}
+
+html[data-low-perf] .pmq-fuse::before {
+	animation-duration: var(--pmq-fuse, 10s) !important;
+	animation-timing-function: steps(10);
 }

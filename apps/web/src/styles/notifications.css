@@ -272,6 +272,20 @@
 	}
 }
 
+/* The line tells the time left, so it keeps its time where other motion jumps
+ * to its end (reduced motion, low performance mode), in ten calm steps. */
+@media (prefers-reduced-motion: reduce) {
+	.nt-card .nt-card__fuse::before {
+		animation-duration: var(--nt-fuse, 30s) !important;
+		animation-timing-function: steps(10);
+	}
+}
+
+html[data-low-perf] .nt-card__fuse::before {
+	animation-duration: var(--nt-fuse, 30s) !important;
+	animation-timing-function: steps(10);
+}
+
 /* ---------- The bell ---------- */
 
 .nt-bell {

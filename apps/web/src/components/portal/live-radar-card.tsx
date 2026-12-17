@@ -15,7 +15,6 @@ import type {
 	RadarHp,
 	RadarMarker,
 	RadarPick,
-	RadarRobotMarker,
 } from "./live-radar-markers";
 import { ObjectiveBody, objectiveCardWords } from "./live-radar-objective-card";
 import { ObjectiveGlyph } from "./live-radar-objective-layer";
@@ -90,12 +89,6 @@ function MercBody({
 	);
 }
 
-function robotName(robot: RadarRobotMarker): string {
-	return `${robot.giant ? "Giant " : ""}${
-		robot.classId ? levelClassLabel(robot.classId) : "Robot"
-	}`;
-}
-
 /** The head's words for each kind of marker. */
 function cardWords(
 	pick: RadarPick,
@@ -132,7 +125,7 @@ function cardWords(
 		return {
 			chips: pick.robot.bomb ? [{ text: carried, tone: "gold" }] : [],
 			facts: ["BLU", pick.robot.giant ? "Giant robot" : "Robot"],
-			name: robotName(pick.robot),
+			name: pick.robot.name,
 			team: "blu",
 		};
 	}

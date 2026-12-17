@@ -70,6 +70,24 @@ describe("the timer line on a notice", () => {
 		expect(flush).toEqual([]);
 	});
 
+	test("every fuse keeps its time where other motion is off", () => {
+		for (const [sheet, fuse, time] of [
+			["notifications.css", ".nt-card__fuse", "--nt-fuse"],
+			["post-match.css", ".pmq-fuse", "--pmq-fuse"],
+		] as const) {
+			const kept = [...read(sheet).replace(COMMENT, "").matchAll(RULE)]
+				.filter(
+					(rule) =>
+						rule[1]?.trim().endsWith(`${fuse}::before`) &&
+						rule[2]?.includes(`animation-duration: var(${time}, `) &&
+						rule[2].includes("!important")
+				)
+				.map((rule) => (rule[1] ?? "").trim());
+			expect(kept).toHaveLength(2);
+			expect(kept).toContain(`html[data-low-perf] ${fuse}::before`);
+		}
+	});
+
 	test("the card fuse has round ends", () => {
 		const card = fuses().find((rule) => rule.selector === ".nt-card__fuse");
 		expect(card?.body ?? "").toMatch(ROUND);

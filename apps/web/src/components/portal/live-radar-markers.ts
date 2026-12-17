@@ -13,6 +13,7 @@ import {
 	cleanPlayerName,
 	levelClassLabel,
 	robotHeadOnWave,
+	robotNameOnWave,
 } from "@renown/game-data";
 
 import { radarRobotIcon } from "./live-radar-icons";
@@ -67,7 +68,10 @@ export interface RadarRobotMarker extends RadarSpotPercent {
 	/** The wave icon it wears (a file of /assets/renown/robots), if any. */
 	icon: string | null;
 	id: string;
+	/** Its name, and what it carries. */
 	label: string;
+	/** Its own name when its mission says which robot it is, else its class. */
+	name: string;
 	yaw: number;
 }
 
@@ -208,7 +212,8 @@ export function radarMarkers(
 }
 
 /** The robots, Tanks, bomb and hatch of a Mann vs. Machine radar. The
- * mission's name tells which robot wears an icon (robotHeadOnWave). */
+ * mission's name tells which robot wears an icon (robotHeadOnWave), so its
+ * head and its name are that robot's own; else it goes by its class. */
 export function radarExtras(
 	radar: LiveRadar,
 	map: RadarMap,
@@ -217,28 +222,33 @@ export function radarExtras(
 	const carrier = radar.bomb?.carrierId ?? null;
 	const objective = radarObjective(radar, map);
 	const carrying = `, carrying the ${objective.words.carried.toLowerCase()}`;
-	const robots = (radar.robots ?? []).map(
-		(robot): RadarRobotMarker => ({
+	const robots = (radar.robots ?? []).map((robot): RadarRobotMarker => {
+		const onWave = {
+			giant: robot.giant,
+			icon: robot.icon,
+			mapId: radar.mapId,
+			maxHealth: robot.maxHealth,
+			missionTitle,
+		};
+		const name =
+			robotNameOnWave(onWave) ??
+			`${robot.giant ? "Giant " : ""}${
+				robot.classId ? levelClassLabel(robot.classId) : "Robot"
+			}`;
+		return {
 			bomb: carrier !== null && robot.id === carrier,
 			classId: robot.classId,
 			giant: robot.giant,
-			head: robotHeadOnWave({
-				giant: robot.giant,
-				icon: robot.icon,
-				mapId: radar.mapId,
-				maxHealth: robot.maxHealth,
-				missionTitle,
-			}),
+			head: robotHeadOnWave(onWave),
 			health: hpOf(robot),
 			icon: radarRobotIcon(robot.icon, robot.classId, robot.giant),
 			id: robot.id,
-			label: `${robot.giant ? "Giant " : ""}${
-				robot.classId ? levelClassLabel(robot.classId) : "Robot"
-			}${carrier !== null && robot.id === carrier ? carrying : ""}`,
+			label: `${name}${carrier !== null && robot.id === carrier ? carrying : ""}`,
+			name,
 			...place(map, robot.x, robot.y),
 			yaw: Math.round(robot.yaw),
-		})
-	);
+		};
+	});
 	const carried =
 		carrier !== null &&
 		(robots.some((robot) => robot.bomb) ||

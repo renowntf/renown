@@ -175,14 +175,19 @@ export interface RobotOnWave {
 	missionTitle: string | null | undefined;
 }
 
+type RobotMatch = ReturnType<typeof robotsOfMission>[number];
+
 /**
- * The head of a robot known by its wave icon only (the live radar): the look
- * of the robot with that icon on the mission. Two robots of one mission can
- * share an icon and not a hat, so their size and then their health tell them
- * apart. Null when they do not, and for a robot of a Workshop mission: no
- * head is better than another robot's.
+ * What a robot known by its wave icon only (the live radar) is on its
+ * mission: what `read` says of the robot with that icon. Two robots of one
+ * mission can share an icon, so their size and then their health tell them
+ * apart. Null when they do not, and for a robot of a Workshop mission:
+ * nothing is better than another robot's.
  */
-export function robotHeadOnWave(robot: RobotOnWave): string | null {
+function readOnWave(
+	robot: RobotOnWave,
+	read: (match: RobotMatch, missionId: string) => string
+): string | null {
 	const mission = MVM_MISSIONS.find(
 		(each) => each.mapId === robot.mapId && each.name === robot.missionTitle
 	);
@@ -192,25 +197,36 @@ export function robotHeadOnWave(robot: RobotOnWave): string | null {
 	let matches = robotsOfMission(mission.id).filter(
 		({ sighting }) => sighting.icon === robot.icon
 	);
-	const narrow = (test: (match: (typeof matches)[number]) => boolean) => {
+	const narrow = (test: (match: RobotMatch) => boolean) => {
 		const kept = matches.filter(test);
 		matches = kept.length > 0 ? kept : matches;
 	};
-	const look = () => {
-		const stills = new Set(
-			matches.map((match) => robotHeadStill(match.robot, mission.id))
-		);
-		return stills.size === 1 ? ([...stills][0] ?? null) : null;
+	const only = () => {
+		const said = new Set(matches.map((match) => read(match, mission.id)));
+		return said.size === 1 ? ([...said][0] ?? null) : null;
 	};
-	if (look() === null) {
+	if (only() === null) {
 		narrow(({ robot: { kind } }) =>
 			robot.giant ? kind !== "robot" : kind === "robot"
 		);
 	}
-	if (look() === null) {
+	if (only() === null) {
 		narrow(({ sighting }) => sighting.health === robot.maxHealth);
 	}
-	return look();
+	return only();
+}
+
+/** The head of a robot on the live radar, in its mission's cosmetics. */
+export function robotHeadOnWave(robot: RobotOnWave): string | null {
+	return readOnWave(robot, (match, missionId) =>
+		robotHeadStill(match.robot, missionId)
+	);
+}
+
+/** The name of a robot on the live radar: "Demoknight", where its class
+ * alone would say Demoman. */
+export function robotNameOnWave(robot: RobotOnWave): string | null {
+	return readOnWave(robot, (match) => match.robot.name);
 }
 
 /** Every look a robot of the roster has, and every community boss's in the

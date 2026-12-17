@@ -14,6 +14,7 @@ import {
 	robotHeadOnWave,
 	robotHeadStill,
 	robotHeadStillUrl,
+	robotNameOnWave,
 } from "./robot-head-stills";
 import { ROBOT_HEAD_KINDS, robotHeadArt, robotHeadKind } from "./robot-heads";
 
@@ -190,6 +191,17 @@ describe("a robot's head on the live radar", () => {
 		expect(seen("colonel-barrage")).toBe(
 			still("colonel-barrage", "mvm_mannhattan_advanced2")
 		);
+	});
+
+	test("a Demoknight goes by its own name, not its class (#180)", () => {
+		const named = (
+			icon: string,
+			missionTitle = nameOf("mvm_decoy_intermediate")
+		) =>
+			robotNameOnWave({ giant: false, icon, mapId: "mvm_decoy", missionTitle });
+		expect(named("demoknight")).toBe("Demoknight");
+		expect(named("demo")).toBe("Demoman");
+		expect(named("demoknight", "Somebody's own mission")).toBeNull();
 	});
 
 	test("a Workshop mission's robot gets no head", () => {
