@@ -36,6 +36,7 @@
 #include "renown/world_marker.inc"
 #include "renown/spawn_safety.inc"
 #include "renown/database.inc"
+#include "renown/bars.inc"
 #include "renown/progression.inc"
 #include "renown/contracts.inc"
 #include "renown/ads.inc"
@@ -149,6 +150,7 @@
 #if defined RENOWN_TESTS
 #include "renown/tests.inc"
 #include "renown/charge_tests.inc"
+#include "renown/bars_tests.inc"
 #include "renown/invasion_tests.inc"
 #include "renown/gauntlet_tests.inc"
 #include "renown/tf_loadout_live_tests.inc"
@@ -341,6 +343,7 @@ public void OnClientPutInServer(int client)
     ResetRenownHeadClient(client);
     ResetRenownGlobalChatClient(client);
     ResetRenownChatFilterClient(client);
+    ResetRenownBarsClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);
@@ -418,6 +421,7 @@ public void OnClientDisconnect(int client)
     g_BotTier[client] = -1;
     g_BotBaseHealth[client] = 0;
     ResetRenownChargeClient(client);
+    ResetRenownBarsClient(client);
     g_DefenderBot[client] = false;
 }
 

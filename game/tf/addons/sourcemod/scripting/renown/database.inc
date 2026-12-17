@@ -35,7 +35,10 @@ void CreateRenownCookies()
     g_CookieWeeklyDailyStreak = RegClientCookie("renown_weekly_daily_streak", "Daily contracts completed this week", CookieAccess_Protected);
     g_CookieWeeklyBoostUnlocked = RegClientCookie("renown_weekly_boost_unlocked", "Whether the weekly 2x XP bank is unlocked", CookieAccess_Protected);
     g_CookieEquippedSpell = RegClientCookie("renown_equipped_spell", "The single equipped Renown spell", CookieAccess_Protected);
-    g_CookieSpellShards = RegClientCookie("renown_spell_shards", "Earned currency for free Halloween spell imprints", CookieAccess_Protected);
+    // The old spell currency, never written now: the API turns it into
+    // Australium bars once (bars.inc).
+    g_CookieSpellShards = RegClientCookie("renown_spell_shards", "The old spell balance, turned into Australium bars once", CookieAccess_Protected);
+    g_CookieBarsConverted = RegClientCookie("renown_bars_converted", "Whether the merc was told their old spell balance is now Australium bars", CookieAccess_Protected);
     static const char shopIds[RENOWN_MAX_SPELL_SHOP_ITEMS][] = { "fireball", "bats", "healing_aura", "meteor_shower", "teleport", "invisibility", "plague", "skeleton_horde", "golden_finish" };
     for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
     {
@@ -184,6 +187,10 @@ void LoadPlayerState(int client)
     g_WeeklyBoostConsumed[client] = GetCookieInt(client, g_CookieWeeklyBoostConsumed);
     EnsureWeeklyBoostPeriod(client);
     EnsureRenownPlayerSeason(client);
+#if defined _ripext_included_
+    // The bar balance and owned spells at once, not at the next sync.
+    RequestRenownPlayerConfig(client);
+#endif
 }
 
 // The season's name as the API's server config gives it ("label", the one

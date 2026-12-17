@@ -33,11 +33,11 @@ public void RenownTest_ChatColours()
     AssertTrue("Elite token line is Elite red", StrContains(line, RENOWN_GRADE_ELITE) == 3);
     // No reward line is the generic highlight green.
     char prepared[RENOWN_CHAT_LENGTH];
-    RenownChatPrepareFormat("{xp}+%d XP{reset} {shards}+%d Spell Shards{reset} {title}%s{reset}", prepared, sizeof(prepared), true);
+    RenownChatPrepareFormat("{xp}+%d XP{reset} {item}+%d Australium bars{reset} {title}%s{reset}", prepared, sizeof(prepared), true);
     Format(line, sizeof(line), prepared, 250, 5, "Mann Co. Regular");
     RenownChatEcho(line);
     AssertTrue("XP in Unique gold", StrContains(line, "\x07FFD700+250 XP") != -1);
-    AssertTrue("Spell Shards in Genuine", StrContains(line, "\x074D7455+5 Spell Shards") != -1);
+    AssertTrue("Australium bars in Unique gold", StrContains(line, "\x07FFD700+5 Australium bars") != -1);
     AssertTrue("a title in Strange", StrContains(line, "\x07CF6A32Mann Co. Regular") != -1);
     AssertEq("no generic green", StrContains(line, RENOWN_CHAT_VALUE), -1);
     // Plain where colour cannot show: every token is gone.

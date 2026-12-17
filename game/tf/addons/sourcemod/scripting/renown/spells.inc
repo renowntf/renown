@@ -4,7 +4,7 @@
 #define _RENOWN_SPELLS_INCLUDED
 
 // Spells, Expeditions only (expedition_extras.inc). A merc buys a spell once
-// with Spell Shards in !spells (spellshop.inc), equips one, and casts it with
+// with Australium bars in !spells (spellshop.inc), equips one, and casts it with
 // TF2's own spell book key. The book holds one charge of the equipped spell
 // and refills it RENOWN_SPELL_RECHARGE seconds after it is cast. Nothing is
 // random: no spell books lie around the map, and any TF2 places itself (a

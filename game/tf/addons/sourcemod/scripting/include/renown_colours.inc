@@ -26,7 +26,7 @@
 #define RENOWN_TITAN_BLUE "\x074BDEFF"
 
 // The colour tokens of a chat format: a grade ({freelance}), a quality
-// ({strange}), {titan}, or a reward kind ({xp}, {shards}, {item}...).
+// ({strange}), {titan}, or a reward kind ({xp}, {item}, {spell}...).
 stock void RenownChatColourTokens(char[] text, int maxlen, bool colored)
 {
     ReplaceString(text, maxlen, "{civilian}", colored ? "\x07B0C3D9" : "");
@@ -49,7 +49,6 @@ stock void RenownChatColourTokens(char[] text, int maxlen, bool colored)
     ReplaceString(text, maxlen, "{valve}", colored ? "\x07A50F79" : "");
     ReplaceString(text, maxlen, "{titan}", colored ? "\x074BDEFF" : "");
     ReplaceString(text, maxlen, "{item}", colored ? "\x07FFD700" : "");
-    ReplaceString(text, maxlen, "{shards}", colored ? "\x074D7455" : "");
     ReplaceString(text, maxlen, "{spell}", colored ? "\x078650AC" : "");
     ReplaceString(text, maxlen, "{title}", colored ? "\x07CF6A32" : "");
     ReplaceString(text, maxlen, "{xp}", colored ? "\x07FFD700" : "");

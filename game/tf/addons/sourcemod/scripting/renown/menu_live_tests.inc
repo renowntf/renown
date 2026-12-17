@@ -418,7 +418,7 @@ void DrawRenownMenuLiveScreens(int client)
     CheckRenownMenuLiveBoard(client, "Career board (!careerboard)", RenownBoard_Career, "By career level");
     CheckRenownMenuLiveMenu("Top nations (!nations)", BuildRenownNationsMenu(), "#12 Philippines");
     CheckRenownMenuLiveMyRank(client);
-    CheckRenownMenuLiveMenu("Shop (!shop)", BuildRenownShopMenu(GetRenownSpellShards(client), CountRenownOwnedSpells(client), CountRenownOwnedImprints(client)), "Mann Co. Store", "store");
+    CheckRenownMenuLiveMenu("Shop (!shop)", BuildRenownShopMenu(GetRenownBars(client), CountRenownOwnedSpells(client), CountRenownOwnedImprints(client)), "Mann Co. Store", "store");
     CheckRenownMenuLiveMenu("My merc (!merc)", BuildRenownMercMenuFor(client), "Class mastery");
 }
 
