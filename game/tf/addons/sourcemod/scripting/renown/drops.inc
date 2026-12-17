@@ -32,17 +32,17 @@ char g_RenownSeasonalGemModels[Seasonal_Count][] =
     "models/items/tf_gift.mdl",
 };
 
-// Spell Shards lie on the floor as one of TF2's own moonbase crystals, the
-// crystals Titan's servers used for shards. Only the two smallest of the ten
-// are pickup sized; each scale makes it about 16 units tall (a token gem is 4
-// to 6), so a shard reads as the bigger find.
-#define RENOWN_SHARD_MODEL_COUNT 2
-char MDL_SHARD_CRYSTALS[RENOWN_SHARD_MODEL_COUNT][] =
+// A Chaos robot's Australium bars lie on the floor as one of TF2's own
+// moonbase crystals. Only the two smallest of the ten are pickup sized; each
+// scale makes it about 16 units tall (a token gem is 4 to 6), so a crystal
+// reads as the bigger find.
+#define RENOWN_CRYSTAL_MODEL_COUNT 2
+char MDL_BAR_CRYSTALS[RENOWN_CRYSTAL_MODEL_COUNT][] =
 {
     "models/props_moonbase/moon_cube_crystal00.mdl",
     "models/props_moonbase/moon_cube_crystal01.mdl"
 };
-float g_RenownShardCrystalScale[RENOWN_SHARD_MODEL_COUNT] = { 1.25, 0.5 };
+float g_RenownBarCrystalScale[RENOWN_CRYSTAL_MODEL_COUNT] = { 1.25, 0.5 };
 
 void PrecacheRenownGemModels()
 {
@@ -50,9 +50,9 @@ void PrecacheRenownGemModels()
     {
         g_RenownGemModelIndex[index] = PrecacheModel(MDL_GEMS_NORMAL[index], true);
     }
-    for (int index = 0; index < RENOWN_SHARD_MODEL_COUNT; index++)
+    for (int index = 0; index < RENOWN_CRYSTAL_MODEL_COUNT; index++)
     {
-        PrecacheModel(MDL_SHARD_CRYSTALS[index], true);
+        PrecacheModel(MDL_BAR_CRYSTALS[index], true);
     }
     for (int seasonal = 0; seasonal < view_as<int>(Seasonal_Count); seasonal++)
     {
@@ -152,29 +152,30 @@ int CreateRenownBonusPack(const float origin[3], RenownDropKind kind, RenownToke
     return entity;
 }
 
-// A Chaos robot's Spell Shards (charge_look.inc PayRenownRareKill): one
+// A Chaos robot's Australium bars (charge_look.inc PayRenownRareKill): one
 // crystal holding them all, for whichever merc touches it first, like a token.
-int CreateRenownShardCrystal(const float origin[3], int shards)
+// The API pays it (bars.inc), so bars is what the crystal is shown to hold.
+int CreateRenownBarCrystal(const float origin[3], int bars)
 {
-    if (shards <= 0)
+    if (bars <= 0)
     {
         return -1;
     }
-    int crystal = GetRandomInt(0, RENOWN_SHARD_MODEL_COUNT - 1);
-    float size = g_RenownShardCrystalScale[crystal];
+    int crystal = GetRandomInt(0, RENOWN_CRYSTAL_MODEL_COUNT - 1);
+    float size = g_RenownBarCrystalScale[crystal];
     char modelScale[16];
     FloatToString(size, modelScale, sizeof(modelScale));
-    int entity = CreateRenownPickup(RENOWN_DROP_CLASS, "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
+    int entity = CreateRenownPickup(RENOWN_DROP_CLASS, "renown_bar_drop", MDL_BAR_CRYSTALS[crystal], modelScale);
     if (entity == -1)
     {
-        entity = CreateRenownPickup("item_bonuspack", "renown_shard_drop", MDL_SHARD_CRYSTALS[crystal], modelScale);
+        entity = CreateRenownPickup("item_bonuspack", "renown_bar_drop", MDL_BAR_CRYSTALS[crystal], modelScale);
     }
     if (entity == -1)
     {
-        LogError("Renown could not create a Spell Shard pickup entity");
+        LogError("Renown could not create a bar crystal pickup entity");
         return -1;
     }
-    LaunchRenownDrop(entity, origin, MDL_SHARD_CRYSTALS[crystal], size, Drop_SpellShards, TokenTier_Freelance, shards);
+    LaunchRenownDrop(entity, origin, MDL_BAR_CRYSTALS[crystal], size, Drop_BarCrystal, TokenTier_Freelance, bars);
     return entity;
 }
 
@@ -263,12 +264,14 @@ void AwardDrop(int client, int entity)
     int identity = g_Drops.Get(record, 4);
     g_Drops.Erase(record);
     PlayRenownTokenPickupSound(entity);
-    if (kind == Drop_SpellShards)
+    if (kind == Drop_BarCrystal)
     {
-        // GrantSpellShards keeps the balance; the chat line says where from.
-        GrantSpellShards(client, identity, "Spell Shard crystal", false);
-        LogDropPickup(client, "spell-shards", identity);
-        RenownChat(client, "+%d {shards}Spell Shards{reset} from a crystal, %d total", identity, GetRenownSpellShards(client));
+        // The API pays the crystal once; its answer says how much.
+        QueueRenownCrystalBarGrant(client);
+        LogDropPickup(client, "bar-crystal", identity);
+#if defined _ripext_included_
+        SendRenownBarGrants(client);
+#endif
     }
     else if (kind == Drop_ClassToken)
     {

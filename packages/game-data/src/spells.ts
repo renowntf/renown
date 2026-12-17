@@ -23,8 +23,6 @@ export interface SpellShopItem {
 	/** The price in Australium bars, for the spell in !spells and for the
 	 *  imprint in !armory alike. */
 	costBars: number;
-	/** The price a plugin older than Australium bars charges in game. */
-	costSpellShards: number;
 	description: string;
 	id: string;
 	label: string;
@@ -100,18 +98,6 @@ const SPELL_COSTS: Readonly<Record<SpellId, number>> = {
 	teleport: 12,
 };
 
-/** What a plugin older than Australium bars charges, until it is replaced. */
-const OLD_SPELL_COSTS: Readonly<Record<SpellId, number>> = {
-	bats: 45,
-	fireball: 40,
-	healing_aura: 55,
-	invisibility: 70,
-	meteor_shower: 65,
-	plague: 75,
-	skeleton_horde: 85,
-	teleport: 60,
-};
-
 /** Australium bars for the Golden finish imprint. */
 const GOLDEN_FINISH_COST = 24;
 
@@ -122,7 +108,6 @@ function spellImprint(spell: SpellDefinition): SpellShopItem {
 	return {
 		attributeName: `spell: ${spell.label.toLowerCase()}`,
 		costBars: SPELL_COSTS[spell.id],
-		costSpellShards: OLD_SPELL_COSTS[spell.id],
 		description: `Apply ${article} ${spell.label} Halloween spell attribute to one weapon lane.`,
 		id: `spell-${spell.tokenDrop}`,
 		label: `${spell.label} imprint`,
@@ -136,7 +121,6 @@ export const SPELL_SHOP_ITEMS: readonly SpellShopItem[] = [
 	{
 		attributeName: "turn to gold on kill",
 		costBars: GOLDEN_FINISH_COST,
-		costSpellShards: 120,
 		description:
 			"A cosmetic gold-on-kill finish. It never changes damage or loot.",
 		id: "golden-finish",

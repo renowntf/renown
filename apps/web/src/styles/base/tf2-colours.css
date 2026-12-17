@@ -24,7 +24,6 @@
 	--reward-collectors: var(--q-collectors);
 	--reward-community: var(--q-community);
 	--reward-item: var(--q-unique);
-	--reward-shards: var(--q-genuine);
 	--reward-spell: var(--q-unusual);
 	--reward-title: var(--q-strange);
 	--reward-xp: var(--q-unique);
