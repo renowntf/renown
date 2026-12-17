@@ -146,7 +146,7 @@ describe("the card on screen", () => {
 	test("board: the boss, its art, its bar, the mercs, the reward and the time", () => {
 		const html = render(live, "board");
 		expect(html).toContain(season.boss.name);
-		expect(html).toContain('class="gc__art"');
+		expect(html).toContain('class="rhd gc__art"');
 		expect(html).toContain('role="meter"');
 		expect(html).toContain(headlineReward(season)?.name ?? "missing");
 		expect(html).toMatch(TIME_LEFT);
@@ -164,7 +164,7 @@ describe("the card on screen", () => {
 		expect(html).toContain('role="meter"');
 		expect(html).toContain('class="cg-bar__hp"');
 		expect(html).toContain(headlineReward(season)?.name ?? "missing");
-		expect(html).toContain('class="gp__prize"');
+		expect(html).toContain('class="rhd gp__prize"');
 		expect(html).toMatch(TIME_LEFT);
 		expect(html).toContain("</svg>Mercs</dt>");
 		// The Contracts card keeps its own words.

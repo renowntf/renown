@@ -67,7 +67,7 @@
 		var(--rn-drop-3-40);
 }
 
-.mp-bounties img {
+.mp-bounties .mp-bounty__head {
 	flex: none;
 	width: 44px;
 	height: 44px;
@@ -75,7 +75,7 @@
 	border-radius: var(--rn-r-control);
 }
 
-.mp-bounties li[data-tier="regular"] img {
+.mp-bounties li[data-tier="regular"] .mp-bounty__head {
 	background: var(--rn-foil-blu);
 }
 

@@ -58,10 +58,9 @@
 	background: var(--rn-fill-red);
 }
 
-.cg-tab img {
+.cg-tab .cg-tab__head {
 	width: 36px;
 	height: 36px;
-	object-fit: contain;
 }
 
 .cg-tab span {

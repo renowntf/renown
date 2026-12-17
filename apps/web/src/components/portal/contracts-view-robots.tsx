@@ -7,12 +7,14 @@ import {
 	bountiesOfMission,
 	bountyCount,
 	MVM_ROBOTS,
+	robotHeadBadge,
 	robotHeadStill,
 	robotLoadoutOn,
 } from "@renown/game-data";
 import { useState } from "react";
 
 import { playerFacing } from "../playlist-data";
+import { RobotHead } from "../robot-head";
 import { useRobotLog } from "../use-robot-log";
 import { FestiveWeapon } from "./festive-weapon";
 import { MercStage } from "./merc-stage";
@@ -92,13 +94,13 @@ export function MissionRobots({
 				title={tile.title}
 				type="button"
 			>
-				{/* biome-ignore lint/performance/noImgElement: small local picture */}
-				<img
-					alt=""
-					height={44}
-					loading="lazy"
+				<RobotHead
+					badge={robotHeadBadge(tile.robot, missionId)}
+					kind={tile.kind}
+					name={tile.robot.name}
+					size={44}
 					src={robotHeadStill(tile.robot, missionId)}
-					width={44}
+					title={tile.title}
 				/>
 				<FestiveWeapon loadout={robotLoadoutOn(tile.robot, missionId)} />
 				{tile.count === null ? null : <i>{tile.count}</i>}
@@ -151,13 +153,12 @@ export function MissionRobots({
 							</div>
 						) : (
 							<span className="ct-bounty__art" data-kind={robot.kind}>
-								{/* biome-ignore lint/performance/noImgElement: small local picture */}
-								<img
-									alt=""
-									height={52}
-									loading="lazy"
+								<RobotHead
+									badge={robotHeadBadge(robot, missionId)}
+									kind={robot.kind}
+									name={robot.name}
+									size={52}
 									src={robotHeadStill(robot, missionId)}
-									width={52}
 								/>
 							</span>
 						)}

@@ -8,7 +8,7 @@ import type {
 	MvmRobotDefinition,
 	MvmRobotPreview,
 } from "@renown/game-data";
-import { bossHeadStill, robotById } from "@renown/game-data";
+import { bossHeadStill, robotById, robotHeadBadge } from "@renown/game-data";
 
 import { type RobotStage, robotStage } from "../portal/robot-stage";
 import { type BossHat, goalBossHat, previewWithHat } from "./boss-hat";
@@ -16,8 +16,13 @@ import { type BossHat, goalBossHat, previewWithHat } from "./boss-hat";
 const FALLBACK_ICON = "/assets/renown/robots/heavy_giant.png";
 
 export interface BossArt {
+	/** TF2's wave bar icon of its robot, the badge on its head; null when
+	 * its head is that icon already. */
+	badge: string | null;
 	/** Its head in its own cosmetics, for a tab or a row. */
 	icon: string;
+	/** The badge's plate: a boss's, or none for the Tank. */
+	kind: "boss" | "tank";
 	/** The same head, big enough for the stage. */
 	portrait: string;
 	robot: MvmRobotDefinition | null;
@@ -35,13 +40,17 @@ export function bossArt(
 	const inHat = goalBossHat(definition, festive) !== null;
 	return robot
 		? {
+				badge: robotHeadBadge(robot),
 				icon: bossHeadStill(robot, inHat),
+				kind: robot.kind === "tank" ? "tank" : "boss",
 				portrait: bossHeadStill(robot, inHat, "large"),
 				robot,
 				stage: robotStage(robot),
 			}
 		: {
+				badge: null,
 				icon: FALLBACK_ICON,
+				kind: "boss",
 				portrait: FALLBACK_ICON,
 				robot: null,
 				stage: null,

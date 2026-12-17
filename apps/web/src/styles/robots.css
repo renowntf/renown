@@ -1,6 +1,7 @@
 /* ---------- Robots: the Collector's Book chapter and a robot's file ---------- */
 
 /* The sections, in cascade order (one partial each in robots/). */
+@import "./robots/head.css";
 @import "./robots/plates.css";
 @import "./robots/file.css";
 @import "./robots/file-page.css";

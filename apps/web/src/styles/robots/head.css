@@ -1,0 +1,59 @@
+/* ---------- A robot's head and its badge (components/robot-head.tsx) ---------- */
+
+/* The head's still fills its box. The place it stands in sizes the box;
+   alone, it is as big as the size it was drawn for (--rhd-size). No
+   weight, so the place's own rules win, a placed head (.gp__boss) too. */
+:where(.rhd) {
+	position: relative;
+	display: inline-block;
+	flex: none;
+	width: var(--rhd-size, 48px);
+	height: var(--rhd-size, 48px);
+	vertical-align: middle;
+}
+
+.rhd > .rhd__head {
+	display: block;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	object-fit: contain;
+}
+
+/* TF2's wave bar icon of the robot at the head's bottom right, on the wave
+   bar's plate for its kind with an ink rim, so it reads on any plate, on
+   the page and on the map. Never under 16px (12px on the live map's
+   markers), so the icon stays readable on the smallest heads. The place
+   can move it in (--rhd-inset) or size it (--rhd-badge). */
+:root .rhd > img.rhd__badge {
+	--rhd-plate: var(--rn-foil-blu);
+	position: absolute;
+	right: var(--rhd-inset, -3px);
+	bottom: var(--rhd-inset, -3px);
+	z-index: 3;
+	box-sizing: border-box;
+	width: var(--rhd-badge, max(16px, 40%));
+	height: auto;
+	aspect-ratio: 1;
+	padding: 1px;
+	margin: 0;
+	pointer-events: none;
+	object-fit: contain;
+	image-rendering: auto;
+	background: var(--rhd-plate);
+	border-radius: 4px;
+	box-shadow:
+		0 0 0 1.5px var(--rn-ink),
+		0 2px 0 1px rgba(0, 0, 0, 0.35);
+	opacity: 1;
+	filter: none;
+	translate: none;
+}
+
+:root .rhd:is([data-kind="giant"], [data-kind="boss"]) > img.rhd__badge {
+	--rhd-plate: var(--rn-foil-red);
+}
+
+:root .rhd:is([data-kind="support"], [data-kind="tank"]) > img.rhd__badge {
+	--rhd-plate: linear-gradient(160deg, #9b958b, #4b463f);
+}

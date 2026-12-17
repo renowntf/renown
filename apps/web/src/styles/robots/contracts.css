@@ -95,16 +95,18 @@
 	--plate: linear-gradient(160deg, #9b958b, #4b463f);
 }
 
-.rn-app .ct-wavebar__tile img {
+.rn-app .ct-wavebar__tile .rhd {
 	display: block;
 	width: 100%;
 	height: 100%;
 }
 
+/* The count sits on the top corner: the robot's badge has the bottom one. */
 .ct-wavebar__tile i {
 	position: absolute;
+	top: -5px;
 	right: -4px;
-	bottom: -5px;
+	z-index: 4;
 	min-width: 20px;
 	padding: 3px 4px 1px;
 	font-family: var(--rn-display);
@@ -211,7 +213,7 @@
 	background: var(--rn-foil-red);
 }
 
-.rn-app .ct-bounty__art img {
+.rn-app .ct-bounty__art .rhd {
 	display: block;
 	width: 100%;
 	height: 100%;
