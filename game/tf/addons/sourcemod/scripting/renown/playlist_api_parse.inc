@@ -149,6 +149,7 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
             return false;
         }
     }
+    ReadRenownAotSide(root, snapshot.aotSide, sizeof(snapshot.aotSide));
     ReadRenownJsonString(root, "title", snapshot.title, sizeof(snapshot.title));
     snapshot.startWave = ClampRenownStartWave(ReadRenownJsonInt(root, "startWave", 1));
 
@@ -197,6 +198,7 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
     snapshot.nextMap[0] = '\0';
     snapshot.nextWorkshopId[0] = '\0';
     snapshot.nextPopfile[0] = '\0';
+    snapshot.nextAotSide[0] = '\0';
     snapshot.nextTitle[0] = '\0';
     snapshot.nextExpedition = false;
     snapshot.nextStartWave = 1;
@@ -231,6 +233,7 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
                 snapshot.nextPopfile[0] = '\0';
             }
         }
+        ReadRenownAotSide(next, snapshot.nextAotSide, sizeof(snapshot.nextAotSide));
         if (!ReadRenownJsonString(next, "title", snapshot.nextTitle, sizeof(snapshot.nextTitle)))
         {
             strcopy(snapshot.nextTitle, sizeof(snapshot.nextTitle), snapshot.nextMap);
@@ -279,6 +282,7 @@ void CopyRenownPlaylistSchedule(RenownPlaylistSnapshot target, RenownPlaylistSna
     strcopy(target.nextMap, sizeof(target.nextMap), source.nextMap);
     strcopy(target.nextWorkshopId, sizeof(target.nextWorkshopId), source.nextWorkshopId);
     strcopy(target.nextPopfile, sizeof(target.nextPopfile), source.nextPopfile);
+    strcopy(target.nextAotSide, sizeof(target.nextAotSide), source.nextAotSide);
     strcopy(target.nextTitle, sizeof(target.nextTitle), source.nextTitle);
     target.nextExpedition = source.nextExpedition;
     target.nextStartWave = source.nextStartWave;

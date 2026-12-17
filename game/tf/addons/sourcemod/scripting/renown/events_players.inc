@@ -37,6 +37,7 @@ void EventPlayerSpawn(Event event)
         QueueRenownSpellBook(client);
         QueueRenownGreeting(client);
         QueueRenownPlaylistNotice(client);
+        QueueRenownAotSideNotice(client);
         // Blitz: if TF2 reset the mission to wave 1 while the server sat
         // empty, move it back to the playlist's start wave.
         TryRenownPlaylistStartWaveJump();

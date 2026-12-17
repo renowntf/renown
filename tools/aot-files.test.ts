@@ -1,17 +1,35 @@
 import { describe, expect, test } from "bun:test";
 
-import { withAotSettings } from "./aot-files";
+import { AOT_RENOWN_SIDE_CVARS, withAotSettings } from "./aot-files";
+
+const AOT_CFG = [
+	"// Who the humans play",
+	'aot_mode "team"',
+	"",
+	'aot_team_start "random"',
+	'aot_blu_role "attack"',
+	'aot_attack_time "480"',
+	'aot_team_vote "1"',
+	'aot_team_vote_percent "0.6"',
+	"",
+].join("\n");
 
 describe("Renown's aot.cfg", () => {
-	test("mercs always play RED; every other line stays as AOT wrote it", () => {
-		const aot =
-			'// Who the humans play\naot_mode "team"\n\naot_team_start "random"\n';
-		expect(withAotSettings(aot)).toBe(
-			'// Who the humans play\naot_mode "defend"\n\naot_team_start "random"\n'
-		);
+	test("leaves the side to the Renown plugin; every other line stays as AOT wrote it", () => {
+		const config = withAotSettings(AOT_CFG);
+		for (const name of AOT_RENOWN_SIDE_CVARS) {
+			expect(config).not.toMatch(new RegExp(`^${name} `, "m"));
+			expect(config).toContain(`// ${name}: set by Renown for each mission`);
+		}
+		expect(config).toContain("// Who the humans play\n");
+		expect(config).toContain('aot_attack_time "480"');
+		expect(config).toContain('aot_team_vote_percent "0.6"');
 	});
 
-	test("an AOT release without the setting fails the build", () => {
+	test("an AOT release without a side setting fails the build", () => {
 		expect(() => withAotSettings('aot_enabled "1"\n')).toThrow("aot_mode");
+		expect(() =>
+			withAotSettings(AOT_CFG.replace('aot_blu_role "attack"', ""))
+		).toThrow("aot_blu_role");
 	});
 });

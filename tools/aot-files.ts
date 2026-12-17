@@ -1,7 +1,7 @@
 // The Attack on Teufort files a Renown server gets besides aot.smx, as paths
 // under the server's tf/ folder, with where each one is in the AOT checkout
-// (tools/aot-source.ts): the same files the AOT release ships, with Renown's
-// AOT_SETTINGS in aot.cfg. Used by tools/plugin-test.ts (test runs) and
+// (tools/aot-source.ts): the same files the AOT release ships, with the side
+// settings taken out of aot.cfg. Used by tools/plugin-test.ts (test runs) and
 // tools/package-sourcemod.ps1 (server packages).
 //
 //   bun tools/aot-files.ts       prints the list as JSON
@@ -12,14 +12,19 @@ import { dirname, join } from "node:path";
 import { aotRoot, repoRoot } from "./aot-source";
 
 /**
- * AOT's own settings that Renown changes, in cfg/sourcemod/aot.cfg.
- * aot_mode: Renown pays for robots on BLU only, so the mercs always play RED.
- * AOT's default puts all humans on BLU on about half of the map loads, where
- * Renown would count no robot at all (#132).
+ * AOT's side settings, in cfg/sourcemod/aot.cfg, that the Renown plugin sets
+ * itself for each mission (renown/aot_side.inc, #177): every AOT mission has
+ * a fixed side, Attack (all mercs on BLU) or Defend (all mercs on RED), set
+ * before the map loads and kept for the whole mission. aot.cfg runs at every
+ * map start, so it must not set them: it would put back its own side over
+ * the mission's. Renown's aot.cfg leaves them out.
  */
-export const AOT_SETTINGS: Readonly<Record<string, string>> = {
-	aot_mode: "defend",
-};
+export const AOT_RENOWN_SIDE_CVARS: readonly string[] = [
+	"aot_mode",
+	"aot_team_start",
+	"aot_blu_role",
+	"aot_team_vote",
+];
 
 const AOT_CONFIG = "cfg/sourcemod/aot.cfg";
 
@@ -41,15 +46,19 @@ export async function aotScripting(): Promise<string> {
 	return join(await aotRoot(), "addons/sourcemod/scripting");
 }
 
-/** AOT's aot.cfg with Renown's settings; a setting AOT no longer has is an error. */
+/** AOT's aot.cfg without the side settings Renown sets per mission; a
+ * setting AOT no longer has is an error, as the plugin would set nothing. */
 export function withAotSettings(config: string): string {
 	let text = config;
-	for (const [name, value] of Object.entries(AOT_SETTINGS)) {
+	for (const name of AOT_RENOWN_SIDE_CVARS) {
 		const line = new RegExp(`^${name} ".*"`, "m");
 		if (!line.test(text)) {
-			throw new Error(`AOT's ${AOT_CONFIG} has no ${name} line to set`);
+			throw new Error(`AOT's ${AOT_CONFIG} has no ${name} line to take out`);
 		}
-		text = text.replace(line, `${name} "${value}"`);
+		text = text.replace(
+			line,
+			`// ${name}: set by Renown for each mission (the mission's side, #177)`
+		);
 	}
 	return text;
 }

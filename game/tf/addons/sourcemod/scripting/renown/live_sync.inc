@@ -109,6 +109,7 @@ void SyncRenownLiveMatch()
     payload.SetString("map", map);
     payload.SetString("mode", GetModeName());
     payload.SetString("missionId", g_CurrentMission);
+    AddRenownAotSide(payload);
     payload.SetString("runId", g_RunId);
     payload.SetString("phase", phase);
     payload.SetString("syncedAt", syncedAt);

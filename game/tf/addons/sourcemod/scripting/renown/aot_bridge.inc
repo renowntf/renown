@@ -58,12 +58,16 @@ public void AOT_OnMissionLoaded(const char[] map, const char[] popfile)
     strcopy(g_RenownAotPopfile, sizeof(g_RenownAotPopfile), popfile);
     g_RenownAotRuntime = true;
     ApplyRenownAotEndless();
+    // The mission's side, to the mercs already in the game (aot_side.inc).
+    AnnounceRenownAotSide();
 }
 
 // While a map loads AOT asks which mission Renown will switch it to: the
-// playlist's. Its spawn points then come with the map.
+// playlist's. Its spawn points then come with the map. The mission's side is
+// set here too, before AOT reads it (aot_side.inc).
 public Action AOT_OnPlanMission(const char[] map, char[] popfile, int maxlen)
 {
+    PlanRenownAotSide(map);
     return GetRenownPlaylistPopfileFor(map, popfile, maxlen) ? Plugin_Changed : Plugin_Continue;
 }
 

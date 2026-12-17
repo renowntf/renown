@@ -144,6 +144,7 @@ void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
 {
     JSONObject run = new JSONObject();
     run.SetString("missionId", g_CurrentMission);
+    AddRenownAotSide(run);
     // An Expedition merc's run is their own session (exp_session.inc).
     bool session = HasRenownSession(client);
     if (session)

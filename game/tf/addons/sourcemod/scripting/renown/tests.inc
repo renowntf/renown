@@ -258,6 +258,7 @@ void RunRenownTests()
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in server_pool.inc: Attack on Teufort in the pool.
     RunRenownTestSuite("server pool", RenownTest_ServerPool);
+    RunRenownTestSuite("AOT mission side", RenownTest_AotSide);
     // Defined in spells.inc, spellshop.inc and bars_tests.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell equip", RenownTest_SpellEquip);
@@ -461,7 +462,6 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_playlists.inc"
 
 #include "renown/tests_tiers.inc"
-
 #include "renown/tests_end_screen.inc"
 #include "renown/wave_loss_tests.inc"
 #include "renown/squad_fill_tests.inc"
@@ -493,7 +493,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/contracts_share_tests.inc"
 
 #include "renown/class_mastery_tests.inc"
-
 #include "renown/radar_live_tests.inc"
-
 #include "renown/bot_shop_tests.inc"
+// Defined in aot_side_tests.inc: the side of an AOT mission (#177).
+#include "renown/aot_side_tests.inc"
