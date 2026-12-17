@@ -1,28 +1,9 @@
-/* TF2's boss health bar (Monoculus, Merasmus, the MvM Tank): the name over
- * a chunky frame, the fill, a pale chunk for the last hit, phase notches. */
+/* A boss's health on the lobby's goal card and the deploy sheet
+ * (components/community/boss-bar.tsx): a small framed bar with the fill, a
+ * pale chunk for the last hit and the phase notches. */
 
 .cg-bar {
 	display: grid;
-	gap: 6px;
-}
-
-.cg-bar__name {
-	display: flex;
-	gap: 8px;
-	align-items: center;
-	font-family: var(--rn-display);
-	font-size: 20px;
-	text-transform: uppercase;
-}
-
-.cg-bar__name b {
-	font-weight: 400;
-}
-
-.cg-bar__badge {
-	width: 34px;
-	height: 34px;
-	object-fit: contain;
 }
 
 .cg-bar__track {
@@ -65,20 +46,6 @@
 	background: linear-gradient(#ff6a50, var(--rn-red) 55%, var(--rn-red-dark));
 }
 
-.cg-bar__lights {
-	position: absolute;
-	inset: -8px 0 auto;
-	z-index: 2;
-	height: 22px;
-	pointer-events: none;
-	background: var(--xm-lights-1) repeat-x 0 0 / 88px 22px;
-	filter: brightness(var(--xm-glow));
-	animation:
-		xm-twinkle 3s steps(1) infinite,
-		xm-glow 0.5s ease-in-out infinite alternate;
-	opacity: 0.85;
-}
-
 .cg-bar__notch {
 	position: absolute;
 	top: 0;
@@ -104,78 +71,4 @@
 	line-height: 1;
 	color: #fff;
 	text-shadow: 0 2px 0 #000;
-}
-
-/* The phase names under the bar. Every label sits in the same grid cell,
-   pushed along to its mark, so the row is as tall as the tallest label. Each
-   one may take only its share of the width (--cg-room, from boss-bar.tsx), so
-   on a phone the names wrap under their marks instead of running together. */
-.cg-bar__phases {
-	display: grid;
-	min-height: 34px;
-	padding: 0;
-	margin: 0;
-	container-type: inline-size;
-	list-style: none;
-}
-
-.cg-bar__phases li {
-	display: grid;
-	grid-area: 1 / 1;
-	align-self: start;
-	justify-items: center;
-	justify-self: start;
-	width: max-content;
-	max-width: calc(var(--cg-room, 100%) - 6px);
-	margin-left: var(--cg-at, 0%);
-	font-family: var(--rn-label);
-	font-size: 13px;
-	line-height: 1.1;
-	color: var(--rn-muted);
-	text-align: center;
-	text-wrap: balance;
-	transform: translateX(-50%);
-}
-
-/* The narrowest bars (a 320px phone) take the names a size down. */
-@container (max-width: 260px) {
-	.cg-bar__phases li {
-		font-size: 12px;
-	}
-}
-
-.cg-bar__phases li b {
-	font-family: var(--rn-display);
-	font-size: 14px;
-	font-weight: 400;
-	color: var(--rn-cream);
-}
-
-.cg-bar__phases li.is-passed {
-	opacity: 0.5;
-}
-
-.cg-plates {
-	display: grid;
-	gap: 4px;
-}
-
-.cg-plates__label {
-	font-family: var(--rn-label);
-	font-size: 14px;
-	color: var(--rn-blu);
-}
-
-.cg-plates__track {
-	display: block;
-	height: 10px;
-	overflow: hidden;
-	background: #120f0d;
-	border-radius: var(--rn-r-bar);
-}
-
-.cg-plates__track i {
-	display: block;
-	height: 100%;
-	background: var(--rn-fill-blu);
 }

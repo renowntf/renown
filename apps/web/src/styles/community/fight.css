@@ -75,20 +75,18 @@
 	height: clamp(540px, 45vw, 680px);
 	padding: 30px 40px 36px;
 	overflow: hidden;
-	isolation: isolate;
 	background: var(--cf-navy);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
+	isolation: isolate;
 }
 
 /* The place he stands in: the season's TF2 menu art, else the photo of the
- * map of the first open order. Set --cf-scene on the stage. */
-.cf-stage::before {
-	position: absolute;
-	inset: 0;
+ * map of the first open order (fight-stage.tsx). */
+.cf-stage .cf-stage__scene {
 	z-index: -4;
-	content: "";
-	background: var(--cf-scene) 50% 100% / cover;
+	object-fit: cover;
+	object-position: 50% 100%;
 	filter: saturate(1.5) brightness(1.05);
 }
 
@@ -103,13 +101,13 @@
 		linear-gradient(90deg, rgba(13, 20, 28, 0.72), #0000 52%),
 		radial-gradient(34% 62% at 70% 42%, rgba(190, 222, 245, 0.5), #0000 72%),
 		linear-gradient(
-				115deg,
-				rgba(47, 92, 128, 0.55),
-				rgba(26, 37, 49, 0.1) 35%,
-				rgba(142, 44, 46, 0.42) 70%,
-				rgba(47, 92, 128, 0.5)
-			)
-			0 0 / 400% 100%;
+			115deg,
+			rgba(47, 92, 128, 0.55),
+			rgba(26, 37, 49, 0.1) 35%,
+			rgba(142, 44, 46, 0.42) 70%,
+			rgba(47, 92, 128, 0.5)
+		)
+		0 0 / 400% 100%;
 	animation: cf-drift 48s ease-in-out infinite alternate;
 }
 
@@ -131,6 +129,9 @@
 	pointer-events: none;
 	background: var(--xm-lights-1) repeat-x 0 0 / 132px 34px;
 	filter: brightness(var(--xm-glow));
+	animation:
+		xm-twinkle 3s steps(1) infinite,
+		xm-glow 0.5s ease-in-out infinite alternate;
 }
 
 /* The model: the live MercStage goes in here, over the full height, with his
@@ -145,12 +146,10 @@
 	mask-image: linear-gradient(#000 63%, #0000 73%);
 }
 
-.cf-stage__boss > * {
+.cf-stage__boss > .cg-model {
 	position: absolute;
 	inset: 0;
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
+	display: block;
 	filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55));
 }
 
@@ -159,6 +158,13 @@
 	align-items: flex-start;
 	justify-content: space-between;
 	padding-top: 14px;
+	pointer-events: none;
+}
+
+/* The words lie over the model: a drag on them still turns him. */
+.cf-stage__top > .cf-bosses,
+.cf-plate > .cf-phase {
+	pointer-events: auto;
 }
 
 /* Boss switch: the heads themselves. Room bottom right for the robot icon
@@ -206,6 +212,7 @@
 	display: flex;
 	gap: 12px;
 	align-items: center;
+	margin-left: auto;
 	font-size: clamp(30px, 2.9vw, 42px);
 	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
 }
@@ -218,6 +225,7 @@
 	display: grid;
 	grid-row: 3;
 	gap: 18px;
+	pointer-events: none;
 }
 
 .cf-plate__name {
@@ -225,10 +233,10 @@
 	font-size: clamp(56px, 7.2vw, 108px);
 	line-height: 0.84;
 	color: #fff6e6;
+	text-wrap: balance;
 	text-shadow:
 		0 5px 0 rgba(0, 0, 0, 0.55),
 		0 0 40px rgba(13, 20, 28, 0.7);
-	text-wrap: balance;
 }
 
 .cf-plate__name span {
@@ -306,11 +314,7 @@
 	position: absolute;
 	inset: 0 auto 0 0;
 	background:
-		repeating-linear-gradient(
-			100deg,
-			rgba(0, 0, 0, 0.34) 0 3px,
-			#0000 3px 46px
-		),
+		repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.34) 0 3px, #0000 3px 46px),
 		linear-gradient(#b9c0c6, #79828a 48%, #4e565d);
 }
 
@@ -356,8 +360,11 @@
 .cf-hits b:nth-child(3) {
 	top: 22%;
 	right: 38%;
-	color: #8bdc63;
 	animation-delay: 3.2s;
+}
+
+.cf-hits b.is-heal {
+	color: #8bdc63;
 }
 
 @keyframes cf-hit {
@@ -386,8 +393,8 @@
 
 .cf-stamp {
 	justify-self: start;
-	margin-bottom: 8px;
 	padding: 10px 22px 12px;
+	margin-bottom: 8px;
 	font-size: clamp(30px, 3.4vw, 50px);
 	color: #fff6e6;
 	background: var(--rn-fill-green);
@@ -398,4 +405,22 @@
 
 .cf-stamp.is-escaped {
 	background: var(--rn-fill-red);
+}
+
+/* ---------- No fight on show ---------- */
+
+/* On its way: the name, the phase and the bar as plain shapes. */
+.cf-stage.is-waiting::after {
+	animation: none;
+}
+
+.cf-note {
+	padding: 22px 26px;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	line-height: 1.3;
+	text-align: center;
+	text-wrap: balance;
+	background: rgba(235, 226, 202, 0.07);
+	border-radius: var(--rn-r-surface);
 }

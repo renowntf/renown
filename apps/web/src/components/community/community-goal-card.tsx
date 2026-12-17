@@ -73,13 +73,7 @@ function GoalStrip({ entry, now }: { entry: CommunityGoalEntry; now: number }) {
 				<span className="gc__kicker">Community contract</span>{" "}
 				<b className="gc__name">{definition.boss.name}</b>
 			</span>
-			<BossBar
-				definition={definition}
-				festive={false}
-				hp={facts.hp}
-				mini
-				state={state}
-			/>
+			<BossBar definition={definition} hp={facts.hp} state={state} />
 			{/* Named by the words on it, then the health the bar draws (WCAG
 			    label in name); the space above is dropped by the flex row. */}
 			<span className="gc__time">
@@ -189,13 +183,7 @@ function GoalPanel({
 						<small>{definition.boss.epithet}</small>
 					</span>
 				</div>
-				<BossBar
-					definition={definition}
-					festive={false}
-					hp={facts.hp}
-					mini
-					state={state}
-				/>
+				<BossBar definition={definition} hp={facts.hp} state={state} />
 				<GoalFacts facts={facts} maxHp={state.maxHp} />
 				{onOpen ? (
 					<button

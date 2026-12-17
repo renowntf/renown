@@ -9,20 +9,9 @@ import {
 } from "@renown/game-data";
 
 import { bossArt } from "./boss-art";
-import {
-	BOSS_HAT_BADGE,
-	type BossHat,
-	bossBadges,
-	bossHat,
-	bossLore,
-	goalBossHat,
-	hatWorn,
-	previewWithHat,
-} from "./boss-hat";
+import { type BossHat, bossHat, goalBossHat, previewWithHat } from "./boss-hat";
 
 const HAT_WORD = /\bhats?\b/i;
-const WORN: BossHat = { models: ["hat"] };
-const NICK = { flavour: "It hauls a sack.", name: "Saint Nickel" };
 
 describe("the season's hat on a boss", () => {
 	test("a class robot wears the cut TF2 makes for its class", () => {
@@ -59,42 +48,10 @@ describe("the season's hat on a boss", () => {
 		}
 	});
 
-	test("the hat's icon shows by the name only while the boss wears the hat", () => {
-		const badges = [BOSS_HAT_BADGE, "festive/festive-minigun.webp"];
-		expect(bossBadges(badges, null)).toEqual(["festive/festive-minigun.webp"]);
-		expect(bossBadges(badges, WORN)).toEqual(badges);
-		expect(bossBadges(undefined, WORN)).toEqual([BOSS_HAT_BADGE]);
-		expect(bossBadges(undefined, null)).toEqual([]);
-	});
-
-	test("a weekly boss that wears the hat shows its icon without listing it", () => {
-		const own = ["festive/festive-rocket-launcher.webp"];
-		expect(bossBadges(own, WORN)).toEqual([BOSS_HAT_BADGE, ...own]);
-		expect(bossBadges(own, null)).toEqual(own);
-	});
-
-	test("the lore gains the hat's line only while the boss wears the hat", () => {
-		expect(bossLore(NICK, null)).toBe("It hauls a sack.");
-		expect(bossLore(NICK, WORN)).toBe(
-			`It hauls a sack. Saint Nickel wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`
-		);
-	});
-
 	test("no boss's own lore names the hat: only the page adds that line", () => {
 		for (const goal of DEFAULT_COMMUNITY_GOALS) {
 			expect(goal.boss.flavour).not.toContain(SMISSMAS_ROBOT_HAT);
 			expect(goal.boss.flavour).not.toMatch(HAT_WORD);
-		}
-	});
-
-	test("a boss says and shows the hat exactly when its model wears it", () => {
-		for (const goal of DEFAULT_COMMUNITY_GOALS) {
-			const hat = goalBossHat(goal, true);
-			const shown = bossBadges(goal.boss.badges, hat);
-			expect(shown.includes(BOSS_HAT_BADGE)).toBe(Boolean(hat));
-			expect(bossLore(goal.boss, hat).includes(SMISSMAS_ROBOT_HAT)).toBe(
-				Boolean(hat)
-			);
 		}
 	});
 });
@@ -121,10 +78,5 @@ describe("the boss's robot with the hat on", () => {
 
 	test("without the hat it is its template's loadout", () => {
 		expect(previewWithHat(preview, loadout, null)).toBe(preview);
-	});
-
-	test("the hat counts as worn only once every model of it went on", () => {
-		expect(hatWorn(hat, new Set(hat.models))).toBe(true);
-		expect(hatWorn(hat, new Set())).toBe(false);
 	});
 });

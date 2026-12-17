@@ -37,11 +37,105 @@
 	object-fit: contain;
 }
 
-/* Inside the sheet (Credenza, desktop="panel"). */
+/* The sheet: a panel down the right side of a dimmed page. On a phone the
+ * same class draws the site's bottom drawer (base/drawer.css sets its place
+ * and height, and its body scrolls). */
+.cf-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	background: rgba(14, 10, 8, 0.72);
+	animation: cf-veil-in 160ms backwards;
+}
+
+.cf-veil[hidden] {
+	display: none;
+}
+
+@keyframes cf-veil-in {
+	from {
+		opacity: 0;
+	}
+}
+
+.cf .cf-veil__close {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	cursor: default;
+	background: none;
+}
+
 .cf-sheet {
-	display: grid;
-	gap: 22px;
 	color: var(--rn-cream);
+	background: #2b2624;
+}
+
+.cf-veil .cf-sheet {
+	position: absolute;
+	inset: 0 0 0 auto;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	width: min(600px, 100%);
+	box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
+	animation: cf-sheet-in 200ms ease-out backwards;
+}
+
+@keyframes cf-sheet-in {
+	from {
+		transform: translateX(40px);
+	}
+}
+
+.cf-sheet__head {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 10px;
+	align-items: center;
+	padding: 4px 14px 14px;
+}
+
+.cf-veil .cf-sheet__head {
+	padding: 24px 20px 18px 24px;
+}
+
+.cf-sheet__body {
+	padding: 0 14px 20px;
+}
+
+.cf-veil .cf-sheet__body {
+	padding: 0 24px 28px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+
+.cf-sheet__body:focus-visible {
+	outline-offset: -3px;
+}
+
+.cf .cf-sheet__close {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	background: rgba(235, 226, 202, 0.1);
+	border-radius: var(--rn-r-control);
+}
+
+.cf-sheet__close:hover {
+	background: rgba(235, 226, 202, 0.2);
+}
+
+.cf-sheet__close svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 2.4;
+	stroke-linecap: round;
 }
 
 .cf-sheet__tabs {

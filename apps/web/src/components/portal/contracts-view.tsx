@@ -149,7 +149,7 @@ function ContractsPanel({
 }) {
 	switch (tab) {
 		case "community":
-			return <CommunityGoalBoard />;
+			return <CommunityGoalBoard authenticated={authenticated} />;
 		case "drawer":
 			return <ContractDrawerBoard authenticated={authenticated} />;
 		case "duty":

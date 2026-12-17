@@ -1,8 +1,5 @@
-// The season's hat on a boss, TF2's B.M.O.C.: one answer for the three
-// places it shows. The model on the boss's head (boss-stage.tsx), the hat
-// icon by its name (boss-bar.tsx) and the line about it in its lore
-// (goal-view.tsx) all ask here, so the page never names a hat the boss is
-// not wearing.
+// The season's hat on a boss, TF2's B.M.O.C.: which bosses wear it, and the
+// robot's preview with it on, for the model on the stage (boss-stage.tsx).
 
 import type {
 	CommunityGoalDefinition,
@@ -10,10 +7,7 @@ import type {
 	MvmRobotLoadout,
 	MvmRobotPreview,
 } from "@renown/game-data";
-import { robotById, SMISSMAS_ROBOT_HAT } from "@renown/game-data";
-
-/** The hat's icon among a boss's nameplate art (CommunityBoss.badges). */
-export const BOSS_HAT_BADGE = "festive/bmoc.webp";
+import { robotById } from "@renown/game-data";
 
 /** The classes TF2 cuts the hat for: the stage bone-merges that cut onto
  * the robot's head, as TF2 would. A Tank and a Sentry Buster have no head
@@ -61,28 +55,6 @@ export function goalBossHat(
 	return bossHat(robotById(definition.boss.robotId), festive);
 }
 
-/** A boss's nameplate art: the hat's icon first while the boss wears the
- * hat, listed or not (the weekly bosses list only their weapon), then the
- * rest as they are. */
-export function bossBadges(
-	badges: readonly string[] | undefined,
-	hat: BossHat | null
-): readonly string[] {
-	const own = (badges ?? []).filter((badge) => badge !== BOSS_HAT_BADGE);
-	return hat ? [BOSS_HAT_BADGE, ...own] : own;
-}
-
-/** A boss's lore: its own lines, and one about the hat while it wears it.
- * The line names the boss, since its own lines may end on something else. */
-export function bossLore(
-	boss: Pick<CommunityGoalDefinition["boss"], "flavour" | "name">,
-	hat: BossHat | null
-): string {
-	return hat
-		? `${boss.flavour} ${boss.name} wears a ${SMISSMAS_ROBOT_HAT} for the occasion.`
-		: boss.flavour;
-}
-
 /** The boss's robot as the stage draws it with the hat on: its template's
  * loadout, the hat in place of the hat its template gives it (TF2 lets one
  * hat replace another in the head slot), bonemerged like the rest. */
@@ -106,9 +78,4 @@ export function previewWithHat(
 			...hat.models.map((model) => ({ model })),
 		],
 	};
-}
-
-/** Whether every model of the hat went on. */
-export function hatWorn(hat: BossHat, worn: ReadonlySet<string>): boolean {
-	return hat.models.every((model) => worn.has(model));
 }

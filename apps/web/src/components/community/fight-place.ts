@@ -1,8 +1,7 @@
 // Where the merc is on the community fight, in the address: the boss they
-// picked (?boss=<goal id>) and the details tab open (?more=<tab>). It is
-// written in place (replaceState), keeping the path, the Contracts tab's
-// hash and the history entry's own state, so a reload and Back and Forward
-// come back to the same boss and tab.
+// picked (?boss=<goal id>) and the details tab open (?more=<tab>), next to the
+// Contracts tab's own hash. A reload and Back and Forward come back to the
+// same boss and tab (use-fight-place.ts). No browser code here.
 
 export const MORE_TABS = [
 	"reports",
@@ -54,16 +53,4 @@ export function placeUrl(
 		}
 	}
 	return `${url.pathname}${url.search}${url.hash}`;
-}
-
-/** Writes the change into the address in place. */
-export function writePlace(change: {
-	boss?: string | null;
-	more?: MoreTab | null;
-}): void {
-	const next = placeUrl(window.location.href, change);
-	const now = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-	if (next !== now) {
-		window.history.replaceState(window.history.state, "", next);
-	}
 }

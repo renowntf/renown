@@ -237,14 +237,7 @@ export function GoalPoster({
 					<small>{definition.boss.epithet}</small>
 					<WeakToday entry={entry} />
 				</div>
-				<BossBar
-					definition={definition}
-					festive={false}
-					hp={facts.hp}
-					mini
-					numbers
-					state={state}
-				/>
+				<BossBar definition={definition} hp={facts.hp} numbers state={state} />
 			</div>
 			<div className="gp__body">
 				<Tiles entry={entry} facts={facts} />

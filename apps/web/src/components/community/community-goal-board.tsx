@@ -9,20 +9,26 @@
 // The tab itself carries the boss's health left, as the Drawer tab carries
 // today's tally, so the fight's state shows from any Contracts tab.
 
-import { useId } from "react";
-
 import { CommunityView } from "./community-view";
 import { liveHp } from "./community-words";
 import { useCommunityGoals } from "./use-community-goals";
 
 import "../../styles/community/contract-tab.css";
 
-export function CommunityGoalBoard() {
+export function CommunityGoalBoard({
+	authenticated,
+}: {
+	authenticated: boolean;
+}) {
 	const { goals, load, vote } = useCommunityGoals();
-	const titleId = useId();
 	return (
 		<div className="cgx">
-			<CommunityView goals={goals} load={load} titleId={titleId} vote={vote} />
+			<CommunityView
+				authenticated={authenticated}
+				goals={goals}
+				load={load}
+				vote={vote}
+			/>
 		</div>
 	);
 }

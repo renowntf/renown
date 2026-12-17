@@ -1,6 +1,7 @@
 // What boosts the fight now (goal-view.tsx's Boosts row): the class the boss
 // is weak to today, the daily part to break, crit hours, the vote's rule,
-// and a Last Stand, an escort, a killstreak or an ÜberCharge while one runs.
+// and a Last Stand, an escort, a killstreak, an ÜberCharge or a counterattack
+// to stop while one runs.
 // One tile each; a boost that does not run has no tile. No markup.
 
 import { sentenceCase } from "@/lib/sentence-case";
@@ -18,8 +19,6 @@ export interface Boost {
 	icon: string;
 	id: string;
 	label: string;
-	/** The label holds a local time, so the server's words can differ. */
-	local?: boolean;
 	value: string;
 }
 
@@ -72,13 +71,14 @@ export function fightBoosts(entry: CommunityGoalEntry, now: number): Boost[] {
 	const crit = state.critHours;
 	if (crit) {
 		const active = crit.active && Date.parse(crit.active.endsAt) > now;
-		const next = crit.windows.find((window) => Date.parse(window.startsAt) > now);
+		const next = crit.windows.find(
+			(window) => Date.parse(window.startsAt) > now
+		);
 		if (active && crit.active) {
 			boosts.push({
 				icon: CRIT_ICON,
 				id: "crit",
 				label: `Crit hours, until ${localTime(Date.parse(crit.active.endsAt))}`,
-				local: true,
 				value: times(crit.multiplier),
 			});
 		} else if (next) {
@@ -86,7 +86,6 @@ export function fightBoosts(entry: CommunityGoalEntry, now: number): Boost[] {
 				icon: CRIT_ICON,
 				id: "crit",
 				label: `Crit hours, ${localWhen(Date.parse(next.startsAt))}`,
-				local: true,
 				value: times(crit.multiplier),
 			});
 		}
@@ -141,6 +140,15 @@ export function fightBoosts(entry: CommunityGoalEntry, now: number): Boost[] {
 			id: "uber",
 			label: `${state.uber.name}, ${state.uber.label}`,
 			value: `${fmt(uber.progress)} / ${fmt(uber.goal)}`,
+		});
+	}
+	const counter = state.counterattack;
+	if (counter && counter.today < counter.minDamage) {
+		boosts.push({
+			icon: medal("nest-breaker"),
+			id: "counterattack",
+			label: `${counter.name} unless we deal ${fmt(counter.minDamage)} today, ${fmt(counter.today)} so far`,
+			value: `+${fmt(counter.heal)}`,
 		});
 	}
 	return boosts;

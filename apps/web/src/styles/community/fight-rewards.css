@@ -184,6 +184,11 @@
 	text-wrap: balance;
 }
 
+/* Each line of a reward on its own row. */
+.cf-stop small > span:not(.sr-only) {
+	display: block;
+}
+
 .cf-prize small.is-done {
 	color: var(--rn-green-dark);
 }
@@ -292,4 +297,21 @@
 	font-family: var(--rn-display);
 	font-size: 24px;
 	text-transform: uppercase;
+}
+
+/* Once the merc has voted, each side shows its votes. */
+.cf-side .cf-order__bar {
+	margin-top: 0;
+}
+
+.cf-side .cf-side__count > p {
+	margin-top: 10px;
+}
+
+.cf-vote__bad {
+	padding: 14px 20px;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	background: var(--rn-fill-red);
+	border-radius: var(--rn-r-control);
 }

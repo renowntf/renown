@@ -26,8 +26,6 @@ export interface FightRow {
 	/** A picture, or a number in its place (`num`). */
 	icon?: string;
 	id: string;
-	/** The row's time is the merc's own, so the server's words can differ. */
-	local?: boolean;
 	mine?: boolean;
 	num?: string;
 	small?: string;
@@ -145,10 +143,11 @@ function reportRows(entry: CommunityGoalEntry): FightRow[] {
 		return {
 			icon,
 			id: `${event.at}-${event.kind}-${index}`,
-			local: true,
 			small,
 			title,
-			...(hit || heal ? { tone: hit ? ("hit" as const) : ("heal" as const) } : {}),
+			...(hit || heal
+				? { tone: hit ? ("hit" as const) : ("heal" as const) }
+				: {}),
 			value:
 				(hit || heal) && event.amount > 0
 					? `${hit ? "-" : "+"}${fmt(event.amount)}`
@@ -188,7 +187,9 @@ function damageRows(entry: CommunityGoalEntry): FightRow[] {
 					icon: medal("killfeed-regular"),
 					id,
 					title:
-						state.killstreak?.name ?? definition.killstreak?.name ?? "Killstreak",
+						state.killstreak?.name ??
+						definition.killstreak?.name ??
+						"Killstreak",
 					value: fmt(tally.damage),
 				};
 			}
@@ -196,7 +197,8 @@ function damageRows(entry: CommunityGoalEntry): FightRow[] {
 				return {
 					icon: CRIT_ICON,
 					id,
-					title: state.critHours?.name ?? definition.critHours?.name ?? "Crit hours",
+					title:
+						state.critHours?.name ?? definition.critHours?.name ?? "Crit hours",
 					value: fmt(tally.damage),
 				};
 			}

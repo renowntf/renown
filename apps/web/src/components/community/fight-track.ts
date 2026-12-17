@@ -96,10 +96,15 @@ export function stopMarks(
 		if (got) {
 			fill = after
 				? 50 +
-					50 * Math.min(1, (2 * Math.max(0, damage - stop.at)) / (after.at - stop.at))
+					50 *
+						Math.min(
+							1,
+							(2 * Math.max(0, damage - stop.at)) / (after.at - stop.at)
+						)
 				: 100;
 		} else if (prev && damage >= prev.at) {
-			fill = 50 * Math.max(0, (2 * (damage - prev.at)) / (stop.at - prev.at) - 1);
+			fill =
+				50 * Math.max(0, (2 * (damage - prev.at)) / (stop.at - prev.at) - 1);
 		}
 		let mark: StopMark = "locked";
 		if (got) {
@@ -109,6 +114,49 @@ export function stopMarks(
 		}
 		return { fill, mark };
 	});
+}
+
+export interface NextStop {
+	icon: string;
+	/** What is left to do, or what the stop paid. */
+	line: string;
+	metal?: "cf-metal-bronze";
+	/** How far from the last stop to this one (0 to 1); null when there is no
+	 * next stop, only the one reached. */
+	share: number | null;
+	title: string;
+}
+
+/** The stop a merc works toward; the last one reached once there is no next
+ * one or the fight is over. Null when there is none to show. */
+export function nextStop(
+	stops: readonly Stop[],
+	damage: number,
+	over: boolean
+): NextStop | null {
+	const index = over ? -1 : stops.findIndex((stop) => damage < stop.at);
+	const next = stops[index];
+	if (next) {
+		const from = stops[index - 1]?.at ?? 0;
+		return {
+			icon: next.icon,
+			line:
+				next.at <= 1 ? "Land a hit" : `${fmt(next.at - damage)} damage to go`,
+			...(next.metal ? { metal: next.metal } : {}),
+			share: Math.max(0, (damage - from) / (next.at - from)),
+			title: `Next: ${next.title}`,
+		};
+	}
+	const last = stops.findLast((stop) => damage >= stop.at);
+	return last
+		? {
+				icon: last.icon,
+				line: last.lines.at(-1) ?? "",
+				...(last.metal ? { metal: last.metal } : {}),
+				share: null,
+				title: last.title,
+			}
+		: null;
 }
 
 export interface Prize {
@@ -131,7 +179,10 @@ export function localDay(at: number): string {
 }
 
 /** A prize's name without the words its picture says already. */
-function prizeTitle(definition: CommunityGoalDefinition, reward: CommunityReward) {
+function prizeTitle(
+	definition: CommunityGoalDefinition,
+	reward: CommunityReward
+) {
 	if (reward.kind === "trophy") {
 		const name = reward.name.replace(/ trophy$/i, "");
 		return name === definition.boss.name ? "Trophy page" : name;
@@ -148,7 +199,10 @@ function prizeTitle(definition: CommunityGoalDefinition, reward: CommunityReward
 }
 
 /** What a merc must do for a prize, in a line. */
-function prizeNeed(definition: CommunityGoalDefinition, reward: CommunityReward) {
+function prizeNeed(
+	definition: CommunityGoalDefinition,
+	reward: CommunityReward
+) {
 	if (reward.who === "top") {
 		return `Top ${reward.top ?? 0}${reward.when === "always" ? ", win or lose" : ""}`;
 	}
@@ -177,7 +231,11 @@ const PRIZE_ICON: Record<CommunityReward["kind"], string> = {
 };
 
 /** Can the prize still pay, by how the fight went (or goes) so far. */
-function stillPays(entry: CommunityGoalEntry, reward: CommunityReward, now: number) {
+function stillPays(
+	entry: CommunityGoalEntry,
+	reward: CommunityReward,
+	now: number
+) {
 	const { definition, state } = entry;
 	const end = Date.parse(definition.endsAt);
 	if (state.status === "escaped") {

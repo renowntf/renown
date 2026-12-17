@@ -10,9 +10,25 @@
 
 .cf-orders__grid {
 	display: grid;
-	grid-template-rows: 1fr 1fr;
 	grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
 	gap: 20px;
+}
+
+/* The big order takes the left column over two rows. One other fills the
+ * right column, two share it, and any more run full width under them. */
+@media (min-width: 761px) {
+	.cf-orders__grid:has(> .cf-order:only-child) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cf-order.is-main,
+	.cf-order:nth-child(2):last-child {
+		grid-row: 1 / 3;
+	}
+
+	.cf-order:nth-child(n + 4) {
+		grid-column: 1 / -1;
+	}
 }
 
 .cf-order {
@@ -22,10 +38,10 @@
 	min-height: 212px;
 	padding: 22px 26px 24px;
 	overflow: hidden;
-	isolation: isolate;
 	background: var(--rn-fill-blu);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);
+	isolation: isolate;
 }
 
 .cf-order__photo {
@@ -42,12 +58,22 @@
 	inset: 0;
 	z-index: -1;
 	content: "";
-	background: linear-gradient(0deg, rgba(16, 13, 11, 0.95), rgba(16, 13, 11, 0.62) 42%, rgba(16, 13, 11, 0.08) 78%);
+	background: linear-gradient(
+		0deg,
+		rgba(16, 13, 11, 0.95),
+		rgba(16, 13, 11, 0.62) 42%,
+		rgba(16, 13, 11, 0.08) 78%
+	);
 }
 
 .cf-order.is-sabotage.has-photo::after {
 	background:
-		linear-gradient(0deg, rgba(74, 18, 19, 0.96), rgba(112, 30, 32, 0.66) 55%, rgba(126, 37, 39, 0.36)),
+		linear-gradient(
+			0deg,
+			rgba(74, 18, 19, 0.96),
+			rgba(112, 30, 32, 0.66) 55%,
+			rgba(126, 37, 39, 0.36)
+		),
 		linear-gradient(rgba(184, 56, 59, 0.3), rgba(184, 56, 59, 0.3));
 }
 
@@ -65,8 +91,8 @@
 .cf-order h3 {
 	max-width: 12em;
 	font-size: clamp(22px, 1.9vw, 28px);
-	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
 	text-wrap: balance;
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
 }
 
 .cf-order__why {
@@ -124,7 +150,6 @@
 }
 
 .cf-order.is-main {
-	grid-row: 1 / 3;
 	min-height: 444px;
 	padding: 34px 36px 36px;
 }
@@ -216,6 +241,11 @@
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 }
 
+/* The facts and the next reward share the plate's columns. */
+.cf-you__facts {
+	display: contents;
+}
+
 .cf-you__fact {
 	display: grid;
 	gap: 8px;
@@ -282,10 +312,22 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 }
 
+.cf-you.is-waiting {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.cf .cf-signin {
+	justify-self: start;
+	min-width: 230px;
+	min-height: 60px;
+	padding: 0 34px;
+	font-size: 25px;
+}
+
 .cf-you.is-guest h2 {
 	font-size: clamp(30px, 3.4vw, 50px);
-	text-shadow: 0 4px 0 rgba(58, 12, 13, 0.6);
 	text-wrap: balance;
+	text-shadow: 0 4px 0 rgba(58, 12, 13, 0.6);
 }
 
 .cf-order.is-sabotage:not(.has-photo) {

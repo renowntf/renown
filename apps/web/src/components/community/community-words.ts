@@ -1,12 +1,9 @@
-// The community goal page in words and numbers: counts, countdowns, how long
-// ago, multipliers, what hit the boss, and the labels of tiers, rewards and
-// feed entries. No markup, no requests.
+// The community fight in words and numbers: counts, countdowns, multipliers,
+// the health now and what hit the boss. No markup, no requests.
 
 import type {
 	CommunityGoalDefinition,
 	CommunityGoalEvent,
-	CommunityMetal,
-	CommunityRewardState,
 } from "@renown/game-data";
 import { communityHpAt } from "@renown/game-data";
 
@@ -30,19 +27,6 @@ export function formatCountdown(ms: number): string {
 		return `${hours}h ${minutes}m`;
 	}
 	return `${minutes}m ${seconds % 60}s`;
-}
-
-/** "just now", "12m ago", "5h ago", "3d ago". */
-export function ago(at: string, now: number): string {
-	const minutes = Math.max(0, Math.floor((now - Date.parse(at)) / 60_000));
-	if (minutes < 1) {
-		return "just now";
-	}
-	if (minutes < 60) {
-		return `${minutes}m ago`;
-	}
-	const hours = Math.floor(minutes / 60);
-	return hours < 48 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
 }
 
 /** A multiplier: "x2", "x1.5", "x0.75". */
@@ -76,32 +60,3 @@ export function hitLabel(
 	}
 	return definition.sources.find((source) => source.id === id)?.label ?? id;
 }
-
-export const METAL_LABEL: Record<CommunityMetal, string> = {
-	australium: "Australium",
-	bronze: "Bronze",
-	gold: "Gold",
-	silver: "Silver",
-};
-
-export const STATUS_LABEL: Record<CommunityRewardState["status"], string> = {
-	earned: "Earned",
-	locked: "Locked",
-	missed: "Missed",
-	pending: "On track",
-};
-
-/** The mark beside a feed entry, by event kind. */
-export const KIND_MARK: Record<string, string> = {
-	damage: "Hit",
-	defeated: "Down",
-	escaped: "Gone",
-	"objective-done": "Order",
-	"objective-missed": "Coal",
-	phase: "Phase",
-	"plates-broken": "Plates",
-	repair: "Repair",
-	sabotage: "Bulletin",
-	start: "Start",
-	vote: "Vote",
-};

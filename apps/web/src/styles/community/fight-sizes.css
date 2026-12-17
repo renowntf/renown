@@ -162,13 +162,11 @@
 	}
 
 	.cf-orders__grid {
-		grid-template-rows: none;
 		grid-template-columns: minmax(0, 1fr);
 		gap: 14px;
 	}
 
 	.cf-order.is-main {
-		grid-row: auto;
 		min-height: 400px;
 		padding: 22px 20px;
 	}
@@ -221,6 +219,15 @@
 	.cf-you.is-guest {
 		grid-template-columns: minmax(0, 1fr);
 		justify-content: stretch;
+	}
+
+	.cf .cf-signin {
+		justify-self: stretch;
+		min-width: 0;
+	}
+
+	.cf-hits b {
+		font-size: 32px;
 	}
 
 	.cf-you__fact dd {
@@ -374,7 +381,18 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.cf-stage::after,
-	.cf-hits b {
+	.cf-veil,
+	.cf-veil .cf-sheet {
 		animation: none;
+	}
+
+	.cf-hits {
+		display: none;
+	}
+
+	.cf-bar__fill,
+	.cg-model__canvas,
+	.cg-model__fallback {
+		transition: none;
 	}
 }

@@ -4,7 +4,6 @@
  * boss's red glow, at the reading column's width. */
 
 .cgx {
-	--cg-col: 100%;
 	position: relative;
 	min-width: 0;
 	color: var(--rn-cream);
@@ -23,19 +22,8 @@
 	);
 }
 
-.cgx .cg {
+.cgx .cf {
 	position: relative;
-}
-
-/* No close button to keep clear of any more. */
-.cgx .cg-head {
-	padding: 4px 0 0;
-}
-
-@media (max-width: 760px) {
-	.cgx .cg {
-		gap: 20px;
-	}
 }
 
 /* The boss's health left, on the Community tab: a small TF2 boss bar. */

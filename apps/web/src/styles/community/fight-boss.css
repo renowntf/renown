@@ -1,28 +1,5 @@
 /* The live 3D boss (components/community/boss-stage.tsx, MercStage) inside
- * the fight's stage (.cf-stage__boss, fight.css). The stage draws the place
- * he stands in, the name, the bar and the stamp, so the old arena's spot,
- * floor, garland, weak-point reticle and stamp stay hidden here (the weak
- * class is a boost tile). His damage numbers rise off him in the stage's
- * own red and green. */
-
-.cf-stage__boss > .cg-stage {
-	filter: none;
-}
-
-.cf-stage__boss .cg-stage__garland,
-.cf-stage__boss .cg-stage__spot,
-.cf-stage__boss .cg-stage__floor,
-.cf-stage__boss .cg-reticle,
-.cf-stage__boss .cg-stamp {
-	display: none;
-}
-
-.cf-stage__boss .cg-model {
-	position: absolute;
-	inset: 0;
-	display: block;
-	filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55));
-}
+ * the fight's stage (.cf-stage__boss, fight.css). */
 
 .cg-model__canvas {
 	position: absolute;
@@ -66,60 +43,6 @@
 /* "Load 3D" (merc-stage-retry): above the fade at his feet. */
 .cf-stage__boss .stage-retry {
 	right: 50%;
-	bottom: 34%;
+	bottom: 45%;
 	translate: 50% 0;
-}
-
-/* His damage numbers, from the latest hits and repairs. */
-.cf-stage__boss .cg-pops {
-	position: absolute;
-	inset: 0;
-	z-index: 2;
-	padding: 0;
-	margin: 0;
-	pointer-events: none;
-	list-style: none;
-}
-
-.cf-stage__boss .cg-pop {
-	position: absolute;
-	top: 30%;
-	left: 56%;
-	font-family: var(--rn-display);
-	font-size: 46px;
-	color: var(--cf-hot);
-	text-shadow: 0 3px 0 #000;
-	opacity: 0;
-	animation: cf-hit 4.5s ease-out infinite;
-}
-
-.cf-stage__boss .cg-pop:nth-child(2n) {
-	top: 42%;
-	left: 22%;
-}
-
-.cf-stage__boss .cg-pop:nth-child(3n) {
-	top: 18%;
-	left: 34%;
-}
-
-.cf-stage__boss .cg-pop.is-heal {
-	color: #8bdc63;
-}
-
-.cf-stage__boss .cg-pop.is-crit {
-	color: var(--rn-gold);
-}
-
-@media (max-width: 760px) {
-	.cf-stage__boss .cg-pop {
-		font-size: 32px;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.cf-stage__boss .cg-pop {
-		display: none;
-		animation: none;
-	}
 }

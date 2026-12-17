@@ -1,7 +1,7 @@
-// The community fight's facts for the page (goal-view.tsx): which sections
-// show and in what order, the open orders and their short titles and
-// pictures, a stat's name and medal, and a phase's rules in a line. Every
-// value comes from the goal's definition and the API's state. No markup.
+// The community fight's facts for the page (goal-view.tsx): the open orders
+// and their short titles and pictures, a stat's name and medal, and a phase's
+// rules in a line. Every value comes from the goal's definition and the API's
+// state. No markup.
 
 import type {
 	CommunityGoalDefinition,
@@ -13,6 +13,7 @@ import type {
 import { communityMissionName, MVM_MISSIONS } from "@renown/game-data";
 
 import { sentenceCase } from "@/lib/sentence-case";
+import { mapPhoto } from "@/lib/site";
 
 import { fmt, times } from "./community-words";
 import type { CommunityGoalEntry } from "./use-community-goals";
@@ -101,6 +102,13 @@ export function orderMission(
 	return MVM_MISSIONS.find((mission) => mission.id === id) ?? null;
 }
 
+/** The photo of the map an order's mission is on, if the site has one. */
+export function orderPhoto(
+	order: Pick<CommunityObjectiveState, "missionId" | "scope">
+): string | undefined {
+	return mapPhoto(orderMission(order)?.mapId);
+}
+
 /** An order's short title, from its stat and where it counts. */
 export function orderTitle(
 	order: Pick<CommunityObjectiveState, "missionId" | "scope" | "stat">
@@ -153,40 +161,13 @@ export function openOrders(
 
 /** The weekly vote takes votes now, with sides to pick. */
 export function voteOpen(entry: CommunityGoalEntry, now: number) {
-	const ballot = entry.state.ballot;
-	return (
-		ballot !== null &&
-		ballot.open &&
-		ballot.options.length > 1 &&
-		now < Date.parse(ballot.closesAt) &&
-		fightLive(entry, now)
+	const { ballot } = entry.state;
+	return Boolean(
+		ballot?.open &&
+			ballot.options.length > 1 &&
+			now < Date.parse(ballot.closesAt) &&
+			fightLive(entry, now)
 	);
-}
-
-export type FightSection =
-	| "more"
-	| "orders"
-	| "rewards"
-	| "stage"
-	| "vote"
-	| "you";
-
-/** The page's sections, top to bottom: the fight, what to do now, you, the
- * rewards, the vote (only while it is open), and the details. */
-export function fightSections(
-	entry: CommunityGoalEntry,
-	now: number
-): FightSection[] {
-	const sections: FightSection[] = ["stage"];
-	if (openOrders(entry, now).length > 0) {
-		sections.push("orders");
-	}
-	sections.push("you", "rewards");
-	if (voteOpen(entry, now)) {
-		sections.push("vote");
-	}
-	sections.push("more");
-	return sections;
 }
 
 /** A name as words, so a hyphenated word never splits across lines; `long`
