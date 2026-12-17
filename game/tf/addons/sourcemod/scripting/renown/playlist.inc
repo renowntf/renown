@@ -91,6 +91,9 @@ enum RenownRotationReason
     Rotation_AdminOff,
 };
 
+// "attack" or "defend": the side of an AOT mission (aot_side.inc).
+#define RENOWN_AOT_SIDE_LENGTH 8
+
 // One answer from GET /api/renown/playlists/{id}/server.
 enum struct RenownPlaylistSnapshot
 {
@@ -98,6 +101,8 @@ enum struct RenownPlaylistSnapshot
     bool inWindow;
     bool expedition;
     char popfile[RENOWN_MAX_RUN_MISSION];
+    // The AOT side the API names for this map, empty when none.
+    char aotSide[RENOWN_AOT_SIDE_LENGTH];
     char title[RENOWN_PLAYLIST_TITLE_LENGTH];
     int startWave;
     int modifierBits;
@@ -110,6 +115,7 @@ enum struct RenownPlaylistSnapshot
     // Set when the next map is a Steam Workshop map: its Workshop id.
     char nextWorkshopId[RENOWN_WORKSHOP_ID_LENGTH];
     char nextPopfile[RENOWN_MAX_RUN_MISSION];
+    char nextAotSide[RENOWN_AOT_SIDE_LENGTH];
     char nextTitle[RENOWN_PLAYLIST_TITLE_LENGTH];
     bool nextExpedition;
     int nextStartWave;
@@ -151,6 +157,8 @@ char g_PlaylistPendingMap[PLATFORM_MAX_PATH];
 // Workshop map, which is loaded as "workshop/<id>".
 char g_PlaylistPendingLevel[PLATFORM_MAX_PATH];
 char g_PlaylistPendingPopfile[RENOWN_MAX_RUN_MISSION];
+// The AOT side g_PlaylistPendingMap loads for (aot_side.inc).
+char g_PlaylistPendingAotSide[RENOWN_AOT_SIDE_LENGTH];
 int g_PlaylistBlindChanges;
 bool g_PlaylistBlindWarned;
 bool g_PlaylistFailureLogged;
@@ -228,6 +236,7 @@ void DropRenownPlaylistOverride()
 void InitRenownPlaylist()
 {
     g_CvarGravity = FindConVar("sv_gravity");
+    InitRenownAotSide();
 }
 
 void RegisterRenownPlaylistCommands()
@@ -292,6 +301,7 @@ void RenownPlaylistConfigsExecuted()
     {
         g_PlaylistPendingMap[0] = '\0';
         g_PlaylistPendingPopfile[0] = '\0';
+        g_PlaylistPendingAotSide[0] = '\0';
     }
     if (g_PlaylistAdminOverrideSet)
     {
@@ -331,3 +341,5 @@ void RenownPlaylistConfigsExecuted()
 
 // Any server runs any type: Attack on Teufort in the pool.
 #include "renown/server_pool.inc"
+// The side of an AOT mission, set before the map loads and kept (#177).
+#include "renown/aot_side.inc"
