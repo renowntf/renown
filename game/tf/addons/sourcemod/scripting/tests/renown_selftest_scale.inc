@@ -6,7 +6,8 @@
 // AOT self-test: robots scale with the squad and with modifiers such as x10
 // (an entry with "+squad10"). Renown scales as if that many defenders were
 // there, and the rest is read off the game's own robots:
-//   - the health a stock robot spawns with, against its class's;
+//   - the health a stock robot spawns with, against its class's (a robot
+//     the mission names, such as a Steel Gauntlet, has its own health);
 //   - what one hit of a robot costs the merc, against the same hit with TF2's
 //     damage multiplier at 1;
 //   - a Tank's health, as a note.
@@ -20,9 +21,11 @@ int g_EntrySquad;
 int g_ScaleSquad;
 int g_ScaleHealth;
 int g_ScaleDamage;
-// Of this wave: the least spawn health over its class's, and the hit.
+// Of this wave: the least spawn health over its class's among the stock
+// robots, the robots seen and the stock ones, and the hit.
 float g_ScaleLeast;
 int g_ScaleRobots;
+int g_ScaleStock;
 int g_ScaleHitScaled;
 int g_ScaleHitStock;
 // The Tank whose health is noted: the same mission at two squad sizes shows
@@ -62,6 +65,7 @@ void OnScaleWaveStart()
 {
     g_ScaleLeast = 0.0;
     g_ScaleRobots = 0;
+    g_ScaleStock = 0;
     g_ScaleHitScaled = 0;
     g_ScaleHitStock = 0;
 }
@@ -86,16 +90,43 @@ int StockClassHealth(int client)
     return 125;
 }
 
-// A moment after it spawned. A robot the mission gives more health than its
-// class has reads high, so the least of a wave is a stock one.
+// TF2 names a robot the mission does not name after its class; the engine
+// puts "(1)" before a name that is taken.
+char g_ScaleClassNames[10][] = { "", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
+
+// A robot of the mission's own kind (a Steel Gauntlet, a giant) often comes
+// with its own health: only one named after its class is a stock robot.
+bool IsStockScaleRobot(int client)
+{
+    if (HasEntProp(client, Prop_Send, "m_bIsMiniBoss") && GetEntProp(client, Prop_Send, "m_bIsMiniBoss"))
+    {
+        return false;
+    }
+    char name[64];
+    GetClientName(client, name, sizeof(name));
+    int start = 0;
+    if (name[0] == '(')
+    {
+        start = FindCharInString(name, ')') + 1;
+    }
+    int classIndex = view_as<int>(TF2_GetPlayerClass(client));
+    return classIndex > 0 && classIndex < sizeof(g_ScaleClassNames) && StrEqual(name[start], g_ScaleClassNames[classIndex]);
+}
+
+// A moment after it spawned.
 void NoteScaleRobot(int client)
 {
     if (g_EntrySquad == 0)
     {
         return;
     }
-    float share = float(GetClientHealth(client)) / float(StockClassHealth(client));
     g_ScaleRobots++;
+    if (!IsStockScaleRobot(client))
+    {
+        return;
+    }
+    float share = float(GetClientHealth(client)) / float(StockClassHealth(client));
+    g_ScaleStock++;
     if (g_ScaleLeast == 0.0 || share < g_ScaleLeast)
     {
         g_ScaleLeast = share;
@@ -154,8 +185,15 @@ void ScaleResult()
     }
     Result(g_ScaleSquad == g_EntrySquad ? "PASS" : "FAIL", "scale-squad", "Renown scaled for a squad of %d, the entry plays %d", g_ScaleSquad, g_EntrySquad);
     float wantHealth = float(g_ScaleHealth) / 100.0;
-    Result(g_ScaleRobots > 0 && FloatAbs(g_ScaleLeast - wantHealth) <= 0.02 ? "PASS" : "FAIL", "scale-health",
-        "stock robots spawned with %.2fx their class's health, Renown asked for %.2fx (%d robots)", g_ScaleLeast, wantHealth, g_ScaleRobots);
+    if (g_ScaleRobots > 0 && g_ScaleStock == 0)
+    {
+        Info("scale-health: none of the %d robots of this wave was a stock one, each has the mission's own health", g_ScaleRobots);
+    }
+    else
+    {
+        Result(g_ScaleStock > 0 && FloatAbs(g_ScaleLeast - wantHealth) <= 0.02 ? "PASS" : "FAIL", "scale-health",
+            "stock robots spawned with %.2fx their class's health, Renown asked for %.2fx (%d of %d robots)", g_ScaleLeast, wantHealth, g_ScaleStock, g_ScaleRobots);
+    }
     float wantDamage = float(g_ScaleDamage) / 100.0;
     float gotDamage = g_ScaleHitStock > 0 ? float(g_ScaleHitScaled) / float(g_ScaleHitStock) : 0.0;
     Result(FloatAbs(gotDamage - wantDamage) <= 0.02 ? "PASS" : "FAIL", "scale-damage",
