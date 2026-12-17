@@ -12,7 +12,7 @@ Each game server keeps its own count per merc, and the site adds them up (`apps/
 
 ## Career prestige
 
-Each prestige pays its title ("Prestige III", a Locker title that also shows in game chat when equipped), the tier's Casual badge shell on the site (the TF2 Wiki art in `CASUAL_BADGE_ASSETS`) and 50 spell shards. After tier 8 the rank keeps counting; the merc stays Prestige VII.
+Each prestige pays its title ("Prestige III", a Locker title that also shows in game chat when equipped), the tier's Casual badge shell on the site (the TF2 Wiki art in `CASUAL_BADGE_ASSETS`) and 10 Australium bars. After tier 8 the rank keeps counting; the merc stays Prestige VII.
 
 ## Season stars
 
@@ -30,9 +30,9 @@ The plugin (`renown/levels.inc`) keeps one cookie per class for class XP and one
 }
 ```
 
-The API keeps the values per merc and game server in `renown_levels` and reads the best per class across servers, so nothing is counted twice. From the synced career XP, overtime, class XP and the stored weapon counts it works out the milestones reached, and pays each once: the key goes into the merc's `paid` list in the same write that hands it out (`prestige:<n>`, `star:<season>:<n>`, `class:<class>:<level>`, `weapon-top:<weapon>`). Rewards are only struck on syncs from a plugin that reports class XP, so an older plugin never loses the shards.
+The API keeps the values per merc and game server in `renown_levels` and reads the best per class across servers, so nothing is counted twice. From the synced career XP, overtime, class XP and the stored weapon counts it works out the milestones reached, and pays each once: the key goes into the merc's `paid` list in the same write that hands it out (`prestige:<n>`, `star:<season>:<n>`, `class:<class>:<level>`, `weapon-top:<weapon>`). Rewards are only struck on syncs from a plugin that reports class XP, so an older plugin never hears of a reward it cannot announce.
 
-- Spell shards go back in the sync answer under `levels`, at most eight a sync. The game server pays them and says it in chat: a prestige to the whole server, stars, class milestones and weapon level 30 to the merc.
+- The milestones go back in the sync answer under `levels`, at most eight a sync, each with its `bars`. The game server says them in chat: a prestige to the whole server, stars, class milestones and weapon level 30 to the merc. Prestige pays 10 bars, a season star 3, class levels 10, 25 and 50 pay 5, 10 and 20 (`LEVEL_DEFAULTS`).
 - Bars and Locker items are reward grants (`renown_reward_grants`, kind `"bars"` with the amount in `bars`), like daily duty and community goals: bars are credited to the merc's balance, titles and banners appear in the Locker.
 
 Reads:

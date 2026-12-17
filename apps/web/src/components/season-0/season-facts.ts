@@ -82,7 +82,7 @@ export const VERSUS: readonly (readonly [string, string, string])[] = [
 		"Stock Upgrade Station limits",
 		"Tokens that robots drop push the limits further, and they stay with you",
 	],
-	["Spells", "Halloween events only", "Bought with Spell Shards, all year"],
+	["Spells", "Halloween events only", "Bought with Australium bars, all year"],
 	[
 		"Ways to play",
 		"One mission, start to finish",
@@ -142,7 +142,7 @@ export const CHANGES: readonly {
 	},
 	{
 		art: "spells",
-		line: "Spells bought with Spell Shards, all year. Equip one at a time.",
+		line: "Spells bought with Australium bars, all year. Equip one at a time.",
 		stock: "Halloween only",
 		title: "Spells all year",
 	},

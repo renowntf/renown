@@ -159,6 +159,11 @@ export type StoredServerHeartbeat = {
 	waves?: number | null;
 };
 
+/**
+ * A merc's imprints as the site saved them before Australium bars paid for
+ * them (#178). `spellShards` is the old balance an older plugin still reads
+ * from GET /api/renown/player-config; nothing writes it any more.
+ */
 export type StoredSpellLoadout = {
 	_id: string;
 	ownedSpellItems?: string[];
@@ -308,7 +313,6 @@ export function playerProgressionFromProgress(
 		seasonXp,
 		seasonXpForLevel: season.xpForLevel,
 		seasonXpToNext: season.xpToNext,
-		spellShards: Math.trunc(nonNegativeNumber(progress.xp?.spellShards)),
 		teamSupportXp: Math.trunc(nonNegativeNumber(progress.xp?.teamSupport)),
 		timePlayedSeconds: stats.timePlayedSeconds,
 		weeklyBoostMultiplier: Math.max(

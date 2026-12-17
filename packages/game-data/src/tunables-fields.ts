@@ -159,12 +159,15 @@ export interface TunableValues {
 	/** Prestige, season stars, class and weapon levels (levels.ts). */
 	levels: LevelTuning;
 	cosmetics: {
+		careerLevel: number;
+		chaosCrystal: number;
 		dailyContract: number;
 		extraction: number;
 		fiveStarClear: number;
 		missionContract: number;
 		prices: Readonly<Record<string, number>>;
 		seasonContract: number;
+		seasonLevel: number;
 		tenSeasonLevels: number;
 		wave: number;
 		wavesPerRun: number;

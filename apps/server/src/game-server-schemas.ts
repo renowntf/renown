@@ -149,8 +149,55 @@ export const serverHeartbeatSchema = z
 	});
 export const playerConfigQuerySchema = z
 	.object({
+		/** "bars" from a plugin that spends Australium bars (#178). */
+		currency: z.literal("bars").optional(),
 		serverId: shortIdSchema,
+		/** That plugin's old spell balance, converted once (shard-conversion.ts). */
+		shards: z.coerce.number().int().min(0).max(1_000_000_000).optional(),
 		steamId: anySteamIdSchema,
+	})
+	.strict();
+
+/** A game server buying a spell or imprint for a merc with their bars. */
+export const serverSpellPurchaseSchema = z
+	.object({
+		itemId: z.string().regex(/^[a-z0-9-]{1,64}$/),
+		kind: z.enum(["imprint", "spell"]),
+		serverId: shortIdSchema,
+		steamId: z.string().regex(/^\d{17}$/),
+	})
+	.strict();
+
+/** Bars a game server saw a merc earn: level-ups and Chaos crystals. */
+export const serverBarGrantSchema = z
+	.object({
+		grants: z
+			.array(
+				z.discriminatedUnion("kind", [
+					z
+						.object({
+							kind: z.literal("career-level"),
+							level: z.number().int().min(2).max(1200),
+						})
+						.strict(),
+					z
+						.object({
+							kind: z.literal("season-level"),
+							level: z.number().int().min(2).max(1200),
+						})
+						.strict(),
+					z
+						.object({
+							id: z.string().regex(/^[a-z0-9-]{1,48}$/),
+							kind: z.literal("chaos-crystal"),
+						})
+						.strict(),
+				])
+			)
+			.min(1)
+			.max(16),
+		serverId: shortIdSchema,
+		steamId: z.string().regex(/^\d{17}$/),
 	})
 	.strict();
 

@@ -14,7 +14,7 @@
 @media (max-width: 760px) {
 	/* ---------- Top: the account ---------- */
 
-	/* Shards and bars sit top right, under the top bar. */
+	/* The bars sit top right, under the top bar. */
 	.rn-purse {
 		position: absolute;
 		top: 62px;
@@ -29,8 +29,8 @@
 
 	/* Inner screens have no picture under the top bar any more, so there
 	   the purse would sit on the first notice and its buttons. It shows
-	   only over the lobby's scene: the Store has its own "Your bars" and
-	   shards row, so a purse there counted the bars twice. */
+	   only over the lobby's scene: the Store has its own "Your bars", so a
+	   purse there counted the bars twice. */
 	.rn-app:not([data-screen="lobby"]) .rn-purse {
 		display: none;
 	}

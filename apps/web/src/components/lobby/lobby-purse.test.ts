@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-// On a phone the purse (shards and bars, phone.css) floats over the lobby's
+// On a phone the purse (the bars, phone.css) floats over the lobby's
 // scene. An open order sheet or an open "Today" covers the scene, and the
 // purse would sit on top of their first card and its button.
 

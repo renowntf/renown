@@ -134,13 +134,13 @@ export const LEVELS_SECTION: TunableSection = {
 			200
 		),
 		ints(
-			"classMilestoneShards",
-			"Spell shards per class milestone",
-			LEVEL_DEFAULTS.classMilestoneShards,
+			"classMilestoneBars",
+			"Australium bars per class milestone",
+			LEVEL_DEFAULTS.classMilestoneBars,
 			0,
-			10_000,
+			900,
 			{
-				unit: "shards",
+				unit: "bars",
 			}
 		),
 		int(
@@ -190,12 +190,12 @@ export const LEVELS_SECTION: TunableSection = {
 			{ unit: "bars" }
 		),
 		int(
-			"prestigeShards",
-			"Spell shards per career prestige",
-			LEVEL_DEFAULTS.prestigeShards,
+			"prestigeBars",
+			"Australium bars per career prestige",
+			LEVEL_DEFAULTS.prestigeBars,
 			0,
-			10_000,
-			{ unit: "shards" }
+			900,
+			{ unit: "bars" }
 		),
 		int(
 			"starXp",
@@ -213,14 +213,7 @@ export const LEVELS_SECTION: TunableSection = {
 			100,
 			{ unit: "bars" }
 		),
-		int(
-			"starShards",
-			"Spell shards per season star",
-			LEVEL_DEFAULTS.starShards,
-			0,
-			10_000,
-			{ unit: "shards" }
-		),
+
 		ints(
 			"starTitleAt",
 			"Stars that pay Overtime, Double Shift and Company Man",

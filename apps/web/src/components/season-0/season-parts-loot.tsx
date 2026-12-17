@@ -40,7 +40,7 @@ export function LoadoutPart() {
 			</div>
 			<TokenLadder />
 			<div className="s0-copy s0-copy--wide">
-				<p>And spells bought with Spell Shards. Equip one at a time.</p>
+				<p>And spells bought with Australium bars. Equip one at a time.</p>
 			</div>
 			<ul className="s0-spells">
 				{SPELLS.map(([id, name]) => (

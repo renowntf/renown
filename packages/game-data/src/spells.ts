@@ -1,5 +1,5 @@
-// Halloween spells and the Spell Shop's imprints. Imprints are cosmetic or
-// spell attributes bought with Spell Shards, never with money.
+// Halloween spells and the Spell Shop's imprints. Spells and imprints are
+// bought with Australium bars earned in play, never with money.
 
 export type SpellId =
 	| "fireball"
@@ -20,6 +20,10 @@ export interface SpellDefinition {
 
 export interface SpellShopItem {
 	attributeName: string;
+	/** The price in Australium bars, for the spell in !spells and for the
+	 *  imprint in !armory alike. */
+	costBars: number;
+	/** The price a plugin older than Australium bars charges in game. */
 	costSpellShards: number;
 	description: string;
 	id: string;
@@ -79,8 +83,25 @@ export const SPELLS: readonly SpellDefinition[] = [
 	},
 ];
 
-/** Spell Shards for the imprint of each spell. */
-const IMPRINT_COSTS: Readonly<Record<SpellId, number>> = {
+/**
+ * Australium bars for each spell and its imprint: a fifth of the old price
+ * (SHARDS_PER_BAR in cosmetics/bars.ts), so a spell takes the same play time.
+ * The plugin's g_RenownShopCosts (spellshop.inc) holds the same numbers;
+ * tests/spell-shop-plugin.test.ts checks them.
+ */
+const SPELL_COSTS: Readonly<Record<SpellId, number>> = {
+	bats: 9,
+	fireball: 8,
+	healing_aura: 11,
+	invisibility: 14,
+	meteor_shower: 13,
+	plague: 15,
+	skeleton_horde: 17,
+	teleport: 12,
+};
+
+/** What a plugin older than Australium bars charges, until it is replaced. */
+const OLD_SPELL_COSTS: Readonly<Record<SpellId, number>> = {
 	bats: 45,
 	fireball: 40,
 	healing_aura: 55,
@@ -91,13 +112,17 @@ const IMPRINT_COSTS: Readonly<Record<SpellId, number>> = {
 	teleport: 60,
 };
 
+/** Australium bars for the Golden finish imprint. */
+const GOLDEN_FINISH_COST = 24;
+
 /** The imprint that puts a spell's Halloween attribute on one weapon. */
 function spellImprint(spell: SpellDefinition): SpellShopItem {
 	// "a Healing Aura": the one spell named as a kind of thing.
 	const article = spell.id === "healing_aura" ? "a" : "the";
 	return {
 		attributeName: `spell: ${spell.label.toLowerCase()}`,
-		costSpellShards: IMPRINT_COSTS[spell.id],
+		costBars: SPELL_COSTS[spell.id],
+		costSpellShards: OLD_SPELL_COSTS[spell.id],
 		description: `Apply ${article} ${spell.label} Halloween spell attribute to one weapon lane.`,
 		id: `spell-${spell.tokenDrop}`,
 		label: `${spell.label} imprint`,
@@ -110,6 +135,7 @@ export const SPELL_SHOP_ITEMS: readonly SpellShopItem[] = [
 	...SPELLS.map(spellImprint),
 	{
 		attributeName: "turn to gold on kill",
+		costBars: GOLDEN_FINISH_COST,
 		costSpellShards: 120,
 		description:
 			"A cosmetic gold-on-kill finish. It never changes damage or loot.",

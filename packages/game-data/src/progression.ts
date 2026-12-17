@@ -21,7 +21,6 @@ export interface ProgressionSnapshot {
 	seasonXp: number;
 	seasonXpForLevel: number;
 	seasonXpToNext: number;
-	spellShards: number;
 	teamSupportXp: number;
 	timePlayedSeconds: number;
 	weeklyBoostMultiplier: number;
@@ -51,7 +50,6 @@ export const DEFAULT_PROGRESSION: ProgressionSnapshot = {
 	seasonXp: 0,
 	seasonXpForLevel: 0,
 	seasonXpToNext: 750,
-	spellShards: 0,
 	teamSupportXp: 0,
 	timePlayedSeconds: 0,
 	weeklyBoostMultiplier: 2,

@@ -9,7 +9,7 @@
 // - Weapon level: worked out from the weapon mastery counts the API already
 //   keeps. Levels 1 to 30, with a badge ring at 10, 20 and 30.
 //
-// Milestones pay titles, banners, spell shards and bars, never XP, so XP
+// Milestones pay titles, banners and Australium bars, never XP, so XP
 // never loops. Nothing here is sold and nothing changes combat. Every number
 // is an admin tunable (tunables.ts, section "levels"); the rules take the
 // values in force and fall back to LEVEL_DEFAULTS.
@@ -36,8 +36,8 @@ export interface LevelTuning {
 	classStepXp: readonly number[];
 	/** Class levels that pay: banner, then the two titles. */
 	classMilestones: readonly number[];
-	/** Spell shards each class milestone pays. */
-	classMilestoneShards: readonly number[];
+	/** Australium bars each class milestone pays. */
+	classMilestoneBars: readonly number[];
 	/** Top weapon level. */
 	weaponMaxLevel: number;
 	/** XP to leave weapon level 1. */
@@ -50,14 +50,12 @@ export interface LevelTuning {
 	weaponRings: readonly number[];
 	/** Australium bars the top weapon level pays. */
 	weaponTopBars: number;
-	/** Spell shards each prestige pays. */
-	prestigeShards: number;
+	/** Australium bars each prestige pays. */
+	prestigeBars: number;
 	/** Season XP past level 100 that makes one star. */
 	starXp: number;
 	/** Australium bars each star pays. */
 	starBars: number;
-	/** Spell shards each star pays. */
-	starShards: number;
 	/** Stars that pay the three season titles. */
 	starTitleAt: readonly number[];
 }
@@ -88,13 +86,12 @@ const WEAPON_XP_PER: Readonly<Record<WeaponCounter, number>> = {
 
 export const LEVEL_DEFAULTS: LevelTuning = {
 	classMaxLevel: 50,
-	classMilestoneShards: [25, 50, 100],
+	classMilestoneBars: [5, 10, 20],
 	classMilestones: [10, 25, 50],
 	classStepLevels: [10, 25],
 	classStepXp: [1000, 2000, 3500],
-	prestigeShards: 50,
-	starBars: 1,
-	starShards: 10,
+	prestigeBars: 10,
+	starBars: 3,
 	starTitleAt: [5, 10, 25],
 	starXp: 10_000,
 	weaponMaxLevel: 30,

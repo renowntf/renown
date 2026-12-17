@@ -7,16 +7,16 @@
 //
 // Call it from anywhere, after the server confirms:
 //
-//   playPurchaseFx({ item: "Spectral Flame", image, price: 900,
-//     currency: "shards", balance: 1200, target: "loadout" });
+//   playPurchaseFx({ item: "Fireball imprint", image, price: 8,
+//     currency: "bars", balance: 40, target: "loadout" });
 //
 // or, inside a component, `const fx = usePurchaseFx(); fx.play({ ... })`.
 // Nothing needs mounting: the first call puts one layer on the page and
 // every later call reuses it. A new buy replaces the slip still showing.
 //
 // Money rule: nothing made from Valve's TF2 art is sold for real money. Those
-// things are paid with earned Australium bars (or credits, or Spell Shards),
-// so a receipt never shows dollars, and this component has no way to.
+// things are paid with earned Australium bars (or credits), so a receipt
+// never shows dollars, and this component has no way to.
 //
 // The slip is receipt-slip.tsx, the balances ticking-balance.tsx; the look
 // and the motion are styles/purchase.css, and TIMES (purchase-fx-options.ts)

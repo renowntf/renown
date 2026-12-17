@@ -41,12 +41,15 @@ export function smissmasOn(
 export function barEarningsWith(values: TunableValues = DEFAULT_TUNABLES) {
 	const tuning = values.cosmetics;
 	return {
+		careerLevel: tuning.careerLevel,
+		chaosCrystal: tuning.chaosCrystal,
 		dailyContract: tuning.dailyContract,
 		dailyDuty: values.dailyDuty.punchBars,
 		extraction: tuning.extraction,
 		fiveStarClear: tuning.fiveStarClear,
 		missionContract: tuning.missionContract,
 		seasonContract: tuning.seasonContract,
+		seasonLevel: tuning.seasonLevel,
 		tenSeasonLevels: tuning.tenSeasonLevels,
 		wave: tuning.wave,
 		weeklyContract: tuning.weeklyContract,

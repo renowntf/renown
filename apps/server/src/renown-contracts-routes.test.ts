@@ -13,7 +13,8 @@ import {
 	useRenownRoutes,
 } from "./renown-routes-harness";
 
-// Route invariants of custom contracts and Spell Shard spending.
+// Route invariants of custom contracts and of spell imprints bought on the
+// site, which cost Australium bars only (#178).
 
 useRenownRoutes();
 
@@ -117,8 +118,9 @@ describe("Renown route invariants", () => {
 		});
 	});
 
-	test("spends only the synced Spell Shard balance and records the weapon lane", async () => {
+	test("an imprint costs Australium bars and never the old spell balance", async () => {
 		const steamId = defaultPayload.steamId;
+		const now = new Date();
 		database.seed("account", [
 			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
 		]);
@@ -126,8 +128,20 @@ describe("Renown route invariants", () => {
 			{
 				serverId: "missions-01",
 				steamId,
-				syncedAt: new Date(),
+				syncedAt: now,
 				xp: { spellShards: 96 },
+			},
+		]);
+		database.seed("renown_cosmetics", [
+			{
+				_id: steamId,
+				bars: 12,
+				createdAt: now,
+				credited: [],
+				creditCount: 0,
+				equipped: {},
+				owned: [],
+				updatedAt: now,
 			},
 		]);
 		setSession({ user: { id: "merc-1", name: "Merc" } });
@@ -144,43 +158,69 @@ describe("Renown route invariants", () => {
 		expect(database.documents("renown_spell_loadouts")).toHaveLength(0);
 
 		testEnv.RENOWN_WEB_SPELL_PURCHASES = "on";
+		// Fireball costs 8 bars; the merc has 12.
 		const purchase = await postJson("/api/renown/spell-shop/purchase", {
 			itemId: "spell-fireball",
 			slot: "primary",
 		});
 		expect(purchase.status).toBe(202);
-		expect(await purchase.json()).toMatchObject({
+		const bought = (await purchase.json()) as Record<string, unknown>;
+		expect(bought).toMatchObject({
+			bars: 4,
 			itemId: "spell-fireball",
-			slot: "primary",
-			spellShards: 56,
-		});
-		expect(database.documents("renown_spell_loadouts")[0]).toMatchObject({
-			_id: steamId,
 			ownedSpellItems: ["spell-fireball"],
-			spellShards: 56,
-			weaponSpells: { primary: "spell: fireball" },
+			slot: "primary",
 		});
+		expect("spellShards" in bought).toBe(false);
+		expect(database.documents("renown_cosmetics")[0]).toMatchObject({
+			bars: 4,
+			spells: ["imprint:spell-fireball"],
+		});
+		expect(
+			database
+				.documents("renown_bar_ledger")
+				.map((entry) => [entry.key, entry.amount])
+		).toEqual([["buy:imprint:spell-fireball", -8]]);
+		// The old balance is untouched and no old-style record is written.
+		expect(database.documents("renown_spell_loadouts")).toHaveLength(0);
+		expect(database.documents("renown_server_progress")[0]?.xp).toMatchObject({
+			spellShards: 96,
+		});
+
+		// The game server that speaks bars sees the imprint and the balance.
 		const playerConfig = await request(
-			`/api/renown/player-config?serverId=teufort-01&steamId=${steamId}`,
+			`/api/renown/player-config?serverId=teufort-01&steamId=${steamId}&currency=bars&shards=0`,
 			{ headers: { authorization: `Bearer ${syncToken}` } }
 		);
 		expect(playerConfig.status).toBe(200);
 		expect(await playerConfig.json()).toMatchObject({
+			bars: 4,
 			ownedSpellItems: ["spell-fireball"],
-			spellShards: 56,
-			weaponSpells: { primary: "spell: fireball" },
 		});
 		const profile = await request("/api/renown/profile");
 		expect(profile.status).toBe(200);
-		expect(await profile.json()).toMatchObject({
-			ownedSpellItems: ["spell-fireball"],
-			spellShards: 56,
-		});
+		const shown = (await profile.json()) as Record<string, unknown>;
+		expect(shown).toMatchObject({ ownedSpellItems: ["spell-fireball"] });
+		expect("spellShards" in shown).toBe(false);
 
 		const duplicate = await postJson("/api/renown/spell-shop/purchase", {
 			itemId: "spell-fireball",
 			slot: "secondary",
 		});
 		expect(duplicate.status).toBe(409);
+		expect(await duplicate.json()).toEqual({
+			error: "You already own that imprint",
+		});
+
+		// Bats costs 9 bars: 4 is not enough, and nothing is spent.
+		const poor = await postJson("/api/renown/spell-shop/purchase", {
+			itemId: "spell-bats",
+			slot: "primary",
+		});
+		expect(poor.status).toBe(409);
+		expect(await poor.json()).toEqual({ error: "Not enough Australium bars" });
+		expect(database.documents("renown_cosmetics")[0]).toMatchObject({
+			bars: 4,
+		});
 	});
 });

@@ -90,8 +90,6 @@ export const COSMETIC_ART_KINDS = [
 	"emote",
 ];
 
-export const SPELL_SHARD_IMAGE_URL = `${ITEM_ART}/spell-shard.webp`;
-
 /** The icon of a spell. No spell means the gold-on-kill finish. */
 export function spellArt(spellId: string | null): string {
 	return spellId

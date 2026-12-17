@@ -97,6 +97,19 @@ function applyServer(answer: unknown): boolean {
 	return true;
 }
 
+/**
+ * The wallet after a spend outside the Catalog (a spell, use-spell-shop.ts):
+ * the bars the API answered with, for the purse, the Store and the cart.
+ */
+export function setMyBars(bars: number): void {
+	patchMe((me) => ({ ...me, bars: Math.max(0, Math.floor(bars)) }));
+}
+
+/** Asks the API for the wallet again, after it refused a spend. */
+export function reloadMyCosmetics(): void {
+	loadMe(true);
+}
+
 function priceOf(source: CosmeticSource | undefined): number | null {
 	if (!source) {
 		return null;

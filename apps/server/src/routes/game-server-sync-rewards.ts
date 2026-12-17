@@ -91,8 +91,8 @@ export function strikeSyncRewards(context: SyncContext) {
 			);
 
 		// Levels: class XP and seconds, prestige and season stars kept per
-		// server, and the milestones they now reach; the game server pays the
-		// spell shards and announces (levels-store.ts). Only a plugin that
+		// server, and the milestones they now reach; the API pays the bars and
+		// the game server announces (levels-store.ts). Only a plugin that
 		// reports class XP: an older one keeps and pays nothing here.
 		const noLevels = (): LevelNews[] => [];
 		const classXp = sync.classXp;
