@@ -23,7 +23,6 @@ const ROOTS = [
 	"renown.sp",
 	"renown",
 	"renown_updater.sp",
-	"third_party/dropweapon",
 	"third_party/trails-chroma",
 ];
 

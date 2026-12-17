@@ -321,8 +321,8 @@ public void OnConfigsExecuted()
     // After renown_mode is applied: the playlist answer overrides it.
     RenownPlaylistConfigsExecuted();
     RenownAdvertsConfigsExecuted();
-    // After the cfg files and the playlist: spells and weapon drops
-    // for this mode (expedition_extras.inc).
+    // After the cfg files and the playlist: spells for this mode, and no
+    // dropped weapons in any (expedition_extras.inc).
     ApplyRenownExtras();
     RenownServerBrowserConfigsExecuted();
 }
@@ -481,14 +481,14 @@ public void OnEntityCreated(int entity, const char[] classname)
     OnRenownBossEntityCreated(entity, classname);
     HandleRenownInvasionEntityCreated(entity, classname);
     HandleRenownSpellPickupCreated(entity, classname);
+    HandleRenownDroppedWeaponCreated(entity, classname);
 }
 
 public void OnEntityDestroyed(int entity)
 {
-    // Every list below holds references to networked, non-player entities
-    // (drops, skeletons, revive markers). Players, the world and
-    // non-networked entities (passed as negative references) can never
-    // match, so skip the list scans for them.
+    // The lists below hold references to networked, non-player entities
+    // (drops, skeletons, revive markers). Players, the world and negative
+    // (non-networked) references never match, so skip the scans for them.
     if (entity <= MaxClients)
     {
         return;

@@ -171,8 +171,8 @@ Copy-Item (Join-Path $collisionRoot "extensions/collisionhook.ext.2.tf2.so") (Jo
 Copy-Item (Join-Path $collisionRoot "extensions/x64/collisionhook.ext.2.tf2.so") (Join-Path $extensionsRoot "x64/collisionhook.ext.2.tf2.so") -Force
 Copy-Item (Join-Path $collisionRoot "gamedata/collisionhook.txt") (Join-Path $gamedataRoot "collisionhook.txt") -Force
 
-# TF2 Utils and TF Econ Data are library plugins that Defender Bots, BWREE and
-# Drop Weapon all require.
+# TF2 Utils and TF Econ Data are library plugins that Defender Bots and BWREE
+# require.
 $pluginAssets = @(
   @{ Uri = "https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2/tf2utils.smx"; Name = "tf2utils-1.5.1.2.smx"; Sha = "5e5245674c987ba4493bf0b56b8a5cf857671c70431d6368152e8c5a0fd9c0e8"; Target = (Join-Path $pluginsRoot "tf2utils.smx") },
   @{ Uri = "https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2/tf2.utils.nosoop.txt"; Name = "tf2.utils.nosoop-1.5.1.2.txt"; Sha = "2b25355214dde7aec76d349e65daf6feb14ab165ba3855f4fa8f5b720d796ebb"; Target = (Join-Path $gamedataRoot "tf2.utils.nosoop.txt") },
@@ -185,16 +185,6 @@ foreach ($asset in $pluginAssets) {
   Assert-Sha256 $cached $asset.Sha
   Copy-Item $cached $asset.Target -Force
 }
-
-# Drop Weapon requires the "tf2playerclassdatahook" library, which
-# tf2playerclassdata.smx registers. Its gamedata (tf2pcdh.games.txt) is
-# checked in under gamedata/.
-$pcdhArchive = Join-Path $cacheRoot "TF2ClassDataHook-23w23a.zip"
-Download-Asset "https://github.com/DosMike/TF2-PlayerClassDataHook/releases/download/23w23a/TF2ClassDataHook.zip" $pcdhArchive
-Assert-Sha256 $pcdhArchive "365695e9c1a5905c8a41cf0f864f4360d0799227e7800fccf89406896a8a3d92"
-$pcdhExtract = Join-Path $cacheRoot "pcdh-23w23a"
-Extract-Asset $pcdhArchive $pcdhExtract (Join-Path $pcdhExtract "plugins/tf2playerclassdata.smx")
-Copy-Item (Join-Path $pcdhExtract "plugins/tf2playerclassdata.smx") (Join-Path $pluginsRoot "tf2playerclassdata.smx") -Force
 
 # Be With Robots: Expanded & Enhanced. Its gamedata, phrases and configs are
 # vendored under scripting/third_party/bwree, which SourceMod never reads, so
@@ -252,7 +242,6 @@ $required = @(
   "plugins/tf2attributes.smx",
   "plugins/tf2utils.smx",
   "plugins/tf_econ_data.smx",
-  "plugins/tf2playerclassdata.smx",
   "plugins/tf2_defenderbots.smx",
   "plugins/tf2_bwree.smx",
   "plugins/stac.smx",
@@ -271,8 +260,6 @@ $required = @(
   "gamedata/tf2.attributes.txt",
   "gamedata/tf2.utils.nosoop.txt",
   "gamedata/tf2.econ_data.txt",
-  "gamedata/tf2pcdh.games.txt",
-  "gamedata/tfdropweapon.games.txt",
   "gamedata/tf2.defenderbots.txt",
   "gamedata/tf2.bwree.txt",
   "gamedata/stac.txt",

@@ -90,8 +90,8 @@ From the repository root, run:
 bun run compile:tf2
 ```
 
-The script compiles `aot.smx` (the pinned AOT), `renown.smx`, NavMesh, Trails Chroma, and the DropWeapon library plus
-its config module against SourceMod 1.12. Generated `.smx` files go to
+The script compiles `aot.smx` (the pinned AOT), `renown.smx`, NavMesh and Trails Chroma
+against SourceMod 1.12. Generated `.smx` files go to
 `addons/sourcemod/plugins/` and are ignored by Git because CI regenerates them.
 
 ## Configure

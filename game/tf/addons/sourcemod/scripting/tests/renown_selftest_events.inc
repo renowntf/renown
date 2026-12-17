@@ -29,6 +29,7 @@ void WaveBegan(int waveIndex, int maxWaves, bool announced)
     SetState(State_Wave);
     ResetSeasonWave();
     OnGauntletWaveBegan();
+    DropWaveBegan();
     char readyCheck[48];
     FormatEx(readyCheck, sizeof(readyCheck), "%s ready-up", g_WaveCheck);
     if (!announced)
@@ -110,6 +111,7 @@ public void Event_WaveComplete(Event event, const char[] name, bool dontBroadcas
         g_Spawned, g_WaveNames.Size, g_Giants, g_Tanks, g_Busters, g_Killed, g_Currency, g_Moved, checked, g_BombPickups, seconds, problems);
     ArrivalResult();
     SeasonResult();
+    DropWaveResult(g_WaveCheck);
     QueueModesWaveCheck(g_WaveCheck, g_Killed, g_Currency);
     // The next break's queue, set before it can ready anyone.
     OnQueueWaveComplete(g_WaveIndex);
@@ -133,6 +135,7 @@ public void Event_WaveFailed(Event event, const char[] name, bool dontBroadcast)
     Result("FAIL", g_WaveCheck, "wave failed after %.0f s (robots won): %d spawned, %d killed, intel pickups %d, captures %d", StateSeconds(), g_Spawned, g_Killed, g_FlagPickups, g_FlagCaptures);
     ArrivalResult();
     SeasonResult();
+    DropWaveResult(g_WaveCheck);
     NextWave();
 }
 
@@ -294,6 +297,7 @@ public void OnEntityCreated(int entity, const char[] classname)
     {
         return;
     }
+    NoteDroppedWeapon(classname);
     if (strncmp(classname, "item_currencypack", 17) == 0)
     {
         g_Currency++;

@@ -17,7 +17,6 @@ $stockInclude = Join-Path $SourceModRoot "addons/sourcemod/scripting/include"
 $sourceRoot = "game/tf/addons/sourcemod/scripting"
 $includeRoot = Join-Path $sourceRoot "include"
 $trailsInclude = Join-Path $sourceRoot "third_party/trails-chroma/include"
-$dropWeaponRoot = Join-Path $sourceRoot "third_party/dropweapon"
 $pluginRoot = "game/tf/addons/sourcemod/plugins"
 $navMeshCacheRoot = Join-Path $repoRoot ".vendor-cache/sourcepawn-navmesh"
 $navMeshSourceRoot = Join-Path $navMeshCacheRoot "addons/sourcemod/scripting"
@@ -67,7 +66,7 @@ if ($LASTEXITCODE -ne 0 -or -not $stampRoot) {
   throw "The plugin build stamp could not be written (bun tools/plugin-build-stamp.ts)"
 }
 
-$includeArgs = @("-i", $stampRoot, "-i", $stockInclude, "-i", $includeRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $sourceRoot, "-i", $trailsInclude, "-i", $dropWeaponRoot, "-i", $navMeshIncludeRoot)
+$includeArgs = @("-i", $stampRoot, "-i", $stockInclude, "-i", $includeRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $sourceRoot, "-i", $trailsInclude, "-i", $navMeshIncludeRoot)
 
 # spcomp needs the quotes of AOT_BUILD_COMMIT="..." in its argument;
 # PowerShell before 7.3 drops them unless they are escaped.
@@ -92,8 +91,6 @@ Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp") $aotDefines
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
 Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
-Compile-Plugin "tf2dropweapon.smx" (Join-Path $dropWeaponRoot "tf2dropweapon.sp")
-Compile-Plugin "tf2dropweapon_config.smx" (Join-Path $dropWeaponRoot "tf2dropweapon_config.sp")
 Compile-Plugin "staff_sync.smx" (Join-Path $sourceRoot "staff_sync.sp")
 Compile-Plugin "renown_updater.smx" (Join-Path $sourceRoot "renown_updater.sp")
 

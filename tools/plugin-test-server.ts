@@ -113,8 +113,6 @@ export async function compileTestBuild(
 			"-i",
 			"third_party/trails-chroma/include",
 			"-i",
-			"third_party/dropweapon",
-			"-i",
 			"tests",
 			...extraIncludes.flatMap((folder) => ["-i", folder]),
 			"-o",

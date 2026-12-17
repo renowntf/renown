@@ -119,9 +119,9 @@ void DrawRenownHelpModes(Panel panel)
 {
     panel.DrawText("Missions: MvM waves on the clock. Faster");
     panel.DrawText("clears earn more stars, and stars are XP.");
-    panel.DrawText("Expeditions: one endless wave. Spells and");
-    panel.DrawText("weapon drops work here only. Bank your XP");
-    panel.DrawText("at the Extraction Teleporter.");
+    panel.DrawText("Expeditions: one endless wave. Spells");
+    panel.DrawText("work here only. Bank your XP at the");
+    panel.DrawText("Extraction Teleporter.");
     panel.DrawText("Gauntlet: a perk after each wave (!perk)");
     panel.DrawText("until the squad's Spare Parts run out.");
     panel.DrawText("Invasion: you play the robots on BLU.");
