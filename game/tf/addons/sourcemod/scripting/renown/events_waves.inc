@@ -153,6 +153,14 @@ void BeginRenownWave(int eventWaveIndex)
 
 void EventMvmWaveComplete()
 {
+    // An endless Expedition's wave can end before Renown saw it roll in: a
+    // wave of only Tanks ends the moment they are removed (exp_tanks.inc).
+    // It starts now, so the clear has its start: no clear of a wave nobody
+    // saw begin (found by the self-test, "no wave start and 2 clears").
+    if (g_RollingWaveClearedAt > 0.0 && g_Mode == Mode_Expedition && g_RunActive && IsRenownMvmRuntime())
+    {
+        BeginRenownWave(-1);
+    }
     // Hardcore: everyone who went down this wave comes back now.
     ReleaseRenownHardcoreLock(true);
     RefreshRenownMvmContext();

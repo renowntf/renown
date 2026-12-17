@@ -50,6 +50,10 @@ export const AOT_MAP_STATUS_REASONS: Readonly<
  * Apple Barricade on the few maps that passed only with it. */
 export type AotPoolMission = "adv_machine_massacre" | "int_big_apple_barricade";
 
+/** The mission of a pool map that names none. The servers set it as AOT's
+ * aot_default_mission (tools/aot-files.ts). */
+export const AOT_DEFAULT_POOL_MISSION: AotPoolMission = "adv_machine_massacre";
+
 /** Every normal map on the servers, by file name, with its status, and the
  * mission it passed with when that is not Machine Massacre. */
 const MAP_STATUS: readonly (readonly [
@@ -123,7 +127,7 @@ const MAP_STATUS: readonly (readonly [
 	["cp_snowplow", "pass"],
 	["cp_spookeyridge", "no-nav"],
 	["cp_standin_final", "pass"],
-	["cp_steel", "pass"],
+	["cp_steel", "robots-stuck"],
 	["cp_sulfur", "pass"],
 	["cp_sunshine", "pass"],
 	["cp_sunshine_event", "pass"],
@@ -320,7 +324,7 @@ export const AOT_MAP_POOL: readonly AotPoolMap[] = MAP_STATUS.map(
 	([mapId, status, mission]) => ({
 		label: LABELS.get(mapId) ?? mapId,
 		mapId,
-		mission: mission ?? "adv_machine_massacre",
+		mission: mission ?? AOT_DEFAULT_POOL_MISSION,
 		reason: status === "pass" ? null : AOT_MAP_STATUS_REASONS[status],
 		status,
 	})
