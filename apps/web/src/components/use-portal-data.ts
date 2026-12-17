@@ -69,7 +69,6 @@ export function usePortalData({
 	);
 	const [activityStatus, setActivityStatus] =
 		useState<ActivityStatus>("loading");
-	const [spellShards, setSpellShards] = useState(snapshot.profile.spellShards);
 	const [ownedSpellItems, setOwnedSpellItems] = useState<Set<string>>(
 		() => new Set(snapshot.profile.ownedSpellItems)
 	);
@@ -95,7 +94,7 @@ export function usePortalData({
 		setSaved(found);
 		if (found && !fresh.current) {
 			setSnapshot({ ...found.snapshot, activity: [] });
-			setSpellShards(found.snapshot.profile.spellShards);
+
 			setOwnedSpellItems(new Set(found.snapshot.profile.ownedSpellItems));
 			setDataAt(found.savedAt);
 			setRecordFor(found.player?.id ?? null);
@@ -171,7 +170,7 @@ export function usePortalData({
 							? { ...next, activity: current.activity }
 							: next
 					);
-					setSpellShards(next.progression.spellShards);
+
 					if (Array.isArray(next.activity)) {
 						setActivityStatus("ready");
 					}
@@ -197,7 +196,7 @@ export function usePortalData({
 						const profile =
 							(await profileResponse.json()) as PortalSnapshot["profile"];
 						setSnapshot((current) => ({ ...current, profile }));
-						setSpellShards(profile.spellShards);
+
 						setOwnedSpellItems(new Set(profile.ownedSpellItems));
 					}
 				}
@@ -241,8 +240,6 @@ export function usePortalData({
 		saved,
 		setOwnedSpellItems,
 		setSnapshot,
-		setSpellShards,
 		snapshot,
-		spellShards,
 	};
 }

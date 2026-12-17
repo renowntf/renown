@@ -25,7 +25,6 @@ export interface ProfileSnapshot {
 	equippedSpell: SpellId | null;
 	online: boolean;
 	ownedSpellItems: readonly string[];
-	spellShards: number;
 	spellTokens: readonly SpellId[];
 	/** The merc's first day with Renown, ISO, for the Years of service badge
 	 *  (service-badges.ts). Absent until the API sends it. */
@@ -47,7 +46,6 @@ export const DEFAULT_PROFILE: ProfileSnapshot = {
 	equippedSpell: null,
 	online: false,
 	ownedSpellItems: [],
-	spellShards: 0,
 	spellTokens: [],
 	statDisplays: [
 		{

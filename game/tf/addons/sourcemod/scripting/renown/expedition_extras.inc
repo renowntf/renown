@@ -4,7 +4,7 @@
 #define _RENOWN_EXPEDITION_EXTRAS_INCLUDED
 
 // Extras on top of TF2's own MvM work in Expeditions only (Raid and Escort
-// are Expeditions too): Halloween spells bought with Spell Shards and
+// are Expeditions too): Halloween spells bought with Australium bars and
 // dropping or picking up any weapon (tf2dropweapon.smx). Missions, Blitz and
 // Elite Ops keep timed records, so a clear there must never depend on a
 // fireball or a borrowed weapon, and Attack on Teufort plays stock as well.

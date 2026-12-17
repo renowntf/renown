@@ -15,7 +15,7 @@
 //   !renown          commands and links, in TF2's BLU chat blue (#99CCFF;
 //                    on the site BLU is links too)
 //   250 XP           a reward, in its TF2 quality: XP in Unique gold,
-//                    Spell Shards in Genuine, titles in Strange, a token
+//                    Australium bars in Unique gold, titles in Strange, a token
 //                    in its grade (Freelance blue...). One map for game and
 //                    site: game-data tf2-colours.ts, written to
 //                    renown_colours.inc
@@ -37,7 +37,7 @@
 // formatted, so a player or contract name can never inject a colour:
 //   {cmd}    a command or a link
 //   {value}  a highlight that is not a reward: numbers, names of things
-//   {xp} {shards} {spell} {item} {title} {collectors} {community}
+//   {xp} {spell} {item} {title} {collectors} {community}
 //            a reward, in the TF2 quality that kind of reward wears
 //   {freelance} ... {elite}, {unique} ... {valve}, {titan}
 //            one TF2 grade or quality by name, or Titan blue

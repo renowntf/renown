@@ -84,8 +84,6 @@ export interface LevelReward {
 	itemId: string | null;
 	itemKind: "banner" | "title" | null;
 	itemName: string;
-	/** Paid by the game server. */
-	shards: number;
 	/** Australium bars, paid by the API into the wallet. */
 	bars: number;
 }
@@ -104,7 +102,6 @@ function reward(
 		key,
 		kind,
 		name,
-		shards: 0,
 		title: "",
 		...extra,
 	};
@@ -125,10 +122,10 @@ export function levelReward(
 		}
 		const title = prestigeTitle(prestige);
 		return reward(key, "prestige", title, {
+			bars: tuning.prestigeBars,
 			itemId: prestigeItemId(prestige),
 			itemKind: "title",
 			itemName: title,
-			shards: tuning.prestigeShards,
 			title,
 		});
 	}
@@ -151,7 +148,6 @@ export function levelReward(
 					}
 				: {}),
 			bars: tuning.starBars,
-			shards: tuning.starShards,
 		});
 	}
 	if (parts[0] === "class" && parts.length === 3 && isLevelClass(parts[1])) {
@@ -165,7 +161,7 @@ export function levelReward(
 			...(item
 				? { itemId: item.id, itemKind: item.kind, itemName: item.name }
 				: {}),
-			shards: tuning.classMilestoneShards[index] ?? 0,
+			bars: tuning.classMilestoneBars[index] ?? 0,
 			title: item?.kind === "title" ? item.name : "",
 		});
 	}

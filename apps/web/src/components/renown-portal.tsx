@@ -238,8 +238,7 @@ export default function RenownPortal({
 		ownedSpellItems: data.ownedSpellItems,
 		setOwnedSpellItems: data.setOwnedSpellItems,
 		setSnapshot: data.setSnapshot,
-		setSpellShards: data.setSpellShards,
-		spellShards: data.spellShards,
+		walletOpen: isAuthenticated && online,
 	});
 	const { connecting, join } = useServerJoin({
 		gateOpen: gate.open,
@@ -342,7 +341,6 @@ export default function RenownPortal({
 				onOpenTab={openTab}
 				player={signedInPlayer}
 				snapshot={snapshot}
-				spellShards={data.spellShards}
 				tab={tab}
 				tabCounts={tabCounts}
 			/>
@@ -436,7 +434,6 @@ export default function RenownPortal({
 								onBuySpell: spellShop.buySpell,
 								ownedSpellItems: data.ownedSpellItems,
 								snapshot,
-								spellShards: data.spellShards,
 							}}
 							tab={tab}
 							trades={trades}

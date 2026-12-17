@@ -33,7 +33,7 @@ When a run ends, the game opens the run report in the in-game browser (`/match?r
       "xp": { "credits": 3150, "stars": 800, "completion": 1200, "contracts": 600, "haul": 0 },
       "drops": [
         { "kind": "token", "itemId": "token:class:freelance:soldier", "count": 3, "source": "run" },
-        { "kind": "shards", "count": 30, "source": "completion" },
+        { "kind": "bars", "count": 6, "source": "completion" },
         { "kind": "spell", "itemId": "meteor_shower", "count": 1, "source": "goal", "goalId": "hold" }
       ]
     }
@@ -41,7 +41,7 @@ When a run ends, the game opens the run report in the in-game browser (`/match?r
 }
 ```
 
-- `drops` open group by group (`run`, then `goal`, then `completion`), and in their order within a group. `kind` is `token` (a trade item id), `spell` (a spell id), `shards` or `ducks`. `source` is `run`, `completion` or `goal`; a `goal` drop names its `goalId`.
+- `drops` open group by group (`run`, then `goal`, then `completion`), and in their order within a group. `kind` is `token` (a trade item id), `spell` (a spell id), `bars` (Australium bars) or `ducks`. A run saved before Renown had one currency may hold the old kind `shards`; `parseRunDebrief` reads it as `bars`, a fifth of the count rounded up (`shardsToBars`). `source` is `run`, `completion` or `goal`; a `goal` drop names its `goalId`.
 - `xp.completion` is already multiplied. `completion` is null on a loss.
 - `heads` (optional) lists the robot heads a merc picked up, as in [Robot heads](/docs/robot-heads).
 - `you` marks the merc reading the report. The parser keeps only the first one marked.

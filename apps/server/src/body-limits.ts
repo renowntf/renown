@@ -66,6 +66,16 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/server-loadout",
 	},
 	{
+		error: "Bar grant is too large",
+		maxSize: 4096,
+		path: "/api/renown/bars/server-grant",
+	},
+	{
+		error: "Spell purchase is too large",
+		maxSize: 1024,
+		path: "/api/renown/spell-shop/server-purchase",
+	},
+	{
 		error: "Leaver report is too large",
 		maxSize: 1024,
 		path: "/api/renown/server-leaver",

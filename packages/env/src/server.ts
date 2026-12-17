@@ -110,10 +110,9 @@ export const env = createEnv({
 		// Steam bot and the Discord presence container pull the staff answers
 		// to send (routes/tickets-bot.ts). Without it those routes answer 503.
 		RENOWN_BOT_API_TOKEN: z.string().min(32).optional(),
-		// Buying spell imprints on the website. Keep it off until game servers
-		// add the Spell Shards a player earns to the web balance: today the
-		// plugin replaces a player's in-game shards and imprints with the web
-		// record, so a purchase would freeze their balance.
+		// Buying spell imprints on the website with Australium bars. Off, the
+		// Store lists them and they are bought in the game. On, the wallet
+		// pays and the game server picks the imprint up on its next sync.
 		RENOWN_WEB_SPELL_PURCHASES: z.enum(["on", "off"]).default("off"),
 		RENOWN_WEB_URL: z.url(),
 		// Steam OpenID verifies its callback without this key. When configured,

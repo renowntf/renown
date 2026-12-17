@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	BAR_EARNINGS,
 	BOT_TIERS,
 	MODIFIERS,
 	ROBOT_CHAOS_TRAITS,
@@ -28,7 +29,9 @@ describe("charged robots", () => {
 		expect([over.tokenChance, mega.tokenChance, chaos.tokenChance]).toEqual([
 			40, 100, 100,
 		]);
-		expect(chaos.shards).toBe(10);
+		expect(chaos.bars).toBe(2);
+		expect(chaos.bars).toBe(BAR_EARNINGS.chaosCrystal);
+		expect(over.bars + mega.bars).toBe(0);
 	});
 
 	test("Chaos has Megacharged stats", () => {

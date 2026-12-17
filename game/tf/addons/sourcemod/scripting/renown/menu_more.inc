@@ -171,7 +171,7 @@ void ShowRenownSettingsMenu(int client)
     {
         menu.AddItem("trails", "Trail  !trails");
     }
-    AddRenownGroupItem(menu, RenownScreen_Guide, "How it works", "Modes, commands, shards, tokens");
+    AddRenownGroupItem(menu, RenownScreen_Guide, "How it works", "Modes, commands, bars, tokens");
     AddRenownScreenItem(menu, RenownScreen_Site, "Open renown.tf");
     menu.ExitBackButton = true;
     menu.Display(client, MENU_TIME_FOREVER);
@@ -253,9 +253,9 @@ public void RenownTest_MenuScreensMore()
     AssertEq("record opens This mission", view_as<int>(FindRenownScreen("record")), view_as<int>(RenownScreen_Records));
     // Every word a chat command is registered for leads to a screen.
     char commands[][] = { "sm_menu", "sm_live", "sm_match", "sm_playlist", "sm_stats", "sm_contracts", "sm_contract", "sm_mastery", "sm_records", "sm_tokens", "sm_spells", "sm_armory", "sm_shop", "sm_store", "sm_settings", "sm_setting", "sm_guide", "sm_site", "sm_heads", "sm_robots", "sm_robot", "sm_perks", "sm_achievements",
-        "sm_armoury", "sm_imprints", "sm_shards", "sm_ranks", "sm_boards", "sm_lb", "sm_leaderboard", "sm_leaderboards",
+        "sm_armoury", "sm_imprints", "sm_ranks", "sm_boards", "sm_lb", "sm_leaderboard", "sm_leaderboards",
         "sm_myrank", "sm_rank", "sm_level", "sm_xp", "sm_place", "sm_seasonboard", "sm_seasontop", "sm_careerboard",
-        "sm_careertop", "sm_nations", "sm_countries", "sm_country", "sm_mannco", "sm_catalog", "sm_bars", "sm_wallet",
+        "sm_careertop", "sm_nations", "sm_countries", "sm_country", "sm_mannco", "sm_catalog", "sm_wallet",
         "sm_pass", "sm_seasonpass", "sm_battlepass", "sm_bp", "sm_merc", "sm_profile", "sm_me" };
     for (int index = 0; index < sizeof(commands); index++)
     {
@@ -263,6 +263,11 @@ public void RenownTest_MenuScreensMore()
         AssertTrue(commands[index], CommandExists(commands[index]));
     }
     AssertTrue("!pr is registered", CommandExists("sm_pr"));
+    // !bars is the Australium bars guide, not a screen; the old currency
+    // has no command any more.
+    AssertTrue("!bars is registered", CommandExists("sm_bars"));
+    AssertEq("!bars is no screen", view_as<int>(FindRenownScreen("sm_bars")), view_as<int>(RenownScreen_None));
+    AssertEq("no command for the old currency", view_as<int>(FindRenownScreen("sm_shards")), view_as<int>(RenownScreen_None));
     // The records menu runs a known command for every item.
     AssertEq("records items", sizeof(g_RenownRecordsItemIds), sizeof(g_RenownRecordsItemLabels));
 }

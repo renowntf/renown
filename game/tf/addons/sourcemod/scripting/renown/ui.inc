@@ -11,7 +11,8 @@
 void RegisterRenownCommands()
 {
     RegConsoleCmd("sm_renown", CommandRenownMenu, "Open the Renown menu, or one screen of it: !renown contracts");
-    RegConsoleCmd("sm_guide", CommandRenownGuide, "Open the Renown guide: commands, Spell Shards, tokens and spells");
+    RegConsoleCmd("sm_guide", CommandRenownGuide, "Open the Renown guide: commands, Australium bars, tokens and spells");
+    RegConsoleCmd("sm_bars", CommandRenownBars, "Renown: your Australium bars and how to earn them");
     // One chat command per menu screen, named as the screen (menu.inc), and
     // the words players try first (menu_more.inc). Each opens a screen.
     // sm_help is SourceMod's adminhelp: a listener opens the guide in game.
@@ -29,10 +30,10 @@ void RegisterRenownCommands()
     RegConsoleCmd("sm_pr", CommandRenownTimerPersonalBest, "Show your personal best on this mission, like !pb");
     RegConsoleCmd("sm_tokens", CommandRenownScreen, "Renown: class and weapon tokens, crafting");
     RegConsoleCmd("sm_spells", CommandRenownScreen, "Renown: equip a spell");
-    RegConsoleCmd("sm_armory", CommandRenownScreen, "Renown: the Free armory, spend Spell Shards");
+    RegConsoleCmd("sm_armory", CommandRenownScreen, "Renown: the Free armory, spend Australium bars");
     // The boards, the Shop, the season pass and My merc answer to every word
     // the menu knows them by (menu.inc): !rank, !lb, !shop, !pass, !merc.
-    RegisterRenownScreenWords(RenownScreen_Armory, 1, "Renown: the Free armory, spend Spell Shards");
+    RegisterRenownScreenWords(RenownScreen_Armory, 1, "Renown: the Free armory, spend Australium bars");
     RegisterRenownScreenWords(RenownScreen_Ranks, 0, "Renown: ranks and boards");
     RegisterRenownScreenWords(RenownScreen_MyRank, 0, "Renown: your levels and your places on the boards");
     RegisterRenownScreenWords(RenownScreen_SeasonBoard, 0, "Renown: the top mercs this season");
@@ -52,8 +53,8 @@ void RegisterRenownCommands()
     RegConsoleCmd("sm_renown_craft", CommandCraftToken, "Craft a tiered class or weapon token");
     RegConsoleCmd("sm_renown_upgrade", CommandUpgradeWeapon, "Slot a permanent class or weapon token");
     RegConsoleCmd("sm_renown_spell", CommandEquipSpell, "Equip exactly one owned Halloween spell type");
-    RegConsoleCmd("sm_renown_spellshop", CommandSpellShop, "Show earned Spell Shards and free weapon imprints");
-    RegConsoleCmd("sm_renown_buy_spell", CommandBuySpell, "Buy a free spell imprint with Spell Shards");
+    RegConsoleCmd("sm_renown_spellshop", CommandSpellShop, "Show the weapon imprints for Australium bars");
+    RegConsoleCmd("sm_renown_buy_spell", CommandBuySpell, "Buy a spell or a weapon imprint with Australium bars");
     // One admin command for the mode (playlist_notices.inc); sm_renown_playlist
     // is the same command under its old name.
     RegAdminCmd("sm_renown_mode", CommandRenownPlaylistSwitch, ADMFLAG_CHANGEMAP, "Switch the server's mode and reload: sm_renown_mode <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot|default|off>");
@@ -84,10 +85,33 @@ public Action CommandRenownMenu(int client, int args)
     {
         char word[32];
         GetCmdArg(1, word, sizeof(word));
+        // !renown bars, like !bars.
+        if (StrEqual(word, "bars", false))
+        {
+            ShowRenownHelpTopic(client, FindRenownHelpTopic("bars"));
+            return Plugin_Handled;
+        }
         ShowRenownScreen(client, FindRenownScreen(word));
         return Plugin_Handled;
     }
     ShowRenownMainMenu(client);
+    return Plugin_Handled;
+}
+
+// !bars: the balance and how bars are earned, the guide's bars page.
+public Action CommandRenownBars(int client, int args)
+{
+    if (client == 0)
+    {
+        RenownReply(client, "Australium bars show in game only");
+        return Plugin_Handled;
+    }
+    if (!IsRenownPlayer(client))
+    {
+        RenownReply(client, "Pick a team first, then type {cmd}!bars{reset}");
+        return Plugin_Handled;
+    }
+    ShowRenownHelpTopic(client, FindRenownHelpTopic("bars"));
     return Plugin_Handled;
 }
 
@@ -117,7 +141,15 @@ public Action CommandRenownStats(int client, int args)
     RenownConsole(client, "Kills %d, deaths %d, damage %d, healing %d, credits %d, waves %d", g_Stats[client][Stat_Kills], g_Stats[client][Stat_Deaths], g_Stats[client][Stat_Damage], g_Stats[client][Stat_Healing], g_Stats[client][Stat_CreditsCollected], g_Stats[client][Stat_WavesCleared]);
     RenownConsole(client, "Played %s. Best wave %d. Missions %d. Stars %d. 2x bank %d of %d used", played, g_Stats[client][Stat_BestWave], g_Stats[client][Stat_MissionsCompleted], g_Stats[client][Stat_DucksEarned], g_WeeklyBoostConsumed[client], RENOWN_WEEKLY_BOOST_CAP);
     RenownConsole(client, "Extractions %d. Banked %d XP, best haul %d XP", g_Stats[client][Stat_Extractions], g_Stats[client][Stat_HaulBanked], g_Stats[client][Stat_BestHaul]);
-    RenownConsole(client, "Tokens %d. Spell Shards %d", CountPlayerTokens(client), GetRenownSpellShards(client));
+    int bars = GetRenownBars(client);
+    if (bars >= 0)
+    {
+        RenownConsole(client, "Tokens %d. Australium bars %d", CountPlayerTokens(client), bars);
+    }
+    else
+    {
+        RenownConsole(client, "Tokens %d. Australium bars not loaded yet", CountPlayerTokens(client));
+    }
     return Plugin_Handled;
 }
 

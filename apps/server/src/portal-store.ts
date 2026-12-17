@@ -14,9 +14,9 @@ import {
 import { Clock, Effect } from "effect";
 
 import { readActivityServers } from "./activity-store";
+import { readWallet } from "./bar-store";
 import { readRenownConfig } from "./config-store";
 import {
-	nonNegativeNumber,
 	playerProgressionFromProgress,
 	playerStatsFromProgress,
 	profileFromProgress,
@@ -27,6 +27,8 @@ import { readOwnProgress, xpSeason } from "./own-progress";
 import { playIsOpen, withoutConnectAddress } from "./play-gate";
 import { readRecentRuns } from "./progress-reads";
 import { Database } from "./services/database";
+import type { ConvertedWallet } from "./shard-conversion";
+import { walletSpellItems } from "./spell-bars";
 import { withSeasonHolidayContracts } from "./smissmas-store";
 import { findSteamIdForUser } from "./steam-account";
 import { seasonInForce } from "./tunables-store";
@@ -38,7 +40,6 @@ export interface StoredProfile {
 	_id: string;
 	badges?: string[];
 	ownedSpellItems?: string[];
-	spellShards?: number;
 	statDisplays?: ProfileSnapshot["statDisplays"];
 }
 
@@ -94,7 +95,7 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 	const steamId = yield* findSteamIdForUser(userId);
 	const nowMs = yield* Clock.currentTimeMillis;
 	const config = yield* readRenownConfig;
-	const [latest, stored, loadout] = yield* Effect.all(
+	const [latest, stored, loadout, wallet] = yield* Effect.all(
 		[
 			steamId
 				? readOwnProgress(steamId, config, nowMs).pipe(
@@ -117,6 +118,14 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 						)
 						.pipe(Effect.orElseSucceed(() => null))
 				: Effect.succeed(null),
+			steamId
+				? database
+						.run(
+							async (db) =>
+								(await readWallet(db, steamId)) as ConvertedWallet | null
+						)
+						.pipe(Effect.orElseSucceed(() => null))
+				: Effect.succeed(null),
 		],
 		{ concurrency: "unbounded" }
 	);
@@ -130,16 +139,16 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 		profile: {
 			...profile,
 			badges: stored?.badges ?? profile.badges,
-			ownedSpellItems:
-				loadout?.ownedSpellItems ??
-				stored?.ownedSpellItems ??
-				profile.ownedSpellItems,
-			spellShards:
-				loadout?.spellShards ??
-				stored?.spellShards ??
-				(typeof latest?.xp?.spellShards === "number"
-					? Math.trunc(nonNegativeNumber(latest.xp.spellShards))
-					: profile.spellShards),
+			// Imprints bought with Australium bars (spell-bars.ts), and those
+			// an older site record lists.
+			ownedSpellItems: [
+				...new Set([
+					...walletSpellItems(wallet, "imprint"),
+					...(loadout?.ownedSpellItems ??
+						stored?.ownedSpellItems ??
+						profile.ownedSpellItems),
+				]),
+			],
 			statDisplays: stored?.statDisplays ?? profile.statDisplays,
 		},
 		progression: latest

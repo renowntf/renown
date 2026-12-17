@@ -110,9 +110,9 @@ export interface PortalSnapshot {
 	tokenRecipes: readonly TokenRecipe[];
 	tokenTiers: readonly TokenTierDefinition[];
 	/**
-	 * Whether the website can sell spell imprints. False where the game
-	 * server is the only place that keeps the Spell Shard balance: there the
-	 * Store lists the spells and their cost, and they are bought in the game.
+	 * Whether the website takes Australium bars for spell imprints. When
+	 * false the Store lists the spells and their price in bars, and they are
+	 * bought in the game (!armory, !spells).
 	 */
 	webSpellPurchases: boolean;
 	week: WeeklyRotation;

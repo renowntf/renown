@@ -43,7 +43,7 @@ heartbeats stay short-lived; run records stay durable.
 
 `mvm_pickup_currency` is handled exactly once. The event's picker receives 100% of that credit amount as career/season XP and `creditsCollected`. Each other living teammate on the defending team receives 10% of it as XP (career, season and pass), also kept as the `teamSupport` record; they do not receive the picker's credit stat or bonus drop.
 
-Token and Spell Shard drops (`tf_halloween_pickup`, or `item_bonuspack` as the fallback) have their own entity-reference ledger. Only the player whose touch/pickup resolves that record is paid.
+Token drops and Chaos bar crystals (`tf_halloween_pickup`, or `item_bonuspack` as the fallback) have their own entity-reference ledger. Only the player whose touch/pickup resolves that record is paid.
 
 ## SQLite tables
 
@@ -62,12 +62,12 @@ SQLite uses WAL, normal synchronous mode, and a busy timeout. A failed network r
 Every two minutes the plugin sends a strict JSON snapshot to `POST /api/renown/server-sync` when REST in Pawn and a long server token are configured. The snapshot contains:
 
 - server ID, Steam ID, map, internal mode ID, UTC timestamp, and monotonic sequence;
-- career/season/support XP, Spell Shards, the exact Casual-curve levels, and career/season tiers;
+- career/season/support XP, the exact Casual-curve levels, and career/season tiers;
 - all normalized stats and active contract progress;
 - the current run's Mission ID, wave, duration, completion state, event ID, player count, and server status;
 - completed wave and Mission records used by the public leaderboards.
 
-The XP, ranks and levels in the snapshot are this server's own count only. The answer's `xpShare` is what the merc has on the other game servers (`careerXp`, and `seasonXp` for `seasonNumber`). The plugin (`renown/xp_share.inc`) keeps it in its own cookies and adds it to every XP number and level the merc sees, and to the level-up check. It never goes back to the API, which adds up the servers itself. A share that arrives or grows raises the level without a chat line or Spell Shards, because the other server already paid them.
+The XP, ranks and levels in the snapshot are this server's own count only. The answer's `xpShare` is what the merc has on the other game servers (`careerXp`, and `seasonXp` for `seasonNumber`). The plugin (`renown/xp_share.inc`) keeps it in its own cookies and adds it to every XP number and level the merc sees, and to the level-up check. It never goes back to the API, which adds up the servers itself. A share that arrives or grows raises the level without a chat line or level bars, because the other server already paid them.
 
 The separate server heartbeat runs every 30 seconds and advertises each configured `renown_server_id` to the public activity list. Its `syncedAt` value is UTC so the API can apply the short freshness window consistently across server timezones. The API accepts a reset sequence after the previous heartbeat expires, so a plugin reload or server restart can recover without manual database cleanup. The comma-separated IDs in `RENOWN_SYNC_SERVER_IDS` are required when more than one game server reports to the same backend.
 
@@ -79,7 +79,7 @@ Each contract in a snapshot carries `period`, the plugin's own number of the per
 
 The plugin also requests `/api/renown/server-config` and replaces its local contract definitions only when the admin-configured array is valid. This is why `renown_contracts.seed.cfg` is only a first-boot fallback.
 
-The authenticated free armory uses `POST /api/renown/spell-shop/purchase`. The backend resolves the Steam account from Better Auth, seeds only from a server-synced Spell Shard balance, performs an atomic duplicate/balance check, and records the selected primary, secondary, or melee attribute. SourceMod polls `/api/renown/player-config` with the server bearer token and applies the saved imprint with TF2Attributes after inventory refresh.
+The authenticated free armory uses `POST /api/renown/spell-shop/purchase`. The backend resolves the Steam account from Better Auth, spends Australium bars from the wallet (`renown_cosmetics`, with a bar ledger row) after an atomic duplicate/balance check, and records the selected primary, secondary, or melee attribute. It answers 202 with the new `bars`, 409 when the bars are short or the imprint is owned, and 503 while web purchases are off. In game, `!spells` and `!armory` spend the same wallet through the API (`apps/server/src/routes/game-server-bars.ts`), and `!bars` shows the balance. The old shard balance is converted once to bars on the merc's next join (see the cosmetics notes, "One currency (#178)"). SourceMod polls `/api/renown/player-config` with the server bearer token and applies the saved imprint with TF2Attributes after inventory refresh.
 
 ## Robot log
 

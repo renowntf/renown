@@ -1,7 +1,8 @@
 "use client";
 
-// The Store's Spells shelf: each spell imprint with its price in Spell
-// Shards. How it sells comes from spellShelf (store-shelves.ts):
+// The Store's Spells shelf: each spell imprint with its price in Australium
+// bars, drawn as every other price in the store (StorePrice). How it sells
+// comes from spellShelf (store-shelves.ts):
 //   "buy"      Buy asks which weapon (a melee-only spell goes on the melee
 //              weapon), and a spell the web ledger holds says Owned
 //   "in-game"  the prices and one line naming the game's menu, no button;
@@ -17,29 +18,31 @@ import {
 import Image from "next/image";
 import { useState } from "react";
 
-import { formatNumber, spellArt } from "./shared";
+import { spellArt } from "./shared";
+import { priceWords, StorePrice } from "./store-price";
 import type { SpellShelfMode } from "./store-shelves";
 
 const WEAPON_SLOTS: readonly WeaponSlot[] = ["primary", "secondary", "melee"];
 
 export function SpellShelf({
+	bars,
 	mode,
 	onBuySpell,
 	ownedSpellItems,
 	snapshot,
-	spellShards,
 }: {
+	/** The wallet's Australium bars. */
+	bars: number;
 	mode: SpellShelfMode;
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
 	ownedSpellItems: ReadonlySet<string>;
 	snapshot: PortalSnapshot;
-	spellShards: number;
 }) {
 	const [choosing, setChoosing] = useState<string | null>(null);
 	return (
 		<>
 			<p className="st-blurb">
-				Halloween spells for your weapons, paid with Spell Shards that drop in
+				Halloween spells for your weapons, paid with Australium bars you earn in
 				play. A spell stays on the weapon you buy it for.
 			</p>
 			{mode === "in-game" ? (
@@ -71,17 +74,15 @@ export function SpellShelf({
 						</span>
 
 						<span className="rn-offer__stub">
-							<span>
-								<b>{formatNumber(item.costSpellShards)}</b> shards
-							</span>
+							<StorePrice bars={item.costBars} />
 							{mode === "buy" ? (
 								<SpellBuy
+									bars={bars}
 									choosing={choosing === item.id}
 									item={item}
 									onBuySpell={onBuySpell}
 									onChoose={setChoosing}
 									owned={ownedSpellItems.has(item.id)}
-									spellShards={spellShards}
 								/>
 							) : null}
 						</span>
@@ -92,21 +93,21 @@ export function SpellShelf({
 	);
 }
 
-/** Owned, the weapon picker, or Buy (off while the shards fall short). */
+/** Owned, the weapon picker, or Buy (off while the bars fall short). */
 function SpellBuy({
+	bars,
 	choosing,
 	item,
 	onBuySpell,
 	onChoose,
 	owned,
-	spellShards,
 }: {
+	bars: number;
 	choosing: boolean;
 	item: SpellShopItem;
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
 	onChoose: (id: string | null) => void;
 	owned: boolean;
-	spellShards: number;
 }) {
 	if (owned) {
 		return <span>Owned</span>;
@@ -130,7 +131,7 @@ function SpellBuy({
 			</span>
 		);
 	}
-	const short = spellShards < item.costSpellShards;
+	const short = bars < item.costBars;
 	return (
 		<button
 			className="rn-btn rn-btn--go rn-btn--sm"
@@ -141,9 +142,7 @@ function SpellBuy({
 					: onChoose(item.id)
 			}
 			title={
-				short
-					? `You need ${formatNumber(item.costSpellShards - spellShards)} more shards`
-					: undefined
+				short ? `You need ${priceWords(item.costBars - bars)} more` : undefined
 			}
 			type="button"
 		>

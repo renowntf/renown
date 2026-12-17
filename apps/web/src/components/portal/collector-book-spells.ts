@@ -1,12 +1,12 @@
-// The Spells chapter: the spells bought with Spell Shards in game, and the weapon
-// imprints bought with Spell Shards.
+// The Spells chapter: the spells bought with Australium bars in game, and the
+// weapon imprints bought with Australium bars.
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { COLLECTOR_POINTS } from "@renown/game-data";
+import { COLLECTOR_POINTS, formatBars } from "@renown/game-data";
 
 import { playerFacing } from "../playlist-data";
 import type { BookChapter, BookItem } from "./collector-book-types";
-import { formatNumber, spellArt } from "./shared";
+import { spellArt } from "./shared";
 
 export function spellsChapter(snapshot: PortalSnapshot): BookChapter {
 	let number = 0;
@@ -16,7 +16,7 @@ export function spellsChapter(snapshot: PortalSnapshot): BookChapter {
 		number += 1;
 		return {
 			detail: `${spell.effect}.`,
-			how: "Buy it with Spell Shards in !spells in game.",
+			how: "Buy it with Australium bars in !spells in game.",
 			id: `spell-${spell.id}`,
 			image: spellArt(spell.id),
 			kind: "Spell token",
@@ -35,7 +35,7 @@ export function spellsChapter(snapshot: PortalSnapshot): BookChapter {
 			detail: spell
 				? `Puts ${spell.label} on one of your weapons.`
 				: playerFacing(item.description),
-			how: `${formatNumber(item.costSpellShards)} Spell Shards at the spell shop.`,
+			how: `${formatBars(item.costBars)} in !armory in game.`,
 			id: `imprint-${item.id}`,
 			image: spellArt(item.spellId),
 			kind: "Weapon imprint",
@@ -49,7 +49,7 @@ export function spellsChapter(snapshot: PortalSnapshot): BookChapter {
 	});
 	return {
 		blurb:
-			"Eight spells, each bought once with Spell Shards in !spells in game. Equip one and cast it with TF2's spell key.",
+			"Eight spells, each bought once with Australium bars in !spells in game. Equip one and cast it with TF2's spell key.",
 		id: "spells",
 		label: "Spells",
 		sets: [

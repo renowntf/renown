@@ -85,7 +85,7 @@ const WIN = {
 					kind: "token",
 					source: "run",
 				},
-				{ count: 30, kind: "shards", source: "completion" },
+				{ count: 6, kind: "bars", source: "completion" },
 				{
 					count: 2,
 					itemId: "token:class:freelance:soldier",
@@ -125,7 +125,7 @@ const WIN = {
 					kind: "token",
 					source: "run",
 				},
-				{ count: 30, kind: "shards", source: "completion" },
+				{ count: 6, kind: "bars", source: "completion" },
 				{
 					count: 1,
 					itemId: "healing_aura",
@@ -164,7 +164,7 @@ const WIN = {
 					kind: "token",
 					source: "run",
 				},
-				{ count: 30, kind: "shards", source: "completion" },
+				{ count: 6, kind: "bars", source: "completion" },
 				{ count: 3, kind: "ducks", source: "goal", goalId: "hold" },
 				{
 					count: 1,
@@ -197,7 +197,7 @@ const WIN = {
 					kind: "token",
 					source: "run",
 				},
-				{ count: 30, kind: "shards", source: "completion" },
+				{ count: 6, kind: "bars", source: "completion" },
 				{
 					count: 2,
 					itemId: "token:weapon:freelance:melee",
@@ -236,7 +236,7 @@ const WIN = {
 					kind: "token",
 					source: "run",
 				},
-				{ count: 30, kind: "shards", source: "completion" },
+				{ count: 6, kind: "bars", source: "completion" },
 				{ count: 2, kind: "ducks", source: "goal", goalId: "hold" },
 				{
 					count: 2,
@@ -275,7 +275,7 @@ const WIN = {
 					kind: "token",
 					source: "run",
 				},
-				{ count: 30, kind: "shards", source: "completion" },
+				{ count: 6, kind: "bars", source: "completion" },
 				{
 					count: 1,
 					itemId: "meteor_shower",

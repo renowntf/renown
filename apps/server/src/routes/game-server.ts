@@ -30,6 +30,7 @@ import { noteMercJoined } from "../steam-loadout-cache";
 import { pushRunEnded } from "../queue-push";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
+import { playerBarsConfig } from "./game-server-bars";
 import { registerHeartbeatRoute } from "./game-server-heartbeat";
 import { NO_STORE } from "./game-server-shared";
 import { registerServerSyncRoute } from "./game-server-sync";
@@ -109,7 +110,9 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				const query = yield* decode(
 					playerConfigQuerySchema,
 					{
+						currency: c.req.query("currency"),
 						serverId: c.req.query("serverId"),
+						shards: c.req.query("shards"),
 						steamId: c.req.query("steamId"),
 					},
 					403,
@@ -134,6 +137,18 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				yield* database
 					.run(async (db) => noteMercRegistered(db, query.steamId, joinedAt))
 					.pipe(Effect.ignore);
+				// A plugin that spends Australium bars (#178): its bars, its
+				// spells, and the one conversion of the old spell balance it
+				// sends. The answer below stays as it was for an older plugin.
+				if (query.currency === "bars") {
+					const now = new Date(joinedAt);
+					const config = yield* database
+						.run((db) =>
+							playerBarsConfig(db, query.steamId, query.shards ?? 0, now)
+						)
+						.pipe(orUnavailable("Could not read player config"));
+					return c.json(config, 200, NO_STORE);
+				}
 				return yield* Effect.gen(function* () {
 					const loadout = yield* database.run((db) =>
 						db

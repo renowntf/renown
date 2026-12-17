@@ -54,8 +54,8 @@ function rewardOf(entry: (typeof ROBOT_CHARGE_CLASSES)[number]): string {
 				: `a ${tier} token ${entry.tokenChance}% of the time`
 		);
 	}
-	if (entry.shards > 0) {
-		parts.push(`a crystal of ${entry.shards} Spell Shards`);
+	if (entry.bars > 0) {
+		parts.push(`a crystal of ${entry.bars} Australium bars`);
 	}
 	return parts.length > 2
 		? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`

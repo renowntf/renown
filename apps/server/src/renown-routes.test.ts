@@ -252,9 +252,16 @@ describe("Renown route invariants", () => {
 		expect(me.headers.get("cache-control")).toBe("private, no-store");
 		expect(await me.json()).toMatchObject({
 			defaultStats: { creditsCollected: 2200, kills: 42 },
-			profile: { displayName: "Real merc", spellShards: 96 },
-			progression: { careerLevel: 32, seasonLevel: 18, spellShards: 96 },
+			profile: { displayName: "Real merc" },
+			progression: { careerLevel: 32, seasonLevel: 18 },
 		});
+		// One currency (#178): the old spell balance the sync carries is
+		// shown nowhere.
+		const { profile, progression } = (await (
+			await request("/api/renown/me")
+		).json()) as { profile: object; progression: object };
+		expect("spellShards" in profile).toBe(false);
+		expect("spellShards" in progression).toBe(false);
 
 		const portal = await request("/api/renown/portal");
 		expect(portal.status).toBe(200);
