@@ -5,12 +5,18 @@
 // its coin, its countdown and its modifiers, and the bands follow each other
 // with nothing hidden behind a tab. Any other sort lays the same postcards
 // out as one list, each with the coin of its playlist. The chips above filter
-// by mode, by what is still to clear and by where mercs are playing; in the
-// mission picker a site picked on the field map filters by map as well.
+// by mode, by what is still to clear and by where mercs are playing; with
+// Attack on Teufort missions on, a dropdown shows only one side's (#177). In
+// the mission picker a site picked on the field map filters by map as well.
 // With a queue it is also the mission picker: the leader ticks the stamps the
 // party queues for, the other members suggest (board-picks.tsx).
 
-import { findMapById, type PlaylistId } from "@renown/game-data";
+import {
+	AOT_SIDE_LABELS,
+	type AotSide,
+	findMapById,
+	type PlaylistId,
+} from "@renown/game-data";
 import { type ReactNode, useState } from "react";
 
 import {
@@ -20,6 +26,7 @@ import {
 	type BoardRow,
 	type BoardSort,
 	boardBands,
+	boardSides,
 	cadenceGroups,
 	DEFAULT_BOARD_PREFS,
 	filterRows,
@@ -40,8 +47,48 @@ const SORT_OPTIONS: DropdownOption<BoardSort>[] = BOARD_SORTS.map((option) => ({
 	label: option.label,
 	value: option.id,
 }));
+
 // After board.css: it changes some of its rules on narrow screens.
 import "../../styles/board-narrow.css";
+
+/** The side filter's choices: every mission, then each side on the board. */
+function sideOptions(
+	sides: readonly AotSide[]
+): DropdownOption<BoardPrefs["side"]>[] {
+	return [
+		{ label: "All missions", value: "all" },
+		...sides.map((side) => ({ label: AOT_SIDE_LABELS[side], value: side })),
+	];
+}
+
+/** The Attack on Teufort side, beside Sort by, while the board has AOT
+ * missions or a side is picked. A phone opens it as a bottom drawer. */
+function SideFilter({
+	onChange,
+	sides,
+	value,
+}: {
+	onChange: (side: BoardPrefs["side"]) => void;
+	sides: readonly AotSide[];
+	value: BoardPrefs["side"];
+}) {
+	if (sides.length === 0) {
+		return null;
+	}
+	return (
+		<div className="ct-sort jb-side">
+			<span aria-hidden="true">AOT side</span>
+			<TfDropdown
+				hideLabel
+				label="Attack on Teufort side"
+				onChange={onChange}
+				options={sideOptions(sides)}
+				size="sm"
+				value={value}
+			/>
+		</div>
+	);
+}
 
 function readPrefs(): BoardPrefs {
 	try {
@@ -102,8 +149,10 @@ export function MissionBoard({
 	const inMode = filterRows(mapRows, {
 		live: false,
 		mode: active.mode,
+		side: active.side,
 		todo: false,
 	});
+	const sides = boardSides(rows, active.side);
 	const todoCount = inMode.filter(
 		(row) => row.clearable && !row.cleared
 	).length;
@@ -111,7 +160,11 @@ export function MissionBoard({
 	const shown = sortRows(filterRows(mapRows, active), active.sort);
 	const grouped = active.sort === "mode";
 	const filtered =
-		active.mode !== "all" || active.todo || active.live || map !== null;
+		active.mode !== "all" ||
+		active.side !== "all" ||
+		active.todo ||
+		active.live ||
+		map !== null;
 
 	return (
 		<section
@@ -200,6 +253,11 @@ export function MissionBoard({
 							<i>{liveCount}</i>
 						</button>
 					</div>
+					<SideFilter
+						onChange={(side) => change({ side })}
+						sides={sides}
+						value={active.side}
+					/>
 					<div className="ct-sort">
 						<span aria-hidden="true">Sort by</span>
 						<TfDropdown
@@ -223,7 +281,7 @@ export function MissionBoard({
 						<button
 							className="rn-btn rn-btn--sm"
 							onClick={() => {
-								change({ live: false, mode: "all", todo: false });
+								change({ live: false, mode: "all", side: "all", todo: false });
 								onMap?.(null);
 							}}
 							type="button"
