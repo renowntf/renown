@@ -14,7 +14,8 @@
 	/* The tab's body has its own margins, so the sheet keeps its corners. */
 	.bp.bp--season {
 		--bp-cell-w: 116px;
-		--bp-cell-h: 150px;
+		/* Room for a three-line name ("1 Australium bar"). */
+		--bp-cell-h: 156px;
 
 		border-radius: var(--rn-r-surface);
 	}

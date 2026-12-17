@@ -1,7 +1,10 @@
 /* ---- Daily duty in the portal ---- */
 
+/* Daily duty is its address's target (/contracts#daily-duty). It stops
+ * below the top bar and the tab row, so opening the tab moves nothing. */
 .dd {
 	margin-bottom: 28px;
+	scroll-margin-top: 160px;
 }
 
 .dd-how {

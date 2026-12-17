@@ -133,15 +133,15 @@ a.lv-watch__card:focus-visible {
 	min-width: 0;
 }
 
+/* The whole name, on as many lines as it takes: missions of a set differ
+ * only in the number at the end ("Underworld UG Advanced 4"). */
 .lv-watch__text b {
-	overflow: hidden;
-	text-overflow: ellipsis;
+	overflow-wrap: anywhere;
 	font-family: var(--rn-display);
 	font-size: 24px;
 	font-weight: 400;
 	line-height: 1.05;
 	text-transform: uppercase;
-	white-space: nowrap;
 }
 
 .lv-watch__text span:empty {

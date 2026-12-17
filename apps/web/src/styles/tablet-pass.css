@@ -109,11 +109,6 @@
 
 	/* ---------- Records ---------- */
 
-	/* A map's page runs edge to edge; its share row keeps the page's inset. */
-	.mp-share {
-		margin-inline: clamp(20px, 4vw, 48px);
-	}
-
 	/* The wave table fits: every wave and the total, no scroll bars. */
 	.rc-splits__sheet {
 		padding-inline: 10px;
@@ -151,15 +146,6 @@
 
 	.rc-pb .rn-row__name small {
 		flex-wrap: wrap;
-		white-space: normal;
-	}
-
-	/* ---------- Live: a match's name on two lines ---------- */
-
-	.lv-watch__card.is-recent .lv-watch__text b {
-		display: -webkit-box;
-		-webkit-box-orient: vertical;
-		-webkit-line-clamp: 2;
 		white-space: normal;
 	}
 

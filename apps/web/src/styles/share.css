@@ -147,8 +147,15 @@
 	margin: 14px 0 6px;
 }
 
+/* A map's page runs edge to edge; the row keeps the poster's inset. */
 .mp-share {
-	margin: 16px 0 4px;
+	margin: 16px clamp(20px, 4vw, 48px) 4px;
+}
+
+@media (max-width: 760px) {
+	.mp-share {
+		margin-inline: 14px;
+	}
 }
 
 /* The Season 0 page, under the numbers. */
@@ -183,5 +190,22 @@
 		min-width: 40px;
 		min-height: 40px;
 		padding: 8px 10px 6px;
+	}
+}
+
+@media (max-width: 440px) {
+	/* The word "Share" pushed "More" onto a line of its own. It stays for
+	 * screen readers, as in the compact strip. */
+	.sh-bar {
+		gap: 6px;
+	}
+
+	.sh-bar .sh-bar__label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
 	}
 }

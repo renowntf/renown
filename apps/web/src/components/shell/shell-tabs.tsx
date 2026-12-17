@@ -298,7 +298,9 @@ export function Dock({
 					<>
 						<span className="rn-dock__icon">
 							<TabIcon entry={shown} passLevel={passLevel} size="sm" />
-							{slot.tabs.includes("contracts") ? (
+							{/* Only beside its own name: on Records it read as a
+							    count of records. */}
+							{shown.id === "contracts" ? (
 								<ContractsTally authenticated={authenticated} dock />
 							) : null}
 							{/* The slot's "!" when one of its screens has one. */}
