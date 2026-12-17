@@ -176,7 +176,6 @@ compile_all() {
 		renown.smx $SCRIPTING/renown.sp
 		navmesh.smx $navmesh/navmesh.sp
 		trails-chroma.smx $SCRIPTING/third_party/trails-chroma/trails-chroma.sp
-		team_radar.smx $SCRIPTING/third_party/team-radar/team_radar.sp
 		tf2dropweapon.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon.sp
 		tf2dropweapon_config.smx $SCRIPTING/third_party/dropweapon/tf2dropweapon_config.sp
 		staff_sync.smx $SCRIPTING/staff_sync.sp

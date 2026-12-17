@@ -9,7 +9,6 @@ manifest.
 | Integration | Local source | Renown role | Upstream source | Licence |
 | --- | --- | --- | --- | --- |
 | Trails Chroma | `trails-chroma/` | Cosmetic trails, auras, sheens, and color effects for the Locker. | [Trails-Chroma](https://github.com/Nickelony/Trails-Chroma) | GPL-3.0, `licenses/Trails-Chroma.LICENSE` |
-| Team Radar | `team-radar/team_radar.sp` | Teammate radar and elevation cues in TF2's first-person view. | [TF2-Team-Radar](https://github.com/vexx-sm/TF2-Team-Radar) | MIT, `licenses/TF2-Team-Radar.LICENSE` |
 | DropWeapon | `dropweapon/` | Optional TF2 weapon drop/pickup plumbing. It does not grant Renown tokens or XP. | [TF2-DropWeapon](https://github.com/DosMike/TF2-DropWeapon) | MIT, `licenses/TF2-DropWeapon.LICENSE` |
 | Defender TFBots | `defenderbots/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. The server runs the release binary (`tools/fetch-sourcemod-runtime.ps1`). | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) | GPL-3.0, `licenses/TF2-MvM-Defender-TFBots.LICENSE` |
 | Be With Robots: Expanded & Enhanced | `bwree/` | Humans on BLU as robots. The server runs the release binary (`tools/fetch-sourcemod-runtime.ps1`); the source and configs here are its reference. | [TF2-Be-With-Robots-Expanded-Enhanced](https://github.com/OfficerSpy/TF2-Be-With-Robots-Expanded-Enhanced) | GPL-3.0, `licenses/TF2-Be_With_Robots_Expanded_Enhanced.LICENSE` |
@@ -100,7 +99,7 @@ grave. Renown does not add a replacement revive beam or custom healing
 particle. The server closes the flow on the native `revive_player_complete`
 event.
 
-Trails Chroma and Team Radar are presentation layers.
+Trails Chroma is a presentation layer.
 DropWeapon is item interaction plumbing. MvM money remains the XP pickup, and
 generic tiered class/weapon tokens keep their own picker-only ledger.
 

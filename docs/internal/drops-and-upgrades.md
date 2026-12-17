@@ -58,4 +58,4 @@ the active seasonal announcement is delivered through both `game_text_tf` and
 `KeyHintText`.
 
 Trails Chroma supplies cosmetic trails, auras, and sheens.
-Renown's own revive code lets every class revive at the MvM marker. Team Radar keeps a crowded run legible.
+Renown's own revive code lets every class revive at the MvM marker.

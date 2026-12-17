@@ -153,8 +153,8 @@ public int RenownRecordsPanelHandler(Menu menu, MenuAction action, int client, i
 
 // ---- Settings and help -------------------------------------------------------
 //
-// The run timer HUD, plus the team radar's and trails' own menus when those
-// plugins run here (titled the same way, third_party), then the guide and
+// The run timer HUD and robot callouts, plus the trails' own menu when that
+// plugin runs here (titled the same way, third_party), then the guide and
 // the site.
 
 void ShowRenownSettingsMenu(int client)
@@ -167,10 +167,6 @@ void ShowRenownSettingsMenu(int client)
     menu.SetTitle("Settings and help\nSettings are saved for your next visit\n \n");
     menu.AddItem("hud", IsRenownTimerHudOn(client) ? "Run timer HUD: on  !hud" : "Run timer HUD: off  !hud");
     menu.AddItem("callouts", IsRenownLastRobotsOn(client) ? "Robot callouts: on  !callouts" : "Robot callouts: off  !callouts");
-    if (CommandExists("sm_radar"))
-    {
-        menu.AddItem("radar", "Team radar  !radar");
-    }
     if (CommandExists("sm_trails"))
     {
         menu.AddItem("trails", "Trail  !trails");
@@ -214,10 +210,6 @@ public int RenownSettingsMenuHandler(Menu menu, MenuAction action, int client, i
     {
         ToggleRenownLastRobots(client, false);
         ShowRenownSettingsMenu(client);
-    }
-    else if (StrEqual(id, "radar"))
-    {
-        FakeClientCommand(client, "sm_radar");
     }
     else if (StrEqual(id, "trails"))
     {

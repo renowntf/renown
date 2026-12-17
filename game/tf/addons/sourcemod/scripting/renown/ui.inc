@@ -42,8 +42,8 @@ void RegisterRenownCommands()
     RegisterRenownScreenWords(RenownScreen_Store, 0, "Renown: the Mann Co. Store, on renown.tf");
     RegisterRenownScreenWords(RenownScreen_Pass, 0, "Renown: your season pass");
     RegisterRenownScreenWords(RenownScreen_Merc, 0, "Renown: your stats, class mastery, tokens and coins");
-    RegConsoleCmd("sm_settings", CommandRenownScreen, "Renown: run timer HUD, robot callouts, team radar and trail");
-    RegConsoleCmd("sm_setting", CommandRenownScreen, "Renown: run timer HUD, robot callouts, team radar and trail");
+    RegConsoleCmd("sm_settings", CommandRenownScreen, "Renown: run timer HUD, robot callouts and trail");
+    RegConsoleCmd("sm_setting", CommandRenownScreen, "Renown: run timer HUD, robot callouts and trail");
     RegConsoleCmd("sm_site", CommandRenownScreen, "Renown: open renown.tf");
     RegConsoleCmd("sm_achievements", CommandRenownScreen, "Renown: your achievement coins, on renown.tf");
     AddCommandListener(Listener_RenownHelp, "sm_help");

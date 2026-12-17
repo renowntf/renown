@@ -92,7 +92,6 @@ Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp") $aotDefines
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
 Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
-Compile-Plugin "team_radar.smx" (Join-Path $sourceRoot "third_party/team-radar/team_radar.sp")
 Compile-Plugin "tf2dropweapon.smx" (Join-Path $dropWeaponRoot "tf2dropweapon.sp")
 Compile-Plugin "tf2dropweapon_config.smx" (Join-Path $dropWeaponRoot "tf2dropweapon_config.sp")
 Compile-Plugin "staff_sync.smx" (Join-Path $sourceRoot "staff_sync.sp")

@@ -145,7 +145,7 @@ Menu BuildRenownHub(RenownHubFacts facts)
     AddRenownGroupItem(menu, RenownScreen_Pass, "Season pass", "Level %d", facts.seasonLevel);
     FormatRenownHubMerc(facts, status, sizeof(status));
     AddRenownGroupItem(menu, RenownScreen_Merc, "My merc", "%s", status);
-    AddRenownGroupItem(menu, RenownScreen_Settings, "Settings and help", "Timer HUD, radar, guide");
+    AddRenownGroupItem(menu, RenownScreen_Settings, "Settings and help", "Timer HUD, callouts, guide");
     // Seven items on one page, with Exit on 0.
     menu.Pagination = MENU_NO_PAGINATION;
     menu.ExitButton = true;
