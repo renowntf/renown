@@ -24,7 +24,6 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	padding: 10px 10px 0;
-	transform: rotate(-0.8deg);
 }
 
 .lo-dossier__art {
@@ -42,7 +41,7 @@
 @keyframes lo-merc-in {
 	from {
 		opacity: 0;
-		transform: scale(0.8) rotate(-8deg);
+		transform: scale(0.96);
 	}
 }
 

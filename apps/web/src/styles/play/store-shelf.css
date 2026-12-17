@@ -15,7 +15,7 @@ button.rn-offer {
 }
 
 button.rn-offer:hover {
-	transform: translateY(-5px) rotate(-0.6deg);
+	transform: translateY(-2px);
 }
 
 .rn-offer__art {

@@ -1,5 +1,10 @@
 /* ---------- Hover: the item moves, the card stays ---------- */
 
+/* Items in the backpack, the Loadout and the shops never tilt, on hover or at
+   rest (#184). A pointed slot lights up and its item lifts a touch, as in
+   TF2's backpack, and the item's info box opens beside it (bp-tip and
+   rn-item-tip). */
+
 /* Cards used to lift as a whole. They hold still now. */
 button.rn-offer:hover,
 button.bp-cell:hover {
@@ -19,13 +24,10 @@ button.bp-cell:hover {
 	transform: translate(-50%, -56%) rotate(var(--tilt));
 }
 
-:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art, .lo-slot__art) img,
-.bp-cell img,
 .pl-card__photo img,
 .fm-pin__photo img,
 .rn-picks button img,
 .rn-purse img,
-.rn-app img.sp-choice__art,
 .rn-seal.st-pass__seal {
 	--pop: cubic-bezier(0.3, 1.7, 0.45, 1);
 	transition:
@@ -33,6 +35,15 @@ button.bp-cell:hover {
 		rotate 260ms var(--pop),
 		scale 260ms var(--pop),
 		filter 260ms;
+}
+
+/* Items ease up and back with no bounce. */
+:is(.rn-offer__art, .lo-slot__art) img,
+.bp-cell img,
+.rn-app img.sp-choice__art {
+	transition:
+		translate 140ms ease-out,
+		filter 140ms ease-out;
 }
 
 /* A popped item hangs over its neighbours. It must not catch the pointer
@@ -50,20 +61,13 @@ button.bp-cell:hover {
 		filter 260ms;
 }
 
-/* The sunburst turns a notch behind the item. */
-:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art)::before {
-	transition:
-		rotate 600ms cubic-bezier(0.2, 0.8, 0.3, 1),
-		scale 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-
 @keyframes rn-locked {
 	30% {
-		rotate: 2deg;
+		translate: 2px 0;
 	}
 
 	65% {
-		rotate: -12deg;
+		translate: -2px 0;
 	}
 }
 
@@ -73,56 +77,25 @@ button.bp-cell:hover {
 		z-index: 3;
 	}
 
-	/* Store and shop cards: the item jumps clear of the card. */
+	/* Store and shop cards: the item lifts a little, straight up. */
 	.rn-offer:hover .rn-offer__art img {
-		filter: drop-shadow(12px 20px 0 rgba(42, 30, 14, 0.2));
-		rotate: -9deg;
-		scale: 1.32;
-		translate: 0 -24px;
+		filter: drop-shadow(0 8px 0 rgba(42, 30, 14, 0.2));
+		translate: 0 -4px;
 	}
 
-	.rn-offer:nth-child(even):hover .rn-offer__art img {
-		rotate: 9deg;
-	}
-
-	/* The backpack card and the merc card hold big art, so less travel. */
-	.bp-inspect:hover .bp-inspect__art img,
-	.lo-dossier:hover .lo-dossier__art img {
-		filter: drop-shadow(12px 20px 0 rgba(42, 30, 14, 0.2));
-		rotate: -7deg;
-		scale: 1.18;
-		translate: 0 -18px;
-	}
-
-	:is(.rn-offer, .bp-inspect, .lo-dossier):hover
-		:is(.rn-offer__art, .lo-dossier__art, .bp-inspect__art)::before {
-		rotate: 30deg;
-		scale: 1.08;
-	}
-
-	/* Backpack slots: the item jumps out over the rim, the slot stays. */
-	button.bp-cell:hover img {
-		filter: drop-shadow(6px 12px 0 rgba(0, 0, 0, 0.4));
-		rotate: -9deg;
-		scale: 1.34;
-		translate: 0 -12px;
-	}
-
-	/* Weapon slots and spells. */
+	/* Backpack slots: the slot lights (tf2-backpack.css), the item lifts a
+	   touch. The inspect card and the merc card hold still. */
+	button.bp-cell:hover img,
 	.lo-slot:hover .lo-slot__art img {
-		filter: drop-shadow(6px 10px 0 rgba(0, 0, 0, 0.35));
-		rotate: -12deg;
-		scale: 1.34;
-		translate: 0 -8px;
+		filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.35));
+		translate: 0 -2px;
 	}
 
 	.sp-choice:not(.is-locked):hover img.sp-choice__art {
-		rotate: -16deg;
-		scale: 1.5;
-		translate: 0 -8px;
+		translate: 0 -2px;
 	}
 
-	/* A locked spell only rattles. */
+	/* A locked spell only shakes. */
 	.sp-choice.is-locked:hover img.sp-choice__art {
 		animation: rn-locked 320ms ease-in-out;
 	}

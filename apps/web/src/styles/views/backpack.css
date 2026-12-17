@@ -322,7 +322,6 @@ button.bp-cell:hover {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	padding: 10px 10px 22px;
-	transform: rotate(0.8deg);
 }
 
 .bp-inspect__art {

@@ -179,11 +179,6 @@
 	height: auto;
 	margin-top: -30px;
 	filter: drop-shadow(0 6px 6px rgba(42, 39, 37, 0.35));
-	rotate: -2deg;
-}
-
-.st-taunt:nth-child(even) .rn-offer__art img {
-	rotate: 2deg;
 }
 
 .rn-app .st-taunt .rn-offer__art img.st-taunt__class {
