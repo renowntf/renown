@@ -3,7 +3,10 @@
 // How an item of the Collector's Book is drawn in its mount: a medal, a map
 // stamp, a paint can, a hat, a boss portrait, a robot's head or its picture.
 
+import { robotHeadBadge, robotHeadStill } from "@renown/game-data";
+
 import { QUALITY_COLORS } from "../cosmetics/types";
+import { RobotHead } from "../robot-head";
 import { TfPaintCan } from "../tf-backpack-art";
 import type { BookItem, StampFace } from "./collector-book-types";
 import { FestiveWeapon } from "./festive-weapon";
@@ -156,14 +159,12 @@ export function ItemArt({ item }: { item: BookItem }) {
 		// the red plate the wave bar gives them.
 		return (
 			<span className="cb-robot" data-kind={item.robot.robot.kind}>
-				{/* biome-ignore lint/performance/noImgElement: small local picture */}
-				<img
-					alt=""
-					decoding="async"
-					height={64}
-					loading="lazy"
-					src={item.image}
-					width={64}
+				<RobotHead
+					badge={robotHeadBadge(item.robot.robot)}
+					kind={item.robot.robot.kind}
+					name={item.robot.robot.name}
+					size={64}
+					src={item.image ?? robotHeadStill(item.robot.robot)}
 				/>
 				<FestiveWeapon loadout={item.robot.robot.loadout} />
 			</span>

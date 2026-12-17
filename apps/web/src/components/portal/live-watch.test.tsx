@@ -212,6 +212,10 @@ describe("the robots, Tanks, bomb and hatch", () => {
 			true
 		);
 		expect(html).not.toContain("robots%2Fheavy_giant.png");
+		// Its wave icon stays, as the head's badge.
+		expect(html).toContain(
+			'class="rhd__badge" decoding="async" draggable="false" height="32" loading="eager" src="/assets/renown/robots/heavy_giant.png"'
+		);
 		// The page header owns lv-head: on a robot or a Tank its padding and
 		// dark ground cover the picture with a black square.
 		expect(html).toContain("lv-robohead");

@@ -6,9 +6,11 @@
 import {
 	MVM_ROBOTS,
 	type MvmRobotBounty,
+	robotHeadBadge,
 	robotHeadStill,
 } from "@renown/game-data";
 
+import { RobotHead } from "../robot-head";
 import { FestiveWeapon } from "./festive-weapon";
 import {
 	KIND_GROUPS,
@@ -33,13 +35,13 @@ export function MapRobots({ ranks }: { ranks: readonly RobotRank[] }) {
 						<ul className="mp-robots">
 							{rank.robots.map((robot) => (
 								<li key={robot.id}>
-									{/* biome-ignore lint/performance/noImgElement: small local picture */}
-									<img
-										alt=""
-										height={48}
-										loading="lazy"
+									<RobotHead
+										badge={robotHeadBadge(robot)}
+										className="mp-robot__head"
+										kind={robot.kind}
+										name={robot.name}
+										size={48}
 										src={robotHeadStill(robot)}
-										width={48}
 									/>
 									<FestiveWeapon loadout={robot.loadout} />
 									<span>
@@ -78,13 +80,13 @@ export function MapBounties({
 					return (
 						<li data-tier={bounty.tier} key={bounty.id}>
 							{robot ? (
-								// biome-ignore lint/performance/noImgElement: small local picture
-								<img
-									alt=""
-									height={44}
-									loading="lazy"
+								<RobotHead
+									badge={robotHeadBadge(robot, mission?.id)}
+									className="mp-bounty__head"
+									kind={robot.kind}
+									name={robot.name}
+									size={44}
 									src={robotHeadStill(robot, mission?.id)}
-									width={44}
 								/>
 							) : null}
 							<span>

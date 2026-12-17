@@ -3,10 +3,13 @@
 import {
 	DEFAULT_SEASON,
 	MVM_MISSIONS,
+	robotHeadBadge,
 	robotHeadStill,
 	robotsOfMission,
 } from "@renown/game-data";
 import Image from "next/image";
+
+import { RobotHead } from "../robot-head";
 
 const GHOST_TOWN = "mvm_ghost_town";
 
@@ -71,14 +74,13 @@ export function GhostTown() {
 					{robots
 						.filter(({ robot }) => robot.kind !== "support")
 						.map(({ robot }) => (
-							<li data-kind={robot.kind} key={robot.id} title={robot.name}>
-								{/* biome-ignore lint/performance/noImgElement: small local picture */}
-								<img
-									alt={robot.name}
-									height={36}
-									loading="lazy"
+							<li data-kind={robot.kind} key={robot.id}>
+								<RobotHead
+									badge={robotHeadBadge(robot, GHOST_TOWN)}
+									kind={robot.kind}
+									name={robot.name}
+									size={36}
 									src={robotHeadStill(robot, GHOST_TOWN)}
-									width={36}
 								/>
 							</li>
 						))}

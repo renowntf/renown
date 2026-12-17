@@ -9,6 +9,7 @@ import {
 	bossHeadStill,
 	loadoutInSeasonHat,
 	ROBOT_HEAD_STILLS_URL,
+	robotHeadBadge,
 	robotHeadLooks,
 	robotHeadOnWave,
 	robotHeadStill,
@@ -106,6 +107,50 @@ describe("robot head stills", () => {
 		for (const emote of heads) {
 			expect(MANIFEST).toContain(`  apps/web/public${emote.src}\n`);
 		}
+	});
+});
+
+describe("a head's badge", () => {
+	test("every robot's head has its wave icon, on every mission, but the Tank", () => {
+		const missing: string[] = [];
+		for (const robot of MVM_ROBOTS) {
+			for (const missionId of [
+				undefined,
+				...robot.missions.map((each) => each.missionId),
+			]) {
+				const badge = robotHeadBadge(robot, missionId);
+				if (robot.kind === "tank") {
+					expect(badge).toBeNull();
+				} else if (
+					!(badge && MANIFEST.includes(`  apps/web/public${badge}\n`))
+				) {
+					missing.push(`${robot.id} on ${missionId ?? "any"}: ${badge}`);
+				}
+			}
+		}
+		expect(missing).toEqual([]);
+	});
+
+	test("a mission's own icon tells its variant apart", () => {
+		const giantHeavy = robotById("giant-heavy");
+		if (!giantHeavy) {
+			throw new Error("No robot giant-heavy");
+		}
+		const own = giantHeavy.missions.find(
+			(each) => each.icon !== giantHeavy.icon
+		);
+		expect(own).toBeDefined();
+		expect(robotHeadBadge(giantHeavy, own?.missionId)).toBe(
+			`/assets/renown/robots/${own?.icon}.png`
+		);
+		expect(robotHeadBadge(giantHeavy)).toBe(
+			`/assets/renown/robots/${giantHeavy.icon}.png`
+		);
+		const knight = robotById("demoknight");
+		const demo = robotById("demoman");
+		expect(knight && robotHeadBadge(knight)).not.toBe(
+			demo && robotHeadBadge(demo)
+		);
 	});
 });
 

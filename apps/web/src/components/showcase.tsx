@@ -15,6 +15,7 @@ import {
 	MASTERY_RANKS,
 	MVM_ROBOTS,
 	parseShowcaseKey,
+	robotHeadBadge,
 	robotHeadStill,
 	SHOWCASE_SLOTS,
 	SPELLS,
@@ -34,6 +35,7 @@ import {
 import type { TokenInventory } from "./portal/items-view";
 import { Medal } from "./portal/medal";
 import { Rule, spellArt } from "./portal/shared";
+import { RobotHead } from "./robot-head";
 import { showcaseOffer } from "./showcase-offer";
 import { ShowcasePicker } from "./showcase-picker";
 import { playSound } from "./sound";
@@ -94,13 +96,12 @@ export function showcaseFace(item: ShowcaseItem): ShowcaseFace | null {
 				? {
 						art: (
 							<span className="sc-robot" data-kind={robot.kind}>
-								{/* biome-ignore lint/performance/noImgElement: small local picture */}
-								<img
-									alt=""
-									height={64}
-									loading="lazy"
+								<RobotHead
+									badge={robotHeadBadge(robot)}
+									kind={robot.kind}
+									name={robot.name}
+									size={64}
 									src={robotHeadStill(robot)}
-									width={64}
 								/>
 							</span>
 						),

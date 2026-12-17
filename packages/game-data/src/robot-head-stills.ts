@@ -18,7 +18,12 @@ import {
 	robotLoadoutOn,
 } from "./mvm-robot-preview";
 import { MVM_MISSIONS } from "./mvm-missions";
-import { MVM_ROBOTS, robotById, robotsOfMission } from "./mvm-robots";
+import {
+	MVM_ROBOTS,
+	type MvmRobotDefinition,
+	robotById,
+	robotsOfMission,
+} from "./mvm-robots";
 import { SANTA_HAT } from "./smissmas";
 
 /** Where the stills are served from. */
@@ -93,6 +98,34 @@ export function loadoutInSeasonHat(
 			},
 		],
 	};
+}
+
+/** Where TF2's wave bar icons are served from (tools/robot-icons.py). */
+export const ROBOT_ICONS_URL = "/assets/renown/robots";
+
+/** A wave bar icon's picture: "demoknight" is the Demoknight's sword. */
+export function robotIconUrl(icon: string): string {
+	return `${ROBOT_ICONS_URL}/${icon}.png`;
+}
+
+/**
+ * The badge on a robot's head: TF2's wave bar icon of that robot, the one
+ * the mission gives it (its usual one without a mission). Variants of a class
+ * often share a head (a Demoknight and a Demoman, the Soldiers), and the icon
+ * tells them apart. None for the Tank: it has no head, and its picture is
+ * the whole Tank already.
+ */
+export function robotHeadBadge(
+	robot: Pick<MvmRobotDefinition, "icon" | "kind" | "missions">,
+	missionId?: string | null
+): string | null {
+	if (robot.kind === "tank") {
+		return null;
+	}
+	const sighting = missionId
+		? robot.missions.find((each) => each.missionId === missionId)
+		: undefined;
+	return robotIconUrl(sighting?.icon ?? robot.icon);
 }
 
 /** The still of a look. */

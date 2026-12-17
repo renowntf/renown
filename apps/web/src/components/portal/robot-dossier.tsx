@@ -8,7 +8,11 @@
 // screen the two-page card over the dimmed page it has always been.
 
 import type { MvmRobotDefinition, MvmRobotKind } from "@renown/game-data";
-import { MVM_ROBOT_BOUNTIES, robotHeadStill } from "@renown/game-data";
+import {
+	MVM_ROBOT_BOUNTIES,
+	robotHeadBadge,
+	robotHeadStill,
+} from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaClose,
@@ -19,6 +23,7 @@ import {
 } from "@renown/ui/components/credenza";
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { RobotHead } from "../robot-head";
 import type { RobotLogLine } from "../use-robot-log";
 import { MercStage } from "./merc-stage";
 import { robotMissionName } from "./robot-mission-name";
@@ -189,7 +194,7 @@ function FileStage({ file }: { file: RobotFile }) {
  * whether it is collected yet. On the card the army line sits over it; in
  * the drawer that line and the stamp go under the stage, so the pinned bar
  * stays one short row. */
-function FileHead({
+export function FileHead({
 	children,
 	eyebrow = false,
 	file,
@@ -205,13 +210,14 @@ function FileHead({
 		<>
 			{eyebrow ? <ArmyLine robot={robot} /> : null}
 			<div className="rb-file__head">
-				{/* biome-ignore lint/performance/noImgElement: small local picture */}
-				<img
-					alt=""
+				<RobotHead
+					badge={robotHeadBadge(robot, file.missionId)}
 					className="rb-file__icon"
-					height={56}
+					kind={robot.kind}
+					loading="eager"
+					name={robot.name}
+					size={56}
 					src={robotHeadStill(robot, file.missionId)}
-					width={56}
 				/>
 				{children}
 				{stamp ? <UnseenStamp file={file} /> : null}

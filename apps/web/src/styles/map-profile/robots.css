@@ -44,13 +44,14 @@
 }
 
 .mp-robots li {
+	position: relative;
 	display: flex;
 	gap: 9px;
 	align-items: center;
 	min-width: 0;
 }
 
-.mp-robots img {
+.mp-robots .mp-robot__head {
 	flex: none;
 	width: 38px;
 	height: 38px;
@@ -59,8 +60,8 @@
 	box-shadow: var(--rn-drop-2-45);
 }
 
-.mp-rank[data-kind="giant"] img,
-.mp-rank[data-kind="boss"] img {
+.mp-rank[data-kind="giant"] .mp-robot__head,
+.mp-rank[data-kind="boss"] .mp-robot__head {
 	background: var(--rn-foil-red);
 }
 
@@ -68,7 +69,7 @@
 	grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
 
-.mp-rank[data-kind="boss"] img {
+.mp-rank[data-kind="boss"] .mp-robot__head {
 	width: 52px;
 	height: 52px;
 	box-shadow:

@@ -22,6 +22,7 @@ import type { MouseEvent } from "react";
 import { useClock } from "../playlist-data";
 import { Rule } from "../portal/shared";
 import { goTo } from "../portal/store-nav";
+import { RobotHead } from "../robot-head";
 import { useSeasonTheme } from "../season-theme";
 import { bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
@@ -166,7 +167,7 @@ function GoalPanel({
 }) {
 	const { definition, state } = entry;
 	const facts = goalCardFacts(entry, now);
-	const { icon } = bossArt(definition, festive);
+	const { badge, icon, kind } = bossArt(definition, festive);
 	return (
 		<article className={`gc gc--${place}`} data-testid="community-goal-card">
 			<p className="gc__head">
@@ -175,8 +176,14 @@ function GoalPanel({
 			</p>
 			<div className="gc__body">
 				<div className="gc__who">
-					{/* biome-ignore lint/performance/noImgElement: small local icon */}
-					<img alt="" className="gc__art" height={56} src={icon} width={56} />
+					<RobotHead
+						badge={badge}
+						className="gc__art"
+						kind={kind}
+						name={definition.boss.name}
+						size={56}
+						src={icon}
+					/>
 					<span className="gc__words">
 						<b className="gc__name">{definition.boss.name}</b>
 						<small>{definition.boss.epithet}</small>

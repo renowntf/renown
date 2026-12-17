@@ -22,13 +22,18 @@
 	translate: -50% -50%;
 }
 
-.lv-bot img {
+.lv-bot > img {
 	width: 74%;
 	height: auto;
 }
 
+/* A head with its wave icon as the badge, over the marker's corner. */
 .lv-bot .lv-robohead {
+	--rhd-badge: max(12px, 50%);
+	--rhd-inset: -6px;
 	width: 92%;
+	height: auto;
+	aspect-ratio: 1;
 }
 
 /* Where the robot looks: the merc's notch (radar.css), in BLU, turned by
@@ -238,11 +243,12 @@
 		border-radius: 5px;
 	}
 
-	.lv-bot img {
+	.lv-bot > img {
 		width: 78%;
 	}
 
 	.lv-bot .lv-robohead {
+		--rhd-inset: -5px;
 		width: 94%;
 	}
 

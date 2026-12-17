@@ -20,6 +20,7 @@
 import { type ReactNode, useState } from "react";
 
 import { useClock } from "../playlist-data";
+import { RobotHead } from "../robot-head";
 import { useSeasonTheme } from "../season-theme";
 import { SkelLines } from "../skeleton-bars";
 import { bossArt } from "./boss-art";
@@ -106,6 +107,7 @@ export function CommunityView({
 						{shown.map((item) => {
 							const active = item.definition.id === entry?.definition.id;
 							const hpShare = liveHp(item, clock) / item.state.maxHp;
+							const art = bossArt(item.definition, festive);
 							return (
 								<button
 									aria-selected={active}
@@ -116,12 +118,14 @@ export function CommunityView({
 									role="tab"
 									type="button"
 								>
-									{/* biome-ignore lint/performance/noImgElement: small local icon */}
-									<img
-										alt=""
-										height={36}
-										src={bossArt(item.definition, festive).icon}
-										width={36}
+									<RobotHead
+										badge={art.badge}
+										className="cg-tab__head"
+										kind={art.kind}
+										loading="eager"
+										name={item.definition.boss.name}
+										size={36}
+										src={art.icon}
 									/>
 									<span>
 										<small>
