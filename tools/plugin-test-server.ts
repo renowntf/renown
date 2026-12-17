@@ -81,7 +81,9 @@ export async function compileTestBuild(
 	}
 	// The repo's includes, without the ones for extensions the server lacks:
 	// with their include the plugin would ask for the extension and not load.
-	// AOT's include/ (aot.inc, the API) comes from the AOT checkout.
+	// AOT's include/ (aot.inc, the API, navfile.inc) comes from the AOT
+	// checkout, and before the server's own folder: a CI server can keep an
+	// older AOT's navfile.inc there, which AOT 1.5 no longer compiles with.
 	const aot = await aotScripting();
 	const includes = join(work, "include");
 	if (!(await exists(includes))) {
@@ -103,6 +105,8 @@ export async function compileTestBuild(
 			source,
 			"-i",
 			aot,
+			"-i",
+			join(aot, "include"),
 			...defines,
 			"-i",
 			join(scripting, "include"),
