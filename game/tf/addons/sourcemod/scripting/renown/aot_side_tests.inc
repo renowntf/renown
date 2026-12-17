@@ -124,4 +124,150 @@ void RenownTest_AotSideLock()
     vote.GetString(value, sizeof(value));
     AssertStrEq("aot_team_vote goes back to 0", value, "0");
 }
+
+// sm_renown_test_aotside: the side lock on a real AOT map with a stand-in
+// merc (tools/plugin-test.ts --live aotside --map cp_badlands). The Defend
+// mission is on RED; the merc joins RED, a hand change of aot_mode goes
+// back, the merc asks for BLU and the side vote, leaves, rejoins and asks for
+// BLU again; it stays on RED and the side stays Defend, with no reload. It
+// prints "aotside live: PASS|FAIL <check>" and "aotside live: DONE failed=<n>".
+
+#define RENOWN_AOT_SIDE_TEST_MERC "AOT Side Merc"
+
+int g_RenownAotSideLiveFailed;
+
+void NoteRenownAotSideLive(const char[] check, bool passed)
+{
+    PrintToServer("%s aotside live: %s %s", RENOWN_TEST_TAG, passed ? "PASS" : "FAIL", check);
+    g_RenownAotSideLiveFailed += passed ? 0 : 1;
+}
+
+int FindRenownAotSideTestMerc()
+{
+    char name[MAX_NAME_LENGTH];
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && GetClientName(client, name, sizeof(name)) && StrEqual(name, RENOWN_AOT_SIDE_TEST_MERC))
+        {
+            return client;
+        }
+    }
+    return 0;
+}
+
+void PrintRenownAotSideLiveState(const char[] when)
+{
+    char mode[16], start[16], vote[8];
+    ConVar cvar = FindConVar("aot_mode");
+    if (cvar != null) cvar.GetString(mode, sizeof(mode));
+    cvar = FindConVar("aot_team_start");
+    if (cvar != null) cvar.GetString(start, sizeof(start));
+    cvar = FindConVar("aot_team_vote");
+    if (cvar != null) cvar.GetString(vote, sizeof(vote));
+    int merc = FindRenownAotSideTestMerc();
+    PrintToServer("%s aotside live: %s: map %s, side %s, aot_mode %s, aot_team_start %s, aot_team_vote %s, AOT mode %d, merc team %d",
+        RENOWN_TEST_TAG, when, g_CurrentMap, g_RenownAotSide, mode, start, vote, IsRenownAotAvailable() ? view_as<int>(AOT_GetMode()) : -1, merc > 0 ? GetClientTeam(merc) : -1);
+}
+
+bool IsRenownAotSideLiveDefend()
+{
+    char mode[16];
+    ConVar cvar = FindConVar("aot_mode");
+    if (cvar != null) cvar.GetString(mode, sizeof(mode));
+    return StrEqual(g_RenownAotSide, "defend") && StrEqual(mode, "defend") && IsRenownAotAvailable() && AOT_GetMode() == AOT_Mode_Defend;
+}
+
+void AddRenownAotSideTestMerc()
+{
+    ServerCommand("tf_bot_add 1 soldier red easy noquota \"%s\"", RENOWN_AOT_SIDE_TEST_MERC);
+}
+
+// The stand-in plays as a human for AOT (its aot_test_human), then asks for BLU.
+void DriveRenownAotSideTestMerc(int merc)
+{
+    ServerCommand("aot_test_human #%d 1", GetClientUserId(merc));
+    ServerExecute();
+    FakeClientCommand(merc, "jointeam blue");
+    FakeClientCommand(merc, "sm_side");
+    FakeClientCommand(merc, "sm_blu");
+}
+
+public Action Command_RenownTestAotSide(int args)
+{
+    g_RenownAotSideLiveFailed = 0;
+    PrintRenownAotSideLiveState("start");
+    NoteRenownAotSideLive("the map runs AOT", IsRenownAotMap());
+    NoteRenownAotSideLive("the mission plays Defend: aot_mode defend, AOT in defend", IsRenownAotSideLiveDefend());
+    AddRenownAotSideTestMerc();
+    CreateTimer(1.5, Timer_RenownAotSideLiveJoined, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Handled;
+}
+
+public Action Timer_RenownAotSideLiveJoined(Handle timer)
+{
+    int merc = FindRenownAotSideTestMerc();
+    NoteRenownAotSideLive("a stand-in merc joined", merc > 0);
+    NoteRenownAotSideLive("it plays RED", merc > 0 && GetClientTeam(merc) == view_as<int>(TFTeam_Red));
+    if (merc > 0)
+    {
+        DriveRenownAotSideTestMerc(merc);
+    }
+    PrintToServer("%s aotside live: the console sets aot_mode team", RENOWN_TEST_TAG);
+    ServerCommand("aot_mode team");
+    ServerExecute();
+    CreateTimer(1.0, Timer_RenownAotSideLiveLeave, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownAotSideLiveLeave(Handle timer)
+{
+    PrintRenownAotSideLiveState("after jointeam blue, sm_side, sm_blu and aot_mode team");
+    int merc = FindRenownAotSideTestMerc();
+    NoteRenownAotSideLive("aot_mode set by hand is defend again, AOT in defend", IsRenownAotSideLiveDefend());
+    NoteRenownAotSideLive("the merc is still on RED", merc > 0 && GetClientTeam(merc) == view_as<int>(TFTeam_Red));
+    NoteRenownAotSideLive("the side commands are off", IsRenownAotSideCommandBlocked("sm_side", g_RenownAotSide, IsRenownAotMap()) && IsRenownAotSideCommandBlocked("sm_blu", g_RenownAotSide, IsRenownAotMap()));
+    if (merc > 0)
+    {
+        PrintToServer("%s aotside live: the merc leaves", RENOWN_TEST_TAG);
+        KickClient(merc, "AOT side check: leaving");
+    }
+    CreateTimer(0.7, Timer_RenownAotSideLiveRejoin, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownAotSideLiveRejoin(Handle timer)
+{
+    NoteRenownAotSideLive("the merc is gone", FindRenownAotSideTestMerc() == 0);
+    PrintToServer("%s aotside live: the merc rejoins", RENOWN_TEST_TAG);
+    AddRenownAotSideTestMerc();
+    CreateTimer(1.5, Timer_RenownAotSideLiveRejoined, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownAotSideLiveRejoined(Handle timer)
+{
+    int merc = FindRenownAotSideTestMerc();
+    NoteRenownAotSideLive("the merc rejoined on RED", merc > 0 && GetClientTeam(merc) == view_as<int>(TFTeam_Red));
+    if (merc > 0)
+    {
+        DriveRenownAotSideTestMerc(merc);
+    }
+    CreateTimer(0.8, Timer_RenownAotSideLiveDone, 0, TIMER_FLAG_NO_MAPCHANGE);
+    return Plugin_Stop;
+}
+
+public Action Timer_RenownAotSideLiveDone(Handle timer)
+{
+    PrintRenownAotSideLiveState("after the rejoin and jointeam blue");
+    int merc = FindRenownAotSideTestMerc();
+    NoteRenownAotSideLive("after the rejoin the merc is still on RED", merc > 0 && GetClientTeam(merc) == view_as<int>(TFTeam_Red));
+    // A reload would have ended this map's timers before here.
+    NoteRenownAotSideLive("the side is still Defend, with no reload", IsRenownAotSideLiveDefend());
+    if (merc > 0)
+    {
+        KickClient(merc, "AOT side check: done");
+    }
+    PrintToServer("%s aotside live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownAotSideLiveFailed);
+    return Plugin_Stop;
+}
 #endif

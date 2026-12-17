@@ -32,6 +32,10 @@ void InitRenownAotSide()
     AddCommandListener(Listener_RenownAotSideCommand, "sm_aot_side");
     AddCommandListener(Listener_RenownAotSideCommand, "sm_blu");
     AddCommandListener(Listener_RenownAotSideCommand, "sm_red");
+#if defined RENOWN_TESTS
+    // The side lock on a real AOT map (aot_side_tests.inc).
+    RegServerCmd("sm_renown_test_aotside", Command_RenownTestAotSide, "Test build: a stand-in merc leaves and rejoins a Defend AOT mission; the side stays");
+#endif
 }
 
 bool IsRenownAotSideName(const char[] side)
