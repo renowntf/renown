@@ -1,0 +1,264 @@
+/*
+ * Tablet pass (G2-22). Small fixes found walking every page on an iPad held
+ * upright (820 wide), checked at 768 and 1024 too. Rules for a screen
+ * this wide only: phones have phone-pass.css.
+ *
+ * A screen's own sheet loads after this one. Where it sets the same thing
+ * with the same weight, the rule here starts with :root so that it wins.
+ */
+
+/* ---------- The top bar: the open tab keeps its word ---------- */
+
+@media (min-width: 761px) and (max-width: 1024px) {
+	/* A little less padding, so the longest word (Contracts) fits in the bar
+	 * at 820. */
+	.rn-tabs__row {
+		--rn-tab-pad: 6px;
+		--rn-tab-count-here: none;
+	}
+
+	@container rn-tabs (min-width: 381px) {
+		.rn-tabs a[aria-current="page"] .rn-tabs__label {
+			position: static;
+			width: auto;
+			height: auto;
+			overflow: visible;
+			clip-path: none;
+		}
+	}
+
+	@container rn-tabs (max-width: 409.98px) {
+		.rn-tabs__row {
+			--rn-tab-size: 16px;
+		}
+	}
+
+	@container rn-tabs (max-width: 401.98px) {
+		.rn-tabs__row {
+			--rn-tab-pad: 5px;
+			--rn-tab-size: 15px;
+		}
+	}
+
+	@container rn-tabs (min-width: 530px) {
+		.rn-tabs__row {
+			--rn-tab-pad: 11px;
+		}
+	}
+}
+
+/* The narrowest tablets: the logo gives the words their room. */
+@media (min-width: 761px) and (max-width: 800px) {
+	.rn-mast :is(.rn-logo__word, .rn-logo__mark) {
+		font-size: 22px;
+	}
+}
+
+/* Just past the upright tablet the large logo came back too early. */
+@media (min-width: 901px) and (max-width: 960px) {
+	.rn-mast :is(.rn-logo__word, .rn-logo__mark) {
+		font-size: 26px;
+		-webkit-text-stroke-width: 4px;
+	}
+}
+
+@media (min-width: 761px) and (max-width: 1024px) {
+	/* ---------- Contracts: all seven tabs in view ---------- */
+
+	/* The strip ran 470px past the edge and cut the open tab, Season. */
+	.cx-tabs {
+		--strip-size: clamp(14px, 1.85vw, 19px);
+		gap: 3px;
+	}
+
+	.cx-tabs .cx-tab {
+		min-height: 44px;
+		padding-inline: clamp(6px, 0.8vw, 10px);
+	}
+
+	.cx-tabs .cx-tab:has(.rot-tally),
+	.cx-tabs .cx-tab:has(.cx-boss-hp) {
+		gap: 5px;
+	}
+
+	/* ---------- Daily duty ---------- */
+
+	/* A star day's prize on one line, so it stays under its star. */
+	.pc-grid .pc-mark {
+		right: -6px;
+		left: -6px;
+		padding: 0;
+		letter-spacing: 0;
+		white-space: nowrap;
+	}
+
+	/* The carried banner leans past its slip's left edge. */
+	.pc-pocket__item--banner {
+		padding-left: 28px;
+	}
+
+	/* ---------- Missions: stamps wide enough for a map's name ---------- */
+
+	:root .jb {
+		--jb-card: clamp(150px, calc((100cqi - var(--jb-gap) * 4) / 5), 176px);
+	}
+
+	.jb-card b {
+		font-size: 16px;
+	}
+
+	/* ---------- Records ---------- */
+
+	/* A map's page runs edge to edge; its share row keeps the page's inset. */
+	.mp-share {
+		margin-inline: clamp(20px, 4vw, 48px);
+	}
+
+	/* The wave table fits: every wave and the total, no scroll bars. */
+	.rc-splits__sheet {
+		padding-inline: 10px;
+		overflow-y: hidden;
+	}
+
+	.rc-splits__sheet tr :is(th, td) {
+		padding-right: 5px;
+		padding-left: 5px;
+	}
+
+	.rc-splits__sheet tr td {
+		font-size: 15px;
+	}
+
+	.rc-splits__sheet tr .rc-splits__squad {
+		min-width: 120px;
+		font-size: 15px;
+	}
+
+	/* Wave records: names that wrap keep clear of the faces above them. */
+	.rc-waverecs__sheet .rc-waverecs__squad {
+		line-height: 1.5;
+	}
+
+	.rc-waverecs__sheet td:last-child {
+		white-space: nowrap;
+	}
+
+	/* A personal best: the place ("1st of 5") was cut beside the chip. */
+	.rc-pb {
+		grid-template-columns: minmax(0, 1fr) 116px 112px 116px;
+		column-gap: 14px;
+	}
+
+	.rc-pb .rn-row__name small {
+		flex-wrap: wrap;
+		white-space: normal;
+	}
+
+	/* ---------- Live: a match's name on two lines ---------- */
+
+	.lv-watch__card.is-recent .lv-watch__text b {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		white-space: normal;
+	}
+
+	/* ---------- Taps reach 40px ---------- */
+
+	.rn-btn--sm,
+	.rn-picks button,
+	.rn-picks .rc-pick,
+	.tf-drop__box,
+	:root .tf-drop--sm .tf-drop__box,
+	.sh-btn,
+	.sh-tab,
+	.mc-class,
+	.mm-line,
+	:root .ch-btn,
+	.ch-compose__emote,
+	.ch-x {
+		min-height: 40px;
+	}
+
+	.ch-x {
+		min-width: 40px;
+	}
+
+	/* The lobby's Taunt button stays clear of the taller Today above it. */
+	:root .lb__taunt {
+		top: 62px;
+	}
+
+	/* Small marks keep their size; the finger gets more room round them. */
+	.mh-q,
+	.lb-link,
+	.ld-stage__refresh,
+	.ch-dock__button {
+		position: relative;
+	}
+
+	.mh-q::after,
+	.lb-link::after,
+	.ld-stage__refresh::after,
+	.ld-item__hold::after,
+	.ch-dock__button::after {
+		position: absolute;
+		inset: -9px -8px;
+		content: "";
+	}
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+	/* The pocket under the duty card: one slip a row. Side by side, the
+	 * button lay over the reroll's words. */
+	.pc-pocket__item--banner,
+	.pc-pocket__item--reroll {
+		grid-column: 1 / -1;
+	}
+
+	/* The pass headline: the card on top, what it pays in two columns below,
+	 * not a thin column beside an empty one. */
+	:root .bp-show {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 20px;
+	}
+
+	:root .bp-show__card {
+		justify-self: center;
+		width: min(100%, 400px);
+	}
+
+	.bp-show ul {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 16px 24px;
+	}
+}
+
+/* Season 0: the route line down the left passes beside the words, not
+ * through them (update-tour/narrow.css stacks the stops from 860). */
+@media (min-width: 761px) and (max-width: 860px) {
+	.s0-stop__text {
+		padding-left: 60px;
+	}
+}
+
+/* Weapon mastery: two columns, so the third slot takes the whole next row
+ * and lists its weapons two by two. */
+@media (min-width: 761px) and (max-width: 960px) {
+	.wm-slots > .wm-slot:nth-child(3) {
+		grid-column: 1 / -1;
+	}
+
+	.wm-slots > .wm-slot:nth-child(3) ul {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px 18px;
+	}
+}
+
+/* A mission's three headline times sit two a row up to here; the third
+ * takes its own full row. */
+@media (min-width: 761px) and (max-width: 857px) {
+	.rc-tops > :last-child:nth-child(odd):not(:only-child) {
+		grid-column: 1 / -1;
+	}
+}
