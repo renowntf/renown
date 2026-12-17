@@ -121,14 +121,22 @@ const NOW = Date.parse("2026-12-09T12:00:00Z");
 describe("a robot head's badge", () => {
 	test("Contracts: every wave bar tile and bounty of every mission", () => {
 		for (const mission of MVM_MISSIONS) {
-			const heads = headsIn(
+			const element = (
 				<MissionRobots
 					authenticated={false}
 					missionId={mission.id}
 					snapshot={GUEST}
 				/>
 			);
-			expectBadged(heads);
+			expectBadged(headsIn(element));
+			// A Wanted poster's 3D stage wears the same icon at its corner.
+			const html = renderToStaticMarkup(element);
+			const posters = html.split('class="ct-wanted"').length - 1;
+			const badges = [
+				...html.matchAll(/class="ct-wanted__badge"[^>]*src="([^"]+)"/g),
+			].map((match) => match[1] ?? "");
+			expect(badges).toHaveLength(posters);
+			expect(badges.filter((url) => !onDisk(url))).toEqual([]);
 		}
 	});
 
