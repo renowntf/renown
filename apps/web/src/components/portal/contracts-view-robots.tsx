@@ -133,6 +133,7 @@ export function MissionRobots({
 				const done = progressOf(entry.id);
 				const poster = entry.tier === "headliner";
 				const stage = robotStage(robot, missionId);
+				const badge = robotHeadBadge(robot, missionId);
 				return (
 					<article
 						className={poster ? "ct-wanted" : "ct-bounty"}
@@ -150,11 +151,23 @@ export function MissionRobots({
 									robot={stage.preview}
 								/>
 								<span aria-hidden="true" className="ct-wanted__floor" />
+								{badge ? (
+									// biome-ignore lint/performance/noImgElement: small local icon
+									<img
+										alt=""
+										className="ct-wanted__badge"
+										decoding="async"
+										height={64}
+										src={badge}
+										title={robot.name}
+										width={64}
+									/>
+								) : null}
 							</div>
 						) : (
 							<span className="ct-bounty__art" data-kind={robot.kind}>
 								<RobotHead
-									badge={robotHeadBadge(robot, missionId)}
+									badge={badge}
 									kind={robot.kind}
 									name={robot.name}
 									size={52}

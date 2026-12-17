@@ -187,6 +187,29 @@
 	border-radius: 2px;
 }
 
+/* Its wave bar icon at the stage's bottom right, as on every head: the
+   model shows the class, the icon which robot of it (robots/head.css). */
+.ct-wanted__badge {
+	position: absolute;
+	right: 12px;
+	bottom: 22px;
+	z-index: 2;
+	box-sizing: border-box;
+	width: 48px;
+	height: 48px;
+	padding: 2px;
+	object-fit: contain;
+	background: var(--rn-foil-blu);
+	border-radius: 6px;
+	box-shadow:
+		0 0 0 2px var(--rn-ink),
+		0 3px 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.ct-wanted:is([data-kind="giant"], [data-kind="boss"]) .ct-wanted__badge {
+	background: var(--rn-foil-red);
+}
+
 .ct-wanted .ct-bounty__text {
 	padding: 14px 16px 14px 0;
 }
