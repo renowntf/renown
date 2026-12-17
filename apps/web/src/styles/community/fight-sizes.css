@@ -75,7 +75,11 @@
 	}
 
 	.cf-prizes {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-template-columns: repeat(min(3, var(--cf-prizes, 3)), minmax(0, 1fr));
+	}
+
+	.cf-prizes:has(> :nth-child(4):last-child) {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 
 	.cf-more {
@@ -218,7 +222,7 @@
 	.cf-you,
 	.cf-you.is-guest {
 		grid-template-columns: auto auto;
-		gap: 28px 34px;
+		gap: 28px clamp(14px, 7vw, 34px);
 		justify-content: space-between;
 		padding: 26px 20px;
 	}
@@ -238,7 +242,7 @@
 	}
 
 	.cf-you__fact dd {
-		font-size: 54px;
+		font-size: clamp(42px, 13.8vw, 54px);
 	}
 
 	.cf-next {
@@ -337,8 +341,9 @@
 		height: 76px;
 	}
 
-	.cf-prizes {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.cf-prizes,
+	.cf-prizes:has(> :nth-child(4):last-child) {
+		grid-template-columns: repeat(min(2, var(--cf-prizes, 2)), minmax(0, 1fr));
 	}
 
 	.cf-side {
