@@ -2,8 +2,10 @@
 // is a Professional Killstreak one (TF2's killstreak tier 3), his eyes burn
 // in the weapon's sheen colour, a small flame streaming back from each eye
 // the way TF2 draws it. The flames start just in front of his own eyes, or
-// on the lenses of a Pyro or an Engineer (sheen-eye-place.ts), and the
-// eyeballs glow with them where the model has eyeballs.
+// at TF2's glow points when a helmet, glasses or a mask covers them
+// (sheen-eye-place.ts), and the eyeballs glow with them where the model has
+// eyeballs. A new spark is drawn a little nearer the camera than it is, so a
+// curved lens or mask it starts on never cuts it in half.
 //
 // The sparks live in the scene, so a turning merc leaves his trail behind
 // him, as in the game. With reduced motion the flames are one still frame
@@ -17,12 +19,19 @@ import { sheens, type TfClassId, type TfClassLoadout } from "@renown/game-data";
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { ITEM_MARK } from "@/lib/tf-stage/dress";
+import { HELD_MARK, ITEM_MARK } from "@/lib/tf-stage/dress";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
 import { mercOutfit, tfCatalog, wornEntry } from "@/lib/tf-stage-renown/catalog";
 
 import { materialsOf } from "./merc-stage-kit";
-import { type Attachment, type EyeSide, eyePlace } from "./sheen-eye-place";
+import {
+	type Attachment,
+	type EyePlace,
+	eyePlace,
+	eyeSpan,
+	flameStart,
+	type Point,
+} from "./sheen-eye-place";
 
 /** TF2's killstreak tier for a Professional Killstreak weapon. */
 export const PRO_KILLSTREAK = 3;
@@ -37,8 +46,14 @@ const MAX_STEP = 1 / 20;
 /** A still frame (reduced motion) runs this long first, then holds. */
 const WARM_UP = 1.4;
 /** The Heavy's eyes are this far apart, in model units: the sizes below are
- * his, and other classes scale from their own eyes. */
+ * his, and other classes scale from their own eyes (sheen-eye-place.ts). */
 const HEAVY_EYES = 0.08;
+/** A cover over an eye is looked for this far in front of it, in inches:
+ * past the eyelids, out to a helmet's brim. */
+const COVER_NEAR = 0.5;
+const COVER_FAR = 4;
+/** How much nearer the camera a new spark is drawn, in spark sizes. */
+const LIFT = 0.25;
 /** A little larger than life, so the flames read at the size of a card. */
 const BOOST = 1.35;
 
@@ -79,12 +94,14 @@ export async function killstreakEyeTint(
 const SPARK_VERTEX = `
 attribute float aAge;
 attribute float aSize;
+uniform float uLift;
 uniform float uScale;
 varying float vAge;
 void main() {
 	vec4 view = modelViewMatrix * vec4(position, 1.0);
-	gl_Position = projectionMatrix * view;
 	gl_PointSize = aSize * uScale / -view.z;
+	view.xyz += normalize(-view.xyz) * uLift * max(1.0 - aAge * 2.0, 0.0);
+	gl_Position = projectionMatrix * view;
 	vAge = aAge;
 }`;
 
@@ -121,27 +138,65 @@ export interface KillstreakEyes {
 const valueAt = (list: Float32Array, i: number): number => list[i] ?? 0;
 const rand = (low: number, high: number) => low + Math.random() * (high - low);
 
-/** Where one eye burns, as a marker on its bone. */
-function marker(
-	THREE: typeof Three,
-	merc: BuiltMerc,
-	attachments: readonly Attachment[],
-	side: EyeSide
-): Three.Object3D | null {
-	const found = eyePlace(attachments, side);
-	const bone =
-		found?.bone === "bip_head" && merc.head
-			? merc.head
-			: found
-				? merc.root.getObjectByName(found.bone)
-				: undefined;
-	if (!(found && bone)) {
-		return null;
+/** The bone an eye's places ride. */
+function boneOf(merc: BuiltMerc, place: EyePlace | null) {
+	if (!place) {
+		return undefined;
 	}
-	const at = new THREE.Object3D();
-	at.position.set(...found.at);
-	bone.add(at);
-	return at;
+	return place.bone === "bip_head" && merc.head
+		? merc.head
+		: merc.root.getObjectByName(place.bone);
+}
+
+/** What could cover his eyes: every mesh he shows, but the eyeballs and the
+ * weapon in his hands. */
+function coversOf(merc: BuiltMerc): Three.Object3D[] {
+	const found: Three.Object3D[] = [];
+	merc.root.traverseVisible((child) => {
+		const mesh = child as Three.Mesh;
+		if (
+			mesh.isMesh &&
+			!mesh.userData[HELD_MARK] &&
+			!materialsOf(mesh).some((each) => EYEBALL.test(each.name))
+		) {
+			found.push(mesh);
+		}
+	});
+	return found;
+}
+
+/** Whether something he wears (or his own model) sits in front of the eye:
+ * a ray from out in front of it back toward it hits it. */
+function covered(
+	THREE: typeof Three,
+	bone: Three.Object3D,
+	place: EyePlace,
+	covers: Three.Object3D[]
+): boolean {
+	if (!place.eye) {
+		return true;
+	}
+	const at = new THREE.Vector3(...place.eye.at);
+	const look = new THREE.Vector3(...place.eye.look);
+	const from = bone.localToWorld(at.clone().addScaledVector(look, COVER_FAR));
+	const to = bone.localToWorld(at.addScaledVector(look, COVER_NEAR));
+	const reach = from.distanceTo(to);
+	const ray = new THREE.Raycaster(from, to.sub(from).normalize(), 0, reach);
+	return ray.intersectObjects(covers, false).length > 0;
+}
+
+/** A marker on the bone, where a flame starts. */
+function marker(THREE: typeof Three, bone: Three.Object3D, at: Point) {
+	const found = new THREE.Object3D();
+	found.position.set(...at);
+	bone.add(found);
+	return found;
+}
+
+/** Model units in one of TF2's inches, on that bone. */
+function inchOn(THREE: typeof Three, bone: Three.Object3D): number {
+	const start = bone.localToWorld(new THREE.Vector3(0, 0, 0));
+	return start.distanceTo(bone.localToWorld(new THREE.Vector3(1, 0, 0)));
 }
 
 /**
@@ -183,6 +238,8 @@ export function createKillstreakEyes(
 	const space = reducedMotion ? turntable : scene;
 	/** Pixels per scene unit at one unit away, for the sparks' sizes. */
 	const pointScale = { value: 1 };
+	/** How much nearer the camera a new spark is drawn, in scene units. */
+	const lift = { value: 0 };
 	/** The sheen's colour as the screen shows it, for the sparks. */
 	const sparkColor = { value: new THREE.Color() };
 	const geometry = new THREE.BufferGeometry();
@@ -195,7 +252,7 @@ export function createKillstreakEyes(
 		fragmentShader: SPARK_FRAGMENT,
 		premultipliedAlpha: true,
 		transparent: true,
-		uniforms: { uColor: sparkColor, uScale: pointScale },
+		uniforms: { uColor: sparkColor, uLift: lift, uScale: pointScale },
 		vertexShader: SPARK_VERTEX,
 	});
 
@@ -215,13 +272,25 @@ export function createKillstreakEyes(
 		const { gltf, merc } = model;
 		const attachments =
 			(gltf.userData as { attachments?: Attachment[] }).attachments ?? [];
-		const eyeL = marker(THREE, merc, attachments, "left");
-		const eyeR = marker(THREE, merc, attachments, "right");
-		if (!(eyeL && eyeR && merc.head)) {
-			eyeL?.removeFromParent();
-			eyeR?.removeFromParent();
+		const placeL = eyePlace(attachments, "left");
+		const placeR = eyePlace(attachments, "right");
+		const boneL = boneOf(merc, placeL);
+		const boneR = boneOf(merc, placeR);
+		if (!(placeL && placeR && boneL && boneR && merc.head)) {
 			return;
 		}
+		merc.root.updateMatrixWorld(true);
+		const covers = coversOf(merc);
+		const eyeL = marker(
+			THREE,
+			boneL,
+			flameStart(placeL, covered(THREE, boneL, placeL, covers))
+		);
+		const eyeR = marker(
+			THREE,
+			boneR,
+			flameStart(placeR, covered(THREE, boneR, placeR, covers))
+		);
 		const glowing: Three.MeshStandardMaterial[] = [];
 		merc.root.traverse((child) => {
 			const mesh = child as Three.Mesh;
@@ -235,9 +304,9 @@ export function createKillstreakEyes(
 				}
 			}
 		});
-		const spacing = eyeL
-			.getWorldPosition(left)
-			.distanceTo(eyeR.getWorldPosition(right));
+		const spacing = inchOn(THREE, boneL) * eyeSpan(placeL, placeR);
+		const scale = ((spacing || HEAVY_EYES) / HEAVY_EYES) * BOOST;
+		lift.value = 0.06 * scale * LIFT;
 		const points = new THREE.Points(geometry, material);
 		points.frustumCulled = false;
 		points.renderOrder = 2;
@@ -247,7 +316,7 @@ export function createKillstreakEyes(
 			glowing,
 			head: merc.head,
 			points,
-			scale: ((spacing || HEAVY_EYES) / HEAVY_EYES) * BOOST,
+			scale,
 		};
 	}
 
