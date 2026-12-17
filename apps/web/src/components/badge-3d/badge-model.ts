@@ -8,6 +8,8 @@
 import { casualBadge } from "@renown/game-data";
 import type * as Three from "three";
 
+import { modelFiles } from "@/lib/model-files";
+
 import { BADGE_PAINTS, BADGE_SKINS, type BadgePaint } from "./badge-paints";
 
 /** Where the badge's files are. */
@@ -172,7 +174,8 @@ export async function loadBadge(THREE: typeof Three): Promise<BadgeParts> {
 	);
 	const pictures = new THREE.TextureLoader();
 	const [gltf, env, ramp] = await Promise.all([
-		new GLTFLoader().loadAsync(BADGE_FILES.model),
+		// The model, downloaded with tries and logged.
+		modelFiles(new GLTFLoader()).loadAsync(BADGE_FILES.model),
 		pictures.loadAsync(BADGE_FILES.env),
 		pictures.loadAsync(BADGE_FILES.ramp),
 	]);

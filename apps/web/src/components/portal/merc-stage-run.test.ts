@@ -71,6 +71,7 @@ function start(
 		},
 		hasWebGL: () => webgl,
 		onRebuild: rebuild,
+		onRetryable: () => undefined,
 		onStage: (stage) => stages.push(stage),
 		onState: (state) => states.push(state),
 		onWear: (set) => worn.push(set),

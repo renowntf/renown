@@ -1,0 +1,26 @@
+/* ---------- "Load 3D" on a 3D stage (components/portal/merc-stage-retry) ----------
+ * The model file did not download after its tries: the painted art stays
+ * and this small tan button sits in the stage's bottom corner, over the
+ * canvas, to load the model again. The site's small button (rn-btn--sm),
+ * the same in light and dark, as the stages are dark in both. */
+
+.stage-retry {
+	position: absolute;
+	right: 10px;
+	bottom: 10px;
+	z-index: 3;
+	min-height: 40px;
+	white-space: nowrap;
+	pointer-events: auto;
+}
+
+.stage-retry[aria-disabled="true"] {
+	cursor: progress;
+	filter: saturate(0.6);
+}
+
+@media (pointer: coarse) {
+	.stage-retry {
+		min-height: 44px;
+	}
+}

@@ -16,6 +16,8 @@
 //
 // No React and no markup here, so a test page can drive it on its own.
 
+import { modelFiles } from "@/lib/model-files";
+
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage";
 import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
 import {
@@ -95,12 +97,14 @@ export async function createLineupStage(
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
-	type Gltf = Awaited<ReturnType<typeof loader.loadAsync>>;
+	// Every model and taunt file, downloaded with tries and logged.
+	const files = modelFiles(loader);
+	type Gltf = Awaited<ReturnType<typeof files.loadAsync>>;
 	const models = new Map<string, Promise<Gltf | null>>();
 	function model(classId: string): Promise<Gltf | null> {
 		let pending = models.get(classId);
 		if (!pending) {
-			pending = loader.loadAsync(mercModelUrl(classId)).catch(() => null);
+			pending = files.loadAsync(mercModelUrl(classId)).catch(() => null);
 			models.set(classId, pending);
 		}
 		return pending;
@@ -171,7 +175,7 @@ export async function createLineupStage(
 	/** Which place each merc on stage stands in. */
 	let columns = new Map<number, Built>();
 
-	const clipOf = tauntClips(loader);
+	const clipOf = tauntClips(files);
 	async function playTaunt(
 		column: number,
 		taunt: StageTaunt
@@ -284,7 +288,7 @@ export async function createLineupStage(
 	const kit = {
 		isDisposed: () => disposed,
 		kit: mercKit,
-		loader,
+		loader: files,
 		model,
 		reducedMotion,
 	};

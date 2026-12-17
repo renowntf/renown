@@ -6,11 +6,9 @@
 
 import type { TfClassId, TfClassLoadout } from "@renown/game-data";
 import type * as Three from "three";
-import type {
-	GLTF,
-	GLTFLoader,
-} from "three/examples/jsm/loaders/GLTFLoader.js";
+import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import type { ModelFiles } from "@/lib/model-files";
 import { ITEM_MARK } from "@/lib/tf-stage/dress";
 import type { StageKit } from "@/lib/tf-stage/kit";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
@@ -245,7 +243,8 @@ function hatTop(root: Three.Object3D): number {
 export interface BuildKit {
 	isDisposed: () => boolean;
 	kit: StageKit;
-	loader: GLTFLoader;
+	/** The stage's model downloads, with tries (lib/model-files). */
+	loader: ModelFiles;
 	model: (classId: string) => Promise<GLTF | null>;
 	reducedMotion: boolean;
 }

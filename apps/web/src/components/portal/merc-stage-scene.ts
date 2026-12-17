@@ -3,7 +3,9 @@
 // a loadout (lib/tf-stage-renown/merc) or a robot's popfile loadout
 // (lib/tf-stage-renown/robot), scanning when it is a robot (merc-stage-scan),
 // turned by drag and click (merc-stage-turn). It draws only while it is on
-// screen.
+// screen. Its model files download with a few tries (lib/model-files); one
+// that never comes fails the stage with a ModelLoadError, so MercStage can
+// offer to load it again.
 
 import type {
 	MvmRobotPreview,
@@ -13,6 +15,7 @@ import type {
 import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+import { modelFiles } from "@/lib/model-files";
 import { showWornBodygroups } from "@/lib/tf-stage/bodygroups";
 import { CLASS_YAW, STAGE_YAW } from "@/lib/tf-stage/classes";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
@@ -52,7 +55,9 @@ export interface StageOptions {
 	/** Fit the model by its turning width too, for a wide robot or the Tank. */
 	fitWidth: boolean;
 	modelUrl: string;
-	onFail: () => void;
+	/** The stage could not show its model: a ModelLoadError when its file
+	 * never downloaded. */
+	onFail: (error?: unknown) => void;
 	onReady: () => void;
 	/** Told which item models went on, once the model is dressed. */
 	onWear?: (worn: ReadonlySet<string>) => void;
@@ -155,6 +160,9 @@ export async function createStage(
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
+	// Stops the downloads once the stage goes away: not a failure.
+	const downloads = new AbortController();
+	const files = modelFiles(loader, downloads.signal);
 
 	/** The page's team skins, for a robot's BLU. */
 	const skins = createTeamSkins(kit, TF_ASSET_URL);
@@ -162,7 +170,7 @@ export async function createStage(
 	/** The model built by titan.tf's stage: a merc in his loadout, or a
 	 * robot in its popfile loadout. Null for a model shown as it is. */
 	async function build(gltf: GLTF): Promise<BuiltMerc | null> {
-		const load = (url: string) => loader.loadAsync(url);
+		const load = (url: string) => files.loadAsync(url);
 		if (robot) {
 			const made = await buildRenownRobot({
 				gltf,
@@ -263,25 +271,14 @@ export async function createStage(
 		onReady();
 	}
 
-	loader.load(
-		modelUrl,
-		(gltf) => {
-			if (disposed) {
-				return;
-			}
-			show(gltf).catch(() => {
-				if (!disposed) {
-					onFail();
-				}
-			});
-		},
-		undefined,
-		() => {
+	files
+		.loadAsync(modelUrl)
+		.then((gltf) => (disposed ? undefined : show(gltf)))
+		.catch((error: unknown) => {
 			if (!disposed) {
-				onFail();
+				onFail(error);
 			}
-		}
-	);
+		});
 
 	// ---------- Turning ----------
 	const turn = createTurnControl(
@@ -337,6 +334,7 @@ export async function createStage(
 	return {
 		dispose() {
 			disposed = true;
+			downloads.abort();
 			renderer.setAnimationLoop(null);
 			resizeObserver.disconnect();
 			intersection.disconnect();

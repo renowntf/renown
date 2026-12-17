@@ -9,7 +9,9 @@
 // three.js loads only here, after the card is on screen. Until the model is
 // ready, or when the device has no WebGL, the painted class art shows; so it
 // does in low performance mode, where three.js is not even loaded, and when
-// the browser takes the WebGL context back (merc-stage-run.ts).
+// the browser takes the WebGL context back (merc-stage-run.ts). A model file
+// that does not download is tried a few times (lib/model-load); if it never
+// comes, the painted art stays with a "Load 3D" button (merc-stage-retry).
 // The scene itself is merc-stage-scene.ts.
 
 import type {
@@ -25,6 +27,11 @@ import { lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import { hasWebGL, mercModelUrl } from "./merc-stage-kit";
+import {
+	retryAfterState,
+	type StageRetry,
+	StageRetryButton,
+} from "./merc-stage-retry";
 import {
 	releaseContext,
 	runMercStage,
@@ -106,6 +113,10 @@ export function MercStage({
 	// once more on a new canvas (merc-stage-run.ts): the count of those
 	// builds is in the canvas's key, and what is left of them goes to the run.
 	const [build, setBuild] = useState(0);
+	// The "Load 3D" button, and how many times it was pressed: each press
+	// builds the stage again on a new canvas, downloading afresh.
+	const [retry, setRetry] = useState<StageRetry>("none");
+	const [reload, setReload] = useState(0);
 	const lowPerf = useLowPerf().on;
 
 	useEffect(() => {
@@ -126,11 +137,13 @@ export function MercStage({
 			create: createStage,
 			hasWebGL,
 			onRebuild: () => setBuild((count) => count + 1),
+			onRetryable: () => setRetry("offer"),
 			onStage: (stage) => {
 				stageRef.current = stage;
 			},
 			onState: (next) => {
 				setState(next);
+				setRetry((now) => retryAfterState(now, next));
 				if (next === "ready") {
 					watchFrameRate();
 				}
@@ -149,7 +162,7 @@ export function MercStage({
 			rebuilds: { left: STAGE_REBUILDS - build },
 			release: releaseContext,
 		});
-	}, [url, silhouette, dressing, robotLook, build, lowPerf]);
+	}, [url, silhouette, dressing, robotLook, build, reload, lowPerf]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -166,10 +179,18 @@ export function MercStage({
 				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}-${build}`}
+				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}-${build}-${reload}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"
+			/>
+			<StageRetryButton
+				label={label}
+				onRetry={() => {
+					setRetry("trying");
+					setReload((count) => count + 1);
+				}}
+				retry={retry}
 			/>
 		</span>
 	);

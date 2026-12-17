@@ -11,6 +11,7 @@
 
 import type * as Three from "three";
 
+import { modelFiles } from "@/lib/model-files";
 import { createLighting } from "@/lib/tf-stage/lighting";
 import {
 	freeMeshes,
@@ -128,6 +129,8 @@ async function buildRig(): Promise<Rig | null> {
 	const { GLTFLoader, MeshoptDecoder, THREE } = kit;
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
+	// The guns, downloaded with tries and logged.
+	const files = modelFiles(loader);
 
 	const canvas = document.createElement("canvas");
 	const renderer = new THREE.WebGLRenderer({
@@ -162,7 +165,7 @@ async function buildRig(): Promise<Rig | null> {
 	const gun = (url: string) => {
 		let found = guns.get(url);
 		if (!found) {
-			found = loader
+			found = files
 				.loadAsync(url)
 				.then((gltf) => {
 					const laid = layGun(THREE, gltf.scene);

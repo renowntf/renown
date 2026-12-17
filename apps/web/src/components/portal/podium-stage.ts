@@ -10,6 +10,7 @@
 // It draws only while it is on screen; with reduced motion it holds still.
 // Each merc is stood up by podium-stage-figure.ts.
 
+import { modelFiles } from "@/lib/model-files";
 import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
 
 import { createMercRenderer, freeMeshes, type MercKit } from "./merc-stage-kit";
@@ -91,19 +92,21 @@ export function createPodiumStage({
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);
-	type Gltf = Awaited<ReturnType<typeof loader.loadAsync>>;
+	// Every model file, downloaded with tries and logged.
+	const files = modelFiles(loader);
+	type Gltf = Awaited<ReturnType<typeof files.loadAsync>>;
 	const models = new Map<string, Promise<Gltf | null>>();
 	function model(classId: string): Promise<Gltf | null> {
 		let pending = models.get(classId);
 		if (!pending) {
-			pending = loader.loadAsync(modelUrl(classId)).catch(() => null);
+			pending = files.loadAsync(modelUrl(classId)).catch(() => null);
 			models.set(classId, pending);
 		}
 		return pending;
 	}
 	const maker = createFigureMaker({
 		kit,
-		load: (url) => loader.loadAsync(url),
+		load: (url) => files.loadAsync(url),
 		model,
 		reducedMotion,
 	});

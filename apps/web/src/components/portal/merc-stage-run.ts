@@ -15,7 +15,12 @@
 // three.js's dispose keeps it until garbage collection, and a page that
 // opens robot file after robot file would otherwise pile up dead contexts
 // until the browser drops the oldest, which can be a stage still on screen.
+// A model file that never downloaded, after its tries (lib/model-load),
+// fails the stage too, and says so (onRetryable): the painted art stays and
+// MercStage offers a "Load 3D" button that builds the stage again.
 // No markup here (merc-stage-run.test.ts).
+
+import { isModelLoadError } from "@/lib/model-load";
 
 import type { Stage, StageOptions } from "./merc-stage-scene";
 
@@ -34,6 +39,9 @@ export interface StageRun {
 	hasWebGL: () => boolean;
 	/** Asked to build the stage again on a new canvas. */
 	onRebuild: () => void;
+	/** Told when the stage failed because a model file did not download:
+	 * building it again may work (the "Load 3D" button). */
+	onRetryable: () => void;
 	/** The stage while it runs, null once it is gone (for the spin click). */
 	onStage: (stage: Stage | null) => void;
 	onState: (state: StageState) => void;
@@ -74,10 +82,14 @@ export function runMercStage(run: StageRun): () => void {
 			run.release(canvas);
 		}
 	};
-	// The painted art stands in: nothing went on.
-	const fail = () => {
+	// The painted art stands in: nothing went on. A model that did not
+	// download can be asked for again.
+	const fail = (error?: unknown) => {
 		run.onState("failed");
 		run.onWear(new Set());
+		if (isModelLoadError(error)) {
+			run.onRetryable();
+		}
 	};
 
 	const onLost = (event: Event) => {
@@ -105,7 +117,7 @@ export function runMercStage(run: StageRun): () => void {
 		run
 			.create(canvas, {
 				...run.options,
-				onFail: () => live() && fail(),
+				onFail: (error) => live() && fail(error),
 				onReady: () => live() && run.onState("ready"),
 				onWear: (worn) => live() && run.onWear(worn),
 			})
@@ -117,7 +129,7 @@ export function runMercStage(run: StageRun): () => void {
 					made.dispose();
 				}
 			})
-			.catch(() => live() && fail());
+			.catch((error: unknown) => live() && fail(error));
 	} else {
 		fail();
 	}

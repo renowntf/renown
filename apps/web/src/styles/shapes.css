@@ -16,6 +16,7 @@
 /* The sections, in cascade order (one partial each in shapes/). */
 @import "./shapes/tags.css";
 @import "./shapes/bursts.css";
+@import "./shapes/stage-retry.css";
 @import "./shapes/photos.css";
 @import "./shapes/labels.css";
 @import "./shapes/buttons.css";

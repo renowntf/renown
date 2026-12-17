@@ -28,6 +28,8 @@
 
 import type * as Three from "three";
 
+import { modelFiles } from "@/lib/model-files";
+
 import { freeMeshes, loadMercKit } from "../portal/merc-stage-kit";
 import { dress, loadPropLight } from "./map-scene-dress";
 import { GAME_RANGE, meter } from "./map-scene-meter";
@@ -105,7 +107,8 @@ export async function startMapScene(
 	// The maps are packed with gltfpack (meshopt), like the merc models.
 	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 	const [gltf, light, propLight] = await Promise.all([
-		loader.loadAsync(options.url),
+		// The map, downloaded with tries and logged.
+		modelFiles(loader).loadAsync(options.url),
 		new THREE.TextureLoader().loadAsync(options.lightUrl),
 		loadPropLight(options.propLightUrl),
 	]);
