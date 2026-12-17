@@ -214,11 +214,11 @@ public Action Listener_RenownAotSideCommand(int client, const char[] command, in
     strcopy(team, sizeof(team), StrEqual(g_RenownAotSide, "attack") ? "BLU" : "RED");
     if (client > 0 && IsClientInGame(client))
     {
-        RenownChat(client, "This mission's side is fixed: everyone plays {value}%s{reset} to the end", team);
+        RenownChat(client, "This mission's side is fixed: {value}%s{reset}", team);
     }
     else
     {
-        ReplyToCommand(client, "[Renown] This AOT mission's side is fixed: the humans play %s to the end (#177).", team);
+        ReplyToCommand(client, "Side fixed for this mission: humans play %s", team);
     }
     return Plugin_Handled;
 }
