@@ -9,7 +9,7 @@
 //   stored copy only stands in without a network, or when it is slow.
 // - page: a page from the network, the stored copy without one.
 
-/* global MEDIA, PAGES, trim */
+/* global MEDIA, PAGES, isEmptyBuilt, trim */
 /* exported freshFirst, page, storedFirst */
 
 /** How long a file may take before its stored copy is served instead. */
@@ -37,10 +37,18 @@ function inTime(answer, ms) {
 	]);
 }
 
-/** Fetches and, when it is a whole same-site answer, keeps a copy. */
+/**
+ * Fetches and, when it is a whole same-site answer, keeps a copy. A built
+ * file that came back empty is never kept (isEmptyBuilt).
+ */
 function fetchAndStore(event, request, cacheName, key = event.request) {
 	return fetch(request).then(async (response) => {
-		if (response.ok && response.type === "basic" && !response.redirected) {
+		if (
+			response.ok &&
+			response.type === "basic" &&
+			!response.redirected &&
+			!(await isEmptyBuilt(request, response))
+		) {
 			const cache = await caches.open(cacheName);
 			await cache.put(key, response.clone());
 			trim(cacheName);
@@ -109,12 +117,25 @@ function noFile(request, fresh) {
 async function storedFirst(event, url, cacheName) {
 	const cache = await caches.open(cacheName);
 	const stored = await cache.match(event.request, { ignoreVary: true });
-	if (stored) {
+	if (stored && !(await isEmptyBuilt(event.request, stored))) {
 		return stored;
+	}
+	if (stored) {
+		// An empty copy a worker stored before this check: asked again.
+		await cache.delete(event.request);
 	}
 	let fresh;
 	try {
 		fresh = await fetchAndStore(event, event.request, cacheName);
+		if (fresh.ok && (await isEmptyBuilt(event.request, fresh))) {
+			// The browser cache may hold the empty answer too: once more, past it.
+			fresh = await fetchAndStore(
+				event,
+				new Request(event.request, { cache: "reload" }),
+				cacheName,
+				event.request
+			);
+		}
 		if (fresh.ok) {
 			return fresh;
 		}

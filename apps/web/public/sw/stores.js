@@ -3,7 +3,7 @@
 // deploy's worker starts clean and drops every store of an older one when it
 // takes over.
 
-/* exported CORE, MEDIA, PAGES, STATIC, dropOldStores, filesOf, storeAll, trim */
+/* exported CORE, MEDIA, PAGES, STATIC, dropOldStores, filesOf, isEmptyBuilt, storeAll, trim */
 
 /** This build's id, set by /sw.js before it loads this file. */
 const BUILD = self.RENOWN_BUILD;
@@ -29,6 +29,25 @@ const CORE = [
 	"/favicon.ico",
 	"/manifest.webmanifest",
 ];
+
+/**
+ * Whether a built file (/_next/static: code, styles, fonts) answered with no
+ * body. A deploy that is switching over can answer 200 with nothing; stored,
+ * that empty file would stand in for the real one for as long as the build
+ * lasts (a page without its styles). Other files are not read.
+ */
+async function isEmptyBuilt(file, response) {
+	const raw = typeof file === "string" ? file : file.url;
+	const url = new URL(raw, self.location.origin);
+	if (!url.pathname.startsWith("/_next/static/")) {
+		return false;
+	}
+	try {
+		return (await response.clone().arrayBuffer()).byteLength === 0;
+	} catch {
+		return true;
+	}
+}
 
 /**
  * Drops the oldest entries above the store's limit. The core files are
@@ -84,7 +103,11 @@ async function storeAll(cache, files) {
 						? { Accept: PICTURE_ACCEPT }
 						: undefined,
 				});
-				if (response.ok && response.type === "basic") {
+				if (
+					response.ok &&
+					response.type === "basic" &&
+					!(await isEmptyBuilt(file, response))
+				) {
 					await cache.put(file, response);
 					return true;
 				}

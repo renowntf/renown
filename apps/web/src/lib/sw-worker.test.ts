@@ -12,6 +12,7 @@ type Listener = (event: unknown) => void;
 
 /** A stored answer: enough of a Response for the worker. */
 interface Answer {
+	arrayBuffer: () => Promise<ArrayBuffer>;
 	body: string;
 	clone: () => Answer;
 	ok: boolean;
@@ -23,6 +24,8 @@ interface Answer {
 
 function answer(body: string, status = 200): Answer {
 	const made: Answer = {
+		arrayBuffer: () =>
+			Promise.resolve(new TextEncoder().encode(body).buffer as ArrayBuffer),
 		body,
 		clone: () => answer(body, status),
 		ok: status >= 200 && status < 300,
@@ -84,6 +87,8 @@ function memoryCaches() {
 let caches: ReturnType<typeof memoryCaches>;
 let listeners: Map<string, Listener>;
 let fetched: { cache: string; url: string }[];
+/** Answers the network gives instead of "<path> new", by path, used up in order. */
+let bodies: Map<string, string[]>;
 let online: boolean;
 let claimed: boolean;
 
@@ -95,8 +100,9 @@ function fakeFetch(input: unknown, init?: { cache?: string }) {
 		cache: init?.cache ?? request.cache ?? "default",
 		url: url.pathname + url.search,
 	});
+	const body = bodies.get(url.pathname)?.shift() ?? `${url.pathname} new`;
 	return online
-		? Promise.resolve(answer(`${url.pathname} new`))
+		? Promise.resolve(answer(body))
 		: Promise.reject(new TypeError("Failed to fetch"));
 }
 
@@ -157,6 +163,7 @@ function fetchEvent(pathAndQuery: string) {
 beforeEach(() => {
 	caches = memoryCaches();
 	fetched = [];
+	bodies = new Map();
 	online = true;
 	claimed = false;
 });
@@ -261,5 +268,43 @@ describe("answers", () => {
 		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-secondary.woff2`);
 		expect(left).not.toContain(`${ORIGIN}/assets/art-103.webp`);
 		expect(left).toContain(`${ORIGIN}/assets/art-104.webp`);
+	});
+
+	test("an empty built file is asked once more, past the browser cache, and never stored", async () => {
+		startWorker("b");
+		const css = "/_next/static/chunks/e3b16199.css";
+		bodies.set(css, ["", ""]);
+		const response = await fire("fetch", fetchEvent(css));
+		expect(response?.body).toBe("");
+		expect(fetched.map((file) => file.cache)).toEqual(["default", "reload"]);
+		expect(caches.stores.get("renown-b-static")?.has(`${ORIGIN}${css}`)).toBe(
+			false
+		);
+		const next = await fire("fetch", fetchEvent(css));
+		expect(next?.body).toBe(`${css} new`);
+		expect(caches.stores.get("renown-b-static")?.has(`${ORIGIN}${css}`)).toBe(
+			true
+		);
+	});
+
+	test("an empty built file stored before is dropped and fetched again", async () => {
+		startWorker("b");
+		const js = "/_next/static/chunks/af907c0b.js";
+		const store = new Map([[`${ORIGIN}${js}`, answer("")]]);
+		caches.stores.set("renown-b-static", store);
+		const response = await fire("fetch", fetchEvent(js));
+		expect(response?.body).toBe(`${js} new`);
+		expect(store.get(`${ORIGIN}${js}`)?.body).toBe(`${js} new`);
+	});
+
+	test("built files a page names that come back empty are not stored for offline", async () => {
+		startWorker("b");
+		const css = "/_next/static/css/60cce002.css";
+		bodies.set(css, [""]);
+		await fire("message", { data: { build: "b", files: [css], type: "store" } });
+		expect(fetched.map((file) => file.url)).toEqual([css]);
+		expect(caches.stores.get("renown-b-static")?.has(`${ORIGIN}${css}`)).toBe(
+			false
+		);
 	});
 });
