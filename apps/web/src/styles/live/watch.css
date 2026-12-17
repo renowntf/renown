@@ -131,6 +131,7 @@ a.lv-watch__card:focus-visible {
 	gap: 4px;
 	align-content: start;
 	min-width: 0;
+	text-wrap: pretty;
 }
 
 /* The whole name, on as many lines as it takes: missions of a set differ

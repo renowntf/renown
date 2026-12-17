@@ -19,9 +19,13 @@
 	--map-paper-ink: color-mix(in srgb, var(--map-letter) 80%, #2a0a00);
 }
 
-/* The trail keeps the records trail's pull up (.rc-crumbs), so the poster
-   below starts under its links; it stacks above the poster so the Records
-   and Maps links take the click. */
+/* The other records pages pull their trail up into the page's grid gap. This
+   page has no gap, so that pull laid the trail on the poster's edge. It
+   stacks above the poster so the Records and Maps links take the click. */
+.mp .mp-crumbs {
+	margin-bottom: -4px;
+}
+
 .mp-crumbs {
 	position: relative;
 	z-index: 1;
