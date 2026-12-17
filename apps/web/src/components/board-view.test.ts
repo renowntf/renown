@@ -282,6 +282,12 @@ describe("the mission board", () => {
 			parseBoardPrefs(
 				'{"mode":"blitz","sort":"ending","todo":true,"live":true}'
 			)
-		).toEqual({ live: true, mode: "blitz", sort: "ending", todo: true });
+		).toEqual({
+			live: true,
+			mode: "blitz",
+			side: "all",
+			sort: "ending",
+			todo: true,
+		});
 	});
 });
