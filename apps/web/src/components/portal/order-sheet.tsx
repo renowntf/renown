@@ -42,6 +42,7 @@ import {
 	windowModifiers,
 } from "../playlist-data";
 import type { PartyState } from "../use-party";
+import { AotTags } from "./aot-tags";
 import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
 import { EnlistAction } from "./enlist-action";
 import { ExpeditionServers } from "./expedition-servers";
@@ -218,6 +219,7 @@ export function OrderSheet({
 					<Breakable text={heading} />
 				</h3>
 			) : null}
+			<AotTags className="pl-sheet__aot" side={entry?.aotSide} />
 			<ul className="pl-sheet__facts">
 				{entry && clearable.includes(entry) ? (
 					<li

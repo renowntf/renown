@@ -10,7 +10,7 @@
 // (styles/live-scoreboard.css).
 
 import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
-import { findMapById } from "@renown/game-data";
+import { aotMissionSide, findMapById } from "@renown/game-data";
 import { useId, useRef } from "react";
 
 import {
@@ -20,6 +20,7 @@ import {
 	scorePlayers,
 	scoreStage,
 } from "./live-scoreboard-rules";
+import { AotTags } from "./aot-tags";
 import { isDeployed, isMercDown, mercStanding } from "./live-standing";
 import { CLASS_ICON_URLS } from "./shared";
 
@@ -176,6 +177,7 @@ export function ScoreboardButton({
 								`${mercs} ${mercs === 1 ? "merc" : "mercs"}`,
 							].join(" · ")}
 						</p>
+						<AotTags side={aotMissionSide(match)} size="sm" />
 					</div>
 					<button
 						className="rn-btn rn-btn--sm"

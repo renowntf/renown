@@ -14,6 +14,7 @@
 
 import type { ActivityServer, PlaylistState } from "@renown/game-data";
 import {
+	aotMissionSide,
 	type ExpeditionServerView,
 	expeditionServerViews,
 	findMapById,
@@ -27,6 +28,7 @@ import { launchGame } from "../launch";
 import { isPartyLeader, partyMembers } from "../party-view";
 import type { PartyState } from "../use-party";
 import { useWatchList } from "../use-watch";
+import { AotTags } from "./aot-tags";
 import { MapLink } from "./map-link";
 import { ServerPing } from "./region-ping";
 
@@ -55,6 +57,7 @@ function ServerLine({
 					<MapLink fallback={map} mapId={server.mapId} />
 				</b>
 				<span className="xs-endless">Endless survival</span>
+				<AotTags side={aotMissionSide(source)} size="sm" />
 			</div>
 			<div className="xs-facts">
 				<span>

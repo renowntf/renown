@@ -15,6 +15,7 @@ import {
 	formatCountdown,
 	mapHeroImage,
 } from "../playlist-data";
+import { AotTags } from "./aot-tags";
 import {
 	ClearedBefore,
 	ClearedStamp,
@@ -155,6 +156,7 @@ export function Card({
 						<Breakable text={entry.title} />
 					</b>
 					<small>{entry.subtitle}</small>
+					<AotTags className="jb-card__aot" side={entry.aotSide} size="sm" />
 					<span className="jb-card__foot">
 						{row.level > 0 ? (
 							<>

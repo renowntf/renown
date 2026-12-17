@@ -7,12 +7,14 @@
 
 import type { LiveMatch } from "@renown/game-data";
 import {
+	aotMissionSide,
 	ENDLESS_SURVIVAL_LABEL,
 	findMapById,
 	isEndlessSurvival,
 } from "@renown/game-data";
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
+import { AotTags } from "./aot-tags";
 import { isDeployed, yourStanding } from "./live-standing";
 
 /** The slip's middle line: where the match is now, or, while the player is
@@ -80,6 +82,7 @@ export function LiveMatchAction({
 				<b aria-hidden="true">Your match</b>
 				<span aria-hidden="true">{line}</span>
 				<small aria-hidden="true">{where}</small>
+				<AotTags side={aotMissionSide(match)} size="sm" />
 			</div>
 			<button
 				className="rn-btn rn-btn--red rn-btn--xl"

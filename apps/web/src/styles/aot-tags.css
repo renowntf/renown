@@ -1,0 +1,77 @@
+/* Attack on Teufort's tags (portal/aot-tags.tsx): "AOT" on warm brown, then
+ * the side in its team's colour: Defend is RED, Attack is BLU. The colours
+ * read on the paper slips and on the dark panels alike. */
+
+.rn-aot {
+	display: inline-flex;
+	flex: none;
+	gap: 3px;
+	align-items: center;
+	justify-self: start;
+	vertical-align: middle;
+}
+
+.rn-aot .rn-tag {
+	color: #fff3e2;
+}
+
+.rn-aot__mode {
+	background: #5b4f45;
+}
+
+.rn-aot[data-side="defend"] .rn-aot__side {
+	background: var(--rn-red);
+}
+
+.rn-aot[data-side="attack"] .rn-aot__side {
+	background: color-mix(in srgb, var(--rn-blu), var(--rn-blu-dark));
+}
+
+.rn-aot--sm .rn-tag {
+	padding: 3px 10px 1px;
+	font-size: 12px;
+	clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+
+/* ---------- Where they stand ---------- */
+
+/* The mission picker's postcard: under the mission's name. */
+.jb-card__aot {
+	margin: 6px 4px 0;
+}
+
+/* The order sheet: under the mission's name. */
+.pl-sheet__aot {
+	align-self: start;
+}
+
+/* The queue's dark plate centres its lines. */
+.pt-stage > .rn-aot {
+	justify-self: center;
+}
+
+/* The run report: under the mission's name. */
+.mr__aot {
+	margin: 8px 14px 0;
+}
+
+/* The lobby's phone bar: the mission's name, then its tags. */
+.lb-dock__line {
+	display: flex;
+	grid-column: 1;
+	gap: 6px;
+	align-items: center;
+	min-width: 0;
+}
+
+.lb-dock__line .lb-dock__mission {
+	min-width: 0;
+}
+
+/* A tablet's folded sheet in the queue names the mission in the queue's
+ * own line, as it does for the mission's name (lobby-sheet.css). */
+@media (max-width: 1180px) {
+	.pl-sheet.is-compact:has(.pt-stage) .pl-sheet__aot {
+		display: none;
+	}
+}

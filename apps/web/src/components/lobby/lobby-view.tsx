@@ -231,6 +231,7 @@ export function LobbyView({
 			</aside>
 
 			<OrderDock
+				aotSide={entry ? entry.aotSide : null}
 				dock={dock}
 				flag={<SurgeFlag surges={shownSurges} />}
 				list={entry ? sheet.playlist.label : null}

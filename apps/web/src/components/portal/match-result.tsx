@@ -8,6 +8,7 @@ import type {
 	RunSession,
 } from "@renown/game-data";
 import {
+	aotMissionSide,
 	findMapById,
 	MVM_MISSIONS,
 	WORKSHOP_MISSIONS,
@@ -17,6 +18,7 @@ import { useBoardShown, useWayIn } from "../board-gate";
 import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { timerMissionId } from "../timer-view";
+import { AotTags } from "./aot-tags";
 import { runMissionLabel } from "./run-mission-label";
 import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, formatNumber, Stars } from "./shared";
@@ -133,6 +135,7 @@ export function MatchResultPanel({
 				{run.mode === "rift" ? "Mission" : "Expedition"}
 			</p>
 			<h2>{missionLabel}</h2>
+			<AotTags className="mr__aot" side={aotMissionSide(run)} />
 			<div className="mr__stars">
 				<Stars stars={run.stars} />
 				<b>{run.stars} of 5 stars</b>

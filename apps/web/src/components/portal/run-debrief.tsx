@@ -10,7 +10,11 @@
 // It plays once by itself; "Show all" skips to the end.
 
 import type { RunDebrief, RunSession } from "@renown/game-data";
-import { debriefBonusRolls, findMapById } from "@renown/game-data";
+import {
+	aotMissionSide,
+	debriefBonusRolls,
+	findMapById,
+} from "@renown/game-data";
 import Image from "next/image";
 import { useMemo } from "react";
 import { DebriefTaunts, useVictoryTaunt } from "../lobby/debrief-taunts";
@@ -19,6 +23,7 @@ import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { debriefLineup } from "../squad/lineup-data";
 import { SquadLineup } from "../squad/squad-lineup";
+import { AotTags } from "./aot-tags";
 import { MapLink } from "./map-link";
 import { runShareText, useRunSharePath } from "./match-result";
 import { usePostMatchLineup } from "./post-match-parts";
@@ -107,6 +112,7 @@ export function RunDebriefView({
 						</p>
 						<h1>{title}</h1>
 						<p className="db-head__meta">
+							<AotTags side={aotMissionSide(run)} />
 							{difficulty ? (
 								<span className="db-diff" data-difficulty={debrief.difficulty}>
 									{difficulty}

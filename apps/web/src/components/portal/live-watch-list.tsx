@@ -6,6 +6,7 @@
 // leading to its run report while that page is open, and a way to Play.
 
 import {
+	aotMissionSide,
 	ENDLESS_SURVIVAL_LABEL,
 	findMapById,
 	isEndlessSurvival,
@@ -24,6 +25,7 @@ import { mapThumbnail } from "../map-photos";
 import { DIFFICULTY_LABELS } from "../playlist-data";
 import { timeAgo } from "../timer-words";
 import { useWatchList } from "../use-watch";
+import { AotTags } from "./aot-tags";
 import { formatDuration } from "./shared";
 
 const MODE_LABELS: Readonly<Record<WatchListMatch["mode"], string>> = {
@@ -88,6 +90,7 @@ function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
 					<b>{match.missionTitle || map}</b>
 					<span>{match.missionTitle ? map : null}</span>
 					<small>{facts.join(", ")}</small>
+					<AotTags side={aotMissionSide(match)} size="sm" />
 				</span>
 				<span className="lv-watch__nums">
 					<span>
@@ -127,6 +130,7 @@ function RecentCard({ match, now }: { match: WatchRecentMatch; now: number }) {
 						.filter(Boolean)
 						.join(", ")}
 				</small>
+				<AotTags side={aotMissionSide(match)} size="sm" />
 			</span>
 			<span className="lv-watch__when">{timeAgo(match.endedAt, now)}</span>
 		</>
