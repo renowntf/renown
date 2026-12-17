@@ -127,7 +127,7 @@ function parseListMatch(value: unknown): WatchListMatch | null {
 		return null;
 	}
 	return {
-		aotSide: isAotSide(value.aotSide) ? value.aotSide : null,
+		...(isAotSide(value.aotSide) ? { aotSide: value.aotSide } : {}),
 		difficulty: text(value.difficulty),
 		mapId,
 		maxPlayers: int(value.maxPlayers) ?? 0,
@@ -160,7 +160,7 @@ function parseRecent(value: unknown): WatchRecentMatch | null {
 	}
 	const runPath = text(value.runPath);
 	return {
-		aotSide: isAotSide(value.aotSide) ? value.aotSide : null,
+		...(isAotSide(value.aotSide) ? { aotSide: value.aotSide } : {}),
 		completed: value.completed === true,
 		endedAt,
 		id,

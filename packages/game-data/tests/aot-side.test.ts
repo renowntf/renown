@@ -5,10 +5,13 @@ import {
 	AOT_MISSION_ROUTES,
 	AOT_POOL_ROUTES,
 	AOT_ROUTES,
+	aotMissionSide,
 	EVERY_AOT_ROUTE,
 	findAotRouteSide,
+	findPlaylistEntryIndex,
 	getPlaylistStates,
 	isAotSide,
+	type PlaylistEntry,
 } from "../src";
 
 // Every AOT mission has a fixed side, Attack or Defend (issue #177): the
@@ -69,5 +72,66 @@ describe("AOT mission sides", () => {
 				}
 			}
 		}
+	});
+});
+
+describe("the side of an AOT match", () => {
+	test("an MvM map has no side; an AOT map is Defend unless it says Attack", () => {
+		expect(aotMissionSide({ mapId: "mvm_rottenburg" })).toBeNull();
+		expect(
+			aotMissionSide({ aotSide: "attack", mapId: "mvm_mannworks" })
+		).toBeNull();
+		expect(aotMissionSide({ mapId: "cp_badlands" })).toBe("defend");
+		expect(aotMissionSide({ aotSide: "nonsense", mapId: "ctf_2fort" })).toBe(
+			"defend"
+		);
+		expect(aotMissionSide({ aotSide: "attack", mapId: "cp_badlands" })).toBe(
+			"attack"
+		);
+	});
+
+	test("the entry a server runs is found by popfile and side", () => {
+		const entry = (id: string, aotSide: PlaylistEntry["aotSide"]) =>
+			({
+				aotSide,
+				id,
+				mapId: "cp_badlands",
+				popfile: "aot_badlands",
+			}) as PlaylistEntry;
+		const mvm = {
+			aotSide: null,
+			id: "mvm",
+			mapId: "mvm_decoy",
+			popfile: "mvm_decoy",
+		} as PlaylistEntry;
+		const entries = [mvm, entry("defend", "defend"), entry("attack", "attack")];
+		expect(
+			findPlaylistEntryIndex(entries, {
+				aotSide: "attack",
+				popfile: "aot_badlands",
+			})
+		).toBe(2);
+		expect(
+			findPlaylistEntryIndex(entries, {
+				aotSide: "defend",
+				popfile: "aot_badlands",
+			})
+		).toBe(1);
+		expect(findPlaylistEntryIndex(entries, { popfile: "aot_badlands" })).toBe(
+			1
+		);
+		expect(
+			findPlaylistEntryIndex(entries, {
+				aotSide: "attack",
+				mapId: "cp_badlands",
+			})
+		).toBe(2);
+		expect(
+			findPlaylistEntryIndex([mvm, entry("attack", "attack")], {
+				popfile: "aot_badlands",
+			})
+		).toBe(1);
+		expect(findPlaylistEntryIndex(entries, { mapId: "mvm_decoy" })).toBe(0);
+		expect(findPlaylistEntryIndex(entries, {})).toBe(-1);
 	});
 });
