@@ -80,7 +80,14 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
     }
     else if (StrEqual(kind, "wave_clear"))
     {
-        g_ClearedWaveHadStart = g_StartSeen;
+        // The wave check reads this 4 s after the wave ends, so only the
+        // first clear since the tests wave began is that waves. In an
+        // Expedition the next wave can be a lone Tank, which Renown removes:
+        // that wave clears within those seconds, with no start of its own.
+        if (TraceCount(g_TraceWave, "wave_clear") == 1)
+        {
+            g_ClearedWaveHadStart = g_StartSeen;
+        }
         g_StartSeen = false;
     }
     else if (StrEqual(kind, "wave_fail"))
