@@ -20,6 +20,9 @@ export const steamId64Schema = z.string().regex(/^[0-9]{17}$/);
 /** A map name such as mvm_coaltown. */
 export const mapIdSchema = z.string().regex(/^[a-z0-9_]{1,64}$/);
 
+/** The side of an AOT mission (game-data aot-routes.ts, issue #177). */
+export const aotSideSchema = z.enum(["attack", "defend"]);
+
 /** The modes a game server runs. */
 export const gameModeSchema = z.enum(["rift", "expedition", "aot"]);
 

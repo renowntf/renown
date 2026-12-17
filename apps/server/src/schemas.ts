@@ -23,7 +23,7 @@ export {
 	playlistServerQuerySchema,
 	serverHeartbeatSchema,
 } from "./game-server-schemas";
-export { playlistIdSchema } from "./schema-fields";
+export { aotSideSchema, playlistIdSchema } from "./schema-fields";
 
 export const aiTextPartSchema = z
 	.object({

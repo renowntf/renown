@@ -1,5 +1,6 @@
 import type {
 	ActivityServer,
+	AotSide,
 	LeaderboardEntry,
 	PlayerStats,
 	PlaylistId,
@@ -12,6 +13,7 @@ import {
 	type DEFAULT_PROFILE,
 	DEFAULT_PROGRESSION,
 	getCasualProgression,
+	isAotSide,
 	isCurrentSeasonProgress,
 	normalizeAdminContract,
 	parseRunScoreboard,
@@ -107,6 +109,8 @@ export type StoredServerProgress = {
 export type StoredServerHeartbeat = {
 	/** The builds it reported (server-builds.ts). Missing before: none. */
 	aotCommit?: string | null;
+	/** The side of its AOT mission (#177); missing on MvM or before. */
+	aotSide?: AotSide | null;
 	aotVersion?: string | null;
 	buildCommit?: string | null;
 	/** Since when it sends no build; null while it does. */
@@ -404,6 +408,7 @@ export function publicRunSession(
 		durationSeconds:
 			typeof row.durationSeconds === "number" ? row.durationSeconds : 0,
 		id: `${String(row.runId ?? row._id)}-${String(row.steamId ?? "player")}`,
+		...(isAotSide(row.aotSide) ? { aotSide: row.aotSide } : {}),
 		mapId: typeof row.map === "string" ? row.map : "unknown",
 		mission: typeof row.missionId === "string" ? row.missionId : "run",
 		mode: isLeaderboardMode(row.mode) ? row.mode : "rift",
