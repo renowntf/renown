@@ -1,9 +1,10 @@
 // The files a local test run puts on the TF2 test server, and puts back
-// after: the repo's gamedata for renown.smx, and the pinned AOT's aot.smx,
+// after: the repo's gamedata for renown.smx, the nav meshes the server
+// package ships (game/tf/maps, from tf-assets), and the pinned AOT's aot.smx,
 // configs and missions (tools/aot-source.ts). Shared by tools/plugin-test.ts
 // and tools/server-browser-check.ts.
 
-import { copyFile, mkdir, rm } from "node:fs/promises";
+import { chmod, copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
 import { aotRuntimeFiles, aotScripting } from "./aot-files";
@@ -11,6 +12,16 @@ import { compileTestBuild, exists, scriptingRoot } from "./plugin-test-server";
 
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 export const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
+
+/**
+ * Copies a file over another that may be read-only: the tf-assets files
+ * (nav meshes) are, and so is a copy of one.
+ */
+async function place(from: string, to: string): Promise<void> {
+	await chmod(to, 0o644).catch(() => undefined);
+	await copyFile(from, to);
+	await chmod(to, 0o644);
+}
 
 export interface PluginInstaller {
 	/** Puts a file in place of the server's own, which is kept in `work`. */
@@ -36,17 +47,30 @@ export function pluginInstaller(
 		);
 		const had = await exists(path);
 		if (had) {
-			await copyFile(path, backup);
+			await place(path, backup);
 		}
 		installed.push({ backup, had, path });
 		await mkdir(join(sourcemod, folder), { recursive: true });
-		await copyFile(build, path);
+		await place(build, path);
 	};
 	const installRuntime = async (withRip: boolean) => {
 		// Gamedata renown.smx ships with (revives.inc): the run uses the repo's
 		// copy, as a deploy would.
 		for (const name of RENOWN_GAMEDATA) {
 			await install(join(scriptingRoot, "../gamedata", name), name, "gamedata");
+		}
+		// The nav meshes the live servers get with the package: without them
+		// AOT makes one on a map that has none and loads the map again, in
+		// the middle of the map's checks (#164).
+		const navs = join(scriptingRoot, "../../../maps");
+		const maps = relative(sourcemod, join(server, "tf", "maps")).replaceAll(
+			"\\",
+			"/"
+		);
+		for (const name of (await exists(navs)) ? await readdir(navs) : []) {
+			if (name.endsWith(".nav")) {
+				await install(join(navs, name), name, maps);
+			}
 		}
 		// AOT, the game mode Renown runs on normal maps: the pinned AOT's
 		// aot.smx, its configs and missions (the release's file list).
@@ -71,7 +95,7 @@ export function pluginInstaller(
 	const restore = async () => {
 		for (const entry of installed) {
 			if (entry.had && (await exists(entry.backup))) {
-				await copyFile(entry.backup, entry.path);
+				await place(entry.backup, entry.path);
 			} else if (!entry.had) {
 				await rm(entry.path, { force: true });
 			}
