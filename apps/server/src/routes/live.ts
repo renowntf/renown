@@ -241,6 +241,7 @@ export function liveMatchFor(
 		})
 	);
 	return {
+		aotSide: stored.aotSide ?? null,
 		connectAddress: stored.connectAddress || null,
 		contracts: (you?.contracts ?? []).map((contract) => ({
 			id: contract.id,

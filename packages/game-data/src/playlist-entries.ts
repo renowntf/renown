@@ -37,12 +37,15 @@ export function playlistEntry(
 	}
 	const objective = playlistObjective(playlistId);
 	subtitle = objectiveSubtitle(objective, mapLabel) ?? subtitle;
+	const aotSide = candidate.kind === "aot" ? candidate.route.side : null;
 	return {
 		aotRouteId: candidate.kind === "aot" ? candidate.route.id : null,
+		aotSide,
 		contractId,
 		difficulty:
 			candidate.kind === "stock" ? candidate.mission.difficulty : null,
-		id: `${playlistId}:${popfile}`,
+		// An Attack mission shares its popfile with the Defend one.
+		id: `${playlistId}:${popfile}${aotSide === "attack" ? "+attack" : ""}`,
 		mapId,
 		mapLabel,
 		mode,

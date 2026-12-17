@@ -18,7 +18,7 @@ import {
 import { z } from "zod";
 
 import { headSackReportSchema } from "./head-sack";
-import { playlistIdSchema } from "./schemas";
+import { aotSideSchema, playlistIdSchema } from "./schemas";
 import { tfLoadoutReportSchema } from "./tf-loadout-schema";
 
 /** Counts by key, with a limit on how many keys one report can carry. */
@@ -143,6 +143,9 @@ export const renownSyncPayloadSchema = z
 				// (short-handed.ts). Optional, like `shortHanded`.
 				lowestTeamSize: z.number().int().min(0).max(10).optional(),
 				missionId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
+				// The side of an AOT mission (#177). Optional: MvM, or an
+				// older plugin, sends none.
+				aotSide: aotSideSchema.optional(),
 				robots: z.number().int().nonnegative().max(1_000_000).optional(),
 				runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
 				// The merc's scoreboard for this run (mvm-stats.ts

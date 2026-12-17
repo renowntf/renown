@@ -1,5 +1,5 @@
 import type { PlaylistEntry, PlaylistId } from "@renown/game-data";
-import { isPlaylistId, missionKey } from "@renown/game-data";
+import { isAotSide, isPlaylistId, missionKey } from "@renown/game-data";
 import type { StoredServerHeartbeat } from "./domain";
 import {
 	CREW_HOLD_MAX_MS,
@@ -155,13 +155,20 @@ export function ticketPlaylists(
  * entry of its map when the window has only one there.
  */
 export function serverEntry(
-	heartbeat: Pick<StoredServerHeartbeat, "map" | "missionId">,
+	heartbeat: Pick<StoredServerHeartbeat, "aotSide" | "map" | "missionId">,
 	entries: readonly PlaylistEntry[]
 ): PlaylistEntry | undefined {
 	const mission = heartbeat.missionId.toLowerCase();
-	const byMission = entries.filter(
+	const ofMission = entries.filter(
 		(entry) => entry.popfile && missionKey(entry.popfile) === mission
 	);
+	// An Attack and a Defend entry share a popfile: the side the server
+	// reports picks one (#177). A server that reports none plays Defend.
+	const side = isAotSide(heartbeat.aotSide) ? heartbeat.aotSide : "defend";
+	const ofSide = ofMission.filter(
+		(entry) => entry.aotSide === null || entry.aotSide === side
+	);
+	const byMission = ofSide.length > 0 ? ofSide : ofMission;
 	if (byMission.length === 1) {
 		return byMission[0];
 	}

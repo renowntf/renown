@@ -19,6 +19,7 @@ import {
 	teamSize,
 } from "@renown/game-data";
 
+import { aotSideText } from "../aot-words";
 import { findPickEntry, pickGroups } from "../mission-pick";
 import { mapThumbnail } from "../playlist-data";
 import { LOCAL_ID_PREFIX, POP_FRESH_MS } from "./notification-view";
@@ -143,6 +144,7 @@ function readyNotice(
 			: null;
 	const lines = [
 		entry?.title ?? null,
+		entry?.aotSide ? aotSideText(entry.aotSide) : null,
 		squad ? `Big Squad, ${squad} mercs` : null,
 	].filter(Boolean);
 	return local("queue_ready", address, {

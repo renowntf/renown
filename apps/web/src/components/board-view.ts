@@ -4,12 +4,18 @@
 
 import type {
 	ActivityServer,
+	AotSide,
 	PlaylistDefinition,
 	PlaylistEntry,
 	PlaylistId,
 	PlaylistState,
 } from "@renown/game-data";
-import { isPlaylistId, rotationClearXp } from "@renown/game-data";
+import {
+	AOT_SIDES,
+	isAotSide,
+	isPlaylistId,
+	rotationClearXp,
+} from "@renown/game-data";
 
 import { clearedBefore } from "./mission-progress";
 import { serverPlaylistId } from "./playlist-data";
@@ -43,6 +49,8 @@ export interface BoardPrefs {
 	live: boolean;
 	/** One playlist, or every playlist. */
 	mode: PlaylistId | "all";
+	/** Every mission, or only the Attack on Teufort missions of one side. */
+	side: AotSide | "all";
 	sort: BoardSort;
 	/** Only missions the signed-in player has not cleared. */
 	todo: boolean;
@@ -51,6 +59,7 @@ export interface BoardPrefs {
 export const DEFAULT_BOARD_PREFS: BoardPrefs = {
 	live: false,
 	mode: "all",
+	side: "all",
 	sort: "mode",
 	todo: false,
 };
@@ -122,16 +131,22 @@ export function boardRows(
 
 /**
  * The rows the board shows. `map` is the map picked on the field map: only
- * its missions, with the other filters on top.
+ * its missions, with the other filters on top. A `side` other than "all"
+ * keeps only the Attack on Teufort missions of that side.
  */
 export function filterRows(
 	rows: readonly BoardRow[],
-	prefs: Pick<BoardPrefs, "live" | "mode" | "todo"> & { map?: string | null }
+	prefs: Pick<BoardPrefs, "live" | "mode" | "todo"> & {
+		map?: string | null;
+		side?: BoardPrefs["side"];
+	}
 ): BoardRow[] {
+	const side = prefs.side ?? "all";
 	return rows.filter(
 		(row) =>
 			!(prefs.map && row.entry.mapId !== prefs.map) &&
 			(prefs.mode === "all" || row.playlist.id === prefs.mode) &&
+			(side === "all" || row.entry.aotSide === side) &&
 			!(prefs.todo && (row.cleared || !row.clearable)) &&
 			!(prefs.live && row.live === 0)
 	);
@@ -270,6 +285,17 @@ export function groupQueueable(
 		.filter((id) => available.includes(id));
 }
 
+/** The sides the side filter offers: the sides of the AOT missions on the
+ * board, in AOT_SIDES order, and the one picked even when none is left. */
+export function boardSides(
+	rows: readonly BoardRow[],
+	picked: BoardPrefs["side"]
+): AotSide[] {
+	return AOT_SIDES.filter(
+		(side) => side === picked || rows.some((row) => row.entry.aotSide === side)
+	);
+}
+
 /** How many missions each playlist has on the board. */
 export function modeCounts(
 	rows: readonly BoardRow[]
@@ -326,6 +352,8 @@ export function parseBoardPrefs(raw: string | null): BoardPrefs {
 	return {
 		live: saved.live === true,
 		mode: isPlaylistId(saved.mode) ? saved.mode : "all",
+		// Prefs saved before the side filter have none: every mission.
+		side: isAotSide(saved.side) ? saved.side : "all",
 		sort: sort ?? DEFAULT_BOARD_PREFS.sort,
 		todo: saved.todo === true,
 	};

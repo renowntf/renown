@@ -11,6 +11,7 @@
 // Words: queue-bar-view.ts. Look: styles/shell/queue-bar.css.
 
 import {
+	aotMissionSide,
 	findMapById,
 	type LiveMatch,
 	type PlaylistState,
@@ -18,6 +19,7 @@ import {
 
 import { findPickEntry, pickGroups } from "../mission-pick";
 import { useClock } from "../playlist-data";
+import { AotTags } from "../portal/aot-tags";
 import { ScoreboardButton } from "../portal/live-scoreboard";
 import { leadsParty } from "../portal/party-ready";
 import type { PartyState } from "../use-party";
@@ -57,12 +59,13 @@ export function QueueStatusBar({
 	const partyQueue = party.status?.queue ?? null;
 	const ticket = queue.ticket;
 	const missionId = partyQueue?.match?.entryId ?? null;
+	const missionEntry = missionId
+		? findPickEntry(pickGroups(playlists), missionId)
+		: null;
 	const view = queueBarView({
 		live,
 		liveMapLabel: live ? (findMapById(live.mapId)?.label ?? null) : null,
-		missionTitle: missionId
-			? (findPickEntry(pickGroups(playlists), missionId)?.title ?? null)
-			: null,
+		missionTitle: missionEntry?.title ?? null,
 		now,
 		party: partyQueue,
 		partyAt: party.status?.generatedAt ?? null,
@@ -78,6 +81,14 @@ export function QueueStatusBar({
 	}
 	const leaving =
 		view.cancel === "party" ? party.busy("queue-leave") : queue.pending;
+	// The AOT tags while the bar names the mission: the match, or the
+	// mission the queue found.
+	let aotSide = missionEntry?.aotSide ?? null;
+	if (view.tone === "live") {
+		aotSide = live ? aotMissionSide(live) : null;
+	} else if (!(missionEntry && view.detail.includes(missionEntry.title))) {
+		aotSide = null;
+	}
 	function open() {
 		if (view?.tone === "live") {
 			onOpenLive();
@@ -118,6 +129,7 @@ export function QueueStatusBar({
 					</b>
 					{view.detail ? <small>{view.detail}</small> : null}
 				</span>
+				<AotTags side={aotSide} size="sm" />
 				<span className="rn-qbar__way">{view.go}</span>
 			</button>
 			{view.cancel ? (

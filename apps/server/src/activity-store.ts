@@ -1,4 +1,4 @@
-import { isPlaylistId } from "@renown/game-data";
+import { isAotSide, isPlaylistId } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
 import type {
@@ -30,6 +30,7 @@ function serverOfHeartbeat(
 					waves: Math.max(0, heartbeat.waves ?? 0),
 				}
 			: null,
+		...(isAotSide(heartbeat.aotSide) ? { aotSide: heartbeat.aotSide } : {}),
 		label: heartbeat.label,
 		mapId: heartbeat.map,
 		maxPlayers: heartbeat.maxPlayers,

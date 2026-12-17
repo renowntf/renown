@@ -55,6 +55,15 @@
 	margin-left: auto;
 }
 
+/* The Attack on Teufort side, just before Sort by: the two stand together. */
+.jb-bar .jb-side + .ct-sort {
+	margin-left: 0;
+}
+
+.jb-bar .jb-side .tf-drop {
+	min-width: 150px;
+}
+
 /* The map picked on the field map, with the way to take it off. */
 .jb-bar .jb-map {
 	display: inline-flex;

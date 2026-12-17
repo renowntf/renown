@@ -1,10 +1,14 @@
 // The live game servers the portal lists.
 
+import type { AotSide } from "./aot-routes";
 import type { GameModeId } from "./modes";
 import type { PlaylistId } from "./playlist-ids";
 import type { ServerTypeId } from "./server-types";
 
 export interface ActivityServer {
+	/** The side of the AOT mission as the game server reported it; null or
+	 * missing on an MvM map or from an older server (aot-mission-side.ts). */
+	aotSide?: AotSide | null;
 	connectAddress: string | null;
 	id: string;
 	/**

@@ -15,6 +15,7 @@ import {
 
 import { findPickEntry, type PickGroup } from "../party-view";
 import type { PartyState } from "../use-party";
+import { AotTags } from "./aot-tags";
 import { Face } from "./party-parts";
 import { Glyph } from "./shared";
 
@@ -134,6 +135,7 @@ export function SuggestionBoard({
 									{entry.title} ·{" "}
 									{suggestion.by.map((member) => member.displayName).join(", ")}
 								</small>
+								<AotTags side={entry.aotSide} size="sm" />
 							</span>
 							<button
 								className={`rn-btn rn-btn--sm ${isPicked ? "" : "rn-btn--go"}`}
