@@ -6,8 +6,11 @@
 // head scale and the cosmetics its popfile template gives it. Robots that
 // look the same (a Crit Soldier and a plain Soldier) share one still. On a
 // mission whose popfile dresses a robot differently (loadoutVariants) the
-// still is that mission's.
+// still is that mission's. A community boss wears the season's hat in place of
+// its own while the festive season runs, so each boss has a still in that too.
 
+import { ROTATION_BOSS_ROBOT_IDS } from "./community-goals-rotation";
+import { DEFAULT_COMMUNITY_GOALS } from "./community-goals-smissmas";
 import type { MvmRobotLoadout } from "./mvm-robot-loadout";
 import {
 	type MvmRobotLoadouts,
@@ -15,7 +18,8 @@ import {
 	robotLoadoutOn,
 } from "./mvm-robot-preview";
 import { MVM_MISSIONS } from "./mvm-missions";
-import { MVM_ROBOTS, robotsOfMission } from "./mvm-robots";
+import { MVM_ROBOTS, robotById, robotsOfMission } from "./mvm-robots";
+import { SANTA_HAT } from "./smissmas";
 
 /** Where the stills are served from. */
 export const ROBOT_HEAD_STILLS_URL = "/assets/renown/robots/heads";
@@ -61,6 +65,36 @@ export function robotHeadLook(loadout: MvmRobotLoadout | null): string {
 	return parts.join(".");
 }
 
+/**
+ * A loadout with the season's hat (TF2's B.M.O.C., in the cut for the robot's
+ * class) in place of the hat it has: TF2 lets one hat replace another in the
+ * head slot. Null for a robot with no head to put one on, the Tank and the
+ * Sentry Buster.
+ */
+export function loadoutInSeasonHat(
+	loadout: MvmRobotLoadout | null
+): MvmRobotLoadout | null {
+	if (!(loadout && robotDrawsItems(loadout.model))) {
+		return null;
+	}
+	const cut = loadout.model.replace("_boss", "");
+	return {
+		...loadout,
+		items: [
+			...loadout.items.filter((item) => !item.head),
+			{
+				head: true,
+				id: SANTA_HAT.defindex,
+				model: SANTA_HAT.model
+					.replace("models/", "")
+					.replace(".mdl", "")
+					.replace("%s", cut),
+				slot: "cosmetic",
+			},
+		],
+	};
+}
+
 /** The still of a look. */
 export function robotHeadStillUrl(
 	look: string,
@@ -82,6 +116,19 @@ export function robotHeadStill(
 		robotHeadLook(robotLoadoutOn(robot, missionId)),
 		size
 	);
+}
+
+/** A community boss's head in the season's hat, or as it is when the hat does
+ * not fit it. */
+export function bossHeadStill(
+	robot: MvmRobotLoadouts,
+	inSeasonHat: boolean,
+	size: RobotHeadStillSize = "list"
+): string {
+	const hatted = inSeasonHat ? loadoutInSeasonHat(robot.loadout) : null;
+	return hatted
+		? robotHeadStillUrl(robotHeadLook(hatted), size)
+		: robotHeadStill(robot, null, size);
 }
 
 /** A robot as a game server reports it in the middle of a run. */
@@ -133,8 +180,9 @@ export function robotHeadOnWave(robot: RobotOnWave): string | null {
 	return look();
 }
 
-/** Every look a robot of the roster has, by its name, with a loadout that
- * has it: what the render tool draws. */
+/** Every look a robot of the roster has, and every community boss's in the
+ * season's hat, by its name, with a loadout that has it: what the render tool
+ * draws. */
 export function robotHeadLooks(): ReadonlyMap<string, MvmRobotLoadout | null> {
 	const looks = new Map<string, MvmRobotLoadout | null>();
 	for (const robot of MVM_ROBOTS) {
@@ -147,6 +195,16 @@ export function robotHeadLooks(): ReadonlyMap<string, MvmRobotLoadout | null> {
 			if (!looks.has(look)) {
 				looks.set(look, loadout);
 			}
+		}
+	}
+	const bossRobotIds = new Set([
+		...ROTATION_BOSS_ROBOT_IDS,
+		...DEFAULT_COMMUNITY_GOALS.map((goal) => goal.boss.robotId),
+	]);
+	for (const robotId of bossRobotIds) {
+		const hatted = loadoutInSeasonHat(robotById(robotId)?.loadout ?? null);
+		if (hatted) {
+			looks.set(robotHeadLook(hatted), hatted);
 		}
 	}
 	return looks;

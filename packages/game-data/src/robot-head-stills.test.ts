@@ -6,6 +6,8 @@ import { CHAT_EMOTES } from "./chat-emotes";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { MVM_ROBOTS, robotById, robotsOfMission } from "./mvm-robots";
 import {
+	bossHeadStill,
+	loadoutInSeasonHat,
 	ROBOT_HEAD_STILLS_URL,
 	robotHeadLooks,
 	robotHeadOnWave,
@@ -69,6 +71,20 @@ describe("robot head stills", () => {
 			).size
 		).toBe(3);
 		expect(still("tank")).toBe(`${ROBOT_HEAD_STILLS_URL}/tank.webp`);
+	});
+
+	test("a community boss wears the season's hat in place of its own", () => {
+		const head = (id: string, inSeasonHat: boolean) =>
+			bossHeadStill(robotById(id) ?? { loadout: null }, inSeasonHat);
+		expect(head("giant-heavy", true)).toBe(
+			`${ROBOT_HEAD_STILLS_URL}/heavy_boss.xms_santa_hat_heavy.webp`
+		);
+		expect(head("captain-punch", true)).toBe(head("giant-heavy", true));
+		expect(head("captain-punch", false)).toBe(still("captain-punch"));
+		// No head to put a hat on.
+		expect(head("tank", true)).toBe(still("tank"));
+		expect(head("sentry-buster", true)).toBe(still("sentry-buster"));
+		expect(loadoutInSeasonHat(null)).toBeNull();
 	});
 
 	test("every head of the Book is its robot's still", () => {

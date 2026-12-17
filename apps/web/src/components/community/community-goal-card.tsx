@@ -151,11 +151,14 @@ function GoalFacts({ facts, maxHp }: { facts: GoalCardFacts; maxHp: number }) {
 /** The Contracts card itself, for a goal already picked. */
 function GoalPanel({
 	entry,
+	festive,
 	now,
 	onOpen,
 	place,
 }: {
 	entry: CommunityGoalEntry;
+	/** The festive season: the boss wears the season's hat. */
+	festive: boolean;
 	now: number;
 	/** On Contracts: opens the fight's dialog. */
 	onOpen?: () => void;
@@ -163,7 +166,7 @@ function GoalPanel({
 }) {
 	const { definition, state } = entry;
 	const facts = goalCardFacts(entry, now);
-	const { icon } = bossArt(definition);
+	const { icon } = bossArt(definition, festive);
 	return (
 		<article className={`gc gc--${place}`} data-testid="community-goal-card">
 			<p className="gc__head">
@@ -251,7 +254,13 @@ export function GoalCard({
 	return (
 		<section aria-label="Community contract" className="gc-board">
 			<Rule note="Everybody against one robot">Community contract</Rule>
-			<GoalPanel entry={entry} now={now} onOpen={onOpen} place="board" />
+			<GoalPanel
+				entry={entry}
+				festive={festive}
+				now={now}
+				onOpen={onOpen}
+				place="board"
+			/>
 		</section>
 	);
 }

@@ -79,7 +79,7 @@ export function Stage({
 	onHat: (worn: boolean) => void;
 }) {
 	const { definition, state } = entry;
-	const art = bossArt(definition);
+	const art = bossArt(definition, hat !== null);
 	const onWear = useCallback(
 		(worn: ReadonlySet<string>) => onHat(hat ? hatWorn(hat, worn) : false),
 		[hat, onHat]

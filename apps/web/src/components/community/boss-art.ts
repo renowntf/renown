@@ -8,10 +8,10 @@ import type {
 	MvmRobotDefinition,
 	MvmRobotPreview,
 } from "@renown/game-data";
-import { robotById, robotHeadStill } from "@renown/game-data";
+import { bossHeadStill, robotById } from "@renown/game-data";
 
 import { type RobotStage, robotStage } from "../portal/robot-stage";
-import { type BossHat, previewWithHat } from "./boss-hat";
+import { type BossHat, goalBossHat, previewWithHat } from "./boss-hat";
 
 const FALLBACK_ICON = "/assets/renown/robots/heavy_giant.png";
 
@@ -24,14 +24,19 @@ export interface BossArt {
 	stage: RobotStage | null;
 }
 
-/** The boss's head and its robot as the stage draws it (robot-stage.ts); a
- * robot that is not in the list shows TF2's giant Heavy icon. */
-export function bossArt(definition: CommunityGoalDefinition): BossArt {
+/** The boss's head, with the season's hat on in the festive season, and its
+ * robot as the stage draws it (robot-stage.ts); a robot that is not in the
+ * list shows TF2's giant Heavy icon. */
+export function bossArt(
+	definition: CommunityGoalDefinition,
+	festive = false
+): BossArt {
 	const robot = robotById(definition.boss.robotId);
+	const inHat = goalBossHat(definition, festive) !== null;
 	return robot
 		? {
-				icon: robotHeadStill(robot),
-				portrait: robotHeadStill(robot, null, "large"),
+				icon: bossHeadStill(robot, inHat),
+				portrait: bossHeadStill(robot, inHat, "large"),
 				robot,
 				stage: robotStage(robot),
 			}

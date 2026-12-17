@@ -186,7 +186,7 @@ export function GoalPoster({
 	onGo: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
 	const { definition, state } = entry;
-	const { icon } = bossArt(definition);
+	const { icon } = bossArt(definition, festive);
 	const portrait = bossPortrait(definition, festive);
 	return (
 		<article className="gc gc--today gp" data-testid="community-goal-card">

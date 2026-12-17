@@ -1,11 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import {
+	bossHeadStill,
 	DEFAULT_COMMUNITY_GOALS,
+	loadoutInSeasonHat,
 	robotById,
 	robotPreview,
 	SMISSMAS_ROBOT_HAT,
 } from "@renown/game-data";
 
+import { bossArt } from "./boss-art";
 import {
 	BOSS_HAT_BADGE,
 	type BossHat,
@@ -29,6 +32,20 @@ describe("the season's hat on a boss", () => {
 		expect(bossHat(robotById("giant-demoknight"), true)?.models).toEqual([
 			"player/items/all_class/xms_santa_hat_demo",
 		]);
+	});
+
+	test("a boss's head picture wears the hat its model wears", () => {
+		for (const goal of DEFAULT_COMMUNITY_GOALS) {
+			const robot = robotById(goal.boss.robotId);
+			if (!robot) {
+				throw new Error(`No robot ${goal.boss.robotId}`);
+			}
+			const hat = bossHat(robot, true);
+			const drawn = loadoutInSeasonHat(robot.loadout)?.items.at(-1)?.model;
+			expect(drawn).toBe(hat?.models[0]);
+			expect(bossArt(goal, true).icon).toBe(bossHeadStill(robot, true));
+			expect(bossArt(goal).icon).toBe(bossHeadStill(robot, false));
+		}
 	});
 
 	test("a Tank and a Sentry Buster never wear it", () => {

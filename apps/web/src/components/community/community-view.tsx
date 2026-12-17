@@ -120,7 +120,7 @@ export function CommunityView({
 									<img
 										alt=""
 										height={36}
-										src={bossArt(item.definition).icon}
+										src={bossArt(item.definition, festive).icon}
 										width={36}
 									/>
 									<span>
