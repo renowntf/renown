@@ -1,0 +1,133 @@
+/* The community fight (#179): the details buttons and the sheet they open.
+ * The sheet is a Credenza: a panel on the right on a desktop, a bottom
+ * drawer on a phone. */
+
+/* ---------- 6. Details ---------- */
+
+.cf-more {
+	display: grid;
+	grid-auto-columns: minmax(0, 1fr);
+	grid-auto-flow: column;
+	gap: 14px;
+}
+
+.cf .cf-more button {
+	display: grid;
+	grid-template-columns: 56px minmax(0, 1fr);
+	gap: 14px;
+	align-items: center;
+	min-height: 84px;
+	padding: 12px 18px;
+	font-family: var(--rn-label);
+	font-size: 20px;
+	line-height: 1.05;
+	text-align: left;
+	background: rgba(235, 226, 202, 0.07);
+	border-radius: var(--rn-r-surface);
+	transition: background 0.14s;
+}
+
+.cf .cf-more button:hover {
+	background: rgba(235, 226, 202, 0.14);
+}
+
+.cf-more img {
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+}
+
+/* Inside the sheet (Credenza, desktop="panel"). */
+.cf-sheet {
+	display: grid;
+	gap: 22px;
+	color: var(--rn-cream);
+}
+
+.cf-sheet__tabs {
+	display: flex;
+	gap: 2px;
+	justify-content: space-between;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.cf-sheet__tabs button {
+	flex: none;
+	min-height: 44px;
+	padding: 0 11px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	color: var(--rn-tan);
+	cursor: pointer;
+	background: none;
+	border: 0;
+	border-radius: var(--rn-r-control);
+}
+
+.cf-sheet__tabs button[aria-selected="true"] {
+	color: #fff6e6;
+	background: var(--rn-fill-red);
+}
+
+.cf-rows {
+	display: grid;
+	gap: 4px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cf-rows li {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) auto;
+	gap: 14px;
+	align-items: center;
+	min-height: 58px;
+	padding: 7px 14px 7px 10px;
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1.12;
+	border-radius: var(--rn-r-control);
+}
+
+.cf-rows li:nth-child(odd) {
+	background: rgba(235, 226, 202, 0.06);
+}
+
+.cf-rows li.is-mine {
+	background: var(--rn-fill-red);
+}
+
+.cf-rows img {
+	width: 44px;
+	height: 44px;
+	object-fit: contain;
+}
+
+.cf-rows small {
+	display: block;
+	margin-top: 3px;
+	font-size: 16px;
+	color: var(--rn-tan);
+}
+
+.cf-rows b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+}
+
+.cf-rows b.is-hit {
+	color: #ff8a7b;
+}
+
+.cf-rows b.is-heal {
+	color: #8bdc63;
+}
+
+.cf-rows .cf-num {
+	font-size: 24px;
+	color: var(--rn-tan);
+	text-align: center;
+}

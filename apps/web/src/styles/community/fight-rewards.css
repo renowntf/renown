@@ -1,0 +1,295 @@
+/* The community fight (#179): the rewards track, the prizes and the vote. */
+
+/* ---------- 4. Rewards ---------- */
+
+.cf-rewards {
+	display: grid;
+	gap: 34px;
+	padding: 38px 44px 44px;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+.cf-rewards .cf-title {
+	text-shadow: none;
+}
+
+.cf-track {
+	--cf-pic: 132px;
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--cf-stops, 5), minmax(0, 1fr));
+}
+
+.cf-stop {
+	position: relative;
+	display: grid;
+	grid-template-rows: var(--cf-pic) 34px auto auto;
+	gap: 8px;
+	align-content: start;
+	justify-items: center;
+	text-align: center;
+}
+
+.cf-stop__pic {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: var(--cf-pic);
+	height: var(--cf-pic);
+}
+
+.cf-stop__pic img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	filter: drop-shadow(0 5px 5px rgba(60, 40, 20, 0.35));
+}
+
+/* The line runs through the middle of every stop: the half before and the
+ * half after, each filled by how far the merc has come. */
+.cf-stop__line {
+	position: relative;
+	align-self: center;
+	width: 100%;
+	height: 14px;
+	background: #b5a684;
+}
+
+.cf-stop:first-child .cf-stop__line {
+	border-radius: 99px 0 0 99px;
+}
+
+.cf-stop:last-child .cf-stop__line {
+	border-radius: 0 99px 99px 0;
+}
+
+.cf-stop__line i {
+	position: absolute;
+	inset: 0 auto 0 0;
+	width: var(--cf-fill, 0%);
+	background: linear-gradient(#d95553, var(--rn-red));
+	border-radius: inherit;
+}
+
+.cf-stop__line::after {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 30px;
+	height: 30px;
+	content: "";
+	background: #b5a684;
+	border-radius: 50%;
+	box-shadow: 0 0 0 5px var(--rn-paper);
+	transform: translate(-50%, -50%);
+}
+
+.cf-stop.is-earned .cf-stop__line::after {
+	background: var(--rn-green-dark) var(--cf-check) center / 20px no-repeat;
+}
+
+.cf-stop.is-next .cf-stop__line::after {
+	background: var(--rn-red);
+}
+
+.cf-stop b,
+.cf-prize b {
+	font-family: var(--rn-display);
+	font-size: 22px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.cf-stop small,
+.cf-prize small {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.15;
+	color: var(--rn-ink-soft);
+	text-wrap: balance;
+}
+
+.cf-stop small {
+	align-self: start;
+}
+
+.cf-stop.is-next .cf-stop__pic img {
+	transform: scale(1.2);
+}
+
+.cf-stop.is-locked .cf-stop__pic img {
+	opacity: 0.62;
+}
+
+/* TF2 has no bronze badge: its dark red one, turned to bronze. */
+.cf .cf-metal-bronze {
+	filter: sepia(0.75) saturate(1.5) hue-rotate(-12deg) brightness(1.08);
+}
+
+.cf-fall {
+	display: grid;
+	grid-template-columns: 190px minmax(0, 1fr);
+	gap: 28px;
+	align-items: center;
+	padding: 26px 30px 28px;
+	background: rgba(120, 92, 52, 0.17);
+	border-radius: var(--rn-r-surface);
+}
+
+.cf-fall__boss {
+	display: grid;
+	justify-items: center;
+	text-align: center;
+}
+
+.cf-fall__boss .cf-fall__head {
+	width: 124px;
+	height: 124px;
+	object-fit: contain;
+}
+
+.cf-fall__boss h3 {
+	font-size: 26px;
+	text-wrap: balance;
+}
+
+.cf-prizes {
+	display: grid;
+	grid-template-columns: repeat(var(--cf-prizes, 6), minmax(0, 1fr));
+	gap: 24px 16px;
+}
+
+.cf-prize {
+	display: grid;
+	grid-template-rows: 96px auto auto;
+	gap: 8px;
+	align-content: start;
+	justify-items: center;
+	text-align: center;
+}
+
+.cf-prize img {
+	width: 96px;
+	height: 96px;
+	object-fit: contain;
+	filter: drop-shadow(0 5px 5px rgba(60, 40, 20, 0.35));
+}
+
+.cf-prize b {
+	font-size: 18px;
+	text-wrap: balance;
+}
+
+.cf-prize small.is-done {
+	color: var(--rn-green-dark);
+}
+
+.cf-prize small.is-done::before {
+	display: inline-block;
+	width: 17px;
+	height: 17px;
+	margin-right: 6px;
+	vertical-align: -3px;
+	content: "";
+	background: var(--rn-green-dark) var(--cf-check) center / 12px no-repeat;
+	border-radius: 50%;
+}
+
+/* ---------- 5. The vote, only while it is open ---------- */
+
+.cf-vote {
+	display: grid;
+	gap: 24px;
+}
+
+.cf-vote__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 24px;
+	align-items: baseline;
+	justify-content: space-between;
+}
+
+.cf-vote__head p {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 22px;
+	color: var(--rn-tan);
+}
+
+.cf-vote__sides {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+	gap: 20px;
+}
+
+.cf-side {
+	position: relative;
+	display: grid;
+	gap: 22px;
+	padding: 34px 38px 36px;
+	overflow: hidden;
+	background: linear-gradient(120deg, #a53235, #7e2527);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.cf-side:nth-child(2n) {
+	background: linear-gradient(240deg, #5b8aa8, #35566c);
+}
+
+.cf-side h3 {
+	font-size: clamp(32px, 3.4vw, 50px);
+	text-shadow: 0 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+.cf-side dl {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, max-content));
+	gap: 40px;
+}
+
+.cf-side dl div {
+	display: grid;
+	grid-template-columns: 88px auto;
+	gap: 0 14px;
+	align-items: center;
+}
+
+.cf-side dl img {
+	grid-row: 1 / 3;
+	width: 88px;
+	height: 88px;
+	object-fit: contain;
+	filter: drop-shadow(0 5px 6px rgba(0, 0, 0, 0.45));
+}
+
+.cf-side dt {
+	grid-row: 2;
+	grid-column: 2;
+	align-self: start;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.15;
+	color: rgba(255, 246, 230, 0.82);
+	white-space: nowrap;
+}
+
+.cf-side dd {
+	align-self: end;
+	font-size: 38px;
+}
+
+.cf-side .rn-btn {
+	justify-self: start;
+	min-width: 190px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	text-transform: uppercase;
+}

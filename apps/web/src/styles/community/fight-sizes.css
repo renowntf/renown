@@ -1,0 +1,380 @@
+/* The community fight (#179) on a tablet (1100px and below) and a phone
+ * (760px and below), and with reduced motion. */
+
+/* ---------- Tablet ---------- */
+
+@media (max-width: 1100px) {
+	.cf-stage {
+		height: 600px;
+		padding: 26px 28px 30px;
+	}
+
+	.cf-stage__boss {
+		right: 9%;
+	}
+
+	.cf-order__medal {
+		right: 10px;
+		width: 92px;
+		height: 92px;
+	}
+
+	.cf-side {
+		padding: 28px 24px 30px;
+	}
+
+	.cf-side dl {
+		gap: 14px;
+	}
+
+	.cf-side dl div {
+		grid-template-columns: 56px minmax(0, 1fr);
+		gap: 0 10px;
+	}
+
+	.cf-side dl img {
+		width: 56px;
+		height: 56px;
+	}
+
+	.cf-side .rn-btn {
+		width: 100%;
+	}
+
+	.cf-boosts {
+		grid-template-columns: 1fr 1fr;
+		grid-auto-flow: row;
+	}
+
+	.cf-you {
+		grid-template-columns: auto minmax(0, 1fr);
+		padding: 32px;
+	}
+
+	.cf-next {
+		grid-column: 1 / -1;
+	}
+
+	.cf-rewards {
+		padding: 30px 26px 32px;
+	}
+
+	.cf-track {
+		--cf-pic: 104px;
+	}
+
+	.cf-fall {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cf-prizes {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.cf-more {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		grid-auto-flow: row;
+	}
+
+	.cf-order__go {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.cf .cf-play {
+		width: 100%;
+	}
+}
+
+/* ---------- Phone ---------- */
+
+@media (max-width: 760px) {
+	.cf {
+		--cf-gap: 40px;
+	}
+
+	.cf-stage {
+		height: 560px;
+		padding: 18px 16px 22px;
+		margin: 0 -6px;
+	}
+
+	.cf-stage__boss {
+		top: 12%;
+		right: 0;
+		bottom: 12%;
+		left: 0;
+		width: auto;
+		mask-image: linear-gradient(#000 70%, #0000 92%);
+	}
+
+	.cf-stage::after {
+		background:
+			linear-gradient(0deg, #0d141c 8%, rgba(13, 20, 28, 0.86) 30%, #0000 56%),
+			radial-gradient(60% 46% at 50% 38%, rgba(190, 222, 245, 0.5), #0000 72%),
+			linear-gradient(115deg, rgba(47, 92, 128, 0.5), rgba(142, 44, 46, 0.4));
+		animation: none;
+	}
+
+	.cf .cf-boss {
+		width: 62px;
+		height: 62px;
+	}
+
+	.cf-boss .cf-boss__head {
+		width: 54px;
+		height: 54px;
+	}
+
+	.cf-clock {
+		font-size: 25px;
+	}
+
+	.cf-plate {
+		gap: 14px;
+	}
+
+	.cf-plate__name {
+		max-width: none;
+		font-size: clamp(42px, 13.6vw, 58px);
+	}
+
+	.cf-plate__name.is-long {
+		font-size: clamp(34px, 10.8vw, 50px);
+	}
+
+	.cf .cf-phase {
+		min-height: 44px;
+		margin: -8px 0;
+		font-size: 19px;
+	}
+
+	.cf-phase__pips i {
+		width: 18px;
+	}
+
+	.cf-bar {
+		height: 42px;
+	}
+
+	.cf-bar__hp {
+		font-size: 20px;
+	}
+
+	.cf-orders__grid {
+		grid-template-rows: none;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 14px;
+	}
+
+	.cf-order.is-main {
+		grid-row: auto;
+		min-height: 400px;
+		padding: 22px 20px;
+	}
+
+	.cf-order {
+		min-height: 176px;
+		padding: 18px 20px 20px;
+	}
+
+	.cf-order__medal {
+		right: 8px;
+		width: 88px;
+		height: 88px;
+	}
+
+	.cf-order.is-main .cf-order__facts {
+		font-size: 20px;
+	}
+
+	.cf-boosts {
+		gap: 20px 14px;
+	}
+
+	.cf-boosts li {
+		grid-template-columns: 54px minmax(0, 1fr);
+		gap: 2px 10px;
+	}
+
+	.cf-boosts img {
+		width: 54px;
+		height: 54px;
+	}
+
+	.cf-boosts b {
+		font-size: 22px;
+	}
+
+	.cf-boosts small {
+		font-size: 16px;
+	}
+
+	.cf-you,
+	.cf-you.is-guest {
+		grid-template-columns: auto auto;
+		gap: 28px 34px;
+		justify-content: space-between;
+		padding: 26px 20px;
+	}
+
+	.cf-you.is-guest {
+		grid-template-columns: minmax(0, 1fr);
+		justify-content: stretch;
+	}
+
+	.cf-you__fact dd {
+		font-size: 54px;
+	}
+
+	.cf-next {
+		grid-template-columns: 96px minmax(0, 1fr);
+		gap: 14px;
+	}
+
+	.cf-next img {
+		width: 96px;
+		height: 90px;
+	}
+
+	.cf-next p {
+		font-size: 18px;
+	}
+
+	/* The track stands up: the line runs down the middle, pictures left. */
+	.cf-rewards {
+		gap: 26px;
+		padding: 26px 16px 18px;
+	}
+
+	.cf-track {
+		--cf-pic: 84px;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.cf-stop {
+		grid-template-rows: auto auto;
+		grid-template-columns: var(--cf-pic) 30px minmax(0, 1fr);
+		gap: 3px 14px;
+		align-content: center;
+		justify-items: start;
+		min-height: 108px;
+		text-align: left;
+	}
+
+	.cf-stop__pic {
+		grid-row: 1 / 3;
+		align-self: center;
+	}
+
+	.cf-stop__line {
+		grid-row: 1 / 3;
+		grid-column: 2;
+		align-self: stretch;
+		justify-self: center;
+		width: 12px;
+		height: auto;
+		margin-block: calc(var(--cf-stop-pad, 12px) * -1);
+	}
+
+	.cf-stop:first-child .cf-stop__line {
+		border-radius: 99px 99px 0 0;
+	}
+
+	.cf-stop:last-child .cf-stop__line {
+		border-radius: 0 0 99px 99px;
+	}
+
+	.cf-stop__line i {
+		inset: 0 0 auto;
+		width: 100%;
+		height: var(--cf-fill, 0%);
+	}
+
+	.cf-stop b {
+		grid-row: 1;
+		grid-column: 3;
+		align-self: end;
+	}
+
+	.cf-stop small {
+		grid-row: 2;
+		grid-column: 3;
+	}
+
+	.cf-stop.is-next .cf-stop__pic img {
+		transform: scale(1.12);
+	}
+
+	.cf-fall {
+		padding: 20px 12px 22px;
+	}
+
+	.cf-fall__boss {
+		grid-template-columns: 76px minmax(0, 1fr);
+		gap: 14px;
+		align-items: center;
+		justify-items: start;
+		text-align: left;
+	}
+
+	.cf-fall__boss .cf-fall__head {
+		width: 76px;
+		height: 76px;
+	}
+
+	.cf-prizes {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.cf-side {
+		padding: 24px 20px;
+	}
+
+	.cf-side dl {
+		gap: 10px;
+	}
+
+	.cf-side dl div {
+		grid-template-columns: 46px minmax(0, 1fr);
+		gap: 0 8px;
+	}
+
+	.cf-side dl img {
+		width: 46px;
+		height: 46px;
+	}
+
+	.cf-side dt {
+		font-size: 16px;
+	}
+
+	.cf-side dd {
+		font-size: 29px;
+	}
+
+	.cf-side .rn-btn {
+		width: 100%;
+	}
+
+	.cf-more {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+
+	.cf .cf-more button {
+		min-height: 68px;
+	}
+
+	.cf-more img {
+		width: 44px;
+		height: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cf-stage::after,
+	.cf-hits b {
+		animation: none;
+	}
+}

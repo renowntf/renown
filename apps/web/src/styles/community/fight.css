@@ -1,0 +1,401 @@
+/* The community fight (#179): one story from top to bottom.
+ *   .cf-stage    the boss, his bar, the phase and the time left
+ *   .cf-orders   what to do now, one Play button
+ *   .cf-you      your damage, your place, your next reward
+ *   .cf-track    every reward, as pictures
+ *   .cf-vote     only while a vote is open
+ *   .cf-more     everything else, opened on demand
+ * Tokens are base/tokens.css. Three sizes only: the stage, the sections, the
+ * small print. No borders; depth comes from fill and shadow.
+ * This file: the base and the stage. The rest: fight-now.css,
+ * fight-rewards.css, fight-more.css, fight-sizes.css; the 3D boss inside the
+ * stage: fight-boss.css. */
+
+.cf {
+	--cf-gap: clamp(44px, 5vw, 76px);
+	--cf-hot: #ff5a48;
+	--cf-navy: #1a2531;
+	--cf-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23fff6e6' stroke-width='4.5' d='m4 12.5 5.5 5.5L20 6.5'/%3E%3C/svg%3E");
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--cf-gap);
+	color: var(--rn-cream);
+}
+
+.cf h2,
+.cf h3,
+.cf p,
+.cf ul,
+.cf ol,
+.cf dl,
+.cf dd {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.cf h2,
+.cf h3,
+.cf-num {
+	font-family: var(--rn-display);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.cf-title {
+	font-size: clamp(28px, 2.9vw, 42px);
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.cf button {
+	font: inherit;
+	color: inherit;
+	cursor: pointer;
+	border: 0;
+}
+
+.cf svg.rn-fact-glyph {
+	flex: none;
+	width: 1em;
+	height: 1em;
+}
+
+.cf :focus-visible {
+	outline: 3px solid var(--rn-gold);
+	outline-offset: 3px;
+}
+
+/* ---------- 1. The fight ---------- */
+
+.cf-stage {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	height: clamp(540px, 45vw, 680px);
+	padding: 30px 40px 36px;
+	overflow: hidden;
+	isolation: isolate;
+	background: var(--cf-navy);
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-drop);
+}
+
+/* The place he stands in: the season's TF2 menu art, else the photo of the
+ * map of the first open order. Set --cf-scene on the stage. */
+.cf-stage::before {
+	position: absolute;
+	inset: 0;
+	z-index: -4;
+	content: "";
+	background: var(--cf-scene) 50% 100% / cover;
+	filter: saturate(1.5) brightness(1.05);
+}
+
+/* Snow light behind him, then dark under the words. The colour drifts. */
+.cf-stage::after {
+	position: absolute;
+	inset: 0;
+	z-index: -3;
+	content: "";
+	background:
+		linear-gradient(0deg, #0d141c 4%, rgba(13, 20, 28, 0.82) 26%, #0000 58%),
+		linear-gradient(90deg, rgba(13, 20, 28, 0.72), #0000 52%),
+		radial-gradient(34% 62% at 70% 42%, rgba(190, 222, 245, 0.5), #0000 72%),
+		linear-gradient(
+				115deg,
+				rgba(47, 92, 128, 0.55),
+				rgba(26, 37, 49, 0.1) 35%,
+				rgba(142, 44, 46, 0.42) 70%,
+				rgba(47, 92, 128, 0.5)
+			)
+			0 0 / 400% 100%;
+	animation: cf-drift 48s ease-in-out infinite alternate;
+}
+
+@keyframes cf-drift {
+	to {
+		background-position:
+			0 0,
+			0 0,
+			0 0,
+			100% 0;
+	}
+}
+
+.cf-stage__lights {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: 3;
+	height: 34px;
+	pointer-events: none;
+	background: var(--xm-lights-1) repeat-x 0 0 / 132px 34px;
+	filter: brightness(var(--xm-glow));
+}
+
+/* The model: the live MercStage goes in here, over the full height, with his
+ * feet behind the bar. */
+.cf-stage__boss {
+	position: absolute;
+	top: 7%;
+	right: 4%;
+	bottom: -22%;
+	z-index: -2;
+	width: 52%;
+	mask-image: linear-gradient(#000 63%, #0000 73%);
+}
+
+.cf-stage__boss > * {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55));
+}
+
+.cf-stage__top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	padding-top: 14px;
+}
+
+/* Boss switch: the heads themselves. Room bottom right for the robot icon
+ * badge (#180). */
+.cf-bosses {
+	display: flex;
+	gap: 12px;
+}
+
+.cf .cf-boss {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 84px;
+	height: 84px;
+	padding: 0;
+	background: rgba(120, 150, 176, 0.34);
+	border-radius: var(--rn-r-surface);
+	transition:
+		transform 0.14s,
+		background 0.14s;
+}
+
+.cf-boss .cf-boss__head {
+	width: 74px;
+	height: 74px;
+	object-fit: contain;
+	opacity: 0.85;
+}
+
+.cf .cf-boss:hover {
+	transform: translateY(-2px);
+}
+
+.cf .cf-boss[aria-selected="true"] {
+	background: var(--rn-fill-red);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.cf-boss[aria-selected="true"] .cf-boss__head {
+	opacity: 1;
+}
+
+.cf-clock {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	font-size: clamp(30px, 2.9vw, 42px);
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+}
+
+.cf-clock svg {
+	color: var(--rn-tan);
+}
+
+.cf-plate {
+	display: grid;
+	grid-row: 3;
+	gap: 18px;
+}
+
+.cf-plate__name {
+	max-width: 62%;
+	font-size: clamp(56px, 7.2vw, 108px);
+	line-height: 0.84;
+	color: #fff6e6;
+	text-shadow:
+		0 5px 0 rgba(0, 0, 0, 0.55),
+		0 0 40px rgba(13, 20, 28, 0.7);
+	text-wrap: balance;
+}
+
+.cf-plate__name span {
+	white-space: nowrap;
+}
+
+.cf .cf-phase {
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-self: start;
+	padding: 0;
+	font-family: var(--rn-label);
+	font-size: clamp(20px, 1.7vw, 25px);
+	line-height: 1.1;
+	text-align: left;
+	background: none;
+}
+
+.cf-phase__pips {
+	display: flex;
+	gap: 5px;
+}
+
+.cf-phase__pips i {
+	width: 26px;
+	height: 12px;
+	background: rgba(235, 226, 202, 0.26);
+	border-radius: 3px;
+	transform: skewX(-14deg);
+}
+
+.cf-phase__pips i.is-on {
+	background: var(--cf-hot);
+}
+
+.cf-phase:hover b {
+	text-decoration: underline;
+	text-underline-offset: 4px;
+}
+
+.cf-phase b {
+	font-weight: 400;
+}
+
+/* The bar. The marks are where the next phases start. */
+.cf-bar {
+	position: relative;
+	height: 54px;
+	overflow: hidden;
+	background: #0a0f14;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		0 0 0 5px #0a0f14,
+		0 12px 24px rgba(0, 0, 0, 0.45);
+}
+
+.cf-bar__fill {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.28), #0000 34%),
+		linear-gradient(#6fd14c, #3f9a2c 55%, #2d6e1f);
+	transition: width 0.6s ease;
+}
+
+.cf-bar.is-low .cf-bar__fill {
+	background:
+		linear-gradient(rgba(255, 255, 255, 0.24), #0000 34%),
+		linear-gradient(#ff6a50, var(--rn-red) 55%, var(--rn-red-dark));
+}
+
+/* Plates lie over the same bar, so it stays one bar. */
+.cf-bar__plates {
+	position: absolute;
+	inset: 0 auto 0 0;
+	background:
+		repeating-linear-gradient(
+			100deg,
+			rgba(0, 0, 0, 0.34) 0 3px,
+			#0000 3px 46px
+		),
+		linear-gradient(#b9c0c6, #79828a 48%, #4e565d);
+}
+
+/* Notches top and bottom, so the one at half health never cuts the number. */
+.cf-bar__mark {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 6px;
+	background: linear-gradient(#0a0f14 0 24%, #0000 24% 76%, #0a0f14 76%);
+	transform: translateX(-50%);
+}
+
+.cf-bar__hp {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	font-size: 27px;
+	color: #fff;
+	text-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+}
+
+.cf-hits b {
+	position: absolute;
+	top: 34%;
+	right: 22%;
+	font-family: var(--rn-display);
+	font-size: 46px;
+	font-weight: 400;
+	color: var(--cf-hot);
+	text-shadow: 0 3px 0 #000;
+	opacity: 0;
+	animation: cf-hit 5s ease-out infinite;
+}
+
+.cf-hits b:nth-child(2) {
+	top: 46%;
+	right: 40%;
+	animation-delay: 1.6s;
+}
+
+.cf-hits b:nth-child(3) {
+	top: 22%;
+	right: 38%;
+	color: #8bdc63;
+	animation-delay: 3.2s;
+}
+
+@keyframes cf-hit {
+	0% {
+		opacity: 0;
+		transform: translateY(16px) scale(0.7);
+	}
+	8% {
+		opacity: 1;
+		transform: none;
+	}
+	26% {
+		opacity: 1;
+	}
+	40%,
+	100% {
+		opacity: 0;
+		transform: translateY(-54px);
+	}
+}
+
+/* Over: he is grey, the clock becomes the stamp, the bar stays. */
+.cf-stage.is-over .cf-stage__boss {
+	filter: grayscale(0.9) brightness(0.6);
+}
+
+.cf-stamp {
+	justify-self: start;
+	margin-bottom: 8px;
+	padding: 10px 22px 12px;
+	font-size: clamp(30px, 3.4vw, 50px);
+	color: #fff6e6;
+	background: var(--rn-fill-green);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-drop);
+	transform: rotate(-4deg);
+}
+
+.cf-stamp.is-escaped {
+	background: var(--rn-fill-red);
+}
