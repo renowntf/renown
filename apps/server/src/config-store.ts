@@ -8,6 +8,7 @@ import {
 	withWorkshopContracts,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
+import type { Db } from "mongodb";
 
 import type { StoredRenownConfig } from "./domain";
 import { adminConfigSchema } from "./admin-config-schema";
@@ -77,14 +78,17 @@ function configFromStored(stored: StoredRenownConfig): RenownAdminConfig {
 	};
 }
 
+/** The stored admin configuration, or the defaults when none is stored. */
+export async function storedConfigOf(db: Db): Promise<RenownAdminConfig> {
+	const stored = await db
+		.collection<StoredRenownConfig>("renown_game_config")
+		.findOne({ _id: "current" });
+	return stored ? configFromStored(stored) : DEFAULT_ADMIN_CONFIG;
+}
+
 const readStoredConfig = Effect.gen(function* () {
 	const database = yield* Database;
-	const stored = yield* database.run((db) =>
-		db
-			.collection<StoredRenownConfig>("renown_game_config")
-			.findOne({ _id: "current" })
-	);
-	return stored ? configFromStored(stored) : DEFAULT_ADMIN_CONFIG;
+	return yield* database.run(storedConfigOf);
 }).pipe(orDefault(() => DEFAULT_ADMIN_CONFIG));
 
 /**

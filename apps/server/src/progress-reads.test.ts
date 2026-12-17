@@ -86,6 +86,27 @@ describe("one level across a merc's game servers (#58, #133)", () => {
 		expect(next?.xp).toMatchObject({ career: 1250, season: 250 });
 	});
 
+	test("site XP from an old season is in the career only (#136)", () => {
+		const rows = [row("a", 4, { career: 1000, season: 400 })];
+		const merged = mergeServerProgress(rows, {
+			seasonNumber: 4,
+			siteSeasonXp: 100,
+			siteXp: 600,
+		});
+		expect(merged?.xp).toMatchObject({ career: 1600, season: 500 });
+		const alone = mergeServerProgress(
+			[],
+			{ seasonNumber: 4, siteSeasonXp: 0, siteXp: 600 },
+			"76561190000000001"
+		);
+		expect(alone?.seasonNumber).toBe(4);
+		expect(alone?.xp).toMatchObject({
+			career: 600,
+			season: 0,
+			seasonPassLevel: 1,
+		});
+	});
+
 	test("a merc who never played has a level from the site's XP alone", () => {
 		const merged = mergeServerProgress(
 			[],

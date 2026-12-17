@@ -67,8 +67,8 @@ async function progression(path: string): Promise<Progression> {
 
 /** Expects this XP on the portal and on /me. */
 async function expectXp(careerXp: number, seasonXp: number) {
-	for (const path of PATHS) {
-		const answer = await progression(path);
+	const answers = await Promise.all(PATHS.map((path) => progression(path)));
+	for (const answer of answers) {
 		expect(answer.careerXp).toBe(careerXp);
 		expect(answer.seasonXp).toBe(seasonXp);
 	}
@@ -176,14 +176,21 @@ describe("XP from the site in the level (#133)", () => {
 	test("the level boards show the level the profile shows", async () => {
 		await sync(3000, 2000);
 		database.seed("renown_xp_grants", [grant("community-goal:1", 20_000)]);
-		for (const [scope, xp] of [
+		const boards = [
 			["career", 23_000],
 			["season", 22_000],
-		] as const) {
-			const response = await request(`/api/renown/leaderboards?scope=${scope}`);
-			const { entries } = (await response.json()) as {
-				entries: { rank: number; value: number }[];
-			};
+		] as const;
+		const answers = await Promise.all(
+			boards.map(async ([scope, xp]) => {
+				const path = `/api/renown/leaderboards?scope=${scope}`;
+				const response = await request(path);
+				const { entries } = (await response.json()) as {
+					entries: { rank: number; value: number }[];
+				};
+				return { entries, xp };
+			})
+		);
+		for (const { entries, xp } of answers) {
 			expect(entries).toHaveLength(1);
 			expect(entries[0]).toMatchObject({
 				rank: 1,
@@ -205,6 +212,24 @@ describe("XP from the site in the level (#133)", () => {
 		expect(first.careerXp).toBeGreaterThan(0);
 		await expectXp(first.careerXp, first.careerXp);
 		expect(database.documents("renown_recruit_payouts")).toHaveLength(1);
+	});
+
+	test("an old season's XP stays in the career only (#136)", async () => {
+		// Season 1 runs to 15 January 2027, Season 2 from the 16th.
+		clock = Date.parse("2027-01-10T12:00:00.000Z");
+		setSystemTime(new Date(clock));
+		const old = grant("daily-duty:1", 5000);
+		database.seed("renown_xp_grants", [old]);
+		await expectXp(5000, 5000);
+		// Season 2: the merc never joined a game, so no server took it.
+		tick(10 * 86_400_000);
+		await expectXp(5000, 0);
+		database.seed("renown_xp_grants", [old, grant("daily-duty:2", 800)]);
+		await expectXp(5800, 800);
+		const { careerLevel, seasonPassLevel } = await progression(PATHS[0]);
+		expect(careerLevel).toBe(getCasualProgression(5800).level);
+		expect(seasonPassLevel).toBe(getCasualProgression(800).level);
+		expect(careerLevel).toBeGreaterThan(seasonPassLevel);
 	});
 
 	test("a visitor has none", async () => {

@@ -47,6 +47,11 @@ export interface XpCount {
 	 * newest season a server reports counts, without the site's XP in it.
 	 */
 	seasonNumber?: number | null;
+	/**
+	 * What of `siteXp` is dated in the season that counts (#136); all of it
+	 * when left out.
+	 */
+	siteSeasonXp?: number;
 	/** XP from the site that no server's report holds yet (site-xp.ts). */
 	siteXp?: number;
 }
@@ -57,8 +62,9 @@ export interface XpCount {
  * count of what the merc earned there, so:
  *
  * - career XP is the sum of every server's, plus the site's;
- * - season XP is the same sum over the rows of the season that counts, up to
- *   level 100, and the pass level comes from it;
+ * - season XP is the same sum over the rows of the season that counts, plus
+ *   the site's earned in it, up to level 100, and the pass level comes from
+ *   it;
  * - everything else (stats, inventory, contracts, map) is the newest row's.
  *
  * A merc with XP from the site only gets a snapshot with just that XP: no
@@ -66,17 +72,17 @@ export interface XpCount {
  */
 export function mergeServerProgress(
 	rows: readonly StoredServerProgress[],
-	{ seasonNumber, siteXp = 0 }: XpCount = {},
+	{ seasonNumber, siteSeasonXp, siteXp = 0 }: XpCount = {},
 	steamId = rows[0]?.steamId ?? ""
 ): StoredServerProgress | undefined {
-	const latest = rows[0];
+	const [latest] = rows;
 	if (!latest && siteXp <= 0) {
 		return;
 	}
 	const siteSeason = siteXp > 0 ? (seasonNumber ?? 0) : 0;
 	const season = Math.max(siteSeason, ...rows.map(rowSeason));
 	let career = siteXp;
-	let seasonXp = seasonNumber === undefined ? 0 : siteXp;
+	let seasonXp = seasonNumber === undefined ? 0 : (siteSeasonXp ?? siteXp);
 	for (const row of rows) {
 		career += rowXp(row, "career");
 		if (seasonNumber === null || rowSeason(row) === season) {
@@ -114,11 +120,12 @@ export async function latestProgressOf(
 		.sort({ syncedAt: -1 })
 		.limit(SERVER_ROWS_MAX * steamIds.length)
 		.toArray();
-	const siteXp = await readSiteXp(db, steamIds, rows);
+	const siteXp = await readSiteXp(db, steamIds, rows, seasonNumber);
 	for (const steamId of steamIds) {
+		const site = siteXp.get(steamId);
 		const progress = mergeServerProgress(
 			rows.filter((row) => row.steamId === steamId),
-			{ seasonNumber, siteXp: siteXp.get(steamId) },
+			{ seasonNumber, siteSeasonXp: site?.season, siteXp: site?.career },
 			steamId
 		);
 		if (progress) {
