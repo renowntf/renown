@@ -250,7 +250,11 @@ public void Event_FlagEvent(Event event, const char[] name, bool dontBroadcast)
     {
         GetEntPropString(held, Prop_Data, "m_iName", heldName, sizeof(heldName));
     }
-    bool bomb = held != -1 && strncmp(heldName, "renown_", 7) != 0 && !StrEqual(heldName, "aot_robot_marker");
+    // A Player Destruction bottle or a Robot Destruction core (flag types 6
+    // and 5) is the maps own pickup, not the bomb: pd_watergates robots
+    // pick up the bottles players drop.
+    int heldType = held != -1 ? GetEntProp(held, Prop_Send, "m_nType") : -1;
+    bool bomb = held != -1 && heldType != 5 && heldType != 6 && strncmp(heldName, "renown_", 7) != 0 && !StrEqual(heldName, "aot_robot_marker");
     if (type == 2)
     {
         g_FlagCaptures++;
