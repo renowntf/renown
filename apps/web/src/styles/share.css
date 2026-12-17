@@ -35,7 +35,7 @@
 	cursor: pointer;
 	background: var(--rn-fill-tan);
 	border: 0;
-	border-radius: 6px;
+	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel-drop);
 	transition:
 		transform 90ms,

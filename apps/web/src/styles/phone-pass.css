@@ -36,6 +36,131 @@
 	.mc-class {
 		min-height: 40px;
 	}
+
+	/* The small drop-downs (Store, Items, Records, the pick list) come from
+	 * a later file (tf-dropdown.css), so this one has to outweigh it. */
+	.tf-drop.tf-drop--sm .tf-drop__box,
+	.s0-nav a {
+		min-height: 40px;
+	}
+
+	/* Small marks keep their size; the finger gets more room round them. */
+	.rn-app .rn-purse > button,
+	.rn-textlink.rn-textlink,
+	.rc-crumbs a {
+		padding-block: 11px;
+		margin-block: -11px;
+	}
+
+	.ld-stage__refresh,
+	.ch-dock__button,
+	.fm-quiet__coins,
+	.cb-tabs button,
+	.mh-q {
+		position: relative;
+	}
+
+	:is(
+			.ld-item__hold,
+			.ld-stage__refresh,
+			.ch-dock__button,
+			.fm-quiet__coins,
+			.mh-q
+		)::after {
+		position: absolute;
+		inset: -9px -4px;
+		content: "";
+	}
+
+	.ld-item__hold::after {
+		inset: -12px -6px;
+	}
+
+	.fm-quiet__coins::after {
+		inset: -11px;
+	}
+
+	.mh-q::after {
+		inset: -7px;
+	}
+
+	/* A chapter tab stands in a row 7px taller than itself. */
+	.cb-tabs button::after {
+		position: absolute;
+		inset: -7px 0 0;
+		content: "";
+	}
+
+	/* The Chat button sat flush against Menu. It steps 6px left, and the
+	 * bell and the account button with it. */
+	.rn-frame .ch-dock {
+		right: 84px;
+	}
+
+	.rn-frame.rn-frame:has(.ch-dock) .rn-mast {
+		padding-right: 148px;
+	}
+
+	/* The bottom bar's "0/3" stood on the Contracts icon. */
+	.rn-dock .rot-tally--dock {
+		right: calc(100% + 1px);
+	}
+
+	/* The Smissmas bow on the last slot hung past the screen's edge. */
+	html[data-season="winter"]
+		.rn-dock
+		> button:last-of-type:is([data-event-hint], [data-event-tab])::before {
+		right: 1px;
+	}
+
+	/* The community goal strip: the boss's name has the whole first row,
+	 * the time left sits beside the bar, so "Saint Nickel" is not cut. */
+	.gc--strip.gc--strip .gc__words {
+		grid-column: 1 / -1;
+	}
+
+	.gc--strip.gc--strip .gc__time {
+		grid-row: 2;
+		font-size: 13px;
+		line-height: 1;
+	}
+
+	/* Pass track: "1 Australium bar" takes three short lines, not two with
+	 * the long word cut. */
+	.bp .bp-cell__name {
+		-webkit-line-clamp: 3;
+	}
+
+	/* Season 0: the dashed route ran through the stops' words. */
+	.s0-tour.s0-tour::before {
+		display: none;
+	}
+
+	/* Contracts: a tab's section is the address's target, so a tap
+	 * scrolled the tab row away and the heading up to the top bar. */
+	.cx-stage [id] {
+		scroll-margin-top: 96px;
+	}
+
+	/* An item's card in the bottom drawer (portal/locker-view.tsx): the
+	 * drawer is the tan card, the picture beside the words. */
+	.lk-sheet[data-mode="drawer"] {
+		color: var(--rn-ink);
+		background: var(--rn-paper);
+		box-shadow:
+			var(--rn-bevel),
+			0 14px 30px rgba(0, 0, 0, 0.55);
+	}
+
+	.lk-sheet .lk-detail {
+		padding: 2px 16px 18px;
+		background: none;
+		box-shadow: none;
+	}
+
+	.lk-sheet .lk-detail:not(:has(.lk-art--sheen)) {
+		grid-template-columns: 80px minmax(0, 1fr);
+	}
 }
 
 /* A tablet held upright: the tab row (icons and the open screen's name)

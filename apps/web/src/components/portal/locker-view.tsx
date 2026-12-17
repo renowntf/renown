@@ -9,10 +9,25 @@
 // Two screens use it, each with its own shelf row above it (shelves.ts):
 // the Loadout ("locker" mode), what you have and wear, and the Store
 // ("shop" mode), what Mann Co. sells for bars.
+//
+// On a phone the detail card would sit under the whole board, out of
+// sight, so a tap on an item opens it in the site's bottom drawer instead
+// (the shared Credenza). A wide screen keeps it in place.
 
 import type { SeasonConfig } from "@renown/game-data";
+import {
+	Credenza,
+	CredenzaContent,
+	CredenzaTitle,
+	useCredenzaPhone,
+} from "@renown/ui/components/credenza";
+import { useState } from "react";
 import { meStateOf } from "../cosmetics/me-words";
-import { type CosmeticKind, isWorn } from "../cosmetics/types";
+import {
+	type CosmeticItem,
+	type CosmeticKind,
+	isWorn,
+} from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { Detail } from "./locker-view-detail";
@@ -49,6 +64,18 @@ export function LockerView({
 		you,
 	});
 	const shop = mode === "shop";
+	const phone = useCredenzaPhone();
+	const [sheet, setSheet] = useState(false);
+	// A tap picks the item and, on a phone, brings up its drawer.
+	const board = phone
+		? {
+				...locker,
+				select: (item: CosmeticItem) => {
+					locker.select(item);
+					setSheet(true);
+				},
+			}
+		: locker;
 	const {
 		bars,
 		busy,
@@ -93,24 +120,31 @@ export function LockerView({
 
 					{/* ---------- Right: backpack, detail ---------- */}
 					<div className="lk-main">
-						<LockerPack authenticated={authenticated} locker={locker} />
+						<LockerPack authenticated={authenticated} locker={board} />
 
 						{selected ? (
-							<Detail
-								authenticated={authenticated}
-								bars={bars}
-								busy={busy}
-								equipped={isWorn(equipped, selected)}
-								item={selected}
-								meReady={me === null ? meStateOf(meAnswer) : "ready"}
-								mine={authenticated && has(selected)}
-								mode={mode}
-								note={note}
-								onBuy={doBuy}
-								onEquip={doEquip}
-								onPlay={playNoise}
-								season={season}
-							/>
+							<Credenza desktop="inline" onOpenChange={setSheet} open={sheet}>
+								<CredenzaContent className="lk-sheet">
+									<CredenzaTitle className="sr-only">
+										{selected.name}
+									</CredenzaTitle>
+									<Detail
+										authenticated={authenticated}
+										bars={bars}
+										busy={busy}
+										equipped={isWorn(equipped, selected)}
+										item={selected}
+										meReady={me === null ? meStateOf(meAnswer) : "ready"}
+										mine={authenticated && has(selected)}
+										mode={mode}
+										note={note}
+										onBuy={doBuy}
+										onEquip={doEquip}
+										onPlay={playNoise}
+										season={season}
+									/>
+								</CredenzaContent>
+							</Credenza>
 						) : null}
 					</div>
 				</div>

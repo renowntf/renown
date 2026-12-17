@@ -93,6 +93,25 @@
 	text-shadow: none;
 }
 
+/* A name with no plate on a tan card (a records row, the podium) is the
+   same: cream on tan could hardly be read, so an unpainted name takes the
+   card's ink and its title the softer ink. A painted name keeps its paint. */
+:is(.rn-row:not(.is-on), .pd__card)
+	:not(.cos-card__plate[data-plate])
+	> .cos-name
+	> .cos-name__text:not([style], .cos-name__text--shine) {
+	color: var(--rn-ink);
+	text-shadow: none;
+}
+
+:is(.rn-row:not(.is-on), .pd__card)
+	:not(.cos-card__plate[data-plate])
+	> .cos-name
+	> .cos-name__title {
+	color: var(--rn-ink-soft);
+	text-shadow: none;
+}
+
 /* Gold paint keeps its shine on every plate. */
 .cos-card__plate[data-plate] .cos-name__text--shine {
 	text-shadow: none;

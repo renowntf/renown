@@ -297,7 +297,7 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be a flex row of share buttons
 		<div
 			aria-label={`Share: ${title}`}
-			className={`sh-bar${compact ? "sh-bar--compact" : ""} ${className ?? ""}`}
+			className={`sh-bar${compact ? " sh-bar--compact" : ""} ${className ?? ""}`}
 			onKeyDown={(event) => {
 				// On a wide screen Escape folds "More" away and hands focus back
 				// to its button; on a phone the drawer does that itself.
