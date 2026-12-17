@@ -59,8 +59,8 @@ export function useCountDown(
 }
 
 /**
- * An amount in its currency: bars as the bar and the whole number, shards
- * and credits in words (`unit` in place of the usual word).
+ * An amount in its currency: bars as the bar and the whole number, credits
+ * in words (`unit` in place of the usual word).
  */
 export function Amount({
 	amount,
@@ -89,7 +89,7 @@ export function TickingBalance({
 	value,
 }: {
 	currency: PurchaseCurrency;
-	/** The word after the number, in place of the usual one ("Spell Shards"). */
+	/** The word after the number, in place of the usual one ("MvM credits"). */
 	unit?: string;
 	value: number;
 }) {

@@ -32,8 +32,11 @@ export interface RobotChargeClassDefinition {
 	scale: number;
 	/** Percent of the charged robots that roll this class; 0 for stock. */
 	share: number;
-	/** Spell Shards in the crystal it drops, for the first merc to pick it up. */
-	shards: number;
+	/**
+	 * Australium bars in the crystal it drops, for the first merc to pick it
+	 * up. The API pays BAR_EARNINGS.chaosCrystal; a test keeps the two equal.
+	 */
+	bars: number;
 	/** Chance in 100 that it drops a token. */
 	tokenChance: number;
 	/** The token tier it drops. */
@@ -54,7 +57,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		moveMultiplier: 1,
 		scale: 1,
 		share: 0,
-		shards: 0,
+		bars: 0,
 		tokenChance: 14,
 		tokenTier: "freelance",
 		xp: 0,
@@ -70,7 +73,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		moveMultiplier: 1,
 		scale: 1.3,
 		share: 85,
-		shards: 0,
+		bars: 0,
 		tokenChance: 40,
 		tokenTier: "mercenary",
 		xp: 25,
@@ -86,7 +89,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		moveMultiplier: 1.15,
 		scale: 1.65,
 		share: 12,
-		shards: 0,
+		bars: 0,
 		tokenChance: 100,
 		tokenTier: "commando",
 		xp: 150,
@@ -102,7 +105,7 @@ export const ROBOT_CHARGE_CLASSES = [
 		moveMultiplier: 1.15,
 		scale: 1.65,
 		share: 3,
-		shards: 10,
+		bars: 2,
 		tokenChance: 100,
 		tokenTier: "elite",
 		xp: 400,

@@ -53,8 +53,7 @@ export const REWARD_QUALITIES = {
 	community: "community",
 	/** Cosmetics, banners, Australium bars and other items. */
 	item: "unique",
-	/** Spell Shards. */
-	shards: "genuine",
+
 	/** A Halloween spell. */
 	spell: "unusual",
 	/** Titles, medals and achievement coins. */
@@ -121,7 +120,7 @@ export function renderTf2ColoursInclude(): string {
 	lines.push(`#define RENOWN_TITAN_BLUE "${chatCode(TITAN_BLUE)}"`, "");
 	lines.push(
 		"// The colour tokens of a chat format: a grade ({freelance}), a quality",
-		"// ({strange}), {titan}, or a reward kind ({xp}, {shards}, {item}...).",
+		"// ({strange}), {titan}, or a reward kind ({xp}, {item}, {spell}...).",
 		"stock void RenownChatColourTokens(char[] text, int maxlen, bool colored)",
 		"{"
 	);

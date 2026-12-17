@@ -103,7 +103,7 @@ export function personal(): PortalPersonal {
 			ownedSpellItems: ["spell-fireball"],
 			// Example: two years and a bit with Renown, for the Two Year Club.
 			serviceSince: new Date(Date.now() - (2 * 365 + 40) * DAY).toISOString(),
-			spellShards: 96,
+
 			spellTokens: ["fireball", "bats"],
 			tokens: {
 				// Example: a few of every tier, so the Book shows each one.
@@ -133,7 +133,6 @@ export function personal(): PortalPersonal {
 			seasonXp: 13_100,
 			seasonXpForLevel: 12_750,
 			seasonXpToNext: 13_500,
-			spellShards: 96,
 		},
 	};
 }

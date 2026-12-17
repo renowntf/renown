@@ -3,6 +3,13 @@
 #endif
 #define _RENOWN_SPELLSHOP_INCLUDED
 
+// The spell shop: spells for the spell book (!spells) and weapon imprints
+// (!armory), paid in Australium bars. Bars live in the renown.tf wallet only,
+// so a purchase is asked of the API (POST /spell-shop/server-purchase) and
+// what was bought is applied when it answers. Only the checks that need no
+// answer run here first: already owned, and a known balance short of the
+// price.
+
 char g_RenownShopIds[RENOWN_MAX_SPELL_SHOP_ITEMS][] =
 {
     "spell-fireball",
@@ -59,7 +66,8 @@ char g_RenownShopLabels[RENOWN_MAX_SPELL_SHOP_ITEMS][] =
     "Golden finish",
 };
 
-int g_RenownShopCosts[RENOWN_MAX_SPELL_SHOP_ITEMS] = { 40, 45, 55, 65, 60, 70, 75, 85, 120 };
+// In Australium bars (game-data SPELL_SHOP_ITEMS costBars).
+int g_RenownShopCosts[RENOWN_MAX_SPELL_SHOP_ITEMS] = { 8, 9, 11, 13, 12, 14, 15, 17, 24 };
 
 enum RenownShopPurchaseResult
 {
@@ -67,6 +75,16 @@ enum RenownShopPurchaseResult
     ShopPurchase_Invalid,
     ShopPurchase_Owned,
     ShopPurchase_Insufficient,
+    // Asked the API; its answer says the rest.
+    ShopPurchase_Sent,
+    // A purchase of this merc's is still out.
+    ShopPurchase_Busy,
+    // No API here, or it does not sell yet (404, no answer).
+    ShopPurchase_Closed,
+    // The API is busy (503).
+    ShopPurchase_TillBusy,
+    // The API turned it away (400, 409 not for the price).
+    ShopPurchase_Refused,
 };
 
 int FindRenownShopItem(const char[] value)
@@ -81,17 +99,6 @@ int FindRenownShopItem(const char[] value)
     return -1;
 }
 
-bool IsRenownShopAttribute(const char[] value)
-{
-    for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
-    {
-        if (StrEqual(value, g_RenownShopAttributes[item], false))
-        {
-            return true;
-        }
-    }
-    return false;
-}
 
 void ApplyRenownWeaponImprint(int client, int slot)
 {
@@ -144,7 +151,48 @@ public Action Timer_ApplyRenownWeaponImprints(Handle timer, any userId)
     return Plugin_Stop;
 }
 
-RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int slot)
+// The first eight shop rows are the spells, in g_RenownSpellIds order; their
+// price is the spell's price in !spells.
+bool IsRenownSpellShopRow(int item)
+{
+    return item >= 0 && item < RENOWN_MAX_SPELLS;
+}
+
+// Before asking the API: owned already, or short of the price. bars is -1
+// while the balance is unknown, and then only the API can say.
+RenownShopPurchaseResult CheckRenownSpellPurchase(bool owned, int bars, int cost)
+{
+    if (owned)
+    {
+        return ShopPurchase_Owned;
+    }
+    return bars >= 0 && bars < cost ? ShopPurchase_Insufficient : ShopPurchase_Ok;
+}
+
+// What the API's answer to a purchase means. poor: a 409 for the price.
+RenownShopPurchaseResult RenownShopResultForStatus(int status, bool poor)
+{
+    if (status >= 200 && status < 300)
+    {
+        return ShopPurchase_Ok;
+    }
+    if (status == 409)
+    {
+        return poor ? ShopPurchase_Insufficient : ShopPurchase_Refused;
+    }
+    if (status == 400)
+    {
+        return ShopPurchase_Refused;
+    }
+    if (status >= 500)
+    {
+        return ShopPurchase_TillBusy;
+    }
+    return ShopPurchase_Closed;
+}
+
+// Buys an imprint for good and puts it on a weapon slot, once the API says.
+RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int slot, bool fromMenu = false)
 {
     if (!IsRenownPlayer(client) || item < 0 || item >= RENOWN_MAX_SPELL_SHOP_ITEMS || slot < 0 || slot >= 3)
     {
@@ -154,15 +202,41 @@ RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int sl
     {
         return ShopPurchase_Invalid;
     }
-    if (GetCookieInt(client, g_CookieSpellShopOwned[item]) > 0)
+    RenownShopPurchaseResult result = CheckRenownSpellPurchase(GetCookieInt(client, g_CookieSpellShopOwned[item]) > 0, GetRenownBars(client), g_RenownShopCosts[item]);
+    if (result != ShopPurchase_Ok)
     {
-        return ShopPurchase_Owned;
+        return result;
     }
-    if (GetCookieInt(client, g_CookieSpellShards) < g_RenownShopCosts[item])
-    {
-        return ShopPurchase_Insufficient;
-    }
+    return SendRenownShopPurchase(client, item, slot, fromMenu);
+}
 
+// Buys a spell for good and equips it, once the API says. Ownership is the
+// spell token cookie; an imprint of the same spell bought earlier (armory or
+// renown.tf) counts as owning it too.
+RenownShopPurchaseResult PurchaseRenownSpell(int client, int spell, bool fromMenu = false)
+{
+    if (!IsRenownPlayer(client) || !IsRenownSpellShopRow(spell))
+    {
+        return ShopPurchase_Invalid;
+    }
+    RenownShopPurchaseResult result = CheckRenownSpellPurchase(OwnsRenownSpell(client, spell), GetRenownBars(client), g_RenownShopCosts[spell]);
+    if (result != ShopPurchase_Ok)
+    {
+        return result;
+    }
+    return SendRenownShopPurchase(client, spell, -1, fromMenu);
+}
+
+// Sending a purchase and its answer (spellshop_api.inc).
+#include "renown/spellshop_api.inc"
+
+// What a bought imprint does here: it is owned and on the slot.
+void ApplyRenownBoughtImprint(int client, int item, int slot)
+{
+    if (!IsClientInGame(client) || !AreClientCookiesCached(client))
+    {
+        return;
+    }
     char previousAttribute[64];
     GetClientCookie(client, g_CookieWeaponSpell[slot], previousAttribute, sizeof(previousAttribute));
 #if defined _tf2attributes_included
@@ -173,59 +247,116 @@ RenownShopPurchaseResult PurchaseRenownSpellImprint(int client, int item, int sl
         TF2Attrib_ClearCache(weapon);
     }
 #endif
-    AddCookieInt(client, g_CookieSpellShards, -g_RenownShopCosts[item]);
     SetCookieInt(client, g_CookieSpellShopOwned[item], 1);
     SetClientCookie(client, g_CookieWeaponSpell[slot], g_RenownShopAttributes[item]);
     ApplyRenownWeaponImprint(client, slot);
     SavePlayerState(client);
-    PrintHintText(client, "%s imprinted on %s · %d Spell Shards left", g_RenownShopLabels[item], g_RenownSlotNames[slot], GetCookieInt(client, g_CookieSpellShards));
-    return ShopPurchase_Ok;
-}
-
-// The first eight shop rows are the spells, in g_RenownSpellIds order; their
-// price is the spell's price in !spells.
-bool IsRenownSpellShopRow(int item)
-{
-    return item >= 0 && item < RENOWN_MAX_SPELLS;
-}
-
-RenownShopPurchaseResult CheckRenownSpellPurchase(bool owned, int shards, int cost)
-{
-    if (owned)
+    char slotName[16], left[48];
+    strcopy(slotName, sizeof(slotName), g_RenownSlotNames[slot]);
+    slotName[0] = CharToUpper(slotName[0]);
+    int bars = GetRenownBars(client);
+    if (bars >= 0)
     {
-        return ShopPurchase_Owned;
+        FormatRenownBarCount(bars, left, sizeof(left));
+        PrintHintText(client, "%s imprinted on %s · %s left", g_RenownShopLabels[item], slotName, left);
     }
-    return shards < cost ? ShopPurchase_Insufficient : ShopPurchase_Ok;
+    else
+    {
+        PrintHintText(client, "%s imprinted on %s", g_RenownShopLabels[item], slotName);
+    }
 }
 
-// Buys a spell for good and equips it. Ownership is the spell token cookie;
-// an imprint of the same spell bought earlier (armory or renown.tf) counts as
-// owning it too.
-RenownShopPurchaseResult PurchaseRenownSpell(int client, int spell)
+// What a bought spell does here: it is owned and equipped.
+void ApplyRenownBoughtSpell(int client, int spell)
 {
-    if (!IsRenownPlayer(client) || !IsRenownSpellShopRow(spell))
+    if (!IsClientInGame(client) || !AreClientCookiesCached(client) || !IsRenownSpellShopRow(spell))
     {
-        return ShopPurchase_Invalid;
-    }
-    RenownShopPurchaseResult result = CheckRenownSpellPurchase(OwnsRenownSpell(client, spell), GetCookieInt(client, g_CookieSpellShards), g_RenownShopCosts[spell]);
-    if (result != ShopPurchase_Ok)
-    {
-        return result;
+        return;
     }
     bool hadSpell = GetEquippedRenownSpell(client) != -1;
-    AddCookieInt(client, g_CookieSpellShards, -g_RenownShopCosts[spell]);
-    SetCookieInt(client, g_CookieSpellTokens[spell], 1);
+    if (GetCookieInt(client, g_CookieSpellTokens[spell]) < 1)
+    {
+        SetCookieInt(client, g_CookieSpellTokens[spell], 1);
+    }
     SetClientCookie(client, g_CookieEquippedSpell, g_RenownSpellIds[spell]);
     SavePlayerState(client);
     ApplyRenownSpellEquip(client, hadSpell);
-    return ShopPurchase_Ok;
 }
 
-void SendRenownSpellPurchaseResult(int client, bool asReply, RenownShopPurchaseResult result, int spell)
+// The lines a spell and an imprint purchase share. False for the rest.
+bool SendRenownShopNotice(int client, bool asReply, RenownShopPurchaseResult result, int item, const char[] label)
 {
+    switch (result)
+    {
+        case ShopPurchase_Sent:
+        {
+            RenownSay(client, asReply, "Buying {value}%s{reset}...", label);
+        }
+        case ShopPurchase_Busy:
+        {
+            RenownSay(client, asReply, "{error}One purchase at a time{reset}, wait for the last one");
+        }
+        case ShopPurchase_Closed:
+        {
+            RenownSay(client, asReply, "{error}Purchases are not open here now{reset}, try later");
+        }
+        case ShopPurchase_TillBusy:
+        {
+            RenownSay(client, asReply, "{error}The till is busy{reset}, try again in a minute");
+        }
+        case ShopPurchase_Refused:
+        {
+            RenownSay(client, asReply, "{error}That purchase was refused{reset}, no bars spent");
+        }
+        case ShopPurchase_Insufficient:
+        {
+            int bars = GetRenownBars(client);
+            if (bars >= 0)
+            {
+                RenownSay(client, asReply, "Costs %d Australium bars, {error}you have %d{reset}", g_RenownShopCosts[item], bars);
+            }
+            else
+            {
+                RenownSay(client, asReply, "Costs %d Australium bars, {error}you have too few{reset}", g_RenownShopCosts[item]);
+            }
+        }
+        default:
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// charged false: the API gave back a spell the merc owned already.
+void SendRenownSpellPurchaseResult(int client, bool asReply, RenownShopPurchaseResult result, int spell, bool charged = true)
+{
+    if (!IsRenownSpellShopRow(spell))
+    {
+        RenownSay(client, asReply, "{error}Unknown spell{reset}");
+        return;
+    }
+    if (SendRenownShopNotice(client, asReply, result, spell, g_RenownSpellLabels[spell]))
+    {
+        return;
+    }
     if (result == ShopPurchase_Ok)
     {
-        RenownSay(client, asReply, "Bought and equipped {spell}%s{reset}, %d Shards left", g_RenownSpellLabels[spell], GetRenownSpellShards(client));
+        int bars = GetRenownBars(client);
+        if (!charged)
+        {
+            RenownSay(client, asReply, "Equipped {spell}%s{reset}, already yours so no bars spent", g_RenownSpellLabels[spell]);
+        }
+        else if (bars >= 0)
+        {
+            char left[48];
+            FormatRenownBarCount(bars, left, sizeof(left));
+            RenownSay(client, asReply, "Bought and equipped {spell}%s{reset}, %s left", g_RenownSpellLabels[spell], left);
+        }
+        else
+        {
+            RenownSay(client, asReply, "Bought and equipped {spell}%s{reset}", g_RenownSpellLabels[spell]);
+        }
         RenownSay(client, asReply, "Cast it with your spell book key");
         RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
     }
@@ -233,50 +364,42 @@ void SendRenownSpellPurchaseResult(int client, bool asReply, RenownShopPurchaseR
     {
         RenownSay(client, asReply, "{error}You already own that spell{reset}, equip it in {cmd}!spells{reset}");
     }
-    else if (result == ShopPurchase_Insufficient)
-    {
-        RenownSay(client, asReply, "Costs %d Spell Shards, {error}you have %d{reset}", g_RenownShopCosts[spell], GetRenownSpellShards(client));
-    }
     else
     {
         RenownSay(client, asReply, "{error}Unknown spell{reset}");
     }
 }
 
-void GrantSpellShards(int client, int amount, const char[] reason, bool announce = true)
-{
-    if (!IsRenownPlayer(client) || amount <= 0)
-    {
-        return;
-    }
-    AddCookieInt(client, g_CookieSpellShards, amount);
-    if (announce)
-    {
-        RenownChat(client, "{shards}+%d Spell Shards{reset} (%s), %d total", amount, reason, GetCookieInt(client, g_CookieSpellShards));
-    }
-}
-
+// The old spell balance, frozen: only the sync still sends it (xp.spellShards
+// in sync_payload.inc), so the API can turn it into bars.
 int GetRenownSpellShards(int client)
 {
     return IsRenownPlayer(client) ? GetCookieInt(client, g_CookieSpellShards) : 0;
 }
 
-// One place for the purchase messages, so the command and the menu say the
-// same thing.
-void SendRenownPurchaseResult(int client, bool asReply, RenownShopPurchaseResult result, int item, int slot)
+// One place for the imprint messages, so the command and the menu say the
+// same thing. charged false: the API gave back an imprint owned already.
+void SendRenownPurchaseResult(int client, bool asReply, RenownShopPurchaseResult result, int item, int slot, bool charged = true)
 {
+    if (item >= 0 && item < RENOWN_MAX_SPELL_SHOP_ITEMS && SendRenownShopNotice(client, asReply, result, item, g_RenownShopLabels[item]))
+    {
+        return;
+    }
     if (result == ShopPurchase_Ok)
     {
-        RenownSay(client, asReply, "{value}%s{reset} is on your %s", g_RenownShopLabels[item], g_RenownSlotNames[slot]);
+        if (charged)
+        {
+            RenownSay(client, asReply, "{value}%s{reset} is on your %s", g_RenownShopLabels[item], g_RenownSlotNames[slot]);
+        }
+        else
+        {
+            RenownSay(client, asReply, "{value}%s{reset} is on your %s, no bars spent", g_RenownShopLabels[item], g_RenownSlotNames[slot]);
+        }
         RenownPlayClientSound(client, RENOWN_SOUND_CURRENCY);
     }
     else if (result == ShopPurchase_Owned)
     {
         RenownSay(client, asReply, "{error}You already own that imprint{reset}");
-    }
-    else if (result == ShopPurchase_Insufficient)
-    {
-        RenownSay(client, asReply, "Costs %d Spell Shards, {error}you have %d{reset}", g_RenownShopCosts[item], GetRenownSpellShards(client));
     }
     else
     {
@@ -325,10 +448,23 @@ public Action CommandBuySpell(int client, int args)
 
 public void RenownTest_SpellPurchase()
 {
-    AssertEq("an owned spell is not bought twice", view_as<int>(CheckRenownSpellPurchase(true, 500, 40)), view_as<int>(ShopPurchase_Owned));
-    AssertEq("too few shards buys nothing", view_as<int>(CheckRenownSpellPurchase(false, 39, 40)), view_as<int>(ShopPurchase_Insufficient));
-    AssertEq("exactly the price buys it", view_as<int>(CheckRenownSpellPurchase(false, 40, 40)), view_as<int>(ShopPurchase_Ok));
+    int fireball = FindRenownShopItem("spell-fireball");
+    int cost = g_RenownShopCosts[fireball];
+    AssertEq("a fireball costs 8 Australium bars", cost, 8);
+    AssertEq("an owned spell is not bought twice", view_as<int>(CheckRenownSpellPurchase(true, 500, cost)), view_as<int>(ShopPurchase_Owned));
+    AssertEq("too few bars buys nothing", view_as<int>(CheckRenownSpellPurchase(false, cost - 1, cost)), view_as<int>(ShopPurchase_Insufficient));
+    AssertEq("exactly the price buys it", view_as<int>(CheckRenownSpellPurchase(false, cost, cost)), view_as<int>(ShopPurchase_Ok));
+    AssertEq("an unknown balance is left to the API", view_as<int>(CheckRenownSpellPurchase(false, -1, cost)), view_as<int>(ShopPurchase_Ok));
+    AssertEq("owned beats an unknown balance", view_as<int>(CheckRenownSpellPurchase(true, -1, cost)), view_as<int>(ShopPurchase_Owned));
     AssertTrue("the eight spells are spell rows", IsRenownSpellShopRow(0) && IsRenownSpellShopRow(RENOWN_MAX_SPELLS - 1));
     AssertFalse("golden finish stays an armory imprint", IsRenownSpellShopRow(FindRenownShopItem("golden-finish")));
+
+    AssertEq("a 200 is bought", view_as<int>(RenownShopResultForStatus(200, false)), view_as<int>(ShopPurchase_Ok));
+    AssertEq("a 409 for the price is too few bars", view_as<int>(RenownShopResultForStatus(409, true)), view_as<int>(ShopPurchase_Insufficient));
+    AssertEq("another 409 is refused", view_as<int>(RenownShopResultForStatus(409, false)), view_as<int>(ShopPurchase_Refused));
+    AssertEq("a 400 is refused", view_as<int>(RenownShopResultForStatus(400, false)), view_as<int>(ShopPurchase_Refused));
+    AssertEq("a 503 is a busy till", view_as<int>(RenownShopResultForStatus(503, false)), view_as<int>(ShopPurchase_TillBusy));
+    AssertEq("a 404 is no shop here", view_as<int>(RenownShopResultForStatus(404, false)), view_as<int>(ShopPurchase_Closed));
+    AssertEq("no answer is no shop here", view_as<int>(RenownShopResultForStatus(0, false)), view_as<int>(ShopPurchase_Closed));
 }
 #endif

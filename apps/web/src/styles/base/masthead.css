@@ -73,18 +73,11 @@
 	height: 24px;
 }
 
-/* The bars' live 3D bar (purse-bars.tsx): a touch wider than the still
-   icons beside it, since the turning bar leaves room round itself. */
+/* The bars' live 3D bar (purse-bars.tsx): a touch wider than a still icon,
+   since the turning bar leaves room round itself. */
 .rn-purse .c3d {
 	width: 42px;
 	margin: -4px -2px;
-}
-
-/* The shards' live crystal (portal-mast.tsx) stands upright in the same
-   wide picture, so it takes a little less room on each side. */
-.rn-purse .c3d[data-kind="shard"] {
-	width: 40px;
-	margin: -6px -8px;
 }
 
 /* The speaker: sound on or off. A coin like the playlist coins, grey when

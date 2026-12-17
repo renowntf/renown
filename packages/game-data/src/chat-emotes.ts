@@ -87,7 +87,7 @@ export const CHAT_EMOTES: readonly ChatEmote[] = [
 	item("australium", "/assets/tf2/australium-bar.png", "Australium"),
 	item("spellbook", "/assets/tf2/spellbook.png", "Spellbook"),
 	item("duck", "/assets/tf2/duck-journal.png", "Duck Journal"),
-	item("shard", "/assets/renown/items/spell-shard.webp", "Spell Shard"),
+
 	item("fireball", "/assets/renown/items/spell-fireball.webp", "Fireball"),
 	item(
 		"meteor",

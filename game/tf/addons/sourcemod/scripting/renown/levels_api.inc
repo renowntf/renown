@@ -35,20 +35,13 @@ void AddRenownLevelsSync(int client, JSONObject payload)
     payload.SetInt("seasonOvertimeXp", ClampRenownCount(GetCookieInt(client, g_CookieSeasonOvertimeXp), RENOWN_LEVEL_XP_CAP));
 }
 
-// What a milestone paid, on its own line under the news.
-void AnnounceRenownLevelPay(int client, int shards, int bars)
+// What a milestone paid, on its own line under the news. The API paid it
+// into the wallet; the next player config brings the new balance.
+void AnnounceRenownLevelPay(int client, int bars)
 {
     char amount[64];
     FormatRenownRotationBars(bars, amount, sizeof(amount));
-    if (shards > 0 && amount[0] != '\0')
-    {
-        RenownChat(client, "{shards}+%d Spell Shards{reset} and {item}%s{reset}", shards, amount);
-    }
-    else if (shards > 0)
-    {
-        RenownChat(client, "{shards}+%d Spell Shards{reset}, %d total", shards, GetRenownSpellShards(client));
-    }
-    else if (amount[0] != '\0')
+    if (amount[0] != '\0')
     {
         RenownChat(client, "{item}%s{reset} added to your {cmd}renown.tf{reset} wallet", amount);
     }
@@ -124,7 +117,7 @@ void AnnounceRenownLevels(int client, HTTPResponse response)
     int total = items.Length;
     int told = 0;
     int quietCount = 0;
-    int quietShards = 0;
+    int quietBars = 0;
     int topTier = 0;
     char topName[64];
     topName[0] = '\0';
@@ -141,7 +134,6 @@ void AnnounceRenownLevels(int client, HTTPResponse response)
         bool named = GetRenownJsonString(item, "name", name, sizeof(name));
         GetRenownJsonString(item, "title", title, sizeof(title));
         GetRenownJsonString(item, "itemName", itemName, sizeof(itemName));
-        int shards = ClampRenownCount(GetRenownJsonInt(item, "shards"), RENOWN_LEVEL_SHARDS_CAP);
         int bars = ClampRenownCount(GetRenownJsonInt(item, "bars"), RENOWN_LEVEL_BAR_CAP);
         delete item;
         if (!named)
@@ -151,9 +143,7 @@ void AnnounceRenownLevels(int client, HTTPResponse response)
         CleanRenownChatText(name, sizeof(name));
         CleanRenownChatText(title, sizeof(title));
         CleanRenownChatText(itemName, sizeof(itemName));
-        RenownTrace("levels", "client=%d key=%s shards=%d bars=%d", client, key, shards, bars);
-        // Paid quietly: the lines below say it once.
-        GrantSpellShards(client, shards, "level reward", false);
+        RenownTrace("levels", "client=%d key=%s bars=%d", client, key, bars);
         if (StrEqual(kind, "prestige"))
         {
             int tier = GetRenownPrestigeTier(key);
@@ -166,17 +156,26 @@ void AnnounceRenownLevels(int client, HTTPResponse response)
         if (told >= RENOWN_LEVEL_NEWS_MAX)
         {
             quietCount++;
-            quietShards = SaturatingAdd(quietShards, shards);
+            quietBars = SaturatingAdd(quietBars, bars);
             continue;
         }
         AnnounceRenownLevelItem(client, kind, name, title, itemName);
-        AnnounceRenownLevelPay(client, shards, bars);
+        AnnounceRenownLevelPay(client, bars);
         told++;
     }
     delete items;
     if (quietCount > 0)
     {
-        RenownChat(client, "{value}%d{reset} more level rewards: {shards}+%d Spell Shards{reset}", quietCount, quietShards);
+        char amount[64];
+        FormatRenownRotationBars(quietBars, amount, sizeof(amount));
+        if (amount[0] != '\0')
+        {
+            RenownChat(client, "{value}%d{reset} more level rewards: {item}%s{reset}", quietCount, amount);
+        }
+        else
+        {
+            RenownChat(client, "{value}%d{reset} more level rewards", quietCount);
+        }
     }
     if (topName[0] != '\0')
     {

@@ -11,7 +11,8 @@ static void SetRenownXpShareTestMerc(int client, int careerXp, int seasonXp, int
     SetCookieInt(client, g_CookieCareerXp, careerXp);
     SetCookieInt(client, g_CookieSeasonXp, seasonXp);
     SetCookieInt(client, g_CookieSeasonNumber, seasonNumber);
-    SetCookieInt(client, g_CookieSpellShards, 0);
+    // No bar grants waiting from the step before.
+    ResetRenownBarsClient(client);
     ResetRenownSeasonOvertimeXp(client);
     SetRenownXpShare(client, 0, 0, seasonNumber);
 }
@@ -35,7 +36,7 @@ public void RenownTest_XpShare()
     AssertEq("and so is the career level", GetCareerLevel(merc), 7);
     AssertEq("season XP is own plus share", GetRenownSeasonXp(merc), 3000);
     AssertEq("and so is the season level", GetSeasonLevel(merc), 5);
-    AssertEq("a share pays no spell shards", GetRenownSpellShards(merc), 0);
+    AssertEq("a share pays no bars", CountRenownBarGrants(merc), 0);
 
     // What the API gets is this server's own count, with its own levels.
     RenownOwnXp own;
@@ -62,13 +63,17 @@ public void RenownTest_XpShare()
 
     // 100 XP from 1,000 to 1,100 is no level-up alone, but the total goes
     // from 5,200 to 5,300, past level 8 at 5,250. Season: 1,000 + 1,200 = 2,200
-    // to 2,300, past level 4 at 2,250. 5 + 10 spell shards.
+    // to 2,300, past level 4 at 2,250. One bar grant for each.
     SetRenownXpShareTestMerc(merc, 1000, 1000, 3);
     SetRenownXpShare(merc, 4200, 1200, 3);
     GrantRenownXp(merc, 100);
     AssertEq("XP earned here goes to this server's count", GetCookieInt(merc, g_CookieCareerXp), 1100);
     AssertEq("the share stays as it was", GetCookieInt(merc, g_CookieCareerXpShare), 4200);
-    AssertEq("a level-up is judged on the total", GetRenownSpellShards(merc), 15);
+    AssertEq("a level-up is judged on the total", CountRenownBarGrants(merc), 2);
+    AssertEq("the career grant comes first", view_as<int>(g_RenownBarGrantKinds[merc][0]), view_as<int>(BarGrant_CareerLevel));
+    AssertEq("for career level 8", g_RenownBarGrantLevels[merc][0], 8);
+    AssertEq("then the season grant", view_as<int>(g_RenownBarGrantKinds[merc][1]), view_as<int>(BarGrant_SeasonLevel));
+    AssertEq("for season level 4", g_RenownBarGrantLevels[merc][1], 4);
 
     // 500 XP from 1,000 to 1,500 is level 3 alone. With the share it is
     // 1,100 to 1,600 in the season (level 2 to 3) and 1,700 to 2,200 in the
@@ -76,7 +81,9 @@ public void RenownTest_XpShare()
     SetRenownXpShareTestMerc(merc, 1000, 1000, 3);
     SetRenownXpShare(merc, 700, 100, 3);
     GrantRenownXp(merc, 500);
-    AssertEq("no career level-up that another server paid", GetRenownSpellShards(merc), 10);
+    AssertEq("no career level-up that another server paid", CountRenownBarGrants(merc), 1);
+    AssertEq("only the season grant", view_as<int>(g_RenownBarGrantKinds[merc][0]), view_as<int>(BarGrant_SeasonLevel));
+    AssertEq("for season level 3", g_RenownBarGrantLevels[merc][0], 3);
 
     // The season changes: its share is gone, the career share stays.
     SetRenownXpShareTestMerc(merc, 1000, 1000, 3);

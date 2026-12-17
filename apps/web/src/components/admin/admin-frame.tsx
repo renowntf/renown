@@ -93,7 +93,6 @@ export function AdminFrame({
 				onOpenTab={(tab) => onLeave(TAB_ROUTES[tab])}
 				player={player}
 				snapshot={snapshot}
-				spellShards={data.spellShards}
 				tab={null}
 				tabCounts={{
 					authenticated: player !== null,

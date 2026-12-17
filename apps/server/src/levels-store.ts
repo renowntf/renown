@@ -28,11 +28,11 @@ import { readWeaponCounts } from "./weapon-mastery-store";
 // - Weapon levels come from the weapon mastery counts (weapon-mastery-store).
 // - A milestone key is added to `paid` by a write that only goes through
 //   while the key is not there, so it is paid once, also when two servers
-//   sync at once. The game server pays the spell shards and announces; the
-//   API gives the bars (a reward grant the wallet credits) and the Locker
-//   item (a reward grant on its item id) itself.
+//   sync at once. The game server announces; the API gives the bars (a
+//   reward grant the wallet credits) and the Locker item (a reward grant on
+//   its item id) itself.
 // - Only a plugin that reports class XP gets milestones, so an older plugin
-//   never hears of a reward whose shards it cannot pay.
+//   never hears of a reward it cannot announce.
 
 export const LEVELS_COLLECTION = "renown_levels";
 
@@ -76,7 +76,7 @@ export interface LevelSyncReport {
 /** A milestone as the sync answer tells the game server of it. */
 export type LevelNews = Pick<
 	LevelReward,
-	"bars" | "itemName" | "key" | "kind" | "name" | "shards" | "title"
+	"bars" | "itemName" | "key" | "kind" | "name" | "title"
 >;
 
 /** A merc's figures over all their game servers. */
@@ -292,7 +292,6 @@ export async function syncLevels(
 				key: reward.key,
 				kind: reward.kind,
 				name: reward.name,
-				shards: reward.shards,
 				title: reward.title,
 			});
 		}

@@ -4,15 +4,15 @@
 #define _RENOWN_MENU_HELP_INCLUDED
 
 // Menu: How it works. A short guide inside the game, so a new merc learns
-// the chat commands, Spell Shards, tokens and spells without the website.
+// the chat commands, Australium bars, tokens and spells without the website.
 // Opened from !renown > Settings and help > How it works, !guide or !help.
 // Each topic is a read-only panel whose Back returns to the topic list.
 // Included from menu.inc.
 
 #define RENOWN_HELP_TOPIC_COUNT 6
 
-char g_RenownHelpTopicIds[RENOWN_HELP_TOPIC_COUNT][] = { "modes", "commands", "records", "shards", "tokens", "spells" };
-char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "The modes", "Commands: menus", "Commands: records and more", "Spell Shards and the Free armory", "Class and weapon tokens", "Spells" };
+char g_RenownHelpTopicIds[RENOWN_HELP_TOPIC_COUNT][] = { "modes", "commands", "records", "bars", "tokens", "spells" };
+char g_RenownHelpTopicLabels[RENOWN_HELP_TOPIC_COUNT][] = { "The modes", "Commands: menus", "Commands: records and more", "Australium bars", "Class and weapon tokens", "Spells" };
 
 public Action CommandRenownGuide(int client, int args)
 {
@@ -103,7 +103,7 @@ void ShowRenownHelpTopic(int client, int topic)
         case 0: DrawRenownHelpModes(panel);
         case 1: DrawRenownHelpCommands(panel);
         case 2: DrawRenownHelpRecordCommands(panel);
-        case 3: DrawRenownHelpShards(panel, client);
+        case 3: DrawRenownHelpBars(panel, client);
         case 4: DrawRenownHelpTokens(panel, client);
         case 5: DrawRenownHelpSpells(panel);
     }
@@ -161,20 +161,32 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("!aug  robot upgrades    !version  server build");
 }
 
-void DrawRenownHelpShards(Panel panel, int client)
+// Also !bars. The amounts are what the API pays (game-data BAR_EARNINGS).
+void DrawRenownHelpBars(Panel panel, int client)
 {
-    DrawRenownPanelLine(panel, "You have %d Spell Shards.", GetRenownSpellShards(client));
+    int bars = GetRenownBars(client);
+    if (bars >= 0)
+    {
+        char amount[48];
+        FormatRenownBarCount(bars, amount, sizeof(amount));
+        DrawRenownPanelLine(panel, "You have %s.", amount);
+    }
+    else
+    {
+        panel.DrawText("Your Australium bars are not loaded yet.");
+    }
     panel.DrawText(" ");
     panel.DrawText("How to get them:");
-    panel.DrawText("- 5 for every career level you gain");
-    panel.DrawText("- 10 for every season level you gain");
-    DrawRenownPanelLine(panel, "- %d from the crystal a Chaos robot drops", RENOWN_CHAOS_KILL_SHARDS);
+    DrawRenownPanelLine(panel, "- %d for every career level you gain", RENOWN_BARS_CAREER_LEVEL);
+    DrawRenownPanelLine(panel, "- %d for every season level you gain", RENOWN_BARS_SEASON_LEVEL);
+    DrawRenownPanelLine(panel, "- %d from the crystal a Chaos robot drops", RENOWN_CHAOS_KILL_BARS);
     panel.DrawText("  (the purple ones in Expeditions; first to grab it)");
     panel.DrawText("- some level rewards on renown.tf");
     panel.DrawText(" ");
-    panel.DrawText("Spend them on spells in !spells, or in !armory.");
+    panel.DrawText("Spend them in !spells, !armory and the");
+    panel.DrawText("Mann Co. Store on renown.tf.");
     panel.DrawText("Each item is bought once and kept for good.");
-    panel.DrawText("They are earned only: shards are never sold.");
+    panel.DrawText("Bars are earned in play only, never sold.");
 }
 
 void DrawRenownHelpTokens(Panel panel, int client)
@@ -195,7 +207,7 @@ void DrawRenownHelpTokens(Panel panel, int client)
 void DrawRenownHelpSpells(Panel panel)
 {
     panel.DrawText("Spells work in Expeditions only.");
-    panel.DrawText("Buy a spell once with Spell Shards in !spells,");
+    panel.DrawText("Buy a spell once with Australium bars in !spells,");
     panel.DrawText("then equip one at a time there.");
     panel.DrawText(" ");
     panel.DrawText("Cast it with TF2's spell key (H by default).");
@@ -214,6 +226,8 @@ public void RenownTest_HelpAndArmory()
 {
     AssertEq("guide topics found", FindRenownHelpTopic("spells"), 5);
     AssertEq("records commands topic", FindRenownHelpTopic("records"), 2);
+    AssertEq("Australium bars topic", FindRenownHelpTopic("bars"), 3);
+    AssertEq("no topic for the old currency", FindRenownHelpTopic("shards"), -1);
     AssertEq("first guide topic", FindRenownHelpTopic("modes"), 0);
     AssertEq("unknown guide topic", FindRenownHelpTopic("nope"), -1);
     int golden = FindRenownShopItemByAttribute("turn to gold on kill");

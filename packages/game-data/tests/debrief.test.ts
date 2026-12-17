@@ -57,7 +57,7 @@ const GOOD = {
 					source: "goal",
 					goalId: "hold",
 				},
-				{ count: 40, kind: "shards", source: "completion" },
+				{ count: 8, kind: "bars", source: "completion" },
 			],
 			playerId: "b",
 			you: true,
@@ -111,9 +111,32 @@ describe("parseRunDebrief", () => {
 				},
 			],
 		});
+		// A run saved before Renown had one currency: 5 of the old drop are
+		// 1 bar (SHARDS_PER_BAR).
 		expect(debrief?.squad[0]?.drops).toEqual([
-			{ count: 5, goalId: null, itemId: null, kind: "shards", source: "run" },
+			{ count: 1, goalId: null, itemId: null, kind: "bars", source: "run" },
 		]);
+	});
+
+	test("an old drop reads as bars, rounded up", () => {
+		const debrief = parseRunDebrief({
+			squad: [
+				{
+					drops: [
+						{ count: 40, kind: "shards" },
+						{ count: 3, kind: "shards" },
+						{ count: 2, kind: "bars" },
+					],
+					playerId: "a",
+				},
+			],
+		});
+		expect(debrief?.squad[0]?.drops.map((drop) => drop.count)).toEqual([
+			8, 1, 2,
+		]);
+		expect(debrief?.squad[0]?.drops.every((drop) => drop.kind === "bars")).toBe(
+			true
+		);
 	});
 
 	test("a goal drop names only a goal that exists", () => {
@@ -122,7 +145,7 @@ describe("parseRunDebrief", () => {
 			squad: [
 				{
 					drops: [
-						{ count: 1, goalId: "made-up", kind: "shards", source: "goal" },
+						{ count: 1, goalId: "made-up", kind: "bars", source: "goal" },
 					],
 					playerId: "a",
 				},
@@ -151,7 +174,7 @@ describe("parseRunDebrief", () => {
 			})),
 			squad: Array.from({ length: 30 }, (_, index) => ({
 				avatarUrl: "http://plain.example/a.png",
-				drops: Array.from({ length: 40 }, () => ({ count: 1, kind: "shards" })),
+				drops: Array.from({ length: 40 }, () => ({ count: 1, kind: "bars" })),
 				playerId: `p${index}`,
 				xp: { credits: Number.NaN, stars: 1e12 },
 			})),

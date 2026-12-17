@@ -1,8 +1,9 @@
 "use client";
 
-// A live 3D currency icon: the Australium bar in polished gold, or the Spell
-// Shard's green and purple crystal (shard-stage.ts), turning slowly with a
-// light sweeping across it. It starts as the still picture of
+// A live 3D currency icon: the Australium bar in polished gold, turning
+// slowly with a light sweeping across it. The old crystal (shard-stage.ts) is
+// kept in code, but nothing draws it since Renown has one currency (#178), and
+// it has no still picture any more. It starts as the still picture of
 // the same bar (styles/currency-3d.css) and the live one takes over once its
 // first frame is drawn, so the spot is never empty, and stays the still
 // where WebGL is missing and in low performance mode (lib/low-perf), where
@@ -27,7 +28,7 @@ export function Currency3D({
 	kind = "bar",
 }: {
 	className?: string;
-	/** The currency: Australium bars, or Spell Shards. */
+	/** The icon: the Australium bar. "shard" is kept code only (#178). */
 	kind?: CurrencyKind;
 }) {
 	const box = useRef<HTMLSpanElement>(null);

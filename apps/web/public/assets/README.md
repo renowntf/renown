@@ -26,9 +26,11 @@ cans (teampaint), with team-red and team-blu the two drips the site tints
 canvas, so they must be replaced together.
 
 The renown/items/ files are Renown's own item icons, painted for this project
-in the TF2 backpack style: one per spell, the gold finish, the Spell Shard, the
-season ticket, a stack of bars (bars-vault, an achievement emblem) and one per
-cosmetic kind (trail, banner, aura, sheen, title, emote). The token-*.webp
+in the TF2 backpack style: one per spell, the gold finish, the season ticket, a
+stack of bars (bars-vault, an achievement emblem) and one per cosmetic kind
+(trail, banner, aura, sheen, title, emote). spell-shard.webp is the icon of the
+old second currency, kept on disk but shown nowhere since Renown has one
+currency, Australium bars (#178). The token-*.webp
 files there are the TF2 class and slot tokens recoloured per Renown tier
 (Freelance, Mercenary, Commando, Elite).
 

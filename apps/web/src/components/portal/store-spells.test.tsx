@@ -25,20 +25,22 @@ const snapshot = { spellShop: SPELL_SHOP_ITEMS } as unknown as PortalSnapshot;
 const OWNED = new Set(["spell-fireball"]);
 const buyNothing = () => undefined;
 
-function render(mode: "buy" | "in-game", spellShards: number) {
+function render(mode: "buy" | "in-game", bars: number) {
 	return renderToStaticMarkup(
 		<SpellShelf
+			bars={bars}
 			mode={mode}
 			onBuySpell={buyNothing}
 			ownedSpellItems={OWNED}
 			snapshot={snapshot}
-			spellShards={spellShards}
 		/>
 	);
 }
 
+// Each price is the store's bar (StorePrice): "N Australium bars" for a
+// screen reader, the bar and the number on screen.
 const prices = (html: string) =>
-	[...html.matchAll(/<b>([\d,]+)<\/b> shards/g)].map((part) =>
+	[...html.matchAll(/aria-label="([\d,]+) Australium bars?"/g)].map((part) =>
 		Number(part[1]?.replaceAll(",", ""))
 	);
 
@@ -50,9 +52,7 @@ describe("the Spells shelf", () => {
 		expect(
 			html.split(SPELL_SHOP_IN_GAME_LINE.replaceAll(">", "&gt;"))
 		).toHaveLength(2);
-		expect(prices(html)).toEqual(
-			SPELL_SHOP_ITEMS.map((item) => item.costSpellShards)
-		);
+		expect(prices(html)).toEqual(SPELL_SHOP_ITEMS.map((item) => item.costBars));
 	});
 
 	test("buy: a Buy on each spell not owned, Owned on the one owned", () => {
@@ -63,12 +63,10 @@ describe("the Spells shelf", () => {
 		);
 		expect(html).toContain("<span>Owned</span>");
 		expect(html).not.toContain("disabled");
-		expect(prices(html)).toEqual(
-			SPELL_SHOP_ITEMS.map((item) => item.costSpellShards)
-		);
+		expect(prices(html)).toEqual(SPELL_SHOP_ITEMS.map((item) => item.costBars));
 	});
 
-	test("buy: Buy is off while the shards fall short", () => {
+	test("buy: Buy is off while the bars fall short", () => {
 		const html = render("buy", 0);
 		expect(html.match(/disabled=""/g)).toHaveLength(
 			SPELL_SHOP_ITEMS.length - 1

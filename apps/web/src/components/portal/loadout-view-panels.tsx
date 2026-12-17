@@ -107,7 +107,7 @@ export function SpellAndClassStack({
 				title={
 					equipped
 						? equipped.effect
-						: "Buy a spell with Spell Shards in !spells in game, then equip it there."
+						: "Buy a spell with Australium bars in !spells in game, then equip it there."
 				}
 			>
 				<span className="ld-item__slot">Spell</span>

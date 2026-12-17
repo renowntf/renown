@@ -9,7 +9,7 @@ These are built and read real data. 87 items in all.
 | Chapter | Sets | Items | Counts as collected when |
 | --- | --- | ---: | --- |
 | Medals | Season medals, Season grades | 22 | The season contract is finished; the season level is reached (1, 26, 51, 76) |
-| Spells | Spell tokens, Weapon imprints | 17 | The spell token is on your profile; the imprint is bought with Spell Shards |
+| Spells | Spell tokens, Weapon imprints | 17 | The spell token is on your profile; the imprint is bought with Australium bars |
 | Tokens | Class tokens, Weapon tokens | 48 | You hold at least one right now |
 
 ## Chapters not printed yet

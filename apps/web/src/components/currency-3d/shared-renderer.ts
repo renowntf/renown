@@ -1,5 +1,6 @@
-// One WebGL renderer for every live currency icon on the page: the
-// Australium bars and the Spell Shards, each kind on its own stage. A browser
+// One WebGL renderer for every live currency icon on the page, each kind on
+// its own stage: the Australium bar, and the old crystal (shard-stage.ts), kept
+// in code though nothing draws it since Renown has one currency (#178). A browser
 // allows only a handful of WebGL canvases at once, and each costs memory, so
 // the icons are plain 2D canvases: each frame the stage is drawn once, at the
 // largest icon's size, and copied into every icon that is on screen.

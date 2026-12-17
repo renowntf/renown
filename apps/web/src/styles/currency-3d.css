@@ -16,13 +16,6 @@
 	transition: scale 120ms ease;
 }
 
-/* The Spell Shard's still is the shard art itself, smaller in the frame,
-   since the crystal stands upright in the bar's wide picture. */
-.c3d[data-kind="shard"] {
-	background:
-		url("/assets/renown/items/spell-shard.webp") center / auto 100% no-repeat;
-}
-
 .c3d > canvas {
 	position: absolute;
 	inset: 0;

@@ -29,7 +29,9 @@
 #define RENOWN_CHARGE_OVER_SHARE 85
 #define RENOWN_CHARGE_MEGA_SHARE 12
 #define RENOWN_THREAT_NOTICE_INTERVAL 10.0
-#define RENOWN_CHAOS_KILL_SHARDS 10
+// The Australium bars a Chaos robot's crystal pays (game-data robot-charge.ts
+// "bars"); the API sets the amount, this is what the crystal shows.
+#define RENOWN_CHAOS_KILL_BARS 2
 
 // What this plugin added to each robot (extra max health, a move speed
 // factor), so the next robot the same bot plays does not inherit it.

@@ -20,10 +20,8 @@ import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { paintColorOf } from "../cosmetics/types";
-import { Currency3D } from "../currency-3d/currency-3d";
 import { NotificationBell } from "../notifications/notification-bell";
 import { formatSavedAt, type SavedPlayer } from "../offline";
-import { formatNumber } from "../portal/shared";
 import SteamSignInButton from "../steam-sign-in-button";
 import { PurseBars } from "./purse-bars";
 import { RosetteMark } from "./rosette-mark";
@@ -46,7 +44,6 @@ interface PortalMastProps {
 	/** The signed-in merc, or the one saved on this device while offline. */
 	player: SavedPlayer | null;
 	snapshot: PortalSnapshot;
-	spellShards: number;
 	/** The lit tab; null on a screen with none (the admin portal). */
 	tab: PortalTab | null;
 	tabCounts: TabCounts;
@@ -90,7 +87,6 @@ export function PortalMast({
 	onOpenTab,
 	player,
 	snapshot,
-	spellShards,
 	tab,
 	tabCounts,
 }: PortalMastProps) {
@@ -133,15 +129,6 @@ export function PortalMast({
 
 			{isAuthenticated ? (
 				<div className="rn-purse">
-					<span
-						aria-label={`${spellShards} Spell Shards`}
-						role="img"
-						title="Spell Shards: earned when you level up. Spend them on spells in the Store."
-					>
-						<Currency3D kind="shard" />
-						{formatNumber(spellShards)}
-						<small>shards</small>
-					</span>
 					<PurseBars enabled={online} onOpenTab={onOpenTab} />
 				</div>
 			) : null}

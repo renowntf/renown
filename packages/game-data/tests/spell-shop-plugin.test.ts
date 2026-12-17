@@ -1,6 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { SPELL_SHOP_IN_GAME_LINE, SPELL_SHOP_ITEMS } from "../src/index";
+import {
+	SHARDS_PER_BAR,
+	SPELL_SHOP_IN_GAME_LINE,
+	SPELL_SHOP_ITEMS,
+} from "../src/index";
 import { defined, numbers, pluginSource, texts } from "./plugin-source";
 
 // The game server sells spell imprints from its own copy of the spell shop
@@ -15,8 +19,7 @@ const shopGroup = pluginSource("menu_hub.inc");
 const shop = pluginSource("spellshop.inc");
 const ui = pluginSource("ui.inc");
 
-const ARMORY_ITEM =
-	/AddRenownGroupItem\(menu, RenownScreen_Armory, "([^"]+)",/;
+const ARMORY_ITEM = /AddRenownGroupItem\(menu, RenownScreen_Armory, "([^"]+)",/;
 const ARMORY_OPENS_SHOP =
 	/case RenownScreen_Armory: ShowRenownArmoryMenu\(client, 0\);/;
 const ARMORY_WORDS = /"(armory\|[^"]*)"/;
@@ -30,8 +33,21 @@ describe("the plugin's spell shop matches SPELL_SHOP_ITEMS", () => {
 
 	test("the prices the plugin charges, in the same order", () => {
 		expect(numbers(shop, "g_RenownShopCosts")).toEqual(
-			SPELL_SHOP_ITEMS.map((item) => item.costSpellShards)
+			SPELL_SHOP_ITEMS.map((item) => item.costBars)
 		);
+	});
+
+	test("spells cost Australium bars: the old prices over the rate", () => {
+		// The second currency charged 40 to 120 for these, and it came in five
+		// times as fast as bars (cosmetics/bars.ts), so a spell still takes
+		// the same play time.
+		const oldPrices = [40, 45, 55, 65, 60, 70, 75, 85, 120];
+		expect(SPELL_SHOP_ITEMS.map((item) => item.costBars)).toEqual(
+			oldPrices.map((price) => Math.round(price / SHARDS_PER_BAR))
+		);
+		expect(SPELL_SHOP_ITEMS.map((item) => item.costBars)).toEqual([
+			8, 9, 11, 13, 12, 14, 15, 17, 24,
+		]);
 	});
 
 	test("ids, names and attributes, in the same order", () => {
