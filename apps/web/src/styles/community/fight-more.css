@@ -159,6 +159,12 @@
 	border-radius: var(--rn-r-control);
 }
 
+/* Inside the tab: the row scrolls, so it cuts what is around one. */
+.cf .cf-sheet__tabs button:focus-visible,
+.cf-sheet .cf-sheet__tabs button:focus-visible {
+	outline-offset: -3px;
+}
+
 .cf-sheet__tabs button[aria-selected="true"] {
 	color: #fff6e6;
 	background: var(--rn-fill-red);

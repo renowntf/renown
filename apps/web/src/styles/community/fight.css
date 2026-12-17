@@ -134,16 +134,19 @@
 		xm-glow 0.5s ease-in-out infinite alternate;
 }
 
-/* The model: the live MercStage goes in here, over the full height, with his
- * feet behind the bar. */
+/* The model: the live MercStage goes in here. The stage fits a model by its
+ * height and by the width it turns through (merc-stage-scene.ts), so the box
+ * is wide enough for the height to decide: he fills 80% of it, his head under
+ * the lights and his feet behind the bar. The fight's edges cut the rest. */
 .cf-stage__boss {
 	position: absolute;
-	top: 7%;
-	right: 4%;
-	bottom: -22%;
+	top: -5%;
+	left: 68%;
 	z-index: -2;
-	width: 52%;
-	mask-image: linear-gradient(#000 63%, #0000 73%);
+	height: 122%;
+	aspect-ratio: 1.35;
+	translate: -50% 0;
+	mask-image: linear-gradient(#000 66%, #0000 76%);
 }
 
 .cf-stage__boss > .cg-model {
