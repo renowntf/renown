@@ -212,6 +212,10 @@ describe("the robots, Tanks, bomb and hatch", () => {
 			true
 		);
 		expect(html).not.toContain("robots%2Fheavy_giant.png");
+		// The page header owns lv-head: on a robot or a Tank its padding and
+		// dark ground cover the picture with a black square.
+		expect(html).toContain("lv-robohead");
+		expect(html).not.toContain("lv-head");
 	});
 
 	test("a dropped bomb shows on the board with no delay line", () => {

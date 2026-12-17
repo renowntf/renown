@@ -27,7 +27,7 @@ function Head({ src }: { src: string }) {
 	return (
 		<Image
 			alt=""
-			className="lv-head"
+			className="lv-robohead"
 			height={64}
 			src={src}
 			unoptimized
