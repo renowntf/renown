@@ -2,12 +2,14 @@
 // current and next window, and the map a server loads next.
 
 import type { RenownAdminConfig } from "./admin-config";
+import { type AotSide, isAotSide } from "./aot-routes";
 import { resolveAdminConfig } from "./admin-config-resolve";
 import { modifiersForMission } from "./bot-multiplier";
 import { cycleItem } from "./lib/rotation-calendar";
 import { isPlaylistId, type PlaylistId } from "./playlist-ids";
 import type {
 	PlaylistDefinition,
+	PlaylistEntry,
 	PlaylistNextMap,
 	PlaylistState,
 } from "./playlist-types";
@@ -56,6 +58,43 @@ export function getPlaylistState(
 	return playlistStateAt(playlistById(playlistId), date, resolved);
 }
 
+/** What a game server says it runs: its map, its mission's popfile and, on
+ * an AOT map, the side it plays (aot-routes.ts). */
+export interface PlaylistEntryRef {
+	aotSide?: AotSide | null;
+	mapId?: string | null;
+	popfile?: string | null;
+}
+
+/** The index of the entry a server runs: by popfile, then by map. An Attack
+ * and a Defend entry share a popfile, so the side picks between them; a
+ * server that sends no side runs Defend (aot-mission-side.ts). -1 when no
+ * entry matches. */
+export function findPlaylistEntryIndex(
+	entries: readonly PlaylistEntry[],
+	current: PlaylistEntryRef
+): number {
+	const side = isAotSide(current.aotSide) ? current.aotSide : "defend";
+	const tests: ((entry: PlaylistEntry) => boolean)[] = [];
+	if (current.popfile) {
+		tests.push((entry) => entry.popfile === current.popfile);
+	}
+	if (current.mapId) {
+		tests.push((entry) => entry.mapId === current.mapId);
+	}
+	for (const matches of tests) {
+		const sided = entries.findIndex(
+			(entry) =>
+				matches(entry) && (entry.aotSide === null || entry.aotSide === side)
+		);
+		const index = sided >= 0 ? sided : entries.findIndex(matches);
+		if (index >= 0) {
+			return index;
+		}
+	}
+	return -1;
+}
+
 /**
  * The map a server on `playlistId` should load after the current one. The
  * popfile is the exact match (one map can host several missions); the map id
@@ -64,17 +103,12 @@ export function getPlaylistState(
 export function getPlaylistNextMap(
 	playlistId: PlaylistId,
 	date: Date,
-	current: { mapId?: string | null; popfile?: string | null } = {},
+	current: PlaylistEntryRef = {},
 	config?: Partial<RenownAdminConfig>
 ): PlaylistNextMap {
 	const state = getPlaylistState(playlistId, date, config);
 	const entries = state.current.entries;
-	let index = current.popfile
-		? entries.findIndex((entry) => entry.popfile === current.popfile)
-		: -1;
-	if (index < 0 && current.mapId) {
-		index = entries.findIndex((entry) => entry.mapId === current.mapId);
-	}
+	const index = findPlaylistEntryIndex(entries, current);
 	const entry = cycleItem(entries, index + 1);
 	const doubled = state.current.modifiers.includes("double_xp") ? 2 : 1;
 	return {

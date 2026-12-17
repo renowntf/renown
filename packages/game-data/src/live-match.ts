@@ -2,6 +2,7 @@
 // The game server reports it; the API answers GET /api/renown/live with
 // { match: LiveMatch | null }. Never cached: it holds one player's contracts.
 
+import type { AotSide } from "./aot-routes";
 import type { LiveRadar } from "./live-radar";
 import type { PlaylistId } from "./playlist-ids";
 
@@ -88,6 +89,9 @@ export interface LiveMatchExtraction {
 }
 
 export interface LiveMatch {
+	/** The side of the AOT mission as the game server reported it; null or
+	 * missing on an MvM map or from an older server (aot-mission-side.ts). */
+	aotSide?: AotSide | null;
 	connectAddress: string | null;
 	contracts: readonly LiveMatchContract[];
 	/** "normal", "intermediate", "advanced", "expert" or "nightmare". */

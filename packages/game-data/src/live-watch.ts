@@ -17,6 +17,7 @@
 // whenever the list changed: a match started or ended, its wave, phase or
 // head count moved.
 
+import { type AotSide, isAotSide } from "./aot-routes";
 import type { LiveMatch } from "./live-match";
 
 export const WATCH_LIST_PATH = "/api/renown/watch";
@@ -44,6 +45,9 @@ export function watchMatchApiPath(serverId: string): string {
 
 /** One running match on a public server, for the list. */
 export interface WatchListMatch {
+	/** The side of the AOT mission as the game server reported it; null or
+	 * missing on an MvM map or from an older server (aot-mission-side.ts). */
+	aotSide?: AotSide | null;
 	difficulty: string | null;
 	mapId: string;
 	maxPlayers: number;
@@ -67,6 +71,9 @@ export interface WatchListMatch {
 
 /** A finished match, for the page when nothing runs. */
 export interface WatchRecentMatch {
+	/** The side of the AOT mission as the game server reported it; null or
+	 * missing on an MvM map or from an older server (aot-mission-side.ts). */
+	aotSide?: AotSide | null;
 	completed: boolean;
 	/** When the last merc of it was synced (ISO). */
 	endedAt: string;
@@ -120,6 +127,7 @@ function parseListMatch(value: unknown): WatchListMatch | null {
 		return null;
 	}
 	return {
+		aotSide: isAotSide(value.aotSide) ? value.aotSide : null,
 		difficulty: text(value.difficulty),
 		mapId,
 		maxPlayers: int(value.maxPlayers) ?? 0,
@@ -152,6 +160,7 @@ function parseRecent(value: unknown): WatchRecentMatch | null {
 	}
 	const runPath = text(value.runPath);
 	return {
+		aotSide: isAotSide(value.aotSide) ? value.aotSide : null,
 		completed: value.completed === true,
 		endedAt,
 		id,

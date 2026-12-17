@@ -45,7 +45,7 @@ export function playlistEntry(
 		difficulty:
 			candidate.kind === "stock" ? candidate.mission.difficulty : null,
 		// An Attack mission shares its popfile with the Defend one.
-		id: `${playlistId}:${popfile}${aotSide === "attack" ? ":attack" : ""}`,
+		id: `${playlistId}:${popfile}${aotSide === "attack" ? "+attack" : ""}`,
 		mapId,
 		mapLabel,
 		mode,
