@@ -9,6 +9,9 @@
 		"models/player/items/all_class/trn_wiz_hat_red": {
 			"map": "models/player/items/all_class/trn_wiz_hat_blue"
 		},
+		"models/player/items/all_class/xms_santahat": {
+			"tint": "#5885a2"
+		},
 		"models/player/items/demo/crown": {
 			"tint": "#3d517f"
 		},

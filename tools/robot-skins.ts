@@ -29,6 +29,7 @@ import {
 	MVM_ROBOTS,
 	robotWearModels,
 } from "../packages/game-data/src/mvm-robots";
+import { loadoutInSeasonHat } from "../packages/game-data/src/robot-head-stills";
 import { DEFAULT_TF_DIR } from "./robot-roster/source";
 import { openVpk, type Vpk } from "./tf-vpk";
 
@@ -163,6 +164,8 @@ function indexPaths(model: string, names: string[]): Map<string, string> {
 const drawn = new Set(
 	MVM_ROBOTS.flatMap((robot) =>
 		[robot.loadout, ...(robot.loadoutVariants ?? []).map((v) => v.loadout)]
+			// A community boss wears the season's hat too.
+			.flatMap((loadout) => [loadout, loadoutInSeasonHat(loadout)])
 			.filter((loadout) => loadout !== null)
 			.flatMap((loadout) => robotWearModels(loadout))
 	)

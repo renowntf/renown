@@ -138,6 +138,15 @@ describe("every robot's preview is its template", () => {
 		expect(missing).toEqual([]);
 	});
 
+	test("the season's hat is BLU on a robot, as a boss wears it", () => {
+		const index = JSON.parse(
+			readFileSync(join(PUBLIC, "tf", "skins", "blu.json"), "utf8")
+		) as { materials: Record<string, { tint?: string }> };
+		expect(
+			index.materials["models/player/items/all_class/xms_santahat"]?.tint
+		).toBe("#5885a2");
+	});
+
 	test.skipIf(!existsSync(join(TF_ASSETS, "models")))(
 		"every model a robot wears is converted (where the converted models are)",
 		() => {
