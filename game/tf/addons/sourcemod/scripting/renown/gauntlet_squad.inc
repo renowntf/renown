@@ -200,7 +200,7 @@ public Action OnRenownGauntletJoinTeam(int client, const char[] command, int arg
         AdmitRenownGauntletMerc(client);
         return Plugin_Continue;
     }
-    RenownChat(client, "{error}The Gauntlet squad is full{reset} (six mercs), you join the next run");
+    RenownChat(client, "{error}The Gauntlet squad is full{reset}, you join the next run");
     return Plugin_Handled;
 }
 

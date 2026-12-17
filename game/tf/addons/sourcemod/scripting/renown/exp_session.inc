@@ -88,7 +88,7 @@ void BeginRenownSession(int client)
     }
     else if (IsRenownOneWaveRun())
     {
-        RenownChat(client, "Session started: win the mission before the clock runs out");
+        RenownChat(client, "Session started: win before the clock runs out");
     }
     else if (!IsRenownGauntletRun())
     {
