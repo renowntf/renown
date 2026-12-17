@@ -16,8 +16,13 @@ import { aotRoot, repoRoot } from "./aot-source";
  * aot_mode: Renown pays for robots on BLU only, so the mercs always play RED.
  * AOT's default puts all humans on BLU on about half of the map loads, where
  * Renown would count no robot at all (#132).
+ * aot_default_mission: a map starts with the mission of its own file, as
+ * before AOT 1.5.1. AOT's new default is a random one on each map load, so the
+ * self-test would play other waves every night and no two runs could be
+ * compared. A playlist's mission is still Renown's to pick.
  */
 export const AOT_SETTINGS: Readonly<Record<string, string>> = {
+	aot_default_mission: "int_big_apple_barricade",
 	aot_mode: "defend",
 };
 
