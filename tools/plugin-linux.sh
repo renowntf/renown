@@ -163,7 +163,9 @@ compile_all() {
 	bun "$ROOT/tools/plugin-build-stamp.ts" "$stamp" "$aot" >/dev/null
 	local aot_defines=()
 	mapfile -t aot_defines < "$stamp/aot-defines.txt"
-	local release_includes=(-i "$stamp" -i "$stock" -i "$SCRIPTING/include" -i "$aot_scripting/include" -i "$SCRIPTING"
+	# AOT's include/ (aot.inc, navfile.inc) before the stock folder, as in
+	# tools/compile-sourcemod.ps1 and tools/plugin-test-server.ts.
+	local release_includes=(-i "$stamp" -i "$aot_scripting/include" -i "$stock" -i "$SCRIPTING/include" -i "$SCRIPTING"
 		-i "$SCRIPTING/third_party/trails-chroma/include" -i "$SCRIPTING/third_party/dropweapon" -i "$navmesh/include")
 	local name source defines
 	# The release build, the list and order of tools/compile-sourcemod.ps1.
@@ -189,7 +191,7 @@ compile_all() {
 	mkdir -p "$work/include"
 	cp -r "$SCRIPTING/include/." "$aot_scripting/include/." "$work/include/"
 	rm -f "$work/include/navmesh.inc"
-	local test_includes=(-i "$aot_scripting" -i "$stock" -i "$work/include" -i . -i third_party/trails-chroma/include
+	local test_includes=(-i "$aot_scripting" -i "$aot_scripting/include" -i "$stock" -i "$work/include" -i . -i third_party/trails-chroma/include
 		-i third_party/dropweapon -i tests)
 	run_spcomp "renown.sp RENOWN_TESTS=1" "$SCRIPTING" renown.sp "${test_includes[@]}" RENOWN_TESTS=1 -o "$work/renown-tests.smx"
 	run_spcomp "renown.sp self-test build" "$SCRIPTING" renown.sp "${test_includes[@]}" -i "$navmesh/include" RENOWN_TESTS=1 \
