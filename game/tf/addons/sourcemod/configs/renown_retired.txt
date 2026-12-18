@@ -1,0 +1,39 @@
+// Files a Renown server package once had and has no longer. A ship or a
+// release only writes files, it never removes one, so renown_updater.smx
+// deletes each file below that it finds, once per load, when its build runs
+// (scripting/renown_updater/retire.inc). One path under tf/ per line:
+//   addons/sourcemod/plugins/<name>.smx, plugins/disabled/<name>.smx,
+//   gamedata/..., translations/..., and files in a configs/ subfolder.
+// A line ending in / is a configs/ subfolder, removed only when it is empty:
+// list it after its files, the deepest first. Nothing else is touched: no
+// logs, data, cfg/ or configs/*.cfg of the server's own.
+// tools/updater-pack.ts fails a release that lists a file it still ships.
+
+// Be With Robots Expanded Enhanced: Invasion plays Attack on Teufort's
+// Attack side instead (#268).
+addons/sourcemod/plugins/tf2_bwree.smx
+addons/sourcemod/plugins/disabled/tf2_bwree.smx
+addons/sourcemod/gamedata/tf2.bwree.txt
+addons/sourcemod/translations/bwree.phrases.txt
+addons/sourcemod/configs/bwree/general.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_bigrock.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_coaltown.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_decoy.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_ghost_town.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_mannhattan.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_mannworks.cfg
+addons/sourcemod/configs/bwree/bosswave/mvm_rottenburg.cfg
+addons/sourcemod/configs/bwree/map/mvm_bigrock.cfg
+addons/sourcemod/configs/bwree/map/mvm_coaltown.cfg
+addons/sourcemod/configs/bwree/map/mvm_ghost_town.cfg
+addons/sourcemod/configs/bwree/map/mvm_mannworks.cfg
+addons/sourcemod/configs/bwree/robot/robot_boss.cfg
+addons/sourcemod/configs/bwree/robot/robot_gatebot.cfg
+addons/sourcemod/configs/bwree/robot/robot_gatebot_giant.cfg
+addons/sourcemod/configs/bwree/robot/robot_giant.cfg
+addons/sourcemod/configs/bwree/robot/robot_sentrybuster.cfg
+addons/sourcemod/configs/bwree/robot/robot_standard.cfg
+addons/sourcemod/configs/bwree/bosswave/
+addons/sourcemod/configs/bwree/map/
+addons/sourcemod/configs/bwree/robot/
+addons/sourcemod/configs/bwree/

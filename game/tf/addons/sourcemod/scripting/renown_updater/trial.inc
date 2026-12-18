@@ -68,6 +68,7 @@ Action Timer_JudgeTrial(Handle timer)
         WorkPath(path, sizeof(path), "trial.txt");
         DeleteFile(path);
         LogMessage("Renown %s runs", RENOWN_PLUGIN_VERSION);
+        RetireFiles();
         CheckForUpdate();
         return Plugin_Stop;
     }

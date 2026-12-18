@@ -23,6 +23,9 @@
 //   - a build compiled by hand (no commit stamped) never updates.
 // Left to the server package: extensions, cfg/, maps and materials.
 //
+// Files a build no longer has: configs/renown_retired.txt lists them, and
+// this plugin deletes them once its build runs (renown_updater/retire.inc).
+//
 // data/renown-updater/running.txt holds the commit this server runs.
 // sm_renown_update (rcon flag): check now, and say what runs.
 
@@ -82,6 +85,7 @@ bool g_Undone;       // the build before this one is back on disk
 bool g_OnMap;
 
 #include "renown_updater/trial.inc"
+#include "renown_updater/retire.inc"
 
 public void OnPluginStart()
 {
@@ -114,6 +118,7 @@ public void OnConfigsExecuted()
         CreateTimer(UPDATE_TRIAL, Timer_JudgeTrial, _, TIMER_FLAG_NO_MAPCHANGE);
         return;
     }
+    RetireFiles();
     CheckForUpdate();
 }
 

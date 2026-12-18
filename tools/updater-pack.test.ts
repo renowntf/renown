@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 
-import { buildText, packedFile, packPath, smxHasString } from "./updater-pack";
+import {
+	buildText,
+	packedFile,
+	packPath,
+	retiredPaths,
+	smxHasString,
+} from "./updater-pack";
 
 const SM = "tf/addons/sourcemod";
 const SHA = "0123456789abcdef0123456789abcdef01234567";
@@ -100,5 +108,59 @@ describe("Updater pack", () => {
 		expect(() =>
 			smxHasString(Buffer.from("not a plugin, not a plugin."), version)
 		).toThrow(".smx");
+	});
+
+	test("the retired list names only paths servers may delete, and none the build has", () => {
+		const list = [
+			"// a comment",
+			"",
+			"addons/sourcemod/plugins/old.smx",
+			"addons/sourcemod/plugins/disabled/old.smx",
+			"addons/sourcemod/gamedata/old.txt",
+			"addons/sourcemod/translations/old.phrases.txt",
+			"addons/sourcemod/configs/old/a.cfg",
+			"addons/sourcemod/configs/old/",
+		].join("\n");
+		expect(retiredPaths(list, ["addons/sourcemod/plugins/renown.smx"])).toEqual(
+			list.split("\n").slice(2)
+		);
+		for (const path of [
+			"addons/sourcemod/configs/core.cfg",
+			"addons/sourcemod/configs/",
+			"addons/sourcemod/data/renown-updater/running.txt",
+			"addons/sourcemod/logs/errors.log",
+			"addons/sourcemod/extensions/rip.ext.so",
+			"addons/sourcemod/plugins/sub/old.smx",
+			"addons/sourcemod/gamedata/",
+			"cfg/server.cfg",
+			"addons/sourcemod/configs/old/../core.cfg",
+		]) {
+			expect(() => retiredPaths(path, [])).toThrow("never delete");
+		}
+		expect(() =>
+			retiredPaths("addons/sourcemod/plugins/renown.smx", [
+				"addons/sourcemod/plugins/renown.smx",
+			])
+		).toThrow("still has");
+		expect(() =>
+			retiredPaths("addons/sourcemod/configs/aot/", [
+				"addons/sourcemod/configs/aot/missions/a.cfg",
+			])
+		).toThrow("still has");
+	});
+
+	test("the repo's retired list passes and names nothing under game/tf", () => {
+		const root = join(import.meta.dir, "..");
+		const paths = retiredPaths(
+			readFileSync(
+				join(root, "game/tf/addons/sourcemod/configs/renown_retired.txt"),
+				"utf8"
+			),
+			[]
+		);
+		expect(paths).toContain("addons/sourcemod/gamedata/tf2.bwree.txt");
+		for (const path of paths) {
+			expect(existsSync(join(root, "game/tf", path))).toBe(false);
+		}
 	});
 });

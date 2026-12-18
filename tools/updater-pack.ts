@@ -52,6 +52,14 @@ const EXTENSION_FILES = "addons/sourcemod/configs/ripext/";
 const SAFE_PATH =
 	/^[A-Za-z0-9_+-][A-Za-z0-9._+-]*(\/[A-Za-z0-9_+-][A-Za-z0-9._+-]*)*$/;
 const LONGEST_PATH = 200;
+// Files earlier builds had: renown_updater.sp (renown_updater/retire.inc)
+// deletes them, and takes only these paths. A line ending in / is a folder.
+const RETIRED = "addons/sourcemod/configs/renown_retired.txt";
+const RETIRABLE = [
+	/^addons\/sourcemod\/plugins\/(disabled\/)?[^/]+\.smx$/,
+	/^addons\/sourcemod\/(gamedata|translations)\/.+[^/]$/,
+	/^addons\/sourcemod\/configs\/[^/]+\/.*$/,
+];
 
 /** One file of a build: its path under tf/, its size and its CRC32. */
 export interface PackedFile {
@@ -87,6 +95,41 @@ export function packedFile(path: string, data: Buffer): PackedFile {
 		path,
 		size: data.length,
 	};
+}
+
+/**
+ * The paths configs/renown_retired.txt names. Throws when one is a path the
+ * updater refuses, or a file (or a file in a folder) this build still has:
+ * servers would delete it.
+ */
+export function retiredPaths(
+	text: string,
+	shipped: readonly string[]
+): string[] {
+	const paths = text
+		.split("\n")
+		.map((line) => line.trim())
+		.filter((line) => line !== "" && !line.startsWith("//"));
+	for (const path of paths) {
+		const plain = path.endsWith("/") ? path.slice(0, -1) : path;
+		if (
+			!(
+				SAFE_PATH.test(plain) && RETIRABLE.some((pattern) => pattern.test(path))
+			)
+		) {
+			throw new Error(`${RETIRED} names ${path}, a path servers never delete`);
+		}
+		if (
+			shipped.some((file) =>
+				path.endsWith("/") ? file.startsWith(path) : file === path
+			)
+		) {
+			throw new Error(
+				`${RETIRED} names ${path}, which this build still has: servers would delete it`
+			);
+		}
+	}
+	return paths;
 }
 
 /**
@@ -204,7 +247,14 @@ async function main() {
 	}
 	const pkg = await packageRoot(options.package);
 	try {
-		const paths = listFiles(pkg.root).flatMap((path) => packPath(path) ?? []);
+		const all = listFiles(pkg.root);
+		const paths = all.flatMap((path) => packPath(path) ?? []);
+		if (paths.includes(RETIRED)) {
+			retiredPaths(
+				await readFile(join(pkg.root, "tf", RETIRED), "utf8"),
+				all.flatMap((path) => (path.startsWith("tf/") ? [path.slice(3)] : []))
+			);
+		}
 		if (!paths.includes(PLUGIN)) {
 			throw new Error(`${options.package} has no tf/${PLUGIN}`);
 		}
