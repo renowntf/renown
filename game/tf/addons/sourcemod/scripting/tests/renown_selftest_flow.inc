@@ -34,6 +34,7 @@ public void OnMapStart()
     g_State = State_Idle;
     g_MercUserId = 0;
     ResetDropMap();
+    ResetLiveReady();
     for (int i = 0; i <= MaxClients; i++)
     {
         g_Tracked[i] = false;
