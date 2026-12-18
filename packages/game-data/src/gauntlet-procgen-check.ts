@@ -148,8 +148,18 @@ export function checkGauntletPopfile(
 		if (groups.length === 0) {
 			problems.push(`${label}: no WaveSpawn`);
 		}
+		let counted = 0;
 		for (const spawn of groups) {
 			const name = String(one(spawn, "Name"));
+			// A Support group spawns without end and is left off the wave
+			// bar: a wave of one never shows its robots and never runs dry
+			// (#57). Every group must be a finite TotalCount.
+			if (one(spawn, "Support") !== undefined) {
+				problems.push(
+					`${label} ${name}: Support spawns without end, off the wave bar`
+				);
+			}
+			counted += Number(one(spawn, "TotalCount")) || 0;
 			for (const [key] of spawn) {
 				if (!SPAWN_KEYS.has(lower(key))) {
 					problems.push(`${label} ${name}: unknown key ${key}`);
@@ -183,6 +193,9 @@ export function checkGauntletPopfile(
 				template(blocks(spawn, "TFBot")[0] ?? [], `${label} ${name}`);
 			}
 			names.add(name);
+		}
+		if (groups.length > 0 && counted === 0) {
+			problems.push(`${label}: no robot for the wave bar to count`);
 		}
 	}
 	return problems;

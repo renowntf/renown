@@ -253,6 +253,20 @@ describe("gauntlet popfiles", () => {
 		);
 	});
 
+	test("the checker fails an unbounded wave (#57)", () => {
+		const mission = generateGauntletMission(seeds[20]!, "mvm_bigrock")!;
+		const text = renderGauntletPopfile(mission);
+		expect(checkGauntletPopfile(text, mission.routes)).toEqual([]);
+		const endless = text.replace(/TotalCount (\d+|"\d+")/, "Support 1");
+		expect(checkGauntletPopfile(endless, mission.routes).join()).toContain(
+			"Support spawns without end"
+		);
+		const empty = text.replace(/TotalCount (\d+|"\d+")/g, "TotalCount 0");
+		expect(checkGauntletPopfile(empty, mission.routes).join()).toContain(
+			"no robot for the wave bar to count"
+		);
+	});
+
 	test("the file name and header carry the map and the seed", () => {
 		const mission = generateGauntletMission(seeds[5]!, "mvm_coaltown")!;
 		const name = gauntletPopfileName("mvm_coaltown", mission.code);
