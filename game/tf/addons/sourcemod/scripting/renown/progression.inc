@@ -5,7 +5,8 @@
 
 void AddStat(int client, RenownStat stat, int amount)
 {
-    if (!IsRenownPlayer(client) || stat < Stat_Kills || stat >= Stat_Count || amount <= 0)
+    // Play outside a wave is no record (wave_counting.inc).
+    if (!IsRenownPlayer(client) || stat < Stat_Kills || stat >= Stat_Count || amount <= 0 || g_RenownEventUncounted)
     {
         return;
     }

@@ -37,6 +37,8 @@
 #include "renown/spawn_safety.inc"
 #include "renown/database.inc"
 #include "renown/bars.inc"
+// Play counts only in a wave (contracts, mastery, records).
+#include "renown/wave_counting.inc"
 #include "renown/progression.inc"
 #include "renown/contracts.inc"
 #include "renown/ads.inc"
