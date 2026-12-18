@@ -16,6 +16,7 @@ void RunRenownSeatHoldTests()
     RunRenownTestSuite("seat hold", RenownTest_SeatHold);
     RunRenownTestSuite("seat hold matches game-data", RenownTest_SeatHoldParity);
     RunRenownTestSuite("full server slot hold", RenownTest_FullSlotHold);
+    RunRenownTestSuite("seat leave reason", RenownTest_SeatLeaveReason);
     RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
 }
 
@@ -25,6 +26,7 @@ void AddRenownSeatTestHold(const char[] steamId, int since)
     strcopy(g_SeatNames[g_SeatCount], sizeof(g_SeatNames[]), steamId);
     g_SeatSince[g_SeatCount] = since;
     g_SeatFullOnly[g_SeatCount] = false;
+    g_SeatCrashed[g_SeatCount] = false;
     g_SeatCount++;
 }
 
@@ -200,6 +202,49 @@ public void RenownTest_FullSlotHold()
     g_SeatsOpened = savedOpened;
     g_RunActive = savedRun;
     g_Mode = savedMode;
+}
+
+// Why a seat opens (#247): a lost connection is a crash, still on the server
+// is AFK, else a leave; a reported leaver who comes back takes it back once.
+public void RenownTest_SeatLeaveReason()
+{
+    AssertTrue("a timed out connection is a crash", IsRenownCrashReason("Client 3 timed out"));
+    AssertTrue("in any case", IsRenownCrashReason("TIMED OUT"));
+    AssertFalse("a disconnect by hand is not", IsRenownCrashReason("Disconnect by user."));
+    AssertFalse("nor an empty reason", IsRenownCrashReason(""));
+
+    char reason[16];
+    GetRenownSeatLeaveReason(true, false, reason, sizeof(reason));
+    AssertStrEq("still on the server: afk", reason, "afk");
+    GetRenownSeatLeaveReason(true, true, reason, sizeof(reason));
+    AssertStrEq("still on the server after a crash: afk", reason, "afk");
+    GetRenownSeatLeaveReason(false, true, reason, sizeof(reason));
+    AssertStrEq("gone after a crash: crash", reason, "crash");
+    GetRenownSeatLeaveReason(false, false, reason, sizeof(reason));
+    AssertStrEq("gone otherwise: left", reason, "left");
+
+    // The crash flag moves with its seat.
+    g_SeatCount = 0;
+    int now = GetTime();
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_A, now);
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_B, now);
+    AddRenownSeatTestHold(RENOWN_SEAT_TEST_C, now);
+    g_SeatCrashed[2] = true;
+    RemoveRenownSeatHold(0);
+    AssertFalse("the second seat moved up without a crash", g_SeatCrashed[0]);
+    AssertTrue("the crashed seat moved up with its crash", g_SeatCrashed[1]);
+    g_SeatCount = 0;
+
+    // A reported leaver who is back takes the leave back once.
+    ClearRenownSeatLeavers();
+    AssertFalse("nobody reported, nothing to take back", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_A));
+    RememberRenownSeatLeaver(RENOWN_SEAT_TEST_A);
+    AssertFalse("another merc has none", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_B));
+    AssertTrue("the leaver back takes it back", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_A));
+    AssertFalse("only once", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_A));
+    RememberRenownSeatLeaver(RENOWN_SEAT_TEST_B);
+    OnRenownSeatHoldRunEnded();
+    AssertFalse("a run's end forgets the leavers", TakeBackRenownSeatLeave(RENOWN_SEAT_TEST_B));
 }
 
 public void RenownTest_SeatHoldParity()

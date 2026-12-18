@@ -123,6 +123,8 @@
 #include "renown/gauntlet.inc"
 // A merc who drops out keeps their seat a while; queued mercs hold the last ready-up.
 #include "renown/shorthanded.inc"
+// Why a seat opened, and the leaver report (crash and back are no offence).
+#include "renown/seat_leave.inc"
 #include "renown/inbound.inc"
 // A mission the queue started, and the server's ready so nobody presses F4.
 #include "renown/queue_run.inc"
@@ -252,6 +254,8 @@ public void OnMapStart()
     CreateRenownTimers();
     RenownRadarMapStart();
     RenownMapStart();
+    // A new map is a new run: no leave of the last one is taken back here.
+    ClearRenownSeatLeavers();
     RenownTraceMapStart();
     RenownRobotsMapStart();
     RenownPlaylistMapStart();
