@@ -70,6 +70,7 @@ bool g_Fetching;
 Handle g_Timer;
 
 #include "staff_sync/steam_ids.inc"
+#include "staff_sync/api_outage.inc"
 #include "staff_sync/queue.inc"
 #include "staff_sync/ban_list.inc"
 #include "staff_sync/bans.inc"
@@ -247,9 +248,41 @@ public Action Timer_FetchAgain(Handle timer)
     return Plugin_Stop;
 }
 
+// API restarts the list fetch met (api_outage.inc), and its quiet retry.
+StaffApiOutage g_ListOutage;
+bool g_ListRetryQueued;
+
+public Action Timer_FetchRetry(Handle timer)
+{
+    g_ListRetryQueued = false;
+    Fetch();
+    return Plugin_Stop;
+}
+
 public void OnStaffList(HTTPResponse response, any value, const char[] error)
 {
     g_Fetching = false;
+    bool json;
+    int status = GetStaffStatus(response, error, json);
+    if (IsStaffApiRestartStatus(status, json))
+    {
+        // The cached list stays in force; asked again soon.
+        int down = NoteStaffApiFailure(g_ListOutage, GetTime());
+        if (down > 0)
+        {
+            LogError("the Renown API was unreachable for %d s (staff list, status %d); the cached list stays in force.", down, status);
+        }
+        if (!g_ListRetryQueued)
+        {
+            g_ListRetryQueued = true;
+            CreateTimer(GetStaffApiRetryDelay(g_ListOutage), Timer_FetchRetry);
+        }
+        return;
+    }
+    if (status == 200 || status == 304)
+    {
+        NoteStaffApiBack(g_ListOutage, "staff list");
+    }
     if (error[0] != '\0')
     {
         LogError("Staff sync failed (%s); the cached list stays in force.", error);

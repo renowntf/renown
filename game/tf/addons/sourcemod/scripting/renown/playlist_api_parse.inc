@@ -16,8 +16,17 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
     }
     int playlist = (value >> 4) & 0xF;
     int purpose = value & 0xF;
+    // An API restart: asked again quietly while it may be a deploy (#265).
+    if (!IsRenownHttpSuccess(response) && RetryRenownPlaylistState(response, purpose))
+    {
+        return;
+    }
     RenownPlaylistSnapshot snapshot;
     bool ok = ReadRenownPlaylistResponse(response, error, playlist, snapshot);
+    if (ok)
+    {
+        NoteRenownApiAnswer(g_PlaylistOutage, GetTime());
+    }
     if (ok && g_PlaylistFailureLogged)
     {
         g_PlaylistFailureLogged = false;
@@ -60,6 +69,12 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
 bool ReadRenownPlaylistResponse(HTTPResponse response, const char[] error, int playlist, RenownPlaylistSnapshot snapshot)
 {
     HTTPStatus status = response.Status;
+    if (IsRenownApiRestarting(response))
+    {
+        // Not the playlist's fault: the API was away longer than a deploy.
+        LogRenownPlaylistFailure("the Renown API was unreachable for %d s (HTTP %d, %s)", GetRenownApiOutageSeconds(g_PlaylistOutage, GetTime()), view_as<int>(status), error[0] != '\0' ? error : "no error text");
+        return false;
+    }
     if (status == HTTPStatus_Invalid)
     {
         LogRenownPlaylistFailure("request failed: %s", error[0] != '\0' ? error : "no response");

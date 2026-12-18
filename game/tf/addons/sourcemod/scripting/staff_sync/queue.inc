@@ -28,6 +28,8 @@ enum struct StaffCall
 
 ArrayList g_Pending; // StaffCall the site has not confirmed
 bool g_Sending;      // the first of them is on its way
+StaffApiOutage g_CallOutage; // API restarts the sending met (api_outage.inc)
+bool g_CallRetryQueued;
 
 static const char g_ActionNames[][] = { "ban", "unban", "add-ip" };
 
@@ -75,7 +77,25 @@ public void OnCallSent(HTTPResponse response, any value, const char[] error)
     }
     StaffCall call;
     g_Pending.GetArray(0, call);
-    int status = error[0] == '\0' ? view_as<int>(response.Status) : 0;
+    bool json;
+    int status = GetStaffStatus(response, error, json);
+    if (IsStaffApiRestartStatus(status, json))
+    {
+        // An API restart: kept, and sent again soon.
+        int down = NoteStaffApiFailure(g_CallOutage, GetTime());
+        if (down > 0)
+        {
+            LogError("the Renown API was unreachable for %d s (sending an %s); it is kept and sent again until it answers.", down, g_ActionNames[call.action]);
+        }
+        if (!g_CallRetryQueued)
+        {
+            g_CallRetryQueued = true;
+            CreateTimer(GetStaffApiRetryDelay(g_CallOutage), Timer_SendRetry);
+        }
+        return;
+    }
+    NoteStaffApiBack(g_CallOutage, "staff calls");
+    // A 404 here is the API's own answer: the restart's is above.
     bool refused = status == 400 || status == 404 || status == 413 || status == 422;
     if (status != 200 && !refused)
     {
@@ -98,6 +118,13 @@ public void OnCallSent(HTTPResponse response, any value, const char[] error)
     // The site's list now has them all; fetch so this server matches.
     g_ETag[0] = '\0';
     Fetch();
+}
+
+public Action Timer_SendRetry(Handle timer)
+{
+    g_CallRetryQueued = false;
+    SendNext();
+    return Plugin_Stop;
 }
 
 JSONObject CallToJson(StaffCall call)
