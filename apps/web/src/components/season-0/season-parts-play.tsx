@@ -247,13 +247,14 @@ export function MapPart() {
 			<figure className="s0-figure s0-figure--map">
 				<MediaViewer items={[BADLANDS_MAP]}>
 					<MediaThumb
+						className="s0-figure__frame"
 						item={BADLANDS_MAP}
 						sizes="(max-width: 1040px) 94vw, 980px"
 					/>
 				</MediaViewer>
 				<figcaption>
-					Play is now a field map. This rotation's sites are pinned photos; the
-					rest wait their turn.
+					Play is now this field map. This rotation's sites are pinned on it as
+					photos; the rest wait their turn.
 				</figcaption>
 			</figure>
 		</Part>

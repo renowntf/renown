@@ -10,13 +10,19 @@
 	height: auto;
 }
 
-.s0-figure--map img {
-	border: 10px solid #f3e9cf;
-	border-radius: var(--rn-r-control);
+.s0-figure--map .s0-figure__frame {
+	overflow: hidden;
+	background: #0c0a09;
+	border-radius: var(--rn-r-surface);
 	box-shadow:
 		0 8px 0 #0c0a09,
 		0 20px 40px rgba(0, 0, 0, 0.45);
 	rotate: 0.4deg;
+}
+
+/* The painting's own edge is a soft blurred band: crop it off. */
+.s0-figure--map .s0-figure__frame img {
+	scale: 1.1;
 }
 
 .s0-figure figcaption {
