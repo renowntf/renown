@@ -3,176 +3,26 @@
 // The profile showcase: six glass cases on a felt shelf, each holding one
 // thing the merc chose to show off, with a brass plaque under it. The editor
 // lists everything earned (achievement coins, medals, badges, robots, map
-// stamps, mastery shields, spells, the Collector seal) to pick from.
+// stamps, mastery shields, spells, the Collector seal) to pick from. A tap
+// or click on a filled case shows its item up close, as its 3D model.
 
 import type { PortalSnapshot, ShowcaseItem } from "@renown/game-data";
-import {
-	ACHIEVEMENT_TIERS,
-	ACHIEVEMENTS,
-	CLASS_MASTERY,
-	findMapById,
-	getSeasonLevelBadge,
-	MASTERY_RANKS,
-	MVM_ROBOTS,
-	parseShowcaseKey,
-	robotHeadBadge,
-	robotHeadStill,
-	SHOWCASE_SLOTS,
-	SPELLS,
-	showcaseKey,
-} from "@renown/game-data";
+import { CLASS_MASTERY, SHOWCASE_SLOTS, showcaseKey } from "@renown/game-data";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { gradeBadge } from "./badge-3d/badge-picture";
-import { mapThumbnail } from "./playlist-data";
-import { AchievementCoin, achievementStates } from "./portal/achievements-view";
-import { MasteryEmblem, masteryOf } from "./portal/class-mastery";
-import {
-	buildCollectorBook,
-	CollectorLevelSeal,
-} from "./portal/collector-book";
+import { achievementStates } from "./portal/achievements-view";
+import { masteryOf } from "./portal/class-mastery";
+import { buildCollectorBook } from "./portal/collector-book";
 import type { TokenInventory } from "./portal/items-view";
-import { Medal } from "./portal/medal";
-import { Rule, spellArt } from "./portal/shared";
-import { RobotHead } from "./robot-head";
+import { Rule } from "./portal/shared";
+import { faceOf, type ShowcaseFace } from "./showcase-faces";
+import { ShowcaseLook } from "./showcase-look";
 import { showcaseOffer } from "./showcase-offer";
 import { ShowcasePicker } from "./showcase-picker";
 import { playSound } from "./sound";
 import { type RobotLogMap, useRobotLog } from "./use-robot-log";
 import { type ShowcaseSaveResult, useMyShowcase } from "./use-showcase";
-
-/** What a showcase item looks like: its art, its name, what kind it is. */
-interface ShowcaseFace {
-	art: ReactNode;
-	group: string;
-	label: string;
-	sub: string;
-}
-
-/** Draws any key, for any merc: everything comes from the key itself. */
-export function showcaseFace(item: ShowcaseItem): ShowcaseFace | null {
-	switch (item.kind) {
-		case "coin": {
-			const definition = ACHIEVEMENTS.find((a) => a.id === item.achievementId);
-			const tier = ACHIEVEMENT_TIERS[item.tier];
-			return definition && tier
-				? {
-						art: (
-							<AchievementCoin
-								definition={definition}
-								size={84}
-								tier={item.tier}
-							/>
-						),
-						group: "Achievement coins",
-						label: definition.name,
-						sub: `${tier.label} coin`,
-					}
-				: null;
-		}
-		case "medal":
-			return {
-				art: <Medal badge={item.badge} />,
-				group: "Medals and badges",
-				label: item.badge,
-				sub: "Medal",
-			};
-		case "grade": {
-			const badge = getSeasonLevelBadge(item.level);
-			return {
-				art: (
-					// biome-ignore lint/performance/noImgElement: small local badge
-					<img alt="" height={84} src={gradeBadge(item.level)} width={84} />
-				),
-				group: "Medals and badges",
-				label: badge.grade,
-				sub: "Season grade",
-			};
-		}
-		case "robot": {
-			const robot = MVM_ROBOTS.find((r) => r.id === item.robotId);
-			return robot
-				? {
-						art: (
-							<span className="sc-robot" data-kind={robot.kind}>
-								<RobotHead
-									badge={robotHeadBadge(robot)}
-									kind={robot.kind}
-									name={robot.name}
-									size={64}
-									src={robotHeadStill(robot)}
-								/>
-							</span>
-						),
-						group: "Robots",
-						label: robot.name,
-						sub: robot.kind === "boss" ? "Boss logged" : "Robot logged",
-					}
-				: null;
-		}
-		case "stamp": {
-			const map = findMapById(item.mapId);
-			return {
-				art: (
-					<span className="sc-stamp">
-						{/* biome-ignore lint/performance/noImgElement: small local picture */}
-						<img alt="" height={60} src={mapThumbnail(item.mapId)} width={80} />
-					</span>
-				),
-				group: "Map stamps",
-				label: map?.label ?? item.mapId,
-				sub: "Map stamp",
-			};
-		}
-		case "mastery": {
-			const definition = CLASS_MASTERY.find((c) => c.id === item.classId);
-			const rank = MASTERY_RANKS[item.rank - 1];
-			return definition && rank
-				? {
-						art: (
-							<MasteryEmblem
-								classId={definition.id}
-								rank={item.rank}
-								size={66}
-							/>
-						),
-						group: "Class mastery",
-						label: `${definition.label} ${rank.title}`,
-						sub: `Mastery rank ${rank.numeral}`,
-					}
-				: null;
-		}
-		case "collector":
-			return {
-				art: <CollectorLevelSeal level={item.level} size={76} />,
-				group: "Collector",
-				label: `Collector level ${item.level}`,
-				sub: "Collector seal",
-			};
-		case "spell": {
-			const spell = SPELLS.find((s) => s.id === item.spellId);
-			return spell
-				? {
-						art: (
-							// biome-ignore lint/performance/noImgElement: small local painting
-							<img alt="" height={76} src={spellArt(spell.id)} width={76} />
-						),
-						group: "Spells",
-						label: spell.label,
-						sub: "Spell token",
-					}
-				: null;
-		}
-		default:
-			return null;
-	}
-}
-
-function faceOf(key: string): ShowcaseFace | null {
-	const item = parseShowcaseKey(key);
-	return item ? showcaseFace(item) : null;
-}
 
 /** Everything a merc has earned that can go on the shelf, as keys. */
 export function earnedShowcaseKeys(
@@ -238,17 +88,32 @@ export function earnedShowcaseKeys(
 function Case({
 	children,
 	empty,
+	onLook,
 	plaque,
 	sub,
 }: {
 	children?: ReactNode;
 	empty?: boolean;
+	/** Opens the item up close. */
+	onLook?: () => void;
 	plaque?: string;
 	sub?: string;
 }) {
 	return (
 		<span className="sc-case" data-empty={empty ?? false}>
-			<span className="sc-case__glass">{children}</span>
+			{onLook ? (
+				<button
+					aria-label={`${plaque}: look at it up close`}
+					className="sc-case__glass sc-case__glass--look"
+					data-sound="expand"
+					onClick={onLook}
+					type="button"
+				>
+					{children}
+				</button>
+			) : (
+				<span className="sc-case__glass">{children}</span>
+			)}
 			<span className="sc-case__plaque">
 				<b>{plaque ?? "Empty case"}</b>
 				{sub ? <small>{sub}</small> : null}
@@ -260,11 +125,15 @@ function Case({
 /** The shelf of six, as anyone sees it. */
 export function ShowcaseShelf({
 	keys,
+	look = true,
 	owner,
 }: {
 	keys: readonly string[];
+	/** A tap on a case shows its item up close (not in the picker). */
+	look?: boolean;
 	owner?: string;
 }) {
+	const [looking, setLooking] = useState<ShowcaseFace | null>(null);
 	const cases = Array.from(
 		{ length: SHOWCASE_SLOTS },
 		(_, index) => keys[index]
@@ -280,7 +149,11 @@ export function ShowcaseShelf({
 					// biome-ignore lint/suspicious/noArrayIndexKey: fixed slots
 					<li key={index}>
 						{face ? (
-							<Case plaque={face.label} sub={face.sub}>
+							<Case
+								onLook={look && face.model ? () => setLooking(face) : undefined}
+								plaque={face.label}
+								sub={face.sub}
+							>
 								{face.art}
 							</Case>
 						) : (
@@ -289,6 +162,7 @@ export function ShowcaseShelf({
 					</li>
 				);
 			})}
+			<ShowcaseLook face={looking} onClose={() => setLooking(null)} />
 		</ol>
 	);
 }
@@ -399,7 +273,7 @@ export function ShowcaseEditor({
 				}
 				onOpenChange={setOpen}
 				open={open}
-				shelf={<ShowcaseShelf keys={draft} />}
+				shelf={<ShowcaseShelf keys={draft} look={false} />}
 				title={`Pick up to ${SHOWCASE_SLOTS}`}
 			>
 				{[...groups.entries()].map(([group, keys]) => (

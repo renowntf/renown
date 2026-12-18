@@ -1,0 +1,56 @@
+/* Showcase models (#263): the live model over its still (badge-model-3d.tsx). */
+
+.bm3d {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: 100%;
+	aspect-ratio: 1;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.bm3d > img,
+.bm3d > canvas {
+	grid-area: 1 / 1;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.bm3d > canvas {
+	opacity: 0;
+	transition: opacity 0.2s;
+}
+
+.bm3d[data-live] > canvas {
+	opacity: 1;
+}
+
+.bm3d[data-live] > img {
+	visibility: hidden;
+}
+
+/* A drag turns it sideways; up and down still scroll the page. */
+.bm3d[data-turn] {
+	cursor: grab;
+	touch-action: pan-y;
+}
+
+.bm3d[data-turn]:active {
+	cursor: grabbing;
+}
+
+.bm3d--art {
+	aspect-ratio: auto;
+}
+
+.bm-still {
+	object-fit: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bm3d > canvas {
+		transition: none;
+	}
+}
