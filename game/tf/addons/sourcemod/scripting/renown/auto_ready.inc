@@ -12,9 +12,9 @@
 //     squad's run, so its mercs ready with F4 (or by the queue rule
 //     below): a lone merc no longer starts wave 1 a second after spawning.
 //
-// A Raid or an Escort is one wave that ends (mission_end.inc), so neither
-// rule readies its mercs: they upgrade first and ready with F4, as in TF2's
-// own MvM (#101).
+// A Raid or an Escort is one endless wave (objective_endless.inc), so
+// neither rule readies its mercs: they upgrade first and start it with F4,
+// as in TF2's own MvM (#101).
 //   - A queue run in any other mode (renown_queue_auto_ready, queue_run.inc):
 //     between waves, once every merc the queue sent is in, on the mercs' team
 //     (RED, BLU on an Attack mission), alive and with a class, every merc on that team
@@ -83,7 +83,7 @@ void ResetRenownAutoReadyClient(int client)
 
 RenownAutoReadyRule GetRenownAutoReadyRule()
 {
-    if (!IsRenownMvmRuntime() || IsRenownOneMissionRun())
+    if (!IsRenownMvmRuntime() || IsRenownObjectiveReadyRun())
     {
         return RenownAutoReady_None;
     }
@@ -96,6 +96,13 @@ RenownAutoReadyRule GetRenownAutoReadyRule()
         return RenownAutoReady_Queue;
     }
     return RenownAutoReady_None;
+}
+
+// A Raid or an Escort: its mercs ready with F4 (#101).
+bool IsRenownObjectiveReadyRun()
+{
+    RenownObjective objective = GetRenownRunObjective();
+    return g_Mode == Mode_Expedition && (objective == RenownObjective_Raid || objective == RenownObjective_Escort);
 }
 
 // A merc on the mercs' team, alive and with a class.
