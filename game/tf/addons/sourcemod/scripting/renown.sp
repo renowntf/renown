@@ -88,6 +88,8 @@
 #include "renown/run_outcome.inc"
 #include "renown/raid.inc"
 #include "renown/objective_endless.inc"
+// The Civilian mode and the Expeditions' side quests.
+#include "renown/sidequest.inc"
 #include "renown/last_robots.inc"
 #include "renown/robots.inc"
 // Weapon mastery: the roster's item indexes (generated) and the counts.
@@ -155,6 +157,7 @@
 #include "renown/bosses_live_tests.inc"
 #include "renown/weapon_looks_tests.inc"
 #include "renown/mvm_stats_tests.inc"
+#include "renown/sidequest_tests.inc"
 #endif
 
 public Plugin myinfo =

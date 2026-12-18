@@ -56,7 +56,7 @@ ConVar g_CvarExpSpawnDistance;
 ConVar g_CvarRandomSpawns;
 
 // renown_random_spawns names for each objective, RenownObjective order. An
-char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "gauntlet" };
+char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "gauntlet", "civilian" };
 
 // The last places robots came, for spreading: [x, y, z].
 ArrayList g_ExpSpawnRecent;

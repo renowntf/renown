@@ -47,7 +47,7 @@ void InitRenownOneWave()
 // The pure rule: an Expedition with no objective, a Raid or an Escort.
 bool RenownIsOneWaveRun(bool expedition, RenownObjective objective)
 {
-    return expedition && (objective == RenownObjective_None || objective == RenownObjective_Raid || objective == RenownObjective_Escort);
+    return expedition && (objective == RenownObjective_None || objective == RenownObjective_Raid || objective == RenownObjective_Escort || objective == RenownObjective_Civilian);
 }
 
 bool IsRenownOneWaveRun()

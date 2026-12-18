@@ -12,6 +12,8 @@
 //
 //   raid    control points to capture in order (raid.inc)
 //   escort  the Civilian to walk through its drop points (escort_vip.inc)
+//   civilian  three Engineers to keep alive until the clock runs out
+//           (sidequest/civilian.inc)
 //
 // The playlist's answer names the objective ("objective"); renown_objective
 // forces one, for an operator or a test. It starts a moment after wave 1
@@ -42,10 +44,11 @@ char g_RenownObjectiveBadValue[16];
 
 void CreateRenownObjectiveConVars()
 {
-    g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort or gauntlet", FCVAR_NOTIFY);
+    g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort, gauntlet or civilian", FCVAR_NOTIFY);
     CreateRenownRaidConVars();
     CreateRenownVipConVars();
     CreateRenownMissionEndConVars();
+    InitRenownSideQuests();
     HookEventEx("mvm_begin_wave", Event_RenownObjectiveWaveBegin, EventHookMode_Post);
     HookEventEx("teamplay_round_win", Event_RenownObjectiveRoundEnd, EventHookMode_Post);
 }
@@ -59,6 +62,7 @@ void RenownObjectiveMapStart()
     RenownRaidMapStart();
     RenownVipMapStart();
     RenownMissionEndMapStart();
+    RenownSideQuestMapStart();
 }
 
 // An unknown value is none.
@@ -95,7 +99,7 @@ RenownObjective GetRenownConfiguredObjective()
             if (!StrEqual(value, g_RenownObjectiveBadValue))
             {
                 strcopy(g_RenownObjectiveBadValue, sizeof(g_RenownObjectiveBadValue), value);
-                LogError("renown_objective \"%s\" is not auto, none, raid, escort or gauntlet. Using auto.", value);
+                LogError("renown_objective \"%s\" is not auto, none, raid, escort, gauntlet or civilian. Using auto.", value);
             }
         }
     }
@@ -207,6 +211,10 @@ bool StartRenownRunObjective()
         case RenownObjective_Escort:
         {
             return (g_EscortActive && g_EscortVip) || StartRenownVip();
+        }
+        case RenownObjective_Civilian:
+        {
+            return IsSideQuestCivilianActive() || StartSideQuestCivilian();
         }
     }
     return false;

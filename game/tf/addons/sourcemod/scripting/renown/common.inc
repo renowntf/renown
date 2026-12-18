@@ -76,7 +76,7 @@ enum RenownModifier
 
 // The timed objective an Expedition run plays for (run_objective.inc): none
 // for a plain Expedition, the Raid playlist's control points or the Escort
-// playlist's Civilian; Gauntlet, the squad's roguelike run (gauntlet.inc). Same
+// playlist's Civilian; Gauntlet, the squad's roguelike run (gauntlet.inc); Civilian, the Engineers to keep alive (sidequest.inc). Same
 // order as the API's objective values.
 enum RenownObjective
 {
@@ -84,10 +84,11 @@ enum RenownObjective
     RenownObjective_Raid,
     RenownObjective_Escort,
     RenownObjective_Gauntlet,
+    RenownObjective_Civilian,
     RenownObjective_Count,
 };
 
-char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "gauntlet" };
+char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "gauntlet", "civilian" };
 
 // x10: which mercs carry the ten-times clip and ammo attributes.
 bool g_RenownX10Applied[MAXPLAYERS + 1];

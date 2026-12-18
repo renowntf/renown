@@ -10,6 +10,7 @@
 //
 //   Raid      every point captured in time
 //   Escort    the Civilian through every drop point in time
+//   Civilian  every Engineer still up when the clock runs out
 //
 // A lost wave never ends the run (renowntf/renown#239), as in TF2's own MvM:
 // a wave the robots take, a clock that runs out and a wipe under No Respawns
@@ -113,6 +114,11 @@ bool RetryRenownMissionOnWave(bool tell)
         RenownChatAll("{error}The robots took the wave{reset}, the raid starts again");
         ShowRenownAnnouncement("RAID FAILED\nThe robots took the wave\nThe wave starts again");
     }
+    else if (objective == RenownObjective_Civilian)
+    {
+        RenownChatAll("{error}The robots took the wave{reset}, the Engineers start again");
+        ShowRenownAnnouncement("CIVILIAN FAILED\nThe robots took the wave\nThe wave starts again");
+    }
     else
     {
         RenownChatAll("{error}The robots took the wave{reset}, the escort starts again");
@@ -157,6 +163,10 @@ void ShowRenownMissionOverLine()
     else if (g_RenownMissionOverObjective == RenownObjective_Escort)
     {
         strcopy(mode, sizeof(mode), "Escort");
+    }
+    else if (g_RenownMissionOverObjective == RenownObjective_Civilian)
+    {
+        strcopy(mode, sizeof(mode), "Civilian");
     }
     else
     {
@@ -261,6 +271,7 @@ public void RenownTest_MissionEnd()
     AssertFalse("mission end: an Expedition is endless", RenownRunEndsMission(true, RenownObjective_None));
     AssertFalse("mission end: a Raid is endless", RenownRunEndsMission(true, RenownObjective_Raid));
     AssertFalse("mission end: an Escort is endless", RenownRunEndsMission(true, RenownObjective_Escort));
+    AssertTrue("mission end: a Civilian ends", RenownRunEndsMission(true, RenownObjective_Civilian));
     AssertFalse("mission end: a Gauntlet keeps its Spare Parts", RenownRunEndsMission(true, RenownObjective_Gauntlet));
     AssertFalse("mission end: a Mission plays to its last wave", RenownRunEndsMission(false, RenownObjective_None));
     AssertTrue("mission end: a ready waits", RenownMissionOverHoldsReady(true, true, false));

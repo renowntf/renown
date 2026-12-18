@@ -125,7 +125,7 @@ int GetRenownPressureFlag()
 // The pressure flag or a roam marker: a flag Renown made for the robots.
 bool IsRenownRobotMarker(int entity)
 {
-    return entity == GetRenownPressureFlag() || FindRenownRoamMarker(entity) != -1;
+    return entity == GetRenownPressureFlag() || FindRenownRoamMarker(entity) != -1 || IsSideQuestRobotMarker(entity);
 }
 
 // With the bomb off, the markers are the robots' only objective: TF2's

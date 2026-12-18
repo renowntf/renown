@@ -165,11 +165,10 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
     return Plugin_Stop;
 }
 
-// Seconds before the server quits under a live check: revive runs three
-// deaths, spells casts all eight and plays Wild Magic (about 110 s).
+// Seconds a live check may run before the server quits.
 float GetRenownLiveBackstop(const char[] live)
 {
-    if (StrEqual(live, "sm_renown_test_spells")) return 180.0;
+    if (StrEqual(live, "sm_renown_test_spells") || StrEqual(live, "sm_renown_test_sidequest")) return 180.0;
     return StrEqual(live, "sm_renown_test_revive") ? 90.0 : 10.0;
 }
 
@@ -334,6 +333,7 @@ void RunRenownTests()
     RunRenownTestSuite("escort fight", RenownTest_EscortFight);
     RunRenownTestSuite("objective health bar", RenownTest_ObjectiveHealth);
     RunRenownTestSuite("robot roam", RenownTest_RobotRoam);
+    RunRenownSideQuestTests();
     // Defined in robot_scale_tests.inc: robots by squad size and modifiers.
     RunRenownTestSuite("robot scale rules", RenownTest_RobotScaleRules);
     // Defined in revives_tests.inc: the stand revive's progress line.
