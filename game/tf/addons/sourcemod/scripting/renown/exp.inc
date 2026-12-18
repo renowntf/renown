@@ -68,7 +68,7 @@ void OnRenownExpeditionRunEnded()
     // playlist moves on (mission_end.inc). A plain Expedition is endless.
     if (IsRenownOneMissionRun())
     {
-        HoldRenownMissionOver(g_RunCompleted ? "the mission was won" : "the mission was lost");
+        HoldRenownMissionOver(g_RunCompleted ? "the mission was won" : "the mission was lost", g_RunCompleted);
         OnRenownPlaylistRunEnded();
         return;
     }

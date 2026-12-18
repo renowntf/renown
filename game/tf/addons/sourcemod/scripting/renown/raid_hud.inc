@@ -94,6 +94,11 @@ void DrawRenownRaidRing()
 // "Raid · Point B · 2 of 5 · 7:42" under the run timer, in the raid's orange.
 void ShowRenownRaidHud()
 {
+    // After the end the mission-over line has the place (mission_end.inc).
+    if (IsRenownMissionOver())
+    {
+        return;
+    }
     char name[4], clock[16], line[96];
     GetRenownRaidPointName(g_RaidCurrent, name, sizeof(name));
     FormatRenownObjectiveClock(clock, sizeof(clock));

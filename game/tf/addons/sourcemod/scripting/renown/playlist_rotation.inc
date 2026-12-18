@@ -18,6 +18,15 @@ void OnRenownPlaylistRunEnded()
     }
 }
 
+// When a scheduled change loads the next map (engine time); the line
+// after a Raid or an Escort counts down to it (mission_end.inc).
+float g_PlaylistChangeAt;
+
+float GetRenownPlaylistChangeAt()
+{
+    return g_PlaylistRotationStage == Rotation_Scheduled ? g_PlaylistChangeAt : 0.0;
+}
+
 // No move to the next map is under way.
 bool IsRenownPlaylistRotationIdle()
 {
@@ -176,6 +185,7 @@ void FinishRenownPlaylistRotation()
     strcopy(g_PlaylistPendingPopfile, sizeof(g_PlaylistPendingPopfile), popfile);
     strcopy(g_PlaylistPendingAotSide, sizeof(g_PlaylistPendingAotSide), aotSide);
     g_PlaylistRotationStage = Rotation_Scheduled;
+    g_PlaylistChangeAt = GetEngineTime() + delay;
     CreateTimer(delay, Timer_RenownPlaylistChangeLevel, g_PlaylistSerial, TIMER_FLAG_NO_MAPCHANGE);
 
     int seconds = RoundToNearest(delay);

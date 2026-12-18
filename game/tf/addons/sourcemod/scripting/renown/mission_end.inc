@@ -36,11 +36,16 @@
 bool g_RenownMissionOver;
 float g_RenownMissionOverAt;
 int g_RenownMissionOverSerial;
+// How it ended, for the line under the run timer until the map changes.
+bool g_RenownMissionOverWon;
+RenownObjective g_RenownMissionOverObjective;
+Handle g_RenownMissionOverHud;
 
 // From CreateRenownObjectiveConVars (run_objective.inc).
 void CreateRenownMissionEndConVars()
 {
     AddCommandListener(Listener_RenownMissionOverReady, "tournament_player_readystate");
+    g_RenownMissionOverHud = CreateHudSynchronizer();
 }
 
 // From RenownObjectiveMapStart: a new map is a new mission.
@@ -117,7 +122,7 @@ bool RetryRenownMissionOnWave(bool tell)
 }
 
 // The run is over for good: hold the map until the playlist moves on.
-void HoldRenownMissionOver(const char[] reason)
+void HoldRenownMissionOver(const char[] reason, bool won)
 {
     if (g_RenownMissionOver)
     {
@@ -125,10 +130,73 @@ void HoldRenownMissionOver(const char[] reason)
     }
     g_RenownMissionOver = true;
     g_RenownMissionOverAt = GetEngineTime();
+    g_RenownMissionOverWon = won;
+    g_RenownMissionOverObjective = GetRenownRunObjective();
     g_RenownMissionOverSerial++;
     RenownTrace("mission_over", "%s", reason);
     LogMessage("Renown mission over on %s: %s. No new wave until the next map.", g_CurrentMap, reason);
     CreateTimer(RENOWN_MISSION_END_CHECK, Timer_RenownMissionOverFallback, g_RenownMissionOverSerial, TIMER_FLAG_NO_MAPCHANGE | TIMER_REPEAT);
+    ShowRenownMissionOverLine();
+}
+
+// "Escort won · next mission in 18 s" under the run timer, where the
+// mission's own line was, from the end until the map changes
+// (renowntf/renown#137). TF2 resets the round about 5 s after the win and
+// shows wave 1 again; this line says the mission is over all along.
+void ShowRenownMissionOverLine()
+{
+    char mode[16];
+    int red = 219, green = 164, blue = 65;
+    if (g_RenownMissionOverObjective == RenownObjective_Raid)
+    {
+        strcopy(mode, sizeof(mode), "Raid");
+        red = 207;
+        green = 106;
+        blue = 50;
+    }
+    else if (g_RenownMissionOverObjective == RenownObjective_Escort)
+    {
+        strcopy(mode, sizeof(mode), "Escort");
+    }
+    else
+    {
+        return;
+    }
+    float changeAt = GetRenownMissionOverChangeAt();
+    int seconds = changeAt > 0.0 ? RoundToCeil(changeAt - GetEngineTime()) : 0;
+    char line[96];
+    FormatRenownMissionOverLine(line, sizeof(line), mode, g_RenownMissionOverWon, seconds, RenownEndScreensHoldMap());
+    ShowRenownObjectiveHud(g_RenownMissionOverHud, red, green, blue, RENOWN_MISSION_END_CHECK + 0.35, line);
+}
+
+// When the next map loads: the playlist's change, or the hold's own
+// fallback below when no playlist moves on. 0.0 while it is not known yet.
+float GetRenownMissionOverChangeAt()
+{
+    float scheduled = GetRenownPlaylistChangeAt();
+    if (scheduled > 0.0)
+    {
+        return scheduled;
+    }
+    return IsRenownPlaylistRotationIdle() ? g_RenownMissionOverAt + GetRenownPlaylistRotateDelay() : 0.0;
+}
+
+// The pure rule: seconds left first, then the end screens that keep the
+// map, then the load itself.
+void FormatRenownMissionOverLine(char[] line, int maxlen, const char[] mode, bool won, int seconds, bool screens)
+{
+    if (seconds > 0)
+    {
+        FormatEx(line, maxlen, "%s %s · next mission in %d s", mode, won ? "won" : "lost", seconds);
+    }
+    else if (screens)
+    {
+        FormatEx(line, maxlen, "%s %s · next mission when the end screens close", mode, won ? "won" : "lost");
+    }
+    else
+    {
+        FormatEx(line, maxlen, "%s %s · next mission is loading", mode, won ? "won" : "lost");
+    }
 }
 
 // The pure rule: while the mission is over, only a ready that would start
@@ -167,6 +235,7 @@ public Action Timer_RenownMissionOverFallback(Handle timer, any serial)
     {
         return Plugin_Stop;
     }
+    ShowRenownMissionOverLine();
     if (!IsRenownPlaylistRotationIdle() || RenownEndScreensHoldMap())
     {
         return Plugin_Continue;
@@ -199,6 +268,13 @@ public void RenownTest_MissionEnd()
     AssertFalse("mission end: a ready during the mission goes through", RenownMissionOverHoldsReady(false, true, false));
     AssertTrue("mission end: a lost wave after the end opens no run", RenownMissionOverEventKeepsRunClosed("mvm_wave_failed"));
     AssertTrue("mission end: a wave start after the end opens no run", RenownMissionOverEventKeepsRunClosed("mvm_begin_wave"));
+    char line[96];
+    FormatRenownMissionOverLine(line, sizeof(line), "Escort", true, 18, true);
+    AssertStrEq("mission end: the line counts down", line, "Escort won · next mission in 18 s");
+    FormatRenownMissionOverLine(line, sizeof(line), "Raid", false, 0, true);
+    AssertStrEq("mission end: open end screens keep the map", line, "Raid lost · next mission when the end screens close");
+    FormatRenownMissionOverLine(line, sizeof(line), "Escort", true, 0, false);
+    AssertStrEq("mission end: then the map loads", line, "Escort won · next mission is loading");
 }
 
 // Sends one game event through Renown's handler after the mission ended, as

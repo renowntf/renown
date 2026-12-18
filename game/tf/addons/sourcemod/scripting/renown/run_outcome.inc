@@ -87,7 +87,7 @@ void EndRenownRunAsWin(const char[] reason)
     // A mission that ends is held before TF2's round reset (mission_end.inc).
     if (IsRenownOneMissionRun())
     {
-        HoldRenownMissionOver("the mission was won");
+        HoldRenownMissionOver("the mission was won", true);
     }
     ForceRenownRoundWin(view_as<TFTeam>(RenownMercTeam()));
     OnRenownObjectiveRunEnded();
