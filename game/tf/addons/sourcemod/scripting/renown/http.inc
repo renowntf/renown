@@ -48,6 +48,96 @@ void GetRenownPortalUrl(char[] url, int maxlen)
     }
 }
 
+// The API restarts for a deploy now and then. For up to a minute it does
+// not answer, or the proxy in front of it answers 404 (plain text, not the
+// API's own JSON), 500, 502, 503 or 504. A call that meets that tries again by
+// itself, waiting longer each time, and logs nothing; only an outage longer
+// than the grace is logged, once: "the Renown API was unreachable for N s"
+// (#265). staff_sync.smx keeps its own copy (staff_sync/api_outage.inc).
+#define RENOWN_API_GRACE_SECONDS 60
+#define RENOWN_API_RETRY_MAX 30.0
+
+// One caller's view of an API outage.
+enum struct RenownApiOutage
+{
+    int since;   // Unix time of the first failure in a row, 0 while the API answers
+    int last;    // Unix time of the latest failure
+    int tries;   // failures in a row
+    bool logged; // this outage was logged
+}
+
+// What an API restart looks like: no answer (0), a 404 that is not the
+// API's own JSON answer, or 500, 502, 503, 504.
+stock bool IsRenownApiRestartStatus(int status, bool json)
+{
+    switch (status)
+    {
+        case 0, 500, 502, 503, 504:
+        {
+            return true;
+        }
+        case 404:
+        {
+            return !json;
+        }
+    }
+    return false;
+}
+
+// A failed call that looks like a restart. Answers the seconds the API has
+// been out once that is longer than the grace and was not logged yet, else
+// 0. A failure long after the last one starts a new outage.
+stock int NoteRenownApiFailure(RenownApiOutage outage, int now)
+{
+    if (outage.since == 0 || now < outage.last || now - outage.last > RENOWN_API_GRACE_SECONDS)
+    {
+        outage.since = now;
+        outage.tries = 0;
+        outage.logged = false;
+    }
+    outage.last = now;
+    outage.tries++;
+    int down = now - outage.since;
+    if (outage.logged || down < RENOWN_API_GRACE_SECONDS)
+    {
+        return 0;
+    }
+    outage.logged = true;
+    return down;
+}
+
+// True while the outage may still be a deploy.
+stock bool IsRenownApiInGrace(RenownApiOutage outage, int now)
+{
+    return outage.since > 0 && now - outage.since < RENOWN_API_GRACE_SECONDS;
+}
+
+// Seconds the API has been out, 0 while it answers.
+stock int GetRenownApiOutageSeconds(RenownApiOutage outage, int now)
+{
+    return outage.since > 0 && now > outage.since ? now - outage.since : 0;
+}
+
+// The API answered: the outage is over. Answers how long it lasted when it
+// was logged, so the caller can say the API is back, else 0.
+stock int NoteRenownApiAnswer(RenownApiOutage outage, int now)
+{
+    int down = outage.logged ? GetRenownApiOutageSeconds(outage, now) : 0;
+    outage.since = 0;
+    outage.last = 0;
+    outage.tries = 0;
+    outage.logged = false;
+    return down;
+}
+
+// Seconds until the next try: 2, 4, 8, 16, then 30.
+stock float GetRenownApiRetryDelay(RenownApiOutage outage)
+{
+    int tries = outage.tries < 1 ? 1 : (outage.tries > 5 ? 5 : outage.tries);
+    float delay = float(1 << tries);
+    return delay > RENOWN_API_RETRY_MAX ? RENOWN_API_RETRY_MAX : delay;
+}
+
 #if defined _ripext_included_
 // renown_api_url, trimmed. False when empty.
 bool GetRenownApiBase(char[] base, int maxlen)
@@ -81,6 +171,41 @@ HTTPRequest NewRenownServerRequest(const char[] url, const char[] token, bool js
         request.SetHeader("Content-Type", "application/json");
     }
     return request;
+}
+
+// The failed answer looks like an API restart (see the grace above).
+bool IsRenownApiRestarting(HTTPResponse response)
+{
+    int status = view_as<int>(response.Status);
+    char contentType[96];
+    return IsRenownApiRestartStatus(status, status == 404 && IsRenownJsonContent(response, contentType, sizeof(contentType)));
+}
+
+// A failed call: true when it looks like an API restart, which the caller
+// tries again quietly; logged here once it outlasts the grace. False for any
+// other failure, which the caller logs itself.
+bool NoteRenownApiRestart(RenownApiOutage outage, HTTPResponse response, const char[] call)
+{
+    if (!IsRenownApiRestarting(response))
+    {
+        return false;
+    }
+    int down = NoteRenownApiFailure(outage, GetTime());
+    if (down > 0)
+    {
+        LogError("the Renown API was unreachable for %d s (%s, HTTP %d); trying again until it answers", down, call, response.Status);
+    }
+    return true;
+}
+
+// The call worked: says so when its outage was logged.
+void NoteRenownApiBack(RenownApiOutage outage, const char[] call)
+{
+    int down = NoteRenownApiAnswer(outage, GetTime());
+    if (down > 0)
+    {
+        LogMessage("the Renown API answers again after %d s (%s)", down, call);
+    }
 }
 
 // Any 2xx answer.

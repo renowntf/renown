@@ -366,6 +366,8 @@ void RunRenownTests()
     RunRenownTestSuite("raid real capture time", RenownTest_RaidRealCaptureTime);
     // Defined in seat_hold_tests.inc: reconnects, open seats, the ready-up hold.
     RunRenownSeatHoldTests();
+    // Defined in api_outage_tests.inc: an API restart is tried again quietly (#265).
+    RunRenownTestSuite("API restart grace", RenownTest_ApiOutage);
     // Defined in motd_hud.inc. Late: a kicked stand-in stays for the rest of
     // the run, which the suites that count mercs would see.
     RunRenownTestSuite("health after a web window", RenownTest_MotdHud);
@@ -479,6 +481,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/wave_pars_tests.inc"
 
 #include "renown/seat_hold_tests.inc"
+#include "renown/api_outage_tests.inc"
 
 
 #include "renown/queue_ready_tests.inc"

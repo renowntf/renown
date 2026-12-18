@@ -97,6 +97,40 @@ bool CanRenownPlaylistTakeOrders()
 #endif
 }
 
+#if defined _ripext_included_
+// API restarts the playlist requests met (http.inc).
+RenownApiOutage g_PlaylistOutage;
+
+// A failed answer that looks like an API restart, while the grace runs: the
+// same request goes again after a while, for the same map.
+bool RetryRenownPlaylistState(HTTPResponse response, int purpose)
+{
+    if (!IsRenownApiRestarting(response))
+    {
+        return false;
+    }
+    int now = GetTime();
+    NoteRenownApiFailure(g_PlaylistOutage, now);
+    if (!IsRenownApiInGrace(g_PlaylistOutage, now))
+    {
+        return false;
+    }
+    CreateTimer(GetRenownApiRetryDelay(g_PlaylistOutage), Timer_RenownPlaylistRetry, ((g_PlaylistSerial & 0xFFFFF) << 4) | purpose, TIMER_FLAG_NO_MAPCHANGE);
+    return true;
+}
+
+public Action Timer_RenownPlaylistRetry(Handle timer, any value)
+{
+    int purpose = value & 0xF;
+    // A rotation that went on without the answer needs none now.
+    if ((value >> 4) == (g_PlaylistSerial & 0xFFFFF) && (purpose != PlaylistFetch_Rotation || g_PlaylistRotationStage == Rotation_Fetching))
+    {
+        RequestRenownPlaylistState(purpose);
+    }
+    return Plugin_Stop;
+}
+#endif
+
 bool RequestRenownPlaylistState(int purpose)
 {
     int playlist = GetConfiguredRenownPlaylist();
