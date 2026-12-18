@@ -194,7 +194,8 @@ bool SetRenownVipLegRoute(const float from[3])
     return KeepRenownEscortRouteTo(from, g_VipLegEnds[g_VipLeg]) || KeepRenownEscortRouteTo(g_VipLegEnds[g_VipLeg - 1], g_VipLegEnds[g_VipLeg]);
 }
 
-// Every drop point reached: the run is won.
+// Every drop point reached: the escort is won, and a new one starts
+// (objective_endless.inc).
 void ClearRenownVip()
 {
     int xp = PayRenownRedTeamXp(GetConVarInt(g_CvarVipClearXp), RENOWN_ESCORT_SOUND_DELIVERED);
@@ -209,21 +210,27 @@ void ClearRenownVip()
     {
         RenownChatAll("{value}The Civilian is safe{reset}, %d:%02d left", left / 60, left % 60);
     }
-    ShowRenownAnnouncement("ESCORT CLEARED\nThe Civilian is safe\nThe robots lose this round");
+    ShowRenownObjectiveEnd("ESCORT CLEARED\nThe Civilian is safe", "escort", "The robots lose this round");
     StopRenownEscort(true);
-    EndRenownRunAsWin("the Civilian reached every drop point");
+    if (!RepeatRenownRunObjective("escort", "the Civilian reached every drop point"))
+    {
+        EndRenownRunAsWin("the Civilian reached every drop point");
+    }
 }
 
-// The clock ran out: the escort fails, with no clear reward. Only the wave
-// is lost: it starts again and the escort with it (mission_end.inc, #239).
+// The clock ran out: the escort fails, with no clear reward, and a new one
+// starts (objective_endless.inc).
 void LoseRenownVip()
 {
     RenownTrace("vip_clock_out", "leg=%d of=%d", g_VipLeg + 1, g_VipLegCount);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
     RenownChatAll("{error}Time is up{reset} at drop point %d of %d", g_VipLeg + 1, g_VipLegCount);
-    ShowRenownAnnouncement("ESCORT FAILED\nThe clock ran out\nThe wave starts again");
+    ShowRenownObjectiveEnd("ESCORT FAILED\nThe clock ran out", "escort", "The wave starts again");
     StopRenownEscort(true);
-    EndRenownRunAsLoss("the escort clock ran out");
+    if (!RepeatRenownRunObjective("escort", "the escort clock ran out"))
+    {
+        EndRenownRunAsLoss("the escort clock ran out");
+    }
 }
 
 // "Escort · Leg 2 of 3 · 63% · 820 HP · 7:42", or down / waiting for mercs.

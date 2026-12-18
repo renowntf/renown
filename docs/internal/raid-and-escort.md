@@ -11,12 +11,13 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 | The live point | Only the next point is live. It shows an orange `tf_glow` outline on its base and TF2's training annotation to everyone through walls: "Point B · capture" with the distance. Without TF2's points the plugin's base (`models/props_gameplay/cap_point_base.mdl`) stands there and an orange ring marks the capture radius every second |
 | Capturing | TF2 runs it (`mp_capstyle 1`): 40 seconds for one merc alone, about 27 with two, 22 with three, 19 with four (n mercs capture 1 + 1/2 + ... + 1/n times as fast; a Scout counts twice). A robot on the point blocks it; robots alone on it push the bar back. With nobody on it a full bar drains in 20 seconds (`mp_capdeteriorate_time` is set to `renown_raid_decay_seconds` while the points stand and put back after). The plugin's own capture uses the same times, holds while a robot stands on it and counts mercs up to 4 |
 | A captured point | TF2's capture sound and announcer line to everyone, chat "Point B captured. 3 to go.", 100 XP to every merc on RED (the playlist XP multiplier applies) and the team objective `raid-point`. The next point goes live at once |
-| Every point taken | 500 XP to every merc on RED, the team objective `raid-clear`, and the run is won: RED wins the round the MvM way and the run is reported as completed |
+| Every point taken | 500 XP to every merc on RED and the team objective `raid-clear`. The robots keep coming and a new raid starts 10 seconds later (#161) |
 
-The run is reported to the API like every other run: the sync's `playlistId`
-is `raid` and `run.completed` says whether it was won. A raid that runs out of
-time is not a lost run; the run goes on until every point is taken or the
-mercs leave. The raid needs the
+Raid and Escort play endless, like an Expedition (#161): no Tanks, the robots
+never stop, mercs respawn where they fell, and a raid or escort that is won or
+runs out of time starts a new one 10 seconds later (no reward for a timed-out
+one). The run goes on until the map changes or the mercs leave. The sync's
+`playlistId` is `raid` or `escort`. The raid needs the
 SourcePawn navmesh plugin and the map's nav mesh; the stock MvM maps of the
 pool ship one.
 
@@ -54,7 +55,7 @@ exactly as described above.
 | Size | 1.25 times a merc, collision hull included (60 wide, 102.5 high), so it still fits TF2's 64 unit gaps and 128 unit doors |
 | Fighting | The Engineer's stock shotgun at the nearest robot in sight within 900 units, while walking and while waiting. It reloads a whole clip when empty and never runs out of shells. It does not shoot cloaked, disguised or ubered robots, or while it is down |
 | A leg delivered | 250 XP to every merc on RED (the playlist XP multiplier applies), the team objective `escort-leg`, chat "Drop point reached. 2 to go.", and the next leg starts at once |
-| Every leg delivered | 500 XP more, the team objective `escort-clear`, and the run is won: RED wins the round the MvM way and the run is reported as completed |
+| Every leg delivered | 500 XP more and the team objective `escort-clear`. The robots keep coming and a new escort starts 10 seconds later (#161) |
 
 Server settings:
 

@@ -3,16 +3,16 @@
 #endif
 #define _RENOWN_EXP_TANKS_INCLUDED
 
-// Free-for-all Expeditions have no Tanks. The bomb is off there, but a Tank
-// still drives the map's track to the hatch, and a Tank that deploys ends the
-// wave for everyone. So in an Expedition (no objective) every Tank the
+// Expeditions, Raids and Escorts have no Tanks (#161). The bomb is off there,
+// but a Tank still drives the map's track to the hatch, and a Tank that
+// deploys ends the wave for everyone. So in those runs every Tank the
 // mission's waves send is removed the frame after it appears, before it
 // moves:
 //   - TF2 takes it off the wave bar as it goes (CTFTankBoss::UpdateOnRemove)
 //     and counts it gone, so the wave still ends when its robots are down
 //   - the Tank icon is cleared from the wave bar while the wave runs
 //   - the announcer's "Tank incoming" lines are not played
-// Raid, Escort, Gauntlet and Missions keep their Tanks.
+// The Gauntlet and Missions keep their Tanks.
 // renown_expedition_tanks 1 brings them back.
 
 // Wave bar icons that start with this are Tanks ("tank", and the custom
@@ -36,7 +36,7 @@ void InitRenownExpeditionTanks()
 // The pure rule: an Expedition with no objective, and the setting off.
 bool IsRenownTankFreeRun(bool expedition, RenownObjective objective, bool tanksKept)
 {
-    return expedition && objective == RenownObjective_None && !tanksKept;
+    return expedition && objective != RenownObjective_Gauntlet && !tanksKept;
 }
 
 bool IsRenownExpeditionTankFree()

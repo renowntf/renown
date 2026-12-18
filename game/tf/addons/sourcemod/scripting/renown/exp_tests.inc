@@ -142,7 +142,7 @@ public void RenownTest_ExpeditionSettings()
 
     AssertEq("two stand-in mercs on RED", mercs, 2);
     AssertEq("TF2's own robot limit is left alone", robots, tf2Robots);
-    AssertTrue("a Raid's robots buy no endless upgrades", RenownExpNear(raidCash, 0.0));
+    AssertTrue("a Raid's robots climb like endless survival", RenownExpNear(raidCash, RENOWN_ONE_WAVE_BOT_CASH));
     AssertTrue("a Raid's Tank gets no endless health", RenownExpNear(raidBoost, 0.0));
     AssertEq("a Raid rolls charged robots as wave 1", raidWave, 1);
     AssertTrue("endless survival: a slow climb", RenownExpNear(endlessCash, RENOWN_ONE_WAVE_BOT_CASH));

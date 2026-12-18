@@ -259,8 +259,8 @@ public Action Timer_RenownMissionOverFallback(Handle timer, any serial)
 public void RenownTest_MissionEnd()
 {
     AssertFalse("mission end: an Expedition is endless", RenownRunEndsMission(true, RenownObjective_None));
-    AssertTrue("mission end: a Raid ends", RenownRunEndsMission(true, RenownObjective_Raid));
-    AssertTrue("mission end: an Escort ends", RenownRunEndsMission(true, RenownObjective_Escort));
+    AssertFalse("mission end: a Raid is endless", RenownRunEndsMission(true, RenownObjective_Raid));
+    AssertFalse("mission end: an Escort is endless", RenownRunEndsMission(true, RenownObjective_Escort));
     AssertFalse("mission end: a Gauntlet keeps its Spare Parts", RenownRunEndsMission(true, RenownObjective_Gauntlet));
     AssertFalse("mission end: a Mission plays to its last wave", RenownRunEndsMission(false, RenownObjective_None));
     AssertTrue("mission end: a ready waits", RenownMissionOverHoldsReady(true, true, false));

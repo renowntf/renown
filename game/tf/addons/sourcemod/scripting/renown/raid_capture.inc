@@ -145,7 +145,8 @@ void CaptureRenownRaidPoint()
     ShowRenownRaidPoint();
 }
 
-// Every point captured before the clock: the run is won.
+// Every point captured before the clock: the raid is won, and a new one
+// starts (objective_endless.inc).
 void WinRenownRaid()
 {
     int xp = PayRenownRedTeamXp(GetConVarInt(g_CvarRaidClearXp), RENOWN_RAID_SOUND_CAPTURED);
@@ -160,13 +161,16 @@ void WinRenownRaid()
     {
         RenownChatAll("{value}Raid cleared{reset}, %d:%02d left", left / 60, left % 60);
     }
-    ShowRenownAnnouncement("RAID CLEARED\nEvery point is yours\nThe robots lose this round");
+    ShowRenownObjectiveEnd("RAID CLEARED\nEvery point is yours", "raid", "The robots lose this round");
     StopRenownRaid();
-    EndRenownRunAsWin("every raid point was captured");
+    if (!RepeatRenownRunObjective("raid", "every raid point was captured"))
+    {
+        EndRenownRunAsWin("every raid point was captured");
+    }
 }
 
-// The clock ran out: the raid fails, with no clear reward. Only the wave is
-// lost: it starts again and the raid with it (mission_end.inc, #239).
+// The clock ran out: the raid fails, with no clear reward, and a new one
+// starts (objective_endless.inc).
 void LoseRenownRaid()
 {
     char name[4];
@@ -174,9 +178,12 @@ void LoseRenownRaid()
     RenownTrace("raid_clock_out", "point=%s", name);
     EmitSoundToAll(RENOWN_SOUND_MISSION_FAIL);
     RenownChatAll("{error}Time is up{reset} at point %s of %d", name, g_RaidPointCount);
-    ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nThe wave starts again");
+    ShowRenownObjectiveEnd("RAID FAILED\nThe clock ran out", "raid", "The wave starts again");
     StopRenownRaid();
-    EndRenownRunAsLoss("the raid clock ran out");
+    if (!RepeatRenownRunObjective("raid", "the raid clock ran out"))
+    {
+        EndRenownRunAsLoss("the raid clock ran out");
+    }
 }
 
 // The robots' hold for the objective health bar: what is left of the points

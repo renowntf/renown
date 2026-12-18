@@ -96,11 +96,10 @@ void RestoreRenownEndlessCvar(const char[] name, float &before)
 
 // Right after a cleared wave, before TF2 rolls the next wave's endless
 // upgrades:
-//   endless survival   a slow climb, no Tank boost (an Expedition removes
-//                      Tanks), the next batch a second later
+//   endless survival   a slow climb, no Tank boost (an Expedition, a Raid
+//   (Raid, Escort too) and an Escort remove Tanks), the next batch a second
+//                      later
 //   Gauntlet           TF2's own endless values
-//   Raid, Escort       no robot upgrades: one mission, its waves stay as
-//                      the mission wrote them
 void OnRenownExpeditionWaveCleared()
 {
     if (!IsRenownExpeditionMode())

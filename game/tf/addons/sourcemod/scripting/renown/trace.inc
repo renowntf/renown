@@ -69,7 +69,7 @@ char g_RenownTraceKinds[][] = {
     "escort_start", "escort_done", "escort_fail", "escort_none", "escort_off", "vip_start",
     "vip_clear", "vip_fell", "vip_clock_out", "extraction_open", "extraction_none", "raid_start",
     "raid_clear", "raid_clock_out", "objective_off", "objective_wait", "objective_loss",
-    "objective_win",
+    "objective_win", "objective_again",
     "private_kick", "robot_stuck", "robot_unstuck", "modifiers",
     "wave_credit_clear", "revive", "no_respawn_wipe", "gauntlet_wave_start", "gauntlet_wave_clear",
     "gauntlet_wipe", "gauntlet_new_run", "gauntlet_paid", "gauntlet_pick",

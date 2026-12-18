@@ -8,12 +8,13 @@
 // cleared batch as a quiet checkpoint (saves, the Teleporter's rhythm).
 // Players never see one: TF2's HUD stays on wave 1, there is no wave start
 // or clear announcement, sound or music, and the words they read never
-// count waves. A Raid or an Escort is one mission that ends when its
-// objective is won or lost (mission_end.inc).
+// count waves.
 //
-// A plain Expedition is endless survival (#88) on top: its robot icons show
-// no count and its bar never empties, the next batch comes a second later,
-// and mercs respawn where they fell. A Gauntlet keeps
+// A plain Expedition, a Raid and an Escort are endless survival (#88, #161)
+// on top: the robot icons show no count and the bar never empties, the next
+// batch comes a second later, and mercs respawn where they fell. A Raid or
+// an Escort won or lost starts a new one a moment later
+// (objective_endless.inc). A Gauntlet keeps
 // its waves: its perks and Spare Parts run wave by wave.
 
 // The wave TF2 is on underneath while its HUD shows 1. 0 when nothing is
@@ -58,7 +59,7 @@ bool IsRenownOneWaveRun()
 // Escort or Gauntlet objective (#88).
 bool RenownIsEndlessRun(bool expedition, RenownObjective objective)
 {
-    return expedition && objective == RenownObjective_None;
+    return expedition && objective != RenownObjective_Gauntlet;
 }
 
 bool IsRenownEndlessRun()
@@ -305,7 +306,7 @@ bool AnnounceRenownOneWaveStart()
     {
         g_RenownOneWaveAnnounced = true;
         PlayRenownWaveStartSound();
-        if (IsRenownEndlessRun())
+        if (IsRenownEndlessRun() && GetRenownRunObjective() == RenownObjective_None)
         {
             ShowRenownAnnouncement("EXPEDITION\nEndless survival: the robots never stop\nYou respawn where you fell");
         }
@@ -345,8 +346,19 @@ public void RenownTest_OneWave()
     AssertFalse("one wave: a Gauntlet keeps its waves", RenownIsOneWaveRun(true, RenownObjective_Gauntlet));
     AssertFalse("one wave: Missions keep their waves", RenownIsOneWaveRun(false, RenownObjective_None));
     AssertTrue("endless: a plain Expedition", RenownIsEndlessRun(true, RenownObjective_None));
-    AssertFalse("endless: a Raid ends", RenownIsEndlessRun(true, RenownObjective_Raid));
-    AssertFalse("endless: an Escort ends", RenownIsEndlessRun(true, RenownObjective_Escort));
+    AssertTrue("endless: a Raid", RenownIsEndlessRun(true, RenownObjective_Raid));
+    AssertTrue("endless: an Escort", RenownIsEndlessRun(true, RenownObjective_Escort));
+    AssertTrue("no Tanks: a plain Expedition", IsRenownTankFreeRun(true, RenownObjective_None, false));
+    AssertTrue("no Tanks: a Raid", IsRenownTankFreeRun(true, RenownObjective_Raid, false));
+    AssertTrue("no Tanks: an Escort", IsRenownTankFreeRun(true, RenownObjective_Escort, false));
+    AssertFalse("no Tanks: a Gauntlet keeps them", IsRenownTankFreeRun(true, RenownObjective_Gauntlet, false));
+    AssertFalse("no Tanks: Missions keep them", IsRenownTankFreeRun(false, RenownObjective_None, false));
+    AssertFalse("no Tanks: renown_expedition_tanks 1 keeps them", IsRenownTankFreeRun(true, RenownObjective_Raid, true));
+    char headline[128];
+    FormatRenownObjectiveEnd(headline, sizeof(headline), true, "RAID CLEARED", "raid", "The robots lose this round");
+    AssertStrEq("endless: a cleared raid names the next one", headline, "RAID CLEARED\nA new raid starts in 10 s");
+    FormatRenownObjectiveEnd(headline, sizeof(headline), false, "RAID CLEARED", "raid", "The robots lose this round");
+    AssertStrEq("endless: a one-mission run keeps its last line", headline, "RAID CLEARED\nThe robots lose this round");
     AssertFalse("endless: a Gauntlet ends", RenownIsEndlessRun(true, RenownObjective_Gauntlet));
     AssertFalse("endless: Missions end", RenownIsEndlessRun(false, RenownObjective_None));
     AssertEq("one wave: the held HUD reads TF2's wave", RenownOneWaveRead(1, 7), 7);

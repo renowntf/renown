@@ -53,8 +53,8 @@ public Action Command_RenownTestTanks(int args)
     g_RenownTankLiveFailed = 0;
     NoteRenownTankLive("a plain Expedition has no Tanks", IsRenownTankFreeRun(true, RenownObjective_None, false));
     NoteRenownTankLive("a Gauntlet keeps its Tanks", !IsRenownTankFreeRun(true, RenownObjective_Gauntlet, false));
-    NoteRenownTankLive("a Raid keeps its Tanks", !IsRenownTankFreeRun(true, RenownObjective_Raid, false));
-    NoteRenownTankLive("an Escort keeps its Tanks", !IsRenownTankFreeRun(true, RenownObjective_Escort, false));
+    NoteRenownTankLive("a Raid has no Tanks", IsRenownTankFreeRun(true, RenownObjective_Raid, false));
+    NoteRenownTankLive("an Escort has no Tanks", IsRenownTankFreeRun(true, RenownObjective_Escort, false));
     NoteRenownTankLive("Missions keep their Tanks", !IsRenownTankFreeRun(false, RenownObjective_None, false));
     NoteRenownTankLive("renown_expedition_tanks 1 keeps them", !IsRenownTankFreeRun(true, RenownObjective_None, true));
     NoteRenownTankLive("the stock Tank icon is a Tank", IsRenownTankIcon("tank"));

@@ -87,6 +87,7 @@
 #include "renown/run_objective.inc"
 #include "renown/run_outcome.inc"
 #include "renown/raid.inc"
+#include "renown/objective_endless.inc"
 #include "renown/last_robots.inc"
 #include "renown/robots.inc"
 // Weapon mastery: the roster's item indexes (generated) and the counts.
