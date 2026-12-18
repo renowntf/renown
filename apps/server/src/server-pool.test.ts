@@ -81,7 +81,8 @@ describe("server types", () => {
 		// 32 mercs, 22 robots and 2 spare (#62).
 		expect(serverTypeById("expeditions").slots).toBe(56);
 		expect(serverTypeById("expeditions").seats).toBe(32);
-		expect(serverTypeById("invasion").slots).toBe(46);
+		// Invasion is an AOT mission: the stock team of 6 and its robots.
+		expect(serverTypeById("invasion").slots).toBe(30);
 		expect(serverTypeById("aot").label).toBe("Attack on Teufort");
 	});
 
@@ -140,14 +141,14 @@ describe("server types", () => {
 		expect(canHold(server("a", "missions", { slots: 32 }), "missions")).toBe(
 			false
 		);
-		expect(canHold(server("a", "missions", { slots: 64 }), "invasion")).toBe(
+		expect(canHold(server("a", "missions", { slots: 64 }), "expeditions")).toBe(
 			true
 		);
-		expect(canHold(server("a", "missions", { slots: 40 }), "invasion")).toBe(
+		expect(canHold(server("a", "missions", { slots: 40 }), "expeditions")).toBe(
 			false
 		);
 		// An older plugin does not say: as before, it may.
-		expect(canHold(server("a", "missions", { slots: null }), "invasion")).toBe(
+		expect(canHold(server("a", "missions", { slots: null }), "expeditions")).toBe(
 			true
 		);
 	});

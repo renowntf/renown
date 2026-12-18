@@ -52,12 +52,7 @@ describe("Raid and Escort playlists", () => {
 		for (const id of PLAYLIST_IDS) {
 			const playlist = playlistById(id);
 			const objective =
-				id === "raid" ||
-				id === "escort" ||
-				id === "invasion" ||
-				id === "gauntlet"
-					? id
-					: "none";
+				id === "raid" || id === "escort" || id === "gauntlet" ? id : "none";
 			expect(playlist.objective).toBe(objective);
 			for (const entry of getPlaylistState(id, DAYS[0] as Date).current
 				.entries) {

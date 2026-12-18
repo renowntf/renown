@@ -17,10 +17,10 @@
 // seat, so the queue sends a reinforcement before it opens new servers.
 //
 // Only squad runs: Missions, AOT and Gauntlet. A free-for-all Expedition is
-// drop in, drop out, and Invasion's players are robots.
+// drop in, drop out.
 //
 // A full server is different: a merc who drops out of a full team keeps their
-// slot for the same grace in any mode but Invasion, in a run or not (an
+// slot for the same grace in any MvM mode, in a run or not (an
 // Expedition, before the first wave, between runs). Strangers from the server
 // browser are turned away until the merc is back or the grace runs out. Then
 // the slot just opens: it is not a leave, and nobody is reported.
@@ -57,13 +57,9 @@ void InitRenownSeatHold()
 }
 
 // A mode where the team plays as one squad: a Mission, AOT or Gauntlet. Not a
-// free-for-all Expedition, not Invasion.
+// free-for-all Expedition.
 bool IsRenownSquadMode()
 {
-    if (g_RenownInvasion)
-    {
-        return false;
-    }
     return g_Mode != Mode_Expedition || IsRenownGauntletRun();
 }
 
@@ -128,11 +124,10 @@ int CountRenownSlotsTaken(int except)
     return taken + CountRenownCrewGone() + CountRenownSeatsGone();
 }
 
-// A mode where a full server keeps a dropped merc's slot: any MvM mode but
-// Invasion, where the players are the robots.
+// A mode where a full server keeps a dropped merc's slot: any MvM mode.
 bool IsRenownFullSlotMode()
 {
-    return IsRenownMvmRuntime() && !g_RenownInvasion;
+    return IsRenownMvmRuntime();
 }
 
 // Unix time the seat at index opens.
@@ -189,7 +184,7 @@ void HoldRenownSeat(int client, const char[] reason, bool afk)
 public Action Event_RenownSeatDisconnect(Event event, const char[] name, bool dontBroadcast)
 {
     int client = GetClientOfUserId(event.GetInt("userid"));
-    if (client < 1 || !IsClientInGame(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+    if (client < 1 || !IsClientInGame(client) || GetClientTeam(client) != RenownMercTeam())
     {
         return Plugin_Continue;
     }
@@ -213,13 +208,13 @@ public void Event_RenownSeatTeam(Event event, const char[] name, bool dontBroadc
     }
     int team = event.GetInt("team");
     int oldTeam = event.GetInt("oldteam");
-    if (oldTeam == view_as<int>(TFTeam_Red) && team == view_as<int>(TFTeam_Spectator))
+    if (oldTeam == RenownMercTeam() && team == view_as<int>(TFTeam_Spectator))
     {
         HoldRenownSeat(client, "went to spectator", true);
         return;
     }
     char steamId[32];
-    if (team == view_as<int>(TFTeam_Red) && IsRenownSquadRun() && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) && FindRenownSeatHold(steamId) == -1)
+    if (team == RenownMercTeam() && IsRenownSquadRun() && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) && FindRenownSeatHold(steamId) == -1)
     {
         OnRenownSeatFilled();
     }
@@ -234,7 +229,7 @@ int FindRenownSeatClient(const char[] steamId)
 bool IsRenownSeatTaken(const char[] steamId)
 {
     int client = FindRenownSeatClient(steamId);
-    return client != 0 && IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
+    return client != 0 && IsClientInGame(client) && GetClientTeam(client) == RenownMercTeam();
 }
 
 public Action Timer_RenownSeatTick(Handle timer)

@@ -65,8 +65,8 @@ void CountRenownRaidZone(int &mercs, int &robots)
         {
             continue;
         }
-        bool merc = IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
-        bool robot = GetClientTeam(client) == view_as<int>(TFTeam_Blue);
+        bool merc = IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam();
+        bool robot = GetClientTeam(client) == RenownRobotTeam();
         if ((!merc && !robot) || !IsRenownRaidInZone(client, point, radius))
         {
             continue;

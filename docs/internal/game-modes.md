@@ -11,9 +11,7 @@ Renown uses TF2 maps, classes, objectives, and MvM wave resources as the rules u
 On current TF2 community servers, the Expedition/Mission profile sets the stock
 MvM limits `tf_mvm_defenders_team_size 6` and
 `tf_mvm_max_connected_players 6` (a stock team, since 13 Dec 2026; a Big Squad
-playlist window raises both to 10). Invasion sets the defenders limit to its 5
-Defender Bots plus the connect limit, 11 for six players: Steam shows it as the
-server's maximum and counts the bots as players (#149). Renown reapplies both when configs execute,
+playlist window raises both to 10). Renown reapplies both when configs execute,
 along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
 needed. The process still needs a server launch capacity of at least 32 client
 slots for the MvM bots and ten real mercs.
@@ -108,7 +106,6 @@ There is no threat level, no robots at once that follow the mercs and no added g
 
 - Each defender over 6 adds 12% health and 5% damage; each one under 6 takes the same off, never below half (50%). Defenders are the humans on RED plus Defender Bots in merc seats.
 - Modifiers multiply on top: x10 gives 2.5x health and 1.25x damage, Wild Magic 1.2x health. Caps: 10x health, 2.5x damage.
-- Invasion leaves the cvars at 1 (the mercs are the robots) and scales RED's Defender Bots instead, on hits in `ApplyRenownInvasionScale`.
 - A chat line at wave start reads "Robots at N% health, N% damage for a squad of N" (or "with x10"); one-wave runs only show it when the numbers change. Each change writes `Renown: robots at N% health and N% damage for a squad of N` to the server log.
 - Plugin unload, `renown_robot_scale 0` and a map that does not scale (not MvM, not AOT) put both cvars back to 1 on the next rules tick.
 
@@ -237,37 +234,32 @@ Admins can bring one at once with `sm_renown_boss` (random) or
 
 ## Invasion
 
-The playlist is weekly like Missions
-(three Intermediate or Advanced stock missions, new every Tuesday), a stock
-team of 1 to 6, 1.25x XP, mode `rift` (the popfile's own waves) and
-`objective` `invasion`.
-
-Two upstream plugins do the heavy lifting, unmodified, configured by Renown
-(`renown/invasion_config.inc`): [Be With Robots: Expanded &
-Enhanced](https://github.com/Awesomes-Awesome-Servers/TF2-Be_With_Robots_Expanded_Enhanced)
-makes the players robots (model, footsteps, voice, giants, the bomb with its
-upgrade stages and the deploy), and [Defender
-Bots](https://github.com/Awesomes-Awesome-Servers/TF2-Defender_Bots) plays
-RED. Both are GPL-3.0 and ship with their licence files under
-`scripting/third_party`. Renown's own glue is `renown/invasion*.inc`.
+Invasion is Attack on Teufort's Attack side (#268): the mercs play BLU on a
+normal TF2 map and attack its own objective (control points, a payload cart,
+the hill or the intelligence) while the mission's robots defend RED. The
+playlist is daily like Expeditions: three Attack routes on three maps, new
+every day at 09:00 UTC, a stock team of 1 to 6, 1.25x XP, mode `rift` and
+`objective` `none` (`invasion-playlist.ts`). Each entry is an AOT entry with
+`aotSide` `attack`, so the server loads it like any AOT mission and sets
+AOT's side settings while the map loads (`renown/aot_side.inc`).
 
 | Rule | How it plays |
 | --- | --- |
-| Teams | Every player is sent to BLU as a robot of the class they picked (a giant of that class when Be With Robots rolls one). RED is Defender Bots only: 5 of the 6 seats, filled between waves. One seat stays open so players can join, and an empty server has no bots. The popfile's own robots still spawn on BLU beside the players |
-| Starting a wave | MvM only reads RED's ready state, so RED's bots stay unready until every robot is ready. In a mission the queue started the server sets every robot's ready flag once every merc the queue sent is in on BLU (`renown/auto_ready.inc`, see lobby-and-queue.md); on a server the queue did not fill, robots ready with F4 or `!ready` |
-| The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy plays for everyone else while the carrier stays in first person: a stand-in of the robot plays `primary_deploybomb` while the player is hidden, and the stand-in is not sent to the carrier (nor to a spectator watching through their eyes), with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
-| A deployed bomb | Wins the wave. TF2's own BLU round win is dropped, the wave is cleared the way a Mission clears one (XP, stars, wave credit), the robots are paid and the next wave is set up. The last wave's bomb wins the mission |
-| Credits | MvM's own currency, kept in a Renown ledger: 400 to start, 25 per RED bot destroyed (50 for a giant), 25 per sentry, 15 per other building, 100 per won wave plus 25 per wave after the first. Shared by the whole robot team like MvM credits; the one who earned them gets the XP of a picked-up credit. BLU has no MvM money panel, so the amount shows on the HUD next to health |
-| Holograms | The robot hologram signs (`props_mvm/robot_hologram.mdl`) are turned round, yaw + 180 about their own centre, so they point the other way. Other playlists never see this |
-| Map messages | A map message meant for RED (a `game_text_tf` with `display_to_team` 2, such as "the upper gate has been enabled") is shown to BLU too |
+| Teams | Every merc plays BLU from BLU's base; the side is fixed for the whole mission and AOT's side commands are off. The wave's robots spawn on RED. No Defender Bots fill seats on an Attack mission (`squad_fill.inc`) |
+| A wave | Won when the objective is complete or every robot of it is destroyed (AOT's own rules); lost when the map's clock runs out, and then it starts again, however many are lost in a row (#239) |
+| Pay | Renown's mercs are whoever AOT's humans are: `RenownMercTeam()` is BLU and `RenownRobotTeam()` RED on an Attack mission (`IsRenownAotAttack`), RED and BLU everywhere else. Robots destroyed, credits, XP, wave credit, stars, contracts and stats pay a BLU merc as they pay a RED one (#132) |
 
-Progression works as in every other playlist: XP, contracts, stats. Two
-stats are Invasion's own, `bombsDeployed` and `defendersDestroyed`, with the
-contract events `renown_bomb_deployed` and `renown_defender_destroyed`
-(filter `giant` 1 or 0). The seed contracts `invasion-special-delivery`
-("Special delivery", deploy 10 bombs) and `invasion-hostile-takeover`
-("Hostile takeover", destroy 200 defenders) count them. A won wave also
-counts for contracts on `mvm_wave_complete`.
+Contracts: `invasion-special-delivery` ("Special delivery") counts 10
+control points captured by BLU (`teamplay_point_captured`, actor `cappers`,
+filter `team` 3), and `invasion-hostile-takeover` ("Hostile takeover") 200
+robots destroyed on an Attack mission (`renown_robot_destroyed`, filter
+`side` `attack`). The old Invasion stats `bombsDeployed` and
+`defendersDestroyed` stay in the stat list so their ids never move; nothing
+adds to them any more.
+
+Before #268 Invasion was reverse MvM on stock missions with the Be With
+Robots plugin and Defender Bots on RED. That plugin, its gamedata, phrases
+and configs and Renown's `invasion*.inc` glue are gone.
 
 ## Gauntlet
 
@@ -280,16 +272,12 @@ the squad. Its stats are `gauntletRuns`, `gauntletBestDepth` and
 clear 15 waves in one run). The rules, the perks and the offer roll are on
 [Gauntlet](/docs/gauntlet).
 
-`renown_objective invasion` forces Invasion on a Mission for an operator or a
-test. It needs both upstream plugins; without them the map plays as a plain
-Mission and the error log says so. The server setup is in
-the private deployment runbook in renown-ops.
-
 ## AOT routes inside the pool
 
 Attack on Teufort (AOT) is a route family, not a third public mode. AOT brings
 the invasion to normal TF2 maps such as Badlands, Viaduct, Upward, and 2Fort;
-players enter them through the Missions or Expedition queue. The native route
+players enter them through the Missions or Expedition queue, and Invasion
+plays their Attack side. The native route
 stays recognizable while Renown loads an AOT population file and applies the
 map-specific contracts.
 

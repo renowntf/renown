@@ -85,7 +85,7 @@ void ApplyMvMPlayerLimits()
     }
     if (g_CvarMvmDefenders != null)
     {
-        SetConVarInt(g_CvarMvmDefenders, GetRenownDefendersTeamSize(players, maxConnected));
+        SetConVarInt(g_CvarMvmDefenders, players);
     }
     if (g_CvarMvmMaxConnectedPlayers != null)
     {
@@ -112,7 +112,7 @@ void TickRenownDefenderBotsReady()
     int ready;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             mercs++;
             if (GameRules_GetProp("m_bPlayerReady", 1, client))
@@ -152,7 +152,7 @@ void TickRenownStuckRobots()
     bool watch = g_RunActive && IsRenownMvmRuntime() && g_Mode == Mode_Expedition && !g_RenownAotRuntime && GameRules_GetRoundState() == RoundState_RoundRunning;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!watch || !IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != view_as<int>(TFTeam_Blue) || !IsPlayerAlive(client)
+        if (!watch || !IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != RenownRobotTeam() || !IsPlayerAlive(client)
             || !TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden))
         {
             g_RobotInSpawnSince[client] = 0.0;

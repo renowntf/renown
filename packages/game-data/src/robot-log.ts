@@ -165,6 +165,7 @@ export const ROBOT_CONTRACT_FILTER_FIELDS = [
 	"giant",
 	"boss",
 	"attacker_class",
+	"side",
 ] as const;
 
 export interface RobotContractTarget {

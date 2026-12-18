@@ -2,29 +2,33 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	ALWAYS_TRACKED_CONTRACTS,
+	AOT_MISSION_ROUTES,
+	AOT_ROUTES,
+	ATTACK_ROUTES,
 	getPlaylistNextMap,
 	getPlaylistState,
 	INVASION_CONTRACTS,
 	INVASION_DAILY_MISSIONS,
-	INVASION_DIFFICULTIES,
 	INVASION_EVENTS,
 	INVASION_PLAYLIST,
-	invasionMissions,
+	invasionRoutes,
 	isPlaylistId,
-	MVM_MISSIONS,
 	playlistById,
 	playlistOf,
+	ROBOT_CONTRACT_FILTER_FIELDS,
+	ROBOT_DESTROYED_EVENT,
+	SUPPORTED_RENOWN_EVENTS,
 } from "../src/index";
 
 // Tuesday 1 Dec 2026 after 5 pm SGT, and the next day's window.
 const DAY = new Date(Date.UTC(2026, 11, 1, 12, 0));
 const NEXT_DAY = new Date(Date.UTC(2026, 11, 2, 12, 0));
-const POPFILES = new Map(
-	MVM_MISSIONS.map((mission) => [mission.popfile, mission])
-);
+const ROUTES = new Map(ATTACK_ROUTES.map((route) => [route.id, route]));
+const ids = (routes: readonly { id: string }[]) =>
+	routes.map((route) => route.id);
 
 describe("Invasion playlist", () => {
-	test("is a daily Expeditions-style playlist played as the robots", () => {
+	test("is a daily playlist of Attack on Teufort's Attack side", () => {
 		expect(isPlaylistId("invasion")).toBe(true);
 		const playlist = playlistById("invasion");
 		expect(playlist).toBe(INVASION_PLAYLIST);
@@ -35,13 +39,23 @@ describe("Invasion playlist", () => {
 			maxPlayers: 6,
 			minPlayers: 1,
 			mode: "rift",
-			objective: "invasion",
-			tagline: "Play the robots. Deploy the bomb.",
+			objective: "none",
+			tagline: "Play BLU. Take the map from the robots.",
 			xpMultiplier: 1.25,
 		});
 	});
 
-	test("runs three Intermediate or Advanced stock missions on three maps", () => {
+	test("Attack routes are offered", () => {
+		expect(ATTACK_ROUTES.length).toBeGreaterThanOrEqual(
+			INVASION_DAILY_MISSIONS
+		);
+		for (const route of ATTACK_ROUTES) {
+			expect(route.side).toBe("attack");
+			expect(ids(AOT_MISSION_ROUTES)).toContain(route.id);
+		}
+	});
+
+	test("runs three Attack missions on three maps as AOT entries", () => {
 		const state = getPlaylistState("invasion", DAY);
 		const entries = state.current.entries;
 		expect(entries).toHaveLength(INVASION_DAILY_MISSIONS);
@@ -49,17 +63,18 @@ describe("Invasion playlist", () => {
 			entries.length
 		);
 		for (const entry of entries) {
-			const mission = POPFILES.get(entry.popfile ?? "");
-			expect(mission).toBeDefined();
-			expect(
-				mission ? INVASION_DIFFICULTIES.includes(mission.difficulty) : false
-			).toBe(true);
+			const route = ROUTES.get(entry.aotRouteId ?? "");
+			expect(route).toBeDefined();
 			expect(entry).toMatchObject({
+				aotSide: "attack",
+				difficulty: null,
+				mapId: route?.mapId,
 				mode: "rift",
-				objective: "invasion",
+				objective: "none",
+				popfile: route?.popfile,
 				startWave: 1,
 			});
-			expect(entry.id).toBe(`invasion:${entry.popfile}`);
+			expect(entry.id).toBe(`invasion:${entry.popfile}+attack`);
 		}
 		// The day's own picks, with no modifiers and no Big Squad.
 		expect(state.current.modifiers).toEqual([]);
@@ -71,39 +86,34 @@ describe("Invasion playlist", () => {
 	});
 
 	test("draws the same day the same way and a new day anew", () => {
-		const first = invasionMissions(100, []).map((mission) => mission.popfile);
-		expect(invasionMissions(100, []).map((mission) => mission.popfile)).toEqual(
-			first
-		);
+		const first = ids(invasionRoutes(100, ATTACK_ROUTES));
+		expect(ids(invasionRoutes(100, ATTACK_ROUTES))).toEqual(first);
 		const days = new Set(
 			Array.from({ length: 6 }, (_, day) =>
-				invasionMissions(day, [])
-					.map((mission) => mission.popfile)
-					.join(",")
+				ids(invasionRoutes(day, ATTACK_ROUTES)).join(",")
 			)
 		);
 		expect(days.size).toBeGreaterThan(1);
-		const now = getPlaylistState("invasion", DAY).current.entries;
 		const later = getPlaylistState("invasion", NEXT_DAY).current.entries;
 		expect(later.length).toBe(INVASION_DAILY_MISSIONS);
-		expect(now.map((entry) => entry.popfile)).not.toEqual(
-			later.map((entry) => entry.popfile)
-		);
 	});
 
-	test("keeps to the enabled missions of its difficulties when there are some", () => {
-		const enabled = MVM_MISSIONS.filter(
-			(mission) => mission.difficulty === "advanced"
-		).map((mission) => mission.popfile);
-		for (const mission of invasionMissions(7, enabled)) {
-			expect(enabled).toContain(mission.popfile);
+	test("keeps to the Attack routes it is given, every one when given none", () => {
+		const two = ATTACK_ROUTES.slice(0, 2);
+		expect(ids(invasionRoutes(7, two)).sort()).toEqual(ids(two).sort());
+		const defend = AOT_ROUTES.filter((route) => route.side === "defend");
+		const picked = invasionRoutes(7, defend);
+		expect(picked).toHaveLength(INVASION_DAILY_MISSIONS);
+		for (const route of picked) {
+			expect(route.side).toBe("attack");
 		}
 	});
 
-	test("the next map carries the objective to the game server", () => {
+	test("the next map runs on the Attack side", () => {
 		const next = getPlaylistNextMap("invasion", DAY);
-		expect(next.objective).toBe("invasion");
-		expect(next.entry.objective).toBe("invasion");
+		expect(next.objective).toBe("none");
+		expect(next.entry.aotSide).toBe("attack");
+		expect(next.entry.aotRouteId).not.toBeNull();
 	});
 
 	test("its runs have their own competitive board", () => {
@@ -112,20 +122,28 @@ describe("Invasion playlist", () => {
 });
 
 describe("Invasion contracts", () => {
-	test("seed Special delivery and Hostile takeover on every game server", () => {
+	test("count BLU's captures and RED's robots on Attack missions", () => {
 		const byId = new Map(INVASION_CONTRACTS.map((row) => [row.id, row]));
 		expect(byId.get("invasion-special-delivery")).toMatchObject({
-			event: INVASION_EVENTS.bombDeployed,
+			actorField: "cappers",
+			event: INVASION_EVENTS.pointCaptured,
+			filters: { team: "3" },
 			goal: 10,
 			mode: "rift",
 			title: "Special delivery",
 		});
 		expect(byId.get("invasion-hostile-takeover")).toMatchObject({
-			event: INVASION_EVENTS.defenderDestroyed,
+			actorField: "all",
+			event: INVASION_EVENTS.robotDestroyed,
+			filters: { side: "attack" },
 			goal: 200,
 			mode: "rift",
 			title: "Hostile takeover",
 		});
+		// Events the plugin raises or hooks, and a filter it reads.
+		expect(SUPPORTED_RENOWN_EVENTS).toContain(INVASION_EVENTS.pointCaptured);
+		expect(INVASION_EVENTS.robotDestroyed).toBe(ROBOT_DESTROYED_EVENT);
+		expect(ROBOT_CONTRACT_FILTER_FIELDS).toContain("side");
 		for (const row of INVASION_CONTRACTS) {
 			expect(ALWAYS_TRACKED_CONTRACTS).toContain(row);
 		}

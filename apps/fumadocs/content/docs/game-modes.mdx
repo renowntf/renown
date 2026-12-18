@@ -72,7 +72,7 @@ the game servers always agree on what is live.
 | Elite Ops | Advanced, Expert and Nightmare (Ghost Town) missions with two modifiers; Big Squad every other week | Three missions and two modifiers, new every Tuesday 09:00 UTC (5 pm SGT) | 3-10 | 1.5x |
 | Raid | Expedition rules plus 5 control points to capture in order in 10 minutes; No Respawns every other day | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Escort maps of the day | 1-10 | 1.25x |
 | Escort | Expedition rules plus the Civilian to walk through 3 drop points in 10 minutes; No Respawns on the other days | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Raid maps of the day | 1-10 | 1.25x |
-| Invasion | A full mission played as the robots on BLU: deploy the bomb to win a wave, RED is Defender Bots | Three Intermediate or Advanced stock missions, new every day 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
+| Invasion | Attack on Teufort from BLU's side: take a normal TF2 map's own objective while the robots defend RED | Three Attack missions on three maps, new every day 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
 | Gauntlet | A roguelike squad run on Expedition rules: a perk to pick after every wave, 3 Spare Parts for the squad, a boss every 5th wave | Three maps from the Expedition pool, new every Tuesday 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
 
 ### Modifiers
@@ -98,7 +98,7 @@ Every mission is balanced for 6 mercs. Each merc over 6 gives robots and Tanks
 down to half. Defender Bots that fill a merc's seat count as mercs. x10 and
 Wild Magic stack on top, as listed above. A chat line at the start of a wave
 says what the robots are at. This holds in every mode and on Attack on Teufort
-maps; in Invasion it is RED's Defender Bots that scale with your squad.
+maps.
 
 </Accordion>
 <Accordion title="Rotation details">
@@ -146,10 +146,8 @@ kept for a merc on the way (from the queue, or back after a drop) stays free
 for them. The bots never ready up before every merc on the team has, and leave
 when the last merc does.
 
-Bots fill whichever side the mercs are on. In Invasion the mercs are the
-robots on BLU, alongside the mission's own robots, and RED is all bots.
-Expeditions, Raid, Escort and Gauntlet get no bots: their robots already
-scale to the number of mercs.
+Expeditions, Raid, Escort, Gauntlet and Invasion get no bots: their robots
+already scale to the number of mercs.
 
 </Accordion>
 </Accordions>
@@ -376,39 +374,30 @@ points. They are never lost either. Their rules are on
 <Infobox
   name="Invasion"
   art="/assets/renown/robots/renders/heavy_giant.webp"
-  facts={[["You play", "The robots, on BLU"], ["Against", "Defender Bots"], ["Win a wave", "Deploy the bomb"], ["Party", "1 to 6"], ["XP", "1.25x"]]}
+  facts={[["You play", "BLU, attacking"], ["Against", "The mission's robots, on RED"], ["Win a wave", "Take the objective or destroy every robot"], ["Party", "1 to 6"], ["XP", "1.25x"]]}
 />
 
-Invasion is Mann vs. Machine the other way round, in the spirit of Potato's
-Operation Rewired Rampage and Creators.TF's Digital Directive: every player
-joins the robot horde on BLU, carries the bomb to the hatch and deploys it,
-while RED is held by AI defenders. The playlist is daily like Expeditions
-(three Intermediate or Advanced stock missions, new every day at 5 pm SGT), and the
-waves are the mission's own.
+Invasion is Attack on Teufort from BLU's side. Your squad plays BLU on a
+normal TF2 map and attacks its own objective, the control points, the payload
+cart, the hill or the intelligence, while the mission's robots defend RED. The
+playlist is daily like Expeditions (three Attack missions on three maps, new
+every day at 5 pm SGT).
 
-A deployed bomb wins the wave. If RED clears it, the wave is lost and starts
-again, as often as it takes. Two stats are Invasion's own, bombs deployed and defenders destroyed,
-and the contracts "Special delivery" (deploy 10 bombs) and "Hostile takeover"
-(destroy 200 defenders) count them.
+A wave is won by completing the objective or destroying every robot of it.
+When the map's clock runs out the wave is lost and starts again, as often as
+it takes. The contracts "Special delivery" (capture 10 control points on BLU)
+and "Hostile takeover" (destroy 200 robots on an Attack mission) count
+Invasion's play.
 
 <Accordions type="multiple">
 <Accordion title="All the Invasion rules">
 
 | Rule | How it plays |
 | --- | --- |
-| Teams | Every player is sent to BLU as a robot of the class they picked (sometimes a giant of that class). RED is Defender Bots only: 5 of the 6 seats, filled between waves. One seat stays open so players can join, and an empty server has no bots. The mission's own robots still spawn on BLU beside the players |
-| Starting a wave | Once every robot the queue sent is in, the server readies them all and the wave starts by itself. RED's bots stay unready until every robot is ready. On a server the queue did not fill, robots ready with F4 or `!ready` |
-| The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy animation plays for everyone else while the carrier stays in first person, with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
-| A deployed bomb | Wins the wave. The wave is cleared the way a Mission clears one (XP, stars, wave credit), the robots are paid and the next wave is set up. The last wave's bomb wins the mission |
-| RED clears a wave | The wave is lost and starts again, as MvM retries a failed defence, however many are lost in a row |
-| Wave times | Every wave end shows its time to everyone: "Wave 3 cleared in 3:12" or "Wave 3 lost after 3:12" |
-| Credits | MvM's own currency: 400 to start, 25 per RED bot destroyed (50 for a giant), 25 per sentry, 15 per other building, 100 per won wave plus 25 per wave after the first. Shared by the whole robot team like MvM credits; the one who earned them gets the XP of a picked-up credit. BLU has no MvM money panel, so the amount shows on the HUD next to health |
-| Upgrade station | A copy of the map's own station (the brush, the machine and its hologram) stands in the BLU spawn room. Robots buy stock MvM upgrades there. RED's station hologram is hidden, since RED is bots |
-| Augmentations | Sold at the BLU station as a Renown menu (it opens when a robot walks in; `!augments` too), for credits, for the run: Homing Rockets (Soldier, 500), Air Tanks (Pyro, every flamethrower's flames reflect, 400), Silent Scope (Sniper, no laser, 300), Bomb Armor (25% less damage while carrying the bomb, 350), Rapid Deploy (half the deploy time, 600) |
-| AI allies | A giant or boss ally gets a cyan outline only BLU sees, and the strongest one alive gets MvM's boss health bar (a Tank or Halloween boss keeps the bar while it lives). Medic heals and ubers and dispensers work on allies as on any teammate; thrown lunchbox food heals any robot who touches it |
-| Robot food | Robot models have no eat or drink animation, so while a robot eats a stand-in plays the robot's own taunt |
-| Holograms | The robot hologram signs are turned round so they point the other way. Other playlists never see this |
-| Map messages | A map message meant for RED (such as "the upper gate has been enabled") is shown to BLU too |
+| Teams | Every merc plays BLU from BLU's base, and the side stays for the whole mission. The wave's robots defend RED. No bots fill empty seats |
+| The objective | The map's own: control points, a payload cart, the hill or the intelligence. On payload maps the wave's Tank drives the cart for you |
+| A wave | Won when the objective is complete or every robot of it is destroyed. Lost when the map's clock runs out, and then it starts again, however many are lost in a row |
+| Pay | Robots destroyed, credits, XP, stars, contracts and stats pay you on BLU as they pay a merc on RED in any other mode |
 
 Progression works as in every other playlist: XP, contracts, stats. A won
 wave also counts for contracts on completed waves.
@@ -426,7 +415,7 @@ run" (clear 15 waves in one run). The rules and the perks are on
 
 ## AOT routes inside the pool
 
-Attack on Teufort (AOT) routes are normal TF2 maps, such as Badlands, Foundry, Viaduct, Upward and 2Fort, played as Mann vs. Machine. AOT is a route family, not a separate mode: players enter these maps through the Missions or Expeditions playlist on Play. The map stays recognizable while the robots come in waves, and each route has its own map contracts.
+Attack on Teufort (AOT) routes are normal TF2 maps, such as Badlands, Foundry, Viaduct, Upward and 2Fort, played as Mann vs. Machine. AOT is a route family, not a separate mode: players enter these maps through the Missions or Expeditions playlist on Play, and Invasion plays their Attack side. The map stays recognizable while the robots come in waves, and each route has its own map contracts.
 
 AOT is its own SourceMod plugin, [AttackOnTeufort/AOT](https://github.com/AttackOnTeufort/AOT), that any TF2 server can run without Renown. Renown runs a released version of it unchanged and adds its own rules on top: Mission and Expedition rules, XP for credits, and contracts. The maps, the missions and how a normal map turns into Mann vs. Machine are on the Attack on Teufort site, [aot.titan.tf](https://aot.titan.tf).
 

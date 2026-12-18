@@ -14,7 +14,7 @@ void EventPlayerSpawn(Event event)
         return;
     }
     g_LastDamageTime[client] = GetGameTime();
-    if (IsFakeClient(client) && !IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue))
+    if (IsFakeClient(client) && !IsRenownPlayer(client) && GetClientTeam(client) == RenownRobotTeam())
     {
         HandleExistingBotSpawn(client);
     }
@@ -217,8 +217,7 @@ void EventMvmPickupCurrency(Event event)
     AwardRenownCredits(picker, currency);
 }
 
-// Credits a player picked up, or earned another way (Invasion pays the
-// robots for defenders and won waves), become XP the same way.
+// Credits a player picked up, or earned another way, become XP the same way.
 void AwardRenownCredits(int picker, int currency)
 {
     if (!IsRenownPlayer(picker) || currency <= 0)

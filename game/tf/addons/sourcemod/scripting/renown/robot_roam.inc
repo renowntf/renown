@@ -121,7 +121,7 @@ float GetRenownNearestRobotGap(const float point[3])
     float nearest = -1.0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
+        if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != RenownRobotTeam())
         {
             continue;
         }
@@ -183,7 +183,7 @@ bool PickRenownRoamSpot(float spot[3])
             return true;
         }
     }
-    return bestGap >= 0.0 || FindRenownPlayerSpot(spot, TFTeam_Red);
+    return bestGap >= 0.0 || FindRenownPlayerSpot(spot, view_as<TFTeam>(RenownMercTeam()));
 }
 
 // How far the nearest placed marker is; -1 with none.

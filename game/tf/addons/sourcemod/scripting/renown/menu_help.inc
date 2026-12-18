@@ -124,7 +124,7 @@ void DrawRenownHelpModes(Panel panel)
     panel.DrawText("Extraction Teleporter.");
     panel.DrawText("Gauntlet: a perk after each wave (!perk)");
     panel.DrawText("until the squad's Spare Parts run out.");
-    panel.DrawText("Invasion: you play the robots on BLU.");
+    panel.DrawText("Invasion: attack on BLU, robots hold RED.");
     panel.DrawText("AOT: robot waves on normal TF2 maps.");
     panel.DrawText("Every credit you pick up is XP. F4: ready.");
 }
@@ -157,8 +157,7 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("!callouts  mark the last robots   !spot  once");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");
-    panel.DrawText("!perk  Gauntlet perks   !ready  Invasion");
-    panel.DrawText("!aug  robot upgrades    !version  server build");
+    panel.DrawText("!perk  Gauntlet perks   !version  server build");
 }
 
 // Also !bars. The amounts are what the API pays (game-data BAR_EARNINGS).
