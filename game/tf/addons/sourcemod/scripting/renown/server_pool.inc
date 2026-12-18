@@ -182,7 +182,13 @@ bool SwitchRenownServerType(const char[] id)
 {
     if (StrEqual(id, RENOWN_AOT_TYPE, false))
     {
-        return SwitchRenownServerToAot("the queue");
+        if (!SwitchRenownServerToAot("the queue"))
+        {
+            return false;
+        }
+        // The queue took over: an admin's hold is gone (#151).
+        SetRenownModeAdminHeld(false);
+        return true;
     }
     return SwitchRenownPlaylistForQueue(id);
 }
@@ -204,6 +210,8 @@ void CommandRenownPlaylistAot(int client)
         RenownReply(client, "{error}No Attack on Teufort map is installed{reset} (renown_aot_maps)");
         return;
     }
+    // Held for the admin: the pool no longer moves it back (#151).
+    SetRenownModeAdminHeld(true);
     LogAction(client, -1, "\"%L\" set the Renown playlist to aot", client);
     RenownReply(client, "Mode set to {value}Attack on Teufort{reset}, changing map");
 }
@@ -284,6 +292,11 @@ void RequestRenownAotPoolState()
     HTTPRequest request = NewRenownJsonRequest(url, token);
     request.AppendQueryParam("map", "%s", map);
     request.AppendQueryParam("serverId", "%s", serverId);
+    if (IsRenownModeAdminHeld())
+    {
+        // An admin put it on AOT: the walk-in rule leaves it there (#151).
+        request.AppendQueryParam("held", "admin");
+    }
     request.Get(OnRenownAotPoolResponse, g_PlaylistSerial);
 #endif
 }
@@ -418,10 +431,19 @@ public void RenownTest_ServerPool()
     g_PlaylistAdminOverride[0] = '\0';
     RestoreRenownHeldPlaylist();
     AssertTrue("after a reload the switch is back", g_PlaylistAdminOverrideSet && StrEqual(g_PlaylistAdminOverride, "invasion"));
+    // An admin's hold (#151) is told apart from the queue's, and goes with it.
+    bool adminBefore = g_CvarPlaylistAdminHeld.BoolValue;
+    SetRenownModeAdminHeld(true);
+    AssertTrue("an admin's switch is held for the admin", IsRenownModeAdminHeld());
     DropRenownPlaylistOverride();
     g_CvarPlaylistHeld.GetString(held, sizeof(held));
     AssertTrue("sm_renown_mode default lets go of it", !g_PlaylistAdminOverrideSet && held[0] == '\0');
+    AssertFalse("sm_renown_mode default ends the admin's hold", g_CvarPlaylistAdminHeld.BoolValue || IsRenownModeAdminHeld());
+    HoldRenownPlaylistOverride("invasion");
+    AssertFalse("the queue's switch is not an admin's hold", IsRenownModeAdminHeld());
+    DropRenownPlaylistOverride();
     g_CvarPlaylistHeld.SetString(heldBefore);
+    g_CvarPlaylistAdminHeld.SetBool(adminBefore);
 
     g_PlaylistAdminOverrideSet = overrideSet;
     strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), overrideId);

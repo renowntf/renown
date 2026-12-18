@@ -177,6 +177,11 @@ void SyncRenownServerHeartbeat()
         // The player slots it launched with: the API never moves a server to a
         // type that needs more. Only a server that sends them is moved unasked.
         payload.SetInt("slots", MaxClients);
+        if (IsRenownModeAdminHeld())
+        {
+            // An admin's sm_renown_mode holds the mode: never moved unasked (#151).
+            payload.SetBool("adminHeld", true);
+        }
         // Whether it can run Attack on Teufort: the AOT build and an AOT map.
         payload.SetBool("aotReady", IsRenownAotReady());
     }

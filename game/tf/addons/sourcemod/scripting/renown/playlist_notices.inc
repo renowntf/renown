@@ -184,6 +184,8 @@ bool SwitchRenownPlaylistForQueue(const char[] id)
         return false;
     }
     SetRenownPlaylistOverride(g_RenownPlaylistIds[playlist]);
+    // The queue took over: an admin's hold is gone (#151).
+    SetRenownModeAdminHeld(false);
     LogMessage("Renown queue moved this empty server to playlist %s", g_RenownPlaylistIds[playlist]);
     BeginRenownPlaylistRotation(Rotation_Admin, true);
     return true;
@@ -245,6 +247,8 @@ public Action CommandRenownPlaylistSwitch(int client, int args)
         return Plugin_Handled;
     }
     SetRenownPlaylistOverride(off ? "" : g_RenownPlaylistIds[playlist]);
+    // Held for the admin: the pool no longer moves it back (#151).
+    SetRenownModeAdminHeld(true);
     LogAction(client, -1, "\"%L\" set the Renown mode to %s", client, off ? "off" : g_RenownPlaylistIds[playlist]);
     if (off)
     {

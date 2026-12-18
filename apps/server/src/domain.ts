@@ -157,6 +157,11 @@ export type StoredServerHeartbeat = {
 	 * to AOT (server-pool.ts). Missing from an older plugin: it may not.
 	 */
 	aotReady?: boolean | null;
+	/**
+	 * An admin's sm_renown_mode holds its mode (#151), so the walk-in rule
+	 * never moves it; a queue order still does. Missing: not held.
+	 */
+	adminHeld?: boolean | null;
 	status: "live" | "starting" | "quiet";
 	syncedAt: Date;
 	/** The wave in play or next, and the run's waves (0 when endless). */

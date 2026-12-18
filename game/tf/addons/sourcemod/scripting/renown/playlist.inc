@@ -170,6 +170,8 @@ char g_PlaylistMissingMapLogged[PLATFORM_MAX_PATH];
 bool g_PlaylistAdminOverrideSet;
 char g_PlaylistAdminOverride[32];
 ConVar g_CvarPlaylistHeld;
+// 1 while the held switch is an admin's, not the queue's (#151).
+ConVar g_CvarPlaylistAdminHeld;
 
 bool g_LowGravityApplied;
 float g_LowGravityOriginal;
@@ -194,7 +196,23 @@ void CreateRenownPlaylistConVars()
     // Without it the queue's switch to Invasion was lost when a new build
     // loaded during the map change, and the config's Gauntlet came back (#146).
     g_CvarPlaylistHeld = CreateConVar("renown_playlist_held", "", "Set by Renown: the mode an admin or the queue switched this server to, kept until the server restarts. Do not set it in a config.", FCVAR_DONTRECORD);
+    g_CvarPlaylistAdminHeld = CreateConVar("renown_playlist_admin_held", "0", "Set by Renown: 1 while the held mode is an admin's sm_renown_mode, so the pool leaves this server alone until a queue order or sm_renown_mode default. Do not set it in a config.", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
     RestoreRenownHeldPlaylist();
+}
+
+// Whether an admin's sm_renown_mode holds the mode (#151): the API's walk-in
+// rule then never moves this empty server. A queue order still does.
+bool IsRenownModeAdminHeld()
+{
+    return g_PlaylistAdminOverrideSet && g_CvarPlaylistAdminHeld != null && g_CvarPlaylistAdminHeld.BoolValue;
+}
+
+void SetRenownModeAdminHeld(bool held)
+{
+    if (g_CvarPlaylistAdminHeld != null)
+    {
+        g_CvarPlaylistAdminHeld.SetBool(held);
+    }
 }
 
 // After a reload: the switch the last build held, if any.
@@ -231,6 +249,7 @@ void DropRenownPlaylistOverride()
     {
         g_CvarPlaylistHeld.SetString("");
     }
+    SetRenownModeAdminHeld(false);
 }
 
 void InitRenownPlaylist()

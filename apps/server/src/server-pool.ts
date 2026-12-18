@@ -155,7 +155,7 @@ function isFree(
 function poolServers(
 	state: PoolState,
 	now: number,
-	asking: { serverId: string; type: ServerTypeId } | undefined
+	asking: WalkInAsker | undefined
 ): PoolServer[] {
 	const liveOrders = new Map(
 		state.orders
@@ -180,16 +180,30 @@ function poolServers(
 				? [{ free: false, heartbeat, type: covers }]
 				: [];
 		}
+		// An admin's sm_renown_mode holds it (#151): its ask says so before
+		// its next heartbeat does.
+		const adminHeld =
+			heartbeat.adminHeld === true ||
+			(asking?.serverId === heartbeat.serverId && asking.held === true);
 		const promised =
-			Boolean(order) || state.heldServers.has(heartbeat.serverId);
+			Boolean(order) ||
+			adminHeld ||
+			state.heldServers.has(heartbeat.serverId);
 		return [{ free: isFree(heartbeat, promised, now), heartbeat, type }];
 	});
 }
 
+/** The server that asks, what it runs now, and whether an admin holds it. */
+export interface WalkInAsker {
+	held?: boolean;
+	serverId: string;
+	type: ServerTypeId;
+}
+
 /**
  * Empty servers to move so every walk-in type has one, as a map of server
- * id to type. Only an empty server with no order, no held slot and no crew
- * moves, never the last server of another walk-in type, and never into a
+ * id to type. Only an empty server with no order, no held slot, no crew and
+ * no admin's hold (#151) moves, never the last server of another walk-in type, and never into a
  * type it lacks the slots for. Of the candidates, one of the type with the
  * most servers goes first, then the lowest id, so every server that asks
  * works out the same moves. `asking` is the server that asks and what it
@@ -198,7 +212,7 @@ function poolServers(
 export function walkInMoves(
 	state: PoolState,
 	now: number,
-	asking?: { serverId: string; type: ServerTypeId }
+	asking?: WalkInAsker
 ): Map<string, ServerTypeId> {
 	const servers = poolServers(state, now, asking);
 	const count = new Map<ServerTypeId, number>();

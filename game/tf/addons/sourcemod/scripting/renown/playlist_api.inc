@@ -170,6 +170,11 @@ bool RequestRenownPlaylistState(int purpose)
     {
         request.AppendQueryParam("serverId", "%s", serverId);
         request.SetHeader("Authorization", "Bearer %s", token);
+        if (IsRenownModeAdminHeld())
+        {
+            // An admin's sm_renown_mode: the walk-in rule leaves it alone (#151).
+            request.AppendQueryParam("held", "admin");
+        }
     }
     int value = ((g_PlaylistSerial & 0xFFFFF) << 8) | (playlist << 4) | purpose;
     request.Get(OnRenownPlaylistResponse, value);

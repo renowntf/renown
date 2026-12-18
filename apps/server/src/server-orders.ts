@@ -103,7 +103,8 @@ export const applyServerOrder = Effect.fn("applyServerOrder")(function* (
  */
 export const walkInSwitch = Effect.fn("walkInSwitch")(function* (
 	serverId: string,
-	current: ServerTypeId
+	current: ServerTypeId,
+	adminHeld = false
 ) {
 	const database = yield* Database;
 	const now = yield* Clock.currentTimeMillis;
@@ -144,6 +145,7 @@ export const walkInSwitch = Effect.fn("walkInSwitch")(function* (
 		held.flatMap((ticket) => (ticket.match ? [ticket.match.serverId] : []))
 	);
 	return walkInMoves({ heartbeats, heldServers, orders }, now, {
+		held: adminHeld,
 		serverId,
 		type: current,
 	}).get(serverId);

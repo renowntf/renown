@@ -58,6 +58,9 @@ export const motdTicketRequestSchema = z
 	});
 export const playlistServerQuerySchema = z
 	.object({
+		// "admin" while an admin's sm_renown_mode holds the mode (#151), so
+		// the walk-in rule leaves the server alone. A queue order still wins.
+		held: z.literal("admin").optional(),
 		map: z
 			.string()
 			.regex(/^[a-z0-9_]{0,64}$/)
@@ -84,6 +87,9 @@ const retiredNumber = z.number().optional();
 
 export const serverHeartbeatSchema = z
 	.object({
+		// True while an admin's sm_renown_mode holds its mode (#151): the
+		// walk-in rule never moves it. Optional: not held, or an older plugin.
+		adminHeld: z.boolean().optional(),
 		// The builds it runs (renown/version.inc), for the staff list of
 		// server builds. Optional: an older or a local plugin sends none.
 		aotCommit: commitSchema.optional(),

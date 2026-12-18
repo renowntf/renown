@@ -50,7 +50,8 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 	// runs that mission, its map counts as out of the window and the ordered
 	// mission is what comes next, so an empty server loads it at once. An
 	// order for another playlist sends `switchPlaylist` instead, and so does
-	// the walk-in rule for an empty server with no order (server-pool.ts).
+	// the walk-in rule for an empty server with no order (server-pool.ts),
+	// unless an admin's sm_renown_mode holds it (`held=admin`, #151).
 	// A server on Attack on Teufort, off every playlist, asks as "aot" and
 	// hears only `switchPlaylist`.
 	app.get(
@@ -61,6 +62,7 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 				const query = yield* decode(
 					playlistServerQuerySchema,
 					{
+						held: c.req.query("held"),
 						map: c.req.query("map"),
 						popfile: c.req.query("popfile"),
 						side: c.req.query("side"),
@@ -86,7 +88,11 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 					const switchTo =
 						ordered?.switchTo ??
 						(trusted && !ordered
-							? yield* walkInSwitch(serverId, AOT_SERVER_TYPE).pipe(
+							? yield* walkInSwitch(
+									serverId,
+									AOT_SERVER_TYPE,
+									query.held === "admin"
+								).pipe(
 									Effect.orElseSucceed(() => undefined)
 								)
 							: undefined);
@@ -141,7 +147,11 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 				// that has no server.
 				const walkIn =
 					trusted && !ordered
-						? yield* walkInSwitch(serverId, playlistId).pipe(
+						? yield* walkInSwitch(
+								serverId,
+								playlistId,
+								query.held === "admin"
+							).pipe(
 								Effect.orElseSucceed(() => undefined)
 							)
 						: undefined;

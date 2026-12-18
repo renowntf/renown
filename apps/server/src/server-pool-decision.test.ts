@@ -220,6 +220,42 @@ describe("the pool's decision", () => {
 		]).toEqual([["missions-01", "expeditions"]]);
 	});
 
+	test("an admin's sm_renown_mode keeps an empty server where it is (#151)", () => {
+		const raid = server("raid-01", {
+			map: "mvm_bigrock",
+			mode: "expedition",
+			playlistId: "raid",
+			serverType: null,
+		});
+		const state = { heldServers: new Set<string>(), orders: [] };
+		// Not held: the empty Raid server is moved to a walk-in type.
+		expect(walkInMoves({ ...state, heartbeats: [raid] }, NOW).has("raid-01")).toBe(
+			true
+		);
+		// Held, by its heartbeat or by its own ask before the next heartbeat.
+		expect(
+			walkInMoves({ ...state, heartbeats: [{ ...raid, adminHeld: true }] }, NOW)
+				.size
+		).toBe(0);
+		expect(
+			walkInMoves({ ...state, heartbeats: [raid] }, NOW, {
+				held: true,
+				serverId: "raid-01",
+				type: "raid",
+			}).size
+		).toBe(0);
+		// A queued party still gets a held server.
+		const held = server("missions-01", {
+			adminHeld: true,
+			map: "mvm_decoy",
+			mode: "rift",
+			playlistId: "missions",
+			serverType: null,
+		});
+		const plans = pass([held], [ticket(1, "missions")], ["missions"]);
+		expect(plans.get("missions")?.seats.size).toBe(1);
+	});
+
 	test("servers as they run today (older plugin) are never moved unasked", () => {
 		// No slots and no AOT word: Missions and Expeditions on playlists,
 		// AOT off the pool. Nothing moves; the AOT server keeps AOT covered.
