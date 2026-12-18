@@ -11,10 +11,13 @@
 //     the game gave the bot no menu. The second wave's pick is left to time
 //     out, so the first offer is taken;
 //   - after "#waves" clears the merc goes down a few seconds into every wave
-//     (a wipe, the squad is just the merc) until the Spare Parts are gone and
-//     Renown ends the run as lost.
+//     (a wipe, the squad is just the merc) until a wipe with no Spare Parts
+//     left. That wipe must restart the wave too: a lost wave never ends the
+//     run (renowntf/renown#239). The map waits for the wave to start again
+//     and lets it play out.
 // Then the map checks the squad, offers, picks, the held wave, the
-// boss wave's Unusual, every wipe and the lost run with its pay.
+// boss wave's Unusual, every wipe, and that the run went on after the wipe
+// with no Spare Parts left.
 
 #define GAUNTLET_PICK_SECONDS "12"
 #define GAUNTLET_TIMEOUT_WAVE 2
@@ -26,7 +29,10 @@
 char g_EntryObjective[16];
 int g_GauntletClears;
 int g_GauntletWipes;
-bool g_GauntletOver;
+// A wipe with no Spare Parts left came (spent=0), and the wave started again
+// after it.
+bool g_GauntletBareWipe;
+bool g_GauntletRestarted;
 float g_GauntletWaveAt;
 // The pick the merc owes: its wave, its slot to take, and when.
 int g_GauntletPickWave;
@@ -109,7 +115,8 @@ void OnGauntletMapStart()
 {
     g_GauntletClears = 0;
     g_GauntletWipes = 0;
-    g_GauntletOver = false;
+    g_GauntletBareWipe = false;
+    g_GauntletRestarted = false;
     g_GauntletWaveAt = 0.0;
     g_GauntletPickWave = 0;
     g_GauntletPickAt = 0.0;
@@ -139,7 +146,7 @@ void TickGauntlet(int merc)
     {
         TakeGauntletPick(merc);
     }
-    if (IsGauntletWipePhase() && !g_GauntletOver && g_State == State_Wave && IsPlayerAlive(merc)
+    if (IsGauntletWipePhase() && !g_GauntletBareWipe && g_State == State_Wave && IsPlayerAlive(merc)
         && g_GauntletWaveAt > 0.0 && GetEngineTime() - g_GauntletWaveAt >= GAUNTLET_WIPE_AFTER)
     {
         Info("gauntlet: the merc goes down to wipe the squad (wipe %d)", g_GauntletWipes + 1);
@@ -209,16 +216,19 @@ void OnGauntletTrace(const char[] kind, const char[] detail, int merc)
             g_GauntletPartsSeen[g_GauntletWipes] = ReadTraceInt(detail, "parts_left");
         }
         g_GauntletWipes++;
+        if (ReadTraceInt(detail, "spent") == 0)
+        {
+            g_GauntletBareWipe = true;
+        }
         Info("gauntlet wipe: %s", detail);
-    }
-    else if (StrEqual(kind, "gauntlet_run_over"))
-    {
-        g_GauntletWipes++;
-        g_GauntletOver = true;
-        Info("gauntlet run over: %s", detail);
     }
     else if (StrEqual(kind, "gauntlet_wave_start"))
     {
+        if (g_GauntletBareWipe && !g_GauntletRestarted)
+        {
+            g_GauntletRestarted = true;
+            Info("gauntlet: the wave started again after the wipe with no Spare Parts left");
+        }
         Info("gauntlet_wave_start: %s", detail);
     }
     else if (StrEqual(kind, "gauntlet_pick") && StrContains(detail, "via=timeout") != -1)
@@ -260,12 +270,13 @@ bool IsGauntletWipeExpected()
     return IsGauntletWipePhase();
 }
 
-// The run is over: the map is done once Renown has closed it.
+// The map is done once the wave started again after the wipe with no Spare
+// Parts left, and that wave has ended.
 bool IsGauntletDone()
 {
     // Also once more waves ran than the clears and wipes can take: a run
     // that never became a Gauntlet does not go on until the time limit.
-    return IsGauntletEntry() && (g_GauntletOver || g_GauntletWipes > GAUNTLET_MAX_WIPES || g_WaveIndex >= (g_EntryWaves > 0 ? g_EntryWaves : 6) + GAUNTLET_MAX_WIPES + 1);
+    return IsGauntletEntry() && (g_GauntletRestarted || g_GauntletWipes > GAUNTLET_MAX_WIPES || g_WaveIndex >= (g_EntryWaves > 0 ? g_EntryWaves : 6) + GAUNTLET_MAX_WIPES + 1);
 }
 
 #include "renown_selftest_gauntlet_checks.inc"

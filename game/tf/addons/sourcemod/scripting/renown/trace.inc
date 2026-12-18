@@ -61,6 +61,7 @@ bool GetRenownTraceMap(char[] map, int size)
 char g_RenownTraceKinds[][] = {
     "run_start", "run_end", "wave_start", "wave_clear", "wave_fail", "wave_lost", "wave_par",
     "mission_reset", "mission_reset_fail_event", "mission_wave_retry", "expedition_wave_retry",
+    "objective_wave_retry",
     "expedition_new_run", "expedition_merc_left", "queue_run", "queue_ready", "queue_join",
     "session_start", "session_save", "session_end", "levels", "haul_bank", "head_sack_dropped",
     "reward", "mastery", "contract_progress", "contract_done", "motd_signin", "motd_signin_failed",
@@ -71,7 +72,7 @@ char g_RenownTraceKinds[][] = {
     "objective_win", "invasion_state", "invasion_victory", "invasion_reset", "invasion_wave_won",
     "invasion_wave_lost", "invasion_augment", "private_kick", "robot_stuck", "robot_unstuck", "modifiers",
     "wave_credit_clear", "revive", "no_respawn_wipe", "gauntlet_wave_start", "gauntlet_wave_clear",
-    "gauntlet_wipe", "gauntlet_run_over", "gauntlet_new_run", "gauntlet_paid", "gauntlet_pick",
+    "gauntlet_wipe", "gauntlet_new_run", "gauntlet_paid", "gauntlet_pick",
     "gauntlet_api_failed", "gauntlet_api_choice_failed", "gauntlet_fallback", "gauntlet_squad",
     "gauntlet_left", "gauntlet_squad_gone", "gauntlet_spare_part", "player_join", "player_leave",
     "map_start", "map_end", "plugin_start"

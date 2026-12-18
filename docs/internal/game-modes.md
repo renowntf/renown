@@ -44,8 +44,8 @@ times the cash from every credit and ten times the clip and reserve ammo; Renown
 XP stays the same; Blitz only, it needs tf2attributes for the clip and ammo),
 and No Respawns (id `no_respawn`, "Revives only": downed mercs never respawn,
 not even at the end of a wave; only a grave revive brings them back. When
-every merc is down a Mission's run is lost, and an Expedition's wave starts
-again with everyone back; Raid on odd days, Escort on even days).
+every merc is down the wave starts again with everyone back, in every mode
+(a lost wave never ends the run, #239); Raid on odd days, Escort on even days).
 
 Daily playlists (Expeditions, Raid, Escort, Invasion) turn over at 09:00 UTC
 (5 pm SGT) and pick with the UTC day the window ends on; weekly ones (Missions,
@@ -272,7 +272,7 @@ counts for contracts on `mvm_wave_complete`.
 ## Gauntlet
 
 Gauntlet is the roguelike playlist: a squad's run on the Expedition engine
-that can be lost, with a perk to pick after every wave and 3 Spare Parts for
+(a lost wave starts again, as in every mode), with a perk to pick after every wave and 3 Spare Parts for
 the squad. Its stats are `gauntletRuns`, `gauntletBestDepth` and
 `perksPicked`, its contract events `renown_gauntlet_wave` and
 `renown_perk_picked`, and its seed contracts `gauntlet-into-the-gauntlet`

@@ -15,8 +15,8 @@ icon: Swords
 
 <InShort>
 - **Pick on Play.** Every playlist that is on shows its missions on one board on renown.tf. Picking a mission picks its playlist with it.
-- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. A Raid and an Escort are one wave that ends when it is won or lost, then the next mission loads. An Expedition is one endless wave. Gauntlet goes on until the squad runs out of Spare Parts.
-- **A lost wave starts again.** As in TF2's own MvM, everyone comes back and the wave is played again.
+- **Some end, some never do.** Missions, Blitz, Elite Ops and Invasion play to a last wave. A Raid and an Escort are one wave that ends when it is won, then the next mission loads. An Expedition is one endless wave. Gauntlet goes on as deep as the squad can go.
+- **A lost wave starts again.** In every mode, as in TF2's own MvM, everyone comes back and the wave is played again. A lost wave never ends the run or changes the map.
 - **Down? Wait at your grave.** Any merc can stand on it to revive you, and more helpers are faster.
 </InShort>
 
@@ -45,7 +45,7 @@ icon: Swords
     MvM the other way round: you are the robots and you carry the bomb.
   </PicCard>
   <PicCard art="/assets/maps/backgrounds/underworld-1.webp" title="Gauntlet" href="/docs/gauntlet" tags={["1-6 mercs", "1.25x XP", "Weekly"]}>
-    A roguelike run: a perk after every wave, 3 Spare Parts, and it can be lost.
+    A roguelike run: a perk after every wave, 3 Spare Parts, and as deep as you can go.
   </PicCard>
 </PicCards>
 
@@ -73,7 +73,7 @@ the game servers always agree on what is live.
 | Raid | Expedition rules plus 5 control points to capture in order in 10 minutes; No Respawns every other day | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Escort maps of the day | 1-10 | 1.25x |
 | Escort | Expedition rules plus the Civilian to walk through 3 drop points in 10 minutes; No Respawns on the other days | Two stock maps, new every day 09:00 UTC (5 pm SGT), never the Raid maps of the day | 1-10 | 1.25x |
 | Invasion | A full mission played as the robots on BLU: deploy the bomb to win a wave, RED is Defender Bots | Three Intermediate or Advanced stock missions, new every day 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
-| Gauntlet | A roguelike squad run on Expedition rules: a perk to pick after every wave, 3 Spare Parts for the squad, a boss every 5th wave; it can be lost | Three maps from the Expedition pool, new every Tuesday 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
+| Gauntlet | A roguelike squad run on Expedition rules: a perk to pick after every wave, 3 Spare Parts for the squad, a boss every 5th wave | Three maps from the Expedition pool, new every Tuesday 09:00 UTC (5 pm SGT) | 1-6 | 1.25x |
 
 ### Modifiers
 
@@ -127,12 +127,13 @@ back, and the run goes on. It works in any playlist that rolls it.
 </Accordion>
 <Accordion title="A lost wave">
 
-A lost wave (a deployed bomb, a captured flag in Attack on Teufort, or a wipe
-under No Respawns) starts again with everyone back, as in TF2's own MvM, and
-the run, its clock and everyone's sack go on. There is no end screen and
-nobody is queued away. A timed attempt still stops at a lost wave. Gauntlet
-and Invasion have their own limits: see [Gauntlet](/docs/gauntlet) and
-[Invasion](#invasion) below.
+A lost wave (a deployed bomb, a captured flag in Attack on Teufort, a Raid or
+Escort clock that runs out, or a wipe under No Respawns) starts again with
+everyone back, as in TF2's own MvM, and the run, its clock and everyone's
+sack go on. This holds in every mode: Missions, Attack on Teufort,
+Expeditions, Raid, Escort, Gauntlet and Invasion. There is no end screen, no
+map change and nobody is queued away. A timed attempt still stops at a lost
+wave.
 
 </Accordion>
 <Accordion title="Bots fill empty seats">
@@ -386,8 +387,7 @@ while RED is held by AI defenders. The playlist is daily like Expeditions
 waves are the mission's own.
 
 A deployed bomb wins the wave. If RED clears it, the wave is lost and starts
-again; 3 lost in a row end the run as lost and the mission starts again from
-wave 1. Two stats are Invasion's own, bombs deployed and defenders destroyed,
+again, as often as it takes. Two stats are Invasion's own, bombs deployed and defenders destroyed,
 and the contracts "Special delivery" (deploy 10 bombs) and "Hostile takeover"
 (destroy 200 defenders) count them.
 
@@ -400,7 +400,7 @@ and the contracts "Special delivery" (deploy 10 bombs) and "Hostile takeover"
 | Starting a wave | Once every robot the queue sent is in, the server readies them all and the wave starts by itself. RED's bots stay unready until every robot is ready. On a server the queue did not fill, robots ready with F4 or `!ready` |
 | The bomb | Robots pick it up and carry it, with MvM's upgrade stages over time and the carrier slow-down. At the hatch the carrier is frozen and the deploy animation plays for everyone else while the carrier stays in first person, with the deploy sound and "BOMB DEPLOYED" on screen for everyone |
 | A deployed bomb | Wins the wave. The wave is cleared the way a Mission clears one (XP, stars, wave credit), the robots are paid and the next wave is set up. The last wave's bomb wins the mission |
-| RED clears a wave | The wave is lost and starts again, as MvM retries a failed defence. 3 lost in a row end the run as lost and the mission starts again from wave 1 |
+| RED clears a wave | The wave is lost and starts again, as MvM retries a failed defence, however many are lost in a row |
 | Wave times | Every wave end shows its time to everyone: "Wave 3 cleared in 3:12" or "Wave 3 lost after 3:12" |
 | Credits | MvM's own currency: 400 to start, 25 per RED bot destroyed (50 for a giant), 25 per sentry, 15 per other building, 100 per won wave plus 25 per wave after the first. Shared by the whole robot team like MvM credits; the one who earned them gets the XP of a picked-up credit. BLU has no MvM money panel, so the amount shows on the HUD next to health |
 | Upgrade station | A copy of the map's own station (the brush, the machine and its hologram) stands in the BLU spawn room. Robots buy stock MvM upgrades there. RED's station hologram is hidden, since RED is bots |

@@ -7,7 +7,8 @@
 // Expedition rules (endless waves, the pressure marker, unlimited ammo,
 // regen, charged robots) and add one objective that wins the run. Each is
 // one wave and one mission (mission_end.inc): when the clock runs out, or
-// the robots take the wave, the run is lost and the playlist moves on.
+// the robots take the wave, the wave starts again with the objective, and
+// the run goes on (#239). A won mission moves the playlist on.
 //
 //   raid    control points to capture in order (raid.inc)
 //   escort  the Civilian to walk through its drop points (escort_vip.inc)

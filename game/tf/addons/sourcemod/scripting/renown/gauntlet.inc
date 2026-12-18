@@ -20,9 +20,9 @@
 //     hold is released when the wave is cleared, so everyone starts the next
 //     one (the No Respawns hold, playlist_no_respawn.inc).
 //   - Spare Parts: when every merc of the run is down the squad loses one and
-//     the wave starts again with everyone back. A wipe with none left ends
-//     the run as lost: the one Expedition run that can be lost
-//     (run_outcome.inc, events.inc), and the playlist moves on.
+//     the wave starts again with everyone back. A wipe with none left starts
+//     the wave again too: a lost wave never ends the run (#239,
+//     run_outcome.inc, events.inc). Only the whole squad leaving ends it.
 //   - Every renown_gauntlet_boss_every-th wave a Halloween boss joins
 //     (bosses*.inc); clearing that wave puts an Unusual in the next offer.
 //   - After every cleared wave each merc of the run picks one of three
@@ -206,33 +206,33 @@ void OnRenownGauntletWaveCleared()
     }
 }
 
-// Every merc of the run is down (playlist_no_respawn.inc): a Spare Part buys
-// the wave again, or the run is over.
+// Every merc of the run is down (playlist_no_respawn.inc): the wave starts
+// again with everyone back, and a Spare Part is spent while there is one. A
+// wipe never ends the run (#239).
 void OnRenownGauntletWipe()
 {
     g_GauntletWaveLive = false;
+    int wave = GetRenownGauntletWave();
     int left = RenownGauntletPartsAfterWipe(g_GauntletSpareParts);
-    if (left >= 0)
+    bool spent = left < g_GauntletSpareParts;
+    g_GauntletSpareParts = left;
+    RenownTrace("gauntlet_wipe", "wave=%d parts_left=%d spent=%d", wave, left, spent);
+    char announcement[128];
+    if (spent)
     {
-        g_GauntletSpareParts = left;
-        RenownTrace("gauntlet_wipe", "wave=%d parts_left=%d", GetRenownGauntletWave(), left);
-        RenownChatAll("{error}Squad down{reset}, wave %d restarts, Spare Parts left: {value}%d{reset}", GetRenownGauntletWave(), left);
-        char announcement[128];
-        FormatEx(announcement, sizeof(announcement), "SQUAD DOWN\nOne Spare Part spent\n%d left · Wave %d again", left, GetRenownGauntletWave());
-        ShowRenownAnnouncement(announcement);
-        EndRenownRunAsLoss("the Gauntlet squad wiped and spent a Spare Part");
-        return;
+        RenownChatAll("{error}Squad down{reset}, wave %d restarts, Spare Parts left: {value}%d{reset}", wave, left);
+        FormatEx(announcement, sizeof(announcement), "SQUAD DOWN\nOne Spare Part spent\n%d left · Wave %d again", left, wave);
     }
-    g_GauntletLost = true;
-    RenownTrace("gauntlet_run_over", "depth=%d wave=%d", g_GauntletDepth, GetRenownGauntletWave());
-    RenownChatAll("{error}No Spare Parts left{reset}, Gauntlet over at depth {value}%d{reset}", g_GauntletDepth);
-    char over[128];
-    FormatEx(over, sizeof(over), "GAUNTLET OVER\nNo Spare Parts left\nDepth %d · %d star%s", g_GauntletDepth, RenownGauntletStars(g_GauntletDepth), RenownGauntletStars(g_GauntletDepth) == 1 ? "" : "s");
-    ShowRenownAnnouncement(over);
-    EndRenownRunAsLoss("the Gauntlet squad wiped with no Spare Part left");
+    else
+    {
+        RenownChatAll("{error}Squad down{reset}, wave %d restarts, no Spare Parts left", wave);
+        FormatEx(announcement, sizeof(announcement), "SQUAD DOWN\nNo Spare Parts left\nWave %d again", wave);
+    }
+    ShowRenownAnnouncement(announcement);
+    EndRenownRunAsLoss(spent ? "the Gauntlet squad wiped and spent a Spare Part" : "the Gauntlet squad wiped with no Spare Part left");
 }
 
-// The run was closed as lost (a final wipe, or the squad left). The
+// The run was closed as lost (the whole squad left). The
 // playlist moves on; without one, or with no next map, a new run starts here.
 void OnRenownGauntletRunLost()
 {

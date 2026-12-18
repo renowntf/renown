@@ -10,13 +10,13 @@
 //                         jumps to the next wave (stock MvM would fail and
 //                         reset it). The last wave's bomb wins the mission.
 //   RED clears the wave   the wave is LOST: it starts again, as MvM retries
-//                         a failed defence. 3 lost in a row end the run.
+//                         a failed defence. A lost wave never ends the run
+//                         (#239), however many are lost in a row.
 //
 // The bomb going off is the map's BLU game_round_win, dropped by
 // invasion_inputs.inc. TF2's mvm_wave_complete and mvm_mission_complete are
 // RED's clears here; its mvm_wave_failed only follows Renown's own jumps.
 
-#define RENOWN_INVASION_LOSS_LIMIT 3
 // Seconds the hatch explosion plays before the next wave is set up.
 #define RENOWN_INVASION_WIN_DELAY 5.0
 #define RENOWN_INVASION_LOSS_DELAY 4.0
@@ -137,7 +137,7 @@ public Action Timer_RenownInvasionAfterWin(Handle timer, any nextWave)
     return Plugin_Stop;
 }
 
-// RED held: the wave is lost and starts again, or the run ends.
+// RED held: the wave is lost and starts again. The run goes on (#239).
 void LoseRenownInvasionWave()
 {
     int wave = g_Wave;
@@ -154,23 +154,9 @@ void LoseRenownInvasionWave()
     CloseRenownWaveCredit();
     EndRenownRunPlayWave();
     OnRenownBossesWaveFailed();
-    if (g_RenownInvasionLossStreak < RENOWN_INVASION_LOSS_LIMIT)
-    {
-        OnRenownLiveWaveRestarted();
-        RenownChatAll("RED held wave {value}%d{reset}, it restarts ({value}%d{reset}/%d)", wave, g_RenownInvasionLossStreak, RENOWN_INVASION_LOSS_LIMIT);
-        CreateTimer(RENOWN_INVASION_LOSS_DELAY, Timer_RenownInvasionRetry, wave, TIMER_FLAG_NO_MAPCHANGE);
-        return;
-    }
-    g_RenownInvasionLossStreak = 0;
-    RenownChatAll("{error}RED held %d waves in a row{reset}, invasion failed", RENOWN_INVASION_LOSS_LIMIT);
-    ShowRenownSharedMessage("INVASION FAILED\nRED held 3 waves in a row");
-    OnRenownLiveWaveFailed();
-    OnRenownTimerWaveFailed();
-    FinishRenownRun(false);
-    OnRenownPlaylistRunEnded();
-    // A new run starts from wave 1 if the map stays.
-    ResetRenownInvasionCreditsAll();
-    CreateTimer(RENOWN_INVASION_LOSS_DELAY, Timer_RenownInvasionRetry, 1, TIMER_FLAG_NO_MAPCHANGE);
+    OnRenownLiveWaveRestarted();
+    RenownChatAll("RED held wave {value}%d{reset}, it restarts. The run goes on", wave);
+    CreateTimer(RENOWN_INVASION_LOSS_DELAY, Timer_RenownInvasionRetry, wave, TIMER_FLAG_NO_MAPCHANGE);
 }
 
 public Action Timer_RenownInvasionRetry(Handle timer, any wave)

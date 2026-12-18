@@ -14,7 +14,7 @@ description: The two Expedition playlists with a timed objective on top, control
 <InShort>
 - **Every Expedition rule stays, in one wave.** No break between robots, unlimited ammo, regen, charged robots, extraction and the Halloween bosses.
 - **One timed job on top.** Raid: capture 5 points in order. Escort: walk the Civilian through 3 drop points.
-- **One wave, one mission.** Finish the job and the mission is won. Run out of time, or let the robots take the wave, and it is lost. Either way the end screen shows and the next mission loads; it never starts over.
+- **One wave, one mission.** Finish the job and the mission is won: the end screen shows and the next mission loads. Run out of time, or let the robots take the wave, and the wave starts again with the same squad.
 - **You start it.** Nobody is readied for you, queue or not: buy your upgrades, then ready up with F4 and the wave starts once the squad is ready, as in TF2's own Mann vs. Machine.
 - **Both count for contracts.** Every point, every leg and every cleared job.
 </InShort>
@@ -59,8 +59,8 @@ Control points around the map, captured in order against the clock, in the spiri
 | A captured point | TF2's capture sound and announcer line to everyone, chat "Point B captured. 3 to go.", 100 XP to every merc on RED (the playlist XP multiplier applies), and it counts for contracts. The next point goes live at once |
 | The clock | 10:00, from the first point on, never paused. A line under the run timer shows it: "Raid · Point B · 2 of 5 · 7:42". The announcer warns everyone at 1:00 and at 0:10 |
 | Every point taken | 500 XP to every merc on RED, it counts for contracts, and the run is won: RED wins the round the MvM way and the run is reported as completed |
-| The clock runs out | The raid fails: no clear XP, chat "Time is up at point C of 5", the robots win the round, and the mission is lost. The end screen shows and the next mission loads |
-| The robots take the wave | A deployed bomb or a No Respawns wipe loses the raid the same way |
+| The clock runs out | The raid fails: no clear XP, chat "Time is up at point C of 5", and the robots win the round. The wave starts again with the squad still there, and the raid with it from the first point |
+| The robots take the wave | A deployed bomb or a No Respawns wipe starts the wave and the raid again the same way |
 | A lost wave or the end of the run | The points and their markers leave quietly |
 
 The raid needs the map's nav mesh; the stock MvM maps of the pool have one.
@@ -102,8 +102,8 @@ The Expedition's Courier becomes the objective: protect **the Civilian** through
 | Getting it up | Mercs within 120 units revive it with the grave revive's rule: 4 seconds for one merc, n mercs n times faster. The progress waits while nobody is near. It gets up at half health and walks on |
 | A leg delivered | 250 XP to every merc on RED (the playlist XP multiplier applies), it counts for contracts, chat "Drop point reached. 2 to go.", and the next leg starts at once |
 | Every leg delivered | 500 XP more, it counts for contracts, and the run is won: RED wins the round the MvM way and the run is reported as completed |
-| The clock runs out | 10:00 from the start, never paused. The escort fails: no clear XP, the Civilian leaves, the robots win the round, and the mission is lost. The end screen shows and the next mission loads |
-| The robots take the wave | A deployed bomb or a No Respawns wipe loses the escort the same way |
+| The clock runs out | 10:00 from the start, never paused. The escort fails: no clear XP, the Civilian leaves, and the robots win the round. The wave starts again with the squad still there, and the escort with it from the first drop point |
+| The robots take the wave | A deployed bomb or a No Respawns wipe starts the wave and the escort again the same way |
 | A lost wave or the end of the run | The Civilian leaves quietly |
 
 A purple line under the run timer shows the state, for example "Escort · Leg 2 of 3 · 63% · 820 HP · 7:42", "Escort · Leg 2 of 3 · 63% · down · 7:42" or "Escort · Leg 2 of 3 · 63% · 820 HP · waiting for mercs · 7:42". The drop point carries the annotation "Drop point 2 of 3" with the distance. The announcer warns everyone at 1:00 and at 0:10. A map's own kill trigger, which no damage rule can stop, brings the Civilian back down where it fell.
