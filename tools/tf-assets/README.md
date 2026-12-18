@@ -21,6 +21,12 @@ commit, so renown.tf ships the same files it always has. The game deploy
 for the popfiles under `game/tf/scripts/population` and the nav meshes under
 `game/tf/maps`.
 
+The Civilian model for the escort bots (`game/tf/models/player/civilian` and
+`game/tf/materials/models/player/civilian_vip`, 21 files) comes from titan's
+public content pack (titantf/Titan-DLC). It is not in git either: `fetch.sh`
+puts it in place and `tools/package-sourcemod.ps1` copies it into the server
+package. Players download it from the FastDL host set in `sv_downloadurl`.
+
 One TF2-format file stays in git on purpose: the trail material
 `game/tf/materials/trails/beam_01.vmt` and `.vtf` come with
 `third_party/trails-chroma` under its GPL-3.0 licence, so the `.vtf`/`.vmt`

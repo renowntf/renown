@@ -55,6 +55,9 @@ try {
   }
   Copy-Tree "cfg/sourcemod"
   Copy-Tree "materials/trails"
+  # The Civilian model (escort bots, #134): kept out of git, put in place by tools/tf-assets/fetch.sh.
+  Copy-Tree "materials/models/player/civilian_vip"
+  Copy-Tree "models/player/civilian"
   Copy-Tree "maps"
   Copy-Tree "scripts/population" "*.pop"
 
