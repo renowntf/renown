@@ -21,6 +21,7 @@ import {
 	setAutoQueue,
 	ticketOf,
 } from "./post-match-harness";
+import { GROUP_GATHER_MS } from "./post-match-lobby";
 
 // After a run, "Continue with this lobby" and parties: the lobby group of a
 // run (ready x/y, the timer, all ready, some ready, a leaver), the party
@@ -93,7 +94,8 @@ describe("Continue with this lobby", () => {
 		await act(cy, "ready");
 		advance(100);
 		await act(ada, "ready");
-		advance(100);
+		// The group gathers first: more of the run's mercs may still come.
+		advance(GROUP_GATHER_MS);
 		const last = await act(bo, "ready");
 		expect(last.data.rematch?.state).toBe("formed");
 		expect(last.data.queued).toBe(true);
@@ -119,7 +121,7 @@ describe("Continue with this lobby", () => {
 		await act(cy, "ready");
 		advance(100);
 		await act(ada, "ready");
-		advance(100);
+		advance(GROUP_GATHER_MS);
 		await act(bo, "ready");
 		signIn(cy);
 		const party = (await status()).party;
@@ -184,10 +186,26 @@ describe("Continue with this lobby", () => {
 		expect((await act(dee, "ready")).status).toBe(404);
 	});
 
+	test("the first to ready waits for the squad, then the sweep forms the group (#221)", async () => {
+		await runEndsFor("run-1", ada);
+		expect((await act(ada, "ready")).status).toBe(200);
+		advance(3000);
+		await runEndsFor("run-1", bo, cy);
+		await act(bo, "ready");
+		await act(cy, "ready");
+		expect((await look(ada)).rematch?.state).toBe("open");
+		advance(GROUP_GATHER_MS);
+		const formed = await look(ada);
+		expect(formed.rematch?.state).toBe("formed");
+		expect(formed.rematch?.outcome).toBe("Lobby queued, 3 mercs");
+		expect(await partyIdOf(cy)).toBe(await partyIdOf(ada));
+	});
+
 	test("the last ready merc after a leaver closes the group at once", async () => {
 		await runEndsFor("run-1", ada, bo, cy);
 		await act(ada, "ready");
 		await act(bo, "ready");
+		advance(GROUP_GATHER_MS);
 		const left = await act(cy, "leave");
 		expect(left.data.rematch?.state).toBe("formed");
 		expect(left.data.rematch?.outcome).toBe("You left the lobby");
@@ -321,6 +339,7 @@ describe("Staying together comes first", () => {
 		expect(plate).toMatchObject({ left: false, ready: true, stayed: true });
 		expect(open.rematch?.ready).toBe(1);
 		await act(bo, "ready");
+		advance(GROUP_GATHER_MS);
 		const last = await act(cy, "ready");
 		expect(last.data.rematch?.state).toBe("formed");
 		const partyId = await partyIdOf(bo);

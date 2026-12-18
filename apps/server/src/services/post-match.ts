@@ -3,7 +3,12 @@ import { Clock, Context, Effect, Layer, Semaphore } from "effect";
 
 import { ApiError, type DatabaseError } from "../errors";
 import { readSettings, saveSettings } from "../matchmaking-settings-store";
-import { groupDue, leaveGroup, readyUp } from "../post-match-lobby";
+import {
+	GROUP_GATHER_MS,
+	groupDue,
+	leaveGroup,
+	readyUp,
+} from "../post-match-lobby";
 import { postMatchTuning, type StoredPostMatch } from "../post-match-model";
 import {
 	NO_RUN,
@@ -50,12 +55,16 @@ export type { RunEnd } from "./post-match-start";
 
 type Failure = ApiError | DatabaseError;
 
+/** How far back the sweep looks for groups that just gathered. */
+const GATHER_SPAN_MS = 5000;
+
 /**
  * After a run (game-data post-match.ts): the auto-queue countdown and the
  * lobby group of everyone who played it. A game server says a merc's run
  * ended when it opens their end screen; the merc's site reads and changes
  * the state; and a sweep, every second, queues countdowns that ran out,
- * closes groups whose timer ran out and keeps the tickets it made alive.
+ * closes groups whose timer ran out, or that just gathered with everyone
+ * ready, and keeps the tickets it made alive.
  *
  * Every change runs one at a time, for one API process, as the queue does.
  * The pure rules are post-match-rules.ts and post-match-lobby.ts; what runs
@@ -136,6 +145,32 @@ export class PostMatch extends Context.Service<
 							.limit(20)
 							.toArray()
 					);
+					// Groups that just gathered: everyone may have readied meanwhile.
+					// A few seconds of span, in case a sweep came late.
+					const gathered = yield* db((database) =>
+						postMatchGroups(database)
+							.find({
+								endsAt: { $gt: new Date(now) },
+								openedAt: {
+									$gt: new Date(now - GROUP_GATHER_MS - GATHER_SPAN_MS),
+									$lte: new Date(now - GROUP_GATHER_MS),
+								},
+								state: "open",
+							})
+							.limit(20)
+							.toArray()
+					);
+					for (const group of gathered) {
+						const staying = yield* stayingWith(
+							kit,
+							group.serverId,
+							group.memberIds,
+							now
+						);
+						if (groupDue(group, now, staying)) {
+							closing.push(group);
+						}
+					}
 					for (const group of closing) {
 						yield* formGroup(kit, group, now).pipe(
 							Effect.catchTag("DatabaseError", (error) =>

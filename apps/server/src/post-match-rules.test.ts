@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	closeGroup,
+	GROUP_GATHER_MS,
 	groupDue,
 	joinGroup,
 	leaveGroup,
@@ -300,10 +301,28 @@ describe("Continue with this lobby", () => {
 		group = ok(readyUp(group, ids[1]!, T0 + 1100));
 		expect(groupDue(group, T0 + 1200)).toBe(false);
 		group = ok(leaveGroup(group, ids[2]!, T0 + 1300));
-		expect(groupDue(group, T0 + 1300)).toBe(true);
+		// Not before it gathered: more of the run's mercs may still come.
+		expect(groupDue(group, T0 + 1300)).toBe(false);
+		expect(groupDue(group, T0 + GROUP_GATHER_MS)).toBe(true);
 		// Readying after it closed is refused.
 		expect(readyUp(group, ids[0]!, T0 + postMatchTuning.readyMs).ok).toBe(
 			false
+		);
+	});
+
+	test("the first merc to ready waits for the rest of the run (#221)", () => {
+		let group = joinGroup(null, entrant(0), fresh(), T0);
+		group = group && ok(readyUp(group, ids[0]!, T0 + 500));
+		expect(group && groupDue(group, T0 + 500)).toBe(false);
+		group = joinGroup(group, entrant(1), fresh(), T0 + 3000);
+		group = joinGroup(group, entrant(2, true), fresh(), T0 + 3200);
+		expect(group && groupDue(group, T0 + GROUP_GATHER_MS)).toBe(false);
+		group = group && ok(readyUp(group, ids[1]!, T0 + 4000));
+		group = group && ok(readyUp(group, ids[2]!, T0 + 5000));
+		expect(group && groupDue(group, T0 + 5000)).toBe(false);
+		expect(group && groupDue(group, T0 + GROUP_GATHER_MS)).toBe(true);
+		expect(group && planGroup(group, new Set(), 6).outcome.party).toHaveLength(
+			3
 		);
 	});
 

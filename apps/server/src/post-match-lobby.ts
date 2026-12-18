@@ -27,6 +27,15 @@ export type GroupChange =
 /** Most mercs one group holds: a full Big Squad. */
 export const GROUP_MAX = 10;
 
+/**
+ * How long a group gathers before everyone being ready can close it. Every
+ * merc's end screen opens as the run ends, but each one joins the group only
+ * when its ticket reaches the API, one by one. A merc who readies at once
+ * must not close a group of one and leave the squad behind (#221). The sweep
+ * closes a group whose mercs all readied while it gathered.
+ */
+export const GROUP_GATHER_MS = 15_000;
+
 function refused(status: number, message: string): GroupChange {
 	return { message, ok: false, status };
 }
@@ -149,8 +158,9 @@ export function leaveGroup(
 /**
  * True when the group closes now: its timer ran out, or every merc still in
  * it is ready or stayed on the run's server with the crew (`staying`), and
- * one at least readied by hand. A group nobody is left in closes too. A
- * group of mercs who all stayed waits for its timer: one may still leave.
+ * one at least readied by hand, once it gathered (`GROUP_GATHER_MS`). A
+ * group nobody is left in closes too. A group of mercs who all stayed waits
+ * for its timer: one may still leave.
  */
 export function groupDue(
 	group: StoredGroup,
@@ -164,11 +174,16 @@ export function groupDue(
 		return true;
 	}
 	const active = activeMembers(group);
+	if (active.length === 0) {
+		return true;
+	}
+	if (now - group.openedAt.getTime() < GROUP_GATHER_MS) {
+		return false;
+	}
 	const away = (member: StoredGroupMember) => !staying.has(member.steamId);
 	return (
-		active.length === 0 ||
-		(active.every((member) => member.readyAt || !away(member)) &&
-			active.some((member) => member.readyAt && away(member)))
+		active.every((member) => member.readyAt || !away(member)) &&
+		active.some((member) => member.readyAt && away(member))
 	);
 }
 
