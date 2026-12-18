@@ -163,9 +163,9 @@
 	font-size: 15px;
 	color: var(--rn-cream);
 	text-transform: uppercase;
-	background: rgba(255, 236, 200, 0.06);
-	border: 2px solid rgba(235, 226, 202, 0.18);
+	background: rgba(255, 236, 200, 0.1);
 	border-radius: 999px;
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
 }
 
 /* Each playlist card: what it does that stock MvM does not. */

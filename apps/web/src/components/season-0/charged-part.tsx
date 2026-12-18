@@ -38,7 +38,9 @@ export function ChargedPart() {
 						<li
 							data-tier={tier.id}
 							key={tier.id}
-							style={{ "--tone": tier.color } as CSSProperties}
+							style={
+								{ "--scale": tier.scale, "--tone": tier.color } as CSSProperties
+							}
 						>
 							<div aria-hidden="true" className="s0-charged__art">
 								<ChargedFire tier={tier.id} />
@@ -51,6 +53,16 @@ export function ChargedPart() {
 									width={605}
 								/>
 								<ChargedFlame layer="front" tier={tier.id} />
+								<span className="s0-charged__stock">
+									<small>Stock</small>
+									<Image
+										alt=""
+										height={887}
+										loading="lazy"
+										src="/assets/renown/robots/renders/heavy.webp"
+										width={605}
+									/>
+								</span>
 							</div>
 							<h3>{tier.name}</h3>
 							<p className="s0-charged__share">{tier.share}</p>

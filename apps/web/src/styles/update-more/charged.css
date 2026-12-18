@@ -51,8 +51,13 @@
 	align-content: start;
 	padding: 0 1.4rem 1.5rem;
 	color: #f1e6cc;
-	background: #2a2420;
-	border: 2px solid color-mix(in srgb, var(--tone) 40%, #0000);
+	background:
+		radial-gradient(
+			120% 60% at 50% 0%,
+			color-mix(in srgb, var(--tone) 22%, #0000),
+			#0000 70%
+		),
+		#2a2420;
 	border-radius: var(--rn-r-surface);
 	box-shadow: 0 7px 0 rgba(0, 0, 0, 0.32);
 }
@@ -71,7 +76,9 @@
 	--fire-3: #b8f36b;
 	--fire-size: 330px;
 
-	background: #2d2340;
+	background:
+		radial-gradient(120% 60% at 50% 0%, rgba(154, 95, 208, 0.25), #0000 70%),
+		#2d2340;
 }
 
 /* The same Heavy at each charge's size, in its tint colour. */
@@ -84,17 +91,45 @@
 	margin: -2.4rem 0 0.9rem;
 }
 
-.s0-charged__art img {
+/* A stock Heavy is 108px here; each charge is drawn at the game's own size
+   for it (--scale, from robot-charge.ts), so 1.3x and 1.65x read true. */
+.s0-charged__art > img {
 	position: relative;
 	z-index: 1;
 	width: auto;
-	height: 140px;
+	height: calc(108px * var(--scale, 1));
 	filter: drop-shadow(3px 0 0 var(--tone)) drop-shadow(-3px 0 0 var(--tone))
 		drop-shadow(0 3px 0 var(--tone)) drop-shadow(0 -3px 0 var(--tone));
 }
 
-.s0-charged__tiers > li:not([data-tier="overcharged"]) .s0-charged__art img {
-	height: 178px;
+/* A stock Heavy in shadow beside it, for scale. The render is 605 by 887,
+   so half the charged one is 108px * scale * 0.341 across. */
+.s0-charged__stock {
+	position: absolute;
+	right: calc(50% + 108px * var(--scale, 1) * 0.341 + 6px);
+	bottom: 0;
+	z-index: 3;
+	display: grid;
+	gap: 4px;
+	justify-items: center;
+}
+
+.s0-charged__stock img {
+	width: auto;
+	height: 108px;
+	opacity: 0.9;
+	filter: grayscale(1) brightness(0.32) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
+}
+
+.s0-charged__stock small {
+	padding: 2px 7px 1px;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1.1;
+	color: #e7dcc4;
+	text-transform: uppercase;
+	background: rgba(0, 0, 0, 0.55);
+	border-radius: 999px;
 }
 
 .s0-charged__tiers h3 {
@@ -316,7 +351,15 @@
 
 @media (max-width: 520px) {
 	.s0-charged__traits dl {
-		grid-template-columns: 1fr;
+		gap: 0.5rem;
+	}
+
+	.s0-charged__trait {
+		padding: 0.7rem 0.75rem;
+	}
+
+	.s0-charged__traits dd {
+		font-size: 0.8rem;
 	}
 }
 

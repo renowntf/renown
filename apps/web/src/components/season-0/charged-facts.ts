@@ -16,6 +16,8 @@ export interface ChargedTier {
 	name: string;
 	/** What the merc who destroys it gets. */
 	reward: string;
+	/** How much bigger than stock the game draws it. */
+	scale: number;
 	/** Its share of the charged robots. */
 	share: string;
 	stats: string[];
@@ -70,6 +72,7 @@ export const CHARGED_TIERS: ChargedTier[] = ROBOT_CHARGE_CLASSES.filter(
 	id: entry.id as ChargedTierId,
 	name: entry.label,
 	reward: rewardOf(entry),
+	scale: entry.scale,
 	share: `${entry.share}% of charged robots`,
 	stats: [
 		times(entry.scale, "size"),

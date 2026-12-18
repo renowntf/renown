@@ -50,3 +50,8 @@
 	background: var(--quality);
 	border-radius: var(--rn-r-label);
 }
+
+/* Cream on Unique yellow can't be read: dark ink instead. */
+.s0-haul li[data-light] small {
+	color: var(--rn-ink);
+}

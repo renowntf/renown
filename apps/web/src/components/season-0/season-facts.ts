@@ -202,8 +202,9 @@ const PLAYLIST_PHOTOS: Readonly<Record<string, string>> = {
 	elite: "/assets/maps/mvm_mannhattan.png",
 	escort: "/assets/maps/mvm_ghost_town.png",
 	expeditions: "/assets/maps/mvm_rottenburg.png",
-	gauntlet: "/assets/maps/mvm_bigrock.png",
-	invasion: "/assets/maps/mvm_mannworks.png",
+	gauntlet: "/assets/maps/mvm_mannworks.png",
+	// Invasion plays Attack on Teufort: the robots come to 2Fort (#268).
+	invasion: "/assets/maps/ctf_2fort.png",
 	missions: "/assets/maps/mvm_coaltown.png",
 	raid: "/assets/maps/mvm_decoy.png",
 };

@@ -17,6 +17,10 @@ import { Coin } from "../portal/shared";
 import { MEDALS, playlistPhoto } from "./season-facts";
 import { Part } from "./season-part";
 
+/** The run plan above says most of it: a stop shows this many of its
+ * changes from stock MvM, and folds the rest away. */
+const TICKS_SHOWN = 4;
+
 /** Part 1: every playlist, one stop each. */
 export function PlaylistsPart() {
 	const count = capitalized(PLAYLIST_COUNT_WORD);
@@ -63,10 +67,23 @@ export function PlaylistsPart() {
 							<p>{playlist.description}</p>
 							<ModePlan mode={playlist.id} />
 							<ul className="s0-ticks">
-								{playlist.versusStock.map((line) => (
+								{playlist.versusStock.slice(0, TICKS_SHOWN).map((line) => (
 									<li key={line}>{line}</li>
 								))}
 							</ul>
+							{playlist.versusStock.length > TICKS_SHOWN ? (
+								<details className="s0-ticks__more">
+									<summary>
+										{playlist.versusStock.length - TICKS_SHOWN} more changes
+										from stock MvM
+									</summary>
+									<ul className="s0-ticks">
+										{playlist.versusStock.slice(TICKS_SHOWN).map((line) => (
+											<li key={line}>{line}</li>
+										))}
+									</ul>
+								</details>
+							) : null}
 						</div>
 					</li>
 				))}
@@ -74,6 +91,16 @@ export function PlaylistsPart() {
 		</Part>
 	);
 }
+
+/** A party of six, in RED like every merc in MvM: real class portraits. */
+const PARTY_LINEUP = [
+	"soldier",
+	"scout",
+	"heavy",
+	"engineer",
+	"medic",
+	"demoman",
+] as const;
 
 // The biggest party every playlist takes on a day without Big Squad.
 const FITS_EVERY_PLAYLIST = Math.min(
@@ -93,6 +120,19 @@ export function SquadPart() {
 		>
 			<div className="s0-split">
 				<div className="s0-copy">
+					<ul aria-label="A party of six mercs" className="s0-party">
+						{PARTY_LINEUP.map((merc) => (
+							<li key={merc}>
+								<Image
+									alt={capitalized(merc)}
+									height={512}
+									sizes="(max-width: 640px) 60px, 88px"
+									src={`/assets/renown/portraits/${merc}-red-512.webp`}
+									width={512}
+								/>
+							</li>
+						))}
+					</ul>
 					<p>
 						A party is you and your friends in one queue. It holds up to{" "}
 						{PARTY_MAX_MEMBERS} mercs, and a party of {FITS_EVERY_PLAYLIST} fits
@@ -154,7 +194,7 @@ export function ContractsPart() {
 			title="Contracts and medals"
 			world="wine"
 		>
-			<div className="s0-split">
+			<div className="s0-split s0-split--stack">
 				<div className="s0-copy">
 					<p>
 						Every robot, heal and backstab counts toward a contract. Finish a

@@ -1,10 +1,9 @@
 /* ---------- Also this season: Ghost Town ---------- */
 
 /* The haunted map: the photo under green moonlight (TF2's Haunted quality),
-   drifting fog, and "Wave 666" stencilled in Halloween orange. */
+   drifting fog, and "Wave 666" stencilled in the same ghostly green. */
 .s0-ghost {
 	--haunt: #38f3ab;
-	--pumpkin: #f08a24;
 	position: relative;
 	display: grid;
 	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -13,10 +12,9 @@
 	background:
 		radial-gradient(80% 60% at 85% 10%, rgba(56, 243, 171, 0.14), #0000 70%),
 		linear-gradient(160deg, #13201c, #0c1311 70%);
-	border: 2px solid rgba(56, 243, 171, 0.35);
 	border-radius: var(--rn-r-surface);
 	box-shadow:
-		0 0 0 4px rgba(0, 0, 0, 0.35),
+		0 0 60px -10px rgba(56, 243, 171, 0.22),
 		0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
@@ -27,7 +25,8 @@
 
 .s0-ghost__photo img {
 	object-fit: cover;
-	filter: saturate(0.55) hue-rotate(40deg) brightness(0.8) contrast(1.1);
+	object-position: 50% 46%;
+	filter: saturate(0.8) hue-rotate(20deg) brightness(0.9) contrast(1.05);
 }
 
 /* Moonlight over the town, darker toward the copy. */
@@ -69,16 +68,16 @@
 	font-family: var(--rn-display);
 	font-size: clamp(56px, 8vw, 96px);
 	line-height: 0.85;
-	color: var(--pumpkin);
+	color: var(--haunt);
 	text-shadow:
-		0 3px 0 #3b1a05,
-		0 0 24px rgba(240, 138, 36, 0.45);
+		0 3px 0 #04261a,
+		0 0 26px rgba(56, 243, 171, 0.5);
 	rotate: -4deg;
 }
 
 .s0-ghost__wave small {
 	font-size: 0.32em;
-	color: #ffd39a;
+	color: #d2ffec;
 	text-transform: uppercase;
 	letter-spacing: 0.1em;
 }
@@ -131,8 +130,7 @@
 	gap: 2px;
 	justify-items: center;
 	padding: 10px 6px 8px;
-	background: rgba(56, 243, 171, 0.07);
-	border: 1.5px solid rgba(56, 243, 171, 0.25);
+	background: rgba(56, 243, 171, 0.1);
 	border-radius: var(--rn-r-control);
 }
 

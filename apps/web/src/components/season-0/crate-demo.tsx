@@ -8,6 +8,8 @@ import type { CSSProperties } from "react";
 
 interface Kind {
 	image: string;
+	/** A light quality colour (Unique yellow) takes dark text on its tag. */
+	light?: boolean;
 	name: string;
 	rarity: "Common" | "Rare" | "Ultra rare";
 	tone: string;
@@ -22,6 +24,7 @@ const KINDS: readonly Kind[] = [
 	},
 	{
 		image: "/assets/renown/currency/australium-bar.png",
+		light: true,
 		name: "Australium bars",
 		rarity: "Common",
 		tone: "var(--q-unique)",
@@ -45,6 +48,7 @@ export function CrateContents() {
 		<ul aria-label="What a crate can hold" className="s0-haul">
 			{KINDS.map((kind) => (
 				<li
+					data-light={kind.light ? "" : undefined}
 					data-rarity={kind.rarity}
 					key={kind.name}
 					style={{ "--quality": kind.tone } as CSSProperties}

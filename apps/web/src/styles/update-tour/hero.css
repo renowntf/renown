@@ -7,7 +7,8 @@
 
 .s0-headliners {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 210px));
+	/* Eight playlists: two even rows of four, never six and a stray two. */
+	grid-template-columns: repeat(4, minmax(0, 230px));
 	gap: clamp(12px, 2vw, 26px);
 	justify-content: center;
 	padding: 0 20px clamp(48px, 7vh, 80px);

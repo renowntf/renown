@@ -49,9 +49,10 @@
 		),
 		linear-gradient(90deg, rgba(0, 0, 0, 0.12), transparent 40px),
 		var(--rn-paper);
-	border: 10px solid var(--rn-red-dark);
 	border-radius: var(--rn-r-surface);
-	box-shadow: 0 6px 0 #0c0a09;
+	box-shadow:
+		0 6px 0 #0c0a09,
+		0 22px 44px rgba(0, 0, 0, 0.45);
 }
 
 .s0-binder__chapter {
@@ -79,8 +80,8 @@
 	padding: 10px 4px 8px;
 	text-align: center;
 	background: #fbf4e0;
-	border: 2px solid rgba(42, 39, 37, 0.18);
 	border-radius: var(--rn-r-control);
+	box-shadow: 0 3px 0 rgba(42, 39, 37, 0.16);
 }
 
 .s0-binder li img {

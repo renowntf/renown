@@ -133,7 +133,7 @@ export function EarnedPart() {
 			title="Earned, not bought"
 			world="iron"
 		>
-			<div className="s0-split">
+			<div className="s0-split s0-split--stack">
 				<div className="s0-copy">
 					<p>
 						Contracts, waves and hauls pay out in <b>Australium bars</b>. Bars

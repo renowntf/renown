@@ -3,14 +3,14 @@
 /* A marker stroke behind one word of a title. */
 .s0-mark {
 	padding: 0 0.16em;
-	color: var(--rn-ink);
+	color: #fff3e2;
 	-webkit-text-stroke: 0;
 	text-shadow: none;
-	background: var(--rn-orange);
+	background: var(--rn-red);
 	border-radius: var(--rn-r-label);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
-	box-shadow: 0 0.08em 0 #26170e;
+	box-shadow: 0 0.08em 0 var(--rn-red-dark);
 }
 
 .s0-part__head h2 .s0-mark {
@@ -33,4 +33,36 @@
 	border-radius: var(--rn-r-label);
 	box-shadow: 0 3px 0 rgba(12, 10, 9, 0.6);
 	rotate: -4deg;
+}
+
+/* ---------- Smissmas, as this page shows it ---------- */
+
+/* The hat card without its framed outlines: a soft glow lifts it instead. */
+.s0-page .xm-hat,
+.s0-page .xm-hat[data-tone="dark"] {
+	border-color: #0000;
+	box-shadow:
+		0 0 50px -12px rgba(231, 181, 59, 0.35),
+		0 5px 0 #0c0a09;
+}
+
+.s0-page .xm-hat__ways > li:not(.xm-hat__or) {
+	box-shadow: none;
+}
+
+/* Seven rewards: four and three, centred, never five and a stray two. */
+.s0-page .xm-part__rewards {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.s0-page .xm-part__rewards > li {
+	flex: 0 0 calc((100% - 42px) / 4);
+}
+
+@media (max-width: 760px) {
+	.s0-page .xm-part__rewards > li {
+		flex-basis: calc((100% - 14px) / 2);
+	}
 }

@@ -34,10 +34,10 @@ export function GhostTown() {
 		<section aria-labelledby="ghost-title" className="s0-ghost" id="ghost-town">
 			<div className="s0-ghost__photo">
 				<Image
-					alt="Ghost Town at night: a haunted mining town under green moonlight"
+					alt="Ghost Town in game: fog over the old mining street, pumpkins by the fence"
 					fill
 					sizes="(max-width: 900px) 100vw, 560px"
-					src="/assets/maps/mvm_ghost_town.png"
+					src="/assets/maps/stills/phone/mvm_ghost_town.webp"
 				/>
 				<span aria-hidden="true" className="s0-ghost__fog" />
 				<span className="s0-ghost__wave">
