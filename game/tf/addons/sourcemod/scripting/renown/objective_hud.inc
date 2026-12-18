@@ -51,6 +51,9 @@
 #define OBJECTIVE_HEALTH_SOUND "ui/notification_alert.wav"
 // The warning comes again once health has been this far above the line.
 #define OBJECTIVE_HEALTH_REARM 0.1
+// And never sooner than this many seconds after the last one: health that
+// dips and heals around the line would warn every few seconds.
+#define OBJECTIVE_HEALTH_WARN_GAP 20.0
 // TF2's m_iBossState: 1 draws the bar in its other colour.
 #define OBJECTIVE_HEALTH_STATE_NORMAL 0
 #define OBJECTIVE_HEALTH_STATE_ALERT 1
@@ -74,6 +77,7 @@ int g_ObjectiveHealthNow[OBJECTIVE_HEALTH_MAX];
 int g_ObjectiveHealthTop[OBJECTIVE_HEALTH_MAX];
 int g_ObjectiveHealthEntity[OBJECTIVE_HEALTH_MAX];
 bool g_ObjectiveHealthWarned[OBJECTIVE_HEALTH_MAX];
+float g_ObjectiveHealthWarnAt[OBJECTIVE_HEALTH_MAX];
 // What this file last put on TF2's bar, 0 when it is not drawing.
 int g_ObjectiveHealthBar;
 bool g_ObjectiveHealthFlash;
@@ -118,6 +122,7 @@ int RegisterObjectiveHealth(const char[] name, ObjectiveHealthKind kind, int max
         g_ObjectiveHealthNow[slot] = g_ObjectiveHealthTop[slot];
         g_ObjectiveHealthEntity[slot] = entity > 0 && IsValidEntity(entity) ? EntIndexToEntRef(entity) : INVALID_ENT_REFERENCE;
         g_ObjectiveHealthWarned[slot] = false;
+        g_ObjectiveHealthWarnAt[slot] = 0.0;
         ReadObjectiveHealthEntity(slot);
         LogMessage("Objective health: %s is on the bar (%s, %d of %d)", name, kind == ObjectiveHealth_Protect ? "protect" : "destroy", g_ObjectiveHealthNow[slot], g_ObjectiveHealthTop[slot]);
         if (g_ObjectiveHealthTimer == null)
@@ -318,7 +323,11 @@ public Action Timer_ObjectiveHealth(Handle timer)
         if (step == 1)
         {
             g_ObjectiveHealthWarned[slot] = true;
-            WarnObjectiveHealth(slot);
+            if (GetGameTime() >= g_ObjectiveHealthWarnAt[slot])
+            {
+                g_ObjectiveHealthWarnAt[slot] = GetGameTime() + OBJECTIVE_HEALTH_WARN_GAP;
+                WarnObjectiveHealth(slot);
+            }
         }
         else if (step == -1)
         {
