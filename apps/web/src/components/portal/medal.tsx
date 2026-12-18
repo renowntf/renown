@@ -9,6 +9,8 @@ import type { ServiceMetal, ServiceYearBadge } from "@renown/game-data";
 import { SMISSMAS_BADGES } from "@renown/game-data";
 import { useId } from "react";
 
+import { BadgeStill } from "../badge-3d/badge-model-3d";
+import { badgeModelName } from "../badge-3d/badge-models";
 import { SmissmasMedal } from "./smissmas-medals";
 
 const MEDAL_ART = "/assets/renown/medals";
@@ -38,8 +40,25 @@ const PAINTED: ReadonlySet<string> = new Set([
 const CREAM = "#f6ecd2";
 const BRASS = ["#f3d58a", "#c08a2e", "#6f4713"] as const;
 
-/** The medal of a badge. */
+/** The medal of a badge: its 3D model's still (#263), else its painting. */
 export function Medal({ badge }: { badge: string }) {
+	const art = <PaintedMedal badge={badge} />;
+	const model = badgeModelName({ badge, kind: "medal" });
+	return model ? (
+		<BadgeStill
+			className="rn-medal"
+			fallback={art}
+			label={`${badge} badge`}
+			name={model}
+			size={64}
+		/>
+	) : (
+		art
+	);
+}
+
+/** The painted or drawn medal of a badge. */
+export function PaintedMedal({ badge }: { badge: string }) {
 	const name = badge.toLowerCase();
 	const smissmas = SMISSMAS_BADGES[name];
 	if (smissmas) {
@@ -79,6 +98,31 @@ export function ServiceMedal({
 	badge: ServiceYearBadge;
 	/** Not served yet: drawn as a blank strike. */
 	locked?: boolean;
+}) {
+	const art = <PaintedServiceMedal badge={badge} locked={locked} />;
+	const model = locked
+		? null
+		: badgeModelName({ kind: "service", years: badge.years });
+	return model ? (
+		<BadgeStill
+			className="rn-medal rn-service"
+			fallback={art}
+			label={`${badge.name} badge`}
+			name={model}
+			size={64}
+		/>
+	) : (
+		art
+	);
+}
+
+/** The drawn Years of service medal. */
+function PaintedServiceMedal({
+	badge,
+	locked,
+}: {
+	badge: ServiceYearBadge;
+	locked: boolean;
 }) {
 	const id = useId();
 	const [light, mid, dark] = SERVICE_METALS[badge.metal];

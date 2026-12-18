@@ -46,6 +46,7 @@
 }
 
 .bm-still {
+	flex: none;
 	object-fit: contain;
 }
 

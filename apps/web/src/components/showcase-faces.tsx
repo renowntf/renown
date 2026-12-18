@@ -26,7 +26,7 @@ import { mapThumbnail } from "./playlist-data";
 import { AchievementCoin } from "./portal/achievements-view";
 import { MasteryEmblem } from "./portal/class-mastery";
 import { CollectorLevelSeal } from "./portal/collector-book";
-import { Medal } from "./portal/medal";
+import { PaintedMedal } from "./portal/medal";
 import { spellArt } from "./portal/shared";
 import { RobotHead } from "./robot-head";
 
@@ -63,7 +63,7 @@ function paintedFace(item: ShowcaseItem): ShowcaseFace | null {
 		}
 		case "medal":
 			return {
-				art: <Medal badge={item.badge} />,
+				art: <PaintedMedal badge={item.badge} />,
 				group: "Medals and badges",
 				label: item.badge,
 				sub: "Medal",

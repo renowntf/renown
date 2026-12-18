@@ -100,6 +100,16 @@ describe("showcase models", () => {
 		expect(missing).toEqual([]);
 	});
 
+	test("every medal model is known by its badge", () => {
+		const medals = models.filter((path) => path.includes("/medals/medal-"));
+		expect(medals.length).toBeGreaterThan(30);
+		for (const path of medals) {
+			const badge = path.slice(path.lastIndexOf("/medal-") + 7, -4);
+			const name = badgeModelName({ badge, kind: "medal" });
+			expect(name ? `${PUBLIC}${badgeModelFile(name)}` : null).toBe(path);
+		}
+	});
+
 	test("names follow the files", () => {
 		expect(
 			badgeModelName({ badge: "Mann Co. Headhunter", kind: "medal" })
@@ -112,5 +122,6 @@ describe("showcase models", () => {
 		).toBe("book/boss-skeleton-king");
 		expect(badgeModelName({ bossId: "tank", kind: "boss" })).toBeNull();
 		expect(badgeModelName({ kind: "grade", level: 30 })).toBeNull();
+		expect(badgeModelName({ badge: "Not A Medal", kind: "medal" })).toBeNull();
 	});
 });

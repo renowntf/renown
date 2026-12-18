@@ -21,6 +21,8 @@ import {
 } from "@renown/game-data";
 import { type CSSProperties, useId } from "react";
 
+import { BadgeStill } from "../badge-3d/badge-model-3d";
+import { badgeModelName } from "../badge-3d/badge-models";
 import { GrandMasteryReward, MasteryFinalReward } from "./class-mastery-reward";
 import { CLASS_ICON_URLS, formatNumber, Meter, Rule } from "./shared";
 
@@ -37,6 +39,32 @@ export function masteryOf(
 		return NONE;
 	}
 	return snapshot.classMastery?.[classId] ?? NONE;
+}
+
+/** The emblem's 3D model still (#263) from Rank I on; unranked stays drawn. */
+function MasteryBadge({
+	classId,
+	rank,
+	size = 88,
+}: {
+	classId: string;
+	rank: number;
+	size?: number;
+}) {
+	const art = <MasteryEmblem classId={classId} rank={rank} size={size} />;
+	const model =
+		rank > 0 ? badgeModelName({ classId, kind: "mastery", rank }) : null;
+	return model ? (
+		<BadgeStill
+			className="cm-emblem"
+			fallback={art}
+			height={Math.round(size * 1.18)}
+			name={model}
+			size={size}
+		/>
+	) : (
+		art
+	);
 }
 
 /** The class emblem on a shield, with one chevron per rank. Master is gold. */
@@ -297,7 +325,7 @@ export function ClassMasteryPanel({
 			data-master={master}
 		>
 			<div className="cm-panel__head">
-				<MasteryEmblem classId={classId} rank={mastery.rank} />
+				<MasteryBadge classId={classId} rank={mastery.rank} />
 				<div className="cm-panel__name">
 					<p className="rn-eyebrow">{definition.label} mastery</p>
 					<h3>
@@ -360,7 +388,7 @@ export function ClassMasteryBoard({
 					return (
 						<li key={definition.id}>
 							<div className="cm-card" data-master={master}>
-								<MasteryEmblem
+								<MasteryBadge
 									classId={definition.id}
 									rank={mastery.rank}
 									size={60}

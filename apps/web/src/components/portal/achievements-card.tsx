@@ -4,6 +4,8 @@
 import type { AchievementState } from "@renown/game-data";
 import { ACHIEVEMENT_TIERS, achievementTask } from "@renown/game-data";
 
+import { BadgeStill } from "../badge-3d/badge-model-3d";
+import { badgeModelName } from "../badge-3d/badge-models";
 import { AchievementCoin, metalStyle } from "./achievements-coin";
 import { formatNumber, Meter } from "./shared";
 
@@ -26,6 +28,12 @@ export function AchievementCard({ state }: { state: AchievementState }) {
 	const current = ACHIEVEMENT_TIERS[tier];
 	const upcoming = ACHIEVEMENT_TIERS[tier + 1];
 	const goal = next ?? definition.goals[3];
+	const coin = <AchievementCoin definition={definition} tier={tier} />;
+	// Struck coins show their 3D model's still (#263); unstruck stay drawn.
+	const model =
+		tier >= 0
+			? badgeModelName({ achievementId: definition.id, kind: "coin", tier })
+			: null;
 	return (
 		<li
 			className="ac-card"
@@ -34,7 +42,16 @@ export function AchievementCard({ state }: { state: AchievementState }) {
 			style={metalStyle(tier)}
 		>
 			<span className="ac-card__coin">
-				<AchievementCoin definition={definition} tier={tier} />
+				{model ? (
+					<BadgeStill
+						className="ac-coin"
+						fallback={coin}
+						name={model}
+						size={96}
+					/>
+				) : (
+					coin
+				)}
 			</span>
 			<span className="ac-card__text">
 				<span className="ac-card__metal">

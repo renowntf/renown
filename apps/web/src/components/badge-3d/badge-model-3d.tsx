@@ -20,11 +20,19 @@ import { badgeModelFile, badgeStillFile } from "./badge-models";
 
 /** The still of a model, for lists and small spots. */
 export function BadgeStill({
+	className,
 	fallback,
+	height,
+	label,
 	name,
 	size,
 }: {
+	/** The painted art's class, so the still sits in the same box. */
+	className?: string;
 	fallback: ReactNode;
+	/** For art that is taller than wide; the still stays centred. */
+	height?: number;
+	label?: string;
 	name: string;
 	size: number;
 }) {
@@ -35,10 +43,10 @@ export function BadgeStill({
 	return (
 		// biome-ignore lint/performance/noImgElement: a small local still
 		<img
-			alt=""
-			className="bm-still"
+			alt={label ?? ""}
+			className={className ? `bm-still ${className}` : "bm-still"}
 			draggable={false}
-			height={size}
+			height={height ?? size}
 			loading="lazy"
 			onError={() => setBroken(true)}
 			src={badgeStillFile(name)}

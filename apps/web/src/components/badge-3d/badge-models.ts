@@ -15,6 +15,42 @@ const METALS = ["gravel", "bronze", "silver", "australium"] as const;
 /** The four season grades, by their first level. */
 const GRADES = [1, 26, 51, 76];
 const HALLOWEEN = "halloween-";
+/** The named medals that have a model, as in the file names. */
+const MEDALS: ReadonlySet<string> = new Set([
+	"backstab-bulletin",
+	"boss-breaker",
+	"buster-control",
+	"clean-sightlines",
+	"credit-runner",
+	"day-one-ready",
+	"early-bird",
+	"engineer-shift",
+	"field-medic",
+	"fireside-medic",
+	"founding-merc",
+	"giant-slayer",
+	"gift-wrapper",
+	"hatch-guardian",
+	"heavy-hitter",
+	"hold-the-line",
+	"home-for-smissmas",
+	"killfeed-regular",
+	"mann-co-headhunter",
+	"naughty-list",
+	"nest-breaker",
+	"nice-list",
+	"recruiter",
+	"return-to-sender",
+	"rough-day",
+	"season-finisher",
+	"silent-night",
+	"sleigh-wrecker",
+	"stocking-stuffer",
+	"tank-buster",
+	"team-player",
+	"twelve-waves",
+	"wave-sweep",
+]);
 
 /** A name in lower case with dashes, as the files are named. */
 function slug(text: string): string {
@@ -46,8 +82,10 @@ export function badgeModelName(item: ShowcaseItem): string | null {
 			return GRADES.includes(item.level) ? `grades/grade-${item.level}` : null;
 		case "mastery":
 			return `mastery/mastery-${item.classId}-${item.rank}`;
-		case "medal":
-			return `medals/medal-${slug(item.badge)}`;
+		case "medal": {
+			const name = slug(item.badge);
+			return MEDALS.has(name) ? `medals/medal-${name}` : null;
+		}
 		case "robot":
 			return `book/robot-${slug(item.robotId)}`;
 		case "service":

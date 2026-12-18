@@ -7,6 +7,8 @@ import type { CollectorLevelState } from "@renown/game-data";
 import { COLLECTOR_MAX_LEVEL } from "@renown/game-data";
 import type { CSSProperties } from "react";
 
+import { BadgeStill } from "../badge-3d/badge-model-3d";
+import { badgeModelName } from "../badge-3d/badge-models";
 import { formatNumber, Meter } from "./shared";
 
 import "../../styles/levels.css";
@@ -44,9 +46,16 @@ export function CollectorLevelCard({
 	total: number;
 }) {
 	const top = level.need === 0;
+	const size = compact ? 56 : 72;
+	const seal = <CollectorLevelSeal level={level.level} size={size} />;
+	// The seal's 3D model still (#263) from level 1 on.
+	const model =
+		level.level >= 1
+			? badgeModelName({ kind: "collector", level: level.level })
+			: null;
 	return (
 		<div className="cl-card" data-compact={compact}>
-			<CollectorLevelSeal level={level.level} size={compact ? 56 : 72} />
+			{model ? <BadgeStill fallback={seal} name={model} size={size} /> : seal}
 			<div className="cl-card__text">
 				<p className="cl-card__title">
 					Collector level <b>{level.level}</b>
