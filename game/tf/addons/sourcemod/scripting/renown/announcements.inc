@@ -95,6 +95,7 @@ void PrecacheRenownSeasonalModels()
             AddFileToDownloadsTable(g_RenownCivilianDownloads[asset]);
         }
         PrecacheModel(RENOWN_CIVILIAN_MODEL, true);
+        LogMessage("Renown: Civilian model ready, %s precached and %d files in the downloads table", RENOWN_CIVILIAN_MODEL, sizeof(g_RenownCivilianDownloads));
     }
     for (int seasonal = 0; seasonal < view_as<int>(Seasonal_Count); seasonal++)
     {
@@ -102,13 +103,23 @@ void PrecacheRenownSeasonalModels()
     }
 }
 
-// Dresses a bot as the Civilian, when this server has the model.
-void SetRenownCivilianModel(int client)
+// Dresses a bot as the Civilian, when this server has the model. A custom
+// model with the classs animations, as TF2s own SetCustomModel input does:
+// it stays on through a respawn or a resupply, where a plain SetEntityModel
+// falls back to the class model. True when the model is on.
+bool SetRenownCivilianModel(int client)
 {
-    if (g_RenownCivilianModelReady)
+    if (!g_RenownCivilianModelReady)
     {
-        SetEntityModel(client, RENOWN_CIVILIAN_MODEL);
+        return false;
     }
+    SetVariantString(RENOWN_CIVILIAN_MODEL);
+    AcceptEntityInput(client, "SetCustomModel");
+    if (HasEntProp(client, Prop_Send, "m_bUseClassAnimations"))
+    {
+        SetEntProp(client, Prop_Send, "m_bUseClassAnimations", 1);
+    }
+    return true;
 }
 
 RenownSeasonalEvent GetRenownSeasonalEvent()

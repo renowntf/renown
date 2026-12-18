@@ -69,8 +69,14 @@ void SetRenownEscortHealth(int courier)
 // The Civilian model (bigger in the Escort playlist), the health for the squad, the gold tint and the outline.
 void DressRenownEscortCourier(int courier)
 {
-    SetRenownCivilianModel(courier);
+    bool civilian = SetRenownCivilianModel(courier);
     ScaleRenownEscortCourier(courier);
+    if (civilian)
+    {
+        char model[PLATFORM_MAX_PATH];
+        GetClientModel(courier, model, sizeof(model));
+        LogMessage("Renown escort on %s: the Courier wears the Civilian model %s at %.2fx size", g_CurrentMap, model, GetEntPropFloat(courier, Prop_Send, "m_flModelScale"));
+    }
     SetRenownEscortHealth(courier);
     SetEntityRenderColor(courier, 219, 164, 65, 255);
     if (HasEntProp(courier, Prop_Send, "m_bGlowEnabled"))

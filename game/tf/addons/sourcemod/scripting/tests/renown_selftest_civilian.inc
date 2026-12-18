@@ -18,6 +18,7 @@
 // that time.
 #define CIVILIAN_MARKER_NEAR 240.0
 #define CIVILIAN_REACHED 900.0
+#define CIVILIAN_MODEL "models/player/civilian/civilian.mdl"
 
 bool g_CivilianUp;
 bool g_CivilianSeen;
@@ -29,6 +30,7 @@ int g_CivilianKills;
 float g_CivilianFirstGap;
 float g_CivilianNearest;
 float g_CivilianScale;
+char g_CivilianModel[PLATFORM_MAX_PATH];
 float g_CivilianFrom[3];
 float g_CivilianWalked;
 
@@ -65,6 +67,7 @@ void OnCivilianStart(const char[] detail)
     g_CivilianFirstGap = -1.0;
     g_CivilianNearest = -1.0;
     g_CivilianScale = 0.0;
+    g_CivilianModel[0] = '\0';
     g_CivilianWalked = 0.0;
     Info("the Civilian set off: %s", detail);
 }
@@ -87,6 +90,7 @@ void TickCivilian()
         return;
     }
     g_CivilianScale = GetEntPropFloat(civilian, Prop_Send, "m_flModelScale");
+    GetClientModel(civilian, g_CivilianModel, sizeof(g_CivilianModel));
     float walked = GetVectorDistance(origin, g_CivilianFrom);
     if (walked > g_CivilianWalked)
     {
@@ -179,6 +183,16 @@ void CivilianResult()
     Result(g_CivilianNearest >= 0.0 && g_CivilianNearest <= CIVILIAN_REACHED ? "PASS" : "FAIL", "civilian-robots",
         "the nearest robot came to %.0f units of the Civilian (the first was %.0f away)", g_CivilianNearest, g_CivilianFirstGap);
     Result(g_CivilianScale > 1.2 ? "PASS" : "FAIL", "civilian-size", "model scale %.2f", g_CivilianScale);
+    // The model is not TF2's own: a server without its files keeps the class
+    // model (renown/announcements.inc) and says so in its log.
+    if (FileExists(CIVILIAN_MODEL, true))
+    {
+        Result(StrEqual(g_CivilianModel, CIVILIAN_MODEL) ? "PASS" : "FAIL", "civilian-model", "it wears %s", g_CivilianModel);
+    }
+    else
+    {
+        Result("WARN", "civilian-model", "this server has no %s, so it wears %s", CIVILIAN_MODEL, g_CivilianModel);
+    }
     Result(g_CivilianHits > 0 ? "PASS" : "FAIL", "civilian-fights",
         "its shotgun hit robots %d times for %d damage and destroyed %d", g_CivilianHits, g_CivilianDamage, g_CivilianKills);
     Result(g_CivilianWalked > 300.0 ? "PASS" : "FAIL", "civilian-walks", "it got %.0f units from where it set off", g_CivilianWalked);
