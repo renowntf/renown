@@ -283,7 +283,7 @@ While matchmaking is being fixed, leaving a run or a found match, going AFK and 
 
 | Offence | When |
 | --- | --- |
-| Left a run | The reconnect grace ran out, mid-run. Counted once per run. |
+| Left a run | The reconnect grace ran out, mid-run. Counted once per run. Not when the game crashed or the connection was lost (TF2's "timed out"), and taken back if the merc joins the same run again. |
 | Went AFK | Still in spectator when the grace ran out. |
 | Missed a match | The queue held a slot for the merc and they never joined, while the server kept reporting and had room. A server that went quiet or filled up is not the merc's fault. |
 | Left a found match | Cancelled the queue more than 10 seconds after the match was ready (like failing to accept). Leaving while the queue still searches, or within 10 seconds of the match being found, costs nothing. |
