@@ -55,11 +55,12 @@ bool IsRenownOneWaveRun()
     return RenownIsOneWaveRun(g_Mode == Mode_Expedition, GetRenownRunObjective());
 }
 
-// The pure rule: endless survival is a plain Expedition, with no Raid,
-// Escort or Gauntlet objective (#88).
+// The pure rule: an Expedition plays endless (#88), Raid and Escort too
+// (#161). A Gauntlet keeps its Spare Parts and a Civilian run ends when its
+// clock runs out with every Engineer up (#188).
 bool RenownIsEndlessRun(bool expedition, RenownObjective objective)
 {
-    return expedition && objective != RenownObjective_Gauntlet;
+    return expedition && objective != RenownObjective_Gauntlet && objective != RenownObjective_Civilian;
 }
 
 bool IsRenownEndlessRun()
@@ -360,6 +361,7 @@ public void RenownTest_OneWave()
     FormatRenownObjectiveEnd(headline, sizeof(headline), false, "RAID CLEARED", "raid", "The robots lose this round");
     AssertStrEq("endless: a one-mission run keeps its last line", headline, "RAID CLEARED\nThe robots lose this round");
     AssertFalse("endless: a Gauntlet ends", RenownIsEndlessRun(true, RenownObjective_Gauntlet));
+    AssertFalse("endless: a Civilian ends", RenownIsEndlessRun(true, RenownObjective_Civilian));
     AssertFalse("endless: Missions end", RenownIsEndlessRun(false, RenownObjective_None));
     AssertEq("one wave: the held HUD reads TF2's wave", RenownOneWaveRead(1, 7), 7);
     AssertEq("one wave: wave 1 reads 1", RenownOneWaveRead(1, 0), 1);
