@@ -60,7 +60,7 @@ void EndRenownRunAsLoss(const char[] reason)
     RenownTrace("wave_lost", "%s", reason);
     LogMessage("Renown restarts the wave on %s: %s. A lost wave never ends the run.", g_CurrentMap, reason);
     g_RenownWaveLossTold = true;
-    if (ForceRenownRoundWin(TFTeam_Blue))
+    if (ForceRenownRoundWin(view_as<TFTeam>(RenownRobotTeam())))
     {
         return;
     }
@@ -89,7 +89,7 @@ void EndRenownRunAsWin(const char[] reason)
     {
         HoldRenownMissionOver("the mission was won");
     }
-    ForceRenownRoundWin(TFTeam_Red);
+    ForceRenownRoundWin(view_as<TFTeam>(RenownMercTeam()));
     OnRenownObjectiveRunEnded();
 }
 

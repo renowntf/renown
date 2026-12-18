@@ -29,9 +29,6 @@ export const SERVER_SLOTS = 64;
 
 /** TF2's robots at once in Mann vs. Machine (tf_mvm_max_invaders). */
 const MVM_ROBOTS = 22;
-/** Invasion: robot players (sm_bwree_max_invaders) and RED Defender Bots. */
-const INVASION_ROBOTS = 32;
-const INVASION_DEFENDER_BOTS = 6;
 /** Free slots the plugin keeps for joins and SourceTV. */
 const SPARE_SLOTS = 2;
 /** AOT runs the stock team of 6 mercs. */
@@ -57,15 +54,11 @@ export interface ServerTypeDefinition {
 
 function playlistType(id: PlaylistId): ServerTypeDefinition {
 	const playlist = playlistById(id);
-	const robots =
-		playlist.objective === "invasion"
-			? INVASION_ROBOTS + INVASION_DEFENDER_BOTS
-			: MVM_ROBOTS;
 	return {
 		id,
 		label: playlist.label,
 		seats: playlist.maxPlayers,
-		slots: playlist.maxPlayers + robots + SPARE_SLOTS,
+		slots: playlist.maxPlayers + MVM_ROBOTS + SPARE_SLOTS,
 		walkIn: playlist.dropIn === true,
 	};
 }

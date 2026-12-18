@@ -13,8 +13,7 @@
 // Off by default: a merc turns them on for themself with !callouts (or
 // !callout, !markers, or the !settings menu), kept in a clientprefs cookie.
 // !spot marks the robots still alive once, for a few seconds, for a merc who
-// leaves callouts off. Sentry Busters keep TF2's own warning. Not in
-// Invasion, where the players are the robots. Made opt-in for the owner
+// leaves callouts off. Sentry Busters keep TF2's own warning. Made opt-in for the owner
 // (14 Dec): the markers were on for every merc and nobody could hide them.
 
 #define RENOWN_LAST_ROBOTS_ANNOTATION_ID 77000
@@ -84,12 +83,12 @@ void ResetRenownLastRobotsClient(int client)
     g_LastRobotsOnceReadyAt[client] = 0.0;
 }
 
-// The rule on its own, for the tests: marks show while a wave runs, outside
-// Invasion, once the robots still to destroy are at most the threshold and
+// The rule on its own, for the tests: marks show while a wave runs, once the
+// robots still to destroy are at most the threshold and
 // the robots alive fit the markers.
-bool ShouldMarkRenownLastRobots(int threshold, bool waveRunning, bool invasion, int left, int alive)
+bool ShouldMarkRenownLastRobots(int threshold, bool waveRunning, int left, int alive)
 {
-    return threshold > 0 && waveRunning && !invasion && left > 0 && left <= threshold && alive > 0 && alive <= RENOWN_LAST_ROBOTS_MAX;
+    return threshold > 0 && waveRunning && left > 0 && left <= threshold && alive > 0 && alive <= RENOWN_LAST_ROBOTS_MAX;
 }
 
 // Whether one player gets the marks the rule allows: callouts on, or a !spot
@@ -172,7 +171,8 @@ int FindRenownLastRobots(int targets[RENOWN_LAST_ROBOTS_MAX], bool giants[RENOWN
     int tank = -1;
     while ((tank = FindEntityByClassname(tank, "tank_boss")) != -1)
     {
-        if (!IsValidEntity(tank) || GetEntProp(tank, Prop_Data, "m_iHealth") <= 0)
+        // On an Attack mission the Tank drives for the mercs (BLU): no robot.
+        if (!IsValidEntity(tank) || GetEntProp(tank, Prop_Data, "m_iHealth") <= 0 || GetEntProp(tank, Prop_Send, "m_iTeamNum") != RenownRobotTeam())
         {
             continue;
         }
@@ -190,12 +190,7 @@ int FindRenownLastRobots(int targets[RENOWN_LAST_ROBOTS_MAX], bool giants[RENOWN
 // A player who may see the markers: a real player who is not a robot.
 bool IsRenownLastRobotsViewer(int client)
 {
-    return IsRenownAnnotationViewer(client) && GetClientTeam(client) != view_as<int>(TFTeam_Blue);
-}
-
-bool IsRenownLastRobotsInvasion()
-{
-    return RenownMercTeam() == view_as<int>(TFTeam_Blue);
+    return IsRenownAnnotationViewer(client) && GetClientTeam(client) != RenownRobotTeam();
 }
 
 // Whether the rule allows marks right now, and which robots get them.
@@ -208,7 +203,7 @@ bool ReadRenownLastRobotsNow(int threshold, int targets[RENOWN_LAST_ROBOTS_MAX],
         return false;
     }
     alive = FindRenownLastRobots(targets, giants, tanks);
-    return ShouldMarkRenownLastRobots(threshold, g_LiveWaveRunning, IsRenownLastRobotsInvasion(), left, alive);
+    return ShouldMarkRenownLastRobots(threshold, g_LiveWaveRunning, left, alive);
 }
 
 public Action Timer_RenownLastRobots(Handle timer)
@@ -323,7 +318,7 @@ public Action CommandRenownSpotRobots(int client, int args)
         RenownReply(client, "Robot callouts are off on this server");
         return Plugin_Handled;
     }
-    if (IsRenownLastRobotsInvasion() || !IsRenownLastRobotsViewer(client))
+    if (!IsRenownLastRobotsViewer(client))
     {
         RenownReply(client, "Robot callouts are for the mercs, not the robots");
         return Plugin_Handled;
@@ -358,16 +353,15 @@ public Action CommandRenownSpotRobots(int client, int args)
 #if defined RENOWN_TESTS
 public void RenownTest_LastRobots()
 {
-    AssertTrue("3 left, 3 alive, wave running: marked", ShouldMarkRenownLastRobots(3, true, false, 3, 3));
-    AssertTrue("1 left, 1 alive: marked", ShouldMarkRenownLastRobots(3, true, false, 1, 1));
-    AssertTrue("2 left with support robots alive: marked", ShouldMarkRenownLastRobots(3, true, false, 2, 5));
-    AssertTrue("4 left: not marked", !ShouldMarkRenownLastRobots(3, true, false, 4, 4));
-    AssertTrue("between waves: not marked", !ShouldMarkRenownLastRobots(3, false, false, 2, 2));
-    AssertTrue("Invasion: not marked", !ShouldMarkRenownLastRobots(3, true, true, 2, 2));
-    AssertTrue("turned off: not marked", !ShouldMarkRenownLastRobots(0, true, false, 1, 1));
-    AssertTrue("wave cleared, none left: not marked", !ShouldMarkRenownLastRobots(3, true, false, 0, 0));
-    AssertTrue("left but none alive yet: not marked", !ShouldMarkRenownLastRobots(3, true, false, 2, 0));
-    AssertTrue("too many alive for the markers: not marked", !ShouldMarkRenownLastRobots(3, true, false, 2, RENOWN_LAST_ROBOTS_MAX + 1));
+    AssertTrue("3 left, 3 alive, wave running: marked", ShouldMarkRenownLastRobots(3, true, 3, 3));
+    AssertTrue("1 left, 1 alive: marked", ShouldMarkRenownLastRobots(3, true, 1, 1));
+    AssertTrue("2 left with support robots alive: marked", ShouldMarkRenownLastRobots(3, true, 2, 5));
+    AssertTrue("4 left: not marked", !ShouldMarkRenownLastRobots(3, true, 4, 4));
+    AssertTrue("between waves: not marked", !ShouldMarkRenownLastRobots(3, false, 2, 2));
+    AssertTrue("turned off: not marked", !ShouldMarkRenownLastRobots(0, true, 1, 1));
+    AssertTrue("wave cleared, none left: not marked", !ShouldMarkRenownLastRobots(3, true, 0, 0));
+    AssertTrue("left but none alive yet: not marked", !ShouldMarkRenownLastRobots(3, true, 2, 0));
+    AssertTrue("too many alive for the markers: not marked", !ShouldMarkRenownLastRobots(3, true, 2, RENOWN_LAST_ROBOTS_MAX + 1));
     AssertTrue("first id clear of the raid markers", GetRenownLastRobotsAnnotationId(0, 0) > 76000 + MAXPLAYERS);
     AssertTrue("slots do not share ids", GetRenownLastRobotsAnnotationId(1, 0) > GetRenownLastRobotsAnnotationId(0, MAXPLAYERS));
     AssertTrue("players do not share ids", GetRenownLastRobotsAnnotationId(2, 5) != GetRenownLastRobotsAnnotationId(2, 6));

@@ -104,6 +104,10 @@ export async function compileTestBuild(
 			"-i",
 			aot,
 			...defines,
+			// AOT's include/ before SourceMod's, which can hold an older
+			// AOT's aot.inc and navfile.inc (tools/compile-sourcemod.ps1).
+			"-i",
+			join(aot, "include"),
 			"-i",
 			join(scripting, "include"),
 			"-i",

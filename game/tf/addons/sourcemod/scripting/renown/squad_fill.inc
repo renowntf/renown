@@ -9,10 +9,9 @@
 // queue, so a human can always come in and take over from the bots.
 //
 // The mercs' team is RenownMercTeam(). In a Mission, Blitz, Elite Ops and
-// Attack on Teufort that is RED, and RED is filled here. In Invasion the
-// mercs are robots on BLU, which the mission's own robots fill, and RED is all
-// Defender Bots, which Invasion adds and takes out by its own rule
-// (invasion_teams.inc) with the bot helpers below. Expeditions,
+// Attack on Teufort's Defend side that is RED, and RED is filled here. On an
+// Attack mission the mercs play BLU, and Defender Bots only ever join RED,
+// the robots' side there: no fill (aot_side.inc). Expeditions,
 // Raid, Escort and Gauntlet size their robots to the mercs who are there
 // (CountRenownExpeditionMercs), so bots there would only make a run easier:
 // they get no fill.
@@ -44,9 +43,9 @@ void InitRenownSquadFill()
 }
 
 // The playlists that get fill: fixed waves made for a full squad.
-bool RenownSquadFillModeAllowed(RenownMode mode, bool invasion)
+bool RenownSquadFillModeAllowed(RenownMode mode, bool attack)
 {
-    return !invasion && mode != Mode_Expedition;
+    return !attack && mode != Mode_Expedition;
 }
 
 // Seats the bots should take: the squad less one open seat, the mercs on the
@@ -89,7 +88,7 @@ int RenownSquadFillExtra(int size, int mercs, int fill, bool mercWaiting)
 
 bool IsRenownSquadFillOn()
 {
-    return g_CvarSquadFill != null && g_CvarSquadFill.BoolValue && RenownSquadFillModeAllowed(g_Mode, g_RenownInvasion) && IsRenownMvmRuntime()
+    return g_CvarSquadFill != null && g_CvarSquadFill.BoolValue && RenownSquadFillModeAllowed(g_Mode, IsRenownAotAttack()) && IsRenownMvmRuntime()
         && FindConVar("sm_redbots_manager_mode") != null;
 }
 

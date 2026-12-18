@@ -22,7 +22,6 @@ void RegisterContractEventHooks()
 bool IsRenownOwnEvent(const char[] eventName)
 {
     return StrEqual(eventName, "renown_team_objective", false) || StrEqual(eventName, "renown_extraction", false) || StrEqual(eventName, "renown_robot_destroyed", false) || StrEqual(eventName, "renown_robot_seen", false) || StrEqual(eventName, "renown_boss_defeated", false)
-        || StrEqual(eventName, "renown_bomb_deployed", false) || StrEqual(eventName, "renown_defender_destroyed", false)
         || StrEqual(eventName, "renown_gauntlet_wave", false) || StrEqual(eventName, "renown_perk_picked", false)
         || StrEqual(eventName, "renown_head_collected", false);
 }
@@ -121,11 +120,6 @@ void AdvanceTeamObjectiveContracts(const char[] objective, int amount)
 
 public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroadcast)
 {
-    // Invasion turns MvM's wave results around (invasion_waves.inc).
-    if (HandleRenownInvasionWaveEvent(name))
-    {
-        return;
-    }
     // An Engineer putting down a building he carried is not a new building.
     if (IsRenownRedeployedBuilding(event, name))
     {

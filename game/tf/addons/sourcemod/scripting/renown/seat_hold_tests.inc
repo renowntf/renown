@@ -132,13 +132,12 @@ public void RenownTest_SeatHold()
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
 }
 
-// A merc who drops out of a full server keeps their slot in any mode but
-// Invasion, in a run or not, and it just opens when the grace runs out.
+// A merc who drops out of a full server keeps their slot in any MvM mode,
+// in a run or not, and it just opens when the grace runs out.
 public void RenownTest_FullSlotHold()
 {
     bool savedRun = g_RunActive;
     RenownMode savedMode = g_Mode;
-    bool savedInvasion = g_RenownInvasion;
     int savedOpened = g_SeatsOpened;
     g_SeatCount = 0;
     g_SeatsOpened = 0;
@@ -147,11 +146,7 @@ public void RenownTest_FullSlotHold()
     int grace = GetRenownReconnectGrace();
 
     // Which modes keep a full server's slot.
-    g_RenownInvasion = false;
     AssertEq("an MvM mode keeps a full server's slot", IsRenownFullSlotMode(), IsRenownMvmRuntime());
-    g_RenownInvasion = true;
-    AssertFalse("Invasion does not: its players are the robots", IsRenownFullSlotMode());
-    g_RenownInvasion = false;
 
     // Slots taken: humans here and held mercs away.
     int humans = 0;
@@ -205,7 +200,6 @@ public void RenownTest_FullSlotHold()
     g_SeatsOpened = savedOpened;
     g_RunActive = savedRun;
     g_Mode = savedMode;
-    g_RenownInvasion = savedInvasion;
 }
 
 public void RenownTest_SeatHoldParity()

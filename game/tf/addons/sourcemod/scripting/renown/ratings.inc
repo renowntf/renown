@@ -74,7 +74,7 @@ public Action Timer_RenownRatingAsk(Handle timer)
 {
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             ShowRenownRatingMenu(client);
         }

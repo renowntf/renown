@@ -21,7 +21,8 @@
 //
 // Contracts can name a robot. Events "renown_robot_destroyed" and
 // "renown_robot_seen", with the filters "robot" (the id), "robot_class",
-// "robot_icon", "giant" and "boss" ("1" or "0"), "wave", and "attacker_class"
+// "robot_icon", "giant" and "boss" ("1" or "0"), "wave", "side" ("attack" on
+// an Attack on Teufort Attack mission, else "defend"), and "attacker_class"
 // (the class the credited merc is playing).
 //
 // Counts go to the API as additions since the last report, at the end of
@@ -125,7 +126,7 @@ bool IsRenownRobotLogActive()
 
 bool IsRenownRobotClient(int client)
 {
-    return client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue);
+    return client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && GetClientTeam(client) == RenownRobotTeam();
 }
 
 // A merc the log counts for. A test build (spcomp RENOWN_ROBOT_TEST=1) also
@@ -135,7 +136,7 @@ bool IsRenownRobotMerc(int client)
 #if defined RENOWN_ROBOT_TEST
     return client >= 1 && client <= MaxClients && IsClientInGame(client) && GetClientTeam(client) == RenownMercTeam();
 #else
-    // The mercs' team: RED, or BLU in Invasion (invasion.inc).
+    // The mercs' team: RED, or BLU on an Attack mission (aot_side.inc).
     return IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam();
 #endif
 }

@@ -118,8 +118,7 @@ export const MODE_RECORD_STAT_RULES: Readonly<
 	},
 };
 
-/** The boards of each mode, in the order they show. Invasion mercs play
- *  the robots, so they have no robots-destroyed board. */
+/** The boards of each mode, in the order they show. */
 export const MODE_RECORD_BOARDS: Readonly<
 	Record<ModeRecordPlaylist, readonly ModeRecordStat[]>
 > = {
@@ -127,7 +126,7 @@ export const MODE_RECORD_BOARDS: Readonly<
 	elite: ["clear", "robots", "damage"],
 	escort: ["clear", "robots", "damage"],
 	expeditions: ["survived", "waves", "robots"],
-	invasion: ["clear", "damage"],
+	invasion: ["clear", "robots", "damage"],
 	raid: ["clear", "robots", "damage"],
 };
 

@@ -124,7 +124,7 @@ describe("mode records", () => {
 		]);
 	});
 
-	test("Invasion has no robots board; Expeditions keep survival records", () => {
+	test("Invasion keeps a robots board; Expeditions keep survival records", () => {
 		const rows = [
 			row({ damage: 900, playlistId: "invasion", robots: 9 }),
 			row({
@@ -141,7 +141,7 @@ describe("mode records", () => {
 				mode.boards.map((entry) => entry.stat),
 			])
 		).toEqual([
-			["invasion", ["damage"]],
+			["invasion", ["robots", "damage"]],
 			["expeditions", ["survived", "waves", "robots"]],
 		]);
 	});

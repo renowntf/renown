@@ -245,11 +245,9 @@ public void RenownTest_HeadCharged()
 {
     int bot = CreateRenownTestRobot("Renown Test Head Robot", false, 1.0);
     bool savedRun = g_RunActive;
-    bool savedInvasion = g_RenownInvasion;
     bool savedHeads = GetConVarBool(g_CvarHeads);
     float savedChance = GetConVarFloat(g_CvarHeadsDropChance);
     g_RunActive = true;
-    g_RenownInvasion = false;
     SetConVarBool(g_CvarHeads, true);
     SetConVarFloat(g_CvarHeadsDropChance, -1.0);
     int robot = bot > 0 ? IdentifyRenownRobot(bot) : -1;
@@ -283,7 +281,6 @@ public void RenownTest_HeadCharged()
     }
     SetConVarFloat(g_CvarHeadsDropChance, savedChance);
     SetConVarBool(g_CvarHeads, savedHeads);
-    g_RenownInvasion = savedInvasion;
     g_RunActive = savedRun;
     KickRenownChargeTestClient(bot);
     AssertChargeChecks(bot > 0 && robot != -1 ? 6 : 1);
