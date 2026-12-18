@@ -12,7 +12,7 @@
 //     and counts it gone, so the wave still ends when its robots are down
 //   - the Tank icon is cleared from the wave bar while the wave runs
 //   - the announcer's "Tank incoming" lines are not played
-// Raid, Escort, Invasion, Gauntlet and Missions keep their Tanks.
+// Raid, Escort, Gauntlet and Missions keep their Tanks.
 // renown_expedition_tanks 1 brings them back.
 
 // Wave bar icons that start with this are Tanks ("tank", and the custom

@@ -35,6 +35,38 @@ public void RenownTest_AotSide()
     RenownTest_AotSideCommands();
     RenownTest_AotSideParse();
     RenownTest_AotSideLock();
+    RenownTest_AotSideTeams();
+}
+
+// The mercs' team follows AOT's human team (#268): BLU on an Attack
+// mission, so a BLU merc is paid, counted and credited as a RED one is in
+// a Defend mission (IsRenownLiveMerc, wave credit, credits); RED anywhere
+// else.
+void RenownTest_AotSideTeams()
+{
+    char side[RENOWN_AOT_SIDE_LENGTH];
+    strcopy(side, sizeof(side), g_RenownAotSide);
+    bool runtime = g_RenownAotRuntime;
+
+    g_RenownAotRuntime = true;
+    strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), "attack");
+    AssertTrue("an AOT Attack mission is Attack", IsRenownAotAttack());
+    AssertEq("on Attack the mercs are BLU", RenownMercTeam(), view_as<int>(TFTeam_Blue));
+    AssertEq("on Attack the robots are RED", RenownRobotTeam(), view_as<int>(TFTeam_Red));
+    strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), "defend");
+    AssertFalse("Defend is no Attack", IsRenownAotAttack());
+    AssertEq("on Defend the mercs are RED", RenownMercTeam(), view_as<int>(TFTeam_Red));
+    AssertEq("on Defend the robots are BLU", RenownRobotTeam(), view_as<int>(TFTeam_Blue));
+    g_RenownAotRuntime = false;
+    strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), "attack");
+    if (!IsRenownAotMap())
+    {
+        AssertFalse("a side left over off AOT is no Attack", IsRenownAotAttack());
+        AssertEq("off AOT the mercs are RED", RenownMercTeam(), view_as<int>(TFTeam_Red));
+    }
+
+    strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), side);
+    g_RenownAotRuntime = runtime;
 }
 
 void RenownTest_AotSideForMap()

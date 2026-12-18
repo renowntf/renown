@@ -42,7 +42,7 @@ char g_RenownObjectiveBadValue[16];
 
 void CreateRenownObjectiveConVars()
 {
-    g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort, invasion or gauntlet", FCVAR_NOTIFY);
+    g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort or gauntlet", FCVAR_NOTIFY);
     CreateRenownRaidConVars();
     CreateRenownVipConVars();
     CreateRenownMissionEndConVars();
@@ -95,7 +95,7 @@ RenownObjective GetRenownConfiguredObjective()
             if (!StrEqual(value, g_RenownObjectiveBadValue))
             {
                 strcopy(g_RenownObjectiveBadValue, sizeof(g_RenownObjectiveBadValue), value);
-                LogError("renown_objective \"%s\" is not auto, none, raid, escort, invasion or gauntlet. Using auto.", value);
+                LogError("renown_objective \"%s\" is not auto, none, raid, escort or gauntlet. Using auto.", value);
             }
         }
     }

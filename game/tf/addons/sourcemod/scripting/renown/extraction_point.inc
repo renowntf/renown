@@ -11,7 +11,7 @@ float GetRenownNearestMercDistance(const float origin[3])
     float nearest = -1.0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+        if (!IsRenownPlayer(client) || !IsPlayerAlive(client) || GetClientTeam(client) != RenownMercTeam())
         {
             continue;
         }

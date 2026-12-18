@@ -58,7 +58,7 @@ void OnRenownRobotDeath(Event event)
     // A robot that died before the timer read it is read now.
     int robot = IdentifyRenownRobot(victim);
     int attacker = GetClientOfUserId(event.GetInt("attacker"));
-    bool byDefenders = attacker >= 1 && attacker <= MaxClients && attacker != victim && IsClientInGame(attacker) && GetClientTeam(attacker) == view_as<int>(TFTeam_Red);
+    bool byDefenders = attacker >= 1 && attacker <= MaxClients && attacker != victim && IsClientInGame(attacker) && GetClientTeam(attacker) == RenownMercTeam();
     if (robot != -1 && byDefenders)
     {
         bool credited[MAXPLAYERS + 1];
@@ -220,6 +220,11 @@ bool MatchesRenownRobotContract(int contract, int robot, int classIndex, bool gi
         else if (StrEqual(g_ContractFilterFields[contract][filter], "wave", false) || StrEqual(g_ContractFilterFields[contract][filter], "wave_index", false))
         {
             IntToString(g_Wave, actual, sizeof(actual));
+        }
+        else if (StrEqual(g_ContractFilterFields[contract][filter], "side", false))
+        {
+            // The side the mercs play: "attack" when they are BLU (#268).
+            strcopy(actual, sizeof(actual), IsRenownAotAttack() ? "attack" : "defend");
         }
         else if (StrEqual(g_ContractFilterFields[contract][filter], "head_size", false) && headSize[0] != ' ')
         {

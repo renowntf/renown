@@ -78,7 +78,7 @@ void PayRenownExpeditionCash(int pay)
 {
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || !HasEntProp(client, Prop_Send, "m_nCurrency"))
+        if (!IsClientInGame(client) || GetClientTeam(client) != RenownMercTeam() || !HasEntProp(client, Prop_Send, "m_nCurrency"))
         {
             continue;
         }

@@ -19,6 +19,11 @@ int ReadRenownRadarTanks(int[] refs, float[] xs, float[] ys, int[] healths)
     int tank = -1;
     while (count < RENOWN_RADAR_MAX_TANKS && (tank = FindEntityByClassname(tank, "tank_boss")) != -1)
     {
+        // On an Attack mission the Tank drives for the mercs: no robot.
+        if (GetEntProp(tank, Prop_Send, "m_iTeamNum") != RenownRobotTeam())
+        {
+            continue;
+        }
         float origin[3];
         GetRenownRadarEntityOrigin(tank, origin);
         refs[count] = EntIndexToEntRef(tank);

@@ -107,7 +107,7 @@ void PrintRenownRaidZoneText(const char[] format, any ...)
     point[2] = g_RaidPoints[g_RaidCurrent][2];
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && IsRenownRaidInZone(client, point, radius))
+        if (IsRenownPlayer(client) && IsPlayerAlive(client) && GetClientTeam(client) == RenownMercTeam() && IsRenownRaidInZone(client, point, radius))
         {
             PrintCenterText(client, "%s", text);
         }

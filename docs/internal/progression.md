@@ -30,7 +30,7 @@ The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squ
 
 **Star XP.** Each wave star pays `renown_star_wave_xp` (25) to every merc credited with the wave, and each mission star pays `renown_star_run_xp` (100) to every merc credited with the whole mission, with the usual XP boosts. Chat says what the clear earned and how fast the next star is: "Wave cleared in 2:41: 4 stars. 5 stars is 2:10 or less. +100 XP."
 
-Expeditions keep their own stars, one per 10 waves of a merc's session, since an endless wave has no par. Gauntlet stars go by depth: one per 5 waves the run cleared, at most 5. Invasion, where the mercs are the robots, keeps fixed wave times (5 stars in 2:00, 4 in 2:30, 3 in 3:00, 2 in 3:45). The pars are estimates from the popfiles, not measured play; run rows keep every wave's time, so the numbers can be tuned against real clears.
+Expeditions keep their own stars, one per 10 waves of a merc's session, since an endless wave has no par. Gauntlet stars go by depth: one per 5 waves the run cleared, at most 5. The pars are estimates from the popfiles, not measured play; run rows keep every wave's time, so the numbers can be tuned against real clears.
 
 There are no ducks for players any more: the plugin's `ducksEarned` stat and run field still count stars under their old name, so stored data stays valid. Stars pay XP, and every XP (credits, a teammate's 10% share, stars, coins, contracts) goes through `GrantRenownXp`, which fills career, season and the season pass at once.
 

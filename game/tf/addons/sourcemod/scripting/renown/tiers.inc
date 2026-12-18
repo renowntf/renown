@@ -78,7 +78,7 @@ void StartNextRenownWave()
 
 void HandleExistingBotSpawn(int client)
 {
-    if (!g_RunActive || !IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != view_as<int>(TFTeam_Blue))
+    if (!g_RunActive || !IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != RenownRobotTeam())
     {
         return;
     }

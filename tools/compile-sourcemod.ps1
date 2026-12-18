@@ -66,7 +66,10 @@ if ($LASTEXITCODE -ne 0 -or -not $stampRoot) {
   throw "The plugin build stamp could not be written (bun tools/plugin-build-stamp.ts)"
 }
 
-$includeArgs = @("-i", $stampRoot, "-i", $stockInclude, "-i", $includeRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $sourceRoot, "-i", $trailsInclude, "-i", $navMeshIncludeRoot)
+# AOT's include folder (aot.inc, navfile.inc) comes before SourceMod's: an
+# older AOT installed on the build machine can leave its own copies there,
+# without what the pinned AOT has (AOT_GetHumanTeam, FindNavFile).
+$includeArgs = @("-i", $stampRoot, "-i", (Join-Path $aotSourceRoot "include"), "-i", $stockInclude, "-i", $includeRoot, "-i", $sourceRoot, "-i", $trailsInclude, "-i", $navMeshIncludeRoot)
 
 # spcomp needs the quotes of AOT_BUILD_COMMIT="..." in its argument;
 # PowerShell before 7.3 drops them unless they are escaped.

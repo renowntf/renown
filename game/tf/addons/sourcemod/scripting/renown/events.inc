@@ -131,9 +131,8 @@ void HandleRenownGameEvent(Event event, const char[] name)
         // stays, in every mode with waves. A Mission, Attack on Teufort, a
         // plain Expedition's batch, a Raid or an Escort (the objective starts
         // again with the wave, mission_end.inc), a Gauntlet wipe (it spends a
-        // Spare Part while there is one, gauntlet.inc) and an Invasion
-        // (invasion_waves.inc) alike. No end screen, no crew hand-off, no
-        // map change: the mercs just play the wave again.
+        // Spare Part while there is one, gauntlet.inc) alike. No end screen,
+        // no crew hand-off, no map change: the mercs just play the wave again.
         bool objective = RetryRenownMissionOnWave(!told);
         if (!IsRenownRunLost())
         {

@@ -84,7 +84,7 @@ void ShowRenownObjectiveHud(Handle sync, int red, int green, int blue, float hol
     SetHudTextParams(-1.0, RENOWN_OBJECTIVE_HUD_Y, hold, red, green, blue, 255, 0, 0.0, 0.0, 0.0);
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             ShowSyncHudText(client, sync, "%s", text);
         }
