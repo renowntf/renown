@@ -58,7 +58,7 @@ void TickRenownRollingWave()
     bool enemies = FindEntityByClassname(-1, "tank_boss") != -1;
     for (int client = 1; client <= MaxClients && !enemies; client++)
     {
-        enemies = IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue) && IsPlayerAlive(client);
+        enemies = IsClientInGame(client) && GetClientTeam(client) == RenownRobotTeam() && IsPlayerAlive(client);
     }
     if (!enemies && waited < 30.0)
     {

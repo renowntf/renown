@@ -188,11 +188,11 @@ bool HasRenownRadarTankChanged(int sentHealth, int health, float sentX, float se
 
 // ---------------------------------------------------------------- reading
 
-// A robot: a bot of the Mann vs. Machine horde (BLU), alive. In Invasion the
-// players are the robots on BLU and count as mercs instead.
+// A robot: a bot of the horde, alive. The horde is BLU, or RED on an Attack
+// mission (aot_side.inc).
 bool IsRenownRadarRobot(int client, bool mvm)
 {
-    return mvm && client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue) && RenownMercTeam() != view_as<int>(TFTeam_Blue) && IsPlayerAlive(client);
+    return mvm && client >= 1 && client <= MaxClients && IsClientInGame(client) && IsFakeClient(client) && !IsClientSourceTV(client) && !IsClientReplay(client) && GetClientTeam(client) == RenownRobotTeam() && IsPlayerAlive(client);
 }
 
 int GetRenownRadarKind(int client, bool mvm)

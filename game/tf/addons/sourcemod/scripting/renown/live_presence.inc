@@ -164,15 +164,15 @@ public void RenownTest_LivePresence()
     int red = view_as<int>(TFTeam_Red);
     int blu = view_as<int>(TFTeam_Blue);
 
-    // Missions and AOT: the mercs are RED.
+    // Missions and AOT Defend: the mercs are RED.
     AssertTrue("a RED merc is in the match", IsRenownLivePresenceTeam(red, red));
     AssertTrue("the team screen is in the match", IsRenownLivePresenceTeam(unassigned, red));
     AssertTrue("a spectator is in the match", IsRenownLivePresenceTeam(spectator, red));
     AssertFalse("the robots' team is not", IsRenownLivePresenceTeam(blu, red));
-    // Invasion: the mercs are BLU.
-    AssertTrue("a BLU merc is in an Invasion", IsRenownLivePresenceTeam(blu, blu));
-    AssertFalse("RED robots are not in an Invasion", IsRenownLivePresenceTeam(red, blu));
-    AssertTrue("the team screen is in an Invasion", IsRenownLivePresenceTeam(unassigned, blu));
+    // An Attack mission (aot_side.inc): the mercs are BLU.
+    AssertTrue("a BLU merc is on an Attack mission", IsRenownLivePresenceTeam(blu, blu));
+    AssertFalse("RED robots are not on an Attack mission", IsRenownLivePresenceTeam(red, blu));
+    AssertTrue("the team screen is on an Attack mission", IsRenownLivePresenceTeam(unassigned, blu));
 
     // What the report says of each.
     char name[16];

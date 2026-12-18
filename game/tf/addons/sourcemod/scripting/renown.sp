@@ -105,23 +105,6 @@
 // Who cleared each wave and completed the run, and the private server gate.
 #include "renown/wave_credit.inc"
 #include "renown/mvm_stats.inc"
-// Invasion: reverse MvM, the players are the robots (invasion.inc).
-#include "renown/invasion_config.inc"
-#include "renown/invasion.inc"
-#include "renown/invasion_teams.inc"
-#include "renown/invasion_credits.inc"
-#include "renown/invasion_puppet.inc"
-#include "renown/invasion_augments.inc"
-#include "renown/invasion_augment_effects.inc"
-#include "renown/invasion_bomb.inc"
-#include "renown/invasion_inputs.inc"
-#include "renown/invasion_waves.inc"
-#include "renown/invasion_allies.inc"
-#include "renown/invasion_food.inc"
-#include "renown/invasion_station.inc"
-#include "renown/invasion_signs.inc"
-#include "renown/invasion_notices.inc"
-#include "renown/invasion_progress.inc"
 #include "renown/private_server.inc"
 // Star times: each wave's par from its popfile (wave_pars.inc).
 #include "renown/wave_pars.inc"
@@ -151,7 +134,6 @@
 #include "renown/tests.inc"
 #include "renown/charge_tests.inc"
 #include "renown/bars_tests.inc"
-#include "renown/invasion_tests.inc"
 #include "renown/gauntlet_tests.inc"
 #include "renown/tf_loadout_live_tests.inc"
 #include "renown/heads_tests.inc"
@@ -221,7 +203,6 @@ public void OnPluginStart()
     InitRenownAutoReady();
     InitRenownWaveCredit();
     InitRenownMvmStats();
-    InitRenownInvasion();
     InitRenownPrivateServer();
     CreateRenownAdvertsConVars();
     InitRenownAdverts();
@@ -239,7 +220,6 @@ public void OnPluginStart()
     InitRenownTrace();
 #if defined RENOWN_TESTS
     InitRenownTests();
-    InitRenownInvasionTests();
 #endif
     CreateRenownTimers();
     for (int client = 1; client <= MaxClients; client++)
@@ -257,7 +237,6 @@ public void OnPluginEnd()
 {
     StopRenownNavGeneration();
     RenownPlaylistPluginEnd();
-    RenownInvasionPluginEnd();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
     FlushAllPlayers();
@@ -274,7 +253,6 @@ public void OnMapStart()
     RenownRadarMapStart();
     RenownMapStart();
     RenownTraceMapStart();
-    RenownInvasionMapStart();
     RenownRobotsMapStart();
     RenownPlaylistMapStart();
     RenownNavGenMapStart();
@@ -347,7 +325,6 @@ public void OnClientPutInServer(int client)
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);
-    RenownInvasionClientPutInServer(client);
     // A merc who joins makes the server ask the API for its roster at once.
     RenownQueueClientPutInServer(client);
     SDKHook(client, SDKHook_OnTakeDamage, OnTakeDamage);
@@ -388,7 +365,6 @@ public void OnClientDisconnect(int client)
     ResetRenownLastRobotsClient(client);
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);
-    RenownInvasionClientDisconnect(client);
     ResetRenownCosmeticsClient(client);
     if (IsRenownPlayer(client) && g_StateLoaded[client])
     {
@@ -451,9 +427,8 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
     {
         result = Plugin_Changed;
     }
-    // Gauntlet perks (gauntlet_combat.inc), or Invasion's RED by the squad's
-    // size (robot_scale.inc): never both in one run.
-    if (ApplyRenownGauntletDamage(victim, attacker, damage) || ApplyRenownInvasionScale(victim, attacker, damage))
+    // Gauntlet perks (gauntlet_combat.inc).
+    if (ApplyRenownGauntletDamage(victim, attacker, damage))
     {
         result = Plugin_Changed;
     }
@@ -479,7 +454,6 @@ public void OnEntityCreated(int entity, const char[] classname)
     HandleRenownPlaylistEntityCreated(entity, classname);
     HandleRenownRobotEntityCreated(entity, classname);
     OnRenownBossEntityCreated(entity, classname);
-    HandleRenownInvasionEntityCreated(entity, classname);
     HandleRenownSpellPickupCreated(entity, classname);
     HandleRenownDroppedWeaponCreated(entity, classname);
 }

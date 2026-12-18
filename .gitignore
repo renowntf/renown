@@ -72,11 +72,7 @@ game/tf/addons/sourcemod/gamedata/tf2.attributes.txt
 game/tf/addons/sourcemod/gamedata/accelerator.games.txt
 game/tf/addons/sourcemod/gamedata/actions.games.txt
 game/tf/addons/sourcemod/gamedata/cbasenpc.txt
-game/tf/addons/sourcemod/gamedata/collisionhook.txt
 game/tf/addons/sourcemod/gamedata/tf2.econ_data.txt
-game/tf/addons/sourcemod/gamedata/tf2.bwree.txt
-game/tf/addons/sourcemod/translations/bwree.phrases.txt
-game/tf/addons/sourcemod/configs/bwree/
 
 # Local agent state and visual proof captures are not deployment inputs
 /.agents/

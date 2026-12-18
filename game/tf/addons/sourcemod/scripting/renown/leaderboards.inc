@@ -13,7 +13,7 @@ int CalculateRunStars(int wave, int duration, bool completed)
     // pars (wave_pars.inc), so a run that started late (Blitz) is rated on
     // its own waves.
     if (RenownUsesStarTimes()) return RenownRunStarsFromWaves();
-    // Invasion: projected full-mission time from the waves actually played.
+    // Attack on Teufort: projected full-mission time from the waves actually played.
     int played = wave - (g_RunStartWave - 1);
     if (played < 1) played = 1;
     int perWave = duration * GetRenownTotalWaves() / played;
@@ -24,7 +24,7 @@ int CalculateRunStars(int wave, int duration, bool completed)
     return 1;
 }
 
-// Invasion's fixed wave times; Missions use star times (wave_pars.inc).
+// Attack on Teufort's fixed wave times; Missions use star times (wave_pars.inc).
 int CalculateWaveStars(int duration, bool completed)
 {
     if (!completed || duration < 0) return 0;

@@ -60,10 +60,8 @@ public void RenownTest_RobotScaleLive()
     int savedBase = g_CvarScaleBase.IntValue;
     char savedObjective[16];
     g_CvarObjective.GetString(savedObjective, sizeof(savedObjective));
-    bool savedInvasion = g_RenownInvasion;
     g_Mode = Mode_Rift;
     g_RenownModifierBits = 0;
-    g_RenownInvasion = false;
     g_CvarObjective.SetString("none");
 
     int first = CreateRenownExpTestMerc("Scale A");
@@ -89,28 +87,6 @@ public void RenownTest_RobotScaleLive()
     int gauntlet = TickRenownTestRobotScale(squad - 1);
     g_RenownModifierBits = 0;
 
-    // Invasion: RED's bots are no population's, so TF2's values stay stock
-    // and the hits carry the scale.
-    g_RenownScaleHealth = 2.0;
-    g_RenownScaleDamage = 1.5;
-    float untouched = 100.0;
-    bool stockChanged = ApplyRenownInvasionScale(first, second, untouched);
-    int bot = CreateFakeClient("Renown scale bot");
-    if (bot > 0)
-    {
-        OpenRenownTestRed();
-        ChangeClientTeam(bot, view_as<int>(TFTeam_Red));
-    }
-    g_RenownInvasion = true;
-    float onBot = 100.0;
-    float byBot = 100.0;
-    if (bot > 0)
-    {
-        ApplyRenownInvasionScale(bot, first, onBot);
-        ApplyRenownInvasionScale(first, bot, byBot);
-        KickClient(bot, "Renown test");
-    }
-    g_RenownInvasion = savedInvasion;
     g_CvarObjective.SetString(savedObjective);
     g_Mode = savedMode;
     g_RenownModifierBits = savedBits;
@@ -132,7 +108,4 @@ public void RenownTest_RobotScaleLive()
     AssertEq("an Escort scales as a Mission does", escort, 280131);
     AssertEq("a Gauntlet scales as a Mission does", gauntlet, 280131);
     AssertEq("stopping gives TF2 its values back", reset, 100100);
-    AssertFalse("no Invasion: hits are left alone", stockChanged);
-    AssertTrue("Invasion: a hit on a RED bot counts for half at 200% health", RenownExpNear(onBot, 50.0));
-    AssertTrue("Invasion: a RED bot hits for half more at 150% damage", RenownExpNear(byBot, 150.0));
 }
