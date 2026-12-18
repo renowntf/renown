@@ -27,8 +27,24 @@ public void RenownTest_SquadFill()
     AssertEq("no bot, nothing to kick", RenownSquadFillExtra(6, 7, 0, true), 0);
     AssertEq("never more kicks than bots", RenownSquadFillExtra(6, 9, 2, false), 2);
 
-    AssertTrue("a Mission, Blitz or Elite Ops gets fill", RenownSquadFillModeAllowed(Mode_Rift, false));
-    AssertTrue("Attack on Teufort gets fill", RenownSquadFillModeAllowed(Mode_Aot, false));
-    AssertFalse("Expeditions, Raid, Escort and Gauntlet scale to the mercs instead", RenownSquadFillModeAllowed(Mode_Expedition, false));
-    AssertFalse("an Attack mission gets none: Defender Bots only play RED, the robots' side", RenownSquadFillModeAllowed(Mode_Aot, true));
+    AssertTrue("a Mission, Blitz or Elite Ops gets fill", RenownSquadFillModeAllowed(Mode_Rift, false, RenownObjective_None));
+    AssertTrue("Attack on Teufort gets fill", RenownSquadFillModeAllowed(Mode_Aot, false, RenownObjective_None));
+    AssertTrue("a Raid gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Raid));
+    AssertTrue("an Escort gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Escort));
+    AssertTrue("a Gauntlet gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Gauntlet));
+    AssertTrue("a Civilian run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Civilian));
+    AssertFalse("a plain Expedition gets none", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_None));
+    AssertFalse("an Attack mission gets none: Defender Bots only play RED, the robots' side", RenownSquadFillModeAllowed(Mode_Aot, true, RenownObjective_None));
+
+    AssertTrue("a Raid gone plain Expedition takes its bots out", RenownSquadFillClears(true, false, Mode_Expedition));
+    AssertFalse("fill that stays on keeps its bots", RenownSquadFillClears(true, true, Mode_Expedition));
+    AssertFalse("fill that was never on kicks nobody's bots", RenownSquadFillClears(false, false, Mode_Expedition));
+    AssertFalse("fill turning on kicks nobody", RenownSquadFillClears(false, true, Mode_Expedition));
+    AssertFalse("an Attack mission keeps RED's bots: RED is the robots' side", RenownSquadFillClears(true, false, Mode_Aot));
+    AssertFalse("a Mission keeps the bots as before", RenownSquadFillClears(true, false, Mode_Rift));
+
+    // Raid, Escort and Gauntlet fill a squad of 6 the same way (#97): a lone
+    // merc gets 4 bots, and a second merc bumps one out.
+    AssertEq("a lone merc in a Raid gets 4 bots", RenownSquadFillWanted(6, 1, 0), 4);
+    AssertEq("a merc joining a Raid with 4 bots bumps one", RenownSquadFillExtra(6, 2, 4, false), 1);
 }
