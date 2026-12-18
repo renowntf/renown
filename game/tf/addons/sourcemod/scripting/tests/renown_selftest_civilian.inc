@@ -31,6 +31,8 @@ float g_CivilianFirstGap;
 float g_CivilianNearest;
 float g_CivilianScale;
 char g_CivilianModel[PLATFORM_MAX_PATH];
+// The most TF2's boss bar showed while no Tank was up (#189).
+int g_CivilianBar;
 float g_CivilianFrom[3];
 float g_CivilianWalked;
 
@@ -67,6 +69,7 @@ void OnCivilianStart(const char[] detail)
     g_CivilianFirstGap = -1.0;
     g_CivilianNearest = -1.0;
     g_CivilianScale = 0.0;
+    g_CivilianBar = 0;
     g_CivilianModel[0] = '\0';
     g_CivilianWalked = 0.0;
     Info("the Civilian set off: %s", detail);
@@ -91,6 +94,12 @@ void TickCivilian()
     }
     g_CivilianScale = GetEntPropFloat(civilian, Prop_Send, "m_flModelScale");
     GetClientModel(civilian, g_CivilianModel, sizeof(g_CivilianModel));
+    int resource = FindEntityByClassname(-1, "monster_resource");
+    if (resource != -1 && FindEntityByClassname(-1, "tank_boss") == -1)
+    {
+        int bar = GetEntProp(resource, Prop_Send, "m_iBossHealthPercentageByte");
+        g_CivilianBar = bar > g_CivilianBar ? bar : g_CivilianBar;
+    }
     float walked = GetVectorDistance(origin, g_CivilianFrom);
     if (walked > g_CivilianWalked)
     {
@@ -193,6 +202,7 @@ void CivilianResult()
     {
         Result("WARN", "civilian-model", "this server has no %s, so it wears %s", CIVILIAN_MODEL, g_CivilianModel);
     }
+    Result(g_CivilianBar > 0 ? "PASS" : "FAIL", "objective-bar", "TF2's boss bar showed its health at up to %d of 255", g_CivilianBar);
     Result(g_CivilianHits > 0 ? "PASS" : "FAIL", "civilian-fights",
         "its shotgun hit robots %d times for %d damage and destroyed %d", g_CivilianHits, g_CivilianDamage, g_CivilianKills);
     Result(g_CivilianWalked > 300.0 ? "PASS" : "FAIL", "civilian-walks", "it got %.0f units from where it set off", g_CivilianWalked);

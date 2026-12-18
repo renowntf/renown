@@ -74,6 +74,12 @@
 #include "renown/playlist.inc"
 #include "renown/extraction.inc"
 #include "renown/bosses.inc"
+// Objective health on TF2's boss bar (#189), shared by Escort, Raid and side quests.
+#define OBJECTIVE_HEALTH_CHAT RenownChatAll
+#define OBJECTIVE_HEALTH_WARN_TEXT "{error}%s is in trouble{reset}: {value}%d%%{reset} health left"
+#define OBJECTIVE_HEALTH_CVAR_PREFIX "renown_"
+#define OBJECTIVE_HEALTH_COMMAND "sm_renown_objective_health"
+#include "renown/objective_hud.inc"
 #include "renown/escort.inc"
 // The Raid and Escort playlists: their timed objective, its clock, the
 // raid itself and how an objective ends the run.

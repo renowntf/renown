@@ -102,6 +102,8 @@ public Action Timer_RenownEscortSetup(Handle timer, any serial)
         TF2_RespawnPlayer(courier);
     }
     DressRenownEscortCourier(courier);
+    ClearObjectiveHealth(g_EscortHealthBar);
+    g_EscortHealthBar = RegisterObjectiveHealth(g_EscortVip ? RENOWN_VIP_NAME : RENOWN_ESCORT_NAME, ObjectiveHealth_Protect, g_EscortMaxHealth);
     if (g_EscortVip)
     {
         // The Civilian cannot die (escort_vip_down.inc).
@@ -147,6 +149,8 @@ void StopRenownEscort(bool deferKick = false)
     g_EscortCourierUserId = 0;
     HideRenownEscortMarkers();
     ClearRenownObjectiveHud(g_EscortHud);
+    ClearObjectiveHealth(g_EscortHealthBar);
+    g_EscortHealthBar = 0;
     if (g_EscortVip)
     {
         StopRenownVip(courier);

@@ -49,6 +49,8 @@ public Action Timer_RenownEscortTick(Handle timer, any serial)
         ShowRenownEscortMarkers();
     }
     CheckRenownEscortSteering();
+    // Down or dead is 0 on the bar.
+    SetObjectiveHealth(g_EscortHealthBar, alive && !g_VipDown ? GetClientHealth(courier) : 0, g_EscortMaxHealth);
     if (g_EscortVip)
     {
         ShowRenownVipHud(courier, alive);

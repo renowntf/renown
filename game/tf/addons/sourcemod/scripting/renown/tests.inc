@@ -332,6 +332,7 @@ void RunRenownTests()
     // Defined in robot_walls_tests.inc: a giant that spawned inside a wall.
     RunRenownTestSuite("robot in a wall", RenownTest_RobotInWall);
     RunRenownTestSuite("escort fight", RenownTest_EscortFight);
+    RunRenownTestSuite("objective health bar", RenownTest_ObjectiveHealth);
     RunRenownTestSuite("robot roam", RenownTest_RobotRoam);
     // Defined in robot_scale_tests.inc: robots by squad size and modifiers.
     RunRenownTestSuite("robot scale rules", RenownTest_RobotScaleRules);
@@ -456,9 +457,7 @@ void RequireRenownTestFixture(const char[] section)
 }
 
 #include "renown/tests_robots.inc"
-
 #include "renown/tests_progress.inc"
-
 #include "renown/tests_playlists.inc"
 
 #include "renown/tests_tiers.inc"
@@ -477,6 +476,7 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/raid_fallback_tests.inc"
 #include "renown/raid_cp_tests.inc"
 #include "renown/escort_fight_tests.inc"
+#include "renown/objective_hud_tests.inc"
 #include "renown/robot_roam_tests.inc"
 #include "renown/robot_scale_tests.inc"
 
@@ -484,7 +484,6 @@ void RequireRenownTestFixture(const char[] section)
 
 #include "renown/seat_hold_tests.inc"
 #include "renown/api_outage_tests.inc"
-
 
 #include "renown/queue_ready_tests.inc"
 

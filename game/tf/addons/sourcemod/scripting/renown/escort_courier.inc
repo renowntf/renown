@@ -64,6 +64,7 @@ void SetRenownEscortHealth(int courier)
         SetEntProp(courier, Prop_Data, "m_iMaxHealth", health);
     }
     SetEntityHealth(courier, health);
+    g_EscortMaxHealth = health;
 }
 
 // The Civilian model (bigger in the Escort playlist), the health for the squad, the gold tint and the outline.

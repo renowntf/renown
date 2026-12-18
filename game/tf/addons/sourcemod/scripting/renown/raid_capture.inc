@@ -51,6 +51,7 @@ public Action Timer_RenownRaidTick(Handle timer, any serial)
         KeepRenownRaidPointShown();
     }
     ShowRenownRaidHud();
+    SetObjectiveHealth(g_RaidHealthBar, GetRenownRaidHold(g_RaidPointCount, g_RaidCurrent, g_RaidProgress));
     return Plugin_Continue;
 }
 
@@ -176,4 +177,16 @@ void LoseRenownRaid()
     ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nThe wave starts again");
     StopRenownRaid();
     EndRenownRunAsLoss("the raid clock ran out");
+}
+
+// The robots' hold for the objective health bar: what is left of the points
+// to capture, the live one counted by its capture progress (0 to 1).
+int GetRenownRaidHold(int points, int captured, float progress)
+{
+    float left = float(points - captured) - progress;
+    if (left <= 0.0)
+    {
+        return 0;
+    }
+    return RoundToCeil(left * float(RENOWN_RAID_HOLD_PER_POINT));
 }

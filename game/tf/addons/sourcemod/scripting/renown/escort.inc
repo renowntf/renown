@@ -123,6 +123,9 @@ float g_EscortTraveled;
 // The escort running is the Escort playlist's Civilian (escort_vip.inc), not
 // the Courier of the Expeditions playlist.
 bool g_EscortVip;
+// The Courier or Civilian on the objective health bar (objective_hud.inc).
+int g_EscortHealthBar;
+int g_EscortMaxHealth;
 
 float g_EscortWaypoints[RENOWN_ESCORT_MAX_WAYPOINTS][3];
 // Path length from the first waypoint to each waypoint.

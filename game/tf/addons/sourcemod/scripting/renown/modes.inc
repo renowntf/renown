@@ -31,6 +31,7 @@ void CreateRenownModeConVars()
     CreateRenownPlaylistConVars();
     CreateRenownExtractionConVars();
     CreateRenownBossConVars();
+    InitObjectiveHealth();
     CreateRenownEscortConVars();
     CreateRenownObjectiveConVars();
     CreateRenownWaveParConVars();
@@ -90,6 +91,7 @@ void RenownMapStart()
     RenownSkeletonsMapStart();
     RenownExtractionMapStart();
     RenownBossesMapStart();
+    ObjectiveHealthMapStart();
     RenownEscortMapStart();
     RenownObjectiveMapStart();
     RenownExpeditionMapStart();

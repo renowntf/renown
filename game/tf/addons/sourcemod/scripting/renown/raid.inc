@@ -33,6 +33,10 @@
 #define RENOWN_RAID_MAX_POINTS 8
 #define RENOWN_RAID_MIN_POINTS 3
 #define RENOWN_RAID_TICK 0.25
+// The objective health bar shows the robots' hold on the map: full at the
+// start, a share less for every point captured.
+#define RENOWN_RAID_HOLD_NAME "The robots' hold"
+#define RENOWN_RAID_HOLD_PER_POINT 100
 // How far above or below the point a merc may stand and still count.
 #define RENOWN_RAID_HEIGHT 100.0
 #define RENOWN_RAID_ANNOTATION_ID 76000
@@ -78,6 +82,8 @@ int g_RaidPointCount;
 // The live point, from 0, and how far its capture is, 0 to 1.
 int g_RaidCurrent;
 float g_RaidProgress;
+// The robots' hold on the objective health bar (objective_hud.inc).
+int g_RaidHealthBar;
 int g_RaidTicks;
 // True while the raid runs on TF2's own control points (raid_cp.inc).
 bool g_RaidReal;
@@ -158,6 +164,8 @@ bool StartRenownRaid()
     StartRenownObjectiveClock(GetConVarInt(g_CvarRaidSeconds));
     g_RaidReal = CanRenownRaidUseRealPoints() && BuildRenownRaidControlPoints();
     ShowRenownRaidPoint();
+    ClearObjectiveHealth(g_RaidHealthBar);
+    g_RaidHealthBar = RegisterObjectiveHealth(RENOWN_RAID_HOLD_NAME, ObjectiveHealth_Destroy, g_RaidPointCount * RENOWN_RAID_HOLD_PER_POINT);
     CreateTimer(RENOWN_RAID_TICK, Timer_RenownRaidTick, g_RaidSerial, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     AnnounceRenownRaidStart();
     RenownTrace("raid_start", "points=%d", g_RaidPointCount);
@@ -203,6 +211,8 @@ void StopRenownRaid()
     RemoveRenownRaidControlPoints();
     g_RaidReal = false;
     ClearRenownObjectiveHud(g_RaidHud);
+    ClearObjectiveHealth(g_RaidHealthBar);
+    g_RaidHealthBar = 0;
     StopRenownObjectiveClock();
 }
 
