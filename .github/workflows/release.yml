@@ -66,8 +66,8 @@ jobs:
         run: |
           mkdir -p tools/.sourcemod
           curl --fail --location --retry 3 --silent --show-error -o "$RUNNER_TEMP/sourcemod.tar.gz" \
-            https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/sourcemod-1.12.0-git7251-linux.tar.gz
-          echo "a7d40c35bf32d396327d887c13a3d348a096d896c3f81c4d3528d92ad10cb820  $RUNNER_TEMP/sourcemod.tar.gz" | sha256sum --check
+            https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7267/sourcemod-1.12.0-git7267-linux.tar.gz
+          echo "5bd2b8401a7b9577117874e4064f514307c65dcaacde62e5ab4add786ef95eed  $RUNNER_TEMP/sourcemod.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/sourcemod.tar.gz" -C tools/.sourcemod
           chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
           sudo dpkg --add-architecture i386

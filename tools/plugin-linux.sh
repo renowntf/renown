@@ -37,10 +37,12 @@ SCRIPTING=$ROOT/game/tf/addons/sourcemod/scripting
 PLUGINS=$ROOT/game/tf/addons/sourcemod/plugins
 
 # SourceMod 1.12 (the build CI compiles with) and MetaMod:Source 1.12, pinned
-# with the sha256 GitHub publishes for each release file.
-SM_FILE=sourcemod-1.12.0-git7251-linux.tar.gz
-SM_URL=https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/$SM_FILE
-SM_SHA256=a7d40c35bf32d396327d887c13a3d348a096d896c3f81c4d3528d92ad10cb820
+# with the sha256 GitHub publishes for each release file. SourceMod 7262 and
+# later hook TF2's teleporter check again on Linux (#261; 7251 failed the
+# CanPlayerBeTeleported sigscan); the game servers run the same build.
+SM_FILE=sourcemod-1.12.0-git7267-linux.tar.gz
+SM_URL=https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7267/$SM_FILE
+SM_SHA256=5bd2b8401a7b9577117874e4064f514307c65dcaacde62e5ab4add786ef95eed
 MM_FILE=mmsource-1.12.0-git1231-linux.tar.gz
 MM_URL=https://github.com/alliedmodders/metamod-source/releases/download/1.12.0.1231/$MM_FILE
 MM_SHA256=12605ab107b2dbf0c3820b48c37b0e5fc0dde92acbb8d7282e6a92d06aa36a74
@@ -73,7 +75,7 @@ download() {
 
 # The stock SourceMod tree: spcomp and its include folder.
 sourcemod_tree() {
-	local tree=$CACHE/sourcemod-7251
+	local tree=$CACHE/sourcemod-7267
 	if [ ! -d "$tree/addons/sourcemod/scripting/include" ]; then
 		local archive
 		archive=$(download "$SM_URL" "$SM_FILE" "$SM_SHA256")

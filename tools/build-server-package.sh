@@ -59,7 +59,7 @@ done
 if [ ! -x tools/.sourcemod/addons/sourcemod/scripting/spcomp ]; then
 	mkdir -p tools/.sourcemod
 	curl --fail --location --retry 3 --silent --show-error \
-		https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7251/sourcemod-1.12.0-git7251-linux.tar.gz |
+		https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7267/sourcemod-1.12.0-git7267-linux.tar.gz |
 		tar -xz -C tools/.sourcemod
 	chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
 fi
