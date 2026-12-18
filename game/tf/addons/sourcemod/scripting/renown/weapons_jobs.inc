@@ -218,8 +218,19 @@ int GetRenownWeaponHealingDefindex(int healer, int patient)
 
 // ---- Conditions -------------------------------------------------------------
 
-// From the plugin's TF2_OnConditionAdded (invasion_food.inc). Robots get
-// conditions all the time, so this only looks at the few that matter.
+// TF2's condition forwards: the weapon jobs are the only ones that listen.
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+    OnRenownWeaponConditionAdded(client, condition);
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+    OnRenownWeaponConditionRemoved(client, condition);
+}
+
+// From TF2_OnConditionAdded above. Robots get conditions all the time, so
+// this only looks at the few that matter.
 void OnRenownWeaponConditionAdded(int client, TFCond condition)
 {
     if (condition == TFCond_Sapped)

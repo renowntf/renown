@@ -60,7 +60,7 @@ void TickRenownRobotsInWalls()
     bool watch = g_RunActive && IsRenownMvmRuntime() && !g_RenownAotRuntime && GameRules_GetRoundState() == RoundState_RoundRunning;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!watch || !IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != view_as<int>(TFTeam_Blue) || !IsPlayerAlive(client)
+        if (!watch || !IsClientInGame(client) || !IsFakeClient(client) || GetClientTeam(client) != RenownRobotTeam() || !IsPlayerAlive(client)
             || !IsRenownRobotInWall(client))
         {
             ForgetRenownRobotWall(client);

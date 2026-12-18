@@ -119,10 +119,11 @@ export function isObjectivePlaylistId(
 	return id === "raid" || id === "escort";
 }
 
-/** The objective a playlist runs: its own for Raid, Escort, Invasion and
- * Gauntlet, else none. */
+/** The objective a playlist runs: its own for Raid, Escort and Gauntlet,
+ * else none. Invasion is Attack on Teufort's Attack side, with no objective
+ * of Renown's own (invasion-playlist.ts). */
 export function playlistObjective(id: PlaylistId): PlaylistObjective {
-	return isObjectivePlaylistId(id) || id === "invasion" || id === "gauntlet"
+	return isObjectivePlaylistId(id) || id === "gauntlet"
 		? id
 		: "none";
 }

@@ -122,7 +122,7 @@ void ApplyRenownX10Cash(int currency)
     int extra = currency * (RENOWN_X10_SCALE - 1);
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || !HasEntProp(client, Prop_Send, "m_nCurrency"))
+        if (!IsClientInGame(client) || GetClientTeam(client) != RenownMercTeam() || !HasEntProp(client, Prop_Send, "m_nCurrency"))
         {
             continue;
         }
@@ -154,7 +154,7 @@ public Action Timer_RenownX10Loadout(Handle timer, any userId)
 void ApplyRenownX10Loadout(int client)
 {
 #if defined _tf2attributes_included
-    if (g_RenownX10Applied[client] || !LibraryExists("tf2attributes") || !IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || !IsRenownPlayer(client))
+    if (g_RenownX10Applied[client] || !LibraryExists("tf2attributes") || !IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != RenownMercTeam() || !IsRenownPlayer(client))
     {
         return;
     }

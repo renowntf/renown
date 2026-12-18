@@ -55,7 +55,7 @@ bool RenownRareGradesActive()
 public Action Timer_ApplyThreatTier(Handle timer, any userid)
 {
     int bot = GetClientOfUserId(userid);
-    if (!g_RunActive || bot < 1 || !IsClientInGame(bot) || !IsPlayerAlive(bot) || GetClientTeam(bot) != view_as<int>(TFTeam_Blue))
+    if (!g_RunActive || bot < 1 || !IsClientInGame(bot) || !IsPlayerAlive(bot) || GetClientTeam(bot) != RenownRobotTeam())
     {
         return Plugin_Stop;
     }
@@ -199,7 +199,7 @@ bool ApplyRenownTierDamage(int victim, int attacker, float &damage)
     {
         return false;
     }
-    if (victim < 1 || victim > MaxClients || !IsClientInGame(victim) || GetClientTeam(victim) != view_as<int>(TFTeam_Red))
+    if (victim < 1 || victim > MaxClients || !IsClientInGame(victim) || GetClientTeam(victim) != RenownMercTeam())
     {
         return false;
     }

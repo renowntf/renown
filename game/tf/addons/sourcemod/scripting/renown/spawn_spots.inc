@@ -320,7 +320,7 @@ RenownSpotSource FindRenownItemSpot(const float origin[3], float spot[3], float 
     {
         return source;
     }
-    if (FindRenownNearestPlayerSpot(origin, spot, TFTeam_Red))
+    if (FindRenownNearestPlayerSpot(origin, spot, view_as<TFTeam>(RenownMercTeam())))
     {
         return Spot_Player;
     }
@@ -437,7 +437,7 @@ bool IsRenownSpotPlayer(int client, TFTeam team, bool needGround = true)
     {
         return false;
     }
-    if (team == TFTeam_Red && !IsRenownPlayer(client))
+    if (view_as<int>(team) == RenownMercTeam() && !IsRenownPlayer(client))
     {
         return false;
     }

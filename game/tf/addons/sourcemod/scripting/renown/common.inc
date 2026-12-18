@@ -76,20 +76,18 @@ enum RenownModifier
 
 // The timed objective an Expedition run plays for (run_objective.inc): none
 // for a plain Expedition, the Raid playlist's control points or the Escort
-// playlist's Civilian; Invasion (a Mission played as the robots,
-// invasion.inc); Gauntlet, the squad's roguelike run (gauntlet.inc). Same
+// playlist's Civilian; Gauntlet, the squad's roguelike run (gauntlet.inc). Same
 // order as the API's objective values.
 enum RenownObjective
 {
     RenownObjective_None,
     RenownObjective_Raid,
     RenownObjective_Escort,
-    RenownObjective_Invasion,
     RenownObjective_Gauntlet,
     RenownObjective_Count,
 };
 
-char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "invasion", "gauntlet" };
+char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "gauntlet" };
 
 // x10: which mercs carry the ten-times clip and ammo attributes.
 bool g_RenownX10Applied[MAXPLAYERS + 1];
@@ -142,7 +140,8 @@ enum RenownStat
     Stat_HaulBanked,
     Stat_BestHaul,
     Stat_HalloweenBosses,
-    // Invasion (invasion_progress.inc).
+    // Invasion as Be With Robots played it, before #268. Nothing adds to them
+    // now; they stay so the stats after them keep their ids.
     Stat_BombsDeployed,
     Stat_DefendersDestroyed,
     // Gauntlet (gauntlet_rewards.inc). Best depth is a high mark, not a sum.

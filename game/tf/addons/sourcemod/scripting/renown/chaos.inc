@@ -225,7 +225,7 @@ bool ApplyRenownChaosDamage(int victim, int attacker, float &damage, int &damage
         damagetype |= DMG_PREVENT_PHYSICS_FORCE;
         changed = true;
     }
-    if (victim == attacker || !IsRenownChaosRobot(attacker) || victim < 1 || victim > MaxClients || !IsClientInGame(victim) || GetClientTeam(victim) != view_as<int>(TFTeam_Red))
+    if (victim == attacker || !IsRenownChaosRobot(attacker) || victim < 1 || victim > MaxClients || !IsClientInGame(victim) || GetClientTeam(victim) != RenownMercTeam())
     {
         return changed;
     }
@@ -309,7 +309,7 @@ int RenownChaosBlast(const float origin[3])
     int hit = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red))
+        if (!IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) != RenownMercTeam())
         {
             continue;
         }

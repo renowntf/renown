@@ -130,7 +130,7 @@ void HoldPressureFlagOnCivilian()
 // merc nor unhurt by a shot (uber, the spawn room's included).
 bool IsRenownVipPrey(int client)
 {
-    return IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == view_as<int>(TFTeam_Blue)
+    return IsClientInGame(client) && IsPlayerAlive(client) && GetClientTeam(client) == RenownRobotTeam()
         && !TF2_IsPlayerInCondition(client, TFCond_Cloaked) && !TF2_IsPlayerInCondition(client, TFCond_Stealthed)
         && !TF2_IsPlayerInCondition(client, TFCond_Disguised)
         && !TF2_IsPlayerInCondition(client, TFCond_Ubercharged) && !TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden);

@@ -155,7 +155,7 @@ void ShowRenownEscortMarkers()
     }
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             ShowRenownWorldAnnotation(client, RENOWN_ESCORT_ANNOTATION_ID + client, marker, text, 11.0);
         }

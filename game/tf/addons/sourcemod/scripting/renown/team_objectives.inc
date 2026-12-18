@@ -35,7 +35,7 @@ int PayRenownRedTeamXp(int baseXp, const char[] sound)
     int xp = ApplyRenownPlaylistXpMultiplier(baseXp);
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || !g_StateLoaded[client])
+        if (!IsRenownPlayer(client) || GetClientTeam(client) != RenownMercTeam() || !g_StateLoaded[client])
         {
             continue;
         }

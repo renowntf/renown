@@ -5,7 +5,7 @@
 
 // A lost wave never ends the run (events.inc, renowntf/renown#239): in every
 // mode with waves (a Mission, Attack on Teufort, an Expedition, a Raid, an
-// Escort, a Gauntlet with no Spare Parts left, an Invasion), a lost wave
+// Escort, a Gauntlet with no Spare Parts left), a lost wave
 // restarts the wave, the run goes on and the map is not left. Included from
 // tests.inc.
 
@@ -43,41 +43,6 @@ bool RenownWaveLossKeepsRun(RenownMode mode, const char[] objective = "none", in
     return kept;
 }
 
-// RED holds the same Invasion wave this many times in a row. True when the
-// run is still going after every one of them.
-bool RenownInvasionLossesKeepRun(int losses)
-{
-    bool savedInvasion = g_RenownInvasion;
-    bool savedRun = g_RunActive;
-    bool savedWave = g_LiveWaveRunning;
-    int savedStreak = g_RenownInvasionLossStreak;
-    int savedSettled = g_RenownInvasionSettledWave;
-    int savedWaveNumber = g_Wave;
-    g_RenownInvasion = true;
-    g_RunActive = true;
-    // Wave 0 would read as settled already, and nothing would be lost.
-    g_Wave = 2;
-    g_RenownInvasionLossStreak = 0;
-    bool kept = true;
-    for (int loss = 0; loss < losses; loss++)
-    {
-        // Each retry is a fresh jump to the wave (JumpRenownInvasionToWave).
-        g_RenownInvasionSettledWave = 0;
-        g_LiveWaveRunning = true;
-        LoseRenownInvasionWave();
-        kept = kept && g_RunActive;
-    }
-    // Every loss was taken, not skipped as already settled.
-    kept = kept && g_RenownInvasionLossStreak == losses;
-    g_Wave = savedWaveNumber;
-    g_RenownInvasion = savedInvasion;
-    g_RenownInvasionLossStreak = savedStreak;
-    g_RenownInvasionSettledWave = savedSettled;
-    g_RunActive = savedRun;
-    g_LiveWaveRunning = savedWave;
-    return kept;
-}
-
 public void RenownTest_WaveLoss()
 {
     AssertTrue("a lost wave in a Mission restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Rift));
@@ -86,5 +51,4 @@ public void RenownTest_WaveLoss()
     AssertTrue("a lost wave in a Raid restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Expedition, "raid"));
     AssertTrue("a lost wave in an Escort restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Expedition, "escort"));
     AssertTrue("a lost Gauntlet wave with no Spare Parts restarts it and the run goes on", RenownWaveLossKeepsRun(Mode_Expedition, "gauntlet", 0));
-    AssertTrue("an Invasion wave lost 4 times in a row restarts and the run goes on", RenownInvasionLossesKeepRun(4));
 }

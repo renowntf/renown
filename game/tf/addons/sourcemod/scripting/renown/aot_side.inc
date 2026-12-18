@@ -321,3 +321,25 @@ void AnnounceRenownAotSide()
         }
     }
 }
+
+// ---- Teams ------------------------------------------------------------------
+
+// Attack on Teufort's Attack side: the humans play BLU and the mission's robots
+// hold RED (#132). Everywhere else the mercs are RED and the robots BLU.
+bool IsRenownAotAttack()
+{
+    return g_RenownAotSide[0] == 'a' && StrEqual(g_RenownAotSide, "attack") && (g_RenownAotRuntime || IsRenownAotMap());
+}
+
+// The mercs' team: whoever the humans are. What pays a RED merc in a Defend
+// mission pays a BLU one on Attack.
+int RenownMercTeam()
+{
+    return IsRenownAotAttack() ? view_as<int>(TFTeam_Blue) : view_as<int>(TFTeam_Red);
+}
+
+// The robots' team: the other one.
+int RenownRobotTeam()
+{
+    return IsRenownAotAttack() ? view_as<int>(TFTeam_Red) : view_as<int>(TFTeam_Blue);
+}

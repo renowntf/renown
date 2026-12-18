@@ -329,7 +329,6 @@ void RunRenownTests()
     RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
     // Defined in squad_fill_tests.inc: bots in the empty seats.
     RunRenownTestSuite("squad fill", RenownTest_SquadFill);
-    RunRenownTestSuite("invasion fill", RenownTest_InvasionFill);
     // Defined in robot_walls_tests.inc: a giant that spawned inside a wall.
     RunRenownTestSuite("robot in a wall", RenownTest_RobotInWall);
     RunRenownTestSuite("escort fight", RenownTest_EscortFight);
@@ -351,9 +350,6 @@ void RunRenownTests()
     // Defined in spawn_spots_checks_tests.inc: the stuck checks.
     RunRenownTestSuite("spawn spot floors", RenownTest_SpawnSpotFloors);
     RunRenownTestSuite("spawn spot checks", RenownTest_SpawnSpotChecks);
-    // Defined in invasion_puppet_tests.inc: the bomb carrier stays in first person.
-    RunRenownTestSuite("invasion stand-in view", RenownTest_InvasionPuppetView);
-    RunRenownTestSuite("invasion forced view rule", RenownTest_InvasionForcedViewRule);
     // Defined in ground_tests.inc: routes and the objective fallback without
     // a nav mesh.
     RunRenownTestSuite("ground route rules", RenownTest_GroundRules);
@@ -484,7 +480,6 @@ void RequireRenownTestFixture(const char[] section)
 
 #include "renown/seat_hold_tests.inc"
 
-#include "renown/invasion_puppet_tests.inc"
 
 #include "renown/queue_ready_tests.inc"
 

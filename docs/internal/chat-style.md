@@ -3,7 +3,7 @@
 One voice for every server line on Missions, Expeditions and Attack on Teufort.
 Every player-facing chat line prints through
 `game/tf/addons/sourcemod/scripting/include/renown_chat.inc`. Plugins Renown
-ships prebuilt (Attack on Teufort, Defender TFBots, bwree) are restyled or
+ships prebuilt (Attack on Teufort, Defender TFBots) are restyled or
 silenced in game by `renown/chat_filter.inc`.
 
 ## Look

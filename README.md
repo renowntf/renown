@@ -31,7 +31,7 @@ ones every Tuesday at the same time.
 | Expeditions | Endless waves on a public server, join and leave any time | Every day: 2 maps |
 | Raid | Capture five control points in order in 10 minutes | Every day: 2 maps |
 | Escort | Walk the Civilian through three drop points in 10 minutes | Every day: 2 maps |
-| Invasion | Play the robots on BLU and deploy the bomb | Every day: 3 missions |
+| Invasion | Attack on BLU on a normal TF2 map while the robots defend RED | Every day: 3 missions |
 | Missions | Full MvM missions with a boss wave and five-star times | Every Tuesday: 5 routes |
 | Elite Ops | Advanced to Nightmare missions, two modifiers, 1.5x XP | Every Tuesday: 3 missions |
 | Gauntlet | A roguelike run: pick a perk every wave, three Spare Parts | Every Tuesday: 3 maps |

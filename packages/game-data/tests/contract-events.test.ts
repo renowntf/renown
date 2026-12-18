@@ -70,6 +70,7 @@ const TF2_EVENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
 		"bonuseffect",
 	],
 	revive_player_complete: ["entindex"],
+	teamplay_point_captured: ["cp", "cpname", "team", "cappers"],
 };
 
 /**
@@ -89,6 +90,7 @@ const PLUGIN_EVENT_FILTERS: Readonly<Record<string, readonly string[]>> = {
 		"wave",
 		"wave_index",
 		"head_size",
+		"side",
 	],
 	renown_team_objective: ["objective"],
 };

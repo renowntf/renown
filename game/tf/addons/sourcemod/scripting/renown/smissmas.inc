@@ -196,7 +196,7 @@ bool IsRenownSmissmasOn()
 // Sentry Buster. The Tank is not a player and never comes here.
 bool IsRenownSmissmasRobot(bool smissmas, bool fakeClient, int team, bool sentryBuster)
 {
-    return smissmas && fakeClient && team == view_as<int>(TFTeam_Blue) && !sentryBuster;
+    return smissmas && fakeClient && team == RenownRobotTeam() && !sentryBuster;
 }
 
 bool IsRenownSentryBusterModel(int client)

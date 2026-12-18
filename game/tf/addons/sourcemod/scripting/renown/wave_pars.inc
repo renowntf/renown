@@ -21,8 +21,8 @@
 // pars. Each wave star pays renown_star_wave_xp, each mission star
 // renown_star_run_xp, to the mercs credited with the wave or the mission
 // (wave_credit.inc). Expeditions keep their stars per ten waves
-// (exp_rules.inc), and Invasion, where the mercs are the robots, keeps
-// fixed times: neither has a par.
+// (exp_rules.inc), and Attack on Teufort keeps fixed times
+// (leaderboards.inc): neither has a par.
 
 #include "renown/wave_pars.generated.inc"
 
@@ -60,7 +60,7 @@ void ResetRenownWavePars()
 // Whether this run's stars come from star times.
 bool RenownUsesStarTimes()
 {
-    return g_Mode == Mode_Rift && !g_RenownInvasion;
+    return g_Mode == Mode_Rift;
 }
 
 // ---- The rules ---------------------------------------------------------------
@@ -148,7 +148,7 @@ int CountRenownRedMercs()
     int mercs = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             mercs++;
         }
