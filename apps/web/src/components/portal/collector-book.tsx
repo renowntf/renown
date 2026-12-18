@@ -25,6 +25,8 @@ import {
 } from "./collector-book-helpers";
 import { CollectorLevelCard } from "./collector-book-level";
 import { medalsChapter } from "./collector-book-medals";
+import { ModeFilter, setsOfMode } from "./collector-book-mode-filter";
+import type { BookMode } from "./collector-book-modes";
 import { Mount, MountTip, SetBlock } from "./collector-book-mount";
 import { spellsChapter } from "./collector-book-spells";
 import { stampsChapter } from "./collector-book-stamps";
@@ -124,6 +126,8 @@ export function CollectorBook({
 	const tips = useSlotTip(250);
 	const { hide, show, tip } = tips;
 	const [file, setFile] = useState<RobotFile | null>(null);
+	// The Map stamps and Enemies chapters read one game mode at a time.
+	const [mode, setMode] = useState<BookMode | null>(null);
 
 	const chapter = chapters.find((entry) => entry.id === chapterId);
 	const index = tabs.indexOf(chapterId);
@@ -134,10 +138,16 @@ export function CollectorBook({
 		}
 		setTurn(tabs.indexOf(id) > index ? "next" : "back");
 		setChapterId(id);
+		setMode(null);
 		hide();
 	}
 
 	const items = chapter ? chapterItems(chapter) : [];
+	// A mode this chapter has no entry of (after going back to another
+	// chapter) filters nothing.
+	const shownMode = items.some((item) => mode && item.modes?.includes(mode))
+		? mode
+		: null;
 	const next = chapter ? nextUp(chapter) : [];
 	let nextTitle = "Start here";
 	if (authenticated) {
@@ -280,7 +290,15 @@ export function CollectorBook({
 					<div className="cb-page cb-page--mounts">
 						{chapter ? (
 							<>
-								{chapter.sets.map((set) => (
+								<ModeFilter
+									items={items}
+									mode={shownMode}
+									onPick={(picked) => {
+										setMode(picked);
+										hide();
+									}}
+								/>
+								{setsOfMode(chapter.sets, shownMode).map((set) => (
 									<SetBlock fresh={holdsNew(set.items)} key={set.id} set={set}>
 										{set.columns ? (
 											<div className="cb-columns">

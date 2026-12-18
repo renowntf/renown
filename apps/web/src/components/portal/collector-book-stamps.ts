@@ -1,8 +1,14 @@
 // The Map stamps chapter: one stamp per map, its missions punched along the
-// edge, for Mann Co. maps, Attack on Teufort maps and Workshop maps.
+// edge, for Mann Co. maps, Attack on Teufort maps and Workshop maps. The maps
+// come from the pools the game runs, not from a list kept here: every stock
+// mission (Missions, Expeditions, Raid, Escort, the Gauntlet), every AOT
+// route on both sides (Defend in Missions, Attack in Invasion) and the AOT
+// map pool's, and every Workshop map.
 
-import type { PortalSnapshot } from "@renown/game-data";
+import type { AotRouteDefinition, PortalSnapshot } from "@renown/game-data";
 import {
+	AOT_MISSION_ROUTES,
+	AOT_POOL_ROUTES,
 	AOT_ROUTES,
 	findMapById,
 	MVM_MISSIONS,
@@ -16,6 +22,7 @@ import {
 	missionClears,
 	stampPoints,
 } from "./collector-book-helpers";
+import { aotModesOf, STOCK_MODES } from "./collector-book-modes";
 import type { BookChapter, BookItem } from "./collector-book-types";
 
 /** "1 mission", "6 missions". */
@@ -25,6 +32,32 @@ function missionCount(count: number): string {
 
 /** TF2's Community quality, the green of items made by the community. */
 const COMMUNITY_GREEN = "#70b04a";
+
+/** Every AOT route a stamp counts: both sides, and the map pool's. */
+const STAMP_AOT_ROUTES: readonly AotRouteDefinition[] = [
+	...AOT_MISSION_ROUTES,
+	...AOT_POOL_ROUTES,
+];
+
+/** Where a map's AOT routes are played, in words: "defend it on RED in
+ * Missions, or attack it from BLU in Invasion". */
+function aotWhere(routes: readonly AotRouteDefinition[]): string {
+	const offered = new Set(AOT_ROUTES.map((route) => route.id));
+	const pool = new Set(AOT_POOL_ROUTES.map((route) => route.id));
+	const ways: string[] = [];
+	if (
+		routes.some((route) => offered.has(route.id) && route.side === "defend")
+	) {
+		ways.push("defend it on RED in Missions");
+	}
+	if (routes.some((route) => pool.has(route.id))) {
+		ways.push("defend it on RED in Expeditions");
+	}
+	if (routes.some((route) => route.side === "attack")) {
+		ways.push("attack it from BLU in Invasion");
+	}
+	return ways.join(", or ");
+}
 
 export function stampsChapter(
 	snapshot: PortalSnapshot,
@@ -48,6 +81,7 @@ export function stampsChapter(
 			id: `stamp-${mapId}`,
 			kind: full ? "Map stamp · complete" : "Map stamp",
 			label: mapLabel,
+			modes: STOCK_MODES,
 			number,
 			owned: cleared > 0,
 			points: stampPoints(full),
@@ -88,6 +122,7 @@ export function stampsChapter(
 			image: map.image ?? undefined,
 			kind: full ? "Community map stamp · complete" : "Community map stamp",
 			label: map.label,
+			modes: ["community"],
 			number,
 			owned: cleared > 0,
 			points: stampPoints(full),
@@ -108,36 +143,48 @@ export function stampsChapter(
 		};
 	});
 
-	// TF2's own maps played as MvM. An Attack on Teufort route counts as
-	// cleared when one of its run contracts reached every wave.
-	const aotCleared = (route: (typeof AOT_ROUTES)[number]) =>
-		isCleared(route.popfile) ||
+	// TF2's own maps played as MvM. Defend and Attack load the same
+	// population file, so a map's missions are its files: one counts as
+	// cleared when a run of it reached every wave on either side, or one of
+	// its route contracts did.
+	const aotCleared = (popfile: string, routes: readonly AotRouteDefinition[]) =>
+		isCleared(popfile) ||
 		(authenticated &&
 			snapshot.missionContracts.some(
 				(contract) =>
-					contract.id.includes(`-aot-${route.id}-`) &&
-					contract.progress >= contract.goal
+					contract.progress >= contract.goal &&
+					routes.some(
+						(route) =>
+							route.popfile === popfile &&
+							contract.id.includes(`-aot-${route.id}-`)
+					)
 			));
-	const aotMaps = [...new Set(AOT_ROUTES.map((route) => route.mapId))];
+	const aotMaps = [...new Set(STAMP_AOT_ROUTES.map((route) => route.mapId))];
 	const teufort: BookItem[] = aotMaps.map((mapId) => {
 		number += 1;
-		const routes = AOT_ROUTES.filter((route) => route.mapId === mapId);
-		const cleared = routes.filter(aotCleared).length;
+		const routes = STAMP_AOT_ROUTES.filter((route) => route.mapId === mapId);
+		const missions = [
+			...new Map(routes.map((route) => [route.popfile, route])).values(),
+		];
+		const cleared = missions.filter((mission) =>
+			aotCleared(mission.popfile, routes)
+		).length;
 		const mapLabel = findMapById(mapId)?.label ?? playerFacing(mapId);
-		const full = cleared === routes.length;
+		const full = cleared === missions.length;
 		return {
-			detail: `${mapLabel}, one of TF2's own maps, turned into a Mann vs. Machine fight by Attack on Teufort.`,
-			how: `Clear ${routes.map((route) => route.label).join(" or ")} on ${mapLabel}.`,
+			detail: `${mapLabel}, one of TF2's own maps, turned into a Mann vs. Machine fight by Attack on Teufort. ${missionCount(missions.length)} on this map.`,
+			how: `Clear ${missions.map((mission) => mission.label).join(" or ")} on ${mapLabel}: ${aotWhere(routes)}.`,
 			id: `stamp-${mapId}`,
 			kind: full
 				? "Attack on Teufort stamp · complete"
 				: "Attack on Teufort stamp",
 			label: mapLabel,
+			modes: aotModesOf(missions.map((mission) => mission.popfile)),
 			number,
 			owned: cleared > 0,
 			points: stampPoints(full),
-			progress: { goal: routes.length, value: cleared },
-			progressText: `${cleared} of ${missionCount(routes.length)} cleared`,
+			progress: { goal: missions.length, value: cleared },
+			progressText: `${cleared} of ${missionCount(missions.length)} cleared`,
 			sound: "item-paper",
 			stamp: {
 				cleared,
@@ -145,7 +192,7 @@ export function stampsChapter(
 				image: mapHeroImage(mapId),
 				maker: null,
 				mapLabel,
-				missions: routes.length,
+				missions: missions.length,
 			},
 			tone: full ? "var(--q-unique)" : "var(--q-normal)",
 		};
@@ -153,7 +200,7 @@ export function stampsChapter(
 
 	return {
 		blurb:
-			"Clear a mission on a map and its stamp goes in here. Every mission you clear there punches one hole along the edge; clear them all and the stamp gets its gold edge. TF2's own maps played as Mann vs. Machine have stamps too, and community maps from the Workshop have theirs in Community quality, with the maker's mark.",
+			"Clear a mission on a map and its stamp goes in here. Every mission you clear there punches one hole along the edge; clear them all and the stamp gets its gold edge. TF2's own maps played as Mann vs. Machine through Attack on Teufort have stamps too, whether you defend them in Missions or attack them in Invasion, and community maps from the Workshop have theirs in Community quality, with the maker's mark.",
 		id: "stamps",
 		label: "Map stamps",
 		sets: [

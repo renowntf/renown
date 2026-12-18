@@ -10,8 +10,10 @@
 // - every upgrade token held, one mount per kind, tier and class or slot,
 //   worth more the higher the tier;
 // - every map with a mission cleared: its stamp, plus a bonus once every
-//   mission on the map is cleared (Mann Co. and Workshop maps alike);
-// - every robot of the roster collected: seen on a wave and then destroyed
+//   mission on the map is cleared (Mann Co., Attack on Teufort and Workshop
+//   maps alike; an AOT mission on either side);
+// - every robot of the roster, or of the robots only AOT has, collected:
+//   seen on a wave and then destroyed
 //   (the merc helped bring one down), by kind, boss to support. Clearing a
 //   mission does not collect the robots it sends;
 // - every Halloween boss met, and more once it is defeated
@@ -20,6 +22,8 @@
 // Milestone levels give a title. A milestone, once reached, is kept, even if
 // the points drop later (tokens leave the Book when they are spent).
 
+import { AOT_ONLY_ROBOTS } from "./aot-robots";
+import { AOT_MISSION_ROUTES, AOT_POOL_ROUTES } from "./aot-routes";
 import {
 	COLLECTOR_MILESTONES,
 	COLLECTOR_POINTS,
@@ -28,10 +32,10 @@ import {
 	collectorLevel,
 } from "./collector-level";
 import { halloweenBossPoints, isHalloweenBossId } from "./halloween-bosses";
+import { positiveWhole } from "./lib/numbers";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { MVM_ROBOTS_GENERATED } from "./mvm-robots.generated";
 import { WORKSHOP_MISSIONS } from "./workshop";
-import { positiveWhole } from "./lib/numbers";
 
 /** The season levels where a grade's badge shell is pinned in the Book. */
 export const COLLECTOR_GRADE_LEVELS = [1, 26, 51, 76] as const;
@@ -119,19 +123,32 @@ function missionKey(id: string): string {
 	return id.toLowerCase().replaceAll(/[^a-z0-9_-]/g, "-");
 }
 
-/** Every map's missions, Mann Co. and Workshop, keyed as runs report them. */
+/** Every map's missions, Mann Co., Attack on Teufort (both sides load one
+ * file) and Workshop, keyed as runs report them. */
 const MAP_MISSIONS: ReadonlyMap<string, readonly string[]> = (() => {
 	const maps = new Map<string, string[]>();
-	for (const mission of [...MVM_MISSIONS, ...WORKSHOP_MISSIONS]) {
+	for (const mission of [
+		...MVM_MISSIONS,
+		...WORKSHOP_MISSIONS,
+		...AOT_MISSION_ROUTES,
+		...AOT_POOL_ROUTES,
+	]) {
 		const list = maps.get(mission.mapId) ?? [];
-		list.push(missionKey(mission.popfile));
+		const key = missionKey(mission.popfile);
+		if (!list.includes(key)) {
+			list.push(key);
+		}
 		maps.set(mission.mapId, list);
 	}
 	return maps;
 })();
 
+/** Every robot the Book files: the stock roster, then the robots only AOT
+ * has. */
+const BOOK_ROSTER = [...MVM_ROBOTS_GENERATED, ...AOT_ONLY_ROBOTS];
+
 const ROSTER_IDS: ReadonlySet<string> = new Set(
-	MVM_ROBOTS_GENERATED.map((robot) => robot.id)
+	BOOK_ROSTER.map((robot) => robot.id)
 );
 
 /** The tier index of a held token key, or -1 for a key the Book has no mount for. */
@@ -186,7 +203,7 @@ export function collectorBreakdown(
 
 	const collected = collectedRobotIds(inputs.logged);
 	let robots = 0;
-	for (const robot of MVM_ROBOTS_GENERATED) {
+	for (const robot of BOOK_ROSTER) {
 		if (collected.has(robot.id)) {
 			robots += COLLECTOR_POINTS.robot[robot.kind];
 		}
@@ -247,7 +264,7 @@ export function collectorOwned(inputs: CollectorInputs): {
 	}
 	const collected = collectedRobotIds(inputs.logged);
 	const robots = new Set<string>();
-	for (const robot of MVM_ROBOTS_GENERATED) {
+	for (const robot of BOOK_ROSTER) {
 		if (collected.has(robot.id)) {
 			robots.add(robot.id);
 		}
@@ -271,10 +288,10 @@ export function collectorPoints(breakdown: CollectorBreakdown): number {
 /** A merc's Collector level, as the API answers it. */
 export interface CollectorStanding extends CollectorLevelState {
 	breakdown: CollectorBreakdown;
-	/** Milestone levels reached, kept once reached, lowest first. */
-	milestones: number[];
 	/** Level 50 reached: the name shows in Collector's red. */
 	collectorsRed: boolean;
+	/** Milestone levels reached, kept once reached, lowest first. */
+	milestones: number[];
 	steamId: string | null;
 	/** Every milestone title earned, lowest first. */
 	titles: string[];

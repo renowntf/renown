@@ -8,7 +8,7 @@
 
 import { env } from "@renown/env/web";
 import type { MvmRobotDefinition } from "@renown/game-data";
-import { isHalloweenBossId, MVM_ROBOTS } from "@renown/game-data";
+import { BOOK_ROBOTS, isHalloweenBossId } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
 /** What the site keeps of one log entry, by the roster's robot id. */
@@ -21,7 +21,7 @@ export interface RobotLogLine {
 
 export type RobotLogMap = ReadonlyMap<string, RobotLogLine>;
 
-const ROSTER_IDS = new Set(MVM_ROBOTS.map((robot) => robot.id));
+const ROSTER_IDS = new Set(BOOK_ROBOTS.map((robot) => robot.id));
 
 /** The roster's id for a log entry. A giant with no name of its own is
  * logged under its class ("heavy" with giant set); the Book files it with

@@ -9,15 +9,16 @@
 // still is that mission's. A community boss wears the season's hat in place of
 // its own while the festive season runs, so each boss has a still in that too.
 
+import { AOT_ONLY_ROBOTS } from "./aot-robots";
 import { ROTATION_BOSS_ROBOT_IDS } from "./community-goals-rotation";
 import { DEFAULT_COMMUNITY_GOALS } from "./community-goals-smissmas";
+import { MVM_MISSIONS } from "./mvm-missions";
 import type { MvmRobotLoadout } from "./mvm-robot-loadout";
 import {
 	type MvmRobotLoadouts,
 	robotDrawsItems,
 	robotLoadoutOn,
 } from "./mvm-robot-preview";
-import { MVM_MISSIONS } from "./mvm-missions";
 import {
 	MVM_ROBOTS,
 	type MvmRobotDefinition,
@@ -33,6 +34,26 @@ export const ROBOT_HEAD_STILLS_URL = "/assets/renown/robots/heads";
  * CSS pixels on a phone's screen), `large` for a head on its own. */
 export const ROBOT_HEAD_STILL_PX = { large: 512, list: 192 } as const;
 export type RobotHeadStillSize = keyof typeof ROBOT_HEAD_STILL_PX;
+
+/**
+ * Looks no still is drawn of yet, each with the still shown in its place: the
+ * same robot model with no cosmetics, never a blank card. Two AOT-only
+ * bosses wear hats no stock robot wears. Drawing the look
+ * (tools/robot-heads-render.ts) makes its stand-in stale, and a test says so.
+ */
+export const HEAD_STILL_STAND_INS: Readonly<Record<string, string>> = {
+	// Mad Bomber (Attack on Teufort)
+	"demo_boss.all_reckoning_bolgan_demo": "demo_boss",
+	// Hephaestus (Attack on Teufort)
+	"heavy_boss.heavy_big_chief.sept2014_unshaved_bear": "heavy_boss",
+};
+
+/** Wave icons with no picture in the asset store (tools/robot-icons.py) yet,
+ * each with the icon shown in its place: the same weapon's giant icon. */
+export const ROBOT_ICON_STAND_INS: Readonly<Record<string, string>> = {
+	// Fire Starter Heavy (Attack on Teufort)
+	heavy_heater: "heavy_heater_giant",
+};
 
 /** The Tank carries no loadout: its still is the Tank itself. */
 const TANK_LOOK = "tank";
@@ -125,7 +146,8 @@ export function robotHeadBadge(
 	const sighting = missionId
 		? robot.missions.find((each) => each.missionId === missionId)
 		: undefined;
-	return robotIconUrl(sighting?.icon ?? robot.icon);
+	const icon = sighting?.icon ?? robot.icon;
+	return robotIconUrl(ROBOT_ICON_STAND_INS[icon] ?? icon);
 }
 
 /** The still of a look. */
@@ -145,10 +167,8 @@ export function robotHeadStill(
 	missionId?: string | null,
 	size: RobotHeadStillSize = "list"
 ): string {
-	return robotHeadStillUrl(
-		robotHeadLook(robotLoadoutOn(robot, missionId)),
-		size
-	);
+	const look = robotHeadLook(robotLoadoutOn(robot, missionId));
+	return robotHeadStillUrl(HEAD_STILL_STAND_INS[look] ?? look, size);
 }
 
 /** A community boss's head in the season's hat, or as it is when the hat does
@@ -229,12 +249,12 @@ export function robotNameOnWave(robot: RobotOnWave): string | null {
 	return readOnWave(robot, (match) => match.robot.name);
 }
 
-/** Every look a robot of the roster has, and every community boss's in the
- * season's hat, by its name, with a loadout that has it: what the render tool
- * draws. */
+/** Every look a robot of the roster (and of the robots only AOT has) has, and
+ * every community boss's in the season's hat, by its name, with a loadout
+ * that has it: what the render tool draws. */
 export function robotHeadLooks(): ReadonlyMap<string, MvmRobotLoadout | null> {
 	const looks = new Map<string, MvmRobotLoadout | null>();
-	for (const robot of MVM_ROBOTS) {
+	for (const robot of [...MVM_ROBOTS, ...AOT_ONLY_ROBOTS]) {
 		const loadouts = [
 			robot.loadout,
 			...(robot.loadoutVariants ?? []).map((variant) => variant.loadout),

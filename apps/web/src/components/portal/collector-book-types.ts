@@ -9,6 +9,7 @@ import type {
 } from "@renown/game-data";
 
 import type { SoundId } from "../sound";
+import type { BookMode } from "./collector-book-modes";
 import type { RobotFile } from "./robot-dossier";
 
 export type TokenInventory = Record<string, number>;
@@ -35,6 +36,8 @@ export interface BookItem {
 	/** What kind of item: the grey line under the name. */
 	kind: string;
 	label: string;
+	/** The game modes it comes from, for the chapter's mode filter. */
+	modes?: readonly BookMode[];
 	/** The item's number in its chapter. */
 	number: number;
 	owned: boolean;

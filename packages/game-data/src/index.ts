@@ -11,6 +11,7 @@ export * from "./admin-config";
 export * from "./aot-map-labels";
 export * from "./aot-map-pool";
 export * from "./aot-mission-side";
+export * from "./aot-robots";
 export * from "./aot-routes";
 export * from "./birthday-wraps";
 export * from "./birthdays";

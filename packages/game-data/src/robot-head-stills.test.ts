@@ -2,18 +2,22 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { AOT_ONLY_ROBOTS, AOT_ROBOTS } from "./aot-robots";
 import { CHAT_EMOTES } from "./chat-emotes";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { MVM_ROBOTS, robotById, robotsOfMission } from "./mvm-robots";
 import {
 	bossHeadStill,
+	HEAD_STILL_STAND_INS,
 	loadoutInSeasonHat,
 	ROBOT_HEAD_STILLS_URL,
+	ROBOT_ICON_STAND_INS,
 	robotHeadBadge,
 	robotHeadLooks,
 	robotHeadOnWave,
 	robotHeadStill,
 	robotHeadStillUrl,
+	robotIconUrl,
 	robotNameOnWave,
 } from "./robot-head-stills";
 import { ROBOT_HEAD_KINDS, robotHeadArt, robotHeadKind } from "./robot-heads";
@@ -35,13 +39,43 @@ const still = (id: string, missionId?: string) => {
 
 describe("robot head stills", () => {
 	test("every look has its still in both sizes", () => {
-		const missing = [...robotHeadLooks().keys()].flatMap((look) =>
-			[robotHeadStillUrl(look), robotHeadStillUrl(look, "large")].filter(
-				(url) => !MANIFEST.includes(`  apps/web/public${url}\n`)
-			)
-		);
+		const missing = [...robotHeadLooks().keys()]
+			.map((look) => HEAD_STILL_STAND_INS[look] ?? look)
+			.flatMap((look) =>
+				[robotHeadStillUrl(look), robotHeadStillUrl(look, "large")].filter(
+					(url) => !MANIFEST.includes(`  apps/web/public${url}\n`)
+				)
+			);
 		// Draw it with tools/robot-heads-render.ts.
 		expect(missing).toEqual([]);
+	});
+
+	test("a stand-in only stands in for a look with no still yet", () => {
+		const looks = new Set(robotHeadLooks().keys());
+		for (const [look, standIn] of Object.entries(HEAD_STILL_STAND_INS)) {
+			// A look no robot has any more: drop its stand-in.
+			expect(looks).toContain(look);
+			// Drawn now: drop its stand-in.
+			expect(MANIFEST).not.toContain(
+				`  apps/web/public${robotHeadStillUrl(look)}\n`
+			);
+			expect(MANIFEST).toContain(
+				`  apps/web/public${robotHeadStillUrl(standIn, "large")}\n`
+			);
+		}
+		for (const [icon, standIn] of Object.entries(ROBOT_ICON_STAND_INS)) {
+			expect(MANIFEST).not.toContain(
+				`  apps/web/public${robotIconUrl(icon)}\n`
+			);
+			expect(MANIFEST).toContain(`  apps/web/public${robotIconUrl(standIn)}\n`);
+		}
+	});
+
+	test("every robot only AOT has gets a head still", () => {
+		expect(AOT_ONLY_ROBOTS.length).toBeGreaterThan(0);
+		for (const robot of AOT_ONLY_ROBOTS) {
+			expect(MANIFEST).toContain(`  apps/web/public${robotHeadStill(robot)}\n`);
+		}
 	});
 
 	test("a robot on a mission has a still of what that mission gives it", () => {
@@ -114,7 +148,7 @@ describe("robot head stills", () => {
 describe("a head's badge", () => {
 	test("every robot's head has its wave icon, on every mission, but the Tank", () => {
 		const missing: string[] = [];
-		for (const robot of MVM_ROBOTS) {
+		for (const robot of [...MVM_ROBOTS, ...AOT_ROBOTS]) {
 			for (const missionId of [
 				undefined,
 				...robot.missions.map((each) => each.missionId),

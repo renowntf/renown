@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PortalSnapshot } from "@renown/game-data";
-import { HALLOWEEN_BOSSES, MVM_ROBOTS } from "@renown/game-data";
+import { BOOK_ROBOTS, HALLOWEEN_BOSSES } from "@renown/game-data";
 
 import { robotsChapter } from "./collector-book-enemies";
 import { robotFileNumber } from "./robot-file-numbers";
@@ -18,11 +18,11 @@ const GUEST = { missionContracts: [] } as unknown as PortalSnapshot;
 
 describe("robot file numbers", () => {
 	test("every robot has one number, counted on after the Halloween bosses", () => {
-		const numbers = MVM_ROBOTS.map((robot) => robotFileNumber(robot.id));
+		const numbers = BOOK_ROBOTS.map((robot) => robotFileNumber(robot.id));
 		const first = HALLOWEEN_BOSSES.length + 1;
-		expect(new Set(numbers).size).toBe(MVM_ROBOTS.length);
+		expect(new Set(numbers).size).toBe(BOOK_ROBOTS.length);
 		expect([...numbers].sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual(
-			MVM_ROBOTS.map((_, index) => first + index)
+			BOOK_ROBOTS.map((_, index) => first + index)
 		);
 		expect(robotFileNumber("no-such-robot")).toBeNull();
 	});
@@ -32,7 +32,7 @@ describe("robot file numbers", () => {
 		const robots = chapter.sets
 			.flatMap((set) => set.items)
 			.filter((item) => item.robot);
-		expect(robots).toHaveLength(MVM_ROBOTS.length);
+		expect(robots).toHaveLength(BOOK_ROBOTS.length);
 		for (const item of robots) {
 			expect(robotFileNumber(item.robot?.robot.id ?? "")).toBe(item.number);
 			expect(item.robot?.number).toBe(item.number);

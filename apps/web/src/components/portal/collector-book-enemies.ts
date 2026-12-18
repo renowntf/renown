@@ -1,8 +1,18 @@
 // The Enemies chapter: the Halloween bosses that crash a wave, then every
-// robot Gray Mann sends, by kind.
+// robot Gray Mann sends, by kind, then the robots only Attack on Teufort
+// sends. The robots come from the population files the game runs (stock and
+// AOT, both sides), not from a list kept here.
 
-import type { MvmRobotKind, PortalSnapshot } from "@renown/game-data";
+import type {
+	MvmRobotDefinition,
+	MvmRobotKind,
+	PortalSnapshot,
+} from "@renown/game-data";
 import {
+	AOT_MISSION_ROUTES,
+	AOT_ONLY_ROBOTS,
+	AOT_POOL_ROUTES,
+	aotSightingsOf,
 	COLLECTOR_POINTS,
 	HALLOWEEN_BOSS_POINTS,
 	HALLOWEEN_BOSSES,
@@ -13,9 +23,11 @@ import {
 
 import type { RobotLogMap } from "../use-robot-log";
 import { missionClears } from "./collector-book-helpers";
+import { robotModesOf } from "./collector-book-modes";
 import type { BookChapter, BookItem, BookSet } from "./collector-book-types";
 import { ROBOT_KIND_LABELS } from "./robot-dossier";
-import { ROBOT_SETS, robotFileNumber } from "./robot-file-numbers";
+import { ROBOT_SETS, robotFileNumber, robotsBySet } from "./robot-file-numbers";
+import { robotMissionName } from "./robot-mission-name";
 import { formatNumber } from "./shared";
 
 const ROBOT_TONES: Record<MvmRobotKind, string> = {
@@ -28,10 +40,52 @@ const ROBOT_TONES: Record<MvmRobotKind, string> = {
 
 const BOSS_TONE = "var(--q-haunted)";
 
+/** "1 mission", "6 missions". */
+function missionCount(count: number): string {
+	return `${count} ${count === 1 ? "mission" : "missions"}`;
+}
+
+/** How to collect a robot: where it walks in, or what is left once seen. */
+function robotHow(robot: MvmRobotDefinition, seen: boolean): string {
+	if (seen) {
+		return "Seen on your wave. Help destroy one to collect it.";
+	}
+	const [first] = robot.missions;
+	if (!first) {
+		return "Not in any mission.";
+	}
+	const others = robot.missions.length - 1;
+	const more =
+		others > 0
+			? ` or ${others} other ${others === 1 ? "mission" : "missions"}`
+			: "";
+	return `Walks in on ${robotMissionName(first.missionId).name}${more}. See it on your wave, then help destroy one to collect it.`;
+}
+
+/** What a robot is and where it walks in, AOT's missions among them. */
+function robotDetail(
+	robot: MvmRobotDefinition,
+	inAot: number,
+	onlyAot: boolean
+): string {
+	const health =
+		robot.health > 0
+			? `${robot.className} with ${formatNumber(robot.health)} health`
+			: "The bomb tank";
+	let walks = `Walks in on ${missionCount(robot.missions.length)}.`;
+	if (onlyAot) {
+		walks = `Only Attack on Teufort sends it, on ${missionCount(inAot)}.`;
+	} else if (inAot > 0) {
+		walks += ` Attack on Teufort sends it on ${missionCount(inAot)} of them.`;
+	}
+	return `${health}. ${walks}`;
+}
+
 /** Every robot Gray Mann sends, by name, read from TF2's own population
- * files. A robot is seen once it walks in on a merc's wave, and collected
- * once the merc helps destroy one, both from the game's robot log. Clearing
- * a mission collects nothing by itself. */
+ * files and Attack on Teufort's. A robot is seen once it walks in on a
+ * merc's wave, and collected once the merc helps destroy one, both from the
+ * game's robot log, on any mode and either side. Clearing a mission collects
+ * nothing by itself. */
 export function robotsChapter(
 	snapshot: PortalSnapshot,
 	authenticated: boolean,
@@ -39,70 +93,71 @@ export function robotsChapter(
 ): BookChapter {
 	const { isCleared } = missionClears(snapshot, authenticated);
 	const cleared = new Set(
-		MVM_MISSIONS.filter((mission) => isCleared(mission.id)).map(
-			(mission) => mission.id
-		)
+		[
+			...MVM_MISSIONS.map((mission) => mission.id),
+			...[...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES].map(
+				(route) => route.popfile
+			),
+		].filter((id) => isCleared(id))
 	);
-	const missionName = (id: string) =>
-		MVM_MISSIONS.find((mission) => mission.id === id)?.name ?? id;
+	/** A robot's entry. A stock robot AOT sends too walks in on both, and
+	 * its file lists both; a robot only AOT has is all AOT. */
+	const entry = (filed: MvmRobotDefinition, onlyAot: boolean): BookItem => {
+		const aot = aotSightingsOf(filed.id);
+		const stockSightings = onlyAot ? [] : filed.missions;
+		const robot: MvmRobotDefinition =
+			onlyAot || aot.length === 0
+				? filed
+				: { ...filed, missions: [...filed.missions, ...aot] };
+		const number = robotFileNumber(robot.id) ?? 0;
+		const seenIn = robot.missions.filter((m) =>
+			cleared.has(m.missionId)
+		).length;
+		// Only the game's own log counts: seen when it walked in on your
+		// wave, collected once you helped destroy one.
+		const line = authenticated ? log?.get(robot.id) : undefined;
+		const collected = (line?.destroyed ?? 0) > 0;
+		const seen = collected || (line?.seen ?? 0) > 0;
+		return {
+			count: line?.destroyed,
+			detail: robotDetail(robot, aot.length, onlyAot),
+			how: robotHow(robot, seen),
+			id: `robot-${robot.id}`,
+			image: robotHeadStill(robot),
+			kind: ROBOT_KIND_LABELS[robot.kind],
+			label: robot.name,
+			modes: robotModesOf(stockSightings, aot),
+			number,
+			owned: collected,
+			points: COLLECTOR_POINTS.robot[robot.kind],
+			progress: { goal: 2, value: (seen ? 1 : 0) + (collected ? 1 : 0) },
+			progressText: line
+				? `Seen ${formatNumber(line.seen)} · destroyed ${formatNumber(line.destroyed)}`
+				: "Not seen yet",
+			robot: { log: line, number, robot, seen, seenIn },
+			seen,
+			sound: "item-weapon",
+			tone: ROBOT_TONES[robot.kind],
+		};
+	};
 	const sets: BookSet[] = ROBOT_SETS.map((set) => ({
 		id: set.id,
 		items: MVM_ROBOTS.filter((robot) => set.kinds.includes(robot.kind)).map(
-			(robot): BookItem => {
-				const number = robotFileNumber(robot.id) ?? 0;
-				const seenIn = robot.missions.filter((m) =>
-					cleared.has(m.missionId)
-				).length;
-				// Only the game's own log counts: seen when it walked in on
-				// your wave, collected once you helped destroy one.
-				const line = authenticated ? log?.get(robot.id) : undefined;
-				const collected = (line?.destroyed ?? 0) > 0;
-				const seen = collected || (line?.seen ?? 0) > 0;
-				const first = robot.missions[0];
-				const others = robot.missions.length - 1;
-				const where = first
-					? `${missionName(first.missionId)}${others > 0 ? ` or ${others} other ${others === 1 ? "mission" : "missions"}` : ""}`
-					: "";
-				const health =
-					robot.health > 0
-						? `${robot.className} with ${formatNumber(robot.health)} health`
-						: "The bomb tank";
-				let how = "Not in any mission.";
-				if (seen) {
-					how = "Seen on your wave. Help destroy one to collect it.";
-				} else if (first) {
-					how = `Walks in on ${where}. See it on your wave, then help destroy one to collect it.`;
-				}
-				return {
-					count: line?.destroyed,
-					detail: `${health}. Walks in on ${robot.missions.length} ${robot.missions.length === 1 ? "mission" : "missions"}.`,
-					how,
-					id: `robot-${robot.id}`,
-					image: robotHeadStill(robot),
-					kind: ROBOT_KIND_LABELS[robot.kind],
-					label: robot.name,
-					number,
-					owned: collected,
-					points: COLLECTOR_POINTS.robot[robot.kind],
-					progress: { goal: 2, value: (seen ? 1 : 0) + (collected ? 1 : 0) },
-					progressText: line
-						? `Seen ${formatNumber(line.seen)} · destroyed ${formatNumber(line.destroyed)}`
-						: "Not seen yet",
-					robot: { log: line, number, robot, seen, seenIn },
-					seen,
-					sound: "item-weapon",
-					tone: ROBOT_TONES[robot.kind],
-				};
-			}
+			(robot) => entry(robot, false)
 		),
 		title: set.title,
 	}));
+	const aotOnly: BookSet = {
+		id: "robots-aot",
+		items: robotsBySet(AOT_ONLY_ROBOTS).map((robot) => entry(robot, true)),
+		title: "Attack on Teufort robots",
+	};
 	return {
 		blurb:
-			"Everyone who fights you. Every robot Gray Mann sends, by the name it walks in under, read straight from TF2's own mission files, and the Halloween bosses that crash a wave. A robot shows up here once it walks in on your wave, and it is collected once you help destroy one. Open a robot to turn its model and see where it walks in.",
+			"Everyone who fights you. Every robot Gray Mann sends, by the name it walks in under, read straight from the mission files: TF2's own, and Attack on Teufort's on either side, Defend and Invasion alike. The Halloween bosses that crash a wave are here too. A robot shows up here once it walks in on your wave, and it is collected once you help destroy one. Open a robot to turn its model and see where it walks in.",
 		id: "robots",
 		label: "Enemies",
-		sets: [bossesSet(authenticated, log), ...sets],
+		sets: [bossesSet(authenticated, log), ...sets, aotOnly],
 	};
 }
 
@@ -139,6 +194,7 @@ function bossesSet(authenticated: boolean, log: RobotLogMap | null): BookSet {
 						? "Halloween boss · fights for BLU"
 						: "Halloween boss · hits anyone",
 				label: boss.name,
+				modes: ["expeditions"],
 				number: index + 1,
 				owned: met,
 				// Meeting it is worth some, the first defeat the rest.

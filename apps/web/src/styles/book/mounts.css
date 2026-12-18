@@ -199,3 +199,33 @@ span.cb-mount {
 		border-color: rgba(42, 39, 37, 0.55);
 	}
 }
+
+/* The mode filter over the Map stamps and Enemies chapters. */
+.cb-modes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 12px;
+	align-items: center;
+	margin-bottom: 18px;
+}
+
+.cb-modes__label {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-orange);
+	text-transform: uppercase;
+}
+
+.cb-modes .rn-picks button > i {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	font-style: normal;
+	opacity: 0.62;
+}
+
+.cb-modes .rn-picks button:disabled {
+	cursor: default;
+	opacity: 0.42;
+	filter: none;
+}

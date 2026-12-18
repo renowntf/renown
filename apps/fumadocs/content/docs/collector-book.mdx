@@ -66,11 +66,19 @@ The book shows a chapter only when it has items.
 | Spells | Spell tokens, Weapon imprints | Both are bought with Australium bars in game: the spell in `!spells`, the imprint in `!armory` |
 | Tokens | Class tokens, Weapon tokens | You hold at least one right now |
 | Map stamps | Mann Co. maps, Attack on Teufort, Community maps | You clear any mission on the map (see [Map stamps](#map-stamps)) |
-| Enemies | Halloween bosses, Bosses, Giants, The ranks, Support and Tank | You help destroy the robot on a wave (see [Enemies](#enemies)); a Halloween boss when it turns up on your wave |
+| Enemies | Halloween bosses, Bosses, Giants, The ranks, Support and Tank, Attack on Teufort robots | You help destroy the robot on a wave (see [Enemies](#enemies)); a Halloween boss when it turns up on your wave |
 | Hats, Paints, Unusuals | Hats by class, paint cans by price, unusual effects | It is in your backpack |
 
 </Accordion>
 </Accordions>
+
+## New maps, missions and robots
+
+The Map stamps and Enemies chapters are read from the maps and missions the game runs: every stock MvM mission, every Attack on Teufort mission on both sides (Defend in Missions, Attack in [Invasion](./game-modes)), the AOT map pool used by Expeditions, and every Workshop map. When a new map, mission or robot joins those pools, it gets its own entry in the book. Nobody has to add it by hand.
+
+- **Robots.** Every robot an AOT mission sends has an entry. Robots that only AOT sends are in their own set, **Attack on Teufort robots**. A stock robot that AOT also sends lists its AOT missions in its file.
+- **Pictures.** Every entry shows the map's own photo or the robot's own head. If a robot has no head picture of its own yet, the book shows the closest one there is, such as the same boss without its hat.
+- **The mode filter.** Above the mounts, the chips show one mode at a time: Mann vs. Machine, AOT Defend, Invasion, Expeditions or Community. Every mode shows them all again.
 
 The Tokens page lays the tokens out as a table: a column for each class and weapon slot, a row for each tier, with a key to the four tiers.
 
@@ -83,13 +91,13 @@ Every robot in the Enemies chapter goes through three steps, all read from what 
 <Flow
   steps={[
     ["Not seen", "A shadow and a number. Its file shows a silhouette."],
-    ["Seen", "It walked in on your wave while you were on RED. The mount turns grey."],
+    ["Seen", "It walked in on your wave while you fought it, on either side. The mount turns grey."],
     ["Collected", "You killed it, assisted, or damaged it before it died. Full colour, with your count."],
   ]}
 />
 
 - **Not seen.** The mount shows the robot's shadow and its number, and its file shows it as a silhouette.
-- **Seen.** The robot walked in on your wave while you were on RED. Its mount shows the robot in grey, and its info box says "seen, not collected".
+- **Seen.** The robot walked in on your wave while you were fighting it: on RED, or on BLU in Invasion. Its mount shows the robot in grey, and its info box says "seen, not collected".
 - **Collected.** You helped destroy one: the kill, an assist, or damage before it died. The mount fills in, in full colour, with the count you have destroyed. Only a collected robot adds Collector points.
 
 ## Map stamps
@@ -99,5 +107,5 @@ Every map has a stamp in the Map stamps chapter.
 - **Collecting it.** A map's stamp is yours the first time you clear any mission on it.
 - **The holes.** Each mission on the map is a hole along the stamp's foot, and every mission you clear there punches its hole. A stamp draws at most eight holes; its info box always says how many of the map's missions you have cleared.
 - **The gold frame.** Clear every mission on the map and the stamp gets a gold frame.
-- **Three sets.** Mann Co. maps are the stock MvM maps. Attack on Teufort stamps are TF2's own maps played as Mann vs. Machine: clearing one of the map's routes counts as a mission. Community maps from the Steam Workshop have their stamps in Community quality, with a green frame and the maker's mark.
+- **Three sets.** Mann Co. maps are the stock MvM maps. Attack on Teufort stamps are TF2's own maps played as Mann vs. Machine: each mission on the map is one hole, and clearing it on either side (Defend or Invasion's Attack) counts. Community maps from the Steam Workshop have their stamps in Community quality, with a green frame and the maker's mark.
 - **Points.** A stamp is worth 15 Collector points, and 10 more once every mission on the map is cleared.
