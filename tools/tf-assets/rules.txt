@@ -12,3 +12,4 @@
 (^|/)season-0\.jpg$
 ^game/tf/scripts/population/.+\.pop$
 ^game/tf/maps/.+\.nav$
+^game/tf/materials/models/player/civilian_vip/
