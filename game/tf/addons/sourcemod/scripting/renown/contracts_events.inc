@@ -125,8 +125,16 @@ public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroad
     {
         return;
     }
+    // Play outside a wave counts for nothing (wave_counting.inc): the
+    // events still run, without the records and contracts.
+    bool counted = IsRenownEventCounted(name);
+    g_RenownEventUncounted = !counted;
     HandleRenownGameEvent(event, name);
-    AdvanceContractsFromEvent(event, name);
+    g_RenownEventUncounted = false;
+    if (counted)
+    {
+        AdvanceContractsFromEvent(event, name);
+    }
 }
 
 // TF2 sends player_builtobject again when an Engineer puts down a building he

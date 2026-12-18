@@ -369,6 +369,7 @@ void RunRenownTests()
     // Defined in api_outage_tests.inc: an API restart is tried again quietly (#265).
     RunRenownTestSuite("API restart grace", RenownTest_ApiOutage);
     RunRenownTestSuite("live totals over the run", RenownTest_LiveTotals);
+    RunRenownTestSuite("play counts only in a wave", RenownTest_WaveCounting);
     // Defined in motd_hud.inc. Late: a kicked stand-in stays for the rest of
     // the run, which the suites that count mercs would see.
     RunRenownTestSuite("health after a web window", RenownTest_MotdHud);

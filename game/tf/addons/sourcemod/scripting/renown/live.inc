@@ -114,6 +114,7 @@ void OnRenownLiveWaveStarted(int wave)
     g_LiveWaveRunning = true;
     // The scoreboard starts the wave again at 0 (live_totals.inc).
     SampleRenownLiveScores(wave, false);
+    NoteRenownWaveCounting(wave, false);
     // A mission that was reset replays waves it had cleared before.
     if (wave >= 1 && g_LiveClearedWave > wave - 1)
     {
@@ -126,6 +127,7 @@ void OnRenownLiveWaveCleared(int wave)
     g_LiveWaveRunning = false;
     g_LiveClearedWave = wave;
     SampleRenownLiveScores(wave, true);
+    NoteRenownWaveCounting(wave, true);
 }
 
 void OnRenownLiveRunWon()
