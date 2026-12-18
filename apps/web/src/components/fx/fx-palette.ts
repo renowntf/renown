@@ -33,6 +33,14 @@ export const FX_GOLD: FxPalette = {
 	outer: "#c9952c",
 };
 
+/** Chaos: a purple curse with TF2's spell-green core. */
+export const FX_CURSE: FxPalette = {
+	core: "#b9ef62",
+	ink: "#1d1426",
+	mid: "#a56fd6",
+	outer: "#6e3b94",
+};
+
 /** "#rrggbb" to three numbers from 0 to 1, for a shader. */
 export function hexToRgb(hex: string): [number, number, number] {
 	const part = (at: number) => Number.parseInt(hex.slice(at, at + 2), 16) / 255;

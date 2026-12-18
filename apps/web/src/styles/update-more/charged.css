@@ -194,6 +194,21 @@
 
 /* ---------- The fire ---------- */
 
+/* The inked cel flame (charged-fire.tsx) rises out of the card's top behind
+   the robot. Once it burns, the drawn fire steps aside (end of file). */
+.s0-charged__fire {
+	position: absolute;
+	inset: -90px -24px -6px;
+	z-index: 0;
+	pointer-events: none;
+}
+
+.s0-charged__fire > .fx-flame {
+	position: absolute;
+	display: block;
+	pointer-events: none;
+}
+
 .s0-flame {
 	position: absolute;
 	bottom: -6px;
@@ -303,4 +318,9 @@
 	.s0-charged__traits dl {
 		grid-template-columns: 1fr;
 	}
+}
+
+/* The inked fire burns: the drawn one steps aside. */
+.s0-charged__art[data-lit] .s0-flame {
+	display: none;
 }

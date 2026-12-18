@@ -2,12 +2,14 @@
 // Megacharged and Chaos side by side, the same Heavy drawn bigger for each
 // charge in its outline colour, standing in cartoon fire that burns bigger
 // with each one. Then the eight Chaos traits. Every number comes from the
-// game's own table (charged-facts.ts).
+// game's own table (charged-facts.ts). The fire is the token cards' inked
+// flame (charged-fire.tsx); the drawn one stands in where it can't burn.
 
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import { CHAOS_TRAITS, CHARGED_TIERS } from "./charged-facts";
+import { ChargedFire } from "./charged-fire";
 import { ChargedFlame } from "./charged-flame";
 import { Part } from "./season-part";
 
@@ -39,6 +41,7 @@ export function ChargedPart() {
 							style={{ "--tone": tier.color } as CSSProperties}
 						>
 							<div aria-hidden="true" className="s0-charged__art">
+								<ChargedFire tier={tier.id} />
 								<ChargedFlame layer="back" tier={tier.id} />
 								<Image
 									alt=""
