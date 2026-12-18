@@ -6,16 +6,18 @@
 // One mission that ends (titantf/titan#611, renowntf/renown#85).
 //
 // A Raid and an Escort are one wave (one_wave.inc) and one mission. Each has
-// one way to win and ends for good when it is won or lost:
+// one way to win, and the mission ends for good when it is won:
 //
-//   Raid      every point captured in time; the clock running out loses it
-//   Escort    the Civilian through every drop point in time; the clock loses
+//   Raid      every point captured in time
+//   Escort    the Civilian through every drop point in time
 //
-// A wave the robots take loses either, and so does a wipe under No Respawns
-// (playlist_no_respawn.inc). A loss is closed the way a Gauntlet out of
-// Spare Parts is (events.inc). The run is closed (won or lost), TF2 shows
-// the round's winner, every merc gets the end screen (end_screen.inc), and
-// the playlist moves on to the next mission (playlist_rotation.inc). Until
+// A lost wave never ends the run (renowntf/renown#239), as in TF2's own MvM:
+// a wave the robots take, a clock that runs out and a wipe under No Respawns
+// (playlist_no_respawn.inc) all start the wave again with the squad still
+// there (events.inc), and the objective starts again with it
+// (run_objective.inc). A won mission closes the run, TF2 shows the round's
+// winner, every merc gets the end screen (end_screen.inc), and the playlist
+// moves on to the next mission (playlist_rotation.inc). Until
 // the map changes the server holds: no ready starts another wave and nothing
 // opens a new run, so the same mission never starts again on its own.
 //
@@ -29,14 +31,9 @@
 
 // How often the hold looks whether the playlist is moving on.
 #define RENOWN_MISSION_END_CHECK 1.0
-// How long a lost mission waits for TF2's lost wave before closing the run
-// itself.
-#define RENOWN_MISSION_LOSS_WAIT 5.0
 
 // The run of this map ended for good; cleared by a new run or a new map.
 bool g_RenownMissionOver;
-// The robots won this run's one wave: TF2's lost wave closes it (events.inc).
-bool g_RenownMissionLost;
 float g_RenownMissionOverAt;
 int g_RenownMissionOverSerial;
 
@@ -50,7 +47,6 @@ void CreateRenownMissionEndConVars()
 void RenownMissionEndMapStart()
 {
     g_RenownMissionOver = false;
-    g_RenownMissionLost = false;
     g_RenownMissionOverSerial++;
 }
 
@@ -59,7 +55,6 @@ void RenownMissionEndMapStart()
 void OnRenownMissionEndRunStarted()
 {
     g_RenownMissionOver = false;
-    g_RenownMissionLost = false;
     g_RenownMissionOverSerial++;
 }
 
@@ -80,72 +75,43 @@ bool IsRenownOneMissionRun()
     return RenownRunEndsMission(g_Mode == Mode_Expedition, GetRenownRunObjective());
 }
 
-// The run is lost for good: a Gauntlet out of Spare Parts, or a mission that
-// ends whose one wave the robots won.
+// The run is lost for good: only a Gauntlet whose whole squad left
+// (gauntlet_squad.inc). A lost wave never ends a run (#239).
 bool IsRenownRunLost()
 {
-    return IsRenownGauntletRunLost() || (g_RenownMissionLost && IsRenownOneMissionRun());
+    return IsRenownGauntletRunLost();
 }
 
-// The pure rule: a lost wave ends a Raid or an Escort; a plain Expedition
-// (never a mission that ends) plays the batch again.
-bool RenownLostWaveEndsMission(bool oneMission, RenownObjective objective)
-{
-    return oneMission && objective != RenownObjective_None;
-}
-
-// From EndRenownRunAsLoss (run_outcome.inc): the robots win the round and
-// the run's lost wave ends the mission. If TF2 sends no lost wave, the run is
-// closed here after a moment.
-void MarkRenownMissionLost()
+// A lost wave (events.inc) in a Raid or an Escort: the objective stops and
+// starts again with the wave (run_objective.inc), and the run goes on. With
+// tell, the mercs hear why. True when this run is a Raid or an Escort.
+bool RetryRenownMissionOnWave(bool tell)
 {
     if (!IsRenownOneMissionRun())
     {
-        return;
+        return false;
     }
-    g_RenownMissionLost = true;
-    CreateTimer(RENOWN_MISSION_LOSS_WAIT, Timer_RenownMissionLossCheck, g_RenownMissionOverSerial, TIMER_FLAG_NO_MAPCHANGE);
-}
-
-public Action Timer_RenownMissionLossCheck(Handle timer, any serial)
-{
-    if (serial != g_RenownMissionOverSerial || !g_RunActive || !g_RenownMissionLost)
-    {
-        return Plugin_Stop;
-    }
-    RenownTrace("mission_loss_no_event", "wave=%d", g_Wave);
-    OnRenownLiveWaveFailed();
-    FinishRenownRun(false);
-    OnRenownObjectiveRunEnded();
-    return Plugin_Stop;
-}
-
-// A lost wave (events.inc): in a Raid or an Escort it is the mission's end.
-// True when it was.
-bool LoseRenownMissionOnWave()
-{
     RenownObjective objective = GetRenownRunObjective();
-    if (g_RenownMissionLost || !RenownLostWaveEndsMission(IsRenownOneMissionRun(), objective))
-    {
-        return g_RenownMissionLost;
-    }
-    g_RenownMissionLost = true;
-    RenownTrace("mission_wave_lost", "objective=%s", g_RenownObjectiveIds[objective]);
+    RenownTrace("objective_wave_retry", "objective=%s wave=%d", g_RenownObjectiveIds[objective], g_Wave);
     StopRenownRaid();
     if (g_EscortVip)
     {
         StopRenownEscort(true);
     }
+    if (!tell)
+    {
+        return true;
+    }
     EmitSoundToAll(RENOWN_SOUND_MISSION_FAIL);
     if (objective == RenownObjective_Raid)
     {
-        RenownChatAll("{error}The robots took the wave{reset}, the raid is lost");
-        ShowRenownAnnouncement("RAID FAILED\nThe robots took the wave\nThe robots win this round");
+        RenownChatAll("{error}The robots took the wave{reset}, the raid starts again");
+        ShowRenownAnnouncement("RAID FAILED\nThe robots took the wave\nThe wave starts again");
     }
     else
     {
-        RenownChatAll("{error}The robots took the wave{reset}, the escort is lost");
-        ShowRenownAnnouncement("ESCORT FAILED\nThe robots took the wave\nThe robots win this round");
+        RenownChatAll("{error}The robots took the wave{reset}, the escort starts again");
+        ShowRenownAnnouncement("ESCORT FAILED\nThe robots took the wave\nThe wave starts again");
     }
     return true;
 }
@@ -228,10 +194,6 @@ public void RenownTest_MissionEnd()
     AssertTrue("mission end: an Escort ends", RenownRunEndsMission(true, RenownObjective_Escort));
     AssertFalse("mission end: a Gauntlet keeps its Spare Parts", RenownRunEndsMission(true, RenownObjective_Gauntlet));
     AssertFalse("mission end: a Mission plays to its last wave", RenownRunEndsMission(false, RenownObjective_None));
-    AssertTrue("mission end: a lost wave ends a Raid", RenownLostWaveEndsMission(true, RenownObjective_Raid));
-    AssertTrue("mission end: a lost wave ends an Escort", RenownLostWaveEndsMission(true, RenownObjective_Escort));
-    AssertFalse("mission end: an Expedition plays a lost batch again", RenownLostWaveEndsMission(true, RenownObjective_None));
-    AssertFalse("mission end: a Gauntlet spends a Spare Part", RenownLostWaveEndsMission(false, RenownObjective_Gauntlet));
     AssertTrue("mission end: a ready waits", RenownMissionOverHoldsReady(true, true, false));
     AssertFalse("mission end: an un-ready goes through", RenownMissionOverHoldsReady(true, false, true));
     AssertFalse("mission end: a ready during the mission goes through", RenownMissionOverHoldsReady(false, true, false));

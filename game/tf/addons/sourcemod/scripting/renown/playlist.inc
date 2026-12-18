@@ -62,7 +62,7 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "Every credit is worth twice the Renown XP.",
     "Ten times the cash, clip and ammo, against robots with 2.5 times the health.",
     "A Halloween boss crashes every other wave. Take it down for bonus XP.",
-    "Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the run is lost.",
+    "Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the robots take the wave and it starts again.",
     "The team holds up to 10 mercs instead of 6.",
     "Downed mercs respawn where they fell, not at base.",
     "Spell books turn up around the map. Each holds a random spell for one cast.",

@@ -30,21 +30,32 @@ void FinishGauntletChecks()
     int starts = TraceCount(g_TraceMap, "gauntlet_wave_start");
     Result(starts >= waves ? "PASS" : "FAIL", "gauntlet-waves", "%d wave starts for %d waves", starts, waves);
     bool falling = true;
-    int wipes = g_GauntletWipes - (g_GauntletOver ? 1 : 0);
+    int wipes = g_GauntletWipes - (g_GauntletBareWipe ? 1 : 0);
     for (int index = 1; index < wipes && index < GAUNTLET_MAX_WIPES; index++)
     {
         falling = falling && g_GauntletPartsSeen[index] == g_GauntletPartsSeen[index - 1] - 1;
     }
     Result(wipes >= 1 && falling ? "PASS" : "FAIL", "gauntlet-wipe", "%d wipes each cost a Spare Part (parts left after the first: %d)", wipes, wipes >= 1 ? g_GauntletPartsSeen[0] : -1);
-    if (g_GauntletOver && ReadTraceInt(g_RunEndDetail, "completed") == 0)
+    // A lost wave never ends the run (#239): with no Spare Parts left the
+    // wave starts again and the run goes on.
+    if (g_GauntletBareWipe && g_GauntletRestarted && g_RunEndDetail[0] == '\0')
     {
-        Result("PASS", "gauntlet-run-over", "the wipe at 0 Spare Parts ended the run as lost: %s", g_RunEndDetail);
+        Result("PASS", "gauntlet-no-parts", "the wipe with no Spare Parts left restarted the wave and the run went on");
     }
     else
     {
-        Result("FAIL", "gauntlet-run-over", "run over %d, run end: %s", g_GauntletOver, g_RunEndDetail[0] != '\0' ? g_RunEndDetail : "none");
+        Result("FAIL", "gauntlet-no-parts", "wipe with no parts %d, wave again %d, run end: %s", g_GauntletBareWipe, g_GauntletRestarted, g_RunEndDetail[0] != '\0' ? g_RunEndDetail : "none");
     }
-    CheckGauntletTrace("gauntlet-paid", "gauntlet_paid", 1, "the merc was paid for the run's waves");
+    // The merc is paid when they leave, the map changes or the run ends; the
+    // run still goes on when the map's checks are made.
+    if (TraceCount(g_TraceMap, "gauntlet_paid") > 0 || g_RunEndDetail[0] != '\0')
+    {
+        CheckGauntletTrace("gauntlet-paid", "gauntlet_paid", 1, "the merc was paid for the run's waves");
+    }
+    else
+    {
+        Result("WARN", "gauntlet-paid", "the run goes on, so the merc is paid at the map change (not seen here)");
+    }
 }
 
 void CheckGauntletTrace(const char[] check, const char[] kind, int least, const char[] what)

@@ -61,8 +61,7 @@ unsigned 32-bit math:
 
 ## Rewards and records
 
-At the end of a run (it is never won: a wipe with no Spare Parts left,
-leaving, or the map ending) each merc is paid **120 XP per wave they cleared
+At the end of a run (it is never won: the squad leaving, or the map ending) each merc is paid **120 XP per wave they cleared
 plus 400 per boss wave** among them, with the playlist multiplier, through the
 normal XP path.
 

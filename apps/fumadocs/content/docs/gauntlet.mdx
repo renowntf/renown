@@ -7,14 +7,14 @@ description: The roguelike playlist. A squad's run on endless robot waves, a per
   art="/assets/maps/backgrounds/underworld-1.webp"
   alt="Underworld, a stock MvM map"
   kicker="One run. Three spare parts. Pick your perks."
-  line="Renown's roguelike playlist, and the one Expedition run you can lose"
+  line="Renown's roguelike playlist: how deep can your squad go?"
   facts={[["Squad", "1 to 6"], ["Spare Parts", "3"], ["Perks", "18"], ["XP", "1.25x"]]}
 />
 
 <InShort>
 - **One run, endless waves.** The goal is depth: how many waves the squad clears.
 - **A perk after every wave.** Each merc picks 1 of 3, and it lasts the whole run.
-- **3 Spare Parts for the squad.** A wipe spends one and the wave starts again. With none left, the run is over.
+- **3 Spare Parts for the squad.** A wipe spends one and the wave starts again. With none left, the wave still starts again.
 - **A boss every 5th wave.** Clear it and the next offer holds an Unusual perk.
 - **Paid by depth.** 120 XP a wave, 400 a boss wave, and a weekly board of the deepest runs.
 </InShort>
@@ -27,7 +27,7 @@ description: The roguelike playlist. A squad's run on endless robot waves, a per
     ["Clear a wave", "No respawns mid-wave: only a grave revive brings a merc back."],
     ["Pick a perk", "1 of 3 within 40 seconds, drawn as TF2 item cards."],
     ["Waves get tougher", "Every cleared wave makes the next one harder."],
-    ["Wipe", "Spend a Spare Part and play the wave again, or the run ends."],
+    ["Wipe", "Spend a Spare Part if you have one, and play the wave again."],
   ]}
 />
 
@@ -56,12 +56,12 @@ out of combat. What changes:
 | No extras | No extraction Teleporter, no haul, no Courier escort |
 | Getting tougher | Every cleared wave makes the next one harder, and it never eases |
 | Going down | No respawns during a wave: only a grave revive brings a merc back. Everyone is back for the next wave |
-| Spare Parts | The squad shares 3. When every merc on RED is down, the squad loses 1 and the wave starts again with everyone back. With none left, the next wipe ends the run as lost |
+| Spare Parts | The squad shares 3. When every merc on RED is down, the squad loses 1 and the wave starts again with everyone back. With none left, a wipe still starts the wave again |
 | Boss waves | Every 5th wave a Halloween boss joins. Clearing a boss wave makes the next offer hold at least one Unusual perk |
 | HUD | A line under the run timer: "Gauntlet · Wave 7 · Spare Parts 2" |
 
-A Gauntlet run is the one Expedition-mode run that can be lost: plain
-Expeditions, Raid and Escort never are.
+A lost wave never ends a Gauntlet run, as in every other mode: the run ends
+only when the whole squad leaves or the map ends.
 
 Every 5th wave one of the Halloween bosses joins the robots:
 
@@ -124,8 +124,7 @@ up, the last slot becomes Unusual.
 
 ## Rewards and records
 
-At the end of a run (it is never won: a wipe with no Spare Parts left,
-leaving, or the map ending) each merc is paid **120 XP per wave they cleared
+At the end of a run (it is never won: the squad leaving, or the map ending) each merc is paid **120 XP per wave they cleared
 plus 400 per boss wave** among them, with the playlist multiplier, like any other
 XP. Stars go by depth: **1 per 5 waves cleared, at most 5**.
 
