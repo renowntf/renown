@@ -3,7 +3,11 @@
 // modules, not part of the public API.
 
 import type { OperationConfig, RenownAdminConfig } from "./admin-config";
-import { AOT_ROUTES, type AotRouteDefinition } from "./aot-routes";
+import {
+	AOT_ROUTES,
+	ATTACK_ROUTES,
+	type AotRouteDefinition,
+} from "./aot-routes";
 import { cycleItem } from "./lib/rotation-calendar";
 import { MVM_MISSIONS, type MvmMissionDefinition } from "./mvm-missions";
 import { enabledWorkshopMissions } from "./workshop";
@@ -109,6 +113,15 @@ export function configuredAotRoutes(
 			missionIds.has(route.popfile)
 	);
 	return routes.length > 0 ? routes : AOT_ROUTES;
+}
+
+/** The Attack routes Admin enabled for Invasion; all when none. */
+export function configuredAttackRoutes(
+	config: RenownAdminConfig
+): readonly AotRouteDefinition[] {
+	const routeIds = new Set(config.enabledAotRouteIds);
+	const routes = ATTACK_ROUTES.filter((route) => routeIds.has(route.id));
+	return routes.length > 0 ? routes : ATTACK_ROUTES;
 }
 
 /** Every candidate of the rotation pool Admin picked; the AOT routes when empty. */

@@ -28,9 +28,8 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
 
     bool popfileChanged = ApplyRenownPlaylistPopfile(snapshot.popfile);
     SetRenownModifiers(snapshot.modifierBits, snapshot.xpMultiplier);
-    // The objective is known now: Invasion starts or stops (invasion.inc),
-    // and a Gauntlet takes its squad size and name (exp_public.inc).
-    RefreshRenownInvasion();
+    // The objective is known now: a Gauntlet takes its squad size and name
+    // (exp_public.inc).
     ApplyMvMPlayerLimits();
 
     g_RunStartWave = (!snapshot.expedition && snapshot.startWave > 1 && IsRenownMvmRuntime()) ? snapshot.startWave : 1;

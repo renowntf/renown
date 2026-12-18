@@ -352,17 +352,17 @@ public void RenownTest_ServerBrowserTags()
 {
     char out[RENOWN_BROWSER_TAGS_MAX];
 
-    // The old cfg value plus BWREE's tag: the mode tag joins, the rest stays.
-    BuildRenownBrowserTags("renown.tf,renown,tf2,mvm,coop,pve,bwree", "missions", false, out, sizeof(out));
-    AssertStrEq("missions from the cfg tags", out, "renown,renown.tf,mvm,coop,pve,missions,tf2,bwree");
+    // The old cfg value plus another plugin's tag: the mode tag joins, the rest stays.
+    BuildRenownBrowserTags("renown.tf,renown,tf2,mvm,coop,pve,extra", "missions", false, out, sizeof(out));
+    AssertStrEq("missions from the cfg tags", out, "renown,renown.tf,mvm,coop,pve,missions,tf2,extra");
 
     // Empty sv_tags gets the whole set.
     BuildRenownBrowserTags("", "gauntlet", false, out, sizeof(out));
     AssertStrEq("gauntlet from nothing", out, "renown,renown.tf,mvm,coop,pve,gauntlet");
 
     // A trailing comma, spaces, repeats and case go.
-    BuildRenownBrowserTags(" bwree , coop,mvm,pve,renown,renown.tf,tf2, COOP,", "aot", false, out, sizeof(out));
-    AssertStrEq("aot tidies the list", out, "renown,renown.tf,mvm,coop,pve,aot,bwree,tf2");
+    BuildRenownBrowserTags(" extra , coop,mvm,pve,renown,renown.tf,tf2, COOP,", "aot", false, out, sizeof(out));
+    AssertStrEq("aot tidies the list", out, "renown,renown.tf,mvm,coop,pve,aot,extra,tf2");
 
     // A mode tag left from the last playlist goes; TF2's own tags stay.
     BuildRenownBrowserTags("renown,renown.tf,mvm,coop,pve,missions,nocrits", "gauntlet", false, out, sizeof(out));
@@ -376,13 +376,13 @@ public void RenownTest_ServerBrowserTags()
 
     // Its own output again is the same: no change, no loop.
     char again[RENOWN_BROWSER_TAGS_MAX];
-    BuildRenownBrowserTags("renown.tf,renown,tf2,mvm,coop,pve,bwree", "missions", false, out, sizeof(out));
+    BuildRenownBrowserTags("renown.tf,renown,tf2,mvm,coop,pve,extra", "missions", false, out, sizeof(out));
     BuildRenownBrowserTags(out, "missions", false, again, sizeof(again));
     AssertStrEq("stable on a second pass", again, out);
 
     // The same tags sorted, as TF2 may leave them, count as no change.
-    AssertTrue("order does not matter", SameRenownBrowserTags("bwree,coop,missions,mvm,pve,renown,renown.tf,tf2", out));
-    AssertFalse("a missing tag matters", SameRenownBrowserTags("bwree,coop,mvm,pve,renown,renown.tf,tf2", out));
+    AssertTrue("order does not matter", SameRenownBrowserTags("extra,coop,missions,mvm,pve,renown,renown.tf,tf2", out));
+    AssertFalse("a missing tag matters", SameRenownBrowserTags("extra,coop,mvm,pve,renown,renown.tf,tf2", out));
 
     // Long lists stay under Steam's 128 bytes, Renown's tags first.
     char crowded[512];

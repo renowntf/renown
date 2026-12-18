@@ -22,10 +22,11 @@ export const AOT_SIDE_LABELS: Readonly<Record<AotSide, string>> = {
 };
 
 /**
- * Attack missions are offered once Renown pays when the mercs play BLU
- * (issue #132): today kills, credits and XP count only robots on BLU. Until
- * then they stay in AOT_MISSION_ROUTES, and no playlist, rotation or mission
- * picker offers them.
+ * Whether the Attack side is offered everywhere (rotation, Missions,
+ * Expeditions, the Gauntlet and the mission picker). Off: Attack missions
+ * are Invasion's alone (invasion-playlist.ts, #268), which takes them from
+ * ATTACK_ROUTES; Renown pays the mercs on BLU there (#132,
+ * renown/aot_side.inc). AOT_MISSION_ROUTES keeps both sides.
  */
 export const AOT_ATTACK_MISSIONS_OPEN = false;
 
@@ -157,10 +158,11 @@ const DEFEND_ROUTES: readonly AotRouteDefinition[] = [
 
 /**
  * The same missions with the mercs on BLU, attacking: every map above has an
- * objective BLU plays (AOT 1.4.0). Each wave gives BLU 8 minutes, and
- * attacking waves bring no Tanks. Offered once AOT_ATTACK_MISSIONS_OPEN.
+ * objective BLU plays. Each wave runs on the map's own round timer (8 minutes
+ * on a map without one, 2Fort), and on payload a wave's Tank drives for BLU
+ * (AOT 1.5). Invasion's missions (invasion-playlist.ts).
  */
-const ATTACK_ROUTES: readonly AotRouteDefinition[] = [
+export const ATTACK_ROUTES: readonly AotRouteDefinition[] = [
 	aotRoute({
 		description:
 			"Badlands from BLU's side: take the points while the robots hold RED's.",

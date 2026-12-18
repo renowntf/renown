@@ -17,7 +17,7 @@
 // own MvM (#101).
 //   - A queue run in any other mode (renown_queue_auto_ready, queue_run.inc):
 //     between waves, once every merc the queue sent is in, on the mercs' team
-//     (RED, BLU in Invasion), alive and with a class, every merc on that team
+//     (RED, BLU on an Attack mission), alive and with a class, every merc on that team
 //     is readied, a friend who joined without the queue too. Who is still
 //     waited for is CountRenownInboundWaiting's (inbound.inc): the others
 //     wait renown_inbound_hold seconds at most per break, however many mercs
@@ -25,9 +25,8 @@
 //     The roster must be fresh (queue_run.inc).
 //
 // The ready is the one F4 sends: the server runs
-// FakeClientCommand(client, "tournament_player_readystate 1"), or sets
-// Invasion's own server side flag for a robot (invasion_teams.inc). Nothing is
-// sent to or run on the client.
+// FakeClientCommand(client, "tournament_player_readystate 1"). Nothing is sent
+// to or run on the client.
 //
 // In a queue run the server readies each merc once per break: once the game
 // shows them ready, by the server or by F4, it leaves them alone until the
@@ -112,10 +111,6 @@ bool IsRenownMercInPlay(int client)
 
 bool IsRenownMercReady(int client)
 {
-    if (g_RenownInvasion)
-    {
-        return g_RenownInvasionReady[client];
-    }
     return GameRules_GetProp("m_bPlayerReady", 1, client) != 0;
 }
 
@@ -196,7 +191,7 @@ int CountRenownExpeditionReadyMercs()
     int mercs = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             mercs++;
         }
@@ -207,11 +202,6 @@ int CountRenownExpeditionReadyMercs()
 // The ready F4 sends, run by the server.
 void SendRenownAutoReady(int client)
 {
-    if (g_RenownInvasion)
-    {
-        SetRenownInvasionReady(client, true);
-        return;
-    }
     FakeClientCommand(client, "tournament_player_readystate 1");
 }
 

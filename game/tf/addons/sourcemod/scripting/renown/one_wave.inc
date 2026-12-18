@@ -289,7 +289,6 @@ void TickRenownOneWaveHud()
 // Every frame (renown.sp OnGameFrame).
 void TickRenownFrame()
 {
-    TickRenownInvasionFrame();
     TickRenownOneWaveHud();
 }
 

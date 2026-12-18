@@ -105,7 +105,7 @@ void OnRenownCrewRunEnded()
         {
             continue;
         }
-        if (GetClientTeam(client) != view_as<int>(TFTeam_Red))
+        if (GetClientTeam(client) != RenownMercTeam())
         {
             continue;
         }

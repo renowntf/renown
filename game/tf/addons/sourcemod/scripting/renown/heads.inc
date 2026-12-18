@@ -22,7 +22,7 @@
 //     Collector's Book. Its size is the robot's: a Sentry Buster, a boss
 //     (boss health bar), a giant, or a robot. A Tank has no head.
 //   - Only robots the defenders destroyed drop heads, and only while a run
-//     is on. Invasion has none: there the players are the robots.
+//     is on. On an Attack mission those are RED's robots (aot_side.inc).
 //   - A charged robot (charge.inc) drops its head more often: a second roll
 //     by its charge class, Overcharged 20%, Megacharged 70%, Chaos always
 //     (g_RenownTierHeadChance in common.inc). The head is still the robot's
@@ -155,7 +155,7 @@ void ForgetRenownHeadsTakenBy(int client)
 
 bool AreRenownHeadsOn()
 {
-    return g_CvarHeads != null && GetConVarBool(g_CvarHeads) && !g_RenownInvasion && g_RunActive && IsRenownRobotLogActive();
+    return g_CvarHeads != null && GetConVarBool(g_CvarHeads) && g_RunActive && IsRenownRobotLogActive();
 }
 
 // The size of a robot's head: a Sentry Buster, a boss, a giant or a robot.

@@ -75,19 +75,24 @@ if ($PSVersionTable.PSVersion -lt [version]"7.3") {
   $aotDefines = @($aotDefines | ForEach-Object { $_.Replace('"', '\"') })
 }
 
-function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @()) {
+# aot.sp reads AOT's own include folder before SourceMod's: an older AOT
+# installed on the build machine can leave its navfile.inc there, which
+# lacks what the pinned AOT needs (FindNavFile, AOT 1.5).
+$aotIncludeArgs = @("-i", $stampRoot, "-i", (Join-Path $aotSourceRoot "include")) + $includeArgs
+
+function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @(), [string[]]$includes = $includeArgs) {
   $output = Join-Path $pluginRoot $name
   Write-Host "Compiling $source -> $output"
   # A warning fails the build, except in navmesh.sp: pinned upstream code
   # that SourcePawn 1.12 warns about and Renown does not edit.
   $strict = @(if ($name -ne "navmesh.smx") { "-E" })
-  & $compiler @includeArgs @defines @strict -O2 -o $output $source
+  & $compiler @includes @defines @strict -O2 -o $output $source
   if ($LASTEXITCODE -ne 0) {
     throw "spcomp failed for $source with exit code $LASTEXITCODE"
   }
 }
 
-Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp") $aotDefines
+Compile-Plugin "aot.smx" (Join-Path $aotSourceRoot "aot.sp") $aotDefines $aotIncludeArgs
 Compile-Plugin "renown.smx" (Join-Path $sourceRoot "renown.sp")
 Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")

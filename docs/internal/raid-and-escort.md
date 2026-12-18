@@ -24,7 +24,7 @@ Server settings:
 
 | ConVar | Default | What it does |
 | --- | --- | --- |
-| `renown_objective` | `auto` | The run's objective: `auto` takes the playlist's answer; `none`, `raid`, `escort`, `invasion` or `gauntlet` force one (for an operator or a test) |
+| `renown_objective` | `auto` | The run's objective: `auto` takes the playlist's answer; `none`, `raid`, `escort` or `gauntlet` force one (for an operator or a test) |
 | `renown_raid_seconds` | `600` | Seconds on the clock |
 | `renown_raid_points` | `5` | Points to plan (3 to 8; fewer when the map has no room) |
 | `renown_raid_capture_seconds` | `40` | Seconds one merc alone needs to capture a point; more mercs go faster |

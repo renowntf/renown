@@ -80,7 +80,7 @@ bool IsRenownGauntletTarget(int victim, bool &giant)
         giant = StrEqual(classname, "tank_boss");
         return giant;
     }
-    if (victim < 1 || !IsClientInGame(victim) || GetClientTeam(victim) != view_as<int>(TFTeam_Blue))
+    if (victim < 1 || !IsClientInGame(victim) || GetClientTeam(victim) != RenownRobotTeam())
     {
         return false;
     }

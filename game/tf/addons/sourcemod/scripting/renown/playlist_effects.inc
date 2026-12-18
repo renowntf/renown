@@ -15,11 +15,11 @@ bool ApplyRenownGlassCannon(int victim, int attacker, float &damage)
     {
         return false;
     }
-    bool attackerIsMerc = IsRenownPlayer(attacker) && GetClientTeam(attacker) == view_as<int>(TFTeam_Red);
+    bool attackerIsMerc = IsRenownPlayer(attacker) && GetClientTeam(attacker) == RenownMercTeam();
     if (attackerIsMerc)
     {
         // Robots and tanks.
-        bool robot = victim > MaxClients || (IsClientInGame(victim) && GetClientTeam(victim) == view_as<int>(TFTeam_Blue));
+        bool robot = victim > MaxClients || (IsClientInGame(victim) && GetClientTeam(victim) == RenownRobotTeam());
         if (robot)
         {
             damage *= RENOWN_GLASS_CANNON_SCALE;
@@ -27,7 +27,7 @@ bool ApplyRenownGlassCannon(int victim, int attacker, float &damage)
         }
         return false;
     }
-    if (victim >= 1 && victim <= MaxClients && IsRenownPlayer(victim) && GetClientTeam(attacker) == view_as<int>(TFTeam_Blue))
+    if (victim >= 1 && victim <= MaxClients && IsRenownPlayer(victim) && GetClientTeam(attacker) == RenownRobotTeam())
     {
         damage *= RENOWN_GLASS_CANNON_SCALE;
         return true;
@@ -94,11 +94,11 @@ void ApplyRenownBloodlustKill(int attacker, int victim, int deathFlags)
     {
         return;
     }
-    if (victim < 1 || victim > MaxClients || !IsClientInGame(victim) || !IsFakeClient(victim) || GetClientTeam(victim) != view_as<int>(TFTeam_Blue))
+    if (victim < 1 || victim > MaxClients || !IsClientInGame(victim) || !IsFakeClient(victim) || GetClientTeam(victim) != RenownRobotTeam())
     {
         return;
     }
-    if (!IsRenownPlayer(attacker) || !IsPlayerAlive(attacker) || GetClientTeam(attacker) != view_as<int>(TFTeam_Red))
+    if (!IsRenownPlayer(attacker) || !IsPlayerAlive(attacker) || GetClientTeam(attacker) != RenownMercTeam())
     {
         return;
     }
@@ -150,10 +150,10 @@ bool HoldRenownRedRespawns()
     }
     if (!g_HardcoreLockActive)
     {
-        g_HardcoreSavedRespawnTime = GameRules_GetPropFloat("m_TeamRespawnWaveTimes", view_as<int>(TFTeam_Red));
+        g_HardcoreSavedRespawnTime = GameRules_GetPropFloat("m_TeamRespawnWaveTimes", RenownMercTeam());
         g_HardcoreLockActive = true;
     }
-    GameRules_SetPropFloat("m_TeamRespawnWaveTimes", RENOWN_HARDCORE_RESPAWN_LOCK, view_as<int>(TFTeam_Red), true);
+    GameRules_SetPropFloat("m_TeamRespawnWaveTimes", RENOWN_HARDCORE_RESPAWN_LOCK, RenownMercTeam(), true);
     return true;
 }
 
@@ -181,9 +181,9 @@ void TickRenownHardcoreLock()
     {
         return;
     }
-    if (GameRules_GetPropFloat("m_TeamRespawnWaveTimes", view_as<int>(TFTeam_Red)) < RENOWN_HARDCORE_RESPAWN_LOCK - 1.0)
+    if (GameRules_GetPropFloat("m_TeamRespawnWaveTimes", RenownMercTeam()) < RENOWN_HARDCORE_RESPAWN_LOCK - 1.0)
     {
-        GameRules_SetPropFloat("m_TeamRespawnWaveTimes", RENOWN_HARDCORE_RESPAWN_LOCK, view_as<int>(TFTeam_Red), true);
+        GameRules_SetPropFloat("m_TeamRespawnWaveTimes", RENOWN_HARDCORE_RESPAWN_LOCK, RenownMercTeam(), true);
     }
 }
 
@@ -201,7 +201,7 @@ void ReleaseRenownHardcoreLock(bool respawnDowned)
     g_HardcoreLockActive = false;
     if (FindEntityByClassname(-1, "tf_gamerules") != -1)
     {
-        GameRules_SetPropFloat("m_TeamRespawnWaveTimes", g_HardcoreSavedRespawnTime, view_as<int>(TFTeam_Red), true);
+        GameRules_SetPropFloat("m_TeamRespawnWaveTimes", g_HardcoreSavedRespawnTime, RenownMercTeam(), true);
     }
     if (respawnDowned)
     {
@@ -217,7 +217,7 @@ public Action Timer_RespawnRenownHardcoreDowned(Handle timer, any serial)
     }
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && !IsPlayerAlive(client))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam() && !IsPlayerAlive(client))
         {
             TF2_RespawnPlayer(client);
         }

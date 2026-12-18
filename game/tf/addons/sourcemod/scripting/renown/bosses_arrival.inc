@@ -134,7 +134,7 @@ bool FindRenownBossOrigin(float origin[3])
     // stands now (out of its spawn room, on the ground, with the stuck
     // checks: spawn_spots.inc), at a fair distance from the mercs.
     ArrayList spots = new ArrayList(3);
-    CollectRenownPlayerSpots(spots, TFTeam_Blue);
+    CollectRenownPlayerSpots(spots, view_as<TFTeam>(RenownRobotTeam()));
     for (int index = 0; index < spots.Length; index++)
     {
         float candidate[3];

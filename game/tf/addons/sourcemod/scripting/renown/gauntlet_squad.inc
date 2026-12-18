@@ -65,7 +65,7 @@ bool LockRenownGauntletSquad()
     int count = 0;
     for (int client = 1; client <= MaxClients && count < RENOWN_GAUNTLET_SQUAD_MAX; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
         {
             g_GauntletSquadUserId[client] = GetClientUserId(client);
             g_GauntletBenchUserId[client] = 0;
