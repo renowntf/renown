@@ -3,6 +3,14 @@
 // the map, but a Renown server sends players no extra files, so a name TF2
 // does not have shows as a purple and black square (#154). The import tool
 // gives each such robot the TF2 picture closest to it.
+//
+// TF2 also folds every robot of a wave with the same picture into one entry,
+// framed as a giant when one of them is (CWave::AddClassType): "soldier x55"
+// could be 52 normal Soldiers and 3 giants (#167). A giant that shares its
+// picture with normal robots of its wave gets the giant version of it, else
+// its class's giant picture, so the wave bar counts them apart.
+
+import { GAUNTLET_TEMPLATES } from "./gauntlet-map-routes.generated";
 
 /** Every wave bar picture TF2 has: materials/hud/leaderboard_class_<name>. */
 export const TF2_CLASS_ICONS: ReadonlySet<string> = new Set(
@@ -85,7 +93,10 @@ interface PopToken {
 }
 
 interface PopBlock {
+	/** Where its closing brace is (the end of the file when it has none). */
+	close: number;
 	name: string;
+	parent: PopBlock | null;
 	values: Map<string, PopToken[]>;
 }
 
@@ -103,12 +114,20 @@ function popBlocks(text: string): PopBlock[] {
 			continue;
 		}
 		if (raw === "{") {
-			const block: PopBlock = { name: key ?? "", values: new Map() };
+			const block: PopBlock = {
+				close: text.length,
+				name: key ?? "",
+				parent: open.at(-1) ?? null,
+				values: new Map(),
+			};
 			blocks.push(block);
 			open.push(block);
 			key = null;
 		} else if (raw === "}") {
-			open.pop();
+			const block = open.pop();
+			if (block) {
+				block.close = match.index;
+			}
 			key = null;
 		} else {
 			const quoted = match[1] !== undefined;
@@ -160,22 +179,203 @@ export interface ClassIconSwap {
 	to: string | null;
 }
 
+/** Giants of a wave that shared a picture with its normal robots. */
+export interface GiantIconSplit {
+	from: string;
+	/** Null when TF2 has no giant picture for it: the entry stays shared. */
+	to: string | null;
+	/** The wave, from 1. */
+	wave: number;
+}
+
+interface TextEdit {
+	end: number;
+	start: number;
+	to: string;
+}
+
+function applyEdits(text: string, edits: TextEdit[]): string {
+	let changed = "";
+	let at = 0;
+	for (const edit of edits.sort((a, b) => a.start - b.start)) {
+		changed += text.slice(at, edit.start) + edit.to;
+		at = edit.end;
+	}
+	return changed + text.slice(at);
+}
+
+function hasMiniBoss(block: PopBlock): boolean {
+	return (block.values.get("attributes") ?? []).some(
+		(value) => value.text.toLowerCase() === "miniboss"
+	);
+}
+
+function lastValue(block: PopBlock, key: string): string | null {
+	return block.values.get(key)?.at(-1)?.text ?? null;
+}
+
+function insideOf(block: PopBlock, name: string): PopBlock | null {
+	for (let at = block.parent; at; at = at.parent) {
+		if (at.name === name) {
+			return at;
+		}
+	}
+	return null;
+}
+
+/** TF2's robot templates (robot_standard.pop, robot_giant.pop). */
+const STOCK_TEMPLATES = new Map(
+	GAUNTLET_TEMPLATES.map((template) => [template.name.toLowerCase(), template])
+);
+
+interface RobotLook {
+	className: string | null;
+	giant: boolean;
+	icon: string | null;
+}
+
+/** A robot as TF2 builds it: its template first, then its own keys. */
+function robotLook(
+	block: PopBlock,
+	templates: ReadonlyMap<string, PopBlock>,
+	depth = 0
+): RobotLook {
+	const name = lastValue(block, "template")?.toLowerCase();
+	const local = name ? templates.get(name) : undefined;
+	const stock = name ? STOCK_TEMPLATES.get(name) : undefined;
+	let base: RobotLook = { className: null, giant: false, icon: null };
+	if (local && depth < 8) {
+		base = robotLook(local, templates, depth + 1);
+	} else if (stock) {
+		base = { className: stock.className, giant: stock.giant, icon: stock.icon };
+	}
+	return {
+		className: lastValue(block, "class") ?? base.className,
+		giant: base.giant || hasMiniBoss(block),
+		icon: lastValue(block, "classicon") ?? base.icon,
+	};
+}
+
+/** The edit that makes the robot's own ClassIcon `icon`. */
+function iconEdit(text: string, block: PopBlock, icon: string): TextEdit {
+	const own = block.values.get("classicon")?.at(-1);
+	if (own) {
+		return { end: own.end, start: own.start, to: icon };
+	}
+	const lineStart = text.lastIndexOf("\n", block.close - 1) + 1;
+	const indent = text.slice(lineStart, block.close);
+	if (/^[ \t]*$/.test(indent)) {
+		return {
+			end: lineStart,
+			start: lineStart,
+			to: `${indent}\tClassIcon ${icon}\n`,
+		};
+	}
+	return { end: block.close, start: block.close, to: `ClassIcon ${icon} ` };
+}
+
+/**
+ * The giant picture for giants that share `icon` with normal robots: its
+ * giant version, else its class's giant picture, and not one a normal robot
+ * of the same entry list shows.
+ */
+function giantIconFor(icon: string, normalIcons: ReadonlySet<string>): string | null {
+	const plain = classInName(icon);
+	const choices = [`${icon}_giant`, ...(plain ? [`${plain}_giant`] : [])];
+	return (
+		choices.find(
+			(choice) =>
+				choice !== icon && TF2_CLASS_ICONS.has(choice) && !normalIcons.has(choice)
+		) ?? null
+	);
+}
+
+/**
+ * The file with a giant picture for each giant that shares its picture with
+ * a normal robot of the same wave (support robots are an entry list of their
+ * own in TF2's wave bar, so they are counted on their own).
+ */
+export function withGiantIconsApart(text: string): {
+	splits: GiantIconSplit[];
+	text: string;
+} {
+	const blocks = popBlocks(text);
+	const templates = new Map(
+		blocks
+			.filter((block) => block.parent?.name === "templates")
+			.map((block) => [block.name, block])
+	);
+	const waves = blocks.filter(
+		(block) => block.name === "wave" && !insideOf(block, "templates")
+	);
+	const splits: GiantIconSplit[] = [];
+	const edits: TextEdit[] = [];
+	waves.forEach((wave, index) => {
+		const entries = new Map<
+			string,
+			{ giants: PopBlock[]; icon: string; list: string; normal: boolean }
+		>();
+		for (const block of blocks) {
+			if (block.name !== "tfbot" || insideOf(block, "wave") !== wave) {
+				continue;
+			}
+			const look = robotLook(block, templates);
+			const icon = (
+				look.icon ?? (look.className && classInName(look.className.toLowerCase()))
+			)?.toLowerCase();
+			if (!icon) {
+				continue;
+			}
+			const spawn = insideOf(block, "wavespawn");
+			const support = spawn ? lastValue(spawn, "support") : null;
+			const list = support && support !== "0" ? "support" : "main";
+			const key = `${list} ${icon}`;
+			const entry = entries.get(key) ?? { giants: [], icon, list, normal: false };
+			if (look.giant) {
+				entry.giants.push(block);
+			} else {
+				entry.normal = true;
+			}
+			entries.set(key, entry);
+		}
+		for (const entry of entries.values()) {
+			if (!entry.normal || entry.giants.length === 0) {
+				continue;
+			}
+			const normalIcons = new Set(
+				[...entries.values()]
+					.filter((other) => other.list === entry.list && other.normal)
+					.map((other) => other.icon)
+			);
+			const to = giantIconFor(entry.icon, normalIcons);
+			splits.push({ from: entry.icon, to, wave: index + 1 });
+			if (to) {
+				for (const giant of entry.giants) {
+					edits.push(iconEdit(text, giant, to));
+				}
+			}
+		}
+	});
+	return { splits, text: applyEdits(text, edits) };
+}
+
 /**
  * The population file with a TF2 picture for every robot whose own picture
- * TF2 does not have. Nothing else in the file changes. The text must hold one
- * character for each byte (latin1), so the file is written back as it was.
+ * TF2 does not have, and with the giants of a wave apart from its normal
+ * robots (withGiantIconsApart). Nothing else in the file changes. The text
+ * must hold one character for each byte (latin1), so the file is written
+ * back as it was.
  */
 export function withTf2ClassIcons(text: string): {
+	giants: GiantIconSplit[];
 	swaps: ClassIconSwap[];
 	text: string;
 } {
 	const blocks = popBlocks(text);
-	const edits: { end: number; start: number; to: string }[] = [];
+	const edits: TextEdit[] = [];
 	const swaps: ClassIconSwap[] = [];
 	for (const block of blocks) {
-		const giant = (block.values.get("attributes") ?? []).some(
-			(value) => value.text.toLowerCase() === "miniboss"
-		);
+		const giant = hasMiniBoss(block);
 		for (const icon of block.values.get("classicon") ?? []) {
 			if (TF2_CLASS_ICONS.has(icon.text.toLowerCase())) {
 				continue;
@@ -188,11 +388,6 @@ export function withTf2ClassIcons(text: string): {
 			}
 		}
 	}
-	let changed = "";
-	let at = 0;
-	for (const edit of edits.sort((a, b) => a.start - b.start)) {
-		changed += text.slice(at, edit.start) + edit.to;
-		at = edit.end;
-	}
-	return { swaps, text: changed + text.slice(at) };
+	const apart = withGiantIconsApart(applyEdits(text, edits));
+	return { giants: apart.splits, swaps, text: apart.text };
 }

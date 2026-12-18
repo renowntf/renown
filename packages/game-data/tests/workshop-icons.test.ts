@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { closestClassIcon, withTf2ClassIcons } from "../src/workshop-icons";
+import {
+	closestClassIcon,
+	withGiantIconsApart,
+	withTf2ClassIcons,
+} from "../src/workshop-icons";
 
 describe("closestClassIcon", () => {
 	test("keeps a picture TF2 has", () => {
@@ -76,5 +80,125 @@ describe("withTf2ClassIcons", () => {
 			"demoknight",
 			null,
 		]);
+	});
+});
+
+describe("withGiantIconsApart", () => {
+	test("gives a giant the giant picture when a normal robot of its wave shares its picture", () => {
+		const before = `WaveSchedule
+{
+	Templates
+	{
+		BigDemo
+		{
+			Class Demoman
+			ClassIcon demo
+			Attributes MiniBoss
+		}
+	}
+	Wave
+	{
+		WaveSpawn
+		{
+			TFBot { Class Demoman ClassIcon demo }
+		}
+		WaveSpawn
+		{
+			TFBot
+			{
+				Template BigDemo
+			}
+		}
+		WaveSpawn
+		{
+			TFBot { Class Soldier ClassIcon soldier }
+			TFBot { Class Soldier ClassIcon soldier Attributes MiniBoss }
+		}
+	}
+}`;
+		const { splits, text } = withGiantIconsApart(before);
+		expect(splits).toEqual([
+			{ from: "demo", to: "demo_giant", wave: 1 },
+			{ from: "soldier", to: "soldier_giant", wave: 1 },
+		]);
+		expect(text).toBe(
+			before
+				.replace("\t\t\t\tTemplate BigDemo\n", "\t\t\t\tTemplate BigDemo\n\t\t\t\tClassIcon demo_giant\n")
+				.replace(
+					"ClassIcon soldier Attributes MiniBoss",
+					"ClassIcon soldier_giant Attributes MiniBoss"
+				)
+		);
+		expect(withGiantIconsApart(text)).toEqual({ splits: [], text });
+	});
+
+	test("falls back to the class's giant picture, or leaves the entry shared", () => {
+		const { splits, text } = withGiantIconsApart(`WaveSchedule
+{
+	Wave
+	{
+		WaveSpawn
+		{
+			TFBot { Class Soldier ClassIcon soldier_crit }
+			TFBot { Class Soldier ClassIcon soldier_crit Attributes MiniBoss }
+			TFBot { Class Engineer }
+			TFBot { Class Engineer Attributes MiniBoss }
+		}
+	}
+}`);
+		expect(splits).toEqual([
+			{ from: "soldier_crit", to: "soldier_giant", wave: 1 },
+			{ from: "engineer", to: null, wave: 1 },
+		]);
+		expect(text).toContain("ClassIcon soldier_giant Attributes MiniBoss");
+		expect(text).toContain("TFBot { Class Engineer Attributes MiniBoss }");
+	});
+
+	test("knows the giants of TF2's own templates", () => {
+		const { splits, text } = withGiantIconsApart(`WaveSchedule
+{
+	Wave
+	{
+		WaveSpawn { TFBot { Class Heavyweapons } }
+		WaveSpawn { TFBot { Template T_TFBot_Giant_Heavyweapons ClassIcon heavy } }
+		WaveSpawn { TFBot { Template T_TFBot_Giant_Heavyweapons } }
+	}
+}`);
+		expect(splits).toEqual([{ from: "heavy", to: "heavy_giant", wave: 1 }]);
+		expect(text).toContain("Template T_TFBot_Giant_Heavyweapons ClassIcon heavy_giant }");
+		expect(text).toContain("{ Template T_TFBot_Giant_Heavyweapons } }");
+	});
+
+	test("leaves giants alone in another wave or in the support list", () => {
+		const before = `WaveSchedule
+{
+	Wave
+	{
+		WaveSpawn { TFBot { Class Pyro ClassIcon pyro } }
+		WaveSpawn { Support 1 TFBot { Class Pyro ClassIcon pyro Attributes MiniBoss } }
+	}
+	Wave
+	{
+		WaveSpawn { TFBot { Class Pyro ClassIcon pyro Attributes MiniBoss } }
+	}
+}`;
+		expect(withGiantIconsApart(before)).toEqual({ splits: [], text: before });
+	});
+
+	test("runs after the missing pictures are swapped", () => {
+		const { giants, text } = withTf2ClassIcons(`WaveSchedule
+{
+	Wave
+	{
+		WaveSpawn
+		{
+			TFBot { Class Scout ClassIcon scout_conch_yoovy }
+			TFBot { Class Scout ClassIcon scout Attributes MiniBoss }
+		}
+	}
+}`);
+		expect(giants).toEqual([{ from: "scout", to: "scout_giant", wave: 1 }]);
+		expect(text).toContain("ClassIcon scout }");
+		expect(text).toContain("ClassIcon scout_giant Attributes MiniBoss");
 	});
 });
