@@ -198,13 +198,42 @@ void SyncRenownServerHeartbeat()
 }
 
 #if defined _ripext_included_
+// An API restart the heartbeat met (http.inc), and its quiet retry.
+RenownApiOutage g_HeartbeatOutage;
+bool g_HeartbeatRetryQueued;
+
+// The next heartbeat sooner than the timer's, so matchmaking sees the
+// server again as soon as the API is back. It outlives a map change.
+void RetryRenownHeartbeatSoon()
+{
+    if (g_HeartbeatRetryQueued)
+    {
+        return;
+    }
+    g_HeartbeatRetryQueued = true;
+    CreateTimer(GetRenownApiRetryDelay(g_HeartbeatOutage), Timer_RenownHeartbeatRetry);
+}
+
+public Action Timer_RenownHeartbeatRetry(Handle timer)
+{
+    g_HeartbeatRetryQueued = false;
+    RequestRenownQueueHeartbeat();
+    return Plugin_Stop;
+}
+
 public void OnRenownHeartbeatResponse(HTTPResponse response, any value)
 {
     if (!IsRenownHttpSuccess(response))
     {
+        if (NoteRenownApiRestart(g_HeartbeatOutage, response, "heartbeat"))
+        {
+            RetryRenownHeartbeatSoon();
+            return;
+        }
         LogError("Renown heartbeat failed with HTTP status %d", response.Status);
         return;
     }
+    NoteRenownApiBack(g_HeartbeatOutage, "heartbeat");
     // Private or public, and who may play here (private_server.inc).
     ApplyRenownServerAccessAnswer(view_as<JSONObject>(response.Data));
     // A private server leaves the browser, a public Expedition joins it.

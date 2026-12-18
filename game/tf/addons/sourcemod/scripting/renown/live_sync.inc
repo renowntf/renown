@@ -185,13 +185,58 @@ void SyncRenownLiveMatch()
     payload.Set("players", players);
     delete players;
 
-    HTTPRequest request = NewRenownServerRequest(url, token);
-    request.Post(payload, OnRenownLiveResponse, 0);
-    g_LiveSentAt = now;
+    SendRenownLiveReport(payload, url, token);
     g_LiveReadyPending = false;
-    delete payload;
 #endif
 }
+
+#if defined _ripext_included_
+// The last live report, kept until the API takes it: through an API restart
+// (a deploy) it goes again, the outcome of a match with it, instead of being
+// lost (#265). A newer report takes its place.
+JSONObject g_LiveUnsent;
+int g_LiveUnsentSerial;
+RenownApiOutage g_LiveOutage;
+bool g_LiveResendQueued;
+
+void SendRenownLiveReport(JSONObject payload, const char[] url, const char[] token)
+{
+    if (payload != g_LiveUnsent)
+    {
+        delete g_LiveUnsent;
+        g_LiveUnsent = payload;
+    }
+    g_LiveUnsentSerial++;
+    HTTPRequest request = NewRenownServerRequest(url, token);
+    request.Post(payload, OnRenownLiveResponse, g_LiveUnsentSerial);
+    g_LiveSentAt = GetTime();
+}
+
+// Not on the map: a report of a match that just ended goes on the next one.
+void ResendRenownLiveReportSoon()
+{
+    if (g_LiveResendQueued)
+    {
+        return;
+    }
+    g_LiveResendQueued = true;
+    CreateTimer(GetRenownApiRetryDelay(g_LiveOutage), Timer_RenownLiveResend);
+}
+
+public Action Timer_RenownLiveResend(Handle timer)
+{
+    g_LiveResendQueued = false;
+    char url[256], token[256], serverId[64];
+    // A report on its way answers for itself.
+    if (g_LiveUnsent == null || IsRenownLiveReportOpen(g_LiveSentAt, GetTime())
+        || !GetRenownServerEndpoint("/server-live", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)))
+    {
+        return Plugin_Stop;
+    }
+    SendRenownLiveReport(g_LiveUnsent, url, token);
+    return Plugin_Stop;
+}
+#endif
 
 #if defined _ripext_included_
 // One player of the live report: who they are, the scoreboard numbers
@@ -288,11 +333,31 @@ JSONObject BuildRenownLivePlayer(int client, bool bot, int resource)
 public void OnRenownLiveResponse(HTTPResponse response, any value)
 {
     g_LiveSentAt = 0;
+    bool latest = value == g_LiveUnsentSerial;
     if (IsRenownHttpSuccess(response))
     {
+        NoteRenownApiBack(g_LiveOutage, "live match report");
+        if (latest)
+        {
+            delete g_LiveUnsent;
+        }
         // Somebody follows this match on the website: the radar sends.
         SetRenownRadarWatched(ReadRenownRadarFlag(response, "radar"));
         return;
+    }
+    if (NoteRenownApiRestart(g_LiveOutage, response, "live match report"))
+    {
+        // Sent again soon, unless a newer report goes first.
+        if (latest)
+        {
+            ResendRenownLiveReportSoon();
+        }
+        return;
+    }
+    if (latest)
+    {
+        // Refused: the next report takes its place.
+        delete g_LiveUnsent;
     }
     int now = GetTime();
     // An API from before the live board has no such endpoint. Ask again
