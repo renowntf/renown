@@ -36,6 +36,9 @@ StringMap g_WaveCreditAway;
 // Who cleared the wave settled last. Unlike the bits it holds past
 // RENOWN_MAX_WAVE_RECORDS, which an endless Expedition server goes beyond.
 bool g_WaveCreditCleared[MAXPLAYERS + 1];
+// Mercs on RED at the last clear who were not there for the whole wave
+// (joined or came back mid-wave): they got no credit for it.
+int g_WaveCreditLastLate;
 
 #if defined RENOWN_TESTS
 // A test says which slots are mercs on RED, so the rules can be checked
@@ -160,17 +163,21 @@ void ForgetRenownWaveCreditFrom(int wave)
 
 // A wave starts (BeginRenownWave): the mercs on RED now are the ones who can
 // clear it.
+// A start reported again for the wave in play keeps who was there from its
+// first start: a merc who joined since must not slip in (renowntf/renown#258).
 void OpenRenownWaveCredit(int wave)
 {
     EnsureRenownWaveCreditRun();
+    bool again = g_WaveCreditOpen && g_WaveCreditWave == wave;
     ForgetRenownWaveCreditFrom(wave);
     g_WaveCreditOpen = true;
     g_WaveCreditWave = wave;
     for (int client = 1; client <= MaxClients; client++)
     {
-        g_WaveCreditPresent[client] = IsRenownWaveCreditMerc(client);
+        bool onRed = IsRenownWaveCreditMerc(client);
+        g_WaveCreditPresent[client] = again ? g_WaveCreditPresent[client] && onRed : onRed;
     }
-    RenownTrace("wave_credit_open", "wave=%d", wave);
+    RenownTrace("wave_credit_open", "wave=%d again=%d", wave, again);
 }
 
 // The wave is cleared: each merc who was on RED at its start and still is
@@ -188,9 +195,15 @@ int SettleRenownWaveCredit(int clearedWave)
     int wave = clearedWave >= 1 ? clearedWave : g_WaveCreditWave;
     g_WaveCreditOpen = false;
     int credited = 0;
+    int late = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        g_WaveCreditCleared[client] = g_WaveCreditPresent[client] && IsRenownWaveCreditMerc(client);
+        bool onRed = IsRenownWaveCreditMerc(client);
+        g_WaveCreditCleared[client] = g_WaveCreditPresent[client] && onRed;
+        if (onRed && !g_WaveCreditPresent[client])
+        {
+            late++;
+        }
         if (g_WaveCreditCleared[client])
         {
             if (IsRenownWaveCreditWave(wave))
@@ -205,8 +218,22 @@ int SettleRenownWaveCredit(int clearedWave)
         }
         g_WaveCreditPresent[client] = false;
     }
-    RenownTrace("wave_credit_clear", "wave=%d mercs=%d", wave, credited);
+    g_WaveCreditLastLate = late;
+    RenownTrace("wave_credit_clear", "wave=%d mercs=%d late=%d", wave, credited, g_WaveCreditLastLate);
+    LogRenownWaveCredit(wave, credited, g_WaveCreditLastLate);
     return wave;
+}
+
+// One line in the server log per clear, the proof of who got it.
+void LogRenownWaveCredit(int wave, int credited, int late)
+{
+#if defined RENOWN_TESTS
+    if (g_WaveCreditTesting)
+    {
+        return;
+    }
+#endif
+    LogMessage("Renown wave %d clear on %s: credited %d merc(s) there for the whole wave, not %d who came mid-wave", wave, g_CurrentMap, credited, late);
 }
 
 // A failed wave: nobody gets it. The retry opens it again.

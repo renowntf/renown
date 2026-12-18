@@ -208,6 +208,22 @@ public void RenownTest_WaveCredit()
     g_RunBestWave = 0;
     bool newRunEmpty = !RenownMercClearedWave(early, 1) && !RenownMercCompletedRun(early);
 
+    // Wave 1 is reported started twice; `late` joins between the two. Only
+    // `early` was there for all of it.
+    strcopy(g_RunId, sizeof(g_RunId), "renown-test-wave-credit-7");
+    g_RunStartWave = 1;
+    g_RunBestWave = 1;
+    SetRenownWaveCreditTestRed(early, true);
+    SetRenownWaveCreditTestRed(late, false);
+    OpenRenownWaveCredit(1);
+    RenownWaveCreditClientJoined(late);
+    SetRenownWaveCreditTestRed(late, true);
+    OpenRenownWaveCredit(1);
+    SettleRenownWaveCredit(1);
+    bool twiceEarly = RenownMercClearedWave(early, 1);
+    bool twiceLate = RenownMercClearedWave(late, 1);
+    int twiceLateCount = g_WaveCreditLastLate;
+
     // Put the run back.
     g_WaveCreditTesting = false;
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
@@ -276,5 +292,8 @@ public void RenownTest_WaveCredit()
     AssertTrue("Blitz: the route's waves are the mission", blitzMission);
     AssertTrue("a wave played again forgets the old clears from it on", restartForgets);
     AssertTrue("a new run starts over", newRunEmpty);
+    AssertTrue("wave start reported twice: there from the first start, credited", twiceEarly);
+    AssertFalse("wave start reported twice: joined in between, no credit", twiceLate);
+    AssertEq("wave start reported twice: the joiner is counted as mid-wave", twiceLateCount, 1);
 }
 #endif
