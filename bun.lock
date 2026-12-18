@@ -160,6 +160,7 @@
         "@polar-sh/sdk": "^0.47.0",
         "@renown/db": "workspace:*",
         "@renown/env": "workspace:*",
+        "@renown/game-data": "workspace:*",
         "better-auth": "catalog:",
         "mongodb": "^7.5.0",
         "zod": "catalog:",

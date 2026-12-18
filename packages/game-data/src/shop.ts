@@ -81,3 +81,11 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		slug: "aura-signal",
 	},
 ];
+
+/**
+ * Whether Mann Co. sells for money. Off until a paid order is fulfilled in
+ * game: no paid product is set up yet, and a checkout would charge for
+ * nothing. Off, the server mounts no checkout route and the store's money
+ * buttons say "Not on sale yet". Bars still buy everything they bought.
+ */
+export const MONEY_CHECKOUT_OPEN = false;

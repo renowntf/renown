@@ -6,7 +6,7 @@
 // here. Nothing on this tab is made from TF2's own art (the money rule,
 // purchase/purchase-fx-options.ts).
 
-import type { ShopItem } from "@renown/game-data";
+import { MONEY_CHECKOUT_OPEN, type ShopItem } from "@renown/game-data";
 import Image from "next/image";
 import { toast } from "sonner";
 
@@ -39,6 +39,13 @@ export function StoreOffers({
 	perks: readonly string[];
 }) {
 	async function purchase(slug: string, button: Element) {
+		if (!MONEY_CHECKOUT_OPEN) {
+			failPurchaseFx(button);
+			toast.error(
+				"Mann Co. is not selling for money yet. Nothing was charged."
+			);
+			return;
+		}
 		if (!authenticated) {
 			failPurchaseFx(button);
 			toast.error("Sign in with Steam to buy from Mann Co.");
@@ -65,15 +72,21 @@ export function StoreOffers({
 								<li key={perk}>{perk}</li>
 							))}
 						</ul>
-						<button
-							className="rn-btn rn-btn--go"
-							data-sound="none"
-							onClick={(event) => purchase(pass.slug, event.currentTarget)}
-							type="button"
-						>
-							Get the pass
-							<small>{pass.price}</small>
-						</button>
+						{MONEY_CHECKOUT_OPEN ? (
+							<button
+								className="rn-btn rn-btn--go"
+								data-sound="none"
+								onClick={(event) => purchase(pass.slug, event.currentTarget)}
+								type="button"
+							>
+								Get the pass
+								<small>{pass.price}</small>
+							</button>
+						) : (
+							<p className="st-pass__label">
+								Mann Co. takes no money yet. Nothing here can be bought.
+							</p>
+						)}
 					</div>
 					<span className="rn-seal st-pass__seal">
 						<span>
@@ -99,16 +112,18 @@ export function StoreOffers({
 
 								<span className="rn-offer__stub">
 									<b>{item.price}</b>
-									<button
-										className="rn-btn rn-btn--go rn-btn--sm"
-										data-sound="none"
-										onClick={(event) =>
-											purchase(item.slug, event.currentTarget)
-										}
-										type="button"
-									>
-										Buy
-									</button>
+									{MONEY_CHECKOUT_OPEN ? (
+										<button
+											className="rn-btn rn-btn--go rn-btn--sm"
+											data-sound="none"
+											onClick={(event) =>
+												purchase(item.slug, event.currentTarget)
+											}
+											type="button"
+										>
+											Buy
+										</button>
+									) : null}
 								</span>
 							</article>
 						))}

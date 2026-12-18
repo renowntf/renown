@@ -1,6 +1,7 @@
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
+import { MONEY_CHECKOUT_OPEN } from "@renown/game-data";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { admin } from "better-auth/plugins";
@@ -45,45 +46,48 @@ export function createAuth() {
 			polar({
 				client: polarClient,
 				createCustomerOnSignUp: true,
-				use: [
-					checkout({
-						authenticatedUsersOnly: true,
-						products: [
-							{
-								productId:
-									env.POLAR_RENOWN_PASS_PRODUCT_ID ??
-									"configure-renown-pass-in-polar",
-								slug: "renown-pass",
-							},
-							{
-								productId:
-									env.POLAR_SEASON_PASS_PRODUCT_ID ??
-									"configure-season-pass-in-polar",
-								slug: "season-pass-0",
-							},
-							{
-								productId:
-									env.POLAR_AFTERBURNER_PRODUCT_ID ??
-									"configure-afterburner-in-polar",
-								slug: "trail-afterburner",
-							},
-							{
-								productId:
-									env.POLAR_COPPERLINE_PRODUCT_ID ??
-									"configure-copperline-in-polar",
-								slug: "banner-copperline",
-							},
-							{
-								productId:
-									env.POLAR_RENOWN_PASS_PRODUCT_ID ??
-									"configure-renown-pass-in-polar",
-								slug: "pro",
-							},
-						],
-						successUrl: env.POLAR_SUCCESS_URL,
-					}),
-					portal(),
-				],
+				// No checkout route until money buys something (MONEY_CHECKOUT_OPEN).
+				use: MONEY_CHECKOUT_OPEN
+					? [
+							checkout({
+								authenticatedUsersOnly: true,
+								products: [
+									{
+										productId:
+											env.POLAR_RENOWN_PASS_PRODUCT_ID ??
+											"configure-renown-pass-in-polar",
+										slug: "renown-pass",
+									},
+									{
+										productId:
+											env.POLAR_SEASON_PASS_PRODUCT_ID ??
+											"configure-season-pass-in-polar",
+										slug: "season-pass-0",
+									},
+									{
+										productId:
+											env.POLAR_AFTERBURNER_PRODUCT_ID ??
+											"configure-afterburner-in-polar",
+										slug: "trail-afterburner",
+									},
+									{
+										productId:
+											env.POLAR_COPPERLINE_PRODUCT_ID ??
+											"configure-copperline-in-polar",
+										slug: "banner-copperline",
+									},
+									{
+										productId:
+											env.POLAR_RENOWN_PASS_PRODUCT_ID ??
+											"configure-renown-pass-in-polar",
+										slug: "pro",
+									},
+								],
+								successUrl: env.POLAR_SUCCESS_URL,
+							}),
+							portal(),
+						]
+					: [portal()],
 			}),
 			admin(),
 			steamOpenId(),
