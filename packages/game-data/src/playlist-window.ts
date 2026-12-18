@@ -9,7 +9,7 @@ import {
 	resolveBotMultiplierFamily,
 } from "./bot-multiplier";
 import { gauntletWeeklyPicks } from "./gauntlet-playlist";
-import { invasionMissions } from "./invasion-playlist";
+import { invasionRoutes } from "./invasion-playlist";
 import { HOUR_MS, isoDay, isWeekendDay } from "./lib/calendar";
 import {
 	dayIndex,
@@ -54,6 +54,7 @@ import {
 } from "./rotation-builders";
 import {
 	candidateFacts,
+	configuredAotRoutes,
 	configuredRotationCandidates,
 	pickDistinctCandidates,
 	type RotationCandidate,
@@ -167,12 +168,13 @@ function blitzPicks({
 	};
 }
 
+/** Invasion: a day of Attack on Teufort Attack missions. */
 function invasionPicks({ config, startsAt }: WindowContext): WindowPicks {
-	const entries = invasionMissions(
+	const entries = invasionRoutes(
 		dayIndex(startsAt),
-		config.enabledMissionIds
-	).map((mission) =>
-		playlistEntry("invasion", { kind: "stock", mission }, "rift", null, 1)
+		configuredAotRoutes(config)
+	).map((route) =>
+		playlistEntry("invasion", { kind: "aot", route }, "rift", null, 1)
 	);
 	return { entries, key: isoDay(startsAt), modifiers: [] };
 }

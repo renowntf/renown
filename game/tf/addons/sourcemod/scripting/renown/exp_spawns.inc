@@ -56,8 +56,7 @@ ConVar g_CvarExpSpawnDistance;
 ConVar g_CvarRandomSpawns;
 
 // renown_random_spawns names for each objective, RenownObjective order. An
-// Invasion is a Mission, never an Expedition, so it has no name here.
-char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "", "gauntlet" };
+char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "gauntlet" };
 
 // The last places robots came, for spreading: [x, y, z].
 ArrayList g_ExpSpawnRecent;

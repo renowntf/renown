@@ -20,9 +20,6 @@
 // Raid, Escort and Gauntlet, and Attack on Teufort's routes, whose own
 // missions are the base. A defender is a merc or a Defender Bot in a merc's
 // seat (squad_fill.inc): the bots fill a Mission up to what it was made for.
-// In Invasion the mercs are the robots and fight RED's Defender Bots, which
-// no population spawns: their hits carry the factors instead
-// (ApplyRenownInvasionScale).
 
 #define RENOWN_SCALE_RULE_LENGTH 48
 #define RENOWN_SCALE_RULES 16
@@ -111,8 +108,7 @@ RenownModifier GetRenownModifierScale(float &health, float &damage)
     health = 1.0;
     damage = 1.0;
     RenownModifier named = Modifier_Count;
-    // Invasion's mercs are robots: x10 and the spell rules give them nothing.
-    if (g_RenownModifierBits == 0 || g_RenownInvasion)
+    if (g_RenownModifierBits == 0)
     {
         return named;
     }
@@ -151,8 +147,7 @@ int CountRenownScaleSquad()
     int squad;
     for (int client = 1; client <= MaxClients; client++)
     {
-        // In Invasion the bots on the mercs' team are the mission's robots.
-        if (IsRenownRobotMerc(client) || (!g_RenownInvasion && IsRenownSquadFillBot(client)))
+        if (IsRenownRobotMerc(client) || IsRenownSquadFillBot(client))
         {
             squad++;
         }
@@ -176,7 +171,7 @@ void TickRenownRobotScale()
     damage *= RenownSquadScale(squad, g_CvarScaleBase.IntValue, g_CvarScaleDamageStep.FloatValue, g_CvarScaleFloor.FloatValue);
     health = health > g_CvarScaleHealthCap.FloatValue ? g_CvarScaleHealthCap.FloatValue : health;
     damage = damage > g_CvarScaleDamageCap.FloatValue ? g_CvarScaleDamageCap.FloatValue : damage;
-    SetRenownPopulatorScale(g_RenownInvasion ? 1.0 : health, g_RenownInvasion ? 1.0 : damage);
+    SetRenownPopulatorScale(health, damage);
     if (squad == g_RenownScaleSquad && health == g_RenownScaleHealth && damage == g_RenownScaleDamage)
     {
         return;
@@ -217,28 +212,6 @@ void ResetRenownRobotScale()
     }
 }
 
-// Invasion: RED's Defender Bots are who the mercs fight. A hit on one counts
-// for less (or more, for a small squad) and its own hits do the robots' share.
-bool ApplyRenownInvasionScale(int victim, int attacker, float &damage)
-{
-    if (!g_RenownInvasion || victim == attacker || (g_RenownScaleHealth == 1.0 && g_RenownScaleDamage == 1.0))
-    {
-        return false;
-    }
-    int red = view_as<int>(TFTeam_Red);
-    if (IsRenownFillBotOnTeam(victim, red))
-    {
-        damage /= g_RenownScaleHealth;
-        return true;
-    }
-    if (IsRenownFillBotOnTeam(attacker, red))
-    {
-        damage *= g_RenownScaleDamage;
-        return true;
-    }
-    return false;
-}
-
 // A wave starts: one line when the robots are not stock. An endless run has a
 // wave start every few seconds, so there only a change is news.
 void AnnounceRenownRobotScale()
@@ -251,11 +224,6 @@ void AnnounceRenownRobotScale()
     g_RenownScaleToldDamage = damage;
     if ((health == 100 && damage == 100) || (!changed && IsRenownOneWaveRun()))
     {
-        return;
-    }
-    if (g_RenownInvasion)
-    {
-        RenownChatAll("RED at {value}%d%%{reset} health, {value}%d%%{reset} damage for a squad of %d", health, damage, g_RenownScaleSquad);
         return;
     }
     float moreHealth, moreDamage;

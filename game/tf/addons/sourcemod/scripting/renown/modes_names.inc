@@ -56,8 +56,6 @@ void SetMode(RenownMode mode)
         }
     }
     ApplyMvMPlayerLimits();
-    // Invasion plays on Missions rules only (invasion.inc).
-    RefreshRenownInvasion();
 }
 
 bool SetModeFromString(const char[] mode)

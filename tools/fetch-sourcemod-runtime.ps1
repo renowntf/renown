@@ -11,7 +11,6 @@ $pluginsRoot = Join-Path $gameRootPath "addons/sourcemod/plugins"
 $gamedataRoot = Join-Path $gameRootPath "addons/sourcemod/gamedata"
 $configsRoot = Join-Path $gameRootPath "addons/sourcemod/configs"
 $translationsRoot = Join-Path $gameRootPath "addons/sourcemod/translations"
-$bwreeSourceRoot = Join-Path $repoRoot "game/tf/addons/sourcemod/scripting/third_party/bwree"
 
 function Ensure-Directory([string]$path) {
   New-Item -ItemType Directory -Force -Path $path | Out-Null
@@ -132,9 +131,9 @@ $defenderConfigTarget = Join-Path $configsRoot "defenderbots"
 Ensure-Directory $defenderConfigTarget
 Copy-Item (Join-Path $defenderExtract "configs/defenderbots/*") $defenderConfigTarget -Recurse -Force
 
-# Actions and CBaseNPC are the extensions Defender Bots and BWREE need.
-# The CBaseNPC SourceMod 1.12 build is 32-bit only, so Invasion runs on 32-bit
-# srcds; the x64 Actions build ships anyway so a 64-bit server reports one
+# Actions and CBaseNPC are the extensions Defender Bots needs.
+# The CBaseNPC SourceMod 1.12 build is 32-bit only, so Defender Bots runs on
+# 32-bit srcds; the x64 Actions build ships anyway so a 64-bit server reports one
 # missing extension, not two.
 $actionsArchive = Join-Path $cacheRoot "actions.ext-3.9.2.zip"
 Download-Asset "https://github.com/Vinillia/actions.ext/releases/download/v3.9.2/actions.ext.zip" $actionsArchive
@@ -150,7 +149,7 @@ Copy-Item (Join-Path $actionsRoot "gamedata/actions.games.txt") (Join-Path $game
 # from fixed offsets into CNavMesh::Load, which the current TF2 build moved, and
 # srcds crashes on every map start. The voided/CBaseNPC 2.0 line resolves both
 # through the server_srv.so symbols and keeps 1.x natives and raw addresses on
-# 32-bit, so the Defender Bots and BWREE release binaries load unchanged.
+# 32-bit, so the Defender Bots release binary loads unchanged.
 $cbasenpcArchive = Join-Path $cacheRoot "cbasenpc2.0.0.157-sm1.12_linux.tar.gz"
 Download-Asset "https://github.com/voided/CBaseNPC/releases/download/2.0.0.157/cbasenpc2.0.0.157-sm1.12_linux.tar.gz" $cbasenpcArchive
 Assert-Sha256 $cbasenpcArchive "a506f13509804821e5b32cfbebae5f521cfd438bc36016a134ce09f71268f9b6"
@@ -160,19 +159,7 @@ Extract-Tarball $cbasenpcArchive $cbasenpcExtract (Join-Path $cbasenpcRoot "exte
 Copy-Item (Join-Path $cbasenpcRoot "extensions/cbasenpc.ext.2.tf2.so") (Join-Path $extensionsRoot "cbasenpc.ext.2.tf2.so") -Force
 Copy-Item (Join-Path $cbasenpcRoot "gamedata/cbasenpc.txt") (Join-Path $gamedataRoot "cbasenpc.txt") -Force
 
-# CollisionHook is optional for BWREE (robots pass through each other).
-$collisionArchive = Join-Path $cacheRoot "collisionhook-1.4.0.102-sm1.12-linux.tar.gz"
-Download-Asset "https://github.com/voided/CollisionHook/releases/download/v1.4.0.102/collisionhook-1.4.0.102-sm1.12-linux.tar.gz" $collisionArchive
-Assert-Sha256 $collisionArchive "b1db85aec6ffe8138b8fe5fec64faa039ddb76a3c23ac9df04f28f6e454d4e24"
-$collisionExtract = Join-Path $cacheRoot "collisionhook-1.4.0.102"
-$collisionRoot = Join-Path $collisionExtract "addons/sourcemod"
-Extract-Tarball $collisionArchive $collisionExtract (Join-Path $collisionRoot "extensions/collisionhook.ext.2.tf2.so")
-Copy-Item (Join-Path $collisionRoot "extensions/collisionhook.ext.2.tf2.so") (Join-Path $extensionsRoot "collisionhook.ext.2.tf2.so") -Force
-Copy-Item (Join-Path $collisionRoot "extensions/x64/collisionhook.ext.2.tf2.so") (Join-Path $extensionsRoot "x64/collisionhook.ext.2.tf2.so") -Force
-Copy-Item (Join-Path $collisionRoot "gamedata/collisionhook.txt") (Join-Path $gamedataRoot "collisionhook.txt") -Force
-
-# TF2 Utils and TF Econ Data are library plugins that Defender Bots and BWREE
-# require.
+# TF2 Utils and TF Econ Data are library plugins that Defender Bots requires.
 $pluginAssets = @(
   @{ Uri = "https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2/tf2utils.smx"; Name = "tf2utils-1.5.1.2.smx"; Sha = "5e5245674c987ba4493bf0b56b8a5cf857671c70431d6368152e8c5a0fd9c0e8"; Target = (Join-Path $pluginsRoot "tf2utils.smx") },
   @{ Uri = "https://github.com/nosoop/SM-TFUtils/releases/download/1.5.1.2/tf2.utils.nosoop.txt"; Name = "tf2.utils.nosoop-1.5.1.2.txt"; Sha = "2b25355214dde7aec76d349e65daf6feb14ab165ba3855f4fa8f5b720d796ebb"; Target = (Join-Path $gamedataRoot "tf2.utils.nosoop.txt") },
@@ -185,23 +172,6 @@ foreach ($asset in $pluginAssets) {
   Assert-Sha256 $cached $asset.Sha
   Copy-Item $cached $asset.Target -Force
 }
-
-# Be With Robots: Expanded & Enhanced. Its gamedata, phrases and configs are
-# vendored under scripting/third_party/bwree, which SourceMod never reads, so
-# they are copied to the folders it does read. Renown itself opens the
-# tf2.bwree gamedata and fails to start without it. The plugin is the
-# upstream 1.5.6.2 SourceMod 1.12 release build of that same source.
-Copy-Item (Join-Path $bwreeSourceRoot "gamedata/tf2.bwree.txt") (Join-Path $gamedataRoot "tf2.bwree.txt") -Force
-Copy-Item (Join-Path $bwreeSourceRoot "translations/bwree.phrases.txt") (Join-Path $translationsRoot "bwree.phrases.txt") -Force
-$bwreeConfigTarget = Join-Path $configsRoot "bwree"
-Ensure-Directory $bwreeConfigTarget
-Copy-Item (Join-Path $bwreeSourceRoot "configs/bwree/*") $bwreeConfigTarget -Recurse -Force
-$bwreeArchive = Join-Path $cacheRoot "TF2-Be_With_Robots_Expanded_Enhanced-1.5.6.2-sm1.12.x.zip"
-Download-Asset "https://github.com/Awesomes-Awesome-Servers/TF2-Be_With_Robots_Expanded_Enhanced/releases/download/1.5.6.2/TF2-Be_With_Robots_Expanded_Enhanced-sm1.12.x.zip" $bwreeArchive
-Assert-Sha256 $bwreeArchive "2a1977b74b7ab6e7ee6548b3251b571ee5c79270c515d353769655220d066db6"
-$bwreeExtract = Join-Path $cacheRoot "bwree-1.5.6.2"
-Extract-Asset $bwreeArchive $bwreeExtract (Join-Path $bwreeExtract "plugins/tf2_bwree.smx")
-Copy-Item (Join-Path $bwreeExtract "plugins/tf2_bwree.smx") (Join-Path $pluginsRoot "tf2_bwree.smx") -Force
 
 # SteamWorks sets the server browser's "Game" column to "Renown | <mode>"
 # (scripting/renown/server_browser.inc). The git132 build is 32-bit only, like
@@ -243,11 +213,9 @@ $required = @(
   "plugins/tf2utils.smx",
   "plugins/tf_econ_data.smx",
   "plugins/tf2_defenderbots.smx",
-  "plugins/tf2_bwree.smx",
   "plugins/stac.smx",
   "extensions/actions.ext.2.tf2.so",
   "extensions/cbasenpc.ext.2.tf2.so",
-  "extensions/collisionhook.ext.2.tf2.so",
   "extensions/rip.ext.so",
   "extensions/accelerator.ext.so",
   "extensions/SteamWorks.ext.so",
@@ -256,19 +224,15 @@ $required = @(
   "extensions/sourcetvmanager.ext.2.tf2.so",
   "gamedata/actions.games.txt",
   "gamedata/cbasenpc.txt",
-  "gamedata/collisionhook.txt",
   "gamedata/tf2.attributes.txt",
   "gamedata/tf2.utils.nosoop.txt",
   "gamedata/tf2.econ_data.txt",
   "gamedata/tf2.defenderbots.txt",
-  "gamedata/tf2.bwree.txt",
   "gamedata/stac.txt",
   "gamedata/connect.games.txt",
   "gamedata/conplex.games.txt",
   "gamedata/sourcetvmanager.games.txt",
-  "translations/bwree.phrases.txt",
   "translations/stac.phrases.txt",
-  "configs/bwree/general.cfg",
   "configs/defenderbots"
 )
 $sourcemodRoot = Join-Path $gameRootPath "addons/sourcemod"

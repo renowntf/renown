@@ -76,7 +76,7 @@ public Action OnDisabledObjectiveTouch(int entity, int other)
 // A robot (BLU) touching something Renown left on the floor for mercs.
 bool IsRenownRobotTouch(int other)
 {
-    return other >= 1 && other <= MaxClients && IsClientInGame(other) && GetClientTeam(other) == view_as<int>(TFTeam_Blue);
+    return other >= 1 && other <= MaxClients && IsClientInGame(other) && GetClientTeam(other) == RenownRobotTeam();
 }
 
 int FindDisabledObjective(int entity)
@@ -229,7 +229,7 @@ int FindRandomLivingMerc(int exclude)
     int count = 0;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (client != exclude && IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && IsPlayerAlive(client))
+        if (client != exclude && IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam() && IsPlayerAlive(client))
         {
             players[count++] = client;
         }

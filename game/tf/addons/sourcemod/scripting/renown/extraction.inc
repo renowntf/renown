@@ -245,7 +245,7 @@ void OnRenownExtractionWaveCleared(int wave)
     g_ExtractionCountedAt = now;
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && IsPlayerAlive(client))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam() && IsPlayerAlive(client))
         {
             g_HaulDepth[client]++;
         }

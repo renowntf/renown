@@ -44,6 +44,20 @@ int FindRenownWeaponFood(int client)
     return -1;
 }
 
+// Whether the weapon in hand is a lunchbox item: a Sandvich, a Dalokohs Bar
+// and the like.
+bool IsRenownLunchboxActive(int client)
+{
+    int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+    if (weapon <= MaxClients)
+    {
+        return false;
+    }
+    char classname[48];
+    GetEntityClassname(weapon, classname, sizeof(classname));
+    return StrContains(classname, "tf_weapon_lunchbox") == 0;
+}
+
 // A Heavy eats with the taunt of his lunchbox. TF2 says nothing about the
 // Dalokohs Bar's healing, so his health is read around each think while he
 // eats, and only then.

@@ -86,7 +86,7 @@ export const VERSUS: readonly (readonly [string, string, string])[] = [
 	[
 		"Ways to play",
 		"One mission, start to finish",
-		`${capitalized(PLAYLIST_COUNT_WORD)} playlists: full Missions, endless Expeditions, 10-minute Blitz, Elite Ops with modifiers, the timed Raid and Escort, Invasion on the robot side and the roguelike Gauntlet`,
+		`${capitalized(PLAYLIST_COUNT_WORD)} playlists: full Missions, endless Expeditions, 10-minute Blitz, Elite Ops with modifiers, the timed Raid and Escort, Invasion attacking on BLU and the roguelike Gauntlet`,
 	],
 	[
 		"What a win is worth",

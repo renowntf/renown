@@ -6,7 +6,7 @@
 // Backfill before a wave: the queue sent mercs to this server and they are
 // still loading in. The heartbeat answer names the queue's roster here
 // ("queued", every merc it holds a slot for, and "inbound", those not
-// arrived). Until each is in play on the mercs' team (RED, BLU in Invasion),
+// arrived). Until each is in play on the mercs' team (RED, BLU on an Attack mission),
 // or renown_inbound_hold seconds after the server first heard of them, the
 // last merc to ready up cannot start the wave: the squad that formed here
 // starts full instead of a merc arriving to a wave in play. In a queue run
@@ -154,7 +154,7 @@ bool IsRenownInboundHolding()
 
 public Action Listener_RenownInboundReady(int client, const char[] command, int argc)
 {
-    if (client < 1 || !IsRenownPlayer(client) || GetClientTeam(client) != view_as<int>(TFTeam_Red) || !IsRenownInboundHolding())
+    if (client < 1 || !IsRenownPlayer(client) || GetClientTeam(client) != RenownMercTeam() || !IsRenownInboundHolding())
     {
         return Plugin_Continue;
     }
@@ -168,7 +168,7 @@ public Action Listener_RenownInboundReady(int client, const char[] command, int 
     int mercs, readyMercs;
     for (int other = 1; other <= MaxClients; other++)
     {
-        if (other != client && IsRenownPlayer(other) && GetClientTeam(other) == view_as<int>(TFTeam_Red))
+        if (other != client && IsRenownPlayer(other) && GetClientTeam(other) == RenownMercTeam())
         {
             mercs++;
             if (GameRules_GetProp("m_bPlayerReady", 1, other))
@@ -217,7 +217,7 @@ void ReleaseRenownInboundReadies()
             continue;
         }
         g_InboundHeldReady[client] = false;
-        if (IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && GameRules_GetRoundState() == RoundState_BetweenRounds && !GameRules_GetProp("m_bPlayerReady", 1, client))
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam() && GameRules_GetRoundState() == RoundState_BetweenRounds && !GameRules_GetProp("m_bPlayerReady", 1, client))
         {
             FakeClientCommand(client, "tournament_player_readystate 1");
         }
@@ -308,6 +308,6 @@ void ApplyRenownInboundAnswer(JSONObject data, int sequence)
 }
 #endif
 
-// Defender Bots in the empty seats of a fixed-size squad: after Invasion and
-// the seat holds it reads (renown.sp includes this file after both).
+// Defender Bots in the empty seats of a fixed-size squad: after the seat
+// holds it reads (renown.sp includes this file after them).
 #include "renown/squad_fill.inc"

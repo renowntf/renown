@@ -10,7 +10,7 @@
 // period, prints a raw link or UTM tag, has an em dash, brings its own
 // "[Tag]" prefix, or shows a command in the highlight colour.
 //
-// Plugins Renown ships prebuilt (Defender TFBots, bwree, the AOT release) are
+// Plugins Renown ships prebuilt (Defender TFBots, the AOT release) are
 // not read: renown/chat_filter.inc restyles or silences their lines in game.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";

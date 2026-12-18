@@ -192,7 +192,7 @@ public void RenownTest_QueueReady()
     g_Mode = Mode_Rift;
 
     // The server's ready, once per break, and an un-ready stays.
-    if (GameRules_GetRoundState() == RoundState_BetweenRounds && !g_RenownInvasion)
+    if (GameRules_GetRoundState() == RoundState_BetweenRounds)
     {
         TryRenownQueueReady(first);
         AssertTrue("the server readied the merc", IsRenownMercReady(first));

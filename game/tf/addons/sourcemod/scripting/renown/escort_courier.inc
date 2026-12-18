@@ -12,9 +12,9 @@
 bool IsRenownEscortMerc(int client)
 {
 #if defined RENOWN_ESCORT_TEST
-    return client >= 1 && client <= MaxClients && IsClientInGame(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red) && client != GetRenownEscortCourier();
+    return client >= 1 && client <= MaxClients && IsClientInGame(client) && GetClientTeam(client) == RenownMercTeam() && client != GetRenownEscortCourier();
 #else
-    return IsRenownPlayer(client) && GetClientTeam(client) == view_as<int>(TFTeam_Red);
+    return IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam();
 #endif
 }
 

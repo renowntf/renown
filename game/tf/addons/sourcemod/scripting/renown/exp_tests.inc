@@ -71,7 +71,6 @@ public void RenownTest_ExpeditionRules()
     AssertTrue("random spawns: Escort", RenownRandomSpawnsOn(true, RenownObjective_Escort, defaults));
     AssertTrue("random spawns: Gauntlet", RenownRandomSpawnsOn(true, RenownObjective_Gauntlet, defaults));
     AssertTrue("random spawns: never in a Mission", !RenownRandomSpawnsOn(false, RenownObjective_None, defaults));
-    AssertTrue("random spawns: never in an Invasion", !RenownRandomSpawnsOn(true, RenownObjective_Invasion, defaults));
     AssertTrue("random spawns: Raid off when not listed", !RenownRandomSpawnsOn(true, RenownObjective_Raid, "expeditions, escort"));
     AssertTrue("random spawns: commas and any case", RenownRandomSpawnsOn(true, RenownObjective_Escort, "expeditions,ESCORT"));
     AssertTrue("random spawns: an empty list moves none", !RenownRandomSpawnsOn(true, RenownObjective_None, ""));

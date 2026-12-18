@@ -42,12 +42,15 @@ describe("AOT mission sides", () => {
 		}
 	});
 
-	test("Attack missions stay out of playlists until #132 is live", () => {
-		expect(AOT_ATTACK_MISSIONS_OPEN).toBe(false);
-		expect(AOT_ROUTES.map((route) => route.side)).not.toContain("attack");
-		expect(
-			AOT_MISSION_ROUTES.filter((route) => route.side === "attack").length
-		).toBeGreaterThan(0);
+	test("Attack missions are offered now that the mercs are paid on BLU (#132)", () => {
+		expect(AOT_ATTACK_MISSIONS_OPEN).toBe(true);
+		const attack = AOT_MISSION_ROUTES.filter(
+			(route) => route.side === "attack"
+		);
+		expect(attack.length).toBeGreaterThan(0);
+		for (const route of attack) {
+			expect(AOT_ROUTES).toContain(route);
+		}
 	});
 
 	test("every playlist entry of an AOT mission carries its route's side", () => {
@@ -65,7 +68,16 @@ describe("AOT mission sides", () => {
 				for (const entry of [...state.current.entries, ...state.next.entries]) {
 					if (entry.aotRouteId) {
 						expect(entry.aotSide).toBe(findAotRouteSide(entry.aotRouteId));
-						expect(entry.aotSide).toBe("defend");
+						// Invasion is the Attack side; Expeditions and the
+						// Gauntlet keep to the pool's Defend routes.
+						if (state.playlist.id === "invasion") {
+							expect(entry.aotSide).toBe("attack");
+						} else if (
+							state.playlist.id === "expeditions" ||
+							state.playlist.id === "gauntlet"
+						) {
+							expect(entry.aotSide).toBe("defend");
+						}
 					} else {
 						expect(entry.aotSide).toBeNull();
 					}
