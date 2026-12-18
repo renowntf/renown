@@ -28,7 +28,7 @@
 //   - Every point pays renown_raid_point_xp and fires the team objective
 //     "raid-point"; the last pays renown_raid_clear_xp more, fires
 //     "raid-clear" and wins the run. When renown_raid_seconds run out first,
-//     the raid fails and the mission is lost (mission_end.inc).
+//     the raid fails and the wave starts again (mission_end.inc).
 
 #define RENOWN_RAID_MAX_POINTS 8
 #define RENOWN_RAID_MIN_POINTS 3

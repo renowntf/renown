@@ -48,7 +48,7 @@ public void RenownTest_GauntletRules()
 
     AssertEq("3 parts, a wipe leaves 2", RenownGauntletPartsAfterWipe(3), 2);
     AssertEq("1 part, a wipe leaves 0", RenownGauntletPartsAfterWipe(1), 0);
-    AssertEq("0 parts, a wipe ends the run", RenownGauntletPartsAfterWipe(0), -1);
+    AssertEq("0 parts, a wipe restarts the wave and leaves 0", RenownGauntletPartsAfterWipe(0), 0);
 
     AssertEq("6 waves, 1 boss wave", RenownGauntletRunXp(6, 1, 120, 400), 1120);
     AssertEq("no waves", RenownGauntletRunXp(0, 0, 120, 400), 0);

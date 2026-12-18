@@ -29,7 +29,7 @@ export const GAUNTLET_PLAYLIST: PlaylistDefinition & {
 	cadence: "weekly",
 	cadenceLabel: "New maps every Tuesday",
 	description:
-		"A roguelike run on endless robot waves. Every wave cleared, each merc picks 1 of 3 random perks for this run only. The squad shares 3 Spare Parts; when they are gone, the run is over. Go as deep as you can.",
+		"A roguelike run on endless robot waves. Every wave cleared, each merc picks 1 of 3 random perks for this run only. The squad shares 3 Spare Parts for its wipes, and a lost wave always starts again. Go as deep as you can.",
 	durationLabel: "Until you fall",
 	id: "gauntlet",
 	label: "Gauntlet",
@@ -48,7 +48,7 @@ export const GAUNTLET_PLAYLIST: PlaylistDefinition & {
 		"No bomb and no hatch: endless waves, each one tougher than the last",
 		`After every wave each merc picks 1 of 3 perks in ${GAUNTLET_PICK_SECONDS} s; perks stack and last the run`,
 		"No respawns during a wave: only a grave revive brings a merc back, and everyone is back for the next wave",
-		`A wipe spends 1 of the squad's ${GAUNTLET_SPARE_PARTS} Spare Parts and the wave starts again; with none left the run is lost`,
+		`A wipe spends 1 of the squad's ${GAUNTLET_SPARE_PARTS} Spare Parts and the wave starts again, even with none left`,
 		`Every ${ordinalWord(GAUNTLET_BOSS_EVERY)} wave a Halloween boss joins, and the next offer has an Unusual perk`,
 		"The mercs on RED at wave 1 are the run: late joiners watch until it ends",
 	],
