@@ -1,4 +1,5 @@
 import {
+	currentServerId,
 	DEFAULT_RUNS,
 	DEFAULT_STATS,
 	isAotSide,
@@ -48,7 +49,7 @@ function storedRunBasics(row: Document) {
 		ducksEarned: countOf(row.ducksEarned),
 		durationSeconds: countOf(row.durationSeconds),
 		mapId: textOr(row.map, "unknown"),
-		serverLabel: textOr(row.serverId, "Renown server"),
+		serverLabel: currentServerId(textOr(row.serverId, "Renown server")),
 		stars: countOf(row.stars),
 		wave: countOf(row.wave),
 		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],

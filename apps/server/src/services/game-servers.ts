@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { env } from "@renown/env/server";
+import { currentServerId } from "@renown/game-data";
 import { Context, Layer } from "effect";
 
 function digest(value: string): Buffer {
@@ -15,9 +16,10 @@ export class GameServers extends Context.Service<
 	{
 		/** True when the `Authorization` header holds the sync token. */
 		authorizes(authorization: string | undefined): boolean;
-		/** True when the server ID is on the allow-list. */
+		/** True when the server ID is on the allow-list, under its current
+		 *  or its old id (a renamed server, #222). */
 		isKnown(serverId: string): boolean;
-		/** Every server ID on the allow-list, sorted. */
+		/** Every server ID on the allow-list, by current id, sorted. */
 		ids(): readonly string[];
 	}
 >()("renown/server/GameServers") {
@@ -28,7 +30,7 @@ export class GameServers extends Context.Service<
 				...(env.RENOWN_SYNC_SERVER_IDS?.split(",") ?? []),
 			].flatMap((entry) => {
 				const trimmed = entry?.trim();
-				return trimmed ? [trimmed] : [];
+				return trimmed ? [currentServerId(trimmed)] : [];
 			})
 		);
 		const expected =
@@ -43,7 +45,7 @@ export class GameServers extends Context.Service<
 				authorization !== undefined &&
 				timingSafeEqual(digest(authorization), expected),
 			ids: () => [...serverIds].sort(),
-			isKnown: (serverId) => serverIds.has(serverId),
+			isKnown: (serverId) => serverIds.has(currentServerId(serverId)),
 		});
 	});
 }

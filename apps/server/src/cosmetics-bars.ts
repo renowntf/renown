@@ -5,6 +5,7 @@ import {
 	type BarPayingContract,
 	CONTRACTS,
 	contractBars,
+	formerServerIds,
 	MASTERY_CONTRACTS,
 	normalizeAdminContract,
 	SEASON_CONTRACTS,
@@ -164,7 +165,10 @@ async function extractionCredits(
 	>(COSMETIC_WALLETS);
 	const wallet = await wallets.findOne({ _id: steamId });
 	const marks = isRecord(wallet?.extractionMarks) ? wallet.extractionMarks : {};
-	const mark = marks[serverId];
+	// A renamed server (#222) goes on from the mark of its old id.
+	const mark = [serverId, ...formerServerIds(serverId)]
+		.map((id) => marks[id])
+		.find((value) => typeof value === "number");
 	if (typeof mark !== "number") {
 		await wallets.updateOne(
 			{ _id: steamId },

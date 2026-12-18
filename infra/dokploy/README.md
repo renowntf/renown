@@ -40,7 +40,7 @@ POLAR_ACCESS_TOKEN=<Polar token>
 POLAR_SERVER=production
 POLAR_SUCCESS_URL=https://renown.tf/success?checkout_id={CHECKOUT_ID}
 RENOWN_SYNC_SERVER_ID=<server id>
-RENOWN_SYNC_SERVER_IDS=missions-chicago,expeditions-chicago
+RENOWN_SYNC_SERVER_IDS=missions-sg,expeditions-sg
 RENOWN_SYNC_TOKEN=<long random server token>
 STEAM_API_KEY=<optional Steam Web API key for profile enrichment>
 ```

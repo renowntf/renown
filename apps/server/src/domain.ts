@@ -10,6 +10,7 @@ import type {
 	StatKey,
 } from "@renown/game-data";
 import {
+	currentServerId,
 	type DEFAULT_PROFILE,
 	DEFAULT_PROGRESSION,
 	getCasualProgression,
@@ -383,8 +384,12 @@ export function profileFromProgress(
 						mapId: progress.map,
 						mission: progress.missionId ?? "Operation in progress",
 						mode: progress.mode,
-						serverId: progress.serverId ?? "renown",
-						serverLabel: progress.serverId ?? "Renown server",
+						serverId: progress.serverId
+							? currentServerId(progress.serverId)
+							: "renown",
+						serverLabel: progress.serverId
+							? currentServerId(progress.serverId)
+							: "Renown server",
 						status: online ? "Deployed" : "Offline",
 					}
 				: null,
@@ -414,7 +419,9 @@ export function publicRunSession(
 		mode: isLeaderboardMode(row.mode) ? row.mode : "rift",
 		scoreboard: parseRunScoreboard(row.scoreboard),
 		serverLabel:
-			typeof row.serverId === "string" ? row.serverId : "Renown server",
+			typeof row.serverId === "string"
+				? currentServerId(row.serverId)
+				: "Renown server",
 		stars: typeof row.stars === "number" ? row.stars : 0,
 		stats: storedRunStats(row.stats),
 		wave: typeof row.wave === "number" ? row.wave : 0,

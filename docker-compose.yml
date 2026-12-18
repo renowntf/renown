@@ -49,7 +49,7 @@ services:
       # closed: sign-ups only. open: everyone may play.
       RENOWN_PLAY: ${RENOWN_PLAY:-closed}
       RENOWN_SYNC_SERVER_ID: ${RENOWN_SYNC_SERVER_ID:-}
-      RENOWN_SYNC_SERVER_IDS: ${RENOWN_SYNC_SERVER_IDS:-missions-chicago,expeditions-chicago}
+      RENOWN_SYNC_SERVER_IDS: ${RENOWN_SYNC_SERVER_IDS:-missions-sg,expeditions-sg}
       RENOWN_SYNC_TOKEN: ${RENOWN_SYNC_TOKEN:?RENOWN_SYNC_TOKEN must be configured}
       RENOWN_WEB_SPELL_PURCHASES: ${RENOWN_WEB_SPELL_PURCHASES:-off}
       RENOWN_WEB_URL: ${RENOWN_WEB_URL}

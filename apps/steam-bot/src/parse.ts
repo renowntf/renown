@@ -63,7 +63,7 @@ export interface Place {
 	server: string | null;
 }
 
-/** "Chicago Missions, mvm_decoy" or "skip": the server and map a player named. */
+/** "Singapore Missions, mvm_decoy" or "skip": the server and map a player named. */
 export function parsePlace(input: string): Place {
 	const text = clean(input);
 	if (!text || /^(skip|no|none|-)$/i.test(text)) {
@@ -109,7 +109,7 @@ export const HELP = [
 export const ASK_TEXT =
 	"What happened? Tell staff what you did, what you expected and what you saw. (\"cancel\" stops.)";
 export const ASK_PLACE =
-	"Which server and map? Such as \"Chicago Missions, mvm_decoy\". Send \"skip\" to use your last match.";
+	"Which server and map? Such as \"Singapore Missions, mvm_decoy\". Send \"skip\" to use your last match.";
 export const TOO_SHORT = "Write a few words about what went wrong.";
 export const CANCELLED = "OK, no report sent.";
 export const REPLY_USAGE = "Send it like this: reply 1042 your message";

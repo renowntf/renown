@@ -46,9 +46,9 @@ describe("parseCommand", () => {
 
 describe("parsePlace", () => {
 	test("finds the map and the server in either order", () => {
-		expect(parsePlace("Chicago Missions, mvm_decoy")).toEqual({
+		expect(parsePlace("Singapore Missions, mvm_decoy")).toEqual({
 			map: "mvm_decoy",
-			server: "Chicago Missions",
+			server: "Singapore Missions",
 		});
 		expect(parsePlace("MVM_Rottenburg on Example Server")).toEqual({
 			map: "mvm_rottenburg",

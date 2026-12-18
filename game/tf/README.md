@@ -340,14 +340,14 @@ the two files only, because a value in `renown.cfg` overrides `server.cfg`. The
 // Missions server
 renown_playlist "missions"
 renown_mode "rift"
-renown_server_id "missions-chicago"
+renown_server_id "missions-sg"
 ```
 
 ```cfg
 // Expeditions server
 renown_playlist "expeditions"
 renown_mode "expedition"
-renown_server_id "expeditions-chicago"
+renown_server_id "expeditions-sg"
 ```
 
 ```cfg
@@ -361,7 +361,7 @@ renown_server_id "renown-cluster"
 // Blitz server: final three waves, two-hour slots, one modifier
 renown_playlist "blitz"
 renown_mode "rift"
-renown_server_id "blitz-chicago"
+renown_server_id "blitz-sg"
 renown_blitz_cash_percent "1.0"
 ```
 
@@ -369,8 +369,12 @@ renown_blitz_cash_percent "1.0"
 // Elite Ops server: advanced and expert missions, two modifiers
 renown_playlist "elite"
 renown_mode "rift"
-renown_server_id "elite-chicago"
+renown_server_id "elite-sg"
 ```
+
+The first two servers were named `missions-chicago` and `expeditions-chicago`
+until 18 Dec 2026 (#222). The API still accepts the old ids and shows runs
+stored under them by the new ones (`packages/game-data/src/server-ids.ts`).
 
 Every server also needs `renown_api_url` and the REST in Pawn extension. The
 playlist endpoint is public, so it needs no token. The map ids the API can
