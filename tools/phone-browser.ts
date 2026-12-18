@@ -170,20 +170,24 @@ export async function startPhone(
 			read<{ x: number; y: number }>(
 				`(() => { const box = (${code}).getBoundingClientRect(); return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; })()`
 			);
+		const covered = async (at: { x: number; y: number }) =>
+			!(await read<boolean>(
+				`(() => { const el = document.elementFromPoint(${at.x}, ${at.y}); return Boolean(el && (${code}).contains(el)); })()`
+			));
+		// A drawer that is still sliding in, or one fading out over it, moves
+		// or covers the spot for a moment: wait until it holds still and is
+		// on top, as a person would before tapping.
 		let spot = await where();
 		for (let i = 0; i < TRIES; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: polls until the drawer holds still.
 			await sleep(STEP_MS);
 			const next = await where();
-			if (next.x === spot.x && next.y === spot.y) {
+			if (next.x === spot.x && next.y === spot.y && !(await covered(spot))) {
 				break;
 			}
 			spot = next;
 		}
-		const hit = await read<boolean>(
-			`(() => { const el = document.elementFromPoint(${spot.x}, ${spot.y}); return Boolean(el && (${code}).contains(el)); })()`
-		);
-		if (!hit) {
+		if (await covered(spot)) {
 			throw new Error(`Cannot be tapped, something covers it: ${name}`);
 		}
 		await send("Input.dispatchTouchEvent", {
