@@ -112,48 +112,48 @@ public void RenownTest_ChargeClasses()
 {
     AssertEq("three charge classes and stock", view_as<int>(Tier_Count), 4);
     AssertStrEq("label 1", g_RenownTierLabels[Tier_Overcharged], "Overcharged");
-    AssertStrEq("label 2", g_RenownTierLabels[Tier_Megacharged], "Megacharged");
-    AssertStrEq("label 3", g_RenownTierLabels[Tier_Chaos], "Chaos");
+    AssertStrEq("label 2", g_RenownTierLabels[Tier_Megacharged], "Australium");
+    AssertStrEq("label 3", g_RenownTierLabels[Tier_Chaos], "Cursed");
 
     AssertTrue("Overcharged size 1.3x", ChargeNear(g_TierScale[Tier_Overcharged], 1.3));
     AssertTrue("Overcharged health 2x", ChargeNear(g_TierHealth[Tier_Overcharged], 2.0));
     AssertTrue("Overcharged damage 1.3x", ChargeNear(g_TierDamage[Tier_Overcharged], 1.3));
     AssertTrue("Overcharged fires 10% faster", ChargeNear(g_TierFireRate[Tier_Overcharged], 1.1));
     AssertTrue("Overcharged moves as stock", ChargeNear(g_TierMoveSpeed[Tier_Overcharged], 1.0));
-    AssertTrue("Megacharged size 1.65x", ChargeNear(g_TierScale[Tier_Megacharged], 1.65));
-    AssertTrue("Megacharged health 4.5x", ChargeNear(g_TierHealth[Tier_Megacharged], 4.5));
-    AssertTrue("Megacharged damage 1.75x", ChargeNear(g_TierDamage[Tier_Megacharged], 1.75));
-    AssertTrue("Megacharged fires 30% faster", ChargeNear(g_TierFireRate[Tier_Megacharged], 1.3));
-    AssertTrue("Megacharged moves 15% faster", ChargeNear(g_TierMoveSpeed[Tier_Megacharged], 1.15));
+    AssertTrue("Australium size 1.65x", ChargeNear(g_TierScale[Tier_Megacharged], 1.65));
+    AssertTrue("Australium health 4.5x", ChargeNear(g_TierHealth[Tier_Megacharged], 4.5));
+    AssertTrue("Australium damage 1.75x", ChargeNear(g_TierDamage[Tier_Megacharged], 1.75));
+    AssertTrue("Australium fires 30% faster", ChargeNear(g_TierFireRate[Tier_Megacharged], 1.3));
+    AssertTrue("Australium moves 15% faster", ChargeNear(g_TierMoveSpeed[Tier_Megacharged], 1.15));
     for (int field = 0; field < 5; field++)
     {
         float mega = field == 0 ? g_TierScale[Tier_Megacharged] : field == 1 ? g_TierHealth[Tier_Megacharged] : field == 2 ? g_TierDamage[Tier_Megacharged] : field == 3 ? g_TierFireRate[Tier_Megacharged] : g_TierMoveSpeed[Tier_Megacharged];
         float chaos = field == 0 ? g_TierScale[Tier_Chaos] : field == 1 ? g_TierHealth[Tier_Chaos] : field == 2 ? g_TierDamage[Tier_Chaos] : field == 3 ? g_TierFireRate[Tier_Chaos] : g_TierMoveSpeed[Tier_Chaos];
-        AssertTrue("Chaos has Megacharged stats", ChargeNear(mega, chaos));
+        AssertTrue("Cursed has Australium stats", ChargeNear(mega, chaos));
     }
     AssertTrue("stock is 1x", ChargeNear(g_TierScale[Tier_Civilian], 1.0) && ChargeNear(g_TierHealth[Tier_Civilian], 1.0) && ChargeNear(g_TierDamage[Tier_Civilian], 1.0));
 
     AssertEq("Overcharged XP", g_RenownTierXp[Tier_Overcharged], 25);
-    AssertEq("Megacharged XP", g_RenownTierXp[Tier_Megacharged], 150);
-    AssertEq("Chaos XP", g_RenownTierXp[Tier_Chaos], 400);
+    AssertEq("Australium XP", g_RenownTierXp[Tier_Megacharged], 150);
+    AssertEq("Cursed XP", g_RenownTierXp[Tier_Chaos], 400);
     AssertEq("Overcharged drop chance", g_RenownTierDropChance[Tier_Overcharged], 40);
-    AssertEq("Megacharged drop chance", g_RenownTierDropChance[Tier_Megacharged], 100);
-    AssertEq("Chaos drop chance", g_RenownTierDropChance[Tier_Chaos], 100);
-    AssertEq("Chaos kill bars", RENOWN_CHAOS_KILL_BARS, 2);
+    AssertEq("Australium drop chance", g_RenownTierDropChance[Tier_Megacharged], 100);
+    AssertEq("Cursed drop chance", g_RenownTierDropChance[Tier_Chaos], 100);
+    AssertEq("Cursed kill bars", RENOWN_CHAOS_KILL_BARS, 2);
     AssertEq("Overcharged glow is TF2 electric blue", PackRenownTierColor(Tier_Overcharged), 0x5E98D9);
 
     // Caps: 1.9x size, a giant 2.2x, a giant's health 3x and damage 1.5x.
     AssertTrue("robot: 1.0 Overcharged is 1.3", ChargeNear(GetRenownChargeScale(1.0, Tier_Overcharged, false), 1.3));
-    AssertTrue("robot: 1.0 Megacharged is 1.65", ChargeNear(GetRenownChargeScale(1.0, Tier_Megacharged, false), 1.65));
-    AssertTrue("robot: 1.5 Megacharged caps at 1.9", ChargeNear(GetRenownChargeScale(1.5, Tier_Megacharged, false), 1.9));
-    AssertTrue("giant: 1.75 Chaos caps at 2.2", ChargeNear(GetRenownChargeScale(1.75, Tier_Chaos, true), 2.2));
+    AssertTrue("robot: 1.0 Australium is 1.65", ChargeNear(GetRenownChargeScale(1.0, Tier_Megacharged, false), 1.65));
+    AssertTrue("robot: 1.5 Australium caps at 1.9", ChargeNear(GetRenownChargeScale(1.5, Tier_Megacharged, false), 1.9));
+    AssertTrue("giant: 1.75 Cursed caps at 2.2", ChargeNear(GetRenownChargeScale(1.75, Tier_Chaos, true), 2.2));
     AssertTrue("giant: a 2.5 giant is not shrunk", ChargeNear(GetRenownChargeScale(2.5, Tier_Overcharged, true), 2.5));
     AssertTrue("stock keeps its size", ChargeNear(GetRenownChargeScale(1.2, Tier_Civilian, false), 1.2));
-    AssertTrue("giant Megacharged health caps at 3x", ChargeNear(GetRenownChargeHealthFactor(Tier_Megacharged, true), 3.0));
+    AssertTrue("giant Australium health caps at 3x", ChargeNear(GetRenownChargeHealthFactor(Tier_Megacharged, true), 3.0));
     AssertTrue("giant Overcharged health stays 2x", ChargeNear(GetRenownChargeHealthFactor(Tier_Overcharged, true), 2.0));
-    AssertTrue("giant Megacharged damage caps at 1.5x", ChargeNear(GetRenownChargeDamageFactor(Tier_Megacharged, true), 1.5));
+    AssertTrue("giant Australium damage caps at 1.5x", ChargeNear(GetRenownChargeDamageFactor(Tier_Megacharged, true), 1.5));
     AssertTrue("giant Overcharged damage stays 1.3x", ChargeNear(GetRenownChargeDamageFactor(Tier_Overcharged, true), 1.3));
-    AssertTrue("robot Chaos damage 1.75x", ChargeNear(GetRenownChargeDamageFactor(Tier_Chaos, false), 1.75));
+    AssertTrue("robot Cursed damage 1.75x", ChargeNear(GetRenownChargeDamageFactor(Tier_Chaos, false), 1.75));
     AssertTrue("stock deals stock damage", ChargeNear(GetRenownChargeDamageFactor(Tier_Civilian, false), 1.0));
 }
 
@@ -166,10 +166,10 @@ public void RenownTest_ChargeRoll()
     AssertEq("wave 60: still the cap", GetRenownChargePerMille(60), 280);
     AssertEq("roll 1 is Overcharged", view_as<int>(GetRenownChargeForRoll(1)), view_as<int>(Tier_Overcharged));
     AssertEq("roll 85 is Overcharged", view_as<int>(GetRenownChargeForRoll(85)), view_as<int>(Tier_Overcharged));
-    AssertEq("roll 86 is Megacharged", view_as<int>(GetRenownChargeForRoll(86)), view_as<int>(Tier_Megacharged));
-    AssertEq("roll 97 is Megacharged", view_as<int>(GetRenownChargeForRoll(97)), view_as<int>(Tier_Megacharged));
-    AssertEq("roll 98 is Chaos", view_as<int>(GetRenownChargeForRoll(98)), view_as<int>(Tier_Chaos));
-    AssertEq("roll 100 is Chaos", view_as<int>(GetRenownChargeForRoll(100)), view_as<int>(Tier_Chaos));
+    AssertEq("roll 86 is Australium", view_as<int>(GetRenownChargeForRoll(86)), view_as<int>(Tier_Megacharged));
+    AssertEq("roll 97 is Australium", view_as<int>(GetRenownChargeForRoll(97)), view_as<int>(Tier_Megacharged));
+    AssertEq("roll 98 is Cursed", view_as<int>(GetRenownChargeForRoll(98)), view_as<int>(Tier_Chaos));
+    AssertEq("roll 100 is Cursed", view_as<int>(GetRenownChargeForRoll(100)), view_as<int>(Tier_Chaos));
 
     int savedWave = g_Wave;
     g_Wave = 1;
@@ -185,9 +185,9 @@ public void RenownTest_ChargeRoll()
     AssertTrue("wave 1: about 1 robot in 9 is charged", charged > 1800 && charged < 2600);
 
     AssertEq("surge: stock goes Overcharged", view_as<int>(RaiseRenownCharge(Tier_Civilian, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Overcharged));
-    AssertEq("surge: Overcharged goes Megacharged", view_as<int>(RaiseRenownCharge(Tier_Overcharged, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Megacharged));
-    AssertEq("surge: Megacharged goes Chaos", view_as<int>(RaiseRenownCharge(Tier_Megacharged, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Chaos));
-    AssertEq("surge: Chaos stays Chaos", view_as<int>(RaiseRenownCharge(Tier_Chaos, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Chaos));
+    AssertEq("surge: Overcharged goes Australium", view_as<int>(RaiseRenownCharge(Tier_Overcharged, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Megacharged));
+    AssertEq("surge: Australium goes Cursed", view_as<int>(RaiseRenownCharge(Tier_Megacharged, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Chaos));
+    AssertEq("surge: Cursed stays Cursed", view_as<int>(RaiseRenownCharge(Tier_Chaos, RENOWN_ELITE_SURGE_GRADES)), view_as<int>(Tier_Chaos));
     int savedBits = g_RenownModifierBits;
     g_RenownModifierBits = 0;
     RenownTier plain = ApplyRenownEliteSurge(Tier_Overcharged);
@@ -250,25 +250,25 @@ public void RenownTest_ChargeLook()
     {
         ApplyThreatVariant(bot, Tier_Megacharged);
         int expected = RoundToFloor(float(g_BotBaseHealth[bot]) * 4.5);
-        NoteChargeCheck("Megacharged: health 4.5x", GetClientHealth(bot) == expected);
-        NoteChargeCheck("Megacharged: the charged maximum is kept", g_RenownChargeMaxHealth[bot] == expected);
+        NoteChargeCheck("Australium: health 4.5x", GetClientHealth(bot) == expected);
+        NoteChargeCheck("Australium: the charged maximum is kept", g_RenownChargeMaxHealth[bot] == expected);
         int answered = 0;
         Action hook = OnRenownTierMaxHealth(bot, answered);
         NoteChargeCheck("GetMaxHealth answers the charged maximum (or tf2attributes holds it)", (hook == Plugin_Changed && answered == expected) || g_RenownTierHealthAdded[bot] == expected - g_BotBaseHealth[bot]);
-        NoteChargeCheck("Megacharged: size 1.65", ChargeNear(GetRenownTestScale(bot), 1.65));
-        NoteChargeCheck("Megacharged: no outline", FindRenownChargeTestOutline(bot) == -1);
-        NoteChargeCheck("Megacharged: an Unusual particle", IsRenownChargeTestEntity(g_RenownChargeParticle[bot], "info_particle_system"));
+        NoteChargeCheck("Australium: size 1.65", ChargeNear(GetRenownTestScale(bot), 1.65));
+        NoteChargeCheck("Australium: no outline", FindRenownChargeTestOutline(bot) == -1);
+        NoteChargeCheck("Australium: an Unusual particle", IsRenownChargeTestEntity(g_RenownChargeParticle[bot], "info_particle_system"));
         int r, g, b, a;
         GetEntityRenderColor(bot, r, g, b, a);
-        NoteChargeCheck("Megacharged: gold tint", r == 255 && g == 215 && b == 0);
+        NoteChargeCheck("Australium: gold tint", r == 255 && g == 215 && b == 0);
 
         float damage = 100.0;
         bool changed = ApplyRenownTierDamage(merc, bot, damage);
-        NoteChargeCheck("Megacharged hits a merc 1.75x", changed && ChargeNear(damage, 175.0));
+        NoteChargeCheck("Australium hits a merc 1.75x", changed && ChargeNear(damage, 175.0));
         SetEntProp(bot, Prop_Send, "m_bIsMiniBoss", 1);
         damage = 100.0;
         ApplyRenownTierDamage(merc, bot, damage);
-        NoteChargeCheck("a Megacharged giant hits 1.5x (cap)", ChargeNear(damage, 150.0));
+        NoteChargeCheck("an Australium giant hits 1.5x (cap)", ChargeNear(damage, 150.0));
         SetEntProp(bot, Prop_Send, "m_bIsMiniBoss", 0);
         damage = 100.0;
         ApplyRenownTierDamage(bot, merc, damage);
@@ -371,7 +371,7 @@ public void RenownTest_ChaosTraits()
     AssertTrue("blast: the world covers a merc", RenownChaosBlastCover(0, MASK_SOLID_BRUSHONLY));
     AssertFalse("blast: a player's body never covers", RenownChaosBlastCover(1, MASK_SOLID_BRUSHONLY));
 
-    int bot = CreateRenownTestRobot("Renown Test Chaos Robot", false, 1.0);
+    int bot = CreateRenownTestRobot("Renown Test Cursed Robot", false, 1.0);
     int merc = CreateRenownTestChargeMerc();
     bool ready = bot > 0 && merc > 0 && GetClientTeam(merc) == view_as<int>(TFTeam_Red);
     NoteChargeCheck("a robot and a merc stand-in joined", ready);
@@ -379,8 +379,8 @@ public void RenownTest_ChaosTraits()
     {
         ApplyThreatVariant(bot, Tier_Chaos);
         int maxHealth = g_RenownChargeMaxHealth[bot];
-        NoteChargeCheck("Chaos: Megacharged health", maxHealth == RoundToFloor(float(g_BotBaseHealth[bot]) * 4.5));
-        NoteChargeCheck("Chaos: two traits rolled", g_RenownChaosTraits[bot] != 0 && IsRenownChaosRobot(bot));
+        NoteChargeCheck("Cursed: Australium health", maxHealth == RoundToFloor(float(g_BotBaseHealth[bot]) * 4.5));
+        NoteChargeCheck("Cursed: two traits rolled", g_RenownChaosTraits[bot] != 0 && IsRenownChaosRobot(bot));
         char names[96];
         SetRenownChaosTraits(bot, (1 << view_as<int>(Chaos_Vampiric)) | (1 << view_as<int>(Chaos_Ironclad)));
         FormatRenownChaosTraits(bot, names, sizeof(names));
@@ -462,7 +462,7 @@ public void RenownTest_ChaosTraits()
         ApplyThreatVariant(bot, Tier_Chaos);
         ClearRenownTierBonus(bot);
         g_BotTier[bot] = view_as<int>(Tier_Civilian);
-        NoteChargeCheck("next robot: no Chaos traits", g_RenownChaosTraits[bot] == 0);
+        NoteChargeCheck("next robot: no Curses", g_RenownChaosTraits[bot] == 0);
         NoteChargeCheck("next robot: no look", g_RenownChargeParticle[bot] == 0 && !g_RenownChargeTinted[bot]);
     }
     KickRenownChargeTestClient(bot);

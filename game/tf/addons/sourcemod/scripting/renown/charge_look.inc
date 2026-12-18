@@ -11,7 +11,7 @@
 int g_RenownChargeParticle[MAXPLAYERS + 1];
 bool g_RenownChargeTinted[MAXPLAYERS + 1];
 
-char g_RenownTierLabels[Tier_Count][] = { "Stock", "Overcharged", "Megacharged", "Chaos" };
+char g_RenownTierLabels[Tier_Count][] = { "Stock", "Overcharged", "Australium", "Cursed" };
 // Stock TF2 Unusual effects: small yellow-white zaps, gold electricity, and a
 // purple Halloween spellbook circle.
 char g_RenownChargeParticles[Tier_Count][] = { "", "unusual_zap_yellow", "unusual_electric_parent_gold", "unusual_spellbook_circle_purple" };
@@ -107,7 +107,8 @@ void PayRenownRareKill(int victim, RenownTier tier, int attacker, int assister)
         RenownChatAll("{value}%N{reset} got a \x07%06X%s{reset} kill", attacker, PackRenownTierColor(tier), g_RenownTierLabels[tier]);
         return;
     }
-    RenownChatAll("{value}%N{reset} got a \x07%06X%s{reset} kill", attacker, PackRenownTierColor(tier), g_RenownTierLabels[tier]);
+    // "an Australium kill", "a Cursed kill".
+    RenownChatAll("{value}%N{reset} got %s \x07%06X%s{reset} kill", attacker, tier == Tier_Megacharged ? "an" : "a", PackRenownTierColor(tier), g_RenownTierLabels[tier]);
 }
 
 // A charged robot died (events.inc): its look goes now, and a Volatile one

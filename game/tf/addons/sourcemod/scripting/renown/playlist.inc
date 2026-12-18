@@ -55,7 +55,7 @@ char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge
 char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
 {
     "Mercs deal 50% more damage and take 50% more damage.",
-    "Rare robots roll one charge higher: more Megacharged and Chaos robots, with more loot.",
+    "Every robot rolls one charge higher: more Australium and Cursed robots, with more loot.",
     "Gravity drops to 40%.",
     "No passive regen. Every robot you destroy heals you 40 health.",
     "No grave revives. Downed mercs come back when the wave ends.",

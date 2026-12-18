@@ -3,7 +3,7 @@
 This folder is the server-authoritative TF2 game layer. It reuses the map's
 existing MvM population and wave resources; the Renown plugin never creates a
 fake enemy for a charged robot. On `player_spawn` in an Expedition, it rolls a
-charge class (stock, Overcharged, Megacharged or Chaos), applies the
+charge class (stock, Overcharged, Australium or Cursed), applies the
 server-side health/size/movement/attack tuning, and can teleport that same MvM
 bot to a random cached navigation hiding spot from the playable map. Accepted
 positions are persisted per map in SQLite and reused only after revalidation.
@@ -291,7 +291,7 @@ Modifiers:
 | Id | Effect in game |
 | --- | --- |
 | `glass_cannon` | Mercs deal 50% more damage to robots and tanks and take 50% more damage from robots. Self-damage and falls are unchanged. |
-| `elite_surge` | Charge Surge: every robot's charge roll goes one class higher, up to Chaos. |
+| `elite_surge` | Charge Surge: every robot's charge roll goes one class higher, up to Cursed. |
 | `low_gravity` | `sv_gravity` drops to 40% of the configured value and goes back at map end or plugin unload. |
 | `bloodlust` | No Expedition passive regen. Each robot a merc destroys heals that merc 40 health, up to max. |
 | `hardcore` | No revive markers (grave or Medic). A merc who goes down during a wave stays down until the wave ends, then everyone respawns. |

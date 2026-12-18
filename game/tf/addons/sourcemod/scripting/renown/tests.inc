@@ -287,12 +287,12 @@ void RunRenownTests()
     RunRenownTestSuite("charge classes", RenownTest_ChargeClasses);
     RunRenownTestSuite("charge roll", RenownTest_ChargeRoll);
     RunRenownTestSuite("charged robot look and reset", RenownTest_ChargeLook);
-    RunRenownTestSuite("Chaos bar crystal", RenownTest_BarCrystal);
+    RunRenownTestSuite("Cursed bar crystal", RenownTest_BarCrystal);
     RunRenownTestSuite("last robots markers", RenownTest_LastRobots);
     RunRenownTestSuite("guide and Free armory", RenownTest_HelpAndArmory);
     RunRenownTestSuite("menu screens", RenownTest_MenuScreens);
     RunRenownTestSuite("menu screens: every command", RenownTest_MenuScreensMore);
-    RunRenownTestSuite("chaos traits", RenownTest_ChaosTraits);
+    RunRenownTestSuite("curses", RenownTest_ChaosTraits);
     // Defined in wave_credit.inc and private_server.inc.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
     // Defined in run_clock_tests.inc.
