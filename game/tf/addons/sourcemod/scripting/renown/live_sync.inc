@@ -272,16 +272,12 @@ JSONObject BuildRenownLivePlayer(int client, bool bot, int resource)
     player.SetBool("alive", IsPlayerAlive(client));
     AddRenownLiveReady(player, IsRenownLiveReadyShown(), bot, IsRenownMercReady(client));
 
-    int damage = ReadRenownLiveScore(resource, "m_iDamage", client);
-    int tankDamage = ReadRenownLiveScore(resource, "m_iDamageBoss", client);
-    int healing = ReadRenownLiveScore(resource, "m_iHealing", client);
-    int credits = ReadRenownLiveScore(resource, "m_iCurrencyCollected", client);
-    // The Support column of the scoreboard is these four together.
-    int damageAssist = ReadRenownLiveScore(resource, "m_iDamageAssist", client);
-    int healingAssist = ReadRenownLiveScore(resource, "m_iHealingAssist", client);
-    int damageBlocked = ReadRenownLiveScore(resource, "m_iDamageBlocked", client);
-    int bonusPoints = ReadRenownLiveScore(resource, "m_iBonusPoints", client);
-    int support = NonNegativeRenownLive(damageAssist) + NonNegativeRenownLive(healingAssist) + NonNegativeRenownLive(damageBlocked) + NonNegativeRenownLive(bonusPoints) * 25;
+    // Over the whole run, not this wave's scoreboard (live_totals.inc).
+    int damage = AddUpRenownLiveScore(client, LiveScore_Damage, ReadRenownLiveScore(resource, "m_iDamage", client));
+    int tankDamage = AddUpRenownLiveScore(client, LiveScore_TankDamage, ReadRenownLiveScore(resource, "m_iDamageBoss", client));
+    int healing = AddUpRenownLiveScore(client, LiveScore_Healing, ReadRenownLiveScore(resource, "m_iHealing", client));
+    int credits = AddUpRenownLiveScore(client, LiveScore_Credits, ReadRenownLiveScore(resource, "m_iCurrencyCollected", client));
+    int support = AddUpRenownLiveScore(client, LiveScore_Support, ReadRenownLiveSupport(resource, client));
     // Without the scoreboard numbers, fall back on what this plugin
     // counted since the merc joined the run.
     if (damage < 0) damage = loaded ? NonNegativeRenownLive(g_Stats[client][Stat_Damage] - g_LiveBaseStats[client][LiveBase_Damage]) : 0;

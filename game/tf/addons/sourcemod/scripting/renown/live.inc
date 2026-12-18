@@ -112,6 +112,8 @@ void OnRenownLiveWaveStarted(int wave)
 {
     g_LiveOutcome = RENOWN_LIVE_OUTCOME_NONE;
     g_LiveWaveRunning = true;
+    // The scoreboard starts the wave again at 0 (live_totals.inc).
+    SampleRenownLiveScores(wave, false);
     // A mission that was reset replays waves it had cleared before.
     if (wave >= 1 && g_LiveClearedWave > wave - 1)
     {
@@ -123,6 +125,7 @@ void OnRenownLiveWaveCleared(int wave)
 {
     g_LiveWaveRunning = false;
     g_LiveClearedWave = wave;
+    SampleRenownLiveScores(wave, true);
 }
 
 void OnRenownLiveRunWon()
@@ -215,15 +218,16 @@ bool GetRenownClassId(int client, char[] classId, int maxlen)
 }
 
 // One merc's part in the run so far, for the squad on the end screen of the
-// website: damage and healing as on the scoreboard, and robots destroyed.
+// website: damage and healing as on the scoreboard, added up over the run's
+// waves (live_totals.inc), and robots destroyed.
 // Where this build of TF2 does not publish a scoreboard number, it is what
 // this plugin counted since the merc joined the run.
 void GetRenownRunPart(int client, int &damage, int &healing, int &robots)
 {
     EnsureRenownLiveBaseline(client);
     int resource = GetPlayerResourceEntity();
-    damage = ReadRenownLiveScore(resource, "m_iDamage", client);
-    healing = ReadRenownLiveScore(resource, "m_iHealing", client);
+    damage = AddUpRenownLiveScore(client, LiveScore_Damage, ReadRenownLiveScore(resource, "m_iDamage", client));
+    healing = AddUpRenownLiveScore(client, LiveScore_Healing, ReadRenownLiveScore(resource, "m_iHealing", client));
     if (damage < 0) damage = NonNegativeRenownLive(g_Stats[client][Stat_Damage] - g_LiveBaseStats[client][LiveBase_Damage]);
     if (healing < 0) healing = NonNegativeRenownLive(g_Stats[client][Stat_Healing] - g_LiveBaseStats[client][LiveBase_Healing]);
     robots = NonNegativeRenownLive(g_Stats[client][Stat_RobotsKilled] - g_LiveBaseStats[client][LiveBase_Robots]);
@@ -342,4 +346,5 @@ bool ReadRenownLiveRobots(int &left, int &total)
 #include "renown/live_presence.inc"
 #include "renown/live_ready.inc"
 #include "renown/live_sync.inc"
+#include "renown/live_totals.inc"
 #include "renown/radar.inc"
