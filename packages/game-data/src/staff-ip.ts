@@ -12,6 +12,7 @@
 // (action "add-ip"), and the site adds a ban of it that ends with the
 // account's.
 
+import { playerNameText } from "./chat";
 import { isRecord } from "./lib/numbers";
 
 /** The reason a player sees for a ban StAC made; what it saw is for staff. */
@@ -48,23 +49,23 @@ export function staffIp(value: string): string | null {
 
 /** An IP ban in force, as the staff page lists it. */
 export interface StaffIpBan {
+	at: string;
+	by: string;
+	/** The SourceTV recording StAC named, if the server was recording. */
+	demo: string | null;
+	/** What StAC saw, when it made the ban. */
+	detection: string | null;
+	/** null: permanent. */
+	expiresAt: string | null;
 	/** What a lift names: the address stays out of every request's path. */
 	id: string;
 	ip: string;
-	/** The banned account it belongs to, or null for a ban of the IP alone. */
-	steamId: string | null;
 	name: string;
 	reason: string;
 	servers: string[];
-	at: string;
-	/** null: permanent. */
-	expiresAt: string | null;
-	by: string;
 	source: StaffBanSource;
-	/** What StAC saw, when it made the ban. */
-	detection: string | null;
-	/** The SourceTV recording StAC named, if the server was recording. */
-	demo: string | null;
+	/** The banned account it belongs to, or null for a ban of the IP alone. */
+	steamId: string | null;
 }
 
 function text(value: unknown): string | null {
@@ -81,21 +82,27 @@ export function parseStaffIpBan(value: unknown): StaffIpBan | null {
 	const source = STAFF_BAN_SOURCES.find((entry) => entry === value.source);
 	const { servers } = value;
 	if (
-		!(id && ip && at && source && Array.isArray(servers)) ||
-		!servers.every((item): item is string => typeof item === "string") ||
+		!(
+			id &&
+			ip &&
+			at &&
+			source &&
+			Array.isArray(servers) &&
+			servers.every((item): item is string => typeof item === "string")
+		) ||
 		(value.expiresAt !== null && typeof value.expiresAt !== "string")
 	) {
 		return null;
 	}
 	return {
 		at,
-		by: text(value.by) ?? "",
+		by: playerNameText(value.by) ?? "",
 		demo: text(value.demo),
 		detection: text(value.detection),
 		expiresAt: value.expiresAt,
 		id,
 		ip,
-		name: text(value.name) ?? "",
+		name: playerNameText(value.name) ?? "",
 		reason: text(value.reason) ?? "",
 		servers,
 		source,

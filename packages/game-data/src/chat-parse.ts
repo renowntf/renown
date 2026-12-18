@@ -11,6 +11,7 @@ import type {
 	ChatReply,
 	ChatSource,
 } from "./chat";
+import { playerNameText } from "./chat";
 import { isRecord } from "./lib/numbers";
 import { TF_CLASS_IDS, type TfClassId } from "./live-match";
 
@@ -58,7 +59,7 @@ function parseReply(value: unknown): ChatReply | null {
 	return isRecord(value) && str(value.id) && str(value.name)
 		? {
 				id: String(value.id),
-				name: String(value.name),
+				name: playerNameText(value.name) ?? "Mercenary",
 				quote: str(value.quote) ?? "",
 			}
 		: null;
@@ -90,7 +91,7 @@ export function parseChatLine(value: unknown): ChatLine | null {
 			kind === "player" && author
 				? {
 						avatar: str(author.avatar),
-						name: String(author.name),
+						name: playerNameText(author.name) ?? "Mercenary",
 						steamId: String(author.steamId),
 					}
 				: null,
@@ -115,7 +116,7 @@ export function parseChatLine(value: unknown): ChatLine | null {
 export function parseChatMute(value: unknown): ChatMute | null {
 	return isRecord(value) && str(value.reason) !== null
 		? {
-				by: str(value.by) ?? "Admin",
+				by: playerNameText(value.by) ?? "Admin",
 				reason: String(value.reason),
 				until: str(value.until),
 			}

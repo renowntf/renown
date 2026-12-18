@@ -7,6 +7,7 @@
 // - mod: Overview, Moderation (chat, trace, match ratings) and Players.
 //   Season and content, Servers and Team stay admin only.
 
+import { playerNameText } from "./chat";
 import { isRecord } from "./lib/numbers";
 
 export const STAFF_ROLES = ["admin", "mod"] as const;
@@ -69,7 +70,7 @@ export function parseStaffMe(value: unknown): StaffMe | null {
 			(value.areas as unknown[]).includes(area)
 		),
 		id,
-		name: str(value.name) ?? "",
+		name: playerNameText(value.name) ?? "",
 		role,
 	};
 }
@@ -107,11 +108,11 @@ function parseAction(value: unknown): StaffAction | null {
 	return id && at && label
 		? {
 				at,
-				by: str(value.by) ?? "",
+				by: playerNameText(value.by) ?? "",
 				id,
 				label,
 				reason: str(value.reason) ?? "",
-				target: str(value.target),
+				target: playerNameText(value.target),
 			}
 		: null;
 }
@@ -167,7 +168,7 @@ export interface AdminPlayersAnswer {
 function parseMute(value: unknown): AdminPlayer["chatMute"] {
 	return isRecord(value)
 		? {
-				by: str(value.by) ?? "",
+				by: playerNameText(value.by) ?? "",
 				reason: str(value.reason) ?? "",
 				until: str(value.until),
 			}
@@ -199,7 +200,7 @@ function parsePlayer(value: unknown): AdminPlayer | null {
 		links: Array.isArray(value.links)
 			? PLAYER_LINKS.filter((link) => (value.links as unknown[]).includes(link))
 			: [],
-		name: str(value.name) ?? "",
+		name: playerNameText(value.name) ?? "",
 		role: staffRoleOf(value.role),
 		steamId,
 		userId,
@@ -249,7 +250,7 @@ export interface TeamAnswer {
 
 function parsePerson(value: unknown): { id: string; name: string } | null {
 	return isRecord(value) && str(value.id)
-		? { id: String(value.id), name: str(value.name) ?? "" }
+		? { id: String(value.id), name: playerNameText(value.name) ?? "" }
 		: null;
 }
 
@@ -262,7 +263,7 @@ function parseMember(value: unknown): TeamMember | null {
 	return role && userId
 		? {
 				image: str(value.image),
-				name: str(value.name) ?? "",
+				name: playerNameText(value.name) ?? "",
 				role,
 				steamId: str(value.steamId),
 				userId,

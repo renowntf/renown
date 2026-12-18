@@ -19,6 +19,7 @@ import {
 	type ChatMute,
 	type ChatRateLimits,
 	type ChatReportReason,
+	playerNameText,
 } from "./chat";
 import { parseChatMute } from "./chat-parse";
 import { isRecord } from "./lib/numbers";
@@ -202,7 +203,7 @@ function parseModLine(value: unknown): ChatModLine | null {
 		? {
 				at: str(value.at) ?? "",
 				id: String(value.id),
-				name: str(value.name),
+				name: playerNameText(value.name),
 				steamId: str(value.steamId),
 				text: String(value.text),
 			}
@@ -236,7 +237,7 @@ function parseStanding(value: unknown): ChatStanding | null {
 		? {
 				...mute,
 				at: str(value.at) ?? "",
-				name: str(value.name) ?? String(value.steamId),
+				name: playerNameText(value.name) ?? String(value.steamId),
 				steamId: String(value.steamId),
 			}
 		: null;
@@ -257,7 +258,7 @@ function parseLogEntry(value: unknown): ChatModLogEntry | null {
 	return {
 		action: value.action as ChatModAction,
 		at: str(value.at) ?? "",
-		by: { id: str(by.id) ?? "", name: str(by.name) ?? "" },
+		by: { id: str(by.id) ?? "", name: playerNameText(by.name) ?? "" },
 		id: String(value.id),
 		line: parseModLine(value.line),
 		minutes: typeof value.minutes === "number" ? value.minutes : null,
@@ -265,7 +266,7 @@ function parseLogEntry(value: unknown): ChatModLogEntry | null {
 		target:
 			target && str(target.steamId)
 				? {
-						name: str(target.name) ?? String(target.steamId),
+						name: playerNameText(target.name) ?? String(target.steamId),
 						steamId: String(target.steamId),
 					}
 				: null,

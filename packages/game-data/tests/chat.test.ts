@@ -6,6 +6,7 @@ import {
 	CHAT_TEXT_MAX,
 	chatHandle,
 	chatMentionHandles,
+	chatName,
 	chatQuote,
 	chatSystemLink,
 	chatSystemText,
@@ -19,6 +20,7 @@ import {
 	parseEventTopics,
 	parseLiveCounts,
 	parseStreamEvent,
+	playerNameText,
 	sameLiveCounts,
 } from "../src/index";
 
@@ -196,6 +198,38 @@ describe("Live counts", () => {
 		expect(parseLiveCounts(JSON.parse(JSON.stringify(counts)))).toEqual(counts);
 		expect(sameLiveCounts(counts, { ...counts, at: "later" })).toBe(true);
 		expect(sameLiveCounts(counts, { ...counts, inChat: 4 })).toBe(false);
+	});
+});
+
+describe("Names with colour tags", () => {
+	test("a name reads without the game's colour tags, the same everywhere", () => {
+		expect(chatName("<#ef8141>Example Ben")).toBe("Example Ben");
+		expect(chatName("<#ef8141></#>")).toBe("Mercenary");
+		expect(playerNameText("<#EF8141>Poot {red}Man</#>")).toBe("Poot Man");
+		expect(playerNameText("<#ef8141>")).toBeNull();
+		expect(playerNameText(7)).toBeNull();
+	});
+
+	test("a chat line's author reads without the tag", () => {
+		const answer = parseChatAnswer({
+			hasOlder: false,
+			lines: [
+				{
+					at: "2026-12-01T12:00:00Z",
+					author: {
+						avatar: null,
+						name: "<#ef8141>Ada",
+						steamId: "76561198000000001",
+					},
+					id: "1",
+					kind: "player",
+					source: { kind: "web" },
+					text: "hi",
+				},
+			],
+			me: null,
+		});
+		expect(answer).toMatchObject({ lines: [{ author: { name: "Ada" } }] });
 	});
 });
 

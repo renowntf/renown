@@ -70,4 +70,31 @@ describe("admin access", () => {
 			],
 		});
 	});
+
+	test("a staff name with a chat colour tag reads without the tag", () => {
+		expect(
+			parseStaffMe({
+				areas: ["overview"],
+				id: "u1",
+				name: "<#ef8141>Example Mod",
+				role: "mod",
+			})
+		).toMatchObject({ name: "Example Mod" });
+		const team = parseTeamAnswer({
+			log: [
+				{
+					action: "grant_mod",
+					at: "2026-12-01T12:00:00Z",
+					by: { id: "a", name: "{red}Example Admin" },
+					id: "1",
+					target: { id: "b", name: "<#ef8141>Example Mod</#>" },
+				},
+			],
+			members: [{ name: "<#EF8141>Example Mod", role: "mod", userId: "b" }],
+		});
+		expect(team).toMatchObject({
+			log: [{ by: { name: "Example Admin" }, target: { name: "Example Mod" } }],
+			members: [{ name: "Example Mod" }],
+		});
+	});
 });

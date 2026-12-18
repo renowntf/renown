@@ -19,6 +19,7 @@
 // This file imports nothing but small helpers, so the API and the site keep
 // one copy.
 
+import { playerNameText } from "./chat";
 import { isRecord } from "./lib/numbers";
 import {
 	parseStaffIpBan,
@@ -101,36 +102,36 @@ export interface StaffActor {
 
 /** An admin as the staff page lists it. */
 export interface StaffAdmin {
-	steamId: string;
-	name: string;
-	role: ServerStaffRole;
+	addedBy: string | null;
 	flags: string;
 	immunity: number;
+	name: string;
+	role: ServerStaffRole;
 	/** ["*"] for every server, or server ids. */
 	servers: string[];
 	/** "site": an account with the site's admin role, an owner until put on the list. */
 	source: "list" | "site";
-	addedBy: string | null;
+	steamId: string;
 	updatedAt: string | null;
 }
 
 /** A ban in force, as the staff page lists it. */
 export interface StaffBan {
-	steamId: string;
+	at: string;
+	by: string;
+	/** The SourceTV recording StAC named, if the server was recording. */
+	demo: string | null;
+	/** What StAC saw, when it made the ban. */
+	detection: string | null;
+	/** null: permanent. */
+	expiresAt: string | null;
 	name: string;
 	reason: string;
 	servers: string[];
-	at: string;
-	/** null: permanent. */
-	expiresAt: string | null;
-	by: string;
 	source: StaffBanSource;
+	steamId: string;
 	/** Their IP is to be banned too, once a game server sees them. */
 	waitsForIp: boolean;
-	/** What StAC saw, when it made the ban. */
-	detection: string | null;
-	/** The SourceTV recording StAC named, if the server was recording. */
-	demo: string | null;
 }
 
 export interface StaffServer {
@@ -161,15 +162,15 @@ export const STAFF_LOG_LABELS: Readonly<Record<StaffLogAction, string>> = {
 };
 
 export interface StaffLogEntry {
-	id: string;
-	at: string;
 	action: StaffLogAction;
+	at: string;
 	by: string;
-	/** A ban of an IP alone has no Steam ID (""). */
-	target: { ip?: string; name: string; steamId: string };
 	detail: string;
 	/** "game" when it was typed in game. */
 	from: "game" | "web";
+	id: string;
+	/** A ban of an IP alone has no Steam ID (""). */
+	target: { ip?: string; name: string; steamId: string };
 }
 
 /**
@@ -177,9 +178,9 @@ export interface StaffLogEntry {
  * admin who is not on it is an owner.
  */
 export interface StaffViewer {
+	flags: string;
 	name: string;
 	role: ServerStaffRole;
-	flags: string;
 	/** null: no Steam account linked, so no admin in game. */
 	steamId: string | null;
 }
@@ -189,8 +190,8 @@ export interface StaffAnswer {
 	admins: StaffAdmin[];
 	bans: StaffBan[];
 	ipBans: StaffIpBan[];
-	servers: StaffServer[];
 	log: StaffLogEntry[];
+	servers: StaffServer[];
 	you: StaffViewer;
 }
 
@@ -240,26 +241,26 @@ export function staffMayChange(
 
 /** The body of POST /api/renown/admin/staff/admins. */
 export interface StaffAdminRequest {
-	steamId: string;
-	name: string;
-	role: ServerStaffRole;
 	flags: string;
 	immunity: number;
+	name: string;
+	role: ServerStaffRole;
 	servers: string[];
+	steamId: string;
 }
 
 /** The body of POST /api/renown/admin/staff/bans: a Steam ID, an IP or both. */
 export interface StaffBanRequest {
-	steamId?: string;
 	ip?: string;
-	/** Also ban the account's IP, as soon as a game server sees them. */
-	withIp?: boolean;
+	/** null: permanent. */
+	minutes: number | null;
 	/** Optional: the account's or an admin's name is used when it has one. */
 	name?: string;
 	reason: string;
-	/** null: permanent. */
-	minutes: number | null;
 	servers: string[];
+	steamId?: string;
+	/** Also ban the account's IP, as soon as a game server sees them. */
+	withIp?: boolean;
 }
 
 /** "Every server", or the labels of the servers named. */
@@ -311,10 +312,10 @@ function parseAdmin(value: unknown): StaffAdmin | null {
 		return null;
 	}
 	return {
-		addedBy: text(value.addedBy),
+		addedBy: playerNameText(value.addedBy),
 		flags,
 		immunity: value.immunity,
-		name,
+		name: playerNameText(name) ?? steamId,
 		role,
 		servers,
 		source: value.source,
@@ -339,11 +340,11 @@ function parseBan(value: unknown): StaffBan | null {
 	}
 	return {
 		at,
-		by: text(value.by) ?? "",
+		by: playerNameText(value.by) ?? "",
 		demo: text(value.demo),
 		detection: text(value.detection),
 		expiresAt: value.expiresAt,
-		name: text(value.name) ?? steamId,
+		name: playerNameText(value.name) ?? steamId,
 		reason: text(value.reason) ?? "",
 		servers,
 		source,
@@ -386,13 +387,13 @@ function parseLog(value: unknown): StaffLogEntry | null {
 	return {
 		action,
 		at,
-		by: text(value.by) ?? "",
+		by: playerNameText(value.by) ?? "",
 		detail: text(value.detail) ?? "",
 		from: value.from === "game" ? "game" : "web",
 		id,
 		target: {
 			...(ip ? { ip } : {}),
-			name: text(value.target.name) ?? steamId,
+			name: playerNameText(value.target.name) ?? steamId,
 			steamId,
 		},
 	};
@@ -408,7 +409,12 @@ function parseViewer(value: unknown): StaffViewer | null {
 	if (name === null || flags === null || !role) {
 		return null;
 	}
-	return { flags, name, role, steamId: text(value.steamId) };
+	return {
+		flags,
+		name: playerNameText(name) ?? "",
+		role,
+		steamId: text(value.steamId),
+	};
 }
 
 function list<T>(value: unknown, parse: (item: unknown) => T | null): T[] {

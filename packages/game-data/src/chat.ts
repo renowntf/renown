@@ -168,22 +168,13 @@ export type ChatPostRefusal =
 // TF2 colour bytes (\x07RRGGBB, \x08RRGGBBAA) and the colour tags chat
 // plugins use ({red}, {#ff0000}).
 // Built from strings: a control character in a regex literal is easy to miss.
-const COLOR_BYTES = new RegExp(
-	"\\u0007[0-9A-Fa-f]{6}|\\u0008[0-9A-Fa-f]{8}",
-	"g"
-);
+const COLOR_BYTES = /\u0007[0-9A-Fa-f]{6}|\u0008[0-9A-Fa-f]{8}/g;
 const COLOR_TAGS =
 	/\{(?:default|teamcolor|red|blue|green|lightgreen|olive|gold|orange|yellow|white|gray|grey|purple|lime|#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?)\}/gi;
 // Control characters except the line break, and invisible or direction
 // changing marks that hide or reverse text.
-const CONTROL = new RegExp(
-	"[\\u0000-\\u0009\\u000B-\\u001F\\u007F-\\u009F]",
-	"g"
-);
-const INVISIBLE = new RegExp(
-	"[\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2069\\uFEFF]",
-	"g"
-);
+const CONTROL = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F]/g;
+const INVISIBLE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 
 /**
  * A line as it is stored: colour codes and control characters out, line
@@ -247,7 +238,16 @@ export function chatOneLine(raw: string, max: number): string {
 
 /** A name as the chat shows it: one clean line, at most `CHAT_NAME_MAX`. */
 export function chatName(raw: string, fallback = "Mercenary"): string {
-	return chatOneLine(raw, CHAT_NAME_MAX) || fallback;
+	return chatOneLine(cleanPlayerName(raw), CHAT_NAME_MAX) || fallback;
+}
+
+/**
+ * A name in an API answer as a page shows it (cleanPlayerName), so a
+ * staff or player name with a colour tag reads the same on every page.
+ * Null when it is not text or nothing readable is left.
+ */
+export function playerNameText(value: unknown): string | null {
+	return typeof value === "string" ? cleanPlayerName(value) || null : null;
 }
 
 /** The handle a name is mentioned by: "@ExampleGray" for "Example Gray". */
