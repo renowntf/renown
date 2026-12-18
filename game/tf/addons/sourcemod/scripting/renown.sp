@@ -319,6 +319,8 @@ public void OnConfigsExecuted()
     // dropped weapons in any (expedition_extras.inc).
     ApplyRenownExtras();
     RenownServerBrowserConfigsExecuted();
+    // AOT's side settings, once a map is loaded (aot_side.inc).
+    RenownAotSideConfigsExecuted();
 }
 
 public void OnClientPutInServer(int client)

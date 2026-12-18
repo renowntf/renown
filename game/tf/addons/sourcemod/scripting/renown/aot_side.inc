@@ -136,7 +136,24 @@ void StartRenownAotSideLock()
             FindConVar(g_RenownAotSideCvarNames[index]).AddChangeHook(OnRenownAotSideCvarChanged);
         }
     }
+    // At server start no map is loaded yet: a write now would run AOT's mode
+    // change without game rules, which throws (#277). The first map's
+    // configs write it (RenownAotSideConfigsExecuted).
+    if (FindEntityByClassname(-1, "tf_gamerules") == -1)
+    {
+        return;
+    }
     WriteRenownAotSideCvars();
+}
+
+// A map is loaded and its configs ran: the side settings are written now if
+// the lock had to wait for a map at server start.
+void RenownAotSideConfigsExecuted()
+{
+    if (g_RenownAotSideHooked)
+    {
+        WriteRenownAotSideCvars();
+    }
 }
 
 public void OnAllPluginsLoaded()
