@@ -113,6 +113,11 @@ int GetRenownEscortPercent()
 // channel, so it never pushes the XP and contract hints aside.
 void ShowRenownEscortHud(int courier, bool alive)
 {
+    // After the end the mission-over line has the place (mission_end.inc).
+    if (IsRenownMissionOver())
+    {
+        return;
+    }
     char state[32];
     if (!alive)
     {
