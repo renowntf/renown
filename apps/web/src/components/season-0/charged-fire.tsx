@@ -2,8 +2,8 @@
 
 // The charged robots' fire on the Season 0 page: the inked cel flame of the
 // token cards (fx-flame.ts, from Aura Clash UI, MIT) rising out of each card's
-// top, bigger and hotter with each charge. Overcharged burns BLU, Megacharged
-// Australium gold and Chaos a purple curse with a spell-green core. Pointing
+// top, bigger and hotter with each charge. Overcharged burns BLU, Australium
+// gold and Cursed a purple curse with a spell-green core. Pointing
 // at a card stokes its fire. Without WebGL2, with reduced motion or in low
 // performance mode the drawn fire (charged-flame.tsx) shows instead.
 

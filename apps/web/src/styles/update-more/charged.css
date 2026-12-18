@@ -1,8 +1,8 @@
 /* ---------- Part 6: the charged robots ---------- */
 
-/* Overcharged, Megacharged and Chaos: the same Heavy at each charge's size
-   in its outline colour (--tone, from the game's table), standing in cartoon
-   fire that burns bigger with each charge, then the Chaos traits. */
+/* Overcharged, Australium and Cursed: the same Heavy at each charge's size
+   in its tint colour (--tone, from the game's table), standing in cartoon
+   fire that burns bigger with each charge, then the Curses. */
 
 .s0-charged {
 	display: grid;
@@ -64,7 +64,7 @@
 	--fire-size: 260px;
 }
 
-/* Chaos fire: purple with a sickly green core, like a Halloween spell. */
+/* Cursed fire: purple with a sickly green core, like a Halloween spell. */
 .s0-charged__tiers > li[data-tier="chaos"] {
 	--fire-1: #4b2475;
 	--fire-2: #9a5fd0;
@@ -74,7 +74,7 @@
 	background: #2d2340;
 }
 
-/* The same Heavy at each charge's size, in its outline colour. */
+/* The same Heavy at each charge's size, in its tint colour. */
 .s0-charged__art {
 	position: relative;
 	display: grid;
@@ -308,7 +308,7 @@
 		margin-top: 4.8rem;
 	}
 
-	/* The Chaos fire burns tallest, so its card needs more room above. */
+	/* The Cursed fire burns tallest, so its card needs more room above. */
 	.s0-charged__tiers > li[data-tier="chaos"] {
 		margin-top: 4rem;
 	}

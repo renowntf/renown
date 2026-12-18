@@ -37,7 +37,7 @@ popfiles, so no playlist offers it. Their entries read
 
 Modifiers: Glass Cannon (+50% damage dealt and taken), Charge Surge (id
 `elite_surge` - every robot's charge roll goes one class higher, so stock robots
-come Overcharged and there are more Megacharged and Chaos robots, with more
+come Overcharged and there are more Australium and Cursed robots, with more
 loot; Expeditions only, so Blitz and Elite Ops never roll it), Low Gravity (40% gravity), Bloodlust (no regen,
 robot kills heal 40), Hardcore (no grave revives), Double XP, x10 (ten
 times the cash from every credit and ten times the clip and reserve ammo; Renown
@@ -391,9 +391,9 @@ Prices and the station's numbering come from the upgrades file TF2 uses (the map
 
 - Charged robots roll in Expeditions only. Missions, Blitz and Elite Ops are timed and ranked, so every robot there is the one the mission's popfile made, and a clear time never depends on a lucky or unlucky roll.
 - Overcharged: size 1.3x, health 2x, damage to mercs 1.3x, fires 10% faster. Electric blue `#5E98D9` tint and a small TF2 electric Unusual effect (`unusual_zap_yellow`). 25 XP to the killer, a token 40% of the time.
-- Megacharged: size 1.65x, health 4.5x, damage 1.75x, fires 30% faster, moves 15% faster. Gold `#FFD700` tint and gold electricity (`unusual_electric_parent_gold`). One chat line when it arrives (at most one every 10 seconds). 150 XP and always a token.
-- Chaos: Megacharged stats plus two different Chaos traits, a purple `#8650AC` tint and a Halloween spellbook effect (`unusual_spellbook_circle_purple`). The server is told its traits in chat, with a Halloween spell sound. 400 XP, always a token plus a second Elite token, and a crystal worth 2 Australium bars for the merc who picks it up.
-- Chaos traits (end of the line): All are stock TF2 conditions or the plugin's damage hook.
-- Caps: a charged robot is at most 1.9x size and a charged giant 2.2x (a robot the mission already made bigger keeps its size); a giant gets at most 3x health and 1.5x damage. Without tf2attributes the extra health is still real maximum health, set through SDKHooks; faster fire and the Megacharged speed need tf2attributes.
+- Australium: size 1.65x, health 4.5x, damage 1.75x, fires 30% faster, moves 15% faster. Gold `#FFD700` tint and gold electricity (`unusual_electric_parent_gold`). One chat line when it arrives (at most one every 10 seconds). 150 XP and always a token.
+- Cursed: Australium stats plus two different Curses, a purple `#8650AC` tint and a Halloween spellbook effect (`unusual_spellbook_circle_purple`). The server is told its Curses in chat, with a Halloween spell sound. 400 XP, always a token plus a second Elite token, and a crystal worth 2 Australium bars for the merc who picks it up.
+- Curses (end of the line): All are stock TF2 conditions or the plugin's damage hook.
+- Caps: a charged robot is at most 1.9x size and a charged giant 2.2x (a robot the mission already made bigger keeps its size); a giant gets at most 3x health and 1.5x damage. Without tf2attributes the extra health is still real maximum health, set through SDKHooks; faster fire and the Australium speed need tf2attributes.
 - When TF2Attributes is installed, Renown applies the Solemn Vow `enables seeing enemy health` attribute to merc weapons.
 - MvM credits remain physical pickups. The picker receives 100% of the credit value as XP; living teammates get 10% of it as real XP too. A live 2x event is a separate server-recorded multiplier and does not change who owns the pickup.

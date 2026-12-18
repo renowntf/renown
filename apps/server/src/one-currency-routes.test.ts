@@ -15,7 +15,7 @@ import { conversionLine } from "./shard-conversion";
 
 // One currency (#178): the game server's side of Australium bars. The old
 // spell balance turns into bars once, spells and imprints cost bars, and
-// level-ups and Chaos crystals pay bars, each once. Example data only.
+// level-ups and Cursed crystals pay bars, each once. Example data only.
 
 useRenownRoutes();
 
@@ -357,7 +357,7 @@ describe("One currency: bars a game server reports", () => {
 	beforeEach(resetRouteInvariants);
 	afterEach(releaseBars);
 
-	test("level-ups and Chaos crystals pay their bars, each once", async () => {
+	test("level-ups and Cursed crystals pay their bars, each once", async () => {
 		const grants = [
 			{ kind: "career-level", level: 12 },
 			{ kind: "season-level", level: 7 },

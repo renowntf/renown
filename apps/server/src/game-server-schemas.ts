@@ -7,8 +7,8 @@ import {
 import { z } from "zod";
 
 import {
-	aotSideSchema,
 	anySteamIdSchema,
+	aotSideSchema,
 	gameModeSchema,
 	mapIdSchema,
 	playlistIdSchema,
@@ -176,7 +176,7 @@ export const serverSpellPurchaseSchema = z
 	})
 	.strict();
 
-/** Bars a game server saw a merc earn: level-ups and Chaos crystals. */
+/** Bars a game server saw a merc earn: level-ups and Cursed crystals. */
 export const serverBarGrantSchema = z
 	.object({
 		grants: z
@@ -298,9 +298,9 @@ export const liveMatchReportSchema = z
 		syncedAt: z.iso.datetime(),
 		threat: retiredNumber,
 		wave: z.number().int().min(0).max(10_000),
+		waveStars: z.array(z.number().int().min(0).max(5)).max(256),
 		// When the countdown to the next wave ends. Sent only while one runs.
 		waveStartsAt: z.iso.datetime().optional(),
-		waveStars: z.array(z.number().int().min(0).max(5)).max(256),
 		waves: z.number().int().min(1).max(10_000).optional(),
 	})
 	.strict()

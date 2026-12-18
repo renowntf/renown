@@ -44,7 +44,7 @@ const TOKEN_TIER_NAMES: Record<string, string> = {
 function rewardOf(entry: (typeof ROBOT_CHARGE_CLASSES)[number]): string {
 	const parts = [`${entry.xp} XP`];
 	const tier = TOKEN_TIER_NAMES[entry.tokenTier] ?? entry.tokenTier;
-	// A Chaos robot drops a second Elite token beside the first (drops.inc).
+	// A Cursed robot drops a second Elite token beside the first (drops.inc).
 	if (entry.tokenTier === "elite") {
 		parts.push(`two ${tier} tokens`);
 	} else {
@@ -62,7 +62,7 @@ function rewardOf(entry: (typeof ROBOT_CHARGE_CLASSES)[number]): string {
 		: parts.join(" and ");
 }
 
-/** Overcharged, Megacharged and Chaos, as the game rolls them. */
+/** Overcharged, Australium and Cursed, as the game rolls them. */
 export const CHARGED_TIERS: ChargedTier[] = ROBOT_CHARGE_CLASSES.filter(
 	(entry) => entry.id !== "stock"
 ).map((entry) => ({
@@ -80,6 +80,6 @@ export const CHARGED_TIERS: ChargedTier[] = ROBOT_CHARGE_CLASSES.filter(
 	].filter((stat): stat is string => stat !== null),
 }));
 
-/** The Chaos traits: a Chaos robot rolls two different ones. */
+/** The Curses: a Cursed robot rolls two different ones. */
 export const CHAOS_TRAITS: { name: string; text: string }[] =
 	ROBOT_CHAOS_TRAITS.map((trait) => ({ name: trait.label, text: trait.text }));

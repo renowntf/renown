@@ -8,9 +8,9 @@ import {
 	ROTATION_SEASON_CLEARS,
 	ROTATION_WEEKLY_CLEARS,
 } from "./community-goals-rotation-config";
+import { QUEUE_PENALTIES_DEFAULT } from "./conduct";
 import { COSMETIC_CATALOG } from "./cosmetics";
 import { BAR_EARNINGS, BAR_WAVES_PER_RUN } from "./cosmetics/bars";
-import { QUEUE_PENALTIES_DEFAULT } from "./conduct";
 import { EXPEDITION_LIMITS } from "./expeditions";
 import {
 	bool,
@@ -202,7 +202,7 @@ export const COSMETICS_SECTION: TunableSection = {
 		),
 		barEarning(
 			"chaosCrystal",
-			"Australium bars in a Chaos robot's crystal",
+			"Australium bars in a Cursed robot's crystal",
 			BAR_EARNINGS.chaosCrystal
 		),
 		idMap({

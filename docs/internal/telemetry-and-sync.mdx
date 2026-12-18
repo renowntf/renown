@@ -43,7 +43,7 @@ heartbeats stay short-lived; run records stay durable.
 
 `mvm_pickup_currency` is handled exactly once. The event's picker receives 100% of that credit amount as career/season XP and `creditsCollected`. Each other living teammate on the defending team receives 10% of it as XP (career, season and pass), also kept as the `teamSupport` record; they do not receive the picker's credit stat or bonus drop.
 
-Token drops and Chaos bar crystals (`tf_halloween_pickup`, or `item_bonuspack` as the fallback) have their own entity-reference ledger. Only the player whose touch/pickup resolves that record is paid.
+Token drops and Cursed bar crystals (`tf_halloween_pickup`, or `item_bonuspack` as the fallback) have their own entity-reference ledger. Only the player whose touch/pickup resolves that record is paid.
 
 ## SQLite tables
 

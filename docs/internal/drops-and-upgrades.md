@@ -6,11 +6,11 @@ Every charged robot is an existing MvM/TF2 bot with a server-side overlay, not a
 
 ## Charged robots
 
-| Class | Outline |
+| Class | Tint |
 | --- | --- |
 | Overcharged | Electric blue `#5E98D9` |
-| Megacharged | Gold `#FFD700` |
-| Chaos | Purple `#8650AC` |
+| Australium | Gold `#FFD700` |
+| Cursed | Purple `#8650AC` |
 
 ## Arrival and random placement
 

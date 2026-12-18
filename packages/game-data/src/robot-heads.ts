@@ -13,7 +13,7 @@
 // Soldier's is not a Soldier's. A Workshop robot not in the Book is its own
 // kind by name and size. Tanks have no head.
 //
-// A charged robot (Overcharged, Megacharged, Chaos) drops its head more
+// A charged robot (Overcharged, Australium, Cursed) drops its head more
 // often: it gets a second roll, by its charge class (headDropChance).
 //
 // The game server rolls the drops and counts the sack; the API keeps the
@@ -47,8 +47,8 @@ export const HEAD_SIZE_RULES: Readonly<Record<HeadSize, HeadSizeRule>> = {
 /**
  * The chance, 0 to 1, that a destroyed robot drops its head. A charged robot
  * (robot-charge.ts) gets a second roll on top of its size's: an Overcharged
- * robot drops its head about 1 time in 4, a Megacharged one about 7 in 10,
- * a Chaos one always. The head is still the robot's own kind. In whole
+ * robot drops its head about 1 time in 4, an Australium one about 7 in 10,
+ * a Cursed one always. The head is still the robot's own kind. In whole
  * thousandths, as the plugin rolls it.
  */
 export function headDropChance(
@@ -267,11 +267,11 @@ export interface HeadBanked {
 }
 
 export interface HeadBankResult {
-	heads: readonly HeadBanked[];
 	/** The backpack after banking. */
 	backpack: Readonly<Record<string, number>>;
 	/** Australium bars from the melted heads. */
 	bars: number;
+	heads: readonly HeadBanked[];
 }
 
 /**
@@ -299,7 +299,7 @@ export function bankHeads(
 		bars += melted * rule.meltBars;
 		heads.push({ count, headId, kept, melted });
 	}
-	return { heads: sortBanked(heads), backpack: next, bars };
+	return { backpack: next, bars, heads: sortBanked(heads) };
 }
 
 /** Bosses first, then giants, so the best heads lead the tally. */

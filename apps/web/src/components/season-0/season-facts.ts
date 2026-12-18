@@ -70,7 +70,7 @@ export const VERSUS: readonly (readonly [string, string, string])[] = [
 	[
 		"The robots",
 		"The same wave, the same spawn, every time",
-		"Dropped in away from the robot spawn. In Expeditions some arrive Overcharged, Megacharged or Chaos: bigger, tougher and harder hitting, with better loot",
+		"Dropped in away from the robot spawn. In Expeditions some arrive Overcharged, Australium or Cursed: bigger, tougher and harder hitting, with better loot",
 	],
 	[
 		"Credits",
@@ -124,7 +124,7 @@ export const CHANGES: readonly {
 	},
 	{
 		art: "robots",
-		line: "In Expeditions some robots arrive Overcharged, Megacharged or Chaos: bigger, tougher, harder hitting.",
+		line: "In Expeditions some robots arrive Overcharged, Australium or Cursed: bigger, tougher, harder hitting.",
 		stock: "Same wave, same spawn",
 		title: "Charged robots",
 	},

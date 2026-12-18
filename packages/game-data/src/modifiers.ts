@@ -18,7 +18,7 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 	},
 	{
 		description:
-			"Rare robots roll one charge higher: more Megacharged and Chaos robots, with more loot.",
+			"Every robot rolls one charge higher: more Australium and Cursed robots, with more loot.",
 		id: "elite_surge",
 		label: "Charge Surge",
 		short: "Higher charge classes, more loot",

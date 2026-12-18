@@ -1,7 +1,7 @@
 // Part 6 of the season update page: the charged robots. Overcharged,
-// Megacharged and Chaos side by side, the same Heavy drawn bigger for each
-// charge in its outline colour, standing in cartoon fire that burns bigger
-// with each one. Then the eight Chaos traits. Every number comes from the
+// Australium and Cursed side by side, the same Heavy drawn bigger for each
+// charge in its tint colour, standing in cartoon fire that burns bigger
+// with each one. Then the eight Curses. Every number comes from the
 // game's own table (charged-facts.ts). The fire is the token cards' inked
 // flame (charged-fire.tsx); the drawn one stands in where it can't burn.
 
@@ -61,7 +61,7 @@ export function ChargedPart() {
 								{tier.stats.map((stat) => (
 									<li key={stat}>{stat}</li>
 								))}
-								{tier.id === "chaos" ? <li>Two Chaos traits</li> : null}
+								{tier.id === "chaos" ? <li>Two Curses</li> : null}
 							</ul>
 							<p className="s0-charged__reward">
 								<span>Bounty</span> {tier.reward}
@@ -71,10 +71,10 @@ export function ChargedPart() {
 				</ul>
 
 				<div className="s0-charged__traits">
-					<h3>Chaos traits</h3>
+					<h3>Curses</h3>
 					<p>
-						A Chaos robot rolls two different ones, and the whole server is told
-						which in chat.
+						A Cursed robot rolls two different ones, and the whole server is
+						told which in chat.
 					</p>
 					<dl>
 						{CHAOS_TRAITS.map((trait) => (

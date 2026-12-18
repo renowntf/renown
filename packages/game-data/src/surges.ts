@@ -6,7 +6,7 @@
 //                     multiplied by them. Every mode. 8 a day.
 //   Overcharge Storm  15 minutes. In Expeditions, charged robots come far
 //                     more often (charge rate x3, at most 600 per thousand),
-//                     the classes go Overcharged 70 / Megacharged 22 / Chaos
+//                     the classes go Overcharged 70 / Australium 22 / Cursed
 //                     8, and a charged robot pays 1.5x its XP. Missions,
 //                     Blitz and Elite Ops are timed, so they stay as they are.
 //                     4 a day.
@@ -31,44 +31,44 @@ export type SurgeKind = "double_xp" | "overcharge";
 export const SURGE_KINDS: readonly SurgeKind[] = ["double_xp", "overcharge"];
 
 export interface Surge {
+	endsAt: string;
+	/** Added by the API or an admin, not by the day's plan. */
+	flash: boolean;
 	id: string;
 	kind: SurgeKind;
 	/** ISO times. */
 	startsAt: string;
-	endsAt: string;
-	/** Added by the API or an admin, not by the day's plan. */
-	flash: boolean;
 }
 
 export interface SurgesAnswer {
-	now: string;
 	active: Surge | null;
+	now: string;
 	/** What starts in the next 24 hours, soonest first. */
 	upcoming: Surge[];
 }
 
 export interface SurgeKindSettings {
 	enabled: boolean;
-	perDay: number;
 	minutes: number;
+	perDay: number;
 }
 
 export interface SurgeConfig {
 	double_xp: SurgeKindSettings;
+	/** Flash Rushes when the network is nearly empty. */
+	flash: { enabled: boolean; perDay: number };
 	overcharge: SurgeKindSettings;
 	/** Weight of each UTC hour, Monday to Friday (24 numbers). */
 	weekdayWeights: number[];
 	/** Weight of each UTC hour on Saturday and Sunday (24 numbers). */
 	weekendWeights: number[];
-	/** Flash Rushes when the network is nearly empty. */
-	flash: { enabled: boolean; perDay: number };
 }
 
 export interface SurgeOverrides {
-	/** Flash Rushes and admin starts. */
-	extra: readonly Surge[];
 	/** Ids an admin cancelled. */
 	cancelled: readonly string[];
+	/** Flash Rushes and admin starts. */
+	extra: readonly Surge[];
 }
 
 export const SURGE_LABELS: Record<SurgeKind, string> = {
@@ -115,15 +115,15 @@ export const SURGE_EFFECTS = {
 		xpBonusPercent: 100,
 	},
 	overcharge: {
+		chargeRateCapPerMille: 600,
 		/** Charged robots per thousand, times this, at most the cap. */
 		chargeRateTimes: 3,
-		chargeRateCapPerMille: 600,
-		/** Overcharged, Megacharged, Chaos, in percent. */
-		shares: [70, 22, 8],
 		/** Extra XP on a charged robot's bounty, in percent: 1.5x. */
 		killXpBonusPercent: 50,
 		/** Storms are for Expeditions only. */
 		modes: ["expedition"],
+		/** Overcharged, Australium, Cursed, in percent. */
+		shares: [70, 22, 8],
 	},
 } as const;
 
@@ -134,8 +134,12 @@ function weights(
 	weekday: boolean
 ): number[] {
 	return Array.from({ length: 24 }, (_, hour) => {
-		if (hour >= 6 && hour < 14) return heavy;
-		if (weekday && hour >= 15 && hour < 21) return medium;
+		if (hour >= 6 && hour < 14) {
+			return heavy;
+		}
+		if (weekday && hour >= 15 && hour < 21) {
+			return medium;
+		}
 		return other;
 	});
 }
@@ -164,7 +168,9 @@ function wholeIn(
 
 /** A broken admin edit, named; null when it is fine. */
 export function surgeConfigProblem(value: unknown): string | null {
-	if (!isRecord(value)) return "Surge settings must be an object";
+	if (!isRecord(value)) {
+		return "Surge settings must be an object";
+	}
 	for (const kind of SURGE_KINDS) {
 		const entry = value[kind];
 		const label = SURGE_LABELS[kind];
@@ -203,7 +209,9 @@ export function surgeConfigProblem(value: unknown): string | null {
 
 /** A stored config, or the default where it is missing or broken. */
 export function normalizeSurgeConfig(value: unknown): SurgeConfig {
-	if (!isRecord(value)) return DEFAULT_SURGE_CONFIG;
+	if (!isRecord(value)) {
+		return DEFAULT_SURGE_CONFIG;
+	}
 	const merged = {
 		...DEFAULT_SURGE_CONFIG,
 		...value,
@@ -220,7 +228,9 @@ export function normalizeSurgeConfig(value: unknown): SurgeConfig {
 			...(isRecord(value.overcharge) ? value.overcharge : {}),
 		},
 	};
-	if (surgeConfigProblem(merged) !== null) return DEFAULT_SURGE_CONFIG;
+	if (surgeConfigProblem(merged) !== null) {
+		return DEFAULT_SURGE_CONFIG;
+	}
 	const fine = merged as unknown as SurgeConfig;
 	return {
 		double_xp: {

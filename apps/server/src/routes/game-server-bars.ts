@@ -41,7 +41,7 @@ import { NO_STORE } from "./game-server-shared";
 
 // The game server and Australium bars (#178). Bars live only in the API
 // wallet, so the plugin buys spells and imprints and pays level-ups and
-// Chaos crystals here. An older plugin never calls these and spends nothing
+// Cursed crystals here. An older plugin never calls these and spends nothing
 // here; an older API answers 404 and the new plugin spends nothing.
 
 export const SERVER_SPELL_PURCHASE_PATH =
@@ -116,7 +116,7 @@ export function serverGrantCredits(
 			credits.push({
 				bars: earnings.chaosCrystal,
 				key: `chaos-crystal:${report.serverId}:${grant.id}`,
-				reason: "Chaos robot crystal",
+				reason: "Cursed robot crystal",
 			});
 		} else if (grant.kind === "career-level") {
 			credits.push({

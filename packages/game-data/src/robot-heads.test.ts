@@ -6,9 +6,9 @@ import {
 	bankHeads,
 	HEAD_SIZE_RULES,
 	HEAD_SIZES,
+	headBackpackTotals,
 	headCap,
 	headDropChance,
-	headBackpackTotals,
 	headSizeOf,
 	parseHeadBackpack,
 	parseHeadCount,
@@ -37,7 +37,7 @@ describe("robot head kinds", () => {
 		expect(headDropChance("robot", "megacharged")).toBeCloseTo(0.718, 6);
 		expect(headDropChance("giant", "overcharged")).toBeCloseTo(0.52, 6);
 		expect(headDropChance("giant", "megacharged")).toBeCloseTo(0.82, 6);
-		// A Chaos robot always drops its head, whatever its size.
+		// A Cursed robot always drops its head, whatever its size.
 		for (const size of HEAD_SIZES) {
 			expect(headDropChance(size, "chaos")).toBe(1);
 		}

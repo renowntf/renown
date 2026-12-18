@@ -9,7 +9,7 @@ import {
 } from "../src/index";
 
 describe("charged robots", () => {
-	test("stock, Overcharged, Megacharged and Chaos, as the plugin rolls them", () => {
+	test("stock, Overcharged, Australium and Cursed, as the plugin rolls them", () => {
 		expect(ROBOT_CHARGE_CLASSES.map((entry) => entry.id)).toEqual([
 			"stock",
 			"overcharged",
@@ -34,7 +34,22 @@ describe("charged robots", () => {
 		expect(over.bars + mega.bars).toBe(0);
 	});
 
-	test("Chaos has Megacharged stats", () => {
+	test("players see Australium and Cursed; the stored ids stay as they were", () => {
+		expect(ROBOT_CHARGE_CLASSES.map((entry) => entry.label)).toEqual([
+			"Stock",
+			"Overcharged",
+			"Australium",
+			"Cursed",
+		]);
+		for (const entry of ROBOT_CHARGE_CLASSES) {
+			expect(entry.label).not.toMatch(/Megacharged|Chaos/);
+		}
+		for (const modifier of MODIFIERS) {
+			expect(modifier.description).not.toMatch(/Megacharged|Chaos/);
+		}
+	});
+
+	test("Cursed has Australium stats", () => {
 		const mega = ROBOT_CHARGE_CLASSES[2];
 		const chaos = ROBOT_CHARGE_CLASSES[3];
 		expect(chaos.scale).toBe(mega.scale);
@@ -44,7 +59,7 @@ describe("charged robots", () => {
 		expect(chaos.moveMultiplier).toBe(mega.moveMultiplier);
 	});
 
-	test("eight Chaos traits, each named once", () => {
+	test("eight Curses, each named once", () => {
 		expect(ROBOT_CHAOS_TRAITS).toHaveLength(8);
 		expect(new Set(ROBOT_CHAOS_TRAITS.map((trait) => trait.id)).size).toBe(8);
 	});
@@ -57,7 +72,7 @@ describe("charged robots", () => {
 		const surge = MODIFIERS.find((modifier) => modifier.id === "elite_surge");
 		expect(surge?.label).toBe("Charge Surge");
 		expect(surge?.description).toBe(
-			"Rare robots roll one charge higher: more Megacharged and Chaos robots, with more loot."
+			"Every robot rolls one charge higher: more Australium and Cursed robots, with more loot."
 		);
 	});
 });

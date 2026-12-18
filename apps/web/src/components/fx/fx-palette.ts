@@ -33,7 +33,7 @@ export const FX_GOLD: FxPalette = {
 	outer: "#c9952c",
 };
 
-/** Chaos: a purple curse with TF2's spell-green core. */
+/** Cursed: a purple curse with TF2's spell-green core. */
 export const FX_CURSE: FxPalette = {
 	core: "#b9ef62",
 	ink: "#1d1426",

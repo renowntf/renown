@@ -19,7 +19,7 @@ const CLASS_ORDER = [
 	"spy",
 ] as const;
 
-/** Charged robot outline colours: stock, Overcharged, Megacharged, Chaos. */
+/** Charged robot tint colours: stock, Overcharged, Australium, Cursed. */
 const GRADE_COLORS = ROBOT_CHARGE_CLASSES.map((entry) => entry.color);
 
 /** The picture on a change card, built from the game's own art. */

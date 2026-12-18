@@ -1,6 +1,6 @@
 // The season page's charged robots say what the game rolls: the three
 // charges in order, their real names, sizes and bounties, and all eight
-// Chaos traits.
+// Curses.
 
 import { expect, test } from "bun:test";
 
@@ -8,11 +8,11 @@ import { ROBOT_CHAOS_TRAITS } from "@renown/game-data";
 
 import { CHAOS_TRAITS, CHARGED_TIERS } from "./charged-facts";
 
-test("Overcharged, Megacharged and Chaos, in that order", () => {
+test("Overcharged, Australium and Cursed, in that order", () => {
 	expect(CHARGED_TIERS.map((tier) => tier.name)).toEqual([
 		"Overcharged",
-		"Megacharged",
-		"Chaos",
+		"Australium",
+		"Cursed",
 	]);
 });
 
@@ -34,7 +34,7 @@ test("each charge's stats and bounty come from the game's table", () => {
 	expect(chaos?.share).toBe("3% of charged robots");
 });
 
-test("every Chaos trait is listed", () => {
+test("every Curse is listed", () => {
 	expect(CHAOS_TRAITS).toHaveLength(ROBOT_CHAOS_TRAITS.length);
 	expect(CHAOS_TRAITS.map((trait) => trait.name)).toContain("Volatile");
 });

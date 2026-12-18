@@ -9,7 +9,7 @@
 export const BAR_EARNINGS = {
 	/** Each career level, paid by the game server's grant (bar-grants.ts). */
 	careerLevel: 1,
-	/** The crystal a Chaos robot drops, for the merc who picks it up. */
+	/** The crystal a Cursed robot drops, for the merc who picks it up. */
 	chaosCrystal: 2,
 	/** Each daily contract. */
 	dailyContract: 1,
@@ -41,7 +41,7 @@ export const BAR_WAVES_PER_RUN = 10;
 //
 // Until December 2026 spells and imprints cost a second currency that the
 // game server kept. It paid 5 per career level and 10 per season level, 10
-// per Chaos crystal, and 10 to 100 per level milestone; an imprint cost 40 to
+// per Cursed crystal, and 10 to 100 per level milestone; an imprint cost 40 to
 // 120 of it. Per hour of play that is about five times what the bars pay
 // that a merc would spend on spells (see docs/internal/cosmetics.md), so
 // every old amount is divided by 5: the earnings above pay a fifth of the
