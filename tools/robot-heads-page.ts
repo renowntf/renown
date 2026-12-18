@@ -20,10 +20,7 @@ import {
 	buildRenownRobot,
 	robotModelUrl,
 } from "../apps/web/src/lib/tf-stage-renown/robot";
-import {
-	aimRobotHead,
-	HEAD_YAW,
-} from "../apps/web/src/lib/tf-stage-renown/robot-head-view";
+import { aimRobotHead } from "../apps/web/src/lib/tf-stage-renown/robot-head-view";
 import type { MvmRobotPreview } from "../packages/game-data/src/mvm-robot-loadout";
 import { robotDrawsItems } from "../packages/game-data/src/mvm-robot-preview";
 
@@ -113,7 +110,6 @@ async function drawAll(jobs: readonly HeadJob[]): Promise<void> {
 			scene.add(holder);
 			shadeModel(THREE, holder, false, true);
 			const cut = aimRobotHead(THREE, camera, merc, holder);
-			holder.rotation.y = HEAD_YAW;
 			holder.updateMatrixWorld(true);
 			renderer.clippingPlanes = cut ? [cut] : [];
 			renderer.render(scene, camera);

@@ -26,8 +26,12 @@ import { isSkinnedMesh } from "../tf-stage/tree";
 export const HEAD_CUT = 0.3;
 /** The camera's field of view, in degrees. */
 export const HEAD_FOV = 22;
-/** Room around the head in its square. */
-export const HEAD_MARGIN = 1.14;
+/**
+ * Room around the head in its square: what is drawn fills 1 / HEAD_MARGIN
+ * of the square along its larger side, in the middle both ways, so a tall
+ * hat or a helmet's crest never touches the edge.
+ */
+export const HEAD_MARGIN = 1.2;
 /** The head's turn in the still: titan's REST_YAW, the stage's rest turn. */
 export const HEAD_YAW = STAGE_YAW;
 /** A vertex moves with the head when this share of its weight is on it. */
@@ -94,7 +98,10 @@ function headTriangles(
 			const a = at(i);
 			const b = at(i + 1);
 			const c = at(i + 2);
-			if (((share[a] ?? 0) + (share[b] ?? 0) + (share[c] ?? 0)) / 3 >= ON_HEAD) {
+			if (
+				((share[a] ?? 0) + (share[b] ?? 0) + (share[c] ?? 0)) / 3 >=
+				ON_HEAD
+			) {
 				kept.push(a, b, c);
 			}
 		}
@@ -121,7 +128,7 @@ function headTriangles(
  * that moves with the hands, neck or body (the weapon, packs, coats) is
  * hidden, even where it reaches above the cut. On the robot itself each
  * triangle that does not move with the head is dropped. Gives each skinned
- * mesh's per-vertex head share, for the framing.
+ * mesh's per-vertex head share.
  */
 export function keepHeadOnly(
 	merc: BuiltMerc,
@@ -168,46 +175,100 @@ function isUnder(object: Three.Object3D, root: Three.Object3D): boolean {
 	return false;
 }
 
-/** What is left above the cut, as the camera sees it at the head's turn:
- * x across, z toward the camera. */
-function boxAboveCut(
+/**
+ * Everything that is drawn, in the world: each corner of a drawn triangle
+ * above the cut, and each point where one of its edges crosses the cut (the
+ * clipped edge the renderer draws). With the holder turned, this is what
+ * the camera sees.
+ */
+export function drawnPoints(
 	THREE: typeof Three,
 	root: Three.Object3D,
-	shares: ReadonlyMap<Three.Object3D, Float32Array>,
 	cutY: number
-): Three.Box3 {
-	const box = new THREE.Box3();
-	const v = new THREE.Vector3();
-	const cos = Math.cos(HEAD_YAW);
-	const sin = Math.sin(HEAD_YAW);
+): Three.Vector3[] {
+	root.updateMatrixWorld(true);
+	const points: Three.Vector3[] = [];
 	root.traverse((object) => {
 		if (!(isMesh(object) && isShown(object))) {
 			return;
 		}
-		const positions = object.geometry.getAttribute("position");
-		const share = object.userData[ITEM_MARK] ? undefined : shares.get(object);
-		for (let i = 0; i < positions.count; i += 1) {
-			if (share && (share[i] ?? 0) < ON_HEAD) {
-				continue;
+		const index = object.geometry.getIndex();
+		const count = index
+			? index.count
+			: object.geometry.getAttribute("position").count;
+		const world = new Map<number, Three.Vector3>();
+		const corner = (i: number): Three.Vector3 => {
+			const vertex = index ? index.getX(i) : i;
+			let at = world.get(vertex);
+			if (!at) {
+				at = object
+					.getVertexPosition(vertex, new THREE.Vector3())
+					.applyMatrix4(object.matrixWorld);
+				world.set(vertex, at);
+				if (at.y >= cutY) {
+					points.push(at);
+				}
 			}
-			object.getVertexPosition(i, v).applyMatrix4(object.matrixWorld);
-			if (v.y >= cutY) {
-				box.expandByPoint(
-					v.set(v.x * cos + v.z * sin, v.y, -v.x * sin + v.z * cos)
-				);
+			return at;
+		};
+		for (let i = 0; i + 2 < count; i += 3) {
+			const triangle = [corner(i), corner(i + 1), corner(i + 2)];
+			for (let k = 0; k < 3; k += 1) {
+				const a = triangle[k] as Three.Vector3;
+				const b = triangle[(k + 1) % 3] as Three.Vector3;
+				if ((a.y - cutY) * (b.y - cutY) < 0) {
+					points.push(a.clone().lerp(b, (cutY - a.y) / (b.y - a.y)));
+				}
 			}
 		}
 	});
-	return box;
+	return points;
+}
+
+/** Rounds of the fit: each one brings the drawn box nearer the middle. */
+const FIT_ROUNDS = 12;
+
+/**
+ * Where the camera, looking straight down -z, puts what is drawn: its
+ * projected box's middle and half its larger side, in the frame's own units
+ * (-1 to 1 both ways).
+ */
+function projectedBox(
+	points: readonly Three.Vector3[],
+	x: number,
+	y: number,
+	distance: number,
+	tan: number
+): { half: number; u: number; v: number } {
+	let u0 = Number.POSITIVE_INFINITY;
+	let u1 = Number.NEGATIVE_INFINITY;
+	let v0 = Number.POSITIVE_INFINITY;
+	let v1 = Number.NEGATIVE_INFINITY;
+	for (const point of points) {
+		const reach = (distance - point.z) * tan;
+		const u = (point.x - x) / reach;
+		const v = (point.y - y) / reach;
+		u0 = Math.min(u0, u);
+		u1 = Math.max(u1, u);
+		v0 = Math.min(v0, v);
+		v1 = Math.max(v1, v);
+	}
+	return {
+		half: Math.max(u1 - u0, v1 - v0) / 2,
+		u: (u0 + u1) / 2,
+		v: (v0 + v1) / 2,
+	};
 }
 
 /**
- * The head view, on a robot on its own holder at the scene's origin, not
- * yet turned: everything below a level cut under the jaw is to be clipped
- * away, the robot moves so its head is over the origin, and the camera
- * frames what is left (head, hat, helmet), so a tall hat still fits. Turn
- * the holder by HEAD_YAW before drawing. Returns the cut for the renderer,
- * or null when the robot has no head bone (it is then framed whole).
+ * The head view, on a robot on its own holder at the scene's origin:
+ * everything below a level cut under the jaw is to be clipped away, the
+ * robot moves so its head is over the origin, the holder turns by HEAD_YAW,
+ * and the camera frames what is drawn (head, hat, helmet; never the cut
+ * away neck) as the picture shows it: in the middle both ways, its larger
+ * side 1 / HEAD_MARGIN of the square, so a tall hat still fits and every
+ * robot is framed the same. Returns the cut for the renderer, or null when
+ * the robot has no head bone (it is then framed whole).
  */
 export function aimRobotHead(
 	THREE: typeof Three,
@@ -215,10 +276,10 @@ export function aimRobotHead(
 	merc: BuiltMerc,
 	holder: Three.Object3D
 ): Three.Plane | null {
+	holder.rotation.y = 0;
 	holder.updateMatrixWorld(true);
 	const { head } = merc;
 	let cutY = Number.NEGATIVE_INFINITY;
-	let shares = new Map<Three.Object3D, Float32Array>();
 	if (head) {
 		const top = head.getWorldPosition(new THREE.Vector3());
 		const neck = merc.root
@@ -226,28 +287,41 @@ export function aimRobotHead(
 			?.getWorldPosition(new THREE.Vector3());
 		const lift = (top.y - (neck?.y ?? top.y - 0.08)) * HEAD_CUT;
 		cutY = (neck?.y ?? top.y - 0.08) + lift;
-		shares = keepHeadOnly(merc, head);
+		keepHeadOnly(merc, head);
 		merc.root.position.x -= top.x;
 		merc.root.position.z -= top.z;
-		holder.updateMatrixWorld(true);
 	}
-	const box = boxAboveCut(THREE, holder, shares, cutY);
-	if (box.isEmpty()) {
+	// Measured after the turn: what the camera sees.
+	holder.rotation.y = HEAD_YAW;
+	const points = drawnPoints(THREE, holder, cutY);
+	if (points.length === 0) {
 		throw new Error("nothing of the robot is left to frame");
 	}
-	const floor = head ? cutY : box.min.y;
-	const height = box.max.y - floor;
-	const centerX = (box.min.x + box.max.x) / 2;
-	const centerY = floor + height / 2;
-	const half = Math.max(height / 2, (box.max.x - box.min.x) / 2) * HEAD_MARGIN;
-	const distance =
-		half / Math.tan(((HEAD_FOV / 2) * Math.PI) / 180) + box.max.z;
+	const box = new THREE.Box3().setFromPoints(points);
+	const depth = (box.min.z + box.max.z) / 2;
+	const tan = Math.tan(((HEAD_FOV / 2) * Math.PI) / 180);
+	const fill = 1 / HEAD_MARGIN;
+	let x = (box.min.x + box.max.x) / 2;
+	let y = (box.min.y + box.max.y) / 2;
+	let distance =
+		box.max.z +
+		(Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 / tan) *
+			HEAD_MARGIN;
+	for (let round = 0; round < FIT_ROUNDS; round += 1) {
+		const seen = projectedBox(points, x, y, distance, tan);
+		// The box's middle to the frame's middle, at the box's own depth,
+		// then nearer or further until its larger side fills its share.
+		x += seen.u * (distance - depth) * tan;
+		y += seen.v * (distance - depth) * tan;
+		distance = depth + ((distance - depth) * seen.half) / fill;
+	}
 	// Level with the middle of the head: the cut sits below eye level, so it
 	// is seen from above and never shows.
 	camera.fov = HEAD_FOV;
 	camera.aspect = 1;
-	camera.position.set(centerX, centerY, distance);
-	camera.lookAt(centerX, centerY, 0);
+	camera.position.set(x, y, distance);
+	camera.lookAt(x, y, 0);
 	camera.updateProjectionMatrix();
+	camera.updateMatrixWorld(true);
 	return head ? new THREE.Plane(new THREE.Vector3(0, 1, 0), -cutY) : null;
 }

@@ -1,6 +1,6 @@
-// A headless Chrome shaped like a phone (390 x 844, touch), driven over its
-// own debugging socket, so a check needs no browser package. Used by
-// phone-drawers.ts.
+// A headless Chrome shaped like a phone (390 x 844, touch), or like any
+// other screen, driven over its own debugging socket, so a check needs no
+// browser package. Used by phone-drawers.ts and robot-heads-layout.ts.
 
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,6 +9,17 @@ import { join } from "node:path";
 import { sleep } from "bun";
 
 export const PHONE = { height: 844, width: 390 };
+
+/** A screen to open the site on: its size in CSS pixels, a touch screen
+ * (a phone or a tablet, at twice the pixels) or not, the colour scheme it
+ * asks for, and still when it asks for reduced motion. */
+export interface Screen {
+	height: number;
+	mobile: boolean;
+	scheme?: "dark" | "light";
+	still?: boolean;
+	width: number;
+}
 const TRIES = 200;
 const STEP_MS = 150;
 
@@ -46,7 +57,9 @@ export interface Phone {
 	until: (code: string, name: string) => Promise<void>;
 }
 
-export async function startPhone(): Promise<Phone> {
+export async function startPhone(
+	screen: Screen = { ...PHONE, mobile: true }
+): Promise<Phone> {
 	const folder = mkdtempSync(join(tmpdir(), "renown-phone-"));
 	const chrome = spawn(
 		chromePath(),
@@ -58,7 +71,7 @@ export async function startPhone(): Promise<Phone> {
 			"--hide-scrollbars",
 			"--remote-debugging-port=0",
 			`--user-data-dir=${folder}`,
-			`--window-size=${PHONE.width},${PHONE.height}`,
+			`--window-size=${screen.width},${screen.height}`,
 			"about:blank",
 		],
 		{ stdio: "ignore" }
@@ -106,13 +119,24 @@ export async function startPhone(): Promise<Phone> {
 	await send("Page.enable");
 	await send("Runtime.enable");
 	await send("Emulation.setDeviceMetricsOverride", {
-		...PHONE,
-		deviceScaleFactor: 2,
-		mobile: true,
+		deviceScaleFactor: screen.mobile ? 2 : 1,
+		height: screen.height,
+		mobile: screen.mobile,
+		width: screen.width,
 	});
 	await send("Emulation.setTouchEmulationEnabled", {
-		enabled: true,
+		enabled: screen.mobile,
 		maxTouchPoints: 5,
+	});
+	await send("Emulation.setEmulatedMedia", {
+		features: [
+			...(screen.scheme
+				? [{ name: "prefers-color-scheme", value: screen.scheme }]
+				: []),
+			...(screen.still
+				? [{ name: "prefers-reduced-motion", value: "reduce" }]
+				: []),
+		],
 	});
 
 	async function read<T>(code: string): Promise<T> {

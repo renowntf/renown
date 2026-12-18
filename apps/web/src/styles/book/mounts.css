@@ -103,10 +103,15 @@ span.cb-mount {
 	color: rgba(42, 39, 37, 0.62);
 }
 
-.rn-app .cb-mount :is(img, svg) {
+/* The art's size in its card. A robot's plate sizes its own head and
+   portrait (robots/plates.css): its head fills the plate, in its middle. */
+.rn-app .cb-mount :is(img, svg):not(.cb-robot *) {
 	width: 76%;
 	height: auto;
 	aspect-ratio: 1;
+}
+
+.rn-app .cb-mount :is(img, svg) {
 	object-fit: contain;
 	transition:
 		transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1),
@@ -114,10 +119,15 @@ span.cb-mount {
 }
 
 .rn-app .cb-mount.is-missing :is(img, svg) {
-	width: 62%;
-	margin-bottom: 12%;
 	opacity: 0.15;
 	filter: brightness(0);
+}
+
+/* Lifted clear of the number under it. A robot's shadow stays in the
+   middle of its plate, where its head is once met. */
+.rn-app .cb-mount.is-missing :is(img, svg):not(.cb-robot *) {
+	width: 62%;
+	margin-bottom: 12%;
 }
 
 /* Seen, not collected yet: the art shows, faded and grey, not as a shadow. */

@@ -102,11 +102,16 @@
 	filter: none;
 }
 
-/* A boss portrait fills its plate and stands a little in front of it. */
+/* A boss portrait fills its plate and stands a little in front of it, in
+   its middle, met or not. */
 .rn-app .cb-mount .cb-boss img {
 	position: relative;
 	z-index: 1;
 	width: 92%;
+	height: auto;
+	aspect-ratio: 1;
+	margin: 0;
+	object-fit: contain;
 	filter: var(--rn-lift-3);
 }
 

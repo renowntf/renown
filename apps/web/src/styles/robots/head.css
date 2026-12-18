@@ -2,7 +2,11 @@
 
 /* The head's still fills its box. The place it stands in sizes the box;
    alone, it is as big as the size it was drawn for (--rhd-size). No
-   weight, so the place's own rules win, a placed head (.gp__boss) too. */
+   weight, so the place's own rules win, a placed head (.gp__boss) too.
+   The still itself always fills the box exactly: it is framed with the
+   head in its middle (robot-head-view.ts), so a page's own rules for its
+   pictures (a size, a margin) would move the head off the middle. A place
+   can still fade or darken it. */
 :where(.rhd) {
 	position: relative;
 	display: inline-block;
@@ -12,12 +16,16 @@
 	vertical-align: middle;
 }
 
-.rhd > .rhd__head {
+:root .rhd > img.rhd__head {
 	display: block;
 	width: 100%;
+	max-width: none;
 	height: 100%;
+	max-height: none;
+	aspect-ratio: auto;
 	margin: 0;
 	object-fit: contain;
+	object-position: center;
 }
 
 /* TF2's wave bar icon of the robot at the head's bottom right, on the wave
