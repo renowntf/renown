@@ -170,6 +170,28 @@ const SIGNATURES: Readonly<Record<string, Signature>> = {
 	"spy-cicle": ["backstabs", 500, "Backstab 500 robots"],
 };
 
+// The share of its damage a weapon keeps after a flat damage penalty, from
+// its tooltip ("-75% damage penalty"). Afterburn and sapper penalties do not
+// count: they are not what hits a Tank.
+function damageShare(weapon: Tf2Weapon): number {
+	for (const line of weapon.lines) {
+		const penalty = /^-(\d+)% damage penalty$/i.exec(line.text);
+		if (penalty) {
+			return 1 - Number(penalty[1]) / 100;
+		}
+	}
+	return 1;
+}
+
+/**
+ * The Rank IV Tank damage goal of a weapon without a signature step. A weapon
+ * that hits softer needs as much less, rounded to 500: the Fan O'War keeps
+ * 25% of its damage, so 2,500 instead of a melee's 10,000 (#226).
+ */
+export function tankDamageGoal(weapon: Tf2Weapon, base: number): number {
+	return Math.max(500, Math.round((base * damageShare(weapon)) / 500) * 500);
+}
+
 function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 	const track = weaponTrack(weapon);
 	const signature = SIGNATURES[weapon.id];
@@ -214,6 +236,7 @@ function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 					tank: 20_000,
 				},
 			}[track];
+			const tank = tankDamageGoal(weapon, pace.tank);
 			return [
 				step(
 					"kills",
@@ -233,8 +256,8 @@ function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 				rankFour(
 					step(
 						"tankDamage",
-						pace.tank,
-						`Deal ${groupThousands(pace.tank)} damage to Tanks with it`
+						tank,
+						`Deal ${groupThousands(tank)} damage to Tanks with it`
 					)
 				),
 				step(

@@ -265,6 +265,20 @@ describe("ranks held and strikes", () => {
 		expect(WEAPON_MILESTONES.at(-1)?.count).toBe(WEAPONS.length);
 	});
 
+	test("a weapon with a damage penalty needs that much less Tank damage (#226)", () => {
+		const tank = (id: string) =>
+			WEAPON_MASTERY.find((entry) => entry.weapon.id === id)?.steps.find(
+				(step) => step.counter === "tankDamage"
+			);
+		expect(tank("fan-owar")?.goal).toBe(2500);
+		expect(tank("fan-owar")?.task).toBe("Deal 2,500 damage to Tanks with it");
+		expect(tank("wrap-assassin")?.goal).toBe(3500);
+		expect(tank("bat")?.goal).toBe(10_000);
+		expect(tank("liberty-launcher")?.goal).toBe(37_500);
+		// An afterburn penalty is not a penalty on what hits the Tank.
+		expect(tank("degreaser")?.goal).toBe(50_000);
+	});
+
 	test("weapon lookup by id", () => {
 		expect(weaponById("direct-hit")?.shortName).toBe("Direct Hit");
 		expect(weaponById("connivers-kunai")?.shortName).toBe("Kunai");
