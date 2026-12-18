@@ -106,13 +106,14 @@ export function typeaheadIndex(
 	if (!query || labels.length === 0) {
 		return -1;
 	}
-	const repeat = [...query].every((letter) => letter === query[0]);
+	const first = query.charAt(0);
+	const repeat = [...query].every((letter) => letter === first);
 	// A fresh word may stay on the active option; a repeated letter moves on.
 	const start = repeat ? from + 1 : Math.max(from, 0);
 	for (let step = 0; step < labels.length; step++) {
 		const index = (start + step) % labels.length;
 		const label = labels[index]?.toLowerCase() ?? "";
-		if (label.startsWith(query) || (repeat && label.startsWith(query[0]))) {
+		if (label.startsWith(query) || (repeat && label.startsWith(first))) {
 			return index;
 		}
 	}
