@@ -65,6 +65,21 @@ void RenownTest_AotSideTeams()
         AssertEq("off AOT the mercs are RED", RenownMercTeam(), view_as<int>(TFTeam_Red));
     }
 
+    // AOT not running: the heartbeat names no mission, so the queue never
+    // takes the map alone for one (#157). Running: the mission it loaded.
+    char popfile[RENOWN_MAX_RUN_MISSION], mission[RENOWN_MAX_RUN_MISSION];
+    strcopy(popfile, sizeof(popfile), g_RenownAotPopfile);
+    bool logged = g_RenownAotMissingLogged;
+    g_RenownAotMissingLogged = true;
+    strcopy(g_RenownAotPopfile, sizeof(g_RenownAotPopfile), "ctf_2fort_aot1.pop");
+    GetRenownAotHeartbeatMission(mission, sizeof(mission));
+    AssertStrEq("AOT not running: no mission in the heartbeat", mission, "");
+    g_RenownAotRuntime = true;
+    GetRenownAotHeartbeatMission(mission, sizeof(mission));
+    AssertStrEq("AOT running: the mission it loaded", mission, "ctf_2fort_aot1-pop");
+    strcopy(g_RenownAotPopfile, sizeof(g_RenownAotPopfile), popfile);
+    g_RenownAotMissingLogged = logged;
+
     strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), side);
     g_RenownAotRuntime = runtime;
 }

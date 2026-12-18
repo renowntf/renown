@@ -33,11 +33,37 @@ void ApplyRenownAotEndless()
     }
 }
 
+bool g_RenownAotMissingLogged;
+
+// The mission an AOT map reports in the heartbeat: the one aot.smx loaded,
+// or none while aot.smx runs no mission here. The API never takes the map
+// alone for an AOT mission, so a party is not told "ready" for a mission
+// that never loaded (#157). Logged once a map, with the plugin's name, when
+// the server is meant to run a mode.
+void GetRenownAotHeartbeatMission(char[] mission, int maxlen)
+{
+    if (g_RenownAotRuntime && g_RenownAotPopfile[0] != '\0')
+    {
+        strcopy(mission, maxlen, g_RenownAotPopfile);
+        SanitizeRunIdentifier(mission, maxlen);
+        return;
+    }
+    mission[0] = '\0';
+    char playlist[32];
+    if (g_RenownAotMissingLogged || !(IsRenownAotPlaylistSet() || GetConfiguredRenownPlaylistId(playlist, sizeof(playlist))))
+    {
+        return;
+    }
+    g_RenownAotMissingLogged = true;
+    LogError("Renown: the Attack on Teufort plugin (aot.smx) %s on %s, so this server names no mission and the queue sends nobody here", IsRenownAotAvailable() ? "loaded no mission" : "is not running", g_CurrentMap);
+}
+
 // Renown's copy of the AOT state of this map (g_RenownAotRuntime,
 // g_RenownAotPopfile), read from aot.smx at map start, after the configs and
 // when a playlist answer arrives.
 void StartRenownAotRuntime()
 {
+    g_RenownAotMissingLogged = false;
     g_RenownAotRuntime = false;
     g_RenownAotPopfile[0] = '\0';
     if (!IsRenownAotMap() || !AOT_GetMission(g_RenownAotPopfile, sizeof(g_RenownAotPopfile)))

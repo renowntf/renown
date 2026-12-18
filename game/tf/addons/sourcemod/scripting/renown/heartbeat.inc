@@ -134,6 +134,11 @@ void SyncRenownServerHeartbeat()
 
     char mission[RENOWN_MAX_RUN_MISSION];
     strcopy(mission, sizeof(mission), g_CurrentMission);
+    if (!IsMvMMap())
+    {
+        // Off MvM: the mission aot.smx really runs, or none (#157).
+        GetRenownAotHeartbeatMission(mission, sizeof(mission));
+    }
     char mode[24];
     strcopy(mode, sizeof(mode), GetModeName());
     char status[16];

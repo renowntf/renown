@@ -341,6 +341,19 @@ describe("serverEntry", () => {
 			serverEntry({ map: "mvm_bigrock", missionId: "custom" }, ENTRIES)
 		).toBeUndefined();
 	});
+
+	test("off MvM only the mission AOT loaded counts, never the map (#157)", () => {
+		const teufort = { ...entry("ctf_2fort_aot1.pop", "ctf_2fort"), id: "aot1" };
+		// The Attack on Teufort plugin failed: the server names no mission.
+		expect(
+			serverEntry({ map: "ctf_2fort", missionId: "" }, [teufort])
+		).toBeUndefined();
+		expect(
+			serverEntry({ map: "ctf_2fort", missionId: "ctf_2fort_aot1-pop" }, [
+				teufort,
+			])
+		).toBe(teufort);
+	});
 });
 
 describe("what a party sees", () => {

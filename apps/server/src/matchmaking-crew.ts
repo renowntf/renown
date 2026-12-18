@@ -169,6 +169,13 @@ export function serverEntry(
 		(entry) => entry.aotSide === null || entry.aotSide === side
 	);
 	const byMission = ofSide.length > 0 ? ofSide : ofMission;
+	// Off MvM the plugin names the mission aot.smx really loaded, and none
+	// when the Attack on Teufort plugin is not running: the map alone is no
+	// mission there, so a party is never told "ready" for one that did not
+	// load (#157).
+	if (byMission.length === 0 && !heartbeat.map.startsWith("mvm_")) {
+		return;
+	}
 	if (byMission.length === 1) {
 		return byMission[0];
 	}
