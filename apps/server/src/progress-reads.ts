@@ -31,6 +31,82 @@ function rowSeason(row: StoredServerProgress): number {
 	return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : 0;
 }
 
+/** When the API took a row; a row from before that, the server's clock. */
+function rowTime(row: StoredServerProgress): number {
+	const at = row.receivedAt ?? row.syncedAt;
+	return at instanceof Date ? at.getTime() : 0;
+}
+
+/** The row the API took last; of rows taken at once, the first. */
+function newestRow(
+	rows: readonly StoredServerProgress[]
+): StoredServerProgress | undefined {
+	let newest: StoredServerProgress | undefined;
+	for (const row of rows) {
+		if (!newest || rowTime(row) > rowTime(newest)) {
+			newest = row;
+		}
+	}
+	return newest;
+}
+
+/** Adds an inventory's whole, positive counts into `into`. */
+function addCounts(into: Record<string, number>, counts: unknown): void {
+	if (typeof counts !== "object" || counts === null) {
+		return;
+	}
+	for (const [key, count] of Object.entries(counts)) {
+		const value =
+			typeof count === "number" && Number.isFinite(count) && count > 0
+				? Math.trunc(count)
+				: 0;
+		if (value > 0) {
+			into[key] = (into[key] ?? 0) + value;
+		}
+	}
+}
+
+/** All the tokens an inventory holds, whole and positive, else 0. */
+export function tokenTotal(inventory: unknown): number {
+	const counts: Record<string, number> = {};
+	if (typeof inventory === "object" && inventory !== null) {
+		addCounts(counts, (inventory as { tokens?: unknown }).tokens);
+	}
+	return Object.values(counts).reduce((sum, count) => sum + count, 0);
+}
+
+/**
+ * What a merc holds across all their game servers (#273). Each server keeps
+ * its own tokens and spell tokens, so the merc holds every server's, added
+ * up; the spell equipped is the one the newest report names.
+ */
+function mergeInventory(
+	rows: readonly StoredServerProgress[],
+	newest: StoredServerProgress | undefined
+): StoredServerProgress["inventory"] | undefined {
+	const tokens: Record<string, number> = {};
+	const spellTokens: Record<string, number> = {};
+	let reported = false;
+	for (const row of rows) {
+		if (row.inventory) {
+			reported = true;
+			addCounts(tokens, row.inventory.tokens);
+			addCounts(spellTokens, row.inventory.spellTokens);
+		}
+	}
+	if (!reported) {
+		return;
+	}
+	const equipped =
+		newest?.inventory?.equippedSpell ??
+		rows.find((row) => row.inventory?.equippedSpell)?.inventory?.equippedSpell;
+	return {
+		...(equipped === undefined ? {} : { equippedSpell: equipped }),
+		spellTokens,
+		tokens,
+	};
+}
+
 /** A whole, non-negative XP figure from a row, else 0. */
 function rowXp(row: StoredServerProgress, key: string): number {
 	const value = row.xp?.[key];
@@ -65,7 +141,9 @@ export interface XpCount {
  * - season XP is the same sum over the rows of the season that counts, plus
  *   the site's earned in it, up to level 100, and the pass level comes from
  *   it;
- * - everything else (stats, inventory, contracts, map) is the newest row's.
+ * - the inventory is every server's tokens added up (#273);
+ * - everything else (stats, contracts, map) is the newest row's: the one the
+ *   API took last, not the one whose server clock reads latest.
  *
  * A merc with XP from the site only gets a snapshot with just that XP: no
  * server, map or sync time.
@@ -75,7 +153,7 @@ export function mergeServerProgress(
 	{ seasonNumber, siteSeasonXp, siteXp = 0 }: XpCount = {},
 	steamId = rows[0]?.steamId ?? ""
 ): StoredServerProgress | undefined {
-	const [latest] = rows;
+	const latest = newestRow(rows);
 	if (!latest && siteXp <= 0) {
 		return;
 	}
@@ -90,8 +168,10 @@ export function mergeServerProgress(
 		}
 	}
 	seasonXp = Math.min(seasonXp, SEASON_XP_MAX);
+	const inventory = mergeInventory(rows, latest);
 	return {
 		...(latest ?? { steamId }),
+		...(inventory ? { inventory } : {}),
 		seasonNumber: season,
 		xp: {
 			...(latest?.xp ?? {

@@ -11,7 +11,7 @@ import { nonNegativeNumber } from "../domain";
 import { orUnavailable, refuse } from "../http";
 import { isDuplicateKey } from "../lib/mongo-once";
 import { recordPlayedClass } from "../player-class";
-import { latestServerProgress } from "../progress-reads";
+import { latestServerProgress, tokenTotal } from "../progress-reads";
 import {
 	mercCompletedRun,
 	mercHoldsWaveRecord,
@@ -243,7 +243,7 @@ export function recordSyncProgress(
 				.collection("renown_server_progress")
 				.findOne(
 					{ serverId: sync.serverId, steamId: sync.steamId },
-					{ projection: { sequence: 1, stats: 1 } }
+					{ projection: { inventory: 1, sequence: 1, stats: 1 } }
 				)
 		);
 		if (
@@ -298,6 +298,31 @@ export function recordSyncProgress(
 		});
 		if (!kept) {
 			return yield* refuse(409, "Stale sync snapshot");
+		}
+		// A server that held tokens for the merc now reports none (#273). Kept
+		// apart with what it held, so a loss like #262's can be traced and put
+		// back. Spending them all in game looks the same: the row says which.
+		const tokensBefore = tokenTotal(existing?.inventory);
+		if (
+			sync.inventory &&
+			tokensBefore > 0 &&
+			tokenTotal(sync.inventory) === 0
+		) {
+			yield* Effect.logWarning(
+				"Renown: a game server reports none of a merc's tokens",
+				{ serverId: sync.serverId, tokensBefore }
+			);
+			yield* database
+				.run((db) =>
+					db.collection("renown_inventory_drops").insertOne({
+						at: new Date(now),
+						before: existing?.inventory,
+						sequence: sync.sequence,
+						serverId: sync.serverId,
+						steamId: sync.steamId,
+					})
+				)
+				.pipe(Effect.ignore);
 		}
 		// The merc's MvM stat totals and stat boards grow by what this report
 		// adds (stat-totals-store.ts). Losing it costs the sync nothing: the

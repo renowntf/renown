@@ -8,7 +8,7 @@ import {
 
 import type { StoredServerProgress } from "./domain";
 import { playerProgressionFromProgress } from "./domain";
-import { mergeServerProgress } from "./progress-reads";
+import { mergeServerProgress, tokenTotal } from "./progress-reads";
 
 // Example data only: the Steam id, servers and XP below are made up.
 
@@ -138,5 +138,71 @@ describe("one level across a merc's game servers (#58, #133)", () => {
 			season: casualXpRequiredForLevel(MAX_PASS_LEVELS),
 			seasonPassLevel: 100,
 		});
+	});
+});
+
+describe("tokens across a merc's game servers (#273)", () => {
+	const held = (
+		serverId: string,
+		receivedAt: string,
+		inventory: StoredServerProgress["inventory"]
+	): StoredServerProgress => ({
+		...row(serverId, 3, { career: 10, season: 10 }),
+		inventory,
+		receivedAt: new Date(receivedAt),
+	});
+
+	test("the backpack holds every server's tokens, added up", () => {
+		const merged = mergeServerProgress([
+			held("missions", "2026-12-18T04:00:00Z", {
+				equippedSpell: "fireball",
+				spellTokens: { fireball: 1 },
+				tokens: { "scout:elite": 2, "soldier:freelance": 1 },
+			}),
+			held("expeditions", "2026-12-15T08:00:00Z", {
+				spellTokens: { bats: 1, fireball: 2 },
+				tokens: { "heavy:freelance": 4, "scout:elite": 3 },
+			}),
+		]);
+		expect(merged?.inventory).toEqual({
+			equippedSpell: "fireball",
+			spellTokens: { bats: 1, fireball: 3 },
+			tokens: {
+				"heavy:freelance": 4,
+				"scout:elite": 5,
+				"soldier:freelance": 1,
+			},
+		});
+	});
+
+	test("the newest report is the one the API took last, not the server clock's", () => {
+		const late = {
+			...held("fast-clock", "2026-12-17T00:00:00Z", { tokens: {} }),
+			syncedAt: new Date("2027-06-01T00:00:00Z"),
+		};
+		const merged = mergeServerProgress([
+			late,
+			held("missions", "2026-12-18T00:00:00Z", { tokens: { "spy:elite": 1 } }),
+		]);
+		expect(merged?.serverId).toBe("missions");
+		expect(merged?.inventory?.tokens).toEqual({ "spy:elite": 1 });
+	});
+
+	test("odd counts hold nothing, and no report keeps no inventory", () => {
+		const merged = mergeServerProgress([
+			held("a", "2026-12-18T00:00:00Z", {
+				tokens: { "medic:elite": 2.8, "pyro:elite": -2, "sniper:elite": "9" },
+			}),
+		]);
+		expect(merged?.inventory?.tokens).toEqual({ "medic:elite": 2 });
+		expect(
+			mergeServerProgress([row("b", 3, { career: 5 })])?.inventory
+		).toBeUndefined();
+	});
+
+	test("a token total counts whole, positive tokens only", () => {
+		expect(tokenTotal({ tokens: { a: 2, b: 0, c: -1, d: 1.5 } })).toBe(3);
+		expect(tokenTotal(undefined)).toBe(0);
+		expect(tokenTotal({ tokens: "x" })).toBe(0);
 	});
 });

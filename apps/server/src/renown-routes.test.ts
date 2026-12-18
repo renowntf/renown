@@ -205,6 +205,62 @@ describe("Renown route invariants", () => {
 		expect(forged.status).toBe(400);
 	});
 
+	test("the backpack holds the tokens of every server the merc played on (#273)", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
+		]);
+		setSession({ user: { id: "merc-1", name: "Real merc" } });
+		const headers = { authorization: `Bearer ${syncToken}` };
+		const sync = (
+			serverId: string,
+			tokens: Record<string, number>,
+			sequence = 1
+		) =>
+			postJson(
+				"/api/renown/server-sync",
+				makePayload({
+					inventory: { equippedSpell: null, spellTokens: {}, tokens },
+					sequence,
+					serverId,
+				}),
+				headers
+			);
+		const tokens = async () =>
+			(
+				(await (await request("/api/renown/profile")).json()) as {
+					tokens: Record<string, number>;
+				}
+			).tokens;
+
+		expect(
+			(await sync("teufort-01", { "class:freelance:soldier": 2 })).status
+		).toBe(202);
+		expect(
+			(
+				await sync("expeditions-01", {
+					"class:freelance:soldier": 3,
+					"weapon:mercenary:primary": 1,
+				})
+			).status
+		).toBe(202);
+		expect(await tokens()).toEqual({
+			"class:freelance:soldier": 5,
+			"weapon:mercenary:primary": 1,
+		});
+
+		// One server now holds none: the other server's stay, and the drop is
+		// kept with what that server held, to trace and put back.
+		expect((await sync("teufort-01", {}, 2)).status).toBe(202);
+		expect(await tokens()).toEqual({
+			"class:freelance:soldier": 3,
+			"weapon:mercenary:primary": 1,
+		});
+		expect(database.documents("renown_inventory_drops")).toEqual([
+			expect.objectContaining({ sequence: 2, serverId: "teufort-01", steamId }),
+		]);
+	});
+
 	test("the store lists nothing while nothing can be delivered", async () => {
 		const portal = (await (await request("/api/renown/portal")).json()) as {
 			shopItems: unknown[];
