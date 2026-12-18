@@ -60,6 +60,11 @@ public Action Command_RenownTestTanks(int args)
     NoteRenownTankLive("the stock Tank icon is a Tank", IsRenownTankIcon("tank"));
     NoteRenownTankLive("a custom Tank icon is a Tank", IsRenownTankIcon("tank_sticky_hellmet"));
     NoteRenownTankLive("a robot icon is not a Tank", !IsRenownTankIcon("heavy_giant"));
+    // #135: TF2 ends a rolled wave that only had a removed Tank before
+    // Renown starts it; that clear is not counted.
+    NoteRenownTankLive("an Expedition clear before its wave started is skipped", IsRenownUnplayedWaveClear(true, 12.5));
+    NoteRenownTankLive("an Expedition clear of a started wave counts", !IsRenownUnplayedWaveClear(true, 0.0));
+    NoteRenownTankLive("Missions count every clear", !IsRenownUnplayedWaveClear(false, 12.5));
 
     g_RenownTankLiveMode = g_Mode;
     g_CvarObjective.GetString(g_RenownTankLiveObjective, sizeof(g_RenownTankLiveObjective));

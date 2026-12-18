@@ -27,6 +27,22 @@ void QueueRenownRollingWave()
     }
 }
 
+// A clear for a wave Renown never saw start (renowntf/renown#135). In a
+// tank-free Expedition (exp_tanks.inc) a rolled wave that opens with only a
+// Tank loses it the next frame, and TF2 ends that empty wave at once, before
+// the rolling tick saw a robot. Counted, it gave a clear with no start and
+// moved the wave count, the extraction and the Courier's turn on for a wave
+// nobody played. The next robots start the next wave as before.
+bool IsRenownUnplayedWaveClear(bool expedition, float rollingClearedAt)
+{
+    return expedition && rollingClearedAt > 0.0;
+}
+
+bool IsRenownUnplayedWaveClearNow()
+{
+    return IsRenownUnplayedWaveClear(g_Mode == Mode_Expedition, g_RollingWaveClearedAt);
+}
+
 void TickRenownRollingWave()
 {
     if (g_RollingWaveClearedAt <= 0.0)
@@ -153,6 +169,11 @@ void BeginRenownWave(int eventWaveIndex)
 
 void EventMvmWaveComplete()
 {
+    if (IsRenownUnplayedWaveClearNow())
+    {
+        RenownTrace("wave_clear_unplayed", "after_wave=%d", g_Wave);
+        return;
+    }
     // Hardcore: everyone who went down this wave comes back now.
     ReleaseRenownHardcoreLock(true);
     RefreshRenownMvmContext();
