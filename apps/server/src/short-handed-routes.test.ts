@@ -204,7 +204,7 @@ function storedHeartbeat(fields: FakeMongoDocument = {}): FakeMongoDocument {
 function leave(
 	steamId: string,
 	runId: string,
-	reason: "left" | "afk" = "left"
+	reason: "left" | "afk" | "crash" | "back" = "left"
 ) {
 	return gameServerPost("/api/renown/server-leaver", {
 		reason,
@@ -310,6 +310,34 @@ describe("leavers", () => {
 			counted: true,
 			runsLeft: 2,
 		});
+	});
+
+	test("a crash costs nothing", async () => {
+		const crash = await leave(MERC.steamId, "run-1", "crash");
+		expect(await crash.json()).toMatchObject({
+			cooldownUntil: null,
+			counted: false,
+			runsLeft: 0,
+		});
+	});
+
+	test("a merc back in the run they left gets the leave taken back", async () => {
+		await leave(MERC.steamId, "run-1");
+		const second = await leave(MERC.steamId, "run-2");
+		expect(await second.json()).toMatchObject({
+			cooldownUntil: new Date(NOW + 5 * MIN).toISOString(),
+			runsLeft: 2,
+		});
+		const back = await leave(MERC.steamId, "run-2", "back");
+		expect(await back.json()).toMatchObject({
+			cooldownUntil: null,
+			counted: false,
+			forgiven: true,
+			runsLeft: 1,
+		});
+		// Nothing left to take back: the answer says so and changes nothing.
+		const again = await leave(MERC.steamId, "run-2", "back");
+		expect(await again.json()).toMatchObject({ forgiven: false, runsLeft: 1 });
 	});
 
 	test("the third leave in 24 hours closes the queue for 15 minutes", async () => {

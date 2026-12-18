@@ -15,13 +15,15 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { recordLeave } from "../short-handed-store";
+import { forgiveLeave, recordLeave } from "../short-handed-store";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 
 const leaverSchema = z
 	.object({
-		reason: z.enum(["left", "afk"]),
+		// "back": the merc came back to the run they left; the rest are why
+		// the seat opened.
+		reason: z.enum(["left", "afk", "crash", "back"]),
 		runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
 		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
 		steamId: z.string().regex(/^[0-9]{17}$/),
@@ -34,7 +36,8 @@ const leaverSchema = z
  */
 export function registerShortHandedRoutes(app: Hono<AppEnv>): void {
 	// Sent once a merc's reconnect grace ran out, or when AFK detection moved
-	// them to spectator. The same run counts once per merc.
+	// them to spectator. The same run counts once per merc, and a crash not
+	// at all. Sent again with "back" when the merc rejoins that run.
 	app.post(
 		"/api/renown/server-leaver",
 		route(
@@ -55,13 +58,22 @@ export function registerShortHandedRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(403, "Unknown sync server");
 				}
 				const now = yield* Clock.currentTimeMillis;
-				const { counted, leaver } = yield* database
-					.run((db) => recordLeave(db, report, now))
+				const { reason, ...run } = report;
+				const { counted, forgiven, leaver } = yield* database
+					.run(async (db) =>
+						reason === "back"
+							? { counted: false, ...(await forgiveLeave(db, run, now)) }
+							: {
+									forgiven: false,
+									...(await recordLeave(db, { ...run, reason }, now)),
+								}
+					)
 					.pipe(orUnavailable("Could not record the leaver"));
 				return c.json(
 					{
 						cooldownUntil: leaver.cooldownUntil?.toISOString() ?? null,
 						counted,
+						forgiven,
 						runsLeft: leaver.runsLeft,
 					},
 					200,

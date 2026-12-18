@@ -1,10 +1,10 @@
 import {
 	CONDUCT_WINDOW_MS,
-	effectiveTunables,
 	type ConductOffence,
 	type ConductRecord,
 	conductCooldownUntil,
 	conductRefusalLine,
+	effectiveTunables,
 	type QueueConduct,
 	queueConduct,
 	type TunableOverrides,
@@ -30,6 +30,9 @@ import { adminSteamIds } from "./steam-account";
 // Admins never get an offence or a cooldown: what they do on the servers is
 // testing and running them. With Admin's queue penalties off (the default
 // for now, #84), nobody does.
+//
+// A crash costs nothing, and a merc who comes back to the run they left gets
+// that leave taken back (short-handed-store.ts).
 
 export const LEAVERS = "renown_leavers";
 
@@ -170,6 +173,47 @@ export async function recordOffence(
 		{ upsert: true }
 	);
 	return { counted: true, leaver };
+}
+
+/**
+ * Takes back the offence with this key: a merc who left a run and came back
+ * to it before it ended let nobody down for good. The cooldown is worked out
+ * again from the offences left. Answers whether there was one to take back.
+ */
+export async function forgiveOffence(
+	db: Db,
+	steamId: string,
+	key: string,
+	now: number
+): Promise<{ forgiven: boolean; leaver: StoredLeaver }> {
+	const collection = db.collection<StoredLeaver>(LEAVERS);
+	const before = await collection.findOne({ _id: steamId });
+	const taken = before?.leaves.find((leave) => leave.key === key);
+	if (!(before && taken)) {
+		return { forgiven: false, leaver: before ?? emptyLeaver(steamId, now) };
+	}
+	const leaves = before.leaves.filter((leave) => leave.key !== key);
+	const until = conductCooldownUntil(records(leaves), now);
+	const inRun = taken.reason === "left" || taken.reason === "afk";
+	const leaver: StoredLeaver = {
+		...before,
+		cooldownUntil: until === null ? null : new Date(until),
+		leaves,
+		runsLeft: Math.max(0, before.runsLeft - (inRun ? 1 : 0)),
+		updatedAt: new Date(now),
+	};
+	await collection.updateOne(
+		{ _id: steamId },
+		{
+			$set: {
+				cooldownUntil: leaver.cooldownUntil,
+				leaves: leaver.leaves,
+				runsLeft: leaver.runsLeft,
+				updatedAt: leaver.updatedAt,
+			},
+		}
+	);
+	return { forgiven: true, leaver };
 }
 
 /** A merc's standing with the queue, as the portal shows it. Clean for admins. */

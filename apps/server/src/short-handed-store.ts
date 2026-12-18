@@ -3,6 +3,7 @@ import type { Db } from "mongodb";
 
 import {
 	emptyLeaver,
+	forgiveOffence,
 	LEAVERS,
 	mercsOnServer,
 	recordOffence,
@@ -17,8 +18,10 @@ import type { StoredServerHeartbeat } from "./domain";
 // at once when AFK detection moved them to spectator. One run counts once
 // per merc, so a report sent twice, or a merc who leaves the same run again,
 // adds nothing. A merc who leaves a server with no other merc on it let
-// nobody down, and that costs nothing. What a leave costs is in
-// conduct-store.ts.
+// nobody down, and that costs nothing. Neither does a crash: TF2 timed the
+// merc out, so their game or connection failed, not their will. A merc who
+// comes back to the run they left gets the leave taken back. What a leave
+// costs is in conduct-store.ts.
 
 /** One leave as a game server reports it. */
 export interface LeaveReport {
@@ -26,6 +29,14 @@ export interface LeaveReport {
 	runId: string;
 	serverId: string;
 	steamId: string;
+}
+
+/** The run a merc left, and came back to: a game server tells it. */
+export type ReturnReport = Omit<LeaveReport, "reason">;
+
+/** Key of a run left: the server and its run, so a run counts once. */
+function runKey(report: ReturnReport): string {
+	return `${report.serverId}:${report.runId}`;
 }
 
 /**
@@ -66,10 +77,13 @@ export async function recordLeave(
 ): Promise<{ counted: boolean; leaver: StoredLeaver }> {
 	// The server reports the leave once the merc is gone or in spectator, so
 	// the mercs on its teams are the others.
-	const heartbeat = await db
-		.collection<StoredServerHeartbeat>("renown_server_heartbeats")
-		.findOne({ serverId: report.serverId });
-	if (mercsOnServer(heartbeat, now) === 0) {
+	const heartbeat =
+		report.reason === "crash"
+			? null
+			: await db
+					.collection<StoredServerHeartbeat>("renown_server_heartbeats")
+					.findOne({ serverId: report.serverId });
+	if (report.reason === "crash" || mercsOnServer(heartbeat, now) === 0) {
 		const before = await db
 			.collection<StoredLeaver>(LEAVERS)
 			.findOne({ _id: report.steamId });
@@ -80,11 +94,19 @@ export async function recordLeave(
 	}
 	return await recordOffence(
 		db,
-		{
-			key: `${report.serverId}:${report.runId}`,
-			reason: report.reason,
-			steamId: report.steamId,
-		},
+		{ key: runKey(report), reason: report.reason, steamId: report.steamId },
 		now
 	);
+}
+
+/**
+ * The merc is back in the run they left: the leave it cost is taken back.
+ * Answers whether there was one, and the merc's record after it.
+ */
+export function forgiveLeave(
+	db: Db,
+	report: ReturnReport,
+	now: number
+): Promise<{ forgiven: boolean; leaver: StoredLeaver }> {
+	return forgiveOffence(db, report.steamId, runKey(report), now);
 }

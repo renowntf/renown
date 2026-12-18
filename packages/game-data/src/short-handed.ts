@@ -23,8 +23,11 @@ export const SHORT_HANDED_MAX_PERCENT = 30;
 /** The XP bonus of a merc who fills an open seat mid-run, for that run. */
 export const REINFORCEMENT_XP_PERCENT = 25;
 
-/** Why a RED seat opened mid-run: the merc left, or AFK moved them. */
-export type SeatOpenReason = "left" | "afk";
+/**
+ * Why a RED seat opened mid-run: the merc left, AFK moved them, or their game
+ * lost the server (TF2 timed them out: a crash or a dropped connection).
+ */
+export type SeatOpenReason = "left" | "afk" | "crash";
 
 /**
  * How many mercs the team is short. The team is the most mercs it had on RED
