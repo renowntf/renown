@@ -47,7 +47,7 @@
 /* The slot keys are for a keyboard, as everywhere in the frame
  * (shell/frame.css); the menu and drawer sit outside the frame, so they are
  * named here. */
-@media not ((hover: hover) and (pointer: fine)), (max-width: 760px) {
+@media not ((hover: hover) and (pointer: fine)), (max-width: 760px), (any-pointer: coarse) {
 	:is(.lb-taunts, .lb-taunts--drawer) li .rn-key {
 		display: none;
 	}

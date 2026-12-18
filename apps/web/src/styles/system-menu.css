@@ -255,7 +255,7 @@
 
 /* The keyboard list. Without a keyboard its key caps hide (shell/frame.css),
  * so the whole list goes with them on the same screens. */
-@media not ((hover: hover) and (pointer: fine)), (max-width: 760px) {
+@media not ((hover: hover) and (pointer: fine)), (max-width: 760px), (any-pointer: coarse) {
 	.sm .sm__keys {
 		display: none;
 	}
