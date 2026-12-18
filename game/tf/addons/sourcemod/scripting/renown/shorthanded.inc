@@ -12,9 +12,13 @@
 // time costs nothing. A merc who goes to spectator mid-run (AFK, or by hand)
 // keeps the seat the same way.
 //
-// When the grace runs out, the seat opens: the API is told who left (it
-// counts toward their queue cooldown) and the heartbeat reports the open
-// seat, so the queue sends a reinforcement before it opens new servers.
+// When the grace runs out, the seat opens: the API is told who left and why
+// (reason "afk" for a merc still on the server, "crash" for a merc whose
+// connection timed out, which costs nothing, else "left", which counts
+// toward their queue cooldown) and the heartbeat reports the open seat, so
+// the queue sends a reinforcement before it opens new servers. A reported
+// merc who is back on the team in the same run takes the leave back (reason
+// "back", once).
 //
 // Only squad runs: Missions, AOT and Gauntlet. A free-for-all Expedition is
 // drop in, drop out.
@@ -39,9 +43,13 @@ char g_SeatNames[RENOWN_SEAT_MAX][MAX_NAME_LENGTH];
 int g_SeatSince[RENOWN_SEAT_MAX];
 // True for a slot held only because the server was full (no squad run).
 bool g_SeatFullOnly[RENOWN_SEAT_MAX];
+// True when the merc's connection timed out (a crash, not a leave).
+bool g_SeatCrashed[RENOWN_SEAT_MAX];
 int g_SeatCount;
 // Seats that opened in this run and are still empty, for the heartbeat.
 int g_SeatsOpened;
+// Steam IDs reported as leavers this run, until they are back on the team.
+StringMap g_SeatLeavers;
 
 void CreateRenownSeatHoldConVars()
 {
@@ -100,7 +108,46 @@ void RemoveRenownSeatHold(int index)
         strcopy(g_SeatNames[moved], sizeof(g_SeatNames[]), g_SeatNames[moved + 1]);
         g_SeatSince[moved] = g_SeatSince[moved + 1];
         g_SeatFullOnly[moved] = g_SeatFullOnly[moved + 1];
+        g_SeatCrashed[moved] = g_SeatCrashed[moved + 1];
     }
+}
+
+// A disconnect reason of a lost connection: the game crashed or the network
+// went, which is no offence. TF2 says "... timed out" for it.
+bool IsRenownCrashReason(const char[] reason)
+{
+    return StrContains(reason, "timed out", false) != -1;
+}
+
+// Why a seat opened, as the API takes it: "afk" for a merc still on the
+// server, "crash" for one whose connection timed out, else "left".
+void GetRenownSeatLeaveReason(bool connected, bool crashed, char[] reason, int maxlen)
+{
+    strcopy(reason, maxlen, connected ? "afk" : (crashed ? "crash" : "left"));
+}
+
+// The leavers reported this run start afresh: a map start, a run's end.
+void ClearRenownSeatLeavers()
+{
+    if (g_SeatLeavers != null)
+    {
+        g_SeatLeavers.Clear();
+    }
+}
+
+void RememberRenownSeatLeaver(const char[] steamId)
+{
+    if (g_SeatLeavers == null)
+    {
+        g_SeatLeavers = new StringMap();
+    }
+    g_SeatLeavers.SetValue(steamId, true);
+}
+
+// True once for a merc reported as a leaver this run, who is back now.
+bool TakeBackRenownSeatLeave(const char[] steamId)
+{
+    return g_SeatLeavers != null && g_SeatLeavers.Remove(steamId);
 }
 
 // The most mercs the server takes: TF2 turns away anyone past it.
@@ -140,7 +187,7 @@ int GetRenownSeatHoldEnd(int index)
 // server. A merc already held (spectator first, then a crash) keeps their
 // first time. afk: they stay on the server, in spectator, so their slot is
 // still theirs; only a squad run holds their seat in the team.
-void HoldRenownSeat(int client, const char[] reason, bool afk)
+void HoldRenownSeat(int client, const char[] reason, bool afk, bool crashed = false)
 {
     if (client < 1 || client > MaxClients || IsFakeClient(client))
     {
@@ -153,8 +200,15 @@ void HoldRenownSeat(int client, const char[] reason, bool afk)
         return;
     }
     char steamId[32];
-    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) || FindRenownSeatHold(steamId) != -1)
+    if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
     {
+        return;
+    }
+    int held = FindRenownSeatHold(steamId);
+    if (held != -1)
+    {
+        // Spectator first, then the connection went: a crash all the same.
+        g_SeatCrashed[held] = g_SeatCrashed[held] || crashed;
         return;
     }
     int grace = GetRenownReconnectGrace();
@@ -165,15 +219,17 @@ void HoldRenownSeat(int client, const char[] reason, bool afk)
             return;
         }
         // No hold: the seat opens at once.
-        char name[MAX_NAME_LENGTH];
+        char name[MAX_NAME_LENGTH], leave[16];
         GetClientName(client, name, sizeof(name));
-        OpenRenownSeat(steamId, name, afk ? "afk" : "left");
+        GetRenownSeatLeaveReason(afk, crashed, leave, sizeof(leave));
+        OpenRenownSeat(steamId, name, leave);
         return;
     }
     strcopy(g_SeatSteamIds[g_SeatCount], sizeof(g_SeatSteamIds[]), steamId);
     GetClientName(client, g_SeatNames[g_SeatCount], sizeof(g_SeatNames[]));
     g_SeatSince[g_SeatCount] = GetTime();
     g_SeatFullOnly[g_SeatCount] = !squad;
+    g_SeatCrashed[g_SeatCount] = crashed;
     g_SeatCount++;
     int minutes = (grace + 59) / 60;
     RenownChatAll("{value}%N{reset}'s %s is held {value}%d min{reset}", client, squad ? "seat" : "slot", minutes);
@@ -188,13 +244,16 @@ public Action Event_RenownSeatDisconnect(Event event, const char[] name, bool do
     {
         return Plugin_Continue;
     }
-    HoldRenownSeat(client, "dropped out", false);
+    char reason[128];
+    event.GetString("reason", reason, sizeof(reason));
+    bool crashed = IsRenownCrashReason(reason);
+    HoldRenownSeat(client, crashed ? "timed out" : "dropped out", false, crashed);
     return Plugin_Continue;
 }
 
 // RED to spectator mid-run: TF2's idle check, or by hand. Back to RED in time
 // keeps the seat; the tick sees that. A merc new to RED mid-run fills an
-// open seat.
+// open seat; one reported as a leaver this run takes the leave back.
 public void Event_RenownSeatTeam(Event event, const char[] name, bool dontBroadcast)
 {
     if (event.GetBool("disconnect"))
@@ -217,6 +276,11 @@ public void Event_RenownSeatTeam(Event event, const char[] name, bool dontBroadc
     if (team == RenownMercTeam() && IsRenownSquadRun() && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) && FindRenownSeatHold(steamId) == -1)
     {
         OnRenownSeatFilled();
+        if (TakeBackRenownSeatLeave(steamId))
+        {
+            LogMessage("Renown takes back the leave of %s (back on the team)", steamId);
+            ReportRenownLeaver(steamId, "back");
+        }
     }
 }
 
@@ -269,11 +333,12 @@ public Action Timer_RenownSeatTick(Handle timer)
         }
         // Still on the server but not on RED: AFK in spectator.
         bool afk = FindRenownSeatClient(g_SeatSteamIds[index]) != 0;
-        char steamId[32], seatName[MAX_NAME_LENGTH];
+        char steamId[32], seatName[MAX_NAME_LENGTH], leave[16];
         strcopy(steamId, sizeof(steamId), g_SeatSteamIds[index]);
         strcopy(seatName, sizeof(seatName), g_SeatNames[index]);
+        GetRenownSeatLeaveReason(afk, g_SeatCrashed[index], leave, sizeof(leave));
         RemoveRenownSeatHold(index);
-        OpenRenownSeat(steamId, seatName, afk ? "afk" : "left");
+        OpenRenownSeat(steamId, seatName, leave);
     }
     return Plugin_Continue;
 }
@@ -286,6 +351,7 @@ void OpenRenownSeat(const char[] steamId, const char[] seatName, const char[] re
     RenownChatAll("{value}%s{reset}'s seat is open for the queue", seatName);
     LogMessage("Renown opened the seat of %s (%s)", steamId, reason);
     ReportRenownLeaver(steamId, reason);
+    RememberRenownSeatLeaver(steamId);
     SyncRenownServerHeartbeat();
 }
 
@@ -312,6 +378,7 @@ void OnRenownSeatHoldRunEnded()
         }
     }
     g_SeatsOpened = 0;
+    ClearRenownSeatLeavers();
 }
 
 // Held seats whose merc is not connected at all: the admission check counts
@@ -463,7 +530,9 @@ public void OnRenownLeaverResponse(HTTPResponse response, any value)
     if (!IsRenownHttpSuccess(response))
     {
         LogError("Renown leaver report failed with HTTP status %d", response.Status);
+        return;
     }
+    LogMessage("Renown leaver report answered HTTP %d", response.Status);
 }
 #else
 void ReportRenownLeaver(const char[] steamId, const char[] reason)

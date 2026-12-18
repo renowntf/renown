@@ -252,6 +252,8 @@ public void OnMapStart()
     CreateRenownTimers();
     RenownRadarMapStart();
     RenownMapStart();
+    // A new map is a new run: no leave of the last one is taken back here.
+    ClearRenownSeatLeavers();
     RenownTraceMapStart();
     RenownRobotsMapStart();
     RenownPlaylistMapStart();
