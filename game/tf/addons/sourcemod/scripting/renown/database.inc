@@ -3,13 +3,29 @@
 #endif
 #define _RENOWN_DATABASE_INCLUDED
 
+// SourceMod keeps 29 characters of a cookie's name (clientprefs'
+// MAX_NAME_LENGTH, 30 with the end) and gives a merc's saved values back by
+// that cut name when they connect. A longer name saves, but its value never
+// comes back, so every token was 0 again after a reconnect (#262). The token
+// and spell shop names are made in buffers of this size: the cut name is the
+// name, and the values saved under it load again.
+#define RENOWN_COOKIE_NAME_SIZE 30
+
+// The slot words in the weapon token names. "secondary" is too long: its four
+// tiers were all cut to one name, so they get "sec" (#262).
+char g_RenownTokenCookieSlots[3][] = { "primary", "sec", "melee" };
+
+// The one cookie the four Secondary token tiers shared before #262. What it
+// holds moves to the Freelance Secondary token when the merc connects.
+Cookie g_CookieOldSecondaryTokens;
+
 void CreateRenownCookies()
 {
     for (int classIndex = 0; classIndex < 9; classIndex++)
     {
         for (int tier = 0; tier < RENOWN_TOKEN_TIER_COUNT; tier++)
         {
-            char name[64], description[96];
+            char name[RENOWN_COOKIE_NAME_SIZE], description[96];
             FormatEx(name, sizeof(name), "renown_class_token_%s_%s", g_RenownClassKeys[classIndex], g_RenownTokenTierKeys[tier]);
             FormatEx(description, sizeof(description), "Permanent %s class token for %s", g_RenownTokenTierKeys[tier], g_RenownClassKeys[classIndex]);
             g_CookieClassTokens[classIndex][tier] = RegClientCookie(name, description, CookieAccess_Protected);
@@ -19,12 +35,13 @@ void CreateRenownCookies()
     {
         for (int tier = 0; tier < RENOWN_TOKEN_TIER_COUNT; tier++)
         {
-            char name[64], description[96];
-            FormatEx(name, sizeof(name), "renown_weapon_token_%s_%s", g_RenownSlotNames[slot], g_RenownTokenTierKeys[tier]);
+            char name[RENOWN_COOKIE_NAME_SIZE], description[96];
+            FormatEx(name, sizeof(name), "renown_weapon_token_%s_%s", g_RenownTokenCookieSlots[slot], g_RenownTokenTierKeys[tier]);
             FormatEx(description, sizeof(description), "Permanent %s %s weapon token", g_RenownTokenTierKeys[tier], g_RenownSlotNames[slot]);
             g_CookieWeaponTokens[slot][tier] = RegClientCookie(name, description, CookieAccess_Protected);
         }
     }
+    g_CookieOldSecondaryTokens = RegClientCookie("renown_weapon_token_secondary", "Secondary weapon tokens from before #262, every tier in one", CookieAccess_Protected);
     g_CookieCareerXp = RegClientCookie("renown_career_xp", "MvM credit XP earned over the career", CookieAccess_Protected);
     g_CookieSeasonXp = RegClientCookie("renown_season_xp", "MvM credit XP earned this season", CookieAccess_Protected);
     g_CookieTeamSupportXp = RegClientCookie("renown_team_support_xp", "Support XP from a teammate's MvM credit pickup", CookieAccess_Protected);
@@ -42,7 +59,7 @@ void CreateRenownCookies()
     static const char shopIds[RENOWN_MAX_SPELL_SHOP_ITEMS][] = { "fireball", "bats", "healing_aura", "meteor_shower", "teleport", "invisibility", "plague", "skeleton_horde", "golden_finish" };
     for (int item = 0; item < RENOWN_MAX_SPELL_SHOP_ITEMS; item++)
     {
-        char cookieName[64], description[96];
+        char cookieName[RENOWN_COOKIE_NAME_SIZE], description[96];
         FormatEx(cookieName, sizeof(cookieName), "renown_spell_shop_%s", shopIds[item]);
         FormatEx(description, sizeof(description), "Owned free spell shop imprint: %s", shopIds[item]);
         g_CookieSpellShopOwned[item] = RegClientCookie(cookieName, description, CookieAccess_Protected);
@@ -150,6 +167,7 @@ void LoadPlayerState(int client)
     if (!IsRenownMercInServer(client) || g_StateLoaded[client]) return;
     ResetClientState(client);
     g_StateLoaded[client] = true;
+    MoveOldSecondaryTokens(client);
     if (g_Database == null) return;
     char steamId[32], escapedSteamId[64], query[4096];
     if (!GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true)) { g_StateLoaded[client] = false; return; }
@@ -334,6 +352,18 @@ void AddCookieInt(int client, Cookie cookie, int amount)
     SetCookieInt(client, cookie, next);
 }
 
+// Secondary tokens saved before #262 sit in one cookie for all four tiers.
+// Nearly all of them were Freelance drops, so they become Freelance ones,
+// once: the old cookie is 0 after.
+void MoveOldSecondaryTokens(int client)
+{
+    if (!AreClientCookiesCached(client)) return;
+    int held = GetCookieInt(client, g_CookieOldSecondaryTokens);
+    if (held <= 0) return;
+    AddCookieInt(client, g_CookieWeaponTokens[1][TokenTier_Freelance], held);
+    SetCookieInt(client, g_CookieOldSecondaryTokens, 0);
+}
+
 void FlushAllPlayers()
 {
     for (int client = 1; client <= MaxClients; client++)
@@ -345,3 +375,5 @@ void FlushAllPlayers()
         }
     }
 }
+
+#include "renown/cookie_names_tests.inc"

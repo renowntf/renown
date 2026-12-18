@@ -251,9 +251,9 @@ void RunRenownTests()
     RunRenownTestSuite("chat filter", RenownTest_ChatFilter);
     // Defined in chat_colours_tests.inc: reward and token lines in TF2 colours.
     RunRenownTestSuite("chat colours", RenownTest_ChatColours);
-    // Defined in join_motd.inc.
+    RunRenownTestSuite("cookie names load back", RenownTest_CookieNames);
+    // Defined in join_motd.inc and motd.inc.
     RunRenownTestSuite("join MOTD", RenownTest_JoinMotd);
-    // Defined in motd.inc.
     RunRenownTestSuite("MOTD sign-in", RenownTest_MotdSignIn);
     RunRenownTestSuite("Expedition extras", RenownTest_ExpeditionExtras);
     // Defined in server_pool.inc: Attack on Teufort in the pool.
