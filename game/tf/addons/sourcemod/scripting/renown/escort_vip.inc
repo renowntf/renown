@@ -16,8 +16,8 @@
 //   - Each leg pays renown_vip_leg_xp to every merc on RED and fires the team
 //     objective "escort-leg"; the last one pays renown_vip_clear_xp more,
 //     fires "escort-clear" and wins the run. When the clock
-//     (renown_vip_seconds) runs out first, the escort fails and the mission
-//     is lost (mission_end.inc).
+//     (renown_vip_seconds) runs out first, the escort fails and the wave
+//     starts again (mission_end.inc).
 // Included from escort.inc.
 
 #define RENOWN_VIP_NAME "The Civilian"
@@ -214,14 +214,14 @@ void ClearRenownVip()
     EndRenownRunAsWin("the Civilian reached every drop point");
 }
 
-// The clock ran out: the escort fails, with no clear reward, and the mission
-// is lost (mission_end.inc).
+// The clock ran out: the escort fails, with no clear reward. Only the wave
+// is lost: it starts again and the escort with it (mission_end.inc, #239).
 void LoseRenownVip()
 {
     RenownTrace("vip_clock_out", "leg=%d of=%d", g_VipLeg + 1, g_VipLegCount);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
     RenownChatAll("{error}Time is up{reset} at drop point %d of %d", g_VipLeg + 1, g_VipLegCount);
-    ShowRenownAnnouncement("ESCORT FAILED\nThe clock ran out\nThe robots win this round");
+    ShowRenownAnnouncement("ESCORT FAILED\nThe clock ran out\nThe wave starts again");
     StopRenownEscort(true);
     EndRenownRunAsLoss("the escort clock ran out");
 }

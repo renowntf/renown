@@ -12,8 +12,6 @@ import { seededRandom, shuffleWith } from "./lib/seeded";
 
 /** Missions an Invasion day runs. */
 export const INVASION_DAILY_MISSIONS = 3;
-/** Waves RED may hold in a row before the run is lost. */
-export const INVASION_LOSS_LIMIT = 3;
 /** The difficulties Invasion picks from. */
 export const INVASION_DIFFICULTIES: readonly MvmMissionDefinition["difficulty"][] =
 	["intermediate", "advanced"];
@@ -47,7 +45,7 @@ export const INVASION_PLAYLIST: PlaylistDefinition & {
 	versusStock: [
 		"You are on BLU as a robot, with robot looks, footsteps and voice",
 		"A deployed bomb wins the wave; RED clearing it loses the wave",
-		`${INVASION_LOSS_LIMIT} waves lost in a row end the run`,
+		"A lost wave starts again, however many are lost in a row",
 		"Upgrade station in the BLU spawn, with robot augmentations",
 		"RED is defender bots; the mission's own robots fight beside you",
 	],

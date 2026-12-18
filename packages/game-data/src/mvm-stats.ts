@@ -132,7 +132,7 @@ export const STAT_CATALOG: readonly StatDefinition[] = [
 	stat("missionsCompleted", "Missions completed", "objective", "wins", "Runs completed with every wave"),
 	stat("flawlessVictories", "Flawless victories", "objective", "wins", "Completed runs with no lost wave and no merc death"),
 	stat("bestWave", "Best wave", "objective", "wave", "Deepest wave reached", { kind: "best" }),
-	stat("gauntletRuns", "Gauntlet runs", "objective", "runs", "Gauntlet runs ended: a wipe with no Spare Parts left, leaving, or the map ending"),
+	stat("gauntletRuns", "Gauntlet runs", "objective", "runs", "Gauntlet runs ended: the squad leaving, or the map ending"),
 	stat("gauntletBestDepth", "Deepest Gauntlet run", "objective", "waves", "Most waves cleared in one Gauntlet run", { kind: "best" }),
 	stat("perksPicked", "Perks picked", "objective", "perks", "Gauntlet perks taken after a cleared wave"),
 	stat("bombsDeployed", "Bombs deployed", "objective", "bombs", "Invasion: the bomb went off with the merc's robot carrying it"),

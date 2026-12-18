@@ -229,8 +229,8 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 			{
 				art: "loop",
-				name: "Until you fall",
-				note: "With no Spare Parts left, a wipe ends the run",
+				name: "No Spare Parts left",
+				note: "A wipe still restarts the wave",
 				tone: "ghost",
 			},
 		],
@@ -266,7 +266,7 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 			},
 		],
 		label: "Invasion",
-		rule: "Mann vs. Machine the other way round. If RED clears a wave it is lost and starts again; 3 lost in a row end the run.",
+		rule: "Mann vs. Machine the other way round. If RED clears a wave it is lost and starts again, as often as it takes.",
 	},
 	missions: {
 		badge: "Up to 5 stars",

@@ -8,14 +8,13 @@
 // back; the grave and its revive marker work as always. It holds RED's
 // respawns the way Hardcore does (playlist_effects.inc), for the whole run.
 // When every merc on RED is down, nobody is left to revive anyone: the
-// robots take the wave the way a deployed bomb does (run_outcome.inc). A
-// Raid or an Escort is one mission, and it is lost (mission_end.inc); in a
-// plain Expedition (endless survival) the wave starts again with every merc
-// back.
+// robots take the wave the way a deployed bomb does (run_outcome.inc). In
+// every mode the wave starts again with every merc back and the run goes on
+// (#239).
 //
 // A Gauntlet (gauntlet.inc) holds respawns the same way for each wave, and
-// lets go when the wave is cleared. Its wipe costs a Spare Part, or ends the
-// run when none is left.
+// lets go when the wave is cleared. Its wipe costs a Spare Part while the
+// squad has one.
 // Included from playlist.inc.
 
 // A second after a death, so a revive finishing on the same tick and TF2's
@@ -59,8 +58,8 @@ public Action Timer_RenownNoRespawnWipe(Handle timer, any serial)
     return Plugin_Stop;
 }
 
-// Every merc on RED is down: a Mission's run is lost, an Expedition's wave
-// starts again, a Gauntlet spends a Spare Part or ends.
+// Every merc on RED is down: the wave starts again in every mode, and a
+// Gauntlet spends a Spare Part if it has one.
 void CheckRenownNoRespawnWipe()
 {
     if (!IsRenownNoRespawnHeld() || !IsRenownMvmWaveRunning())
@@ -92,20 +91,8 @@ void CheckRenownNoRespawnWipe()
         OnRenownGauntletWipe();
         return;
     }
-    if (IsRenownOneMissionRun())
-    {
-        RenownChatAll("{error}Every merc is down{reset}, the mission is lost");
-        ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nThe robots win this round");
-    }
-    else if (g_Mode == Mode_Expedition)
-    {
-        RenownChatAll("{error}Every merc is down{reset}, the wave restarts");
-        ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nThe wave starts again");
-    }
-    else
-    {
-        RenownChatAll("{error}Every merc is down{reset}, the run is lost");
-        ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nNo Respawns: the run is lost");
-    }
+    // Only the wave is lost, in every mode: it starts again (#239).
+    RenownChatAll("{error}Every merc is down{reset}, the wave restarts");
+    ShowRenownAnnouncement("SQUAD DOWN\nEvery merc is down\nThe wave starts again");
     EndRenownRunAsLoss("every merc is down under No Respawns");
 }

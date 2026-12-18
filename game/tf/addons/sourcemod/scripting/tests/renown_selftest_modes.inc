@@ -7,7 +7,8 @@
 //   mvm_decoy@expedition#6             six Expedition waves
 //   mvm_decoy@rift+low_gravity+hardcore#2
 //   mvm_decoy@expedition+gauntlet#6    a Gauntlet: six waves with perk picks,
-//                                      then wipes until the run is lost
+//                                      then wipes past the Spare Parts; the
+//                                      wave still starts again (#239)
 //                                      (renown_selftest_gauntlet.inc)
 //   mvm_decoy@expedition+escort#1      an Escort: the robots come for the
 //                                      Civilian and it shoots back

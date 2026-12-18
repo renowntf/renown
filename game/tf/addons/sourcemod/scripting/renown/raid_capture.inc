@@ -164,8 +164,8 @@ void WinRenownRaid()
     EndRenownRunAsWin("every raid point was captured");
 }
 
-// The clock ran out: the raid fails, with no clear reward, and the mission
-// is lost (mission_end.inc).
+// The clock ran out: the raid fails, with no clear reward. Only the wave is
+// lost: it starts again and the raid with it (mission_end.inc, #239).
 void LoseRenownRaid()
 {
     char name[4];
@@ -173,7 +173,7 @@ void LoseRenownRaid()
     RenownTrace("raid_clock_out", "point=%s", name);
     EmitSoundToAll(RENOWN_SOUND_MISSION_FAIL);
     RenownChatAll("{error}Time is up{reset} at point %s of %d", name, g_RaidPointCount);
-    ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nThe robots win this round");
+    ShowRenownAnnouncement("RAID FAILED\nThe clock ran out\nThe wave starts again");
     StopRenownRaid();
     EndRenownRunAsLoss("the raid clock ran out");
 }

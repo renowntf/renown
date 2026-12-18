@@ -30,11 +30,11 @@ bool RenownGauntletIsBossWave(int wave, int every)
     return every > 0 && wave > 0 && wave % every == 0;
 }
 
-// A wipe with this many Spare Parts: the parts left after it, or -1 when the
-// run is over (a wipe with none left ends it).
+// A wipe with this many Spare Parts: the parts left after it. With none
+// left the wave still starts again; a wipe never ends the run (#239).
 int RenownGauntletPartsAfterWipe(int parts)
 {
-    return parts > 0 ? parts - 1 : -1;
+    return parts > 0 ? parts - 1 : 0;
 }
 
 // The XP a merc is paid when their run ends: per wave they cleared, and more
