@@ -13,13 +13,23 @@
 #                                    the 15 min cap, whichever comes first
 #   tf2-update.sh --boot <inst>      ExecStartPre of renown-tf2@ (drop-in tf2-update.conf): update before every
 #                                    start, at most TF2U_BOOT_LIMIT s; when Steam fails the old build starts (logged,
-#                                    and no new try for 30 min, so a crash loop does not wait on Steam each time)
+#                                    and no new try for 30 min, so a crash loop does not wait on Steam each time),
+#                                    then the gamedata check
 #   tf2-update.sh --gamedata <inst>  only the gamedata offset check
+#   tf2-update.sh --drill <inst> [s] the player warnings of an update (chat and center text, 15, 10, 5, 1 min and
+#                                    "restarting now"), s seconds apart (default 20), with no update and no restart.
+#                                    For screenshots of the in-game text. Also: game-ship.sh --update-drill
 #
-# After every update: game-ship.sh's after-check (REST in Pawn and Renown loaded) and titan's gamedata offset
-# check (gamedata-check.py, from titantf/titan game/server at 7901e621) on the gamedata files the live package
-# ships. A wrong offset posts a staff Discord alert through the webhook in secrets/discord-staff-webhook, when
-# that file exists (it is never printed); without it the alert is only logged.
+# After every update and before every start: titan's gamedata offset check (gamedata-check.py, from titantf/titan
+# game/server at 7901e621) on the gamedata files the live package ships; after an update also game-ship.sh's
+# after-check (REST in Pawn and Renown loaded). The check cannot place every key (engine classes, struct members,
+# keys that are not named Class::Method): it calls those "no such virtual function" even on a good build (29 on
+# build 11345174), so they are not alerts by themselves. Alerts (Infra 3, 19 Dec 2026): a key the check finds in
+# another vtable slot ("must be N", a sure wrong offset), the check not running, or after a TF2 update a key it
+# cannot place that it did not list before (the function may be gone). The lines of the last check are kept in
+# $R/gamedata-<inst>.known; a key a package ship adds is logged as a warning only.
+# An alert posts to the staff Discord through the webhook in secrets/discord-staff-webhook, when that file exists
+# (it is never printed); without it the alert is only logged ("ALERT:" lines).
 # Lock: /srv/renown/ship.lock, the one game-ship.sh takes, held from the stop to the start of an instance, so a
 # package ship and an update never restart the same server at once. steamcmd runs one at a time (steamcmd.lock).
 # Log: /var/log/renown-tf2-update.log: one "check:" line per check, plus detected, warned, applying, applied,
@@ -37,7 +47,8 @@ STEAM_EXTRA=${TF2U_STEAM_EXTRA:-}
 AFTER_EXT=${TF2U_AFTER_EXT:-REST in Pawn}; AFTER_PLUGIN=${TF2U_AFTER_PLUGIN:-Renown}
 WEBHOOK=$R/secrets/discord-staff-webhook
 
-say() { echo "tf2-update $(TZ=Asia/Singapore date '+%F %H:%M:%S SGT'): $*" >> "$LOG"; }
+ECHO=0  # 1: say also prints (the drill, run by hand)
+say() { local l; l="tf2-update $(TZ=Asia/Singapore date '+%F %H:%M:%S SGT'): $*"; echo "$l" >> "$LOG"; [ "$ECHO" = 0 ] || echo "$l"; return 0; }
 instances() { sed -n 's/^INSTANCES="\(.*\)"$/\1/p' "$R/game-ship.sh"; }
 ver() { sed -n 's/^PatchVersion=//p' "$1/tf/steam.inf" 2>/dev/null | tr -dc '0-9'; }
 age() { local m; m=$(stat -c %Y "$1" 2>/dev/null) || { echo 999999; return; }; echo $(( $(date +%s) - m )); }
@@ -88,7 +99,7 @@ alert() { # staff Discord alert through $WEBHOOK (root only, never printed); wit
 }
 
 gamedata() { # inst: titan's offset check on the gamedata files of the live package (else of the live source)
-	local inst=$1 dir=$T/$1 tmp like w rc=0 n c l
+	local inst=$1 dir=$T/$1 tmp like w rc=0 n c l b kb known=$R/gamedata-$1.known cur new sure gone bad u all
 	tmp=$(mktemp -d); like=$tmp
 	grep -E '^tf/addons/sourcemod/gamedata/[^/]+\.txt$' "$R/pkg.list" 2>/dev/null | sed 's#.*/##' | while read -r l; do : > "$tmp/$l"; done
 	if [ -z "$(ls -A "$tmp")" ]; then
@@ -96,13 +107,35 @@ gamedata() { # inst: titan's offset check on the gamedata files of the live pack
 		[ -d "$R/src-${c:0:8}/game/tf/addons/sourcemod/gamedata" ] && like=$R/src-${c:0:8}/game/tf/addons/sourcemod/gamedata
 	fi
 	n=$(ls "$like" | grep -c .)
-	w=$(timeout 90 python3 -I "$R/gamedata-check.py" --quiet --like "$like" "$dir/tf/bin/server_srv.so" "$dir/tf/addons/sourcemod/gamedata" 2>&1) || rc=$?
+	w=$(timeout 30 python3 -I "$R/gamedata-check.py" --quiet --like "$like" "$dir/tf/bin/server_srv.so" "$dir/tf/addons/sourcemod/gamedata" 2>&1) || rc=$?
 	rm -rf "$tmp"
-	[ -n "$w" ] && while IFS= read -r l; do say "GAMEDATA WARNING: $inst: $l"; done <<< "$w"
-	if [ "$rc" = 0 ]; then say "gamedata ok: $inst build $(ver "$dir"), $n package gamedata files, no wrong offset"; return 0; fi
-	say "gamedata bad: $inst build $(ver "$dir"), check exit $rc (1 = a WRONG offset, a plugin with it can crash the server; 2 = the check could not run)"
-	alert "$inst on TF2 build $(ver "$dir"): gamedata check exit $rc. $(grep -m3 '^WRONG' <<< "$w" | tr '\n' ' ')"
-	return 1
+	b=$(ver "$dir")
+	cur=$(grep -E '^(WRONG|STALE) ' <<< "$w" | LC_ALL=C sort -u)
+	if [ "$rc" -ge 2 ] || { [ "$rc" = 1 ] && [ -z "$cur" ]; }; then
+		say "gamedata bad: $inst build $b, check exit $rc, the check could not run ($(tail -1 <<< "$w"))"
+		alert "$inst on TF2 build $b: the gamedata check could not run (exit $rc)"
+		return 1
+	fi
+	# Lines of the last check: "build N", then its WRONG and STALE lines. Only what is new against it counts.
+	kb=$(sed -n '1s/^build //p' "$known" 2>/dev/null)
+	if [ -f "$known" ]; then new=$(LC_ALL=C comm -13 <(sed 1d "$known" | LC_ALL=C sort -u) <(echo "$cur") | grep .); else new=$cur; fi
+	sure=$(grep -F ', must be ' <<< "$new")                 # found in another slot: a sure wrong offset
+	gone=""; [ -n "$kb" ] && [ "$kb" != "$b" ] && gone=$(grep -F 'no such virtual function' <<< "$new")  # gone with the update?
+	bad=$(printf '%s\n%s\n' "$sure" "$gone" | grep .)
+	u=$(grep -cF 'no such virtual function' <<< "$cur"); all=$(grep -cF ', must be ' <<< "$cur")
+	{ echo "build $b"; [ -n "$cur" ] && echo "$cur"; } > "$known.new" && mv -f "$known.new" "$known"
+	while IFS= read -r l; do [ -n "$l" ] && say "GAMEDATA WARNING: $inst: $l"; done <<< "$bad"
+	if [ -n "$kb" ]; then   # a new key the check cannot place on the same build came with a package ship
+		while IFS= read -r l; do [ -n "$l" ] && ! grep -qxF -- "$l" <<< "$bad" && say "gamedata note: $inst: new since the last check on this build: $l"; done <<< "$new"
+	fi
+	if [ -n "$bad" ]; then
+		say "gamedata bad: $inst build $b, check exit $rc: $(grep -c . <<< "$sure") wrong offset(s), $(grep -c . <<< "$gone") key(s) the check placed on build $kb but not now; a plugin with a wrong offset can crash the server"
+		alert "$inst on TF2 build $b: gamedata check. $(head -3 <<< "$bad" | tr '\n' ' ')"
+		return 1
+	fi
+	if [ "$all" -gt 0 ]; then say "gamedata bad: $inst build $b, $all wrong offset(s) already reported (see $known)"; return 1; fi
+	say "gamedata ok: $inst build $b, $n package gamedata files, no wrong offset ($u keys the check cannot place, $([ -n "$kb" ] && echo "as on build $kb" || echo "first check, kept in $known"))"
+	return 0
 }
 
 after_check() { # inst port: as game-ship.sh --check, up to 180 s for the server to come up
@@ -157,12 +190,33 @@ apply() { # inst port reason: stop, update, start under ship.lock; then the afte
 	return 0
 }
 
-warn() { # inst port mark players
-	local label ok=sent
+warn() { # inst port mark players [drill: the same text, the chat line says no restart follows]
+	local label ok=sent tag="" pre=""
 	label=$(span "$3")
-	rcon "$1" "$2" "sm_say [TF2 update] This server restarts in $label for a TF2 update, or at the next map change if that comes first. Rejoin in a minute or two." >/dev/null || ok="NOT sent, rcon did not answer"
+	[ -n "${5:-}" ] && { tag=" (Drill: no restart.)"; pre="drill: "; }
+	rcon "$1" "$2" "sm_say [TF2 update] This server restarts in $label for a TF2 update, or at the next map change if that comes first. Rejoin in a minute or two.$tag" >/dev/null || ok="NOT sent, rcon did not answer"
 	rcon "$1" "$2" "sm_csay TF2 update: server restarts in $label" >/dev/null || ok="NOT sent, rcon did not answer"
-	say "warned: $1 restart in $label, chat and center text $ok, players $4"
+	say "${pre}warned: $1 restart in $label, chat and center text $ok, players $4"
+}
+
+drill() { # inst [gap s]: every player warning of an update window, gap s apart; no update, no restart (#280 screenshots)
+	local inst=$1 gap=${2:-20} spec i p port="" w ok=sent
+	for spec in $(instances); do IFS=: read -r i p _ _ _ <<<"$spec"; [ "$i" = "$inst" ] && port=$p; done
+	[ -n "$port" ] || { echo "tf2-update.sh: $inst is not in INSTANCES of $R/game-ship.sh" >&2; return 2; }
+	[[ $gap =~ ^[0-9]+$ ]] || { echo "tf2-update.sh: gap must be seconds" >&2; return 2; }
+	[ -f "$RUN/$inst.need" ] && { say "drill: $inst NOT run, a real update is queued"; return 1; }
+	ECHO=1
+	say "drill: $inst start, players $(players "$inst" "$port"); the warnings of a $(span "$CAP") window, $gap s apart, then the restart notice; no update, no restart"
+	for w in $CAP $WARN; do
+		warn "$inst" "$port" "$w" "$(players "$inst" "$port")" drill
+		sleep "$gap"
+	done
+	rcon "$inst" "$port" "sm_csay TF2 update: restarting now" >/dev/null || ok="NOT sent, rcon did not answer"
+	rcon "$inst" "$port" "sm_say [TF2 update] Restarting now for the TF2 update. Rejoin in a minute or two. (Drill: no restart.)" >/dev/null || ok="NOT sent, rcon did not answer"
+	say "drill: warned: $inst restarting now, chat and center text $ok"
+	sleep "$gap"
+	rcon "$inst" "$port" "sm_say [TF2 update] Drill over. No update, no restart." >/dev/null || true
+	say "drill: $inst done, no update, no restart (server $(systemctl is-active "renown-tf2@$inst"), players $(players "$inst" "$port"))"
 }
 
 step() { # inst port: one pass of the rule for a queued instance
@@ -253,7 +307,13 @@ check() {
 	say "check: $(printf '%s, ' "${parts[@]}" | sed 's/, $//')"
 }
 
-boot() { # inst: before every start; always exits 0 so srcds starts
+boot() { # inst: before every start, the update, then the gamedata check (Infra 3, 19 Dec 2026); always exits 0 so srcds starts
+	boot_update "$1"
+	[ -f "$T/$1/tf/bin/server_srv.so" ] && gamedata "$1"
+	return 0
+}
+
+boot_update() { # inst
 	local inst=$1 iv nv req
 	mkdir -p "$RUN"
 	iv=$(ver "$T/$inst"); [ -n "$iv" ] || { say "boot: $inst has no steam.inf, starting it as it is"; return 0; }
@@ -265,7 +325,7 @@ boot() { # inst: before every start; always exits 0 so srcds starts
 	if steam_update "$inst" "$BOOT_LIMIT"; then
 		nv=$(ver "$T/$inst")
 		chown -R tf2:tf2 "$T/$inst/tf/addons" "$T/$inst/tf/cfg" 2>/dev/null
-		if [ "$nv" != "$iv" ]; then say "applied: boot $inst $iv -> $nv"; clear_state "$inst"; gamedata "$inst"
+		if [ "$nv" != "$iv" ]; then say "applied: boot $inst $iv -> $nv"; clear_state "$inst"
 		else say "boot: $inst $iv, steamcmd has nothing newer (Steam: $req)"; fi
 	else
 		touch "$RUN/boot.failed"
@@ -280,5 +340,6 @@ case "${1:-}" in
 	--watch) watch ;;
 	--boot) boot "${2:?instance}" ;;
 	--gamedata) mkdir -p "$RUN"; gamedata "${2:?instance}" ;;
-	*) sed -n '2,32p' "$0"; exit 2 ;;
+	--drill) mkdir -p "$RUN"; drill "${2:?instance}" "${3:-20}" ;;
+	*) sed -n '2,39p' "$0"; exit 2 ;;
 esac

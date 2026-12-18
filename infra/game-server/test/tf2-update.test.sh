@@ -63,6 +63,8 @@ import os, sys
 f = os.environ["S"] + "/gamedata_rc"
 rc = int(open(f).read()) if os.path.exists(f) else 0
 if rc == 1: print("WRONG renown.games.txt: CTFPlayer::EquipWearable is 430, must be 431")
+if rc == 3:  # a key the check cannot place (as stac.txt and connect.games.txt on the live build)
+    print("WRONG stac.txt: CNetChan::GetMsgHandler is 47, but the binary has no such virtual function"); rc = 1
 sys.exit(rc)
 X
 chmod +x "$S"/bin/* "$T/steamcmd/steamcmd.sh"
@@ -128,6 +130,26 @@ expect "8 Steam down: asks steamcmd" "base 106, steamcmd has nothing newer (Stea
 rm -f "$S/steamdown"
 rm -f "$S/active/renown-tf2-update-watch"; bash "$U" --check
 expect "9 a stopped watcher is reported" "WATCHER NOT RUNNING" 2
+
+# 10 keys the check cannot place: an alert only when they are new after a TF2 update, then quiet
+echo 3 > "$S/gamedata_rc"; bash "$U" --gamedata missions
+expect "10 a key gone with the update alerts" "1 key(s) the check placed on build 105 but not now" 2
+: > "$LOG"; bash "$U" --gamedata missions
+expect "10 the same key on the same build is ok" "(1 keys the check cannot place, as on build 106)" 2
+grep -q "ALERT" "$LOG" && no "10 no second alert" || ok "10 no second alert"
+rm -f "$S/gamedata_rc"
+bash "$U" --boot missions
+expect "10 boot runs the gamedata check on a current build" "gamedata ok: missions build 106," 2
+
+# 11 drill: every warning, no update, no restart
+: > "$S/rcon.log"; : > "$S/systemctl.log"; echo 0 > "$S/players"
+bash "$U" --drill missions 0 > "$S/drill.out"; rc=$?
+expect "11 drill done" "drill: missions done, no update, no restart" 2
+[ $rc = 0 ] && grep -q "drill: warned: missions restart in 4 seconds" "$S/drill.out" && ok "11 drill prints its lines" || no "11 drill output (rc $rc)"
+[ "$(grep -c '(Drill: no restart.)' "$S/rcon.log")" = 4 ] && [ "$(grep -c '^sm_csay' "$S/rcon.log")" = 4 ] && ok "11 drill chat and center text" || no "11 drill rcon: $(cat "$S/rcon.log")"
+grep -qE ' (stop|start|restart) ' "$S/systemctl.log" && no "11 drill touched the server" || ok "11 drill leaves the server alone"
+n=$(cat "$S/steamcmd.calls" 2>/dev/null | wc -l); bash "$U" --drill missions 0 >/dev/null
+[ "$(cat "$S/steamcmd.calls" 2>/dev/null | wc -l)" = "$n" ] && ok "11 drill runs no steamcmd" || no "11 drill ran steamcmd"
 
 echo; echo "$pass passed, $fail failed"
 [ $fail = 0 ]
