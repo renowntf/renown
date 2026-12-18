@@ -2,7 +2,7 @@
 // it, with its still, from that item's key.
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -23,6 +23,7 @@ import {
 
 const ROOT = join(import.meta.dir, "../../../../..");
 const PUBLIC = "apps/web/public";
+const GLB = /\.glb$/;
 const listed = new Set(
 	readFileSync(join(ROOT, "tools/tf-assets/manifest.txt"), "utf8")
 		.split("\n")
@@ -56,17 +57,27 @@ function shipped(item: ShowcaseItem): boolean {
 }
 
 describe("showcase models", () => {
-	test("every model is found from its own key, with its still", () => {
+	test("every model has its still", () => {
 		expect(models.length).toBeGreaterThan(500);
 		for (const path of models) {
-			const key = keyOf(path);
-			const item = parseShowcaseKey(key);
-			expect(item, `${path}: ${key}`).not.toBeNull();
-			const name = item ? badgeModelName(item) : null;
-			expect(name ? `${PUBLIC}${badgeModelFile(name)}` : null).toBe(path);
-			expect(listed.has(path.replace(/\.glb$/, ".webp")), path).toBe(true);
+			expect(listed.has(path.replace(GLB, ".webp")), path).toBe(true);
 		}
 	});
+
+	// The model files come from the TF2 asset store, not git: a checkout
+	// without them (GitHub's runners) checks the list above and skips this.
+	test.skipIf(!models.every((path) => existsSync(join(ROOT, path))))(
+		"every model is found from its own key",
+		() => {
+			for (const path of models) {
+				const key = keyOf(path);
+				const item = parseShowcaseKey(key);
+				expect(item, `${path}: ${key}`).not.toBeNull();
+				const name = item ? badgeModelName(item) : null;
+				expect(name ? `${PUBLIC}${badgeModelFile(name)}` : null).toBe(path);
+			}
+		}
+	);
 
 	test("every coin, mastery rank, seal, grade, service year and spell has one", () => {
 		const missing: string[] = [];
@@ -85,13 +96,13 @@ describe("showcase models", () => {
 				check({ classId: id, kind: "mastery", rank });
 			}
 		}
-		for (let level = 1; level <= 50; level++) {
+		for (let level = 1; level <= 50; level += 1) {
 			check({ kind: "collector", level });
 		}
 		for (const level of [1, 26, 51, 76]) {
 			check({ kind: "grade", level });
 		}
-		for (let years = 1; years <= SERVICE_BADGE_MAX_YEARS; years++) {
+		for (let years = 1; years <= SERVICE_BADGE_MAX_YEARS; years += 1) {
 			check({ kind: "service", years });
 		}
 		for (const { id } of SPELLS) {
