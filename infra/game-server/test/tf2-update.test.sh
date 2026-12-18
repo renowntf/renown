@@ -1,0 +1,133 @@
+#!/bin/bash
+# Tests infra/game-server/tf2-update.sh (renowntf/renown#280) against fake servers: Steam, steamcmd, rcon,
+# systemctl and journalctl are stubs. No TF2, no network. Run as root in a throwaway container:
+#   docker run --rm -v "$PWD/infra/game-server:/w:ro" python:3.12-slim bash /w/test/tf2-update.test.sh
+set -u
+W=$(cd "$(dirname "$0")/.." && pwd)
+S=$(mktemp -d); export S
+export TF2U_ROOT=$S/renown TF2U_TF2=$S/tf2 TF2U_LOG=$S/update.log TF2U_RUN=$S/run
+export TF2U_CAP=12 TF2U_WARN="8 4" TF2U_POLL=1 TF2U_RETRY=1800
+R=$TF2U_ROOT; T=$TF2U_TF2; LOG=$TF2U_LOG
+mkdir -p "$S/bin" "$S/active" "$R/secrets" "$T/steamcmd" "$T/base/tf" "$T/missions/tf"
+export PATH=$S/bin:$PATH
+fail=0; pass=0
+ok() { pass=$((pass+1)); echo "PASS $*"; }
+no() { fail=$((fail+1)); echo "FAIL $*"; echo "--- log:"; tail -25 "$LOG"; }
+expect() { local i; for i in $(seq 1 "${3:-40}"); do grep -qF -- "$2" "$LOG" && { ok "$1"; return; }; sleep 0.5; done; no "$1 (no \"$2\" in the log)"; }
+setv() { echo "PatchVersion=$2" > "$T/$1/tf/steam.inf"; }
+
+echo 'INSTANCES="missions:27015:missions:renown.missions.cfg:64"' > "$R/game-ship.sh"
+cat > "$S/bin/curl" <<"X"
+#!/bin/bash
+[ -f "$S/steamdown" ] && exit 28
+for a; do case $a in *UpToDateCheck*) v=${a##*version=};; esac; done
+l=$(cat "$S/latest")
+if [ "$v" = "$l" ]; then echo '{"response":{"success":true,"up_to_date":true,"version_is_listable":true}}'
+else echo "{\"response\":{\"success\":true,\"up_to_date\":false,\"required_version\":$l}}"; fi
+X
+cat > "$S/bin/systemctl" <<"X"
+#!/bin/bash
+echo "systemctl $*" >> "$S/systemctl.log"
+q=0; [ "$1" = is-active ] && { shift; [ "$1" = -q ] && shift; q=1; }
+u=${*: -1}
+if [ "$q" = 1 ]; then [ -f "$S/active/$u" ]; exit; fi
+case $1 in stop) rm -f "$S/active/$u";; start) touch "$S/active/$u";; esac
+X
+cat > "$S/bin/sudo" <<"X"
+#!/bin/bash
+[ "$1" = -u ] && shift 2
+exec "$@"
+X
+cat > "$S/bin/journalctl" <<"X"
+#!/bin/bash
+touch "$S/journal"; exec tail -n0 -F "$S/journal" 2>/dev/null
+X
+cat > "$T/steamcmd/steamcmd.sh" <<"X"
+#!/bin/bash
+[ -f "$S/steamfail" ] && exit 1
+while [ $# -gt 0 ]; do [ "$1" = +force_install_dir ] && d=$2; shift; done
+mkdir -p "$d/tf"; echo "PatchVersion=$(cat "$S/latest")" > "$d/tf/steam.inf"; echo "steamcmd $d" >> "$S/steamcmd.calls"
+X
+cat > "$R/rcon.py" <<"X"
+import os, sys
+S = os.environ["S"]
+if os.path.exists(S + "/rcondown"): sys.exit(1)
+cmd = sys.argv[4]
+if cmd == "status": print("players : %s humans, 0 bots (64 max)" % open(S + "/players").read().strip())
+elif cmd == "sm exts list": print("[01] REST in Pawn (1.3.1): Provides HTTP and JSON natives")
+elif cmd == "sm plugins list": print('01 "Renown" (1.0.0) by renown')
+else: open(S + "/rcon.log", "a").write(cmd + "\n")
+X
+cat > "$R/gamedata-check.py" <<"X"
+import os, sys
+f = os.environ["S"] + "/gamedata_rc"
+rc = int(open(f).read()) if os.path.exists(f) else 0
+if rc == 1: print("WRONG renown.games.txt: CTFPlayer::EquipWearable is 430, must be 431")
+sys.exit(rc)
+X
+chmod +x "$S"/bin/* "$T/steamcmd/steamcmd.sh"
+U="$W/tf2-update.sh"
+touch "$S/active/renown-tf2-update-watch" "$S/active/renown-tf2@missions"
+
+echo 100 > "$S/latest"; setv base 100; setv missions 100; echo 0 > "$S/players"
+bash "$U" --check
+expect "1 current build: check reports all current" "check: base 100 current, missions 100 current" 2
+
+bash "$U" --watch & WP=$!
+expect "watcher starts" "watch: started (cap 12 seconds" 10
+
+echo 101 > "$S/latest"; bash "$U" --check
+expect "2 new build: base updated" "detected: TF2 100 -> 101" 2
+expect "2 outdated server queued" "detected: missions runs 100, current is 101; update queued" 2
+expect "2 empty server updates at once" "applying: missions 100 -> 101 (empty server, players 0)" 20
+expect "2 applied" "applied: missions 100 -> 101" 20
+expect "2 after-check" "after-check ok: missions answers" 30
+expect "2 gamedata check after the update" "gamedata ok: missions build 101" 20
+
+echo 3 > "$S/players"; echo 102 > "$S/latest"; : > "$S/rcon.log"; bash "$U" --check
+expect "3 busy: first warning" "warned: missions restart in 12 seconds, chat and center text sent, players 3" 20
+expect "3 busy: 8 s warning" "warned: missions restart in 8 seconds" 20
+expect "3 busy: 4 s warning" "warned: missions restart in 4 seconds" 20
+expect "3 busy: update at the cap" "applying: missions 101 -> 102 (12 seconds cap reached, players 3)" 30
+expect "3 applied" "applied: missions 101 -> 102" 20
+grep -q "This server restarts in 12 seconds for a TF2 update" "$S/rcon.log" && grep -q "Restarting now for the TF2 update" "$S/rcon.log" && ok "3 chat text sent" || no "3 chat text"
+expect "3 after-check" "after-check ok: missions answers, REST in Pawn and Renown loaded" 30; sleep 7
+
+echo 2 > "$S/players"; echo 103 > "$S/latest"; bash "$U" --check
+expect "4 busy: warned" "warned: missions restart in 12 seconds, chat and center text sent, players 2" 20
+sleep 1.2; echo "Dec 18 renown-game-1 renown-tf2@missions.service[42]: L 12/18/2026 - 17:39:46: Loading map \"mvm_mannworks\"" >> "$S/journal"
+expect "4 map change applies before the cap" "applying: missions 102 -> 103 (map change at" 20
+expect "4 applied" "applied: missions 102 -> 103" 20; sleep 7
+
+echo 0 > "$S/players"; : > "$S/systemctl.log"
+echo "Dec 18 renown-game-1 renown-tf2@missions.service[42]: MasterRequestRestart" >> "$S/journal"
+expect "5 srcds restart request starts a check" "detected: srcds on missions says the master server requests a restart" 10
+for i in $(seq 1 10); do grep -q "start --no-block renown-tf2-update.service" "$S/systemctl.log" && break; sleep 0.5; done
+grep -q "start --no-block renown-tf2-update.service" "$S/systemctl.log" && ok "5 check service started" || no "5 check service not started"
+
+kill "$WP" 2>/dev/null; pkill -f "tail -n0 -F $S/journal" 2>/dev/null; sleep 1
+
+echo 105 > "$S/latest"; setv missions 104; bash "$U" --boot missions; rc=$?
+expect "6 boot updates before the start" "applied: boot missions 104 -> 105" 2
+[ $rc = 0 ] && ok "6 boot exits 0" || no "6 boot exit $rc"
+echo 106 > "$S/latest"; touch "$S/steamfail"; bash "$U" --boot missions; rc=$?
+expect "6 boot: steamcmd fails, old build starts" "boot: missions update FAILED or over 240 s (Steam: 106), starting the old build 105" 2
+[ $rc = 0 ] && ok "6 boot still exits 0" || no "6 boot exit $rc"
+bash "$U" --boot missions
+expect "6 boot: no new try within 30 min" "a boot update failed under 30 min ago" 2
+rm -f "$S/steamfail"
+
+echo 1 > "$S/gamedata_rc"; bash "$U" --gamedata missions
+expect "7 wrong offset logged" "GAMEDATA WARNING: missions: WRONG renown.games.txt" 2
+expect "7 gamedata bad" "gamedata bad: missions build 105, check exit 1" 2
+expect "7 alert without webhook is only logged" "alert NOT posted: no staff Discord webhook" 2
+rm -f "$S/gamedata_rc"
+
+setv base 106; setv missions 106; echo 106 > "$S/latest"; touch "$S/steamdown"; bash "$U" --check
+expect "8 Steam down: asks steamcmd" "base 106, steamcmd has nothing newer (Steam did not answer, asked steamcmd)" 2
+rm -f "$S/steamdown"
+rm -f "$S/active/renown-tf2-update-watch"; bash "$U" --check
+expect "9 a stopped watcher is reported" "WATCHER NOT RUNNING" 2
+
+echo; echo "$pass passed, $fail failed"
+[ $fail = 0 ]

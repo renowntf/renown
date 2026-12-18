@@ -1,0 +1,10 @@
+[Unit]
+Description=TF2 update check for the Renown servers, at boot and every 5 min (renowntf/renown#280)
+
+[Timer]
+OnBootSec=2min
+OnCalendar=*:0/5
+AccuracySec=20s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=TF2 update check for the Renown servers: updates base, queues outdated servers (renowntf/renown#280)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/srv/renown/tf2-update.sh --check
+# 75 = another check still runs; the next timer run tries again
+SuccessExitStatus=75
+TimeoutStartSec=3600

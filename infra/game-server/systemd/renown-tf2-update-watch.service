@@ -1,0 +1,14 @@
+[Unit]
+Description=TF2 update watcher for the Renown servers: warns players, updates at the map change or the 15 min cap (renowntf/renown#280)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/srv/renown/tf2-update.sh --watch
+Restart=always
+RestartSec=10
+KillMode=control-group
+
+[Install]
+WantedBy=multi-user.target
