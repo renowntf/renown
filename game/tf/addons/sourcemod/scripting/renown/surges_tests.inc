@@ -24,9 +24,9 @@ public void RenownTest_SurgeEffects()
     AssertEq("the cap holds", GetRenownStormChargePerMille(280), 600);
     // And the classes go 70 / 22 / 8.
     AssertEq("roll 70 Overcharged", view_as<int>(GetRenownStormChargeForRoll(70)), view_as<int>(Tier_Overcharged));
-    AssertEq("roll 71 Megacharged", view_as<int>(GetRenownStormChargeForRoll(71)), view_as<int>(Tier_Megacharged));
-    AssertEq("roll 92 Megacharged", view_as<int>(GetRenownStormChargeForRoll(92)), view_as<int>(Tier_Megacharged));
-    AssertEq("roll 93 Chaos", view_as<int>(GetRenownStormChargeForRoll(93)), view_as<int>(Tier_Chaos));
+    AssertEq("roll 71 Australium", view_as<int>(GetRenownStormChargeForRoll(71)), view_as<int>(Tier_Megacharged));
+    AssertEq("roll 92 Australium", view_as<int>(GetRenownStormChargeForRoll(92)), view_as<int>(Tier_Megacharged));
+    AssertEq("roll 93 Cursed", view_as<int>(GetRenownStormChargeForRoll(93)), view_as<int>(Tier_Chaos));
     AssertEq("a Rush caps at 3000", GetRenownSurgeCap(Surge_DoubleXp), 3000);
     AssertEq("a Storm caps at 10000", GetRenownSurgeCap(Surge_Overcharge), 10000);
 }

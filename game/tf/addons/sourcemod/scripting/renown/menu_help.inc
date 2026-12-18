@@ -178,7 +178,7 @@ void DrawRenownHelpBars(Panel panel, int client)
     panel.DrawText("How to get them:");
     DrawRenownPanelLine(panel, "- %d for every career level you gain", RENOWN_BARS_CAREER_LEVEL);
     DrawRenownPanelLine(panel, "- %d for every season level you gain", RENOWN_BARS_SEASON_LEVEL);
-    DrawRenownPanelLine(panel, "- %d from the crystal a Chaos robot drops", RENOWN_CHAOS_KILL_BARS);
+    DrawRenownPanelLine(panel, "- %d from the crystal a Cursed robot drops", RENOWN_CHAOS_KILL_BARS);
     panel.DrawText("  (the purple ones in Expeditions; first to grab it)");
     panel.DrawText("- some level rewards on renown.tf");
     panel.DrawText(" ");

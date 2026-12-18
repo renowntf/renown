@@ -165,9 +165,9 @@ public void RenownTest_RobotTiers()
     AssertTrue("four robot stand-ins joined", made);
     AssertFalse("a plain giant is not exempt", giantStock);
     AssertTrue("Overcharged giant: 1.75 times 1.3, capped at 2.2", giantOver > 2.19 && giantOver < 2.21);
-    AssertTrue("Megacharged giant: capped at 2.2", giantMega > 2.19 && giantMega < 2.21);
-    AssertTrue("Megacharged giant: never below 1.75", giantMega >= 1.75);
-    AssertTrue("Megacharged robot: capped at 1.9", smallMega > 1.89 && smallMega < 1.91);
+    AssertTrue("Australium giant: capped at 2.2", giantMega > 2.19 && giantMega < 2.21);
+    AssertTrue("Australium giant: never below 1.75", giantMega >= 1.75);
+    AssertTrue("Australium robot: capped at 1.9", smallMega > 1.89 && smallMega < 1.91);
     AssertTrue("a giant the mission made 2.5 is not shrunk by a charge", bigOver > 2.49 && bigOver < 2.51);
     AssertEq("Overcharged: health is set to 2x", healthSet, extra);
     if (bonus < 0.0)

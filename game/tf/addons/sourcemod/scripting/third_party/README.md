@@ -30,7 +30,7 @@ linux64). No third-party revive plugin runs on the server.
 
 - Renown never creates fake enemy bots for threat variants. It reuses the MvM
   population's existing Blue bots, rolls a charge class (stock, Overcharged,
-  Megacharged, Chaos) on `player_spawn` in Expeditions, applies capped size and
+  Australium, Cursed) on `player_spawn` in Expeditions, applies capped size and
   combat attributes, then teleports the chosen bot to a random cached nav hiding
   spot outside the spawn-room volumes.
 - The `teleporter_mvm_bot` particle is created at that destination for 1.15
@@ -79,8 +79,8 @@ effect and outline while it lives (charge.inc).
 | Class | Outline | Size |
 | --- | --- | ---: |
 | Overcharged | `#5E98D9` | 1.3x |
-| Megacharged | `#FFD700` | 1.65x |
-| Chaos | `#8650AC` | 1.65x |
+| Australium | `#FFD700` | 1.65x |
+| Cursed | `#8650AC` | 1.65x |
 
 Higher classes are rarer and have better loot. Size stays capped at 1.9x
 (2.2x for a giant) so the robot can still move through ordinary corridors.
