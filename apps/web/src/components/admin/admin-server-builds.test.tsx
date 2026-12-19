@@ -50,7 +50,7 @@ describe("Server builds list", () => {
 		expect(html).toContain("2/6");
 		// What the pool runs it as now.
 		expect(html).toContain("<dt>Runs</dt><dd>Attack on Teufort</dd>");
-		expect(html).toContain("On master");
+		expect(html).toContain("Matches master");
 	});
 
 	test("a server without a build says since when, with no link", () => {
@@ -67,7 +67,7 @@ describe("Server builds list", () => {
 		]);
 		expect(html).toContain("Not reported since ");
 		expect(html).not.toContain("<a ");
-		expect(html).not.toContain("On master");
+		expect(html).not.toContain("Matches master");
 	});
 
 	test("no heartbeat yet says so", () => {

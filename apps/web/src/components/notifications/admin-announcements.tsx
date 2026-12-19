@@ -25,8 +25,10 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
-import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
+import { LoadFailed, LoadWait } from "../admin/admin-wait";
+import { StaffQuestion } from "../admin/staff-sheet";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
+import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
 import { NotificationCardFace } from "./notification-cards";
 
 import "../../styles/notifications-admin.css";
@@ -122,6 +124,8 @@ export function AdminAnnouncements() {
 	const [editing, setEditing] = useState<string | null>(null);
 	const [message, setMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	// The announcement the sheet asks about before it is taken down.
+	const [ending, setEnding] = useState<Announcement | null>(null);
 	// The list did not come: say so, with a way to ask again.
 	const [failed, setFailed] = useState(false);
 
@@ -155,23 +159,15 @@ export function AdminAnnouncements() {
 
 	if (!list) {
 		return failed ? (
-			<section
-				className="rn-panel admin-section rn-staff__failed"
-				data-testid="admin-announcements-failed"
-			>
-				<p role="alert">The announcements did not load.</p>
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={() => {
-						setFailed(false);
-						load();
-					}}
-					type="button"
-				>
-					Try again
-				</button>
-			</section>
-		) : null;
+			<LoadFailed
+				onRetry={() => {
+					setFailed(false);
+					load();
+				}}
+			/>
+		) : (
+			<LoadWait />
+		);
 	}
 
 	const set = <K extends keyof AnnouncementDraft>(
@@ -252,11 +248,10 @@ export function AdminAnnouncements() {
 	}
 
 	async function takeDown(announcement: Announcement) {
-		if (window.confirm(`Take down "${announcement.title}"? It ends now.`)) {
-			if (await send("DELETE", `/${encodeURIComponent(announcement.id)}`)) {
-				setMessage("Taken down.");
-			}
+		if (await send("DELETE", `/${encodeURIComponent(announcement.id)}`)) {
+			setMessage("Taken down.");
 		}
+		setEnding(null);
 	}
 
 	function edit(announcement: Announcement) {
@@ -327,7 +322,7 @@ export function AdminAnnouncements() {
 												<button
 													className="rn-btn rn-btn--sm rn-btn--red"
 													disabled={busy}
-													onClick={() => void takeDown(entry)}
+													onClick={() => setEnding(entry)}
 													type="button"
 												>
 													Take down
@@ -456,6 +451,18 @@ export function AdminAnnouncements() {
 					</button>
 				</div>
 			</form>
+			{ending ? (
+				<StaffQuestion
+					act="Take down"
+					busy={busy}
+					look="red"
+					onAct={() => void takeDown(ending)}
+					onClose={() => setEnding(null)}
+					title={`Take down "${ending.title}"?`}
+				>
+					<p>It ends now, on the site and on the game servers.</p>
+				</StaffQuestion>
+			) : null}
 		</section>
 	);
 }

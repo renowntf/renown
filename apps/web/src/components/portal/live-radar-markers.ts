@@ -9,7 +9,11 @@ import type {
 	RadarTeam,
 	TfClassId,
 } from "@renown/game-data";
-import { cleanPlayerName, levelClassLabel } from "@renown/game-data";
+import {
+	cleanPlayerName,
+	levelClassLabel,
+	robotHeadOnWave,
+} from "@renown/game-data";
 
 import { radarRobotIcon } from "./live-radar-icons";
 import type { RadarMap } from "./live-radar-maps.generated";
@@ -57,6 +61,8 @@ export interface RadarRobotMarker extends RadarSpotPercent {
 	bomb: boolean;
 	classId: TfClassId | null;
 	giant: boolean;
+	/** A still of its own head, when its mission says which robot it is. */
+	head: string | null;
 	health: RadarHp | null;
 	/** The wave icon it wears (a file of /assets/renown/robots), if any. */
 	icon: string | null;
@@ -201,8 +207,13 @@ export function radarMarkers(
 	});
 }
 
-/** The robots, Tanks, bomb and hatch of a Mann vs. Machine radar. */
-export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
+/** The robots, Tanks, bomb and hatch of a Mann vs. Machine radar. The
+ * mission's name tells which robot wears an icon (robotHeadOnWave). */
+export function radarExtras(
+	radar: LiveRadar,
+	map: RadarMap,
+	missionTitle?: string
+): RadarExtras {
 	const carrier = radar.bomb?.carrierId ?? null;
 	const objective = radarObjective(radar, map);
 	const carrying = `, carrying the ${objective.words.carried.toLowerCase()}`;
@@ -211,6 +222,13 @@ export function radarExtras(radar: LiveRadar, map: RadarMap): RadarExtras {
 			bomb: carrier !== null && robot.id === carrier,
 			classId: robot.classId,
 			giant: robot.giant,
+			head: robotHeadOnWave({
+				giant: robot.giant,
+				icon: robot.icon,
+				mapId: radar.mapId,
+				maxHealth: robot.maxHealth,
+				missionTitle,
+			}),
 			health: hpOf(robot),
 			icon: radarRobotIcon(robot.icon, robot.classId, robot.giant),
 			id: robot.id,

@@ -19,7 +19,7 @@ import type {
 } from "./live-radar-markers";
 import { ObjectiveBody, objectiveCardWords } from "./live-radar-objective-card";
 import { ObjectiveGlyph } from "./live-radar-objective-layer";
-import { HealthBar, MercFace, RadarIcon } from "./live-radar-pin";
+import { HealthBar, MercFace, RobotFace, TankFace } from "./live-radar-pin";
 import { formatNumber } from "./shared";
 
 function HealthLine({ health, unit }: { health: RadarHp; unit?: "percent" }) {
@@ -164,7 +164,7 @@ function CardFace({ pick }: { pick: RadarPick }) {
 	if (pick.kind === "robot") {
 		return (
 			<span className={`lv-bot ${pick.robot.giant ? "is-giant" : ""}`}>
-				{pick.robot.icon ? <RadarIcon icon={pick.robot.icon} /> : null}
+				<RobotFace robot={pick.robot} />
 			</span>
 		);
 	}
@@ -173,7 +173,7 @@ function CardFace({ pick }: { pick: RadarPick }) {
 			className="lv-tank"
 			style={{ "--lv-hp": pick.tank.health } as CSSProperties}
 		>
-			<RadarIcon icon="tank" />
+			<TankFace />
 		</span>
 	);
 }

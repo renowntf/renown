@@ -1,4 +1,4 @@
-// The staff list of server builds (admin-server-builds.tsx): one card per
+// The staff list of server builds (admin-server-builds.tsx): one row per
 // game server with its address, builds, map, players and last heartbeat.
 
 import {
@@ -11,7 +11,7 @@ import {
 
 const MATCH_LABEL: Record<ServerBuildMatch, string> = {
 	behind: "Behind master",
-	master: "On master",
+	master: "Matches master",
 	"off-master": "Not on master",
 	"same-game": "Same game code",
 	unknown: "Not checked",
@@ -90,13 +90,15 @@ export function ServerBuildList({ view }: { view: ServerBuildsView }) {
 		);
 	}
 	return (
-		<ul className="admin-builds">
+		<ul className="rn-rows admin-builds">
 			{view.servers.map((server) => (
-				<li key={server.serverId}>
+				<li className="rn-row" key={server.serverId}>
 					<div className="admin-builds__name">
 						<strong>{server.label}</strong>
 						{server.match ? (
-							<span data-match={server.match}>{MATCH_LABEL[server.match]}</span>
+							<span className="rn-tag" data-match={server.match}>
+								{MATCH_LABEL[server.match]}
+							</span>
 						) : null}
 					</div>
 					<dl>

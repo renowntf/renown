@@ -4,7 +4,7 @@
 // from the trace store (GET /api/renown/admin/trace). Search by a Steam id
 // (one player's errors, matches, rewards and reports), a report id, an error
 // id, a match id or a request id; a report or an error brings the API calls
-// and the match it names. The search lives in the address (?trace=, with
+// and the match it names. The search lives in the address (?q=, with
 // ?tk= kinds, ?tl= level, ?td= days), so Back and Forward and a shared link
 // bring the same list.
 
@@ -12,6 +12,7 @@ import { env } from "@renown/env/web";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { TfDropdown } from "@/components/portal/tf-dropdown";
+import { SkelLines } from "@/components/skeleton-bars";
 
 import {
 	TRACE_KINDS,
@@ -20,6 +21,7 @@ import {
 	TraceRows,
 	TraceSummary,
 } from "./admin-trace-rows";
+import { LoadFailed } from "./admin-wait";
 
 import "../../styles/admin-trace.css";
 
@@ -57,7 +59,8 @@ function searchOfAddress(): Search {
 				TRACE_KINDS.some((known) => known.value === kind)
 			),
 		level: level === "error" || level === "warn" ? level : "any",
-		q: params.get("trace") ?? "",
+		// ?trace= is what a link from before the portal carries.
+		q: params.get("q") ?? params.get("trace") ?? "",
 	};
 }
 
@@ -65,7 +68,8 @@ function addressOf(search: Search): string {
 	const params = new URLSearchParams(window.location.search);
 	const set = (key: string, value: string | null) =>
 		value ? params.set(key, value) : params.delete(key);
-	set("trace", search.q.trim() || null);
+	set("q", search.q.trim() || null);
+	set("trace", null);
 	set("tk", search.kinds.join(",") || null);
 	set("tl", search.level === "any" ? null : search.level);
 	set("td", search.days === "7" ? null : search.days);
@@ -187,7 +191,7 @@ export function AdminTrace() {
 				<div>
 					<h2 id="admin-trace-title">Trace</h2>
 				</div>
-				<span>{loading ? "Searching" : `${rows?.length ?? 0} events`}</span>
+				<span>{loading ? "Searching" : rows ? `${rows.length} events` : null}</span>
 			</div>
 			<p className="admin-section__note">
 				Site errors, API errors, game server events and logs, and reports, kept
@@ -205,7 +209,7 @@ export function AdminTrace() {
 					<input
 						autoComplete="off"
 						className="rn-input"
-						name="trace"
+						name="q"
 						onChange={(event) => setDraft(event.target.value)}
 						placeholder="7656119…, R-…, E-…, mvm_map-17… or a request id"
 						spellCheck={false}
@@ -227,7 +231,7 @@ export function AdminTrace() {
 					size="sm"
 					value={search.days}
 				/>
-				<button className="rn-btn rn-btn--go" type="submit">
+				<button className="rn-btn rn-btn--blu" type="submit">
 					Search
 				</button>
 			</form>
@@ -247,9 +251,17 @@ export function AdminTrace() {
 				))}
 			</fieldset>
 			{problem ? (
-				<p className="admin-trace__problem" role="alert">
-					{problem}
-				</p>
+				<LoadFailed
+					onRetry={() => setSearch({ ...search })}
+					text={`${problem.replace(/\.$/, "")}. Try again.`}
+				/>
+			) : null}
+			{loading && !rows ? (
+				<SkelLines
+					height={30}
+					label="Loading"
+					widths={["100%", "100%", "100%", "100%"]}
+				/>
 			) : null}
 			{rows ? <TraceSummary rows={rows} /> : null}
 			{rows ? (

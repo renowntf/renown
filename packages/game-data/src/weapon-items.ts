@@ -1,8 +1,9 @@
 // The items that help instead of kill (shields, boots, lunchboxes, jars,
 // watches, sappers, wrenches): their five mastery steps, each on what the
 // item is for. The plugin counts every one of these from a game event or a
-// condition forward (renown/weapons_jobs.inc). Keep the ids in step with the
-// item table there (tools/weapon-defindexes.ts writes it).
+// condition forward (renown/weapons_jobs_events.inc). The plugin keeps its own
+// list of these items by definition index (GetRenownWeaponJobs in
+// renown/weapons_jobs.inc); tests/weapon-plugin.test.ts checks the two agree.
 
 import { groupThousands } from "./lib/numbers";
 import type { WeaponCounter } from "./weapon-counters";

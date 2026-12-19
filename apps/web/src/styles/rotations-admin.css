@@ -1,7 +1,7 @@
 /* Playlist rotations on the admin page (components/admin/admin-rotations.tsx).
  * Lists and rows are the chat moderation section's (chat-admin.css), the
- * mission picker is the staff page's sheet (staff-admin.css), buttons and
- * fields are the chat's own (chat.css). */
+ * mission picker is the portal's sheet (admin/sheet.css), fields are the
+ * chat's own (chat.css). */
 
 /* The playlists: a row of keys that wraps on a wide screen and scrolls
  * sideways on a phone. */
@@ -12,23 +12,20 @@
 	margin: 0 0 16px;
 }
 
-.admin-rotations__tabs .ch-btn[aria-pressed="true"] {
-	color: #1b1715;
-	background: var(--rn-gold);
+.admin-rotations__tabs .rn-btn[aria-pressed="true"] {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
 }
 
-/* A window is a tan card, so its words are ink; the picker sits in the dark
- * sheet and keeps cream. */
+/* A window is a tan card and the picker a paper sheet, so their words are
+ * ink. */
 .admin-rotations .admin-rotations__now {
 	color: var(--rn-red-dark);
 }
 
 .admin-rotations .admin-rotations__pinned {
 	color: var(--rn-ink);
-}
-
-.admin-rotations__window[data-when="current"] {
-	box-shadow: inset 4px 0 0 var(--rn-gold);
 }
 
 .admin-rotations__entries {
@@ -67,22 +64,14 @@
 .admin-rotations__pick b {
 	font-family: var(--rn-text);
 	font-size: 16px;
-	color: var(--rn-cream);
-}
-
-.admin-rotations__window .admin-rotations__entry b {
 	color: var(--rn-ink);
-}
-
-.admin-rotations__window .admin-rotations__entry small {
-	color: var(--rn-ink-soft);
 }
 
 .admin-rotations__entry small,
 .admin-rotations__pick small {
 	font-family: var(--rn-text);
 	font-size: 13px;
-	color: var(--rn-muted);
+	color: var(--rn-ink-soft);
 }
 
 .admin-rotations__moves {
@@ -96,21 +85,13 @@
 	margin-top: 10px;
 }
 
-.admin-rotations__find {
-	margin: 0 0 10px;
-}
-
-.rn-admin .admin-rotations .admin-rotations__find input {
-	width: 100%;
-}
-
 /* The missions to pick from: their own scroll inside the panel. */
 .admin-rotations__pool {
 	display: grid;
 	gap: 4px;
 	max-height: 320px;
 	padding: 0;
-	margin: 0 0 10px;
+	margin: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	list-style: none;
@@ -121,13 +102,13 @@
 	padding: 8px 10px 7px;
 	text-align: left;
 	cursor: pointer;
-	background: rgba(255, 255, 255, 0.05);
+	background: rgba(42, 39, 37, 0.07);
 	border: 0;
 	border-radius: var(--rn-r-control);
 }
 
 .admin-rotations__pick:is(:hover, :focus-visible) {
-	background: rgba(255, 255, 255, 0.12);
+	background: rgba(42, 39, 37, 0.15);
 }
 
 .admin-rotations__pick:disabled {
@@ -142,7 +123,7 @@
 		overflow-x: auto;
 	}
 
-	.admin-rotations__tabs .ch-btn {
+	.admin-rotations__tabs .rn-btn {
 		flex: none;
 	}
 
@@ -156,7 +137,7 @@
 		justify-content: flex-start;
 	}
 
-	.admin-rotations__moves .ch-btn {
+	.admin-rotations__moves .rn-btn {
 		padding-inline: 10px;
 	}
 

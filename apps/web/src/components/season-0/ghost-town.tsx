@@ -3,6 +3,7 @@
 import {
 	DEFAULT_SEASON,
 	MVM_MISSIONS,
+	robotHeadStill,
 	robotsOfMission,
 } from "@renown/game-data";
 import Image from "next/image";
@@ -71,11 +72,12 @@ export function GhostTown() {
 						.filter(({ robot }) => robot.kind !== "support")
 						.map(({ robot }) => (
 							<li data-kind={robot.kind} key={robot.id} title={robot.name}>
-								{/* biome-ignore lint/performance/noImgElement: small local icon */}
+								{/* biome-ignore lint/performance/noImgElement: small local picture */}
 								<img
 									alt={robot.name}
 									height={36}
-									src={`/assets/renown/robots/${robot.icon}.png`}
+									loading="lazy"
+									src={robotHeadStill(robot, GHOST_TOWN)}
 									width={36}
 								/>
 							</li>

@@ -2,12 +2,10 @@
 
 // The admin board of end-of-match ratings (GET /api/renown/admin/match-ratings):
 // every answer to "How was that match?" summed up, by mission, playlist,
-// modifier and outcome. The board stays away when the answer is missing: an
-// older API, or an account without the admin role.
+// modifier and outcome.
 
-import { env } from "@renown/env/web";
-import { useEffect, useState } from "react";
-
+import { LoadFailed, LoadWait } from "../admin/admin-wait";
+import { useAdminRead } from "../admin/use-admin-read";
 import type { CrowdRating } from "../use-mission-ratings";
 import { RatingStars } from "./rating-stars";
 
@@ -141,23 +139,13 @@ function GroupTable({
 }
 
 export function AdminMatchRatings() {
-	const [summary, setSummary] = useState<Summary | null>(null);
-	useEffect(() => {
-		const controller = new AbortController();
-		fetch(
-			new URL("/api/renown/admin/match-ratings", env.NEXT_PUBLIC_SERVER_URL),
-			{
-				credentials: "include",
-				signal: controller.signal,
-			}
-		)
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => setSummary(parseRatingSummary(answer)))
-			.catch(() => undefined);
-		return () => controller.abort();
-	}, []);
+	const {
+		data: summary,
+		failed,
+		reload,
+	} = useAdminRead("/api/renown/admin/match-ratings", parseRatingSummary);
 	if (!summary) {
-		return null;
+		return failed ? <LoadFailed onRetry={reload} /> : <LoadWait />;
 	}
 	const modifierLabel = (key: string) =>
 		summary.modifiers?.find((modifier) => modifier.id === key)?.label ??
@@ -167,7 +155,6 @@ export function AdminMatchRatings() {
 		<section className="rn-panel admin-section rt-admin">
 			<div className="admin-section__heading">
 				<div>
-					<p className="rn-eyebrow">How was that match?</p>
 					<h2>Match ratings</h2>
 				</div>
 			</div>

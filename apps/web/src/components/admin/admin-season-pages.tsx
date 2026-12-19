@@ -1,17 +1,27 @@
 "use client";
 
-// The Season and content pages that edit the season configuration through
-// forms: the season and its playlist rules, and the map and mission pools.
-// Each saves the whole configuration (admin-config.tsx).
+// The pages of the Season area that edit the season through forms: the
+// schedule, the playlist rules, the maps and the missions. None of them
+// saves: they edit the one store (season-store.tsx) and the area's bar
+// saves all of it at once.
 
 import type { RenownAdminConfig } from "@renown/game-data";
-import { AOT_ROUTES, MAPS, MVM_MISSIONS } from "@renown/game-data";
-import type { Dispatch, SetStateAction } from "react";
+import {
+	AOT_ROUTES,
+	adminWorkshopMapOn,
+	adminWorkshopMissionOn,
+	MAPS,
+	MVM_MISSIONS,
+	WORKSHOP_MAPS,
+	WORKSHOP_MISSIONS,
+} from "@renown/game-data";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 
 import { AdminBirthdays } from "@/components/admin/admin-birthdays";
 import {
 	AdminCommunityMaps,
 	AdminWorkshopMissions,
+	workshopMissionsOf,
 } from "@/components/admin/admin-community-maps";
 import { AdminSeason } from "@/components/admin/admin-season";
 import {
@@ -19,7 +29,8 @@ import {
 	TfDropdown,
 } from "@/components/portal/tf-dropdown";
 
-import { ConfigForm, useAdminConfig } from "./admin-config";
+import { LoadFailed, LoadWait } from "./admin-wait";
+import { useSeason } from "./season-store";
 
 interface SectionProps {
 	config: RenownAdminConfig;
@@ -93,107 +104,204 @@ function PlaylistRules({ config, setConfig }: SectionProps) {
 	);
 }
 
-/** /admin/season: the season, its playlist rules and the birthdays. */
-export function AdminSeasonPage() {
-	const admin = useAdminConfig();
+/** A season page once the configuration is read. */
+function SeasonBody({
+	children,
+}: Readonly<{ children: (section: SectionProps) => ReactNode }>) {
+	const { config, failed, retry, setConfig } = useSeason();
+	if (!config) {
+		return failed ? <LoadFailed onRetry={retry} /> : <LoadWait />;
+	}
+	return children({ config, setConfig });
+}
+
+/** /admin/season: the season's dates, and the birthdays. */
+export function AdminSchedulePage() {
 	return (
-		<ConfigForm admin={admin}>
-			{admin.config ? (
+		<SeasonBody>
+			{(section) => (
 				<>
-					<AdminSeason config={admin.config} setConfig={admin.setConfig} />
-					<PlaylistRules config={admin.config} setConfig={admin.setConfig} />
-					<AdminBirthdays config={admin.config} setConfig={admin.setConfig} />
+					<AdminSeason {...section} />
+					<AdminBirthdays {...section} />
 				</>
-			) : null}
-		</ConfigForm>
+			)}
+		</SeasonBody>
 	);
 }
 
-function Pools({ config, setConfig }: SectionProps) {
-	const toggle = (key: PoolKey, value: string) =>
-		setConfig((current) => ({
-			...current,
-			[key]: toggleValue(current[key], value),
-		}));
+/** /admin/season/playlists: the rotation and the party limits. */
+export function AdminPlaylistsPage() {
+	return <SeasonBody>{(section) => <PlaylistRules {...section} />}</SeasonBody>;
+}
+
+/** One tile of a pool: ticked is in it. */
+function Choice({
+	checked,
+	note,
+	onChange,
+	title,
+}: Readonly<{
+	checked: boolean;
+	note: string;
+	onChange: () => void;
+	title: string;
+}>) {
+	return (
+		<label className="admin-choice">
+			<input checked={checked} onChange={onChange} type="checkbox" />
+			<span>
+				<strong>{title}</strong>
+				<small>{note}</small>
+			</span>
+		</label>
+	);
+}
+
+function toggleIn(
+	setConfig: SectionProps["setConfig"],
+	key: PoolKey,
+	value: string
+) {
+	setConfig((current) => ({
+		...current,
+		[key]: toggleValue(current[key], value),
+	}));
+}
+
+/** /admin/season/maps: the maps in rotation and the Workshop's. */
+export function AdminMapsPage() {
+	return (
+		<SeasonBody>
+			{({ config, setConfig }) => (
+				<>
+					<section className="rn-panel admin-section">
+						<div className="admin-section__heading">
+							<div>
+								<h2>Maps in rotation</h2>
+							</div>
+							<span>{config.enabledMapIds.length} enabled</span>
+						</div>
+						<div className="admin-choice-grid">
+							{MAPS.map((map) => (
+								<Choice
+									checked={config.enabledMapIds.includes(map.id)}
+									key={map.id}
+									note={map.id}
+									onChange={() => toggleIn(setConfig, "enabledMapIds", map.id)}
+									title={map.label}
+								/>
+							))}
+						</div>
+					</section>
+					<AdminCommunityMaps config={config} setConfig={setConfig} />
+				</>
+			)}
+		</SeasonBody>
+	);
+}
+
+/** Every map that has a mission to tick, in the order of the Maps page. */
+function missionMaps(
+	config: RenownAdminConfig
+): { id: string; label: string }[] {
+	const labels = new Map<string, string>();
+	for (const { id, label } of MAPS) {
+		labels.set(id, label);
+	}
+	for (const { id, label } of WORKSHOP_MAPS) {
+		if (adminWorkshopMapOn(config, id)) {
+			labels.set(id, label);
+		}
+	}
+	// A route or a mission on a map neither list names still gets its group.
+	for (const { mapId } of [...MVM_MISSIONS, ...AOT_ROUTES]) {
+		if (!labels.has(mapId)) {
+			labels.set(mapId, mapId);
+		}
+	}
+	return [...labels].map(([id, label]) => ({ id, label }));
+}
+
+function MapMissions({
+	config,
+	map,
+	setConfig,
+}: SectionProps & { map: { id: string; label: string } }) {
+	const missions = MVM_MISSIONS.filter(({ mapId }) => mapId === map.id);
+	const routes = AOT_ROUTES.filter(({ mapId }) => mapId === map.id);
+	const workshop = workshopMissionsOf(config, map.id);
+	if (missions.length + routes.length + workshop === 0) {
+		return null;
+	}
 	return (
 		<>
-			<section className="rn-panel admin-section">
-				<div className="admin-section__heading">
-					<div>
-						<h2>Maps in rotation</h2>
-					</div>
-					<span>{config.enabledMapIds.length} enabled</span>
-				</div>
-				<div className="admin-choice-grid">
-					{MAPS.map((map) => (
-						<label className="admin-choice" key={map.id}>
-							<input
-								checked={config.enabledMapIds.includes(map.id)}
-								onChange={() => toggle("enabledMapIds", map.id)}
-								type="checkbox"
-							/>
-							<span>
-								<strong>{map.label}</strong>
-								<small>{map.id}</small>
-							</span>
-						</label>
-					))}
-				</div>
-			</section>
-			<AdminCommunityMaps config={config} setConfig={setConfig} />
-			<section className="rn-panel admin-section">
-				<div className="admin-section__heading">
-					<div>
-						<h2>Stock and AOT routes</h2>
-					</div>
-					<span>{config.enabledMissionIds.length} enabled</span>
-				</div>
-				<div className="admin-choice-grid">
-					{MVM_MISSIONS.map((mission) => (
-						<label className="admin-choice" key={mission.popfile}>
-							<input
-								checked={config.enabledMissionIds.includes(mission.popfile)}
-								onChange={() => toggle("enabledMissionIds", mission.popfile)}
-								type="checkbox"
-							/>
-							<span>
-								<strong>{mission.name}</strong>
-								<small>
-									{mission.mapId} · {mission.waves} waves
-								</small>
-							</span>
-						</label>
-					))}
-					<AdminWorkshopMissions config={config} setConfig={setConfig} />
-					{AOT_ROUTES.map((route) => (
-						<label className="admin-choice" key={route.id}>
-							<input
-								checked={config.enabledAotRouteIds.includes(route.id)}
-								onChange={() => toggle("enabledAotRouteIds", route.id)}
-								type="checkbox"
-							/>
-							<span>
-								<strong>{route.label}</strong>
-								<small>
-									{route.mapId} · AOT route · {route.waves} waves
-								</small>
-							</span>
-						</label>
-					))}
-				</div>
-			</section>
+			<h3 className="rn-staff__group">{map.label}</h3>
+			<div className="admin-choice-grid">
+				{missions.map((mission) => (
+					<Choice
+						checked={config.enabledMissionIds.includes(mission.popfile)}
+						key={mission.popfile}
+						note={`${mission.waves} waves`}
+						onChange={() =>
+							toggleIn(setConfig, "enabledMissionIds", mission.popfile)
+						}
+						title={mission.name}
+					/>
+				))}
+				<AdminWorkshopMissions
+					config={config}
+					mapId={map.id}
+					setConfig={setConfig}
+				/>
+				{routes.map((route) => (
+					<Choice
+						checked={config.enabledAotRouteIds.includes(route.id)}
+						key={route.id}
+						note={`AOT route · ${route.waves} waves`}
+						onChange={() => toggleIn(setConfig, "enabledAotRouteIds", route.id)}
+						title={route.label}
+					/>
+				))}
+			</div>
 		</>
 	);
 }
 
-/** /admin/season/pools: the maps, workshop maps, missions and AOT routes. */
-export function AdminPoolsPage() {
-	const admin = useAdminConfig();
+/** How many missions and routes the whole page has ticked. */
+function missionsOn(config: RenownAdminConfig): number {
 	return (
-		<ConfigForm admin={admin}>
-			{admin.config ? (
-				<Pools config={admin.config} setConfig={admin.setConfig} />
-			) : null}
-		</ConfigForm>
+		config.enabledMissionIds.length +
+		config.enabledAotRouteIds.length +
+		WORKSHOP_MISSIONS.filter(
+			(mission) =>
+				adminWorkshopMapOn(config, mission.mapId) &&
+				adminWorkshopMissionOn(config, mission)
+		).length
+	);
+}
+
+/** /admin/season/missions: every mission and route, one group a map. */
+export function AdminMissionsPage() {
+	return (
+		<SeasonBody>
+			{({ config, setConfig }) => (
+				<section className="rn-panel admin-section">
+					<div className="admin-section__heading">
+						<div>
+							<h2>Stock and AOT routes</h2>
+						</div>
+						<span>{missionsOn(config)} enabled</span>
+					</div>
+					{missionMaps(config).map((map) => (
+						<MapMissions
+							config={config}
+							key={map.id}
+							map={map}
+							setConfig={setConfig}
+						/>
+					))}
+				</section>
+			)}
+		</SeasonBody>
 	);
 }

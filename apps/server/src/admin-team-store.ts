@@ -211,5 +211,6 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 		actions: actions.slice(0, STAFF_LOG_MAX),
 		mutes: bans + timed,
 		reports,
+		roles: roles.map(logEntryOf),
 	};
 }

@@ -43,6 +43,8 @@ void RunRenownWeaponLooksTests()
 {
     RunRenownTestSuite("weapon look rules", RenownTest_WeaponLookRules);
     RunRenownTestSuite("weapon looks match game-data", RenownTest_WeaponLookParity);
+    // Defined in seasonal_models_tests.inc.
+    RunRenownHolidayLookTests();
 }
 
 // A slot with nobody in it, for a stand-in merc's looks.

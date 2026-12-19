@@ -1,25 +1,28 @@
-// The admin portal's pages, grouped by job: the side nav (desktop and
-// iPad), the phone section bar and each page's own check all read this
-// list. A page opens only for a role whose areas hold its area (game-data
-// admin-access.ts); the API checks the same areas on every request.
+// The admin portal's areas and their pages: the side menu and the phone bar
+// hold one link per area, and the strip under an area's heading holds its
+// pages. Every page has its own address. An area opens only for a role that
+// holds it (game-data admin-access.ts); the API checks the same areas on
+// every request.
 
 import type { AdminArea, StaffMe } from "@renown/game-data";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
-import { Glyph } from "@/components/portal/shared";
-
 import { AdminGlyph } from "./admin-glyphs";
 
 export type AdminPageId =
+	| "announcements"
 	| "bans"
-	| "chat"
 	| "contracts"
-	| "notices"
+	| "log"
+	| "maps"
+	| "missions"
+	| "muted"
 	| "overview"
 	| "players"
-	| "pools"
+	| "playlists"
 	| "ratings"
+	| "reports"
 	| "rotations"
 	| "season"
 	| "servers"
@@ -29,160 +32,95 @@ export type AdminPageId =
 export interface AdminPage {
 	area: AdminArea;
 	href: Route;
-	icon: ReactNode;
 	id: AdminPageId;
-	/** The short word in the phone bar. */
+	/** Its tab in the area's strip. */
 	label: string;
-	/** The page's heading and its name in the side nav. */
-	title: string;
 }
 
 export interface AdminGroup {
+	/** Only admins hold the area: it stands under "Admins only". */
+	adminsOnly: boolean;
 	area: AdminArea;
+	icon: ReactNode;
+	/** Its name in the side menu, the phone bar and the heading. */
 	label: string;
+	/** The one sentence under the heading. */
+	line: string;
 	pages: readonly AdminPage[];
+}
+
+function pagesOf(
+	area: AdminArea,
+	pages: readonly (readonly [AdminPageId, string, Route])[]
+): AdminPage[] {
+	return pages.map(([id, label, href]) => ({ area, href, id, label }));
 }
 
 export const ADMIN_GROUPS: readonly AdminGroup[] = [
 	{
+		adminsOnly: false,
 		area: "overview",
+		icon: <AdminGlyph name="overview" />,
 		label: "Overview",
-		pages: [
-			{
-				area: "overview",
-				href: "/admin",
-				icon: <AdminGlyph name="overview" />,
-				id: "overview",
-				label: "Overview",
-				title: "Overview",
-			},
-		],
+		line: "What needs a person right now.",
+		pages: pagesOf("overview", [["overview", "Overview", "/admin"]]),
 	},
 	{
+		adminsOnly: false,
 		area: "moderation",
+		icon: <AdminGlyph name="chat" />,
 		label: "Moderation",
-		pages: [
-			{
-				area: "moderation",
-				href: "/admin/moderation",
-				icon: <AdminGlyph name="chat" />,
-				id: "chat",
-				label: "Chat",
-				title: "Chat moderation",
-			},
-			{
-				area: "moderation",
-				href: "/admin/moderation/trace",
-				icon: <AdminGlyph name="trace" />,
-				id: "trace",
-				label: "Trace",
-				title: "Trace a report",
-			},
-			{
-				area: "moderation",
-				href: "/admin/moderation/ratings",
-				icon: <Glyph name="star" />,
-				id: "ratings",
-				label: "Ratings",
-				title: "Match ratings",
-			},
-		],
+		line: "Reports, mutes and bans, and the trail of what happened.",
+		pages: pagesOf("moderation", [
+			["reports", "Reports", "/admin/moderation"],
+			["muted", "Muted", "/admin/moderation/muted"],
+			["trace", "Trace", "/admin/moderation/trace"],
+			["ratings", "Match ratings", "/admin/moderation/ratings"],
+			["log", "Staff log", "/admin/moderation/log"],
+		]),
 	},
 	{
+		adminsOnly: false,
 		area: "players",
+		icon: <AdminGlyph name="players" />,
 		label: "Players",
-		pages: [
-			{
-				area: "players",
-				href: "/admin/players",
-				icon: <AdminGlyph name="players" />,
-				id: "players",
-				label: "Players",
-				title: "Player lookup",
-			},
-		],
+		line: "Find a merc by name or Steam ID.",
+		pages: pagesOf("players", [["players", "Players", "/admin/players"]]),
 	},
 	{
+		adminsOnly: true,
 		area: "season",
-		label: "Season and content",
-		pages: [
-			{
-				area: "season",
-				href: "/admin/season",
-				icon: <AdminGlyph name="season" />,
-				id: "season",
-				label: "Season",
-				title: "Season and playlists",
-			},
-			{
-				area: "season",
-				href: "/admin/season/rotations",
-				icon: <AdminGlyph name="rotations" />,
-				id: "rotations",
-				label: "Rotations",
-				title: "Playlist rotations",
-			},
-			{
-				area: "season",
-				href: "/admin/season/pools",
-				icon: <AdminGlyph name="maps" />,
-				id: "pools",
-				label: "Pools",
-				title: "Maps and missions",
-			},
-			{
-				area: "season",
-				href: "/admin/season/contracts",
-				icon: <Glyph name="tab-contracts" />,
-				id: "contracts",
-				label: "Contracts",
-				title: "Contracts and rewards",
-			},
-			{
-				area: "season",
-				href: "/admin/season/notices",
-				icon: <AdminGlyph name="notices" />,
-				id: "notices",
-				label: "Notices",
-				title: "Announcements",
-			},
-		],
+		icon: <AdminGlyph name="season" />,
+		label: "Season",
+		line: "What the season holds: dates, playlists, maps, missions, contracts and notices.",
+		pages: pagesOf("season", [
+			["season", "Schedule", "/admin/season"],
+			["playlists", "Playlists", "/admin/season/playlists"],
+			["rotations", "Rotations", "/admin/season/rotations"],
+			["maps", "Maps", "/admin/season/maps"],
+			["missions", "Missions", "/admin/season/missions"],
+			["contracts", "Contracts", "/admin/season/contracts"],
+			["announcements", "Announcements", "/admin/season/announcements"],
+		]),
 	},
 	{
+		adminsOnly: true,
 		area: "servers",
+		icon: <AdminGlyph name="servers" />,
 		label: "Servers",
-		pages: [
-			{
-				area: "servers",
-				href: "/admin/servers",
-				icon: <AdminGlyph name="servers" />,
-				id: "servers",
-				label: "Servers",
-				title: "Server cap and builds",
-			},
-			{
-				area: "servers",
-				href: "/admin/servers/staff",
-				icon: <AdminGlyph name="bans" />,
-				id: "bans",
-				label: "Bans",
-				title: "Server admins and bans",
-			},
-		],
+		line: "How many servers may run, and what each one runs.",
+		pages: pagesOf("servers", [
+			["servers", "Cap and builds", "/admin/servers"],
+			["bans", "Admins and bans", "/admin/servers/staff"],
+		]),
 	},
 	{
+		adminsOnly: true,
 		area: "team",
+		icon: <AdminGlyph name="team" />,
 		label: "Team",
-		pages: [
-			{
-				area: "team",
-				href: "/admin/team",
-				icon: <AdminGlyph name="team" />,
-				id: "team",
-				label: "Team",
-				title: "Staff team",
-			},
-		],
+		line: "Who helps run Renown, and what each of them may do.",
+		pages: pagesOf("team", [["team", "Team", "/admin/team"]]),
 	},
 ];
 
@@ -196,11 +134,20 @@ export function adminPage(id: AdminPageId): AdminPage {
 	return page;
 }
 
-export function groupOf(page: AdminPage): AdminGroup | undefined {
-	return ADMIN_GROUPS.find((group) => group.area === page.area);
+export function groupOf(page: AdminPage): AdminGroup {
+	const group = ADMIN_GROUPS.find((entry) => entry.area === page.area);
+	if (!group) {
+		throw new Error(`No admin area ${page.area}`);
+	}
+	return group;
 }
 
-/** The groups a staff session may open, each with its pages. */
+/** The address an area opens on: its first page. */
+export function areaHref(group: AdminGroup): Route {
+	return (group.pages[0] as AdminPage).href;
+}
+
+/** The areas a staff session may open, each with its pages. */
 export function groupsFor(me: StaffMe): AdminGroup[] {
 	return ADMIN_GROUPS.filter((group) => me.areas.includes(group.area));
 }

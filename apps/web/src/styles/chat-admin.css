@@ -1,6 +1,6 @@
-/* Chat moderation on the admin page (components/admin/admin-chat.tsx). A
- * report, a mute and a log line are tan plates on the dark panel; the
- * buttons are the site's. The mute form is the chat's own (chat.css). */
+/* The lists of the server staff and the rotations (components/admin/
+ * admin-staff.tsx, admin-rotations.tsx): each row and each log line is a tan
+ * plate on the dark panel. The fields are the chat's own (chat.css). */
 
 .admin-chat h3 {
 	margin: 22px 0 10px;
@@ -34,14 +34,6 @@
 	margin-top: 14px;
 	background: rgba(0, 0, 0, 0.28);
 	border-radius: var(--rn-r-control);
-	box-shadow: inset 4px 0 0 var(--rn-red);
-}
-
-/* The chat's small buttons, at the size of the site's on this page. */
-.admin-chat__sheet .ch-btn {
-	padding: 8px 14px 6px;
-	font-family: var(--rn-display);
-	font-size: 17px;
 }
 
 /* What a merc wrote, as text: line breaks kept, long words wrapped. */
@@ -131,19 +123,6 @@
 .rn-admin .admin-chat form {
 	gap: 8px;
 	margin: 6px 0 4px;
-}
-
-.rn-admin .admin-chat form.admin-chat__find {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px 14px;
-	align-items: flex-end;
-	margin-top: 18px;
-}
-
-.admin-chat__find label {
-	flex: 1 1 240px;
-	max-width: 340px;
 }
 
 .rn-admin .admin-chat input[type="text"] {

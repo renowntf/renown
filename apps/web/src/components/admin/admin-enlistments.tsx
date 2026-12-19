@@ -1,13 +1,14 @@
 "use client";
 
-// Admin's enlistment list: who signed up before the servers open, by region
-// and day, with the notice list as CSV. The panel stays away when the answer
-// is missing: an older API, or an account without the admin role.
+// The enlistment list at the foot of the admin Overview: who signed up before
+// the servers open, by region and day, with the notice list as CSV.
 
 import { env } from "@renown/env/web";
-import { useEffect, useState } from "react";
 
 import { ENLIST_REGIONS } from "@/components/enlistment";
+
+import { LoadFailed, LoadWait } from "./admin-wait";
+import { useAdminRead } from "./use-admin-read";
 
 import "../../styles/enlist.css";
 
@@ -20,42 +21,26 @@ type EnlistmentSummary = {
 	withSteam: number;
 };
 
+function parseSummary(value: unknown): EnlistmentSummary | null {
+	const summary = value as Partial<EnlistmentSummary> | null;
+	return typeof summary?.total === "number" &&
+		summary.byRegion &&
+		Array.isArray(summary.byDay)
+		? (summary as EnlistmentSummary)
+		: null;
+}
+
 export function AdminEnlistments() {
-	const [enlistments, setEnlistments] = useState<EnlistmentSummary | null>(
-		null
-	);
-
-	useEffect(() => {
-		const controller = new AbortController();
-		fetch(
-			new URL("/api/renown/admin/enlistments", env.NEXT_PUBLIC_SERVER_URL),
-			{
-				credentials: "include",
-				signal: controller.signal,
-			}
-		)
-			.then(async (response) => {
-				const summary = response.ok
-					? ((await response.json()) as Partial<EnlistmentSummary>)
-					: null;
-				if (
-					summary &&
-					typeof summary.total === "number" &&
-					summary.byRegion &&
-					Array.isArray(summary.byDay)
-				) {
-					setEnlistments(summary as EnlistmentSummary);
-				}
-			})
-			.catch(() => undefined);
-		return () => controller.abort();
-	}, []);
-
+	const {
+		data: enlistments,
+		failed,
+		reload,
+	} = useAdminRead("/api/renown/admin/enlistments", parseSummary);
 	if (!enlistments) {
-		return null;
+		return failed ? <LoadFailed onRetry={reload} /> : <LoadWait />;
 	}
 	return (
-		<section className="rn-panel admin-section">
+		<section className="rn-panel admin-section" id="enlistment-list">
 			<div className="admin-section__heading">
 				<div>
 					<h2>Enlistment list</h2>

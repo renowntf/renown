@@ -3,7 +3,9 @@
 // by tools/robot-icons.py). A merc wears its class's icon. A robot wears the
 // icon its mission gives it (the popfile's ClassIcon, which the game server
 // reads off the robot): a Heavy with the Gloves of Running Urgently shows the
-// gloves, a Sentry Buster shows the buster, as on the game's wave bar.
+// gloves, a Sentry Buster shows the buster, as on the game's wave bar. The
+// marker shows the robot's own head instead when its mission tells which
+// robot it is (robotHeadOnWave in game-data).
 //
 // Community missions bring icons of their own that the site has no picture
 // of. Their names add to a TF2 icon's name ("soldier_buff_package"), so such

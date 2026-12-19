@@ -11,7 +11,6 @@ export interface BoardPlace {
 	page: BoardPageId;
 }
 
-const TRAILING_SLASHES = /\/+$/;
 /** Next's image routes under a page: opengraph-image, twitter-image, with or
  *  without the hash Next adds to the name. */
 const IMAGE_SEGMENT = /^(opengraph|twitter)-image(-[\w-]+)?(\.\w+)?$/;
@@ -58,8 +57,8 @@ function recordsPlace(parts: readonly string[]): BoardPlace | null {
  * no board page since 12 Dec 2026: it sends to Records.
  */
 export function boardPlaceOf(pathname: string): BoardPlace | null {
+	// filter(Boolean) drops the empty parts that trailing slashes leave.
 	const parts = pathname
-		.replace(TRAILING_SLASHES, "")
 		.split("/")
 		.filter(Boolean)
 		.map(decode);

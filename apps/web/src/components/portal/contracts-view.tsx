@@ -93,7 +93,7 @@ export function ContractsView({
 				<header className="cx-top">
 					<div
 						aria-label="Contracts"
-						className="cx-tabs"
+						className="rn-strip cx-tabs"
 						ref={tabRow}
 						role="tablist"
 					>
@@ -101,7 +101,7 @@ export function ContractsView({
 							<button
 								aria-controls="cx-panel"
 								aria-selected={entry === tab}
-								className="cx-tab"
+								className="rn-strip__tab cx-tab"
 								data-sound="tab"
 								data-tab-id={entry}
 								data-testid={`contracts-tab-${entry}`}

@@ -93,6 +93,8 @@ export interface AdminOverview {
 	mutes: number;
 	/** Chat reports that wait for staff. */
 	reports: number;
+	/** The newest role changes, for the staff log. */
+	roles: TeamLogEntry[];
 }
 
 function parseAction(value: unknown): StaffAction | null {
@@ -128,6 +130,10 @@ export function parseAdminOverview(value: unknown): AdminOverview | null {
 		actions: value.actions.flatMap((entry) => parseAction(entry) ?? []),
 		mutes: count(value.mutes),
 		reports: count(value.reports),
+		// An older API sends none.
+		roles: Array.isArray(value.roles)
+			? value.roles.flatMap((entry) => parseTeamLog(entry) ?? [])
+			: [],
 	};
 }
 

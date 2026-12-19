@@ -34,6 +34,7 @@
 @import "./styles/base/marks.css";
 @import "./styles/base/panels.css";
 @import "./styles/base/tabs-and-meters.css";
+@import "./styles/base/strip.css";
 @import "./styles/base/sign-in.css";
 @import "./styles/base/link-steam.css";
 @import "./styles/base/account.css";

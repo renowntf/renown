@@ -205,7 +205,7 @@ public void RenownTest_WeaponMastery()
     AssertTrue("body: staged", StageRenownWeaponReport());
     char body[1024], expected[1024];
     int players = BuildRenownWeaponReportBody("test \"server\"", body, sizeof(body));
-    FormatEx(expected, sizeof(expected), "{\"serverId\":\"test \\\"server\\\"\",\"reportId\":\"%s\",\"players\":[{\"steamId\":\"%s\",\"weapons\":[{\"defindex\":127,\"kills\":2,\"giants\":1,\"tankDamage\":1200}]},{\"steamId\":\"%s\",\"weapons\":[{\"defindex\":29,\"healing\":300,\"charges\":1}]}]}", g_WeaponMasteryReportId, RENOWN_WM_TEST_STEAMID, RENOWN_WM_TEST_STEAMID_2);
+    FormatEx(expected, sizeof(expected), "{\"serverId\":\"test \\\"server\\\"\",\"reportId\":\"%s\",\"counters\":20,\"players\":[{\"steamId\":\"%s\",\"weapons\":[{\"defindex\":127,\"kills\":2,\"giants\":1,\"tankDamage\":1200}]},{\"steamId\":\"%s\",\"weapons\":[{\"defindex\":29,\"healing\":300,\"charges\":1}]}]}", g_WeaponMasteryReportId, RENOWN_WM_TEST_STEAMID, RENOWN_WM_TEST_STEAMID_2);
     AssertEq("body: two mercs", players, 2);
     AssertStrEq("body: the JSON", body, expected);
     AssertEq("body: accepted", FinishRenownWeaponReport(g_WeaponMasteryReportSerial, 200), RENOWN_WM_ANSWER_ACCEPTED);
@@ -252,5 +252,8 @@ public void RenownTest_WeaponMastery()
     bool offActive = IsRenownWeaponMasteryActive();
     g_CvarWeaponMastery.SetInt(savedSwitch);
     AssertFalse("renown_weapon_mastery 0 turns it off", offActive);
+
+    RenownTest_WeaponJobs();
+    RenownTest_WeaponJobEvents();
 }
 #endif

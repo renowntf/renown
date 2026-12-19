@@ -18,10 +18,11 @@
 
 #include "renown/nav_network.inc"
 
-// Each robot is looked at every 0.1 s from its spawn. Renown moves it 0.05 s
-// after the spawn, so a robot that is not further than ARRIVAL_MOVED by
-// ARRIVAL_WATCH_TICKS was not moved. Further than a robot runs in that time:
-// something put it there. The look runs in the same frame as Renown's move, so
+// Each robot is looked at every 0.1 s from its spawn, ARRIVAL_WATCH_TICKS
+// times. One that is further than ARRIVAL_MOVED from the last look was put
+// there: no robot runs that far in 0.1 s. The distance from its spawn does not
+// tell: a charging Demoknight or a fast giant Scout runs more than 400 units in
+// 0.8 s (cp_foundry and koth_viaduct, 16 Dec 2026). The look runs in the same frame as Renown's move, so
 // a moved robot is judged at the ground under the spot it was put on (it can
 // be put a little above the ground). Where it goes after that is its own path:
 // a scout put at the edge of the mesh runs past the edge before it lands.
@@ -36,6 +37,7 @@ int g_ArrivalMoved;
 int g_ArrivalOff;
 char g_ArrivalOffAt[400];
 float g_BirthPos[MAXPLAYERS + 1][3];
+float g_ArrivalLast[MAXPLAYERS + 1][3];
 
 // Map start: the walk network of the map's own nav file.
 void LoadArrivalNetwork()
@@ -69,6 +71,7 @@ void ResetArrival()
 void NoteRobotBirth(int client)
 {
     GetClientAbsOrigin(client, g_BirthPos[client]);
+    g_ArrivalLast[client] = g_BirthPos[client];
     CreateTimer(0.1, Timer_WatchArrival, GetClientUserId(client) << 6, TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -83,8 +86,9 @@ public Action Timer_WatchArrival(Handle timer, int data)
     }
     float pos[3];
     GetClientAbsOrigin(client, pos);
-    if (GetVectorDistance(pos, g_BirthPos[client]) < ARRIVAL_MOVED || IsInRespawnRoom(client))
+    if (GetVectorDistance(pos, g_ArrivalLast[client]) < ARRIVAL_MOVED || IsInRespawnRoom(client))
     {
+        g_ArrivalLast[client] = pos;
         if (ticks < ARRIVAL_WATCH_TICKS)
         {
             CreateTimer(0.1, Timer_WatchArrival, (data & ~31) | ticks, TIMER_FLAG_NO_MAPCHANGE);

@@ -8,8 +8,8 @@
 
 // ---- The report -------------------------------------------------------------
 
-// How big a weapon's counts are, to pick the 24 that go first. Healing and
-// Tank damage count by the hundred.
+// How big a weapon's counts are, to pick the 24 that go first. Health and
+// damage count by the hundred.
 int GetRenownWeaponSlotSize(int record, int slot)
 {
     int size = 0;
@@ -22,7 +22,8 @@ int GetRenownWeaponSlotSize(int record, int slot)
             continue;
         }
         any = true;
-        size += counter == RENOWN_WM_HEALING || counter == RENOWN_WM_TANK_DAMAGE ? value / 100 : value;
+        bool points = counter == RENOWN_WM_HEALING || counter == RENOWN_WM_TANK_DAMAGE || counter == RENOWN_WM_BLOCKED || counter == RENOWN_WM_REPAIRED;
+        size += points ? value / 100 : value;
     }
     return any ? size + 1 : 0;
 }
@@ -157,15 +158,17 @@ int WriteRenownWeaponJsonString(char[] body, int maxlen, int pos, const char[] v
 }
 
 // The staged report as JSON:
-// { serverId, reportId, players: [{ steamId, weapons: [{ defindex, kills, ... }] }] }
-// with only the counts above 0. Returns the number of mercs in it.
+// { serverId, reportId, counters, players: [{ steamId, weapons: [{ defindex, kills, ... }] }] }
+// with only the counts above 0. `counters` is how many counters this plugin
+// knows; from 20 on the API measures an item by its own job. Returns the
+// number of mercs in it.
 int BuildRenownWeaponReportBody(const char[] serverId, char[] body, int maxlen)
 {
     int pos = FormatEx(body, maxlen, "{\"serverId\":");
     pos = WriteRenownWeaponJsonString(body, maxlen, pos, serverId);
     pos += FormatEx(body[pos], maxlen - pos, ",\"reportId\":");
     pos = WriteRenownWeaponJsonString(body, maxlen, pos, g_WeaponMasteryReportId);
-    pos += FormatEx(body[pos], maxlen - pos, ",\"players\":[");
+    pos += FormatEx(body[pos], maxlen - pos, ",\"counters\":%d,\"players\":[", RENOWN_WM_COUNTERS);
     int players = 0;
     for (int record = 0; record < RENOWN_WM_RECORDS; record++)
     {

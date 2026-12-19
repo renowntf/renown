@@ -8,12 +8,13 @@ import {
 	HALLOWEEN_BOSSES,
 	MVM_MISSIONS,
 	MVM_ROBOTS,
+	robotHeadStill,
 } from "@renown/game-data";
 
 import type { RobotLogMap } from "../use-robot-log";
 import { missionClears } from "./collector-book-helpers";
 import type { BookChapter, BookItem, BookSet } from "./collector-book-types";
-import { ROBOT_KIND_LABELS, robotIcon } from "./robot-dossier";
+import { ROBOT_KIND_LABELS } from "./robot-dossier";
 import { ROBOT_SETS, robotFileNumber } from "./robot-file-numbers";
 import { formatNumber } from "./shared";
 
@@ -77,7 +78,7 @@ export function robotsChapter(
 					detail: `${health}. Walks in on ${robot.missions.length} ${robot.missions.length === 1 ? "mission" : "missions"}.`,
 					how,
 					id: `robot-${robot.id}`,
-					image: robotIcon(robot),
+					image: robotHeadStill(robot),
 					kind: ROBOT_KIND_LABELS[robot.kind],
 					label: robot.name,
 					number,

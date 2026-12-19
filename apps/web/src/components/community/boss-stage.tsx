@@ -96,7 +96,7 @@ export function Stage({
 				<MercStage
 					classId={definition.boss.robotId}
 					className="cg-model"
-					fallbackSrc={art.icon}
+					fallbackSrc={art.portrait}
 					label={definition.boss.name}
 					modelUrl={art.stage.modelUrl}
 					onWear={onWear}
@@ -109,7 +109,7 @@ export function Stage({
 						alt=""
 						className="cg-model__fallback"
 						height={220}
-						src={art.icon}
+						src={art.portrait}
 						width={220}
 					/>
 				</span>

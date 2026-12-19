@@ -197,6 +197,7 @@ describe("XP from the site in the level (#133)", () => {
 			{
 				_id: "merc-1",
 				enlistedAt: new Date("2026-11-20T12:00:00.000Z"),
+				name: "Merc One",
 				number: 1,
 				userId: "merc-1",
 			},

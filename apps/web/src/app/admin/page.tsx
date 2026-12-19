@@ -15,7 +15,7 @@ const Body = dynamic(
 
 export default function Page() {
 	return (
-		<AdminPageFrame page="overview">
+		<AdminPageFrame page="overview" refresh>
 			<Body />
 		</AdminPageFrame>
 	);

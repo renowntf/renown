@@ -83,6 +83,10 @@ The normal `PrintHintText` HUD shows a player's progress. Looping team contracts
 | `renown_robot_destroyed` / `renown_robot_seen` | Raised by the plugin for one robot. Destroyed counts for every merc who got the kill or the assist, or damaged the robot before the defenders killed it. Seen counts for every merc on the defending team when the robot arrives. |
 | `renown_2x_event_start` / `renown_2x_event_end` | Opens or closes a random live 2x event for the configured server, mode, or map. |
 
+Every contract the API sends counts for every merc from the moment the server has it; there is no step that turns one on. Only two switches stop contracts, and both are on by default: `renown_robot_log` (the robot contracts) and Admin's robot bounties tunable. A fresh server counts the contracts in its seed files from its first map, before the API's list arrives: `configs/renown_contracts.seed.cfg`, and `configs/renown_mvm_contracts.seed.cfg` for the missions and masteries. The robot bounties and Workshop contracts come with the API's list. The plugin finds a contract through the event it listens to (contracts_index.inc), so an event only looks at its own contracts.
+
+Progress lives in the plugin's SQLite table `contract_progress`, one row per merc and contract. A save writes only the rows whose count changed since the store last had them (contracts_saved.inc), in one transaction per merc, so a save with nothing new writes no contract rows. The contract list the API sends about every two minutes is written to SQLite only when it differs from the last one. Counts come back from SQLite when a merc joins, after a map change and after a restart, and they follow their contract by id when the list changes.
+
 The hook catalog also includes building, capture, headshot, backstab, bomb-carrier, Mission, wave, time, damage, healing, and supported MvM bonus events. See the [AlliedModders TF2 event reference](https://wiki.alliedmods.net/Team_Fortress_2_Events) when adding a definition. A personal contract uses `HintText`; a looping team contract uses `KeyHintText` for every active merc.
 
 ## Contract points and bonus objectives

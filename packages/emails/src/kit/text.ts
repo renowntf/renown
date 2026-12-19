@@ -17,8 +17,14 @@ export function esc(value: unknown): string {
 	return String(value ?? "").replace(/[&<>"']/g, (ch) => ESCAPES[ch] ?? ch);
 }
 
+/** The site URL without trailing slashes. A loop, not a regex: linear. */
 function siteRoot(ctx: AccountEmailContext): string {
-	return ctx.siteUrl.replace(/\/+$/, "");
+	const url = ctx.siteUrl;
+	let end = url.length;
+	while (end > 0 && url[end - 1] === "/") {
+		end -= 1;
+	}
+	return url.slice(0, end);
 }
 
 /**

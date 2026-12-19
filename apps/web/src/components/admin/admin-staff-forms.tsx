@@ -290,11 +290,11 @@ export function StaffAdminForm({
 			</fieldset>
 			<ServerChoice onChange={setChosen} servers={servers} value={chosen} />
 			<div className="ch-form__row">
-				<button className="ch-btn ch-btn--go" disabled={saving} type="submit">
+				<button className="rn-btn rn-btn--sm rn-btn--blu" disabled={saving} type="submit">
 					{admin ? "Save changes" : "Add admin"}
 				</button>
 				{onCancel ? (
-					<button className="ch-btn" onClick={onCancel} type="button">
+					<button className="rn-btn rn-btn--sm" onClick={onCancel} type="button">
 						Cancel
 					</button>
 				) : null}
@@ -403,10 +403,10 @@ export function StaffBanForm({
 				</p>
 			) : null}
 			<div className="ch-form__row">
-				<button className="ch-btn ch-btn--red" disabled={saving} type="submit">
+				<button className="rn-btn rn-btn--sm rn-btn--red" disabled={saving} type="submit">
 					Ban
 				</button>
-				<button className="ch-btn" onClick={onCancel} type="button">
+				<button className="rn-btn rn-btn--sm" onClick={onCancel} type="button">
 					Cancel
 				</button>
 			</div>

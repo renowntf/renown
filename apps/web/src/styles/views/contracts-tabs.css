@@ -2,14 +2,13 @@
  * Contracts tabs (components/portal/contracts-view.tsx): ConTracker,
  * Community, Drawer, Daily duty, Missions, Mastery and Season, as file tabs over one
  * wall, the same
- * way the Mann Co. Store holds its own (mann-co.css, .mc-tabs).
+ * way the Mann Co. Store holds its own (mann-co.css, .mc-tabs). The tabs
+ * themselves are the shared strip (base/strip.css).
  * ========================================================================== */
 
 .cx {
 	--cx-wall: #2b2726;
 	--cx-strip: #1f1b1a;
-	--cx-tab: #2a2523;
-	--cx-tab-hover: #332d2b;
 	--cx-cream: #ece3cb;
 	--cx-dim: #9c8f80;
 	display: grid;
@@ -30,35 +29,6 @@
 	background: var(--rn-stripes), var(--cx-strip);
 }
 
-.cx-tabs {
-	display: flex;
-	gap: 6px;
-	min-width: 0;
-	overflow-x: auto;
-	scrollbar-width: none;
-}
-
-.cx-tabs::-webkit-scrollbar {
-	display: none;
-}
-
-.cx-tab {
-	padding: 11px 18px 9px;
-	font-family: var(--rn-display);
-	font-size: 23px;
-	line-height: 1;
-	color: var(--cx-dim);
-	text-transform: uppercase;
-	white-space: nowrap;
-	cursor: pointer;
-	background: var(--cx-tab);
-	border: 0;
-	border-radius: 11px 11px 0 0;
-	transition:
-		color 90ms ease,
-		background-color 90ms ease;
-}
-
 /* The Drawer tab carries today's tally of daily orders, as "2/3". */
 .cx-tab:has(.rot-tally) {
 	display: inline-flex;
@@ -68,21 +38,6 @@
 
 .cx-tab .rot-tally {
 	margin-top: -2px;
-}
-
-.cx-tab:hover {
-	color: var(--cx-cream);
-	background: var(--cx-tab-hover);
-}
-
-.cx-tab[aria-selected="true"] {
-	color: var(--cx-cream);
-	background: var(--cx-wall);
-}
-
-.cx-tab:focus-visible {
-	outline: 2px solid var(--cx-cream);
-	outline-offset: -4px;
 }
 
 /* One column no wider than the wall, so a wide piece (the community goal's
@@ -112,15 +67,6 @@
 @media (max-width: 560px) {
 	.cx-top {
 		padding: 12px 8px 0;
-	}
-
-	.cx-tabs {
-		gap: 4px;
-	}
-
-	.cx-tab {
-		padding: 10px 10px 8px;
-		font-size: 17px;
 	}
 
 	.cx-stage {
@@ -156,11 +102,5 @@
 	.rn-view > .cx > .cx-top,
 	.rn-view > .cx > .cx-stage {
 		padding-inline: max(28px, calc((100% - 1392px) / 2));
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.cx-tab {
-		transition: none;
 	}
 }

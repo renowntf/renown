@@ -47,7 +47,8 @@ interface PortalMastProps {
 	player: SavedPlayer | null;
 	snapshot: PortalSnapshot;
 	spellShards: number;
-	tab: PortalTab;
+	/** The lit tab; null on a screen with none (the admin portal). */
+	tab: PortalTab | null;
 	tabCounts: TabCounts;
 }
 

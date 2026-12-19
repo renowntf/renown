@@ -19,6 +19,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { adminRead, adminWrite } from "./admin-api";
 import { RotationWindowRow } from "./admin-rotation-window";
+import { LoadFailed, LoadWait } from "./admin-wait";
 
 import "../../styles/chat.css";
 import "../../styles/chat-admin.css";
@@ -66,17 +67,17 @@ export function AdminRotations() {
 	const pathname = usePathname();
 	const chosen = useSearchParams().get("playlist");
 	const [answer, setAnswer] = useState<RotationAnswer | null>(null);
-	const [failed, setFailed] = useState<string | null>(null);
+	const [failed, setFailed] = useState(false);
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
 
 	const load = useCallback(async (signal?: AbortSignal) => {
 		const result = await adminRead(PATH, parseRotationAnswer, signal);
 		if ("data" in result) {
-			setFailed(null);
+			setFailed(false);
 			setAnswer(result.data);
 		} else if (!signal?.aborted) {
-			setFailed(result.error);
+			setFailed(true);
 		}
 		return result;
 	}, []);
@@ -88,18 +89,7 @@ export function AdminRotations() {
 	}, [load]);
 
 	if (!answer) {
-		return failed ? (
-			<section className="rn-panel admin-section rn-staff__failed">
-				<p role="alert">The rotations did not load: {failed}.</p>
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={() => void load()}
-					type="button"
-				>
-					Try again
-				</button>
-			</section>
-		) : null;
+		return failed ? <LoadFailed onRetry={() => void load()} /> : <LoadWait />;
 	}
 
 	const playlist =
@@ -109,8 +99,7 @@ export function AdminRotations() {
 		return (
 			<section className="rn-panel admin-section">
 				<p className="admin-chat__empty">
-					Every playlist is switched off. Switch one on under Season and
-					playlists.
+					Every playlist is switched off. Switch one on under Playlists.
 				</p>
 			</section>
 		);
@@ -160,7 +149,7 @@ export function AdminRotations() {
 				{answer.playlists.map((entry) => (
 					<button
 						aria-pressed={entry.id === playlist.id}
-						className="ch-btn"
+						className="rn-btn rn-btn--sm"
 						data-testid={`rotation-tab-${entry.id}`}
 						key={entry.id}
 						onClick={() => {
@@ -181,7 +170,7 @@ export function AdminRotations() {
 					<p className="admin-section__note">{playlist.cadenceLabel}.</p>
 				</div>
 				<button
-					className="ch-btn"
+					className="rn-btn rn-btn--sm"
 					disabled={busy}
 					onClick={() => void load()}
 					type="button"

@@ -187,6 +187,12 @@
 	fill: currentColor;
 }
 
+/* A robot's head fills its tile; it brings its own room. */
+.mplan__tile img[src*="/robots/heads/"] {
+	width: 94%;
+	height: 94%;
+}
+
 .mplan__tile[data-cover] img {
 	width: 100%;
 	height: 100%;
@@ -286,8 +292,8 @@
 }
 
 .mplan__beat[data-tone="ghost"] .mplan__tile img {
-	opacity: 0.4;
-	filter: invert(1);
+	opacity: 0.45;
+	filter: grayscale(1);
 }
 
 .mplan__beat[data-tone="ghost"] .mplan__name {

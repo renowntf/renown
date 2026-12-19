@@ -55,14 +55,21 @@ export async function steamItems(ids: readonly string[]): Promise<SteamItem[]> {
 	return json.response?.publishedfiledetails ?? [];
 }
 
+const ENTITIES: Record<string, string> = {
+	"&#039;": "'",
+	"&#39;": "'",
+	"&amp;": "&",
+	"&gt;": ">",
+	"&lt;": "<",
+	"&quot;": '"',
+};
+
+/** One pass, so "&amp;lt;" becomes "&lt;", not "<". */
 export function decodeEntities(text: string): string {
-	return text
-		.replaceAll("&amp;", "&")
-		.replaceAll("&lt;", "<")
-		.replaceAll("&gt;", ">")
-		.replaceAll("&quot;", '"')
-		.replaceAll("&#039;", "'")
-		.replaceAll("&#39;", "'");
+	return text.replace(
+		/&(?:amp|lt|gt|quot|#0?39);/g,
+		(entity) => ENTITIES[entity] ?? entity
+	);
 }
 
 /** The names under "Created by" on the item's Workshop page. */

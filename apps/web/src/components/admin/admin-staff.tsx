@@ -12,7 +12,6 @@ import { type StaffAdmin, type StaffAnswer, staffMay } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
 import type { ChatResult } from "../chat/chat-api";
-import { AdminSheet as StaffSheet } from "./admin-sheet";
 import { StaffAdminForm, StaffBanForm } from "./admin-staff-forms";
 import {
 	AdminRow,
@@ -21,7 +20,9 @@ import {
 	StaffLogRow,
 	YouRow,
 } from "./admin-staff-rows";
+import { LoadFailed, LoadWait } from "./admin-wait";
 import { readStaff } from "./staff-api";
+import { StaffSheet } from "./staff-sheet";
 
 import "../../styles/chat.css";
 import "../../styles/chat-admin.css";
@@ -40,7 +41,7 @@ export function AdminStaff() {
 	const [message, setMessage] = useState("");
 	const [now, setNow] = useState(() => Date.now());
 	const [sheet, setSheet] = useState<Sheet>(null);
-	const [failed, setFailed] = useState<string | null>(null);
+	const [failed, setFailed] = useState(false);
 
 	const show = useCallback((next: StaffAnswer) => {
 		setView(next);
@@ -51,10 +52,10 @@ export function AdminStaff() {
 		async (signal?: AbortSignal) => {
 			const answer = await readStaff(signal);
 			if (answer.ok) {
-				setFailed(null);
+				setFailed(false);
 				show(answer.data);
 			} else if (!signal?.aborted) {
-				setFailed(answer.error);
+				setFailed(true);
 			}
 			return answer;
 		},
@@ -86,18 +87,7 @@ export function AdminStaff() {
 	}
 
 	if (!view) {
-		return failed ? (
-			<section className="rn-panel admin-section rn-staff__failed">
-				<p role="alert">The staff lists did not load: {failed}.</p>
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={() => void load()}
-					type="button"
-				>
-					Try again
-				</button>
-			</section>
-		) : null;
+		return failed ? <LoadFailed onRetry={() => void load()} /> : <LoadWait />;
 	}
 
 	const { you } = view;
@@ -121,7 +111,7 @@ export function AdminStaff() {
 				<div>
 					<h2>Game servers</h2>
 				</div>
-				<button className="ch-btn" onClick={() => void load()} type="button">
+				<button className="rn-btn rn-btn--sm" onClick={() => void load()} type="button">
 					Refresh
 				</button>
 			</div>
@@ -154,7 +144,7 @@ export function AdminStaff() {
 				<h3>Admins ({view.admins.length})</h3>
 				{listed && staffMay(you, "manage") ? (
 					<button
-						className="ch-btn ch-btn--go"
+						className="rn-btn rn-btn--sm rn-btn--blu"
 						onClick={() => {
 							setMessage("");
 							setSheet({ admin: null, kind: "admin" });
@@ -222,7 +212,7 @@ export function AdminStaff() {
 				<h3>Bans ({view.bans.length})</h3>
 				{staffMay(you, "ban") ? (
 					<button
-						className="ch-btn ch-btn--red"
+						className="rn-btn rn-btn--sm rn-btn--red"
 						onClick={() => {
 							setMessage("");
 							setSheet({ kind: "ban" });

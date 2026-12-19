@@ -88,7 +88,7 @@ export function AdminCommunityMaps({ config, setConfig }: PoolProps) {
 							<span>
 								<strong>{map.label}</strong>
 								{note ? (
-									<span className="rn-tag rn-tag--gold">{note}</span>
+									<span className="rn-tag">{note}</span>
 								) : null}
 								<small>
 									{map.id} · {missionCount(map.id)} missions{" "}
@@ -103,15 +103,29 @@ export function AdminCommunityMaps({ config, setConfig }: PoolProps) {
 	);
 }
 
-/** The Workshop missions of the ticked maps, for the mission pool grid. */
-export function AdminWorkshopMissions({ config, setConfig }: PoolProps) {
+/** How many missions a Workshop map adds to the Missions page: none while it
+ *  is not ticked. */
+export function workshopMissionsOf(
+	config: RenownAdminConfig,
+	mapId: string
+): number {
+	return adminWorkshopMapOn(config, mapId) ? missionCount(mapId) : 0;
+}
+
+/** The Workshop missions of one ticked map, for its group of tiles. */
+export function AdminWorkshopMissions({
+	config,
+	mapId,
+	setConfig,
+}: PoolProps & { mapId: string }) {
+	if (!adminWorkshopMapOn(config, mapId)) {
+		return null;
+	}
+	const season = seasonLineupOfMap(mapId)?.season;
 	return (
 		<>
-			{WORKSHOP_MISSIONS.filter((mission) =>
-				adminWorkshopMapOn(config, mission.mapId)
-			).map((mission) => {
-				const season = seasonLineupOfMap(mission.mapId)?.season;
-				return (
+			{WORKSHOP_MISSIONS.filter((mission) => mission.mapId === mapId).map(
+				(mission) => (
 					<label className="admin-choice" key={mission.popfile}>
 						<input
 							checked={adminWorkshopMissionOn(config, mission)}
@@ -126,13 +140,13 @@ export function AdminWorkshopMissions({ config, setConfig }: PoolProps) {
 						<span>
 							<strong>{mission.name}</strong>
 							<small>
-								{mission.mapId} · {season ? `Season ${season}` : "Workshop"} ·{" "}
-								{mission.waves} waves
+								{season ? `Season ${season}` : "Workshop"} · {mission.waves}{" "}
+								waves
 							</small>
 						</span>
 					</label>
-				);
-			})}
+				)
+			)}
 		</>
 	);
 }

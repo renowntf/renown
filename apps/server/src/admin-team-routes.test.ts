@@ -286,5 +286,11 @@ describe("Admin portal: the overview", () => {
 			`Made mod ${ada.name} by ${admin.name}`,
 			`Muted ${cal.name} by ${mod.name}`,
 		]);
+		// The staff log of the portal shows the role changes next to the chat's.
+		expect(
+			overview?.roles.map(
+				(entry) => `${entry.action} ${entry.target.name} by ${entry.by.name}`
+			)
+		).toEqual([`grant_mod ${ada.name} by ${admin.name}`]);
 	});
 });

@@ -74,7 +74,7 @@ export function headItems(backpack: HeadBackpack | null): BackpackItem[] {
 					: `${stack.count} of ${rule.cap} in the stack. Any more than ${rule.cap} melt down for bars.`,
 				full,
 				id: `head-${stack.headId}`,
-				image: robotHeadArt(kind.icon),
+				image: robotHeadArt(kind),
 				kind: "heads" as const,
 				label: `${kind.label} head`,
 				quality: `${rule.label} head`,

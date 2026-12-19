@@ -247,11 +247,15 @@ void ApplyThreatVariant(int client, RenownTier tier)
     AcceptEntityInput(client, "SetModelScale");
 
     // Health: this life's own maximum (read fresh, a bot is reused for many
-    // robots), times the class, capped lower for giants.
+    // robots), times the class, capped lower for giants. m_iMaxHealth is the
+    // class's stock maximum; the robot spawned with what its popfile and
+    // TF2's tf_populator_health_multiplier (squad scaling, x10) gave it, so
+    // the larger of the two keeps a charged robot above a plain one (#123).
     int maxHealth = HasEntProp(client, Prop_Data, "m_iMaxHealth") ? GetEntProp(client, Prop_Data, "m_iMaxHealth") : 0;
-    if (maxHealth < 1)
+    int spawnHealth = GetClientHealth(client);
+    if (spawnHealth > maxHealth)
     {
-        maxHealth = GetClientHealth(client);
+        maxHealth = spawnHealth;
     }
     if (maxHealth < 1)
     {

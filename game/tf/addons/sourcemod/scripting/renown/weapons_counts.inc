@@ -153,8 +153,7 @@ void HandleRenownWeaponEvent(Event event, const char[] name)
     if (StrEqual(name, "player_healed", false))
     {
         int healer = GetClientOfUserId(event.GetInt("healer"));
-        int patient = GetClientOfUserId(event.GetInt("patient"));
-        if (healer == patient)
+        if (OnRenownWeaponJobHealed(healer, GetClientOfUserId(event.GetInt("patient")), event.GetInt("amount")))
         {
             return;
         }
@@ -163,6 +162,23 @@ void HandleRenownWeaponEvent(Event event, const char[] name)
         {
             AddRenownWeaponCount(record, GetRenownWeaponEntityDefindex(GetEntPropEnt(healer, Prop_Send, "m_hActiveWeapon")), RENOWN_WM_HEALING, event.GetInt("amount"));
         }
+        return;
+    }
+    if (StrEqual(name, "player_hurt", false))
+    {
+        OnRenownWeaponJobHurt(GetClientOfUserId(event.GetInt("userid")), GetClientOfUserId(event.GetInt("attacker")), event.GetInt("custom"), event.GetInt("damageamount"));
+        return;
+    }
+    if (StrEqual(name, "building_healed", false))
+    {
+        // Entity indexes, not user IDs.
+        OnRenownWeaponJobRepaired(event.GetInt("healer"), event.GetInt("amount"));
+        return;
+    }
+    if (StrEqual(name, "player_builtobject", false))
+    {
+        // Not a building he carried: contracts_events.inc leaves those out.
+        OnRenownWeaponJobBuilt(GetClientOfUserId(event.GetInt("userid")), event.GetInt("object"));
         return;
     }
     if (StrEqual(name, "player_chargedeployed", false))
@@ -220,7 +236,11 @@ void OnRenownWeaponRobotDeath(Event event)
     }
     int loadout[RENOWN_TF_LOADOUT_MAX];
     int loadoutCount = GetRenownWeaponLoadout(attacker, loadout, sizeof(loadout));
-    CountRenownWeaponKill(record, event.GetInt("weapon_def_index", -1), giant, event.GetInt("crit_type"), event.GetInt("customkill"), IsRenownSentryBusterClient(victim), loadout, loadoutCount);
+    int defindex = event.GetInt("weapon_def_index", -1);
+    int customKill = event.GetInt("customkill");
+    CountRenownWeaponKill(record, defindex, giant, event.GetInt("crit_type"), customKill, IsRenownSentryBusterClient(victim), loadout, loadoutCount);
+    bool sentry = IsRenownMvmSentryKill(event);
+    CountRenownWeaponJobKill(record, sentry ? 0 : GetRenownWeaponActiveJobs(attacker, defindex, customKill), sentry, sentry && IsRenownSentryWrangled(attacker), loadout, loadoutCount);
 }
 
 // An UberCharge or a banner: both are the merc's secondary.
@@ -237,7 +257,9 @@ public void Event_RenownWeaponBanner(Event event, const char[] name, bool dontBr
 {
     if (IsRenownWeaponMasteryActive())
     {
-        CountRenownWeaponCharge(GetClientOfUserId(event.GetInt("buff_owner")));
+        int owner = GetClientOfUserId(event.GetInt("buff_owner"));
+        StartRenownWeaponBanner(owner);
+        CountRenownWeaponCharge(owner);
     }
 }
 

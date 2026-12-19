@@ -14,7 +14,7 @@ import { robotLoadoutOn, robotPreview } from "@renown/game-data";
 
 import { robotModelUrl } from "@/lib/tf-stage-renown/robot";
 
-export const ROBOT_ASSETS = "/assets/renown/robots";
+const ROBOT_ASSETS = "/assets/renown/robots";
 
 /** The MercStage inputs that draw a robot. */
 export interface RobotStage {

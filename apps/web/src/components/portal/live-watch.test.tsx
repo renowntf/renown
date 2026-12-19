@@ -1,7 +1,15 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { LiveMatch, LiveRadar, WatchListMatch } from "@renown/game-data";
+import {
+	type LiveMatch,
+	type LiveRadar,
+	MVM_MISSIONS,
+	robotById,
+	robotHeadStill,
+	robotHeadStillUrl,
+	type WatchListMatch,
+} from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as RadarModule from "./live-board-radar";
@@ -156,14 +164,16 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(html).not.toContain("15 seconds");
 		expect(html.match(/data-testid="radar-robot"/g)?.length).toBe(2);
 		expect(html).toContain("lv-bot is-giant has-bomb");
-		// Each wears TF2's scoreboard icon: the robot its own, or its class's
-		// when the server names none, the Tank the Tank's, the merc its class's.
+		// On a mission the site does not know, a robot wears TF2's scoreboard
+		// icon: its own, or its class's when the server names none. The merc
+		// wears its class's, and the Tank is always its own picture.
 		expect(
 			radarExtras(mvmRadar("40"), map()).robots.map((robot) => robot.icon)
 		).toEqual(["heavy_gru", "scout"]);
-		for (const icon of ["heavy_gru", "scout", "tank", "soldier"]) {
+		for (const icon of ["heavy_gru", "scout", "soldier"]) {
 			expect(html).toContain(`robots%2F${icon}.png`);
 		}
+		expect(html).toContain(robotHeadStillUrl("tank"));
 		expect(html).toContain('class="lv-face is-red');
 		// Each robot and Tank is a button: a click opens its card.
 		expect(html.match(/<button[^>]*data-testid="radar-robot"/g)?.length).toBe(
@@ -176,6 +186,32 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(html).not.toContain('data-testid="radar-bomb"');
 		expect(html).toContain("Bomb carrier");
 		expect(html).not.toContain("—");
+	});
+
+	test("a robot its mission tells apart shows its own head", () => {
+		const giant = robotById("giant-heavy");
+		const mission = MVM_MISSIONS.find(
+			(each) => each.id === "mvm_coaltown_advanced"
+		);
+		const radar = mvmRadar("40");
+		const html = renderToStaticMarkup(
+			<RadarBoard
+				match={{
+					...matchOn("mvm_coaltown"),
+					missionTitle: mission?.name ?? "",
+				}}
+				radar={{
+					...radar,
+					robots: radar.robots?.map((robot) =>
+						robot.giant ? { ...robot, icon: "heavy_giant" } : robot
+					),
+				}}
+			/>
+		);
+		expect(giant && html.includes(robotHeadStill(giant, mission?.id))).toBe(
+			true
+		);
+		expect(html).not.toContain("robots%2Fheavy_giant.png");
 	});
 
 	test("a dropped bomb shows on the board with no delay line", () => {

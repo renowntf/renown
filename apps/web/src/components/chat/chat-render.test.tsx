@@ -95,7 +95,7 @@ describe("A chat line on the page", () => {
 		);
 		expect(sources).toEqual([
 			"/assets/renown/robots/medic.png",
-			"/assets/renown/robots/tank.png",
+			"/assets/renown/robots/heads/tank.webp",
 		]);
 		expect(html).toContain('<b class="ch-mention">@Example</b>');
 	});
@@ -179,7 +179,6 @@ describe("The admin view", () => {
 					steamId: "76561198000009002",
 					until: null,
 				}}
-				now={NOW}
 				run={() => undefined}
 			/>
 		);

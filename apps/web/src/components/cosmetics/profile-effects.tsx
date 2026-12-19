@@ -6,6 +6,7 @@
 // the work. Paused while the card is off screen; a still frame under reduced
 // motion.
 
+import { robotHeadStillUrl } from "@renown/game-data";
 import { type CSSProperties, useRef } from "react";
 import type { ProfileEffectId } from "./types";
 import { useInView } from "./use-motion";
@@ -21,6 +22,7 @@ function spread(count: number, seed: number): number[] {
 	});
 }
 
+/** The robots that march past, by the look of their head. */
 const ROBOTS = [
 	"scout",
 	"soldier",
@@ -52,7 +54,7 @@ function RobotInvasion() {
 						className={`pfx-robot${robot === "sentry_buster" ? " pfx-robot--big" : ""}`}
 						decoding="async"
 						draggable={false}
-						src={`/assets/renown/robots/${robot}.png`}
+						src={robotHeadStillUrl(robot)}
 					/>
 				</span>
 			))}
@@ -158,7 +160,7 @@ function TankWreck() {
 					className="pfx-tank"
 					decoding="async"
 					draggable={false}
-					src="/assets/renown/robots/tank.png"
+					src={robotHeadStillUrl("tank")}
 				/>
 			</span>
 			<span className="pfx-boom">

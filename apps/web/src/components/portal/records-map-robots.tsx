@@ -3,7 +3,11 @@
 // The robots a map sends, grouped by rank, and the bounties posted there,
 // on the map's profile (records-map.tsx).
 
-import { MVM_ROBOTS, type MvmRobotBounty } from "@renown/game-data";
+import {
+	MVM_ROBOTS,
+	type MvmRobotBounty,
+	robotHeadStill,
+} from "@renown/game-data";
 
 import { FestiveWeapon } from "./festive-weapon";
 import {
@@ -11,7 +15,6 @@ import {
 	type ProfileMission,
 	type RobotRank,
 } from "./records-map-data";
-import { robotIcon } from "./robot-dossier";
 import { formatNumber } from "./shared";
 
 export function MapRobots({ ranks }: { ranks: readonly RobotRank[] }) {
@@ -30,8 +33,14 @@ export function MapRobots({ ranks }: { ranks: readonly RobotRank[] }) {
 						<ul className="mp-robots">
 							{rank.robots.map((robot) => (
 								<li key={robot.id}>
-									{/* biome-ignore lint/performance/noImgElement: small local icon */}
-									<img alt="" height={48} src={robotIcon(robot)} width={48} />
+									{/* biome-ignore lint/performance/noImgElement: small local picture */}
+									<img
+										alt=""
+										height={48}
+										loading="lazy"
+										src={robotHeadStill(robot)}
+										width={48}
+									/>
 									<FestiveWeapon loadout={robot.loadout} />
 									<span>
 										<b>{robot.name}</b>
@@ -69,8 +78,14 @@ export function MapBounties({
 					return (
 						<li data-tier={bounty.tier} key={bounty.id}>
 							{robot ? (
-								// biome-ignore lint/performance/noImgElement: small local icon
-								<img alt="" height={44} src={robotIcon(robot)} width={44} />
+								// biome-ignore lint/performance/noImgElement: small local picture
+								<img
+									alt=""
+									height={44}
+									loading="lazy"
+									src={robotHeadStill(robot, mission?.id)}
+									width={44}
+								/>
 							) : null}
 							<span>
 								<small>

@@ -1,22 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import dynamic from "next/dynamic";
-
-import { AdminPageFrame } from "@/components/admin/admin-staff-context";
-
-// Fetched only once the portal's gate opened (app/admin/layout.tsx).
-const Body = dynamic(
-	() =>
-		import("@/components/admin/admin-season-pages").then(
-			(module) => module.AdminPoolsPage
-		),
-	{ loading: () => null, ssr: false }
-);
-
+/** The page's address before the Season area had its strip. */
 export default function Page() {
-	return (
-		<AdminPageFrame page="pools">
-			<Body />
-		</AdminPageFrame>
-	);
+	redirect("/admin/season/maps");
 }

@@ -54,6 +54,8 @@ public void TF2_OnConditionAdded(int client, TFCond condition)
     {
         OnRenownInvasionConditionAdded(client, condition);
     }
+    // Weapon mastery: charges, drinks, meals, cloaks (weapons_jobs_events.inc).
+    OnRenownWeaponConditionAdded(client, condition);
 }
 
 public void TF2_OnConditionRemoved(int client, TFCond condition)
@@ -62,6 +64,7 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
     {
         OnRenownInvasionConditionRemoved(client, condition);
     }
+    OnRenownWeaponConditionRemoved(client, condition);
 }
 
 void ResetRenownEatingClient(int client)

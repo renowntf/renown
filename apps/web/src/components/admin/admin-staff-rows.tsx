@@ -80,7 +80,7 @@ export function ServerRow({
 						: "Never synced"}
 				</span>
 				{server.stale ? (
-					<span className="admin-staff__stale">Out of date</span>
+					<span className="rn-tag rn-tag--red">Out of date</span>
 				) : null}
 			</p>
 		</li>
@@ -124,21 +124,21 @@ export function AdminRow({
 			{staffMayChange(you, admin) ? (
 				<div className="ch-form__row">
 					<button
-						className="ch-btn"
+						className="rn-btn rn-btn--sm"
 						onClick={() => onEdit(admin)}
 						type="button"
 					>
 						{admin.source === "site" ? "Set role and flags" : "Edit"}
 					</button>
 					{admin.source === "list" ? (
-					<button
-						className="ch-btn ch-btn--red"
-						onClick={() =>
-							run(
-								() => removeStaffAdmin(admin.steamId),
-								`${admin.name} is no longer an admin.`
-							)
-						}
+						<button
+							className="rn-btn rn-btn--sm rn-btn--red"
+							onClick={() =>
+								run(
+									() => removeStaffAdmin(admin.steamId),
+									`${admin.name} is no longer an admin.`
+								)
+							}
 							type="button"
 						>
 							Remove
@@ -219,7 +219,7 @@ export function BanRow({
 			{staffMay(you, "unban") ? (
 				<div className="ch-form__row">
 					<button
-						className="ch-btn"
+						className="rn-btn rn-btn--sm"
 						onClick={() =>
 							run(() => liftStaffBan(ban.steamId), `${ban.name} is unbanned.`)
 						}

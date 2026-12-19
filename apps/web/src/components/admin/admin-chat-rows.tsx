@@ -1,8 +1,8 @@
 "use client";
 
-// The rows of the chat moderation section (admin-chat.tsx): a report, a
-// mute in force and a log entry. Every line, name, note and reason in them
-// was typed by somebody. Each is put on the page as a text node; none is
+// The rows of the Moderation pages (admin-chat.tsx): a report, a mute in
+// force and an entry of the chat's log. Every line, name, note and reason in
+// them was typed by somebody. Each is put on the page as a text node; none is
 // ever used as HTML.
 
 import {
@@ -11,7 +11,6 @@ import {
 	type ChatModLogEntry,
 	type ChatReport,
 	type ChatStanding,
-	chatMuteWords,
 } from "@renown/game-data";
 
 import {
@@ -20,24 +19,14 @@ import {
 	deleteChatLine,
 	liftChatMute,
 } from "../chat/chat-api";
+import { mutedWords, shortWhen } from "./admin-api";
+import { Facts, Row } from "./admin-rows";
 
-/** Runs an admin action and says `done` when it worked. */
+/** Runs a staff action and says `done` when it worked. */
 export type RunChatAction = (
 	action: () => Promise<ChatResult<unknown>>,
 	done: string
 ) => void;
-
-function when(iso: string): string {
-	const at = new Date(iso);
-	return Number.isNaN(at.getTime())
-		? ""
-		: at.toLocaleString(undefined, {
-				day: "numeric",
-				hour: "2-digit",
-				minute: "2-digit",
-				month: "short",
-			});
-}
 
 export function ReportRow({
 	onMute,
@@ -49,87 +38,83 @@ export function ReportRow({
 	run: RunChatAction;
 }) {
 	const { line } = report;
+	const { name, steamId } = line;
+	const reasons = report.reasons
+		.map((reason) => CHAT_REPORT_REASON_LABELS[reason])
+		.join(", ");
 	return (
-		<li className="admin-chat__row" data-testid="chat-report">
-			<p className="admin-chat__text">{line.text}</p>
-			<p className="admin-chat__meta">
-				<b>{line.name ?? "System"}</b>
-				{line.steamId ? <span>{line.steamId}</span> : null}
-				<span>{when(line.at)}</span>
-				<span>
-					{report.reporters} {report.reporters === 1 ? "report" : "reports"}:{" "}
-					{report.reasons
-						.map((reason) => CHAT_REPORT_REASON_LABELS[reason])
-						.join(", ")}
-				</span>
+		<Row
+			buttons={
+				<>
+					{report.lineStanding ? (
+						<button
+							className="rn-btn rn-btn--sm rn-btn--red"
+							onClick={() =>
+								run(
+									() => deleteChatLine(line.id, "Reported"),
+									"Line deleted and the report closed."
+								)
+							}
+							type="button"
+						>
+							Delete line
+						</button>
+					) : null}
+					{steamId && name ? (
+						<button
+							className="rn-btn rn-btn--sm rn-btn--red"
+							onClick={() => onMute({ name, steamId })}
+							type="button"
+						>
+							Mute writer
+						</button>
+					) : null}
+					<button
+						className="rn-btn rn-btn--sm"
+						onClick={() =>
+							run(() => closeChatReport(report.id), "Report closed.")
+						}
+						type="button"
+					>
+						Close report
+					</button>
+				</>
+			}
+			stacked
+			testId="chat-report"
+		>
+			<p className="rn-staff__said">{`"${line.text}"`}</p>
+			<Facts
+				facts={[
+					name ?? "System",
+					steamId,
+					shortWhen(line.at),
+					`${report.reporters} ${
+						report.reporters === 1 ? "report" : "reports"
+					}: ${reasons}`,
+				]}
+			>
 				{report.lineStanding ? null : (
 					<span className="rn-tag">Line already gone</span>
 				)}
-			</p>
+			</Facts>
 			{report.note ? (
-				<p className="admin-chat__note">Note: {report.note}</p>
+				<p className="rn-staff__note">Note: {report.note}</p>
 			) : null}
-			<div className="ch-form__row">
-				{report.lineStanding ? (
-					<button
-						className="rn-btn rn-btn--sm rn-btn--red"
-						onClick={() =>
-							run(
-								() => deleteChatLine(line.id, "Reported"),
-								"Line deleted and the report closed."
-							)
-						}
-						type="button"
-					>
-						Delete line
-					</button>
-				) : null}
-				{line.steamId && line.name ? (
-					<button
-						className="rn-btn rn-btn--sm rn-btn--red"
-						onClick={() =>
-							onMute({ name: line.name ?? "", steamId: line.steamId ?? "" })
-						}
-						type="button"
-					>
-						Mute writer
-					</button>
-				) : null}
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={() =>
-						run(() => closeChatReport(report.id), "Report closed.")
-					}
-					type="button"
-				>
-					Close report
-				</button>
-			</div>
-		</li>
+		</Row>
 	);
 }
 
 export function MuteRow({
 	mute,
-	now,
 	run,
 }: {
 	mute: ChatStanding;
-	now: number;
 	run: RunChatAction;
 }) {
 	return (
-		<li className="admin-chat__row" data-testid="chat-mute-row">
-			<p className="admin-chat__meta">
-				<b>{mute.name}</b>
-				<span>{mute.steamId}</span>
-				<span>{chatMuteWords(mute, now)}</span>
-				<span>
-					by {mute.by}, {when(mute.at)}
-				</span>
-			</p>
-			<p className="admin-chat__note">Reason: {mute.reason}</p>
-			<div className="ch-form__row">
+		<Row
+			buttons={
 				<button
 					className="rn-btn rn-btn--sm"
 					data-testid="chat-lift"
@@ -143,25 +128,42 @@ export function MuteRow({
 				>
 					Lift
 				</button>
-			</div>
-		</li>
+			}
+			testId="chat-mute-row"
+		>
+			<p className="rn-staff__name">{mute.name}</p>
+			<Facts
+				facts={[
+					mute.steamId,
+					mutedWords(mute.until),
+					`by ${mute.by}, ${shortWhen(mute.at)}`,
+				]}
+			/>
+			<p className="rn-staff__note">Reason: {mute.reason}</p>
+		</Row>
 	);
 }
 
 export function LogRow({ entry }: { entry: ChatModLogEntry }) {
 	return (
-		<li className="admin-chat__log">
-			<span>{when(entry.at)}</span>
-			<b>{entry.by.name || "Admin"}</b>
-			<span>
+		<Row>
+			<p className="rn-staff__name">
 				{CHAT_MOD_ACTION_LABELS[entry.action]}
 				{entry.target ? ` ${entry.target.name}` : ""}
-				{entry.minutes === null ? "" : ` for ${entry.minutes} min`}
-			</span>
-			{entry.reason ? <span>Reason: {entry.reason}</span> : null}
-			{entry.line ? (
-				<span className="admin-chat__text">{entry.line.text}</span>
+			</p>
+			<Facts
+				facts={[
+					`by ${entry.by.name || "Admin"}`,
+					shortWhen(entry.at),
+					entry.minutes === null ? null : `for ${entry.minutes} min`,
+				]}
+			/>
+			{entry.reason ? (
+				<p className="rn-staff__note">Reason: {entry.reason}</p>
 			) : null}
-		</li>
+			{entry.line ? (
+				<p className="rn-staff__said">{`"${entry.line.text}"`}</p>
+			) : null}
+		</Row>
 	);
 }

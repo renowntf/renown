@@ -83,9 +83,24 @@ async function spendTicket(
 	return webURL(motdDestination(record));
 }
 
+const SCRIPT_ESCAPES: Record<string, string> = {
+	"<": "\\u003C",
+	">": "\\u003E",
+	"\u2028": "\\u2028",
+	"\u2029": "\\u2029",
+};
+
+/** A JS string literal that cannot close the script tag or break the line. */
+function scriptString(value: string): string {
+	return JSON.stringify(value).replace(
+		/[<>\u2028\u2029]/g,
+		(ch) => SCRIPT_ESCAPES[ch] ?? ch
+	);
+}
+
 // The page's script. It reads nothing but the fragment and the API's answer.
 function pageScript(home: string): string {
-	return `(function(){var t=location.hash.slice(1),home=${JSON.stringify(home)};history.replaceState(null,"",location.pathname);if(!/^[A-Za-z0-9-]{32,128}$/.test(t)){location.replace(home);return}fetch(location.pathname+"/exchange",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"content-type":"application/json"},body:JSON.stringify({ticket:t})}).then(function(r){return r.ok?r.json():null}).then(function(b){location.replace(b&&typeof b.url==="string"?b.url:home)},function(){location.replace(home)})})();`;
+	return `(function(){var t=location.hash.slice(1),home=${scriptString(home)};history.replaceState(null,"",location.pathname);if(!/^[A-Za-z0-9-]{32,128}$/.test(t)){location.replace(home);return}fetch(location.pathname+"/exchange",{method:"POST",credentials:"same-origin",cache:"no-store",referrerPolicy:"no-referrer",headers:{"content-type":"application/json"},body:JSON.stringify({ticket:t})}).then(function(r){return r.ok?r.json():null}).then(function(b){location.replace(b&&typeof b.url==="string"?b.url:home)},function(){location.replace(home)})})();`;
 }
 
 const PAGE_STYLE =

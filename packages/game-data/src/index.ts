@@ -137,6 +137,7 @@ export * from "./region-boards";
 export * from "./regions";
 export * from "./renown-events";
 export * from "./robot-charge";
+export * from "./robot-head-stills";
 export * from "./robot-heads";
 export * from "./robot-log";
 export * from "./rotation-admin";
