@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 
+import { saveBlob } from "@/lib/download-file";
+
+import { DownloadButton } from "../download-button";
+
 const FILE_NAME = "renown-backup-codes.txt";
 
 function fileText(codes: string[]): string {
@@ -24,16 +28,6 @@ export function BackupCodes({
 	onDone: () => void;
 }) {
 	const [copied, setCopied] = useState(false);
-	const download = () => {
-		const url = URL.createObjectURL(
-			new Blob([fileText(codes)], { type: "text/plain" })
-		);
-		const link = document.createElement("a");
-		link.href = url;
-		link.download = FILE_NAME;
-		link.click();
-		URL.revokeObjectURL(url);
-	};
 	const copy = async () => {
 		await navigator.clipboard.writeText(codes.join("\n"));
 		setCopied(true);
@@ -50,9 +44,18 @@ export function BackupCodes({
 				))}
 			</ol>
 			<div className="rn-sec__actions">
-				<button className="rn-btn rn-btn--sm" onClick={download} type="button">
-					Download
-				</button>
+				<DownloadButton
+					className="rn-btn rn-btn--sm"
+					label="Download"
+					name="Download the codes"
+					onDownload={(report) => {
+						saveBlob(
+							new Blob([fileText(codes)], { type: "text/plain" }),
+							FILE_NAME
+						);
+						report(1);
+					}}
+				/>
 				<button className="rn-btn rn-btn--sm" onClick={copy} type="button">
 					{copied ? "Copied" : "Copy"}
 				</button>

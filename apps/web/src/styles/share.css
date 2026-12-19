@@ -85,6 +85,26 @@
 	text-decoration: none;
 }
 
+/* The card's download button as a drawer row (#224): the row's grid, on the
+ * button and again on its fill, so the light copy lies on the dark one. */
+.rn-drawer--menu.sh-drawer .dl-btn {
+	width: 100%;
+	text-align: start;
+}
+
+.rn-drawer--menu.sh-drawer .dl-btn__content {
+	display: contents;
+}
+
+.rn-drawer--menu.sh-drawer .dl-btn__fill {
+	display: grid;
+	grid-template-columns: inherit;
+	gap: inherit;
+	align-items: center;
+	justify-content: stretch;
+	padding: inherit;
+}
+
 .sh-drawer__mark {
 	display: grid;
 	place-items: center;

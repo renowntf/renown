@@ -23,6 +23,7 @@ import "../styles/birthday.css";
 import "../styles/punch-card.css";
 import "../styles/rotation.css";
 import "../styles/share.css";
+import "../styles/download-button.css";
 import "../styles/stats-screen.css";
 import "../styles/purchase.css";
 import "../styles/unbox.css";

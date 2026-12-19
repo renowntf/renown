@@ -8,8 +8,8 @@
 //
 // Facebook, WhatsApp, Telegram and the card wait behind "More", so the strip
 // stays one short row: on a wide screen they join the row, on a phone they
-// open in the bottom drawer. Every target is a plain link: no third-party script,
-// no tracking. The shared address is the page itself and nothing else: never
+// open in the bottom drawer. Every target is a plain link and the card a plain
+// fetch of the page's own picture: no third-party script, no tracking. The shared address is the page itself and nothing else: never
 // append utm or any other tracking parameter to it.
 
 import { CREDENZA_PHONE } from "@renown/ui/components/credenza";
@@ -23,8 +23,10 @@ import { usePathname } from "next/navigation";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { downloadFile } from "@/lib/download-file";
 import { SITE_URL } from "@/lib/site";
 
+import { DownloadButton } from "./download-button";
 import { playSound } from "./sound";
 
 type Props = {
@@ -138,20 +140,7 @@ function MoreMark() {
 	);
 }
 
-function CardMark() {
-	return (
-		<svg aria-hidden="true" height="15" viewBox="0 0 24 24" width="15">
-			<path
-				d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1ZM4 19a1 1 0 0 1 1-1h14a1 1 0 1 1 0 2H5a1 1 0 0 1-1-1Z"
-				fill="currentColor"
-			/>
-		</svg>
-	);
-}
-
 interface Place {
-	/** A file name: the link saves a file here instead of opening a tab. */
-	download?: string;
 	href: string;
 	label: string;
 	mark: ReactNode;
@@ -159,15 +148,45 @@ interface Place {
 }
 
 /** The link attributes of a place besides its address: a ready post opens in
- * a new tab, a file is saved where you are. */
-function placeLink({ download, label }: Place) {
+ * a new tab. */
+function placeLink({ label }: Place) {
 	return {
 		"aria-label": label,
-		download,
-		rel: download ? undefined : "noopener noreferrer",
-		target: download ? undefined : "_blank",
+		rel: "noopener noreferrer",
+		target: "_blank",
 		title: label,
 	};
+}
+
+const CARD_FILE = "renown-card.png";
+
+/** The page's share card, saved as a picture with the download button
+ * (#224): a plate in the row, or a row in the phone's drawer. */
+function SaveCard({
+	card,
+	drawer,
+	onDone,
+}: {
+	card: string;
+	drawer?: boolean;
+	onDone?: () => void;
+}) {
+	return (
+		<DownloadButton
+			className={drawer ? undefined : "sh-btn"}
+			fold={!drawer}
+			label={<span className="sh-btn__name">Card</span>}
+			markClassName={drawer ? "sh-drawer__mark" : undefined}
+			name="Save the share card"
+			onDone={onDone}
+			onDownload={(report) => downloadFile(card, CARD_FILE, report)}
+			onError={() =>
+				toast.error("Could not save the card. Try again in a moment.")
+			}
+			role={drawer ? "menuitem" : undefined}
+			slot={drawer ? "drop-drawer-item" : undefined}
+		/>
+	);
 }
 
 /** One plate that opens a ready post in a new tab. */
@@ -184,7 +203,13 @@ function Target(place: Place) {
  * (@renown/ui DropDrawer, in its tan menu look: the dimmed page, Escape, the
  * tap outside and the swipe down close it). A row is the place's link; a tap
  * follows it and closes the drawer. */
-function MoreDrawer({ places }: { places: readonly Place[] }) {
+function MoreDrawer({
+	card,
+	places,
+}: {
+	card: string;
+	places: readonly Place[];
+}) {
 	const [open, setOpen] = useState(false);
 	return (
 		<DropDrawer onOpenChange={setOpen} open={open}>
@@ -215,6 +240,7 @@ function MoreDrawer({ places }: { places: readonly Place[] }) {
 						<span>{place.name}</span>
 					</a>
 				))}
+				<SaveCard card={card} drawer onDone={() => setOpen(false)} />
 			</DropDrawerContent>
 		</DropDrawer>
 	);
@@ -282,13 +308,6 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 			label: "Send on Telegram",
 			mark: <TelegramMark />,
 			name: "Telegram",
-		},
-		{
-			download: "renown-card.png",
-			href: card,
-			label: "Save the share card",
-			mark: <CardMark />,
-			name: "Card",
 		},
 	];
 
@@ -360,7 +379,7 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 				name="Bluesky"
 			/>
 			{phone ? (
-				<MoreDrawer places={places} />
+				<MoreDrawer card={card} places={places} />
 			) : (
 				<>
 					{/* On a wide screen the extra plates join the row (share.css). */}
@@ -382,6 +401,7 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 						{places.map((place) => (
 							<Target key={place.name} {...place} />
 						))}
+						<SaveCard card={card} />
 					</div>
 				</>
 			)}

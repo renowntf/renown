@@ -1,0 +1,203 @@
+/* The download button (#224, after beUI's Download Button, MIT): the whole
+ * button is the progress bar. It wears the look it is given (rn-btn, sh-btn,
+ * a drawer row); this adds the fill, the stripes, the drop and the fold. */
+@property --dl-p {
+	syntax: "<number>";
+	inherits: true;
+	initial-value: 0;
+}
+
+.dl-btn {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	transition:
+		width 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
+		border-radius 320ms,
+		padding 320ms,
+		--dl-p 280ms cubic-bezier(0.16, 1, 0.3, 1),
+		transform 90ms,
+		box-shadow 90ms,
+		filter 90ms;
+}
+
+.dl-btn[data-phase="working"],
+.dl-btn[data-phase="done"] {
+	cursor: default;
+}
+
+.dl-btn__content {
+	display: inline-flex;
+	gap: 7px;
+	align-items: center;
+	justify-content: center;
+	white-space: nowrap;
+	transition:
+		opacity 160ms,
+		scale 160ms;
+}
+
+.dl-btn__mark {
+	display: inline-flex;
+}
+
+.dl-btn__icon {
+	flex: none;
+	margin-top: -2px;
+	overflow: hidden;
+}
+
+.dl-btn__percent {
+	display: inline-block;
+	min-width: 3.5ch;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The fill: the button's own layout again, clipped to the progress. */
+.dl-btn__fill {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: #fff9e6;
+	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+	pointer-events: none;
+	background: var(--rn-fill-green);
+	clip-path: inset(0 calc((1 - var(--dl-p)) * 100%) 0 0);
+	opacity: 0;
+	transition: opacity 300ms;
+}
+
+.dl-btn[data-phase="working"] .dl-btn__fill,
+.dl-btn[data-phase="done"] .dl-btn__fill {
+	opacity: 1;
+}
+
+.dl-btn__fill > .dl-btn__content {
+	position: relative;
+}
+
+/* Fine stripes drift through the fill while it works. */
+.dl-btn__fill::before {
+	position: absolute;
+	inset: 0 -12px;
+	content: "";
+	background: repeating-linear-gradient(
+		-45deg,
+		transparent 0 6px,
+		rgb(255 255 255 / 0.14) 6px 8px
+	);
+	opacity: 0;
+	transition: opacity 160ms;
+}
+
+/* The bright leading edge rides the front of the fill. */
+.dl-btn__fill::after {
+	position: absolute;
+	inset-block: 0;
+	right: calc((1 - var(--dl-p)) * 100%);
+	width: 40px;
+	content: "";
+	background: linear-gradient(to right, transparent, rgb(255 255 255 / 0.3));
+	opacity: 0;
+	transition: opacity 160ms;
+}
+
+.dl-btn[data-phase="working"] .dl-btn__fill::before {
+	opacity: 1;
+	animation: dl-drift 700ms linear infinite;
+}
+
+.dl-btn[data-phase="working"] .dl-btn__fill::after {
+	opacity: 1;
+}
+
+/* While it works, an arrow keeps dropping into the tray. */
+.dl-btn[data-phase="working"] .dl-btn__arrow {
+	animation: dl-drop 900ms cubic-bezier(0.55, 0, 1, 0.45) infinite;
+}
+
+/* Done: the label goes, the button folds into a round badge, a check pops. */
+.dl-btn[data-phase="done"] .dl-btn__content {
+	opacity: 0;
+	scale: 0.9;
+}
+
+.dl-btn[data-phase="done"][data-fold] {
+	padding-inline: 0;
+	border-radius: 999px;
+}
+
+.dl-btn__check {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 20px;
+	height: 20px;
+	margin: auto;
+	color: #fff9e6;
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	animation:
+		dl-pop 300ms 180ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+		dl-draw 320ms 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes dl-drift {
+	to {
+		translate: -11.314px 0;
+	}
+}
+
+@keyframes dl-drop {
+	0% {
+		opacity: 0;
+		translate: 0 -12px;
+	}
+	60% {
+		opacity: 1;
+		translate: 0 0;
+	}
+	100% {
+		opacity: 0;
+		translate: 0 3px;
+	}
+}
+
+@keyframes dl-pop {
+	from {
+		opacity: 0;
+		scale: 0.4;
+	}
+	to {
+		opacity: 1;
+		scale: 1;
+	}
+}
+
+@keyframes dl-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dl-btn {
+		transition: none;
+	}
+
+	.dl-btn__fill::before,
+	.dl-btn__fill::after {
+		display: none;
+	}
+
+	.dl-btn[data-phase="working"] .dl-btn__arrow {
+		animation: none;
+	}
+
+	.dl-btn__check {
+		stroke-dashoffset: 0;
+		animation: none;
+	}
+}
