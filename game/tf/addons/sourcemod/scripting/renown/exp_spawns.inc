@@ -11,11 +11,13 @@
 //   - a walkable area: not crouch, jump or stop only, wide enough for the
 //     robot, and not marked no-spawn by the nav's author
 //   - never inside a spawn room (func_respawnroom) or a trigger_hurt
-//   - at least renown_expedition_spawn_min (900) from every living merc
+//   - at least renown_expedition_spawn_min (900) from every living merc, and
+//     from the escort's Courier or Civilian, which the robots walk to
 //   - near the mercs first: a place in ambush range (up to 2.5 times that
 //     distance from the nearest merc), so robots come from every side and
 //     not mostly from the far end of an MvM map, by the robots' own spawn
-//   - out of sight: no merc's eyes see its head or its middle
+//   - out of sight: no merc's (or the Courier's) eyes see its head or its
+//     middle
 //   - spread out: away from the last places robots came
 //   - groups of 2 to 5 robots arrive together around one place
 //   - giants need room for their size
@@ -124,7 +126,47 @@ public bool RenownWorldOnlyFilter(int entity, int contentsMask, any data)
     return entity == 0 || entity > MaxClients;
 }
 
-// True when a living merc in range sees the robot's head or middle.
+// The pure rule: the nearer of two distances, where one below 0 means none.
+float RenownNearerDistance(float first, float second)
+{
+    if (first < 0.0)
+    {
+        return second;
+    }
+    if (second < 0.0)
+    {
+        return first;
+    }
+    return first < second ? first : second;
+}
+
+// The escort's Courier or Civilian, standing, or 0. The robots walk to it
+// (escort_fight.inc), so a robot keeps the same distance from it and stays
+// out of its sight as for a merc. It is a bot, so the merc checks miss it:
+// on 18 Dec robots came round a corner the merc in the spawn room could
+// not see and had the Civilian down 10 s into every run (#285).
+int GetRenownGuardedCourier()
+{
+    int courier = GetRenownEscortCourier();
+    return courier != 0 && IsPlayerAlive(courier) ? courier : 0;
+}
+
+// Distance to the nearest living merc or the standing Courier; -1 for none.
+float GetRenownNearestGuardDistance(const float point[3])
+{
+    float nearest = GetRenownNearestMercDistance(point);
+    int courier = GetRenownGuardedCourier();
+    if (courier == 0)
+    {
+        return nearest;
+    }
+    float position[3];
+    GetClientAbsOrigin(courier, position);
+    return RenownNearerDistance(nearest, GetVectorDistance(position, point));
+}
+
+// True when a living merc or the Courier in range sees the robot's head or
+// middle.
 bool IsRenownSeenByMerc(const float feet[3], float scale)
 {
     float spots[2][3];
@@ -133,9 +175,10 @@ bool IsRenownSeenByMerc(const float feet[3], float scale)
         spots[spot] = feet;
         spots[spot][2] += (spot == 0 ? 72.0 : 40.0) * scale;
     }
+    int courier = GetRenownGuardedCourier();
     for (int client = 1; client <= MaxClients; client++)
     {
-        if (!IsRenownRobotMerc(client) || !IsPlayerAlive(client))
+        if ((client != courier && !IsRenownRobotMerc(client)) || !IsPlayerAlive(client))
         {
             continue;
         }
@@ -162,7 +205,7 @@ bool IsRenownSeenByMerc(const float feet[3], float scale)
 // from mercs (the second look's RENOWN_EXP_SPAWN_NEAR_SHARE).
 bool IsRenownExpeditionSpawnOk(const float point[3], float dest[3], int bot, float scale, float share = 1.0)
 {
-    float nearest = GetRenownNearestMercDistance(point);
+    float nearest = GetRenownNearestGuardDistance(point);
     if (nearest >= 0.0 && nearest < g_CvarExpSpawnDistance.FloatValue * share)
     {
         return false;
@@ -343,5 +386,5 @@ void PlaceRenownExpeditionRobot(int bot)
     }
     g_ExpGroupLeft--;
     TeleportEntity(bot, dest, NULL_VECTOR, NULL_VECTOR);
-    RenownTrace("exp_spawn", "bot=%d dist=%.0f group=%d/%d giant=%d pos=%.0f,%.0f,%.0f", bot, GetRenownNearestMercDistance(dest), g_ExpGroupSize - g_ExpGroupLeft, g_ExpGroupSize, giant, dest[0], dest[1], dest[2]);
+    RenownTrace("exp_spawn", "bot=%d dist=%.0f guard=%.0f group=%d/%d giant=%d pos=%.0f,%.0f,%.0f", bot, GetRenownNearestMercDistance(dest), GetRenownNearestGuardDistance(dest), g_ExpGroupSize - g_ExpGroupLeft, g_ExpGroupSize, giant, dest[0], dest[1], dest[2]);
 }

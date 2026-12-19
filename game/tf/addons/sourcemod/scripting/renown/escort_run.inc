@@ -108,6 +108,9 @@ public Action Timer_RenownEscortSetup(Handle timer, any serial)
     {
         // The Civilian cannot die (escort_vip_down.inc).
         SDKHook(courier, SDKHook_OnTakeDamageAlive, OnRenownVipTakeDamage);
+        // A short Uber while the mercs come out of the spawn room (#285).
+        TF2_AddCondition(courier, TFCond_UberchargedCanteen, RENOWN_VIP_HEAD_START);
+        LogMessage("Renown escort on %s: the Civilian starts with %.0f s of Uber, %d HP", g_CurrentMap, RENOWN_VIP_HEAD_START, g_EscortMaxHealth);
     }
     float angles[3];
     angles[1] = GetRenownEscortYaw(g_EscortWaypoints[0], g_EscortWaypoints[1]);

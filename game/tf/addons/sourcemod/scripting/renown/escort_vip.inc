@@ -22,6 +22,9 @@
 
 #define RENOWN_VIP_NAME "The Civilian"
 #define RENOWN_VIP_MAX_LEGS 6
+// Seconds of Uber the Civilian starts with, while the mercs leave the
+// spawn room (#285).
+#define RENOWN_VIP_HEAD_START 8.0
 
 ConVar g_CvarVipSeconds;
 ConVar g_CvarVipLegs;

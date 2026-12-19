@@ -28,6 +28,14 @@ public void RenownTest_EscortFight()
     AssertFalse("not when it fell", RenownPressureFollowsCivilian(true, true, false, false));
     AssertFalse("not for the Expedition's Courier", RenownPressureFollowsCivilian(false, true, true, false));
 
+    // Robots keep their spawn distance from the Civilian too (#285): the
+    // nearer of the merc and the Civilian decides, -1 meaning none.
+    AssertEq("a Civilian nearer than the merc decides", RoundToNearest(RenownNearerDistance(1500.0, 200.0)), 200);
+    AssertEq("a merc nearer than the Civilian decides", RoundToNearest(RenownNearerDistance(300.0, 1200.0)), 300);
+    AssertEq("no merc: the Civilian decides", RoundToNearest(RenownNearerDistance(-1.0, 650.0)), 650);
+    AssertEq("no Civilian: the merc decides", RoundToNearest(RenownNearerDistance(800.0, -1.0)), 800);
+    AssertEq("neither: none", RoundToNearest(RenownNearerDistance(-1.0, -1.0)), -1);
+
     AssertFalse("a full clip shoots", RenownVipReloads(false, RENOWN_VIP_CLIP));
     AssertFalse("a part clip shoots on", RenownVipReloads(false, 1));
     AssertTrue("an empty clip reloads", RenownVipReloads(false, 0));
