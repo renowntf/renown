@@ -176,7 +176,7 @@ export async function readWatchRecent(
 			mapId: typeof run.first.map === "string" ? run.first.map : "unknown",
 			missionTitle:
 				typeof run.first.missionId === "string"
-					? missionOf(run.first.missionId).name
+					? missionOf(run.first.missionId, modeOf(run.first.mode)).name
 					: "",
 			mode: modeOf(run.first.mode),
 			players: run.mercs.size,

@@ -205,7 +205,8 @@ describe("Watch page answers", () => {
 				endedAt: new Date(syncedAt.getTime() - 60_000).toISOString(),
 				id: "expeditions-02:r2",
 				mapId: mission.mapId,
-				missionTitle: mission.name,
+				// An Expedition runs a map: the map names it (#110).
+				missionTitle: "",
 				mode: "expedition",
 				players: 1,
 				runPath: null,

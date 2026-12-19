@@ -99,6 +99,11 @@ export function missionOf(
 	name: string;
 } {
 	const mission = MISSIONS.get(missionId);
+	// An Expedition (Raid, Escort and Gauntlet too) runs a map, not a named
+	// mission: the map names it, once (#110).
+	if (mode === "expedition") {
+		return { difficulty: mission?.difficulty ?? null, name: "" };
+	}
 	if (mission) {
 		return { difficulty: mission.difficulty, name: mission.name };
 	}
