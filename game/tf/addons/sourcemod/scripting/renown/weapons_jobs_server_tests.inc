@@ -34,6 +34,8 @@ public void RenownTest_WeaponJobsLive()
         RunRenownWeaponJobMessages(merc, robot);
         RunRenownWeaponJobEngineer(merc, robot);
         RunRenownWeaponJobHealth(merc, ally, robot);
+        RunRenownWeaponJobHealers(merc, ally);
+        RunRenownWeaponJobRevolver(merc, robot);
     }
     g_LiveWaveRunning = savedWave;
     KickRenownWeaponJobClient(merc);
@@ -336,4 +338,70 @@ void RunRenownWeaponJobHealth(int merc, int ally, int robot)
     NoteRenownWeaponJobCount("sandvich: one meal", merc, 42, RENOWN_WM_USES, 1);
     TF2_OnConditionRemoved(merc, TFCond_Taunting);
     NoteRenownWeaponJobCount("sandvich: a taunt is no meal", merc, 42, RENOWN_WM_USES, 1);
+}
+
+// A Scout's heal of an ally is his Mad Milk's, whatever he holds (#194). A
+// Medic's is his Medi Gun's. Only the stand-in merc counts (IsRenownTestMerc).
+void RunRenownWeaponJobHealers(int merc, int ally)
+{
+    int user = GetClientUserId(merc);
+    int allyUser = GetClientUserId(ally);
+    TF2_SetPlayerClass(merc, TFClass_Scout);
+    TF2_RespawnPlayer(merc);
+    int held = GetRenownWeaponEntityDefindex(GetEntPropEnt(merc, Prop_Send, "m_hActiveWeapon"));
+    SetRenownWeaponJobLoadout(merc, held, 222);
+    NoteRenownWeaponJob("scout: is a Scout", view_as<int>(TF2_GetPlayerClass(merc)), view_as<int>(TFClass_Scout));
+    NoteRenownWeaponJob("scout: holds a roster weapon", IsRenownWeaponDefindex(held) ? 1 : 0, 1);
+    FireRenownWeaponJobEvent("player_healed", "healer", user, "patient", allyUser, "amount", 20);
+    NoteRenownWeaponJobCount("scout: not the held weapon's healing", merc, held, RENOWN_WM_HEALING, 0);
+    NoteRenownWeaponJobCount("scout: the Mad Milk's healing", merc, 222, RENOWN_WM_HEALING, 20);
+
+    TF2_SetPlayerClass(merc, TFClass_Engineer);
+    TF2_RespawnPlayer(merc);
+    held = GetRenownWeaponEntityDefindex(GetEntPropEnt(merc, Prop_Send, "m_hActiveWeapon"));
+    SetRenownWeaponJobLoadout(merc, held);
+    NoteRenownWeaponJob("engineer: holds a roster weapon", IsRenownWeaponDefindex(held) ? 1 : 0, 1);
+    FireRenownWeaponJobEvent("player_healed", "healer", user, "patient", allyUser, "amount", 15);
+    NoteRenownWeaponJobCount("engineer: a dispenser heal is no weapon's", merc, held, RENOWN_WM_HEALING, 0);
+
+    TF2_SetPlayerClass(merc, TFClass_Medic);
+    TF2_RespawnPlayer(merc);
+    int medigun = GetPlayerWeaponSlot(merc, 1);
+    int medigunIndex = GetRenownWeaponEntityDefindex(medigun);
+    SetRenownWeaponJobLoadout(merc, medigunIndex);
+    NoteRenownWeaponJob("medic: holds a roster medi gun", IsRenownWeaponDefindex(medigunIndex) ? 1 : 0, 1);
+    if (medigun != -1)
+    {
+        SetEntPropEnt(merc, Prop_Send, "m_hActiveWeapon", medigun);
+    }
+    FireRenownWeaponJobEvent("player_healed", "healer", user, "patient", allyUser, "amount", 30);
+    NoteRenownWeaponJobCount("medic: the medi gun heals", merc, medigunIndex, RENOWN_WM_HEALING, 30);
+}
+
+// A Spy's revolver kill through TF2's own death notice: the kill is the
+// revolver's, by the weapon_def_index TF2 sends.
+void RunRenownWeaponJobRevolver(int merc, int robot)
+{
+    TF2_SetPlayerClass(merc, TFClass_Spy);
+    TF2_RespawnPlayer(merc);
+    int revolver = GetPlayerWeaponSlot(merc, 0);
+    int index = GetRenownWeaponEntityDefindex(revolver);
+    SetRenownWeaponJobLoadout(merc, index);
+    char weaponClass[32];
+    if (revolver != -1)
+    {
+        GetEntityClassname(revolver, weaponClass, sizeof(weaponClass));
+    }
+    NoteRenownWeaponJob("spy: holds a roster revolver", IsRenownWeaponDefindex(index) && StrEqual(weaponClass, "tf_weapon_revolver") ? 1 : 0, 1);
+    if (revolver != -1 && IsPlayerAlive(robot))
+    {
+        // The robots' spawn room makes them invulnerable.
+        TF2_RemoveCondition(robot, TFCond_Ubercharged);
+        TF2_RemoveCondition(robot, TFCond_UberchargedHidden);
+        TF2_RemoveCondition(robot, TFCond_UberchargedCanteen);
+        SetEntPropEnt(merc, Prop_Send, "m_hActiveWeapon", revolver);
+        SDKHooks_TakeDamage(robot, merc, merc, 100000.0, DMG_BULLET, revolver);
+    }
+    NoteRenownWeaponJob("spy: the robot died", IsPlayerAlive(robot) ? 0 : 1, 1);
+    NoteRenownWeaponJobCount("spy: a revolver kill", merc, index, RENOWN_WM_KILLS, 1);
 }

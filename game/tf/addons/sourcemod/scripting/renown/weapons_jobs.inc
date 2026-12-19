@@ -194,22 +194,30 @@ void CountRenownWeaponEffectUse(int client, RenownWeaponEffect effect)
 }
 
 // Whose healing a heal is: the Cozy Camper's when the merc heals himself, a
-// Heavy's thrown food, else the active weapon's (a medigun, a crossbow).
+// Heavy's thrown food, a Scout's Mad Milk (an ally hit a milked robot), else
+// a Medic's active weapon (a Medi Gun, the Crusader's Crossbow, the
+// Amputator). Any other heal of an ally, such as a dispenser's, is no
+// weapon's, whatever the merc holds (#194).
 int GetRenownWeaponHealingDefindex(int healer, int patient)
 {
     if (healer == patient)
     {
         return FindRenownWeaponItem(healer, RENOWN_WMI_COZY_CAMPER);
     }
-    if (healer >= 1 && healer <= MaxClients && IsClientInGame(healer) && TF2_GetPlayerClass(healer) == TFClass_Heavy)
-    {
-        int food = FindRenownWeaponFood(healer);
-        if (food != -1)
-        {
-            return food;
-        }
-    }
     if (healer < 1 || healer > MaxClients || !IsClientInGame(healer))
+    {
+        return -1;
+    }
+    TFClassType class = TF2_GetPlayerClass(healer);
+    if (class == TFClass_Heavy)
+    {
+        return FindRenownWeaponFood(healer);
+    }
+    if (class == TFClass_Scout)
+    {
+        return FindRenownWeaponItem(healer, RENOWN_WMI_MAD_MILK);
+    }
+    if (class != TFClass_Medic)
     {
         return -1;
     }
