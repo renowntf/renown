@@ -1,20 +1,18 @@
 "use client";
 
-// The service record: season level and badge, the tally, prestige and the
-// season pass. A guest sees the steps to start one instead (or to enlist
-// while the servers are closed). Its parts stand on their own too: the
-// lobby's record (lobby/lobby-record.tsx) is made of the same ones.
+// The service record's parts: season level and badge, and the tally. A guest
+// sees the steps to start one instead (or to enlist while the servers are
+// closed). The lobby's record (lobby/lobby-record.tsx) is made of them. The
+// season pass level lives in the Pass tab's own header (season-pass-head),
+// not in a card of its own (#230).
 
 import type { PortalSnapshot, ProgressionSnapshot } from "@renown/game-data";
 import { SERVERS_CLOSED, seasonLabelParts } from "@renown/game-data";
 
 import { Badge3D } from "../badge-3d/badge-3d";
 import SteamSignInButton from "../steam-sign-in-button";
-import { TAB_ROUTES } from "./portal-routes";
-import { MyPrestige } from "./prestige-strip";
 import { seasonXpLine, seasonXpText } from "./service-record-xp";
-import { formatNumber, Meter, passRewardName } from "./shared";
-import { goTo } from "./store-nav";
+import { formatNumber, Meter } from "./shared";
 
 /** The steps a guest takes to start a record, and the Steam button. */
 export function RecordGuest({
@@ -99,55 +97,5 @@ export function RecordTally({ progress }: { progress: ProgressionSnapshot }) {
 				<dd>{formatNumber(progress.careerLevel)}</dd>
 			</div>
 		</dl>
-	);
-}
-
-function openPassTab() {
-	goTo(TAB_ROUTES.pass);
-}
-
-export function ServiceRecord({
-	authenticated,
-	closed,
-	snapshot,
-}: {
-	authenticated: boolean;
-	/** True before the servers open: a guest enlists, nobody plays. */
-	closed: boolean;
-	snapshot: PortalSnapshot;
-}) {
-	if (!authenticated) {
-		return <RecordGuest closed={closed} snapshot={snapshot} />;
-	}
-	const progress = snapshot.progression;
-	const nextReward = snapshot.seasonPassRewards.find(
-		(reward) => reward.level === progress.seasonPassLevel + 1
-	);
-	return (
-		<div className="rn-panel pl-record">
-			<RecordRank progress={progress} />
-			<RecordTally progress={progress} />
-			<MyPrestige authenticated={authenticated} season={snapshot.season} />
-			<div className="pl-pass">
-				<div>
-					<b>
-						Season pass · Level {progress.seasonPassLevel} of{" "}
-						{progress.seasonPassMaxLevel}
-					</b>
-					<span>
-						{nextReward
-							? `Next reward at level ${nextReward.level}: ${passRewardName(nextReward.free)}`
-							: "Every level is yours."}
-					</span>
-				</div>
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={openPassTab}
-					type="button"
-				>
-					Open pass
-				</button>
-			</div>
-		</div>
 	);
 }

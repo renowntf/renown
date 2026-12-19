@@ -4,11 +4,6 @@
 	margin-top: 16px;
 }
 
-.pl-record {
-	display: grid;
-	gap: 18px;
-}
-
 .pl-rank {
 	display: flex;
 	gap: 16px;
@@ -92,33 +87,6 @@
 	font-family: var(--rn-display);
 	font-size: 34px;
 	line-height: 1;
-}
-
-.pl-pass {
-	display: flex;
-	gap: 14px;
-	align-items: center;
-	justify-content: space-between;
-}
-
-.pl-pass b {
-	display: block;
-	font-family: var(--rn-display);
-	font-size: 17px;
-	font-weight: 400;
-	line-height: 1.05;
-	text-transform: uppercase;
-}
-
-.pl-pass span {
-	display: block;
-	margin-top: 4px;
-	font-size: 12.5px;
-	color: var(--rn-muted);
-}
-
-.pl-pass .rn-btn {
-	flex: none;
 }
 
 .pl-guest {

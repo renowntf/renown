@@ -199,11 +199,6 @@
 		padding-left: 10px;
 	}
 
-	.pl-pass {
-		flex-direction: column;
-		align-items: flex-start;
-	}
-
 	.rn-slip__pay {
 		width: 78px;
 		font-size: 20px;

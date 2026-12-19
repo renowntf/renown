@@ -95,11 +95,6 @@
 		var(--rn-drop-3-40);
 }
 
-/* On Play's record card (the merc's profile), between the tallies. */
-.pl-record .ml-prestige {
-	margin: 0;
-}
-
 .ml-prestige__career {
 	display: flex;
 	flex: 1 1 220px;
