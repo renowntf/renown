@@ -1,0 +1,298 @@
+/* ---------- A page of the admin portal ----------
+ * (components/admin/admin-staff-context.tsx AdminPageFrame): the area's name
+ * and one sentence, the strip of its pages, then the panels. */
+
+.rn-staff__page {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+}
+
+.rn-staff__head {
+	display: flex;
+	gap: 16px;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+.rn-staff__head > .rn-btn {
+	flex: none;
+}
+
+.rn-staff__head h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 38px;
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+}
+
+.rn-staff__head p {
+	max-width: 70ch;
+	margin: 6px 0 0;
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--rn-muted);
+}
+
+/* ---------- The strip, over the first panel ---------- */
+
+.rn-staff__sheets {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.rn-staff__strip {
+	--strip-size: 20px;
+	--strip-wall: var(--rn-panel);
+}
+
+.rn-staff__strip .rn-strip__tab {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.rn-staff__strip .rn-count {
+	margin: -4px 0 -2px;
+}
+
+/* An edit on that page is not saved yet. */
+.rn-staff__dot {
+	position: relative;
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin-top: -2px;
+	background: var(--rn-red);
+	border-radius: 50%;
+}
+
+.rn-staff__panels {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 22px;
+}
+
+/* The open tab grows out of the first panel. */
+.rn-staff__sheets[data-strip] .rn-staff__panels > :first-child {
+	border-top-left-radius: 0;
+}
+
+/* ---------- Overview ---------- */
+
+.rn-staff__tiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+
+@media (min-width: 1100px) {
+	.rn-staff__tiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+
+.rn-staff__tile {
+	display: grid;
+	gap: 4px;
+	align-content: start;
+	padding: 16px 18px;
+	color: var(--rn-cream);
+	text-decoration: none;
+	background: var(--rn-stripes), #1b1715;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.rn-staff__tile b {
+	font-family: var(--rn-display);
+	font-size: 46px;
+	font-weight: 400;
+	font-variant-numeric: tabular-nums;
+	line-height: 0.95;
+}
+
+.rn-staff__tile > span {
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1.1;
+	color: var(--rn-muted);
+}
+
+a.rn-staff__tile:hover {
+	filter: brightness(1.16);
+}
+
+/* A number that needs a person: the one red plate of the page. */
+.rn-staff__tile[data-alert="true"] {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-fill-red);
+}
+
+.rn-staff__tile[data-alert="true"] > span {
+	color: #fff3e2;
+}
+
+a.rn-staff__tile[data-alert="true"]:hover {
+	filter: brightness(1.08);
+}
+
+.rn-staff__line {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1.2;
+	color: var(--rn-cream);
+}
+
+.rn-staff__line + .rn-rows {
+	margin-top: 12px;
+}
+
+.rn-app .rn-staff__more {
+	margin-top: 14px;
+}
+
+.admin-section__note.rn-staff__more {
+	margin-bottom: 0;
+}
+
+/* ---------- Season: a map's missions, and the JSON fold-outs ---------- */
+
+.rn-staff__group {
+	margin: 24px 0 10px;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.admin-section__heading + .rn-staff__group {
+	margin-top: 0;
+}
+
+.rn-staff__editor {
+	background: rgba(0, 0, 0, 0.24);
+	border-radius: var(--rn-r-control);
+}
+
+.rn-staff__editor + .rn-staff__editor {
+	margin-top: 8px;
+}
+
+.rn-staff__editor > summary {
+	display: flex;
+	gap: 8px;
+	align-items: baseline;
+	min-height: 48px;
+	padding: 14px 16px 12px;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+	cursor: pointer;
+	list-style: none;
+	border-radius: var(--rn-r-control);
+}
+
+.rn-staff__editor > summary::-webkit-details-marker {
+	display: none;
+}
+
+.rn-staff__editor > summary:hover {
+	background: rgba(235, 226, 202, 0.06);
+}
+
+.rn-staff__editor > summary small {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	color: var(--rn-muted);
+}
+
+/* Which way it folds. */
+.rn-staff__editor > summary::after {
+	align-self: center;
+	width: 0;
+	height: 0;
+	margin-left: auto;
+	content: "";
+	border-top: 8px solid var(--rn-muted);
+	border-right: 6px solid transparent;
+	border-left: 6px solid transparent;
+	transition: rotate 120ms;
+}
+
+.rn-staff__editor[open] > summary::after {
+	rotate: 180deg;
+}
+
+.rn-staff__editor > div {
+	padding: 2px 16px 14px;
+}
+
+.rn-staff__editor .admin-section__note {
+	margin: 0 0 10px;
+}
+
+.rn-staff__reads {
+	margin: 8px 0 0;
+	font-size: 13px;
+	line-height: 1.4;
+	color: var(--rn-muted);
+	overflow-wrap: anywhere;
+}
+
+.rn-staff__reads[data-problem] {
+	color: #ff9d8f;
+}
+
+/* ---------- Phones ---------- */
+
+@media (width < 48rem) {
+	.rn-staff__page {
+		gap: 14px;
+	}
+
+	.rn-staff__head h1 {
+		font-size: 30px;
+	}
+
+	/* From edge to edge, so a tab that runs on is seen to run on. */
+	.rn-staff__strip {
+		padding: 0 12px;
+		margin: 0 -12px;
+		scroll-padding: 12px;
+	}
+
+	.rn-staff__strip .rn-strip__tab {
+		min-height: 44px;
+	}
+
+	.rn-staff .rn-panel {
+		padding: 16px 12px;
+	}
+
+	.rn-staff__tiles {
+		gap: 10px;
+	}
+
+	.rn-staff__tile {
+		padding: 14px;
+	}
+
+	.rn-staff__tile b {
+		font-size: 40px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-staff__editor > summary::after {
+		transition: none;
+	}
+}

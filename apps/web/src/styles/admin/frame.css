@@ -1,0 +1,264 @@
+/* ---------- The admin portal inside the game's frame ----------
+ * (components/admin/admin-shell.tsx). The top bar, the news line, the chat
+ * and the system menu are the game's own (styles/shell/). This sheet sets
+ * the side menu beside the page on desktop and iPad, and the save bar of the
+ * Season area at the foot of the page column. On a phone the side menu is
+ * put away and the bar under the thumb holds the areas
+ * (section-tab-bar.css). */
+
+/* The page scrolls; the save bar stands under it and stays in sight. */
+.rn-staff .rn-page {
+	grid-template-rows: minmax(0, 1fr) auto;
+}
+
+/* The side menu and a page of at most 1240px, centred together. */
+.rn-staff__body {
+	--staff-nav: 236px;
+	--staff-gap: 28px;
+	display: grid;
+	grid-template-columns: var(--staff-nav) minmax(0, 1fr);
+	gap: var(--staff-gap);
+	align-items: start;
+	width: 100%;
+	max-width: calc(1504px + 2 * var(--rn-gutter));
+	padding: 28px var(--rn-gutter) 56px;
+	margin: 0 auto;
+}
+
+.rn-staff__main.rn-admin {
+	min-width: 0;
+	padding: 0;
+}
+
+/* ---------- The side menu ---------- */
+
+.rn-staff__nav {
+	position: sticky;
+	top: 0;
+	display: grid;
+	align-content: start;
+	max-height: calc(100dvh - 160px);
+	padding: 14px 10px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+	background: var(--rn-stripes), #1b1715;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+/* Who is signed in here, and as what. */
+.rn-staff__who {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 10px;
+	align-items: center;
+	padding: 4px 12px 14px;
+}
+
+.rn-staff__who b {
+	flex-basis: 100%;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.rn-staff__who > span:not(.rn-tag) {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 13px;
+	line-height: 1.2;
+	color: var(--rn-muted);
+	white-space: nowrap;
+}
+
+.rn-staff__who .rn-tag {
+	font-size: 13px;
+}
+
+.rn-staff__nav ul {
+	display: grid;
+	gap: 4px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rn-staff__nav h2 {
+	padding: 0 12px;
+	margin: 18px 0 6px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-tan-dark);
+	text-transform: uppercase;
+}
+
+.rn-staff__nav li > a {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	height: 44px;
+	padding: 2px 12px 0;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	line-height: 1;
+	color: var(--rn-muted);
+	text-decoration: none;
+	text-transform: uppercase;
+	border-radius: var(--rn-r-control);
+	transition:
+		color 90ms ease,
+		background-color 90ms ease;
+}
+
+.rn-staff__nav li > a:hover {
+	color: var(--rn-cream);
+	background: rgba(235, 226, 202, 0.06);
+}
+
+/* The open area: a tan plate, like the lit tab of the top bar. */
+.rn-staff__nav li > a[aria-current="page"] {
+	color: var(--rn-ink);
+	background: linear-gradient(#f6eed8, #ddd2b8 46%, var(--rn-tan));
+	box-shadow:
+		inset 0 2px 0 rgba(255, 255, 255, 0.7),
+		inset 0 -4px 0 rgba(42, 39, 37, 0.16);
+}
+
+.rn-staff__nav a[aria-current="page"] .rn-staff__icon {
+	color: var(--rn-red);
+}
+
+.rn-staff__icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+	margin-top: -2px;
+}
+
+.rn-staff__icon svg {
+	width: 100%;
+	height: 100%;
+	fill: currentcolor;
+}
+
+.rn-staff__nav .rn-count {
+	margin: -2px 0 0 auto;
+}
+
+.rn-staff__back {
+	width: 100%;
+	margin-top: 18px;
+}
+
+/* ---------- The save bar of the Season area ---------- */
+
+.rn-staff__foot {
+	position: relative;
+	z-index: 3;
+	width: 100%;
+	max-width: calc(1504px + 2 * var(--rn-gutter));
+	/* It stands under the page, not under the side menu. */
+	padding: 0 var(--rn-gutter) 0 calc(var(--rn-gutter) + 236px + 28px);
+	margin: 0 auto;
+}
+
+.rn-staff__save {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 22px;
+	align-items: center;
+	justify-content: space-between;
+	min-height: 60px;
+	padding: 9px 12px 10px 18px;
+	margin: 8px 0 12px;
+	background: var(--rn-stripes), #1b1715;
+	border-radius: var(--rn-r-surface);
+	box-shadow: var(--rn-panel-lift);
+}
+
+.rn-staff__save p {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 19px;
+	line-height: 1.1;
+	color: var(--rn-cream);
+}
+
+.rn-staff__save-buttons {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+}
+
+/* ---------- iPad upright, and phones ---------- */
+
+@media (max-width: 1100px) {
+	.rn-staff__body {
+		--staff-nav: 210px;
+		--staff-gap: 20px;
+	}
+
+	.rn-staff__nav li > a {
+		gap: 10px;
+		font-size: 18px;
+	}
+
+	.rn-staff__foot {
+		padding-left: calc(var(--rn-gutter) + 210px + 20px);
+	}
+}
+
+@media (width < 48rem) {
+	.rn-staff__body {
+		display: block;
+		padding: 18px 12px 28px;
+	}
+
+	.rn-staff__nav {
+		display: none;
+	}
+
+	/* The frame keeps the room for the bar; its own spacer would double it. */
+	.rn-frame > .rn-secbar__spacer {
+		display: none;
+	}
+
+	.rn-staff.rn-frame {
+		padding-bottom: var(--rn-secbar-space);
+	}
+
+	.rn-staff__foot {
+		padding: 0 12px;
+	}
+
+	.rn-staff__save {
+		margin: 6px 0 14px;
+	}
+
+	.rn-staff__save:has(.rn-btn) p {
+		flex-basis: 100%;
+	}
+
+	.rn-staff__save-buttons {
+		width: 100%;
+	}
+
+	.rn-staff__save-buttons .rn-btn {
+		flex: 1;
+		min-height: 44px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rn-staff__nav li > a {
+		transition: none;
+	}
+}

@@ -1,0 +1,195 @@
+# An Attack on Teufort release moves Renown's pin (tools/aot.lock.json) by
+# itself, all on GitHub-hosted runners:
+#
+#   check  looks for a published AOT release newer than the pin, every half hour
+#   test   runs Renown's unit tests and the AOT self-test with it, in a TF2
+#          server that only bots can play on
+#   pin    all passed: commits the new pin and starts release.yml, which live
+#          servers install from at their next map change
+#   hold   something failed: the pin stays, and an issue says which checks.
+#          That release is tried again once the issue is closed. A newer
+#          release is tried as usual.
+#
+# To go back to an older AOT: turn this workflow off (Actions, AOT release,
+# Disable workflow) first, then revert the pin commit.
+# Only the pin job can write to the repo, and it runs nothing of AOT's.
+# Actions are pinned to commit SHAs.
+name: AOT release
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aot-release
+  cancel-in-progress: false
+
+env:
+  AOT: AttackOnTeufort/AOT
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      commit: ${{ steps.newer.outputs.commit }}
+      version: ${{ steps.newer.outputs.version }}
+      title: ${{ steps.newer.outputs.title }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          persist-credentials: false
+      - id: newer
+        run: |
+          pin=$(jq -r .commit tools/aot.lock.json)
+          tag=$(gh api "repos/$AOT/releases/latest" --jq .tag_name)
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::unexpected release tag"; exit 1; }
+          commit=$(gh api "repos/$AOT/commits/$tag" --jq .sha)
+          [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$tag has no commit"; exit 1; }
+          echo "pin $pin, latest release $tag $commit" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$commit" != "$pin" ] || exit 0
+          # Forward only: a pin somebody moved past the release stays.
+          [ "$(gh api "repos/$AOT/compare/$pin...$commit" --jq .status)" = ahead ] || exit 0
+          title="AOT ${tag#v} did not pass Renown's checks"
+          held=$(gh issue list --state open --limit 200 --json number,title |
+            jq -r --arg title "$title" '.[] | select(.title == $title) | .number')
+          if [ -n "$held" ]; then
+            echo "held by issue $held" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          { echo "commit=$commit"; echo "version=${tag#v}"; echo "title=$title"; } >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: check
+    if: needs.check.outputs.commit != ''
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Use the new AOT
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+        run: |
+          sed -i -E "s/(\"commit\": *\")[0-9a-f]{40}/\1$COMMIT/" tools/aot.lock.json
+          cat tools/aot.lock.json
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386
+      - run: bun install --frozen-lockfile
+      - run: bun test ./tools/aot-files.test.ts
+      - name: Unit tests in a TF2 server
+        run: bash tools/plugin-linux.sh test
+      - name: AOT self-test
+        run: |
+          set -o pipefail
+          mkdir -p report
+          play() {
+            bash tools/plugin-linux.sh test --selftest "$1" --timeout 7200 2>&1 | tee "report/$2.txt"
+          }
+          entries=cp_badlands,cp_foundry#4,ctf_2fort,koth_viaduct#4,pl_upward#3
+          play "$entries" first && exit 0
+          # The bots never play a wave twice the same way: a map that failed
+          # gets one more run by itself.
+          again=
+          for entry in ${entries//,/ }; do
+            ! grep -q "^\[AOT TEST\] FAIL ${entry%%#*} " report/first.txt || again=$again,$entry
+          done
+          again=${again#,}
+          play "${again:-$entries}" second
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: self-test
+          path: report
+          if-no-files-found: ignore
+          retention-days: 14
+
+  pin:
+    needs: [check, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+      - name: Move the pin and start the release
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch -q origin master && git reset -q --hard origin/master
+            sed -i -E "s/(\"commit\": *\")[0-9a-f]{40}/\1$COMMIT/" tools/aot.lock.json
+            git diff --quiet && { echo "the pin is there already"; exit 0; }
+            git commit -q -m "AOT $VERSION: the pin follows the release" -- tools/aot.lock.json
+            if git push -q origin HEAD:master; then
+              # A push by a workflow starts no other workflow.
+              gh workflow run release.yml --ref master
+              exit 0
+            fi
+            echo "master moved, try $attempt"
+          done
+          exit 1
+
+  hold:
+    needs: [check, test, pin]
+    if: failure() && needs.check.outputs.commit != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          name: self-test
+          path: report
+      - name: Say why Renown stays on the older AOT
+        env:
+          COMMIT: ${{ needs.check.outputs.commit }}
+          VERSION: ${{ needs.check.outputs.version }}
+          TITLE: ${{ needs.check.outputs.title }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          last=report/second.txt
+          [ -f "$last" ] || last=report/first.txt
+          {
+            echo "[Attack on Teufort $VERSION](https://github.com/$AOT/commit/$COMMIT) is out, but Renown stays on the version it has: [a check failed]($RUN)."
+            if grep -q '^\[AOT TEST\] FAIL' "$last" 2>/dev/null; then
+              echo
+              echo '```'
+              grep '^\[AOT TEST\] FAIL' "$last" | sort -u | cut -c1-240 | head -n 20
+              echo '```'
+            fi
+            echo
+            echo "Close this issue to have the same release tried again. The next AOT release is tried as usual."
+          } > issue.md
+          gh issue create --title "$TITLE" --body-file issue.md \
+            --label type:bug,priority:high,area:plugins,area:game-server
