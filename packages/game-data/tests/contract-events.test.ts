@@ -10,6 +10,7 @@ import {
 	CONTRACTS,
 	COSMETIC_CATALOG,
 } from "../src/index";
+import { pluginSource } from "./plugin-source";
 
 /** The fields of each TF2 event a contract can count (modevents.res). */
 const TF2_EVENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
@@ -78,8 +79,6 @@ const TF2_EVENT_FIELDS: Readonly<Record<string, readonly string[]>> = {
  * names the mercs it credits itself, so the actor fields do not matter.
  */
 const PLUGIN_EVENT_FILTERS: Readonly<Record<string, readonly string[]>> = {
-	renown_bomb_deployed: [],
-	renown_defender_destroyed: [],
 	renown_gauntlet_wave: ["wave"],
 	renown_robot_destroyed: [
 		"robot",
@@ -94,6 +93,10 @@ const PLUGIN_EVENT_FILTERS: Readonly<Record<string, readonly string[]>> = {
 	],
 	renown_team_objective: ["objective"],
 };
+
+/** The plugin's list of the events it raises (contracts_events.inc). */
+const OWN_EVENTS = /bool IsRenownOwnEvent\([^)]*\)\s*\{([\s\S]*?)\n\}/;
+const OWN_EVENT_NAME = /StrEqual\(eventName, "([a-z_]+)"/g;
 
 /** Filters the plugin checks on the merc or the wave, not on the event. */
 const CONTEXT_FILTERS = [
@@ -148,6 +151,19 @@ describe("contract events", () => {
 		});
 		expect(problems).toEqual([]);
 		expect(ROWS.length).toBeGreaterThan(300);
+	});
+
+	test("every plugin event above is one the plugin raises", () => {
+		// A name the plugin does not raise is hooked as a TF2 event, which
+		// fails, and its contracts never count (#287).
+		const own =
+			pluginSource("contracts_events.inc").match(OWN_EVENTS)?.[1] ?? "";
+		const raised = [...own.matchAll(OWN_EVENT_NAME)].map((match) => match[1]);
+		expect(raised.length).toBeGreaterThan(5);
+		const missing = Object.keys(PLUGIN_EVENT_FILTERS).filter(
+			(event) => !raised.includes(event)
+		);
+		expect(missing).toEqual([]);
 	});
 
 	test("no contract counts an event that names no merc", () => {

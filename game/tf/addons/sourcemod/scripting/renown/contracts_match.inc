@@ -129,7 +129,7 @@ bool MatchesSingleText(const char[] actual, const char[] expected)
 
 // ---- The plugin's own events ------------------------------------------------
 //
-// Contracts on an event the plugin raises itself (renown_bomb_deployed,
+// Contracts on an event the plugin raises itself (renown_robot_destroyed,
 // renown_gauntlet_wave, renown_perk_picked, ...), matched by mode, map, the
 // merc's class and wave, and the event's own fields. `filters` holds those
 // fields as "name=value;name=value"; a contract filter on a field the event
