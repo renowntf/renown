@@ -1,5 +1,6 @@
 // Turning the merc on the card: drag to turn it (it coasts on when let go),
-// click to spin it once round.
+// click to spin it once round. Only the main button turns him; the loadout
+// stage's other gestures (merc-stage-view) hold him still while they run.
 
 export interface TurnControl {
 	/** Stops listening to the canvas. */
@@ -13,7 +14,8 @@ export interface TurnControl {
 export function createTurnControl(
 	canvas: HTMLCanvasElement,
 	restYaw: number,
-	reducedMotion: boolean
+	reducedMotion: boolean,
+	held: () => boolean = () => false
 ): TurnControl {
 	let yaw = restYaw;
 	let velocity = 0;
@@ -23,6 +25,9 @@ export function createTurnControl(
 	let moved = 0;
 
 	const onDown = (event: PointerEvent) => {
+		if (event.button !== 0 || !event.isPrimary) {
+			return;
+		}
 		dragging = true;
 		moved = 0;
 		lastX = event.clientX;
@@ -32,6 +37,13 @@ export function createTurnControl(
 	};
 	const onMove = (event: PointerEvent) => {
 		if (!dragging) {
+			return;
+		}
+		if (held()) {
+			// A pinch or a pan took over: he stays where he is.
+			lastX = event.clientX;
+			velocity = 0;
+			moved += 4;
 			return;
 		}
 		const dx = event.clientX - lastX;

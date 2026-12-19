@@ -2,7 +2,8 @@
 // loadout (merc-stage-look), dressed and posed by titan.tf's stage when given
 // a loadout (lib/tf-stage-renown/merc) or a robot's popfile loadout
 // (lib/tf-stage-renown/robot), scanning when it is a robot (merc-stage-scan),
-// turned by drag and click (merc-stage-turn). It draws only while it is on
+// turned by drag and click (merc-stage-turn), and on the loadout also zoomed
+// and panned (merc-stage-view). It draws only while it is on
 // screen. Its model files download with a few tries (lib/model-files); one
 // that never comes fails the stage with a ModelLoadError, so MercStage can
 // offer to load it again.
@@ -33,6 +34,7 @@ import {
 import { lightStage, shadeModel } from "./merc-stage-look";
 import { createRobotScan, type RobotScan } from "./merc-stage-scan";
 import { createTurnControl } from "./merc-stage-turn";
+import { createViewControl, HOME, type View } from "./merc-stage-view";
 import { createKillstreakEyes } from "./sheen-eyes";
 
 export type Stage = {
@@ -68,6 +70,8 @@ export interface StageOptions {
 	/** The neutral studio light and plating shine of a robot. */
 	robotLight: boolean;
 	silhouette: boolean;
+	/** Zoom and pan as TF2's preview does (the loadout). */
+	zoomable?: boolean;
 }
 
 /** Bounds of the model's pose right now. Skinned meshes cache theirs, so
@@ -96,6 +100,7 @@ export async function createStage(
 		robot,
 		robotLight,
 		silhouette,
+		zoomable,
 	}: StageOptions
 ): Promise<Stage> {
 	const kit = await loadMercKit();
@@ -132,6 +137,26 @@ export async function createStage(
 	 * while it turns. */
 	let framed: { height: number; width: number } | null = null;
 
+	/** Where frame() put the camera, before any zoom or pan. */
+	let base: { aimY: number; camY: number; distance: number } | null = null;
+	let view: View = HOME;
+
+	/** The camera at its framing, moved by the view's pan and zoom. */
+	function place() {
+		if (!base) {
+			return;
+		}
+		const tall = 2 * base.distance * Math.tan((camera.fov * Math.PI) / 360);
+		const x = view.panX * tall;
+		const y = view.panY * tall;
+		camera.position.set(x, base.camY + y, base.distance);
+		camera.lookAt(x, base.aimY + y, 0);
+		if (camera.zoom !== view.zoom) {
+			camera.zoom = view.zoom;
+			camera.updateProjectionMatrix();
+		}
+	}
+
 	// Fit the model by its height, and with fitWidth also by its turning
 	// width, so a wide robot or the Tank stays inside a narrow stage.
 	function frame() {
@@ -150,12 +175,11 @@ export async function createStage(
 			// Feet on the plinth: the floor sits near the foot of the view.
 			const reach = distance * Math.tan(half);
 			const aim = Math.max(height * 0.5, reach * 0.8);
-			camera.position.set(0, aim + height * 0.05, distance);
-			camera.lookAt(0, aim, 0);
-			return;
+			base = { aimY: aim, camY: aim + height * 0.05, distance };
+		} else {
+			base = { aimY: height * 0.5, camY: height * 0.55, distance };
 		}
-		camera.position.set(0, height * 0.55, distance);
-		camera.lookAt(0, height * 0.5, 0);
+		place();
 	}
 
 	const loader = new GLTFLoader();
@@ -281,10 +305,14 @@ export async function createStage(
 		});
 
 	// ---------- Turning ----------
+	const viewControl = zoomable
+		? createViewControl(canvas, reducedMotion)
+		: null;
 	const turn = createTurnControl(
 		canvas,
 		dressing ? (CLASS_YAW[dressing.classId] ?? STAGE_YAW) : STAGE_YAW,
-		reducedMotion
+		reducedMotion,
+		() => viewControl?.busy() ?? false
 	);
 
 	// ---------- Drawing ----------
@@ -314,6 +342,10 @@ export async function createStage(
 			return;
 		}
 		turntable.rotation.y = turn.step(delta);
+		if (viewControl) {
+			view = viewControl.step(delta);
+			place();
+		}
 		built?.animate(delta, clock.elapsedTime);
 		if ((mixer || built) && !reducedMotion) {
 			mixer?.update(delta);
@@ -339,6 +371,7 @@ export async function createStage(
 			resizeObserver.disconnect();
 			intersection.disconnect();
 			turn.dispose();
+			viewControl?.dispose();
 			// What the merc wears is his own; the rest is the loaded model's.
 			built?.release();
 			built = null;

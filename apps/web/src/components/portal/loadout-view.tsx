@@ -249,6 +249,7 @@ export function LoadoutView({
 								hold={held.hold}
 								label={merc.label}
 								loadout={tfWorn ?? STOCK_LOADOUT}
+								zoomable
 							/>
 							<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
 						</div>

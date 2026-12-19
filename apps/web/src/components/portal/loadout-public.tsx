@@ -153,6 +153,7 @@ export function PublicLoadout({
 						fallbackSrc={classIcon}
 						label={merc.label}
 						loadout={worn ?? []}
+						zoomable
 					/>
 					<p className="ld-stage__note">
 						{state.kind === "ready" ? (

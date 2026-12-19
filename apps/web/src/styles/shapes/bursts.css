@@ -87,6 +87,12 @@
 	cursor: grabbing;
 }
 
+/* Zoomed in on the loadout (#211): a finger drag moves the merc, not the
+ * page; a double tap brings the page's scroll back. */
+.lo-stage__canvas[data-zoomed] {
+	touch-action: none;
+}
+
 .lo-stage.is-ready .lo-stage__canvas {
 	opacity: 1;
 }

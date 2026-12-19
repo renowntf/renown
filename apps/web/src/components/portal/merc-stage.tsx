@@ -5,7 +5,9 @@
 // held weapon, dressed by titan.tf's stage, lib/tf-stage) and stands in TF2's
 // own stand pose for that weapon, breathing. A robot comes with its own
 // model and its popfile loadout, and is built the same way in BLU
-// (lib/tf-stage-renown/robot). Drag to turn it, click to spin it once.
+// (lib/tf-stage-renown/robot). Drag to turn it, click to spin it once; on
+// the loadout the wheel or a right drag zooms, a middle drag pans, two fingers
+// pinch and pan, and a double click resets (merc-stage-view).
 // three.js loads only here, after the card is on screen. Until the model is
 // ready, or when the device has no WebGL, the painted class art shows; so it
 // does in low performance mode, where three.js is not even loaded, and when
@@ -55,6 +57,7 @@ export function MercStage({
 	hold,
 	robot,
 	onWear,
+	zoomable = false,
 }: {
 	classId: string;
 	/** The block class of the stage, for a stage styled elsewhere. */
@@ -77,6 +80,8 @@ export function MercStage({
 	/** Told which item models went on once the robot is dressed; none when
 	 * the 3D stage fails and the painted art stands in. */
 	onWear?: (worn: ReadonlySet<string>) => void;
+	/** Zoom and pan like TF2's own preview: the loadout's big stage. */
+	zoomable?: boolean;
 }) {
 	const url = modelUrl ?? mercModelUrl(classId);
 	const robotKey = robot ? JSON.stringify(robot) : "";
@@ -158,11 +163,12 @@ export function MercStage({
 				// Only robots and the Tank come in with their own model.
 				robotLight: Boolean(modelUrl),
 				silhouette,
+				zoomable,
 			},
 			rebuilds: { left: STAGE_REBUILDS - build },
 			release: releaseContext,
 		});
-	}, [url, silhouette, dressing, robotLook, build, reload, lowPerf]);
+	}, [url, silhouette, dressing, robotLook, build, reload, lowPerf, zoomable]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -176,7 +182,11 @@ export function MercStage({
 				width={220}
 			/>
 			<canvas
-				aria-label={`${label} model. Drag to turn, ${press} to spin.`}
+				aria-label={
+					zoomable
+						? `${label} model. Drag to turn, ${press} to spin, scroll or pinch to zoom, double ${press} to reset.`
+						: `${label} model. Drag to turn, ${press} to spin.`
+				}
 				className={`${className}__canvas`}
 				data-sound="none"
 				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}-${build}-${reload}`}
