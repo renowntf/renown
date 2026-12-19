@@ -27,6 +27,8 @@
 ConVar g_CvarRenownChatFilter;
 char g_RenownChatLastLine[MAXPLAYERS + 1][RENOWN_CHAT_LENGTH];
 float g_RenownChatLastAt[MAXPLAYERS + 1];
+char g_RenownChatLastNote[RENOWN_CHAT_LENGTH];
+float g_RenownChatLastNoteAt;
 
 // Tags whose lines are internal unless a rewrite below makes one a player
 // line.
@@ -347,7 +349,10 @@ Action FilterRenownChatLine(const char[] text, const int[] players, int playersN
     {
         if (IsRenownChatQuietLine(plain))
         {
-            LogMessage("%s", plain);
+            if (!IsRenownChatNoteRepeat(plain))
+            {
+                LogMessage("%s", plain);
+            }
             return Plugin_Handled;
         }
         // Already Renown's voice, or a line with no tag: leave it, but drop
@@ -370,6 +375,21 @@ Action FilterRenownChatLine(const char[] text, const int[] players, int playersN
     }
     RequestFrame(Frame_RenownChatFilterSend, pack);
     return Plugin_Handled;
+}
+
+// True when this internal note was already logged in the last few seconds.
+// A line printed to everyone arrives once per player, and Defender TFBots
+// rebuilds the lineup many times at map start: one log line, not dozens (#286).
+bool IsRenownChatNoteRepeat(const char[] note)
+{
+    float now = GetEngineTime();
+    if (g_RenownChatLastNoteAt > 0.0 && now - g_RenownChatLastNoteAt < RENOWN_CHAT_FILTER_REPEAT && StrEqual(g_RenownChatLastNote, note))
+    {
+        return true;
+    }
+    strcopy(g_RenownChatLastNote, sizeof(g_RenownChatLastNote), note);
+    g_RenownChatLastNoteAt = now;
+    return false;
 }
 
 // True when every player already got this exact line in the last few
@@ -407,7 +427,12 @@ public void Frame_RenownChatFilterSend(any data)
     if (kind < 0)
     {
         delete pack;
-        RenownChatLog(ADMFLAG_GENERIC, "[%s] %s", tag, line);
+        char note[RENOWN_CHAT_LENGTH];
+        FormatEx(note, sizeof(note), "[%s] %s", tag, line);
+        if (!IsRenownChatNoteRepeat(note))
+        {
+            RenownChatLog(ADMFLAG_GENERIC, "%s", note);
+        }
         return;
     }
     RenownChatPrepareFormat(line, prepared, sizeof(prepared), true);

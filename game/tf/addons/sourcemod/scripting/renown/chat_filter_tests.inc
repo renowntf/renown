@@ -35,6 +35,10 @@ public void RenownTest_ChatFilter()
     AssertTrue("the untagged lineup note is internal", IsRenownChatQuietLine("Jun is choosing the current bot team lineup."));
     AssertFalse("a bot's banter is not", IsRenownChatQuietLine("Heavy Bot : you took my name"));
     AssertFalse("a Renown line is not", IsRenownChatQuietLine("Renown Wave 3 cleared"));
+    // One log line for a note sent to every player, or rebuilt many times (#286).
+    AssertFalse("a new note is logged", IsRenownChatNoteRepeat("[BotManager] Bot lineup changed (test 286)"));
+    AssertTrue("the same note right after is not", IsRenownChatNoteRepeat("[BotManager] Bot lineup changed (test 286)"));
+    AssertFalse("another note is logged", IsRenownChatNoteRepeat("[BotManager] Use command !viewbotlineup (test 286)"));
 
     // The lines from the screenshot.
     AssertEq("AOT join line rewritten", RewriteRenownChatLine("AOT", "Attack with the robots: type !blu to join BLU, !red to defend again.", line, sizeof(line)), 1);
