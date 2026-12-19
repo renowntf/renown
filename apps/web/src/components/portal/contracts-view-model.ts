@@ -105,6 +105,11 @@ export function waveCount(waves: number): string {
 	return waves === 1 ? "1 wave" : `${waves} waves`;
 }
 
+/** What a mission clear asks, in words a merc acts on (#227). */
+export function clearObjective(waves: number): string {
+	return waves === 1 ? "Clear its wave" : `Clear all ${waves} waves`;
+}
+
 export function toggled(
 	list: readonly string[],
 	id: string

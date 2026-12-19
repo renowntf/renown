@@ -13,6 +13,7 @@ import { ratingKey, useCrowdRatings } from "../use-mission-ratings";
 import { RewardIcon } from "./contract-pay";
 import { MissionClassClears } from "./contracts-view-class-clears";
 import {
+	clearObjective,
 	difficultyLabel,
 	type MissionRow,
 	waveCount,
@@ -68,11 +69,15 @@ export function MissionSheet({
 				<div>
 					<dt>Objective</dt>
 					<dd>
-						{contract?.title ?? "Finish the mission"}
-						{/* A plain "clear the mission" contract says it all in its title. */}
+						{/* A plain clear says what to do, not the mission's name again. */}
 						{contract && contract.statKey !== "missionsCompleted" ? (
-							<small>{playerFacing(contract.description)}</small>
-						) : null}
+							<>
+								{contract.title}
+								<small>{playerFacing(contract.description)}</small>
+							</>
+						) : (
+							clearObjective(mission.waves)
+						)}
 					</dd>
 				</div>
 				<div>
