@@ -38,7 +38,9 @@
 #define RENOWN_TIMER_HUD_INTERVAL 0.1
 #define RENOWN_TIMER_HUD_HOLD 0.3
 #define RENOWN_TIMER_HUD_X -1.0
-#define RENOWN_TIMER_HUD_Y 0.11
+// At the top, a little below TF2's wave bar: the same line as the Gauntlet
+// and objective clocks (gauntlet_hud.inc, objective_clock.inc) (#191).
+#define RENOWN_TIMER_HUD_Y 0.15
 #define RENOWN_TIMER_FINISH_HOLD 8.0
 // One record lookup per merc this often.
 #define RENOWN_TIMER_ASK_COOLDOWN 3.0
