@@ -32,6 +32,9 @@
 #include <tf2_stocks>
 // AOT's mission file helpers (stocks only; the self-test does not need aot.smx's natives).
 #include <aot_popfiles>
+#undef REQUIRE_PLUGIN
+#include <aot>
+#define REQUIRE_PLUGIN
 // Each wave's spawn schedule (tools/wave-pars.ts), for the stuck-wave limit.
 #include "renown/wave_pars.generated.inc"
 

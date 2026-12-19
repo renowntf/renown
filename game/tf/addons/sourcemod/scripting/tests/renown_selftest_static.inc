@@ -42,6 +42,18 @@ bool ResolvePopfile(char[] popfile, int maxlen)
             return true;
         }
     }
+    // AOT 1.5 lists most maps as "auto" and picks a mission as the map
+    // loads: check the mission it runs, not the word "auto" (#183).
+    if (GetFeatureStatus(FeatureType_Native, "AOT_GetMission") == FeatureStatus_Available
+        && AOT_GetMission(popfile, maxlen))
+    {
+        TrimString(popfile);
+        if (popfile[0] != '\0' && !StrEqual(popfile, "auto", false))
+        {
+            return true;
+        }
+    }
+    popfile[0] = '\0';
     char path[PLATFORM_MAX_PATH];
     BuildPath(Path_SM, path, sizeof(path), POPFILE_CONFIG);
     KeyValues config = new KeyValues("AotPopfiles");
@@ -52,7 +64,7 @@ bool ResolvePopfile(char[] popfile, int maxlen)
     }
     delete config;
     TrimString(popfile);
-    return popfile[0] != '\0';
+    return popfile[0] != '\0' && !StrEqual(popfile, "auto", false);
 }
 
 // The file the plugin loads for a mission (aot_popfiles.inc): a mission named
