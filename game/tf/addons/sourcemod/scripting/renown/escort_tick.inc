@@ -41,6 +41,10 @@ public Action Timer_RenownEscortTick(Handle timer, any serial)
     float origin[3];
     GetClientAbsOrigin(courier, origin);
     g_EscortMoving = alive && !g_VipDown && g_EscortWaveRunning && IsRenownEscortMercNear(origin);
+    if (g_EscortVip && g_EscortMoving && !g_VipMet)
+    {
+        MeetRenownVip(courier);
+    }
     g_EscortTicks++;
     // The drop point marker lives 11 seconds and is sent again every 10, so it
     // also reaches mercs who joined or respawned since.

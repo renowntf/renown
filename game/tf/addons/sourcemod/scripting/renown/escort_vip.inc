@@ -22,8 +22,11 @@
 
 #define RENOWN_VIP_NAME "The Civilian"
 #define RENOWN_VIP_MAX_LEGS 6
-// Seconds of Uber the Civilian starts with, while the mercs leave the
-// spawn room (#285).
+// The Civilian is ubered and takes no damage until a merc first reaches it,
+// and the robots come for the mercs until then. The Uber lasts this many
+// seconds more after that, while the squad takes position (#285): on
+// 20 Dec live, robots already on the field waited at the Civilian through
+// a fixed 8 s Uber and had it down 16 s into the run.
 #define RENOWN_VIP_HEAD_START 8.0
 
 ConVar g_CvarVipSeconds;
@@ -39,6 +42,16 @@ int g_VipLegCount;
 // The leg being walked, from 0.
 int g_VipLeg;
 bool g_VipDown;
+// A merc has reached the Civilian since it arrived (#285).
+bool g_VipMet;
+
+// ---- Rules, no game state (escort_fight_tests.inc) ---------------------------------
+
+// No damage reaches the Civilian before a merc has.
+bool RenownVipShielded(bool vip, bool met)
+{
+    return vip && !met;
+}
 
 void CreateRenownVipConVars()
 {
@@ -54,6 +67,7 @@ void RenownVipMapStart()
     // The map change took the Civilian with the rest of the escort.
     g_EscortVip = false;
     g_VipDown = false;
+    g_VipMet = false;
     g_VipLegCount = 0;
     g_VipLeg = 0;
     ResetRenownVipFight();
@@ -92,6 +106,7 @@ bool StartRenownVip()
     }
     g_VipLeg = 0;
     g_VipDown = false;
+    g_VipMet = false;
     ResetRenownVipFight();
     g_EscortVip = true;
     if (!LaunchRenownEscortCourier())
@@ -128,8 +143,21 @@ void StopRenownVip(int courier)
     }
     g_EscortVip = false;
     g_VipDown = false;
+    g_VipMet = false;
     ResetRenownVipFight();
     StopRenownObjectiveClock();
+}
+
+// From the escort tick, the first time a merc is close enough to walk the
+// Civilian: the shield ends and the robots turn to it after the head start.
+void MeetRenownVip(int courier)
+{
+    g_VipMet = true;
+    TF2_RemoveCondition(courier, TFCond_UberchargedCanteen);
+    TF2_AddCondition(courier, TFCond_UberchargedCanteen, RENOWN_VIP_HEAD_START);
+    RenownTrace("vip_met", "leg=%d", g_VipLeg + 1);
+    LogMessage("Renown escort on %s: a merc reached the Civilian; its Uber ends in %.0f s", g_CurrentMap, RENOWN_VIP_HEAD_START);
+    RenownChatAll("{value}The Civilian is on the way{reset}, ubered for %.0f more seconds", RENOWN_VIP_HEAD_START);
 }
 
 // Every escort tick. False when the clock ran out and the escort ended.

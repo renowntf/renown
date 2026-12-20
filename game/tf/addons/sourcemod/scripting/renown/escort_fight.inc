@@ -33,9 +33,11 @@ void ResetRenownVipFight()
 
 // ---- Rules, no game state (escort_fight_tests.inc) ---------------------------------
 
-bool RenownPressureFollowsCivilian(bool vip, bool ready, bool alive, bool down)
+// Not before a merc has reached it either (#285): until then the robots come
+// for the mercs, so they are not waiting at the Civilian when it sets off.
+bool RenownPressureFollowsCivilian(bool vip, bool ready, bool alive, bool down, bool met)
 {
-    return vip && ready && alive && !down;
+    return vip && ready && alive && !down && met;
 }
 
 // An empty clip is filled whole before the next shot, not shot out again
@@ -105,7 +107,7 @@ void ScaleRenownEscortCourier(int courier)
 bool IsRenownPressureOnCivilian()
 {
     int courier = GetRenownEscortCourier();
-    return courier != 0 && RenownPressureFollowsCivilian(g_EscortVip, g_EscortReady, IsPlayerAlive(courier), g_VipDown);
+    return courier != 0 && RenownPressureFollowsCivilian(g_EscortVip, g_EscortReady, IsPlayerAlive(courier), g_VipDown, g_VipMet);
 }
 
 // Every second while the Civilian stands (Timer_ExpeditionPressure).

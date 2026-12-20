@@ -30,7 +30,8 @@ public Action OnRenownVipTakeDamage(int victim, int &attacker, int &inflictor, f
     {
         return Plugin_Continue;
     }
-    if (g_VipDown)
+    // Down, or still waiting for its first merc (#285).
+    if (g_VipDown || RenownVipShielded(g_EscortVip, g_VipMet))
     {
         damage = 0.0;
         return Plugin_Handled;

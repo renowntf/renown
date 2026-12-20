@@ -22,11 +22,18 @@ void AssertRenownVipWalk(const char[] name, float moveYaw, float aimYaw, int for
 
 public void RenownTest_EscortFight()
 {
-    AssertTrue("the robots come for a standing Civilian", RenownPressureFollowsCivilian(true, true, true, false));
-    AssertFalse("not while it is down", RenownPressureFollowsCivilian(true, true, true, true));
-    AssertFalse("not before it is placed", RenownPressureFollowsCivilian(true, false, true, false));
-    AssertFalse("not when it fell", RenownPressureFollowsCivilian(true, true, false, false));
-    AssertFalse("not for the Expedition's Courier", RenownPressureFollowsCivilian(false, true, true, false));
+    AssertTrue("the robots come for a standing Civilian", RenownPressureFollowsCivilian(true, true, true, false, true));
+    AssertFalse("not while it is down", RenownPressureFollowsCivilian(true, true, true, true, true));
+    AssertFalse("not before it is placed", RenownPressureFollowsCivilian(true, false, true, false, true));
+    AssertFalse("not when it fell", RenownPressureFollowsCivilian(true, true, false, false, true));
+    AssertFalse("not for the Expedition's Courier", RenownPressureFollowsCivilian(false, true, true, false, true));
+    // #285: robots already on the field waited at the Civilian through its
+    // first Uber. Until a merc reaches it they come for the mercs, and no
+    // damage reaches it.
+    AssertFalse("not before a merc has reached it", RenownPressureFollowsCivilian(true, true, true, false, false));
+    AssertTrue("shielded before a merc has reached it", RenownVipShielded(true, false));
+    AssertFalse("not shielded once a merc has", RenownVipShielded(true, true));
+    AssertFalse("the Expedition's Courier is never shielded", RenownVipShielded(false, false));
 
     // Robots keep their spawn distance from the Civilian too (#285): the
     // nearer of the merc and the Civilian decides, -1 meaning none.
