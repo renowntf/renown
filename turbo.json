@@ -18,6 +18,8 @@
       "inputs": [
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/tools/robot-roster/**",
+        "$TURBO_ROOT$/tools/aot.lock.json",
+        "$TURBO_ROOT$/tools/aot-robot-roster.ts",
         "$TURBO_ROOT$/tools/tf-assets/manifest.txt",
         "$TURBO_ROOT$/tools/tf-schema/**",
         "$TURBO_ROOT$/game/tf/addons/sourcemod/scripting/**"
