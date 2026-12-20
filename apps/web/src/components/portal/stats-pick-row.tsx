@@ -2,11 +2,13 @@
 
 // The board picker on Stats > Leaderboards. On the fixed screen it is one
 // row beside the search (styles/stats-screen.css), and eight boards do not
-// always fit in it: the row then scrolls sideways. This hook tells the row
-// which of its ends hide more boards, so it can fade there, lets the mouse
-// wheel move it, and keeps the open board in view.
+// always fit in it: the row then scrolls sideways, and its ends fade like
+// every scroll area (lib/scroll-fade.ts). This hook lets the mouse wheel
+// move it and keeps the open board in view.
 
 import { useEffect, useRef, useState } from "react";
+
+import { FADE_X } from "@/lib/scroll-fade";
 
 /** The windows that get the fixed screen: the same line as stats-screen.css. */
 const FIXED_SCREEN = "(min-width: 1000px) and (min-height: 620px)";
@@ -31,32 +33,13 @@ export function useFixedScreen(): boolean {
 const WHEEL_LINE = 32;
 
 /** The width of the fade at an end: the open board stays clear of it. */
-const FADE = 44;
+const FADE = FADE_X;
 
 function onFixedScreen(): boolean {
 	return (
 		typeof window.matchMedia === "function" &&
 		window.matchMedia(FIXED_SCREEN).matches
 	);
-}
-
-/** Says which ends of the row hide more: start, end, both, or neither. */
-function markEnds(row: HTMLElement) {
-	const start = row.scrollLeft > 1;
-	const end = row.scrollLeft + row.clientWidth < row.scrollWidth - 1;
-	let more = "";
-	if (start && end) {
-		more = "both";
-	} else if (start) {
-		more = "start";
-	} else if (end) {
-		more = "end";
-	}
-	if (more) {
-		row.setAttribute("data-more", more);
-	} else {
-		row.removeAttribute("data-more");
-	}
 }
 
 /**
@@ -71,7 +54,6 @@ export function usePickRow(open: string) {
 		if (!row) {
 			return;
 		}
-		const mark = () => markEnds(row);
 		const onWheel = (event: WheelEvent) => {
 			// A stacked page keeps the wheel for itself, and so does a zoom.
 			if (event.ctrlKey || !onFixedScreen()) {
@@ -87,37 +69,8 @@ export function usePickRow(open: string) {
 			row.scrollLeft +=
 				event.deltaMode === 0 ? event.deltaY : event.deltaY * WHEEL_LINE;
 		};
-		mark();
-		row.addEventListener("scroll", mark, { passive: true });
 		row.addEventListener("wheel", onWheel, { passive: false });
-		window.addEventListener("resize", mark);
-		// The level boards join the row once their list is read, and the row
-		// itself changes width with the panel: mark again each time.
-		const grown =
-			typeof MutationObserver === "function"
-				? new MutationObserver(mark)
-				: null;
-		grown?.observe(row, { childList: true, subtree: true });
-		const sized =
-			typeof ResizeObserver === "function" ? new ResizeObserver(mark) : null;
-		sized?.observe(row);
-		// The fonts can land after the row was measured.
-		let live = true;
-		if (document.fonts) {
-			document.fonts.ready.then(() => {
-				if (live) {
-					mark();
-				}
-			});
-		}
-		return () => {
-			live = false;
-			row.removeEventListener("scroll", mark);
-			row.removeEventListener("wheel", onWheel);
-			window.removeEventListener("resize", mark);
-			grown?.disconnect();
-			sized?.disconnect();
-		};
+		return () => row.removeEventListener("wheel", onWheel);
 	}, []);
 
 	// The open board comes into view when it changes. Only the row moves,

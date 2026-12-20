@@ -25,6 +25,7 @@
 @import "./styles/base/tf2-colours.css";
 @import "./styles/base/reset.css";
 @import "./styles/base/scrollbars.css";
+@import "./styles/base/scroll-fade.css";
 @import "./styles/base/frame.css";
 @import "./styles/base/drawer.css";
 @import "./styles/base/masthead.css";

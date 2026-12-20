@@ -46,24 +46,6 @@
 	display: none;
 }
 
-.sh-tabs[data-more-end] .sh-tabs__row {
-	mask-image: linear-gradient(90deg, #000 calc(100% - 48px), transparent);
-}
-
-.sh-tabs[data-more-start] .sh-tabs__row {
-	mask-image: linear-gradient(90deg, transparent, #000 48px);
-}
-
-.sh-tabs[data-more-start][data-more-end] .sh-tabs__row {
-	mask-image: linear-gradient(
-		90deg,
-		transparent,
-		#000 48px,
-		#000 calc(100% - 48px),
-		transparent
-	);
-}
-
 .sh-tab {
 	display: inline-flex;
 	flex: none;
@@ -141,12 +123,6 @@
 	/* No tab joins the panel here, so its corner rounds like the rest. */
 	.sh-layout__screen > :is(.st-panel, .ld-shelf) {
 		border-radius: var(--rn-r-surface);
-	}
-
-	.sh-tabs[data-more-start] .sh-tabs__row,
-	.sh-tabs[data-more-end] .sh-tabs__row,
-	.sh-tabs[data-more-start][data-more-end] .sh-tabs__row {
-		mask-image: none;
 	}
 
 	.sh-tabs__row {

@@ -1,0 +1,107 @@
+/* ---------- The soft edge of a scroll area (renowntf/renown#314) ----------
+ * The side with more to see fades out; the side at its end stays sharp. It
+ * is a mask on the scroll area itself, so it fades whatever is under it with
+ * no colour to match, and it never takes a click. lib/scroll-fade-watch.ts
+ * sets data-fade only on an area that has something to scroll, with:
+ *   --fade-top/-bottom/-left/-right  each edge's fade, 0 when at that end
+ *   --fade-inset-top   a header that sticks to the top: the fade starts below
+ *   --fade-bleed       room past the edges, so a panel's drop shadow stays
+ *   --fade-bar-y/-x    the scroll bars' strips, which stay at full strength
+ * The same look as titan.tf and Update Night: 24px on the top and bottom,
+ * 32px on the sides, faded in over 150ms. */
+
+@property --fade-top {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --fade-bottom {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --fade-left {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@property --fade-right {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+[data-fade] {
+	--fade-b: var(--fade-bleed, 0px);
+	--fade-in-top: calc(var(--fade-b) + var(--fade-inset-top, 0px));
+	--fade-y: linear-gradient(
+		to bottom,
+		#000 var(--fade-in-top),
+		transparent var(--fade-in-top),
+		#000 calc(var(--fade-in-top) + var(--fade-top)),
+		#000 calc(100% - var(--fade-b) - var(--fade-bottom)),
+		transparent calc(100% - var(--fade-b)),
+		#000 calc(100% - var(--fade-b))
+	);
+	--fade-x: linear-gradient(
+		to right,
+		#000 var(--fade-b),
+		transparent var(--fade-b),
+		#000 calc(var(--fade-b) + var(--fade-left)),
+		#000 calc(100% - var(--fade-b) - var(--fade-right)),
+		transparent calc(100% - var(--fade-b)),
+		#000 calc(100% - var(--fade-b))
+	);
+	--fade-size: calc(100% + 2 * var(--fade-b));
+	--fade-at: calc(-1 * var(--fade-b));
+	--fade-bar: linear-gradient(#000, #000);
+
+	-webkit-mask-image: var(--fade-bar), var(--fade-bar), var(--fade-y), var(--fade-x);
+	mask-image: var(--fade-bar), var(--fade-bar), var(--fade-y), var(--fade-x);
+	-webkit-mask-size:
+		var(--fade-bar-y, 0px) 100%,
+		100% var(--fade-bar-x, 0px),
+		var(--fade-size) var(--fade-size),
+		var(--fade-size) var(--fade-size);
+	mask-size:
+		var(--fade-bar-y, 0px) 100%,
+		100% var(--fade-bar-x, 0px),
+		var(--fade-size) var(--fade-size),
+		var(--fade-size) var(--fade-size);
+	-webkit-mask-position:
+		right var(--fade-border-right, 0px) top 0,
+		left 0 bottom var(--fade-border-bottom, 0px),
+		var(--fade-at) var(--fade-at),
+		var(--fade-at) var(--fade-at);
+	mask-position:
+		right var(--fade-border-right, 0px) top 0,
+		left 0 bottom var(--fade-border-bottom, 0px),
+		var(--fade-at) var(--fade-at),
+		var(--fade-at) var(--fade-at);
+	-webkit-mask-repeat: no-repeat;
+	mask-repeat: no-repeat;
+	-webkit-mask-origin: border-box;
+	mask-origin: border-box;
+	mask-clip: no-clip;
+	/* The two bars add to the two fades, which only show where both do. */
+	-webkit-mask-composite: source-over, source-over, source-in, source-over;
+	mask-composite: add, add, intersect, add;
+	transition:
+		--fade-top 150ms ease-out,
+		--fade-bottom 150ms ease-out,
+		--fade-left 150ms ease-out,
+		--fade-right 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	[data-fade] {
+		transition: none;
+	}
+}
+
+html[data-low-perf] [data-fade] {
+	transition: none;
+}

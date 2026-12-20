@@ -4,6 +4,7 @@ import { OverlayLook } from "@renown/ui/components/drawer-frame";
 import { useBackScroll } from "@renown/ui/hooks/use-back";
 
 import { MusicBox } from "./music-box";
+import { ScrollFades } from "./scroll-fades";
 import { SoundBoard } from "./sound-board";
 import { ThemeProvider } from "./theme-provider";
 import { ToastLayer } from "./toast-layer";
@@ -35,6 +36,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 				{children}
 			</OverlayLook>
 			<BackScroll />
+			<ScrollFades />
 			<SoundBoard />
 			<MusicBox />
 			<ToastLayer />

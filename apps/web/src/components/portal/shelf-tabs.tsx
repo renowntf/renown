@@ -4,11 +4,12 @@
 // On a wide screen they stand in a column beside the screen, each group
 // under its caption (On your merc, On your weapons, On your card). Below
 // 1100px they are one row of folder tabs over the screen that never wraps:
-// it scrolls sideways, the open tab stays in view, and the cut edge fades.
+// it scrolls sideways, the open tab stays in view, and the cut edge fades
+// (lib/scroll-fade.ts).
 // The layout is in shelves.css; ShelfLayout puts the shelves and the screen
 // side by side.
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { NewMark } from "../shell/new-mark";
 import type { ShelfGroup } from "./shelves";
@@ -59,7 +60,6 @@ export function ShelfTabs<Id extends string>({
 	value: Id;
 }) {
 	const row = useRef<HTMLDivElement>(null);
-	const [edges, setEdges] = useState({ end: false, start: false });
 
 	// The open tab in view, whichever way it was opened.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every shelf change
@@ -76,32 +76,8 @@ export function ShelfTabs<Id extends string>({
 		el.scrollTo({ left: Math.max(0, left) });
 	}, [value]);
 
-	// Which ends have more tabs past them.
-	useEffect(() => {
-		const el = row.current;
-		if (!el) {
-			return;
-		}
-		const measure = () => {
-			const max = el.scrollWidth - el.clientWidth;
-			setEdges({ end: el.scrollLeft < max - 2, start: el.scrollLeft > 2 });
-		};
-		measure();
-		el.addEventListener("scroll", measure, { passive: true });
-		const observer = new ResizeObserver(measure);
-		observer.observe(el);
-		return () => {
-			el.removeEventListener("scroll", measure);
-			observer.disconnect();
-		};
-	}, []);
-
 	return (
-		<div
-			className="sh-tabs"
-			data-more-end={edges.end || undefined}
-			data-more-start={edges.start || undefined}
-		>
+		<div className="sh-tabs">
 			<div aria-label={label} className="sh-tabs__row" ref={row} role="tablist">
 				{tabs.map((tab, index) => (
 					<button
