@@ -15,7 +15,7 @@ import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { newMarkProps } from "../shell/new-marks-touch";
 import { BarAmount } from "../tf-backpack-art";
-import { PACK_COLS, PACK_ROWS, packColumns } from "./backpack-fit";
+import { PACK_COLS, PACK_ROWS, packColumns, packRoom } from "./backpack-fit";
 import {
 	type BackpackItem,
 	type emptyWords,
@@ -30,31 +30,26 @@ import "../../styles/tf2-backpack.css";
 const FILLS = "(min-width: 1101px) and (min-height: 620px)";
 
 /** Columns on a page: TF2's ten, more on a very wide window that the
- * backpack fills (backpack-fit.ts). */
-function usePackColumns(grid: HTMLElement | null): number {
+ * backpack fills (backpack-fit.ts). Measured on the column of pages, which
+ * keeps its size when the page buttons come and go (packRoom). */
+function usePackColumns(pages: HTMLElement | null): number {
 	const [cols, setCols] = useState(PACK_COLS);
 	useEffect(() => {
 		const fills = window.matchMedia(FILLS);
 		function read() {
-			setCols(
-				packColumns({
-					fills: fills.matches,
-					height: grid?.clientHeight ?? 0,
-					width: grid?.clientWidth ?? 0,
-				})
-			);
+			setCols(packColumns(packRoom(pages, fills.matches)));
 		}
 		read();
-		const watch = grid ? new ResizeObserver(read) : null;
-		if (grid) {
-			watch?.observe(grid);
+		const watch = pages ? new ResizeObserver(read) : null;
+		if (pages) {
+			watch?.observe(pages);
 		}
 		fills.addEventListener("change", read);
 		return () => {
 			watch?.disconnect();
 			fills.removeEventListener("change", read);
 		};
-	}, [grid]);
+	}, [pages]);
 	return cols;
 }
 
@@ -201,8 +196,8 @@ export function BackpackSheet({
 }) {
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { hide: hideTip, show: showTip, tip } = useSlotTip();
-	const [grid, setGrid] = useState<HTMLDivElement | null>(null);
-	const cols = usePackColumns(grid);
+	const [pages, setPages] = useState<HTMLDivElement | null>(null);
+	const cols = usePackColumns(pages);
 	/** One page of the backpack, as TF2 draws it: five rows of slots. */
 	const cells = cols * PACK_ROWS;
 	const sheets = Math.max(1, Math.ceil(found.length / cells));
@@ -222,10 +217,9 @@ export function BackpackSheet({
 
 	return (
 		<div className="bp-body">
-			<div className="bp-pages">
+			<div className="bp-pages" ref={setPages}>
 				<div
 					className="bp-grid"
-					ref={setGrid}
 					style={{ "--bp-cols": cols } as CSSProperties}
 				>
 					{visible.map((item) => (

@@ -11,6 +11,11 @@ export const PACK_COLS = 10;
 /** The gap between slots, in CSS pixels (styles/tf2-backpack.css). */
 export const PACK_GAP = 7;
 
+/** The page buttons' row under the grid with the gap above it, in CSS pixels:
+ * an 18px label with 10px of padding, and .bp-pages' 16px gap
+ * (styles/tf2-backpack.css). */
+export const PACK_PAGER_ROOM = 44;
+
 const MAX_COLS = 20;
 
 export interface PackRoom {
@@ -33,4 +38,20 @@ export function packColumns(room: PackRoom): number {
 	}
 	const fit = Math.floor((room.width + PACK_GAP) / (slot + PACK_GAP));
 	return Math.min(MAX_COLS, Math.max(PACK_COLS, fit));
+}
+
+/** The room for the grid, read off the whole column of pages (grid and page
+ * buttons) with the buttons' row always set aside. The grid alone is no good:
+ * it grows when the buttons go, so more columns would put every item on one
+ * page, the buttons would go, the slots would grow, fewer columns would fit,
+ * the buttons would come back, and the page would flicker between the two. */
+export function packRoom(
+	pages: { clientHeight: number; clientWidth: number } | null,
+	fills: boolean
+): PackRoom {
+	return {
+		fills,
+		height: Math.max(0, (pages?.clientHeight ?? 0) - PACK_PAGER_ROOM),
+		width: pages?.clientWidth ?? 0,
+	};
 }

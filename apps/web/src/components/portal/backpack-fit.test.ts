@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { PACK_COLS, PACK_GAP, PACK_ROWS, packColumns } from "./backpack-fit";
+import {
+	PACK_COLS,
+	PACK_GAP,
+	PACK_PAGER_ROOM,
+	PACK_ROWS,
+	packColumns,
+	packRoom,
+} from "./backpack-fit";
 
 function slotSides(width: number, height: number, cols: number) {
 	return {
@@ -33,5 +40,44 @@ describe("packColumns", () => {
 		const { tall, wide } = slotSides(width, height, cols);
 		expect(wide).toBeGreaterThanOrEqual(tall);
 		expect(wide / tall).toBeLessThan(1.15);
+	});
+});
+
+describe("packRoom", () => {
+	// #317: 63 items on a wide window. Measured on the grid alone, the columns
+	// flipped every frame: with the page buttons the grid was short, 13
+	// columns fit 65 slots, the buttons went, the grid grew, 12 columns fit
+	// 60 slots, and the buttons came back.
+	const pages = { clientHeight: 700, clientWidth: 1800 };
+	const items = 63;
+
+	function columnsSeen(measure: (pager: boolean) => number): Set<number> {
+		const seen = new Set<number>();
+		let pager = false;
+		for (let frame = 0; frame < 6; frame += 1) {
+			const cols = packColumns({
+				fills: true,
+				height: measure(pager),
+				width: pages.clientWidth,
+			});
+			seen.add(cols);
+			pager = items > cols * PACK_ROWS;
+		}
+		return seen;
+	}
+
+	test("the grid alone flickers, as in the clip", () => {
+		const grid = (pager: boolean) =>
+			pages.clientHeight - (pager ? PACK_PAGER_ROOM : 0);
+		expect(columnsSeen(grid).size).toBe(2);
+	});
+
+	test("the column of pages keeps one count, buttons or not", () => {
+		const room = () => packRoom(pages, true).height;
+		expect(columnsSeen(room).size).toBe(1);
+	});
+
+	test("nothing to measure before the page is laid out", () => {
+		expect(packRoom(null, true)).toEqual({ fills: true, height: 0, width: 0 });
 	});
 });
