@@ -1,0 +1,220 @@
+// Pictures of live renown.tf pages for a design review (the Site shots
+// workflow, .github/workflows/site-shots.yml): each page at each size, the
+// whole page after a scroll through it, so lazy parts are in. Signed out,
+// public pages only. Writes JPEGs and report.json to SHOT_OUT.
+//
+// SHOT_PAGES: paths split by spaces; "+name" at the end of one names its file.
+// SHOT_SIZES: "1440x900,820x1180,390x844"; under 1000 wide is a touch screen.
+// SHOT_THEMES: "dark" or "light dark".
+// SHOT_CLICK: selectors to click after the load, split by ";;".
+// SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { chromium } from "playwright-core";
+
+const words = (text) => (text ?? "").split(/[\s,]+/).filter(Boolean);
+const out = process.env.SHOT_OUT || "shots";
+const options = new Set(words(process.env.SHOT_OPTIONS));
+const themes = words(process.env.SHOT_THEMES || "dark");
+const clicks = (process.env.SHOT_CLICK ?? "")
+	.split(";;")
+	.map((part) => part.trim())
+	.filter(Boolean);
+const sizes = words(process.env.SHOT_SIZES || "1440x900,820x1180,390x844").map(
+	(part) => {
+		const [width, height] = part.split("x").map(Number);
+		return { height, width };
+	}
+);
+const pages = words(process.env.SHOT_PAGES || "/").map((part) => {
+	const [path, name] = part.split("+");
+	const url = new URL(path, "https://renown.tf");
+	if (!/^(docs\.)?renown\.tf$/.test(url.hostname) || url.protocol !== "https:") {
+		console.error(`"${part}" is not a page on renown.tf`);
+		process.exit(64);
+	}
+	const plain = `${url.hostname === "docs.renown.tf" ? "docs" : ""}${url.pathname}`;
+	return {
+		name: name || plain.replace(/^\/|\/$/g, "").replace(/[^\w-]+/g, "-") || "home",
+		url: url.href,
+	};
+});
+/** A page taller than this is cut, so one endless list cannot fill the disk. */
+const MAX_HEIGHT = 9000;
+
+mkdirSync(out, { recursive: true });
+
+/** Before the page's own code: the theme, full 3D, and what moves by itself. */
+function setUp({ lowPerf, theme }) {
+	try {
+		localStorage.setItem("theme", theme);
+		localStorage.setItem("renown:low-perf", lowPerf ? "on" : "off");
+	} catch {
+		// A frame without storage.
+	}
+	window.__shift = [];
+	try {
+		new PerformanceObserver((list) => {
+			for (const entry of list.getEntries()) {
+				if (!entry.hadRecentInput) {
+					const node = entry.sources?.[0]?.node;
+					window.__shift.push({
+						at: Math.round(entry.startTime),
+						by: Math.round(entry.value * 1000) / 1000,
+						what: (node?.className?.toString?.() ?? node?.nodeName ?? "").slice(0, 90),
+					});
+				}
+			}
+		}).observe({ buffered: true, type: "layout-shift" });
+	} catch {
+		// Not a browser that measures it.
+	}
+}
+
+/** In the page: what a reviewer would miss in a picture. */
+function look() {
+	const wide = document.documentElement.clientWidth;
+	const label = (node) =>
+		`${node.tagName.toLowerCase()} "${(node.getAttribute("aria-label") || node.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40)}"`;
+	const shown = (node) => {
+		const box = node.getBoundingClientRect();
+		return box.width > 1 && box.height > 1 && node.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
+	};
+	const small = [];
+	const unnamed = [];
+	for (const node of document.querySelectorAll("a[href],button,input,select,[role=button],[role=tab]")) {
+		if (!shown(node)) {
+			continue;
+		}
+		const box = node.getBoundingClientRect();
+		const inText = getComputedStyle(node).display === "inline";
+		if (!inText && (box.height < 32 || box.width < 32)) {
+			small.push(`${label(node)} ${Math.round(box.width)}x${Math.round(box.height)}`);
+		}
+		if (node.matches("a,button") && !(node.textContent || "").trim() && !node.getAttribute("aria-label") && !node.querySelector("img[alt]:not([alt='']),svg title,[aria-label]")) {
+			unnamed.push(node.outerHTML.slice(0, 120));
+		}
+	}
+	const tiny = new Map();
+	const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+	while (walk.nextNode()) {
+		const text = walk.currentNode.textContent.trim();
+		const parent = walk.currentNode.parentElement;
+		if (text.length > 1 && parent && shown(parent)) {
+			const px = Number.parseFloat(getComputedStyle(parent).fontSize);
+			if (px < 12) {
+				tiny.set(`${px}px "${text.slice(0, 40)}"`, true);
+			}
+		}
+	}
+	return {
+		brokenImages: [...document.images].filter((image) => image.complete && image.naturalWidth === 0 && image.src).map((image) => image.src.slice(0, 160)),
+		canvases: [...document.querySelectorAll("canvas")].map((node) => `${node.clientWidth}x${node.clientHeight}`),
+		headings: [...document.querySelectorAll("h1,h2")].filter(shown).map((node) => `${node.tagName} ${node.textContent.trim().slice(0, 60)}`),
+		height: document.documentElement.scrollHeight,
+		shift: window.__shift ?? [],
+		sideways: document.documentElement.scrollWidth - wide,
+		small: small.slice(0, 25),
+		tiny: [...tiny.keys()].slice(0, 25),
+		title: document.title,
+		unnamed: unnamed.slice(0, 10),
+	};
+}
+
+async function scrollThrough(page) {
+	const height = await page.evaluate(() => document.documentElement.scrollHeight);
+	const step = page.viewportSize().height * 0.8;
+	for (let top = 0; top < Math.min(height, MAX_HEIGHT); top += step) {
+		await page.evaluate((y) => window.scrollTo({ behavior: "instant", top: y }), top);
+		await page.waitForTimeout(350);
+	}
+	await page.evaluate(() => window.scrollTo({ behavior: "instant", top: 0 }));
+	await page.waitForTimeout(1200);
+}
+
+const report = [];
+
+async function shoot(browser, target, size, theme) {
+	const name = `${target.name}-${size.width}-${theme}`;
+	const touch = size.width < 1000;
+	const context = await browser.newContext({
+		colorScheme: theme,
+		deviceScaleFactor: size.width < 600 ? 2 : 1,
+		hasTouch: touch,
+		isMobile: touch,
+		reducedMotion: options.has("reduced-motion") ? "reduce" : "no-preference",
+		viewport: size,
+	});
+	await context.addInitScript(setUp, { lowPerf: options.has("low-perf"), theme });
+	const page = await context.newPage();
+	const errors = [];
+	const failed = [];
+	let bytes = 0;
+	page.on("pageerror", (error) => errors.push(String(error).slice(0, 240)));
+	page.on("console", (message) => {
+		if (message.type() === "error") {
+			errors.push(message.text().slice(0, 240));
+		}
+	});
+	page.on("response", (response) => {
+		bytes += Number(response.headers()["content-length"] ?? 0);
+		if (response.status() >= 400) {
+			failed.push(`${response.status()} ${response.url().slice(0, 160)}`);
+		}
+	});
+	const row = { name, url: target.url };
+	try {
+		const answer = await page.goto(target.url, { timeout: 45_000, waitUntil: "load" });
+		row.status = answer?.status();
+		await page.waitForTimeout(6000);
+		for (const selector of clicks) {
+			const node = page.locator(selector).first();
+			if (await node.isVisible()) {
+				await node.click({ timeout: 8000 });
+				await page.waitForTimeout(2500);
+			}
+		}
+		row.landed = page.url();
+		await page.screenshot({ path: join(out, `${name}.jpg`), quality: 82, timeout: 60_000, type: "jpeg" });
+		if (!options.has("no-full")) {
+			await scrollThrough(page);
+			const height = await page.evaluate(() => document.documentElement.scrollHeight);
+			if (height > size.height + 40) {
+				await page.screenshot({
+					clip: { height: Math.min(height, MAX_HEIGHT), width: size.width, x: 0, y: 0 },
+					fullPage: true,
+					path: join(out, `${name}-full.jpg`),
+					quality: 78,
+					timeout: 90_000,
+					type: "jpeg",
+				});
+			}
+		}
+		Object.assign(row, await page.evaluate(look));
+	} catch (error) {
+		row.failure = String(error).slice(0, 300);
+	}
+	row.kilobytes = Math.round(bytes / 1024);
+	row.errors = [...new Set(errors)].slice(0, 12);
+	row.failed = [...new Set(failed)].slice(0, 12);
+	report.push(row);
+	console.log(`${name}: ${row.failure ?? `${row.status}, ${row.height}px tall, ${row.sideways}px sideways, ${row.errors.length} errors`}`);
+	await context.close();
+}
+
+const browser = await chromium.launch({
+	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+});
+const jobs = pages.flatMap((target) =>
+	sizes.flatMap((size) => themes.map((theme) => [target, size, theme]))
+);
+// Two at a time: 3D is drawn by the processor here.
+const worker = async () => {
+	for (let job = jobs.shift(); job; job = jobs.shift()) {
+		await shoot(browser, ...job);
+	}
+};
+await Promise.all([worker(), worker()]);
+await browser.close();
+writeFileSync(join(out, "report.json"), `${JSON.stringify(report, null, 1)}\n`);

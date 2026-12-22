@@ -1,0 +1,66 @@
+# Pictures of live renown.tf pages for a design review, as a run artifact
+# (tools/site-shots.mjs). Started by hand:
+# gh workflow run site-shots.yml -f pages="/ /play /mann-co" -f name=front
+# Signed out, public pages only: no secrets, nothing is written to the site.
+name: Site shots
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Paths on renown.tf or docs.renown.tf addresses, split by spaces"
+        required: true
+        default: "/"
+      name:
+        description: "Name of the artifact"
+        required: false
+        default: "pages"
+      sizes:
+        description: "Sizes; under 1000 wide is a touch screen"
+        required: false
+        default: "1440x900,820x1180,390x844"
+      themes:
+        description: "dark, or light dark"
+        required: false
+        default: "dark"
+      click:
+        description: "Selectors to click first, split by ;;"
+        required: false
+        default: ""
+      options:
+        description: "no-full reduced-motion low-perf"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/site-shots.mjs
+          sparse-checkout-cone-mode: false
+      - name: Take the pictures
+        env:
+          SHOT_CLICK: ${{ inputs.click }}
+          SHOT_OPTIONS: ${{ inputs.options }}
+          SHOT_OUT: ${{ github.workspace }}/shots
+          SHOT_PAGES: ${{ inputs.pages }}
+          SHOT_SIZES: ${{ inputs.sizes }}
+          SHOT_THEMES: ${{ inputs.themes }}
+        run: |
+          mkdir -p /tmp/shots-run && cd /tmp/shots-run
+          npm init -y > /dev/null
+          npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
+          cp "$GITHUB_WORKSPACE"/tools/site-shots.mjs .
+          HOME=/root node site-shots.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-shots-${{ inputs.name }}
+          path: shots/
+          if-no-files-found: error
