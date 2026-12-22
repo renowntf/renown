@@ -5,7 +5,7 @@
  * each side scrolls inside itself when it has to. On a narrow screen the
  * sheet is a bar under the squad and "Today" opens over the lobby. Its parts
  * have their own files: lobby-sheet.css, lobby-today.css and
- * lobby-taunts.css. The squad
+ * lobby-taunts.css; a small, low window is lobby-low.css. The squad
  * itself is squad.css; tokens and shared parts live in index.css.
  * ========================================================================== */
 
@@ -118,6 +118,20 @@
  * colour, so the squad does not stand in front of fog. */
 .lb__backdrop[data-origin="tf2"] img {
 	filter: saturate(1.2) contrast(1.06);
+}
+
+/* The Smissmas tree hangs lower on a wide screen, so its star shows whole
+ * under the party line. The wall's brown goes on over it. */
+@media (min-width: 1181px) {
+	.lb__backdrop:has(img[src*="smissmas-tree"]) {
+		--lb-focus: 50% 0%;
+		background: linear-gradient(90deg, #4a2d1e, #6b4428 30% 70%, #4a2a1c);
+	}
+
+	.lb__backdrop img[src*="smissmas-tree"] {
+		mask-image: linear-gradient(transparent, #000 16px);
+		translate: 0 60px;
+	}
 }
 
 /* The mission's real map, live in 3D (lobby/map-scene.ts), over its photo.

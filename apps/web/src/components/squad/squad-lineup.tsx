@@ -16,7 +16,8 @@
 // The squad stands in one row. On the end screen a row too long for the
 // screen scrolls sideways inside the room. On the home lobby (`hero`) you
 // stand in the middle, taller, and the mercs who do not fit the front rank
-// stand further behind, smaller and higher, in the gaps (lineup-rows.ts).
+// stand further behind, smaller and higher, in the gaps (lineup-rows.ts); in
+// a low, wide window everyone stands in one row of smaller mercs.
 //
 // One WebGL canvas draws every merc, never one per merc (browsers cap
 // contexts). three.js loads only once the lineup is near the screen (and on
@@ -40,13 +41,13 @@ import { InviteTaps, ReadyMarks } from "./lineup-marks";
 import { standInRanks } from "./lineup-order";
 import { columnKey, lineupColumns } from "./lineup-columns";
 import { stageFigures } from "./lineup-figures";
-import { spotOf, useWidth } from "./lineup-parts";
+import { spotOf, useHeight, useWidth } from "./lineup-parts";
 import { RankPlates } from "./lineup-plates";
 import { FEET_GAP, useLineupSizes } from "./lineup-room";
 import {
 	LINEUP_MIN_COLUMN,
 	lineupRanks,
-	lobbyFrontCap,
+	lobbyRanks,
 	placeInRanks,
 	rankScale,
 } from "./lineup-rows";
@@ -109,12 +110,15 @@ export function SquadLineup({
 	);
 
 	// The ranks at this width, front first: one row, or on the home lobby
-	// as many as stand in front and the rest behind. Then who stands where.
+	// as many as stand in front and the rest behind (everyone in one row
+	// where the room is too low for that). Then who stands where.
 	const sectionRef = useRef<HTMLElement>(null);
 	const width = useWidth(sectionRef);
+	const roomHeight = useHeight(sectionRef);
 	const count = squad.length;
-	const cap = hero ? lobbyFrontCap(width) : count;
-	const ranksKey = lineupRanks(count, cap, hero).join(",");
+	const ranksKey = (
+		hero ? lobbyRanks(count, width, roomHeight) : lineupRanks(count, count)
+	).join(",");
 	const ranks = useMemo(() => ranksKey.split(",").map(Number), [ranksKey]);
 	const perRow = ranks[0] ?? 1;
 	const places = useMemo(() => placeInRanks(ranks, hero), [ranks, hero]);
@@ -195,7 +199,6 @@ export function SquadLineup({
 		maxColumnPx,
 		overhead,
 		rankLiftPx,
-		roomHeight,
 		sized,
 	} = useLineupSizes({
 		debrief: variant === "debrief",
@@ -203,7 +206,7 @@ export function SquadLineup({
 		platesKey: `${columns.map(columnKey).join(",")}|${ranksKey}`,
 		ranks: ranks.length,
 		perRow,
-		sectionRef,
+		roomHeight,
 		setRef,
 		width,
 	});

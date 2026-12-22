@@ -35,6 +35,10 @@ export function lobbyBackdrop(
 	return { phone: null, wide: artImage(art, mapHeroImage(mapId)) };
 }
 
+/** Where the picture is held in the frame. A sheet may move it: the
+ * Smissmas tree hangs by its top on a wide screen (lobby.css). */
+const heldAt = (focus: string) => `var(--lb-focus, ${focus})`;
+
 /** One picture for both widths: a <picture> whose phone source the browser
  * picks by width, so a phone never downloads the wide one. It is the biggest
  * thing on the first screen, so each width's picture is asked for from the
@@ -91,7 +95,7 @@ function ArtDirected({
 					{...wideProps}
 					alt=""
 					fetchPriority="high"
-					style={{ ...wideProps.style, objectPosition: focus }}
+					style={{ ...wideProps.style, objectPosition: heldAt(focus) }}
 				/>
 			</picture>
 		</>
@@ -125,7 +129,7 @@ export function LobbyBackdrop({
 					priority
 					sizes={COVER_PHOTO_SIZES}
 					src={wide}
-					style={{ objectPosition: art.focus }}
+					style={{ objectPosition: heldAt(art.focus) }}
 				/>
 			)}
 			{/* "Mission Site" follows the mission: its real map, live in 3D. */}

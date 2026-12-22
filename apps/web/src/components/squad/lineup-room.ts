@@ -8,8 +8,14 @@
 import type { RefObject } from "react";
 
 import { useTallestPlate } from "./lineup-measure";
-import { useHeight } from "./lineup-parts";
-import { LINEUP_MIN_COLUMN, lobbyColumnCap } from "./lineup-rows";
+import {
+	LINEUP_MIN_COLUMN,
+	lobbyColumnCap,
+	lobbyOneRow,
+	lowLobby,
+	ONE_ROW_LEAST_COLUMN,
+	ONE_ROW_ROOM_PX,
+} from "./lineup-rows";
 
 /** The floor in front of each row, where the plates stand, in pixels: less
  * where the columns are narrow and the plates drop the class's name. */
@@ -39,10 +45,6 @@ const LOBBY_FLOOR_PX = 220;
  * height comes on top; before it is measured, this. */
 const OVERHEAD_ROOM_PX = 180;
 const YOUR_TAG_USUAL_PX = 88;
-/** A lobby lower than this keeps the plates at the feet: it cannot hold you
- * at the smallest size (lineup-rows.ts LOBBY_LEAST_COLUMN) with a tag over
- * your head under the party's strip. */
-const OVERHEAD_MIN_ROOM_PX = 460;
 const COMPACT_UNDER_PX = 124;
 
 /** The floor in front of each row, in pixels. With the names over the heads
@@ -83,7 +85,7 @@ export function useLineupSizes({
 	perRow,
 	platesKey,
 	ranks,
-	sectionRef,
+	roomHeight,
 	setRef,
 	width,
 }: {
@@ -95,7 +97,8 @@ export function useLineupSizes({
 	platesKey: string;
 	/** How many ranks stand. */
 	ranks: number;
-	sectionRef: RefObject<HTMLElement | null>;
+	/** How tall the room is, in pixels; 0 until it is measured. */
+	roomHeight: number;
 	setRef: RefObject<HTMLElement | null>;
 	width: number;
 }) {
@@ -105,9 +108,11 @@ export function useLineupSizes({
 	// you with a tag over your head (a phone, a narrow window, where the
 	// sheet takes the height): there the mercs would have to stand at half
 	// their size.
-	const roomHeight = useHeight(sectionRef);
-	const overhead =
-		hero && !(roomHeight > 0 && roomHeight < OVERHEAD_MIN_ROOM_PX);
+	const overhead = hero && !lowLobby(roomHeight);
+	// A low, wide lobby has everyone in one row (lineup-rows.ts lobbyRanks):
+	// there they stand as small as it takes for you to stand whole.
+	const oneRow = hero && lobbyOneRow(width, roomHeight);
+	const lowRoomPx = oneRow ? ONE_ROW_ROOM_PX : undefined;
 	// The tallest plate; over the heads, the tallest name tag of the front
 	// rank (yours aside: you stand taller than the rank behind anyway).
 	const tallest = useTallestPlate(
@@ -136,7 +141,8 @@ export function useLineupSizes({
 				lobbyFloorPx + rankLiftPx * (ranks - 1),
 				COLUMN_MAX_PX.hero,
 				COLUMN_MAX_PX.heroTall,
-				overhead ? lobbyFloorPx : undefined
+				overhead ? lobbyFloorPx : lowRoomPx,
+				oneRow ? ONE_ROW_LEAST_COLUMN : undefined
 			)
 		: COLUMN_MAX_PX.single;
 	// A column is as wide as the row allows. Off the lobby it never goes under
@@ -153,7 +159,6 @@ export function useLineupSizes({
 		maxColumnPx,
 		overhead,
 		rankLiftPx,
-		roomHeight,
 		// On the home lobby all of this is known only once the room is
 		// measured in the browser: squad.css keeps the lineup out of sight
 		// until then, so it does not jump into place (layout shift).

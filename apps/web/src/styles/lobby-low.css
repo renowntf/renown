@@ -1,0 +1,43 @@
+/* ==========================================================================
+ * The home lobby in a small window (761 to 1180 px wide), where the order
+ * sheet is a bar under the squad (lobby.css). The squad keeps at least 320 px
+ * and the sheet scrolls. A lobby too low for names over the heads
+ * (data-names="feet", squad/lineup-rows.ts) stands everyone in one row, and
+ * the buttons and the party line share one row over them.
+ * ========================================================================== */
+
+@media (min-width: 761px) and (max-width: 1180px) {
+	/* The squad first, then the sheet with what is left. In a very low window
+	 * the squad takes a little over half. */
+	.lb {
+		grid-template-rows: minmax(min(320px, 55%), 1fr) minmax(0, auto);
+	}
+
+	/* The room over the sheet is for the big button's key and the countdown
+	 * stub, which stand out over its edge: a side that scrolls clips them. */
+	.lb__side--deploy {
+		min-height: 0;
+		padding-top: 14px;
+		margin-top: -14px;
+		overflow: hidden auto;
+		scrollbar-width: none;
+	}
+
+	/* Taunt beside Today, not under it: the row under it is the mercs'. */
+	.lb:has(.sq[data-names="feet"]) .lb__taunt {
+		top: 12px;
+		left: 120px;
+	}
+
+	/* The party line stays at its end of that row, clear of you in the
+	 * middle: "8 of 10" says a Big Squad by itself. */
+	.lb:has(.sq[data-names="feet"])
+		:is(.lb-squad__title .pt-bigtag, .lb-squad__title small span) {
+		display: none;
+	}
+
+	/* The queue's clock is on the sheet too: here it would cover your face. */
+	.lb-squad .sq[data-names="feet"] .sq__caption {
+		display: none;
+	}
+}

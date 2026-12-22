@@ -6,7 +6,8 @@
 // the mercs who do not fit the front row stand further behind, the way a
 // big lobby in a game does it. Each rank behind is a little smaller and a
 // little higher, and stands in the gaps of the rank in front, so every face
-// shows.
+// shows. A lobby too low for ranks, in a small window, stands everyone in
+// one row of small mercs instead, with every name on a plate.
 
 /** The narrowest a column gets before a row scrolls (the end screen). */
 export const LINEUP_MIN_COLUMN = 96;
@@ -15,6 +16,13 @@ export const LINEUP_MIN_COLUMN = 96;
 export const LOBBY_MIN_COLUMN = 100;
 /** The longest front rank on the home lobby. */
 export const LOBBY_FRONT_MAX = 5;
+/** A lobby lower than this keeps the plates at the feet: it cannot hold you
+ * at the smallest size (LOBBY_LEAST_COLUMN) with a tag over your head under
+ * the party's strip. */
+const OVERHEAD_MIN_ROOM_PX = 460;
+/** Such a low lobby stands everyone in one row if it is wider than this: ten
+ * places at 71 px or more. A phone is narrower and keeps its ranks. */
+const ONE_ROW_OVER_PX = 760;
 /** The room's margin at each end, in columns (STAGE_MARGIN, both ends). */
 const MARGIN_COLUMNS = 0.6;
 
@@ -83,6 +91,29 @@ export function lineupRanks(
 	return ranks;
 }
 
+/** Whether a lobby `height` pixels tall is too low for names over the heads.
+ * Not before it is measured (0). */
+export function lowLobby(height: number): boolean {
+	return height > 0 && height < OVERHEAD_MIN_ROOM_PX;
+}
+
+/** Whether the lobby stands everyone in one row: a room too low for ranks
+ * one over the other, and wide enough for ten places side by side. */
+export function lobbyOneRow(width: number, height: number): boolean {
+	return lowLobby(height) && width > ONE_ROW_OVER_PX;
+}
+
+/** The ranks of a home lobby of this size, front first. */
+export function lobbyRanks(
+	count: number,
+	width: number,
+	height: number
+): readonly number[] {
+	return lobbyOneRow(width, height)
+		? lineupRanks(count, count)
+		: lineupRanks(count, lobbyFrontCap(width), true);
+}
+
 /**
  * Where each place stands, in the order the places are given: the front
  * rank first, left to right, then each rank behind. With `hero` (the home
@@ -147,6 +178,12 @@ const HERO_TALLEST_COLUMNS = MERC_COLUMNS * 1.07 * 1.06 * 1.34;
 const HERO_ROOM_PX = 140;
 /** The smallest a column gets on the home lobby, however low the room. */
 const LOBBY_LEAST_COLUMN = 100;
+/** The same two for a low lobby with everyone in one row: the tallest plate
+ * (126), the string of lights (34) and a little air stay free, and a column
+ * is as small as that takes, so the mercs beside you stand clear of the
+ * party's strip. */
+export const ONE_ROW_ROOM_PX = 164;
+export const ONE_ROW_LEAST_COLUMN = 64;
 
 /**
  * The widest a column may get on the home lobby, in pixels, for a room
@@ -169,7 +206,9 @@ export function lobbyColumnCap(
 	most: number,
 	/** What a short room keeps free under your feet and over your head: more
 	 * where your name tag hangs over your head. */
-	heroRoom = HERO_ROOM_PX
+	heroRoom = HERO_ROOM_PX,
+	/** The smallest a column gets, however low the room. */
+	leastColumn = LOBBY_LEAST_COLUMN
 ): number {
 	if (!(height > 0)) {
 		return least;
@@ -184,5 +223,5 @@ export function lobbyColumnCap(
 	const wanted = Math.max(least, Math.min(most, fit));
 	// How wide a column may be for you to stand whole in this room.
 	const whole = (height - heroRoom) / HERO_TALLEST_COLUMNS;
-	return Math.round(Math.max(LOBBY_LEAST_COLUMN, Math.min(wanted, whole)));
+	return Math.round(Math.max(leastColumn, Math.min(wanted, whole)));
 }

@@ -5,6 +5,11 @@ import {
 	lineupRanks,
 	lobbyColumnCap,
 	lobbyFrontCap,
+	lobbyOneRow,
+	lobbyRanks,
+	lowLobby,
+	ONE_ROW_LEAST_COLUMN,
+	ONE_ROW_ROOM_PX,
 	placeInRanks,
 	rankScale,
 } from "./lineup-rows";
@@ -79,6 +84,37 @@ describe("lobbyFrontCap", () => {
 	});
 });
 
+describe("lobbyRanks", () => {
+	test("a low, wide window stands every squad in one row", () => {
+		// The squad's room of an 1100x700 window, and of one 820 wide.
+		for (const width of [1100, 820, 761]) {
+			for (let count = 1; count <= 10; count += 1) {
+				expect(lobbyRanks(count, width, 320)).toEqual([count]);
+			}
+			// Ten places side by side still hold a name plate each.
+			expect(width / 10.6).toBeGreaterThan(ONE_ROW_LEAST_COLUMN);
+		}
+	});
+
+	test("a tall lobby, a phone and an unmeasured room keep their ranks", () => {
+		// 1440x900, a tablet held upright, a phone, before it is measured.
+		expect(lobbyRanks(10, 666, 806)).toEqual([5, 4, 1]);
+		expect(lobbyRanks(10, 820, 674)).toEqual([5, 4, 1]);
+		expect(lobbyRanks(10, 390, 420)).toEqual([3, 4, 3]);
+		expect(lobbyRanks(10, 0, 0)).toEqual([5, 4, 1]);
+		expect(lobbyRanks(4, 820, 674)).toEqual([3, 1]);
+	});
+
+	test("one row is for a room both low and wide", () => {
+		expect(lowLobby(0)).toBe(false);
+		expect(lowLobby(320)).toBe(true);
+		expect(lowLobby(460)).toBe(false);
+		expect(lobbyOneRow(1100, 320)).toBe(true);
+		expect(lobbyOneRow(760, 320)).toBe(false);
+		expect(lobbyOneRow(1100, 460)).toBe(false);
+	});
+});
+
 describe("placeInRanks", () => {
 	test("numbers each place in its rank, front rank first", () => {
 		expect(placeInRanks([2, 1])).toEqual([
@@ -148,6 +184,36 @@ describe("lobbyColumnCap", () => {
 		}
 		// ...but never smaller than a usable size.
 		expect(lobbyColumnCap(200, 1, 220, 230, 420)).toBe(100);
+	});
+
+	test("in one row in a low window you stand whole, under the lights", () => {
+		for (const height of [320, 360, 440]) {
+			const column = lobbyColumnCap(
+				height,
+				1,
+				220,
+				230,
+				420,
+				ONE_ROW_ROOM_PX,
+				ONE_ROW_LEAST_COLUMN
+			);
+			// The plates' floor and the feet's gap (126), the lights (34).
+			expect(column * 1.95 + 126 + 34).toBeLessThanOrEqual(height);
+			expect(column).toBeGreaterThanOrEqual(ONE_ROW_LEAST_COLUMN);
+		}
+		// 320 px: the mercs beside you (a Heavy, 1.37 columns) end under the
+		// party's strip, which reaches 82 px down in winter.
+		expect(
+			lobbyColumnCap(
+				320,
+				1,
+				220,
+				230,
+				420,
+				ONE_ROW_ROOM_PX,
+				ONE_ROW_LEAST_COLUMN
+			)
+		).toBe(80);
 	});
 
 	test("with your name over your head, the room keeps more free", () => {
