@@ -92,7 +92,8 @@ async function useMock(context) {
 			const answer = await route
 				.fetch({ url: `${MOCK_API}${url.pathname}${url.search}` })
 				.catch(() => null);
-			await (answer ? route.fulfill({ response: answer }) : route.abort());
+			// A late answer for a page that is already closed is not an error.
+			await (answer ? route.fulfill({ response: answer }) : route.abort()).catch(() => null);
 			return;
 		}
 		await (["GET", "HEAD"].includes(request.method()) ? route.continue() : route.abort());
