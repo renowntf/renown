@@ -30,7 +30,15 @@ function plural(count: number, word: string): string {
 }
 
 /** One print on the wall. */
-function MapPrint({ map, records }: { map: WallMap; records: number }) {
+function MapPrint({
+	lettered,
+	map,
+	records,
+}: {
+	lettered: boolean;
+	map: WallMap;
+	records: number;
+}) {
 	const theme = mapTheme(map.id);
 	const font = mapFont(map.id);
 	// The name as the map's own art spells it; the longest word sets its size.
@@ -40,7 +48,7 @@ function MapPrint({ map, records }: { map: WallMap; records: number }) {
 		"--map-accent": theme.accent,
 		"--map-chars": Math.max(longest, 6),
 		"--map-deep": theme.deep,
-		"--map-font": font.family,
+		"--map-font": lettered ? font.family : undefined,
 		"--map-fs": font.scale,
 		"--map-letter": theme.letter,
 		"--map-letter-shadow": theme.letterShadow,
@@ -122,8 +130,12 @@ function BlockedMaps() {
 }
 
 export function MapsWall({
+	lettered = true,
 	summaries,
 }: {
+	/** False while the wall only stands in for a screen still being asked for:
+	 *  the names wait in the site's own type, and no typeface is fetched. */
+	lettered?: boolean;
 	/** The records index, for the count of records on each print. */
 	summaries: readonly TimerMissionSummary[];
 }) {
@@ -144,7 +156,11 @@ export function MapsWall({
 					<ul className="mw-prints">
 						{shelf.maps.map((map) => (
 							<li key={map.id}>
-								<MapPrint map={map} records={recordsOn.get(map.id) ?? 0} />
+								<MapPrint
+									lettered={lettered}
+									map={map}
+									records={recordsOn.get(map.id) ?? 0}
+								/>
 							</li>
 						))}
 					</ul>

@@ -61,7 +61,17 @@ export function watchProgress(match: WatchListMatch): string {
 		: `Wave ${match.wave}`;
 }
 
-function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
+function MatchCard({
+	lead,
+	match,
+	now,
+}: {
+	/** The first card: its photo is the page's largest paint, so it is asked
+	 *  for at once and first, not lazily. */
+	lead: boolean;
+	match: WatchListMatch;
+	now: number;
+}) {
 	const map = findMapById(match.mapId)?.label ?? match.mapId;
 	// Play time only, as on the match page.
 	const seconds = liveMatchSeconds(match, now);
@@ -81,7 +91,9 @@ function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
 				<span className="lv-watch__photo">
 					<Image
 						alt=""
+						fetchPriority={lead ? "high" : undefined}
 						fill
+						loading={lead ? "eager" : undefined}
 						sizes="(max-width: 760px) 100vw, 360px"
 						src={mapThumbnail(match.mapId)}
 					/>
@@ -203,8 +215,13 @@ export function WatchList({
 			) : null}
 			{list === null ? null : matches.length > 0 ? (
 				<ul aria-label="Running now" className="lv-watch__list">
-					{matches.map((match) => (
-						<MatchCard key={match.serverId} match={match} now={now} />
+					{matches.map((match, index) => (
+						<MatchCard
+							key={match.serverId}
+							lead={index === 0}
+							match={match}
+							now={now}
+						/>
 					))}
 				</ul>
 			) : (

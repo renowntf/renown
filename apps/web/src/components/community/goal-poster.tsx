@@ -65,7 +65,7 @@ function WeakToday({ entry }: { entry: CommunityGoalEntry }) {
 			Weak to{" "}
 			{icon ? (
 				// biome-ignore lint/performance/noImgElement: local icon
-				<img alt={name} height={64} src={icon} width={64} />
+				<img alt={name} height={64} loading="lazy" src={icon} width={64} />
 			) : (
 				name
 			)}
@@ -156,6 +156,7 @@ function Prize({
 					alt=""
 					className="gp__prize"
 					height={52}
+					loading="lazy"
 					src={PRIZE_ART[reward.kind]}
 					width={52}
 				/>
@@ -176,7 +177,14 @@ function Prize({
 					<span className="gp__more">
 						{rest.map((src) => (
 							// biome-ignore lint/performance/noImgElement: small local item art
-							<img alt="" height={22} key={src} src={src} width={22} />
+							<img
+								alt=""
+								height={22}
+								key={src}
+								loading="lazy"
+								src={src}
+								width={22}
+							/>
 						))}
 						and {reward.more} more
 					</span>
@@ -212,12 +220,15 @@ export function GoalPoster({
 			<div className="gp__stage">
 				{festive ? <span aria-hidden="true" className="gp__garland" /> : null}
 				{portrait ? (
+					// Lazy, as every picture on this card: React asks for the others
+					// from the page's head, ahead of the scripts and the lobby's photo.
 					// biome-ignore lint/performance/noImgElement: local art, cut out
 					<img
 						alt=""
 						className="gp__boss"
 						data-testid="community-goal-boss"
 						height={560}
+						loading="lazy"
 						src={portrait}
 						width={340}
 					/>

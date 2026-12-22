@@ -188,7 +188,7 @@ function RecordsHub({
 	// index, not after the hub shows, so the brief is less often late and
 	// pushes the hub down less often as it lands (layout shift).
 	useShared(mapsRead);
-	const kinds = useBoardKinds().value;
+	const { answered, value: kinds } = useBoardKinds();
 	const statsTabs = useStatsTabs(snapshot, shared.authenticated);
 	// The top of the all-time ranking, with the signed-in merc's own row.
 	const top = useTimerAnswer(
@@ -235,7 +235,10 @@ function RecordsHub({
 			) : null}
 
 			{view === "maps" ? (
-				<MapsWall summaries={index.data?.missions ?? []} />
+				<MapsWall
+					lettered={answered || route.view === "maps"}
+					summaries={index.data?.missions ?? []}
+				/>
 			) : null}
 			{view === "missions" && index.data ? (
 				<MissionsIndex

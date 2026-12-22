@@ -62,6 +62,9 @@
 	aspect-ratio: 16 / 10;
 	container-type: inline-size;
 	overflow: hidden;
+	/* A print far down the wall is drawn, and its lettering and photograph
+	   fetched, only as it comes near: there are 23 typefaces here. */
+	content-visibility: auto;
 	background: var(--map-deep);
 	border-radius: 6px;
 }
