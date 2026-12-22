@@ -96,6 +96,7 @@
 	}
 
 	.mc-panel > .mc-grid .mc-tile {
+		grid-template-rows: minmax(0, 1fr) auto auto;
 		min-height: 0;
 	}
 

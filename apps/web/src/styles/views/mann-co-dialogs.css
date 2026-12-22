@@ -73,6 +73,19 @@
 	--mc-zoom: 2.6;
 }
 
+/* The item large, then the card that wears it. */
+.mc-stage-pair {
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+}
+
+.mc-stage-pair > .mc-stage-art {
+	--mc-zoom: 2.6;
+	min-height: 230px;
+	padding: 12px;
+}
+
 /* A sheen on its TF2 weapon (sheen-art.tsx), drawn at full size rather than
    zoomed up from the shelf tile, so the 3D gun stays sharp. The gun takes
    the well's width over a soft glow in the sheen's own colour. */
@@ -358,6 +371,11 @@
 	.mc-stage-art {
 		--mc-zoom: 2.2;
 		min-height: 210px;
+	}
+
+	.mc-stage-pair > .mc-stage-art {
+		--mc-zoom: 2.2;
+		min-height: 180px;
 	}
 
 	.mc-stage-weapon > .lk-art--sheen {

@@ -47,7 +47,8 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 		return (
 			<span
 				aria-hidden="true"
-				className={`lk-art lk-art--image${gold ? "lk-art--gold" : ""}`}
+				className={`lk-art lk-art--image${gold ? " lk-art--gold" : ""}`}
+				data-kind={item.kind}
 				// The gold glint is cut to the weapon's own outline (weapon-art.css).
 				style={
 					gold

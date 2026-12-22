@@ -233,7 +233,7 @@
 }
 
 .mc-pick {
-	--mc-zoom: 1.15;
+	--mc-zoom: 1.5;
 	display: grid;
 	gap: 6px;
 	justify-items: center;
@@ -365,7 +365,7 @@
 	}
 
 	.mc-pick {
-		--mc-zoom: 0.9;
+		--mc-zoom: 1.05;
 		padding: 9px 4px 8px;
 	}
 

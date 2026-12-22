@@ -18,7 +18,12 @@ import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { storeThing } from "./new-things";
 import { CLASS_ICON_URLS } from "./shared";
 import { useSlotTip } from "./slot-tip";
-import { type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
+import {
+	artZoom,
+	type ShelfFit,
+	type ShelfRoom,
+	shelfFit,
+} from "./store-fit";
 import {
 	fitsGoodClass,
 	type GoodType,
@@ -52,9 +57,15 @@ const TABLET = "(max-width: 900px)";
 const FILLS = "(min-width: 901px) and (min-height: 620px)";
 
 /** Tiles a page: as many as the panel holds across and down on a desktop,
- * a fixed page on a tablet or a phone. */
-function useShelfFit(grid: HTMLElement | null): ShelfFit {
-	const [fit, setFit] = useState<ShelfFit>({ cols: 5, rows: 3 });
+ * a fixed page on a tablet or a phone; and how large each tile draws its item. */
+function useShelfFit(
+	grid: HTMLElement | null
+): ShelfFit & { zoom: number | null } {
+	const [fit, setFit] = useState<ShelfFit & { zoom: number | null }>({
+		cols: 5,
+		rows: 3,
+		zoom: null,
+	});
 	useEffect(() => {
 		const phone = window.matchMedia(PHONE);
 		const tablet = window.matchMedia(TABLET);
@@ -66,14 +77,18 @@ function useShelfFit(grid: HTMLElement | null): ShelfFit {
 			return tablet.matches ? "tablet" : "desktop";
 		}
 		function read() {
-			const next = shelfFit({
+			const room: ShelfRoom = {
 				fills: fills.matches,
 				height: grid?.clientHeight ?? 0,
 				screen: screen(),
 				width: grid?.clientWidth ?? 0,
-			});
+			};
+			const { cols, rows } = shelfFit(room);
+			const zoom = artZoom(room, { cols, rows });
 			setFit((was) =>
-				was.cols === next.cols && was.rows === next.rows ? was : next
+				was.cols === cols && was.rows === rows && was.zoom === zoom
+					? was
+					: { cols, rows, zoom }
 			);
 		}
 		read();
@@ -290,6 +305,7 @@ export function StoreItems({
 							{
 								"--mc-cols": fit.cols,
 								"--mc-rows": fit.rows,
+								...(fit.zoom === null ? {} : { "--mc-zoom": fit.zoom }),
 							} as CSSProperties
 						}
 					>

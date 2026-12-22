@@ -305,12 +305,20 @@
 	font-size: 24px;
 }
 
-/* ---------- A good's picture ---------- */
+/* ---------- A good's picture ----------
+ * One size rule wherever a good is sold: its picture fills about 60 percent of
+ * its card. The shelf counts its zoom from the tile (store-fit.ts, artZoom);
+ * Saxton's picks and the item window set theirs for their own card. */
 
 .mc-art {
 	display: inline-grid;
 	place-items: center;
 	zoom: var(--mc-zoom, 1.3);
+}
+
+/* TF2's backpack picture of a hat leaves a wide empty edge round the hat. */
+.rn-app .mc-art .lk-art[data-kind="hat"] img {
+	scale: 1.5;
 }
 
 .mc-art--taunt {

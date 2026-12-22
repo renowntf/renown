@@ -1,8 +1,8 @@
 "use client";
 
-// The Mann Co. Store's look at one good before it goes in the cart: what the
-// card draws is shown on your own profile card, a sheen on its TF2 weapon in
-// 3D, anything else by its picture, with its quality, who it is for, what it
+// The Mann Co. Store's look at one good before it goes in the cart: a large
+// picture of it, then your own profile card wearing it when the card draws it;
+// a sheen on its TF2 weapon in 3D; with its quality, who it is for, what it
 // costs and Add to cart.
 
 import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
@@ -86,6 +86,17 @@ const ON_CARD: ReadonlySet<string> = new Set<CosmeticSlot>([
 	"unusual",
 ]);
 
+/**
+ * Of those, the ones that are a thing of their own: shown large first, then on
+ * the card. A title, a plate or a banner is only ever seen on the card.
+ */
+const OWN_PICTURE: ReadonlySet<string> = new Set<CosmeticSlot>([
+	"hat",
+	"paint",
+	"unusual",
+	"frame",
+]);
+
 function Stage({
 	authenticated,
 	catalog,
@@ -129,7 +140,7 @@ function Stage({
 		{ ...(me?.equipped ?? {}), [item.kind]: item.id },
 		catalog
 	);
-	return (
+	const card = (
 		<div className="mc-stage-card">
 			<ProfileCard
 				look={look}
@@ -137,6 +148,17 @@ function Stage({
 				size="hero"
 			/>
 			<p>{authenticated ? "On your card" : "On a new recruit's card"}</p>
+		</div>
+	);
+	if (!OWN_PICTURE.has(item.kind)) {
+		return card;
+	}
+	return (
+		<div className="mc-stage-pair">
+			<div className="mc-stage-art" data-type={good.type}>
+				<GoodArt good={good} />
+			</div>
+			{card}
 		</div>
 	);
 }

@@ -7,6 +7,8 @@
 export const TILE_WIDTH = 188;
 /** The shortest a tile gets: its picture, a two-line name and its price. */
 export const TILE_HEIGHT = 176;
+/** Two rows are better than one tall one: a tile may be this short for them. */
+export const PAIR_HEIGHT = 150;
 /** The gap between tiles on a desktop shelf (styles/views/mann-co-items.css). */
 export const SHELF_GAP = 16;
 
@@ -28,6 +30,15 @@ export interface ShelfFit {
 	rows: number;
 }
 
+/** The slot an item's picture is drawn in, before zoom (locker/item-art.css). */
+const ART_BOX = 64;
+/** The part of its card an item's picture fills. */
+const ART_SHARE = 0.6;
+/** What a tile needs beside the picture: its padding, two lines of name and the price. */
+const TILE_WORDS = 85;
+/** The sides of a tile's padding together. */
+const TILE_SIDES = 20;
+
 /** Tiles across and down a page holds: fixed on a phone or tablet, counted
  * from the room on a desktop. */
 export function shelfFit(room: ShelfRoom): ShelfFit {
@@ -45,15 +56,39 @@ export function shelfFit(room: ShelfRoom): ShelfFit {
 					MAX_COLS
 				)
 			: 5;
-	const rows =
-		room.fills && room.height > 0
-			? clamp(
-					Math.floor((room.height + SHELF_GAP) / (TILE_HEIGHT + SHELF_GAP)),
-					1,
-					MAX_ROWS
-				)
-			: 3;
-	return { cols, rows };
+	return { cols, rows: rowsOf(room) };
+}
+
+function rowsOf(room: ShelfRoom): number {
+	if (!(room.fills && room.height > 0)) {
+		return 3;
+	}
+	const rows = Math.floor(
+		(room.height + SHELF_GAP) / (TILE_HEIGHT + SHELF_GAP)
+	);
+	if (rows < 2 && room.height >= PAIR_HEIGHT * 2 + SHELF_GAP) {
+		return 2;
+	}
+	return clamp(rows, 1, MAX_ROWS);
+}
+
+/**
+ * How far an item's picture is zoomed (--mc-zoom) so it fills about 60 percent
+ * of its tile, and never more than the room above the name. The item window
+ * and Saxton's picks keep the same share in styles/views/mann-co.css.
+ */
+export function artZoom(room: ShelfRoom, fit: ShelfFit): number | null {
+	if (room.width <= 0) {
+		return null;
+	}
+	const gap = room.screen === "desktop" ? SHELF_GAP : 12;
+	const width = (room.width - gap * (fit.cols - 1)) / fit.cols;
+	let size = Math.min(width * ART_SHARE, width - TILE_SIDES);
+	if (room.fills && room.height > 0) {
+		const height = (room.height - gap * (fit.rows - 1)) / fit.rows;
+		size = Math.min(size, height - TILE_WORDS);
+	}
+	return Math.round(clamp(size / ART_BOX, 0.9, 3.2) * 20) / 20;
 }
 
 function clamp(value: number, low: number, high: number): number {

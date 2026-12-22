@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { SHELF_GAP, shelfFit, TILE_HEIGHT, TILE_WIDTH } from "./store-fit";
+import {
+	artZoom,
+	PAIR_HEIGHT,
+	SHELF_GAP,
+	shelfFit,
+	TILE_HEIGHT,
+	TILE_WIDTH,
+} from "./store-fit";
 
 describe("shelfFit", () => {
 	test("a phone and a tablet keep their fixed pages", () => {
@@ -50,10 +57,36 @@ describe("shelfFit", () => {
 		}
 	});
 
+	test("two rows wherever they nearly fit", () => {
+		// The shelf of a 1440x900 window: 355 px, a few short of two full tiles.
+		const room = { fills: true, screen: "desktop", width: 1344 } as const;
+		expect(shelfFit({ ...room, height: 355 }).rows).toBe(2);
+		expect(shelfFit({ ...room, height: PAIR_HEIGHT * 2 }).rows).toBe(1);
+	});
+
 	test("a window that does not fill keeps three rows", () => {
 		expect(
 			shelfFit({ fills: false, height: 1200, screen: "desktop", width: 1300 })
 				.rows
 		).toBe(3);
+	});
+});
+
+describe("artZoom", () => {
+	test("the picture grows with its tile, up to 60 percent of the width", () => {
+		const room = { fills: true, screen: "desktop", width: 1344 } as const;
+		const tall = artZoom({ ...room, height: 355 }, { cols: 6, rows: 1 });
+		expect(tall).toBeCloseTo((211 * 0.6) / 64, 1);
+		const low = artZoom({ ...room, height: 355 }, { cols: 6, rows: 2 });
+		expect(low).toBeCloseTo((169.5 - 85) / 64, 1);
+	});
+
+	test("a phone goes by the width alone", () => {
+		const room = { fills: false, height: 700, screen: "phone" } as const;
+		expect(artZoom({ ...room, width: 340 }, { cols: 2, rows: 4 })).toBeCloseTo(
+			1.55,
+			1
+		);
+		expect(artZoom({ ...room, width: 0 }, { cols: 2, rows: 4 })).toBeNull();
 	});
 });
