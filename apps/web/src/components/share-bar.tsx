@@ -194,7 +194,9 @@ function Target(place: Place) {
 	return (
 		<a {...placeLink(place)} className="sh-btn" href={place.href}>
 			{place.mark}
-			<span className="sh-btn__name">{place.name}</span>
+			{place.name ? (
+				<span className="sh-btn__name">{place.name}</span>
+			) : null}
 		</a>
 	);
 }
@@ -364,7 +366,8 @@ export function ShareBar({ className, compact, path, text, title }: Props) {
 				href={`https://x.com/intent/post?text=${post}&url=${link}`}
 				label="Post on X"
 				mark={<XMark />}
-				name="X"
+				// The mark is the name: with it beside the mark it read "X X".
+				name=""
 			/>
 			<Target
 				href={`https://www.reddit.com/submit?url=${link}&title=${post}`}

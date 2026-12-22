@@ -9,10 +9,11 @@
 // The layout is in shelves.css; ShelfLayout puts the shelves and the screen
 // side by side.
 
-import { type ReactNode, useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { NewMark } from "../shell/new-mark";
 import type { ShelfGroup } from "./shelves";
+import { useOpenTab } from "./use-open-tab";
 
 import "../../styles/shelves.css";
 
@@ -59,22 +60,7 @@ export function ShelfTabs<Id extends string>({
 	tabs: readonly ShelfTab<Id>[];
 	value: Id;
 }) {
-	const row = useRef<HTMLDivElement>(null);
-
-	// The open tab in view, whichever way it was opened.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every shelf change
-	useEffect(() => {
-		const el = row.current;
-		const here = el?.querySelector<HTMLElement>('[aria-selected="true"]');
-		if (!(el && here) || el.scrollWidth <= el.clientWidth) {
-			return;
-		}
-		const offset =
-			here.getBoundingClientRect().left - el.getBoundingClientRect().left;
-		const left =
-			el.scrollLeft + offset - (el.clientWidth - here.offsetWidth) / 2;
-		el.scrollTo({ left: Math.max(0, left) });
-	}, [value]);
+	const row = useOpenTab(value);
 
 	return (
 		<div className="sh-tabs">

@@ -45,6 +45,7 @@ import {
 	RecordsNav,
 	type RecordsShared,
 	RecordsTab,
+	RecordsTabs,
 	TierTag,
 } from "./records-parts";
 import { RecordsPlayer } from "./records-player";
@@ -218,7 +219,7 @@ function RecordsHub({
 
 			{/* With one view left there is nothing to pick. */}
 			{pickerShown(open) ? (
-				<div aria-label="Records" className="rn-picks rc-views" role="tablist">
+				<RecordsTabs value={view}>
 					{open.map((id) => (
 						<RecordsTab
 							href={recordsHref({ ...route, view: id })}
@@ -231,7 +232,7 @@ function RecordsHub({
 							on={view === id}
 						/>
 					))}
-				</div>
+				</RecordsTabs>
 			) : null}
 
 			{view === "maps" ? (

@@ -31,6 +31,7 @@ import { type CardLook, paintColorOf } from "../cosmetics/types";
 import { recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
 import { Glyph, type GlyphName } from "./shared";
+import { useOpenTab } from "./use-open-tab";
 
 /** Moves to another records address without leaving the portal. With no
  * portal around it there is nothing to move, and a link is an ordinary link. */
@@ -405,6 +406,27 @@ export function RecordsTab({
 		>
 			{label}
 		</a>
+	);
+}
+
+/** The hub's views in one row that scrolls sideways where they do not all
+ * fit, with the open one in view. */
+export function RecordsTabs({
+	children,
+	value,
+}: {
+	children: ReactNode;
+	value: string;
+}) {
+	return (
+		<div
+			aria-label="Records"
+			className="rn-picks rc-views"
+			ref={useOpenTab(value)}
+			role="tablist"
+		>
+			{children}
+		</div>
 	);
 }
 

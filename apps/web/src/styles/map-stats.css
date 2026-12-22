@@ -22,6 +22,17 @@
 		var(--rn-drop-6-45);
 }
 
+/* Five or six numbers stand in threes and seven or eight in fours, so none
+ * is left alone on a second line. */
+.ms-strip:has(> li:nth-child(5)) {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	row-gap: 10px;
+}
+
+.ms-strip:has(> li:nth-child(7)) {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .ms-strip li {
 	display: grid;
 	gap: 6px;
@@ -31,7 +42,10 @@
 	border-left: 1px solid rgba(90, 70, 30, 0.32);
 }
 
-.ms-strip li:first-child {
+.ms-strip li:first-child,
+.ms-strip:has(> li:nth-child(5)):not(:has(> li:nth-child(7)))
+	li:nth-child(3n + 1),
+.ms-strip:has(> li:nth-child(7)) li:nth-child(4n + 1) {
 	border-left: 0;
 }
 
@@ -191,7 +205,8 @@
 }
 
 @media (max-width: 760px) {
-	.ms-strip {
+	.ms-strip,
+	.ms-strip:has(> li:nth-child(n + 5)) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		row-gap: 10px;
 	}
