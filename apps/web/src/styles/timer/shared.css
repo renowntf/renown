@@ -161,6 +161,14 @@ span.rc-tier {
 	font-size: 20px;
 }
 
+/* The views on their way (records-hub-wait.tsx): dark plates, as high. */
+.rc-views--wait .rn-skel.rc-pick {
+	height: 38px;
+	pointer-events: none;
+	background: var(--rn-panel-deep);
+	box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.5);
+}
+
 .rc-crumbs {
 	display: flex;
 	flex-wrap: wrap;

@@ -90,10 +90,15 @@ export function useLevels(authenticated: boolean): LevelsAnswer | null {
 	return useLevelsLoad(authenticated).answer;
 }
 
-/** Another merc's levels, for their public page. */
-export function usePlayerLevels(steamId: string | null): LevelsAnswer | null {
+/** Another merc's levels, and whether they have loaded. */
+export function usePlayerLevelsLoad(steamId: string | null): LevelsLoad {
 	return useLevelsAnswer(
 		steamId ? `/api/renown/levels/player/${encodeURIComponent(steamId)}` : null,
 		"omit"
-	).answer;
+	);
+}
+
+/** Another merc's levels, for their public page. */
+export function usePlayerLevels(steamId: string | null): LevelsAnswer | null {
+	return usePlayerLevelsLoad(steamId).answer;
 }

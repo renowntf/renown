@@ -131,14 +131,17 @@ export function useMyShowcase(authenticated: boolean): {
 	return { choices, save, slots, synced };
 }
 
-/** Another merc's showcase, for their profile. Null while unknown. */
-export function usePlayerShowcase(steamId: string | null): string[] | null {
-	const [slots, setSlots] = useState<string[] | null>(null);
+/** Another merc's showcase, for their profile: null while unknown or when
+ *  the API has none, and whether the fetch has finished. */
+export function usePlayerShowcase(steamId: string): {
+	done: boolean;
+	slots: string[] | null;
+} {
+	const [load, setLoad] = useState<{
+		slots: string[] | null;
+		steamId: string;
+	} | null>(null);
 	useEffect(() => {
-		if (!steamId) {
-			setSlots(null);
-			return;
-		}
 		const controller = new AbortController();
 		fetch(
 			new URL(
@@ -148,11 +151,15 @@ export function usePlayerShowcase(steamId: string | null): string[] | null {
 			{ cache: "no-store", signal: controller.signal }
 		)
 			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => setSlots(slotsOf(answer)))
+			.then((answer: unknown) => setLoad({ slots: slotsOf(answer), steamId }))
 			.catch(() => {
 				// No showcase to show.
+				if (!controller.signal.aborted) {
+					setLoad({ slots: null, steamId });
+				}
 			});
 		return () => controller.abort();
 	}, [steamId]);
-	return slots;
+	const done = load?.steamId === steamId;
+	return { done, slots: done ? (load?.slots ?? null) : null };
 }

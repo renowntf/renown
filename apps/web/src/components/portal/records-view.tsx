@@ -35,8 +35,10 @@ import {
 	recordsHref,
 } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
+import { useWaitOver } from "../use-wait-over";
 import { RecordsBoard } from "./records-board";
 import { RecordsGauntlet } from "./records-gauntlet";
+import { RecordsBriefWait, RecordsTabsWait } from "./records-hub-wait";
 import { RecordsMap } from "./records-map";
 import { MapsWall } from "./records-maps";
 import { RecordsModes } from "./records-modes";
@@ -186,10 +188,14 @@ function RecordsHub({
 }) {
 	const { index } = shared;
 	// The run totals of the brief at the top are asked with the records
-	// index, not after the hub shows, so the brief is less often late and
-	// pushes the hub down less often as it lands (layout shift).
-	useShared(mapsRead);
+	// index, not after the hub shows, so the brief is less often late.
+	const maps = useShared(mapsRead);
 	const { answered, value: kinds } = useBoardKinds();
+	// Until the API says what there is, the brief and the views keep their
+	// places over the wall of maps.
+	const waitOver = useWaitOver();
+	const tabsWait = !(answered || waitOver);
+	const briefWaits = tabsWait || (kinds.runs && !(maps.answered || waitOver));
 	const statsTabs = useStatsTabs(snapshot, shared.authenticated);
 	// The top of the all-time ranking, with the signed-in merc's own row.
 	const top = useTimerAnswer(
@@ -215,7 +221,9 @@ function RecordsHub({
 
 	return (
 		<>
-			<HubBrief you={you} />
+			{briefWaits ? <RecordsBriefWait /> : <HubBrief you={you} />}
+
+			{tabsWait ? <RecordsTabsWait /> : null}
 
 			{/* With one view left there is nothing to pick. */}
 			{pickerShown(open) ? (

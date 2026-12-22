@@ -13,14 +13,23 @@ import {
 	type WeaponMasteryAnswer,
 } from "./weapon-mastery-view";
 
+/** The answer, and whether the fetch has finished (null and done: none). */
+export interface WeaponMasteryLoad {
+	answer: WeaponMasteryAnswer | null;
+	done: boolean;
+}
+
 function useWeaponAnswer(
 	path: string | null,
 	credentials: RequestCredentials
-): WeaponMasteryAnswer | null {
-	const [answer, setAnswer] = useState<WeaponMasteryAnswer | null>(null);
+): WeaponMasteryLoad {
+	const [load, setLoad] = useState<WeaponMasteryLoad>({
+		answer: null,
+		done: false,
+	});
 	useEffect(() => {
 		if (!path) {
-			setAnswer(null);
+			setLoad({ answer: null, done: true });
 			return;
 		}
 		const controller = new AbortController();
@@ -30,13 +39,18 @@ function useWeaponAnswer(
 			signal: controller.signal,
 		})
 			.then((response) => (response.ok ? response.json() : null))
-			.then((value: unknown) => setAnswer(parseWeaponMastery(value)))
+			.then((value: unknown) =>
+				setLoad({ answer: parseWeaponMastery(value), done: true })
+			)
 			.catch(() => {
 				// No answer: the weapon mastery sections stay hidden.
+				if (!controller.signal.aborted) {
+					setLoad({ answer: null, done: true });
+				}
 			});
 		return () => controller.abort();
 	}, [path, credentials]);
-	return answer;
+	return load;
 }
 
 /** The signed-in merc's weapon mastery. */
@@ -46,13 +60,13 @@ export function useWeaponMastery(
 	return useWeaponAnswer(
 		authenticated ? "/api/renown/weapons" : null,
 		"include"
-	);
+	).answer;
 }
 
 /** Another merc's weapon mastery, for their public page. */
 export function usePlayerWeaponMastery(
 	steamId: string | null
-): WeaponMasteryAnswer | null {
+): WeaponMasteryLoad {
 	return useWeaponAnswer(
 		steamId
 			? `/api/renown/weapons/player/${encodeURIComponent(steamId)}`

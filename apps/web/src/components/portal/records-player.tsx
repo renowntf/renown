@@ -16,6 +16,7 @@ import {
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { type PublicLinks, parsePublicLinks } from "@/lib/account-links";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
@@ -26,8 +27,10 @@ import {
 	usePlayerLook,
 	usePlayerPicture,
 } from "../cosmetics/use-cosmetics";
+import { useBoardKinds } from "../records-gate-store";
 import { ShareBar } from "../share-bar";
 import { ShowcaseShelf } from "../showcase";
+import { SkelLines } from "../skeleton-bars";
 import {
 	boardHref,
 	formatRunDate,
@@ -36,8 +39,12 @@ import {
 	periodLabel,
 	recordsHref,
 } from "../timer-view";
+import { usePlayerLevelsLoad } from "../use-levels";
+import { usePlayerStatSheet } from "../use-mvm-stats";
 import { usePlayerShowcase } from "../use-showcase";
 import { useTimerAnswer } from "../use-timer";
+import { useWaitOver } from "../use-wait-over";
+import { usePlayerWeaponMastery } from "../use-weapon-mastery";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
@@ -302,6 +309,40 @@ function shareText(name: string, bests: number, records: number): string {
 	return `${name}'s Mann vs. Machine records on Renown: ${bests} personal best${bests === 1 ? "" : "s"}, ${records} world record${records === 1 ? "" : "s"}`;
 }
 
+const WAIT_BARS = ["34%", "100%", "92%", "100%", "78%"] as const;
+
+/** The blocks under the card. They come from several answers, so they show
+ *  together once those are in: none of them pushes the others down. Until then
+ *  they are laid out unseen and bars hold a window's height. */
+function PlayerSections({
+	children,
+	ready,
+	steamId,
+}: {
+	children: ReactNode;
+	/** The answers the page itself asked for are in. */
+	ready: boolean;
+	steamId: string;
+}) {
+	const { answered } = useBoardKinds();
+	const levels = usePlayerLevelsLoad(steamId);
+	const waitOver = useWaitOver();
+	const waits = !(waitOver || (ready && answered && levels.done));
+	return (
+		<div className="rc-blocks" data-waits={waits || undefined}>
+			{waits ? (
+				<SkelLines
+					className="rc-blocks__wait"
+					height={48}
+					label="Fetching the record"
+					widths={WAIT_BARS}
+				/>
+			) : null}
+			{children}
+		</div>
+	);
+}
+
 export function RecordsPlayer({
 	shared,
 	steamId,
@@ -321,7 +362,12 @@ export function RecordsPlayer({
 		track: null,
 		view: "missions",
 	});
-	const showcase = usePlayerShowcase(steamId);
+	// Asked with the merc's own answer, so the blocks under the card are in
+	// soon after it (the levels are read again where they show, one fetch).
+	const { done: showcaseDone, slots: showcase } = usePlayerShowcase(steamId);
+	const weapons = usePlayerWeaponMastery(steamId);
+	const sheet = usePlayerStatSheet(steamId);
+	usePlayerLevelsLoad(steamId);
 	const lookAnswer = usePlayerLook(steamId);
 	const picture = usePlayerPicture(steamId);
 	const catalog = useCosmeticCatalog();
@@ -379,7 +425,7 @@ export function RecordsPlayer({
 					/>
 					<LinkedNames links={player.links} />
 					<TimedLine bests={bests.length} records={records} topTen={topTen} />
-					<GauntletBestLine steamId={player.steamId} />
+					<GauntletBestLine sheet={sheet} />
 				</div>
 				{player.ranking || player.seasonRanking ? (
 					<Standing
@@ -394,40 +440,46 @@ export function RecordsPlayer({
 				text={shareText(player.displayName, bests.length, records)}
 				title={`${player.displayName}'s records`}
 			/>
-			<PlayerPrestige season={shared.season} steamId={player.steamId} />
-
-			{showcase && showcase.length > 0 ? (
-				<section aria-label="Showcase" className="rc-showcase">
-					<Rule>Showcase</Rule>
-					<ShowcaseShelf keys={showcase} owner={player.displayName} />
-				</section>
-			) : null}
-
-			<WeaponMasteryShelf steamId={player.steamId} />
-			<PlayerClassesAndWeapons
-				displayName={player.displayName}
+			<PlayerSections
+				key={steamId}
+				ready={showcaseDone && weapons.done}
 				steamId={player.steamId}
-			/>
+			>
+				<PlayerPrestige season={shared.season} steamId={player.steamId} />
 
-			<PublicLoadout
-				displayName={player.displayName}
-				steamId={player.steamId}
-			/>
+				{showcase && showcase.length > 0 ? (
+					<section aria-label="Showcase" className="rc-showcase">
+						<Rule>Showcase</Rule>
+						<ShowcaseShelf keys={showcase} owner={player.displayName} />
+					</section>
+				) : null}
 
-			<Board kind="timer" rows={bests}>
-				<section aria-label="Personal bests">
-					<Rule>Personal bests</Rule>
-					<ol className="rn-rows rc-pbs">
-						{bests.map((best) => (
-							<BestRow
-								best={best}
-								key={`${best.missionId}:${best.track}:${best.category}`}
-								seasonName={seasonName}
-							/>
-						))}
-					</ol>
-				</section>
-			</Board>
+				<WeaponMasteryShelf answer={weapons.answer} />
+				<PlayerClassesAndWeapons
+					displayName={player.displayName}
+					steamId={player.steamId}
+				/>
+
+				<PublicLoadout
+					displayName={player.displayName}
+					steamId={player.steamId}
+				/>
+
+				<Board kind="timer" rows={bests}>
+					<section aria-label="Personal bests">
+						<Rule>Personal bests</Rule>
+						<ol className="rn-rows rc-pbs">
+							{bests.map((best) => (
+								<BestRow
+									best={best}
+									key={`${best.missionId}:${best.track}:${best.category}`}
+									seasonName={seasonName}
+								/>
+							))}
+						</ol>
+					</section>
+				</Board>
+			</PlayerSections>
 		</>
 	);
 }

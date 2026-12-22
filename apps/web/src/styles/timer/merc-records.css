@@ -1,5 +1,34 @@
 /* ---------- A merc's records ---------- */
 
+/* The blocks under the card, spaced as the page's own. While their answers
+   are on the way they are laid out unseen, one window high, under bars. */
+.rc-blocks {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: inherit;
+}
+
+.rc-blocks:empty {
+	display: none;
+}
+
+.rc-blocks[data-waits] {
+	position: relative;
+	align-content: start;
+	height: 100vh;
+	overflow: hidden;
+}
+
+.rc-blocks[data-waits] > :not(.rc-blocks__wait) {
+	visibility: hidden;
+}
+
+.rc-blocks__wait {
+	position: absolute;
+	inset: 0;
+	align-content: start;
+}
+
 .rc-dossier {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);

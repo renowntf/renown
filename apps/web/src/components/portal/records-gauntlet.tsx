@@ -13,13 +13,14 @@ import {
 	GAUNTLET_WAVES_PER_STAR,
 	type GauntletBoardRun,
 	gauntletStars,
+	type PlayerStatSheet,
 } from "@renown/game-data";
 
 import { useTimeZone } from "@/lib/time-zone/store";
 import { Board, useBoardsShown } from "../board-gate";
 import { timeAgo } from "../timer-view";
 import { useGauntletBoard } from "../use-gauntlet-board";
-import { usePlayerStatSheet } from "../use-mvm-stats";
+import type { StatLoad } from "../use-mvm-stats";
 import { MapLink } from "./map-link";
 import { PlaceCoin } from "./records-parts";
 import { Coin, Glyph, Rule } from "./shared";
@@ -125,8 +126,11 @@ function RunsBoard({
 
 /** The merc's deepest Gauntlet run, for their records profile; nothing
  * before their first run. */
-export function GauntletBestLine({ steamId }: { steamId: string }) {
-	const sheet = usePlayerStatSheet(steamId);
+export function GauntletBestLine({
+	sheet,
+}: {
+	sheet: StatLoad<PlayerStatSheet>;
+}) {
 	const depth =
 		sheet.status === "ready" ? (sheet.data.career.gauntletBestDepth ?? 0) : 0;
 	if (depth <= 0) {

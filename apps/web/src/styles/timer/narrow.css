@@ -47,6 +47,15 @@
 		min-height: 40px;
 	}
 
+	/* As tall as the real row, whose -6px margin phone.css sets. */
+	.rc-views--wait {
+		margin-bottom: -6px;
+	}
+
+	.rc-views--wait .rn-skel.rc-pick {
+		height: 40px;
+	}
+
 	.rc-cards {
 		grid-template-columns: minmax(0, 1fr);
 	}

@@ -22,10 +22,7 @@ import { createPortal } from "react-dom";
 import { useBoardShown } from "../board-gate";
 
 import { useLevels } from "../use-levels";
-import {
-	usePlayerWeaponMastery,
-	useWeaponMastery,
-} from "../use-weapon-mastery";
+import { useWeaponMastery } from "../use-weapon-mastery";
 import {
 	closestSteps,
 	isMastered,
@@ -37,6 +34,7 @@ import {
 	strangeName,
 	TOP_RANK,
 	topWeapons,
+	type WeaponMasteryAnswer,
 	type WeaponStanding,
 	wideTitles,
 } from "../weapon-mastery-view";
@@ -437,8 +435,11 @@ export function WeaponMasteryBoard({
 // ---------- Public page ----------
 
 /** A merc's highest-ranked weapons and their titles, on their page. */
-export function WeaponMasteryShelf({ steamId }: { steamId: string }) {
-	const answer = usePlayerWeaponMastery(steamId);
+export function WeaponMasteryShelf({
+	answer,
+}: {
+	answer: WeaponMasteryAnswer | null;
+}) {
 	const top = topWeapons(answer);
 	// A board (board-gate.tsx): no weapon on record, no shelf.
 	const shown = useBoardShown("weapons", top);
