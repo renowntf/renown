@@ -7,7 +7,6 @@ import type {
 	Birthday,
 	TimerPersonalBest,
 	TimerPlayer,
-	TimerRankingRow,
 } from "@renown/game-data";
 import {
 	cleanBirthday,
@@ -50,9 +49,9 @@ import {
 	RecordsLink,
 	type RecordsShared,
 	RunTime,
-	TierTag,
 	TrackChip,
 } from "./records-parts";
+import { Standing } from "./records-standing";
 import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
@@ -208,47 +207,6 @@ function LinkedNames({ links }: { links: PublicLinks }) {
 				{links.github.login}
 			</a>
 		</p>
-	);
-}
-
-/** One of the merc's places in the ranking: a board of one row
- *  (board-gate.tsx), left out while they are not ranked there. */
-function Standing({
-	label,
-	row,
-}: {
-	label: string;
-	row: TimerRankingRow | null;
-}) {
-	return (
-		<Board kind="timer" rows={row ? [row] : []}>
-			<div className="rn-panel rc-standing">
-				<p className="rc-standing__label">{label}</p>
-				{row ? (
-					<>
-						<p className="rc-standing__place">
-							{ordinal(row.place)}
-							<small>place</small>
-						</p>
-						<TierTag tierId={row.tierId} />
-						<dl>
-							<div>
-								<dt>Points</dt>
-								<dd>{formatNumber(row.points)}</dd>
-							</div>
-							<div>
-								<dt>Records</dt>
-								<dd>{row.records}</dd>
-							</div>
-							<div>
-								<dt>Boards</dt>
-								<dd>{row.runs}</dd>
-							</div>
-						</dl>
-					</>
-				) : null}
-			</div>
-		</Board>
 	);
 }
 
@@ -411,8 +369,8 @@ export function RecordsPlayer({
 
 			<header className="rc-dossier">
 				<div className="rc-dossier__who">
-					<h2>{player.displayName}</h2>
-					{player.ranking ? <TierTag tierId={player.ranking.tierId} /> : null}
+					{/* The card above is the heading: it shows the name and rank. */}
+					<h2 className="sr-only">{player.displayName}</h2>
 					<ServiceMark since={player.serviceSince} />
 					<ContributorMark links={player.links} />
 					<BirthdayMark
@@ -424,10 +382,11 @@ export function RecordsPlayer({
 					<GauntletBestLine steamId={player.steamId} />
 				</div>
 				{player.ranking || player.seasonRanking ? (
-					<div className="rc-dossier__ranks">
-						<Standing label="All time" row={player.ranking} />
-						<Standing label={seasonName} row={player.seasonRanking} />
-					</div>
+					<Standing
+						allTime={player.ranking}
+						season={player.seasonRanking}
+						seasonName={seasonName}
+					/>
 				) : null}
 			</header>
 			<ShareBar
