@@ -13,7 +13,9 @@
 	box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
-/* The logo sits in the bar, tilted, its foot hanging over the scene. */
+/* The logo sits in the bar, tilted, its foot hanging over the scene. The tilt
+ * lifts its right side: the margin keeps the whole season plate, with the
+ * snow a winter puts on it, a few pixels under the top of the screen. */
 .rn-logo {
 	position: relative;
 	z-index: 2;
@@ -22,25 +24,25 @@
 	align-self: flex-start;
 	justify-items: start;
 	padding: 0;
-	margin: 5px 10px 0 0;
+	margin: 14px 10px 0 0;
 	color: var(--rn-cream);
 	text-align: left;
 	text-decoration: none;
 	cursor: pointer;
 	background: none;
 	border: 0;
-	transform: rotate(-3deg);
+	transform: rotate(-2deg);
 	transform-origin: 0 0;
 	transition: transform 140ms;
 }
 
 .rn-logo:hover {
-	transform: rotate(-3deg) scale(1.03);
+	transform: rotate(-2deg) scale(1.03);
 }
 
 .rn-mast .rn-logo__kicker {
 	padding: 3px 7px 1px;
-	margin: 0 0 -3px 3px;
+	margin: 0 0 -2px 3px;
 	font-size: 11px;
 	box-shadow: var(--rn-drop-2-50);
 }
