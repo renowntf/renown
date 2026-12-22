@@ -3,12 +3,18 @@
 // whole page after a scroll through it, so lazy parts are in. Signed out,
 // public pages only. Writes JPEGs and report.json to SHOT_OUT.
 //
+// With SHOT_MOCK the signed-in screens: every call to the API goes to the mock
+// API of this checkout (tools/dev-mock-api.ts, example mercs only) in place of
+// the live one, any other write is dropped, and each picture says TEST DATA.
+//
 // SHOT_PAGES: paths split by spaces; "+name" at the end of one names its file.
 // SHOT_SIZES: "1440x900,820x1180,390x844"; under 1000 wide is a touch screen.
 // SHOT_THEMES: "dark" or "light dark".
 // SHOT_CLICK: selectors to click after the load, split by ";;".
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf.
+// SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
 // SHOT_ZONE: the time zone of the browser, "UTC" when empty.
+import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -41,10 +47,67 @@ const pages = words(process.env.SHOT_PAGES || "/").map((part) => {
 		url: url.href,
 	};
 });
+const mocks = words(process.env.SHOT_MOCK);
+const MOCK_API = "http://localhost:8787";
 /** A page taller than this is cut, so one endless list cannot fill the disk. */
 const MAX_HEIGHT = 9000;
 
 mkdirSync(out, { recursive: true });
+
+/** The mock API, signed in as the example merc, until the pictures are done. */
+async function startMock() {
+	const switches = mocks.filter((part) => /^MOCK_[A-Z_]+=[\w.-]+$/.test(part));
+	const mock = spawn(
+		"node_modules/.bin/bun",
+		[join(process.env.GITHUB_WORKSPACE, "tools/dev-mock-api.ts")],
+		{
+			env: {
+				HOME: process.env.HOME,
+				PATH: process.env.PATH,
+				...Object.fromEntries(switches.map((part) => part.split("="))),
+				MOCK_SIGNED_IN: "1",
+			},
+			stdio: "inherit",
+		}
+	);
+	for (let tries = 0; tries < 40; tries += 1) {
+		try {
+			await fetch(MOCK_API);
+			return mock;
+		} catch {
+			await new Promise((resolve) => setTimeout(resolve, 500));
+		}
+	}
+	mock.kill();
+	console.error("The mock API did not start");
+	process.exit(1);
+}
+
+/** Nothing of a mock visit reaches the live API or writes to the live site. */
+async function useMock(context) {
+	await context.route("**/*", async (route) => {
+		const request = route.request();
+		const url = new URL(request.url());
+		if (url.hostname === "api.renown.tf") {
+			const answer = await route
+				.fetch({ url: `${MOCK_API}${url.pathname}${url.search}` })
+				.catch(() => null);
+			await (answer ? route.fulfill({ response: answer }) : route.abort());
+			return;
+		}
+		await (["GET", "HEAD"].includes(request.method()) ? route.continue() : route.abort());
+	});
+	await context.routeWebSocket(/.*/, (socket) => socket.close());
+}
+
+/** In the page: says that the merc and the numbers are made up. */
+function stamp() {
+	const node = document.createElement("div");
+	node.textContent = "TEST DATA";
+	node.style.cssText =
+		"position:fixed;left:8px;bottom:72px;z-index:2147483647;padding:4px 10px;background:#ffe600;color:#000;font:700 14px/1.2 sans-serif;pointer-events:none";
+	document.documentElement.append(node);
+}
 
 /** Before the page's own code: the theme, full 3D, and what moves by itself. */
 function setUp({ lowPerf, theme }) {
@@ -149,6 +212,9 @@ async function shoot(browser, target, size, theme) {
 		viewport: size,
 	});
 	await context.addInitScript(setUp, { lowPerf: options.has("low-perf"), theme });
+	if (mocks.length > 0) {
+		await useMock(context);
+	}
 	const page = await context.newPage();
 	const errors = [];
 	const failed = [];
@@ -178,6 +244,9 @@ async function shoot(browser, target, size, theme) {
 			}
 		}
 		row.landed = page.url();
+		if (mocks.length > 0) {
+			await page.evaluate(stamp);
+		}
 		await page.screenshot({ path: join(out, `${name}.jpg`), quality: 82, timeout: 60_000, type: "jpeg" });
 		if (!options.has("no-full")) {
 			await scrollThrough(page);
@@ -205,6 +274,7 @@ async function shoot(browser, target, size, theme) {
 	await context.close();
 }
 
+const mock = mocks.length > 0 ? await startMock() : null;
 const browser = await chromium.launch({
 	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
 });
@@ -219,4 +289,5 @@ const worker = async () => {
 };
 await Promise.all([worker(), worker()]);
 await browser.close();
+mock?.kill();
 writeFileSync(join(out, "report.json"), `${JSON.stringify(report, null, 1)}\n`);
