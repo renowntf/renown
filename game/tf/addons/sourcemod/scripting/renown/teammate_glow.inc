@@ -81,19 +81,26 @@ public void RenownTest_TeammateGlow()
     ConVar duration = FindConVar("tf_spawn_glows_duration");
     AssertTrue("TF2 has tf_spawn_glows_duration", duration != null);
     AssertTrue("TF2 has tf_spec_xray", g_RenownSpecXray != null);
-    int merc = duration == null ? 0 : CreateRenownTestChargeMerc();
-    if (merc == 0)
-    {
-        return;
-    }
+    // On RED for certain: a full team would leave it out of the game.
+    int merc = CreateRenownWeaponJobClient("Renown Test Merc Glow", TFTeam_Red, TFClass_Soldier);
+    AssertTrue("a stand-in merc joined", merc > 0);
     int before = duration.IntValue;
+    duration.IntValue = 10;
+    TF2_RespawnPlayer(merc);
+    bool stock = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
     duration.IntValue = -1;
     TF2_RespawnPlayer(merc);
-    AssertTrue("a respawned merc glows", TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS));
+    bool respawned = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
+    char state[128];
+    FormatEx(state, sizeof(state), "a respawned merc glows (team %d, alive %d, state %d, value %d, with 10 seconds %d)",
+        GetClientTeam(merc), IsPlayerAlive(merc), GetEntProp(merc, Prop_Send, "m_nPlayerState"), duration.IntValue, stock);
     TF2_SetPlayerClass(merc, TFClass_Medic);
     TF2_RespawnPlayer(merc);
-    AssertTrue("a merc glows after a class change", TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS));
+    bool changed = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
     duration.IntValue = before;
-    KickRenownChargeTestClient(merc);
+    KickRenownWeaponJobClient(merc);
+
+    AssertTrue(state, respawned);
+    AssertTrue("a merc glows after a class change", changed);
 }
 #endif
