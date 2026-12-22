@@ -96,23 +96,13 @@
 }
 
 /* A pin on the field map for a site cleared only in an earlier round: the
- * same corner as the green tick (play.css), as a hollow sepia ring. */
-/* Either mark stays above the pin's "on" tag, which crowds it on a phone. */
-.fm-pin__done {
-	z-index: 3;
-}
-
+ * same place as the green tick (play.css), as a hollow sepia ring. */
 .fm-pin__done.fm-pin__done--before {
 	color: var(--cm-ink);
-	outline: 2px dashed var(--cm-ink);
-	outline-offset: -2px;
+	outline: 1px dashed var(--cm-ink);
+	outline-offset: -1px;
 	background: var(--cm-paper);
-	box-shadow: 0 2px 0 rgba(42, 30, 14, 0.45);
-}
-
-.fm-pin__done--before svg {
-	width: 13px;
-	height: 13px;
+	box-shadow: none;
 }
 
 /* The clear XP left to earn, at the end of a card's foot line. */

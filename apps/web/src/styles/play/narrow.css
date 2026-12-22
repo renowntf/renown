@@ -12,8 +12,7 @@
 		margin: 0 0 3px;
 	}
 
-	/* The map goes edge to edge, and pins lose their names: the postcards
-	 * under the map carry them. */
+	/* The map goes edge to edge. */
 	.fm {
 		aspect-ratio: 10 / 8;
 		margin: 0 calc(var(--rn-gutter) * -1);
@@ -27,91 +26,17 @@
 	.fm__title {
 		top: 4.5%;
 		left: 8%;
-		gap: 2px;
-		padding: 5px 9px 3px 26px;
-		outline: 0;
 	}
 
-	.fm__title .fm__title-coin {
-		left: -14px;
-		width: 36px;
-		height: 36px;
-	}
-
-	.fm__title-coin svg {
-		width: 19px;
-		height: 19px;
-	}
-
-	.fm__title small {
-		display: none;
-	}
-
-	.fm__title b {
-		font-size: 18px;
-	}
-
-	.fm__title span:last-child {
-		font-size: 12px;
-	}
-
-	/* Too small to read at this size. The big region names stay. */
-	.fm-margin text,
-	.fm-names .fm-names__region,
-	.fm-names .fm-names__town,
-	.fm-names .fm-names__pipe,
-	.fm-names .fm-names__water,
-	.fm-names__house {
-		display: none;
-	}
-
-	.fm-pin {
-		width: 58px;
-		padding: 3px;
-	}
-
-	.fm-pin__name,
-	.fm-quiet__name,
+	/* The missions of the chosen playlist keep their names. The other sites
+	 * show their coins only, until one is picked. */
+	.fm-quiet:not(.is-on) .fm-quiet__name,
 	.fm-quiet__next {
 		display: none;
 	}
 
-	.fm-pin.is-on .fm-pin__name {
-		position: absolute;
-		top: 100%;
-		left: 50%;
-		display: block;
-		padding: 5px 7px 2px;
-		overflow: visible;
-		color: var(--rn-cream);
-		background: var(--rn-ink);
-		transform: translateX(-50%);
-	}
-
-	.fm-pin.is-on[data-edge="w"] .fm-pin__name {
-		left: 0;
-		transform: none;
-	}
-
-	.fm-pin.is-on[data-edge="e"] .fm-pin__name {
-		right: 0;
-		left: auto;
-		transform: none;
-	}
-
-	.fm-quiet {
-		transform: translate(-50%, 9px);
-	}
-
-	.fm-quiet .rn-coin {
-		width: 18px;
-		height: 18px;
-	}
-
-	.rn-app img.fm__robot {
-		right: 0;
-		bottom: -5%;
-		height: 44%;
+	.fm-quiet:not(:has(.fm-quiet__coins)) {
+		display: none;
 	}
 
 	.pl-sheet {
@@ -169,18 +94,6 @@
 	.pl-clear--sheet .pl-clear__ring svg {
 		width: 16px;
 		height: 16px;
-	}
-
-	.fm-pin__done {
-		top: -7px;
-		left: -7px;
-		width: 19px;
-		height: 19px;
-	}
-
-	.fm-pin__done svg {
-		width: 13px;
-		height: 13px;
 	}
 
 	.pl-rank__badge {

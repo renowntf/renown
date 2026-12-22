@@ -1,7 +1,7 @@
 "use client";
 
 // The mission board: every mission of every playlist that is on right now, on
-// one board under the field map. Sorted by mode, each playlist is a band with
+// one board beside the field map. Sorted by mode, each playlist is a band with
 // its coin, its countdown and its modifiers, and the bands follow each other
 // with nothing hidden behind a tab. Any other sort lays the same postcards
 // out as one list, each with the coin of its playlist. The chips above filter

@@ -1,166 +1,156 @@
-/* A site this playlist runs on: a photo pinned to the map. */
-.fm-pin {
-	--tilt: -3deg;
+/* ---------- The names on the field map ---------- */
 
-	z-index: 2;
-	display: grid;
-	width: clamp(64px, 12.6cqw, 132px);
-	padding: 4px 4px 3px;
+/* Every site carries its name on a tag beside its dot. The side comes from
+ * field-map-sheet.ts, where the sites sit, so no tag covers another one. */
+.fm__sites > [data-side="s"] {
+	translate: -50% 10px;
+}
+
+.fm__sites > [data-side="n"] {
+	translate: -50% calc(-100% - 10px);
+}
+
+.fm__sites > [data-side="e"] {
+	translate: 12px -50%;
+}
+
+.fm__sites > [data-side="w"] {
+	translate: calc(-100% - 12px) -50%;
+}
+
+/* A site this playlist runs on: a red tag. A site it is not on right now: a
+ * paper one. */
+.fm-pin,
+.fm-quiet {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+	min-height: 18px;
+	padding: 3px 6px 2px;
+	font-family: var(--rn-label);
+	font-size: clamp(11px, 2.2cqw, 16px);
+	line-height: 1;
 	color: var(--rn-ink);
-	cursor: pointer;
-	background: #fbf4df;
+	text-transform: uppercase;
+	white-space: nowrap;
+	background: #f6ead0;
 	border: 0;
-	border-radius: var(--rn-r-control);
-	box-shadow: 0 4px 0 rgba(42, 30, 14, 0.45);
-	transform: translate(-50%, -56%) rotate(var(--tilt));
-	transition:
-		transform 180ms cubic-bezier(0.3, 1.5, 0.5, 1),
-		box-shadow 180ms;
-	animation: fm-pin-in 320ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 0 0 1px rgba(42, 33, 27, 0.5),
+		1px 2px 0 rgba(42, 30, 14, 0.4);
+}
+
+.fm-quiet {
+	z-index: 1;
+	pointer-events: none;
+}
+
+.fm-pin {
+	z-index: 2;
+	font-family: var(--rn-display);
+	color: #fff3e2;
+	cursor: pointer;
+	background: var(--rn-red);
+	animation: fm-pin-in 240ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 
 .fm-pin:nth-child(2n) {
-	--tilt: 2.5deg;
-
 	animation-delay: 60ms;
 }
 
 .fm-pin:nth-child(3n) {
-	--tilt: -1.5deg;
-
 	animation-delay: 120ms;
 }
 
 @keyframes fm-pin-in {
 	from {
 		opacity: 0;
-		transform: translate(-50%, -90%) rotate(var(--tilt)) scale(1.25);
+		scale: 1.25;
 	}
-}
-
-/* The pushpin */
-.fm-pin::before {
-	position: absolute;
-	top: -7px;
-	left: 50%;
-	z-index: 1;
-	width: 14px;
-	height: 14px;
-	margin-left: -7px;
-	content: "";
-	background: var(--rn-red);
-	border-radius: 50%;
-	box-shadow:
-		inset -2px -3px 0 rgba(0, 0, 0, 0.25),
-		0 3px 0 rgba(42, 30, 14, 0.4);
-}
-
-.fm-pin__photo {
-	position: relative;
-	display: block;
-	aspect-ratio: 16 / 10;
-	overflow: hidden;
-	background: var(--rn-ink);
-}
-
-.fm-pin__photo img {
-	object-fit: cover;
-}
-
-.fm-pin__name {
-	display: block;
-	padding: 5px 1px 1px;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	font-family: var(--rn-display);
-	font-size: clamp(11px, 1.42cqw, 16px);
-	line-height: 1;
-	text-align: center;
-	text-transform: uppercase;
-	white-space: nowrap;
-}
-
-.fm-pin__live {
-	position: absolute;
-	top: -11px;
-	right: -14px;
-	z-index: 2;
-	transform: rotate(7deg);
 }
 
 .fm-pin:hover {
 	z-index: 4;
-	transform: translate(-50%, -60%) rotate(0deg) scale(1.07);
+	background: var(--rn-red-dark);
 }
 
+/* The map the list is filtered by. */
 .fm-pin.is-on {
 	z-index: 3;
-	color: #fff3e2;
-	background: var(--rn-red);
-	box-shadow: 0 7px 0 rgba(42, 30, 14, 0.5);
-	transform: translate(-50%, -60%) rotate(0deg) scale(1.18);
-}
-
-.fm-pin.is-on::before {
-	background: #fff3e2;
-}
-
-/* A site this playlist is not on right now: its name on a paper label. */
-.fm-quiet {
-	z-index: 1;
-	display: grid;
-	gap: 4px;
-	justify-items: center;
-	pointer-events: none;
-	transform: translate(-50%, 14px);
-}
-
-.fm-quiet__name {
-	padding: 4px 7px 2px;
-	font-family: var(--rn-label);
-	font-size: clamp(13px, 1.5cqw, 16px);
-	line-height: 1;
 	color: var(--rn-ink);
-	text-transform: uppercase;
-	white-space: nowrap;
-	background: #f6ead0;
-	box-shadow:
-		inset 0 0 0 1px rgba(42, 33, 27, 0.5),
-		2px 3px 0 rgba(42, 30, 14, 0.4);
-	rotate: -1.5deg;
+	background: var(--rn-gold);
 }
 
-.fm-quiet:nth-child(2n) .fm-quiet__name {
-	rotate: 1.2deg;
+.fm-pin__live {
+	font-family: var(--rn-label);
+	color: #ffe9a8;
+}
+
+.fm-pin.is-on .fm-pin__live {
+	color: inherit;
 }
 
 .fm-quiet__coins {
 	display: flex;
-	gap: 3px;
-	pointer-events: auto;
+	gap: 2px;
 }
 
 .fm-quiet .rn-coin {
-	width: 24px;
-	height: 24px;
-	box-shadow:
-		inset 0 0 0 2px var(--rn-coin-ring),
-		0 2px 0 rgba(42, 30, 14, 0.4);
+	width: 15px;
+	height: 15px;
+	box-shadow: inset 0 0 0 1px var(--rn-coin-ring);
 }
 
 .fm-quiet__next {
-	padding: 4px 6px 2px;
-	font-size: 14px;
+	padding: 2px 4px 1px;
+	font-size: 11px;
 }
 
-/* The robot stands on the east edge and breaks out of the frame. */
+/* The robot stands in the south-east corner, inside the frame. */
 .rn-app img.fm__robot {
 	position: absolute;
-	right: -5%;
-	bottom: -7%;
+	right: 3.4%;
+	bottom: 4.8%;
 	z-index: 3;
 	width: auto;
-	height: 54%;
+	height: 40%;
 	pointer-events: none;
-	filter: drop-shadow(6px 7px 0 rgba(42, 30, 14, 0.38));
+	filter: drop-shadow(4px 5px 0 rgba(42, 30, 14, 0.38));
+}
+
+/* ---------- A small sheet ---------- */
+
+/* Beside the list and on a phone the small inked names are too small to
+ * read. The big region names stay. */
+@container (max-width: 700px) {
+	.fm-margin text,
+	.fm-names .fm-names__region,
+	.fm-names .fm-names__town,
+	.fm-names .fm-names__pipe,
+	.fm-names .fm-names__water,
+	.fm-names__house {
+		display: none;
+	}
+
+	.fm__title {
+		gap: 2px;
+		padding: 6px 11px 4px 30px;
+		outline: 0;
+	}
+
+	.fm__title .fm__title-coin {
+		left: -14px;
+		width: 38px;
+		height: 38px;
+	}
+
+	.fm__title-coin svg {
+		width: 20px;
+		height: 20px;
+	}
+
+	.fm__title b {
+		font-size: 21px;
+	}
 }

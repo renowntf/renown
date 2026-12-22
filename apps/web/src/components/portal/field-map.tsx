@@ -2,10 +2,10 @@
 
 // The Mann Co. field map: every site a playlist can run on, on a painted
 // survey sheet of the Badlands laid out like TF2's own Map of Badlands. The chosen playlist's sites this rotation are
-// photo pins joined by a length of twine; the other sites are inked dots with
+// red name tags joined by a length of twine; the other sites are inked dots with
 // a paper label that say which other playlist is there and whether the chosen
 // one arrives next. Each site with a mission on now is a button: it filters
-// the mission board under the map to that map, and a second click takes the
+// the mission board beside the map to that map, and a second click takes the
 // filter off. It never picks a mission. All positions are in map units: the sheet is 1000 wide and
 // 700 tall, and the painting in /assets/art/badlands.webp has the same shape.
 
@@ -51,7 +51,7 @@ export function FieldMap({
 				alt=""
 				className="fm__paint"
 				fill
-				sizes="(max-width: 1240px) 100vw, (max-width: 2000px) 62vw, 1500px"
+				sizes="(max-width: 1099px) 100vw, 600px"
 				src={FIELD_MAP_IMAGE_URL}
 			/>
 			<svg

@@ -1,14 +1,13 @@
-// The field map's labels over the sheet: a photo pin for each of the chosen
-// playlist's sites (with its clear by round and who is on), and an inked
-// label for every other site, a button when another playlist runs there.
-// Every button filters the mission board by its map (field-map.tsx).
+// The field map's labels over the sheet: a red name tag for each of the chosen
+// playlist's sites (with its clear by round and who is on), and a paper label
+// for every other site, a button when another playlist runs there. The photos
+// are on the mission list beside the map. Every button filters the mission
+// board by its map (field-map.tsx).
 
 import type { PlaylistEntry } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
-import Image from "next/image";
 
-import { mapHeroImage } from "../playlist-data";
-import { edgeOf, type Point, place } from "./field-map-sheet";
+import { type Point, place } from "./field-map-sheet";
 import type { OtherPlaylist } from "./field-map-sites";
 import { Coin, Glyph } from "./shared";
 
@@ -47,7 +46,7 @@ function onWords(here: number): string {
 	return here > 0 ? `, ${here} on` : "";
 }
 
-/** The tick on a pin's corner: green and filled for this round, a hollow
+/** The tick on a pin's tag: green and filled for this round, a hollow
  * sepia ring for a clear from an earlier round (clear-marks.css). */
 function PinMark({ round }: { round: PinRound }) {
 	if (round === "open") {
@@ -67,7 +66,7 @@ function PinMark({ round }: { round: PinRound }) {
 	);
 }
 
-/** One of the chosen playlist's sites: a photo pin that filters by its map. */
+/** One of the chosen playlist's sites: a name tag that filters by its map. */
 export function SitePin({
 	cleared,
 	earlier,
@@ -94,19 +93,16 @@ export function SitePin({
 			aria-label={`${siteLabel(mapId, entry)}${ROUND_WORDS[round]}${onWords(here)}`}
 			aria-pressed={isOn}
 			className={`fm-pin ${isOn ? "is-on" : ""} ${ROUND_CLASS[round]}`}
-			data-edge={edgeOf(point)}
+			data-side={point[2] ?? "s"}
 			data-testid={`map-site-${mapId}`}
 			onClick={() => onMap(mapId)}
 			style={place(point)}
 			type="button"
 		>
-			<span className="fm-pin__photo">
-				<Image alt="" fill sizes="96px" src={mapHeroImage(mapId)} />
-			</span>
-			<span className="fm-pin__name">{siteLabel(mapId, entry)}</span>
 			<PinMark round={round} />
+			<span className="fm-pin__name">{siteLabel(mapId, entry)}</span>
 			{here > 0 ? (
-				<span className="rn-tag rn-tag--red fm-pin__live">{here} on</span>
+				<span className="fm-pin__live">{here} on</span>
 			) : null}
 		</button>
 	);
@@ -147,7 +143,11 @@ export function QuietSite({
 	);
 	if (present.length === 0) {
 		return (
-			<span className="fm-quiet" style={place(point)}>
+			<span
+				className="fm-quiet"
+				data-side={point[2] ?? "s"}
+				style={place(point)}
+			>
 				{marks}
 			</span>
 		);
@@ -157,6 +157,7 @@ export function QuietSite({
 			aria-label={`${siteLabel(mapId)}: ${present.map((other) => other.label).join(", ")}${onWords(here)}`}
 			aria-pressed={isOn}
 			className={`fm-quiet fm-quiet--go ${isOn ? "is-on" : ""}`}
+			data-side={point[2] ?? "s"}
 			data-testid={`map-site-${mapId}`}
 			onClick={() => onMap(mapId)}
 			style={place(point)}

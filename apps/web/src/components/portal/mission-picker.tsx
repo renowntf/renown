@@ -1,9 +1,10 @@
 "use client";
 
 // The mission picker over the lobby (owner, 1 Dec 2026): the mission board
-// in a dialog. The field map, the filters, the picks bar and every mission as
-// a stamp, on the board's dark brown, scrolling inside the dialog. The order
-// sheet is not repeated: the lobby already shows it beside the dialog.
+// in a dialog. The mission list comes first: on a wide screen the field map
+// stands beside it, on a tablet or a phone the Map button opens the map over
+// it (#319). The filters, the picks bar and every mission as a stamp, on the
+// board's dark brown, scrolling inside the dialog. The order sheet is not repeated: the lobby already shows it beside the dialog.
 // Choosing a stamp sets the lobby's mission and closes the dialog; ticking
 // Queue or Suggest keeps it open. A site on the field map filters the stamps
 // by its map and picks nothing; the filter stays for this tab, through Back
@@ -16,7 +17,7 @@ import type {
 	PlaylistId,
 	PlaylistState,
 } from "@renown/game-data";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import {
 	BOARD_MAP_KEY,
@@ -84,6 +85,8 @@ export function MissionPicker({
 }) {
 	const picks = party && queueOpen ? boardPicks(party, playlists) : null;
 	const [modifiersOpen, setModifiersOpen] = useState(false);
+	const [mapOpen, setMapOpen] = useState(false);
+	const mapPanel = useId();
 	const rows = boardRows(playlists, activity, cleared);
 	const [savedMap, setSavedMap] = useState<string | null>(readMap);
 	// A map with no mission on now any more filters nothing.
@@ -118,28 +121,46 @@ export function MissionPicker({
 			>
 				Missions
 			</SheetHead>
-			<FieldMap
-				activity={activity}
-				cleared={cleared}
-				map={map}
-				onMap={(mapId) => filterMap(mapId === map ? null : mapId)}
-				playlists={playlists}
-				selected={selected}
-			/>
-			<MissionBoard
-				chosenId={chosen?.id ?? null}
-				map={map}
-				now={now}
-				onChoose={choose}
-				onMap={filterMap}
-				picks={picks}
-				rows={rows}
-				signedIn={authenticated}
-			>
-				{party && picks ? (
-					<PickBar party={party} picks={picks} playlists={playlists} />
-				) : null}
-			</MissionBoard>
+			<div className="mpick__split">
+				<div className="mpick__side">
+					<button
+						aria-controls={mapPanel}
+						aria-expanded={mapOpen}
+						className="rn-btn rn-btn--sm mpick__map-toggle"
+						onClick={() => setMapOpen(!mapOpen)}
+						type="button"
+					>
+						{mapOpen ? "Hide the map" : "Map"}
+					</button>
+					<div
+						className={`mpick__map ${mapOpen ? "is-open" : ""}`}
+						id={mapPanel}
+					>
+						<FieldMap
+							activity={activity}
+							cleared={cleared}
+							map={map}
+							onMap={(mapId) => filterMap(mapId === map ? null : mapId)}
+							playlists={playlists}
+							selected={selected}
+						/>
+					</div>
+				</div>
+				<MissionBoard
+					chosenId={chosen?.id ?? null}
+					map={map}
+					now={now}
+					onChoose={choose}
+					onMap={filterMap}
+					picks={picks}
+					rows={rows}
+					signedIn={authenticated}
+				>
+					{party && picks ? (
+						<PickBar party={party} picks={picks} playlists={playlists} />
+					) : null}
+				</MissionBoard>
+			</div>
 			{modifiersOpen ? (
 				<ModifierSheet
 					onClose={() => setModifiersOpen(false)}

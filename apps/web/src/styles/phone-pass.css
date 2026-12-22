@@ -54,7 +54,6 @@
 
 	.ld-stage__refresh,
 	.ch-dock__button,
-	.fm-quiet__coins,
 	.cb-tabs button,
 	.mh-q {
 		position: relative;
@@ -64,7 +63,8 @@
 			.ld-item__hold,
 			.ld-stage__refresh,
 			.ch-dock__button,
-			.fm-quiet__coins,
+			.fm-pin,
+			.fm-quiet--go,
 			.mh-q
 		)::after {
 		position: absolute;
@@ -76,7 +76,8 @@
 		inset: -12px -6px;
 	}
 
-	.fm-quiet__coins::after {
+	.fm-pin::after,
+	.fm-quiet--go::after {
 		inset: -11px;
 	}
 

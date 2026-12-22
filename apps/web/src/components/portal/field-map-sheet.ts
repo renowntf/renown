@@ -4,7 +4,11 @@
 
 import type { CSSProperties } from "react";
 
-export type Point = readonly [number, number];
+/** The side of its dot a site's name label stands on: north, east or west.
+ * South, under the dot, when none is given. */
+export type LabelSide = "e" | "n" | "w";
+
+export type Point = readonly [x: number, y: number, label?: LabelSide];
 
 /** Where each site sits. The sheet follows TF2's own Map of Badlands (the
  * one taped up on the Engineer Update page): the Hale River down the west,
@@ -12,19 +16,21 @@ export type Point = readonly [number, number];
  * the Badwater Pipeline running north-east to Teufort, and Mann's Land in
  * the south. 2Fort sits at Teufort and Viaduct up in the Thunder Mountains;
  * the Mann Co. sites spread over the desert. The robot stands over the
- * south-east corner, so no site is placed there. */
+ * south-east corner, so no site is placed there. The label sides keep every
+ * name clear of the other names, the dots, the title and the robot down to a
+ * sheet 470px wide. */
 export const SITES: Readonly<Record<string, Point>> = {
 	cp_badlands: [444, 396],
 	cp_foundry: [561, 460],
 	ctf_2fort: [852, 192],
 	koth_viaduct: [646, 105],
-	mvm_bigrock: [171, 425],
-	mvm_coaltown: [329, 216],
+	mvm_bigrock: [171, 425, "n"],
+	mvm_coaltown: [329, 216, "n"],
 	mvm_decoy: [434, 544],
-	mvm_ghost_town: [128, 322],
-	mvm_mannhattan: [906, 300],
+	mvm_ghost_town: [128, 322, "e"],
+	mvm_mannhattan: [906, 300, "w"],
 	mvm_mannworks: [679, 524],
-	mvm_rottenburg: [92, 542],
+	mvm_rottenburg: [92, 542, "e"],
 	pl_upward: [721, 237],
 };
 
@@ -32,11 +38,11 @@ export const SITES: Readonly<Record<string, Point>> = {
  * sit on the drawn lines. */
 export const SPARE_SITES: readonly Point[] = [
 	[793, 322],
-	[392, 301],
-	[298, 513],
+	[392, 301, "n"],
+	[298, 513, "n"],
 	[580, 604],
 	[255, 615],
-	[480, 165],
+	[480, 165, "n"],
 	[612, 377],
 	[230, 250],
 ];
@@ -109,15 +115,6 @@ export const ADVANCES = [
 /** A spot on the sheet as CSS percentages for an HTML label over it. */
 export function place([x, y]: Point): CSSProperties {
 	return { "--x": `${x / 10}%`, "--y": `${y / 7}%` } as CSSProperties;
-}
-
-/** A pin near the west or east edge, whose name tag must not hang off the
- * sheet when the map is small. */
-export function edgeOf([x]: Point): "e" | "w" | undefined {
-	if (x < 160) {
-		return "w";
-	}
-	return x > 840 ? "e" : undefined;
 }
 
 /** A smooth line through the points (a Catmull-Rom spline as Bezier curves). */

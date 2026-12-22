@@ -1,9 +1,9 @@
 /* The mission picker dialog over the lobby (portal/mission-picker.tsx): the
- * mission board on its own dark brown wall, wide enough for five stamps in a
- * row, scrolling inside the dialog. */
+ * mission board on its own dark brown wall, with the field map beside the list on
+ * a wide screen, scrolling inside the dialog. */
 
 .pt-sheet.mpick {
-	width: min(1120px, calc(100vw - 24px));
+	width: min(1320px, calc(100vw - 24px));
 }
 
 .mpick .rn-paper.pt-sheet__body {
@@ -42,11 +42,62 @@
 	padding-bottom: 22px;
 }
 
-/* The map's Heavy steps out past the map on the board page; in the dialog
- * that would push a sideways scrollbar, so he stands on the map's edge. */
-.mpick .rn-app img.fm__robot,
-.rn-app .mpick img.fm__robot {
-	right: 0;
+/* The list and the map. Under 1100px the map waits behind its button, so
+ * the first missions are in view when the dialog opens. */
+.mpick__split {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+}
+
+.mpick__map {
+	display: none;
+	padding-top: 18px;
+}
+
+.mpick__map.is-open {
+	display: block;
+}
+
+@media (min-width: 1100px) {
+	/* As tall as it can be from the start: the dialog does not grow or move
+	 * while the missions come in or a filter leaves only a few. */
+	.mpick .rn-paper.pt-sheet__body {
+		align-content: start;
+		height: min(1000px, calc(100svh - 32px));
+	}
+
+	.mpick__split {
+		grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+		gap: 26px;
+	}
+
+	.mpick__side {
+		position: sticky;
+		top: 74px;
+		align-self: start;
+	}
+
+	.mpick__map-toggle {
+		display: none;
+	}
+
+	.mpick__map {
+		display: block;
+		padding-top: 14px;
+	}
+
+	/* Three or four stamps in a row beside the map. */
+	.pt-sheet.mpick .jb {
+		--jb-card: clamp(124px, calc((100cqi - var(--jb-gap) * 3) / 4), 176px);
+	}
+}
+
+@media (min-width: 761px) and (max-width: 1099px) {
+	.mpick .rn-paper.pt-sheet__body {
+		align-content: start;
+		height: min(1000px, calc(100svh - 32px));
+	}
 }
 
 .mpick .rn-paper.pt-sheet__body {

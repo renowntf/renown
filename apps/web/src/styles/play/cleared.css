@@ -94,26 +94,21 @@
 	border-style: dashed;
 }
 
-/* A pin on the field map for a cleared site: the tick on its corner. */
+/* A pin on the field map for a cleared site: the tick before its name. */
 .fm-pin__done {
-	position: absolute;
-	top: -9px;
-	left: -9px;
-	z-index: 2;
 	display: grid;
+	flex: none;
 	place-items: center;
-	width: 24px;
-	height: 24px;
+	width: 15px;
+	height: 15px;
 	color: #fff9e6;
 	background: var(--rn-green);
 	border-radius: 50%;
-	box-shadow:
-		inset 0 0 0 2px var(--rn-green-dark),
-		0 2px 0 rgba(42, 30, 14, 0.45);
+	box-shadow: inset 0 0 0 1px var(--rn-green-dark);
 }
 
 .fm-pin__done svg {
-	width: 16px;
-	height: 16px;
+	width: 11px;
+	height: 11px;
 	fill: currentColor;
 }

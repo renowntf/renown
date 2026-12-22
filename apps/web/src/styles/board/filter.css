@@ -4,13 +4,6 @@
 	container-type: inline-size;
 }
 
-/* The robot's feet hang over the right end of this heading. */
-@media (min-width: 761px) {
-	.jb > .rn-rule {
-		padding-right: 27%;
-	}
-}
-
 /* ---------- Filter and sort ---------- */
 
 .jb-bar {
@@ -79,7 +72,7 @@
 }
 
 /* A site on the field map the board is filtered by (field-map-pins.tsx). */
-.fm-quiet--go.is-on .fm-quiet__name {
-	color: #fff3e2;
-	background: var(--rn-red);
+.fm-quiet--go.is-on {
+	z-index: 3;
+	background: var(--rn-gold);
 }

@@ -12,16 +12,12 @@
 
 /* ---------- A site on the map another playlist runs on ---------- */
 
-.fm__sites .fm-quiet--go {
-	padding: 0;
-	font: inherit;
+.fm-quiet--go {
 	pointer-events: auto;
 	cursor: pointer;
-	background: none;
-	border: 0;
 }
 
-.fm-quiet--go:hover .fm-quiet__name {
-	color: #fff3e2;
-	background: var(--rn-red);
+.fm-quiet--go:hover:not(.is-on) {
+	z-index: 3;
+	background: #fffaf0;
 }

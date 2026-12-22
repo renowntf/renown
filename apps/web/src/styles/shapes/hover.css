@@ -19,13 +19,7 @@ button.bp-cell:hover {
 	transform: rotate(0.9deg);
 }
 
-/* Map pins hold still too. Only the photo moves. */
-.fm-pin:hover:not(.is-on) {
-	transform: translate(-50%, -56%) rotate(var(--tilt));
-}
-
 .pl-card__photo img,
-.fm-pin__photo img,
 .rn-picks button img,
 .rn-purse img,
 .rn-seal.st-pass__seal {
@@ -112,10 +106,6 @@ button.bp-cell:hover {
 	/* Map postcards: the photo moves in its frame. */
 	.pl-card:hover .pl-card__photo img {
 		scale: 1.14;
-	}
-
-	.fm-pin:hover .fm-pin__photo img {
-		scale: 1.18;
 	}
 
 	/* Small ones: class emblems on the picker, icons in the header's purse. */
