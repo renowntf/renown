@@ -40,6 +40,15 @@
 	animation: db-head-in 420ms cubic-bezier(0.3, 1.4, 0.5, 1) backwards;
 }
 
+/* The plate while the report is fetched (run-debrief-wait.tsx): about as
+   high as the header it stands in for. */
+.rn-paper.db-head--wait {
+	grid-template-columns: minmax(0, 1fr);
+	min-height: 168px;
+	--rn-skel-fill: rgba(42, 39, 37, 0.14);
+	--rn-skel-inset: none;
+}
+
 @keyframes db-head-in {
 	from {
 		opacity: 0;
