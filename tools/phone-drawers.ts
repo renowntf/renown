@@ -63,6 +63,8 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		// A stamp with a Queue tick flips it and the list stays open, so more
 		// can be picked.
 		const tick = `document.querySelector('${OPEN} .jb-item .jb-pick input:not(:disabled)')`;
+		// The list comes in after its drawer opens.
+		await phone.until(`Boolean(${tick})`, "a mission with a Queue tick");
 		const before = await phone.read<boolean>(`${tick}.checked`);
 		await phone.tap(
 			`${tick}.closest(".jb-item").querySelector(".jb-card")`,
@@ -74,6 +76,7 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		await showing(phone, [], "after Close");
 		await phone.tap(DOCK, "Mission details");
 		await phone.tap(inDrawer("Pick missions"), "Pick missions");
+		await phone.until(`Boolean(${tick})`, "the list again");
 		same(await phone.read(`${tick}.checked`), !before, "the pick stays");
 	},
 	"Matchmaking settings from the menu": async (phone) => {
