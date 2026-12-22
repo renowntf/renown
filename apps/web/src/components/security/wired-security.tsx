@@ -17,6 +17,7 @@ import {
 	readSecondStep,
 	steppedAuthCall,
 } from "@/lib/second-step-api";
+import { useAccountTimeZone } from "@/lib/time-zone/account";
 
 import Loader from "../loader";
 import { SecuritySettings } from "./security-settings";
@@ -48,7 +49,9 @@ const withPassword = (password: string) => ({
 });
 
 export function WiredSecurity() {
-	const { data: session, isPending, refetch } = authClient.useSession();
+	const sessionCheck = authClient.useSession();
+	const { data: session, isPending, refetch } = sessionCheck;
+	useAccountTimeZone(sessionCheck);
 	const userId = session?.user.id ?? null;
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
 	const { error, run } = useAction();

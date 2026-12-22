@@ -10,6 +10,7 @@ import type { Route } from "next";
 import Link from "next/link";
 
 import { useLiveCounts } from "@/components/chat/use-live-counts";
+import { useTimeZone } from "@/lib/time-zone/store";
 
 import { formatWhen, shortWhen } from "./admin-api";
 import { useDesk } from "./admin-desk";
@@ -145,6 +146,7 @@ function Tiles() {
 }
 
 function LiveServers() {
+	const zone = useTimeZone();
 	const counts = useLiveCounts(true);
 	if (!counts) {
 		return null;
@@ -155,7 +157,7 @@ function LiveServers() {
 				<div>
 					<h2>Servers and players now</h2>
 				</div>
-				<span>{formatWhen(counts.at)}</span>
+				<span>{formatWhen(counts.at, zone)}</span>
 			</div>
 			<p className="rn-staff__line">
 				{counts.playing} playing · {counts.queued} in the queue ·{" "}
@@ -183,12 +185,19 @@ function LiveServers() {
 }
 
 function ActionRow({ action }: Readonly<{ action: StaffAction }>) {
+	const zone = useTimeZone();
 	return (
 		<Row>
 			<p className="rn-staff__name rn-staff__name--small">
 				{action.target ? `${action.label} ${action.target}` : action.label}
 			</p>
-			<Facts facts={[`by ${action.by}`, shortWhen(action.at), action.reason]} />
+			<Facts
+				facts={[
+					`by ${action.by}`,
+					shortWhen(action.at, zone),
+					action.reason,
+				]}
+			/>
 		</Row>
 	);
 }

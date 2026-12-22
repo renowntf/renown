@@ -6,6 +6,7 @@
 
 import type { ChatModLogEntry, TeamLogEntry } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { shortWhen } from "./admin-api";
 import { LogRow } from "./admin-chat-rows";
 import { useDesk } from "./admin-desk";
@@ -42,10 +43,11 @@ export function roleWords(entry: TeamLogEntry): string {
 }
 
 export function RoleRow({ entry }: Readonly<{ entry: TeamLogEntry }>) {
+	const zone = useTimeZone();
 	return (
 		<Row>
 			<p className="rn-staff__name">{roleWords(entry)}</p>
-			<Facts facts={[shortWhen(entry.at), entry.reason ?? null]} />
+			<Facts facts={[shortWhen(entry.at, zone), entry.reason ?? null]} />
 		</Row>
 	);
 }

@@ -10,6 +10,8 @@
 
 import type { ReactNode } from "react";
 
+import { zoneWords } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import type { ContractRotation } from "../contract-rotation";
 import { timeLeft } from "../contract-rotation";
 import { PointsBar } from "./contracker-sheet";
@@ -19,15 +21,14 @@ import { Glyph, progressPercent } from "./shared";
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 
-const DAILY_TIME = new Intl.DateTimeFormat(undefined, {
+const DAILY_TIME: Intl.DateTimeFormatOptions = {
 	hour: "numeric",
 	minute: "2-digit",
-});
-const WEEKLY_TIME = new Intl.DateTimeFormat(undefined, {
-	hour: "numeric",
-	minute: "2-digit",
+};
+const WEEKLY_TIME: Intl.DateTimeFormatOptions = {
+	...DAILY_TIME,
 	weekday: "long",
-});
+};
 
 /** The dialog: title bar, the suitcase, and the bar row under it. */
 export function DrawerFrame({
@@ -79,19 +80,19 @@ function ClockBar({
 	now: number;
 	weekly?: boolean;
 }) {
+	const zone = useTimeZone();
 	const end = Date.parse(at);
 	const left = Math.max(0, end - now);
 	const period = weekly ? WEEK_MS : DAY_MS;
 	const gone = Math.min(period, Math.max(0, period - left));
-	const local = (weekly ? WEEKLY_TIME : DAILY_TIME).format(new Date(end));
-	const utc = weekly ? "Tuesday 00:00 UTC" : "00:00 UTC";
+	const local = zoneWords(end, weekly ? WEEKLY_TIME : DAILY_TIME, zone);
 	return (
 		<p className="ct-ledger__row">
 			<small>{label}</small>
 			<time
 				className="ct-points ct-points--clock"
 				dateTime={at}
-				title={`${utc} is ${local} your time`}
+				title={weekly ? `Every ${local}` : `Every day at ${local}`}
 			>
 				<i style={{ width: `${progressPercent(gone, period)}%` }} />
 				<b>{timeLeft(left)}</b>

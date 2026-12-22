@@ -18,6 +18,7 @@ import {
 } from "@renown/game-data";
 import { notFound } from "next/navigation";
 import { type PublicLinks, parsePublicLinks } from "@/lib/account-links";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
@@ -259,6 +260,7 @@ function BestRow({
 	/** The current season in words (periodLabel). */
 	seasonName: string;
 }) {
+	const zone = useTimeZone();
 	const sum =
 		best.bestSegmentsMs.length > 0 ? sumOfBest(best.bestSegmentsMs) : null;
 	const href = boardHref(best.missionId, best.track, {
@@ -287,7 +289,9 @@ function BestRow({
 				>
 					<RunTime ms={best.timeMs} />
 				</RecordsLink>
-				<small className="rc-pb__date">{formatRunDate(best.finishedAt)}</small>
+				<small className="rc-pb__date">
+					{formatRunDate(best.finishedAt, zone)}
+				</small>
 			</span>
 			{/* A cell with no time is blank, its label too. */}
 			<span className="rc-pb__cell">

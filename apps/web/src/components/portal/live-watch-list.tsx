@@ -21,6 +21,7 @@ import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { mapThumbnail } from "../map-photos";
 import { DIFFICULTY_LABELS } from "../playlist-data";
 import { timeAgo } from "../timer-words";
@@ -108,6 +109,7 @@ function MatchCard({ match, now }: { match: WatchListMatch; now: number }) {
 }
 
 function RecentCard({ match, now }: { match: WatchRecentMatch; now: number }) {
+	const zone = useTimeZone();
 	const map = findMapById(match.mapId)?.label ?? match.mapId;
 	const body = (
 		<>
@@ -132,7 +134,9 @@ function RecentCard({ match, now }: { match: WatchRecentMatch; now: number }) {
 				</small>
 				<AotTags side={aotMissionSide(match)} size="sm" />
 			</span>
-			<span className="lv-watch__when">{timeAgo(match.endedAt, now)}</span>
+			<span className="lv-watch__when">
+				{timeAgo(match.endedAt, now, zone)}
+			</span>
 		</>
 	);
 	return (

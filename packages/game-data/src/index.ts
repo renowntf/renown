@@ -186,6 +186,7 @@ export * from "./tf-birthday-ages";
 export * from "./tf-loadout";
 export * from "./tf-strange";
 export * from "./tf2-colours";
+export * from "./time-zone";
 export * from "./timer";
 export * from "./tokens";
 export * from "./trading";

@@ -26,7 +26,10 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { steppedFetch } from "@/lib/second-step";
+import { fromZoneInput, toZoneInput, zoneName } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 
+import { formatWhen } from "../admin/admin-api";
 import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { StaffQuestion } from "../admin/staff-sheet";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
@@ -81,28 +84,6 @@ function parseList(value: unknown): Announcement[] | null {
 		: null;
 }
 
-/** An ISO time as the value of a datetime-local field, in local time. */
-function toLocalInput(iso: string | null): string {
-	if (!iso) {
-		return "";
-	}
-	const at = new Date(iso);
-	return new Date(at.getTime() - at.getTimezoneOffset() * 60_000)
-		.toISOString()
-		.slice(0, 16);
-}
-
-function fromLocalInput(value: string): string | null {
-	return value ? new Date(value).toISOString() : null;
-}
-
-function when(iso: string): string {
-	return new Date(iso).toLocaleString(undefined, {
-		dateStyle: "medium",
-		timeStyle: "short",
-	});
-}
-
 type Phase = "ended" | "live" | "scheduled";
 
 function phaseOf(announcement: Announcement, now: Date): Phase {
@@ -120,7 +101,14 @@ const PHASES: readonly { id: Phase; label: string }[] = [
 	{ id: "ended", label: "Ended" },
 ];
 
+/** "22 Dec, 20:00 to 23 Dec, 08:00", or "to taken down" without an end. */
+function shownFrom({ endsAt, startsAt }: Announcement, zone: string): string {
+	const end = endsAt ? formatWhen(endsAt, zone) : "taken down";
+	return `${formatWhen(startsAt, zone)} to ${end}`;
+}
+
 export function AdminAnnouncements() {
+	const zone = useTimeZone();
 	const [list, setList] = useState<Announcement[] | null>(null);
 	const [draft, setDraft] = useState<AnnouncementDraft>(BLANK);
 	const [editing, setEditing] = useState<string | null>(null);
@@ -307,8 +295,7 @@ export function AdminAnnouncements() {
 										</span>
 										<b>{entry.title}</b>
 										<small>
-											{when(entry.startsAt)} to{" "}
-											{entry.endsAt ? when(entry.endsAt) : "taken down"} ·{" "}
+											{shownFrom(entry, zone)} ·{" "}
 											{AUDIENCE_LABELS[entry.audience]} · by {entry.createdBy}
 										</small>
 										{phase.id === "ended" ? null : (
@@ -389,23 +376,26 @@ export function AdminAnnouncements() {
 						Starts (empty: now)
 						<input
 							onChange={(event) =>
-								set("startsAt", fromLocalInput(event.target.value))
+								set("startsAt", fromZoneInput(event.target.value, zone))
 							}
 							type="datetime-local"
-							value={toLocalInput(draft.startsAt)}
+							value={toZoneInput(draft.startsAt ?? "", zone)}
 						/>
 					</label>
 					<label>
 						Ends (empty: until taken down)
 						<input
 							onChange={(event) =>
-								set("endsAt", fromLocalInput(event.target.value))
+								set("endsAt", fromZoneInput(event.target.value, zone))
 							}
 							type="datetime-local"
-							value={toLocalInput(draft.endsAt)}
+							value={toZoneInput(draft.endsAt ?? "", zone)}
 						/>
 					</label>
 				</div>
+				<p className="na-admin__none" data-testid="announcement-zone">
+					Start and end are in {zoneName(zone)} time.
+				</p>
 
 				<section aria-label="Preview" className="na-admin__preview">
 					<h3>Preview</h3>

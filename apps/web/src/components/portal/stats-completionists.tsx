@@ -11,6 +11,7 @@ import {
 	type CompletionistsAnswer,
 } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
 import { timeAgo } from "../timer-view";
 import { PlaceCoin } from "./records-parts";
@@ -22,6 +23,7 @@ export function CompletionistsBoard({
 }: {
 	board: CompletionistsAnswer;
 }) {
+	const zone = useTimeZone();
 	const now = Date.parse(board.generatedAt);
 	return (
 		<Board kind="runs" rows={board.rows}>
@@ -47,7 +49,8 @@ export function CompletionistsBoard({
 								<small>
 									{`${row.full ? "All cleared" : "Last clear"} · ${timeAgo(
 										row.lastClearAt,
-										now
+										now,
+										zone
 									)}`}
 								</small>
 							</span>

@@ -19,6 +19,9 @@ import {
 } from "@renown/game-data";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { zoneTime } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
+import { nextDailyReset } from "../contract-rotation";
 import { Currency3D } from "../currency-3d/currency-3d";
 import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
@@ -148,6 +151,11 @@ function StreakTickets({
 	);
 }
 
+/** "Resets at 08:00": the card turns at 00:00 UTC, on the merc's clock. */
+function resetNote(zone: string): string {
+	return `Resets at ${zoneTime(nextDailyReset(Date.now()), zone)}`;
+}
+
 /** The card itself, the stub and the star tickets, for a loaded card. */
 export function DailyDutyCard({
 	busy,
@@ -162,9 +170,10 @@ export function DailyDutyCard({
 	onReport: () => Promise<boolean>;
 	values: TunableValues;
 }) {
+	const zone = useTimeZone();
 	return (
 		<section aria-label="Daily duty" className="dd" id="daily-duty">
-			<Rule note="Resets at midnight UTC">Daily duty</Rule>
+			<Rule note={resetNote(zone)}>Daily duty</Rule>
 			<PunchCard
 				best={Math.max(duty.best, duty.streak)}
 				busy={busy}
@@ -197,6 +206,7 @@ export function DailyDutyBoard({
 	authenticated: boolean;
 	name: string;
 }) {
+	const zone = useTimeZone();
 	const { busy, duty, punch, steam } = useDailyDuty(authenticated);
 	const values = useDutyTunables();
 	const loaded = duty !== null;
@@ -211,7 +221,7 @@ export function DailyDutyBoard({
 	if (steam) {
 		return (
 			<section aria-label="Daily duty" className="dd" id="daily-duty">
-				<Rule note="Resets at midnight UTC">Daily duty</Rule>
+				<Rule note={resetNote(zone)}>Daily duty</Rule>
 				<LinkSteamPanel feature={steam} />
 			</section>
 		);

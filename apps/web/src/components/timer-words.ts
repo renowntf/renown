@@ -8,6 +8,8 @@ import type {
 } from "@renown/game-data";
 import { seasonKeyLabel, TIMER_ALL_TIME, TIMER_TIERS } from "@renown/game-data";
 
+import { zoneDay } from "@/lib/time-zone/format";
+
 const ALL_TIME = "All time";
 const EARLIER_SEASON = "Earlier season";
 
@@ -57,7 +59,7 @@ export function tierInk(color: string): string {
 }
 
 /** "3 min ago", "5 h ago", "2 days ago", then the date. */
-export function timeAgo(iso: string, now: number): string {
+export function timeAgo(iso: string, now: number, zone: string): string {
 	const seconds = Math.max(0, (now - Date.parse(iso)) / 1000);
 	if (seconds < 60) {
 		return "Just now";
@@ -72,18 +74,12 @@ export function timeAgo(iso: string, now: number): string {
 	if (days < 14) {
 		return days === 1 ? "Yesterday" : `${days} days ago`;
 	}
-	return formatRunDate(iso);
+	return formatRunDate(iso, zone);
 }
 
-const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-});
-
 /** "12 Nov 2026". */
-export function formatRunDate(iso: string): string {
-	return dateFormatter.format(new Date(iso));
+export function formatRunDate(iso: string, zone: string): string {
+	return zoneDay(iso, zone);
 }
 
 /** "1st", "2nd", "3rd", "11th". */

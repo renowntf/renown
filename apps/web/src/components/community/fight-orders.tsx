@@ -5,6 +5,7 @@
 import type { CommunityObjectiveState } from "@renown/game-data";
 import { useId } from "react";
 
+import { useTimeZone, useTimeZoneKnown } from "@/lib/time-zone/store";
 import { PlayOrEnlistLink } from "../enlist-cta";
 import { FactGlyph } from "../fact-glyph";
 import { fmt, formatCountdown, times } from "./community-words";
@@ -110,9 +111,11 @@ export function FightOrders({
 	entry: CommunityGoalEntry;
 	now: number;
 }) {
+	const zone = useTimeZone();
+	const zoneKnown = useTimeZoneKnown();
 	const titleId = useId();
 	const orders = openOrders(entry, now);
-	const boosts = fightBoosts(entry, now);
+	const boosts = fightBoosts(entry, now, zone);
 	if (orders.length === 0 && boosts.length === 0) {
 		return null;
 	}
@@ -153,7 +156,17 @@ export function FightOrders({
 								width={76}
 							/>
 							<b className="cf-num">{boost.value}</b>
-							<small>{boost.label}</small>
+							{/* The server cannot know the zone: a time keeps its place
+							    and shows once it is right. */}
+							<small
+								style={
+									boost.timed && !zoneKnown
+										? { visibility: "hidden" }
+										: undefined
+								}
+							>
+								{boost.label}
+							</small>
 						</li>
 					))}
 				</ul>

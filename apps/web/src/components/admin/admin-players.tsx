@@ -11,8 +11,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 
+import { zoneDay } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { liftChatMute } from "../chat/chat-api";
-import { dayOf, shortWhen } from "./admin-api";
+import { shortWhen } from "./admin-api";
 import { useDesk } from "./admin-desk";
 import { MuteSheet, type MuteTarget } from "./admin-mute-sheet";
 import {
@@ -34,6 +36,7 @@ const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
 };
 
 function MuteTag({ mute }: Readonly<{ mute: AdminPlayer["chatMute"] }>) {
+	const zone = useTimeZone();
 	if (!mute) {
 		return null;
 	}
@@ -41,7 +44,7 @@ function MuteTag({ mute }: Readonly<{ mute: AdminPlayer["chatMute"] }>) {
 		<span className="rn-tag rn-tag--red">Chat ban</span>
 	) : (
 		<span className="rn-tag rn-staff__tag--tan">
-			Muted until {shortWhen(mute.until)}
+			Muted until {shortWhen(mute.until, zone)}
 		</span>
 	);
 }
@@ -50,6 +53,7 @@ function PlayerRow({
 	buttons,
 	player,
 }: Readonly<{ buttons: ReactNode; player: AdminPlayer }>) {
+	const zone = useTimeZone();
 	const { chatMute, lastGame } = player;
 	return (
 		<Row
@@ -68,10 +72,10 @@ function PlayerRow({
 			<Facts
 				facts={[
 					player.steamId,
-					player.joinedAt ? `Joined ${dayOf(player.joinedAt)}` : null,
+					player.joinedAt ? `Joined ${zoneDay(player.joinedAt, zone)}` : null,
 					player.userId ? null : "Played only, no site account",
 					lastGame
-						? `Last game ${shortWhen(lastGame.at)}${
+						? `Last game ${shortWhen(lastGame.at, zone)}${
 								lastGame.serverId ? ` on ${lastGame.serverId}` : ""
 							}`
 						: null,

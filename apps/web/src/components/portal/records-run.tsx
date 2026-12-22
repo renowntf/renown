@@ -14,6 +14,7 @@ import {
 	waveSegments,
 } from "@renown/game-data";
 import { notFound } from "next/navigation";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { useBoardShown } from "../board-gate";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
@@ -173,6 +174,7 @@ export function RecordsRun({
 	runId: string;
 	shared: RecordsShared;
 }) {
+	const zone = useTimeZone();
 	const { index } = shared;
 	const answer = useTimerAnswer(
 		index.status === "ready" ? `/runs/${encodeURIComponent(runId)}` : null,
@@ -258,7 +260,7 @@ export function RecordsRun({
 						</span>
 					</p>
 					<p className="rc-report__meta">
-						<span>{formatRunDate(run.finishedAt)}</span>
+						<span>{formatRunDate(run.finishedAt, zone)}</span>
 						{run.seasonId ? (
 							<span>{periodLabel(run.seasonId, shared.season)}</span>
 						) : null}

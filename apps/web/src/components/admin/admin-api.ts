@@ -11,6 +11,7 @@ import {
 } from "@renown/game-data";
 
 import { noteRefusedRead, steppedFetch } from "@/lib/second-step";
+import { zoneWords } from "@/lib/time-zone/format";
 
 export type AdminFetch = (input: URL, init: RequestInit) => Promise<Response>;
 
@@ -112,45 +113,31 @@ export async function adminWrite(
 	}
 }
 
-const WHEN = new Intl.DateTimeFormat("en-GB", {
+const WHEN: Intl.DateTimeFormatOptions = {
 	dateStyle: "medium",
 	timeStyle: "short",
-});
+};
 
 /** An ISO time as staff read it: "14 Dec 2026, 18:05". */
-export function formatWhen(iso: string): string {
-	const time = Date.parse(iso);
-	return Number.isFinite(time) ? WHEN.format(time) : iso;
+export function formatWhen(iso: string, zone: string): string {
+	return zoneWords(iso, WHEN, zone, "en-GB") || iso;
 }
 
-const SHORT = new Intl.DateTimeFormat("en-GB", {
+const SHORT: Intl.DateTimeFormatOptions = {
 	day: "numeric",
 	hour: "2-digit",
 	minute: "2-digit",
 	month: "short",
-});
+};
 
 /** An ISO time in a row: "15 Dec, 20:00"; nothing for one that is not. */
-export function shortWhen(iso: string): string {
-	const time = Date.parse(iso);
-	return Number.isFinite(time) ? SHORT.format(time) : "";
-}
-
-const DAY = new Intl.DateTimeFormat("en-GB", {
-	day: "numeric",
-	month: "short",
-	year: "numeric",
-});
-
-/** The day of an ISO time: "3 Dec 2026"; nothing for one that is not. */
-export function dayOf(iso: string): string {
-	const time = Date.parse(iso);
-	return Number.isFinite(time) ? DAY.format(time) : "";
+export function shortWhen(iso: string, zone: string): string {
+	return zoneWords(iso, SHORT, zone, "en-GB");
 }
 
 /** How a mute stands: "Muted until 15 Dec, 20:00", or a ban without end. */
-export function mutedWords(until: string | null): string {
+export function mutedWords(until: string | null, zone: string): string {
 	return until === null
 		? "Banned from chat"
-		: `Muted until ${shortWhen(until)}`;
+		: `Muted until ${shortWhen(until, zone)}`;
 }

@@ -7,6 +7,7 @@
 // API sends back after connecting Steam (`?steam=<outcome>`). With Steam
 // connected it also links GitHub and Discord (components/linked-accounts.tsx)
 // and words how a link went (`?linked=<provider>`, with `error` on a failure).
+// The time zone of every time on the site is picked here too.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import SteamSignInButton from "@/components/steam-sign-in-button";
+import { TimeZoneSetting } from "@/components/time-zone-setting";
 import {
 	isStandInEmail,
 	type SignInMethods,
@@ -27,10 +29,13 @@ import {
 } from "@/lib/account-sign-in";
 import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
+import { useAccountTimeZone } from "@/lib/time-zone/account";
 
 export default function AccountPage() {
 	const router = useRouter();
-	const { data: session, isPending, refetch } = authClient.useSession();
+	const sessionCheck = authClient.useSession();
+	const { data: session, isPending, refetch } = sessionCheck;
+	useAccountTimeZone(sessionCheck);
 	const [methods, setMethods] = useState<SignInMethods | null>(null);
 	const [note, setNote] = useState<SteamOutcomeNote | null>(null);
 
@@ -190,6 +195,8 @@ export default function AccountPage() {
 						/>
 					</>
 				)}
+
+				<TimeZoneSetting saved={session.user.timeZone ?? null} />
 
 				<Link className="rn-textlink" href="/account/security">
 					Security: two-step sign-in and passkeys

@@ -8,7 +8,7 @@ import { describeCommunityEvent } from "@renown/game-data";
 
 import { CLASS_ICON_URLS } from "../portal/shared";
 import { fmt, hitLabel } from "./community-words";
-import { CRIT_ICON, localWhen, REPAIR_ICON } from "./fight-boosts";
+import { CRIT_ICON, localTime, localWhen, REPAIR_ICON } from "./fight-boosts";
 import {
 	fightLive,
 	fightOver,
@@ -104,8 +104,12 @@ function hitsTitle(entry: CommunityGoalEntry, hits: readonly CommunityHit[]) {
 	};
 }
 
-function reportRows(entry: CommunityGoalEntry): FightRow[] {
+function reportRows(entry: CommunityGoalEntry, zone: string): FightRow[] {
 	const { definition, state } = entry;
+	const said = (event: CommunityGoalEvent) =>
+		describeCommunityEvent(definition, event, state.objectives, (at) =>
+			localTime(at, zone)
+		);
 	return state.events.map((event, index) => {
 		const order = state.objectives.find(
 			(item) => item.key === event.objectiveKey
@@ -120,7 +124,7 @@ function reportRows(entry: CommunityGoalEntry): FightRow[] {
 			title =
 				state.counterattack?.name ??
 				definition.counterattack?.name ??
-				describeCommunityEvent(definition, event, state.objectives);
+				said(event);
 		} else if (
 			order &&
 			(event.kind === "objective-done" ||
@@ -130,11 +134,11 @@ function reportRows(entry: CommunityGoalEntry): FightRow[] {
 			icon = medal(STAT_ART[order.stat].medal);
 			title = orderTitle(order);
 		} else {
-			title = describeCommunityEvent(definition, event, state.objectives);
+			title = said(event);
 		}
 		const hit = HIT_KINDS.has(event.kind);
 		const heal = HEAL_KINDS.has(event.kind);
-		let small = localWhen(Date.parse(event.at));
+		let small = localWhen(event.at, zone);
 		if (event.kind === "objective-done") {
 			small = `Done, ${small}`;
 		} else if (event.kind === "objective-missed") {
@@ -298,14 +302,15 @@ function mercRows(entry: CommunityGoalEntry): FightRow[] {
 /** Each tab's rows; a tab with none is left out. */
 export function moreRows(
 	entry: CommunityGoalEntry,
-	now: number
+	now: number,
+	zone: string
 ): Partial<Record<MoreTab, FightRow[]>> {
 	const all: Record<MoreTab, FightRow[]> = {
 		damage: damageRows(entry),
 		mercs: mercRows(entry),
 		orders: orderRows(entry, now),
 		phases: phaseRows(entry, now),
-		reports: reportRows(entry),
+		reports: reportRows(entry, zone),
 	};
 	const kept: Partial<Record<MoreTab, FightRow[]>> = {};
 	for (const [tab, rows] of Object.entries(all) as [MoreTab, FightRow[]][]) {

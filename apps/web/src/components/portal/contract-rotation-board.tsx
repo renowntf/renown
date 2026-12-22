@@ -18,6 +18,7 @@ import type { PortalSnapshot } from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { dailyDone, type RotationContract } from "../contract-rotation";
 import { useClock } from "../playlist-data";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
@@ -133,6 +134,7 @@ export function ContractDrawerBoard({
 }: {
 	authenticated: boolean;
 }) {
+	const zone = useTimeZone();
 	const { refresh, reroll, rerolling, rotation, status } =
 		useContractRotation(authenticated);
 	const now = useNow(CLOCK_TICK);
@@ -185,7 +187,7 @@ export function ContractDrawerBoard({
 	}
 
 	const { daily, weekly } = rotation;
-	const block = rerollBlock(authenticated, rotation);
+	const block = rerollBlock(authenticated, rotation, zone);
 	const weeklyDone = weekly.contracts.filter(
 		(contract) => contract.done
 	).length;

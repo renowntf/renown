@@ -10,6 +10,7 @@ import { polarClient } from "./lib/payments";
 import { secondStepPlugins } from "./lib/second-step";
 import { linkProviders, socialLinksOnly } from "./lib/social-links";
 import { steamOpenId } from "./lib/steam-openid";
+import { USER_FIELDS } from "./lib/user-fields";
 
 export function createAuth() {
 	return betterAuth({
@@ -101,6 +102,7 @@ export function createAuth() {
 		session: { freshAge: 0 },
 		socialProviders: linkProviders(env),
 		trustedOrigins: [env.RENOWN_WEB_URL],
+		user: { additionalFields: USER_FIELDS },
 	});
 }
 

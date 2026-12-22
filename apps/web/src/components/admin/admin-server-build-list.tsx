@@ -9,6 +9,9 @@ import {
 	type ServerBuildsView,
 } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
+import { shortWhen } from "./admin-api";
+
 const MATCH_LABEL: Record<ServerBuildMatch, string> = {
 	behind: "Behind master",
 	master: "Matches master",
@@ -16,15 +19,6 @@ const MATCH_LABEL: Record<ServerBuildMatch, string> = {
 	"same-game": "Same game code",
 	unknown: "Not checked",
 };
-
-function when(iso: string): string {
-	return new Date(iso).toLocaleString(undefined, {
-		day: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-		month: "short",
-	});
-}
 
 export function CommitLink({
 	base,
@@ -44,10 +38,12 @@ export function CommitLink({
 }
 
 function PluginBuild({ server }: { server: ServerBuildRow }) {
+	const zone = useTimeZone();
 	if (!server.buildCommit) {
 		return (
 			<>
-				Not reported since {when(server.buildMissingSince ?? server.lastSeenAt)}
+				Not reported since{" "}
+				{shortWhen(server.buildMissingSince ?? server.lastSeenAt, zone)}
 			</>
 		);
 	}
@@ -82,6 +78,7 @@ function AotBuild({ server }: { server: ServerBuildRow }) {
 
 /** The list itself, from the API's answer. */
 export function ServerBuildList({ view }: { view: ServerBuildsView }) {
+	const zone = useTimeZone();
 	if (view.servers.length === 0) {
 		return (
 			<p className="admin-section__note">
@@ -136,7 +133,7 @@ export function ServerBuildList({ view }: { view: ServerBuildsView }) {
 							<dt>Last seen</dt>
 							<dd>
 								<time dateTime={server.lastSeenAt}>
-									{when(server.lastSeenAt)}
+									{shortWhen(server.lastSeenAt, zone)}
 								</time>
 							</dd>
 						</div>

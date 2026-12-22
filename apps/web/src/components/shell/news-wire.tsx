@@ -50,7 +50,8 @@ export function tfBirthdayWireLine(
 /** One line of news, built only from what the API reports. */
 function wireItems(
 	snapshot: PortalSnapshot,
-	playlists: readonly PlaylistState[]
+	playlists: readonly PlaylistState[],
+	zone: string
 ): readonly string[] {
 	const lines: string[] = [];
 	const mercs = snapshot.activity.reduce(
@@ -75,7 +76,7 @@ function wireItems(
 	}
 	for (const state of playlists) {
 		lines.push(
-			`${state.playlist.label} rotates ${formatLocalStart(state.current.endsAt)}`
+			`${state.playlist.label} rotates ${formatLocalStart(state.current.endsAt, zone)}`
 		);
 	}
 	for (const run of snapshot.recentRuns
@@ -96,6 +97,8 @@ interface WireLinesInput {
 	online: boolean;
 	playlists: readonly PlaylistState[];
 	snapshot: PortalSnapshot;
+	/** The time zone its times are shown in. */
+	zone: string;
 }
 
 /** Every line the wire runs, in order. */
@@ -106,6 +109,7 @@ export function portalWireLines({
 	online,
 	playlists,
 	snapshot,
+	zone,
 }: WireLinesInput): readonly string[] {
 	const recruits = recruitsLine(gate.recruits);
 	const board = [
@@ -118,14 +122,14 @@ export function portalWireLines({
 					...(recruits ? [recruits] : []),
 				]
 			: []),
-		...wireItems(snapshot, playlists),
+		...wireItems(snapshot, playlists, zone),
 	];
 	if (online) {
 		return board;
 	}
 	return [
 		dataAt
-			? `Offline. Showing what was saved ${formatSavedAt(dataAt)}`
+			? `Offline. Showing what was saved ${formatSavedAt(dataAt, zone)}`
 			: "Offline. Nothing saved on this device yet",
 		...board,
 	];

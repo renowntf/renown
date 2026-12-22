@@ -23,6 +23,8 @@ import {
 } from "@renown/ui/components/credenza";
 import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { zoneDay } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { RobotHead } from "../robot-head";
 import type { RobotLogLine } from "../use-robot-log";
 import { MercStage } from "./merc-stage";
@@ -256,6 +258,7 @@ function FileFacts({
 	army?: boolean;
 	file: RobotFile;
 }) {
+	const zone = useTimeZone();
 	const { robot, seen } = file;
 	const collected = (file.log?.destroyed ?? 0) > 0;
 	const bounties = MVM_ROBOT_BOUNTIES.filter(
@@ -305,7 +308,7 @@ function FileFacts({
 						<span>
 							First met on <b>{robotMissionName(file.log.firstMission).name}</b>
 							{file.log.firstSeenAt
-								? `, ${new Date(file.log.firstSeenAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`
+								? `, ${zoneDay(file.log.firstSeenAt, zone)}`
 								: ""}
 						</span>
 					) : null}

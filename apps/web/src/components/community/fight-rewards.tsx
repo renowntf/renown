@@ -4,6 +4,7 @@
 
 import { type CSSProperties, useId } from "react";
 
+import { useTimeZone, useTimeZoneKnown } from "@/lib/time-zone/store";
 import { bossArt } from "./boss-art";
 import { fightOver } from "./fight-facts";
 import {
@@ -23,11 +24,13 @@ export function FightRewards({
 	festive: boolean;
 	now: number;
 }) {
+	const zone = useTimeZone();
+	const zoneKnown = useTimeZoneKnown();
 	const titleId = useId();
 	const { definition, me, state } = entry;
 	const stops = fightStops(definition);
 	const marks = stopMarks(stops, me?.damage ?? 0, fightOver(state));
-	const prizes = fightPrizes(entry, now);
+	const prizes = fightPrizes(entry, now, zone);
 	if (stops.length === 0 && prizes.length === 0) {
 		return null;
 	}
@@ -107,9 +110,16 @@ export function FightRewards({
 								/>
 								<b>{prize.title}</b>
 								{prize.lines.map((line, index) => (
+									// The server cannot know the zone: a day keeps its place and
+									// shows once it is right.
 									<small
 										className={prize.met && index === 0 ? "is-done" : undefined}
 										key={line}
+										style={
+											prize.timed && index === 0 && !zoneKnown
+												? { visibility: "hidden" }
+												: undefined
+										}
 									>
 										{line}
 										{prize.met && index === 0 ? (

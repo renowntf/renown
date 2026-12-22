@@ -14,6 +14,8 @@ import {
 	discordLabel,
 	type LinkPreview,
 } from "@/lib/discord-link";
+import { zoneWords } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 
 import type { DiscordLinkState } from "./discord-link-flow";
 
@@ -37,6 +39,7 @@ function Offer({
 	DiscordLinkActions,
 	"onDecline" | "onLink"
 >) {
+	const zone = useTimeZone();
 	return (
 		<div data-testid="discord-offer">
 			<h2>Link this Discord account?</h2>
@@ -62,7 +65,7 @@ function Offer({
 			<p>
 				Link does not finish it: {offer.discordName} then confirms your Steam
 				account in Discord. This link page ends{" "}
-				{offer.expiresAt.toLocaleString(undefined, WHEN)}.
+				{zoneWords(offer.expiresAt, WHEN, zone)}.
 			</p>
 			<div className="rn-form__row">
 				<button
@@ -89,6 +92,7 @@ function Offer({
 
 /** Link was pressed: the last step is the Discord user's, in Discord. */
 function Waiting({ waiting }: { waiting: LinkPreview }) {
+	const zone = useTimeZone();
 	return (
 		<div data-testid="discord-waiting">
 			<h2>Finish in Discord</h2>
@@ -112,7 +116,7 @@ function Waiting({ waiting }: { waiting: LinkPreview }) {
 			</ol>
 			<p className="rn-account__note" data-good={false} role="status">
 				Nothing is linked yet. Only {waiting.discordName} can finish it, in
-				Discord, before {waiting.expiresAt.toLocaleString(undefined, WHEN)}.
+				Discord, before {zoneWords(waiting.expiresAt, WHEN, zone)}.
 				This page shows the link as it is made.
 			</p>
 		</div>
@@ -130,6 +134,7 @@ function Current({
 	offered: boolean;
 	onUnlink: () => void;
 }) {
+	const zone = useTimeZone();
 	return (
 		<>
 			<h2>Linked Discord account</h2>
@@ -143,7 +148,7 @@ function Current({
 			</ul>
 			{current ? (
 				<>
-					<p>Linked {current.linkedAt.toLocaleString(undefined, WHEN)}.</p>
+					<p>Linked {zoneWords(current.linkedAt, WHEN, zone)}.</p>
 					<button
 						className="rn-btn"
 						data-testid="discord-unlink"

@@ -5,6 +5,7 @@
 // One tile each; a boost that does not run has no tile. No markup.
 
 import { sentenceCase } from "@/lib/sentence-case";
+import { zoneWords } from "@/lib/time-zone/format";
 
 import { CLASS_ICON_URLS } from "../portal/shared";
 import { fmt, times } from "./community-words";
@@ -19,32 +20,38 @@ export interface Boost {
 	icon: string;
 	id: string;
 	label: string;
+	/** The label holds a time, right only once the reader's zone is known. */
+	timed?: true;
 	value: string;
 }
 
+const TIME: Intl.DateTimeFormatOptions = {
+	hour: "2-digit",
+	minute: "2-digit",
+};
+const WHEN: Intl.DateTimeFormatOptions = {
+	...TIME,
+	day: "numeric",
+	month: "short",
+};
+
 /** "20 Dec, 13:00" in the merc's own time. */
-export function localWhen(at: number): string {
-	return new Date(at).toLocaleString("en-GB", {
-		day: "numeric",
-		hour: "2-digit",
-		hour12: false,
-		minute: "2-digit",
-		month: "short",
-	});
+export function localWhen(at: string, zone: string): string {
+	return zoneWords(at, WHEN, zone, "en-GB");
 }
 
 /** "13:00" in the merc's own time. */
-export function localTime(at: number): string {
-	return new Date(at).toLocaleTimeString("en-GB", {
-		hour: "2-digit",
-		hour12: false,
-		minute: "2-digit",
-	});
+export function localTime(at: string, zone: string): string {
+	return zoneWords(at, TIME, zone, "en-GB");
 }
 
 const HOUR = 3_600_000;
 
-export function fightBoosts(entry: CommunityGoalEntry, now: number): Boost[] {
+export function fightBoosts(
+	entry: CommunityGoalEntry,
+	now: number,
+	zone: string
+): Boost[] {
 	if (!fightLive(entry, now)) {
 		return [];
 	}
@@ -78,14 +85,16 @@ export function fightBoosts(entry: CommunityGoalEntry, now: number): Boost[] {
 			boosts.push({
 				icon: CRIT_ICON,
 				id: "crit",
-				label: `Crit hours, until ${localTime(Date.parse(crit.active.endsAt))}`,
+				label: `Crit hours, until ${localTime(crit.active.endsAt, zone)}`,
+				timed: true,
 				value: times(crit.multiplier),
 			});
 		} else if (next) {
 			boosts.push({
 				icon: CRIT_ICON,
 				id: "crit",
-				label: `Crit hours, ${localWhen(Date.parse(next.startsAt))}`,
+				label: `Crit hours, ${localWhen(next.startsAt, zone)}`,
+				timed: true,
 				value: times(crit.multiplier),
 			});
 		}

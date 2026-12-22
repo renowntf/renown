@@ -15,6 +15,7 @@ import {
 } from "@renown/ui/components/credenza";
 import { useEffect, useRef, useState } from "react";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { MORE_TABS, type MoreTab } from "./fight-place";
 import { type FightRow, MORE_ICON, MORE_LABEL, moreRows } from "./fight-rows";
 import type { CommunityGoalEntry } from "./use-community-goals";
@@ -166,7 +167,8 @@ export function FightMore({
 	now: number;
 	onOpen: (tab: MoreTab | null) => void;
 }) {
-	const rows = moreRows(entry, now);
+	const zone = useTimeZone();
+	const rows = moreRows(entry, now, zone);
 	const tabs = MORE_TABS.filter((item) => rows[item]);
 	const open = more !== null && tabs.includes(more);
 	const [last, setLast] = useState<MoreTab | null>(null);

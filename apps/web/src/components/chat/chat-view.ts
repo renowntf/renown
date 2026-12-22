@@ -1,6 +1,6 @@
 // What the chat panel works out from the API's answers, with no React in
 // it: the list of lines as events change it, who may write, the words of the
-// live counts and the times. chat-view.test.ts checks each.
+// live counts. chat-view.test.ts checks each.
 
 import {
 	type ChatLine,
@@ -67,21 +67,6 @@ export function continuesRun(
 		JSON.stringify(before.source) === JSON.stringify(line.source) &&
 		Date.parse(line.at) - Date.parse(before.at) < RUN_MS
 	);
-}
-
-/** "14:05" for a line of today, "3 Dec 14:05" for an older one. */
-export function chatClock(iso: string, now: number): string {
-	const at = new Date(iso);
-	if (Number.isNaN(at.getTime())) {
-		return "";
-	}
-	const time = at.toLocaleTimeString(undefined, {
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-	return at.toDateString() === new Date(now).toDateString()
-		? time
-		: `${at.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${time}`;
 }
 
 export type ComposerState =

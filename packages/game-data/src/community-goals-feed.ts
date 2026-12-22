@@ -41,9 +41,10 @@ function capital(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** "14:00 UTC". */
-function clock(at: string | undefined): string {
-	return at ? `${at.slice(11, 16)} UTC` : "the hour is up";
+/** "14:00 UTC", for the game and Discord; the site passes its own, in the
+ * reader's time zone. */
+function utcClock(at: string): string {
+	return `${at.slice(11, 16)} UTC`;
 }
 
 /** "double", "triple", "1.5 times". */
@@ -72,8 +73,10 @@ export function describeCommunityEvent(
 		CommunityObjective,
 		"bulletin" | "key" | "kind" | "title"
 	> &
-		Partial<Pick<CommunityObjective, "healOnMiss">>)[] = []
+		Partial<Pick<CommunityObjective, "healOnMiss">>)[] = [],
+	clock: (at: string) => string = utcClock
 ): string {
+	const until = event.until ? clock(event.until) : "the hour is up";
 	const boss = goal.boss.name;
 	const amount = formatCommunityNumber(event.amount);
 	const order = objectives.find((entry) => entry.key === event.objectiveKey);
@@ -143,12 +146,12 @@ export function describeCommunityEvent(
 		case "killstreak-ended":
 			return `${streakName} ended at x${event.streak ?? 0}. One quiet hour and the bonus is gone.`;
 		case "crit-hours":
-			return `${critName}! Every hit deals ${timesWord(goal.critHours?.multiplier ?? 2)} damage until ${clock(event.until)}.`;
+			return `${critName}! Every hit deals ${timesWord(goal.critHours?.multiplier ?? 2)} damage until ${until}.`;
 		case "uber": {
 			const label = goal.uber?.label
 				? ` Pop it early: ${goal.uber.label}.`
 				: "";
-			return `Gray Mann's Medics charged ${boss}: ${uberName}! It shrugs off every hit until ${clock(event.until)}.${label}`;
+			return `Gray Mann's Medics charged ${boss}: ${uberName}! It shrugs off every hit until ${until}.${label}`;
 		}
 		case "uber-popped":
 			return `The ${uberName} is popped! ${boss} can be hurt again.`;

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { formatWhen } from "./format";
 import {
 	ActionError,
@@ -21,6 +22,7 @@ function PasskeyItem({
 	onRename: PasskeysProps["onRename"];
 	passkey: PasskeyRow;
 }) {
+	const zone = useTimeZone();
 	const [renaming, setRenaming] = useState(false);
 	const [name, setName] = useState(passkey.name);
 	const { error, pending, run } = useAction();
@@ -79,7 +81,7 @@ function PasskeyItem({
 			<div className="rn-sec__grow">
 				<b>{passkey.name}</b>
 				<small>
-					Added {formatWhen(passkey.createdAt)}
+					Added {formatWhen(passkey.createdAt, zone)}
 					{synced ? ". Synced between your devices" : ". On this device only"}
 				</small>
 				<ActionError message={error} />

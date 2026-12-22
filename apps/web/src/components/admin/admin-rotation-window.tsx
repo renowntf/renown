@@ -13,22 +13,25 @@ import {
 } from "@renown/game-data";
 import { type ReactNode, useState } from "react";
 
+import { zoneWords } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { formatWhen } from "./admin-api";
 import { StaffSheet } from "./staff-sheet";
 
-const DAY_TIME = new Intl.DateTimeFormat("en-GB", {
+const DAY_TIME: Intl.DateTimeFormatOptions = {
 	day: "numeric",
 	hour: "2-digit",
 	minute: "2-digit",
 	month: "short",
 	weekday: "short",
-});
+};
 
 /** "Tue 15 Dec, 17:00 to Tue 22 Dec, 17:00", in the reader's time zone. */
-export function windowSpan(window: RotationWindow): string {
-	return `${DAY_TIME.format(Date.parse(window.startsAt))} to ${DAY_TIME.format(
-		Date.parse(window.endsAt)
-	)}`;
+export function windowSpan(window: RotationWindow, zone: string): string {
+	const [from, to] = [window.startsAt, window.endsAt].map((at) =>
+		zoneWords(at, DAY_TIME, zone, "en-GB")
+	);
+	return `${from} to ${to}`;
 }
 
 /** `ids` with the item at `index` moved by `by` places. */
@@ -192,6 +195,7 @@ export function RotationWindowRow({
 	pool: readonly RotationEntry[];
 	window: RotationWindow;
 }) {
+	const zone = useTimeZone();
 	// The mission being swapped, "add" for a new one, or null.
 	const [picking, setPicking] = useState<number | "add" | null>(null);
 	const ids = window.entries.map((entry) => entry.id);
@@ -232,13 +236,13 @@ export function RotationWindowRow({
 			data-when={window.when}
 		>
 			<p className="admin-chat__meta">
-				<b>{windowSpan(window)}</b>
+				<b>{windowSpan(window, zone)}</b>
 				{window.when === "current" ? (
 					<span className="admin-rotations__now">Running now</span>
 				) : null}
 				{window.edited ? (
 					<span className="admin-rotations__pinned">
-						Pinned by {window.edited.by}, {formatWhen(window.edited.at)}
+						Pinned by {window.edited.by}, {formatWhen(window.edited.at, zone)}
 					</span>
 				) : null}
 				{window.modifiers.length > 0 ? (

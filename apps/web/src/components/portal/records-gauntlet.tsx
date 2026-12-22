@@ -15,6 +15,7 @@ import {
 	gauntletStars,
 } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { Board, useBoardsShown } from "../board-gate";
 import { timeAgo } from "../timer-view";
 import { useGauntletBoard } from "../use-gauntlet-board";
@@ -57,6 +58,7 @@ function RunRow({
 	place: number;
 	run: GauntletBoardRun;
 }) {
+	const zone = useTimeZone();
 	const mine =
 		mySteamId !== null && run.squad.some((merc) => merc.steamId === mySteamId);
 	return (
@@ -72,7 +74,7 @@ function RunRow({
 					))}
 				</span>
 				<small>
-					<MapLink mapId={run.map} /> · {timeAgo(run.at, now)}
+					<MapLink mapId={run.map} /> · {timeAgo(run.at, now, zone)}
 					{run.seed ? <> · Seed <code>{run.seed}</code></> : null}
 				</small>
 			</span>

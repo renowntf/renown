@@ -35,6 +35,8 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from "react";
+
+import { zoneWords } from "@/lib/time-zone/format";
 import { entryObjective, objectiveFact } from "./objective-rules";
 
 // The photo helpers live in map-photos.ts so server pages can use them
@@ -272,12 +274,15 @@ export function formatCountdown(ms: number): string {
 	return `${hours}:${pad(minutes)}:${pad(seconds)}`;
 }
 
-export function formatLocalStart(iso: string): string {
-	return new Date(iso).toLocaleString(undefined, {
-		hour: "2-digit",
-		minute: "2-digit",
-		weekday: "short",
-	});
+const START: Intl.DateTimeFormatOptions = {
+	hour: "2-digit",
+	minute: "2-digit",
+	weekday: "short",
+};
+
+/** "Tue 17:00", as the reader writes it. */
+export function formatLocalStart(iso: string, zone: string): string {
+	return zoneWords(iso, START, zone);
 }
 
 export function formatMultiplier(value: number): string {

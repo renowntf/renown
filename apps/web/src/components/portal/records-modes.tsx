@@ -19,6 +19,7 @@ import {
 	playlistById,
 } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { useBoardsShown } from "../board-gate";
 import { type RecordsRoute, recordsHref, timeAgo } from "../timer-view";
 import { useModeRecords } from "../use-mode-records";
@@ -48,6 +49,7 @@ function RecordRow({
 	row: ModeRecordRow;
 	stat: ModeRecordBoard["stat"];
 }) {
+	const zone = useTimeZone();
 	const mine =
 		mySteamId !== null && row.squad.some((merc) => merc.steamId === mySteamId);
 	const byMap = MODE_RECORD_STAT_RULES[stat].per === "map";
@@ -74,7 +76,7 @@ function RecordRow({
 							<MapLink mapId={row.map} /> ·{" "}
 						</>
 					)}
-					{timeAgo(row.at, now)}
+					{timeAgo(row.at, now, zone)}
 				</small>
 			</span>
 			<span className="rn-row__value mdr-row__value">

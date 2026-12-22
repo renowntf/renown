@@ -11,6 +11,7 @@ import type {
 	TimerWaveRecords,
 } from "@renown/game-data";
 import { formatRunTime } from "@renown/game-data";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
 import { formatRunDate, ordinal, recordsHref } from "../timer-view";
 import { type MarkedSegment, markSegments, wavesOf } from "../timer-waves";
@@ -219,6 +220,7 @@ export function WaveRecordsBoard({
 	records: TimerWaveRecords | null;
 	you: string | null;
 }) {
+	const zone = useTimeZone();
 	const waves = records?.waves ?? [];
 	const sum = records?.sumOfBestMs ?? null;
 	return (
@@ -263,11 +265,11 @@ export function WaveRecordsBoard({
 											you={you}
 										/>
 										<small className="rc-show-phone">
-											{formatRunDate(entry.finishedAt)}
+											{formatRunDate(entry.finishedAt, zone)}
 										</small>
 									</td>
 									<td className="rc-hide-phone">
-										{formatRunDate(entry.finishedAt)}
+										{formatRunDate(entry.finishedAt, zone)}
 									</td>
 								</tr>
 							))}

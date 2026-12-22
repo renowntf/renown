@@ -4,6 +4,8 @@
 
 import { findMapById, MVM_MISSIONS } from "@renown/game-data";
 
+import { zoneTime } from "@/lib/time-zone/format";
+
 import type {
 	ContractRotation,
 	DailyRotation,
@@ -51,7 +53,8 @@ export interface RerollBlock {
 
 export function rerollBlock(
 	authenticated: boolean,
-	rotation: ContractRotation
+	rotation: ContractRotation,
+	zone: string
 ): RerollBlock | null {
 	if (!authenticated) {
 		return {
@@ -61,7 +64,7 @@ export function rerollBlock(
 	}
 	if (rotation.daily.rerollsLeft <= 0) {
 		return {
-			long: "Your free reroll comes back at 00:00 UTC. A Contract Reroll from daily duty or the season pass gives one more.",
+			long: `Your free reroll comes back at ${zoneTime(rotation.daily.resetsAt, zone)}. A Contract Reroll from daily duty or the season pass gives one more.`,
 			short: "No rerolls left today",
 		};
 	}

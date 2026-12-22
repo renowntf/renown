@@ -98,19 +98,19 @@ describe("Played together", () => {
 			SteamFriend,
 			SteamFriend,
 		];
-		expect(playedTogetherText(zed, NOW)).toBe(
+		expect(playedTogetherText(zed, NOW, "UTC")).toBe(
 			"4 runs together, last yesterday"
 		);
-		expect(playedTogetherText(heavy, NOW)).toBe(
+		expect(playedTogetherText(heavy, NOW, "UTC")).toBe(
 			"1 run together, last 9 days ago"
 		);
-		expect(playedTogetherText(demo, NOW)).toBe(
+		expect(playedTogetherText(demo, NOW, "UTC")).toBe(
 			"2 runs together, last 3 days ago"
 		);
-		expect(playedTogetherText(medic, NOW)).toBeNull();
-		expect(playedTogetherText({ ...demo, lastPlayedAt: null }, NOW)).toBe(
-			"2 runs together"
-		);
+		expect(playedTogetherText(medic, NOW, "UTC")).toBeNull();
+		expect(
+			playedTogetherText({ ...demo, lastPlayedAt: null }, NOW, "UTC")
+		).toBe("2 runs together");
 	});
 });
 

@@ -25,6 +25,8 @@
 import { createRoot, type Root } from "react-dom/client";
 
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { zoneDay } from "@/lib/time-zone/format";
+import { currentTimeZone } from "@/lib/time-zone/store";
 
 import { playSound, type SoundId } from "../sound";
 import {
@@ -73,11 +75,7 @@ export function playPurchaseFx(fx: PurchaseFxOptions) {
 	const width = Math.min(248, document.documentElement.clientWidth - 24);
 	const now = new Date();
 	const order = {
-		date: now.toLocaleDateString("en-GB", {
-			day: "numeric",
-			month: "short",
-			year: "numeric",
-		}),
+		date: zoneDay(now, currentTimeZone()),
 		number: String(now.getTime() % 100_000).padStart(5, "0"),
 	};
 	setLandingAt(performance.now() + times.fly + times.flight);

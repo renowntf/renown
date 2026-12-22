@@ -19,6 +19,8 @@ import {
 } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
 
+import { zoneDay } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import {
 	communitySections,
 	type StatSection,
@@ -121,6 +123,7 @@ function StatSheet({
 	season: Pick<SeasonConfig, "id" | "label">;
 	sheet: PlayerStatSheet;
 }) {
+	const zone = useTimeZone();
 	const scopes = scopesWithRows(sheet);
 	const [picked, setScope] = useBackState<StatScope>("mvm:own-scope", "career");
 	const scope = scopes.includes(picked) ? picked : scopes[0];
@@ -143,7 +146,7 @@ function StatSheet({
 				/>
 				{sheet.updatedAt ? (
 					<small className="mv-bar__note">
-						Updated {new Date(sheet.updatedAt).toLocaleDateString("en-GB")}
+						Updated {zoneDay(sheet.updatedAt, zone)}
 					</small>
 				) : null}
 			</div>

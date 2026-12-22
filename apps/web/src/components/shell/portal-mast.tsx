@@ -15,6 +15,8 @@ import {
 } from "@renown/game-data";
 import Image from "next/image";
 import { authClient } from "@/lib/auth-client";
+import { useAccountTimeZone } from "@/lib/time-zone/account";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { RankBadge } from "../badge-3d/rank-badge";
 import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
@@ -90,6 +92,7 @@ export function PortalMast({
 	tab,
 	tabCounts,
 }: PortalMastProps) {
+	const zone = useTimeZone();
 	const isAuthenticated = player !== null;
 	const progress = snapshot.progression;
 	const seasonBadge = getSeasonLevelBadge(progress.seasonLevel);
@@ -98,6 +101,7 @@ export function PortalMast({
 	const chipPaint = useChipPaint(isAuthenticated && online);
 	// The same session atom the portal reads authPending from.
 	const session = authClient.useSession();
+	useAccountTimeZone(session);
 	const checkFailed = online && !authPending && sessionCheckFailed(session);
 	return (
 		<header className="rn-mast">
@@ -140,7 +144,7 @@ export function PortalMast({
 					role="status"
 				>
 					<span className="rn-tag rn-tag--red">Offline</span>
-					{dataAt ? ` Saved ${formatSavedAt(dataAt)}` : null}
+					{dataAt ? ` Saved ${formatSavedAt(dataAt, zone)}` : null}
 				</span>
 			)}
 			{isAuthenticated && online ? (

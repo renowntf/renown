@@ -1,5 +1,6 @@
 "use client";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { formatWhen } from "./format";
 import { ActionError, ConfirmButton, SecuritySection } from "./security-parts";
 import type { SessionRow, SessionsProps } from "./types";
@@ -12,6 +13,7 @@ function SessionItem({
 	onRevoke: SessionsProps["onRevoke"];
 	session: SessionRow;
 }) {
+	const zone = useTimeZone();
 	const { error, pending, run } = useAction();
 	return (
 		<li className={session.current ? "rn-sec__row is-current" : "rn-sec__row"}>
@@ -24,7 +26,7 @@ function SessionItem({
 				</b>
 				<small>
 					{session.place ? `${session.place}. ` : ""}
-					Last active {formatWhen(session.lastActiveAt)}
+					Last active {formatWhen(session.lastActiveAt, zone)}
 				</small>
 				<ActionError message={error} />
 			</div>

@@ -6,6 +6,8 @@
 
 import { useEffect, useState } from "react";
 
+import { zoneWords } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { readableStack, type SourceMap } from "@/lib/trace/source-map";
 
 export type TraceKind = "api" | "game" | "report" | "sm-log" | "web";
@@ -54,13 +56,13 @@ const KIND_LABEL = Object.fromEntries(
 	TRACE_KINDS.map((kind) => [kind.value, kind.label])
 ) as Record<TraceKind, string>;
 
-const TIME = new Intl.DateTimeFormat("en-GB", {
+const TIME: Intl.DateTimeFormatOptions = {
 	day: "numeric",
 	hour: "2-digit",
 	minute: "2-digit",
 	month: "short",
 	second: "2-digit",
-});
+};
 
 function headline(row: TraceRow): string {
 	if (row.kind === "api") {
@@ -243,6 +245,7 @@ export function TraceRows({
 	onSearch: (q: string) => void;
 	rows: TraceRow[];
 }) {
+	const zone = useTimeZone();
 	// 25 lines at a time; a new search starts from the top again.
 	const [shown, setShown] = useState(TRACE_STEP);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new list is a new search
@@ -262,7 +265,9 @@ export function TraceRows({
 					<li data-level={row.level} key={row.id}>
 						<details>
 							<summary>
-								<time dateTime={row.at}>{TIME.format(new Date(row.at))}</time>
+								<time dateTime={row.at}>
+									{zoneWords(row.at, TIME, zone, "en-GB")}
+								</time>
 								<span className="admin-trace__kind">
 									{KIND_LABEL[row.kind]}
 								</span>

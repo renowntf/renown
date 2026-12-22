@@ -1,24 +1,18 @@
+import { zoneWords } from "@/lib/time-zone/format";
+
 import type { When } from "./types";
 
-const UTC_FORMAT = new Intl.DateTimeFormat("en-GB", {
+const WHEN: Intl.DateTimeFormatOptions = {
 	day: "numeric",
 	hour: "2-digit",
 	minute: "2-digit",
 	month: "short",
-	timeZone: "UTC",
 	year: "numeric",
-});
+};
 
-/**
- * "6 Dec 2026, 07:04 UTC". Always UTC, so the server and the browser print
- * the same text and hydration never mismatches.
- */
-export function formatWhen(value: When): string {
-	const date = value instanceof Date ? value : new Date(value);
-	if (Number.isNaN(date.getTime())) {
-		return String(value);
-	}
-	return `${UTC_FORMAT.format(date)} UTC`;
+/** "6 Dec 2026, 07:04" in the reader's time zone. */
+export function formatWhen(value: When, zone: string): string {
+	return zoneWords(value, WHEN, zone, "en-GB") || String(value);
 }
 
 /** The base32 secret inside an otpauth:// URI, for typing in by hand. */

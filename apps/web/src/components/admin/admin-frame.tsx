@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { useTimeZone } from "@/lib/time-zone/store";
 
 import { ChatDock } from "../chat/chat-dock";
 import { useEnlistment } from "../enlistment";
@@ -38,6 +39,7 @@ export function AdminFrame({
 	/** Opens an address of the game; asks first while edits are not saved. */
 	onLeave: (href: string) => void;
 }>) {
+	const zone = useTimeZone();
 	const router = useRouter();
 	const {
 		data: session,
@@ -118,6 +120,7 @@ export function AdminFrame({
 					online,
 					playlists,
 					snapshot,
+					zone,
 				})}
 			/>
 			<ChatDock enabled={hydrated && online} party={null} userId={userId} />

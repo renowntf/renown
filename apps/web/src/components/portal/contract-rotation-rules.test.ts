@@ -56,10 +56,19 @@ describe("contract rotation rules", () => {
 				resetsAt: "2026-12-08T00:00:00.000Z",
 			},
 		};
-		expect(rerollBlock(false, rotation)?.short).toBe("Sign in to reroll");
-		expect(rerollBlock(true, rotation)?.short).toBe("No rerolls left today");
+		expect(rerollBlock(false, rotation, "UTC")?.short).toBe(
+			"Sign in to reroll"
+		);
+		const spent = rerollBlock(true, rotation, "Asia/Kolkata");
+		expect(spent?.short).toBe("No rerolls left today");
+		// 00:00 UTC is 05:30 on this merc's clock.
+		expect(spent?.long).toContain("5:30");
 		expect(
-			rerollBlock(true, { ...rotation, daily: daily({ rerollsLeft: 1 }) })
+			rerollBlock(
+				true,
+				{ ...rotation, daily: daily({ rerollsLeft: 1 }) },
+				"UTC"
+			)
 		).toBeNull();
 	});
 
@@ -77,9 +86,10 @@ describe("contract rotation rules", () => {
 	test("no reroll text sends a merc to buy one: the API never sells it", () => {
 		// cosmetics-store.ts refuses every consumable ("Not in the catalog yet").
 		expect(cosmeticItem("useful-contract-reroll")?.consumable).toBe(true);
-		const out = rerollBlock(true, {
+		const rotation = {
 			daily: daily({ rerollsLeft: 0 }),
-		} as Parameters<typeof rerollBlock>[1]);
+		} as Parameters<typeof rerollBlock>[1];
+		const out = rerollBlock(true, rotation, "UTC");
 		expect(out).not.toBeNull();
 		for (const text of [REROLL_SOURCES, String(out?.long)]) {
 			expect(text).not.toContain("Catalog");

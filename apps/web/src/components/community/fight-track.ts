@@ -10,6 +10,8 @@ import type {
 } from "@renown/game-data";
 import { communityRewards } from "@renown/game-data";
 
+import { zoneWords } from "@/lib/time-zone/format";
+
 import { fmt } from "./community-words";
 import { medal } from "./fight-facts";
 import type { CommunityGoalEntry } from "./use-community-goals";
@@ -167,15 +169,15 @@ export interface Prize {
 	lines: string[];
 	/** The merc qualifies now. */
 	met: boolean;
+	/** The first line holds a day, right only once the reader's zone is
+	 * known. */
+	timed?: true;
 	title: string;
 }
 
 /** "Beat it by 29 Dec" in the merc's own time. */
-export function localDay(at: number): string {
-	return new Date(at).toLocaleDateString("en-GB", {
-		day: "numeric",
-		month: "short",
-	});
+function localDay(at: number, zone: string): string {
+	return zoneWords(at, { day: "numeric", month: "short" }, zone, "en-GB");
 }
 
 /** A prize's name without the words its picture says already. */
@@ -201,7 +203,8 @@ function prizeTitle(
 /** What a merc must do for a prize, in a line. */
 function prizeNeed(
 	definition: CommunityGoalDefinition,
-	reward: CommunityReward
+	reward: CommunityReward,
+	zone: string
 ) {
 	if (reward.who === "top") {
 		return `Top ${reward.top ?? 0}${reward.when === "always" ? ", win or lose" : ""}`;
@@ -209,7 +212,8 @@ function prizeNeed(
 	switch (reward.when) {
 		case "early":
 			return `Beat it by ${localDay(
-				Date.parse(definition.endsAt) - (reward.earlyHours ?? 0) * HOUR
+				Date.parse(definition.endsAt) - (reward.earlyHours ?? 0) * HOUR,
+				zone
 			)}`;
 		case "overkill":
 			return `${fmt(reward.overkill ?? 0)} past zero`;
@@ -269,7 +273,11 @@ function stillPays(
 
 /** The prizes that hang on the fight's end: what it pays when the boss
  * falls, and once it is over, only what still pays. */
-export function fightPrizes(entry: CommunityGoalEntry, now: number): Prize[] {
+export function fightPrizes(
+	entry: CommunityGoalEntry,
+	now: number,
+	zone: string
+): Prize[] {
 	const { definition, me, state } = entry;
 	const first = firstHit(definition);
 	const standing = communityRewards(
@@ -283,7 +291,7 @@ export function fightPrizes(entry: CommunityGoalEntry, now: number): Prize[] {
 			continue;
 		}
 		const title = prizeTitle(definition, reward);
-		const lines = [prizeNeed(definition, reward)];
+		const lines = [prizeNeed(definition, reward, zone)];
 		if (reward.xp && !title.endsWith(" XP")) {
 			lines.push(`+${fmt(reward.xp)} XP`);
 		}
@@ -294,6 +302,7 @@ export function fightPrizes(entry: CommunityGoalEntry, now: number): Prize[] {
 			id: reward.id,
 			lines,
 			met: status === "earned" || (status === "pending" && sure),
+			...(reward.when === "early" ? { timed: true as const } : {}),
 			title,
 		});
 	}

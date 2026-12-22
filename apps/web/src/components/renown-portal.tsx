@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { useTimeZone } from "@/lib/time-zone/store";
 
 import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
@@ -92,6 +93,7 @@ export default function RenownPortal({
 	lobbyPhoto,
 	serverNow,
 }: RenownPortalProps = {}) {
+	const zone = useTimeZone();
 	const router = useRouter();
 	const {
 		data: session,
@@ -279,6 +281,7 @@ export default function RenownPortal({
 		online,
 		playlists,
 		snapshot,
+		zone,
 	});
 	const openContracts = isAuthenticated
 		? snapshot.seasonContracts.filter(

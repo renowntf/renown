@@ -31,6 +31,9 @@ import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { useRecruitDrive } from "@/components/use-recruit-drive";
 import { authClient } from "@/lib/auth-client";
+import { useAccountTimeZone } from "@/lib/time-zone/account";
+import { zoneWords } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 
 import "../../styles/recruit.css";
 import "../../styles/drive.css";
@@ -38,13 +41,11 @@ import "../../styles/drive.css";
 /** A Steam account has no address of its own: it gets this stand-in. */
 const STAND_IN_DOMAIN = "@renown.tf";
 
-function formatDay(iso: string): string {
-	return new Date(iso).toLocaleDateString(undefined, {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	});
-}
+const SIGNED_UP: Intl.DateTimeFormatOptions = {
+	day: "numeric",
+	month: "long",
+	year: "numeric",
+};
 
 /** The tally of recruits, in four or more number wheels: 0127. */
 function Tally({ recruits }: { recruits: number | null }) {
@@ -73,7 +74,10 @@ function Tally({ recruits }: { recruits: number | null }) {
 }
 
 export default function EnlistPage() {
-	const { data: session, isPending } = authClient.useSession();
+	const zone = useTimeZone();
+	const sessionCheck = authClient.useSession();
+	const { data: session, isPending } = sessionCheck;
+	useAccountTimeZone(sessionCheck);
 	const online = useOnline();
 	const userId = session?.user?.id ?? null;
 	const gate = useEnlistment(userId, !isPending && online);
@@ -158,7 +162,7 @@ export default function EnlistPage() {
 				<dl className="enl-card__facts">
 					<div>
 						<dt>Signed up</dt>
-						<dd>{formatDay(me.enlistedAt)}</dd>
+						<dd>{zoneWords(me.enlistedAt, SIGNED_UP, zone)}</dd>
 					</div>
 					<div>
 						<dt>Status</dt>

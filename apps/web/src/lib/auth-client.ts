@@ -1,5 +1,6 @@
 import { polarClient } from "@polar-sh/better-auth/client";
 import { env } from "@renown/env/web";
+import { inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 import { patientFetch } from "./patient-fetch";
@@ -54,7 +55,13 @@ export function makeAuthClient(fetchImpl = patientFetch()) {
 			getServerUrl(env.NEXT_PUBLIC_SERVER_URL)
 		).toString(),
 		fetchOptions: { customFetchImpl: fetchImpl },
-		plugins: [polarClient()],
+		plugins: [
+			polarClient(),
+			// The merc's own time zone, null for Auto (packages/auth user-fields).
+			inferAdditionalFields({
+				user: { timeZone: { required: false, type: "string" } },
+			}),
+		],
 	});
 }
 

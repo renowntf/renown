@@ -6,6 +6,7 @@
 
 import type { TimerFeedEntry } from "@renown/game-data";
 import { formatTimeDelta, TIMER_CATEGORY_LABELS } from "@renown/game-data";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
 import { parseTimerFeed, recordsHref, timeAgo } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
@@ -30,6 +31,7 @@ function FeedRow({
 	mySteamId: string | null;
 	now: number;
 }) {
+	const zone = useTimeZone();
 	return (
 		<RecordsLink
 			className={`rn-row rc-feed ${compact ? "is-compact" : ""}`}
@@ -68,17 +70,17 @@ function FeedRow({
 					) : (
 						"First time"
 					)}
-					{compact ? ` · ${timeAgo(entry.finishedAt, now)}` : null}
+					{compact ? ` · ${timeAgo(entry.finishedAt, now, zone)}` : null}
 				</small>
 				{compact ? null : (
 					<small className="rc-show-phone">
-						{timeAgo(entry.finishedAt, now)}
+						{timeAgo(entry.finishedAt, now, zone)}
 					</small>
 				)}
 			</span>
 			{compact ? null : (
 				<span className="rc-feed__ago rc-hide-phone">
-					{timeAgo(entry.finishedAt, now)}
+					{timeAgo(entry.finishedAt, now, zone)}
 				</span>
 			)}
 		</RecordsLink>

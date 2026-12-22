@@ -169,7 +169,8 @@ export function friendGroups(sorted: readonly SteamFriend[]): {
 /** "3 runs together, last 2 days ago", or null with none. */
 export function playedTogetherText(
 	friend: SteamFriend,
-	now: number
+	now: number,
+	zone: string
 ): string | null {
 	const runs = friend.playedTogether ?? 0;
 	if (runs === 0) {
@@ -180,7 +181,7 @@ export function playedTogetherText(
 		return together;
 	}
 	// "Just now" and "Yesterday" read on inside the line; a date keeps its case.
-	const when = timeAgo(friend.lastPlayedAt, now);
+	const when = timeAgo(friend.lastPlayedAt, now, zone);
 	return `${together}, last ${when.charAt(0).toLowerCase()}${when.slice(1)}`;
 }
 

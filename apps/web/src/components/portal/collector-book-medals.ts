@@ -12,6 +12,8 @@ import {
 	serviceRecord,
 } from "@renown/game-data";
 
+import { zoneDay } from "@/lib/time-zone/format";
+
 import { gradeBadge } from "../badge-3d/badge-picture";
 import { objectiveLine, progressLine } from "../playlist-data";
 import type { BookChapter, BookItem } from "./collector-book-types";
@@ -19,19 +21,12 @@ import { formatNumber } from "./shared";
 
 const GRADE_LEVELS = [1, 26, 51, 76] as const;
 
-/** The day a merc's Nth service year was struck. */
-function anniversaryOf(since: string, year: number): Date {
+/** The day a merc's Nth service year was struck: "3 Dec 2027". Service years
+ * turn on the UTC day, so it is the same day for everyone. */
+function anniversaryOf(since: string, year: number): string {
 	const at = new Date(since);
 	at.setUTCFullYear(at.getUTCFullYear() + year);
-	return at;
-}
-
-function formatDate(date: Date): string {
-	return date.toLocaleDateString("en-GB", {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	});
+	return zoneDay(at, "UTC");
 }
 
 export function medalsChapter(
@@ -124,7 +119,7 @@ export function medalsChapter(
 		let progressText = "Counts from the day you enlist";
 		if (service) {
 			progressText = owned
-				? `Struck ${formatDate(anniversaryOf(service.since, year))}`
+				? `Struck ${anniversaryOf(service.since, year)}`
 				: `${formatNumber(Math.min(days, goal))} of ${formatNumber(goal)} days`;
 		}
 		return {

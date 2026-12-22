@@ -12,9 +12,10 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 
+import { zoneClock } from "@/lib/time-zone/format";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { CLASS_ICON_URLS } from "../portal/shared";
 import {
-	chatClock,
 	chatLineParts,
 	nameInitial,
 	safeAvatar,
@@ -119,6 +120,7 @@ export function ChatLineRow({
 	now,
 	onToggleActions,
 }: ChatLineRowProps) {
+	const zone = useTimeZone();
 	if (line.kind === "system" || !line.author) {
 		const href = siteLink(line.system?.link);
 		return (
@@ -126,7 +128,7 @@ export function ChatLineRow({
 				<p className="ch-line__text">
 					{href ? <Link href={href as Route}>{line.text}</Link> : line.text}
 				</p>
-				<time dateTime={line.at}>{chatClock(line.at, now)}</time>
+				<time dateTime={line.at}>{zoneClock(line.at, now, zone)}</time>
 			</li>
 		);
 	}
@@ -163,7 +165,7 @@ export function ChatLineRow({
 						>
 							{line.source.kind === "server" ? "In game" : "Web"}
 						</span>
-						<time dateTime={line.at}>{chatClock(line.at, now)}</time>
+						<time dateTime={line.at}>{zoneClock(line.at, now, zone)}</time>
 					</div>
 				)}
 				{line.replyTo ? (

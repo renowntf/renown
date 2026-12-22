@@ -17,6 +17,7 @@ import type {
 } from "@renown/game-data";
 import { useState } from "react";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import { LevelBadge } from "../level-badge";
 import {
 	FRIEND_FILTERS,
@@ -105,7 +106,8 @@ function FriendRow({
 	party: PartyState;
 	status: PartyStatus;
 }) {
-	const together = playedTogetherText(friend, now);
+	const zone = useTimeZone();
+	const together = playedTogetherText(friend, now, zone);
 	return (
 		<li className={`pt-friend is-${friend.status.replace("_", "-")}`}>
 			<span className="pt-friend__face">

@@ -6,6 +6,7 @@
 // for the whole board.
 
 import type { TimerBoardRow, TimerSquadMember } from "@renown/game-data";
+import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
 import type { CardLook } from "../cosmetics/types";
 import { formatRunDate, ordinal, recordsHref } from "../timer-view";
@@ -59,6 +60,7 @@ export function BoardPodium({
 	rows: readonly TimerBoardRow[];
 	you: string | null;
 }) {
+	const zone = useTimeZone();
 	const places: PodiumPlace[] = rows.map((row) => {
 		const finishers = row.squad.filter((member) => member.fromStart);
 		const lead = finishers[0]?.displayName ?? row.squad[0]?.displayName;
@@ -70,7 +72,7 @@ export function BoardPodium({
 				<>
 					<RecordGap row={row} />
 					{" · "}
-					{formatRunDate(row.finishedAt)}
+					{formatRunDate(row.finishedAt, zone)}
 				</>
 			),
 			key: row.runId,
@@ -108,6 +110,7 @@ export function TopRun({
 	sumOfBestMs?: number | null;
 	you: string | null;
 }) {
+	const zone = useTimeZone();
 	return (
 		<Board kind="timer" rows={row ? [row] : []}>
 			<div className="rn-paper rc-top" data-kind={kind}>
@@ -125,7 +128,7 @@ export function TopRun({
 						</p>
 						<p className="rc-top__when">
 							{kind === "you" ? `${ordinal(row.place)} place · ` : null}
-							{formatRunDate(row.finishedAt)}
+							{formatRunDate(row.finishedAt, zone)}
 						</p>
 						{sumOfBestMs ? (
 							<p className="rc-top__sob">
@@ -152,6 +155,7 @@ export function BoardRow({
 	row: TimerBoardRow;
 	you: string | null;
 }) {
+	const zone = useTimeZone();
 	return (
 		<RecordsLink
 			className={`rn-row rc-run ${ranIn(row, you) ? "is-you" : ""}`}
@@ -164,7 +168,9 @@ export function BoardRow({
 			<PlaceCoin place={row.place} />
 			<span className="rn-row__name">
 				<SquadNames faces looks={looks} squad={row.squad} you={you} />
-				<small className="rc-show-phone">{formatRunDate(row.finishedAt)}</small>
+				<small className="rc-show-phone">
+					{formatRunDate(row.finishedAt, zone)}
+				</small>
 			</span>
 			<span className="rc-run__time">
 				<RunTime ms={row.timeMs} />
@@ -181,7 +187,7 @@ export function BoardRow({
 			</span>
 			<span className="rc-num rc-hide-phone">{formatNumber(row.points)}</span>
 			<span className="rc-run__date rc-hide-phone">
-				{formatRunDate(row.finishedAt)}
+				{formatRunDate(row.finishedAt, zone)}
 			</span>
 		</RecordsLink>
 	);

@@ -16,7 +16,9 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { steppedFetch } from "@/lib/second-step";
+import { useTimeZone } from "@/lib/time-zone/store";
 
+import { shortWhen } from "./admin-api";
 import { LoadFailed, LoadWait } from "./admin-wait";
 
 import "../../styles/enlist.css";
@@ -39,15 +41,6 @@ function isView(value: unknown): value is FleetCapView {
 	);
 }
 
-function when(iso: string): string {
-	return new Date(iso).toLocaleString(undefined, {
-		day: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-		month: "short",
-	});
-}
-
 /** A playlist's name; an id this site does not know yet shows as it is. */
 function playlistLabel(id: string): string {
 	return isPlaylistId(id) ? playlistById(id).label : id;
@@ -62,6 +55,7 @@ async function errorOf(response: Response, fallback: string): Promise<string> {
 }
 
 export function AdminServerCap() {
+	const zone = useTimeZone();
 	const [view, setView] = useState<FleetCapView | null>(null);
 	const [failed, setFailed] = useState(false);
 	const [draft, setDraft] = useState<string | null>(null);
@@ -241,7 +235,7 @@ export function AdminServerCap() {
 				<ol className="admin-cap__history">
 					{view.history.slice(0, HISTORY_SHOWN).map((change) => (
 						<li key={`${change.at}-${change.new}`}>
-							<time dateTime={change.at}>{when(change.at)}</time>
+							<time dateTime={change.at}>{shortWhen(change.at, zone)}</time>
 							<span>{change.by.name || change.by.id}</span>
 							<b>
 								{change.old} to {change.new}

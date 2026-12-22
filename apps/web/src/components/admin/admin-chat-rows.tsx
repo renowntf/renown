@@ -13,6 +13,7 @@ import {
 	type ChatStanding,
 } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import {
 	type ChatResult,
 	closeChatReport,
@@ -37,6 +38,7 @@ export function ReportRow({
 	report: ChatReport;
 	run: RunChatAction;
 }) {
+	const zone = useTimeZone();
 	const { line } = report;
 	const { name, steamId } = line;
 	const reasons = report.reasons
@@ -88,7 +90,7 @@ export function ReportRow({
 				facts={[
 					name ?? "System",
 					steamId,
-					shortWhen(line.at),
+					shortWhen(line.at, zone),
 					`${report.reporters} ${
 						report.reporters === 1 ? "report" : "reports"
 					}: ${reasons}`,
@@ -112,6 +114,7 @@ export function MuteRow({
 	mute: ChatStanding;
 	run: RunChatAction;
 }) {
+	const zone = useTimeZone();
 	return (
 		<Row
 			buttons={
@@ -135,8 +138,8 @@ export function MuteRow({
 			<Facts
 				facts={[
 					mute.steamId,
-					mutedWords(mute.until),
-					`by ${mute.by}, ${shortWhen(mute.at)}`,
+					mutedWords(mute.until, zone),
+					`by ${mute.by}, ${shortWhen(mute.at, zone)}`,
 				]}
 			/>
 			<p className="rn-staff__note">Reason: {mute.reason}</p>
@@ -145,6 +148,7 @@ export function MuteRow({
 }
 
 export function LogRow({ entry }: { entry: ChatModLogEntry }) {
+	const zone = useTimeZone();
 	return (
 		<Row>
 			<p className="rn-staff__name">
@@ -154,7 +158,7 @@ export function LogRow({ entry }: { entry: ChatModLogEntry }) {
 			<Facts
 				facts={[
 					`by ${entry.by.name || "Admin"}`,
-					shortWhen(entry.at),
+					shortWhen(entry.at, zone),
 					entry.minutes === null ? null : `for ${entry.minutes} min`,
 				]}
 			/>

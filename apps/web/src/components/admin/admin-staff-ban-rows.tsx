@@ -14,7 +14,9 @@ import {
 } from "@renown/game-data";
 import type { ReactNode } from "react";
 
-import { type RunStaffAction, when } from "./admin-staff-rows";
+import { useTimeZone } from "@/lib/time-zone/store";
+import { shortWhen } from "./admin-api";
+import type { RunStaffAction } from "./admin-staff-rows";
 import { liftStaffBan, liftStaffIpBan } from "./staff-api";
 
 const BAN_SOURCES: Readonly<Record<StaffBanSource, string>> = {
@@ -61,6 +63,7 @@ function BanFacts({
 	onLift: () => void;
 	title: string;
 }) {
+	const zone = useTimeZone();
 	return (
 		<li className="admin-chat__row" data-testid="staff-ban">
 			<p className="admin-chat__meta">
@@ -74,7 +77,7 @@ function BanFacts({
 			</p>
 			<p className="admin-chat__note">
 				Reason: {ban.reason}. By {ban.by} {BAN_SOURCES[ban.source]},{" "}
-				{when(ban.at)}.
+				{shortWhen(ban.at, zone)}.
 			</p>
 			{ban.detection || ban.demo ? (
 				<p className="admin-chat__note admin-staff__seen">

@@ -17,7 +17,9 @@ import {
 	staffServersWords,
 } from "@renown/game-data";
 
+import { useTimeZone } from "@/lib/time-zone/store";
 import type { ChatResult } from "../chat/chat-api";
+import { shortWhen } from "./admin-api";
 import { removeStaffAdmin } from "./staff-api";
 
 /** Runs a staff action and says `done` when it worked. */
@@ -25,18 +27,6 @@ export type RunStaffAction = (
 	action: () => Promise<ChatResult<StaffAnswer>>,
 	done: string
 ) => void;
-
-export function when(iso: string): string {
-	const at = new Date(iso);
-	return Number.isNaN(at.getTime())
-		? ""
-		: at.toLocaleString(undefined, {
-				day: "numeric",
-				hour: "2-digit",
-				minute: "2-digit",
-				month: "short",
-			});
-}
 
 /** "just now", "4 min ago", "3 h ago" or "2 days ago". */
 export function ago(iso: string, now: number): string {
@@ -178,9 +168,10 @@ function targetWords({ ip, name }: StaffLogEntry["target"]): string {
 }
 
 export function StaffLogRow({ entry }: { entry: StaffLogEntry }) {
+	const zone = useTimeZone();
 	return (
 		<li className="admin-chat__log">
-			<span>{when(entry.at)}</span>
+			<span>{shortWhen(entry.at, zone)}</span>
 			<b>{entry.by || "Admin"}</b>
 			<span>
 				{STAFF_LOG_LABELS[entry.action]} {targetWords(entry.target)}

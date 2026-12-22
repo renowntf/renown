@@ -11,6 +11,8 @@
 import type { PortalSnapshot } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
+import { zoneClock } from "@/lib/time-zone/format";
+
 // v2: copies saved before contract progress became the merc's own may hold
 // sample counts, so they are no longer read.
 const PREFIX = "renown:offline:v2:";
@@ -126,14 +128,6 @@ export function forgetPlayer(playerId: string): void {
 }
 
 /** "14:02" today, "27 Nov 14:02" before. */
-export function formatSavedAt(savedAt: number, now = Date.now()): string {
-	const date = new Date(savedAt);
-	const time = date.toLocaleTimeString(undefined, {
-		hour: "2-digit",
-		minute: "2-digit",
-	});
-	if (new Date(now).toDateString() === date.toDateString()) {
-		return time;
-	}
-	return `${date.toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${time}`;
+export function formatSavedAt(savedAt: number, zone: string): string {
+	return zoneClock(savedAt, Date.now(), zone);
 }
