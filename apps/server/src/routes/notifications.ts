@@ -40,6 +40,7 @@ import {
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
+import { registerPushRoutes } from "./push";
 import { requireOwnSite } from "./queue";
 
 // Notifications: the signed-in merc's bell, and the announcements an admin
@@ -185,6 +186,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>): void {
 		dismissSchema,
 		(db, merc, body, now) => dismiss(db, merc, body.ids, now)
 	);
+	registerPushRoutes(app);
 
 	// Admin: every announcement, newest first.
 	app.get(

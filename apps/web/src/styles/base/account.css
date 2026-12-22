@@ -88,6 +88,91 @@
 	color: var(--rn-ink-soft);
 }
 
+/* Browser notifications: a row per kind of news, its switch at the end */
+.rn-push {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: inherit;
+}
+
+.rn-form .rn-push__switch {
+	position: relative;
+	display: flex;
+	gap: 14px;
+	align-items: center;
+	justify-content: space-between;
+	padding: 11px 16px 9px;
+	cursor: pointer;
+	background: var(--rn-fill-tan-soft);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+}
+
+.rn-push__words {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.rn-push__words strong {
+	font-weight: 400;
+	color: var(--rn-ink);
+}
+
+.rn-push__words span {
+	font-family: var(--rn-text);
+	font-size: 14px;
+	line-height: 1.4;
+	text-transform: none;
+}
+
+/* The real checkbox stays under the lever for the keyboard and screen
+   readers, as in the party's switches (styles/party/friends.css). */
+.rn-push__switch input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.rn-push__track {
+	position: relative;
+	flex: none;
+	width: 48px;
+	height: 26px;
+	background: #57504a;
+	border-radius: 13px;
+	box-shadow: var(--rn-inset-shade);
+	transition: background 120ms;
+}
+
+.rn-push__track::after {
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 18px;
+	height: 18px;
+	content: "";
+	background: var(--rn-cream);
+	border-radius: 50%;
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+	transition: transform 120ms;
+}
+
+.rn-push__switch input:checked + .rn-push__track {
+	background: var(--rn-green);
+}
+
+.rn-push__switch input:checked + .rn-push__track::after {
+	transform: translateX(22px);
+}
+
+.rn-push__switch input:focus-visible + .rn-push__track {
+	outline: 3px solid var(--rn-blu);
+	outline-offset: 3px;
+}
+
 /* How connecting Steam or adding an email went */
 .rn-form .rn-account__note,
 .rn-account__note {

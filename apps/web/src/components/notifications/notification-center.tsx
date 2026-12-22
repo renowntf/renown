@@ -14,7 +14,9 @@ import type { Route } from "next";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 
+import { usePushSync } from "../../lib/push/push-client";
 import { leavesSite } from "../../lib/site";
+import { useSession } from "../../lib/use-session";
 import { playSound } from "../sound";
 import {
 	notificationActions,
@@ -99,7 +101,9 @@ export function NotificationCenter({
 	trades: TradeBoardState;
 }) {
 	const router = useRouter();
+	const { data: session } = useSession();
 	useNotificationsPoll(enabled);
+	usePushSync(enabled ? (session?.user.id ?? null) : null);
 
 	// The site's own notices, made again from every trade and party answer.
 	// The playlists change with the clock; they are read, not watched. With

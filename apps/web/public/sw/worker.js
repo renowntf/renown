@@ -1,5 +1,5 @@
 // The renown.tf service worker's events (/sw.js loads this file last, after
-// stores.js, routes.js and answers.js). It keeps the site usable without a
+// stores.js, routes.js, answers.js and push.js). It keeps the site usable without a
 // network and never keeps a visitor on an older deploy:
 //
 // - Each build has its own stores (stores.js). A new deploy's worker takes

@@ -1,3 +1,5 @@
+import { env } from "@renown/env/web";
+
 import { BUILD_ID, SERVICE_WORKER_OFF } from "@/lib/build-id";
 import { NO_CACHE } from "@/lib/cache-control";
 import { workerScript } from "@/lib/sw-script";
@@ -10,10 +12,13 @@ import { workerScript } from "@/lib/sw-script";
 export const dynamic = "force-dynamic";
 
 export function GET(): Response {
-	return new Response(workerScript(BUILD_ID, SERVICE_WORKER_OFF), {
-		headers: {
-			"Cache-Control": NO_CACHE,
-			"Content-Type": "text/javascript; charset=utf-8",
-		},
-	});
+	return new Response(
+		workerScript(BUILD_ID, SERVICE_WORKER_OFF, env.NEXT_PUBLIC_SERVER_URL),
+		{
+			headers: {
+				"Cache-Control": NO_CACHE,
+				"Content-Type": "text/javascript; charset=utf-8",
+			},
+		}
+	);
 }

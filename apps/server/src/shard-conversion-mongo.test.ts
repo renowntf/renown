@@ -19,8 +19,8 @@ import type { ConvertedWallet } from "./shard-conversion";
 
 const url = process.env.TEST_MONGO_URL;
 
-// The modules load `@renown/db`, which needs the server env. Every call here
-// gets this file's own database, so nothing else loads.
+// The modules load `@renown/db` and the server env, which want a set-up
+// server. Every call here gets this file's own database, so neither loads.
 mock.module("@renown/db", () => ({
 	client: {
 		collection: () => {
@@ -29,6 +29,7 @@ mock.module("@renown/db", () => ({
 	},
 	disconnectDatabase: async () => undefined,
 }));
+mock.module("@renown/env/server", () => ({ env: {} }));
 const { BAR_LEDGER, COSMETIC_WALLETS } = await import("./bar-store");
 const { convertSpellShards, SHARD_CONVERSION_KEY } = await import(
 	"./shard-conversion"

@@ -11,8 +11,15 @@ describe("workerScript", () => {
 		const script = workerScript("mx1abc");
 		expect(script).toContain('self.RENOWN_BUILD = "mx1abc";');
 		expect(script).toContain(
-			'importScripts("/sw/stores.js?v=mx1abc", "/sw/routes.js?v=mx1abc", "/sw/answers.js?v=mx1abc", "/sw/worker.js?v=mx1abc");'
+			'importScripts("/sw/stores.js?v=mx1abc", "/sw/routes.js?v=mx1abc", "/sw/answers.js?v=mx1abc", "/sw/push.js?v=mx1abc", "/sw/worker.js?v=mx1abc");'
 		);
+	});
+
+	test("names the API's address when it is given one", () => {
+		expect(workerScript("mx1abc", false, "https://api.example.com")).toContain(
+			'self.RENOWN_API = "https://api.example.com";'
+		);
+		expect(workerScript("mx1abc")).not.toContain("RENOWN_API");
 	});
 
 	test("a new build is a new script, so the browser installs the new worker", () => {

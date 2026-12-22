@@ -128,6 +128,15 @@ export const env = createEnv({
 		USESEND_API_KEY: z.string().min(1).optional(),
 		// Defaults to https://send.amajor.ai.
 		USESEND_URL: z.url().optional(),
+		// Browser notifications (apps/server/src/push): on only when
+		// WEB_PUSH_ENABLED is "true" and all three VAPID values are usable. The
+		// keys are one pair, made once (infra/dokploy/README.md); the subject is
+		// a mailto: or https: address the push services can reach. Any text is
+		// taken here: a wrong value turns them off and never stops the server.
+		VAPID_PRIVATE_KEY: z.string().optional(),
+		VAPID_PUBLIC_KEY: z.string().optional(),
+		VAPID_SUBJECT: z.string().optional(),
+		WEB_PUSH_ENABLED: z.string().optional(),
 	},
 	skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

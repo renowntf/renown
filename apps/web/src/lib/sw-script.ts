@@ -11,6 +11,7 @@ export const WORKER_FILES = [
 	"/sw/stores.js",
 	"/sw/routes.js",
 	"/sw/answers.js",
+	"/sw/push.js",
 	"/sw/worker.js",
 ] as const;
 
@@ -20,8 +21,9 @@ export const OFF_FILE = "/sw/off.js";
 /**
  * The script of /sw.js for a build.
  * @param off true for the kill switch (RENOWN_SW_OFF=1 at build time)
+ * @param api the API's address, for the notifications (public/sw/push.js)
  */
-export function workerScript(build: string, off = false): string {
+export function workerScript(build: string, off = false, api = ""): string {
 	const files = off ? [OFF_FILE] : WORKER_FILES;
 	const imports = files
 		.map((file) => JSON.stringify(versioned(file, build)))
@@ -29,6 +31,7 @@ export function workerScript(build: string, off = false): string {
 	return [
 		`// renown.tf service worker, build ${JSON.stringify(build)}.`,
 		`self.RENOWN_BUILD = ${JSON.stringify(build)};`,
+		...(api ? [`self.RENOWN_API = ${JSON.stringify(api)};`] : []),
 		`importScripts(${imports});`,
 		"",
 	].join("\n");

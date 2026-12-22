@@ -16,6 +16,8 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { insertOnce } from "./lib/mongo-once";
+import { pushSoon } from "./push/push-send";
+import { createPushIndexes } from "./push/push-store";
 import { Database } from "./services/database";
 
 // Player notifications: one document per notification of one merc, made by
@@ -74,6 +76,12 @@ export interface NotifyInput {
 	kind: NotificationKind;
 	/** A site path (`/locker`) or an https link. */
 	link?: string | null;
+	/**
+	 * What a browser notification says instead of `body`. Needed when the body
+	 * holds someone's words (a chat line, a staff answer): those are read on
+	 * the site only, never on a lock screen.
+	 */
+	pushBody?: string;
 	/** The card's heading; the kind's own when left out. */
 	title?: string;
 }
@@ -141,7 +149,8 @@ async function prune(db: Db, steamId: string): Promise<void> {
 /**
  * Tells a merc something happened. Every feature calls this one. It never
  * throws: a notification that cannot be written is logged and skipped, and
- * the feature that called it goes on. True when a new one was written.
+ * the feature that called it goes on. True when a new one was written. The
+ * merc's browsers are told after it (push/push-send.ts), without waiting.
  */
 export async function notifyDb(
 	db: Db,
@@ -194,6 +203,7 @@ export async function notifyDb(
 		if (!written) {
 			return false;
 		}
+		pushSoon(db, { _id, ...fields }, input.pushBody);
 		await prune(db, steamId);
 		return true;
 	} catch (error) {
@@ -357,6 +367,7 @@ export const ensureNotificationIndexes = Effect.gen(function* () {
 	yield* database
 		.run(async (db) => {
 			const collection = db.collection(NOTIFICATIONS);
+			await createPushIndexes(db);
 			await collection.createIndex({ steamId: 1, createdAt: -1 });
 			await collection.createIndex({ steamId: 1, readAt: 1, visibleUntil: 1 });
 			return collection.createIndex(

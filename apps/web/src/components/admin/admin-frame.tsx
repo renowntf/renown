@@ -16,6 +16,7 @@ import {
 } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { dropPush } from "@/lib/push/push-client";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { useSession } from "@/lib/use-session";
 
@@ -75,7 +76,8 @@ export function AdminFrame({
 	}, [seasonThemeId]);
 	useEscapeMenu(useCallback(() => setMenuOpen(true), []));
 
-	const signOut = () => {
+	const signOut = async () => {
+		await dropPush();
 		authClient.signOut({
 			fetchOptions: {
 				onSuccess: () => {

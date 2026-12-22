@@ -57,7 +57,7 @@ function notifications() {
 	};
 }
 
-const testEnv = {
+export const testEnv = {
 	ALCHEMY_API_KEY: undefined as string | undefined,
 	ALCHEMY_API_URL: undefined as string | undefined,
 	CORS_ORIGIN: "http://localhost:3000",
@@ -71,6 +71,10 @@ const testEnv = {
 	RENOWN_WEB_SPELL_PURCHASES: "off",
 	RENOWN_WEB_URL: "http://localhost:3000",
 	STEAM_API_KEY: steamKey as string | undefined,
+	VAPID_PRIVATE_KEY: undefined as string | undefined,
+	VAPID_PUBLIC_KEY: undefined as string | undefined,
+	VAPID_SUBJECT: undefined as string | undefined,
+	WEB_PUSH_ENABLED: undefined as string | undefined,
 };
 
 function mockModules(): void {
@@ -304,6 +308,7 @@ export function useNotificationRoutes(): void {
 		globalThis.fetch = fakeSteam as typeof fetch;
 		testEnv.RENOWN_PLAY = "open";
 		testEnv.STEAM_API_KEY = steamKey;
+		testEnv.WEB_PUSH_ENABLED = undefined;
 		queueTuning.lobbyMs = 0;
 		queueTuning.statusMs = 0;
 		queueTuning.wakeAfterMs = 0;

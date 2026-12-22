@@ -143,6 +143,30 @@ Unset, the bot routes (`/api/renown/bot/*`) answer 503: the site and the
 Discord command still open tickets, but answers reach players only on their
 account page and as site notifications.
 
+## Browser notifications
+
+Mercs can turn on notifications in their browser on the account page
+(`apps/server/src/push`). They need one key pair, made once and kept: with a
+new pair, a browser gets nothing until its merc opens the site again. Make it
+on the host, not in a shared terminal or a chat:
+
+```sh
+npx web-push generate-vapid-keys
+```
+
+Then set all four in the Environment tab and redeploy `server`:
+
+```text
+WEB_PUSH_ENABLED=true
+VAPID_PUBLIC_KEY=<the public key>
+VAPID_PRIVATE_KEY=<the private key>
+VAPID_SUBJECT=mailto:<an address the push services can write to>
+```
+
+With any of them unset or malformed the feature is off: nothing is sent and
+the account page shows no setting. `WEB_PUSH_ENABLED=` turns it off again
+without losing anyone's settings.
+
 ## Steam bot
 
 The optional `steam-bot` service (`apps/steam-bot`, `Dockerfile.steam-bot`)

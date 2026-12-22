@@ -84,6 +84,13 @@ services:
       # Cloudflare Turnstile secret for the sign-up and sign-in captcha.
       # Unset: no captcha check.
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      # Browser notifications: on with WEB_PUSH_ENABLED=true and all three
+      # VAPID values ("Browser notifications" in infra/dokploy/README.md).
+      # Unset: off, and the account page shows no setting for them.
+      WEB_PUSH_ENABLED: ${WEB_PUSH_ENABLED:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
     networks: [renown]
 
   web:

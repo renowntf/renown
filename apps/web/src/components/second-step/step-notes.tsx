@@ -6,6 +6,7 @@
 import Link from "next/link";
 
 import { authClient } from "@/lib/auth-client";
+import { dropPush } from "@/lib/push/push-client";
 import { keepReturnPath } from "@/lib/return-path";
 
 import { useAction } from "../security/use-action";
@@ -51,6 +52,7 @@ export function SignInAgain() {
 					disabled={pending}
 					onClick={() =>
 						run(async () => {
+							await dropPush();
 							const answer = await authClient.signOut();
 							if (answer.error) {
 								throw new Error(answer.error.message);

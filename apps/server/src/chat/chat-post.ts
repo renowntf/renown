@@ -249,6 +249,7 @@ async function writeChatLine(
 				dedupeKey: `chat_mention:${line.id}`,
 				kind: "chat_mention",
 				link: "/?chat=open",
+				pushBody: "Open the global chat to read it.",
 				title:
 					target === answered
 						? `${poster.author.name} replied to you`

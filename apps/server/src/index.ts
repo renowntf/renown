@@ -62,6 +62,7 @@ import { linkRounds } from "./link-sync";
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ownSiteChangesOnly } from "./own-site";
+import { announcementPushRounds } from "./push/push-send";
 import { ensureRecruitIndexes } from "./recruit-drive";
 import { ensureRobotLogIndexes } from "./robot-log-store";
 import { ensureRotationClearIndexes } from "./rotation-clear-store";
@@ -453,6 +454,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	}
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
+	runtime.runFork(announcementPushRounds);
 	// Staff sync: owners and admins hear when a game server stops fetching
 	// its admins and bans (staff-alert.ts). A failed look changes nothing.
 	runtime.runFork(

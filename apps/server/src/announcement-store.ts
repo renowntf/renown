@@ -48,6 +48,8 @@ export interface StoredAnnouncement {
 	endsAt: Date | null;
 	link: string | null;
 	liveUntil: Date;
+	/** When it was sent to browsers (push/push-send.ts): once, never again. */
+	pushedAt?: Date | null;
 	severity: AnnouncementSeverity;
 	startsAt: Date;
 	title: string;
@@ -215,6 +217,7 @@ export async function createAnnouncement(
 		...storedFields(draft, now),
 		createdAt: now,
 		createdBy,
+		pushedAt: null,
 		updatedAt: now,
 	};
 	await db.collection<StoredAnnouncement>(ANNOUNCEMENTS).insertOne(doc);
@@ -278,6 +281,18 @@ export async function takeDownAnnouncement(
 	const fields = { endsAt: now, liveUntil: now, updatedAt: now };
 	await collection.updateOne({ _id: id }, { $set: fields });
 	return { announcement: publicAnnouncement({ ...current, ...fields }) };
+}
+
+/** True for the one caller that may send this announcement to browsers. */
+export async function claimAnnouncementPush(
+	db: Db,
+	id: string,
+	now: Date
+): Promise<boolean> {
+	const claimed = await db
+		.collection<StoredAnnouncement>(ANNOUNCEMENTS)
+		.updateOne({ _id: id, pushedAt: null }, { $set: { pushedAt: now } });
+	return claimed.modifiedCount === 1;
 }
 
 /** A merc's marks on these announcements, by announcement id. */

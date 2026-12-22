@@ -19,6 +19,7 @@ import {
 } from "@renown/game-data";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 
+import { answerPushes, clearDonePushes } from "@/lib/push/push-shown";
 import {
 	carryCards,
 	EMPTY_LEDGER,
@@ -187,6 +188,9 @@ function update(change: (current: StoreState) => StoreState) {
 	persist();
 	for (const listener of listeners) {
 		listener();
+	}
+	if (next.answer) {
+		void clearDonePushes(items, next.ledger, next.answer.serverTime);
 	}
 }
 
@@ -372,8 +376,10 @@ export function useNotificationsPoll(enabled: boolean) {
 		refreshNow = () => void load();
 		void load();
 		document.addEventListener("visibilitychange", load);
+		const stopAnswering = answerPushes(load);
 		return () => {
 			refreshNow = null;
+			stopAnswering();
 			controller.abort();
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", load);

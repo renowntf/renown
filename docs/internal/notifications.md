@@ -47,6 +47,18 @@ All answer 401 to a guest, like the other player routes; the site then hides the
 
 Both writes take JSON from Renown only and answer the new `NotificationsAnswer`. Ids starting with `announcement:` mark that announcement for this merc only. An id that is not the merc's own changes nothing.
 
+## Browser notifications
+
+The same notifications, sent to a merc's own browsers while renown.tf is closed. Off until the server has its keys (`infra/dokploy/README.md`, "Browser notifications"): the routes answer 404, `/account` shows no setting and nothing is sent.
+
+- **Sending** (`apps/server/src/push`). `notifyDb` hands every notification it writes to `pushSoon`, which it never waits for. An announcement for everyone is sent by a round every 30 seconds, once (`pushedAt`), and only in its first hour.
+- **Someone's own words stay on the site.** A producer whose body quotes a person passes `pushBody`, the line the browser shows instead (a chat mention, a ticket answer).
+- **Switches** (`packages/game-data/src/notification-push.ts`), one per category and account: Party, Items and Announcements start on, Community and Progress off. Trades get one when the trade API sends its first notification: add `trades` to `PUSH_CATEGORIES` then.
+- **Urgency.** A kind whose card is sticky (a ready match, a party invite) goes with high urgency. No message outlives its notification.
+- **Whose browser.** One document per browser in `renown_push_subscriptions`, with the account and the session that turned it on. It goes when the merc signs out or turns it off, when that session is gone, and when the push service says so. The account's ten latest browsers are kept.
+- **Shown once** (`apps/web/public/sw/push.js`). The tag is the notification's id. A page in front of the merc shows its card instead; Safari always shows both. What is read, dismissed or over on the site is cleared from the device the next time the site is open there.
+- **Routes** (signed in): `GET /api/renown/notifications/push` answers `PushAnswer`; `POST` to `/subscribe` (the browser's `PushSubscription`), `/unsubscribe` (`{ "endpoint": "..." }`) and `/settings` (the switches to change) answer the new one. Only the known push services are taken as an address.
+
 ## Announcements (admin)
 
 Same admin role as `/api/renown/admin/config`.
@@ -81,7 +93,7 @@ yield* notify(steamId, {
 await notifyDb(db, steamId, { kind: "badge", body: "New badge: One-Year Club.", dedupeKey: "badge:one-year-club" }, now);
 ```
 
-Only `kind` and `body` are needed. `title` defaults to the kind's heading, `actions` to the kind's own buttons (`defaultNotificationActions`). `data` holds the ids the buttons need. `expiresAt` hides the card after that time. Pick a `dedupeKey` that names the event (the coin, the invite, the payout period), not the moment, unless the moment is the event. Put the producer's wording in `notification-producers.ts` next to the others.
+Only `kind` and `body` are needed. `title` defaults to the kind's heading, `actions` to the kind's own buttons (`defaultNotificationActions`). `data` holds the ids the buttons need. `expiresAt` hides the card after that time. `pushBody` is what a browser shows instead of a `body` that quotes someone. Pick a `dedupeKey` that names the event (the coin, the invite, the payout period), not the moment, unless the moment is the event. Put the producer's wording in `notification-producers.ts` next to the others.
 
 ### The trade API
 

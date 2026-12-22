@@ -331,6 +331,8 @@ async function tellPlayer(
 				dedupeKey: `ticket-${ticket._id}-${at.getTime()}`,
 				kind: "announcement",
 				link,
+				pushBody:
+					kind === "closed" ? undefined : "Open the ticket to read the answer.",
 				title:
 					kind === "closed"
 						? `Ticket #${ticket._id} closed`

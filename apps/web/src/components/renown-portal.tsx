@@ -11,6 +11,7 @@ import { startTransition, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
+import { dropPush } from "@/lib/push/push-client";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { useSession } from "@/lib/use-session";
 
@@ -244,12 +245,13 @@ export default function RenownPortal({
 		gateOpen: gate.open,
 		offlineRefusal,
 	});
-	function signOut() {
+	async function signOut() {
 		// The session lives on the server: signing out without a connection
 		// would end nothing.
 		if (offlineRefusal()) {
 			return;
 		}
+		await dropPush();
 		authClient.signOut({
 			fetchOptions: {
 				onSuccess: () => {
