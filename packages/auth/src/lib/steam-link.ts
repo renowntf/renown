@@ -7,6 +7,7 @@ import type { GenericEndpointContext } from "better-auth";
 import {
 	accountDataHandler,
 	isBanned,
+	isTwoStep,
 	joinAccounts,
 	readSignInMethods,
 } from "./account-join";
@@ -47,7 +48,12 @@ export async function linkSteam(
 		// The merc signed in with Steam before, which made an account of its
 		// own. It stays, and the email account moves into it.
 		const theirs = await readSignInMethods(ctx, owner.id);
-		if (theirs.credential || isBanned(owner)) {
+		if (
+			theirs.credential ||
+			isBanned(owner) ||
+			// Steam alone must not put a new email on a guarded account.
+			(await isTwoStep(ctx, owner.id))
+		) {
 			return "taken";
 		}
 		const joined = await joinAccounts(ctx, {

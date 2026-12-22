@@ -141,8 +141,9 @@ describe("Renown route invariants", () => {
 		setSession({ user: { id: "admin-1", name: "Admin", role: "admin" } });
 		const config = await postJson("/api/renown/admin/config", {});
 		expect(config.status).toBe(503);
+		// Two-step sign-in can't be checked, so nobody gets in.
 		expect(await config.json()).toEqual({
-			error: "Could not persist admin configuration",
+			error: "Two-step sign-in could not be checked. Try again.",
 		});
 	});
 

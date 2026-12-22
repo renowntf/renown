@@ -10,6 +10,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@better-auth/passkey": "catalog:",
     "@polar-sh/better-auth": "catalog:",
     "@ramka/react": "0.1.1",
     "@renown/env": "workspace:*",
@@ -18,6 +19,7 @@
     "@swc/helpers": "^0.5.23",
     "@tanstack/react-form": "catalog:",
     "babel-plugin-react-compiler": "^1.0.0",
+    "@simplewebauthn/browser": "^13.2.2",
     "better-auth": "catalog:",
     "evlog": "catalog:",
     "lucide-react": "catalog:",

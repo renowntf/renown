@@ -2,6 +2,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { requireAdmin } from "../admin-access";
 import { readLeavers } from "../conduct-store";
 import {
 	type AppEnv,
@@ -9,7 +10,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireGameServer,
 	requireJson,
 	route,

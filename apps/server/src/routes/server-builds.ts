@@ -2,7 +2,8 @@ import type { ServerBuildsView } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
-import { type AppEnv, orUnavailable, requireAdmin, route } from "../http";
+import { requireAdmin } from "../admin-access";
+import { type AppEnv, orUnavailable, route } from "../http";
 import { masterHead, readHeartbeats, serverBuildRows } from "../server-builds";
 import { Database } from "../services/database";
 import { GameServers } from "../services/game-servers";

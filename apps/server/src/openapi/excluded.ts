@@ -51,6 +51,11 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/admin/team/:userId/role",
 		reason: "admin",
 	},
+	{
+		method: "post",
+		path: "/api/renown/admin/team/:userId/second-step/reset",
+		reason: "admin",
+	},
 	{ method: "post", path: "/api/renown/server-trace", reason: "game-server" },
 	{ method: "post", path: "/api/renown/server-report", reason: "game-server" },
 	{ method: "post", path: "/api/renown/trace/client", reason: "internal" },

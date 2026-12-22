@@ -13,6 +13,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { requireAdmin } from "../admin-access";
 import { publishEvent } from "../events";
 import {
 	type AppContext,
@@ -21,7 +22,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireGameServer,
 	requireJson,
 	requireSession,
@@ -248,7 +248,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("PUT /api/renown/admin/surges/config")(function* (c) {
 				const database = yield* Database;
-				yield* requireAdmin(c);
+				yield* requireAdmin(c, "critical");
 				yield* requireJson(c, "Surge settings must be JSON");
 				const body = yield* jsonBody(c);
 				const problem = surgeConfigProblem(body);
@@ -288,7 +288,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/surges/start")(function* (c) {
 				const database = yield* Database;
-				yield* requireAdmin(c);
+				yield* requireAdmin(c, "critical");
 				yield* requireJson(c, "Surge start must be JSON");
 				const body = yield* decode(
 					startSchema,
@@ -320,7 +320,7 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/surges/:id/cancel")(function* (c) {
 				const database = yield* Database;
-				yield* requireAdmin(c);
+				yield* requireAdmin(c, "critical");
 				const id = c.req.param("id") ?? "";
 				if (!SURGE_ID_PATTERN.test(id)) {
 					return yield* refuse(404, "No upcoming event has this id");

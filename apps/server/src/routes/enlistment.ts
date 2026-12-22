@@ -3,6 +3,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { requireAdmin } from "../admin-access";
 import {
 	enlist,
 	enlistRequestSchema,
@@ -17,7 +18,6 @@ import {
 	decode,
 	jsonBody,
 	orUnavailable,
-	requireAdmin,
 	requireJson,
 	requireSession,
 	route,
@@ -249,8 +249,10 @@ export function registerEnlistmentRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/enlistments",
 		route(
 			Effect.fn("GET /api/renown/admin/enlistments")(function* (c) {
-				yield* requireAdmin(c);
-				if (c.req.query("format") === "csv") {
+				const isExport = c.req.query("format") === "csv";
+				// The list holds addresses: an export of player data.
+				yield* requireAdmin(c, isExport ? "critical" : undefined);
+				if (isExport) {
 					const csv = yield* readEnlistmentNoticeCsv.pipe(
 						orUnavailable("Could not read the enlistments")
 					);

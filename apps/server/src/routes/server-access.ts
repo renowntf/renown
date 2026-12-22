@@ -1,13 +1,13 @@
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { requireAdmin } from "../admin-access";
 import {
 	type AppEnv,
 	decode,
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireJson,
 	route,
 } from "../http";
@@ -52,7 +52,7 @@ export function registerServerAccessRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/servers/:serverId/access")(
 				function* (c) {
-					yield* requireAdmin(c);
+					yield* requireAdmin(c, "critical");
 					const serverId = c.req.param("serverId") ?? "";
 					if (!SERVER_ID.test(serverId)) {
 						return yield* refuse(400, "Invalid server id");

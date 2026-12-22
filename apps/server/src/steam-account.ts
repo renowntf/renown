@@ -28,28 +28,34 @@ export function storedUserIds(userId: string): (string | ObjectId)[] {
 		: [userId];
 }
 
+/** The Steam ID linked to an account, for code that holds the database. */
+export async function findSteamIdForUserDb(
+	db: Db,
+	userId: string
+): Promise<string | undefined> {
+	const account = await db.collection<StoredAccount>("account").findOne({
+		providerId: "steam",
+		userId: { $in: storedUserIds(userId) },
+	});
+	return account?.providerId === "steam" &&
+		typeof account.accountId === "string" &&
+		STEAM_ID_PATTERN.test(account.accountId)
+		? account.accountId
+		: undefined;
+}
+
 /** The Steam ID linked to an account. Email-only accounts have none. */
 export const findSteamIdForUser = Effect.fn("findSteamIdForUser")(
 	function* (userId: string) {
 		const database = yield* Database;
-		const account = yield* database.run((db) =>
-			db.collection<StoredAccount>("account").findOne({
-				providerId: "steam",
-				userId: { $in: storedUserIds(userId) },
-			})
-		);
-		return account?.providerId === "steam" &&
-			typeof account.accountId === "string" &&
-			STEAM_ID_PATTERN.test(account.accountId)
-			? account.accountId
-			: undefined;
+		return yield* database.run((db) => findSteamIdForUserDb(db, userId));
 	},
 	orDefault((): string | undefined => undefined)
 );
 
 /**
  * Which of these Steam IDs belong to a site account with the `admin` role,
- * as everywhere else on the API (http.ts requireAdmin).
+ * as everywhere else on the API (admin-access.ts requireAdmin).
  */
 export async function adminSteamIds(
 	db: Db,

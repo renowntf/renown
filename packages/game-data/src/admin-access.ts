@@ -49,6 +49,8 @@ export interface StaffMe {
 	id: string;
 	name: string;
 	role: StaffRole;
+	/** The portal shuts then, unless two-step sign-in is set up. */
+	setUpBy?: string;
 }
 
 const str = (value: unknown): string | null =>
@@ -72,6 +74,7 @@ export function parseStaffMe(value: unknown): StaffMe | null {
 		id,
 		name: playerNameText(value.name) ?? "",
 		role,
+		...(str(value.setUpBy) ? { setUpBy: String(value.setUpBy) } : {}),
 	};
 }
 
@@ -216,11 +219,12 @@ export function parseAdminPlayers(value: unknown): AdminPlayersAnswer | null {
 		: null;
 }
 
-export const TEAM_ACTIONS = ["grant_mod", "revoke_mod"] as const;
+export const TEAM_ACTIONS = ["grant_mod", "revoke_mod", "reset_two_step"] as const;
 export type TeamAction = (typeof TEAM_ACTIONS)[number];
 
 export const TEAM_ACTION_LABELS: Readonly<Record<TeamAction, string>> = {
 	grant_mod: "Made mod",
+	reset_two_step: "Reset two-step sign-in",
 	revoke_mod: "Took back mod",
 };
 
@@ -230,15 +234,19 @@ export interface TeamMember {
 	name: string;
 	role: StaffRole;
 	steamId: string | null;
+	/** An authenticator app or a passkey is set up. */
+	twoStep: boolean;
 	userId: string;
 }
 
-/** One role change: who changed whom, and when. */
+/** One change to the team: who changed whom, and when. */
 export interface TeamLogEntry {
 	action: TeamAction;
 	at: string;
 	by: { id: string; name: string };
 	id: string;
+	/** Why; only a two-step reset says. */
+	reason?: string;
 	target: { id: string; name: string };
 }
 
@@ -266,6 +274,7 @@ function parseMember(value: unknown): TeamMember | null {
 				name: playerNameText(value.name) ?? "",
 				role,
 				steamId: str(value.steamId),
+				twoStep: value.twoStep === true,
 				userId,
 			}
 		: null;
@@ -280,8 +289,9 @@ function parseTeamLog(value: unknown): TeamLogEntry | null {
 	const target = parsePerson(value.target);
 	const id = str(value.id);
 	const at = str(value.at);
+	const reason = str(value.reason);
 	return action && by && target && id && at
-		? { action, at, by, id, target }
+		? { action, at, by, id, ...(reason ? { reason } : {}), target }
 		: null;
 }
 

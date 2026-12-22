@@ -7,6 +7,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { admin } from "better-auth/plugins";
 
 import { polarClient } from "./lib/payments";
+import { secondStepPlugins } from "./lib/second-step";
 import { linkProviders, socialLinksOnly } from "./lib/social-links";
 import { steamOpenId } from "./lib/steam-openid";
 
@@ -92,8 +93,12 @@ export function createAuth() {
 			admin(),
 			steamOpenId(),
 			socialLinksOnly(),
+			...secondStepPlugins(env.RENOWN_WEB_URL),
 		],
 		secret: env.BETTER_AUTH_SECRET,
+		// How fresh a sign-in must be is the second step's own rule
+		// (lib/second-step-gates.ts), which can also ask for a confirmation.
+		session: { freshAge: 0 },
 		socialProviders: linkProviders(env),
 		trustedOrigins: [env.RENOWN_WEB_URL],
 	});

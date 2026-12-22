@@ -1,4 +1,5 @@
 import {
+	confirmActions,
 	STAFF_ALL_SERVERS,
 	STAFF_BAN_MAX_MINUTES,
 	STAFF_FLAGS,
@@ -30,6 +31,7 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { requireConfirmation } from "../second-step-guard";
 import { Database } from "../services/database";
 import { GameServers } from "../services/game-servers";
 import {
@@ -224,6 +226,10 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 				);
 				yield* requireKnownServers(admin.servers);
 				yield* requireMayChange(staff, admin.steamId, admin);
+				yield* requireConfirmation(
+					c,
+					confirmActions.serverAdmin(admin.steamId)
+				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				yield* database
 					.run((db) => saveStaffAdmin(db, admin, staff, now))
@@ -247,6 +253,7 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 						"No such admin"
 					);
 					yield* requireMayChange(staff, steamId);
+					yield* requireConfirmation(c, confirmActions.serverAdmin(steamId));
 					const now = new Date(yield* Clock.currentTimeMillis);
 					const removed = yield* database
 						.run((db) => removeStaffAdmin(db, steamId, staff, now))

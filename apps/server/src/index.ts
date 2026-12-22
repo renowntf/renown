@@ -4,6 +4,7 @@ import { google } from "@ai-sdk/google";
 import { serve } from "@hono/node-server";
 import { auth } from "@renown/auth";
 import { setAccountDataHandler } from "@renown/auth/lib/account-join";
+import { setSecondStepEvents } from "@renown/auth/lib/second-step-events";
 import { client } from "@renown/db";
 import { env } from "@renown/env/server";
 import {
@@ -150,6 +151,7 @@ import { ensureXpromoIndexes, registerXpromoRoutes } from "./routes/xpromo";
 import { ensureRunPickIndexes } from "./run-picks-store";
 import { aiRequestSchema } from "./schemas";
 import { ensureSeasonPassIndexes } from "./season-pass-store";
+import { ensureSecondStepIndexes, secondStepNews } from "./second-step-news";
 import { ensureServiceBadgeIndexes } from "./service-store";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { Database } from "./services/database";
@@ -236,6 +238,8 @@ for (const { error, maxSize, path } of BODY_LIMITS) {
 // Connecting Steam or joining two accounts of one person happens in the
 // sign-in routes; this moves the records the API keeps per account.
 setAccountDataHandler(accountDataHandler(client));
+// A change to someone's two-step sign-in is logged, and the person is told.
+setSecondStepEvents((event) => secondStepNews(client, event, new Date()));
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 registerPortalRoutes(app);
@@ -412,6 +416,7 @@ const STARTUP_INDEXES = [
 	ensureAccountIndexes,
 	ensureTraceIndexes,
 	ensureTicketIndexes,
+	ensureSecondStepIndexes,
 ] as const;
 
 /** Makes every start-up index and waits for them all. */

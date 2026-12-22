@@ -3,9 +3,11 @@
 // because a merc's game records hang on it; the email account's sign-in and
 // its few own records move over, and then it is removed.
 
+import { hasSecondStep } from "@renown/game-data";
 import type { GenericEndpointContext } from "better-auth";
 import { APIError } from "better-auth/api";
 
+import { moveMethods, readMethods } from "./second-step-store";
 import { isSteamUser, type SteamUser } from "./steam-profile";
 
 /** What the API keeps per site account outside of the sign-in tables. */
@@ -66,6 +68,18 @@ export function isBanned(user: unknown): boolean {
 		user !== null &&
 		"banned" in user &&
 		user.banned === true
+	);
+}
+
+/** Whether the account has two-step sign-in. A join never goes around it. */
+export async function isTwoStep(
+	ctx: GenericEndpointContext,
+	userId: string
+): Promise<boolean> {
+	return (
+		ctx.context.hasPlugin("two-factor") &&
+		ctx.context.hasPlugin("passkey") &&
+		hasSecondStep(await readMethods(ctx, userId))
 	);
 }
 
@@ -131,6 +145,13 @@ export async function joinAccounts(
 		steamId,
 	});
 
+	// Its two-step sign-in guards the joined account from here on.
+	const isGuarded = await isTwoStep(ctx, from.id);
+	if (isGuarded) {
+		await moveMethods(ctx, from.id, into.id);
+	}
+	const hasApp = isGuarded && (await readMethods(ctx, into.id)).app;
+
 	// The old account goes first, so its address is free for the one that
 	// stays. Its user row is removed without the delete hooks: those would
 	// also delete its payment customer, and with it the record of what it
@@ -147,6 +168,7 @@ export async function joinAccounts(
 		email: from.email,
 		emailVerified: from.emailVerified,
 		...(role ? { role } : {}),
+		...(hasApp ? { twoFactorEnabled: true } : {}),
 	});
 	if (!isSteamUser(joined)) {
 		throw APIError.fromStatus("INTERNAL_SERVER_ERROR", {

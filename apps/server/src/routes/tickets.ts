@@ -1,6 +1,7 @@
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { staffOfSession } from "../admin-access";
 import {
 	type AppContext,
 	type AppEnv,
@@ -10,6 +11,7 @@ import {
 	requireSession,
 	route,
 } from "../http";
+import { readStaffStep } from "../second-step-guard";
 import { Database } from "../services/database";
 import { storedUserIds } from "../steam-account";
 import { findSteamIdForUser } from "../store";
@@ -66,8 +68,10 @@ const ownerOf = Effect.fnUntraced(function* (c: AppContext) {
 		steamId: steamId ?? null,
 		userIds: storedUserIds(session.user.id),
 	};
+	// Staff rights need their second step too, as on the admin routes.
 	const isStaff =
-		(session.user as { role?: unknown }).role === "admin";
+		staffOfSession(session)?.role === "admin" &&
+		(yield* readStaffStep(session, session.user.id)).missing === null;
 	return { isStaff, owner, userId: session.user.id };
 });
 

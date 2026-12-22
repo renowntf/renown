@@ -9,7 +9,12 @@ import {
 } from "better-auth/api";
 import { z } from "zod";
 
-import { isBanned, joinAccounts, readSignInMethods } from "./account-join";
+import {
+	isBanned,
+	isTwoStep,
+	joinAccounts,
+	readSignInMethods,
+} from "./account-join";
 import { isSteamUser } from "./steam-profile";
 import { isSteamStandInEmail } from "./steam-user";
 
@@ -106,6 +111,12 @@ export const addEmail = createAuthEndpoint(
 		}
 		if (isBanned(found.user) || !isSteamUser(found.user)) {
 			refuse("FORBIDDEN", "That account cannot be joined");
+		}
+		if (await isTwoStep(ctx, found.user.id)) {
+			refuse(
+				"CONFLICT",
+				"That account has two-step sign-in. Sign in to it with your email and connect Steam there."
+			);
 		}
 		await joinAccounts(ctx, {
 			from: found.user,

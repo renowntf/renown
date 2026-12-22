@@ -7,12 +7,14 @@ import {
 import { Effect } from "effect";
 
 import { type AppContext, refuse } from "./http";
+import { requireRecentStep, requireStaffStep } from "./second-step-guard";
 import { Auth } from "./services/auth";
 
 // Who may open which part of the admin portal (game-data admin-access.ts).
 // An `admin` opens every area; a `mod` opens Overview, Moderation and
 // Players. The role is read from the session on every request, never from
-// the browser, so a role in a body or a header changes nothing.
+// the browser, so a role in a body or a header changes nothing. Every admin
+// route also passes the second step here (second-step-guard.ts).
 
 /** The staff member behind a request. */
 export interface StaffMember {
@@ -39,32 +41,54 @@ export function staffOfSession(
 	};
 }
 
-/** The staff member behind the request, or null. */
-export const readStaff = Effect.fnUntraced(function* (c: AppContext) {
+/** `critical` also asks for the second step again after 30 minutes. */
+export type AdminStep = "critical";
+
+/**
+ * The staff member behind the request, once `allowed` says yes to their role
+ * and their second step is passed (second-step-guard.ts). A guest, a merc and
+ * a mod outside their areas all get the same 403, before any question about
+ * two-step sign-in.
+ */
+const staffBehind = Effect.fnUntraced(function* (
+	c: AppContext,
+	allowed: (role: StaffRole) => boolean,
+	step?: AdminStep
+) {
 	const auth = yield* Auth;
-	return staffOfSession(yield* auth.session(c.req.raw.headers));
+	const session = yield* auth.session(c.req.raw.headers);
+	const staff = staffOfSession(session);
+	if (!(session && staff && allowed(staff.role))) {
+		return yield* refuse(403, "Admin role required");
+	}
+	const setUpBy = yield* requireStaffStep(session, staff.id);
+	if (step === "critical") {
+		yield* requireRecentStep(c, session, staff.id);
+	}
+	return { setUpBy, staff };
+});
+
+/** A 403 answer unless the signed-in account's role opens `area`. */
+export const requireArea = Effect.fnUntraced(function* (
+	c: AppContext,
+	area: AdminArea,
+	step?: AdminStep
+) {
+	return (yield* staffBehind(c, (role) => mayOpen(role, area), step)).staff;
+});
+
+/** A 403 answer unless the signed-in account has the admin role. */
+export const requireAdmin = Effect.fnUntraced(function* (
+	c: AppContext,
+	step?: AdminStep
+) {
+	return (yield* staffBehind(c, (role) => role === "admin", step)).staff;
 });
 
 /**
- * A 403 answer unless the signed-in account's role opens `area`. A guest,
- * a merc and a mod outside their areas all get the same answer.
+ * A 403 answer unless the signed-in account is an admin or a mod. Also says
+ * when the admin routes shut for an account with no two-step sign-in.
  */
-export const requireArea = Effect.fnUntraced(function* (
-	c: AppContext,
-	area: AdminArea
-) {
-	const staff = yield* readStaff(c);
-	if (!(staff && mayOpen(staff.role, area))) {
-		return yield* refuse(403, "Admin role required");
-	}
-	return staff;
-});
-
-/** A 403 answer unless the signed-in account is an admin or a mod. */
 export const requireStaff = Effect.fnUntraced(function* (c: AppContext) {
-	const staff = yield* readStaff(c);
-	if (!staff) {
-		return yield* refuse(403, "Admin role required");
-	}
-	return staff;
+	return yield* staffBehind(c, () => true);
 });

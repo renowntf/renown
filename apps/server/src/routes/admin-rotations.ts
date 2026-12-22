@@ -64,7 +64,7 @@ export function registerRotationRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/rotations",
 		route(
 			Effect.fn("POST /api/renown/admin/rotations")(function* (c) {
-				const staff = yield* requireArea(c, "season");
+				const staff = yield* requireArea(c, "season", "critical");
 				yield* requireJson(c, "Rotation edit must be JSON");
 				const edit = yield* decode(
 					rotationEditSchema,

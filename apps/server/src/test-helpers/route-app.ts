@@ -1,5 +1,7 @@
 import { expect, mock } from "bun:test";
 
+import { staffNotice } from "../staff-notice";
+
 // What every route test file sets up before it loads the app: the module
 // mocks (database, env, auth, evlog) and the request helpers. Bun keeps one
 // module registry per process, so a file that shares a harness with others
@@ -13,7 +15,7 @@ export const TEST_ORIGIN = "http://localhost:3000";
 
 /** The session a signed-in test user has, as Better Auth hands it out. */
 export interface TestSession {
-	session?: { id: string };
+	session?: { id: string; secondStepAt?: Date | null };
 	user: {
 		id: string;
 		image?: string | null;
@@ -68,6 +70,8 @@ export function mockRouteModules({
 	session,
 }: RouteModules): void {
 	process.env.NODE_ENV = "production";
+	// The live dates of the two-step sign-in notice change no other test.
+	staffNotice.current = null;
 	mock.module("@renown/db", () => ({ client: { collection } }));
 	mock.module("@renown/env/server", () => ({ env }));
 	mock.module("@renown/auth", () => ({

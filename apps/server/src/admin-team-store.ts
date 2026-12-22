@@ -2,6 +2,7 @@ import {
 	type AdminOverview,
 	CHAT_MOD_ACTION_LABELS,
 	type ChatModAction,
+	hasSecondStep,
 	type StaffAction,
 	staffRoleOf,
 	TEAM_ACTION_LABELS,
@@ -18,6 +19,7 @@ import {
 	CHAT_MUTES,
 	CHAT_REPORTS,
 } from "./chat/chat-moderation-store";
+import { clearSecondStep, readMethods } from "./second-step-store";
 import { storedUserIds } from "./steam-account";
 
 // The staff team (routes/admin-team.ts) and the Overview's counts and
@@ -25,7 +27,8 @@ import { storedUserIds } from "./steam-account";
 //
 // Only an admin grants or takes back `mod`, and never on an admin or on
 // themselves. Every change is kept in `renown_staff_role_log` with who
-// changed whom and when, and shows on the Team page and the Overview.
+// changed whom and when, and shows on the Team page and the Overview. An
+// admin's reset of someone's two-step sign-in is kept there too, with why.
 
 export const STAFF_ROLE_LOG = "renown_staff_role_log";
 /** The most staff actions the Overview and the Team page list. */
@@ -44,6 +47,7 @@ interface StoredRoleLog {
 	action: TeamAction;
 	at: Date;
 	by: { id: string; name: string };
+	reason?: string;
 	target: { id: string; name: string };
 }
 
@@ -68,6 +72,7 @@ function logEntryOf(entry: StoredRoleLog): TeamLogEntry {
 		at: entry.at.toISOString(),
 		by: entry.by,
 		id: entry._id,
+		...(entry.reason ? { reason: entry.reason } : {}),
 		target: entry.target,
 	};
 }
@@ -86,6 +91,7 @@ export async function readTeam(db: Db): Promise<TeamAnswer> {
 		readRoleLog(db),
 	]);
 	const ids = staff.map((user) => String(user._id));
+	const methods = await readMethods(db, ids);
 	const accounts = ids.length
 		? await db
 				.collection<{ accountId?: unknown; userId?: unknown }>("account")
@@ -105,6 +111,7 @@ export async function readTeam(db: Db): Promise<TeamAnswer> {
 	const members = staff.flatMap((user): TeamMember[] => {
 		const role = staffRoleOf(user.role);
 		const userId = String(user._id);
+		const ways = methods.get(userId);
 		return role
 			? [
 					{
@@ -112,6 +119,7 @@ export async function readTeam(db: Db): Promise<TeamAnswer> {
 						name: nameOf(user),
 						role,
 						steamId: steamIdOf.get(userId) ?? null,
+						twoStep: ways !== undefined && hasSecondStep(ways),
 						userId,
 					},
 				]
@@ -171,6 +179,46 @@ export async function changeModRole(
 	return { entry: logEntryOf(entry), ok: true };
 }
 
+export type StepReset =
+	| { ok: true; entry: TeamLogEntry }
+	| { ok: false; reason: "missing" | "nothing" | "self" };
+
+/**
+ * Takes away someone's authenticator, passkeys and recovery codes and signs
+ * them out everywhere, for a person who lost their device. The log line is
+ * written first, so a reset never happens without one.
+ */
+export async function resetSecondStep(
+	db: Db,
+	by: StaffMember,
+	userId: string,
+	reason: string,
+	now: Date
+): Promise<StepReset> {
+	if (userId === by.id) {
+		return { ok: false, reason: "self" };
+	}
+	const user = await users(db).findOne({ _id: { $in: storedUserIds(userId) } });
+	if (!user) {
+		return { ok: false, reason: "missing" };
+	}
+	const ways = (await readMethods(db, [userId])).get(userId);
+	if (!(ways && hasSecondStep(ways))) {
+		return { ok: false, reason: "nothing" };
+	}
+	const entry: StoredRoleLog = {
+		_id: crypto.randomUUID(),
+		action: "reset_two_step",
+		at: now,
+		by: { id: by.id, name: by.name },
+		reason,
+		target: { id: String(user._id), name: nameOf(user) },
+	};
+	await roleLog(db).insertOne(entry);
+	await clearSecondStep(db, userId);
+	return { entry: logEntryOf(entry), ok: true };
+}
+
 /** Open chat reports, mutes in force and the newest staff actions. */
 export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 	const mutes = db.collection<{ until: Date | null }>(CHAT_MUTES);
@@ -202,7 +250,7 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 			by: entry.by.name,
 			id: entry._id,
 			label: TEAM_ACTION_LABELS[entry.action],
-			reason: "",
+			reason: entry.reason ?? "",
 			target: entry.target.name,
 		})),
 	];

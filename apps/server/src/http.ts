@@ -77,14 +77,16 @@ export function route(
 		);
 }
 
-/** The JSON body of a refusal: its message, and its code and feature if any. */
+/** The JSON body of a refusal: its message, and its code and details if any. */
 export function errorBody(error: ApiError): {
+	action?: string;
 	code?: string;
 	error: string;
 	feature?: string;
 } {
 	return {
 		error: error.message,
+		...(error.action === undefined ? {} : { action: error.action }),
 		...(error.code === undefined ? {} : { code: error.code }),
 		...(error.feature === undefined ? {} : { feature: error.feature }),
 	};
@@ -133,15 +135,6 @@ export const requireSession = Effect.fnUntraced(function* (
 		return yield* refuse(401, "Authentication required", headers);
 	}
 	return session;
-});
-
-/** A 403 answer unless the signed-in account has the admin role. */
-export const requireAdmin = Effect.fnUntraced(function* (c: AppContext) {
-	const auth = yield* Auth;
-	const session = yield* auth.session(c.req.raw.headers);
-	if ((session?.user as { role?: unknown } | undefined)?.role !== "admin") {
-		return yield* refuse(403, "Admin role required");
-	}
 });
 
 /**

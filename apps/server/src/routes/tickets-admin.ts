@@ -2,6 +2,7 @@ import { env } from "@renown/env/server";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { requireAdmin } from "../admin-access";
 import {
 	type AppContext,
 	type AppEnv,
@@ -9,7 +10,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireJson,
 	route,
 } from "../http";

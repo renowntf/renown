@@ -11,10 +11,12 @@ export interface ErrorAnswer {
 
 /**
  * A request the API refuses. The HTTP edge turns it into a JSON answer of the
- * form `{ "error": message }` with the given status and headers, plus `code`
- * and `feature` when the refusal carries them (see steam-required.ts).
+ * form `{ "error": message }` with the given status and headers, plus `code`,
+ * `feature` and `action` when the refusal carries them (steam-required.ts,
+ * second-step-guard.ts).
  */
 export class ApiError extends Schema.TaggedError<ApiError>()("ApiError", {
+	action: Schema.optional(Schema.String),
 	code: Schema.optional(Schema.String),
 	feature: Schema.optional(Schema.String),
 	headers: Schema.optional(Schema.Record(Schema.String, Schema.String)),

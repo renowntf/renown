@@ -19,12 +19,12 @@ import type { Hono } from "hono";
 import type { Db } from "mongodb";
 import { z } from "zod";
 
+import { requireAdmin } from "../admin-access";
 import {
 	type AppEnv,
 	decode,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	route,
 } from "../http";
 import { clientIp } from "../lib/client-ip";

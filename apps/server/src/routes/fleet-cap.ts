@@ -7,6 +7,7 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { requireAdmin } from "../admin-access";
 import type { FleetCapSetting } from "../fleet-cap-setting";
 import { readFleetCap, saveFleetCap } from "../fleet-cap-store";
 import {
@@ -14,7 +15,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireJson,
 	route,
 } from "../http";
@@ -81,7 +81,7 @@ export function registerFleetCapRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/fleet",
 		route(
 			Effect.fn("POST /api/renown/admin/fleet")(function* (c) {
-				yield* requireAdmin(c);
+				yield* requireAdmin(c, "critical");
 				yield* requireJson(c, "Server cap payload must be JSON");
 				const body = (yield* jsonBody(c)) as Record<string, unknown> | null;
 				if (typeof body !== "object" || body === null || Array.isArray(body)) {

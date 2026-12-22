@@ -65,6 +65,7 @@ describe("admin access", () => {
 					name: "Example Admin",
 					role: "admin",
 					steamId: null,
+					twoStep: false,
 					userId: "a",
 				},
 			],

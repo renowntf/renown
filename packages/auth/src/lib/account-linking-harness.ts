@@ -1,6 +1,7 @@
 // The Better Auth instance, Steam stand-in and helpers shared by the account
-// linking tests (account-linking*.test.ts). Import it before anything else:
-// it mocks the database and env modules that the auth code reads on load.
+// linking tests (account-linking*.test.ts) and the two-step sign-in tests
+// (second-step*.test.ts). Import it before anything else: it mocks the
+// database and env modules that the auth code reads on load.
 
 import { afterEach, beforeEach, expect, mock } from "bun:test";
 
@@ -17,6 +18,7 @@ const { betterAuth } = await import("better-auth");
 const { memoryAdapter } = await import("better-auth/adapters/memory");
 const { admin } = await import("better-auth/plugins");
 const { setAccountDataHandler } = await import("./account-join");
+const { secondStepPlugins } = await import("./second-step");
 const { steamOpenId } = await import("./steam-openid");
 
 export { setAccountDataHandler };
@@ -28,9 +30,16 @@ export const OTHER_STEAM_ID = "76561198000000002";
 
 type Row = Record<string, unknown>;
 export const database: Record<
-	"account" | "session" | "user" | "verification",
+	"account" | "passkey" | "session" | "twoFactor" | "user" | "verification",
 	Row[]
-> = { account: [], session: [], user: [], verification: [] };
+> = {
+	account: [],
+	passkey: [],
+	session: [],
+	twoFactor: [],
+	user: [],
+	verification: [],
+};
 const auth = betterAuth({
 	baseURL: "http://renown.test",
 	database: memoryAdapter(database),
@@ -43,8 +52,10 @@ const auth = betterAuth({
 				Promise.resolve(hash === `test-hash:${password}`),
 		},
 	},
-	plugins: [admin(), steamOpenId()],
+	plugins: [admin(), steamOpenId(), ...secondStepPlugins("http://web.test")],
 	secret: "renown-test-secret-012345678901234567890123",
+	session: { freshAge: 0 },
+	trustedOrigins: ["http://web.test"],
 });
 const originalFetch = globalThis.fetch;
 export const joins: {
@@ -116,6 +127,10 @@ export function post(path: string, body: unknown, cookie?: string) {
 			method: "POST",
 		})
 	);
+}
+
+export function get(path: string, cookie = "") {
+	return auth.handler(new Request(`${API}${path}`, { headers: { cookie } }));
 }
 
 export async function signUp(email: string) {

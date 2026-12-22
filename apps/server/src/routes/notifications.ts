@@ -10,6 +10,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { requireAdmin } from "../admin-access";
 import {
 	type AnnouncementRefusal,
 	createAnnouncement,
@@ -26,7 +27,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireJson,
 	requireSession,
 	route,

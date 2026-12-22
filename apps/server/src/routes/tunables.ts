@@ -18,6 +18,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { requireAdmin } from "../admin-access";
 import { communityGoalBase } from "../community-goals-store";
 import {
 	type AppEnv,
@@ -25,7 +26,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireJson,
 	route,
 } from "../http";
@@ -187,7 +187,7 @@ export function registerTunableRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("POST /api/renown/admin/tunables")(function* (c) {
 				const cache = yield* BootstrapCache;
-				yield* requireAdmin(c);
+				yield* requireAdmin(c, "critical");
 				yield* requireJson(c, "Tunables payload must be JSON");
 				const body = yield* jsonBody(c);
 				const problem = bodyProblem(saveSchema, body);

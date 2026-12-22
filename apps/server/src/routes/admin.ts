@@ -1,6 +1,7 @@
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { requireAdmin } from "../admin-access";
 import type { StoredRenownConfig } from "../domain";
 import {
 	type AppEnv,
@@ -8,7 +9,6 @@ import {
 	jsonBody,
 	orUnavailable,
 	refuse,
-	requireAdmin,
 	requireJson,
 	route,
 } from "../http";
@@ -49,7 +49,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("POST /api/renown/admin/config")(function* (c) {
 				const database = yield* Database;
 				const cache = yield* BootstrapCache;
-				yield* requireAdmin(c);
+				yield* requireAdmin(c, "critical");
 				yield* requireJson(c, "Config payload must be JSON");
 				// The answer's own fields come back with the config; they are not saved.
 				const body = withoutSeasonAnswer(yield* jsonBody(c));

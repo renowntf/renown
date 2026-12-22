@@ -394,7 +394,7 @@ describe("leavers", () => {
 
 	test("runsLeft is for admins only", async () => {
 		await leave(MERC.steamId, "run-1");
-		// Signed out or not an admin: the same 403 (http.ts requireAdmin).
+		// Signed out or not an admin: the same 403 (admin-access.ts).
 		expect((await request("/api/renown/admin/leavers")).status).toBe(403);
 		signIn(MERC);
 		expect((await request("/api/renown/admin/leavers")).status).toBe(403);
