@@ -26,7 +26,7 @@ import type {
 } from "@renown/game-data";
 import { premiumColumnOf } from "@renown/game-data";
 import Image from "next/image";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { meStateOf, purseWords } from "../cosmetics/me-words";
@@ -75,6 +75,7 @@ import {
 	tauntStock,
 } from "./store-shelves";
 import { SpellShelf } from "./store-spells";
+import { useOpenTab } from "./use-open-tab";
 import { useStorePlace } from "./use-store-place";
 
 const TAB_LABELS: Readonly<Record<StoreTab, string>> = {
@@ -231,15 +232,7 @@ export function StoreView({
 			: null;
 
 	// The open tab stays in view in a row of tabs that scrolls on a phone.
-	const tabRow = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		const row = tabRow.current;
-		const open = row?.querySelector<HTMLElement>(`[data-tab-id="${tab}"]`);
-		if (row && open) {
-			const left = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
-			row.scrollTo({ behavior: "smooth", left: Math.max(0, left) });
-		}
-	}, [tab]);
+	const tabRow = useOpenTab(`${tab} of ${tabs.length}`);
 
 	const cart = useStoreCart();
 	const inCart = useMemo(

@@ -14,6 +14,7 @@ import {
 	levelShare,
 	MAIN_STATS,
 	mainStats,
+	masteryRing,
 	prestigeLine,
 	ringLabel,
 	ringTone,
@@ -187,6 +188,12 @@ describe("rings", () => {
 		expect(classRing(10)).toBe(10);
 		expect(classRing(25)).toBe(20);
 		expect(classRing(50)).toBe(30);
+	});
+
+	test("a mastery rank colours the badge: bronze, silver, then gold", () => {
+		expect([0, 1, 2, 3, 4, 5].map(masteryRing)).toEqual([
+			0, 10, 10, 20, 20, 30,
+		]);
 	});
 });
 

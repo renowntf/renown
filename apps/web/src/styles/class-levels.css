@@ -36,7 +36,7 @@
 	position: absolute;
 	right: 5px;
 	bottom: 3px;
-	left: 12px;
+	left: 5px;
 	height: 4px;
 	overflow: hidden;
 	pointer-events: none;
@@ -51,13 +51,15 @@
 	background: linear-gradient(#f6d264, var(--rn-gold) 55%, var(--rn-gold-dark));
 }
 
-/* The class level sits on the tile's lower left corner, in the badge. */
+/* The tile's one mark: the class level in the badge, under the middle of the
+ * portrait, its number in the metal of the mastery rank. */
 .ml-tile__level {
 	position: absolute;
 	bottom: -6px;
-	left: 5px;
+	left: 50%;
 	z-index: 1;
 	pointer-events: none;
+	translate: -50%;
 }
 
 /* ---------- Weapon panel: the level next to the Strange name ---------- */

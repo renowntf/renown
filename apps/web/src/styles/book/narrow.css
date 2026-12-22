@@ -91,16 +91,26 @@
 }
 
 @media (max-width: 760px) {
+	/* One row of equal tabs, each with its count under its name. */
 	.it-switch {
-		gap: 8px;
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+		gap: 6px;
 	}
 
 	.it-switch button {
-		flex: 1 1 0;
-		gap: 8px;
+		flex-direction: column;
+		gap: 5px;
 		justify-content: center;
-		padding: 12px 10px 9px;
-		font-size: 18px;
+		padding: 9px 4px 7px;
+		font-size: clamp(13px, 4.1vw, 18px);
+		text-align: center;
+	}
+
+	.it-switch i {
+		padding: 3px 7px 1px;
+		font-size: 14px;
 	}
 
 	.cb-top h2 {

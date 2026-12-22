@@ -273,6 +273,21 @@ export function classRing(level: number): number {
 	return level >= first ? 10 : 0;
 }
 
+/**
+ * A class's mastery rank (0 to 5) on the same metals, for the one badge on
+ * its Loadout tile: bronze from the first rank, silver from the third, gold
+ * once mastered.
+ */
+export function masteryRing(rank: number): number {
+	if (rank >= 5) {
+		return 30;
+	}
+	if (rank >= 3) {
+		return 20;
+	}
+	return rank >= 1 ? 10 : 0;
+}
+
 /** "Gold ring", or "" without one. */
 export function ringLabel(ring: number): string {
 	const tone = ringTone(ring);

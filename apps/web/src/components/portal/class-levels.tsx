@@ -6,11 +6,11 @@
 // Everything hides while the API has no levels answer.
 
 import type { LevelsAnswer, WeaponLevelEntry } from "@renown/game-data";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import {
-	classRing,
 	levelShare,
+	masteryRing,
 	ringLabel,
 	ringTone,
 	weaponLevelOf,
@@ -70,18 +70,25 @@ export function LevelBar({
 	);
 }
 
-/** On a Loadout class tile: the class level and its bar. */
+/** On a Loadout class tile, its one mark: the class level and its bar. The
+ * number's metal is the mastery rank, so the two never stand side by side as
+ * "20 III". Without a levels answer the rank's own tag stands instead. */
 export function ClassLevelMark({
 	authenticated,
+	children,
 	classId,
+	rank,
 }: {
 	authenticated: boolean;
+	/** The rank's tag, for a class with no level to show. */
+	children: ReactNode;
 	classId: string;
+	rank: number;
 }) {
 	const answer = useLevels(authenticated);
 	const entry = answer?.classes.find((item) => item.classId === classId);
 	if (!entry) {
-		return null;
+		return children;
 	}
 	return (
 		<>
@@ -96,7 +103,7 @@ export function ClassLevelMark({
 			<LevelBadge
 				className="ml-tile__level"
 				level={entry.level}
-				ring={classRing(entry.level)}
+				ring={masteryRing(rank)}
 				size="xs"
 			/>
 		</>

@@ -52,34 +52,40 @@ export function LoadoutHeader({
 				<span className="ld-title__kicker">{merc.role}</span>
 			</div>
 			<div aria-label="Choose a class" className="ld-classes" role="tablist">
-				{LOADOUT_CLASSES.map((entry, index) => (
-					<button
-						aria-label={entry.label}
-						aria-selected={entry.id === selectedClass}
-						className="ld-class"
-						data-gap={index === 3 || index === 6}
-						data-sound={`class-${entry.id}`}
-						key={entry.id}
-						onClick={() => onSelect(entry.id)}
-						role="tab"
-						type="button"
-					>
-						<Image
-							alt=""
-							height={194}
-							src={classPortrait(entry.id)}
-							unoptimized
-							width={128}
-						/>
-						<MasteryMark
-							rank={masteryOf(snapshot, authenticated, entry.id).rank}
-						/>
-						<ClassLevelMark authenticated={authenticated} classId={entry.id} />
-						<span aria-hidden="true" className="ld-class__name">
-							{entry.label}
-						</span>
-					</button>
-				))}
+				{LOADOUT_CLASSES.map((entry, index) => {
+					const { rank } = masteryOf(snapshot, authenticated, entry.id);
+					return (
+						<button
+							aria-label={entry.label}
+							aria-selected={entry.id === selectedClass}
+							className="ld-class"
+							data-gap={index === 3 || index === 6}
+							data-sound={`class-${entry.id}`}
+							key={entry.id}
+							onClick={() => onSelect(entry.id)}
+							role="tab"
+							type="button"
+						>
+							<Image
+								alt=""
+								height={194}
+								src={classPortrait(entry.id)}
+								unoptimized
+								width={128}
+							/>
+							<ClassLevelMark
+								authenticated={authenticated}
+								classId={entry.id}
+								rank={rank}
+							>
+								<MasteryMark rank={rank} />
+							</ClassLevelMark>
+							<span aria-hidden="true" className="ld-class__name">
+								{entry.label}
+							</span>
+						</button>
+					);
+				})}
 			</div>
 		</header>
 	);

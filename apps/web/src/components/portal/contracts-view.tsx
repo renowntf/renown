@@ -18,7 +18,7 @@
 // (season-event-view.tsx).
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { type MouseEvent, useCallback, useEffect, useRef } from "react";
+import { type MouseEvent, useCallback } from "react";
 
 import {
 	CommunityBossHealth,
@@ -39,6 +39,7 @@ import { SeasonContracts } from "./contracts-view-season";
 import { DailyDutyBoard } from "./daily-duty";
 import { AuthStrip } from "./shared";
 import { useContractsPlace } from "./use-contracts-place";
+import { useOpenTab } from "./use-open-tab";
 import { WeaponMasteryBoard } from "./weapon-mastery";
 
 export function ContractsView({
@@ -73,15 +74,7 @@ export function ContractsView({
 	};
 
 	// The open tab stays in view in a row of tabs that scrolls on a phone.
-	const tabRow = useRef<HTMLDivElement>(null);
-	useEffect(() => {
-		const row = tabRow.current;
-		const open = row?.querySelector<HTMLElement>(`[data-tab-id="${tab}"]`);
-		if (row && open && row.scrollWidth > row.clientWidth) {
-			const left = open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
-			row.scrollTo({ behavior: "smooth", left: Math.max(0, left) });
-		}
-	}, [tab]);
+	const tabRow = useOpenTab(tab);
 
 	return (
 		<div className="rn-view">
