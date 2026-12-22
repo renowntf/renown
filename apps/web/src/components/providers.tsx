@@ -35,13 +35,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			    (styles/base/drawer.css). */}
 			<OverlayLook drawer="rn-app rn-drawer" menu="rn-app rn-pop">
 				{children}
+				<StepHost />
 			</OverlayLook>
 			<BackScroll />
 			<ScrollFades />
 			<SoundBoard />
 			<MusicBox />
 			<ToastLayer />
-			<StepHost />
 			<TraceCatcher />
 		</ThemeProvider>
 	);
