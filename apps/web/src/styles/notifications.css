@@ -98,14 +98,37 @@
 	list-style: none;
 }
 
+/* News waits behind a toast: one notice on screen at a time. */
+.nt-stack[data-waits] {
+	visibility: hidden;
+}
+
+/* The way to the rest, in the bell's list. */
 .nt-stack__more {
-	padding: 4px 10px 2px;
+	position: relative;
+	padding: 6px 12px 4px;
 	margin: 0;
 	font-family: var(--rn-label);
 	font-size: 14px;
 	color: var(--rn-cream);
+	pointer-events: auto;
+	cursor: pointer;
 	background: rgba(27, 23, 21, 0.88);
+	border: 0;
 	border-radius: var(--rn-r-control);
+}
+
+/* Room for a finger around the small label. */
+.nt-stack__more::after {
+	position: absolute;
+	inset: -10px -8px -6px;
+	content: "";
+}
+
+.nt-stack__more:hover,
+.nt-stack__more:focus-visible {
+	color: var(--rn-ink);
+	background: var(--rn-gold);
 }
 
 .nt-card {

@@ -2,9 +2,11 @@
 
 // The TF2 main-menu notification, on the site: a small rounded brown plate
 // slides in at the bottom right with its picture, heading, text and buttons.
-// Three at most (one on a phone or tablet, where three would bury the
-// screen); the rest wait. Sticky kinds (an invite, a ready match) stay
-// until answered; the others slide away after 8 seconds, held while hovered.
+// One at a time on every size (#319): notification-view.ts `frontCard` picks
+// it, and "3 more" above it opens the bell's list. Sticky kinds (an invite, a
+// ready match) stay until answered; news slides away after 8 seconds, held
+// while hovered, and takes the news behind it along: the bell keeps it all.
+// News also waits while a toast is up, so the two never pile up.
 
 import type {
 	NotificationActionId,
@@ -15,6 +17,7 @@ import {
 	type CSSProperties,
 	type ReactNode,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -22,10 +25,12 @@ import {
 import { ServerPing } from "../portal/region-ping";
 import { playSound } from "../sound";
 import { notificationActions, useNotifications } from "../use-notifications";
+import { type LeadSlot, LeadSlotContext } from "./lead-slot";
 import {
 	CARD_SHOW_MS,
-	CARDS_SHOWN,
 	cardActions,
+	frontCard,
+	type LeadState,
 	notificationIcon,
 	notificationSound,
 } from "./notification-view";
@@ -124,9 +129,12 @@ export function NotificationCardFace({
 function Card({
 	item,
 	onAction,
+	waits,
 }: {
 	item: RenownNotification;
 	onAction: NotificationActionHandler;
+	/** Unseen behind a toast: its clock does not run. */
+	waits: boolean;
 }) {
 	const { sticky } = notificationKindInfo(item.kind);
 	const [leaving, setLeaving] = useState(false);
@@ -140,7 +148,11 @@ function Card({
 	function leave(after?: () => void) {
 		setLeaving(true);
 		window.setTimeout(() => {
-			notificationActions.closeCard(item.id);
+			if (sticky) {
+				notificationActions.closeCard(item.id);
+			} else {
+				notificationActions.putNewsAway();
+			}
 			after?.();
 		}, LEAVE_MS);
 	}
@@ -158,7 +170,7 @@ function Card({
 	// Not sticky: slides away after a while, the clock held while hovered.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: leave is stable enough
 	useEffect(() => {
-		if (sticky || held || leaving) {
+		if (sticky || held || leaving || waits) {
 			return;
 		}
 		const started = Date.now();
@@ -167,7 +179,7 @@ function Card({
 			window.clearTimeout(timer);
 			left.current -= Date.now() - started;
 		};
-	}, [sticky, held, leaving]);
+	}, [sticky, held, leaving, waits]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: leave is stable enough
 	useEffect(() => {
@@ -222,25 +234,6 @@ function Card({
 	);
 }
 
-/** A phone or tablet, where the lobby is one column: the stack shows one
- * card there, or it would cover Find a game. */
-const PHONE = "(max-width: 1180px)";
-
-function usePhone(): boolean {
-	const [phone, setPhone] = useState(false);
-	useEffect(() => {
-		if (typeof window.matchMedia !== "function") {
-			return;
-		}
-		const query = window.matchMedia(PHONE);
-		const update = () => setPhone(query.matches);
-		update();
-		query.addEventListener("change", update);
-		return () => query.removeEventListener("change", update);
-	}, []);
-	return phone;
-}
-
 /** How far the stack rises to clear sonner's toasts, when there are any. */
 function useSonnerLift(): number {
 	const [lift, setLift] = useState(0);
@@ -279,34 +272,57 @@ export function NotificationCards({
 	onAction,
 }: {
 	/**
-	 * A card of its own kept first in the stack (the post-match card,
-	 * post-match-queue.tsx): an `<li>`, or nothing while it has nothing to say.
+	 * The next match's card (post-match-queue.tsx), an `<li>`. It counts as
+	 * the one card: through its slot (lead-slot.ts) it says when it has
+	 * something to show, and hears whether it is its turn.
 	 */
 	lead?: ReactNode;
 	onAction: NotificationActionHandler;
 }) {
 	const { cards } = useNotifications();
 	const lift = useSonnerLift();
-	const phone = usePhone();
-	const shown = cards.slice(0, phone ? 1 : CARDS_SHOWN);
-	const waiting = cards.length - shown.length;
-	if (shown.length === 0 && !lead) {
+	const [leadState, setLeadState] = useState<LeadState>(null);
+	const { item, waiting } = frontCard(cards, leadState);
+	const leadWaits = item !== null;
+	const slot = useMemo<LeadSlot>(
+		() => ({ tell: setLeadState, waits: leadWaits }),
+		[leadWaits]
+	);
+	if (!(item || lead)) {
 		return null;
 	}
+	const urgent = item
+		? notificationKindInfo(item.kind).sticky
+		: leadState === "clock";
+	const behindToast = lift > 0 && !urgent;
 	return (
 		<section
 			aria-label="New notifications"
 			className="nt-stack"
+			data-waits={behindToast ? "true" : undefined}
 			style={{ "--nt-lift": `${lift}px` } as CSSProperties}
 		>
 			{waiting > 0 ? (
-				<p className="nt-stack__more">{waiting} more waiting</p>
+				<button
+					aria-label={`${waiting} more: open the notifications`}
+					className="nt-stack__more"
+					data-sound="panel-open"
+					onClick={() => notificationActions.setListOpen(true)}
+					type="button"
+				>
+					{waiting} more
+				</button>
 			) : null}
 			<ol aria-live="polite">
-				{lead}
-				{shown.map((item) => (
-					<Card item={item} key={item.id} onAction={onAction} />
-				))}
+				<LeadSlotContext value={slot}>{lead}</LeadSlotContext>
+				{item ? (
+					<Card
+						item={item}
+						key={item.id}
+						onAction={onAction}
+						waits={behindToast}
+					/>
+				) : null}
 			</ol>
 		</section>
 	);

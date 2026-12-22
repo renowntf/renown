@@ -20,8 +20,12 @@
 // pmq-member[data-ready][data-left][data-stayed], pmq-count, pmq-ready,
 // pmq-leave and pmq-note.
 
+import { useContext, useEffect } from "react";
+
 import { cardShows } from "@/lib/post-match/post-match-view";
 import { usePostMatch } from "@/lib/post-match/use-post-match";
+import { LeadSlotContext } from "../notifications/lead-slot";
+import type { LeadState } from "../notifications/notification-view";
 import { faceOf } from "./post-match-faces";
 import {
 	AutoToggle,
@@ -61,6 +65,18 @@ export function PostMatchQueue({
 		variant === "end" &&
 		(view === "unlinked" ||
 			(handle.state !== null && (!runId || run?.runId === runId)));
+	// The card shares one place with the notices (lead-slot.ts).
+	const clockRuns = view === "countdown" || view === "rematch";
+	let cardState: LeadState = null;
+	if (variant === "card" && cardShows(view, handle.state, closedRun)) {
+		cardState = clockRuns ? "clock" : "offer";
+	}
+	const slot = useContext(LeadSlotContext);
+	const tell = slot?.tell;
+	useEffect(() => {
+		tell?.(cardState);
+		return () => tell?.(null);
+	}, [tell, cardState]);
 	const ref = usePlateHeight(endShows);
 	const folded = useFolded(endShows);
 	const face = faceOf(view, handle, variant);
@@ -87,7 +103,7 @@ export function PostMatchQueue({
 	) : null;
 
 	if (variant === "card") {
-		if (!cardShows(view, handle.state, closedRun)) {
+		if (!cardState || slot?.waits) {
 			return null;
 		}
 		return (
@@ -104,7 +120,7 @@ export function PostMatchQueue({
 						<div className="nt-card__actions pmq-actions">{face.actions}</div>
 					) : null}
 				</div>
-				{run && view !== "countdown" && view !== "rematch" ? (
+				{run && !clockRuns ? (
 					<button
 						aria-label="Close"
 						className="nt-card__close"

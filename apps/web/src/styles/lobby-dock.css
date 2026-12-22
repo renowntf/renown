@@ -339,6 +339,11 @@
 		);
 	}
 
+	body:has(.lb[data-sheet="false"])
+		[data-sonner-toaster][data-y-position="bottom"] {
+		bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+	}
+
 	/* The purse (phone.css) stands over the scene, not over the open sheet,
 	 * nor over the open "Today". */
 	.rn-app:has(.lb[data-sheet="true"]) .rn-purse,

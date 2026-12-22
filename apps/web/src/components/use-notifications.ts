@@ -31,6 +31,7 @@ import {
 	popKeys,
 	remember,
 	unreadCount,
+	withoutNews,
 } from "./notifications/notification-view";
 
 const IDLE_MS = 30_000;
@@ -254,8 +255,23 @@ export const notificationActions = {
 			void send("/read", { ids: toSend });
 		}
 	},
+	/** Puts the news away, the one on screen and those behind it: the bell
+	 * keeps them. What needs an answer stays. */
+	putNewsAway() {
+		update((current) => ({
+			...current,
+			cards: withoutNews(current.cards, allItems(current)),
+		}));
+	},
+	/** The open list shows every notice, so no news needs a card any more. */
 	setListOpen(open: boolean) {
-		update((current) => ({ ...current, listOpen: open }));
+		update((current) => ({
+			...current,
+			cards: open
+				? withoutNews(current.cards, allItems(current))
+				: current.cards,
+			listOpen: open,
+		}));
 	},
 	/**
 	 * The site's own notices that hold while their state lasts (an invite).
@@ -367,7 +383,7 @@ export function useNotificationsPoll(enabled: boolean) {
 
 export interface NotificationsView {
 	announcements: NotificationsAnswer["announcements"];
-	/** The cards waiting, oldest first; the first few are on screen. */
+	/** The cards waiting, oldest first; one is on screen (`frontCard`). */
 	cards: RenownNotification[];
 	items: RenownNotification[];
 	ledger: NotificationLedger;

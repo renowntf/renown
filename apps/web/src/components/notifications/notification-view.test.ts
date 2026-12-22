@@ -8,6 +8,7 @@ import {
 	categoryCounts,
 	eventKeys,
 	filterByCategory,
+	frontCard,
 	isRead,
 	itemsToPop,
 	keepFirstSeen,
@@ -23,6 +24,7 @@ import {
 	staleReady,
 	timeAgo,
 	unreadCount,
+	withoutNews,
 } from "./notification-view";
 
 // Example data only: made-up notices on a fixed day.
@@ -214,6 +216,40 @@ describe("which notices pop a card", () => {
 			NOW
 		);
 		expect(cards.map((item) => item.id)).toEqual(["b"]);
+	});
+});
+
+describe("one notice at a time", () => {
+	const invite = note("invite", "party_invite");
+	const offer = note("offer", "trade_offer");
+	const older = note("older", "badge");
+	const newer = note("newer", "level_up");
+	const ready = note("ready", "queue_ready");
+
+	test("a ready match goes before everything, a running clock too", () => {
+		const front = frontCard([invite, older, ready], "clock");
+		expect(front.item?.id).toBe("ready");
+		expect(front.waiting).toBe(2);
+	});
+
+	test("the next match's clock goes before an invite, its offer after", () => {
+		expect(frontCard([invite], "clock")).toEqual({ item: null, waiting: 1 });
+		expect(frontCard([invite], "offer")).toEqual({ item: invite, waiting: 0 });
+	});
+
+	test("news waits for the next match's offer, then the newest shows", () => {
+		expect(frontCard([older, newer], "offer").item).toBeNull();
+		expect(frontCard([older, newer], null)).toEqual({
+			item: newer,
+			waiting: 1,
+		});
+		expect(frontCard([], null)).toEqual({ item: null, waiting: 0 });
+	});
+
+	test("putting the news away keeps what needs an answer", () => {
+		expect(
+			withoutNews(["older", "invite", "newer"], [older, newer, invite, offer])
+		).toEqual(["invite"]);
 	});
 });
 

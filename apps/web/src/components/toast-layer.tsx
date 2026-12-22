@@ -47,7 +47,8 @@ export function ToastLayer() {
 			{/* No richColors: its green and red fills would cover the notice
 			    plate every toast shares with the match-ready card
 			    (styles/base/notices.css). */}
-			<Toaster mobileOffset={{ bottom: 88 }} />
+			{/* One at a time, like the notice cards they share the corner with. */}
+			<Toaster mobileOffset={{ bottom: 88 }} visibleToasts={1} />
 		</div>
 	);
 }

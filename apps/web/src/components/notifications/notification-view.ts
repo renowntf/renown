@@ -19,8 +19,6 @@ import {
 
 /** Ids of notices the site made itself start with this. */
 export const LOCAL_ID_PREFIX = "local:";
-/** Cards on screen at once. The rest wait their turn. */
-export const CARDS_SHOWN = 3;
 /** A card that is not sticky slides away after this, unless hovered. */
 export const CARD_SHOW_MS = 8000;
 /** Only notices this new pop a card; older ones wait in the list. */
@@ -272,7 +270,7 @@ export function itemsToPop(
 
 /**
  * The cards waiting, oldest first, with the ones that are gone (answered,
- * dismissed, expired) taken out. The first `CARDS_SHOWN` are on screen.
+ * dismissed, expired) taken out. `frontCard` says which one is on screen.
  */
 export function liveCards(
 	queue: readonly string[],
@@ -287,6 +285,44 @@ export function liveCards(
 			? [item]
 			: [];
 	});
+}
+
+/** What the next match's card (post-match-queue.tsx) has to say: a clock that
+ * runs, an offer that can wait, or nothing. */
+export type LeadState = "clock" | "offer" | null;
+
+/**
+ * The one notice on screen (#319). A ready match comes first, then the next
+ * match's running clock, then the oldest notice that waits for an answer,
+ * then the next match's offer, then the newest piece of news. No `item`
+ * means the next match's card has the place, when it has something to say.
+ * `waiting` is how many more the bell holds.
+ */
+export function frontCard(
+	cards: readonly RenownNotification[],
+	lead: LeadState
+): { item: RenownNotification | null; waiting: number } {
+	let item = cards.find((card) => card.kind === "queue_ready") ?? null;
+	if (!item && lead !== "clock") {
+		item = cards.find((card) => notificationKindInfo(card.kind).sticky) ?? null;
+	}
+	if (!(item || lead)) {
+		item = cards.at(-1) ?? null;
+	}
+	return { item, waiting: cards.length - (item ? 1 : 0) };
+}
+
+/** The cards left once the news is put away: those that need an answer. */
+export function withoutNews(
+	cards: readonly string[],
+	items: readonly RenownNotification[]
+): string[] {
+	const sticky = new Set(
+		items
+			.filter((item) => notificationKindInfo(item.kind).sticky)
+			.map((item) => item.id)
+	);
+	return cards.filter((id) => sticky.has(id));
 }
 
 export function filterByCategory(

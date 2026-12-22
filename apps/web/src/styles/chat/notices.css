@@ -28,6 +28,45 @@
 	}
 }
 
+/* On Play the order sheet has the right side, with its green button at the
+ * foot: notices stand left of it, over the floor (--lb-right in lobby.css).
+ * On a narrower screen the sheet is the bar at the foot, and they stand above
+ * it (on a phone: lobby-dock.css). */
+@media (min-width: 1181px) {
+	.rn-frame:has(.lb) .nt-stack,
+	body:has(.lb) [data-sonner-toaster][data-x-position="right"] {
+		right: calc(clamp(316px, 25vw, 388px) + var(--rn-frame-gutter) * 2);
+	}
+}
+
+@media (min-width: 761px) and (max-width: 1180px) {
+	.rn-frame:has(.lb) .nt-stack {
+		bottom: max(
+			calc(var(--rn-strip) + 214px),
+			calc(var(--nt-lift, 0px) + 10px)
+		);
+	}
+
+	body:has(.lb) [data-sonner-toaster][data-y-position="bottom"] {
+		bottom: calc(var(--rn-strip) + 214px);
+	}
+}
+
+/* In the Mann Co. store the cart bar holds to the foot with its Checkout
+ * button (.mc-foot in views/mann-co.css): notices stand above it. */
+@media (min-width: 761px) {
+	.rn-frame:has(.mc-foot) .nt-stack {
+		bottom: max(
+			calc(var(--rn-strip) + 82px),
+			calc(var(--nt-lift, 0px) + 10px)
+		);
+	}
+
+	body:has(.mc-foot) [data-sonner-toaster][data-y-position="bottom"] {
+		bottom: calc(var(--rn-strip) + 82px);
+	}
+}
+
 /* Room for a notice (390px) left of the panel. */
 @media (min-width: 900px) {
 	.rn-frame:has(.ch-panel) .nt-stack,

@@ -195,7 +195,12 @@ export async function startPhone(
 			spot = next;
 		}
 		if (await covered(spot)) {
-			throw new Error(`Cannot be tapped, something covers it: ${name}`);
+			const over = await read<string>(
+				`(() => { const el = document.elementFromPoint(${spot.x}, ${spot.y}); return el ? el.closest("[role=dialog], section, li, div")?.outerHTML.slice(0, 300) ?? el.outerHTML.slice(0, 300) : "off the screen"; })()`
+			);
+			throw new Error(
+				`Cannot be tapped, something covers it: ${name}: ${over}`
+			);
 		}
 		if (!screen.mobile) {
 			for (const type of ["mousePressed", "mouseReleased"]) {

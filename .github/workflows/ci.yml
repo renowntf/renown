@@ -58,7 +58,15 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bun tools/phone-drawers.ts
+      # The pictures show only made-up people from the stand-in API.
+      - run: bun tools/phone-drawers.ts phone-pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: phone-pictures
+          path: phone-pictures
+          retention-days: 7
+          if-no-files-found: ignore
 
   # The way back in for the only owner, run as a command on a real database
   # (docs/internal/two-step-sign-in.md, "Lost device").

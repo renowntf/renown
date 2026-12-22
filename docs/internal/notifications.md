@@ -12,6 +12,7 @@ The contract lives in `packages/game-data/src/notifications.ts`, which imports n
 - **Kept 30 days** (`NOTIFICATION_KEEP_DAYS`), read or not. A merc keeps at most 200 (`NOTIFICATION_STORE_MAX`); past that the oldest go first. One answer lists the newest 50 (`NOTIFICATION_LIST_MAX`).
 - **Expired cards go.** A card with `expiresAt` (a party invite nobody answered, a held match) is not listed or counted after it.
 - **Never twice.** Every producer passes a `dedupeKey`. The same key for the same merc never notifies again, so a retried sync or a coin struck twice is one card. A dismissed card is kept until it ages out, so its event cannot come back.
+- **One card on screen.** On every size, one notice shows at a time (`frontCard` in `notification-view.ts`): a ready match, then the next match's running clock, then the oldest notice that waits for an answer, then the next match's offer, then the newest news. "3 more" above it opens the bell's list. News waits while a toast is up, and closing one piece of news puts the rest of the news away too; the bell keeps it all.
 - **Never in the way.** `notify` never throws. A notification that cannot be written is logged and skipped, and the feature that called it carries on. A sync is never refused because of notifications.
 - **Nothing sold, nothing in combat.** Notifications only tell; every reward is paid by its own feature.
 
