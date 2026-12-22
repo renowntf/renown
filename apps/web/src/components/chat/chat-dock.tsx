@@ -5,16 +5,24 @@
 // bar), and the panel they open. Mounted once by the portal.
 
 import type { Party } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import { useCallback } from "react";
 
+import { warmLater } from "../shell/warm-later";
 import { playSound } from "../sound";
-import { ChatPanel } from "./chat-panel";
 import { LiveCountsStrip } from "./live-counts-strip";
 import { chatActions, useChat } from "./use-chat";
 import { useLiveCounts } from "./use-live-counts";
 import { usePartyChat } from "./use-party-chat";
 
 import "../../styles/chat.css";
+
+// The panel is its own chunk, fetched after the page (warm-later.ts): the
+// button and the counts are all the first view shows.
+const loadPanel = () => import("./chat-panel").then((m) => m.ChatPanel);
+const ChatPanel = dynamic(loadPanel, { ssr: false });
+
+warmLater(loadPanel);
 
 export function ChatDock({
 	enabled,

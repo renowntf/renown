@@ -21,9 +21,7 @@ import { CommunityGoalCard } from "../community/community-goal-card";
 import { useCommunityGoals } from "../community/use-community-goals";
 import type { EnlistmentState } from "../enlistment";
 import type { ActivityStatus } from "../playlist-data";
-import { MissionPicker } from "../portal/mission-picker";
 import { OrderSheet } from "../portal/order-sheet";
-import { PartyPanels } from "../portal/party-panels";
 import {
 	chosenEntry,
 	clearedMissions,
@@ -33,6 +31,7 @@ import {
 import { EmptyState } from "../portal/shared";
 import { partyLineup } from "../squad/lineup-data";
 import type { PartyState } from "../use-party";
+import * as Panels from "./lazy-panels";
 import { findArt } from "./lobby-art";
 import { LobbyBackdrop } from "./lobby-backdrop";
 import { soloMerc } from "./lobby-data";
@@ -42,7 +41,6 @@ import { OrderDock } from "./order-dock";
 import { wayToExpeditions } from "./surge-lines";
 import { SurgeFlag, SurgeTicket } from "./surge-ticket";
 import { TauntBar } from "./taunt-bar";
-import { TauntShop } from "./taunt-shop";
 import { TodaySeason } from "./today-season";
 import { useLobbyLook } from "./use-lobby-look";
 import { useOrderDock } from "./use-order-dock";
@@ -269,9 +267,9 @@ export function LobbyView({
 				/>
 			</OrderDock>
 
-			{partyOn ? <PartyPanels party={party} /> : null}
+			{partyOn ? <Panels.PartyPanels party={party} /> : null}
 			{pickerOpen ? (
-				<MissionPicker
+				<Panels.MissionPicker
 					activity={snapshot.activity}
 					authenticated={authenticated}
 					chosen={picked}
@@ -287,7 +285,7 @@ export function LobbyView({
 				/>
 			) : null}
 			{taunts.shown ? (
-				<TauntShop
+				<Panels.TauntShop
 					authenticated={authenticated}
 					classId={myClass}
 					mercKey={myKey}

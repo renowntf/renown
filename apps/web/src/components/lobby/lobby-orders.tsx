@@ -27,7 +27,7 @@ import type { GoalFeed } from "../community/goal-card-pick";
 import { AnnouncementBanner } from "../notifications/announcement-banner";
 import { formatMultiplier } from "../playlist-data";
 import { AotTags } from "../portal/aot-tags";
-import { BirthdayNotice } from "../portal/birthday-view";
+import { BirthdayNotice } from "../portal/birthday-notice";
 import { BoardContracts } from "../portal/board-contracts";
 import { DailyDutyNotice } from "../portal/daily-duty";
 import { XpromoBanner } from "../xpromo";

@@ -16,7 +16,7 @@ import { useLowPerf } from "@/lib/low-perf/store";
 
 import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
 import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage";
-import { type MapScene, startMapScene } from "./map-scene";
+import type { MapScene } from "./map-scene";
 
 /** The maps the lobby draws in 3D, converted by tools/map3d into
  * public/assets/maps/3d: the stock MvM maps, then the Workshop maps
@@ -81,6 +81,12 @@ function keepsPhoto(): boolean {
 			.matches
 	);
 }
+
+/** Starts the scene (map-scene.ts), its code fetched only here: a phone keeps
+ * the photograph and never needs it. */
+const startMapScene: typeof import("./map-scene").startMapScene = async (
+	...args
+) => (await import("./map-scene")).startMapScene(...args);
 
 /** Calls `go` once the page has loaded, the photograph under the canvas has
  * been drawn and the browser has a quiet moment. The returned function stops

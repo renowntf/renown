@@ -7,7 +7,7 @@
 
 import type { GameModeId, PlaylistId } from "@renown/game-data";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
@@ -17,7 +17,6 @@ import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
 import { useLaunch } from "./launch";
 import { useLaunchWatch } from "./launch-watch";
-import { LobbyView } from "./lobby/lobby-view";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
 import { type SavedPlayer, useOnline } from "./offline";
@@ -29,12 +28,12 @@ import {
 	usePlaylists,
 } from "./playlist-data";
 import type { TokenInventory } from "./portal/items-view";
+import * as Home from "./portal/lazy-home";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
 import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
-import { PostMatchQueue } from "./portal/post-match-queue";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { useQueueHolds } from "./queue-holds";
@@ -155,6 +154,8 @@ export default function RenownPortal({
 	const [launch, closeLaunch] = useLaunch();
 	// The system menu, the one Escape opens from the lobby.
 	const [menuOpen, setMenuOpen] = useState(false);
+	// A transition, so a slow phone answers the tap before it draws the menu.
+	const openMenu = () => startTransition(() => setMenuOpen(true));
 	// Which way the screen on show came in: from the left or from the right
 	// of the one before it, in the menu's order.
 	const turn = useScreenTurn(
@@ -267,7 +268,7 @@ export default function RenownPortal({
 		enabled: launch === null,
 		lobby,
 		onBack: openHome,
-		onMenu: () => setMenuOpen(true),
+		onMenu: openMenu,
 		onTab: openTab,
 		tab,
 		tabs: shownTabs,
@@ -310,7 +311,9 @@ export default function RenownPortal({
 			{hydrated ? <PartyNotices party={party} /> : null}
 			<NotificationCenter
 				enabled={signedInOnline}
-				lead={<PostMatchQueue enabled={signedInOnline} variant="card" />}
+				lead={
+					signedInOnline ? <Home.PostMatchQueue enabled variant="card" /> : null
+				}
 				party={party}
 				playlists={playlists}
 				trades={trades}
@@ -348,7 +351,7 @@ export default function RenownPortal({
 				tabCounts={tabCounts}
 			/>
 
-			<SystemMenuButton onOpen={() => setMenuOpen(true)} />
+			<SystemMenuButton onOpen={openMenu} />
 
 			{lobby ? (
 				<div className="rn-stage" data-turn={turn}>
@@ -358,7 +361,7 @@ export default function RenownPortal({
 						{notices}
 					</div>
 					{ready ? (
-						<LobbyView
+						<Home.LobbyView
 							activityStatus={data.activityStatus}
 							authenticated={isAuthenticated}
 							connecting={connecting}
