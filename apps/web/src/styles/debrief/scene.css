@@ -107,15 +107,23 @@
 	box-shadow: none;
 }
 
-.db-scene .sq__row.is-front::before {
+.db-scene .sq__row.is-front::before,
+.db-scene .sq__row.is-front::after {
 	display: none;
+}
+
+/* The boards have no edge: they fade out into the map on every side. */
+.db-scene .sq__floor {
+	mask-image: radial-gradient(
+		ellipse 50% 50% at 50% 50%,
+		#000 40%,
+		transparent 100%
+	);
 }
 
 /* On the map's ground the boards step aside, as the lobby's deck does. On a
  * map with no floor to stand on, or the photograph, they stay. */
-.db-scene:has(.lb__map[data-state="on"][data-grounded="true"]) .sq__floor,
-.db-scene:has(.lb__map[data-state="on"][data-grounded="true"])
-	.sq__row.is-front::after {
+.db-scene:has(.lb__map[data-state="on"][data-grounded="true"]) .sq__floor {
 	visibility: hidden;
 }
 
@@ -125,8 +133,15 @@
 
 /* ---------- Narrower ---------- */
 
+/* The corner beside the plate gets tight: a smaller logo, clear of it. */
+@media (min-width: 1440px) and (max-width: 1560px) {
+	.rn-solo:has(.db-scene) .rn-solo__logo {
+		scale: 0.42;
+	}
+}
+
 /* The logo no longer has a corner of its own: the plate starts under it. */
-@media (max-width: 1240px) {
+@media (max-width: 1439px) {
 	.db-scene {
 		padding-top: 92px;
 	}
