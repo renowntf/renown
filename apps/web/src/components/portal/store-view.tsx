@@ -363,6 +363,7 @@ export function StoreView({
 					{isItemsTab(tab) ? (
 						<StoreItems
 							{...shelfProps}
+							classed={tab !== "card"}
 							goods={goods.filter(
 								(good) =>
 									good.type !== "taunts" && itemsTabOf(good.type) === tab
@@ -380,6 +381,7 @@ export function StoreView({
 					{tab === "taunts" ? (
 						<StoreItems
 							{...shelfProps}
+							classed
 							goods={goods.filter((good) => good.type === "taunts")}
 							key="taunts"
 							onType={() => undefined}

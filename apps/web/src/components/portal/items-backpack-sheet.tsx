@@ -265,11 +265,13 @@ export function BackpackSheet({
 							) : null}
 						</button>
 					))}
+					{/* Keyed by its place on the page: a slot that stays empty stays
+					    put as the items arrive. */}
 					{Array.from({ length: emptyCells }).map((_, index) => (
 						<span
 							aria-hidden="true"
 							className="bp-cell is-empty"
-							key={`empty-${index}`}
+							key={`empty-${visible.length + index}`}
 						/>
 					))}
 				</div>

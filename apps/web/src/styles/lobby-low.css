@@ -23,6 +23,18 @@
 		scrollbar-width: none;
 	}
 
+	/* While the servers are on their way the sheet keeps the room it will
+	 * need, so the squad over it stays where it stands: more for a merc who
+	 * was signed in here last (lib/merc-mark.ts), whose sheet has the queue. */
+	.pl-sheet.is-compact[data-loading] {
+		align-content: start;
+		min-height: 376px;
+	}
+
+	:root[data-merc] .pl-sheet.is-compact[data-loading] {
+		min-height: 442px;
+	}
+
 	/* Taunt beside Today, not under it: the row under it is the mercs'. */
 	.lb:has(.sq[data-names="feet"]) .lb__taunt {
 		top: 12px;

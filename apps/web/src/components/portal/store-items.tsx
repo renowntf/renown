@@ -111,6 +111,7 @@ function useShelfFit(
 
 export function StoreItems({
 	cartIds,
+	classed: classy,
 	goods,
 	onOpen,
 	onType,
@@ -121,6 +122,9 @@ export function StoreItems({
 	what,
 }: {
 	cartIds: readonly string[];
+	/** This tab sells things for one class: its class icons stand while the
+	 * Catalog loads, so the filters do not move when it answers. */
+	classed: boolean;
 	/** Every good of this tab, before the filters. */
 	goods: readonly StoreGood[];
 	onOpen: (good: StoreGood) => void;
@@ -167,7 +171,10 @@ export function StoreItems({
 			: []
 	);
 	// The class icons stand only on a tab that sells something for one class.
-	const classed = goods.some((good) => good.classes.length > 0);
+	const classed =
+		state === "loading"
+			? classy
+			: goods.some((good) => good.classes.length > 0);
 	const forSale = shown.filter((good) => !ownsGood(good, owned)).length;
 	const countWords =
 		forSale === shown.length

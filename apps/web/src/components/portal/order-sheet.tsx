@@ -161,6 +161,12 @@ export function OrderSheet({
 	return (
 		<div
 			className="rn-paper is-compact pl-sheet"
+			// Room for what is on its way (styles/lobby-low.css).
+			data-loading={
+				activityStatus === "loading" && activity.length === 0
+					? "true"
+					: undefined
+			}
 			data-testid="order-sheet"
 			id="lb-order-sheet"
 			tabIndex={-1}
