@@ -12,7 +12,11 @@
 // floor as on TF2's Mann vs. Machine end screen. A place with no class keeps
 // its avatar. One WebGL canvas draws all three; three.js loads only once the
 // podium comes near the screen (use-podium-stage.ts). Without WebGL, or on a
-// low-power device, the class emblem stands in for the merc.
+// low-power device, the merc's outline stands on the plinth instead, the one
+// the lobby shows (squad/class-shape.tsx).
+//
+// With two places the pair stands in the middle on a shorter floor; with one,
+// only the gold plinth (stand.css, by data-count).
 //
 // A podium is a board (board-gate.tsx): with no places it is left out whole,
 // and a place nobody holds is left out too, never shown as open.

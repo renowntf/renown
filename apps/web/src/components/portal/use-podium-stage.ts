@@ -1,7 +1,7 @@
-// The 3D mercs of a staged podium: decides 3D or the flat class emblem,
+// The 3D mercs of a staged podium: decides 3D or the merc's outline,
 // starts three.js once the podium comes near the screen, and stands each
 // classed place's merc up in its TF2 loadout (podium-stage.ts). Low
-// performance mode (lib/low-perf) keeps the emblem; turning it on or off
+// performance mode (lib/low-perf) keeps the outline; turning it on or off
 // decides again.
 
 import type { TfClassId } from "@renown/game-data";
@@ -26,7 +26,7 @@ import {
 } from "./podium-stage";
 import { useTfLoadouts } from "./use-tf-loadouts";
 
-/** True where the class emblem should stand in for the 3D mercs. */
+/** True where the merc's outline should stand in for the 3D mercs. */
 function wantsFlat(): boolean {
 	return lowPowerDevice() || !hasWebGL();
 }
@@ -36,7 +36,7 @@ const NOTHING_DRAWN: ReadonlySet<number> = new Set();
 export type PodiumMode = "wait" | "3d" | "flat";
 
 /**
- * The 3D mercs of a staged podium: decides 3D or the flat emblem, starts
+ * The 3D mercs of a staged podium: decides 3D or the outline, starts
  * three.js near the screen, and stands each classed place's merc up in its
  * TF2 loadout. Answers the places whose merc is drawn.
  */

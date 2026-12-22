@@ -1,6 +1,10 @@
 /* ---------- Narrow column: three stacked cards ---------- */
 
 @container pd (max-width: 539px) {
+	.pd:not([data-stage]) .pd__set {
+		max-width: none;
+	}
+
 	.pd:not([data-stage]) .pd__stand {
 		grid-template-columns: minmax(0, 1fr);
 		row-gap: 12px;

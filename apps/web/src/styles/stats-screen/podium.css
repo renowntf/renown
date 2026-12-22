@@ -2,12 +2,8 @@
 	/* ---------- The podium, compact ---------- */
 
 	.sv-fixed .pd {
+		--pd-wide: 580px;
 		margin: 0;
-	}
-
-	.sv-fixed .pd__set,
-	.sv-fixed .pd__stand {
-		max-width: 580px;
 	}
 
 	.sv-fixed .sv-board .pd .pd__spot[data-place="1"] {
@@ -27,15 +23,8 @@
 		--pd-figure: clamp(60px, var(--sv-figure), 180px);
 	}
 
-	/* The emblem and the avatar may not stand taller than the merc's place,
-	 * or they would rise out of the podium. */
-	.sv-fixed .pd[data-stage] .pd__art {
-		width: auto;
-		max-width: min(72%, 160px);
-		height: auto;
-		max-height: calc(var(--pd-figure) - 4px);
-	}
-
+	/* The avatar may not stand taller than the merc's place, or it would rise
+	 * out of the podium. */
 	.sv-fixed .pd[data-stage] .pd__spot[data-place] .pd__face--stand {
 		width: auto;
 		height: min(var(--pd-figure) - 14px, 104px);

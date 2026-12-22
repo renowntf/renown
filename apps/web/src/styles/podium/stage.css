@@ -110,23 +110,51 @@
 	pointer-events: none;
 }
 
-/* The class emblem: until the 3D merc is drawn, and for good without WebGL. */
-.pd__art {
-	display: block;
-	width: min(72%, 160px);
-	height: auto;
-	margin-bottom: 2px;
-	filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
-	transition: opacity 260ms ease;
+/* The merc's outline (squad/class-shape.tsx): until the 3D merc is drawn, and
+ * for good without WebGL. A merc is 256 of the outline's units tall and 0.8
+ * of this box (podium-stage.ts FILL), so the box is 320 units: the drawing is
+ * 310 of them, its feet line 20 over its foot and its middle 160 of 270
+ * across. So the outline and the merc share one place and one size. */
+.pd__figure .class-shape {
+	position: absolute;
+	bottom: -6.25%;
+	left: 50%;
+	z-index: 1;
+	width: auto;
+	height: 96.875%;
+	aspect-ratio: 270 / 310;
+	overflow: visible;
+	transform: translateX(-59.26%);
+	transition: opacity 240ms ease-out 120ms;
 }
 
-.pd[data-mode="wait"] .pd__art,
-.pd[data-mode="3d"] .pd__art {
-	opacity: 0.4;
+/* Its shadow on the plinth, where the canvas lays the merc's own. */
+.pd__figure[data-kind="merc"]::after {
+	position: absolute;
+	bottom: -5px;
+	left: 50%;
+	width: min(78%, 150px);
+	height: 10px;
+	content: "";
+	background: radial-gradient(
+		ellipse 50% 50% at 50% 50%,
+		rgba(12, 6, 2, 0.6),
+		transparent 100%
+	);
+	transform: translateX(-50%);
+	transition: opacity 240ms ease-out 120ms;
 }
 
-.pd__figure[data-drawn] .pd__art {
+.pd__figure[data-drawn] .class-shape,
+.pd__figure[data-drawn]::after {
 	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pd__figure .class-shape,
+	.pd__figure[data-kind="merc"]::after {
+		transition: none;
+	}
 }
 
 /* A merc with no class: their avatar, framed, on the plinth. */

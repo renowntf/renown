@@ -5,7 +5,7 @@
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	column-gap: 12px;
 	align-items: end;
-	max-width: 760px;
+	max-width: var(--pd-set);
 	padding: 14px 0 0;
 	margin: 0 auto;
 	list-style: none;
@@ -30,4 +30,27 @@
 	flex-direction: column;
 	grid-row: 1;
 	min-width: 0;
+}
+
+/* Two places: the pair in the middle, second on the left, and the floor only
+ * as long as they need. In a narrow column the plates get a little more. */
+.pd[data-count="2"] {
+	--pd-set: min(calc(var(--pd-wide) * 0.664), 78cqi);
+}
+
+.pd[data-count="2"] .pd__stand {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* One place: only the gold plinth, in the middle. */
+.pd[data-count="1"] {
+	--pd-set: min(calc(var(--pd-wide) * 0.328), 48cqi);
+}
+
+.pd[data-count="1"] .pd__stand {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.pd[data-count="1"] .pd__spot[data-place="1"] {
+	grid-column: 1;
 }

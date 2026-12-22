@@ -1,17 +1,17 @@
 // One place of the podium: the plinth with its milled coin, the name plate
-// and, on a staged podium, the figure box the 3D merc stands in (the class
-// emblem or an avatar until the merc is drawn).
+// and, on a staged podium, the figure box the 3D merc stands in (the merc's
+// outline until the merc is drawn, or an avatar).
 
 import type { TfClassId } from "@renown/game-data";
 import { ROBOT_CLASS_LABELS } from "@renown/game-data";
 import type { CSSProperties, ReactNode } from "react";
 import { useWayIn } from "../board-gate";
+import { ClassShape } from "../squad/class-shape";
 import {
 	type PodiumLink,
 	type PodiumPlace,
 	podiumInitials,
 } from "./podium-places";
-import { CLASS_ICON_URLS } from "./shared";
 
 import "../../styles/podium.css";
 
@@ -73,7 +73,7 @@ function Face({
 }
 
 /** What stands on the plinth on the stage: the merc's spot for the 3D model
- * (the class emblem until it is drawn), or their avatar. */
+ * (their outline until it is drawn, as in the lobby), or their avatar. */
 function Figure({
 	classId,
 	drawn,
@@ -89,17 +89,7 @@ function Figure({
 	let kind = "face";
 	if (classId) {
 		kind = "merc";
-		body = (
-			// biome-ignore lint/performance/noImgElement: painted class emblem, small
-			<img
-				alt=""
-				className="pd__art"
-				height={96}
-				loading="lazy"
-				src={CLASS_ICON_URLS[classId]}
-				width={128}
-			/>
-		);
+		body = <ClassShape classId={classId} />;
 	}
 	return (
 		<span

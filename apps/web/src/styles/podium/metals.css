@@ -1,11 +1,15 @@
 .pd {
+	/* How wide three places stand; two and one take their share of it, so a
+	 * plinth is about as wide however many there are (stand.css). */
+	--pd-wide: 760px;
+	--pd-set: var(--pd-wide);
 	margin: 4px 0 26px;
 	container: pd / inline-size;
 }
 
 .pd__set {
 	position: relative;
-	max-width: 760px;
+	max-width: var(--pd-set);
 	margin: 0 auto;
 }
 
