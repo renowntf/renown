@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
 import { SEASON_UPDATE } from "../season-0/season-update";
+import { SeasonUpdateRow } from "./season-update-card";
 import { formatNumber, Meter } from "./shared";
 import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
 import { SmissmasHaul } from "./smissmas-haul";
@@ -157,6 +158,8 @@ export function SmissmasBoard({
 					);
 				})}
 			</ul>
+
+			<SeasonUpdateRow />
 
 			<div className="xm-shelf">
 				<div className="xm-shelf__head">

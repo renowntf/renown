@@ -4,7 +4,7 @@
 // season's, read from the season config ("Season 1 · Smissmas"), the update
 // page included (R-23, 8 Dec 2026; "Season 0" went from its header on
 // 9 Dec 2026). The page's own header (season-hero.tsx),
-// the poster at the top of the event tab (portal/season-update-card.tsx),
+// the slim row on the event tab (portal/season-update-card.tsx),
 // the banner at the top of the lobby's Today list (lobby/today-season.tsx)
 // and the event board's button (portal/smissmas-board.tsx).
 
@@ -19,13 +19,8 @@ export const SEASON_UPDATE = {
 	kicker: "The Renown Major Update",
 	/** The first sentence: on its own, the banner's one line. */
 	lead: "The robots are back, and this time it counts.",
-	/** What follows the lead on the poster. */
-	more: "See everything the update brings, part by part.",
 	/** The update's name, the title under the sticker. */
 	name: "The Foundry",
-	/** The button to the event's part of the page. */
-	smissmasCta: "The Smissmas part",
-	smissmasHref: "/season-0#smissmas",
 } as const;
 
 /** "The Renown Major Update: The Foundry", the update's full name: page

@@ -1,15 +1,14 @@
 "use client";
 
-// The holiday event's own tab (Smissmas so far): first the way to the major
-// update page, at the top under the nav, then the event's board of
-// contracts, the Santa hat and the shelf of what the event pays, kept apart
-// from the year round Contracts. Mounted by portal-screens.tsx while the
+// The holiday event's own tab (Smissmas so far): the event's board first,
+// with its banner, the Santa hat, its contracts, one slim row to the major
+// update page and the shelf of what the event pays, kept apart from the year
+// round Contracts. Mounted by portal-screens.tsx while the
 // event runs.
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { isSmissmasContract } from "@renown/game-data";
 
-import { SeasonUpdateCard } from "./season-update-card";
 import { AuthStrip, EmptyState } from "./shared";
 import { SmissmasBoard } from "./smissmas-board";
 
@@ -24,7 +23,6 @@ export function SeasonEventView({
 	return (
 		<div className="rn-view">
 			{authenticated ? null : <AuthStrip what="track the event's contracts" />}
-			{running ? <SeasonUpdateCard /> : null}
 			{running ? (
 				<SmissmasBoard authenticated={authenticated} snapshot={snapshot} />
 			) : (
