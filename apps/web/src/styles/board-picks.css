@@ -2,17 +2,16 @@
  * what the queue draws, the "only uncompleted" switch, Clear picks and the
  * party's suggestions, on a slip of paper pinned over the board. */
 
-.bp {
+/* The backpack and the season pass sheet use the name .bp too (season-pass/
+ * backdrop.css), so the slip is .rn-paper.bp here: this file comes after the
+ * page, with the mission picker, and a bare .bp gave the open Pass this
+ * slip's margin and padding. That sheet also scrolls inside itself, which this
+ * slip never does. */
+.rn-paper.bp {
 	display: grid;
 	gap: 10px;
 	padding: 12px 14px 14px;
 	margin: 4px 0 22px;
-}
-
-/* The backpack and the season pass sheet use the name .bp too (season-pass/
- * backdrop.css), and that sheet scrolls inside itself. This slip never does:
- * without this it grew a scrollbar of its own a few pixels long. */
-.rn-paper.bp {
 	max-height: none;
 	overflow: visible;
 }
