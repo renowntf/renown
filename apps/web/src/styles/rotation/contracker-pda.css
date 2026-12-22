@@ -195,7 +195,7 @@
 	z-index: 4;
 	width: 15.3%;
 	font-family: var(--ct-font);
-	font-size: clamp(7px, 1.07cqi, 11px);
+	font-size: clamp(9px, 1.07cqi, 11px);
 	line-height: 1;
 	color: rgba(255, 255, 255, 0.4);
 	text-align: center;

@@ -4,7 +4,7 @@
 
 .ct-desk {
 	/* Room kept clear above the device and below its plate. */
-	--ct-air: clamp(28px, 6svh, 72px);
+	--ct-air: clamp(12px, 2.4svh, 30px);
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 26px;
@@ -21,8 +21,9 @@
 }
 
 /* On a desktop the device is never taller than the window, less the site's
- * top bar (about 64px), its status strip and the room above and below, so it
- * sits whole on screen and never runs into the page's top or bottom. It stays
+ * top bar (about 64px), the page's own tabs and head above the device (about
+ * 150px), its status strip and the room above and below, so it sits whole on
+ * screen with its keys in reach and nothing to scroll first. It stays
  * centred, its plate as wide as it, and at least 780px across so the card
  * keeps its place on the glass. 956 / 606 is the frame art. */
 @media (min-width: 761px) {
@@ -30,7 +31,10 @@
 		--ct-fit: max(
 			780px,
 			calc(
-				(100svh - 64px - var(--rn-strip, 34px) - 2 * var(--ct-air)) *
+				(
+						100svh - 214px - var(--rn-strip, 34px) - 2 *
+						var(--ct-air)
+					) *
 				956 / 606
 			)
 		);

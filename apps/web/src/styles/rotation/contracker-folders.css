@@ -20,7 +20,7 @@
 	max-width: 28cqi;
 	padding: 0;
 	font: inherit;
-	font-size: clamp(8px, 2.2cqi, 12px);
+	font-size: 11px;
 	line-height: 1.2;
 	color: var(--ct-pale);
 	text-align: center;
@@ -61,7 +61,7 @@
 }
 
 .ct-folder__name {
-	font-size: clamp(9px, 2.5cqi, 14px);
+	font-size: clamp(12px, 2.5cqi, 14px);
 	font-weight: 400;
 }
 
