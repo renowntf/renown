@@ -17,6 +17,7 @@ import {
 
 import { authClient } from "@/lib/auth-client";
 import { useTimeZone } from "@/lib/time-zone/store";
+import { useSession } from "@/lib/use-session";
 
 import { ChatDock } from "../chat/chat-dock";
 import { useEnlistment } from "../enlistment";
@@ -45,7 +46,7 @@ export function AdminFrame({
 		data: session,
 		isPending: authPending,
 		refetch: refetchSession,
-	} = authClient.useSession();
+	} = useSession();
 	const networkUp = useOnline();
 	const sessionUser: SavedPlayer | null = session?.user
 		? {

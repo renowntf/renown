@@ -9,14 +9,14 @@ import { PasskeySignIn } from "@/components/second-step/passkey-sign-in";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import SteamSignInButton from "@/components/steam-sign-in-button";
-import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/lib/use-session";
 
 export default function LoginPage() {
 	const [showSignIn, setShowSignIn] = useState(true);
 	const router = useRouter();
 	// An account that arrives already signed in goes back to Play. Checked
 	// once: signing in on this page has its own way on (the forms send it).
-	const { data: session, isPending } = authClient.useSession();
+	const { data: session, isPending } = useSession();
 	const checked = useRef(false);
 	const [already, setAlready] = useState(false);
 	useEffect(() => {

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/lib/use-session";
 
 import Loader from "./loader";
 import { SignInCode } from "./second-step/sign-in-code";
@@ -15,7 +16,7 @@ export default function SignInForm({
 	onSwitchToSignUp: () => void;
 }) {
 	const router = useRouter();
-	const { isPending, refetch } = authClient.useSession();
+	const { isPending, refetch } = useSession();
 	// The password was right and the account has an authenticator app: the API
 	// waits for a code before it signs the person in.
 	const [needsCode, setNeedsCode] = useState(false);

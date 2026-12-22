@@ -9,7 +9,6 @@ import type { SecondStepStatus } from "@renown/game-data";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
-import { authClient } from "@/lib/auth-client";
 import {
 	addPasskey,
 	authCall,
@@ -18,6 +17,7 @@ import {
 	steppedAuthCall,
 } from "@/lib/second-step-api";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
+import { useSession } from "@/lib/use-session";
 
 import Loader from "../loader";
 import { SecuritySettings } from "./security-settings";
@@ -49,7 +49,7 @@ const withPassword = (password: string) => ({
 });
 
 export function WiredSecurity() {
-	const sessionCheck = authClient.useSession();
+	const sessionCheck = useSession();
 	const { data: session, isPending, refetch } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
 	const userId = session?.user.id ?? null;

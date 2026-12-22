@@ -14,9 +14,9 @@ import {
 	seasonDisplayLabel,
 } from "@renown/game-data";
 import Image from "next/image";
-import { authClient } from "@/lib/auth-client";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useTimeZone } from "@/lib/time-zone/store";
+import { useSession } from "@/lib/use-session";
 import { RankBadge } from "../badge-3d/rank-badge";
 import { lookOf } from "../cosmetics/card-look";
 import { useCosmeticCatalog } from "../cosmetics/catalog-store";
@@ -100,7 +100,7 @@ export function PortalMast({
 	// on the chip is the signed-in one (offline it is the saved one).
 	const chipPaint = useChipPaint(isAuthenticated && online);
 	// The same session atom the portal reads authPending from.
-	const session = authClient.useSession();
+	const session = useSession();
 	useAccountTimeZone(session);
 	const checkFailed = online && !authPending && sessionCheckFailed(session);
 	return (

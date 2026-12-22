@@ -30,10 +30,10 @@ import { RecruitDriveBoard } from "@/components/recruit-drive";
 import { SEASON_UPDATE_TITLE } from "@/components/season-0/season-update";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { useRecruitDrive } from "@/components/use-recruit-drive";
-import { authClient } from "@/lib/auth-client";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { zoneWords } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
+import { useSession } from "@/lib/use-session";
 
 import "../../styles/recruit.css";
 import "../../styles/drive.css";
@@ -75,7 +75,7 @@ function Tally({ recruits }: { recruits: number | null }) {
 
 export default function EnlistPage() {
 	const zone = useTimeZone();
-	const sessionCheck = authClient.useSession();
+	const sessionCheck = useSession();
 	const { data: session, isPending } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
 	const online = useOnline();

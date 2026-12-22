@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/lib/use-session";
 
 import Loader from "./loader";
 
@@ -13,7 +14,7 @@ export default function SignUpForm({
 	onSwitchToSignIn: () => void;
 }) {
 	const router = useRouter();
-	const { isPending } = authClient.useSession();
+	const { isPending } = useSession();
 
 	const form = useForm({
 		defaultValues: {

@@ -30,10 +30,11 @@ import {
 import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
+import { useSession } from "@/lib/use-session";
 
 export default function AccountPage() {
 	const router = useRouter();
-	const sessionCheck = authClient.useSession();
+	const sessionCheck = useSession();
 	const { data: session, isPending, refetch } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
 	const [methods, setMethods] = useState<SignInMethods | null>(null);

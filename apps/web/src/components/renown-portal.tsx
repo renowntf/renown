@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { useTimeZone } from "@/lib/time-zone/store";
+import { useSession } from "@/lib/use-session";
 
 import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
@@ -19,7 +20,7 @@ import { useLaunch } from "./launch";
 import { useLaunchWatch } from "./launch-watch";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
-import { type SavedPlayer, useOnline } from "./offline";
+import { playerOf, type SavedPlayer, useOnline } from "./offline";
 import {
 	mapHeroImage,
 	ServerNow,
@@ -98,15 +99,9 @@ export default function RenownPortal({
 		data: session,
 		isPending: authPending,
 		refetch: refetchSession,
-	} = authClient.useSession();
+	} = useSession();
 	const networkUp = useOnline();
-	const sessionUser: SavedPlayer | null = session?.user
-		? {
-				id: session.user.id,
-				image: session.user.image ?? null,
-				name: session.user.name,
-			}
-		: null;
+	const sessionUser = playerOf(session?.user);
 	const data = usePortalData({
 		authPending,
 		networkUp,

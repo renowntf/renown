@@ -24,6 +24,15 @@ const MAX_AGE_MS = 30 * 86_400_000;
 
 export type SavedPlayer = { id: string; image: string | null; name: string };
 
+/** The signed-in player, as the site shows and saves them. */
+export function playerOf(
+	user: { id: string; image?: string | null; name: string } | null | undefined
+): SavedPlayer | null {
+	return user
+		? { id: user.id, image: user.image ?? null, name: user.name }
+		: null;
+}
+
 export type SavedPortal = {
 	player: SavedPlayer | null;
 	savedAt: number;

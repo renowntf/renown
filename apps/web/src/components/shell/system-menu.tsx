@@ -12,7 +12,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { authClient } from "../../lib/auth-client";
+import { useSession } from "../../lib/use-session";
 import {
 	BRAND_HREF,
 	DOCS_HREF,
@@ -96,7 +96,7 @@ export function SystemMenu({
 	const fullscreen = useFullscreen();
 	// Staff only: the API decides again on every admin call.
 	const staff = staffRoleOf(
-		(authClient.useSession().data?.user as { role?: unknown } | undefined)?.role
+		(useSession().data?.user as { role?: unknown } | undefined)?.role
 	);
 	return (
 		<PartySheet className="sm" label="Menu" onClose={onClose}>

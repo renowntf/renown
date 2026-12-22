@@ -7,14 +7,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { authClient } from "@/lib/auth-client";
 import { canUsePasskeys, signInWithPasskey } from "@/lib/second-step-api";
+import { useSession } from "@/lib/use-session";
 
 import { useAction } from "../security/use-action";
 
 export function PasskeySignIn() {
 	const router = useRouter();
-	const { refetch } = authClient.useSession();
+	const { refetch } = useSession();
 	const { error, pending, run } = useAction();
 	// Known in the browser only, so the first drawing has no button.
 	const [isSupported, setSupported] = useState(false);

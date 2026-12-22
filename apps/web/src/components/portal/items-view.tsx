@@ -11,7 +11,7 @@ import { SPELLS, seasonLabelParts } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
 import { useEffect, useRef } from "react";
 
-import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/lib/use-session";
 
 import { useEnlistment } from "../enlistment";
 import { SteamGate } from "../link-steam-panel";
@@ -163,7 +163,7 @@ export function ItemsView({
 	const robotLog = useRobotLog(authenticated);
 	const heads = useRobotHeads(authenticated);
 	// The same session atom the masthead reads its failed check from.
-	const session = authClient.useSession();
+	const session = useSession();
 	// The backpack lives on the Steam account: without it the panel stands in
 	// place of the whole backpack and its count.
 	const steam = heads.status === "steam" ? heads.feature : null;
