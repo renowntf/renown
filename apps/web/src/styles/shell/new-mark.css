@@ -1,8 +1,9 @@
 /* ---------- The "!" mark: new here, or waiting for you (shell/new-mark.tsx) ----------
  * A gold coin with a dark "!", the game's sign for news. The red counts stay
- * for numbers; a tab with a count shows the count instead. On a tab it sits
- * where the count would (menu-icons.css, phone.css) and gives a small hop
- * now and then. */
+ * for numbers; a tab with a count shows the count instead. On a row of the
+ * phone's menu it sits where the count would and gives a small hop now and
+ * then; on a tab, a slot of the phone's bar and a page switch it is a small
+ * dot in the corner. */
 
 .rn-new {
 	display: inline-grid;
@@ -42,18 +43,51 @@
 	);
 }
 
-/* You are on that screen already, and nothing new waits inside it. A tab
- * with new things inside keeps its mark until each one has been looked at. */
-.rn-tabs a[aria-current="page"] .rn-count.rn-new:not(.rn-new--stay),
-.rn-dock button[aria-current="page"] .rn-count.rn-new:not(.rn-new--stay) {
-	display: none;
+/* The one mark of every switch between screens: the top bar's tabs, the
+ * phone's bar and the Items pages (Backpack, Book, Trading, Gifts). A dot in
+ * the corner, in the button's own padding: it takes no room in the row and
+ * never covers an icon or a word. */
+.rn-tabs .rn-tabs__row a .rn-count.rn-new,
+.rn-dock .rn-dock__icon .rn-count.rn-new,
+.it-switch button > .rn-new {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	display: block;
+	width: 8px;
+	min-width: 0;
+	height: 8px;
+	padding: 0;
+	margin: 0;
+	overflow: hidden;
+	font-size: 0;
+	box-shadow: 0 0 0 1.5px #1b1715;
+	animation: none;
 }
 
-/* On a page switch (Items: Backpack, Book, Trading, Gifts). */
-.it-switch .rn-new {
-	width: 24px;
-	height: 24px;
-	font-size: 17px;
+.rn-dock .rn-dock__icon .rn-count.rn-new {
+	top: -2px;
+	right: -6px;
+}
+
+.it-switch button > .rn-new {
+	top: 5px;
+	right: 5px;
+	width: 10px;
+	height: 10px;
+}
+
+/* The event's tab has its bow in that corner (smissmas/event-tab.css). */
+.rn-tabs .rn-tabs__row a[data-event-tab] .rn-count.rn-new {
+	right: auto;
+	left: 3px;
+}
+
+/* You are on that screen already, and nothing new waits inside it. A tab
+ * with new things inside keeps its mark until each one has been looked at. */
+.rn-tabs .rn-tabs__row a[aria-current="page"] .rn-new:not(.rn-new--stay),
+.rn-dock button[aria-current="page"] .rn-count.rn-new:not(.rn-new--stay) {
+	display: none;
 }
 
 /* On a section on the way down: a sub-tab, a filter chip, a chapter, a

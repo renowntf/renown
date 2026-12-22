@@ -22,7 +22,12 @@ import { ContractsTally } from "../portal/contract-rotation-board";
 import { TAB_ROUTES } from "../portal/portal-routes";
 import { Glyph } from "../portal/shared";
 import { NewMark } from "./new-mark";
-import { tabHoldsNew, tabMarked, useMarks } from "./new-marks";
+import {
+	tabHoldsNew,
+	tabMarked,
+	useMarks,
+	useSettledScreens,
+} from "./new-marks";
 import { menuTabs, type PortalTab, type TabEntry } from "./tabs";
 import { useBoardTabs } from "./use-board-tabs";
 import { useSeasonTab } from "./use-season-tab";
@@ -109,7 +114,7 @@ function countOf(
 	return id === "inventory" ? tradesWaiting : 0;
 }
 
-/** A tab's corner: its count, else the game's "!" when something is new
+/** A tab's corner: its count, else the gold dot of news when something is new
  * there or waits for you (new-marks.ts). A count says more, so it wins,
  * but not over new things inside (`holds`): those lead to the thing itself,
  * and the mark stays while the tab is open until each one is seen. */
@@ -179,6 +184,7 @@ export function MainTabs({
 	const nav = useRef<HTMLElement>(null);
 	const tabs = menuTabs(useSeasonTab(), useBoardTabs());
 	const marks = useMarks();
+	useSettledScreens(tabs);
 	// If the row is ever wider than the bar, the tab you are on stays in view.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every tab change
 	useEffect(() => {

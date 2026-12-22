@@ -3,8 +3,10 @@
 // The game's "!" marks, the way every game's menu shows what is new and what
 // waits for you, from the tab down to the thing itself. Three kinds feed one
 // mark:
-// - New screen: a screen the player has never opened (a tab, an Items page).
-//   Kept on this device; the mark goes the first time the screen opens.
+// - New screen: a screen that came to the site since the player's first
+//   visit (a tab, an Items page, a holiday event) and that they have not
+//   opened. Kept on this device: the screens there on the first visit are
+//   not news (useSettledScreens), so a newcomer sees no marks at all.
 // - New thing: an item, a medal, a contract, a store entry that came since
 //   the player last looked (new-marks-state.ts). Each source tells what it
 //   holds (publishScope); the thing wears a small "!" until the player
@@ -31,6 +33,15 @@ import {
 import type { PortalTab, TabEntry } from "./tabs";
 
 const KEY = "renown.seen";
+/** In the seen list once the first visit's screens have been put in it. */
+export const SETTLED = "settled";
+/** The Items pages, by their key in the seen list. */
+const ITEM_SCREENS = [
+	"items:backpack",
+	"items:book",
+	"items:gifts",
+	"items:trade",
+];
 const NEW_KEY = "renown.new:";
 
 export interface Marks {
@@ -150,18 +161,32 @@ export function useMarks(): Marks {
 
 /** The screen is open: its "new" mark goes, here and in every window. */
 export function markSeen(key: string) {
+	addSeen([key]);
+}
+
+function addSeen(keys: readonly string[]) {
 	const now = read();
-	if (now.seen?.has(key)) {
+	if (keys.every((key) => now.seen?.has(key))) {
 		return;
 	}
-	const seen = new Set(now.seen);
-	seen.add(key);
+	const seen = new Set([...(now.seen ?? []), ...keys]);
 	try {
 		window.localStorage.setItem(KEY, [...seen].join(","));
 	} catch {
 		// Private mode or full storage: the mark still goes for this visit.
 	}
 	emit({ ...now, seen });
+}
+
+/** On the first visit, puts every screen there is in the seen list: only one
+ * that comes later is new. */
+export function useSettledScreens(tabs: readonly TabEntry[]) {
+	const keys = tabs.flatMap((entry) => tabMarkKey(entry) ?? []).join("\n");
+	useEffect(() => {
+		if (!read().seen?.has(SETTLED)) {
+			addSeen([SETTLED, ...ITEM_SCREENS, ...keys.split("\n")]);
+		}
+	}, [keys]);
 }
 
 /** What waits for the player now (tab-marks-watch.tsx). */
@@ -247,11 +272,12 @@ export function scopesNew(marks: Marks, scopes: readonly string[]): boolean {
 	return scopesHoldNew(marks.fresh, marks.known, scopes);
 }
 
-/** True when the screen `key` was never opened, or `waiting` waits. */
+/** True when the screen `key` came since the player's first visit and was
+ * never opened, or when `waiting` waits. */
 export function marked(marks: Marks, key: string, waiting?: string): boolean {
 	return (
 		(waiting !== undefined && marks.waiting.has(waiting)) ||
-		(marks.seen !== null && !marks.seen.has(key))
+		(marks.seen !== null && marks.seen.has(SETTLED) && !marks.seen.has(key))
 	);
 }
 

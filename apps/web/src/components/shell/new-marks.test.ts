@@ -4,6 +4,7 @@ import { EMPTY_NEW, publishScope, seeThings } from "./new-marks-state";
 import {
 	type Marks,
 	marked,
+	SETTLED,
 	tabHoldsNew,
 	tabMarked,
 	tabMarkKey,
@@ -12,7 +13,7 @@ import { TABS, type TabEntry } from "./tabs";
 
 function marksOf(
 	state: typeof EMPTY_NEW,
-	seen: readonly string[] | null = [],
+	seen: readonly string[] | null = [SETTLED],
 	waiting: readonly string[] = []
 ): Marks {
 	const known: Record<string, ReadonlySet<string>> = {};
@@ -35,20 +36,30 @@ function tab(id: TabEntry["id"]): TabEntry {
 	return entry;
 }
 
-const ALL_SEEN = TABS.map((entry) => tabMarkKey(entry)).filter(
-	(key): key is string => key !== null
-);
+const ALL_SEEN = [
+	SETTLED,
+	...TABS.map((entry) => tabMarkKey(entry)).filter(
+		(key): key is string => key !== null
+	),
+];
 
 describe("tab marks", () => {
 	test("Play never wears a mark", () => {
 		expect(tabMarkKey(tab("portal"))).toBeNull();
-		expect(tabMarked(marksOf(EMPTY_NEW, []), tab("portal"))).toBe(false);
+		expect(tabMarked(marksOf(EMPTY_NEW), tab("portal"))).toBe(false);
 	});
 
-	test("a tab never opened is marked; once opened it is not", () => {
+	test("a tab that came later is marked; once opened it is not", () => {
 		const loadout = tab("loadout");
-		expect(tabMarked(marksOf(EMPTY_NEW, []), loadout)).toBe(true);
+		expect(tabMarked(marksOf(EMPTY_NEW), loadout)).toBe(true);
 		expect(tabMarked(marksOf(EMPTY_NEW, ALL_SEEN), loadout)).toBe(false);
+	});
+
+	test("on a first visit no tab is marked", () => {
+		for (const entry of TABS) {
+			expect(tabMarked(marksOf(EMPTY_NEW, []), entry)).toBe(false);
+			expect(tabMarked(marksOf(EMPTY_NEW, ["tab:pass"]), entry)).toBe(false);
+		}
 	});
 
 	test("before the browser reads the seen list, nothing is marked", () => {

@@ -1,16 +1,16 @@
 /* ---------- Wider and narrower ---------- */
 
 /* What the menu has beside a signed-in account, and so which row fits
- * (measured 13 Dec 2026, with a "!" on every tab, the Contracts tally and
- * the Pass level; menu-icons.css has the sizes):
+ * (measured 13 Dec 2026, with a count on Contracts and Items, the Contracts
+ * tally and the Pass level; menu-icons.css has the sizes). A guest's bar
+ * leaves the menu about 100px less than an account's from 1440:
  *   window          the bar leaves the menu     row, 7 tabs / 8 with an event
  *   2280 and up     1192 and up                 20px / 19px, larger with room
  *   1920 to 2279    982 to 1191                 17px / 17px
  *   1640 to 1919    909 to 1109                 16 to 20px / 15 to 17px
  *   1440 to 1639    973 to 1097, no purse       17 to 18px / 16 to 17px
- *   1124 to 1439    668 to 972, no purse        icons under 850 / under 905
+ *   1124 to 1439    668 to 972, no purse        icons under 745 / under 775
  *   761 to 1123     icons
- * Each needs 22px to spare for the dot a match in progress adds.
  *
  * The account spells itself out one part at a time, each only once the
  * menu beside it keeps its words. */
@@ -49,6 +49,19 @@
 	.rn-mast :is(.rn-logo__word, .rn-logo__mark) {
 		font-size: 30px;
 		-webkit-text-stroke-width: 5px;
+	}
+}
+
+/* Up to here the word is too small for the season plate, which would cover the
+ * tops of its letters: the logo stands alone, in the middle of the bar. A
+ * phone has the plate beside the mark (logo-mark.css). */
+@media (min-width: 761px) and (max-width: 960px) {
+	.rn-logo {
+		margin-top: 20px;
+	}
+
+	.rn-mast .rn-logo__kicker {
+		display: none;
 	}
 }
 
