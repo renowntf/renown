@@ -62,7 +62,6 @@ export function LoadoutHeader({
 						key={entry.id}
 						onClick={() => onSelect(entry.id)}
 						role="tab"
-						title={entry.label}
 						type="button"
 					>
 						<Image
@@ -76,6 +75,9 @@ export function LoadoutHeader({
 							rank={masteryOf(snapshot, authenticated, entry.id).rank}
 						/>
 						<ClassLevelMark authenticated={authenticated} classId={entry.id} />
+						<span aria-hidden="true" className="ld-class__name">
+							{entry.label}
+						</span>
 					</button>
 				))}
 			</div>

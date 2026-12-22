@@ -114,7 +114,7 @@ export function PublicLoadout({
 							title={
 								lastRun?.[entry.id]
 									? `${entry.label}: has a last run`
-									: entry.label
+									: undefined
 							}
 							type="button"
 						>
@@ -125,6 +125,9 @@ export function PublicLoadout({
 								unoptimized
 								width={128}
 							/>
+							<span aria-hidden="true" className="ld-class__name">
+								{entry.label}
+							</span>
 						</button>
 					))}
 				</div>

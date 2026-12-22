@@ -54,7 +54,8 @@
 
 /* The nine classes as TF2's class picker stands them: the game's own
    portraits in a row, in three groups (offense, defense, support). The
-   picked class is in colour and a head taller; the rest wait in grey. */
+   picked class is a head taller and the brightest; the rest stand in muted
+   colour, clear enough to tell apart and to read as open. */
 .ld-classes {
 	display: flex;
 	gap: 2px;
@@ -79,23 +80,19 @@
 .ld-class img {
 	width: 100%;
 	height: auto;
-	opacity: 0.5;
-	filter: grayscale(1) brightness(0.85);
+	filter: saturate(0.55) brightness(0.82);
 	transform-origin: 50% 100%;
 	transition:
-		opacity 120ms ease,
 		filter 120ms ease,
 		transform 140ms ease;
 }
 
 .ld-class:hover img,
 .ld-class:focus-visible img {
-	opacity: 0.95;
 	filter: none;
 }
 
 .ld-class[aria-selected="true"] img {
-	opacity: 1;
 	filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.4));
 	transform: scale(1.18);
 }
@@ -103,6 +100,45 @@
 .ld-class:focus-visible {
 	outline: 2px solid var(--rn-cream);
 	outline-offset: 2px;
+}
+
+/* The class's name under the pointer or the focus, over the rule. A touch
+   screen has no hover: there the title says the picked class. */
+.ld-class__name {
+	position: absolute;
+	top: calc(100% + 2px);
+	left: 50%;
+	z-index: 3;
+	padding: 5px 8px 3px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	pointer-events: none;
+	visibility: hidden;
+	background: var(--rn-tan);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel), var(--rn-drop);
+	transform: translateX(-50%);
+}
+
+.ld-class:focus-visible .ld-class__name {
+	visibility: visible;
+}
+
+@media (hover: hover) {
+	.ld-class:hover .ld-class__name {
+		visibility: visible;
+	}
+}
+
+/* A desktop window has the room for bigger portraits. */
+@media (min-width: 1101px) and (min-height: 760px) {
+	.ld-class {
+		width: clamp(56px, 4.8vw, 74px);
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

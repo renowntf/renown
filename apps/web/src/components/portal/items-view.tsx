@@ -133,8 +133,8 @@ export function ItemsView({
 	useEffect(() => {
 		onPageChange?.(page);
 	}, [page, onPageChange]);
-	// The pages never opened, and a crate or a cake that waits, wear the
-	// game's "!" (shell/new-marks.ts). The page on show is seen.
+	// A page that came since the player's first visit, and a crate or a cake
+	// that waits, wear the gold dot (shell/new-marks.ts). The page on show is seen.
 	const marks = useMarks();
 	useEffect(() => {
 		markSeen(`items:${page}`);
