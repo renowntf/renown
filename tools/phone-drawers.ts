@@ -111,7 +111,12 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		same(await phone.read("location.pathname"), path, "the page stays");
 	},
 	"Try on taunts from the taunt menu": async (phone) => {
-		await phone.tap(`document.querySelector(".lb__taunt")`, "Taunt");
+		// The button stays unseen until the merc stands in 3D, and this Chrome
+		// draws no 3D: show it, as on a phone that does.
+		const taunt = `document.querySelector(".lb__taunt")`;
+		await phone.until(taunt, "Taunt");
+		await phone.read(`void (${taunt}.style.visibility = "visible")`);
+		await phone.tap(taunt, "Taunt");
 		await phone.tap(inDrawer("Try on taunts"), "Try on taunts");
 		await sleep(SETTLE_MS);
 		same(await phone.read(`(${NAMES}).length`), 1, "the try-on panel is open");
