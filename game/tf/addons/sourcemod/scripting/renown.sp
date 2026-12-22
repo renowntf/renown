@@ -134,6 +134,7 @@
 #include "renown/gauntlet.inc"
 // A merc who drops out keeps their seat a while; queued mercs hold the last ready-up.
 #include "renown/shorthanded.inc"
+#include "renown/teammate_glow.inc"
 // Why a seat opened, and the leaver report (crash and back are no offence).
 #include "renown/seat_leave.inc"
 #include "renown/inbound.inc"
@@ -230,6 +231,7 @@ public void OnPluginStart()
     InitRenownGauntlet();
     InitRenownHeads();
     InitRenownLastRobots();
+    InitRenownTeammateGlow();
     InitRenownVersion();
     InitRenownTrace();
 #if defined RENOWN_TESTS
@@ -319,6 +321,7 @@ public void OnConfigsExecuted()
     // dropped weapons in any (expedition_extras.inc).
     ApplyRenownExtras();
     RenownServerBrowserConfigsExecuted();
+    RenownTeammateGlowConfigsExecuted();
     // AOT's side settings, once a map is loaded (aot_side.inc).
     RenownAotSideConfigsExecuted();
 }

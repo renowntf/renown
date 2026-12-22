@@ -381,6 +381,7 @@ void RunRenownTests()
     // Defined in queue_ready_tests.inc: the queue run's ready. Late: it
     // readies a stand-in.
     RunRenownQueueReadyTests();
+    RunRenownTestSuite("teammate glow", RenownTest_TeammateGlow);
     // Its stand-in mercs leave after this frame, so no suite that counts
     // mercs may follow.
     RunRenownTestSuite("robot scale on the server", RenownTest_RobotScaleLive);
