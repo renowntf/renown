@@ -10,7 +10,8 @@
 // SHOT_PAGES: paths split by spaces; "+name" at the end of one names its file.
 // SHOT_SIZES: "1440x900,820x1180,390x844"; under 1000 wide is a touch screen.
 // SHOT_THEMES: "dark" or "light dark".
-// SHOT_CLICK: selectors to click after the load, split by ";;".
+// SHOT_CLICK: selectors to click after the load, split by ";;"; "hover:" in
+// front of one only points at it.
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf.
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
 // SHOT_ZONE: the time zone of the browser, "UTC" when empty.
@@ -124,9 +125,18 @@ function setUp({ lowPerf, theme }) {
 			for (const entry of list.getEntries()) {
 				if (!entry.hadRecentInput) {
 					const node = entry.sources?.[0]?.node;
+					const named = (at) =>
+						(at?.className?.toString?.() || at?.nodeName || "gone").slice(0, 60);
+					const box = (rect) =>
+						[rect.x, rect.y, rect.width, rect.height].map(Math.round).join(" ");
 					window.__shift.push({
 						at: Math.round(entry.startTime),
 						by: Math.round(entry.value * 1000) / 1000,
+						// Each block that moved: x, y, width and height, before > after.
+						moved: (entry.sources ?? []).map(
+							(from) =>
+								`${named(from.node)}: ${box(from.previousRect)} > ${box(from.currentRect)}`
+						),
 						what: (node?.className?.toString?.() ?? node?.nodeName ?? "").slice(0, 90),
 					});
 				}
@@ -237,10 +247,11 @@ async function shoot(browser, target, size, theme) {
 		const answer = await page.goto(target.url, { timeout: 45_000, waitUntil: "load" });
 		row.status = answer?.status();
 		await page.waitForTimeout(6000);
-		for (const selector of clicks) {
-			const node = page.locator(selector).first();
+		for (const step of clicks) {
+			const hover = step.startsWith("hover:");
+			const node = page.locator(hover ? step.slice(6) : step).first();
 			if (await node.isVisible()) {
-				await node.click({ timeout: 8000 });
+				await (hover ? node.hover({ timeout: 8000 }) : node.click({ timeout: 8000 }));
 				await page.waitForTimeout(2500);
 			}
 		}
