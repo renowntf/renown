@@ -17,6 +17,8 @@ export interface Screen {
 	height: number;
 	mobile: boolean;
 	scheme?: "dark" | "light";
+	/** How many times slower than this machine the screen's own is. */
+	slower?: number;
 	still?: boolean;
 	width: number;
 }
@@ -128,6 +130,9 @@ export async function startPhone(
 		enabled: screen.mobile,
 		maxTouchPoints: 5,
 	});
+	if (screen.slower) {
+		await send("Emulation.setCPUThrottlingRate", { rate: screen.slower });
+	}
 	await send("Emulation.setEmulatedMedia", {
 		features: [
 			...(screen.scheme

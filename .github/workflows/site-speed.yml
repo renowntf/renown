@@ -1,0 +1,39 @@
+# How fast the live site is on a mid-range phone (tools/site-speed.ts): the
+# Core Web Vitals and the weight of every main page, as a table on the run's
+# page. By hand only (Run workflow). It opens each page of the public site a
+# few times, one after the other: never a load test. Nothing here deploys, and
+# no step has a secret or more than read access. Actions are pinned to commit
+# SHAs.
+name: Site speed
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-speed
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Measure every main page
+        run: |
+          bun tools/site-speed.ts site-speed
+          cat site-speed/table.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: site-speed
+          path: site-speed
+          retention-days: 30
+          if-no-files-found: ignore
