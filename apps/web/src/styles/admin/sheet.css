@@ -61,7 +61,8 @@
 .rn-staffsheet .rn-staff__callout {
 	padding: 10px 14px;
 	color: #fff3e2;
-	background: var(--rn-fill-red);
+	/* The callout's paper is drawn by its ::before (cut/cut-paper.css). */
+	--cut-fill: var(--rn-fill-red);
 }
 
 /* ---------- Fields on paper ---------- */

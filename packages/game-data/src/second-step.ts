@@ -54,8 +54,11 @@ export interface StaffStepNotice {
 	startsAt: string;
 }
 
-/** The notice in force. Null until it starts: nobody is asked to set it up. */
-export const STAFF_STEP_NOTICE: StaffStepNotice | null = null;
+/** The notice in force. With null, nobody is asked to set it up. */
+export const STAFF_STEP_NOTICE: StaffStepNotice | null = {
+	closesAt: "2026-12-25T11:00:00.000Z",
+	startsAt: "2026-12-22T11:00:00.000Z",
+};
 
 export type StaffStepPhase = "closed" | "notice" | "off";
 

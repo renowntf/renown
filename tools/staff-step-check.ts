@@ -124,8 +124,10 @@ async function call(phone: Phone, method: string, path: string, body?: object) {
 }
 
 async function walk(name: string, screen: Screen) {
-	const owner = await person("Example owner", "admin");
-	const helper = await person("Example helper", "mod");
+	// The screens walk at the same time on one database: each has its own mod.
+	const mod = `Example mod ${name}`;
+	const owner = await person(`Example owner ${name}`, "admin");
+	const helper = await person(mod, "mod");
 	const mine = { userId: owner.id };
 	const phone = await startPhone(screen);
 	const shot = async (what: string) => {
@@ -196,13 +198,13 @@ async function walk(name: string, screen: Screen) {
 		// A role change asks, right after the step was passed too.
 		const roleNow = async () =>
 			(await db.collection("user").findOne({ _id: helper.id }))?.role;
-		const helperRow = `[...document.querySelectorAll('[data-testid="admin-team"] li, [data-testid="admin-team"] [class*="row"]')].filter((el) => el.textContent.includes("Example helper")).at(-1)`;
+		const helperRow = `[...document.querySelectorAll('[data-testid="admin-team"] li, [data-testid="admin-team"] [class*="row"]')].filter((el) => el.textContent.includes("${mod}")).at(-1)`;
 		await phone.tap(
 			`[...(${helperRow}).querySelectorAll("button")].find((el) => el.textContent.trim() === "Take back mod")`,
 			"Take back mod in the list"
 		);
 		await phone.until(
-			`document.body.textContent.includes("Take back mod from Example helper?")`,
+			`document.body.textContent.includes("Take back mod from ${mod}?")`,
 			"the question"
 		);
 		await sleep(800);
@@ -212,7 +214,7 @@ async function walk(name: string, screen: Screen) {
 		await shot("3-role-change-asks");
 		await typeCode(secret);
 		await phone.until(
-			`document.body.textContent.includes("is no longer a mod.")`,
+			`document.body.textContent.includes("${mod} is no longer a mod.")`,
 			"the role change, sent again by itself"
 		);
 		same(

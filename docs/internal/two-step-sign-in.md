@@ -22,7 +22,7 @@ A new admin route calls `requireArea`, `requireAdmin` or `requireStaff` first, a
 
 ## Turning it on
 
-`STAFF_STEP_NOTICE` in `second-step.ts` holds two moments:
+`STAFF_STEP_NOTICE` in `second-step.ts` holds two moments. The notice runs from 22 to 25 December 2026, 11:00 UTC (19:00 in Singapore):
 
 - `null`: nobody has to set it up. An account that has a method is still asked for it.
 - From `startsAt`: staff without a method see when the pages shut. Anyone made a mod after this sets it up first.

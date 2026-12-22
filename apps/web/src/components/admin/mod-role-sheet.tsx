@@ -31,6 +31,7 @@ export function ModRoleSheet({
 	const [refusal, setRefusal] = useState<string | null>(null);
 	const act = async () => {
 		setBusy(true);
+		setRefusal(null);
 		const error = await adminWrite(
 			`/api/renown/admin/team/${encodeURIComponent(userId)}/role`,
 			{ role }

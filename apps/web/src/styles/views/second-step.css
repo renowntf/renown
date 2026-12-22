@@ -26,6 +26,12 @@
 	gap: 6px;
 }
 
+.rn-step .rn-textlink {
+	justify-self: start;
+	min-height: 24px;
+	text-align: left;
+}
+
 .rn-step__buttons {
 	display: flex;
 	flex-wrap: wrap;
