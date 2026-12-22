@@ -34,6 +34,29 @@
 	filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.35));
 }
 
+/* A tablet: the words and the level stand on the left, and the season's
+   character has the right side to himself, clear of both. */
+@media (min-width: 721px) and (max-width: 1100px) {
+	.bp-head {
+		grid-template-columns: minmax(0, 1fr) clamp(190px, 28vw, 280px);
+		gap: 18px 20px;
+	}
+
+	.bp-head__character {
+		right: var(--bp-pad);
+		width: clamp(190px, 28vw, 280px);
+		height: calc(100% - 10px);
+		object-position: 50% 100%;
+	}
+
+	.bp-head .bp-head__level {
+		grid-row: 2;
+		grid-column: 1;
+		justify-self: start;
+		min-width: 260px;
+	}
+}
+
 .bp-head__text {
 	position: relative;
 	min-width: 0;
