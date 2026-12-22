@@ -50,6 +50,9 @@ ENV RENOWN_IMAGE_BUILD=1 \
     NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app/apps/web
 RUN node node_modules/next/dist/bin/next build --webpack
+# The scripts and styles as Brotli, about 15 % smaller than the gzip Next makes
+# per request (apps/web/scripts/static-br.mjs).
+RUN node scripts/static-br-build.mjs
 
 # Standalone output: the server and its traced node_modules, plus the static
 # files and the public folder.
@@ -60,6 +63,7 @@ ENV NODE_ENV=production PORT=3001 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
 COPY --from=build /app/apps/web/public ./apps/web/public
 COPY --from=build /app/apps/web/.next/standalone ./
 COPY --from=build /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build /app/apps/web/scripts/static-br.mjs /app/apps/web/scripts/static-br-serve.mjs ./apps/web/scripts/
 EXPOSE 3001
 WORKDIR /app/apps/web
-CMD ["node", "server.js"]
+CMD ["node", "--import", "./scripts/static-br-serve.mjs", "server.js"]
