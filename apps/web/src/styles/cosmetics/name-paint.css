@@ -31,6 +31,26 @@
 	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
 }
 
+/* Coloured names ---------------------------------------------------------
+ * TF2's quality and paint colours are made for dark tiles. On a dark surface
+ * the word simply takes its colour; on cream a light one stands on a small
+ * dark plate, and an item's own name beside it is plain ink. */
+.cos-quality {
+	color: var(--quality);
+}
+
+.cos-quality[data-on="cream"],
+:is(.rn-row:not(.is-on), .pd__card)
+	:not(.cos-card__plate[data-plate])
+	> .cos-name
+	> .cos-name__text:is([data-light], .cos-name__text--shine) {
+	padding: 0.16em 0.42em 0.1em;
+	align-self: flex-start;
+	max-width: 100%;
+	background-color: #2a2420;
+	border-radius: var(--rn-r-label);
+}
+
 /* Australium Gold paint. */
 .cos-name__text--shine {
 	color: #e7b53b;
@@ -49,6 +69,19 @@
 	-webkit-background-clip: text;
 	background-clip: text;
 	filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55));
+}
+
+/* On cream the gold keeps its shine over the dark plate. */
+:is(.rn-row:not(.is-on), .pd__card)
+	:not(.cos-card__plate[data-plate])
+	> .cos-name
+	> .cos-name__text--shine {
+	background:
+		linear-gradient(100deg, #c3922a 0%, #e7b53b 50%, #c3922a 100%),
+		linear-gradient(#2a2420, #2a2420);
+	-webkit-background-clip: text, border-box;
+	background-clip: text, border-box;
+	filter: none;
 }
 
 .cos-card--card .cos-name__text--shine,

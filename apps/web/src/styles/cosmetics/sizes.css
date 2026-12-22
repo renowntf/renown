@@ -167,6 +167,33 @@ img.cos-card__banner-img {
 	margin-top: 10px;
 }
 
+/* The whole name and title, always. The name steps its type down to stay on
+ * one line, then takes two or more (lineup-name-fit.ts sets data-fit). */
+.cos-card__body .cos-name__text[data-fit] {
+	font-size: 0.86em;
+}
+
+.cos-card__body .cos-name__text[data-fit="smaller"] {
+	font-size: 0.74em;
+}
+
+.cos-card__body .cos-name__text[data-fit="cut"] {
+	font-size: 0.8em;
+	line-height: 1.08;
+	text-wrap: balance;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.cos-card__body .cos-name__title {
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.cos-card__body .cos-card__plate[data-plate="hazard"] {
+	padding-inline: 1em;
+}
+
 .cos-card__item {
 	display: flex;
 	flex-direction: column;

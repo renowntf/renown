@@ -248,7 +248,8 @@ export const QUALITY_COLORS: Readonly<Record<CosmeticQuality, string>> = {
  * The same qualities for text on the site's dark panels. TF2's own Genuine
  * green, Vintage blue and Collector's red are too dim to read there, so they
  * are lifted (the season pass sheet uses the same tints). On cream paper,
- * such as the Locker's detail card, QUALITY_COLORS reads fine.
+ * such as the Locker's detail card, they stand on a small dark plate
+ * (.cos-quality, styles/cosmetics/name-paint.css).
  */
 export const QUALITY_INK: Readonly<Record<CosmeticQuality, string>> = {
 	collectors: "#c8423f",
@@ -276,6 +277,15 @@ export function paintColorOf(
 	return look.nameColor === "team"
 		? TEAM_PAINT[look.team ?? "red"]
 		: look.nameColor;
+}
+
+/** A paint too light to read on cream paper, "#rrggbb". */
+export function isLightPaint(color: string): boolean {
+	const value = Number.parseInt(color.slice(1), 16);
+	const red = Math.floor(value / 65_536) % 256;
+	const green = Math.floor(value / 256) % 256;
+	const blue = value % 256;
+	return red * 0.299 + green * 0.587 + blue * 0.114 > 110;
 }
 
 export const UNUSUAL_EFFECT_NAMES: Readonly<Record<UnusualEffectId, string>> = {

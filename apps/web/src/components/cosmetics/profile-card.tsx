@@ -23,12 +23,14 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useNameFit } from "../squad/lineup-name-fit";
 import { ProfileEffectLayer } from "./profile-effects";
 import {
 	type CardLook,
 	type CardSize,
 	type CosmeticQuality,
 	type FrameId,
+	isLightPaint,
 	paintColorOf,
 	QUALITY_INK,
 	QUALITY_WORDS,
@@ -331,6 +333,7 @@ export function CosmeticName({ look }: { look: CardLook }) {
 					"cos-name__text",
 					look.nameShine && "cos-name__text--shine"
 				)}
+				data-light={color && isLightPaint(color) ? true : undefined}
 				style={color ? { color } : undefined}
 			>
 				{look.displayName}
@@ -422,6 +425,9 @@ export function ProfileCard({
 }) {
 	const [hovered, setHovered] = useState(false);
 	const plate = look.nameplate;
+	// The whole name on a card: smaller type first, then two lines (sizes.css).
+	const body = useRef<HTMLDivElement>(null);
+	useNameFit(body, look.displayName);
 	if (size === "row" || size === "chip") {
 		const chip = size === "chip";
 		return (
@@ -456,7 +462,7 @@ export function ProfileCard({
 			<div className="cos-card__banner">
 				<Banner hero={hero} src={look.banner} />
 			</div>
-			<div className="cos-card__body">
+			<div className="cos-card__body" ref={body}>
 				<div className="cos-card__avatar">
 					<AvatarCore look={look} mode="live" />
 				</div>

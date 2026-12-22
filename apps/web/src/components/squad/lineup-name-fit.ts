@@ -7,7 +7,9 @@
 // steps the name's type down, twice at most; if it still does not fit,
 // the last line shown ends in "...", and the whole name stays in its title
 // and in the tag's label. squad-heads.css and squad-plates.css draw each
-// fit (data-fit on .cos-name__text).
+// fit (data-fit on .cos-name__text). The profile card (profile-card.tsx) is
+// where a merc looks at their own name, so it is never cut there: it keeps
+// one line while the smaller type fits, then takes two (cosmetics/sizes.css).
 
 import { type RefObject, useLayoutEffect } from "react";
 

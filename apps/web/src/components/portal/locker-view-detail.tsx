@@ -5,6 +5,7 @@
 // buy, and an item you have points back to the Locker.
 
 import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
+import type { CSSProperties } from "react";
 import {
 	itemActionsShown,
 	lockerRefusal,
@@ -13,7 +14,7 @@ import {
 import {
 	type CosmeticItem,
 	isCosmeticSlot,
-	QUALITY_COLORS,
+	QUALITY_INK,
 } from "../cosmetics/types";
 import { isSoundId } from "../sound";
 import { BarAmount, barsLabel } from "../tf-backpack-art";
@@ -61,7 +62,6 @@ export function Detail({
 	season: Pick<SeasonConfig, "id" | "label">;
 }) {
 	const price = priceOf(item);
-	const colour = QUALITY_COLORS[item.quality];
 	const words = qualityKindParts(item);
 	let reason: string | null = null;
 	if (!authenticated) {
@@ -81,14 +81,16 @@ export function Detail({
 				<ItemArt item={item} />
 			</div>
 			<div className="lk-detail__text">
-				<h3 style={{ color: colour }}>{item.name}</h3>
+				<h3>{item.name}</h3>
 				<p className="lk-detail__kind">
-					{words.quality ? (
-						<>
-							<span style={{ color: colour }}>{words.quality}</span>{" "}
-						</>
-					) : null}
-					{words.kind}
+					<span
+						className="cos-quality"
+						data-on="cream"
+						style={{ "--quality": QUALITY_INK[item.quality] } as CSSProperties}
+					>
+						{words.quality || words.kind}
+					</span>
+					{words.quality ? ` ${words.kind}` : ""}
 					{hasClassFilter(item.kind) ? ` · ${wornBy(item)}` : ""}
 					{seasonWords ? ` · ${seasonWords}` : ""}
 				</p>
