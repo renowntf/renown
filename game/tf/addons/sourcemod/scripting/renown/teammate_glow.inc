@@ -87,13 +87,13 @@ public void RenownTest_TeammateGlow()
     int before = duration.IntValue;
     duration.IntValue = 10;
     TF2_RespawnPlayer(merc);
-    bool stock = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
+    bool tenSeconds = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
     duration.IntValue = -1;
     TF2_RespawnPlayer(merc);
     bool respawned = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
     char state[128];
     FormatEx(state, sizeof(state), "a respawned merc glows (team %d, alive %d, state %d, value %d, with 10 seconds %d)",
-        GetClientTeam(merc), IsPlayerAlive(merc), GetEntProp(merc, Prop_Send, "m_nPlayerState"), duration.IntValue, stock);
+        GetClientTeam(merc), IsPlayerAlive(merc), GetEntProp(merc, Prop_Send, "m_nPlayerState"), duration.IntValue, tenSeconds);
     TF2_SetPlayerClass(merc, TFClass_Medic);
     TF2_RespawnPlayer(merc);
     bool changed = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
