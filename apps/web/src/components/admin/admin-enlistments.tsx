@@ -3,11 +3,15 @@
 // The enlistment list at the foot of the admin Overview: who signed up before
 // the servers open, by region and day, with the notice list as CSV.
 
-import { env } from "@renown/env/web";
+import { useState } from "react";
 
+import { DownloadButton } from "@/components/download-button";
 import { ENLIST_REGIONS } from "@/components/enlistment";
+import { readWithProgress, saveBlob } from "@/lib/download-file";
+import { steppedFetch } from "@/lib/second-step";
 
-import { LoadFailed, LoadWait } from "./admin-wait";
+import { adminUrl } from "./admin-api";
+import { LoadFailed, LoadWait, Refused } from "./admin-wait";
 import { useAdminRead } from "./use-admin-read";
 
 import "../../styles/enlist.css";
@@ -30,7 +34,28 @@ function parseSummary(value: unknown): EnlistmentSummary | null {
 		: null;
 }
 
+/** Fetches the notice list and saves it. It holds player data, so the API
+ * wants it confirmed first. */
+async function saveNoticeList(report: (progress: number) => void) {
+	const response = await steppedFetch(
+		adminUrl("/api/renown/admin/enlistments?format=csv"),
+		{ cache: "no-store", credentials: "include" }
+	);
+	if (!response.ok) {
+		const body = (await response.json().catch(() => null)) as {
+			error?: unknown;
+		} | null;
+		throw new Error(
+			typeof body?.error === "string"
+				? body.error
+				: `The API answered ${response.status}`
+		);
+	}
+	saveBlob(await readWithProgress(response, report), "renown-enlistments.csv");
+}
+
 export function AdminEnlistments() {
+	const [refusal, setRefusal] = useState<string | null>(null);
 	const {
 		data: enlistments,
 		failed,
@@ -45,16 +70,21 @@ export function AdminEnlistments() {
 				<div>
 					<h2>Enlistment list</h2>
 				</div>
-				<a
+				<DownloadButton
 					className="rn-btn rn-btn--sm"
-					href={new URL(
-						"/api/renown/admin/enlistments?format=csv",
-						env.NEXT_PUBLIC_SERVER_URL
-					).toString()}
-				>
-					Notice list (CSV)
-				</a>
+					label="Notice list (CSV)"
+					onDownload={(report) => {
+						setRefusal(null);
+						return saveNoticeList(report);
+					}}
+					onError={(error) =>
+						setRefusal(
+							error instanceof Error ? error.message : "The download failed"
+						)
+					}
+				/>
 			</div>
+			{refusal ? <Refused text={refusal} /> : null}
 			<ul className="admin-enlist">
 				<li>
 					<b>{enlistments.total}</b>Enlisted

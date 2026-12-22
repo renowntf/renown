@@ -23,6 +23,7 @@ import {
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import { noteRefusedRead, steppedFetch } from "@/lib/second-step";
 
 export type ChatResult<T> =
 	| { data: T; ok: true }
@@ -30,24 +31,30 @@ export type ChatResult<T> =
 
 const OFFLINE = "Could not reach Renown. Check your connection.";
 
+const read = (input: URL, init: RequestInit) => fetch(input, init);
+
 async function call(
 	path: string,
 	init: { body?: unknown; method?: string; signal?: AbortSignal } = {}
 ): Promise<{ body: unknown; status: number } | null> {
 	try {
-		const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
+		const method = init.method ?? "GET";
+		// A change the API wants confirmed asks first, then goes out again.
+		const send = method === "GET" ? read : steppedFetch;
+		const response = await send(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
 			...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
 			cache: "no-store",
 			credentials: "include",
 			headers:
 				init.body === undefined ? {} : { "Content-Type": "application/json" },
-			method: init.method ?? "GET",
+			method,
 			signal: init.signal,
 		});
-		return {
-			body: await response.json().catch(() => null),
-			status: response.status,
-		};
+		const body: unknown = await response.json().catch(() => null);
+		if (method === "GET") {
+			noteRefusedRead(response.status, body);
+		}
+		return { body, status: response.status };
 	} catch {
 		return null;
 	}

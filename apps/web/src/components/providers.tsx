@@ -5,6 +5,7 @@ import { useBackScroll } from "@renown/ui/hooks/use-back";
 
 import { MusicBox } from "./music-box";
 import { ScrollFades } from "./scroll-fades";
+import { StepHost } from "./second-step/step-host";
 import { SoundBoard } from "./sound-board";
 import { ThemeProvider } from "./theme-provider";
 import { ToastLayer } from "./toast-layer";
@@ -40,6 +41,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			<SoundBoard />
 			<MusicBox />
 			<ToastLayer />
+			<StepHost />
 			<TraceCatcher />
 		</ThemeProvider>
 	);

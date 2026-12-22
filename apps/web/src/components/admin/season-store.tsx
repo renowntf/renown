@@ -21,6 +21,8 @@ import {
 	useState,
 } from "react";
 
+import { steppedFetch } from "@/lib/second-step";
+
 import { adminUrl } from "./admin-api";
 import {
 	changeCount,
@@ -116,7 +118,7 @@ async function writeConfig(
 	config: RenownAdminConfig
 ): Promise<{ config: RenownAdminConfig } | { problem: string }> {
 	try {
-		const response = await fetch(adminUrl(CONFIG_PATH), {
+		const response = await steppedFetch(adminUrl(CONFIG_PATH), {
 			body: JSON.stringify(config),
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },

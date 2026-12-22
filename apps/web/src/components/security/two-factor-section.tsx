@@ -98,7 +98,7 @@ function SetupStep({
 	);
 }
 
-/** Authenticator app codes, backup codes, and turning it off. */
+/** Authenticator app codes, recovery codes, and turning it off. */
 export function TwoFactorSection(props: TwoFactorProps) {
 	const [step, setStep] = useState<Step>({ kind: "idle" });
 	const [pendingCodes, setPendingCodes] = useState<string[]>([]);
@@ -143,12 +143,19 @@ export function TwoFactorSection(props: TwoFactorProps) {
 	return (
 		<SecuritySection
 			id="two-factor"
-			lead="After your password, Renown asks for a code from an app on your phone. A stolen password alone no longer gets in."
+			lead="An app on your phone shows a new code every 30 seconds. Renown asks for it after your password, and before changes to how you sign in."
 			status={{ label: props.enabled ? "On" : "Off", on: props.enabled }}
-			title="Two-step sign-in"
+			title="Authenticator app"
 		>
 			{step.kind === "idle" ? (
 				<>
+					{props.enabled && typeof props.codesLeft === "number" ? (
+						<p>
+							{props.codesLeft === 1
+								? "1 recovery code left."
+								: `${props.codesLeft} recovery codes left.`}
+						</p>
+					) : null}
 					<ActionError message={error} />
 					<div className="rn-sec__actions">
 						{props.enabled ? (
@@ -159,7 +166,7 @@ export function TwoFactorSection(props: TwoFactorProps) {
 									onClick={() => begin("codes")}
 									type="button"
 								>
-									New backup codes
+									New recovery codes
 								</button>
 								<button
 									className="rn-btn rn-btn--sm rn-btn--red"

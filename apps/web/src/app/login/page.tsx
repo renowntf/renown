@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { PasskeySignIn } from "@/components/second-step/passkey-sign-in";
 import SignInForm from "@/components/sign-in-form";
 import SignUpForm from "@/components/sign-up-form";
 import SteamSignInButton from "@/components/steam-sign-in-button";
@@ -70,6 +71,7 @@ export default function LoginPage() {
 				<SteamSignInButton
 					label={showSignIn ? "Sign in with Steam" : "Sign up with Steam"}
 				/>
+				{showSignIn ? <PasskeySignIn /> : null}
 				<div className="rn-or">or use an email</div>
 				{showSignIn ? (
 					<SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />

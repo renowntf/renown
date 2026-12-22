@@ -6,12 +6,12 @@ import { saveBlob } from "@/lib/download-file";
 
 import { DownloadButton } from "../download-button";
 
-const FILE_NAME = "renown-backup-codes.txt";
+const FILE_NAME = "renown-recovery-codes.txt";
 
 function fileText(codes: string[]): string {
 	return [
-		"Renown backup codes",
-		"Each code signs you in once when you cannot use your authenticator app.",
+		"Renown recovery codes",
+		"Each code works once when you cannot use your authenticator app.",
 		"Keep them somewhere safe and private.",
 		"",
 		...codes,
@@ -19,7 +19,7 @@ function fileText(codes: string[]): string {
 	].join("\n");
 }
 
-/** Backup codes, shown once, with download and copy. */
+/** Recovery codes, shown once, with download and copy. */
 export function BackupCodes({
 	codes,
 	onDone,
@@ -35,8 +35,8 @@ export function BackupCodes({
 	return (
 		<div className="rn-sec__codes-box">
 			<p>
-				Each code signs you in once if you lose your authenticator app. Save
-				them now: we show them only this time.
+				Recovery codes. Each one works once if you lose your authenticator app.
+				Save them now: we show them only this time.
 			</p>
 			<ol className="rn-sec__codes">
 				{codes.map((code) => (

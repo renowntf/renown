@@ -10,7 +10,6 @@
     "start": "next start"
   },
   "dependencies": {
-    "@better-auth/passkey": "catalog:",
     "@polar-sh/better-auth": "catalog:",
     "@ramka/react": "0.1.1",
     "@renown/env": "workspace:*",

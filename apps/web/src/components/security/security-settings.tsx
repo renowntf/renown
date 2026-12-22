@@ -7,15 +7,15 @@ import { SessionsSection } from "./sessions-section";
 import { TwoFactorSection } from "./two-factor-section";
 import type { SecuritySettingsProps } from "./types";
 
-/** Every security section, in the order a player needs them. */
+/** The security sections that have their data, in the order a player needs them. */
 export function SecuritySettings(props: SecuritySettingsProps) {
 	return (
 		<div className="rn-sec-stack">
 			<TwoFactorSection {...props.twoFactor} />
 			<PasskeysSection {...props.passkeys} />
-			<SessionsSection {...props.sessions} />
-			<EmailSection {...props.email} />
-			<PasswordSection {...props.password} />
+			{props.sessions ? <SessionsSection {...props.sessions} /> : null}
+			{props.email ? <EmailSection {...props.email} /> : null}
+			{props.password ? <PasswordSection {...props.password} /> : null}
 		</div>
 	);
 }

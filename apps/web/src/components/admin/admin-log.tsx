@@ -28,10 +28,14 @@ export function mergeLog(
 	].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
-/** "Ada made Ben a mod", "Ada took back mod from Ben". */
+/** "Ada made Ben a mod", "Ada took back mod from Ben", "Ada reset Ben's
+ * two-step sign-in". */
 export function roleWords(entry: TeamLogEntry): string {
 	const by = entry.by.name || "Admin";
 	const target = entry.target.name || "an account";
+	if (entry.action === "reset_two_step") {
+		return `${by} reset two-step sign-in for ${target}`;
+	}
 	return entry.action === "grant_mod"
 		? `${by} made ${target} a mod`
 		: `${by} took back mod from ${target}`;
@@ -41,7 +45,7 @@ export function RoleRow({ entry }: Readonly<{ entry: TeamLogEntry }>) {
 	return (
 		<Row>
 			<p className="rn-staff__name">{roleWords(entry)}</p>
-			<Facts facts={[shortWhen(entry.at)]} />
+			<Facts facts={[shortWhen(entry.at), entry.reason ?? null]} />
 		</Row>
 	);
 }

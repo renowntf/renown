@@ -1,11 +1,13 @@
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
 
 import Loader from "./loader";
+import { SignInCode } from "./second-step/sign-in-code";
 
 export default function SignInForm({
 	onSwitchToSignUp,
@@ -13,7 +15,14 @@ export default function SignInForm({
 	onSwitchToSignUp: () => void;
 }) {
 	const router = useRouter();
-	const { isPending } = authClient.useSession();
+	const { isPending, refetch } = authClient.useSession();
+	// The password was right and the account has an authenticator app: the API
+	// waits for a code before it signs the person in.
+	const [needsCode, setNeedsCode] = useState(false);
+	const signedIn = () => {
+		router.push("/enlist");
+		toast.success("Signed in");
+	};
 
 	const form = useForm({
 		defaultValues: {
@@ -30,9 +39,12 @@ export default function SignInForm({
 					onError: (error) => {
 						toast.error(error.error.message || error.error.statusText);
 					},
-					onSuccess: () => {
-						router.push("/enlist");
-						toast.success("Signed in");
+					onSuccess: ({ data }) => {
+						if (data?.twoFactorRedirect) {
+							setNeedsCode(true);
+							return;
+						}
+						signedIn();
 					},
 				}
 			);
@@ -44,6 +56,18 @@ export default function SignInForm({
 			}),
 		},
 	});
+
+	if (needsCode) {
+		return (
+			<SignInCode
+				onBack={() => setNeedsCode(false)}
+				onDone={() => {
+					refetch();
+					signedIn();
+				}}
+			/>
+		);
+	}
 
 	if (isPending) {
 		return <Loader />;

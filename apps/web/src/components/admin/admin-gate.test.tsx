@@ -125,6 +125,23 @@ describe("The admin portal gate", () => {
 		}
 	});
 
+	test("staff without the second step get the page that asks for it", async () => {
+		const answers = { second_step_needed: "needed", second_step_setup: "setup" };
+		for (const [code, step] of Object.entries(answers)) {
+			const { fetchMe } = answering(async () =>
+				Response.json({ code, error: "Not yet" }, { status: 403 })
+			);
+			const state = await gate.readAdminGate(fetchMe);
+			expect(state).toEqual({ status: "step", step });
+			const { markup } = render(state);
+			expect(markup).toContain('data-testid="admin-step"');
+			expect(markup).not.toContain("<i>page</i>");
+			expect(markup?.includes('href="/account/security"')).toBe(
+				step === "setup"
+			);
+		}
+	});
+
 	test("a staff answer opens the frame with the page inside", async () => {
 		const { fetchMe } = answering(async () => Response.json(MOD));
 		const state = await gate.readAdminGate(fetchMe);

@@ -25,6 +25,8 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import { steppedFetch } from "@/lib/second-step";
+
 import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { StaffQuestion } from "../admin/staff-sheet";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
@@ -192,7 +194,7 @@ export function AdminAnnouncements() {
 	) {
 		setBusy(true);
 		try {
-			const response = await fetch(api(path), {
+			const response = await steppedFetch(api(path), {
 				body: body === undefined ? undefined : JSON.stringify(body),
 				credentials: "include",
 				headers:

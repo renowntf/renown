@@ -17,6 +17,12 @@ import { storedUserIds } from "./steam-account";
 
 const [steamId = "", reason = "", sure] = process.argv.slice(2);
 
+interface StoredUser {
+	_id: ReturnType<typeof storedUserIds>[number];
+	name?: string;
+	role?: string;
+}
+
 async function recover(): Promise<string> {
 	if (!(/^[0-9]{17}$/.test(steamId) && reason.trim().length >= 3)) {
 		return 'Usage: recover-second-step.ts <Steam ID> "<why>" [--yes]';
@@ -29,7 +35,7 @@ async function recover(): Promise<string> {
 	}
 	const userId = String(account.userId);
 	const user = await client
-		.collection<{ _id: unknown; name?: string; role?: string }>("user")
+		.collection<StoredUser>("user")
 		.findOne({ _id: { $in: storedUserIds(userId) } });
 	const methods = (await readMethods(client, [userId])).get(userId);
 	const who = `${user?.name ?? "No name"} (${user?.role ?? "user"}): authenticator ${methods?.app ? "on" : "off"}, passkeys ${methods?.passkeys ?? 0}`;

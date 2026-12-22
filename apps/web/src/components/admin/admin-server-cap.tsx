@@ -15,6 +15,8 @@ import {
 } from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
+import { steppedFetch } from "@/lib/second-step";
+
 import { LoadFailed, LoadWait } from "./admin-wait";
 
 import "../../styles/enlist.css";
@@ -104,7 +106,7 @@ export function AdminServerCap() {
 		}
 		setSaving(true);
 		try {
-			const response = await fetch(API(), {
+			const response = await steppedFetch(API(), {
 				body: JSON.stringify({ maxActive }),
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },

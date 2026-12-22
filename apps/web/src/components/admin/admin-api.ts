@@ -3,7 +3,14 @@
 // admin-access.ts), so nothing here decides who may do what.
 
 import { env } from "@renown/env/web";
-import { parseStaffMe, type StaffMe } from "@renown/game-data";
+import {
+	parseSecondStepAsk,
+	parseStaffMe,
+	SECOND_STEP_CODES,
+	type StaffMe,
+} from "@renown/game-data";
+
+import { noteRefusedRead, steppedFetch } from "@/lib/second-step";
 
 export type AdminFetch = (input: URL, init: RequestInit) => Promise<Response>;
 
@@ -14,6 +21,10 @@ export function adminUrl(path: string): URL {
 	return new URL(path, env.NEXT_PUBLIC_SERVER_URL);
 }
 
+/** Who is at the door: staff, staff whose second step is missing (not
+ * passed on this session yet, or not set up), or nobody it opens for. */
+export type StaffDoorAnswer = { me: StaffMe } | { step: "needed" | "setup" };
+
 /**
  * The staff session: the role and the areas it opens, or null for anyone
  * the API does not answer with 200 and a staff answer.
@@ -21,17 +32,24 @@ export function adminUrl(path: string): URL {
 export async function readStaffMe(
 	fetchMe: AdminFetch = browserFetch,
 	signal?: AbortSignal
-): Promise<StaffMe | null> {
+): Promise<StaffDoorAnswer | null> {
 	try {
 		const response = await fetchMe(adminUrl("/api/renown/admin/me"), {
 			cache: "no-store",
 			credentials: "include",
 			signal,
 		});
-		if (response.status !== 200) {
-			return null;
+		const body: unknown = await response.json();
+		if (response.status === 200) {
+			const me = parseStaffMe(body);
+			return me && { me };
 		}
-		return parseStaffMe(await response.json());
+		const ask = parseSecondStepAsk(response.status, body);
+		return (
+			ask && {
+				step: ask.code === SECOND_STEP_CODES.setup ? "setup" : "needed",
+			}
+		);
 	} catch {
 		return null;
 	}
@@ -54,6 +72,7 @@ export async function adminRead<T>(
 		if (data) {
 			return { data };
 		}
+		noteRefusedRead(response.status, body);
 		const error = (body as { error?: unknown } | null)?.error;
 		return {
 			error:
@@ -66,13 +85,14 @@ export async function adminRead<T>(
 	}
 }
 
-/** A staff write with a JSON body: the API's error message, or null. */
+/** A staff write with a JSON body: the API's error message, or null. Asks
+ * to confirm it's you when the API wants that first. */
 export async function adminWrite(
 	path: string,
 	body: unknown
 ): Promise<string | null> {
 	try {
-		const response = await fetch(adminUrl(path), {
+		const response = await steppedFetch(adminUrl(path), {
 			body: JSON.stringify(body),
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },

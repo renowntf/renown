@@ -1,0 +1,49 @@
+/* ---------- "Confirm it's you" ----------
+ * (components/second-step): the passkey button, the code field and the way to
+ * a recovery code. It stands in the staff sheet and on the paper sheet of the
+ * stand-alone pages; both bring their own fields and buttons. */
+
+.rn-step {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+}
+
+.rn-step p {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.rn-step form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+}
+
+.rn-step label {
+	display: grid;
+	gap: 6px;
+}
+
+.rn-step__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px 14px;
+	align-items: center;
+}
+
+.rn-step__buttons .rn-btn {
+	min-height: 44px;
+}
+
+.rn-step .rn-field__error {
+	font-weight: 700;
+	color: var(--rn-red-dark);
+}
+
+@media (width < 48rem) {
+	.rn-step__buttons .rn-btn {
+		flex: 1 1 40%;
+	}
+}

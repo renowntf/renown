@@ -1,8 +1,8 @@
 "use client";
 
-// /admin/team: who holds admin or mod, a search to add a mod, and the role
-// changes. Only an admin opens it, and the API checks that again on every
-// call.
+// /admin/team: who holds admin or mod and who has two-step sign-in, a search
+// to add a mod, a reset for a lost device, and the role changes. Only an
+// admin opens it, and the API checks that again on every call.
 
 import { type AdminPlayer, parseTeamAnswer } from "@renown/game-data";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { RoleTag, useStaff } from "./admin-staff-context";
 import { LoadFailed, LoadWait } from "./admin-wait";
 import { type ModChange, ModRoleSheet } from "./mod-role-sheet";
+import { ResetStepSheet } from "./reset-step-sheet";
 import { useAdminRead } from "./use-admin-read";
 
 export function AdminTeamPage() {
@@ -28,6 +29,17 @@ export function AdminTeamPage() {
 	const found = usePlayerSearch(query);
 	const [message, setMessage] = useState("");
 	const [change, setChange] = useState<ModChange | null>(null);
+	const [reset, setReset] = useState<{ name: string; userId: string } | null>(
+		null
+	);
+	const finish = (words: string) => {
+		setMessage(words);
+		setChange(null);
+		setReset(null);
+		reload();
+		found.reload();
+		desk.refresh();
+	};
 
 	if (!data) {
 		return failed ? <LoadFailed onRetry={reload} /> : <LoadWait />;
@@ -63,21 +75,32 @@ export function AdminTeamPage() {
 					{data.members.map((member) => (
 						<Row
 							buttons={
-								member.role === "mod" ? (
-									<button
-										className="rn-btn rn-btn--sm rn-btn--red"
-										onClick={() =>
-											setChange({
-												name: member.name,
-												role: null,
-												userId: member.userId,
-											})
-										}
-										type="button"
-									>
-										Take back mod
-									</button>
-								) : null
+								<>
+									{member.twoStep && member.userId !== me?.id ? (
+										<button
+											className="rn-btn rn-btn--sm"
+											onClick={() => setReset(member)}
+											type="button"
+										>
+											Reset two-step
+										</button>
+									) : null}
+									{member.role === "mod" ? (
+										<button
+											className="rn-btn rn-btn--sm rn-btn--red"
+											onClick={() =>
+												setChange({
+													name: member.name,
+													role: null,
+													userId: member.userId,
+												})
+											}
+											type="button"
+										>
+											Take back mod
+										</button>
+									) : null}
+								</>
 							}
 							face={<StaffFace image={member.image} />}
 							key={member.userId}
@@ -89,6 +112,9 @@ export function AdminTeamPage() {
 							<Facts
 								facts={[
 									member.steamId,
+									member.twoStep
+										? "Two-step sign-in on"
+										: "No two-step sign-in yet",
 									member.role === "admin"
 										? "Admins are set on the server."
 										: null,
@@ -131,13 +157,14 @@ export function AdminTeamPage() {
 				<ModRoleSheet
 					change={change}
 					onClose={() => setChange(null)}
-					onDone={(words) => {
-						setMessage(words);
-						setChange(null);
-						reload();
-						found.reload();
-						desk.refresh();
-					}}
+					onDone={finish}
+				/>
+			) : null}
+			{reset ? (
+				<ResetStepSheet
+					member={reset}
+					onClose={() => setReset(null)}
+					onDone={finish}
 				/>
 			) : null}
 		</>

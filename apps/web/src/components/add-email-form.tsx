@@ -10,7 +10,7 @@ import { useState } from "react";
 import z from "zod";
 
 import { addEmailDoneLine } from "@/lib/account-sign-in";
-import { authClient } from "@/lib/auth-client";
+import { steppedAuthCall } from "@/lib/second-step-api";
 
 const ADD_EMAIL_PATH = "/renown/add-email";
 
@@ -28,17 +28,19 @@ export default function AddEmailForm({
 		defaultValues: { email: "", password: "" },
 		onSubmit: async ({ value }) => {
 			setProblem(null);
-			const { data, error } = await authClient.$fetch<AddEmailAnswer>(
-				ADD_EMAIL_PATH,
-				{ body: value, method: "POST" }
-			);
-			if (error || !data) {
+			try {
+				const added = await steppedAuthCall<AddEmailAnswer>(ADD_EMAIL_PATH, {
+					body: value,
+					method: "POST",
+				});
+				onAdded(addEmailDoneLine(added.joined));
+			} catch (error) {
 				setProblem(
-					error?.message || "The email could not be added. Try again."
+					error instanceof Error
+						? error.message
+						: "The email could not be added. Try again."
 				);
-				return;
 			}
-			onAdded(addEmailDoneLine(data.joined));
 		},
 		validators: {
 			onSubmit: z.object({

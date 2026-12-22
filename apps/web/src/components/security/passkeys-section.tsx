@@ -112,7 +112,7 @@ export function PasskeysSection(props: PasskeysProps) {
 	return (
 		<SecuritySection
 			id="passkeys"
-			lead="Sign in with your fingerprint, face or device PIN instead of a password. Nothing to type, nothing to steal."
+			lead="Sign in and confirm it's you with your fingerprint, face or device PIN. Nothing to type, nothing to steal."
 			status={{
 				label:
 					props.passkeys.length > 0 ? `${props.passkeys.length} saved` : "None",

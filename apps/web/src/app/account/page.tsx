@@ -27,7 +27,6 @@ import {
 } from "@/lib/account-sign-in";
 import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
-import { securitySettingsLive } from "@/lib/security-settings";
 
 export default function AccountPage() {
 	const router = useRouter();
@@ -192,11 +191,9 @@ export default function AccountPage() {
 					</>
 				)}
 
-				{securitySettingsLive() ? (
-					<Link className="rn-textlink" href="/account/security">
-						Security: two-step sign-in, passkeys, devices
-					</Link>
-				) : null}
+				<Link className="rn-textlink" href="/account/security">
+					Security: two-step sign-in and passkeys
+				</Link>
 
 				<button className="rn-btn" onClick={signOut} type="button">
 					Sign out

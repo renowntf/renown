@@ -1,6 +1,6 @@
 // The data and handlers the security sections take. The sections make no
-// auth calls: the page that wires them (phase B) loads this data from Better
-// Auth and passes handlers that call it. A handler that fails throws an Error
+// auth calls: wired-security.tsx loads this data from Better Auth and passes
+// handlers that call it. A handler that fails throws an Error
 // whose message is shown to the player as is.
 
 /** A moment, as Better Auth returns it. */
@@ -8,7 +8,7 @@ export type When = Date | string;
 
 /** What enabling two-step sign-in hands back before the code is checked. */
 export interface TotpSetup {
-	/** One-time backup codes, shown once. */
+	/** One-time recovery codes, shown once. */
 	backupCodes: string[];
 	/** The otpauth:// URI for authenticator apps. */
 	totpUri: string;
@@ -16,6 +16,8 @@ export interface TotpSetup {
 
 export interface TwoFactorProps {
 	enabled: boolean;
+	/** Recovery codes not used yet; null while it is off. */
+	codesLeft?: number | null;
 	/**
 	 * Whether turning it on or off asks for the password. False for accounts
 	 * that sign in with Steam only and have no password.
@@ -89,10 +91,11 @@ export interface PasswordProps {
 	onSet?: (newPassword: string) => Promise<void>;
 }
 
+/** A section without its data stays away. */
 export interface SecuritySettingsProps {
-	email: EmailProps;
+	email?: EmailProps;
 	passkeys: PasskeysProps;
-	password: PasswordProps;
-	sessions: SessionsProps;
+	password?: PasswordProps;
+	sessions?: SessionsProps;
 	twoFactor: TwoFactorProps;
 }
