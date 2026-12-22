@@ -85,6 +85,19 @@ jobs:
         env:
           TEST_MONGO_URL: mongodb://127.0.0.1:27017
         run: bun test src/recover-second-step-mongo.test.ts
+      # Every step a staff member meets, on the real API and site. The people
+      # in it are made up, and the pictures show only them.
+      - name: Two-step sign-in, from start to end
+        env:
+          TEST_MONGO_URL: mongodb://127.0.0.1:27017
+        run: bun tools/staff-step-check.ts staff-step-pictures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: staff-step-pictures
+          path: staff-step-pictures
+          retention-days: 7
+          if-no-files-found: ignore
 
   sourcemod:
     runs-on: ubuntu-24.04

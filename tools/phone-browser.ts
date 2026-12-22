@@ -50,8 +50,8 @@ export interface Phone {
 	/** Runs `code` (an expression) in the page and gives its value. */
 	read: <T>(code: string) => Promise<T>;
 	shot: (path: string) => Promise<void>;
-	/** A finger tap in the middle of what `code` finds, once it is there and
-	 * holds still. */
+	/** A finger tap (a click where the screen has no touch) in the middle of
+	 * what `code` finds, once it is there and holds still. */
 	tap: (code: string, name: string) => Promise<void>;
 	/** Waits until `code` is true in the page. */
 	until: (code: string, name: string) => Promise<void>;
@@ -189,6 +189,18 @@ export async function startPhone(
 		}
 		if (await covered(spot)) {
 			throw new Error(`Cannot be tapped, something covers it: ${name}`);
+		}
+		if (!screen.mobile) {
+			for (const type of ["mousePressed", "mouseReleased"]) {
+				// biome-ignore lint/performance/noAwaitInLoops: down, then up.
+				await send("Input.dispatchMouseEvent", {
+					...spot,
+					button: "left",
+					clickCount: 1,
+					type,
+				});
+			}
+			return;
 		}
 		await send("Input.dispatchTouchEvent", {
 			touchPoints: [spot],
