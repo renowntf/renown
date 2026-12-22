@@ -5,7 +5,10 @@
   "type": "module",
   "exports": {
     "./server": "./src/server.ts",
-    "./web": "./src/web.ts"
+    "./web": {
+      "browser": "./src/web-browser.ts",
+      "default": "./src/web.ts"
+    }
   },
   "dependencies": {
     "@t3-oss/env-core": "^0.13.11",
