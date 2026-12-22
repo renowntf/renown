@@ -8,6 +8,7 @@
 // SHOT_THEMES: "dark" or "light dark".
 // SHOT_CLICK: selectors to click after the load, split by ";;".
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf.
+// SHOT_ZONE: the time zone of the browser, "UTC" when empty.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -144,6 +145,7 @@ async function shoot(browser, target, size, theme) {
 		hasTouch: touch,
 		isMobile: touch,
 		reducedMotion: options.has("reduced-motion") ? "reduce" : "no-preference",
+		timezoneId: process.env.SHOT_ZONE || "UTC",
 		viewport: size,
 	});
 	await context.addInitScript(setUp, { lowPerf: options.has("low-perf"), theme });

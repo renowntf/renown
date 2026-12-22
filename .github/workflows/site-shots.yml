@@ -31,6 +31,10 @@ on:
         description: "no-full reduced-motion low-perf"
         required: false
         default: ""
+      zone:
+        description: "Time zone of the browser, such as Asia/Tokyo"
+        required: false
+        default: "UTC"
 
 permissions:
   contents: read
@@ -53,6 +57,7 @@ jobs:
           SHOT_PAGES: ${{ inputs.pages }}
           SHOT_SIZES: ${{ inputs.sizes }}
           SHOT_THEMES: ${{ inputs.themes }}
+          SHOT_ZONE: ${{ inputs.zone }}
         run: |
           mkdir -p /tmp/shots-run && cd /tmp/shots-run
           npm init -y > /dev/null

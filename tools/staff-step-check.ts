@@ -16,6 +16,7 @@ import { join, resolve } from "node:path";
 import { sleep } from "bun";
 import { totpCode, totpStep } from "../packages/auth/src/lib/second-step-totp";
 import { type Phone, type Screen, startPhone } from "./phone-browser";
+import { walkTimeZones } from "./time-zone-walk";
 
 const ROOT = resolve(import.meta.dir, "..");
 const { MongoClient, ObjectId } = createRequire(
@@ -257,6 +258,14 @@ async function walk(name: string, screen: Screen) {
 			"the critical action, sent again by itself"
 		);
 		same((await cap(4)).status, 200, `${name}: then it is quiet again`);
+		await walkTimeZones({
+			call: (method, path, body) => call(phone, method, path, body),
+			name,
+			phone,
+			same,
+			shot,
+			site: SITE,
+		});
 	} catch (error) {
 		await phone.shot(join(pictures, `${name}-failed.png`));
 		throw error;

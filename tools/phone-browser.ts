@@ -57,6 +57,8 @@ export interface Phone {
 	tap: (code: string, name: string) => Promise<void>;
 	/** Waits until `code` is true in the page. */
 	until: (code: string, name: string) => Promise<void>;
+	/** Puts the browser in a time zone, for pages opened after it. */
+	zone: (name: string) => Promise<void>;
 }
 
 export async function startPhone(
@@ -234,5 +236,8 @@ export async function startPhone(
 		},
 		tap,
 		until,
+		async zone(name) {
+			await send("Emulation.setTimezoneOverride", { timezoneId: name });
+		},
 	};
 }
