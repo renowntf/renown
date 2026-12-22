@@ -12,7 +12,8 @@
 // SHOT_THEMES: "dark" or "light dark".
 // SHOT_CLICK: selectors to click after the load, split by ";;"; "hover:" in
 // front of one only points at it.
-// SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf.
+// SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf,
+// returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts).
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
 // SHOT_ZONE: the time zone of the browser, "UTC" when empty.
 import { spawn } from "node:child_process";
@@ -112,10 +113,13 @@ function stamp() {
 }
 
 /** Before the page's own code: the theme, full 3D, and what moves by itself. */
-function setUp({ lowPerf, theme }) {
+function setUp({ lowPerf, returning, theme }) {
 	try {
 		localStorage.setItem("theme", theme);
 		localStorage.setItem("renown:low-perf", lowPerf ? "on" : "off");
+		if (returning) {
+			localStorage.setItem("renown:offline:v2:last-player", "1");
+		}
 	} catch {
 		// A frame without storage.
 	}
@@ -222,7 +226,11 @@ async function shoot(browser, target, size, theme) {
 		timezoneId: process.env.SHOT_ZONE || "UTC",
 		viewport: size,
 	});
-	await context.addInitScript(setUp, { lowPerf: options.has("low-perf"), theme });
+	await context.addInitScript(setUp, {
+		lowPerf: options.has("low-perf"),
+		returning: options.has("returning"),
+		theme,
+	});
 	if (mocks.length > 0) {
 		await useMock(context);
 	}
