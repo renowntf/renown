@@ -2,7 +2,7 @@
 
 // The Collector's Book: every item there is to earn in Renown, printed as an
 // album. An item you have earned sits in its mount in colour. One you still
-// miss is a shadow with its number, and pointing at it says how to get it.
+// miss is a pale print with its number, and pointing at it says how to get it.
 // The book only reads what the portal already knows: season contracts,
 // season level, spells and tokens.
 
@@ -40,6 +40,7 @@ import { bookThing } from "./new-things";
 import { RobotDossier, type RobotFile } from "./robot-dossier";
 import { Meter } from "./shared";
 import { useSlotTip } from "./slot-tip";
+import { useOpenTab } from "./use-open-tab";
 
 export {
 	CollectorLevelCard,
@@ -122,6 +123,7 @@ export function CollectorBook({
 		tabs[0] ?? "medals"
 	);
 	const chapterId = tabs.includes(asked) ? asked : (tabs[0] ?? asked);
+	const tabRow = useOpenTab(chapterId);
 	const [turn, setTurn] = useState<"back" | "next">("next");
 	const tips = useSlotTip(250);
 	const { hide, show, tip } = tips;
@@ -193,7 +195,12 @@ export function CollectorBook({
 			</header>
 
 			<div className="cb-book">
-				<div aria-label="Chapters" className="cb-tabs" role="tablist">
+				<div
+					aria-label="Chapters"
+					className="cb-tabs"
+					ref={tabRow}
+					role="tablist"
+				>
 					{chapters.map((entry) => {
 						const all = chapterItems(entry);
 						return (

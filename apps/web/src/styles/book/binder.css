@@ -52,11 +52,12 @@
 
 .cb-tabs button {
 	display: flex;
-	flex: 0 0 auto;
+	flex: 1 0 auto;
 	gap: 7px;
 	align-items: center;
+	justify-content: center;
 	height: calc(var(--tabs) - 7px);
-	padding: 6px 12px 2px;
+	padding: 6px 10px 2px;
 	font-family: var(--rn-display);
 	font-size: 16px;
 	line-height: 1;
@@ -71,6 +72,11 @@
 		inset 0 2px 0 rgba(255, 255, 255, 0.4),
 		inset 0 -5px 0 rgba(42, 39, 37, 0.16);
 	transition: height 120ms;
+}
+
+/* Every tab prints its name, and the open one its count. */
+.cb-tabs button:not(.is-on) > i {
+	display: none;
 }
 
 .cb-tabs button:hover {

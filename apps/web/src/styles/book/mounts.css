@@ -62,7 +62,7 @@
 }
 
 /* A mount: the square, and under it the item's name where the page prints
-   one. Missing: a dashed outline, the item's shadow, its number. */
+   one. Missing: a dashed outline, a pale print of the item, its number. */
 .cb-mount {
 	display: grid;
 	gap: 9px;
@@ -123,11 +123,14 @@ span.cb-mount {
 	filter: brightness(0);
 }
 
-/* Lifted clear of the number under it. A robot's shadow stays in the
-   middle of its plate, where its head is once met. */
+/* A pale print of its own art, lifted clear of the number under it, so each
+   empty place shows what goes there. A robot stays a shadow in the middle
+   of its plate, where its head is once met. */
 .rn-app .cb-mount.is-missing :is(img, svg):not(.cb-robot *) {
 	width: 62%;
 	margin-bottom: 12%;
+	opacity: 0.42;
+	filter: grayscale(1) contrast(1.15);
 }
 
 /* Seen, not collected yet: the art shows, faded and grey, not as a shadow. */
@@ -193,6 +196,10 @@ span.cb-mount {
 
 	.rn-app .cb-mount.is-missing:hover :is(img, svg) {
 		opacity: 0.3;
+	}
+
+	.rn-app .cb-mount.is-missing:hover :is(img, svg):not(.cb-robot *) {
+		opacity: 0.7;
 	}
 
 	.cb-mount.is-missing:hover .cb-mount__card {
