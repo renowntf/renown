@@ -73,6 +73,8 @@ jobs:
           npm install --no-audit --no-fund playwright-core@1.65.2 > /dev/null
           if [ -n "$SHOT_MOCK" ]; then
             npm install --no-audit --no-fund bun@1.4.5 > /dev/null
+            mkdir -p "$GITHUB_WORKSPACE"/node_modules/@renown
+            ln -s ../../packages/game-data "$GITHUB_WORKSPACE"/node_modules/@renown/game-data
           fi
           cp "$GITHUB_WORKSPACE"/tools/site-shots.mjs .
           HOME=/root node site-shots.mjs
