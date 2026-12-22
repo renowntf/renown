@@ -255,6 +255,28 @@
 	transform: translateY(-2px);
 }
 
+/* A pick on its way: a card of the same size, its bars in a faint ink. */
+.mc-pick--wait {
+	--rn-skel-fill: rgba(59, 42, 26, 0.16);
+	--rn-skel-inset: none;
+	cursor: default;
+}
+
+.mc-pick--wait:hover {
+	background: #bab4ad;
+	transform: none;
+}
+
+.mc-pick--wait .mc-pick__art {
+	width: calc(64px * var(--mc-zoom));
+	height: calc(64px * var(--mc-zoom));
+	border-radius: var(--rn-r-control);
+}
+
+.mc-pick--wait .mc-pick__line {
+	height: 15px;
+}
+
 .mc-pick__name {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
@@ -371,6 +393,11 @@
 
 	.mc-pick__name {
 		font-size: 12px;
+	}
+
+	/* Most names take two lines here. */
+	.mc-pick--wait .mc-pick__line {
+		height: 26px;
 	}
 
 	.mc-letter__go {

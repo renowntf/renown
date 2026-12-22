@@ -56,6 +56,7 @@ import { useSeasonTab } from "./shell/use-season-tab";
 import { playSound } from "./sound";
 import { useLiveMatch } from "./use-live-match";
 import { openMatchmakingSettings } from "./use-matchmaking-settings";
+import { useMercMark } from "./use-merc-mark";
 import { useParty } from "./use-party";
 import { usePartyPings } from "./use-party-pings";
 import { usePortalData } from "./use-portal-data";
@@ -116,6 +117,7 @@ export default function RenownPortal({
 		sessionUser ?? (online ? null : (saved?.player ?? null));
 	const isAuthenticated = signedInPlayer !== null;
 	const sessionUserId = sessionUser?.id ?? null;
+	useMercMark(isAuthenticated, authPending);
 	// The record on screen is this visitor's own: not the built-in defaults,
 	// and not a visitor's answer that came back before the session did.
 	const recordReady =

@@ -43,6 +43,7 @@ import { SeasonalEffects } from "@/components/seasonal-effects";
 import { ServiceWorker } from "@/components/service-worker";
 import { BUILD_ID, versioned } from "@/lib/build-id";
 import { lowPerfBootScript } from "@/lib/low-perf/boot-script";
+import { mercBootScript } from "@/lib/merc-mark";
 import { seasonBootScript } from "@/lib/season-boot-script";
 import {
 	SITE_DESCRIPTION,
@@ -160,6 +161,12 @@ export default function RootLayout({
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, fixed theme ids
 					dangerouslySetInnerHTML={{ __html: seasonBootScript() }}
+				/>
+				{/* A merc who was signed in here last marks <html>, so the first paint
+				    leaves out the sign-in strip (src/lib/merc-mark.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, a fixed key
+					dangerouslySetInnerHTML={{ __html: mercBootScript() }}
 				/>
 				{/* Every page asks the API as its code loads, so the connection is
 				    opened now. No crossOrigin: those requests carry the session

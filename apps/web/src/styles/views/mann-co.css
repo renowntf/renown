@@ -107,7 +107,13 @@
 	text-transform: uppercase;
 }
 
+/* As tall as the bar and its number, so the header keeps its height when
+   your balance takes the words' place. */
 .mc-wallet dd {
+	display: grid;
+	align-items: center;
+	justify-items: end;
+	min-height: 33px;
 	margin: 0;
 	font-family: var(--rn-display);
 	font-size: 18px;

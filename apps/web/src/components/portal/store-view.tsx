@@ -353,6 +353,7 @@ export function StoreView({
 					{tab === "home" ? (
 						<StoreHome
 							featured={featured}
+							loading={catalogState === "loading"}
 							onOpen={shelfProps.onOpen}
 							onShop={shop}
 							stocked={goods.length}

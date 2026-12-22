@@ -20,11 +20,18 @@
 	box-shadow: var(--rn-drop);
 }
 
-.rn-page__body:has(> .rn-view > .rn-auth:first-child) {
+/* A merc who was signed in here last never sees the strip while the session
+ * is checked, so the page does not move as it would leave (merc-mark.ts). */
+:root[data-merc] .rn-auth {
+	display: none;
+}
+
+:where(:root:not([data-merc]))
+	.rn-page__body:has(> .rn-view > .rn-auth:first-child) {
 	padding-top: 14px;
 }
 
-.rn-view:has(> .rn-auth:first-child) {
+:where(:root:not([data-merc])) .rn-view:has(> .rn-auth:first-child) {
 	gap: 14px;
 }
 

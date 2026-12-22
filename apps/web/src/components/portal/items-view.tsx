@@ -164,6 +164,10 @@ export function ItemsView({
 	const heads = useRobotHeads(authenticated);
 	// The same session atom the masthead reads its failed check from.
 	const session = useSession();
+	// Until the sign-in check ends the bar is drawn whole, so the grid below it
+	// keeps its place. tf2-backpack.css shows it to a merc who was signed in
+	// here last, and hides the tools from everyone else.
+	const checking = !authenticated && session.isPending;
 	// The backpack lives on the Steam account: without it the panel stands in
 	// place of the whole backpack and its count.
 	const steam = heads.status === "steam" ? heads.feature : null;
@@ -386,10 +390,10 @@ export function ItemsView({
 				hidden={page !== "backpack"}
 			>
 				<SteamGate feature={steam}>
-					<div className="bp-bar">
+					<div className="bp-bar" data-checking={checking || undefined}>
 						<h2 className="bp-title">Backpack</h2>
 						{/* Signed out there is nothing to search, sort or filter. */}
-						{authenticated ? (
+						{authenticated || checking ? (
 							<>
 								<div className="bp-tools">
 									<input

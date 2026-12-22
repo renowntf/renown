@@ -11,13 +11,15 @@
 import type { PortalSnapshot } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
+import { LAST_PLAYER_KEY } from "@/lib/merc-mark";
 import { zoneClock } from "@/lib/time-zone/format";
 
 // v2: copies saved before contract progress became the merc's own may hold
 // sample counts, so they are no longer read.
 const PREFIX = "renown:offline:v2:";
-/** The id of the player who was signed in last, for a visit without a network. */
-const LAST_PLAYER = `${PREFIX}last-player`;
+/** The id of the player who was signed in last, for a visit without a network
+ *  and for the first paint of the next one (merc-mark.ts). */
+const LAST_PLAYER = LAST_PLAYER_KEY;
 const GUEST = "guest";
 /** Saved data older than this is not shown: the season has moved on. */
 const MAX_AGE_MS = 30 * 86_400_000;

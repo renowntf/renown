@@ -9,20 +9,47 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
+import { SkelBar, SkelFrame } from "../skeleton-bars";
 import type { StoreGood } from "./store-goods";
 import { StorePrice } from "./store-price";
 import { GoodArt, goodInk } from "./store-tile";
 
 const ART = "/assets/tf2/store";
+/** The places of Saxton's picks while the Catalog is on its way. */
+const PICK_PLACES = ["first", "second", "third"] as const;
+
+/** The picks' band at its full height before the Catalog has answered. */
+function PicksWait() {
+	return (
+		<SkelFrame
+			className="mc-letter__band"
+			label="Saxton's picks are on their way"
+		>
+			<h3 aria-hidden="true">Saxton's picks this week</h3>
+			<div className="mc-picks">
+				{PICK_PLACES.map((place) => (
+					<div className="mc-pick mc-pick--wait" key={place}>
+						<SkelBar className="mc-pick__art" />
+						<SkelBar className="mc-pick__line" width="70%" />
+						<SkelBar height={18} width="40px" />
+					</div>
+				))}
+			</div>
+		</SkelFrame>
+	);
+}
 
 export function StoreHome({
 	featured,
+	loading,
 	onOpen,
 	onShop,
 	stocked,
 }: {
 	/** This week's goods: the first is the featured item, the rest picks. */
 	featured: readonly StoreGood[];
+	/** The Catalog has not answered yet. */
+	loading: boolean;
 	onOpen: (good: StoreGood) => void;
 	/** Opens the item shelves; none while no shelf is stocked. */
 	onShop: (() => void) | null;
@@ -99,6 +126,7 @@ export function StoreHome({
 						<small>CEO, Mann Co.</small>
 					</p>
 				</div>
+				{loading && picks.length === 0 ? <PicksWait /> : null}
 				{picks.length > 0 ? (
 					<section aria-label="Saxton's picks" className="mc-letter__band">
 						<h3>Saxton's picks this week</h3>
@@ -124,11 +152,15 @@ export function StoreHome({
 				) : null}
 				{onShop ? (
 					<div className="mc-letter__go">
-						<p>
-							{stocked === 1
-								? "1 item on the shelves"
-								: `${stocked} items on the shelves`}
-						</p>
+						{loading ? (
+							<SkelBar height={16} width="210px" />
+						) : (
+							<p>
+								{stocked === 1
+									? "1 item on the shelves"
+									: `${stocked} items on the shelves`}
+							</p>
+						)}
 						<button
 							className="mc-btn mc-btn--go mc-btn--lg"
 							data-testid="store-start"

@@ -89,6 +89,12 @@
 	grid-column: 1 / -1;
 }
 
+/* While the sign-in check runs the tools are for the merc who was signed in
+ * here last (lib/merc-mark.ts); a guest never gets them. */
+:root:not([data-merc]) .bp--pack .bp-bar[data-checking] > :not(.bp-title) {
+	display: none;
+}
+
 /* "All items" says "All" on the narrowest phones (below). */
 .bp-filters .bp-filters__short {
 	display: none;
