@@ -53,7 +53,7 @@ import { LockerView, type LockerYou } from "./locker-view";
 import { MercStage } from "./merc-stage";
 import { cosmeticThing } from "./new-things";
 import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
-import { AuthStrip, CLASS_ICON_URLS } from "./shared";
+import { AuthStrip } from "./shared";
 import { ShelfLayout, type ShelfTab, ShelfTabs } from "./shelf-tabs";
 import { isKindShelf, SHELVES } from "./shelves";
 import { usePaintKits } from "./use-paint-kits";
@@ -131,8 +131,6 @@ export function LoadoutView({
 	if (!merc) {
 		return null;
 	}
-	const classIcon =
-		CLASS_ICON_URLS[merc.id] ?? "/assets/renown/robots/soldier.png";
 	const classCounts = tokenCounts(inventory, "class", merc.id);
 	const classBest = bestTier(classCounts);
 	const equipped = SPELLS.find(
@@ -245,7 +243,6 @@ export function LoadoutView({
 							<span aria-hidden="true" className="ld-stage__floor" />
 							<MercStage
 								classId={merc.id}
-								fallbackSrc={classIcon}
 								hold={held.hold}
 								label={merc.label}
 								loadout={tfWorn ?? STOCK_LOADOUT}

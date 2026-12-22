@@ -4,8 +4,9 @@
 // models is the heaviest work the lobby does, so on a phone it waits until
 // the page has loaded and either the player has touched it or a few quiet
 // seconds have passed; the first view comes up and answers first. Until
-// then each merc stands as their class's traced outline (lineup-parts.tsx
-// ClassShape), never an empty place. Wider screens start at once.
+// then each merc stands as their class's traced outline (class-shape.tsx
+// ClassShape), never an empty place, as they do on a wider screen for the
+// moment the models load. Wider screens start at once.
 
 /** The width the lobby lays out for a phone (styles/lobby/phone.css). */
 const PHONE_QUERY = "(max-width: 760px)";
@@ -15,7 +16,7 @@ const QUIET_MS = 6000;
 const USE_EVENTS = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 
 /** True on a phone-sized screen, where the 3D squad waits (whenPhoneFree). */
-export function phoneLayout(): boolean {
+function phoneLayout(): boolean {
 	return window.matchMedia(PHONE_QUERY).matches;
 }
 

@@ -28,7 +28,6 @@ import {
 import type { LastRun } from "./loadout-upgrades";
 import { classPortrait } from "./loadout-view-data";
 import { MercStage } from "./merc-stage";
-import { CLASS_ICON_URLS } from "./shared";
 import { usePaintKits } from "./use-paint-kits";
 import { useTfCatalog, useTfLoadout } from "./use-tf-loadout";
 
@@ -83,8 +82,6 @@ export function PublicLoadout({
 	const worn =
 		state.kind === "ready" ? (state.loadout.classes[merc.id] ?? []) : null;
 	const run = lastRun?.[merc.id];
-	const classIcon =
-		CLASS_ICON_URLS[merc.id] ?? "/assets/renown/robots/soldier.png";
 	const note: TfCosmeticsNote =
 		state.kind === "ready"
 			? { kind: "items" }
@@ -150,7 +147,6 @@ export function PublicLoadout({
 					<span aria-hidden="true" className="ld-stage__floor" />
 					<MercStage
 						classId={merc.id}
-						fallbackSrc={classIcon}
 						label={merc.label}
 						loadout={worn ?? []}
 						zoomable

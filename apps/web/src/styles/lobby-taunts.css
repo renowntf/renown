@@ -14,6 +14,11 @@
 	opacity: 0.82;
 }
 
+/* No merc in 3D to play a taunt yet: the button keeps its place, unseen. */
+.lb__taunt[data-standing="false"] {
+	visibility: hidden;
+}
+
 .lb__taunt:hover,
 .lb__taunt:focus-visible,
 .lb__taunt[aria-expanded="true"] {

@@ -52,16 +52,6 @@
 	height: 100%;
 }
 
-.rn-app .ld-stage .lo-stage__fallback {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 220px;
-	height: auto;
-	opacity: 0.85;
-	transform: translate(-50%, -55%);
-}
-
 .ld-stage__hint {
 	position: absolute;
 	bottom: 12px;

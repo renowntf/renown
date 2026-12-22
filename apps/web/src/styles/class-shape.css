@@ -1,0 +1,33 @@
+/* The outline a merc has until the 3D model is drawn
+ * (components/squad/class-shape.tsx). On a squad's plate its place is
+ * .sq-shape (squad.css); alone on a stage it is here. */
+
+.class-shape path {
+	vector-effect: non-scaling-stroke;
+	stroke-linejoin: round;
+	stroke: rgba(255, 228, 196, 0.5);
+	stroke-width: 1.5px;
+}
+
+/* The stage's camera (merc-stage-scene.ts) sees 1.24 times the merc's
+ * height and looks at his middle: he takes 80.6% of the canvas. */
+.class-shape.is-framed {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: auto;
+	height: 80.6%;
+	pointer-events: none;
+	transform: translate(-50%, -50%);
+	transition: opacity 300ms ease-out 120ms;
+}
+
+.is-ready > .class-shape {
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.class-shape.is-framed {
+		transition: none;
+	}
+}

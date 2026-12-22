@@ -2,7 +2,8 @@
 
 // The taunt bar of the home lobby, after TF2's own taunt menu: G opens a row
 // of eight slots, a number picks one, and your merc plays it where it stands.
-// The button says the same for a mouse and for a phone. While the bar is
+// The button says the same for a mouse and for a phone; it and the key wait
+// until your merc stands there in 3D, as an outline cannot taunt. While the bar is
 // open it owns the number keys, so they pick a taunt, not a screen. An empty
 // slot opens the Loadout's Taunts shelf, where the bar is set; the button
 // under the bar opens the try-on panel (taunt-shop.tsx). While the Catalog
@@ -26,7 +27,7 @@ import { useEffect, useState } from "react";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { openLoadout } from "../portal/store-nav";
 import { playSound } from "../sound";
-import { playLineupTaunt } from "../squad/lineup-taunt";
+import { playLineupTaunt, useMercStanding } from "../squad/lineup-taunt";
 import {
 	lobbyTauntSlots,
 	shownTauntSlots,
@@ -80,6 +81,7 @@ export function TauntBar({
 	const [open, setOpen] = useState(false);
 	const { answer: mine } = useMyCosmetics(authenticated);
 	const save = useTauntBar();
+	const standing = useMercStanding(mercKey);
 	const slots = lobbyTauntSlots(
 		mine.status === "ready" ? mine.data.owned : [],
 		save,
@@ -114,7 +116,7 @@ export function TauntBar({
 			) {
 				return;
 			}
-			if (event.key.toLowerCase() === "g") {
+			if (event.key.toLowerCase() === "g" && (standing || open)) {
 				event.preventDefault();
 				setOpen((was) => !was);
 				return;
@@ -143,6 +145,7 @@ export function TauntBar({
 			<DropDrawerTrigger
 				aria-haspopup="menu"
 				className="rn-btn rn-btn--sm lb__taunt"
+				data-standing={standing}
 			>
 				<span>
 					<kbd className="rn-key">G</kbd> Taunt

@@ -27,11 +27,8 @@ import {
 import { NewMark } from "../shell/new-mark";
 import { scopesNew, useMarks } from "../shell/new-marks";
 import { ClassMasteryBoard } from "./class-mastery";
-import {
-	ConTrackerDesk,
-	ContractDrawerBoard,
-	ContractsTally,
-} from "./contract-rotation-board";
+import { ConTrackerDesk, ContractDrawerBoard } from "./contract-boards";
+import { ContractsTally } from "./contract-rotation-board";
 import {
 	CONTRACTS_TAB_LABELS,
 	CONTRACTS_TABS,

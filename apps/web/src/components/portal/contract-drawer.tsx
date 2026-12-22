@@ -6,7 +6,7 @@
 // clipped inside, and along the bottom the game's labelled bars, each a
 // black slot with an orange fill and the count in the middle. The daily
 // clock and the rerolls sit in that row too, so nothing floats over the
-// cards. contract-rotation-board.tsx fills it; drawer.css draws it.
+// cards. contract-boards.tsx fills it; drawer.css draws it.
 
 import type { ReactNode } from "react";
 

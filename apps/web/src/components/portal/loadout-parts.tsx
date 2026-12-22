@@ -141,7 +141,7 @@ export function WeaponCard({
 					{hold.inHand ? "In hand" : "Hold"}
 				</button>
 			) : null}
-			<span className="ld-item__art">
+			<span className="ld-item__art" data-slot={box.tf}>
 				<TfIcon fallback={item.fallbackIcon} size={128} src={item.icon} />
 			</span>
 			<span className="ld-item__text">

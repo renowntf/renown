@@ -226,20 +226,6 @@
 	display: none;
 }
 
-.rn-app .mu-stage .mu-stage__fallback {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: 120px;
-	height: auto;
-	transform: translate(-50%, -50%);
-	transition: opacity 0.3s ease;
-}
-
-.rn-app .mu-stage.is-ready .mu-stage__fallback {
-	opacity: 0;
-}
-
 /* The progress bar under the merc: the game's Tour of Duty bar. */
 .mu-tour {
 	display: grid;

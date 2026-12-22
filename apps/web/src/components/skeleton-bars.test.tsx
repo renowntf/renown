@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import Loader from "./loader";
-import type { OrdersWait as OrdersWaitType } from "./portal/contract-rotation-board";
+import type { OrdersWait as OrdersWaitType } from "./portal/contract-boards";
 import { SkelBar, SkelFrame, SkelLines } from "./skeleton-bars";
 
 // Every loading state on Renown is the repo's one skeleton in the Renown look:
@@ -14,7 +14,7 @@ let OrdersWait: typeof OrdersWaitType;
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ OrdersWait } = await import("./portal/contract-rotation-board"));
+	({ OrdersWait } = await import("./portal/contract-boards"));
 }, 30_000);
 
 const bars = (html: string) => html.match(/data-slot="skeleton"/g)?.length ?? 0;

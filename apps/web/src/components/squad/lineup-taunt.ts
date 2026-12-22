@@ -3,9 +3,11 @@
 // A taunt on a merc of the squad lineup. Whoever starts one (the home
 // lobby's taunt bar today, a party member's taunt arriving from the server
 // later) calls playLineupTaunt with the merc's key; the lineup that stands
-// that merc plays it on its model (lineup-stage-taunts.ts).
+// that merc plays it on its model (lineup-stage-taunts.ts). A lineup also says
+// here which of its mercs stand in 3D, so a taunt is offered only for a merc
+// who can play it (useMercStanding).
 
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 
 import type { StageTaunt } from "./lineup-stage-taunts";
 
@@ -30,4 +32,45 @@ export function useLineupTaunts(onTaunt: (taunt: LineupTaunt) => void) {
 		window.addEventListener(EVENT, listen);
 		return () => window.removeEventListener(EVENT, listen);
 	}, []);
+}
+
+/** The keys of the mercs standing in 3D, by the lineup they stand in. */
+const standing = new Map<string, readonly string[]>();
+const watchers = new Set<() => void>();
+
+function publishStanding(lineup: string, keys: readonly string[]) {
+	if (keys.length > 0) {
+		standing.set(lineup, keys);
+	} else {
+		standing.delete(lineup);
+	}
+	for (const watcher of watchers) {
+		watcher();
+	}
+}
+
+/** Says which mercs of a lineup stand in 3D now. */
+export function usePublishStanding(keys: readonly string[]) {
+	const lineup = useId();
+	const list = JSON.stringify(keys);
+	useEffect(() => {
+		publishStanding(lineup, JSON.parse(list) as string[]);
+	}, [lineup, list]);
+	useEffect(() => () => publishStanding(lineup, []), [lineup]);
+}
+
+function watchStanding(watcher: () => void) {
+	watchers.add(watcher);
+	return () => {
+		watchers.delete(watcher);
+	};
+}
+
+/** Whether a merc stands in 3D on screen, so a taunt has a body to play on. */
+export function useMercStanding(mercKey: string): boolean {
+	return useSyncExternalStore(
+		watchStanding,
+		() => [...standing.values()].some((keys) => keys.includes(mercKey)),
+		() => false
+	);
 }

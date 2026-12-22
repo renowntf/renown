@@ -199,6 +199,12 @@
 	width: 100%;
 	height: 100%;
 	pointer-events: none;
+	transition: opacity 320ms ease-out;
+}
+
+/* The first models fade in over their outlines. */
+.sq[data-standing="false"] .sq__canvas {
+	opacity: 0;
 }
 
 /* ---------- Spots and outlines, one column each, under the models ---------- */
@@ -313,25 +319,18 @@
 	height: calc(var(--sq-col) * 1.55);
 	overflow: visible;
 	transform-origin: 59.26% 93.55%;
-	transition: opacity 240ms ease-out;
+	transition: opacity 240ms ease-out 120ms;
 }
 
 .sq-fig.is-forward .sq-shape {
 	transform: scale(calc(1.06 * var(--sq-hero, 1)));
 }
 
-/* A merc with no WebGL, or whose model could not be drawn: a RED cut-out.
- * While the model is on its way the place stays empty. A merc with no
- * class yet stands as the class the squad lacks (lineup-columns.ts), so a
- * merc never shows as a black shadow. */
-.sq-shape path {
-	vector-effect: non-scaling-stroke;
-	stroke-linejoin: round;
-	stroke: rgba(255, 228, 196, 0.5);
-	stroke-width: 1.5px;
-}
-
-.sq:not([data-settled="true"]) .sq-shape,
+/* The outline (class-shape.css has its paint) stands from the first paint
+ * until the merc's model is drawn, and stays where there is no WebGL or the
+ * model could not be drawn. A merc with no class yet stands as the class
+ * the squad lacks (lineup-columns.ts), so a merc never shows as a black
+ * shadow. */
 .sq-fig[data-drawn="true"] .sq-shape {
 	opacity: 0;
 }
@@ -349,6 +348,7 @@
  * on the map of the run (debrief/scene.css). */
 
 @media (prefers-reduced-motion: reduce) {
+	.sq__canvas,
 	.sq-shape {
 		transition: none;
 	}

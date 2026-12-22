@@ -14,14 +14,17 @@ import {
 import type { Stage, StageOptions } from "./merc-stage-scene";
 
 // MercStage's stage when the browser takes its WebGL context back (too many
-// contexts, a GPU reset, software GL): the stage fails, so the painted art
-// shows instead of a blank canvas, and it is built again once when the
+// contexts, a GPU reset, software GL): the stage fails, so the outline or
+// picture shows instead of a blank canvas, and it is built again once when the
 // context comes back.
 
 const STYLES = join(import.meta.dir, "..", "..", "styles");
 /** The stage classes MercStage is given (className): the loadout card, the
  * robot file and wanted poster, the community boss, the Mann Up debrief. */
 const STAGE_CLASSES = ["lo-stage", "rb-stage", "cg-model", "mu-stage"];
+/** The ones that show a robot, whose picture waits for its model. The merc of
+ * the Mann Up debrief has the class's outline, as any merc (class-shape.css). */
+const PICTURE_STAGES = ["lo-stage", "rb-stage", "cg-model"];
 
 function cssFiles(dir: string): string[] {
 	return readdirSync(dir).flatMap((name) => {
@@ -32,6 +35,9 @@ function cssFiles(dir: string): string[] {
 		return name.endsWith(".css") ? [path] : [];
 	});
 }
+
+const READY_OUTLINE = /\.is-ready > \.class-shape \{\s*opacity: 0;/;
+const HIDDEN_OUTLINE = /\.is-(failed|loading) > \.class-shape/;
 
 /** A canvas the test can fire context events at. */
 function fakeCanvas(): HTMLCanvasElement {
@@ -213,7 +219,7 @@ describe("a stage whose WebGL context is lost", () => {
 	});
 });
 
-describe("every stage shows its painted art unless it is ready", () => {
+describe("every stage shows its outline or picture unless it is ready", () => {
 	const css = cssFiles(STYLES)
 		.map((path) => readFileSync(path, "utf8"))
 		.join("\n");
@@ -225,7 +231,14 @@ describe("every stage shows its painted art unless it is ready", () => {
 					`\\.${block}\\.is-failed \\.${block}__canvas \\{\\s*display: none;`
 				)
 			);
-			// Only a ready stage hides the art.
+		});
+	}
+	test("only a ready stage hides the outline", () => {
+		expect(css).toMatch(READY_OUTLINE);
+		expect(css).not.toMatch(HIDDEN_OUTLINE);
+	});
+	for (const block of PICTURE_STAGES) {
+		test(`${block}: only a ready stage hides the picture`, () => {
 			expect(css).toMatch(
 				new RegExp(
 					`\\.${block}\\.is-ready \\.${block}__fallback \\{\\s*opacity: 0;`

@@ -117,6 +117,29 @@
 	transform: scale(1.35);
 }
 
+/* Until the picture is in, or when there is none, a quiet shape of the
+   weapon: a gun, a wrench for melee, a kit for what an Engineer or a Spy
+   carries in the other hand. */
+.ld-item--weapon .ld-item__art {
+	--shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 64'%3E%3Cpath fill='%23ebe2ca' fill-rule='evenodd' d='M2 44 6 34 34 22h26v-4h64v6h-20v8H74v-4H62l-4 6h-8l-4 10h-8l2-12-26 14z'/%3E%3C/svg%3E");
+}
+
+.ld-item--weapon .ld-item__art[data-slot="melee"] {
+	--shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 64'%3E%3Cpath fill='%23ebe2ca' fill-rule='evenodd' d='M20 12h14L23 25v13l11 14H20L7 39V25zM22 26h94a6 6 0 0 1 0 12H22z'/%3E%3C/svg%3E");
+}
+
+.ld-item--weapon .ld-item__art:is([data-slot="building"], [data-slot^="pda"]) {
+	--shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 64'%3E%3Cpath fill='%23ebe2ca' fill-rule='evenodd' d='M24 12h80v40H24zM32 20h64v24H32z'/%3E%3C/svg%3E");
+}
+
+.ld-item--weapon .ld-item__art:not(:has(img[data-in="true"]))::before {
+	position: absolute;
+	inset: 12%;
+	content: "";
+	background: var(--shape) center / contain no-repeat;
+	opacity: 0.16;
+}
+
 /* A cosmetic's paint, as the backpack's paint splat: a dot by the icon. */
 .ld-item__dab {
 	position: absolute;

@@ -12,7 +12,7 @@ import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import type { Column } from "./lineup-columns";
-import { phoneLayout, whenPhoneFree } from "./lineup-later";
+import { whenPhoneFree } from "./lineup-later";
 import { wantsFlat } from "./lineup-parts";
 import { FEET_GAP } from "./lineup-room";
 import {
@@ -20,12 +20,19 @@ import {
 	type LineupStage,
 	type StageFigure,
 } from "./lineup-stage";
-import { type LineupTaunt, useLineupTaunts } from "./lineup-taunt";
+import {
+	type LineupTaunt,
+	useLineupTaunts,
+	usePublishStanding,
+} from "./lineup-taunt";
 
 export const NO_COLUMNS: ReadonlySet<number> = new Set();
+const NO_KEYS: readonly string[] = [];
 
 /** The lineup's canvas and the stage on it: the mercs drawn so far, and
- * whether it is still waiting, drawing in 3D or flat. */
+ * whether it is still waiting, drawing in 3D or flat. A merc not drawn yet
+ * stands as their class's outline (class-shape.tsx), at every size, so the
+ * squad is never an empty floor while three.js waits and loads. */
 export function useLineupCanvas({
 	band,
 	columns,
@@ -44,7 +51,7 @@ export function useLineupCanvas({
 	/** The figures to stand up, as JSON: the stage rebuilds when it changes. */
 	figuresKey: string;
 	/** The home lobby: on a phone the models wait for the page to be used
-	 * or quiet (lineup-later.ts), and the outlines stand in meanwhile. */
+	 * or quiet (lineup-later.ts). */
 	later?: boolean;
 	/** The loadouts are in, or the lineup has waited long enough. */
 	loadoutsSettled: boolean;
@@ -59,13 +66,6 @@ export function useLineupCanvas({
 	const [mode, setMode] = useState<"wait" | "3d" | "flat">("wait");
 	const [stageVersion, setStageVersion] = useState(0);
 	const [drawn, setDrawn] = useState<ReadonlySet<number>>(NO_COLUMNS);
-	// Whether the stage has finished drawing the mercs it was given. Until
-	// then a merc's place stays empty; only a model that could not be drawn
-	// shows its class outline.
-	const [settled, setSettled] = useState(false);
-	// On a phone's home lobby the outlines stand until each model is drawn,
-	// so the squad is never an empty floor while three.js waits and loads.
-	const [outlined, setOutlined] = useState(false);
 	const lowPerf = useLowPerf().on;
 
 	// Decide, and start three.js only once the lineup comes near the screen.
@@ -79,9 +79,6 @@ export function useLineupCanvas({
 			return;
 		}
 		let stopWaiting: () => void = () => undefined;
-		if (later && phoneLayout()) {
-			setOutlined(true);
-		}
 		const watch = new IntersectionObserver(
 			(entries) => {
 				if (entries.some((entry) => entry.isIntersecting)) {
@@ -137,7 +134,6 @@ export function useLineupCanvas({
 			return;
 		}
 		let live = true;
-		setSettled(false);
 		stage
 			.setFigures(JSON.parse(figuresKey) as StageFigure[], {
 				feetPx: band + FEET_GAP,
@@ -148,13 +144,11 @@ export function useLineupCanvas({
 			.then((done) => {
 				if (live) {
 					setDrawn(new Set(done));
-					setSettled(true);
 				}
 			})
 			.catch(() => {
 				if (live) {
 					setDrawn(NO_COLUMNS);
-					setSettled(true);
 				}
 			});
 		return () => {
@@ -169,6 +163,15 @@ export function useLineupCanvas({
 		rankLiftPx,
 		loadoutsSettled,
 	]);
+
+	// The mercs who stand in 3D can taunt: the taunt button waits for that.
+	usePublishStanding(
+		mode === "3d"
+			? columns.flatMap((entry, index) =>
+					entry.kind === "merc" && drawn.has(index) ? [entry.merc.key] : []
+				)
+			: NO_KEYS
+	);
 
 	// A taunt started for one of these mercs plays on their model.
 	useLineupTaunts((taunt) => {
@@ -195,12 +198,5 @@ export function useLineupCanvas({
 		}
 	}, [victory, drawn, columns]);
 
-	return {
-		canvasRef,
-		drawn,
-		mode,
-		settled: settled || outlined,
-		stageRef,
-		stageVersion,
-	};
+	return { canvasRef, drawn, mode, stageRef, stageVersion };
 }

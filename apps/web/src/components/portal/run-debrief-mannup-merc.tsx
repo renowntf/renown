@@ -19,7 +19,7 @@ import { MercStage } from "./merc-stage";
 import { ART, LootSlot } from "./run-debrief-mannup-slot";
 import { type Step, sameStep, useCountUp } from "./run-debrief-reveal";
 import { sentenceCase } from "@/lib/sentence-case";
-import { CLASS_ICON_URLS, formatNumber } from "./shared";
+import { formatNumber } from "./shared";
 
 /** No worn items: the merc in stock. */
 const STOCK: TfClassLoadout = [];
@@ -53,7 +53,6 @@ export function MercLoot({
 	const totalShown = isShown({ kind: "total", merc: mercIndex });
 	const total = debriefXpTotal(merc);
 	const counted = useCountUp(total, totalShown, merc.you ? 900 : 500);
-	const classIcon = merc.classId ? CLASS_ICON_URLS[merc.classId] : undefined;
 	const indexed = merc.drops.map((drop, index) => ({ drop, index }));
 	const shownGroups = groups.filter((group) =>
 		indexed.some(({ drop }) => drop.source === group.source)
@@ -81,7 +80,6 @@ export function MercLoot({
 					<MercStage
 						classId={merc.classId}
 						className="mu-stage"
-						fallbackSrc={classIcon ?? `${ART}/crate-1.webp`}
 						label={merc.displayName}
 						// Stock, in TF2's stand pose for the stock weapon, as the
 						// game's victory panel shows each merc holding it.

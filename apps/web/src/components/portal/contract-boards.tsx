@@ -1,0 +1,269 @@
+"use client";
+
+// Daily orders and weekly operations: the rotating contracts of Contracts,
+// in the manner of TF2's ConTracker. Three orders a day, fresh at 00:00 UTC,
+// each with one free reroll a day; five to seven operations a week, fresh on
+// Tuesday 00:00 UTC, and a weekly star for finishing them all. The API
+// decides what is posted and what it pays (use-contract-rotation.ts); these
+// screens only show it. Two tabs of Contracts hold them (contracts-view.tsx):
+//   ConTracker   the device (contracker-pda.tsx), whose map holds every
+//                order and shows the one picked, and files everything else
+//                Renown posts in folders beside them (contracker-folders.ts)
+//   Drawer       TF2's contracts drawer (contract-drawer.tsx), the cards
+//                (contract-rotation-cards.tsx) packed in it with their
+//                rerolls and the clock
+// The community goal stands apart, over the device. The tally on the Contracts
+// tab, which every page shows, is contract-rotation-board.tsx.
+
+import type { PortalSnapshot } from "@renown/game-data";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+
+import { useTimeZone } from "@/lib/time-zone/store";
+import type { RotationContract } from "../contract-rotation";
+import { useClock } from "../playlist-data";
+import { SkelBar, SkelFrame } from "../skeleton-bars";
+import { playSound } from "../sound";
+import { useContractRotation } from "../use-contract-rotation";
+import { HOLD_MS, mapSettled } from "./contracker-map";
+import { ConTracker } from "./contracker-pda";
+import { ClothTag, DrawerFrame, DrawerLedger } from "./contract-drawer";
+import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
+import { rerollBlock } from "./contract-rotation-rules";
+import { EmptyState } from "./shared";
+import { useContractsDone } from "./use-contracts-done";
+import { useNow } from "./use-now";
+
+/** The countdowns show minutes: a tick every 15 seconds is plenty. */
+const CLOCK_TICK = 15_000;
+
+/** The three daily orders on their way: each card's shape, no words. */
+export function OrdersWait({ what }: { what: string }) {
+	return (
+		<SkelFrame className="rot-daily rot-daily--wait" label={`Posting ${what}`}>
+			{[0, 1, 2].map((slot) => (
+				<div className="rot-card rot-card--wait" key={slot}>
+					<div className="rot-card__head">
+						<SkelBar width="34%" />
+					</div>
+					<div className="rot-card__body">
+						<SkelBar height={22} width="72%" />
+						<SkelBar />
+						<SkelBar width="58%" />
+					</div>
+				</div>
+			))}
+		</SkelFrame>
+	);
+}
+
+function Status({
+	onRetry,
+	status,
+	what,
+}: {
+	onRetry: () => void;
+	status: "loading" | "missing" | "error" | "offline";
+	what: string;
+}) {
+	if (status === "loading") {
+		return <OrdersWait what={what} />;
+	}
+	if (status === "missing") {
+		return <EmptyState title="Daily orders are not posted yet" />;
+	}
+	return (
+		<EmptyState
+			title={status === "offline" ? "No connection" : `Could not load ${what}`}
+		>
+			<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
+				Try again
+			</button>
+		</EmptyState>
+	);
+}
+
+/** The ConTracker on its own: the map lights once the orders answer. */
+export function ConTrackerDesk({
+	authenticated,
+	snapshot,
+}: {
+	authenticated: boolean;
+	/** What the ConTracker files in its folders beside today's orders. */
+	snapshot: PortalSnapshot;
+}) {
+	const { rotation, status } = useContractRotation(authenticated);
+	// An order finished while the device is up still slams its stamp down.
+	useContractsDone(rotation, authenticated);
+	const [pickedId, setPickedId] = useState<string | null>(null);
+	const clock = useClock();
+	// The device powers on once the orders have answered, so its screen
+	// lights on the page it keeps; until then it waits in its place with a
+	// dark glass, HOLD_MS at most. Once on it stays on: signing in or out
+	// reloads the orders under a lit screen.
+	const settled = mapSettled(status);
+	const [powered, setPowered] = useState(false);
+	useEffect(() => {
+		const late = window.setTimeout(
+			() => setPowered(true),
+			settled ? 0 : HOLD_MS
+		);
+		return () => window.clearTimeout(late);
+	}, [settled]);
+	const on = powered || settled;
+	const shown = status === "ready" ? rotation : null;
+	return (
+		<div className="ct-desk">
+			<ConTracker
+				authenticated={authenticated}
+				finished={on && shown ? shown.finished : null}
+				now={clock}
+				onPick={setPickedId}
+				pickedId={pickedId}
+				rotation={on ? shown : null}
+				snapshot={snapshot}
+				waiting={!on}
+			/>
+		</div>
+	);
+}
+
+/** The contracts drawer on its own tab: today's orders and the week's
+ * operations, the rerolls and the clocks. */
+export function ContractDrawerBoard({
+	authenticated,
+}: {
+	authenticated: boolean;
+}) {
+	const zone = useTimeZone();
+	const { refresh, reroll, rerolling, rotation, status } =
+		useContractRotation(authenticated);
+	const now = useNow(CLOCK_TICK);
+	const fresh = useContractsDone(rotation, authenticated);
+	const [rerolled, setRerolled] = useState<ReadonlySet<string>>(
+		() => new Set()
+	);
+	// A link to /contracts#weekly-operations lands on the week's pocket once
+	// the orders are drawn; #daily-orders is the top of the drawer already.
+	const ready = status === "ready";
+	useEffect(() => {
+		if (ready && window.location.hash === "#weekly-operations") {
+			document
+				.getElementById("weekly-operations")
+				?.scrollIntoView({ behavior: "smooth", block: "start" });
+		}
+	}, [ready]);
+
+	async function swap(contract: RotationContract) {
+		const result = await reroll(contract.id);
+		if (result.ok) {
+			playSound("item-paper");
+			setRerolled(new Set([result.contract.id]));
+			toast.success(`New order: ${result.contract.title}`);
+		} else {
+			playSound("error");
+			toast.error(result.reason);
+		}
+	}
+
+	if (!(rotation && ready)) {
+		return (
+			<div className="ct-drawer-tab">
+				<DrawerFrame>
+					<section
+						aria-label="Daily orders"
+						className="rot ct-pocket"
+						id="daily-orders"
+					>
+						<ClothTag note="3 a day">Daily orders</ClothTag>
+						<Status
+							onRetry={refresh}
+							status={status === "ready" ? "error" : status}
+							what="today's orders"
+						/>
+					</section>
+				</DrawerFrame>
+			</div>
+		);
+	}
+
+	const { daily, weekly } = rotation;
+	const block = rerollBlock(authenticated, rotation, zone);
+	const weeklyDone = weekly.contracts.filter(
+		(contract) => contract.done
+	).length;
+
+	return (
+		<div className="ct-drawer-tab">
+			<DrawerFrame
+				foot={
+					<DrawerLedger
+						authenticated={authenticated}
+						now={now}
+						rotation={rotation}
+					/>
+				}
+			>
+				<section
+					aria-label="Daily orders"
+					className="rot ct-pocket ct-pocket--daily"
+					id="daily-orders"
+				>
+					<ClothTag note={`${daily.contracts.length} a day`}>
+						Daily orders
+					</ClothTag>
+					{daily.contracts.length === 0 ? (
+						<EmptyState title="No orders today" />
+					) : (
+						<ul className="rot-daily">
+							{daily.contracts.map((contract, index) => (
+								<DailyCard
+									authenticated={authenticated}
+									block={block}
+									busy={rerolling !== null}
+									contract={contract}
+									fresh={fresh.has(contract.id)}
+									index={index}
+									key={contract.id}
+									onReroll={swap}
+									picked={false}
+									rerolled={rerolled.has(contract.id)}
+								/>
+							))}
+						</ul>
+					)}
+				</section>
+
+				{weekly.contracts.length > 0 ? (
+					<section
+						aria-label="Weekly operations"
+						className="rot ct-pocket ct-pocket--weekly"
+						id="weekly-operations"
+					>
+						<ClothTag
+							note={
+								authenticated
+									? `${weeklyDone} of ${weekly.contracts.length} done`
+									: `${weekly.contracts.length} this week`
+							}
+						>
+							Weekly operations
+						</ClothTag>
+						<ul className="rot-weekly">
+							{weekly.contracts.map((contract) => (
+								<WeeklyCard
+									authenticated={authenticated}
+									contract={contract}
+									fresh={fresh.has(contract.id)}
+									key={contract.id}
+									picked={false}
+								/>
+							))}
+						</ul>
+						<WeeklyStar authenticated={authenticated} rotation={rotation} />
+					</section>
+				) : null}
+			</DrawerFrame>
+		</div>
+	);
+}

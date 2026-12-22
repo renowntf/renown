@@ -9,11 +9,12 @@
 // the loadout the wheel or a right drag zooms, a middle drag pans, two fingers
 // pinch and pan, and a double click resets (merc-stage-view).
 // three.js loads only here, after the card is on screen. Until the model is
-// ready, or when the device has no WebGL, the painted class art shows; so it
-// does in low performance mode, where three.js is not even loaded, and when
+// ready, or when the device has no WebGL, the class's outline stands in its
+// place (squad/class-shape.tsx), or a robot's own picture; so it does in low
+// performance mode, where three.js is not even loaded, and when
 // the browser takes the WebGL context back (merc-stage-run.ts). A model file
 // that does not download is tried a few times (lib/model-load); if it never
-// comes, the painted art stays with a "Load 3D" button (merc-stage-retry).
+// comes, the outline stays with a "Load 3D" button (merc-stage-retry).
 // The scene itself is merc-stage-scene.ts.
 
 import type {
@@ -28,6 +29,7 @@ import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
+import { ClassShape } from "../squad/class-shape";
 import { hasWebGL, mercModelUrl } from "./merc-stage-kit";
 import {
 	retryAfterState,
@@ -63,7 +65,9 @@ export function MercStage({
 	/** The block class of the stage, for a stage styled elsewhere. */
 	className?: string;
 	label: string;
-	fallbackSrc: string;
+	/** The picture that waits for a model with no outline of its own: a
+	 * robot's. Without one, the class's outline waits. */
+	fallbackSrc?: string;
 	/** Another model than the class's merc, such as a robot. */
 	modelUrl?: string;
 	/** Draw the model as a flat dark shadow. */
@@ -78,7 +82,7 @@ export function MercStage({
 	 * the weapon in its hands, what it wears, BLU, in its stand pose. */
 	robot?: MvmRobotPreview | null;
 	/** Told which item models went on once the robot is dressed; none when
-	 * the 3D stage fails and the painted art stands in. */
+	 * the 3D stage fails. */
 	onWear?: (worn: ReadonlySet<string>) => void;
 	/** Zoom and pan like TF2's own preview: the loadout's big stage. */
 	zoomable?: boolean;
@@ -129,7 +133,7 @@ export function MercStage({
 		if (!canvas) {
 			return;
 		}
-		// Low performance mode: the painted art, and no three.js. While
+		// Low performance mode: the outline or picture, and no three.js. While
 		// hydrating, `lowPerf` is still the server's "off"; the live mode
 		// decides.
 		if (lowPerf || lowPerfOn()) {
@@ -172,15 +176,19 @@ export function MercStage({
 
 	return (
 		<span className={`${className} is-${state}`}>
-			<Image
-				alt=""
-				className={`${className}__fallback`}
-				height={220}
-				key={classId}
-				src={fallbackSrc}
-				unoptimized
-				width={220}
-			/>
+			{fallbackSrc ? (
+				<Image
+					alt=""
+					className={`${className}__fallback`}
+					height={220}
+					key={classId}
+					src={fallbackSrc}
+					unoptimized
+					width={220}
+				/>
+			) : (
+				<ClassShape classId={classId as TfClassId} framed />
+			)}
 			<canvas
 				aria-label={
 					zoomable

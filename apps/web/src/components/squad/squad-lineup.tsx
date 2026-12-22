@@ -22,8 +22,9 @@
 // contexts). three.js loads only once the lineup is near the screen (and on
 // a phone's home lobby once the page is used or quiet, lineup-later.ts), it draws
 // only while it is on screen, and it stops for good on unmount. With reduced
-// motion every merc holds still. Without WebGL, or on a small or low-power
-// device, the traced outlines stand in the same places.
+// motion every merc holds still. Until a merc's model is drawn, without
+// WebGL, and on a small or low-power device, their traced outline
+// (class-shape.tsx) stands in the same place.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -32,13 +33,14 @@ import { useCosmeticCatalog } from "../cosmetics/catalog-store";
 import { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CosmeticItem } from "../cosmetics/types";
 import { tfLoadoutOf, useTfLoadouts } from "../portal/use-tf-loadouts";
+import { ClassShape } from "./class-shape";
 import { NO_COLUMNS, useLineupCanvas } from "./lineup-canvas";
 import { HeadTags } from "./lineup-heads";
 import { InviteTaps, ReadyMarks } from "./lineup-marks";
 import { standInRanks } from "./lineup-order";
 import { columnKey, lineupColumns } from "./lineup-columns";
 import { stageFigures } from "./lineup-figures";
-import { ClassShape, spotOf, useWidth } from "./lineup-parts";
+import { spotOf, useWidth } from "./lineup-parts";
 import { RankPlates } from "./lineup-plates";
 import { FEET_GAP, useLineupSizes } from "./lineup-room";
 import {
@@ -205,19 +207,18 @@ export function SquadLineup({
 		setRef,
 		width,
 	});
-	const { canvasRef, drawn, mode, settled, stageRef, stageVersion } =
-		useLineupCanvas({
-			band,
-			columns,
-			figuresKey,
-			later: hero,
-			loadoutsSettled,
-			maxColumnPx,
-			perRow,
-			rankLiftPx,
-			setRef,
-			victory,
-		});
+	const { canvasRef, drawn, mode, stageRef, stageVersion } = useLineupCanvas({
+		band,
+		columns,
+		figuresKey,
+		later: hero,
+		loadoutsSettled,
+		maxColumnPx,
+		perRow,
+		rankLiftPx,
+		setRef,
+		victory,
+	});
 
 	const equipped = usePlayerLooks(steamIds);
 	const catalogAnswer = useCosmeticCatalog();
@@ -253,7 +254,7 @@ export function SquadLineup({
 			aria-label={label}
 			className={`sq sq--${variant} ${hero ? "sq--hero" : ""} ${className ?? ""}`}
 			data-mode={mode}
-			data-settled={mode === "flat" || settled}
+			data-standing={shown.size > 0}
 			data-names={overhead ? "heads" : "feet"}
 			data-ranks={ranksKey}
 			data-sized={sized}
