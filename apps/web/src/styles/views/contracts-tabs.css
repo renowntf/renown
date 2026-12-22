@@ -93,11 +93,6 @@
 	box-shadow: none;
 }
 
-/* The sign-in strip above the tabs keeps off the window's edges. */
-.rn-view:has(> .cx) > :not(.cx) {
-	margin: 14px var(--rn-gutter) 0;
-}
-
 @media (min-width: 901px) {
 	.rn-view > .cx > .cx-top,
 	.rn-view > .cx > .cx-stage {

@@ -53,14 +53,15 @@
 		display: none;
 	}
 
-	/* Beside the logo a phone has room for two words, so the label is cut to
-	 * "Sign in". The full name stays in aria-label. */
-	.rn-mast .steam-auth-button {
+	/* Beside the logo, and in the sign-in strip, a phone has room for two
+	 * words, so the label is cut to "Sign in". The full name stays in
+	 * aria-label. */
+	:is(.rn-mast, .rn-auth) .steam-auth-button {
 		padding: 8px 12px 6px;
 		font-size: 0;
 	}
 
-	.rn-mast .steam-auth-button::after {
+	:is(.rn-mast, .rn-auth) .steam-auth-button::after {
 		font-size: 16px;
 		content: "Sign in";
 	}
@@ -69,7 +70,7 @@
 		display: none;
 	}
 
-	.rn-mast .steam-auth-button svg {
+	:is(.rn-mast, .rn-auth) .steam-auth-button svg {
 		display: none;
 	}
 

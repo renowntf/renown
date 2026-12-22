@@ -152,7 +152,3 @@
 	border-radius: var(--rn-r-label);
 	box-shadow: var(--rn-bevel);
 }
-
-.bp > .rn-auth {
-	margin: 0 var(--bp-pad);
-}

@@ -48,3 +48,31 @@
 	.nt-banner:not(:has(> .nt-banner__strip:not(.nt-banner__strip--titan))) {
 	display: none;
 }
+
+/* A phone has one row for it: the tag says whose notice this is, the title
+   says what for, and the button and the cross end the row. The longer line is
+   on titan.tf itself. The .nt-banner in front beats the wrapping rows of the
+   other strips and of the lobby's Today list (lobby-today.css). */
+@media (max-width: 760px) {
+	.nt-banner > .nt-banner__strip.nt-banner__strip--titan {
+		flex-wrap: nowrap;
+		gap: 8px;
+		padding: 6px 12px;
+	}
+
+	.nt-banner > .nt-banner__strip--titan > .nt-banner__text {
+		flex: 1 1 0;
+		flex-wrap: nowrap;
+		order: 0;
+	}
+
+	.nt-banner__strip--titan .nt-banner__text b {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.nt-banner__strip--titan .nt-banner__text span {
+		display: none;
+	}
+}

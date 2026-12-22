@@ -397,7 +397,9 @@ export function Rule({
 	);
 }
 
-/** Shown on screens that hold personal data when nobody is signed in. */
+/** Shown on screens that hold personal data when nobody is signed in: one
+ * slim row. It keeps its own margins (styles/base/sign-in.css), the same on
+ * every page, so a page only places it. */
 export function AuthStrip({ what }: { what: string }) {
 	return (
 		<section
@@ -405,9 +407,11 @@ export function AuthStrip({ what }: { what: string }) {
 			className="rn-auth"
 			data-testid="auth-required-panel"
 		>
-			<div>
-				<strong>Sign in to {what}</strong>
-			</div>
+			<strong>
+				{/* A phone leaves this to the button beside it, which says it too. */}
+				<span className="rn-auth__lead">Sign in to </span>
+				{what}
+			</strong>
 			<SteamSignInButton />
 		</section>
 	);

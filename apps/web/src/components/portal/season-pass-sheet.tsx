@@ -44,13 +44,22 @@ import { AuthStrip } from "./shared";
 
 import "../../styles/season-pass.css";
 
-export function SeasonPassSheet({
-	authenticated,
-	snapshot,
-}: {
+interface SeasonPassProps {
 	authenticated: boolean;
 	snapshot: PortalSnapshot;
-}) {
+}
+
+/** The Pass tab: the sheet, under the sign-in strip for a guest. */
+export function SeasonPassSheet(props: SeasonPassProps) {
+	return (
+		<div className="rn-view">
+			{props.authenticated ? null : <AuthStrip what="climb the season pass" />}
+			<PassSheet {...props} />
+		</div>
+	);
+}
+
+function PassSheet({ authenticated, snapshot }: SeasonPassProps) {
 	const clock = useClock();
 	const reduced = useReducedMotion();
 	const { busy, claim, localClaims, source, state, steam } =
@@ -154,7 +163,6 @@ export function SeasonPassSheet({
 					Level {levelUp}. New rewards are waiting on the track.
 				</p>
 			)}
-			{authenticated ? null : <AuthStrip what="climb the season pass" />}
 			<HeadlineShow
 				busy={busy}
 				claimable={steam === null}

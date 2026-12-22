@@ -354,7 +354,7 @@
 		padding: 9px 16px 7px;
 	}
 
-	.rn-mast .steam-auth-button {
+	:is(.rn-mast, .rn-auth) .steam-auth-button {
 		min-height: 38px;
 		padding: 10px 14px 8px;
 	}
