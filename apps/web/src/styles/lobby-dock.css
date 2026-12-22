@@ -275,14 +275,17 @@
 
 	/* The sheet itself steps aside and leaves its one big button on the bar.
 	 * On a phone the sheet and its action stand in boxes of their own that
-	 * move into the drawer when it opens (lobby/use-order-dock.ts). */
+	 * move into the drawer when it opens (lobby/use-order-dock.ts). The rule
+	 * for the rest must outweigh every file that shows a part of the short
+	 * sheet, whichever loads last: the round's line (clear-marks.css) once
+	 * pushed the big button under the page's tabs. */
 	.lb[data-sheet="false"] .pl-sheet.is-compact {
 		display: contents;
 	}
 
 	.lb[data-sheet="false"] .pl-sheet.is-compact::before,
 	.lb[data-sheet="false"] .pl-sheet.is-compact::after,
-	.lb[data-sheet="false"] .pl-sheet.is-compact > *,
+	.lb[data-sheet="false"] .pl-sheet.is-compact > :not(.lb-hold, .pl-go),
 	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go > * {
 		display: none;
 	}

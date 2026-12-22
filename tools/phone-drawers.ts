@@ -130,6 +130,10 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 	"With no drawer open, Find a game queues": async (phone) => {
 		const findGame = `[...document.querySelectorAll('[data-testid="queue-button"]')].find((el) => el.getClientRects().length > 0)`;
 		const before = await phone.read<string>(`${DOCK}.textContent`);
+		// The tap scrolls it into sight, so first: it stands beside the ticket.
+		const tops = `[${DOCK}, ${findGame}].map((el) => Math.round(el.getBoundingClientRect().top))`;
+		const [ticketTop, buttonTop] = await phone.read<[number, number]>(tops);
+		same(buttonTop, ticketTop, "Find a game beside the ticket");
 		await phone.tap(findGame, "Find a game");
 		await phone.until(
 			`!(${findGame}) && ${DOCK}.textContent !== ${JSON.stringify(before)}`,
