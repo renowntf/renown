@@ -1,0 +1,152 @@
+name: Site images
+
+# Builds the site's images (web, server, docs) of one commit on master, on GitHub's own machines. The live server only
+# downloads and runs them. Started by hand or by the deploy script, never by a push or a pull request.
+#
+# The web and docs images hold Valve's TF2 files, which are not in this repo and must not be public (see
+# tools/tf-assets/README.md), and anyone can download a workflow artifact of a public repo. So:
+#   - the files come from a private store at build time. The secret RENOWN_TF_ASSETS_URL is the read-only link to it;
+#   - every image is encrypted before the upload, with that same secret as the passphrase.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit sha on master
+        required: true
+      apps:
+        description: Images to build
+        required: false
+        default: web server docs
+
+run-name: Site images ${{ inputs.sha }} (${{ inputs.apps }})
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-images-${{ inputs.sha }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.plan.outputs.apps }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          filter: tree:0
+          persist-credentials: false
+      # Only commits on master: a commit of a fork can be reached by its sha too, and must never build with the secret.
+      - name: Check the commit and the apps
+        id: plan
+        env:
+          SHA: ${{ inputs.sha }}
+          APPS: ${{ inputs.apps }}
+        run: |
+          set -euo pipefail
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::give one full commit sha"; exit 1; }
+          git merge-base --is-ancestor "$SHA" HEAD || { echo "::error::that commit is not on master"; exit 1; }
+          list=()
+          for a in $APPS; do
+            case "$a" in web | server | docs) list+=("$a") ;; *) echo "::error::unknown app"; exit 1 ;; esac
+          done
+          [ ${#list[@]} -gt 0 ] || { echo "::error::name the apps"; exit 1; }
+          echo "apps=$(printf '%s\n' "${list[@]}" | sort -u | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Image ${{ matrix.app }}
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      - name: Get the TF2 files
+        if: matrix.app != 'server'
+        env:
+          STORE_URL: ${{ secrets.RENOWN_TF_ASSETS_URL }}
+          PREFIX: ${{ matrix.app == 'web' && 'apps/web/' || 'apps/fumadocs/' }}
+        run: |
+          set -euo pipefail
+          [ -n "$STORE_URL" ] || { echo "::error::the secret RENOWN_TF_ASSETS_URL is not set"; exit 1; }
+          store=$RUNNER_TEMP/tf-assets
+          mkdir -p "$store/objects"
+          umask 077
+          # One curl for all files, with the links in a config file, so the link is never on a command line or in the log.
+          awk -v p="$PREFIX" 'index(substr($0, 67), p) == 1 { print $1 }' tools/tf-assets/manifest.txt | sort -u |
+            BASE=${STORE_URL%%\?*} QUERY=${STORE_URL#*\?} OUT=$store/objects awk '
+              { printf "url = \"%s/objects/%s?%s\"\noutput = \"%s/%s\"\n", ENVIRON["BASE"], $1, ENVIRON["QUERY"], ENVIRON["OUT"], $1 }
+            ' > "$RUNNER_TEMP/files.cfg"
+          curl --silent --fail --retry 5 --retry-all-errors --parallel --parallel-max 48 \
+            --config "$RUNNER_TEMP/files.cfg" 2>/dev/null || echo "::warning::some files did not download"
+          rm -f "$RUNNER_TEMP/files.cfg"
+          # Checks every file against the manifest, and fails when one is missing or different.
+          sh tools/tf-assets/fetch.sh "$store" "$PREFIX"
+          rm -rf "$store"
+
+      - name: Build ${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          IMG=renown-vxlumx-$APP:${SHA::7}
+          args=()
+          case $APP in
+            web)
+              args=(--build-arg NEXT_PUBLIC_SERVER_URL=https://api.renown.tf
+                --build-arg NEXT_PUBLIC_ALCHEMY_HOSTING=0 --build-arg NEXT_PUBLIC_ALCHEMY_URL=
+                --build-arg NEXT_PUBLIC_DOCS_URL=https://docs.renown.tf
+                --build-arg "RENOWN_BUILD_ID=$SHA" --build-arg RENOWN_SW_OFF=)
+              ;;
+            docs)
+              args=(--build-arg NEXT_PUBLIC_SITE_URL=https://docs.renown.tf
+                --build-arg NEXT_PUBLIC_MAIN_SITE_URL=https://renown.tf --build-arg OPENROUTER_API_KEY=)
+              ;;
+          esac
+          docker build --progress=plain -f "infra/dokploy/Dockerfile.$APP" -t "$IMG" \
+            --label "org.opencontainers.image.revision=$SHA" "${args[@]}" .
+          out=$RUNNER_TEMP/out
+          mkdir -p "$out"
+          # What the server checks after the load: the layers with their sizes, and one fingerprint of the image.
+          docker image inspect -f '{{json .RootFS.Layers}} {{.Created}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMG" |
+            sha256sum | cut -c1-64 > "$out/$APP.id"
+          layers=$(docker image inspect -f '{{range .RootFS.Layers}}{{println .}}{{end}}' "$IMG" | grep .)
+          sizes=$(docker history --no-trunc --human=false --format '{{.Size}}' "$IMG" | tac | grep -v '^0$')
+          if [ "$(wc -l <<< "$layers")" = "$(wc -l <<< "$sizes")" ]; then
+            paste -d' ' <(echo "$layers") <(echo "$sizes") > "$out/$APP.layers"
+          else
+            echo "total $(docker image inspect -f '{{.Size}}' "$IMG")" > "$out/$APP.layers"
+          fi
+
+      - name: Encrypt the image
+        env:
+          APP: ${{ matrix.app }}
+          SHA: ${{ inputs.sha }}
+          PASS: ${{ secrets.RENOWN_TF_ASSETS_URL }}
+        run: |
+          set -euo pipefail
+          [ -n "$PASS" ] || { echo "::error::the secret RENOWN_TF_ASSETS_URL is not set"; exit 1; }
+          out=$RUNNER_TEMP/out
+          docker save "renown-vxlumx-$APP:${SHA::7}" | zstd -T0 -3 -q |
+            openssl enc -aes-256-ctr -pbkdf2 -iter 200000 -salt -pass env:PASS > "$out/$APP.tar.zst.enc"
+          echo "$APP ${SHA::7}: $(du -m "$out/$APP.tar.zst.enc" | cut -f1) MB" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-${{ matrix.app }}
+          path: ${{ runner.temp }}/out/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
