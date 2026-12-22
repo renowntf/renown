@@ -311,20 +311,43 @@ export function StoreView({
 							</button>
 						))}
 					</div>
-					<dl className="mc-wallet">
-						<div>
-							<dt>Your bars</dt>
-							<dd>
-								{me ? (
-									<StorePrice bars={me.bars} size="lg" />
-								) : (
-									<span className="mc-wallet__none">
-										{purseWords(authenticated, meState)}
-									</span>
-								)}
-							</dd>
-						</div>
-					</dl>
+					<div className="mc-purse">
+						<dl className="mc-wallet">
+							<div>
+								<dt>Your bars</dt>
+								<dd>
+									{me ? (
+										<StorePrice bars={me.bars} size="lg" />
+									) : (
+										<span className="mc-wallet__none">
+											{purseWords(authenticated, meState)}
+										</span>
+									)}
+								</dd>
+							</div>
+						</dl>
+						<button
+							aria-label={
+								inCart.length === 1
+									? "Your cart, 1 item"
+									: `Your cart, ${inCart.length} items`
+							}
+							className="mc-cartbtn"
+							data-sound="panel-open"
+							data-testid="store-cart-button"
+							onClick={openCart}
+							type="button"
+						>
+							<Image
+								alt=""
+								height={122}
+								src="/assets/tf2/store/cart.webp"
+								unoptimized
+								width={128}
+							/>
+							<b>({inCart.length})</b>
+						</button>
+					</div>
 				</header>
 
 				<section
@@ -394,39 +417,23 @@ export function StoreView({
 					) : null}
 				</section>
 
-				<footer className="mc-foot">
-					{tab === "home" ? null : (
-						<button
-							className="mc-btn mc-btn--quiet"
-							data-sound="tab"
-							onClick={() => go(HOME)}
-							type="button"
-						>
-							<span aria-hidden="true">«</span> Back
-						</button>
-					)}
-					<button
-						aria-label={
-							inCart.length === 1
-								? "Your cart, 1 item"
-								: `Your cart, ${inCart.length} items`
-						}
-						className="mc-cartbtn"
-						data-sound="panel-open"
-						data-testid="store-cart-button"
-						onClick={openCart}
-						type="button"
-					>
-						<Image
-							alt=""
-							height={122}
-							src="/assets/tf2/store/cart.webp"
-							unoptimized
-							width={128}
-						/>
-						<b>({inCart.length})</b>
-					</button>
-					{inCart.length > 0 ? (
+				{inCart.length > 0 ? (
+					<footer className="mc-foot">
+						{tab === "home" ? null : (
+							<button
+								className="mc-btn mc-btn--quiet"
+								data-sound="tab"
+								onClick={() => go(HOME)}
+								type="button"
+							>
+								<span aria-hidden="true">«</span> Back
+							</button>
+						)}
+						<p className="mc-foot__count">
+							{inCart.length === 1
+								? "1 item in your cart"
+								: `${inCart.length} items in your cart`}
+						</p>
 						<button
 							className="mc-btn mc-btn--go"
 							data-sound="panel-open"
@@ -435,8 +442,8 @@ export function StoreView({
 						>
 							Checkout
 						</button>
-					) : null}
-				</footer>
+					</footer>
+				) : null}
 			</div>
 
 			{preview ? (

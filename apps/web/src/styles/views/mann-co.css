@@ -82,11 +82,15 @@
 	background: var(--mc-wall);
 }
 
-.mc-wallet {
+.mc-purse {
 	display: flex;
-	gap: 8px 22px;
-	align-items: end;
+	gap: 8px 18px;
+	align-items: center;
 	margin: 0 0 9px auto;
+}
+
+.mc-wallet {
+	margin: 0;
 }
 
 .mc-wallet > div {
@@ -147,8 +151,11 @@
 
 /* ---------- The cart bar ---------- */
 
-/* As in the game, the cart and Checkout stay in reach: the bar holds to the
- * bottom of the screen while the store is taller than it. */
+/* The bar comes in with the first item and goes with the last: an empty cart
+ * is only the button beside your bars. As in the game, Checkout then stays in
+ * reach: the bar holds to the bottom of the screen while the store is taller
+ * than it. It has its own row under the stage, so the end of the page is
+ * never behind it. */
 .mc-foot {
 	position: sticky;
 	bottom: 0;
@@ -160,6 +167,27 @@
 	padding: 12px 28px 13px;
 	background: var(--mc-foot);
 	box-shadow: 0 -8px 16px rgba(0, 0, 0, 0.38);
+	animation: mc-foot-in 180ms ease-out;
+}
+
+@keyframes mc-foot-in {
+	from {
+		transform: translateY(100%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.mc-foot {
+		animation: none;
+	}
+}
+
+.mc-foot__count {
+	margin: 0 6px 0 auto;
+	font-family: var(--rn-display);
+	font-size: 19px;
+	line-height: 1;
+	color: var(--mc-cream);
 }
 
 .mc-cartbtn {
@@ -167,7 +195,6 @@
 	gap: 10px;
 	align-items: center;
 	padding: 7px 16px 6px 14px;
-	margin-left: auto;
 	font-family: var(--rn-display);
 	font-size: 22px;
 	line-height: 1;
@@ -308,7 +335,7 @@
 		padding: 14px 14px 0;
 	}
 
-	.mc-wallet {
+	.mc-purse {
 		order: -1;
 		margin: 0 0 2px auto;
 	}
@@ -332,7 +359,7 @@
 		padding: 12px 8px 0;
 	}
 
-	.mc-wallet {
+	.mc-purse {
 		margin-right: 6px;
 	}
 
@@ -353,6 +380,10 @@
 	.mc-foot .mc-btn {
 		padding: 10px 12px 8px;
 		font-size: 17px;
+	}
+
+	.mc-foot__count {
+		font-size: 16px;
 	}
 
 	.mc-cartbtn {
