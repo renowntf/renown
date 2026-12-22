@@ -56,6 +56,7 @@ jobs:
             /tools/
             /packages/game-data/
             /apps/web/src/components/cosmetics/
+            /apps/web/public/assets/renown/tf/items-*.json
           sparse-checkout-cone-mode: false
       - name: Take the pictures
         env:
