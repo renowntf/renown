@@ -84,6 +84,7 @@ export const SCROLL_FADE_AREAS = [
 	".sv-fixed .sv-bar .rn-picks",
 	".admin-rotations__tabs",
 	".sh-tabs__row",
+	".rc-views",
 	".rn-strip",
 	".cb-tabs",
 	".cf-sheet__tabs",
