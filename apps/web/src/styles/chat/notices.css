@@ -67,6 +67,23 @@
 	}
 }
 
+/* Two pages have a control in the corner where notices stand, on a wide
+ * screen: "Start shopping" under Saxton's letter (views/mann-co-home.css) and
+ * the ConTracker's switch. Notices stand left of them: under Saxton, and over
+ * the ConTracker's meter, between its keys and the switch. */
+@media (min-width: 1181px) {
+	.rn-frame:has(.mc[data-tab="home"]) .nt-stack,
+	body:has(.mc[data-tab="home"])
+		[data-sonner-toaster][data-x-position="right"] {
+		right: calc(50vw + 80px);
+	}
+
+	.rn-frame:has(.ct-dev) .nt-stack,
+	body:has(.ct-dev) [data-sonner-toaster][data-x-position="right"] {
+		right: calc(50vw - 280px);
+	}
+}
+
 /* Room for a notice (390px) left of the panel. */
 @media (min-width: 900px) {
 	.rn-frame:has(.ch-panel) .nt-stack,
