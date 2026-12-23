@@ -85,7 +85,8 @@ export function parseLeaderboardEntries(
 	});
 }
 
-/** Every scope's board from the API; a scope that fails reads as empty. */
+/** Every scope's board from the API, or from the browser's cache while the
+ *  API says it is good; a scope that fails reads as empty. */
 export function fetchLeaderboards(
 	signal: AbortSignal
 ): Promise<
@@ -98,7 +99,7 @@ export function fetchLeaderboards(
 					`/api/renown/leaderboards?scope=${scope}`,
 					env.NEXT_PUBLIC_SERVER_URL
 				),
-				{ cache: "no-store", signal }
+				{ signal }
 			);
 			return {
 				entries: response.ok
