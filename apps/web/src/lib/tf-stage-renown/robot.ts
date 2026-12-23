@@ -35,9 +35,10 @@ import {
 	skinnedMeshes,
 } from "../tf-stage/tree";
 import { TF_ASSET_URL } from "./catalog";
+import { robotModelUrl } from "./robot-files";
 
-/** The robot models, robots/models/<model>.glb. */
-export const ROBOT_MODEL_URL = "/assets/renown/robots/models";
+export { robotModelUrl } from "./robot-files";
+
 /** The robots' stand poses, one file per robot model
  * (tools/tf-loadout/robot_stances.py). */
 export const ROBOT_STANCE_URL = "/assets/renown/stances/robots";
@@ -48,10 +49,6 @@ const BAKED_WEAPON_MATERIALS = "models/weapons/";
 const HEAD_BONE = "bip_head";
 /** The pose a robot that holds nothing stands in: its model's own clip. */
 const NO_POSE = "idle";
-
-export function robotModelUrl(model: string): string {
-	return `${ROBOT_MODEL_URL}/${model}.glb`;
-}
 
 export function robotStanceUrl(model: string): string {
 	return `${ROBOT_STANCE_URL}/${model}.json`;

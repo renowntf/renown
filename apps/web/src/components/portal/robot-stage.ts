@@ -12,7 +12,7 @@
 import type { MvmRobotDefinition, MvmRobotPreview } from "@renown/game-data";
 import { robotLoadoutOn, robotPreview } from "@renown/game-data";
 
-import { robotModelUrl } from "@/lib/tf-stage-renown/robot";
+import { robotModelUrl } from "@/lib/tf-stage-renown/robot-files";
 
 const ROBOT_ASSETS = "/assets/renown/robots";
 

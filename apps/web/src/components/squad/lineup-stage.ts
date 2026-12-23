@@ -18,7 +18,7 @@
 
 import { modelFiles } from "@/lib/model-files";
 
-import { loadMercKit, mercModelUrl } from "../portal/merc-stage";
+import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
 import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
 import {
 	type Built,
@@ -53,14 +53,12 @@ import {
 } from "./lineup-stage-taunts";
 
 export type { StageFigure } from "./lineup-stage-kit";
-// The stage's measures and shapes live in lineup-stage-sizes.ts; the lobby's
-// map (map-backdrop.tsx) reads these two from here.
+// The stage's measures and shapes live in lineup-stage-sizes.ts.
 export type {
 	LineupStage,
 	StageHead,
 	StageLayout,
 } from "./lineup-stage-sizes";
-export { MERC_HEIGHT, STAGE_MARGIN } from "./lineup-stage-sizes";
 
 export async function createLineupStage(
 	canvas: HTMLCanvasElement,

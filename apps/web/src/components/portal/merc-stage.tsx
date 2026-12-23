@@ -15,7 +15,8 @@
 // the browser takes the WebGL context back (merc-stage-run.ts). A model file
 // that does not download is tried a few times (lib/model-load); if it never
 // comes, the outline stays with a "Load 3D" button (merc-stage-retry).
-// The scene itself is merc-stage-scene.ts.
+// The scene itself is merc-stage-scene.ts, whose code also loads only when a
+// stage is built: a page with a merc on it does not wait for it.
 
 import type {
 	MvmRobotPreview,
@@ -40,13 +41,17 @@ import {
 	releaseContext,
 	runMercStage,
 	STAGE_REBUILDS,
+	type StageRun,
 	type StageState,
 } from "./merc-stage-run";
-import { createStage, type Stage } from "./merc-stage-scene";
+import type { Stage } from "./merc-stage-scene";
 import { usePressWord } from "./use-press-word";
 
-// Other stages (the squad lineup, the podium) take these from here.
-export { hasWebGL, loadMercKit, mercModelUrl } from "./merc-stage-kit";
+/** Builds the scene, its code downloaded with the first stage. */
+const createStage: StageRun["create"] = async (canvas, options) => {
+	const scene = await import("./merc-stage-scene");
+	return scene.createStage(canvas, options);
+};
 
 export function MercStage({
 	classId,

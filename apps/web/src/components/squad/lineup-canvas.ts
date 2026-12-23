@@ -15,11 +15,7 @@ import type { Column } from "./lineup-columns";
 import { whenPhoneFree } from "./lineup-later";
 import { wantsFlat } from "./lineup-parts";
 import { FEET_GAP } from "./lineup-room";
-import {
-	createLineupStage,
-	type LineupStage,
-	type StageFigure,
-} from "./lineup-stage";
+import type { LineupStage, StageFigure } from "./lineup-stage";
 import {
 	type LineupTaunt,
 	useLineupTaunts,
@@ -106,7 +102,11 @@ export function useLineupCanvas({
 		}
 		let cancelled = false;
 		const reducedMotion = prefersReducedMotion();
-		createLineupStage(canvas, reducedMotion)
+		// The stage's own code comes now too, not with the page.
+		import("./lineup-stage")
+			.then(({ createLineupStage }) =>
+				createLineupStage(canvas, reducedMotion)
+			)
 			.then((stage) => {
 				if (cancelled) {
 					stage.dispose();

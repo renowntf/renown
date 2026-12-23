@@ -15,7 +15,7 @@ import { watchFrameRate } from "@/lib/low-perf/frame-watch";
 import { useLowPerf } from "@/lib/low-perf/store";
 
 import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
-import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage";
+import { MERC_HEIGHT, STAGE_MARGIN } from "../squad/lineup-stage-sizes";
 import type { MapScene } from "./map-scene";
 
 /** The maps the lobby draws in 3D, converted by tools/map3d into

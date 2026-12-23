@@ -19,11 +19,7 @@ import {
 	mercModelUrl,
 } from "./merc-stage-kit";
 import { type PodiumPlace, podiumClassOf } from "./podium-places";
-import {
-	createPodiumStage,
-	type PodiumFigure,
-	type PodiumStage,
-} from "./podium-stage";
+import type { PodiumFigure, PodiumStage } from "./podium-stage";
 import { useTfLoadouts } from "./use-tf-loadouts";
 
 /** True where the merc's outline should stand in for the 3D mercs. */
@@ -123,8 +119,9 @@ export function usePodiumStage(
 		}
 		let cancelled = false;
 		const reducedMotion = prefersReducedMotion();
-		loadMercKit()
-			.then((kit) =>
+		// The stage's own code comes with three.js, not with the page.
+		Promise.all([loadMercKit(), import("./podium-stage")])
+			.then(([kit, { createPodiumStage }]) =>
 				createPodiumStage({
 					canvas,
 					kit,
