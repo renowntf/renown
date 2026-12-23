@@ -1,5 +1,5 @@
 // The files a local test run puts on the TF2 test server, and puts back
-// after: the repo's gamedata for renown.smx, and the pinned AOT's aot.smx,
+// after: the repo's gamedata and mission file names for renown.smx, and the pinned AOT's aot.smx,
 // configs and missions (tools/aot-source.ts). Shared by tools/plugin-test.ts
 // and tools/server-browser-check.ts.
 
@@ -11,6 +11,9 @@ import { compileTestBuild, exists, scriptingRoot } from "./plugin-test-server";
 
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
 export const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
+
+/** Config files the plugin's own tests read, from addons/sourcemod/configs. */
+const RENOWN_CONFIGS = ["renown_mission_files.cfg"];
 
 /** A plugin that tests something itself: aot_host_check.smx, robot_test.smx. */
 const TEST_PLUGIN = /(?:check|probe|test)\.smx$/i;
@@ -58,6 +61,10 @@ export function pluginInstaller(
 		// copy, as a deploy would.
 		for (const name of RENOWN_GAMEDATA) {
 			await install(join(scriptingRoot, "../gamedata", name), name, "gamedata");
+		}
+		// The names of the Workshop missions' files (mission_files.inc).
+		for (const name of RENOWN_CONFIGS) {
+			await install(join(scriptingRoot, "../configs", name), name, "configs");
 		}
 		// AOT, the game mode Renown runs on normal maps: the pinned AOT's
 		// aot.smx, its configs and missions (the release's file list).
