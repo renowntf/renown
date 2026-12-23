@@ -55,8 +55,8 @@ describe("Robot bounty counts on the portal", () => {
 			...getPortalSnapshot(DATE).seasonContracts,
 			...getPortalSnapshot(DATE).masteryContracts,
 		]
-			.map((row) => row.id)
-			.filter((id) => !bounties.has(id));
+			// A portal contract without an id is never reported by a server.
+			.flatMap(({ id }) => (id && !bounties.has(id) ? [id] : []));
 		const kept = bountyProgressOf(
 			[...SHOWN_IDS, ...others].map((id) => [id, 1] as const)
 		);
