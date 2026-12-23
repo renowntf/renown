@@ -263,8 +263,10 @@
 		height: 10px;
 	}
 
+	/* No room for four names a phone can read: the plating reached stands in
+	   large type beside the swatches. */
 	.ct-plate__rung span {
-		font-size: 8px;
+		display: none;
 	}
 }
 
