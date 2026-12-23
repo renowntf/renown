@@ -6,7 +6,7 @@
 // view of no kind is game data and always open: the wall of maps.
 
 import type { BoardKindId, BoardKinds } from "./board-kinds";
-import type { LevelBoardScope } from "./level-boards";
+import type { LevelBoardScope } from "./level-board-scopes";
 
 /** A view and the kinds of data it shows; none is game data alone. */
 export interface BoardView<T extends string = string> {

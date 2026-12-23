@@ -16,7 +16,7 @@ import {
 	RECORDS_VIEWS,
 	shownView,
 } from "./board-views";
-import { LEVEL_BOARD_SCOPES } from "./level-boards";
+import { LEVEL_BOARD_SCOPES } from "./level-board-scopes";
 
 // The views inside the pages follow their kinds, and the pages they sit on
 // agree: a page is open exactly when one of its views is. The wall of maps

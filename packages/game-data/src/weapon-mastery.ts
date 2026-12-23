@@ -16,8 +16,8 @@
 // site. Keep this file the same in both worktrees.
 //
 // Split by concept: this file holds the roster (its types, the weapons and
-// their lookups) and the ranks, titles and milestones; weapon-counters.ts
-// what the game server counts; weapon-steps.ts each weapon's five steps;
+// their lookups); weapon-ids.ts only its ids; weapon-ranks.ts the ranks,
+// titles and milestones; weapon-counters.ts what the game server counts; weapon-steps.ts each weapon's five steps;
 // weapon-progress.ts where a merc stands; weapon-strikes.ts the ranks held
 // and the news of a new one.
 
@@ -112,47 +112,7 @@ export function weaponsOfClass(classId: MasteryClassId): Tf2Weapon[] {
 	return WEAPONS.filter((weapon) => weapon.classes.includes(classId));
 }
 
-// ---------- Ranks and rewards ----------
-
-export interface WeaponRankDefinition {
-	/** I to V. */
-	numeral: string;
-	/** The rank's name: "Trusted". */
-	name: string;
-	/** XP paid when the rank is reached. */
-	xp: number;
-}
-
-export const WEAPON_RANKS: readonly WeaponRankDefinition[] = [
-	{ name: "Issued", numeral: "I", xp: 100 },
-	{ name: "Broken In", numeral: "II", xp: 200 },
-	{ name: "Trusted", numeral: "III", xp: 300 },
-	{ name: "Signature", numeral: "IV", xp: 400 },
-	{ name: "Mastered", numeral: "V", xp: 1000 },
-];
-
 /** Rank V's title: "Kunai Master". */
 export function weaponMasterTitle(weapon: Tf2Weapon): string {
 	return `${weapon.shortName} Master`;
 }
-
-/** Mastering every weapon one class can carry. */
-export const QUARTERMASTER_XP = 5000;
-export function quartermasterTitle(classLabel: string): string {
-	return `${classLabel} Quartermaster`;
-}
-
-export interface WeaponMilestone {
-	/** Weapons at Rank V. */
-	count: number;
-	title: string;
-	xp: number;
-}
-
-/** Titles for how many weapons are mastered; the last is all of them. */
-export const WEAPON_MILESTONES: readonly WeaponMilestone[] = [
-	{ count: 5, title: "Gunsmith", xp: 1000 },
-	{ count: 25, title: "Armorer", xp: 2500 },
-	{ count: 75, title: "Weapons Expert", xp: 5000 },
-	{ count: WEAPONS.length, title: "Mann Co. Arsenal", xp: 10_000 },
-];

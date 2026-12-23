@@ -10,6 +10,7 @@
 // Keep this file the same in both worktrees.
 
 import type { MasteryClassId } from "./class-mastery";
+import type { LevelBoardScope } from "./level-board-scopes";
 import {
 	classLevel,
 	isLevelClass,
@@ -29,21 +30,6 @@ import { weaponById, weaponsOfClass } from "./weapon-mastery";
 import { strangeRankName } from "./weapon-progress";
 import { weaponMasteryDefinition } from "./weapon-steps";
 import { positiveWhole } from "./lib/numbers";
-
-export const LEVEL_BOARD_SCOPES = [
-	"class",
-	"classes",
-	"weapon",
-	"quartermaster",
-] as const;
-export type LevelBoardScope = (typeof LEVEL_BOARD_SCOPES)[number];
-
-export function isLevelBoardScope(value: unknown): value is LevelBoardScope {
-	return (
-		typeof value === "string" &&
-		(LEVEL_BOARD_SCOPES as readonly string[]).includes(value)
-	);
-}
 
 /** Most entries a level board answers, like the other boards. */
 export const LEVEL_BOARD_SIZE = 50;

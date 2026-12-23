@@ -5,15 +5,14 @@
 // every key it has paid, so a rank is paid once and kept.
 
 import { CLASS_MASTERY, type MasteryClassId } from "./class-mastery";
+import { weaponMasterTitle, weaponsOfClass } from "./weapon-mastery";
+import type { WeaponMasterySnapshot } from "./weapon-progress";
 import {
 	QUARTERMASTER_XP,
 	quartermasterTitle,
 	WEAPON_MILESTONES,
 	WEAPON_RANKS,
-	weaponMasterTitle,
-	weaponsOfClass,
-} from "./weapon-mastery";
-import type { WeaponMasterySnapshot } from "./weapon-progress";
+} from "./weapon-ranks";
 import { WEAPON_MASTERY, weaponMasteryDefinition } from "./weapon-steps";
 
 export function weaponRankKey(id: string, rank: number): string {

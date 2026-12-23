@@ -16,7 +16,7 @@ import {
 	seasonHasTimes,
 } from "./board-rows";
 import { LEVEL_SCOPE_KINDS, RECORDS_VIEWS, viewOpen } from "./board-views";
-import { isLevelBoardScope } from "./level-boards";
+import { isLevelBoardScope } from "./level-board-scopes";
 import { isRecordsPath } from "./records-gate";
 import { isTimerTrack, TIMER_ALL_TIME, type TimerTrack } from "./timer";
 import type { TimerIndex } from "./timer-api";

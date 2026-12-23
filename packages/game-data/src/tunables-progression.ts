@@ -9,12 +9,12 @@ import type { LevelTuning } from "./levels";
 import type { TunableValues } from "./tunables-fields";
 import { DEFAULT_TUNABLES } from "./tunables-sections";
 import { carryWeapons, type WeaponCarried } from "./weapon-carried";
-import { WEAPON_MILESTONES } from "./weapon-mastery";
 import {
 	type WeaponCountsById,
 	type WeaponMasterySnapshot,
 	weaponProgress,
 } from "./weapon-progress";
+import { WEAPON_MILESTONES } from "./weapon-ranks";
 import { weaponMasteryDefinition } from "./weapon-steps";
 import { type WeaponStrike, weaponStrike } from "./weapon-strikes";
 

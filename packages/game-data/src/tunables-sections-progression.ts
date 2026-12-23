@@ -18,19 +18,17 @@ import {
 	xp,
 } from "./lib/tunable-fields";
 import type { TunableSection } from "./tunables-fields";
+import { WEAPON_IDS } from "./weapon-ids";
 import {
 	QUARTERMASTER_XP,
 	WEAPON_MILESTONES,
 	WEAPON_RANKS,
-	WEAPONS,
-} from "./weapon-mastery";
+} from "./weapon-ranks";
 
 /** Collector levels: 10 points at level 1, 2 more each level
  * (collectorLevelCost in collector-level.ts). */
 const COLLECTOR_COST_BASE = 10;
 const COLLECTOR_COST_STEP = 2;
-
-const WEAPON_IDS: readonly string[] = WEAPONS.map((weapon) => weapon.id);
 
 export const CLASS_MASTERY_SECTION: TunableSection = {
 	fields: [

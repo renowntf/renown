@@ -4,9 +4,11 @@ import {
 	addWeaponCounts,
 	clampWeaponCounts,
 	ITEM_STEPS,
+	isWeaponId,
 	masteredDefindexes,
 	QUARTERMASTER_XP,
 	strangeRankName,
+	WEAPON_IDS,
 	WEAPON_MASTERY,
 	WEAPON_MILESTONES,
 	WEAPON_RANKS,
@@ -31,6 +33,13 @@ function definition(id: string) {
 }
 
 describe("weapon mastery roster", () => {
+	test("the ids kept apart from the roster are the roster's own", () => {
+		expect(WEAPON_IDS).toEqual(WEAPONS.map((weapon) => weapon.id));
+		expect(isWeaponId("direct-hit")).toBe(true);
+		expect(isWeaponId("golden-wrench")).toBe(false);
+		expect(isWeaponId(18)).toBe(false);
+	});
+
 	test("every weapon has five steps with goals that never go down", () => {
 		expect(WEAPONS.length).toBeGreaterThanOrEqual(150);
 		expect(WEAPON_MASTERY).toHaveLength(WEAPONS.length);

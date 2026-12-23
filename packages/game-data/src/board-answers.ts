@@ -5,7 +5,7 @@
 
 import { isLevelClass } from "./levels";
 import { isTimerCategory, type TimerCategory } from "./timer";
-import { weaponById } from "./weapon-mastery";
+import { isWeaponId } from "./weapon-ids";
 
 /** GET MERC_PAGES_PATH?ids=a,b: the mercs among them with a records page. */
 export const MERC_PAGES_PATH = "/api/renown/records/mercs";
@@ -95,10 +95,7 @@ export function parseLevelPicks(value: unknown): LevelPicksAnswer {
 		class: classIds(raw.class),
 		classes: raw.classes === true,
 		quartermaster: classIds(raw.quartermaster),
-		weapon: listOf(raw.weapon).filter(
-			(id): id is string =>
-				typeof id === "string" && weaponById(id) !== undefined
-		),
+		weapon: listOf(raw.weapon).filter(isWeaponId),
 	};
 }
 
