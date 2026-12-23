@@ -202,3 +202,4 @@ export * from "./weapon-progress";
 export * from "./weapon-steps";
 export * from "./weapon-strikes";
 export * from "./workshop";
+export * from "./workshop-files";

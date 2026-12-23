@@ -231,6 +231,7 @@ void RunRenownTests()
     // Defined in wave_pars_tests.inc: Mission star times.
     RunRenownTestSuite("star times", RenownTest_StarTimes);
     RunRenownTestSuite("star times match game-data", RenownTest_StarTimeParity);
+    RunRenownTestSuite("mission files", RenownTest_MissionFiles);
     // Defined in gauntlet_tests.inc: the Gauntlet and its game-data parity.
     // Pure rules, so they run before the suites that make bots.
     RunRenownGauntletTests();
@@ -480,9 +481,8 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/objective_hud_tests.inc"
 #include "renown/robot_roam_tests.inc"
 #include "renown/robot_scale_tests.inc"
-
+#include "renown/mission_files_tests.inc"
 #include "renown/wave_pars_tests.inc"
-
 #include "renown/seat_hold_tests.inc"
 #include "renown/api_outage_tests.inc"
 

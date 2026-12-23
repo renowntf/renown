@@ -22,6 +22,7 @@ import {
 	workshopCredit,
 	workshopItemUrl,
 	workshopMissionContractId,
+	workshopMissionFile,
 } from "../src/index";
 import { withTf2ClassIcons } from "../src/workshop-icons";
 import {
@@ -255,7 +256,7 @@ describe("workshop catalog", () => {
 
 	test("the population files on disk are the ones the catalog was built from", () => {
 		for (const mission of WORKSHOP_MISSIONS) {
-			const path = popfilePath(mission.popfile);
+			const path = popfilePath(workshopMissionFile(mission));
 			expect(existsSync(path)).toBe(true);
 			const bytes = readFileSync(path);
 			expect(bytes.length).toBe(mission.bytes);
@@ -284,7 +285,7 @@ describe("workshop catalog", () => {
 		);
 		const listed = new Set(WORKSHOP_POPULATION_FILES);
 		for (const mission of WORKSHOP_MISSIONS) {
-			expect(listed.has(mission.popfile)).toBe(true);
+			expect(listed.has(workshopMissionFile(mission))).toBe(true);
 		}
 		for (const name of WORKSHOP_POPULATION_FILES) {
 			expect(name).toMatch(POPFILE_NAME);
@@ -299,7 +300,10 @@ describe("workshop catalog", () => {
 			"robot_gatebot",
 		]);
 		for (const mission of WORKSHOP_MISSIONS) {
-			const text = readFileSync(popfilePath(mission.popfile), "utf8");
+			const text = readFileSync(
+				popfilePath(workshopMissionFile(mission)),
+				"utf8"
+			);
 			for (const base of summarizePopfile(text)?.bases ?? []) {
 				if (!stockBases.has(base)) {
 					expect(existsSync(popfilePath(base))).toBe(true);

@@ -321,14 +321,14 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			addedIn: "season-0",
 			author: "",
 			bytes: 38651,
-			difficulty: "normal",
+			difficulty: "intermediate",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
 			id: "mvm_newnormandy_bangalores",
 			licence:
 				'Workshop page: "Download this file once you have the map in your TF2 dictionary."',
 			mapId: "mvm_newnormandy",
-			name: "New Normandy Bangalores Normal",
+			name: "Bangalores",
 			popfile: "mvm_newnormandy_bangalores",
 			sha256:
 				"ac1e54e96ee187793fa2777e005a70171889d88c3a0d3bd3bff60fb0f7c5bfdb",
@@ -341,14 +341,14 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			addedIn: "season-0",
 			author: "",
 			bytes: 41664,
-			difficulty: "normal",
+			difficulty: "intermediate",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
 			id: "mvm_newnormandy_beachraid",
 			licence:
 				'Workshop page: "Download this file once you have the map in your TF2 dictionary."',
 			mapId: "mvm_newnormandy",
-			name: "New Normandy Beachraid Normal",
+			name: "Beach Raid",
 			popfile: "mvm_newnormandy_beachraid",
 			sha256:
 				"a8041276a75415410bf2ec121f4f0af49d30dc313de4dbd027f468a64fe32fb3",
@@ -361,14 +361,14 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			addedIn: "season-0",
 			author: "",
 			bytes: 88712,
-			difficulty: "normal",
+			difficulty: "advanced",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
 			id: "mvm_newnormandy_blackout",
 			licence:
 				'Workshop page: "Download this file once you have the map in your TF2 dictionary."',
 			mapId: "mvm_newnormandy",
-			name: "New Normandy Blackout Normal",
+			name: "Blackout",
 			popfile: "mvm_newnormandy_blackout",
 			sha256:
 				"7cd95ed2b76a8783855c04fb0d89501a706823e4e4c9616fea1e3a81b5306d11",
@@ -381,14 +381,14 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			addedIn: "season-0",
 			author: "",
 			bytes: 126267,
-			difficulty: "normal",
+			difficulty: "expert",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
 			id: "mvm_newnormandy_d-day",
 			licence:
 				'Workshop page: "Download this file once you have the map in your TF2 dictionary."',
 			mapId: "mvm_newnormandy",
-			name: "New Normandy D-day Normal",
+			name: "D-Day",
 			popfile: "mvm_newnormandy_d-day",
 			sha256:
 				"65801cb97f3812352acabd22eb102210aa5fd7116f02f619fe2d1d68d74afdb1",

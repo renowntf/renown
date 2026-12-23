@@ -87,7 +87,7 @@ const DIFFICULTY_WORDS: Readonly<Record<string, MvmMissionDifficulty>> = {
 const DIFFICULTY_TOKEN = /^([a-z]+?)(\d*)$/;
 
 /** The part of a population file's name after the map's name, in words. */
-function suffixTokens(popfile: string, mapId: string): string[] {
+export function popfileSuffixTokens(popfile: string, mapId: string): string[] {
 	const name = popfile.toLowerCase();
 	const suffix = name.startsWith(mapId.toLowerCase())
 		? name.slice(mapId.length)
@@ -112,7 +112,7 @@ export function difficultyFromPopfileName(
 	popfile: string,
 	mapId: string
 ): MvmMissionDifficulty {
-	for (const token of suffixTokens(popfile, mapId)) {
+	for (const token of popfileSuffixTokens(popfile, mapId)) {
 		const found = difficultyOfToken(token);
 		if (found) {
 			return found.difficulty;
@@ -143,7 +143,7 @@ export function fallbackMissionName(
 ): string {
 	const words: string[] = [];
 	let number = "";
-	for (const token of suffixTokens(popfile, mapId)) {
+	for (const token of popfileSuffixTokens(popfile, mapId)) {
 		const found = difficultyOfToken(token);
 		if (found) {
 			number = found.number;

@@ -261,7 +261,29 @@
 			"label": "New Normandy",
 			"missions": {
 				"link": "https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
-				"licence": "Workshop page: \"Download this file once you have the map in your TF2 dictionary.\""
+				"licence": "Workshop page: \"Download this file once you have the map in your TF2 dictionary.\"",
+				"notes": {
+					"mvm_newnormandy_bangalores": {
+						"difficulty": "intermediate",
+						"name": "Bangalores"
+					},
+					"mvm_newnormandy_beachraid": {
+						"difficulty": "intermediate",
+						"name": "Beach Raid"
+					},
+					"mvm_newnormandy_blackout": {
+						"difficulty": "advanced",
+						"name": "Blackout"
+					},
+					"mvm_newnormandy_d-day": {
+						"difficulty": "expert",
+						"name": "D-Day"
+					},
+					"mvm_newnormandy_operation_overlord": {
+						"difficulty": "advanced",
+						"name": "Operation Overlord"
+					}
+				}
 			}
 		},
 		{

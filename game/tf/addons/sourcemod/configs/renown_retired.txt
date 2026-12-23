@@ -8,6 +8,7 @@
 // list it after its files, the deepest first. Nothing else is touched: no
 // logs, data, cfg/ or configs/*.cfg of the server's own.
 // tools/updater-pack.ts fails a release that lists a file it still ships.
+// Old files of renamed missions go by configs/renown_mission_files.cfg.
 
 // Be With Robots Expanded Enhanced: Invasion plays Attack on Teufort's
 // Attack side instead (#268).

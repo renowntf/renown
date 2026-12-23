@@ -228,7 +228,9 @@ bool IsRenownFestiveMissionSafe()
     if (!StrEqual(popfile, g_RenownFestivePopfile))
     {
         strcopy(g_RenownFestivePopfile, sizeof(g_RenownFestivePopfile), popfile);
-        g_RenownFestivePopfileSafe = !RenownPopfileChangesBotAttributes(popfile, 0);
+        char file[RENOWN_MAX_RUN_MISSION];
+        GetRenownMissionFile(popfile, file, sizeof(file));
+        g_RenownFestivePopfileSafe = !RenownPopfileChangesBotAttributes(file, 0);
         if (!g_RenownFestivePopfileSafe)
         {
             LogMessage("Renown: %s can change robot attributes mid-wave, its robots keep stock weapons this Smissmas", popfile);

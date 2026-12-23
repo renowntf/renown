@@ -9,6 +9,8 @@
 // them, and tools/updater-pack.ts fails a release that still ships one.
 
 #define RETIRED_LIST "addons/sourcemod/configs/renown_retired.txt"
+// Workshop missions whose file has a new name (#315): old name, new name.
+#define RENAMED_MISSIONS "addons/sourcemod/configs/renown_mission_files.cfg"
 
 bool g_Retired; // the list ran for this load
 
@@ -21,6 +23,7 @@ void RetireFiles()
         return;
     }
     g_Retired = true;
+    RetireRenamedMissions();
     File list = FileExists(RETIRED_LIST) ? OpenFile(RETIRED_LIST, "r") : null;
     if (list == null)
     {
@@ -66,6 +69,39 @@ void RetireFiles()
         }
     }
     delete list;
+}
+
+// A renamed mission's old file would be in TF2's mission lists next to the new
+// one. It goes only when the new file is here: a release may bring the config
+// before a ship brings the files.
+void RetireRenamedMissions()
+{
+    KeyValues config = new KeyValues("RenownMissionFiles");
+    if (FileExists(RENAMED_MISSIONS) && config.ImportFromFile(RENAMED_MISSIONS) && config.GotoFirstSubKey(false))
+    {
+        do
+        {
+            char name[96], file[96], old[PLATFORM_MAX_PATH], current[PLATFORM_MAX_PATH];
+            config.GetSectionName(name, sizeof(name));
+            config.GetString(NULL_STRING, file, sizeof(file));
+            FormatEx(old, sizeof(old), "scripts/population/%s.pop", name);
+            FormatEx(current, sizeof(current), "scripts/population/%s.pop", file);
+            if (StrEqual(name, file, false) || !IsPlainPath(old) || !IsPlainPath(current) || !FileExists(old) || !FileExists(current))
+            {
+                continue;
+            }
+            if (DeleteFile(old))
+            {
+                LogMessage("Removed %s, the mission is in %s now", old, current);
+            }
+            else
+            {
+                LogError("Cannot remove %s, the mission is in %s now", old, current);
+            }
+        }
+        while (config.GotoNextKey(false));
+    }
+    delete config;
 }
 
 // What the list may name: plugins (also plugins/disabled/, where a ship moves

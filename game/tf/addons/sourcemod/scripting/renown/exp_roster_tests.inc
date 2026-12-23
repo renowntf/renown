@@ -246,10 +246,12 @@ void NoteRenownRosterLive(const char[] check, bool passed)
 public Action Command_RenownTestRoster(int args)
 {
     g_RenownRosterLiveFailed = 0;
-    if (!ReadRenownMvmPopfile(g_RenownRosterLiveStock, sizeof(g_RenownRosterLiveStock)))
+    char mission[RENOWN_MAX_RUN_MISSION];
+    if (!ReadRenownMvmPopfile(mission, sizeof(mission)))
     {
-        strcopy(g_RenownRosterLiveStock, sizeof(g_RenownRosterLiveStock), g_CurrentMap);
+        strcopy(mission, sizeof(mission), g_CurrentMap);
     }
+    GetRenownMissionFile(mission, g_RenownRosterLiveStock, sizeof(g_RenownRosterLiveStock));
     NoteRenownRosterLive("the stock mission names its robot spawns", ReadRenownRosterMap(g_RenownRosterLiveStock));
     char name[RENOWN_MAX_RUN_MISSION];
     FormatRenownRosterName(g_CurrentMap, name, sizeof(name));

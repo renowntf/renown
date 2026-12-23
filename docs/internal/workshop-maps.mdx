@@ -14,7 +14,8 @@ Workshop maps are off until an operator turns them on in **Admin → Community m
 | `tools/workshop-sources.json` | The list of Workshop maps Renown carries. One entry per map: its Workshop id, the season it joined, and the link to its missions with what the author says about using them. |
 | `tools/workshop-import.ts` | Reads the sources, asks Steam about each map, downloads the mission archive and writes the catalog. |
 | `packages/game-data/src/workshop-catalog.ts` | The catalog the tool writes: every map and mission with its author, wave count, source and SHA-256. Never edited by hand. |
-| `game/tf/scripts/population/` | The population files the tool copied out of the archives. They deploy to the game servers with the rest of `game/tf`. |
+| `game/tf/scripts/population/` | The population files the tool copied out of the archives, named `mvm_<map>_<nor\|int\|adv\|exp>_<mission>.pop`. They deploy to the game servers with the rest of `game/tf`. |
+| `configs/renown_mission_files.cfg` | Which file each mission is in, for the plugin. The tool writes it. |
 | API | Accepts runs on catalog maps, knows each mission's wave count, and tells a game server the Workshop id of the next map. |
 | Plugin | Loads a Workshop map as `workshop/<id>`, has Steam download it one map ahead, and reports it under its plain name. |
 | Site | Shows the map's Workshop picture, credits its authors and links to its Workshop page. |
@@ -22,6 +23,12 @@ Workshop maps are off until an operator turns them on in **Admin → Community m
 A game server does not need the map file. The plugin runs `tf_workshop_map_sync <id>` as soon as it knows the next map, Steam downloads it, and players get it from Steam when they join. The server does need the population files, because they are not part of the Workshop item.
 
 A Workshop map runs under the name `workshop/<name>.ugc<id>`. Renown uses just `<name>` everywhere: in records, contracts, leaderboards and the API. That name is the map's file name on the Workshop, which the import tool reads from Steam.
+
+### File names and Renown names
+
+A mission has two names. Its **Renown name** is the one its file had in the author's archive (`popfile` in the catalog, such as `mvm_giza_b7_advanced1`). Stats, contracts, playlists, star times and the API use it, and it never changes. Its **file** on a game server is named after the template, with the difficulty right after the map: `mvm_giza_b7_adv_advanced1.pop`. A mission whose archive name ends with the map's name gets `default`, such as `mvm_giza_b7_nor_default.pop`.
+
+The plugin pairs the two with `configs/renown_mission_files.cfg` (`renown/mission_files.inc`). It loads the file for a Renown name and reports the Renown name for a file, and `tf_mvm_popfile <Renown name>` in the server console works too. While a server does not have the new file yet, the old one is loaded. Once it has, `renown_updater.smx` deletes the old one, so TF2's mission lists do not show a mission twice.
 
 ## Adding maps for a season
 
@@ -40,7 +47,7 @@ Run `check` at the start of every season. A Workshop author can replace the map 
 - A mission that is in the archive twice under two names is taken once.
 - A `.pop` file without waves is a template. It is copied only when a mission loads it with `#base`.
 - A mission whose `#base` file is missing from the archive is skipped.
-- Difficulty comes from the file name (`_advanced2`, `_exp_...`). A mission is named "Map Difficulty N" unless `missions.notes` in the sources gives its real name and author. The author stays empty when the source does not say who wrote the mission.
+- Difficulty comes from the file name (`_advanced2`, `_exp_...`). When the author gives another one, set `difficulty` in `missions.notes` in the sources; without either a mission is Normal. A mission is named "Map Difficulty N" unless `missions.notes` in the sources gives its real name and author. The author stays empty when the source does not say who wrote the mission.
 - Robots whose wave bar icon is not one of TF2's own get the closest TF2 icon (`scout_conch_yoovy` becomes `scout`). Players do not have the author's icon, so it would show as a purple square. A giant that shares its icon with a normal robot of the same wave gets the giant icon (`demo` becomes `demo_giant`, else its class's giant icon), so TF2's wave bar counts the two apart. The rest of the file stays as the author wrote it.
 - Nothing else is unpacked. Maps, navigation meshes, sounds and HUD icons in the archive are ignored.
 

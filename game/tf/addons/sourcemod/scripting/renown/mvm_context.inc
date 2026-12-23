@@ -32,6 +32,7 @@ void NormalizeRenownPopfile(char[] popfile, int maxlen)
     TrimString(popfile);
 }
 
+// The running mission under its Renown name (mission_files.inc).
 bool ReadRenownMvmPopfile(char[] popfile, int maxlen)
 {
     popfile[0] = '\0';
@@ -46,6 +47,7 @@ bool ReadRenownMvmPopfile(char[] popfile, int maxlen)
         NormalizeRenownPopfile(popfile, maxlen);
         if (popfile[0] != '\0' && !StrEqual(popfile, "0", false))
         {
+            RestoreRenownMissionName(popfile, maxlen);
             return true;
         }
     }
@@ -59,6 +61,7 @@ bool ReadRenownMvmPopfile(char[] popfile, int maxlen)
 
     GetEntPropString(objective, Prop_Send, "m_iszMvMPopfileName", popfile, maxlen);
     NormalizeRenownPopfile(popfile, maxlen);
+    RestoreRenownMissionName(popfile, maxlen);
     return popfile[0] != '\0' && !StrEqual(popfile, "0", false);
 }
 

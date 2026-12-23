@@ -9,6 +9,7 @@ import {
 	WORKSHOP_CATALOG_MAPS,
 	WORKSHOP_CATALOG_MISSIONS,
 } from "../../packages/game-data/src/workshop-catalog";
+import { workshopMissionFile } from "../../packages/game-data/src/workshop-files";
 import { POPULATION_DIR, type SteamItem } from "./config";
 import { sha256, steamItems } from "./steam";
 
@@ -48,7 +49,7 @@ export async function runCheck(): Promise<void> {
 		}
 	}
 	for (const mission of WORKSHOP_CATALOG_MISSIONS) {
-		const file = `${mission.popfile}.pop`;
+		const file = `${workshopMissionFile(mission)}.pop`;
 		if (!installed.has(file)) {
 			continue;
 		}

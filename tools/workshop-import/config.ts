@@ -3,6 +3,7 @@
 
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import type { MvmMissionDifficulty } from "../../packages/game-data/src/mvm-missions";
 
 export const ROOT = resolve(import.meta.dirname, "..", "..");
 export const SOURCES_FILE = join(ROOT, "tools", "workshop-sources.json");
@@ -19,6 +20,16 @@ export const CATALOG_DIR = join(
 	"game-data",
 	"src",
 	"workshop-catalog"
+);
+/** Which file each mission is in, for the plugin (renown/mission_files.inc). */
+export const MISSION_FILES_CONFIG = join(
+	ROOT,
+	"game",
+	"tf",
+	"addons",
+	"sourcemod",
+	"configs",
+	"renown_mission_files.cfg"
 );
 export const POPULATION_DIR = join(ROOT, "game", "tf", "scripts", "population");
 export const IMAGE_DIR = join(
@@ -54,6 +65,8 @@ export const SPACES = /\s+/g;
 
 export interface MissionNote {
 	author?: string;
+	/** What the author calls the mission, when its file name does not say. */
+	difficulty?: MvmMissionDifficulty;
 	name?: string;
 }
 
@@ -64,7 +77,8 @@ export interface MissionSource {
 	licence: string;
 	/** The link the author publishes for the missions. */
 	link?: string;
-	/** Names and authors of single missions, by population file name. */
+	/** Names, authors and difficulties of single missions, by the name of the
+	 * population file in the archive. */
 	notes?: Record<string, MissionNote>;
 	/** Take only these population files; absent means all of them. */
 	only?: string[];

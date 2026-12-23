@@ -1,5 +1,6 @@
 // Writes the catalog: packages/game-data/src/workshop-catalog.ts and its data
-// files in packages/game-data/src/workshop-catalog/.
+// files in packages/game-data/src/workshop-catalog/, and the game servers' list
+// of which file each mission is in, configs/renown_mission_files.cfg.
 
 import { spawnSync } from "node:child_process";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
@@ -8,7 +9,13 @@ import type {
 	WorkshopMapDefinition,
 	WorkshopMissionDefinition,
 } from "../../packages/game-data/src/workshop";
-import { CATALOG_DIR, CATALOG_FILE, ROOT } from "./config";
+import { missionFilesConfig } from "../../packages/game-data/src/workshop-files";
+import {
+	CATALOG_DIR,
+	CATALOG_FILE,
+	MISSION_FILES_CONFIG,
+	ROOT,
+} from "./config";
 
 export function literal(value: unknown, indent: string): string {
 	if (Array.isArray(value)) {
@@ -110,6 +117,7 @@ export async function writeCatalog(
 	for (const [path, source] of sources) {
 		await writeFile(path, source);
 	}
+	await writeFile(MISSION_FILES_CONFIG, missionFilesConfig(missions));
 	spawnSync(
 		join(ROOT, "node_modules", ".bin", "biome"),
 		["format", "--write", ...sources.keys()],

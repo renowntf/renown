@@ -44,6 +44,7 @@
 #include "renown/ads.inc"
 #include "renown/drops.inc"
 #include "renown/modes.inc"
+#include "renown/mission_files.inc"
 #include "renown/mvm_context.inc"
 #include "renown/aot_bridge.inc"
 #include "renown/navgen.inc"
@@ -193,6 +194,7 @@ public void OnPluginStart()
     CreateRenownModeConVars();
     CreateRenownAdsConVars();
     CreateRenownCookies();
+    InitRenownMissionFiles();
     InitRenownPlaylist();
     ConnectRenownDatabase();
     SetupNativeReviveSupport();

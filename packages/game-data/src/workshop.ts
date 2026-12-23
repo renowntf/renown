@@ -65,8 +65,8 @@ export const WORKSHOP_MISSIONS: readonly WorkshopMissionDefinition[] =
 
 /**
  * Every population file a game server needs for the catalog, without ".pop":
- * the missions and the template files they build on. They ship in
- * game/tf/scripts/population.
+ * the missions (workshop-files.ts names them) and the template files they
+ * build on. They ship in game/tf/scripts/population.
  */
 export const WORKSHOP_POPULATION_FILES: readonly string[] =
 	WORKSHOP_CATALOG_FILES;

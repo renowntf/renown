@@ -28,6 +28,7 @@ import {
 	type WavePlan,
 	wavePar,
 } from "../packages/game-data/src/wave-pars";
+import { missionNameOfFile } from "../packages/game-data/src/workshop-files";
 import { spawners } from "./popfile-bots";
 import {
 	block,
@@ -265,7 +266,8 @@ if (dirs.length === 0) {
 const missions = new Map<string, WavePlan[]>();
 for (const dir of dirs) {
 	for (const file of readdirSync(dir).sort()) {
-		const id = lower(file).replace(/\.pop$/, "");
+		// A Workshop mission's file is not named as the mission (#315).
+		const id = missionNameOfFile(lower(file).replace(/\.pop$/, ""));
 		if (
 			!lower(file).endsWith(".pop") ||
 			id.startsWith("robot_") ||

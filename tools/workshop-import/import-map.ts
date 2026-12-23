@@ -8,6 +8,7 @@ import type {
 	WorkshopMapDefinition,
 	WorkshopMissionDefinition,
 } from "../../packages/game-data/src/workshop";
+import { workshopMissionFile } from "../../packages/game-data/src/workshop-files";
 import { withTf2ClassIcons } from "../../packages/game-data/src/workshop-icons";
 import {
 	difficultyFromPopfileName,
@@ -268,9 +269,9 @@ export async function importMap(
 		for (const [base, bytes] of needed) {
 			files.set(base, bytes);
 		}
-		files.set(name, entry.bytes);
 		const note = source.missions.notes?.[name];
-		const difficulty = difficultyFromPopfileName(name, mapId);
+		const difficulty =
+			note?.difficulty ?? difficultyFromPopfileName(name, mapId);
 		missions.push({
 			addedIn: source.addedIn,
 			// Unknown stays empty: the map's authors did not write every mission.
@@ -302,11 +303,6 @@ export async function importMap(
 		}
 	}
 	if (unique.size < missions.length) {
-		for (const mission of missions) {
-			if (unique.get(mission.sha256) !== mission) {
-				files.delete(mission.popfile);
-			}
-		}
 		notes.push(
 			`${missions.length - unique.size} missions were copies of another and were left out`
 		);
@@ -318,6 +314,17 @@ export async function importMap(
 				? "no usable population file in the mission archive"
 				: "no readable population file is packed in the map"
 		);
+	}
+
+	// The server gets each mission under the template's name, which says how
+	// hard it is (#315). The mission keeps the archive's name on record.
+	for (const mission of missions) {
+		const file = workshopMissionFile(mission);
+		const entry = pops.get(mission.popfile);
+		if (!entry || files.has(file)) {
+			throw new Error(`two population files would be named ${file}.pop`);
+		}
+		files.set(file, entry.bytes);
 	}
 
 	let image: Buffer | null = null;

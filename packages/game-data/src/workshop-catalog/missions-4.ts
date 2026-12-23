@@ -12,7 +12,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			addedIn: "season-0",
 			author: "",
 			bytes: 75127,
-			difficulty: "normal",
+			difficulty: "advanced",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
 			id: "mvm_newnormandy_operation_overlord",

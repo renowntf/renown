@@ -378,7 +378,9 @@ bool ResetRenownMvmMission(const char[] reason)
     }
     // TF2 answers with mvm_wave_failed now and again at the round restart.
     g_RenownMvmResetUntil = GetGameTime() + 20.0;
-    ServerCommand("tf_mvm_popfile %s", popfile);
+    char file[RENOWN_MAX_RUN_MISSION];
+    GetRenownMissionFile(popfile, file, sizeof(file));
+    ServerCommand("tf_mvm_popfile %s", file);
     RenownTrace("mission_reset", "popfile=%s mercs=%d reason=%s", popfile, stripped, reason);
     LogMessage("Renown starts %s over on %s for %s: upgrades and cash reset for %d mercs", popfile, g_CurrentMap, reason, stripped);
     return true;

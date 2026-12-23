@@ -96,9 +96,14 @@ bool ApplyRenownPlaylistPopfile(const char[] popfile)
     }
     char current[RENOWN_MAX_RUN_MISSION];
     ReadRenownMvmPopfile(current, sizeof(current));
-    // The file behind the mission: its own, or the template every map shares.
+    // The file behind the mission: the one the config names, its own, or the
+    // template every AOT map shares.
     char loadName[RENOWN_MAX_RUN_MISSION];
-    AOT_GetPopfileLoadName(g_CurrentMap, popfile, loadName, sizeof(loadName));
+    GetRenownMissionFile(popfile, loadName, sizeof(loadName));
+    if (StrEqual(loadName, popfile, false))
+    {
+        AOT_GetPopfileLoadName(g_CurrentMap, popfile, loadName, sizeof(loadName));
+    }
     // A plain Expedition on an MvM map runs the Full Roster in its place
     // (exp_roster.inc), under this mission's name.
     char roster[RENOWN_MAX_RUN_MISSION];
