@@ -87,7 +87,7 @@ jobs:
         env:
           COMMIT: ${{ needs.check.outputs.commit }}
         run: |
-          sed -i -E "s/(\"commit\": *\")[0-9a-f]{40}/\1$COMMIT/" tools/aot.lock.json
+          bash tools/move-aot-pin.sh "$COMMIT"
           cat tools/aot.lock.json
       - name: Make room for the TF2 server
         run: |
@@ -97,7 +97,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
             libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386
       - run: bun install --frozen-lockfile
-      - run: bun test ./tools/aot-files.test.ts
+      - run: bun test ./tools/aot-files.test.ts ./packages/game-data/src/aot-robots.test.ts
       - name: Unit tests in a TF2 server
         run: bash tools/plugin-linux.sh test
       - name: AOT self-test
@@ -145,9 +145,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
             git fetch -q origin master && git reset -q --hard origin/master
-            sed -i -E "s/(\"commit\": *\")[0-9a-f]{40}/\1$COMMIT/" tools/aot.lock.json
+            bash tools/move-aot-pin.sh "$COMMIT"
             git diff --quiet && { echo "the pin is there already"; exit 0; }
-            git commit -q -m "AOT $VERSION: the pin follows the release" -- tools/aot.lock.json
+            git commit -q -m "AOT $VERSION: the pin follows the release" -- \
+              tools/aot.lock.json packages/game-data/src/aot-robots.generated.ts
             if git push -q origin HEAD:master; then
               # A push by a workflow starts no other workflow.
               gh workflow run release.yml --ref master
