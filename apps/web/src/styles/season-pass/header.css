@@ -129,6 +129,14 @@
 	transform: rotate(1.5deg);
 }
 
+/* A merc who was signed in here last (lib/merc-mark.ts) gets the XP bar and
+   its line once the site knows them: their room is kept from the first paint,
+   so the track under the header does not move down. */
+:root[data-merc] .bp-head__level {
+	align-content: start;
+	min-height: 122px;
+}
+
 .bp-head__level > span {
 	font-family: var(--rn-label);
 	font-size: 16px;
