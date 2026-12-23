@@ -57,6 +57,25 @@ enum
 #define RENOWN_NAV_NET_OBSTACLE_TOP 0x4000
 #define RENOWN_NAV_NET_NO_ROOM (NAVFILE_MESH_CROUCH | NAVFILE_MESH_JUMP | NAVFILE_MESH_NO_JUMP | NAVFILE_MESH_STOP | RENOWN_NAV_NET_OBSTACLE_TOP)
 
+// LoadNavFileAreas for the map that is up. A Workshop map is running as
+// workshop/<name>.ugc<id>, but its author packs the mesh as maps/<name>.nav,
+// the only name known then: mvm_spacepost_rc1b had no spawn places at all
+// (21 Dec 2026, #240). So the full name first, then the plain one. When both
+// fail, `reason` is the full name's.
+stock bool LoadRenownMapNavAreas(const char[] fullMap, const char[] plainMap, ArrayList &areas, ArrayList &links, char[] reason, int maxlen)
+{
+    if (LoadNavFileAreas(fullMap, areas, links, reason, maxlen))
+    {
+        return true;
+    }
+    if (plainMap[0] == '\0' || StrEqual(fullMap, plainMap, false))
+    {
+        return false;
+    }
+    char plainReason[192];
+    return LoadNavFileAreas(plainMap, areas, links, plainReason, sizeof(plainReason));
+}
+
 // Marks each area of `areas`/`links` (LoadNavFileAreas) open or not. Returns
 // the new table, which the caller owns; `openCount` gets the size of the
 // walk network.

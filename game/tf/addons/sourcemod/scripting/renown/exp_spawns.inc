@@ -57,7 +57,7 @@
 ConVar g_CvarExpSpawnDistance;
 ConVar g_CvarRandomSpawns;
 
-// renown_random_spawns names for each objective, RenownObjective order. An
+// renown_random_spawns names for each objective, RenownObjective order.
 char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "gauntlet", "civilian" };
 
 // The last places robots came, for spreading: [x, y, z].
@@ -66,6 +66,10 @@ float g_ExpGroupAnchor[3];
 float g_ExpGroupUntil;
 int g_ExpGroupLeft;
 int g_ExpGroupSize;
+// Robots put at a random place, and those left where the map spawned them,
+// since the last line in the server log.
+int g_ExpSpawnMoved;
+int g_ExpSpawnKept;
 
 void CreateRenownExpeditionSpawnConVars()
 {
@@ -119,6 +123,20 @@ void ResetRenownExpeditionSpawns()
     delete g_ExpSpawnRecent;
     g_ExpGroupUntil = 0.0;
     g_ExpGroupLeft = 0;
+    g_ExpSpawnMoved = 0;
+    g_ExpSpawnKept = 0;
+}
+
+// A wave clear: one line in the server log, the proof that this map's robots
+// came at random places. None when no robot was to be moved.
+void LogRenownRandomSpawns(int wave)
+{
+    if (g_ExpSpawnMoved + g_ExpSpawnKept > 0)
+    {
+        LogMessage("Renown random spawns on %s, wave %d: %d robots at random places, %d left at the map's own spawn", g_CurrentMap, wave, g_ExpSpawnMoved, g_ExpSpawnKept);
+    }
+    g_ExpSpawnMoved = 0;
+    g_ExpSpawnKept = 0;
 }
 
 public bool RenownWorldOnlyFilter(int entity, int contentsMask, any data)
@@ -375,6 +393,7 @@ void PlaceRenownExpeditionRobot(int bot)
     {
         if (!PickRenownExpeditionPlace(dest, bot, scale) && !PickRenownExpeditionPlace(dest, bot, scale, RENOWN_EXP_SPAWN_NEAR_SHARE))
         {
+            g_ExpSpawnKept++;
             RenownTrace("exp_spawn_fallback", "bot=%d giant=%d places=%d", bot, giant, GetRenownNavPlaces().Length);
             return;
         }
@@ -386,5 +405,6 @@ void PlaceRenownExpeditionRobot(int bot)
     }
     g_ExpGroupLeft--;
     TeleportEntity(bot, dest, NULL_VECTOR, NULL_VECTOR);
+    g_ExpSpawnMoved++;
     RenownTrace("exp_spawn", "bot=%d dist=%.0f guard=%.0f group=%d/%d giant=%d pos=%.0f,%.0f,%.0f", bot, GetRenownNearestMercDistance(dest), GetRenownNearestGuardDistance(dest), g_ExpGroupSize - g_ExpGroupLeft, g_ExpGroupSize, giant, dest[0], dest[1], dest[2]);
 }

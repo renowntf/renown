@@ -119,10 +119,23 @@ public void RenownTest_ExpeditionSpawns()
             wide++;
         }
     }
+    // A spawn is counted for the wave's log line, and the robot is moved.
+    float movedTo[3];
+    TeleportEntity(merc, home, NULL_VECTOR, NULL_VECTOR);
+    g_ExpGroupLeft = 0;
+    g_ExpSpawnMoved = 0;
+    g_ExpSpawnKept = 0;
+    PlaceRenownExpeditionRobot(merc);
+    GetClientAbsOrigin(merc, movedTo);
+    int movedCount = g_ExpSpawnMoved;
+    bool movedAway = GetVectorDistance(movedTo, home) > 1.0;
     // No places at all: the robot stays at the map's own spawn.
     ArrayList kept = g_RenownNavPlaces;
     g_RenownNavPlaces = new ArrayList(4);
     bool fallback = !PickRenownExpeditionPlace(dest, -1, 1.0);
+    g_ExpGroupLeft = 0;
+    PlaceRenownExpeditionRobot(merc);
+    int keptCount = g_ExpSpawnKept;
     delete g_RenownNavPlaces;
     g_RenownNavPlaces = kept;
     PrintToServer("%s spawn picker on %s: %d places, %d wide enough for giants, picked %.0f units from the merc, %d of %d places in ambush range pass, ambush pick %.0f units", RENOWN_TEST_TAG, g_CurrentMap, places, wide, pickedDistance, ambushOk, ambushTried, ambushDistance);
@@ -161,4 +174,7 @@ public void RenownTest_ExpeditionSpawns()
     AssertTrue("in the RED spawn room: refused", roomRefused);
     AssertTrue("giants have fewer places than the rest", wide <= places);
     AssertTrue("no place passes: the map's own spawn stays", fallback);
+    AssertEq("a moved robot counts once", movedCount, 1);
+    AssertTrue("and stands somewhere else", movedAway);
+    AssertEq("a robot left at the map's spawn counts once", keptCount, 1);
 }

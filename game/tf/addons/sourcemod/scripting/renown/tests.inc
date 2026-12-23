@@ -349,6 +349,7 @@ void RunRenownTests()
     // Defined in spawn_spots_checks_tests.inc: the stuck checks.
     RunRenownTestSuite("spawn spot floors", RenownTest_SpawnSpotFloors);
     RunRenownTestSuite("spawn spot checks", RenownTest_SpawnSpotChecks);
+    RunRenownTestSuite("Workshop nav name", RenownTest_WorkshopNavName);
     // Defined in ground_tests.inc: routes and the objective fallback without
     // a nav mesh.
     RunRenownTestSuite("ground route rules", RenownTest_GroundRules);

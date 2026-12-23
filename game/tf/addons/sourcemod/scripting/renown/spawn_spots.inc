@@ -70,7 +70,7 @@ ArrayList GetRenownNavPlaces()
     return g_RenownNavPlaces;
 }
 
-// Reads the nav mesh TF2 reads (a Workshop map's is maps/workshop/<name>.ugc<id>.nav)
+// Reads the nav mesh TF2 reads (a Workshop map's has either of its names, nav_network.inc)
 // and keeps every area a merc or robot could stand on; with no .nav, users fall back.
 void LoadRenownNavPlaces()
 {
@@ -81,7 +81,7 @@ void LoadRenownNavPlaces()
     ArrayList areas, links;
     char reason[192], navMap[PLATFORM_MAX_PATH];
     GetCurrentMap(navMap, sizeof(navMap));
-    if (!LoadNavFileAreas(navMap, areas, links, reason, sizeof(reason)))
+    if (!LoadRenownMapNavAreas(navMap, g_CurrentMap, areas, links, reason, sizeof(reason)))
     {
         LogMessage("Renown spawn spots on %s use the nav cache and player positions: %s", g_CurrentMap, reason);
         return;

@@ -20,6 +20,25 @@ public void RenownTest_SpawnSpotFloors()
     AssertFalse("a wall is not", IsRenownFloorNormalWalkable(wall));
 }
 
+// A Workshop map's mesh is packed under the map's plain name (#240). The map
+// that is up stands in for one: its mesh has its plain name only.
+public void RenownTest_WorkshopNavName()
+{
+    ArrayList areas, links;
+    char reason[192];
+    bool plain = LoadRenownMapNavAreas("workshop/renown_test_no_map.ugc1", g_CurrentMap, areas, links, reason, sizeof(reason));
+    int found = plain ? areas.Length : 0;
+    bool none = LoadRenownMapNavAreas("workshop/renown_test_no_map.ugc1", "renown_test_no_map", areas, links, reason, sizeof(reason));
+    bool leftNone = areas == null && links == null;
+    delete areas;
+    delete links;
+    AssertTrue("a Workshop map's mesh is read under its plain name", plain);
+    AssertTrue("and it has areas", found > 0);
+    AssertFalse("no mesh under either name: not read", none);
+    AssertTrue("and no lists are left", leftNone);
+    AssertTrue("the reason names the full map", StrContains(reason, "ugc1") != -1);
+}
+
 public void RenownTest_SpawnSpotChecks()
 {
     LoadRenownNavPlaces();

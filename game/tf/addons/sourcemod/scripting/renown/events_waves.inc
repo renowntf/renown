@@ -188,6 +188,7 @@ void EventMvmWaveComplete()
     // wavesCleared and the wave itself go only to the mercs on RED from the
     // wave's start to now (wave_credit.inc).
     SettleRenownWaveCredit(g_Wave);
+    LogRenownRandomSpawns(g_Wave);
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsRenownPlayer(client))
