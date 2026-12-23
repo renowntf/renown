@@ -118,6 +118,11 @@
 		--jb-card: clamp(120px, calc((100cqi - var(--jb-gap) * 2) / 3), 176px);
 	}
 
+	/* A long name in one word (Mannhattan) stays on one line of the stamp. */
+	.pt-sheet.mpick .jb-card b {
+		font-size: clamp(15px, calc((100cqi - 104px) / 21), 17px);
+	}
+
 	/* The filters stand closer in the narrow list, so the first missions are
 	 * in view when the dialog opens. */
 	.pt-sheet.mpick .jb-bar {
