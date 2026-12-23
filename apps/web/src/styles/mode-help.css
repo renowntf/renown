@@ -153,7 +153,9 @@
 	--mh-accent-dark: #0f5a3d;
 }
 
-/* The header strip: the playlist's colour, like its band on the board. */
+/* The header strip: the playlist's colour in its dark shade, so the small
+ * line over the name has at least 4.5:1 in every playlist (green, the
+ * lightest, 4.9). The coin on it keeps the playlist's full colour. */
 .mh-card__head {
 	position: sticky;
 	top: 0;
@@ -164,7 +166,10 @@
 	align-items: center;
 	padding: 12px 14px 12px 12px;
 	color: #fff6e4;
-	background: linear-gradient(var(--mh-accent), var(--mh-accent-dark));
+	background: linear-gradient(
+		color-mix(in srgb, var(--mh-accent) 18%, var(--mh-accent-dark)),
+		var(--mh-accent-dark)
+	);
 	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
 }
 
@@ -178,7 +183,6 @@
 	font-family: var(--rn-label);
 	font-size: 13px;
 	line-height: 1;
-	color: rgba(255, 246, 228, 0.78);
 	text-transform: uppercase;
 }
 
@@ -353,7 +357,7 @@
 	font-family: var(--rn-text);
 	font-size: 11px;
 	line-height: 1.2;
-	color: var(--rn-ink-soft);
+	color: var(--rn-ink);
 }
 
 .mh-mods li.is-on {
@@ -372,15 +376,16 @@
 	margin-top: 4px;
 	font-family: var(--rn-label);
 	font-size: 15px;
-	color: var(--mh-accent-dark);
+	color: var(--rn-ink);
 	text-transform: uppercase;
 	text-decoration: underline;
+	text-decoration-color: var(--mh-accent-dark);
 	text-decoration-thickness: 2px;
 	text-underline-offset: 3px;
 }
 
 .mh-card__docs:hover {
-	color: var(--rn-red);
+	color: var(--rn-red-dark);
 }
 
 @media (prefers-reduced-motion: reduce) {
