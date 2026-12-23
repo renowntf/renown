@@ -201,6 +201,47 @@ function look() {
 	};
 }
 
+/** In the page: clicks a node that a merc could click too, and says so with
+ * "". A node that is switched off, off the screen or under something else is
+ * not clicked: the answer is why. */
+function clickInPage(node) {
+	const target = node.closest("a, button, [role=button], [role=tab]") ?? node;
+	if (target.matches(":disabled, [aria-disabled=true]") || target.closest("[inert]")) {
+		return "it is switched off";
+	}
+	target.scrollIntoView({ behavior: "instant", block: "center", inline: "center" });
+	const box = target.getBoundingClientRect();
+	const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+	if (!top) {
+		return "it is off the screen";
+	}
+	if (!target.contains(top)) {
+		return `<${top.nodeName.toLowerCase()} class="${top.getAttribute("class") ?? ""}"> lies over it`;
+	}
+	target.click();
+	return "";
+}
+
+/** A real click. A runner draws the 3D scenes in software, so a busy page may
+ * never sit still long enough for one: then the page clicks the node itself,
+ * but only where a merc's own click would reach it, and the report says so. */
+async function click(node, step, name, row) {
+	try {
+		await node.click({ timeout: 8000 });
+	} catch (error) {
+		// "click action done": it was clicked, and only what came after was slow.
+		if (error.name !== "TimeoutError" || error.message.includes("click action done")) {
+			throw error;
+		}
+		const blocked = await node.evaluate(clickInPage, undefined, { timeout: 8000 });
+		if (blocked) {
+			throw new Error(`Nobody can click "${step}": ${blocked}`, { cause: error });
+		}
+		row.clickedInPage = [...(row.clickedInPage ?? []), step];
+		console.warn(`${name}: a real click on "${step}" timed out, so the page clicked it itself`);
+	}
+}
+
 async function scrollThrough(page) {
 	const height = await page.evaluate(() => document.documentElement.scrollHeight);
 	const step = page.viewportSize().height * 0.8;
@@ -259,7 +300,7 @@ async function shoot(browser, target, size, theme) {
 			const hover = step.startsWith("hover:");
 			const node = page.locator(hover ? step.slice(6) : step).first();
 			if (await node.isVisible()) {
-				await (hover ? node.hover({ timeout: 8000 }) : node.click({ timeout: 8000 }));
+				await (hover ? node.hover({ timeout: 8000 }) : click(node, step, name, row));
 				await page.waitForTimeout(2500);
 			}
 		}
