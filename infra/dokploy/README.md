@@ -216,6 +216,14 @@ No visitor needs a hard refresh after a deploy. The work is split:
   (art, icons, models, the manifest) reach browsers with `max-age=0`, hashed
   `/_next/static` files stay a year, and `Clear-Site-Data: "cache"` is sent
   once per browser. The code sends none of these headers.
+- Resized pictures (`next/image`) have the address
+  `/pictures/<hash>/picture.webp?url=...` instead of `/_next/image`, which has
+  no file extension and so was never kept at the edge. The hash is of every
+  picture in `public/`, so browsers and the edge keep a picture for a week and
+  a deploy that changes one gives them all a new address
+  (`apps/web/src/lib/picture-cache.ts`). The code sends
+  `Cloudflare-CDN-Cache-Control: no-store` for the answers the edge must not
+  keep: to a browser without WebP, and to another build's address.
 - In the web app: `/version.json` answers the build id, no-cache, and every
   page carries the same id (`<meta name="renown-build">`). An open tab asks
   `/version.json` on focus, when it is shown again and every 3 minutes; on a

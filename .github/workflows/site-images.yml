@@ -130,6 +130,25 @@ jobs:
             echo "total $(docker image inspect -f '{{.Size}}' "$IMG")" > "$out/$APP.layers"
           fi
 
+      # Every resized picture of the site goes through one address, so a site that does not answer it is never shipped.
+      - name: Ask the built site for a resized picture
+        if: matrix.app == 'web'
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          IMG=renown-vxlumx-web:${SHA::7}
+          docker run -d --name web-check -p 127.0.0.1:3001:3001 "$IMG" > /dev/null
+          path=$(docker exec web-check node -p 'require("./.next/required-server-files.json").config.images.path')
+          case $path in /pictures/*/picture.webp) ;; *) echo "::error::the pictures' address is $path"; exit 1 ;; esac
+          type=$(curl --silent --show-error --fail --retry 10 --retry-delay 2 --retry-all-errors --max-time 20 \
+            -H 'Accept: image/webp' -o /dev/null -D "$RUNNER_TEMP/picture.txt" -w '%{content_type}' \
+            "http://127.0.0.1:3001$path?url=%2Fassets%2Frenown%2Flogo%2Frosette-round-256.png&w=128&q=75") ||
+            { docker logs --tail 40 web-check; exit 1; }
+          cat "$RUNNER_TEMP/picture.txt"
+          docker rm -f web-check > /dev/null
+          [ "$type" = image/webp ] || { echo "::error::a resized picture came back as $type"; exit 1; }
+
       - name: Encrypt the image
         env:
           APP: ${{ matrix.app }}

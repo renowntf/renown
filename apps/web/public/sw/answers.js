@@ -9,7 +9,7 @@
 //   stored copy only stands in without a network, or when it is slow.
 // - page: a page from the network, the stored copy without one.
 
-/* global MEDIA, PAGES, isEmptyBuilt, trim */
+/* global MEDIA, PAGES, isEmptyBuilt, isResized, trim */
 /* exported freshFirst, page, storedFirst */
 
 /** How long a file may take before its stored copy is served instead. */
@@ -63,7 +63,7 @@ function fetchAndStore(event, request, cacheName, key = event.request) {
  */
 async function storedPicture(cache, url) {
 	const source = url.searchParams.get("url");
-	if (url.pathname !== "/_next/image" || !source) {
+	if (!(isResized(url.pathname) && source)) {
 		return;
 	}
 	let best;
@@ -71,7 +71,7 @@ async function storedPicture(cache, url) {
 	for (const key of await cache.keys()) {
 		const other = new URL(key.url);
 		if (
-			other.pathname !== "/_next/image" ||
+			!isResized(other.pathname) ||
 			other.searchParams.get("url") !== source
 		) {
 			continue;

@@ -50,6 +50,9 @@ describe("routeOf", () => {
 		expect(route("/_next/image?url=%2Fassets%2Fa.png&w=64&q=75&v=x")).toBe(
 			"fresh"
 		);
+		expect(
+			route("/pictures/0123456789ab/picture.webp?url=%2Fassets%2Fa.png&v=x")
+		).toBe("fresh");
 	});
 
 	test("never stored: data, sign-in, the worker, the build check, other sites", () => {

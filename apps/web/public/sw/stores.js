@@ -5,6 +5,8 @@
 
 /* exported CORE, MEDIA, PAGES, STATIC, dropOldStores, filesOf, isEmptyBuilt, storeAll, trim */
 
+/* global isResized */
+
 /** This build's id, set by /sw.js before it loads this file. */
 const BUILD = self.RENOWN_BUILD;
 const PREFIX = `renown-${BUILD}-`;
@@ -99,7 +101,7 @@ async function storeAll(cache, files) {
 				}
 				const response = await fetch(file, {
 					cache: "no-cache",
-					headers: file.startsWith("/_next/image")
+					headers: isResized(file.split("?")[0])
 						? { Accept: PICTURE_ACCEPT }
 						: undefined,
 				});

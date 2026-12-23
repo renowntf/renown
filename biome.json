@@ -97,6 +97,7 @@
           "isBuilt",
           "isMedia",
           "isPrivate",
+          "isResized",
           "page",
           "routeOf",
           "storeAll",

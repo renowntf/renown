@@ -12,7 +12,15 @@
 //   a deploy replaces it. Asked again every time, the stored copy only
 //   stands in without a network.
 
-/* exported isBuilt, isMedia, isPrivate, routeOf */
+/* exported isBuilt, isMedia, isPrivate, isResized, routeOf */
+
+/** Next's picture optimizer, and its address in this site's pages. */
+const RESIZED = /^\/(?:_next\/image|pictures\/[^/]+\/picture\.webp)$/;
+
+/** A resized picture (src/lib/picture-cache.ts), by its path. */
+function isResized(path) {
+	return RESIZED.test(path);
+}
 
 /** Built files carry a hash in their name: a stored copy is never out of date. */
 function isBuilt(url) {
@@ -22,7 +30,7 @@ function isBuilt(url) {
 /** Art, sounds, models and icons, which keep their name when replaced. */
 function isMedia(url) {
 	return (
-		url.pathname.startsWith("/_next/image") ||
+		isResized(url.pathname) ||
 		url.pathname.startsWith("/assets/") ||
 		url.pathname.startsWith("/icons/") ||
 		url.pathname === "/favicon.ico" ||
@@ -78,9 +86,7 @@ function routeOf(url, request) {
 		return "stored";
 	}
 	if (isMedia(url)) {
-		return isVersioned(url) && !url.pathname.startsWith("/_next/image")
-			? "stored"
-			: "fresh";
+		return isVersioned(url) && !isResized(url.pathname) ? "stored" : "fresh";
 	}
 	return "skip";
 }

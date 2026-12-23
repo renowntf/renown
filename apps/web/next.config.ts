@@ -15,6 +15,12 @@ import {
 	PICK_REDIRECTS,
 	PLAY_REDIRECTS,
 } from "./src/lib/old-addresses";
+import {
+	PICTURE_CACHE_SECONDS,
+	PICTURE_REWRITE,
+	pictureEdgeRules,
+	picturePath,
+} from "./src/lib/picture-cache";
 import { STORE_REDIRECTS } from "./src/lib/store-addresses";
 
 const DOCS_URL = (
@@ -55,6 +61,15 @@ if (!process.env.RENOWN_BUILT_AT) {
 	process.env.RENOWN_BUILD_VERSION = dayVersion(stamp?.committedAt ?? builtAt);
 }
 
+/**
+ * The address of the resized pictures, which names the art in public/
+ * (src/lib/picture-cache.ts). Set once, like the build id: the build workers
+ * then need not read the art again.
+ */
+process.env.RENOWN_PICTURE_PATH ||= picturePath(join(process.cwd(), "public"));
+const PICTURE_PATH = process.env.RENOWN_PICTURE_PATH;
+const PICTURE_EDGE_RULES = pictureEdgeRules(PICTURE_PATH);
+
 const nextConfig: NextConfig = {
 	// Lower-memory settings for the Docker image build (infra/dokploy).
 	...imageBuildConfig(),
@@ -66,17 +81,21 @@ const nextConfig: NextConfig = {
 		RENOWN_BUILD_ID: BUILD_ID,
 		RENOWN_BUILD_VERSION: process.env.RENOWN_BUILD_VERSION,
 		RENOWN_BUILT_AT: process.env.RENOWN_BUILT_AT,
+		RENOWN_PICTURE_PATH: PICTURE_PATH,
 		// "1": the kill switch, a worker that removes itself
 		// (infra/dokploy/README.md, "Caching").
 		RENOWN_SW_OFF: process.env.RENOWN_SW_OFF === "1" ? "1" : "",
 	},
 	generateBuildId: () => BUILD_ID,
-	// No other site may frame a page (src/lib/frame-headers.ts), and the TF2
-	// fonts are kept (src/lib/font-cache.ts).
+	// No other site may frame a page (src/lib/frame-headers.ts), the TF2 fonts
+	// are kept (src/lib/font-cache.ts), and the edge keeps only this build's
+	// resized pictures (src/lib/picture-cache.ts).
 	async headers() {
-		return [FRAME_HEADERS_RULE, FONT_CACHE_RULE];
+		return [FRAME_HEADERS_RULE, FONT_CACHE_RULE, ...PICTURE_EDGE_RULES];
 	},
 	images: {
+		minimumCacheTTL: PICTURE_CACHE_SECONDS,
+		path: PICTURE_PATH,
 		remotePatterns: [
 			{
 				hostname: "wiki.teamfortress.com",
@@ -131,6 +150,10 @@ const nextConfig: NextConfig = {
 			// /pick outside the game's window, to the Gauntlet's Play page.
 			...PICK_REDIRECTS,
 		];
+	},
+	// The resized pictures' address to Next's optimizer (picture-cache.ts).
+	async rewrites() {
+		return { afterFiles: [], beforeFiles: [PICTURE_REWRITE], fallback: [] };
 	},
 	transpilePackages: ["shiki", "@renown/game-data"],
 	typedRoutes: true,
