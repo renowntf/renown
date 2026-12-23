@@ -261,7 +261,7 @@ install_server() {
 show_crash() {
 	[ -n "${RENOWN_CORE_DIR:-}" ] || return 0
 	local core
-	core=$(find "$RENOWN_CORE_DIR" -maxdepth 1 -name 'core.srcds*' -print -quit)
+	core=$(find "$RENOWN_CORE_DIR" -maxdepth 1 -name 'core.*' -size +1M -print -quit)
 	if [ -z "$core" ]; then
 		say "no core file: the server did not crash, or left none"
 		return 0
