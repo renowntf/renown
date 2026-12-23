@@ -8,6 +8,7 @@
 
 #if defined RENOWN_TESTS
 #include <testing>
+#include "renown/aot_win_tests.inc"
 
 public void RenownTest_AotSide()
 {

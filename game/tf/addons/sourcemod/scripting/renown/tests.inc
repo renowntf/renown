@@ -384,9 +384,11 @@ void RunRenownTests()
     // Its stand-in mercs leave after this frame, so no suite that counts
     // mercs may follow.
     RunRenownTestSuite("robot scale on the server", RenownTest_RobotScaleLive);
-    // Defined in weapons_jobs_server_tests.inc. Last: it frees the slots of
+    // Defined in weapons_jobs_server_tests.inc. Late: it frees the slots of
     // every kicked stand-in before it adds its own.
     RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
+    // Defined in aot_win_tests.inc: a BLU win pays BLU (#268). Last, the same way.
+    RunRenownTestSuite("AOT Attack win", RenownTest_AotAttackWin);
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)

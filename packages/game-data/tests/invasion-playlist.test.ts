@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	ALWAYS_TRACKED_CONTRACTS,
 	AOT_MISSION_ROUTES,
+	AOT_POOL_ROUTES,
 	AOT_ROUTES,
 	ATTACK_ROUTES,
 	getPlaylistNextMap,
@@ -52,6 +53,25 @@ describe("Invasion playlist", () => {
 		for (const route of ATTACK_ROUTES) {
 			expect(route.side).toBe("attack");
 			expect(ids(AOT_MISSION_ROUTES)).toContain(route.id);
+		}
+	});
+
+	test("a payload map comes up on Attack", () => {
+		const payload = ATTACK_ROUTES.filter((route) =>
+			route.mapId.startsWith("pl_")
+		);
+		expect(payload.map((route) => route.mapId)).toContain("pl_upward");
+		// 24 Dec 2026: Upward is one of the day's three missions.
+		const day = new Date(Date.UTC(2026, 11, 24, 12, 0));
+		const { entries } = getPlaylistState("invasion", day).current;
+		const upward = entries.find((entry) => entry.mapId === "pl_upward");
+		expect(upward).toMatchObject({ aotSide: "attack" });
+	});
+
+	// Attack on Teufort 1.5.6 and 1.5.7 crash the server there at a round win.
+	test("Orange Transport is on no AOT route", () => {
+		for (const route of [...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES]) {
+			expect(route.mapId).not.toContain("orange_transport");
 		}
 	});
 

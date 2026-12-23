@@ -102,8 +102,8 @@ bool SendRenownWeaponJobMessage(const char[] name, int first, int second)
 }
 
 // The stand-ins of every suite before this one are kicked but keep their
-// slots until the next frame, which fills the server. This suite runs last,
-// so they can go now.
+// slots until the next frame, which fills the server. Only the last
+// suites call this, so they can go now.
 void FreeRenownWeaponJobSlots()
 {
     for (int client = 1; client <= MaxClients; client++)

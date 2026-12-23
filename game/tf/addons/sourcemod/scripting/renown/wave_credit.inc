@@ -224,6 +224,13 @@ int SettleRenownWaveCredit(int clearedWave)
     return wave;
 }
 
+// "Renown wave 3 clear on cp_foundry: credited 4 BLU merc(s) there for ...":
+// the team is BLU on an AOT Attack mission (#268), RED everywhere else.
+void FormatRenownWaveCreditLine(char[] buffer, int maxlen, int wave, int credited, int late, int team)
+{
+    FormatEx(buffer, maxlen, "Renown wave %d clear on %s: credited %d %s merc(s) there for the whole wave, not %d who came mid-wave", wave, g_CurrentMap, credited, team == view_as<int>(TFTeam_Blue) ? "BLU" : "RED", late);
+}
+
 // One line in the server log per clear, the proof of who got it.
 void LogRenownWaveCredit(int wave, int credited, int late)
 {
@@ -233,7 +240,9 @@ void LogRenownWaveCredit(int wave, int credited, int late)
         return;
     }
 #endif
-    LogMessage("Renown wave %d clear on %s: credited %d merc(s) there for the whole wave, not %d who came mid-wave", wave, g_CurrentMap, credited, late);
+    char line[256];
+    FormatRenownWaveCreditLine(line, sizeof(line), wave, credited, late, RenownMercTeam());
+    LogMessage("%s", line);
 }
 
 // A failed wave: nobody gets it. The retry opens it again.
