@@ -65,7 +65,7 @@ char g_RenownTraceKinds[][] = {
     "expedition_new_run", "expedition_merc_left", "queue_run", "queue_ready", "queue_join",
     "session_start", "session_save", "session_end", "levels", "haul_bank", "head_sack_dropped",
     "reward", "mastery", "contract_progress", "contract_done", "motd_signin", "motd_signin_failed",
-    "boss_spawn", "boss_down", "boss_escape", "end_screen_open", "end_screen_rating",
+    "boss_spawn", "boss_down", "boss_escape", "end_screen_open", "end_screen_closed", "end_screen_rating",
     "escort_start", "escort_done", "escort_fail", "escort_none", "escort_off", "vip_start",
     "vip_clear", "vip_fell", "vip_clock_out", "extraction_open", "extraction_none", "raid_start",
     "raid_clear", "raid_clock_out", "objective_off", "objective_wait", "objective_loss",

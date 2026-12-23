@@ -9,12 +9,24 @@
 //
 //   - It opens renown_end_screen_delay seconds after the run ends, so the
 //     run's last sync is on its way first (the page also retries a while).
+//   - A merc who is jumping gets it a moment later: TF2 gives the window's
+//     Close button the focus as it opens (CTFTextWindow::SetVisible), so the
+//     next press of the jump key would close it unread.
 //   - The rating menu waits until the merc closes the window, so the two
 //     never fight over the screen.
 //   - The playlist's map change waits while end screens are still open, up
 //     to renown_end_screen_hold seconds after they opened.
 //   - A merc with the HTML MOTD turned off gets the link in chat instead.
 //   - !endscreen (or !debrief) opens it again until the map changes.
+
+// The window waits until the merc left the jump key alone this long, at most
+// RENOWN_END_SCREEN_JUMP_WAIT seconds past its time.
+#define RENOWN_END_SCREEN_JUMP_QUIET 1.0
+#define RENOWN_END_SCREEN_JUMP_WAIT 6.0
+#define RENOWN_END_SCREEN_STEP 0.1
+// A window closed sooner than this was hardly read: chat says how to get it
+// back.
+#define RENOWN_END_SCREEN_QUICK_CLOSE 5.0
 
 ConVar g_CvarEndScreen;
 ConVar g_CvarEndScreenDelay;
@@ -26,6 +38,12 @@ float g_EndScreenOpenedAt;
 // Open end screens, by user id so a reused slot is never mistaken for one.
 int g_EndScreenUserId[MAXPLAYERS + 1];
 bool g_EndScreenHoldAnnounced;
+// Who still waits for the window, by user id, and when they last jumped.
+int g_EndScreenWaitUserId[MAXPLAYERS + 1];
+float g_EndScreenJumpedAt[MAXPLAYERS + 1];
+// When the windows are due (engine time), and which run end the timer is for.
+float g_EndScreenDueAt;
+int g_EndScreenTimerRun;
 
 void CreateRenownEndScreenConVars()
 {
@@ -50,6 +68,8 @@ void ResetRenownEndScreen()
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
         g_EndScreenUserId[client] = 0;
+        g_EndScreenWaitUserId[client] = 0;
+        g_EndScreenJumpedAt[client] = 0.0;
     }
 }
 
@@ -63,21 +83,60 @@ void OnRenownEndScreenRunEnded()
     }
     strcopy(g_EndScreenRunId, sizeof(g_EndScreenRunId), g_RunId);
     RenownTrace("end_screen_scheduled", "run=%s", g_EndScreenRunId);
-    CreateTimer(GetConVarFloat(g_CvarEndScreenDelay), Timer_RenownOpenEndScreens, _, TIMER_FLAG_NO_MAPCHANGE);
+    g_EndScreenDueAt = GetEngineTime() + GetConVarFloat(g_CvarEndScreenDelay);
+    CreateTimer(RENOWN_END_SCREEN_STEP, Timer_RenownOpenEndScreens, ++g_EndScreenTimerRun, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 }
 
-public Action Timer_RenownOpenEndScreens(Handle timer)
+public Action Timer_RenownOpenEndScreens(Handle timer, int timerRun)
 {
-    g_EndScreenOpenedAt = GetEngineTime();
+    // Another run ended since: its own timer opens the windows.
+    if (timerRun != g_EndScreenTimerRun || g_EndScreenRunId[0] == '\0')
+    {
+        return Plugin_Stop;
+    }
+    float now = GetEngineTime();
+    bool due = now >= g_EndScreenDueAt;
+    bool first = due && g_EndScreenOpenedAt <= 0.0;
+    if (first)
+    {
+        g_EndScreenOpenedAt = now;
+    }
+    bool waiting = false;
     for (int client = 1; client <= MaxClients; client++)
     {
         // IsRenownPlayer leaves bots out (a test build lets its stand-in in).
-        if (IsRenownPlayer(client))
+        if (!IsRenownPlayer(client))
         {
-            OpenRenownEndScreen(client);
+            continue;
         }
+        if ((GetClientButtons(client) & IN_JUMP) != 0)
+        {
+            g_EndScreenJumpedAt[client] = now;
+        }
+        if (first)
+        {
+            g_EndScreenWaitUserId[client] = GetClientUserId(client);
+        }
+        if (!due || g_EndScreenWaitUserId[client] != GetClientUserId(client))
+        {
+            continue;
+        }
+        if (!RenownEndScreenMayOpen(now, g_EndScreenJumpedAt[client], g_EndScreenDueAt))
+        {
+            waiting = true;
+            continue;
+        }
+        g_EndScreenWaitUserId[client] = 0;
+        OpenRenownEndScreen(client);
     }
-    return Plugin_Stop;
+    return due && !waiting ? Plugin_Stop : Plugin_Continue;
+}
+
+// False while a merc still jumps, until the wait runs out.
+bool RenownEndScreenMayOpen(float now, float jumpedAt, float dueAt)
+{
+    return jumpedAt <= 0.0 || now - jumpedAt >= RENOWN_END_SCREEN_JUMP_QUIET
+        || now - dueAt >= RENOWN_END_SCREEN_JUMP_WAIT;
 }
 
 bool IsRenownEndScreenOpen(int client)
@@ -169,7 +228,12 @@ public Action OnRenownMotdClosed(int client, const char[] command, int args)
         return Plugin_Continue;
     }
     g_EndScreenUserId[client] = 0;
-    RenownTrace("end_screen_closed", "client=%d", client);
+    float shown = GetEngineTime() - g_RenownMotdOpenedAt[client];
+    RenownTrace("end_screen_closed", "client=%d after=%.1f", client, shown);
+    if (shown < RENOWN_END_SCREEN_QUICK_CLOSE)
+    {
+        RenownChat(client, "{cmd}!endscreen{reset} opens the end screen again");
+    }
     AskRenownRatingAfterEndScreen(client);
     return Plugin_Continue;
 }
