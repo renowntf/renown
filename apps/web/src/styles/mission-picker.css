@@ -120,7 +120,8 @@
 
 	/* A long name in one word (Mannhattan) stays on one line of the stamp. */
 	.pt-sheet.mpick .jb-card b {
-		font-size: clamp(15px, calc((100cqi - 104px) / 21), 17px);
+		margin-right: -8px;
+		font-size: clamp(14.5px, calc((100cqi - 100px) / 21.5), 17px);
 	}
 
 	/* The filters stand closer in the narrow list, so the first missions are
