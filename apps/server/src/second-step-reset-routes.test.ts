@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { CONFIRM_ONCE_MS, confirmActions } from "@renown/game-data";
 
 import {
@@ -15,11 +15,9 @@ import {
 } from "./chat-routes-harness";
 import {
 	addRow,
-	clearNotice,
 	seedApp,
 	seedConfirmation,
 	seedPasskey,
-	setNotice,
 	signInStaff,
 	stepLog,
 } from "./test-helpers/staff-session";
@@ -29,7 +27,6 @@ import {
 // Example data only: every name and Steam ID is made up.
 
 useChatRoutes();
-afterEach(clearNotice);
 
 function seedUsers(): void {
 	database.seed("user", [
@@ -93,11 +90,10 @@ describe("Second step: role changes", () => {
 		]);
 	});
 
-	test("during the notice an admin with nothing set up can't change roles", async () => {
+	test("an admin with nothing set up can't change roles", async () => {
 		seedUsers();
 		database.clear("twoFactor");
 		signInStaff("admin");
-		setNotice(START - 1, START + 86_400_000);
 		expect((await makeMod(ada.id)).data.code).toBe("second_step_setup");
 	});
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, expect, mock, setSystemTime } from "bun:test";
 import type { RenownSyncPayload } from "./renown-sync-schema";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+import { withPassedStep } from "./test-helpers/route-app";
 import { startingXp } from "./test-helpers/sync-payload";
 
 // Example data only: the mercs, servers and dates below are made up.
@@ -30,7 +31,7 @@ function mockModules(): void {
 	mock.module("@renown/env/server", () => ({ env: testEnv }));
 	mock.module("@renown/auth", () => ({
 		auth: {
-			api: { getSession: async () => authSession },
+			api: { getSession: async () => withPassedStep(authSession) },
 			handler: async () => new Response("Not implemented", { status: 501 }),
 		},
 	}));

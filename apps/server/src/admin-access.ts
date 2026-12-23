@@ -61,11 +61,11 @@ const staffBehind = Effect.fnUntraced(function* (
 	if (!(session && staff && allowed(staff.role))) {
 		return yield* refuse(403, "Admin role required");
 	}
-	const setUpBy = yield* requireStaffStep(session, staff.id);
+	yield* requireStaffStep(session, staff.id);
 	if (step === "critical") {
 		yield* requireRecentStep(c, session, staff.id);
 	}
-	return { setUpBy, staff };
+	return staff;
 });
 
 /** A 403 answer unless the signed-in account's role opens `area`. */
@@ -74,7 +74,7 @@ export const requireArea = Effect.fnUntraced(function* (
 	area: AdminArea,
 	step?: AdminStep
 ) {
-	return (yield* staffBehind(c, (role) => mayOpen(role, area), step)).staff;
+	return yield* staffBehind(c, (role) => mayOpen(role, area), step);
 });
 
 /** A 403 answer unless the signed-in account has the admin role. */
@@ -82,13 +82,10 @@ export const requireAdmin = Effect.fnUntraced(function* (
 	c: AppContext,
 	step?: AdminStep
 ) {
-	return (yield* staffBehind(c, (role) => role === "admin", step)).staff;
+	return yield* staffBehind(c, (role) => role === "admin", step);
 });
 
-/**
- * A 403 answer unless the signed-in account is an admin or a mod. Also says
- * when the admin routes shut for an account with no two-step sign-in.
- */
+/** A 403 answer unless the signed-in account is an admin or a mod. */
 export const requireStaff = Effect.fnUntraced(function* (c: AppContext) {
 	return yield* staffBehind(c, () => true);
 });

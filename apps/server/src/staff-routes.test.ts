@@ -15,6 +15,7 @@ import {
 	syncToken,
 	useChatRoutes,
 } from "./chat-routes-harness";
+import { removeAdmin, saveAdmin } from "./test-helpers/staff-session";
 
 // Example data only: the names, Steam IDs and reasons below are made up.
 
@@ -128,7 +129,7 @@ describe("Staff: who may", () => {
 describe("Staff: admins", () => {
 	test("adds, edits and removes an admin, and logs each", async () => {
 		signInAdmin();
-		const added = await send("POST", "/api/renown/admin/staff/admins", {
+		const added = await saveAdmin({
 			flags: "kjecb",
 			immunity: 50,
 			name: "  Example   Mod ",
@@ -153,7 +154,7 @@ describe("Staff: admins", () => {
 		).toMatchObject({ role: "owner", servers: ["*"], source: "site" });
 
 		advance(1000);
-		const edited = await send("POST", "/api/renown/admin/staff/admins", {
+		const edited = await saveAdmin({
 			flags: "z",
 			immunity: 100,
 			name: "Example Mod",
@@ -173,10 +174,7 @@ describe("Staff: admins", () => {
 		});
 
 		advance(1000);
-		const removed = await send(
-			"DELETE",
-			`/api/renown/admin/staff/admins/${cal.steamId}`
-		);
+		const removed = await removeAdmin(cal.steamId);
 		expect(removed.response.status).toBe(200);
 		view = await staffView();
 		expect(view.admins.some((entry) => entry.steamId === cal.steamId)).toBe(
@@ -199,25 +197,22 @@ describe("Staff: admins", () => {
 			servers: ["*"],
 			steamId: cal.steamId,
 		};
-		const badFlags = await send("POST", "/api/renown/admin/staff/admins", {
+		const badFlags = await saveAdmin({
 			...base,
 			flags: "b;c",
 		});
 		expect(badFlags.response.status).toBe(400);
-		const badServer = await send("POST", "/api/renown/admin/staff/admins", {
+		const badServer = await saveAdmin({
 			...base,
 			servers: ["not-a-server"],
 		});
 		expect(badServer.response.status).toBe(400);
-		const badSteam = await send("POST", "/api/renown/admin/staff/admins", {
+		const badSteam = await saveAdmin({
 			...base,
 			steamId: "12345",
 		});
 		expect(badSteam.response.status).toBe(400);
-		const missing = await send(
-			"DELETE",
-			`/api/renown/admin/staff/admins/${ben.steamId}`
-		);
+		const missing = await removeAdmin(ben.steamId);
 		expect(missing.response.status).toBe(404);
 		expect(database.documents("renown_staff_admins")).toHaveLength(0);
 	});
@@ -328,7 +323,7 @@ describe("Staff: game servers", () => {
 
 	test("each server gets its admins and bans, with an ETag and 304", async () => {
 		signInAdmin();
-		await send("POST", "/api/renown/admin/staff/admins", {
+		await saveAdmin({
 			flags: "bcejk",
 			immunity: 50,
 			name: "Example Mod",

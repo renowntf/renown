@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { CONFIRM_QUIET_MS } from "@renown/game-data";
 
 import {
@@ -8,7 +8,6 @@ import {
 	database,
 	downCollections,
 	heartbeat,
-	mod,
 	request,
 	START,
 	send,
@@ -17,10 +16,8 @@ import {
 } from "./chat-routes-harness";
 import { EXCLUDED_ROUTES } from "./openapi/excluded";
 import {
-	clearNotice,
 	seedApp,
 	seedPasskey,
-	setNotice,
 	signInStaff,
 	stepLog,
 } from "./test-helpers/staff-session";
@@ -30,9 +27,6 @@ import {
 // data only: every name and Steam ID is made up.
 
 useChatRoutes();
-afterEach(clearNotice);
-
-const DAY = 86_400_000;
 
 /** Every staff route the app has: openapi-routes.test.ts keeps the list whole. */
 const ADMIN_ROUTES = EXCLUDED_ROUTES.filter(
@@ -74,9 +68,8 @@ const me = async () => {
 const saveConfig = () => send("POST", "/api/renown/admin/config", {});
 
 describe("Second step: the door", () => {
-	test("after the notice, no staff route opens without two-step sign-in", async () => {
+	test("no staff route opens without two-step sign-in", async () => {
 		expect(ADMIN_ROUTES.length).toBeGreaterThan(40);
-		setNotice(START - 4 * DAY, START - DAY);
 		signInStaff("admin");
 		expect(await answers()).toEqual(all("403 second_step_setup"));
 		signInStaff("mod");
@@ -87,7 +80,6 @@ describe("Second step: the door", () => {
 	test("with it set up, no staff route opens until this session passed it", async () => {
 		seedApp(admin.id);
 		signInStaff("admin");
-		// Also before any notice: whoever set it up is protected at once.
 		expect(await answers()).toEqual(all("403 second_step_needed"));
 
 		signInStaff("admin", new Date(START));
@@ -95,7 +87,6 @@ describe("Second step: the door", () => {
 	});
 
 	test("a passkey counts, an authenticator without its first code does not", async () => {
-		setNotice(START - 4 * DAY, START - DAY);
 		seedApp(admin.id, false);
 		signInStaff("admin");
 		expect((await me()).body.code).toBe("second_step_setup");
@@ -104,7 +95,6 @@ describe("Second step: the door", () => {
 	});
 
 	test("a merc and a guest get the old answer, with no word about two-step", async () => {
-		setNotice(START - 4 * DAY, START - DAY);
 		signIn(ada, "user");
 		expect(await me()).toEqual({
 			body: { error: "Admin role required" },
@@ -112,31 +102,6 @@ describe("Second step: the door", () => {
 		});
 		signIn(null);
 		expect((await me()).body).toEqual({ error: "Admin role required" });
-	});
-
-	test("during the notice staff get in and read the day it ends", async () => {
-		setNotice(START - DAY, START + 2 * DAY);
-		signInStaff("mod");
-		const answer = await me();
-		expect(answer.status).toBe(200);
-		expect(answer.body.setUpBy).toBe(new Date(START + 2 * DAY).toISOString());
-		advance(2 * DAY);
-		expect((await me()).status).toBe(403);
-	});
-
-	test("a mod made after the notice began sets it up first", async () => {
-		setNotice(START - DAY, START + 2 * DAY);
-		database.seed("renown_staff_role_log", [
-			{
-				_id: "grant-1",
-				action: "grant_mod",
-				at: new Date(START - DAY / 2),
-				by: { id: admin.id, name: admin.name },
-				target: { id: mod.id, name: mod.name },
-			},
-		]);
-		signInStaff("mod");
-		expect((await me()).body.code).toBe("second_step_setup");
 	});
 
 	test("nobody gets in while it can't be checked", async () => {
@@ -200,13 +165,11 @@ describe("Second step: critical actions", () => {
 
 describe("Second step: who it leaves alone", () => {
 	test("game servers keep working with their own key", async () => {
-		setNotice(START - 4 * DAY, START - DAY);
 		signIn(null);
 		expect((await heartbeat()).status).toBeLessThan(300);
 	});
 
 	test("players use the site without it", async () => {
-		setNotice(START - 4 * DAY, START - DAY);
 		signIn(ada, "user");
 		const said = await send("POST", "/api/renown/chat", { text: "Hello" });
 		expect(said.response.status).toBe(201);

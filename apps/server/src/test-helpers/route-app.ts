@@ -1,6 +1,5 @@
 import { expect, mock } from "bun:test";
-
-import { staffNotice } from "../staff-notice";
+import { staffRoleOf } from "@renown/game-data";
 
 // What every route test file sets up before it loads the app: the module
 // mocks (database, env, auth, evlog) and the request helpers. Bun keeps one
@@ -22,6 +21,29 @@ export interface TestSession {
 		name: string;
 		role?: string;
 	};
+}
+
+/** The id of a staff test session. */
+export const SESSION_ID = "example-session";
+
+/**
+ * The session as the app reads it. Staff who say nothing about their second
+ * step passed it just now, whatever the test's clock says, so the tests of
+ * roles need not set it up. The guard's own tests use staff-session.ts.
+ */
+export function withPassedStep(
+	signedIn: { session?: unknown; user: object } | null
+) {
+	const role = (signedIn?.user as { role?: unknown } | undefined)?.role;
+	return signedIn && !signedIn.session && staffRoleOf(role)
+		? {
+				...signedIn,
+				session: {
+					id: SESSION_ID,
+					secondStepAt: new Date("2100-01-01T00:00:00.000Z"),
+				},
+			}
+		: signedIn;
 }
 
 /**
@@ -70,13 +92,11 @@ export function mockRouteModules({
 	session,
 }: RouteModules): void {
 	process.env.NODE_ENV = "production";
-	// The live dates of the two-step sign-in notice change no other test.
-	staffNotice.current = null;
 	mock.module("@renown/db", () => ({ client: { collection } }));
 	mock.module("@renown/env/server", () => ({ env }));
 	mock.module("@renown/auth", () => ({
 		auth: {
-			api: { getSession: async () => session() },
+			api: { getSession: async () => withPassedStep(session()) },
 			handler: async () => new Response("Not implemented", { status: 501 }),
 		},
 	}));

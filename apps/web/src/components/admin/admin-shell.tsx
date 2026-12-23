@@ -12,9 +12,7 @@ import type { ReactNode } from "react";
 
 import { SectionTabBar } from "@/components/nav/section-tab-bar";
 import { screenScrollProps } from "@/components/shell/scroll";
-import { useTimeZone } from "@/lib/time-zone/store";
 
-import { formatWhen } from "./admin-api";
 import { AdminDeskProvider, useDesk } from "./admin-desk";
 import { AdminFrame, useTopOnOpen } from "./admin-frame";
 import { type AdminGroup, areaHref, groupsFor, pageAt } from "./admin-pages";
@@ -69,26 +67,6 @@ function SideNav({
 	);
 }
 
-/** The days before the admin pages close to staff without a second step. */
-function SetUpNotice({ by }: Readonly<{ by: string }>) {
-	const zone = useTimeZone();
-	return (
-		<div
-			className="rn-callout rn-staff__callout"
-			data-testid="admin-set-up"
-			role="status"
-		>
-			<strong>
-				Set up two-step sign-in by {formatWhen(by, zone)}. The admin pages close
-				to you after that until it is on.
-			</strong>
-			<Link className="rn-btn rn-btn--sm" href="/account/security">
-				Set it up
-			</Link>
-		</div>
-	);
-}
-
 function Desk({
 	children,
 	me,
@@ -105,7 +83,6 @@ function Desk({
 					<div className="rn-staff__body">
 						<SideNav area={area} me={me} />
 						<div className="rn-staff__main rn-admin">
-							{me.setUpBy ? <SetUpNotice by={me.setUpBy} /> : null}
 							{children}
 						</div>
 					</div>

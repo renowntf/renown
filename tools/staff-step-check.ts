@@ -4,9 +4,8 @@
 //   TEST_MONGO_URL=mongodb://127.0.0.1:27017 \
 //     bun tools/staff-step-check.ts [folder for pictures]
 //
-// It starts the API with a notice that is over (staff-step-closed.ts) and the
-// site by itself. Needs Chrome (CHROME=<path> when it is not in the usual
-// place). Example data only.
+// It starts the API and the site by itself. Needs Chrome (CHROME=<path> when
+// it is not in the usual place). Example data only.
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
@@ -176,6 +175,11 @@ async function walk(name: string, screen: Screen) {
 			[403, "second_step_setup"],
 			`${name}: an admin with nothing set up is refused by the API`
 		);
+		same(
+			(await call(phone, "GET", "/api/renown/tickets")).status,
+			200,
+			`${name}: the rest of the site works for them`
+		);
 
 		// Signed in too long ago to set it up: sign in again, and come back.
 		await db.collection("session").updateMany(mine, {
@@ -208,6 +212,11 @@ async function walk(name: string, screen: Screen) {
 		await phone.tap(button("Turn on"), "Turn on");
 		await phone.until(APP_KEY, "the key for the app");
 		await shot("1-set-up-app");
+		// A reload before the first code starts over, with a new key.
+		await phone.open(`${SITE}/admin/team`);
+		await phone.until(button("Turn on"), "the setup after a reload");
+		await phone.tap(button("Turn on"), "Turn on, after a reload");
+		await phone.until(APP_KEY, "a new key for the app");
 		const secret = secretOf(await phone.read<string>(`${APP_KEY}.textContent`));
 		await type(APP_CODE, totpCode(secret, totpStep(Date.now())));
 		await phone.until(`!${button("Turn it on")}?.disabled`, "a whole code");
@@ -330,13 +339,7 @@ async function main() {
 	await db.dropDatabase();
 	const started = [
 		start(
-			[
-				"node",
-				"node_modules/tsx/dist/cli.mjs",
-				"--import",
-				"./src/test-helpers/staff-step-closed.ts",
-				"src/index.ts",
-			],
+			["node", "node_modules/tsx/dist/cli.mjs", "src/index.ts"],
 			"apps/server",
 			{
 				BETTER_AUTH_SECRET: SECRET,

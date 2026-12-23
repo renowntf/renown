@@ -1,10 +1,17 @@
-import { admin, database, mod, setSession } from "../chat-routes-harness";
-import { staffNotice } from "../staff-notice";
+import { confirmActions } from "@renown/game-data";
+
+import {
+	admin,
+	database,
+	mod,
+	send,
+	setSession,
+} from "../chat-routes-harness";
+import { SESSION_ID } from "./route-app";
 
 // Staff sessions with and without a passed second step, for the tests of the
 // guard. Example data only.
 
-export const SESSION_ID = "example-session";
 const STAFF = { admin, mod } as const;
 
 /** Signs staff in; `secondStepAt` is when this session passed the step. */
@@ -44,15 +51,19 @@ export function seedConfirmation(
 	]);
 }
 
-export function setNotice(startsAt: number, closesAt: number): void {
-	staffNotice.current = {
-		closesAt: new Date(closesAt).toISOString(),
-		startsAt: new Date(startsAt).toISOString(),
-	};
+/** Adds or edits a game server admin, with the confirmation it asks for. */
+export function saveAdmin(
+	entry: { steamId: string } & Record<string, unknown>
+) {
+	const action = confirmActions.serverAdmin(entry.steamId);
+	seedConfirmation(admin.id, action, new Date());
+	return send("POST", "/api/renown/admin/staff/admins", entry);
 }
 
-export function clearNotice(): void {
-	staffNotice.current = null;
+/** Removes a game server admin, with the confirmation it asks for. */
+export function removeAdmin(steamId: string) {
+	seedConfirmation(admin.id, confirmActions.serverAdmin(steamId), new Date());
+	return send("DELETE", `/api/renown/admin/staff/admins/${steamId}`);
 }
 
 /** What the log holds, as "kind action". */

@@ -6,36 +6,7 @@ import {
 	parseSecondStepAsk,
 	parseSecondStepStatus,
 	SECOND_STEP_CODES,
-	STAFF_STEP_NOTICE,
-	staffStepPhase,
 } from "../src/index";
-
-const DAY = 86_400_000;
-
-describe("two-step sign-in: the notice", () => {
-	const notice = {
-		closesAt: "2026-12-26T00:00:00.000Z",
-		startsAt: "2026-12-23T00:00:00.000Z",
-	};
-	const start = Date.parse(notice.startsAt);
-
-	test("off, then three days of notice, then closed", () => {
-		expect(staffStepPhase(start, null)).toBe("off");
-		expect(staffStepPhase(start - 1, notice)).toBe("off");
-		expect(staffStepPhase(start, notice)).toBe("notice");
-		expect(staffStepPhase(start + 3 * DAY - 1, notice)).toBe("notice");
-		expect(staffStepPhase(start + 3 * DAY, notice)).toBe("closed");
-	});
-
-	test("the live notice, when set, gives at least three days", () => {
-		if (STAFF_STEP_NOTICE) {
-			const { closesAt, startsAt } = STAFF_STEP_NOTICE;
-			expect(Date.parse(closesAt) - Date.parse(startsAt)).toBeGreaterThanOrEqual(
-				3 * DAY
-			);
-		}
-	});
-});
 
 describe("two-step sign-in: what the site reads", () => {
 	test("a refusal asks for a step only with a 403 and a known code", () => {

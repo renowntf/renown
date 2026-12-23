@@ -12,6 +12,7 @@ import { hasSecondStep, type SecondStepStatus } from "@renown/game-data";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { keepReturnPath } from "@/lib/return-path";
 import {
 	addPasskey,
 	authCall,
@@ -65,35 +66,37 @@ export function WiredSecurity({
 	const userId = session?.user.id ?? null;
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
 	const { error, run } = useAction();
-	const load = useCallback(async () => {
-		const next = await run(readAll);
-		if (next) {
-			setLoaded(next);
-		}
-		return next;
-	}, [run]);
 	// Set up in another tab counts too. Asked on the first read only: later
 	// ones run while the new recovery codes are still on show.
 	const isFirstRead = useRef(true);
-	useEffect(() => {
-		if (!userId) {
+	const load = useCallback(async () => {
+		const next = await run(readAll);
+		if (!next) {
 			return;
 		}
-		load().then((next) => {
-			if (next && isFirstRead.current) {
-				isFirstRead.current = false;
-				if (hasSecondStep(next.status.methods)) {
-					onSetUp?.();
-				}
+		setLoaded(next);
+		if (isFirstRead.current) {
+			isFirstRead.current = false;
+			if (hasSecondStep(next.status.methods)) {
+				onSetUp?.();
 			}
-		});
-	}, [load, onSetUp, userId]);
+		}
+	}, [onSetUp, run]);
+	useEffect(() => {
+		if (userId) {
+			load();
+		}
+	}, [load, userId]);
 
 	if (!(loaded || isPending || userId)) {
 		return (
 			<>
 				<p>Sign in to see how your account is protected.</p>
-				<Link className="rn-btn rn-btn--go" href="/login">
+				<Link
+					className="rn-btn rn-btn--go"
+					href="/login"
+					onClick={keepReturnPath}
+				>
 					Sign in
 				</Link>
 			</>

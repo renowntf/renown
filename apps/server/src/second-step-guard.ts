@@ -2,11 +2,9 @@ import {
 	CONFIRM_QUIET_MS,
 	SECOND_STEP_CODES,
 	type SecondStepCode,
-	staffStepPhase,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
-import { STAFF_ROLE_LOG } from "./admin-team-store";
 import { ApiError } from "./errors";
 import { type AppContext, orUnavailable, refuse } from "./http";
 import { softly } from "./lib/or-default";
@@ -17,13 +15,11 @@ import {
 } from "./second-step-store";
 import { Auth, type AuthSession } from "./services/auth";
 import { Database } from "./services/database";
-import { staffNotice } from "./staff-notice";
 
 // The one guard behind every admin route (admin-access.ts calls it):
 //
-// - access: a staff account with an authenticator or a passkey must have
-//   passed it on this session. Without one, the admin routes shut when the
-//   notice ends; staff made after the notice began have no grace.
+// - access: a staff account needs an authenticator or a passkey, and must
+//   have passed it on this session. Without one, no admin route opens.
 // - critical: passed within the last 30 minutes on this session.
 // - always: a confirmation for this one action, used once.
 //
@@ -75,61 +71,30 @@ function marksOf(session: AuthSession): Marks {
 	};
 }
 
-/** What a staff session may do right now. */
-export interface StaffStep {
-	/** The step still missing, or null when the admin routes are open. */
-	missing: SecondStepCode | null;
-	/** When the routes shut for an account with nothing set up. */
-	setUpBy: string | null;
-}
-
-const OPEN: StaffStep = { missing: null, setUpBy: null };
-
-/** Whether this staff session may use the admin routes. */
+/** The step this staff session still misses, or null when it has passed. */
 export const readStaffStep = Effect.fnUntraced(function* (
 	session: AuthSession,
 	userId: string
 ) {
 	if (marksOf(session).passedAt !== null) {
-		return OPEN;
+		return null;
 	}
 	const database = yield* Database;
-	const setUp = yield* database
+	const isSetUp = yield* database
 		.run((db) => hasMethod(db, userId))
 		.pipe(orUnavailable(UNAVAILABLE));
-	if (setUp) {
-		return { missing: SECOND_STEP_CODES.needed, setUpBy: null } as StaffStep;
-	}
-	const notice = staffNotice.current;
-	const phase = staffStepPhase(yield* Clock.currentTimeMillis, notice);
-	if (!notice || phase === "off") {
-		return OPEN;
-	}
-	const newcomer =
-		phase === "notice" &&
-		(yield* database
-			.run((db) =>
-				db.collection(STAFF_ROLE_LOG).countDocuments({
-					action: "grant_mod",
-					at: { $gte: new Date(notice.startsAt) },
-					"target.id": userId,
-				})
-			)
-			.pipe(orUnavailable(UNAVAILABLE))) > 0;
-	return (
-		phase === "closed" || newcomer
-			? { missing: SECOND_STEP_CODES.setup, setUpBy: null }
-			: { missing: null, setUpBy: notice.closesAt }
-	) as StaffStep;
+	return isSetUp ? SECOND_STEP_CODES.needed : SECOND_STEP_CODES.setup;
 });
 
-/** Fails with the missing step, or answers when the routes will shut. */
+/** Fails with the missing step. */
 export const requireStaffStep = Effect.fnUntraced(function* (
 	session: AuthSession,
 	userId: string
 ) {
-	const step = yield* readStaffStep(session, userId);
-	return step.missing ? yield* ask(step.missing) : step.setUpBy;
+	const missing = yield* readStaffStep(session, userId);
+	if (missing) {
+		yield* ask(missing);
+	}
 });
 
 const note = Effect.fnUntraced(function* (
@@ -146,8 +111,7 @@ const note = Effect.fnUntraced(function* (
 
 /**
  * For a critical action, after `requireStaffStep`: passed in the last 30
- * minutes, counted from the confirmation. An account with nothing set up only
- * gets here before the notice ends.
+ * minutes, counted from the confirmation.
  */
 export const requireRecentStep = Effect.fnUntraced(function* (
 	c: AppContext,
@@ -156,7 +120,7 @@ export const requireRecentStep = Effect.fnUntraced(function* (
 ) {
 	const { passedAt } = marksOf(session);
 	const now = yield* Clock.currentTimeMillis;
-	if (passedAt !== null && now - passedAt > CONFIRM_QUIET_MS) {
+	if (passedAt === null || now - passedAt > CONFIRM_QUIET_MS) {
 		return yield* ask(SECOND_STEP_CODES.confirm);
 	}
 	yield* note("critical", userId, `${c.req.method} ${c.req.path}`);
@@ -164,8 +128,8 @@ export const requireRecentStep = Effect.fnUntraced(function* (
 
 /**
  * For an action that asks every time: uses up the confirmation given for
- * exactly this action (game-data confirmActions). Call it after the input is
- * checked, right before the write.
+ * exactly this action (game-data confirmActions). Call it after the admin
+ * guard and once the input is checked, right before the write.
  */
 export const requireConfirmation = Effect.fnUntraced(function* (
 	c: AppContext,
@@ -176,23 +140,16 @@ export const requireConfirmation = Effect.fnUntraced(function* (
 	if (!session) {
 		return yield* refuse(401, "Authentication required");
 	}
-	const { id, passedAt } = marksOf(session);
+	const { id } = marksOf(session);
 	const now = yield* Clock.currentTimeMillis;
-	if (passedAt === null) {
-		// Nothing set up. Fine until the notice starts, not after.
-		if (staffStepPhase(now, staffNotice.current) !== "off") {
-			return yield* ask(SECOND_STEP_CODES.setup);
-		}
-	} else {
-		const database = yield* Database;
-		const confirmed =
-			id !== null &&
-			(yield* database
-				.run((db) => takeConfirmation(db, id, action, new Date(now)))
-				.pipe(orUnavailable(UNAVAILABLE)));
-		if (!confirmed) {
-			return yield* ask(SECOND_STEP_CODES.confirm, action);
-		}
+	const database = yield* Database;
+	const confirmed =
+		id !== null &&
+		(yield* database
+			.run((db) => takeConfirmation(db, id, action, new Date(now)))
+			.pipe(orUnavailable(UNAVAILABLE)));
+	if (!confirmed) {
+		return yield* ask(SECOND_STEP_CODES.confirm, action);
 	}
 	yield* note("confirmed", session.user.id, action);
 });

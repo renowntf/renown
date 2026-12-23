@@ -138,7 +138,10 @@ describe("Renown route invariants", () => {
 			error: "Could not save profile layout",
 		});
 
-		setSession({ user: { id: "admin-1", name: "Admin", role: "admin" } });
+		setSession({
+			session: { id: "example-session", secondStepAt: null },
+			user: { id: "admin-1", name: "Admin", role: "admin" },
+		});
 		const config = await postJson("/api/renown/admin/config", {});
 		expect(config.status).toBe(503);
 		// Two-step sign-in can't be checked, so nobody gets in.

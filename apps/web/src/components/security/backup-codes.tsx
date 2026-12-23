@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { saveBlob } from "@/lib/download-file";
 
@@ -28,6 +28,12 @@ export function BackupCodes({
 	onDone: () => void;
 }) {
 	const [copied, setCopied] = useState(false);
+	// They are shown once: a reload or a closed tab asks first.
+	useEffect(() => {
+		const onUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+		window.addEventListener("beforeunload", onUnload);
+		return () => window.removeEventListener("beforeunload", onUnload);
+	}, []);
 	const copy = async () => {
 		await navigator.clipboard.writeText(codes.join("\n"));
 		setCopied(true);

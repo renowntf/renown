@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	confirmActions,
 	parseAdminOverview,
 	parseAdminPlayers,
 	parseTeamAnswer,
@@ -19,6 +20,7 @@ import {
 	signIn,
 	useChatRoutes,
 } from "./chat-routes-harness";
+import { seedConfirmation } from "./test-helpers/staff-session";
 
 // The Team page (grant and take back mod, with an audit log), the player
 // lookup and the Overview. Example data only: every name, Steam ID and
@@ -45,7 +47,9 @@ function seedUsers(): void {
 	]);
 }
 
+/** A role change with its "Confirm it's you" given (second-step-reset-routes). */
 function setRole(userId: string, role: "mod" | null, origin?: string) {
+	seedConfirmation(admin.id, confirmActions.role(userId), new Date());
 	return send(
 		"POST",
 		`/api/renown/admin/team/${userId}/role`,

@@ -71,7 +71,7 @@ const ownerOf = Effect.fnUntraced(function* (c: AppContext) {
 	// Staff rights need their second step too, as on the admin routes.
 	const isStaff =
 		staffOfSession(session)?.role === "admin" &&
-		(yield* readStaffStep(session, session.user.id)).missing === null;
+		(yield* readStaffStep(session, session.user.id)) === null;
 	return { isStaff, owner, userId: session.user.id };
 });
 

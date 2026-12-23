@@ -16,6 +16,7 @@ import {
 } from "@renown/game-data";
 
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+import { withPassedStep } from "./test-helpers/route-app";
 
 // Example data only: the mercs, servers and dates below are made up.
 
@@ -57,7 +58,7 @@ const testEnv = {
 mock.module("@renown/env/server", () => ({ env: testEnv }));
 mock.module("@renown/auth", () => ({
 	auth: {
-		api: { getSession: async () => authSession },
+		api: { getSession: async () => withPassedStep(authSession) },
 		handler: async () => new Response("Not implemented", { status: 501 }),
 	},
 }));

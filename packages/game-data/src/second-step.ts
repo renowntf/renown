@@ -3,7 +3,8 @@
 // shows what the API asks for.
 //
 // - Every staff role needs an authenticator app or a passkey, and passes it
-//   once per sign-in before any admin page or route opens.
+//   once per sign-in before any admin page or route opens. Until one is set
+//   up, the site shows the setup in place of the admin page.
 // - A critical action asks again, then not for 30 minutes on that session.
 // - Changing a role, resetting someone's two-step sign-in, changing one's own
 //   ways in and changing the sign-in email ask every time.
@@ -45,33 +46,6 @@ export const confirmActions = {
 /** What a confirmation may be asked for. */
 export const CONFIRM_ACTION_PATTERN =
 	/^(?:email|methods|(?:reset|role|server-admin):[A-Za-z0-9_:-]{1,64})$/;
-
-/** The days existing staff have to set it up. */
-export interface StaffStepNotice {
-	/** From here, admin pages and routes stay shut without it. */
-	closesAt: string;
-	/** Staff made after this moment set it up first. */
-	startsAt: string;
-}
-
-/** The notice in force. With null, nobody is asked to set it up. */
-export const STAFF_STEP_NOTICE: StaffStepNotice | null = {
-	closesAt: "2026-12-25T11:00:00.000Z",
-	startsAt: "2026-12-22T11:00:00.000Z",
-};
-
-export type StaffStepPhase = "closed" | "notice" | "off";
-
-/** Where the change is at a moment. */
-export function staffStepPhase(
-	now: number,
-	notice: StaffStepNotice | null
-): StaffStepPhase {
-	if (!notice || now < Date.parse(notice.startsAt)) {
-		return "off";
-	}
-	return now < Date.parse(notice.closesAt) ? "notice" : "closed";
-}
 
 /** A refusal that asks for a step, as the site reads it from an answer. */
 export interface SecondStepAsk {

@@ -14,7 +14,6 @@ import { Database } from "../services/database";
 //
 //   GET /api/renown/admin/me         staff: the role and the areas it opens.
 //       Everyone else gets 403, and the site shows its not-found page.
-//       `setUpBy` says when it shuts for an account without two-step sign-in.
 //   GET /api/renown/admin/overview   staff: open chat reports, mutes in
 //       force and the newest staff actions.
 //   GET /api/renown/admin/players    staff: mercs by Steam ID or by name
@@ -31,13 +30,9 @@ export function registerAdminPortalRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/me",
 		route(
 			Effect.fn("GET /api/renown/admin/me")(function* (c) {
-				const { setUpBy, staff } = yield* requireStaff(c);
+				const staff = yield* requireStaff(c);
 				return c.json(
-					{
-						...staff,
-						areas: [...areasOf(staff.role)],
-						...(setUpBy ? { setUpBy } : {}),
-					},
+					{ ...staff, areas: [...areasOf(staff.role)] },
 					200,
 					PRIVATE
 				);

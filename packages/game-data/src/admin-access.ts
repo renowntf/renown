@@ -49,8 +49,6 @@ export interface StaffMe {
 	id: string;
 	name: string;
 	role: StaffRole;
-	/** The portal shuts then, unless two-step sign-in is set up. */
-	setUpBy?: string;
 }
 
 const str = (value: unknown): string | null =>
@@ -74,7 +72,6 @@ export function parseStaffMe(value: unknown): StaffMe | null {
 		id,
 		name: playerNameText(value.name) ?? "",
 		role,
-		...(str(value.setUpBy) ? { setUpBy: String(value.setUpBy) } : {}),
 	};
 }
 

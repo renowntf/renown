@@ -20,13 +20,16 @@ There is no admin route yet that gives items or currency, bans many at once or t
 
 A new admin route calls `requireArea`, `requireAdmin` or `requireStaff` first, and passes `"critical"` when it belongs in the left column. `second-step-guard-routes.test.ts` runs over every admin route in `openapi/excluded.ts` and fails for one without the guard.
 
-## Turning it on
+## Without one
 
-`STAFF_STEP_NOTICE` in `second-step.ts` holds two moments. The notice runs from 22 to 25 December 2026, 11:00 UTC (19:00 in Singapore):
+The rule is on for everyone, with no date and no switch. Staff with nothing set up get a 403 with `second_step_setup` from every admin route. The site then shows the setup in place of the admin page they opened, at the same address, and nobody is locked out:
 
-- `null`: nobody has to set it up. An account that has a method is still asked for it.
-- From `startsAt`: staff without a method see when the pages shut. Anyone made a mod after this sets it up first.
-- From `closesAt`: the admin pages and routes answer 403 until it is set up.
+- With an authenticator, ten recovery codes stay on show until they press "I saved them". Then the page they wanted opens. A passkey opens it at once.
+- When the sign-in is more than an hour old, they sign in again first and come back to that page.
+- A reload before the first code starts the setup over.
+- The rest of the site works without it.
+
+`tools/staff-step-check.ts` walks this in CI, in a real browser, with an authenticator.
 
 ## Lost device
 

@@ -17,6 +17,7 @@ import {
 	validateRenownSyncSemantics,
 } from "./renown-sync-schema";
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
+import { withPassedStep } from "./test-helpers/route-app";
 import { startingXp } from "./test-helpers/sync-payload";
 
 // Wave-based completion (per merc wavesCompleted and completedRun in the
@@ -61,7 +62,7 @@ const testEnv = {
 mock.module("@renown/env/server", () => ({ env: testEnv }));
 mock.module("@renown/auth", () => ({
 	auth: {
-		api: { getSession: async () => authSession },
+		api: { getSession: async () => withPassedStep(authSession) },
 		handler: async () => new Response("Not implemented", { status: 501 }),
 	},
 }));

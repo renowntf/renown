@@ -14,6 +14,7 @@ import {
 	createFakeMongoClient,
 	type FakeMongoDocument,
 } from "./test-helpers/fake-mongo";
+import { withPassedStep } from "./test-helpers/route-app";
 import { startingXp } from "./test-helpers/sync-payload";
 
 // Short-handed runs (game-data short-handed.ts): the heartbeat's run fields,
@@ -58,7 +59,7 @@ const testEnv = {
 mock.module("@renown/env/server", () => ({ env: testEnv }));
 mock.module("@renown/auth", () => ({
 	auth: {
-		api: { getSession: async () => authSession },
+		api: { getSession: async () => withPassedStep(authSession) },
 		handler: async () => new Response("Not implemented", { status: 501 }),
 	},
 }));
