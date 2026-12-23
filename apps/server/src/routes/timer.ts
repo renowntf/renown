@@ -6,6 +6,7 @@ import {
 	isTimerTrack,
 	RUN_ID_PATTERN,
 	TIMER_ALL_TIME,
+	TIMER_MAX_LOST_TRIES,
 	TIMER_MAX_RUN_MS,
 	TIMER_MAX_SQUAD,
 	TIMER_MAX_WAVES,
@@ -82,8 +83,9 @@ const submissionSchema = z
 	.object({
 		durationMs: z.number().int().positive().max(TIMER_MAX_RUN_MS),
 		finishedAt: z.iso.datetime(),
-		// Short-handed runs (short-handed.ts). Optional: an older plugin
-		// sends none.
+		// Optional, an older plugin sends neither: the lost tries, and the
+		// fewest mercs on RED of a short-handed run (short-handed.ts).
+		lostTries: z.number().int().min(0).max(TIMER_MAX_LOST_TRIES).optional(),
 		lowestTeamSize: z.number().int().min(1).max(TIMER_MAX_SQUAD).optional(),
 		mapId: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		missionId: missionIdSchema,

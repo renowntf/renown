@@ -5,6 +5,7 @@ import {
 	formatRunTime,
 	formatTimeDelta,
 	judgeTimedRun,
+	lostTriesLabel,
 	mergeBestSegments,
 	splitDeltas,
 	sumOfBest,
@@ -53,6 +54,13 @@ describe("formatting", () => {
 		expect(formatTimeDelta(-1234)).toBe("-0:01.234");
 		expect(formatTimeDelta(61_000)).toBe("+1:01.000");
 		expect(formatTimeDelta(0)).toBe("±0:00.000");
+	});
+
+	test("names the lost tries of a run, and none for a clean one", () => {
+		expect(lostTriesLabel(undefined)).toBeNull();
+		expect(lostTriesLabel(0)).toBeNull();
+		expect(lostTriesLabel(1)).toBe("1 lost try");
+		expect(lostTriesLabel(3)).toBe("3 lost tries");
 	});
 });
 

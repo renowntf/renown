@@ -138,6 +138,8 @@ export const TIMER_MAX_SQUAD = 10;
 export const TIMER_MIN_WAVE_MS = 15_000;
 /** A run longer than this is not a speed run; it stays off the boards. */
 export const TIMER_MAX_RUN_MS = 4 * 60 * 60 * 1000;
+/** Most lost tries a run reports; a game server sends no more than this. */
+export const TIMER_MAX_LOST_TRIES = 999;
 /** Most waves a route can have (Expeditions are not timed). */
 export const TIMER_MAX_WAVES = 64;
 
@@ -156,7 +158,10 @@ export interface TimedRunMerc {
 
 /** What a game server reports when a timed run ends with a clear. */
 export interface TimedRunSubmission {
-	/** Total time from the first wave start to the last wave cleared. */
+	/**
+	 * The run time: the winning try of every wave added up. Lost tries and
+	 * the breaks between waves are not in it.
+	 */
 	durationMs: number;
 	/** ISO time the last wave was cleared. */
 	finishedAt: string;
@@ -166,10 +171,16 @@ export interface TimedRunSubmission {
 	runId: string;
 	serverId: string;
 	/**
-	 * Time since the first wave started at the moment each wave was cleared,
-	 * one per wave of the route, in order. The last one is the run time.
+	 * The run time at the moment each wave was cleared, one per wave of the
+	 * route, in order. The last one is the run time.
 	 */
 	splitsMs: readonly number[];
+	/**
+	 * Waves the squad lost on the way and played again. Their time is not in
+	 * the run time. Missing from an older plugin, which ended the timed run
+	 * at the first lost wave.
+	 */
+	lostTries?: number;
 	/**
 	 * Set when a wave was played with a RED seat empty (short-handed.ts):
 	 * the fewest mercs on RED. The run still counts; boards mark it.

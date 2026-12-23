@@ -50,6 +50,8 @@ export interface StoredTimedRun {
 	/** The squad size class of the run, from the mercs in from the start. */
 	category: Exclude<TimerCategory, "any">;
 	finishedAt: string;
+	/** Lost waves the squad played again; missing when there were none. */
+	lostTries?: number;
 	/** The fewest mercs on RED when a wave was played short-handed. */
 	lowestTeamSize?: number | null;
 	mapId: string;

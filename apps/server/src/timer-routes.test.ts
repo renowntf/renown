@@ -113,6 +113,28 @@ describe("Submitting a timed run", () => {
 		expect(database.documents("renown_timed_runs")).toHaveLength(0);
 	});
 
+	test("a run that lost waves keeps its time and says how many", async () => {
+		const first = await run(600_000, squadOf(ada), { lostTries: 3 });
+		// An older plugin sends no lost tries: its runs lost no wave.
+		const second = await run(700_000, squadOf(ben));
+		const detail = await getJson<TimerRunDetail>(
+			`/api/renown/timer/runs/${first.runId}`
+		);
+		expect(detail).toMatchObject({ lostTries: 3, timeMs: 600_000 });
+		const clean = await getJson<TimerRunDetail>(
+			`/api/renown/timer/runs/${second.runId}`
+		);
+		expect(clean).toMatchObject({ lostTries: 0, record: { lostTries: 3 } });
+		const board = await getJson<TimerBoard>(
+			`/api/renown/timer/board?missionId=${MISSION}&track=mission`
+		);
+		expect(board.rows.map((row) => row.lostTries)).toEqual([3, 0]);
+		const wrong = await postRun(
+			runBody(600_000, squadOf(ada), { lostTries: -1 })
+		);
+		expect(wrong.status).toBe(400);
+	});
+
 	test("a run finished outside the clock window is refused", async () => {
 		const body = runBody(600_000, squadOf(ada));
 		setSystemTime(new Date(clock + 301_000));

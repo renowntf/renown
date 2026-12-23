@@ -98,6 +98,7 @@ export function parseBoardRow(value: unknown): TimerBoardRow | null {
 	return {
 		finishedAt: date(value.finishedAt) ?? new Date(0).toISOString(),
 		gapMs: whole(value.gapMs) ?? 0,
+		lostTries: whole(value.lostTries) ?? 0,
 		place: rank,
 		points: whole(value.points) ?? 0,
 		runId,
@@ -296,6 +297,7 @@ export function parseTimerRun(value: unknown): TimerRunDetail | null {
 	return {
 		category: timerCategoryOf(value.category),
 		finishedAt: date(value.finishedAt) ?? new Date(0).toISOString(),
+		lostTries: whole(value.lostTries) ?? 0,
 		mapId: filledText(value.mapId) ?? "",
 		missionId,
 		place: place(value.place),

@@ -73,6 +73,9 @@ describe("wave records", () => {
 		expect(parseBoardRow({ ...row, startWave: 5 })?.startWave).toBe(5);
 		// An older API sends none: the run started at wave 1.
 		expect(parseBoardRow(row)?.startWave).toBe(1);
+		// Lost tries read the same way: none from an older API.
+		expect(parseBoardRow({ ...row, lostTries: 2 })?.lostTries).toBe(2);
+		expect(parseBoardRow(row)?.lostTries).toBe(0);
 		const player = parseTimerPlayer({
 			personalBests: [
 				{ missionId: "mvm_decoy", runId: "a", startWave: 3, timeMs: 40_000 },

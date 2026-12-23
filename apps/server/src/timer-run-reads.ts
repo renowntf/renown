@@ -56,6 +56,7 @@ export async function readTimerRunDetail(
 		recordRow = {
 			finishedAt: record.finishedAt,
 			gapMs: 0,
+			lostTries: recordRun?.lostTries ?? 0,
 			place: 1,
 			points: timerPoints(1, recordStanding.finishers, record.splitsMs.length),
 			runId: record.runId,
@@ -77,6 +78,7 @@ export async function readTimerRunDetail(
 	return {
 		category,
 		finishedAt: run.finishedAt,
+		lostTries: run.lostTries ?? 0,
 		mapId: run.mapId,
 		missionId: run.missionId,
 		place,

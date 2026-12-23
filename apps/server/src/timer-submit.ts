@@ -281,6 +281,7 @@ export async function submitTimedRun(
 		_id: id,
 		category: timerSizeCategory(finishers.length),
 		finishedAt,
+		...(run.lostTries ? { lostTries: run.lostTries } : {}),
 		...(run.lowestTeamSize ? { lowestTeamSize: run.lowestTeamSize } : {}),
 		mapId: run.mapId,
 		missionId: run.missionId,

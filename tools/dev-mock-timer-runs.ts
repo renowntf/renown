@@ -71,6 +71,8 @@ export interface Route {
 
 export interface Run {
 	at: number;
+	/** Lost waves the squad played again; not in the splits. */
+	lostTries: number;
 	missionId: string;
 	runId: string;
 	splitsMs: number[];
@@ -189,6 +191,7 @@ function makeRuns(): Run[] {
 				serial += 1 + Math.floor(random() * 40);
 				runs.push({
 					at,
+					lostTries: serial % 4 === 0 ? 1 + (serial % 3) : 0,
 					missionId: board.popfile,
 					runId: `example-chicago-0${1 + (serial % 3)}:${String(serial).padStart(6, "0")}`,
 					splitsMs,

@@ -29,6 +29,14 @@ export function formatTimeDelta(ms: number): string {
 	return `${rounded < 0 ? "-" : "+"}${formatRunTime(Math.abs(rounded))}`;
 }
 
+/** "1 lost try", "3 lost tries", or null for a run that lost no wave. */
+export function lostTriesLabel(lostTries: number | undefined): string | null {
+	if (!lostTries) {
+		return null;
+	}
+	return `${lostTries} lost ${lostTries === 1 ? "try" : "tries"}`;
+}
+
 /** The time each wave took on its own, from the cumulative splits. */
 export function waveSegments(splitsMs: readonly number[]): number[] {
 	return splitsMs.map((split, index) => split - (splitsMs[index - 1] ?? 0));

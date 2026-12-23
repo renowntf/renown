@@ -23,6 +23,8 @@ export interface TimerBoardRow {
 	finishedAt: string;
 	/** Behind the top time; 0 for the top row. */
 	gapMs: number;
+	/** Lost waves the squad played again; not in the time. Missing from an older API. */
+	lostTries?: number;
 	place: number;
 	points: number;
 	runId: string;
@@ -176,6 +178,8 @@ export interface TimerPlayer {
 export interface TimerRunDetail {
 	category: TimerCategory;
 	finishedAt: string;
+	/** Lost waves the squad played again; not in the time. Missing from an older API. */
+	lostTries?: number;
 	mapId: string;
 	missionId: string;
 	place: number | null;

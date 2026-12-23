@@ -111,6 +111,7 @@ export function boardRow(
 	return {
 		finishedAt: ranked.finishedAt,
 		gapMs: ranked.gapMs,
+		lostTries: stored?.lostTries ?? 0,
 		place: ranked.place,
 		points: ranked.points,
 		runId: ranked.runId,

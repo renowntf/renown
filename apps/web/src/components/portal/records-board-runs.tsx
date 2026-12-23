@@ -5,7 +5,11 @@
 // three fastest on the podium. Each merc wears their cosmetics, fetched once
 // for the whole board.
 
-import type { TimerBoardRow, TimerSquadMember } from "@renown/game-data";
+import {
+	lostTriesLabel,
+	type TimerBoardRow,
+	type TimerSquadMember,
+} from "@renown/game-data";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { Board } from "../board-gate";
 import type { CardLook } from "../cosmetics/types";
@@ -49,6 +53,12 @@ function RecordGap({ row }: { row: TimerBoardRow }) {
 	return row.place === 1 ? "Record" : <Delta ms={row.gapMs} />;
 }
 
+/** " · 2 lost tries" after the date of a run that lost waves. */
+function LostTries({ row }: { row: TimerBoardRow }) {
+	const label = lostTriesLabel(row.lostTries);
+	return label ? ` · ${label}` : null;
+}
+
 /** The three fastest runs of a board, on the podium. Every name opens its
  * merc; the time opens the run. */
 export function BoardPodium({
@@ -73,6 +83,7 @@ export function BoardPodium({
 					<RecordGap row={row} />
 					{" · "}
 					{formatRunDate(row.finishedAt, zone)}
+					<LostTries row={row} />
 				</>
 			),
 			key: row.runId,
@@ -129,6 +140,7 @@ export function TopRun({
 						<p className="rc-top__when">
 							{kind === "you" ? `${ordinal(row.place)} place · ` : null}
 							{formatRunDate(row.finishedAt, zone)}
+							<LostTries row={row} />
 						</p>
 						{sumOfBestMs ? (
 							<p className="rc-top__sob">
@@ -156,6 +168,7 @@ export function BoardRow({
 	you: string | null;
 }) {
 	const zone = useTimeZone();
+	const lost = lostTriesLabel(row.lostTries);
 	return (
 		<RecordsLink
 			className={`rn-row rc-run ${ranIn(row, you) ? "is-you" : ""}`}
@@ -171,6 +184,7 @@ export function BoardRow({
 				<small className="rc-show-phone">
 					{formatRunDate(row.finishedAt, zone)}
 				</small>
+				{lost ? <small>{lost}</small> : null}
 			</span>
 			<span className="rc-run__time">
 				<RunTime ms={row.timeMs} />

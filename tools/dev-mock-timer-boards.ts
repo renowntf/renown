@@ -96,6 +96,7 @@ export function boardOf(
 		.map((run, index) => ({
 			finishedAt: finishedAt(run),
 			gapMs: top ? timeOf(run) - timeOf(top) : 0,
+			lostTries: run.lostTries,
 			place: index + 1,
 			points: timerPoints(index + 1, best.size, route.waves),
 			runId: run.runId,
@@ -312,6 +313,7 @@ export function runDetail(runId: string): TimerRunDetail | null {
 	return {
 		category: "any",
 		finishedAt: finishedAt(run),
+		lostTries: run.lostTries,
 		mapId: route.mapId,
 		missionId: run.missionId,
 		place: all?.rows.find((row) => row.runId === runId)?.place ?? null,

@@ -8,6 +8,7 @@ import type { TimerRunDetail, TimerWaveRecord } from "@renown/game-data";
 import {
 	findMapById,
 	formatRunTime,
+	lostTriesLabel,
 	splitDeltas,
 	TIMER_ALL_TIME,
 	TIMER_CATEGORY_LABELS,
@@ -232,6 +233,7 @@ export function RecordsRun({
 		category: run.category,
 	});
 	const map = findMapById(run.mapId)?.label ?? run.mapId;
+	const lost = lostTriesLabel(run.lostTries);
 	const late = run.squad.filter((member) => !member.fromStart);
 
 	return (
@@ -265,6 +267,7 @@ export function RecordsRun({
 							<span>{periodLabel(run.seasonId, shared.season)}</span>
 						) : null}
 						<span>{TIMER_CATEGORY_LABELS[run.category]} board</span>
+						{lost ? <span>{lost}, not in the time</span> : null}
 					</p>
 				</div>
 				<div className="rc-report__time">
