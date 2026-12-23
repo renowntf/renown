@@ -223,11 +223,8 @@ void RunRenownTests()
     RunRenownTestSuite("casual levels match game-data", RenownTest_CasualLevelParity);
     RunRenownTestSuite("contract matching", RenownTest_ContractMatching);
     RunRenownTestSuite("event players", RenownTest_EventPlayers);
-    RunRenownTestSuite("playlist names", RenownTest_PlaylistNames);
-    RunRenownTestSuite("playlist formats", RenownTest_PlaylistFormats);
-    RunRenownTestSuite("modifiers", RenownTest_Modifiers);
-    RunRenownTestSuite("modifiers match game-data", RenownTest_ModifierParity);
-    RunRenownTestSuite("held modifiers stay off the plugin", RenownTest_HeldModifiers);
+    // Defined in tests_playlists.inc.
+    RunRenownPlaylistTests();
     // Defined in wave_pars_tests.inc: Mission star times.
     RunRenownTestSuite("star times", RenownTest_StarTimes);
     RunRenownTestSuite("star times match game-data", RenownTest_StarTimeParity);

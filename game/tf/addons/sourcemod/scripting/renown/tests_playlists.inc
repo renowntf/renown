@@ -6,7 +6,48 @@
 // Unit tests: playlists and modifiers.
 // Included from tests.inc.
 
+void RunRenownPlaylistTests()
+{
+    RunRenownTestSuite("playlist names", RenownTest_PlaylistNames);
+    RunRenownTestSuite("playlist formats", RenownTest_PlaylistFormats);
+    RunRenownTestSuite("one map change after a won mission", RenownTest_PlaylistMapCycle);
+    RunRenownTestSuite("modifiers", RenownTest_Modifiers);
+    RunRenownTestSuite("modifiers match game-data", RenownTest_ModifierParity);
+    RunRenownTestSuite("held modifiers stay off the plugin", RenownTest_HeldModifiers);
+}
+
 // ---------------------------------------------------------------- playlists
+
+// TF2's own map change waits while a playlist runs, and is left as the server
+// had it without one (playlist_map_cycle.inc).
+public void RenownTest_PlaylistMapCycle()
+{
+    ConVar cycle = FindConVar("tf_mvm_victory_reset_time");
+    AssertTrue("TF2 still has its map cycle's time", cycle != null);
+    if (cycle == null)
+    {
+        return;
+    }
+    char playlist[64];
+    g_CvarPlaylist.GetString(playlist, sizeof(playlist));
+    g_CvarPlaylist.SetString("");
+    ApplyRenownPlaylistMapCycle();
+    float own = cycle.FloatValue;
+    AssertTrue("no playlist: TF2 hears of a closed loot panel", Listener_RenownLootViewed(0, "done_viewing_loot", 0) == Plugin_Continue);
+
+    g_CvarPlaylist.SetString("missions");
+    ApplyRenownPlaylistMapCycle();
+    ApplyRenownPlaylistMapCycle();
+    AssertEq("playlist: TF2 waits", RoundToNearest(cycle.FloatValue), RoundToNearest(RENOWN_TF2_MAP_CYCLE_SECONDS));
+    AssertTrue("playlist: a closed loot panel does not cut the wait", Listener_RenownLootViewed(0, "done_viewing_loot", 0) == Plugin_Handled);
+
+    g_CvarPlaylist.SetString("");
+    ApplyRenownPlaylistMapCycle();
+    AssertEq("playlist gone: the server's own time is back", RoundToNearest(cycle.FloatValue), RoundToNearest(own));
+
+    g_CvarPlaylist.SetString(playlist);
+    ApplyRenownPlaylistMapCycle();
+}
 
 public void RenownTest_PlaylistNames()
 {

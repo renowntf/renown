@@ -198,6 +198,7 @@ void CreateRenownPlaylistConVars()
     g_CvarPlaylistHeld = CreateConVar("renown_playlist_held", "", "Set by Renown: the mode an admin or the queue switched this server to, kept until the server restarts. Do not set it in a config.", FCVAR_DONTRECORD);
     g_CvarPlaylistAdminHeld = CreateConVar("renown_playlist_admin_held", "0", "Set by Renown: 1 while the held mode is an admin's sm_renown_mode, so the pool leaves this server alone until a queue order or sm_renown_mode default. Do not set it in a config.", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
     RestoreRenownHeldPlaylist();
+    CreateRenownPlaylistMapCycle();
 }
 
 // Whether an admin's sm_renown_mode holds the mode (#151): the API's walk-in
@@ -312,6 +313,7 @@ void RenownPlaylistPluginEnd()
 {
     ReleaseRenownHardcoreLock(false);
     RestoreRenownLowGravity();
+    RestoreRenownPlaylistMapCycle();
 }
 
 void RenownPlaylistConfigsExecuted()
@@ -328,6 +330,7 @@ void RenownPlaylistConfigsExecuted()
     }
     // Attack on Teufort in the pool: its maps and votes (server_pool.inc).
     RenownServerPoolConfigsExecuted();
+    ApplyRenownPlaylistMapCycle();
     if (GetConfiguredRenownPlaylist() < 0)
     {
         return;
@@ -347,6 +350,9 @@ void RenownPlaylistConfigsExecuted()
 #include "renown/playlist_apply.inc"
 
 #include "renown/playlist_rotation.inc"
+
+// TF2's own map change after a won mission waits for the playlist's (#221).
+#include "renown/playlist_map_cycle.inc"
 
 #include "renown/playlist_modifiers.inc"
 // Expedition steady money, paid ten times with x10 Cash.
