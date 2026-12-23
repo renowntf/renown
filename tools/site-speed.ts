@@ -1,24 +1,30 @@
 // How fast the live site is on a mid-range phone: the Core Web Vitals and
 // the weight of every main page, as one table (#322).
 //
-//   bun tools/site-speed.ts [folder for the full reports]
+//   bun tools/site-speed.ts --pages            the pages, as JSON
+//   bun tools/site-speed.ts <folder> <page>    measures one page
+//   bun tools/site-speed.ts <folder> --table   one table of the pages measured
 //
-// Runs on a GitHub runner only (.github/workflows/site-speed.yml): it opens
-// each page a few times in Chrome, one after the other, never as a load test.
+// The full reports and the rows go to the folder.
+//
+// Runs on GitHub runners only (.github/workflows/site-speed.yml), each page on
+// a machine of its own so that no page slows another down: it opens the page a
+// few times in Chrome, one visit after the other, never as a load test.
 // Lighthouse gives the largest paint (LCP), the time the page is too busy to
 // answer (TBT), the layout shift (CLS) and the bytes, as a mid-range phone on
 // slow 4G would have them. Lighthouse taps nothing, so the answer to a tap
 // (INP) comes from real taps in a Chrome slowed down four times.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { sleep } from "bun";
 import { PHONE, startPhone } from "./phone-browser";
 
 const LIGHTHOUSE = "lighthouse@12.8.2";
 const site = (process.env.SITE_URL ?? "https://renown.tf").replace(/\/$/, "");
-const folder = resolve(process.argv[2] ?? "site-speed");
+const [first = "", second = ""] = process.argv.slice(2);
+const folder = resolve(first);
 const RUNS = 3;
 const PAGES = [
 	"/",
@@ -70,6 +76,9 @@ function bytes(report: Report, type: string): number {
 }
 
 const nameOf = (page: string) => page.slice(1).replaceAll("/", "-") || "home";
+const rowFile = (page: string) => join(folder, `${nameOf(page)}.row.md`);
+const notMeasured = (page: string) =>
+	`| \`${page}\` | not measured | | | | | | | | |`;
 
 /** One visit to `page` with nothing in the browser's cache. */
 function visit(page: string, run: number): Speed | null {
@@ -139,34 +148,53 @@ async function slowestTap(page: string): Promise<number | null> {
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const kilobytes = (size: number) => `${Math.round(size / 1024)} KB`;
 
-async function main() {
+/** Measures `page` and writes its row of the table. */
+async function measure(page: string) {
 	mkdirSync(folder, { recursive: true });
-	const rows = [
+	const visits: Speed[] = [];
+	for (let run = 1; run <= RUNS; run += 1) {
+		const speed = visit(page, run);
+		if (speed) {
+			visits.push(speed);
+		}
+	}
+	const tap = await slowestTap(page);
+	const middle = (key: keyof Speed) =>
+		median(visits.map((entry) => entry[key]));
+	const row =
+		visits.length === 0
+			? notMeasured(page)
+			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${tap === null ? "not measured" : `${Math.round(tap)} ms`} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
+	writeFileSync(rowFile(page), `${row}\n`);
+	console.log(row);
+}
+
+/** Joins the rows in the folder into one table, in the order of PAGES. */
+function writeTable() {
+	mkdirSync(folder, { recursive: true });
+	const rows = PAGES.map((page) =>
+		existsSync(rowFile(page))
+			? readFileSync(rowFile(page), "utf8").trim()
+			: notMeasured(page)
+	);
+	const table = `${[
 		"| Page | Score | FCP | LCP | TBT | CLS | INP (menu) | JavaScript | Images | Everything |",
 		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
-	];
-	for (const page of PAGES) {
-		const visits: Speed[] = [];
-		for (let run = 1; run <= RUNS; run += 1) {
-			const speed = visit(page, run);
-			if (speed) {
-				visits.push(speed);
-			}
-		}
-		// biome-ignore lint/performance/noAwaitInLoops: one page at a time, so they do not slow each other down.
-		const tap = await slowestTap(page);
-		const middle = (key: keyof Speed) =>
-			median(visits.map((entry) => entry[key]));
-		rows.push(
-			visits.length === 0
-				? `| \`${page}\` | not measured | | | | | | | | |`
-				: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${tap === null ? "not measured" : `${Math.round(tap)} ms`} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`
-		);
-		console.log(rows.at(-1));
-	}
-	const table = `${rows.join("\n")}\n`;
+		...rows,
+	].join("\n")}\n`;
 	writeFileSync(join(folder, "table.md"), table);
 	console.log(table);
 }
 
-await main();
+if (first === "--pages") {
+	console.log(
+		JSON.stringify(PAGES.map((page) => ({ name: nameOf(page), page })))
+	);
+} else if (first && second === "--table") {
+	writeTable();
+} else if (first && PAGES.includes(second)) {
+	await measure(second);
+} else {
+	console.error("Usage: see the top of tools/site-speed.ts");
+	process.exit(1);
+}
