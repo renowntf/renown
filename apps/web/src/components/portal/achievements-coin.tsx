@@ -13,19 +13,24 @@ import "../../styles/achievements.css";
 
 const ROBOT_ICONS = "/assets/renown/robots";
 
+type Metal = readonly [string, string, string];
+
+/** The coin of a tier that is not reached yet. */
+const LOCKED: Metal = ["#d8cfbb", "#b9ae99", "#8f8573"];
+
 /** The metal of each tier: light, mid and dark, for the coin's gradients. */
-const METALS: Record<string, readonly [string, string, string]> = {
+const METALS: Record<string, Metal> = {
 	australium: ["#fff1a8", "#e7b53b", "#9a6a14"],
 	bronze: ["#f1b98a", "#b8693a", "#5f2f14"],
 	gravel: ["#c9c4bb", "#8d877d", "#4c4842"],
-	locked: ["#d8cfbb", "#b9ae99", "#8f8573"],
+	locked: LOCKED,
 	silver: ["#f6f7f8", "#aeb4ba", "#5d646b"],
 };
 
 /** A tier's metal id and its light, mid and dark; "locked" below Gravel. */
 function tierMetal(tier: number) {
 	const id = ACHIEVEMENT_TIERS[tier]?.id ?? "locked";
-	return { colors: METALS[id] ?? METALS.locked, id };
+	return { colors: METALS[id] ?? LOCKED, id };
 }
 
 /** A tier's metal as CSS colours for the card and the tier tally. */

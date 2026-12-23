@@ -30,6 +30,9 @@ export function MissionCard({
 	seasonName: string;
 }) {
 	const first = group.tracks[0];
+	if (!first) {
+		return null;
+	}
 	const href = boardHref(group.missionId, first.track);
 	const map = findMapById(group.mapId)?.label ?? group.mapId;
 	const finishers = group.tracks.reduce(

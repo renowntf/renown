@@ -114,7 +114,7 @@ export function Podium({
 								link={link}
 								place={place}
 								staged={staged}
-								zoneRef={staged ? zoneRefs[index] : noZone}
+								zoneRef={(staged && zoneRefs[index]) || noZone}
 							/>
 						) : null;
 					})}
