@@ -20,7 +20,7 @@ import {
 } from "./community-goals-model";
 import { isFresh } from "./lib/fresh";
 import { isRecord } from "./lib/stored-values";
-import { readSummaries } from "./steam-friends";
+import { readBoardSummaries } from "./steam-friends";
 
 // Reading a community goal's fight from the tallies and votes (see
 // community-goals-model.ts for the collections), the short-lived cache of
@@ -230,7 +230,7 @@ export async function communityGoalAnswer(
 	now: number
 ): Promise<CommunityGoalAnswer> {
 	const top = board.ranking.slice(0, COMMUNITY_TOP);
-	const names = await readSummaries(
+	const names = await readBoardSummaries(
 		top.map((entry) => entry.steamId),
 		now
 	).catch(() => new Map<string, { displayName: string }>());

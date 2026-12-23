@@ -17,6 +17,8 @@ const FRIENDS_TTL_MS = 300_000;
 const PROBLEM_TTL_MS = 30_000;
 /** A friend's name, picture and status are read again after this long. */
 const SUMMARY_TTL_MS = 120_000;
+/** A board shows a name this old while it is read again. */
+const BOARD_SUMMARY_TTL_MS = 21_600_000;
 /** Steam takes this many ids in one GetPlayerSummaries call. */
 const SUMMARY_BATCH = 100;
 /** Above this many remembered entries the old ones are dropped. */
@@ -77,6 +79,10 @@ const summariesSchema = z.object({
 
 const friendsOf = new Map<string, { at: number; value: FriendIds }>();
 const summaryOf = new Map<string, { at: number; value: FriendSummary }>();
+/** Accounts Steam answered nothing about, and when. */
+const unknownAt = new Map<string, { at: number; value: null }>();
+/** Accounts being read again behind a board that is already out. */
+const refreshing = new Set<string>();
 
 /** A clock that was set back must not make an old answer look new. */
 function isFresh(age: number, ttl: number): boolean {
@@ -237,7 +243,67 @@ export async function readSummaries(
 		summaryOf.set(player.steamid, { at: now, value });
 		found.set(player.steamid, value);
 	}
+	forget(unknownAt);
+	for (const id of missing) {
+		if (!found.has(id)) {
+			unknownAt.set(id, { at: now, value: null });
+		}
+	}
 	return found;
+}
+
+/**
+ * readSummaries for a public board, which shows names and pictures and no
+ * status: it does not wait for Steam for a merc whose name is known. One
+ * read a while ago is shown as it is and read again behind the answer; only
+ * a merc never read is waited for. An account Steam says nothing about is
+ * not asked for again at once.
+ */
+export async function readBoardSummaries(
+	steamIds: readonly string[],
+	now: number
+): Promise<ReadonlyMap<string, FriendSummary>> {
+	const found = new Map<string, FriendSummary>();
+	const missing: string[] = [];
+	const old: string[] = [];
+	for (const id of steamIds) {
+		const known = summaryOf.get(id);
+		if (known && isFresh(now - known.at, BOARD_SUMMARY_TTL_MS)) {
+			found.set(id, known.value);
+			if (!(isFresh(now - known.at, SUMMARY_TTL_MS) || refreshing.has(id))) {
+				old.push(id);
+			}
+			continue;
+		}
+		const unknown = unknownAt.get(id);
+		if (!(unknown && isFresh(now - unknown.at, SUMMARY_TTL_MS))) {
+			missing.push(id);
+		}
+	}
+	refreshBehind(old.slice(0, SUMMARY_BATCH), now);
+	if (missing.length > 0) {
+		for (const [id, summary] of await readSummaries(missing, now)) {
+			found.set(id, summary);
+		}
+	}
+	return found;
+}
+
+/** Reads these accounts again without anyone waiting for it. */
+function refreshBehind(steamIds: readonly string[], now: number): void {
+	if (steamIds.length === 0) {
+		return;
+	}
+	for (const id of steamIds) {
+		refreshing.add(id);
+	}
+	void readSummaries(steamIds, now)
+		.catch(() => undefined)
+		.finally(() => {
+			for (const id of steamIds) {
+				refreshing.delete(id);
+			}
+		});
 }
 
 const countriesSchema = z.object({
@@ -291,4 +357,6 @@ export async function readSteamCountries(
 export function forgetSteamFriends(): void {
 	friendsOf.clear();
 	summaryOf.clear();
+	unknownAt.clear();
+	refreshing.clear();
 }

@@ -1,6 +1,6 @@
 import { Clock, Effect } from "effect";
 
-import { readSummaries } from "./steam-friends";
+import { readBoardSummaries } from "./steam-friends";
 
 // A game server's sync carries no player name, so what it writes to a board
 // or a run reads "Steam 123456". The public reads swap that for the merc's
@@ -33,7 +33,7 @@ export function withSteamNames<
 		const answers = yield* Effect.promise(() =>
 			Promise.all(
 				batches.map((batch) =>
-					readSummaries(batch, now).catch(
+					readBoardSummaries(batch, now).catch(
 						() => new Map<string, { displayName: string }>()
 					)
 				)

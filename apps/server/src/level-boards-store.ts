@@ -17,7 +17,7 @@ import { orDefault } from "./lib/or-default";
 import { isRecord } from "./lib/stored-values";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
 import { Database } from "./services/database";
-import { readSummaries } from "./steam-friends";
+import { readBoardSummaries } from "./steam-friends";
 import { readRenownConfig } from "./store";
 import {
 	carriedOf,
@@ -208,7 +208,7 @@ export async function readLevelBoard(
 		return board;
 	}
 	// A Steam failure keeps the fallback names, never costs the board.
-	const names = await readSummaries(
+	const names = await readBoardSummaries(
 		board.map((entry) => entry.steamId),
 		now
 	).catch(() => new Map<string, { displayName: string }>());

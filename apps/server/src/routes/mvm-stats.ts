@@ -21,7 +21,7 @@ import {
 	readStatSheet,
 	STAT_TOTALS,
 } from "../stat-totals-store";
-import { readSummaries } from "../steam-friends";
+import { readBoardSummaries } from "../steam-friends";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 
@@ -64,7 +64,7 @@ function withNames<T extends { displayName: string; steamId: string }>(
 	now: number
 ) {
 	return Effect.promise(() =>
-		readSummaries(
+		readBoardSummaries(
 			rows.map((row) => row.steamId),
 			now
 		).catch(() => new Map<string, { displayName: string }>())

@@ -21,7 +21,7 @@ const testEnv = {
 };
 mock.module("@renown/env/server", () => ({ env: testEnv }));
 
-const { forgetSteamFriends } = await import("./steam-friends");
+const { forgetSteamFriends, readBoardSummaries } = await import("./steam-friends");
 const { withSteamNames } = await import("./steam-names");
 
 const ada = "76561198000009001";
@@ -90,6 +90,26 @@ describe("Steam names on public rows", () => {
 		const keyless = await Effect.runPromise(withSteamNames(rows));
 		expect(keyless[0]?.displayName).toBe("Steam 009001");
 		expect(steamCalls).toBe(0);
+	});
+
+	test("a name known for a while does not wait for Steam again", async () => {
+		const now = Date.now();
+		await readBoardSummaries([ada, bea], now);
+		expect(steamCalls).toBe(1);
+		// Steam has said nothing about Bea: not asked again at once.
+		await readBoardSummaries([ada, bea], now + 60_000);
+		expect(steamCalls).toBe(1);
+		// Steam does not answer now: the board still has the name.
+		globalThis.fetch = (() => {
+			steamCalls += 1;
+			return new Promise(() => undefined);
+		}) as unknown as typeof fetch;
+		const later = await readBoardSummaries([ada], now + 600_000);
+		expect(later.get(ada)?.displayName).toBe("Ada Lovelace");
+		expect(steamCalls).toBe(2);
+		// One read behind the board at a time.
+		await readBoardSummaries([ada], now + 600_000);
+		expect(steamCalls).toBe(2);
 	});
 
 	test("rows without a Steam ID ask Steam nothing", async () => {

@@ -25,7 +25,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { readSummaries } from "../steam-friends";
+import { readBoardSummaries } from "../steam-friends";
 import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
@@ -68,7 +68,7 @@ const PLAYERS_MAX = 100;
  * asked leaves them out: the cards fall back to the class emblem.
  */
 const steamPictures = (steamIds: readonly string[], now: number) =>
-	Effect.tryPromise(() => readSummaries(steamIds, now)).pipe(
+	Effect.tryPromise(() => readBoardSummaries(steamIds, now)).pipe(
 		Effect.map((summaries) => {
 			const pictures: Record<string, string> = {};
 			for (const [steamId, summary] of summaries) {
