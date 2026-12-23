@@ -10,6 +10,10 @@
 #          That release is tried again once the issue is closed. A newer
 #          release is tried as usual.
 #
+# A run started by hand only tests the latest release: it never moves the pin
+# and opens no issue. While AOT issue BLOCKER below is open, the half-hourly
+# runs do nothing, so no release is pinned; test one by hand meanwhile.
+#
 # To go back to an older AOT: turn this workflow off (Actions, AOT release,
 # Disable workflow) first, then revert the pin commit.
 # Only the pin job can write to the repo, and it runs nothing of AOT's.
@@ -30,6 +34,8 @@ concurrency:
 
 env:
   AOT: AttackOnTeufort/AOT
+  # Players crash on connect with an AOT newer than 1.5.6.
+  BLOCKER: 94
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 
@@ -44,6 +50,7 @@ jobs:
       commit: ${{ steps.newer.outputs.commit }}
       version: ${{ steps.newer.outputs.version }}
       title: ${{ steps.newer.outputs.title }}
+      pin: ${{ steps.newer.outputs.pin }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -61,13 +68,24 @@ jobs:
           # Forward only: a pin somebody moved past the release stays.
           [ "$(gh api "repos/$AOT/compare/$pin...$commit" --jq .status)" = ahead ] || exit 0
           title="AOT ${tag#v} did not pass Renown's checks"
+          { echo "commit=$commit"; echo "version=${tag#v}"; echo "title=$title"; } > found
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            echo "started by hand: tests only, the pin stays" | tee -a "$GITHUB_STEP_SUMMARY"
+            cat found >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          blocker=$(gh api "repos/$AOT/issues/$BLOCKER" --jq .state)
+          if [ "$blocker" != closed ]; then
+            echo "held by $AOT issue $BLOCKER" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           held=$(gh issue list --state open --limit 200 --json number,title |
             jq -r --arg title "$title" '.[] | select(.title == $title) | .number')
           if [ -n "$held" ]; then
             echo "held by issue $held" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          { echo "commit=$commit"; echo "version=${tag#v}"; echo "title=$title"; } >> "$GITHUB_OUTPUT"
+          { cat found; echo pin=yes; } >> "$GITHUB_OUTPUT"
 
   test:
     needs: check
@@ -127,6 +145,7 @@ jobs:
 
   pin:
     needs: [check, test]
+    if: needs.check.outputs.pin == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -160,7 +179,7 @@ jobs:
 
   hold:
     needs: [check, test, pin]
-    if: failure() && needs.check.outputs.commit != ''
+    if: failure() && needs.check.outputs.pin == 'yes'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
