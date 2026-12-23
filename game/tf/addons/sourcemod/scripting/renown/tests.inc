@@ -294,6 +294,7 @@ void RunRenownTests()
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
     // Defined in run_clock_tests.inc.
     RunRenownTestSuite("run clocks", RenownTest_RunClock);
+    RunRenownTestSuite("lost waves on the run timer", RenownTest_TimerLoss);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);
     // Defined in surges_tests.inc: surge events on every server.
     RunRenownTestSuite("surge effects", RenownTest_SurgeEffects);

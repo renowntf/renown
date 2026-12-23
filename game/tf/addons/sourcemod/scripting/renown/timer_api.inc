@@ -58,6 +58,7 @@ void SubmitRenownTimedRun()
     body.SetString("track", g_TimerTrack);
     body.SetInt("startWave", g_TimerStartWave);
     body.SetInt("durationMs", g_TimerFinishedMs);
+    body.SetInt("lostTries", g_TimerLostTries > RENOWN_TIMER_MAX_LOST_TRIES ? RENOWN_TIMER_MAX_LOST_TRIES : g_TimerLostTries);
     JSONArray splits = new JSONArray();
     for (int index = 0; index < g_TimerSplitCount; index++)
     {

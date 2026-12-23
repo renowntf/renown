@@ -120,6 +120,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
             RenownTrace("mission_reset_fail_event", "wave=%d reset=%d", g_Wave, IsRenownMvmResetPending());
             RemoveRenownRobotMarkers();
             ReleaseRenownHardcoreLock(false);
+            OnRenownTimerMissionReset();
             return;
         }
         RenownTrace("wave_fail", "wave=%d", g_Wave);
@@ -127,7 +128,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         CountRenownMvmWaveLost();
         // Nobody clears a lost wave; its retry is credited from its own start.
         CloseRenownWaveCredit();
-        EndRenownRunPlayWave();
+        DropRenownRunPlayWave();
         g_RollingWaveClearedAt = 0.0;
         // TF2 restarts the round next; the marker must not be there for it.
         RemoveRenownRobotMarkers();
@@ -163,7 +164,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
                 return;
             }
             RenownTrace("mission_wave_retry", "wave=%d", g_Wave);
-            // A timed attempt is still void: a lost wave is never a clean run.
+            // A timed run goes on without the lost try; a reset ends it.
             OnRenownTimerWaveFailed();
             if (!told)
             {
@@ -174,8 +175,6 @@ void HandleRenownGameEvent(Event event, const char[] name)
         // Only a Gauntlet whose whole squad left (gauntlet_squad.inc) is over:
         // the playlist moves on.
         OnRenownLiveWaveFailed();
-        // Before FinishRenownRun, so the timer says why it stopped.
-        OnRenownTimerWaveFailed();
         FinishRenownRun(false);
         OnRenownObjectiveRunEnded();
         return;

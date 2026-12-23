@@ -12,7 +12,7 @@ description: The mission timer, world records, personal bests, season bests, spl
 />
 
 <InShort>
-- **Only waves in play count.** Setup and ready-up between waves never do.
+- **Only won waves count.** Lost tries and the breaks between waves never do.
 - **Be there at wave 1 and at the end** to get the time. Late joiners are listed, not timed.
 - **Every board is one mission, one track, one squad size,** all time or this season.
 - **Personal bests earn points,** points rank you, and your rank gives a title in TF2 quality colours.
@@ -27,11 +27,13 @@ The game servers and the site follow the same rules, so a time means the same th
 
 - The timer starts when the first wave of the route starts. On a full mission that is wave 1. On Blitz it is the wave the Blitz route starts at.
 - The timer stops when the last wave of the route is cleared.
-- Only waves in play count. The clock stops when a wave is cleared and goes on when the next wave starts, so setup and the ready-up between waves never count. The run time on the mission complete screen and in the run report counts the same way.
-- At every wave cleared the run takes a split: the time since the first wave started. The last split is the run time.
+- Only won waves count. The clock stops when a wave is cleared and goes on when the next wave starts, so setup and the ready-up between waves never count.
+- A lost wave does not end the timed run. The clock goes back to where it was when that wave started, so the lost try is not in the time, and it goes on with the next try. Boards and the run report say how many tries the squad lost.
+- The run time on the mission complete screen and in the run report counts the same way.
+- At every wave cleared the run takes a split: the run time so far. The last split is the run time.
 - Times are kept to the millisecond and shown like a timer server shows them, for example `21:34.567`, or `1:02:03.004` from an hour on.
 
-Only a run that ends with the last wave cleared is timed. A lost or abandoned run sets no time.
+Only a run that ends with the last wave cleared is timed. An abandoned run sets no time.
 
 ## Tracks
 
@@ -127,14 +129,15 @@ The game server times runs by the rules above.
 - The mercs in RED at that moment are the start roster. A merc counts as in from the start when they are in the roster and still in RED at the end. A reconnect keeps it, because the roster is kept by Steam ID.
 - Every wave cleared takes a split. The last wave cleared stops the timer and sends the run.
 - Times stay exact to the millisecond however long the server has been up.
-- A lost wave, a mission reset, a restart, a change of mission or mode, a jump to another wave, or turning on cheats or changing the game speed stops the timer. Everyone is told why, and that attempt is never saved. A run cannot start while cheats are on or the game speed is changed.
+- A lost wave takes its try off the clock and the timer goes on with the next try. Everyone is told the time it went back to.
+- A mission reset, a restart, a change of mission or mode, a jump to another wave, or turning on cheats or changing the game speed stops the timer. Everyone is told why, and that attempt is never saved. A run cannot start while cheats are on or the game speed is changed.
 
 ### What mercs see
 
 - **HUD.** A small line at the top centre of the screen shows the run time to the millisecond and the delta against the merc's own personal best at the last split, in green when ahead and red when behind. It leaves the wave out, since TF2's own wave bar shows it. It is only drawn while a timed run is live.
 - **Run start.** Each merc is told the record and their own best.
 - **Splits.** At every wave cleared each merc gets a chat line for their own split, for example `Wave 3 split 6:12.340 (PB -0:03.211 | WR +0:21.004)`.
-- **Finish.** Everyone sees the run time against the record. When the result comes back, a new all-time record, season record or squad size record is announced to everyone with a sound. Each merc gets their own line with their personal best, first clear or time against their best, and their rank on the board. A new personal best also gets a short line to everyone. A merc who joined late is told the time is not on their record.
+- **Finish.** Everyone sees the run time against the record, and how many tries were lost on the way. When the result comes back, a new all-time record, season record or squad size record is announced to everyone with a sound. Each merc gets their own line with their personal best, first clear or time against their best, and their rank on the board. A new personal best also gets a short line to everyone. A merc who joined late is told the time is not on their record.
 
 ### Commands
 

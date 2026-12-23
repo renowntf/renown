@@ -52,7 +52,9 @@ The game server plugin times runs in `renown/timer.inc`. It follows the rules ab
 
 - The timer starts when the route's first wave starts (wave 1, or the Blitz start wave) on a server running Missions, Blitz or Elite Ops. The track comes from the playlist. A server without a playlist, or one that could not reach the schedule, times the full mission. Expeditions are never timed.
 - Times come from a high-resolution clock that is sampled only at splits, so they stay exact to the millisecond however long the server has been up.
-- A lost wave, a mission reset, a restart, a change of mission or mode, a jump to another wave, or a change of `sv_cheats` or `host_timescale` stops the timer. Everyone is told why, and that attempt is never sent. A run cannot start while `sv_cheats` is on or `host_timescale` is not 1.
+- The run time is the winning try of every wave added up. A lost wave drops that try: the clock goes back to the last split and goes on when the wave starts again. The run counts its lost tries. A lost wave is told from a mission reset by the robots' round win (`teamplay_round_win`), which TF2 only sends for a real loss.
+- The log shows it: `timer: wave 3 of mvm_decoy lost, 1 lost tries in this run`, and at the end `timer: mission ... cleared in 21:34.567, 7 waves, 1 lost tries`.
+- A mission reset, a restart, a change of mission or mode, a jump to another wave, or a change of `sv_cheats` or `host_timescale` stops the timer. Everyone is told why, and that attempt is never sent. A run cannot start while `sv_cheats` is on or `host_timescale` is not 1.
 
 ### What mercs see
 
@@ -96,8 +98,9 @@ Needs the sync token as `Authorization: Bearer <token>` and a server id on the a
 | `mapId` | The map |
 | `track` | `mission`, `blitz` or `elite` |
 | `startWave` | 1, or the Blitz start wave |
-| `durationMs` | The run time |
-| `splitsMs` | The time at each wave cleared, one per wave; the last one is `durationMs` |
+| `durationMs` | The run time: won waves only |
+| `lostTries` | Optional. Lost waves the squad played again, 0 to 999. Their time is not in `durationMs` |
+| `splitsMs` | The run time at each wave cleared, one per wave; the last one is `durationMs` |
 | `finishedAt` | When the last wave was cleared |
 | `squad` | The mercs in the server at the end, each with `steamId` (17 digits), `displayName`, `className` (or null) and `fromStart` |
 
@@ -139,7 +142,7 @@ Answers a `TimerIndex` with the current `seasonId` and `missions`, which lists e
 
 `GET /api/renown/timer/board?missionId=&track=&category=any&period=all&offset=0&limit=50`
 
-A `TimerBoard`. `limit` is at most 100. `rows` are runs, each once, in board order, with `place`, `timeMs`, `gapMs` (behind the top time), `points`, `splitsMs`, `finishedAt`, `runId` and the whole `squad` (late joiners marked with `fromStart` false). `total` is the number of runs for paging, `finishers` the number of mercs with a time, and `you` the signed-in merc's own best run wherever it places.
+A `TimerBoard`. `limit` is at most 100. `rows` are runs, each once, in board order, with `place`, `timeMs`, `gapMs` (behind the top time), `points`, `splitsMs`, `finishedAt`, `runId`, `lostTries` and the whole `squad` (late joiners marked with `fromStart` false). `total` is the number of runs for paging, `finishers` the number of mercs with a time, and `you` the signed-in merc's own best run wherever it places.
 
 ### Recent records
 
@@ -163,7 +166,7 @@ Answers a `TimerPlayer` with `displayName`, the all-time `ranking` row, the `sea
 
 `GET /api/renown/timer/runs/:runId?category=any`
 
-Answers a `TimerRunDetail` with the run, its `splitsMs`, `squad`, `startWave`, `seasonId`, the board's all-time `record` row to compare splits against, and the run's `place` on that board. `place` is null when the run is no longer anyone's personal best there. `category` picks the board, Any squad by default. Answers `404` for an unknown run.
+Answers a `TimerRunDetail` with the run, its `splitsMs`, `lostTries`, `squad`, `startWave`, `seasonId`, the board's all-time `record` row to compare splits against, and the run's `place` on that board. `place` is null when the run is no longer anyone's personal best there. `category` picks the board, Any squad by default. Answers `404` for an unknown run.
 
 ### Caching
 
@@ -173,7 +176,7 @@ The public reads answer with a short shared cache (15 seconds, then stale while 
 
 | Collection | Holds |
 | --- | --- |
-| `renown_timed_runs` | One document per run, keyed by the public run id, with its splits, squad, season and the outcomes it answered |
+| `renown_timed_runs` | One document per run, keyed by the public run id, with its splits, lost tries (left out when none), squad, season and the outcomes it answered |
 | `renown_timer_pbs` | One document per merc, board and period: the run id, time, splits and finish of the merc's best, and their best segments |
 | `renown_timer_feed` | The records feed |
 

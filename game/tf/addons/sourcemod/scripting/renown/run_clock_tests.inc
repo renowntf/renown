@@ -35,6 +35,13 @@ public void RenownTest_RunClock()
     g_WaveStartedAt = now - 5.0;
     StartRenownRunPlayWave();
     int secondWave = GetRunDurationSeconds();
+    // Wave 2 is lost: its try is off the clock, and the next one counts.
+    DropRenownRunPlayWave();
+    int lost = GetRunDurationSeconds();
+    g_WaveStartedAt = now - 7.0;
+    StartRenownRunPlayWave();
+    EndRenownRunPlayWave();
+    int wonAfterLoss = GetRunDurationSeconds();
 
     g_RunStartedAt = savedRunStart;
     g_WaveStartedAt = savedWaveStart;
@@ -47,6 +54,8 @@ public void RenownTest_RunClock()
     AssertEq("run time: the break between waves is left out", inBreak, cleared);
     AssertEq("run time: a wave closed twice counts once", clearedTwice, cleared);
     AssertTrue("run time: the next wave adds on", secondWave >= cleared + 4 && secondWave <= cleared + 5);
+    AssertEq("run time: a lost try is left out", lost, cleared);
+    AssertTrue("run time: the try that won the wave counts", wonAfterLoss >= cleared + 6 && wonAfterLoss <= cleared + 7);
 
     // The records clock: what it had, put back at the end.
     bool savedRunning = g_TimerWaveRunning;

@@ -8,9 +8,9 @@
 // built next to their tables (tokens.inc, spells.inc). An API older than a
 // field refuses the whole sync, so the API ships first.
 
-// The run's time: only waves in play count, from each wave's start to its
-// clear or loss. Setup before wave 1, the breaks between waves and the wait
-// after the last one are left out. A lost wave's time counts: it was played.
+// The run's time: only won waves count, from each wave's start to its clear,
+// and the wave in play. Setup before wave 1, the breaks between waves, the
+// wait after the last one and lost tries (#326) are left out.
 int GetRunDurationSeconds()
 {
     if (g_RunStartedAt <= 0.0)
@@ -39,7 +39,13 @@ void StartRenownRunPlayWave()
     g_RunWaveTimed = true;
 }
 
-// A wave was cleared or lost, or the run ended: its time is banked.
+// The wave was lost: its try is not in the run's time.
+void DropRenownRunPlayWave()
+{
+    g_RunWaveTimed = false;
+}
+
+// A wave was cleared, or the run ended: its time is banked.
 void EndRenownRunPlayWave()
 {
     if (!g_RunWaveTimed)

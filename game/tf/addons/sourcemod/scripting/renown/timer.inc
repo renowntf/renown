@@ -11,9 +11,13 @@
 // the Blitz start wave) to the moment its last wave is cleared, with a split
 // at every wave cleared. Only waves in play count: the clock stops when a
 // wave is cleared and goes on when the next one starts, so setup and the
-// ready-up between waves never count. A lost wave, a
-// restart, a change of mission or mode, or a change of sv_cheats or
-// host_timescale ends the timed attempt without sending it anywhere.
+// ready-up between waves never count. Only won waves count (#326): a lost
+// wave drops its try, the clock goes back to the last split, and the next
+// try goes on from there. The run counts its lost tries.
+//
+// A mission reset, a restart, a change of mission or mode, or a change of
+// sv_cheats or host_timescale ends the timed attempt without sending it
+// anywhere.
 //
 // The rules follow packages/game-data/src/timer.ts: times are whole
 // milliseconds, a wave takes at least 15 seconds, a run lasts at most 4 hours
@@ -33,6 +37,7 @@
 #define RENOWN_TIMER_MAX_SQUAD 10
 #define RENOWN_TIMER_MIN_WAVE_MS 15000
 #define RENOWN_TIMER_MAX_RUN_MS 14400000
+#define RENOWN_TIMER_MAX_LOST_TRIES 999
 #define RENOWN_TIMER_EVEN_DELTA "±0:00.000"
 
 #define RENOWN_TIMER_HUD_INTERVAL 0.1
@@ -45,6 +50,8 @@
 // One record lookup per merc this often.
 #define RENOWN_TIMER_ASK_COOLDOWN 3.0
 #define RENOWN_TIMER_LOG_SECONDS 60
+// TF2's own round restart comes this soon after a lost wave at the latest.
+#define RENOWN_TIMER_LOSS_RESTART_SECONDS 20.0
 
 // A merc's cached standing: personal best, season best, place, split count,
 // then the personal best splits.
@@ -88,7 +95,10 @@ int g_TimerSplitCount;
 int g_TimerElapsedMs;
 float g_TimerCarryMs;
 float g_TimerSampledAt;
-// SteamID64s of the mercs in RED when the first wave started.
+// Lost waves the squad played again, and when the last one was lost.
+int g_TimerLostTries;
+float g_TimerLostAt;
+// SteamID64s of the mercs in RED when the first wave (its last try) started.
 StringMap g_TimerRoster;
 
 // The compare answer for the run: the record, the season record and each
@@ -154,6 +164,7 @@ void InitRenownTimer()
     {
         g_CvarTimerTimescale.AddChangeHook(OnRenownTimerGuardChanged);
     }
+    HookEventEx("teamplay_round_win", Event_RenownTimerRoundWin, EventHookMode_Post);
     RegConsoleCmd("sm_wr", CommandRenownTimerRecord, "Show the record and the top 3 times of this mission");
     RegConsoleCmd("sm_top", CommandRenownTimerTop, "Show the top 10 times of this mission");
     RegConsoleCmd("sm_pb", CommandRenownTimerPersonalBest, "Show your personal best on this mission, or another merc's: sm_pb [name]");
@@ -229,6 +240,7 @@ public void OnRenownTimerGuardChanged(ConVar convar, const char[] oldValue, cons
 
 #include "renown/timer_format.inc"
 #include "renown/run_clock_tests.inc"
+#include "renown/timer_loss_tests.inc"
 
 #include "renown/timer_run.inc"
 

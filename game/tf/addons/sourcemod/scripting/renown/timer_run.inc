@@ -14,6 +14,10 @@ void OnRenownTimerWaveStarted(int wave)
             // The break before it is dropped: the clock goes on from here.
             if (!g_TimerWaveRunning)
             {
+                if (g_TimerSplitCount == 0)
+                {
+                    StartRenownTimerFirstWaveAgain();
+                }
                 ResumeRenownTimerClock();
             }
             g_TimerWaveRunning = true;
@@ -49,29 +53,8 @@ void TryStartRenownTimer(int wave)
         return;
     }
 
-    g_TimerRoster.Clear();
-    char steamIds[RENOWN_TIMER_MAX_SQUAD * 24], steamId[32];
-    steamIds[0] = '\0';
-    int mercs = 0;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (!IsRenownTimerMerc(client) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
-        {
-            continue;
-        }
-        g_TimerRoster.SetValue(steamId, 1);
-        // The compare endpoint takes at most 10 Steam IDs.
-        if (mercs < RENOWN_TIMER_MAX_SQUAD)
-        {
-            if (mercs > 0)
-            {
-                StrCat(steamIds, sizeof(steamIds), ",");
-            }
-            StrCat(steamIds, sizeof(steamIds), steamId);
-        }
-        mercs++;
-    }
-    if (mercs == 0)
+    char steamIds[RENOWN_TIMER_MAX_SQUAD * 24];
+    if (FillRenownTimerRoster(steamIds, sizeof(steamIds)) == 0)
     {
         return;
     }
@@ -86,6 +69,8 @@ void TryStartRenownTimer(int wave)
     g_TimerStartWave = wave;
     g_TimerRouteWaves = ReadRenownTimerRouteWaves(wave);
     g_TimerSplitCount = 0;
+    g_TimerLostTries = 0;
+    g_TimerLostAt = 0.0;
     g_TimerElapsedMs = 0;
     g_TimerCarryMs = 0.0;
     g_TimerProfiler.Start();
@@ -127,6 +112,50 @@ void TryStartRenownTimer(int wave)
 #endif
 }
 
+// The mercs in RED now are the ones in from the start. Gives how many, and
+// their Steam IDs for the compare endpoint, which takes at most 10.
+int FillRenownTimerRoster(char[] steamIds, int maxlen)
+{
+    g_TimerRoster.Clear();
+    char steamId[32];
+    steamIds[0] = '\0';
+    int mercs = 0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownTimerMerc(client) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
+        {
+            continue;
+        }
+        g_TimerRoster.SetValue(steamId, 1);
+        if (mercs < RENOWN_TIMER_MAX_SQUAD)
+        {
+            if (mercs > 0)
+            {
+                StrCat(steamIds, maxlen, ",");
+            }
+            StrCat(steamIds, maxlen, steamId);
+        }
+        mercs++;
+    }
+    return mercs;
+}
+
+// The first wave again after it was lost. Nothing is on the clock yet, so
+// the squad of this try is the one that is in from the start.
+void StartRenownTimerFirstWaveAgain()
+{
+    char steamIds[RENOWN_TIMER_MAX_SQUAD * 24];
+    int mercs = FillRenownTimerRoster(steamIds, sizeof(steamIds));
+#if defined _ripext_included_
+    if (mercs > 0)
+    {
+        RequestRenownTimerCompare(steamIds);
+    }
+#else
+    #pragma unused mercs
+#endif
+}
+
 // A timed attempt is over and will not be sent. The reason is told to
 // everyone so nobody wonders where their time went.
 void VoidRenownTimer(const char[] reason, bool announce)
@@ -144,10 +173,51 @@ void VoidRenownTimer(const char[] reason, bool announce)
     }
 }
 
-// From mvm_wave_failed, before the run is closed.
+// TF2 sends the robots' round win for a lost wave (the bomb went in, or
+// run_outcome.inc lost it), and none when a mission is reset, voted or
+// loaded again.
+public void Event_RenownTimerRoundWin(Event event, const char[] name, bool dontBroadcast)
+{
+    OnRenownTimerRoundWin(event.GetInt("team"));
+}
+
+// A lost wave drops its try: the clock was last read at the last split, so it
+// holds there until the wave starts again (ResumeRenownTimerClock).
+void OnRenownTimerRoundWin(int team)
+{
+    if (!g_TimerLive || !g_TimerWaveRunning || !IsRenownMvmRuntime() || team != RenownRobotTeam())
+    {
+        return;
+    }
+    g_TimerWaveRunning = false;
+    g_TimerLostTries++;
+    g_TimerLostAt = GetGameTime();
+    char time[24];
+    FormatRenownRunTime(g_TimerElapsedMs, time, sizeof(time));
+    LogMessage("timer: wave %d of %s lost, %d lost tries in this run, the clock is back to %s", g_TimerStartWave + g_TimerSplitCount, g_TimerMission, g_TimerLostTries, time);
+    RenownChatAll("Lost try off the clock: back to {value}%s", time);
+}
+
+// From mvm_wave_failed while a wave ran. A lost wave stopped the clock above
+// already; with the clock still running, the mission was reset.
 void OnRenownTimerWaveFailed()
 {
-    VoidRenownTimer(g_TimerWaveRunning ? "the wave was lost" : "the mission was reset", true);
+    if (g_TimerWaveRunning)
+    {
+        VoidRenownTimer("the mission was reset", true);
+    }
+}
+
+// From mvm_wave_failed with no wave running: the mission was reset, or this
+// is TF2's round restart after the lost wave. A reset later on, with nothing
+// won yet, starts a new run with no lost tries. With waves won, the reset
+// goes back to wave 1, which ends this run (OnRenownTimerWaveStarted).
+void OnRenownTimerMissionReset()
+{
+    if (g_TimerLive && !g_TimerWaveRunning && g_TimerSplitCount == 0 && g_TimerLostTries > 0 && GetGameTime() - g_TimerLostAt > RENOWN_TIMER_LOSS_RESTART_SECONDS)
+    {
+        VoidRenownTimer("the mission was reset", true);
+    }
 }
 
 void OnRenownTimerWaveCleared()
@@ -344,7 +414,14 @@ void FinishRenownTimer()
         FormatRenownTimeDeltaChat(duration - g_TimerRecordMs, delta, sizeof(delta), true);
         FormatEx(against, sizeof(against), " (WR %s)", delta);
     }
-    RenownChatAll("Cleared in {value}%s{reset}%s", time, against);
+    char lost[24];
+    lost[0] = '\0';
+    if (g_TimerLostTries > 0)
+    {
+        FormatEx(lost, sizeof(lost), ", %d lost %s", g_TimerLostTries, g_TimerLostTries == 1 ? "try" : "tries");
+    }
+    RenownChatAll("Cleared in {value}%s{reset}%s%s", time, against, lost);
+    LogMessage("timer: mission %s (%s) cleared in %s, %d waves, %d lost tries, run %s", g_TimerMission, g_TimerTrack, time, g_TimerSplitCount, g_TimerLostTries, g_TimerRunId);
 
     char reason[96];
     reason[0] = '\0';
