@@ -36,12 +36,16 @@ import {
 } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
 import { useWaitOver } from "../use-wait-over";
-import { RecordsBoard } from "./records-board";
-import { RecordsGauntlet } from "./records-gauntlet";
+import {
+	RecordsBoard,
+	RecordsGauntlet,
+	RecordsMap,
+	RecordsModes,
+	RecordsPlayer,
+	RecordsRun,
+} from "./lazy-records";
 import { RecordsBriefWait, RecordsTabsWait } from "./records-hub-wait";
-import { RecordsMap } from "./records-map";
 import { MapsWall } from "./records-maps";
-import { RecordsModes } from "./records-modes";
 import {
 	RecordsLink,
 	RecordsNav,
@@ -50,8 +54,6 @@ import {
 	RecordsTabs,
 	TierTag,
 } from "./records-parts";
-import { RecordsPlayer } from "./records-player";
-import { RecordsRun } from "./records-run";
 import { RecordsTotals, totalRuns } from "./records-totals";
 import { MissionsIndex } from "./records-view-missions";
 import { RankingView } from "./records-view-ranking";

@@ -1,19 +1,13 @@
 // What a map's profile lists, from the game data alone: its missions (with
-// Attack on Teufort's routes on a stock map), every robot they send grouped
-// by rank, and the bounties posted there; and the wall of every map with a
-// mission, in its three shelves. No React, no API.
+// Attack on Teufort's routes on a stock map); and the wall of every map with
+// a mission, in its three shelves. No React, no API. The robots its missions
+// send are in records-map-robot-lists.ts, so the wall loads no robot roster.
 
 import {
 	AOT_BLOCKED_MAPS,
-	bountiesOfMission,
 	EVERY_AOT_ROUTE,
 	MAPS,
 	MVM_MISSIONS,
-	MVM_ROBOTS,
-	type MvmRobotBounty,
-	type MvmRobotDefinition,
-	type MvmRobotKind,
-	robotsOfMission,
 	WORKSHOP_MAPS,
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
@@ -50,55 +44,6 @@ export function missionsOf(mapId: string): ProfileMission[] {
 		}
 	}
 	return missions;
-}
-
-const KIND_ORDER: readonly MvmRobotKind[] = [
-	"boss",
-	"giant",
-	"tank",
-	"robot",
-	"support",
-];
-
-export const KIND_GROUPS: Record<MvmRobotKind, string> = {
-	boss: "Bosses",
-	giant: "Giants",
-	robot: "Rank and file",
-	support: "Support",
-	tank: "Tanks",
-};
-
-export interface RobotRank {
-	kind: MvmRobotKind;
-	robots: MvmRobotDefinition[];
-}
-
-/** Every robot the missions send, toughest first, and the same robots
- * grouped by rank (bosses first). */
-export function robotsOf(missions: readonly ProfileMission[]): {
-	ranks: RobotRank[];
-	robots: MvmRobotDefinition[];
-} {
-	const robotIds = new Set<string>();
-	for (const mission of missions) {
-		for (const { robot } of robotsOfMission(mission.id)) {
-			robotIds.add(robot.id);
-		}
-	}
-	const robots = MVM_ROBOTS.filter((robot) => robotIds.has(robot.id)).sort(
-		(a, b) => b.health - a.health
-	);
-	const ranks = KIND_ORDER.map((kind) => ({
-		kind,
-		robots: robots.filter((robot) => robot.kind === kind),
-	})).filter((rank) => rank.robots.length > 0);
-	return { ranks, robots };
-}
-
-export function bountiesOf(
-	missions: readonly ProfileMission[]
-): MvmRobotBounty[] {
-	return missions.flatMap((mission) => bountiesOfMission(mission.id));
 }
 
 /* ------------------------------------------------------------------------ */

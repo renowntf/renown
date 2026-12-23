@@ -21,6 +21,8 @@ import type { ItemsView, TokenInventory } from "./items-view";
 import { RecordsNav } from "./records-parts";
 import type { StoreView } from "./store-view";
 
+import "./records-ahead";
+
 // Each screen is its own chunk: the home lobby, the page most visitors open
 // first (often on a phone), loads none of them. A screen opened from its
 // own address is still drawn on the server, and its chunk comes with the

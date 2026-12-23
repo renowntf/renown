@@ -12,11 +12,8 @@ import {
 
 import { RobotHead } from "../robot-head";
 import { FestiveWeapon } from "./festive-weapon";
-import {
-	KIND_GROUPS,
-	type ProfileMission,
-	type RobotRank,
-} from "./records-map-data";
+import type { ProfileMission } from "./records-map-data";
+import { KIND_GROUPS, type RobotRank } from "./records-map-robot-lists";
 import { formatNumber } from "./shared";
 
 export function MapRobots({ ranks }: { ranks: readonly RobotRank[] }) {

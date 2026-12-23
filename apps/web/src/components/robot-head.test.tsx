@@ -92,8 +92,8 @@ let MapBounties: typeof MapModule.MapBounties;
 let FileHead: typeof DossierModule.FileHead;
 let GhostTown: typeof GhostModule.GhostTown;
 let missionsOf: typeof import("./portal/records-map-data").missionsOf;
-let robotsOf: typeof import("./portal/records-map-data").robotsOf;
-let bountiesOf: typeof import("./portal/records-map-data").bountiesOf;
+let robotsOf: typeof import("./portal/records-map-robot-lists").robotsOf;
+let bountiesOf: typeof import("./portal/records-map-robot-lists").bountiesOf;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
@@ -106,8 +106,9 @@ beforeAll(async () => {
 	({ MapBounties, MapRobots } = await import("./portal/records-map-robots"));
 	({ FileHead } = await import("./portal/robot-dossier"));
 	({ GhostTown } = await import("./season-0/ghost-town"));
-	({ bountiesOf, missionsOf, robotsOf } = await import(
-		"./portal/records-map-data"
+	({ missionsOf } = await import("./portal/records-map-data"));
+	({ bountiesOf, robotsOf } = await import(
+		"./portal/records-map-robot-lists"
 	));
 }, 30_000);
 
