@@ -45,6 +45,17 @@ jobs:
       - name: Tests
         run: bun tools/public-tests.ts
 
+  # The game host's TF2 update script on a fake Steam and a fake server: it
+  # updates an empty server at once and warns players before any restart.
+  tf2-update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: sudo bash infra/game-server/test/tf2-update.test.sh
+
   # The site in a phone-sized browser with touch: from one bottom drawer to
   # the next. The runner image has Chrome.
   phone:

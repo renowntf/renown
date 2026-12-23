@@ -10,7 +10,10 @@
 #                                    to receive the latest update" runs a check at once; updates each queued
 #                                    instance: empty or stopped right away; players on: chat and center warnings
 #                                    (when found, then 10, 5 and 1 min before the cap), then the next map change or
-#                                    the 15 min cap, whichever comes first
+#                                    the 15 min cap, whichever comes first. No restart without a warning: a warning
+#                                    rcon did not take is sent again, a cap that ran out before any warning (the
+#                                    watcher was down, a package ship held the lock) gives the last warning's time
+#                                    once more, and a server only counts as empty when status says 0 humans
 #   tf2-update.sh --boot <inst>      ExecStartPre of renown-tf2@ (drop-in tf2-update.conf): update before every
 #                                    start, at most TF2U_BOOT_LIMIT s; when Steam fails the old build starts (logged,
 #                                    and no new try for 30 min, so a crash loop does not wait on Steam each time),
@@ -82,10 +85,10 @@ steam_update() { # dir limit: app_update 232250 into $T/<dir> as tf2, no validat
 	return 1
 }
 
-players() { # inst port: humans from rcon status; -1 when it does not answer
+players() { # inst port: humans from rcon status; -1 when it does not answer, or answers without the count
 	local out
 	out=$(timeout 15 python3 "$R/rcon.py" 127.0.0.1 "$2" "$R/secrets/rcon-$1" status 2>/dev/null) || { echo -1; return; }
-	echo "$out" | sed -n 's/^players *: *\([0-9]*\) humans.*/\1/p' | head -1 | grep . || echo 0
+	echo "$out" | sed -n 's/^players *: *\([0-9]*\) humans.*/\1/p' | head -1 | grep . || echo -1
 }
 rcon() { timeout 15 python3 "$R/rcon.py" 127.0.0.1 "$2" "$R/secrets/rcon-$1" "$3" 2>/dev/null; }
 
@@ -154,7 +157,8 @@ after_check() { # inst port: as game-ship.sh --check, up to 180 s for the server
 	return 1
 }
 
-clear_state() { rm -f "$RUN/$1.need" "$RUN/$1.warned" "$RUN/$1.noticed" "$RUN/$1.srcds" "$RUN/$1.applying"; }
+clear_warned() { rm -f "$RUN/$1.warned" "$RUN/$1.noticed" "$RUN/$1.unsent" "$RUN/$1.grace"; }
+clear_state() { clear_warned "$1"; rm -f "$RUN/$1.need" "$RUN/$1.srcds" "$RUN/$1.applying"; }
 
 apply() { # inst port reason: stop, update, start under ship.lock; then the after-check and the gamedata check
 	local inst=$1 port=$2 why=$3 old new bv was=0 t0 n
@@ -162,7 +166,16 @@ apply() { # inst port reason: stop, update, start under ship.lock; then the afte
 	if ! flock -w 600 8; then exec 8>&-; say "apply waits: $inst, a package ship holds the lock (next try in $POLL s)"; return 1; fi
 	t0=$(date +%s); old=$(ver "$T/$inst"); bv=$(ver "$T/base")
 	systemctl is-active -q "renown-tf2@$inst" && was=1
+	if [ "$old" = "$bv" ]; then   # its own start brought it up to date while this waited for the lock
+		exec 8>&-; say "$inst: already on $bv, nothing to update"; clear_state "$inst"; return 0
+	fi
 	n=0; [ $was = 1 ] && n=$(players "$inst" "$port")
+	case $why in "empty server"|"server not running")   # the lock can take minutes: is it still empty?
+		if [ "$n" != 0 ]; then
+			exec 8>&-; clear_warned "$inst"
+			say "put off: $inst is not empty any more (players $n), warnings first"; return 1
+		fi ;;
+	esac
 	if [ "$n" != 0 ] && [ "$n" != -1 ]; then
 		rcon "$inst" "$port" "sm_csay TF2 update: restarting now" >/dev/null
 		rcon "$inst" "$port" "sm_say [TF2 update] Restarting now for the TF2 update. Rejoin in a minute or two." >/dev/null
@@ -190,13 +203,14 @@ apply() { # inst port reason: stop, update, start under ship.lock; then the afte
 	return 0
 }
 
-warn() { # inst port mark players [drill: the same text, the chat line says no restart follows]
+warn() { # inst port seconds players [drill: the same text, the chat line says no restart follows]; 1 when not sent
 	local label ok=sent tag="" pre=""
 	label=$(span "$3")
 	[ -n "${5:-}" ] && { tag=" (Drill: no restart.)"; pre="drill: "; }
 	rcon "$1" "$2" "sm_say [TF2 update] This server restarts in $label for a TF2 update, or at the next map change if that comes first. Rejoin in a minute or two.$tag" >/dev/null || ok="NOT sent, rcon did not answer"
 	rcon "$1" "$2" "sm_csay TF2 update: server restarts in $label" >/dev/null || ok="NOT sent, rcon did not answer"
 	say "${pre}warned: $1 restart in $label, chat and center text $ok, players $4"
+	[ "$ok" = sent ]
 }
 
 drill() { # inst [gap s]: every player warning of an update window, gap s apart; no update, no restart (#280 screenshots)
@@ -220,8 +234,8 @@ drill() { # inst [gap s]: every player warning of an update window, gap s apart;
 }
 
 step() { # inst port: one pass of the rule for a queued instance
-	local inst=$1 port=$2 t0 left n m w due="" noticed
-	read -r t0 _ < "$RUN/$inst.need" || return 0
+	local inst=$1 port=$2 t0 want left n m w due="" noticed
+	read -r t0 want < "$RUN/$inst.need" || return 0
 	if [ "$(ver "$T/$inst")" = "$(ver "$T/base")" ]; then say "$inst: already on $(ver "$T/base"), nothing to update"; clear_state "$inst"; return 0; fi
 	systemctl is-active -q "renown-tf2@$inst" || { apply "$inst" "$port" "server not running"; return; }
 	n=$(players "$inst" "$port")
@@ -229,13 +243,25 @@ step() { # inst port: one pass of the rule for a queued instance
 	left=$(( t0 + CAP - $(date +%s) ))
 	noticed=$(cat "$RUN/$inst.noticed" 2>/dev/null || echo 0); m=$(cat "$RUN/$inst.mapchange" 2>/dev/null || echo 0)
 	if [ "$noticed" -gt 0 ] && [ "$m" -gt "$noticed" ]; then apply "$inst" "$port" "map change at $(hm "$m")"; return; fi
-	[ "$left" -le 0 ] && { apply "$inst" "$port" "$(span "$CAP") cap reached"; return; }
+	if [ "$left" -le 0 ]; then
+		if [ "$noticed" -gt 0 ] || [ "$n" -le 0 ] || [ -f "$RUN/$inst.grace" ]; then
+			apply "$inst" "$port" "$(span "$CAP") cap reached"; return
+		fi
+		left=${WARN##* }; touch "$RUN/$inst.grace"   # once: players are on and none of them was warned
+		echo "$(( $(date +%s) - CAP + left )) $want" > "$RUN/$inst.need"
+		say "$inst: the $(span "$CAP") are over, but no warning went out; $(span "$left") more"
+	fi
 	for w in $CAP $WARN; do
-		[ "$left" -le "$w" ] && ! grep -qx "$w" "$RUN/$inst.warned" 2>/dev/null && { due=$w; echo "$w" >> "$RUN/$inst.warned"; }
+		[ "$left" -le "$w" ] && ! grep -qx "$w" "$RUN/$inst.warned" 2>/dev/null && due=$w
 	done
 	[ -n "$due" ] || return 0
+	[ "$(age "$RUN/$inst.unsent")" -ge $(( POLL * 4 )) ] || return 0   # rcon did not take the last try
+	w=$due; [ "$left" -lt $(( due - 30 )) ] && w=$left                 # a late warning says the time that is left
+	if ! warn "$inst" "$port" "$w" "$n"; then touch "$RUN/$inst.unsent"; return 0; fi
+	rm -f "$RUN/$inst.unsent"
+	for w in $CAP $WARN; do [ "$left" -le "$w" ] && echo "$w" >> "$RUN/$inst.warned"; done
 	[ "$noticed" -gt 0 ] || date +%s > "$RUN/$inst.noticed"
-	warn "$inst" "$port" "$due" "$n"
+	return 0
 }
 
 follow() { # srcds lines of every renown-tf2@ unit: update requests and map changes

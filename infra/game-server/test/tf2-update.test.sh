@@ -1,6 +1,7 @@
 #!/bin/bash
 # Tests infra/game-server/tf2-update.sh (renowntf/renown#280) against fake servers: Steam, steamcmd, rcon,
-# systemctl and journalctl are stubs. No TF2, no network. Run as root in a throwaway container:
+# systemctl and journalctl are stubs. No TF2, no network. Renown CI runs it on every push (ci.yml, tf2-update).
+# By hand, as root in a throwaway container:
 #   docker run --rm -v "$PWD/infra/game-server:/w:ro" python:3.12-slim bash /w/test/tf2-update.test.sh
 set -u
 W=$(cd "$(dirname "$0")/.." && pwd)
@@ -53,7 +54,9 @@ import os, sys
 S = os.environ["S"]
 if os.path.exists(S + "/rcondown"): sys.exit(1)
 cmd = sys.argv[4]
-if cmd == "status": print("players : %s humans, 0 bots (64 max)" % open(S + "/players").read().strip())
+if cmd == "status" and os.path.exists(S + "/nocount"): print("hostname: Renown")
+elif cmd.startswith("sm_") and os.path.exists(S + "/saydown"): sys.exit(1)
+elif cmd == "status": print("players : %s humans, 0 bots (64 max)" % open(S + "/players").read().strip())
 elif cmd == "sm exts list": print("[01] REST in Pawn (1.3.1): Provides HTTP and JSON natives")
 elif cmd == "sm plugins list": print('01 "Renown" (1.0.0) by renown')
 else: open(S + "/rcon.log", "a").write(cmd + "\n")
@@ -106,6 +109,33 @@ echo "Dec 18 renown-game-1 renown-tf2@missions.service[42]: MasterRequestRestart
 expect "5 srcds restart request starts a check" "detected: srcds on missions says the master server requests a restart" 10
 for i in $(seq 1 10); do grep -q "start --no-block renown-tf2-update.service" "$S/systemctl.log" && break; sleep 0.5; done
 grep -q "start --no-block renown-tf2-update.service" "$S/systemctl.log" && ok "5 check service started" || no "5 check service not started"
+
+# 5a-5d no restart without a warning
+echo 2 > "$S/players"; touch "$S/nocount"; echo 111 > "$S/latest"; bash "$U" --check
+expect "5a a status without a player count is not an empty server" "chat and center text sent, players -1" 20
+echo 0 > "$S/players"; rm -f "$S/nocount"
+expect "5a updates once it is empty" "applying: missions 103 -> 111 (empty server, players 0)" 20
+expect "5a applied" "applied: missions 103 -> 111" 20; sleep 7
+
+exec 5>"$R/ship.lock"; flock 5
+echo 112 > "$S/latest"; bash "$U" --check; sleep 3; echo 1 > "$S/players"; exec 5>&-
+expect "5b a player joined while a package ship held the lock: put off" "put off: missions is not empty any more (players 1), warnings first" 20
+expect "5b the player is warned" "chat and center text sent, players 1" 20
+expect "5b then the cap" "applying: missions 111 -> 112 (12 seconds cap reached, players 1)" 40
+expect "5b applied" "applied: missions 111 -> 112" 20; sleep 7
+
+echo 5 > "$S/players"; echo 113 > "$S/latest"; setv base 113
+echo "$(( $(date +%s) - 100 )) 113" > "$S/run/missions.need"
+expect "5c the cap ran out while nobody was warned: a last warning" "warned: missions restart in 4 seconds, chat and center text sent, players 5" 20
+expect "5c then the update" "applying: missions 112 -> 113 (12 seconds cap reached, players 5)" 30
+expect "5c applied" "applied: missions 112 -> 113" 20; sleep 7
+
+echo 6 > "$S/players"; touch "$S/saydown"; echo 114 > "$S/latest"; bash "$U" --check
+expect "5d a warning rcon did not take" "NOT sent, rcon did not answer, players 6" 20
+rm -f "$S/saydown"
+expect "5d is sent again" "chat and center text sent, players 6" 20
+echo 0 > "$S/players"
+expect "5d applied" "applied: missions 113 -> 114" 30; sleep 7
 
 kill "$WP" 2>/dev/null; pkill -f "tail -n0 -F $S/journal" 2>/dev/null; sleep 1
 
