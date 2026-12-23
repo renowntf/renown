@@ -1,7 +1,7 @@
 // After a run in the mock API (see dev-mock-api.ts): GET and every POST of
 // /api/renown/post-match, as apps/server/src/routes/post-match.ts answers
 // them, from a scripted state machine on the clock. Example data only, kept
-// in memory; the script starts again when the mock starts and 15 minutes
+// in memory; the script starts at the first request and again 15 minutes
 // after the run ended.
 //
 //   MOCK_POST_MATCH=solo      (default) your run ended, auto-queue on: a 10 s
@@ -12,6 +12,9 @@
 //   MOCK_POST_MATCH=rematch   Continue with this lobby: four mercs, Example
 //                             Heavy readies after 4 s, Example Medic stayed
 //                             on the server, Example Engie leaves after 25 s
+//   MOCK_POST_MATCH=squad     Continue with this lobby: four mercs, the other
+//                             three ready within 9 s, so your Ready queues
+//                             the whole squad
 //   MOCK_POST_MATCH=split     eight mercs, the other seven ready within 6 s:
 //                             the party of six is full and you go alone
 //   MOCK_POST_MATCH=closed    the servers are closed: the countdown fails
@@ -20,6 +23,9 @@
 //
 // Without MOCK_POST_MATCH the run ended and auto-queue is as the settings
 // say (off): Queue again shows.
+//
+//   MOCK_RUN_ID=example       the run that ended, for its end screen on
+//                             /match?runId=example
 
 import type {
 	PostMatchRematch,
@@ -39,7 +45,15 @@ import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import { EXAMPLE_MERC } from "./dev-mock-examples";
 import { mockAutoQueue, setMockAutoQueue } from "./dev-mock-matchmaking";
 
-const SCENARIOS = ["solo", "party", "rematch", "split", "closed", "unlinked"];
+const SCENARIOS = [
+	"solo",
+	"party",
+	"rematch",
+	"squad",
+	"split",
+	"closed",
+	"unlinked",
+];
 const asked = process.env.MOCK_POST_MATCH;
 const scenario = SCENARIOS.includes(asked ?? "") ? asked : "solo";
 const BASE = "/api/renown/post-match";
@@ -112,6 +126,10 @@ function start(now: number): Script {
 		const engie = { ...member(2, null), leftAt: now + 25_000 };
 		group = [you(), heavy, medic, engie];
 	}
+	if (scenario === "squad") {
+		const heavy = { ...member(0, now + 3000), leader: true };
+		group = [you(), heavy, member(1, now + 6000), member(2, now + 9000)];
+	}
 	if (scenario === "split") {
 		group = [
 			you(),
@@ -131,6 +149,7 @@ function start(now: number): Script {
 }
 
 let script = start(Date.now());
+let asleep = true;
 
 const isYou = (entry: Member) => entry.steamId === EXAMPLE_MERC.steamId;
 const left = (entry: Member, now: number) =>
@@ -276,7 +295,7 @@ function stateOf(now: number): PostMatchState {
 		run: {
 			endedAt: new Date(script.endedAt).toISOString(),
 			playlistId: "missions",
-			runId: `mock-run-${script.endedAt}`,
+			runId: process.env.MOCK_RUN_ID ?? `mock-run-${script.endedAt}`,
 		},
 		serversOpen,
 	};
@@ -415,6 +434,10 @@ export async function handleMockPostMatch(
 	}
 	if (!signedIn) {
 		return refuse("Authentication required", 401);
+	}
+	if (asleep) {
+		asleep = false;
+		script = start(Date.now());
 	}
 	if (scenario === "unlinked") {
 		return { body: steamRequiredBody("queue"), status: STEAM_REQUIRED_STATUS };
