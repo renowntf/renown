@@ -22,7 +22,7 @@ import { readRenownConfig } from "./config-store";
 import { publicLeaderboardEntry, type StoredLeaderboardEntry } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { readPlayerClasses } from "./player-class";
-import { latestProgressOf } from "./progress-reads";
+import { latestProgressOf, XP_FIELDS } from "./progress-reads";
 import type { LeaderboardScope } from "./schemas";
 import { Database } from "./services/database";
 import { withSteamNames } from "./steam-names";
@@ -155,7 +155,8 @@ const withLevelsNow = Effect.fn("withLevelsNow")(function* (
 			latestProgressOf(
 				db,
 				entries.flatMap((entry) => (entry.steamId ? [entry.steamId] : [])),
-				season
+				season,
+				XP_FIELDS
 			)
 		)
 		.pipe(orDefault(() => null));

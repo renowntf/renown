@@ -184,11 +184,25 @@ export function mergeServerProgress(
 	};
 }
 
-/** `latestServerProgress` of many mercs at once, by Steam ID. */
+/** What of a row a merc's XP needs: not its stats, contracts or inventory. */
+export const XP_FIELDS = {
+	receivedAt: 1,
+	seasonNumber: 1,
+	serverId: 1,
+	steamId: 1,
+	syncedAt: 1,
+	xp: 1,
+} as const;
+
+/**
+ * `latestServerProgress` of many mercs at once, by Steam ID. A caller that
+ * shows levels only reads `XP_FIELDS`, not the mercs' whole rows.
+ */
 export async function latestProgressOf(
 	db: Db,
 	steamIds: readonly string[],
-	seasonNumber?: number | null
+	seasonNumber?: number | null,
+	fields?: typeof XP_FIELDS
 ): Promise<Map<string, StoredServerProgress>> {
 	const merged = new Map<string, StoredServerProgress>();
 	if (steamIds.length === 0) {
@@ -196,7 +210,10 @@ export async function latestProgressOf(
 	}
 	const rows = await db
 		.collection<StoredServerProgress>("renown_server_progress")
-		.find({ steamId: { $in: [...steamIds] } })
+		.find(
+			{ steamId: { $in: [...steamIds] } },
+			fields ? { projection: fields } : {}
+		)
 		.sort({ syncedAt: -1 })
 		.limit(SERVER_ROWS_MAX * steamIds.length)
 		.toArray();
