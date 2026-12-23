@@ -27,10 +27,8 @@ import {
 	usePlayerLook,
 	usePlayerPicture,
 } from "../cosmetics/use-cosmetics";
-import { useBoardKinds } from "../records-gate-store";
 import { ShareBar } from "../share-bar";
 import { ShowcaseShelf } from "../showcase";
-import { SkelLines } from "../skeleton-bars";
 import {
 	boardHref,
 	formatRunDate,
@@ -43,13 +41,13 @@ import { usePlayerLevelsLoad } from "../use-levels";
 import { usePlayerStatSheet } from "../use-mvm-stats";
 import { usePlayerShowcase } from "../use-showcase";
 import { useTimerAnswer } from "../use-timer";
-import { useWaitOver } from "../use-wait-over";
 import { usePlayerWeaponMastery } from "../use-weapon-mastery";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
 import { PlayerPrestige } from "./prestige-strip";
 import { GauntletBestLine } from "./records-gauntlet";
+import { HeldBlocks } from "./records-held";
 import {
 	Delta,
 	PlaceCoin,
@@ -309,11 +307,8 @@ function shareText(name: string, bests: number, records: number): string {
 	return `${name}'s Mann vs. Machine records on Renown: ${bests} personal best${bests === 1 ? "" : "s"}, ${records} world record${records === 1 ? "" : "s"}`;
 }
 
-const WAIT_BARS = ["34%", "100%", "92%", "100%", "78%"] as const;
-
-/** The blocks under the card. They come from several answers, so they show
- *  together once those are in: none of them pushes the others down. Until then
- *  they are laid out unseen and bars hold a window's height. */
+/** The blocks under the card, together once every answer of theirs is in
+ *  (records-held.tsx), the merc's levels too. */
 function PlayerSections({
 	children,
 	ready,
@@ -324,23 +319,8 @@ function PlayerSections({
 	ready: boolean;
 	steamId: string;
 }) {
-	const { answered } = useBoardKinds();
 	const levels = usePlayerLevelsLoad(steamId);
-	const waitOver = useWaitOver();
-	const waits = !(waitOver || (ready && answered && levels.done));
-	return (
-		<div className="rc-blocks" data-waits={waits || undefined}>
-			{waits ? (
-				<SkelLines
-					className="rc-blocks__wait"
-					height={48}
-					label="Fetching the record"
-					widths={WAIT_BARS}
-				/>
-			) : null}
-			{children}
-		</div>
-	);
+	return <HeldBlocks ready={ready && levels.done}>{children}</HeldBlocks>;
 }
 
 export function RecordsPlayer({

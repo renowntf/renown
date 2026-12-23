@@ -6,7 +6,8 @@
 //
 // The parts: records-board-head.tsx (title and tracks), records-board-runs.tsx
 // (a run, a top time, the podium), records-board-rows.tsx (the list),
-// records-waves.tsx (each run wave by wave, and the wave records).
+// records-waves.tsx (each run wave by wave, and the wave records),
+// records-held.tsx (they show together, once their answers are in).
 
 import {
 	pickerShown,
@@ -40,6 +41,7 @@ import {
 } from "./records-board-route";
 import { BoardRows } from "./records-board-rows";
 import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
+import { HeldBlocks, keptAnswer } from "./records-held";
 import { type RecordsShared, RecordsTab } from "./records-parts";
 import { WaveRecordsBoard, WaveSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
@@ -83,13 +85,22 @@ function BoardScreen({
 		boardPath(route, TIMER_ALL_TIME, 0, 1),
 		parseTimerBoard
 	);
+	const seasonHeld = choices.periods.includes(seasonId);
 	const season = useTimerAnswer(
-		choices.periods.includes(seasonId)
-			? boardPath(route, seasonId, 0, 1)
-			: null,
+		seasonHeld ? boardPath(route, seasonId, 0, 1) : null,
 		parseTimerBoard
 	);
-	const { allTimeSumMs, waveRecords } = useBoardWaves(route);
+	const waves = useBoardWaves(route);
+	const { waveRecords } = waves;
+	// While another page or filter loads, the last one stays, dimmed.
+	const shown = keptAnswer(board);
+	const topsLoading =
+		record.status === "loading" ||
+		(seasonHeld && season.status === "loading");
+	// The last top times stay too, so the pickers under them do not move
+	// under the pointer.
+	const recordRow = keptAnswer(record)?.rows[0] ?? null;
+	const seasonRow = seasonHeld ? (keptAnswer(season)?.rows[0] ?? null) : null;
 	const periodRecordMs = periodRecordOf(
 		route.period,
 		seasonId,
@@ -97,10 +108,10 @@ function BoardScreen({
 		season.data
 	);
 	const looks = useBoardLooks([
-		...((board.data ?? board.previous)?.rows ?? []),
-		(board.data ?? board.previous)?.you,
-		record.data?.rows[0],
-		season.data?.rows[0],
+		...(shown?.rows ?? []),
+		shown?.you,
+		recordRow,
+		seasonRow,
 		...(waveRecords?.waves ?? []),
 	]);
 
@@ -110,11 +121,6 @@ function BoardScreen({
 	const summary =
 		summaries.find((mission) => mission.track === route.track) ?? null;
 	const title = summary?.title ?? fallbackTitle(route.missionId);
-	// While another page or filter loads, the last one stays, dimmed.
-	const shown: TimerBoard | null =
-		board.status === "ready" || board.status === "loading"
-			? (board.data ?? board.previous)
-			: null;
 	const you = shared.mySteamId;
 	const yourRun = shown?.you ?? null;
 
@@ -127,58 +133,63 @@ function BoardScreen({
 				title={title}
 			/>
 
-			<TopTimes
-				looks={looks}
-				route={route}
-				rows={{
-					record: record.data?.rows[0] ?? null,
-					season: season.data?.rows[0] ?? null,
-					you: yourRun,
-				}}
-				season={shared.season}
-				seasonId={seasonId}
-				sumOfBestMs={allTimeSumMs}
-				you={you}
-			/>
+			<HeldBlocks
+				ready={!(board.status === "loading" || topsLoading || waves.loading)}
+			>
+				<TopTimes
+					loading={topsLoading}
+					looks={looks}
+					route={route}
+					rows={{
+						record: recordRow,
+						season: seasonRow,
+						you: yourRun,
+					}}
+					season={shared.season}
+					seasonId={seasonId}
+					sumOfBestMs={waves.allTimeSumMs}
+					you={you}
+				/>
 
-			<Board kind="timer" rows={shown?.rows}>
-				<section aria-label="Leaderboard">
-					<Rule
-						note={
-							shown
-								? `${formatNumber(shown.finishers)} merc${shown.finishers === 1 ? "" : "s"} · ${formatNumber(shown.total)} run${shown.total === 1 ? "" : "s"}`
-								: undefined
-						}
-					>
-						Leaderboard
-					</Rule>
-					<BoardPickers choices={choices} season={shared.season} />
+				<Board kind="timer" rows={shown?.rows}>
+					<section aria-label="Leaderboard">
+						<Rule
+							note={
+								shown
+									? `${formatNumber(shown.finishers)} merc${shown.finishers === 1 ? "" : "s"} · ${formatNumber(shown.total)} run${shown.total === 1 ? "" : "s"}`
+									: undefined
+							}
+						>
+							Leaderboard
+						</Rule>
+						<BoardPickers choices={choices} season={shared.season} />
+						{shown ? (
+							<BoardRows
+								board={shown}
+								loading={board.status === "loading"}
+								looks={looks}
+								route={route}
+								you={you}
+							/>
+						) : null}
+					</section>
 					{shown ? (
-						<BoardRows
-							board={shown}
-							loading={board.status === "loading"}
+						<WaveSplits
 							looks={looks}
-							route={route}
+							records={waveRecords}
+							rows={shown.rows}
 							you={you}
 						/>
 					) : null}
-				</section>
-				{shown ? (
-					<WaveSplits
-						looks={looks}
-						records={waveRecords}
-						rows={shown.rows}
-						you={you}
-					/>
-				) : null}
-			</Board>
+				</Board>
 
-			<WaveRecordsBoard
-				looks={looks}
-				recordMs={periodRecordMs}
-				records={waveRecords}
-				you={you}
-			/>
+				<WaveRecordsBoard
+					looks={looks}
+					recordMs={periodRecordMs}
+					records={waveRecords}
+					you={you}
+				/>
+			</HeldBlocks>
 		</>
 	);
 }
@@ -201,26 +212,34 @@ function periodRecordOf(
  *  best that stands under the world record. */
 function useBoardWaves(route: BoardRoute): {
 	allTimeSumMs: number | null;
+	loading: boolean;
 	waveRecords: TimerWaveRecords | null;
 } {
 	const allTime = route.period === TIMER_ALL_TIME;
-	const waves = useTimerAnswer(
-		waveRecordsPath(route.missionId, route.track, route.category, route.period),
+	const allTimeWaves = useTimerAnswer(
+		waveRecordsPath(
+			route.missionId,
+			route.track,
+			route.category,
+			TIMER_ALL_TIME
+		),
 		parseWaveRecords
 	);
-	const allTimeWaves = useTimerAnswer(
+	const periodWaves = useTimerAnswer(
 		allTime
 			? null
 			: waveRecordsPath(
 					route.missionId,
 					route.track,
 					route.category,
-					TIMER_ALL_TIME
+					route.period
 				),
 		parseWaveRecords
 	);
+	const waves = allTime ? allTimeWaves : periodWaves;
 	return {
-		allTimeSumMs: (allTime ? waves : allTimeWaves).data?.sumOfBestMs ?? null,
+		allTimeSumMs: keptAnswer(allTimeWaves)?.sumOfBestMs ?? null,
+		loading: allTimeWaves.status === "loading" || waves.status === "loading",
 		waveRecords: waves.data,
 	};
 }
@@ -228,6 +247,7 @@ function useBoardWaves(route: BoardRoute): {
 /** The world record, the season record and your best over the board: a
  *  card for each time held, and with none, no section. */
 export function TopTimes({
+	loading = false,
 	looks,
 	route,
 	rows,
@@ -236,6 +256,8 @@ export function TopTimes({
 	sumOfBestMs = null,
 	you,
 }: {
+	/** Another squad size is on its way: these are the last one's. */
+	loading?: boolean;
 	looks: BoardLooks;
 	route: BoardRoute;
 	rows: Record<"record" | "season" | "you", TimerBoardRow | null>;
@@ -264,7 +286,11 @@ export function TopTimes({
 		you: `Your best, ${periodInLine(route.period, season)}`,
 	};
 	return (
-		<section aria-label="Top times" className="rc-tops">
+		<section
+			aria-label="Top times"
+			className="rc-tops"
+			data-loading={loading || undefined}
+		>
 			{held.map((kind) => (
 				<TopRun
 					key={kind}

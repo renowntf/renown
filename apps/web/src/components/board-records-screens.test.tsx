@@ -22,6 +22,7 @@ import {
 import type * as BoardModule from "./portal/records-board";
 import type * as BoardRunsModule from "./portal/records-board-runs";
 import type * as GauntletModule from "./portal/records-gauntlet";
+import type * as HeldModule from "./portal/records-held";
 import type * as MapsModule from "./portal/records-maps";
 import type * as HubModule from "./portal/records-view";
 import type * as MissionsModule from "./portal/records-view-missions";
@@ -40,6 +41,8 @@ let Missions: typeof MissionsModule.MissionsIndex;
 let Recent: typeof RecentModule.RecentView;
 let Top: typeof BoardRunsModule.TopRun;
 let Tops: typeof BoardModule.TopTimes;
+let Held: typeof HeldModule.HeldBlocks;
+let kept: typeof HeldModule.keptAnswer;
 let Hub: typeof HubModule.RecordsView;
 let Ranking: typeof RankingModule.RankingView;
 let Gauntlet: typeof GauntletModule.RecordsGauntlet;
@@ -54,6 +57,9 @@ beforeAll(async () => {
 	({ RecentView: Recent } = await import("./portal/records-view-recent"));
 	({ TopRun: Top } = await import("./portal/records-board-runs"));
 	({ TopTimes: Tops } = await import("./portal/records-board"));
+	({ HeldBlocks: Held, keptAnswer: kept } = await import(
+		"./portal/records-held"
+	));
 	({ RecordsView: Hub } = await import("./portal/records-view"));
 	({ RankingView: Ranking } = await import("./portal/records-view-ranking"));
 	({ RecordsGauntlet: Gauntlet } = await import("./portal/records-gauntlet"));
@@ -185,6 +191,31 @@ describe("Records boards", () => {
 		expect(html).toContain("World record");
 		expect(html.match(/data-kind=/g)).toHaveLength(1);
 		expect(html).not.toContain("Your best");
+	});
+
+	test("a page's blocks show together, once every answer is in", () => {
+		const held = (ready: boolean) =>
+			render(
+				<Held ready={ready}>
+					<p>Wave records</p>
+				</Held>
+			);
+		// The page's answers are not enough: the gate opens the boards.
+		expect(held(true)).toContain("data-waits");
+		answer(store.gateRead, only("timer"));
+		expect(held(false)).toContain("data-waits");
+		expect(held(false)).toContain("rc-blocks__wait");
+		const html = held(true);
+		expect(html).toContain("Wave records");
+		expect(html).not.toContain("data-waits");
+		expect(html).not.toContain("rc-blocks__wait");
+	});
+
+	test("the last answer stays while the next one loads, and no longer", () => {
+		expect(kept({ data: null, previous: 1, status: "loading" })).toBe(1);
+		expect(kept({ data: 2, previous: 1, status: "ready" })).toBe(2);
+		expect(kept({ data: null, previous: 1, status: "missing" })).toBeNull();
+		expect(kept({ data: null, previous: 1, status: "error" })).toBeNull();
 	});
 
 	test("the hub: one view, no view picker; two, both", () => {
