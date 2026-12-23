@@ -110,6 +110,7 @@ export const SCROLL_FADE_AREAS = [
 	".lv-radar.is-big .lv-radar__body",
 	".lv-card",
 	".pt-sheet__body",
+	".mpick__list",
 	".ct-dev > .ct-page",
 	".bp",
 	".bp.bp--season .bp-track",

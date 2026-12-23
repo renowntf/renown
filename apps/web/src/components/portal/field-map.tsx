@@ -1,22 +1,26 @@
 "use client";
 
 // The Mann Co. field map: every site a playlist can run on, on a painted
-// survey sheet of the Badlands laid out like TF2's own Map of Badlands. The chosen playlist's sites this rotation are
-// red name tags joined by a length of twine; the other sites are inked dots with
-// a paper label that say which other playlist is there and whether the chosen
+// survey sheet of the Badlands laid out like TF2's own Map of
+// Badlands. The chosen playlist's sites this rotation are photos pinned to the
+// sheet and joined by a length of twine; the other sites are inked dots with a
+// paper label that says which other playlist is there and whether the chosen
 // one arrives next. Each site with a mission on now is a button: it filters
 // the mission board beside the map to that map, and a second click takes the
-// filter off. It never picks a mission. All positions are in map units: the sheet is 1000 wide and
-// 700 tall, and the painting in /assets/art/badlands.webp has the same shape.
+// filter off. It never picks a mission. All positions are in map units: the
+// sheet is 1000 wide and 700 tall, and the painting in /assets/art/badlands.webp has the same shape.
 
 import type { ActivityServer, PlaylistState } from "@renown/game-data";
 import Image from "next/image";
 
 import { clearedBefore } from "../mission-progress";
 import { FieldInk, FieldMargin } from "./field-map-ink";
-import { QuietSite, SitePin } from "./field-map-pins";
+import { labelSpots, type SheetSize } from "./field-map-labels";
+import { QuietSite, SitePin, siteLabel } from "./field-map-pins";
 import { fieldSites } from "./field-map-sites";
 import { Coin, FIELD_MAP_IMAGE_URL, ROBOT_IMAGE_URL } from "./shared";
+
+const SHEET_SIZES: readonly SheetSize[] = ["wide", "phone"];
 
 export function FieldMap({
 	activity,
@@ -44,6 +48,17 @@ export function FieldMap({
 		playlists,
 		selected
 	);
+	const spots = labelSpots(
+		[...points.entries()].map(([id, at]) => ({
+			at,
+			coins: others.get(id)?.length ?? 0,
+			id,
+			lit: lit.has(id),
+			name: siteLabel(id, lit.get(id)),
+			next: arrivesNext.has(id),
+		})),
+		selected.playlist.label
+	);
 
 	return (
 		<div className="fm" data-testid="field-map">
@@ -51,7 +66,7 @@ export function FieldMap({
 				alt=""
 				className="fm__paint"
 				fill
-				sizes="(max-width: 1099px) 100vw, 600px"
+				sizes="(max-width: 1199px) 100vw, 70vw"
 				src={FIELD_MAP_IMAGE_URL}
 			/>
 			<svg
@@ -61,6 +76,16 @@ export function FieldMap({
 				viewBox="0 0 1000 700"
 			>
 				<FieldInk />
+				{SHEET_SIZES.map((size) => (
+					<g className={`fm-leads fm-leads--${size}`} key={size}>
+						{[...points.entries()].map(([mapId, [x, y]]) => {
+							const spot = spots.get(mapId)?.[size];
+							return spot?.led ? (
+								<path d={`M${x},${y}L${spot.x},${spot.y}`} key={mapId} />
+							) : null;
+						})}
+					</g>
+				))}
 				<g className="fm-site">
 					{[...points.entries()].map(([mapId, [x, y]]) => (
 						<g
@@ -98,7 +123,7 @@ export function FieldMap({
 			</div>
 
 			<div className="fm__sites">
-				{[...points.entries()].map(([mapId, point]) => {
+				{[...spots.entries()].map(([mapId, spot]) => {
 					const entry = lit.get(mapId);
 					const here = mercs.get(mapId) ?? 0;
 					return entry ? (
@@ -111,7 +136,7 @@ export function FieldMap({
 							key={mapId}
 							mapId={mapId}
 							onMap={onMap}
-							point={point}
+							spot={spot}
 						/>
 					) : (
 						<QuietSite
@@ -121,8 +146,8 @@ export function FieldMap({
 							key={mapId}
 							mapId={mapId}
 							onMap={onMap}
-							point={point}
 							present={others.get(mapId) ?? []}
+							spot={spot}
 						/>
 					);
 				})}

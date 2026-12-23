@@ -76,9 +76,11 @@
 		inset: -12px -6px;
 	}
 
+	/* The labels on the map stand close: a wider reach would take the tap
+	 * of the one beside it. */
 	.fm-pin::after,
 	.fm-quiet--go::after {
-		inset: -11px;
+		inset: -3px;
 	}
 
 	.mh-q::after {

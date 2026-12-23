@@ -14,28 +14,11 @@
 
 	/* The map goes edge to edge. */
 	.fm {
-		aspect-ratio: 10 / 8;
 		margin: 0 calc(var(--rn-gutter) * -1);
 	}
 
 	.fm::before,
 	.fm::after {
-		display: none;
-	}
-
-	.fm__title {
-		top: 4.5%;
-		left: 8%;
-	}
-
-	/* The missions of the chosen playlist keep their names. The other sites
-	 * show their coins only, until one is picked. */
-	.fm-quiet:not(.is-on) .fm-quiet__name,
-	.fm-quiet__next {
-		display: none;
-	}
-
-	.fm-quiet:not(:has(.fm-quiet__coins)) {
 		display: none;
 	}
 

@@ -52,12 +52,11 @@
 /* The title block: a paper label with the playlist's coin on its corner. */
 .fm__title {
 	position: absolute;
-	top: 6.4%;
+	top: 4.8%;
 	left: 4.6%;
 	z-index: 2;
 	display: grid;
-	gap: 3px;
-	padding: 10px 18px 8px 50px;
+	padding: 1.2cqw 1.2cqw 0.9cqw 3.8cqw;
 	color: var(--rn-ink);
 	outline: 1px solid var(--rn-ink);
 	outline-offset: 3px;
@@ -73,18 +72,13 @@
 .fm__title .fm__title-coin {
 	position: absolute;
 	top: 50%;
-	left: -20px;
-	width: 58px;
-	height: 58px;
+	left: -1.6cqw;
+	width: 4.6cqw;
+	height: 4.6cqw;
 	box-shadow:
 		inset 0 0 0 4px var(--rn-coin-ring),
 		0 4px 0 rgba(42, 30, 14, 0.45);
 	translate: 0 -50%;
-}
-
-.fm__title-coin svg {
-	width: 30px;
-	height: 30px;
 }
 
 .fm__title small {
@@ -98,7 +92,7 @@
 
 .fm__title b {
 	font-family: var(--rn-display);
-	font-size: 34px;
+	font-size: 2.7cqw;
 	font-weight: 400;
 	line-height: 0.9;
 	text-transform: uppercase;

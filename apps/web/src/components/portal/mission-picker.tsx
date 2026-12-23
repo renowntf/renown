@@ -1,10 +1,12 @@
 "use client";
 
 // The mission picker over the lobby (owner, 1 Dec 2026): the mission board
-// in a dialog. The mission list comes first: on a wide screen the field map
-// stands beside it, on a tablet or a phone the Map button opens the map over
-// it (#319). The filters, the picks bar and every mission as a stamp, on the
-// board's dark brown, scrolling inside the dialog. The order sheet is not repeated: the lobby already shows it beside the dialog.
+// in a dialog. On a wide screen the whole field map stands beside the mission
+// list: the map sets how tall the dialog is and the list scrolls at that
+// height (#324). On a tablet or a phone the list comes first and the Map
+// button opens the map over it (#319). The list has the filters, the picks bar
+// and every mission as a stamp, on the board's dark brown. The order sheet is
+// not repeated: the lobby already shows it beside the dialog.
 // Choosing a stamp sets the lobby's mission and closes the dialog; ticking
 // Queue or Suggest keeps it open. A site on the field map filters the stamps
 // by its map and picks nothing; the filter stays for this tab, through Back
@@ -146,20 +148,22 @@ export function MissionPicker({
 						/>
 					</div>
 				</div>
-				<MissionBoard
-					chosenId={chosen?.id ?? null}
-					map={map}
-					now={now}
-					onChoose={choose}
-					onMap={filterMap}
-					picks={picks}
-					rows={rows}
-					signedIn={authenticated}
-				>
-					{party && picks ? (
-						<PickBar party={party} picks={picks} playlists={playlists} />
-					) : null}
-				</MissionBoard>
+				<div className="mpick__list">
+					<MissionBoard
+						chosenId={chosen?.id ?? null}
+						map={map}
+						now={now}
+						onChoose={choose}
+						onMap={filterMap}
+						picks={picks}
+						rows={rows}
+						signedIn={authenticated}
+					>
+						{party && picks ? (
+							<PickBar party={party} picks={picks} playlists={playlists} />
+						) : null}
+					</MissionBoard>
+				</div>
 			</div>
 			{modifiersOpen ? (
 				<ModifierSheet

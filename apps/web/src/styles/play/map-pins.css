@@ -1,65 +1,54 @@
-/* ---------- The names on the field map ---------- */
+/* ---------- The labels on the field map ---------- */
 
-/* Every site carries its name on a tag beside its dot. The side comes from
- * field-map-sheet.ts, where the sites sit, so no tag covers another one. */
-.fm__sites > [data-side="s"] {
-	translate: -50% 10px;
+/* Every site is named: the chosen playlist's by a photo pinned to the sheet,
+ * the others by a paper label. field-map-labels.ts works out the middle of each
+ * one so that none covers another. It counts with the sizes below, as shares of
+ * the sheet's width: change them in both places. */
+.fm__sites > * {
+	translate: -50% -50%;
 }
 
-.fm__sites > [data-side="n"] {
-	translate: -50% calc(-100% - 10px);
+/* A label that had to step aside keeps a line to its dot. */
+.fm-leads {
+	stroke: #2a211b;
+	stroke-width: 2;
+	stroke-linecap: round;
 }
 
-.fm__sites > [data-side="e"] {
-	translate: 12px -50%;
+.fm-leads--phone {
+	display: none;
+	stroke-width: 3.6;
 }
 
-.fm__sites > [data-side="w"] {
-	translate: calc(-100% - 12px) -50%;
-}
-
-/* A site this playlist runs on: a red tag. A site it is not on right now: a
- * paper one. */
-.fm-pin,
-.fm-quiet {
-	display: flex;
-	gap: 4px;
-	align-items: center;
-	min-height: 18px;
-	padding: 3px 6px 2px;
-	font-family: var(--rn-label);
-	font-size: clamp(11px, 2.2cqw, 16px);
-	line-height: 1;
-	color: var(--rn-ink);
-	text-transform: uppercase;
-	white-space: nowrap;
-	background: #f6ead0;
-	border: 0;
-	border-radius: var(--rn-r-label);
-	box-shadow:
-		inset 0 0 0 1px rgba(42, 33, 27, 0.5),
-		1px 2px 0 rgba(42, 30, 14, 0.4);
-}
-
-.fm-quiet {
-	z-index: 1;
-	pointer-events: none;
-}
-
+/* A site this playlist runs on: a photo with its name, on a card. */
 .fm-pin {
 	z-index: 2;
+	display: grid;
+	min-width: 12.4cqw;
+	padding: 0.4cqw 0.4cqw 0.25cqw;
 	font-family: var(--rn-display);
-	color: #fff3e2;
+	font-size: 1.55cqw;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-align: center;
+	text-transform: uppercase;
+	white-space: nowrap;
 	cursor: pointer;
-	background: var(--rn-red);
+	background: #fbf4df;
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 0.3cqw 0 rgba(42, 30, 14, 0.45);
+	rotate: -1.5deg;
 	animation: fm-pin-in 240ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
 }
 
 .fm-pin:nth-child(2n) {
+	rotate: 1.2deg;
 	animation-delay: 60ms;
 }
 
 .fm-pin:nth-child(3n) {
+	rotate: -0.8deg;
 	animation-delay: 120ms;
 }
 
@@ -70,41 +59,97 @@
 	}
 }
 
+/* The pushpin */
+.fm-pin::before {
+	position: absolute;
+	top: -0.5cqw;
+	left: 50%;
+	z-index: 1;
+	width: 1.2cqw;
+	height: 1.2cqw;
+	content: "";
+	background: var(--rn-red);
+	border-radius: 50%;
+	box-shadow:
+		inset -0.15cqw -0.2cqw 0 rgba(0, 0, 0, 0.25),
+		0 0.25cqw 0 rgba(42, 30, 14, 0.4);
+	translate: -50% 0;
+}
+
+.fm-pin__photo {
+	position: relative;
+	display: block;
+	height: 7cqw;
+	overflow: hidden;
+	background: var(--rn-ink);
+}
+
+.fm-pin__photo img {
+	object-fit: cover;
+}
+
+.fm-pin__name {
+	padding-top: 0.6cqw;
+}
+
 .fm-pin:hover {
 	z-index: 4;
-	background: var(--rn-red-dark);
+	background: #fffdf4;
 }
 
 /* The map the list is filtered by. */
 .fm-pin.is-on {
 	z-index: 3;
-	color: var(--rn-ink);
 	background: var(--rn-gold);
 }
 
+/* How many are playing there, on the photo. */
 .fm-pin__live {
-	font-family: var(--rn-label);
-	color: #ffe9a8;
+	position: absolute;
+	top: 0.8cqw;
+	right: 0.8cqw;
+	padding: 0.35cqw 0.5cqw 0.2cqw;
+	font-size: 1.4cqw;
 }
 
-.fm-pin.is-on .fm-pin__live {
-	color: inherit;
+/* A site it is not on right now: its name on a paper label. */
+.fm-quiet {
+	z-index: 1;
+	display: flex;
+	gap: 0.3cqw;
+	align-items: center;
+	padding: 0.5cqw 0.7cqw 0.4cqw;
+	font-family: var(--rn-label);
+	font-size: 1.55cqw;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-transform: uppercase;
+	white-space: nowrap;
+	pointer-events: none;
+	background: #f6ead0;
+	border: 0;
+	border-radius: var(--rn-r-label);
+	box-shadow:
+		inset 0 0 0 1px rgba(42, 33, 27, 0.5),
+		1px 2px 0 rgba(42, 30, 14, 0.4);
 }
 
 .fm-quiet__coins {
 	display: flex;
-	gap: 2px;
+	gap: 0.2cqw;
+	margin-block: -0.2cqw;
 }
 
 .fm-quiet .rn-coin {
-	width: 15px;
-	height: 15px;
+	width: 1.7cqw;
+	height: 1.7cqw;
 	box-shadow: inset 0 0 0 1px var(--rn-coin-ring);
 }
 
 .fm-quiet__next {
-	padding: 2px 4px 1px;
-	font-size: 11px;
+	padding: 0.2cqw 0.4cqw 0.1cqw;
+	margin-block: -0.2cqw;
+	font-size: 1.4cqw;
 }
 
 /* The robot stands in the south-east corner, inside the frame. */
@@ -121,36 +166,80 @@
 
 /* ---------- A small sheet ---------- */
 
-/* Beside the list and on a phone the small inked names are too small to
- * read. The big region names stay. */
+/* On a phone the labels take a larger share of the sheet and stand where the
+ * phone's own answer puts them, the other sites by name only, and the small
+ * inked names are too small to read. The big region names stay. */
 @container (max-width: 700px) {
 	.fm-margin text,
 	.fm-names .fm-names__region,
 	.fm-names .fm-names__town,
 	.fm-names .fm-names__pipe,
 	.fm-names .fm-names__water,
-	.fm-names__house {
+	.fm-names__house,
+	.fm-leads--wide,
+	.fm-quiet__coins,
+	.fm-quiet__next {
 		display: none;
 	}
 
+	.fm-leads--phone {
+		display: inline;
+	}
+
+	.fm__sites > * {
+		top: var(--phone-y);
+		left: var(--phone-x);
+	}
+
+	.fm-pin {
+		min-width: 16.6cqw;
+		padding: 0.6cqw 0.6cqw 0.4cqw;
+		font-size: 3cqw;
+	}
+
+	.fm-pin::before {
+		top: -0.8cqw;
+		width: 2.2cqw;
+		height: 2.2cqw;
+	}
+
+	.fm-pin__photo {
+		height: 8.7cqw;
+	}
+
+	.fm-pin__name {
+		padding-top: 0.6cqw;
+	}
+
+	.fm-pin__live {
+		top: 1cqw;
+		right: 1cqw;
+		padding: 0.5cqw 0.8cqw 0.3cqw;
+		font-size: 2.8cqw;
+	}
+
+	.fm-quiet {
+		padding: 0.6cqw 1cqw 0.4cqw;
+		font-size: 3cqw;
+	}
+
+	.rn-app img.fm__robot {
+		height: 30%;
+	}
+
 	.fm__title {
-		gap: 2px;
-		padding: 6px 11px 4px 30px;
+		padding: 1.1cqw 1.6cqw 0.8cqw 5.6cqw;
 		outline: 0;
 	}
 
 	.fm__title .fm__title-coin {
-		left: -14px;
-		width: 38px;
-		height: 38px;
-	}
-
-	.fm__title-coin svg {
-		width: 20px;
-		height: 20px;
+		left: -2.2cqw;
+		width: 7cqw;
+		height: 7cqw;
+		box-shadow: inset 0 0 0 2px var(--rn-coin-ring);
 	}
 
 	.fm__title b {
-		font-size: 21px;
+		font-size: 4.1cqw;
 	}
 }

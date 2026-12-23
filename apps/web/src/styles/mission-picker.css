@@ -1,6 +1,7 @@
 /* The mission picker dialog over the lobby (portal/mission-picker.tsx): the
- * mission board on its own dark brown wall, with the field map beside the list on
- * a wide screen, scrolling inside the dialog. */
+ * mission board on its own dark brown wall. On a wide screen the whole field map
+ * stands beside the list and sets the dialog's height; the list scrolls at that
+ * height. On a tablet and a phone the map opens over the list. */
 
 .pt-sheet.mpick {
 	width: min(1320px, calc(100vw - 24px));
@@ -42,7 +43,7 @@
 	padding-bottom: 22px;
 }
 
-/* The list and the map. Under 1100px the map waits behind its button, so
+/* The list and the map. Under 1200px the map waits behind its button, so
  * the first missions are in view when the dialog opens. */
 .mpick__split {
 	display: grid;
@@ -59,44 +60,100 @@
 	display: block;
 }
 
-@media (min-width: 1100px) {
-	/* As tall as it can be from the start: the dialog does not grow or move
-	 * while the missions come in or a filter leaves only a few. */
+@media (min-width: 1200px) {
+	/* The map is as large as the window lets it be with its whole 10:7 sheet
+	 * in view, and the dialog is as wide as the map and the list. All of it
+	 * comes from the window alone, so nothing moves while the missions come in
+	 * or a filter leaves only a few. 102px is the room beside the two (24px of
+	 * page, the dialog's edge and padding, the gap), 160px the room over and
+	 * under the map (32px of page, the head, the tape, the padding). */
+	.pt-sheet.mpick {
+		--mpick-list: clamp(432px, 26vw, 560px);
+		--mpick-map: min(
+			calc(100vw - 102px - var(--mpick-list)),
+			calc((100svh - 160px) * 10 / 7)
+		);
+
+		width: calc(var(--mpick-map) + var(--mpick-list) + 78px);
+	}
+
 	.mpick .rn-paper.pt-sheet__body {
+		gap: 0;
 		align-content: start;
-		height: min(1000px, calc(100svh - 32px));
+		padding-bottom: 24px;
+	}
+
+	.mpick .rn-paper.pt-sheet__body::after {
+		display: none;
 	}
 
 	.mpick__split {
-		grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+		grid-template-columns: minmax(0, 1fr) var(--mpick-list);
 		gap: 26px;
-	}
-
-	.mpick__side {
-		position: sticky;
-		top: 74px;
-		align-self: start;
 	}
 
 	.mpick__map-toggle {
 		display: none;
 	}
 
+	/* The tape hangs over the sheet's top edge. */
 	.mpick__map {
 		display: block;
 		padding-top: 14px;
 	}
 
-	/* Three or four stamps in a row beside the map. */
+	/* The list takes the map's height and never adds to it. The padding keeps
+	 * the tilted stamps and their marks whole inside the scroll area. */
+	.mpick__list {
+		position: relative;
+		contain: size;
+		padding: 14px 8px 0 6px;
+		margin-right: -8px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	/* Three stamps in a row beside the map. */
 	.pt-sheet.mpick .jb {
-		--jb-card: clamp(124px, calc((100cqi - var(--jb-gap) * 3) / 4), 176px);
+		--jb-card: clamp(120px, calc((100cqi - var(--jb-gap) * 2) / 3), 176px);
+	}
+
+	/* The filters stand closer in the narrow list, so the first missions are
+	 * in view when the dialog opens. */
+	.pt-sheet.mpick .jb-bar {
+		gap: 8px 14px;
+		margin-bottom: 18px;
+	}
+
+	.pt-sheet.mpick .jb-bar .rn-picks {
+		gap: 5px;
+	}
+
+	.pt-sheet.mpick .jb-bar .rn-picks button {
+		gap: 5px;
+		padding: 6px 9px 4px;
+		font-size: 15px;
+	}
+
+	.pt-sheet.mpick .jb-bar .rn-picks button > i {
+		font-size: 14px;
+	}
+
+	.pt-sheet.mpick .jb-group {
+		gap: 18px;
 	}
 }
 
-@media (min-width: 761px) and (max-width: 1099px) {
+/* A tablet: the opened map fits the window whole, over the list. */
+@media (min-width: 761px) and (max-width: 1199px) {
 	.mpick .rn-paper.pt-sheet__body {
 		align-content: start;
 		height: min(1000px, calc(100svh - 32px));
+	}
+
+	.mpick__map .fm {
+		width: min(100%, calc((min(1000px, 100svh - 32px) - 180px) * 10 / 7));
+		margin-inline: auto;
 	}
 }
 
@@ -119,6 +176,7 @@
 
 .mpm .rn-paper.pt-sheet__body {
 	gap: 14px;
+	padding-bottom: 0;
 }
 
 .mpm-lede {
