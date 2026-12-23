@@ -50,6 +50,7 @@ import { LiveMatchAction } from "./live-match-action";
 import { ModeHelp } from "./mode-help";
 import { ModifierTag } from "./modifier-tag";
 import { PlayAction } from "./play-action";
+import { actionPending } from "./play-state";
 import { QueueAction } from "./queue-action";
 import { Breakable, Coin, Glyph } from "./shared";
 
@@ -163,7 +164,7 @@ export function OrderSheet({
 			className="rn-paper is-compact pl-sheet"
 			// Room for what is on its way (styles/lobby-low.css).
 			data-loading={
-				activityStatus === "loading" && activity.length === 0
+				actionPending(activityStatus, activity.length, party)
 					? "true"
 					: undefined
 			}

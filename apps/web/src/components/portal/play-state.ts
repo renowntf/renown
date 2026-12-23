@@ -44,6 +44,23 @@ export function playState(
 	};
 }
 
+/** True while the button on the order sheet may still change. The servers and
+ * the party answer on their own, and "Find a game" is taller than the Play
+ * that stands there until the party is known. */
+export function actionPending(
+	activityStatus: ActivityStatus,
+	servers: number,
+	party: PartyState | undefined
+): boolean {
+	if (activityStatus === "offline") {
+		return false;
+	}
+	return (
+		(activityStatus === "loading" && servers === 0) ||
+		party?.availability === "loading"
+	);
+}
+
 /** The mission on the order sheet: the one picked, or once it has left the
  * rotation, the first of the playlist. */
 export function chosenEntry(
