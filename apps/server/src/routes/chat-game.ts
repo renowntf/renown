@@ -11,7 +11,7 @@ import { z } from "zod";
 import { chatGameLine, chatServerPlace, holdChatPoll } from "../chat/chat-game";
 import { CHAT_UNAVAILABLE, chatBadgeRules } from "../chat/chat-merc";
 import { postChatLine } from "../chat/chat-post";
-import { chatStartId } from "../chat/chat-store";
+import { type ChatLook, chatStartId } from "../chat/chat-store";
 import type { ApiError } from "../errors";
 import {
 	type AppEnv,
@@ -41,6 +41,11 @@ import { NO_STORE } from "./game-server-shared";
 const NOT_CONFIGURED = "Chat endpoint is not configured";
 const UNKNOWN_SERVER = "Unknown chat server";
 
+/** A chat colour as TF2 writes it after \x07: six hex digits. */
+const chatColorSchema = z.string().regex(/^[0-9A-Fa-f]{6}$/);
+/** The longest title the plugin keeps (cosmetics.inc). */
+const LOOK_TITLE_MAX = 48;
+
 const gameLineSchema = z
 	.object({
 		/** The class the merc is on, when they have picked one. */
@@ -49,11 +54,34 @@ const gameLineSchema = z
 		local: z.literal(true).optional(),
 		// Cleaned and cut to the chat's lengths before use.
 		name: z.string().max(CHAT_NAME_MAX * 4),
+		// The merc's look in their own server's chat: their name paint or team
+		// colour, and the title they wear. Older plugins send none of it.
+		nameColor: chatColorSchema.optional(),
 		serverId: shortIdSchema,
 		steamId: steamId64Schema,
 		text: z.string().max(CHAT_TEXT_MAX * 4),
+		title: z
+			.string()
+			.min(1)
+			.max(LOOK_TITLE_MAX)
+			// No control characters: they are TF2's colour codes.
+			.regex(/^\P{Cc}+$/u)
+			.optional(),
+		titleColor: chatColorSchema.optional(),
 	})
 	.strict();
+
+/** The look a line was sent with, or undefined from an older plugin. */
+function sentLook(sent: z.infer<typeof gameLineSchema>): ChatLook | undefined {
+	if (!(sent.nameColor || sent.title)) {
+		return;
+	}
+	return {
+		...(sent.nameColor ? { nameColor: sent.nameColor } : {}),
+		...(sent.title ? { title: sent.title } : {}),
+		...(sent.title && sent.titleColor ? { titleColor: sent.titleColor } : {}),
+	};
+}
 
 /** The server's id when it is on the allow-list, or a 403 answer. */
 function knownServer(
@@ -83,6 +111,7 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 					"Invalid chat line"
 				);
 				const serverId = yield* knownServer(gameServers, sent.serverId);
+				const look = sentLook(sent);
 				const context = yield* chatBadgeRules;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const result = yield* database
@@ -97,6 +126,7 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 									name: chatName(sent.name),
 									steamId: sent.steamId,
 								},
+								look,
 								role: null,
 								source: {
 									...place,
@@ -113,7 +143,11 @@ export function registerChatGameRoutes(app: Hono<AppEnv>): void {
 					})
 					.pipe(orUnavailable(CHAT_UNAVAILABLE));
 				if ("line" in result) {
-					return c.json({ line: chatGameLine(result.line) }, 201, NO_STORE);
+					return c.json(
+						{ line: chatGameLine({ ...result.line, look }) },
+						201,
+						NO_STORE
+					);
 				}
 				return c.json(result.refusal, result.status, NO_STORE);
 			})

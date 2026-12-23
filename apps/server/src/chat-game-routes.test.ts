@@ -40,9 +40,12 @@ interface GamePage {
 	lines: {
 		id: string;
 		name: string;
+		nameColor?: string;
 		source: string;
 		system: boolean;
 		text: string;
+		title?: string;
+		titleColor?: string;
 	}[];
 }
 
@@ -124,6 +127,14 @@ describe("Chat game bridge: who may", () => {
 			{ role: "admin" },
 			{ source: { kind: "web" } },
 			{ local: false },
+			// A look is hex colours and a short plain title, nothing else.
+			{ nameColor: "#FF4040" },
+			{ nameColor: "team" },
+			{ titleColor: "FFD70" },
+			{ title: "" },
+			{ title: "x".repeat(49) },
+			{ title: "\u0007FF0000Boss" },
+			{ look: { nameColor: "FF4040" } },
 		]) {
 			const { response } = await gameSay("hello", overrides);
 			expect(`${JSON.stringify(overrides)} ${response.status}`).toBe(
@@ -343,6 +354,48 @@ describe("Chat game bridge: the held request", () => {
 		expect(page.last).toBe((data.line as { id: string }).id);
 		// Nothing private rides along.
 		expect(JSON.stringify(page)).not.toContain(ada.steamId);
+	});
+
+	test("a line keeps its writer's look for the other servers, not for the site", async () => {
+		const after = await startId(OTHER);
+		const look = {
+			nameColor: "B8383B",
+			title: "Robot Wrecker",
+			titleColor: "CF6A32",
+		};
+		advance(10);
+		// The server it was written on prints the answer, with the same look.
+		const { data, response } = await gameSay("drawn like local chat", look);
+		expect(response.status).toBe(201);
+		expect(data.line).toMatchObject(look);
+		advance(10);
+		// An older plugin sends no look, and gets the line as before.
+		const plain = await gameSay("from an older server", {
+			name: admin.name,
+			steamId: admin.steamId,
+		});
+		expect(plain.response.status).toBe(201);
+		const page = (await (
+			await poll(`serverId=${OTHER}&after=${after}`)
+		).json()) as GamePage;
+		expect(page.lines).toEqual([
+			{
+				...look,
+				id: (data.line as { id: string }).id,
+				name: ben.name,
+				source: SERVER,
+				system: false,
+				text: "drawn like local chat",
+			},
+			{
+				id: (plain.data.line as { id: string }).id,
+				name: admin.name,
+				source: SERVER,
+				system: false,
+				text: "from an older server",
+			},
+		]);
+		expect(JSON.stringify((await history()).lines)).not.toContain("B8383B");
 	});
 
 	test("with nothing to say the request is held until a line is written", async () => {

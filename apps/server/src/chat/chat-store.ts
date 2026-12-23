@@ -26,6 +26,19 @@ export const CHAT_MOMENTS = "renown_chat_moments";
 
 const KEEP_MS = CHAT_KEEP_DAYS * 86_400_000;
 
+/**
+ * How the writer's own server draws them in chat, for the other game servers
+ * to draw the line the same way: "RRGGBB" colours and the title they wear.
+ */
+export interface ChatLook {
+	nameColor?: string | undefined;
+	title?: string | undefined;
+	titleColor?: string | undefined;
+}
+
+/** A line for a game server: the public one, with its writer's look. */
+export type ChatLineWithLook = ChatLine & { look?: ChatLook | undefined };
+
 export interface StoredChatLine {
 	_id: string;
 	at: Date;
@@ -33,6 +46,8 @@ export interface StoredChatLine {
 	badges: ChatBadges | null;
 	keepUntil: Date;
 	kind: ChatLine["kind"];
+	/** On a `!g` line only; for the game servers, never sent to the site. */
+	look?: ChatLook;
 	mentions: string[];
 	replyTo: ChatReply | null;
 	source: ChatSource;
@@ -145,7 +160,7 @@ export async function readChatAfter(
 	after: string,
 	exceptServerId: string,
 	limit: number
-): Promise<{ last: string; lines: ChatLine[] }> {
+): Promise<{ last: string; lines: ChatLineWithLook[] }> {
 	const found = await lines(db)
 		.find({ _id: { $gt: after } })
 		.sort({ _id: 1 })
@@ -162,7 +177,7 @@ export async function readChatAfter(
 							doc.source.local === true)
 					)
 			)
-			.map(publicChatLine),
+			.map((doc) => ({ ...publicChatLine(doc), look: doc.look })),
 	};
 }
 

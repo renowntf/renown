@@ -1,15 +1,14 @@
-import {
-	CHAT_EVENTS,
-	type ChatLine,
-	chatName,
-	chatSourceTag,
-} from "@renown/game-data";
+import { CHAT_EVENTS, chatName, chatSourceTag } from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import type { StoredServerHeartbeat } from "../domain";
 import { eventBus } from "../events";
 import { readServerAccess } from "../server-access-store";
-import { readChatAfter } from "./chat-store";
+import {
+	type ChatLineWithLook,
+	type ChatLook,
+	readChatAfter,
+} from "./chat-store";
 
 // The game servers' side of the global chat (routes/chat-game.ts): a line
 // as a game server shows it, and the one request each server holds open for
@@ -17,8 +16,11 @@ import { readChatAfter } from "./chat-store";
 // answers the moment a line is written (the event bus tells it), or empty
 // after `holdMs`, and the server then asks again.
 
-/** A chat line as a game server prints it: one row of plain text. */
-export interface ChatGameLine {
+/**
+ * A chat line as a game server prints it: one row of plain text, and the
+ * writer's look when their server sent one.
+ */
+export interface ChatGameLine extends ChatLook {
 	id: string;
 	/** The writer's name; empty for a system line. */
 	name: string;
@@ -78,8 +80,9 @@ export async function chatServerPlace(
 }
 
 /** In-game chat has no line breaks: they become spaces. */
-export function chatGameLine(line: ChatLine): ChatGameLine {
+export function chatGameLine(line: ChatLineWithLook): ChatGameLine {
 	return {
+		...line.look,
 		id: line.id,
 		name: line.author?.name ?? "",
 		source: chatSourceTag(line.source),

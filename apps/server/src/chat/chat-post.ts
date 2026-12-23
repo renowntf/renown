@@ -18,6 +18,7 @@ import { type BadgeRules, readChatBadges } from "./chat-badges";
 import { publicChatMute, readChatMute } from "./chat-moderation-store";
 import { chatAddressRate, chatPostRate, takeRatePlaces } from "./chat-rate";
 import {
+	type ChatLook,
 	findChatLine,
 	findLastLineOf,
 	insertChatLine,
@@ -35,6 +36,8 @@ export interface ChatPoster {
 	/** The network address of a site post, for the address limit. */
 	address: string | null;
 	author: ChatAuthor;
+	/** How a game server draws the writer, when it said so. */
+	look?: ChatLook | undefined;
 	role: ChatRole | null;
 	source: ChatSource;
 }
@@ -223,6 +226,7 @@ async function writeChatLine(
 			author: poster.author,
 			badges,
 			kind: "player",
+			...(poster.look ? { look: poster.look } : {}),
 			mentions,
 			replyTo: reply
 				? { id: reply.id, name: reply.name, quote: reply.quote }
