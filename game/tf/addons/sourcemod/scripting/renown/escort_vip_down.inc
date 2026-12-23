@@ -36,14 +36,40 @@ public Action OnRenownVipTakeDamage(int victim, int &attacker, int &inflictor, f
         damage = 0.0;
         return Plugin_Handled;
     }
-    int health = GetClientHealth(victim);
-    if (float(health) - damage >= 1.0)
+    // No more than its limit a second (#285), as TF2 will take it off.
+    float scale = GetRenownVipDamageScale(victim);
+    float now = GetGameTime();
+    float hit = damage * scale;
+    float taken = CapRenownVipDamage(hit, g_VipDamageRecent, now - g_VipDamageAt, g_EscortMaxHealth);
+    g_VipDamageAt = now;
+    if (float(GetClientHealth(victim)) - taken < 1.0)
+    {
+        // The last hit is not left to TF2: one cut to health - 1 here still
+        // killed the Civilian on 21 Dec (#285).
+        SetEntityHealth(victim, 1);
+        KnockDownRenownVip(victim);
+        damage = 0.0;
+        return Plugin_Handled;
+    }
+    if (taken >= hit)
     {
         return Plugin_Continue;
     }
-    damage = health > 1 ? float(health - 1) : 0.0;
-    KnockDownRenownVip(victim);
-    return Plugin_Changed;
+    damage = taken / scale;
+    return taken > 0.0 ? Plugin_Changed : Plugin_Handled;
+}
+
+// What TF2 still multiplies a robot's hit by after the hook above: the
+// robots' damage scale (robot_scale.inc), but not on a victim it knows as a
+// bot (CTFGameRules::ApplyOnDamageAliveModifyRules).
+float GetRenownVipDamageScale(int victim)
+{
+    ConVar scale = FindConVar("tf_populator_damage_multiplier");
+    if ((GetEntityFlags(victim) & FL_FAKECLIENT) != 0 || scale == null || scale.FloatValue <= 0.0)
+    {
+        return 1.0;
+    }
+    return scale.FloatValue;
 }
 
 void KnockDownRenownVip(int courier)
@@ -54,7 +80,7 @@ void KnockDownRenownVip(int courier)
     g_EscortMoving = false;
     ResetRenownVipFight();
     RenownTrace("vip_down", "leg=%d", g_VipLeg + 1);
-    LogMessage("Renown escort on %s: the Civilian is down", g_CurrentMap);
+    LogMessage("Renown escort on %s: the Civilian is down, %.0f s after a merc reached it", g_CurrentMap, g_VipMet ? GetGameTime() - g_VipMetAt : 0.0);
     EmitSoundToAll(RENOWN_ESCORT_SOUND_FAILED);
     RenownChatAll("{error}The Civilian is down{reset}, stand next to them");
     ShowRenownVipDownMarkers(courier);
@@ -156,6 +182,7 @@ void RespawnRenownVipDown(int courier)
     GetClientAbsOrigin(courier, g_VipFallOrigin);
     g_VipFallOrigin[2] += 8.0;
     RenownTrace("vip_fell", "");
+    LogMessage("Renown escort on %s: the Civilian died of something the damage hook did not stop", g_CurrentMap);
     RequestFrame(Frame_RespawnRenownVipDown, g_EscortSerial);
 }
 

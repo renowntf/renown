@@ -20,6 +20,21 @@ void AssertRenownVipWalk(const char[] name, float moveYaw, float aimYaw, int for
     AssertEq(label, GetRenownVipWalkButtons(ahead, right), buttons);
 }
 
+// Seconds a Civilian of this health stands with robots hitting it for 300
+// ten times a second.
+float RenownVipStandsFor(int health, int maxHealth)
+{
+    float recent = 0.0;
+    float left = float(health);
+    int hits = 0;
+    while (left >= 1.0 && hits < 1000)
+    {
+        left -= CapRenownVipDamage(300.0, recent, 0.1, maxHealth);
+        hits++;
+    }
+    return float(hits) * 0.1;
+}
+
 public void RenownTest_EscortFight()
 {
     AssertTrue("the robots come for a standing Civilian", RenownPressureFollowsCivilian(true, true, true, false, true));
@@ -34,6 +49,21 @@ public void RenownTest_EscortFight()
     AssertTrue("shielded before a merc has reached it", RenownVipShielded(true, false));
     AssertFalse("not shielded once a merc has", RenownVipShielded(true, true));
     AssertFalse("the Expedition's Courier is never shielded", RenownVipShielded(false, false));
+
+    // #285: one robot had it down a second after its Uber. It loses a tenth
+    // of its max health a second at most, and still goes down.
+    float recent = 0.0;
+    AssertEq("a small hit counts whole", RoundToNearest(CapRenownVipDamage(25.0, recent, 1.0, 800)), 25);
+    AssertEq("a big one only up to the limit", RoundToNearest(CapRenownVipDamage(500.0, recent, 0.0, 800)), 55);
+    AssertEq("nothing more in the same moment", RoundToNearest(CapRenownVipDamage(500.0, recent, 0.0, 800)), 0);
+    AssertEq("half a second later half the limit", RoundToNearest(CapRenownVipDamage(500.0, recent, 0.505, 800)), 40);
+    AssertEq("a long rest saves up one second, not more", RoundToNearest(CapRenownVipDamage(500.0, recent, 60.0, 800)), 80);
+    float full = RenownVipStandsFor(800, 800);
+    AssertTrue("from full health it stands 8 seconds or more", full >= 8.0);
+    AssertTrue("and is down within 11", full <= 11.0);
+    float half = RenownVipStandsFor(1000, 2000);
+    AssertTrue("back up at half health it stands 3 seconds or more", half >= 3.0);
+    AssertTrue("and is down within 6", half <= 6.0);
 
     // Robots keep their spawn distance from the Civilian too (#285): the
     // nearer of the merc and the Civilian decides, -1 meaning none.

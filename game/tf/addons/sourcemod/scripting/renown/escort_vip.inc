@@ -13,6 +13,8 @@
 //     but never waits between waves, and it cannot die: lethal damage knocks
 //     it down instead (escort_vip_down.inc).
 //   - The robots come for it, and it shoots back (escort_fight.inc).
+//   - Its clock starts when a merc first reaches it, and from the end of its
+//     Uber it loses at most RENOWN_VIP_DAMAGE_SHARE of its health a second.
 //   - Each leg pays renown_vip_leg_xp to every merc on RED and fires the team
 //     objective "escort-leg"; the last one pays renown_vip_clear_xp more,
 //     fires "escort-clear" and wins the run. When the clock
@@ -28,6 +30,12 @@
 // 20 Dec live, robots already on the field waited at the Civilian through
 // a fixed 8 s Uber and had it down 16 s into the run.
 #define RENOWN_VIP_HEAD_START 8.0
+// The most the Civilian loses in a second, of its max health, however many
+// robots hit it (#285): on 21 Dec live it went from 800 HP to 0 about a
+// second after its Uber. At a tenth it stands 9 seconds from full health and
+// 4 from the half it gets up with, about as long as one merc needs to get it
+// up, so a squad that does not clear the robots still loses it.
+#define RENOWN_VIP_DAMAGE_SHARE 0.1
 
 ConVar g_CvarVipSeconds;
 ConVar g_CvarVipLegs;
@@ -44,6 +52,11 @@ int g_VipLeg;
 bool g_VipDown;
 // A merc has reached the Civilian since it arrived (#285).
 bool g_VipMet;
+float g_VipMetAt;
+// What the Civilian lost lately, draining at its limit a second, and when
+// that was last worked out.
+float g_VipDamageRecent;
+float g_VipDamageAt;
 
 // ---- Rules, no game state (escort_fight_tests.inc) ---------------------------------
 
@@ -51,6 +64,22 @@ bool g_VipMet;
 bool RenownVipShielded(bool vip, bool met)
 {
     return vip && !met;
+}
+
+// How much of a hit counts, in whole points. recent is what it lost lately:
+// it drains at the limit a second, and a hit fills it to one second's worth.
+float CapRenownVipDamage(float damage, float &recent, float elapsed, int maxHealth)
+{
+    float limit = float(maxHealth) * RENOWN_VIP_DAMAGE_SHARE;
+    recent -= elapsed * limit;
+    if (recent < 0.0)
+    {
+        recent = 0.0;
+    }
+    float room = recent < limit ? float(RoundToFloor(limit - recent)) : 0.0;
+    float taken = damage > room ? room : damage;
+    recent += taken;
+    return taken;
 }
 
 void CreateRenownVipConVars()
@@ -115,7 +144,8 @@ bool StartRenownVip()
         return false;
     }
     ClearRenownObjectiveHold();
-    StartRenownObjectiveClock(GetConVarInt(g_CvarVipSeconds));
+    // The clock waits for the first merc (MeetRenownVip, #285).
+    StopRenownObjectiveClock();
     RenownTrace("vip_start", "legs=%d courier=%d", g_VipLegCount, GetRenownEscortCourier());
     return true;
 }
@@ -149,14 +179,19 @@ void StopRenownVip(int courier)
 }
 
 // From the escort tick, the first time a merc is close enough to walk the
-// Civilian: the shield ends and the robots turn to it after the head start.
+// Civilian: the clock starts, the robots turn to it and the shield ends after
+// the head start.
 void MeetRenownVip(int courier)
 {
     g_VipMet = true;
+    g_VipMetAt = GetGameTime();
+    g_VipDamageRecent = 0.0;
+    g_VipDamageAt = g_VipMetAt;
+    StartRenownObjectiveClock(GetConVarInt(g_CvarVipSeconds));
     TF2_RemoveCondition(courier, TFCond_UberchargedCanteen);
     TF2_AddCondition(courier, TFCond_UberchargedCanteen, RENOWN_VIP_HEAD_START);
     RenownTrace("vip_met", "leg=%d", g_VipLeg + 1);
-    LogMessage("Renown escort on %s: a merc reached the Civilian; its Uber ends in %.0f s", g_CurrentMap, RENOWN_VIP_HEAD_START);
+    LogMessage("Renown escort on %s: a merc reached the Civilian; its Uber ends in %.0f s, then it loses at most %.0f HP a second; %d s on the clock", g_CurrentMap, RENOWN_VIP_HEAD_START, float(g_EscortMaxHealth) * RENOWN_VIP_DAMAGE_SHARE, GetRenownObjectiveSecondsLeft());
     RenownChatAll("{value}The Civilian is on the way{reset}, ubered for %.0f more seconds", RENOWN_VIP_HEAD_START);
 }
 
@@ -268,7 +303,15 @@ void LoseRenownVip()
 void ShowRenownVipHud(int courier, bool alive)
 {
     char clock[16];
-    FormatRenownObjectiveClock(clock, sizeof(clock));
+    if (g_VipMet)
+    {
+        FormatRenownObjectiveClock(clock, sizeof(clock));
+    }
+    else
+    {
+        // Not started: all of it.
+        FormatEx(clock, sizeof(clock), "%d:%02d", GetConVarInt(g_CvarVipSeconds) / 60, GetConVarInt(g_CvarVipSeconds) % 60);
+    }
     char state[48];
     if (g_VipDown || !alive)
     {
