@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { DEFAULT_ADMIN_CONFIG } from "../src/admin-config";
 import {
 	bountyCount,
 	bountyProgressOf,
@@ -13,7 +14,10 @@ import {
 } from "../src/contract-progress";
 import { MVM_ROBOT_BOUNTIES } from "../src/mvm-robots";
 import { getPortalSnapshot } from "../src/portal";
-import { ROBOT_BOUNTY_CONTRACTS } from "../src/server-contracts";
+import {
+	ALWAYS_TRACKED_CONTRACTS,
+	ROBOT_BOUNTY_CONTRACTS,
+} from "../src/server-contracts";
 
 // Robot bounties sit on no portal contract list, so the Contracts page read
 // their counts from a list that never had them and showed 0 for every merc.
@@ -41,6 +45,22 @@ describe("Robot bounty counts on the portal", () => {
 		const sent = new Set(ROBOT_BOUNTY_CONTRACTS.map((row) => row.id));
 		expect(SHOWN_IDS.length).toBe(ROBOT_BOUNTY_CONTRACTS.length);
 		expect(SHOWN_IDS.filter((id) => !sent.has(id))).toEqual([]);
+	});
+
+	test("every bounty id passes for one, and no other contract's id does", () => {
+		const bounties = new Set(SHOWN_IDS);
+		const others = [
+			...ALWAYS_TRACKED_CONTRACTS,
+			...DEFAULT_ADMIN_CONFIG.contracts,
+			...getPortalSnapshot(DATE).seasonContracts,
+			...getPortalSnapshot(DATE).masteryContracts,
+		]
+			.map((row) => row.id)
+			.filter((id) => !bounties.has(id));
+		const kept = bountyProgressOf(
+			[...SHOWN_IDS, ...others].map((id) => [id, 1] as const)
+		);
+		expect(Object.keys(kept).sort()).toEqual([...bounties].sort());
 	});
 
 	test("every bounty and bonus count a server reports reaches the site", () => {

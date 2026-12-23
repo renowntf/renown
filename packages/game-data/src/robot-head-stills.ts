@@ -25,15 +25,8 @@ import {
 	robotById,
 	robotsOfMission,
 } from "./mvm-robots";
+import { type RobotHeadStillSize, robotHeadStillUrl } from "./robot-head-urls";
 import { SANTA_HAT } from "./smissmas";
-
-/** Where the stills are served from. */
-export const ROBOT_HEAD_STILLS_URL = "/assets/renown/robots/heads";
-
-/** The stills' sizes in pixels, square: `list` for rows and tiles (up to 64
- * CSS pixels on a phone's screen), `large` for a head on its own. */
-export const ROBOT_HEAD_STILL_PX = { large: 512, list: 192 } as const;
-export type RobotHeadStillSize = keyof typeof ROBOT_HEAD_STILL_PX;
 
 /**
  * Looks no still is drawn of yet, each with the still shown in its place: the
@@ -148,16 +141,6 @@ export function robotHeadBadge(
 		: undefined;
 	const icon = sighting?.icon ?? robot.icon;
 	return robotIconUrl(ROBOT_ICON_STAND_INS[icon] ?? icon);
-}
-
-/** The still of a look. */
-export function robotHeadStillUrl(
-	look: string,
-	size: RobotHeadStillSize = "list"
-): string {
-	return size === "large"
-		? `${ROBOT_HEAD_STILLS_URL}/large/${look}.webp`
-		: `${ROBOT_HEAD_STILLS_URL}/${look}.webp`;
 }
 
 /** A robot's head still: in the loadout one mission gives it, or its usual

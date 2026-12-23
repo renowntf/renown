@@ -22,8 +22,8 @@ import type {
 	AdminContractDefinition,
 	ContractDefinition,
 } from "./contract-types";
-import { ROBOT_DESTROYED_EVENT } from "./mvm-robots";
 import type { StatKey } from "./player-stats";
+import { ROBOT_DESTROYED_EVENT } from "./robot-events";
 
 /** The plugin's fields for one contract row. */
 export interface ContractEventFields {

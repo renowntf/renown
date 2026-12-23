@@ -15,7 +15,7 @@ import {
 	halloweenBossReportProblem,
 	isHalloweenBossNamespace,
 } from "./halloween-bosses";
-import { ROBOT_DESTROYED_EVENT } from "./mvm-robots";
+import { ROBOT_DESTROYED_EVENT } from "./robot-events";
 
 /** A robot's class, lower case. A Tank is not a player class. */
 export const ROBOT_CLASSES = [
@@ -137,7 +137,7 @@ export function robotDisplayName(
 // Contracts.
 
 /** A merc helped destroy a robot: the kill, an assist, or damage dealt. */
-// ROBOT_DESTROYED_EVENT is defined once, in mvm-robots.ts, and imported here.
+// ROBOT_DESTROYED_EVENT is defined once, in robot-events.ts, and imported here.
 /** A robot arrived while the merc was on the defending team. */
 export const ROBOT_SEEN_EVENT = "renown_robot_seen";
 

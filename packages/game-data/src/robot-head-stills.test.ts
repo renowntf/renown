@@ -10,16 +10,15 @@ import {
 	bossHeadStill,
 	HEAD_STILL_STAND_INS,
 	loadoutInSeasonHat,
-	ROBOT_HEAD_STILLS_URL,
 	ROBOT_ICON_STAND_INS,
 	robotHeadBadge,
 	robotHeadLooks,
 	robotHeadOnWave,
 	robotHeadStill,
-	robotHeadStillUrl,
 	robotIconUrl,
 	robotNameOnWave,
 } from "./robot-head-stills";
+import { ROBOT_HEAD_STILLS_URL, robotHeadStillUrl } from "./robot-head-urls";
 import { ROBOT_HEAD_KINDS, robotHeadArt, robotHeadKind } from "./robot-heads";
 
 // Every robot the site shows by its head has a still of that head

@@ -8,6 +8,7 @@ import type {
 	MvmRobotLoadoutVariant,
 } from "./mvm-robot-loadout";
 import { MVM_ROBOTS_GENERATED } from "./mvm-robots.generated";
+import { ROBOT_DESTROYED_EVENT } from "./robot-events";
 
 export type {
 	MvmRobotItem,
@@ -131,12 +132,6 @@ const KIND_RANK: Record<MvmRobotKind, number> = {
 // Up to two bonus objectives pay more CP a few times each ("x/3"), such as
 // destroying it as the class that counters it. The rows follow Engineering's
 // contract points: the bonus rows name the bounty as `parent`.
-
-/** The plugin's event when mercs help destroy a robot (kill, assist or
- * damage). Filters: robot (the robot's id), robot_class, robot_icon, giant,
- * boss, wave, attacker_class, side ("attack" on an Attack on Teufort Attack
- * mission, else "defend"). */
-export const ROBOT_DESTROYED_EVENT = "renown_robot_destroyed";
 
 /** Contract Points a bounty is worth. */
 export const BOUNTY_POINTS = 100;

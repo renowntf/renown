@@ -2,7 +2,7 @@
 // already has (class emblems, robots, bosses, items). Free for everyone,
 // never sold, and no new art. The picker shows them by group, in this order.
 
-import { robotHeadStillUrl } from "./robot-head-stills";
+import { robotHeadStillUrl } from "./robot-head-urls";
 
 export type ChatEmoteGroup = "classes" | "robots" | "bosses" | "items";
 

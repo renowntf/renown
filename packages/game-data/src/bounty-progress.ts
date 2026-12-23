@@ -3,18 +3,16 @@
 // list holds one, so a signed-in portal answer carries these counts on their
 // own, by the same contract ids, beside the lists (contract-progress.ts).
 
-import { MVM_ROBOT_BOUNTIES } from "./mvm-robots";
-
 /** Counts by bounty or bonus objective id. Ids with no count are left out. */
 export type BountyProgress = Readonly<Record<string, number>>;
 
-/** Every robot bounty id and every bonus objective id. */
-const BOUNTY_IDS: ReadonlySet<string> = new Set(
-	MVM_ROBOT_BOUNTIES.flatMap((bounty) => [
-		bounty.id,
-		...bounty.objectives.map((objective) => objective.id),
-	])
-);
+/**
+ * The shape of a robot bounty's id and of its bonus objectives' ids, as
+ * mvm-robots.ts makes them, and of no other contract's. A shape and not the
+ * list of bounties: every page reads the portal answer, and the list would
+ * bring the whole robot roster with it. A test holds the two together.
+ */
+const BOUNTY_ID = /^mission-[a-z0-9-]+-robot-[a-z0-9_-]+$/;
 
 /** A whole count of 0 or more, or undefined for anything else. */
 function wholeCount(value: unknown): number | undefined {
@@ -33,7 +31,7 @@ export function bountyProgressOf(
 	const progress: Record<string, number> = {};
 	for (const [id, value] of counts) {
 		const count = wholeCount(value);
-		if (BOUNTY_IDS.has(id) && count !== undefined) {
+		if (BOUNTY_ID.test(id) && count !== undefined) {
 			progress[id] = count;
 		}
 	}
