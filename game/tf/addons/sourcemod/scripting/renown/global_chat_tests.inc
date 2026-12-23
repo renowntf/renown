@@ -80,6 +80,49 @@ public void RenownTest_GlobalChat()
     CopyRenownGlobalChatName("Example Saxton", name, 8, 64);
     AssertStrEq("a small buffer is never overrun", name, "Example");
 
+    // A line from another server is local chat's line with a grey server tag
+    // in front, and nothing else (#274).
+    char header[RENOWN_GLOBAL_CHAT_HEADER_LENGTH], relayed[RENOWN_GLOBAL_CHAT_MESSAGE_BYTES + 1], local[RENOWN_COSMETIC_CHAT_LENGTH], tagged[RENOWN_GLOBAL_CHAT_MESSAGE_BYTES + 1];
+    AssertTrue("the local line", FormatRenownCosmeticChat("TF_Chat_All", "Robot Wrecker", "CF6A32", "B8383B", "Example Merc", "gg all", local, sizeof(local)));
+    FormatRenownGlobalChatHeader("Example Missions 01", "Robot Wrecker", "CF6A32", "B8383B", "Example Merc", header, sizeof(header));
+    FormatEx(relayed, sizeof(relayed), "\x01%s%s", header, "gg all");
+    FormatEx(tagged, sizeof(tagged), "\x01\x07C8CBC2(Example Missions 01)\x01 %s", local[1]);
+    AssertStrEq("a relayed line is the local line after the tag", relayed, tagged);
+    // No title and no paint: the team colour, as TF2 draws the name itself.
+    char hex[8];
+    GetRenownChatTeamHex(view_as<int>(TFTeam_Red), hex, sizeof(hex));
+    FormatRenownGlobalChatHeader("Example Missions 01", "", "", hex, "Example Merc", header, sizeof(header));
+    AssertStrEq("a RED merc with no look", header, "\x07C8CBC2(Example Missions 01)\x01 \x07FF4040Example Merc\x01 :  ");
+    GetRenownChatTeamHex(view_as<int>(TFTeam_Blue), hex, sizeof(hex));
+    AssertStrEq("BLU's chat colour", hex, "99CCFF");
+    FormatRenownGlobalChatHeader("Web", "", "", "", "Example Merc", header, sizeof(header));
+    AssertStrEq("a line from the site", header, "\x07C8CBC2(Web)\x01 \x07CCCCCCExample Merc\x01 :  ");
+    FormatRenownGlobalChatHeader("", "", "", "", "", header, sizeof(header));
+    AssertStrEq("a system line has no header", header, "");
+    CopyRenownGlobalChatHex("cf6a32", hex, sizeof(hex));
+    AssertStrEq("a colour of the API", hex, "CF6A32");
+    CopyRenownGlobalChatHex("team", hex, sizeof(hex));
+    AssertStrEq("a word is no colour", hex, "");
+    CopyRenownGlobalChatHex("FF4040\x01", hex, sizeof(hex));
+    AssertStrEq("a longer value is no colour", hex, "");
+    // The longest tag, title and name still leave room for the text.
+    char longSource[RENOWN_GLOBAL_CHAT_SOURCE_BYTES + 1], longTitle[RENOWN_COSMETIC_TITLE_LENGTH], longName[RENOWN_GLOBAL_CHAT_NAME_BYTES + 1];
+    for (int index = 0; index < RENOWN_GLOBAL_CHAT_NAME_BYTES; index++)
+    {
+        longName[index] = 'n';
+        if (index < sizeof(longSource) - 1)
+        {
+            longSource[index] = 's';
+        }
+        if (index < sizeof(longTitle) - 1)
+        {
+            longTitle[index] = 't';
+        }
+    }
+    FormatRenownGlobalChatHeader(longSource, longTitle, "CF6A32", "B8383B", longName, header, sizeof(header));
+    AssertTrue("the longest header leaves room for the text", 1 + strlen(header) + RENOWN_GLOBAL_CHAT_PIECE_MIN <= RENOWN_GLOBAL_CHAT_MESSAGE_BYTES);
+    AssertTrue("the longest header is not cut", StrContains(header, "n\x01 :  ") != -1);
+
     // A failed poll is tried again later and later, up to a minute.
     AssertTrue("first retry after 5 s", RenownGlobalChatRetryDelay(1) == 5.0);
     AssertTrue("second retry after 10 s", RenownGlobalChatRetryDelay(2) == 10.0);

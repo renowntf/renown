@@ -101,8 +101,24 @@ public void Frame_RenownCosmeticChat(any data)
         }
     }
     delete pack;
-    if (total == 0)
+    SendRenownPlayerChat(targets, total, author, line);
+}
+
+// Sends a finished line as player chat, the message TF2 itself uses, past the
+// chat hooks. Not from inside a user message hook. A game without SayText2
+// gets a plain chat line.
+void SendRenownPlayerChat(const int[] targets, int total, int author, const char[] line)
+{
+    if (total <= 0)
     {
+        return;
+    }
+    if (g_RenownSayText2 == INVALID_MESSAGE_ID || GetUserMessageType() != UM_BitBuf)
+    {
+        for (int index = 0; index < total; index++)
+        {
+            PrintToChat(targets[index], "%s", line);
+        }
         return;
     }
     Handle message = StartMessageEx(g_RenownSayText2, targets, total, USERMSG_RELIABLE | USERMSG_BLOCKHOOKS);
@@ -111,7 +127,8 @@ public void Frame_RenownCosmeticChat(any data)
         return;
     }
     BfWrite bitbuf = UserMessageToBfWrite(message);
-    // The author decides the \x03 colour; one who just left is the world.
+    // The author decides the \x03 colour; one who just left, or who is on
+    // another server, is the world.
     bitbuf.WriteByte(author);
     bitbuf.WriteByte(true);
     bitbuf.WriteString(line);

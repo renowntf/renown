@@ -33,6 +33,8 @@
 // TF2's own separator between name and message, so these lines line up with
 // everyone else's.
 #define RENOWN_COSMETIC_CHAT_SEPARATOR " :  "
+// Room for a title, a name, their colours and the separator.
+#define RENOWN_CHAT_SPEAKER_LENGTH (RENOWN_COSMETIC_TITLE_LENGTH + MAX_NAME_LENGTH + 32)
 
 ConVar g_CvarRenownCosmeticsChat;
 UserMsg g_RenownSayText2 = INVALID_MESSAGE_ID;
@@ -216,6 +218,36 @@ void StripRenownCosmeticControls(char[] text)
     text[write] = '\0';
 }
 
+// Who speaks, as every chat line starts: "[Title] Name :  ", the title in its
+// quality colour and the name in nameHex, or without one in the author's team
+// colour. Local chat and lines from other servers (global_chat_rules.inc) both
+// draw a merc with this, so the two always look the same.
+void FormatRenownChatSpeaker(const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, char[] speaker, int maxlen)
+{
+    char cleanTitle[RENOWN_COSMETIC_TITLE_LENGTH], cleanName[MAX_NAME_LENGTH];
+    strcopy(cleanTitle, sizeof(cleanTitle), title);
+    strcopy(cleanName, sizeof(cleanName), name);
+    StripRenownCosmeticControls(cleanTitle);
+    StripRenownCosmeticControls(cleanName);
+
+    char tag[RENOWN_COSMETIC_TITLE_LENGTH + 16];
+    if (cleanTitle[0] != '\0')
+    {
+        FormatEx(tag, sizeof(tag), "\x07%s[%s]\x01 ", titleHex[0] != '\0' ? titleHex : "FFD700", cleanTitle);
+    }
+    char nameColor[8];
+    if (nameHex[0] != '\0')
+    {
+        FormatEx(nameColor, sizeof(nameColor), "\x07%s", nameHex);
+    }
+    else
+    {
+        // \x03 is the author's team colour, as TF2 draws a name.
+        strcopy(nameColor, sizeof(nameColor), "\x03");
+    }
+    FormatEx(speaker, maxlen, "%s%s%s\x01%s", tag, nameColor, cleanName, RENOWN_COSMETIC_CHAT_SEPARATOR);
+}
+
 // One chat line: "[Title] Name :  message", the tag in its quality colour and
 // the name in its paint (or the team colour without one). False when there is
 // no title and no paint, the format is not one to rewrite, or the line would
@@ -228,36 +260,20 @@ bool FormatRenownCosmeticChat(const char[] format, const char[] title, const cha
     {
         return false;
     }
-    char cleanTitle[RENOWN_COSMETIC_TITLE_LENGTH], cleanName[MAX_NAME_LENGTH], cleanMessage[RENOWN_COSMETIC_CHAT_LENGTH];
+    char cleanTitle[RENOWN_COSMETIC_TITLE_LENGTH], cleanMessage[RENOWN_COSMETIC_CHAT_LENGTH];
     strcopy(cleanTitle, sizeof(cleanTitle), title);
-    strcopy(cleanName, sizeof(cleanName), name);
     strcopy(cleanMessage, sizeof(cleanMessage), message);
     StripRenownCosmeticControls(cleanTitle);
-    StripRenownCosmeticControls(cleanName);
     StripRenownCosmeticControls(cleanMessage);
-
-    char tag[RENOWN_COSMETIC_TITLE_LENGTH + 16];
-    if (cleanTitle[0] != '\0')
-    {
-        FormatEx(tag, sizeof(tag), "\x07%s[%s]\x01 ", titleHex[0] != '\0' ? titleHex : "FFD700", cleanTitle);
-    }
-    else if (nameHex[0] == '\0')
+    if (cleanTitle[0] == '\0' && nameHex[0] == '\0')
     {
         return false;
     }
-    char nameColor[8];
-    if (nameHex[0] != '\0')
-    {
-        FormatEx(nameColor, sizeof(nameColor), "\x07%s", nameHex);
-    }
-    else
-    {
-        // \x03 is the author's team colour, as TF2 draws a name.
-        strcopy(nameColor, sizeof(nameColor), "\x03");
-    }
+    char speaker[RENOWN_CHAT_SPEAKER_LENGTH];
+    FormatRenownChatSpeaker(cleanTitle, titleHex, nameHex, name, speaker, sizeof(speaker));
     // One byte more than a SayText2 can carry, so an overlong line is seen.
     char text[RENOWN_COSMETIC_CHAT_LENGTH + 2];
-    int length = FormatEx(text, sizeof(text), "\x01%s%s%s%s\x01%s%s", prefix, tag, nameColor, cleanName, RENOWN_COSMETIC_CHAT_SEPARATOR, cleanMessage);
+    int length = FormatEx(text, sizeof(text), "\x01%s%s%s", prefix, speaker, cleanMessage);
     if (length > RENOWN_COSMETIC_CHAT_LENGTH || length >= maxlen)
     {
         return false;

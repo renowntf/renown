@@ -10,8 +10,15 @@
 // A line as it is read from chat or from the API. The API keeps a line to
 // 300 characters (game-data chat.ts CHAT_TEXT_MAX), up to 4 bytes each.
 #define RENOWN_GLOBAL_CHAT_TEXT 1024
-// A writer's or a server's name on a printed line, in bytes.
+// A writer's name on a printed line, in bytes.
 #define RENOWN_GLOBAL_CHAT_NAME_BYTES 64
+// A server's name in the tag, in bytes. With the longest title and name this
+// still leaves RENOWN_GLOBAL_CHAT_PIECE_MIN bytes for the text.
+#define RENOWN_GLOBAL_CHAT_SOURCE_BYTES 40
+// The server tag's grey, the same as on titan.tf's servers.
+#define RENOWN_GLOBAL_CHAT_TAG_COLOUR "\x07C8CBC2"
+// Room for the tag and the longest speaker.
+#define RENOWN_GLOBAL_CHAT_HEADER_LENGTH (RENOWN_CHAT_SPEAKER_LENGTH + RENOWN_GLOBAL_CHAT_SOURCE_BYTES + 16)
 // One printed chat message holds about 250 bytes with its color bytes.
 #define RENOWN_GLOBAL_CHAT_MESSAGE_BYTES 240
 // The least text a printed piece carries, however long its header is.
@@ -100,6 +107,59 @@ stock void CopyRenownGlobalChatName(const char[] name, char[] buffer, int maxlen
     int size = end + 1 < maxlen ? end + 1 : maxlen;
     strcopy(buffer, size, name);
     TrimString(buffer);
+}
+
+// "RRGGBB" as the API sent it, or empty when it is anything else.
+stock void CopyRenownGlobalChatHex(const char[] color, char[] hex, int maxlen)
+{
+    if (!ParseRenownCosmeticPaint(color, hex, maxlen) || StrEqual(hex, "team"))
+    {
+        hex[0] = '\0';
+    }
+}
+
+// The colour TF2 draws a name in, by team. The reader's game knows only the
+// teams of its own players, so a line for other servers names the colour.
+stock void GetRenownChatTeamHex(int team, char[] hex, int maxlen)
+{
+    if (team == view_as<int>(TFTeam_Red))
+    {
+        strcopy(hex, maxlen, "FF4040");
+    }
+    else if (team == view_as<int>(TFTeam_Blue))
+    {
+        strcopy(hex, maxlen, "99CCFF");
+    }
+    else
+    {
+        strcopy(hex, maxlen, "CCCCCC");
+    }
+}
+
+// The start of a line of the global chat: a grey "(server) " tag, then the
+// merc exactly as local chat draws them (FormatRenownChatSpeaker). A writer
+// with no look (the site, an older server) has TF2's no-team colour. Empty for
+// a system line, which has no writer.
+stock void FormatRenownGlobalChatHeader(const char[] source, const char[] title, const char[] titleHex, const char[] nameHex, const char[] name, char[] header, int maxlen)
+{
+    header[0] = '\0';
+    if (name[0] == '\0')
+    {
+        return;
+    }
+    char hex[8], speaker[RENOWN_CHAT_SPEAKER_LENGTH];
+    strcopy(hex, sizeof(hex), nameHex);
+    if (hex[0] == '\0')
+    {
+        GetRenownChatTeamHex(0, hex, sizeof(hex));
+    }
+    FormatRenownChatSpeaker(title, titleHex, hex, name, speaker, sizeof(speaker));
+    if (source[0] == '\0')
+    {
+        strcopy(header, maxlen, speaker);
+        return;
+    }
+    FormatEx(header, maxlen, "%s(%s)\x01 %s", RENOWN_GLOBAL_CHAT_TAG_COLOUR, source, speaker);
 }
 
 // How long to wait before asking again after this many failed polls in a
