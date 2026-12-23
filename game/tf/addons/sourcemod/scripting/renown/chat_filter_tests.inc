@@ -36,9 +36,31 @@ public void RenownTest_ChatFilter()
     AssertFalse("a bot's banter is not", IsRenownChatQuietLine("Heavy Bot : you took my name"));
     AssertFalse("a Renown line is not", IsRenownChatQuietLine("Renown Wave 3 cleared"));
     // One log line for a note sent to every player, or rebuilt many times (#286).
-    AssertFalse("a new note is logged", IsRenownChatNoteRepeat("[BotManager] Bot lineup changed (test 286)"));
-    AssertTrue("the same note right after is not", IsRenownChatNoteRepeat("[BotManager] Bot lineup changed (test 286)"));
-    AssertFalse("another note is logged", IsRenownChatNoteRepeat("[BotManager] Use command !viewbotlineup (test 286)"));
+    AssertFalse("a new note is logged", IsRenownChatNoteRepeat("[BotManager] Adding 3 bot(s)... (test 286)"));
+    AssertTrue("the same note right after is not", IsRenownChatNoteRepeat("[BotManager] Adding 3 bot(s)... (test 286)"));
+    AssertFalse("another note is logged", IsRenownChatNoteRepeat("[BotManager] Added 3 bot(s) (test 286)"));
+    // Two lineup changes within a few seconds are one notice, also with
+    // another note between them or a merc's name on the second.
+    g_RenownChatLineupNoteAt = 0.0;
+    AssertFalse("a lineup change is logged", IsRenownChatNoteRepeat("[BotManager] Bot lineup changed"));
+    AssertFalse("a note after it is logged", IsRenownChatNoteRepeat("[BotManager] Bots have been enabled (test 286)"));
+    AssertTrue("the next lineup change is not", IsRenownChatNoteRepeat("[BotManager] Bot lineup changed"));
+    AssertTrue("a merc's lineup change is not either", IsRenownChatNoteRepeat("[BotManager] Example Merc changed the bot team lineup"));
+    float now = GetEngineTime();
+    g_RenownChatLineupNoteAt = now;
+    AssertTrue("still one notice just inside the limit", IsRenownChatLineupRepeat(now + RENOWN_CHAT_FILTER_REPEAT - 1.0));
+    AssertFalse("a change after the limit is a new notice", IsRenownChatLineupRepeat(now + RENOWN_CHAT_FILTER_REPEAT + 1.0));
+    g_RenownChatLineupNoteAt = 0.0;
+    // The !viewbotlineup hint is a player line, once per merc and map.
+    AssertEq("the lineup hint is a player line", RewriteRenownChatLine("BotManager", "Use command !viewbotlineup to view the next bot team composition", line, sizeof(line)), 1);
+    AssertStrEq("lineup hint", line, RENOWN_CHAT_LINEUP_HINT);
+    ResetRenownChatLineupHints();
+    AssertTrue("the first hint is shown", TakeRenownChatLineupHint("76561190000000001"));
+    AssertFalse("the next one on this map is not", TakeRenownChatLineupHint("76561190000000001"));
+    AssertTrue("another merc sees it", TakeRenownChatLineupHint("76561190000000002"));
+    ResetRenownChatLineupHints();
+    AssertTrue("a new map shows it again", TakeRenownChatLineupHint("76561190000000001"));
+    ResetRenownChatLineupHints();
 
     // The lines from the screenshot.
     AssertEq("AOT join line rewritten", RewriteRenownChatLine("AOT", "Attack with the robots: type !blu to join BLU, !red to defend again.", line, sizeof(line)), 1);

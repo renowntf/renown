@@ -14,6 +14,7 @@
 //   - a BotManager line with no rewrite, and any debug tag ("[Timer_X]",
 //     "[OnSomething]"), is an internal note: server log and admin console
 //     only (RenownChatLog), never a player's chat;
+//   - bot lineup notices have their own limits (chat_lineup.inc);
 //   - any other "[Tag] " line keeps its words and loses its tag;
 //   - the same line to the same player within RENOWN_CHAT_FILTER_REPEAT
 //     seconds is dropped, so nothing stacks.
@@ -23,6 +24,8 @@
 #define RENOWN_CHAT_FILTER_REPEAT 10.0
 #define RENOWN_CHAT_FILTER_TAG 48
 #define RENOWN_CHAT_FILTER_PRINTTALK 3
+
+#include "renown/chat_lineup.inc"
 
 ConVar g_CvarRenownChatFilter;
 char g_RenownChatLastLine[MAXPLAYERS + 1][RENOWN_CHAT_LENGTH];
@@ -72,6 +75,7 @@ char g_RenownChatRewrites[][][] =
     {"AOT", "^sm_mission is a menu for players.*$", "{cmd}!mission{reset} is a player menu"},
     {"AOT", "^Tank route on .*$", ""},
     // Defender TFBots: the lines a player can act on. The rest is log only.
+    {"BotManager", "^Use command !viewbotlineup to view the next bot team composition$", RENOWN_CHAT_LINEUP_HINT},
     {"BotManager", "^More players are required$", "Need more players to start the wave"},
     {"BotManager", "^You're going too fast!?$", "{error}Too fast{reset}, try again in a moment"},
     {"BotManager", "^Your team is not allowed to use this$", "{error}Not for your team"},
@@ -383,6 +387,10 @@ Action FilterRenownChatLine(const char[] text, const int[] players, int playersN
 bool IsRenownChatNoteRepeat(const char[] note)
 {
     float now = GetEngineTime();
+    if (IsRenownChatLineupNote(note))
+    {
+        return IsRenownChatLineupRepeat(now);
+    }
     if (g_RenownChatLastNoteAt > 0.0 && now - g_RenownChatLastNoteAt < RENOWN_CHAT_FILTER_REPEAT && StrEqual(g_RenownChatLastNote, note))
     {
         return true;
@@ -435,12 +443,13 @@ public void Frame_RenownChatFilterSend(any data)
         }
         return;
     }
+    bool lineupHint = StrEqual(line, RENOWN_CHAT_LINEUP_HINT);
     RenownChatPrepareFormat(line, prepared, sizeof(prepared), true);
     int count = pack.ReadCell();
     for (int index = 0; index < count; index++)
     {
         int client = GetClientOfUserId(pack.ReadCell());
-        if (IsRenownChatTarget(client))
+        if (IsRenownChatTarget(client) && (!lineupHint || ShouldShowRenownChatLineupHint(client)))
         {
             // The line is an argument, never the format: a '%' from the
             // other plugin stays text. The resend passes this filter again,

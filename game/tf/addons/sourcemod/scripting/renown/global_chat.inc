@@ -77,6 +77,8 @@ public void OnRenownGlobalChatCvarChanged(ConVar convar, const char[] oldValue, 
 
 void RenownGlobalChatMapStart()
 {
+    // The other per-map chat state: who saw the bot lineup hint.
+    ResetRenownChatLineupHints();
     StartRenownGlobalChatPoll();
 }
 
