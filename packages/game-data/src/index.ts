@@ -186,6 +186,7 @@ export * from "./tentpoles";
 export * from "./tf-birthday-ages";
 export * from "./tf-loadout";
 export * from "./tf-strange";
+export * from "./tf-strange-names";
 export * from "./tf2-colours";
 export * from "./time-zone";
 export * from "./timer";

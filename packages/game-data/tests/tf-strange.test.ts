@@ -11,11 +11,13 @@ import {
 	floatAsBits,
 	strangeFromBackpack,
 	TF_STRANGE_COUNTERS,
-	tfItemTypeName,
 	tfStrangeCount,
+} from "../src/tf-strange";
+import {
+	tfItemTypeName,
 	tfStrangeRank,
 	tfStrangeTypeName,
-} from "../src/tf-strange";
+} from "../src/tf-strange-names";
 
 type Attribute = NonNullable<SteamBackpackItem["attributes"]>[number];
 

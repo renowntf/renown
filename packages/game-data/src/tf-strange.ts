@@ -8,15 +8,11 @@
 // backpack (tf-loadout.ts) and the game server's report both carry them as
 // `strange`: [{ count, type }], the item's own counter first.
 //
-// The names and ladders come from tf-strange.generated.ts, which
-// tools/tf-strange.ts writes from TF2's own files.
+// What a score type is called and the rank a count wears are in
+// tf-strange-names.ts: their tables are big, and a screen that only reads a
+// loadout (every merc in the lobby) does without them.
 
 import type { SteamBackpackItem } from "./tf-loadout";
-import {
-	TF2_ITEM_TYPES,
-	TF2_KILL_EATER_TYPES,
-	TF2_STRANGE_LADDERS,
-} from "./tf-strange.generated";
 
 /** One Strange counter: how many, and TF2's score type id for what. */
 export interface TfStrangeCounter {
@@ -50,9 +46,6 @@ export const TF_STRANGE_COUNT_LIMIT = 0xff_ff_ff_ff;
 
 /** Score type ids run 0 to a little over 100; this is far past the last. */
 export const TF_STRANGE_TYPE_LIMIT = 1000;
-
-/** The ladder a score type's rank climbs unless it names its own. */
-const DEFAULT_LADDER = "KillEaterRank";
 
 /** A whole number's bits read as a float, as Steam pairs the two. */
 export function bitsAsFloat(bits: number): number {
@@ -166,39 +159,6 @@ export function cleanStrangeCounters(
 		}
 	}
 	return counters.length > 0 ? counters : undefined;
-}
-
-/** What a score type counts, in English: "Robots Destroyed". */
-export function tfStrangeTypeName(type: number): string | undefined {
-	return TF2_KILL_EATER_TYPES[type]?.name;
-}
-
-/** The rank a counter's count wears on its score type's ladder. */
-export function tfStrangeRank(counter: TfStrangeCounter): string | undefined {
-	const ladder =
-		TF2_STRANGE_LADDERS[TF2_KILL_EATER_TYPES[counter.type]?.ladder ?? ""] ??
-		TF2_STRANGE_LADDERS[DEFAULT_LADDER] ??
-		[];
-	return ladder.findLast((rank) => counter.count >= rank.from)?.name;
-}
-
-let itemTypes: Map<number, string> | undefined;
-
-/** The item type TF2's card names for an item: "Rocket Launcher" for the
- * Direct Hit. Undefined for an item TF2's schema gives none. */
-export function tfItemTypeName(defindex: number): string | undefined {
-	if (!itemTypes) {
-		itemTypes = new Map();
-		for (const [type, ids] of Object.entries(TF2_ITEM_TYPES)) {
-			for (const id of ids) {
-				const [first, last] = typeof id === "number" ? [id, id] : id;
-				for (let at = first; at <= last; at += 1) {
-					itemTypes.set(at, type);
-				}
-			}
-		}
-	}
-	return itemTypes.get(defindex);
 }
 
 /** A count as the site writes one, with thousands commas: "1,234". */
