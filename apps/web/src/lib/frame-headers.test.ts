@@ -26,7 +26,7 @@ describe("frame protection", () => {
 	test("next.config.ts sends the rule from headers()", () => {
 		const text = readFileSync(NEXT_CONFIG, "utf8");
 		expect(text).toMatch(
-			/async headers\(\)\s*\{\s*return \[FRAME_HEADERS_RULE\]/
+			/async headers\(\)\s*\{\s*return \[FRAME_HEADERS_RULE\b/
 		);
 		expect(text).toContain('from "./src/lib/frame-headers"');
 	});

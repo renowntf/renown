@@ -6,6 +6,7 @@ import type { NextConfig } from "next";
 
 import { AOT_REDIRECTS } from "./src/lib/aot-addresses";
 import { dayVersion, isCommit, readBuildStamp } from "./src/lib/build-stamp";
+import { FONT_CACHE_RULE } from "./src/lib/font-cache";
 import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
 import {
 	COMMUNITY_REDIRECTS,
@@ -70,9 +71,10 @@ const nextConfig: NextConfig = {
 		RENOWN_SW_OFF: process.env.RENOWN_SW_OFF === "1" ? "1" : "",
 	},
 	generateBuildId: () => BUILD_ID,
-	// No other site may frame a page (src/lib/frame-headers.ts).
+	// No other site may frame a page (src/lib/frame-headers.ts), and the TF2
+	// fonts are kept (src/lib/font-cache.ts).
 	async headers() {
-		return [FRAME_HEADERS_RULE];
+		return [FRAME_HEADERS_RULE, FONT_CACHE_RULE];
 	},
 	images: {
 		remotePatterns: [
