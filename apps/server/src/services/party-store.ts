@@ -4,6 +4,7 @@ import type { Db } from "mongodb";
 
 import { dropArrivals } from "../party-arrivals";
 import { idleLeadSuccessor, withLeader } from "../party-lead";
+import { keepPlaying } from "../party-presence";
 import { markReady } from "../party-ready";
 import {
 	newPartyCode,
@@ -213,7 +214,11 @@ export function makePartyStore(
 						: member
 				),
 			};
-			const pruned = pruneParty(touched, now, player.steamId);
+			// A member who plays in TF2 with no site open is away, not gone.
+			const playing = yield* database.run((db) =>
+				keepPlaying(db, touched, now)
+			);
+			const pruned = pruneParty(playing, now, player.steamId);
 			if (!pruned) {
 				yield* remove(stored);
 				return null;

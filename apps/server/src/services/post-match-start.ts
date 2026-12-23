@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { readSquadRows, squadSteamIds } from "../match-squad";
 import { readSettings } from "../matchmaking-settings-store";
 import { joinGroup } from "../post-match-lobby";
 import { groupKey, postMatchTuning } from "../post-match-model";
@@ -136,6 +137,46 @@ export const startRun = (kit: PostMatchKit, end: RunEnd, now: number) =>
 			serverId,
 			updatedAt: new Date(now),
 		});
+	});
+
+/** A run whose rows were not written for this long ended some time ago. */
+const RUN_FRESH_MS = 300_000;
+
+/**
+ * A merc's run ended (startRun), so it ended for the squad they played it
+ * with. A merc with HTML MOTD off in TF2, or whose ticket failed, never asks
+ * for an end screen: without this they were in no lobby group and the squad
+ * went on without them (#221). Whoever played this run and is still on its
+ * server joins the group too. Only while the group is open, so an old end
+ * screen opened again changes nothing for the others; an Expedition has no
+ * group. Answers the mercs whose run ended with this call.
+ */
+export const startSquad = (kit: PostMatchKit, end: RunEnd, now: number) =>
+	Effect.gen(function* () {
+		yield* startRun(kit, end, now);
+		const { runId, serverId } = end;
+		const group = yield* groupById(kit, groupKey(serverId, runId));
+		if (group?.state !== "open" || group.endsAt.getTime() <= now) {
+			return [end.steamId];
+		}
+		const rows = yield* db(kit, (database) =>
+			readSquadRows(database, runId, serverId)
+		);
+		const missing = squadSteamIds(
+			rows.filter(
+				(row) =>
+					row.syncedAt instanceof Date &&
+					now - row.syncedAt.getTime() < RUN_FRESH_MS
+			)
+		).filter(
+			(steamId) =>
+				steamId !== end.steamId && !group.memberIds.includes(steamId)
+		);
+		const here = [...(yield* stayingWith(kit, serverId, missing, now))];
+		for (const steamId of here) {
+			yield* startRun(kit, { runId, serverId, steamId }, now);
+		}
+		return [end.steamId, ...here];
 	});
 
 /**

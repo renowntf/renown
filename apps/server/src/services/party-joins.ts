@@ -9,6 +9,7 @@ import {
 	notifyPartyInvite,
 	notifyPartyJoined,
 } from "../notification-producers";
+import { keepPlaying } from "../party-presence";
 import { friendJoin, withoutRequest, withRequest } from "../party-requests";
 import {
 	INVITE_TTL_MS,
@@ -35,6 +36,15 @@ import { asMember, leaderOnly } from "./party-store";
  */
 export function makePartyJoins(kit: PartyKit) {
 	const { change, database, gates, parties, queue, save, tell } = kit;
+
+	/** A party read a moment ago without the members who are gone. */
+	const standing = (stored: StoredParty | null, now: number) =>
+		stored
+			? Effect.map(
+					database.run((db) => keepPlaying(db, stored, now)),
+					(party) => pruneParty(party, now)
+				)
+			: Effect.succeed(null);
 
 	/** Counts one invite or join request of the player; false when too many. */
 	const mayInvite = (player: PartyPlayer, now: number) =>
@@ -215,7 +225,7 @@ export function makePartyJoins(kit: PartyKit) {
 			const stored = yield* parties((collection) =>
 				collection.findOne({ memberIds: friendId })
 			);
-			const party = stored ? pruneParty(stored, now) : null;
+			const party = yield* standing(stored, now);
 			if (!(stored && party)) {
 				return yield* refused(404, "Your friend is not in a party");
 			}
@@ -290,7 +300,7 @@ export function makePartyJoins(kit: PartyKit) {
 							: { _id: target.partyId, inviteIds: player.steamId }
 					)
 				);
-				const party = stored ? pruneParty(stored, now) : null;
+				const party = yield* standing(stored, now);
 				if (!(stored && party)) {
 					return yield* refused(
 						404,

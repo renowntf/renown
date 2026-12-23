@@ -25,6 +25,8 @@ export interface SquadRow {
 	healing?: unknown;
 	robots?: unknown;
 	steamId?: unknown;
+	/** When the merc's sync last wrote the row. */
+	syncedAt?: unknown;
 }
 
 /** The rows of everyone who played one run on one game server. */

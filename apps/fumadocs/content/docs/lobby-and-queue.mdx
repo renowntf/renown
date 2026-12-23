@@ -90,7 +90,7 @@ A party is up to 32 mercs who queue and play together, like a TF2 party. A party
 - **Leader.** Any member can invite. Only the leader picks missions, starts the queue, removes a member or hands the lead over. When the leader leaves or is gone, the longest-standing member leads. There is no voting: the other members suggest missions instead (below).
 - **An away leader passes it on.** A leader who did nothing on the site for 5 minutes, while the party is not in the queue, hands the lead to the longest-standing member who is here (not away, active within 5 minutes). If nobody is, the lead stays. The old leader stays in the party.
 - **Telling the party.** Every change of leader (away, left, promoted) shows for 2 minutes as a Party leader card: "You lead the party now" for the new leader, "New party leader" for the rest.
-- **Away and gone.** A member whose browser has not asked for 45 seconds shows as away, and drops out after 5 minutes. An unanswered invite runs out after 10 minutes. An empty party is removed.
+- **Away and gone.** A member whose browser has not asked for 45 seconds shows as away, and drops out after 5 minutes. A member who plays in TF2 with no site open stays: while a game server reported them in the last 5 minutes they show as away. An unanswered invite runs out after 10 minutes. An empty party is removed.
 - **While the servers are closed.** A party can form while the game servers are closed. Only the queue waits for them to open.
 - **Invite mode.** The leader's Matchmaking settings say how Steam friends get in from the friends list, as in TF2: Friends can freely join (the default: Join lets them in), Friends must request to join (Ask to join puts a request in the leader's party notices, Accept or Decline; a request stands for 10 minutes), or Invite only (the friends list refuses with "That party is invite only"). An invite or the invite link works in every mode.
 - **Ignoring invites.** A player who ticks Ignore invites to parties gets no invites at all: they are dropped without telling the sender, and the friends list shows that player as Not taking invites.
@@ -225,7 +225,7 @@ When a run ends, the end screen offers the next match, and so does a card in the
 - With it off, the end screen and the card offer Queue again, one click for the same playlist, for 15 minutes after the run.
 - Turning it off stops a running countdown. Turning it on within 15 minutes of a run, with no ticket, starts one.
 - A merc still on the run's server when the countdown ends is not queued: the line says "Stayed on the server with the crew". If they leave the server while its crew hold lasts, the countdown starts again.
-- The run ends for a merc when the game server opens their end screen. A merc who turned off HTML MOTD in TF2 never gets it, and nothing starts for them.
+- The run ends for a merc when the game server opens their end screen. A merc who turned off HTML MOTD in TF2 never gets it: when a squad mate's end screen opens while they are still on the server, the run ends for them too. An Expedition has no squad, so there nothing starts for them.
 
 **In a party** only the leader's setting counts. The leader's countdown queues the whole party, as the party queue does: everyone must be there and every check applies. Members still on the run's server count as ready; anyone else readies up first. The members see the countdown with the leader's name and cannot stop it; a member who wants out leaves the party. When the leader changes, the countdown stops and says who leads now.
 
@@ -241,10 +241,11 @@ A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-q
 
 **Play again together.** Everyone who played a run (not an Expedition, which is drop in, drop out) joins its ready check as the run ends for them. It shows once two mercs are in it, under the title "Play again together?".
 
-- It has a 60 second timer, **Ready up** and **Skip**, "Ready 2/4" and who is ready. Each merc's line reads "Ready", "No answer yet", "Skipped" or "Still on the server, playing on there". Once you are ready the title reads "You are in" and Skip becomes **Back out**.
-- One line under the title says what happens next in plain words, such as "Waiting for 2 more. You queue as one party when they answer or the timer ends." or, with auto-queue on, "Auto-queue sends you in alone in 6 s. Ready up to go with the squad instead."
-- A merc who is still on the run's server counts as ready and plays on with the crew there, not with the party. Their line says "Still on the server, playing on there" and is marked in blue, not green.
-- When everyone still in the ready check is ready (at least one by hand), or the timer ends, the ready mercs become one party and queue together for the same playlist. The old party leader leads it when ready, else the first merc to ready. Mercs who join it leave the party they were in.
+- It has a 60 second timer, **Ready up** and **Skip**, "Ready 2/4" and who is ready. Each merc's line reads "Ready", "Ready, still on the server", "No answer yet", "Skipped" or "Still on the server, playing on there". Once you are ready the title reads "You are in" and Skip becomes **Back out**.
+- One line under the title says what happens next in plain words, such as "Waiting for 2 more. You go on as one party when they answer or the timer ends." or, with auto-queue on, "Auto-queue sends you in alone in 6 s. Ready up to go with the squad instead."
+- A merc who is still on the run's server plays on there with the crew, ready or not. They are asked too: with Ready up they are in the party, which stays theirs after they leave the server. Until they answer, their line says "Still on the server, playing on there" and is marked in blue, not green, and a ready merc who left the server does not wait for them.
+- When everyone still in the ready check is ready, or the timer ends, the ready mercs become one party and queue together for the same playlist.
+- A party with a merc still on the run's server is not queued: they play on there, and the ready mercs who left rejoin them while the server holds their slots. The leader can still press Find a game. The old party leader leads it when ready, else the first merc to ready. Mercs who join it leave the party they were in.
 - The party is as big as the playlist's team allows (6, or 10 with Big Squad) and the party size limit. Past that, the first mercs to ready form the party and the others queue on their own.
 - One ready merc queues alone. With nobody ready the ready check closes.
 - A ready merc whose ticket already has a match keeps it and stays out. A ready merc who is still searching leaves that search and goes with the party.
@@ -257,13 +258,15 @@ A ticket lapses when no site asked about it for 30 seconds. A ticket that auto-q
 | Outcome line | When |
 | --- | --- |
 | Queued together, 4 mercs | The ready mercs queued together |
+| You are one party of 4 now and play on here | The ready mercs are one party and you are still on the server |
+| You are one party of 4 now. Rejoin the others on the server. | You left the server and others of the party are still on it |
 | You are queued on your own | Nobody else readied up |
 | The party was full, so you are queued on your own | More mercs readied than one party holds |
 | The others queued without you | Others went; you did not ready |
 | Nobody readied up | The timer ran out with nobody ready |
 | You skipped the ready check | You pressed Skip or Back out |
 | You already have a match | Your ticket had a match before the ready check ended |
-| Stayed on the server with the crew | You are still on the run's server |
+| Stayed on the server with the crew | You are still on the run's server and in no new party |
 
 ## Crashes, leavers and no-shows
 

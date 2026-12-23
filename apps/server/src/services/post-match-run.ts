@@ -1,15 +1,10 @@
 import type { PlaylistId } from "@renown/game-data";
-import {
-	effectiveTunables,
-	getPlaylistStates,
-	teamSize,
-} from "@renown/game-data";
+import { effectiveTunables, getPlaylistStates } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import type { ApiError, DatabaseError } from "../errors";
 import { readSettings } from "../matchmaking-settings-store";
-import { closeGroup, planGroup } from "../post-match-lobby";
 import {
 	postMatchTuning,
 	type StoredGroup,
@@ -31,7 +26,6 @@ import {
 	postMatchPlayers,
 	stayingOn,
 	ticketsOf,
-	withMatch,
 } from "../post-match-store";
 import { readRenownConfig } from "../store";
 import { Database } from "./database";
@@ -40,9 +34,9 @@ import type { PartyPlayer } from "./party-model";
 import type { Queue } from "./queue";
 
 // What post-match does on its own, without a request of the merc: queue when
-// a countdown runs out, close a lobby group and queue its ready mercs, start
-// the countdown again for those who fall back, and keep the tickets it made
-// alive for mercs still in TF2 or with the site in a background tab.
+// a countdown runs out, start the countdown again for those who fall back,
+// and keep the tickets it made alive for mercs still in TF2 or with the site
+// in a background tab. post-match-lobby-run.ts closes the lobby groups.
 
 /** The services post-match acts through, and its memory of open sites. */
 export interface PostMatchKit {
@@ -127,7 +121,7 @@ export const presentOf = (
 		return onServers;
 	});
 
-function asPartyPlayer(player: ActingPlayer): PartyPlayer {
+export function asPartyPlayer(player: ActingPlayer): PartyPlayer {
 	return {
 		displayName: player.displayName,
 		image: player.image,
@@ -277,114 +271,6 @@ export const fallBack = (
 				updatedAt: new Date(now),
 			});
 		}
-	});
-
-/** Notes on a ready merc's record that the lobby queued them (or why not). */
-const noteLobbyQueue = (
-	kit: PostMatchKit,
-	steamId: string,
-	playlistId: PlaylistId,
-	failure: string | null,
-	now: number
-) =>
-	Effect.gen(function* () {
-		const record = yield* db(kit, (database) =>
-			postMatchPlayers(database).findOne({ _id: steamId })
-		);
-		if (!record) {
-			return;
-		}
-		const requeue = settleCountdown(
-			{
-				...startCountdown(now, playlistId, null, "lobby"),
-				dueAt: new Date(now),
-			},
-			now,
-			failure
-		);
-		yield* saveRecord(kit, { ...record, requeue, updatedAt: new Date(now) });
-	});
-
-/**
- * Closes a lobby group: its ready mercs form one party (or go alone) and
- * are queued for the run's playlist; the others fall back to their own
- * auto-queue. A refusal of the queue is kept on the group's outcome.
- */
-export const formGroup = (kit: PostMatchKit, group: StoredGroup, now: number) =>
-	Effect.gen(function* () {
-		const tickets = yield* db(kit, (database) =>
-			ticketsOf(database, group.memberIds, now)
-		);
-		const { maxMembers, states } = yield* playlistStates(kit, now);
-		const state = states.find(
-			(entry) => entry.playlist.id === group.playlistId
-		);
-		const seats = state
-			? Math.min(
-					maxMembers,
-					teamSize({
-						dropIn: state.playlist.dropIn,
-						maxPlayers: state.playlist.maxPlayers,
-						modifiers: state.current.modifiers,
-					})
-				)
-			: maxMembers;
-		const plan = planGroup(
-			group,
-			withMatch(tickets, now),
-			seats,
-			yield* stayingWith(kit, group.serverId, group.memberIds, now)
-		);
-		const { outcome } = plan;
-		const playerOf = (steamId: string) =>
-			db(kit, (database) => actingPlayer(database, steamId, now));
-		if (outcome.party.length > 0 && outcome.partyLeader) {
-			const players: ActingPlayer[] = [];
-			for (const steamId of outcome.party) {
-				const player = yield* playerOf(steamId);
-				if (player?.allowed) {
-					players.push(player);
-				}
-			}
-			const [leader, ...members] = players;
-			let failure: string | null = "Nobody of the party can queue";
-			if (leader) {
-				failure =
-					(yield* refusalOf(
-						kit.parties.assemble(
-							asPartyPlayer(leader),
-							members.map(asPartyPlayer)
-						)
-					)) ?? (yield* queueFor(kit, leader, group.playlistId, now));
-			}
-			if (failure) {
-				outcome.failures[outcome.partyLeader] = failure;
-			}
-			yield* noteLobbyQueue(
-				kit,
-				outcome.partyLeader,
-				group.playlistId,
-				failure,
-				now
-			);
-		}
-		for (const steamId of outcome.solo) {
-			const player = yield* playerOf(steamId);
-			let failure: string | null = null;
-			// Alone means out of a party they were in: only a leader queues one.
-			if (player?.allowed) {
-				failure = yield* refusalOf(
-					kit.parties.assemble(asPartyPlayer(player), [])
-				);
-			}
-			failure ??= yield* queueFor(kit, player, group.playlistId, now);
-			if (failure) {
-				outcome.failures[steamId] = failure;
-			}
-			yield* noteLobbyQueue(kit, steamId, group.playlistId, failure, now);
-		}
-		yield* saveGroup(kit, closeGroup(group, outcome, now));
-		yield* fallBack(kit, plan.fallback, now);
 	});
 
 /**

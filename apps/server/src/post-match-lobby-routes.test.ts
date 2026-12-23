@@ -329,15 +329,15 @@ describe("Staying together comes first", () => {
 		expect(ticketOf(ada)).not.toBeNull();
 	});
 
-	test("in the lobby, a merc on the run's server counts as ready and the leavers decide", async () => {
+	test("in the lobby, nobody waits for a merc on the run's server who did not ready", async () => {
 		onGameServer(ada);
 		await runEndsFor("run-1", ada, bo, cy);
 		const open = await look(bo);
 		const plate = open.rematch?.members.find(
 			(member) => member.steamId === ada.steamId
 		);
-		expect(plate).toMatchObject({ left: false, ready: true, stayed: true });
-		expect(open.rematch?.ready).toBe(1);
+		expect(plate).toMatchObject({ left: false, ready: false, stayed: true });
+		expect(open.rematch?.ready).toBe(0);
 		await act(bo, "ready");
 		advance(GROUP_GATHER_MS);
 		const last = await act(cy, "ready");

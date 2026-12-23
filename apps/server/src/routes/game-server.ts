@@ -237,7 +237,7 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 				// merc there: post-match starts (auto-queue, the lobby group).
 				// A failure here must not cost the merc their end screen.
 				if (request.purpose === "match" && request.runId) {
-					yield* (yield* PostMatch)
+					const ended = yield* (yield* PostMatch)
 						.runEnded({
 							runId: request.runId,
 							serverId: request.serverId,
@@ -245,11 +245,16 @@ export function registerGameServerRoutes(app: Hono<AppEnv>): void {
 						})
 						.pipe(
 							Effect.catchTag("DatabaseError", (error) =>
-								Effect.logWarning("Post-match did not start", error.cause)
+								Effect.logWarning(
+									"Post-match did not start",
+									error.cause
+								).pipe(Effect.as<readonly string[]>([request.steamId]))
 							)
 						);
-					// The merc's open site shows it at once (queue-push.ts).
-					pushRunEnded(request.steamId);
+					// Each merc's open site shows it at once (queue-push.ts).
+					for (const steamId of ended) {
+						pushRunEnded(steamId);
+					}
 				}
 
 				return c.json({ ticket }, 201, NO_STORE);

@@ -94,7 +94,9 @@ function memberLine(member: PostMatchRematchMember): string {
 		return "Skipped";
 	}
 	if (member.stayed) {
-		return "Still on the server, playing on there";
+		return member.ready
+			? "Ready, still on the server"
+			: "Still on the server, playing on there";
 	}
 	return member.ready ? "Ready" : "No answer yet";
 }
@@ -111,7 +113,8 @@ export function Members({ rematch }: { rematch: PostMatchRematch }) {
 						className="pmq-member"
 						data-left={member.left}
 						data-ready={member.ready && !member.left}
-						data-stayed={member.stayed}
+						// Blue only until they ready up: then they are green like the rest.
+						data-stayed={member.stayed && !member.ready}
 						data-you={member.you}
 						key={member.steamId}
 						title={`${member.displayName}: ${memberLine(member)}`}
@@ -149,9 +152,9 @@ export function Members({ rematch }: { rematch: PostMatchRematch }) {
 
 /**
  * The end screen's squad with the lobby's ready marks: a merc who readied
- * (or stayed on the server) gets the green check on their name plate, keyed
- * as debriefLineup() keys them (the Steam ID). Only for the player's latest
- * run, while its lobby is open or just formed.
+ * gets the green check on their name plate, keyed as debriefLineup() keys
+ * them (the Steam ID). Only for the player's latest run, while its lobby is
+ * open or just formed.
  */
 export function usePostMatchLineup(
 	lineup: readonly LineupMerc[],

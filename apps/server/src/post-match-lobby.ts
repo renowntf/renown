@@ -156,11 +156,13 @@ export function leaveGroup(
 }
 
 /**
- * True when the group closes now: its timer ran out, or every merc still in
- * it is ready or stayed on the run's server with the crew (`staying`), and
- * one at least readied by hand, once it gathered (`GROUP_GATHER_MS`). A
- * group nobody is left in closes too. A group of mercs who all stayed waits
- * for its timer: one may still leave.
+ * True when the group closes now: its timer ran out, or, once it gathered
+ * (`GROUP_GATHER_MS`), nobody is left to wait for. A merc still on the run's
+ * server (`staying`) who did not ready plays on there, so a ready merc who
+ * left the server does not wait for them. While every ready merc is still on
+ * the server the group waits for the others until its timer: the squad is
+ * together there anyway, and each may still ready to be in the party. A
+ * group nobody is left in closes too.
  */
 export function groupDue(
 	group: StoredGroup,
@@ -180,6 +182,9 @@ export function groupDue(
 	if (now - group.openedAt.getTime() < GROUP_GATHER_MS) {
 		return false;
 	}
+	if (active.every((member) => member.readyAt)) {
+		return true;
+	}
 	const away = (member: StoredGroupMember) => !staying.has(member.steamId);
 	return (
 		active.every((member) => member.readyAt || !away(member)) &&
@@ -195,13 +200,15 @@ export interface GroupPlan {
 }
 
 /**
- * The plan for a group that closes. Mercs still on the run's server stay
- * with the crew (`staying`): the server keeps them together already. The
- * other ready mercs (minus those whose ticket already holds a match) form
- * one party, led by the first ready merc who led a party in the run, else
- * the first to ready. The party takes at most `seats` (the playlist's team
- * today: 6, or 10 on a Big Squad day, and the party cap); the ready mercs
- * past that, and a merc who is the only one ready, are queued on their own.
+ * The plan for a group that closes. The ready mercs (minus those whose
+ * ticket already holds a match) form one party, led by the first ready merc
+ * who led a party in the run, else the first to ready. That holds for those
+ * still on the run's server too (`staying`): the server keeps them together
+ * for its next run only, the party until they leave it (#221). The party
+ * takes at most `seats` (the playlist's team today: 6, or 10 on a Big Squad
+ * day, and the party cap); the ready mercs past that, and a merc who is the
+ * only one ready, are queued on their own, unless they are on the server:
+ * then they play on there, as everyone does who stayed and did not ready.
  */
 export function planGroup(
 	group: StoredGroup,
@@ -212,9 +219,7 @@ export function planGroup(
 	const stayed = activeMembers(group)
 		.filter((member) => staying.has(member.steamId))
 		.map((member) => member.steamId);
-	const ready = readyMembers(group).filter(
-		(member) => !staying.has(member.steamId)
-	);
+	const ready = readyMembers(group);
 	const held = ready.filter((member) => inMatch.has(member.steamId));
 	const free = ready.filter((member) => !inMatch.has(member.steamId));
 	const settled = new Set([
@@ -232,9 +237,7 @@ export function planGroup(
 		solo: [],
 		stayed,
 	};
-	if (free.length === 1) {
-		outcome.solo = [free[0]!.steamId];
-	} else if (free.length > 1) {
+	if (free.length > 0) {
 		const leader = free.find((member) => member.leader) ?? free[0]!;
 		const ordered = [
 			leader,
@@ -250,6 +253,7 @@ export function planGroup(
 			outcome.party = [];
 			outcome.partyLeader = null;
 		}
+		outcome.solo = outcome.solo.filter((steamId) => !staying.has(steamId));
 	}
 	return { fallback, outcome };
 }
@@ -269,6 +273,30 @@ export function closeGroup(
 	};
 }
 
+/** The mercs of the new party who were still on the run's server. */
+export function partyOnServer(outcome: StoredGroupOutcome): string[] {
+	return outcome.party.filter((steamId) => outcome.stayed?.includes(steamId));
+}
+
+/** What came of the group for a merc of its party. */
+function partyLine(outcome: StoredGroupOutcome, viewer: string): string {
+	const failure = outcome.partyLeader
+		? outcome.failures[outcome.partyLeader]
+		: undefined;
+	// A refusal is the queue's own line ("Servers are closed right now").
+	if (failure) {
+		return failure;
+	}
+	const size = outcome.party.length;
+	const here = partyOnServer(outcome);
+	if (here.length === 0) {
+		return `Lobby queued, ${size} mercs`;
+	}
+	return here.includes(viewer)
+		? `You are one party of ${size} now and play on here`
+		: `You are one party of ${size} now. Rejoin the others on the server.`;
+}
+
 /** One line on what came of the group, for one merc. */
 export function outcomeLine(group: StoredGroup, viewer: string): string | null {
 	const { outcome } = group;
@@ -276,15 +304,11 @@ export function outcomeLine(group: StoredGroup, viewer: string): string | null {
 		return null;
 	}
 	const me = group.members.find((member) => member.steamId === viewer);
+	if (outcome.party.includes(viewer)) {
+		return partyLine(outcome, viewer);
+	}
 	if (outcome.stayed?.includes(viewer)) {
 		return "Stayed on the server with the crew";
-	}
-	// A refusal is the queue's own line ("Servers are closed right now").
-	if (outcome.party.includes(viewer)) {
-		const failure = outcome.partyLeader
-			? outcome.failures[outcome.partyLeader]
-			: undefined;
-		return failure ?? `Lobby queued, ${outcome.party.length} mercs`;
 	}
 	if (outcome.solo.includes(viewer)) {
 		const failure = outcome.failures[viewer];
@@ -307,9 +331,10 @@ export function outcomeLine(group: StoredGroup, viewer: string): string | null {
 }
 
 /**
- * The group as one of its mercs sees it. A merc still on the run's server
- * (`staying`; once closed, as it was then) shows as ready: they continue
- * there with the crew.
+ * The group as one of its mercs sees it. `stayed` is a merc still on the
+ * run's server (`staying`; once closed, as it was then): they play on there
+ * with the crew, ready or not. `ready` is by hand only, so that they too are
+ * asked: only a ready merc is in the party (#221).
  */
 export function publicGroup(
 	group: StoredGroup,
@@ -326,7 +351,7 @@ export function publicGroup(
 			image: member.image,
 			leader: member.leader,
 			left: Boolean(member.leftAt),
-			ready: (Boolean(member.readyAt) || here) && !member.leftAt,
+			ready: Boolean(member.readyAt) && !member.leftAt,
 			stayed: here,
 			steamId: member.steamId,
 			you: member.steamId === viewer,

@@ -63,11 +63,11 @@ export interface PostMatchRematchMember {
 	/** Led the party they played the run in. */
 	leader: boolean;
 	left: boolean;
-	/** Ready by hand, or still on the run's server with the crew (`stayed`). */
+	/** Readied up by hand: in the party the lobby makes. */
 	ready: boolean;
 	/**
-	 * Still on the run's server: the crew hold keeps them together there, so
-	 * they go on with the crew and count as ready.
+	 * Still on the run's server: they play on there with the crew, and nobody
+	 * waits for them. They may ready up too, to be in the party.
 	 */
 	stayed: boolean;
 	/** The Steam ID: the key of the merc in the end screen's squad lineup. */
@@ -78,7 +78,8 @@ export interface PostMatchRematchMember {
 /**
  * Where a lobby group stands:
  * - `open`: the ready timer runs.
- * - `formed`: the ready mercs were put together and queued.
+ * - `formed`: the ready mercs were put together, and queued unless one of
+ *   them is still on the run's server.
  * - `closed`: nobody (or only mercs already in a match) readied up.
  */
 export const POST_MATCH_REMATCH_STATES = ["open", "formed", "closed"] as const;

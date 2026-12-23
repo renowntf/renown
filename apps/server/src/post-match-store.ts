@@ -20,6 +20,7 @@ import {
 	type StoredPostMatch,
 } from "./post-match-model";
 import type { PartyView } from "./post-match-rules";
+import { keepPlaying } from "./party-presence";
 import { PARTIES, pruneParty, type StoredParty } from "./party-rules";
 import { playIsOpen } from "./play-gate";
 import { storedUserIds } from "./steam-account";
@@ -135,7 +136,9 @@ export async function partyOf(
 	const stored = await db
 		.collection<StoredParty>(PARTIES)
 		.findOne({ memberIds: steamId });
-	const party = stored ? pruneParty(stored, now) : null;
+	const party = stored
+		? pruneParty(await keepPlaying(db, stored, now), now)
+		: null;
 	if (!(party && party.members.length > 1)) {
 		return null;
 	}

@@ -62,8 +62,8 @@ export interface StoredRequeue {
 	/** When the countdown ends and the API queues. */
 	dueAt: Date;
 	/**
-	 * True when the merc was still on the run's server when it ran out: they
-	 * go on with the crew. If they leave the server while its crew hold
+	 * True when the merc was still on the run's server when it ran out, or
+	 * when the lobby they readied up in closed: they go on with the crew. If they leave the server while its crew hold
 	 * lasts, the countdown starts again.
 	 */
 	heldByCrew?: boolean;
@@ -115,7 +115,10 @@ export interface StoredGroupOutcome {
 	failures: Record<string, string>;
 	/** Ready mercs left out: they already had a match on their ticket. */
 	inMatch: string[];
-	/** The mercs put in one party and queued together. */
+	/**
+	 * The mercs put in one party. They were queued together, unless one of
+	 * them was still on the run's server (also in `stayed`).
+	 */
 	party: string[];
 	/** The leader of `party`. */
 	partyLeader: string | null;

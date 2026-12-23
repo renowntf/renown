@@ -128,9 +128,6 @@ function countdownFace({ handle, kicker, list, variant }: FaceInput): Face {
 
 /** The ready check's big line: a question until the player answered. */
 function rematchTitle(me: PostMatchRematchMember | null): string {
-	if (me?.stayed) {
-		return "Staying on the server";
-	}
 	return me?.ready ? "You are in" : "Play again together?";
 }
 
@@ -140,14 +137,21 @@ function rematchNote(
 	me: PostMatchRematchMember | null
 ): string {
 	const { countdown, rematch, state } = handle;
+	// A merc still on the run's server plays on there either way; readying
+	// puts them in the party, which stays theirs once they leave it.
 	if (me?.stayed) {
-		return "You are still on the server, so you play on there with the crew.";
+		return me.ready
+			? "You play on here. Everyone who is ready becomes one party when all answer or the timer ends."
+			: "You play on here with the crew. Ready up to stay one party after that.";
 	}
 	if (me?.ready) {
-		const waiting = rematch ? rematch.total - rematch.ready : 0;
+		const waiting =
+			rematch?.members.filter(
+				(member) => !(member.left || member.ready || member.stayed)
+			).length ?? 0;
 		return waiting > 0
-			? `Waiting for ${waiting} more. You queue as one party when they answer or the timer ends.`
-			: "Everyone is in. Queuing as one party.";
+			? `Waiting for ${waiting} more. You go on as one party when they answer or the timer ends.`
+			: "Everyone is in. Going on as one party.";
 	}
 	// Auto-queue keeps counting behind the ready check until the player
 	// readies: say so, or the lone queue comes as a surprise.

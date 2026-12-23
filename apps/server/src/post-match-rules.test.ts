@@ -7,6 +7,7 @@ import {
 	joinGroup,
 	leaveGroup,
 	outcomeLine,
+	partyOnServer,
 	planGroup,
 	publicGroup,
 	readyUp,
@@ -403,5 +404,94 @@ describe("Continue with this lobby", () => {
 		expect(outcomeLine(closed, ids[0]!)).toBe(
 			"Example Merc 1 is in a queue cooldown"
 		);
+	});
+});
+
+describe("Continue with this lobby, still on the run's server", () => {
+	const closes = T0 + GROUP_GATHER_MS;
+
+	/** The group of three with these mercs ready, one after another. */
+	function readied(...indexes: number[]): StoredGroup {
+		let group = groupOfThree();
+		for (const [order, index] of indexes.entries()) {
+			group = ok(readyUp(group, ids[index]!, T0 + 1000 + order));
+		}
+		return group;
+	}
+
+	test("a merc who stays is asked too: ready is by hand only (#221)", () => {
+		const shown = publicGroup(readied(0), ids[1]!, new Set(ids));
+		expect(shown).toMatchObject({ ready: 1, total: 3 });
+		expect(shown.members.map((member) => member.ready)).toEqual([
+			true,
+			false,
+			false,
+		]);
+		expect(shown.members.every((member) => member.stayed)).toBe(true);
+	});
+
+	test("the whole squad ready on the server is one party (#221)", () => {
+		const staying = new Set(ids);
+		// While all are there, the group waits for each of them to answer.
+		expect(groupDue(readied(0, 2), closes, staying)).toBe(false);
+		const group = readied(0, 2, 1);
+		expect(groupDue(group, closes - 1, staying)).toBe(false);
+		expect(groupDue(group, closes, staying)).toBe(true);
+		const { fallback, outcome } = planGroup(group, new Set(), 6, staying);
+		expect(outcome.party).toEqual([ids[1], ids[0], ids[2]]);
+		expect(outcome.solo).toEqual([]);
+		expect(fallback).toEqual([]);
+		expect(partyOnServer(outcome)).toHaveLength(3);
+		const closed = closeGroup(group, outcome, closes);
+		expect(closed.state).toBe("formed");
+		expect(outcomeLine(closed, ids[0]!)).toBe(
+			"You are one party of 3 now and play on here"
+		);
+	});
+
+	test("a merc who left joins the party of those on the server", () => {
+		const staying = new Set([ids[0], ids[1]]);
+		const group = readied(0, 1, 2);
+		const { outcome } = planGroup(group, new Set(), 6, staying);
+		const closed = closeGroup(group, outcome, closes);
+		expect(outcomeLine(closed, ids[0]!)).toBe(
+			"You are one party of 3 now and play on here"
+		);
+		expect(outcomeLine(closed, ids[2]!)).toBe(
+			"You are one party of 3 now. Rejoin the others on the server."
+		);
+	});
+
+	test("a ready merc who left does not wait for those who stay", () => {
+		const group = readied(1, 2);
+		const staying = new Set([ids[0]]);
+		expect(groupDue(group, closes, staying)).toBe(true);
+		const { fallback, outcome } = planGroup(group, new Set(), 6, staying);
+		expect(outcome.party).toEqual([ids[1], ids[2]]);
+		expect(partyOnServer(outcome)).toEqual([]);
+		// The merc on the server plays on there: no auto-queue for them.
+		expect(fallback).toEqual([]);
+		const closed = closeGroup(group, outcome, closes);
+		expect(outcomeLine(closed, ids[1]!)).toBe("Lobby queued, 2 mercs");
+		expect(outcomeLine(closed, ids[0]!)).toBe(
+			"Stayed on the server with the crew"
+		);
+	});
+
+	test("nobody on the server is ever queued on their own", () => {
+		const staying = new Set(ids);
+		const alone = readied(0);
+		const one = planGroup(alone, new Set(), 6, staying).outcome;
+		expect(one.party).toEqual([]);
+		expect(one.solo).toEqual([]);
+		const closed = closeGroup(alone, one, closes);
+		expect(closed.state).toBe("closed");
+		expect(outcomeLine(closed, ids[0]!)).toBe(
+			"Stayed on the server with the crew"
+		);
+		// Past the team size they play on there too.
+		const full = planGroup(readied(0, 1, 2), new Set(), 2, staying).outcome;
+		expect(full.party).toEqual([ids[1], ids[0]]);
+		expect(full.solo).toEqual([]);
 	});
 });

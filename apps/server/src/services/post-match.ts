@@ -28,9 +28,9 @@ import {
 import { Database } from "./database";
 import { Parties } from "./party";
 import type { PartyPlayer } from "./party-model";
+import { formGroup } from "./post-match-lobby-run";
 import {
 	fallBack,
-	formGroup,
 	keepAlive,
 	noteSite,
 	type PostMatchKit,
@@ -46,7 +46,7 @@ import {
 	groupOf,
 	type RunEnd,
 	recordOf,
-	startRun,
+	startSquad,
 	stateOf,
 } from "./post-match-start";
 import { Queue } from "./queue";
@@ -68,13 +68,16 @@ const GATHER_SPAN_MS = 5000;
  *
  * Every change runs one at a time, for one API process, as the queue does.
  * The pure rules are post-match-rules.ts and post-match-lobby.ts; what runs
- * without a request is post-match-run.ts.
+ * without a request is post-match-run.ts and post-match-lobby-run.ts.
  */
 export class PostMatch extends Context.Service<
 	PostMatch,
 	{
-		/** A merc's run ended: their record, countdown and lobby group. */
-		runEnded(end: RunEnd): Effect.Effect<void, DatabaseError>;
+		/**
+		 * A merc's run ended: their record, countdown and lobby group, and those
+		 * of the run's other mercs still on the server. Answers who they are.
+		 */
+		runEnded(end: RunEnd): Effect.Effect<readonly string[], DatabaseError>;
 		/** The state a merc reads. Asking notes that their site is open. */
 		view(steamId: string): Effect.Effect<PostMatchState, DatabaseError>;
 		/** Turns the merc's auto-queue setting on or off. */
@@ -342,7 +345,11 @@ export class PostMatch extends Context.Service<
 					serial(
 						Effect.gen(function* () {
 							yield* ensureIndexes;
-							yield* startRun(kit, end, yield* Clock.currentTimeMillis);
+							return yield* startSquad(
+								kit,
+								end,
+								yield* Clock.currentTimeMillis
+							);
 						})
 					),
 				setAutoQueue: (steamId, on) =>
