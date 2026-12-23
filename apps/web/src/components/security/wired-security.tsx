@@ -4,10 +4,13 @@
 // API (lib/second-step-api.ts). The session is read in the browser, as
 // /account does. What was loaded stays on show while it is read again, so the
 // recovery codes of a new authenticator are not lost on the way.
+//
+// It also stands in place of an admin page until a staff account has set one
+// up (admin/admin-step-page.tsx): `onSetUp` then says when that is done.
 
-import type { SecondStepStatus } from "@renown/game-data";
+import { hasSecondStep, type SecondStepStatus } from "@renown/game-data";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
 	addPasskey,
@@ -20,6 +23,7 @@ import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
 
 import Loader from "../loader";
+import { SignInAgain } from "../second-step/step-notes";
 import { SecuritySettings } from "./security-settings";
 import type { PasskeyRow, TotpSetup } from "./types";
 import { useAction } from "./use-action";
@@ -48,7 +52,13 @@ const withPassword = (password: string) => ({
 	method: "POST" as const,
 });
 
-export function WiredSecurity() {
+export function WiredSecurity({
+	onSetUp,
+}: Readonly<{
+	/** Called once an authenticator (and its recovery codes) or a passkey is
+	 * saved, or was there already. */
+	onSetUp?: () => void;
+}>) {
 	const sessionCheck = useSession();
 	const { data: session, isPending, refetch } = sessionCheck;
 	useAccountTimeZone(sessionCheck);
@@ -60,12 +70,24 @@ export function WiredSecurity() {
 		if (next) {
 			setLoaded(next);
 		}
+		return next;
 	}, [run]);
+	// Set up in another tab counts too. Asked on the first read only: later
+	// ones run while the new recovery codes are still on show.
+	const isFirstRead = useRef(true);
 	useEffect(() => {
-		if (userId) {
-			load();
+		if (!userId) {
+			return;
 		}
-	}, [load, userId]);
+		load().then((next) => {
+			if (next && isFirstRead.current) {
+				isFirstRead.current = false;
+				if (hasSecondStep(next.status.methods)) {
+					onSetUp?.();
+				}
+			}
+		});
+	}, [load, onSetUp, userId]);
 
 	if (!(loaded || isPending || userId)) {
 		return (
@@ -91,18 +113,33 @@ export function WiredSecurity() {
 	}
 
 	const { passkeys, status } = loaded;
+	const lead = onSetUp ? null : (
+		<p>
+			Add an authenticator app or a passkey, so a stolen password or Steam
+			account alone cannot change your sign-in. Staff need one of the two for
+			the admin pages.
+		</p>
+	);
+	if (status.signInAgain) {
+		return (
+			<>
+				{lead}
+				<SignInAgain />
+			</>
+		);
+	}
 	return (
 		<>
-			<p>
-				Add an authenticator app or a passkey, so a stolen password or Steam
-				account alone cannot change your sign-in. Staff need one of the two for
-				the admin pages.
-			</p>
+			{lead}
 			<SecuritySettings
 				passkeys={{
 					onAdd: async (name) => {
 						await addPasskey(name);
 						await load();
+						// With an authenticator its recovery codes come first.
+						if (!status.methods.app) {
+							onSetUp?.();
+						}
 					},
 					onDelete: async (id) => {
 						await steppedAuthCall("/passkey/delete-passkey", {
@@ -125,6 +162,7 @@ export function WiredSecurity() {
 					codesLeft: status.codesLeft,
 					enabled: status.methods.app,
 					needsPassword: status.hasPassword,
+					onCodesSaved: onSetUp,
 					onDisable: async (password) => {
 						await steppedAuthCall(
 							"/two-factor/disable",

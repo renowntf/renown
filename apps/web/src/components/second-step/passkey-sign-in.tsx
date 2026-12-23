@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import { takeReturnPath } from "@/lib/return-path";
 import { canUsePasskeys, signInWithPasskey } from "@/lib/second-step-api";
 import { useSession } from "@/lib/use-session";
 
@@ -32,7 +33,7 @@ export function PasskeySignIn() {
 					run(async () => {
 						await signInWithPasskey();
 						refetch();
-						router.push("/enlist");
+						router.push(takeReturnPath() ?? "/enlist");
 						toast.success("Signed in");
 					})
 				}

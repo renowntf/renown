@@ -23,6 +23,8 @@ export interface TwoFactorProps {
 	 * that sign in with Steam only and have no password.
 	 */
 	needsPassword: boolean;
+	/** Called once the person says they saved the recovery codes on show. */
+	onCodesSaved?: () => void;
 	onDisable: (password: string) => Promise<void>;
 	onRegenerateBackupCodes: (password: string) => Promise<string[]>;
 	onStart: (password: string) => Promise<TotpSetup>;

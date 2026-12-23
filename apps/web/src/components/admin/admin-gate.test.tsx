@@ -136,9 +136,11 @@ describe("The admin portal gate", () => {
 			const { markup } = render(state);
 			expect(markup).toContain('data-testid="admin-step"');
 			expect(markup).not.toContain("<i>page</i>");
-			expect(markup?.includes('href="/account/security"')).toBe(
+			// Set up right here, not on a page they have to find back from.
+			expect(markup?.includes("Set up two-step sign-in")).toBe(
 				step === "setup"
 			);
+			expect(markup).not.toContain('href="/account/security"');
 		}
 	});
 

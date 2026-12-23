@@ -6,6 +6,7 @@
 import Link from "next/link";
 
 import { authClient } from "@/lib/auth-client";
+import { keepReturnPath } from "@/lib/return-path";
 
 import { useAction } from "../security/use-action";
 
@@ -36,8 +37,8 @@ export function SignInAgain() {
 	return (
 		<div className="rn-step" data-testid="step-sign-in-again">
 			<p>
-				You signed in more than an hour ago. Sign in again, then come back to
-				Security in your account to set this up.
+				To set this up, sign in again first: your last sign-in is more than an
+				hour old. You come back to this page right after.
 			</p>
 			{error ? (
 				<p className="rn-field__error" role="alert">
@@ -54,6 +55,7 @@ export function SignInAgain() {
 							if (answer.error) {
 								throw new Error(answer.error.message);
 							}
+							keepReturnPath();
 							window.location.assign("/login");
 						})
 					}

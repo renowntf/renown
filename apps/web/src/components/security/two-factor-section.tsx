@@ -208,7 +208,13 @@ export function TwoFactorSection(props: TwoFactorProps) {
 				/>
 			) : null}
 			{step.kind === "codes" ? (
-				<BackupCodes codes={step.codes} onDone={idle} />
+				<BackupCodes
+					codes={step.codes}
+					onDone={() => {
+						idle();
+						props.onCodesSaved?.();
+					}}
+				/>
 			) : null}
 		</SecuritySection>
 	);

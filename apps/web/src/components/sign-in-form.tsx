@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import z from "zod";
 
 import { authClient } from "@/lib/auth-client";
+import { takeReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
 
 import Loader from "./loader";
@@ -21,7 +22,7 @@ export default function SignInForm({
 	// waits for a code before it signs the person in.
 	const [needsCode, setNeedsCode] = useState(false);
 	const signedIn = () => {
-		router.push("/enlist");
+		router.push(takeReturnPath() ?? "/enlist");
 		toast.success("Signed in");
 	};
 

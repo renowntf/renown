@@ -75,7 +75,22 @@ async function up(url: string) {
 	throw new Error(`Never came up: ${url}`);
 }
 
-/** A person with a Steam account, and a session signed in just now. */
+/** A sign-in from just now, as the cookie it leaves. */
+async function signIn(userId: InstanceType<typeof ObjectId>) {
+	const now = new Date();
+	const token = randomBytes(24).toString("hex");
+	await db.collection("session").insertOne({
+		createdAt: now,
+		expiresAt: new Date(now.getTime() + DAY),
+		token,
+		updatedAt: now,
+		userId,
+	});
+	const mark = createHmac("sha256", SECRET).update(token).digest("base64");
+	return encodeURIComponent(`${token}.${mark}`);
+}
+
+/** A person with a Steam account, signed in just now. */
 async function person(name: string, role: string) {
 	const _id = new ObjectId();
 	const now = new Date();
@@ -92,20 +107,13 @@ async function person(name: string, role: string) {
 	await db
 		.collection("account")
 		.insertOne({ ...row, accountId: steamId, providerId: "steam", userId: _id });
-	const token = randomBytes(24).toString("hex");
-	await db.collection("session").insertOne({
-		...row,
-		expiresAt: new Date(now.getTime() + DAY),
-		token,
-		userId: _id,
-	});
-	const mark = createHmac("sha256", SECRET).update(token).digest("base64");
-	return { cookie: encodeURIComponent(`${token}.${mark}`), id: _id };
+	return { cookie: await signIn(_id), id: _id };
 }
 
-function secretOf(totpUri: string): string {
+/** The app's secret, from the key the page shows for typing in by hand. */
+function secretOf(key: string): string {
 	let bits = "";
-	for (const letter of new URL(totpUri).searchParams.get("secret") ?? "") {
+	for (const letter of key.replaceAll(" ", "")) {
 		const at = BASE32.indexOf(letter);
 		bits += at < 0 ? "" : at.toString(2).padStart(5, "0");
 	}
@@ -116,6 +124,9 @@ function secretOf(totpUri: string): string {
 const button = (words: string) =>
 	`[...document.querySelectorAll("button")].filter((el) => el.textContent.trim() === ${JSON.stringify(words)} && el.getClientRects().length > 0).at(-1)`;
 const CODE = `document.querySelector('[data-testid="step-code"]')`;
+const APP_CODE = `document.querySelector('[data-testid="admin-step"] input[name="totp"]')`;
+const APP_KEY = `document.querySelector('[data-testid="admin-step"] .rn-sec__secret code')`;
+const TEAM = `document.querySelector('[data-testid="admin-team"]')`;
 
 /** One call from the page, as the person signed in there. */
 async function call(phone: Phone, method: string, path: string, body?: object) {
@@ -135,46 +146,88 @@ async function walk(name: string, screen: Screen) {
 		await sleep(1500);
 		await phone.shot(join(pictures, `${name}-${what}.png`));
 	};
+	const cookie = (value: string) =>
+		phone.read(
+			`document.cookie = "better-auth.session_token=${value}; path=/"`
+		);
+	const type = async (field: string, words: string) => {
+		await phone.until(field, "the field for the code");
+		await phone.read(
+			`(() => { const el = ${field}; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "${words}"); el.dispatchEvent(new Event("input", { bubbles: true })); })()`
+		);
+	};
 	/** Types the app's code and sends it. A code works once, so the mark of the
 	 * last one is taken off instead of waiting 30 seconds. */
 	const typeCode = async (secret: string) => {
 		await db
 			.collection("twoFactor")
 			.updateOne(mine, { $set: { lastUsedStep: 0 } });
-		const code = totpCode(secret, totpStep(Date.now()));
-		await phone.until(CODE, "the field for the code");
-		await phone.read(
-			`(() => { const el = ${CODE}; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "${code}"); el.dispatchEvent(new Event("input", { bubbles: true })); })()`
-		);
+		await type(CODE, totpCode(secret, totpStep(Date.now())));
 		await phone.until(`!${button("Confirm")}?.disabled`, "a whole code");
 		await phone.tap(button("Confirm"), "Confirm");
 	};
 	try {
 		await phone.open(`${SITE}/llms.txt`);
 		await phone.until("document.readyState === 'complete'", "the site");
-		await phone.read(
-			`document.cookie = "better-auth.session_token=${owner.cookie}; path=/"`
-		);
+		await cookie(owner.cookie);
 		const refused = await call(phone, "GET", "/api/renown/admin/team");
 		same(
 			[refused.status, refused.body.code],
 			[403, "second_step_setup"],
 			`${name}: an admin with nothing set up is refused by the API`
 		);
+
+		// Signed in too long ago to set it up: sign in again, and come back.
+		await db.collection("session").updateMany(mine, {
+			$set: { createdAt: new Date(Date.now() - 4 * HALF_HOUR) },
+		});
 		await phone.open(`${SITE}/admin/team`);
 		await phone.until(
-			`document.querySelector('[data-testid="step-set-up"]')`,
-			"the page that asks to set it up"
+			`document.querySelector('[data-testid="step-sign-in-again"]')`,
+			"the question to sign in again"
 		);
-		await shot("1-set-up-first");
+		await shot("1-sign-in-again");
+		await phone.tap(button("Sign in again"), "Sign in again");
+		await phone.until(`location.pathname === "/login"`, "the sign-in page");
+		same(
+			await db.collection("session").countDocuments(mine),
+			0,
+			`${name}: the old sign-in is over`
+		);
+		// Steam itself is not in this check: its answer lands on Play like this.
+		await cookie(await signIn(owner.id));
+		await phone.open(`${SITE}/?steam=connected`);
+		await phone.until(
+			`location.pathname === "/admin/team"`,
+			"the page they were on"
+		);
 
-		const made = await call(phone, "POST", "/api/auth/two-factor/enable", {});
-		same(made.status, 200, `${name}: an authenticator is added`);
-		const secret = secretOf(String(made.body.totpURI));
-		const on = await call(phone, "POST", "/api/auth/two-factor/verify-totp", {
-			code: totpCode(secret, totpStep(Date.now())),
-		});
-		same(on.status, 200, `${name}: its first code turns it on`);
+		// Set up in place of the page, alone, and on to the page.
+		await phone.until(button("Turn on"), "the setup in place of the page");
+		await shot("1-set-up-first");
+		await phone.tap(button("Turn on"), "Turn on");
+		await phone.until(APP_KEY, "the key for the app");
+		await shot("1-set-up-app");
+		const secret = secretOf(await phone.read<string>(`${APP_KEY}.textContent`));
+		await type(APP_CODE, totpCode(secret, totpStep(Date.now())));
+		await phone.until(`!${button("Turn it on")}?.disabled`, "a whole code");
+		await phone.tap(button("Turn it on"), "Turn it on");
+		await phone.until(button("I saved them"), "the recovery codes");
+		same(
+			await phone.read(
+				`[document.querySelectorAll(".rn-sec__codes li").length, Boolean(${TEAM})]`
+			),
+			[10, false],
+			`${name}: ten recovery codes stay on show until they are saved`
+		);
+		await shot("1-set-up-codes");
+		await phone.tap(button("I saved them"), "I saved them");
+		await phone.until(TEAM, "the page they wanted, after the setup");
+		same(
+			await phone.read("location.pathname"),
+			"/admin/team",
+			`${name}: the setup ends on the page they opened`
+		);
 
 		// A new sign-in: set up, not passed yet.
 		await db
@@ -190,10 +243,7 @@ async function walk(name: string, screen: Screen) {
 		await phone.until(CODE, "the admin door");
 		await shot("2-admin-door");
 		await typeCode(secret);
-		await phone.until(
-			`document.querySelector('[data-testid="admin-team"]')`,
-			"the Team page after the code"
-		);
+		await phone.until(TEAM, "the Team page after the code");
 		console.log(`ok    ${name}: the code opens the admin pages`);
 
 		// A role change asks, right after the step was passed too.
