@@ -8,10 +8,12 @@ import {
 	robotById,
 	robotHeadStill,
 	robotHeadStillUrl,
+	type WatchListAnswer,
 	type WatchListMatch,
 } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { WatchSeedProvider } from "../watch-seed";
 import type * as RadarModule from "./live-board-radar";
 import { RADAR_MAPS } from "./live-radar-maps.generated";
 import type * as MarkersModule from "./live-radar-markers";
@@ -26,6 +28,7 @@ let radarExtras: typeof MarkersModule.radarExtras;
 let RadarBoard: typeof RadarModule.RadarBoard;
 let watchedServerId: typeof ScreenModule.watchedServerId;
 let watchProgress: typeof ListModule.watchProgress;
+let WatchList: typeof ListModule.WatchList;
 
 const CSS = readFileSync(
 	join(import.meta.dir, "../../styles/live/radar-mvm.css"),
@@ -41,7 +44,7 @@ beforeAll(async () => {
 	({ RadarBoard } = await import("./live-board-radar"));
 	({ radarExtras } = await import("./live-radar-markers"));
 	({ watchedServerId } = await import("./live-screen"));
-	({ watchProgress } = await import("./live-watch-list"));
+	({ WatchList, watchProgress } = await import("./live-watch-list"));
 }, 30_000);
 
 const MAP = RADAR_MAPS.mvm_coaltown;
@@ -285,6 +288,31 @@ describe("the list", () => {
 			...over,
 		} as WatchListMatch;
 	}
+
+	function drawn(list: WatchListAnswer | null): string {
+		return renderToStaticMarkup(
+			<WatchSeedProvider list={list}>
+				<WatchList
+					inMatch={false}
+					now={Date.parse("2026-12-12T14:05:00.000Z")}
+					onOpenPlay={() => undefined}
+				/>
+			</WatchSeedProvider>
+		);
+	}
+
+	test("is in the page's first HTML with its first photo asked for first", () => {
+		const html = drawn({
+			matches: [listed({}), listed({ serverId: "missions-dallas" })],
+			recent: [],
+		});
+		expect(html.match(/data-testid="live-watch-match"/g)).toHaveLength(2);
+		expect(html.match(/fetchPriority="high"/gi)).toHaveLength(1);
+		// No answer to start from: no word on the matches yet.
+		const waiting = drawn(null);
+		expect(waiting).not.toContain("live-watch-match");
+		expect(waiting).not.toContain("live-watch-quiet");
+	});
 
 	test("says how far each match is", () => {
 		expect(watchProgress(listed({}))).toBe("Wave 3 of 7");

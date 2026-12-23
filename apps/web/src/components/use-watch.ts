@@ -16,10 +16,11 @@ import {
 	type WatchListAnswer,
 	watchMatchApiPath,
 } from "@renown/game-data";
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import { followStream } from "./chat/event-stream";
 import { parseLiveMatch, SETUP_POLL_MS } from "./use-live-match";
+import { WatchSeed } from "./watch-seed";
 
 /** The numbers of the match on screen move every few seconds. */
 const MATCH_POLL_MS = 10_000;
@@ -56,10 +57,12 @@ function followListChanges(
 
 /**
  * The running public matches and the last finished ones. Null until the
- * first answer; a failed ask keeps what was shown.
+ * first answer, unless the page came with one (watch-seed.tsx); a failed ask
+ * keeps what was shown.
  */
 export function useWatchList(enabled = true): WatchListAnswer | null {
-	const [answer, setAnswer] = useState<WatchListAnswer | null>(null);
+	const seed = useContext(WatchSeed);
+	const [answer, setAnswer] = useState<WatchListAnswer | null>(seed);
 	useEffect(() => {
 		if (!enabled) {
 			return;
