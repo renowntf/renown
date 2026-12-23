@@ -12,6 +12,8 @@ import { env } from "@renown/env/web";
 import { BOARD_GATE_KEEP_MS } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
+import { useSeeded } from "./answer-seed";
+
 /** How soon a failed read is tried again the first time, in ms. */
 export const SHARED_RETRY_SOON_MS = 5000;
 
@@ -25,6 +27,10 @@ export interface SharedRead<T> {
 	/** Forgets the answer, so the next watch asks again (tests). */
 	forget: () => void;
 	get: () => SharedAnswer<T>;
+	/** Starts from an answer of this read the page came with
+	 *  (records-seed.tsx), while nothing has been asked yet. The first watch
+	 *  still asks. */
+	start: (answer: SharedAnswer<unknown>) => void;
 	/** The answer before any read: the server's HTML and the first paint. */
 	readonly unanswered: SharedAnswer<T>;
 	watch: (listener: () => void) => () => void;
@@ -118,6 +124,11 @@ export function sharedRead<T>(
 			stopRetry();
 		},
 		get: () => current,
+		start(answer) {
+			if (askedAt === null && failures === 0 && !current.answered) {
+				current = answer as SharedAnswer<T>;
+			}
+		},
 		unanswered,
 		watch(listener) {
 			listeners.add(listener);
@@ -135,6 +146,7 @@ export function sharedRead<T>(
 const NOTHING: SharedRead<null> = {
 	forget: () => undefined,
 	get: () => NOTHING.unanswered,
+	start: () => undefined,
 	unanswered: { answered: false, value: null },
 	watch: () => () => undefined,
 };
@@ -148,9 +160,10 @@ export function useShared<T>(
 	read: SharedRead<T> | null
 ): SharedAnswer<T | null> {
 	const shared: SharedRead<T | null> = read ?? NOTHING;
+	const seeded = useSeeded(shared);
 	return useSyncExternalStore(
 		shared.watch,
 		shared.get,
-		() => shared.unanswered
+		() => seeded ?? shared.unanswered
 	);
 }

@@ -19,7 +19,8 @@ import {
 	type TimerRankingRow,
 } from "@renown/game-data";
 import { type ReactNode, useEffect } from "react";
-import { mapsRead } from "../board-entities-store";
+import { useSeeded } from "../answer-seed";
+import { indexRead, mapsRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
 import { useBoardKinds } from "../records-gate-store";
 import { useShared } from "../shared-answer";
@@ -102,7 +103,11 @@ export function RecordsView({
 	}, [onNavigate]);
 	const url = new URL(location, "https://renown.tf");
 	const route = parseRecordsLocation(url.pathname, url.search);
-	const index = useTimerAnswer("", parseTimerIndex);
+	const index = useTimerAnswer(
+		"",
+		parseTimerIndex,
+		useSeeded(indexRead)?.value ?? null
+	);
 	const shared: RecordsShared = {
 		authenticated,
 		index,

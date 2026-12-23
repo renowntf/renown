@@ -81,6 +81,9 @@ type RenownPortalProps = {
 	 * lobbyPhoto), so the page's first paint already shows the picture the
 	 * lobby keeps once it loads. */
 	lobbyPhoto?: string;
+	/** The records address the page was asked for (path and query), for the
+	 * server's HTML; the browser reads its own. */
+	recordsAddress?: string;
 	/** When the server drew the page: its screen is then drawn on the
 	 * server too, at that time, and the browser takes it over unchanged. */
 	serverNow?: number;
@@ -93,6 +96,7 @@ export default function RenownPortal({
 	initialPlaylist,
 	initialTab = "portal",
 	lobbyPhoto,
+	recordsAddress = "",
 	serverNow,
 }: RenownPortalProps = {}) {
 	const zone = useTimeZone();
@@ -425,12 +429,7 @@ export default function RenownPortal({
 								}))
 							}
 							playlists={playlists}
-							recordsLocation={
-								nav.recordsPath ??
-								(hydrated
-									? `${window.location.pathname}${window.location.search}`
-									: "")
-							}
+							recordsLocation={nav.recordsAt(hydrated, recordsAddress)}
 							snapshot={snapshot}
 							steamId={steamId}
 							store={{

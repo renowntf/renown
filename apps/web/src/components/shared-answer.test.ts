@@ -51,6 +51,35 @@ function flush(): Promise<void> {
 	);
 }
 
+describe("an answer the page came with", () => {
+	test("shows until the first read, which closes it when it fails", async () => {
+		const read = rowsRead();
+		const seeded = { answered: true, value: ["seeded"] };
+		read.start(seeded);
+		expect(read.get()).toBe(seeded);
+		answerWith(null);
+		const stop = read.watch(() => undefined);
+		await settle();
+		expect(read.get().answered).toBe(false);
+		// Too late to start from it: a read has spoken.
+		read.start(seeded);
+		expect(read.get().answered).toBe(false);
+		stop();
+	});
+
+	test("gives way to the API's own answer", async () => {
+		const read = rowsRead();
+		read.start({ answered: true, value: ["seeded"] });
+		answerWith({ rows: ["fresh"] });
+		const stop = read.watch(() => undefined);
+		await settle();
+		expect(read.get()).toEqual({ answered: true, value: ["fresh"] });
+		read.start({ answered: true, value: ["seeded"] });
+		expect(read.get().value).toEqual(["fresh"]);
+		stop();
+	});
+});
+
 function rowsRead() {
 	return shared.sharedRead(
 		"/api/test/rows",

@@ -148,13 +148,24 @@ export function usePortalNav({
 		};
 	}, []);
 
+	/** The records address on screen: the last one opened, or the page's own.
+	 *  Until the browser has taken over, `asked`: the one the server drew. */
+	function recordsAt(hydrated: boolean, asked: string): string {
+		if (recordsPath !== null) {
+			return recordsPath;
+		}
+		return hydrated
+			? `${window.location.pathname}${window.location.search}`
+			: asked;
+	}
+
 	return {
 		lobby,
 		openHome,
 		openRecords,
 		openTab,
 		playlistId,
-		recordsPath,
+		recordsAt,
 		setPlaylistId: choosePlaylist,
 		tab,
 	};

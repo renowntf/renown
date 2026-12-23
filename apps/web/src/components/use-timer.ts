@@ -60,12 +60,19 @@ async function askTimer<T>(
  * board does not blink empty between two pages.
  *
  * @param path The part after /api/renown/timer, or null to ask nothing.
+ * @param first The answer to the first `path` the page came with
+ * (records-seed.tsx): shown until the API's own answer, which is still asked.
  */
 export function useTimerAnswer<T>(
 	path: string | null,
-	parse: (value: unknown) => T | null
+	parse: (value: unknown) => T | null,
+	first: T | null = null
 ): TimerLoad<T> & { previous: T | null } {
-	const [settled, setSettled] = useState<Settled<T> | null>(null);
+	const [settled, setSettled] = useState<Settled<T> | null>(() =>
+		first === null || path === null
+			? null
+			: { load: { data: first, status: "ready" }, path }
+	);
 	const [previous, setPrevious] = useState<T | null>(null);
 
 	useEffect(() => {

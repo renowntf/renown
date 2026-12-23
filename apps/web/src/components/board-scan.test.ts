@@ -69,6 +69,8 @@ const NOT_A_BOARD = [
 	/^components\/(lobby|squad)\//,
 	// The status strip's wire: a line per row, no line and no panel with none.
 	/^components\/shell\/news-wire\.tsx$/,
+	// Hands the server's answers to the hub, which gates them; draws nothing.
+	/^components\/records-seed\.tsx$/,
 ];
 
 /** A board that waits on screen: a loading podium or a records notice. */
