@@ -307,7 +307,7 @@ describe("the list", () => {
 			recent: [],
 		});
 		expect(html.match(/data-testid="live-watch-match"/g)).toHaveLength(2);
-		expect(html.match(/fetchPriority="high"/gi)).toHaveLength(1);
+		expect(html.match(/<img[^>]*fetchPriority="high"/gi)).toHaveLength(1);
 		// No answer to start from: no word on the matches yet.
 		const waiting = drawn(null);
 		expect(waiting).not.toContain("live-watch-match");
