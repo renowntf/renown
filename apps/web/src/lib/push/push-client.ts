@@ -21,6 +21,8 @@ import { clearAllPushes } from "./push-shown";
 const TIMEOUT_MS = 15_000;
 /** Sign-out never waits longer than this for the browser to let go. */
 const SIGN_OUT_MS = 3000;
+/** How long a click waits for a service worker that may never start. */
+const WORKER_MS = 10_000;
 const OWNER_KEY = "renown:push-owner";
 
 function supported(): boolean {
@@ -124,9 +126,23 @@ async function heldSubscription(): Promise<PushSubscription | null> {
 	return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
+/** The site's worker once it runs. `ready` never answers in a browser that
+ * would not install it, so the wait ends and the merc can try again. */
+function readyWorker(): Promise<ServiceWorkerRegistration> {
+	return Promise.race([
+		navigator.serviceWorker.ready,
+		new Promise<never>((_, refuse) => {
+			setTimeout(
+				() => refuse(new Error("The service worker did not start")),
+				WORKER_MS
+			);
+		}),
+	]);
+}
+
 /** This browser's subscription with the server's key, made when needed. */
 async function subscribe(publicKey: string): Promise<PushSubscription> {
-	const { pushManager } = await navigator.serviceWorker.ready;
+	const { pushManager } = await readyWorker();
 	const held = await pushManager.getSubscription();
 	if (held) {
 		if (madeWithKey(held.options.applicationServerKey, publicKey)) {

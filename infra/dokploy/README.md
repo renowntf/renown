@@ -148,19 +148,15 @@ account page and as site notifications.
 Mercs can turn on notifications in their browser on the account page
 (`apps/server/src/push`). They need one key pair, made once and kept: with a
 new pair, a browser gets nothing until its merc opens the site again. Make it
-on the host, not in a shared terminal or a chat:
-
-```sh
-npx web-push generate-vapid-keys
-```
-
-Then set all four in the Environment tab and redeploy `server`:
+on the host, straight into the secret store: the private key never goes on a
+screen, in a log or in a chat (`npx web-push generate-vapid-keys` prints it).
+Set all four values, then start `server` again:
 
 ```text
 WEB_PUSH_ENABLED=true
 VAPID_PUBLIC_KEY=<the public key>
 VAPID_PRIVATE_KEY=<the private key>
-VAPID_SUBJECT=mailto:<an address the push services can write to>
+VAPID_SUBJECT=https://renown.tf
 ```
 
 With any of them unset or malformed the feature is off: nothing is sent and
