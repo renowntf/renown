@@ -386,8 +386,7 @@ void RunRenownTests()
     RunRenownTestSuite("robot scale on the server", RenownTest_RobotScaleLive);
     // aot_win_tests.inc (#268). Late: it frees every kicked stand-in's slot first.
     RunRenownTestSuite("AOT Attack win", RenownTest_AotAttackWin);
-    // Defined in weapons_jobs_server_tests.inc. Last: the server stopped when
-    // a suite after it freed its stand-ins' slots in the same frame.
+    // Defined in weapons_jobs_server_tests.inc. Late, the same way.
     RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
 
     delete g_RenownTestFixtures;

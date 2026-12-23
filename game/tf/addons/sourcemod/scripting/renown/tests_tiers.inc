@@ -8,6 +8,38 @@
 
 // ---------------------------------------------------------------- robot tiers
 
+// The team whose player list TF2 keeps a stand-in on, plus 1. 0: its own team's.
+int g_RenownTestListTeam[MAXPLAYERS + 1];
+
+// Mann vs. Machine keeps everyone but its own robots off BLU, so a stand-in is
+// put there directly. TF2 still has it on its old team's list.
+void PutRenownTestClientOnTeam(int client, int team)
+{
+    int list = GetClientTeam(client);
+    if (list == team)
+    {
+        return;
+    }
+    if (g_RenownTestListTeam[client] == 0)
+    {
+        g_RenownTestListTeam[client] = list + 1;
+    }
+    SetEntProp(client, Prop_Send, "m_iTeamNum", team);
+}
+
+// A leaving stand-in goes back to the team TF2 lists it on: TF2 takes it off
+// its team's list only, and a list that kept it crashed the server once a
+// later stand-in left that team (#268). Called from OnClientDisconnect.
+void ReturnRenownTestClientToListTeam(int client)
+{
+    int list = g_RenownTestListTeam[client] - 1;
+    g_RenownTestListTeam[client] = 0;
+    if (list >= 0 && IsClientInGame(client))
+    {
+        SetEntProp(client, Prop_Send, "m_iTeamNum", list);
+    }
+}
+
 // A robot stand-in: a fake client on the robots' team, as a Heavy.
 int CreateRenownTestRobot(const char[] name, bool giant, float scale)
 {
@@ -17,12 +49,7 @@ int CreateRenownTestRobot(const char[] name, bool giant, float scale)
         return 0;
     }
     ChangeClientTeam(bot, view_as<int>(TFTeam_Blue));
-    // Mann vs. Machine keeps everyone but its own robots off BLU, so the
-    // stand-in is put there directly, as a robot would be.
-    if (GetClientTeam(bot) != view_as<int>(TFTeam_Blue))
-    {
-        SetEntProp(bot, Prop_Send, "m_iTeamNum", view_as<int>(TFTeam_Blue));
-    }
+    PutRenownTestClientOnTeam(bot, view_as<int>(TFTeam_Blue));
     TF2_SetPlayerClass(bot, TFClass_Heavy);
     TF2_RespawnPlayer(bot);
     if (HasEntProp(bot, Prop_Send, "m_bIsMiniBoss"))

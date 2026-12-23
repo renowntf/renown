@@ -117,7 +117,7 @@ public Action Timer_RenownSpellLiveHits(Handle timer)
     // Mann vs. Machine moves the stand-in robot off BLU; put it back, as a robot.
     if (robot > 0 && (GetClientTeam(robot) != view_as<int>(TFTeam_Blue) || !IsPlayerAlive(robot)))
     {
-        SetEntProp(robot, Prop_Send, "m_iTeamNum", view_as<int>(TFTeam_Blue));
+        PutRenownTestClientOnTeam(robot, view_as<int>(TFTeam_Blue));
         TF2_SetPlayerClass(robot, TFClass_Heavy);
         TF2_RespawnPlayer(robot);
     }

@@ -125,10 +125,7 @@ int CreateRenownWeaponJobClient(const char[] name, TFTeam team, TFClassType clas
         return 0;
     }
     ChangeClientTeam(client, view_as<int>(team));
-    if (GetClientTeam(client) != view_as<int>(team))
-    {
-        SetEntProp(client, Prop_Send, "m_iTeamNum", view_as<int>(team));
-    }
+    PutRenownTestClientOnTeam(client, view_as<int>(team));
     TF2_SetPlayerClass(client, class);
     TF2_RespawnPlayer(client);
     return client;

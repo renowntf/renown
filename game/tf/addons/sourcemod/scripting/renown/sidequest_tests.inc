@@ -209,7 +209,7 @@ int SqLiveRobotAlive(int userId)
     int client = GetClientOfUserId(userId);
     if (client > 0 && IsClientInGame(client) && (GetClientTeam(client) != SqRobotTeam() || !IsPlayerAlive(client)))
     {
-        SetEntProp(client, Prop_Send, "m_iTeamNum", SqRobotTeam());
+        PutRenownTestClientOnTeam(client, SqRobotTeam());
         TF2_SetPlayerClass(client, TFClass_Heavy);
         TF2_RespawnPlayer(client);
     }

@@ -422,6 +422,9 @@ public void OnClientDisconnect(int client)
     ResetRenownChargeClient(client);
     ResetRenownBarsClient(client);
     g_DefenderBot[client] = false;
+#if defined RENOWN_TESTS
+    ReturnRenownTestClientToListTeam(client);
+#endif
 }
 
 public void OnGameFrame()
