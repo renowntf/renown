@@ -459,7 +459,7 @@ describe("Level leaderboards", () => {
 		]);
 		const plain = await request("/api/renown/leaderboards?scope=career");
 		expect(plain.status).toBe(200);
-		expect(plain.headers.get("cache-control")).toBeNull();
+		expect(plain.headers.get("cache-control")).toContain("public");
 		const body = (await plain.json()) as {
 			entries: { displayName: string; rank: number; steamId: string }[];
 			scope: string;

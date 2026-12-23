@@ -69,16 +69,20 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 				if (query.mode) {
 					filter.mode = query.mode;
 				}
-				return c.json({
-					...(query.country ? { country: query.country } : {}),
-					entries: yield* countryView(
-						yield* readLeaderboardEntries(query.scope, filter, undefined, {
-							only,
-						}),
-						query.country
-					),
-					scope: query.scope,
-				});
+				return c.json(
+					{
+						...(query.country ? { country: query.country } : {}),
+						entries: yield* countryView(
+							yield* readLeaderboardEntries(query.scope, filter, undefined, {
+								only,
+							}),
+							query.country
+						),
+						scope: query.scope,
+					},
+					200,
+					PUBLIC_BRIEF
+				);
 			})
 		)
 	);
