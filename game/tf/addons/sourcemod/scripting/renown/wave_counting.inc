@@ -47,6 +47,10 @@ bool g_RenownEventUncounted;
 int g_RenownPlayCounted;
 int g_RenownPlayLeftOut;
 int g_RenownPlayLeftOutBefore;
+// Buildings put up since the last wave's clear: new ones, which count, and
+// carried ones put down again, which do not (renowntf/renown#226).
+int g_RenownBuildingsNew;
+int g_RenownBuildingsMoved;
 #if defined RENOWN_TESTS
 // -1: the server's own wave state; 0: no wave; 1: a wave (the unit test).
 int g_RenownWaveCountingTest = -1;
@@ -98,6 +102,16 @@ bool IsRenownEventCounted(const char[] name)
     return false;
 }
 
+void NoteRenownBuilding(bool moved)
+{
+    if (moved)
+    {
+        g_RenownBuildingsMoved++;
+        return;
+    }
+    g_RenownBuildingsNew++;
+}
+
 // At a wave's start the tally of the setup before it is kept; at its clear
 // one line says what the wave counted and what was left out before it.
 void NoteRenownWaveCounting(int wave, bool cleared)
@@ -111,6 +125,12 @@ void NoteRenownWaveCounting(int wave, bool cleared)
     }
     RenownTrace("wave_counting", "wave=%d counted=%d left_out_before=%d", wave, g_RenownPlayCounted, g_RenownPlayLeftOutBefore);
     LogMessage("Renown counted %d play events in wave %d and left out %d from before it (contracts, mastery and records count only in a wave)", g_RenownPlayCounted, wave, g_RenownPlayLeftOutBefore);
+    if (g_RenownBuildingsNew > 0 || g_RenownBuildingsMoved > 0)
+    {
+        LogMessage("Renown counted %d new buildings up to the end of wave %d and left out %d that were carried and put down again", g_RenownBuildingsNew, wave, g_RenownBuildingsMoved);
+    }
+    g_RenownBuildingsNew = 0;
+    g_RenownBuildingsMoved = 0;
     g_RenownPlayCounted = 0;
     g_RenownPlayLeftOut = 0;
     g_RenownPlayLeftOutBefore = 0;

@@ -145,7 +145,9 @@ bool IsRenownRedeployedBuilding(Event event, const char[] name)
     {
         return false;
     }
-    return IsRenownCarryDeployed(event.GetInt("index"));
+    bool moved = IsRenownCarryDeployed(event.GetInt("index"));
+    NoteRenownBuilding(moved);
+    return moved;
 }
 
 bool IsRenownCarryDeployed(int entity)

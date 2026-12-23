@@ -202,6 +202,21 @@ public void RenownTest_ClassMasteryOrder()
         AssertFalse("a new building counts", IsRenownCarryDeployed(sentry));
         SetEntProp(sentry, Prop_Send, "m_bCarryDeploy", 1);
         AssertTrue("a carried building put down again does not", IsRenownCarryDeployed(sentry));
+        int wasNew = g_RenownBuildingsNew;
+        int wasMoved = g_RenownBuildingsMoved;
+        Event built = CreateEvent("player_builtobject", true);
+        if (built != null)
+        {
+            built.SetInt("index", sentry);
+            AssertTrue("its event is left out", IsRenownRedeployedBuilding(built, "player_builtobject"));
+            AssertEq("the log has it as moved", g_RenownBuildingsMoved, wasMoved + 1);
+            SetEntProp(sentry, Prop_Send, "m_bCarryDeploy", 0);
+            AssertFalse("a new building's event counts", IsRenownRedeployedBuilding(built, "player_builtobject"));
+            AssertEq("the log has it as new", g_RenownBuildingsNew, wasNew + 1);
+            built.Cancel();
+        }
+        g_RenownBuildingsNew = wasNew;
+        g_RenownBuildingsMoved = wasMoved;
         RemoveEntity(sentry);
     }
     else
