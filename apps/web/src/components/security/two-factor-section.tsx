@@ -143,7 +143,7 @@ export function TwoFactorSection(props: TwoFactorProps) {
 	return (
 		<SecuritySection
 			id="two-factor"
-			lead="An app on your phone shows a new code every 30 seconds. Renown asks for it after your password, and before changes to how you sign in."
+			lead="An app on your phone shows a new code every 30 seconds. Renown asks for it after you sign in, and before changes to how you sign in."
 			status={{ label: props.enabled ? "On" : "Off", on: props.enabled }}
 			title="Authenticator app"
 		>
