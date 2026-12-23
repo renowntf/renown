@@ -350,6 +350,55 @@
 	box-shadow: 0 6px 6px -6px rgba(0, 0, 0, 0.7);
 }
 
+/* The drawer is half the screen, so the filters take two lines and the first
+ * mission is in view when it opens (#319). The Map button stands at the start
+ * of the modes; with the map open, the map comes between them. The heading's
+ * count is on the All button, so the heading is only read out. */
+@media (max-width: 760px) {
+	.mpick .jb > .rn-rule {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		white-space: nowrap;
+		clip-path: inset(50%);
+	}
+
+	.mpick .jb-bar {
+		margin-bottom: 14px;
+	}
+
+	.mpick .jb-group {
+		gap: 14px;
+	}
+
+	.mpick__split:not(:has(> .mpick__side > .is-open)) {
+		--mpick-toggle: 76px;
+	}
+
+	.mpick__split:not(:has(> .mpick__side > .is-open)) > * {
+		grid-area: 1 / 1;
+	}
+
+	/* Over the list, and no larger than its button. */
+	.mpick__split:not(:has(> .mpick__side > .is-open)) > .mpick__side {
+		z-index: 1;
+		place-self: start;
+	}
+
+	.mpick__split:not(:has(> .mpick__side > .is-open)) .mpick__map-toggle {
+		width: var(--mpick-toggle);
+		padding-inline: 8px;
+	}
+
+	.mpick__split:not(:has(> .mpick__side > .is-open)) .jb-bar > .rn-picks {
+		max-width: calc(100% - var(--mpick-toggle) - 8px + var(--rn-gutter));
+		padding-left: 0;
+		margin-left: calc(var(--mpick-toggle) + 8px);
+	}
+}
+
 /* Modifiers and Close share the heading's row where the phone is wide enough,
  * so the board keeps most of the drawer. */
 @media (min-width: 376px) {

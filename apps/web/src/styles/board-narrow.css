@@ -25,12 +25,21 @@
 		flex: none;
 	}
 
+	/* Show only, the AOT side and Sort by share one line that scrolls sideways
+	 * like the modes above it, so the missions start higher. */
 	.jb-bar__end {
-		flex-basis: 100%;
-		gap: 10px;
+		flex: 1 1 100%;
+		flex-wrap: nowrap;
+		gap: 14px;
+		justify-content: flex-start;
+		padding: 0 var(--rn-gutter) 6px;
+		margin: 0 calc(var(--rn-gutter) * -1) -6px;
+		overflow-x: auto;
+		scrollbar-width: none;
 	}
 
 	.jb-bar__end .rn-picks {
+		flex: none;
 		max-width: none;
 		padding: 0;
 		margin: 0;
@@ -38,11 +47,12 @@
 	}
 
 	.jb-bar .ct-sort {
-		flex: 1 1 100%;
+		flex: none;
+		margin-left: 0;
 	}
 
 	.jb-bar .ct-sort .tf-drop {
-		flex: 1;
+		flex: none;
 		min-width: 0;
 	}
 
