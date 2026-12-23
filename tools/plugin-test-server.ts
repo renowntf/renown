@@ -275,8 +275,9 @@ export function runServer(
 			: // srcds_run starts the server again after a crash unless told
 				// not to: a crash must end the run, not loop until the timeout.
 				// Its own output is kept: a library it cannot load is named
-				// there and not in console.log.
-				spawn(binary, [...args, "-norestart"], {
+				// there and not in console.log. -nobreakpad: a crash leaves a core
+				// file (tools/plugin-linux.sh reads it), not a dump for Valve.
+				spawn(binary, [...args, "-norestart", "-nobreakpad"], {
 					cwd: server,
 					env: linuxServerEnv(),
 					stdio: ["ignore", output, output],

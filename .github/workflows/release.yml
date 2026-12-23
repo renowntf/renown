@@ -136,11 +136,19 @@ jobs:
           sudo dpkg --add-architecture i386
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
-            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386 gdb
           df -h /
       - run: bun install --frozen-lockfile
       - name: Unit tests in a TF2 server
-        run: bash tools/plugin-linux.sh test
+        # A crash of the server prints its native stack, from its core file.
+        run: |
+          export RENOWN_CORE_DIR="$RUNNER_TEMP/cores"
+          mkdir -p "$RENOWN_CORE_DIR"
+          sudo sysctl -q -w "kernel.core_pattern=$RENOWN_CORE_DIR/core.%e.%p"
+          bash tools/plugin-linux.sh test
+      - name: What the kernel says stopped the server
+        if: failure()
+        run: sudo dmesg | grep -iE "segfault|srcds|out of memory|traps:" | tail -n 10 || true
 
   publish:
     needs: [build, server-test]

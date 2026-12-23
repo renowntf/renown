@@ -255,6 +255,25 @@ install_server() {
 	say "server: $(du -sh "$SERVER" | cut -f1), $(ls "$SERVER" | grep -E '^srcds_run' | tr '\n' ' ')"
 }
 
+# Where the server was when it crashed: the native stack from its core file.
+# The run writes one when $RENOWN_CORE_DIR is set and the kernel's core_pattern
+# points there (release.yml); without them there is nothing to read.
+show_crash() {
+	[ -n "${RENOWN_CORE_DIR:-}" ] || return 0
+	local core
+	core=$(find "$RENOWN_CORE_DIR" -maxdepth 1 -name 'core.srcds*' -print -quit)
+	if [ -z "$core" ]; then
+		say "no core file: the server did not crash, or left none"
+		return 0
+	fi
+	command -v gdb >/dev/null || { say "gdb is missing, so $core is not read"; return 0; }
+	local program=$SERVER/srcds_linux
+	case "$(file -b "$core")" in *64-bit*) program=$SERVER/srcds_linux64 ;; esac
+	say "the server crashed; its stack:"
+	(cd "$SERVER" && timeout 180 gdb -batch -nx -ex 'bt 40' -ex 'x/6i $pc' "$program" "$core" 2>&1) |
+		grep -E '^(#|=>|Program terminated| +0x)' | cut -c1-240 || true
+}
+
 # The test-server rules, checked and written before every run.
 hold_server() {
 	local relay
@@ -291,6 +310,7 @@ case "${1:-}" in
 		hold_server
 		cd "$ROOT"
 		status=0
+		[ -z "${RENOWN_CORE_DIR:-}" ] || ulimit -c unlimited || say "no core files: the limit cannot be raised"
 		bun tools/plugin-test.ts --server "$SERVER" "$@" || status=$?
 		if [ "$status" -ne 0 ] && [ -f "$SERVER/tf/console.log" ]; then
 			say "last 60 console lines:"
@@ -300,6 +320,7 @@ case "${1:-}" in
 			say "last 40 lines srcds_run printed:"
 			tail -n 40 "$SERVER/srcds-run.log"
 		fi
+		[ "$status" -ne 2 ] || show_crash
 		exit "$status"
 		;;
 	*)
