@@ -196,9 +196,16 @@ function readResults(log: string) {
 	const suites = run.filter(
 		(line) => line.startsWith(`${TAG} PASS`) || line.startsWith(`${TAG} FAIL`)
 	);
-	const errors = run.filter((line) =>
-		/Exception reported|\[SM\] (Blaming|Call stack)/.test(line)
-	);
+	// The harness's own expected failure leaves a whole trace on every run:
+	// its "Blaming" and "Call stack" lines go with its first line.
+	let expected = false;
+	const errors = run.filter((line) => {
+		if (line.includes("Exception reported")) {
+			expected = line.includes(EXPECTED_FAILURE);
+			return !expected;
+		}
+		return !expected && /\[SM\] (Blaming|Call stack)/.test(line);
+	});
 	return {
 		done,
 		errors,
@@ -371,12 +378,9 @@ async function main(): Promise<number> {
 		for (const line of results.failed) {
 			console.log(line);
 		}
-		// SourceMod's error trace, only when something went wrong: the
-		// harness's own expected failure leaves one on every run.
+		// SourceMod's error trace, only when something went wrong.
 		if (results.failed.length > 0 || !results.done) {
-			for (const line of results.errors.filter(
-				(line) => !line.includes(EXPECTED_FAILURE)
-			)) {
+			for (const line of results.errors) {
 				console.log(line);
 			}
 		}
@@ -384,7 +388,7 @@ async function main(): Promise<number> {
 			console.log(
 				ending === "timeout"
 					? `the server did not finish within ${options.timeoutSeconds}s`
-					: "the run did not finish"
+					: `the run did not finish: the server stopped (${exitCodeText(serverExitCode())})`
 			);
 			console.log(
 				results.started
