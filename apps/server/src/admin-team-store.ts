@@ -21,6 +21,7 @@ import {
 } from "./chat/chat-moderation-store";
 import { clearSecondStep, readMethods } from "./second-step-store";
 import { storedUserIds } from "./steam-account";
+import { readTimerMarks } from "./timer-invalid";
 
 // The staff team (routes/admin-team.ts) and the Overview's counts and
 // latest staff actions (routes/admin-portal.ts).
@@ -222,7 +223,7 @@ export async function resetSecondStep(
 /** Open chat reports, mutes in force and the newest staff actions. */
 export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 	const mutes = db.collection<{ until: Date | null }>(CHAT_MUTES);
-	const [reports, bans, timed, modLog, roles] = await Promise.all([
+	const [reports, bans, timed, modLog, roles, runs] = await Promise.all([
 		db.collection<{ status: string }>(CHAT_REPORTS).countDocuments({
 			status: "open",
 		}),
@@ -235,8 +236,10 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 			.limit(STAFF_LOG_MAX)
 			.toArray(),
 		readRoleLog(db),
+		readTimerMarks(db, STAFF_LOG_MAX),
 	]);
 	const actions: StaffAction[] = [
+		...runs,
 		...modLog.map((entry) => ({
 			at: entry.at.toISOString(),
 			by: entry.by.name,
@@ -260,5 +263,6 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 		mutes: bans + timed,
 		reports,
 		roles: roles.map(logEntryOf),
+		runs,
 	};
 }

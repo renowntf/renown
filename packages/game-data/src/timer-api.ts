@@ -1,5 +1,6 @@
 import type { TfClassId } from "./live-match";
 import type { TimerCategory, TimerTrack } from "./timer";
+import type { TimerInvalid } from "./timer-invalid";
 import type { TimerJudgement } from "./timer-records";
 
 // Timed missions: the shapes the API answers with. Part of the timer rules in
@@ -178,6 +179,8 @@ export interface TimerPlayer {
 export interface TimerRunDetail {
 	category: TimerCategory;
 	finishedAt: string;
+	/** Set on a run that does not count: it holds no place. */
+	invalid?: TimerInvalid | null;
 	/** Lost waves the squad played again; not in the time. Missing from an older API. */
 	lostTries?: number;
 	mapId: string;
@@ -233,6 +236,8 @@ export interface TimerOutcome extends TimerJudgement {
 
 export interface TimerSubmitAnswer {
 	accepted: boolean;
+	/** Set when the run was saved as one that does not count. */
+	invalid?: TimerInvalid;
 	/** For mercs in from the start only, on every board the run counts on. */
 	outcomes: readonly TimerOutcome[];
 	runId: string;

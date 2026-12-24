@@ -8,6 +8,7 @@ import type {
 	TimerFeedEntry,
 	TimerFeedKind,
 	TimerIndex,
+	TimerInvalidRuns,
 	TimerMissionSummary,
 	TimerPersonalBest,
 	TimerPlayer,
@@ -28,6 +29,7 @@ import { DAY } from "./dev-mock/time";
 import {
 	finishedAt,
 	finishersOf,
+	INVALID_RUNS,
 	ME,
 	MOCK_CLASSES,
 	type Route,
@@ -303,8 +305,35 @@ export function playerAnswer(
 	};
 }
 
+/** The example runs of a board that do not count, the newest first. */
+export function invalidRuns(
+	missionId: string,
+	track: TimerTrack,
+	category: TimerCategory,
+	period: string
+): TimerInvalidRuns {
+	const rows = INVALID_RUNS.filter(
+		(run) =>
+			run.missionId === missionId &&
+			run.track === track &&
+			inPeriod(run, period) &&
+			inCategory(run, category)
+	)
+		.sort((a, b) => b.at - a.at)
+		.map((run) => ({
+			finishedAt: finishedAt(run),
+			invalid: run.invalid,
+			lostTries: run.lostTries,
+			runId: run.runId,
+			squad: run.squad,
+			timeMs: timeOf(run),
+		}));
+	return { rows, total: rows.length };
+}
+
 export function runDetail(runId: string): TimerRunDetail | null {
-	const run = RUNS.find((entry) => entry.runId === runId);
+	const marked = INVALID_RUNS.find((entry) => entry.runId === runId);
+	const run = marked ?? RUNS.find((entry) => entry.runId === runId);
 	const route = run ? routeOf(run.missionId, run.track) : undefined;
 	if (!(run && route)) {
 		return null;
@@ -313,6 +342,7 @@ export function runDetail(runId: string): TimerRunDetail | null {
 	return {
 		category: "any",
 		finishedAt: finishedAt(run),
+		...(marked ? { invalid: marked.invalid } : {}),
 		lostTries: run.lostTries,
 		mapId: route.mapId,
 		missionId: run.missionId,

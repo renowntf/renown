@@ -7,6 +7,7 @@
 // The parts: records-board-head.tsx (title and tracks), records-board-runs.tsx
 // (a run, a top time, the podium), records-board-rows.tsx (the list),
 // records-waves.tsx (each run wave by wave, and the wave records),
+// records-invalid.tsx (the runs that do not count, behind a switch),
 // records-held.tsx (they show together, once their answers are in).
 
 import {
@@ -42,6 +43,7 @@ import {
 import { BoardRows } from "./records-board-rows";
 import { type BoardLooks, TopRun, useBoardLooks } from "./records-board-runs";
 import { HeldBlocks, keptAnswer } from "./records-held";
+import { InvalidRuns, InvalidSwitch, useShowInvalid } from "./records-invalid";
 import { type RecordsShared, RecordsTab } from "./records-parts";
 import { WaveRecordsBoard, WaveSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
@@ -92,6 +94,7 @@ function BoardScreen({
 	);
 	const waves = useBoardWaves(route);
 	const { waveRecords } = waves;
+	const showInvalid = useShowInvalid();
 	// While another page or filter loads, the last one stays, dimmed.
 	const shown = keptAnswer(board);
 	const topsLoading =
@@ -172,6 +175,7 @@ function BoardScreen({
 								you={you}
 							/>
 						) : null}
+						{showInvalid ? <InvalidRuns route={route} you={you} /> : null}
 					</section>
 					{shown ? (
 						<WaveSplits
@@ -306,8 +310,9 @@ export function TopTimes({
 	);
 }
 
-/** The squad sizes and periods that hold a time; a picker with one option
- *  gives way, and the board's own words say which it is. */
+/** The squad sizes and periods that hold a time, and the switch for invalid
+ *  runs; a picker with one option gives way, and the board's own words say
+ *  which it is. */
 function BoardPickers({
 	choices,
 	season,
@@ -318,9 +323,6 @@ function BoardPickers({
 	const { route } = choices;
 	const categories = pickerShown(choices.categories);
 	const periods = pickerShown(choices.periods);
-	if (!(categories || periods)) {
-		return null;
-	}
 	return (
 		<div className="rc-controls">
 			{categories ? (
@@ -347,6 +349,7 @@ function BoardPickers({
 					))}
 				</div>
 			) : null}
+			<InvalidSwitch />
 		</div>
 	);
 }

@@ -78,6 +78,7 @@ export async function readTimerRunDetail(
 	return {
 		category,
 		finishedAt: run.finishedAt,
+		...(run.invalid ? { invalid: run.invalid } : {}),
 		lostTries: run.lostTries ?? 0,
 		mapId: run.mapId,
 		missionId: run.missionId,

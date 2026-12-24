@@ -103,6 +103,18 @@ describe("run checks", () => {
 		).toMatch(/faster/);
 	});
 
+	test("an invalid run may hold skipped waves, but no wave before the last", () => {
+		const invalid = { reason: "skipped", wave: 2 } as const;
+		const skipped = { invalid, splitsMs: [30_000, 30_000, 90_000] };
+		expect(timedRunProblem(run(skipped), 3)).toBeNull();
+		expect(timedRunProblem(run({ ...skipped, invalid: undefined }), 3)).toMatch(
+			/faster/
+		);
+		expect(
+			timedRunProblem(run({ invalid, splitsMs: [40_000, 30_000, 90_000] }), 3)
+		).not.toBeNull();
+	});
+
 	test("refuses splits that do not end at the run time", () => {
 		expect(timedRunProblem(run({ durationMs: 95_000 }))).toMatch(/last split/);
 	});

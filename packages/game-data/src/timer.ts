@@ -8,7 +8,10 @@
 // use it without the rest of the game data. The game server plugin follows
 // the same rules; keep `renown/timer.inc` in step with the numbers here.
 // Formatting, splits, records and points are in timer-records.ts, the API
-// shapes in timer-api.ts; this file re-exports both.
+// shapes in timer-api.ts, runs that do not count in timer-invalid.ts; this
+// file re-exports all three.
+
+import type { TimerInvalid } from "./timer-invalid";
 
 /**
  * The routes a mission can be timed on. Each is its own board, the way a
@@ -165,6 +168,8 @@ export interface TimedRunSubmission {
 	durationMs: number;
 	/** ISO time the last wave was cleared. */
 	finishedAt: string;
+	/** Set on a run that does not count (timer-invalid.ts). */
+	invalid?: TimerInvalid;
 	mapId: string;
 	/** The population file, as `findMissionWaves` reads it. */
 	missionId: string;
@@ -219,9 +224,11 @@ export function timedRunProblem(
 	if (routeWaves !== undefined && run.splitsMs.length !== routeWaves) {
 		return "Run splits do not match the mission's waves";
 	}
+	// A run that does not count may hold skipped waves, which took no time.
+	const shortest = run.invalid ? 0 : TIMER_MIN_WAVE_MS;
 	let previous = 0;
 	for (const split of run.splitsMs) {
-		if (!Number.isInteger(split) || split - previous < TIMER_MIN_WAVE_MS) {
+		if (!Number.isInteger(split) || split - previous < shortest) {
 			return "A wave was cleared faster than a wave can be";
 		}
 		previous = split;
@@ -250,4 +257,5 @@ export function timedRunFinishers(
 }
 
 export * from "./timer-api";
+export * from "./timer-invalid";
 export * from "./timer-records";

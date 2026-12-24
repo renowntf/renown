@@ -138,6 +138,11 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "get", path: "/api/renown/admin/xpromo", reason: "admin" },
 	// Chat moderation: requireAdmin through chat-staff.ts.
 	{ method: "get", path: "/api/renown/chat/mod", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/timer/runs/:runId/validity",
+		reason: "admin",
+	},
 	{ method: "delete", path: "/api/renown/chat/lines/:id", reason: "admin" },
 	{ method: "post", path: "/api/renown/chat/mod/mutes", reason: "admin" },
 	{

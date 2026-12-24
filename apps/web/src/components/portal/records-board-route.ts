@@ -35,6 +35,17 @@ export function boardPath(
 	return `/board?${query.toString()}`;
 }
 
+/** The API path of the invalid runs of the same board. */
+export function invalidPath(route: BoardRoute): string {
+	const query = new URLSearchParams({
+		category: route.category,
+		missionId: route.missionId,
+		period: route.period,
+		track: route.track,
+	});
+	return `/invalid?${query.toString()}`;
+}
+
 const MAP_PREFIX = /^mvm_/;
 const SEPARATORS = /[_-]+/g;
 

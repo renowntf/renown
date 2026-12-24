@@ -2,6 +2,7 @@ import {
 	compareTimedRuns,
 	type TimerCategory,
 	type TimerFeedKind,
+	type TimerInvalid,
 	type TimerOutcome,
 	type TimerSquadMember,
 	type TimerTrack,
@@ -23,6 +24,7 @@ import {
 // - timer-boards.ts: one board ranked and the place of a run on it.
 // - timer-ranking.ts: the points ranking of a period.
 // - timer-submit.ts: storing and judging a finished run.
+// - timer-invalid.ts: runs that do not count, and staff marking them.
 // - timer-reads.ts: the player page, a board, the feed and the index.
 // - timer-run-reads.ts: one run's page and the split compare.
 // - timer-indexes.ts: the MongoDB indexes the boards read through.
@@ -50,6 +52,8 @@ export interface StoredTimedRun {
 	/** The squad size class of the run, from the mercs in from the start. */
 	category: Exclude<TimerCategory, "any">;
 	finishedAt: string;
+	/** Set on a run that does not count; null once staff cleared it. */
+	invalid?: TimerInvalid | null;
 	/** Lost waves the squad played again; missing when there were none. */
 	lostTries?: number;
 	/** The fewest mercs on RED when a wave was played short-handed. */

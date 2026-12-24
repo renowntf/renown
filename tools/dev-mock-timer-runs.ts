@@ -3,6 +3,7 @@
 // the same way each time from a fixed seed. EXAMPLE DATA ONLY.
 
 import type {
+	TimerInvalid,
 	TimerSquadMember,
 	TimerTrack,
 } from "../packages/game-data/src/index";
@@ -206,6 +207,32 @@ function makeRuns(): Run[] {
 
 
 export const RUNS = makeRuns();
+
+export interface InvalidRun extends Run {
+	invalid: TimerInvalid;
+}
+
+const INVALID_EXAMPLES: readonly TimerInvalid[] = [
+	{ reason: "cash", wave: 3 },
+	{ reason: "god", wave: 0 },
+	{ reason: "skipped", wave: 2 },
+	{ reason: "staff", wave: 0 },
+];
+
+/** Example runs that do not count: every seventh one again, a day later and
+ *  faster. They stay out of RUNS, so no board or record knows them. */
+export const INVALID_RUNS: readonly InvalidRun[] = RUNS.filter(
+	(_, index) => index % 7 === 3
+).map((run, index) => ({
+	...run,
+	at: Math.min(run.at + DAY, NOW),
+	invalid: INVALID_EXAMPLES[index % INVALID_EXAMPLES.length] ?? {
+		reason: "command",
+		wave: 1,
+	},
+	runId: `${run.runId}-invalid`,
+	splitsMs: run.splitsMs.map((split) => Math.round(split * 0.7)),
+}));
 
 export function finishedAt(run: Run): string {
 	return new Date(run.at).toISOString();

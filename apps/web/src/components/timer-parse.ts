@@ -10,6 +10,8 @@ import type {
 	TimerFeedEntry,
 	TimerFeedKind,
 	TimerIndex,
+	TimerInvalidRun,
+	TimerInvalidRuns,
 	TimerMissionSummary,
 	TimerPersonalBest,
 	TimerPlayer,
@@ -23,6 +25,7 @@ import {
 	isTfClassId,
 	isTimerCategory,
 	isTimerTrack,
+	parseTimerInvalid,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
 
@@ -297,6 +300,7 @@ export function parseTimerRun(value: unknown): TimerRunDetail | null {
 	return {
 		category: timerCategoryOf(value.category),
 		finishedAt: date(value.finishedAt) ?? new Date(0).toISOString(),
+		invalid: parseTimerInvalid(value.invalid),
 		lostTries: whole(value.lostTries) ?? 0,
 		mapId: filledText(value.mapId) ?? "",
 		missionId,
@@ -311,4 +315,33 @@ export function parseTimerRun(value: unknown): TimerRunDetail | null {
 		title: filledText(value.title) ?? missionId,
 		track: timerTrackOf(value.track),
 	};
+}
+
+function parseInvalidRun(value: unknown): TimerInvalidRun | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const invalid = parseTimerInvalid(value.invalid);
+	const runId = filledText(value.runId);
+	const timeMs = whole(value.timeMs);
+	if (!(invalid && runId && timeMs)) {
+		return null;
+	}
+	return {
+		finishedAt: date(value.finishedAt) ?? new Date(0).toISOString(),
+		invalid,
+		lostTries: whole(value.lostTries) ?? 0,
+		runId,
+		squad: squad(value.squad),
+		timeMs,
+	};
+}
+
+/** The runs of a board that do not count. */
+export function parseTimerInvalidRuns(value: unknown): TimerInvalidRuns | null {
+	if (!(isRecord(value) && Array.isArray(value.rows))) {
+		return null;
+	}
+	const rows = parsedList(value.rows, parseInvalidRun);
+	return { rows, total: Math.max(rows.length, whole(value.total) ?? 0) };
 }

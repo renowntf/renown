@@ -159,6 +159,34 @@
 	align-items: center;
 }
 
+/* The switch beside the pickers; the lever is styles/base/account.css. */
+.rc-switch {
+	position: relative;
+	display: inline-flex;
+	gap: 10px;
+	align-items: center;
+	font-family: var(--rn-display);
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+	cursor: pointer;
+}
+
+/* Runs that do not count: grey, no place, the reason under the names. */
+.rc-invalid {
+	margin-top: 26px;
+}
+
+.rc .rn-row.is-invalid {
+	--row-fill: linear-gradient(#c9c5bd, #b3aea5 60%, #98938a);
+}
+
+@media (min-width: 761px) {
+	.rc-run.is-invalid {
+		grid-template-columns: minmax(0, 1fr) 130px 120px;
+	}
+}
+
 .rc-run .rn-row__name {
 	font-size: 19px;
 	line-height: 1.1;

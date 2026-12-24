@@ -113,6 +113,11 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/timer/runs",
 	},
 	{
+		error: "Mark is too large",
+		maxSize: 2048,
+		path: "/api/renown/timer/runs/:runId/validity",
+	},
+	{
 		error: "Robot report is too large",
 		maxSize: 65_536,
 		path: "/api/renown/server-robots",

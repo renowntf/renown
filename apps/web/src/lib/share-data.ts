@@ -14,6 +14,7 @@ import {
 	formatRunTime,
 	MVM_MISSIONS,
 	TIMER_ALL_TIME,
+	timerInvalidWords,
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
 
@@ -126,6 +127,9 @@ export function missionsOnMap(mapId: string): number {
 export function runSentence(run: TimerRunDetail): string {
 	const map = mapLabel(run.mapId);
 	const squad = run.squad.length;
+	if (run.invalid) {
+		return `${run.title} cleared in ${formatRunTime(run.timeMs)} on ${map}: an invalid run, so it holds no place. ${timerInvalidWords(run.invalid)}.`;
+	}
 	const isRecord = run.record?.runId === run.runId;
 	const place = isRecord
 		? "a world record"

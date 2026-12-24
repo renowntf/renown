@@ -75,6 +75,21 @@ function periods(seasonId: string): string[] {
 		: [TIMER_ALL_TIME, seasonId];
 }
 
+/** Every board a run counts on. */
+export function boardsOfRun(
+	run: Pick<StoredTimedRun, "missionId" | "seasonId" | "squad" | "track">
+): TimerBoardKey[] {
+	return timerCategoriesForSquad(timedRunFinishers(run).length).flatMap(
+		(category) =>
+			periods(run.seasonId).map((period) => ({
+				category,
+				missionId: run.missionId,
+				period,
+				track: run.track,
+			}))
+	);
+}
+
 interface JudgedBoard {
 	board: TimerBoardKey;
 	outcomes: TimerOutcome[];
@@ -202,7 +217,7 @@ function feedKind(
 }
 
 /** Puts the records a run set on the feed, once per run and board. */
-async function writeFeed(
+export async function writeFeed(
 	db: Db,
 	run: StoredTimedRun,
 	judged: readonly JudgedBoard[],
@@ -247,7 +262,12 @@ export interface SubmitResult {
 
 function storedAnswer(run: StoredTimedRun): SubmitResult {
 	return {
-		answer: { accepted: true, outcomes: run.outcomes ?? [], runId: run._id },
+		answer: {
+			accepted: true,
+			...(run.invalid ? { invalid: run.invalid } : {}),
+			outcomes: run.outcomes ?? [],
+			runId: run._id,
+		},
 		repeat: true,
 	};
 }
@@ -255,7 +275,8 @@ function storedAnswer(run: StoredTimedRun): SubmitResult {
 /**
  * Stores a run, judges it for every merc in from the start on every board it
  * counts on, and keeps their personal bests and the records feed. A run that
- * is already stored answers what it answered the first time.
+ * does not count (`invalid`) is only stored. A run that is already stored
+ * answers what it answered the first time.
  */
 export async function submitTimedRun(
 	db: Db,
@@ -281,11 +302,12 @@ export async function submitTimedRun(
 		_id: id,
 		category: timerSizeCategory(finishers.length),
 		finishedAt,
+		...(run.invalid ? { invalid: run.invalid } : {}),
 		...(run.lostTries ? { lostTries: run.lostTries } : {}),
 		...(run.lowestTeamSize ? { lowestTeamSize: run.lowestTeamSize } : {}),
 		mapId: run.mapId,
 		missionId: run.missionId,
-		outcomes: null,
+		outcomes: run.invalid ? [] : null,
 		receivedAt: now,
 		seasonId,
 		serverId: run.serverId,
@@ -308,22 +330,15 @@ export async function submitTimedRun(
 		}
 		throw error;
 	}
+	if (run.invalid) {
+		return { ...storedAnswer(stored), repeat: false };
+	}
 	// The mission's wave records count this run from now on.
 	forgetWaveRecords(run.missionId);
 
-	const boards = timerCategoriesForSquad(finishers.length).flatMap((category) =>
-		periods(seasonId).map(
-			(period): TimerBoardKey => ({
-				category,
-				missionId: run.missionId,
-				period,
-				track: run.track,
-			})
-		)
-	);
 	// Each board has its own personal bests, so the boards are judged at once.
 	const judged = await Promise.all(
-		boards.map((board) => judgeBoard(db, stored, board, now))
+		boardsOfRun(stored).map((board) => judgeBoard(db, stored, board, now))
 	);
 	await writeFeed(db, stored, judged, now);
 	const outcomes = judged.flatMap((entry) => entry.outcomes);

@@ -72,6 +72,11 @@
 	border-color: var(--rn-gold-dark);
 }
 
+.rn-stamp.rc-report__stamp[data-invalid] {
+	color: var(--rn-red-dark);
+	border-color: var(--rn-red-dark);
+}
+
 .rc-report__time .rn-btn {
 	margin-top: 8px;
 }

@@ -25,6 +25,7 @@ import {
 	boardOf,
 	feedEntries,
 	indexAnswer,
+	invalidRuns,
 	playerAnswer,
 	rankingRows,
 	rowOf,
@@ -94,6 +95,18 @@ export function handleMockTimer(
 			you: signedIn ? rowOf(entry, ME.steamId) : null,
 		};
 		return ok(answer);
+	}
+	if (path === "/invalid") {
+		const track = searchParams.get("track");
+		const category = searchParams.get("category");
+		return ok(
+			invalidRuns(
+				searchParams.get("missionId") ?? "",
+				isTimerTrack(track) ? track : "mission",
+				isTimerCategory(category) ? category : "any",
+				searchParams.get("period") || TIMER_ALL_TIME
+			)
+		);
 	}
 	if (path === "/ranking") {
 		const period = searchParams.get("period") || TIMER_ALL_TIME;

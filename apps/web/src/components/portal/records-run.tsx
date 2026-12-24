@@ -4,18 +4,27 @@
 // like the run report of a timer server. Each wave's own time is set against
 // the wave record (timer-waves.ts), gold when this run holds it.
 
-import type { TimerRunDetail, TimerWaveRecord } from "@renown/game-data";
+import type {
+	TimerInvalid,
+	TimerRunDetail,
+	TimerWaveRecord,
+} from "@renown/game-data";
 import {
 	findMapById,
 	formatRunTime,
 	lostTriesLabel,
 	splitDeltas,
+	staffRoleOf,
 	TIMER_ALL_TIME,
 	TIMER_CATEGORY_LABELS,
+	timerInvalidWords,
 	waveSegments,
 } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
+import { useState } from "react";
 import { useTimeZone } from "@/lib/time-zone/store";
+import { useSession } from "@/lib/use-session";
 import { useBoardShown } from "../board-gate";
 import { ProfileCard } from "../cosmetics/profile-card";
 import {
@@ -49,6 +58,12 @@ import {
 	TrackChip,
 } from "./records-parts";
 import { Breakable, Rule } from "./shared";
+
+/** Staff only, so nobody else loads it. */
+const RunMark = dynamic(
+	() => import("./records-run-staff").then((module) => module.RunMark),
+	{ ssr: false }
+);
 
 /** The splits of a run next to the record's, wave by wave. */
 function SplitsLedger({
@@ -160,12 +175,69 @@ function SplitsLedger({
 
 /** What the splits are measured against. */
 function splitsNote(run: TimerRunDetail, isRecord: boolean): string {
+	if (run.invalid) {
+		return "An invalid run is not set against the record";
+	}
 	if (isRecord) {
 		return "This run is the record";
 	}
 	return run.record
 		? `Against the record, ${formatRunTime(run.record.timeMs)}`
 		: "No record to compare";
+}
+
+/** What the time is worth: the record, the gap to it and the place, or the
+ *  reason why the run does not count. */
+function RunStanding({
+	isRecord,
+	run,
+}: {
+	isRecord: boolean;
+	run: TimerRunDetail;
+}) {
+	const { invalid, place, record } = run;
+	if (invalid) {
+		return (
+			<>
+				<span
+					className="rn-stamp rc-report__stamp"
+					data-invalid=""
+					data-testid="run-invalid"
+				>
+					Invalid
+				</span>
+				<span className="rc-report__place">{timerInvalidWords(invalid)}</span>
+			</>
+		);
+	}
+	if (isRecord) {
+		return <span className="rn-stamp rc-report__stamp">World record</span>;
+	}
+	return (
+		<>
+			{record ? (
+				<span className="rc-report__gap">
+					<Delta ms={run.timeMs - record.timeMs} /> to the record
+				</span>
+			) : null}
+			{place ? (
+				<span className="rc-report__place">
+					{ordinal(place)} place, all time
+				</span>
+			) : null}
+		</>
+	);
+}
+
+/** ", a new world record", ", 3rd place" or ", an invalid run". */
+function shareStanding(run: TimerRunDetail, isRecord: boolean): string {
+	if (run.invalid) {
+		return ", an invalid run";
+	}
+	if (isRecord) {
+		return ", a new world record";
+	}
+	return run.place ? `, ${ordinal(run.place)} place` : "";
 }
 
 export function RecordsRun({
@@ -177,6 +249,14 @@ export function RecordsRun({
 }) {
 	const zone = useTimeZone();
 	const { index } = shared;
+	const staff = staffRoleOf(
+		(useSession().data?.user as { role?: unknown } | undefined)?.role
+	);
+	// What staff changed on this page, before the API's own answer has it.
+	const [marked, setMarked] = useState<{
+		invalid: TimerInvalid | null;
+		runId: string;
+	} | null>(null);
 	const answer = useTimerAnswer(
 		index.status === "ready" ? `/runs/${encodeURIComponent(runId)}` : null,
 		parseTimerRun
@@ -225,7 +305,14 @@ export function RecordsRun({
 		return null;
 	}
 
-	const run = answer.data;
+	const invalid =
+		marked?.runId === answer.data.runId
+			? marked.invalid
+			: (answer.data.invalid ?? null);
+	// A run that does not count stands on its own: no place, no record.
+	const run: TimerRunDetail = invalid
+		? { ...answer.data, invalid, place: null, record: null }
+		: { ...answer.data, invalid };
 	const { record } = run;
 	const isRecord = record?.runId === run.runId;
 	const deltas = splitDeltas(run.splitsMs, record?.splitsMs);
@@ -273,30 +360,24 @@ export function RecordsRun({
 				<div className="rc-report__time">
 					<span className="rc-report__label">Time</span>
 					<RunTime ms={run.timeMs} />
-					{isRecord ? (
-						<span className="rn-stamp rc-report__stamp">World record</span>
-					) : (
-						<span className="rc-report__gap">
-							{record ? (
-								<>
-									<Delta ms={run.timeMs - record.timeMs} /> to the record
-								</>
-							) : null}
-						</span>
-					)}
-					{run.place && !isRecord ? (
-						<span className="rc-report__place">
-							{ordinal(run.place)} place, all time
-						</span>
-					) : null}
+					<RunStanding isRecord={isRecord} run={run} />
 					<RecordsLink action className="rn-btn rn-btn--sm" href={board}>
 						Open the board
 					</RecordsLink>
+					{staff ? (
+						<RunMark
+							invalid={invalid}
+							onMarked={(mark) =>
+								setMarked({ invalid: mark, runId: run.runId })
+							}
+							runId={run.runId}
+						/>
+					) : null}
 				</div>
 			</header>
 			<ShareBar
 				className="rc-share"
-				text={`${run.title} in ${formatRunTime(run.timeMs)}${isRecord ? ", a new world record" : run.place ? `, ${ordinal(run.place)} place` : ""} on Renown`}
+				text={`${run.title} in ${formatRunTime(run.timeMs)}${shareStanding(run, isRecord)} on Renown`}
 				title={`${run.title} run report`}
 			/>
 
@@ -306,7 +387,11 @@ export function RecordsRun({
 					<SplitsLedger
 						isRecord={isRecord}
 						run={run}
-						waves={waveAnswer.status === "ready" ? waveAnswer.data.waves : null}
+						waves={
+							waveAnswer.status === "ready" && !invalid
+								? waveAnswer.data.waves
+								: null
+						}
 					/>
 				</section>
 

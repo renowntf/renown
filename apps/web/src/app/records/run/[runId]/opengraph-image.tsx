@@ -35,7 +35,7 @@ export default async function Image({
 		art: mapPhoto(run.mapId),
 		kicker: `Run report${map ? ` · ${map}` : ""}`,
 		lines: [run.squad.map((member) => member.displayName).join(", ")],
-		stamp: isRecord ? "World record" : undefined,
+		stamp: run.invalid ? "Invalid" : isRecord ? "World record" : undefined,
 		stats: [
 			{ label: "Time", value: formatRunTime(run.timeMs) },
 			...(run.place && !isRecord

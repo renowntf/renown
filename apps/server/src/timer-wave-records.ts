@@ -13,7 +13,7 @@ import { squadOf } from "./timer-boards";
 import { type StoredTimedRun, TIMED_RUNS } from "./timer-store";
 
 // Wave records: the fastest each wave of a board was cleared in, across every
-// stored run of the mission and track (not only the personal bests), with the
+// stored run that counts of the mission and track (not only the personal bests), with the
 // run that did it. A run's splits are cumulative, so each wave's own time is
 // its split less the split before it. Waves are numbered as in the mission:
 // a Blitz run that starts at wave 5 has its first split on wave 5.
@@ -147,6 +147,8 @@ export async function readWaveRecords(
 		.collection<StoredTimedRun>(TIMED_RUNS)
 		.find(
 			{
+				// A run that does not count sets no wave record.
+				invalid: null,
 				missionId: key.missionId,
 				track: key.track,
 				...(key.period === TIMER_ALL_TIME ? {} : { seasonId: key.period }),

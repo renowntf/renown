@@ -83,7 +83,7 @@ export interface StaffAction {
 	/** "Muted", "Made mod", ... */
 	label: string;
 	reason: string;
-	/** The merc acted on, by name, when there is one. */
+	/** The merc or the mission acted on, by name, when there is one. */
 	target: string | null;
 }
 
@@ -96,6 +96,8 @@ export interface AdminOverview {
 	reports: number;
 	/** The newest role changes, for the staff log. */
 	roles: TeamLogEntry[];
+	/** The newest timed runs staff marked, for the staff log. */
+	runs: StaffAction[];
 }
 
 function parseAction(value: unknown): StaffAction | null {
@@ -134,6 +136,9 @@ export function parseAdminOverview(value: unknown): AdminOverview | null {
 		// An older API sends none.
 		roles: Array.isArray(value.roles)
 			? value.roles.flatMap((entry) => parseTeamLog(entry) ?? [])
+			: [],
+		runs: Array.isArray(value.runs)
+			? value.runs.flatMap((entry) => parseAction(entry) ?? [])
 			: [],
 	};
 }

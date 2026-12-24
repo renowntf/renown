@@ -2,17 +2,8 @@ import {
 	birthdayConfig,
 	DEFAULT_SEASON,
 	findMissionWaves,
-	isTimerCategory,
-	isTimerTrack,
-	RUN_ID_PATTERN,
 	TIMER_ALL_TIME,
-	TIMER_MAX_LOST_TRIES,
-	TIMER_MAX_RUN_MS,
-	TIMER_MAX_SQUAD,
-	TIMER_MAX_WAVES,
 	type TimedRunSubmission,
-	type TimerCategory,
-	type TimerTrack,
 	timedRunProblem,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
@@ -52,6 +43,16 @@ import {
 import { readTimerCompare, readTimerRunDetail } from "../timer-run-reads";
 import { submitTimedRun } from "../timer-submit";
 import { seasonInForce } from "../tunables-store";
+import {
+	categorySchema,
+	missionIdSchema,
+	periodSchema,
+	queryOf,
+	runIdSchema,
+	steamIdSchema,
+	submissionSchema,
+	trackSchema,
+} from "./timer-schemas";
 
 // Timed missions: the game server reports a cleared run, and the site reads
 // the records, boards and rankings. The rules are in `@renown/game-data`
@@ -70,51 +71,6 @@ const CLOCK_SKEW_MS = 300_000;
 const UNAVAILABLE = "Timed runs are not available right now";
 
 const STEAM_ID = /^[0-9]{17}$/;
-const steamIdSchema = z.string().regex(STEAM_ID);
-const missionIdSchema = z.string().regex(/^[a-z0-9_-]{1,64}$/);
-const trackSchema = z.custom<TimerTrack>(isTimerTrack);
-const categorySchema = z.custom<TimerCategory>(isTimerCategory);
-/** "all" or a season id. */
-const periodSchema = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/);
-/** The public id of a run: the game server's id and its own run id. */
-const runIdSchema = z.string().regex(RUN_ID_PATTERN);
-
-const submissionSchema = z
-	.object({
-		durationMs: z.number().int().positive().max(TIMER_MAX_RUN_MS),
-		finishedAt: z.iso.datetime(),
-		// Optional, an older plugin sends neither: the lost tries, and the
-		// fewest mercs on RED of a short-handed run (short-handed.ts).
-		lostTries: z.number().int().min(0).max(TIMER_MAX_LOST_TRIES).optional(),
-		lowestTeamSize: z.number().int().min(1).max(TIMER_MAX_SQUAD).optional(),
-		mapId: z.string().regex(/^[a-z0-9_]{1,64}$/),
-		missionId: missionIdSchema,
-		runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
-		serverId: z.string().regex(/^[a-z0-9_-]{1,32}$/),
-		splitsMs: z
-			.array(z.number().int().nonnegative().max(TIMER_MAX_RUN_MS))
-			.min(1)
-			.max(TIMER_MAX_WAVES),
-		squad: z
-			.array(
-				z
-					.object({
-						className: z
-							.string()
-							.regex(/^[a-z_]{1,32}$/)
-							.nullable(),
-						displayName: z.string().max(64),
-						fromStart: z.boolean(),
-						steamId: steamIdSchema,
-					})
-					.strict()
-			)
-			.min(1)
-			.max(TIMER_MAX_SQUAD),
-		startWave: z.number().int().min(1).max(TIMER_MAX_WAVES),
-		track: trackSchema,
-	})
-	.strict();
 
 const pageSchema = (defaultLimit: number, maxLimit: number) => ({
 	limit: z.coerce
@@ -176,18 +132,6 @@ const compareQuerySchema = z
 const runDetailQuerySchema = z
 	.object({ category: categorySchema.optional().default("any") })
 	.strict();
-
-/** Query parameters present on the request, for a strict schema. */
-function queryOf(c: AppContext, keys: readonly string[]) {
-	const query: Record<string, string> = {};
-	for (const key of keys) {
-		const value = c.req.query(key);
-		if (value !== undefined && value !== "") {
-			query[key] = value;
-		}
-	}
-	return query;
-}
 
 /** The season boards count for: the configured season, or the default. */
 export const currentSeasonId = Effect.gen(function* () {

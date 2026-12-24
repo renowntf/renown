@@ -1,10 +1,14 @@
 "use client";
 
 // /admin/moderation/log: what staff did, newest first. The chat's own log
-// (mutes, bans, lines deleted, reports closed) and the role changes of the
-// Team page stand in one list.
+// (mutes, bans, lines deleted, reports closed), the role changes of the Team
+// page and the timed runs staff marked stand in one list.
 
-import type { ChatModLogEntry, TeamLogEntry } from "@renown/game-data";
+import type {
+	ChatModLogEntry,
+	StaffAction,
+	TeamLogEntry,
+} from "@renown/game-data";
 
 import { useTimeZone } from "@/lib/time-zone/store";
 import { shortWhen } from "./admin-api";
@@ -16,16 +20,19 @@ import { useChatMod } from "./use-chat-mod";
 
 type LogItem =
 	| { at: string; chat: ChatModLogEntry }
-	| { at: string; role: TeamLogEntry };
+	| { at: string; role: TeamLogEntry }
+	| { at: string; run: StaffAction };
 
-/** Both logs in one list, the newest first. */
+/** The logs in one list, the newest first. */
 export function mergeLog(
 	chat: readonly ChatModLogEntry[],
-	roles: readonly TeamLogEntry[]
+	roles: readonly TeamLogEntry[],
+	runs: readonly StaffAction[] = []
 ): LogItem[] {
 	return [
 		...chat.map((entry) => ({ at: entry.at, chat: entry })),
 		...roles.map((entry) => ({ at: entry.at, role: entry })),
+		...runs.map((entry) => ({ at: entry.at, run: entry })),
 	].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 
@@ -52,6 +59,39 @@ export function RoleRow({ entry }: Readonly<{ entry: TeamLogEntry }>) {
 	);
 }
 
+/** "Ada: Marked a run invalid, Decoy", with the reason. */
+function RunMarkRow({ entry }: Readonly<{ entry: StaffAction }>) {
+	const zone = useTimeZone();
+	return (
+		<Row>
+			<p className="rn-staff__name">
+				{entry.by}: {entry.label}
+				{entry.target ? `, ${entry.target}` : ""}
+			</p>
+			<Facts facts={[shortWhen(entry.at, zone), entry.reason ?? null]} />
+		</Row>
+	);
+}
+
+/** One line of the log, from whichever list it came. */
+function LogLine({ item }: Readonly<{ item: LogItem }>) {
+	if ("chat" in item) {
+		return <LogRow entry={item.chat} />;
+	}
+	return "run" in item ? (
+		<RunMarkRow entry={item.run} />
+	) : (
+		<RoleRow entry={item.role} />
+	);
+}
+
+function lineKey(item: LogItem): string {
+	if ("chat" in item) {
+		return `chat-${item.chat.id}`;
+	}
+	return "run" in item ? `run-${item.run.id}` : `role-${item.role.id}`;
+}
+
 export function AdminStaffLog() {
 	const { failed, reload, view } = useChatMod();
 	const desk = useDesk();
@@ -68,7 +108,7 @@ export function AdminStaffLog() {
 			<LoadWait />
 		);
 	}
-	const items = mergeLog(view.log, overview.roles);
+	const items = mergeLog(view.log, overview.roles, overview.runs);
 	return (
 		<section className="rn-panel admin-section" data-testid="admin-log">
 			<div className="admin-section__heading">
@@ -80,13 +120,9 @@ export function AdminStaffLog() {
 				<Empty>Nothing yet.</Empty>
 			) : (
 				<Rows>
-					{items.map((item) =>
-						"chat" in item ? (
-							<LogRow entry={item.chat} key={`chat-${item.chat.id}`} />
-						) : (
-							<RoleRow entry={item.role} key={`role-${item.role.id}`} />
-						)
-					)}
+					{items.map((item) => (
+						<LogLine item={item} key={lineKey(item)} />
+					))}
 				</Rows>
 			)}
 		</section>
