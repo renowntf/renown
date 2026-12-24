@@ -1,5 +1,5 @@
 // The example world of the timer mock (see dev-mock-timer.ts): the mercs,
-// the missions and tracks, and about 125 runs over the last 50 days, built
+// the missions and tracks, and about 140 runs over the last 50 days, built
 // the same way each time from a fixed seed. EXAMPLE DATA ONLY.
 
 import type {
@@ -7,7 +7,11 @@ import type {
 	TimerSquadMember,
 	TimerTrack,
 } from "../packages/game-data/src/index";
-import { MVM_MISSIONS, TIMER_TRACKS } from "../packages/game-data/src/index";
+import {
+	MVM_MISSIONS,
+	TIMER_TRACKS,
+	WORKSHOP_MISSIONS,
+} from "../packages/game-data/src/index";
 import { choose, parkMiller } from "./dev-mock/random";
 import { DAY } from "./dev-mock/time";
 import { EXAMPLE_MERC } from "./dev-mock-examples";
@@ -58,6 +62,8 @@ const BOARDS: {
 	{ popfile: "mvm_bigrock_advanced2", runs: { blitz: 0, mission: 6 } },
 	{ popfile: "mvm_mannhattan", runs: { elite: 0, mission: 7 } },
 	{ popfile: "mvm_rottenburg", runs: { blitz: 4, elite: 2, mission: 7 } },
+	// Has a real run, so its live page is open for the pictures of site-shots.
+	{ popfile: "mvm_waterfront_rc4", runs: { mission: 12 } },
 ];
 
 export interface Route {
@@ -99,7 +105,9 @@ function squadSize(): number {
 }
 
 export const ROUTES: Route[] = BOARDS.flatMap((board) => {
-	const mission = MVM_MISSIONS.find((entry) => entry.popfile === board.popfile);
+	const mission = [...MVM_MISSIONS, ...WORKSHOP_MISSIONS].find(
+		(entry) => entry.popfile === board.popfile
+	);
 	if (!mission) {
 		throw new Error(`Example mission is not in the catalog: ${board.popfile}`);
 	}
