@@ -93,6 +93,9 @@ public void RenownTest_BotsWaitForReady()
     {
         g_CvarSquadFill.SetBool(index == 0);
         g_Mode = index == 2 ? Mode_Expedition : Mode_Rift;
+        // TF2 takes no ready in the last 10 seconds of a start timer, and an
+        // earlier suite can leave one there.
+        GameRules_SetPropFloat("m_flRestartRoundTime", -1.0);
         for (int client = 1; client <= MaxClients; client++)
         {
             if (IsRenownSquadFillMerc(client))
@@ -140,6 +143,11 @@ public void RenownTest_BotsWaitForReady()
     GameRules_SetProp("m_iRoundState", savedState);
     g_CvarSquadFill.SetBool(savedFill);
     g_Mode = savedMode;
+    // Kicked, they are in game until the next frame: off RED now, so the next
+    // suites do not count them.
+    ChangeClientTeam(first, view_as<int>(TFTeam_Spectator));
+    ChangeClientTeam(second, view_as<int>(TFTeam_Spectator));
+    ChangeClientTeam(bot, view_as<int>(TFTeam_Spectator));
     KickRenownExpTestMerc(first);
     KickRenownExpTestMerc(second);
     KickClient(bot, "Renown test");
