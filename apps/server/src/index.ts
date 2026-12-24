@@ -36,7 +36,6 @@ import { migrateBarsAtStart, retryBarsMigration } from "./bars-migration-start";
 import { holdBars } from "./bars-ready";
 import { ensureBirthdayIndexes } from "./birthday-store";
 import { BODY_LIMITS } from "./body-limits";
-import { endHeldChatPolls } from "./chat/chat-game";
 import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
 import { ensureChatIndexes } from "./chat/chat-store";
 import { ensurePartyChatIndexes } from "./chat/party-chat";
@@ -49,8 +48,8 @@ import { ensureCountryIndexes } from "./country-store";
 import { ensureDailyDutyIndexes } from "./daily-duty-store";
 import { ensureDiscordIndexes } from "./discord/link-store";
 import type { ErrorAnswer } from "./errors";
-import { closeAllStreams } from "./events/streams";
 import { ensureAccountLinkIndexes } from "./github/account-links-store";
+import { endHeldRequests } from "./held-requests";
 import {
 	type AppEnv,
 	decode,
@@ -484,9 +483,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 			flushTraceQueue()
 				.then(() => runtime.dispose())
 				.finally(() => process.exit(0));
-		// Event streams and held chat requests never finish on their own: end them.
-		closeAllStreams();
-		endHeldChatPolls();
+		endHeldRequests();
 		server.close(stop);
 		// A request that hangs must not hold the deploy: stop anyway.
 		setTimeout(stop, SHUTDOWN_GRACE_MS).unref();
