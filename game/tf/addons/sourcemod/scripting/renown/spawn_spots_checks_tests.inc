@@ -37,6 +37,24 @@ public void RenownTest_WorkshopNavName()
     AssertFalse("no mesh under either name: not read", none);
     AssertTrue("and no lists are left", leftNone);
     AssertTrue("the reason names the full map", StrContains(reason, "ugc1") != -1);
+    CheckRenownNavWithoutProvider();
+}
+
+// Without a nav provider the map's own nav places are enough (#328).
+void CheckRenownNavWithoutProvider()
+{
+    LoadRenownNavPlaces();
+    ArrayList places = g_RenownNavPlaces;
+    ArrayList cached = g_RenownSpawnLocations;
+    g_RenownSpawnLocations = null;
+    bool own = HasRenownNavSpots();
+    g_RenownNavPlaces = new ArrayList(4);
+    bool none = HasRenownNavSpots();
+    delete g_RenownNavPlaces;
+    g_RenownNavPlaces = places;
+    g_RenownSpawnLocations = cached;
+    AssertTrue("the map's own nav places give random spots", own);
+    AssertFalse("no places and no cached spots: none", none);
 }
 
 public void RenownTest_SpawnSpotChecks()

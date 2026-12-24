@@ -10,12 +10,15 @@
 
 // The cache was checked against the map's walk network (PruneRenownClosedSpawnLocations).
 bool g_RenownSpawnLocationsPruned;
+// ReportRenownNavWithoutProvider wrote its line for this map.
+bool g_RenownNavReported;
 
 void InitializeRenownSpawnCache()
 {
     g_RenownNavCacheReady = false;
     g_RenownEntControlNavReady = false;
     g_RenownSourcePawnNavReady = false;
+    g_RenownNavReported = false;
     // The map's nav places are read again on first need (spawn_spots.inc).
     ResetRenownNavPlaces();
     LoadRenownSpawnLocations();
@@ -35,10 +38,31 @@ void InitializeRenownSpawnCache()
         LogMessage("Renown loaded the SourcePawn navmesh cache for random nav spots");
     }
 #endif
-    if (!g_RenownNavCacheReady)
+}
+
+// Once per map, when no nav provider loaded its mesh. navmesh.smx sees only
+// a loose maps/<map>.nav, so that is every Workshop map with its mesh packed
+// inside: spawn_spots.inc still reads that one, and robots land on random
+// places (mvm_spacepost_rc1b, #328). An error only when there is no spot at all.
+void ReportRenownNavWithoutProvider()
+{
+    if (g_RenownNavReported)
     {
-        LogError("Renown could not load a navigation cache; random threat teleports will stay at the MvM director's spawn");
+        return;
     }
+    g_RenownNavReported = true;
+    if (HasRenownNavSpots())
+    {
+        LogMessage("Renown has no nav provider on %s; random spots come from the map's own mesh (%d nav places, %d cached spots)", g_CurrentMap, GetRenownNavPlaces().Length, g_RenownSpawnLocations == null ? 0 : g_RenownSpawnLocations.Length);
+        return;
+    }
+    LogError("Renown found no navigation data for %s; random threat teleports will stay at the MvM director's spawn", g_CurrentMap);
+}
+
+// A random spot can be picked without a nav provider.
+bool HasRenownNavSpots()
+{
+    return GetRenownNavPlaces().Length > 0 || (g_RenownSpawnLocations != null && g_RenownSpawnLocations.Length > 0);
 }
 
 void LoadRenownSpawnLocations()
@@ -210,6 +234,7 @@ public Action Timer_RenownSpawnCache(Handle timer)
     }
     if (!g_RenownEntControlNavReady && !g_RenownSourcePawnNavReady)
     {
+        ReportRenownNavWithoutProvider();
         return Plugin_Continue;
     }
     for (int sample = 0; sample < 8; sample++)
