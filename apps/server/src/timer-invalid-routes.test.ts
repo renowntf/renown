@@ -188,9 +188,9 @@ describe("Staff marking a saved run", () => {
 		await run(SLOW, squadOf(ada, ben));
 		const fast = await run(FAST, [...squadOf(ada, ben), lateJoiner(cy)]);
 		const state = () => ({
-			feed: database
-				.documents("renown_timer_feed")
-				.sort((a, b) => String(a._id).localeCompare(String(b._id))),
+			feed: [...database.documents("renown_timer_feed")].sort((a, b) =>
+				String(a._id).localeCompare(String(b._id))
+			),
 			pbs: database
 				.documents("renown_timer_pbs")
 				.map(({ updatedAt: _updatedAt, ...pb }) => pb)
