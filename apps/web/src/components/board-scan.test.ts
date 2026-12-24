@@ -65,6 +65,9 @@ const NOT_A_BOARD = [
 	/^components\/portal\/(loadout-view|loadout-view-panels|contracts-view[\w-]*|season-event-view|class-levels|weapon-mastery-view)\.tsx$/,
 	// The run report and its debrief show one run of the merc's own.
 	/^components\/portal\/(run-debrief|run-scoreboard)\.tsx$/,
+	// Runs that do not count: drawn only inside records-board.tsx's <Board>,
+	// for a merc who turned the switch on.
+	/^components\/portal\/records-invalid\.tsx$/,
 	// The lobby's live board shows the merc's own party.
 	/^components\/(lobby|squad)\//,
 	// The status strip's wire: a line per row, no line and no panel with none.
