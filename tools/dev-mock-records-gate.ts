@@ -6,22 +6,52 @@
 //                        and level answers)
 //   unset or closed      no board has rows: only the maps show, as on a
 //                        new API
+//
+// The boards of one mission track that hold a time are read off the example
+// runs of the mock timer: without that answer a mission's page stays empty.
 
 import {
 	anyPageOpen,
 	BOARD_KIND_IDS,
+	BOARD_PICKS_PATH,
 	type BoardKinds,
+	type BoardPicksAnswer,
+	isTimerTrack,
 	NO_BOARD_KINDS,
 	RECORDS_GATE_PATH,
+	TIMER_ALL_TIME,
+	TIMER_CATEGORIES,
 } from "../packages/game-data/src/index";
 
 import { type MockAnswer, ok } from "./dev-mock/answer";
+import { boardOf } from "./dev-mock-timer-boards";
+import { SEASON_ID } from "./dev-mock-timer-runs";
 
 const open = process.env.MOCK_RECORDS === "open";
 
-/** `GET /api/renown/records/open`: one word per kind of board. */
+/** The squad sizes and periods of a mission track with an example run. */
+function boardPicks(params: URLSearchParams): BoardPicksAnswer {
+	const missionId = params.get("missionId") ?? "";
+	const asked = params.get("track");
+	const track = isTimerTrack(asked) ? asked : "mission";
+	return {
+		boards: [TIMER_ALL_TIME, SEASON_ID].flatMap((period) =>
+			TIMER_CATEGORIES.filter(
+				(category) =>
+					(boardOf(missionId, track, category, period)?.rows.length ?? 0) > 0
+			).map((category) => ({ category, period }))
+		),
+	};
+}
+
+/** `GET /api/renown/records/open`: one word per kind of board, and
+ *  `GET /api/renown/records/board-picks`: the boards of a mission track. */
 export function handleMockRecordsGate(request: Request): MockAnswer | null {
-	if (new URL(request.url).pathname !== RECORDS_GATE_PATH) {
+	const { pathname, searchParams } = new URL(request.url);
+	if (pathname === BOARD_PICKS_PATH) {
+		return ok(boardPicks(searchParams));
+	}
+	if (pathname !== RECORDS_GATE_PATH) {
 		return null;
 	}
 	const kinds: BoardKinds = open
