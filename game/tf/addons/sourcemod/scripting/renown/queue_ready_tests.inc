@@ -113,6 +113,8 @@ public Action Command_RenownTestQueueReset(int args)
 void RunRenownQueueReadyTests()
 {
     RunRenownTestSuite("queue run ready", RenownTest_QueueReady);
+    // Defined in squad_fill_tests.inc: bots never ready before the mercs.
+    RunRenownTestSuite("bots wait for ready", RenownTest_BotsWaitForReady);
 }
 
 public void RenownTest_QueueReady()
