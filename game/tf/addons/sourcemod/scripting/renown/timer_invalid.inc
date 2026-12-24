@@ -25,7 +25,7 @@
 // Commands of other plugins: the name, the reason, and when it did something.
 // "cash": somebody's cash changed. "target": it was given a player, or
 // nothing, which is whoever typed it. "args": it was given anything.
-// "bare": always.
+// "bare": always. "restart": the wave was lost right after it.
 char g_RenownCheatCommands[][][] =
 {
     { "sm_setcash", "cash", "cash" },
@@ -71,7 +71,9 @@ char g_RenownCheatCommands[][][] =
     { "sm_powerplay", "command", "target" },
     { "sm_stun", "command", "target" },
     { "sm_setclass", "command", "target" },
-    { "sm_setspeed", "command", "target" }
+    { "sm_setspeed", "command", "target" },
+    // Attack on Teufort: fails the running wave, which takes its try off the clock.
+    { "sm_aot_restart_wave", "command", "restart" }
 };
 
 // What SourceMod's own commands write once they ran, without the quoted parts
@@ -119,6 +121,9 @@ char g_TimerSetupInvalid[RENOWN_INVALID_REASON_LENGTH];
 // The reason the last finished run was sent with, for its answer.
 char g_TimerFinishedInvalid[RENOWN_INVALID_REASON_LENGTH];
 int g_TimerCashBefore[MAXPLAYERS + 1];
+// When staff last asked for the running wave to start again.
+float g_TimerRestartAskedAt = -1.0;
+#define RENOWN_TIMER_RESTART_SECONDS 1.0
 
 void InitRenownTimerInvalid()
 {
@@ -140,6 +145,18 @@ void ClearRenownRunInvalid()
     g_TimerInvalid[0] = '\0';
     g_TimerInvalidWave = 0;
     g_TimerSetupInvalid[0] = '\0';
+    g_TimerRestartAskedAt = -1.0;
+}
+
+// A wave of the run was lost. The command only fails a wave on a map of its
+// own plugin, a frame later, so the loss is what shows that it ran.
+void CheckRenownStaffRestart()
+{
+    if (g_TimerRestartAskedAt >= 0.0 && GetGameTime() - g_TimerRestartAskedAt <= RENOWN_TIMER_RESTART_SECONDS)
+    {
+        MarkRenownRunInvalid("command", "sm_aot_restart_wave");
+    }
+    g_TimerRestartAskedAt = -1.0;
 }
 
 // The words of a reason, as the site writes them.
@@ -379,7 +396,7 @@ bool RenownCheatCommandRuns(const char[] rule, bool exists, bool access, int cli
     }
     if (args < 1)
     {
-        return StrEqual(rule, "bare") || (StrEqual(rule, "target") && client > 0);
+        return StrEqual(rule, "bare") || StrEqual(rule, "restart") || (StrEqual(rule, "target") && client > 0);
     }
     return !StrEqual(rule, "target") || targets > 0;
 }
@@ -406,6 +423,11 @@ public Action Listener_RenownCheatCommand(int client, const char[] command, int 
     int targets = argc >= 1 && target ? CountRenownCommandTargets(client) : 0;
     if (!RenownCheatCommandRuns(g_RenownCheatCommands[index][2], exists, access, client, argc, targets))
     {
+        return Plugin_Continue;
+    }
+    if (StrEqual(g_RenownCheatCommands[index][2], "restart"))
+    {
+        g_TimerRestartAskedAt = GetGameTime();
         return Plugin_Continue;
     }
     if (!StrEqual(g_RenownCheatCommands[index][2], "cash"))

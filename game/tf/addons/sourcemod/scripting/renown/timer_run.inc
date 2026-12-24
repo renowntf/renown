@@ -193,6 +193,7 @@ void OnRenownTimerRoundWin(int team)
     {
         return;
     }
+    CheckRenownStaffRestart();
     g_TimerWaveRunning = false;
     g_TimerLostTries++;
     g_TimerLostAt = GetGameTime();

@@ -46,6 +46,8 @@ void TestRenownInvalidCommands()
     AssertTrue("a command without a target is for whoever typed it", RenownCheatCommandRuns("target", true, true, 1, 0, 0));
     AssertFalse("the console has no body to use it on", RenownCheatCommandRuns("target", true, true, 0, 0, 0));
     AssertFalse("a cash command without an amount does nothing", RenownCheatCommandRuns("cash", true, true, 1, 0, 0));
+    AssertTrue("a wave restart needs nothing", RenownCheatCommandRuns("restart", true, true, 1, 0, 0));
+    AssertFalse("a wave restart without rights does not run", RenownCheatCommandRuns("restart", true, false, 1, 0, 0));
     AssertTrue("a boss command needs nothing", RenownCheatCommandRuns("bare", true, true, 0, 0, 0));
 }
 
@@ -73,6 +75,22 @@ void TestRenownInvalidRuns()
     // A lost wave and its round restart keep the mark.
     LoseRenownTimerTestWave();
     AssertTrue("a lost wave keeps the run invalid", g_TimerLive && IsRenownRunInvalid());
+
+    // A wave staff failed by command marks the run; a wave lost on its own, or
+    // long after the command did nothing, does not.
+    ClearRenownRunInvalid();
+    StartRenownTimerTestRun();
+    LoseRenownTimerTestWave();
+    AssertFalse("a wave lost to the robots is no cheat", IsRenownRunInvalid());
+    OnRenownTimerWaveStarted(1);
+    g_TimerRestartAskedAt = GetGameTime() - RENOWN_TIMER_RESTART_SECONDS - 1.0;
+    LoseRenownTimerTestWave();
+    AssertFalse("a command that failed no wave is no cheat", IsRenownRunInvalid());
+    OnRenownTimerWaveStarted(1);
+    g_TimerRestartAskedAt = GetGameTime();
+    LoseRenownTimerTestWave();
+    AssertTrue("a wave staff failed marks the run", g_TimerLive && StrEqual(g_TimerInvalid, "command"));
+    AssertEq("the wave staff failed is kept", g_TimerInvalidWave, 1);
 
     // Setup before wave 1, once with the run that starts and once with a
     // reset in between.
