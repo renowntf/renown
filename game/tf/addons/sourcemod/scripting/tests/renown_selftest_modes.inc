@@ -20,6 +20,8 @@
 //                                      every robot dropping its head
 //                                      (renown_selftest_heads.inc)
 //   ctf_2fort                          an AOT map (mode aot)
+//   ctf_2fort=adv_rodeotron#5          an AOT map with this mission, not a
+//                                      random one (renown_selftest_mission.inc)
 //
 // The Renown test build (renown.sp compiled with RENOWN_TESTS=1) prints a
 // "[RENOWN TRACE] <kind> <detail>" line at each moment that matters and hands
@@ -104,12 +106,15 @@ void ParseSuiteEntry(const char[] entry, char[] map, int maxlen)
         strcopy(g_EntryMode, sizeof(g_EntryMode), text[at + 1]);
         text[at] = '\0';
     }
+    char named[160];
+    strcopy(named, sizeof(named), text);
+    ParseEntryMission(text);
     strcopy(map, maxlen, text);
     if (g_EntryMode[0] == '\0')
     {
         strcopy(g_EntryMode, sizeof(g_EntryMode), strncmp(map, "mvm_", 4, false) == 0 ? "rift" : "aot");
     }
-    strcopy(g_Label, sizeof(g_Label), text);
+    strcopy(g_Label, sizeof(g_Label), named);
     if (!StrEqual(g_EntryMode, strncmp(map, "mvm_", 4, false) == 0 ? "rift" : "aot"))
     {
         Format(g_Label, sizeof(g_Label), "%s@%s", g_Label, g_EntryMode);
@@ -163,6 +168,7 @@ void ApplyEntryMode()
     }
     ServerCommand("renown_mode %s", g_EntryMode);
     ApplyEntryObjective();
+    ApplyEntryMission();
 }
 
 // Renown reports AOT as "rift" (a Mission on a normal map).
@@ -222,6 +228,8 @@ bool HasRenownTrace()
 {
     return CommandExists("sm_renown_test_modifiers");
 }
+
+#include "renown_selftest_mission.inc"
 
 #include "renown_selftest_gauntlet.inc"
 

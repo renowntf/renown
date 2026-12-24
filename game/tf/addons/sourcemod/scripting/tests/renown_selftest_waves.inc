@@ -108,7 +108,7 @@ void TickModes()
         int carrier = GetEntPropEnt(flag, Prop_Send, "m_hOwnerEntity");
         if (carrier >= 1 && carrier <= MaxClients && IsClientInGame(carrier) && GetClientTeam(carrier) == 3 && IsPlayerAlive(carrier))
         {
-            SDKHooks_TakeDamage(carrier, merc, merc, 100000.0, DMG_BLAST);
+            SDKHooks_TakeDamage(carrier, merc, merc, 100000.0, DMG_GENERIC);
         }
     }
 
@@ -191,7 +191,7 @@ void GuardCourier(int merc)
         GetClientAbsOrigin(client, pos);
         if (GetVectorDistance(pos, courierPos) <= COURIER_GUARD_RANGE)
         {
-            SDKHooks_TakeDamage(client, merc, merc, 100000.0, DMG_BLAST);
+            SDKHooks_TakeDamage(client, merc, merc, 100000.0, DMG_GENERIC);
         }
     }
 }

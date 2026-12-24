@@ -165,6 +165,22 @@ public Action Timer_RobotSpawned(Handle timer, int userid)
     return Plugin_Stop;
 }
 
+// A mission with "EventPopfile Halloween" sends zombies: TF2 gives each robot
+// the human model of its own class, with a zombie skin. On any other mission a
+// human model is a fault.
+bool IsZombieRobotModel(int client, const char[] model)
+{
+    static const char names[][] = { "", "scout", "sniper", "soldier", "demo", "medic", "heavy", "pyro", "spy", "engineer" };
+    int class = view_as<int>(TF2_GetPlayerClass(client));
+    if (ObjectiveProp("m_nMvMEventPopfileType") != 1 || class < 1 || class >= sizeof(names))
+    {
+        return false;
+    }
+    char expected[PLATFORM_MAX_PATH];
+    FormatEx(expected, sizeof(expected), "models/player/%s.mdl", names[class]);
+    return StrEqual(model, expected, false);
+}
+
 void TrackRobot(int client)
 {
     g_Spawned++;
@@ -181,7 +197,7 @@ void TrackRobot(int client)
     }
     char model[PLATFORM_MAX_PATH];
     GetClientModel(client, model, sizeof(model));
-    if (StrContains(model, "models/bots/", false) == 0)
+    if (StrContains(model, "models/bots/", false) == 0 || IsZombieRobotModel(client, model))
     {
         g_RobotModels++;
     }

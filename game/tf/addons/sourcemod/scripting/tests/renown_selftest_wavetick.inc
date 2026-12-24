@@ -72,68 +72,8 @@ void TickWave()
     }
 }
 
-// Time a wave gets past its own spawn schedule before it counts as stuck:
-// the last squad still walks out and the test kills it.
-#define WAVE_LIMIT_GRACE 120
-
-// Seconds the running wave's popfile takes to send all its robots, as
-// tools/wave-pars.ts reads it (WaitBeforeStarting, WaitBetweenSpawns,
-// WaitForAllSpawned and the rest); 0 for a popfile or wave it never saw.
-int WaveSchedule()
-{
-    char popfile[PLATFORM_MAX_PATH];
-    int resource = FindEntityByClassname(-1, "tf_objective_resource");
-    if (resource != -1 && HasEntProp(resource, Prop_Send, "m_iszMvMPopfileName"))
-    {
-        GetEntPropString(resource, Prop_Send, "m_iszMvMPopfileName", popfile, sizeof(popfile));
-    }
-    if (popfile[0] == '\0')
-    {
-        strcopy(popfile, sizeof(popfile), g_Popfile);
-    }
-    int slash = FindCharInString(popfile, '/', true);
-    if (slash != -1)
-    {
-        strcopy(popfile, sizeof(popfile), popfile[slash + 1]);
-    }
-    ReplaceString(popfile, sizeof(popfile), ".pop", "", false);
-    int first, count;
-    int wave = g_EventWave + 1;
-    if (wave >= 1 && FindParPopfile(popfile, first, count) && wave <= count)
-    {
-        return g_RenownParWaves[first + wave - 1][0];
-    }
-    return 0;
-}
-
-// aot_selftest_wave_limit, or longer for a wave whose popfile alone spawns
-// for longer: Bone Shaker's wave 6 sends Uber Medic squads for 330 s.
-float StuckSeconds(int schedule)
-{
-    float limit = g_CvarWaveLimit.FloatValue;
-    float needed = float(schedule + WAVE_LIMIT_GRACE);
-    return schedule > 0 && needed > limit ? needed : limit;
-}
-
-// The popfile and its first wave's row in g_RenownParWaves (from
-// renown/wave_pars.generated.inc), or false for a popfile the tool never saw.
-bool FindParPopfile(const char[] popfile, int &first, int &count)
-{
-    for (int index = 0; index < RENOWN_PAR_POPFILES; index++)
-    {
-        if (StrEqual(popfile, g_RenownParPopfiles[index], false))
-        {
-            first = g_RenownParFirst[index];
-            int next = index + 1 < RENOWN_PAR_POPFILES ? g_RenownParFirst[index + 1] : RENOWN_PAR_WAVES;
-            count = next - first;
-            return true;
-        }
-    }
-    return false;
-}
-
-// The robots still alive when a wave is given up: who they are and why the
-// test's hits did nothing (a robot in its spawn room cannot be hurt).
+// The robots still alive when a wave is given up: who they are, and whether
+// they are ubered (as in their spawn room), which stops the test's hits.
 void NoteLiveRobots()
 {
     int noted;
@@ -152,7 +92,7 @@ void NoteLiveRobots()
         GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", velocity);
         bool invulnerable = TF2_IsPlayerInCondition(client, TFCond_Ubercharged) || TF2_IsPlayerInCondition(client, TFCond_UberchargedHidden) || TF2_IsPlayerInCondition(client, TFCond_UberchargedCanteen);
         Info("still alive: %s, health %d, %s, at %.0f %.0f %.0f, %.0f units from its spawn, speed %.0f, alive %.0f s%s",
-            robotName, GetClientHealth(client), invulnerable ? "cannot be hurt (in its spawn room or ubered)" : "can be hurt",
+            robotName, GetClientHealth(client), invulnerable ? "ubered (or in its spawn room)" : "not ubered",
             pos[0], pos[1], pos[2], g_SpawnAt[client] > 0.0 ? GetVectorDistance(pos, g_SpawnPos[client]) : -1.0,
             GetVectorLength(velocity), g_SpawnAt[client] > 0.0 ? GetEngineTime() - g_SpawnAt[client] : -1.0,
             GetEntPropEnt(client, Prop_Send, "m_hItem") != -1 ? ", carries a flag" : "");
@@ -254,6 +194,11 @@ void NoteBeforeKill(int merc)
 // pass SourceMod's script time limit on a slow PC.
 #define KILL_ROBOTS_PER_FRAME 2
 
+// The kind of damage that kills a robot: plain, as a Vaccinator Medic makes
+// itself and its patient immune to bullets, blasts or fire. Two of them outlived
+// every blast on ctf_2fort (#331).
+#define KILL_ROBOT_DAMAGE DMG_GENERIC
+
 // The next client the running kill pass hits, or 0 when no pass runs.
 int g_KillNext;
 
@@ -295,7 +240,7 @@ public void Frame_KillRobots(any unused)
             RequestFrame(Frame_KillRobots);
             return;
         }
-        SDKHooks_TakeDamage(client, attacker, attacker, 100000.0, DMG_BLAST);
+        SDKHooks_TakeDamage(client, attacker, attacker, 100000.0, KILL_ROBOT_DAMAGE);
         hits++;
     }
     g_KillNext = 0;

@@ -20,8 +20,6 @@
 #define TANK_CHECK_MOVE_MIN 300.0
 #define TANK_CHECK_ROUTE_GAP 160.0
 
-char g_EntryPopfile[96];
-bool g_PopfileHooked;
 bool g_TankEntry;
 bool g_TankDeploy;
 
@@ -41,58 +39,11 @@ void InitTankChecks()
     HookEvent("mvm_tank_destroyed_by_players", Event_TankDestroyed, EventHookMode_PostNoCopy);
 }
 
-// "map=popfile": the part after "=" is the mission.
-void ParseTankEntry(char[] text)
+// After ParseEntryMission (renown_selftest_mission.inc).
+void ParseTankEntry()
 {
-    g_EntryPopfile[0] = '\0';
-    int equals = FindCharInString(text, '=');
-    if (equals != -1)
-    {
-        strcopy(g_EntryPopfile, sizeof(g_EntryPopfile), text[equals + 1]);
-        text[equals] = '\0';
-    }
     g_TankEntry = StrContains(g_EntryPopfile, "tank", false) != -1;
     g_TankDeploy = StrContains(g_EntryPopfile, "tank_deploy", false) != -1;
-}
-
-void AddTankEntryLabel()
-{
-    if (g_EntryPopfile[0] != '\0')
-    {
-        Format(g_Label, sizeof(g_Label), "%s=%s", g_Label, g_EntryPopfile);
-    }
-}
-
-// Before the map change: aot.smx reads aot_popfile while the map loads.
-void ApplyTankEntryPopfile()
-{
-    ConVar popfile = FindConVar("aot_popfile");
-    if (popfile == null)
-    {
-        return;
-    }
-    if (!g_PopfileHooked)
-    {
-        g_PopfileHooked = true;
-        popfile.AddChangeHook(OnAotPopfileChanged);
-    }
-    popfile.SetString(g_EntryPopfile[0] != '\0' ? g_EntryPopfile : "auto");
-}
-
-// The server's aot.cfg sets aot_popfile on every map start; the
-// entry's mission wins while the suite runs.
-public void OnAotPopfileChanged(ConVar convar, const char[] oldValue, const char[] newValue)
-{
-    if (!g_Running)
-    {
-        return;
-    }
-    char wanted[96];
-    strcopy(wanted, sizeof(wanted), g_EntryPopfile[0] != '\0' ? g_EntryPopfile : "auto");
-    if (!StrEqual(newValue, wanted, false))
-    {
-        convar.SetString(wanted);
-    }
 }
 
 void ResetTankWave()

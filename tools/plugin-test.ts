@@ -36,6 +36,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { aotRuntimeFiles } from "./aot-files";
 import { navmeshSource } from "./navmesh-source";
 import { fixturesText } from "./plugin-test-fixtures";
 import { pluginInstaller } from "./plugin-test-install";
@@ -58,6 +59,7 @@ import {
 	reportSelfTest,
 	SELFTEST_TAG,
 } from "./plugin-test-selftest";
+import { WAVE_SCHEDULES, waveSchedulesText } from "./plugin-test-waves";
 
 const TAG = "[RENOWN TEST]";
 const EXPECTED_FAILURE = "harness (expected failure)";
@@ -95,7 +97,7 @@ function readArgs(argv: readonly string[]) {
 				options.selftest = DEFAULT_SELFTEST;
 				index -= 1;
 			} else {
-				if (!/^[A-Za-z0-9_@+#,!]+$/.test(value)) {
+				if (!/^[A-Za-z0-9_@+#,!=]+$/.test(value)) {
 					throw new SetupError(
 						"--selftest takes entries such as mvm_decoy@expedition#6,ctf_2fort"
 					);
@@ -285,6 +287,9 @@ async function main(): Promise<number> {
 			);
 			await install(build, "renown.smx");
 			await install(selftest, "renown_aot_selftest.smx");
+			const schedules = join(work, WAVE_SCHEDULES);
+			await writeFile(schedules, waveSchedulesText(await aotRuntimeFiles()));
+			await install(schedules, WAVE_SCHEDULES, "data");
 			// The server's renown.cfg sets renown_mode on every map start. The
 			// self-test plugin puts each entry's mode back itself, so the
 			// server's config is left alone.

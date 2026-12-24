@@ -1,13 +1,14 @@
 // The Attack on Teufort files a Renown server gets besides aot.smx, as paths
 // under the server's tf/ folder, with where each one is in the AOT checkout
 // (tools/aot-source.ts): the same files the AOT release ships, with the side
-// settings taken out of aot.cfg. Used by tools/plugin-test.ts (test runs) and
-// tools/package-sourcemod.ps1 (server packages).
+// settings taken out of aot.cfg and two missions repaired. Used by
+// tools/plugin-test.ts (test runs) and tools/package-sourcemod.ps1 (server
+// packages).
 //
 //   bun tools/aot-files.ts       prints the list as JSON
 
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import { aotRoot, repoRoot } from "./aot-source";
 
@@ -63,14 +64,40 @@ export function withAotSettings(config: string): string {
 	return text;
 }
 
-/** Renown's copy of aot.cfg, written beside the AOT checkout. */
-async function renownAotConfig(root: string): Promise<string> {
-	const path = join(repoRoot, ".vendor-cache/aot-settings/aot.cfg");
+/**
+ * Waves AOT has repaired since the pinned commit (AttackOnTeufort/AOT#109):
+ * two groups of robots waited for each other, so wave 5 of Cliffside Clashing
+ * never ended and wave 6 of Endothermic Espionage ended after one robot. The
+ * pin stays at 1.5.6 while AttackOnTeufort/AOT#94 is open, so Renown makes the
+ * same change itself. Remove this with the pin that has the repair.
+ */
+const AOT_MISSION_FIXES: ReadonlyMap<string, readonly [RegExp, string]> =
+	new Map([
+		[
+			"scripts/population/int_cliffside_clashing.pop",
+			[/Name\s+w5_tanks(?=\s+WaitForAllSpawned\s+w5_giant2\b)/, "$&2"],
+		],
+		[
+			"scripts/population/adv_endothermic_espionage.pop",
+			[/(Name\s+Wave6b\s+WaitForAllDead\s+Wave6)c\b/, "$1a"],
+		],
+	]);
+
+/** A mission file with its repair; as it is when AOT has made it already. */
+export function withMissionFix(to: string, text: string): string {
+	const fix = AOT_MISSION_FIXES.get(to);
+	return fix ? text.replace(...fix) : text;
+}
+
+/** Renown's copy of an AOT file, written beside the AOT checkout. */
+async function renownCopy(
+	root: string,
+	file: string,
+	change: (text: string) => string
+): Promise<string> {
+	const path = join(repoRoot, ".vendor-cache/aot-settings", basename(file));
 	await mkdir(dirname(path), { recursive: true });
-	await writeFile(
-		path,
-		withAotSettings(await readFile(join(root, AOT_CONFIG), "utf8"))
-	);
+	await writeFile(path, change(await readFile(join(root, file), "utf8")));
 	return path;
 }
 
@@ -82,14 +109,22 @@ export async function aotRuntimeFiles(): Promise<AotFile[]> {
 			readdir(join(root, folder), { recursive: true, withFileTypes: true })
 		)
 	);
-	const config = await renownAotConfig(root);
+	const copies = new Map([
+		[AOT_CONFIG, await renownCopy(root, AOT_CONFIG, withAotSettings)],
+	]);
+	for (const file of AOT_MISSION_FIXES.keys()) {
+		copies.set(
+			file,
+			await renownCopy(root, file, (text) => withMissionFix(file, text))
+		);
+	}
 	return folders
 		.flat()
 		.filter((entry) => entry.isFile())
 		.map((entry) => {
 			const from = join(entry.parentPath, entry.name);
 			const to = from.slice(root.length + 1).replaceAll("\\", "/");
-			return { from: to === AOT_CONFIG ? config : from, to };
+			return { from: copies.get(to) ?? from, to };
 		})
 		.sort((a, b) => a.to.localeCompare(b.to));
 }
