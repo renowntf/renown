@@ -11,7 +11,8 @@
 // team), disconnecting or reconnecting loses the wave in play. A failed wave
 // counts again from its retry's start. A won run counts for a merc only when
 // they have every wave of the run's route: from g_RunStartWave (Blitz starts
-// late) to the run's last wave.
+// late) to the run's last wave. A merc AFK for most of a wave does not get
+// it, and AFK for most of the run it is not theirs (wave_afk.inc).
 //
 // Kills, credits, healing and the rest still count as they happen. Only what
 // pays for clearing goes through here: wavesCleared, missionsCompleted, wave
@@ -49,11 +50,14 @@ bool g_WaveCreditTestOnRed[MAXPLAYERS + 1];
 
 // The class each wave was cleared as, for class clears.
 #include "renown/wave_classes.inc"
+// How long each merc was AFK in each wave.
+#include "renown/wave_afk.inc"
 
 void InitRenownWaveCredit()
 {
     g_WaveCreditAway = new StringMap();
     InitRenownWaveClasses();
+    InitRenownWaveAfk();
     HookEvent("player_team", Event_RenownWaveCreditTeam, EventHookMode_Post);
 }
 
@@ -97,6 +101,7 @@ void EnsureRenownWaveCreditRun()
         g_WaveCreditAway.Clear();
     }
     ResetRenownWaveClasses();
+    ResetRenownWaveAfk();
 }
 
 bool IsRenownWaveCreditWave(int wave)
@@ -123,6 +128,7 @@ void ForgetRenownWaveCreditFrom(int wave)
     {
         wave = 1;
     }
+    ForgetRenownWaveAfkFrom(wave);
     int keep[RENOWN_WAVE_CREDIT_WORDS];
     for (int bit = 0; bit < RENOWN_MAX_WAVE_RECORDS; bit++)
     {
@@ -172,6 +178,10 @@ void OpenRenownWaveCredit(int wave)
     ForgetRenownWaveCreditFrom(wave);
     g_WaveCreditOpen = true;
     g_WaveCreditWave = wave;
+    if (!again)
+    {
+        OpenRenownWaveAfk();
+    }
     for (int client = 1; client <= MaxClients; client++)
     {
         bool onRed = IsRenownWaveCreditMerc(client);
@@ -199,7 +209,8 @@ int SettleRenownWaveCredit(int clearedWave)
     for (int client = 1; client <= MaxClients; client++)
     {
         bool onRed = IsRenownWaveCreditMerc(client);
-        g_WaveCreditCleared[client] = g_WaveCreditPresent[client] && onRed;
+        bool there = g_WaveCreditPresent[client] && onRed;
+        g_WaveCreditCleared[client] = there && !SettleRenownWaveAfk(client, wave);
         if (onRed && !g_WaveCreditPresent[client])
         {
             late++;
@@ -293,8 +304,10 @@ void RenownWaveCreditClientLeft(int client, const char[] key)
         g_WaveCreditAway.SetArray(key, g_WaveCreditBits[client], RENOWN_WAVE_CREDIT_WORDS);
         SaveRenownWaveClasses(client, key);
     }
+    SaveRenownWaveAfk(client, key);
     ClearRenownWaveCreditBits(client);
     ClearRenownWaveClasses(client);
+    ClearRenownWaveAfk(client);
 }
 
 // A new connection in the slot: it never has the wave in play.
@@ -309,12 +322,14 @@ void RenownWaveCreditClientJoined(int client)
     g_WaveCreditCleared[client] = false;
     ClearRenownWaveCreditBits(client);
     ClearRenownWaveClasses(client);
+    ClearRenownWaveAfk(client);
 }
 
 // Gives a returning merc the waves they cleared earlier in the run.
 void RestoreRenownWaveCredit(int client, const char[] key)
 {
     EnsureRenownWaveCreditRun();
+    RestoreRenownWaveAfk(client, key);
     int saved[RENOWN_WAVE_CREDIT_WORDS];
     if (client < 1 || client > MaxClients || key[0] == '\0' || g_WaveCreditAway == null || !g_WaveCreditAway.GetArray(key, saved, sizeof(saved)))
     {
@@ -372,20 +387,21 @@ int GetRenownRouteLastWave()
     return g_RunBestWave < RENOWN_MAX_WAVE_RECORDS ? g_RunBestWave : RENOWN_MAX_WAVE_RECORDS;
 }
 
-// True when the merc has every wave of the run's route. This is what makes a
+// True when the merc has every wave of the run's route, or was there but AFK
+// for it, and was not AFK for most of the run. This is what makes a
 // won run count for them: missions, mission contracts, weapon mastery clears,
 // records. Read it at mvm_mission_complete or after the run ended.
 bool RenownMercCompletedRun(int client)
 {
     int first = GetRenownRouteFirstWave();
     int last = GetRenownRouteLastWave();
-    if (client < 1 || client > MaxClients || last < first)
+    if (client < 1 || client > MaxClients || last < first || IsRenownRunAfk(client))
     {
         return false;
     }
     for (int wave = first; wave <= last; wave++)
     {
-        if (!RenownMercClearedWave(client, wave))
+        if (!RenownMercClearedWave(client, wave) && !WasRenownWaveAfk(client, wave))
         {
             return false;
         }
@@ -428,6 +444,7 @@ void AddRenownWaveCreditReport(int client, JSONObject run)
     delete waves;
     AddRenownWaveClassesReport(client, run, last);
     run.SetBool("completedRun", g_RunCompleted && RenownMercCompletedRun(client));
+    AddRenownAfkReport(client, run);
 }
 #endif
 

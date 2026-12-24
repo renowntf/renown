@@ -290,9 +290,9 @@ void RunRenownTests()
     RunRenownTestSuite("menu screens", RenownTest_MenuScreens);
     RunRenownTestSuite("menu screens: every command", RenownTest_MenuScreensMore);
     RunRenownTestSuite("curses", RenownTest_ChaosTraits);
-    // Defined in wave_credit.inc and private_server.inc.
+    // Defined in wave_credit, wave_afk_tests, run_clock_tests, private_server.
     RunRenownTestSuite("wave credit", RenownTest_WaveCredit);
-    // Defined in run_clock_tests.inc.
+    RunRenownTestSuite("AFK time in a wave", RenownTest_WaveAfk);
     RunRenownTestSuite("run clocks", RenownTest_RunClock);
     RunRenownTestSuite("lost waves on the run timer", RenownTest_TimerLoss);
     RunRenownTestSuite("private server", RenownTest_PrivateServer);

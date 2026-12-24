@@ -340,6 +340,7 @@ bool GetRenownTimedRunProblem(char[] reason, int maxlen)
         return true;
     }
     bool anyFromStart = false;
+    bool anyPlayed = false;
     for (int index = 0; index < g_TimerFinishedCount; index++)
     {
         for (int other = index + 1; other < g_TimerFinishedCount; other++)
@@ -353,11 +354,17 @@ bool GetRenownTimedRunProblem(char[] reason, int maxlen)
         if (g_TimerFinishedFromStart[index])
         {
             anyFromStart = true;
+            anyPlayed = anyPlayed || !IsRenownRunAfk(g_TimerFinishedClients[index]);
         }
     }
     if (!anyFromStart)
     {
         strcopy(reason, maxlen, "Nobody played the run from the start");
+        return true;
+    }
+    if (!anyPlayed)
+    {
+        strcopy(reason, maxlen, "Everyone in from the start was AFK for most of the run");
         return true;
     }
     reason[0] = '\0';
@@ -393,6 +400,7 @@ void CollectRenownTimerSquad()
             int classIndex = view_as<int>(TF2_GetPlayerClass(client));
             strcopy(g_TimerFinishedClasses[slot], sizeof(g_TimerFinishedClasses[]), classIndex >= 1 && classIndex <= 9 ? classIds[classIndex] : "");
             g_TimerFinishedFromStart[slot] = fromStart;
+            g_TimerFinishedClients[slot] = client;
             int data[RENOWN_TIMER_MERC_SLOTS];
             g_TimerFinishedPbMs[slot] = g_TimerCompareValid && g_TimerMercs.GetArray(steamId, data, sizeof(data)) ? data[RENOWN_TIMER_MERC_PB] : -1;
         }

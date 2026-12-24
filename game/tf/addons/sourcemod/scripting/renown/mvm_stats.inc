@@ -362,6 +362,7 @@ public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
     }
     AddMvmStat(client, MvmStat_UpgradesBought, CountRenownMvmUpgrades(kv));
     AddMvmStat(client, MvmStat_UpgradeCredits, spent);
+    TouchRenownWaveAfk(client);
 }
 
 // The upgrades one MVM_Upgrade command buys: each "Upgrade" key with a count

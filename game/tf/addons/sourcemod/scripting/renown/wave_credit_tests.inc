@@ -224,6 +224,9 @@ public void RenownTest_WaveCredit()
     bool twiceLate = RenownMercClearedWave(late, 1);
     int twiceLateCount = g_WaveCreditLastLate;
 
+    // Who gets a wave they were AFK in (wave_afk_tests.inc).
+    CheckRenownWaveAfkCredit(early, late);
+
     // Put the run back.
     g_WaveCreditTesting = false;
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);

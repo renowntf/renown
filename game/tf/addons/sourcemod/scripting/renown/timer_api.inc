@@ -94,6 +94,7 @@ void SubmitRenownTimedRun()
             merc.SetNull("className");
         }
         merc.SetBool("fromStart", g_TimerFinishedFromStart[index]);
+        AddRenownAfkReport(g_TimerFinishedClients[index], merc);
         squad.Push(merc);
         delete merc;
     }

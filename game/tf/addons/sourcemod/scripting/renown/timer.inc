@@ -129,6 +129,8 @@ char g_TimerFinishedSteamIds[RENOWN_TIMER_MAX_SQUAD][32];
 char g_TimerFinishedNames[RENOWN_TIMER_MAX_SQUAD][MAX_NAME_LENGTH];
 char g_TimerFinishedClasses[RENOWN_TIMER_MAX_SQUAD][16];
 bool g_TimerFinishedFromStart[RENOWN_TIMER_MAX_SQUAD];
+// Their slot, for the AFK time (wave_afk.inc); read in the same frame only.
+int g_TimerFinishedClients[RENOWN_TIMER_MAX_SQUAD];
 int g_TimerFinishedPbMs[RENOWN_TIMER_MAX_SQUAD];
 
 bool g_TimerHudOn[MAXPLAYERS + 1];
