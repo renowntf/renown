@@ -121,6 +121,15 @@ public void RenownTest_QueueReady()
     bool savedQueueAutoReady = GetConVarBool(g_CvarQueueAutoReady);
     bool savedExpeditionAutoReady = GetConVarBool(g_CvarExpeditionAutoReady);
     int hold = GetConVarInt(g_CvarInboundHold);
+    // Live, a queue run waits for the mercs' own F4 (#333).
+    char queueDefault[8];
+    g_CvarQueueAutoReady.GetDefault(queueDefault, sizeof(queueDefault));
+    AssertTrue("a queue run waits for F4 by default", StrEqual(queueDefault, "0"));
+    char line[160];
+    FormatRenownReadyLine(line, sizeof(line), 1, true, 2, 2, false, 14);
+    AssertTrue("the log says the mercs readied with F4", StrEqual(line, "Renown: wave 1 started in a queue run, 2 of 2 mercs ready with F4, the first 14 s before"));
+    FormatRenownReadyLine(line, sizeof(line), 3, false, 0, 1, false, 0);
+    AssertTrue("the log says nobody was ready", StrEqual(line, "Renown: wave 3 started, 0 of 1 mercs ready"));
     SetConVarBool(g_CvarQueueAutoReady, true);
     ResetRenownTestQueue();
     g_Mode = Mode_Rift;

@@ -26,8 +26,10 @@
 // is not kicked for such a seat: Defender Bots' own manager, when players
 // voted bots in, would put it straight back. It steps out when the merc joins.
 //
-// Fill bots do not ready up before every merc on the team has: one ready
+// Defender Bots do not ready up before every merc on the team has: one ready
 // player would start TF2's 150 second countdown on a merc still shopping.
+// This holds with fill off too, for bots players voted in or staff added
+// (#333). Not on an Attack mission: RED's bots are the robots' side there.
 // Defender Bots keeps its own rule for the rest: it kicks its bots when a wave
 // ends, and they come back with the team's cash and buy again.
 
@@ -128,6 +130,17 @@ int GetRenownSquadFillSize()
     return size > 0 ? size : 6;
 }
 
+// Defender Bots wait for the mercs' ready here, whether fill is on or off.
+bool RenownBotsWaitForReady(bool mvm, bool attack)
+{
+    return mvm && !attack;
+}
+
+bool AreRenownBotsWaitingForReady()
+{
+    return RenownBotsWaitForReady(IsRenownMvmRuntime(), IsRenownAotAttack());
+}
+
 // A bot in a merc's seat: a fill bot on the mercs' team.
 bool IsRenownSquadFillBot(int client)
 {
@@ -226,14 +239,14 @@ void TickRenownSquadFill()
     {
         ClearRenownSquadFill();
     }
+    RoundState state = GameRules_GetRoundState();
+    if (state == RoundState_BetweenRounds && AreRenownBotsWaitingForReady())
+    {
+        GateRenownSquadFillReady();
+    }
     if (!on)
     {
         return;
-    }
-    RoundState state = GameRules_GetRoundState();
-    if (state == RoundState_BetweenRounds)
-    {
-        GateRenownSquadFillReady();
     }
     float now = GetGameTime();
     // The game clock starts over on a new map: a time far ahead is stale.
@@ -327,7 +340,7 @@ void ClearRenownSquadFill()
     }
 }
 
-// Between waves: fill bots are ready exactly when every merc is.
+// Between waves: Defender Bots are ready exactly when every merc is.
 void GateRenownSquadFillReady()
 {
     bool want = AreRenownSquadFillMercsReady();
@@ -343,11 +356,11 @@ void GateRenownSquadFillReady()
     }
 }
 
-// A fill bot readying itself (Defender Bots does once it has bought its
+// A Defender Bot readying itself (Defender Bots does once it has bought its
 // upgrades) waits for the mercs.
 public Action Listener_RenownSquadFillReady(int client, const char[] command, int argc)
 {
-    if (g_RenownSquadFillReadying || !IsRenownSquadFillBot(client) || !IsRenownSquadFillOn())
+    if (g_RenownSquadFillReadying || !IsRenownSquadFillBot(client) || !AreRenownBotsWaitingForReady())
     {
         return Plugin_Continue;
     }

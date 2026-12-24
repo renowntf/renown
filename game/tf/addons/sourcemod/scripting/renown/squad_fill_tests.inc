@@ -7,6 +7,12 @@
 // mercs' team, which ones step out, and in which playlists. Included from
 // tests.inc.
 
+void RunRenownSquadFillTests()
+{
+    RunRenownTestSuite("squad fill", RenownTest_SquadFill);
+    RunRenownTestSuite("bots wait for ready", RenownTest_BotsWaitForReady);
+}
+
 public void RenownTest_SquadFill()
 {
     AssertEq("a lone merc in a squad of 6 gets 4 bots, one seat stays open", RenownSquadFillWanted(6, 1, 0), 4);
@@ -47,4 +53,107 @@ public void RenownTest_SquadFill()
     // merc gets 4 bots, and a second merc bumps one out.
     AssertEq("a lone merc in a Raid gets 4 bots", RenownSquadFillWanted(6, 1, 0), 4);
     AssertEq("a merc joining a Raid with 4 bots bumps one", RenownSquadFillExtra(6, 2, 4, false), 1);
+}
+
+// #333: a Defender Bot never readies before every merc on the team has, with
+// squad fill on or off, in a Mission and in a plain Expedition.
+public void RenownTest_BotsWaitForReady()
+{
+    AssertTrue("bots wait for the mercs' ready", RenownBotsWaitForReady(true, false));
+    AssertFalse("an Attack mission leaves RED's bots be", RenownBotsWaitForReady(true, true));
+    AssertFalse("no MvM, nothing to wait for", RenownBotsWaitForReady(false, false));
+
+    AssertTrue("the test map runs MvM with the mercs on RED", IsRenownMvmRuntime() && RenownMercTeam() == view_as<int>(TFTeam_Red));
+    int first = CreateRenownExpTestMerc("Ready A");
+    int second = CreateRenownExpTestMerc("Ready B");
+    int bot = CreateFakeClient("Voted In Bot");
+    AssertTrue("two stand-in mercs and a bot joined", first > 0 && second > 0 && bot > 0);
+    ChangeClientTeam(bot, view_as<int>(TFTeam_Red));
+    TF2_SetPlayerClass(bot, TFClass_Heavy);
+    TF2_RespawnPlayer(bot);
+    AssertTrue("the bot sits in a merc's seat", IsRenownSquadFillBot(bot));
+
+    RenownMode savedMode = g_Mode;
+    bool savedFill = g_CvarSquadFill.BoolValue;
+    RoundState savedState = GameRules_GetRoundState();
+    float savedRestart = GameRules_GetPropFloat("m_flRestartRoundTime");
+    // Stand-ins earlier suites kicked are in game until the next frame: they
+    // count as ready here, and everyone's ready is put back after.
+    bool wasReady[MAXPLAYERS + 1];
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        wasReady[client] = IsClientInGame(client) && IsRenownMercReady(client);
+    }
+    GameRules_SetProp("m_iRoundState", RoundState_BetweenRounds);
+
+    // What the bot did in each case is checked once the server is put back.
+    static const char cases[][] = {"fill on, Mission", "fill off, Mission", "fill off, plain Expedition"};
+    bool alone[sizeof(cases)], half[sizeof(cases)], all[sizeof(cases)], after[sizeof(cases)], sentAlone[sizeof(cases)], sentHalf[sizeof(cases)], sentAll[sizeof(cases)];
+    for (int index = 0; index < sizeof(cases); index++)
+    {
+        g_CvarSquadFill.SetBool(index == 0);
+        g_Mode = index == 2 ? Mode_Expedition : Mode_Rift;
+        for (int client = 1; client <= MaxClients; client++)
+        {
+            if (IsRenownSquadFillMerc(client))
+            {
+                GameRules_SetProp("m_bPlayerReady", client != first && client != second ? 1 : 0, 1, client);
+            }
+        }
+        GameRules_SetProp("m_bPlayerReady", 0, 1, bot);
+
+        // Nobody ready: the bot's own ready is held, and one the game already
+        // took is taken back.
+        sentAlone[index] = Listener_RenownSquadFillReady(bot, "tournament_player_readystate", 0) == Plugin_Handled;
+        FakeClientCommand(bot, "tournament_player_readystate 1");
+        alone[index] = IsRenownMercReady(bot);
+
+        // One of the two mercs ready: still held.
+        GameRules_SetProp("m_bPlayerReady", 1, 1, first);
+        GateRenownSquadFillReady();
+        sentHalf[index] = Listener_RenownSquadFillReady(bot, "tournament_player_readystate", 0) == Plugin_Handled;
+        FakeClientCommand(bot, "tournament_player_readystate 1");
+        half[index] = IsRenownMercReady(bot);
+
+        // Both ready: the bot follows.
+        GameRules_SetProp("m_bPlayerReady", 1, 1, second);
+        sentAll[index] = Listener_RenownSquadFillReady(bot, "tournament_player_readystate", 0) == Plugin_Continue;
+        GateRenownSquadFillReady();
+        all[index] = IsRenownMercReady(bot);
+
+        // A merc un-readies while the countdown is off: the bot does too.
+        GameRules_SetPropFloat("m_flRestartRoundTime", -1.0);
+        GameRules_SetProp("m_bPlayerReady", 0, 1, second);
+        GateRenownSquadFillReady();
+        after[index] = IsRenownMercReady(bot);
+        GameRules_SetPropFloat("m_flRestartRoundTime", -1.0);
+    }
+
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client))
+        {
+            GameRules_SetProp("m_bPlayerReady", wasReady[client] ? 1 : 0, 1, client);
+        }
+    }
+    GameRules_SetPropFloat("m_flRestartRoundTime", savedRestart);
+    GameRules_SetProp("m_iRoundState", savedState);
+    g_CvarSquadFill.SetBool(savedFill);
+    g_Mode = savedMode;
+    KickRenownExpTestMerc(first);
+    KickRenownExpTestMerc(second);
+    KickClient(bot, "Renown test");
+
+    char what[96];
+    for (int index = 0; index < sizeof(cases); index++)
+    {
+        FormatEx(what, sizeof(what), "%s: nobody ready, the bot's ready is held", cases[index]);
+        AssertTrue(what, sentAlone[index] && !alone[index]);
+        FormatEx(what, sizeof(what), "%s: one of two ready, the bot's ready is held", cases[index]);
+        AssertTrue(what, sentHalf[index] && !half[index]);
+        FormatEx(what, sizeof(what), "%s: both ready, the bot readies", cases[index]);
+        AssertTrue(what, sentAll[index] && all[index]);
+        FormatEx(what, sizeof(what), "%s: a merc un-readies, the bot does too", cases[index]);
+        AssertFalse(what, after[index]);
+    }
 }

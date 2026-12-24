@@ -9,8 +9,9 @@
 // arrived). Until each is in play on the mercs' team (RED, BLU on an Attack mission),
 // or renown_inbound_hold seconds after the server first heard of them, the
 // last merc to ready up cannot start the wave: the squad that formed here
-// starts full instead of a merc arriving to a wave in play. In a queue run
-// the server readies everyone once nobody is waited for (auto_ready.inc).
+// starts full instead of a merc arriving to a wave in play. With
+// renown_queue_auto_ready 1 the server then readies a queue run's mercs
+// (auto_ready.inc); live they press F4.
 //
 // The hold is also the whole wait of a break: it starts once a merc on the
 // mercs' team waits for someone, and a merc the queue sends later does not
@@ -194,7 +195,14 @@ public Action Timer_RenownInboundTick(Handle timer)
     if (holding && !g_InboundWasHolding)
     {
         int waiting = CountRenownInboundWaiting();
-        RenownChatAll("{value}%d{reset} %s inbound, wave waits {value}%d s{reset}", waiting, waiting == 1 ? "merc" : "mercs", GetRenownInboundHoldLeft());
+        if (GetRenownAutoReadyRule() == RenownAutoReady_None)
+        {
+            RenownChatAll("{value}%d{reset} %s inbound (up to {value}%d s{reset}), press {value}F4{reset} when you are ready", waiting, waiting == 1 ? "merc" : "mercs", GetRenownInboundHoldLeft());
+        }
+        else
+        {
+            RenownChatAll("{value}%d{reset} %s inbound, wave waits {value}%d s{reset}", waiting, waiting == 1 ? "merc" : "mercs", GetRenownInboundHoldLeft());
+        }
     }
     if (!holding && g_InboundWasHolding)
     {

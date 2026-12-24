@@ -326,7 +326,7 @@ void RunRenownTests()
     // Defined in wave_loss_tests.inc: a lost wave never ends the run.
     RunRenownTestSuite("wave loss", RenownTest_WaveLoss);
     // Defined in squad_fill_tests.inc: bots in the empty seats.
-    RunRenownTestSuite("squad fill", RenownTest_SquadFill);
+    RunRenownSquadFillTests();
     // Defined in robot_walls_tests.inc: a giant that spawned inside a wall.
     RunRenownTestSuite("robot in a wall", RenownTest_RobotInWall);
     RunRenownTestSuite("escort fight", RenownTest_EscortFight);

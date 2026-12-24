@@ -9,7 +9,8 @@
 // queue's. That stays true through map and mission changes and lost waves,
 // and ends once no merc has been on the server for RENOWN_CREW_EMPTY_GRACE
 // seconds, the crew hold's own "nobody came back" wait (crew.inc). While it
-// holds, auto_ready.inc starts the wave by itself.
+// holds, auto_ready.inc can ready the mercs (renown_queue_auto_ready, off by
+// default: they press F4, #333).
 //
 // The roster comes only from the API's answer on the server's own
 // token-authenticated heartbeat. Nothing a client sends can add to it.
@@ -65,7 +66,14 @@ void StartRenownQueueRun()
     }
     g_QueueRun = true;
     g_QueueEmptySince = 0;
-    LogMessage("Renown: the queue sent mercs to this server; the wave starts once they are all in");
+    if (GetRenownAutoReadyRule() == RenownAutoReady_None)
+    {
+        LogMessage("Renown: the queue sent mercs to this server; each wave waits for their own F4");
+    }
+    else
+    {
+        LogMessage("Renown: the queue sent mercs to this server; the server readies them once they are all in");
+    }
     RenownTrace("queue_run", "on=1");
 }
 
@@ -77,7 +85,7 @@ void EndRenownQueueRun(const char[] reason)
     }
     g_QueueRun = false;
     g_QueueEmptySince = 0;
-    LogMessage("Renown: the queue run on this server ended (%s); mercs press F4 again until the queue sends more", reason);
+    LogMessage("Renown: the queue run on this server ended (%s)", reason);
     RenownTrace("queue_run", "on=0");
 }
 

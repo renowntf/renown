@@ -3,7 +3,12 @@
 #endif
 #define _RENOWN_AUTO_READY_INCLUDED
 
-// Auto ready: the server readies the mercs, so nobody has to press F4.
+// Auto ready: the server readies the mercs, so nobody has to press F4. Live
+// that is a plain Expedition only: since #333 a queue run waits for the
+// mercs' own F4 (renown_queue_auto_ready 0), before wave 1 and after a lost
+// wave, as a Raid, an Escort and a Gauntlet do. One away merc does not hold
+// the team there: the first F4 starts TF2's own 150-second timer, and the
+// wave starts when it runs out, whoever is not ready.
 //
 // Two rules share it (GetRenownAutoReadyRule):
 //   - Expedition, but not a Gauntlet (renown_expedition_auto_ready): a merc on
@@ -15,7 +20,8 @@
 // A Raid or an Escort is one endless wave (objective_endless.inc), so
 // neither rule readies its mercs: they upgrade first and start it with F4,
 // as in TF2's own MvM (#101).
-//   - A queue run in any other mode (renown_queue_auto_ready, queue_run.inc):
+//   - A queue run in any other mode, with renown_queue_auto_ready 1 (off by
+//     default, queue_run.inc):
 //     between waves, once every merc the queue sent is in, on the mercs' team
 //     (RED, BLU on an Attack mission), alive and with a class, every merc on that team
 //     is readied, a friend who joined without the queue too. Who is still
@@ -40,6 +46,13 @@
 ConVar g_CvarQueueAutoReady;
 // The game showed this merc ready in this break.
 bool g_AutoReadyTaken[MAXPLAYERS + 1];
+// This break as the last second saw it, for the server log's line at the wave
+// start: mercs on the team, how many are ready, the unix time of the first
+// ready, and whether the server sent one.
+int g_ReadyBreakMercs;
+int g_ReadyBreakReady;
+int g_ReadyBreakFirstAt;
+bool g_ReadyBreakByServer;
 
 enum RenownAutoReadyRule
 {
@@ -50,16 +63,61 @@ enum RenownAutoReadyRule
 
 void CreateRenownAutoReadyConVars()
 {
-    g_CvarQueueAutoReady = CreateConVar("renown_queue_auto_ready", "1", "In a mission the queue started, ready every merc once all the mercs the queue sent are in (0 = mercs press F4)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    g_CvarQueueAutoReady = CreateConVar("renown_queue_auto_ready", "0", "In a mission the queue started, ready every merc once all the mercs the queue sent are in (0 = mercs press F4)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
 }
 
 void InitRenownAutoReady()
 {
     // A new break: TF2 clears every ready when a wave starts or the round
     // restarts (a lost wave, a mission or map change).
-    HookEventEx("mvm_begin_wave", Event_RenownAutoReadyBreak, EventHookMode_PostNoCopy);
+    HookEventEx("mvm_begin_wave", Event_RenownReadyWaveBegin, EventHookMode_Post);
     HookEventEx("mvm_wave_failed", Event_RenownAutoReadyBreak, EventHookMode_PostNoCopy);
     HookEventEx("teamplay_round_start", Event_RenownAutoReadyBreak, EventHookMode_PostNoCopy);
+}
+
+public void Event_RenownReadyWaveBegin(Event event, const char[] name, bool dontBroadcast)
+{
+    char line[160];
+    int since = g_ReadyBreakFirstAt > 0 ? GetTime() - g_ReadyBreakFirstAt : 0;
+    FormatRenownReadyLine(line, sizeof(line), event.GetInt("wave_index", -1) + 1, g_QueueRun, g_ReadyBreakReady, g_ReadyBreakMercs, g_ReadyBreakByServer, since);
+    LogMessage("%s", line);
+    Event_RenownAutoReadyBreak(event, name, dontBroadcast);
+}
+
+// Who readied a wave, in the server log. No names.
+void FormatRenownReadyLine(char[] line, int maxlen, int wave, bool queueRun, int ready, int mercs, bool byServer, int since)
+{
+    FormatEx(line, maxlen, "Renown: wave %d started%s, %d of %d mercs ready", wave, queueRun ? " in a queue run" : "", ready, mercs);
+    if (ready > 0)
+    {
+        Format(line, maxlen, "%s %s, the first %d s before", line, byServer ? "by the server" : "with F4", since);
+    }
+}
+
+// Each second between waves.
+void NoteRenownReadyBreak()
+{
+    g_ReadyBreakMercs = 0;
+    g_ReadyBreakReady = 0;
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsRenownPlayer(client) && GetClientTeam(client) == RenownMercTeam())
+        {
+            g_ReadyBreakMercs++;
+            if (IsRenownMercReady(client))
+            {
+                g_ReadyBreakReady++;
+            }
+        }
+    }
+    if (g_ReadyBreakReady == 0)
+    {
+        g_ReadyBreakFirstAt = 0;
+    }
+    else if (g_ReadyBreakFirstAt == 0)
+    {
+        g_ReadyBreakFirstAt = GetTime();
+    }
 }
 
 public void Event_RenownAutoReadyBreak(Event event, const char[] name, bool dontBroadcast)
@@ -70,6 +128,10 @@ public void Event_RenownAutoReadyBreak(Event event, const char[] name, bool dont
 
 void ResetRenownAutoReadyBreak()
 {
+    g_ReadyBreakMercs = 0;
+    g_ReadyBreakReady = 0;
+    g_ReadyBreakFirstAt = 0;
+    g_ReadyBreakByServer = false;
     for (int client = 1; client <= MaxClients; client++)
     {
         g_AutoReadyTaken[client] = false;
@@ -204,6 +266,7 @@ int CountRenownExpeditionReadyMercs()
 // The ready F4 sends, run by the server.
 void SendRenownAutoReady(int client)
 {
+    g_ReadyBreakByServer = true;
     FakeClientCommand(client, "tournament_player_readystate 1");
 }
 
@@ -247,6 +310,7 @@ void TickRenownAutoReady()
         ResetRenownAutoReadyBreak();
         return;
     }
+    NoteRenownReadyBreak();
     if (GetRenownAutoReadyRule() != RenownAutoReady_Queue)
     {
         return;
