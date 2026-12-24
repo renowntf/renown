@@ -54,7 +54,8 @@ void FinishRenownRun(bool completed)
     int duration = GetRunDurationSeconds();
     if (completed) PlayRenownMissionCompleteSound();
     else PlayRenownMissionFailSound();
-    g_RunStars = CalculateRunStars(g_RunBestWave, duration, completed);
+    // A run with a cheat has no stars and no board row (timer_invalid.inc).
+    g_RunStars = IsRenownRunInvalid() ? 0 : CalculateRunStars(g_RunBestWave, duration, completed);
     g_RunDucks = g_RunStars;
     RenownTrace("run_end", "completed=%d best_wave=%d stars=%d seconds=%d", completed, g_RunBestWave, g_RunStars, duration);
     for (int client = 1; client <= MaxClients; client++)
@@ -114,7 +115,7 @@ void RecordRenownMercRun(int client, int duration, bool completed, int stars, in
         return;
     }
     AddStat(client, Stat_DucksEarned, ducks);
-    if (g_RunBestWave > g_Stats[client][Stat_BestWave]) g_Stats[client][Stat_BestWave] = g_RunBestWave;
+    if (!IsRenownRunInvalid() && g_RunBestWave > g_Stats[client][Stat_BestWave]) g_Stats[client][Stat_BestWave] = g_RunBestWave;
     // A won run counts only for a merc with every wave of its route
     // (wave_credit.inc), not for whoever is here at the end.
     bool mercCompleted = completed && RenownMercCompletedRun(client);
@@ -148,6 +149,7 @@ void RecordRenownLeavingExpeditionMerc(int client)
 
 void RecordLeaderboardRun(int client, int duration, bool completed, int stars, int ducks)
 {
+    if (IsRenownRunInvalid()) return;
     char waveStars[512];
     waveStars[0] = '\0';
     int waveCount = g_RunBestWave < RENOWN_MAX_WAVE_RECORDS ? g_RunBestWave : RENOWN_MAX_WAVE_RECORDS;

@@ -43,7 +43,9 @@ void AnnounceRenownTimerSplit(int wave)
     FormatRenownRunTime(split, time, sizeof(time));
     char record[48];
     record[0] = '\0';
-    if (g_TimerCompareValid && index < g_TimerRecordSplitCount)
+    // A run that does not count is not held against the record.
+    bool counts = !IsRenownRunInvalid();
+    if (counts && g_TimerCompareValid && index < g_TimerRecordSplitCount)
     {
         FormatRenownTimeDeltaChat(split - g_TimerRecordSplits[index], record, sizeof(record), true);
     }
@@ -56,7 +58,7 @@ void AnnounceRenownTimerSplit(int wave)
         }
         char personal[48], extra[128];
         personal[0] = '\0';
-        if (GetRenownTimerMercData(client, data) && index < data[RENOWN_TIMER_MERC_COUNT])
+        if (counts && GetRenownTimerMercData(client, data) && index < data[RENOWN_TIMER_MERC_COUNT])
         {
             FormatRenownTimeDeltaChat(split - data[RENOWN_TIMER_MERC_SPLITS + index], personal, sizeof(personal), true);
         }
@@ -137,13 +139,14 @@ public Action Timer_RenownTimerHud(Handle timer)
     // top of the screen already shows it.
     char time[24];
     FormatRenownRunTime(ms, time, sizeof(time));
+    bool invalid = IsRenownRunInvalid();
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!g_TimerHudOn[client] || !IsRenownPlayer(client))
         {
             continue;
         }
-        if (g_TimerHudHasDelta[client])
+        if (g_TimerHudHasDelta[client] && !invalid)
         {
             char delta[24];
             FormatRenownTimeDelta(g_TimerHudDelta[client], delta, sizeof(delta));
@@ -164,7 +167,7 @@ public Action Timer_RenownTimerHud(Handle timer)
         else
         {
             SetHudTextParams(RENOWN_TIMER_HUD_X, RENOWN_TIMER_HUD_Y, RENOWN_TIMER_HUD_HOLD, 255, 255, 255, 255, 0, 0.0, 0.0, 0.0);
-            ShowSyncHudText(client, g_TimerHudSync, "%s", time);
+            ShowSyncHudText(client, g_TimerHudSync, "%s%s", time, invalid ? " (invalid)" : "");
         }
     }
     return Plugin_Continue;
@@ -183,6 +186,6 @@ void ShowRenownTimerFinishHud(const char[] time)
             continue;
         }
         SetHudTextParams(RENOWN_TIMER_HUD_X, RENOWN_TIMER_HUD_Y, RENOWN_TIMER_FINISH_HOLD, 255, 215, 0, 255, 0, 0.0, 0.0, 0.5);
-        ShowSyncHudText(client, g_TimerHudSync, "Finished %s", time);
+        ShowSyncHudText(client, g_TimerHudSync, "Finished %s%s", time, IsRenownRunInvalid() ? " (invalid)" : "");
     }
 }

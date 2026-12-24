@@ -16,6 +16,7 @@ description: The mission timer, world records, personal bests, season bests, spl
 - **Be there at wave 1 and at the end** to get the time. Late joiners are listed, not timed.
 - **Every board is one mission, one track, one squad size,** all time or this season.
 - **Personal bests earn points,** points rank you, and your rank gives a title in TF2 quality colours.
+- **A run with a cheat is saved as invalid.** It never counts for a record, a personal best or points.
 - **`!wr`, `!pb`, `!top`, `!splits`** in game, and `!hud` to hide the timer.
 </InShort>
 
@@ -77,6 +78,27 @@ A run that breaks any of these is refused and stays off the boards, the way a ti
 
 A mission outside the catalog (a custom population file) can still be timed. Its number of waves cannot be checked then, but every other limit applies.
 
+## Invalid runs
+
+When something on the server changes the fight, the run is not thrown away. The timer keeps going and the run is saved with its time, splits and squad, but it is marked **invalid** to the end, with the first thing that happened and the wave it happened in:
+
+| Reason | What happened |
+| --- | --- |
+| Cheats were on | `sv_cheats` was on, or turned on during the run |
+| Game speed changed | The server ran faster or slower than normal |
+| Cash set by command | An admin set, gave or took cash |
+| Waves skipped | The mission jumped ahead |
+| God mode, Noclip, Teleport, Respawn by command | An admin used that command on a player |
+| Spawned by command | Weapons, robots or bosses came from a command |
+| Admin command | Any other command that changes the fight |
+| Marked by staff | Staff looked at the run afterwards and marked it |
+
+- It counts from setup before the first wave on, and for everyone in the squad.
+- An invalid run never is a record, a wave record or a personal best, and pays no points and no Elite XP for its stars.
+- A command only counts when it really ran. Cash the game gives itself (start cash, pickups, wave and Expedition payouts) is never a cheat.
+- On the site, turn on **Show invalid runs** on a mission's board to see them: grey, without a place, each with its reason and its own run page.
+- Staff can mark a saved run invalid, or valid again when it was a mistake. The boards, personal bests and records then follow.
+
 ## Records, personal bests and season bests
 
 A **board** is one mission, one track and one squad class, either all time or for one season. Each board keeps:
@@ -130,7 +152,8 @@ The game server times runs by the rules above.
 - Every wave cleared takes a split. The last wave cleared stops the timer and sends the run.
 - Times stay exact to the millisecond however long the server has been up.
 - A lost wave takes its try off the clock and the timer goes on with the next try. Everyone is told the time it went back to.
-- A mission reset, a restart, a change of mission or mode, a jump to another wave, or turning on cheats or changing the game speed stops the timer. Everyone is told why, and that attempt is never saved. A run cannot start while cheats are on or the game speed is changed.
+- A mission reset, a restart or a change of mission or mode stops the timer. Everyone is told why, and that attempt is never saved.
+- A cheat does not stop the timer. Everyone gets one chat line with the reason, the timer shows `(invalid)`, and the run is saved as an [invalid run](#invalid-runs).
 
 ### What mercs see
 

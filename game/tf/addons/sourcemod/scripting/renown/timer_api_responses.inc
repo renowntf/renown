@@ -106,6 +106,13 @@ public void OnRenownTimerSubmitResponse(HTTPResponse response, any serial, const
 
 void AnnounceRenownTimerOutcomes(JSONObject root)
 {
+    if (g_TimerFinishedInvalid[0] != '\0')
+    {
+        char label[32];
+        GetRenownInvalidLabel(g_TimerFinishedInvalid, label, sizeof(label));
+        RenownChatAll("Saved as an invalid run: {value}%s{reset}. No record or personal best", label);
+        return;
+    }
     // Per merc in the squad: the "any" board, all time.
     bool has[RENOWN_TIMER_MAX_SQUAD], firstClear[RENOWN_TIMER_MAX_SQUAD], improved[RENOWN_TIMER_MAX_SQUAD];
     int gain[RENOWN_TIMER_MAX_SQUAD], place[RENOWN_TIMER_MAX_SQUAD], finishers[RENOWN_TIMER_MAX_SQUAD];

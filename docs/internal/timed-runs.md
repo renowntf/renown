@@ -54,7 +54,10 @@ The game server plugin times runs in `renown/timer.inc`. It follows the rules ab
 - Times come from a high-resolution clock that is sampled only at splits, so they stay exact to the millisecond however long the server has been up.
 - The run time is the winning try of every wave added up. A lost wave drops that try: the clock goes back to the last split and goes on when the wave starts again. The run counts its lost tries. A lost wave is told from a mission reset by the robots' round win (`teamplay_round_win`), which TF2 only sends for a real loss.
 - The log shows it: `timer: wave 3 of mvm_decoy lost, 1 lost tries in this run`, and at the end `timer: mission ... cleared in 21:34.567, 7 waves, 1 lost tries`.
-- A mission reset, a restart, a change of mission or mode, a jump to another wave, or a change of `sv_cheats` or `host_timescale` stops the timer. Everyone is told why, and that attempt is never sent. A run cannot start while `sv_cheats` is on or `host_timescale` is not 1.
+- A mission reset, a restart, a change of mission or mode, or a jump back to an earlier wave stops the timer. Everyone is told why, and that attempt is never sent.
+- A cheat marks the run invalid (`renown/timer_invalid.inc`) and the timer goes on. The first reason stays: `cheats`, `speed`, `cash`, `skipped`, `god`, `noclip`, `teleport`, `respawn`, `spawned` or `command`, with the wave (0 before the first wave). The ids and labels are in `packages/game-data/src/timer-invalid.ts`, and titan.tf uses the same. A stock SourceMod command is seen through `OnLogAction`, which only fires when it really ran; a command of another plugin through a command listener that checks the caller's access and the arguments. The mark clears when the run ends, at map end, and on a mission reset before a wave was won.
+- The log shows it: `timer: run invalid, cash (sm_setcash), wave 3`.
+- An invalid run pays no star XP, puts nobody on the season boards and sends no records.
 
 ### What mercs see
 
@@ -102,6 +105,7 @@ Needs the sync token as `Authorization: Bearer <token>` and a server id on the a
 | `lostTries` | Optional. Lost waves the squad played again, 0 to 999. Their time is not in `durationMs` |
 | `splitsMs` | The run time at each wave cleared, one per wave; the last one is `durationMs` |
 | `finishedAt` | When the last wave was cleared |
+| `invalid` | Optional. `{ reason, wave }` for a run that does not count. The limit of 15 seconds a wave does not hold for it, so skipped waves fit |
 | `squad` | The mercs in the server at the end, each with `steamId` (17 digits), `displayName`, `className` (or null) and `fromStart` |
 
 Answers:
@@ -110,6 +114,8 @@ Answers:
 - `202` with the same answer for a run id that was already stored. Nothing changes, so a game server may safely send a run again.
 - `400` for a run that breaks the limits above, with the reason as `error`.
 - `403` for an unknown server, `409` for a finish time outside the clock window, `415` for a body that is not JSON, `503` without the sync token.
+
+An invalid run answers with the `invalid` it was stored with and no `outcomes`: it writes no personal best and no feed entry.
 
 The answer, a `TimerSubmitAnswer`, has `accepted`, `runId` (the public run id) and `outcomes`, which hold one entry for every merc who played from the start, on every board the run counts on (Any squad and the size class), for all time and for the current season. Each outcome has:
 
@@ -168,6 +174,20 @@ Answers a `TimerPlayer` with `displayName`, the all-time `ranking` row, the `sea
 
 Answers a `TimerRunDetail` with the run, its `splitsMs`, `lostTries`, `squad`, `startWave`, `seasonId`, the board's all-time `record` row to compare splits against, and the run's `place` on that board. `place` is null when the run is no longer anyone's personal best there. `category` picks the board, Any squad by default. Answers `404` for an unknown run.
 
+An invalid run has `invalid` (`reason` and `wave`) and no `place`.
+
+### Invalid runs
+
+`GET /api/renown/timer/invalid?missionId=&track=&category=any&period=all`
+
+A `TimerInvalidRuns`: the newest 50 runs of that board that do not count, each with its `invalid`, and the `total`.
+
+### Mark a run (staff)
+
+`POST /api/renown/timer/runs/:runId/validity` with `{ "reason": "...", "valid": false }`
+
+For staff with the moderation area. `false` marks the run invalid with the reason `staff`, `true` makes it count again, also when the game server marked it. The personal bests of its mercs are worked out again from the runs that count, its feed entries go or come back, and the change is written to `renown_timer_mod_log` with who and why. It shows in the staff log. Saying the same thing twice changes nothing and logs nothing.
+
 ### Caching
 
 The public reads answer with a short shared cache (15 seconds, then stale while it refreshes). When a signed-in merc asks, the answer holds their own `you` row, so it is private and never stored. The comparison for game servers caches for 5 seconds. Submitting a run is never cached.
@@ -176,8 +196,9 @@ The public reads answer with a short shared cache (15 seconds, then stale while 
 
 | Collection | Holds |
 | --- | --- |
-| `renown_timed_runs` | One document per run, keyed by the public run id, with its splits, lost tries (left out when none), squad, season and the outcomes it answered |
+| `renown_timed_runs` | One document per run, keyed by the public run id, with its splits, lost tries (left out when none), squad, season, the outcomes it answered, and `invalid` when it does not count |
 | `renown_timer_pbs` | One document per merc, board and period: the run id, time, splits and finish of the merc's best, and their best segments |
 | `renown_timer_feed` | The records feed |
+| `renown_timer_mod_log` | Runs staff marked invalid or valid: when, who, which run and why |
 
 A personal best is only ever written with a guard that the stored time is slower, so two runs written at once can never let the slower one win. The API creates the indexes for the boards in the background when it starts.

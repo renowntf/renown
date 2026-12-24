@@ -15,9 +15,9 @@
 // wave drops its try, the clock goes back to the last split, and the next
 // try goes on from there. The run counts its lost tries.
 //
-// A mission reset, a restart, a change of mission or mode, or a change of
-// sv_cheats or host_timescale ends the timed attempt without sending it
-// anywhere.
+// A mission reset, a restart or a change of mission or mode ends the timed
+// attempt without sending it anywhere. A cheat does not: the run goes on and
+// is saved as invalid (timer_invalid.inc).
 //
 // The rules follow packages/game-data/src/timer.ts: times are whole
 // milliseconds, a wave takes at least 15 seconds, a run lasts at most 4 hours
@@ -164,6 +164,7 @@ void InitRenownTimer()
     {
         g_CvarTimerTimescale.AddChangeHook(OnRenownTimerGuardChanged);
     }
+    InitRenownTimerInvalid();
     HookEventEx("teamplay_round_win", Event_RenownTimerRoundWin, EventHookMode_Post);
     RegConsoleCmd("sm_wr", CommandRenownTimerRecord, "Show the record and the top 3 times of this mission");
     RegConsoleCmd("sm_top", CommandRenownTimerTop, "Show the top 10 times of this mission");
@@ -214,6 +215,7 @@ void OnRenownTimerMapEnd()
 {
     // SourceMod closes TIMER_FLAG_NO_MAPCHANGE timers on a map change.
     g_TimerHudTimer = null;
+    ClearRenownRunInvalid();
     if (g_TimerLive)
     {
         g_TimerLive = false;
@@ -231,16 +233,29 @@ public void OnRenownTimerEnabledChanged(ConVar convar, const char[] oldValue, co
 
 public void OnRenownTimerGuardChanged(ConVar convar, const char[] oldValue, const char[] newValue)
 {
-    if (!g_TimerLive || StringToFloat(oldValue) == StringToFloat(newValue))
+    if (StringToFloat(oldValue) == StringToFloat(newValue))
     {
         return;
     }
-    VoidRenownTimer(convar == g_CvarTimerCheats ? "sv_cheats was changed during the run" : "host_timescale was changed during the run", true);
+    if (convar == g_CvarTimerTimescale)
+    {
+        if (convar.FloatValue != 1.0)
+        {
+            MarkRenownRunInvalid("speed", "host_timescale");
+        }
+    }
+    else if (convar.BoolValue)
+    {
+        MarkRenownRunInvalid("cheats", "sv_cheats");
+    }
 }
 
 #include "renown/timer_format.inc"
 #include "renown/run_clock_tests.inc"
 #include "renown/timer_loss_tests.inc"
+
+#include "renown/timer_invalid.inc"
+#include "renown/timer_invalid_tests.inc"
 
 #include "renown/timer_run.inc"
 

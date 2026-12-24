@@ -8,6 +8,10 @@ void OnRenownTimerWaveStarted(int wave)
     if (g_TimerLive)
     {
         int expected = g_TimerStartWave + g_TimerSplitCount;
+        if (wave > expected && SkipRenownTimerWavesTo(wave))
+        {
+            expected = wave;
+        }
         if (wave == expected)
         {
             // The next wave of the route, or the same wave reported twice.
@@ -21,13 +25,23 @@ void OnRenownTimerWaveStarted(int wave)
                 ResumeRenownTimerClock();
             }
             g_TimerWaveRunning = true;
+            g_TimerSetupInvalid[0] = '\0';
             return;
         }
-        VoidRenownTimer("the mission jumped to another wave", true);
+        VoidRenownTimer("the mission went back to an earlier wave", true);
     }
-    if (wave == GetRenownTimerStartWave())
+    int start = GetRenownTimerStartWave();
+    // Past the first wave a run only starts when cheats jumped it there.
+    if (wave != start && (wave < start || !RenownCheatsWereOn()))
     {
-        TryStartRenownTimer(wave);
+        return;
+    }
+    TakeRenownSetupInvalid();
+    TryStartRenownTimer(start);
+    if (g_TimerLive && wave > start && SkipRenownTimerWavesTo(wave))
+    {
+        ResumeRenownTimerClock();
+        g_TimerWaveRunning = true;
     }
 }
 
@@ -42,23 +56,13 @@ void TryStartRenownTimer(int wave)
     {
         return;
     }
-    if (g_CvarTimerCheats != null && g_CvarTimerCheats.BoolValue)
-    {
-        RenownChatAll("{error}This run is not timed:{reset} sv_cheats is on");
-        return;
-    }
-    if (g_CvarTimerTimescale != null && g_CvarTimerTimescale.FloatValue != 1.0)
-    {
-        RenownChatAll("{error}This run is not timed:{reset} host_timescale is not 1");
-        return;
-    }
-
     char steamIds[RENOWN_TIMER_MAX_SQUAD * 24];
     if (FillRenownTimerRoster(steamIds, sizeof(steamIds)) == 0)
     {
         return;
     }
 
+    CheckRenownInvalidAtStart();
     g_TimerSerial++;
     g_TimerLive = true;
     g_TimerWaveRunning = true;
@@ -106,7 +110,7 @@ void TryStartRenownTimer(int wave)
 
     char suffix[24];
     GetRenownTimerTrackSuffix(g_TimerTrack, suffix, sizeof(suffix));
-    RenownChatAll("Timer started on {value}%s{reset}%s", g_TimerTitle, suffix);
+    RenownChatAll("Timer started on {value}%s{reset}%s%s", g_TimerTitle, suffix, IsRenownRunInvalid() ? " (invalid)" : "");
 #if defined _ripext_included_
     RequestRenownTimerCompare(steamIds);
 #endif
@@ -199,10 +203,20 @@ void OnRenownTimerRoundWin(int team)
 }
 
 // From mvm_wave_failed while a wave ran. A lost wave stopped the clock above
-// already; with the clock still running, the mission was reset.
+// already; with the clock still running, the mission was reset, or somebody
+// jumped to a later wave, which TF2 shows a frame later at the latest.
 void OnRenownTimerWaveFailed()
 {
-    if (g_TimerWaveRunning)
+    if (g_TimerLive && g_TimerWaveRunning)
+    {
+        g_TimerWaveRunning = false;
+        RequestFrame(Frame_RenownTimerReset, g_TimerSerial);
+    }
+}
+
+public void Frame_RenownTimerReset(any serial)
+{
+    if (serial == g_TimerSerial && !g_TimerWaveRunning && !IsRenownTimerJumpAhead())
     {
         VoidRenownTimer("the mission was reset", true);
     }
@@ -214,7 +228,8 @@ void OnRenownTimerWaveFailed()
 // goes back to wave 1, which ends this run (OnRenownTimerWaveStarted).
 void OnRenownTimerMissionReset()
 {
-    if (g_TimerLive && !g_TimerWaveRunning && g_TimerSplitCount == 0 && g_TimerLostTries > 0 && GetGameTime() - g_TimerLostAt > RENOWN_TIMER_LOSS_RESTART_SECONDS)
+    g_TimerSetupInvalid[0] = '\0';
+    if (g_TimerLive && !g_TimerWaveRunning && !IsRenownTimerJumpAhead() && g_TimerSplitCount == 0 && g_TimerLostTries > 0 && GetGameTime() - g_TimerLostAt > RENOWN_TIMER_LOSS_RESTART_SECONDS)
     {
         VoidRenownTimer("the mission was reset", true);
     }
@@ -306,10 +321,12 @@ bool GetRenownTimedRunProblem(char[] reason, int maxlen)
         strcopy(reason, maxlen, "Run splits do not match the mission's waves");
         return true;
     }
+    // Skipped waves took no time.
+    int shortest = IsRenownRunInvalid() ? 0 : RENOWN_TIMER_MIN_WAVE_MS;
     int previous = 0;
     for (int index = 0; index < g_TimerSplitCount; index++)
     {
-        if (g_TimerSplits[index] - previous < RENOWN_TIMER_MIN_WAVE_MS)
+        if (g_TimerSplits[index] - previous < shortest)
         {
             strcopy(reason, maxlen, "A wave was cleared faster than a wave can be");
             return true;
@@ -401,6 +418,7 @@ void FinishRenownTimer()
 #endif
     strcopy(g_TimerFinishedTitle, sizeof(g_TimerFinishedTitle), g_TimerTitle);
     strcopy(g_TimerFinishedTrack, sizeof(g_TimerFinishedTrack), g_TimerTrack);
+    strcopy(g_TimerFinishedInvalid, sizeof(g_TimerFinishedInvalid), g_TimerInvalid);
     CollectRenownTimerSquad();
 
     char time[24], suffix[24], against[64];
@@ -408,7 +426,11 @@ void FinishRenownTimer()
     GetRenownTimerTrackSuffix(g_TimerTrack, suffix, sizeof(suffix));
     ShowRenownTimerFinishHud(time);
     against[0] = '\0';
-    if (g_TimerCompareValid && g_TimerRecordMs > 0)
+    if (IsRenownRunInvalid())
+    {
+        strcopy(against, sizeof(against), " (invalid)");
+    }
+    else if (g_TimerCompareValid && g_TimerRecordMs > 0)
     {
         char delta[48];
         FormatRenownTimeDeltaChat(duration - g_TimerRecordMs, delta, sizeof(delta), true);

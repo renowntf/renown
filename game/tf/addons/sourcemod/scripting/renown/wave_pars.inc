@@ -212,6 +212,11 @@ int SettleRenownWaveStars(int wave, int seconds)
     g_WavePars[wave - 1] = par;
     g_WaveClearSeconds[wave - 1] = seconds;
     RenownTrace("wave_par", "wave=%d popfile=%s squad=%d enemies=%d par=%d seconds=%d stars=%d", wave, popfile, squad, g_WaveEnemies, par, seconds, stars);
+    if (IsRenownRunInvalid())
+    {
+        // A cheat was used in this run (timer_invalid.inc): no stars, no XP.
+        return 0;
+    }
     PayRenownStarXp(wave, stars, par, seconds);
     return stars;
 }

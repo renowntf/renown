@@ -66,6 +66,14 @@ void SubmitRenownTimedRun()
     }
     body.Set("splitsMs", splits);
     delete splits;
+    if (g_TimerFinishedInvalid[0] != '\0')
+    {
+        JSONObject invalid = new JSONObject();
+        invalid.SetString("reason", g_TimerFinishedInvalid);
+        invalid.SetInt("wave", g_TimerInvalidWave);
+        body.Set("invalid", invalid);
+        delete invalid;
+    }
     body.SetString("finishedAt", GetIsoTimestamp());
     JSONArray squad = new JSONArray();
     for (int index = 0; index < g_TimerFinishedCount; index++)

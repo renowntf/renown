@@ -137,6 +137,7 @@ public Action CommandRenownBoss(int client, int args)
         RenownReply(client, "{error}No spot for %s on this map{reset}", g_RenownBossNames[type]);
         return Plugin_Handled;
     }
+    MarkRenownRunInvalid("spawned", "sm_renown_boss");
     RenownReply(client, "{value}%s{reset} is on its way", g_RenownBossNames[type]);
     return Plugin_Handled;
 }

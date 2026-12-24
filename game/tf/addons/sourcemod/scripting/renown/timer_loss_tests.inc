@@ -85,6 +85,7 @@ public void RenownTest_TimerLoss()
     // The mission is reset in the middle of a wave: no robot win, no run.
     StartRenownTimerTestRun();
     OnRenownTimerWaveFailed();
+    Frame_RenownTimerReset(g_TimerSerial);
     bool resetInWave = !g_TimerLive;
 
     // Wave 1 is lost and the mission is reset a while later: a new run.
@@ -101,6 +102,9 @@ public void RenownTest_TimerLoss()
     LoseRenownTimerTestWave();
     OnRenownTimerWaveStarted(1);
     bool backToFirst = !g_TimerLive || (g_TimerSplitCount == 0 && g_TimerLostTries == 0);
+
+    // Defined in timer_invalid_tests.inc: runs with a cheat.
+    TestRenownTimerInvalid();
 
     g_TimerLive = savedLive;
     g_TimerWaveRunning = savedRunning;
