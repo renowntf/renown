@@ -1,5 +1,7 @@
 import { HTTPClient, Polar, type SDKOptions } from "@polar-sh/sdk";
 
+import { acceptSavedCustomerUpdates } from "./polar-customer-update";
+
 // The Polar API version every request is pinned to (renowntf/renown#176).
 // A request without a Polar-Version header follows Polar's current version,
 // and that moves to 2027-01 on 11 January 2027 with breaking changes to
@@ -20,5 +22,7 @@ function pinnedHttpClient(): HTTPClient {
 export function createPolarClient(
 	options: Omit<SDKOptions, "httpClient">
 ): Polar {
-	return new Polar({ ...options, httpClient: pinnedHttpClient() });
+	return acceptSavedCustomerUpdates(
+		new Polar({ ...options, httpClient: pinnedHttpClient() })
+	);
 }

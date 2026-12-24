@@ -215,6 +215,8 @@ Polar checkout is wired in the code but nothing is on sale: no Polar products ex
 
 Every request to Polar is pinned to API version `2026-10`: the only Polar client, made in `packages/auth/src/lib/polar-client.ts`, adds a `Polar-Version` header (renowntf/renown#176). Without it Polar answers with its current version, which becomes `2027-01` on 11 January 2027 and changes checkout and customer fields. `polar-client.test.ts` fails if the header goes missing or if other code makes its own Polar client or calls Polar directly. Renown has no Polar webhook route today; a webhook endpoint added later must be set to the same version in Polar, because webhook payloads follow the endpoint's own `api_version`, not this header. Move the version only together with an SDK upgrade.
 
+When an account's email or name changes, Better Auth sends it to Polar. `packages/auth/src/lib/polar-customer-update.ts` goes by Polar's status code: a 2xx answer counts as saved even when the SDK can't read the customer in it, for example one without an avatar (renowntf/renown#332). An answer the SDK can't read is logged with its status and field names only, never with values.
+
 ## Trust boundaries
 
 - SourceMod owns combat, pickups, contract completion, progression, and local recovery.
