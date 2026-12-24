@@ -23,7 +23,9 @@ import {
 // The game servers' bridge to the chat: a `!g` line posted by the plugin
 // and the request each server holds for the others' lines. Example data.
 
-const { chatGameTuning, heldChatPolls } = await import("./chat/chat-game");
+const { chatGameTuning, endHeldChatPolls, heldChatPolls } = await import(
+	"./chat/chat-game"
+);
 const HOLD_MS = chatGameTuning.holdMs;
 
 useChatRoutes();
@@ -449,6 +451,15 @@ describe("Chat game bridge: the held request", () => {
 		).json()) as GamePage;
 		expect(page).toEqual({ last: after, lines: [] });
 		expect(heldChatPolls()).toBe(0);
+	});
+
+	test("an API that stops answers every held request at once, empty", async () => {
+		const after = await startId();
+		const held = poll(`serverId=${SERVER}&after=${after}`);
+		await wait(20);
+		expect(heldChatPolls()).toBe(1);
+		endHeldChatPolls();
+		expect(await (await held).json()).toEqual({ last: after, lines: [] });
 	});
 
 	test("one held request per server: a new one ends the old, and a server that hangs up is let go", async () => {

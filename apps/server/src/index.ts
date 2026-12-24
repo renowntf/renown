@@ -36,6 +36,7 @@ import { migrateBarsAtStart, retryBarsMigration } from "./bars-migration-start";
 import { holdBars } from "./bars-ready";
 import { ensureBirthdayIndexes } from "./birthday-store";
 import { BODY_LIMITS } from "./body-limits";
+import { endHeldChatPolls } from "./chat/chat-game";
 import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
 import { ensureChatIndexes } from "./chat/chat-store";
 import { ensurePartyChatIndexes } from "./chat/party-chat";
@@ -477,16 +478,15 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 		fetch: app.fetch,
 		port: Number.parseInt(process.env.PORT ?? "3000", 10),
 	});
-	// On a stop signal, take no new requests, let the running ones finish,
-	// close the services (the database connection with them), then exit. A
-	// deploy no longer waits for a kill, and no write is cut off half way.
+	// On a stop signal: finish the running requests, close the services, exit.
 	const shutdown = () => {
 		const stop = () =>
 			flushTraceQueue()
 				.then(() => runtime.dispose())
 				.finally(() => process.exit(0));
-		// Open event streams never finish on their own: end them first.
+		// Event streams and held chat requests never finish on their own: end them.
 		closeAllStreams();
+		endHeldChatPolls();
 		server.close(stop);
 		// A request that hangs must not hold the deploy: stop anyway.
 		setTimeout(stop, SHUTDOWN_GRACE_MS).unref();

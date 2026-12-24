@@ -52,6 +52,17 @@ export function heldChatPolls(): number {
 	return held.size;
 }
 
+/**
+ * Answers every held request now, empty: the API is stopping. Otherwise one
+ * held request keeps the old API up for the whole stop grace, and a deploy
+ * makes everybody wait that much longer.
+ */
+export function endHeldChatPolls(): void {
+	for (const end of [...held.values()]) {
+		end();
+	}
+}
+
 /** What a line from a private server shows in place of its name. */
 const PRIVATE_SERVER = "Private server";
 
