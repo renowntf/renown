@@ -59,6 +59,8 @@ describe("the staff log", () => {
 			by: "Example mod",
 			id: "mark-1",
 			label: "Marked a run invalid",
+			reason: "Example reason",
+			target: "Example mission",
 		};
 		const role = {
 			action: "grant_mod",
