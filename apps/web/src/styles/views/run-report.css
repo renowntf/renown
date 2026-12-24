@@ -153,3 +153,25 @@
 	width: 15px;
 	height: 15px;
 }
+
+/* Your AFK time in the run, and in one wave. */
+.mr__afk,
+.mr__waves b small {
+	font-family: var(--rn-label);
+	color: var(--rn-ink-soft);
+}
+
+.mr__afk {
+	padding: 0 14px;
+	margin: 10px 0 0;
+	font-size: 17px;
+	line-height: 1.2;
+}
+
+.mr__waves b small {
+	display: block;
+	margin-top: 3px;
+	font-size: 14px;
+	line-height: 1.1;
+	text-transform: none;
+}

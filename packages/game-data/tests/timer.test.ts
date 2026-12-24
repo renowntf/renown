@@ -4,15 +4,16 @@ import {
 	compareTimedRuns,
 	formatRunTime,
 	formatTimeDelta,
+	holdsRunTime,
 	judgeTimedRun,
 	lostTriesLabel,
 	mergeBestSegments,
 	splitDeltas,
 	sumOfBest,
+	TIMER_CATEGORY_LABELS,
 	type TimedRunSubmission,
 	timedRunFinishers,
 	timedRunProblem,
-	TIMER_CATEGORY_LABELS,
 	timerCategoriesForSquad,
 	timerPoints,
 	timerSizeCategory,
@@ -226,5 +227,41 @@ describe("points and rank titles", () => {
 		expect(timerTierForPlace(700, 1000).id).toBe("unique");
 		expect(timerTierForPlace(701, 1000).id).toBe("normal");
 		expect(timerTierForPlace(2, 3).id).toBe("vintage");
+	});
+});
+
+describe("a merc who was AFK", () => {
+	const [medic] = run().squad;
+	if (!medic) {
+		throw new Error("The example run has no merc");
+	}
+	const part = { of: 90, seconds: 60, waves: [] };
+	const away = { ...medic, afk: { ...part, counts: false } };
+	const other = { ...medic, steamId: "76561198000000002" };
+
+	test("holds the time unless the run does not count for them", () => {
+		expect(holdsRunTime(medic)).toBe(true);
+		expect(holdsRunTime({ ...medic, afk: { ...part, counts: true } })).toBe(
+			true
+		);
+		expect(holdsRunTime(away)).toBe(false);
+		expect(holdsRunTime({ ...medic, fromStart: false })).toBe(false);
+	});
+
+	test("stays in the squad while the rest get the time", () => {
+		const squad = [away, other];
+		expect(timedRunProblem(run({ squad }))).toBeNull();
+		expect(timedRunFinishers({ squad })).toEqual([other]);
+		expect(timedRunProblem(run({ squad: [away] }))).toBe(
+			"Everyone in from the start was AFK for most of the run"
+		);
+	});
+
+	test("a wave they were AFK in is no best of theirs", () => {
+		expect(mergeBestSegments([20, 20, 20], [10, 20, 30], [0])).toEqual([
+			20, 10, 10,
+		]);
+		// With no earlier time the wave still needs one.
+		expect(mergeBestSegments(null, [10, 20, 30], [0])).toEqual([10, 10, 10]);
 	});
 });

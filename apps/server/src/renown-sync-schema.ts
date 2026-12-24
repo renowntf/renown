@@ -7,9 +7,9 @@ import {
 	GAUNTLET_SEED_PATTERN,
 	getCasualProgression,
 	LEVEL_CLASSES,
-	type MasteryClassId,
-	MAX_SERVER_CONTRACTS,
 	MASTERY_CONTRACTS,
+	MAX_SERVER_CONTRACTS,
+	type MasteryClassId,
 	MVM_STAT_KEYS,
 	RUN_STAT_KEYS,
 	SEASON_CONTRACTS,
@@ -18,6 +18,7 @@ import {
 import { z } from "zod";
 
 import { headSackReportSchema } from "./head-sack";
+import { runAfkSchema } from "./run-afk-schema";
 import { aotSideSchema, playlistIdSchema } from "./schemas";
 import { tfLoadoutReportSchema } from "./tf-loadout-schema";
 
@@ -115,6 +116,11 @@ export const renownSyncPayloadSchema = z
 		playlistId: playlistIdSchema.optional(),
 		run: z
 			.object({
+				// The merc's AFK time (run-afk.ts); only sent when there is some.
+				afk: runAfkSchema.optional(),
+				// The side of an AOT mission (#177). Optional: MvM, or an
+				// older plugin, sends none.
+				aotSide: aotSideSchema.optional(),
 				// The merc's part in the run, for the squad on the end screen:
 				// class, damage, healing and robots destroyed. Optional: a
 				// plugin older than these fields sends none.
@@ -132,10 +138,6 @@ export const renownSyncPayloadSchema = z
 				// and an older plugin send none; a Gauntlet run then counts
 				// the merc's own cleared waves.
 				depth: z.number().int().nonnegative().max(10_000).optional(),
-				// Gauntlet on a generated mission: its seed (game-data
-				// gauntlet-seed.ts), shown on the board. Optional: a stock
-				// mission and an older plugin send none.
-				seed: z.string().regex(GAUNTLET_SEED_PATTERN).optional(),
 				ducksEarned: z.number().int().nonnegative().max(5),
 				durationSeconds: z.number().int().nonnegative().max(31_536_000),
 				healing: z.number().int().nonnegative().max(2_147_483_647).optional(),
@@ -143,9 +145,8 @@ export const renownSyncPayloadSchema = z
 				// (short-handed.ts). Optional, like `shortHanded`.
 				lowestTeamSize: z.number().int().min(0).max(10).optional(),
 				missionId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
-				// The side of an AOT mission (#177). Optional: MvM, or an
-				// older plugin, sends none.
-				aotSide: aotSideSchema.optional(),
+				// An older plugin still sends it. Taken, never kept (#147).
+				peakThreat: z.number().optional(),
 				robots: z.number().int().nonnegative().max(1_000_000).optional(),
 				runId: z.string().regex(/^[a-z0-9_-]{1,64}$/),
 				// The merc's scoreboard for this run (mvm-stats.ts
@@ -156,14 +157,16 @@ export const renownSyncPayloadSchema = z
 						z.number().int().nonnegative().max(2_147_483_647)
 					)
 					.optional(),
+				// Gauntlet on a generated mission: its seed (game-data
+				// gauntlet-seed.ts), shown on the board. Optional: a stock
+				// mission and an older plugin send none.
+				seed: z.string().regex(GAUNTLET_SEED_PATTERN).optional(),
 				// True when a wave of the run was played with a seat empty
 				// (short-handed.ts). Optional: an older plugin sends none.
 				shortHanded: z.boolean().optional(),
 				// The most mercs on RED at once in the run (Big Squad: 7 to
 				// 10). Optional: an older plugin sends none.
 				squadSize: z.number().int().min(1).max(10).optional(),
-				// An older plugin still sends it. Taken, never kept (#147).
-				peakThreat: z.number().optional(),
 				stars: z.number().int().min(0).max(5),
 				wave: z.number().int().nonnegative().max(10_000),
 				// The class each of `wavesCompleted` was cleared as, in the same

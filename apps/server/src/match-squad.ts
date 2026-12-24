@@ -1,6 +1,7 @@
 import {
 	type MatchSquadMerc,
 	orderMatchSquad,
+	runAfkOf,
 	squadClassId,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -19,6 +20,7 @@ const STEAM_ID = /^[0-9]{17}$/;
 const SQUAD_ROWS = 32;
 
 export interface SquadRow {
+	afk?: unknown;
 	classId?: unknown;
 	damage?: unknown;
 	displayName?: unknown;
@@ -82,7 +84,9 @@ export function matchSquad(
 		const summary = summaries.get(steamId);
 		const stored =
 			typeof row.displayName === "string" ? row.displayName.trim() : "";
+		const afk = runAfkOf(row.afk);
 		squad.push({
+			...(afk ? { afk } : {}),
 			avatarUrl: you
 				? (reader.avatarUrl ?? summary?.image ?? null)
 				: (summary?.image ?? null),

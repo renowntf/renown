@@ -18,8 +18,10 @@ import {
 	eve,
 	evenSplits,
 	getJson,
+	LAUNCH_SEASON,
 	lateJoiner,
 	MISSION,
+	NEXT_SEASON,
 	outcome,
 	postRun,
 	request,
@@ -28,8 +30,6 @@ import {
 	squadOf,
 	staleBests,
 	syncToken,
-	LAUNCH_SEASON,
-	NEXT_SEASON,
 	useSeason,
 	useTimerRoutes,
 	WAVES,
@@ -380,6 +380,33 @@ describe("Submitting a timed run", () => {
 				steamId: ben.steamId,
 			},
 		]);
+	});
+
+	test("a merc AFK for most of the run is listed, and the time is not theirs", async () => {
+		const wave = { counts: false, of: 75, seconds: 60, wave: 2 };
+		const lost = { counts: false, of: 600, seconds: 400, waves: [wave] };
+		const brief = { counts: true, of: 600, seconds: 60, waves: [wave] };
+		const [first, second] = squadOf(ada, ben) as [TimedRunMerc, TimedRunMerc];
+		const answer = await run(600_000, [
+			{ ...first, afk: brief },
+			{ ...second, afk: lost },
+		]);
+		expect(new Set(answer.outcomes.map((entry) => entry.steamId))).toEqual(
+			new Set([ada.steamId])
+		);
+		expect(
+			new Set(database.documents("renown_timer_pbs").map((doc) => doc.steamId))
+		).toEqual(new Set([ada.steamId]));
+		const detail = await getJson<TimerRunDetail>(
+			`/api/renown/timer/runs/${answer.runId}`
+		);
+		expect(detail.squad.map((merc) => merc.afk)).toEqual([brief, lost]);
+
+		// Nobody left whose time it is, and time that cannot be.
+		for (const afk of [lost, { ...brief, seconds: 601 }]) {
+			const refused = await postRun(runBody(500_000, [{ ...first, afk }]));
+			expect(refused.status).toBe(400);
+		}
 	});
 
 	test("every run counts on any, its squad size class and its team class", async () => {

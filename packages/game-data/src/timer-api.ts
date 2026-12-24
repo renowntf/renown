@@ -1,4 +1,5 @@
 import type { TfClassId } from "./live-match";
+import type { RunAfk } from "./run-afk";
 import type { TimerCategory, TimerTrack } from "./timer";
 import type { TimerInvalid } from "./timer-invalid";
 import type { TimerJudgement } from "./timer-records";
@@ -9,6 +10,8 @@ import type { TimerJudgement } from "./timer-records";
 // What the API answers. Times are milliseconds; dates are ISO strings.
 
 export interface TimerSquadMember {
+	/** Their AFK time in the run; missing when there was none (run-afk.ts). */
+	afk?: RunAfk | null;
 	/** The class the merc ended the run on. Null when the server sent none. */
 	classId?: TfClassId | null;
 	/** The merc's 2-letter country (country-boards.ts); null when hidden or unknown. */

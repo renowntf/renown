@@ -1,5 +1,6 @@
 import {
 	compareTimedRuns,
+	type RunAfk,
 	type TimerCategory,
 	type TimerFeedKind,
 	type TimerInvalid,
@@ -41,6 +42,8 @@ export const TIMER_FEED = "renown_timer_feed";
 export const BOARD_ORDER = { timeMs: 1, finishedAt: 1 } as const;
 
 export interface StoredSquadMember {
+	/** Their AFK time in the run; missing when there was none. */
+	afk?: RunAfk;
 	className: string | null;
 	displayName: string;
 	fromStart: boolean;

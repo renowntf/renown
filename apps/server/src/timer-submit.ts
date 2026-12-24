@@ -117,9 +117,14 @@ async function judgeMerc(
 		personalBestMs: existing?.timeMs ?? null,
 		recordMs,
 	});
+	// A wave the merc was AFK for is no best of theirs.
+	const afkWaves = (merc.afk?.waves ?? [])
+		.filter((wave) => !wave.counts)
+		.map((wave) => wave.wave - run.startWave);
 	const bestSegmentsMs = mergeBestSegments(
 		existing?.bestSegmentsMs,
-		run.splitsMs
+		run.splitsMs,
+		afkWaves
 	);
 	if (
 		judgement.improvedPersonalBest &&
@@ -293,6 +298,7 @@ export async function submitTimedRun(
 	const finishers = timedRunFinishers(run);
 	const finishedAt = new Date(run.finishedAt).toISOString();
 	const squad: StoredSquadMember[] = run.squad.map((merc) => ({
+		...(merc.afk ? { afk: merc.afk } : {}),
 		className: merc.className,
 		displayName: displayNameOf(merc),
 		fromStart: merc.fromStart,

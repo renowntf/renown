@@ -272,6 +272,28 @@ describe("run report: wavesCompleted and completedRun", () => {
 		expect(await cleared(LATE)).toEqual([]);
 	});
 
+	test("AFK time is kept with the merc's run and shown on its report", async () => {
+		const afk = {
+			counts: false,
+			of: 900,
+			seconds: 600,
+			waves: [{ counts: false, of: 120, seconds: 90, wave: 3 }],
+		};
+		const waves = ALL_WAVES.filter((wave) => wave !== 3);
+		const away = wonRun({ afk, completedRun: false, wavesCompleted: waves });
+		expect((await sync(LATE, away)).status).toBe(202);
+		expect((await sync(FULL, wonRun({ completedRun: true }))).status).toBe(202);
+		const { sessions } = (await (await request("/api/renown/runs")).json()) as {
+			sessions: { afk?: unknown; id: string }[];
+		};
+		const shown = (steamId: string) =>
+			sessions.find((entry) => entry.id.endsWith(steamId));
+		expect(shown(LATE)?.afk).toEqual(afk);
+		// Nothing for a merc who was not AFK, never "0".
+		expect(shown(FULL)).toBeDefined();
+		expect(shown(FULL)?.afk).toBeUndefined();
+	});
+
 	test("an old report without the fields keeps today's behaviour", async () => {
 		expect((await sync(OLD_PLUGIN, wonRun())).status).toBe(202);
 		const row = session(OLD_PLUGIN);

@@ -6,7 +6,12 @@ import type {
 	TimerSquadMember,
 	TimerTier,
 } from "@renown/game-data";
-import { seasonKeyLabel, TIMER_ALL_TIME, TIMER_TIERS } from "@renown/game-data";
+import {
+	holdsRunTime,
+	seasonKeyLabel,
+	TIMER_ALL_TIME,
+	TIMER_TIERS,
+} from "@renown/game-data";
 
 import { zoneDay } from "@/lib/time-zone/format";
 
@@ -100,10 +105,10 @@ export function ordinal(value: number): string {
 	}
 }
 
-/** Names of the mercs who played the whole run, then the late ones. */
+/** Names of the mercs whose time the run is. */
 export function squadNames(members: readonly TimerSquadMember[]): string {
 	const names = members
-		.filter((member) => member.fromStart)
+		.filter(holdsRunTime)
 		.map((member) => member.displayName);
 	return names.length > 0 ? names.join(", ") : "Unknown squad";
 }

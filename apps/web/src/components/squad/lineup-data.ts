@@ -8,7 +8,7 @@ import type {
 	PartyStatus,
 	RunDebrief,
 } from "@renown/game-data";
-import { debriefXpTotal } from "@renown/game-data";
+import { afkTimeText, debriefXpTotal } from "@renown/game-data";
 
 import { partySlots } from "../party-roster";
 import { formatNumber } from "../portal/shared";
@@ -150,6 +150,10 @@ export function matchLineup(
 	const healer = best((merc) => merc.healing);
 	return shown.map((merc) => {
 		const stats = [];
+		// Their AFK time comes first: only three facts fit a plate.
+		if (merc.afk) {
+			stats.push({ label: "AFK", value: afkTimeText(merc.afk) });
+		}
 		if (merc.damage !== null) {
 			stats.push({ label: "Damage", value: formatNumber(merc.damage) });
 		}

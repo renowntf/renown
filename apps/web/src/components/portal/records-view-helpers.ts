@@ -7,7 +7,7 @@ import type {
 	TimerSquadMember,
 	TimerTrack,
 } from "@renown/game-data";
-import { TIMER_TRACKS } from "@renown/game-data";
+import { holdsRunTime, TIMER_TRACKS } from "@renown/game-data";
 
 /**
  * One row per run and kind, at most `limit`: a run that set the record in
@@ -41,7 +41,7 @@ export function holderLine(
 		return "";
 	}
 	const names = summary.squad
-		.filter((member) => member.fromStart)
+		.filter(holdsRunTime)
 		.map((member) => member.displayName);
 	if (names.length <= 2) {
 		return names.join(" and ");

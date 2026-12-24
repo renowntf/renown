@@ -6,6 +6,7 @@
 // for the whole board.
 
 import {
+	holdsRunTime,
 	lostTriesLabel,
 	type TimerBoardRow,
 	type TimerSquadMember,
@@ -72,7 +73,7 @@ export function BoardPodium({
 }) {
 	const zone = useTimeZone();
 	const places: PodiumPlace[] = rows.map((row) => {
-		const finishers = row.squad.filter((member) => member.fromStart);
+		const finishers = row.squad.filter(holdsRunTime);
 		const lead = finishers[0]?.displayName ?? row.squad[0]?.displayName;
 		const merc = podiumSquadMerc(row.squad);
 		return {
@@ -174,7 +175,7 @@ export function BoardRow({
 			className={`rn-row rc-run ${ranIn(row, you) ? "is-you" : ""}`}
 			href={recordsHref({ kind: "run", runId: row.runId })}
 			label={`${ordinal(row.place)} place, ${row.squad
-				.filter((member) => member.fromStart)
+				.filter(holdsRunTime)
 				.map((member) => member.displayName)
 				.join(", ")}. Open the run.`}
 		>

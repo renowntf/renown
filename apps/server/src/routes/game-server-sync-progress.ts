@@ -42,18 +42,6 @@ export function syncDisplayName(steamId: string): string {
 /** Writes and reads one merc's leaderboard rows. */
 function leaderboardRows(steamId: string, displayName: string) {
 	return {
-		/** The value this merc already holds on one leaderboard. */
-		ranked: (filter: BoardFilter) =>
-			Effect.gen(function* () {
-				const entry = yield* (yield* Database).run((db) =>
-					db
-						.collection("renown_leaderboard_entries")
-						.findOne({ ...filter, steamId })
-				);
-				return entry && typeof entry.value === "number"
-					? entry.value
-					: undefined;
-			}),
 		/** Writes one leaderboard row for this merc. */
 		rank: (
 			filter: BoardFilter,
@@ -79,6 +67,18 @@ function leaderboardRows(steamId: string, displayName: string) {
 					)
 				);
 			}),
+		/** The value this merc already holds on one leaderboard. */
+		ranked: (filter: BoardFilter) =>
+			Effect.gen(function* () {
+				const entry = yield* (yield* Database).run((db) =>
+					db
+						.collection("renown_leaderboard_entries")
+						.findOne({ ...filter, steamId })
+				);
+				return entry && typeof entry.value === "number"
+					? entry.value
+					: undefined;
+			}),
 	};
 }
 
@@ -93,6 +93,8 @@ function runSessionFields(
 		// The merc's part in the run, for the squad on the end screen. A plugin
 		// older than the fields leaves what an earlier report set in place.
 		...(run.classId ? { classId: run.classId } : {}),
+		// Their AFK time (run-afk.ts). A plugin from before it sends none.
+		...(run.afk ? { afk: run.afk } : {}),
 		...(run.damage === undefined ? {} : { damage: run.damage }),
 		...(run.healing === undefined ? {} : { healing: run.healing }),
 		...(run.robots === undefined ? {} : { robots: run.robots }),

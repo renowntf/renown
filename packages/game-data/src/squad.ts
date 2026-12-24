@@ -6,6 +6,8 @@
 // This file stands on its own, so the portal and the API can each use it
 // without the rest of the game data.
 
+import { type RunAfk, runAfkOf } from "./run-afk";
+
 /** The classes a merc can show as. The same list as `TF_CLASS_IDS`. */
 const SQUAD_CLASS_IDS = [
 	"scout",
@@ -25,6 +27,8 @@ export type SquadClassId = (typeof SQUAD_CLASS_IDS)[number];
 export const MATCH_SQUAD_MAX = 10;
 
 export interface MatchSquadMerc {
+	/** Their AFK time in the run (run-afk.ts); missing when there was none. */
+	afk?: RunAfk;
 	/** A Steam avatar, when the API knows it. */
 	avatarUrl: string | null;
 	/** The class played when the run was last reported. Null when unknown. */
@@ -74,7 +78,9 @@ function parseMerc(value: unknown): MatchSquadMerc | null {
 	const name =
 		typeof value.displayName === "string" ? value.displayName.trim() : "";
 	const avatar = typeof value.avatarUrl === "string" ? value.avatarUrl : "";
+	const afk = runAfkOf(value.afk);
 	return {
+		...(afk ? { afk } : {}),
 		avatarUrl:
 			avatar.length <= 512 && avatar.startsWith("https://") ? avatar : null,
 		classId: squadClassId(value.classId),

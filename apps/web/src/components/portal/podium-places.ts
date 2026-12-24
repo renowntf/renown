@@ -1,8 +1,8 @@
 // What a podium place holds, and the pure rules about it: the initials plate,
 // the place's TF2 class, and which merc of a squad stands for a run.
 
-import type { TfClassId } from "@renown/game-data";
-import { TF_CLASS_IDS } from "@renown/game-data";
+import type { RunAfk, TfClassId } from "@renown/game-data";
+import { holdsRunTime, TF_CLASS_IDS } from "@renown/game-data";
 import type { ComponentType, ReactNode } from "react";
 
 export interface PodiumPlace {
@@ -82,14 +82,18 @@ export function podiumClassOf(
  */
 export function podiumSquadMerc(
 	squad: readonly {
+		afk?: RunAfk | null;
 		classId?: TfClassId | null;
 		fromStart?: boolean;
 		steamId: string;
 	}[]
 ): { classId: TfClassId; steamId: string } | null {
 	const merc =
-		squad.find((member) => member.fromStart !== false && member.classId) ??
-		squad.find((member) => member.classId);
+		squad.find(
+			(member) =>
+				holdsRunTime({ ...member, fromStart: member.fromStart !== false }) &&
+				member.classId
+		) ?? squad.find((member) => member.classId);
 	return merc?.classId
 		? { classId: merc.classId, steamId: merc.steamId }
 		: null;

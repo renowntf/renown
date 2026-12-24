@@ -5,6 +5,7 @@
 // turns it on, and their grey list under the board, without places.
 
 import {
+	holdsRunTime,
 	lostTriesLabel,
 	type TimerInvalidRun,
 	timerInvalidWords,
@@ -94,7 +95,7 @@ export function InvalidRow({
 	const lost = lostTriesLabel(row.lostTries);
 	const why = timerInvalidWords(row.invalid);
 	const names = row.squad
-		.filter((member) => member.fromStart)
+		.filter(holdsRunTime)
 		.map((member) => member.displayName)
 		.join(", ");
 	return (

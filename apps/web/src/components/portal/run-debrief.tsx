@@ -14,6 +14,7 @@ import {
 	aotMissionSide,
 	debriefBonusRolls,
 	findMapById,
+	runAfkText,
 } from "@renown/game-data";
 import Image from "next/image";
 import { useMemo } from "react";
@@ -123,6 +124,7 @@ export function RunDebriefView({
 							</span>
 							<span>{formatDuration(run.durationSeconds)}</span>
 							<span>Wave {run.wave}</span>
+							{run.afk ? <span>{runAfkText(run.afk, "you")}</span> : null}
 						</p>
 						<div className="db-head__stars">
 							<Stars stars={run.stars} />

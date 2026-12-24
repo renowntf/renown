@@ -4,6 +4,7 @@ import {
 	DEFAULT_STATS,
 	isAotSide,
 	parseRunScoreboard,
+	runAfkOf,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -43,7 +44,9 @@ function countOf(value: unknown): number {
 
 /** The fields every view of one stored run row shares. */
 function storedRunBasics(row: Document) {
+	const afk = runAfkOf(row.afk);
 	return {
+		...(afk ? { afk } : {}),
 		...(isAotSide(row.aotSide) ? { aotSide: row.aotSide } : {}),
 		completed: row.completed === true,
 		ducksEarned: countOf(row.ducksEarned),
@@ -153,6 +156,10 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 					);
 					return c.json(
 						{
+							// The robot heads each merc banked from this run, or null
+							// when nobody did (match-heads.ts). Not a `debrief`: the
+							// API keeps no XP or loot to fill one.
+							headCount: matchHeadCount(squad, [row, ...mates]),
 							run: {
 								...storedRunBasics(row),
 								displayName: textOr(row.displayName, session.user.name),
@@ -166,10 +173,6 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 							},
 							squad,
 							stats,
-							// The robot heads each merc banked from this run, or null
-							// when nobody did (match-heads.ts). Not a `debrief`: the
-							// API keeps no XP or loot to fill one.
-							headCount: matchHeadCount(squad, [row, ...mates]),
 						},
 						200,
 						PRIVATE

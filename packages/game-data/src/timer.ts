@@ -11,6 +11,7 @@
 // shapes in timer-api.ts, runs that do not count in timer-invalid.ts; this
 // file re-exports all three.
 
+import type { RunAfk } from "./run-afk";
 import type { TimerInvalid } from "./timer-invalid";
 
 /**
@@ -147,6 +148,8 @@ export const TIMER_MAX_LOST_TRIES = 999;
 export const TIMER_MAX_WAVES = 64;
 
 export interface TimedRunMerc {
+	/** Their AFK time in the run (run-afk.ts); only sent when there is some. */
+	afk?: RunAfk;
 	/** The merc's class at the end of the run, for example "medic". */
 	className: string | null;
 	displayName: string;
@@ -170,16 +173,6 @@ export interface TimedRunSubmission {
 	finishedAt: string;
 	/** Set on a run that does not count (timer-invalid.ts). */
 	invalid?: TimerInvalid;
-	mapId: string;
-	/** The population file, as `findMissionWaves` reads it. */
-	missionId: string;
-	runId: string;
-	serverId: string;
-	/**
-	 * The run time at the moment each wave was cleared, one per wave of the
-	 * route, in order. The last one is the run time.
-	 */
-	splitsMs: readonly number[];
 	/**
 	 * Waves the squad lost on the way and played again. Their time is not in
 	 * the run time. Missing from an older plugin, which ended the timed run
@@ -191,6 +184,16 @@ export interface TimedRunSubmission {
 	 * the fewest mercs on RED. The run still counts; boards mark it.
 	 */
 	lowestTeamSize?: number;
+	mapId: string;
+	/** The population file, as `findMissionWaves` reads it. */
+	missionId: string;
+	runId: string;
+	serverId: string;
+	/**
+	 * The run time at the moment each wave was cleared, one per wave of the
+	 * route, in order. The last one is the run time.
+	 */
+	splitsMs: readonly number[];
 	/** Mercs in the server when the last wave was cleared. */
 	squad: readonly TimedRunMerc[];
 	/**
@@ -246,14 +249,27 @@ export function timedRunProblem(
 	if (!run.squad.some((merc) => merc.fromStart)) {
 		return "Nobody played the run from the start";
 	}
+	if (!run.squad.some(holdsRunTime)) {
+		return "Everyone in from the start was AFK for most of the run";
+	}
 	return null;
 }
 
-/** Mercs whose time counts: in from the first wave and in at the end. */
+/**
+ * Whether a run's time is the merc's: in from the first wave, in at the end,
+ * and not AFK for most of it (run-afk.ts).
+ */
+export function holdsRunTime(
+	merc: Pick<TimedRunMerc, "fromStart"> & { afk?: RunAfk | null }
+): boolean {
+	return merc.fromStart && merc.afk?.counts !== false;
+}
+
+/** Mercs whose time counts (`holdsRunTime`). */
 export function timedRunFinishers(
 	run: Pick<TimedRunSubmission, "squad">
 ): readonly TimedRunMerc[] {
-	return run.squad.filter((merc) => merc.fromStart);
+	return run.squad.filter(holdsRunTime);
 }
 
 export * from "./timer-api";

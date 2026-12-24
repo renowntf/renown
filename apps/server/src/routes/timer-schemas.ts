@@ -14,6 +14,7 @@ import {
 import { z } from "zod";
 
 import type { AppContext } from "../http";
+import { runAfkSchema } from "../run-afk-schema";
 
 // What the timer routes take (timer.ts, timer-invalid.ts): the parts every
 // request shares, and the run a game server sends.
@@ -62,6 +63,8 @@ export const submissionSchema = z
 			.array(
 				z
 					.object({
+						// Only sent when there is some, by a plugin that counts it.
+						afk: runAfkSchema.optional(),
 						className: z
 							.string()
 							.regex(/^[a-z_]{1,32}$/)

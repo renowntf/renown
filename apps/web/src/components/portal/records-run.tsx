@@ -7,12 +7,15 @@
 import type {
 	TimerInvalid,
 	TimerRunDetail,
+	TimerSquadMember,
 	TimerWaveRecord,
 } from "@renown/game-data";
 import {
+	afkTimeText,
 	findMapById,
 	formatRunTime,
 	lostTriesLabel,
+	runAfkText,
 	splitDeltas,
 	staffRoleOf,
 	TIMER_ALL_TIME,
@@ -65,6 +68,34 @@ const RunMark = dynamic(
 	{ ssr: false }
 );
 
+/** What the run's time is to a merc of its squad, with their AFK time. */
+function squadNote({ afk, fromStart }: TimerSquadMember): string {
+	const away = afk ? runAfkText(afk) : null;
+	if (!fromStart) {
+		const late = "Joined late, so this time is not theirs";
+		return away ? `${late}. ${away}` : late;
+	}
+	return away ?? "Played the whole run";
+}
+
+/** The mercs who were AFK in one wave: "Example Merc AFK 1 min of 2 min". */
+function waveAfkNotes(
+	squad: readonly TimerSquadMember[],
+	wave: number
+): { key: string; note: string }[] {
+	return squad.flatMap((member) => {
+		const part = member.afk?.waves.find((entry) => entry.wave === wave);
+		return part
+			? [
+					{
+						key: member.steamId,
+						note: `${member.displayName} AFK ${afkTimeText(part)}`,
+					},
+				]
+			: [];
+	});
+}
+
 /** The splits of a run next to the record's, wave by wave. */
 function SplitsLedger({
 	isRecord,
@@ -110,7 +141,14 @@ function SplitsLedger({
 						const mark = marks[position];
 						return (
 							<tr key={wave}>
-								<th scope="row">{wave}</th>
+								<th scope="row">
+									{wave}
+									{waveAfkNotes(run.squad, wave).map(({ key, note }) => (
+										<small className="rc-afk" key={key}>
+											{note}
+										</small>
+									))}
+								</th>
 								<td>
 									<RunTime ms={split} />
 								</td>
@@ -433,15 +471,14 @@ export function RecordsRun({
 												)}
 												size="row"
 											/>
-											<small>
-												{member.fromStart
-													? "Played the whole run"
-													: "Joined late, so this time is not theirs"}
-											</small>
+											<small>{squadNote(member)}</small>
 										</span>
 										{member.fromStart ? null : (
 											<span className="rn-tag rc-late">Joined late</span>
 										)}
+										{member.afk ? (
+											<span className="rn-tag rc-late">AFK</span>
+										) : null}
 									</RecordsLink>
 								</li>
 							))}

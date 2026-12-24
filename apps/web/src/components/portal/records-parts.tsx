@@ -13,6 +13,7 @@ import type {
 import {
 	formatRunTime,
 	formatTimeDelta,
+	holdsRunTime,
 	TIMER_TRACK_LABELS,
 } from "@renown/game-data";
 import {
@@ -210,8 +211,9 @@ export function SquadNames({
 	squad: readonly TimerSquadMember[];
 	you?: string | null;
 }) {
-	const finishers = squad.filter((member) => member.fromStart);
-	const late = squad.length - finishers.length;
+	const finishers = squad.filter(holdsRunTime);
+	const late = squad.filter((member) => !member.fromStart).length;
+	const afk = squad.length - finishers.length - late;
 	const paint = (steamId: string) => {
 		const look = looks?.get(steamId);
 		const color = look ? paintColorOf(look) : undefined;
@@ -248,6 +250,7 @@ export function SquadNames({
 			))}
 			{finishers.length === 0 ? "Unknown squad" : null}
 			{late > 0 ? <em> +{late} joined late</em> : null}
+			{afk > 0 ? <em> +{afk} AFK</em> : null}
 		</span>
 	);
 }

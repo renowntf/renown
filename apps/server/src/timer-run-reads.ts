@@ -5,6 +5,7 @@ import {
 	type TimerCompare,
 	type TimerRunDetail,
 	type TimerTrack,
+	timedRunFinishers,
 	timerPoints,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -110,7 +111,7 @@ async function readCompareRecord(db: Db, board: TimerBoardKey) {
 	}
 	const run = (await readRuns(db, [top.runId])).get(top.runId);
 	const members = run
-		? run.squad.filter((merc) => merc.fromStart)
+		? timedRunFinishers(run)
 		: [{ displayName: top.displayName }];
 	return {
 		displayName: squadName(members),

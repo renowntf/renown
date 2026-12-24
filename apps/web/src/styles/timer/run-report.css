@@ -233,3 +233,14 @@
 	flex: none;
 	background: var(--rn-ink-soft);
 }
+
+/* Who was AFK in a wave, under its number. */
+.rc-ledger tbody th .rc-afk {
+	display: block;
+	margin-top: 3px;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.15;
+	color: var(--rn-ink-soft);
+	overflow-wrap: anywhere;
+}

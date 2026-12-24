@@ -106,7 +106,9 @@ Needs the sync token as `Authorization: Bearer <token>` and a server id on the a
 | `splitsMs` | The run time at each wave cleared, one per wave; the last one is `durationMs` |
 | `finishedAt` | When the last wave was cleared |
 | `invalid` | Optional. `{ reason, wave }` for a run that does not count. The limit of 15 seconds a wave does not hold for it, so skipped waves fit |
-| `squad` | The mercs in the server at the end, each with `steamId` (17 digits), `displayName`, `className` (or null) and `fromStart` |
+| `squad` | The mercs in the server at the end, each with `steamId` (17 digits), `displayName`, `className` (or null) and `fromStart`. `afk` is optional, see below |
+
+AFK time: `afk` is `{ counts, of, seconds, waves }`, in seconds of the fight, sent only for a merc who was AFK. `counts` is false when they were AFK for more than the server's share of the run (`renown_afk_share`, half unless it is changed): they stay in the squad, marked AFK, and the time is not theirs. `waves` lists each wave they were AFK in as `{ counts, of, seconds, wave }`. The run report of a sync has the same `afk` field. A run without it shows nothing.
 
 Answers:
 

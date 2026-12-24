@@ -62,12 +62,16 @@ export function splitDeltas(
  */
 export function mergeBestSegments(
 	best: readonly number[] | null | undefined,
-	splitsMs: readonly number[]
+	splitsMs: readonly number[],
+	skipped: readonly number[] = []
 ): number[] {
 	const segments = waveSegments(splitsMs);
 	return segments.map((segment, index) => {
 		const earlier = best?.[index];
-		return typeof earlier === "number" && earlier < segment ? earlier : segment;
+		return typeof earlier === "number" &&
+			(earlier < segment || skipped.includes(index))
+			? earlier
+			: segment;
 	});
 }
 

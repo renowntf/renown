@@ -8,9 +8,11 @@ import type {
 	RunSession,
 } from "@renown/game-data";
 import {
+	afkTimeText,
 	aotMissionSide,
 	findMapById,
 	MVM_MISSIONS,
+	runAfkText,
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
 import Image from "next/image";
@@ -140,6 +142,7 @@ export function MatchResultPanel({
 				<Stars stars={run.stars} />
 				<b>{run.stars} of 5 stars</b>
 			</div>
+			{run.afk ? <p className="mr__afk">{runAfkText(run.afk, "you")}</p> : null}
 			<dl className="mr__numbers">
 				<div>
 					<dt>Time</dt>
@@ -156,12 +159,20 @@ export function MatchResultPanel({
 			</dl>
 			{run.waveStars.length > 0 ? (
 				<ol aria-label="Stars per wave" className="mr__waves">
-					{run.waveStars.map((waveStar, index) => (
-						<li key={`wave-${index + 1}`}>
-							<b>Wave {index + 1}</b>
-							<Stars stars={waveStar} />
-						</li>
-					))}
+					{run.waveStars.map((waveStar, index) => {
+						const away = run.afk?.waves.find(
+							(entry) => entry.wave === index + 1
+						);
+						return (
+							<li key={`wave-${index + 1}`}>
+								<b>
+									Wave {index + 1}
+									{away ? <small>AFK {afkTimeText(away)}</small> : null}
+								</b>
+								<Stars stars={waveStar} />
+							</li>
+						);
+					})}
 				</ol>
 			) : null}
 			<dl className="mr__career">

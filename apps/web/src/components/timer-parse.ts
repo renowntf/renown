@@ -26,6 +26,7 @@ import {
 	isTimerCategory,
 	isTimerTrack,
 	parseTimerInvalid,
+	runAfkOf,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
 
@@ -72,7 +73,9 @@ function parseSquadMember(value: unknown): TimerSquadMember | null {
 		return null;
 	}
 	const country = filledText(value.country);
+	const afk = runAfkOf(value.afk);
 	return {
+		...(afk ? { afk } : {}),
 		classId: isTfClassId(value.classId) ? value.classId : null,
 		country: country && /^[A-Z]{2}$/.test(country) ? country : null,
 		displayName: filledText(value.displayName) ?? "Mercenary",

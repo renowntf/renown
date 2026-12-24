@@ -94,6 +94,7 @@ export function squadOf(
 	run: Pick<StoredTimedRun, "squad">
 ): TimerSquadMember[] {
 	return run.squad.map((merc) => ({
+		...(merc.afk ? { afk: merc.afk } : {}),
 		// The class the merc set the time on, so a record's podium shows the
 		// squad as they cleared it.
 		classId: squadClassId(merc.className),
