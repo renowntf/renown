@@ -130,7 +130,7 @@ export const CHAT_EMOTES: readonly ChatEmote[] = [
 		"Meteor Shower"
 	),
 	item("bats", "/assets/renown/items/spell-bats.webp", "Bats"),
-	item("renown", "/assets/renown/logo/renown-face-64.png", "Renown"),
+	item("renown", "/assets/renown/logo/rosette-round-128.png", "Renown"),
 	...PASS_EMOTES.map(({ emote }) => emote),
 ];
 
