@@ -138,32 +138,7 @@ RenownSeasonalEvent GetRenownSeasonalEvent()
 void ShowRenownAnnouncement(const char[] text)
 {
     ShowRenownSharedMessage(text);
-    if (g_KeyHintTextMessage < 0)
-    {
-        return;
-    }
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (!IsRenownPlayer(client))
-        {
-            continue;
-        }
-        Handle message = StartMessageOne("KeyHintText", client);
-        if (message == null)
-        {
-            continue;
-        }
-        if (GetFeatureStatus(FeatureType_Native, "GetUserMessageType") == FeatureStatus_Available && GetUserMessageType() == UM_Protobuf)
-        {
-            PbAddString(message, "hints", text);
-        }
-        else
-        {
-            BfWriteByte(message, 1);
-            BfWriteString(message, text);
-        }
-        EndMessage();
-    }
+    ShowRenownSideNotice(text);
 }
 
 void ShowRenownSeasonalAnnouncement()

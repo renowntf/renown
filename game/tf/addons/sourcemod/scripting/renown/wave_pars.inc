@@ -300,3 +300,5 @@ void PayRenownRunStarXp(int client, int stars)
     AddPlayerXp(client, xp);
     RenownChat(client, "Mission time: {value}%d %s{reset}, {xp}+%d XP{reset}", stars, stars == 1 ? "star" : "stars", xp);
 }
+
+#include "renown/star_limits.inc"

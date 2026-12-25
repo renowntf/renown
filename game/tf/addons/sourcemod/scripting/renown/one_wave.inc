@@ -292,6 +292,7 @@ void TickRenownOneWaveHud()
 void TickRenownFrame()
 {
     TickRenownOneWaveHud();
+    TickRenownTimerPanel();
 }
 
 // A batch started (events_waves.inc). True when the wave start was handled

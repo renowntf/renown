@@ -37,7 +37,7 @@
 bool g_RenownMissionOver;
 float g_RenownMissionOverAt;
 int g_RenownMissionOverSerial;
-// How it ended, for the line under the run timer until the map changes.
+// How it ended, for the line at the top until the map changes.
 bool g_RenownMissionOverWon;
 RenownObjective g_RenownMissionOverObjective;
 Handle g_RenownMissionOverHud;
@@ -145,7 +145,7 @@ void HoldRenownMissionOver(const char[] reason, bool won)
     ShowRenownMissionOverLine();
 }
 
-// "Escort won · next mission in 18 s" under the run timer, where the
+// "Escort won · next mission in 18 s" at the top of the screen, where the
 // mission's own line was, from the end until the map changes
 // (renowntf/renown#137). TF2 resets the round about 5 s after the win and
 // shows wave 1 again; this line says the mission is over all along.

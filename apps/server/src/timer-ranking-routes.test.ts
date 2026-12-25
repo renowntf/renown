@@ -290,6 +290,7 @@ describe("Timer run detail and comparison", () => {
 		});
 		expect(compare.mercs).toEqual([
 			{
+				bestSegmentsMs: Array.from({ length: WAVES }, () => 500_000 / WAVES),
 				personalBestMs: 500_000,
 				personalBestSplitsMs: evenSplits(WAVES, 500_000),
 				place: 1,
@@ -297,6 +298,7 @@ describe("Timer run detail and comparison", () => {
 				steamId: ada.steamId,
 			},
 			{
+				bestSegmentsMs: Array.from({ length: WAVES }, () => 560_000 / WAVES),
 				personalBestMs: 560_000,
 				personalBestSplitsMs: evenSplits(WAVES, 560_000),
 				place: 2,
@@ -304,6 +306,7 @@ describe("Timer run detail and comparison", () => {
 				steamId: cy.steamId,
 			},
 			{
+				bestSegmentsMs: [],
 				personalBestMs: null,
 				personalBestSplitsMs: [],
 				place: null,
@@ -311,6 +314,14 @@ describe("Timer run detail and comparison", () => {
 				steamId: eve.steamId,
 			},
 		]);
+
+		expect(compare.waveRecords).toEqual(
+			Array.from({ length: WAVES }, (_, index) => ({
+				displayName: `${ada.name}, ${ben.name}`,
+				segmentMs: 500_000 / WAVES,
+				wave: index + 1,
+			}))
+		);
 
 		const tooMany = Array.from(
 			{ length: 11 },
@@ -330,6 +341,7 @@ describe("Timer run detail and comparison", () => {
 			mercs: [],
 			record: null,
 			seasonRecord: null,
+			waveRecords: [],
 		});
 	});
 });

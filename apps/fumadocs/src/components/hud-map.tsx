@@ -2,7 +2,8 @@
 // for the Game modes page. It draws no game art: TF2's own parts are plain
 // grey plates, and each Renown line is a numbered pin at the spot the
 // plugin puts it (the SetHudTextParams x and y in
-// game/tf/addons/sourcemod/scripting/renown/, where -1 means centred).
+// game/tf/addons/sourcemod/scripting/renown/, where -1 means centred, or
+// TF2's own hint box and side panel).
 // The legend under the map says what each pin shows, so the map stays
 // readable on a phone.
 
@@ -18,8 +19,7 @@ interface Pin {
 	/** Drawn centred on the screen (the plugin's x of -1). */
 	centred?: true;
 	title: string;
-	/** Where the plugin draws it as parts of the screen. A centred pin's x
-	 * only steps the timer and the line under it apart, as they sit close. */
+	/** Where the plugin draws it as parts of the screen. */
 	x: number;
 	y: number;
 }
@@ -36,25 +36,17 @@ const PLATES: readonly Plate[] = [
 const PINS: readonly Pin[] = [
 	{
 		about:
-			"Timed runs only. The run time to the millisecond and the gap to your own best at the last split, green when ahead and red when behind. !hud or !timer hides it.",
-		centred: true,
-		title: "Run timer",
-		x: 0.47,
-		y: 0.11,
-	},
-	{
-		about:
-			"One line under the timer: the Raid or Escort clock and its objective, or the Gauntlet's wave and Spare Parts.",
+			"One line under the wave bar: the Raid or Escort clock and its objective, or the Gauntlet's wave and Spare Parts.",
 		centred: true,
 		title: "Objective or Gauntlet line",
-		x: 0.53,
+		x: 0.5,
 		y: 0.15,
 	},
 	{
 		about:
-			"TF2's hint box: contract progress, XP from picked-up credits, the ready-up count and other short notes.",
+			"TF2's hint box. On Missions, Blitz and Elite Ops it holds the run time, this wave's time and the wave; !hud or !timer hides it. Contract progress, XP from picked-up credits, the ready-up count and other short notes take the box for a few seconds.",
 		centred: true,
-		title: "Hints",
+		title: "Run timer and hints",
 		x: 0.5,
 		y: 0.72,
 	},
@@ -65,6 +57,13 @@ const PINS: readonly Pin[] = [
 		title: "Revive progress",
 		x: 0.5,
 		y: 0.82,
+	},
+	{
+		about:
+			"On Missions, Blitz and Elite Ops: the stars the clock still has, your best and the record, for the wave and for the mission. !panel hides it. Announcements and team contracts show here too.",
+		title: "Side panel",
+		x: 0.88,
+		y: 0.45,
 	},
 	{
 		about:

@@ -51,7 +51,6 @@ public void OnRenownTimerCompareResponse(HTTPResponse response, any serial, cons
     int data[RENOWN_TIMER_MERC_SLOTS];
     for (int client = 1; client <= MaxClients; client++)
     {
-        RefreshRenownTimerHudDelta(client);
         if (!IsRenownTimerMerc(client))
         {
             continue;
@@ -102,6 +101,7 @@ public void OnRenownTimerSubmitResponse(HTTPResponse response, any serial, const
         return;
     }
     AnnounceRenownTimerOutcomes(root);
+    MarkRenownTimerBestsOld();
 }
 
 void AnnounceRenownTimerOutcomes(JSONObject root)

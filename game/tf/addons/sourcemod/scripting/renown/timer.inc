@@ -26,11 +26,12 @@
 //
 // Times come from a SourceMod profiler, which reads the high resolution
 // clock and is sampled only at splits, so they stay exact to the millisecond
-// however long the server has been up. The HUD adds engine time on top of the
-// last sample while a wave runs, and holds still between waves.
+// however long the server has been up. The clock on the screen adds engine
+// time on top of the last sample while a wave runs, and holds still between
+// waves. timer_panel.inc draws it, with the stars, bests and records.
 //
-// Without REST in Pawn the timer and the HUD still run and the run time is
-// printed, but nothing is sent and the record commands say so.
+// Without REST in Pawn the timer and its panels still run and the run time
+// is printed, but nothing is sent and the record commands say so.
 
 // Keep these in step with packages/game-data/src/timer.ts.
 #define RENOWN_TIMER_MAX_SPLITS 64
@@ -40,13 +41,6 @@
 #define RENOWN_TIMER_MAX_LOST_TRIES 999
 #define RENOWN_TIMER_EVEN_DELTA "±0:00.000"
 
-#define RENOWN_TIMER_HUD_INTERVAL 0.1
-#define RENOWN_TIMER_HUD_HOLD 0.3
-#define RENOWN_TIMER_HUD_X -1.0
-// At the top, a little below TF2's wave bar: the same line as the Gauntlet
-// and objective clocks (gauntlet_hud.inc, objective_clock.inc) (#191).
-#define RENOWN_TIMER_HUD_Y 0.15
-#define RENOWN_TIMER_FINISH_HOLD 8.0
 // One record lookup per merc this often.
 #define RENOWN_TIMER_ASK_COOLDOWN 3.0
 #define RENOWN_TIMER_LOG_SECONDS 60
@@ -74,8 +68,7 @@ ConVar g_CvarTimerHudDefault;
 ConVar g_CvarTimerCheats;
 ConVar g_CvarTimerTimescale;
 Cookie g_CookieTimerHud;
-Handle g_TimerHudSync;
-Handle g_TimerHudTimer;
+Cookie g_CookieTimerSide;
 Profiler g_TimerProfiler;
 
 // The run being timed.
@@ -133,9 +126,9 @@ bool g_TimerFinishedFromStart[RENOWN_TIMER_MAX_SQUAD];
 int g_TimerFinishedClients[RENOWN_TIMER_MAX_SQUAD];
 int g_TimerFinishedPbMs[RENOWN_TIMER_MAX_SQUAD];
 
+// The clock in the center and the panel at the side (timer_panel.inc).
 bool g_TimerHudOn[MAXPLAYERS + 1];
-bool g_TimerHudHasDelta[MAXPLAYERS + 1];
-int g_TimerHudDelta[MAXPLAYERS + 1];
+bool g_TimerSideOn[MAXPLAYERS + 1];
 float g_TimerNextAskAt[MAXPLAYERS + 1];
 // Whose personal best a !pb lookup is for; empty for the asker's own.
 char g_TimerPbSubject[MAXPLAYERS + 1][MAX_NAME_LENGTH];
@@ -145,13 +138,13 @@ char g_TimerPbSubject[MAXPLAYERS + 1][MAX_NAME_LENGTH];
 void CreateRenownTimerConVars()
 {
     g_CvarTimer = CreateConVar("renown_timer", "1", "Time Missions, Blitz and Elite Ops runs to the millisecond and send them to the renown.tf records", FCVAR_NOTIFY, true, 0.0, true, 1.0);
-    g_CvarTimerHudDefault = CreateConVar("renown_timer_hud_default", "1", "Show the run timer HUD to mercs who have not turned it on or off with !hud", _, true, 0.0, true, 1.0);
+    g_CvarTimerHudDefault = CreateConVar("renown_timer_hud_default", "1", "Show the run timer's clock and side panel to mercs who have not turned them on or off with !hud and !panel", _, true, 0.0, true, 1.0);
+    CreateRenownTimerPanelConVars();
 }
 
 void InitRenownTimer()
 {
-    g_CookieTimerHud = new Cookie("renown_timer_hud", "Renown run timer HUD: 1 shows it, 0 hides it", CookieAccess_Protected);
-    g_TimerHudSync = CreateHudSynchronizer();
+    g_CookieTimerHud = new Cookie("renown_timer_hud", "Renown run timer clock: 1 shows it, 0 hides it", CookieAccess_Protected);
     g_TimerProfiler = new Profiler();
     g_TimerRoster = new StringMap();
     g_TimerMercs = new StringMap();
@@ -167,14 +160,16 @@ void InitRenownTimer()
         g_CvarTimerTimescale.AddChangeHook(OnRenownTimerGuardChanged);
     }
     InitRenownTimerInvalid();
+    InitRenownTimerPanel();
     HookEventEx("teamplay_round_win", Event_RenownTimerRoundWin, EventHookMode_Post);
     RegConsoleCmd("sm_wr", CommandRenownTimerRecord, "Show the record and the top 3 times of this mission");
     RegConsoleCmd("sm_top", CommandRenownTimerTop, "Show the top 10 times of this mission");
     RegConsoleCmd("sm_pb", CommandRenownTimerPersonalBest, "Show your personal best on this mission, or another merc's: sm_pb [name]");
     RegConsoleCmd("sm_splits", CommandRenownTimerSplits, "Show your personal best splits against the record");
     RegConsoleCmd("sm_cp", CommandRenownTimerSplits, "Show your personal best splits against the record");
-    RegConsoleCmd("sm_hud", CommandRenownTimerHud, "Show or hide the run timer HUD");
-    RegConsoleCmd("sm_timer", CommandRenownTimerHud, "Show or hide the run timer HUD");
+    RegConsoleCmd("sm_hud", CommandRenownTimerHud, "Show or hide the run timer in the center");
+    RegConsoleCmd("sm_timer", CommandRenownTimerHud, "Show or hide the run timer in the center");
+    RegConsoleCmd("sm_panel", CommandRenownTimerSide, "Show or hide the side panel with stars, bests and records");
 }
 
 void OnRenownTimerClientPutInServer(int client)
@@ -184,16 +179,14 @@ void OnRenownTimerClientPutInServer(int client)
         return;
     }
     g_TimerHudOn[client] = g_CvarTimerHudDefault == null || g_CvarTimerHudDefault.BoolValue;
-    g_TimerHudHasDelta[client] = false;
-    g_TimerHudDelta[client] = 0;
+    g_TimerSideOn[client] = g_TimerHudOn[client];
+    ResetRenownTimerPanelClient(client);
     g_TimerNextAskAt[client] = 0.0;
     g_TimerPbSubject[client][0] = '\0';
     if (IsClientInGame(client) && !IsFakeClient(client) && AreClientCookiesCached(client))
     {
         LoadRenownTimerHudPreference(client);
     }
-    // A merc who reconnects mid-run gets their delta back.
-    RefreshRenownTimerHudDelta(client);
 }
 
 void LoadRenownTimerHudPreference(int client)
@@ -202,21 +195,26 @@ void LoadRenownTimerHudPreference(int client)
     {
         return;
     }
+    g_TimerHudOn[client] = ReadRenownTimerSwitch(client, g_CookieTimerHud);
+    g_TimerSideOn[client] = ReadRenownTimerSwitch(client, g_CookieTimerSide);
+}
+
+// A merc's own choice, or the server's while they made none.
+bool ReadRenownTimerSwitch(int client, Cookie cookie)
+{
     char value[4];
-    GetClientCookie(client, g_CookieTimerHud, value, sizeof(value));
+    GetClientCookie(client, cookie, value, sizeof(value));
     if (value[0] == '\0')
     {
-        g_TimerHudOn[client] = g_CvarTimerHudDefault == null || g_CvarTimerHudDefault.BoolValue;
-        return;
+        return g_CvarTimerHudDefault == null || g_CvarTimerHudDefault.BoolValue;
     }
-    g_TimerHudOn[client] = StringToInt(value) != 0;
+    return StringToInt(value) != 0;
 }
 
 // The map is going away: the run goes with it, without a word.
 void OnRenownTimerMapEnd()
 {
-    // SourceMod closes TIMER_FLAG_NO_MAPCHANGE timers on a map change.
-    g_TimerHudTimer = null;
+    ResetRenownTimerPanel();
     ClearRenownRunInvalid();
     if (g_TimerLive)
     {
@@ -253,6 +251,11 @@ public void OnRenownTimerGuardChanged(ConVar convar, const char[] oldValue, cons
 }
 
 #include "renown/timer_format.inc"
+#include "renown/timer_panel_text.inc"
+#include "renown/timer_bests.inc"
+#include "renown/side_panel.inc"
+#include "renown/timer_panel.inc"
+#include "renown/timer_panel_tests.inc"
 #include "renown/run_clock_tests.inc"
 #include "renown/timer_loss_tests.inc"
 

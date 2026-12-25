@@ -5,6 +5,7 @@
 
 void OnRenownTimerWaveStarted(int wave)
 {
+    StartRenownClockWave(wave);
     if (g_TimerLive)
     {
         int expected = g_TimerStartWave + g_TimerSplitCount;
@@ -102,11 +103,6 @@ void TryStartRenownTimer(int wave)
     g_TimerSeasonRecordSplitCount = 0;
 #endif
     g_TimerMercs.Clear();
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        g_TimerHudHasDelta[client] = false;
-    }
-    StartRenownTimerHud();
 
     char suffix[24];
     GetRenownTimerTrackSuffix(g_TimerTrack, suffix, sizeof(suffix));
@@ -170,7 +166,6 @@ void VoidRenownTimer(const char[] reason, bool announce)
     }
     g_TimerLive = false;
     g_TimerSerial++;
-    StopRenownTimerHud(true);
     if (announce && reason[0] != '\0')
     {
         RenownChatAll("{error}Timer stopped:{reset} %s", reason);
@@ -189,12 +184,19 @@ public void Event_RenownTimerRoundWin(Event event, const char[] name, bool dontB
 // holds there until the wave starts again (ResumeRenownTimerClock).
 void OnRenownTimerRoundWin(int team)
 {
-    if (!g_TimerLive || !g_TimerWaveRunning || !IsRenownMvmRuntime() || team != RenownRobotTeam())
+    if (!IsRenownMvmRuntime() || team != RenownRobotTeam())
     {
         return;
     }
+    if (!g_TimerLive || !g_TimerWaveRunning)
+    {
+        EndRenownClockWave(false);
+        return;
+    }
     CheckRenownStaffRestart();
+    int lostMs = GetRenownTimerLiveMs() - g_TimerElapsedMs;
     g_TimerWaveRunning = false;
+    HoldRenownClock(RENOWN_CLOCK_LOST, g_TimerStartWave + g_TimerSplitCount, lostMs, g_TimerElapsedMs + lostMs, true);
     g_TimerLostTries++;
     g_TimerLostAt = GetGameTime();
     char time[24];
@@ -208,6 +210,7 @@ void OnRenownTimerRoundWin(int team)
 // jumped to a later wave, which TF2 shows a frame later at the latest.
 void OnRenownTimerWaveFailed()
 {
+    DropRenownClockWave();
     if (g_TimerLive && g_TimerWaveRunning)
     {
         g_TimerWaveRunning = false;
@@ -229,6 +232,7 @@ public void Frame_RenownTimerReset(any serial)
 // goes back to wave 1, which ends this run (OnRenownTimerWaveStarted).
 void OnRenownTimerMissionReset()
 {
+    DropRenownClockWave();
     g_TimerSetupInvalid[0] = '\0';
     if (g_TimerLive && !g_TimerWaveRunning && !IsRenownTimerJumpAhead() && g_TimerSplitCount == 0 && g_TimerLostTries > 0 && GetGameTime() - g_TimerLostAt > RENOWN_TIMER_LOSS_RESTART_SECONDS)
     {
@@ -241,6 +245,7 @@ void OnRenownTimerWaveCleared()
     if (!g_TimerLive || !g_TimerWaveRunning)
     {
         // Not timed, or the same clear reported by a second event.
+        EndRenownClockWave(true);
         return;
     }
     if (g_TimerSplitCount >= RENOWN_TIMER_MAX_SPLITS)
@@ -264,12 +269,11 @@ void OnRenownTimerWaveCleared()
 
 void RecordRenownTimerSplit()
 {
-    g_TimerSplits[g_TimerSplitCount++] = SampleRenownTimerMs();
+    int split = SampleRenownTimerMs();
+    int previous = g_TimerSplitCount > 0 ? g_TimerSplits[g_TimerSplitCount - 1] : 0;
+    HoldRenownClock(RENOWN_CLOCK_WON, g_TimerStartWave + g_TimerSplitCount, split - previous, split, true);
+    g_TimerSplits[g_TimerSplitCount++] = split;
     g_TimerWaveRunning = false;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        RefreshRenownTimerHudDelta(client);
-    }
 }
 
 // From FinishRenownRun. A won mission whose last clear was not seen yet (the
@@ -278,6 +282,10 @@ void OnRenownTimerRunEnded(bool completed)
 {
     if (!g_TimerLive)
     {
+        if (completed)
+        {
+            FinishRenownClock();
+        }
         return;
     }
     if (!completed)
@@ -416,7 +424,6 @@ void FinishRenownTimer()
     g_TimerLive = false;
     g_TimerSerial++;
     g_TimerFinishSerial++;
-    StopRenownTimerHud(false);
     if (g_TimerSplitCount < 1)
     {
         return;
@@ -433,7 +440,8 @@ void FinishRenownTimer()
     char time[24], suffix[24], against[64];
     FormatRenownRunTime(duration, time, sizeof(time));
     GetRenownTimerTrackSuffix(g_TimerTrack, suffix, sizeof(suffix));
-    ShowRenownTimerFinishHud(time);
+    int last = duration - (g_TimerSplitCount > 1 ? g_TimerSplits[g_TimerSplitCount - 2] : 0);
+    HoldRenownClock(RENOWN_CLOCK_FINISHED, g_TimerStartWave + g_TimerSplitCount - 1, last, duration, true);
     against[0] = '\0';
     if (IsRenownRunInvalid())
     {

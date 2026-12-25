@@ -5,7 +5,7 @@
 
 // Raid: what marks the live point (TF2's control point base with an outline,
 // the ring on the capture radius, TF2's training annotation) and the line
-// under the run timer. Included from raid.inc.
+// at the top of the screen. Included from raid.inc.
 
 // Puts the base, its outline and the annotation on the live point.
 void ShowRenownRaidPoint()
@@ -91,7 +91,7 @@ void DrawRenownRaidRing()
     TE_SendToAll();
 }
 
-// "Raid · Point B · 2 of 5 · 7:42" under the run timer, in the raid's orange.
+// "Raid · Point B · 2 of 5 · 7:42" at the top of the screen, in the raid's orange.
 void ShowRenownRaidHud()
 {
     // After the end the mission-over line has the place (mission_end.inc).

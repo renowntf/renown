@@ -21,6 +21,7 @@ import {
 	TIMER_PBS,
 	type TimerBoardKey,
 } from "./timer-store";
+import { readWaveRecordsKept } from "./timer-wave-records";
 
 // One run's page, and the split compare of a squad against the records.
 
@@ -150,11 +151,12 @@ export async function readTimerCompare(
 	});
 	const allBoard = board(TIMER_ALL_TIME);
 	const seasonBoard = board(seasonId);
-	const [record, seasonRecord, mine, seasonMine] = await Promise.all([
+	const [record, seasonRecord, mine, seasonMine, waves] = await Promise.all([
 		readCompareRecord(db, allBoard),
 		readCompareRecord(db, seasonBoard),
 		readPersonalBests(db, allBoard, steamIds),
 		readPersonalBests(db, seasonBoard, steamIds),
+		readWaveRecordsKept(db, allBoard),
 	]);
 	const mineById = new Map(mine.map((doc) => [doc.steamId, doc]));
 	const seasonById = new Map(seasonMine.map((doc) => [doc.steamId, doc]));
@@ -163,6 +165,7 @@ export async function readTimerCompare(
 			const pb = mineById.get(steamId);
 			const place = pb ? (await placeOnBoard(db, allBoard, pb)).place : null;
 			return {
+				bestSegmentsMs: pb?.bestSegmentsMs ?? [],
 				personalBestMs: pb?.timeMs ?? null,
 				personalBestSplitsMs: pb?.splitsMs ?? [],
 				place,
@@ -171,5 +174,17 @@ export async function readTimerCompare(
 			};
 		})
 	);
-	return { category: "any", mercs, missionId, record, seasonRecord, track };
+	return {
+		category: "any",
+		mercs,
+		missionId,
+		record,
+		seasonRecord,
+		track,
+		waveRecords: waves.waves.map((wave) => ({
+			displayName: squadName(wave.squad.filter((merc) => merc.fromStart)),
+			segmentMs: wave.segmentMs,
+			wave: wave.wave,
+		})),
+	};
 }

@@ -153,7 +153,7 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("Type these in chat:");
     panel.DrawText("!wr  record     !top  top 10     !pb  your best");
     panel.DrawText("!splits  wave times     !records  all of these");
-    panel.DrawText("!hud  timer on or off  !trails  your trail");
+    panel.DrawText("!hud  timer     !panel  stars     !trails  trail");
     panel.DrawText("!callouts  mark the last robots   !spot  once");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");

@@ -204,8 +204,10 @@ export interface TimerRunDetail {
 /** What the game server needs at the start of a run to show live splits. */
 export interface TimerCompare {
 	category: "any";
-	/** Each merc's personal best splits on this board. */
+	/** Each merc's personal best splits and best waves on this board. */
 	mercs: readonly {
+		/** The merc's fastest time of each wave of the route. */
+		bestSegmentsMs: readonly number[];
 		place: number | null;
 		personalBestMs: number | null;
 		personalBestSplitsMs: readonly number[];
@@ -224,6 +226,12 @@ export interface TimerCompare {
 		timeMs: number;
 	} | null;
 	track: TimerTrack;
+	/** The all-time record of each wave, by its number in the mission. */
+	waveRecords: readonly {
+		displayName: string;
+		segmentMs: number;
+		wave: number;
+	}[];
 }
 
 /** One merc's result on one board, answered to the game server. */

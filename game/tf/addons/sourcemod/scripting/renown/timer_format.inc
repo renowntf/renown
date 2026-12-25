@@ -227,7 +227,7 @@ void ResumeRenownTimerClock()
     g_TimerSampledAt = GetEngineTime();
 }
 
-// For the HUD: the last sample plus the engine time since, while a wave
+// For the screen: the last sample plus the engine time since, while a wave
 // runs. Between waves the clock holds at the last split.
 int GetRenownTimerLiveMs()
 {

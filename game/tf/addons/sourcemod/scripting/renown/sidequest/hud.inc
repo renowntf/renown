@@ -3,7 +3,7 @@
 #endif
 #define _RENOWN_SQ_HUD_INCLUDED
 
-// The side quests' lines under the run timer: a title with the clock, then
+// The side quests' lines at the top of the screen: a title with the clock, then
 // one line per thing to keep alive or fill. A thin wrapper over Renown's
 // objective line, so moving to the shared objective HUD (#189) changes only
 // these functions.

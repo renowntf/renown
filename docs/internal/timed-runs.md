@@ -61,6 +61,11 @@ The game server plugin times runs in `renown/timer.inc`. It follows the rules ab
 
 ### What mercs see
 
+- **Clock.** Two lines in TF2's center hint box (`renown/timer_panel.inc`, texts in `timer_panel_text.inc`): the run time with the wave's own time behind it, over what goes on. `12:34.567 (+1:05.123)` over `[Wave 5]`, in a break the won waves over `[Setup]`, and for 12 seconds after a wave `[Wave 5 done, 0:04.250 faster]` or `[Wave 5 lost]`. The finish stays on. It is drawn every `renown_timer_rate` seconds, and its hint sound is stopped. Another hint keeps the box for 4 seconds.
+- **Side panel.** The wave and the mission, each with the stars the clock still has and the last second it keeps them, the merc's best (PR) and the record (WR) with its holder. While a wave runs, both say what is left to beat them. A mission that does not count for the merc says `(unranked)`, one with a cheat `(invalid)`. Star times come from `wave_pars.inc` (through `star_limits.inc`), bests and records from the compare endpoint (`timer_bests.inc`), also in the setup before the run.
+- **One writer.** Every `KeyHintText` message replaces the whole panel, so only `renown/side_panel.inc` sends one. Announcements and team contract progress go through `ShowRenownSideNotice`, which puts them over the timer for 8 seconds, or alone when both do not fit in the 252 bytes a message can hold.
+- **A wave without a timed run** (a mission entered in the middle) has a clock of its own that counts for nothing.
+- The log shows it: `timer: wave 5 of mvm_decoy (...), center "..." to 3 players, side "..."` ten seconds into each wave, at its end and in a break, `timer: a star less at 2:01.004 of wave 5, side "..."`, and after a wave what drawing the clock cost.
 - **Run start.** Each merc is told the record and their own best, from the compare endpoint.
 - **Finish.** Everyone sees the run time against the record. When the API answers, a new all-time record, season record or squad size record is announced to everyone with a sound. Each merc gets their own line with their personal best, first clear or time against their best, and their rank on the board. A new personal best also gets a short line to everyone. A merc who joined late is told the time is not on their record.
 
@@ -68,7 +73,8 @@ The game server plugin times runs in `renown/timer.inc`. It follows the rules ab
 
 | Command | What it does |
 | --- | --- |
-| `!hud` or `!timer` | Shows or hides the timer HUD. The choice is kept in a client cookie |
+| `!hud` or `!timer` | Shows or hides the clock in the center. The choice is kept in a client cookie |
+| `!panel` | Shows or hides the side panel. The choice is kept in a client cookie |
 
 The board commands read the board of the mission and track the server is running now, Any squad and all time. `!rank` opens My rank (`menu_rank.inc`): levels from the game, places from `/api/renown/leaderboards`, and the records line from the player endpoint, which holds the merc's own ranking rows wherever they place.
 
@@ -77,9 +83,10 @@ The board commands read the board of the mission and track the server is running
 | ConVar | Default | Meaning |
 | --- | --- | --- |
 | `renown_timer` | 1 | Time runs and send them to the records. Turning it off stops a live timer |
-| `renown_timer_hud_default` | 1 | Whether the HUD shows for mercs who have not chosen with `!hud` |
+| `renown_timer_hud_default` | 1 | Whether the clock and the side panel show for mercs who have not chosen with `!hud` and `!panel` |
+| `renown_timer_rate` | 0.1 | Seconds between two draws of the clock while a wave runs, 0.05 to 1 |
 
-The plugin sends runs and reads the boards with the same base URL and sync token as the server sync. Without REST in Pawn, or without a sync token, the timer and the HUD still run and the run time is printed, but nothing is saved and the record commands say that records need the web API.
+The plugin sends runs and reads the boards with the same base URL and sync token as the server sync. Without REST in Pawn, or without a sync token, the timer and its panels still run and the run time is printed, but nothing is saved and the record commands say that records need the web API.
 
 ## API
 
@@ -138,7 +145,7 @@ A new record also goes on the records feed: kind `record` for an all-time record
 
 `GET /api/renown/timer/compare?missionId=&track=&steamIds=a,b,c`
 
-Public. Takes up to 10 Steam IDs. Answers a `TimerCompare` for the Any squad board: the all-time `record` and the `seasonRecord` (each with the squad's names as `displayName`, `splitsMs` and `timeMs`, or null), and for each merc their `personalBestMs`, `personalBestSplitsMs`, `place` and `seasonBestMs`. The game server calls this when a run starts, to show the merc how far ahead or behind they are at each wave.
+Public. Takes up to 10 Steam IDs. Answers a `TimerCompare` for the Any squad board: the all-time `record` and the `seasonRecord` (each with the squad's names as `displayName`, `splitsMs` and `timeMs`, or null), the all-time `waveRecords` (each with `displayName`, `segmentMs` and `wave`, the wave's number in the mission, kept for a minute), and for each merc their `personalBestMs`, `personalBestSplitsMs`, `bestSegmentsMs` (their fastest time of each wave of the route), `place` and `seasonBestMs`. The game server calls this when a run starts, to show the merc how far ahead or behind they are at each wave, and for the side panel when a merc joins or a run was saved.
 
 ### Records index
 

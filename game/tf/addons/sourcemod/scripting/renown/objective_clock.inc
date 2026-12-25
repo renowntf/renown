@@ -77,7 +77,7 @@ bool TickRenownObjectiveClock(const char[] objective)
     return left <= 0;
 }
 
-// One line under the run timer, on its own HUD channel, for every merc on
+// One line at the top of the screen, on its own HUD channel, for every merc on
 // RED. hold is how long it stays without the next update.
 void ShowRenownObjectiveHud(Handle sync, int red, int green, int blue, float hold, const char[] text)
 {

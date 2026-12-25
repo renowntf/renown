@@ -171,32 +171,7 @@ void SendSharedContractHint(int contract, const char[] objective)
     char text[256];
     FormatEx(text, sizeof(text), "TEAM CONTRACT\n%s\n%s\n%d / %d", g_ContractDisplayNames[contract], objective, progress, g_ContractTarget[contract]);
     ShowRenownSharedMessage(text);
-    if (g_KeyHintTextMessage < 0)
-    {
-        return;
-    }
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (!IsRenownPlayer(client))
-        {
-            continue;
-        }
-        Handle message = StartMessageOne("KeyHintText", client);
-        if (message == null)
-        {
-            continue;
-        }
-        if (GetFeatureStatus(FeatureType_Native, "GetUserMessageType") == FeatureStatus_Available && GetUserMessageType() == UM_Protobuf)
-        {
-            PbAddString(message, "hints", text);
-        }
-        else
-        {
-            BfWriteByte(message, 1);
-            BfWriteString(message, text);
-        }
-        EndMessage();
-    }
+    ShowRenownSideNotice(text);
 }
 
 void ShowRenownSharedMessage(const char[] text)

@@ -7,7 +7,7 @@ public Action CommandRenownTimerHud(int client, int args)
 {
     if (client < 1 || !IsClientInGame(client))
     {
-        RenownReply(client, "The run timer HUD only shows in game");
+        RenownReply(client, "The run timer only shows in game");
         return Plugin_Handled;
     }
     g_TimerHudOn[client] = !g_TimerHudOn[client];
@@ -15,12 +15,29 @@ public Action CommandRenownTimerHud(int client, int args)
     {
         SetClientCookie(client, g_CookieTimerHud, g_TimerHudOn[client] ? "1" : "0");
     }
-    if (!g_TimerHudOn[client] && g_TimerHudSync != null)
-    {
-        ClearSyncHud(client, g_TimerHudSync);
-    }
-    RenownReply(client, "Run timer HUD {value}%s{reset}, {cmd}!hud{reset} toggles it", g_TimerHudOn[client] ? "on" : "off");
+    RenownReply(client, "Run timer {value}%s{reset}, {cmd}!hud{reset} toggles it", g_TimerHudOn[client] ? "on" : "off");
     return Plugin_Handled;
+}
+
+public Action CommandRenownTimerSide(int client, int args)
+{
+    if (client < 1 || !IsClientInGame(client))
+    {
+        RenownReply(client, "The side panel only shows in game");
+        return Plugin_Handled;
+    }
+    g_TimerSideOn[client] = !g_TimerSideOn[client];
+    if (g_CookieTimerSide != null && AreClientCookiesCached(client))
+    {
+        SetClientCookie(client, g_CookieTimerSide, g_TimerSideOn[client] ? "1" : "0");
+    }
+    RenownReply(client, "Side panel {value}%s{reset}, {cmd}!panel{reset} toggles it", g_TimerSideOn[client] ? "on" : "off");
+    return Plugin_Handled;
+}
+
+bool IsRenownTimerSideOn(int client)
+{
+    return client >= 1 && client <= MaxClients && g_TimerSideOn[client];
 }
 
 bool IsRenownTimerHudOn(int client)

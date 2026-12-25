@@ -105,6 +105,8 @@ public void RenownTest_TimerLoss()
 
     // Defined in timer_invalid_tests.inc: runs with a cheat.
     TestRenownTimerInvalid();
+    // Defined in timer_panel_tests.inc: the texts on the screen.
+    TestRenownTimerPanel();
 
     g_TimerLive = savedLive;
     g_TimerWaveRunning = savedRunning;
@@ -118,6 +120,7 @@ public void RenownTest_TimerLoss()
     g_TimerSampledAt = savedSampled;
     g_TimerSplits[0] = savedFirst;
     g_TimerSplits[1] = savedSecond;
+    ResetRenownTimerPanel();
 
     AssertTrue("the mercs' round win is no lost try", mercWin);
     AssertTrue("a lost wave does not stop the timed run", goesOn);

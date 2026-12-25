@@ -115,7 +115,7 @@ int GetRenownEscortPercent()
     return percent > 99 ? 99 : percent;
 }
 
-// One line under the run timer, in the Courier's gold. It has its own HUD
+// One line at the top of the screen, in the Courier's gold. It has its own HUD
 // channel, so it never pushes the XP and contract hints aside.
 void ShowRenownEscortHud(int courier, bool alive)
 {

@@ -153,7 +153,7 @@ public int RenownRecordsPanelHandler(Menu menu, MenuAction action, int client, i
 
 // ---- Settings and help -------------------------------------------------------
 //
-// The run timer HUD and robot callouts, plus the trails' own menu when that
+// The run timer, its side panel and robot callouts, plus the trails' own menu when that
 // plugin runs here (titled the same way, third_party), then the guide and
 // the site.
 
@@ -165,7 +165,8 @@ void ShowRenownSettingsMenu(int client)
     }
     Menu menu = new Menu(RenownSettingsMenuHandler);
     menu.SetTitle("Settings and help\nSettings are saved for your next visit\n \n");
-    menu.AddItem("hud", IsRenownTimerHudOn(client) ? "Run timer HUD: on  !hud" : "Run timer HUD: off  !hud");
+    menu.AddItem("hud", IsRenownTimerHudOn(client) ? "Run timer: on  !hud" : "Run timer: off  !hud");
+    menu.AddItem("panel", IsRenownTimerSideOn(client) ? "Side panel, stars and records: on  !panel" : "Side panel, stars and records: off  !panel");
     menu.AddItem("callouts", IsRenownLastRobotsOn(client) ? "Robot callouts: on  !callouts" : "Robot callouts: off  !callouts");
     if (CommandExists("sm_trails"))
     {
@@ -204,6 +205,11 @@ public int RenownSettingsMenuHandler(Menu menu, MenuAction action, int client, i
     if (StrEqual(id, "hud"))
     {
         CommandRenownTimerHud(client, 0);
+        ShowRenownSettingsMenu(client);
+    }
+    else if (StrEqual(id, "panel"))
+    {
+        CommandRenownTimerSide(client, 0);
         ShowRenownSettingsMenu(client);
     }
     else if (StrEqual(id, "callouts"))

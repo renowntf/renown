@@ -3,7 +3,7 @@
 #endif
 #define _RENOWN_GAUNTLET_HUD_INCLUDED
 
-// Gauntlet: the HUD line under the run timer (exp_hud.inc ticks it):
+// Gauntlet: the HUD line at the top of the screen (exp_hud.inc ticks it):
 //   Gauntlet · Wave 7 · Spare Parts 2
 // with a second line while the merc has a perk to pick, before the run's
 // first wave, and for a merc waiting for the next run.

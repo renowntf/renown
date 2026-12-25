@@ -17,7 +17,7 @@ description: The mission timer, world records, personal bests, season bests, spl
 - **Every board is one mission, one track, one squad size,** all time or this season.
 - **Personal bests earn points,** points rank you, and your rank gives a title in TF2 quality colours.
 - **A run with a cheat is saved as invalid.** It never counts for a record, a personal best or points.
-- **`!wr`, `!pb`, `!top`, `!splits`** in game, and `!hud` to hide the timer.
+- **`!wr`, `!pb`, `!top`, `!splits`** in game, `!hud` to hide the clock and `!panel` to hide the side panel.
 </InShort>
 
 Every cleared mission is a timed run, kept the way surf, bhop and jump servers keep their times. Each mission has world records, personal bests, season bests and splits for every wave, and every merc with a time earns points and a rank title.
@@ -153,11 +153,13 @@ The game server times runs by the rules above.
 - Times stay exact to the millisecond however long the server has been up.
 - A lost wave takes its try off the clock and the timer goes on with the next try. Everyone is told the time it went back to.
 - A mission reset, a restart or a change of mission or mode stops the timer. Everyone is told why, and that attempt is never saved.
-- A cheat does not stop the timer. Everyone gets one chat line with the reason, the timer shows `(invalid)`, and the run is saved as an [invalid run](#invalid-runs).
+- A cheat does not stop the timer. Everyone gets one chat line with the reason, the side panel shows `(invalid)`, and the run is saved as an [invalid run](#invalid-runs).
 
 ### What mercs see
 
-- **HUD.** A small line at the top centre of the screen shows the run time to the millisecond and the delta against the merc's own personal best at the last split, in green when ahead and red when behind. It leaves the wave out, since TF2's own wave bar shows it. It is only drawn while a timed run is live.
+- **Clock.** Two lines in the center of the screen, for the whole mission: the run time with this wave's own time behind it, and the wave, for example `12:34.567 (+1:05.123)` over `[Wave 5]`. Between waves it holds still and says `[Setup]`. After a wave it says how it went against your best, `[Wave 5 done, 0:04.250 faster]` or `[Wave 5 lost]`.
+- **Side panel.** At the right, one block for the wave and one for the mission: the stars the clock still has and the time they last, your personal best (PR), and the record (WR) with its holder when the name fits. While a wave runs, the times in brackets are what is left to beat them, or how far past them you are.
+- **Unranked.** The panel says `Mission (unranked)` when the run does not count for you, because you joined after its first wave or the mission was entered in the middle.
 - **Run start.** Each merc is told the record and their own best.
 - **Splits.** At every wave cleared each merc gets a chat line for their own split, for example `Wave 3 split 6:12.340 (PB -0:03.211 | WR +0:21.004)`.
 - **Finish.** Everyone sees the run time against the record, and how many tries were lost on the way. When the result comes back, a new all-time record, season record or squad size record is announced to everyone with a sound. Each merc gets their own line with their personal best, first clear or time against their best, and their rank on the board. A new personal best also gets a short line to everyone. A merc who joined late is told the time is not on their record.
@@ -174,6 +176,7 @@ Each works in chat (`!wr`) and in the console (`sm_wr`). Every record lookup is 
 | `!rank` | My rank: your levels, your places on the season and career boards, and your season points, rank title and place on the records |
 | `!splits` or `!cp` | Your personal best splits against the record, wave by wave, in a panel |
 | `!records` | This mission as a menu: its record, top 10, your best and your splits. `!ranks` has it too, with the boards and the records pages on the website |
-| `!hud` or `!timer` | Shows or hides the timer HUD. The choice is kept |
+| `!hud` or `!timer` | Shows or hides the clock in the center. The choice is kept |
+| `!panel` | Shows or hides the side panel with stars, personal bests and records. The choice is kept |
 
 The board commands read the board of the mission and track the server is running now, Any squad and all time. `!rank` shows your own place in the records wherever you are.
