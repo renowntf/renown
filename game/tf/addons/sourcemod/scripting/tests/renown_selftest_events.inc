@@ -318,6 +318,7 @@ public void OnEntityCreated(int entity, const char[] classname)
     {
         g_Currency++;
         NoteSeasonCash(entity);
+        BringPack(entity);
     }
     else if (StrEqual(classname, "tank_boss"))
     {

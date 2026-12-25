@@ -113,6 +113,7 @@ void TickModes()
     }
 
     // Credits: every pack on the floor goes to the merc, who picks it up.
+    // BringPack has already sent each new one; this is for a merc who moved.
     GetClientAbsOrigin(merc, mercPos);
     int entity = -1;
     while ((entity = FindEntityByClassname(entity, "item_currencypack_*")) != -1)
@@ -133,6 +134,47 @@ void TickModes()
             g_BossRef = INVALID_ENT_REFERENCE;
         }
     }
+}
+
+// A new pack goes to the merc on the next frame. Half a second after a drop
+// TF2 pays a pack that came to rest inside the box of a robot spawn room or a
+// death zone to all of RED and removes it, and pl_upward's first robot spawn
+// is one box over the whole yard, so the merc hardly ever picked one up (#337).
+void BringPack(int entity)
+{
+    RequestFrame(Frame_BringPack, EntIndexToEntRef(entity));
+}
+
+public void Frame_BringPack(int ref)
+{
+    int pack = EntRefToEntIndex(ref);
+    int merc = GetClientOfUserId(g_MercUserId);
+    if (!g_Running || pack == INVALID_ENT_REFERENCE || !IsValidEntity(pack) || merc <= 0 || !IsClientInGame(merc) || !IsPlayerAlive(merc))
+    {
+        return;
+    }
+    float mercPos[3];
+    float stop[3];
+    GetClientAbsOrigin(merc, mercPos);
+    TeleportEntity(pack, mercPos, NULL_VECTOR, stop);
+}
+
+// nCreditsAcquired in TF2's wave stats: dropped, acquired, bonus.
+#define WAVE_STATS_ACQUIRED 1
+
+// Credits the game has paid RED this mission without the bonus, picked up or
+// paid by TF2 itself. The three tables together, as TF2 moves a wave from one
+// to the next when it ends.
+int GameCreditsPaid()
+{
+    int stats = FindEntityByClassname(-1, "tf_mann_vs_machine_stats");
+    if (stats == -1)
+    {
+        return 0;
+    }
+    return GetEntProp(stats, Prop_Send, "m_runningTotalWaveStats", _, WAVE_STATS_ACQUIRED)
+        + GetEntProp(stats, Prop_Send, "m_previousWaveStats", _, WAVE_STATS_ACQUIRED)
+        + GetEntProp(stats, Prop_Send, "m_currentWaveStats", _, WAVE_STATS_ACQUIRED);
 }
 
 // Something the merc is in the middle of when the waves run out.
@@ -256,6 +298,7 @@ public Action Timer_ModesWaveCheck(Handle timer, DataPack pack)
     FormatEx(name, sizeof(name), "%s credits", check);
     int credits = TraceCount(g_TraceWave, "credits");
     int xp = TraceCount(g_TraceWave, "xp");
+    int paid = GameCreditsPaid() - g_CreditsPaidAtStart;
     if (currency == 0)
     {
         Result("WARN", name, "no credits dropped this wave");
@@ -263,6 +306,11 @@ public Action Timer_ModesWaveCheck(Handle timer, DataPack pack)
     else if (credits > 0 && xp > 0)
     {
         Result("PASS", name, "%d credit pickups reached Renown (the game gave %d, %d credits) and %d XP payments were made", credits, gamePickups, gameCredits, xp);
+    }
+    else if (gamePickups == 0 && paid > 0)
+    {
+        // No pickup for Renown to count, but the merc has the money.
+        Result("PASS", name, "TF2 itself paid the merc %d credits for %d packs (at rest in a spawn room or a death zone), none was left to pick up", paid, currency);
     }
     else if (gamePickups == 0)
     {

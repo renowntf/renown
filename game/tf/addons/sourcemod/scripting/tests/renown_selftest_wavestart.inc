@@ -63,6 +63,7 @@ void ResetWaveCounters()
     g_FlagCaptures = 0;
     g_GamePickups = 0;
     g_GameCredits = 0;
+    g_CreditsPaidAtStart = GameCreditsPaid();
     g_EventWave = -1;
     g_StuckClasses[0] = '\0';
     g_WaveNames.Clear();

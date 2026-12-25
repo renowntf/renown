@@ -10,6 +10,10 @@
 // and the robot cap allow. A robot is counted dead one walk after it spawns,
 // so MaxActive holds the schedule up the way a squad that kills robots on
 // arrival sees it. Support spawners never end a wave and are left out.
+//
+// A WaveSpawn without robots is a pause: TF2 runs its WaitBeforeStarting, then
+// calls it done, and whatever waits on its name goes on. One that is not
+// support also keeps the wave open until then.
 
 import {
 	WAVE_PAR_TUNING,
@@ -45,8 +49,11 @@ interface Spawner {
 	maxActive: number;
 	name: string;
 	nextAt: number;
+	/** A pause's wait is over; a WaveSpawn without robots has only that. */
+	paused: boolean;
 	spawned: number;
 	startAt: number | null;
+	support: boolean;
 	total: number;
 	waitBefore: number;
 	waitForDead: string;
@@ -89,11 +96,12 @@ function readSpawners(wave: Kv, templates: Map<string, Kv>): Spawner[] {
 	const out: Spawner[] = [];
 	for (const value of getAll(wave, "WaveSpawn")) {
 		const body = block(value);
-		if (!body || str(get(body, "Support")) !== undefined) {
+		if (!body) {
 			continue;
 		}
+		const support = str(get(body, "Support")) !== undefined;
 		const total = Math.max(0, Math.floor(num(body, "TotalCount", 0)));
-		if (total === 0) {
+		if (support && total > 0) {
 			continue;
 		}
 		const afterDeath =
@@ -109,8 +117,10 @@ function readSpawners(wave: Kv, templates: Map<string, Kv>): Spawner[] {
 			maxActive: Math.max(1, Math.floor(num(body, "MaxActive", 999))),
 			name: lower(str(get(body, "Name")) ?? ""),
 			nextAt: 0,
+			paused: false,
 			spawned: 0,
 			startAt: null,
+			support,
 			total,
 			waitBefore: num(body, "WaitBeforeStarting", 0),
 			waitForDead: lower(str(get(body, "WaitForAllDead")) ?? ""),
@@ -120,7 +130,11 @@ function readSpawners(wave: Kv, templates: Map<string, Kv>): Spawner[] {
 	return out;
 }
 
-const doneSpawning = (s: Spawner) => s.spawned >= s.total;
+const isPause = (s: Spawner) => s.total === 0;
+const doneSpawning = (s: Spawner) =>
+	isPause(s) ? s.paused : s.spawned >= s.total;
+/** Whether the wave cannot end before this spawner is done. */
+const holdsWave = (s: Spawner) => !(isPause(s) && s.support);
 
 /**
  * Whether the spawner's WaitForAllSpawned and WaitForAllDead names are met.
@@ -162,7 +176,7 @@ function spawnBatch(s: Spawner, t: number, onField: number): number {
 /**
  * One step of the schedule at `t`: robots that reached the fight die,
  * spawners whose wait is met start, and each sends a batch if it may. True
- * when one did.
+ * when one did, or when a pause that holds the wave ended.
  */
 function tick(list: Spawner[], t: number): boolean {
 	let onField = 0;
@@ -170,7 +184,7 @@ function tick(list: Spawner[], t: number): boolean {
 		s.alive = s.alive.filter((dies) => dies > t);
 		onField += s.fixed ? 0 : s.alive.length;
 	}
-	let spawned = false;
+	let moved = false;
 	for (const s of list) {
 		if (s.startAt === null) {
 			if (ready(s, list)) {
@@ -179,28 +193,33 @@ function tick(list: Spawner[], t: number): boolean {
 			}
 			continue;
 		}
+		if (isPause(s)) {
+			moved ||= !s.paused && t >= s.startAt && holdsWave(s);
+			s.paused ||= t >= s.startAt;
+			continue;
+		}
 		const sent = spawnBatch(s, t, onField);
 		onField += s.fixed ? 0 : sent;
-		spawned ||= sent > 0;
+		moved ||= sent > 0;
 	}
-	return spawned;
+	return moved;
 }
 
-/** Seconds until the last robot that must die has spawned. */
+/** Seconds until the last robot that must die has spawned and no pause is left. */
 function schedule(list: Spawner[], label: string): number {
 	let last = 0;
 	for (let t = 0; t <= LONGEST; t += STEP) {
 		if (tick(list, t)) {
 			last = t;
 		}
-		if (list.every(doneSpawning)) {
+		if (list.every((s) => doneSpawning(s) || !holdsWave(s))) {
 			return Math.round(last);
 		}
 	}
 	console.warn(
 		`${label}: the schedule never finished in ${LONGEST} s; cut there. Still waiting:`,
 		list
-			.filter((s) => s.spawned < s.total)
+			.filter((s) => holdsWave(s) && !doneSpawning(s))
 			.map(
 				(s) =>
 					`${s.name} ${s.spawned}/${s.total} batch ${s.batch} max ${s.maxActive} start ${s.startAt} wait ${s.waitForSpawned}/${s.waitForDead}`

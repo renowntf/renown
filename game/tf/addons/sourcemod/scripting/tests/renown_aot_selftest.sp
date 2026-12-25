@@ -115,6 +115,8 @@ int g_FlagPickups;
 int g_BombPickups;
 int g_FlagCaptures;
 int g_GamePickups;
+// Credits the game had paid RED when the wave began (GameCreditsPaid).
+int g_CreditsPaidAtStart;
 int g_GameCredits;
 int g_EventWave;
 char g_WaveCheck[32];
