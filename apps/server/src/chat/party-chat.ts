@@ -15,6 +15,7 @@ import { type BadgeRules, readChatBadges } from "./chat-badges";
 import {
 	type ChatPoster,
 	type ChatPostResult,
+	emoteRefusal,
 	muteRefusal,
 	withChatTurn,
 } from "./chat-post";
@@ -98,6 +99,10 @@ export function postPartyChatLine(
 		const muted = await muteRefusal(db, steamId, now);
 		if (muted) {
 			return muted;
+		}
+		const unclaimed = await emoteRefusal(db, steamId, clean);
+		if (unclaimed) {
+			return unclaimed;
 		}
 		const at = now.getTime();
 		const [last] = await lines(db)

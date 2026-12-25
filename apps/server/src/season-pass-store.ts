@@ -111,7 +111,8 @@ export interface SeasonPassItem {
 
 /**
  * GET /api/renown/season-pass, and the claim answer: the shape the site's
- * season-pass-view.ts parses, and `items` besides (the site ignores it).
+ * season-pass-view.ts parses. The Collector's Book reads its pass stamps
+ * from `items`.
  */
 export interface SeasonPassAnswer {
 	claimed: string[];

@@ -27,6 +27,8 @@ import type { SteamFeature } from "@/lib/steam-required";
 export interface SeasonPassState {
 	/** Reward ids already claimed this season. */
 	claimed: readonly string[];
+	/** The catalog ids of every pass item claimed, in any season. */
+	items: readonly string[];
 	/** 1 up to the most levels a pass can have; the sheet caps it at its pass's. */
 	level: number;
 	/** The merc has the premium column (Renown Plus). */
@@ -74,6 +76,13 @@ export function parseSeasonPassState(value: unknown): SeasonPassState | null {
 				),
 			].slice(0, 500)
 		: [];
+	const items = Array.isArray(value.items)
+		? value.items.flatMap((item: unknown) =>
+				isRecord(item) && typeof item.cosmeticId === "string"
+					? [item.cosmeticId]
+					: []
+			)
+		: [];
 	const safeLevel = Math.min(MAX_PASS_LEVELS, Math.max(1, level));
 	const xp = whole(value.xp) ?? battlePassXpForLevel(safeLevel);
 	const xpToNext = Math.min(
@@ -82,6 +91,7 @@ export function parseSeasonPassState(value: unknown): SeasonPassState | null {
 	);
 	return {
 		claimed,
+		items: [...new Set(items)],
 		level: safeLevel,
 		premium: value.premium === true,
 		premiumColumn: isPremiumColumnMode(value.premiumColumn)

@@ -27,6 +27,12 @@ describe("the pass answer and Steam", () => {
 		expect(passSteamFeature(null)).toBeNull();
 	});
 
+	test("the claimed items come through, each once", () => {
+		const items = [{ cosmeticId: "a" }, { cosmeticId: "a" }, null, {}];
+		expect(parseSeasonPassState({ ...ANSWER, items })?.items).toEqual(["a"]);
+		expect(parseSeasonPassState(ANSWER)?.items).toEqual([]);
+	});
+
 	test("a reached cell says Claim only while claims are open", () => {
 		expect(stateWord("earned", true)).toBe("Claim");
 		expect(stateWord("earned", false)).toBe("Reached");

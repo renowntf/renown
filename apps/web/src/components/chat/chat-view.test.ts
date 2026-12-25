@@ -10,6 +10,7 @@ import {
 	mergeChatLines,
 	nameInitial,
 	namesMerc,
+	pickerGroups,
 	safeAvatar,
 	secondsLeft,
 	siteLink,
@@ -45,8 +46,19 @@ const me: ChatMe = {
 	handle: "ExampleSaxton",
 	moderator: false,
 	mute: null,
+	passEmotes: [],
 	steamId: "76561198000009001",
 };
+
+describe("The emote picker", () => {
+	test("lists the season pass emotes the merc claimed, and no others", () => {
+		const labels = pickerGroups([]).map((group) => group.label);
+		expect(labels).toEqual(["Classes", "Robots", "Bosses", "Items"]);
+		const pass = pickerGroups(["ho_ho_ho", "not_an_emote"]).at(-1);
+		expect(pass?.label).toBe("Season pass");
+		expect(pass?.emotes.map((emote) => emote.label)).toEqual(["Ho Ho Ho"]);
+	});
+});
 
 describe("Chat lines on the page", () => {
 	test("a pushed line is added once, in order, whatever order it came in", () => {

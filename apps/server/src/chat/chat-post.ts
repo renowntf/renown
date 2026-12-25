@@ -7,12 +7,17 @@ import {
 	type ChatReply,
 	type ChatRole,
 	type ChatSource,
+	chatEmote,
 	chatHandle,
 	chatMentionHandles,
 	chatQuote,
+	chatTokens,
+	isChatEmote,
+	ownedPassEmotes,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { grantedItemIds } from "../cosmetics-earned";
 import { notifyDb } from "../notification-store";
 import { type BadgeRules, readChatBadges } from "./chat-badges";
 import { publicChatMute, readChatMute } from "./chat-moderation-store";
@@ -168,6 +173,35 @@ export async function muteRefusal(
 	};
 }
 
+/**
+ * The refusal for a line with a season pass emote its writer did not claim,
+ * else null. The merc's items are read only for a line that has one.
+ */
+export async function emoteRefusal(
+	db: Db,
+	steamId: string,
+	text: string
+): Promise<ChatPostResult | null> {
+	const used = chatTokens(text, isChatEmote).flatMap((token) => {
+		const emote = token.kind === "emote" ? chatEmote(token.name) : undefined;
+		return emote?.group === "season-pass" ? [emote] : [];
+	});
+	if (used.length === 0) {
+		return null;
+	}
+	const owned = new Set(ownedPassEmotes(await grantedItemIds(db, steamId)));
+	const missing = used.find((emote) => !owned.has(emote.name));
+	return missing
+		? {
+				refusal: {
+					error: `The ${missing.label} emote is a season pass reward. Claim it first.`,
+					reason: "invalid",
+				},
+				status: 400,
+			}
+		: null;
+}
+
 /** Writes a merc's line and pushes it, or says why it was not taken. */
 export function postChatLine(
 	db: Db,
@@ -194,6 +228,10 @@ async function writeChatLine(
 	const muted = await muteRefusal(db, steamId, now);
 	if (muted) {
 		return muted;
+	}
+	const unclaimed = await emoteRefusal(db, steamId, post.text);
+	if (unclaimed) {
+		return unclaimed;
 	}
 	const last = await findLastLineOf(db, steamId);
 	if (

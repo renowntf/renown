@@ -132,6 +132,8 @@ export interface ChatMe {
 	handle: string;
 	moderator: boolean;
 	mute: ChatMute | null;
+	/** The season pass emotes they claimed, by name (chat-emotes.ts). */
+	passEmotes: string[];
 	steamId: string | null;
 }
 

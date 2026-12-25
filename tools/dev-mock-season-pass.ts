@@ -75,6 +75,11 @@ function state() {
 	const xp = battlePassXpForLevel(EXAMPLE_LEVEL) + EXAMPLE_XP_INTO_LEVEL;
 	return {
 		claimed: [...claimed],
+		items: pass.rewards.flatMap((reward) =>
+			reward.cosmeticId && claimed.has(reward.id)
+				? [{ cosmeticId: reward.cosmeticId, kind: reward.kind }]
+				: []
+		),
 		level: EXAMPLE_LEVEL,
 		premium: mode === "plus",
 		premiumColumn: mockPremiumColumn(),

@@ -29,6 +29,7 @@ import type {
 import { bookThingIds } from "./new-things";
 import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
 import { CLASS_ICON_URLS } from "./shared";
+import { usePassStamps } from "./use-pass-stamps";
 
 const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
 	{
@@ -274,15 +275,16 @@ function cosmeticChapter(
 	return { ...base, sets };
 }
 
-/** The Book's chapters with the cosmetics chapters added, only those with
- *  items (printedChapters). They read the catalog and the merc's backpack
- *  here, in the browser. Signed out, every cosmetic shows as missing. */
+/** The Book's chapters with the Pass stamps and the cosmetics chapters added,
+ *  only those with items (printedChapters). They read the season pass, the
+ *  catalog and the merc's backpack here, in the browser. Signed out, every cosmetic shows as missing. */
 export function useBookChapters(
 	book: CollectorBookData,
 	authenticated: boolean
 ): readonly BookChapter[] {
 	const catalog = useCosmeticCatalog();
 	const { answer: mine } = useMyCosmetics(authenticated);
+	const passStamps = usePassStamps(authenticated);
 	const owned = new Set<string>(
 		authenticated && mine.status === "ready" ? mine.data.owned : []
 	);
@@ -302,5 +304,5 @@ export function useBookChapters(
 			? cosmetics.flatMap((chapter) => bookThingIds(chapter ?? undefined))
 			: null
 	);
-	return printedChapters([...book.chapters, ...cosmetics]);
+	return printedChapters([...book.chapters, passStamps, ...cosmetics]);
 }

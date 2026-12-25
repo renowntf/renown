@@ -14,7 +14,9 @@ import {
 	chatTokens,
 	cleanChatText,
 	eventTopicAccess,
+	FREE_PASS_ITEMS,
 	isChatEmote,
+	ownedPassEmotes,
 	parseChatAnswer,
 	parseChatRefusal,
 	parseEventTopics,
@@ -81,6 +83,26 @@ describe("Chat tokens", () => {
 		expect(new Set(names).size).toBe(names.length);
 		for (const emote of CHAT_EMOTES) {
 			expect(emote.src.startsWith("/assets/")).toBe(true);
+			// The name must read as an emote in a line.
+			expect(chatTokens(`:${emote.name}:`, isChatEmote)).toEqual([
+				{ kind: "emote", name: emote.name },
+			]);
+		}
+	});
+
+	test("every free pass emote is in the list, for the merc who claimed it", () => {
+		const claimed = FREE_PASS_ITEMS.filter(
+			({ reward }) => reward.kind === "emote"
+		);
+		expect(ownedPassEmotes([])).toEqual([]);
+		for (const { passId, reward } of claimed) {
+			const names = ownedPassEmotes([passId]);
+			expect(names).toHaveLength(1);
+			const emote = CHAT_EMOTES.find((entry) => entry.name === names[0]);
+			expect(emote).toMatchObject({
+				group: "season-pass",
+				label: reward.label,
+			});
 		}
 	});
 });

@@ -6,6 +6,7 @@ import {
 	type ChatReportReason,
 	chatHandle,
 	chatOneLine,
+	ownedPassEmotes,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -27,6 +28,7 @@ import {
 import { postChatLine } from "../chat/chat-post";
 import { chatReportRate, takeRatePlaces } from "../chat/chat-rate";
 import { findChatLine, readChatPage } from "../chat/chat-store";
+import { grantedItemIds } from "../cosmetics-earned";
 import {
 	type AppEnv,
 	jsonBody,
@@ -93,6 +95,9 @@ export function registerChatRoutes(app: Hono<AppEnv>): void {
 						const mute = merc?.steamId
 							? await readChatMute(db, merc.steamId, now)
 							: null;
+						const passEmotes = merc?.steamId
+							? ownedPassEmotes(await grantedItemIds(db, merc.steamId))
+							: [];
 						return {
 							...page,
 							me: merc
@@ -101,6 +106,7 @@ export function registerChatRoutes(app: Hono<AppEnv>): void {
 										handle: chatHandle(merc.name),
 										moderator: merc.role !== null,
 										mute: mute ? publicChatMute(mute) : null,
+										passEmotes,
 										steamId: merc.steamId ?? null,
 									}
 								: null,

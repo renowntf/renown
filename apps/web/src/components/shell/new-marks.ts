@@ -303,6 +303,7 @@ export const BOOK_SCOPES = [
 	"book:spells",
 	"book:tokens",
 	"book:stamps",
+	"book:pass-stamps",
 	"book:robots",
 	"book:cosmetics",
 ] as const;

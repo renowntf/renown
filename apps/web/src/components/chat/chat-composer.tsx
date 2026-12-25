@@ -6,8 +6,6 @@
 // field. The API enforces all of it again: the length, the rate and the mute.
 
 import {
-	CHAT_EMOTE_GROUPS,
-	CHAT_EMOTES,
 	CHAT_TEXT_MAX,
 	type ChatLine,
 	type ChatMe,
@@ -26,7 +24,7 @@ import {
 
 import { LinkSteamPanel } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
-import { composerState, secondsLeft } from "./chat-view";
+import { composerState, pickerGroups, secondsLeft } from "./chat-view";
 import { chatActions } from "./use-chat";
 import { type ChatRoom, partyChatActions } from "./use-party-chat";
 
@@ -72,32 +70,37 @@ function useCountdown(until: number): number {
 	return left;
 }
 
-function EmotePicker({ onPick }: { onPick: (name: string) => void }) {
+function EmotePicker({
+	onPick,
+	passEmotes,
+}: {
+	onPick: (name: string) => void;
+	/** The season pass emotes the merc claimed. */
+	passEmotes: readonly string[];
+}) {
 	return (
 		<div className="ch-emotes" data-testid="chat-emotes">
-			{CHAT_EMOTE_GROUPS.map((group) => (
+			{pickerGroups(passEmotes).map((group) => (
 				<div key={group.id}>
 					<p>{group.label}</p>
 					<div className="ch-emotes__grid">
-						{CHAT_EMOTES.filter((emote) => emote.group === group.id).map(
-							(emote) => (
-								<button
-									aria-label={emote.label}
-									key={emote.name}
-									onClick={() => onPick(emote.name)}
-									title={`:${emote.name}:`}
-									type="button"
-								>
-									<Image
-										alt=""
-										height={28}
-										src={emote.src}
-										unoptimized
-										width={28}
-									/>
-								</button>
-							)
-						)}
+						{group.emotes.map((emote) => (
+							<button
+								aria-label={emote.label}
+								key={emote.name}
+								onClick={() => onPick(emote.name)}
+								title={`:${emote.name}:`}
+								type="button"
+							>
+								<Image
+									alt=""
+									height={28}
+									src={emote.src}
+									unoptimized
+									width={28}
+								/>
+							</button>
+						))}
 					</div>
 				</div>
 			))}
@@ -239,7 +242,9 @@ export function ChatComposer({
 					</button>
 				</p>
 			) : null}
-			{picking ? <EmotePicker onPick={pick} /> : null}
+			{picking ? (
+				<EmotePicker onPick={pick} passEmotes={me?.passEmotes ?? []} />
+			) : null}
 			<div className="ch-compose__row">
 				<button
 					aria-label="Emotes"

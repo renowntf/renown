@@ -132,6 +132,9 @@ function parseMe(value: unknown): ChatMe | null {
 		handle: str(value.handle) ?? "",
 		moderator: value.moderator === true,
 		mute: parseChatMute(value.mute),
+		passEmotes: Array.isArray(value.passEmotes)
+			? value.passEmotes.filter((name) => typeof name === "string")
+			: [],
 		steamId: str(value.steamId),
 	};
 }

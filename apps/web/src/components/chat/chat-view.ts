@@ -3,6 +3,9 @@
 // live counts. chat-view.test.ts checks each.
 
 import {
+	CHAT_EMOTE_GROUPS,
+	CHAT_EMOTES,
+	type ChatEmote,
 	type ChatLine,
 	type ChatMe,
 	type ChatMute,
@@ -51,6 +54,24 @@ export function withoutChatLine(
 /** A line cut into text, emotes and mentions, for drawing each as it is. */
 export function chatLineParts(text: string): ChatToken[] {
 	return chatTokens(text, isChatEmote);
+}
+
+/**
+ * The emote picker's groups, in order. The season pass group lists only the
+ * emotes the merc claimed, and a group with none is left out.
+ */
+export function pickerGroups(
+	passEmotes: readonly string[]
+): { emotes: ChatEmote[]; id: string; label: string }[] {
+	return CHAT_EMOTE_GROUPS.map(({ id, label }) => ({
+		emotes: CHAT_EMOTES.filter(
+			(emote) =>
+				emote.group === id &&
+				(id !== "season-pass" || passEmotes.includes(emote.name))
+		),
+		id,
+		label,
+	})).filter((group) => group.emotes.length > 0);
 }
 
 /** True when the line continues the one before: same merc, same source, soon after. */
