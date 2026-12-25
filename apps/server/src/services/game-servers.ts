@@ -9,12 +9,14 @@ function digest(value: string): Buffer {
 
 /**
  * Which TF2 game servers may call the sync endpoints: one shared bearer token
- * and an allow-list of server IDs, both from the environment.
+ * and an allow-list of server IDs, both from the environment. While the token
+ * is being changed, a second one counts too (infra/dokploy/README.md,
+ * "Changing the sync token").
  */
 export class GameServers extends Context.Service<
 	GameServers,
 	{
-		/** True when the `Authorization` header holds the sync token. */
+		/** True when the `Authorization` header holds a sync token. */
 		authorizes(authorization: string | undefined): boolean;
 		/** True when the server ID is on the allow-list, under its current
 		 *  or its old id (a renamed server, #222). */
@@ -33,17 +35,25 @@ export class GameServers extends Context.Service<
 				return trimmed ? [currentServerId(trimmed)] : [];
 			})
 		);
-		const expected =
-			env.RENOWN_SYNC_TOKEN && serverIds.size > 0
-				? digest(`Bearer ${env.RENOWN_SYNC_TOKEN}`)
-				: undefined;
+		const accepted =
+			serverIds.size > 0
+				? [env.RENOWN_SYNC_TOKEN, env.RENOWN_SYNC_TOKEN_PREVIOUS].flatMap(
+						(token) => (token ? [digest(`Bearer ${token}`)] : [])
+					)
+				: [];
 		return GameServers.of({
-			// Both sides are hashed first, so the comparison takes the same
-			// time for every header and leaks nothing about the token.
-			authorizes: (authorization) =>
-				expected !== undefined &&
-				authorization !== undefined &&
-				timingSafeEqual(digest(authorization), expected),
+			// Both sides are hashed first and every token is compared, so the
+			// check takes the same time for every header and leaks nothing
+			// about the tokens.
+			authorizes: (authorization) => {
+				if (authorization === undefined) {
+					return false;
+				}
+				const given = digest(authorization);
+				return (
+					accepted.filter((token) => timingSafeEqual(given, token)).length > 0
+				);
+			},
 			ids: () => [...serverIds].sort(),
 			isKnown: (serverId) => serverIds.has(currentServerId(serverId)),
 		});

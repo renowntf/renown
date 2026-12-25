@@ -73,6 +73,21 @@ from the checked-in Missions and Expeditions profiles, which keep the two IDs
 distinct, and sets the sync token and public address itself (see
 the private deployment runbook in renown-ops).
 
+### Changing the sync token
+
+The API accepts a second token while the change lasts, so no server is refused
+on the way. Do it while nobody is in a run.
+
+1. Make the new token (32 or more characters). Set it as `RENOWN_SYNC_TOKEN`,
+   move the old one to `RENOWN_SYNC_TOKEN_PREVIOUS`, and redeploy the API.
+2. Give each game server the new `renown_sync_token`. The staff list falls back
+   to the same setting unless `staff_sync_token` is set.
+3. When every server has reported with the new token, clear
+   `RENOWN_SYNC_TOKEN_PREVIOUS` and redeploy. The old token is refused from
+   then on.
+
+Until step 3 a server can go back to the old token at once.
+
 ## Image builds
 
 Dokploy builds the `server`, `web` and `docs` images on the same host that

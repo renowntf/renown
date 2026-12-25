@@ -106,6 +106,9 @@ export const env = createEnv({
 			.regex(/^[a-z0-9_-]{1,32}(,[a-z0-9_-]{1,32})*$/)
 			.optional(),
 		RENOWN_SYNC_TOKEN: z.string().min(32).optional(),
+		// The token before this one, set only while the sync token is being
+		// changed: game servers with either token are let in. Unset otherwise.
+		RENOWN_SYNC_TOKEN_PREVIOUS: z.string().min(32).optional(),
 		// The bots' service token: the Steam bot opens tickets with it, and the
 		// Steam bot and the Discord presence container pull the staff answers
 		// to send (routes/tickets-bot.ts). Without it those routes answer 503.
