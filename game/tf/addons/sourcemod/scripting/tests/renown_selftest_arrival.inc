@@ -8,7 +8,11 @@
 // Mission and on an Attack on Teufort map the robot stays where the mission
 // spawned it: robots thrown all over pl_upward was a player report
 // (13 Dec 2026). Two checks per wave:
-//   - outside Expeditions no robot was moved;
+//   - outside Expeditions no robot was moved, but for one move that is TF2's
+//     own: a robot Engineer whose mission gives it "Attributes TeleportToHint"
+//     is put at its nest (bot_hint_engineer_nest) 0.1 s after its spawn, once
+//     (CTFBotMvMEngineerTeleportSpawn in Valve's Source SDK). It is counted
+//     apart. Any other class, any other place and a second move still fail;
 //   - in an Expedition every robot that was moved was put on the map's walk
 //     network (renown/nav_network.inc). A robot put on a pocket, an island or
 //     no nav area at all cannot walk out: on cp_foundry such robots could not
@@ -29,12 +33,18 @@
 #define ARRIVAL_MOVED 400.0
 #define ARRIVAL_WATCH_TICKS 8
 #define ARRIVAL_GROUND_DROP 256.0
+// How near its nest an Engineer is seen: TF2 puts it 10 units above the nest,
+// and it can fall and walk for up to 0.1 s before the look.
+#define ARRIVAL_AT_NEST 100.0
 
 ArrayList g_NavNet;
 int g_NavNetOpen;
 int g_NavNetAreas;
 int g_ArrivalMoved;
 int g_ArrivalOff;
+int g_ArrivalNests;
+char g_ArrivalMovedAt[400];
+bool g_ArrivalNested[MAXPLAYERS + 1];
 char g_ArrivalOffAt[400];
 float g_BirthPos[MAXPLAYERS + 1][3];
 float g_ArrivalLast[MAXPLAYERS + 1][3];
@@ -64,7 +74,9 @@ void ResetArrival()
 {
     g_ArrivalMoved = 0;
     g_ArrivalOff = 0;
+    g_ArrivalNests = 0;
     g_ArrivalOffAt[0] = '\0';
+    g_ArrivalMovedAt[0] = '\0';
 }
 
 // A robot spawned: where the game put it.
@@ -72,6 +84,7 @@ void NoteRobotBirth(int client)
 {
     GetClientAbsOrigin(client, g_BirthPos[client]);
     g_ArrivalLast[client] = g_BirthPos[client];
+    g_ArrivalNested[client] = false;
     CreateTimer(0.1, Timer_WatchArrival, GetClientUserId(client) << 6, TIMER_FLAG_NO_MAPCHANGE);
 }
 
@@ -86,7 +99,14 @@ public Action Timer_WatchArrival(Handle timer, int data)
     }
     float pos[3];
     GetClientAbsOrigin(client, pos);
-    if (GetVectorDistance(pos, g_ArrivalLast[client]) < ARRIVAL_MOVED || IsInRespawnRoom(client))
+    bool stayed = GetVectorDistance(pos, g_ArrivalLast[client]) < ARRIVAL_MOVED || IsInRespawnRoom(client);
+    if (!stayed && IsNestTeleport(client, pos))
+    {
+        g_ArrivalNested[client] = true;
+        g_ArrivalNests++;
+        stayed = true;
+    }
+    if (stayed)
     {
         g_ArrivalLast[client] = pos;
         if (ticks < ARRIVAL_WATCH_TICKS)
@@ -96,6 +116,15 @@ public Action Timer_WatchArrival(Handle timer, int data)
         return Plugin_Stop;
     }
     g_ArrivalMoved++;
+    if (g_ArrivalMoved <= 3)
+    {
+        char className[16];
+        RobotClassName(TF2_GetPlayerClass(client), className, sizeof(className));
+        char move[128];
+        FormatEx(move, sizeof(move), "%s%s from %.0f %.0f %.0f to %.0f %.0f %.0f", g_ArrivalMovedAt[0] != '\0' ? "; " : "", className,
+            g_ArrivalLast[client][0], g_ArrivalLast[client][1], g_ArrivalLast[client][2], pos[0], pos[1], pos[2]);
+        StrCat(g_ArrivalMovedAt, sizeof(g_ArrivalMovedAt), move);
+    }
     GetArrivalGround(client, pos);
     int area = FindRenownNavNetworkArea(g_NavNet, pos);
     if (area != -1 && g_NavNet.Get(area, NavNet_Open) != 0)
@@ -116,6 +145,27 @@ public Action Timer_WatchArrival(Handle timer, int data)
         StrCat(g_ArrivalOffAt, sizeof(g_ArrivalOffAt), where);
     }
     return Plugin_Stop;
+}
+
+// TF2 put this robot Engineer at its nest: outside Expeditions, once per spawn.
+// In an Expedition Renown moves robots too, and every spot is judged there.
+bool IsNestTeleport(int client, const float pos[3])
+{
+    if (g_ArrivalNested[client] || TF2_GetPlayerClass(client) != TFClass_Engineer || StrEqual(g_EntryMode, "expedition"))
+    {
+        return false;
+    }
+    float nest[3];
+    int hint = -1;
+    while ((hint = FindEntityByClassname(hint, "bot_hint_engineer_nest")) != -1)
+    {
+        GetEntPropVector(hint, Prop_Data, "m_vecAbsOrigin", nest);
+        if (GetVectorDistance(pos, nest) < ARRIVAL_AT_NEST)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // The ground under a spot, at most ARRIVAL_GROUND_DROP down; the spot itself
@@ -175,11 +225,11 @@ void ArrivalResult()
     {
         if (g_ArrivalMoved > 0)
         {
-            Result("FAIL", check, "%d robots were moved after their spawn; Renown moves robots only in an Expedition", g_ArrivalMoved);
+            Result("FAIL", check, "%d robots were moved after their spawn; Renown moves robots only in an Expedition: %s", g_ArrivalMoved, g_ArrivalMovedAt);
         }
         else
         {
-            Result("PASS", check, "no robot was moved after its spawn");
+            Result("PASS", check, "no robot was moved after its spawn (%d Engineers teleported to their nest, as TF2 does)", g_ArrivalNests);
         }
         return;
     }
