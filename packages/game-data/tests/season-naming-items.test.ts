@@ -36,16 +36,22 @@ describe("launch era items are named for the launch update", () => {
 			expect(banner.blurb).toBe(
 				`${LAUNCH_UPDATE.shortName} pass banner, ${track} track.`
 			);
-			// A pass of the Foundry theme pays the free one too, by a grant.
+			// A pass of the Foundry theme pays the free one too, by a grant. The
+			// rules are spelled out: a matcher inside toMatchObject is written
+			// into the shared catalog, and the next test file reads it there.
 			const launchPass = { pass: `season-0-${track}`, type: "pass" };
-			expect(banner.source).toMatchObject({
+			const grants = [id, `pass-foundry-${id}`].map((itemId) => ({
+				itemId,
+				type: "rewardGrant",
+			}));
+			expect(banner.source).toEqual({
 				how: `${LAUNCH_UPDATE.shortName} pass, ${track} track`,
 				kind: "earned",
 				rule:
 					track === "free"
-						? { rules: expect.arrayContaining([launchPass]), type: "anyOf" }
+						? { rules: [launchPass, ...grants], type: "anyOf" }
 						: launchPass,
-			});
+			} as typeof banner.source);
 		}
 	});
 
