@@ -5,9 +5,11 @@
 #
 # Writes tools/aot.lock.json, and the commit the robot roster says it was read
 # from (AOT_ROSTER_COMMIT, which aot-robots.test.ts compares with the pin).
-# The roster itself stays the same as long as no AOT population file changed.
-# When one did, this stops and changes nothing: run tools/aot-robot-roster.ts,
-# which needs TF2's files. Used by .github/workflows/aot-release.yml.
+# The roster itself stays the same as long as no population file it is read
+# from changed: a mission packages/game-data/src/aot-routes.ts names, or a
+# shared robot_*.pop that missions #base. When one did, this stops and changes
+# nothing: run tools/aot-robot-roster.ts, which needs TF2's files. Used by
+# .github/workflows/aot-release.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -15,15 +17,25 @@ commit=${1:-}
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || { echo "usage: move-aot-pin.sh <full AOT commit>" >&2; exit 2; }
 lock=tools/aot.lock.json
 roster=packages/game-data/src/aot-robots.generated.ts
+routes=packages/game-data/src/aot-routes.ts
 
 read_from=$(sed -n 's/^export const AOT_ROSTER_COMMIT = "\([0-9a-f]\{40\}\)";.*/\1/p' "$roster")
 [ -n "$read_from" ] || { echo "::error::$roster has no AOT_ROSTER_COMMIT"; exit 1; }
 if [ "$read_from" != "$commit" ]; then
 	# The API lists at most 300 files, so 300 counts as changed.
-	read -r status robots files < <(gh api "repos/AttackOnTeufort/AOT/compare/$read_from...$commit" --jq '
-		"\(.status) \([.files[] | select([.filename, .previous_filename // ""] | any(startswith("scripts/population/")))] | length) \(.files | length)"')
-	if [ "${status:-}" != ahead ] || [ "$robots" != 0 ] || [ "$files" -ge 300 ]; then
-		echo "::error::AOT's robots may have changed since ${read_from:0:8} (${status:-no answer}, ${robots:-?} population files, ${files:-?} files): run tools/aot-robot-roster.ts for ${commit:0:8}"
+	compared=$(gh api "repos/AttackOnTeufort/AOT/compare/$read_from...$commit" --jq '
+		"\(.status) \(.files | length)",
+		(.files[] | .filename, .previous_filename // empty | select(startswith("scripts/population/")))')
+	read -r status files <<< "$compared"
+	robots=
+	while read -r file; do
+		mission=$(basename "$file" .pop)
+		if [[ $mission == robot_* ]] || grep -qF "\"$mission\"" "$routes"; then
+			robots="$robots $mission"
+		fi
+	done < <(tail -n +2 <<< "$compared" | sort -u)
+	if [ "${status:-}" != ahead ] || [ -n "$robots" ] || [ "${files:-300}" -ge 300 ]; then
+		echo "::error::AOT's robots may have changed since ${read_from:0:8} (${status:-no answer}, ${files:-?} files, changed files the roster reads:${robots:- none}): run tools/aot-robot-roster.ts for ${commit:0:8}"
 		exit 1
 	fi
 fi
