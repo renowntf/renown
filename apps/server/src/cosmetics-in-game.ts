@@ -129,6 +129,11 @@ export const TF2_HATS: Readonly<Record<string, Tf2Hat>> = {
 	"hat-trophy-belt": hat(53, `${ITEMS}/sniper/tooth_hat.mdl`, true),
 	"hat-tyrants-helm": hat(99, `${ITEMS}/soldier/soldier_viking.mdl`, true),
 	"hat-vintage-tyrolean": hat(101, `${ITEMS}/medic/medic_tyrolean.mdl`, true),
+	"pass-scream-fortress-hat-ghastly-gibus": hat(
+		584,
+		`${ITEMS}/all_class/all_domination_%s.mdl`,
+		true
+	),
 };
 
 /** Unusual effect name -> TF2 particle id (attribute_controlled_attached_particles). */

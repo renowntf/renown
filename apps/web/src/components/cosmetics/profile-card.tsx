@@ -27,6 +27,7 @@ import {
 import { optimizedImage } from "@/lib/optimized-image";
 
 import { useNameFit } from "../squad/lineup-name-fit";
+import { FrameBack, FrameFront } from "./frame-parts";
 import { ProfileEffectLayer } from "./profile-effects";
 import {
 	type CardLook,
@@ -192,25 +193,6 @@ function useUnusualCanvas(
 
 // The avatar ----------------------------------------------------------------
 
-function ArcaneRing() {
-	return (
-		<svg aria-hidden="true" className="cos-av__arcane" viewBox="0 0 100 100">
-			<circle cx="50" cy="50" r="47" />
-			<circle cx="50" cy="50" r="41" />
-			<g className="cos-av__runes">
-				{Array.from({ length: 12 }, (_, index) => (
-					<path
-						d="M50 4.5v5M48 7h4"
-						// biome-ignore lint/suspicious/noArrayIndexKey: fixed ring
-						key={index}
-						transform={`rotate(${index * 30} 50 50)`}
-					/>
-				))}
-			</g>
-		</svg>
-	);
-}
-
 function AvatarCore({
 	hovered,
 	look,
@@ -273,7 +255,7 @@ function AvatarCore({
 				// biome-ignore lint/a11y/noAriaHiddenOnFocusable: a canvas is never focusable; aria-hidden keeps the drawn effect out of the reading order
 				<canvas aria-hidden="true" className="cos-av__fx" ref={back} />
 			) : null}
-			{frame === "merasmus" ? <ArcaneRing /> : null}
+			<FrameBack frame={frame} />
 			<span className="cos-av__frame">
 				<span className="cos-av__pic">
 					{look.avatarUrl ? (
@@ -293,6 +275,7 @@ function AvatarCore({
 					)}
 				</span>
 			</span>
+			<FrameFront frame={frame} />
 			{look.hatImage ? (
 				<SafeImage
 					className="cos-av__hat"

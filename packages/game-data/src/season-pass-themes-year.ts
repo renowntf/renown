@@ -22,14 +22,27 @@ export const FOUNDRY: ThemeSpec = {
 			label: "Team Shine",
 			origin: tf2,
 		},
-		{ key: "noisemaker-gong", kind: "noisemaker", label: "Gong", origin: tf2 },
 		{
+			cosmeticId: "noisemaker-gong",
+			key: "noisemaker-gong",
+			kind: "noisemaker",
+			label: "Gong",
+			origin: tf2,
+		},
+		{
+			cosmeticId: "nameplate-gravel-pit",
 			key: "nameplate-gravel",
 			kind: "nameplate",
 			label: "Gravel Pit",
 			look: "gravel",
 		},
-		{ key: "pose-flip", kind: "pose", label: "Flippin' Awesome", origin: tf2 },
+		{
+			cosmeticId: "pose-flippin-awesome",
+			key: "pose-flip",
+			kind: "pose",
+			label: "Flippin' Awesome",
+			origin: tf2,
+		},
 		{ key: "sheen-manndarin", kind: "sheen", label: "Manndarin", origin: tf2 },
 	],
 	headline: [
@@ -38,12 +51,14 @@ export const FOUNDRY: ThemeSpec = {
 			key: "effect-assembly-line",
 			kind: "profileEffect",
 			label: "Assembly Line",
+			look: "assembly-line",
 		},
 		{
 			detail: "A ring of meshing gears that turn while your card is open.",
 			key: "frame-gear-train",
 			kind: "frame",
 			label: "Gear Train",
+			look: "gear-train",
 		},
 		{
 			detail: "A title for the merc who worked the whole shift.",
@@ -54,19 +69,23 @@ export const FOUNDRY: ThemeSpec = {
 	],
 	milestones: [
 		{
+			cosmeticId: "banner-foundry-route",
 			detail: "A profile banner: the Foundry gate at shift change.",
+			image: "/assets/maps/cp_foundry.png",
 			key: "banner-foundry-route",
 			kind: "banner",
 			label: "Foundry Route",
 		},
 		{
 			classes: [],
+			cosmeticId: "hat-mann-co-cap",
 			key: "hat-mann-co-cap",
 			kind: "hat",
 			label: "Mann Co. Cap",
 			origin: tf2,
 		},
 		{
+			cosmeticId: "frame-hazard",
 			key: "frame-hazard",
 			kind: "frame",
 			label: "Hazard Stripe",
@@ -74,6 +93,7 @@ export const FOUNDRY: ThemeSpec = {
 		},
 		{
 			colors: ["#cf7336"],
+			cosmeticId: "paint-mann-co-orange",
 			key: "paint-mann-co-orange",
 			kind: "paint",
 			label: "Mann Co. Orange",
@@ -131,13 +151,20 @@ export const SUMMER: ThemeSpec = {
 			origin: tf2,
 		},
 		{
+			cosmeticId: "noisemaker-fireworks",
 			key: "noisemaker-fireworks",
 			kind: "noisemaker",
 			label: "Fireworks",
 			origin: tf2,
 		},
-		{ key: "nameplate-postcard", kind: "nameplate", label: "Postcard" },
 		{
+			key: "nameplate-postcard",
+			kind: "nameplate",
+			label: "Postcard",
+			look: "postcard",
+		},
+		{
+			cosmeticId: "pose-square-dance",
 			key: "pose-square-dance",
 			kind: "pose",
 			label: "Square Dance",
@@ -151,12 +178,14 @@ export const SUMMER: ThemeSpec = {
 			key: "effect-summer-fireworks",
 			kind: "profileEffect",
 			label: "Summer Fireworks",
+			look: "summer-fireworks",
 		},
 		{
 			detail: "A RED and white life ring around your avatar.",
 			key: "frame-life-ring",
 			kind: "frame",
 			label: "Life Ring",
+			look: "life-ring",
 		},
 		{
 			detail: "A title for the merc who spent the summer at the hatch.",
@@ -168,20 +197,28 @@ export const SUMMER: ThemeSpec = {
 	milestones: [
 		{
 			detail: "A profile banner: Coal Town at sunset, robots on the horizon.",
+			image: "/assets/art/season-pass/banner-coaltown-sunset.webp",
 			key: "banner-coaltown-sunset",
 			kind: "banner",
 			label: "Sunset over Coal Town",
 		},
 		{
 			classes: [],
+			cosmeticId: "hat-towering-pillar-of-hats",
 			key: "hat-towering-pillar",
 			kind: "hat",
 			label: "Towering Pillar of Hats",
 			origin: tf2,
 		},
-		{ key: "frame-sunburst", kind: "frame", label: "Sunburst" },
+		{
+			key: "frame-sunburst",
+			kind: "frame",
+			label: "Sunburst",
+			look: "sunburst",
+		},
 		{
 			colors: ["#32cd32"],
+			cosmeticId: "paint-the-bitter-taste-of-defeat-and-lime",
 			key: "paint-defeat-and-lime",
 			kind: "paint",
 			label: "The Bitter Taste of Defeat and Lime",

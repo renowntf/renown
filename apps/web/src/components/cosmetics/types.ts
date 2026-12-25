@@ -72,6 +72,9 @@ export const PROFILE_EFFECT_IDS = [
 	"smissmas-snow",
 	"scream-fortress-fog",
 	"australium-rain",
+	// Drawn for the season pass (game-data season-pass-themes-*.ts).
+	"assembly-line",
+	"summer-fireworks",
 ] as const;
 export type ProfileEffectId = (typeof PROFILE_EFFECT_IDS)[number];
 
@@ -83,6 +86,13 @@ export const FRAME_IDS = [
 	"red-dossier",
 	"australium",
 	"merasmus",
+	// Drawn for the season pass.
+	"candy-cane",
+	"tinsel-holly",
+	"jack-o-lantern",
+	"gear-train",
+	"life-ring",
+	"sunburst",
 ] as const;
 export type FrameId = (typeof FRAME_IDS)[number];
 
@@ -93,6 +103,10 @@ export const NAMEPLATE_IDS = [
 	"red-dossier",
 	"gravel",
 	"saxxy",
+	// Drawn for the season pass.
+	"wrapping-paper",
+	"coffin-lid",
+	"postcard",
 	// Class mastery's final rewards (game-data cosmetics/card.ts).
 	"scout-master",
 	"soldier-master",
@@ -298,12 +312,14 @@ export const UNUSUAL_EFFECT_NAMES: Readonly<Record<UnusualEffectId, string>> = {
 };
 
 export const PROFILE_EFFECT_NAMES: Readonly<Record<ProfileEffectId, string>> = {
+	"assembly-line": "Assembly Line",
 	"australium-rain": "Australium Rain",
 	"mann-co-stamp": "Mann Co. Stamp",
 	"money-rain": "Money Rain",
 	"robot-invasion": "Robot Invasion",
 	"scream-fortress-fog": "Scream Fortress Fog",
 	"smissmas-snow": "Smissmas Snow",
+	"summer-fireworks": "Summer Fireworks",
 	"tank-wreck": "Tank Wreck",
 	"upgrade-station": "Upgrade Station",
 };

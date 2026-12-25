@@ -29,13 +29,20 @@ export const SCREAM_FORTRESS: ThemeSpec = {
 			origin: tf2,
 		},
 		{
+			cosmeticId: "noisemaker-witch",
 			key: "noisemaker-witch",
 			kind: "noisemaker",
 			label: "Witch",
 			origin: tf2,
 		},
-		{ key: "nameplate-coffin-lid", kind: "nameplate", label: "Coffin Lid" },
 		{
+			key: "nameplate-coffin-lid",
+			kind: "nameplate",
+			label: "Coffin Lid",
+			look: "coffin-lid",
+		},
+		{
+			cosmeticId: "pose-schadenfreude",
 			key: "pose-schadenfreude",
 			kind: "pose",
 			label: "Schadenfreude",
@@ -50,6 +57,7 @@ export const SCREAM_FORTRESS: ThemeSpec = {
 	],
 	headline: [
 		{
+			cosmeticId: "effect-scream-fortress-fog",
 			detail: "Low fog rolls across your card and a ghost drifts through it.",
 			key: "effect-scream-fortress-fog",
 			kind: "profileEffect",
@@ -61,6 +69,7 @@ export const SCREAM_FORTRESS: ThemeSpec = {
 			key: "frame-jack-o-lantern",
 			kind: "frame",
 			label: "Jack-o'-Lantern",
+			look: "jack-o-lantern",
 		},
 		{
 			colors: ["#38f3ab", "#1e5c45"],
@@ -74,18 +83,22 @@ export const SCREAM_FORTRESS: ThemeSpec = {
 	milestones: [
 		{
 			detail: "A profile banner: the Foundry under a green moon.",
+			image: "/assets/art/season-pass/banner-haunted-foundry.webp",
 			key: "banner-haunted-foundry",
 			kind: "banner",
 			label: "Haunted Foundry",
 		},
 		{
 			classes: [],
+			image:
+				"/assets/renown/tf/icons/backpack/player/items/all_class/all_domination.webp",
 			key: "hat-ghastly-gibus",
 			kind: "hat",
 			label: "Ghastly Gibus",
 			origin: tf2,
 		},
 		{
+			cosmeticId: "frame-merasmus",
 			key: "frame-merasmus",
 			kind: "frame",
 			label: "Merasmus' Ring",
@@ -93,6 +106,7 @@ export const SCREAM_FORTRESS: ThemeSpec = {
 		},
 		{
 			colors: ["#51384a"],
+			cosmeticId: "paint-noble-hatters-violet",
 			key: "paint-noble-hatters-violet",
 			kind: "paint",
 			label: "Noble Hatter's Violet",
@@ -165,13 +179,26 @@ export const SMISSMAS: ThemeSpec = {
 			label: "Mean Green",
 			origin: tf2,
 		},
-		{ key: "noisemaker-bell", kind: "noisemaker", label: "Bell", origin: tf2 },
+		{
+			cosmeticId: "noisemaker-bell",
+			key: "noisemaker-bell",
+			kind: "noisemaker",
+			label: "Bell",
+			origin: tf2,
+		},
 		{
 			key: "nameplate-wrapping-paper",
 			kind: "nameplate",
 			label: "Wrapping Paper",
+			look: "wrapping-paper",
 		},
-		{ key: "pose-high-five", kind: "pose", label: "High Five", origin: tf2 },
+		{
+			cosmeticId: "pose-high-five",
+			key: "pose-high-five",
+			kind: "pose",
+			label: "High Five",
+			origin: tf2,
+		},
 		{ key: "sheen-hot-rod", kind: "sheen", label: "Hot Rod", origin: tf2 },
 	],
 	headline: [
@@ -181,9 +208,11 @@ export const SMISSMAS: ThemeSpec = {
 			key: "frame-tinsel-holly",
 			kind: "frame",
 			label: "Tinsel and Holly",
+			look: "tinsel-holly",
 		},
 		smissmasItem("smissmas-paint-spirit"),
 		{
+			cosmeticId: "effect-smissmas-snow",
 			detail: "Snow falls across your card and presents drift down with it.",
 			key: "effect-smissmas-snow",
 			kind: "profileEffect",
@@ -198,11 +227,17 @@ export const SMISSMAS: ThemeSpec = {
 		{
 			detail:
 				"A profile banner: sleigh tracks through fresh snow up to the hatch.",
+			image: "/assets/art/season-pass/banner-sleigh-tracks.webp",
 			key: "banner-sleigh-tracks",
 			kind: "banner",
 			label: "Sleigh Tracks",
 		},
-		{ key: "frame-candy-cane", kind: "frame", label: "Candy Cane" },
+		{
+			key: "frame-candy-cane",
+			kind: "frame",
+			label: "Candy Cane",
+			look: "candy-cane",
+		},
 		{
 			colors: ["#bcddb3"],
 			key: "paint-a-manns-mint",

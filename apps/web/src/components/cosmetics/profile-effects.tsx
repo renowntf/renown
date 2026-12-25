@@ -263,6 +263,84 @@ function ScreamFortressFog() {
 	);
 }
 
+/** The robots on the belt, first to last. */
+const LINE = ["scout", "pyro", "soldier", "engineer", "medic", "heavy"];
+
+function AssemblyLine() {
+	return (
+		<>
+			<span className="pfx-belt">
+				<i />
+			</span>
+			{LINE.map((robot, index) => (
+				<span
+					className="pfx-lane pfx-ride"
+					key={robot}
+					style={
+						{
+							"--d": `${(-index * 1.5).toFixed(1)}s`,
+							"--still": `${6 + index * 13}%`,
+						} as Vars
+					}
+				>
+					{/* biome-ignore lint/performance/noImgElement: tiny sprite */}
+					{/* biome-ignore lint/correctness/useImageSize: a fixed size sprite, sized by its CSS class */}
+					<img
+						alt=""
+						className="pfx-part"
+						decoding="async"
+						draggable={false}
+						src={robotHeadStillUrl(robot)}
+					/>
+				</span>
+			))}
+		</>
+	);
+}
+
+/** Where each firework opens, its colour, and when it goes up. */
+const FIREWORKS = [
+	{ color: "#e7b53b", delay: 0, size: 5, x: 24, y: 30 },
+	{ color: "#b8383b", delay: 1.1, size: 6, x: 68, y: 24 },
+	{ color: "#5885a2", delay: 2.3, size: 4.6, x: 46, y: 40 },
+	{ color: "#f6ecd2", delay: 3.2, size: 5.4, x: 84, y: 46 },
+	{ color: "#cf7336", delay: 4.1, size: 5, x: 12, y: 52 },
+] as const;
+
+function SummerFireworks() {
+	return (
+		<>
+			{FIREWORKS.map(({ color, delay, size, x, y }) => (
+				<span
+					className="pfx-firework"
+					key={x}
+					style={
+						{
+							"--c": color,
+							"--d": `${delay}s`,
+							"--size": size,
+							left: `${x}%`,
+							top: `${y}%`,
+						} as Vars
+					}
+				>
+					<i className="pfx-rocket" />
+					<svg aria-hidden="true" viewBox="-50 -50 100 100">
+						{Array.from({ length: 12 }, (_, ray) => (
+							<path
+								d={ray % 2 ? "M0-14v-18M0-38v-3" : "M0-18v-24M0-47v-1"}
+								// biome-ignore lint/suspicious/noArrayIndexKey: fixed ring
+								key={ray}
+								transform={`rotate(${ray * 30})`}
+							/>
+						))}
+					</svg>
+				</span>
+			))}
+		</>
+	);
+}
+
 function Scene({ id }: { id: ProfileEffectId }) {
 	switch (id) {
 		case "robot-invasion":
@@ -286,6 +364,10 @@ function Scene({ id }: { id: ProfileEffectId }) {
 			return <SmissmasSnow />;
 		case "scream-fortress-fog":
 			return <ScreamFortressFog />;
+		case "assembly-line":
+			return <AssemblyLine />;
+		case "summer-fireworks":
+			return <SummerFireworks />;
 		case "australium-rain":
 			return (
 				<Falling

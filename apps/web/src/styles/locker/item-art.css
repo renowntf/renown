@@ -104,6 +104,61 @@
 	border-style: double;
 }
 
+/* The season pass's frames (cosmetics/pass-looks.css). */
+.lk-art--frame[data-look="candy-cane"] span {
+	background:
+		linear-gradient(#2a2420, #2a2420) padding-box,
+		repeating-linear-gradient(-45deg, #b8383b 0 6px, #f6ecd2 6px 12px)
+		border-box;
+	border-color: transparent;
+}
+
+.lk-art--frame[data-look="tinsel-holly"] span {
+	background:
+		linear-gradient(#2a2420, #2a2420) padding-box,
+		radial-gradient(circle at 78% 82%, #b8383b 0 5px, transparent 5.5px)
+		border-box,
+		repeating-conic-gradient(#2f4a17 0 5deg, #7fa548 5deg 9deg, #41631f 9deg 15deg)
+		border-box;
+	border-color: transparent;
+}
+
+.lk-art--frame[data-look="jack-o-lantern"] span {
+	background:
+		radial-gradient(circle, #2a2420 45%, #ffb52e) padding-box,
+		repeating-conic-gradient(#e8853d 0 24deg, #a8480a 24deg 30deg) border-box;
+	border-color: transparent;
+}
+
+.lk-art--frame[data-look="gear-train"] span {
+	border-color: #b98a4a;
+	border-style: dashed;
+}
+
+.lk-art--frame[data-look="life-ring"] span {
+	background:
+		linear-gradient(#2a2420, #2a2420) padding-box,
+		repeating-conic-gradient(from 22.5deg, #b8383b 0 45deg, #f6ecd2 45deg 90deg)
+		border-box;
+	border-color: transparent;
+	border-width: 8px;
+}
+
+.lk-art--frame[data-look="sunburst"] span {
+	background:
+		linear-gradient(#2a2420, #2a2420) padding-box,
+		repeating-conic-gradient(#e7b53b 0 14deg, #cf7336 14deg 22.5deg) border-box;
+	border-color: transparent;
+}
+
+/* A banner with a picture: the banner's own wide shape. */
+.lk-art--image[data-kind="banner"] img {
+	height: 34px;
+	object-fit: cover;
+	border: 2px solid var(--rn-paper);
+	box-shadow: 0 0 0 2px #14100d;
+}
+
 .lk-art--plate span {
 	display: grid;
 	place-items: center;
@@ -147,6 +202,36 @@
 
 .lk-art--plate[data-look="saxxy"] span {
 	background: var(--rn-fill-gold);
+}
+
+.lk-art--plate[data-look="wrapping-paper"] span {
+	color: #fff3e2;
+	text-shadow: 1px 1px 0 #000;
+	background: repeating-linear-gradient(
+		-45deg,
+		#4c6b22 0 4px,
+		var(--rn-red) 4px 12px
+	);
+}
+
+.lk-art--plate[data-look="coffin-lid"] span {
+	color: var(--rn-cream);
+	background: repeating-linear-gradient(#3a281d 0 1px, #5a4030 1px 7px);
+}
+
+.lk-art--plate[data-look="postcard"] span {
+	background:
+		linear-gradient(#f5ecd3, #f5ecd3) padding-box,
+		repeating-linear-gradient(
+			-45deg,
+			#b8383b 0 4px,
+			#f5ecd3 4px 8px,
+			#5885a2 8px 12px,
+			#f5ecd3 12px 16px
+		)
+		border-box;
+	border: 3px solid transparent;
+	box-shadow: 0 0 0 1px #14100d;
 }
 
 /* Class mastery's plates: gunmetal edged in gold, Grand Mercenary's blue. */

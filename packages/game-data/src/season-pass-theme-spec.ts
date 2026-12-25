@@ -11,7 +11,12 @@ import type {
 export interface ItemSpec {
 	classes?: readonly string[];
 	colors?: readonly string[];
-	/** Reuse an id from another set, such as a Smissmas contract reward. */
+	/**
+	 * The catalog's own item this pays, such as a Smissmas contract reward or
+	 * an item on the shelf. Without one the pass has its own item in the
+	 * catalog (cosmetics/pass-items.ts), which needs a `look` or an `image`
+	 * when the site draws its kind.
+	 */
 	cosmeticId?: string;
 	detail?: string;
 	image?: string;

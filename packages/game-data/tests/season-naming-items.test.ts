@@ -36,10 +36,15 @@ describe("launch era items are named for the launch update", () => {
 			expect(banner.blurb).toBe(
 				`${LAUNCH_UPDATE.shortName} pass banner, ${track} track.`
 			);
-			expect(banner.source).toEqual({
+			// A pass of the Foundry theme pays the free one too, by a grant.
+			const launchPass = { pass: `season-0-${track}`, type: "pass" };
+			expect(banner.source).toMatchObject({
 				how: `${LAUNCH_UPDATE.shortName} pass, ${track} track`,
 				kind: "earned",
-				rule: { pass: `season-0-${track}`, type: "pass" },
+				rule:
+					track === "free"
+						? { rules: expect.arrayContaining([launchPass]), type: "anyOf" }
+						: launchPass,
 			});
 		}
 	});

@@ -4,6 +4,11 @@
 	.cos-av__frame,
 	.cos-bd::before,
 	.cos-av__arcane,
+	.cos-av__bell,
+	.cos-av__carved,
+	.cos-av__cog,
+	.cos-av__rays,
+	.cos-av__pic::after,
 	.cos-name__text--shine {
 		animation: none !important;
 	}
@@ -17,6 +22,7 @@
 		transform: translateY(calc(var(--unit) * -0.8)) scale(1.1);
 	}
 
+	.pfx-rocket,
 	.pfx-dust {
 		display: none;
 	}

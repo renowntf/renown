@@ -170,6 +170,9 @@ export function parseNameplateId(value: unknown): NameplateId | undefined {
 		return;
 	}
 	const clean = slug(raw);
+	if (clean.includes("wrapping")) {
+		return "wrapping-paper";
+	}
 	if (clean.includes("paper")) {
 		return "mann-paper";
 	}

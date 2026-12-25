@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { COSMETIC_CATALOG } from "@renown/game-data";
 
 import { parseItem, parseLoadout } from "./parse-cosmetics";
 import { isWorn, wornId } from "./types";
@@ -57,6 +58,18 @@ describe("weapon looks in the catalog", () => {
 			quality: "strange",
 			weapon: "tomislav",
 		});
+	});
+});
+
+describe("season pass looks in the catalog", () => {
+	test("each one is drawn as itself, never as another look", () => {
+		const drawn = COSMETIC_CATALOG.filter(
+			(item) => item.id.startsWith("pass-") && item.effect
+		);
+		expect(drawn.length).toBeGreaterThan(5);
+		expect(drawn.map((item) => parseItem(item)?.effect as string)).toEqual(
+			drawn.map((item) => item.effect as string)
+		);
 	});
 });
 

@@ -192,7 +192,11 @@ export function PassRewardArt({
 	const { image } = reward;
 	if (image) {
 		return (
-			<span className="bp-art" style={{ height: size, width: size }}>
+			<span
+				className="bp-art"
+				data-kind={reward.kind}
+				style={{ height: size, width: size }}
+			>
 				<Image
 					alt=""
 					height={size}

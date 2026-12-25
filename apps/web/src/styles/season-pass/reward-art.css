@@ -39,6 +39,10 @@
 	object-fit: contain;
 }
 
+.bp-art[data-kind="banner"] img {
+	object-fit: cover;
+}
+
 .bp-art .bp-art__fill {
 	fill: var(--bp-art-fill, #6b6155);
 	stroke: none;

@@ -11,9 +11,10 @@
 // are on the shelf for bars and are paid by play too (`alsoEarned`): a
 // season pass reward, or mastering the weapon.
 //
-// This file and cosmetics/ import nothing else, so the server and the site
-// keep the same copy. The shapes are in cosmetics/types.ts, bars in
-// cosmetics/bars.ts, and the item tables in the other cosmetics/ files.
+// The server and the site read this same copy. The shapes are in
+// cosmetics/types.ts, bars in cosmetics/bars.ts, and the item tables in the
+// other cosmetics/ files. The season pass's free items come from the pass
+// itself (cosmetics/pass-items.ts), so a claimed one always has its item.
 // Names and ids that mirror other game-data lists (achievement titles,
 // Collector milestones, class mastery, season medals, drive and daily duty
 // rewards) are checked against those lists by the server tests.
@@ -35,6 +36,7 @@ import {
 	useful,
 } from "./cosmetics/extras";
 import { hats, paints, unusuals } from "./cosmetics/looks";
+import { withPassItems } from "./cosmetics/pass-items";
 import { levelItems, smissmasContractItems } from "./cosmetics/rewards";
 import { titles } from "./cosmetics/titles";
 import {
@@ -51,7 +53,7 @@ export * from "./cosmetics/types";
 export * from "./cosmetics/weapons";
 
 /** Every item in the cosmetics doc. */
-export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
+export const COSMETIC_CATALOG: readonly CosmeticItem[] = withPassItems([
 	...paints,
 	...titles,
 	...hats,
@@ -72,7 +74,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = [
 	...levelItems,
 	...sheens,
 	...australiums,
-];
+]);
 
 const CATALOG_BY_ID: ReadonlyMap<string, CosmeticItem> = new Map(
 	COSMETIC_CATALOG.map((item) => [item.id, item])

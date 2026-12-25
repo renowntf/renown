@@ -73,7 +73,8 @@
 
 /* Light plates: dark ink for unpainted names, an outline for painted ones. */
 .cos-card__plate[data-plate="mann-paper"] .cos-name__text,
-.cos-card__plate[data-plate="saxxy"] .cos-name__text {
+.cos-card__plate[data-plate="saxxy"] .cos-name__text,
+.cos-card__plate[data-plate="postcard"] .cos-name__text {
 	color: var(--rn-ink);
 	text-shadow:
 		1px 0 0 rgba(42, 39, 37, 0.85),
@@ -83,12 +84,14 @@
 }
 
 .cos-card__plate[data-plate="mann-paper"] .cos-name__text:not([style]),
-.cos-card__plate[data-plate="saxxy"] .cos-name__text:not([style]) {
+.cos-card__plate[data-plate="saxxy"] .cos-name__text:not([style]),
+.cos-card__plate[data-plate="postcard"] .cos-name__text:not([style]) {
 	text-shadow: none;
 }
 
 .cos-card__plate[data-plate="mann-paper"] .cos-name__title,
-.cos-card__plate[data-plate="saxxy"] .cos-name__title {
+.cos-card__plate[data-plate="saxxy"] .cos-name__title,
+.cos-card__plate[data-plate="postcard"] .cos-name__title {
 	color: var(--rn-ink-soft);
 	text-shadow: none;
 }

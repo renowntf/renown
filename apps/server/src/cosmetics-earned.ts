@@ -39,6 +39,17 @@ export type CosmeticRefusal = {
 	status: 400 | 403 | 404 | 409 | 503;
 };
 
+/** The ids of every item the API ever granted a merc, each once. */
+export async function grantedItemIds(
+	db: Db,
+	steamId: string
+): Promise<string[]> {
+	const ids: unknown[] = await db
+		.collection(REWARD_GRANTS)
+		.distinct("itemId", { steamId });
+	return ids.filter((id): id is string => typeof id === "string");
+}
+
 // Earned items ---------------------------------------------------------------
 
 /** The facts the earn rules read, each loaded once and only when needed. */
@@ -108,15 +119,12 @@ class EarnFacts {
 		return this.once("coins", () => this.rows(ACHIEVEMENT_COINS));
 	}
 
+	/** Every item ever granted, with no row limit: a merc with many bar and
+	 * season pass grants must not lose the older items. */
 	grantedItems(): Promise<Set<string>> {
 		return this.once(
 			"grants",
-			async () =>
-				new Set(
-					(await this.rows(REWARD_GRANTS)).flatMap((row) =>
-						typeof row.itemId === "string" ? [row.itemId] : []
-					)
-				)
+			async () => new Set(await grantedItemIds(this.db, this.steamId))
 		);
 	}
 

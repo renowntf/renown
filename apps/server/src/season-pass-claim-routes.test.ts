@@ -3,6 +3,7 @@ import {
 	battlePassXpForLevel,
 	DEFAULT_ADMIN_CONFIG,
 	DUTY_MAX_REROLLS,
+	isCosmeticSlot,
 	SANTA_HAT,
 } from "@renown/game-data";
 import { Effect } from "effect";
@@ -23,6 +24,7 @@ import {
 	sync,
 	wallet,
 } from "./season-pass-routes-harness";
+import { TEST_ORIGIN } from "./test-helpers/route-app";
 import { MONTHLY_FROM_AUGUST } from "./test-helpers/seasons";
 
 // Claiming season pass rewards, Vintage quality after the season, the pass
@@ -191,6 +193,148 @@ describe("The premium column switch (Renown Plus)", () => {
 		const refused = await claim(premium?.id);
 		expect(refused.status).toBe(403);
 		expect(database.documents("renown_season_pass_claims")).toHaveLength(0);
+	});
+});
+
+// renown#340: the Locker dropped most claimed rewards, because the catalog did
+// not have them. Example data only.
+describe("The Locker", () => {
+	interface Locker {
+		equipped: Record<string, string>;
+		owned: string[];
+	}
+
+	async function locker(): Promise<Locker> {
+		const response = await request("/api/renown/cosmetics/me");
+		expect(response.status).toBe(200);
+		return (await response.json()) as Locker;
+	}
+
+	async function wear(kind: string, itemId: string): Promise<Locker> {
+		const response = await request("/api/renown/cosmetics/equip", {
+			body: JSON.stringify({ itemId, kind }),
+			headers: { "content-type": "application/json", origin: TEST_ORIGIN },
+			method: "PUT",
+		});
+		expect(response.status).toBe(200);
+		return (await response.json()) as Locker;
+	}
+
+	/** A claim as it was paid before the catalog had the pass's items. */
+	async function claimedBefore(kind: string, itemId: string) {
+		const reward = sitePass(clock).rewards.find(
+			(entry) => entry.track === "free" && entry.kind === kind
+		);
+		if (!reward) {
+			throw new Error(`No free ${kind}`);
+		}
+		const { steamId } = merc;
+		const paid = { at: new Date(clock), kind, label: reward.label, steamId };
+		await database.collection("renown_reward_grants").insertOne({
+			...paid,
+			_id: `${steamId}:season-pass:${reward.id}`,
+			amount: 0,
+			bars: 0,
+			itemId,
+			quality: reward.quality,
+			season: reward.season,
+			source: "season-pass",
+		});
+		await database.collection(SEASON_PASS_CLAIMS).insertOne({
+			...paid,
+			_id: `${steamId}:${reward.id}`,
+			amount: 0,
+			claimedAt: new Date(clock),
+			cosmeticId: itemId,
+			level: reward.level,
+			paidAt: new Date(clock),
+			quality: reward.quality,
+			rewardId: reward.id,
+			season: reward.season,
+			seasonId: sitePass(clock).seasonId,
+		});
+		return reward;
+	}
+
+	test("every free reward with a slot shows once it is claimed", async () => {
+		setClock(DECEMBER);
+		await sync(battlePassXpForLevel(sitePass(clock).levels), 4);
+		setSession({ user: merc });
+		const rewards = sitePass(clock).rewards.filter(
+			(reward) => reward.track === "free" && isCosmeticSlot(reward.kind)
+		);
+		expect(rewards.length).toBeGreaterThan(10);
+		for (const reward of rewards) {
+			// biome-ignore lint/performance/noAwaitInLoops: one merc, one claim at a time.
+			expect((await claim(reward.id)).status).toBe(200);
+		}
+		const { owned } = await locker();
+		expect(
+			rewards.filter((reward) => !owned.includes(reward.cosmeticId ?? ""))
+		).toEqual([]);
+	});
+
+	test("rewards claimed before the fix show and can be worn", async () => {
+		setClock(DECEMBER);
+		setSession({ user: merc });
+		const banner = "pass-smissmas-banner-sleigh-tracks";
+		await claimedBefore("banner", banner);
+		// Paid under the pass's own id; the catalog has it as Smissmas Snow.
+		const snow = await claimedBefore(
+			"profileEffect",
+			"pass-smissmas-effect-smissmas-snow"
+		);
+		const { owned } = await locker();
+		expect(owned).toContain(banner);
+		expect(owned).toContain(snow.cosmeticId ?? "");
+		await wear("banner", banner);
+		const worn = await wear("profileEffect", snow.cosmeticId ?? "");
+		expect(worn.equipped).toMatchObject({
+			banner,
+			profileEffect: snow.cosmeticId,
+		});
+	});
+
+	test("a reward claimed before the fix is not paid again", async () => {
+		setClock(DECEMBER);
+		await sync(battlePassXpForLevel(sitePass(clock).levels), 4);
+		setSession({ user: merc });
+		const snow = await claimedBefore(
+			"profileEffect",
+			"pass-smissmas-effect-smissmas-snow"
+		);
+		await locker();
+		const before = wallet();
+		const again = await claim(snow.id);
+		expect(again.status).toBe(200);
+		expect(wallet()?.bars).toBe(before?.bars ?? 0);
+		expect(wallet()?.owned).toEqual(before?.owned ?? []);
+		for (const name of ["renown_reward_grants", SEASON_PASS_CLAIMS]) {
+			expect(
+				database
+					.documents(name)
+					.filter((doc) => String(doc._id).endsWith(snow.id))
+			).toHaveLength(1);
+		}
+	});
+
+	test("an old reward shows however many grants came after it", async () => {
+		setClock(DECEMBER);
+		setSession({ user: merc });
+		const banner = "pass-smissmas-banner-sleigh-tracks";
+		database.seed(
+			"renown_reward_grants",
+			Array.from({ length: 250 }, (_, index) => ({
+				_id: `${merc.steamId}:example-${index}`,
+				at: new Date(clock),
+				bars: 0,
+				itemId: `example-${index}`,
+				kind: "example",
+				steamId: merc.steamId,
+			}))
+		);
+		await claimedBefore("banner", banner);
+		expect((await locker()).owned).toContain(banner);
 	});
 });
 

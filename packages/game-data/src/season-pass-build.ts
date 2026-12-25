@@ -8,6 +8,7 @@ import { isoDay, MONTH_NAMES } from "./lib/calendar";
 import { parseIsoDay } from "./lib/utc-days";
 import {
 	BATTLE_PASS_MILESTONE_EVERY,
+	BATTLE_PASS_THEME_IDS,
 	type BattlePassDefinition,
 	type BattlePassQuality,
 	type BattlePassReward,
@@ -21,6 +22,8 @@ import { battlePassSeasonEnd, battlePassThemeOf } from "./season-pass-dates";
 import type { ItemSpec, ThemeSpec } from "./season-pass-theme-spec";
 import { SCREAM_FORTRESS, SMISSMAS } from "./season-pass-themes-events";
 import { FOUNDRY, SUMMER } from "./season-pass-themes-year";
+
+const LEADING_THE = /^The /;
 
 const THEMES: Readonly<Record<BattlePassThemeId, ThemeSpec>> = {
 	foundry: FOUNDRY,
@@ -55,6 +58,9 @@ function slug(text: string): string {
 		.replace(/[^a-z0-9]+/g, "-")
 		.replace(/^-|-$/g, "");
 }
+
+/** Pictures drawn for Renown's passes: the emotes, the stamps, the banners. */
+const PASS_ART = "/assets/art/season-pass";
 
 interface Slot {
 	amount?: number;
@@ -124,7 +130,8 @@ function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 			return [
 				{
 					item: {
-						detail: `A ${spec.name} stamp for the Collector's Book.`,
+						detail: `A ${spec.name.replace(LEADING_THE, "")} stamp for the Collector's Book.`,
+						image: `${PASS_ART}/stamp-${slug(name)}.svg`,
 						key: `stamp-${slug(name)}`,
 						kind: "stamp",
 						label: `${name} stamp`,
@@ -149,7 +156,14 @@ function freeSlots(spec: ThemeSpec, level: number, last: number): Slot[] {
 				return [bars(1)];
 			}
 			return [
-				{ item: { key: `emote-${slug(emote)}`, kind: "emote", label: emote } },
+				{
+					item: {
+						image: `${PASS_ART}/emote-${slug(emote)}.svg`,
+						key: `emote-${slug(emote)}`,
+						kind: "emote",
+						label: emote,
+					},
+				},
 			];
 		}
 		default: {
@@ -165,16 +179,23 @@ function premiumSlots(spec: ThemeSpec, level: number): Slot[] {
 	return item ? [{ item }] : [];
 }
 
+/** The pass's own id of an item, whatever the catalog calls it. */
+function passIdOf(theme: BattlePassThemeId, item: ItemSpec): string {
+	return `pass-${theme}-${item.key}`;
+}
+
 /**
  * The catalog id a pass item pays. A killstreak sheen is the catalog's own
- * item (its key is that id, cosmetics/weapons.ts), so a claimed sheen is the
- * one a merc could also buy with bars; the rest are the pass's own items.
+ * item (its key is that id, cosmetics/weapons.ts), and so is an item with a
+ * `cosmeticId`: a claimed one is the same thing a merc could also get
+ * elsewhere. The rest are the pass's own items, which the catalog lists from
+ * FREE_PASS_ITEMS (cosmetics/pass-items.ts).
  */
 function cosmeticIdOf(theme: BattlePassThemeId, item: ItemSpec): string {
 	if (item.cosmeticId) {
 		return item.cosmeticId;
 	}
-	return item.kind === "sheen" ? item.key : `pass-${theme}-${item.key}`;
+	return item.kind === "sheen" ? item.key : passIdOf(theme, item);
 }
 
 function buildReward(
@@ -224,6 +245,51 @@ function buildReward(
 	}
 	return reward;
 }
+
+/** One item a theme's free column pays, bars and rerolls left out. */
+export interface FreePassItem {
+	/** `pass-<theme>-<key>`: what a claim paid before the item shared the
+	 * catalog's own id. */
+	passId: string;
+	reward: BattlePassReward & { cosmeticId: string };
+	theme: BattlePassThemeId;
+	/** "Smissmas", "Scream Fortress", "The Foundry", "Summer". */
+	themeName: string;
+}
+
+/** The longest pass a theme has items for (the levels after it pay bars). */
+const THEMED_LEVELS = 50;
+
+/**
+ * Every item of every theme's free column. The premium column is left out
+ * on purpose: Renown Plus is not on sale, so nothing may name its items.
+ */
+export const FREE_PASS_ITEMS: readonly FreePassItem[] =
+	BATTLE_PASS_THEME_IDS.flatMap((theme) => {
+		const spec = THEMES[theme];
+		return Array.from({ length: THEMED_LEVELS }, (_, index) => index + 1)
+			.flatMap((level) =>
+				freeSlots(spec, level, THEMED_LEVELS).map((slot) => ({ level, slot }))
+			)
+			.filter(({ slot }) => !slot.plain)
+			.map(({ level, slot }) => ({
+				passId: passIdOf(theme, slot.item),
+				reward: {
+					...buildReward(
+						theme,
+						spec,
+						theme,
+						level,
+						"free",
+						slot,
+						THEMED_LEVELS
+					),
+					cosmeticId: cosmeticIdOf(theme, slot.item),
+				},
+				theme,
+				themeName: spec.name,
+			}));
+	});
 
 /**
  * The pass of a season. The theme comes from the season's theme setting, or

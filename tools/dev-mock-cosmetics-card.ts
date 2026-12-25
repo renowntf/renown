@@ -65,7 +65,7 @@ const FRAMES: [
 		"Merasmus' Ring",
 		"A green arcane circle.",
 		"haunted",
-		earned("Scream Fortress"),
+		earned("The Scream Fortress pass"),
 	],
 ];
 
@@ -249,14 +249,14 @@ const PROFILE_EFFECTS: [
 		"Smissmas Snow",
 		"Snow and drifting presents.",
 		"genuine",
-		earned("Winter event"),
+		earned("The Smissmas pass"),
 	],
 	[
 		"scream-fortress-fog",
 		"Scream Fortress Fog",
 		"Low fog with ghosts.",
 		"haunted",
-		earned("Halloween event"),
+		earned("The Scream Fortress pass"),
 	],
 	[
 		"australium-rain",

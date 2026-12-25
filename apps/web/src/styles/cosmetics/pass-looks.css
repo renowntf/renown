@@ -1,0 +1,321 @@
+/* The frames and nameplates drawn for the season pass: Smissmas, Scream
+   Fortress, the Foundry and Summer. Drawn parts: frame-parts.tsx. */
+
+/* Candy Cane */
+.cos-av[data-frame="candy-cane"] .cos-av__frame {
+	--w: max(3px, calc(var(--s) * 0.075));
+	background: repeating-linear-gradient(
+		-45deg,
+		#b8383b 0 var(--w),
+		#f6ecd2 var(--w) calc(var(--w) * 2)
+	);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		inset 0 -2px 0 rgba(90, 20, 20, 0.35),
+		0 0 0 1px rgba(60, 14, 14, 0.7),
+		var(--rn-drop-2-50);
+}
+
+/* Tinsel and Holly: strands of tinsel, a sprig and one bell. */
+.cos-av[data-frame="tinsel-holly"] .cos-av__frame {
+	padding: max(3px, calc(var(--s) * 0.08));
+	background:
+		repeating-conic-gradient(
+			from 4deg,
+			rgba(232, 244, 214, 0.55) 0 1.4deg,
+			transparent 1.4deg 9deg
+		),
+		repeating-conic-gradient(#2f4a17 0 3deg, #5d8230 3deg 6deg, #41631f 6deg 9deg);
+	box-shadow:
+		inset 0 0 0 1px rgba(20, 34, 8, 0.6),
+		var(--rn-drop-2-50);
+}
+
+.cos-av__holly {
+	position: absolute;
+	right: -14%;
+	bottom: -16%;
+	z-index: 3;
+	width: 46%;
+	height: 46%;
+	overflow: visible;
+	pointer-events: none;
+	stroke: #14100d;
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.cos-av__bell {
+	fill: #e7b53b;
+	transform-origin: 30px 22px;
+}
+
+.cos-av__leaf {
+	fill: #4c6b22;
+}
+
+.cos-av__berries {
+	fill: #b8383b;
+}
+
+/* It rings once, when the card opens. */
+.cos-card--card .cos-av__bell,
+.cos-card--hero .cos-av__bell {
+	animation: cos-ring 1.8s ease-in-out 0.4s 1 both;
+}
+
+/* Jack-o'-Lantern */
+.cos-av[data-frame="jack-o-lantern"] .cos-av__frame {
+	padding: max(3px, calc(var(--s) * 0.09));
+	background:
+		repeating-linear-gradient(
+			90deg,
+			rgba(94, 38, 6, 0.5) 0 2%,
+			transparent 2% 9%,
+			rgba(94, 38, 6, 0.28) 9% 11%,
+			transparent 11% 20%
+		),
+		linear-gradient(#e8853d, #b9540f);
+	box-shadow:
+		inset 0 0 0 1px rgba(74, 28, 4, 0.75),
+		var(--rn-drop-2-50);
+}
+
+/* The candle's light on the picture. */
+.cos-av[data-frame="jack-o-lantern"] .cos-av__pic {
+	position: relative;
+}
+
+.cos-av[data-frame="jack-o-lantern"] .cos-av__pic::after {
+	position: absolute;
+	inset: 0;
+	content: "";
+	border-radius: inherit;
+	box-shadow: inset 0 0 calc(var(--s) * 0.16) calc(var(--s) * 0.02) #ffb52e;
+}
+
+.cos-av__pumpkin {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	pointer-events: none;
+}
+
+.cos-av__stem {
+	fill: #5b7230;
+	stroke: #14100d;
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.cos-av__carved {
+	fill: #ffd257;
+	stroke: #5e2606;
+	stroke-width: 0.8;
+}
+
+.cos-card--card .cos-av__carved,
+.cos-card--hero .cos-av__carved,
+.cos-card--card .cos-av[data-frame="jack-o-lantern"] .cos-av__pic::after,
+.cos-card--hero .cos-av[data-frame="jack-o-lantern"] .cos-av__pic::after {
+	animation: cos-candle 3.2s linear infinite;
+}
+
+/* Gear Train */
+.cos-av[data-frame="gear-train"] .cos-av__frame {
+	background: linear-gradient(160deg, #a39a8c, #6d655a 45%, #4a443c);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.35),
+		inset 0 0 0 1px rgba(20, 16, 13, 0.7),
+		var(--rn-drop-2-50);
+}
+
+.cos-av__gears {
+	position: absolute;
+	inset: -12%;
+	z-index: 1;
+	width: 124%;
+	height: 124%;
+	overflow: visible;
+	pointer-events: none;
+	fill: #b98a4a;
+	stroke: #14100d;
+	stroke-width: 1.2;
+	stroke-linejoin: round;
+}
+
+.cos-av__cog[data-odd] {
+	fill: #8f877a;
+}
+
+.cos-av__cog circle {
+	fill: #2a2420;
+}
+
+.cos-card--card .cos-av__cog,
+.cos-card--hero .cos-av__cog {
+	animation: cos-spin 14s linear infinite;
+}
+
+.cos-card--card .cos-av__cog[data-odd],
+.cos-card--hero .cos-av__cog[data-odd] {
+	animation-direction: reverse;
+}
+
+/* Life Ring: RED and white, round, with its rope. */
+.cos-av[data-frame="life-ring"] .cos-av__frame {
+	padding: max(3px, calc(var(--s) * 0.1));
+	background: repeating-conic-gradient(
+		from 22.5deg,
+		#b8383b 0 45deg,
+		#f6ecd2 45deg 90deg
+	);
+	border-radius: 50%;
+	box-shadow:
+		inset 0 0 0 1px rgba(42, 26, 18, 0.55),
+		inset 0 calc(var(--s) * -0.03) 0 rgba(0, 0, 0, 0.2),
+		0 0 0 max(1px, calc(var(--s) * 0.015)) #d9c79c,
+		var(--rn-drop-2-50);
+}
+
+.cos-av[data-frame="life-ring"] .cos-av__pic {
+	border-radius: 50%;
+}
+
+/* Sunburst */
+.cos-av[data-frame="sunburst"] .cos-av__frame {
+	background: linear-gradient(160deg, #fbe08a, #e7b53b 45%, #cf7336);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.6),
+		inset 0 0 0 1px rgba(94, 50, 8, 0.6),
+		var(--rn-drop-2-50);
+}
+
+.cos-av__rays {
+	position: absolute;
+	inset: -28%;
+	z-index: 1;
+	width: 156%;
+	height: 156%;
+	overflow: visible;
+	pointer-events: none;
+	fill: #e7b53b;
+	stroke: #7a3d10;
+	stroke-width: 1;
+	stroke-linejoin: round;
+}
+
+.cos-av__rays path:nth-child(even) {
+	fill: #cf7336;
+}
+
+.cos-card--card .cos-av__rays,
+.cos-card--hero .cos-av__rays {
+	animation: cos-spin 40s linear infinite;
+}
+
+/* The chip is a 28 px round avatar: the ring says it, the parts do not fit. */
+.cos-card--chip :is(.cos-av__gears, .cos-av__rays, .cos-av__pumpkin) {
+	display: none;
+}
+
+/* Wrapping Paper: striped paper, tied with a gold ribbon. */
+.cos-card__plate[data-plate="wrapping-paper"] {
+	padding-inline: 1.5em 0.8em;
+	background:
+		linear-gradient(90deg, #a97a1f, #f6d681 45%, #a97a1f) 0.55em 0 / 0.4em 100%
+		no-repeat,
+		repeating-linear-gradient(
+			-45deg,
+			rgba(76, 107, 34, 0.75) 0 5px,
+			transparent 5px 16px
+		),
+		linear-gradient(#a33033, #7c2224);
+}
+
+/* Coffin Lid: dark planks in a coffin's shape, nailed at the corners. */
+.cos-card__plate[data-plate="coffin-lid"] {
+	padding-inline: 1.1em 1.4em;
+	background:
+		radial-gradient(circle, #cbb98f 0 1.6px, transparent 2px) 1em 3px / 100%
+		100%,
+		repeating-linear-gradient(
+			0deg,
+			rgba(0, 0, 0, 0.35) 0 1px,
+			transparent 1px 0.5em
+		),
+		linear-gradient(#5a4030, #3a281d);
+	box-shadow: inset 0 0 0 2px #1c120c;
+	clip-path: polygon(
+		0 24%,
+		0.9em 0,
+		100% 12%,
+		100% 88%,
+		0.9em 100%,
+		0 76%
+	);
+}
+
+/* Postcard: airmail edge and a stamp. */
+.cos-card__plate[data-plate="postcard"] {
+	padding-right: 1.9em;
+	background:
+		linear-gradient(#cf7336, #cf7336) calc(100% - 0.55em) 50% / 0.7em 0.55em
+		no-repeat,
+		linear-gradient(#5885a2, #5885a2) calc(100% - 0.4em) 50% / 1em 0.95em
+		no-repeat,
+		linear-gradient(#f5ecd3, #e8dcbc) padding-box,
+		repeating-linear-gradient(
+			-45deg,
+			#b8383b 0 5px,
+			#f5ecd3 5px 10px,
+			#5885a2 10px 15px,
+			#f5ecd3 15px 20px
+		)
+		border-box;
+	border: 3px solid transparent;
+	box-shadow: var(--rn-drop-2-45);
+}
+
+@keyframes cos-ring {
+	0%,
+	100% {
+		transform: rotate(0);
+	}
+	12%,
+	44% {
+		transform: rotate(20deg);
+	}
+	28%,
+	60% {
+		transform: rotate(-20deg);
+	}
+	76% {
+		transform: rotate(9deg);
+	}
+	88% {
+		transform: rotate(-5deg);
+	}
+}
+
+@keyframes cos-candle {
+	0%,
+	34%,
+	100% {
+		opacity: 1;
+	}
+	8%,
+	52% {
+		opacity: 0.72;
+	}
+	14%,
+	70% {
+		opacity: 0.95;
+	}
+	60% {
+		opacity: 0.6;
+	}
+}

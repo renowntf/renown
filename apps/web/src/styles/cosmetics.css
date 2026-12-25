@@ -13,8 +13,10 @@
 @import "./cosmetics/backdrops.css";
 @import "./cosmetics/name-paint.css";
 @import "./cosmetics/nameplates.css";
+@import "./cosmetics/pass-looks.css";
 @import "./cosmetics/sizes.css";
 @import "./cosmetics/profile-effects.css";
 @import "./cosmetics/seasonal-effects.css";
+@import "./cosmetics/pass-effects.css";
 @import "./cosmetics/keyframes.css";
 @import "./cosmetics/reduced-motion.css";

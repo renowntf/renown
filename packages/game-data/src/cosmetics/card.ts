@@ -59,7 +59,7 @@ export const frames: CosmeticItem[] = effectItems("frame", "frame", [
 		"Merasmus' Ring",
 		"A green arcane circle.",
 		"haunted",
-		earned("Scream Fortress", SCREAM_FORTRESS),
+		earned("The Scream Fortress pass", SCREAM_FORTRESS),
 	],
 ]);
 
@@ -168,14 +168,14 @@ export const profileEffects: CosmeticItem[] = effectItems(
 			"Smissmas Snow",
 			"Snow and drifting presents.",
 			"genuine",
-			earned("Winter event", SMISSMAS),
+			earned("The Smissmas pass", SMISSMAS),
 		],
 		[
 			"scream-fortress-fog",
 			"Scream Fortress Fog",
 			"Low fog with ghosts.",
 			"haunted",
-			earned("Halloween event", SCREAM_FORTRESS),
+			earned("The Scream Fortress pass", SCREAM_FORTRESS),
 		],
 		[
 			"australium-rain",
