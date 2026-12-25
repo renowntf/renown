@@ -44,14 +44,14 @@ describe("launch era items are named for the launch update", () => {
 				itemId,
 				type: "rewardGrant",
 			}));
-			expect(banner.source).toEqual({
+			expect(banner.source as unknown).toEqual({
 				how: `${LAUNCH_UPDATE.shortName} pass, ${track} track`,
 				kind: "earned",
 				rule:
 					track === "free"
 						? { rules: [launchPass, ...grants], type: "anyOf" }
 						: launchPass,
-			} as typeof banner.source);
+			});
 		}
 	});
 
