@@ -74,6 +74,54 @@ bool GroundBelow(const float from[3], float ground[3])
     return hit;
 }
 
+// How far beside the intel the merc stands, and how much lower the floor must
+// be to count as beside a stand: more than a step, less than a storey.
+#define STAND_ASIDE 128.0
+#define STAND_MIN_DROP 18.0
+#define STAND_MAX_DROP 120.0
+
+// RED's intel can lie on a stand that no nav area leads off (ctf_2fort). TF2
+// puts a Spy near a merc by the nav areas a walk from the merc reaches, so
+// with the merc up there no Spy left its spawn room (#337). The merc stands on
+// the floor beside it, as a defender does. No stand: the post stays.
+void StepOffStand(float post[3])
+{
+    float mins[3] = { -24.0, -24.0, 0.0 };
+    float maxs[3] = { 24.0, 24.0, 82.0 };
+    float from[3];
+    from = post;
+    from[2] += 40.0;
+    for (int step = 0; step < 8; step++)
+    {
+        float angle = DegToRad(45.0 * float(step));
+        float side[3];
+        side[0] = from[0] + Cosine(angle) * STAND_ASIDE;
+        side[1] = from[1] + Sine(angle) * STAND_ASIDE;
+        side[2] = from[2];
+        Handle trace = TR_TraceRayFilterEx(from, side, MASK_PLAYERSOLID, RayType_EndPoint, TraceWorldOnly);
+        bool wall = TR_DidHit(trace);
+        delete trace;
+        float ground[3];
+        if (wall || !GroundBelow(side, ground))
+        {
+            continue;
+        }
+        float drop = post[2] - ground[2];
+        if (drop <= STAND_MIN_DROP || drop > STAND_MAX_DROP)
+        {
+            continue;
+        }
+        trace = TR_TraceHullFilterEx(ground, ground, mins, maxs, MASK_PLAYERSOLID, TraceWorldOnly);
+        bool blocked = TR_DidHit(trace);
+        delete trace;
+        if (!blocked)
+        {
+            post = ground;
+            return;
+        }
+    }
+}
+
 // On a normal map run as AOT: the control point nearest to RED's spawns,
 // which is the one RED holds last, or RED's intel on a CTF map.
 bool FindAotPost()
@@ -133,6 +181,10 @@ bool FindAotPost()
     if (!GroundBelow(spot, g_PostPos))
     {
         return false;
+    }
+    if (StrEqual(what, "RED's intel"))
+    {
+        StepOffStand(g_PostPos);
     }
     Info("the merc's post is %s at %.0f %.0f %.0f", what, g_PostPos[0], g_PostPos[1], g_PostPos[2]);
     return true;

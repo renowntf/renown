@@ -373,6 +373,9 @@ int SqStartEscort()
     }
     g_EscortWavesSince = 0;
     int courier = GetRenownEscortCourier();
+    // It takes the regular escort's place, so the self-test's merc walks with
+    // it all the same (#337).
+    RenownTrace("escort_start", "wave=%d courier=%d", g_Wave, courier);
     return courier > 0 ? GetClientUserId(courier) : 0;
 }
 
