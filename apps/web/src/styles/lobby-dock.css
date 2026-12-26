@@ -334,6 +334,60 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* A match is ready, or the merc can go back to one: Join Now or Rejoin
+	 * (portal/queue-action.tsx) is the one big button. The rest of its plate,
+	 * Abandon too, is in the drawer; a screen reader still hears the stage. */
+	.lb[data-sheet="false"]
+		.pl-sheet.is-compact
+		.pl-go
+		> .pt-stage:has(.pt-btn--go),
+	.lb[data-sheet="false"]
+		.pl-sheet.is-compact
+		.pl-go
+		> .pt-stage:has(.pt-btn--go)
+		> .pt-acts {
+		display: contents;
+	}
+
+	.lb[data-sheet="false"]
+		.pl-sheet.is-compact
+		.pl-go
+		> .pt-stage:has(.pt-btn--go)
+		> :not(.pt-acts, .sr-only),
+	.lb[data-sheet="false"]
+		.pl-sheet.is-compact
+		.pl-go
+		> .pt-stage
+		.pt-btn:not(.pt-btn--go),
+	.lb[data-sheet="false"]
+		.pl-sheet.is-compact
+		.pl-go
+		> .pt-stage:has(.pt-btn--go)
+		~ .rn-btn--xl {
+		display: none;
+	}
+
+	.lb[data-sheet="false"] .pl-sheet.is-compact .pl-go .pt-btn--go {
+		grid-column: 2;
+		align-self: stretch;
+		justify-self: stretch;
+		min-width: 0;
+		max-width: none;
+		height: var(--lb-dock-h);
+		padding: 4px 6px 0;
+		font-size: clamp(17px, 5.7vw, 26px);
+		white-space: nowrap;
+		border-radius: var(--rn-r-surface);
+		box-shadow: var(--rn-bevel), var(--rn-drop);
+	}
+
+	/* While the queue searches there is nothing to press but Leave queue,
+	 * in the drawer: the ticket takes the whole row. */
+	.lb__side--deploy:has(.pt-acts):not(:has(.pt-btn--go, .rn-btn--xl))
+		.lb-dock {
+		grid-column: 1 / -1;
+	}
+
 	/* A notice lands above the bar, never on the green button. */
 	:root:has(.lb[data-sheet="false"]) .nt-stack {
 		bottom: max(
