@@ -966,6 +966,10 @@ void ResetIntentionInterface(int bot_entidx)
 
 void UpdateLookAroundForEnemies(int client, bool bVal)
 {
+	//An action can end because its bot was just removed: nothing left to set then
+	if (!IsValidEntity(client))
+		return;
+	
 	//Method 1
 	SetLookingAroundForEnemies(client, bVal);
 	
