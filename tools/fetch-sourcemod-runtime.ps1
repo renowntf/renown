@@ -118,18 +118,9 @@ Download-Asset "https://github.com/FlaminSarge/tf2attributes/releases/download/v
 Copy-Item (Join-Path $tf2AttributesRoot "tf2attributes.smx") (Join-Path $pluginsRoot "tf2attributes.smx") -Force
 Copy-Item (Join-Path $tf2AttributesRoot "tf2.attributes.txt") (Join-Path $gamedataRoot "tf2.attributes.txt") -Force
 
-# Keep the human-side defender bot population available without compiling
-# its upstream CBaseNPC/Actions dependency tree in this repository.
-$defenderArchive = Join-Path $cacheRoot "TF2-MvM-Defender-TFBots-sm1.12.7164.zip"
-$defenderUri = "https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots/releases/download/1.5.5/TF2-MvM-Defender-TFBots-sm1.12.7164.zip"
-Download-Asset $defenderUri $defenderArchive
-$defenderExtract = Join-Path $cacheRoot "defenderbots"
-Extract-Asset $defenderArchive $defenderExtract (Join-Path $defenderExtract "plugins/tf2_defenderbots.smx")
-Copy-Item (Join-Path $defenderExtract "plugins/tf2_defenderbots.smx") (Join-Path $pluginsRoot "tf2_defenderbots.smx") -Force
-Copy-Item (Join-Path $defenderExtract "gamedata/tf2.defenderbots.txt") (Join-Path $gamedataRoot "tf2.defenderbots.txt") -Force
-$defenderConfigTarget = Join-Path $configsRoot "defenderbots"
-Ensure-Directory $defenderConfigTarget
-Copy-Item (Join-Path $defenderExtract "configs/defenderbots/*") $defenderConfigTarget -Recurse -Force
+# Defender Bots itself comes from this repo: tools/compile-sourcemod.ps1 builds
+# it from scripting/third_party/defenderbots, and its gamedata and configs are
+# in game/tf. Only the libraries and extensions it needs are fetched here.
 
 # Actions and CBaseNPC are the extensions Defender Bots needs.
 # The CBaseNPC SourceMod 1.12 build is 32-bit only, so Defender Bots runs on
@@ -149,7 +140,7 @@ Copy-Item (Join-Path $actionsRoot "gamedata/actions.games.txt") (Join-Path $game
 # from fixed offsets into CNavMesh::Load, which the current TF2 build moved, and
 # srcds crashes on every map start. The voided/CBaseNPC 2.0 line resolves both
 # through the server_srv.so symbols and keeps 1.x natives and raw addresses on
-# 32-bit, so the Defender Bots release binary loads unchanged.
+# 32-bit, so Defender Bots, built with the 1.x include files, loads unchanged.
 $cbasenpcArchive = Join-Path $cacheRoot "cbasenpc2.0.0.157-sm1.12_linux.tar.gz"
 Download-Asset "https://github.com/voided/CBaseNPC/releases/download/2.0.0.157/cbasenpc2.0.0.157-sm1.12_linux.tar.gz" $cbasenpcArchive
 Assert-Sha256 $cbasenpcArchive "a506f13509804821e5b32cfbebae5f521cfd438bc36016a134ce09f71268f9b6"

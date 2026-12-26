@@ -9,7 +9,7 @@ manifest.
 | Integration | Local source | Renown role | Upstream source | Licence |
 | --- | --- | --- | --- | --- |
 | Trails Chroma | `trails-chroma/` | Cosmetic trails, auras, sheens, and color effects for the Locker. | [Trails-Chroma](https://github.com/Nickelony/Trails-Chroma) | GPL-3.0, `licenses/Trails-Chroma.LICENSE` |
-| Defender TFBots | `defenderbots/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. The server runs the release binary (`tools/fetch-sourcemod-runtime.ps1`). | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) | GPL-3.0, `licenses/TF2-MvM-Defender-TFBots.LICENSE` |
+| Defender TFBots | `defenderbots/` | Optional RED-side defender AI for protected Engineer objectives and populated MvM lobbies. Upstream 1.5.5 with Renown's fixes. `tools/compile-sourcemod.ps1` builds it with the include files that release was built with. | [TF2-MvM-Defender-TFBots](https://github.com/OfficerSpy/TF2-MvM-Defender-TFBots) | GPL-3.0, `licenses/TF2-MvM-Defender-TFBots.LICENSE` |
 | TF2 Utils | `dependencies/tf2utils.sp` | Library plugin Defender TFBots needs. The server runs the release binary. | [SM-TFUtils](https://github.com/nosoop/SM-TFUtils) | GPL-3.0, `licenses/SM-TFUtils.LICENSE` |
 | TF Econ Data | `dependencies/tf_econ_data.sp` | Library plugin Defender TFBots needs. The server runs the release binary. | [SM-TFEconData](https://github.com/nosoop/SM-TFEconData) | GPL-3.0, `licenses/SM-TFEconData.LICENSE` |
 | EntControl navigation interface | `../include/entcontrol.inc` | Optional Titan-compatible map nav cache: stores navigation hiding spots once per map for random nav spots (bosses, the Extraction Teleporter). | [EntControl-Extension](https://github.com/LeGone/Entcontrol-Extension) | GPL-3.0 |
@@ -25,6 +25,11 @@ updating an integration, and copy nothing whose upstream has no licence.
 Revives are Renown's own code (`renown/revives*.inc`) with Renown's own
 gamedata (`gamedata/renown.revivemarker.txt`: windows, windows64, linux,
 linux64). No third-party revive plugin runs on the server.
+
+TF2's bots and CBaseNPC (which Defender TFBots walks with) write their search
+numbers on the same nav areas. `renown/nav_marker.inc` keeps the two sets of
+numbers apart (`gamedata/renown.navmarker.txt`, Linux only); without it a
+search can loop for ever and the watchdog stops the server.
 
 ## Runtime notes
 
