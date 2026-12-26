@@ -70,7 +70,7 @@ public Action CTFBotAttackTank_Update(BehaviorAction action, int actor, float in
 	return action.Continue();
 }
 
-public Action CTFBotAttackTank_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, CKnownEntity& knownEntity)
+public Action CTFBotAttackTank_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, any& knownEntity)
 {
 	int iThreat1 = threat1.GetEntity();
 	int iThreat2 = threat2.GetEntity();

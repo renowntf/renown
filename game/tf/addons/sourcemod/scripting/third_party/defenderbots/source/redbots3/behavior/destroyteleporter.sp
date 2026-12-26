@@ -38,7 +38,7 @@ public Action CTFBotDestroyTeleporter_Update(BehaviorAction action, int actor, f
 	return action.Continue();
 }
 
-public Action CTFBotDestroyTeleporter_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, CKnownEntity& knownEntity)
+public Action CTFBotDestroyTeleporter_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, any& knownEntity)
 {
 	int iThreat1 = threat1.GetEntity();
 	int iThreat2 = threat2.GetEntity();

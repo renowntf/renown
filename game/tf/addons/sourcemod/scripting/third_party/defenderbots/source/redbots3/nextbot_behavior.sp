@@ -207,7 +207,7 @@ public void OnActionCreated(BehaviorAction action, int actor, const char[] name)
 	}
 }
 
-public Action CTFBotMainAction_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, CKnownEntity& knownEntity)
+public Action CTFBotMainAction_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, any& knownEntity)
 {
 	int me = action.Actor;
 	
@@ -286,7 +286,7 @@ public Action CTFBotMainAction_SelectMoreDangerousThreat(BehaviorAction action, 
 		knownEntity = threat2;
 	}
 	
-	if (BaseEntity_IsPlayer(knownEntity.GetEntity()))
+	if (BaseEntity_IsPlayer(view_as<CKnownEntity>(knownEntity).GetEntity()))
 	{
 		//Target the healer
 		knownEntity = GetHealerOfThreat(nextbot, knownEntity);
@@ -487,7 +487,7 @@ public Action CTFBotTacticalMonitor_Update(BehaviorAction action, int actor, flo
 	
 	if (!ShouldUseTeleporter(actor))
 	{
-		CountdownTimer pFindTeleporterTimer = CountdownTimer(action + 0x70);
+		CountdownTimer pFindTeleporterTimer = CountdownTimer(view_as<Address>(action) + view_as<Address>(0x70));
 		
 		if (pFindTeleporterTimer.Address)
 		{
@@ -622,7 +622,7 @@ public Action CTFBotSniperLurk_Update(BehaviorAction action, int actor, float in
 	return Plugin_Continue;
 }
 
-public Action CTFBotSniperLurk_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, CKnownEntity& knownEntity)
+public Action CTFBotSniperLurk_SelectMoreDangerousThreat(BehaviorAction action, INextBot nextbot, int entity, CKnownEntity threat1, CKnownEntity threat2, any& knownEntity)
 {
 	int me = action.Actor;
 	

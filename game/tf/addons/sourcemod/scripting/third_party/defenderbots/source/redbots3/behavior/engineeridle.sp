@@ -426,7 +426,7 @@ bool CTFBotMvMEngineerIdle_ShouldAdvanceNestSpot(int actor)
 		return false;
 	}
 	
-	float m_flBombTargetDistance = GetTravelDistanceToBombTarget(m_aNestArea[actor]);
+	float m_flBombTargetDistance = GetTravelDistanceToBombTarget(view_as<CTFNavArea>(m_aNestArea[actor]));
 	
 	//No point in advancing now.
 	if (m_flBombTargetDistance <= 1000.0)
