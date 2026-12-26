@@ -103,7 +103,7 @@ overlay_ripext() {
 }
 
 bun tools/generate-mvm-contract-seed.ts
-pwsh -NoProfile -File tools/compile-sourcemod.ps1 -SkipOptionalAi
+pwsh -NoProfile -File tools/compile-sourcemod.ps1
 pwsh -NoProfile -File tools/fetch-sourcemod-runtime.ps1
 # The fetch writes the stock REST in Pawn release, so the patched build goes
 # on top of it.

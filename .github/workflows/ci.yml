@@ -142,7 +142,7 @@ jobs:
         run: bun tools/generate-mvm-contract-seed.ts
       - name: Compile server plugins
         shell: pwsh
-        run: ./tools/compile-sourcemod.ps1 -SkipOptionalAi
+        run: ./tools/compile-sourcemod.ps1
 
   server-package:
     if: github.event_name == 'workflow_dispatch'

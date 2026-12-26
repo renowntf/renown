@@ -3,6 +3,9 @@
 #endif
 #define _RENOWN_NAVGEN_INCLUDED
 
+// TF2's bots and Defender Bots search routes without mixing their notes.
+#include "renown/nav_marker.inc"
+
 ConVar g_CvarRenownNavGenAllowPlayers;
 ConVar g_CvarRenownNavGenAuto;
 ConVar g_CvarRenownNavGenKickPlayers;
@@ -16,6 +19,7 @@ char g_RenownNavCurrent[PLATFORM_MAX_PATH];
 
 void CreateRenownNavGenConVars()
 {
+    SeparateRenownNavMarker();
     g_CvarRenownNavGenAllowPlayers = CreateConVar("renown_navgen_allow_players", "0", "Allow missing-nav generation while human players are connected.", FCVAR_PROTECTED, true, 0.0, true, 1.0);
     g_CvarRenownNavGenAuto = CreateConVar("renown_navgen_auto", "0", "Do not automatically generate navigation meshes. Use sm_renown_generate_missing_navs explicitly.", FCVAR_PROTECTED, true, 0.0, true, 1.0);
     g_CvarRenownNavGenKickPlayers = CreateConVar("renown_navgen_kick_players", "0", "Kick human players before an explicitly requested missing-nav generation run.", FCVAR_PROTECTED, true, 0.0, true, 1.0);
@@ -247,6 +251,7 @@ public Action TimerRenownNavStart(Handle timer)
 
 void RenownNavGenMapStart()
 {
+	SeparateRenownNavMarker();
 	if (!g_RenownNavActive)
 	{
 		if (!g_CvarRenownNavGenAuto.BoolValue || !RenownNavQueueMaps() || g_RenownNavQueue.Length == 0)

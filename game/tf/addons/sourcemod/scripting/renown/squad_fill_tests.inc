@@ -10,6 +10,8 @@
 void RunRenownSquadFillTests()
 {
     RunRenownTestSuite("squad fill", RenownTest_SquadFill);
+    // Defined in nav_marker.inc: the bots' route searches stay apart.
+    RunRenownTestSuite("nav search counters", RenownTest_NavMarker);
 }
 
 public void RenownTest_SquadFill()

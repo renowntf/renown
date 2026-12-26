@@ -81,7 +81,7 @@ jobs:
           # The build's commit and time, as `git archive` writes them.
           git log -1 --format='%H %ct' | Set-Content tools/build-stamp.txt
           bun tools/generate-mvm-contract-seed.ts
-          ./tools/compile-sourcemod.ps1 -SkipOptionalAi
+          ./tools/compile-sourcemod.ps1
           New-Item -ItemType Directory -Force release/assets | Out-Null
           Copy-Item game/tf/addons/sourcemod/plugins/*.smx release/assets
           ./tools/fetch-sourcemod-runtime.ps1

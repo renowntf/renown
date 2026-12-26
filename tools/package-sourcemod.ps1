@@ -21,7 +21,7 @@ try {
   if (-not $SkipBuild) {
     & bun tools/generate-mvm-contract-seed.ts
     if ($LASTEXITCODE -ne 0) { throw "The contract seed generation failed" }
-    & (Join-Path $PSScriptRoot "compile-sourcemod.ps1") -SourceModRoot $SourceModRoot -SkipOptionalAi
+    & (Join-Path $PSScriptRoot "compile-sourcemod.ps1") -SourceModRoot $SourceModRoot
     & (Join-Path $PSScriptRoot "fetch-sourcemod-runtime.ps1")
   }
 

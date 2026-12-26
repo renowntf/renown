@@ -1,0 +1,21 @@
+// Renown: the search counter of TF2's own route search
+// (CNavArea::m_masterMarker), used by scripting/renown/nav_marker.inc, which
+// also says why. Linux keeps the symbol in server_srv.so's .symtab, as it
+// does TheNavAreas. The Windows server has no symbols: there is no entry for
+// it, and the plugin leaves the counter alone.
+"Games"
+{
+	"tf"
+	{
+		"Signatures"
+		{
+			// static unsigned int CNavArea::m_masterMarker
+			"CNavArea::m_masterMarker"
+			{
+				"library"	"server"
+				"linux"		"@_ZN8CNavArea14m_masterMarkerE"
+				"linux64"	"@_ZN8CNavArea14m_masterMarkerE"
+			}
+		}
+	}
+}

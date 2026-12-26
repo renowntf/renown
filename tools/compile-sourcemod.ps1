@@ -1,6 +1,5 @@
 param(
-  [string]$SourceModRoot = "tools/.sourcemod",
-  [switch]$SkipOptionalAi
+  [string]$SourceModRoot = "tools/.sourcemod"
 )
 
 $ErrorActionPreference = "Stop"
@@ -78,13 +77,48 @@ if ($PSVersionTable.PSVersion -lt [version]"7.3") {
   $aotDefines = @($aotDefines | ForEach-Object { $_.Replace('"', '\"') })
 }
 
-function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @()) {
+# Defender Bots is Renown's copy of upstream 1.5.5 (third_party/defenderbots),
+# built here so that a fix in that copy reaches the servers (#342). These are
+# the include files 1.5.5 itself was built with (its sp.toml, at the commits
+# of its release day). They are fetched, not copied into this repo: some of
+# their authors gave no licence. Git checks what it fetches against the commit.
+function Get-PinnedInclude([string]$repository, [string]$commit, [string]$path) {
+  $checkout = Join-Path $repoRoot ".vendor-cache/defenderbots-includes/$($repository.Replace('/', '-'))-$($commit.Substring(0, 12))"
+  $complete = Join-Path $checkout ".git/renown-complete"
+  if (-not (Test-Path -LiteralPath $complete)) {
+    Write-Host "Downloading $path of $repository"
+    Remove-Item -Recurse -Force -LiteralPath $checkout -ErrorAction SilentlyContinue
+    & git init --quiet $checkout
+    if ($LASTEXITCODE -eq 0) { & git -C $checkout remote add origin "https://github.com/$repository.git" }
+    if ($LASTEXITCODE -eq 0) { & git -C $checkout fetch --quiet --depth 1 origin $commit }
+    if ($LASTEXITCODE -eq 0) { & git -C $checkout checkout --quiet $commit -- $path }
+    if ($LASTEXITCODE -ne 0) {
+      throw "$path of $repository could not be fetched at $commit"
+    }
+    New-Item -ItemType File -Path $complete | Out-Null
+  }
+  return Join-Path $checkout $path
+}
+
+$defenderIncludeArgs = @(
+  "-i", $stockInclude,
+  "-i", (Get-PinnedInclude "FlaminSarge/tf2attributes" "6f3470383d2a90b119b8fddd42abe7c323697da8" "scripting/include"),
+  "-i", (Get-PinnedInclude "nosoop/SM-TFEconData" "59fbe4854ae82458fba01f0073a5f549f03c6c53" "scripting/include"),
+  "-i", (Get-PinnedInclude "nosoop/SM-TFUtils" "7ae340eab7bff13da42cd7e92a447bd7b2cd0d55" "scripting/include"),
+  "-i", (Get-PinnedInclude "TF2-DMB/CBaseNPC" "84ef91f543dce9a0a68e00506aedd5699bd9b9cc" "scripting/include"),
+  "-i", (Get-PinnedInclude "Vinillia/actions.ext" "ae825fe26b5bbbf07c3ceb507fcb4c8557dac4e8" "sourcemod/include"),
+  "-i", (Get-PinnedInclude "ErikMinekus/sm-ripext" "85aa3338a91a71b83e88cc9e7ccac098bc400a38" "pawn/scripting/include"),
+  # Its include lines start with the folder's own name.
+  "-i", (Split-Path -Parent (Get-PinnedInclude "OfficerSpy/SM_Stock_OfficerSpy" "692bbdfbe4bb3cbcff4dab9834ec8d487f7ad1ed" "stocklib_officerspy"))
+)
+
+function Compile-Plugin([string]$name, [string]$source, [string[]]$defines = @(), [string[]]$includes = $includeArgs) {
   $output = Join-Path $pluginRoot $name
   Write-Host "Compiling $source -> $output"
-  # A warning fails the build, except in navmesh.sp: pinned upstream code
-  # that SourcePawn 1.12 warns about and Renown does not edit.
-  $strict = @(if ($name -ne "navmesh.smx") { "-E" })
-  & $compiler @includeArgs @defines @strict -O2 -o $output $source
+  # A warning fails the build, except in navmesh.sp and Defender Bots:
+  # upstream code that SourcePawn 1.12 warns about.
+  $strict = @(if ($name -notin @("navmesh.smx", "tf2_defenderbots.smx")) { "-E" })
+  & $compiler @includes @defines @strict -O2 -o $output $source
   if ($LASTEXITCODE -ne 0) {
     throw "spcomp failed for $source with exit code $LASTEXITCODE"
   }
@@ -96,10 +130,7 @@ Compile-Plugin "navmesh.smx" $navMeshSource
 Compile-Plugin "trails-chroma.smx" (Join-Path $sourceRoot "third_party/trails-chroma/trails-chroma.sp")
 Compile-Plugin "staff_sync.smx" (Join-Path $sourceRoot "staff_sync.sp")
 Compile-Plugin "renown_updater.smx" (Join-Path $sourceRoot "renown_updater.sp")
-
-if (-not $SkipOptionalAi) {
-  Write-Host "Defender TFBots sources are installed under third_party/defenderbots; compile them only after the upstream CBaseNPC, Actions, TF2Utils, and Econ Data dependencies are present."
-}
+Compile-Plugin "tf2_defenderbots.smx" (Join-Path $sourceRoot "third_party/defenderbots/source/tf2_defenderbots.sp") @() $defenderIncludeArgs
 
 Remove-Item -Recurse -Force -LiteralPath $stampRoot -ErrorAction SilentlyContinue
 Write-Host "SourceMod plugin compilation completed."

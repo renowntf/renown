@@ -5,8 +5,8 @@
 # tools/plugin-test.ts with a server install (tests).
 #
 #   bash tools/plugin-linux.sh compile
-#       SourceMod 1.12's spcomp builds every plugin tools/compile-sourcemod.ps1
-#       builds (the release build, into game/tf/addons/sourcemod/plugins), then
+#       SourceMod 1.12's spcomp builds the plugins tools/compile-sourcemod.ps1
+#       builds, without Defender Bots (the release build, into game/tf/addons/sourcemod/plugins), then
 #       the test builds tools/plugin-test.ts makes (RENOWN_TESTS=1, the
 #       self-test build and tests/renown_aot_selftest.sp). The release build
 #       carries the build stamp of tools/plugin-build-stamp.ts (needs bun).

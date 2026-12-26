@@ -10,7 +10,10 @@ import { aotRuntimeFiles, aotScripting } from "./aot-files";
 import { compileTestBuild, exists, scriptingRoot } from "./plugin-test-server";
 
 /** Gamedata files renown.smx loads, from game/tf/addons/sourcemod/gamedata. */
-export const RENOWN_GAMEDATA = ["renown.revivemarker.txt"];
+export const RENOWN_GAMEDATA = [
+	"renown.navmarker.txt",
+	"renown.revivemarker.txt",
+];
 
 /** Config files the plugin's own tests read, from addons/sourcemod/configs. */
 const RENOWN_CONFIGS = ["renown_mission_files.cfg"];
