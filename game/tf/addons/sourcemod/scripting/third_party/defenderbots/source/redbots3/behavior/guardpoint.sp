@@ -7,8 +7,10 @@ BehaviorAction CTFBotGuardPoint()
 	action.OnStart = CTFBotGuardPoint_OnStart;
 	action.Update = CTFBotGuardPoint_Update;
 	action.OnEnd = CTFBotGuardPoint_OnEnd;
-	action.OnTerritoryContested = CTFBotGuardPoint_OnTerritoryContested;
-	action.OnTerritoryLost = CTFBotGuardPoint_OnTerritoryLost;
+	//Renown: these two are what action.OnTerritoryContested and action.OnTerritoryLost do inside actions.inc.
+	//Written the short way, SourceMod 1.12's compiler crashes from build 7165 on (sourcepawn issue 1206)
+	__action_setlistener(action, __action_processor_OnTerritoryContested, CTFBotGuardPoint_OnTerritoryContested, false);
+	__action_setlistener(action, __action_processor_OnTerritoryLost, CTFBotGuardPoint_OnTerritoryLost, false);
 	
 	return action;
 }
