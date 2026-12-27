@@ -141,7 +141,8 @@ void RunRenownMasteryLive(int merc, int robot)
     int record = GetRenownWeaponRecord(merc);
     NoteRenownMasteryLive(IsRenownWeaponMasteryActive(), "weapon mastery is on");
     NoteRenownMasteryLive(record != -1, "the merc's weapons are counted");
-    NoteRenownMasteryLive(IsRenownRobotLogActive() && IsRenownRobotClient(robot), "the robot log counts the stand-in robot");
+    bool standing = StandUpRenownMasteryLiveRobot(robot);
+    NoteRenownMasteryLive(IsRenownRobotLogActive() && standing, "the robot log counts the stand-in robot (log %s, team %d)", IsRenownRobotLogActive() ? "on" : "off", GetClientTeam(robot));
     HookEvent("player_death", OnRenownMasteryLiveDeath);
     int contract = AddRenownMasteryLiveContract();
     NoteRenownMasteryLive(contract != -1, "room for a test class step");
@@ -257,14 +258,25 @@ bool KillAsRenownMasteryLiveItem(int merc, int robot, int record, int classIndex
     return died;
 }
 
+// Mann vs. Machine moves a stand-in off BLU, at once or a moment later, and
+// a robot on RED is neither hurt by the merc nor counted. Whether it now
+// stands on the robots' team, alive.
+bool StandUpRenownMasteryLiveRobot(int robot)
+{
+    PutRenownTestClientOnTeam(robot, view_as<int>(TFTeam_Blue));
+    if (!IsPlayerAlive(robot))
+    {
+        TF2_SetPlayerClass(robot, TFClass_Heavy);
+        TF2_RespawnPlayer(robot);
+        PutRenownTestClientOnTeam(robot, view_as<int>(TFTeam_Blue));
+    }
+    return IsPlayerAlive(robot) && IsRenownRobotClient(robot);
+}
+
 // The robot alive and hittable, then a killing blow with the weapon.
 bool KillRenownMasteryLiveRobot(int merc, int robot, int weapon)
 {
-    if (!IsPlayerAlive(robot))
-    {
-        TF2_RespawnPlayer(robot);
-    }
-    if (!IsPlayerAlive(robot))
+    if (!StandUpRenownMasteryLiveRobot(robot))
     {
         return false;
     }
