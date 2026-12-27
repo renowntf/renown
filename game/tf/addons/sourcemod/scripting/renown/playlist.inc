@@ -20,7 +20,7 @@
 // renown_playlist "aot": the server runs Attack on Teufort and stays in the
 // pool, so the queue can move it to a playlist and back (server_pool.inc).
 #define RENOWN_AOT_TYPE "aot"
-#define RENOWN_MODIFIER_COUNT 19
+#define RENOWN_MODIFIER_COUNT 23
 #define RENOWN_MAX_MODIFIER_PARTS 12
 #define RENOWN_PLAYLIST_TITLE_LENGTH 96
 // Room for a Steam Workshop id, a number of up to 20 digits.
@@ -52,8 +52,8 @@ char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions",
 char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet", "Civilian", "Defend the Fort" };
 
 // Same order as RenownModifier. Labels and descriptions match the website.
-char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn", "spell_drops", "wild_magic", "crits_only", "instant_respawn", "fog", "big_and_tiny", "class_wars", "fast_hands" };
-char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad", "Field Respawn", "Spell Drops", "Wild Magic", "Crits Only", "Instant Respawn", "Fog", "Big and Tiny", "Class Wars", "Fast Hands" };
+char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn", "spell_drops", "wild_magic", "crits_only", "instant_respawn", "fog", "big_and_tiny", "class_wars", "fast_hands", "randomizer", "grappling_hooks", "mannpower", "odd_jobs" };
+char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad", "Field Respawn", "Spell Drops", "Wild Magic", "Crits Only", "Instant Respawn", "Fog", "Big and Tiny", "Class Wars", "Fast Hands", "Randomizer", "Grappling Hooks", "Mannpower", "Odd Jobs" };
 char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
 {
     "Mercs deal 50% more damage and take 50% more damage.",
@@ -75,6 +75,10 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "Common robots are a third bigger and mercs are a third smaller. Giants and bosses keep their size.",
     "The whole squad plays one class, rolled at the start of each map.",
     "Mercs run 20% faster and reload in 40% less time.",
+    "Every spawn rolls you a class and weapons for it. Your upgrades come back as credits each time.",
+    "Every merc carries a Grappling Hook. Hold mouse3 to fire it and be pulled along.",
+    "Mannpower powerups turn up around the map. Walk over one to take it, and press your drop key to pass it on.",
+    "Each of your weapons gets one thing better and one thing worse, rolled again every wave.",
 };
 
 enum
@@ -207,6 +211,7 @@ void CreateRenownPlaylistConVars()
     g_CvarPlaylistAdminHeld = CreateConVar("renown_playlist_admin_held", "0", "Set by Renown: 1 while the held mode is an admin's sm_renown_mode, so the pool leaves this server alone until a queue order or sm_renown_mode default. Do not set it in a config.", FCVAR_DONTRECORD, true, 0.0, true, 1.0);
     RestoreRenownHeldPlaylist();
     CreateRenownPlaylistMapCycle();
+    CreateRenownPlayModifierConVars();
 }
 
 // Whether an admin's sm_renown_mode holds the mode (#151): the API's walk-in
@@ -266,6 +271,7 @@ void InitRenownPlaylist()
     g_CvarGravity = FindConVar("sv_gravity");
     InitRenownAotSide();
     InitRenownSquadModifiers();
+    InitRenownBotMultiplier();
 }
 
 void RegisterRenownPlaylistCommands()
@@ -299,6 +305,7 @@ void RenownPlaylistMapStart()
     }
     g_HardcoreLockActive = false;
     ForgetRenownSquadModifiers();
+    ResetRenownBotMultiplier();
     ClearRenownModifiers();
     if (g_PlaylistTimer == null)
     {
@@ -352,6 +359,8 @@ void RenownPlaylistConfigsExecuted()
     RequestRenownPlaylistState(PlaylistFetch_MapStart);
 }
 
+// The 2x to 10x Bots modifiers (#197).
+#include "renown/bot_multiplier.inc"
 #include "renown/playlist_lookups.inc"
 
 // The server browser's tags and Game column, named from the playlists.
@@ -380,6 +389,8 @@ void RenownPlaylistConfigsExecuted()
 // (#195).
 #include "renown/playlist_squad_modifiers.inc"
 #include "renown/playlist_fog.inc"
+// Randomizer (#195), Grappling Hooks, Mannpower and Odd Jobs (#196).
+#include "renown/playlist_play_modifiers.inc"
 
 #include "renown/playlist_notices.inc"
 

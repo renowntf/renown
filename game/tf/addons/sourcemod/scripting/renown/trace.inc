@@ -74,7 +74,7 @@ char g_RenownTraceKinds[][] = {
     "wave_credit_clear", "revive", "no_respawn_wipe", "gauntlet_wave_start", "gauntlet_wave_clear",
     "gauntlet_wipe", "gauntlet_new_run", "gauntlet_paid", "gauntlet_pick",
     "gauntlet_api_failed", "gauntlet_api_choice_failed", "gauntlet_fallback", "gauntlet_squad",
-    "gauntlet_left", "gauntlet_squad_gone", "gauntlet_spare_part", "player_join", "player_leave",
+    "gauntlet_join", "gauntlet_late", "gauntlet_left", "gauntlet_squad_gone", "gauntlet_spare_part", "player_join", "player_leave",
     "map_start", "map_end", "plugin_start"
 };
 

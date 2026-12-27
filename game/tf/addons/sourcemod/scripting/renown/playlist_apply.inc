@@ -26,7 +26,10 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
         StartRenownAotRuntime();
     }
 
-    bool popfileChanged = ApplyRenownPlaylistPopfile(snapshot.popfile);
+    bool popfileChanged = ApplyRenownPlaylistPopfile(snapshot.popfile, RenownBotsLevel(snapshot.modifierBits));
+    // Players read the robot count the mission really has.
+    snapshot.modifierBits = RenownBitsWithLoadedBots(snapshot.modifierBits);
+    g_Playlist.modifierBits = snapshot.modifierBits;
     SetRenownModifiers(snapshot.modifierBits, snapshot.xpMultiplier);
     // The objective is known now: a Gauntlet takes its squad size and name
     // (exp_public.inc).
@@ -88,8 +91,11 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
     }
 }
 
-bool ApplyRenownPlaylistPopfile(const char[] popfile)
+// `bots` is the Bot Multiplier's level, 1 without one (bot_multiplier.inc).
+bool ApplyRenownPlaylistPopfile(const char[] popfile, int bots = 1)
 {
+    int loadedBots = IsRenownMvmRuntime() ? GetRenownLoadedBots() : 1;
+    g_RenownBotsRun = loadedBots;
     if (popfile[0] == '\0' || !IsRenownMvmRuntime())
     {
         return false;
@@ -111,11 +117,9 @@ bool ApplyRenownPlaylistPopfile(const char[] popfile)
     {
         strcopy(loadName, sizeof(loadName), roster);
     }
-    else if (StrEqual(current, popfile, false))
-    {
-        return false;
-    }
-    if (StrEqual(current, loadName, false))
+    bool same = StrEqual(current, loadName, false) || (roster[0] == '\0' && StrEqual(current, popfile, false));
+    int level = PrepareRenownBots(loadName, sizeof(loadName), bots, same, loadedBots);
+    if (same && level == loadedBots)
     {
         return false;
     }
@@ -140,6 +144,7 @@ bool ApplyRenownPlaylistPopfile(const char[] popfile)
     {
         ServerCommand("tf_mvm_popfile %s", loadName);
     }
+    g_RenownBotsRun = level;
     char configuredMission[RENOWN_MAX_RUN_MISSION];
     GetConVarString(g_CvarMissionId, configuredMission, sizeof(configuredMission));
     if (StrEqual(configuredMission, "auto", false) || configuredMission[0] == '\0')

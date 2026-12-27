@@ -68,7 +68,7 @@ enum RenownModifier
     Modifier_BigSquad,
     Modifier_FieldRespawn,
     Modifier_SpellDrops,
-    Modifier_WildMagic, Modifier_CritsOnly, Modifier_InstantRespawn, Modifier_Fog, Modifier_BigAndTiny, Modifier_ClassWars, Modifier_FastHands,
+    Modifier_WildMagic, Modifier_CritsOnly, Modifier_InstantRespawn, Modifier_Fog, Modifier_BigAndTiny, Modifier_ClassWars, Modifier_FastHands, Modifier_Randomizer, Modifier_GrapplingHooks, Modifier_Mannpower, Modifier_OddJobs,
     Modifier_Count,
 };
 

@@ -71,6 +71,11 @@ public void Frame_RenownTfLoadout(any userId)
     {
         return;
     }
+    // Rolled weapons are not the merc's loadout (playlist_randomizer.inc).
+    if (RenownModifierActive(Modifier_Randomizer))
+    {
+        return;
+    }
     int classIndex = view_as<int>(TF2_GetPlayerClass(client));
     if (classIndex < 1 || classIndex > 9)
     {

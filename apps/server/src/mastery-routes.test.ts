@@ -179,7 +179,7 @@ afterAll(() => {
 });
 
 describe("Class mastery", () => {
-	test("game servers are sent all 45 mastery contracts, filtered by class", async () => {
+	test("game servers are sent every mastery contract, filtered by class or tier", async () => {
 		const response = await request(
 			"/api/renown/server-config?serverId=teufort-01",
 			{ headers: { authorization: `Bearer ${syncToken}` } }
@@ -200,7 +200,8 @@ describe("Class mastery", () => {
 		const mastery = config.contracts.filter((c) =>
 			c.id.startsWith("class-mastery-")
 		);
-		expect(mastery).toHaveLength(45);
+		// 45 for the nine classes, 15 for the three charged robot tiers.
+		expect(mastery).toHaveLength(60);
 		expect(config.contracts.length).toBeLessThanOrEqual(512);
 		const pyroFire = mastery.find((c) => c.id === "class-mastery-pyro-2");
 		expect(pyroFire).toMatchObject({
@@ -218,6 +219,40 @@ describe("Class mastery", () => {
 			actorField: "healer",
 			amountField: "amount",
 		});
+		expect(
+			mastery.find((c) => c.id === "class-mastery-chaos-1")
+		).toMatchObject({
+			event: "renown_robot_destroyed",
+			filters: { charge: "chaos" },
+			target: 1,
+		});
+	});
+
+	test("a charged robot tier's Rank V gives its title and no nameplate", async () => {
+		const cursed = [1, 4, 9, 18, 35].map((goal, index) =>
+			row(`class-mastery-chaos-${index + 1}`, goal, goal)
+		);
+		const news: MasteryStrike[] = [];
+		let worn: string | null | undefined;
+		for (let call = 0; call < 5; call += 1) {
+			const answer = await syncAnswer({ contracts: cursed });
+			news.push(...(answer.mastery ?? []));
+			worn = answer.masteryWorn;
+		}
+		expect(news.map((n) => n.rank)).toEqual([1, 2, 3, 4, 5]);
+		expect(news[4]).toMatchObject({ classId: "chaos", title: "Cursed Master" });
+		expect(worn).toBe("title-chaos-master");
+		const wallet = database
+			.documents("renown_cosmetics")
+			.find((doc) => doc._id === ada.steamId) as
+			| { equipped?: Record<string, string | null>; owned?: string[] }
+			| undefined;
+		expect(wallet?.owned).toContain("title-chaos-master");
+		expect(wallet?.owned).not.toContain("nameplate-chaos-master");
+		const merc = await standing(ada.steamId);
+		expect(merc.classMastery.chaos?.rank).toBe(5);
+		// A tier is no class: it does not count towards Grand Mercenary.
+		expect(merc.masters).toBe(0);
 	});
 
 	test("a done rank is struck once and its XP and title go to one server", async () => {

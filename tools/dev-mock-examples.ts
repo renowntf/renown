@@ -58,12 +58,16 @@ export function podiumMerc(index: number, displayName: string) {
 	};
 }
 
-/** Example class mastery: a Pyro Master, the rest on the way. */
+/** Example class and charged robot mastery: a Pyro Master, the rest on the
+ * way. */
 export const EXAMPLE_CLASS_MASTERY = {
+	chaos: { progress: 2, rank: 1 },
 	demoman: { progress: 140, rank: 1 },
 	engineer: { progress: 4, rank: 3 },
 	heavy: { progress: 7, rank: 4 },
 	medic: { progress: 9, rank: 1 },
+	megacharged: { progress: 11, rank: 1 },
+	overcharged: { progress: 118, rank: 2 },
 	pyro: { progress: 0, rank: 5 },
 	scout: { progress: 61, rank: 0 },
 	soldier: { progress: 212, rank: 1 },

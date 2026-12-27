@@ -225,6 +225,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
     {
         return Plugin_Changed;
     }
+    // The Grappling Hooks modifier's key (playlist_grapple.inc).
+    if (DriveRenownGrapple(client, buttons, weapon))
+    {
+        return Plugin_Changed;
+    }
     if (!g_EscortActive || client != GetRenownEscortCourier())
     {
         return Plugin_Continue;

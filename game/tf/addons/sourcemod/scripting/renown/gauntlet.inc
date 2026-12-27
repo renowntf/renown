@@ -33,6 +33,7 @@
 //   gauntlet_catalog.inc   the perks, mirrored from game-data
 //   gauntlet_roll.inc      the seeded offer roll, mirrored from game-data
 //   gauntlet_squad.inc     who is in the run, late joiners, leavers
+//   gauntlet_late.inc      a late merc's catch-up perks
 //   gauntlet_picks.inc     a round of picks and the wave held for it
 //   gauntlet_menu.inc      the menu and !perk, the MOTD window's fallback
 //   gauntlet_api.inc       the MOTD pick page through the Renown API
@@ -57,18 +58,19 @@ int g_GauntletDepth;
 int g_GauntletSpareParts;
 // A wave of this run is being played: from its start to its clear or wipe.
 bool g_GauntletWaveLive;
-// The last wipe found no Spare Part: the run is over, as lost.
+// The whole squad left: the run is over, as lost.
 bool g_GauntletLost;
 // A boss wave was cleared: the next offer has at least one Unusual.
 bool g_GauntletUnusualNext;
 
 void CreateRenownGauntletConVars()
 {
-    g_CvarGauntletSpareParts = CreateConVar("renown_gauntlet_spare_parts", "3", "Spare Parts a Gauntlet squad starts with; a wipe costs one, a wipe with none left ends the run", FCVAR_NOTIFY, true, 0.0, true, 20.0);
+    g_CvarGauntletSpareParts = CreateConVar("renown_gauntlet_spare_parts", "3", "Spare Parts a Gauntlet squad starts with; a wipe costs one, a wipe with none left starts the wave again all the same", FCVAR_NOTIFY, true, 0.0, true, 20.0);
     g_CvarGauntletPickSeconds = CreateConVar("renown_gauntlet_pick_seconds", "40", "Seconds each merc has to pick a Gauntlet perk after a cleared wave; then the first offer is taken", FCVAR_NOTIFY, true, 5.0, true, 120.0);
     g_CvarGauntletBossEvery = CreateConVar("renown_gauntlet_boss_every", "5", "Every this many Gauntlet waves a Halloween boss joins", FCVAR_NOTIFY, true, 1.0, true, 50.0);
     g_CvarGauntletWaveXp = CreateConVar("renown_gauntlet_wave_xp", "120", "XP for each Gauntlet wave a merc cleared, paid when their run ends", FCVAR_NOTIFY, true, 0.0, true, 5000.0);
     g_CvarGauntletBossXp = CreateConVar("renown_gauntlet_boss_xp", "400", "XP for each Gauntlet boss wave a merc cleared, paid when their run ends", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
+    CreateRenownGauntletLateConVars();
     // renown_objective can make a run a Gauntlet without a playlist.
     g_CvarObjective.AddChangeHook(OnRenownGauntletObjectiveChanged);
 }
@@ -119,7 +121,7 @@ bool IsRenownGauntletBossWave(int wave)
     return RenownGauntletIsBossWave(wave, GetConVarInt(g_CvarGauntletBossEvery));
 }
 
-// The run ended on a wipe with no Spare Part left.
+// The run ended because the whole squad left (gauntlet_squad.inc).
 bool IsRenownGauntletRunLost()
 {
     return g_GauntletLost && IsRenownGauntletRun();
@@ -261,6 +263,7 @@ void TickRenownGauntlet()
         return;
     }
     TickRenownGauntletSquad();
+    TickRenownGauntletLate();
     TickRenownGauntletPicks();
 }
 
@@ -272,6 +275,7 @@ void TickRenownGauntlet()
 #include "renown/gauntlet_menu.inc"
 #include "renown/gauntlet_api.inc"
 #include "renown/gauntlet_effects.inc"
+#include "renown/gauntlet_late.inc"
 #include "renown/gauntlet_combat.inc"
 #include "renown/gauntlet_rewards.inc"
 #include "renown/gauntlet_hud.inc"

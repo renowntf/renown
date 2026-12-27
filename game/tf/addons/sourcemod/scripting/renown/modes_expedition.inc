@@ -17,6 +17,7 @@ public Action Timer_ExpeditionRules(Handle timer)
     TickRenownTimePlayed();
     TickRenownHardcoreLock();
     TickRenownWavePars();
+    TickRenownWaveCounts();
     TickRenownExtraction();
     TickRenownBosses();
     // On in an Expedition, off in every other mode (expedition_boosts.inc).

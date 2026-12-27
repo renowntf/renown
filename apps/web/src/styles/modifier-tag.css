@@ -98,6 +98,26 @@
 	--mod-ink: #323f43;
 }
 
+[data-mod="randomizer"] {
+	--mod: #f3c1a5;
+	--mod-ink: #64300f;
+}
+
+[data-mod="grappling_hooks"] {
+	--mod: #d8c48a;
+	--mod-ink: #4a3a0c;
+}
+
+[data-mod="mannpower"] {
+	--mod: #8fdca9;
+	--mod-ink: #0f4a26;
+}
+
+[data-mod="odd_jobs"] {
+	--mod: #c7b6e0;
+	--mod-ink: #40286a;
+}
+
 [data-mod="hardcore"] {
 	--mod: #bdb7ab;
 	--mod-ink: #38332c;

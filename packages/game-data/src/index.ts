@@ -27,6 +27,7 @@ export * from "./bot-tiers";
 export * from "./bounty-progress";
 export * from "./casual-badges";
 export * from "./casual-levels";
+export * from "./charge-mastery";
 export * from "./chat";
 export * from "./chat-emotes";
 export * from "./chat-moderation";

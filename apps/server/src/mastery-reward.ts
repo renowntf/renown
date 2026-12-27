@@ -1,6 +1,7 @@
 import {
 	GRAND_MASTERY_PLATE_ID,
 	GRAND_MASTERY_TITLE_ID,
+	isChargeMasteryId,
 	MASTERY_RANKS,
 	type MasteryStrike,
 	masterPlateId,
@@ -17,7 +18,8 @@ import { barsReady } from "./bars-ready";
 // put both in the merc's Loadout in the same sync that strikes the rank
 // (cosmetics-earned.ts). Here they are also put on, so the title shows in
 // game chat and the nameplate on the site at once, but only in a slot that is
-// empty: a title or nameplate the merc picked is never swapped out.
+// empty: a title or nameplate the merc picked is never swapped out. A charged
+// robot tier's Rank V gives a title only ("Cursed Master").
 
 /** The title item a strike's final reward is, or null for Ranks I to IV. */
 export function masteryRewardTitle(strike: MasteryStrike): string | null {
@@ -29,10 +31,14 @@ export function masteryRewardTitle(strike: MasteryStrike): string | null {
 		: null;
 }
 
-/** The nameplate that comes with that title, or null for Ranks I to IV. */
+/** The nameplate that comes with that title, or null for Ranks I to IV and
+ * for a charged robot tier, which has none. */
 export function masteryRewardPlate(strike: MasteryStrike): string | null {
 	if (strike.classId === "grand") {
 		return GRAND_MASTERY_PLATE_ID;
+	}
+	if (isChargeMasteryId(strike.classId)) {
+		return null;
 	}
 	return strike.rank === MASTERY_RANKS.length
 		? masterPlateId(strike.classId)

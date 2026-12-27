@@ -92,6 +92,14 @@ const commitSchema = z.string().regex(/^[0-9a-f]{40}$/);
  */
 const retiredNumber = z.number().optional();
 
+/**
+ * The playlist a server says it runs. A game server can load a new plugin
+ * minutes before the API is updated, and then names a playlist this build
+ * does not know. That counts as none: refusing the whole report took the
+ * server off the live list and out of the queue (#347).
+ */
+const reportedPlaylistSchema = playlistIdSchema.optional().catch(undefined);
+
 export const serverHeartbeatSchema = z
 	.object({
 		// True while an admin's sm_renown_mode holds its mode (#151): the
@@ -144,7 +152,7 @@ export const serverHeartbeatSchema = z
 			)
 			.optional(),
 		players: z.number().int().min(0).max(100),
-		playlistId: playlistIdSchema.optional(),
+		playlistId: reportedPlaylistSchema,
 		// The playlists its plugin build runs, with commas between, so the
 		// pool never sends it to a newer one (playlist-support.ts). Optional:
 		// an older plugin sends none.
@@ -326,7 +334,7 @@ export const liveMatchReportSchema = z
 		// ready-up wait. Optional: an older plugin sends none.
 		playedSeconds: z.number().int().min(0).max(10_000_000).optional(),
 		players: z.array(liveMatchPlayerReportSchema).max(100),
-		playlistId: playlistIdSchema.optional(),
+		playlistId: reportedPlaylistSchema,
 		robotsAtOnce: retiredNumber,
 		robotsLeft: z.number().int().min(0).max(100_000).optional(),
 		robotsTotal: z.number().int().min(0).max(100_000).optional(),

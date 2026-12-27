@@ -28,10 +28,20 @@ Raid and Escort run in `expedition` mode and carry an `objective` (`raid` or
 `escort`; `none` on every other playlist). They turn over daily, like
 Expeditions and Invasion, and keep off the day's Expedition maps when the pool
 has room; Big Squad every other day.
-The Bot Multiplier family (`bots_2x` to `bots_10x`) is held back in game-data
-(`BOT_MULTIPLIER_ON_SERVER` in bot-multiplier.ts) until the plugin rewrites
-popfiles, so no playlist offers it. Their entries read
-`5 points · <map>` and `3 legs · <map>`.
+Their entries read `5 points · <map>` and `3 legs · <map>`.
+
+The Bot Multiplier family (`bots_2x` to `bots_10x`, #197) is one pool entry; the
+window's seed picks the level and `fitBotMultiplier` steps it down per mission.
+`bot_multiplier.inc` writes a copy of the mission's population file (or of the
+Full Roster's) as `<file>_renown_bots<level>x.pop` and loads that. In the copy
+every WaveSpawn has N times its `TotalCount` and no more `MaxActive` than
+before, so robots keep coming for longer and never go over TF2's robot limit.
+`TotalCurrency` stays, so TF2 splits the same cash over more robots; the wave
+bar, waits and the end of the wave follow from the file. Tanks, bosses, endless
+support and `Mission` blocks (Sentry Busters, Spies, Snipers, Engineers) keep
+their numbers. Attack on Teufort missions never have a level: `aot.smx` loads
+them by name. The API names a level only to a server that lists it
+(`modifier-support.ts`).
 
 Modifiers: Glass Cannon (+50% damage dealt and taken), Charge Surge (id
 `elite_surge` - every robot's charge roll goes one class higher, so stock robots
@@ -55,10 +65,37 @@ rolled at each map start; Blitz, Elite Ops) and Fast Hands (`fast_hands` - 20%
 speed, reload time x0.6; needs tf2attributes; Blitz, Expeditions, Elite Ops).
 The effects are in `playlist_squad_modifiers.inc` and `playlist_fog.inc`.
 
+The last four play differently and share `playlist_play_modifiers.inc` (on, off,
+spawn and one 0.25 s tick):
+
+- **Randomizer** (`randomizer`, #195; Blitz, Expeditions;
+  `playlist_randomizer*.inc`). A random class and random stock or unlock weapons
+  of that class, rolled at the first spawn and at every real death. A spawn
+  without a death (a lost wave, the station's Refund) keeps the roll. The
+  weapons are entities, so no loadout is written, and the loadout sync waits
+  while it is on. TF2's own refund gives every upgrade back as credits with each
+  roll, and canteens stay. Lockers only heal and refill. Not in Elite Ops: a
+  squad there buys upgrades for a plan.
+- **Grappling Hooks** (`grappling_hooks`, #196; Blitz, Expeditions, Elite Ops;
+  `playlist_grapple.inc`). TF2's hook on `+attack3`. A Medic or Heavy with a
+  full rage meter gets his shield or rage from that key first. After a hook a
+  merc is watched until he stands on nav mesh ground: in a robot spawn room,
+  outside the world, or standing far from any ground, he goes back to his last
+  safe spot. Hooks that land in the robots' spawn are removed.
+- **Mannpower** (`mannpower`, #196; same playlists; `playlist_powerups.inc`).
+  Renown's own pickups with TF2's models, because TF2's only work with its
+  Mannpower mode on. A merc carries TF2's own powerup condition. What TF2 drops
+  for it becomes one of our pickups.
+- **Odd Jobs** (`odd_jobs`, #196; same playlists; `playlist_odd_jobs.inc`). One
+  good and one bad TF2 attribute per weapon slot, rolled again after each
+  cleared wave. Needs tf2attributes.
+
+Robots and Defender Bots get none of these.
+
 - **Clashes.** `modifier-clash.ts` in game-data groups the modifiers that decide
-  the same thing (Hardcore, No Respawns and Instant Respawn). A window never
-  rolls two of one group, and `CleanRenownModifierBits` in the plugin drops
-  Instant Respawn if it is ever told both.
+  the same thing (Hardcore or No Respawns with Instant Respawn, Class Wars with
+  Randomizer). A window never rolls such a pair, and `CleanRenownModifierBits`
+  in the plugin drops Instant Respawn or Randomizer if it is ever told both.
 - **Older plugins.** The plugin names the modifiers it runs in the `modifiers`
   query of its playlist request. The API leaves the ones in
   `NAMED_BY_SERVER_MODIFIERS` (`modifier-support.ts`) out of the answer to a
@@ -106,7 +143,7 @@ The location is selected after `player_spawn` from Titan's cached navigation hid
 ### Join any time
 
 - The server is public: it is in the TF2 server browser as `Renown`, with the tags `renown,expedition` and no password (a private server keeps its own rules). Turn it off with `renown_expedition_public 0`; the server then keeps its own hostname, tags and `sv_password`.
-- Drop-in is its own option, `renown_expedition_dropin` (1): a merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included, and nothing waits for anyone to ready up. It does not need public, so a test server with `renown_expedition_public 0` and a password still takes mercs mid-wave. `renown_expedition_dropin 0` leaves joining to TF2's own team and class menus.A private server and a running Gauntlet keep their own rules (the Gauntlet benches anyone outside its squad).
+- Drop-in is its own option, `renown_expedition_dropin` (1): a merc who joins goes straight onto RED and spawns as soon as they pick a class, mid-wave included, and nothing waits for anyone to ready up. It does not need public, so a test server with `renown_expedition_public 0` and a password still takes mercs mid-wave. `renown_expedition_dropin 0` leaves joining to TF2's own team and class menus.A private server and a running Gauntlet keep their own rules (the Gauntlet lets a merc join its squad while it has fewer than 6, and benches the rest).
 - Up to `renown_expedition_max_mercs` mercs (30). Mercs, TF2's own robot limit (`tf_mvm_max_invaders`, 22) and 2 spare slots must fit the player slots: launch with `-unrestricted_maxplayers +maxplayers 64`. Renown never changes TF2's robot limit, however many mercs are there. An admin can change the mercs in the tunables (party section).
 
 ### One endless wave
@@ -321,7 +358,8 @@ and configs and Renown's `invasion*.inc` glue are gone.
 
 Gauntlet is the roguelike playlist: a squad's run on the Expedition engine
 (a lost wave starts again, as in every mode), with a perk to pick after every wave and 3 Spare Parts for
-the squad. Its stats are `gauntletRuns`, `gauntletBestDepth` and
+the squad. A party of up to 6 plays one run, and a merc can join it late while
+there is room. Its stats are `gauntletRuns`, `gauntletBestDepth` and
 `perksPicked`, its contract events `renown_gauntlet_wave` and
 `renown_perk_picked`, and its seed contracts `gauntlet-into-the-gauntlet`
 ("Into the gauntlet", clear 25 waves) and `gauntlet-deep-run` ("Deep run",

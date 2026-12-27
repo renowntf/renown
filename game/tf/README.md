@@ -303,10 +303,52 @@ Modifiers:
 | `big_and_tiny` | Common robots are 1.35 times their size, mercs 0.7 times. Giants, Sentry Busters, objective bots and Defender Bots keep theirs. |
 | `class_wars` | One class for the squad, rolled at each map start (never Medic or Spy). `joinclass` for another class is refused. |
 | `fast_hands` | Mercs move 20% faster and reload in 40% less time. Needs tf2attributes. |
+| `randomizer` | A random class with random weapons at the first spawn and after every real death. Upgrades are refunded to credits with each roll; canteens stay. Lockers only heal and refill, `joinclass` is refused, and no loadout is written. |
+| `grappling_hooks` | Every merc gets TF2's Grappling Hook on `+attack3`. `tf_grapplinghook_enable` goes to 1 and back to its own value. A merc in the robots' spawn or off the map goes back to his last safe spot. |
+| `mannpower` | Mannpower powerups lie on the map. A merc carries one, and the drop key or his death leaves it there. |
+| `odd_jobs` | Each weapon gets one good and one bad attribute, rolled again after every cleared wave. Needs tf2attributes. |
+| `bots_2x` to `bots_10x` | Bot Multiplier: that many times the robots over a longer wave, with no more at once and the same cash. |
 
 `hardcore` and `no_respawn` clash with `instant_respawn`: the plugin drops
-`instant_respawn`. The playlist request names the modifiers this build runs, so
+`instant_respawn`. `class_wars` clashes with `randomizer`: the plugin drops
+`randomizer`. The playlist request names the modifiers this build runs, so
 the API never sends one it does not know.
+
+Robots and Defender Bots get nothing from `randomizer`, `grappling_hooks`,
+`mannpower` and `odd_jobs`. Their settings:
+
+| Convar | Default | Meaning |
+| --- | --- | --- |
+| `renown_randomizer_locker_seconds` | `3` | Seconds between two refills of one merc at a locker. |
+| `renown_grapple_far` | `700` | A merc who stands this many units from any nav mesh ground is off the map. |
+| `renown_grapple_far_seconds` | `4` | Seconds he may stand there. |
+| `renown_grapple_spawn_reach` | `350` | Units around a robot spawn point that are too close, on a map without a robot spawn room. |
+| `renown_mannpower_start` | `3` | Powerups on the map at the start. |
+| `renown_mannpower_max` | `4` | No new one turns up while this many lie on the map. |
+| `renown_mannpower_seconds` | `60` | Seconds between two new ones. |
+| `renown_mannpower_reach` | `64` | How close a merc must be to take one. |
+| `renown_mannpower_drop_seconds` | `3` | Seconds after a drop before he can take another. |
+
+`renown_oddjob_<job>` is the value of the TF2 attribute of one job. Good:
+`damage` 1.3, `fire_rate` 0.75, `heal` 25, `speed` 4, `fire` 1, `slow` 0.5,
+`jump` 1.5. Bad: `weak` 0.8, `sluggish` 1.25, `fragile` 1.2, `sick` 0.7, `heavy`
+1.75, `hungry` 0.5. Every one of the four logs a line that starts with `Renown
+Randomizer`, `Renown Grappling Hooks`, `Renown Mannpower` or `Renown Odd Jobs`.
+
+The Bot Multiplier writes `scripts/population/<file>_renown_bots<level>x.pop`, a
+copy of the mission with higher counts, and loads it; the mission's own file is
+not changed. A mission on an Attack on Teufort map keeps its own counts.
+
+| Convar | Default | Meaning |
+| --- | --- | --- |
+| `renown_bot_multiplier` | `1` | `0` names no level to the API, and missions keep their own robot counts. |
+| `renown_bot_multiplier_max_wave` | `2500` | Most robots one wave may have; a level that needs more steps down. |
+
+Every wave, with or without a multiplier, writes one line to the log: `Renown
+wave 3 cleared at 3x Bots: 150 robots planned, 171 robots and 1 Tanks spawned
+(support and mission robots too), 22 at once at most, tick rate 66.4 at the end,
+61.0 at the lowest, of 66.7`. The test build has `sm_renown_test_bots <1-10>` to
+load the running mission at a level without the API.
 
 Credit XP gets the playlist multiplier as its own bonus on the raw credits,
 next to the weekly 2x bank and a Double XP Rush. Bonuses add up and are never

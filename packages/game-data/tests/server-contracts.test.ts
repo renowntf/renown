@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	ALWAYS_TRACKED_CONTRACTS,
+	CHARGE_MASTERY_CONTRACTS,
 	CLASS_MASTERY_CONTRACTS,
 	CONTRACTS,
 	GAUNTLET_CONTRACTS,
@@ -33,6 +34,7 @@ describe("game server contract list", () => {
 		expect(list).toHaveLength(
 			CONTRACTS.length +
 				CLASS_MASTERY_CONTRACTS.length +
+				CHARGE_MASTERY_CONTRACTS.length +
 				SEASON_SERVER_CONTRACTS.length +
 				MASTERY_SERVER_CONTRACTS.length +
 				ROBOT_BOUNTY_CONTRACTS.length +

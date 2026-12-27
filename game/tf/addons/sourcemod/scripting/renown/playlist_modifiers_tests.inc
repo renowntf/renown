@@ -13,6 +13,8 @@ void RunRenownSquadModifierTests()
     RunRenownTestSuite("class wars", RenownTest_ClassWars);
     RunRenownTestSuite("fog scripts", RenownTest_FogScripts);
     RunRenownTestSuite("big and tiny", RenownTest_BigAndTiny);
+    RunRenownBotMultiplierTests();
+    RunRenownPlayModifierTests();
 }
 
 public void RenownTest_ModifierClash()
@@ -22,6 +24,7 @@ public void RenownTest_ModifierClash()
     AssertEq("three that agree all stay", CleanRenownModifierBits(clean), clean);
     AssertEq("Hardcore beats Instant Respawn", CleanRenownModifierBits(ParseRenownModifierCsv("instant_respawn,hardcore,fog")), ParseRenownModifierCsv("hardcore,fog"));
     AssertEq("No Respawns beats Instant Respawn", CleanRenownModifierBits(ParseRenownModifierCsv("no_respawn,instant_respawn")), ParseRenownModifierCsv("no_respawn"));
+    AssertEq("Class Wars beats Randomizer", CleanRenownModifierBits(ParseRenownModifierCsv("class_wars,randomizer")), ParseRenownModifierCsv("class_wars"));
     AssertEq("Hardcore alone stays", CleanRenownModifierBits(ParseRenownModifierCsv("hardcore")), ParseRenownModifierCsv("hardcore"));
 
     // The list the playlist request sends (playlist_api.inc).
@@ -166,3 +169,6 @@ void KickRenownModifierTestClient(int client)
         KickClientEx(client, "Renown test");
     }
 }
+
+#include "renown/bot_multiplier_tests.inc"
+#include "renown/playlist_play_modifiers_tests.inc"

@@ -2,14 +2,17 @@
 // written from game-data so they hold the same rows as the list the API
 // sends: renown_contracts.seed.cfg (the built-in dailies, weeklies, team
 // objectives and season board) and renown_mvm_contracts.seed.cfg (the AOT
-// route, stock mission and stock map contracts, and every class and weapon
-// mastery). The plugin reads them in contracts.inc: the first only into an
+// route, stock mission and stock map contracts, and every class, charged
+// robot and weapon mastery). The plugin reads them in contracts.inc: the first only into an
 // empty list (SeedContractsIfEmpty), the second on every load, adding the rows
 // the list lacks (SeedMissingMvmContracts). So a game server that never got
 // the API's list still counts every mastery, and sends it once the API
 // answers. Write them with: bun tools/generate-mvm-contract-seed.ts
 
-import { CLASS_MASTERY_CONTRACTS } from "./class-mastery-contracts";
+import {
+	CHARGE_MASTERY_CONTRACTS,
+	CLASS_MASTERY_CONTRACTS,
+} from "./class-mastery-contracts";
 import type { AdminContractDefinition } from "./contract-types";
 import {
 	AOT_POOL_ROUTE_CONTRACTS,
@@ -41,6 +44,7 @@ const MVM_SEED_ROWS: readonly AdminContractDefinition[] = [
 	...MVM_MAP_CONTRACTS,
 	// Masteries count on every server, with or without the API's list.
 	...CLASS_MASTERY_CONTRACTS,
+	...CHARGE_MASTERY_CONTRACTS,
 	...MASTERY_SERVER_CONTRACTS,
 ];
 

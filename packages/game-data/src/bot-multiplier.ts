@@ -1,15 +1,16 @@
-// Bot Multiplier: the "2x Bots" to "10x Bots" modifiers. The game server
-// rewrites the mission's popfile when it loads: every WaveSpawn sends N times
-// the robots, up to N times as many on the field at once (cut to the robot
-// cap), and waves pay more cash. Tanks, bosses (UseBossHealthBar) and Mission
-// support (Sniper, Spy, Engineer, Sentry Buster) are not multiplied.
+// Bot Multiplier: the "2x Bots" to "10x Bots" modifiers. The game server loads
+// a copy of the mission's popfile (bot_multiplier.inc) in which every WaveSpawn
+// sends N times the robots, with no more on the field at once: the wave gets
+// longer, not fuller. A wave pays the same cash, split over more robots. Tanks,
+// bosses (UseBossHealthBar), endless support and Mission support (Sniper, Spy,
+// Engineer, Sentry Buster) are not multiplied.
 //
 // The playlist pools hold ONE family entry (BOT_MULTIPLIER_FAMILY). When the
 // family is picked, the level comes from the window's seed, weighted to the
 // low end, and steps down per mission until its biggest wave fits
 // (fitBotMultiplier). The API, the site and the plugin all read the level
-// from here, so the site shows the level the server runs. The family is held
-// back while BOT_MULTIPLIER_ON_SERVER is false.
+// from here, so the site shows the level the server runs. A server is only told
+// to run a level its plugin names (modifier-support.ts).
 
 import { MVM_WAVE_COUNTS } from "./mvm-waves.generated";
 import { seededRandom } from "./lib/seeded";
@@ -18,17 +19,17 @@ import { seededRandom } from "./lib/seeded";
 export const BOT_MULTIPLIER_FAMILY = "bot_multiplier";
 
 /**
- * Whether the game server runs the family. The plugin has no popfile rewrite,
- * so a "3x Bots" window would play a stock mission. While this is false the
+ * Whether the family is offered at all: the plugin runs it since issue #197.
+ * Set to false, it is held back everywhere: the
  * pools and the Raid and Escort weeks skip the family (offeredPoolEntries), no
  * window rolls a level (botMultiplierLevelsFor), MODIFIERS leaves the nine out
  * (HELD_MODIFIERS lists them) and the admin and public tunables leave the
  * botMultiplier section out (OFFERED_TUNABLE_SECTIONS). The plugin test checks
  * that the plugin knows none of the held ids (tests_playlists.inc).
  */
-export const BOT_MULTIPLIER_ON_SERVER: boolean = false;
+export const BOT_MULTIPLIER_ON_SERVER: boolean = true;
 
-/** A pool or a week's list without the family while the server lacks it. */
+/** A pool or a week's list, without the family while it is held back. */
 export function offeredPoolEntries<T extends string>(
 	entries: readonly T[]
 ): T[] {
@@ -79,8 +80,6 @@ export type BotMultiplierPlaylist =
 /** The admin's numbers for the family (tunables section `botMultiplier`). */
 export interface BotMultiplierSettings {
 	blitzLevels: readonly number[];
-	/** Cash per extra level: 2x pays 1 + slope, 3x pays 1 + 2 x slope. */
-	cashSlope: number;
 	eliteBigSquadLevels: readonly number[];
 	eliteLevels: readonly number[];
 	enabled: boolean;
@@ -88,23 +87,16 @@ export interface BotMultiplierSettings {
 	/** A level that makes one wave bigger than this steps down. */
 	maxRobotsPerWave: number;
 	missionsLevels: readonly number[];
-	/** Most robots alive at once; 0 lets the server use its own cap. */
-	robotCap: number;
-	/** Tank health grows with the cash factor. */
-	tankHealth: boolean;
 }
 
 export const DEFAULT_BOT_MULTIPLIER: BotMultiplierSettings = {
 	blitzLevels: [2, 3],
-	cashSlope: 0.5,
 	eliteBigSquadLevels: [6, 7, 8, 9, 10],
 	eliteLevels: [3, 4, 5],
 	enabled: true,
 	expeditionsLevels: [2, 3],
 	maxRobotsPerWave: 2500,
 	missionsLevels: [2, 3],
-	robotCap: 0,
-	tankHealth: true,
 };
 
 /** The defaults with the admin's overrides laid over them. */
@@ -138,46 +130,20 @@ export function isBotMultiplierId(id: unknown): id is BotMultiplierId {
 	return botMultiplierLevel(id) !== null;
 }
 
-/** Cash per wave: 1 + (N - 1) x slope. 2x pays 1.5x, 10x pays 5.5x. */
-export function botCashFactor(
-	level: number,
-	slope: number = DEFAULT_BOT_MULTIPLIER.cashSlope
-): number {
-	return Math.round((1 + (level - 1) * slope) * 1000) / 1000;
-}
-
-/** Per-robot Renown XP under N x Bots: a wave pays about cashFactor times
- * its usual XP, never N times. */
-export function botXpScale(
-	level: number,
-	slope: number = DEFAULT_BOT_MULTIPLIER.cashSlope
-): number {
-	return level > 1 ? botCashFactor(level, slope) / level : 1;
-}
-
-/** "1.5x", "2x". */
-export function formatBotFactor(value: number): string {
-	return `${Number.isInteger(value) ? value : Number(value.toFixed(2))}x`;
-}
-
 function capitalized(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** The words for one level, as the modifier list, the chat and the site
  * show them. */
-export function botMultiplierText(
-	level: BotMultiplierLevel,
-	slope: number = DEFAULT_BOT_MULTIPLIER.cashSlope
-) {
-	const cash = formatBotFactor(botCashFactor(level, slope));
+export function botMultiplierText(level: BotMultiplierLevel) {
 	const words = LEVEL_WORDS[level];
 	const label = `${level}x Bots`;
 	return {
-		description: `This mission spawns ${level}x the robots, with up to ${level}x as many on the field at once. Waves pay ${cash} cash. Tanks and bosses are not multiplied.`,
+		description: `This mission spawns ${level}x the robots over longer waves, with no more on the field at once. Each wave pays the same cash. Tanks and bosses are not multiplied.`,
 		id: botMultiplierId(level),
 		label,
-		notice: `${label}: ${words} the robots this mission. Waves pay ${cash} cash.`,
+		notice: `${label}: ${words} the robots this mission, for the same cash.`,
 		short: `${capitalized(words)} the robots.`,
 	};
 }
@@ -196,7 +162,7 @@ export function botMultiplierModifiers(): {
 }
 
 /** The levels a playlist window may roll. 6x and up need Big Squad. None
- * while the game server does not run the family. */
+ * while the family is held back. */
 export function botMultiplierLevelsFor(
 	playlist: BotMultiplierPlaylist,
 	bigSquad: boolean,

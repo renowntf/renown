@@ -23,7 +23,8 @@
 //
 // Contracts can name a robot. Events "renown_robot_destroyed" and
 // "renown_robot_seen", with the filters "robot" (the id), "robot_class",
-// "robot_icon", "giant" and "boss" ("1" or "0"), "wave", "side" ("attack" on
+// "robot_icon", "giant" and "boss" ("1" or "0"), "charge" (destroyed only:
+// "stock", "overcharged", "megacharged" or "chaos"), "wave", "side" ("attack" on
 // an Attack on Teufort Attack mission, else "defend"), and "attacker_class"
 // (the class the credited merc is playing).
 //
@@ -148,6 +149,7 @@ bool IsRenownRobotMerc(int client)
 void RenownRobotsMapStart()
 {
     g_RobotListFullLogged = false;
+    ResetRenownChargeMasteryLog();
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
         g_RobotTankHitBy[client] = false;

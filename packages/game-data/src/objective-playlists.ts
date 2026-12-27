@@ -224,8 +224,7 @@ export function objectiveSubtitle(
 /**
  * The day's modifiers: No Respawns on odd days for Raid and Defend the Fort
  * and on even days for Escort and Civilian, Big Squad on even days, and the
- * Bot Multiplier family on odd days once the game server runs it
- * (offeredPoolEntries). `day` is the window's day number
+ * Bot Multiplier family on odd days. `day` is the window's day number
  * (lib/rotation-calendar.ts dayIndex).
  */
 export function objectiveModifiers(

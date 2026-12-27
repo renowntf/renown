@@ -53,6 +53,7 @@ float g_RenownSizeSet[MAXPLAYERS + 1];
 void InitRenownSquadModifiers()
 {
     AddCommandListener(Listener_RenownModifierJoinClass, "joinclass");
+    InitRenownPlayModifiers();
 }
 
 // ---- Clashes -------------------------------------------------------------------
@@ -68,6 +69,10 @@ int CleanRenownModifierBits(int bits)
     if ((bits & respawn) != 0 && (bits & held) != 0)
     {
         clean &= ~respawn;
+    }
+    if ((bits & (1 << view_as<int>(Modifier_ClassWars))) != 0)
+    {
+        clean &= ~(1 << view_as<int>(Modifier_Randomizer));
     }
     if (clean != bits)
     {
@@ -89,6 +94,7 @@ void ApplyRenownSquadModifiers()
     {
         ClearRenownFog();
     }
+    ApplyRenownPlayModifiers();
     for (int client = 1; client <= MaxClients; client++)
     {
         if (!IsClientInGame(client))
@@ -138,6 +144,7 @@ void ForgetRenownSquadModifiers()
         ForgetRenownSquadClient(client);
     }
     ForgetRenownFog();
+    ForgetRenownPlayModifiers();
 }
 
 void ForgetRenownSquadClient(int client)
@@ -147,6 +154,7 @@ void ForgetRenownSquadClient(int client)
     g_RenownFastHandsApplied[client] = false;
     g_RenownSizeFactor[client] = 0.0;
     g_RenownSizeSet[client] = 0.0;
+    ForgetRenownPlayClient(client);
 }
 
 // From OnClientDisconnect: the slot is empty for whoever joins next.
@@ -164,6 +172,7 @@ void OnRenownMercModifierSpawn(int client)
     // TF2 gives a new life its own size and attributes.
     g_RenownFastHandsApplied[client] = false;
     g_RenownSizeFactor[client] = 0.0;
+    OnRenownPlayMercSpawn(client);
     if (g_RenownModifierBits != 0)
     {
         QueueRenownMercModifiers(client);
@@ -181,7 +190,7 @@ void OnRenownRobotModifierSpawn(int client)
 
 void QueueRenownMercModifiers(int client)
 {
-    if (RenownModifierActive(Modifier_ClassWars) || RenownModifierActive(Modifier_BigAndTiny) || RenownModifierActive(Modifier_FastHands) || RenownModifierActive(Modifier_Fog))
+    if (RenownModifierActive(Modifier_ClassWars) || RenownModifierActive(Modifier_BigAndTiny) || RenownModifierActive(Modifier_FastHands) || RenownModifierActive(Modifier_Fog) || IsRenownPlayModifierOn())
     {
         CreateTimer(RENOWN_MERC_MODIFIER_DELAY, Timer_RenownMercModifiers, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
     }
@@ -202,7 +211,7 @@ public Action Timer_RenownMercModifiers(Handle timer, any userId)
     {
         return Plugin_Stop;
     }
-    if (FixRenownRolledClass(client))
+    if (FixRenownRolledClass(client) || ApplyRenownPlayModifiersToMerc(client))
     {
         // They just spawned again as the right class, and this runs again.
         return Plugin_Stop;
@@ -274,6 +283,7 @@ bool ApplyRenownCritsOnly(int victim, int attacker, int &damagetype)
 // From a merc's real death (events_players.inc), never a Dead Ringer feign.
 void OnRenownModifierMercDeath(int client)
 {
+    OnRenownRandomizerMercDeath(client);
     if (RenownModifierActive(Modifier_InstantRespawn))
     {
         CreateTimer(RENOWN_INSTANT_RESPAWN_DELAY, Timer_RenownInstantRespawn, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
@@ -450,6 +460,10 @@ public Action Listener_RenownModifierJoinClass(int client, const char[] command,
     if (!IsRenownRobotMerc(client) || TF2_GetPlayerClass(client) == TFClass_Unknown)
     {
         return Plugin_Continue;
+    }
+    if (HoldRenownRandomizerClass(client))
+    {
+        return Plugin_Handled;
     }
     TFClassType wanted = g_RenownClassWarsClass;
     if (wanted == TFClass_Unknown)

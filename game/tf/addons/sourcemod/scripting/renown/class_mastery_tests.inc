@@ -11,6 +11,8 @@
 // Each stat check goes to the server console as "[RENOWN MASTERY] ...", with
 // the chat lines of the rank it finished as "[RENOWN CHAT] ...".
 
+#include "renown/class_mastery_charge_tests.inc"
+
 #define RENOWN_MASTERY_TEST_RANKS 3
 
 static int s_MasteryTestTargets[RENOWN_MASTERY_TEST_RANKS] = { 30, 20, 10 };
@@ -109,8 +111,8 @@ public void RenownTest_ClassMasteryOrder()
         g_ContractTarget[contract] = s_MasteryTestTargets[index];
         g_ContractParent[contract] = RENOWN_CONTRACT_NO_PARENT;
     }
-    int savedHeld[10], savedDone[10];
-    for (int classIndex = 0; classIndex < 10; classIndex++)
+    int savedHeld[RENOWN_MASTERY_TRACKS], savedDone[RENOWN_MASTERY_TRACKS];
+    for (int classIndex = 0; classIndex < RENOWN_MASTERY_TRACKS; classIndex++)
     {
         savedHeld[classIndex] = g_RenownMasteryHeld[client][classIndex];
         savedDone[classIndex] = g_RenownMasteryDoneCheck[client][classIndex];
@@ -240,11 +242,14 @@ public void RenownTest_ClassMasteryOrder()
     {
         g_ContractIds[hidden[index]][0] = 'c';
     }
-    for (int index = 0; index < 10; index++)
+    for (int index = 0; index < RENOWN_MASTERY_TRACKS; index++)
     {
         g_RenownMasteryHeld[client][index] = savedHeld[index];
         g_RenownMasteryDoneCheck[client][index] = savedDone[index];
     }
     g_RenownMasteryCheckBias = savedBias;
     g_ContractCount = first;
+
+    // The charged robot tiers, on the same ranks.
+    RunRenownChargeMasteryTests(client);
 }

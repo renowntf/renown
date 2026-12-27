@@ -250,3 +250,5 @@ public int RenownContractPanelHandler(Menu menu, MenuAction action, int client, 
     }
     return 0;
 }
+
+#include "renown/menu_charge_mastery.inc"

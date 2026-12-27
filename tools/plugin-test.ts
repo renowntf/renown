@@ -6,7 +6,7 @@
 //                            [--timeout <seconds>] [--live <check>]
 //
 // --live runs one in-game check instead of the unit suites: the test build's
-// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive, roster, aotside, sidequest), which spawns
+// sm_renown_test_<check> command (weaponlooks, tfloadout, heads, revive, roster, aotside, sidequest, mastery), which spawns
 // stand-in mercs or loads a mission, and prints "<name> live: PASS|FAIL ..." lines.
 //
 // --server is the TF2 server folder (the one holding srcds_win64.exe or
@@ -78,6 +78,7 @@ const LIVE_CHECKS: readonly string[] = [
 	"menus",
 	"aotside",
 	"sidequest",
+	"mastery",
 ];
 function readArgs(argv: readonly string[]) {
 	const options = {

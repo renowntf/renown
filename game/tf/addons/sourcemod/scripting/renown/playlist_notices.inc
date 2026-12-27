@@ -78,7 +78,7 @@ void PrintRenownPlaylistSummary(int client, bool asCommand)
             RenownSay(client, asCommand, "{value}%s{reset}: %s", g_RenownModifierLabels[index], g_RenownModifierDescriptions[index]);
         }
     }
-    if (!anyModifier && asCommand)
+    if (!SayRenownBotsLine(client, asCommand) && !anyModifier && asCommand)
     {
         RenownSay(client, asCommand, "No modifiers this window");
     }

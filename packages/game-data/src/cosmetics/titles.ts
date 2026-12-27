@@ -1,6 +1,7 @@
-// Titles: Strange ranks, season medals and Australium coins, class mastery
-// and Collector milestones, then the earned titles of titles-earned.ts.
+// Titles: Strange ranks, season medals and Australium coins, class and charged
+// robot mastery and Collector milestones, then the earned titles of titles-earned.ts.
 
+import { CHARGE_MASTERY } from "../charge-mastery";
 import { GRAND_MASTERY_TITLE_ID, masterTitleId } from "../class-mastery";
 import {
 	coin,
@@ -159,6 +160,22 @@ const masteryTitles: CosmeticItem[] = [
 			type: "classMastery",
 		}),
 	},
+	// The charged robot tiers' ranks are kept beside the classes', so the same
+	// rule reads them (charge-mastery.ts).
+	...CHARGE_MASTERY.map(
+		({ id, label }): CosmeticItem => ({
+			blurb: `Rank V of ${label} robot mastery.`,
+			id: masterTitleId(id),
+			kind: "title",
+			name: `${label} Master`,
+			quality: "unique",
+			source: earned(`${label} robot mastery, Rank V`, {
+				class: id,
+				rank: 5,
+				type: "classMastery",
+			}),
+		})
+	),
 ];
 
 /** Collector level milestones and their titles. */

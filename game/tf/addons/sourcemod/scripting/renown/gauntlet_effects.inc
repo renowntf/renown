@@ -111,6 +111,7 @@ void ResetRenownGauntletMerc(int client)
     g_GauntletSpeedSet[client] = 0.0;
     ResetRenownGauntletCombat(client);
     ResetRenownGauntletRewards(client);
+    ResetRenownGauntletLate(client);
     if (held && IsClientInGame(client))
     {
         ApplyRenownGauntletPerks(client, false);

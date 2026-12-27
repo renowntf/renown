@@ -282,6 +282,7 @@ void CountRenownMvmHealingReceived(int patient, int amount)
 // A wave that was being played was lost: every merc on the team lost it.
 void CountRenownMvmWaveLost()
 {
+    OnRenownRandomizerWaveLost();
     g_MvmFlawedRunSerial = g_LiveRunSerial;
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -296,6 +297,8 @@ void CountRenownMvmWaveLost()
 // for each merc it was credited to (wave_credit.inc).
 void CountRenownMvmWaveCleared(int stars)
 {
+    // Randomizer and Odd Jobs (playlist_play_modifiers.inc).
+    OnRenownPlayWaveCleared();
     if (stars < RENOWN_MVM_TOP_WAVE_STARS)
     {
         return;
@@ -348,6 +351,7 @@ public Action OnClientCommandKeyValues(int client, KeyValues kv)
 public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
 {
     NoteRenownBotShopResult(client);
+    NoteRenownRandomizerRespec(client, kv);
     int before = g_MvmCashBeforeUpgrade[client];
     g_MvmCashBeforeUpgrade[client] = -1;
     if (before < 0 || !IsClientInGame(client))
@@ -355,6 +359,7 @@ public void OnClientCommandKeyValues_Post(int client, KeyValues kv)
         return;
     }
     int spent = before - GetEntProp(client, Prop_Send, "m_nCurrency");
+    NoteRenownRandomizerSpend(client, kv, spent);
     if (spent <= 0)
     {
         // A refund or a purchase the station turned down.

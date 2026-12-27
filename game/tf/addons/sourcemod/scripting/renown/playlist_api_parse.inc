@@ -276,6 +276,12 @@ int ParseRenownModifierCsv(const char[] csv)
         {
             continue;
         }
+        int bots = FindRenownBotsLevel(parts[index]);
+        if (bots > 0)
+        {
+            bits = WithRenownBotsLevel(bits, bots);
+            continue;
+        }
         int modifier = FindRenownModifier(parts[index]);
         if (modifier == -1)
         {

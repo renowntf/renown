@@ -147,6 +147,7 @@ void BeginRenownWave(int eventWaveIndex)
     g_WaveStartedAt = GetGameTime();
     StartRenownRunPlayWave();
     OnRenownWaveParsWaveStarted();
+    StartRenownWaveCounts();
     // An Expedition is one endless wave: only its first batch is news.
     if (!AnnounceRenownOneWaveStart())
     {
@@ -189,6 +190,7 @@ void EventMvmWaveComplete()
     // wave's start to now (wave_credit.inc).
     SettleRenownWaveCredit(g_Wave);
     LogRenownRandomSpawns(g_Wave);
+    EndRenownWaveCounts("cleared");
     for (int client = 1; client <= MaxClients; client++)
     {
         if (IsRenownPlayer(client))

@@ -3,6 +3,9 @@
 #endif
 #define _RENOWN_WEAPON_LOOKS_TESTS_INCLUDED
 
+// Every class's weapons and their copies, in game (#194).
+#include "renown/mastery_live_tests.inc"
+
 // Weapon looks: tests (RENOWN_TESTS builds only). Included from renown.sp's
 // test block, after tests.inc.
 //

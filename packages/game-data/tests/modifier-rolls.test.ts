@@ -41,6 +41,12 @@ describe("possible modifiers", () => {
 			"wild_magic",
 			"fog",
 			"fast_hands",
+			"randomizer",
+			"grappling_hooks",
+			"mannpower",
+			"odd_jobs",
+			"bots_2x",
+			"bots_3x",
 		]);
 		expect(
 			expeditions.every((item) =>
@@ -53,8 +59,17 @@ describe("possible modifiers", () => {
 	test("says how often, and the odds when a pool has more than it picks", () => {
 		const haunted = all.find((item) => item.modifier.id === "haunted");
 		expect(haunted?.rolls).toEqual([
-			{ playlistId: "expeditions", when: "Every other day, 1 of 7" },
+			{ playlistId: "expeditions", when: "Every other day, 1 of 12" },
 		]);
+		// The Bot Multiplier counts as one entry, whatever its level.
+		const threeTimes = all.find((item) => item.modifier.id === "bots_3x");
+		expect(threeTimes?.rolls).toContainEqual({
+			playlistId: "expeditions",
+			when: "Every other day, 1 of 12",
+		});
+		// Six times and up need Big Squad, which only Elite Ops rolls with it.
+		const tenTimes = all.find((item) => item.modifier.id === "bots_10x");
+		expect(tenTimes?.rolls.map((roll) => roll.playlistId)).toEqual(["elite"]);
 		// The objective playlists take turns by day: no odds.
 		const noRespawns = all.find((item) => item.modifier.id === "no_respawn");
 		expect(noRespawns?.rolls).toEqual([
@@ -69,7 +84,7 @@ describe("possible modifiers", () => {
 		for (const id of ["spell_drops", "wild_magic"]) {
 			const entry = all.find((item) => item.modifier.id === id);
 			expect(entry?.rolls).toEqual([
-				{ playlistId: "expeditions", when: "Every other day, 1 of 7" },
+				{ playlistId: "expeditions", when: "Every other day, 1 of 12" },
 			]);
 			expect(entry?.modifier.description.startsWith("Expeditions only.")).toBe(
 				true

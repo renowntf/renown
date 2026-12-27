@@ -28,8 +28,12 @@ import {
  *   (#147).
  * - levels.classMilestoneShards, levels.prestigeShards, levels.starShards:
  *   Renown has one currency, Australium bars (#178).
+ * - botMultiplier.cashSlope, botMultiplier.robotCap, botMultiplier.tankHealth:
+ *   a wave with more robots pays the same cash and has no more of them on the
+ *   field at once, and its Tanks stay as they are (#197).
  */
 const RETIRED_TUNABLES: Readonly<Record<string, readonly string[]>> = {
+	botMultiplier: ["cashSlope", "robotCap", "tankHealth"],
 	party: [
 		"expeditionsRobotBase",
 		"expeditionsRobotCap",

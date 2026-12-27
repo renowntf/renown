@@ -394,7 +394,7 @@ void ShowRenownPlaylistPanel(int client)
                 DrawRenownPanelLine(panel, "%s: %s", g_RenownModifierLabels[index], g_RenownModifierDescriptions[index]);
             }
         }
-        if (!anyModifier)
+        if (!DrawRenownBotsLine(panel) && !anyModifier)
         {
             panel.DrawText("No modifiers this window");
         }

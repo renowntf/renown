@@ -45,6 +45,7 @@ bool ReadRenownMvmPopfile(char[] popfile, int maxlen)
     {
         GetConVarString(g_CvarMvmPopfile, popfile, maxlen);
         NormalizeRenownPopfile(popfile, maxlen);
+        StripRenownBotsName(popfile);
         if (popfile[0] != '\0' && !StrEqual(popfile, "0", false))
         {
             RestoreRenownMissionName(popfile, maxlen);
@@ -61,6 +62,8 @@ bool ReadRenownMvmPopfile(char[] popfile, int maxlen)
 
     GetEntPropString(objective, Prop_Send, "m_iszMvMPopfileName", popfile, maxlen);
     NormalizeRenownPopfile(popfile, maxlen);
+    // A mission with a Bot Multiplier keeps its name (bot_multiplier.inc).
+    StripRenownBotsName(popfile);
     RestoreRenownMissionName(popfile, maxlen);
     return popfile[0] != '\0' && !StrEqual(popfile, "0", false);
 }

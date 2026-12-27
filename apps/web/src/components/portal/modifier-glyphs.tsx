@@ -109,6 +109,14 @@ export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
 			fillRule="evenodd"
 		/>
 	),
+	// TF2's Grappling Hook.
+	grappling_hooks: (
+		<image
+			height="24"
+			href="/assets/renown/tf/icons/modifiers/grappling_hooks.webp"
+			width="24"
+		/>
+	),
 	// A tombstone: nobody gets back up.
 	hardcore: (
 		<path
@@ -140,12 +148,36 @@ export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
 			<path d="m17.5 1.5 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" />
 		</>
 	),
+	// TF2's Mannpower Strength powerup.
+	mannpower: (
+		<image
+			height="24"
+			href="/assets/renown/tf/icons/modifiers/mannpower.webp"
+			width="24"
+		/>
+	),
 	// One heart, split in two: a life lost stays lost.
 	no_respawn: (
 		<path
 			clipRule="evenodd"
 			d="M12 21.8C6.5 17.3 2 13.4 2 8.6a5.3 5.3 0 0 1 5.3-5.4c1.9 0 3.6 1 4.7 2.5 1.1-1.5 2.8-2.5 4.7-2.5A5.3 5.3 0 0 1 22 8.6c0 4.8-4.5 8.7-10 13.2zm0-16.1 2.2 4.1-2.4 2.4 2.2 3-2 6.6.3-6.4-2.5-3.3 2.4-2.5z"
 			fillRule="evenodd"
+		/>
+	),
+	// TF2's Construction Kit, the box with parts for a weapon.
+	odd_jobs: (
+		<image
+			height="24"
+			href="/assets/renown/tf/icons/modifiers/odd_jobs.webp"
+			width="24"
+		/>
+	),
+	// The random class from TF2's class menu.
+	randomizer: (
+		<image
+			height="24"
+			href="/assets/renown/tf/icons/modifiers/randomizer.webp"
+			width="24"
 		/>
 	),
 	// A spell book with a spark cut in its cover, its pages showing below.

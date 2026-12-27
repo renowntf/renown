@@ -4,6 +4,7 @@ import {
 	collectorOwned,
 	DEFAULT_PROFILE,
 	effectiveTunables,
+	isChargeMasteryId,
 	parseShowcaseKey,
 	type RenownAdminConfig,
 } from "@renown/game-data";
@@ -249,7 +250,8 @@ export async function readShowcaseOwnership(
 
 	const ranks = new Map<string, number>();
 	for (const [classId, progress] of Object.entries(mastery.classMastery)) {
-		if (progress && progress.rank > 0) {
+		// The showcase draws class badges; a charged robot tier has none.
+		if (progress && progress.rank > 0 && !isChargeMasteryId(classId)) {
 			ranks.set(classId, progress.rank);
 		}
 	}

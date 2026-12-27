@@ -9,6 +9,8 @@ import type {
 	ClassMasteryDefinition,
 	ClassMasteryProgress,
 	MasteryClassId,
+	MasteryTrackDefinition,
+	MasteryTrackId,
 	PortalSnapshot,
 } from "@renown/game-data";
 import {
@@ -19,7 +21,7 @@ import {
 	masteryStepsOf,
 	masteryTitle,
 } from "@renown/game-data";
-import { type CSSProperties, useId } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 
 import { BadgeStill } from "../badge-3d/badge-model-3d";
 import { badgeModelName } from "../badge-3d/badge-models";
@@ -33,7 +35,7 @@ const NONE: ClassMasteryProgress = { progress: 0, rank: 0 };
 export function masteryOf(
 	snapshot: PortalSnapshot,
 	authenticated: boolean,
-	classId: MasteryClassId
+	classId: MasteryTrackId
 ): ClassMasteryProgress {
 	if (!authenticated) {
 		return NONE;
@@ -67,15 +69,20 @@ function MasteryBadge({
 	);
 }
 
-/** The class emblem on a shield, with one chevron per rank. Master is gold. */
+/** The class emblem on a shield, with one chevron per rank. Master is gold.
+ * A charged robot tier brings its own icon and colour. */
 export function MasteryEmblem({
 	classId,
+	icon = CLASS_ICON_URLS[classId] ?? "",
 	rank,
 	size = 88,
+	tint,
 }: {
 	classId: string;
+	icon?: string;
 	rank: number;
 	size?: number;
+	tint?: string;
 }) {
 	const id = useId();
 	const master = rank >= MASTERY_RANKS.length;
@@ -113,10 +120,16 @@ export function MasteryEmblem({
 				fill={`url(#${id}-plate)`}
 				opacity={rank > 0 ? 1 : 0.55}
 			/>
-			<circle cx="50" cy="46" fill="#2a2725" opacity="0.2" r="25" />
+			<circle
+				cx="50"
+				cy="46"
+				fill={tint ?? "#2a2725"}
+				opacity={tint ? 0.9 : 0.2}
+				r="25"
+			/>
 			<image
 				height="44"
-				href={CLASS_ICON_URLS[classId] ?? ""}
+				href={icon}
 				opacity={rank > 0 ? 1 : 0.45}
 				width="44"
 				x="28"
@@ -199,7 +212,7 @@ function stepState(done: boolean, index: number, open: number): StepState {
  * still open, or -1 once all are done. Ranks go in order; a rank done early
  * under the old rules is kept. */
 function masteryMarks(
-	definition: ClassMasteryDefinition,
+	definition: MasteryTrackDefinition,
 	mastery: ClassMasteryProgress
 ): { best: number; next: number } {
 	const states = masteryStepsOf(definition, mastery);
@@ -358,6 +371,63 @@ export function ClassMasteryPanel({
 	);
 }
 
+/** One track at a glance: its best title, the contract that counts now and
+ * how far along it is, or its final reward once every rank is done. */
+export function MasteryCard({
+	authenticated,
+	children,
+	definition,
+	mastery,
+	reward,
+}: {
+	authenticated: boolean;
+	/** The emblem. */
+	children: ReactNode;
+	definition: MasteryTrackDefinition;
+	mastery: ClassMasteryProgress;
+	/** What Rank V gave, read after "Final reward:". */
+	reward: ReactNode;
+}) {
+	const master = mastery.rank >= MASTERY_RANKS.length;
+	const { best, next } = masteryMarks(definition, mastery);
+	const step = next === -1 ? undefined : definition.steps[next];
+	const title = masteryTitle(definition, best);
+	return (
+		<div className="cm-card" data-master={master}>
+			{children}
+			<span className="cm-card__text">
+				<small>{title ?? `${definition.label} · unranked`}</small>
+				<b>
+					{master
+						? `${definition.label} Master`
+						: (step?.task ?? definition.label)}
+				</b>
+				{step && !master ? (
+					<span className="cm-card__meter">
+						{/* A visitor has no progress to show, only the rank. */}
+						{authenticated ? (
+							<Meter
+								max={step.goal}
+								value={Math.min(mastery.progress, step.goal)}
+							/>
+						) : null}
+						<small>
+							Rank {MASTERY_RANKS[next]?.numeral}
+							{authenticated
+								? `: ${formatNumber(Math.min(mastery.progress, step.goal))} / ${formatNumber(step.goal)}`
+								: null}
+						</small>
+					</span>
+				) : (
+					<span className="cm-card__done">
+						Every rank done. Final reward: {reward}
+					</span>
+				)}
+			</span>
+		</div>
+	);
+}
+
 /** All nine classes at a glance, on Contracts. */
 export function ClassMasteryBoard({
 	authenticated,
@@ -382,53 +452,22 @@ export function ClassMasteryBoard({
 			</Rule>
 			<GrandMasteryReward authenticated={authenticated} masters={masters} />
 			<ul className="cm-grid">
-				{all.map(({ definition, mastery }) => {
-					const master = mastery.rank >= MASTERY_RANKS.length;
-					const { best, next } = masteryMarks(definition, mastery);
-					const step = next === -1 ? undefined : definition.steps[next];
-					const title = masteryTitle(definition, best);
-					return (
-						<li key={definition.id}>
-							<div className="cm-card" data-master={master}>
-								<MasteryBadge
-									classId={definition.id}
-									rank={mastery.rank}
-									size={60}
-								/>
-								<span className="cm-card__text">
-									<small>{title ?? `${definition.label} · unranked`}</small>
-									<b>
-										{master
-											? `${definition.label} Master`
-											: (step?.task ?? definition.label)}
-									</b>
-									{step && !master ? (
-										<span className="cm-card__meter">
-											{/* A visitor has no progress to show, only the rank. */}
-											{authenticated ? (
-												<Meter
-													max={step.goal}
-													value={Math.min(mastery.progress, step.goal)}
-												/>
-											) : null}
-											<small>
-												Rank {MASTERY_RANKS[next]?.numeral}
-												{authenticated
-													? `: ${formatNumber(Math.min(mastery.progress, step.goal))} / ${formatNumber(step.goal)}`
-													: null}
-											</small>
-										</span>
-									) : (
-										<span className="cm-card__done">
-											Every rank done. Final reward: {definition.label} Master
-											title and nameplate
-										</span>
-									)}
-								</span>
-							</div>
-						</li>
-					);
-				})}
+				{all.map(({ definition, mastery }) => (
+					<li key={definition.id}>
+						<MasteryCard
+							authenticated={authenticated}
+							definition={definition}
+							mastery={mastery}
+							reward={`${definition.label} Master title and nameplate`}
+						>
+							<MasteryBadge
+								classId={definition.id}
+								rank={mastery.rank}
+								size={60}
+							/>
+						</MasteryCard>
+					</li>
+				))}
 			</ul>
 		</section>
 	);

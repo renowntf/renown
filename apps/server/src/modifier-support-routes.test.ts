@@ -6,7 +6,11 @@ import {
 	setSystemTime,
 	test,
 } from "bun:test";
-import { MODIFIERS, NAMED_BY_SERVER_MODIFIERS } from "@renown/game-data";
+import {
+	getPlaylistState,
+	MODIFIERS,
+	NAMED_BY_SERVER_MODIFIERS,
+} from "@renown/game-data";
 
 import {
 	request,
@@ -14,8 +18,9 @@ import {
 	useRenownRoutes,
 } from "./renown-routes-harness";
 
-// The modifiers of #195 only go to a game server whose plugin build names
-// them. An older build keeps its map and its rules, without the modifier.
+// The modifiers of #195 and the Bot Multiplier (#197) only go to a game server
+// whose plugin build names them. An older build keeps its map and its rules,
+// without the modifier.
 
 useRenownRoutes();
 
@@ -34,6 +39,19 @@ async function blitzModifiers(query = "") {
 	return data.modifiers;
 }
 
+function blitzRollsBots(date: Date): boolean {
+	return getPlaylistState("blitz", date).current.modifiers.some((id) =>
+		id.startsWith("bots_")
+	);
+}
+
+/** The window's first Blitz mission that runs a Bot Multiplier, if any. */
+function blitzBots(date: Date) {
+	return getPlaylistState("blitz", date).current.entries.find(
+		(entry) => entry.botMultiplier
+	);
+}
+
 describe("modifiers a game server can run", () => {
 	beforeEach(resetRouteInvariants);
 	afterEach(() => {
@@ -46,7 +64,12 @@ describe("modifiers a game server can run", () => {
 		const seen = new Set<string>();
 		// A day and a half of Blitz windows rolls the whole pool.
 		for (let slot = 0; slot < 18; slot++) {
-			setSystemTime(new Date(START + slot * SLOT_MS));
+			const at = new Date(START + slot * SLOT_MS);
+			// A Bot Multiplier's level belongs to a mission: tested below.
+			if (blitzRollsBots(at)) {
+				continue;
+			}
+			setSystemTime(at);
 			const [rolled, ...more] = await blitzModifiers(
 				`?modifiers=${EVERY_MODIFIER}`
 			);
@@ -63,6 +86,28 @@ describe("modifiers a game server can run", () => {
 		}
 		expect([...seen].some(isNew)).toBe(true);
 		expect([...seen].every(isNew)).toBe(false);
+	});
+
+	test("a Bot Multiplier goes to a server that names it, on its mission", async () => {
+		const at = Array.from(
+			{ length: 60 },
+			(_, slot) => new Date(START + slot * SLOT_MS)
+		).find((date) => blitzBots(date));
+		const entry = at && blitzBots(at);
+		expect(entry).toBeDefined();
+		if (!(at && entry?.botMultiplier)) {
+			return;
+		}
+		setSystemTime(at);
+		const mission = `?map=${entry.mapId}&popfile=${entry.popfile}`;
+		expect(
+			await blitzModifiers(`${mission}&modifiers=${EVERY_MODIFIER}`)
+		).toEqual([entry.botMultiplier]);
+		// A build that only names the modifiers of #195 plays it as it is.
+		expect(await blitzModifiers(`${mission}&modifiers=fog,x10`)).toEqual([]);
+		expect(await blitzModifiers(mission)).toEqual([]);
+		// No mission of the window: no level to run.
+		expect(await blitzModifiers(`?modifiers=${EVERY_MODIFIER}`)).toEqual([]);
 	});
 
 	test("refuses a list that is not modifier ids", async () => {

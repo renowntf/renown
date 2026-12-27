@@ -4,7 +4,7 @@
 #define _RENOWN_GAUNTLET_REWARDS_INCLUDED
 
 // Gauntlet: what a run pays. A Gauntlet is never won; a merc's run ends when
-// the squad is out of Spare Parts, when they leave, or when the map ends. At
+// the run is closed, when they leave, or when the map ends. At
 // that moment they are paid renown_gauntlet_wave_xp for every wave they
 // cleared in the run and renown_gauntlet_boss_xp for every boss wave among
 // them, with the playlist multiplier, as final XP (GrantRenownXp).

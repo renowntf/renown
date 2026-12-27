@@ -166,10 +166,12 @@ describe("Raid and Escort playlists", () => {
 				// Big Squad is a modifier: even days only.
 				expect(modifiers.includes("big_squad")).toBe(!odd);
 				expect(modifiers.every(isModifierId)).toBe(true);
-				// The Bot Multiplier is held back while the game server
-				// lacks it (BOT_MULTIPLIER_ON_SERVER), so no day rolls one.
+				// The Bot Multiplier at Expedition levels: odd days only.
 				const bots = modifiers.filter((id) => id.startsWith("bots_"));
-				expect(bots).toEqual([]);
+				expect(bots).toHaveLength(odd ? 1 : 0);
+				for (const id of bots) {
+					expect(["bots_2x", "bots_3x"]).toContain(id);
+				}
 			}
 		}
 		expect(modifierById("no_respawn")).toMatchObject({

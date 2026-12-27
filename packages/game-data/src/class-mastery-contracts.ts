@@ -1,5 +1,6 @@
-// Class mastery on the server side: the 45 contracts game servers track, the
-// rank a merc holds on each class, and the news of a new rank.
+// Class mastery on the server side: the 45 contracts game servers track (and
+// the 15 of the charged robot tiers, charge-mastery.ts), the rank a merc
+// holds on each track, and the news of a new rank.
 //
 // The tracks themselves (classes, ranks, tasks, goals, XP, titles) are in
 // class-mastery.ts, which is the same file in the site and server worktrees.
@@ -10,15 +11,16 @@
 // Rank II still open is Rank I until Rank II is done, then it is Rank III at
 // once. A rank, once struck, is kept (see the API's mastery store).
 
+import { CHARGE_MASTERY, MASTERY_TRACKS } from "./charge-mastery";
 import {
 	CLASS_MASTERY,
-	type ClassMasteryDefinition,
 	type ClassMasteryProgress,
 	type ClassMasterySnapshot,
 	GRAND_MASTERY_TITLE,
 	MASTERY_RANKS,
-	type MasteryClassId,
 	type MasteryStepState,
+	type MasteryTrackDefinition,
+	type MasteryTrackId,
 	masteryContractId,
 	masteryTitle,
 } from "./class-mastery";
@@ -54,16 +56,17 @@ export const MASTERY_EVENT_ACTORS: Readonly<Record<string, EventActor>> = {
 
 const MASTERY_ID = /^class-mastery-([a-z]+)-([1-5])$/;
 
-/** The class and rank of a mastery contract id, or null for any other id. */
+/** The class (or charged tier) and rank of a mastery contract id, or null for
+ * any other id. */
 export function parseMasteryContractId(
 	id: string
-): { classId: MasteryClassId; rank: number } | null {
+): { classId: MasteryTrackId; rank: number } | null {
 	const match = MASTERY_ID.exec(id);
 	if (!match) {
 		return null;
 	}
-	const classId = match[1] as MasteryClassId;
-	if (!CLASS_MASTERY.some((entry) => entry.id === classId)) {
+	const classId = match[1] as MasteryTrackId;
+	if (!MASTERY_TRACKS.some((entry) => entry.id === classId)) {
 		return null;
 	}
 	return { classId, rank: Number(match[2]) };
@@ -71,7 +74,7 @@ export function parseMasteryContractId(
 
 /** One rank's contract as a row of the admin contract list. */
 function masteryContractRow(
-	definition: ClassMasteryDefinition,
+	definition: MasteryTrackDefinition,
 	rank: number
 ): AdminContractDefinition {
 	const step = definition.steps[rank - 1];
@@ -114,15 +117,25 @@ function masteryContractRow(
 	};
 }
 
-/** All 45 mastery contracts, class by class, Rank I to V. */
-export const CLASS_MASTERY_CONTRACTS: readonly AdminContractDefinition[] =
-	CLASS_MASTERY.flatMap((definition) =>
+function masteryContractRows(
+	tracks: readonly MasteryTrackDefinition[]
+): AdminContractDefinition[] {
+	return tracks.flatMap((definition) =>
 		MASTERY_RANKS.map((_, index) => masteryContractRow(definition, index + 1))
 	);
+}
+
+/** All 45 class mastery contracts, class by class, Rank I to V. */
+export const CLASS_MASTERY_CONTRACTS: readonly AdminContractDefinition[] =
+	masteryContractRows(CLASS_MASTERY);
+
+/** The 15 charged robot mastery contracts, tier by tier, Rank I to V. */
+export const CHARGE_MASTERY_CONTRACTS: readonly AdminContractDefinition[] =
+	masteryContractRows(CHARGE_MASTERY);
 
 /**
  * The contract list a game server tracks: the configured list plus every
- * mastery contract it does not have yet. A mastery contract the list already
+ * class mastery contract it does not have yet. A mastery contract the list already
  * has is kept as it is, so an admin can tune one. When the total would pass
  * what a game server can track, the end of the configured list gives way,
  * which is where Workshop contracts sit. Safe to run on its own result.
@@ -151,11 +164,11 @@ export interface MasteryContractState {
 }
 
 /**
- * Each rank of a class as it stands: from `steps` when the answer has them,
+ * Each rank of a track as it stands: from `steps` when the answer has them,
  * else from the older shape (ranks done from Rank I, progress on the next).
  */
 export function masteryStepsOf(
-	definition: ClassMasteryDefinition,
+	definition: MasteryTrackDefinition,
 	standing: ClassMasteryProgress | null | undefined
 ): MasteryStepState[] {
 	return definition.steps.map((step, index) => {
@@ -191,16 +204,16 @@ export function masteryProgressOf(
 }
 
 /**
- * Where a merc stands on each class, from their contract progress: a rank is
+ * Where a merc stands on each track, from their contract progress: a rank is
  * done once its contract is. Game servers count a rank only once the ranks
  * below it are done, but a merc who did one early under the old rules keeps
- * it. Classes with nothing done and no progress are left out.
+ * it. Tracks with nothing done and no progress are left out.
  */
 export function classMasterySnapshot(
 	contracts: ReadonlyMap<string, MasteryContractState>
 ): ClassMasterySnapshot {
-	const snapshot: Partial<Record<MasteryClassId, ClassMasteryProgress>> = {};
-	for (const definition of CLASS_MASTERY) {
+	const snapshot: Partial<Record<MasteryTrackId, ClassMasteryProgress>> = {};
+	for (const definition of MASTERY_TRACKS) {
 		const steps = definition.steps.map((step, index): MasteryStepState => {
 			const state = contracts.get(masteryContractId(definition.id, index + 1));
 			if (state?.completed) {
@@ -245,22 +258,20 @@ export function masteryNextRank(
 }
 
 /**
- * The ranks to strike now, given the ranks already `held`: for each class,
- * its next rank when that rank's contract is done. At most one rank per
- * class, so two ranks of a class never come at once; a contract done above
- * the next rank waits until the ranks below it are held. Grand Mercenary
- * comes on the call after the last Rank V.
+ * The ranks to strike now, given the ranks already `held`: for each class and
+ * charged tier, its next rank when that rank's contract is done. At most one
+ * rank per track, so two ranks of a class never come at once; a contract done
+ * above the next rank waits until the ranks below it are held. Grand
+ * Mercenary comes on the call after the ninth class's Rank V.
  */
 export function masteryRanksDue(
 	snapshot: ClassMasterySnapshot,
 	held: ReadonlySet<string>
 ): string[] {
 	const due: string[] = [];
-	let masters = 0;
-	for (const definition of CLASS_MASTERY) {
+	for (const definition of MASTERY_TRACKS) {
 		const next = masteryNextRank(definition.id, held);
 		if (next === 0) {
-			masters += 1;
 			continue;
 		}
 		const steps = masteryStepsOf(definition, snapshot[definition.id]);
@@ -268,7 +279,10 @@ export function masteryRanksDue(
 			due.push(masteryRankKey(definition.id, next));
 		}
 	}
-	if (masters === CLASS_MASTERY.length && !held.has(GRAND_MASTERY_KEY)) {
+	const classesLeft = CLASS_MASTERY.some(
+		(definition) => masteryNextRank(definition.id, held) !== 0
+	);
+	if (!(classesLeft || held.has(GRAND_MASTERY_KEY))) {
 		due.push(GRAND_MASTERY_KEY);
 	}
 	return due;
@@ -284,7 +298,7 @@ export function masteryOpenIndex(steps: readonly MasteryStepState[]): number {
 
 /** What a game server is told about a new rank, so it can pay and announce. */
 export interface MasteryStrike {
-	/** "pyro", or "grand" for Grand Mercenary. */
+	/** "pyro", a charged tier ("chaos"), or "grand" for Grand Mercenary. */
 	classId: string;
 	/** "Pyro mastery V", or "Grand Mercenary". */
 	name: string;
@@ -309,7 +323,7 @@ export function masteryStrike(key: string): MasteryStrike | null {
 	}
 	const [classId, rankText] = key.split(":");
 	const rank = Number(rankText);
-	const definition = CLASS_MASTERY.find((entry) => entry.id === classId);
+	const definition = MASTERY_TRACKS.find((entry) => entry.id === classId);
 	const entry = MASTERY_RANKS[rank - 1];
 	if (!(definition && entry)) {
 		return null;
@@ -323,7 +337,7 @@ export function masteryStrike(key: string): MasteryStrike | null {
 	};
 }
 
-/** The titles a set of held ranks gives, best rank per class, then Grand. */
+/** The titles a set of held ranks gives, best rank per track, then Grand. */
 export function masteryTitles(keys: Iterable<string>): string[] {
 	const best = new Map<string, number>();
 	let grand = false;
@@ -338,7 +352,7 @@ export function masteryTitles(keys: Iterable<string>): string[] {
 		}
 	}
 	const titles: string[] = [];
-	for (const definition of CLASS_MASTERY) {
+	for (const definition of MASTERY_TRACKS) {
 		const rank = best.get(definition.id);
 		if (rank) {
 			titles.push(masteryTitle(definition, rank) ?? "");

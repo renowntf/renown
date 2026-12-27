@@ -1,7 +1,8 @@
 // The contract list a game server tracks: the configured list (with the
 // Workshop mission contracts that are switched on), plus the contracts every
 // server always tracks:
-// - the 45 class mastery contracts (class-mastery-contracts.ts);
+// - the 45 class mastery and 15 charged robot mastery contracts
+//   (class-mastery-contracts.ts);
 // - the 18 season board contracts and the 12 weapon mastery contracts
 //   (season-contracts.ts);
 // - the robot bounties of every stock mission, read from TF2's population
@@ -18,7 +19,10 @@
 // from Admin's season contracts, and mastery and bounties on their own
 // boards, each by the same ids.
 
-import { CLASS_MASTERY_CONTRACTS } from "./class-mastery-contracts";
+import {
+	CHARGE_MASTERY_CONTRACTS,
+	CLASS_MASTERY_CONTRACTS,
+} from "./class-mastery-contracts";
 import type { AdminContractDefinition } from "./contract-types";
 import { GAUNTLET_CONTRACTS } from "./gauntlet-playlist";
 import { INVASION_CONTRACTS } from "./invasion-contracts";
@@ -39,6 +43,7 @@ export const ROBOT_BOUNTY_CONTRACTS: readonly AdminContractDefinition[] =
 /** The contracts every game server tracks on top of the configured list. */
 export const ALWAYS_TRACKED_CONTRACTS: readonly AdminContractDefinition[] = [
 	...CLASS_MASTERY_CONTRACTS,
+	...CHARGE_MASTERY_CONTRACTS,
 	...SEASON_SERVER_CONTRACTS,
 	...MASTERY_SERVER_CONTRACTS,
 	...ROBOT_BOUNTY_CONTRACTS,

@@ -18,6 +18,7 @@ void EventPlayerSpawn(Event event)
     {
         HandleExistingBotSpawn(client);
         OnRenownRobotModifierSpawn(client);
+        CountRenownRobotSpawn(client);
     }
     else if (IsRenownPlayer(client))
     {

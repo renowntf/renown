@@ -166,6 +166,7 @@ bool IsRenownRosterLoaded()
     char loaded[PLATFORM_MAX_PATH], roster[RENOWN_MAX_RUN_MISSION];
     GetEntPropString(objective, Prop_Send, "m_iszMvMPopfileName", loaded, sizeof(loaded));
     NormalizeRenownPopfile(loaded, sizeof(loaded));
+    StripRenownBotsName(loaded);
     FormatRenownRosterName(g_CurrentMap, roster, sizeof(roster));
     return StrEqual(loaded, roster, false);
 }

@@ -26,6 +26,7 @@ import {
 } from "../community/community-goal-board";
 import { NewMark } from "../shell/new-mark";
 import { scopesNew, useMarks } from "../shell/new-marks";
+import { ChargeMasteryBoard } from "./charge-mastery";
 import { ClassMasteryBoard } from "./class-mastery";
 import { ConTrackerDesk, ContractDrawerBoard } from "./contract-boards";
 import { ContractsTally } from "./contract-rotation-board";
@@ -157,6 +158,10 @@ function ContractsPanel({
 			return (
 				<>
 					<ClassMasteryBoard
+						authenticated={authenticated}
+						snapshot={snapshot}
+					/>
+					<ChargeMasteryBoard
 						authenticated={authenticated}
 						snapshot={snapshot}
 					/>

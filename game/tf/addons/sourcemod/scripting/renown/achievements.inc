@@ -20,7 +20,7 @@
 
 void InitRenownAchievements()
 {
-    RegConsoleCmd("sm_mastery", CommandRenownMastery, "Show your class mastery contracts for the class you play");
+    RegConsoleCmd("sm_mastery", CommandRenownMastery, "Show your class mastery contracts for the class you play, and the charged robot ranks");
 }
 
 

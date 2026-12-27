@@ -1,0 +1,68 @@
+# One in-game check of the plugin's test build, in a TF2 server on a
+# GitHub-hosted runner. Started by hand:
+#
+#   gh workflow run plugin-check.yml -f check=mastery
+#
+# The unit suites run in every release (release.yml). The in-game checks
+# (tools/plugin-test.ts --live) spawn stand-in mercs and robots and print one
+# line per result, which goes on the issue as proof. It never publishes
+# anything, and the server is held to the test-server rules of
+# tools/plugin-linux.sh: this machine only, no players.
+name: Plugin check
+
+on:
+  workflow_dispatch:
+    inputs:
+      check:
+        description: The in-game check to run
+        required: true
+        type: choice
+        options:
+          - mastery
+          - sidequest
+          - roster
+          - heads
+          - spells
+          - tanks
+          - bosses
+          - revive
+          - weaponlooks
+          - tfloadout
+          - menus
+          - botshop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-check-${{ inputs.check }}
+  cancel-in-progress: true
+
+jobs:
+  live:
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386 gdb
+      - run: bun install --frozen-lockfile
+      - name: In-game check in a TF2 server
+        env:
+          CHECK: ${{ inputs.check }}
+        run: |
+          export RENOWN_CORE_DIR="$RUNNER_TEMP/cores"
+          mkdir -p "$RENOWN_CORE_DIR"
+          sudo sysctl -q -w "kernel.core_pattern=$RENOWN_CORE_DIR/core.%e.%p"
+          bash tools/plugin-linux.sh test --live "$CHECK"

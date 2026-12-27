@@ -1,4 +1,5 @@
 import {
+	CHARGE_MASTERY_CONTRACTS,
 	CLASS_MASTERY_CONTRACTS,
 	CONTRACTS,
 	DEFAULT_STATS,
@@ -299,11 +300,13 @@ const contractById = new Map<string, { goal: number }>([
 	...[...CONTRACTS, ...SEASON_CONTRACTS, ...MASTERY_CONTRACTS].map(
 		(contract): [string, { goal: number }] => [contract.id, contract]
 	),
-	// Class mastery contracts are tracked on every game server.
-	...CLASS_MASTERY_CONTRACTS.map((contract): [string, { goal: number }] => [
-		contract.id ?? "",
-		{ goal: contract.goal ?? 0 },
-	]),
+	// Class and charged robot mastery is tracked on every game server.
+	...[...CLASS_MASTERY_CONTRACTS, ...CHARGE_MASTERY_CONTRACTS].map(
+		(contract): [string, { goal: number }] => [
+			contract.id ?? "",
+			{ goal: contract.goal ?? 0 },
+		]
+	),
 ]);
 const allowedStatKeys = new Set([
 	...Object.keys(DEFAULT_STATS),

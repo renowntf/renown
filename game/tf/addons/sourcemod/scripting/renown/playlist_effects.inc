@@ -51,6 +51,7 @@ void HandleRenownPlaylistEntityCreated(int entity, const char[] classname)
     if (entity > MaxClients && StrEqual(classname, "tank_boss", false))
     {
         SDKHook(entity, SDKHook_OnTakeDamage, OnRenownTankTakeDamage);
+        CountRenownTankSpawn();
     }
     // Plain Expeditions have no Tanks (exp_tanks.inc).
     HandleRenownExpeditionTankCreated(entity, classname);

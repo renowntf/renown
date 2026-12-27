@@ -50,7 +50,7 @@ export const GAUNTLET_PLAYLIST: PlaylistDefinition & {
 		"No respawns during a wave: only a grave revive brings a merc back, and everyone is back for the next wave",
 		`A wipe spends 1 of the squad's ${GAUNTLET_SPARE_PARTS} Spare Parts and the wave starts again, even with none left`,
 		`Every ${ordinalWord(GAUNTLET_BOSS_EVERY)} wave a Halloween boss joins, and the next offer has an Unusual perk`,
-		"The mercs on RED at wave 1 are the run: late joiners watch until it ends",
+		"Play it with a party of up to 6: a merc can join any time while there is room, with catch-up perks",
 	],
 	xpMultiplier: 1.25,
 };

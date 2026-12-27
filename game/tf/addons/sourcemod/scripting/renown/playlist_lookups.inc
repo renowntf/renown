@@ -238,6 +238,13 @@ void FormatRenownModifierList(int bits, char[] buffer, int maxlen)
         }
         StrCat(buffer, maxlen, g_RenownModifierLabels[index]);
     }
+    int bots = RenownBotsLevel(bits);
+    if (bots > 1)
+    {
+        char label[16];
+        FormatRenownBotsLabel(bots, label, sizeof(label));
+        Format(buffer, maxlen, "%s%s%s", buffer, buffer[0] != '\0' ? ", " : "", label);
+    }
     if (buffer[0] == '\0')
     {
         strcopy(buffer, maxlen, "no modifiers");

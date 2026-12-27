@@ -18,6 +18,7 @@
 //   gauntlet roll matches game-data   the same ids for the same 200 cases
 //   gauntlet rules match game-data    defaults, stars and XP by depth
 //   playlists and stats match game-data
+//   gauntlet late perks, gauntlet late join (gauntlet_late_tests.inc)
 
 void RunRenownGauntletTests()
 {
@@ -28,6 +29,8 @@ void RunRenownGauntletTests()
     RunRenownTestSuite("gauntlet roll matches game-data", RenownTest_GauntletRollParity);
     RunRenownTestSuite("gauntlet rules match game-data", RenownTest_GauntletRuleParity);
     RunRenownTestSuite("playlists and stats match game-data", RenownTest_PlaylistStatParity);
+    RunRenownTestSuite("gauntlet late perks", RenownTest_GauntletLatePerks);
+    RunRenownTestSuite("gauntlet late join", RenownTest_GauntletLateJoin);
 }
 
 public void RenownTest_GauntletRules()
@@ -353,3 +356,5 @@ public void RenownTest_PlaylistStatParity()
     while (g_RenownTestFixtures.GotoNextKey(false));
     AssertEq("as many stats as game-data", count, view_as<int>(Stat_Count));
 }
+
+#include "renown/gauntlet_late_tests.inc"

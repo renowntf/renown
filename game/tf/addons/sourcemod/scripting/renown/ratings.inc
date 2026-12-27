@@ -199,6 +199,13 @@ void SendRenownMatchRating(int client, int rating)
             modifiers.PushString(g_RenownModifierIds[index]);
         }
     }
+    int bots = RenownBotsLevel(g_RatingModifierBits);
+    if (bots > 1)
+    {
+        char botsId[16];
+        FormatRenownBotsId(bots, botsId, sizeof(botsId));
+        modifiers.PushString(botsId);
+    }
     payload.Set("modifiers", modifiers);
     delete modifiers;
     payload.SetBool("completed", g_RatingCompleted);

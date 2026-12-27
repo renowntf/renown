@@ -6,7 +6,7 @@
 // Gauntlet: the HUD line at the top of the screen (exp_hud.inc ticks it):
 //   Gauntlet · Wave 7 · Spare Parts 2
 // with a second line while the merc has a perk to pick, before the run's
-// first wave, and for a merc waiting for the next run.
+// first wave, and for a merc outside the squad.
 // Included from gauntlet.inc.
 
 #define RENOWN_GAUNTLET_HUD_X -1.0
@@ -33,11 +33,11 @@ bool ShowRenownGauntletHud(int client, Handle sync, float hold)
     }
     else if (!g_GauntletLocked)
     {
-        ShowSyncHudText(client, sync, "%s\nThe mercs on RED when wave 1 starts are the run", line);
+        ShowSyncHudText(client, sync, "%s\nUp to %d mercs, join any time", line, RENOWN_GAUNTLET_SQUAD_MAX);
     }
     else if (!IsRenownGauntletSquad(client))
     {
-        ShowSyncHudText(client, sync, "%s\nYou join the next run", line);
+        ShowSyncHudText(client, sync, "%s\n%s", line, HasRenownGauntletRoom() ? "The squad has room: join RED" : "The squad is full, you join the next run");
     }
     else
     {

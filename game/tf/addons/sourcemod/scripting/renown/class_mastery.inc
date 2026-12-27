@@ -15,6 +15,8 @@
 // pays its XP and announces it. Rank V's title and nameplate are the final
 // reward.
 // sm_mastery is registered in InitRenownAchievements.
+// The charged robot tiers are three more tracks (class_mastery_charge.inc):
+// "class index" below is a track, 1 to 9 for the classes, then the tiers.
 
 #define RENOWN_MASTERY_XP_CAP 5000
 #define RENOWN_MASTERY_NEWS_MAX 8
@@ -22,16 +24,22 @@
 #define RENOWN_MASTERY_ID_PREFIX_LENGTH 14
 // The mastery panel line that opens the mastery board in the MOTD.
 #define RENOWN_MASTERY_PANEL_KEY_SITE 1
+// The one that opens the charged robot tiers.
+#define RENOWN_MASTERY_PANEL_KEY_CHARGE 2
+// No track, the nine classes and the three charged tiers.
+#define RENOWN_MASTERY_TRACKS 13
 
 char g_RenownMasteryClassNames[][] = { "", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };
 char g_RenownMasteryNumerals[][] = { "", "I", "II", "III", "IV", "V" };
 
 // Ranks the API says the merc holds, per class index: bit 0 is Rank I.
-int g_RenownMasteryHeld[MAXPLAYERS + 1][10];
+int g_RenownMasteryHeld[MAXPLAYERS + 1][RENOWN_MASTERY_TRACKS];
 // The stat check a rank of each class was last finished on, or -1.
-int g_RenownMasteryDoneCheck[MAXPLAYERS + 1][10];
+int g_RenownMasteryDoneCheck[MAXPLAYERS + 1][RENOWN_MASTERY_TRACKS];
 // Moves the stat check id; only the self-tests set it.
 int g_RenownMasteryCheckBias;
+
+#include "renown/class_mastery_charge.inc"
 
 bool IsRenownMasteryContract(int contract)
 {
@@ -46,14 +54,15 @@ int GetRenownMasteryCheck()
 
 void ResetRenownMasteryState(int client)
 {
-    for (int classIndex = 0; classIndex < 10; classIndex++)
+    for (int classIndex = 0; classIndex < RENOWN_MASTERY_TRACKS; classIndex++)
     {
         g_RenownMasteryHeld[client][classIndex] = 0;
         g_RenownMasteryDoneCheck[client][classIndex] = -1;
     }
 }
 
-// The class index (1 to 9) of a class id, "pyro", or 0.
+// The class index (1 to 9) of a class id, "pyro", the track of a charged
+// tier id, "chaos", or 0.
 int FindRenownMasteryClass(const char[] classId)
 {
     for (int classIndex = 1; classIndex < sizeof(g_RenownClassIds); classIndex++)
@@ -63,7 +72,7 @@ int FindRenownMasteryClass(const char[] classId)
             return classIndex;
         }
     }
-    return 0;
+    return FindRenownChargeTrack(classId);
 }
 
 // The class and rank of a mastery contract, "class-mastery-pyro-3".
@@ -98,8 +107,9 @@ bool IsRenownMasteryRankBehind(int client, int classIndex, int rank)
     {
         return true;
     }
-    char id[RENOWN_CONTRACT_ID_LENGTH];
-    FormatEx(id, sizeof(id), "class-mastery-%s-%d", g_RenownClassIds[classIndex], rank);
+    char trackId[16], id[RENOWN_CONTRACT_ID_LENGTH];
+    GetRenownMasteryTrackId(classIndex, trackId, sizeof(trackId));
+    FormatEx(id, sizeof(id), "class-mastery-%s-%d", trackId, rank);
     int contract = FindContractIndex(id);
     if (contract < 0)
     {
@@ -253,6 +263,8 @@ void ShowRenownMasteryPanel(int client)
     panel.CurrentKey = RENOWN_MASTERY_PANEL_KEY_SITE;
     panel.DrawItem("See every class and reward");
 #endif
+    panel.CurrentKey = RENOWN_MASTERY_PANEL_KEY_CHARGE;
+    panel.DrawItem("Charged robots");
     DrawRenownPanelFooter(panel);
     panel.Send(client, RenownMasteryPanelHandler, MENU_TIME_FOREVER);
     delete panel;
@@ -269,6 +281,11 @@ public int RenownMasteryPanelHandler(Menu menu, MenuAction action, int client, i
         return 0;
     }
 #endif
+    if (action == MenuAction_Select && key == RENOWN_MASTERY_PANEL_KEY_CHARGE && IsRenownPlayer(client))
+    {
+        ShowRenownChargeMasteryPanel(client);
+        return 0;
+    }
     return RenownContractPanelHandler(menu, action, client, key);
 }
 
@@ -278,7 +295,7 @@ public Action CommandRenownMastery(int client, int args)
 }
 
 // Sets the ranks a merc holds from "pyro:3" keys ("grand:1" is skipped).
-// Returns whether the key was a class rank.
+// Returns whether the key was a class or charged tier rank.
 bool SetRenownMasteryHeldKey(int client, const char[] key)
 {
     char parts[2][16];
@@ -306,7 +323,7 @@ void ReadRenownMasteryHeld(int client, HTTPResponse response)
     {
         return;
     }
-    for (int classIndex = 0; classIndex < 10; classIndex++)
+    for (int classIndex = 0; classIndex < RENOWN_MASTERY_TRACKS; classIndex++)
     {
         g_RenownMasteryHeld[client][classIndex] = 0;
     }
@@ -323,34 +340,35 @@ void ReadRenownMasteryHeld(int client, HTTPResponse response)
 #endif
 
 // Rank V and Grand Mercenary are the final rewards: a title and a nameplate
-// to wear, and news for the whole server. Ranks I to IV pay XP only.
+// (a charged tier has the title only) to wear, and news for the whole server.
+// Ranks I to IV pay XP only.
 bool IsRenownMasteryFinal(const char[] title, int level, bool grand)
 {
     return title[0] != '\0' && (level >= RENOWN_MASTERY_RANKS || grand);
 }
 
 // What the merc reads for one rank reached: the rank and its XP, then the
-// final reward, or the rank that opens next.
-void SayRenownMasteryRank(int client, const char[] name, const char[] title, int level, bool grand, int xp, bool worn)
+// final reward, or the rank that opens next. A charged tier has no nameplate.
+void SayRenownMasteryRank(int client, const char[] name, const char[] title, int level, bool grand, int xp, bool worn, bool charged = false)
 {
     if (xp > 0)
     {
-        RenownChat(client, "Class mastery: {title}%s{reset}, {xp}+%d XP{reset}", name, xp);
+        RenownChat(client, "%s mastery: {title}%s{reset}, {xp}+%d XP{reset}", charged ? "Charged robot" : "Class", name, xp);
     }
     else
     {
-        RenownChat(client, "Class mastery: {title}%s{reset}", name);
+        RenownChat(client, "%s mastery: {title}%s{reset}", charged ? "Charged robot" : "Class", name);
     }
     if (IsRenownMasteryFinal(title, level, grand))
     {
-        RenownChat(client, "Final reward: {title}%s{reset} title and nameplate", title);
+        RenownChat(client, "Final reward: {title}%s{reset} title%s", title, charged ? "" : " and nameplate");
         if (worn)
         {
             RenownChat(client, "Title worn in chat. Swap it in the Loadout on renown.tf");
         }
         else
         {
-            RenownChat(client, "Wear them from the Loadout on renown.tf");
+            RenownChat(client, "Wear %s from the Loadout on renown.tf", charged ? "it" : "them");
         }
     }
     else if (level >= 1 && level < RENOWN_MASTERY_RANKS && !grand)
@@ -412,14 +430,16 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
         }
         RenownTrace("mastery", "client=%d class=%s rank=%d title=%s xp=%d", client, classId, level, title, xp);
         bool grand = StrEqual(classId, "grand");
-        SayRenownMasteryRank(client, name, title, level, grand, xp, worn[0] != '\0');
+        bool charged = FindRenownChargeTrack(classId) != 0;
+        SayRenownMasteryRank(client, name, title, level, grand, xp, worn[0] != '\0', charged);
+        LogRenownChargeMasteryRank(classId, level, xp);
         char key[32];
         FormatEx(key, sizeof(key), "%s:%d", classId, level);
         SetRenownMasteryHeldKey(client, key);
         if (IsRenownMasteryFinal(title, level, grand))
         {
-            // "an Engineer Master", "a Pyro Master".
-            if (title[0] == 'E')
+            // "an Engineer Master", "an Overcharged Master", "a Pyro Master".
+            if (title[0] == 'E' || title[0] == 'O' || title[0] == 'A')
             {
                 RenownChatAll("{value}%N{reset} is now an {value}%s{reset}", client, title);
             }

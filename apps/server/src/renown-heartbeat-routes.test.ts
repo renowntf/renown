@@ -174,6 +174,32 @@ describe("Renown route invariants", () => {
 		]);
 	});
 
+	test("keeps the report of a server on a playlist this build does not know", async () => {
+		const accepted = await postJson(
+			"/api/renown/server-heartbeat",
+			{
+				connectAddress: "expeditions.example.test:27015",
+				label: "Expeditions · Chicago",
+				map: "mvm_ghost_town",
+				maxPlayers: 10,
+				missionId: "caliginous-caper",
+				mode: "expedition",
+				players: 2,
+				playlistId: "a_later_playlist",
+				playlists: "missions,expeditions,a_later_playlist",
+				sequence: 1,
+				serverId: "teufort-01",
+				status: "live",
+				syncedAt: new Date().toISOString(),
+			},
+			{ authorization: `Bearer ${syncToken}` }
+		);
+		expect(accepted.status).toBe(202);
+		expect(database.documents("renown_server_heartbeats")).toMatchObject([
+			{ playlistId: null, serverId: "teufort-01" },
+		]);
+	});
+
 	test("serves the public playlist schedule", async () => {
 		const response = await request("/api/renown/playlists");
 		expect(response.status).toBe(200);

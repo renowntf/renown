@@ -134,6 +134,10 @@ void InitRenownWeapons()
     // there, never here.
     HookEventEx("deploy_buff_banner", Event_RenownWeaponBanner, EventHookMode_Post);
     InitRenownWeaponJobs();
+#if defined RENOWN_TESTS
+    // Every class's weapons in game (mastery_live_tests.inc).
+    InitRenownMasteryLiveTests();
+#endif
     g_WeaponMasteryBootStamp = GetTime();
     g_WeaponMasteryPaid = new StringMap();
     ResetRenownWeaponRecords();

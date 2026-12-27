@@ -47,6 +47,7 @@ float g_RenownBarCrystalScale[RENOWN_CRYSTAL_MODEL_COUNT] = { 1.25, 0.5 };
 void PrecacheRenownGemModels()
 {
     PrecacheRenownBarDrops();
+    PrecacheRenownPlayModifiers();
     for (int index = 0; index < RENOWN_GEM_MODEL_COUNT; index++)
     {
         g_RenownGemModelIndex[index] = PrecacheModel(MDL_GEMS_NORMAL[index], true);

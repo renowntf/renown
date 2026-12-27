@@ -5,6 +5,7 @@ import {
 	getPlaylistStates,
 	isPlaylistId,
 	MODIFIERS,
+	modifiersForMission,
 	modifiersForServer,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
@@ -163,9 +164,10 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 					? { ...scheduled, entry: ordered.next }
 					: scheduled;
 				const endsAt = Date.parse(state.current.endsAt);
-				// Only the modifiers this server's plugin build can run (#195).
+				// Only the modifiers this server's plugin build can run (#195), with
+				// the Bot Multiplier at the level this mission runs it (#197).
 				const modifiers = modifiersForServer(
-					state.current.modifiers,
+					modifiersForMission(state.current.modifiers, current?.botMultiplier),
 					query.modifiers
 				);
 				return c.json(

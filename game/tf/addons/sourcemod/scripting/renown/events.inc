@@ -101,6 +101,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         // The mercs were told why already (run_outcome.inc).
         bool told = g_RenownWaveLossTold;
         g_RenownWaveLossTold = false;
+        EndRenownWaveCounts("lost");
         // TF2 sends this at the round restart after every reset of the
         // mission (a new run's reload in modes.inc, a popfile load, a jump to
         // a wave, a mission vote), not only after a lost wave. With no wave
@@ -121,6 +122,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
             RemoveRenownRobotMarkers();
             ReleaseRenownHardcoreLock(false);
             OnRenownTimerMissionReset();
+            OnRenownRandomizerMissionReset();
             return;
         }
         RenownTrace("wave_fail", "wave=%d", g_Wave);

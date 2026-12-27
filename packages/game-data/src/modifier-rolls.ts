@@ -2,9 +2,15 @@
 // picker's Modifiers sheet shows. Read from the same pools the windows roll
 // from (playlist-pools.ts, objective-playlists.ts), so it changes with them.
 
-import { offeredPoolEntries } from "./bot-multiplier";
-import { isModifierId, MODIFIERS } from "./modifiers";
 import {
+	BOT_MULTIPLIER_FAMILY,
+	botMultiplierId,
+	botMultiplierLevelsFor,
+	offeredPoolEntries,
+} from "./bot-multiplier";
+import { MODIFIERS } from "./modifiers";
+import {
+	botMultiplierRoll,
 	type ObjectivePlaylistId,
 	objectiveModifiers,
 } from "./objective-playlists";
@@ -87,8 +93,20 @@ const RULES: readonly PoolRule[] = [
 	...objectiveRules("fort"),
 ];
 
-function poolIds(pool: readonly ModifierPoolEntry[]): ModifierId[] {
-	return [...new Set(offeredPoolEntries(pool))].filter(isModifierId);
+/** The modifiers one pool entry can become: itself, or every level of the Bot
+ * Multiplier this playlist rolls. Elite Ops rolls the high ones in its Big Squad
+ * weeks. The levels are the built-in ones, not an admin's. */
+function entryIds(
+	entry: ModifierPoolEntry,
+	playlistId: PlaylistId
+): readonly ModifierId[] {
+	if (entry !== BOT_MULTIPLIER_FAMILY) {
+		return [entry];
+	}
+	const { playlist } = botMultiplierRoll(playlistId, "");
+	return botMultiplierLevelsFor(playlist, playlist === "elite").map(
+		botMultiplierId
+	);
 }
 
 /**
@@ -105,9 +123,10 @@ export function possibleModifiers(
 		if (!shown.has(rule.playlistId)) {
 			continue;
 		}
-		const ids = poolIds(rule.pool);
+		const entries = [...new Set(offeredPoolEntries(rule.pool))];
 		const odds =
-			ids.length > rule.count ? `, ${rule.count} of ${ids.length}` : "";
+			entries.length > rule.count ? `, ${rule.count} of ${entries.length}` : "";
+		const ids = entries.flatMap((entry) => entryIds(entry, rule.playlistId));
 		for (const id of ids) {
 			const list = rolls.get(id) ?? [];
 			list.push({ playlistId: rule.playlistId, when: `${rule.when}${odds}` });

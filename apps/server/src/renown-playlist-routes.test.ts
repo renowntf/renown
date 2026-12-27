@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	DEFAULT_ADMIN_CONFIG,
+	type ModifierId,
 	MODIFIERS,
+	modifiersForMission,
+	type PlaylistEntry,
 	WORKSHOP_MAPS,
 	WORKSHOP_MISSIONS,
 	workshopMissionContractId,
@@ -33,9 +36,7 @@ describe("Renown route invariants", () => {
 			await request("/api/renown/playlists")
 		).json()) as {
 			playlists: {
-				current: {
-					entries: { mapId: string; popfile: string; startWave: number }[];
-				};
+				current: { entries: PlaylistEntry[]; modifiers: ModifierId[] };
 				playlist: { id: string };
 			}[];
 		};
@@ -65,7 +66,13 @@ describe("Renown route invariants", () => {
 			startWave: first?.startWave,
 		});
 		expect(now.startWave).toBeGreaterThan(1);
-		expect(now.modifiers).toHaveLength(1);
+		// The window's one modifier; a Bot Multiplier at this mission's level.
+		expect(now.modifiers).toEqual(
+			modifiersForMission(
+				blitz?.current.modifiers ?? [],
+				first?.botMultiplier
+			)
+		);
 		expect(now.modifierCsv).toBe(now.modifiers.join(","));
 		expect(now.next).toMatchObject({
 			mapId: second?.mapId,
@@ -97,7 +104,7 @@ describe("Renown route invariants", () => {
 		).toBe(400);
 	});
 
-	test("offers no Bot Multiplier while the game server lacks it", async () => {
+	test("tells no server about a Bot Multiplier it does not name", async () => {
 		type Window = {
 			entries: { botMultiplier?: string | null }[];
 			modifiers: string[];
@@ -107,10 +114,13 @@ describe("Renown route invariants", () => {
 			playlists: { current: Window; next: Window; playlist: { id: string } }[];
 		};
 		const isBots = (id: string) => id.startsWith("bots_");
-		expect(data.modifiers.some((modifier) => isBots(modifier.id))).toBe(false);
+		expect(data.modifiers.filter(({ id }) => isBots(id))).toHaveLength(9);
 		for (const state of data.playlists) {
 			for (const window of [state.current, state.next]) {
-				expect(window.modifiers.filter(isBots)).toEqual([]);
+				if (window.modifiers.some(isBots)) {
+					continue;
+				}
+				// A mission has a level only in a window that rolled one.
 				for (const entry of window.entries) {
 					expect(entry.botMultiplier ?? null).toBeNull();
 				}

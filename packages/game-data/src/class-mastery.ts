@@ -8,6 +8,12 @@
 // Every step is a normal contract: a game event, filters on its fields, a
 // goal. They also filter on player_class, the class of the merc who did it,
 // which the plugin has to add to the event before these can count.
+//
+// The three charged robot tiers have a track of the same shape, with the same
+// ranks and XP (charge-mastery.ts). They are no classes, so they count for no
+// Grand Mercenary.
+
+import type { RobotChargeClass } from "./robot-charge";
 
 export type MasteryClassId =
 	| "scout"
@@ -19,6 +25,12 @@ export type MasteryClassId =
 	| "medic"
 	| "sniper"
 	| "spy";
+
+/** The charged robot tiers, each with a mastery track of its own. */
+export type ChargeMasteryId = Exclude<RobotChargeClass, "stock">;
+
+/** Everything with a five-rank mastery track: a class or a charged tier. */
+export type MasteryTrackId = ChargeMasteryId | MasteryClassId;
 
 export interface MasteryRankDefinition {
 	/** I to V. */
@@ -66,10 +78,12 @@ export interface MasteryStep {
 	task: string;
 }
 
-export interface ClassMasteryDefinition {
-	id: MasteryClassId;
+export interface MasteryTrackDefinition<
+	Id extends MasteryTrackId = MasteryTrackId,
+> {
+	id: Id;
 	label: string;
-	/** A line about what mastering this class is about. */
+	/** A line about what mastering this class or tier is about. */
 	pitch: string;
 	/** The five ranks' contracts, in order. */
 	steps: readonly [
@@ -80,6 +94,9 @@ export interface ClassMasteryDefinition {
 		MasteryStep,
 	];
 }
+
+/** One of the nine classes' tracks. */
+export type ClassMasteryDefinition = MasteryTrackDefinition<MasteryClassId>;
 
 const ROBOT = "renown_robot_destroyed";
 
@@ -356,7 +373,7 @@ export interface MasteryStepState {
 	progress: number;
 }
 
-/** Where one player stands on one class. Ranks go in order; a merc who
+/** Where one player stands on one track. Ranks go in order; a merc who
  * did a higher rank before the rules said so keeps it, so a rank above an
  * open one can still read as done. */
 export interface ClassMasteryProgress {
@@ -369,12 +386,12 @@ export interface ClassMasteryProgress {
 }
 
 export type ClassMasterySnapshot = Readonly<
-	Partial<Record<MasteryClassId, ClassMasteryProgress>>
+	Partial<Record<MasteryTrackId, ClassMasteryProgress>>
 >;
 
-/** The full title of a rank on a class: "Pyro Master". */
+/** The full title of a rank on a track: "Pyro Master". */
 export function masteryTitle(
-	definition: ClassMasteryDefinition,
+	definition: MasteryTrackDefinition,
 	rank: number
 ): string | null {
 	const entry = MASTERY_RANKS[rank - 1];
@@ -383,7 +400,7 @@ export function masteryTitle(
 
 /** Each rank's contract as a contract id, so the server can store progress. */
 export function masteryContractId(
-	classId: MasteryClassId,
+	classId: MasteryTrackId,
 	rank: number
 ): string {
 	return `class-mastery-${classId}-${rank}`;

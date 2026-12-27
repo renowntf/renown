@@ -16,6 +16,7 @@ import {
 	BLITZ_MODIFIER_POOL,
 	ELITE_MODIFIER_POOL,
 	EXPEDITIONS_MODIFIER_POOL,
+	MISSIONS_WEEKEND_POOL,
 	pickModifiers,
 } from "../src/playlist-pools";
 
@@ -28,12 +29,15 @@ describe("modifiers that clash", () => {
 			["instant_respawn", "hardcore"],
 			["instant_respawn", "no_respawn"],
 			["hardcore", "no_respawn"],
+			["class_wars", "randomizer"],
 		] as const) {
 			expect(modifiersClash(first, second)).toBe(true);
 			expect(modifiersClash(second, first)).toBe(true);
 		}
 		expect(modifiersClash("crits_only", "glass_cannon")).toBe(false);
 		expect(modifiersClash("fog", "fast_hands")).toBe(false);
+		expect(modifiersClash("randomizer", "odd_jobs")).toBe(false);
+		expect(modifiersClash("grappling_hooks", "mannpower")).toBe(false);
 		expect(modifiersClash("hardcore", "hardcore")).toBe(false);
 	});
 
@@ -68,7 +72,7 @@ describe("modifiers that clash", () => {
 	});
 });
 
-describe("the new modifiers of #195", () => {
+describe("the new modifiers of #195 and #196", () => {
 	test("each has a playlist that rolls it", () => {
 		const possible = possibleModifiers(PLAYLIST_IDS).map(
 			(entry) => entry.modifier.id
@@ -80,20 +84,18 @@ describe("the new modifiers of #195", () => {
 	});
 
 	test("every pool rolls each of its entries, windows picked as they run", () => {
-		for (const { count, indexes, pool } of [
-			{ count: 1, indexes: (n: number) => n, pool: BLITZ_MODIFIER_POOL },
-			// Expeditions roll on odd days only.
-			{
-				count: 1,
-				indexes: (n: number) => n * 2 + 1,
-				pool: EXPEDITIONS_MODIFIER_POOL,
-			},
-			{ count: 2, indexes: (n: number) => n, pool: ELITE_MODIFIER_POOL },
+		// One pick covers a pool of any size, so Elite Ops' two do too.
+		for (const pool of [
+			BLITZ_MODIFIER_POOL,
+			ELITE_MODIFIER_POOL,
+			EXPEDITIONS_MODIFIER_POOL,
+			MISSIONS_WEEKEND_POOL,
+			ELITE_MODIFIER_POOL.slice(0, 6),
 		]) {
 			const offered = offeredPoolEntries(pool);
 			const seen = new Set<string>();
 			for (let n = 0; n < offered.length; n++) {
-				for (const id of pickModifiers(pool, indexes(n), count)) {
+				for (const id of pickModifiers(pool, 100 + n, 1)) {
 					seen.add(id);
 				}
 			}
@@ -115,6 +117,17 @@ describe("modifiers a server can run", () => {
 		expect(modifiersForServer(rolled, "glass_cannon,fog")).toEqual([
 			"glass_cannon",
 			"fog",
+		]);
+	});
+
+	test("a Bot Multiplier goes only to a server that names its level", () => {
+		const bots = ["x10", "bots_3x"] as const;
+		expect(modifiersForServer(bots, undefined)).toEqual(["x10"]);
+		expect(modifiersForServer(bots, "x10,fog")).toEqual(["x10"]);
+		expect(modifiersForServer(bots, "bots_2x")).toEqual(["x10"]);
+		expect(modifiersForServer(bots, "bots_2x,bots_3x")).toEqual([
+			"x10",
+			"bots_3x",
 		]);
 	});
 

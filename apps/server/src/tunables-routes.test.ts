@@ -125,8 +125,7 @@ describe("Tunables API", () => {
 			DEFAULT_TUNABLES.dailyDuty.punchXp
 		);
 		expect(body.tunables.plugin).toBeUndefined();
-		// Held back while the game server does not run it.
-		expect(body.tunables.botMultiplier).toBeUndefined();
+		expect(body.tunables.botMultiplier?.enabled).toBe(true);
 		expect(body.smissmasOn).toBe(false);
 	});
 
@@ -211,11 +210,10 @@ describe("Tunables API", () => {
 		]);
 		expect(body.history[0]?.by).toEqual({ id: ADMIN.id, name: ADMIN.name });
 		expect(body.history[0]?.at).toBe(new Date(NOW).toISOString());
-		// The Bot Multiplier is held back, so the admin form gets no section
-		// for it.
+		// The game server runs the Bot Multiplier, so the admin form has it.
 		expect(
 			(body.sections as { id: string }[]).map((section) => section.id)
-		).not.toContain("botMultiplier");
+		).toContain("botMultiplier");
 		// The rest of the config stays as it was.
 		const config = await request("/api/renown/admin/config");
 		expect(

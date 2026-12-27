@@ -6,9 +6,10 @@ import {
 	classMasteryXp,
 	DEFAULT_TUNABLES,
 	MASTERY_NEWS_MAX,
-	type MasteryClassId,
+	MASTERY_TRACKS,
 	type MasteryContractState,
 	type MasteryStrike,
+	type MasteryTrackId,
 	masteryProgressOf,
 	masteryRankKey,
 	masteryRanksDue,
@@ -28,6 +29,9 @@ import { Database } from "./services/database";
 
 // Class mastery: five ranks per class, each one a contract done as that class
 // (see `@renown/game-data` class-mastery.ts and class-mastery-contracts.ts).
+// The three charged robot tiers have a track each beside the nine classes
+// (charge-mastery.ts); their ranks are kept here the same way, under the
+// tier's id.
 //
 // Game servers track the mastery contracts like any other and report each
 // merc's progress in their sync. A merc with rows from several game servers
@@ -48,7 +52,7 @@ export const CLASS_MASTERY_RANKS = "renown_class_mastery";
 
 /** Most progress rows read for one merc: one per game server. */
 const PROGRESS_LIMIT = 64;
-/** Most ranks read for one merc. There are 46. */
+/** Most ranks read for one merc. There are 61. */
 const RANK_LIMIT = 200;
 
 export interface StoredMasteryRank {
@@ -66,7 +70,7 @@ export interface StoredMasteryRank {
 /** A merc's standing on class mastery, as the API answers it. */
 export interface ClassMasteryStanding {
 	classMastery: ClassMasterySnapshot;
-	/** Classes at Rank V. */
+	/** Classes at Rank V, without the charged robot tiers. */
 	masters: number;
 	steamId: string | null;
 	/** When each rank was struck, keyed class:rank. */
@@ -136,10 +140,10 @@ export function withStruckRanks(
 	snapshot: ClassMasterySnapshot,
 	struck: readonly { classId: string; rank: number }[]
 ): ClassMasterySnapshot {
-	const merged: Partial<Record<MasteryClassId, ClassMasteryProgress>> = {
+	const merged: Partial<Record<MasteryTrackId, ClassMasteryProgress>> = {
 		...snapshot,
 	};
-	for (const definition of CLASS_MASTERY) {
+	for (const definition of MASTERY_TRACKS) {
 		const kept = new Set(
 			struck
 				.filter((entry) => entry.classId === definition.id)
@@ -209,7 +213,7 @@ export interface MasteryStrikeNews {
 }
 
 /**
- * Strikes the next rank of each class whose contract is done (one per class,
+ * Strikes the next rank of each track whose contract is done (one per track,
  * in order) and hands out the ones no game server has announced: at most
  * `MASTERY_NEWS_MAX`, lower ranks first. The game server that gets a rank
  * here pays its XP; no later call gets it.

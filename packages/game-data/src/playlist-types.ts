@@ -37,6 +37,10 @@ export type ModifierId =
 	| "big_and_tiny"
 	| "class_wars"
 	| "fast_hands"
+	| "randomizer"
+	| "grappling_hooks"
+	| "mannpower"
+	| "odd_jobs"
 	| BotMultiplierId;
 
 export interface ModifierDefinition {

@@ -133,13 +133,41 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		label: "Fast Hands",
 		short: "Faster feet and reloads",
 	},
+	{
+		description:
+			"Every spawn rolls you a class and weapons for it. Your upgrades come back as credits each time.",
+		id: "randomizer",
+		label: "Randomizer",
+		short: "New class and weapons each spawn",
+	},
+	{
+		description:
+			"Every merc carries a Grappling Hook. Hold mouse3 to fire it and be pulled along.",
+		id: "grappling_hooks",
+		label: "Grappling Hooks",
+		short: "A Grappling Hook for everyone",
+	},
+	{
+		description:
+			"Mannpower powerups turn up around the map. Walk over one to take it, and press your drop key to pass it on.",
+		id: "mannpower",
+		label: "Mannpower",
+		short: "Powerups around the map",
+	},
+	{
+		description:
+			"Each of your weapons gets one thing better and one thing worse, rolled again every wave.",
+		id: "odd_jobs",
+		label: "Odd Jobs",
+		short: "Weapons change every wave",
+	},
 	NO_RESPAWN_MODIFIER,
 	...(BOT_MULTIPLIER_ON_SERVER ? botMultiplierModifiers() : []),
 ];
 
 /**
- * Modifiers the game server does not run: on no list the site, the API or
- * the queue offers, and never rolled. The plugin test checks that the plugin
+ * Modifiers the game server does not run, none today: on no list the site, the
+ * API or the queue offers, and never rolled. The plugin test checks that the plugin
  * knows none of them (tools/plugin-test-fixtures.ts, held_modifiers).
  */
 export const HELD_MODIFIERS: readonly ModifierDefinition[] =

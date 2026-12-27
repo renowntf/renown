@@ -126,6 +126,7 @@ Use the event `renown_robot_destroyed` or `renown_robot_seen`, set `mission` to 
 | `robot_icon` | The wave-bar icon, such as `soldier_crit` or `heavy_deflector`. Robots that share a name differ by icon. |
 | `giant` | `1` for giants only, `0` for normal-size robots only. |
 | `boss` | `1` for robots with a boss health bar (the Tank has one), `0` for the rest. |
+| `charge` | The robot's charge tier: `stock`, `overcharged`, `megacharged` (Australium) or `chaos` (Cursed). Destroyed only: a robot seen and the Tank never match it. An older plugin does not know it and counts nothing. |
 | `wave` | The wave number. |
 | `attacker_class` or `player_class` | The class the merc is playing, `scout` to `spy` - "destroy one as a Medic". It counts for every credited merc of that class, also one who assisted. |
 
@@ -151,12 +152,22 @@ A filter value can list several values with `|` - `flamethrower|backburner|degre
 
 Every class has five ranks, Recruit, Regular, Veteran, Specialist and Master, and each rank is one contract done as that class. Rank V gives the title "Pyro Master" with the Pyro Master nameplate, and so on; all nine Masters give the "Grand Mercenary" title and nameplate. The tracks are in `packages/game-data/src/class-mastery.ts`, the contracts game servers get in `class-mastery-contracts.ts`.
 
-- The API sends the 45 mastery contracts (ids `class-mastery-<class>-<rank>`) to every game server with its contract list, ahead of Workshop contracts. They are not on the portal's contract lists; the site shows them on their own board.
+- The API sends the 45 class mastery contracts (ids `class-mastery-<class>-<rank>`) and the 15 charged robot ones (below) to every game server with its contract list, ahead of Workshop contracts. They are not on the portal's contract lists; the site shows them on their own board.
 - A merc's progress is the best across game servers. When a sync shows a new rank, the API keeps it in `renown_class_mastery` and says so once in the sync answer (`mastery`). The game server pays the rank's XP (250, 500, 750, 1,000, 2,000) and announces it; a new Master or Grand Mercenary is announced to the whole server.
 - **Ranks go in order.** The API strikes a class's lowest rank not struck yet, and only when its contract is done (`masteryRanksDue`), so one sync strikes at most one rank per class. The answer's `masteryHeld` lists every rank struck (`<class>:<rank>`); the game server keeps it per merc and counts a mastery contract only when every lower rank is held or done there, and finishes at most one rank per game event (`RenownMasteryRankCounts` in `renown/class_mastery.inc`). Ranks struck out of order before this rule are kept and skipped, never paid twice.
 - **Final reward.** Rank V grants the `title-<class>-master` and `nameplate-<class>-master` cosmetics and all nine grant `title-grand-mercenary` and `nameplate-grand-mercenary` (earn rules in `cosmetics-earned.ts`; a merc who was a Master before the nameplates gets theirs on the next sync). The sync puts each on when its slot is empty and names the title it put on in `masteryWorn` (`apps/server/src/mastery-reward.ts`); the game server shows it in chat. The Loadout mastery panel and the Contracts mastery board show it with a link to the Locker.
 - **Moving a building.** TF2 fires `player_builtobject` again when an Engineer redeploys a carried building. The game server drops that event (the building has `m_bCarryDeploy` set) for contracts and the buildings stat.
 - `!mastery` lists the five contracts of the class the merc is playing. `GET /api/renown/class-mastery` and `/api/renown/class-mastery/player/{steamId}` answer the ranks, when each was struck and the titles; the signed-in portal answer carries the ranks as `classMastery`.
+
+### Charged robot mastery
+
+The three charged robot tiers are three more tracks of class mastery (`packages/game-data/src/charge-mastery.ts`): Overcharged (`overcharged`), Australium (`megacharged`) and Cursed (`chaos`). Contract ids are `class-mastery-<tier>-<rank>`, held keys `<tier>:<rank>`, and the store, order, XP and sync answer are the ones above. Differences:
+
+- A step is `renown_robot_destroyed` with the filter `charge`, for any class.
+- Rank V grants `title-<tier>-master` and no nameplate, and does not count for Grand Mercenary.
+- **Targets.** Overcharged 25, 100, 250, 500, 1,000; Australium 5, 15, 35, 70, 140; Cursed 1, 4, 9, 18, 35. At wave 1, 11 in 100 Expedition robots are charged, and of those 85 in 100 are Overcharged, 12 Australium and 3 Cursed (`renown/charge.inc`). At that rate each Rank V takes about 10,600 robots. Change the targets when those chances change.
+- Only Expeditions charge robots. The site board and `!mastery` > Charged robots say so.
+- The game server logs `Renown charge mastery: first <tier> robot of this map counted, ...` once per tier and map, and `Renown charge mastery: a merc reached <tier> Rank <n>, +<xp> XP` for each rank the API paid (`renown/class_mastery_charge.inc`).
 
 ## Class clears
 

@@ -6,10 +6,10 @@
 // Gauntlet: who is in the run. The mercs on RED when the run's first wave
 // starts are the squad, kept by user ID so a reconnect is a new merc. A merc
 // who comes later, between waves, after a wipe or mid-wave, joins the squad
-// while it has room (six at most), with no perks yet; only when it is full
-// do they watch from spectator and join the next run. A merc of the squad who leaves forfeits their run (it
-// was paid when they left, gauntlet_rewards.inc); when the last one leaves
-// the run is over.
+// while it has room (six at most), with catch-up perks (gauntlet_late.inc);
+// only when it is full do they watch from spectator and join the next run. A
+// merc of the squad who leaves forfeits their run (it was paid when they left,
+// gauntlet_rewards.inc); when the last one leaves the run is over.
 // Included from gauntlet.inc.
 
 int g_GauntletSquadUserId[MAXPLAYERS + 1];
@@ -88,6 +88,7 @@ void AdmitRenownGauntletMerc(int client)
     g_GauntletSquadUserId[client] = GetClientUserId(client);
     g_GauntletBenchUserId[client] = 0;
     ResetRenownGauntletMerc(client);
+    QueueRenownGauntletLatePerks(client);
     RenownTrace("gauntlet_join", "client=%d wave=%d squad=%d", client, GetRenownGauntletWave(), CountRenownGauntletSquad());
     RenownChat(client, "You join the {value}Gauntlet{reset} squad at wave {value}%d{reset}", GetRenownGauntletWave());
 }

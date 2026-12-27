@@ -91,7 +91,9 @@ void OnRenownRobotDeath(Event event)
                 }
             }
         }
-        AdvanceRenownRobotContracts("renown_robot_destroyed", robot, g_RobotClientClass[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotClientIcon[victim], credited);
+        RenownTier charge = GetRenownRobotCharge(victim);
+        AdvanceRenownRobotContracts("renown_robot_destroyed", robot, g_RobotClientClass[victim], g_RobotClientGiant[victim], g_RobotClientBoss[victim], g_RobotClientIcon[victim], credited, "", charge);
+        LogRenownChargedRobotCounted(charge, credited);
     }
     // Sometimes it drops its head (heads.inc), while it is still known.
     OnRenownHeadRobotDeath(victim, robot, byDefenders);
@@ -174,7 +176,8 @@ void OnRenownTankDestroyed()
 // Runs for every robot seen and destroyed, so it checks only the contracts on
 // this event (contracts_index.inc) that a credited merc's class can earn.
 // headSize is a picked-up head's size (heads.inc), "" for any other event.
-void AdvanceRenownRobotContracts(const char[] eventName, int robot, int classIndex, bool giant, bool boss, const char[] icon, const bool[] credited, const char[] headSize = "")
+// charge is a destroyed robot's tier (class_mastery_charge.inc), else Tier_Count.
+void AdvanceRenownRobotContracts(const char[] eventName, int robot, int classIndex, bool giant, bool boss, const char[] icon, const bool[] credited, const char[] headSize = "", RenownTier charge = Tier_Count)
 {
     int creditedClasses = GetRenownCreditedClassBits(credited);
     int first, last;
@@ -185,7 +188,7 @@ void AdvanceRenownRobotContracts(const char[] eventName, int robot, int classInd
     for (int index = first; index < last; index++)
     {
         int contract = g_EventContracts[index];
-        if ((g_ContractClassMask[contract] & creditedClasses) == 0 || !MatchesRenownRobotContract(contract, robot, classIndex, giant, boss, icon, headSize))
+        if ((g_ContractClassMask[contract] & creditedClasses) == 0 || !MatchesRenownRobotContract(contract, robot, classIndex, giant, boss, icon, headSize, charge))
         {
             continue;
         }
@@ -202,7 +205,7 @@ void AdvanceRenownRobotContracts(const char[] eventName, int robot, int classInd
     }
 }
 
-bool MatchesRenownRobotContract(int contract, int robot, int classIndex, bool giant, bool boss, const char[] icon, const char[] headSize = "")
+bool MatchesRenownRobotContract(int contract, int robot, int classIndex, bool giant, bool boss, const char[] icon, const char[] headSize = "", RenownTier charge = Tier_Count)
 {
     if (!MatchesText(GetModeName(), g_ContractMode[contract]) || !MatchesText(g_CurrentMap, g_ContractMap[contract]) || !MatchesText(g_CurrentMission, g_ContractMission[contract]))
     {
@@ -214,6 +217,14 @@ bool MatchesRenownRobotContract(int contract, int robot, int classIndex, bool gi
         // RenownContractFitsMerc.
         if (g_ContractFilterFields[contract][filter][0] == '\0' || IsRenownMercFilter(g_ContractFilterFields[contract][filter]))
         {
+            continue;
+        }
+        if (StrEqual(g_ContractFilterFields[contract][filter], "charge", false))
+        {
+            if (!MatchesRenownChargeFilter(charge, g_ContractFilterValues[contract][filter]))
+            {
+                return false;
+            }
             continue;
         }
         char actual[RENOWN_ROBOT_ID_LENGTH];
@@ -246,7 +257,7 @@ bool MatchesRenownRobotContract(int contract, int robot, int classIndex, bool gi
             // The side the mercs play: "attack" when they are BLU (#268).
             strcopy(actual, sizeof(actual), IsRenownAotAttack() ? "attack" : "defend");
         }
-        else if (StrEqual(g_ContractFilterFields[contract][filter], "head_size", false) && headSize[0] != ' ')
+        else if (StrEqual(g_ContractFilterFields[contract][filter], "head_size", false) && headSize[0] != '\0')
         {
             strcopy(actual, sizeof(actual), headSize);
         }

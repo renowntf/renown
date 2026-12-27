@@ -134,8 +134,11 @@ function expeditionsPicks({
 			)
 	);
 	const day = dayIndex(startsAt);
+	// Every second day rolls, so the roll counts those days, not all days.
 	const modifiers =
-		day % 2 === 1 ? pickModifiers(EXPEDITIONS_MODIFIER_POOL, day, 1) : [];
+		day % 2 === 1
+			? pickModifiers(EXPEDITIONS_MODIFIER_POOL, Math.floor(day / 2), 1)
+			: [];
 	return { entries, key: isoDay(startsAt), modifiers };
 }
 
@@ -284,7 +287,8 @@ export function playlistWindowAt(
 	// Big Squad comes only from a playlist's own roll (playlist-pools.ts).
 	const modifiers = picks.modifiers;
 	// The Bot Multiplier's level comes from the window's own seed, then
-	// steps down per mission until its biggest wave fits.
+	// steps down per mission until its biggest wave fits. Attack on Teufort's
+	// missions keep their own robot counts (bot_multiplier.inc).
 	const bots = botMultiplierSettings(config.tunables?.botMultiplier);
 	const roll = botMultiplierRoll(playlist.id, picks.key);
 	const rolled = resolveBotMultiplierFamily(
@@ -296,7 +300,9 @@ export function playlistWindowAt(
 	return {
 		endsAt: endsAt.toISOString(),
 		entries: entries.map((entry) => {
-			const botMultiplier = fitBotMultiplierId(rolled, entry.popfile, bots);
+			const botMultiplier = entry.aotSide
+				? null
+				: fitBotMultiplierId(rolled, entry.popfile, bots);
 			return botMultiplier ? { ...entry, botMultiplier } : entry;
 		}),
 		key: picks.key,

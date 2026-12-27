@@ -81,27 +81,6 @@ export const BOT_MULTIPLIER_SECTION: TunableSection = {
 			"6x and up only ever roll in a window with Big Squad (7 to 10 mercs)."
 		),
 		int(
-			"cashSlope",
-			"Extra cash per level",
-			DEFAULT_BOT_MULTIPLIER.cashSlope,
-			0,
-			1,
-			{
-				help: "Waves pay 1 + (N - 1) x this: 0.5 makes 2x Bots pay 1.5x and 10x Bots 5.5x. Renown XP per robot follows the same factor.",
-				kind: "number",
-			}
-		),
-		int(
-			"robotCap",
-			"Robots alive at once",
-			DEFAULT_BOT_MULTIPLIER.robotCap,
-			0,
-			64,
-			{
-				help: "0 uses the server's tested default. Always kept under the server's free player slots.",
-			}
-		),
-		int(
 			"maxRobotsPerWave",
 			"Most robots in one wave",
 			DEFAULT_BOT_MULTIPLIER.maxRobotsPerWave,
@@ -110,11 +89,6 @@ export const BOT_MULTIPLIER_SECTION: TunableSection = {
 			{
 				help: "A level that would make a wave bigger steps down for that mission.",
 			}
-		),
-		bool(
-			"tankHealth",
-			"Tank health grows with the cash",
-			DEFAULT_BOT_MULTIPLIER.tankHealth
 		),
 	],
 	group: "plugin",
