@@ -54,7 +54,7 @@ export interface StoredContractPayout {
 	contractId: string;
 	paidPeriod: string;
 	/** Set on the rows another store hands out (contract-rotation-payouts.ts). */
-	source?: string;
+	source?: string | null;
 	steamId: string;
 	struckAt: Date;
 	title?: string;
