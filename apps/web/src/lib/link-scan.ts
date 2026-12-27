@@ -11,6 +11,12 @@ import { fileURLToPath } from "node:url";
 export const REPO_DIR = fileURLToPath(new URL("../../../../", import.meta.url));
 export const APP_DIR = join(REPO_DIR, "apps", "web", "src", "app");
 const PUBLIC_DIR = join(REPO_DIR, "apps", "web", "public");
+/** TF2's own files are not in git: the site's build puts them in place
+ * from this list, "<sha256>  <path>" a line. */
+const TF2_FILES = readFileSync(
+	join(REPO_DIR, "tools", "tf-assets", "manifest.txt"),
+	"utf8"
+);
 
 /** A page (page.tsx), or an address answered by code: a route handler
  * (route.ts) or a metadata file (sitemap.ts, opengraph-image.tsx). */
@@ -131,7 +137,10 @@ export function publicFileAt(path: string): boolean {
 		return existsSync(folder) && statSync(folder).isDirectory();
 	}
 	const file = join(PUBLIC_DIR, ...parts);
-	return existsSync(file) && statSync(file).isFile();
+	return (
+		(existsSync(file) && statSync(file).isFile()) ||
+		TF2_FILES.includes(`  apps/web/public/${parts.join("/")}\n`)
+	);
 }
 
 /** Comments out, line breaks kept, so a line number stays right. A string's

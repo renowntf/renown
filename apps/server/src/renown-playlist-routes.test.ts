@@ -268,12 +268,19 @@ describe("Renown route invariants", () => {
 			id: "teufort-01",
 			playlistId: "blitz",
 		});
-		const rejected = await postJson(
+		// A playlist this build does not know: the report counts, without it
+		// (#347).
+		const unknown = await postJson(
 			"/api/renown/server-heartbeat",
 			{ ...heartbeat, playlistId: "deathmatch", sequence: 2 },
 			{ authorization: `Bearer ${syncToken}` }
 		);
-		expect(rejected.status).toBe(403);
+		expect(unknown.status).toBe(202);
+		const later = activityResponseSchema.parse(
+			await (await request("/api/renown/activity")).json()
+		);
+		expect(later.servers).toHaveLength(1);
+		expect(later.servers[0]?.playlistId).toBeUndefined();
 	});
 
 	test("keeps Blitz runs off the full-run leaderboards", async () => {

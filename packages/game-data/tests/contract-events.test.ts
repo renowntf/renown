@@ -90,6 +90,7 @@ const PLUGIN_EVENT_FILTERS: Readonly<Record<string, readonly string[]>> = {
 		"wave_index",
 		"head_size",
 		"side",
+		"charge",
 	],
 	renown_team_objective: ["objective"],
 };
