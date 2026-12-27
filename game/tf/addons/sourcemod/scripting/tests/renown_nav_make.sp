@@ -10,7 +10,9 @@
 // BLU spawn, one after the other, with a nav_generate for each: the engine
 // keeps the start points until the mesh is saved, and starts over each time.
 //
-// The engine saves maps/<map>.nav and loads the map again. A mesh that lacks
+// The engine saves maps/<map>.nav and then loads a map: not always the same
+// one, on 27 Dec 2026 it was the first of the map cycle. The plugin goes back
+// to its own map before it looks at the mesh. A mesh that lacks
 // some team spawn (a base with no way out on foot) is made again from that
 // spawn too. The mesh with the most team spawns on it is kept.
 
@@ -26,9 +28,8 @@
 #define TAG "[NAV MAKE]"
 // Seconds after map start before the first look: entities have settled.
 #define NAV_MAKE_SETTLE 5.0
-// Looks for the saved mesh, NAV_MAKE_SETTLE apart, before giving up on it. On
-// the first runs the file was not there yet at the first look (27 Dec 2026).
-#define NAV_MAKE_LOOKS 120
+// Looks for the saved mesh, NAV_MAKE_SETTLE apart, before giving up on it.
+#define NAV_MAKE_LOOKS 12
 // Meshes made at most; each one takes minutes.
 #define NAV_MAKE_PASSES 5
 // Units a spawn is lifted before the search for its ground, and how far down
@@ -49,6 +50,7 @@ public Plugin myinfo =
 
 // Kept over the map reloads: the start points, the passes made, the best mesh.
 ArrayList g_Seeds;
+char g_MakeMap[PLATFORM_MAX_PATH];
 int g_Passes;
 int g_Looks;
 int g_BestPass;
@@ -72,6 +74,18 @@ public void OnMapStart()
 
 public Action Timer_Settled(Handle timer)
 {
+    char map[PLATFORM_MAX_PATH];
+    GetCurrentMap(map, sizeof(map));
+    if (g_Passes == 0)
+    {
+        g_MakeMap = map;
+    }
+    else if (!StrEqual(map, g_MakeMap))
+    {
+        PrintToServer("%s pass %d: the server went to %s, back to %s", TAG, g_Passes, map, g_MakeMap);
+        ForceChangeLevel(g_MakeMap, "its nav mesh is being made");
+        return Plugin_Stop;
+    }
     ArrayList spawns = new ArrayList(4);
     CollectTeamSpawns(spawns);
     g_SpawnTotal = spawns.Length;
@@ -221,7 +235,7 @@ void MakeMesh()
     PrintToServer("%s pass %d from %d start points", TAG, g_Passes, g_Seeds.Length);
     // No map end while it works. nav_quicksave 1 is the engine's own default:
     // no slow sniper and encounter spot steps.
-    ServerCommand("sv_cheats 1; mp_timelimit 0; nav_quicksave 1");
+    ServerCommand("sv_cheats 1; mp_timelimit 0; nav_quicksave 1; nextlevel %s", g_MakeMap);
     ServerExecute();
     for (int index = 0; index < g_Seeds.Length; index++)
     {
