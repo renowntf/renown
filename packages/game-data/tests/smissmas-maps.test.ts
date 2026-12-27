@@ -39,8 +39,7 @@ describe("the Smissmas maps", () => {
 
 	test("one that passes has its nav mesh in the servers' file list", () => {
 		const missing = SMISSMAS_MAP_IDS.filter(
-			(id) =>
-				isAotPoolMap(id) && !MANIFEST.includes(`  game/tf/maps/${id}.nav`)
+			(id) => isAotPoolMap(id) && !MANIFEST.includes(`  game/tf/maps/${id}.nav`)
 		);
 		expect(missing).toEqual([]);
 	});
@@ -88,11 +87,33 @@ describe("the Smissmas maps", () => {
 		).toBe(false);
 	});
 
+	test("every Expedition day of the season has one, each in turn", () => {
+		const start = Date.parse("2026-12-28T10:00:00.000Z");
+		const passing = SMISSMAS_MAP_IDS.filter(isAotPoolMap);
+		expect(passing.length).toBeGreaterThan(0);
+		const seen: string[] = [];
+		for (let day = 0; day < 10; day += 1) {
+			const { current } = getPlaylistState(
+				"expeditions",
+				new Date(start + day * DAY_MS)
+			);
+			const maps = current.entries.map((entry) => entry.mapId);
+			expect(maps).toHaveLength(2);
+			expect(new Set(maps).size).toBe(2);
+			expect(maps.filter(isSmissmasMap)).toHaveLength(1);
+			seen.push(...maps.filter(isSmissmasMap));
+		}
+		expect(new Set(seen.slice(0, passing.length))).toEqual(new Set(passing));
+	});
+
 	test("no window has one that did not pass, or after the season", () => {
 		const start = Date.parse("2026-11-20T10:00:00.000Z");
 		for (const id of ["expeditions", "gauntlet"] as const) {
 			for (let day = 0; day < 80; day += 1) {
-				const { current } = getPlaylistState(id, new Date(start + day * DAY_MS));
+				const { current } = getPlaylistState(
+					id,
+					new Date(start + day * DAY_MS)
+				);
 				const maps = current.entries
 					.map((entry) => entry.mapId)
 					.filter(isSmissmasMap);

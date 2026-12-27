@@ -5,7 +5,7 @@ import type { RenownAdminConfig } from "./admin-config";
 import { AOT_POOL_ROUTES } from "./aot-routes";
 import { isExpeditionAotMap } from "./expeditions";
 import { FULL_ROSTER_LABEL } from "./full-roster";
-import { dayIndex } from "./lib/rotation-calendar";
+import { cycleItem, dayIndex } from "./lib/rotation-calendar";
 import { findMapById } from "./maps";
 import { MVM_MISSIONS } from "./mvm-missions";
 import { objectiveSubtitle, playlistObjective } from "./objective-playlists";
@@ -16,8 +16,9 @@ import {
 	dailyExpeditionCount,
 	pickDistinctCandidates,
 	type RotationCandidate,
+	rotationCandidateMapId,
 } from "./rotation-candidates";
-import { isMapInSeason } from "./smissmas-maps";
+import { isMapInSeason, isSmissmasMap } from "./smissmas-maps";
 import { findWorkshopMap } from "./workshop";
 
 export function playlistEntry(
@@ -91,15 +92,29 @@ export function expeditionPool(
 	return pool.length > 0 ? pool : candidates;
 }
 
-/** The day's Expedition picks; Raid and Escort keep off their maps. */
+/**
+ * The day's Expedition picks; Raid and Escort keep off their maps. While
+ * Smissmas is on, one of two picks is a Smissmas map, the next one each day:
+ * by the pool's own order, which has them last, a season could pass without
+ * one (issue #2). With one pick a day they get no place of their own.
+ */
 export function expeditionCandidates(
 	candidates: readonly RotationCandidate[],
 	startsAt: Date,
 	config: RenownAdminConfig
 ): readonly RotationCandidate[] {
-	return pickDistinctCandidates(
-		expeditionPool(candidates, [startsAt], config),
-		dayIndex(startsAt),
-		dailyExpeditionCount(config.operation)
+	const pool = expeditionPool(candidates, [startsAt], config);
+	const day = dayIndex(startsAt);
+	const count = dailyExpeditionCount(config.operation);
+	const seasonal = pool.filter((candidate) =>
+		isSmissmasMap(rotationCandidateMapId(candidate))
 	);
+	if (seasonal.length === 0 || seasonal.length === pool.length || count < 2) {
+		return pickDistinctCandidates(pool, day, count);
+	}
+	const others = pool.filter((candidate) => !seasonal.includes(candidate));
+	return [
+		cycleItem(seasonal, day),
+		...pickDistinctCandidates(others, day, count - 1),
+	];
 }
