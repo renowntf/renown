@@ -53,8 +53,8 @@ enum struct esPluginBot
 esPluginBot g_arrPluginBot[MAXPLAYERS + 1];
 #endif
 
-#include "behavior/holdline.sp"
 #include "behavior/attack.sp"
+#include "behavior/holdline.sp"
 #include "behavior/markgiant.sp"
 #include "behavior/collectmoney.sp"
 #include "behavior/gotoupgrade.sp"
