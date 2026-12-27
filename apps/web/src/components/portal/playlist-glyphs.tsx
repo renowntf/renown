@@ -1,6 +1,6 @@
-// The Raid, Escort, Invasion and Gauntlet emblems, drawn like the other playlist
-// glyphs: filled shapes on a 24 by 24 grid, never lines. shared.tsx puts
-// them in GLYPHS.
+// The Raid, Escort, Civilian, Defend the Fort, Invasion and Gauntlet emblems,
+// drawn like the other playlist glyphs: filled shapes on a 24 by 24 grid,
+// never lines. shared.tsx puts them in GLYPHS.
 
 import type { ReactNode } from "react";
 
@@ -20,6 +20,25 @@ export const ESCORT_GLYPH: ReactNode = (
 		<path d="M1.6 11.8a10.4 9.4 0 0 1 20.8 0 3.47 2.3 0 0 0-6.93 0 3.47 2.3 0 0 0-6.94 0 3.47 2.3 0 0 0-6.93 0z" />
 		<path d="M11.1 9.6h1.8v9.6a3.1 3.1 0 0 1-6.2 0v-1h1.8v1a1.3 1.3 0 0 0 2.6 0z" />
 	</>
+);
+
+/** Civilian: an Engineer's hard hat, its ridge on top and its brim below, for
+ * the three Engineers the squad keeps alive. Escort has the umbrella. */
+export const CIVILIAN_GLYPH: ReactNode = (
+	<>
+		<path d="M9.7 3.6h4.6v8.2H9.7z" />
+		<path d="M8.4 5.2v8H3.2C3.4 9.4 5.5 6.4 8.4 5.2zM15.6 5.2v8h5.2c-.2-3.8-2.3-6.8-5.2-8z" />
+		<path d="M2.6 14.6h18.8c1 0 1.6.7 1.6 1.6 0 2.2-4.9 3.9-11 3.9S1 18.4 1 16.2c0-.9.6-1.6 1.6-1.6z" />
+	</>
+);
+
+/** Defend the Fort: a keep, battlements up, with its gate cut out. */
+export const FORT_GLYPH: ReactNode = (
+	<path
+		clipRule="evenodd"
+		d="M2 3h4.4v3h3.4V3h4.4v3h3.4V3H22v7.2l-2 2V22H4v-9.8l-2-2zm7.4 19h5.2v-4.4a2.6 2.6 0 0 0-5.2 0z"
+		fillRule="evenodd"
+	/>
 );
 
 /**

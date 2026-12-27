@@ -1,6 +1,6 @@
 // Every playlist on the Play screen, with the rules players see.
 
-import { EXPEDITION_LIMITS } from "./expeditions";
+import { EXPEDITION_BOOSTS_LINE, EXPEDITION_LIMITS } from "./expeditions";
 import { GAUNTLET_PLAYLIST } from "./gauntlet-playlist";
 import { INVASION_PLAYLIST } from "./invasion-playlist";
 import { byId } from "./lib/by-id";
@@ -39,8 +39,7 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		accent: "blue",
 		cadence: "daily",
 		cadenceLabel: "New maps every day",
-		description:
-			"A public server that never ends: join any time, leave any time. Endless survival: robots come from anywhere and never stop, and you respawn where you fell. Ammo never runs out and health comes back out of combat.",
+		description: `A public server that never ends: join any time, leave any time. Endless survival: robots come from anywhere and never stop, and you respawn where you fell. ${EXPEDITION_BOOSTS_LINE}.`,
 		dropIn: true,
 		durationLabel: "Drop in, drop out",
 		id: "expeditions",
@@ -59,7 +58,8 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		versusStock: [
 			"No bomb, no hatch, no wave count: one wave that never stops, so there is no win, only how far you get",
 			"Never lost: free-for-all PvE, and if every merc goes down the fight just goes on",
-			"Unlimited ammo, and health comes back after a few seconds out of combat",
+			EXPEDITION_BOOSTS_LINE,
+			"Health comes back even faster after a few seconds out of combat",
 			"Every few minutes a RED Teleporter opens: bank your haul as XP, or risk it for more",
 			"A public server like any TF2 server: up to 32 mercs, join and leave any time, no ready check",
 			"Robots spawn anywhere on the map, never in sight of a merc",

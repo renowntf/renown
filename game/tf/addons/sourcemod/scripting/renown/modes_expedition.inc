@@ -19,6 +19,8 @@ public Action Timer_ExpeditionRules(Handle timer)
     TickRenownWavePars();
     TickRenownExtraction();
     TickRenownBosses();
+    // On in an Expedition, off in every other mode (expedition_boosts.inc).
+    TickRenownExpeditionBoosts();
     if (g_Mode != Mode_Expedition)
     {
         return Plugin_Continue;
@@ -36,7 +38,12 @@ public Action Timer_ExpeditionRules(Handle timer)
     float delay = GetConVarFloat(g_CvarExpeditionRegenDelay);
     float rate = GetConVarFloat(g_CvarExpeditionRegenRate);
     // Read once per tick instead of once per player per tick.
-    bool unlimitedAmmo = GetConVarBool(g_CvarExpeditionUnlimitedAmmo);
+    bool endlessAmmo = IsRenownBoostAmmoOn();
+    int heal = RoundToCeil(rate * RENOWN_HEALTH_TICK);
+    if (heal < 1)
+    {
+        heal = 1;
+    }
     // Bloodlust replaces passive regen with healing on every robot kill.
     bool regen = !RenownModifierActive(Modifier_Bloodlust);
     for (int client = 1; client <= MaxClients; client++)
@@ -45,38 +52,14 @@ public Action Timer_ExpeditionRules(Handle timer)
         {
             continue;
         }
-        if (unlimitedAmmo)
+        if (endlessAmmo)
         {
-            ApplyExpeditionAmmoRegen(client);
-            RefillPlayerAmmo(client);
+            KeepRenownMercAmmo(client);
         }
-        if (!regen || now - g_LastDamageTime[client] < delay)
+        if (regen && now - g_LastDamageTime[client] >= delay)
         {
-            continue;
+            HealRenownMerc(client, heal);
         }
-
-        int currentHealth = GetClientHealth(client);
-        int maxHealth = currentHealth;
-        if (HasEntProp(client, Prop_Data, "m_iMaxHealth"))
-        {
-            maxHealth = GetEntProp(client, Prop_Data, "m_iMaxHealth");
-        }
-        if (maxHealth <= 0 || currentHealth >= maxHealth)
-        {
-            continue;
-        }
-
-        int heal = RoundToCeil(rate * RENOWN_HEALTH_TICK);
-        if (heal < 1)
-        {
-            heal = 1;
-        }
-        int nextHealth = currentHealth + heal;
-        if (nextHealth > maxHealth)
-        {
-            nextHealth = maxHealth;
-        }
-        SetEntityHealth(client, nextHealth);
     }
     return Plugin_Continue;
 }
@@ -117,6 +100,14 @@ public Action Timer_ExpeditionPressure(Handle timer)
         return Plugin_Continue;
     }
     RemoveRenownRoamMarkers();
+
+    // Defend the Fort: the marker on the fort is the only one, so the robots
+    // come for it and not for a merc (sidequest/fort.inc).
+    if (IsSideQuestFortActive())
+    {
+        RemovePressureFlag();
+        return Plugin_Continue;
+    }
 
     // Raid and Escort: the robots come for the one holder of the pressure
     // flag. Escort: that is the Civilian. When it goes down, the next pass

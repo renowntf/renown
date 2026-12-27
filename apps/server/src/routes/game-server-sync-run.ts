@@ -97,9 +97,10 @@ function runSessionFields(
 }
 
 /**
- * Blitz starts at a late wave, Raid and Escort end on a 10 minute objective,
- * and Gauntlet has perks and its own board, so their waves and clear times
- * are not comparable with full runs and stay off those leaderboards.
+ * Blitz starts at a late wave, Raid, Escort, Civilian and Defend the Fort end
+ * on a timed objective, and Gauntlet has perks and its own board, so their
+ * waves and clear times are not comparable with full runs and stay off those
+ * leaderboards.
  */
 function keepsRunRecords(playlistId: RenownSyncPayload["playlistId"]): boolean {
 	return !(

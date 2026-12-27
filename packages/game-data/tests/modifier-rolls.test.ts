@@ -55,11 +55,13 @@ describe("possible modifiers", () => {
 		expect(haunted?.rolls).toEqual([
 			{ playlistId: "expeditions", when: "Every other day, 1 of 7" },
 		]);
-		// Raid and Escort take turns by day: no odds.
+		// The objective playlists take turns by day: no odds.
 		const noRespawns = all.find((item) => item.modifier.id === "no_respawn");
 		expect(noRespawns?.rolls).toEqual([
 			{ playlistId: "raid", when: "Every other day" },
 			{ playlistId: "escort", when: "Every other day" },
+			{ playlistId: "civilian", when: "Every other day" },
+			{ playlistId: "fort", when: "Every other day" },
 		]);
 	});
 

@@ -85,12 +85,14 @@ The authenticated free armory uses `POST /api/renown/spell-shop/purchase`. The b
 
 ## Robot log
 
-The plugin reads each robot's identity off the robot itself: the name its population file gave it, its class, its wave-bar icon, and whether it is a giant or has a boss health bar. Per merc it counts how many robots of each kind arrived (`seen`) and how many the merc helped destroy (`destroyed`), and sends the counts since its last report to `POST /api/renown/server-robots` with the server bearer token. The body is strict JSON:
+The plugin reads each robot's identity off the robot itself: the name its population file gave it, its class, its wave-bar icon, and whether it is a giant or has a boss health bar. Per merc it counts how many robots of each kind arrived (`seen`; damaging a kind the merc has not met since joining adds one too) and how many the merc helped destroy (`destroyed`), and sends the counts since its last report to `POST /api/renown/server-robots` with the server bearer token. The body is strict JSON:
 
 - server ID, Steam ID, map, Mission ID, a `batch` name, and a UTC `syncedAt` timestamp;
 - `robots`, 1 to 48 entries, each with `id`, `name`, `class`, `icon`, `giant`, `boss`, `seen` and `destroyed` (0 to 5000 each, never both 0).
 
 The robot id is made from the name, as `robotIdFromName` in `@renown/game-data` does it, so a report cannot file a robot under another robot's id. A robot without a name is logged under its class, and the Tank is always `tank`. The API refuses a listed robot twice, an id that does not match its name, and a `syncedAt` more than five minutes from its own clock.
+
+A robot with `seen` or `destroyed` above 0 is collected in the Collector's Book, once per kind, when it is one of the Book's robots (stock or AOT). Any other robot stays in the log and unlocks nothing.
 
 A report is identified by server ID, Steam ID and `batch`. The first copy is counted and answered with `202` and the names of the robots it put in the merc's log for the first time. A copy of a counted report is answered with `200` and `duplicate: true`, and changes nothing. A report that could not be stored is not marked as counted, so the plugin's retry counts it.
 

@@ -47,7 +47,7 @@ void InitRenownOneWave()
 // The pure rule: an Expedition with no objective, a Raid or an Escort.
 bool RenownIsOneWaveRun(bool expedition, RenownObjective objective)
 {
-    return expedition && (objective == RenownObjective_None || objective == RenownObjective_Raid || objective == RenownObjective_Escort || objective == RenownObjective_Civilian);
+    return expedition && (objective == RenownObjective_None || objective == RenownObjective_Raid || objective == RenownObjective_Escort || objective == RenownObjective_Civilian || objective == RenownObjective_Fort);
 }
 
 bool IsRenownOneWaveRun()
@@ -56,11 +56,11 @@ bool IsRenownOneWaveRun()
 }
 
 // The pure rule: an Expedition plays endless (#88), Raid and Escort too
-// (#161). A Gauntlet keeps its Spare Parts and a Civilian run ends when its
-// clock runs out with every Engineer up (#188).
+// (#161). A Gauntlet keeps its Spare Parts, and a Civilian (#188) or a Fort
+// (#185) ends when its clock runs out with the objective still up.
 bool RenownIsEndlessRun(bool expedition, RenownObjective objective)
 {
-    return expedition && objective != RenownObjective_Gauntlet && objective != RenownObjective_Civilian;
+    return expedition && objective != RenownObjective_Gauntlet && objective != RenownObjective_Civilian && objective != RenownObjective_Fort;
 }
 
 bool IsRenownEndlessRun()
@@ -345,6 +345,8 @@ public void RenownTest_OneWave()
     AssertTrue("one wave: a plain Expedition", RenownIsOneWaveRun(true, RenownObjective_None));
     AssertTrue("one wave: a Raid", RenownIsOneWaveRun(true, RenownObjective_Raid));
     AssertTrue("one wave: an Escort", RenownIsOneWaveRun(true, RenownObjective_Escort));
+    AssertTrue("one wave: a Civilian", RenownIsOneWaveRun(true, RenownObjective_Civilian));
+    AssertTrue("one wave: a Fort", RenownIsOneWaveRun(true, RenownObjective_Fort));
     AssertFalse("one wave: a Gauntlet keeps its waves", RenownIsOneWaveRun(true, RenownObjective_Gauntlet));
     AssertFalse("one wave: Missions keep their waves", RenownIsOneWaveRun(false, RenownObjective_None));
     AssertTrue("endless: a plain Expedition", RenownIsEndlessRun(true, RenownObjective_None));
@@ -363,6 +365,7 @@ public void RenownTest_OneWave()
     AssertStrEq("endless: a one-mission run keeps its last line", headline, "RAID CLEARED\nThe robots lose this round");
     AssertFalse("endless: a Gauntlet ends", RenownIsEndlessRun(true, RenownObjective_Gauntlet));
     AssertFalse("endless: a Civilian ends", RenownIsEndlessRun(true, RenownObjective_Civilian));
+    AssertFalse("endless: a Fort ends", RenownIsEndlessRun(true, RenownObjective_Fort));
     AssertFalse("endless: Missions end", RenownIsEndlessRun(false, RenownObjective_None));
     AssertEq("one wave: the held HUD reads TF2's wave", RenownOneWaveRead(1, 7), 7);
     AssertEq("one wave: wave 1 reads 1", RenownOneWaveRead(1, 0), 1);

@@ -49,6 +49,21 @@ describe("Raid and Escort on the Play screen", () => {
 		expect(entryFacts(escort)[0]).toBe("3 legs");
 	});
 
+	test("Civilian shows its Engineers and Defend the Fort its clock", () => {
+		const facts = (["civilian", "fort"] as const).map((id) =>
+			getPlaylistState(id, NOW).current.entries.map(
+				(entry) => entryFacts(entry)[0]
+			)
+		);
+		expect(facts).toEqual([
+			["3 Engineers", "3 Engineers"],
+			["Hold 8 min", "Hold 8 min"],
+		]);
+		const counts = modeCounts(boardRows(getPlaylistStates(NOW), [], new Set()));
+		expect(counts.get("civilian")).toBe(2);
+		expect(counts.get("fort")).toBe(2);
+	});
+
 	test("an Expedition, or an older API with no objective, is unchanged", () => {
 		const expedition = getPlaylistState("expeditions", NOW).current.entries[0];
 		expect(expedition).toBeDefined();
@@ -56,6 +71,11 @@ describe("Raid and Escort on the Play screen", () => {
 			return;
 		}
 		expect(entryFacts(expedition)[0]).toBe("Endless");
+		// On an MvM map it names Renown's own mission; a route has its own.
+		const onMvm = { ...expedition, aotRouteId: null };
+		expect(entryFacts(onMvm)[1]).toBe("Full Roster");
+		const onRoute = { ...expedition, aotRouteId: "route" };
+		expect(entryFacts(onRoute)).not.toContain("Full Roster");
 		const older = {
 			...expedition,
 			objective: undefined,

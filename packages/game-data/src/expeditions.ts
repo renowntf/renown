@@ -40,6 +40,26 @@ export const EXPEDITION_LIMITS = {
 	maxMercs: 32,
 } as const;
 
+/**
+ * What every merc gets in an Expedition, on top of endless ammo and metal. The
+ * same numbers as the plugin's renown_expedition_boost_* defaults: `regen` is
+ * health a second, the others are times stock.
+ */
+export const EXPEDITION_BOOSTS = {
+	fireRate: 1.2,
+	maxHealth: 1.25,
+	regen: 5,
+	reload: 1.25,
+} as const;
+
+/** How much more than stock a boost is, in whole percent. */
+export function boostPercent(scale: number): number {
+	return Math.round((scale - 1) * 100);
+}
+
+/** The boosts in one line, as the site shows them. */
+export const EXPEDITION_BOOSTS_LINE = `Every merc is boosted: endless ammo and metal, ${EXPEDITION_BOOSTS.regen} health back every second, ${boostPercent(EXPEDITION_BOOSTS.fireRate)}% faster attacks, ${boostPercent(EXPEDITION_BOOSTS.reload)}% faster reloads and ${boostPercent(EXPEDITION_BOOSTS.maxHealth)}% more max health`;
+
 /** A plain host:port, the only thing a steam://connect link may carry. */
 export function isConnectAddress(value: unknown): value is string {
 	return (

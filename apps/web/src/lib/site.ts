@@ -81,7 +81,8 @@ export function capitalized(word: string): string {
 /** Search results cut a description near 155 characters. */
 export const DESCRIPTION_MAX = 155;
 
-export const SITE_DESCRIPTION = `Co-op MvM for Team Fortress 2: ${playlistNames()}. Seasons, contracts and leaderboards.`;
+/** Counts the playlists: all ten by name would not fit (DESCRIPTION_MAX). */
+export const SITE_DESCRIPTION = `Co-op MvM for Team Fortress 2: ${PLAYLIST_COUNT_WORD} playlists on one schedule, with seasons, contracts, medals and leaderboards.`;
 
 // A sentence ends at a stop and a space, but not at "vs." or "Co.".
 const SENTENCE_END = /(?<=[.!?])(?<!\b(?:vs|Co)\.)\s+/;

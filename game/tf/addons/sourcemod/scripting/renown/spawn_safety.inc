@@ -176,9 +176,14 @@ bool IsRenownPositionInside(const char[] classname, const float origin[3], const
     return false;
 }
 
-// data is the entity to leave out, or RENOWN_SPAWN_IGNORE_PLAYERS.
+// data is the entity to leave out, or RENOWN_SPAWN_IGNORE_PLAYERS. A robot
+// head on the ground (heads_reach.inc) blocks nobody.
 public bool RenownSpawnTraceFilter(int entity, int contentsMask, any data)
 {
+    if (IsRenownHeadEntity(entity))
+    {
+        return false;
+    }
     if (data == RENOWN_SPAWN_IGNORE_PLAYERS)
     {
         return entity == 0 || entity > MaxClients;

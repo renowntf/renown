@@ -13,8 +13,8 @@
 //   mission on the map is cleared (Mann Co., Attack on Teufort and Workshop
 //   maps alike; an AOT mission on either side);
 // - every robot of the roster, or of the robots only AOT has, collected:
-//   seen on a wave and then destroyed
-//   (the merc helped bring one down), by kind, boss to support. Clearing a
+//   met in a game (it arrived on the merc's wave, or the merc damaged one),
+//   by kind, boss to support. Destroying them is counted apart. Clearing a
 //   mission does not collect the robots it sends;
 // - every Halloween boss met, and more once it is defeated
 //   (halloween-bosses.ts).
@@ -70,8 +70,7 @@ export interface CollectorInputs {
 	/** Different weapon imprints bought. */
 	imprints: number;
 	/** Robots the game servers reported in the merc's robot log, with the
-	 * times the merc helped destroy each. Only a destroyed robot is
-	 * collected; one only seen is in the Book but not yet collected. */
+	 * times the merc met and helped destroy each. Meeting one collects it. */
 	logged: Iterable<LoggedCollectorRobot>;
 	/** Season contracts completed. */
 	medals: number;
@@ -88,16 +87,18 @@ export interface LoggedCollectorRobot {
 	destroyed: number;
 	giant: boolean;
 	id: string;
+	seen: number;
 }
 
-/** The roster robots a merc has collected: seen, then destroyed. The roster
- * lists a giant with no name of its own as "giant-<class>". */
+/** The robots a merc has collected: met, or destroyed (a robot can be logged
+ * as destroyed and never seen). The roster lists a giant with no name of its
+ * own as "giant-<class>". */
 function collectedRobotIds(
 	logged: Iterable<LoggedCollectorRobot>
 ): Set<string> {
 	const collected = new Set<string>();
 	for (const robot of logged) {
-		if (!(robot.destroyed > 0)) {
+		if (!(robot.seen > 0 || robot.destroyed > 0)) {
 			continue;
 		}
 		const giantId = `giant-${robot.id}`;

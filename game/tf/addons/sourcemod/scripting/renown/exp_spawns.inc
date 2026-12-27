@@ -58,7 +58,7 @@ ConVar g_CvarExpSpawnDistance;
 ConVar g_CvarRandomSpawns;
 
 // renown_random_spawns names for each objective, RenownObjective order.
-char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "gauntlet", "civilian" };
+char g_RenownRandomSpawnKinds[RenownObjective_Count][] = { "expeditions", "raid", "escort", "gauntlet", "civilian", "fort" };
 
 // The last places robots came, for spreading: [x, y, z].
 ArrayList g_ExpSpawnRecent;
@@ -74,7 +74,7 @@ int g_ExpSpawnKept;
 void CreateRenownExpeditionSpawnConVars()
 {
     g_CvarExpSpawnDistance = CreateConVar("renown_expedition_spawn_min", "900", "Expedition robots spawn at least this far from every merc, and first try places up to 2.5 times this far", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
-    g_CvarRandomSpawns = CreateConVar("renown_random_spawns", "expeditions raid escort gauntlet", "Expedition runs whose robots spawn at random nav-checked places: any of expeditions, raid, escort, gauntlet, apart by spaces or commas. Others keep the mission's spawns", FCVAR_NOTIFY);
+    g_CvarRandomSpawns = CreateConVar("renown_random_spawns", "expeditions raid escort gauntlet", "Expedition runs whose robots spawn at random nav-checked places: any of expeditions, raid, escort, gauntlet, civilian, fort, apart by spaces or commas. Others keep the mission's spawns", FCVAR_NOTIFY);
 }
 
 // The pure rule: an Expedition whose kind is on the list. Missions and
@@ -169,22 +169,27 @@ int GetRenownGuardedCourier()
     return courier != 0 && IsPlayerAlive(courier) ? courier : 0;
 }
 
-// Distance to the nearest living merc or the standing Courier; -1 for none.
+// Distance to the nearest living merc, the standing Courier or an Engineer to
+// protect (sidequest/guard.inc); -1 for none.
 float GetRenownNearestGuardDistance(const float point[3])
 {
     float nearest = GetRenownNearestMercDistance(point);
     int courier = GetRenownGuardedCourier();
-    if (courier == 0)
+    for (int client = 1; client <= MaxClients; client++)
     {
-        return nearest;
+        if (client != courier && !IsSideQuestGuarded(client))
+        {
+            continue;
+        }
+        float position[3];
+        GetClientAbsOrigin(client, position);
+        nearest = RenownNearerDistance(nearest, GetVectorDistance(position, point));
     }
-    float position[3];
-    GetClientAbsOrigin(courier, position);
-    return RenownNearerDistance(nearest, GetVectorDistance(position, point));
+    return nearest;
 }
 
-// True when a living merc or the Courier in range sees the robot's head or
-// middle.
+// True when a living merc, the Courier or an Engineer to protect in range
+// sees the robot's head or middle.
 bool IsRenownSeenByMerc(const float feet[3], float scale)
 {
     float spots[2][3];
@@ -196,7 +201,7 @@ bool IsRenownSeenByMerc(const float feet[3], float scale)
     int courier = GetRenownGuardedCourier();
     for (int client = 1; client <= MaxClients; client++)
     {
-        if ((client != courier && !IsRenownRobotMerc(client)) || !IsPlayerAlive(client))
+        if ((client != courier && !IsRenownRobotMerc(client) && !IsSideQuestGuarded(client)) || !IsPlayerAlive(client))
         {
             continue;
         }

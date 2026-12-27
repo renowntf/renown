@@ -2,6 +2,7 @@ import {
 	AOT_SERVER_TYPE,
 	isPlaylistId,
 	type ServerTypeId,
+	serverRunsPlaylist,
 	serverTypeById,
 	WALK_IN_SERVER_TYPES,
 } from "@renown/game-data";
@@ -20,7 +21,8 @@ import { SEAT_FRESH_MS, type StoredServerOrder } from "./matchmaking-model";
 //      (walkInMoves below). The game server hears it as `switchPlaylist`
 //      when it asks the playlist route, every 15 seconds while empty.
 // A server is never moved into a type that needs more player slots than it
-// launched with, nor to AOT without the AOT build and map. A server whose
+// launched with, nor to AOT without the AOT build and map, nor to a playlist
+// its plugin build does not know (Civilian, Defend the Fort). A server whose
 // report is older than SEAT_FRESH_MS is left out. See
 // docs/internal/lobby-and-queue.md, "One pool".
 
@@ -105,15 +107,19 @@ export function servingType(
 
 /**
  * Whether a server can run a type: AOT only when it says it has the AOT
- * build and an AOT map (`aotReady`), and any type only with the player
+ * build and an AOT map (`aotReady`), one of the newest playlists only when
+ * its plugin names it (`playlists`), and any type only with the player
  * slots it needs. A server that does not say its slots (an older plugin) is
  * taken to have them for a playlist, as before.
  */
 export function canHold(
-	heartbeat: Pick<StoredServerHeartbeat, "aotReady" | "slots">,
+	heartbeat: Pick<StoredServerHeartbeat, "aotReady" | "playlists" | "slots">,
 	type: ServerTypeId
 ): boolean {
 	if (type === AOT_SERVER_TYPE && heartbeat.aotReady !== true) {
+		return false;
+	}
+	if (!serverRunsPlaylist(type, heartbeat.playlists ?? undefined)) {
 		return false;
 	}
 	const { slots } = heartbeat;

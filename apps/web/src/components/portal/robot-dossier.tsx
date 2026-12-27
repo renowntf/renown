@@ -49,7 +49,7 @@ export interface RobotFile {
 	missionId?: string;
 	number: number;
 	robot: MvmRobotDefinition;
-	/** It walked in on the merc's wave (the robot log). */
+	/** The merc has met it, so it is collected (the robot log). */
 	seen: boolean;
 	/** Missions cleared that send it. */
 	seenIn: number;
@@ -228,15 +228,10 @@ export function FileHead({
 	);
 }
 
-/** "Not seen yet" or "Seen, not collected", until one is destroyed. */
+/** "Not met yet", until the merc meets one. */
 function UnseenStamp({ file }: { file: RobotFile }) {
-	if ((file.log?.destroyed ?? 0) > 0) {
-		return null;
-	}
-	return (
-		<span className="rb-file__unseen">
-			{file.seen ? "Seen, not collected" : "Not seen yet"}
-		</span>
+	return file.seen ? null : (
+		<span className="rb-file__unseen">Not met yet</span>
 	);
 }
 
@@ -260,7 +255,6 @@ function FileFacts({
 }) {
 	const zone = useTimeZone();
 	const { robot, seen } = file;
-	const collected = (file.log?.destroyed ?? 0) > 0;
 	const bounties = MVM_ROBOT_BOUNTIES.filter(
 		(entry) => entry.robotId === robot.id
 	);
@@ -302,7 +296,7 @@ function FileFacts({
 						<b>{formatNumber(file.log.destroyed)}</b> destroyed
 					</span>
 					<span>
-						<b>{formatNumber(file.log.seen)}</b> seen
+						<b>{formatNumber(file.log.seen)}</b> met
 					</span>
 					{file.log.firstMission ? (
 						<span>
@@ -315,11 +309,9 @@ function FileFacts({
 				</div>
 			) : null}
 
-			{collected ? null : (
+			{seen ? null : (
 				<p className="rb-file__how">
-					{seen
-						? "Seen on your wave. Help destroy one to collect it."
-						: `Walks in on ${robotMissionName(robot.missions[0]?.missionId ?? "").name}${robot.missions.length > 1 ? ` or any of ${robot.missions.length - 1} other missions` : ""}. See it on your wave, then help destroy one to collect it.`}
+					{`Walks in on ${robotMissionName(robot.missions[0]?.missionId ?? "").name}${robot.missions.length > 1 ? ` or any of ${robot.missions.length - 1} other missions` : ""}. Meet it on your wave to collect it.`}
 				</p>
 			)}
 

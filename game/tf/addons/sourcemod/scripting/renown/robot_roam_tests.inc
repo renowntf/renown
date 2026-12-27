@@ -13,6 +13,7 @@ public void RenownTest_RobotRoam()
     AssertFalse("Raid keeps its marker on a merc", RenownRobotsRoam(RenownObjective_Raid));
     AssertFalse("Escort keeps its marker on the Civilian", RenownRobotsRoam(RenownObjective_Escort));
     AssertFalse("Civilian keeps its markers on the Engineers", RenownRobotsRoam(RenownObjective_Civilian));
+    AssertFalse("Fort keeps its marker on the fort", RenownRobotsRoam(RenownObjective_Fort));
 
     AssertFalse("a marker stays while robots walk to it", ShouldRenownRoamMarkerMove(10.0, 30.0, 1500.0));
     AssertFalse("and while no robot is alive", ShouldRenownRoamMarkerMove(10.0, 30.0, -1.0));

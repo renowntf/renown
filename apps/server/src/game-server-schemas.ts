@@ -145,6 +145,13 @@ export const serverHeartbeatSchema = z
 			.optional(),
 		players: z.number().int().min(0).max(100),
 		playlistId: playlistIdSchema.optional(),
+		// The playlists its plugin build runs, with commas between, so the
+		// pool never sends it to a newer one (playlist-support.ts). Optional:
+		// an older plugin sends none.
+		playlists: z
+			.string()
+			.regex(/^[a-z0-9_,]{0,256}$/)
+			.optional(),
 		robotsAtOnce: retiredNumber,
 		runInProgress: z.boolean().optional(),
 		sequence: z.number().int().nonnegative(),

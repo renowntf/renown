@@ -14,7 +14,9 @@
 //   2. Standing on it longer gives A nothing more.
 //   3. B walks onto it and picks up their own copy; with every merc served,
 //      the head goes.
-//   4. A second head: B is dead and still counts, so the head stays; a merc
+//   4. A head A looks at and calls with MEDIC, that an explosion does not
+//      move and that comes back from out of bounds (heads_reach_tests.inc).
+//   5. A second head: B is dead and still counts, so the head stays; a merc
 //      who leaves sees heads again under a new player; a head nobody took
 //      goes when its time runs out.
 // It prints "heads live: PASS|FAIL <check>" lines and "heads live: DONE
@@ -173,7 +175,10 @@ public Action Timer_RenownHeadsLiveSecond(Handle timer)
     NoteRenownHeadsLive("A still has just one", GetRenownHeadSackTotal(a) == g_RenownHeadsLiveSackA + 1);
     NoteRenownHeadsLive("with both served, the head is gone", RenownHeadsLiveEntity(g_RenownHeadsLiveSlot) == INVALID_ENT_REFERENCE);
 
-    // Step 4: a second head at A's feet, with B dead.
+    // A MEDIC call, an explosion and a head out of bounds (heads_reach_tests.inc).
+    CheckRenownHeadsLiveReach(a, g_RenownHeadsLiveRobotId);
+
+    // Step 5: a second head at A's feet, with B dead.
     float feet[3];
     GetClientAbsOrigin(a, feet);
     feet[2] += 8.0;

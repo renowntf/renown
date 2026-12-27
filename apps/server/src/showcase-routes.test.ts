@@ -167,7 +167,7 @@ describe("Profile showcase", () => {
 				steamId: ada.steamId,
 			},
 		]);
-		// A robot is collected once destroyed on a wave, not by the clear.
+		// A robot is collected by meeting it on a wave, not by the clear.
 		database.seed("renown_robot_log", [
 			{
 				_id: `${ada.steamId}:${decoyRobot.id}`,

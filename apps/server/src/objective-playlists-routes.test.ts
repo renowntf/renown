@@ -39,7 +39,7 @@ async function serverAnswer(path: string): Promise<ServerAnswer> {
 	return (await response.json()) as ServerAnswer;
 }
 
-describe("Raid and Escort on the API", () => {
+describe("objective playlists on the API", () => {
 	test("the playlist server answer carries the objective", async () => {
 		setClock(ODD_DAY);
 		const entries = getPlaylistState("raid", new Date(ODD_DAY)).current
@@ -80,6 +80,25 @@ describe("Raid and Escort on the API", () => {
 			"/api/renown/playlists/expeditions/server"
 		);
 		expect(expeditions.objective).toBe("none");
+	});
+
+	test("Civilian and Defend the Fort go to the game server like Raid", async () => {
+		setClock(ODD_DAY);
+		for (const id of ["civilian", "fort"] as const) {
+			const [first, second] = getPlaylistState(id, new Date(ODD_DAY)).current
+				.entries;
+			const answer = await serverAnswer(
+				`/api/renown/playlists/${id}/server?map=${first?.mapId}&popfile=${first?.popfile}`
+			);
+			expect(answer).toMatchObject({
+				inWindow: true,
+				mode: "expedition",
+				next: { mapId: second?.mapId, popfile: second?.popfile },
+				objective: id,
+				playlistId: id,
+				xpMultiplier: 1.25,
+			});
+		}
 	});
 
 	test("admin can run only the new playlists", async () => {
@@ -126,6 +145,8 @@ describe("Raid and Escort on the API", () => {
 	test("syncs from Raid and Escort servers and from the current plugin", async () => {
 		await sync(undefined, { mode: "expedition", playlistId: "raid" });
 		await sync(undefined, { mode: "expedition", playlistId: "escort" });
+		await sync(undefined, { mode: "expedition", playlistId: "civilian" });
+		await sync(undefined, { mode: "expedition", playlistId: "fort" });
 		// The current plugin sends no objective and an older playlist id.
 		await sync(undefined, { mode: "expedition", playlistId: "expeditions" });
 		await sync(undefined);
@@ -133,7 +154,7 @@ describe("Raid and Escort on the API", () => {
 
 	test("the queue takes the new playlist ids", async () => {
 		signIn("merc");
-		for (const playlistId of ["raid", "escort"]) {
+		for (const playlistId of ["raid", "escort", "civilian", "fort"]) {
 			const response = await json("/api/renown/queue", "POST", { playlistId });
 			expect(response.status).not.toBe(400);
 		}

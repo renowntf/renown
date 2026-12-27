@@ -4,17 +4,19 @@
 #define _RENOWN_PLAYLIST_INCLUDED
 
 // Playlists: the public queues (Missions, Expeditions, Blitz, Elite Ops, Raid,
-// Escort) share one schedule that the Renown API serves. A server with
-// renown_playlist set asks the API at every map start what to run on the
-// current map (mode, popfile, start wave, modifiers, XP multiplier, the
-// objective of Raid and Escort) and which map comes next, and moves on to
+// Escort and the others below) share one schedule that the Renown API serves.
+// A server with renown_playlist set asks the API at every map start what to
+// run on the current map (mode, popfile, start wave, modifiers, XP
+// multiplier, the objective of Raid and Escort) and which map comes next, and moves on to
 // that map when a run ends.
 //
 // With renown_playlist empty none of this runs and renown_mode decides the
 // mode exactly as before. If the API cannot be reached the current map keeps
 // running with plain rules and the next map asks again.
 
-#define RENOWN_PLAYLIST_COUNT 8
+// The heartbeat names them, so the API only sends a server one it runs. A
+// playlist answer packs the index in 4 bits: 16 at most (playlist_api.inc).
+#define RENOWN_PLAYLIST_COUNT 10
 // renown_playlist "aot": the server runs Attack on Teufort and stays in the
 // pool, so the queue can move it to a playlist and back (server_pool.inc).
 #define RENOWN_AOT_TYPE "aot"
@@ -46,8 +48,8 @@
 #define RENOWN_STOCK_SQUAD 6
 #define RENOWN_BIG_SQUAD 10
 
-char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions", "blitz", "elite", "raid", "escort", "invasion", "gauntlet" };
-char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet" };
+char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions", "blitz", "elite", "raid", "escort", "invasion", "gauntlet", "civilian", "fort" };
+char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet", "Civilian", "Defend the Fort" };
 
 // Same order as RenownModifier. Labels and descriptions match the website.
 char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn", "spell_drops", "wild_magic", "crits_only", "instant_respawn", "fog", "big_and_tiny", "class_wars", "fast_hands" };
@@ -191,7 +193,7 @@ float g_HardcoreSavedRespawnTime;
 
 void CreateRenownPlaylistConVars()
 {
-    g_CvarPlaylist = CreateConVar("renown_playlist", "", "Playlist this server runs: missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, or aot for Attack on Teufort. Empty keeps renown_mode, never rotates maps and leaves the pool.", FCVAR_NOTIFY);
+    g_CvarPlaylist = CreateConVar("renown_playlist", "", "Playlist this server runs: missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, civilian, fort, or aot for Attack on Teufort. Empty keeps renown_mode, never rotates maps and leaves the pool.", FCVAR_NOTIFY);
     g_CvarPlaylistRotateDelay = CreateConVar("renown_playlist_rotate_delay", "25", "Seconds between the end of a playlist run and the change to the next map", _, true, 5.0, true, 120.0);
     g_CvarBlitzCashPercent = CreateConVar("renown_blitz_cash_percent", "1.0", "Share of the skipped waves' credits players start with when a playlist starts at a late wave (1.0 = every credit collected)", _, true, 0.0, true, 2.0);
     CreateRenownServerPoolConVars();
@@ -316,10 +318,12 @@ void RenownPlaylistMapEnd()
     g_HardcoreLockActive = false;
     ForgetRenownSquadModifiers();
     ClearRenownModifiers();
+    ClearRenownExpeditionBoosts();
 }
 
 void RenownPlaylistPluginEnd()
 {
+    ClearRenownExpeditionBoosts();
     ReleaseRenownHardcoreLock(false);
     RestoreRenownLowGravity();
     ClearRenownSquadModifiers();

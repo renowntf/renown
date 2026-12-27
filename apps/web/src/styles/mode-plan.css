@@ -51,6 +51,10 @@
 .mplan[data-mode="escort"] {
 	--mplan-accent: #8650ac;
 }
+.mplan[data-mode="civilian"] {
+	--mplan-accent: #e7b53b;
+	--mplan-on: #2a2725;
+}
 .mplan[data-mode="invasion"] {
 	--mplan-accent: #2db9c8;
 	--mplan-on: #10282c;
@@ -413,7 +417,7 @@
 	font-size: 12px;
 }
 
-/* ---- all eight, one under the other (the manual) ---- */
+/* ---- all of them, one under the other (the manual) ---- */
 
 .mplan-all {
 	display: grid;

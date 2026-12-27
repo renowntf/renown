@@ -14,6 +14,8 @@
 //   escort  the Civilian to walk through its drop points (escort_vip.inc)
 //   civilian  three Engineers to keep alive until the clock runs out
 //           (sidequest/civilian.inc)
+//   fort    a fort to keep standing until the clock runs out; it stands from
+//           the setup on (sidequest/fort.inc)
 //
 // The playlist's answer names the objective ("objective"); renown_objective
 // forces one, for an operator or a test. It starts a moment after wave 1
@@ -44,7 +46,7 @@ char g_RenownObjectiveBadValue[16];
 
 void CreateRenownObjectiveConVars()
 {
-    g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort, gauntlet or civilian", FCVAR_NOTIFY);
+    g_CvarObjective = CreateConVar("renown_objective", "auto", "Run objective: auto (what the playlist says), none, raid, escort, gauntlet, civilian or fort", FCVAR_NOTIFY);
     CreateRenownRaidConVars();
     CreateRenownVipConVars();
     CreateRenownMissionEndConVars();
@@ -99,7 +101,7 @@ RenownObjective GetRenownConfiguredObjective()
             if (!StrEqual(value, g_RenownObjectiveBadValue))
             {
                 strcopy(g_RenownObjectiveBadValue, sizeof(g_RenownObjectiveBadValue), value);
-                LogError("renown_objective \"%s\" is not auto, none, raid, escort, gauntlet or civilian. Using auto.", value);
+                LogError("renown_objective \"%s\" is not auto, none, raid, escort, gauntlet, civilian or fort. Using auto.", value);
             }
         }
     }
@@ -215,6 +217,10 @@ bool StartRenownRunObjective()
         case RenownObjective_Civilian:
         {
             return IsSideQuestCivilianActive() || StartSideQuestCivilian();
+        }
+        case RenownObjective_Fort:
+        {
+            return IsSideQuestFortActive() || StartSideQuestFort();
         }
     }
     return false;

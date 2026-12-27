@@ -15,8 +15,8 @@
 // Annotation ids, clear of Renown's others (74100 to about 77700): each
 // marker takes a block of MAXPLAYERS + 1, one id per viewer.
 #define SQ_ANNOTATION_BASE 78000
-// Robot markers: one per Engineer, then one for a zone.
-#define SQ_MAX_MARKERS 4
+// Robot markers: one per Engineer, then one for a zone and one for the fort.
+#define SQ_MAX_MARKERS 5
 // Engineer class health, the base of the max health bonus.
 #define SQ_ENGINEER_CLASS_HEALTH 125
 
@@ -30,12 +30,15 @@
 #define SQ_TEST_OFF 0
 #define SQ_TEST_PLAIN 1
 #define SQ_TEST_CIVILIAN 2
+#define SQ_TEST_FORT 3
 int g_SqTestRun = SQ_TEST_OFF;
 
 int g_SqTicks;
 int g_SqMarkerRefs[SQ_MAX_MARKERS];
 float g_SqRobotSpawns[RENOWN_ESCORT_MAX_SPAWNS][3];
 int g_SqRobotSpawnCount;
+
+#include "renown/sidequest/adapter_fort.inc"
 
 void SqAdapterMapStart()
 {
@@ -59,7 +62,7 @@ bool SqRunLive()
     return g_RunActive || g_SqTestRun != SQ_TEST_OFF;
 }
 
-// An Expedition with no run objective (no Raid, Escort, Civilian or Gauntlet).
+// An Expedition with no run objective (Raid, Escort, Gauntlet, Civilian, Fort).
 bool SqIsPlainExpedition()
 {
     if (g_SqTestRun != SQ_TEST_OFF)
@@ -84,7 +87,7 @@ bool SqWaveRunning()
     return g_SqTestRun != SQ_TEST_OFF || !IsRenownMvmRuntime() || GameRules_GetRoundState() == RoundState_RoundRunning;
 }
 
-// The Civilian mission is won: the run ends as a win.
+// The Civilian or the Fort mission is won: the run ends as a win.
 void SqWinRun(const char[] reason)
 {
     if (g_SqTestRun)
@@ -95,7 +98,7 @@ void SqWinRun(const char[] reason)
     EndRenownRunAsWin(reason);
 }
 
-// The Civilian wave is lost: it starts again and the run goes on (#239).
+// The Civilian's or the Fort's wave is lost: it starts again and the run goes on (#239).
 void SqLoseWave(const char[] reason)
 {
     if (g_SqTestRun)
@@ -303,6 +306,13 @@ bool IsSideQuestRobotMarker(int entity)
     return false;
 }
 
+// A standing Engineer or Courier of a side quest: robots arrive away from it
+// and out of its sight (exp_spawns.inc).
+bool IsSideQuestGuarded(int client)
+{
+    return SqGuardSlot(client) != -1 && IsClientInGame(client) && IsPlayerAlive(client);
+}
+
 // A floating label with the distance, seen through walls, that moves with
 // entity; every player sees it (id + their index).
 void SqShowFollowMarker(int id, int entity, const char[] text, float lifetime)
@@ -326,7 +336,7 @@ void SqHideMarker(int id)
     HideRenownWorldAnnotationFromAll(id);
 }
 
-// ---- The clock of the Civilian (Renown's objective clock) --------------------
+// ---- The clock of the Civilian and the Fort (Renown's objective clock) --------
 
 void SqStartClock(int seconds)
 {
@@ -377,6 +387,12 @@ int SqStartEscort()
     // it all the same (#337).
     RenownTrace("escort_start", "wave=%d courier=%d", g_Wave, courier);
     return courier > 0 ? GetClientUserId(courier) : 0;
+}
+
+// The Courier's max health, for this squad.
+int SqEscortHealth()
+{
+    return g_EscortMaxHealth;
 }
 
 void SqStopEscort()

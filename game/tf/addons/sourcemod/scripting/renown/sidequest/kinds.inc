@@ -50,6 +50,7 @@ void CreateSqKindConVars()
     g_SqCvarDestroyPerMerc = CreateConVar("renown_sidequest_destroy_per_merc", "2", "Side quests: robots to destroy added for every merc past the first", FCVAR_NOTIFY, true, 0.0, true, 20.0);
     g_SqCvarProtectEngineers = CreateConVar("renown_sidequest_protect_engineers", "2", "Side quests: Engineers to protect", FCVAR_NOTIFY, true, 1.0, true, float(SQ_MAX_ENGINEERS));
     g_SqCvarProtectHealth = CreateConVar("renown_sidequest_protect_health", "400", "Side quests: each protected Engineer's health with one merc", FCVAR_NOTIFY, true, 125.0, true, 5000.0);
+    CreateSqGuardConVars();
 }
 
 // Living robots by class (TFClassType).
@@ -99,12 +100,13 @@ bool SqStartKind(int kind, char[] goal, int maxlen)
             {
                 return false;
             }
+            SqGuardStart(SQ_GUARD_COURIER, GetClientOfUserId(g_SqCourierUserId), SqEscortHealth());
             strcopy(goal, maxlen, "Walk the Courier to the drop point");
         }
         case SQ_KIND_PROTECT:
         {
             int wanted = g_SqCvarProtectEngineers.IntValue;
-            if (SqSpawnEngineers(wanted, SqScaledEngineerHealth(g_SqCvarProtectHealth.IntValue)) < wanted)
+            if (SqSpawnEngineers(wanted, SqScaledEngineerHealth(g_SqCvarProtectHealth.IntValue), true) < wanted)
             {
                 return false;
             }
@@ -180,6 +182,7 @@ int SqTickKind(int kind, bool timeUp)
             {
                 if (g_SqCourierDown)
                 {
+                    SqGuardLogDown(SQ_GUARD_COURIER, "the Courier");
                     SqSetFail("The Courier is down", false);
                     return -1;
                 }
@@ -191,6 +194,9 @@ int SqTickKind(int kind, bool timeUp)
                 SqSetFail("Time ran out", true);
                 return -1;
             }
+            // Its health is set a moment after it joins.
+            g_SqGuardMost[SQ_GUARD_COURIER] = SqEscortHealth();
+            TickSqGuard(SQ_GUARD_COURIER, "the Courier");
             return 0;
         }
         case SQ_KIND_PROTECT:
@@ -198,9 +204,14 @@ int SqTickKind(int kind, bool timeUp)
             int fallen = SqTickEngineers();
             if (fallen != -1)
             {
+                SqGuardLogDown(fallen, g_SqEngineerNames[fallen]);
                 FormatEx(line, sizeof(line), "%s is down", g_SqEngineerNames[fallen]);
                 SqSetFail(line, true);
                 return -1;
+            }
+            for (int slot = 0; timeUp && slot < g_SqEngineerCount; slot++)
+            {
+                SqGuardLogStanding(slot, g_SqEngineerNames[slot]);
             }
             return timeUp ? 1 : 0;
         }

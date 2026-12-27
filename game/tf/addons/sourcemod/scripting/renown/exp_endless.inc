@@ -31,6 +31,8 @@ void CreateRenownExpeditionConVars()
     CreateRenownExpeditionPublicConVars();
     // Steady money (exp_cash.inc).
     CreateRenownExpeditionCashConVars();
+    // Every merc's boosts (expedition_boosts.inc).
+    CreateRenownExpeditionBoostConVars();
 }
 
 bool IsRenownExpeditionMode()

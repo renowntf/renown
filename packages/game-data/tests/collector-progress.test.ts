@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	AOT_ONLY_ROBOTS,
 	COLLECTOR_POINTS,
 	COLLECTOR_TOKEN_TIERS,
 	type CollectorInputs,
@@ -78,8 +79,8 @@ describe("Collector points", () => {
 			clearedMissionIds: [mission.popfile],
 		};
 		const one = collectorBreakdown(inputs);
-		// Robots are seen on a wave and collected once destroyed, never by a
-		// clear alone.
+		// Robots are collected by meeting them on a wave, never by a clear
+		// alone.
 		expect(one.robots).toBe(0);
 		expect(collectorOwned(inputs).robots.size).toBe(0);
 		expect(one.stamps).toBe(
@@ -95,25 +96,46 @@ describe("Collector points", () => {
 		);
 	});
 
-	test("a robot is collected once destroyed, nameless giants as giant-<class>", () => {
+	test("a robot is collected once met, nameless giants as giant-<class>", () => {
 		const giant = MVM_ROBOTS_GENERATED.find((r) => r.id === "giant-heavy");
-		const seenOnly = MVM_ROBOTS_GENERATED.find(
+		const [met, never] = MVM_ROBOTS_GENERATED.filter(
 			(r) => !r.id.startsWith("giant-")
 		);
-		if (!(giant && seenOnly)) throw new Error("no example robots");
+		const [aot] = AOT_ONLY_ROBOTS;
+		if (!(giant && met && never && aot)) throw new Error("no example robots");
 		const inputs: CollectorInputs = {
 			...none,
 			logged: [
-				{ destroyed: 3, giant: true, id: "heavy" },
-				// Seen on a wave but never destroyed: in the Book, not collected.
-				{ destroyed: 0, giant: false, id: seenOnly.id },
-				{ destroyed: 1, giant: false, id: "not-a-roster-robot" },
+				// Destroyed but never reported seen: what it unlocked stays.
+				{ destroyed: 3, giant: true, id: "heavy", seen: 0 },
+				// Met and never destroyed.
+				{ destroyed: 0, giant: false, id: met.id, seen: 1 },
+				{ destroyed: 0, giant: false, id: never.id, seen: 0 },
+				// A robot only Attack on Teufort sends.
+				{ destroyed: 0, giant: false, id: aot.id, seen: 2 },
+				{ destroyed: 1, giant: false, id: "not-a-roster-robot", seen: 1 },
 			],
 		};
 		expect(collectorBreakdown(inputs).robots).toBe(
-			COLLECTOR_POINTS.robot[giant.kind]
+			COLLECTOR_POINTS.robot[giant.kind] +
+				COLLECTOR_POINTS.robot[met.kind] +
+				COLLECTOR_POINTS.robot[aot.kind]
 		);
-		expect([...collectorOwned(inputs).robots]).toEqual(["giant-heavy"]);
+		expect(collectorOwned(inputs).robots).toEqual(
+			new Set(["giant-heavy", met.id, aot.id])
+		);
+	});
+
+	test("meeting a robot again, or destroying it, pays nothing more", () => {
+		const [robot] = MVM_ROBOTS_GENERATED;
+		if (!robot) throw new Error("no example robots");
+		const worth = (seen: number, destroyed: number) =>
+			collectorBreakdown({
+				...none,
+				logged: [{ destroyed, giant: false, id: robot.id, seen }],
+			}).robots;
+		expect(worth(1, 0)).toBe(COLLECTOR_POINTS.robot[robot.kind]);
+		expect(worth(40, 25)).toBe(worth(1, 0));
 	});
 
 	test("Halloween bosses pay for meeting and again for the first defeat", () => {

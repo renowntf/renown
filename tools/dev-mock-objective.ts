@@ -1,6 +1,6 @@
-// Example Raid, Escort and Gauntlet servers for the dev mock
-// (dev-mock-api.ts): one of each on the first map of today's window, so the
-// mission board, the field map and the lobby show mercs on the three
+// Example Raid, Escort, Civilian, Defend the Fort and Gauntlet servers for the
+// dev mock (dev-mock-api.ts): one of each on the first map of today's window,
+// so the mission board, the field map and the lobby show mercs on these
 // playlists. Example data only.
 
 import type {
@@ -26,6 +26,18 @@ const OBJECTIVE_SERVERS = [
 		members: ["Example Demoman", "Example Pyro", "Example Sniper", "Example Spy"],
 		mission: "Wave 7 · Spare Parts 2",
 		playlistId: "gauntlet",
+	},
+	{
+		address: "203.0.113.16:27015",
+		members: ["Example Medic Two", "Example Heavy Two"],
+		mission: "3 Engineers up",
+		playlistId: "civilian",
+	},
+	{
+		address: "203.0.113.17:27015",
+		members: ["Example Soldier Two", "Example Engie Two", "Example Pyro Two"],
+		mission: "Fort holding",
+		playlistId: "fort",
 	},
 ] as const;
 

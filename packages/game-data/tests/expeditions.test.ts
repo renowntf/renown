@@ -5,6 +5,7 @@ import {
 	AOT_POOL_MAPS,
 	DEFAULT_TUNABLES,
 	EXPEDITION_AOT_MAPS,
+	EXPEDITION_BOOSTS_LINE,
 	EXPEDITION_LIMITS,
 	expeditionServerViews,
 	getPlaylistState,
@@ -75,6 +76,14 @@ describe("a public drop-in server", () => {
 		).toBe(32);
 		expect(teamSize({ maxPlayers: 30, modifiers: [] })).toBe(6);
 		expect(teamSize({ maxPlayers: 30, modifiers: ["big_squad"] })).toBe(10);
+	});
+
+	test("the card lists every boost a merc gets (#187)", () => {
+		expect(EXPEDITION_BOOSTS_LINE).toBe(
+			"Every merc is boosted: endless ammo and metal, 5 health back every second, 20% faster attacks, 25% faster reloads and 25% more max health"
+		);
+		expect(expeditions.description).toContain(EXPEDITION_BOOSTS_LINE);
+		expect(expeditions.versusStock).toContain(EXPEDITION_BOOSTS_LINE);
 	});
 
 	test("a party of 32 fits an Expedition; 33 does not", () => {

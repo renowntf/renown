@@ -8,12 +8,23 @@ import {
 	isPlaylistId,
 	modifierById,
 	MVM_MISSIONS,
+	NAMED_BY_SERVER_PLAYLISTS,
 	OBJECTIVE_CONTRACTS,
 	PLAYLIST_ID_ORDER,
 	PLAYLIST_IDS,
 	playlistById,
+	serverRunsPlaylist,
 	TEAM_OBJECTIVE_EVENTS,
 } from "../src/index";
+
+// The playlists with an objective of their own, named as the playlist is.
+const OBJECTIVE_IDS: ReadonlySet<string> = new Set([
+	"raid",
+	"escort",
+	"gauntlet",
+	"civilian",
+	"fort",
+]);
 
 // Tuesday 1 Dec 2026 and the 13 days after it.
 const DAYS = Array.from(
@@ -42,6 +53,8 @@ describe("Raid and Escort playlists", () => {
 			"escort",
 			"invasion",
 			"gauntlet",
+			"civilian",
+			"fort",
 		]);
 		expect([...PLAYLIST_ID_ORDER]).toEqual([...PLAYLIST_IDS]);
 		expect(isPlaylistId("raid")).toBe(true);
@@ -51,8 +64,7 @@ describe("Raid and Escort playlists", () => {
 	test("carry their objective; the other playlists carry none", () => {
 		for (const id of PLAYLIST_IDS) {
 			const playlist = playlistById(id);
-			const objective =
-				id === "raid" || id === "escort" || id === "gauntlet" ? id : "none";
+			const objective = OBJECTIVE_IDS.has(id) ? id : "none";
 			expect(playlist.objective).toBe(objective);
 			for (const entry of getPlaylistState(id, DAYS[0] as Date).current
 				.entries) {
@@ -202,6 +214,95 @@ describe("Raid and Escort playlists", () => {
 			"missions",
 			"escort",
 		]);
+	});
+});
+
+describe("Civilian and Defend the Fort playlists", () => {
+	const HOLD_OUT = ["civilian", "fort"] as const;
+
+	test("are Expeditions with an 8 minute objective", () => {
+		expect(playlistById("civilian")).toMatchObject({
+			accent: "gold",
+			cadence: "daily",
+			durationLabel: "8 min",
+			label: "Civilian",
+			mode: "expedition",
+			tagline: "Keep all three Engineers alive",
+			xpMultiplier: 1.25,
+		});
+		expect(playlistById("fort")).toMatchObject({
+			accent: "red",
+			cadence: "daily",
+			durationLabel: "8 min",
+			label: "Defend the Fort",
+			mode: "expedition",
+			tagline: "Hold the line at the hatch",
+			xpMultiplier: 1.25,
+		});
+	});
+
+	test("run 2 stock maps a day, on other maps than the modes they avoid", () => {
+		const mapsOf = (id: "raid" | "escort" | (typeof HOLD_OUT)[number]) =>
+			WEEKS.map((date) =>
+				getPlaylistState(id, date).current.entries.map((entry) => entry.mapId)
+			);
+		const [raid, escort, civilian, fort] = [
+			mapsOf("raid"),
+			mapsOf("escort"),
+			mapsOf("civilian"),
+			mapsOf("fort"),
+		];
+		WEEKS.forEach((_, week) => {
+			const own = civilian[week] ?? [];
+			const holds = fort[week] ?? [];
+			expect(new Set(own).size).toBe(2);
+			expect(new Set(holds).size).toBe(2);
+			for (const mapId of own) {
+				expect(STOCK_MAP_IDS.has(mapId)).toBe(true);
+				expect(raid[week]).not.toContain(mapId);
+				expect(escort[week]).not.toContain(mapId);
+				expect(holds).not.toContain(mapId);
+			}
+		});
+	});
+
+	test("a pool of one map still fills both", () => {
+		const config = {
+			enabledMapIds: ["mvm_decoy"],
+			enabledMissionIds: ["mvm_decoy"],
+		};
+		for (const id of HOLD_OUT) {
+			const { entries } = getPlaylistState(id, DAYS[0] as Date, config).current;
+			expect(entries.map((entry) => entry.popfile)).toEqual(["mvm_decoy"]);
+		}
+	});
+
+	test("say what to hold in the subtitle, and take turns with No Respawns", () => {
+		for (const date of DAYS) {
+			const civilian = getPlaylistState("civilian", date).current;
+			const fort = getPlaylistState("fort", date).current;
+			for (const entry of civilian.entries) {
+				expect(entry.subtitle).toBe(`3 Engineers · ${entry.mapLabel}`);
+			}
+			for (const entry of fort.entries) {
+				expect(entry.subtitle).toBe(`Hold 8 min · ${entry.mapLabel}`);
+			}
+			const odd = pickDayOf(date) % 2 === 1;
+			expect(civilian.modifiers.includes("no_respawn")).toBe(!odd);
+			expect(fort.modifiers.includes("no_respawn")).toBe(odd);
+		}
+	});
+
+	test("only go to a server whose plugin names them", () => {
+		expect([...NAMED_BY_SERVER_PLAYLISTS]).toEqual([...HOLD_OUT]);
+		for (const id of HOLD_OUT) {
+			expect(serverRunsPlaylist(id, undefined)).toBe(false);
+			expect(serverRunsPlaylist(id, "missions,raid")).toBe(false);
+			expect(serverRunsPlaylist(id, `missions,${id}`)).toBe(true);
+		}
+		// Every older playlist runs on every build, and so does AOT.
+		expect(serverRunsPlaylist("raid", undefined)).toBe(true);
+		expect(serverRunsPlaylist("aot", undefined)).toBe(true);
 	});
 });
 

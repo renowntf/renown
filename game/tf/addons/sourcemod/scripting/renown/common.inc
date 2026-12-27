@@ -32,8 +32,6 @@
 #define RENOWN_MAX_SKELETONS 8
 #define RENOWN_TOKEN_TIER_COUNT 4
 #define RENOWN_MAX_WAVE_RECORDS 128
-#define RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE 112
-#define RENOWN_EXPEDITION_AMMO_REGEN_VALUE 1.0
 #define RENOWN_ENEMY_HEALTH_ATTRIBUTE 269
 #define RENOWN_MAX_SPAWN_LOCATIONS 2048
 
@@ -76,7 +74,7 @@ enum RenownModifier
 
 // The timed objective an Expedition run plays for (run_objective.inc): none
 // for a plain Expedition, the Raid playlist's control points or the Escort
-// playlist's Civilian; Gauntlet, the squad's roguelike run (gauntlet.inc); Civilian, the Engineers to keep alive (sidequest.inc). Same
+// playlist's Civilian; Gauntlet, the squad's roguelike run (gauntlet.inc); Civilian, the Engineers to keep alive, and Fort, the fort to hold (sidequest.inc). Same
 // order as the API's objective values.
 enum RenownObjective
 {
@@ -84,11 +82,11 @@ enum RenownObjective
     RenownObjective_Raid,
     RenownObjective_Escort,
     RenownObjective_Gauntlet,
-    RenownObjective_Civilian,
+    RenownObjective_Civilian, RenownObjective_Fort,
     RenownObjective_Count,
 };
 
-char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "gauntlet", "civilian" };
+char g_RenownObjectiveIds[RenownObjective_Count][] = { "none", "raid", "escort", "gauntlet", "civilian", "fort" };
 
 // x10: which mercs carry the ten-times clip and ammo attributes.
 bool g_RenownX10Applied[MAXPLAYERS + 1];

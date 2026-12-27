@@ -220,6 +220,11 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
         return Plugin_Changed;
     }
 #endif
+    // A robot at the fort turns to it and fires (sidequest/fort.inc).
+    if (DriveSqFortAttacker(client, buttons, vel, angles))
+    {
+        return Plugin_Changed;
+    }
     if (!g_EscortActive || client != GetRenownEscortCourier())
     {
         return Plugin_Continue;

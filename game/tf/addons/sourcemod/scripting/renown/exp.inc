@@ -15,6 +15,7 @@
 //   exp_hud.inc       the Gauntlet line and the words players read
 //   exp_config.inc    the admin's tunables
 //   exp_tanks.inc     no Tanks: they are removed as they appear
+//   expedition_boosts.inc  ammo, regen, fire rate, reload and max health
 //   robot_scale.inc   robots by squad size and modifiers, in every mode
 
 #include <navfile>
@@ -27,6 +28,7 @@
 #include "renown/exp_hud.inc"
 #include "renown/exp_config.inc"
 #include "renown/exp_tanks.inc"
+#include "renown/expedition_boosts.inc"
 
 // Map start, before the run starts: no sessions, places found again for
 // the new map. Sessions were closed at the last map's end.
@@ -55,6 +57,7 @@ bool ApplyRenownExpeditionMode()
     }
     RestoreRenownExpeditionPublic();
     RestoreRenownExpeditionCvars();
+    ClearRenownExpeditionBoosts();
     return false;
 }
 

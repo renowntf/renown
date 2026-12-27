@@ -5,6 +5,8 @@
 // (gauntlet-board.ts); these are the rest:
 // - Blitz, Elite Ops, Raid, Escort and Invasion: the fastest clear on each
 //   map, and the most robots destroyed and the most damage in one run.
+// - Civilian and Defend the Fort: the last two only, as their clock sets how
+//   long every win takes.
 // - Expeditions, which never end: the longest run, the most waves survived
 //   and the most robots destroyed in one run (each merc's own session).
 // A merc board lists each merc once, at their best. Every number is a
@@ -18,6 +20,8 @@ export const MODE_RECORD_PLAYLISTS = [
 	"raid",
 	"escort",
 	"invasion",
+	"civilian",
+	"fort",
 	"expeditions",
 ] as const satisfies readonly PlaylistId[];
 export type ModeRecordPlaylist = (typeof MODE_RECORD_PLAYLISTS)[number];
@@ -123,9 +127,11 @@ export const MODE_RECORD_BOARDS: Readonly<
 	Record<ModeRecordPlaylist, readonly ModeRecordStat[]>
 > = {
 	blitz: ["clear", "robots", "damage"],
+	civilian: ["robots", "damage"],
 	elite: ["clear", "robots", "damage"],
 	escort: ["clear", "robots", "damage"],
 	expeditions: ["survived", "waves", "robots"],
+	fort: ["robots", "damage"],
 	invasion: ["clear", "robots", "damage"],
 	raid: ["clear", "robots", "damage"],
 };

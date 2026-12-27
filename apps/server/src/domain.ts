@@ -158,6 +158,12 @@ export type StoredServerHeartbeat = {
 	 */
 	aotReady?: boolean | null;
 	/**
+	 * The playlists its plugin build runs, with commas between, so the pool
+	 * never sends it to a newer one (game-data playlist-support.ts). Missing
+	 * from an older plugin: every playlist that came before the list.
+	 */
+	playlists?: string | null;
+	/**
 	 * An admin's sm_renown_mode holds its mode (#151), so the walk-in rule
 	 * never moves it; a queue order still does. Missing: not held.
 	 */

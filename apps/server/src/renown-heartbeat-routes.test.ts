@@ -195,6 +195,8 @@ describe("Renown route invariants", () => {
 			"escort",
 			"invasion",
 			"gauntlet",
+			"civilian",
+			"fort",
 		]);
 		for (const state of data.playlists) {
 			expect(state.current.entries.length).toBeGreaterThan(0);

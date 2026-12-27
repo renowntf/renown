@@ -12,12 +12,12 @@ import { BreadcrumbJsonLd, ItemListJsonLd } from "@/components/json-ld";
 import { lobbyPhoto } from "@/components/map-photos";
 import RenownPortal from "@/components/renown-portal";
 import { readGoalsSeed } from "@/lib/goals-seed-server";
-import { pageMeta, playlistNames } from "@/lib/site";
+import { PLAYLIST_COUNT_WORD, pageMeta } from "@/lib/site";
 
 const TITLE = "Play Mann vs. Machine";
 
 export const metadata: Metadata = pageMeta({
-	description: `Pick a playlist and queue for co-op MvM: ${playlistNames("or")}, each on its own schedule.`,
+	description: `Pick one of ${PLAYLIST_COUNT_WORD} playlists and queue for co-op Mann vs. Machine, each on its own schedule.`,
 	path: PLAY_PATH,
 	title: TITLE,
 });

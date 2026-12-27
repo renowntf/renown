@@ -117,14 +117,19 @@ void ResetRenownGauntletMerc(int client)
     }
 }
 
+// TF2's own health of a class, by TFClassType.
+int GetRenownClassBaseHealth(int classIndex)
+{
+    return classIndex >= 1 && classIndex < sizeof(g_RenownClassBaseHealth) ? g_RenownClassBaseHealth[classIndex] : 125;
+}
+
 // Max health from Sandbag Plating and Glass Cannon, for the merc's class.
 int GetRenownGauntletHealthDelta(int client)
 {
     int delta = GetRenownPerkNumber(Perk_SandbagPlating, 0) * g_GauntletPerkLevel[client][Perk_SandbagPlating];
     if (g_GauntletPerkLevel[client][Perk_GlassCannon] > 0)
     {
-        int classIndex = view_as<int>(TF2_GetPlayerClass(client));
-        int base = classIndex >= 1 && classIndex < sizeof(g_RenownClassBaseHealth) ? g_RenownClassBaseHealth[classIndex] : 125;
+        int base = GetRenownClassBaseHealth(view_as<int>(TF2_GetPlayerClass(client)));
         delta -= RoundToFloor(float(base) * GetRenownPerkShare(Perk_GlassCannon, 1));
     }
     return delta;

@@ -45,11 +45,8 @@ function missionCount(count: number): string {
 	return `${count} ${count === 1 ? "mission" : "missions"}`;
 }
 
-/** How to collect a robot: where it walks in, or what is left once seen. */
-function robotHow(robot: MvmRobotDefinition, seen: boolean): string {
-	if (seen) {
-		return "Seen on your wave. Help destroy one to collect it.";
-	}
+/** How to collect a robot: where it walks in. */
+function robotHow(robot: MvmRobotDefinition): string {
 	const [first] = robot.missions;
 	if (!first) {
 		return "Not in any mission.";
@@ -59,7 +56,7 @@ function robotHow(robot: MvmRobotDefinition, seen: boolean): string {
 		others > 0
 			? ` or ${others} other ${others === 1 ? "mission" : "missions"}`
 			: "";
-	return `Walks in on ${robotMissionName(first.missionId).name}${more}. See it on your wave, then help destroy one to collect it.`;
+	return `Walks in on ${robotMissionName(first.missionId).name}${more}. Meet it on your wave to collect it.`;
 }
 
 /** What a robot is and where it walks in, AOT's missions among them. */
@@ -82,10 +79,10 @@ function robotDetail(
 }
 
 /** Every robot Gray Mann sends, by name, read from TF2's own population
- * files and Attack on Teufort's. A robot is seen once it walks in on a
- * merc's wave, and collected once the merc helps destroy one, both from the
- * game's robot log, on any mode and either side. Clearing a mission collects
- * nothing by itself. */
+ * files and Attack on Teufort's. A robot is collected once the merc meets
+ * it: it walks in on their wave, or they damage one. That comes from the
+ * game's robot log, on any mode and either side, and the log counts the ones
+ * destroyed apart. Clearing a mission collects nothing by itself. */
 export function robotsChapter(
 	snapshot: PortalSnapshot,
 	authenticated: boolean,
@@ -113,29 +110,28 @@ export function robotsChapter(
 		const seenIn = robot.missions.filter((m) =>
 			cleared.has(m.missionId)
 		).length;
-		// Only the game's own log counts: seen when it walked in on your
-		// wave, collected once you helped destroy one.
+		// Only the game's own log counts. A robot logged as destroyed and
+		// never seen is met too.
 		const line = authenticated ? log?.get(robot.id) : undefined;
-		const collected = (line?.destroyed ?? 0) > 0;
-		const seen = collected || (line?.seen ?? 0) > 0;
+		const met = (line?.seen ?? 0) > 0 || (line?.destroyed ?? 0) > 0;
 		return {
 			count: line?.destroyed,
 			detail: robotDetail(robot, aot.length, onlyAot),
-			how: robotHow(robot, seen),
+			how: robotHow(robot),
 			id: `robot-${robot.id}`,
 			image: robotHeadStill(robot),
 			kind: ROBOT_KIND_LABELS[robot.kind],
 			label: robot.name,
 			modes: robotModesOf(stockSightings, aot),
 			number,
-			owned: collected,
+			owned: met,
 			points: COLLECTOR_POINTS.robot[robot.kind],
-			progress: { goal: 2, value: (seen ? 1 : 0) + (collected ? 1 : 0) },
-			progressText: line
-				? `Seen ${formatNumber(line.seen)} · destroyed ${formatNumber(line.destroyed)}`
-				: "Not seen yet",
-			robot: { log: line, number, robot, seen, seenIn },
-			seen,
+			progress: { goal: 1, value: met ? 1 : 0 },
+			progressText:
+				line && met
+					? `Met ${formatNumber(line.seen)} · destroyed ${formatNumber(line.destroyed)}`
+					: "Not met yet",
+			robot: { log: line, number, robot, seen: met, seenIn },
 			sound: "item-weapon",
 			tone: ROBOT_TONES[robot.kind],
 		};
@@ -154,7 +150,7 @@ export function robotsChapter(
 	};
 	return {
 		blurb:
-			"Everyone who fights you. Every robot Gray Mann sends, by the name it walks in under, read straight from the mission files: TF2's own, and Attack on Teufort's on either side, Defend and Invasion alike. The Halloween bosses that crash a wave are here too. A robot shows up here once it walks in on your wave, and it is collected once you help destroy one. Open a robot to turn its model and see where it walks in.",
+			"Everyone who fights you. Every robot Gray Mann sends, by the name it walks in under, read straight from the mission files: TF2's own, and Attack on Teufort's on either side, Defend and Invasion alike. The Halloween bosses that crash a wave are here too. A robot is collected the first time you meet it: it walks in on your wave, or you damage one. The ones you help destroy are counted too. Open a robot to turn its model and see where it walks in.",
 		id: "robots",
 		label: "Enemies",
 		sets: [bossesSet(authenticated, log), ...sets, aotOnly],

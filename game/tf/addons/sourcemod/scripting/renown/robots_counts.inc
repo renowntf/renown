@@ -30,6 +30,22 @@ void AddRenownRobotCount(int client, int robot, bool destroyed)
     g_RobotSessionSeen[client][robot] = true;
 }
 
+// A merc who joined after a robot arrived meets it by damaging it. Once per
+// kind and session: the sighting only has to reach the merc's log, with the
+// next report. A robot not read yet (-1) counts for the whole team when it is.
+void MeetRenownRobotByDamage(int client, int robot)
+{
+    if (robot < 0 || g_RobotSessionSeen[client][robot])
+    {
+        return;
+    }
+    AddRenownRobotCount(client, robot, false);
+    if (g_RobotSessionSeen[client][robot])
+    {
+        LogMessage("Renown robot log: a merc met %s by damaging it", g_RobotIds[robot]);
+    }
+}
+
 void CountRenownRobotSeen(int robot, int classIndex, bool giant, bool boss, const char[] icon)
 {
     bool credited[MAXPLAYERS + 1];
@@ -120,6 +136,10 @@ public Action OnRenownTankDamaged(int victim, int &attacker, int &inflictor, flo
 {
     if (damage > 0.0 && attacker >= 1 && attacker <= MaxClients && IsRenownRobotMerc(attacker))
     {
+        if (!g_RobotTankHitBy[attacker])
+        {
+            MeetRenownRobotByDamage(attacker, FindOrAddRenownRobot("tank", "Tank", "tank", RENOWN_ROBOT_CLASS_TANK, false, true));
+        }
         g_RobotTankHitBy[attacker] = true;
     }
     return Plugin_Continue;

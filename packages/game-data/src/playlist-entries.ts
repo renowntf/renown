@@ -4,6 +4,7 @@
 import type { RenownAdminConfig } from "./admin-config";
 import { AOT_POOL_ROUTES } from "./aot-routes";
 import { isExpeditionAotMap } from "./expeditions";
+import { FULL_ROSTER_LABEL } from "./full-roster";
 import { dayIndex } from "./lib/rotation-calendar";
 import { findMapById } from "./maps";
 import { MVM_MISSIONS } from "./mvm-missions";
@@ -31,7 +32,9 @@ export function playlistEntry(
 	const waves = mode === "expedition" ? null : facts.waves;
 	let subtitle = `${waves} ${waves === 1 ? "wave" : "waves"} · ${mapLabel}`;
 	if (mode === "expedition") {
-		subtitle = `Endless · ${mapLabel}`;
+		// On an MvM map the plugin plays its own mission (full-roster.ts).
+		const roster = candidate.kind === "stock" ? ` ${FULL_ROSTER_LABEL}` : "";
+		subtitle = `Endless${roster} · ${mapLabel}`;
 	} else if (startWave > 1 && waves) {
 		subtitle = `Waves ${startWave}-${waves} · ${mapLabel}`;
 	}

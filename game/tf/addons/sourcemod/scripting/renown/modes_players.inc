@@ -7,6 +7,8 @@
 // The mercs' own auto ready is auto_ready.inc.
 // Included from modes.inc.
 
+// The Courier bot (escort_fight.inc). Mercs keep TF2's own limits and
+// recharging items (KeepRenownMercAmmo in expedition_boosts.inc).
 void RefillPlayerAmmo(int client)
 {
     if (!HasEntProp(client, Prop_Send, "m_iAmmo"))
@@ -26,28 +28,6 @@ void RefillPlayerAmmo(int client)
     {
         SetEntProp(client, Prop_Send, "m_iAmmo", 999, 4, ammo);
     }
-}
-
-void ApplyExpeditionAmmoRegen(int client)
-{
-#if defined _tf2attributes_included
-    if (!LibraryExists("tf2attributes") || !IsRenownPlayer(client) || !IsPlayerAlive(client))
-    {
-        return;
-    }
-
-    // Attribute 112 is an on-wearer percentage that replenishes reserved ammo
-    // every five seconds. 100% plus the server refill loop makes the Expedition
-    // rule reliable even for weapons whose client ammo HUD lags behind.
-    Address current = TF2Attrib_GetByDefIndex(client, RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE);
-    if (current == Address_Null || FloatAbs(TF2Attrib_GetValue(current) - RENOWN_EXPEDITION_AMMO_REGEN_VALUE) > 0.01)
-    {
-        if (TF2Attrib_SetByDefIndex(client, RENOWN_EXPEDITION_AMMO_REGEN_ATTRIBUTE, RENOWN_EXPEDITION_AMMO_REGEN_VALUE))
-        {
-            TF2Attrib_ClearCache(client);
-        }
-    }
-#endif
 }
 
 void ApplyMvMPlayerLimits()

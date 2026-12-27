@@ -77,3 +77,53 @@ with the objective `escort-leg`, a cleared escort `escort-clear`. The seed
 contracts `escort-safe-passage` ("Safe passage", deliver 9 escort legs) and
 `escort-civilian-protection` ("Civilian protection", clear 3 escorts) count
 them.
+
+## Civilian and Defend the Fort
+
+Two more run objectives on the Expedition engine (#188, #185), each its own
+daily playlist (`civilian`, `fort`; `objective-playlists.ts`). Both hold one
+wave until a clock runs out: up at the end wins the mission, lost starts the
+wave again. Player rules: [Civilian and Defend the Fort](/docs/civilian-and-fort).
+Code: `sidequest/civilian.inc`, `sidequest/fort.inc`, `sidequest/fort_place.inc`.
+
+**Which servers get them.** The plugin names every playlist it can run in the
+heartbeat's optional `playlists`. The API only puts a pool server on Civilian
+or Defend the Fort when they are in it (`playlist-support.ts`,
+`server-pool.ts`), so a server on an older build never gets one.
+
+**The fort** is TF2's own `props_mvm/barrel_crate.mdl` behind four
+`sack_stack.mdl`. It is placed in the setup, on open ground around
+`func_capturezone`, and removed at the end of the round, on a mode change and
+on plugin unload. TF2's own damage to it is always blocked; twice a second the
+plugin counts the robots, giants and Tanks at it and takes health off. Its
+health and that damage both follow `g_RenownScaleDamage` (`robot_scale.inc`).
+A robot at the fort is turned to it and holds fire in `OnPlayerRunCmd`. A map
+with no room for a fort plays a plain Expedition.
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_civilian_seconds` | `480` | Seconds every Engineer must live |
+| `renown_civilian_engineers` | `3` | Engineers on the field |
+| `renown_civilian_health` | `500` | An Engineer's health with one merc |
+| `renown_civilian_health_per_merc` | `100` | Added for every merc past the first |
+| `renown_civilian_health_max` | `1200` | Cap on it |
+| `renown_civilian_xp` | `500` | XP each for a win |
+| `renown_fort_seconds` | `480` | Seconds the fort must stand |
+| `renown_fort_health` | `6000` | Its health with one merc |
+| `renown_fort_health_per_merc` | `1500` | Added for every merc past the first |
+| `renown_fort_health_max` | `30000` | Cap on it, before the damage multiplier |
+| `renown_fort_xp` | `500` | XP each for a win |
+| `renown_fort_moves` | `0` | `1`: a new place after each lost wave |
+| `renown_fort_robot_damage` | `12` | Damage a second from each robot at it |
+| `renown_fort_giant_scale` | `4` | A giant counts as this many robots |
+| `renown_fort_tank_damage` | `150` | Damage a second from each Tank near it |
+| `renown_fort_buster_damage` | `1200` | Damage of a Sentry Buster's blast near it |
+| `renown_fort_melee_reach` | `220` | Units for melee weapons and flames |
+| `renown_fort_ranged_reach` | `900` | Units for guns, with a clear line |
+| `renown_fort_tank_reach` | `450` | Units for a Tank |
+| `renown_fort_buster_reach` | `400` | Units for a Sentry Buster |
+| `renown_fort_distract` | `250` | A merc this near keeps a robot off it |
+
+Log lines: `Renown civilian started|won|lost|waits on <map>` and `Renown fort
+placed|started|under attack|hit|won|lost|waits on <map>`. The fort's balance
+is an estimate until live runs say more.

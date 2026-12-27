@@ -12,7 +12,14 @@ const entries = (id: Parameters<typeof getPlaylistState>[0]) =>
 
 describe("The order sheet's mission name under the photo", () => {
 	test("a map with no mission name is named once, on the photo", () => {
-		for (const id of ["expeditions", "raid", "escort", "gauntlet"] as const) {
+		for (const id of [
+			"expeditions",
+			"raid",
+			"escort",
+			"civilian",
+			"fort",
+			"gauntlet",
+		] as const) {
 			for (const entry of entries(id)) {
 				expect(missionHeading(entry)).toBeNull();
 			}

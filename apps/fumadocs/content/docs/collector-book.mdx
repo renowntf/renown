@@ -14,7 +14,7 @@ description: The album on the Items page that shows every item there is to earn 
 <InShort>
 - **Every item has a mount.** Owned items fill in, in full colour. Missing ones are a dashed outline with a number.
 - **Point at a mount** to see how to get it, with your progress where the game counts one.
-- **Robots go Not seen, Seen, Collected.** Only helping destroy one collects it.
+- **Robots unlock when you meet them.** The first time a kind of robot walks in on your wave, or you damage one, it is yours.
 - **Map stamps** come from clearing missions, and gain a gold frame when every mission on the map is done.
 </InShort>
 
@@ -50,7 +50,7 @@ The book shows a chapter only when it has items.
     Clear any mission on the map.
   </PicCard>
   <PicCard art="/assets/renown/bosses/goal/sir-nukesalot.webp" fit="contain" title="Enemies" tags={["Bosses", "Giants", "Ranks"]}>
-    Help destroy the robot on a wave.
+    Meet the robot on a wave.
   </PicCard>
   <PicCard art="/assets/art/season-pass/stamp-holly.svg" fit="contain" title="Pass stamps" tags={["Season pass"]}>
     Claim it on the season pass. These add no Collector points.
@@ -69,7 +69,7 @@ The book shows a chapter only when it has items.
 | Spells | Spell tokens, Weapon imprints | Both are bought with Australium bars in game: the spell in `!spells`, the imprint in `!armory` |
 | Tokens | Class tokens, Weapon tokens | You hold at least one right now |
 | Map stamps | Mann Co. maps, Attack on Teufort, Community maps | You clear any mission on the map (see [Map stamps](#map-stamps)) |
-| Enemies | Halloween bosses, Bosses, Giants, The ranks, Support and Tank, Attack on Teufort robots | You help destroy the robot on a wave (see [Enemies](#enemies)); a Halloween boss when it turns up on your wave |
+| Enemies | Halloween bosses, Bosses, Giants, The ranks, Support and Tank, Attack on Teufort robots | You meet the robot on a wave (see [Enemies](#enemies)); a Halloween boss when it turns up on your wave |
 | Pass stamps | One set of five for each season pass theme | You claim it on the season pass, in any season |
 | Hats, Paints, Unusuals | Hats by class, paint cans by price, unusual effects | It is in your backpack |
 
@@ -90,19 +90,19 @@ The Hats, Paints and Unusuals chapters are read from the Mann Co. Catalog and yo
 
 ## Enemies
 
-Every robot in the Enemies chapter goes through three steps, all read from what the game servers report about you, never from a mission clear alone.
+Every robot in the Enemies chapter unlocks the first time you meet it, one entry for each kind of robot. This is read from what the game servers report about you, never from a mission clear alone.
 
 <Flow
   steps={[
-    ["Not seen", "A shadow and a number. Its file shows a silhouette."],
-    ["Seen", "It walked in on your wave while you fought it, on either side. The mount turns grey."],
-    ["Collected", "You killed it, assisted, or damaged it before it died. Full colour, with your count."],
+    ["Not met", "A shadow and a number. Its file shows a silhouette."],
+    ["Collected", "It walked in on your wave, on either side, or you damaged one. Full colour."],
+    ["Destroyed", "Counted apart: every one you killed, assisted on, or damaged before it died."],
   ]}
 />
 
-- **Not seen.** The mount shows the robot's shadow and its number, and its file shows it as a silhouette.
-- **Seen.** The robot walked in on your wave while you were fighting it: on RED, or on BLU in Invasion. Its mount shows the robot in grey, and its info box says "seen, not collected".
-- **Collected.** You helped destroy one: the kill, an assist, or damage before it died. The mount fills in, in full colour, with the count you have destroyed. Only a collected robot adds Collector points.
+- **Not met.** The mount shows the robot's shadow and its number, and its file shows it as a silhouette.
+- **Collected.** The robot walked in on your wave while you were on the mercs' team: RED, or BLU in Invasion. If you joined after it walked in, damaging it counts too. The mount fills in, in full colour, and adds its Collector points once.
+- **Destroyed.** The kill, an assist, or damage before it died. The robot's info box and file show how many you have met and how many you helped destroy.
 
 ## Map stamps
 

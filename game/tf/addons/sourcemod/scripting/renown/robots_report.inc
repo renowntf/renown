@@ -214,6 +214,7 @@ void AnnounceRenownRobotDiscoveries(int client, HTTPResponse response)
     {
         return;
     }
+    LogMessage("Renown Collector's Book: %d new for a merc on %s: %s", total, g_CurrentMission, names);
     if (total > listed)
     {
         RenownChat(client, "New in Collector's Book: {collectors}%s{reset} +%d", names, total - listed);

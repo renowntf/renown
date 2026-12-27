@@ -19,7 +19,7 @@ void CreateRenownModeConVars()
     g_CvarPublicAddress = CreateConVar("renown_public_address", "", "Public server address shown in the Renown operation browser");
     g_CvarMissionId = CreateConVar("renown_mission_id", "auto", "Current Mission/run ID; auto derives it from map and mode");
     g_CvarExpeditionAutostart = CreateConVar("renown_expedition_autostart", "1", "Start Expedition waves on non-MvM maps", FCVAR_NOTIFY);
-    g_CvarExpeditionUnlimitedAmmo = CreateConVar("renown_expedition_unlimited_ammo", "1", "Give Expedition players unlimited ammo", FCVAR_NOTIFY);
+    g_CvarExpeditionUnlimitedAmmo = CreateConVar("renown_expedition_unlimited_ammo", "1", "Expedition mercs never run out of reserve ammo and metal", FCVAR_NOTIFY);
     g_CvarExpeditionAutoReady = CreateConVar("renown_expedition_auto_ready", "1", "Automatically ready all human players when an Expedition MvM run is waiting to start", FCVAR_NOTIFY);
     g_CvarExpeditionRegenDelay = CreateConVar("renown_expedition_regen_delay", "4.0", "Seconds without damage before Expedition regen begins");
     g_CvarExpeditionRegenRate = CreateConVar("renown_expedition_regen_rate", "18.0", "Expedition health regenerated per second");
@@ -236,6 +236,8 @@ void ResetRenownMapTimerHandles()
 
 void KillRenownModeTimers()
 {
+    // The fort leaves the map with the plugin (sidequest/fort.inc).
+    StopSideQuestFort();
     // Nobody is left to follow the squad (robot_scale.inc).
     ResetRenownRobotScale();
     if (g_SyncTimer != null)

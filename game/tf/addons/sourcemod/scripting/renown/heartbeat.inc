@@ -189,6 +189,11 @@ void SyncRenownServerHeartbeat()
         }
         // Whether it can run Attack on Teufort: the AOT build and an AOT map.
         payload.SetBool("aotReady", IsRenownAotReady());
+        // The playlists this build runs: the API only moves it to a newer one
+        // it names (playlist-support.ts).
+        char runs[256];
+        ImplodeStrings(g_RenownPlaylistIds, RENOWN_PLAYLIST_COUNT, ",", runs, sizeof(runs));
+        payload.SetString("playlists", runs);
     }
     AddRenownCrewHeld(payload);
     // In a run or not, its wave and the seats the queue may fill (shorthanded.inc).

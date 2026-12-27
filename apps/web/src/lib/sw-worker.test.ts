@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 
+import {
+	COMMUNITY_REDIRECTS,
+	LOCKER_REDIRECTS,
+	MATCH_REDIRECTS,
+	PICK_REDIRECTS,
+	PLAY_REDIRECTS,
+} from "./old-addresses";
 import { loadWorker } from "./sw-load";
 
 // The whole service worker (public/sw/), loaded as /sw.js loads it for build
@@ -125,11 +132,13 @@ function startWorker(build: string) {
 	return loadWorker<{
 		MEDIA: string;
 		PAGES: string;
+		SHELL: string[];
 		STATIC: string;
 		trim: (name: string) => Promise<void>;
 	}>(FILES, { caches, fetch: fakeFetch, self }, [
 		"MEDIA",
 		"PAGES",
+		"SHELL",
 		"STATIC",
 		"trim",
 	]);
@@ -203,6 +212,34 @@ describe("the worker's stores", () => {
 		await fire("activate");
 		expect(await caches.keys()).toEqual(["renown-b-media"]);
 		expect(claimed).toBe(true);
+	});
+});
+
+describe("the shell for offline use", () => {
+	test("names no old address: a redirected page cannot be stored", () => {
+		const old = [
+			...LOCKER_REDIRECTS,
+			...COMMUNITY_REDIRECTS,
+			...PLAY_REDIRECTS,
+			...MATCH_REDIRECTS,
+			...PICK_REDIRECTS,
+		].map((rule) => rule.source);
+		const { SHELL } = startWorker("b");
+		expect(SHELL).toContain("/play/expeditions");
+		expect(SHELL.filter((path) => old.includes(path))).toEqual([]);
+	});
+
+	test("is fetched once a build, not on every visit", async () => {
+		const { PAGES, SHELL } = startWorker("b");
+		const visit = () => fire("message", { data: { build: "b", type: "art" } });
+		await visit();
+		const pages = caches.stores.get(PAGES);
+		for (const path of SHELL) {
+			expect(pages?.has(`${ORIGIN}${path}`)).toBe(true);
+		}
+		fetched = [];
+		await visit();
+		expect(fetched.map((file) => file.url)).toEqual(["/offline-art.json"]);
 	});
 });
 

@@ -12,7 +12,8 @@
 //     and counts it gone, so the wave still ends when its robots are down
 //   - the Tank icon is cleared from the wave bar while the wave runs
 //   - the announcer's "Tank incoming" lines are not played
-// The Gauntlet and Missions keep their Tanks.
+// The Gauntlet and Missions keep their Tanks, and Defend the Fort has one
+// that cannot open the hatch (exp_roster_tank.inc).
 // renown_expedition_tanks 1 brings them back.
 
 // Wave bar icons that start with this are Tanks ("tank", and the custom
@@ -42,14 +43,22 @@ bool IsRenownTankFreeRun(bool expedition, RenownObjective objective, bool tanksK
 bool IsRenownExpeditionTankFree()
 {
     bool kept = g_CvarExpTanks != null && g_CvarExpTanks.BoolValue;
-    return IsRenownTankFreeRun(g_Mode == Mode_Expedition, GetRenownRunObjective(), kept);
+    return IsRenownTankFreeRun(g_Mode == Mode_Expedition, GetRenownRunObjective(), kept) && !IsRenownRosterTankRun();
 }
 
 // From OnEntityCreated (playlist_effects.inc). The spawner sets the Tank up
 // after it is created, so it goes on the next frame.
 void HandleRenownExpeditionTankCreated(int entity, const char[] classname)
 {
-    if (entity > MaxClients && StrEqual(classname, "tank_boss", false) && IsRenownExpeditionTankFree())
+    if (entity <= MaxClients || !StrEqual(classname, "tank_boss", false))
+    {
+        return;
+    }
+    if (IsRenownRosterTankRun())
+    {
+        StartRenownRosterTank(entity);
+    }
+    else if (IsRenownExpeditionTankFree())
     {
         RequestFrame(Frame_RemoveRenownExpeditionTank, EntIndexToEntRef(entity));
     }
@@ -71,6 +80,10 @@ public Action Event_RenownExpeditionTankAlert(Event event, const char[] name, bo
 {
     char sound[64];
     event.GetString("sound", sound, sizeof(sound));
+    if (HandleRenownRosterTankAlert(sound))
+    {
+        return Plugin_Handled;
+    }
     if (StrContains(sound, RENOWN_EXP_TANK_ALERT, false) == 0 && IsRenownExpeditionTankFree())
     {
         return Plugin_Handled;
@@ -82,12 +95,16 @@ public Action Event_RenownExpeditionTankAlert(Event event, const char[] name, bo
 void TickRenownExpeditionTanks()
 {
     float now = GetGameTime();
-    if (now < g_ExpTankBarNextAt || !IsRenownExpeditionTankFree())
+    // The game time starts over on a new map.
+    if (now < g_ExpTankBarNextAt && g_ExpTankBarNextAt - now <= RENOWN_EXP_TANK_BAR_EVERY)
     {
         return;
     }
     g_ExpTankBarNextAt = now + RENOWN_EXP_TANK_BAR_EVERY;
-    ClearRenownWaveBarTanks();
+    if (IsRenownExpeditionTankFree())
+    {
+        ClearRenownWaveBarTanks();
+    }
 }
 
 bool IsRenownTankIcon(const char[] icon)

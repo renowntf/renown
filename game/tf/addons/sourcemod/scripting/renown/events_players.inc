@@ -21,10 +21,6 @@ void EventPlayerSpawn(Event event)
     }
     else if (IsRenownPlayer(client))
     {
-        if (g_Mode == Mode_Expedition)
-        {
-            ApplyExpeditionAmmoRegen(client);
-        }
         // Expedition and queue runs ready the merc (auto_ready.inc).
         QueueRenownAutoReady(client);
         if (g_Mode == Mode_Expedition && g_RespawnAtGrave[client])

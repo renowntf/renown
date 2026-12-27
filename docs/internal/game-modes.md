@@ -65,7 +65,7 @@ The effects are in `playlist_squad_modifiers.inc` and `playlist_fog.inc`.
   server that does not name them. The site still shows the window's modifier, so
   a server on an older build runs that window without it until it updates.
 
-Daily playlists (Expeditions, Raid, Escort, Invasion) turn over at 09:00 UTC
+Daily playlists (Expeditions, Raid, Escort, Civilian, Defend the Fort, Invasion) turn over at 09:00 UTC
 (5 pm SGT) and pick with the UTC day the window ends on; weekly ones (Missions,
 Elite Ops, Gauntlet) on Tuesday 09:00 UTC (`ROTATION_RESET_HOUR_UTC` in
 lib/rotation-calendar.ts). Contracts still turn at 00:00 UTC.
@@ -79,12 +79,12 @@ the way Hardcore does, but for the whole run instead of until the wave ends.
 
 ### How a server follows its playlist
 
-Set `renown_playlist missions|expeditions|blitz|elite|raid|escort` in the
-server config.
+Set `renown_playlist missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|civilian|fort`
+in the server config.
 At every map start the plugin calls the public
 `GET /api/renown/playlists/<id>/server?map=<map>&popfile=<popfile>&modifiers=<ids>` and gets
 the mode, popfile, start wave, modifiers, XP multiplier and `objective`
-(`none`, `raid` or `escort`; an older API without it means `none`) for the
+(`none`, `raid`, `escort`, `gauntlet`, `civilian` or `fort`; an older API without it means `none`) for the
 current map, plus the next map. After a mission ends (or a Raid or Escort run ends) it
 changes to that next map. When the rotation window moves on and the current map
 is no longer in it, an empty server switches at once and a busy one finishes
@@ -152,21 +152,29 @@ This covers every Expedition run named in `renown_random_spawns`: `expeditions` 
 
 ### Every robot
 
-The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replaces the stock mission of a plain Expedition (objective none) on an MvM map, with `renown_expedition_roster` (1). Not on AOT maps, and not for Raid, Escort, Invasion or the Gauntlet.
+The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replaces the stock mission of a plain Expedition (objective none) on an MvM map, with `renown_expedition_roster` (1). Not on AOT maps, and not for Invasion, the Gauntlet or a Civilian run. A Raid, Escort or Defend the Fort run on an MvM map plays the same file, and only the Fort with the Tank. The Play screen names it from game-data `full-roster.ts` (`Endless Full Roster · <map>`); a server with the roster turned off still shows that name there.
 
 - At map start `ApplyRenownPlaylistPopfile` calls `PrepareRenownRoster`. It reads the playlist's stock popfile from the game files (VPK, read only), keeps its robot spawn points (`Where`), Sniper and Spy mission spots, the first wave's `StartWaveOutput` / `InitWaveOutput` / `DoneOutput` relays and the top settings (`StartingCurrency`, `RespawnWaveTime`, `EventPopfile`, ...), then writes `scripts/population/<map>_renown_roster.pop` (temp file and rename) and loads it with `tf_mvm_popfile`.
-- The file is built from TF2's own templates (`#base robot_standard.pop` and `robot_giant.pop`) and a few inline robots, so no Valve popfile is copied into git. 8 batches (TF2 endless cycles them): a RandomChoice of 36 robots, up to 3 giants from 30, a boss in batch 6, and Sniper, Spy, Engineer and Sentry Buster missions. 77 robots, all but the Tank.
+- The file is built from TF2's own templates (`#base robot_standard.pop` and `robot_giant.pop`) and a few inline robots, so no Valve popfile is copied into git. 12 batches (TF2 endless cycles them), which send 77 of the 78 robots of the collection (#256): all but the Tank, which plain Expeditions leave out (#161).
+- The deal: the lists run from weak to tough. Each batch has 3 robots of its own (4 of each, `roster_robot_1` to `_3`), then a RandomChoice of all 36. The 30 giants come once each, 1 to 4 a batch, at most 2 at a time. The 5 bosses have batches 6, 7, 9, 10 and 11, off Renown's own on every 4th; one of each Sniper kind comes in batches 4, 8 and 12. The Sentry Buster, Spy, Engineer and more Snipers are missions, so TF2 decides when they come: a Buster needs a sentry with enough damage.
+- The Tank (`exp_roster_tank.inc`), in batch 5 of Defend the Fort (#185), and of a plain Expedition with `renown_expedition_roster_tank` (0). Settings: `_health` (15000), `_speed` (75) and `_seconds` (240). Its track and "destroyed" relay are those of the stock mission's first Tank, or of `<map>.pop` when the day's mission has none; Mannhattan has no track and no Tank. It has no `OnBombDroppedOutput`, the only thing that opens the hatch, so it cannot end the run. It leaves at the end of its track or after its seconds. `exp_tanks.inc` removes every other Tank of an Expedition.
+- Log: `Renown wrote the Full Roster for <map>: 12 batches, 77 robots, and the Tank` (or `no Tank`), `Renown Full Roster: the Tank is on its track on <map>` and `Renown Full Roster: the Tank left <map>, at the end of its track` (or `its time was up`).
 - The start is a warm-up (#145): batches 1 and 2 leave out every robot that always crits (6 normal robots and the Major Crits giant), the Engineer comes from 2 minutes, Snipers from 2.5 and Spies from 3, and TF2's endless bot cash is 30 a batch (TF2's default is 120).
 - The run keeps the playlist's mission name: `RestoreRenownRosterMissionName` in `ResolveRenownMission` and `GetRenownPlaylistQueryPopfile`. The mission reset, wave pars and the Smissmas check read the raw popfile (an unknown name gets the formula par).
 - Any read or write failure logs an error and keeps the stock mission. `renown_expedition_roster 0` turns it off from the next map.
-- Tests: the unit suite "expeditions run the full roster" (also checks every template exists in the server's TF2 files), and the live check `bun tools/plugin-test.ts --live roster` (`sm_renown_test_roster`), which loads the file on a real server.
+- Tests: game-data `exp-roster-plugin.test.ts` holds the plugin's lists against the collection; the unit suite "expeditions run the full roster" writes the file and checks its braces, batches and spawns (and that every template exists in the server's TF2 files); and the live check `bun tools/plugin-test.ts --live roster` (`sm_renown_test_roster`), which loads the file on a real server.
 
 ### Map pool
 
 Every stock MvM map, and the normal maps that pass their AOT test run (game-data `aot-map-pool.ts`, issue #164: `<map>@expedition#1` in the self-test, with the live servers' nav meshes). Each map there has a status: `pass`, or the reason it is out, which the map wall shows. A pool map without a route of its own runs AOT's shared `adv_machine_massacre` (`AOT_POOL_ROUTES`; not `int_big_apple_barricade`, whose gate bots stay in their spawn on maps without gates) with one daily Expedition contract. A map changes status by its line there.
 
 - Steady money (`exp_cash.inc`, #145): while an Expedition run is live on an MvM map and a wave runs, every merc on the defending team, Defender Bots too, gets `renown_expedition_cash_regen` ($25) every `renown_expedition_cash_regen_every` seconds (10), so $150 a minute on top of kill pay. x10 Cash pays ten times. It is set straight on the merc, never past TF2's 30000, so it is no credit pickup and gives no XP.
-- Ammo is unlimited: Expedition reapplies TF2 attribute `112` (`ammo regen`) at 100% on each living merc and keeps a server-side reserve refill as a fallback.
+- Boosts (`expedition_boosts.inc`, #187), for human mercs in every Expedition run except a Gauntlet (its perks and its board are its own). `renown_expedition_boosts` turns them all on or off; a change works on the next rules tick, without a restart.
+  - Ammo and metal (`renown_expedition_unlimited_ammo`, 1): TF2's ammo types 1 to 3 are held at the merc's real maximum (TF2 Utils, or a stock table without it). Clips and the recharging types (Sandman, Jarate, Mad Milk, Cleaver, lunchbox) are never written. A Gauntlet keeps this one.
+  - Regen (`renown_expedition_boost_regen`, 5 health a second), also under fire, on top of `renown_expedition_regen_rate` (18) after `renown_expedition_regen_delay` (4 s) without damage. Bloodlust turns both off.
+  - Fire rate (`renown_expedition_boost_fire`, 1.2), reload (`renown_expedition_boost_reload`, 1.25) and max health (`renown_expedition_boost_health`, 1.25 of the class's own, added flat): TF2 attributes `5`, `97` and `517` on the merc. Nothing else may use those three on a player: Fast Hands has `54` and `96`, the Gauntlet perks have their own, so all of them multiply and each side removes only its own. They need tf2attributes.
+  - The defaults are about one Upgrade Station step each: felt at once, but robots still beat a merc who stands still or never upgrades.
+  - Log: `Renown Expedition boosts on client 3: Soldier, endless ammo and metal, +5.0 health a second, fire x1.20, reload x1.25, max health +50` when what a merc has changes, and `Renown Expedition boosts off: 4 mercs, mode rift, 0 boost attributes left` at a mode change, map end or unload.
 - The robots roam the map and fight whoever they meet. With the bomb off, a TF2 robot has nothing to walk to and waits at its spawn, where it cannot be hurt, and no Bot attribute makes it wander. So while a wave runs, 4 hidden roam markers sit on random nav spots (at least 1,200 units apart where the map has room), each a neutral `item_teamflag` of the bomb's own type (Game Type `1`) that robots walk to as they would to a dropped bomb. TF2 sends each new robot to the marker the fewest robots are walking to, so they split into groups across the map. A marker moves to a new random spot once a robot gets within 300 units of it, or after 20 to 40 seconds. Nobody can pick a marker up, and the plugin keeps it in the "dropped" state, because TF2 hands a flag that is "home" straight to a robot that just spawned. No player is sent a marker, so it puts no intelligence icon on the HUD (`robot_roam.inc`).
 - Raid and Escort keep one marker instead, the pressure marker: in Escort it sits on the Civilian while it stands; in Raid, and in Escort while the Civilian is down, it is put on a random merc and moved to another every `renown_expedition_pressure_interval` seconds (25), with the hint "The robots are coming for you".
 - After the first wave there is no break and no ready-up (in the Expeditions playlist the players never see the batches, see One wave above): TF2's endless MvM starts the next wave by itself a few seconds after a clear and sends no `mvm_begin_wave` for it. The plugin counts the next wave as started when its first robot or Tank is there, so the wave announcement, extraction, bosses, the Courier and the wave timer work on every wave.
@@ -221,6 +229,34 @@ with the objective `escort-courier`. The seed contract
 it. The older `protect-engineer` objective still counts one per second while
 the Courier is alive. `protect-engineer-melee` no longer advances during an
 escort, because the Courier does not fight.
+
+### Side quests: the Engineers and the Courier
+
+In a plain Expedition the Protect side quest wants two Engineers alive for 150
+seconds, and the Escort side quest starts the Courier above. Up to 27 December
+2026 the squad won 2 of 70 Protects and 14 of 68 Escorts: the bots took damage
+before a merc was near, with no limit on it. Both now get a guard
+(`sidequest/guard.inc`), close to what the Escort playlist's Civilian has:
+
+- The bot is ubered until a merc is near, then for a short head start. With no
+  merc the Uber ends too, so an Engineer nobody defends still dies.
+- After that it loses at most a set share of its max health a second.
+- Robots arrive away from it, and are sent to an Engineer only after its Uber.
+- The Engineers stand a short walk from the mercs and from each other.
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_sidequest_guard_radius` | `500` | How near a merc must be to count as there |
+| `renown_sidequest_guard_wait` | `30` | Most seconds of Uber with no merc near |
+| `renown_sidequest_guard_head_start` | `8` | Seconds of Uber after the first merc is near |
+| `renown_sidequest_guard_damage` | `8` | Most of its max health, in percent, lost a second. Higher is harder |
+| `renown_sidequest_protect_walk` | `900` | Wanted distance from the nearest merc to an Engineer |
+| `renown_sidequest_protect_apart` | `600` | Wanted distance between the Engineers |
+
+The defaults aim at about 4 wins in 10 for a squad that defends well. They are
+an estimate: the log lines `Renown side quest guard on <map>` say how long each
+bot held or with how much health it made it. The regular Courier escort and
+the Civilian mode do not use the guard.
 
 ### Halloween bosses
 

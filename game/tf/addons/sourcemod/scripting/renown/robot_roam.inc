@@ -41,10 +41,10 @@ bool g_RenownRoamPlaced[RENOWN_ROAM_MARKERS];
 
 // ---- Rules, no game state (robot_roam_tests.inc) ----------------------------
 
-// Raid, Escort and Civilian keep their markers; every other Expedition roams.
+// Raid, Escort, Civilian and Fort keep their markers; every other Expedition roams.
 bool RenownRobotsRoam(RenownObjective objective)
 {
-    return objective != RenownObjective_Raid && objective != RenownObjective_Escort && objective != RenownObjective_Civilian;
+    return objective != RenownObjective_Raid && objective != RenownObjective_Escort && objective != RenownObjective_Civilian && objective != RenownObjective_Fort;
 }
 
 // A marker moves on when its time is up or a robot reached it; nearestRobot

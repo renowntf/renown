@@ -119,9 +119,10 @@ the engine can make a server unresponsive while building a mesh; set
 
 - **Missions** (`rift` compatibility ID): the loaded MvM population's wave
   count, weekly map, boss cache, and Mission leaderboard.
-- **Expedition**: infinite MvM waves, no bomb/hatch objective, unlimited ammo,
-  combat-delay health regeneration, robots that roam the map (hidden roam
-  markers), looping team objectives, and random 2x credit events.
+- **Expedition**: infinite MvM waves, no bomb/hatch objective, a boost for every
+  merc (`renown_expedition_boost*`: endless ammo and metal, constant regen,
+  faster attacks and reloads, more max health), robots that roam the map
+  (hidden roam markers), looping team objectives, and random 2x credit events.
 - **AOT routes** (`aot` internal route ID): PvE populations on standard TF2 maps
   offered through the Mission or Expedition queue, not a separate public mode.
 
@@ -253,8 +254,8 @@ and the next map.
 
 | Convar | Default | Meaning |
 | --- | --- | --- |
-| `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
-| `renown_pool` | `0` | `1` puts the server in the match pool: while empty, the API may move it to any playlist or to `aot`, and the heartbeat sends `serverType`, `slots` and `aotReady`. `0` keeps it as before the pool. The missions and expeditions cfgs set `1`. |
+| `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, `civilian`, `fort`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
+| `renown_pool` | `0` | `1` puts the server in the match pool: while empty, the API may move it to any playlist or to `aot`, and the heartbeat sends `serverType`, `slots`, `aotReady` and `playlists` (the playlists this build can run; the API gives Civilian and Defend the Fort only to a server that names them). `0` keeps it as before the pool. The missions and expeditions cfgs set `1`. |
 | `renown_aot_maps` | `ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward` | The maps a server plays on `aot`, in order. |
 | `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| Go to renown.tf to queue \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
 | `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |

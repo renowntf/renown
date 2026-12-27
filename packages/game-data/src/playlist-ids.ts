@@ -12,6 +12,8 @@ export const PLAYLIST_ID_ORDER = [
 	"escort",
 	"invasion",
 	"gauntlet",
+	"civilian",
+	"fort",
 ] as const;
 
 export type PlaylistId = (typeof PLAYLIST_ID_ORDER)[number];
@@ -19,14 +21,18 @@ export type PlaylistId = (typeof PLAYLIST_ID_ORDER)[number];
 /**
  * The timed team objective a playlist adds: "raid" captures control points in
  * order, "escort" walks the Civilian to its drop points, "gauntlet" is the squad's
- * roguelike run with perk picks and Spare Parts (gauntlet.ts). An older API
- * without the field means "none".
+ * roguelike run with perk picks and Spare Parts (gauntlet.ts), "civilian"
+ * keeps three Engineers alive until the clock runs out, "fort" keeps the fort
+ * at the hatch standing until then. An older API without the field means
+ * "none".
  */
 export type PlaylistObjective =
 	| "none"
 	| "raid"
 	| "escort"
-	| "gauntlet";
+	| "gauntlet"
+	| "civilian"
+	| "fort";
 
 export function isPlaylistId(value: unknown): value is PlaylistId {
 	return (

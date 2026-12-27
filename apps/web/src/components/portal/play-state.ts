@@ -150,7 +150,7 @@ export function clearedMissions(
 		...playlists.flatMap((state) => state.current.entries),
 		...selected.next.entries,
 	];
-	// An Expedition, a Raid and an Escort have nothing to clear on the board:
+	// An Expedition and the timed objectives have nothing to clear on the board:
 	// the party API counts them for the queue only (mission-progress.ts).
 	const endless = new Set(
 		entries.filter((entry) => entry.mode === "expedition").map(({ id }) => id)

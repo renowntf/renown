@@ -8,8 +8,12 @@
 // Civilian and every side quest kind on a real map with stand-ins
 // (tools/plugin-test.ts --live sidequest).
 
+#include "renown/sidequest_guard_tests.inc"
+
 void RunRenownSideQuestTests()
 {
+    RunRenownSideQuestGuardTests();
+    RunRenownFortTests();
     RunRenownTestSuite("side quest rules", RenownTest_SideQuestRules);
     RunRenownTestSuite("side quest picks", RenownTest_SideQuestPicks);
 }
@@ -125,6 +129,8 @@ enum
 {
     SqLive_CivilianWon,
     SqLive_CivilianLost,
+    SqLive_FortWon,
+    SqLive_FortLost,
     SqLive_ProtectDone,
     SqLive_ProtectFailed,
     SqLive_DefendDone,
@@ -144,6 +150,8 @@ enum
 char g_SqLiveNames[SqLive_Count][] = {
     "the Civilian is won when the clock runs out with every Engineer up",
     "the Civilian is lost when an Engineer goes down",
+    "the fort is won when it stands as the clock runs out",
+    "the fort is lost when a robot brings it down",
     "protect: done when the clock runs out with the Engineers up",
     "protect: failed when an Engineer goes down",
     "defend: done when a merc holds the spot to the end",
@@ -166,6 +174,8 @@ float g_SqLiveStepAt;
 int g_SqLiveFailed;
 int g_SqLiveMercId;
 int g_SqLiveRobotId;
+
+#include "renown/sidequest/fort_tests.inc"
 
 void InitRenownSideQuestLiveTests()
 {
@@ -253,6 +263,7 @@ public Action Command_RenownTestSideQuest(int args)
     g_SqLiveSetUp = false;
     g_SqCvarEnabled.IntValue = 0;
     g_SqCvarCivilianSeconds.IntValue = 5;
+    g_SqCvarFortSeconds.IntValue = 5;
     for (int kind = 0; kind < SQ_KIND_COUNT; kind++)
     {
         g_SqCvarSeconds[kind].IntValue = 5;
@@ -352,6 +363,11 @@ void SetUpSqLiveStep(int step, int merc, int robot)
         PrintToServer("%s sidequest live: %d Engineers, %d health, first %.0f from the robots' spawn", RENOWN_TEST_TAG, CountSqEngineersStanding(), first > 0 ? GetClientHealth(first) : 0, SqLiveFromRobots(first));
         return;
     }
+    if (step == SqLive_FortWon || step == SqLive_FortLost)
+    {
+        SetUpSqLiveFort();
+        return;
+    }
     g_SqTestRun = SQ_TEST_PLAIN;
     if (step == SqLive_DirectorPick || step == SqLive_DirectorChance)
     {
@@ -412,6 +428,7 @@ int CheckSqLiveStep(int step, int merc, int robot, float elapsed)
             if (g_SqCivilianOutcome == 0) return 0;
             return g_SqCivilianOutcome < 0 && !IsSideQuestCivilianActive() ? 1 : -1;
         }
+        case SqLive_FortWon, SqLive_FortLost: return CheckSqLiveFort(step == SqLive_FortLost, merc, robot, elapsed);
         case SqLive_ProtectFailed:
         {
             if (!g_SqLiveActed && elapsed >= 1.0)

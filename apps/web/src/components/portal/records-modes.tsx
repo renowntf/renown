@@ -2,7 +2,8 @@
 
 // Mode records on Records (/records?view=modes): each mode's own world
 // records. Blitz, Elite Ops, Raid, Escort and Invasion keep the fastest
-// clear of each map and each merc's best run; Expeditions, which never end,
+// clear of each map and each merc's best run; Civilian and Defend the Fort
+// only the best run, as their clock ends every win; Expeditions, which never end,
 // keep the longest run and the most waves and robots in one. Every number
 // comes from the API (use-mode-records.ts). A mode, a span and a board show
 // only with a row (board-gate.tsx); with no row at all, or before the API

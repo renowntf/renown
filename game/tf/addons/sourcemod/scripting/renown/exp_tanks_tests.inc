@@ -22,6 +22,8 @@ int g_RenownTankLiveExpedition;
 int g_RenownTankLiveMissions;
 RenownMode g_RenownTankLiveMode;
 char g_RenownTankLiveObjective[16];
+// The Full Roster's Tank is kept: put aside for the check.
+bool g_RenownTankLiveRoster;
 
 void InitRenownExpeditionTankTests()
 {
@@ -67,6 +69,8 @@ public Action Command_RenownTestTanks(int args)
     NoteRenownTankLive("Missions count every clear", !IsRenownUnplayedWaveClear(false, 12.5));
 
     g_RenownTankLiveMode = g_Mode;
+    g_RenownTankLiveRoster = g_RenownRosterTank;
+    g_RenownRosterTank = false;
     g_CvarObjective.GetString(g_RenownTankLiveObjective, sizeof(g_RenownTankLiveObjective));
     g_CvarObjective.SetString("none");
     g_Mode = Mode_Expedition;
@@ -100,6 +104,7 @@ public Action Timer_RenownTankLiveMissions(Handle timer)
         RemoveEntity(EntRefToEntIndex(g_RenownTankLiveMissions));
     }
     g_Mode = g_RenownTankLiveMode;
+    g_RenownRosterTank = g_RenownTankLiveRoster;
     g_CvarObjective.SetString(g_RenownTankLiveObjective);
     PrintToServer("%s tanks live: DONE failed=%d", RENOWN_TEST_TAG, g_RenownTankLiveFailed);
     return Plugin_Stop;

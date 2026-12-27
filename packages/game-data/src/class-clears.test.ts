@@ -32,6 +32,8 @@ describe("playlists", () => {
 			"raid",
 			"escort",
 			"gauntlet",
+			"civilian",
+			"fort",
 			null,
 			undefined,
 			"nope",

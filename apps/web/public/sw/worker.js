@@ -16,7 +16,9 @@
 
 /* global BUILD, CORE, MEDIA, PAGES, STATIC, dropOldStores, filesOf, freshFirst, isBuilt, isMedia, isPrivate, page, routeOf, storeAll, storedFirst, trim */
 
-/** The screens of the portal, stored after the first visit so each opens offline. */
+/** The screens of the portal, stored after the first visit so each opens
+ * offline. Never an old address that redirects: its copy cannot be stored, so
+ * the shell would never be complete and every visit would fetch it all again. */
 const SHELL = [
 	"/",
 	"/play",
@@ -24,7 +26,6 @@ const SHELL = [
 	"/play/expeditions",
 	"/play/blitz",
 	"/play/elite",
-	"/expeditions",
 	"/loadout",
 	"/items",
 	"/mann-co",

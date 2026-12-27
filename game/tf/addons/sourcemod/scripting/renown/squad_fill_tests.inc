@@ -40,6 +40,7 @@ public void RenownTest_SquadFill()
     AssertTrue("an Escort gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Escort));
     AssertTrue("a Gauntlet gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Gauntlet));
     AssertTrue("a Civilian run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Civilian));
+    AssertTrue("a Fort run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Fort));
     AssertFalse("a plain Expedition gets none", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_None));
     AssertFalse("an Attack mission gets none: Defender Bots only play RED, the robots' side", RenownSquadFillModeAllowed(Mode_Aot, true, RenownObjective_None));
 

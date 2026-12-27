@@ -38,7 +38,7 @@
 
 char g_RenownBrowserBaseTags[][] = { "renown", "renown.tf", "mvm", "coop", "pve" };
 // Every mode tag this file sets; one that is not the current one is dropped.
-char g_RenownBrowserModeTags[][] = { "aot", "missions", "expedition", "expeditions", "gauntlet", "blitz", "elite", "raid", "escort", "invasion" };
+char g_RenownBrowserModeTags[][] = { "aot", "missions", "expedition", "expeditions", "gauntlet", "blitz", "elite", "raid", "escort", "invasion", "civilian", "fort" };
 
 ConVar g_RenownBrowserTagsCvar;
 ConVar g_CvarRenownRegion;

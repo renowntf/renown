@@ -133,12 +133,6 @@ span.cb-mount {
 	filter: grayscale(1) contrast(1.15);
 }
 
-/* Seen, not collected yet: the art shows, faded and grey, not as a shadow. */
-.rn-app .cb-mount.is-missing.is-seen :is(img, svg) {
-	opacity: 0.6;
-	filter: grayscale(1);
-}
-
 .cb-mount i {
 	position: absolute;
 	right: 0;

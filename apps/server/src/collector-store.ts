@@ -12,6 +12,7 @@ import {
 	EMPTY_COLLECTOR_BREAKDOWN,
 	getCasualProgression,
 	HALLOWEEN_BOSS_CLASS,
+	type LoggedCollectorRobot,
 	SPELL_SHOP_ITEMS,
 	type TunableValues,
 } from "@renown/game-data";
@@ -150,7 +151,7 @@ export async function readCollectorInputs(
 	const imprints = new Set(
 		(loadout?.ownedSpellItems ?? []).filter((id) => IMPRINT_IDS.has(id))
 	);
-	const logged: { destroyed: number; giant: boolean; id: string }[] = [];
+	const logged: LoggedCollectorRobot[] = [];
 	const bosses: { defeated: number; id: string }[] = [];
 	for (const doc of robotDocs) {
 		if (typeof doc.robotId !== "string") {
@@ -166,6 +167,7 @@ export async function readCollectorInputs(
 				destroyed: nonNegativeNumber(doc.destroyed),
 				giant: doc.giant === true,
 				id: doc.robotId,
+				seen: nonNegativeNumber(doc.seen),
 			});
 		}
 	}

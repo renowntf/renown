@@ -10,7 +10,7 @@ description: Robots sometimes drop their heads. Every merc grabs their own copy 
   quote="Nobody steals a head from a squadmate. Everyone grabs their own copy."
 />
 
-A destroyed robot sometimes pops its head off, the way TF2's robots already throw a head gib. The head lies on the ground for 60 seconds. A merc picks it up by walking over it, like credits. Heads ride in the merc's sack until the run ends, then they go into the **backpack**, where a head is an item like any other.
+A destroyed robot sometimes pops its head off, the way TF2's robots already throw a head gib. The head lies on the ground for 60 seconds. A merc picks it up by walking over it, like credits, or by looking at it from nearby and calling MEDIC. Heads ride in the merc's sack until the run ends, then they go into the **backpack**, where a head is an item like any other.
 
 ## Every merc gets their own head
 
@@ -21,6 +21,13 @@ A dropped head is not first come, first served. Each merc picks up their own cop
 - A dead merc still counts, so a head waits for them to respawn and walk over it, within the 60 seconds.
 - A merc whose sack can't take that head (a sack holds 64 kinds) doesn't count, and neither do bots or spectators.
 - Each pick-up is its own head in that merc's sack, counts for that merc's contracts, and shows on the debrief's Head count.
+
+## Picking one up
+
+- **Walk over it**, like credits.
+- **Call MEDIC** while you look at a head that is close and in sight. The game shows "Call MEDIC to collect" with the head's name when it works. That call picks the head up and is not shouted. With no head to pick up, MEDIC is shouted as always.
+- Explosions don't push heads around: a head stays where it landed.
+- A head that lands outside the map, or where no merc can walk, moves to the nearest spot you can walk to.
 
 ## Drops and caps
 
@@ -71,7 +78,7 @@ The two rolls combine as 1 - (1 - size chance) x (1 - second roll). Sentry Buste
 
 <Flow
   steps={[
-    ["Pick up", "Walk over a head, like credits. It goes into your sack."],
+    ["Pick up", "Walk over a head, or look at it and call MEDIC. It goes into your sack."],
     ["Run ends", "Won or lost, the sack banks. Leave early and it banks as you go."],
     ["Head count", "The debrief tips out your sack. Spares past the cap melt into bars."],
     ["Backpack", "Each kind is one cell with its stack count."],

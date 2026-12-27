@@ -155,6 +155,7 @@ void ResetRenownModifierClient(int client)
     g_RenownX10Applied[client] = false;
     ForgetRenownSquadClient(client);
     ForgetRenownFogClient(client);
+    ForgetRenownBoostClient(client);
 }
 
 // From EventPlayerSpawn (events_players.inc).

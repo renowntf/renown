@@ -47,6 +47,8 @@ export const MODE_PLAN_ORDER: readonly string[] = [
 	"escort",
 	"invasion",
 	"gauntlet",
+	"civilian",
+	"fort",
 ];
 
 /** The run of each playlist. */
@@ -87,6 +89,43 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 		],
 		label: "Blitz",
 		rule: "A mission cut down to its last three waves, boss included, with one random modifier changing the rules.",
+	},
+	civilian: {
+		badge: "8:00 to hold out",
+		beats: [
+			{
+				art: "/assets/tf2/loadout/class-engineer.webp",
+				name: "Three Engineers",
+				note: "On your side, each at an open spot of its own",
+				tone: "prize",
+			},
+			{
+				art: "/assets/renown/robots/heads/soldier.webp",
+				name: "The robots",
+				note: "They go for the Engineers and for you",
+				tone: "robot",
+			},
+			{
+				art: "/assets/renown/robots/heads/sentry_buster.webp",
+				name: "Split up",
+				note: "The boss bar shows the Engineer in most trouble",
+				tone: "live",
+			},
+			{
+				art: "loop",
+				name: "One down",
+				note: "The wave starts again with three fresh Engineers",
+				tone: "ghost",
+			},
+			{
+				art: "/assets/tf2/contracker/star-on.webp",
+				name: "Clock out",
+				note: "All three up: 500 XP for every merc",
+				tone: "prize",
+			},
+		],
+		label: "Civilian",
+		rule: "One wave: keep every Engineer up until the clock runs out and the run is won, then the next mission loads.",
 	},
 	elite: {
 		badge: "2 modifiers",
@@ -199,6 +238,43 @@ export const MODE_PLANS: Readonly<Record<string, ModePlanDefinition>> = {
 		],
 		label: "Expeditions",
 		rule: "One wave that never ends: no bomb, no hatch, no wave count. Extract and the haul is yours; leave without extracting and it is lost.",
+	},
+	fort: {
+		badge: "8:00 to hold out",
+		beats: [
+			{
+				art: "fort",
+				name: "The fort",
+				note: "Up before the wave, on the hatch side, with a marker",
+				tone: "prize",
+			},
+			{
+				art: "/assets/renown/robots/heads/soldier.webp",
+				name: "The robots",
+				note: "They come for the fort, not with a bomb",
+				tone: "robot",
+			},
+			{
+				art: "/assets/renown/robots/heads/tank.webp",
+				name: "Heavy hitters",
+				note: "Tanks, giants and Sentry Busters hurt it most",
+				tone: "red",
+			},
+			{
+				art: "loop",
+				name: "Fort down",
+				note: "The wave starts again with a new fort",
+				tone: "ghost",
+			},
+			{
+				art: "/assets/tf2/contracker/star-on.webp",
+				name: "Clock out",
+				note: "Still standing: 500 XP for every merc",
+				tone: "prize",
+			},
+		],
+		label: "Defend the Fort",
+		rule: "One wave: keep the fort standing until the clock runs out and the run is won, then the next mission loads.",
 	},
 	gauntlet: {
 		badge: "3 Spare Parts",

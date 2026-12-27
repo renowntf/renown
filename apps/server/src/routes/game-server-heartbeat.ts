@@ -145,6 +145,8 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 									pingUrl: heartbeat.pingUrl ?? null,
 									players: heartbeat.players,
 									playlistId: heartbeat.playlistId ?? null,
+									// The playlists its build runs (server-pool.ts).
+									playlists: heartbeat.playlists ?? null,
 									// A run in progress and its open seats (short-handed-store.ts).
 									...heartbeatRunFields(heartbeat),
 									// The live list and the queue leave it out.

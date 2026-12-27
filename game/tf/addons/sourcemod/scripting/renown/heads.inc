@@ -5,11 +5,12 @@
 
 // Robot heads: a destroyed robot sometimes pops its head, the way TF2's
 // robots throw a head gib. The head lies on the ground for 60 seconds,
-// outlined, and a merc picks it up by walking over it. Every merc gets their
-// own copy: a merc who picked it up no longer sees it (the prop and its
-// outline are not sent to them), the others still do, and the head goes once
-// every merc who can take it has it, or when its time runs out. So nobody
-// steals a head from a squadmate. Heads ride in the merc's sack
+// outlined, and a merc picks it up by walking over it, or by looking at it and
+// calling MEDIC (heads_reach.inc). Every merc gets their own copy: a merc who
+// picked it up no longer sees it (the prop and its outline are not sent to
+// them), the others still do, and the head goes once every merc who can take
+// it has it, or when its time runs out. So nobody steals a head from a
+// squadmate. Heads ride in the merc's sack
 // (heads_sack.inc) until the run ends or the merc leaves; then the sack goes
 // to the API with the merc's sync, which puts the heads in the backpack.
 //
@@ -92,12 +93,14 @@ int g_HeadSlotOfEntity[2049];
 Handle g_HeadTimer;
 
 #include "renown/heads_props.inc"
+#include "renown/heads_reach.inc"
 
 void InitRenownHeads()
 {
     g_CvarHeads = CreateConVar("renown_heads", "1", "Destroyed robots sometimes drop their heads for the mercs to collect", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_CvarHeadsDropChance = CreateConVar("renown_heads_drop_chance", "-1", "Test override: the chance from 0 to 1 that any robot drops its head; -1 uses the size rules", 0, true, -1.0, true, 1.0);
     RegAdminCmd("sm_renown_heads", CommandRenownHeads, ADMFLAG_GENERIC, "List the robot heads on the ground and every merc's sack");
+    InitRenownHeadReach();
     ResetRenownHeadSlots();
 #if defined RENOWN_TESTS
     InitRenownHeadLiveTests();
@@ -109,6 +112,7 @@ void RenownHeadsMapStart()
     // Entities and timers are gone with the old map.
     g_HeadTimer = null;
     ResetRenownHeadSlots();
+    RenownHeadReachMapStart();
     PrecacheSound(RENOWN_HEAD_SOUND_DROP, true);
     PrecacheSound(RENOWN_HEAD_SOUND_PICKUP, true);
     PrecacheModel(RENOWN_HEAD_MODEL_BUSTER, true);
@@ -248,9 +252,11 @@ public Action Timer_RenownHeads(Handle timer)
             RemoveRenownHead(slot);
             continue;
         }
+        KeepRenownHeadReachable(entity, slot, now);
         FadeRenownHead(entity, RENOWN_HEAD_PICKUP_SECONDS - age);
         live++;
     }
+    ShowRenownHeadCalls(now, live == 0);
     if (live == 0)
     {
         g_HeadTimer = null;
@@ -300,12 +306,17 @@ int CollectRenownHeadCopies(int entity, int slot)
     return taken;
 }
 
-// The merc's feet within reach of the head sideways, and the head between
-// their feet and the top of their head.
 bool IsRenownMercOnHead(int client, const float head[3])
 {
     float feet[3];
     GetClientAbsOrigin(client, feet);
+    return IsRenownHeadAtFeet(feet, head);
+}
+
+// The feet within reach of the head sideways, and the head between them and
+// the top of the merc's head.
+bool IsRenownHeadAtFeet(const float feet[3], const float head[3])
+{
     float rise = head[2] - feet[2];
     if (rise < -RENOWN_HEAD_REACH_BELOW || rise > RENOWN_HEAD_REACH_ABOVE)
     {

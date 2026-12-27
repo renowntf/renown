@@ -191,7 +191,7 @@ describe("Collector level", () => {
 		const news = await sync();
 		const merc = await standing(ada.steamId);
 		expect(merc.breakdown.stamps).toBe(25);
-		// A clear collects no robots: they are seen, then destroyed, on a wave.
+		// A clear collects no robots: a merc has to meet them on a wave.
 		expect(merc.breakdown.robots).toBe(0);
 		expect(merc.level).toBeGreaterThan(1);
 		const expected = COLLECTOR_MILESTONES.filter(
@@ -204,25 +204,34 @@ describe("Collector level", () => {
 		expect(await sync({ serverId: "expeditions-01" })).toEqual([]);
 	});
 
-	test("a robot in the log counts once destroyed, not when only seen", async () => {
+	test("a robot in the log counts once met, destroyed or not", async () => {
 		const at = new Date(START);
-		const row = (robotId: string, destroyed: number) => ({
+		const row = (robotId: string, seen: number, destroyed: number) => ({
 			_id: `${ada.steamId}:${robotId}`,
 			destroyed,
 			firstSeenAt: at,
 			giant: false,
 			robotId,
-			seen: 2,
+			seen,
 			steamId: ada.steamId,
 		});
-		const [first, second] = MVM_ROBOTS.filter(
+		const [met, destroyed, never] = MVM_ROBOTS.filter(
 			(robot) => !robot.id.startsWith("giant-")
 		);
-		if (!(first && second)) throw new Error("no example robots");
-		database.seed("renown_robot_log", [row(first.id, 0), row(second.id, 1)]);
+		if (!(met && destroyed && never)) throw new Error("no example robots");
+		database.seed("renown_robot_log", [
+			row(met.id, 2, 0),
+			// Destroyed and never reported seen: what it unlocked stays.
+			row(destroyed.id, 0, 1),
+			row(never.id, 0, 0),
+			// A robot the Book does not know unlocks nothing.
+			row("not-a-book-robot", 5, 5),
+		]);
 		await sync();
 		const merc = await standing(ada.steamId);
-		expect(merc.breakdown.robots).toBe(COLLECTOR_POINTS.robot[second.kind]);
+		expect(merc.breakdown.robots).toBe(
+			COLLECTOR_POINTS.robot[met.kind] + COLLECTOR_POINTS.robot[destroyed.kind]
+		);
 	});
 
 	test("Halloween bosses in the log count: met, and more once defeated", async () => {

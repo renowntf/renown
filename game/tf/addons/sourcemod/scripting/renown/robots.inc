@@ -15,7 +15,9 @@
 //     "giant-rapid-fire-soldier". A robot without a name ("TFBot") is its
 //     class: "scout". A Tank is "tank". The API and the site use the same
 //     rule (robotIdFromName in packages/game-data/src/robot-log.ts).
-//   - Seen: a robot arrived while the merc was on the defending team.
+//   - Seen: a robot arrived while the merc was on the defending team, or the
+//     merc damaged one of a kind they had not met since joining (they joined
+//     after it arrived). The first one unlocks it in the Collector's Book.
 //   - Destroyed: the robot was killed by the defenders and the merc got the
 //     kill or the assist, or damaged it before it died.
 //
@@ -261,6 +263,7 @@ void HandleRenownRobotEvent(Event event, const char[] name)
         if (victim >= 1 && victim <= MaxClients && attacker >= 1 && attacker <= MaxClients && attacker != victim && IsRenownRobotClient(victim) && IsRenownRobotMerc(attacker))
         {
             g_RobotHitBy[victim][attacker] = true;
+            MeetRenownRobotByDamage(attacker, g_RobotOfClient[victim]);
         }
         return;
     }

@@ -52,7 +52,7 @@ int GetConfiguredRenownPlaylist()
     if (playlist == -1 && !StrEqual(id, RENOWN_AOT_TYPE, false) && !StrEqual(id, g_PlaylistBadIdLogged))
     {
         strcopy(g_PlaylistBadIdLogged, sizeof(g_PlaylistBadIdLogged), id);
-        LogError("renown_playlist \"%s\" is not a playlist. Use missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet or aot, or leave it empty. Running plain renown_mode rules.", id);
+        LogError("renown_playlist \"%s\" is not a playlist. Use missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, civilian, fort or aot, or leave it empty. Running plain renown_mode rules.", id);
     }
     return playlist;
 }

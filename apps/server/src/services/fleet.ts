@@ -167,6 +167,7 @@ function makeSimulatedProvider(
 							missionId: "",
 							mode: playlist.mode,
 							playlistId,
+							playlists: playlistId,
 							sequence: now,
 							status: "live",
 							syncedAt: new Date(now),

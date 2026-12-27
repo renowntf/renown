@@ -20,9 +20,11 @@ export const ELITE_WEEKLY_MISSIONS = 3;
 /** The most entries one window of each playlist holds. */
 export const PLAYLIST_MAX_ENTRIES: Readonly<Record<PlaylistId, number>> = {
 	blitz: BLITZ_SLOT_MAPS,
+	civilian: OBJECTIVE_DAILY_MAPS,
 	elite: ELITE_WEEKLY_MISSIONS,
 	escort: OBJECTIVE_DAILY_MAPS,
 	expeditions: MAX_DAILY_EXPEDITIONS,
+	fort: OBJECTIVE_DAILY_MAPS,
 	gauntlet: GAUNTLET_WEEKLY_MAPS,
 	invasion: INVASION_DAILY_MISSIONS,
 	missions: MAX_WEEKLY_MISSIONS,

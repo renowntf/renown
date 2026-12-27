@@ -2,7 +2,7 @@
 
 @media (max-width: 1400px) {
 	.s0-headliners {
-		grid-template-columns: repeat(4, minmax(0, 200px));
+		grid-template-columns: repeat(5, minmax(0, 180px));
 	}
 }
 

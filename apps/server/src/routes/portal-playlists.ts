@@ -189,8 +189,9 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 							// loads it by this id, not by a file in maps/.
 							workshopId: next.entry.workshopId,
 						},
-						// The playlist's timed team objective: "none", "raid"
-						// or "escort". An older API sends none of it.
+						// The playlist's timed team objective: "none", "raid",
+						// "escort", "civilian" or "fort". An older API sends
+						// none of it.
 						objective: next.objective,
 						playlistId,
 						popfile: current?.popfile ?? null,

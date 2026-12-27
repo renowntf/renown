@@ -160,11 +160,11 @@ RenownAutoReadyRule GetRenownAutoReadyRule()
     return RenownAutoReady_None;
 }
 
-// A Raid or an Escort: its mercs ready with F4 (#101).
+// A Raid, an Escort, a Civilian or a Fort: its mercs ready with F4 (#101).
 bool IsRenownObjectiveReadyRun()
 {
     RenownObjective objective = GetRenownRunObjective();
-    return g_Mode == Mode_Expedition && (objective == RenownObjective_Raid || objective == RenownObjective_Escort);
+    return g_Mode == Mode_Expedition && (objective == RenownObjective_Raid || objective == RenownObjective_Escort || objective == RenownObjective_Civilian || objective == RenownObjective_Fort);
 }
 
 // A merc on the mercs' team, alive and with a class.

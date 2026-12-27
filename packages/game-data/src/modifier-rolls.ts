@@ -4,7 +4,10 @@
 
 import { offeredPoolEntries } from "./bot-multiplier";
 import { isModifierId, MODIFIERS } from "./modifiers";
-import { objectiveModifiers } from "./objective-playlists";
+import {
+	type ObjectivePlaylistId,
+	objectiveModifiers,
+} from "./objective-playlists";
 import type { PlaylistId } from "./playlist-ids";
 import {
 	BLITZ_MODIFIER_POOL,
@@ -36,9 +39,9 @@ interface PoolRule {
 	when: string;
 }
 
-/** Raid and Escort take turns by day rather than drawing from a pool: one
- * rule per modifier, every day when both days carry it. */
-function objectiveRules(id: "raid" | "escort"): PoolRule[] {
+/** The objective playlists take turns by day rather than drawing from a pool:
+ * one rule per modifier, every day when both days carry it. */
+function objectiveRules(id: ObjectivePlaylistId): PoolRule[] {
 	const even = objectiveModifiers(id, 0);
 	const odd = objectiveModifiers(id, 1);
 	return [...new Set([...even, ...odd])].map((entry) => ({
@@ -80,6 +83,8 @@ const RULES: readonly PoolRule[] = [
 	},
 	...objectiveRules("raid"),
 	...objectiveRules("escort"),
+	...objectiveRules("civilian"),
+	...objectiveRules("fort"),
 ];
 
 function poolIds(pool: readonly ModifierPoolEntry[]): ModifierId[] {

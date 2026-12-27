@@ -31,6 +31,8 @@ export const COMPETITIVE_PLAYLISTS = [
 	"escort",
 	"invasion",
 	"gauntlet",
+	"civilian",
+	"fort",
 ] as const;
 export type CompetitivePlaylist = (typeof COMPETITIVE_PLAYLISTS)[number];
 

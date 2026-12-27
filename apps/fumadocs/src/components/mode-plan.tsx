@@ -2,8 +2,8 @@
 // tile per beat, in the manner of TF2's own MvM wave bar (robot icons on tan
 // tiles, giants and bosses on red). Every picture is TF2 art renown.tf already
 // serves from the tf-assets store. The few things TF2 has no icon for (a
-// control point, a drop point, the hatch, the perk cards) are drawn here as
-// filled shapes, like the playlist emblems.
+// control point, a drop point, the hatch, the fort, the perk cards) are drawn
+// here as filled shapes, like the playlist emblems.
 //
 // This file, mode-plans.ts and styles/mode-plan.css are the same in apps/web
 // (components/portal) and apps/fumadocs (components): the docs image does not
@@ -47,6 +47,15 @@ const DRAWN: Readonly<Record<string, ReactNode>> = {
 	// A drop point: a map pin, its number cut out of it.
 	drop: (
 		<path d="M24 3.5c-8.6 0-15.5 6.7-15.5 15 0 10.6 12.1 22.3 15.5 26 3.4-3.7 15.5-15.4 15.5-26 0-8.3-6.9-15-15.5-15z" />
+	),
+	// The fort, as on the Defend the Fort emblem.
+	fort: (
+		<path
+			clipRule="evenodd"
+			d="M2 3h4.4v3h3.4V3h4.4v3h3.4V3H22v7.2l-2 2V22H4v-9.8l-2-2zm7.4 19h5.2v-4.4a2.6 2.6 0 0 0-5.2 0z"
+			fillRule="evenodd"
+			transform="scale(2)"
+		/>
 	),
 	// The bomb hatch: a hole in a ring of hazard stripes.
 	hatch: (

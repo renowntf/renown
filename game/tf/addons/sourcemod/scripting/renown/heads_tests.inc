@@ -11,12 +11,18 @@
 #define RENOWN_HEADS_TEST_RUN_A "renown-test-heads-1"
 #define RENOWN_HEADS_TEST_RUN_B "renown-test-heads-2"
 
+#include "renown/heads_reach_tests.inc"
+
 void RunRenownHeadTests()
 {
+    // Defined in tests_robots.inc: the robot log the heads are read from.
+    RunRenownTestSuite("robots met", RenownTest_RobotsMet);
     RunRenownTestSuite("robot head rules", RenownTest_HeadRules);
     RunRenownTestSuite("robot head sack", RenownTest_HeadSack);
     RunRenownTestSuite("robot head rules match game-data", RenownTest_HeadParity);
     RunRenownTestSuite("a charged robot's head", RenownTest_HeadCharged);
+    RunRenownTestSuite("robot heads within reach", RenownTest_HeadReach);
+    RunRenownTestSuite("robot heads of a merc who leaves an Expedition", RenownTest_HeadExpeditionLeave);
 }
 
 // How many of this many rolls drop a head.

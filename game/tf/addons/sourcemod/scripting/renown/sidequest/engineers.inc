@@ -80,8 +80,9 @@ int SqPickEngineerSpots(int count, float spots[SQ_MAX_ENGINEERS][3])
 }
 
 // Puts count Engineers with health each on the map. Returns how many stand;
-// none stay when fewer than count could.
-int SqSpawnEngineers(int count, int health)
+// none stay when fewer than count could. guarded ones (Protect) stand near
+// the mercs and get the shield and the damage limit of guard.inc.
+int SqSpawnEngineers(int count, int health, bool guarded = false)
 {
     SqRemoveEngineers();
     if (count > SQ_MAX_ENGINEERS)
@@ -89,7 +90,7 @@ int SqSpawnEngineers(int count, int health)
         count = SQ_MAX_ENGINEERS;
     }
     float spots[SQ_MAX_ENGINEERS][3];
-    if (SqPickEngineerSpots(count, spots) < count)
+    if ((!guarded || SqPickGuardedSpots(count, spots) < count) && SqPickEngineerSpots(count, spots) < count)
     {
         return 0;
     }
@@ -116,6 +117,10 @@ int SqSpawnEngineers(int count, int health)
         g_SqEngineerMost[slot] = health;
         g_SqEngineerBar[slot] = SqBarAdd(g_SqEngineerNames[slot], health);
         g_SqEngineerCount = slot + 1;
+        if (guarded)
+        {
+            SqGuardStart(slot, bot, health);
+        }
     }
     return g_SqEngineerCount;
 }
@@ -138,6 +143,7 @@ int SqTickEngineers()
             SqBarSet(g_SqEngineerBar[slot], 0);
             continue;
         }
+        TickSqGuard(slot, g_SqEngineerNames[slot]);
         int health = GetClientHealth(bot);
         SqHudHealth(g_SqEngineerNames[slot], health, g_SqEngineerMost[slot]);
         SqBarSet(g_SqEngineerBar[slot], health);
@@ -146,6 +152,11 @@ int SqTickEngineers()
             char label[48];
             FormatEx(label, sizeof(label), "%s  %d HP", g_SqEngineerNames[slot], health);
             SqShowFollowMarker(SqEngineerAnnotation(slot), bot, label, SQ_LABEL_LIFETIME);
+        }
+        if (SqGuardShielded(slot))
+        {
+            // The robots are sent to it once its Uber is over.
+            continue;
         }
         float origin[3];
         GetClientAbsOrigin(bot, origin);
@@ -175,6 +186,7 @@ void SqRemoveEngineers()
     {
         SqHideMarker(SqEngineerAnnotation(slot));
         SqReleaseRobotMarker(slot);
+        SqGuardStop(slot);
         SqBarClear(g_SqEngineerBar[slot]);
         g_SqEngineerBar[slot] = 0;
         int bot = GetSqEngineer(slot);

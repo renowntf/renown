@@ -140,6 +140,7 @@ int SpawnRenownHead(const float origin[3], int robot, int classIndex, int size, 
     g_HeadGlow[slot] = CreateRenownEntityOutline(entity, g_RenownHeadGlowColors[size], glowName);
     HideRenownHeadFromTakers(entity, slot);
     HideRenownHeadFromTakers(EntRefToEntIndex(g_HeadGlow[slot]), slot);
+    StartRenownHeadReach(entity, slot);
     EmitSoundToAll(RENOWN_HEAD_SOUND_DROP, entity);
     // The skin as the prop has it, for the self-test's heads check.
     RenownTrace("head_drop", "slot=%d robot=%s size=%s skin=%d model=%s", slot, g_RobotIds[robot], g_RenownHeadSizeIds[size], GetEntProp(entity, Prop_Send, "m_nSkin"), model);

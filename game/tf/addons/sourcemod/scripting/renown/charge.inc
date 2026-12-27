@@ -284,6 +284,7 @@ void ApplyThreatVariant(int client, RenownTier tier)
     ApplyRenownChargeLook(client, tier);
     ApplyThreatCombatAttributes(client, tier);
     ApplyRenownChaosTraits(client, tier);
+    UpdateRenownRobotLabel(client);
 }
 
 void AddRenownTierHealth(int client, int extra)

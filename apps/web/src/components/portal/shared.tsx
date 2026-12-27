@@ -15,7 +15,9 @@ import type { CSSProperties, ReactNode } from "react";
 
 import SteamSignInButton from "../steam-sign-in-button";
 import {
+	CIVILIAN_GLYPH,
 	ESCORT_GLYPH,
+	FORT_GLYPH,
 	GAUNTLET_GLYPH,
 	INVASION_GLYPH,
 	RAID_GLYPH,
@@ -156,6 +158,7 @@ export type GlyphName =
 const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 	blitz: <path d="M14.5 1.5 4.5 13.8h5.7L8.5 22.5l11-13.3h-6.1z" />,
 	check: <path d="M9.2 16.6 4.8 12.2l-2 2 6.4 6.4L21.2 8.6l-2-2z" />,
+	civilian: CIVILIAN_GLYPH,
 	elite: (
 		<path
 			clipRule="evenodd"
@@ -170,6 +173,7 @@ const GLYPHS: Readonly<Record<GlyphName, ReactNode>> = {
 			<path d="M3 10.8l9 6 9-6v4.2l-9 6-9-6z" />
 		</>
 	),
+	fort: FORT_GLYPH,
 	gauntlet: GAUNTLET_GLYPH,
 	invasion: INVASION_GLYPH,
 	lock: (

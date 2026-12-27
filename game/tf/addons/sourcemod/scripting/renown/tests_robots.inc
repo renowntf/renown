@@ -133,6 +133,63 @@ void CheckRenownRobotIdFixtures(const char[] section)
     g_RenownTestFixtures.GoBack();
 }
 
+// Robots met: once per kind however often the merc hits it, kills apart, and
+// in batches. Slot MAXPLAYERS stands in for the merc: no client has it. What
+// the test finds is noted first and asserted once everything is put back.
+public void RenownTest_RobotsMet()
+{
+    int merc = MAXPLAYERS;
+    int savedCount = g_RobotCount;
+    int kinds = RENOWN_ROBOT_BATCH + 1;
+    AssertTrue("the robot list has room for the test's robots", savedCount + kinds <= RENOWN_MAX_ROBOTS);
+    bool savedPaused = g_RenownProgressPaused;
+    g_RenownProgressPaused = false;
+    ResetRenownRobotClient(merc);
+
+    MeetRenownRobotByDamage(merc, -1);
+    bool nothing = !StageRenownRobotBatch(merc);
+
+    int first = -1;
+    for (int kind = 0; kind < kinds; kind++)
+    {
+        char id[RENOWN_ROBOT_ID_LENGTH];
+        FormatEx(id, sizeof(id), "renown-test-robot-%d", kind);
+        int robot = FindOrAddRenownRobot(id, id, "", 1, false, false);
+        if (first == -1)
+        {
+            first = robot;
+        }
+        MeetRenownRobotByDamage(merc, robot);
+        MeetRenownRobotByDamage(merc, robot);
+    }
+    int seen = g_RobotSeen[merc][first];
+    int destroyed = g_RobotDestroyed[merc][first];
+
+    bool staged = StageRenownRobotBatch(merc);
+    int sent = 0;
+    for (int robot = 0; robot < g_RobotCount; robot++)
+    {
+        sent += g_RobotSentSeen[merc][robot];
+    }
+    ClearRenownRobotBatch(merc);
+    bool rest = StageRenownRobotBatch(merc);
+    ClearRenownRobotBatch(merc);
+    MeetRenownRobotByDamage(merc, first);
+    bool again = StageRenownRobotBatch(merc);
+
+    ResetRenownRobotClient(merc);
+    g_RobotCount = savedCount;
+    g_RenownProgressPaused = savedPaused;
+
+    AssertTrue("a robot not read yet is not met", nothing);
+    AssertEq("two hits meet a kind once", seen, 1);
+    AssertEq("a robot met is not a robot destroyed", destroyed, 0);
+    AssertTrue("the robots met wait for a report", staged);
+    AssertEq("one report carries a batch of kinds", sent, RENOWN_ROBOT_BATCH);
+    AssertTrue("the rest goes in the next report", rest);
+    AssertTrue("a kind already reported is not sent again", !again);
+}
+
 // ---------------------------------------------------------------- event players
 
 // TF2 events name a player by entity index in some fields and by userid in

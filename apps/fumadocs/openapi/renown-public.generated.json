@@ -1181,7 +1181,9 @@
 					"raid",
 					"escort",
 					"invasion",
-					"gauntlet"
+					"gauntlet",
+					"civilian",
+					"fort"
 				]
 			},
 			"QueueConduct": {
@@ -3654,11 +3656,11 @@
 								"type": "object",
 								"properties": {
 									"entryIds": {
-										"maxItems": 22,
+										"maxItems": 26,
 										"type": "array",
 										"items": {
 											"type": "string",
-											"pattern": "^(?:missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet):[A-Za-z0-9_.+-]{1,96}$"
+											"pattern": "^(?:missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|civilian|fort):[A-Za-z0-9_.+-]{1,96}$"
 										}
 									},
 									"joinInProgress": {
@@ -3787,7 +3789,7 @@
 								"properties": {
 									"entryId": {
 										"type": "string",
-										"pattern": "^(?:missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet):[A-Za-z0-9_.+-]{1,96}$"
+										"pattern": "^(?:missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|civilian|fort):[A-Za-z0-9_.+-]{1,96}$"
 									},
 									"want": {
 										"type": "boolean"
@@ -4004,7 +4006,9 @@
 											"raid",
 											"escort",
 											"invasion",
-											"gauntlet"
+											"gauntlet",
+											"civilian",
+											"fort"
 										]
 									}
 								},

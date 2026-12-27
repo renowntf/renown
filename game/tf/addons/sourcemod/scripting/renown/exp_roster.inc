@@ -4,13 +4,15 @@
 #define _RENOWN_EXP_ROSTER_INCLUDED
 
 // The Full Roster: a plain Expedition on an MvM map runs Renown's own
-// mission, which sends every robot in the game, in place of the stock
-// mission the playlist picked. The plugin writes it at map start to
+// mission, which sends every robot in the game at least once over its 12
+// batches (#256), in place of the stock mission the playlist picked. The
+// plugin writes it at map start to
 // scripts/population/<map>_renown_roster.pop: the robots and batches of
 // exp_roster_bots.inc, plus the map's part, read from the stock mission:
 //   - where its robots, snipers and spies spawn
 //   - the relays its first wave fires (doors, bomb paths, holograms)
 //   - its cash, respawn and Sentry Buster settings
+//   - the Tank's track (exp_roster_tank.inc)
 // The run keeps the playlist's mission name everywhere it is reported.
 // With renown_expedition_roster 0, Expeditions play the stock mission.
 
@@ -26,14 +28,17 @@
 #define RENOWN_ROSTER_SPY 2
 #define RENOWN_ROSTER_KINDS 3
 
-// The batches in the file (exp_roster_bots.inc), and the one with a boss:
-// away from Renown's own bosses on every 4th.
-#define RENOWN_ROSTER_BATCHES 8
-#define RENOWN_ROSTER_BOSS_BATCH 6
+// The batches in the file (exp_roster_bots.inc). A multiple of 4, so its
+// bosses stay away from Renown's own on every 4th when the file loops.
+#define RENOWN_ROSTER_BATCHES 12
+// The batch with the Tank (exp_roster_tank.inc).
+#define RENOWN_ROSTER_TANK_BATCH 5
 
 ConVar g_CvarExpRoster;
 // The playlist mission the Full Roster stands in for, or "".
 char g_RenownRosterFor[RENOWN_MAX_RUN_MISSION];
+// The roster has a Tank on this map (exp_roster_tank.inc).
+bool g_RenownRosterTank;
 
 // What the stock mission tells about its map.
 char g_RenownRosterSpots[RENOWN_ROSTER_KINDS][RENOWN_ROSTER_SPOTS][RENOWN_ROSTER_SPOT_LENGTH];
@@ -63,6 +68,7 @@ char g_RenownRosterSettingKeys[][] =
 void InitRenownExpRoster()
 {
     g_CvarExpRoster = CreateConVar("renown_expedition_roster", "1", "Plain Expeditions on MvM maps run the Full Roster, a mission with every robot (1), or the playlist's stock mission (0)", FCVAR_NOTIFY, true, 0.0, true, 1.0);
+    InitRenownRosterTank();
 #if defined RENOWN_TESTS
     RegServerCmd("sm_renown_test_roster", Command_RenownTestRoster, "Test build: write this map's Full Roster, load it and check TF2 read it");
 #endif
@@ -123,6 +129,7 @@ bool PrepareRenownRoster(const char[] popfile, const char[] loadName, char[] ros
 {
     roster[0] = '\0';
     g_RenownRosterFor[0] = '\0';
+    g_RenownRosterTank = false;
     bool enabled = g_CvarExpRoster != null && g_CvarExpRoster.BoolValue;
     if (!RenownWantsRoster(enabled, g_RenownAotRuntime, IsMvMMap(), IsRenownEndlessRun()))
     {
@@ -133,15 +140,23 @@ bool PrepareRenownRoster(const char[] popfile, const char[] loadName, char[] ros
         LogError("Renown keeps %s for this Expedition: no robot spawns read from it", popfile);
         return false;
     }
+    g_RenownRosterTank = WantsRenownRosterTank();
     char name[RENOWN_MAX_RUN_MISSION];
     FormatRenownRosterName(g_CurrentMap, name, sizeof(name));
     if (!WriteRenownRoster(name))
     {
+        g_RenownRosterTank = false;
         LogError("Renown keeps %s for this Expedition: %s could not be written", popfile, name);
         return false;
     }
     strcopy(roster, maxlen, name);
     strcopy(g_RenownRosterFor, sizeof(g_RenownRosterFor), popfile);
+    // The playlist is applied again with every config: one line per load.
+    if (IsRenownRosterLoaded())
+    {
+        return true;
+    }
+    LogMessage("Renown wrote the Full Roster for %s: %d batches, %d robots, %s", g_CurrentMap, RENOWN_ROSTER_BATCHES, CountRenownRosterRobots(), g_RenownRosterTank ? "and the Tank" : "no Tank");
     return true;
 }
 
@@ -163,6 +178,7 @@ void ResetRenownRosterMap()
     g_RenownRosterWaves = 0;
     g_RenownRosterMissionSpotCount = 0;
     g_RenownRosterMissionSpot = RENOWN_ROSTER_KINDS;
+    ResetRenownRosterTankTrack();
 }
 
 // True when the mission names at least one place its robots spawn. TF2's
@@ -170,6 +186,16 @@ void ResetRenownRosterMap()
 bool ReadRenownRosterMap(const char[] loadName)
 {
     ResetRenownRosterMap();
+    if (!ReadRenownRosterFile(loadName))
+    {
+        return false;
+    }
+    ReadRenownRosterOtherTrack(loadName);
+    return g_RenownRosterSpotCount[RENOWN_ROSTER_MAIN] > 0;
+}
+
+bool ReadRenownRosterFile(const char[] loadName)
+{
     char path[PLATFORM_MAX_PATH];
     FormatEx(path, sizeof(path), "scripts/population/%s.pop", loadName);
     File file = OpenFile(path, "r", true, NULL_STRING);
@@ -183,7 +209,7 @@ bool ReadRenownRosterMap(const char[] loadName)
         ReadRenownRosterLine(line);
     }
     delete file;
-    return g_RenownRosterSpotCount[RENOWN_ROSTER_MAIN] > 0;
+    return true;
 }
 
 // One line of a KeyValues file: quoted or bare words, braces, // comments.
@@ -279,6 +305,7 @@ void OpenRenownRosterBlock()
     }
     g_RenownRosterDepth++;
     g_RenownRosterKey[0] = '\0';
+    OpenRenownRosterTankBlock();
     if (g_RenownRosterDepth != 2)
     {
         return;
@@ -317,6 +344,11 @@ bool IsRenownRosterPath(int depth, const char[] first, const char[] second)
 
 void OnRenownRosterValue(const char[] key, const char[] value)
 {
+    // The Tank's own keys, and nothing else on a second look for its track.
+    if (ReadRenownRosterTankValue(key, value))
+    {
+        return;
+    }
     if (g_RenownRosterDepth == 1)
     {
         for (int setting = 0; setting < sizeof(g_RenownRosterSettingKeys); setting++)
@@ -462,4 +494,5 @@ void WriteRenownRosterSpots(File file, int kind, const char[] indent)
     }
 }
 
+#include "renown/exp_roster_tank.inc"
 #include "renown/exp_roster_bots.inc"

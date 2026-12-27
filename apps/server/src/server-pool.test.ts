@@ -147,6 +147,16 @@ describe("server types", () => {
 		expect(canHold(server("a", "missions", { slots: 40 }), "expeditions")).toBe(
 			false
 		);
+		// A new playlist only goes to a server whose plugin names it.
+		for (const type of ["civilian", "fort"] as const) {
+			expect(canHold(server("a", "missions"), type)).toBe(false);
+			expect(
+				canHold(server("a", "missions", { playlists: "missions,raid" }), type)
+			).toBe(false);
+			expect(
+				canHold(server("a", "missions", { playlists: `raid,${type}` }), type)
+			).toBe(true);
+		}
 		// An older plugin does not say: as before, it may.
 		expect(canHold(server("a", "missions", { slots: null }), "expeditions")).toBe(
 			true

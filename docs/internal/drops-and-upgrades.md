@@ -12,6 +12,25 @@ Every charged robot is an existing MvM/TF2 bot with a server-side overlay, not a
 | Australium | Gold `#FFD700` |
 | Cursed | Purple `#8650AC` |
 
+The class is also in text over the robot's head, with a Cursed robot's two
+Curses on a second line (`robot_labels.inc`). It is one `point_worldtext` for
+each robot: TF2 gives an entity one colour for its whole text, so the Curses
+have the class's colour. An entity goes to the next charged robot when its own
+is gone, and all of them are removed after the wave.
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_robot_labels` | 1 | 0 turns the labels off |
+| `renown_robot_labels_max` | 24 | Most labels at once (32 is the limit) |
+| `renown_robot_labels_reserve` | 400 | No new label with this many free edicts or fewer |
+| `renown_robot_labels_size` | 7.5 | Text size at normal robot size, grows with the robot |
+| `renown_robot_labels_gap` | 4 | Units between the head and the text |
+| `renown_robot_labels_orientation` | 1 | 1 faces the viewer, 2 faces the viewer but stays upright |
+
+Each Expedition wave ends with one log line: `Renown robot labels, wave 3: 12
+shown, 5 at once at most, 0 skipped, 912 of 2048 edicts at most`. Skipped
+robots got no label because of the cap or the reserve.
+
 ## Arrival and random placement
 
 The `teleporter_mvm_bot` particle starts only after an existing MvM bot's

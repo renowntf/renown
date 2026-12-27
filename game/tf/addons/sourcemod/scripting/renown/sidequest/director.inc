@@ -205,6 +205,7 @@ void EndSideQuest(int outcome)
     {
         SqRemoveEngineers();
     }
+    SqGuardStop(SQ_GUARD_COURIER);
     SqZoneClose();
     SqHudClear();
     g_SqNextAt = GetGameTime() + g_SqCvarGap.FloatValue;

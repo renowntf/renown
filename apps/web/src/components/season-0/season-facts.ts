@@ -86,7 +86,7 @@ export const VERSUS: readonly (readonly [string, string, string])[] = [
 	[
 		"Ways to play",
 		"One mission, start to finish",
-		`${capitalized(PLAYLIST_COUNT_WORD)} playlists: full Missions, endless Expeditions, 10-minute Blitz, Elite Ops with modifiers, the timed Raid and Escort, Invasion attacking on BLU and the roguelike Gauntlet`,
+		`${capitalized(PLAYLIST_COUNT_WORD)} playlists: full Missions, endless Expeditions, 10-minute Blitz, Elite Ops with modifiers, the timed Raid, Escort, Civilian and Defend the Fort, Invasion attacking on BLU and the roguelike Gauntlet`,
 	],
 	[
 		"What a win is worth",
@@ -199,9 +199,11 @@ export const NUMBERS: readonly (readonly [string, string, string])[] = [
 
 const PLAYLIST_PHOTOS: Readonly<Record<string, string>> = {
 	blitz: "/assets/maps/mvm_bigrock.png",
+	civilian: "/assets/maps/mvm_bigrock.png",
 	elite: "/assets/maps/mvm_mannhattan.png",
 	escort: "/assets/maps/mvm_ghost_town.png",
 	expeditions: "/assets/maps/mvm_rottenburg.png",
+	fort: "/assets/maps/mvm_mannhattan.png",
 	gauntlet: "/assets/maps/mvm_mannworks.png",
 	// Invasion plays Attack on Teufort: the robots come to 2Fort (#268).
 	invasion: "/assets/maps/ctf_2fort.png",

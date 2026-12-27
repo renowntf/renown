@@ -5,7 +5,7 @@
 
 // How a charged robot (charge.inc) looks and is told about: its tint and
 // Unusual effect (no outline), the chat lines when it arrives and dies, and
-// its bounty.
+// its bounty. The name over its head is in robot_labels.inc.
 
 // The look: a TF2 Unusual particle, as a reference.
 int g_RenownChargeParticle[MAXPLAYERS + 1];
@@ -151,6 +151,7 @@ void ApplyRenownChargeLook(int client, RenownTier tier)
 
 void ClearRenownChargeLook(int client)
 {
+    RemoveRenownRobotLabel(client);
     KillRenownChargeEntity(g_RenownChargeParticle[client]);
     g_RenownChargeParticle[client] = 0;
     if (g_RenownChargeTinted[client] && IsClientInGame(client))

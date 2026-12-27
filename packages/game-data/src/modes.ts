@@ -30,7 +30,7 @@ export const MODES = [
 		accent: "blue",
 		cadence: "Daily featured map",
 		description:
-			"Endless pressure with no bomb objective, looping team contracts, and robots that roam the map and fight whoever they meet.",
+			"Endless pressure with no bomb objective, looping team contracts, and robots that roam the map and fight whoever they meet. Every merc has endless ammo and metal, constant health regen, faster attacks and reloads, and more max health.",
 		eyebrow: "Infinite waves",
 		id: "expedition",
 		label: "Expedition",

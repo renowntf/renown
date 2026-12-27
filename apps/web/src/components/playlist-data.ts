@@ -20,8 +20,10 @@ import {
 	contractBars,
 	cosmeticItem,
 	formatBars,
+	FULL_ROSTER_LABEL,
 	getPlaylistState,
 	getPlaylistStates,
+	isFullRosterEntry,
 	isModifierId,
 	isPlaylistId,
 	MASTERY_CONTRACTS,
@@ -52,9 +54,11 @@ export type ActivityStatus = "loading" | "ready" | "error" | "offline";
 
 export const COUNTDOWN_PREFIX: Readonly<Record<PlaylistId, string>> = {
 	blitz: "New map in",
+	civilian: "New maps in",
 	elite: "New rules in",
 	escort: "New maps in",
 	expeditions: "New maps in",
+	fort: "New maps in",
 	gauntlet: "New maps in",
 	invasion: "New missions in",
 	missions: "New missions in",
@@ -394,9 +398,13 @@ export function rewardLine(
 export function entryFacts(entry: PlaylistEntry): readonly string[] {
 	const facts: string[] = [];
 	if (entry.mode === "expedition") {
-		// Raid and Escort count points or legs, Gauntlet its Spare Parts; an
-		// Expedition never ends.
+		// Raid and Escort count points or legs, Civilian its Engineers, Defend
+		// the Fort its minutes, Gauntlet its Spare Parts; an Expedition never
+		// ends.
 		facts.push(objectiveFact(entryObjective(entry)) || "Endless");
+		if (isFullRosterEntry(entry)) {
+			facts.push(FULL_ROSTER_LABEL);
+		}
 	} else if (entry.waves && entry.startWave > 1) {
 		facts.push(`Waves ${entry.startWave} to ${entry.waves}`);
 	} else if (entry.waves) {
@@ -412,8 +420,8 @@ const nameKey = (name: string): string =>
 	name.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 /** The mission name under the order sheet's photo, or null when the entry has
- * none of its own: Expeditions, Raid, Escort and Gauntlet run a map, not a
- * mission, so their title is the map name the photo already shows. */
+ * none of its own: Expeditions, Gauntlet and the timed objectives run a map,
+ * not a mission, so their title is the map name the photo already shows. */
 export function missionHeading(entry: PlaylistEntry): string | null {
 	return nameKey(entry.title) === nameKey(entry.mapLabel) ? null : entry.title;
 }

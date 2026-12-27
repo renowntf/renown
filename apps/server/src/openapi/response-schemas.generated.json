@@ -1179,7 +1179,9 @@
 			"raid",
 			"escort",
 			"invasion",
-			"gauntlet"
+			"gauntlet",
+			"civilian",
+			"fort"
 		]
 	},
 	"QueueConduct": {

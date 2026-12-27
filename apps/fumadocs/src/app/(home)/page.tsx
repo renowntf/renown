@@ -122,7 +122,7 @@ export default function HomePage() {
 								<b>{UPDATE_PAGE.name}</b>
 							</h2>
 							<ul className="rn-chip-row">
-								<li>8 playlists</li>
+								<li>10 playlists</li>
 								<li>Up to 10 mercs</li>
 								<li>Contracts and medals</li>
 							</ul>

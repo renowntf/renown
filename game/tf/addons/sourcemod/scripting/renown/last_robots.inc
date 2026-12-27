@@ -50,6 +50,7 @@ void InitRenownLastRobots()
     RegConsoleCmd("sm_spot", CommandRenownSpotRobots, "Mark the last robots of a wave once, for a few seconds");
     InitRenownArrows();
     InitRenownRobotOutlines();
+    InitRenownRobotLabels();
 }
 
 void StartRenownLastRobotsTimer()
@@ -59,6 +60,7 @@ void StartRenownLastRobotsTimer()
         g_LastRobotsTimer = CreateTimer(RENOWN_LAST_ROBOTS_TICK, Timer_RenownLastRobots, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     }
     StartRenownArrowsTimer();
+    StartRenownRobotLabelsTimer();
 }
 
 void StopRenownLastRobotsTimer()
@@ -70,6 +72,7 @@ void StopRenownLastRobotsTimer()
     }
     HideRenownLastRobotsFromAll();
     StopRenownArrowsTimer();
+    StopRenownRobotLabelsTimer();
 }
 
 // After a map change the timer is already gone (TIMER_FLAG_NO_MAPCHANGE).
@@ -77,6 +80,7 @@ void ForgetRenownLastRobotsTimer()
 {
     g_LastRobotsTimer = null;
     ForgetRenownArrowsTimer();
+    ForgetRenownRobotLabelsTimer();
 }
 
 void ResetRenownLastRobotsClient(int client)
@@ -359,9 +363,11 @@ public Action CommandRenownSpotRobots(int client, int args)
 
 #include "renown/arrows.inc"
 #include "renown/robot_outlines.inc"
+#include "renown/robot_labels.inc"
 
 #if defined RENOWN_TESTS
 #include "renown/arrows_tests.inc"
+#include "renown/robot_labels_tests.inc"
 
 public void RenownTest_LastRobots()
 {
@@ -403,5 +409,6 @@ public void RenownTest_LastRobots()
     AssertTrue("!spot: ready when the wait is over", GetRenownLastRobotsOnceWait(115.0, 115.0) == 0.0);
     AssertTrue("!spot: marks shorter than its cooldown", RENOWN_LAST_ROBOTS_ONCE_SECONDS < RENOWN_LAST_ROBOTS_ONCE_COOLDOWN);
     CheckRenownArrows();
+    CheckRenownRobotLabels();
 }
 #endif

@@ -139,6 +139,9 @@ void RecordRenownLeavingExpeditionMerc(int client)
         return;
     }
     RenownTrace("expedition_merc_left", "client=%d session=%d waves=%d", client, HasRenownSession(client), GetRenownSessionWaves(client));
+    // While the session is still there: the sack is under its run id, and goes
+    // with the sync below (heads_sack.inc).
+    BankRenownLeavingHeadSack(client);
     if (HasRenownSession(client))
     {
         EndRenownSession(client, "left");

@@ -196,7 +196,7 @@ bool SwitchRenownPlaylistForQueue(const char[] id)
 // rules and holds until the server restarts. "default" hands the choice back
 // to the server config, "off" drops to a plain map with no rotation and no
 // queue (for test servers).
-#define RENOWN_MODE_USAGE "missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet or aot. Also: default (back to the server config), off (no rotation, no queue)"
+#define RENOWN_MODE_USAGE "missions, expeditions, blitz, elite, raid, escort, invasion, gauntlet, civilian, fort or aot. Also: default (back to the server config), off (no rotation, no queue)"
 
 // The name an admin typed, as the playlist id: the singular forms work too.
 void NormalizeRenownModeArg(char[] id, int maxlen)

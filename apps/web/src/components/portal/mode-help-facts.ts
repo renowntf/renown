@@ -15,9 +15,11 @@ import { formatMultiplier, partySize } from "../playlist-data";
 /** The section of the Game modes docs page for each playlist. */
 const DOCS_SECTION: Readonly<Record<PlaylistId, string>> = {
 	blitz: "playlists",
+	civilian: "civilian-and-defend-the-fort",
 	elite: "playlists",
 	escort: "raid-and-escort",
 	expeditions: "expeditions",
+	fort: "civilian-and-defend-the-fort",
 	gauntlet: "gauntlet",
 	invasion: "invasion",
 	missions: "missions",

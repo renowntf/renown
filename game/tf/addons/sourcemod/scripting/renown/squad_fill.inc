@@ -10,7 +10,7 @@
 //
 // The mercs' team is RenownMercTeam(). In a Mission, Blitz, Elite Ops,
 // Attack on Teufort's Defend side and the Expedition playlists with an
-// objective (Raid, Escort, Gauntlet and Civilian) that is RED, and RED is
+// objective (Raid, Escort, Gauntlet, Civilian, Fort) that is RED, and RED is
 // filled here (#97). On an Attack mission the mercs play BLU, and Defender
 // Bots only ever join RED, the robots' side there: no fill (aot_side.inc). A
 // plain Expedition gets no fill either. The robots count the fill bots as
@@ -45,7 +45,7 @@ bool g_RenownSquadFillWasOn;
 
 void InitRenownSquadFill()
 {
-    g_CvarSquadFill = CreateConVar("renown_squad_fill", "1", "Defender Bots fill the empty seats on the mercs' team in a Mission, Blitz, Elite Ops, Attack on Teufort, Raid, Escort, Gauntlet or Civilian (0 = off)", _, true, 0.0, true, 1.0);
+    g_CvarSquadFill = CreateConVar("renown_squad_fill", "1", "Defender Bots fill the empty seats on the mercs' team in a Mission, Blitz, Elite Ops, Attack on Teufort, Raid, Escort, Gauntlet, Civilian or Defend the Fort (0 = off)", _, true, 0.0, true, 1.0);
     AddCommandListener(Listener_RenownSquadFillJoin, "jointeam");
     AddCommandListener(Listener_RenownSquadFillJoin, "autoteam");
     AddCommandListener(Listener_RenownSquadFillReady, "tournament_player_readystate");
@@ -53,7 +53,7 @@ void InitRenownSquadFill()
 
 // The playlists that get fill: every one where the mercs play RED, but a
 // plain Expedition. An Expedition with an objective (Raid, Escort, Gauntlet,
-// Civilian) is filled like a Mission.
+// Civilian, Fort) is filled like a Mission.
 bool RenownSquadFillModeAllowed(RenownMode mode, bool attack, RenownObjective objective)
 {
     if (attack)
@@ -66,7 +66,7 @@ bool RenownSquadFillModeAllowed(RenownMode mode, bool attack, RenownObjective ob
     }
     switch (objective)
     {
-        case RenownObjective_Raid, RenownObjective_Escort, RenownObjective_Gauntlet, RenownObjective_Civilian:
+        case RenownObjective_Raid, RenownObjective_Escort, RenownObjective_Gauntlet, RenownObjective_Civilian, RenownObjective_Fort:
         {
             return true;
         }

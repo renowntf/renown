@@ -94,6 +94,28 @@ describe("Reading the robot log", () => {
 		]);
 	});
 
+	test("a robot met and never destroyed is one entry, new only once", async () => {
+		const met = { ...champ, destroyed: 0, seen: 1 };
+		expect((await report([met])).discovered).toEqual(["Heavyweight Champ"]);
+		expect((await report([met])).discovered).toEqual([]);
+		const { data } = await getJson<RobotLog>(
+			`/api/renown/robots/player/${ada.steamId}`
+		);
+		expect(data.robots).toHaveLength(1);
+		expect(data.robots[0]).toMatchObject({
+			destroyed: 0,
+			firstDestroyedAt: null,
+			id: "heavyweight-champ",
+			seen: 2,
+		});
+		expect(data.totals).toEqual({
+			destroyed: 0,
+			kindsDestroyed: 0,
+			kindsSeen: 1,
+			seen: 2,
+		});
+	});
+
 	test("anybody reads a merc's log", async () => {
 		await report([champ]);
 		const { data, response } = await getJson<RobotLog>(
