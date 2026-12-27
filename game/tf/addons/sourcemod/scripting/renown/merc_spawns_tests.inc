@@ -101,7 +101,7 @@ public void RenownTest_MercSpawnsLive()
     g_MercSpawnMap = MercSpawnMap_Refused;
     bool refusedMoved = MoveRenownMercToRandomSpot(merc);
 
-    PrintToServer("%s merc spawns on %s: suited=%d moved=%d, %.0f units from the spawn, %.0f from the bomb path", RENOWN_TEST_TAG, g_CurrentMap, suited, moved, gone, path);
+    PrintToServer("%s INFO merc spawns on %s: suited=%d moved=%d, %.0f units from the spawn, %.0f from the bomb path", RENOWN_TEST_TAG, g_CurrentMap, suited, moved, gone, path);
     if (IsClientInGame(merc))
     {
         ClearRenownSession(merc);

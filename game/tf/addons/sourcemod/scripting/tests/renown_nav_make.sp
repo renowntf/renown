@@ -26,6 +26,9 @@
 #define TAG "[NAV MAKE]"
 // Seconds after map start before the first look: entities have settled.
 #define NAV_MAKE_SETTLE 5.0
+// Looks for the saved mesh, NAV_MAKE_SETTLE apart, before giving up on it. On
+// the first runs the file was not there yet at the first look (27 Dec 2026).
+#define NAV_MAKE_LOOKS 120
 // Meshes made at most; each one takes minutes.
 #define NAV_MAKE_PASSES 5
 // Units a spawn is lifted before the search for its ground, and how far down
@@ -47,6 +50,7 @@ public Plugin myinfo =
 // Kept over the map reloads: the start points, the passes made, the best mesh.
 ArrayList g_Seeds;
 int g_Passes;
+int g_Looks;
 int g_BestPass;
 int g_BestSpawns;
 int g_BestAreas;
@@ -84,6 +88,14 @@ public Action Timer_Settled(Handle timer)
         }
         MakeMesh();
     }
+    else if (!HasMesh() && g_Looks < NAV_MAKE_LOOKS)
+    {
+        if (g_Looks++ == 0)
+        {
+            PrintToServer("%s pass %d: no file yet, waiting for it", TAG, g_Passes);
+        }
+        CreateTimer(NAV_MAKE_SETTLE, Timer_Settled, _, TIMER_FLAG_NO_MAPCHANGE);
+    }
     else if (ReadMesh(spawns) && g_Passes < NAV_MAKE_PASSES)
     {
         MakeMesh();
@@ -101,6 +113,13 @@ void NavPath(char[] path, int maxlen, const char[] ending)
     char map[PLATFORM_MAX_PATH];
     GetCurrentMap(map, sizeof(map));
     FormatEx(path, maxlen, "maps/%s.nav%s", map, ending);
+}
+
+bool HasMesh()
+{
+    char path[PLATFORM_MAX_PATH];
+    NavPath(path, sizeof(path), "");
+    return FileExists(path);
 }
 
 // Every team spawn on its ground, as x, y, z and team.
@@ -198,6 +217,7 @@ void MakeMesh()
         DeleteFile(path);
     }
     g_Passes++;
+    g_Looks = 0;
     PrintToServer("%s pass %d from %d start points", TAG, g_Passes, g_Seeds.Length);
     // No map end while it works. nav_quicksave 1 is the engine's own default:
     // no slow sniper and encounter spot steps.
@@ -229,7 +249,7 @@ bool ReadMesh(ArrayList spawns)
     char reason[192];
     if (!FileExists(path) || !LoadNavFileAreas(map, areas, links, reason, sizeof(reason)))
     {
-        PrintToServer("%s pass %d left no mesh %s", TAG, g_Passes, reason);
+        PrintToServer("%s pass %d left no mesh on %s: file=%d size=%d game file=%d looks=%d %s", TAG, g_Passes, map, FileExists(path), FileSize(path), FileExists(path, true), g_Looks, reason);
         return false;
     }
     int walk;

@@ -48,6 +48,8 @@ const DEFAULT_TIMEOUT_SECONDS = 2400;
 const WATCH_MS = 5000;
 /** The plugin says something seconds after the map is up, or never will. */
 const FIRST_LINE_MS = 300_000;
+/** Console lines shown when the plugin gave up. */
+const CONSOLE_TAIL = 80;
 /** The engine's words when no start point has ground under it. */
 const NO_SEEDS = "No valid walkable seed positions";
 const GENERATING = "Generating Navigation Mesh";
@@ -213,6 +215,12 @@ async function makeMesh(
 			if (line.includes(TAG) || /^Generation complete/.test(line)) {
 				console.log(line);
 			}
+		}
+		if (log.includes(`${TAG} FAILED`)) {
+			// A file may still be there, but nobody checked it reaches the spawns.
+			console.log("last console lines:");
+			console.log(log.split(/\r?\n/).slice(-CONSOLE_TAIL).join("\n"));
+			return null;
 		}
 		if (ending === "timeout") {
 			console.log("out of time: the best mesh so far is used, if any");

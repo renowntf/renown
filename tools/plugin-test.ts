@@ -197,7 +197,10 @@ function readResults(log: string) {
 	const passed = checks.filter((line) => line.endsWith(" OK"));
 	const done = run.find((line) => line.includes(`${TAG} DONE`));
 	const suites = run.filter(
-		(line) => line.startsWith(`${TAG} PASS`) || line.startsWith(`${TAG} FAIL`)
+		(line) =>
+			line.startsWith(`${TAG} PASS`) ||
+			line.startsWith(`${TAG} FAIL`) ||
+			line.startsWith(`${TAG} INFO`)
 	);
 	// The harness's own expected failure leaves a whole trace on every run:
 	// its "Blaming" and "Call stack" lines go with its first line.
