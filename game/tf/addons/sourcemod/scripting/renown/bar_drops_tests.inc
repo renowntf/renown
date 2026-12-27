@@ -217,7 +217,8 @@ public void RenownTest_BarDropPickup()
     g_RenownBarDropTaken.Remove(finder);
     strcopy(g_RunId, sizeof(g_RunId), savedRunId);
     ResetRenownBarsClient(merc);
-    KickClient(merc, "Renown test");
+    // Gone at once: later suites count the mercs on RED.
+    KickClientEx(merc, "Renown test");
 
     AssertTrue("a gold bar was made", made);
     AssertStrEq("it wears TF2's gold ingot", model, MDL_RENOWN_GOLD_BAR);

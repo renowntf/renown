@@ -162,6 +162,7 @@ void KickRenownModifierTestClient(int client)
 {
     if (client > 0 && IsClientInGame(client))
     {
-        KickClient(client, "Renown test");
+        // Gone at once: later suites count the mercs on RED.
+        KickClientEx(client, "Renown test");
     }
 }
