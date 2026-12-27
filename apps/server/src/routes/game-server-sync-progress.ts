@@ -1,32 +1,26 @@
-import {
-	gauntletRunDepth,
-	getCasualProgression,
-	isObjectivePlaylistId,
-} from "@renown/game-data";
+import { getCasualProgression } from "@renown/game-data";
 import { Effect } from "effect";
 
 import { noteMercRegistered } from "../auto-register";
 import { refreshSteamCountries } from "../country-store";
 import { nonNegativeNumber } from "../domain";
 import { orUnavailable, refuse } from "../http";
-import { isDuplicateKey } from "../lib/mongo-once";
+import { logInventoryChange } from "../inventory-log";
+import { isDuplicateKey, upsertOnce } from "../lib/mongo-once";
+import { softly } from "../lib/or-default";
 import { recordPlayedClass } from "../player-class";
 import { latestServerProgress, tokenTotal } from "../progress-reads";
-import {
-	mercCompletedRun,
-	mercHoldsWaveRecord,
-	type RenownSyncPayload,
-} from "../renown-sync-schema";
+import type { RenownSyncPayload } from "../renown-sync-schema";
 import { Database } from "../services/database";
 import { recordStatTotals } from "../stat-totals-store";
 import { readSteamCountries } from "../steam-friends";
 import { noteMercJoined } from "../steam-loadout-cache";
 import { recordGameLoadout, recordLastRun } from "../tf-loadout-store";
+import { recordRun } from "./game-server-sync-run";
 
 // The first part of keeping a sync: the merc's progress on this server, the
-// level boards, what the merc wears and plays, the run and its records.
-
-type RunReport = NonNullable<RenownSyncPayload["run"]>;
+// level boards, what the merc wears and plays. The run and its records are in
+// game-server-sync-run.ts.
 
 interface BoardFilter {
 	mapId: string;
@@ -39,7 +33,7 @@ export function syncDisplayName(steamId: string): string {
 	return `Steam ${steamId.slice(-6)}`;
 }
 
-/** Writes and reads one merc's leaderboard rows. */
+/** Writes one merc's leaderboard rows. */
 function leaderboardRows(steamId: string, displayName: string) {
 	return {
 		/** Writes one leaderboard row for this merc. */
@@ -51,106 +45,25 @@ function leaderboardRows(steamId: string, displayName: string) {
 		) =>
 			Effect.gen(function* () {
 				yield* (yield* Database).run((db) =>
-					db.collection("renown_leaderboard_entries").updateOne(
-						{ ...filter, steamId },
-						{
-							$set: {
-								displayName,
-								unit,
-								updatedAt: new Date(),
-								value,
-								...extra,
+					upsertOnce(() =>
+						db.collection("renown_leaderboard_entries").updateOne(
+							{ ...filter, steamId },
+							{
+								$set: {
+									displayName,
+									unit,
+									updatedAt: new Date(),
+									value,
+									...extra,
+								},
+								$setOnInsert: { firstSeenAt: new Date() },
 							},
-							$setOnInsert: { firstSeenAt: new Date() },
-						},
-						{ upsert: true }
+							{ upsert: true }
+						)
 					)
 				);
 			}),
-		/** The value this merc already holds on one leaderboard. */
-		ranked: (filter: BoardFilter) =>
-			Effect.gen(function* () {
-				const entry = yield* (yield* Database).run((db) =>
-					db
-						.collection("renown_leaderboard_entries")
-						.findOne({ ...filter, steamId })
-				);
-				return entry && typeof entry.value === "number"
-					? entry.value
-					: undefined;
-			}),
 	};
-}
-
-/** The fields one merc's row of a run keeps from this sync. */
-function runSessionFields(
-	sync: RenownSyncPayload,
-	run: RunReport,
-	displayName: string,
-	syncedAt: Date
-) {
-	return {
-		// The merc's part in the run, for the squad on the end screen. A plugin
-		// older than the fields leaves what an earlier report set in place.
-		...(run.classId ? { classId: run.classId } : {}),
-		// Their AFK time (run-afk.ts). A plugin from before it sends none.
-		...(run.afk ? { afk: run.afk } : {}),
-		...(run.damage === undefined ? {} : { damage: run.damage }),
-		...(run.healing === undefined ? {} : { healing: run.healing }),
-		...(run.robots === undefined ? {} : { robots: run.robots }),
-		// The merc's full MvM scoreboard for the run (mvm-stats.ts
-		// RUN_STAT_KEYS), for the run debrief. An older plugin sends none.
-		...(run.scoreboard === undefined ? {} : { scoreboard: run.scoreboard }),
-		// Whether the run counts for this merc: what run stats, mission
-		// progress, Tour of Duty and the records read. `squadCompleted` is the
-		// squad's result. An older plugin's report has no completedRun, and the
-		// squad's result stands.
-		completed: mercCompletedRun(run),
-		squadCompleted: run.completed,
-		...(run.wavesCompleted === undefined
-			? {}
-			: { wavesCompleted: run.wavesCompleted }),
-		// Short-handed for a wave (short-handed.ts): the run still counts,
-		// records mark it.
-		...(run.shortHanded === undefined
-			? {}
-			: {
-					lowestTeamSize: run.lowestTeamSize ?? null,
-					shortHanded: run.shortHanded,
-				}),
-		// The most mercs on RED at once (Big Squad).
-		...(run.squadSize === undefined ? {} : { squadSize: run.squadSize }),
-		...(sync.playlistId === "gauntlet" ? { depth: gauntletRunDepth(run) } : {}),
-		// The generated mission's seed (gauntlet-procgen.ts), for the board.
-		...(sync.playlistId === "gauntlet" && run.seed ? { seed: run.seed } : {}),
-		// The side of an AOT mission (#177).
-		...(run.aotSide ? { aotSide: run.aotSide } : {}),
-		displayName,
-		ducksEarned: run.ducksEarned,
-		durationSeconds: run.durationSeconds,
-		map: sync.map,
-		missionId: run.missionId,
-		mode: sync.mode,
-		playlistId: sync.playlistId ?? null,
-		stars: run.stars,
-		stats: sync.stats,
-		syncedAt,
-		wave: run.wave,
-		waveStars: run.waveStars,
-	};
-}
-
-/**
- * Blitz starts at a late wave, Raid and Escort end on a 10 minute objective,
- * and Gauntlet has perks and its own board, so their waves and clear times
- * are not comparable with full runs and stay off those leaderboards.
- */
-function keepsRunRecords(playlistId: RenownSyncPayload["playlistId"]): boolean {
-	return !(
-		playlistId === "blitz" ||
-		playlistId === "gauntlet" ||
-		(playlistId && isObjectivePlaylistId(playlistId))
-	);
 }
 
 /** What the merc wears and plays, each kept on its own: losing one never costs the sync. */
@@ -219,9 +132,9 @@ function recordMercKit(sync: RenownSyncPayload, syncedAt: Date, now: number) {
 
 /**
  * Keeps the sync's progress, boards, kit and run. Refuses a stale snapshot
- * (409). Answers what this server reported before, for community goals and
- * daily orders to count only what is new, and the merc's progress with all
- * their XP added up.
+ * (409), of which only the run is kept. Answers what this server reported
+ * before, for community goals and daily orders to count only what is new, and
+ * the merc's progress with all their XP added up.
  */
 export function recordSyncProgress(
 	sync: RenownSyncPayload,
@@ -233,13 +146,8 @@ export function recordSyncProgress(
 		const database = yield* Database;
 		const displayName = syncDisplayName(sync.steamId);
 		const syncedAt = new Date(sync.syncedAt);
-		const { rank, ranked } = leaderboardRows(sync.steamId, displayName);
+		const { rank } = leaderboardRows(sync.steamId, displayName);
 
-		yield* database.run((db) =>
-			db
-				.collection("renown_server_progress")
-				.createIndex({ serverId: 1, steamId: 1 }, { unique: true })
-		);
 		const existing = yield* database.run((db) =>
 			db
 				.collection("renown_server_progress")
@@ -253,6 +161,7 @@ export function recordSyncProgress(
 			typeof existing.sequence === "number" &&
 			sync.sequence <= existing.sequence
 		) {
+			yield* recordRun(sync, displayName, syncedAt, true);
 			return yield* refuse(409, "Stale sync snapshot");
 		}
 		const previousStats: Record<string, unknown> | null =
@@ -299,7 +208,26 @@ export function recordSyncProgress(
 			return again.matchedCount === 1;
 		});
 		if (!kept) {
+			yield* recordRun(sync, displayName, syncedAt, true);
 			return yield* refuse(409, "Stale sync snapshot");
+		}
+		// What changed in the inventory, for support to trace (inventory-log.ts).
+		const inventory = sync.inventory;
+		if (inventory) {
+			yield* database
+				.run((db) =>
+					logInventoryChange(db, {
+						after: inventory,
+						at: new Date(now),
+						before: existing?.inventory ?? null,
+						sequence: sync.sequence,
+						serverId: sync.serverId,
+						steamId: sync.steamId,
+					})
+				)
+				.pipe(
+					softly("Renown could not log an inventory change", () => undefined)
+				);
 		}
 		// A server that held tokens for the merc now reports none (#273). Kept
 		// apart with what it held, so a loss like #262's can be traced and put
@@ -348,14 +276,6 @@ export function recordSyncProgress(
 				Effect.orElseSucceed(() => undefined)
 			);
 
-		yield* database.run((db) =>
-			db
-				.collection("renown_leaderboard_entries")
-				.createIndex(
-					{ mapId: 1, mode: 1, scope: 1, steamId: 1 },
-					{ unique: true }
-				)
-		);
 		// The level boards rank the merc's one level, from the XP of every
 		// server and the site (#133). A game server still counting last season
 		// leaves this season's board alone.
@@ -383,50 +303,7 @@ export function recordSyncProgress(
 
 		yield* recordMercKit(sync, syncedAt, now);
 
-		const run = sync.run;
-		if (!run) {
-			return answer;
-		}
-		yield* database.run(async (db) => {
-			const sessions = db.collection("renown_run_sessions");
-			await sessions.createIndex(
-				{ runId: 1, serverId: 1, steamId: 1 },
-				{ unique: true }
-			);
-			await sessions.updateOne(
-				{ runId: run.runId, serverId: sync.serverId, steamId: sync.steamId },
-				{
-					$set: runSessionFields(sync, run, displayName, syncedAt),
-					$setOnInsert: { firstSeenAt: new Date() },
-				},
-				{ upsert: true }
-			);
-		});
-
-		if (!keepsRunRecords(sync.playlistId)) {
-			return answer;
-		}
-		const waveBoard = { mapId: sync.map, mode: sync.mode, scope: "wave" };
-		const bestWave = yield* ranked(waveBoard);
-		// Records count only the waves and runs the merc was there for from
-		// start to clear.
-		if (
-			(bestWave === undefined || run.wave > bestWave) &&
-			mercHoldsWaveRecord(run)
-		) {
-			yield* rank(waveBoard, "waves", run.wave);
-		}
-		if (mercCompletedRun(run)) {
-			const missionBoard = {
-				mapId: sync.map,
-				mode: sync.mode,
-				scope: "mission",
-			};
-			const fastest = yield* ranked(missionBoard);
-			if (fastest === undefined || run.durationSeconds < fastest) {
-				yield* rank(missionBoard, "seconds", run.durationSeconds);
-			}
-		}
+		yield* recordRun(sync, displayName, syncedAt, false);
 		return answer;
 	}).pipe(orUnavailable("Could not persist sync payload"));
 }

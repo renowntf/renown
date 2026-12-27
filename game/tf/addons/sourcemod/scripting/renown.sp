@@ -37,6 +37,7 @@
 #include "renown/spawn_safety.inc"
 #include "renown/database.inc"
 #include "renown/bars.inc"
+#include "renown/bars_queue.inc"
 // Play counts only in a wave (contracts, mastery, records).
 #include "renown/wave_counting.inc"
 #include "renown/progression.inc"
@@ -99,6 +100,7 @@
 #include "renown/achievements.inc"
 #include "renown/class_mastery.inc"
 #include "renown/sync_payouts.inc"
+#include "renown/sync_payout_ids.inc"
 #include "renown/birthdays.inc"
 #include "renown/daily_duty.inc"
 #include "renown/contract_rotation.inc"
@@ -254,6 +256,7 @@ public void OnPluginStart()
 public void OnPluginEnd()
 {
     StopRenownNavGeneration();
+    HoldRenownPayouts();
     RenownPlaylistPluginEnd();
     FinishRenownRun(false);
     PersistRenownSpawnLocations();
@@ -268,6 +271,7 @@ public void OnPluginEnd()
 public void OnMapStart()
 {
     CreateRenownTimers();
+    ReleaseRenownPayouts();
     RenownRadarMapStart();
     RenownMapStart();
     // A new map is a new run: no leave of the last one is taken back here.
@@ -291,6 +295,8 @@ public void OnMapStart()
 public void OnMapEnd()
 {
     ResetRenownMapTimerHandles();
+    // Before the last syncs of the map (sync_payout_ids.inc).
+    HoldRenownPayouts();
     // Before FinishRenownRun: a timed run ends quietly with the map.
     OnRenownTimerMapEnd();
     FinishRenownRun(false);
@@ -345,6 +351,7 @@ public void OnClientPutInServer(int client)
     ResetRenownGlobalChatClient(client);
     ResetRenownChatFilterClient(client);
     ResetRenownBarsClient(client);
+    ResetRenownPayoutsClient(client);
     g_RenownGreetPendingUserId[client] = 0;
     OnRenownTimerClientPutInServer(client);
     RenownWaveCreditClientPutInServer(client);
@@ -389,6 +396,8 @@ public void OnClientDisconnect(int client)
     // Before the contract snapshot below, so the robot counts leave with it.
     OnRenownRobotClientDisconnect(client);
     ResetRenownCosmeticsClient(client);
+    // The syncs below are this merc's last from this game server.
+    HoldRenownPayoutsFor(client);
     if (IsRenownPlayer(client) && g_StateLoaded[client])
     {
         if (g_RunActive && g_Mode == Mode_Expedition)
@@ -421,6 +430,7 @@ public void OnClientDisconnect(int client)
     g_BotBaseHealth[client] = 0;
     ResetRenownChargeClient(client);
     ResetRenownBarsClient(client);
+    ResetRenownPayoutsClient(client);
     g_DefenderBot[client] = false;
 #if defined RENOWN_TESTS
     ReturnRenownTestClientToListTeam(client);
@@ -482,18 +492,4 @@ public void OnEntityCreated(int entity, const char[] classname)
     OnRenownBossEntityCreated(entity, classname);
     HandleRenownSpellPickupCreated(entity, classname);
     HandleRenownDroppedWeaponCreated(entity, classname);
-}
-
-public void OnEntityDestroyed(int entity)
-{
-    // The lists below hold references to networked, non-player entities
-    // (drops, skeletons, revive markers). Players, the world and negative
-    // (non-networked) references never match, so skip the scans for them.
-    if (entity <= MaxClients)
-    {
-        return;
-    }
-    RemoveDropRecord(entity);
-    RemoveSkeletonRecord(entity);
-    HandleRenownEntityDestroyed(entity);
 }

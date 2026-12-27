@@ -1,6 +1,7 @@
 import { HTTPClient, Polar, type SDKOptions } from "@polar-sh/sdk";
 
 import { acceptSavedCustomerUpdates } from "./polar-customer-update";
+import { keepSignUpsOpen } from "./polar-sign-up";
 
 // The Polar API version every request is pinned to (renowntf/renown#176).
 // A request without a Polar-Version header follows Polar's current version,
@@ -8,6 +9,9 @@ import { acceptSavedCustomerUpdates } from "./polar-customer-update";
 // checkout and customers. Move this only together with an SDK upgrade, and
 // set any Polar webhook endpoint for Renown to the same version.
 export const POLAR_API_VERSION = "2026-10";
+
+// The SDK waits forever without a limit. Sign-ups wait less (polar-sign-up.ts).
+const TIMEOUT_MS = 10_000;
 
 // The 0.x SDK sends no version header, so a hook adds it to every request.
 function pinnedHttpClient(): HTTPClient {
@@ -22,7 +26,13 @@ function pinnedHttpClient(): HTTPClient {
 export function createPolarClient(
 	options: Omit<SDKOptions, "httpClient">
 ): Polar {
-	return acceptSavedCustomerUpdates(
-		new Polar({ ...options, httpClient: pinnedHttpClient() })
+	return keepSignUpsOpen(
+		acceptSavedCustomerUpdates(
+			new Polar({
+				timeoutMs: TIMEOUT_MS,
+				...options,
+				httpClient: pinnedHttpClient(),
+			})
+		)
 	);
 }

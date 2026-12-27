@@ -14,8 +14,9 @@
 // written again: it is the record of the old balance, sent with the player
 // config and the sync, which the API turns into bars once (5 to 1).
 
-// Grants waiting for the API, per merc. Each career rank, season level and
-// crystal is paid once by the API, so a grant sent twice is safe.
+// Grants waiting for the API, per merc: the next ones to send, the rest are
+// in SQLite (bars_queue.inc). Each career rank, season level and crystal is
+// paid once by the API, so a grant sent twice is safe.
 #define RENOWN_BAR_GRANT_MAX 16
 #define RENOWN_BAR_GRANT_ID_LENGTH 49
 // The levels a grant may name (the API's own bounds).
@@ -39,10 +40,18 @@ int g_RenownBars[MAXPLAYERS + 1] = { -1, ... };
 
 RenownBarGrantKind g_RenownBarGrantKinds[MAXPLAYERS + 1][RENOWN_BAR_GRANT_MAX];
 int g_RenownBarGrantLevels[MAXPLAYERS + 1][RENOWN_BAR_GRANT_MAX];
+// The season a season level was reached in, -1 while the API had not named it.
+int g_RenownBarGrantSeasons[MAXPLAYERS + 1][RENOWN_BAR_GRANT_MAX];
 char g_RenownBarGrantIds[MAXPLAYERS + 1][RENOWN_BAR_GRANT_MAX][RENOWN_BAR_GRANT_ID_LENGTH];
 int g_RenownBarGrantCount[MAXPLAYERS + 1];
 // How many of the first grants the request out now holds, 0 when none is out.
 int g_RenownBarGrantSending[MAXPLAYERS + 1];
+// Names the request out now, so a late answer to an older one settles nothing.
+int g_RenownBarGrantRequest[MAXPLAYERS + 1];
+int g_RenownBarGrantRequestSerial;
+// How many of the first grants still go out one by one, after the API refused
+// a request: only the grant it refuses is dropped, not the ones with it.
+int g_RenownBarGrantSingly[MAXPLAYERS + 1];
 // Makes every crystal's id unique on this server.
 int g_RenownBarCrystalSerial;
 
@@ -55,7 +64,7 @@ bool g_RenownShopPendingMenu[MAXPLAYERS + 1];
 
 // From OnClientPutInServer and OnClientDisconnect: the balance, the grants
 // and the purchase belong to the merc who held the slot. Grants not paid yet
-// leave with the merc: the API pays each one once anyway.
+// stay in SQLite and load with the merc's next join (bars_queue.inc).
 void ResetRenownBarsClient(int client)
 {
     if (client < 1 || client > MaxClients)
@@ -65,6 +74,7 @@ void ResetRenownBarsClient(int client)
     g_RenownBars[client] = -1;
     g_RenownBarGrantCount[client] = 0;
     g_RenownBarGrantSending[client] = 0;
+    g_RenownBarGrantSingly[client] = 0;
     g_RenownShopPending[client] = false;
     g_RenownShopPendingItem[client] = -1;
     g_RenownShopPendingSlot[client] = -1;
@@ -146,23 +156,39 @@ int CountRenownBarGrants(int client)
     return g_RenownBarGrantCount[client];
 }
 
-// False when the queue is full: that grant is not paid.
+// False when the merc's slots are full.
+bool AddRenownBarGrantSlot(int client, RenownBarGrantKind kind, int level, int season, const char[] id)
+{
+    int count = g_RenownBarGrantCount[client];
+    if (count >= RENOWN_BAR_GRANT_MAX)
+    {
+        return false;
+    }
+    g_RenownBarGrantKinds[client][count] = kind;
+    g_RenownBarGrantLevels[client][count] = level;
+    g_RenownBarGrantSeasons[client][count] = season;
+    strcopy(g_RenownBarGrantIds[client][count], RENOWN_BAR_GRANT_ID_LENGTH, id);
+    g_RenownBarGrantCount[client] = count + 1;
+    return true;
+}
+
+// Stored first, then in a free slot: a grant without one waits in SQLite.
+// False when it could be kept in neither: that grant is not paid.
 bool QueueRenownBarGrant(int client, RenownBarGrantKind kind, int level, const char[] id = "")
 {
     if (client < 1 || client > MaxClients)
     {
         return false;
     }
-    int count = g_RenownBarGrantCount[client];
-    if (count >= RENOWN_BAR_GRANT_MAX)
+    int season = kind == BarGrant_SeasonLevel && g_RenownSeasonKnown ? g_RenownSeasonNumber : -1;
+    char steamId[32];
+    GetRenownBarGrantSteamId(client, steamId, sizeof(steamId));
+    bool stored = StoreRenownBarGrant(steamId, kind, level, season, id);
+    if (!AddRenownBarGrantSlot(client, kind, level, season, id) && !stored)
     {
-        RenownTrace("bars", "client=%d grant_queue_full=1", client);
+        LogError("Bar grant lost, no room and no database: %s kind %d level %d", steamId, view_as<int>(kind), level);
         return false;
     }
-    g_RenownBarGrantKinds[client][count] = kind;
-    g_RenownBarGrantLevels[client][count] = level;
-    strcopy(g_RenownBarGrantIds[client][count], RENOWN_BAR_GRANT_ID_LENGTH, id);
-    g_RenownBarGrantCount[client] = count + 1;
     return true;
 }
 
@@ -170,6 +196,11 @@ bool QueueRenownBarGrant(int client, RenownBarGrantKind kind, int level, const c
 int QueueRenownLevelBarGrants(int client, RenownBarGrantKind kind, int from, int to)
 {
     int queued = 0;
+    // One commit for a jump of many levels.
+    if (g_Database != null)
+    {
+        SQL_FastQuery(g_Database, "BEGIN;");
+    }
     for (int level = from + 1; level <= to; level++)
     {
         if (level < RENOWN_BAR_GRANT_LEVEL_MIN || level > RENOWN_BAR_GRANT_LEVEL_MAX)
@@ -181,6 +212,10 @@ int QueueRenownLevelBarGrants(int client, RenownBarGrantKind kind, int from, int
             break;
         }
         queued++;
+    }
+    if (g_Database != null)
+    {
+        SQL_FastQuery(g_Database, "COMMIT;");
     }
     return queued;
 }
@@ -198,7 +233,7 @@ bool QueueRenownCrystalBarGrant(int client)
     return QueueRenownBarGrant(client, BarGrant_ChaosCrystal, 0, id);
 }
 
-// The first count grants are done with: paid, or turned away for good.
+// Empties the first count slots (SettleRenownBarGrants deletes the rows).
 void DropRenownBarGrants(int client, int count)
 {
     if (client < 1 || client > MaxClients || count <= 0)
@@ -215,6 +250,7 @@ void DropRenownBarGrants(int client, int count)
     {
         g_RenownBarGrantKinds[client][index - count] = g_RenownBarGrantKinds[client][index];
         g_RenownBarGrantLevels[client][index - count] = g_RenownBarGrantLevels[client][index];
+        g_RenownBarGrantSeasons[client][index - count] = g_RenownBarGrantSeasons[client][index];
         strcopy(g_RenownBarGrantIds[client][index - count], RENOWN_BAR_GRANT_ID_LENGTH, g_RenownBarGrantIds[client][index]);
     }
     g_RenownBarGrantCount[client] = total - count;
@@ -271,7 +307,7 @@ void SendRenownBarGrants(int client)
     {
         return;
     }
-    int count = g_RenownBarGrantCount[client];
+    int count = g_RenownBarGrantSingly[client] > 0 ? 1 : g_RenownBarGrantCount[client];
     JSONArray grants = new JSONArray();
     for (int index = 0; index < count; index++)
     {
@@ -287,6 +323,13 @@ void SendRenownBarGrants(int client)
             {
                 grant.SetString("kind", "season-level");
                 grant.SetInt("level", g_RenownBarGrantLevels[client][index]);
+                // Only for a level of another season than the one in force: an
+                // older API refuses the field.
+                int season = g_RenownBarGrantSeasons[client][index];
+                if (season >= 0 && g_RenownSeasonKnown && season != g_RenownSeasonNumber)
+                {
+                    grant.SetInt("seasonNumber", season);
+                }
             }
             default:
             {
@@ -305,7 +348,9 @@ void SendRenownBarGrants(int client)
     HTTPRequest request = NewRenownServerRequest(url, token);
     request.ConnectTimeout = 5;
     request.Timeout = 10;
-    request.Post(payload, OnRenownBarGrantResponse, GetClientUserId(client));
+    g_RenownBarGrantRequestSerial = (g_RenownBarGrantRequestSerial + 1) & 0x7FFF;
+    g_RenownBarGrantRequest[client] = GetClientUserId(client) | (g_RenownBarGrantRequestSerial << 16);
+    request.Post(payload, OnRenownBarGrantResponse, g_RenownBarGrantRequest[client]);
     delete payload;
     g_RenownBarGrantSending[client] = count;
 }
@@ -322,12 +367,12 @@ void SendAllRenownBarGrants()
     }
 }
 
-public void OnRenownBarGrantResponse(HTTPResponse response, any userId)
+public void OnRenownBarGrantResponse(HTTPResponse response, any caller)
 {
-    // Matched by user ID: the slot may hold another merc by now, and the
-    // grants of one who left were dropped with them.
-    int client = GetClientOfUserId(userId);
-    if (client == 0)
+    // Matched by user ID and request: the slot may hold another merc by now,
+    // or the same one with other grants after a map change.
+    int client = GetClientOfUserId(caller & 0xFFFF);
+    if (client == 0 || g_RenownBarGrantRequest[client] != caller)
     {
         return;
     }
@@ -338,10 +383,26 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any userId)
         return;
     }
     int status = view_as<int>(response.Status);
-    if (status < 200 || status >= 500 || (status >= 300 && status < 400))
+    if (ShouldRenownKeepBarGrants(status))
     {
         // Busy or no answer: they wait for the next sync.
         RenownTrace("bars", "client=%d grants=%d status=%d kept=1", client, sent, status);
+        return;
+    }
+    char steamId[32];
+    GetRenownBarGrantSteamId(client, steamId, sizeof(steamId));
+    if (status >= 400)
+    {
+        if (sent > 1)
+        {
+            g_RenownBarGrantSingly[client] = sent;
+        }
+        else
+        {
+            LogError("The API refused a bar grant (HTTP status %d): %s kind %d level %d id %s", status, steamId, view_as<int>(g_RenownBarGrantKinds[client][0]), g_RenownBarGrantLevels[client][0], g_RenownBarGrantIds[client][0]);
+            SettleRenownBarGrants(client, 1, steamId);
+        }
+        SendRenownBarGrants(client);
         return;
     }
     bool levels = false, crystals = false;
@@ -356,13 +417,7 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any userId)
             levels = true;
         }
     }
-    DropRenownBarGrants(client, sent);
-    if (status >= 400)
-    {
-        // An old API (404) or a grant it will never take (400).
-        RenownTrace("bars", "client=%d grants=%d status=%d dropped=1", client, sent, status);
-        return;
-    }
+    SettleRenownBarGrants(client, sent, steamId);
     char contentType[64];
     if (IsRenownJsonContent(response, contentType, sizeof(contentType)) && response.Data != null)
     {
@@ -370,7 +425,7 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any userId)
         SetRenownBars(client, ReadRenownJsonInt(data, "bars", -1));
         AnnounceRenownBarsPaid(client, ReadRenownJsonInt(data, "paid", 0), levels, crystals);
     }
-    // Grants queued while this one was out.
+    // Grants queued while this one was out, or next in SQLite.
     SendRenownBarGrants(client);
 }
 #endif

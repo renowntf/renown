@@ -1,14 +1,8 @@
 import { SPELL_SHOP_ITEMS, type SpellShopItem } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import {
-	BAR_LEDGER,
-	COSMETIC_WALLETS,
-	ensureWallet,
-	type StoredLedgerEntry,
-} from "./bar-store";
-import { assertBarsReady } from "./bars-ready";
-import { insertOnce } from "./lib/mongo-once";
+import { spendBars } from "./bar-spend";
+import { COSMETIC_WALLETS } from "./bar-store";
 import type { ConvertedWallet } from "./shard-conversion";
 
 // Spells and weapon imprints bought with Australium bars (#178). The wallet
@@ -47,12 +41,10 @@ async function balance(db: Db, steamId: string): Promise<number> {
 }
 
 /**
- * Spends bars on a spell or imprint in one conditional write: the balance
- * must cover the price and the wallet must not have it yet, so two buys at
- * once neither spend twice nor overdraw. Already in the wallet answers
- * charged false: the merc gets it again without paying. The debit goes in
- * the ledger keyed buy:<kind>:<item>. Throws BarsNotReadyError while the
- * wallets are held.
+ * Spends bars on a spell or imprint, once (bar-spend.ts spendBars). Already
+ * in the wallet answers charged false: the merc gets it again without
+ * paying. The debit goes in the ledger keyed buy:<kind>:<item>. Throws
+ * BarsNotReadyError while the wallets are held.
  */
 export async function spendBarsOnSpell(
 	db: Db,
@@ -61,42 +53,23 @@ export async function spendBarsOnSpell(
 	kind: SpellBuyKind,
 	now: Date
 ): Promise<SpellSpend> {
-	assertBarsReady();
-	await ensureWallet(db, steamId, now);
-	const wallets = db.collection<ConvertedWallet>(COSMETIC_WALLETS);
 	const key = spellOwnedKey(kind, item.id);
-	const price = Math.max(0, Math.floor(item.costBars));
-	const spent = await wallets.updateOne(
-		{ _id: steamId, bars: { $gte: price }, spells: { $ne: key } },
+	const refused = await spendBars(
+		db,
+		steamId,
 		{
-			$addToSet: { spells: key },
-			$inc: { bars: -price },
-			$set: { updatedAt: now },
-		}
+			bars: item.costBars,
+			key: `buy:${key}`,
+			list: "spells",
+			name: item.label,
+			value: key,
+		},
+		now
 	);
-	if (spent.modifiedCount !== 1) {
-		const wallet = await wallets.findOne({ _id: steamId });
-		const bars = Math.max(0, Math.floor(wallet?.bars ?? 0));
-		return wallet?.spells?.includes(key)
-			? { bars, charged: false, refused: null }
-			: { bars, refused: "poor" };
-	}
-	if (price > 0) {
-		const ledgerKey = `buy:${key}`;
-		await insertOnce(
-			db.collection<StoredLedgerEntry>(BAR_LEDGER),
-			`${steamId}:${ledgerKey}`,
-			{
-				amount: -price,
-				applied: true,
-				at: now,
-				key: ledgerKey,
-				reason: `Bought ${item.label}`.slice(0, 200),
-				steamId,
-			}
-		);
-	}
-	return { bars: await balance(db, steamId), charged: true, refused: null };
+	const bars = await balance(db, steamId);
+	return refused === "poor"
+		? { bars, refused }
+		: { bars, charged: refused === null, refused: null };
 }
 
 /** The shop item ids a wallet holds of one kind. */

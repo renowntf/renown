@@ -5,8 +5,9 @@
 
 // XP the API pays through a sync answer: contracts it judged done, the
 // recruitment drive and the Years of Service badges. The API hands each one
-// to one game server once, so a merc on two servers is paid once. Each
-// amount is capped here so a broken answer cannot hand out a fortune.
+// to one game server once, so a merc on two servers is paid once, and an
+// answer that comes twice is paid once (sync_payout_ids.inc). Each amount is
+// capped here so a broken answer cannot hand out a fortune.
 
 #if defined _ripext_included_
 // Reads the "contractXp" list of a sync answer: contracts this merc finished

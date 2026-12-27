@@ -133,12 +133,15 @@ export async function creditSyncBars(
 			reason: `Season ${seasonNumber}, level ${ten * 10}`,
 		});
 	}
-	if (barsReady()) {
-		credits.push(
-			...(await extractionCredits(db, steamId, serverId, sync.stats, now))
-		);
-	}
+	const hauls = barsReady()
+		? await extractionCredits(db, steamId, serverId, sync.stats, now)
+		: null;
+	credits.push(...(hauls?.credits ?? []));
 	const fromSync = await creditBarEntries(db, steamId, credits, now);
+	// After the credits: a crash before this pays the same keys again, once.
+	if (hauls) {
+		await moveExtractionMark(db, steamId, serverId, hauls);
+	}
 	const fromGrants = await creditRewardGrantBars(db, steamId, now);
 	return fromSync + fromGrants;
 }
@@ -146,10 +149,21 @@ export async function creditSyncBars(
 /** Most extractions paid in one sync, so a reset counter cannot flood it. */
 const EXTRACTIONS_PER_SYNC = 20;
 
+type MarkedWallet = StoredWallet & { extractionMarks?: ExtractionMarks };
+
+/** The hauls to pay, and where the server's mark goes once they are paid. */
+interface ExtractionHauls {
+	credits: BarCredit[];
+	/** The mark this server had, null for none. */
+	from: number | null;
+	to: number;
+}
+
 /**
  * Extraction hauls are counted per game server. The first count the API sees
  * from a server is its starting mark (hauls from before the wallet are not
- * paid); each haul past the mark pays once, keyed by server and count.
+ * paid); each haul past the mark pays once, keyed by server and count. Null
+ * when there is nothing to pay.
  */
 async function extractionCredits(
 	db: Db,
@@ -157,33 +171,26 @@ async function extractionCredits(
 	serverId: string,
 	stats: Readonly<Record<string, number>>,
 	now: Date
-): Promise<BarCredit[]> {
+): Promise<ExtractionHauls | null> {
 	const count = whole(stats.extractions);
 	await ensureWallet(db, steamId, now);
-	const wallets = db.collection<
-		StoredWallet & { extractionMarks?: ExtractionMarks }
-	>(COSMETIC_WALLETS);
-	const wallet = await wallets.findOne({ _id: steamId });
+	const wallet = await db
+		.collection<MarkedWallet>(COSMETIC_WALLETS)
+		.findOne({ _id: steamId });
 	const marks = isRecord(wallet?.extractionMarks) ? wallet.extractionMarks : {};
 	// A renamed server (#222) goes on from the mark of its old id.
 	const mark = [serverId, ...formerServerIds(serverId)]
 		.map((id) => marks[id])
 		.find((value) => typeof value === "number");
+	const from = marks[serverId] ?? null;
 	if (typeof mark !== "number") {
-		await wallets.updateOne(
-			{ _id: steamId },
-			{ $set: { [`extractionMarks.${serverId}`]: count } }
-		);
-		return [];
+		await moveExtractionMark(db, steamId, serverId, { from, to: count });
+		return null;
 	}
 	if (count <= mark) {
-		return [];
+		return null;
 	}
 	const top = Math.min(count, mark + EXTRACTIONS_PER_SYNC);
-	await wallets.updateOne(
-		{ _id: steamId },
-		{ $set: { [`extractionMarks.${serverId}`]: top } }
-	);
 	const credits: BarCredit[] = [];
 	for (let haul = mark + 1; haul <= top; haul++) {
 		credits.push({
@@ -192,5 +199,22 @@ async function extractionCredits(
 			reason: "Extraction haul banked",
 		});
 	}
-	return credits;
+	return { credits, from, to: top };
+}
+
+/**
+ * Moves the mark only from where this sync read it, so of two syncs at once
+ * the slower one cannot put it back. The mark a lost race leaves is lower at
+ * most: the next sync goes over keys already paid and moves it on.
+ */
+async function moveExtractionMark(
+	db: Db,
+	steamId: string,
+	serverId: string,
+	{ from, to }: Pick<ExtractionHauls, "from" | "to">
+): Promise<void> {
+	const mark = `extractionMarks.${serverId}`;
+	await db
+		.collection<MarkedWallet>(COSMETIC_WALLETS)
+		.updateOne({ _id: steamId, [mark]: from }, { $set: { [mark]: to } });
 }

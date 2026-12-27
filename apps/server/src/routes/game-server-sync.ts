@@ -22,6 +22,14 @@ import { softly } from "../lib/or-default";
 import { wearMasteryReward } from "../mastery-reward";
 import { syncNotificationNews } from "../notification-producers";
 import {
+	EMPTY_HAND,
+	noPayouts,
+	openPayouts,
+	payoutReport,
+	type SentPayouts,
+	sendPayouts,
+} from "../payout-delivery";
+import {
 	renownSyncPayloadSchema,
 	validateRenownSyncSemantics,
 } from "../renown-sync-schema";
@@ -31,7 +39,11 @@ import { syncCheckContracts } from "../smissmas-store";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 import { noXpShare, readXpShare } from "../xp-share";
-import { CLOCK_SKEW_MS, type SyncContext } from "./game-server-shared";
+import {
+	CLOCK_SKEW_MS,
+	type SyncContext,
+	syncStep,
+} from "./game-server-shared";
 import { syncCalendarNews } from "./game-server-sync-news";
 import { recordSyncProgress } from "./game-server-sync-progress";
 import { strikeSyncRewards } from "./game-server-sync-rewards";
@@ -101,6 +113,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				);
 				const context: SyncContext = {
 					config,
+					missed: [],
 					now,
 					previousStats,
 					seasonNumber,
@@ -109,8 +122,39 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					values: effectiveTunables(config),
 				};
 
-				const rewards = yield* strikeSyncRewards(context);
+				const step = syncStep(context);
 				const database = yield* Database;
+				// Payouts stay on hand until the plugin answers for them: what it
+				// has not paid goes out again, and only then something new.
+				const hand = yield* database
+					.run((db) =>
+						openPayouts(
+							db,
+							sync,
+							payoutReport(
+								c.req.header("X-Renown-Payouts"),
+								c.req.header("X-Renown-Payouts-Hold")
+							),
+							new Date(now)
+						)
+					)
+					.pipe(
+						step(
+							"payouts",
+							"Renown could not read a merc's payout deliveries",
+							() => EMPTY_HAND
+						)
+					);
+				const rewards = yield* strikeSyncRewards(context, hand);
+				const { payoutId, payouts } = yield* database
+					.run((db) => sendPayouts(db, hand, rewards.payouts, context.missed))
+					.pipe(
+						step(
+							"payouts",
+							"Renown could not keep a sync's payouts",
+							(): SentPayouts => ({ payoutId: null, payouts: noPayouts() })
+						)
+					);
 				// The Australium bars this sync earns: cleared waves, finished
 				// contracts, a 5-star clear, every 10 season levels of all their
 				// XP, banked extraction hauls (cosmetics-bars.ts), each once. A Master title
@@ -129,14 +173,14 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						const worn = await wearMasteryReward(
 							db,
 							sync.steamId,
-							rewards.mastery,
+							rewards.payouts.mastery,
 							news.granted,
 							new Date(now)
 						);
 						return { barsEarned: news.barsEarned, masteryWorn: worn };
 					})
 					.pipe(
-						softly("Renown could not credit a sync's bars", () => ({
+						step("bars", "Renown could not credit a sync's bars", () => ({
 							barsEarned: 0,
 							masteryWorn: null as string | null,
 						}))
@@ -174,17 +218,19 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 					yield* syncCalendarNews(context, rewards.contractsCompleted);
 
 				// The news above on the merc's bell on the site, and their unread
-				// count for the plugin (notification-producers.ts).
+				// count for the plugin (notification-producers.ts). Payouts sent
+				// again were on the bell the first time.
+				const told = hand.resend ? rewards.payouts : payouts;
 				const notifications = yield* syncNotificationNews(
 					sync.steamId,
 					{
-						achievements: rewards.achievements,
+						achievements: told.achievements,
 						birthday,
-						contractXp: rewards.contractXp,
-						recruitDrive: rewards.recruitDrive,
+						contractXp: told.contractXp,
+						recruitDrive: told.recruitDrive,
 						seasonNumber: currentSeasonNumber,
 						seasonPass,
-						serviceBadges: rewards.serviceBadges,
+						serviceBadges: told.serviceBadges,
 					},
 					new Date(now)
 				);
@@ -193,31 +239,36 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				return c.json(
 					{
 						accepted: true,
-						achievements: rewards.achievements,
+						achievements: payouts.achievements,
 						barsEarned,
 						birthday,
-						collector: rewards.collector,
+						collector: payouts.collector,
 						// Counts from the merc's other servers to go on from.
 						contractShare: contractShared,
 						contracts: sync.contracts.length,
-						contractXp: rewards.contractXp,
+						contractXp: payouts.contractXp,
 						dailyDuty,
 						// The robot heads banked: the plugin stops sending a sack
 						// once it sees its run id here.
 						heads,
 						// Level milestones to announce; the API pays their bars.
-						levels: rewards.levels,
-						mastery: rewards.mastery,
+						levels: payouts.levels,
+						mastery: payouts.mastery,
 						// Every class mastery rank held, "pyro:3": the game server
 						// counts a rank only once the ranks below it are held.
 						masteryHeld: rewards.masteryHeld,
 						// The Master title put on by this sync, or null.
 						masteryWorn,
 						notifications,
-						recruitDrive: rewards.recruitDrive,
+						// The id of the payouts below and above, sent until the
+						// plugin says it paid them (payout-delivery.ts).
+						...(payoutId ? { payoutId } : {}),
+						recruitDrive: payouts.recruitDrive,
+						// A step failed: the next sync does it again, better soon.
+						retry: context.missed.length > 0,
 						rotation: rewards.rotation?.board ?? null,
 						seasonPass,
-						serviceBadges: rewards.serviceBadges,
+						serviceBadges: payouts.serviceBadges,
 						// Surge bonus paid (in birthday.grants) and dropped, by event.
 						surges,
 						// Admin's game server rules (tunables.ts PluginTunables).

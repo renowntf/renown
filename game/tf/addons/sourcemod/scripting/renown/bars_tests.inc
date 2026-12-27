@@ -30,15 +30,7 @@ public void RenownTest_Bars()
     AssertFalse("not when there was none", ShouldRenownTellBarConversion(0, false));
 
     // The queue of a free slot: bounded, first in first out.
-    int slot = 0;
-    for (int client = 1; client <= MaxClients; client++)
-    {
-        if (!IsClientConnected(client))
-        {
-            slot = client;
-            break;
-        }
-    }
+    int slot = FindRenownTestBarSlot();
     AssertTrue("a free slot for the queue test", slot > 0);
     if (slot <= 0)
     {
@@ -63,5 +55,63 @@ public void RenownTest_Bars()
     ResetRenownBarsClient(slot);
     AssertEq("leaving drops the queue", CountRenownBarGrants(slot), 0);
     AssertEq("and the balance", GetRenownBars(slot), -1);
+}
+
+int FindRenownTestBarSlot()
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsClientConnected(client))
+        {
+            return client;
+        }
+    }
+    return 0;
+}
+
+// More grants than the slots hold, a merc who leaves and an API that is down:
+// every grant still goes out, once. An example Steam ID, deleted after.
+public void RenownTest_BarGrantStore()
+{
+    int slot = FindRenownTestBarSlot();
+    AssertTrue("a free slot for the grant store test", slot > 0);
+    AssertTrue("the plugin's database", g_Database != null);
+    if (slot <= 0 || g_Database == null)
+    {
+        return;
+    }
+    char example[] = "76561190000000001";
+    char clean[] = "DELETE FROM bar_grants WHERE steam_id = '76561190000000001';";
+    SQL_FastQuery(g_Database, clean);
+    ResetRenownBarsClient(slot);
+    int stored = RENOWN_BAR_GRANT_MAX + 4;
+    for (int level = 2; level < 2 + stored; level++)
+    {
+        AssertTrue("a grant is stored", StoreRenownBarGrant(example, BarGrant_SeasonLevel, level, 3, ""));
+    }
+    AssertTrue("the same grant again is one row", StoreRenownBarGrant(example, BarGrant_SeasonLevel, 2, 3, ""));
+    LoadRenownBarGrants(slot, example);
+    AssertEq("the slots fill up", CountRenownBarGrants(slot), RENOWN_BAR_GRANT_MAX);
+    AssertEq("the oldest first", g_RenownBarGrantLevels[slot][0], 2);
+    AssertEq("with its season", g_RenownBarGrantSeasons[slot][0], 3);
+    // They leave before an answer, and come back.
+    ResetRenownBarsClient(slot);
+    LoadRenownBarGrants(slot, example);
+    AssertEq("nothing is lost with a leave", CountRenownBarGrants(slot), RENOWN_BAR_GRANT_MAX);
+    SettleRenownBarGrants(slot, RENOWN_BAR_GRANT_MAX, example);
+    AssertEq("the next ones follow", CountRenownBarGrants(slot), 4);
+    AssertEq("in order", g_RenownBarGrantLevels[slot][0], 2 + RENOWN_BAR_GRANT_MAX);
+    SettleRenownBarGrants(slot, 4, example);
+    AssertEq("then none", CountRenownBarGrants(slot), 0);
+    LoadRenownBarGrants(slot, example);
+    AssertEq("and no row is left", CountRenownBarGrants(slot), 0);
+    SQL_FastQuery(g_Database, clean);
+    // What each answer means for the grants it was about.
+    AssertTrue("no answer keeps them", ShouldRenownKeepBarGrants(0));
+    AssertTrue("a busy API keeps them", ShouldRenownKeepBarGrants(503));
+    AssertTrue("an old API keeps them", ShouldRenownKeepBarGrants(404));
+    AssertTrue("a wrong token keeps them", ShouldRenownKeepBarGrants(401));
+    AssertFalse("paid", ShouldRenownKeepBarGrants(200));
+    AssertFalse("refused for good", ShouldRenownKeepBarGrants(400));
 }
 #endif

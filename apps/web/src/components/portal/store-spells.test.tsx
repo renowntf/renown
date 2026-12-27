@@ -23,7 +23,7 @@ beforeAll(async () => {
 
 const snapshot = { spellShop: SPELL_SHOP_ITEMS } as unknown as PortalSnapshot;
 const OWNED = new Set(["spell-fireball"]);
-const buyNothing = () => undefined;
+const buyNothing = () => Promise.resolve();
 
 function render(mode: "buy" | "in-game", bars: number) {
 	return renderToStaticMarkup(

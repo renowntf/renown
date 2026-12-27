@@ -51,7 +51,10 @@ function newestRow(
 }
 
 /** Adds an inventory's whole, positive counts into `into`. */
-function addCounts(into: Record<string, number>, counts: unknown): void {
+export function addCounts(
+	into: Record<string, number>,
+	counts: unknown
+): void {
 	if (typeof counts !== "object" || counts === null) {
 		return;
 	}

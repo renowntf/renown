@@ -29,10 +29,43 @@ import {
 	sync,
 	useContractRotationRoutes,
 } from "./contract-rotation-routes-harness";
+import { crash, interruptedDb } from "./test-helpers/interrupted-db";
 
 // Contract rotation through the API: progress and payouts from game server syncs.
 
 useContractRotationRoutes();
+
+/** This week's operations at their goal but not finished yet, and a stat no
+ *  order of today counts. */
+function seedFinishedWeek() {
+	const weekKey = rotationPeriodKey("weekly", clock);
+	const operations = boardOn("weekly", clock);
+	const daily = new Set(boardOn("daily", clock).map((order) => order.statKey));
+	const quiet = CONTRACT_ROTATION_STAT_KEYS.find((key) => !daily.has(key));
+	if (!quiet) {
+		throw new Error("Every stat is on today's orders");
+	}
+	database.seed("renown_contract_rotation", [
+		{
+			_id: `${merc.steamId}:weekly:${weekKey}`,
+			board: operations.map((operation) => operation.id),
+			completedAt: {},
+			createdAt: new Date(clock),
+			freeRerollUsed: false,
+			kind: "weekly",
+			periodKey: weekKey,
+			progress: Object.fromEntries(
+				operations.map((operation) => [operation.id, operation.goal])
+			),
+			rerolls: 0,
+			starAt: null,
+			steamId: merc.steamId,
+			swaps: [],
+			updatedAt: new Date(clock),
+		},
+	]);
+	return { operations, quiet };
+}
 
 describe("Progress from syncs", () => {
 	test("the first sync from a server only sets the mark; the next counts what grew", async () => {
@@ -156,8 +189,8 @@ describe("Progress from syncs", () => {
 			stats: { [order.statKey]: 2 },
 			steamId: merc.steamId,
 		};
-		await countRotationSync(db, report, null, 8, new Date(clock));
-		await countRotationSync(db, report, null, 8, new Date(clock));
+		await countRotationSync(db, report, null, 8, report, new Date(clock));
+		await countRotationSync(db, report, null, 8, report, new Date(clock));
 		expect(
 			(await rotation()).daily.contracts.find((entry) => entry.id === order.id)
 				?.progress
@@ -217,34 +250,7 @@ describe("Progress from syncs", () => {
 	});
 
 	test("finishing every operation of the week earns the weekly star once", async () => {
-		const weekKey = rotationPeriodKey("weekly", clock);
-		const operations = boardOn("weekly", clock);
-		const daily = new Set(
-			boardOn("daily", clock).map((order) => order.statKey)
-		);
-		const quiet = CONTRACT_ROTATION_STAT_KEYS.find((key) => !daily.has(key));
-		if (!quiet) {
-			throw new Error("Every stat is on today's orders");
-		}
-		database.seed("renown_contract_rotation", [
-			{
-				_id: `${merc.steamId}:weekly:${weekKey}`,
-				board: operations.map((operation) => operation.id),
-				completedAt: {},
-				createdAt: new Date(clock),
-				freeRerollUsed: false,
-				kind: "weekly",
-				periodKey: weekKey,
-				progress: Object.fromEntries(
-					operations.map((operation) => [operation.id, operation.goal])
-				),
-				rerolls: 0,
-				starAt: null,
-				steamId: merc.steamId,
-				swaps: [],
-				updatedAt: new Date(clock),
-			},
-		]);
+		const { operations, quiet } = seedFinishedWeek();
 		await accepted({ stats: { [quiet]: 0 } });
 		const first = await accepted({ stats: { [quiet]: 1 } });
 		const second = await accepted({ stats: { [quiet]: 2 } });
@@ -282,5 +288,93 @@ describe("Progress from syncs", () => {
 		expect(
 			board.weekly.contracts.every((contract) => contract.completedAt)
 		).toBe(true);
+	});
+});
+
+describe("A sync that crashes part-way", () => {
+	const db = database as unknown as Db;
+	const taker = { serverId: "teufort-01", steamId: merc.steamId };
+	const count = (on: Db, sequence: number, stats: Record<string, number>) =>
+		countRotationSync(
+			on,
+			{ ...taker, map: "mvm_decoy", missionId: null, sequence, stats },
+			null,
+			8,
+			taker,
+			new Date(clock)
+		);
+
+	// The board's writes: made, its counter, the progress, the finish time.
+	for (const [name, nth] of [
+		["renown_contract_rotation", 1],
+		["renown_contract_rotation", 3],
+		["renown_contract_rotation", 4],
+		["renown_contract_payouts", 1],
+		["renown_bar_ledger", 1],
+		["renown_cosmetics", 1],
+	] as const) {
+		test(`before write ${nth} of ${name} is finished once by the next`, async () => {
+			setClock(
+				dayWhere((orders) => orders.some((order) => order.scope === "any"))
+			);
+			const order = boardOn("daily", clock).find(
+				(entry) => entry.scope === "any"
+			);
+			if (!order) {
+				throw new Error("No order for anywhere");
+			}
+			const stats = { [order.statKey]: order.goal };
+			await count(db, 1, { [order.statKey]: 0 });
+			await expect(
+				count(interruptedDb(database, name, nth, crash), 2, stats)
+			).rejects.toThrow("Example crash");
+
+			// The next day, and two syncs at once: still that day's order, once.
+			const finishedOn = clock;
+			setClock(clock + DAY);
+			const news = await Promise.all([
+				count(db, 3, stats),
+				count(db, 3, stats),
+			]);
+			expect(
+				news
+					.flatMap((entry) => entry.payouts)
+					.filter((payout) => payout.id === order.id)
+			).toHaveLength(1);
+			expect(
+				payouts().filter((payout) => payout.contractId === order.id)
+			).toHaveLength(1);
+			expect(walletBars()).toBe(CONTRACT_ROTATION_DAILY_BARS);
+			const board = database
+				.documents("renown_contract_rotation")
+				.find((entry) => entry.kind === "daily");
+			expect(board?.progress).toMatchObject({ [order.id]: order.goal });
+			expect(board?.completedAt).toMatchObject({
+				[order.id]: new Date(finishedOn),
+			});
+		});
+	}
+
+	test("before it pays the weekly star leaves the star to the next", async () => {
+		const { operations, quiet } = seedFinishedWeek();
+		await count(db, 1, { [quiet]: 0 });
+		const stopped = interruptedDb(
+			database,
+			"renown_contract_payouts",
+			operations.length + 1,
+			crash
+		);
+		await expect(count(stopped, 2, { [quiet]: 1 })).rejects.toThrow();
+		const { board } = await count(db, 3, { [quiet]: 1 });
+		expect(board.weekly.star.done).toBe(true);
+		expect(
+			payouts().filter(
+				(payout) => payout.contractId === CONTRACT_ROTATION_STAR_ID
+			)
+		).toHaveLength(1);
+		expect(walletBars()).toBe(
+			operations.reduce((sum, operation) => sum + operation.reward.bars, 0) +
+				CONTRACT_ROTATION_STAR_REWARD.bars
+		);
 	});
 });

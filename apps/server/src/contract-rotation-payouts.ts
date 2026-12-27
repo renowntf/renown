@@ -11,7 +11,7 @@ import {
 	type StoredContractPayout,
 } from "./contract-payout-store";
 import type { RotationPayout } from "./contract-rotation-types";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
 
 // Paying finished rotation contracts the contract payout way
@@ -90,7 +90,7 @@ export async function payRotationContract(
  *  oldest first, at most `room` of them. */
 export async function claimRotationPayouts(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	room: number,
 	now: Date
 ): Promise<RotationPayout[]> {
@@ -109,7 +109,7 @@ export async function claimRotationPayouts(
 		.toArray();
 	const payouts: RotationPayout[] = [];
 	for (const payout of owed) {
-		if (await announceOnce(collection, payout._id, now, merc.serverId)) {
+		if (await announceOnce(collection, payout._id, now, merc)) {
 			payouts.push({
 				bars: whole(payout.bars),
 				id: payout.contractId,

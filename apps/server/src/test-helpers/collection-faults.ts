@@ -20,6 +20,33 @@ export function refusingDuplicateIds<Collection extends FakeMongoCollection>(
 	};
 }
 
+/**
+ * MongoDB's unique index on `keys`: an upsert that would add a second row
+ * with the same ones fails. `rows` answers what the collection holds now.
+ */
+export function refusingDuplicateKeys(
+	collection: FakeMongoCollection,
+	keys: readonly string[],
+	rows: () => readonly FakeMongoDocument[]
+): FakeMongoCollection {
+	return {
+		...collection,
+		updateOne: async (filter, update, options) => {
+			const updated = await collection.updateOne(filter, update);
+			if (updated.matchedCount > 0 || !options?.upsert) {
+				return updated;
+			}
+			// No await between this look and the write: nothing gets between.
+			if (rows().some((row) => keys.every((key) => row[key] === filter[key]))) {
+				throw Object.assign(new Error("E11000 duplicate key"), {
+					code: 11_000,
+				});
+			}
+			return await collection.updateOne(filter, update, options);
+		},
+	};
+}
+
 /** Every `updateOne` fails while `isDown` answers true, as in an outage. */
 export function failingUpdatesWhile(
 	collection: FakeMongoCollection,

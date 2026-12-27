@@ -263,6 +263,8 @@ void RunRenownTests()
     RunRenownTestSuite("spell respawn", RenownTest_SpellRespawn);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);
     RunRenownTestSuite("Australium bars", RenownTest_Bars);
+    RunRenownTestSuite("stored bar grants", RenownTest_BarGrantStore);
+    RunRenownTestSuite("payout ids", RenownTest_PayoutIds);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);
     // Defined in cosmetics.inc.
@@ -461,13 +463,11 @@ void RequireRenownTestFixture(const char[] section)
 #include "renown/tests_robots.inc"
 #include "renown/tests_progress.inc"
 #include "renown/tests_playlists.inc"
-
 #include "renown/tests_tiers.inc"
 #include "renown/tests_end_screen.inc"
 #include "renown/wave_loss_tests.inc"
 #include "renown/squad_fill_tests.inc"
 #include "renown/robot_walls_tests.inc"
-
 #include "renown/exp_tests.inc"
 
 #include "renown/spawn_spots_tests.inc"

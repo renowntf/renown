@@ -16,7 +16,7 @@ import {
 import { Database } from "../services/database";
 import { activeSeasonTheme, strikeSmissmasRewards } from "../smissmas-store";
 import { surgeSyncNews } from "../surge-claims";
-import type { SyncContext } from "./game-server-shared";
+import { type SyncContext, syncStep } from "./game-server-shared";
 
 // What a sync moves on in the calendar: the daily duty card, community
 // goals, surges, birthdays, the season pass and Smissmas. Each runs after
@@ -32,6 +32,7 @@ export function syncCalendarNews(
 	contractsCompleted: number
 ) {
 	const { config, now, previousStats, sync, values } = context;
+	const step = syncStep(context);
 	return Effect.gen(function* () {
 		const database = yield* Database;
 
@@ -57,7 +58,8 @@ export function syncCalendarNews(
 				)
 			)
 			.pipe(
-				softly(
+				step(
+					"dailyDuty",
 					"Renown could not keep the daily duty",
 					(): DutySyncNews => ({ banner: false, boostUntil: 0, punched: null })
 				)
@@ -114,7 +116,8 @@ export function syncCalendarNews(
 				)
 			)
 			.pipe(
-				softly(
+				step(
+					"birthday",
 					"Renown could not keep birthday news",
 					(): BirthdaySyncNews => ({
 						boostUntil: 0,
@@ -130,7 +133,8 @@ export function syncCalendarNews(
 		const seasonPass = yield* database
 			.run((db) => seasonPassSyncNews(db, sync.steamId, config, new Date(now)))
 			.pipe(
-				softly(
+				step(
+					"seasonPass",
 					"Renown could not keep season pass news",
 					(): SeasonPassSyncNews | null => null
 				)
@@ -150,7 +154,11 @@ export function syncCalendarNews(
 				)
 			)
 			.pipe(
-				softly("Renown could not pay Smissmas rewards", (): string[] => [])
+				step(
+					"smissmas",
+					"Renown could not pay Smissmas rewards",
+					(): string[] => []
+				)
 			);
 
 		return { birthday, dailyDuty, seasonPass, surges };

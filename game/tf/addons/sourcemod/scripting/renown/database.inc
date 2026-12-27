@@ -81,6 +81,7 @@ void CreateRenownCookies()
     // Class XP, class play time and season overtime (levels.inc).
     CreateRenownLevelCookies();
     CreateRenownXpShareCookies();
+    CreateRenownPayoutCookie();
 }
 
 void ResetClientState(int client)
@@ -158,6 +159,7 @@ void ConnectRenownDatabase()
     SQL_FastQuery(g_Database, "ALTER TABLE leaderboard_runs ADD COLUMN stars INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE leaderboard_runs ADD COLUMN ducks_earned INTEGER NOT NULL DEFAULT 0;");
     SQL_FastQuery(g_Database, "ALTER TABLE leaderboard_runs ADD COLUMN wave_stars TEXT NOT NULL DEFAULT '';");
+    CreateRenownBarGrantTable();
     SQL_FastQuery(g_Database, "CREATE INDEX IF NOT EXISTS leaderboard_runs_wave_idx ON leaderboard_runs (map, mode, wave DESC);");
 }
 
@@ -205,7 +207,10 @@ void LoadPlayerState(int client)
     g_WeeklyBoostConsumed[client] = GetCookieInt(client, g_CookieWeeklyBoostConsumed);
     EnsureWeeklyBoostPeriod(client);
     EnsureRenownPlayerSeason(client);
+    // Bar grants from before they left (bars_queue.inc).
+    LoadRenownBarGrants(client, steamId);
 #if defined _ripext_included_
+    SendRenownBarGrants(client);
     // The bar balance and owned spells at once, not at the next sync.
     RequestRenownPlayerConfig(client);
 #endif

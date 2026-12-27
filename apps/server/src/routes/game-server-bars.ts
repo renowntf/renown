@@ -102,7 +102,8 @@ export async function playerBarsConfig(
 export function serverGrantCredits(
 	report: {
 		grants: readonly (
-			| { kind: "career-level" | "season-level"; level: number }
+			| { kind: "career-level"; level: number }
+			| { kind: "season-level"; level: number; seasonNumber?: number }
 			| { id: string; kind: "chaos-crystal" }
 		)[];
 		serverId: string;
@@ -125,10 +126,12 @@ export function serverGrantCredits(
 				reason: `Career level ${grant.level}`,
 			});
 		} else {
+			// A grant can wait on the game server past a season's end.
+			const season = Math.min(grant.seasonNumber ?? seasonNumber, seasonNumber);
 			credits.push({
 				bars: earnings.seasonLevel,
-				key: `season-levelup:${seasonNumber}:${grant.level}`,
-				reason: `Season ${seasonNumber}, level ${grant.level}`,
+				key: `season-levelup:${season}:${grant.level}`,
+				reason: `Season ${season}, level ${grant.level}`,
 			});
 		}
 	}

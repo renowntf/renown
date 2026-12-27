@@ -231,7 +231,8 @@
 	font-family: var(--rn-display);
 	font-size: 19px;
 	line-height: 1;
-	color: var(--mh-accent-dark);
+	/* A little ink in it: Elite Ops' green alone is 4.2:1 on the paper. */
+	color: color-mix(in srgb, var(--mh-accent-dark) 82%, var(--rn-ink));
 	text-transform: uppercase;
 }
 

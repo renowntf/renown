@@ -66,6 +66,8 @@ export interface LevelSyncReport {
 	totalCareerXp?: number;
 	classSeconds: Readonly<Partial<Record<string, number>>>;
 	classXp: Readonly<Partial<Record<string, number>>>;
+	/** Pay what the levels give, but tell no game server of it yet. */
+	hold?: boolean;
 	/** The season the sync's season XP counts in. */
 	seasonNumber: number;
 	seasonOvertimeXp: number;
@@ -280,6 +282,9 @@ export async function syncLevels(
 		// The grants first: they are keyed, so a sync that loses the claim
 		// below writes nothing new, and a failed claim loses no bars.
 		await payReward(db, report.steamId, reward, now);
+		if (report.hold) {
+			continue;
+		}
 		// Only the write that adds the key hands the milestone out.
 		const claimed = await collection.updateOne(
 			{ _id: report.steamId, paid: { $ne: key } },

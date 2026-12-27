@@ -122,7 +122,7 @@ export function StoreView({
 	/** The play gate (R-09): with web buying off, Spells stand only while
 	 *  it says open, as the game sells them then. */
 	gate: PlayGate;
-	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
+	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => Promise<void>;
 	ownedSpellItems: ReadonlySet<string>;
 	snapshot: PortalSnapshot;
 	you?: LockerYou;

@@ -29,8 +29,13 @@ import {
 } from "../contract-rotation-store";
 import { nonNegativeNumber } from "../domain";
 import { type LevelNews, syncLevels } from "../levels-store";
-import { softly } from "../lib/or-default";
 import { type MasteryStrikeNews, strikeMasteryRanks } from "../mastery-store";
+import {
+	type PayoutHand,
+	type PayoutStep,
+	payoutTaker,
+	type SyncPayouts,
+} from "../payout-delivery";
 import { playIsOpen } from "../play-gate";
 import { type RecruitPayout, strikeRecruitPayout } from "../recruit-drive";
 import { mercCompletedRun } from "../renown-sync-schema";
@@ -46,18 +51,21 @@ import {
 } from "../service-store";
 import { Database } from "../services/database";
 import { serviceStandingWith } from "../tunables-store";
-import type { SyncContext } from "./game-server-shared";
+import { type SyncContext, syncStep } from "./game-server-shared";
 
 // What a sync earns the merc: coins, ranks, levels, milestones, contract XP,
 // daily orders, rotation clears, the recruitment drive and service badges.
 // Each is handed to one game server once, and that server tells the merc
-// and pays its XP. A failure in one never costs the merc the sync.
+// and pays its XP (payout-delivery.ts). A failure in one never costs the merc
+// the sync, and the next sync does that step again.
 
-/** The rewards one sync struck, in the order the API struck them. */
-export function strikeSyncRewards(context: SyncContext) {
+/** The rewards one sync struck, in the order the API struck them. `hand` says
+ *  whether it hands them out, and with which delivery. */
+export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 	const { config, now, previousStats, seasonNumber, sync, total, values } =
 		context;
-	const merc = { serverId: sync.serverId, steamId: sync.steamId };
+	const taker = (step: PayoutStep) => payoutTaker(sync, hand, step);
+	const step = syncStep(context);
 	return Effect.gen(function* () {
 		const database = yield* Database;
 
@@ -65,14 +73,15 @@ export function strikeSyncRewards(context: SyncContext) {
 			.run((db) =>
 				strikeAchievementCoins(
 					db,
-					merc,
+					taker("achievements"),
 					achievementContractRules(config),
 					new Date(now),
 					values
 				)
 			)
 			.pipe(
-				softly(
+				step(
+					"achievements",
 					"Renown could not strike achievement coins",
 					(): AchievementStrike[] => []
 				)
@@ -82,9 +91,12 @@ export function strikeSyncRewards(context: SyncContext) {
 		// order: the game server pays the XP and announces the rank. `held`
 		// tells it which ranks are behind the merc already.
 		const { held: masteryHeld, strikes: mastery } = yield* database
-			.run((db) => strikeMasteryRanks(db, merc, new Date(now), values))
+			.run((db) =>
+				strikeMasteryRanks(db, taker("mastery"), new Date(now), values)
+			)
 			.pipe(
-				softly(
+				step(
+					"mastery",
 					"Renown could not strike class mastery ranks",
 					(): MasteryStrikeNews => ({ held: [], strikes: [] })
 				)
@@ -105,6 +117,7 @@ export function strikeSyncRewards(context: SyncContext) {
 								careerXp: sync.xp.career,
 								classSeconds: sync.classSeconds ?? {},
 								classXp,
+								hold: hand.hold,
 								seasonNumber,
 								// Stars only count from season level 100.
 								seasonOvertimeXp:
@@ -117,7 +130,7 @@ export function strikeSyncRewards(context: SyncContext) {
 							values
 						)
 					)
-					.pipe(softly("Renown could not keep levels", noLevels))
+					.pipe(step("levels", "Renown could not keep levels", noLevels))
 			: noLevels();
 
 		// Collector level milestones this merc's Book now reaches.
@@ -125,14 +138,15 @@ export function strikeSyncRewards(context: SyncContext) {
 			.run((db) =>
 				strikeCollectorMilestones(
 					db,
-					merc,
+					taker("collector"),
 					achievementContractRules(config),
 					new Date(now),
 					values
 				)
 			)
 			.pipe(
-				softly(
+				step(
+					"collector",
 					"Renown could not keep Collector milestones",
 					(): CollectorStrike[] => []
 				)
@@ -144,7 +158,7 @@ export function strikeSyncRewards(context: SyncContext) {
 			.run((db) =>
 				strikeContractPayouts(
 					db,
-					merc,
+					taker("contracts"),
 					sync.contracts,
 					payableContracts(
 						withTunedBounties(withGameServerContracts(config.contracts), values)
@@ -156,7 +170,11 @@ export function strikeSyncRewards(context: SyncContext) {
 				)
 			)
 			.pipe(
-				softly("Renown could not pay contract XP", (): ContractPayout[] => [])
+				step(
+					"contracts",
+					"Renown could not pay contract XP",
+					(): ContractPayout[] => []
+				)
 			);
 
 		// Daily orders and weekly operations: what the merc's stats grew by
@@ -177,11 +195,13 @@ export function strikeSyncRewards(context: SyncContext) {
 					},
 					previousStats,
 					CONTRACT_PAYOUT_NEWS_MAX - contractXp.length,
+					taker("rotation"),
 					new Date(now)
 				)
 			)
 			.pipe(
-				softly(
+				step(
+					"rotation",
 					"Renown could not count daily orders",
 					(): RotationSyncNews | null => null
 				)
@@ -208,7 +228,7 @@ export function strikeSyncRewards(context: SyncContext) {
 				}
 				return await announceRotationClears(
 					db,
-					merc,
+					taker("rotationClears"),
 					CONTRACT_PAYOUT_NEWS_MAX -
 						contractXp.length -
 						(rotation?.payouts.length ?? 0),
@@ -216,7 +236,8 @@ export function strikeSyncRewards(context: SyncContext) {
 				);
 			})
 			.pipe(
-				softly(
+				step(
+					"rotationClears",
 					"Renown could not pay a rotation clear",
 					(): RotationClearPayout[] => []
 				)
@@ -245,7 +266,7 @@ export function strikeSyncRewards(context: SyncContext) {
 				}
 				return await announceClassClears(
 					db,
-					merc,
+					taker("classClears"),
 					CONTRACT_PAYOUT_NEWS_MAX -
 						contractXp.length -
 						(rotation?.payouts.length ?? 0) -
@@ -254,7 +275,8 @@ export function strikeSyncRewards(context: SyncContext) {
 				);
 			})
 			.pipe(
-				softly(
+				step(
+					"classClears",
 					"Renown could not pay class clears",
 					(): ClassClearPayout | null => null
 				)
@@ -264,9 +286,12 @@ export function strikeSyncRewards(context: SyncContext) {
 		// already: the first game server they sync from adds it to its count.
 		const recruitDrive = playIsOpen()
 			? yield* database
-					.run((db) => strikeRecruitPayout(db, merc, now, values))
+					.run((db) =>
+						strikeRecruitPayout(db, taker("recruitDrive"), now, values)
+					)
 					.pipe(
-						softly(
+						step(
+							"recruitDrive",
 							"Renown could not pay a recruitment drive",
 							(): RecruitPayout | null => null
 						)
@@ -285,20 +310,24 @@ export function strikeSyncRewards(context: SyncContext) {
 					),
 					values
 				);
-				return strikeServiceBadges(db, merc, standing.badges, new Date(now));
+				return strikeServiceBadges(
+					db,
+					taker("serviceBadges"),
+					standing.badges,
+					new Date(now)
+				);
 			})
 			.pipe(
-				softly(
+				step(
+					"serviceBadges",
 					"Renown could not keep service badges",
 					(): ServiceBadgeNews[] => []
 				)
 			);
 
-		return {
+		const payouts: SyncPayouts = {
 			achievements,
 			collector,
-			/** Only the contracts this sync completed, for community goals. */
-			contractsCompleted: contractXp.length,
 			// The contract XP, daily orders, rotation and class clears paid in
 			// this answer.
 			contractXp: [
@@ -309,10 +338,15 @@ export function strikeSyncRewards(context: SyncContext) {
 			],
 			levels,
 			mastery,
-			masteryHeld,
 			recruitDrive,
-			rotation,
 			serviceBadges,
+		};
+		return {
+			/** Only the contracts this sync completed, for community goals. */
+			contractsCompleted: contractXp.length,
+			masteryHeld,
+			payouts,
+			rotation,
 		};
 	});
 }

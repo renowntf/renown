@@ -19,7 +19,7 @@ import {
 	CONTRACT_PAYOUT_XP_CAP,
 	type ContractPayout,
 } from "./contract-payout-store";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
 // Class clears (rules in game-data class-clears.ts): a wave or mission pays
@@ -154,7 +154,7 @@ export function classClearTitle(
  */
 export async function announceClassClears(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	room: number,
 	now: Date
 ): Promise<ClassClearPayout | null> {
@@ -179,9 +179,7 @@ export async function announceClassClears(
 		budget -= clear.xp;
 	}
 	const claimed = await Promise.all(
-		picked.map((clear) =>
-			announceOnce(collection, clear._id, now, merc.serverId)
-		)
+		picked.map((clear) => announceOnce(collection, clear._id, now, merc))
 	);
 	const paid = picked.filter((_, index) => claimed[index]);
 	const [first] = paid;

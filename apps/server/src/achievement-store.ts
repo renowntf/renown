@@ -31,7 +31,7 @@ import {
 	SERVER_STAT_KEYS,
 	type StoredServerProgress,
 } from "./domain";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
@@ -269,13 +269,13 @@ export async function readAchievementProgress(
  */
 export async function strikeAchievementCoins(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	rules: AchievementContractRules,
 	now: Date,
 	/** Admin's tunables: the XP of each metal. */
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<AchievementStrike[]> {
-	const { serverId, steamId } = merc;
+	const { steamId } = merc;
 	const [numbers, coins] = await Promise.all([
 		readAchievementNumbers(db, steamId, rules),
 		readCoins(db, steamId),
@@ -320,7 +320,7 @@ export async function strikeAchievementCoins(
 		};
 		// Only the call that flips `announcedAt` hands the coin out.
 		if (
-			await announceOnce(collection, coinId(coin), now, serverId, {
+			await announceOnce(collection, coinId(coin), now, merc, {
 				xp: news.xp,
 			})
 		) {

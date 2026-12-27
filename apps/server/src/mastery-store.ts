@@ -22,7 +22,7 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import type { StoredServerProgress } from "./domain";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 import { Database } from "./services/database";
 
@@ -216,12 +216,12 @@ export interface MasteryStrikeNews {
  */
 export async function strikeMasteryRanks(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	now: Date,
 	/** Admin's tunables: the XP of each rank. */
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<MasteryStrikeNews> {
-	const { serverId, steamId } = merc;
+	const { steamId } = merc;
 	const [contracts, ranks] = await Promise.all([
 		readMasteryContracts(db, steamId),
 		readRanks(db, steamId),
@@ -273,7 +273,7 @@ export async function strikeMasteryRanks(
 		const news = { ...struck, xp: classMasteryXp(key, values) ?? struck.xp };
 		// Only the call that flips `announcedAt` hands the rank out.
 		if (
-			await announceOnce(collection, docId(key), now, serverId, { xp: news.xp })
+			await announceOnce(collection, docId(key), now, merc, { xp: news.xp })
 		) {
 			told.add(struck.classId);
 			strikes.push(news);

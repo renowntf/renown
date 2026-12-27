@@ -147,6 +147,18 @@ async function payPunch(
 }
 
 /**
+ * The pocket a punch counted on, as a filter: a reroll spent or given back, a
+ * banner planted or a boost started meanwhile makes the punch look again.
+ */
+function pocketSeen(stored: StoredDailyDuty): Record<string, number | null> {
+	return {
+		banners: stored.banners ?? null,
+		pendingBoostHours: stored.pendingBoostHours ?? null,
+		rerolls: stored.rerolls ?? null,
+	};
+}
+
+/**
  * Punches today's card. A second punch the same day changes nothing and
  * returns null. Missed days spend Late Slips first.
  */
@@ -190,9 +202,10 @@ export async function punchDailyDuty(
 			updatedAt: now,
 		};
 		if (stored) {
-			const { _id, ...fields } = next;
+			// The planted banner and the running boost are not the punch's to write.
+			const { _id, bannerArmed: _armed, boostUntil: _boost, ...fields } = next;
 			const result = await duties.updateOne(
-				{ _id: steamId, lastDay: stored.lastDay },
+				{ _id: steamId, lastDay: stored.lastDay, ...pocketSeen(stored) },
 				{ $set: fields }
 			);
 			if (result.modifiedCount !== 1) {

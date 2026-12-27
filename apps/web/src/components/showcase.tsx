@@ -178,6 +178,7 @@ export function ShowcaseEditor({
 	slots: readonly string[];
 }) {
 	const [open, setOpen] = useState(false);
+	const [saving, setSaving] = useState(false);
 	const [draft, setDraft] = useState<readonly string[]>(slots);
 	useEffect(() => {
 		if (!open) {
@@ -202,7 +203,11 @@ export function ShowcaseEditor({
 	}
 
 	async function save() {
-		const result = await onSave(draft);
+		if (saving) {
+			return;
+		}
+		setSaving(true);
+		const result = await onSave(draft).finally(() => setSaving(false));
 		if (!result.ok) {
 			toast.error("Your showcase was not saved. Try again in a minute.");
 			return;
@@ -264,10 +269,11 @@ export function ShowcaseEditor({
 						</button>
 						<button
 							className="rn-btn rn-btn--go"
+							disabled={saving}
 							onClick={() => void save()}
 							type="button"
 						>
-							Save showcase
+							{saving ? "Saving" : "Save showcase"}
 						</button>
 					</>
 				}

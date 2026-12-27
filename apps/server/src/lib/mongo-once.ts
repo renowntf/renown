@@ -59,6 +59,17 @@ interface Announceable {
 	announcedBy: string | null;
 }
 
+/** Who a reward is handed to: a merc, on the game server that pays it. */
+export interface RewardTaker {
+	/** The delivery the reward goes with, kept on its row so a delivery that
+	 *  is cut short can put it back (payout-delivery.ts). */
+	deliveryId?: string;
+	/** Keep what is earned, but hand nothing out now. */
+	hold?: boolean;
+	serverId: string;
+	steamId: string;
+}
+
 /** Any collection of such rewards: announceOnce only needs its updateOne. */
 interface AnnounceTarget {
 	updateOne(
@@ -76,12 +87,22 @@ export async function announceOnce(
 	collection: AnnounceTarget,
 	_id: string,
 	now: Date,
-	serverId: string,
+	{ deliveryId, hold, serverId }: RewardTaker,
 	extra: Record<string, unknown> = {}
 ): Promise<boolean> {
+	if (hold) {
+		return false;
+	}
 	const claimed = await collection.updateOne(
 		{ _id, announcedAt: null },
-		{ $set: { announcedAt: now, announcedBy: serverId, ...extra } }
+		{
+			$set: {
+				announcedAt: now,
+				announcedBy: serverId,
+				...(deliveryId ? { deliveryId } : {}),
+				...extra,
+			},
+		}
 	);
 	return claimed.modifiedCount === 1;
 }

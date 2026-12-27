@@ -8,13 +8,13 @@ import {
 	isCosmeticSlot,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
+import { spendBarsOnItem } from "./bar-spend";
 import {
 	COSMETIC_WALLETS,
 	creditRewardGrantBars,
 	ensureWallet,
 	readWallet,
 	type StoredWallet,
-	spendBarsOnItem,
 } from "./bar-store";
 import { BARS_NOT_READY, barsReady } from "./bars-ready";
 import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
@@ -29,7 +29,7 @@ export type { CosmeticRefusal } from "./cosmetics-earned";
 // cosmetics.ts; the wallet and the ledger are in bar-store.ts; the routes in
 // routes/cosmetics.ts.
 //
-// - Buying is one conditional write (bar-store spendBarsOnItem).
+// - Buying is one conditional write (bar-spend.ts spendBarsOnItem).
 // - Earned items are granted, never sold. Each earned item's rule is read
 //   from what the API already keeps: class mastery ranks, Collector
 //   milestones, achievement coins, completed contracts (season medals and

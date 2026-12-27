@@ -12,6 +12,7 @@
 export const DIRECT_MESSAGES = 4096;
 export const DM_REPLY_GAP_MS = 30_000;
 const MAX_CHANNELS = 500;
+const CALL_TIMEOUT_MS = 15_000;
 const API = "https://discord.com/api/v10";
 const GOLD = 0xe7_b5_3b;
 const TRAILING_SLASHES = /\/+$/;
@@ -122,6 +123,7 @@ export function dmReplier(deps: DmReplyDeps): (message: unknown) => void {
 					"Content-Type": "application/json",
 				},
 				method: "POST",
+				signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
 			})
 			.then(
 				(response) => {

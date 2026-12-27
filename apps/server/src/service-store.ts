@@ -8,7 +8,7 @@ import {
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
 // Years of Service: club badges for how long a merc has served, like Steam's
@@ -127,11 +127,11 @@ export async function readServiceStanding(
  */
 export async function strikeServiceBadges(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	badges: readonly ServiceBadge[],
 	now: Date
 ): Promise<ServiceBadgeNews[]> {
-	const { serverId, steamId } = merc;
+	const { steamId } = merc;
 	const collection = db.collection<StoredServiceBadge>(SERVICE_BADGES);
 	await Promise.all(
 		badges.map((badge) =>
@@ -152,7 +152,7 @@ export async function strikeServiceBadges(
 			break;
 		}
 		if (
-			await announceOnce(collection, `${steamId}:${badge.years}`, now, serverId)
+			await announceOnce(collection, `${steamId}:${badge.years}`, now, merc)
 		) {
 			news.push({
 				id: badge.id,

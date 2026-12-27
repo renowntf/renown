@@ -37,6 +37,9 @@ export interface StoredDailyDuty {
 	lastBy: "game" | "site";
 	/** Double XP hours earned on a star day, started by the next mission. */
 	pendingBoostHours: number;
+	/** Rerolls taken out of `rerolls` that a swap still has to spend or give
+	 *  back, one per attempt (contract-rotation-reroll.ts). */
+	rerollHolds?: string[];
 	rerolls: number;
 	slips: number;
 	/** Days in a row ending on `lastDay`. */

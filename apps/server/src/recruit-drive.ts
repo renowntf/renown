@@ -11,7 +11,12 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import type { StoredEnlistment } from "./enlistment";
-import { announceOnce, insertOnce, isDuplicateKey } from "./lib/mongo-once";
+import {
+	announceOnce,
+	insertOnce,
+	isDuplicateKey,
+	type RewardTaker,
+} from "./lib/mongo-once";
 import { Database } from "./services/database";
 import {
 	type ClaimableOrder,
@@ -335,7 +340,7 @@ export async function settleRecruitDrive(
  */
 export async function strikeRecruitPayout(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	now: number,
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<RecruitPayout | null> {
@@ -349,7 +354,7 @@ export async function strikeRecruitPayout(
 		payouts,
 		settled._id,
 		new Date(now),
-		merc.serverId
+		merc
 	))
 		? await payouts.findOne({ _id: settled._id })
 		: null;

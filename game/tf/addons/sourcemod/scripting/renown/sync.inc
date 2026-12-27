@@ -137,9 +137,12 @@ void SyncPlayer(int client)
     AddRenownSurgeSync(client, payload);
 
     HTTPRequest request = NewRenownServerRequest(url, token);
+    // The payouts paid so far, for the API to send no more
+    // (sync_payout_ids.inc).
+    AddRenownPayoutHeaders(client, request);
     // The answer can name achievements this merc just reached. It is matched
     // to the merc by user ID, because the slot can change hands meanwhile.
-    request.Post(payload, OnRenownSyncResponse, GetClientUserId(client));
+    request.Post(payload, OnRenownSyncResponse, GetRenownSyncCaller(client));
     delete payload;
 #else
     // Install REST in Pawn (sm-ripext) to enable JSON sync. SQLite remains
@@ -148,30 +151,45 @@ void SyncPlayer(int client)
 }
 
 #if defined _ripext_included_
-public void OnRenownSyncResponse(HTTPResponse response, any userId)
+public void OnRenownSyncResponse(HTTPResponse response, any caller)
 {
+    int client = GetRenownSyncCallerClient(caller);
     if (!IsRenownHttpSuccess(response))
     {
         LogError("Renown backend sync failed with HTTP status %d", response.Status);
         // The TF2 items it carried go with the next sync (tf_loadout.inc).
-        ForgetRenownTfLoadoutSent(GetClientOfUserId(userId));
+        ForgetRenownTfLoadoutSent(client);
         return;
     }
-    int client = GetClientOfUserId(userId);
     if (client >= 1 && client <= MaxClients)
     {
         // XP from the merc's other servers, before anything below pays XP, so
         // a level-up is judged on the whole total (xp_share.inc).
         ApplyRenownXpShare(client, response);
-        AnnounceRenownAchievements(client, response);
-        AnnounceRenownMastery(client, response);
-        AnnounceRenownCollector(client, response);
+        // An answer sent again is paid once (sync_payout_ids.inc).
+        bool pays = TakeRenownPayouts(client, response, caller);
+        if (pays)
+        {
+            AnnounceRenownAchievements(client, response);
+            AnnounceRenownMastery(client, response);
+            AnnounceRenownCollector(client, response);
+        }
+        else
+        {
+            ReadRenownMasteryHeld(client, response);
+        }
         ApplyRenownRotationNews(client, response);
-        PayRenownContractXp(client, response);
+        if (pays)
+        {
+            PayRenownContractXp(client, response);
+        }
         // Counts the merc's other servers are ahead on (contracts_share.inc).
         ApplyRenownContractShare(client, response);
-        PayRenownRecruitDrive(client, response);
-        PayRenownServiceBadges(client, response);
+        if (pays)
+        {
+            PayRenownRecruitDrive(client, response);
+            PayRenownServiceBadges(client, response);
+        }
         ApplyRenownDutyNews(client, response);
         ApplyRenownBirthdayNews(client, response);
         // Surge totals the API now has for good (surges_claims.inc).
@@ -180,9 +198,14 @@ public void OnRenownSyncResponse(HTTPResponse response, any userId)
         // What waits unread on renown.tf, once per join (notifications.inc).
         AnnounceRenownUnreadNotifications(client, response);
         // Prestige, season stars, class and weapon milestones (levels.inc).
-        AnnounceRenownLevels(client, response);
+        if (pays)
+        {
+            AnnounceRenownLevels(client, response);
+        }
         // The API banked the merc's robot heads (heads_sack.inc).
         AcknowledgeRenownHeadSack(client, response);
+        // A part the API could not finish goes again soon.
+        RetryRenownSync(client, response);
     }
 }
 #endif

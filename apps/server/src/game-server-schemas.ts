@@ -198,6 +198,14 @@ export const serverBarGrantSchema = z
 						.object({
 							kind: z.literal("season-level"),
 							level: z.number().int().min(2).max(1200),
+							/** The season it was reached in, for a grant that waited on the
+							 *  game server until the next one. */
+							seasonNumber: z
+								.number()
+								.int()
+								.nonnegative()
+								.max(100_000)
+								.optional(),
 						})
 						.strict(),
 					z

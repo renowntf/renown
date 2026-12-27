@@ -12,7 +12,10 @@
 const DISCORD_API = "https://discord.com/api/v10";
 const GOLD = 0xe7_b5_3b;
 export const RELAY_EVERY_MS = 30_000;
+// A call that never answers would hold up every later round.
+const CALL_TIMEOUT_MS = 15_000;
 const DESCRIPTION_MAX = 4000;
+const NONCE_MAX = 25;
 const TRAILING_SLASHES = /\/+$/;
 const SNOWFLAKE = /^\d{17,20}$/;
 
@@ -50,10 +53,13 @@ export function relayConfig(
 	return { apiToken, apiUrl };
 }
 
-/** The DM a notice becomes: one embed, no pings. */
+/** The DM a notice becomes: one embed, no pings. The nonce is the notice's
+ * own, so a notice sent again after a lost answer is still one DM. */
 export function noticeMessage(notice: RelayNotice) {
 	return {
 		allowed_mentions: { parse: [] },
+		enforce_nonce: true,
+		nonce: notice.id.replaceAll("-", "").slice(0, NONCE_MAX),
 		embeds: [
 			{
 				color: GOLD,
@@ -94,6 +100,7 @@ async function sendOne(deps: RelayDeps, notice: RelayNotice): Promise<Sent> {
 		body: JSON.stringify({ recipient_id: notice.to }),
 		headers,
 		method: "POST",
+		signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
 	});
 	if (!channel.ok) {
 		// 400/403/404: no such user, or one the bot may not DM. Others: later.
@@ -109,6 +116,7 @@ async function sendOne(deps: RelayDeps, notice: RelayNotice): Promise<Sent> {
 		body: JSON.stringify(noticeMessage(notice)),
 		headers,
 		method: "POST",
+		signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
 	});
 	if (sent.ok) {
 		return "delivered";
@@ -122,7 +130,11 @@ export async function relayOnce(deps: RelayDeps): Promise<number> {
 	const auth = { Authorization: `Bearer ${deps.apiToken}` };
 	const pulled = await deps.fetch(
 		`${deps.apiUrl}/api/renown/bot/outbox?for=discord`,
-		{ headers: auth, method: "GET" }
+		{
+			headers: auth,
+			method: "GET",
+			signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+		}
 	);
 	if (!pulled.ok) {
 		deps.log(`ticket relay: outbox answered ${pulled.status}`);
@@ -147,6 +159,7 @@ export async function relayOnce(deps: RelayDeps): Promise<number> {
 				body: JSON.stringify({ delivered, failed }),
 				headers: { ...auth, "Content-Type": "application/json" },
 				method: "POST",
+				signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
 			}
 		);
 		if (!ack.ok) {

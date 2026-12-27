@@ -12,7 +12,7 @@ import {
 	CONTRACT_PAYOUT_XP_CAP,
 	type ContractPayout,
 } from "./contract-payout-store";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
 // Rotation clears (rules in game-data rotation-clears.ts): a mission back in
@@ -93,7 +93,7 @@ export async function strikeRotationClear(
  */
 export async function announceRotationClears(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	room: number,
 	now: Date
 ): Promise<RotationClearPayout[]> {
@@ -108,7 +108,7 @@ export async function announceRotationClears(
 		.toArray();
 	const payouts: RotationClearPayout[] = [];
 	for (const clear of waiting) {
-		if (await announceOnce(collection, clear._id, now, merc.serverId)) {
+		if (await announceOnce(collection, clear._id, now, merc)) {
 			payouts.push({
 				id: clear.entryId,
 				kind: ROTATION_CLEAR_KIND,

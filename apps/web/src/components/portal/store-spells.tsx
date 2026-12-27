@@ -34,11 +34,27 @@ export function SpellShelf({
 	/** The wallet's Australium bars. */
 	bars: number;
 	mode: SpellShelfMode;
-	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
+	/** Settles when the API has answered. */
+	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => Promise<void>;
 	ownedSpellItems: ReadonlySet<string>;
 	snapshot: PortalSnapshot;
 }) {
 	const [choosing, setChoosing] = useState<string | null>(null);
+	const [buying, setBuying] = useState(false);
+
+	// One purchase at a time: every Buy is off until the answer is in.
+	async function buy(item: SpellShopItem, slot: WeaponSlot) {
+		if (buying) {
+			return;
+		}
+		setBuying(true);
+		try {
+			await onBuySpell(item, slot);
+		} finally {
+			setBuying(false);
+		}
+	}
+
 	return (
 		<>
 			<p className="st-blurb">
@@ -78,9 +94,10 @@ export function SpellShelf({
 							{mode === "buy" ? (
 								<SpellBuy
 									bars={bars}
+									buying={buying}
 									choosing={choosing === item.id}
 									item={item}
-									onBuySpell={onBuySpell}
+									onBuySpell={buy}
 									onChoose={setChoosing}
 									owned={ownedSpellItems.has(item.id)}
 								/>
@@ -93,9 +110,11 @@ export function SpellShelf({
 	);
 }
 
-/** Owned, the weapon picker, or Buy (off while the bars fall short). */
+/** Owned, the weapon picker, or Buy (off while the bars fall short and while
+ * a purchase is on its way). */
 function SpellBuy({
 	bars,
+	buying,
 	choosing,
 	item,
 	onBuySpell,
@@ -103,6 +122,7 @@ function SpellBuy({
 	owned,
 }: {
 	bars: number;
+	buying: boolean;
 	choosing: boolean;
 	item: SpellShopItem;
 	onBuySpell: (item: SpellShopItem, slot: WeaponSlot) => void;
@@ -118,6 +138,7 @@ function SpellBuy({
 				{WEAPON_SLOTS.map((slot) => (
 					<button
 						className="rn-btn rn-btn--go rn-btn--sm"
+						disabled={buying}
 						key={slot}
 						onClick={() => {
 							onChoose(null);
@@ -135,7 +156,7 @@ function SpellBuy({
 	return (
 		<button
 			className="rn-btn rn-btn--go rn-btn--sm"
-			disabled={short}
+			disabled={short || buying}
 			onClick={() =>
 				item.targetSlot === "melee"
 					? onBuySpell(item, "melee")

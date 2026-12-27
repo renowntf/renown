@@ -25,7 +25,7 @@ import {
 	nonNegativeNumber,
 	type StoredServerProgress,
 } from "./domain";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
@@ -224,12 +224,12 @@ export async function readCollectorStanding(
  */
 export async function strikeCollectorMilestones(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	rules: AchievementContractRules,
 	now: Date,
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<CollectorStrike[]> {
-	const { serverId, steamId } = merc;
+	const { steamId } = merc;
 	const [inputs, kept] = await Promise.all([
 		readCollectorInputs(db, steamId, rules),
 		readMilestones(db, steamId),
@@ -270,7 +270,7 @@ export async function strikeCollectorMilestones(
 		if (!news) {
 			continue;
 		}
-		if (await announceOnce(collection, docId(level), now, serverId)) {
+		if (await announceOnce(collection, docId(level), now, merc)) {
 			strikes.push(news);
 		}
 	}

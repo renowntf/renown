@@ -16,7 +16,7 @@ import { Database } from "./services/database";
 //
 // - `renown_cosmetics` keeps one wallet per merc, keyed by Steam id: the
 //   balance in bars, the items owned, the equipped slots, and the keys of
-//   the latest credits (so a replay cannot add twice while it is applied).
+//   the latest changes (so a replay cannot add twice while it is applied).
 // - `renown_bar_ledger` is append-only: one entry per credit or debit,
 //   keyed steamId:idempotencyKey, with the reason and the signed amount.
 //   Every change to a balance has an entry, and a key is counted once.
@@ -27,8 +27,16 @@ import { Database } from "./services/database";
 //      and adds the key in the same write;
 //   3. the ledger entry is marked applied.
 // A replay that finds the entry applied stops at 1. A replay after a crash
-// between 1 and 3 goes on, and 2 refuses a second add. `credited` keeps the
-// newest CREDITED_KEEP keys; older ones are always marked applied already.
+// between 1 and 3 goes on, and 2 refuses a second add. A credit nobody sends
+// again after a crash is found open (`owed`) and paid by the merc's next read
+// or sync.
+//
+// `credited` keeps the newest CREDITED_KEEP keys. A trim first marks the
+// entry of every key it drops, and counts itself in `trims`; a credit only
+// adds while no trim ran since it read its entry. So a key is always in the
+// wallet or marked applied, and a late replay cannot add it again.
+//
+// Spending is in bar-spend.ts and goes the same way.
 //
 // While the server holds the wallets for the bars migration (bars-ready.ts),
 // credits are deferred (bar-deferred.ts) and every other write here throws
@@ -55,15 +63,18 @@ export interface StoredWallet {
 	_id: string;
 	/** Balance in Australium bars, never below 0. */
 	bars: number;
-	/** Keys of the newest credits, oldest first. */
+	/** Ledger keys of the newest credits and debits, oldest first. */
 	credited: string[];
-	/** Credits applied in all; trims only go through while it is unchanged. */
+	/** Keys put in `credited` in all; a trim only goes through while it is
+	 *  unchanged. */
 	creditCount: number;
 	createdAt: Date;
 	/** Equipped item id per slot; null or missing means empty. */
 	equipped: Record<string, string | null>;
 	/** Item ids owned (bought or earned). Free items are not stored. */
 	owned: string[];
+	/** Trims of `credited` so far; missing before the first. */
+	trims?: number | null;
 	updatedAt: Date;
 }
 
@@ -76,6 +87,9 @@ export interface StoredLedgerEntry {
 	at: Date;
 	/** The idempotency key, unique per merc. */
 	key: string;
+	/** On a credit that is due while `applied` is false. An open entry from
+	 *  before this field may have been paid, so only its source pays it. */
+	owed?: boolean;
 	/** Why, read as a line: "Wave 3 cleared", "Bought Mann Co. Cap". */
 	reason: string;
 	steamId: string;
@@ -114,7 +128,30 @@ export async function readWallet(
 	return wallet ?? null;
 }
 
-/** Keeps the newest credit keys only. Lost races are harmless. */
+/**
+ * Marks applied every open entry whose key the merc's wallet holds: a crash
+ * came between the two writes. Answers the entries that are still open.
+ */
+export async function settleLedger(
+	db: Db,
+	steamId: string
+): Promise<StoredLedgerEntry[]> {
+	const ledger = db.collection<StoredLedgerEntry>(BAR_LEDGER);
+	const open = await ledger.find({ applied: false, steamId }).toArray();
+	if (open.length === 0) {
+		return [];
+	}
+	const wallet = await readWallet(db, steamId);
+	const held = new Set(wallet?.credited ?? []);
+	for (const entry of open) {
+		if (held.has(entry.key)) {
+			await ledger.updateOne({ _id: entry._id }, { $set: { applied: true } });
+		}
+	}
+	return open.filter((entry) => !held.has(entry.key));
+}
+
+/** Keeps the newest keys only. Lost races are harmless. */
 async function trimCredited(db: Db, steamId: string): Promise<void> {
 	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
 	const wallet = await wallets.findOne({ _id: steamId });
@@ -122,9 +159,13 @@ async function trimCredited(db: Db, steamId: string): Promise<void> {
 	if (!wallet || credited.length <= CREDITED_KEEP) {
 		return;
 	}
+	await settleLedger(db, steamId);
 	await wallets.updateOne(
 		{ _id: steamId, creditCount: wallet.creditCount },
-		{ $set: { credited: credited.slice(-CREDITED_KEEP / 2) } }
+		{
+			$inc: { trims: 1 },
+			$set: { credited: credited.slice(-CREDITED_KEEP / 2) },
+		}
 	);
 }
 
@@ -178,6 +219,7 @@ export async function creditBars(
 		applied: false,
 		at,
 		key: idempotencyKey,
+		owed: true,
 		reason: reason.slice(0, 200),
 		steamId,
 	});
@@ -188,18 +230,32 @@ export async function creditBars(
 		}
 	}
 	await ensureWallet(db, steamId, at);
+	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
+	// The wallet before the entry: a key trimmed before this read has its
+	// entry marked, and a trim after it stops the add below.
+	const trims = (await wallets.findOne({ _id: steamId }))?.trims ?? null;
+	const entry = await ledger.findOne({ _id: entryId });
+	if (entry?.applied === true) {
+		return false;
+	}
 	// The amount from the ledger entry, so a replay with another amount
 	// cannot change what the key is worth.
-	const entry = await ledger.findOne({ _id: entryId });
 	const amount = entry && entry.amount > 0 ? entry.amount : bars;
-	const added = await db.collection<StoredWallet>(COSMETIC_WALLETS).updateOne(
-		{ _id: steamId, credited: { $ne: idempotencyKey } },
+	const added = await wallets.updateOne(
+		{ _id: steamId, credited: { $ne: idempotencyKey }, trims },
 		{
 			$addToSet: { credited: idempotencyKey },
 			$inc: { bars: amount, creditCount: 1 },
 			$set: { updatedAt: at },
 		}
 	);
+	if (added.modifiedCount !== 1) {
+		const wallet = await wallets.findOne({ _id: steamId });
+		if (!wallet?.credited?.includes(idempotencyKey)) {
+			// A trim ran meanwhile: look again.
+			return creditBars(db, steamId, bars, reason, idempotencyKey, at);
+		}
+	}
 	await ledger.updateOne({ _id: entryId }, { $set: { applied: true } });
 	if (added.modifiedCount === 1) {
 		await trimCredited(db, steamId);
@@ -257,55 +313,6 @@ export async function creditBarEntries(
 	return added;
 }
 
-/** Why a spend did not go through. */
-export type SpendRefusal = "owned" | "poor";
-
-/**
- * Spends bars on one item in a single conditional write: the balance must
- * cover the price and the item must not be owned yet, so two buys at once
- * can neither spend twice nor overdraw. The debit goes in the ledger keyed
- * buy:<itemId>, an item being bought once.
- */
-export async function spendBarsOnItem(
-	db: Db,
-	steamId: string,
-	item: { bars: number; id: string; name: string },
-	now: Date
-): Promise<SpendRefusal | null> {
-	assertBarsReady();
-	await ensureWallet(db, steamId, now);
-	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
-	const price = Math.max(0, Math.floor(item.bars));
-	const spent = await wallets.updateOne(
-		{ _id: steamId, bars: { $gte: price }, owned: { $ne: item.id } },
-		{
-			$addToSet: { owned: item.id },
-			$inc: { bars: -price },
-			$set: { updatedAt: now },
-		}
-	);
-	if (spent.modifiedCount !== 1) {
-		const wallet = await wallets.findOne({ _id: steamId });
-		return wallet?.owned?.includes(item.id) ? "owned" : "poor";
-	}
-	if (price > 0) {
-		const key = `buy:${item.id}`;
-		await insertOnce(
-			db.collection<StoredLedgerEntry>(BAR_LEDGER),
-			`${steamId}:${key}`,
-			{
-				amount: -price,
-				applied: true,
-				at: now,
-				key,
-				reason: `Bought ${item.name}`.slice(0, 200),
-				steamId,
-			}
-		);
-	}
-	return null;
-}
-
 /** The bars in a reward grant, a whole number not below 0. */
 function grantBars(grant: StoredRewardGrant): number {
 	return typeof grant.bars === "number" && Number.isFinite(grant.bars)
@@ -317,6 +324,8 @@ function grantBars(grant: StoredRewardGrant): number {
  * Credits the bar reward grants (daily duty punches and stars, level
  * milestones, birthday gifts) into the ledger, each once, keyed
  * grant:<grant id>. Safe to run on every read: a counted grant is skipped.
+ * It also finishes what a crash left open in the merc's ledger: a change the
+ * wallet has is marked, and a credit it still owes is paid.
  * While the wallets are held it credits nothing; the grants wait.
  */
 export async function creditRewardGrantBars(
@@ -344,6 +353,11 @@ export async function creditRewardGrantBars(
 				]
 			: [];
 	});
+	for (const entry of await settleLedger(db, steamId)) {
+		if (entry.owed === true && entry.amount > 0) {
+			due.push({ bars: entry.amount, key: entry.key, reason: entry.reason });
+		}
+	}
 	return creditBarEntries(db, steamId, due, now);
 }
 
@@ -381,7 +395,15 @@ export async function payDeferredBarCredits(
 export const ensureBarIndexes = Effect.gen(function* () {
 	const database = yield* Database;
 	yield* database
-		.run((db) => db.collection(BAR_LEDGER).createIndex({ steamId: 1, at: -1 }))
+		.run(async (db) => {
+			const ledger = db.collection(BAR_LEDGER);
+			await ledger.createIndex({ steamId: 1, at: -1 });
+			// The few open entries, read on every sync (settleLedger).
+			return await ledger.createIndex(
+				{ steamId: 1 },
+				{ partialFilterExpression: { applied: false } }
+			);
+		})
 		.pipe(
 			Effect.tapError(() =>
 				Effect.logWarning("Renown could not create the bar ledger index")

@@ -371,6 +371,23 @@ describe("One currency: bars a game server reports", () => {
 		expect(wallet()).toMatchObject({ bars: 5 });
 	});
 
+	test("a season level that waited pays in the season it was reached in", async () => {
+		const level = { kind: "season-level", level: 7 };
+		const past = { ...level, seasonNumber: 0 };
+		const twice = await Promise.all([grant([past]), grant([past])]);
+		expect(twice.map((response) => response.status)).toEqual([200, 200]);
+		await grant([level]);
+		// A season that has not come yet is this one.
+		await grant([{ ...level, seasonNumber: 100_000 }]);
+		const keys = database
+			.documents("renown_bar_ledger")
+			.map((entry) => String(entry.key));
+		expect(keys.filter((key) => key === "season-levelup:0:7")).toHaveLength(1);
+		expect(
+			keys.filter((key) => key.startsWith("season-levelup:"))
+		).toHaveLength(2);
+	});
+
 	test("refuses a grant outside the known kinds", async () => {
 		expect((await grant([{ kind: "spell-shards", level: 3 }])).status).toBe(
 			400

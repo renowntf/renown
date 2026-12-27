@@ -135,7 +135,8 @@ export function starDone(stored: StoredRotationBoard): boolean {
 	return validDate(stored.starAt) !== null;
 }
 
-/** Contract Rerolls the merc holds (daily duty). */
+/** Contract Rerolls the merc holds (daily duty). One an attempt left held
+ *  counts too: the next reroll gives it back first. */
 export async function rerollItemsHeld(
 	db: Db,
 	steamId: string
@@ -144,7 +145,10 @@ export async function rerollItemsHeld(
 		.collection<StoredDailyDuty>(DAILY_DUTY)
 		.findOne({ _id: steamId });
 	// The pocket itself holds at most Admin's cap (tunables dailyDuty.maxRerolls).
-	return Math.min(whole(duty?.rerolls), DUTY_REROLLS_CEILING);
+	return Math.min(
+		whole(duty?.rerolls) + (duty?.rerollHolds?.length ?? 0),
+		DUTY_REROLLS_CEILING
+	);
 }
 
 export function freeRerollLeft(daily: StoredRotationBoard): boolean {

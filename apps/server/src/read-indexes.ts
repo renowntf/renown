@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { CreateIndexesOptions, IndexSpecification } from "mongodb";
 
+import { INVENTORY_LOG, INVENTORY_LOG_DAYS } from "./inventory-log";
 import { LOADOUT_COLLECTION } from "./loadout-store";
 import { Database } from "./services/database";
 
@@ -17,16 +18,38 @@ const READ_INDEXES: readonly (readonly [
 	["renown_server_heartbeats", { syncedAt: -1 }],
 	["renown_server_progress", { syncedAt: -1 }],
 	["renown_server_progress", { steamId: 1, syncedAt: -1 }],
+	// What a game server sync writes once per key: made here at start, not on
+	// every sync.
+	["renown_server_progress", { serverId: 1, steamId: 1 }, { unique: true }],
+	[
+		"renown_leaderboard_entries",
+		{ mapId: 1, mode: 1, scope: 1, steamId: 1 },
+		{ unique: true },
+	],
+	[
+		"renown_run_sessions",
+		{ runId: 1, serverId: 1, steamId: 1 },
+		{ unique: true },
+	],
+	// A merc's payouts a game server has not answered for (payout-delivery.ts).
+	["renown_payout_deliveries", { steamId: 1 }],
 	// Ranked leaderboards.
 	// biome-ignore assist/source/useSortedKeys: index key order matters
 	["renown_leaderboard_entries", { scope: 1, value: -1, updatedAt: 1 }],
 	// A merc's stored loadout, one document per SteamID64.
 	[LOADOUT_COLLECTION, { steamId: 1 }, { unique: true }],
+	// Old lines of the inventory log go by themselves.
+	[
+		INVENTORY_LOG,
+		{ at: 1 },
+		{ expireAfterSeconds: INVENTORY_LOG_DAYS * 86_400 },
+	],
 ];
 
 /**
- * Indexes for the public read paths. The server creates them in the
- * background at start, so a slow database never delays the first answer.
+ * Indexes for the public read paths and the game server sync. The server
+ * creates them in the background at start, so a slow database never delays
+ * the first answer.
  */
 export const ensureReadIndexes = Effect.gen(function* () {
 	const database = yield* Database;

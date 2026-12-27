@@ -1,6 +1,7 @@
 import type { RenownAdminConfig, TunableValues } from "@renown/game-data";
 
 import type { StoredServerProgress } from "../domain";
+import { softly } from "../lib/or-default";
 import type { RenownSyncPayload } from "../renown-sync-schema";
 
 // What the game server routes (game-server*.ts) share: their answer headers,
@@ -16,6 +17,8 @@ export const CLOCK_SKEW_MS = 300_000;
 /** One accepted sync and what every part of keeping it reads. */
 export interface SyncContext {
 	readonly config: RenownAdminConfig;
+	/** The steps that failed: the answer asks for the merc's next sync early. */
+	readonly missed: string[];
 	/** When the API took the sync, in epoch milliseconds. */
 	readonly now: number;
 	/** The stats this server reported before this sync, or null for its first. */
@@ -28,4 +31,14 @@ export interface SyncContext {
 	readonly total: StoredServerProgress | undefined;
 	/** Admin's tunables: every payout reads them. */
 	readonly values: TunableValues;
+}
+
+/** `softly` for a step of a sync that the next sync does again: a failure is
+ *  noted in the context's `missed`. */
+export function syncStep(context: Pick<SyncContext, "missed">) {
+	return <B>(step: string, message: string, fallback: () => B) =>
+		softly(message, () => {
+			context.missed.push(step);
+			return fallback();
+		});
 }

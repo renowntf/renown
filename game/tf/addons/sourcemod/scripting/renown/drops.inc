@@ -335,4 +335,18 @@ void LogDropPickup(int client, const char[] kind, int amount)
     SQL_FastQuery(g_Database, query);
 }
 
+public void OnEntityDestroyed(int entity)
+{
+    // The lists below hold references to networked, non-player entities
+    // (drops, skeletons, revive markers). Players, the world and negative
+    // (non-networked) references never match, so skip the scans for them.
+    if (entity <= MaxClients)
+    {
+        return;
+    }
+    RemoveDropRecord(entity);
+    RemoveSkeletonRecord(entity);
+    HandleRenownEntityDestroyed(entity);
+}
+
 #include "renown/chat_colours_tests.inc"

@@ -26,29 +26,67 @@ import { whole } from "./lib/stored-values";
 
 // Rerolls: swapping one open contract of the current period for a new one,
 // paid with the day's free reroll or a Contract Reroll from daily duty.
+//
+// The pocket (daily duty) and the board are two documents, so each attempt
+// that pays with a Contract Reroll has a hold, `<board id>#<attempt>`:
+//   1. the pocket loses one reroll and gets the hold, in one write;
+//   2. the swap marks the attempt "spent" on the board, unless it is void;
+//   3. the hold ends (endHold): not spent, it is made void and the reroll
+//      goes back, in the write that removes the hold, so it goes back once.
+// After a crash the hold is still there, and the next reroll ends it first.
 
 /** Takes one Contract Reroll from the merc's pocket. False with none. */
 async function takeRerollItem(
 	db: Db,
 	steamId: string,
+	hold: string,
 	now: Date
 ): Promise<boolean> {
-	const taken = await db
-		.collection<StoredDailyDuty>(DAILY_DUTY)
-		.updateOne(
-			{ _id: steamId, rerolls: { $gt: 0 } },
-			{ $inc: { rerolls: -1 }, $set: { updatedAt: now } }
-		);
+	const taken = await db.collection<StoredDailyDuty>(DAILY_DUTY).updateOne(
+		{ _id: steamId, rerolls: { $gt: 0 } },
+		{
+			$addToSet: { rerollHolds: hold },
+			$inc: { rerolls: -1 },
+			$set: { updatedAt: now },
+		}
+	);
 	return taken.modifiedCount === 1;
 }
 
-async function giveBackRerollItem(db: Db, steamId: string, now: Date) {
-	await db
+/** Ends a hold: gives its reroll back unless the swap spent it. */
+async function endHold(
+	db: Db,
+	steamId: string,
+	hold: string,
+	now: Date
+): Promise<void> {
+	const [boardId = "", attempt = ""] = hold.split("#");
+	const boards = db.collection<StoredRotationBoard>(CONTRACT_ROTATION);
+	// Void first, so a swap still on its way cannot use a reroll given back.
+	await boards.updateOne(
+		{ _id: boardId, [`holds.${attempt}`]: null },
+		{ $set: { [`holds.${attempt}`]: "void" } }
+	);
+	const board = await boards.findOne({ _id: boardId });
+	const back = board?.holds?.[attempt] === "spent" ? 0 : 1;
+	await db.collection<StoredDailyDuty>(DAILY_DUTY).updateOne(
+		{ _id: steamId, rerollHolds: hold },
+		{
+			$inc: { rerolls: back },
+			$pull: { rerollHolds: hold },
+			$set: { updatedAt: now },
+		}
+	);
+}
+
+/** Ends the holds that attempts before this one left. */
+async function endOldHolds(db: Db, steamId: string, now: Date): Promise<void> {
+	const duty = await db
 		.collection<StoredDailyDuty>(DAILY_DUTY)
-		.updateOne(
-			{ _id: steamId },
-			{ $inc: { rerolls: 1 }, $set: { updatedAt: now } }
-		);
+		.findOne({ _id: steamId });
+	for (const hold of duty?.rerollHolds ?? []) {
+		await endHold(db, steamId, hold, now);
+	}
 }
 
 async function rerollAnswer(
@@ -108,7 +146,8 @@ export async function rerollRotationContract(
 		};
 	}
 	const boards = db.collection<StoredRotationBoard>(CONTRACT_ROTATION);
-	for (let attempt = 0; attempt < 3; attempt++) {
+	await endOldHolds(db, steamId, now);
+	for (let tries = 0; tries < 3; tries++) {
 		const stored = await ensureBoard(db, steamId, kind, parts.periodKey, now);
 		const swaps = Array.isArray(stored.swaps) ? stored.swaps : [];
 		const slot = stored.board.indexOf(contractId);
@@ -148,7 +187,9 @@ export async function rerollRotationContract(
 			return { error: `There is no other ${word} to swap in.`, status: 409 };
 		}
 		const free = kind === "daily" && freeRerollLeft(stored);
-		if (!(free || (await takeRerollItem(db, steamId, now)))) {
+		const attempt = crypto.randomUUID();
+		const hold = `${stored._id}#${attempt}`;
+		if (!(free || (await takeRerollItem(db, steamId, hold, now)))) {
 			return {
 				error:
 					kind === "daily"
@@ -162,12 +203,14 @@ export async function rerollRotationContract(
 			{
 				_id: stored._id,
 				rerolls: stored.rerolls ?? 0,
-				...(free ? { freeRerollUsed: false } : {}),
+				...(free ? { freeRerollUsed: false } : { [`holds.${attempt}`]: null }),
 			},
 			{
 				$set: {
 					board,
-					...(free ? { freeRerollUsed: true } : {}),
+					...(free
+						? { freeRerollUsed: true }
+						: { [`holds.${attempt}`]: "spent" }),
 					rerolls: rerolls + 1,
 					swaps: [
 						...swaps,
@@ -183,16 +226,16 @@ export async function rerollRotationContract(
 				},
 			}
 		);
+		if (!free) {
+			// Spent by the swap, or given back when another reroll went first.
+			await endHold(db, steamId, hold, now);
+		}
 		if (swapped.modifiedCount === 1) {
 			const answer = await rerollAnswer(db, steamId, nextId, now);
 			if (answer) {
 				return answer;
 			}
 			break;
-		}
-		// Another reroll went first: give the item back and look again.
-		if (!free) {
-			await giveBackRerollItem(db, steamId, now);
 		}
 	}
 	return { error: `Could not reroll that ${word}. Try again.`, status: 409 };

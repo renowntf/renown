@@ -109,6 +109,43 @@ describe("relayOnce", () => {
 		expect(down.calls.some((call) => call.url.includes("/ack"))).toBe(false);
 	});
 
+	test("a notice sent again after a lost answer carries the same nonce", async () => {
+		const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+		const lost = harness([notice({ id })], (url) => {
+			if (url.endsWith("/users/@me/channels")) {
+				return Response.json({ id: "900" });
+			}
+			throw new Error("timed out");
+		});
+		expect(await relayOnce(lost.deps)).toBe(0);
+		const again = harness([notice({ id })]);
+		expect(await relayOnce(again.deps)).toBe(1);
+
+		const [first, second] = [lost, again].map(
+			(h) =>
+				h.calls.find((call) => call.url.endsWith("/messages"))?.body as {
+					enforce_nonce: boolean;
+					nonce: string;
+				}
+		);
+		expect(first?.nonce).toBe(id.replaceAll("-", "").slice(0, 25));
+		expect(second).toEqual(first);
+		expect(second?.enforce_nonce).toBe(true);
+	});
+
+	test("every call has a time limit", async () => {
+		const h = harness([notice()]);
+		const signals: unknown[] = [];
+		const { fetch } = h.deps;
+		h.deps.fetch = (url, init) => {
+			signals.push(init.signal);
+			return fetch(url, init);
+		};
+		await relayOnce(h.deps);
+		expect(signals).toHaveLength(4);
+		expect(signals.every((signal) => signal instanceof AbortSignal)).toBe(true);
+	});
+
 	test("skips what is not a notice and fails an id that is not a Discord user", async () => {
 		const h = harness([{ id: 3 }, notice({ id: "n2", to: "not-a-user" })]);
 		await relayOnce(h.deps);

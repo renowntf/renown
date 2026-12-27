@@ -10,7 +10,7 @@ import {
 	dueContractPayouts,
 	type ReportedContract,
 } from "./contract-payout-period";
-import { announceOnce, insertOnce } from "./lib/mongo-once";
+import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
 // Contract XP: the "+300 XP" a contract shows is paid once per merc and
@@ -53,8 +53,11 @@ export interface StoredContractPayout {
 	announcedBy: string | null;
 	contractId: string;
 	paidPeriod: string;
+	/** Set on the rows another store hands out (contract-rotation-payouts.ts). */
+	source?: string;
 	steamId: string;
 	struckAt: Date;
+	title?: string;
 	xp: number;
 }
 
@@ -92,18 +95,19 @@ export function payableContracts(
 
 /**
  * Keeps a payout for every paying contract a sync reports complete, and hands
- * out the ones no game server has paid yet. The game server that gets a
- * payout here pays its XP; no later call gets it.
+ * out the merc's payouts no game server has yet, oldest first: also one whose
+ * contract is no longer reported. The game server that gets a payout here
+ * pays its XP; no later call gets it.
  */
 export async function strikeContractPayouts(
 	db: Db,
-	merc: { serverId: string; steamId: string },
+	merc: RewardTaker,
 	reported: readonly ReportedContract[],
 	payable: ReadonlyMap<string, PayableContract>,
 	now: Date,
 	seasonNumber = 0
 ): Promise<ContractPayout[]> {
-	const { serverId, steamId } = merc;
+	const { steamId } = merc;
 	const collection = db.collection<StoredContractPayout>(CONTRACT_PAYOUTS);
 	const due = dueContractPayouts(steamId, reported, payable, now, seasonNumber);
 	await Promise.all(
@@ -115,20 +119,24 @@ export async function strikeContractPayouts(
 				paidPeriod: entry.period,
 				steamId,
 				struckAt: now,
+				title: entry.contract.title,
 				xp: entry.contract.xp,
 			})
 		)
 	);
+	const waiting = await collection
+		.find({ announcedAt: null, source: null, steamId })
+		.sort({ struckAt: 1 })
+		.limit(CONTRACT_PAYOUT_NEWS_MAX)
+		.toArray();
 	const payouts: ContractPayout[] = [];
-	for (const entry of due) {
-		if (payouts.length >= CONTRACT_PAYOUT_NEWS_MAX) {
-			break;
-		}
-		if (await announceOnce(collection, entry.key, now, serverId)) {
+	for (const payout of waiting) {
+		if (await announceOnce(collection, payout._id, now, merc)) {
 			payouts.push({
-				id: entry.id,
-				title: entry.contract.title,
-				xp: entry.contract.xp,
+				id: payout.contractId,
+				title:
+					payout.title ?? payable.get(payout.contractId)?.title ?? "Contract",
+				xp: payout.xp,
 			});
 		}
 	}
