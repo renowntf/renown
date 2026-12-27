@@ -30,7 +30,12 @@ function Download-NavMeshSource([string]$uri, [string]$path) {
   }
   New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
   Write-Host "Downloading SourcePawn NavMesh source"
-  Invoke-WebRequest -Uri $uri -OutFile $path -MaximumRedirection 5
+  # A busy download host answers 503 for a moment. Windows PowerShell 5 cannot retry.
+  $retry = @{}
+  if ($PSVersionTable.PSVersion.Major -ge 6) {
+    $retry = @{ MaximumRetryCount = 5; RetryIntervalSec = 5 }
+  }
+  Invoke-WebRequest -Uri $uri -OutFile $path -MaximumRedirection 5 @retry
 }
 
 $navMeshCommit = "2179f82ea57410a8840cef6f85b1f66e78f54657"

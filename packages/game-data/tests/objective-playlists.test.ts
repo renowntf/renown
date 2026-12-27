@@ -16,15 +16,16 @@ import {
 	serverRunsPlaylist,
 	TEAM_OBJECTIVE_EVENTS,
 } from "../src/index";
+import type { PlaylistObjective } from "../src/playlist-ids";
 
 // The playlists with an objective of their own, named as the playlist is.
-const OBJECTIVE_IDS: ReadonlySet<string> = new Set([
+const OBJECTIVES: readonly PlaylistObjective[] = [
 	"raid",
 	"escort",
 	"gauntlet",
 	"civilian",
 	"fort",
-]);
+];
 
 // Tuesday 1 Dec 2026 and the 13 days after it.
 const DAYS = Array.from(
@@ -64,7 +65,7 @@ describe("Raid and Escort playlists", () => {
 	test("carry their objective; the other playlists carry none", () => {
 		for (const id of PLAYLIST_IDS) {
 			const playlist = playlistById(id);
-			const objective = OBJECTIVE_IDS.has(id) ? id : "none";
+			const objective = OBJECTIVES.find((own) => own === id) ?? "none";
 			expect(playlist.objective).toBe(objective);
 			for (const entry of getPlaylistState(id, DAYS[0] as Date).current
 				.entries) {

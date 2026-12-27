@@ -23,7 +23,12 @@ function Download-Asset([string]$uri, [string]$path) {
 
   Ensure-Directory (Split-Path -Parent $path)
   Write-Host "Downloading $uri"
-  Invoke-WebRequest -Uri $uri -OutFile $path -MaximumRedirection 5
+  # A busy download host answers 503 for a moment. Windows PowerShell 5 cannot retry.
+  $retry = @{}
+  if ($PSVersionTable.PSVersion.Major -ge 6) {
+    $retry = @{ MaximumRetryCount = 5; RetryIntervalSec = 5 }
+  }
+  Invoke-WebRequest -Uri $uri -OutFile $path -MaximumRedirection 5 @retry
 }
 
 function Extract-Asset([string]$archive, [string]$destination, [string]$sentinel) {

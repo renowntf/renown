@@ -295,30 +295,9 @@ bool IsSqFortAttacker(int client, const float aim[3])
         return false;
     }
     float reach = SqRobotReach(client, g_SqCvarFortMeleeReach.FloatValue, g_SqCvarFortRangedReach.FloatValue);
-    return SqFortInReach(toFort, reach, SqNearestMercDistance(client), g_SqCvarFortDistract.FloatValue) && IsSqFortSeenFrom(eye, aim);
-}
-
-// The nearest living merc to this robot, -1 with none.
-float SqNearestMercDistance(int client)
-{
     float origin[3];
     GetClientAbsOrigin(client, origin);
-    float nearest = -1.0;
-    for (int merc = 1; merc <= MaxClients; merc++)
-    {
-        if (!SqIsLivingMerc(merc))
-        {
-            continue;
-        }
-        float spot[3];
-        GetClientAbsOrigin(merc, spot);
-        float distance = GetVectorDistance(origin, spot);
-        if (nearest < 0.0 || distance < nearest)
-        {
-            nearest = distance;
-        }
-    }
-    return nearest;
+    return SqFortInReach(toFort, reach, SqNearestMercDistance(origin), g_SqCvarFortDistract.FloatValue) && IsSqFortSeenFrom(eye, aim);
 }
 
 // From OnPlayerRunCmd (escort_steer.inc): a robot at the fort looks at it and
