@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	spyOn,
+	test,
+} from "bun:test";
 
 import { CONTRACT_PAYOUTS } from "./contract-payout-store";
 import { PAYOUT_DELIVERIES } from "./payout-delivery";
@@ -91,6 +99,10 @@ describe("the payouts of a sync answer", () => {
 	});
 	afterEach(() => {
 		collections.mockImplementation(plain);
+	});
+	// The database is every test file's: the next one spies on it too.
+	afterAll(() => {
+		collections.mockRestore();
 	});
 
 	test("a lost answer is sent again under the same id until it is paid", async () => {
