@@ -37,7 +37,10 @@ export const COVER_PHOTO_SIZES = "(max-aspect-ratio: 16/9) 178vh, 100vw";
 export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 	cp_badlands: "/assets/maps/cp_badlands.png",
 	cp_foundry: "/assets/maps/cp_foundry-scene.jpg",
+	cp_outpost: "/assets/maps/cp_outpost.png",
 	ctf_2fort: "/assets/maps/ctf_2fort.png",
+	koth_databank_snowy: "/assets/maps/koth_databank_snowy.png",
+	koth_fjord: "/assets/maps/koth_fjord.png",
 	koth_viaduct: "/assets/maps/koth_viaduct-scene.jpg",
 	mvm_bigrock: "/assets/maps/mvm_bigrock.png",
 	mvm_coaltown: "/assets/maps/mvm_coaltown.png",
@@ -46,6 +49,7 @@ export const MAP_HERO_IMAGE_URLS: Readonly<Record<string, string>> = {
 	mvm_mannhattan: "/assets/maps/mvm_mannhattan.png",
 	mvm_mannworks: "/assets/maps/mvm_mannworks.png",
 	mvm_rottenburg: "/assets/maps/mvm_rottenburg.png",
+	pl_permafrost: "/assets/maps/pl_permafrost.png",
 	pl_upward: "/assets/maps/pl_upward.png",
 };
 

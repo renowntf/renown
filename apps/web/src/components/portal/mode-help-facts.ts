@@ -4,6 +4,7 @@
 import type { PlaylistDefinition, PlaylistId } from "@renown/game-data";
 import {
 	AOT_POOL_MAPS,
+	isSmissmasMap,
 	MVM_MISSIONS,
 	STOCK_TEAM_SIZE,
 } from "@renown/game-data";
@@ -43,10 +44,14 @@ const POOL_PLAYLISTS: ReadonlySet<PlaylistId> = new Set([
 	"gauntlet",
 ]);
 
-/** How many maps the Expedition pool holds, as the card says it. */
+/** How many maps the Expedition pool holds all year, as the card says it: the
+ * Smissmas maps come and go (game-data smissmas-maps.ts), so they are not in
+ * the number. */
 export function poolMapsFact(): string {
 	const stock = new Set(MVM_MISSIONS.map((mission) => mission.mapId)).size;
-	const normal = AOT_POOL_MAPS.length;
+	const normal = AOT_POOL_MAPS.filter(
+		(map) => !isSmissmasMap(map.mapId)
+	).length;
 	return `${stock} MvM maps and ${normal} normal map${normal === 1 ? "" : "s"} (AOT)`;
 }
 

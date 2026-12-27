@@ -10,7 +10,7 @@ export const AOT_ROSTER_COMMIT = "9b998e1d2f48b9e05ef20fe2ec2ba2e6b6137187";
 export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	{
 		className: "Heavy",
-		health: 60_000,
+		health: 60000,
 		icon: "heavy_chief",
 		id: "captain-punch",
 		kind: "boss",
@@ -19,36 +19,36 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 331,
-					model: "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel",
 					slot: "melee",
+					model: "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel",
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 				{
-					head: true,
 					id: 635,
-					model: "player/items/heavy/trn_heavy_knight",
 					slot: "cosmetic",
+					model: "player/items/heavy/trn_heavy_knight",
+					head: true,
 				},
 			],
 			model: "heavy_boss",
 			pose: "melee",
+			skin: "blu",
 			restriction: "melee",
 			scale: 1.9,
-			skin: "blu",
 		},
 		missions: [
 			{
 				count: 1,
-				health: 60_000,
+				health: 60000,
 				icon: "heavy_chief",
 				missionId: "cp_foundry_adv_bone_shaker",
 				waves: [8],
@@ -58,7 +58,7 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	},
 	{
 		className: "Soldier",
-		health: 55_000,
+		health: 55000,
 		icon: "soldier_burstfire",
 		id: "chrysus",
 		kind: "boss",
@@ -67,30 +67,30 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 205,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					style: 1,
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			scale: 1.9,
 			skin: "blu",
+			scale: 1.9,
 		},
 		missions: [
 			{
 				count: 1,
-				health: 55_000,
+				health: 55000,
 				icon: "soldier_burstfire",
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [6],
@@ -100,7 +100,7 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	},
 	{
 		className: "Soldier",
-		health: 40_000,
+		health: 40000,
 		icon: "soldier_sergeant_crits",
 		id: "major-crits",
 		kind: "boss",
@@ -109,42 +109,42 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 228,
-					model: "workshop/weapons/c_models/c_blackbox/c_blackbox",
 					slot: "primary",
+					model: "workshop/weapons/c_models/c_blackbox/c_blackbox",
 				},
 				{
 					id: 133,
-					model: "weapons/c_models/c_rocketboots_soldier",
 					slot: "secondary",
+					model: "weapons/c_models/c_rocketboots_soldier",
 					worn: true,
 				},
 				{
-					head: true,
 					id: 378,
-					model: "player/items/soldier/soldier_officer",
 					slot: "cosmetic",
+					model: "player/items/soldier/soldier_officer",
+					head: true,
 				},
 				{
 					id: 446,
-					model: "player/items/soldier/fdu",
 					slot: "cosmetic",
+					model: "player/items/soldier/fdu",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
+			skin: "blu",
 			restriction: "primary",
 			scale: 1.9,
-			skin: "blu",
 		},
 		missions: [
 			{
 				count: 1,
-				health: 40_000,
+				health: 40000,
 				icon: "soldier_sergeant_crits",
 				missionId: "cp_badlands_adv_machine_massacre",
 				waves: [7],
@@ -154,7 +154,7 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	},
 	{
 		className: "Soldier",
-		health: 35_000,
+		health: 35000,
 		icon: "soldier_libertylauncher",
 		id: "chief-blast-soldier",
 		kind: "boss",
@@ -163,31 +163,31 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 414,
+					slot: "primary",
 					model:
 						"workshop/weapons/c_models/c_liberty_launcher/c_liberty_launcher",
-					slot: "primary",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
+			skin: "blu",
 			restriction: "primary",
 			scale: 1.8,
-			skin: "blu",
 		},
 		missions: [
 			{
 				count: 1,
-				health: 35_000,
+				health: 35000,
 				icon: "soldier_libertylauncher",
 				missionId: "pl_upward_int_big_apple_barricade",
 				waves: [5],
@@ -197,7 +197,7 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	},
 	{
 		className: "Heavy",
-		health: 35_000,
+		health: 35000,
 		icon: "heavy_heater_giant",
 		id: "hephaestus",
 		kind: "boss",
@@ -210,36 +210,36 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 811,
-					model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 					slot: "primary",
+					model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 				{
-					id: 30_482,
+					id: 30482,
+					slot: "cosmetic",
 					model:
 						"workshop/player/items/heavy/sept2014_unshaved_bear/sept2014_unshaved_bear",
-					slot: "cosmetic",
 				},
 				{
-					head: true,
 					id: 309,
-					model: "player/items/heavy/heavy_big_chief",
 					slot: "cosmetic",
+					model: "player/items/heavy/heavy_big_chief",
+					head: true,
 				},
 			],
 			model: "heavy_boss",
 			pose: "primary",
-			scale: 1.9,
 			skin: "blu",
+			scale: 1.9,
 		},
 		missions: [
 			{
 				count: 1,
-				health: 35_000,
+				health: 35000,
 				icon: "heavy_heater_giant",
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [3],
@@ -262,19 +262,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 811,
-					model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 					slot: "primary",
+					model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy_boss",
 			pose: "primary",
-			scale: 1.85,
 			skin: "blu",
+			scale: 1.85,
 		},
 		missions: [
 			{
@@ -302,25 +302,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 850,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 				{
-					head: true,
 					id: 840,
-					model: "player/items/mvm_loot/heavy/robo_ushanka",
 					slot: "cosmetic",
+					model: "player/items/mvm_loot/heavy/robo_ushanka",
+					head: true,
 				},
 			],
 			model: "heavy_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -351,6 +351,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [4],
 			},
+			{
+				count: 6,
+				health: 5000,
+				icon: "heavy_deflector",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [3, 7],
+			},
+			{
+				count: 6,
+				health: 5000,
+				icon: "heavy_deflector",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [3, 7],
+			},
+			{
+				count: 6,
+				health: 5000,
+				icon: "heavy_deflector",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [3, 7],
+			},
+			{
+				count: 6,
+				health: 5000,
+				icon: "heavy_deflector",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [3, 7],
+			},
 		],
 		name: "Giant Deflector Heavy",
 	},
@@ -369,19 +397,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -394,24 +422,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 						},
 						{
 							id: 811,
-							model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 							slot: "primary",
+							model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 						},
 						{
 							id: 11,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 						{
 							id: 1060,
-							model: "bots/gameplay_cosmetic/light_heavy_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_heavy_on",
 						},
 					],
 					model: "heavy_boss",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
@@ -463,19 +491,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy_boss",
 			pose: "secondary",
-			restriction: "secondary",
 			skin: "blu",
+			restriction: "secondary",
 		},
 		missions: [
 			{
@@ -499,24 +527,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 8,
-					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 					slot: "melee",
+					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 				},
 				{
 					id: 17,
-					model: "weapons/c_models/c_syringegun/c_syringegun",
 					slot: "primary",
+					model: "weapons/c_models/c_syringegun/c_syringegun",
 				},
 				{
 					id: 35,
-					model: "weapons/c_models/c_medigun/c_medigun",
 					slot: "secondary",
+					model: "weapons/c_models/c_medigun/c_medigun",
 				},
 			],
 			model: "medic",
 			pose: "secondary",
-			restriction: "secondary",
 			skin: "blu",
+			restriction: "secondary",
 		},
 		missions: [
 			{
@@ -540,25 +568,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 8,
-					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 					slot: "melee",
+					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 				},
 				{
 					id: 17,
-					model: "weapons/c_models/c_syringegun/c_syringegun",
 					slot: "primary",
+					model: "weapons/c_models/c_syringegun/c_syringegun",
 				},
 				{
-					extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 					id: 411,
-					model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
 					slot: "secondary",
+					model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
+					extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 				},
 			],
 			model: "medic",
 			pose: "secondary",
-			restriction: "secondary",
 			skin: "blu",
+			restriction: "secondary",
 		},
 		loadoutVariants: [
 			{
@@ -567,25 +595,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 8,
-							model: "weapons/c_models/c_bonesaw/c_bonesaw",
 							slot: "melee",
+							model: "weapons/c_models/c_bonesaw/c_bonesaw",
 						},
 						{
 							id: 17,
-							model: "weapons/c_models/c_syringegun/c_syringegun",
 							slot: "primary",
+							model: "weapons/c_models/c_syringegun/c_syringegun",
 						},
 						{
-							extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 							id: 411,
-							model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
 							slot: "secondary",
+							model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
+							extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 						},
 						{
-							head: true,
 							id: 616,
-							model: "player/items/medic/fwk_medic_stahlhelm",
 							slot: "cosmetic",
+							model: "player/items/medic/fwk_medic_stahlhelm",
+							head: true,
 						},
 					],
 					model: "medic",
@@ -638,24 +666,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -675,8 +703,8 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			{
 				count: 8,
 				health: 3800,
-				icon: "soldier_burstfire",
 				maxHealth: 4200,
+				icon: "soldier_burstfire",
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [2, 3, 4, 6],
 			},
@@ -694,32 +722,32 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 1,
-					model: "weapons/c_models/c_bottle/c_bottle",
 					slot: "melee",
+					model: "weapons/c_models/c_bottle/c_bottle",
 				},
 				{
-					anim: "secondary",
 					id: 206,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
-					anim: "primary",
 					id: 20,
-					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 					slot: "secondary",
+					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
+					anim: "primary",
 				},
 				{
-					head: true,
 					id: 703,
-					model: "player/items/all_class/all_reckoning_bolgan_demo",
 					slot: "cosmetic",
+					model: "player/items/all_class/all_reckoning_bolgan_demo",
+					head: true,
 				},
 			],
 			model: "demo_boss",
 			pose: "secondary",
-			scale: 1.7,
 			skin: "blu",
+			scale: 1.7,
 		},
 		missions: [
 			{
@@ -743,24 +771,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -769,30 +797,30 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 18,
-							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 						},
 						{
 							id: 10,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 						{
-							head: true,
 							id: 1063,
-							model: "bots/gameplay_cosmetic/light_soldier_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_soldier_on",
+							head: true,
 						},
 					],
 					model: "soldier_boss",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
@@ -811,6 +839,7 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	{
 		className: "Soldier",
 		health: 3800,
+		maxHealth: 4000,
 		icon: "soldier_libertylauncher_giant",
 		id: "giant-blast-soldier",
 		kind: "giant",
@@ -819,25 +848,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 414,
+					slot: "primary",
 					model:
 						"workshop/weapons/c_models/c_liberty_launcher/c_liberty_launcher",
-					slot: "primary",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -846,42 +875,41 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 414,
+							slot: "primary",
 							model:
 								"workshop/weapons/c_models/c_liberty_launcher/c_liberty_launcher",
-							slot: "primary",
 						},
 						{
 							id: 10,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 						{
-							head: true,
 							id: 1063,
-							model: "bots/gameplay_cosmetic/light_soldier_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_soldier_on",
+							head: true,
 						},
 					],
 					model: "soldier_boss",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
 		],
-		maxHealth: 4000,
 		missions: [
 			{
 				count: 5,
 				health: 3800,
-				icon: "soldier_libertylauncher_giant",
 				maxHealth: 4000,
+				icon: "soldier_libertylauncher_giant",
 				missionId: "pl_upward_int_big_apple_barricade",
 				waves: [3],
 			},
@@ -906,26 +934,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
+					id: 129,
+					slot: "secondary",
+					model: "weapons/c_models/c_bugle/c_bugle",
 					anim: "melee",
 					extra: "weapons/c_models/c_buffpack/c_buffpack",
-					id: 129,
-					model: "weapons/c_models/c_bugle/c_bugle",
-					slot: "secondary",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -949,25 +977,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 513,
+					slot: "primary",
 					model:
 						"workshop_partner/weapons/c_models/c_bet_rocketlauncher/c_bet_rocketlauncher",
-					slot: "primary",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -983,6 +1011,7 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 	{
 		className: "Soldier",
 		health: 3800,
+		maxHealth: 4000,
 		icon: "soldier_spammer",
 		id: "giant-rapid-fire-soldier",
 		kind: "giant",
@@ -991,24 +1020,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -1017,35 +1046,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 18,
-							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 						},
 						{
 							id: 10,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 						{
-							head: true,
 							id: 1063,
-							model: "bots/gameplay_cosmetic/light_soldier_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_soldier_on",
+							head: true,
 						},
 					],
 					model: "soldier_boss",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
 		],
-		maxHealth: 4000,
 		missions: [
 			{
 				count: 3,
@@ -1082,6 +1110,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [2, 6],
 			},
+			{
+				count: 3,
+				health: 3800,
+				icon: "soldier_spammer",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [6],
+			},
+			{
+				count: 3,
+				health: 3800,
+				icon: "soldier_spammer",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [6],
+			},
+			{
+				count: 3,
+				health: 3800,
+				icon: "soldier_spammer",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [6],
+			},
+			{
+				count: 3,
+				health: 3800,
+				icon: "soldier_spammer",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [6],
+			},
 		],
 		name: "Giant Rapid Fire Soldier",
 	},
@@ -1096,32 +1152,32 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 1,
-					model: "weapons/c_models/c_bottle/c_bottle",
 					slot: "melee",
+					model: "weapons/c_models/c_bottle/c_bottle",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
-					anim: "primary",
 					id: 20,
-					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 					slot: "secondary",
+					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
+					anim: "primary",
 				},
 				{
-					head: true,
 					id: 1061,
-					model: "bots/gameplay_cosmetic/light_demo_on",
 					slot: "cosmetic",
+					model: "bots/gameplay_cosmetic/light_demo_on",
+					head: true,
 				},
 			],
 			model: "demo_boss",
 			pose: "secondary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -1130,27 +1186,27 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 1,
-							model: "weapons/c_models/c_bottle/c_bottle",
 							slot: "melee",
+							model: "weapons/c_models/c_bottle/c_bottle",
 						},
 						{
-							anim: "secondary",
 							id: 19,
-							model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+							anim: "secondary",
 						},
 						{
-							anim: "primary",
 							id: 20,
+							slot: "secondary",
 							model:
 								"weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
-							slot: "secondary",
+							anim: "primary",
 						},
 					],
 					model: "demo_boss",
 					pose: "secondary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
 				missionIds: ["cp_badlands_adv_machine_massacre"],
 			},
@@ -1184,26 +1240,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 1,
-					model: "weapons/c_models/c_bottle/c_bottle",
 					slot: "melee",
+					model: "weapons/c_models/c_bottle/c_bottle",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
-					anim: "primary",
 					id: 20,
-					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 					slot: "secondary",
+					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
+					anim: "primary",
 				},
 			],
 			model: "demo_boss",
 			pose: "secondary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -1241,24 +1297,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
 					id: 12,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "pyro_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -1282,24 +1338,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
 					id: 12,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "pyro_boss",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -1319,30 +1375,30 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 		id: "bowman-rapid-fire",
 		kind: "giant",
 		loadout: {
-			headScale: 0.7,
 			held: "primary",
 			items: [
 				{
 					id: 3,
-					model: "weapons/c_models/c_machete/c_machete",
 					slot: "melee",
+					model: "weapons/c_models/c_machete/c_machete",
 				},
 				{
-					anim: "item2",
 					id: 56,
-					model: "weapons/c_models/c_bow/c_bow",
 					slot: "primary",
+					model: "weapons/c_models/c_bow/c_bow",
+					anim: "item2",
 				},
 				{
 					id: 16,
-					model: "weapons/c_models/c_smg/c_smg",
 					slot: "secondary",
+					model: "weapons/c_models/c_smg/c_smg",
 				},
 			],
 			model: "sniper",
 			pose: "item2",
-			scale: 1.5,
 			skin: "blu",
+			scale: 1.5,
+			headScale: 0.7,
 		},
 		missions: [
 			{
@@ -1366,31 +1422,31 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 0,
-					model: "weapons/c_models/c_bat",
 					slot: "melee",
+					model: "weapons/c_models/c_bat",
 				},
 				{
-					anim: "item2",
 					id: 45,
-					model: "weapons/c_models/c_double_barrel",
 					slot: "primary",
+					model: "weapons/c_models/c_double_barrel",
+					anim: "item2",
 				},
 				{
 					id: 23,
-					model: "weapons/c_models/c_pistol/c_pistol",
 					slot: "secondary",
+					model: "weapons/c_models/c_pistol/c_pistol",
 				},
 				{
-					id: 30_027,
+					id: 30027,
+					slot: "cosmetic",
 					model:
 						"workshop/player/items/scout/robo_scout_bolt_boy/robo_scout_bolt_boy",
-					slot: "cosmetic",
 				},
 				{
-					head: true,
 					id: 1057,
-					model: "bots/gameplay_cosmetic/light_scout_on",
 					slot: "cosmetic",
+					model: "bots/gameplay_cosmetic/light_scout_on",
+					head: true,
 				},
 			],
 			model: "scout_boss",
@@ -1419,29 +1475,29 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 221,
-					model: "workshop/weapons/c_models/c_holymackerel/c_holymackerel",
 					slot: "melee",
+					model: "workshop/weapons/c_models/c_holymackerel/c_holymackerel",
 				},
 				{
 					id: 13,
-					model: "weapons/c_models/c_scattergun",
 					slot: "primary",
+					model: "weapons/c_models/c_scattergun",
 				},
 				{
 					id: 23,
-					model: "weapons/c_models/c_pistol/c_pistol",
 					slot: "secondary",
+					model: "weapons/c_models/c_pistol/c_pistol",
 				},
 				{
 					id: 451,
-					model: "workshop/player/items/scout/bonk_mask/bonk_mask",
 					slot: "cosmetic",
+					model: "workshop/player/items/scout/bonk_mask/bonk_mask",
 				},
 			],
 			model: "scout_boss",
 			pose: "melee",
-			restriction: "melee",
 			skin: "blu",
+			restriction: "melee",
 		},
 		missions: [
 			{
@@ -1479,25 +1535,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 331,
-					model: "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel",
 					slot: "melee",
+					model: "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel",
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy",
 			pose: "melee",
+			skin: "blu",
 			restriction: "melee",
 			scale: 1.5,
-			skin: "blu",
 		},
 		missions: [
 			{
@@ -1528,32 +1584,32 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 331,
-					model: "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel",
 					slot: "melee",
+					model: "workshop/weapons/c_models/c_fists_of_steel/c_fists_of_steel",
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 				{
-					head: true,
 					id: 989,
+					slot: "cosmetic",
 					model:
 						"workshop_partner/player/items/heavy/heavy_carl_hair/heavy_carl_hair",
-					slot: "cosmetic",
+					head: true,
 				},
 			],
 			model: "heavy",
 			pose: "melee",
+			skin: "blu",
 			restriction: "melee",
 			scale: 1.5,
-			skin: "blu",
 		},
 		missions: [
 			{
@@ -1577,25 +1633,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 8,
-					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 					slot: "melee",
+					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 				},
 				{
 					id: 17,
-					model: "weapons/c_models/c_syringegun/c_syringegun",
 					slot: "primary",
+					model: "weapons/c_models/c_syringegun/c_syringegun",
 				},
 				{
-					extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 					id: 411,
-					model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
 					slot: "secondary",
+					model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
+					extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 				},
 			],
 			model: "medic",
 			pose: "primary",
-			scale: 1.4,
 			skin: "blu",
+			scale: 1.4,
 		},
 		missions: [
 			{
@@ -1619,35 +1675,35 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 357,
+					slot: "melee",
 					model:
 						"workshop_partner/weapons/c_models/c_shogun_katana/c_shogun_katana",
-					slot: "melee",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
 					id: 406,
-					model: "workshop/weapons/c_models/c_persian_shield/c_persian_shield",
 					slot: "secondary",
+					model: "workshop/weapons/c_models/c_persian_shield/c_persian_shield",
 					worn: true,
 				},
 				{
-					head: true,
 					id: 359,
+					slot: "cosmetic",
 					model:
 						"workshop_partner/player/items/demo/demo_shogun_kabuto/demo_shogun_kabuto",
-					slot: "cosmetic",
+					head: true,
 				},
 			],
 			model: "demo",
 			pose: "melee",
+			skin: "blu",
 			restriction: "melee",
 			scale: 1.3,
-			skin: "blu",
 		},
 		missions: [
 			{
@@ -1671,26 +1727,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 228,
-					model: "workshop/weapons/c_models/c_blackbox/c_blackbox",
 					slot: "primary",
+					model: "workshop/weapons/c_models/c_blackbox/c_blackbox",
 				},
 				{
+					id: 129,
+					slot: "secondary",
+					model: "weapons/c_models/c_bugle/c_bugle",
 					anim: "melee",
 					extra: "weapons/c_models/c_buffpack/c_buffpack",
-					id: 129,
-					model: "weapons/c_models/c_bugle/c_bugle",
-					slot: "secondary",
 				},
 			],
 			model: "soldier",
 			pose: "primary",
-			scale: 1.4,
 			skin: "blu",
+			scale: 1.4,
 		},
 		missions: [
 			{
@@ -1718,19 +1774,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -1754,25 +1810,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 232,
-					model: "workshop/weapons/c_models/c_croc_knife/c_croc_knife",
 					slot: "melee",
+					model: "workshop/weapons/c_models/c_croc_knife/c_croc_knife",
 				},
 				{
 					id: 14,
-					model: "weapons/c_models/c_sniperrifle/c_sniperrifle",
 					slot: "primary",
+					model: "weapons/c_models/c_sniperrifle/c_sniperrifle",
 				},
 				{
 					id: 16,
-					model: "weapons/c_models/c_smg/c_smg",
 					slot: "secondary",
+					model: "weapons/c_models/c_smg/c_smg",
 				},
 			],
 			model: "sniper",
 			pose: "melee",
+			skin: "blu",
 			restriction: "melee",
 			scale: 1.3,
-			skin: "blu",
 		},
 		missions: [
 			{
@@ -1800,19 +1856,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -1840,13 +1896,13 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 811,
-					model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 					slot: "primary",
+					model: "workshop_partner/weapons/c_models/c_canton/c_canton",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy",
@@ -1880,13 +1936,13 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "heavy",
@@ -1904,21 +1960,27 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 						},
 						{
 							id: 15,
-							model: "weapons/c_models/c_minigun/c_minigun",
 							slot: "primary",
+							model: "weapons/c_models/c_minigun/c_minigun",
 						},
 						{
 							id: 11,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 					],
 					model: "heavy",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
-				missionIds: ["cp_badlands_adv_machine_massacre"],
+				missionIds: [
+					"cp_badlands_adv_machine_massacre",
+					"cp_outpost_adv_machine_massacre",
+					"koth_databank_snowy_adv_machine_massacre",
+					"koth_fjord_adv_machine_massacre",
+					"pl_permafrost_adv_machine_massacre",
+				],
 			},
 		],
 		missions: [
@@ -1950,6 +2012,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				missionId: "pl_upward_int_big_apple_barricade",
 				waves: [3, 6],
 			},
+			{
+				count: 22,
+				health: 300,
+				icon: "heavy",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [2],
+			},
+			{
+				count: 22,
+				health: 300,
+				icon: "heavy",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [2],
+			},
+			{
+				count: 22,
+				health: 300,
+				icon: "heavy",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [2],
+			},
+			{
+				count: 22,
+				health: 300,
+				icon: "heavy",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [2],
+			},
 		],
 		name: "Heavy",
 	},
@@ -1964,30 +2054,30 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 43,
-					model: "weapons/c_models/c_boxing_gloves/c_boxing_gloves",
 					slot: "melee",
+					model: "weapons/c_models/c_boxing_gloves/c_boxing_gloves",
 				},
 				{
 					id: 15,
-					model: "weapons/c_models/c_minigun/c_minigun",
 					slot: "primary",
+					model: "weapons/c_models/c_minigun/c_minigun",
 				},
 				{
 					id: 11,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 				{
-					head: true,
 					id: 246,
-					model: "player/items/heavy/pugilist_protector",
 					slot: "cosmetic",
+					model: "player/items/heavy/pugilist_protector",
+					head: true,
 				},
 			],
 			model: "heavy",
 			pose: "melee",
-			restriction: "melee",
 			skin: "blu",
+			restriction: "melee",
 		},
 		loadoutVariants: [
 			{
@@ -1996,24 +2086,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 1184,
-							model: "weapons/c_models/c_boxing_gloves/c_boxing_gloves",
 							slot: "melee",
+							model: "weapons/c_models/c_boxing_gloves/c_boxing_gloves",
 						},
 						{
 							id: 15,
-							model: "weapons/c_models/c_minigun/c_minigun",
 							slot: "primary",
+							model: "weapons/c_models/c_minigun/c_minigun",
 						},
 						{
 							id: 11,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 					],
 					model: "heavy",
 					pose: "melee",
-					restriction: "melee",
 					skin: "blu",
+					restriction: "melee",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
@@ -2034,12 +2124,41 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				support: true,
 				waves: [3, 4, 5],
 			},
+			{
+				count: 33,
+				health: 300,
+				icon: "heavy_champ",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [5],
+			},
+			{
+				count: 33,
+				health: 300,
+				icon: "heavy_champ",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [5],
+			},
+			{
+				count: 33,
+				health: 300,
+				icon: "heavy_champ",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [5],
+			},
+			{
+				count: 33,
+				health: 300,
+				icon: "heavy_champ",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [5],
+			},
 		],
 		name: "Heavyweight Champ",
 	},
 	{
 		className: "Engineer",
 		health: 275,
+		maxHealth: 500,
 		icon: "engineer",
 		id: "engineer",
 		kind: "robot",
@@ -2048,25 +2167,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 7,
-					model: "weapons/c_models/c_wrench/c_wrench",
 					slot: "melee",
+					model: "weapons/c_models/c_wrench/c_wrench",
 				},
 				{
 					id: 9,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "primary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 				{
 					id: 22,
-					model: "weapons/c_models/c_pistol/c_pistol",
 					slot: "secondary",
+					model: "weapons/c_models/c_pistol/c_pistol",
 				},
 			],
 			model: "engineer",
 			pose: "primary",
 			skin: "blu",
 		},
-		maxHealth: 500,
 		missions: [
 			{
 				count: 0,
@@ -2105,24 +2223,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
 					id: 12,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "pyro",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -2146,24 +2264,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -2188,19 +2306,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
-					anim: "primary2",
 					id: 441,
-					model: "workshop/weapons/c_models/c_drg_cowmangler/c_drg_cowmangler",
 					slot: "primary",
+					model: "workshop/weapons/c_models/c_drg_cowmangler/c_drg_cowmangler",
+					anim: "primary2",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier",
@@ -2230,20 +2348,20 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
+					id: 129,
+					slot: "secondary",
+					model: "weapons/c_models/c_bugle/c_bugle",
 					anim: "melee",
 					extra: "weapons/c_models/c_buffpack/c_buffpack",
-					id: 129,
-					model: "weapons/c_models/c_bugle/c_bugle",
-					slot: "secondary",
 				},
 			],
 			model: "soldier",
@@ -2256,6 +2374,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				health: 200,
 				icon: "soldier_buff",
 				missionId: "cp_badlands_adv_machine_massacre",
+				waves: [1, 5],
+			},
+			{
+				count: 9,
+				health: 200,
+				icon: "soldier_buff",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [1, 5],
+			},
+			{
+				count: 9,
+				health: 200,
+				icon: "soldier_buff",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [1, 5],
+			},
+			{
+				count: 9,
+				health: 200,
+				icon: "soldier_buff",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [1, 5],
+			},
+			{
+				count: 9,
+				health: 200,
+				icon: "soldier_buff",
+				missionId: "pl_permafrost_adv_machine_massacre",
 				waves: [1, 5],
 			},
 		],
@@ -2272,22 +2418,22 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
+					id: 226,
+					slot: "secondary",
+					model:
+						"workshop/weapons/c_models/c_battalion_bugle/c_battalion_bugle",
 					anim: "melee",
 					extra:
 						"workshop/weapons/c_models/c_battalion_buffpack/c_battalion_buffpack",
-					id: 226,
-					model:
-						"workshop/weapons/c_models/c_battalion_bugle/c_battalion_bugle",
-					slot: "secondary",
 				},
 			],
 			model: "soldier",
@@ -2316,20 +2462,20 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
+					id: 129,
+					slot: "secondary",
+					model: "weapons/c_models/c_bugle/c_bugle",
 					anim: "melee",
 					extra: "weapons/c_models/c_buffpack/c_buffpack",
-					id: 129,
-					model: "weapons/c_models/c_bugle/c_bugle",
-					slot: "secondary",
 				},
 			],
 			model: "soldier",
@@ -2365,22 +2511,22 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
+					id: 354,
+					slot: "secondary",
+					model:
+						"workshop_partner/weapons/c_models/c_shogun_warhorn/c_shogun_warhorn",
 					anim: "melee",
 					extra:
 						"workshop_partner/weapons/c_models/c_shogun_warpack/c_shogun_warpack",
-					id: 354,
-					model:
-						"workshop_partner/weapons/c_models/c_shogun_warhorn/c_shogun_warhorn",
-					slot: "secondary",
 				},
 			],
 			model: "soldier",
@@ -2394,28 +2540,28 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 18,
-							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 						},
 						{
+							id: 354,
+							slot: "secondary",
+							model:
+								"workshop_partner/weapons/c_models/c_shogun_warhorn/c_shogun_warhorn",
 							anim: "melee",
 							extra:
 								"workshop_partner/weapons/c_models/c_shogun_warpack/c_shogun_warpack",
-							id: 354,
-							model:
-								"workshop_partner/weapons/c_models/c_shogun_warhorn/c_shogun_warhorn",
-							slot: "secondary",
 						},
 						{
-							head: true,
 							id: 1063,
-							model: "bots/gameplay_cosmetic/light_soldier_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_soldier_on",
+							head: true,
 						},
 					],
 					model: "soldier",
@@ -2454,20 +2600,20 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 205,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
+					id: 129,
+					slot: "secondary",
+					model: "weapons/c_models/c_bugle/c_bugle",
 					anim: "melee",
 					extra: "weapons/c_models/c_buffpack/c_buffpack",
-					id: 129,
-					model: "weapons/c_models/c_bugle/c_bugle",
-					slot: "secondary",
 				},
 			],
 			model: "soldier",
@@ -2496,23 +2642,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 6,
-					model: "weapons/c_models/c_shovel/c_shovel",
 					slot: "melee",
+					model: "weapons/c_models/c_shovel/c_shovel",
 				},
 				{
 					id: 18,
-					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 				},
 				{
 					id: 10,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "soldier",
 			pose: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -2521,26 +2668,28 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 18,
-							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 						},
 						{
 							id: 10,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 					],
 					model: "soldier",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
 				},
-				missionIds: ["cp_badlands_adv_machine_massacre"],
+				missionIds: [
+					"cp_foundry_adv_bone_shaker",
+					"koth_viaduct_exp_cataclysm",
+				],
 			},
 			{
 				loadout: {
@@ -2548,24 +2697,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 18,
-							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_rocketlauncher/c_rocketlauncher",
 						},
 						{
 							id: 10,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 						{
-							head: true,
 							id: 1063,
-							model: "bots/gameplay_cosmetic/light_soldier_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_soldier_on",
+							head: true,
 						},
 					],
 					model: "soldier",
@@ -2580,26 +2729,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 127,
-							model: "weapons/c_models/c_directhit/c_directhit",
 							slot: "primary",
+							model: "weapons/c_models/c_directhit/c_directhit",
 						},
 						{
+							id: 129,
+							slot: "secondary",
+							model: "weapons/c_models/c_bugle/c_bugle",
 							anim: "melee",
 							extra: "weapons/c_models/c_buffpack/c_buffpack",
-							id: 129,
-							model: "weapons/c_models/c_bugle/c_bugle",
-							slot: "secondary",
 						},
 					],
 					model: "soldier",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
+					restriction: "primary",
 				},
 				missionIds: ["koth_viaduct_exp_cataclysm"],
 			},
@@ -2609,18 +2758,18 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 6,
-							model: "weapons/c_models/c_shovel/c_shovel",
 							slot: "melee",
+							model: "weapons/c_models/c_shovel/c_shovel",
 						},
 						{
 							id: 127,
-							model: "weapons/c_models/c_directhit/c_directhit",
 							slot: "primary",
+							model: "weapons/c_models/c_directhit/c_directhit",
 						},
 						{
 							id: 10,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 					],
 					model: "soldier",
@@ -2660,6 +2809,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				missionId: "pl_upward_int_big_apple_barricade",
 				waves: [1],
 			},
+			{
+				count: 103,
+				health: 200,
+				icon: "soldier",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [1, 2, 5],
+			},
+			{
+				count: 103,
+				health: 200,
+				icon: "soldier",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [1, 2, 5],
+			},
+			{
+				count: 103,
+				health: 200,
+				icon: "soldier",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [1, 2, 5],
+			},
+			{
+				count: 103,
+				health: 200,
+				icon: "soldier",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [1, 2, 5],
+			},
 		],
 		name: "Soldier",
 	},
@@ -2674,26 +2851,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 1,
-					model: "weapons/c_models/c_bottle/c_bottle",
 					slot: "melee",
+					model: "weapons/c_models/c_bottle/c_bottle",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
-					anim: "primary",
 					id: 20,
-					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 					slot: "secondary",
+					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
+					anim: "primary",
 				},
 			],
 			model: "demo",
 			pose: "secondary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -2716,28 +2893,28 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			held: "melee",
 			items: [
 				{
-					anim: "item1",
 					id: 132,
-					model: "weapons/c_models/c_claymore/c_claymore",
 					slot: "melee",
+					model: "weapons/c_models/c_claymore/c_claymore",
+					anim: "item1",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
 					id: 131,
-					model: "weapons/c_models/c_targe/c_targe",
 					slot: "secondary",
+					model: "weapons/c_models/c_targe/c_targe",
 					worn: true,
 				},
 			],
 			model: "demo",
 			pose: "item1",
-			restriction: "melee",
 			skin: "blu",
+			restriction: "melee",
 		},
 		missions: [
 			{
@@ -2777,20 +2954,20 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 1,
-					model: "weapons/c_models/c_bottle/c_bottle",
 					slot: "melee",
+					model: "weapons/c_models/c_bottle/c_bottle",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
-					anim: "primary",
 					id: 20,
-					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 					slot: "secondary",
+					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
+					anim: "primary",
 				},
 			],
 			model: "demo",
@@ -2804,27 +2981,27 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 1,
-							model: "weapons/c_models/c_bottle/c_bottle",
 							slot: "melee",
+							model: "weapons/c_models/c_bottle/c_bottle",
 						},
 						{
-							anim: "secondary",
 							id: 19,
-							model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 							slot: "primary",
+							model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+							anim: "secondary",
 						},
 						{
-							anim: "primary",
 							id: 20,
+							slot: "secondary",
 							model:
 								"weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
-							slot: "secondary",
+							anim: "primary",
 						},
 						{
-							head: true,
 							id: 1061,
-							model: "bots/gameplay_cosmetic/light_demo_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_demo_on",
+							head: true,
 						},
 					],
 					model: "demo",
@@ -2865,6 +3042,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				support: true,
 				waves: [2],
 			},
+			{
+				count: 36,
+				health: 175,
+				icon: "demo",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [4, 7],
+			},
+			{
+				count: 36,
+				health: 175,
+				icon: "demo",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [4, 7],
+			},
+			{
+				count: 36,
+				health: 175,
+				icon: "demo",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [4, 7],
+			},
+			{
+				count: 36,
+				health: 175,
+				icon: "demo",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [4, 7],
+			},
 		],
 		name: "Demoman",
 	},
@@ -2879,24 +3084,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 1178,
-					model: "weapons/c_models/c_flameball/c_flameball",
 					slot: "primary",
+					model: "weapons/c_models/c_flameball/c_flameball",
 				},
 				{
 					id: 12,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "pyro",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -2921,25 +3126,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
-					anim: "item1",
 					id: 740,
-					model: "workshop/weapons/c_models/c_scorch_shot/c_scorch_shot",
 					slot: "secondary",
+					model: "workshop/weapons/c_models/c_scorch_shot/c_scorch_shot",
+					anim: "item1",
 				},
 			],
 			model: "pyro",
 			pose: "item1",
-			restriction: "secondary",
 			skin: "blu",
+			restriction: "secondary",
 		},
 		missions: [
 			{
@@ -2964,25 +3169,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
-					anim: "item1",
 					id: 39,
-					model: "weapons/c_models/c_flaregun_pyro/c_flaregun_pyro",
 					slot: "secondary",
+					model: "weapons/c_models/c_flaregun_pyro/c_flaregun_pyro",
+					anim: "item1",
 				},
 			],
 			model: "pyro",
 			pose: "item1",
-			restriction: "secondary",
 			skin: "blu",
+			restriction: "secondary",
 		},
 		missions: [
 			{
@@ -3007,23 +3212,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
 					id: 12,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "pyro",
 			pose: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		loadoutVariants: [
 			{
@@ -3032,28 +3238,33 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 2,
-							model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 							slot: "melee",
+							model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 						},
 						{
 							id: 21,
-							model: "weapons/c_models/c_flamethrower/c_flamethrower",
 							slot: "primary",
+							model: "weapons/c_models/c_flamethrower/c_flamethrower",
 						},
 						{
 							id: 12,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 					],
 					model: "pyro",
 					pose: "primary",
-					restriction: "primary",
 					skin: "blu",
 				},
 				missionIds: [
 					"cp_badlands_adv_machine_massacre",
-					"ctf_2fort_adv_overclock",
+					"cp_foundry_adv_bone_shaker",
+					"cp_outpost_adv_machine_massacre",
+					"koth_databank_snowy_adv_machine_massacre",
+					"koth_fjord_adv_machine_massacre",
+					"koth_viaduct_exp_cataclysm",
+					"pl_permafrost_adv_machine_massacre",
+					"pl_upward_int_big_apple_barricade",
 				],
 			},
 			{
@@ -3062,24 +3273,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 2,
-							model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 							slot: "melee",
+							model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 						},
 						{
 							id: 21,
-							model: "weapons/c_models/c_flamethrower/c_flamethrower",
 							slot: "primary",
+							model: "weapons/c_models/c_flamethrower/c_flamethrower",
 						},
 						{
 							id: 12,
-							model: "weapons/c_models/c_shotgun/c_shotgun",
 							slot: "secondary",
+							model: "weapons/c_models/c_shotgun/c_shotgun",
 						},
 						{
-							head: true,
 							id: 1058,
-							model: "bots/gameplay_cosmetic/light_pyro_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_pyro_on",
+							head: true,
 						},
 					],
 					model: "pyro",
@@ -3126,6 +3337,38 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [5, 6],
 			},
+			{
+				count: 106,
+				health: 175,
+				icon: "pyro",
+				missionId: "cp_outpost_adv_machine_massacre",
+				support: true,
+				waves: [1, 2, 3, 4, 5, 6, 7],
+			},
+			{
+				count: 106,
+				health: 175,
+				icon: "pyro",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				support: true,
+				waves: [1, 2, 3, 4, 5, 6, 7],
+			},
+			{
+				count: 106,
+				health: 175,
+				icon: "pyro",
+				missionId: "koth_fjord_adv_machine_massacre",
+				support: true,
+				waves: [1, 2, 3, 4, 5, 6, 7],
+			},
+			{
+				count: 106,
+				health: 175,
+				icon: "pyro",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				support: true,
+				waves: [1, 2, 3, 4, 5, 6, 7],
+			},
 		],
 		name: "Pyro",
 	},
@@ -3140,25 +3383,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 2,
-					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 					slot: "melee",
+					model: "weapons/c_models/c_fireaxe_pyro/c_fireaxe_pyro",
 				},
 				{
 					id: 21,
-					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 					slot: "primary",
+					model: "weapons/c_models/c_flamethrower/c_flamethrower",
 				},
 				{
 					id: 12,
-					model: "weapons/c_models/c_shotgun/c_shotgun",
 					slot: "secondary",
+					model: "weapons/c_models/c_shotgun/c_shotgun",
 				},
 			],
 			model: "pyro",
 			pose: "primary",
+			skin: "blu",
 			restriction: "primary",
 			scale: 0.9,
-			skin: "blu",
 		},
 		missions: [
 			{
@@ -3183,19 +3426,19 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 8,
-					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 					slot: "melee",
+					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 				},
 				{
 					id: 17,
-					model: "weapons/c_models/c_syringegun/c_syringegun",
 					slot: "primary",
+					model: "weapons/c_models/c_syringegun/c_syringegun",
 				},
 				{
-					extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 					id: 411,
-					model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
 					slot: "secondary",
+					model: "weapons/c_models/c_proto_medigun/c_proto_medigun",
+					extra: "weapons/c_models/c_proto_backpack/c_proto_backpack",
 				},
 			],
 			model: "medic",
@@ -3224,18 +3467,18 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 8,
-					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 					slot: "melee",
+					model: "weapons/c_models/c_bonesaw/c_bonesaw",
 				},
 				{
 					id: 17,
-					model: "weapons/c_models/c_syringegun/c_syringegun",
 					slot: "primary",
+					model: "weapons/c_models/c_syringegun/c_syringegun",
 				},
 				{
 					id: 29,
-					model: "weapons/c_models/c_medigun/c_medigun",
 					slot: "secondary",
+					model: "weapons/c_models/c_medigun/c_medigun",
 				},
 			],
 			model: "medic",
@@ -3271,6 +3514,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				missionId: "ctf_2fort_adv_overclock",
 				waves: [1, 4, 5, 6],
 			},
+			{
+				count: 37,
+				health: 150,
+				icon: "medic_uber",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [2, 6, 7],
+			},
+			{
+				count: 37,
+				health: 150,
+				icon: "medic_uber",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [2, 6, 7],
+			},
+			{
+				count: 37,
+				health: 150,
+				icon: "medic_uber",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [2, 6, 7],
+			},
+			{
+				count: 37,
+				health: 150,
+				icon: "medic_uber",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [2, 6, 7],
+			},
 		],
 		name: "Uber Medic",
 	},
@@ -3285,25 +3556,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 0,
-					model: "weapons/c_models/c_bat",
 					slot: "melee",
+					model: "weapons/c_models/c_bat",
 				},
 				{
 					id: 13,
-					model: "weapons/c_models/c_scattergun",
 					slot: "primary",
+					model: "weapons/c_models/c_scattergun",
 				},
 				{
-					anim: "item1",
 					id: 163,
-					model: "weapons/c_models/c_energy_drink/c_energy_drink",
 					slot: "secondary",
+					model: "weapons/c_models/c_energy_drink/c_energy_drink",
+					anim: "item1",
 				},
 			],
 			model: "scout",
 			pose: "primary",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -3327,25 +3598,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 3,
-					model: "weapons/c_models/c_machete/c_machete",
 					slot: "melee",
+					model: "weapons/c_models/c_machete/c_machete",
 				},
 				{
-					anim: "item2",
 					id: 56,
-					model: "weapons/c_models/c_bow/c_bow",
 					slot: "primary",
+					model: "weapons/c_models/c_bow/c_bow",
+					anim: "item2",
 				},
 				{
 					id: 16,
-					model: "weapons/c_models/c_smg/c_smg",
 					slot: "secondary",
+					model: "weapons/c_models/c_smg/c_smg",
 				},
 			],
 			model: "sniper",
 			pose: "item2",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -3390,31 +3661,31 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 0,
-					model: "weapons/c_models/c_bat",
 					slot: "melee",
+					model: "weapons/c_models/c_bat",
 				},
 				{
-					anim: "item2",
 					id: 45,
-					model: "weapons/c_models/c_double_barrel",
 					slot: "primary",
+					model: "weapons/c_models/c_double_barrel",
+					anim: "item2",
 				},
 				{
 					id: 23,
-					model: "weapons/c_models/c_pistol/c_pistol",
 					slot: "secondary",
+					model: "weapons/c_models/c_pistol/c_pistol",
 				},
 				{
-					head: true,
 					id: 780,
-					model: "player/items/scout/pep_hat",
 					slot: "cosmetic",
+					model: "player/items/scout/pep_hat",
+					head: true,
 				},
 				{
-					id: 30_027,
+					id: 30027,
+					slot: "cosmetic",
 					model:
 						"workshop/player/items/scout/robo_scout_bolt_boy/robo_scout_bolt_boy",
-					slot: "cosmetic",
 				},
 			],
 			model: "scout",
@@ -3444,25 +3715,25 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 3,
-					model: "weapons/c_models/c_machete/c_machete",
 					slot: "melee",
+					model: "weapons/c_models/c_machete/c_machete",
 				},
 				{
-					anim: "item2",
 					id: 56,
-					model: "weapons/c_models/c_bow/c_bow",
 					slot: "primary",
+					model: "weapons/c_models/c_bow/c_bow",
+					anim: "item2",
 				},
 				{
 					id: 16,
-					model: "weapons/c_models/c_smg/c_smg",
 					slot: "secondary",
+					model: "weapons/c_models/c_smg/c_smg",
 				},
 			],
 			model: "sniper",
 			pose: "item2",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -3486,31 +3757,31 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 0,
-					model: "weapons/c_models/c_bat",
 					slot: "melee",
+					model: "weapons/c_models/c_bat",
 				},
 				{
 					id: 13,
-					model: "weapons/c_models/c_scattergun",
 					slot: "primary",
+					model: "weapons/c_models/c_scattergun",
 				},
 				{
-					anim: "item1",
 					id: 46,
-					model: "weapons/c_models/c_energy_drink/c_energy_drink",
 					slot: "secondary",
+					model: "weapons/c_models/c_energy_drink/c_energy_drink",
+					anim: "item1",
 				},
 				{
-					head: true,
 					id: 106,
-					model: "player/items/scout/bonk_helmet",
 					slot: "cosmetic",
+					model: "player/items/scout/bonk_helmet",
+					head: true,
 				},
 			],
 			model: "scout",
 			pose: "melee",
-			restriction: "melee",
 			skin: "blu",
+			restriction: "melee",
 		},
 		loadoutVariants: [
 			{
@@ -3519,18 +3790,51 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 0,
-							model: "weapons/c_models/c_bat",
 							slot: "melee",
+							model: "weapons/c_models/c_bat",
 						},
 						{
 							id: 13,
-							model: "weapons/c_models/c_scattergun",
 							slot: "primary",
+							model: "weapons/c_models/c_scattergun",
 						},
 						{
 							id: 23,
-							model: "weapons/c_models/c_pistol/c_pistol",
 							slot: "secondary",
+							model: "weapons/c_models/c_pistol/c_pistol",
+						},
+					],
+					model: "scout",
+					pose: "primary",
+					skin: "blu",
+					restriction: "primary",
+				},
+				missionIds: [
+					"cp_badlands_adv_machine_massacre",
+					"cp_outpost_adv_machine_massacre",
+					"koth_databank_snowy_adv_machine_massacre",
+					"koth_fjord_adv_machine_massacre",
+					"pl_permafrost_adv_machine_massacre",
+				],
+			},
+			{
+				loadout: {
+					held: "primary",
+					items: [
+						{
+							id: 0,
+							slot: "melee",
+							model: "weapons/c_models/c_bat",
+						},
+						{
+							id: 13,
+							slot: "primary",
+							model: "weapons/c_models/c_scattergun",
+						},
+						{
+							id: 23,
+							slot: "secondary",
+							model: "weapons/c_models/c_pistol/c_pistol",
 						},
 					],
 					model: "scout",
@@ -3549,24 +3853,24 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 0,
-							model: "weapons/c_models/c_bat",
 							slot: "melee",
+							model: "weapons/c_models/c_bat",
 						},
 						{
 							id: 13,
-							model: "weapons/c_models/c_scattergun",
 							slot: "primary",
+							model: "weapons/c_models/c_scattergun",
 						},
 						{
 							id: 23,
-							model: "weapons/c_models/c_pistol/c_pistol",
 							slot: "secondary",
+							model: "weapons/c_models/c_pistol/c_pistol",
 						},
 					],
 					model: "scout",
 					pose: "melee",
-					restriction: "melee",
 					skin: "blu",
+					restriction: "melee",
 				},
 				missionIds: [
 					"cp_foundry_adv_bone_shaker",
@@ -3577,61 +3881,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			},
 			{
 				loadout: {
-					held: "primary",
-					items: [
-						{
-							id: 0,
-							model: "weapons/c_models/c_bat",
-							slot: "melee",
-						},
-						{
-							id: 13,
-							model: "weapons/c_models/c_scattergun",
-							slot: "primary",
-						},
-						{
-							id: 23,
-							model: "weapons/c_models/c_pistol/c_pistol",
-							slot: "secondary",
-						},
-					],
-					model: "scout",
-					pose: "primary",
-					restriction: "primary",
-					skin: "blu",
-				},
-				missionIds: ["cp_badlands_adv_machine_massacre"],
-			},
-			{
-				loadout: {
 					held: "melee",
 					items: [
 						{
 							id: 0,
-							model: "weapons/c_models/c_bat",
 							slot: "melee",
+							model: "weapons/c_models/c_bat",
 						},
 						{
 							id: 13,
-							model: "weapons/c_models/c_scattergun",
 							slot: "primary",
+							model: "weapons/c_models/c_scattergun",
 						},
 						{
 							id: 23,
-							model: "weapons/c_models/c_pistol/c_pistol",
 							slot: "secondary",
+							model: "weapons/c_models/c_pistol/c_pistol",
 						},
 						{
-							head: true,
 							id: 1057,
-							model: "bots/gameplay_cosmetic/light_scout_on",
 							slot: "cosmetic",
+							model: "bots/gameplay_cosmetic/light_scout_on",
+							head: true,
 						},
 					],
 					model: "scout",
 					pose: "melee",
-					restriction: "melee",
 					skin: "blu",
+					restriction: "melee",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
@@ -3641,37 +3918,37 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 44,
-							model: "weapons/c_models/c_wooden_bat/c_wooden_bat",
 							slot: "melee",
+							model: "weapons/c_models/c_wooden_bat/c_wooden_bat",
 						},
 						{
 							id: 13,
-							model: "weapons/c_models/c_scattergun",
 							slot: "primary",
+							model: "weapons/c_models/c_scattergun",
 						},
 						{
 							id: 23,
-							model: "weapons/c_models/c_pistol/c_pistol",
 							slot: "secondary",
+							model: "weapons/c_models/c_pistol/c_pistol",
 						},
 						{
-							head: true,
 							id: 858,
+							slot: "cosmetic",
 							model:
 								"workshop_partner/player/items/scout/scout_henchboy/scout_henchboy_hat",
-							slot: "cosmetic",
+							head: true,
 						},
 						{
 							id: 859,
+							slot: "cosmetic",
 							model:
 								"workshop_partner/player/items/scout/scout_henchboy/scout_henchboy_wings",
-							slot: "cosmetic",
 						},
 					],
 					model: "scout",
 					pose: "melee",
-					restriction: "melee",
 					skin: "blu",
+					restriction: "melee",
 				},
 				missionIds: ["pl_upward_int_big_apple_barricade"],
 			},
@@ -3716,6 +3993,34 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				support: true,
 				waves: [2, 4],
 			},
+			{
+				count: 89,
+				health: 125,
+				icon: "scout",
+				missionId: "cp_outpost_adv_machine_massacre",
+				waves: [3, 5],
+			},
+			{
+				count: 89,
+				health: 125,
+				icon: "scout",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				waves: [3, 5],
+			},
+			{
+				count: 89,
+				health: 125,
+				icon: "scout",
+				missionId: "koth_fjord_adv_machine_massacre",
+				waves: [3, 5],
+			},
+			{
+				count: 89,
+				health: 125,
+				icon: "scout",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				waves: [3, 5],
+			},
 		],
 		name: "Scout",
 	},
@@ -3730,26 +4035,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 0,
-					model: "weapons/c_models/c_bat",
 					slot: "melee",
+					model: "weapons/c_models/c_bat",
 				},
 				{
-					anim: "item2",
 					id: 448,
-					model: "workshop/weapons/c_models/c_soda_popper/c_soda_popper",
 					slot: "primary",
+					model: "workshop/weapons/c_models/c_soda_popper/c_soda_popper",
+					anim: "item2",
 				},
 				{
-					anim: "item1",
 					id: 163,
-					model: "weapons/c_models/c_energy_drink/c_energy_drink",
 					slot: "secondary",
+					model: "weapons/c_models/c_energy_drink/c_energy_drink",
+					anim: "item1",
 				},
 			],
 			model: "scout",
 			pose: "item2",
-			restriction: "primary",
 			skin: "blu",
+			restriction: "primary",
 		},
 		missions: [
 			{
@@ -3773,26 +4078,26 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 307,
-					model: "workshop/weapons/c_models/c_caber/c_caber",
 					slot: "melee",
+					model: "workshop/weapons/c_models/c_caber/c_caber",
 				},
 				{
-					anim: "secondary",
 					id: 19,
-					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
 					slot: "primary",
+					model: "weapons/c_models/c_grenadelauncher/c_grenadelauncher",
+					anim: "secondary",
 				},
 				{
-					anim: "primary",
 					id: 20,
-					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
 					slot: "secondary",
+					model: "weapons/c_models/c_stickybomb_launcher/c_stickybomb_launcher",
+					anim: "primary",
 				},
 			],
 			model: "sentry_buster",
 			pose: "melee",
-			restriction: "melee",
 			skin: "blu",
+			restriction: "melee",
 		},
 		missions: [
 			{
@@ -3835,6 +4140,38 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				support: true,
 				waves: [1, 2, 3, 4, 5, 6],
 			},
+			{
+				count: 0,
+				health: 2500,
+				icon: "sentry_buster",
+				missionId: "cp_outpost_adv_machine_massacre",
+				support: true,
+				waves: [1],
+			},
+			{
+				count: 0,
+				health: 2500,
+				icon: "sentry_buster",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				support: true,
+				waves: [1],
+			},
+			{
+				count: 0,
+				health: 2500,
+				icon: "sentry_buster",
+				missionId: "koth_fjord_adv_machine_massacre",
+				support: true,
+				waves: [1],
+			},
+			{
+				count: 0,
+				health: 2500,
+				icon: "sentry_buster",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				support: true,
+				waves: [1],
+			},
 		],
 		name: "Sentry Buster",
 	},
@@ -3849,20 +4186,20 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 3,
-					model: "weapons/c_models/c_machete/c_machete",
 					slot: "melee",
+					model: "weapons/c_models/c_machete/c_machete",
 				},
 				{
 					id: 14,
-					model: "weapons/c_models/c_sniperrifle/c_sniperrifle",
 					slot: "primary",
+					model: "weapons/c_models/c_sniperrifle/c_sniperrifle",
 				},
 				{
-					extra: "player/items/sniper/knife_shield",
 					id: 57,
-					model: "player/items/sniper/knife_shield",
 					slot: "secondary",
+					model: "player/items/sniper/knife_shield",
 					worn: true,
+					extra: "player/items/sniper/knife_shield",
 				},
 			],
 			model: "sniper",
@@ -3875,6 +4212,38 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				health: 125,
 				icon: "sniper",
 				missionId: "cp_badlands_adv_machine_massacre",
+				support: true,
+				waves: [6],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "cp_outpost_adv_machine_massacre",
+				support: true,
+				waves: [6],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				support: true,
+				waves: [6],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "koth_fjord_adv_machine_massacre",
+				support: true,
+				waves: [6],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "pl_permafrost_adv_machine_massacre",
 				support: true,
 				waves: [6],
 			},
@@ -3892,18 +4261,18 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 3,
-					model: "weapons/c_models/c_machete/c_machete",
 					slot: "melee",
+					model: "weapons/c_models/c_machete/c_machete",
 				},
 				{
 					id: 14,
-					model: "weapons/c_models/c_sniperrifle/c_sniperrifle",
 					slot: "primary",
+					model: "weapons/c_models/c_sniperrifle/c_sniperrifle",
 				},
 				{
 					id: 16,
-					model: "weapons/c_models/c_smg/c_smg",
 					slot: "secondary",
+					model: "weapons/c_models/c_smg/c_smg",
 				},
 			],
 			model: "sniper",
@@ -3951,6 +4320,38 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				support: true,
 				waves: [2, 5, 6],
 			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "cp_outpost_adv_machine_massacre",
+				support: true,
+				waves: [2, 4, 5],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				support: true,
+				waves: [2, 4, 5],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "koth_fjord_adv_machine_massacre",
+				support: true,
+				waves: [2, 4, 5],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "sniper",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				support: true,
+				waves: [2, 4, 5],
+			},
 		],
 		name: "Sniper",
 	},
@@ -3965,13 +4366,13 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 4,
-					model: "weapons/c_models/c_knife/c_knife",
 					slot: "melee",
+					model: "weapons/c_models/c_knife/c_knife",
 				},
 				{
 					id: 24,
-					model: "weapons/c_models/c_revolver/c_revolver",
 					slot: "secondary",
+					model: "weapons/c_models/c_revolver/c_revolver",
 				},
 			],
 			model: "spy",
@@ -4011,6 +4412,38 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 				support: true,
 				waves: [6],
 			},
+			{
+				count: 0,
+				health: 125,
+				icon: "spy",
+				missionId: "cp_outpost_adv_machine_massacre",
+				support: true,
+				waves: [3, 4, 6, 7],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "spy",
+				missionId: "koth_databank_snowy_adv_machine_massacre",
+				support: true,
+				waves: [3, 4, 6, 7],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "spy",
+				missionId: "koth_fjord_adv_machine_massacre",
+				support: true,
+				waves: [3, 4, 6, 7],
+			},
+			{
+				count: 0,
+				health: 125,
+				icon: "spy",
+				missionId: "pl_permafrost_adv_machine_massacre",
+				support: true,
+				waves: [3, 4, 6, 7],
+			},
 		],
 		name: "Spy",
 	},
@@ -4025,18 +4458,18 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 			items: [
 				{
 					id: 3,
-					model: "weapons/c_models/c_machete/c_machete",
 					slot: "melee",
+					model: "weapons/c_models/c_machete/c_machete",
 				},
 				{
 					id: 230,
-					model: "workshop/weapons/c_models/c_sydney_sleeper/c_sydney_sleeper",
 					slot: "primary",
+					model: "workshop/weapons/c_models/c_sydney_sleeper/c_sydney_sleeper",
 				},
 				{
 					id: 16,
-					model: "weapons/c_models/c_smg/c_smg",
 					slot: "secondary",
+					model: "weapons/c_models/c_smg/c_smg",
 				},
 			],
 			model: "sniper",
@@ -4050,21 +4483,21 @@ export const AOT_ROBOTS_GENERATED: readonly MvmRobotDefinition[] = [
 					items: [
 						{
 							id: 3,
-							model: "weapons/c_models/c_machete/c_machete",
 							slot: "melee",
+							model: "weapons/c_models/c_machete/c_machete",
 						},
 						{
 							id: 230,
+							slot: "primary",
 							model:
 								"workshop/weapons/c_models/c_sydney_sleeper/c_sydney_sleeper",
-							slot: "primary",
 						},
 						{
-							extra: "player/items/sniper/knife_shield",
 							id: 57,
-							model: "player/items/sniper/knife_shield",
 							slot: "secondary",
+							model: "player/items/sniper/knife_shield",
 							worn: true,
+							extra: "player/items/sniper/knife_shield",
 						},
 					],
 					model: "sniper",

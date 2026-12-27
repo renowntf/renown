@@ -6,6 +6,8 @@
 // poster and Ghost Town's Wave 666. Workshop maps take their colours from the
 // picture their authors published. The typeface itself is in map-fonts.ts.
 
+import { SMISSMAS_MAP_THEMES } from "./map-themes-smissmas";
+
 /** How the name is lettered on the poster. Each is a style in map-profile.css. */
 export type MapLettering =
 	| "bill"
@@ -415,5 +417,5 @@ export const MAP_THEMES: Readonly<Record<string, MapTheme>> = {
 };
 
 export function mapTheme(mapId: string): MapTheme {
-	return MAP_THEMES[mapId] ?? FALLBACK;
+	return MAP_THEMES[mapId] ?? SMISSMAS_MAP_THEMES[mapId] ?? FALLBACK;
 }

@@ -135,7 +135,10 @@ export function siteUrl(path = "/"): string {
 const MAP_PHOTOS = new Set([
 	"cp_badlands",
 	"cp_foundry",
+	"cp_outpost",
 	"ctf_2fort",
+	"koth_databank_snowy",
+	"koth_fjord",
 	"koth_viaduct",
 	"mvm_bigrock",
 	"mvm_coaltown",
@@ -144,6 +147,7 @@ const MAP_PHOTOS = new Set([
 	"mvm_mannhattan",
 	"mvm_mannworks",
 	"mvm_rottenburg",
+	"pl_permafrost",
 	"pl_upward",
 ]);
 

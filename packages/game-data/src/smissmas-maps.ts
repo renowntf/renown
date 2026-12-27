@@ -21,6 +21,11 @@ export const SMISSMAS_MAP_IDS: readonly string[] = [
 	"pl_sawtooth",
 ];
 
+/** When the maps joined the rotation: the first daily turn after their test
+ * runs. A day or a week that began before it keeps the maps it was shown
+ * with. */
+const JOINED_AT = Date.parse("2026-12-28T09:00:00.000Z");
+
 export function isSmissmasMap(mapId: string): boolean {
 	return SMISSMAS_MAP_IDS.includes(mapId);
 }
@@ -28,8 +33,9 @@ export function isSmissmasMap(mapId: string): boolean {
 /**
  * Whether the season lets a map in a playlist window: always for a map that
  * is not seasonal, and for a Smissmas map only when Smissmas is on at every
- * one of `times`. A window longer than a day gives its first and last moment,
- * so it never carries a map past the last day.
+ * one of `times`, none of them before the maps joined. A window longer than a
+ * day gives its first and last moment, so it never carries a map past the last
+ * day.
  */
 export function isMapInSeason(
 	mapId: string,
@@ -40,5 +46,7 @@ export function isMapInSeason(
 		return true;
 	}
 	const values = effectiveTunables(config);
-	return times.every((time) => smissmasOn(values, time));
+	return times.every(
+		(time) => time.getTime() >= JOINED_AT && smissmasOn(values, time)
+	);
 }

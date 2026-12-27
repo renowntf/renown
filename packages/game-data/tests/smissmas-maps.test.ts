@@ -45,13 +45,24 @@ describe("the Smissmas maps", () => {
 		expect(missing).toEqual([]);
 	});
 
-	test("the season starts and ends by its dates", () => {
+	test("they join at a daily turn and leave with the season", () => {
 		const open = (iso: string) =>
 			isMapInSeason(MAP, [at(iso)], DEFAULT_ADMIN_CONFIG);
-		expect(open("2026-11-30T23:59:59.999Z")).toBe(false);
-		expect(open("2026-12-01T00:00:00.000Z")).toBe(true);
+		expect(open("2026-12-28T08:59:59.999Z")).toBe(false);
+		expect(open("2026-12-28T09:00:00.000Z")).toBe(true);
 		expect(open("2027-01-07T23:59:59.999Z")).toBe(true);
 		expect(open("2027-01-08T00:00:00.000Z")).toBe(false);
+	});
+
+	test("a week that began before they joined keeps its maps", () => {
+		const week = (from: string, to: string) =>
+			isMapInSeason(MAP, [at(from), at(to)], DEFAULT_ADMIN_CONFIG);
+		expect(week("2026-12-22T09:00:00.000Z", "2026-12-29T08:59:59.999Z")).toBe(
+			false
+		);
+		expect(week("2026-12-29T09:00:00.000Z", "2027-01-05T08:59:59.999Z")).toBe(
+			true
+		);
 	});
 
 	test("a week that runs past the last day is out", () => {
@@ -71,7 +82,7 @@ describe("the Smissmas maps", () => {
 			})
 		).toBe(true);
 		expect(
-			isMapInSeason(MAP, [at("2026-12-20T12:00:00.000Z")], {
+			isMapInSeason(MAP, [at("2026-12-30T12:00:00.000Z")], {
 				tunables: { smissmas: { theme: "off" } },
 			})
 		).toBe(false);
@@ -86,7 +97,10 @@ describe("the Smissmas maps", () => {
 					.map((entry) => entry.mapId)
 					.filter(isSmissmasMap);
 				expect(maps.filter((mapId) => !isAotPoolMap(mapId))).toEqual([]);
-				if (current.startsAt >= "2027-01-08") {
+				if (
+					current.startsAt < "2026-12-28T09" ||
+					current.startsAt >= "2027-01-08"
+				) {
 					expect(maps).toEqual([]);
 				}
 			}
