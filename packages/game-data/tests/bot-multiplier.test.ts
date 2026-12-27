@@ -132,7 +132,7 @@ describe("Bot Multiplier on", () => {
 	});
 
 	test("a stored config with the dropped cash and cap still checks", () => {
-		const stored = {
+		const stored: unknown = {
 			botMultiplier: {
 				cashSlope: 0.5,
 				enabled: false,
