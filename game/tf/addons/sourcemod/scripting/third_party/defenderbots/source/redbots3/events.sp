@@ -16,7 +16,7 @@ static void Event_PlayerSpawn(Event event, const char[] name, bool dontBroadcast
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	
-	if (TF2_GetClientTeam(client) == TFTeam_Red && IsTFBotPlayer(client))
+	if (TF2_GetClientTeam(client) == GetDefendersTeam() && IsTFBotPlayer(client))
 		CreateTimer(0.2, Timer_PlayerSpawn, client, TIMER_FLAG_NO_MAPCHANGE);
 	
 	if (g_bIsDefenderBot[client])
@@ -176,7 +176,7 @@ static void Event_TeamplayRoundStart(Event event, const char[] name, bool dontBr
 
 static Action Timer_PlayerSpawn(Handle timer, int data)
 {
-	if (!IsClientInGame(data) || !IsTFBotPlayer(data) || TF2_GetClientTeam(data) != TFTeam_Red)
+	if (!IsClientInGame(data) || !IsTFBotPlayer(data) || TF2_GetClientTeam(data) != GetDefendersTeam())
 		return Plugin_Stop;
 	
 	if (g_bIsDefenderBot[data])

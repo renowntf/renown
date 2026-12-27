@@ -45,6 +45,8 @@ public void HandleRenownEntityCreated(int entity, const char[] classname)
     }
     // The holiday bomb and cash (seasonal_models.inc).
     HandleRenownHolidayEntityCreated(entity, classname);
+    // Spawn rooms, for a carried Sentry Gun (sentry_spawn.inc).
+    HandleRenownSentrySpawnEntityCreated(entity, classname);
 }
 
 public void OnReviveMarkerSpawnPost(int entity)

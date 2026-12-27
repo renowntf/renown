@@ -59,7 +59,7 @@ const MAP_NAMES: Readonly<Record<string, string>> = {
 	ctf_doublecross_snowy: "Double Cross Snowy",
 	ctf_helltrain_event: "Helltrain",
 	koth_camp_saxton: "Camp Saxton",
-	koth_databank_snowy: "Databank Snowy",
+	koth_databank_snowy: "Snowbank",
 	koth_king: "Kong King",
 	koth_lakeside_event: "Ghost Fort",
 	koth_los_muertos: "Los Muertos",

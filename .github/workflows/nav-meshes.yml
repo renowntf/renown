@@ -1,0 +1,170 @@
+# Bot nav meshes for TF2 maps, and the proof that they work, in a TF2 server
+# on a GitHub-hosted runner (issue #2). Started by hand:
+#
+#   gh workflow run nav-meshes.yml -f maps="cp_outpost pl_sawtooth"
+#
+# Each map gets a job of its own. It takes the mesh TF2 ships, or makes one
+# when TF2 has none (tools/nav-make.ts), then plays one Expedition wave on it:
+# the self-test entry <map>@expedition#1, with the mission the rotation plays
+# on a pool map (AOT_POOL_MISSION in packages/game-data/src/aot-routes.ts).
+# One plain line per map says how both went.
+#
+# The run's artifact "nav-meshes" holds the .nav files, SHA256SUMS and the
+# result lines, also when a self-test failed. Nothing is published or
+# committed: adding a mesh to the asset pack stays a step by hand
+# (docs/internal/game-modes.md, "Map pool"). The server is held to the
+# test-server rules of tools/plugin-linux.sh: this machine only, no players.
+name: Nav meshes
+
+on:
+  workflow_dispatch:
+    inputs:
+      maps:
+        description: Map names with a space between them
+        required: true
+        type: string
+        default: koth_fjord koth_databank_snowy pl_permafrost cp_outpost pl_sawtooth
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nav-meshes
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      maps: ${{ steps.maps.outputs.maps }}
+    steps:
+      - name: Check the map names
+        id: maps
+        env:
+          LC_ALL: C
+          MAPS: ${{ inputs.maps }}
+          MAX_MAPS: "20"
+        run: |
+          read -r -a maps <<< "${MAPS//[$'\n\r\t']/ }"
+          if [ "${#maps[@]}" -lt 1 ] || [ "${#maps[@]}" -gt "$MAX_MAPS" ]; then
+            echo "::error::Give 1 to $MAX_MAPS map names."
+            exit 1
+          fi
+          for map in "${maps[@]}"; do
+            if ! [[ "$map" =~ ^[a-z0-9_]+$ ]]; then
+              echo "::error::A map name has only a-z, 0-9 and _ in it."
+              exit 1
+            fi
+          done
+          list=$(printf '%s\n' "${maps[@]}" | sort -u | jq -Rnc '[inputs]')
+          echo "maps=$list" >> "$GITHUB_OUTPUT"
+          echo "$list"
+
+  nav:
+    needs: plan
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 130
+    strategy:
+      fail-fast: false
+      matrix:
+        map: ${{ fromJSON(needs.plan.outputs.maps) }}
+    env:
+      MAP: ${{ matrix.map }}
+      # Seconds for making the mesh, and for the self-test.
+      NAV_SECONDS: "2400"
+      SELFTEST_SECONDS: "2700"
+      POOL_MISSION: adv_machine_massacre
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386 gdb
+      - run: bun install --frozen-lockfile
+      - name: Nav mesh
+        run: |
+          mkdir -p "$RUNNER_TEMP/navs"
+          bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/navs" --timeout "$NAV_SECONDS"
+      - name: Self-test on the mesh
+        id: selftest
+        run: |
+          export RENOWN_CORE_DIR="$RUNNER_TEMP/cores"
+          mkdir -p "$RENOWN_CORE_DIR"
+          sudo sysctl -q -w "kernel.core_pattern=$RENOWN_CORE_DIR/core.%e.%p"
+          # An MvM map has its own missions; any other map plays the pool's.
+          case "$MAP" in
+            mvm_*) entry="$MAP@expedition#1" ;;
+            *) entry="$MAP=${MAP}_$POOL_MISSION@expedition#1" ;;
+          esac
+          status=0
+          bash tools/plugin-linux.sh test --selftest "$entry" --timeout "$SELFTEST_SECONDS" || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit "$status"
+      - name: Result
+        if: ${{ always() }}
+        env:
+          STATUS: ${{ steps.selftest.outputs.status }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/navs"
+          mesh="none"
+          if [ -s "$RUNNER_TEMP/navs/$MAP.txt" ]; then
+            mesh=$(cat "$RUNNER_TEMP/navs/$MAP.txt")
+          fi
+          case "$STATUS" in
+            0) test="passed" ;;
+            1) test="failed" ;;
+            2) test="did not finish" ;;
+            "") test="not run" ;;
+            *) test="could not start" ;;
+          esac
+          line="$MAP: nav mesh $mesh; self-test $test"
+          echo "$line" | tee "$RUNNER_TEMP/navs/$MAP.txt"
+          echo "$line" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: ${{ always() }}
+        with:
+          name: map-${{ matrix.map }}
+          overwrite: true
+          path: ${{ runner.temp }}/navs
+          if-no-files-found: error
+          retention-days: 30
+
+  collect:
+    needs: [plan, nav]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: map-*
+          path: navs
+          merge-multiple: true
+      - name: Results and sums
+        run: |
+          cd navs
+          cat ./*.txt | tee results.log
+          rm ./*.txt
+          mv results.log RESULTS.txt
+          shopt -s nullglob
+          files=(*.nav)
+          if [ "${#files[@]}" -gt 0 ]; then
+            sha256sum "${files[@]}" | tee SHA256SUMS
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nav-meshes
+          overwrite: true
+          path: navs
+          if-no-files-found: error
+          retention-days: 30

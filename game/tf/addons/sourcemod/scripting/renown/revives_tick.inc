@@ -234,7 +234,11 @@ public Action Timer_TeleportSpawnToGrave(Handle timer, any userid)
     if (!FindRenownFieldRespawnSpot(client, spot))
     {
         RenownTrace("field_respawn_base", "client=%d", client);
-        PrintHintText(client, "No safe spot where you fell: back at base");
+        // At the base still, a merc goes on to a random spot (merc_spawns.inc).
+        if (!IsRenownMercSpawnRun())
+        {
+            PrintHintText(client, "No safe spot where you fell: back at base");
+        }
         return Plugin_Stop;
     }
     float still[3];

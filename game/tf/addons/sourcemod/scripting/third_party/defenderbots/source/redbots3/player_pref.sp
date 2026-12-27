@@ -346,7 +346,7 @@ void CollectPlayerBotClassPreferences(ArrayList stringList)
 //Determines if this player should have an influence on bot choices with their preferences
 bool IsValidForBotPreferences(int client)
 {
-	return !IsFakeClient(client) && TF2_GetClientTeam(client) == TFTeam_Red;
+	return !IsFakeClient(client) && TF2_GetClientTeam(client) == GetDefendersTeam();
 }
 
 void ShowCurrentBotClassChances(int client = -1)

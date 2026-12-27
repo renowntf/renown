@@ -40,6 +40,7 @@
 //   gauntlet_effects.inc   what a perk does: attributes, health, speed
 //   gauntlet_combat.inc    damage, kills, Second Wind, Phoenix
 //   gauntlet_rewards.inc   XP at the end, stats, contracts, stars
+//   gauntlet_wave_end.inc  a wave that stands still is helped to its end
 //   gauntlet_hud.inc       "Gauntlet · Wave 7 · Spare Parts 2"
 
 // Perks offered to each merc after a cleared wave.
@@ -71,6 +72,7 @@ void CreateRenownGauntletConVars()
     g_CvarGauntletWaveXp = CreateConVar("renown_gauntlet_wave_xp", "120", "XP for each Gauntlet wave a merc cleared, paid when their run ends", FCVAR_NOTIFY, true, 0.0, true, 5000.0);
     g_CvarGauntletBossXp = CreateConVar("renown_gauntlet_boss_xp", "400", "XP for each Gauntlet boss wave a merc cleared, paid when their run ends", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
     CreateRenownGauntletLateConVars();
+    CreateRenownGauntletWaveEndConVars();
     // renown_objective can make a run a Gauntlet without a playlist.
     g_CvarObjective.AddChangeHook(OnRenownGauntletObjectiveChanged);
 }
@@ -137,6 +139,7 @@ void ResetRenownGauntletRun()
     g_GauntletLost = false;
     g_GauntletUnusualNext = false;
     ResetRenownGauntletSquad();
+    ResetRenownGauntletWaveEnd();
     for (int client = 1; client <= MaxClients; client++)
     {
         ResetRenownGauntletMerc(client);
@@ -174,6 +177,7 @@ void OnRenownGauntletWaveStarted()
     CloseRenownGauntletPicks(true);
     g_GauntletWaveLive = true;
     ResetRenownGauntletWavePerks();
+    ResetRenownGauntletWaveEnd();
     RenownTrace("gauntlet_wave_start", "wave=%d parts=%d boss=%d squad=%d", GetRenownGauntletWave(), g_GauntletSpareParts, IsRenownGauntletBossWave(GetRenownGauntletWave()), CountRenownGauntletSquad());
 }
 
@@ -265,6 +269,7 @@ void TickRenownGauntlet()
     TickRenownGauntletSquad();
     TickRenownGauntletLate();
     TickRenownGauntletPicks();
+    TickRenownGauntletWaveEnd();
 }
 
 #include "renown/gauntlet_rules.inc"
@@ -278,4 +283,5 @@ void TickRenownGauntlet()
 #include "renown/gauntlet_late.inc"
 #include "renown/gauntlet_combat.inc"
 #include "renown/gauntlet_rewards.inc"
+#include "renown/gauntlet_wave_end.inc"
 #include "renown/gauntlet_hud.inc"

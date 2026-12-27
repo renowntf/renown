@@ -28,6 +28,8 @@ void EventPlayerSpawn(Event event)
         {
             CreateTimer(0.05, Timer_TeleportSpawnToGrave, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
         }
+        // A random spot, in Expeditions and the Gauntlet (merc_spawns.inc).
+        OnRenownMercSpawnPlaced(client);
         OnRenownHaulSpawn(client);
         QueueRenownX10Loadout(client);
         OnRenownMercModifierSpawn(client);
@@ -135,6 +137,7 @@ void EventPlayerDeath(Event event)
         {
             // No flawless victory for this run (mvm_stats.inc).
             OnRenownMvmMercDeath();
+            OnRenownMercSpawnDeath(victim);
             OnRenownModifierMercDeath(victim);
         }
         if (RenownModifierActive(Modifier_Hardcore))

@@ -28,6 +28,8 @@ int g_RenownAotSideNoticeUserId[MAXPLAYERS + 1];
 
 void InitRenownAotSide()
 {
+    // How long each Attack wave took (invasion_wave_time.inc).
+    InitRenownInvasionWaveTime();
     AddCommandListener(Listener_RenownAotSideCommand, "sm_side");
     AddCommandListener(Listener_RenownAotSideCommand, "sm_aot_side");
     AddCommandListener(Listener_RenownAotSideCommand, "sm_blu");
@@ -84,6 +86,7 @@ void PlanRenownAotSide(const char[] map)
     GetRenownAotSideFor(map, side, sizeof(side));
     strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), side);
     strcopy(g_RenownAotSideMap, sizeof(g_RenownAotSideMap), map);
+    DropRenownInvasionWaveTime();
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
         g_RenownAotSideNoticeUserId[client] = 0;
@@ -338,6 +341,8 @@ void AnnounceRenownAotSide()
         }
     }
 }
+
+#include "renown/invasion_wave_time.inc"
 
 // ---- Teams ------------------------------------------------------------------
 

@@ -165,6 +165,8 @@ void BeginRenownWave(int eventWaveIndex)
     OnRenownLiveWaveStarted(g_Wave);
     // Starts the run timer when this is the route's first wave.
     OnRenownTimerWaveStarted(g_Wave);
+    // Invasion, which has no run timer (invasion_wave_time.inc).
+    StartRenownInvasionWaveTime(g_Wave);
     RenownTrace("wave_start", "wave=%d total=%d", g_Wave, GetRenownTotalWaves());
 }
 

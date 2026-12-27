@@ -89,6 +89,10 @@ public Action CTFBotCampBomb_Update(BehaviorAction action, int actor, float inte
 
 bool CTFBotCampBomb_IsPossible(int client)
 {
+	//BLU carries the bomb, it does not guard it
+	if (TF2_GetClientTeam(client) != TFTeam_Red)
+		return false;
+	
 	switch (TF2_GetPlayerClass(client))
 	{
 		case TFClass_Scout, TFClass_Medic:

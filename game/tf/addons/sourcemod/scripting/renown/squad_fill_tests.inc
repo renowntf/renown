@@ -34,21 +34,29 @@ public void RenownTest_SquadFill()
     AssertEq("no bot, nothing to kick", RenownSquadFillExtra(6, 7, 0, true), 0);
     AssertEq("never more kicks than bots", RenownSquadFillExtra(6, 9, 2, false), 2);
 
-    AssertTrue("a Mission, Blitz or Elite Ops gets fill", RenownSquadFillModeAllowed(Mode_Rift, false, RenownObjective_None));
-    AssertTrue("Attack on Teufort gets fill", RenownSquadFillModeAllowed(Mode_Aot, false, RenownObjective_None));
-    AssertTrue("a Raid gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Raid));
-    AssertTrue("an Escort gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Escort));
-    AssertTrue("a Gauntlet gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Gauntlet));
-    AssertTrue("a Civilian run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Civilian));
-    AssertTrue("a Fort run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_Fort));
-    AssertFalse("a plain Expedition gets none", RenownSquadFillModeAllowed(Mode_Expedition, false, RenownObjective_None));
-    AssertFalse("an Attack mission gets none: Defender Bots only play RED, the robots' side", RenownSquadFillModeAllowed(Mode_Aot, true, RenownObjective_None));
+    AssertTrue("a Mission, Blitz or Elite Ops gets fill", RenownSquadFillModeAllowed(Mode_Rift, RenownObjective_None));
+    AssertTrue("Attack on Teufort gets fill, Defend, Attack and Invasion alike", RenownSquadFillModeAllowed(Mode_Aot, RenownObjective_None));
+    AssertTrue("a Raid gets fill", RenownSquadFillModeAllowed(Mode_Expedition, RenownObjective_Raid));
+    AssertTrue("an Escort gets fill", RenownSquadFillModeAllowed(Mode_Expedition, RenownObjective_Escort));
+    AssertTrue("a Gauntlet gets fill", RenownSquadFillModeAllowed(Mode_Expedition, RenownObjective_Gauntlet));
+    AssertTrue("a Civilian run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, RenownObjective_Civilian));
+    AssertTrue("a Fort run gets fill", RenownSquadFillModeAllowed(Mode_Expedition, RenownObjective_Fort));
+    AssertFalse("a plain Expedition gets none", RenownSquadFillModeAllowed(Mode_Expedition, RenownObjective_None));
+
+    // #346: on an Attack mission and in Invasion the bots fill BLU, the mercs'
+    // side, and RED stays the robots'.
+    AssertEq("bots join RED on a Defend mission", RenownFillTeamValue(false), view_as<int>(TFTeam_Red));
+    AssertEq("bots join BLU on an Attack mission", RenownFillTeamValue(true), view_as<int>(TFTeam_Blue));
+    AssertTrue("an Attack mission fills with the team setting and AOT's mark", RenownFillSideReady(true, true, true));
+    AssertFalse("an older Defender Bots gets no fill on Attack: it would join RED", RenownFillSideReady(true, false, true));
+    AssertFalse("no mark, no fill on Attack: AOT would send the bots to RED", RenownFillSideReady(true, true, false));
+    AssertTrue("a Defend mission needs neither", RenownFillSideReady(false, false, false));
 
     AssertTrue("a Raid gone plain Expedition takes its bots out", RenownSquadFillClears(true, false, Mode_Expedition));
     AssertFalse("fill that stays on keeps its bots", RenownSquadFillClears(true, true, Mode_Expedition));
     AssertFalse("fill that was never on kicks nobody's bots", RenownSquadFillClears(false, false, Mode_Expedition));
     AssertFalse("fill turning on kicks nobody", RenownSquadFillClears(false, true, Mode_Expedition));
-    AssertFalse("an Attack mission keeps RED's bots: RED is the robots' side", RenownSquadFillClears(true, false, Mode_Aot));
+    AssertFalse("an Attack mission keeps the bots as before", RenownSquadFillClears(true, false, Mode_Aot));
     AssertFalse("a Mission keeps the bots as before", RenownSquadFillClears(true, false, Mode_Rift));
 
     // Raid, Escort and Gauntlet fill a squad of 6 the same way (#97): a lone
@@ -76,10 +84,6 @@ public Action Listener_RenownTestGate(int client, const char[] command, int argc
 
 public void RenownTest_BotsWaitForReady()
 {
-    AssertTrue("bots wait for the mercs' ready", RenownBotsWaitForReady(true, false));
-    AssertFalse("an Attack mission leaves RED's bots be", RenownBotsWaitForReady(true, true));
-    AssertFalse("no MvM, nothing to wait for", RenownBotsWaitForReady(false, false));
-
     AssertTrue("the test map runs MvM with the mercs on RED", IsRenownMvmRuntime() && RenownMercTeam() == view_as<int>(TFTeam_Red));
     int first = CreateRenownExpTestMerc("Ready A");
     int second = CreateRenownExpTestMerc("Ready B");

@@ -344,7 +344,7 @@ void RunRenownTests()
     RunRenownTestSuite("expedition TF2 settings", RenownTest_ExpeditionSettings);
     RunRenownTestSuite("expedition endless waves", RenownTest_ExpeditionEndlessStaysOn);
     RunRenownTestSuite("expedition sessions", RenownTest_ExpeditionSessions);
-    RunRenownTestSuite("expedition spawns", RenownTest_ExpeditionSpawns);
+    RunRenownExpeditionSpawnTests();
     RunRenownTestSuite("expedition drop-in", RenownTest_ExpeditionDropIn);
     // Defined in spawn_spots_tests.inc: the shared spot rules.
     RunRenownTestSuite("spawn spot order", RenownTest_SpawnSpotOrder);

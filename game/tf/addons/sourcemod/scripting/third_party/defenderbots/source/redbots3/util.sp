@@ -857,11 +857,17 @@ void RemoveEffects(int entity, int nEffects)
 		CBaseEntity(entity).DispatchUpdateTransmitState();
 }
 
+//The team the bots are added to: RED, or BLU in a mission where the players attack
+TFTeam GetDefendersTeam()
+{
+	return view_as<TFTeam>(redbots_manager_team.IntValue);
+}
+
 //Based on CTFKnife::CanPerformBackstabAgainstTarget
 bool HasBackstabPotential(int client)
 {
 	//These are MvM-specific conditions, where stunned bots are usually allowed to be backstabbed
-	if (TF2_GetClientTeam(client) == TFTeam_Blue)
+	if (TF2_GetClientTeam(client) != GetDefendersTeam())
 	{
 		if (TF2_IsPlayerInCondition(client, TFCond_MVMBotRadiowave))
 			return true;

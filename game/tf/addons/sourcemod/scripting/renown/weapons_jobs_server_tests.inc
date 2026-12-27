@@ -6,6 +6,8 @@
 // Weapon mastery: every item job with stand-ins and TF2's own events, user
 // messages and conditions. Included from weapons_jobs_tests.inc.
 
+#include "renown/sentry_spawn_tests.inc"
+
 public void RenownTest_WeaponJobsLive()
 {
     // The test server has sv_cheats on, which pauses all counting: count
@@ -295,6 +297,9 @@ void RunRenownWeaponJobEngineer(int merc, int robot)
         FireRenownWeaponJobEvent("building_healed", "healer", merc, "amount", 100);
     }
     NoteRenownWeaponJobCount("wrench: the repair with it in hand", merc, defindex, RENOWN_WM_REPAIRED, 100);
+
+    // While he is an Engineer: his carried sentry in the spawn room (#61).
+    RunRenownSentrySpawnChecks(merc);
 }
 
 void RunRenownWeaponJobHealth(int merc, int ally, int robot)

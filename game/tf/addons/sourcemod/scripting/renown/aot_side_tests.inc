@@ -9,6 +9,7 @@
 #if defined RENOWN_TESTS
 #include <testing>
 #include "renown/aot_win_tests.inc"
+#include "renown/invasion_wave_time_tests.inc"
 
 public void RenownTest_AotSide()
 {
@@ -37,6 +38,7 @@ public void RenownTest_AotSide()
     RenownTest_AotSideParse();
     RenownTest_AotSideLock();
     RenownTest_AotSideTeams();
+    RenownTest_InvasionWaveTime();
 }
 
 // The mercs' team follows AOT's human team (#268): BLU on an Attack

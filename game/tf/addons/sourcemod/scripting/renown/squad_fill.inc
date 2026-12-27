@@ -10,16 +10,15 @@
 //
 // The mercs' team is RenownMercTeam(). In a Mission, Blitz, Elite Ops,
 // Attack on Teufort's Defend side and the Expedition playlists with an
-// objective (Raid, Escort, Gauntlet, Civilian, Fort) that is RED, and RED is
-// filled here (#97). On an Attack mission the mercs play BLU, and Defender
-// Bots only ever join RED, the robots' side there: no fill (aot_side.inc). A
-// plain Expedition gets no fill either. The robots count the fill bots as
-// mercs (robot_scale.inc), so a filled squad meets robots made for its size.
+// objective (Raid, Escort, Gauntlet, Civilian, Fort) that is RED (#97). On an
+// Attack mission and in Invasion it is BLU, and BLU is filled the same way
+// (#346, squad_fill_blu.inc). A plain Expedition gets no fill. The robots
+// count the fill bots as mercs (robot_scale.inc), so a filled squad meets
+// robots made for its size.
 //
 // Fill that turns off in an Expedition (a Raid whose objective the map
 // cannot hold goes on as a plain Expedition) takes its bots off RED once.
-// Elsewhere a fill that turns off leaves the bots be, as before: on an
-// Attack mission RED is the robots' side.
+// Elsewhere a fill that turns off leaves the bots be, as before.
 //
 // Seats held for a merc on the way (the queue's inbound mercs, a dropped merc
 // or a crew member coming back, anyone still loading in) are left free. A bot
@@ -29,9 +28,12 @@
 // Defender Bots do not ready up before every merc on the team has: one ready
 // player would start TF2's 150 second countdown on a merc still shopping.
 // This holds with fill off too, for bots players voted in or staff added
-// (#333). Not on an Attack mission: RED's bots are the robots' side there.
+// (#333), and on an Attack mission, where AOT too starts the wave only once
+// everyone on BLU is ready.
 // Defender Bots keeps its own rule for the rest: it kicks its bots when a wave
 // ends, and they come back with the team's cash and buy again.
+
+#include "renown/squad_fill_blu.inc"
 
 #define RENOWN_SQUAD_FILL_TICK 1.0
 #define RENOWN_SQUAD_FILL_ADD_COOLDOWN 5.0
@@ -45,21 +47,18 @@ bool g_RenownSquadFillWasOn;
 
 void InitRenownSquadFill()
 {
-    g_CvarSquadFill = CreateConVar("renown_squad_fill", "1", "Defender Bots fill the empty seats on the mercs' team in a Mission, Blitz, Elite Ops, Attack on Teufort, Raid, Escort, Gauntlet, Civilian or Defend the Fort (0 = off)", _, true, 0.0, true, 1.0);
+    g_CvarSquadFill = CreateConVar("renown_squad_fill", "1", "Defender Bots fill the empty seats on the mercs' team in a Mission, Blitz, Elite Ops, Attack on Teufort, Invasion, Raid, Escort, Gauntlet, Civilian or Defend the Fort (0 = off)", _, true, 0.0, true, 1.0);
     AddCommandListener(Listener_RenownSquadFillJoin, "jointeam");
     AddCommandListener(Listener_RenownSquadFillJoin, "autoteam");
     AddCommandListener(Listener_RenownSquadFillReady, "tournament_player_readystate");
+    InitRenownSquadFillBlu();
 }
 
-// The playlists that get fill: every one where the mercs play RED, but a
-// plain Expedition. An Expedition with an objective (Raid, Escort, Gauntlet,
-// Civilian, Fort) is filled like a Mission.
-bool RenownSquadFillModeAllowed(RenownMode mode, bool attack, RenownObjective objective)
+// The playlists that get fill: every one but a plain Expedition. An
+// Expedition with an objective (Raid, Escort, Gauntlet, Civilian, Fort) is
+// filled like a Mission.
+bool RenownSquadFillModeAllowed(RenownMode mode, RenownObjective objective)
 {
-    if (attack)
-    {
-        return false;
-    }
     if (mode != Mode_Expedition)
     {
         return true;
@@ -120,8 +119,8 @@ int RenownSquadFillExtra(int size, int mercs, int fill, bool mercWaiting)
 
 bool IsRenownSquadFillOn()
 {
-    return g_CvarSquadFill != null && g_CvarSquadFill.BoolValue && RenownSquadFillModeAllowed(g_Mode, IsRenownAotAttack(), GetRenownRunObjective()) && IsRenownMvmRuntime()
-        && FindConVar("sm_redbots_manager_mode") != null;
+    return g_CvarSquadFill != null && g_CvarSquadFill.BoolValue && RenownSquadFillModeAllowed(g_Mode, GetRenownRunObjective()) && IsRenownMvmRuntime()
+        && FindConVar("sm_redbots_manager_mode") != null && IsRenownFillSideReady();
 }
 
 int GetRenownSquadFillSize()
@@ -131,14 +130,9 @@ int GetRenownSquadFillSize()
 }
 
 // Defender Bots wait for the mercs' ready here, whether fill is on or off.
-bool RenownBotsWaitForReady(bool mvm, bool attack)
-{
-    return mvm && !attack;
-}
-
 bool AreRenownBotsWaitingForReady()
 {
-    return RenownBotsWaitForReady(IsRenownMvmRuntime(), IsRenownAotAttack());
+    return IsRenownMvmRuntime();
 }
 
 // A bot in a merc's seat: a fill bot on the mercs' team.
@@ -161,7 +155,12 @@ bool IsRenownFillBotOnTeam(int client, int team)
         return false;
     }
 #endif
-    return GetClientTeam(client) == team;
+    if (GetClientTeam(client) != team)
+    {
+        return false;
+    }
+    // On BLU in an Attack mission only the bots AOT knows as the squad's.
+    return team != view_as<int>(TFTeam_Blue) || !IsRenownAotAttack() || IsRenownFillBluMarked(client);
 }
 
 bool IsRenownSquadFillMerc(int client)
@@ -232,6 +231,7 @@ int KickRenownFillBots(int team, int count, const char[] reason)
 // From the Expedition rules timer (every 0.25 s, in every mode).
 void TickRenownSquadFill()
 {
+    SyncRenownSquadFillBlu();
     bool on = IsRenownSquadFillOn();
     bool clears = RenownSquadFillClears(g_RenownSquadFillWasOn, on, g_Mode);
     g_RenownSquadFillWasOn = on;
@@ -255,6 +255,7 @@ void TickRenownSquadFill()
         return;
     }
     g_RenownSquadFillNextTickAt = now + RENOWN_SQUAD_FILL_TICK;
+    KickRenownFillOffBlu();
     if (state != RoundState_BetweenRounds && state != RoundState_RoundRunning)
     {
         return;
@@ -312,7 +313,7 @@ void TickRenownSquadFill()
     g_RenownSquadFillNextAddAt = now + RENOWN_SQUAD_FILL_ADD_COOLDOWN;
     ServerCommand("sm_addbots %d", want - fill);
     RenownTrace("squad_fill_add", "added=%d mercs=%d fill=%d reserved=%d size=%d", want - fill, mercs, fill, reserved, size);
-    LogMessage("Renown squad fill adds %d Defender Bots (%d mercs, %d seats held, squad of %d)", want - fill, mercs, reserved, size);
+    LogMessage("Renown squad fill adds %d Defender Bots to %s (%d mercs, %d seats held, squad of %d)", want - fill, IsRenownAotAttack() ? "BLU" : "RED", mercs, reserved, size);
 }
 
 // Fill turned off in an Expedition: every fill bot on RED, the mercs'

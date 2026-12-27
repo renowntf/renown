@@ -191,5 +191,6 @@ public bool RenownSpawnTraceFilter(int entity, int contentsMask, any data)
     return entity != data;
 }
 
+#include "renown/sentry_spawn.inc"
 #include "renown/spawn_cache.inc"
 #include "renown/spawn_spots.inc"

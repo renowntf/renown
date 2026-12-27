@@ -48,6 +48,8 @@ void CreateRenownModeConVars()
     InitRenownOneWave();
     // Plain Expeditions on MvM maps send every robot (exp_roster.inc).
     InitRenownExpRoster();
+    // A carried Sentry Gun in the spawn room (sentry_spawn.inc).
+    CreateRenownSentrySpawnConVars();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -88,6 +90,7 @@ void RenownMapStart()
     RenownReviveMapStart();
     GetRenownMapName(g_CurrentMap, sizeof(g_CurrentMap));
     InitializeRenownSpawnCache();
+    RenownSentrySpawnMapStart();
     RenownSpellsMapStart();
     RenownSkeletonsMapStart();
     RenownExtractionMapStart();
@@ -232,6 +235,8 @@ void ResetRenownMapTimerHandles()
     ForgetRenownSurgeTimer();
     ForgetRenownLastRobotsTimer();
     ForgetRenownBarDropTimer();
+    // Defender Bots play RED again (squad_fill_blu.inc).
+    ResetRenownSquadFillBlu();
 }
 
 void KillRenownModeTimers()
@@ -240,6 +245,8 @@ void KillRenownModeTimers()
     StopSideQuestFort();
     // Nobody is left to follow the squad (robot_scale.inc).
     ResetRenownRobotScale();
+    // Defender Bots play RED again (squad_fill_blu.inc).
+    ResetRenownSquadFillBlu();
     if (g_SyncTimer != null)
     {
         KillTimer(g_SyncTimer);

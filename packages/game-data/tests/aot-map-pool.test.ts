@@ -11,6 +11,7 @@ import {
 	findMapById,
 	findMissionWaves,
 	getPlaylistState,
+	isSmissmasMap,
 	MAPS,
 } from "../src/index";
 
@@ -84,7 +85,8 @@ describe("the AOT map pool", () => {
 				seen.add(entry.mapId);
 			}
 		}
-		for (const map of AOT_POOL_MAPS) {
+		// A Smissmas map is there for its season only (smissmas-maps.test.ts).
+		for (const map of AOT_POOL_MAPS.filter((it) => !isSmissmasMap(it.mapId))) {
 			expect(seen.has(map.mapId)).toBe(true);
 		}
 	});

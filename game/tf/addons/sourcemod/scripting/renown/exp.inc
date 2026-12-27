@@ -11,6 +11,7 @@
 //   exp_endless.inc   TF2's endless waves and settings
 //   exp_session.inc   each merc's own run
 //   exp_spawns.inc    robots spawn anywhere (nav mesh, include/navfile.inc)
+//   merc_spawns.inc   mercs start at random spots, no shelter in the spawn room
 //   exp_public.inc    browser name, tags, no password, join RED and spawn
 //   exp_hud.inc       the Gauntlet line and the words players read
 //   exp_config.inc    the admin's tunables
@@ -24,6 +25,7 @@
 #include "renown/robot_scale.inc"
 #include "renown/exp_session.inc"
 #include "renown/exp_spawns.inc"
+#include "renown/merc_spawns.inc"
 #include "renown/exp_public.inc"
 #include "renown/exp_hud.inc"
 #include "renown/exp_config.inc"
@@ -35,6 +37,7 @@
 void RenownExpeditionMapStart()
 {
     ResetRenownExpeditionSpawns();
+    ResetRenownMercSpawns();
     g_ExpHudNextAt = 0.0;
     g_ExpSlotsWarned = false;
     for (int client = 0; client <= MAXPLAYERS; client++)

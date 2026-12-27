@@ -29,12 +29,36 @@ party check or the plugin asks for one merc.
 | Credits for a late merc | TF2's own: it gives a merc who joins the team the credits the squad has earned so far. Renown adds nothing on top, or a reconnect would be paid twice |
 | Perks for a late merc | One catch-up perk per wave the squad has cleared, the latest `renown_gauntlet_late_perks` (10) of them (`gauntlet_late.inc`). Each is the first offer of that wave's seeded roll, as when a pick's time runs out, so a reconnect gains nothing over picking. Never Spare Part. They count for no stat and no contract |
 | A merc goes down | Out until a grave revive or the end of the wave. The run needs one merc standing |
+| Where a merc starts | At a random safe spot, and the spawn room is no shelter during a wave (`merc_spawns.inc`, #98; the rules are in [merc spawns](merc-spawns.md)). A Phoenix rises at a random spot too |
 | A merc leaves | Paid for the waves they cleared, perks gone, and the seat is open. The last one out ends the run |
 | Whose run it is | The squad's: every merc's row has the squad's run id, and the board shows one run with everyone who was in it. `depth` is the squad's. XP and `gauntletBestDepth` count the merc's own cleared waves |
 | Robots | Scaled by the mercs on the team against a base of 6 (`robot_scale.inc`), checked all the time, so a late merc counts at once |
 
 In the live log a late join is one line:
 `Renown Gauntlet on <map>: a merc joined at wave N with N catch-up perks, squad of N`.
+
+## Every wave ends
+
+For #57 (`gauntlet_wave_end.inc`). TF2 ends a wave once every group that is not
+Support has sent all of its robots and they are gone. One robot out of reach
+keeps it open, and Support robots keep coming until then. Two watches:
+
+- **A robot** that stood still, unhurt and out of every merc's sight for 45 s
+  is put near the mercs, at most twice, then removed. Not Engineers, Snipers
+  and Sentry Busters, and not on AOT maps, where `aot.smx` has its own watch.
+- **The wave**: no wave robot down, no giant hurt and no Tank hurt or moving
+  for 180 s, and every robot is put near the mercs. 60 s later the robots left
+  are removed, so the next ones can come. 30 s after that the wave is settled
+  as cleared and `tf_mvm_jump_to_wave` starts the next one, for which the mercs
+  ready up. Giants that are being hurt hold it for 540 s at most.
+
+The live log has one line for each act, all with `Renown Gauntlet on <map>:`
+
+- `a robot stood still out of reach for N s at X Y Z in wave N and was put near the mercs`
+- `a robot stood still out of reach at X Y Z in wave N and was removed so the wave can end`
+- `wave N stood still for N s with N robots to go, N put near the mercs`
+- `wave N stood still for N s with N robots to go, N removed so the wave can end`
+- `wave N stood still for N s with N robots that never came and was ended`
 
 ## Perk picks
 
@@ -132,3 +156,5 @@ purpose `pick` signs the merc in and lands on `/pick`.
 | `renown_gauntlet_wave_xp` | `120` | XP per wave cleared at the end of a run |
 | `renown_gauntlet_boss_xp` | `400` | XP per boss wave cleared at the end of a run |
 | `renown_gauntlet_late_perks` | `10` | Most catch-up perks for a merc who joins late, one per cleared wave (0 = none) |
+| `renown_gauntlet_robot_still_seconds` | `45` | A robot that stood still out of sight this long is put near the mercs (0 = never) |
+| `renown_gauntlet_wave_quiet_seconds` | `180` | A wave with no robot down for this long is helped to its end (0 = never) |

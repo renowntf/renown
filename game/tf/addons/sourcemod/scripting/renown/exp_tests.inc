@@ -195,5 +195,6 @@ public void RenownTest_ExpeditionEndlessStaysOn()
 
 #include "renown/exp_tests_sessions.inc"
 #include "renown/exp_tests_spawns.inc"
+#include "renown/merc_spawns_tests.inc"
 #include "renown/exp_tests_dropin.inc"
 #endif

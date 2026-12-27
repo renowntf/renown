@@ -17,6 +17,7 @@ import {
 	pickDistinctCandidates,
 	type RotationCandidate,
 } from "./rotation-candidates";
+import { isMapInSeason } from "./smissmas-maps";
 import { findWorkshopMap } from "./workshop";
 
 export function playlistEntry(
@@ -66,11 +67,14 @@ export function playlistEntry(
  * The Expedition map pool (expeditions.ts): stock MvM maps, and normal maps
  * that pass their AOT test run, with the pool's own route on a map that has
  * no route in the rotation (aot-routes.ts AOT_POOL_ROUTES). A rotation of
- * stock missions only (Admin's rotation pool "stock") gets no AOT maps.
- * Every candidate when none is in it.
+ * stock missions only (Admin's rotation pool "stock") gets no AOT maps, and a
+ * Smissmas map is in it only when Smissmas is on at all of `times`
+ * (smissmas-maps.ts). Every candidate when none is in it.
  */
 export function expeditionPool(
-	candidates: readonly RotationCandidate[]
+	candidates: readonly RotationCandidate[],
+	times: readonly Date[],
+	config: RenownAdminConfig
 ): readonly RotationCandidate[] {
 	const withPool = candidates.some((candidate) => candidate.kind === "aot")
 		? [
@@ -80,7 +84,8 @@ export function expeditionPool(
 		: candidates;
 	const pool = withPool.filter((candidate) =>
 		candidate.kind === "aot"
-			? isExpeditionAotMap(candidate.route.mapId)
+			? isExpeditionAotMap(candidate.route.mapId) &&
+				isMapInSeason(candidate.route.mapId, times, config)
 			: MVM_MISSIONS.some((mission) => mission.id === candidate.mission.id)
 	);
 	return pool.length > 0 ? pool : candidates;
@@ -93,7 +98,7 @@ export function expeditionCandidates(
 	config: RenownAdminConfig
 ): readonly RotationCandidate[] {
 	return pickDistinctCandidates(
-		expeditionPool(candidates),
+		expeditionPool(candidates, [startsAt], config),
 		dayIndex(startsAt),
 		dailyExpeditionCount(config.operation)
 	);

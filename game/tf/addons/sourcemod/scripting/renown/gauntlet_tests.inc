@@ -19,6 +19,8 @@
 //   gauntlet rules match game-data    defaults, stars and XP by depth
 //   playlists and stats match game-data
 //   gauntlet late perks, gauntlet late join (gauntlet_late_tests.inc)
+//   gauntlet wave end                 every wave ends
+//                                     (gauntlet_wave_end_tests.inc)
 
 void RunRenownGauntletTests()
 {
@@ -31,6 +33,7 @@ void RunRenownGauntletTests()
     RunRenownTestSuite("playlists and stats match game-data", RenownTest_PlaylistStatParity);
     RunRenownTestSuite("gauntlet late perks", RenownTest_GauntletLatePerks);
     RunRenownTestSuite("gauntlet late join", RenownTest_GauntletLateJoin);
+    RunRenownTestSuite("gauntlet wave end", RenownTest_GauntletWaveEnd);
 }
 
 public void RenownTest_GauntletRules()
@@ -358,3 +361,4 @@ public void RenownTest_PlaylistStatParity()
 }
 
 #include "renown/gauntlet_late_tests.inc"
+#include "renown/gauntlet_wave_end_tests.inc"

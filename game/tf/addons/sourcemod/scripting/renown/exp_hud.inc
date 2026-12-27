@@ -54,4 +54,5 @@ void TickRenownExpedition()
     TickRenownSessions();
     TickRenownExpeditionHud();
     TickRenownExpeditionTanks();
+    TickRenownMercSpawnRoom();
 }

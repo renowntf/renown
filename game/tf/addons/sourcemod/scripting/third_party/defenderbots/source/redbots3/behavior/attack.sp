@@ -105,11 +105,15 @@ static Action CTFBotDefenderAttack_Update(BehaviorAction action, int actor, floa
 	CTFBotDefenderAttack_SelectTarget(actor, true);
 	
 	INextBot myBot = CBaseNPC_GetNextBotOfEntity(actor);
+	
+	//Keep with the squad: this moves the bot itself, or picks a target closer to the squad
+	bool holding = DefenderHoldLine_Update(actor, myBot);
+	
 	float targetOrigin[3]; GetClientAbsOrigin(m_iAttackTarget[actor], targetOrigin);
 	float myEyePos[3]; GetClientEyePosition(actor, myEyePos);
 	
 	//Path if out of range or cannot see target
-	if (myBot.IsRangeGreaterThanEx(targetOrigin, GetDesiredAttackRange(actor)) || !IsLineOfFireClearPosition(actor, myEyePos, targetOrigin))
+	if (!holding && (myBot.IsRangeGreaterThanEx(targetOrigin, GetDesiredAttackRange(actor)) || !IsLineOfFireClearPosition(actor, myEyePos, targetOrigin)))
 	{
 		if (m_flRepathTime[actor] <= GetGameTime())
 		{

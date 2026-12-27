@@ -53,6 +53,7 @@ enum struct esPluginBot
 esPluginBot g_arrPluginBot[MAXPLAYERS + 1];
 #endif
 
+#include "behavior/holdline.sp"
 #include "behavior/attack.sp"
 #include "behavior/markgiant.sp"
 #include "behavior/collectmoney.sp"
@@ -87,6 +88,7 @@ void InitNextBotPathing()
 
 void ResetNextBot(int client)
 {
+	DefenderHoldLine_Reset(client);
 	m_flRepathTime[client] = 0.0;
 	
 	m_nCurrentPowerupBottle[client] = POWERUP_BOTTLE_NONE;

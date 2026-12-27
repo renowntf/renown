@@ -211,15 +211,18 @@ export function runServer(
 		live?: string | null;
 		map: string;
 		port: number;
+		/** What the server is told to do, in place of a test (tools/nav-make.ts). */
+		run?: readonly string[];
 		selftest: string | null;
 		timeoutSeconds: number;
 	}
 ): Promise<"quit" | "timeout"> {
-	const run = options.selftest
+	const test = options.selftest
 		? ["-renown_selftest", options.selftest, "-renown_selftest_quit"]
 		: options.live
 			? ["-renown_test", "-renown_test_live", options.live, "-renown_test_quit"]
 			: ["-renown_test", "-renown_test_quit"];
+	const run = options.run ?? test;
 	const args = [
 		"-game",
 		"tf",

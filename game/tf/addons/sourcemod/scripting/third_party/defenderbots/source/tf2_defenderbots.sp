@@ -170,6 +170,7 @@ ConVar redbots_manager_bot_backstab_skill;
 ConVar redbots_manager_bot_hear_spy_range;
 ConVar redbots_manager_bot_notice_spy_time;
 ConVar redbots_manager_extra_bots;
+ConVar redbots_manager_team;
 
 #if defined MOD_REQUEST_CREDITS
 ConVar redbots_manager_bot_request_credits;
@@ -202,6 +203,7 @@ Address g_pMannVsMachineUpgrades;
 #include "redbots3/menu.sp"
 #include "redbots3/tf_upgrades.sp"
 #include "redbots3/nextbot_behavior.sp"
+#include "redbots3/wavereport.sp"
 #include "redbots3/botaim.sp"
 
 public Plugin myinfo =
@@ -244,6 +246,8 @@ public void OnPluginStart()
 	redbots_manager_bot_hear_spy_range = CreateConVar("sm_redbots_manager_bot_hear_spy_range", "3000.0", _, FCVAR_NOTIFY);
 	redbots_manager_bot_notice_spy_time = CreateConVar("sm_redbots_manager_bot_notice_spy_time", "0.0", _, FCVAR_NOTIFY);
 	redbots_manager_extra_bots = CreateConVar("sm_redbots_manager_extra_bots", "1", "How many more bots we are allowed to request beyond the team size", FCVAR_NOTIFY);
+	redbots_manager_team = CreateConVar("sm_redbots_manager_team", "2", "Team the bots play on: 2 RED, 3 BLU (missions where the players attack)", FCVAR_NONE, true, 2.0, true, 3.0);
+	DefenderHoldLine_CreateConVars();
 	
 #if defined MOD_REQUEST_CREDITS
 	redbots_manager_bot_request_credits = CreateConVar("sm_redbots_manager_bot_request_credits", "1", _, FCVAR_NOTIFY);
@@ -286,6 +290,7 @@ public void OnPluginStart()
 	
 	AddNormalSoundHook(SoundHook_General);
 	
+	InitWaveReport();
 	InitGameEventHooks();
 	
 	GameData hGamedata = new GameData("tf2.defenderbots");
@@ -360,6 +365,8 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max
 
 public void OnMapStart()
 {
+	WaveReport_MapStart();
+	
 	g_bBotsEnabled = false;
 	g_flAddingBotTime = 0.0;
 	g_flNextReadyTime = 0.0;
@@ -1490,7 +1497,7 @@ public Action Timer_CheckBotImbalance(Handle timer)
 			if (GameRules_GetRoundState() != RoundState_BetweenRounds && GameRules_GetRoundState() != RoundState_RoundRunning)
 				return Plugin_Stop;
 			
-			int defenderCount = GetHumanAndDefenderBotCount(TFTeam_Red);
+			int defenderCount = GetHumanAndDefenderBotCount(GetDefendersTeam());
 			
 			if (defenderCount < redbots_manager_defender_team_size.IntValue)
 			{
@@ -1504,7 +1511,7 @@ public Action Timer_CheckBotImbalance(Handle timer)
 			if (GameRules_GetRoundState() != RoundState_RoundRunning)
 				return Plugin_Stop;
 			
-			int defenderCount = GetHumanAndDefenderBotCount(TFTeam_Red);
+			int defenderCount = GetHumanAndDefenderBotCount(GetDefendersTeam());
 			
 			if (defenderCount < redbots_manager_defender_team_size.IntValue)
 			{
@@ -1931,9 +1938,14 @@ void HandleTeamPlayerCountChanged(TFTeam team, int iWhoChanging = -1)
 
 void AddDefenderTFBot(int count, char[] class, char[] team = "red", char[] difficulty = "expert", bool quotaManaged = false)
 {
+	char side[8]; strcopy(side, sizeof(side), team);
+	
+	if (GetDefendersTeam() == TFTeam_Blue)
+		strcopy(side, sizeof(side), "blue");
+	
 	//Send command as many times as needed because custom names aren't supported when adding multiple
 	for (int i = 0; i < count; i++)
-		ServerCommand("tf_bot_add %d %s %s %s %s %s", 1, class, team, difficulty, quotaManaged ? "" : "noquota", TFBOT_IDENTITY_NAME);
+		ServerCommand("tf_bot_add %d %s %s %s %s %s", 1, class, side, difficulty, quotaManaged ? "" : "noquota", TFBOT_IDENTITY_NAME);
 }
 
 void AddRandomDefenderBots(int amount)
@@ -2001,7 +2013,7 @@ bool HavePlayersChosenBotTeam()
 		return false;
 	
 	//Always ready if our team is full
-	if (GetTeamClientCount(TFTeam_Red) >= redbots_manager_defender_team_size.IntValue)
+	if (GetTeamClientCount(GetDefendersTeam()) >= redbots_manager_defender_team_size.IntValue)
 		return true;
 	
 	/* If strictly requiring a chosen lineup, the list will only ever be made up of classes picked by a player
@@ -2040,7 +2052,7 @@ void UpdateChosenBotTeamComposition(int caller = -1)
 	
 	g_adtChosenBotClasses.Clear();
 	
-	int newBotsToAdd = redbots_manager_defender_team_size.IntValue - GetHumanAndDefenderBotCount(TFTeam_Red);
+	int newBotsToAdd = redbots_manager_defender_team_size.IntValue - GetHumanAndDefenderBotCount(GetDefendersTeam());
 	
 	if (newBotsToAdd < 1)
 		return;

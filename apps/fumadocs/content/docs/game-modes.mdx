@@ -154,15 +154,15 @@ wave.
 </Accordion>
 <Accordion title="Bots fill empty seats">
 
-In a Mission, Blitz, Elite Ops, Attack on Teufort, Raid, Escort or Gauntlet,
-bots take the seats no merc is in, but always leave one seat open so another
+In a Mission, Blitz, Elite Ops, Attack on Teufort, Invasion, Raid, Escort or
+Gauntlet, bots on your side take the seats no merc is in, but always leave one seat open so another
 merc can join: a merc on their own plays with 4 bots on their team (8 with Big
 Squad). Every merc who joins takes the open seat and a bot steps out to open
 the next one, and a seat kept for a merc on the way (from the queue, or back
 after a drop) stays free for them. The bots never ready up before every merc on
 the team has, and leave when the last merc does.
 
-Plain Expeditions and Invasion get no bots. The bots count as mercs for the
+Plain Expeditions get no bots. The bots count as mercs for the
 robots, so a filled squad meets robots made for its size. In a Raid only mercs
 capture a point, and only mercs make up a Gauntlet squad and get its perks.
 
@@ -264,7 +264,7 @@ Every stock MvM map, plus every normal TF2 map that Attack on Teufort runs well 
   - 5 health back every second, also under fire, and much faster after 4 seconds without damage. Bloodlust turns both off.
   - 20% faster attacks, 25% faster reloads and 25% more max health than your class has in TF2.
 - The robots roam the map. They spread out in groups to random spots, move on when they get there, and fight whoever they meet on the way, so no one merc is singled out.
-- After the first ready-up there is no break: the fight never stops, and TF2's wave sounds and music between batches stay off.
+- After the first ready-up there is no break: the fight never stops, and TF2's wave sounds and music between batches stay off. You start at a random safe spot on the map, not in the spawn room, and a respawn brings you back to where you fell. The spawn room is there for resupply and upgrades, not for shelter: after 25 seconds in it (60 once you used the Upgrade Station) you are moved out to a random safe spot.
 - Team objectives loop forever. By default this is the Courier escort described below. On a map without a nav mesh, the party instead protects two extra-health Engineer defenders that stand still, earn melee eliminations and taunt at random intervals. If one falls, another protector is spawned after the recovery delay.
 - Random 2x credit events can appear in any mode, including Expeditions. The MOTD, the site, and chat announce each event and its time window so players can join while it is live.
 
@@ -294,7 +294,7 @@ Missions, Blitz and Elite Ops are unchanged.
 | --- | --- |
 | Haul share of a credit pickup | 20%, plus 10% for every checkpoint the merc has survived since deploying, up to 100% |
 | The way out | Every 3 checkpoints a RED Teleporter is called in. It opens a moment later, once the next robots come, for 60 seconds, on a checked nav spot about 1,100 units from the nearest merc |
-| Extracting | Stand on it for 6 seconds. The haul is paid as career and season XP with no further boost, and the merc is sent back to base with an empty haul at depth 0 |
+| Extracting | Stand on it for 6 seconds. The haul is paid as career and season XP with no further boost, and the merc starts again at a random safe spot (at the base in a Raid or an Escort) with an empty haul at depth 0 |
 | Going down | A grave revive saves the whole haul. Respawning without a revive costs half |
 | Leaving, or the map changing | Whatever was not extracted is lost |
 | A run that is won | Every haul is paid out |
@@ -410,9 +410,9 @@ Invasion's play.
 
 | Rule | How it plays |
 | --- | --- |
-| Teams | Every merc plays BLU from BLU's base, and the side stays for the whole mission. The wave's robots defend RED. No bots fill empty seats |
+| Teams | Every merc plays BLU from BLU's base, and the side stays for the whole mission. The wave's robots defend RED. Bots fill empty BLU seats |
 | The objective | The map's own: control points, a payload cart, the hill or the intelligence. On payload maps the wave's Tank drives the cart for you |
-| A wave | Won when the objective is complete or every robot of it is destroyed. Lost when the map's clock runs out, and then it starts again, however many are lost in a row |
+| A wave | Won when the objective is complete or every robot of it is destroyed. Lost when the map's clock runs out, and then it starts again, however many are lost in a row. The screen and the chat say how long each wave took |
 | Pay | Robots destroyed, credits, XP, stars, contracts and stats pay you on BLU as they pay a merc on RED in any other mode |
 
 Progression works as in every other playlist: XP, contracts, stats. A won

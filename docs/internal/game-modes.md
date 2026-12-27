@@ -187,6 +187,10 @@ On MvM maps and on normal (AOT) maps alike, a robot is moved a moment after it s
 
 This covers every Expedition run named in `renown_random_spawns`: `expeditions` (no objective), `raid`, `escort` and `gauntlet`, all four by default, apart by spaces or commas. A run not listed keeps the mission's spawns. Missions and Attack on Teufort maps never move their robots, whatever the list says.
 
+### Mercs start at random spots
+
+Expeditions and the Gauntlet (`renown_merc_spawns`, #98): the rules, the spawn room limit, the settings and the log lines are in [merc-spawns.md](merc-spawns.md).
+
 ### Every robot
 
 The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replaces the stock mission of a plain Expedition (objective none) on an MvM map, with `renown_expedition_roster` (1). Not on AOT maps, and not for Invasion, the Gauntlet or a Civilian run. A Raid, Escort or Defend the Fort run on an MvM map plays the same file, and only the Fort with the Tank. The Play screen names it from game-data `full-roster.ts` (`Endless Full Roster · <map>`); a server with the roster turned off still shows that name there.
@@ -204,6 +208,15 @@ The Full Roster (`exp_roster.inc`, robot lists in `exp_roster_bots.inc`) replace
 ### Map pool
 
 Every stock MvM map, and the normal maps that pass their AOT test run (game-data `aot-map-pool.ts`, issue #164: `<map>@expedition#1` in the self-test, with the live servers' nav meshes). Each map there has a status: `pass`, or the reason it is out, which the map wall shows. A pool map without a route of its own runs AOT's shared `adv_machine_massacre` (`AOT_POOL_ROUTES`; not `int_big_apple_barricade`, whose gate bots stay in their spawn on maps without gates) with one daily Expedition contract. A map changes status by its line there.
+
+The Smissmas maps (`smissmas-maps.ts`, issue #2) are `cp_outpost`, `koth_databank_snowy` (Snowbank), `koth_fjord`, `pl_permafrost` and `pl_sawtooth`. TF2's own update installs the maps. Expeditions pick one only while Smissmas is on: Admin's Smissmas dates, 1 December to 7 January by default, so it leaves by itself. The Gauntlet needs its whole week inside the dates. Holding Smissmas `on` in Admin keeps them in until it is set back to `auto`. None is in the rotation yet: no nav mesh of theirs is in `tools/tf-assets/manifest.txt`. To add one:
+
+1. Get its nav mesh from GitHub Actions: `gh workflow run nav-meshes.yml -f maps="<map> <map>"`. The run takes the mesh TF2 ships or makes one when TF2 has none, plays step 2 on it and prints one result line per map; the meshes are in its `nav-meshes` artifact with their sha256. Add `game/tf/maps/<map>.nav` to the manifest with `pack.sh`, then `sync.sh`. (`sm_renown_generate_missing_navs` is not the way: going by Valve's public engine source, `nav_generate` starts only from an `info_player_start`, which most TF2 maps lack.)
+2. Its self-test `<map>@expedition#1` must have passed with that nav mesh (the workflow names the pool's mission: `<map>=<map>_adv_machine_massacre@expedition#1`).
+3. Add its photo `apps/web/public/assets/maps/<map>.png` the same way, and its line in `map-photos.ts`.
+4. Set its line in `aot-map-pool.ts` to `pass`, then write the contract seed, the wave pars and the robot list again (`bun tools/generate-mvm-contract-seed.ts`, `tools/wave-pars.ts`, `tools/aot-robot-roster.ts`).
+
+The tests stop a `pass` whose nav mesh or photo is not in the manifest.
 
 - Steady money (`exp_cash.inc`, #145): while an Expedition run is live on an MvM map and a wave runs, every merc on the defending team, Defender Bots too, gets `renown_expedition_cash_regen` ($25) every `renown_expedition_cash_regen_every` seconds (10), so $150 a minute on top of kill pay. x10 Cash pays ten times. It is set straight on the merc, never past TF2's 30000, so it is no credit pickup and gives no XP.
 - Boosts (`expedition_boosts.inc`, #187), for human mercs in every Expedition run except a Gauntlet (its perks and its board are its own). `renown_expedition_boosts` turns them all on or off; a change works on the next rules tick, without a restart.
@@ -338,9 +351,10 @@ AOT's side settings while the map loads (`renown/aot_side.inc`).
 
 | Rule | How it plays |
 | --- | --- |
-| Teams | Every merc plays BLU from BLU's base; the side is fixed for the whole mission and AOT's side commands are off. The wave's robots spawn on RED. No Defender Bots fill seats on an Attack mission (`squad_fill.inc`) |
+| Teams | Every merc plays BLU from BLU's base; the side is fixed for the whole mission and AOT's side commands are off. The wave's robots spawn on RED. Defender Bots fill BLU's empty seats, one kept free (`squad_fill_blu.inc`, [defender-bots.md](defender-bots.md)) |
 | A wave | Won when the objective is complete or every robot of it is destroyed (AOT's own rules); lost when the map's clock runs out, and then it starts again, however many are lost in a row (#239) |
 | Pay | Renown's mercs are whoever AOT's humans are: `RenownMercTeam()` is BLU and `RenownRobotTeam()` RED on an Attack mission (`IsRenownAotAttack`), RED and BLU everywhere else. Robots destroyed, credits, XP, wave credit, stars, contracts and stats pay a BLU merc as they pay a RED one (#132) |
+| Wave times | Each wave says how long it took, won or lost, on the screen and in chat (`invasion_wave_time.inc`, `renown_invasion_wave_time` 1, #9). The run timer only runs in Missions, Blitz and Elite Ops |
 
 Contracts: `invasion-special-delivery` ("Special delivery") counts 10
 control points captured by BLU (`teamplay_point_captured`, actor `cappers`,
@@ -457,17 +471,9 @@ particle.
 
 A downed player watches as a normal TF2 spectator until the grave revive.
 
-## Defender Bots shop
+## Defender Bots
 
-The Defender Bots on the mercs' side (the squad fill, `third_party/defenderbots`) pick up credits and shop at the upgrade station by themselves, but at random: they spent everything on upgrades and bought a canteen last with what was left, which was only ever enough for Recall. Renown steers it through the commands the bots send, without changing their plugin (`renown/bot_shop.inc`, `renown_bot_shop`, on by default):
-
-- At the station, the price of a canteen that suits the class is held back from the bot's cash: crits or uber for Soldier, Demoman, Heavy and Pyro, uber for Medic and Spy, uber or crits for Scout, crits or ammo for Sniper, building upgrades or ammo for Engineer. A class with two takes the one the fewest teammate bots carry, so the team gets a mix. One charge, a second from 1600 credits on crits, a third from 2400. A bottle that still has charges gets more of the same.
-- Each upgrade the bot buys becomes the next one it can afford on its class's list (`g_RenownBotShopPlans`), in turn, so the cash is spread: damage, clip and reload first, then health regen and resistances. One TF2 turns down (at its cap, or for a weapon the bot does not carry) is skipped for the rest of the visit.
-- When it readies, the held cash buys that canteen. Renown sells it, not TF2: TF2 sells canteens only for the bottle in a merc's loadout, and bots have none, so Renown gives the bot a Power Up Canteen and puts the charges in it (again after every refit, so they last a respawn). A canteen top-up Defender Bots buys later is sold the same way, more of the same kind only.
-- The canteen part needs TF2Attributes loaded (to set what the bottle holds; Defender Bots needs it too). Without it, no cash is held back, no bottle is given, and only the upgrades are steered.
-- A credit pack within `renown_bot_cash_reach` units (200) of a bot, on its floor and in its sight, is moved onto it and picked up, as a merc walking over it would.
-
-Prices and the station's numbering come from the upgrades file TF2 uses (the map's own, else `scripts/items/mvm_upgrades.txt`). The test build's `sm_renown_test_botshop` (`bun run test:plugin -- --live botshop`) walks a stand-in Soldier through a visit and a pickup on mvm_decoy.
+The bots in the mercs' empty seats: which side they fill, how they hold the line and how they shop, in [defender-bots.md](defender-bots.md).
 
 ## Shared combat rules
 

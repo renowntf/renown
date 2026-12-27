@@ -183,6 +183,7 @@ export * from "./shop";
 export * from "./short-handed";
 export * from "./showcase";
 export * from "./smissmas";
+export * from "./smissmas-maps";
 export * from "./spells";
 export * from "./squad";
 export * from "./staff";

@@ -23,6 +23,10 @@
 #       server.cfg, the Renown API pointed at a closed local port, and the run
 #       stops if a Source-Server-Relay.cfg is anywhere in the server's tree.
 #
+#   bash tools/plugin-linux.sh nav --map <map> --out <folder> [--timeout <s>]
+#       The same server, but `bun tools/nav-make.ts`: the map's bot nav mesh,
+#       TF2's own or a new one (.github/workflows/nav-meshes.yml).
+#
 # Cache: $RENOWN_PLUGIN_CACHE, default node_modules/.cache/renown-plugin (kept
 # between runs where node_modules is kept). The server install is about 12 GB.
 # Exit codes: those of tools/plugin-test.ts for test (0 passed, 1 a check
@@ -301,9 +305,11 @@ case "${1:-}" in
 	compile)
 		compile_all
 		;;
-	test)
+	test | nav)
+		runner=tools/plugin-test.ts
+		[ "$1" = test ] || runner=tools/nav-make.ts
 		shift
-		command -v bun >/dev/null || die "the test run needs bun"
+		command -v bun >/dev/null || die "the run needs bun"
 		AOT_DIR=$(aot_checkout)
 		export AOT_DIR
 		install_server
@@ -311,7 +317,7 @@ case "${1:-}" in
 		cd "$ROOT"
 		status=0
 		[ -z "${RENOWN_CORE_DIR:-}" ] || ulimit -c unlimited || say "no core files: the limit cannot be raised"
-		bun tools/plugin-test.ts --server "$SERVER" "$@" || status=$?
+		bun "$runner" --server "$SERVER" "$@" || status=$?
 		if [ "$status" -ne 0 ] && [ -f "$SERVER/tf/console.log" ]; then
 			say "last 60 console lines:"
 			tail -n 60 "$SERVER/tf/console.log"
@@ -324,7 +330,7 @@ case "${1:-}" in
 		exit "$status"
 		;;
 	*)
-		sed -n '2,30p' "$0"
+		sed -n '2,34p' "$0"
 		exit 64
 		;;
 esac

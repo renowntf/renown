@@ -135,10 +135,28 @@ currency only.
 The plugin uses HintText for individual contract progress, `KeyHintText` and
 `game_text_tf` for shared objective announcements, and the native MvM revive
 marker / Medic healing path for standing revives. In Expeditions, a respawned
-merc is returned to their grave location instead of the room.
+merc is returned to their grave location instead of the room. A new merc there,
+and every spawn in a Gauntlet, starts at a random safe spot, and nobody can stay
+in the spawn room during a wave (`renown_merc_spawns`, `renown_spawn_room_limit`;
+`docs/internal/merc-spawns.md`).
 
 Seasonal announcements, model precaches, and holiday pickup models are
 selected automatically for Foundry, Halloween, Summer, and Smissmas periods.
+
+### Sentries carried in the spawn room
+
+In MvM, TF2 itself blows up a Sentry Gun, and no other building, when a RED
+Engineer touches his own spawn room while he carries it
+(`CFuncRespawnRoom::RespawnRoomTouch`). `renown/sentry_spawn.inc` skips that
+touch for mercs, so the sentry stays whole (#61). Nothing can be built in a
+spawn room, and a carried sentry is still lost when its Engineer dies, leaves
+or changes class. Bots keep TF2's rule.
+
+| Convar | Default | Meaning |
+| --- | --- | --- |
+| `renown_sentry_spawn_carry` | `1` | A merc keeps the Sentry Gun they carry into the spawn room (0: TF2 blows it up). |
+
+The log says `Renown kept a merc's carried Sentry Gun whole in the spawn room`.
 
 ## Chat adverts
 
@@ -257,6 +275,7 @@ and the next map.
 | `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, `civilian`, `fort`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
 | `renown_pool` | `0` | `1` puts the server in the match pool: while empty, the API may move it to any playlist or to `aot`, and the heartbeat sends `serverType`, `slots`, `aotReady` and `playlists` (the playlists this build can run; the API gives Civilian and Defend the Fort only to a server that names them). `0` keeps it as before the pool. The missions and expeditions cfgs set `1`. |
 | `renown_aot_maps` | `ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward` | The maps a server plays on `aot`, in order. |
+| `renown_invasion_wave_time` | `1` | Invasion says how long each wave took when it is won or lost (`0`: says nothing). |
 | `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| Go to renown.tf to queue \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
 | `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |
 | `renown_blitz_cash_percent` | `1.0` | When a playlist starts at a late wave, players get this share of the skipped waves' credits (1.0 = all of it). |

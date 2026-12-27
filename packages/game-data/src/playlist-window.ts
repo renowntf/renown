@@ -10,7 +10,7 @@ import {
 } from "./bot-multiplier";
 import { gauntletWeeklyPicks } from "./gauntlet-playlist";
 import { invasionRoutes } from "./invasion-playlist";
-import { HOUR_MS, isoDay, isWeekendDay } from "./lib/calendar";
+import { HOUR_MS, isoDay, isWeekendDay, WEEK_MS } from "./lib/calendar";
 import {
 	dayIndex,
 	ROTATION_RESET_HOUR_UTC,
@@ -182,10 +182,15 @@ function invasionPicks({ config, startsAt }: WindowContext): WindowPicks {
 	return { entries, key: isoDay(startsAt), modifiers: [] };
 }
 
-function gauntletPicks({ candidates, startsAt }: WindowContext): WindowPicks {
+function gauntletPicks({
+	candidates,
+	config,
+	startsAt,
+}: WindowContext): WindowPicks {
 	const key = weekKey(startsAt);
+	const lastMoment = new Date(startsAt.getTime() + WEEK_MS - 1);
 	const entries = gauntletWeeklyPicks(
-		expeditionPool(candidates),
+		expeditionPool(candidates, [startsAt, lastMoment], config),
 		rotationCandidateMapId,
 		key
 	).map((candidate) =>
