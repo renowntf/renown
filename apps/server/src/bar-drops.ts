@@ -35,6 +35,11 @@ export interface BarDrop {
 	match: string;
 }
 
+/** Whether a grant of a report is a bar drop. */
+export function isBarDrop(grant: { kind: string }): grant is BarDrop {
+	return grant.kind === "gold-bar" || grant.kind === "bar-bundle";
+}
+
 export type BarDropCap = "day" | "match";
 
 export interface StoredBarDrops {

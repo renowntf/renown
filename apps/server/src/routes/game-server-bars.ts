@@ -7,7 +7,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import type { Db } from "mongodb";
 
-import { type BarDrop, barDropCredits } from "../bar-drops";
+import { type BarDrop, barDropCredits, isBarDrop } from "../bar-drops";
 import { type BarCredit, creditBarEntries, readWallet } from "../bar-store";
 import { BARS_NOT_READY, BARS_RETRY_AFTER, barsReady } from "../bars-ready";
 import type { StoredSpellLoadout } from "../domain";
@@ -121,7 +121,7 @@ export function serverGrantCredits(
 ): BarCredit[] {
 	const credits: BarCredit[] = [];
 	for (const grant of report.grants) {
-		if (grant.kind === "gold-bar" || grant.kind === "bar-bundle") {
+		if (isBarDrop(grant)) {
 			continue;
 		}
 		if (grant.kind === "chaos-crystal") {
@@ -239,10 +239,7 @@ export function registerGameServerBarRoutes(app: Hono<AppEnv>): void {
 							db,
 							report.steamId,
 							report.serverId,
-							report.grants.filter(
-								(grant) =>
-									grant.kind === "gold-bar" || grant.kind === "bar-bundle"
-							),
+							report.grants.filter(isBarDrop),
 							now
 						);
 						const paid = await creditBarEntries(
