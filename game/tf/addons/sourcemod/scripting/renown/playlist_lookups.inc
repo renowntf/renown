@@ -20,6 +20,12 @@ int FindRenownPlaylist(const char[] id)
     return -1;
 }
 
+// Every playlist this build runs, "missions,expeditions,...", for the heartbeat.
+void ListRenownPlaylistIds(char[] list, int size)
+{
+    ImplodeStrings(g_RenownPlaylistIds, RENOWN_PLAYLIST_COUNT, ",", list, size);
+}
+
 int FindRenownModifier(const char[] id)
 {
     for (int index = 0; index < RENOWN_MODIFIER_COUNT; index++)

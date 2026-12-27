@@ -199,6 +199,12 @@ void SetRenownPopulatorScale(float health, float damage)
     g_RenownScaleSet = true;
 }
 
+// How much harder than stock the robots hit now, 1.0 with no scaling.
+float RenownRobotDamageScale()
+{
+    return g_RenownScaleDamage > 0.0 ? g_RenownScaleDamage : 1.0;
+}
+
 // Scaling is off here, or the plugin unloads: stock robots again.
 void ResetRenownRobotScale()
 {

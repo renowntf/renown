@@ -13,7 +13,8 @@ const MANIFEST = readFileSync(
 	"utf8"
 );
 /** A drawing in mode-plan.tsx, with or without a mark on it. */
-const DRAWING = /^(cards|drop:[1-3]|hatch|loop|point:[A-E]|tags|umbrella)$/;
+const DRAWING =
+	/^(cards|drop:[1-3]|fort|hatch|loop|point:[A-E]|tags|umbrella)$/;
 
 describe("mode pictures", () => {
 	test("every playlist has one, under its own name, in board order", () => {

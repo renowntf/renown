@@ -192,7 +192,7 @@ void SyncRenownServerHeartbeat()
         // The playlists this build runs: the API only moves it to a newer one
         // it names (playlist-support.ts).
         char runs[256];
-        ImplodeStrings(g_RenownPlaylistIds, RENOWN_PLAYLIST_COUNT, ",", runs, sizeof(runs));
+        ListRenownPlaylistIds(runs, sizeof(runs));
         payload.SetString("playlists", runs);
     }
     AddRenownCrewHeld(payload);

@@ -124,9 +124,12 @@ export const PLAYLISTS: readonly PlaylistDefinition[] = [
 		],
 		xpMultiplier: 1.5,
 	},
-	...OBJECTIVE_PLAYLISTS,
+	// The order of PLAYLIST_ID_ORDER: Raid and Escort, the two made after them,
+	// then Civilian and Defend the Fort.
+	...OBJECTIVE_PLAYLISTS.slice(0, 2),
 	INVASION_PLAYLIST,
 	GAUNTLET_PLAYLIST,
+	...OBJECTIVE_PLAYLISTS.slice(2),
 ];
 
 export const PLAYLIST_IDS: readonly PlaylistId[] = PLAYLISTS.map(

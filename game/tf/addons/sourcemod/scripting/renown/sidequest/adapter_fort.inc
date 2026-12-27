@@ -42,7 +42,7 @@ void SqHoldFort(const char[] reason)
 // modifiers together (robot_scale.inc).
 float SqRobotDamageScale()
 {
-    return g_RenownScaleDamage > 0.0 ? g_RenownScaleDamage : 1.0;
+    return RenownRobotDamageScale();
 }
 
 // ---- Places -------------------------------------------------------------------
