@@ -263,7 +263,7 @@ and the next map.
 How a playlist server behaves:
 
 - **Map start.** After the configs run, the plugin calls
-  `GET {renown_api_url}/api/renown/playlists/{id}/server?map=…&popfile=…`.
+  `GET {renown_api_url}/api/renown/playlists/{id}/server?map=…&popfile=…&modifiers=…`.
   The answer sets the mode (`rift` = Missions rules, which run as the AOT route
   on a non-MvM map), loads the popfile with `tf_mvm_popfile` if it differs, and
   turns on the modifiers. If `startWave` is above 1 (Blitz), the mission jumps
@@ -296,6 +296,16 @@ Modifiers:
 | `bloodlust` | No Expedition passive regen. Each robot a merc destroys heals that merc 40 health, up to max. |
 | `hardcore` | No revive markers (grave or Medic). A merc who goes down during a wave stays down until the wave ends, then everyone respawns. |
 | `double_xp` | Already included in the API's `xpMultiplier`. |
+| `crits_only` | Every hit of a merc or their Sentry Gun on a robot or Tank is a crit. Robots and Tanks have 2x health (`renown_robot_scale_modifiers`). |
+| `instant_respawn` | A merc respawns at base 0.5 seconds after a real death. |
+| `fog` | Mercs get Renown's own `env_fog_controller` (300 to 1400 units); robots see at most 1400 units. Both go back when it ends. |
+| `big_and_tiny` | Common robots are 1.35 times their size, mercs 0.7 times. Giants, Sentry Busters, objective bots and Defender Bots keep theirs. |
+| `class_wars` | One class for the squad, rolled at each map start (never Medic or Spy). `joinclass` for another class is refused. |
+| `fast_hands` | Mercs move 20% faster and reload in 40% less time. Needs tf2attributes. |
+
+`hardcore` and `no_respawn` clash with `instant_respawn`: the plugin drops
+`instant_respawn`. The playlist request names the modifiers this build runs, so
+the API never sends one it does not know.
 
 Credit XP gets the playlist multiplier as its own bonus on the raw credits,
 next to the weekly 2x bank and a Double XP Rush. Bonuses add up and are never

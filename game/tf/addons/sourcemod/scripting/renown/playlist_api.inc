@@ -157,6 +157,10 @@ bool RequestRenownPlaylistState(int purpose)
     HTTPRequest request = NewRenownJsonRequest(url);
     request.AppendQueryParam("map", "%s", map);
     request.AppendQueryParam("popfile", "%s", popfile);
+    // The API only names a newer modifier to a build that runs it.
+    char runs[512];
+    ImplodeStrings(g_RenownModifierIds, RENOWN_MODIFIER_COUNT, ",", runs, sizeof(runs));
+    request.AppendQueryParam("modifiers", "%s", runs);
     char aotSide[RENOWN_AOT_SIDE_LENGTH];
     GetRenownAotQuerySide(aotSide, sizeof(aotSide));
     if (aotSide[0] != '\0')

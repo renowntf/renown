@@ -37,6 +37,14 @@ export const BAR_EARNINGS = {
 /** Waves one run pays bars for, so an endless run cannot farm it. */
 export const BAR_WAVES_PER_RUN = 10;
 
+/**
+ * The most bars one merc gets from drops picked up in play (gold bars and
+ * bundles): in one pickup, one match and one UTC day. The API holds every
+ * pickup to them (bar-drops.ts); the plugin's cvars only set how often one
+ * drops and what it holds.
+ */
+export const BAR_DROP_CAPS = { day: 10, match: 4, pickup: 3 } as const;
+
 // The old second currency ------------------------------------------------------
 //
 // Until December 2026 spells and imprints cost a second currency that the

@@ -55,7 +55,7 @@ void CreateRenownRobotScaleConVars()
     g_CvarScaleFloor = CreateConVar("renown_robot_scale_floor", "0.5", "Least share of stock health and damage a small squad's robots keep", FCVAR_NOTIFY, true, 0.1, true, 1.0);
     g_CvarScaleHealthCap = CreateConVar("renown_robot_scale_health_cap", "10", "Most health scaling gives a robot or Tank, as a multiple of stock", FCVAR_NOTIFY, true, 1.0, true, 100.0);
     g_CvarScaleDamageCap = CreateConVar("renown_robot_scale_damage_cap", "2.5", "Most damage scaling gives a robot, as a multiple of stock", FCVAR_NOTIFY, true, 1.0, true, 20.0);
-    g_CvarScaleModifiers = CreateConVar("renown_robot_scale_modifiers", "x10:2.5:1.25 wild_magic:1.2:1", "Robots under a modifier, as id:health:damage with spaces between, on top of the squad's size", FCVAR_NOTIFY);
+    g_CvarScaleModifiers = CreateConVar("renown_robot_scale_modifiers", "x10:2.5:1.25 wild_magic:1.2:1 crits_only:2:1", "Robots under a modifier, as id:health:damage with spaces between, on top of the squad's size", FCVAR_NOTIFY);
 #if defined RENOWN_ROBOT_TEST
     g_CvarScaleTestSquad = CreateConVar("renown_robot_scale_test_squad", "0", "Self-test only: scale the robots for this many defenders (0 = the real count)", 0, true, 0.0, true, 32.0);
 #endif

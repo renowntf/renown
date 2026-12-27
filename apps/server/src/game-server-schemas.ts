@@ -65,6 +65,13 @@ export const playlistServerQuerySchema = z
 			.string()
 			.regex(/^[a-z0-9_]{0,64}$/)
 			.optional(),
+		// The modifiers its plugin build runs, "glass_cannon,fog,..." (#195).
+		// Missing from an older build, which is then told none of the newer
+		// ones (modifiersForServer in game-data).
+		modifiers: z
+			.string()
+			.regex(/^[a-z0-9_,]{0,512}$/)
+			.optional(),
 		popfile: z
 			.string()
 			.regex(/^[a-z0-9_+.-]{0,96}$/)
@@ -182,7 +189,8 @@ export const serverSpellPurchaseSchema = z
 	})
 	.strict();
 
-/** Bars a game server saw a merc earn: level-ups and Cursed crystals. */
+/** Bars a game server saw a merc earn: level-ups, Cursed crystals and the
+ *  gold bars and bundles they picked up. */
 export const serverBarGrantSchema = z
 	.object({
 		grants: z
@@ -212,6 +220,15 @@ export const serverBarGrantSchema = z
 						.object({
 							id: z.string().regex(/^[a-z0-9-]{1,48}$/),
 							kind: z.literal("chaos-crystal"),
+						})
+						.strict(),
+					z
+						.object({
+							/** What the pickup held; the API cuts it to its caps. */
+							bars: z.number().int().min(1).max(100),
+							id: z.string().regex(/^[a-z0-9-]{1,48}$/),
+							kind: z.enum(["bar-bundle", "gold-bar"]),
+							match: z.string().regex(/^[a-z0-9-]{1,48}$/),
 						})
 						.strict(),
 				])

@@ -163,6 +163,17 @@ Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `
 
 **When the grace runs out** the seat opens. The game server reports the leave to the API (`POST /api/renown/server-leaver`, reason `left`; `afk` when the merc is still on the server in spectator; `crash` when their connection timed out, which counts no offence), and its heartbeat reports the open seat (`openRedSlots`, with `runInProgress`, `wave` and `waves`) so the queue sends a reinforcement before it opens a new server. A reported merc who is back on the team in the same run takes the leave back (reason `back`, sent once). A run that ends while a seat is held lets it go without an offence, and that merc keeps a slot with the crew for the next run.
 
+**AFK mercs are moved out** (#198, `renown/afk_kick.inc`). It uses the AFK clock of the run (`renown/wave_afk.inc`), once a second and only while a wave runs. The upgrade zone, an open web window and dead time pause it; a break pauses it too. Input, chat and voice commands start it over.
+
+| Cvar | Default | What it does |
+| --- | --- | --- |
+| `renown_afk_kick` | 180 | Seconds AFK before a merc is moved out, 0 is off, 60 is the least |
+| `renown_afk_kick_expedition` | 360 | The same in an Expedition |
+| `renown_afk_warn` | 30 | Seconds of warning before it, at most half the limit |
+| `renown_afk_kick_exempt_staff` | 1 | Staff (generic admin flag, or the override `renown_afk_exempt`) are never moved out |
+
+The merc is disconnected, because a spectator still takes a slot. The seat in a squad run opens without the 3 minute grace, reported with reason `afk`, and the crew keeps no slot for them. The last merc on a server stays. The configs set `mp_idledealmethod 0`, so TF2's own idle check does not act on breaks. The server log has a line for the warning, the move and the merc who takes the slot, each starting with `afk:`.
+
 The party and queue answers carry the standing as `conduct` (`cooldownUntil`, `line`, `offences`, `nextCooldownMinutes`, and `counts`, set while an offence would count for this merc). Offences are kept in `renown_leavers`, one record per merc. Admins see them at `GET /api/renown/admin/leavers`.
 
 ## Backfill before a run

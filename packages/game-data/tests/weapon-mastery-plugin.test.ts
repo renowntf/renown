@@ -7,7 +7,12 @@ import {
 	WEAPON_REPORT_MAX_WEAPONS,
 } from "../src/weapon-counters";
 import { ITEM_STEPS } from "../src/weapon-items";
-import { masteredDefindexes, weaponForDefindex } from "../src/weapon-mastery";
+import {
+	masteredDefindexes,
+	sharedMeleeDefindexes,
+	stockMeleeOfClass,
+	weaponForDefindex,
+} from "../src/weapon-mastery";
 import { defined, numbers, pluginSource, texts } from "./plugin-source";
 
 // The plugin keeps its own copy of the counters, caps and roster indexes,
@@ -76,6 +81,28 @@ describe("the plugin's weapon mastery matches the rules", () => {
 			defindexes.map(
 				(defindex) => items.get(weaponForDefindex(defindex)?.id ?? "") ?? 0
 			)
+		);
+	});
+
+	test("the melee weapons several classes hold, and what each counts as", () => {
+		expect(numbers(table, "g_RenownSharedMelee")).toEqual(
+			sharedMeleeDefindexes()
+		);
+		// The order of TFClassType, from 1.
+		expect(numbers(table, "g_RenownStockMelee").slice(1)).toEqual(
+			(
+				[
+					"scout",
+					"sniper",
+					"soldier",
+					"demoman",
+					"medic",
+					"heavy",
+					"pyro",
+					"spy",
+					"engineer",
+				] as const
+			).map((classId) => stockMeleeOfClass(classId).defindex)
 		);
 	});
 

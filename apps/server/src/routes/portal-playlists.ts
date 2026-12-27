@@ -5,6 +5,7 @@ import {
 	getPlaylistStates,
 	isPlaylistId,
 	MODIFIERS,
+	modifiersForServer,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -52,6 +53,8 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 	// order for another playlist sends `switchPlaylist` instead, and so does
 	// the walk-in rule for an empty server with no order (server-pool.ts),
 	// unless an admin's sm_renown_mode holds it (`held=admin`, #151).
+	// The server names the modifiers its plugin build runs (`modifiers`, #195)
+	// and is told a newer one only when it is on that list.
 	// A server on Attack on Teufort, off every playlist, asks as "aot" and
 	// hears only `switchPlaylist`.
 	app.get(
@@ -64,6 +67,7 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 					{
 						held: c.req.query("held"),
 						map: c.req.query("map"),
+						modifiers: c.req.query("modifiers"),
 						popfile: c.req.query("popfile"),
 						side: c.req.query("side"),
 					},
@@ -159,14 +163,19 @@ export function registerPlaylistRoutes(app: Hono<AppEnv>): void {
 					? { ...scheduled, entry: ordered.next }
 					: scheduled;
 				const endsAt = Date.parse(state.current.endsAt);
+				// Only the modifiers this server's plugin build can run (#195).
+				const modifiers = modifiersForServer(
+					state.current.modifiers,
+					query.modifiers
+				);
 				return c.json(
 					{
 						// The side of the AOT mission it runs (#177): null on MvM.
 						aotSide: current?.aotSide ?? null,
 						inWindow: Boolean(current) && ordered?.loaded !== false,
 						mode: current?.mode ?? state.playlist.mode,
-						modifierCsv: state.current.modifiers.join(","),
-						modifiers: state.current.modifiers,
+						modifierCsv: modifiers.join(","),
+						modifiers,
 						next: {
 							// The side the server sets before it loads the
 							// next AOT mission, and keeps all of it (#177).

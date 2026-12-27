@@ -132,7 +132,9 @@ export function readWeaponItems(schema: TfSchema): Raw[] {
 			continue;
 		}
 		const item = schema.resolve(entry);
-		if (value(item, "hidden") === "1") {
+		// A class's own copy of a stock weapon is hidden too: the Shotgun of a
+		// Soldier, Pyro and Heavy, and the Pistol of a Scout.
+		if (value(item, "hidden") === "1" && value(item, "baseitem") !== "1") {
 			continue;
 		}
 		const itemClass = value(item, "item_class");

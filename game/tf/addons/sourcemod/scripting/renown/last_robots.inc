@@ -48,6 +48,8 @@ void InitRenownLastRobots()
     RegConsoleCmd("sm_callout", CommandRenownCallouts, "Turn robot callouts on or off: the last robots of a wave get a marker");
     RegConsoleCmd("sm_markers", CommandRenownCallouts, "Turn robot callouts on or off: the last robots of a wave get a marker");
     RegConsoleCmd("sm_spot", CommandRenownSpotRobots, "Mark the last robots of a wave once, for a few seconds");
+    InitRenownArrows();
+    InitRenownRobotOutlines();
 }
 
 void StartRenownLastRobotsTimer()
@@ -56,6 +58,7 @@ void StartRenownLastRobotsTimer()
     {
         g_LastRobotsTimer = CreateTimer(RENOWN_LAST_ROBOTS_TICK, Timer_RenownLastRobots, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
     }
+    StartRenownArrowsTimer();
 }
 
 void StopRenownLastRobotsTimer()
@@ -66,12 +69,14 @@ void StopRenownLastRobotsTimer()
         g_LastRobotsTimer = null;
     }
     HideRenownLastRobotsFromAll();
+    StopRenownArrowsTimer();
 }
 
 // After a map change the timer is already gone (TIMER_FLAG_NO_MAPCHANGE).
 void ForgetRenownLastRobotsTimer()
 {
     g_LastRobotsTimer = null;
+    ForgetRenownArrowsTimer();
 }
 
 void ResetRenownLastRobotsClient(int client)
@@ -81,6 +86,7 @@ void ResetRenownLastRobotsClient(int client)
     g_LastRobotsLoaded[client] = false;
     g_LastRobotsOnceUntil[client] = 0.0;
     g_LastRobotsOnceReadyAt[client] = 0.0;
+    ResetRenownArrowsClient(client);
 }
 
 // The rule on its own, for the tests: marks show while a wave runs, once the
@@ -209,6 +215,7 @@ bool ReadRenownLastRobotsNow(int threshold, int targets[RENOWN_LAST_ROBOTS_MAX],
 public Action Timer_RenownLastRobots(Handle timer)
 {
     TickRenownLastRobots();
+    HideRenownRobotOutlines();
     return Plugin_Continue;
 }
 
@@ -350,7 +357,12 @@ public Action CommandRenownSpotRobots(int client, int args)
     return Plugin_Handled;
 }
 
+#include "renown/arrows.inc"
+#include "renown/robot_outlines.inc"
+
 #if defined RENOWN_TESTS
+#include "renown/arrows_tests.inc"
+
 public void RenownTest_LastRobots()
 {
     AssertTrue("3 left, 3 alive, wave running: marked", ShouldMarkRenownLastRobots(3, true, 3, 3));
@@ -390,5 +402,6 @@ public void RenownTest_LastRobots()
     AssertTrue("!spot: still waits a moment before", GetRenownLastRobotsOnceWait(115.0, 114.5) > 0.0);
     AssertTrue("!spot: ready when the wait is over", GetRenownLastRobotsOnceWait(115.0, 115.0) == 0.0);
     AssertTrue("!spot: marks shorter than its cooldown", RENOWN_LAST_ROBOTS_ONCE_SECONDS < RENOWN_LAST_ROBOTS_ONCE_COOLDOWN);
+    CheckRenownArrows();
 }
 #endif

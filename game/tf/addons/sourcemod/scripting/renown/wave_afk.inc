@@ -113,6 +113,7 @@ void TouchRenownWaveAfk(int client)
     if (client >= 1 && client <= MaxClients)
     {
         g_WaveAfk[client].Input();
+        ResetRenownAfkKick(client);
     }
 }
 
@@ -132,6 +133,14 @@ public Action Timer_RenownWaveAfk(Handle timer)
             bool alive = IsPlayerAlive(client);
             bool input = ReadRenownAfkInput(client, alive);
             g_WaveAfk[client].Second(alive && counting, input);
+            // Too long without input: moved out (afk_kick.inc). A merc who
+            // never picked a class is not dead, only absent.
+            bool absent = !alive && TF2_GetPlayerClass(client) == TFClass_Unknown;
+            StepRenownAfkKick(client, counting && (alive || absent), input);
+        }
+        else if (IsRenownAfkBystander(client))
+        {
+            StepRenownAfkKick(client, counting, ReadRenownAfkInput(client, false));
         }
     }
     return Plugin_Continue;
@@ -332,6 +341,7 @@ void ClearRenownWaveAfk(int client)
     g_WaveAfk[client] = fresh;
     g_WaveAfkButtons[client] = 0;
     g_WaveAfkAlive[client] = false;
+    ResetRenownAfkKick(client);
     ClearRenownWaveAfkFrom(client, 1);
 }
 

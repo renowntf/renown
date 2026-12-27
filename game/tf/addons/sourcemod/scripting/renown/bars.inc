@@ -5,7 +5,7 @@
 
 // Australium bars, Renown's one currency. Bars live in the renown.tf wallet
 // only, so nothing is paid or spent here: the plugin asks the API to pay what
-// a merc earns in play (career and season levels, a Chaos robot's crystal)
+// a merc earns in play (levels, a Chaos robot's crystal, bars found in a match)
 // and to sell spells and imprints (spellshop.inc), and keeps a copy of the
 // balance to show, from the player config (player_config.inc) and from the
 // answer to every grant and purchase.
@@ -33,6 +33,10 @@ enum RenownBarGrantKind
     BarGrant_CareerLevel,
     BarGrant_SeasonLevel,
     BarGrant_ChaosCrystal,
+    // Found in a match (bar_drops.inc), the level is how many bars. New kinds
+    // go last: the numbers are in SQLite.
+    BarGrant_GoldBar,
+    BarGrant_BarBundle,
 };
 
 // The wallet as the API last told it, -1 while unknown.
@@ -256,9 +260,9 @@ void DropRenownBarGrants(int client, int count)
     g_RenownBarGrantCount[client] = total - count;
 }
 
-// "+3 Australium bars (level up), 57 total". levels and crystals: what the
-// answered grants were, so the line says where the bars came from.
-void AnnounceRenownBarsPaid(int client, int paid, bool levels, bool crystals)
+// "+3 Australium bars (level up), 57 total". levels, crystals and found: what
+// the answered grants were, so the line says where the bars came from.
+void AnnounceRenownBarsPaid(int client, int paid, bool levels, bool crystals, bool found)
 {
     if (paid <= 0 || !IsRenownPlayer(client))
     {
@@ -267,13 +271,17 @@ void AnnounceRenownBarsPaid(int client, int paid, bool levels, bool crystals)
     char amount[48], reason[24];
     FormatRenownBarCount(paid, amount, sizeof(amount));
     reason[0] = '\0';
-    if (levels && !crystals)
+    if (levels && !crystals && !found)
     {
         strcopy(reason, sizeof(reason), " (level up)");
     }
-    else if (crystals && !levels)
+    else if (crystals && !levels && !found)
     {
         strcopy(reason, sizeof(reason), " from a crystal");
+    }
+    else if (found && !levels && !crystals)
+    {
+        strcopy(reason, sizeof(reason), " found");
     }
     int bars = GetRenownBars(client);
     if (bars >= 0)
@@ -330,6 +338,10 @@ void SendRenownBarGrants(int client)
                 {
                     grant.SetInt("seasonNumber", season);
                 }
+            }
+            case BarGrant_GoldBar, BarGrant_BarBundle:
+            {
+                WriteRenownFoundBarsGrant(grant, g_RenownBarGrantKinds[client][index], g_RenownBarGrantLevels[client][index], g_RenownBarGrantIds[client][index]);
             }
             default:
             {
@@ -405,16 +417,14 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any caller)
         SendRenownBarGrants(client);
         return;
     }
-    bool levels = false, crystals = false;
+    bool levels = false, crystals = false, found = false;
     for (int index = 0; index < sent && index < g_RenownBarGrantCount[client]; index++)
     {
-        if (g_RenownBarGrantKinds[client][index] == BarGrant_ChaosCrystal)
+        switch (g_RenownBarGrantKinds[client][index])
         {
-            crystals = true;
-        }
-        else
-        {
-            levels = true;
+            case BarGrant_ChaosCrystal: crystals = true;
+            case BarGrant_GoldBar, BarGrant_BarBundle: found = true;
+            default: levels = true;
         }
     }
     SettleRenownBarGrants(client, sent, steamId);
@@ -423,7 +433,8 @@ public void OnRenownBarGrantResponse(HTTPResponse response, any caller)
     {
         JSONObject data = view_as<JSONObject>(response.Data);
         SetRenownBars(client, ReadRenownJsonInt(data, "bars", -1));
-        AnnounceRenownBarsPaid(client, ReadRenownJsonInt(data, "paid", 0), levels, crystals);
+        AnnounceRenownBarsPaid(client, ReadRenownJsonInt(data, "paid", 0), levels, crystals, found);
+        NoteRenownBarDropCap(client, data);
     }
     // Grants queued while this one was out, or next in SQLite.
     SendRenownBarGrants(client);

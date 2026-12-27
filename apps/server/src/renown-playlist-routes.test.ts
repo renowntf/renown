@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	DEFAULT_ADMIN_CONFIG,
+	MODIFIERS,
 	WORKSHOP_MAPS,
 	WORKSHOP_MISSIONS,
 	workshopMissionContractId,
@@ -45,8 +46,10 @@ describe("Renown route invariants", () => {
 		const second = blitz?.current.entries[1];
 		expect(first && second).toBeTruthy();
 
+		// A server on today's plugin build: it names every modifier it runs.
+		const runs = MODIFIERS.map((modifier) => modifier.id).join(",");
 		const inWindow = await request(
-			`/api/renown/playlists/blitz/server?map=${first?.mapId}&popfile=${first?.popfile}`
+			`/api/renown/playlists/blitz/server?map=${first?.mapId}&popfile=${first?.popfile}&modifiers=${runs}`
 		);
 		expect(inWindow.status).toBe(200);
 		expect(inWindow.headers.get("cache-control")).toBe("no-store");

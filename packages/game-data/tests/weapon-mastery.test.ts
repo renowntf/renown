@@ -7,6 +7,8 @@ import {
 	isWeaponId,
 	masteredDefindexes,
 	QUARTERMASTER_XP,
+	sharedMeleeDefindexes,
+	stockMeleeOfClass,
 	strangeRankName,
 	WEAPON_IDS,
 	WEAPON_MASTERY,
@@ -58,6 +60,23 @@ describe("weapon mastery roster", () => {
 				byCounter.set(step.counter, step.goal);
 			}
 		}
+	});
+
+	test("a class's own stock Shotgun and Pistol count", () => {
+		for (const defindex of [9, 10, 11, 12]) {
+			expect(weaponForDefindex(defindex)?.id).toBe("shotgun");
+		}
+		expect(weaponForDefindex(22)?.id).toBe("pistol");
+		expect(weaponForDefindex(23)?.id).toBe("pistol");
+	});
+
+	test("a Frying Pan counts for the stock melee of its class", () => {
+		expect(sharedMeleeDefindexes()).toContain(264);
+		expect(sharedMeleeDefindexes()).not.toContain(199);
+		expect(stockMeleeOfClass("scout").id).toBe("bat");
+		expect(stockMeleeOfClass("soldier").id).toBe("shovel");
+		expect(stockMeleeOfClass("engineer").id).toBe("wrench");
+		expect(stockMeleeOfClass("spy").id).toBe("knife");
 	});
 
 	test("ids are unique and every class has weapons", () => {

@@ -10,9 +10,9 @@
 
 void SetRenownModifiers(int bits, float xpMultiplier)
 {
-    g_RenownModifierBits = bits;
+    g_RenownModifierBits = CleanRenownModifierBits(bits);
     g_RenownPlaylistXpMultiplier = xpMultiplier > 0.0 ? xpMultiplier : 1.0;
-    RenownTrace("modifiers", "bits=%d xp=%.2f", bits, g_RenownPlaylistXpMultiplier);
+    RenownTrace("modifiers", "bits=%d xp=%.2f", g_RenownModifierBits, g_RenownPlaylistXpMultiplier);
     if (RenownModifierActive(Modifier_LowGravity))
     {
         ApplyRenownLowGravity();
@@ -41,6 +41,7 @@ void SetRenownModifiers(int bits, float xpMultiplier)
             ClearRenownX10Loadout(client);
         }
     }
+    ApplyRenownSquadModifiers();
 }
 
 void ClearRenownModifiers()

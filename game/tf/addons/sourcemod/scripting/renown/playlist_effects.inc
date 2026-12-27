@@ -37,7 +37,7 @@ bool ApplyRenownGlassCannon(int victim, int attacker, float &damage)
 
 public Action OnRenownTankTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
 {
-    bool changed = ApplyRenownGlassCannon(victim, attacker, damage);
+    bool changed = ApplyRenownModifierDamage(victim, attacker, damage, damagetype);
     // Gauntlet perks hit Tanks too (gauntlet_combat.inc).
     if (ApplyRenownGauntletDamage(victim, attacker, damage))
     {

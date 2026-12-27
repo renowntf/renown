@@ -70,7 +70,7 @@ enum RenownModifier
     Modifier_BigSquad,
     Modifier_FieldRespawn,
     Modifier_SpellDrops,
-    Modifier_WildMagic,
+    Modifier_WildMagic, Modifier_CritsOnly, Modifier_InstantRespawn, Modifier_Fog, Modifier_BigAndTiny, Modifier_ClassWars, Modifier_FastHands,
     Modifier_Count,
 };
 
@@ -98,8 +98,8 @@ enum RenownDropKind
     Drop_ClassToken,
     Drop_WeaponToken,
     Drop_SpellToken,
-    // A Chaos robot's crystal: the API pays it in Australium bars.
-    Drop_BarCrystal,
+    // A Chaos robot's crystal, a gold bar and a bundle: the API pays the bars.
+    Drop_BarCrystal, Drop_GoldBar, Drop_BarBundle,
 };
 
 enum RenownTokenTier

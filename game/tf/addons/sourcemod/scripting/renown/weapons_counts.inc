@@ -9,7 +9,8 @@
 // ---- What counts ------------------------------------------------------------
 
 // The roster weapons in a merc's loadout (tf_loadout.inc): weapon slots and
-// worn weapons such as shields, boots and the Razorback. Each index once.
+// worn weapons such as shields, boots and the Razorback. Each index once, a
+// Frying Pan and the like as the stock melee of the class.
 int GetRenownWeaponLoadout(int client, int[] loadout, int maxlen)
 {
     int count = 0;
@@ -19,7 +20,7 @@ int GetRenownWeaponLoadout(int client, int[] loadout, int maxlen)
     }
     for (int index = 0; index < g_TfLoadoutCount[client] && count < maxlen; index++)
     {
-        int defindex = g_TfLoadoutDefindex[client][index];
+        int defindex = GetRenownWeaponDefindexFor(client, g_TfLoadoutDefindex[client][index]);
         if (!IsRenownWeaponDefindex(defindex))
         {
             continue;
@@ -110,13 +111,24 @@ void CountRenownWeaponClear(int record, const int[] loadout, int loadoutCount)
     }
 }
 
+// The index an item counts under for this merc (weapons_table.inc).
+int GetRenownWeaponDefindexFor(int client, int defindex)
+{
+    if (client < 1 || client > MaxClients || !IsClientInGame(client))
+    {
+        return defindex;
+    }
+    return GetRenownWeaponDefindexOfClass(defindex, TF2_GetPlayerClass(client));
+}
+
+// The index a weapon in someone's hands counts under, or -1.
 int GetRenownWeaponEntityDefindex(int entity)
 {
     if (entity <= MaxClients || !IsValidEntity(entity) || !HasEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"))
     {
         return -1;
     }
-    return GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex");
+    return GetRenownWeaponDefindexFor(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity"), GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"));
 }
 
 // The robot log's own rule (robots.inc): "sentry-buster" is the id of the
@@ -220,7 +232,7 @@ void OnRenownWeaponRobotDeath(Event event)
     }
     int loadout[RENOWN_TF_LOADOUT_MAX];
     int loadoutCount = GetRenownWeaponLoadout(attacker, loadout, sizeof(loadout));
-    CountRenownWeaponKill(record, event.GetInt("weapon_def_index", -1), giant, event.GetInt("crit_type"), event.GetInt("customkill"), IsRenownSentryBusterClient(victim), loadout, loadoutCount);
+    CountRenownWeaponKill(record, GetRenownWeaponDefindexFor(attacker, event.GetInt("weapon_def_index", -1)), giant, event.GetInt("crit_type"), event.GetInt("customkill"), IsRenownSentryBusterClient(victim), loadout, loadoutCount);
     CountRenownWeaponJobKill(attacker, record, event, loadout, loadoutCount);
 }
 

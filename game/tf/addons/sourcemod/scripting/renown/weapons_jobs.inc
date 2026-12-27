@@ -374,7 +374,7 @@ void CountRenownWeaponJobKill(int attacker, int record, Event event, const int[]
     event.GetString("weapon", weapon, sizeof(weapon));
     int critType = event.GetInt("crit_type");
     int customKill = event.GetInt("customkill");
-    int weaponDefindex = event.GetInt("weapon_def_index", -1);
+    int weaponDefindex = GetRenownWeaponDefindexFor(attacker, event.GetInt("weapon_def_index", -1));
     int meleeDefindex = GetRenownWeaponEntityDefindex(GetPlayerWeaponSlot(attacker, 2));
     bool sentry = IsRenownWeaponSentryKill(weapon, customKill);
     int active = GetRenownWeaponItem(GetRenownWeaponEntityDefindex(GetEntPropEnt(attacker, Prop_Send, "m_hActiveWeapon")));

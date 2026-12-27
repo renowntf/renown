@@ -18,7 +18,7 @@
 // renown_playlist "aot": the server runs Attack on Teufort and stays in the
 // pool, so the queue can move it to a playlist and back (server_pool.inc).
 #define RENOWN_AOT_TYPE "aot"
-#define RENOWN_MODIFIER_COUNT 13
+#define RENOWN_MODIFIER_COUNT 19
 #define RENOWN_MAX_MODIFIER_PARTS 12
 #define RENOWN_PLAYLIST_TITLE_LENGTH 96
 // Room for a Steam Workshop id, a number of up to 20 digits.
@@ -50,8 +50,8 @@ char g_RenownPlaylistIds[RENOWN_PLAYLIST_COUNT][] = { "missions", "expeditions",
 char g_RenownPlaylistLabels[RENOWN_PLAYLIST_COUNT][] = { "Missions", "Expeditions", "Blitz", "Elite Ops", "Raid", "Escort", "Invasion", "Gauntlet" };
 
 // Same order as RenownModifier. Labels and descriptions match the website.
-char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn", "spell_drops", "wild_magic" };
-char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad", "Field Respawn", "Spell Drops", "Wild Magic" };
+char g_RenownModifierIds[RENOWN_MODIFIER_COUNT][] = { "glass_cannon", "elite_surge", "low_gravity", "bloodlust", "hardcore", "double_xp", "x10", "haunted", "no_respawn", "big_squad", "field_respawn", "spell_drops", "wild_magic", "crits_only", "instant_respawn", "fog", "big_and_tiny", "class_wars", "fast_hands" };
+char g_RenownModifierLabels[RENOWN_MODIFIER_COUNT][] = { "Glass Cannon", "Charge Surge", "Low Gravity", "Bloodlust", "Hardcore", "Double XP", "x10", "Haunted", "No Respawns", "Big Squad", "Field Respawn", "Spell Drops", "Wild Magic", "Crits Only", "Instant Respawn", "Fog", "Big and Tiny", "Class Wars", "Fast Hands" };
 char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
 {
     "Mercs deal 50% more damage and take 50% more damage.",
@@ -67,6 +67,12 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "Downed mercs respawn where they fell, not at base.",
     "Spell books turn up around the map. Each holds a random spell for one cast.",
     "Your spell book always holds a random spell, and robots have 20% more health.",
+    "Every hit a merc or their Sentry Gun lands on a robot or Tank is a critical hit. Robots have twice the health.",
+    "A downed merc is back at base half a second later, all wave long.",
+    "Thick fog over the whole map: nobody sees far, and robots only notice you up close too.",
+    "Common robots are a third bigger and mercs are a third smaller. Giants and bosses keep their size.",
+    "The whole squad plays one class, rolled at the start of each map.",
+    "Mercs run 20% faster and reload in 40% less time.",
 };
 
 enum
@@ -257,6 +263,7 @@ void InitRenownPlaylist()
 {
     g_CvarGravity = FindConVar("sv_gravity");
     InitRenownAotSide();
+    InitRenownSquadModifiers();
 }
 
 void RegisterRenownPlaylistCommands()
@@ -289,6 +296,7 @@ void RenownPlaylistMapStart()
         g_PlaylistNoticeUserId[client] = 0;
     }
     g_HardcoreLockActive = false;
+    ForgetRenownSquadModifiers();
     ClearRenownModifiers();
     if (g_PlaylistTimer == null)
     {
@@ -306,6 +314,7 @@ void RenownPlaylistMapEnd()
     // The gamerules entity goes away with the map, so there is nothing to
     // restore for the hardcore respawn lock.
     g_HardcoreLockActive = false;
+    ForgetRenownSquadModifiers();
     ClearRenownModifiers();
 }
 
@@ -313,6 +322,7 @@ void RenownPlaylistPluginEnd()
 {
     ReleaseRenownHardcoreLock(false);
     RestoreRenownLowGravity();
+    ClearRenownSquadModifiers();
     RestoreRenownPlaylistMapCycle();
 }
 
@@ -361,6 +371,11 @@ void RenownPlaylistConfigsExecuted()
 #include "renown/playlist_effects.inc"
 
 #include "renown/playlist_no_respawn.inc"
+
+// Crits Only, Instant Respawn, Big and Tiny, Class Wars, Fast Hands and Fog
+// (#195).
+#include "renown/playlist_squad_modifiers.inc"
+#include "renown/playlist_fog.inc"
 
 #include "renown/playlist_notices.inc"
 

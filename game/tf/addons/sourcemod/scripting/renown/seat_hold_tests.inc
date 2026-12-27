@@ -18,6 +18,9 @@ void RunRenownSeatHoldTests()
     RunRenownTestSuite("full server slot hold", RenownTest_FullSlotHold);
     RunRenownTestSuite("seat leave reason", RenownTest_SeatLeaveReason);
     RunRenownTestSuite("inbound ready hold", RenownTest_InboundHold);
+    // Defined in afk_kick_tests.inc.
+    RunRenownTestSuite("AFK mercs moved out", RenownTest_AfkKick);
+    RunRenownTestSuite("an AFK merc's slot", RenownTest_AfkKickSlot);
 }
 
 void AddRenownSeatTestHold(const char[] steamId, int since)
@@ -334,3 +337,5 @@ public void RenownTest_InboundHold()
     g_InboundCount = savedCount;
     g_Mode = savedMode;
 }
+
+#include "renown/afk_kick_tests.inc"

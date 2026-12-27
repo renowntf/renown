@@ -155,6 +155,7 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("!splits  wave times     !records  all of these");
     panel.DrawText("!hud  timer     !panel  stars     !trails  trail");
     panel.DrawText("!callouts  mark the last robots   !spot  once");
+    panel.DrawText("!arrows  the way to the objective, on or off");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");
     panel.DrawText("!perk  Gauntlet perks   !version  server build");

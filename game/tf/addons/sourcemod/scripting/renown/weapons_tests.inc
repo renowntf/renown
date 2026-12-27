@@ -43,6 +43,15 @@ public void RenownTest_WeaponMastery()
     AssertTrue("Bat (0) counts", IsRenownWeaponDefindex(0));
     AssertTrue("the first index counts", IsRenownWeaponDefindex(g_RenownWeaponDefindexes[0]));
     AssertTrue("the last index counts", IsRenownWeaponDefindex(g_RenownWeaponDefindexes[RENOWN_WEAPON_DEFINDEX_COUNT - 1]));
+    AssertTrue("a Soldier's stock Shotgun (10) counts", IsRenownWeaponDefindex(10));
+    AssertTrue("a Scout's stock Pistol (23) counts", IsRenownWeaponDefindex(23));
+    AssertEq("a Soldier's Frying Pan is the Shovel", GetRenownWeaponDefindexOfClass(264, TFClass_Soldier), 6);
+    AssertEq("a Heavy's Frying Pan is the Fists", GetRenownWeaponDefindexOfClass(264, TFClass_Heavy), 5);
+    AssertEq("a Spy's Saxxy is the Knife", GetRenownWeaponDefindexOfClass(423, TFClass_Spy), 4);
+    AssertEq("an Engineer's Necro Smasher is the Wrench", GetRenownWeaponDefindexOfClass(1123, TFClass_Engineer), 7);
+    AssertEq("a Scout's Frying Pan is the Bat", GetRenownWeaponDefindexOfClass(264, TFClass_Scout), 0);
+    AssertEq("any other weapon stays itself", GetRenownWeaponDefindexOfClass(18, TFClass_Soldier), 18);
+    AssertEq("no class: it stays itself", GetRenownWeaponDefindexOfClass(264, TFClass_Unknown), 264);
     AssertFalse("Bill's Hat (126) does not count", IsRenownWeaponDefindex(126));
     AssertFalse("Ghastly Gibus (116) does not count", IsRenownWeaponDefindex(116));
     AssertFalse("-1 does not count", IsRenownWeaponDefindex(-1));

@@ -98,9 +98,11 @@ public void RenownTest_TeammateGlow()
     TF2_RespawnPlayer(merc);
     bool changed = TF2_IsPlayerInCondition(merc, RENOWN_TEST_COND_TEAM_GLOWS);
     duration.IntValue = before;
+    int outlines = TryRenownRobotOutlines(merc);
     KickRenownWeaponJobClient(merc);
 
     AssertTrue(state, respawned);
     AssertTrue("a merc glows after a class change", changed);
+    AssertEq("an enemy loses its outline, a teammate keeps it", outlines, 31);
 }
 #endif

@@ -3,6 +3,10 @@
 // cut-outs by the even-odd rule, never a line icon. None of them repeats a
 // playlist's glyph (Elite's skull, Blitz's bolt), since a modifier's tag sits
 // right beside the playlist's coin.
+//
+// The ones of issue #195 wear TF2's own pictures instead, in the same box:
+// drawn shapes are kept for the older ones only. The tag gives a picture a
+// little more room (modifier-tag.css).
 
 import type { ModifierId } from "@renown/game-data";
 import type { ReactNode } from "react";
@@ -13,6 +17,14 @@ import type { ReactNode } from "react";
 export type ModifierLook = Exclude<ModifierId, `bots_${string}`> | "bots";
 
 export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
+	// The head of a giant Heavy robot.
+	big_and_tiny: (
+		<image
+			height="24"
+			href="/assets/renown/robots/heads/heavy_boss.webp"
+			width="24"
+		/>
+	),
 	// Three mercs shoulder to shoulder.
 	big_squad: (
 		<>
@@ -36,6 +48,20 @@ export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
 			fillRule="evenodd"
 		/>
 	),
+	// The Soldier class token. Its file has empty sides, so it is drawn wider.
+	class_wars: (
+		<image
+			height="27"
+			href="/assets/tf2/class-soldier.png"
+			width="36"
+			x="-6"
+			y="-1.5"
+		/>
+	),
+	// TF2's comic CRIT! burst.
+	crits_only: (
+		<image height="24" href="/assets/tf2/mannup/pow-crit.webp" width="24" />
+	),
 	// Two rank chevrons, one over the other.
 	double_xp: (
 		<>
@@ -51,12 +77,28 @@ export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
 			fillRule="evenodd"
 		/>
 	),
+	// The Upgrade Station's firing speed icon.
+	fast_hands: (
+		<image
+			height="24"
+			href="/assets/renown/upgrades/upgrade_attackspeed.webp"
+			width="24"
+		/>
+	),
 	// A pin on the map, where you fell.
 	field_respawn: (
 		<path
 			clipRule="evenodd"
 			d="M12 1.5a7.8 7.8 0 0 0-7.8 7.8c0 5.4 7.8 13.2 7.8 13.2s7.8-7.8 7.8-13.2A7.8 7.8 0 0 0 12 1.5zm0 10.8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"
 			fillRule="evenodd"
+		/>
+	),
+	// The Gas Passer: a cloud you can not see through.
+	fog: (
+		<image
+			height="24"
+			href="/assets/renown/weapons/gas-passer.webp"
+			width="24"
 		/>
 	),
 	// A pane of glass, cracked right through.
@@ -81,6 +123,14 @@ export const MODIFIER_GLYPHS: Readonly<Record<ModifierLook, ReactNode>> = {
 			clipRule="evenodd"
 			d="M12 1.5a7.8 7.8 0 0 0-7.8 7.8v13.2l2.6-2.2 2.6 2.2 2.6-2.2 2.6 2.2 2.6-2.2 2.6 2.2V9.3A7.8 7.8 0 0 0 12 1.5zM9.2 7.3c1 0 1.7 1 1.7 2.4s-.7 2.4-1.7 2.4-1.7-1-1.7-2.4.7-2.4 1.7-2.4zm5.6 0c1 0 1.7 1 1.7 2.4s-.7 2.4-1.7 2.4-1.7-1-1.7-2.4.7-2.4 1.7-2.4z"
 			fillRule="evenodd"
+		/>
+	),
+	// The Upgrade Station's two-way teleporter icon.
+	instant_respawn: (
+		<image
+			height="24"
+			href="/assets/renown/upgrades/upgrade_teleporter.webp"
+			width="24"
 		/>
 	),
 	// The moon, and a star beside it.

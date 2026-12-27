@@ -60,6 +60,7 @@ void InitRenownSeatHold()
     HookEvent("player_team", Event_RenownSeatTeam, EventHookMode_Post);
     RegAdminCmd("sm_renown_seats", CommandRenownSeats, ADMFLAG_GENERIC, "List the seats held for mercs who dropped out of the run");
     CreateTimer(RENOWN_SEAT_TICK, Timer_RenownSeatTick, _, TIMER_REPEAT);
+    InitRenownAfkKick();
 }
 
 // A mode where the team plays as one squad: a Mission, AOT or Gauntlet. Not a
@@ -204,6 +205,11 @@ public Action Event_RenownSeatDisconnect(Event event, const char[] name, bool do
     {
         return Plugin_Continue;
     }
+    // Moved out for being AFK: the seat opens at once (afk_kick.inc).
+    if (WasRenownAfkMovedOut(client))
+    {
+        return Plugin_Continue;
+    }
     char reason[128];
     event.GetString("reason", reason, sizeof(reason));
     bool crashed = IsRenownCrashReason(reason);
@@ -231,6 +237,10 @@ public void Event_RenownSeatTeam(Event event, const char[] name, bool dontBroadc
     {
         HoldRenownSeat(client, "went to spectator", true);
         return;
+    }
+    if (team == RenownMercTeam())
+    {
+        NoteRenownAfkSlotTaken(client);
     }
     char steamId[32];
     if (team == RenownMercTeam() && IsRenownSquadRun() && GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true) && FindRenownSeatHold(steamId) == -1)
@@ -462,3 +472,6 @@ void AddRenownRunFields(JSONObject payload)
     payload.SetInt("openRedSlots", GetRenownOpenRedSlots());
 }
 #endif
+
+// Moves an AFK merc out and opens the seat at once.
+#include "renown/afk_kick.inc"

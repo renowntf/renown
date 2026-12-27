@@ -46,6 +46,7 @@ float g_RenownBarCrystalScale[RENOWN_CRYSTAL_MODEL_COUNT] = { 1.25, 0.5 };
 
 void PrecacheRenownGemModels()
 {
+    PrecacheRenownBarDrops();
     for (int index = 0; index < RENOWN_GEM_MODEL_COUNT; index++)
     {
         g_RenownGemModelIndex[index] = PrecacheModel(MDL_GEMS_NORMAL[index], true);
@@ -180,8 +181,8 @@ int CreateRenownBarCrystal(const float origin[3], int bars)
 }
 
 // Throws a new pickup up from the spot, remembers what it pays, and takes it
-// away after a minute when nobody picked it up.
-void LaunchRenownDrop(int entity, const float origin[3], const char[] model, float size, RenownDropKind kind, RenownTokenTier tier, int identity)
+// away after life seconds when nobody picked it up.
+void LaunchRenownDrop(int entity, const float origin[3], const char[] model, float size, RenownDropKind kind, RenownTokenTier tier, int identity, float life = 60.0)
 {
     float dropOrigin[3];
     dropOrigin[0] = origin[0];
@@ -213,9 +214,7 @@ void LaunchRenownDrop(int entity, const float origin[3], const char[] model, flo
     g_Drops.Set(record, identity, 4);
     SDKHook(entity, SDKHook_StartTouch, OnBonusDropStartTouch);
     SDKHook(entity, SDKHook_Touch, OnBonusDropTouch);
-    SetVariantString("OnUser1 !self:Kill::60.0:1");
-    AcceptEntityInput(entity, "AddOutput");
-    AcceptEntityInput(entity, "FireUser1");
+    KillRenownDropAfter(entity, life);
     PlayRenownSupplyDropSpawnSound(entity);
 }
 
@@ -262,6 +261,8 @@ void AwardDrop(int client, int entity)
     RenownDropKind kind = view_as<RenownDropKind>(g_Drops.Get(record, 1));
     RenownTokenTier tier = view_as<RenownTokenTier>(g_Drops.Get(record, 3));
     int identity = g_Drops.Get(record, 4);
+    // Bars this merc cannot have stay for the others (bar_drops_pickup.inc).
+    if (IsRenownFoundBars(kind) && !CanRenownTakeFoundBars(client)) return;
     g_Drops.Erase(record);
     PlayRenownTokenPickupSound(entity);
     if (kind == Drop_BarCrystal)
@@ -272,6 +273,10 @@ void AwardDrop(int client, int entity)
 #if defined _ripext_included_
         SendRenownBarGrants(client);
 #endif
+    }
+    else if (IsRenownFoundBars(kind))
+    {
+        AwardRenownFoundBars(client, kind, identity);
     }
     else if (kind == Drop_ClassToken)
     {

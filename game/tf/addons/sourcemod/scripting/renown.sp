@@ -146,11 +146,14 @@
 #include "renown/auto_ready.inc"
 // Robot heads: drops, pick-ups and each merc's sack.
 #include "renown/heads.inc"
+// Gold bars and random loot in a match.
+#include "renown/bar_drops.inc"
 // Unit tests, in a test build only (RENOWN_TESTS=1, tools/plugin-test.ts).
 #if defined RENOWN_TESTS
 #include "renown/tests.inc"
 #include "renown/charge_tests.inc"
 #include "renown/bars_tests.inc"
+#include "renown/bar_drops_tests.inc"
 #include "renown/gauntlet_tests.inc"
 #include "renown/tf_loadout_live_tests.inc"
 #include "renown/heads_tests.inc"
@@ -389,7 +392,7 @@ public void OnClientCookiesCached(int client)
 
 public void OnClientDisconnect(int client)
 {
-    g_RenownX10Applied[client] = false;
+    ResetRenownModifierClient(client);
     ResetRenownInboundClient(client);
     ResetRenownAutoReadyClient(client);
     ResetRenownLastRobotsClient(client);
@@ -454,7 +457,7 @@ public Action OnTakeDamage(int victim, int &attacker, int &inflictor, float &dam
         damage = 0.0;
         return Plugin_Handled;
     }
-    Action result = ApplyRenownGlassCannon(victim, attacker, damage) ? Plugin_Changed : Plugin_Continue;
+    Action result = ApplyRenownModifierDamage(victim, attacker, damage, damagetype) ? Plugin_Changed : Plugin_Continue;
     if (ApplyRenownTierDamage(victim, attacker, damage))
     {
         result = Plugin_Changed;

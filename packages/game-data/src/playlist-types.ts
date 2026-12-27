@@ -31,6 +31,12 @@ export type ModifierId =
 	| "field_respawn"
 	| "spell_drops"
 	| "wild_magic"
+	| "crits_only"
+	| "instant_respawn"
+	| "fog"
+	| "big_and_tiny"
+	| "class_wars"
+	| "fast_hands"
 	| BotMultiplierId;
 
 export interface ModifierDefinition {

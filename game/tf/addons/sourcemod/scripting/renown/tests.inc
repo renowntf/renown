@@ -256,14 +256,14 @@ void RunRenownTests()
     // Defined in server_pool.inc: Attack on Teufort in the pool.
     RunRenownTestSuite("server pool", RenownTest_ServerPool);
     RunRenownTestSuite("AOT mission side", RenownTest_AotSide);
-    // Defined in spells.inc, spellshop.inc and bars_tests.inc.
+    // Defined in spells.inc, spellshop.inc, bars_tests.inc, bar_drops_tests.inc.
     RunRenownTestSuite("spell book", RenownTest_SpellBook);
     RunRenownTestSuite("spell equip", RenownTest_SpellEquip);
     RunRenownTestSuite("spell modifiers", RenownTest_SpellModifiers);
     RunRenownTestSuite("spell respawn", RenownTest_SpellRespawn);
     RunRenownTestSuite("spell purchase", RenownTest_SpellPurchase);
     RunRenownTestSuite("Australium bars", RenownTest_Bars);
-    RunRenownTestSuite("stored bar grants", RenownTest_BarGrantStore);
+    RunRenownBarGrantTests();
     RunRenownTestSuite("payout ids", RenownTest_PayoutIds);
     // Defined in global_chat_tests.inc.
     RunRenownTestSuite("global chat", RenownTest_GlobalChat);

@@ -55,6 +55,7 @@ public void OnRenownPlayerConfigResponse(HTTPResponse response, any userId)
     }
     // null keeps the last balance.
     SetRenownBars(client, ReadRenownJsonInt(root, "bars", -1));
+    SetRenownBarDropsPaid(ReadRenownJsonBool(root, "barDrops"));
 
     JSONArray owned = GetRenownJsonList(root, "ownedSpellItems");
     if (owned != null)

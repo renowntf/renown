@@ -331,7 +331,9 @@ export function ClassMasteryPanel({
 					<h3>
 						{master ? `${definition.label} Master` : <RankLabel rank={best} />}
 					</h3>
-					<p className="cm-panel__pitch">{definition.pitch}</p>
+					<p className="cm-panel__pitch">
+						{definition.pitch} Nothing counts on a server with cheats on.
+					</p>
 				</div>
 				<dl className="cm-panel__tally">
 					<div>

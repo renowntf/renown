@@ -92,6 +92,47 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		label: "Wild Magic",
 		short: "Endless random spells",
 	},
+	{
+		description:
+			"Every hit a merc or their Sentry Gun lands on a robot or Tank is a critical hit. Robots have twice the health.",
+		id: "crits_only",
+		label: "Crits Only",
+		short: "Every hit is a crit",
+	},
+	{
+		description:
+			"A downed merc is back at base half a second later, all wave long. Never rolls together with Hardcore or No Respawns.",
+		id: "instant_respawn",
+		label: "Instant Respawn",
+		short: "Back at base at once",
+	},
+	{
+		description:
+			"Thick fog over the whole map: nobody sees far, and robots only notice you up close too.",
+		id: "fog",
+		label: "Fog",
+		short: "Short sight for everyone",
+	},
+	{
+		description:
+			"Common robots are a third bigger and mercs are a third smaller. Giants and bosses keep their size, and nobody's health changes.",
+		id: "big_and_tiny",
+		label: "Big and Tiny",
+		short: "Big robots, tiny mercs",
+	},
+	{
+		description:
+			"The whole squad plays one class, rolled at the start of each map: Scout, Soldier, Pyro, Demoman, Heavy, Engineer or Sniper.",
+		id: "class_wars",
+		label: "Class Wars",
+		short: "One class for the whole squad",
+	},
+	{
+		description: "Mercs run 20% faster and reload in 40% less time.",
+		id: "fast_hands",
+		label: "Fast Hands",
+		short: "Faster feet and reloads",
+	},
 	NO_RESPAWN_MODIFIER,
 	...(BOT_MULTIPLIER_ON_SERVER ? botMultiplierModifiers() : []),
 ];

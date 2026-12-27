@@ -39,6 +39,8 @@ describe("possible modifiers", () => {
 			"field_respawn",
 			"spell_drops",
 			"wild_magic",
+			"fog",
+			"fast_hands",
 		]);
 		expect(
 			expeditions.every((item) =>
@@ -51,7 +53,7 @@ describe("possible modifiers", () => {
 	test("says how often, and the odds when a pool has more than it picks", () => {
 		const haunted = all.find((item) => item.modifier.id === "haunted");
 		expect(haunted?.rolls).toEqual([
-			{ playlistId: "expeditions", when: "Every other day, 1 of 5" },
+			{ playlistId: "expeditions", when: "Every other day, 1 of 7" },
 		]);
 		// Raid and Escort take turns by day: no odds.
 		const noRespawns = all.find((item) => item.modifier.id === "no_respawn");
@@ -65,7 +67,7 @@ describe("possible modifiers", () => {
 		for (const id of ["spell_drops", "wild_magic"]) {
 			const entry = all.find((item) => item.modifier.id === id);
 			expect(entry?.rolls).toEqual([
-				{ playlistId: "expeditions", when: "Every other day, 1 of 5" },
+				{ playlistId: "expeditions", when: "Every other day, 1 of 7" },
 			]);
 			expect(entry?.modifier.description.startsWith("Expeditions only.")).toBe(
 				true

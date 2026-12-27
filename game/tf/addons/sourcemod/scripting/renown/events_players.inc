@@ -17,6 +17,7 @@ void EventPlayerSpawn(Event event)
     if (IsFakeClient(client) && !IsRenownPlayer(client) && GetClientTeam(client) == RenownRobotTeam())
     {
         HandleExistingBotSpawn(client);
+        OnRenownRobotModifierSpawn(client);
     }
     else if (IsRenownPlayer(client))
     {
@@ -32,6 +33,7 @@ void EventPlayerSpawn(Event event)
         }
         OnRenownHaulSpawn(client);
         QueueRenownX10Loadout(client);
+        OnRenownMercModifierSpawn(client);
         ApplyEnemyHealthVision(client);
         QueueRenownWeaponImprintApplication(client);
         QueueRenownSpellBook(client);
@@ -122,6 +124,7 @@ void EventPlayerDeath(Event event)
         // Gauntlet perks that feed on kills (gauntlet_combat.inc).
         OnRenownGauntletRobotKilled(attacker, victim);
         DropBotLoot(victim, tier);
+        RollRenownBarDrops(victim, attacker);
         OnRenownChargedRobotDeath(victim, tier);
         g_BotTier[victim] = -1;
         return;
@@ -135,6 +138,7 @@ void EventPlayerDeath(Event event)
         {
             // No flawless victory for this run (mvm_stats.inc).
             OnRenownMvmMercDeath();
+            OnRenownModifierMercDeath(victim);
         }
         if (RenownModifierActive(Modifier_Hardcore))
         {

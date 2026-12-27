@@ -7,6 +7,7 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import type { Db } from "mongodb";
 
+import { type BarDrop, barDropCredits } from "../bar-drops";
 import { type BarCredit, creditBarEntries, readWallet } from "../bar-store";
 import { BARS_NOT_READY, BARS_RETRY_AFTER, barsReady } from "../bars-ready";
 import type { StoredSpellLoadout } from "../domain";
@@ -40,9 +41,10 @@ import { seasonInForce } from "../tunables-store";
 import { NO_STORE } from "./game-server-shared";
 
 // The game server and Australium bars (#178). Bars live only in the API
-// wallet, so the plugin buys spells and imprints and pays level-ups and
-// Cursed crystals here. An older plugin never calls these and spends nothing
-// here; an older API answers 404 and the new plugin spends nothing.
+// wallet, so the plugin buys spells and imprints and pays level-ups, Cursed
+// crystals and bars found in a match (bar-drops.ts) here. An older plugin
+// never calls these and spends nothing here; an older API answers 404 and
+// the new plugin spends nothing.
 
 export const SERVER_SPELL_PURCHASE_PATH =
 	"/api/renown/spell-shop/server-purchase";
@@ -50,6 +52,9 @@ export const SERVER_BAR_GRANT_PATH = "/api/renown/bars/server-grant";
 
 /** What GET /api/renown/player-config answers a plugin that spends bars. */
 export interface PlayerBarsConfig {
+	/** This API pays gold bars and bundles: the plugin drops none without it,
+	 *  as an older API refuses them. */
+	barDrops: true;
 	/** Null while the wallets are held (bars-ready.ts): keep the last one. */
 	bars: number | null;
 	conversion: { bars: number; shards: number } | null;
@@ -86,6 +91,7 @@ export async function playerBarsConfig(
 	]);
 	const marker = wallet?.shardConversion;
 	return {
+		barDrops: true,
 		bars: barsReady() ? Math.max(0, Math.floor(wallet?.bars ?? 0)) : null,
 		conversion: marker ? { bars: marker.bars, shards: marker.shards } : null,
 		ownedSpellItems: [...imprints].sort(),
@@ -98,13 +104,15 @@ export async function playerBarsConfig(
 	};
 }
 
-/** The keyed credits of a grant report; the API sets every amount. */
+/** The keyed credits of a grant report; the API sets every amount. Bar drops
+ *  are counted against their caps first (barDropCredits). */
 export function serverGrantCredits(
 	report: {
 		grants: readonly (
 			| { kind: "career-level"; level: number }
 			| { kind: "season-level"; level: number; seasonNumber?: number }
 			| { id: string; kind: "chaos-crystal" }
+			| BarDrop
 		)[];
 		serverId: string;
 	},
@@ -113,7 +121,10 @@ export function serverGrantCredits(
 ): BarCredit[] {
 	const credits: BarCredit[] = [];
 	for (const grant of report.grants) {
-		if ("id" in grant) {
+		if (grant.kind === "gold-bar" || grant.kind === "bar-bundle") {
+			continue;
+		}
+		if (grant.kind === "chaos-crystal") {
 			credits.push({
 				bars: earnings.chaosCrystal,
 				key: `chaos-crystal:${report.serverId}:${grant.id}`,
@@ -224,10 +235,20 @@ export function registerGameServerBarRoutes(app: Hono<AppEnv>): void {
 				// and are paid when they are released.
 				const answer = yield* database
 					.run(async (db) => {
+						const drops = await barDropCredits(
+							db,
+							report.steamId,
+							report.serverId,
+							report.grants.filter(
+								(grant) =>
+									grant.kind === "gold-bar" || grant.kind === "bar-bundle"
+							),
+							now
+						);
 						const paid = await creditBarEntries(
 							db,
 							report.steamId,
-							credits,
+							[...credits, ...drops.credits],
 							now
 						);
 						const wallet = await readWallet(db, report.steamId);
@@ -235,6 +256,8 @@ export function registerGameServerBarRoutes(app: Hono<AppEnv>): void {
 							bars: barsReady()
 								? Math.max(0, Math.floor(wallet?.bars ?? 0))
 								: null,
+							// The cap that cut a drop, for the merc to read.
+							...(drops.capped ? { dropCap: drops.capped } : {}),
 							paid,
 						};
 					})

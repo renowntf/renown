@@ -29,6 +29,7 @@ void CreateRenownModeConVars()
     g_CvarMvmPlayerSlots = CreateConVar("renown_mvm_player_slots", "6", "Human MvM defender slots requested by Renown", FCVAR_NOTIFY);
     g_CvarMvmMaxConnected = CreateConVar("renown_mvm_max_connected", "6", "Maximum real players allowed in a Renown match", FCVAR_NOTIFY);
     CreateRenownPlaylistConVars();
+    CreateRenownBarDropConVars();
     CreateRenownExtractionConVars();
     CreateRenownBossConVars();
     InitObjectiveHealth();
@@ -207,6 +208,7 @@ void CreateRenownTimers()
     StartRenownSurgeTimer();
     StartRenownLastRobotsTimer();
     StartRenownVppAdsTimer();
+    StartRenownBarDropTimer();
 }
 
 void ResetRenownMapTimerHandles()
@@ -229,6 +231,7 @@ void ResetRenownMapTimerHandles()
     g_SkeletonTimer = null;
     ForgetRenownSurgeTimer();
     ForgetRenownLastRobotsTimer();
+    ForgetRenownBarDropTimer();
 }
 
 void KillRenownModeTimers()
@@ -299,6 +302,7 @@ void KillRenownModeTimers()
         g_SkeletonTimer = null;
     }
     StopRenownSurgeTimer();
+    StopRenownBarDropTimer();
     StopRenownLastRobotsTimer();
     StopRenownVppAdsTimer();
 }

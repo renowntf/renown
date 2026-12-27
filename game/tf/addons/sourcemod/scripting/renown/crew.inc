@@ -151,6 +151,22 @@ void AddRenownCrewMember(const char[] steamId)
     }
 }
 
+// Keeps no slot for this merc any more (afk_kick.inc).
+void RemoveRenownCrewMember(const char[] steamId)
+{
+    int index = FindRenownCrewMember(steamId);
+    if (index == -1)
+    {
+        return;
+    }
+    g_CrewCount--;
+    for (int moved = index; moved < g_CrewCount; moved++)
+    {
+        strcopy(g_CrewSteamIds[moved], sizeof(g_CrewSteamIds[]), g_CrewSteamIds[moved + 1]);
+        g_CrewAway[moved] = g_CrewAway[moved + 1];
+    }
+}
+
 // True while the crew hold keeps a slot for this merc.
 bool IsRenownCrewHeldFor(const char[] steamId)
 {

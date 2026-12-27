@@ -68,6 +68,36 @@
 	--mod-ink: #6b1744;
 }
 
+[data-mod="crits_only"] {
+	--mod: #ef8f7a;
+	--mod-ink: #64190b;
+}
+
+[data-mod="fast_hands"] {
+	--mod: #f4b04e;
+	--mod-ink: #593203;
+}
+
+[data-mod="big_and_tiny"] {
+	--mod: #b9d492;
+	--mod-ink: #2f4a12;
+}
+
+[data-mod="instant_respawn"] {
+	--mod: #7fd4d8;
+	--mod-ink: #0b494d;
+}
+
+[data-mod="class_wars"] {
+	--mod: #a7b5ee;
+	--mod-ink: #1f2f78;
+}
+
+[data-mod="fog"] {
+	--mod: #c9d2d4;
+	--mod-ink: #323f43;
+}
+
 [data-mod="hardcore"] {
 	--mod: #bdb7ab;
 	--mod-ink: #38332c;
@@ -98,6 +128,14 @@
 	/* TF2 Build sits low in its line; the glyph follows the letters. */
 	margin-top: -2px;
 	fill: currentcolor;
+}
+
+/* A TF2 picture (modifier-glyphs.tsx) needs more room than a drawn shape to
+ * read. The negative margin keeps every tag the same height. */
+.rn-mod__glyph:has(image) {
+	width: 1.6em;
+	height: 1.6em;
+	margin-block: calc(-0.3em - 1px) -0.3em;
 }
 
 /* The Modifiers sheet: the card's name is the modifier's tag, its one-line
@@ -149,6 +187,10 @@
 
 .mh-mods li[data-mod] .rn-mod__glyph {
 	margin-top: -1px;
+}
+
+.mh-mods li[data-mod] .rn-mod__glyph:has(image) {
+	margin-top: -0.3em;
 }
 
 .mh-mods li[data-mod] span {

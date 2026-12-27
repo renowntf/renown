@@ -45,6 +45,26 @@ not even at the end of a wave; only a grave revive brings them back. When
 every merc is down the wave starts again with everyone back, in every mode
 (a lost wave never ends the run, #239); Raid on odd days, Escort on even days).
 
+Since #195 also: Crits Only (`crits_only` - every merc hit on a robot or Tank is
+a crit, robots and Tanks have 2x health; Blitz, Elite Ops), Instant Respawn
+(`instant_respawn` - back at base 0.5 s after a real death; Blitz), Fog (`fog` -
+the mercs' own fog controller, 300 to 1400 units, and the robots' sight cut to
+1400; Expeditions, Elite Ops), Big and Tiny (`big_and_tiny` - common robots
+x1.35, mercs x0.7; Blitz), Class Wars (`class_wars` - one class for the squad,
+rolled at each map start; Blitz, Elite Ops) and Fast Hands (`fast_hands` - 20%
+speed, reload time x0.6; needs tf2attributes; Blitz, Expeditions, Elite Ops).
+The effects are in `playlist_squad_modifiers.inc` and `playlist_fog.inc`.
+
+- **Clashes.** `modifier-clash.ts` in game-data groups the modifiers that decide
+  the same thing (Hardcore, No Respawns and Instant Respawn). A window never
+  rolls two of one group, and `CleanRenownModifierBits` in the plugin drops
+  Instant Respawn if it is ever told both.
+- **Older plugins.** The plugin names the modifiers it runs in the `modifiers`
+  query of its playlist request. The API leaves the ones in
+  `NAMED_BY_SERVER_MODIFIERS` (`modifier-support.ts`) out of the answer to a
+  server that does not name them. The site still shows the window's modifier, so
+  a server on an older build runs that window without it until it updates.
+
 Daily playlists (Expeditions, Raid, Escort, Invasion) turn over at 09:00 UTC
 (5 pm SGT) and pick with the UTC day the window ends on; weekly ones (Missions,
 Elite Ops, Gauntlet) on Tuesday 09:00 UTC (`ROTATION_RESET_HOUR_UTC` in
@@ -62,7 +82,7 @@ the way Hardcore does, but for the whole run instead of until the wave ends.
 Set `renown_playlist missions|expeditions|blitz|elite|raid|escort` in the
 server config.
 At every map start the plugin calls the public
-`GET /api/renown/playlists/<id>/server?map=<map>&popfile=<popfile>` and gets
+`GET /api/renown/playlists/<id>/server?map=<map>&popfile=<popfile>&modifiers=<ids>` and gets
 the mode, popfile, start wave, modifiers, XP multiplier and `objective`
 (`none`, `raid` or `escort`; an older API without it means `none`) for the
 current map, plus the next map. After a mission ends (or a Raid or Escort run ends) it
@@ -105,7 +125,7 @@ There is no threat level, no robots at once that follow the mercs and no added g
 `robot_scale.inc` sets TF2's `tf_populator_health_multiplier` (robots and Tanks, applied at spawn) and `tf_populator_damage_multiplier` (robot hits) every rules tick, in every mode on an MvM map and on AOT routes (`IsRenownMvmRuntime`). The mission's own balance (or AOT's) is the base: 6 defenders play it as written.
 
 - Each defender over 6 adds 12% health and 5% damage; each one under 6 takes the same off, never below half (50%). Defenders are the humans on RED plus Defender Bots in merc seats.
-- Modifiers multiply on top: x10 gives 2.5x health and 1.25x damage, Wild Magic 1.2x health. Caps: 10x health, 2.5x damage.
+- Modifiers multiply on top: x10 gives 2.5x health and 1.25x damage, Wild Magic 1.2x health, Crits Only 2x health. Caps: 10x health, 2.5x damage.
 - A chat line at wave start reads "Robots at N% health, N% damage for a squad of N" (or "with x10"); one-wave runs only show it when the numbers change. Each change writes `Renown: robots at N% health and N% damage for a squad of N` to the server log.
 - Plugin unload, `renown_robot_scale 0` and a map that does not scale (not MvM, not AOT) put both cvars back to 1 on the next rules tick.
 
@@ -118,7 +138,7 @@ There is no threat level, no robots at once that follow the mercs and no added g
 | `renown_robot_scale_floor` | 0.5 | Lowest share for a small squad |
 | `renown_robot_scale_health_cap` | 10 | Highest health multiplier |
 | `renown_robot_scale_damage_cap` | 2.5 | Highest damage multiplier |
-| `renown_robot_scale_modifiers` | `x10:2.5:1.25 wild_magic:1.2:1` | Each modifier's health and damage multiplier |
+| `renown_robot_scale_modifiers` | `x10:2.5:1.25 wild_magic:1.2:1 crits_only:2:1` | Each modifier's health and damage multiplier |
 
 ### Your session
 

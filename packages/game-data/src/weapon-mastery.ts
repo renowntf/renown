@@ -103,6 +103,34 @@ export function weaponForDefindex(defindex: number): Tf2Weapon | undefined {
 	return BY_DEFINDEX.get(defindex);
 }
 
+/** The weapons that list an index as a copy of themselves. */
+function weaponsWithVariant(defindex: number): Tf2Weapon[] {
+	return WEAPONS.filter((weapon) => weapon.variants.includes(defindex));
+}
+
+/**
+ * The melee weapons that several classes hold, such as the Frying Pan. Each
+ * copies the stock melee of whoever holds it, so its index alone does not say
+ * which weapon it counts for: the plugin reports stockMeleeOfClass() instead.
+ */
+export function sharedMeleeDefindexes(): number[] {
+	return masteredDefindexes().filter(
+		(defindex) => weaponsWithVariant(defindex).length > 1
+	);
+}
+
+/** The stock melee of a class, which the shared ones count for. */
+export function stockMeleeOfClass(classId: MasteryClassId): Tf2Weapon {
+	const [shared] = sharedMeleeDefindexes().slice(-1);
+	const stock = weaponsWithVariant(shared ?? -1).find((weapon) =>
+		weapon.classes.includes(classId)
+	);
+	if (!stock) {
+		throw new Error(`no stock melee for ${classId}`);
+	}
+	return stock;
+}
+
 /** Every definition index that counts for some weapon, for the plugin. */
 export function masteredDefindexes(): number[] {
 	return [...BY_DEFINDEX.keys()].sort((a, b) => a - b);

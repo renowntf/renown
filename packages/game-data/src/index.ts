@@ -104,7 +104,9 @@ export * from "./maps";
 export * from "./matchmaking-settings";
 export * from "./mode-records";
 export * from "./modes";
+export * from "./modifier-clash";
 export * from "./modifier-rolls";
+export * from "./modifier-support";
 export * from "./modifiers";
 export {
 	MVM_MAP_CONTRACTS,

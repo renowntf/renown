@@ -14,6 +14,7 @@ void RunRenownPlaylistTests()
     RunRenownTestSuite("modifiers", RenownTest_Modifiers);
     RunRenownTestSuite("modifiers match game-data", RenownTest_ModifierParity);
     RunRenownTestSuite("held modifiers stay off the plugin", RenownTest_HeldModifiers);
+    RunRenownSquadModifierTests();
 }
 
 // ---------------------------------------------------------------- playlists
@@ -207,3 +208,5 @@ public void RenownTest_HeldModifiers()
     }
     while (g_RenownTestFixtures.GotoNextKey(false));
 }
+
+#include "renown/playlist_modifiers_tests.inc"
