@@ -112,8 +112,12 @@ describe("Pings", () => {
 		// Nobody outside the party sees them.
 		signIn(third);
 		expect((await status()).party).toBeNull();
-		const lobby = await (await request("/api/renown/lobby")).text();
-		expect(lobby).not.toContain("140");
+		// The time it was made can hold a 140 by itself.
+		const { generatedAt, ...lobby } = (await (
+			await request("/api/renown/lobby")
+		).json()) as Record<string, unknown>;
+		expect(generatedAt).toBeString();
+		expect(JSON.stringify(lobby)).not.toContain("140");
 		// Gone with the member.
 		signIn(second);
 		await post("/leave");

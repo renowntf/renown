@@ -112,6 +112,11 @@ export const REDIRECT_SOURCES: readonly string[] = [
 export const SERVED_ELSEWHERE: Readonly<Record<string, string>> = {
 	"/api": "The API server (proxy.ts passes /api on).",
 	"/assets/maps": "Game art unpacked at build (tools/tf-assets), not in git.",
+	"/assets/renown/robots/heads":
+		"Robot head pictures made from game art, not in git.",
+	"/assets/renown/upgrades":
+		"Upgrade Station icons made from game art, not in git.",
+	"/assets/renown/weapons": "Weapon pictures made from game art, not in git.",
 	"/assets/tf2":
 		"Game art and fonts unpacked at build (tools/tf-assets), not in git.",
 	"/docs": "The docs site (next.config.ts redirects there).",
