@@ -27,6 +27,12 @@
 #       The same server, but `bun tools/nav-make.ts`: the map's bot nav mesh,
 #       TF2's own or a new one (.github/workflows/nav-meshes.yml).
 #
+#   bash tools/plugin-linux.sh reload
+#       The newest release with every library plugin and extension of the live
+#       servers, and what a map change does after plugin files changed, with
+#       and without helper bots on (#351). On a build machine only: it writes
+#       the release and the libraries into game/tf.
+#
 # Cache: $RENOWN_PLUGIN_CACHE, default node_modules/.cache/renown-plugin (kept
 # between runs where node_modules is kept). The server install is about 12 GB.
 # Exit codes: those of tools/plugin-test.ts for test (0 passed, 1 a check
@@ -322,7 +328,88 @@ hold_server() {
 	CFG
 }
 
+# The live servers' plugins and extensions: the newest release, and what
+# tools/fetch-sourcemod-runtime.ps1 brings. Not Accelerator: it would send the
+# crash away, and here the core file has the stack.
+install_live_plugins() {
+	local base=https://github.com/renowntf/renown/releases tag
+	tag=$(curl --fail --silent --show-error --location --head --output /dev/null --write-out '%{url_effective}' "$base/latest")
+	tag=${tag##*/}
+	unzip -qo "$(download "$base/download/$tag/renown-$tag.zip" "renown-$tag.zip")" -d "$ROOT/game"
+	(cd "$ROOT" && pwsh -NoProfile -File tools/fetch-sourcemod-runtime.ps1) >&2
+	rm -f "$ROOT"/game/tf/addons/sourcemod/extensions/{,x64/}accelerator.ext.so
+	cp -r "$ROOT/game/tf/addons/." "$SERVER/tf/addons/"
+	say "plugins: Renown $tag with the live servers' libraries"
+}
+
+console() {
+	tmux send-keys -t renown-reload -l "$1"
+	tmux send-keys -t renown-reload Enter
+}
+
+# reload_case <name> <bots: 0 or 1> [plugin files to change, or all]: one
+# server, one map change. Prints whether the server lived through it.
+reload_case() {
+	local name=$1 bots=$2 log=$SERVER/tf/console.log bot class file waited=0 result=lived
+	shift 2
+	rm -f "$log" "${RENOWN_CORE_DIR:-/nonexistent}"/core.*
+	# The 32-bit server, as live: CBaseNPC has no 64-bit build.
+	tmux new-session -d -s renown-reload -x 200 -y 50 -c "$SERVER" "ulimit -c unlimited; export LD_PRELOAD=/usr/lib32/libstdc++.so.6; exec ./srcds_run -game tf -console -condebug -nohltv -insecure -norestart -nobreakpad -port 27165 +ip 127.0.0.1 +maxplayers 32 +sv_lan 1 +sv_voiceenable 0 +sv_allowupload 0 +tf_allow_server_hibernation 0 +map mvm_decoy"
+	until grep -qa 'loaded with server-side contracts' "$log" 2>/dev/null || [ "$waited" -ge 150 ]; do
+		sleep 3
+		waited=$((waited + 3))
+	done
+	sleep 20
+	if [ "$bots" = 1 ]; then
+		bot=$(sed -n 's/^#define TFBOT_IDENTITY_NAME[^"]*"\(.*\)".*/\1/p' "$SCRIPTING/third_party/defenderbots/source/tf2_defenderbots.sp" | tr -d '\r')
+		for class in heavyweapons soldier medic engineer; do
+			console "tf_bot_add 1 $class red expert noquota $bot"
+			sleep 1
+		done
+		sleep 15
+	fi
+	console "sm plugins list"
+	console "status"
+	sleep 3
+	pgrep -f 'srcds_linux ' >/dev/null || result="did not start"
+	for file in "$@"; do
+		if [ "$file" = all ]; then
+			touch "$SERVER"/tf/addons/sourcemod/plugins/*.smx
+		else
+			touch "$SERVER/tf/addons/sourcemod/plugins/$file"
+		fi
+	done
+	console "changelevel mvm_decoy"
+	sleep 45
+	if [ "$result" = lived ]; then
+		console "echo reload-check-alive"
+		sleep 3
+		grep -qa '^reload-check-alive' "$log" || result=CRASHED
+	fi
+	echo "reload: $name: $result ($(grep -a '^players' "$log" | tail -n 1 | tr -d '\r'), changed: ${*:-nothing}, map starts: $(grep -ca 'Mapchange to' "$log" || true))"
+	if [ "$result" != lived ]; then
+		show_crash
+		say "last console lines:"
+		tail -n 15 "$log" | cut -c1-200 >&2 || true
+	fi
+	tmux kill-session -t renown-reload 2>/dev/null || true
+	pkill -KILL -f 'srcds_linux ' || true
+	sleep 2
+}
+
 case "${1:-}" in
+	reload)
+		command -v tmux >/dev/null || die "the reload check needs tmux"
+		install_server
+		install_live_plugins
+		hold_server
+		reload_case "bots on, no file changed" 1
+		reload_case "nobody on, every plugin changed" 0 all
+		reload_case "bots on, every plugin changed" 1 all
+		reload_case "bots on, only Defender Bots changed" 1 tf2_defenderbots.smx
+		reload_case "bots on, only tf2attributes changed" 1 tf2attributes.smx
+		reload_case "bots on, only Renown changed" 1 renown.smx
+		;;
 	compile)
 		compile_all
 		;;
@@ -352,7 +439,7 @@ case "${1:-}" in
 		exit "$status"
 		;;
 	*)
-		sed -n '2,34p' "$0"
+		sed -n '2,40p' "$0"
 		exit 64
 		;;
 esac

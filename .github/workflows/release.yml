@@ -11,7 +11,7 @@
 # installs the build once nobody is on. Nothing here reaches a server,
 # and no step has a secret.
 #
-# To go back: Run workflow with the release to run again. Servers take it at
+# To go back: Run workflow with the release to run again. Servers take
 # it once nobody is on, and the next push to master moves them on.
 # Actions are pinned to commit SHAs.
 name: Release
