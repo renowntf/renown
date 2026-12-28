@@ -171,7 +171,7 @@ public Action Timer_RenownPlaylistJump(Handle timer, any serial)
 // start wave, while a wave is running, or within 10 seconds of a try.
 void TryRenownPlaylistStartWaveJump()
 {
-    if (!g_PlaylistActive || g_RunStartWave <= 1 || g_Mode == Mode_Expedition || !IsRenownMvmRuntime() || IsRenownMvmWaveRunning())
+    if (!g_PlaylistActive || g_RunStartWave <= 1 || g_Mode == Mode_Expedition || !IsRenownMvmRuntime())
     {
         return;
     }
@@ -188,6 +188,13 @@ void TryRenownPlaylistStartWaveJump()
         target = total;
     }
     if (current >= target)
+    {
+        // The mission is there. A restart by vote puts it back to wave 1, and
+        // that jump gets its own tries.
+        g_PlaylistJumpAttempts = 0;
+        return;
+    }
+    if (IsRenownMvmWaveRunning())
     {
         return;
     }
