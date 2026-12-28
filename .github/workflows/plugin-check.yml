@@ -30,7 +30,6 @@ on:
           - tfloadout
           - menus
           - botshop
-          - reload
 
 permissions:
   contents: read
@@ -66,8 +65,4 @@ jobs:
           export RENOWN_CORE_DIR="$RUNNER_TEMP/cores"
           mkdir -p "$RENOWN_CORE_DIR"
           sudo sysctl -q -w "kernel.core_pattern=$RENOWN_CORE_DIR/core.%e.%p"
-          if [ "$CHECK" = reload ]; then
-            bash tools/plugin-linux.sh reload
-          else
-            bash tools/plugin-linux.sh test --live "$CHECK"
-          fi
+          bash tools/plugin-linux.sh test --live "$CHECK"

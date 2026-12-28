@@ -1,0 +1,50 @@
+# Does a server live through a map change after plugin files changed under it
+# (#351)? A TF2 server on a GitHub-hosted runner for each case, side by side.
+# Started by hand:
+#
+#   gh workflow run reload-check.yml
+#
+# It never publishes anything, and the servers are held to the test-server
+# rules of tools/plugin-linux.sh: this machine only, no players. A red case is
+# a crash (its stack is in the log) or a case that could not be tested.
+name: Reload check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reload-check
+  cancel-in-progress: true
+
+jobs:
+  live:
+    name: ${{ matrix.case }}
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        case: [control, empty, all, bots, attributes, renown, live]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386 gdb tmux
+      - name: Change plugin files, then the map
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          export RENOWN_CORE_DIR="$RUNNER_TEMP/cores"
+          mkdir -p "$RENOWN_CORE_DIR"
+          sudo sysctl -q -w "kernel.core_pattern=$RENOWN_CORE_DIR/core.%e.%p"
+          bash tools/reload-check.sh "$CASE"
