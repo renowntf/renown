@@ -5,8 +5,9 @@
 #   bash tools/reload-check.sh <control|empty|all|bots|attributes|renown|live>
 #
 # .github/workflows/reload-check.yml runs every case side by side. A case
-# counts only when the probe (tools/reload-probe.sp) saw the map change and saw
-# the changed plugins unload; without that the result is NOT TESTED.
+# counts only when the probe (tools/reload-probe.sp) saw the helper bots hooked,
+# the map change and the changed plugins unload; without that the result is
+# NOT TESTED.
 # Exit codes: 0 the server lived, 1 it crashed, 2 not tested, 3 setup.
 set -euo pipefail
 
@@ -82,7 +83,7 @@ finish() {
 		sleep 8
 		show_crash
 		say "last console lines:"
-		tail -n 40 "$LOG" | cut -c1-200 >&2 || true
+		grep -a -v '^probe:' "$LOG" | tail -n 60 | cut -c1-200 >&2 || true
 	fi
 	tmux kill-session -t "$SESSION" 2>/dev/null || true
 	pkill -KILL -f 'srcds_linux ' || true
@@ -93,7 +94,7 @@ CASE=${1:-}
 case "$CASE" in
 	control | empty | all | bots | attributes | renown) ;;
 	live) ;;
-	*) sed -n '2,11p' "$0"; exit 64 ;;
+	*) sed -n '2,12p' "$0"; exit 64 ;;
 esac
 command -v tmux >/dev/null || die "the reload check needs tmux"
 
@@ -125,15 +126,25 @@ round=0
 for map in mvm_coaltown mvm_decoy; do
 	round=$((round + 1))
 	if [ "$CASE" != empty ]; then
+		# Renown takes every bot off RED while no real merc is on.
+		send "renown_squad_fill 0"
+		sleep 2
+		# The first client makes TF2 set up its 22 robots, and it takes the
+		# bots that are on for them: the helpers come after that.
 		send reload_probe_merc
+		sleep 8
 		for class in heavyweapons soldier medic engineer; do
 			send "tf_bot_add 1 $class red expert noquota $bot"
 			sleep 1
 		done
-		sleep 12
+		sleep 10
 	fi
 	send reload_probe_say
-	sleep 1
+	sleep 2
+	hooked=$(grep -a '^probe: now' "$LOG" | tail -n 1 | sed -E 's/.*now: ([0-9]+) hooked.*/\1/') || true
+	if [ "$CASE" != empty ] && [ "${hooked:-0}" -eq 0 ]; then
+		finish "NOT TESTED, no hooked helper bot in round $round" 2
+	fi
 	change_files "$round"
 	starts=$(count 'probe: map start')
 	ends=$(count 'probe: map end')

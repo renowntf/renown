@@ -36,7 +36,8 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
-	Report("map end");
+	// SourceMod has let go of every client by now, so there is nobody to count.
+	PrintToServer("probe: map end");
 }
 
 public void OnNotifyPluginUnloaded(Handle plugin)
@@ -60,20 +61,19 @@ Action Command_Merc(int args)
 
 Action Command_Say(int args)
 {
-	Report("now");
+	Report();
 	return Plugin_Handled;
 }
 
-void Report(const char[] when)
+void Report()
 {
-	char name[MAX_NAME_LENGTH], type[64];
+	char name[MAX_NAME_LENGTH];
 	int hooked, waiting, standIns, robots;
 	for (int client = 1; client <= MaxClients; client++)
 	{
 		if (!IsClientInGame(client) || !IsFakeClient(client))
 			continue;
 		GetClientName(client, name, sizeof(name));
-		GetEntityClassname(client, type, sizeof(type));
 		if (StrEqual(name, "Reload Check Merc"))
 			standIns++;
 		else if (GetClientTeam(client) != 2)
@@ -83,5 +83,5 @@ void Report(const char[] when)
 		else
 			hooked++;
 	}
-	PrintToServer("probe: %s: %d hooked helper bots, %d not hooked, %d stand-in, %d other bots (%s)", when, hooked, waiting, standIns, robots, type);
+	PrintToServer("probe: now: %d hooked helper bots, %d not hooked, %d stand-in, %d other bots", hooked, waiting, standIns, robots);
 }
