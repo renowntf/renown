@@ -34,7 +34,7 @@ concurrency:
 
 env:
   AOT: AttackOnTeufort/AOT
-  # Players crash on connect with an AOT newer than 1.5.6.
+  # Players crashed on connect with an AOT newer than 1.5.6 (closed 27 Dec).
   BLOCKER: 94
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}

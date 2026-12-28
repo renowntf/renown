@@ -8,7 +8,9 @@
 # The roster itself stays the same as long as no population file it is read
 # from changed: a mission packages/game-data/src/aot-routes.ts names, or a
 # shared robot_*.pop that missions #base. When one did, this stops and changes
-# nothing: run tools/aot-robot-roster.ts, which needs TF2's files. Used by
+# nothing: run tools/aot-robot-roster.ts, which needs TF2's files. If its
+# robots are the same for both commits, add "<old commit> <new commit>" to
+# tools/aot-roster-checked.txt, and this reads on from the new one. Used by
 # .github/workflows/aot-release.yml.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,6 +23,8 @@ routes=packages/game-data/src/aot-routes.ts
 
 read_from=$(sed -n 's/^export const AOT_ROSTER_COMMIT = "\([0-9a-f]\{40\}\)";.*/\1/p' "$roster")
 [ -n "$read_from" ] || { echo "::error::$roster has no AOT_ROSTER_COMMIT"; exit 1; }
+checked=$(awk -v from="$read_from" '{ sub(/\r$/, "") } $1 == from && $2 ~ /^[0-9a-f]+$/ && length($2) == 40 { to = $2 } END { print to }' tools/aot-roster-checked.txt)
+read_from=${checked:-$read_from}
 if [ "$read_from" != "$commit" ]; then
 	# The API lists at most 300 files, so 300 counts as changed.
 	compared=$(gh api "repos/AttackOnTeufort/AOT/compare/$read_from...$commit" --jq '

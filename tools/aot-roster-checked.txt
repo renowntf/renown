@@ -1,0 +1,6 @@
+# AOT commits whose robots somebody read again with tools/aot-robot-roster.ts
+# and found the same as at an older commit: <old commit> <new commit>.
+# tools/move-aot-pin.sh looks for changed robot files from the new one on.
+# 1.5.6 to 1.5.16: the same 67 robots; the changes are warning sounds, a
+# projectile model, a renamed file and two repaired waves (#348).
+9b998e1d2f48b9e05ef20fe2ec2ba2e6b6137187 e145ca9ee827be1bc2bb393c1bf5b4e5413b09a6

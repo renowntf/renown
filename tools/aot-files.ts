@@ -7,6 +7,7 @@
 //
 //   bun tools/aot-files.ts       prints the list as JSON
 
+import { type Dirent, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
@@ -42,6 +43,26 @@ const RUNTIME_FOLDERS = [
 	"scripts/population",
 ];
 
+/** Folders AOT has shipped since 1.5.16: what aot.smx looks up in TF2
+ * (gamedata) and its chat texts in 15 languages. An older checkout has none. */
+const NEWER_RUNTIME_FOLDERS = [
+	"addons/sourcemod/gamedata",
+	"addons/sourcemod/translations",
+];
+
+/** Every file in the folders a server runs from, in the AOT checkout root. */
+export async function runtimeEntries(root: string): Promise<Dirent[]> {
+	const list = (folder: string) =>
+		readdir(join(root, folder), { recursive: true, withFileTypes: true });
+	const folders = await Promise.all([
+		...RUNTIME_FOLDERS.map(list),
+		...NEWER_RUNTIME_FOLDERS.map((folder) =>
+			existsSync(join(root, folder)) ? list(folder) : []
+		),
+	]);
+	return folders.flat().filter((entry) => entry.isFile());
+}
+
 /** AOT's source folder: aot.sp, aot/ and include/ (aot.inc, the API). */
 export async function aotScripting(): Promise<string> {
 	return join(await aotRoot(), "addons/sourcemod/scripting");
@@ -67,9 +88,9 @@ export function withAotSettings(config: string): string {
 /**
  * Waves AOT has repaired since the pinned commit (AttackOnTeufort/AOT#109):
  * two groups of robots waited for each other, so wave 5 of Cliffside Clashing
- * never ended and wave 6 of Endothermic Espionage ended after one robot. The
- * pin stays at 1.5.6 while AttackOnTeufort/AOT#94 is open, so Renown makes the
- * same change itself. Remove this with the pin that has the repair.
+ * never ended and wave 6 of Endothermic Espionage ended after one robot. AOT
+ * 1.5.16 has the same repair, so this changes nothing there: remove it once
+ * that pin is live.
  */
 const AOT_MISSION_FIXES: ReadonlyMap<string, readonly [RegExp, string]> =
 	new Map([
@@ -101,14 +122,9 @@ async function renownCopy(
 	return path;
 }
 
-/** What the server runs besides aot.smx: the configs, the autoexec config and the missions. */
+/** What the server runs besides aot.smx: the configs, gamedata, chat texts, the autoexec config and the missions. */
 export async function aotRuntimeFiles(): Promise<AotFile[]> {
 	const root = await aotRoot();
-	const folders = await Promise.all(
-		RUNTIME_FOLDERS.map((folder) =>
-			readdir(join(root, folder), { recursive: true, withFileTypes: true })
-		)
-	);
 	const copies = new Map([
 		[AOT_CONFIG, await renownCopy(root, AOT_CONFIG, withAotSettings)],
 	]);
@@ -118,9 +134,8 @@ export async function aotRuntimeFiles(): Promise<AotFile[]> {
 			await renownCopy(root, file, (text) => withMissionFix(file, text))
 		);
 	}
-	return folders
-		.flat()
-		.filter((entry) => entry.isFile())
+	const entries = await runtimeEntries(root);
+	return entries
 		.map((entry) => {
 			const from = join(entry.parentPath, entry.name);
 			const to = from.slice(root.length + 1).replaceAll("\\", "/");

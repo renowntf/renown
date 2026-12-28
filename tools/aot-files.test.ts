@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 
 import {
 	AOT_RENOWN_SIDE_CVARS,
+	runtimeEntries,
 	withAotSettings,
 	withMissionFix,
 } from "./aot-files";
@@ -36,6 +40,40 @@ describe("Renown's aot.cfg", () => {
 			withAotSettings(AOT_CFG.replace('aot_blu_role "attack"', ""))
 		).toThrow("aot_blu_role");
 	});
+});
+
+test("the server gets AOT's gamedata and chat texts, once AOT has them", async () => {
+	const root = await mkdtemp(join(tmpdir(), "aot-files-"));
+	const add = async (file: string) => {
+		await mkdir(dirname(join(root, file)), { recursive: true });
+		await writeFile(join(root, file), "");
+	};
+	const names = async () =>
+		(await runtimeEntries(root))
+			.map((entry) =>
+				join(entry.parentPath, entry.name)
+					.slice(root.length + 1)
+					.replaceAll("\\", "/")
+			)
+			.sort();
+	try {
+		const old = [
+			"addons/sourcemod/configs/aot/maps.cfg",
+			"cfg/sourcemod/aot.cfg",
+			"scripts/population/robot_giant.pop",
+		];
+		await Promise.all([...old, "addons/sourcemod/scripting/aot.sp"].map(add));
+		expect(await names()).toEqual(old);
+		const newer = [
+			"addons/sourcemod/gamedata/aot.games.txt",
+			"addons/sourcemod/translations/aot.phrases.txt",
+			"addons/sourcemod/translations/de/aot.phrases.txt",
+		];
+		await Promise.all(newer.map(add));
+		expect(await names()).toEqual([...old, ...newer].sort());
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
 });
 
 test("groups of robots that waited for each other no longer do; other files stay", () => {
