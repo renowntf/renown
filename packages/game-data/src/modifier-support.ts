@@ -1,5 +1,5 @@
-// Which modifiers a game server is told to run. A new plugin build loads at the
-// server's next map change, so for a while a server can run a plugin that has
+// Which modifiers a game server is told to run. A new plugin build loads once
+// nobody is on the server, so for a while a server can run a plugin that has
 // never heard of the newest modifiers. Every build since issue #195 names the
 // modifiers it runs in its playlist request (playlist_api.inc). The ones below
 // came with that build or a later one, so a server that does not name them never

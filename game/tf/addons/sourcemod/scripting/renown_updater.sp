@@ -9,10 +9,11 @@
 //
 // With renown_update_channel "stable" this plugin reads stable.txt at every
 // map start and every ten minutes. For another build it downloads the files
-// that changed, checks the size and CRC32 of each, and tells the mercs on the
-// server in one chat line. The files go in when the map ends, so a run is
-// never touched; SourceMod loads a plugin again at a map change when its file
-// changed. An empty server changes map at once.
+// that changed and checks the size and CRC32 of each. They go in only when
+// nobody is on: the server then changes map, and SourceMod loads a plugin
+// again at a map change when its file changed. Never with people on: that
+// unloads plugins in the middle of the map change, and the Missions server
+// crashed there on 28 Dec 2026, in a hook (#351).
 //
 // Safe by default:
 //   - https from one fixed address, no key, and only paths CanUpdate() allows;
@@ -34,7 +35,6 @@
 
 #include <sourcemod>
 #include <ripext>
-#include <renown_chat>
 #tryinclude <renown_build>
 
 #if !defined RENOWN_BUILD_COMMIT
@@ -49,6 +49,9 @@
 
 #define UPDATE_ROOT "https://renowntf.github.io/renown"
 #define UPDATE_EVERY 600.0
+#define UPDATE_EMPTY_EVERY 60.0
+#define UPDATE_EMPTY_CHECKS 2 // in a row: people on their way to a new map are not on for a moment
+#define UPDATE_CHANGE_WITHIN 10.0 // seconds this plugin's own map change may take to start
 #define UPDATE_TRIAL 30.0 // seconds into a map before a new build is judged
 #define UPDATE_TRIAL_STARTS 3 // loads without a verdict before it goes back
 #define UPDATE_MAX_FILES 2048
@@ -58,7 +61,7 @@ public Plugin myinfo =
 {
     name = "Renown updater",
     author = "Renown",
-    description = "Installs new Renown releases at the map change",
+    description = "Installs new Renown releases while the server is empty",
     version = RENOWN_PLUGIN_VERSION,
     url = "https://renown.tf"
 };
@@ -79,6 +82,8 @@ char g_Version[64];  // the build being fetched or waiting for the map change
 int g_Next;
 bool g_Busy;         // a check or a download runs
 bool g_Ready;        // every file of g_Version is in the stage folder
+int g_EmptyChecks;   // checks in a row that found nobody on
+float g_ChangedAt;   // when this plugin changed the map to load a build, 0.0 when it did not
 bool g_Installed;    // swapped in at this map change; the new plugin takes over
 bool g_Trial;        // this build still has to prove it loads
 bool g_Undone;       // the build before this one is back on disk
@@ -104,11 +109,14 @@ public void OnPluginStart()
     WriteLine("running.txt", RENOWN_BUILD_COMMIT);
     StartTrial();
     CreateTimer(UPDATE_EVERY, Timer_Check, _, TIMER_REPEAT);
+    CreateTimer(UPDATE_EMPTY_EVERY, Timer_LoadWhenEmpty, _, TIMER_REPEAT);
 }
 
 public void OnMapStart()
 {
     g_OnMap = true;
+    g_EmptyChecks = 0;
+    g_ChangedAt = 0.0;
 }
 
 public void OnConfigsExecuted()
@@ -125,7 +133,9 @@ public void OnConfigsExecuted()
 public void OnMapEnd()
 {
     g_OnMap = false;
-    if (g_Ready)
+    // Only in the map change LoadBuild() made on an empty server. Counting
+    // people here is no use: SourceMod may already have let them go.
+    if (g_Ready && g_ChangedAt > 0.0 && GetEngineTime() - g_ChangedAt < UPDATE_CHANGE_WITHIN)
     {
         InstallUpdate();
     }
@@ -140,7 +150,7 @@ Action Timer_Check(Handle timer)
 Action Command_Update(int client, int args)
 {
     ReplyToCommand(client, "Renown %s%s%s", RENOWN_PLUGIN_VERSION,
-        g_Ready ? ", next map: " : g_Busy ? ", fetching " : "", g_Ready || g_Busy ? g_Version : "");
+        g_Ready ? ", when nobody is on: " : g_Busy ? ", fetching " : "", g_Ready || g_Busy ? g_Version : "");
     if (!CheckForUpdate())
     {
         ReplyToCommand(client, "No check: off, a local build, or one under way");
@@ -321,15 +331,31 @@ void UpdateReady()
         return;
     }
     g_Ready = true;
-    if (CountPeople() > 0)
+    g_EmptyChecks = 0;
+    LogMessage("Renown %s is here (%d files), it loads when nobody is on", g_Version, g_Files.Length);
+}
+
+Action Timer_LoadWhenEmpty(Handle timer)
+{
+    if (!g_Ready || !g_OnMap || CountPeople() > 0)
     {
-        LogMessage("Renown %s is here (%d files), it loads at the next map change", g_Version, g_Files.Length);
-        RenownChatAll("A new Renown build loads at the next map");
-        return;
+        g_EmptyChecks = 0;
+        return Plugin_Continue;
     }
+    if (++g_EmptyChecks >= UPDATE_EMPTY_CHECKS)
+    {
+        g_EmptyChecks = 0;
+        LoadBuild();
+    }
+    return Plugin_Continue;
+}
+
+void LoadBuild()
+{
     char map[PLATFORM_MAX_PATH];
     GetCurrentMap(map, sizeof(map));
-    LogMessage("Renown %s is here (%d files), changing to %s to load it on this empty server", g_Version, g_Files.Length, map);
+    LogMessage("Renown %s goes in (%d files), changing to %s on this empty server", g_Version, g_Files.Length, map);
+    g_ChangedAt = GetEngineTime();
     ForceChangeLevel(map, "Renown update");
 }
 

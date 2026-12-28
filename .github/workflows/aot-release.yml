@@ -5,7 +5,7 @@
 #   test   runs Renown's unit tests and the AOT self-test with it, in a TF2
 #          server that only bots can play on
 #   pin    all passed: commits the new pin and starts release.yml, which live
-#          servers install from at their next map change
+#          servers install from once nobody is on
 #   hold   something failed: the pin stays, and an issue says which checks.
 #          That release is tried again once the issue is closed. A newer
 #          release is tried as usual.

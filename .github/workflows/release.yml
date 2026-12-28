@@ -8,11 +8,11 @@
 #                changed) and puts the build on GitHub Pages as stable
 #
 # scripting/renown_updater.sp on each server reads stable.txt there and
-# installs the build at the next map change. Nothing here reaches a server,
+# installs the build once nobody is on. Nothing here reaches a server,
 # and no step has a secret.
 #
 # To go back: Run workflow with the release to run again. Servers take it at
-# their next map change, and the next push to master moves them on.
+# it once nobody is on, and the next push to master moves them on.
 # Actions are pinned to commit SHAs.
 name: Release
 
@@ -100,7 +100,7 @@ jobs:
           range=-20
           [ -z "$last" ] || ! git merge-base --is-ancestor "$last" HEAD || range="$last..HEAD"
           {
-            echo "Renown servers install this build by themselves at their next map change. By hand: unzip \`renown-$version.zip\` over the server's folder."
+            echo "Renown servers install this build by themselves once nobody is on. By hand: unzip \`renown-$version.zip\` over the server's folder."
             echo
             echo "### What changed"
             echo

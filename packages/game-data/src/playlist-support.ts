@@ -1,5 +1,5 @@
-// Which playlists a game server can be sent to. A new plugin build loads at the
-// server's next map change, so for a while a server can run a plugin that has
+// Which playlists a game server can be sent to. A new plugin build loads once
+// nobody is on the server, so for a while a server can run a plugin that has
 // never heard of the newest playlists: it drops the order to change to one, and
 // the squad waiting for it would never get its server. Every build since
 // issues #185 and #188 names the playlists it runs in its heartbeat
