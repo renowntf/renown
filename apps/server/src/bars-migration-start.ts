@@ -1,6 +1,7 @@
 import { Clock, Duration, Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { payBackAustraliums } from "./australium-payback";
 import { payDeferredBarCredits } from "./bar-store";
 import {
 	type BarsMigrationResult,
@@ -18,7 +19,8 @@ import { Database } from "./services/database";
 // crash loop would take the API down); retryBarsMigration runs it again in
 // the background, 30 seconds later and then doubling up to 10 minutes,
 // until one passes. Once released, the credits deferred while held are
-// paid.
+// paid, and the four Australium purchases of #350 are paid back once
+// (australium-payback.ts).
 //
 // Each run also moves what is left in renown_metal_ledger: moveLedger in
 // bars-migration.ts runs every time, inserts only the entries the new
@@ -82,9 +84,32 @@ const payDeferred = Effect.gen(function* () {
 	)
 );
 
+/** Pays the Australium purchases of #350 back, once. True when it went
+ *  through; a count that is not the expected one is logged, not retried. */
+const payBack = Effect.gen(function* () {
+	const database = yield* Database;
+	const now = new Date(yield* Clock.currentTimeMillis);
+	const result = yield* database.run((db) => payBackAustraliums(db, now));
+	const line = `Australium payback (#350): ${result.found} purchases found, ${result.paid} paid back now, the buyers' balances together ${result.balances.before} before and ${result.balances.after} after`;
+	if (result.refused) {
+		yield* Effect.logError(`${line}. Not what was counted: nobody was paid`);
+	} else {
+		yield* Effect.logInfo(line);
+	}
+	return true;
+}).pipe(
+	Effect.catchCause((cause) =>
+		Effect.logError(
+			"Renown could not pay the Australium purchases back",
+			cause
+		).pipe(Effect.as(false))
+	)
+);
+
 /**
  * While the wallets are held, one migration run, releasing them when it
- * keeps the totals; then the deferred credits. True when both are done.
+ * keeps the totals; then the deferred credits and the Australium payback.
+ * True when all are done.
  */
 export function settleBars(migrate: BarsMigrate = migrateForReal) {
 	return Effect.gen(function* () {
@@ -95,7 +120,10 @@ export function settleBars(migrate: BarsMigrate = migrateForReal) {
 			releaseBars();
 			yield* Effect.logInfo("Australium bar wallets released");
 		}
-		return yield* payDeferred;
+		if (!(yield* payDeferred)) {
+			return false;
+		}
+		return yield* payBack;
 	});
 }
 
