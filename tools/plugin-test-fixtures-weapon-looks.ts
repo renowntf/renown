@@ -6,6 +6,7 @@
 
 import {
 	AUSTRALIUM_WEAPONS,
+	australiumGoldItems,
 	SHEEN_KILLSTREAK_TIER,
 	sheens,
 } from "../packages/game-data/src/index";
@@ -17,7 +18,7 @@ export function weaponLookFixtureLines(
 	return [
 		'\t"weapon_looks"',
 		"\t{",
-		`\t\t"gold_items"\t${kvString(AUSTRALIUM_WEAPONS.map((entry) => entry.defindex).join(","))}`,
+		`\t\t"gold_items"\t${kvString(AUSTRALIUM_WEAPONS.flatMap(australiumGoldItems).join(","))}`,
 		`\t\t"sheens"\t${kvString(sheenNumbers.join(","))}`,
 		`\t\t"killstreak"\t"${SHEEN_KILLSTREAK_TIER}"`,
 		"\t}",

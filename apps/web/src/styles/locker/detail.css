@@ -52,6 +52,10 @@
 	line-height: 1.4;
 }
 
+.lk-detail__limit {
+	color: var(--rn-red-dark);
+}
+
 .lk-detail__source {
 	display: flex;
 	flex-wrap: wrap;

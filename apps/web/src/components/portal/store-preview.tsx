@@ -65,7 +65,7 @@ function ownedLine(good: StoreGood, wearable: boolean): string {
 	if (wearable) {
 		return "Yours. Wear it in your Loadout.";
 	}
-	return "Yours. Gold in the server whenever you carry it.";
+	return "Yours. It shows in the server by itself, with nothing to equip.";
 }
 
 /**
@@ -285,6 +285,9 @@ export function StorePreview({
 					<h2>{good.name}</h2>
 					<p className="mc-preview__kind">{kindLine(good, season)}</p>
 					<p className="mc-preview__blurb">{good.blurb}</p>
+					{good.item?.limit ? (
+						<p className="mc-preview__limit">{good.item.limit}</p>
+					) : null}
 					{earned ? <p className="mc-preview__earn">{earned}</p> : null}
 
 					{owned ? (

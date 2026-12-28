@@ -76,6 +76,9 @@ function Rows({
 					<span className="mc-cart__name">
 						<b>{good.name}</b>
 						<small>{typeWords(good)}</small>
+						{good.item?.limit ? (
+							<span className="mc-cart__limit">{good.item.limit}</span>
+						) : null}
 					</span>
 					<StorePrice bars={good.bars} />
 					{onRemove ? (

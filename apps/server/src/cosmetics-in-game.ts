@@ -1,4 +1,5 @@
 import {
+	australiumGoldItems,
 	australiumWeapon,
 	type CosmeticItem,
 	type CosmeticLoadout,
@@ -240,7 +241,9 @@ export function inGameWeapons(
 	for (const id of owned) {
 		const weapon = australiumWeapon(id);
 		if (weapon) {
-			gold.add(weapon.defindex);
+			for (const defindex of australiumGoldItems(weapon)) {
+				gold.add(defindex);
+			}
 		}
 	}
 	const weapons: InGameWeapons = {

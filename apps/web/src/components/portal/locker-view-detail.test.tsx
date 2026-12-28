@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import {
+	australiums,
 	COSMETIC_CATALOG,
 	DEFAULT_SEASON,
 	LAUNCH_UPDATE,
@@ -42,9 +43,9 @@ function noAction(): void {
 	// The detail is only drawn here.
 }
 
-/** The detail's kind line, where the season's words go. */
-function kindLine(item: CosmeticItem): string {
-	const html = renderToStaticMarkup(
+/** The detail of an item in the Store, signed out. */
+function detailHtml(item: CosmeticItem): string {
+	return renderToStaticMarkup(
 		<Detail
 			authenticated={false}
 			bars={0}
@@ -60,8 +61,26 @@ function kindLine(item: CosmeticItem): string {
 			season={DEFAULT_SEASON}
 		/>
 	).replaceAll("<!-- -->", "");
-	return html.match(KIND_LINE)?.[1] ?? "";
 }
+
+/** The detail's kind line, where the season's words go. */
+function kindLine(item: CosmeticItem): string {
+	return detailHtml(item).match(KIND_LINE)?.[1] ?? "";
+}
+
+describe("an Australium weapon says which copies do not turn gold", () => {
+	test("the Rocket Launcher names the plain stock one", () => {
+		const item = parseItem(
+			australiums.find((entry) => entry.weapon === "rocket-launcher")
+		);
+		if (!item) {
+			throw new Error("No Australium Rocket Launcher in the catalog");
+		}
+		expect(detailHtml(item)).toContain(
+			"Does not turn gold: the plain stock one, the Festive one"
+		);
+	});
+});
 
 describe("the Items detail names the season key from the season config", () => {
 	test("a launch-era item reads The Foundry, not a season number", () => {

@@ -258,7 +258,7 @@ export function useLocker({
 			setNote(
 				isCosmeticSlot(item.kind)
 					? `${item.name} is yours. Equip it to wear it.`
-					: `${item.name} is yours. It is gold in the server whenever you carry it.`
+					: `${item.name} is yours. It shows in the server by itself, with nothing to equip.`
 			);
 		} else {
 			failPurchaseFx(button);

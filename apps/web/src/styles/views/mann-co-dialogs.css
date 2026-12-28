@@ -182,6 +182,14 @@
 	color: rgba(236, 227, 203, 0.86);
 }
 
+/* What the good does not do, read before the price (#350). */
+.mc-preview__limit {
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.3;
+	color: #f2a48f;
+}
+
 .mc-preview__earn {
 	font-family: var(--rn-label);
 	font-size: 16px;
@@ -300,6 +308,13 @@
 	line-height: 1;
 	color: var(--mc-dim);
 	text-transform: uppercase;
+}
+
+.mc-cart__limit {
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1.25;
+	color: #f2a48f;
 }
 
 .mc-cart__remove {

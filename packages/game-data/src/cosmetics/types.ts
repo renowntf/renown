@@ -161,6 +161,8 @@ export interface CosmeticItem {
 	/** A picture in the site's public folder, such as a hat's backpack icon. */
 	image?: string;
 	kind: CosmeticKind;
+	/** What it does not do, told before it is bought (australium). */
+	limit?: string;
 	name: string;
 	quality: CosmeticQuality;
 	/** useful: the item it upgrades (an animated pose needs its pose). */

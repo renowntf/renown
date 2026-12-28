@@ -46,6 +46,7 @@ describe("weapon looks in the catalog", () => {
 			id: "australium-tomislav",
 			image: "/assets/renown/cosmetics/australium/tomislav.webp",
 			kind: "australium",
+			limit: "Does not turn gold: a war-painted Tomislav.",
 			name: "Australium Tomislav",
 			quality: "strange",
 			source: { bars: 135, kind: "bars" },
@@ -55,6 +56,7 @@ describe("weapon looks in the catalog", () => {
 			alsoEarned: { how: "Master the Tomislav (weapon mastery Rank V)" },
 			classes: ["heavy"],
 			kind: "australium",
+			limit: "Does not turn gold: a war-painted Tomislav.",
 			quality: "strange",
 			weapon: "tomislav",
 		});

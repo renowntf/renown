@@ -99,6 +99,7 @@ void MarkRenownTfLoadoutNativesOptional()
 #if defined RENOWN_TESTS
     // The test build's in-game check names an item (tf_loadout_live_tests.inc).
     MarkNativeAsOptional("TF2Attrib_SetFromStringValue");
+    MarkRenownWeaponGoldLiveNativesOptional();
 #endif
 }
 

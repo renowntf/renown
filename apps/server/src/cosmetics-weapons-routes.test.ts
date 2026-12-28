@@ -155,6 +155,11 @@ describe("Australium weapons", () => {
 		expect((await player()).weapons).toEqual({ australium: [194, 424] });
 	});
 
+	test("the SMG is told with its plain and Festive copies", async () => {
+		await seedWallet(merc.steamId, [australiumItemId("smg")]);
+		expect((await player()).weapons).toEqual({ australium: [16, 203, 1149] });
+	});
+
 	test("the catalog lists all nineteen with a bar price and a way to earn them", async () => {
 		const answer = await json<{ items: CosmeticItem[] }>(
 			"/api/renown/cosmetics"

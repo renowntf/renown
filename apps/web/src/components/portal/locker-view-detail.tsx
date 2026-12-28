@@ -95,6 +95,9 @@ export function Detail({
 					{seasonWords ? ` · ${seasonWords}` : ""}
 				</p>
 				<p className="lk-detail__blurb">{item.blurb}</p>
+				{item.limit ? (
+					<p className="lk-detail__blurb lk-detail__limit">{item.limit}</p>
+				) : null}
 				<p className="lk-detail__source">
 					{item.source.kind === "bars" ? (
 						<>
@@ -128,7 +131,7 @@ export function Detail({
 									? equipped
 										? "Yours, and you are wearing it."
 										: "Yours. Wear it in your Loadout."
-									: "Yours. Gold in the server whenever you carry it."}
+									: "Yours. It shows in the server by itself, with nothing to equip."}
 							</small>
 							{isCosmeticSlot(item.kind) ? (
 								<button
@@ -150,7 +153,7 @@ export function Detail({
 						</button>
 					) : mine && !isCosmeticSlot(item.kind) ? (
 						<small className="lk-detail__why">
-							Yours. Gold in the server whenever you carry it.
+							Yours. It shows in the server by itself, with nothing to equip.
 						</small>
 					) : mine ? (
 						equipped ? (

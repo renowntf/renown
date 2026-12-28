@@ -83,6 +83,10 @@ export function parseItem(value: unknown): CosmeticItem | null {
 	if (weapon) {
 		item.weapon = weapon;
 	}
+	const limit = text(raw.limit);
+	if (limit) {
+		item.limit = limit;
+	}
 	const alsoEarned = text(record(raw.alsoEarned)?.how);
 	if (alsoEarned) {
 		item.alsoEarned = { how: alsoEarned };

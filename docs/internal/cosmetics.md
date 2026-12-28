@@ -242,7 +242,7 @@ How the weapon looks work:
 
 - The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour, on join and every sync tick.
 - On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
-- Only the nineteen gold-style items can turn gold; anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
+- Only the items TF2 can draw gold turn gold (the nineteen, and the plain and Festive SMG; `sm_renown_test_weaponlooks` prints which copy of each does); anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
 - A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).
 - Robots and other bots wear nothing. `renown_weapon_looks 0` turns it off. Without tf2attributes nothing is set.
 

@@ -17,10 +17,13 @@
 //
 // A weapon is never swapped for another item: MvM keeps a merc's upgrades by
 // the weapon's item definition, so a swap could lose them. Gold therefore
-// shows on the items TF2 gives a gold style (g_RenownGoldItems): the eight
-// unlock weapons always, and a stock weapon when the merc carries its
-// Upgradeable copy (a Strange, renamed or killstreak one). A killstreak kit
-// or Australium the merc already has on their own TF2 item is left as it is.
+// shows on the items TF2 can draw gold (g_RenownGoldItems): the eight unlock
+// weapons, a stock weapon when the merc carries its Upgradeable copy (a
+// Strange, renamed or killstreak one), and every SMG. The plain stock items,
+// the Festive ones and the Botkillers have no gold style, or a model without
+// the gold skin; the Store says so before a merc pays (#350). A killstreak
+// kit or Australium the merc already has on their own TF2 item is left as it
+// is.
 //
 // Design: apps/fumadocs/content/docs/cosmetics.mdx, "In the server".
 
@@ -32,8 +35,9 @@
 #define RENOWN_WEAPON_SOC_ATTRIBUTES 20
 
 // The items TF2 gives a gold style (items_game.txt: the style whose picture
-// ends in "_gold"), the same list as AUSTRALIUM_WEAPONS in game-data
-// cosmetics/weapons.ts. Anything else in the answer is dropped, so a wrong
+// ends in "_gold") and a model with that skin, the same list as
+// AUSTRALIUM_WEAPONS and their copies in game-data cosmetics/weapons.ts.
+// weapon_gold_live_tests.inc checks it against TF2's files. Anything else in the answer is dropped, so a wrong
 // answer can never restyle another item.
 int g_RenownGoldItems[] =
 {
@@ -54,6 +58,8 @@ int g_RenownGoldItems[] =
     36,  // Blutsauger
     201, // Sniper Rifle (Upgradeable)
     203, // SMG (Upgradeable)
+    16,  // SMG
+    1149, // Festive SMG
     194, // Knife (Upgradeable)
     61,  // Ambassador
 };

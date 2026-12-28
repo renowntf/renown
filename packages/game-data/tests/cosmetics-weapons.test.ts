@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	AUSTRALIUM_MASTERY_RANK,
 	AUSTRALIUM_WEAPONS,
+	australiumGoldItems,
 	australiumItemId,
 	australiumWeapon,
 	BATTLE_PASS_THEME_IDS,
@@ -95,6 +96,32 @@ describe("Australium weapons", () => {
 		expect(
 			new Set(AUSTRALIUM_WEAPONS.map((entry) => entry.defindex)).size
 		).toBe(19);
+	});
+
+	test("every gold copy is an item of that weapon only", () => {
+		const items = AUSTRALIUM_WEAPONS.flatMap(australiumGoldItems);
+		expect(new Set(items).size).toBe(items.length);
+		for (const entry of AUSTRALIUM_WEAPONS) {
+			for (const defindex of australiumGoldItems(entry)) {
+				expect(weaponForDefindex(defindex)?.id).toBe(entry.weapon);
+			}
+		}
+		// TF2 gives the plain and the Festive SMG the gold style as well.
+		const smg = australiumWeapon(australiumItemId("smg"));
+		expect(smg && australiumGoldItems(smg)).toEqual([203, 16, 1149]);
+	});
+
+	test("the shelf says which copies do not turn gold", () => {
+		for (const item of gold) {
+			const entry = australiumWeapon(item.id);
+			// TF2 has no Festive, Botkiller or war-painted Blutsauger.
+			expect(item.limit === undefined).toBe(entry?.weapon === "blutsauger");
+			const plainStays = entry?.stock && entry.copies.length === 0;
+			expect(item.limit?.includes("the plain stock one") ?? false).toBe(
+				plainStays ?? false
+			);
+			expect(item.blurb.includes("upgradeable copy")).toBe(plainStays ?? false);
+		}
 	});
 
 	test("no equip slot, a bar price, and mastering the weapon pays it too", () => {

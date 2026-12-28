@@ -5,6 +5,8 @@
 
 // Every class's weapons and their copies, in game (#194).
 #include "renown/mastery_live_tests.inc"
+// Which copy of each Australium weapon turns gold (#350).
+#include "renown/weapon_gold_live_tests.inc"
 
 // Weapon looks: tests (RENOWN_TESTS builds only). Included from renown.sp's
 // test block, after tests.inc.
@@ -20,7 +22,8 @@
 // only the merc's weapons wear them, that a second dressing changes nothing,
 // that the TF2 loadout read does not report them as the merc's own item,
 // and that an empty answer takes them off. Needs tf2attributes; without it
-// the live part says so and checks that nothing was set.
+// the live part says so and checks that nothing was set. Then the merc gets
+// every copy of the nineteen Australium weapons (weapon_gold_live_tests.inc).
 
 #if defined RENOWN_TESTS
 #include <testing>
@@ -80,6 +83,8 @@ public void RenownTest_WeaponLookRules()
     AssertTrue("the Upgradeable Scattergun has a gold style", IsRenownGoldItem(200));
     AssertTrue("the Ambassador has a gold style", IsRenownGoldItem(61));
     AssertFalse("the stock Rocket Launcher has none", IsRenownGoldItem(RENOWN_WEAPON_LOOKS_STOCK_ROCKET));
+    AssertTrue("the plain SMG has one", IsRenownGoldItem(16));
+    AssertFalse("the Festive Black Box has none in its model", IsRenownGoldItem(1085));
     AssertFalse("item 0 has none", IsRenownGoldItem(0));
 
     int merc = FindRenownWeaponLooksTestSlot();
@@ -185,6 +190,7 @@ public Action Timer_RenownTestWeaponLooks(Handle timer)
     if (mercAlive)
     {
         CheckRenownWeaponLooksLiveMerc(merc);
+        RunRenownWeaponGoldLive(merc);
     }
     if (merc > 0)
     {

@@ -52,6 +52,11 @@ MM_URL=https://github.com/alliedmodders/metamod-source/releases/download/1.12.0.
 MM_SHA256=12605ab107b2dbf0c3820b48c37b0e5fc0dde92acbb8d7282e6a92d06aa36a74
 # The SourcePawn NavMesh parser compile-sourcemod.ps1 builds, same commit.
 NAVMESH_COMMIT=2179f82ea57410a8840cef6f85b1f66e78f54657
+# The library plugins the live servers run (tools/fetch-sourcemod-runtime.ps1),
+# same versions: the weaponlooks check sets TF2's item attributes and reads
+# its item list.
+ATTRIB_URL=https://github.com/FlaminSarge/tf2attributes/releases/download/v1.7.5
+ECON_URL=https://github.com/nosoop/SM-TFEconData/releases/download/0.19.1.8
 STEAMCMD_URL=https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
 TF2_APP=232250
 SERVER=$CACHE/tf2ds
@@ -259,6 +264,22 @@ install_server() {
 	say "server: $(du -sh "$SERVER" | cut -f1), $(ls "$SERVER" | grep -E '^srcds_run' | tr '\n' ' ')"
 }
 
+# The library plugins, only for the check that needs them: the other checks run
+# without, as they always have.
+install_libraries() {
+	local mod=$SERVER/tf/addons/sourcemod
+	rm -f "$mod/plugins/tf2attributes.smx" "$mod/plugins/tf_econ_data.smx"
+	case " $* " in
+		*" --live weaponlooks "*) ;;
+		*) return 0 ;;
+	esac
+	cp "$(download "$ATTRIB_URL/tf2attributes.smx" tf2attributes-1.7.5.smx 29e7fd6221924dbf6fa52bba5da33933e0c7e1a96b884b1094c0de635bc0352c)" "$mod/plugins/tf2attributes.smx"
+	cp "$(download "$ATTRIB_URL/tf2.attributes.txt" tf2.attributes-1.7.5.txt fe942eb5d8529dee7042782c0f241bfc3417ad91ea533f11540ca85db57a3e11)" "$mod/gamedata/tf2.attributes.txt"
+	cp "$(download "$ECON_URL/tf_econ_data.smx" tf_econ_data-0.19.1.8.smx bcabda17e600c5bd878872abbc81945e2d84091f40974cd9b3b0de59714eb369)" "$mod/plugins/tf_econ_data.smx"
+	cp "$(download "$ECON_URL/tf2.econ_data.txt" tf2.econ_data-0.19.1.8.txt 252616eb4d70e6da88029702fa69ab51f68611e7a5c01557bd2f52b8020fc1a6)" "$mod/gamedata/tf2.econ_data.txt"
+	say "library plugins: tf2attributes 1.7.5, tf_econ_data 0.19.1.8"
+}
+
 # Where the server was when it crashed: the native stack from its core file.
 # The run writes one when $RENOWN_CORE_DIR is set and the kernel's core_pattern
 # points there (release.yml); without them there is nothing to read.
@@ -313,6 +334,7 @@ case "${1:-}" in
 		AOT_DIR=$(aot_checkout)
 		export AOT_DIR
 		install_server
+		install_libraries "$@"
 		hold_server
 		cd "$ROOT"
 		status=0
