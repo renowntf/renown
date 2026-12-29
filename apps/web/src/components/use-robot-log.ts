@@ -7,7 +7,6 @@
 // answers, the Book falls back to the robots of the missions you cleared.
 
 import { env } from "@renown/env/web";
-import type { MvmRobotDefinition } from "@renown/game-data";
 import { BOOK_ROBOTS, isHalloweenBossId } from "@renown/game-data";
 import { useEffect, useState } from "react";
 
@@ -126,12 +125,4 @@ export function useRobotLog(authenticated: boolean): RobotLogMap | null {
 		return () => controller.abort();
 	}, [authenticated]);
 	return log;
-}
-
-/** Whether the log has met a robot. */
-export function loggedLine(
-	log: RobotLogMap | null | undefined,
-	robot: Pick<MvmRobotDefinition, "id">
-): RobotLogLine | undefined {
-	return log?.get(robot.id);
 }

@@ -120,10 +120,6 @@ export const STORE_SORTS = [
 ] as const;
 export type StoreSort = (typeof STORE_SORTS)[number]["id"];
 
-export function isStoreSort(value: string): value is StoreSort {
-	return STORE_SORTS.some((entry) => entry.id === value);
-}
-
 /**
  * The goods in the order asked for. Whatever the order, what you own goes
  * last: a store shows what it can still sell you first.

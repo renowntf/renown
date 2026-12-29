@@ -6,28 +6,12 @@
 // every scroll area (lib/scroll-fade.ts). This hook lets the mouse wheel
 // move it and keeps the open board in view.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { FADE_X } from "@/lib/scroll-fade";
 
 /** The windows that get the fixed screen: the same line as stats-screen.css. */
 const FIXED_SCREEN = "(min-width: 1000px) and (min-height: 620px)";
-
-/** True while the window is big enough for the fixed screen. */
-export function useFixedScreen(): boolean {
-	const [fixed, setFixed] = useState(false);
-	useEffect(() => {
-		if (typeof window.matchMedia !== "function") {
-			return;
-		}
-		const query = window.matchMedia(FIXED_SCREEN);
-		const update = () => setFixed(query.matches);
-		update();
-		query.addEventListener("change", update);
-		return () => query.removeEventListener("change", update);
-	}, []);
-	return fixed;
-}
 
 /** How far a wheel that counts in lines moves the row, per line. */
 const WHEEL_LINE = 32;

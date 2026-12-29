@@ -80,11 +80,6 @@ function allowVote(steamId: string, now: number): boolean {
 	return true;
 }
 
-/** Forgets the limiter (tests). */
-export function clearSiteRatingLimiter(): void {
-	votesBy.clear();
-}
-
 function registerVote(
 	app: Hono<AppEnv>,
 	kind: CrowdRatingKind,

@@ -130,26 +130,12 @@ function applySettings() {
 
 subscribeSoundSettings(applySettings);
 
-const readyListeners = new Set<() => void>();
-
 /** The audio context and the music channel, once sound is allowed. */
 export function musicOutput(): {
 	context: AudioContext;
 	input: GainNode;
 } | null {
 	return context && music ? { context, input: music } : null;
-}
-
-/** Calls back once sound is allowed (at once if it already is). */
-export function onSoundReady(listener: () => void): () => void {
-	if (context) {
-		listener();
-		return () => undefined;
-	}
-	readyListeners.add(listener);
-	return () => {
-		readyListeners.delete(listener);
-	};
 }
 
 // ---------- Playing ----------
@@ -222,10 +208,6 @@ export function unlockSound() {
 	effects.connect(master);
 	music.connect(master);
 	master.connect(context.destination);
-	for (const listener of readyListeners) {
-		listener();
-	}
-	readyListeners.clear();
 	for (const id of FIRST_SOUNDS) {
 		load(id);
 	}

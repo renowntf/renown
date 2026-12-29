@@ -318,9 +318,3 @@ export function parseMeSteamId(answer: unknown): string | undefined {
 	const id = text(box?.steamId, box?.steamid, box?.steamID);
 	return id && /^\d{17}$/.test(id) ? id : undefined;
 }
-
-/** An error line from a refused answer, for a toast. */
-export function parseError(answer: unknown): string | undefined {
-	const box = record(answer);
-	return text(box?.error, box?.message, record(box?.error)?.message);
-}

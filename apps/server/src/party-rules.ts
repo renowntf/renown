@@ -451,12 +451,3 @@ export function entryClears(
 		cleared: ids(cleared),
 	};
 }
-
-/** The entries a player has cleared (in their current round, with rounds). */
-export function clearedEntries(
-	rows: readonly ClearRow[],
-	entries: readonly PlaylistEntry[],
-	roundStarts?: ReadonlyMap<string, number>
-): string[] {
-	return entryClears(rows, entries, roundStarts).cleared;
-}

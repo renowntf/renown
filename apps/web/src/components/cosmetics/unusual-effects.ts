@@ -12,8 +12,6 @@
 import type { UnusualEffectId } from "./types";
 
 export const BOX = 260;
-/** The avatar inside the box, as fractions of the avatar's own size. */
-export const AVATAR_IN_BOX = { left: 55, size: 150, top: 80 } as const;
 
 const TAU = Math.PI * 2;
 const HEAD = { x: 130, y: 82 };

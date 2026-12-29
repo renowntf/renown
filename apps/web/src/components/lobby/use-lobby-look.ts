@@ -132,13 +132,6 @@ export function setMapClears(clears: MapClears) {
 	publish();
 }
 
-/** Shows an art in its slot without keeping it; null puts the equipped one
- * back. */
-export function tryOnArt(slot: ArtSlot, key: string | null) {
-	tryOn = { ...tryOn, [slot]: key ?? undefined };
-	publish();
-}
-
 /** Keeps an art equipped. Answers false for art this merc cannot keep. */
 export function equipArt(art: BackgroundArt): boolean {
 	if (!canKeepArt(art, mapClears ?? NO_CLEARS)) {

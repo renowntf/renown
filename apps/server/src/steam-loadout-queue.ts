@@ -27,11 +27,6 @@ const running = new Set<Promise<void>>();
 let backOff = { level: 0, until: 0 };
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-/** Until when Steam is left alone after a failure; 0 when it is not. */
-export function steamBackOffUntil(now: number): number {
-	return now < backOff.until ? backOff.until : 0;
-}
-
 function noteAnswer(ok: boolean) {
 	const now = Date.now();
 	if (ok) {

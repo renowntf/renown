@@ -177,30 +177,6 @@ export function MyMvmStats({
 	return <StatSheet heading="My stats" season={season} sheet={load.data} />;
 }
 
-/** A merc's public page: their sheet, left out while there is none. */
-export function PlayerMvmStatsShelf({
-	displayName,
-	season,
-	steamId,
-}: {
-	displayName: string;
-	season: Pick<SeasonConfig, "id" | "label">;
-	steamId: string;
-}) {
-	const load = usePlayerStatSheet(steamId);
-	const open = useBoardOpen("mvmStats");
-	if (!(open && load.status === "ready")) {
-		return null;
-	}
-	return (
-		<StatSheet
-			heading={`${displayName}'s MvM stats`}
-			season={season}
-			sheet={load.data}
-		/>
-	);
-}
-
 /** Stats > All mercs: every merc's totals added up, over the scopes that
  *  count anything; nothing while loading, failed or empty. */
 export function CommunityMvmStats({

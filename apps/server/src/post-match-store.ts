@@ -55,19 +55,6 @@ export async function ensurePostMatchIndexes(db: Db): Promise<void> {
 	await postMatchGroups(db).createIndex({ state: 1, endsAt: 1 });
 }
 
-/** The latest group a merc is in, while it is kept. */
-export async function readGroupOf(
-	db: Db,
-	steamId: string
-): Promise<StoredGroup | null> {
-	const rows = await postMatchGroups(db)
-		.find({ memberIds: steamId })
-		.sort({ openedAt: -1 })
-		.limit(1)
-		.toArray();
-	return rows[0] ?? null;
-}
-
 /** The signed-in identity of a merc the API acts for without a request. */
 export interface ActingPlayer {
 	/** False when the account is banned. */
