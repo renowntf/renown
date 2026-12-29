@@ -11,7 +11,6 @@ import type {
 	RenownNotification,
 } from "@renown/game-data";
 import {
-	ANNOUNCEMENT_ID_PREFIX,
 	defaultNotificationActions,
 	notificationKindInfo,
 	sortNotifications,
@@ -44,10 +43,6 @@ export const EMPTY_LEDGER: NotificationLedger = {
 
 export function isLocalNotification(item: RenownNotification): boolean {
 	return item.id.startsWith(LOCAL_ID_PREFIX);
-}
-
-export function isAnnouncementId(id: string): boolean {
-	return id.startsWith(ANNOUNCEMENT_ID_PREFIX);
 }
 
 /** The data keys that name the thing a notice is about. */

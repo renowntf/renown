@@ -115,6 +115,8 @@ export interface ContractRotationContractAnswer {
 	reward: ContractRotationReward;
 	statKey: string;
 	title: string;
+	/** The merc follows it in game. Left out when they do not. */
+	tracked?: true;
 }
 
 /** `GET /api/renown/contracts/rotation`. Signed out: no progress, no
@@ -143,6 +145,14 @@ export interface ContractRerollAnswer {
 	contract: ContractRotationContractAnswer;
 	rerollsLeft: number;
 }
+
+/** `POST /api/renown/contracts/track`: every contract tracked now. */
+export interface ContractTrackAnswer {
+	tracked: string[];
+}
+
+/** Open contracts a merc can track at once: what fits the side panel. */
+export const CONTRACT_TRACK_MAX = 3;
 
 export const CONTRACT_ROTATION_DAY_MS = DAY_MS;
 /** Tuesday, in Date#getUTCDay (lib/rotation-calendar.ts). */

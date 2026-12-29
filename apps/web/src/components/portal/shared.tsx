@@ -4,8 +4,6 @@
 // sign-in strip, and the small text helpers.
 
 import {
-	type PassRewardItem,
-	type PassRewardKind,
 	PLAYLISTS,
 	type PlaylistDefinition,
 	type PlaylistId,
@@ -22,30 +20,6 @@ import {
 	INVASION_GLYPH,
 	RAID_GLYPH,
 } from "./playlist-glyphs";
-
-/** What each kind of pass reward is, in words a player knows. */
-export const PASS_KIND_NAMES: Readonly<Record<PassRewardKind, string>> = {
-	aura: "aura",
-	badge: "badge",
-	banner: "banner",
-	emote: "emote",
-	sheen: "weapon sheen",
-	title: "title",
-	trail: "trail",
-};
-
-/** A pass reward's own name, without the level number the catalog appends
- * ("Hello, Merc · 02" is shown as "Hello, Merc"). */
-export function passRewardLabel(item: PassRewardItem): string {
-	return item.label.replace(/ · \d+$/, "");
-}
-
-/** The reward with what it is: "Hello, Merc emote", "Ready Up title". */
-export function passRewardName(item: PassRewardItem): string {
-	const label = passRewardLabel(item);
-	const kind = PASS_KIND_NAMES[item.kind];
-	return label.toLowerCase().endsWith(kind) ? label : `${label} ${kind}`;
-}
 
 /** Each class as the game draws it on the scoreboard (TF2's
  * leaderboard_class_* icons, 64 px square). Only for marks of 24 px or less:
@@ -68,7 +42,6 @@ export const SLOT_ICON_URLS: Readonly<Record<WeaponSlot, string>> = {
 	primary: "/assets/tf2/slot-primary.png",
 	secondary: "/assets/tf2/slot-secondary.png",
 };
-export const SPELLBOOK_IMAGE_URL = "/assets/tf2/spellbook.png";
 export const MVM_CASH_IMAGE_URL = "/assets/tf2/mvm-credits.webp";
 export const AUSTRALIUM_BAR_IMAGE_URL =
 	"/assets/renown/currency/australium-bar.png";

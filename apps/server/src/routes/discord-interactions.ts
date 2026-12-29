@@ -31,9 +31,6 @@ export const DISCORD_INTERACTIONS_PATH = "/api/discord/interactions";
  *  (apps/web/src/app/discord/card): public data only, by ids. */
 export const DISCORD_CARD_PATH = "/api/discord/card";
 
-/** Discord's own requests are small; this is well above any of them. */
-export const DISCORD_INTERACTION_MAX_BYTES = 65_536;
-
 /** Where the bot's in-process reads of this API's public routes go. */
 const SELF = "http://renown.internal";
 const NO_STORE = { "Cache-Control": "no-store" };

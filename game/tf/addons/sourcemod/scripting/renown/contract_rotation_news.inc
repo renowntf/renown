@@ -45,6 +45,7 @@ static void ReadRenownRotationPart(int client, JSONObject part, int kind)
         g_RenownRotationXp[client][slot] = ClampRenownCount(GetRenownJsonInt(entry, "xp"), RENOWN_ROTATION_XP_CAP);
         g_RenownRotationBars[client][slot] = ClampRenownCount(GetRenownJsonInt(entry, "bars"), RENOWN_ROTATION_BAR_CAP);
         g_RenownRotationDone[client][slot] = GetRenownJsonBool(entry, "done") || g_RenownRotationProgress[client][slot] >= goal;
+        g_RenownRotationTracked[client][slot] = GetRenownJsonBool(entry, "tracked");
         delete entry;
         count++;
     }

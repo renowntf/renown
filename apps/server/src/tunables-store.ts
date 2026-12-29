@@ -63,13 +63,6 @@ export function storedTunables(
 	return out;
 }
 
-/** The tunables in force for a config. */
-export function tunablesOf(
-	config: Pick<RenownAdminConfig, "tunables"> | null | undefined
-): TunableValues {
-	return effectiveTunables(config);
-}
-
 /** The season in force, by Admin's season schedule. */
 export function seasonInForce(
 	config: Pick<RenownAdminConfig, "season" | "tunables">,
@@ -80,19 +73,6 @@ export function seasonInForce(
 		now,
 		seasonScheduleWith(effectiveTunables(config), config.tunables)
 	);
-}
-
-/**
- * Whether progress tagged with a season counts in the season in force: it
- * does when it is that season's, and always when Admin turned off the reset
- * it stands for.
- */
-export function countsThisSeason(
-	values: TunableValues,
-	reset: "resetLeaderboard" | "resetPassLevel" | "resetXp",
-	same: boolean
-): boolean {
-	return same || !values.seasons[reset];
 }
 
 /** Service badges with the XP and the year cap in force. */

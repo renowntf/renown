@@ -27,6 +27,7 @@ export const STEAM_FEATURES = {
 	reroll: "contract rerolls",
 	"season-pass": "pass rewards",
 	surges: "surge reminders",
+	track: "tracked contracts",
 	vote: "community votes",
 } as const;
 

@@ -8,16 +8,11 @@ import { createMemoryBus } from "./memory-bus";
 
 export type { BusEvent, EventBus } from "./bus";
 
-let bus: EventBus = createMemoryBus();
+const bus: EventBus = createMemoryBus();
 
 /** The bus every publisher and stream uses. */
 export function eventBus(): EventBus {
 	return bus;
-}
-
-/** Puts another bus in place (a shared one, or a fresh one for a test). */
-export function setEventBus(next: EventBus): void {
-	bus = next;
 }
 
 /** Passes on something of the moment (bus.ts `pass`). It never throws. */

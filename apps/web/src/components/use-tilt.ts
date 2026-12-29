@@ -19,8 +19,6 @@ import { useEffect, useRef } from "react";
 import { REDUCED_MOTION_QUERY } from "@/lib/reduced-motion";
 
 export const TILT_DEGREES = 15;
-export const TILT_PERSPECTIVE_PX = 1000;
-export const TILT_HOVER_SCALE = 1.05;
 const TILT_SPRING = { damping: 32, mass: 0.6, stiffness: 320 } as const;
 /** Small steps keep the spring stable when a frame comes late. */
 const MAX_STEP_SECONDS = 1 / 120;

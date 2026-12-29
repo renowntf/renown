@@ -22,8 +22,6 @@ import {
 	type MouseEvent,
 	type ReactNode,
 	useContext,
-	useEffect,
-	useState,
 } from "react";
 
 import { useWayIn } from "../board-gate";
@@ -130,39 +128,6 @@ export function RunTime({ ms }: { ms: number }) {
 		<span className="rc-time">
 			{text.slice(0, dot)}
 			<span className="rc-time__ms">{text.slice(dot)}</span>
-		</span>
-	);
-}
-
-/** A time that winds up from zero once, when it first shows. Still for
- * anyone who asked for less motion. */
-export function RollTime({ ms }: { ms: number }) {
-	const [shown, setShown] = useState(ms);
-	useEffect(() => {
-		if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-			setShown(ms);
-			return;
-		}
-		const length = 1100;
-		let frame = 0;
-		let start = 0;
-		const tick = (at: number) => {
-			start ||= at;
-			const part = Math.min(1, (at - start) / length);
-			// Fast at first, slowing into the last thousandths.
-			setShown(Math.round(ms * (1 - (1 - part) ** 4)));
-			if (part < 1) {
-				frame = requestAnimationFrame(tick);
-			}
-		};
-		frame = requestAnimationFrame(tick);
-		return () => cancelAnimationFrame(frame);
-	}, [ms]);
-	return (
-		<span aria-label={formatRunTime(ms)} role="img">
-			<span aria-hidden="true">
-				<RunTime ms={shown} />
-			</span>
 		</span>
 	);
 }

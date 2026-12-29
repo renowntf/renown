@@ -34,14 +34,18 @@ const WEEKLY_TIME: Intl.DateTimeFormatOptions = {
 export function DrawerFrame({
 	children,
 	foot,
+	tools,
 }: {
 	children: ReactNode;
 	foot?: ReactNode;
+	/** At the right end of the title bar. */
+	tools?: ReactNode;
 }) {
 	return (
 		<div className="ct-drawer">
 			<header className="ct-drawer__bar">
 				<h2>Contracts drawer</h2>
+				{tools}
 			</header>
 			<div className="ct-case">
 				<div className="ct-case__lining">{children}</div>

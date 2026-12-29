@@ -17,6 +17,10 @@
 //   MOCK_ROTATION=done    every order and operation done, weekly star earned
 //   MOCK_ROTATION=closed  answer 404, as an API from before the rotation does
 //
+// Tracking (POST /api/renown/contracts/track) keeps at most three open
+// contracts, as the real API does; the example merc starts with two tracked,
+// or none with MOCK_TRACKED=off.
+//
 // The parts: dev-mock-rotation-pool.ts (the example pool and pay) and
 // dev-mock-rotation-board.ts (drawing the day's and the week's boards).
 
@@ -45,6 +49,7 @@ interface DayState {
 }
 
 let today: DayState | null = null;
+let trackedIds: string[] | null = null;
 
 function done(contract: MockContract, at: number): MockContract {
 	return {
@@ -115,6 +120,47 @@ function weekBoard(now: number, signedIn: boolean) {
 	};
 }
 
+type Board = { contracts: MockContract[] };
+
+const isOpen = (contract: MockContract) => contract.progress < contract.goal;
+
+/** The example merc's tracked contracts: the first open order and operation. */
+function trackedNow(daily: Board, weekly: Board): string[] {
+	trackedIds ??=
+		process.env.MOCK_TRACKED === "off"
+			? []
+			: [daily, weekly].flatMap(
+					(board) => board.contracts.find(isOpen)?.id ?? []
+				);
+	return trackedIds;
+}
+
+/** A board as answered: `tracked` on the contracts the merc tracks. */
+function withTracked<T extends Board>(board: T, ids: string[]): T {
+	return {
+		...board,
+		contracts: board.contracts.map((contract) =>
+			ids.includes(contract.id) ? { ...contract, tracked: true } : contract
+		),
+	};
+}
+
+function track(contractId: string, tracked: boolean, now: number): MockAnswer {
+	const { daily, weekly } = rotation(true, now);
+	const open = [...daily.contracts, ...weekly.contracts].filter(isOpen);
+	const kept = trackedNow(daily, weekly).filter(
+		(id) => id !== contractId && open.some((contract) => contract.id === id)
+	);
+	if (tracked && !open.some((contract) => contract.id === contractId)) {
+		return refuse("That contract is not on your board.", 404);
+	}
+	if (tracked && kept.length >= 3) {
+		return refuse("You can track 3 contracts. Stop tracking one first.", 409);
+	}
+	trackedIds = tracked ? [...kept, contractId] : kept;
+	return ok({ tracked: trackedIds });
+}
+
 function rerollsLeft(state: DayState): number {
 	return (state.freeReroll ? 1 : 0) + state.rerollItems;
 }
@@ -142,16 +188,16 @@ function rotation(signedIn: boolean, now: number) {
 			return progress >= contract.goal ? done(contract, now) : { ...contract, progress };
 		});
 	}
-	return {
-		daily: {
-			contracts: state.orders,
-			freeReroll: state.freeReroll,
-			rerollItems: state.rerollItems,
-			rerollsLeft: rerollsLeft(state),
-			resetsAt,
-		},
-		weekly: weekBoard(now, true),
+	const daily = {
+		contracts: state.orders,
+		freeReroll: state.freeReroll,
+		rerollItems: state.rerollItems,
+		rerollsLeft: rerollsLeft(state),
+		resetsAt,
 	};
+	const weekly = weekBoard(now, true);
+	const ids = trackedNow(daily, weekly);
+	return { daily: withTracked(daily, ids), weekly: withTracked(weekly, ids) };
 }
 
 export async function handleMockRotation(
@@ -161,7 +207,8 @@ export async function handleMockRotation(
 	const { pathname } = new URL(request.url);
 	if (
 		pathname !== "/api/renown/contracts/rotation" &&
-		pathname !== "/api/renown/contracts/reroll"
+		pathname !== "/api/renown/contracts/reroll" &&
+		pathname !== "/api/renown/contracts/track"
 	) {
 		return null;
 	}
@@ -182,6 +229,9 @@ export async function handleMockRotation(
 	const contractId = typeof body.contractId === "string" ? body.contractId : "";
 	if (!contractId) {
 		return refuse("Say which order to reroll.", 400);
+	}
+	if (pathname === "/api/renown/contracts/track") {
+		return track(contractId, body.tracked === true, now);
 	}
 	const state = dayState(now);
 	const index = state.orders.findIndex((contract) => contract.id === contractId);

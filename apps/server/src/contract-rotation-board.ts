@@ -111,10 +111,22 @@ export function contractsOf(
 	});
 }
 
+/** Not finished, and not at its goal waiting to be paid. */
+export function stillOpen(
+	stored: StoredRotationBoard,
+	contract: ContractRotationEntry
+): boolean {
+	return (
+		!finishedAt(stored, contract) &&
+		progressOf(stored, contract) < contract.goal
+	);
+}
+
 /** One contract as `GET /api/renown/contracts/rotation` answers it. */
 export function contractAnswer(
 	contract: ContractRotationEntry,
-	stored: StoredRotationBoard | null
+	stored: StoredRotationBoard | null,
+	tracked?: ReadonlySet<string>
 ): ContractRotationContractAnswer {
 	const done = stored ? finishedAt(stored, contract) : null;
 	return {
@@ -128,6 +140,9 @@ export function contractAnswer(
 		reward: { ...contract.reward },
 		statKey: contract.statKey,
 		title: contract.title,
+		...(stored && tracked?.has(contract.id) && stillOpen(stored, contract)
+			? { tracked: true }
+			: {}),
 	};
 }
 

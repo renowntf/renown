@@ -30,9 +30,11 @@ import { ConTracker } from "./contracker-pda";
 import { ClothTag, DrawerFrame, DrawerLedger } from "./contract-drawer";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
 import { rerollBlock } from "./contract-rotation-rules";
+import { NothingTracked, TrackedFilter } from "./contract-track";
 import { EmptyState } from "./shared";
 import { useContractsDone } from "./use-contracts-done";
 import { useNow } from "./use-now";
+import { useTrackedOnly } from "./use-tracked-only";
 
 /** The countdowns show minutes: a tick every 15 seconds is plenty. */
 const CLOCK_TICK = 15_000;
@@ -136,8 +138,16 @@ export function ContractDrawerBoard({
 	authenticated: boolean;
 }) {
 	const zone = useTimeZone();
-	const { refresh, reroll, rerolling, rotation, status } =
-		useContractRotation(authenticated);
+	const {
+		refresh,
+		reroll,
+		rerolling,
+		rotation,
+		status,
+		track,
+		tracking,
+	} = useContractRotation(authenticated);
+	const [filterOn, setFilterOn] = useTrackedOnly();
 	const now = useNow(CLOCK_TICK);
 	const fresh = useContractsDone(rotation, authenticated);
 	const [rerolled, setRerolled] = useState<ReadonlySet<string>>(
@@ -160,6 +170,16 @@ export function ContractDrawerBoard({
 			playSound("item-paper");
 			setRerolled(new Set([result.contract.id]));
 			toast.success(`New order: ${result.contract.title}`);
+		} else {
+			playSound("error");
+			toast.error(result.reason);
+		}
+	}
+
+	async function pin(contract: RotationContract) {
+		const result = await track(contract.id, !contract.tracked);
+		if (result.ok) {
+			playSound("item-paper");
 		} else {
 			playSound("error");
 			toast.error(result.reason);
@@ -192,6 +212,16 @@ export function ContractDrawerBoard({
 	const weeklyDone = weekly.contracts.filter(
 		(contract) => contract.done
 	).length;
+	// The Tracked filter: signed out nothing is tracked, so it stays off.
+	const trackedOnly = authenticated && filterOn;
+	const shows = (contract: RotationContract) =>
+		!trackedOnly || contract.tracked;
+	const orders = daily.contracts.filter(shows);
+	const operations = weekly.contracts.filter(shows);
+	const trackedCount = [...daily.contracts, ...weekly.contracts].filter(
+		(contract) => contract.tracked
+	).length;
+	const onTrack = authenticated ? pin : null;
 
 	return (
 		<div className="ct-drawer-tab">
@@ -203,38 +233,54 @@ export function ContractDrawerBoard({
 						rotation={rotation}
 					/>
 				}
+				tools={
+					authenticated ? (
+						<TrackedFilter
+							count={trackedCount}
+							on={trackedOnly}
+							onChange={setFilterOn}
+						/>
+					) : null
+				}
 			>
-				<section
-					aria-label="Daily orders"
-					className="rot ct-pocket ct-pocket--daily"
-					id="daily-orders"
-				>
-					<ClothTag note={`${daily.contracts.length} a day`}>
-						Daily orders
-					</ClothTag>
-					{daily.contracts.length === 0 ? (
-						<EmptyState title="No orders today" />
-					) : (
-						<ul className="rot-daily">
-							{daily.contracts.map((contract, index) => (
-								<DailyCard
-									authenticated={authenticated}
-									block={block}
-									busy={rerolling !== null}
-									contract={contract}
-									fresh={fresh.has(contract.id)}
-									index={index}
-									key={contract.id}
-									onReroll={swap}
-									picked={false}
-									rerolled={rerolled.has(contract.id)}
-								/>
-							))}
-						</ul>
-					)}
-				</section>
+				{trackedOnly && trackedCount === 0 ? (
+					<NothingTracked onShowAll={() => setFilterOn(false)} />
+				) : null}
+				{trackedOnly && orders.length === 0 ? null : (
+					<section
+						aria-label="Daily orders"
+						className="rot ct-pocket ct-pocket--daily"
+						id="daily-orders"
+					>
+						<ClothTag note={`${daily.contracts.length} a day`}>
+							Daily orders
+						</ClothTag>
+						{daily.contracts.length === 0 ? (
+							<EmptyState title="No orders today" />
+						) : (
+							<ul className="rot-daily">
+								{orders.map((contract) => (
+									<DailyCard
+										authenticated={authenticated}
+										block={block}
+										busy={rerolling !== null}
+										contract={contract}
+										fresh={fresh.has(contract.id)}
+										index={daily.contracts.indexOf(contract)}
+										key={contract.id}
+										onReroll={swap}
+										onTrack={onTrack}
+										picked={false}
+										rerolled={rerolled.has(contract.id)}
+										tracking={tracking !== null}
+									/>
+								))}
+							</ul>
+						)}
+					</section>
+				)}
 
-				{weekly.contracts.length > 0 ? (
+				{operations.length > 0 ? (
 					<section
 						aria-label="Weekly operations"
 						className="rot ct-pocket ct-pocket--weekly"
@@ -250,17 +296,21 @@ export function ContractDrawerBoard({
 							Weekly operations
 						</ClothTag>
 						<ul className="rot-weekly">
-							{weekly.contracts.map((contract) => (
+							{operations.map((contract) => (
 								<WeeklyCard
 									authenticated={authenticated}
 									contract={contract}
 									fresh={fresh.has(contract.id)}
 									key={contract.id}
+									onTrack={onTrack}
 									picked={false}
+									tracking={tracking !== null}
 								/>
 							))}
 						</ul>
-						<WeeklyStar authenticated={authenticated} rotation={rotation} />
+						{trackedOnly ? null : (
+							<WeeklyStar authenticated={authenticated} rotation={rotation} />
+						)}
 					</section>
 				) : null}
 			</DrawerFrame>

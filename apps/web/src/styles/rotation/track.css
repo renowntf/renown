@@ -1,0 +1,32 @@
+/* ---------- Tracked contracts (portal/contract-track.tsx) ---------- */
+
+/* Track stands beside Reroll; the pay keeps the left. */
+.rot-card__acts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: flex-start;
+	justify-content: flex-end;
+	margin-left: auto;
+}
+
+.rot-card__acts .rot-reroll {
+	margin-left: 0;
+}
+
+.rot-track[aria-pressed="true"] {
+	color: #fff3e2;
+	text-shadow: var(--rn-text-drop);
+	background: var(--rn-green-dark);
+}
+
+/* The filter stands at the right end of the drawer's title bar. */
+.ct-drawer__bar:has(.ct-drawer__filter) {
+	flex-wrap: wrap;
+	gap: 10px 20px;
+	justify-content: space-between;
+}
+
+.ct-case__lining > .rn-empty {
+	margin-block: 40px;
+}

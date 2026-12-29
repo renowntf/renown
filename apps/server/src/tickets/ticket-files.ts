@@ -18,10 +18,6 @@ export const FILE_LIMITS = {
 	logBytes: 1024 * 1024,
 } as const;
 
-/** What the site's file picker offers. */
-export const FILE_ACCEPT =
-	"image/png,image/jpeg,image/webp,image/gif,.txt,.log,text/plain";
-
 export interface StoredTicketFile {
 	_id: string;
 	at: Date;

@@ -19,10 +19,6 @@
 		--rn-secbar-space: calc(62px + env(safe-area-inset-bottom, 0px));
 	}
 
-	.rn-secnav-target {
-		scroll-margin-top: 12px;
-	}
-
 	.rn-secbar {
 		position: fixed;
 		inset: auto 0 0;

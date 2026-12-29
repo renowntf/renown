@@ -8,7 +8,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { formatRunTime } from "@renown/game-data";
 import { ImageResponse } from "next/og";
 
 import {
@@ -449,11 +448,6 @@ function OgHero({ hero }: { hero: Picture }) {
 			/>
 		</div>
 	);
-}
-
-/** A run time as the site writes it, "12:34.567". */
-export function ogTime(ms: number): string {
-	return formatRunTime(ms);
 }
 
 export function ogOrdinal(value: number): string {

@@ -22,6 +22,7 @@ import {
 	CONTRACT_ROTATION,
 	CONTRACT_ROTATION_MARKS,
 } from "./contract-rotation-types";
+import { readTrackedContracts, TRACKED_CONTRACTS } from "./contract-tracked";
 import { Database } from "./services/database";
 
 // Daily orders and weekly operations as the routes use them: the merc's
@@ -45,6 +46,7 @@ export {
 	type StoredRotationMark,
 	type StoredRotationSwap,
 } from "./contract-rotation-types";
+export { trackContract } from "./contract-tracked";
 
 /**
  * `GET /api/renown/contracts/rotation`. With no Steam id (a guest), the same
@@ -82,17 +84,18 @@ export async function readRotation(
 			},
 		};
 	}
-	const [daily, weekly, items, finished] = await Promise.all([
+	const [daily, weekly, items, finished, tracked] = await Promise.all([
 		readBoard(db, steamId, "daily", dayKey, now),
 		readBoard(db, steamId, "weekly", weekKey, now),
 		rerollItemsHeld(db, steamId),
 		countFinishedContracts(db, steamId),
+		readTrackedContracts(db, steamId),
 	]);
 	const free = freeRerollLeft(daily);
 	return {
 		daily: {
 			contracts: contractsOf(daily).map((entry) =>
-				contractAnswer(entry, daily)
+				contractAnswer(entry, daily, tracked)
 			),
 			freeReroll: free,
 			rerollItems: items,
@@ -106,7 +109,7 @@ export async function readRotation(
 				reward: { ...CONTRACT_ROTATION_STAR_REWARD },
 			},
 			contracts: contractsOf(weekly).map((entry) =>
-				contractAnswer(entry, weekly)
+				contractAnswer(entry, weekly, tracked)
 			),
 			resetsAt: resets.weekly,
 		},
@@ -126,6 +129,10 @@ export const ensureContractRotationIndexes = Effect.gen(function* () {
 			await db
 				.collection(CONTRACT_PAYOUTS)
 				.createIndex({ announcedAt: 1, source: 1, steamId: 1 });
+			// The longest contract runs a week: a list left alone is all old ids.
+			await db
+				.collection(TRACKED_CONTRACTS)
+				.createIndex({ updatedAt: 1 }, { expireAfterSeconds: 35 * 86_400 });
 			// A merc's finished contracts, counted on every read of the board.
 			await db
 				.collection(CONTRACT_PAYOUTS)

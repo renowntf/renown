@@ -23,6 +23,7 @@ function contract(over: Partial<RotationContract>): RotationContract {
 		reward: { bars: 0, xp: 0 },
 		statKey: "robots",
 		title: "Example order",
+		tracked: false,
 		...over,
 	};
 }

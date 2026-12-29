@@ -19,6 +19,7 @@ import {
 	progressOf,
 	readBoard,
 	starDone,
+	stillOpen,
 } from "./contract-rotation-board";
 import {
 	claimRotationPayouts,
@@ -37,6 +38,7 @@ import {
 	type StoredRotationBoard,
 	type StoredRotationMark,
 } from "./contract-rotation-types";
+import { readTrackedContracts } from "./contract-tracked";
 import { insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
 
@@ -287,7 +289,8 @@ async function payWeeklyStar(
 
 function syncContract(
 	contract: ContractRotationEntry,
-	stored: StoredRotationBoard
+	stored: StoredRotationBoard,
+	tracked: ReadonlySet<string>
 ): RotationSyncContract {
 	return {
 		bars: contract.reward.bars,
@@ -297,6 +300,7 @@ function syncContract(
 		id: contract.id,
 		progress: progressOf(stored, contract),
 		title: contract.title,
+		tracked: tracked.has(contract.id) && stillOpen(stored, contract),
 		xp: contract.reward.xp,
 	};
 }
@@ -308,7 +312,7 @@ async function syncBoard(
 	now: Date
 ): Promise<RotationSyncBoard> {
 	const resets = rotationResets(now.getTime());
-	const [dailyBoard, weeklyBoard] = await Promise.all([
+	const [dailyBoard, weeklyBoard, tracked] = await Promise.all([
 		readBoard(
 			db,
 			steamId,
@@ -323,17 +327,18 @@ async function syncBoard(
 			rotationPeriodKey("weekly", now.getTime()),
 			now
 		),
+		readTrackedContracts(db, steamId),
 	]);
 	return {
 		daily: {
 			contracts: contractsOf(dailyBoard).map((entry) =>
-				syncContract(entry, dailyBoard)
+				syncContract(entry, dailyBoard, tracked)
 			),
 			resetsAt: Math.floor(Date.parse(resets.daily) / 1000),
 		},
 		weekly: {
 			contracts: contractsOf(weeklyBoard).map((entry) =>
-				syncContract(entry, weeklyBoard)
+				syncContract(entry, weeklyBoard, tracked)
 			),
 			resetsAt: Math.floor(Date.parse(resets.weekly) / 1000),
 			star: {

@@ -18,7 +18,8 @@
 // - At 00:00 UTC everybody hears that new orders are up, and on Tuesday that
 //   new operations are too. Until the merc's next sync the menu says the new
 //   board is on its way.
-// - Rerolls are made on renown.tf; the next sync brings the new order here.
+// - Rerolls and tracking are made on renown.tf; the next sync brings them
+//   here. Tracked contracts show in the side panel.
 
 #define RENOWN_ROTATION_DAILY 0
 #define RENOWN_ROTATION_WEEKLY 1
@@ -42,6 +43,7 @@ int g_RenownRotationGoal[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 int g_RenownRotationXp[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 int g_RenownRotationBars[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 bool g_RenownRotationDone[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
+bool g_RenownRotationTracked[MAXPLAYERS + 1][RENOWN_ROTATION_SLOTS];
 bool g_RenownRotationStarDone[MAXPLAYERS + 1];
 int g_RenownRotationStarXp[MAXPLAYERS + 1];
 int g_RenownRotationStarBars[MAXPLAYERS + 1];
@@ -181,3 +183,5 @@ public Action Timer_RenownRotationReset(Handle timer)
 #include "renown/contract_rotation_news.inc"
 
 #include "renown/contract_rotation_menu.inc"
+
+#include "renown/contract_rotation_panel.inc"

@@ -326,30 +326,6 @@ export const UNUSUAL_EFFECT_NAMES: Readonly<Record<UnusualEffectId, string>> = {
 	sunbeams: "Sunbeams",
 };
 
-export const PROFILE_EFFECT_NAMES: Readonly<Record<ProfileEffectId, string>> = {
-	"assembly-line": "Assembly Line",
-	"australium-rain": "Australium Rain",
-	"mann-co-stamp": "Mann Co. Stamp",
-	"money-rain": "Money Rain",
-	"robot-invasion": "Robot Invasion",
-	"scream-fortress-fog": "Scream Fortress Fog",
-	"smissmas-snow": "Smissmas Snow",
-	"summer-fireworks": "Summer Fireworks",
-	"tank-wreck": "Tank Wreck",
-	"upgrade-station": "Upgrade Station",
-};
-
-export const BACKDROP_NAMES: Readonly<Record<BackdropId, string>> = {
-	australium: "Australium",
-	"blu-rays": "BLU Rays",
-	blueprint: "Blueprint",
-	crate: "Supply Crate",
-	ectoplasm: "Ectoplasm",
-	gravel: "Gravel Pit",
-	"red-rays": "RED Rays",
-	"wrapping-paper": "Wrapping Paper",
-};
-
 export const KIND_LABELS: Readonly<Record<CosmeticKind, string>> = {
 	australium: "Australium weapons",
 	backdrop: "Avatar backgrounds",

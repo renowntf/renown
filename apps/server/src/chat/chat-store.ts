@@ -12,7 +12,6 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { publishEvent } from "../events";
-import { insertOnce } from "../lib/mongo-once";
 import { Database } from "../services/database";
 
 // The global chat's lines (rules in game-data chat.ts). One document per
@@ -21,8 +20,6 @@ import { Database } from "../services/database";
 // new line is published on the topic `chat`, a removed one too.
 
 export const CHAT_LINES = "renown_chat_lines";
-/** Moments a system line was posted for, so each posts once. */
-export const CHAT_MOMENTS = "renown_chat_moments";
 
 const KEEP_MS = CHAT_KEEP_DAYS * 86_400_000;
 
@@ -110,26 +107,6 @@ export async function insertChatLine(
 	const answer = publicChatLine(doc);
 	publishEvent("chat", CHAT_EVENTS.line, answer);
 	return answer;
-}
-
-/**
- * Writes a system line once per moment (`key`): a second call for the same
- * moment, from another merc's sync of the same run, writes nothing.
- */
-export async function insertChatMoment(
-	db: Db,
-	key: string,
-	line: NewChatLine,
-	now: Date
-): Promise<ChatLine | null> {
-	const first = await insertOnce(
-		db.collection<{ _id: string; keepUntil: Date }>(CHAT_MOMENTS),
-		key,
-		{
-			keepUntil: new Date(now.getTime() + KEEP_MS),
-		}
-	);
-	return first ? insertChatLine(db, line, now) : null;
 }
 
 /** The newest lines before `before` (or the newest of all), oldest first. */
@@ -241,8 +218,5 @@ export const ensureChatIndexes = Effect.gen(function* () {
 	yield* database.run(async (db) => {
 		await lines(db).createIndex({ keepUntil: 1 }, { expireAfterSeconds: 0 });
 		await lines(db).createIndex({ "author.steamId": 1, _id: -1 });
-		await db
-			.collection(CHAT_MOMENTS)
-			.createIndex({ keepUntil: 1 }, { expireAfterSeconds: 0 });
 	});
 }).pipe(Effect.ignore);

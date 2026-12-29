@@ -24,7 +24,6 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
 	EMPTY_NEW,
 	type NewState,
-	newAmong,
 	parseNewState,
 	publishScope as publishInto,
 	scopesHoldNew,
@@ -247,24 +246,6 @@ export function markThingsSeen(ids: readonly string[]) {
 /** True when the thing `id` is new to the player. */
 export function isNew(marks: Marks, id: string): boolean {
 	return marks.fresh.has(id);
-}
-
-/** The new things among `ids`. */
-export function newOf(marks: Marks, ids: Iterable<string>): string[] {
-	return newAmong(marks.fresh, ids);
-}
-
-/** True when any of `ids` is new. */
-export function anyNew(marks: Marks, ids: Iterable<string>): boolean {
-	if (marks.fresh.size === 0) {
-		return false;
-	}
-	for (const id of ids) {
-		if (marks.fresh.has(id)) {
-			return true;
-		}
-	}
-	return false;
 }
 
 /** True when a source in `scopes` holds something new. */

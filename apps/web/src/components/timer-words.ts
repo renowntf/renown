@@ -1,13 +1,8 @@
 // Timed missions in words, as the Records screens print them: periods, tiers,
 // dates, places and squads.
 
-import type {
-	SeasonConfig,
-	TimerSquadMember,
-	TimerTier,
-} from "@renown/game-data";
+import type { SeasonConfig, TimerTier } from "@renown/game-data";
 import {
-	holdsRunTime,
 	seasonKeyLabel,
 	TIMER_ALL_TIME,
 	TIMER_TIERS,
@@ -103,12 +98,4 @@ export function ordinal(value: number): string {
 		default:
 			return `${value}th`;
 	}
-}
-
-/** Names of the mercs whose time the run is. */
-export function squadNames(members: readonly TimerSquadMember[]): string {
-	const names = members
-		.filter(holdsRunTime)
-		.map((member) => member.displayName);
-	return names.length > 0 ? names.join(", ") : "Unknown squad";
 }
