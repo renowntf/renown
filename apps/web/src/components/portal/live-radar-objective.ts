@@ -64,7 +64,10 @@ function percent(value: number): number {
 	return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
 }
 
-function place(map: RadarMap, x: number, y: number): Spot {
+/** Where a spot of the map (Hammer units: x east, y north) sits on its
+ * picture. Every marker of the live radar goes through here, so the picture
+ * and the markers turn together (live-radar-orientation.test.ts). */
+export function placeOnMap(map: RadarMap, x: number, y: number): Spot {
 	return {
 		left: percent(((x - map.x0) / map.cell / map.width) * 100),
 		top: percent(((map.y0 - y) / map.cell / map.height) * 100),
@@ -100,7 +103,7 @@ export function radarObjective(
 	const objective = radar.objective ?? null;
 	const cart = radar.cart
 		? {
-				...place(map, radar.cart.x, radar.cart.y),
+				...placeOnMap(map, radar.cart.x, radar.cart.y),
 				progress: Math.min(1, Math.max(0, radar.cart.progress)),
 				pushers: radar.cart.pushers ?? null,
 			}
@@ -109,7 +112,7 @@ export function radarObjective(
 		radar.track && radar.track.length >= 2
 			? radar.track
 					.map((spot) => {
-						const at = place(map, spot.x, spot.y);
+						const at = placeOnMap(map, spot.x, spot.y);
 						return `${at.left},${at.top}`;
 					})
 					.join(" ")
@@ -117,14 +120,14 @@ export function radarObjective(
 	const points = [...(radar.points ?? [])]
 		.sort((a, b) => a.index - b.index)
 		.map((point) => ({
-			...place(map, point.x, point.y),
+			...placeOnMap(map, point.x, point.y),
 			index: point.index,
 			label: radarPointWords(objective, point.owner),
 			owner: point.owner,
 		}));
 	const goals = (radar.goals ?? []).map(
 		(goal): RadarGoalMarker => ({
-			...place(map, goal.x, goal.y),
+			...placeOnMap(map, goal.x, goal.y),
 			down: goal.down === true,
 			health:
 				typeof goal.health === "number" && typeof goal.maxHealth === "number"

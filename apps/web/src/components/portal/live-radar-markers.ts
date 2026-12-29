@@ -19,6 +19,7 @@ import {
 import { radarRobotIcon } from "./live-radar-icons";
 import type { RadarMap } from "./live-radar-maps.generated";
 import {
+	placeOnMap,
 	progressWords,
 	type RadarCartMarker,
 	type RadarGoalMarker,
@@ -109,17 +110,6 @@ export type RadarPick =
 	| { cart: RadarCartMarker; kind: "cart" }
 	| { goal: RadarGoalMarker; kind: "goal" };
 
-function percent(value: number): number {
-	return Math.round(Math.min(100, Math.max(0, value)) * 100) / 100;
-}
-
-function place(map: RadarMap, x: number, y: number): RadarSpotPercent {
-	return {
-		left: percent(((x - map.x0) / map.cell / map.width) * 100),
-		top: percent(((map.y0 - y) / map.cell / map.height) * 100),
-	};
-}
-
 function hpOf(value: RadarHealth): RadarHp | null {
 	return typeof value.health === "number" && typeof value.maxHealth === "number"
 		? { max: value.maxHealth, now: value.health }
@@ -205,7 +195,7 @@ export function radarMarkers(
 				(classId ? levelClassLabel(classId) : "Merc"),
 			player,
 			team: merc.team === "blu" ? "blu" : "red",
-			...place(map, merc.x, merc.y),
+			...placeOnMap(map, merc.x, merc.y),
 			yaw: Math.round(merc.yaw),
 		};
 	});
@@ -245,7 +235,7 @@ export function radarExtras(
 			id: robot.id,
 			label: `${name}${carrier !== null && robot.id === carrier ? carrying : ""}`,
 			name,
-			...place(map, robot.x, robot.y),
+			...placeOnMap(map, robot.x, robot.y),
 			yaw: Math.round(robot.yaw),
 		};
 	});
@@ -255,15 +245,17 @@ export function radarExtras(
 			radar.players.some((merc) => merc.id === carrier));
 	return {
 		bomb:
-			radar.bomb && !carried ? place(map, radar.bomb.x, radar.bomb.y) : null,
+			radar.bomb && !carried
+				? placeOnMap(map, radar.bomb.x, radar.bomb.y)
+				: null,
 		bombCarried: carried,
-		hatch: radar.hatch ? place(map, radar.hatch.x, radar.hatch.y) : null,
+		hatch: radar.hatch ? placeOnMap(map, radar.hatch.x, radar.hatch.y) : null,
 		objective,
 		robots,
 		tanks: (radar.tanks ?? []).map((tank) => ({
 			health: Math.min(1, Math.max(0, tank.health)),
 			id: tank.id,
-			...place(map, tank.x, tank.y),
+			...placeOnMap(map, tank.x, tank.y),
 		})),
 	};
 }

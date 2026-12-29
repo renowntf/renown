@@ -16,6 +16,7 @@ apps/web/src/components/portal/contracker-folders.test.ts
 apps/web/src/components/portal/contracker-map.test.ts
 apps/web/src/components/portal/live-board-radar.test.tsx
 apps/web/src/components/portal/live-radar-icons.test.ts
+apps/web/src/components/portal/live-radar-orientation.test.ts
 apps/web/src/components/portal/robot-sightings.test.ts
 apps/web/src/components/portal/robot-stage.test.ts
 apps/web/src/components/portal/robot-stance.test.ts
