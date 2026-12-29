@@ -50,7 +50,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 48959,
+			bytes: 49040,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1094987903",
@@ -60,7 +60,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Timber Takedown",
 			popfile: "mvm_sequoia_rc8_adv_timber_takedown",
 			sha256:
-				"5fce2e427c7c8896207737e7de0dc9a427f6db3b07789083ff54eb19e9ddcf94",
+				"e72b5cd42920ba40a447b28aa4b13f23f904027d9fd1269cbb777c4b186d4677",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1094987903",
@@ -69,7 +69,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 13485,
+			bytes: 13491,
 			difficulty: "normal",
 			downloadUrl:
 				"https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
@@ -80,7 +80,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underground Normal",
 			popfile: "mvm_underground_rc4",
 			sha256:
-				"294b8d1306a3cb31b94c0d3cb3deacc1b6e2f65cca44513b6d8fd1d7300a4c27",
+				"295d262e66f88114aea559c205643e9b55e540474ffbe98c8a2eb5ee1e44b2ee",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454195144",
@@ -129,7 +129,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 52739,
+			bytes: 52737,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
@@ -140,7 +140,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underground Advanced 3",
 			popfile: "mvm_underground_rc4_advanced3",
 			sha256:
-				"bfa2e67b04c78bbd732d3f0a95b5cfd5edd497370b8528b816413d94db3be2d8",
+				"fc95978448250e4f6d2e7dc7756ed412d6c7c682877f86512dad6de08ccee55e",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454195144",
@@ -149,7 +149,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 24020,
+			bytes: 24068,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
@@ -160,7 +160,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underground Advanced 4",
 			popfile: "mvm_underground_rc4_advanced4",
 			sha256:
-				"80899cec0609eee4533ac42dcf961a8eecad2429a70e1aeed23a2236a451cf55",
+				"2365532108d0801305c894abdcb5cea184d4832191c3f9365a215061a3487853",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454195144",
@@ -189,7 +189,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 27752,
+			bytes: 27758,
 			difficulty: "expert",
 			downloadUrl:
 				"https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
@@ -200,7 +200,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underground Expert",
 			popfile: "mvm_underground_rc4_expert1",
 			sha256:
-				"5827ab81bf3b7fc1b07c58a23b549ba9552aa8de70c320dd6fd3c0f0e0e32837",
+				"ca5457058e99563adfea4fdecf7ef1be199be45bba702d2c2ec264bfb416d50a",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454195144",
@@ -229,7 +229,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 20504,
+			bytes: 20522,
 			difficulty: "intermediate",
 			downloadUrl:
 				"https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
@@ -240,7 +240,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underground Intermediate",
 			popfile: "mvm_underground_rc4_intermediate1",
 			sha256:
-				"f06b8bd5ed885d7929d3ea12a8dc09853d7167594205553a7913fb11392dd6dd",
+				"c0a027a6e72734e71a1976c48a769f95edc26313d4dbc93c143fc2c92066cff6",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454195144",
@@ -249,7 +249,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 33776,
+			bytes: 33782,
 			difficulty: "intermediate",
 			downloadUrl:
 				"https://drive.google.com/file/d/1l6N3xFwkXfXjohN-dCJTGNFC2RfgPXOT/view?usp=sharing",
@@ -260,7 +260,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underground Intermediate 2",
 			popfile: "mvm_underground_rc4_intermediate2",
 			sha256:
-				"3f69f6ea417c06f434ffa67a68225d1ed132ed73a679f1f8769de069fcd7789a",
+				"be4f4cd6c43e0ebab6df33ec45ccf0a811b07f5d8cae766daa8ae6c69f98c6d5",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454195144",
@@ -349,7 +349,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 58849,
+			bytes: 58869,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1F-u2I_UIEUhVr0Kg6s7psoqK2S7GdmEW/view?usp=drive_link",
@@ -360,7 +360,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underworld Advanced 2",
 			popfile: "mvm_underworld_rc3_advanced2",
 			sha256:
-				"a123cf126bddf0e6506540dfbf4a03167955f8232e2d062c6f877766731face3",
+				"5ec3beee646d3b92862d3c978497dbd0d1855e8fbb5a30e7c7a3491d995790cd",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=780075766",
@@ -369,7 +369,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 62180,
+			bytes: 62193,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1F-u2I_UIEUhVr0Kg6s7psoqK2S7GdmEW/view?usp=drive_link",
@@ -380,7 +380,7 @@ export const WORKSHOP_CATALOG_MISSIONS_4: readonly WorkshopMissionDefinition[] =
 			name: "Underworld Advanced 3",
 			popfile: "mvm_underworld_rc3_advanced3",
 			sha256:
-				"d1aab1648729efcc94ea69e1083293e29ed4bb9dbf5f6b1f81febc7ddc45de47",
+				"f32492cf55c2d93f8837437938500037630518f9f38e9b8b8f555a35ea3cef8b",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=780075766",

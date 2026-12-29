@@ -51,7 +51,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "Alias and Hydrogen",
-			bytes: 19205,
+			bytes: 19201,
 			difficulty: "expert",
 			downloadUrl:
 				"https://www.dropbox.com/s/gl68rmuakblrlm9/mvm_isolation_rc3_missions_and_nav_only.zip?dl=0",
@@ -62,7 +62,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			name: "Isolation Expert",
 			popfile: "mvm_isolation_rc3_expert",
 			sha256:
-				"92df998ff625eb1437540205e3a44896fb5d5947844d228980f180b647484729",
+				"68e0ff8b21d50a75a57ccfbcc3cc1d186dcc70635932283c8a69b63f360b9a26",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512476725",
@@ -360,7 +360,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 88712,
+			bytes: 88718,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
@@ -371,7 +371,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			name: "Blackout",
 			popfile: "mvm_newnormandy_blackout",
 			sha256:
-				"7cd95ed2b76a8783855c04fb0d89501a706823e4e4c9616fea1e3a81b5306d11",
+				"e1624b98c0a443620cbe00fde4fff9aa533062aa1c1591d20fdc8c3e81ece0c5",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454176200",
@@ -380,7 +380,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 126267,
+			bytes: 126292,
 			difficulty: "expert",
 			downloadUrl:
 				"https://www.dropbox.com/s/ql2zpunbla9q9zs/New%20Normandy%20Documents.zip?dl=0",
@@ -391,7 +391,7 @@ export const WORKSHOP_CATALOG_MISSIONS_3: readonly WorkshopMissionDefinition[] =
 			name: "D-Day",
 			popfile: "mvm_newnormandy_d-day",
 			sha256:
-				"65801cb97f3812352acabd22eb102210aa5fd7116f02f619fe2d1d68d74afdb1",
+				"c45c22512020bd025eed7c22060b36d3ebc6a3a1b98108c85f39ec7ffffac9d4",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=454176200",

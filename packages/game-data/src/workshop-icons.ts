@@ -293,15 +293,22 @@ function giantIconFor(icon: string, normalIcons: ReadonlySet<string>): string | 
 /**
  * The file with a giant picture for each giant that shares its picture with
  * a normal robot of the same wave (support robots are an entry list of their
- * own in TF2's wave bar, so they are counted on their own).
+ * own in TF2's wave bar, so they are counted on their own). `bases` are the
+ * texts of the files it builds on, nearest first: a robot's template can be
+ * in one of them.
  */
-export function withGiantIconsApart(text: string): {
+export function withGiantIconsApart(
+	text: string,
+	bases: readonly string[] = []
+): {
 	splits: GiantIconSplit[];
 	text: string;
 } {
 	const blocks = popBlocks(text);
+	// The file's own template wins over one of the same name in a base.
 	const templates = new Map(
-		blocks
+		[...[...bases].reverse().map(popBlocks), blocks]
+			.flat()
 			.filter((block) => block.parent?.name === "templates")
 			.map((block) => [block.name, block])
 	);
@@ -364,9 +371,12 @@ export function withGiantIconsApart(text: string): {
  * TF2 does not have, and with the giants of a wave apart from its normal
  * robots (withGiantIconsApart). Nothing else in the file changes. The text
  * must hold one character for each byte (latin1), so the file is written
- * back as it was.
+ * back as it was. `bases`: see withGiantIconsApart.
  */
-export function withTf2ClassIcons(text: string): {
+export function withTf2ClassIcons(
+	text: string,
+	bases: readonly string[] = []
+): {
 	giants: GiantIconSplit[];
 	swaps: ClassIconSwap[];
 	text: string;
@@ -388,6 +398,6 @@ export function withTf2ClassIcons(text: string): {
 			}
 		}
 	}
-	const apart = withGiantIconsApart(applyEdits(text, edits));
+	const apart = withGiantIconsApart(applyEdits(text, edits), bases);
 	return { giants: apart.splits, swaps, text: apart.text };
 }

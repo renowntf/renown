@@ -54,10 +54,14 @@ export interface PopEntry {
 /**
  * The file with TF2's own pictures in the wave bar: a server sends players no
  * extra files, so an author's own picture would show as a purple square.
+ * `bases` are the files it builds on.
  */
-function tf2IconsOnly(bytes: Buffer): Buffer {
+function tf2IconsOnly(bytes: Buffer, bases: readonly Buffer[] = []): Buffer {
 	return Buffer.from(
-		withTf2ClassIcons(bytes.toString("latin1")).text,
+		withTf2ClassIcons(
+			bytes.toString("latin1"),
+			bases.map((base) => base.toString("latin1"))
+		).text,
 		"latin1"
 	);
 }
@@ -269,6 +273,8 @@ export async function importMap(
 		for (const [base, bytes] of needed) {
 			files.set(base, bytes);
 		}
+		// Again, now with the templates of the files it builds on.
+		entry.bytes = tf2IconsOnly(entry.bytes, [...needed.values()]);
 		const note = source.missions.notes?.[name];
 		const difficulty =
 			note?.difficulty ?? difficultyFromPopfileName(name, mapId);

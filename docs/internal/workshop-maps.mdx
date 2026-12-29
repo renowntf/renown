@@ -51,6 +51,17 @@ Run `check` at the start of every season. A Workshop author can replace the map 
 - Robots whose wave bar icon is not one of TF2's own get the closest TF2 icon (`scout_conch_yoovy` becomes `scout`). Players do not have the author's icon, so it would show as a purple square. A giant that shares its icon with a normal robot of the same wave gets the giant icon (`demo` becomes `demo_giant`, else its class's giant icon), so TF2's wave bar counts the two apart. The rest of the file stays as the author wrote it.
 - Nothing else is unpacked. Maps, navigation meshes, sounds and HUD icons in the archive are ignored.
 
+### When only the wave bar pictures change
+
+A change to how the import picks pictures (`packages/game-data/src/workshop-icons.ts`) does nothing for the files already in the store. Do not run the import for it: that can also bring in a mission its author replaced since. Run this in a checkout, with a copy of the [TF2 files store](https://github.com/renowntf/renown/blob/master/tools/tf-assets/README.md):
+
+```sh
+bun tools/workshop-import.ts icons --store <store> --dry-run   # what would change
+bun tools/workshop-import.ts icons --store <store>
+```
+
+It adds the changed files to the store and writes their new hashes to `tools/tf-assets/manifest.txt` and the catalog. Send the new files to every machine with a store (`tools/tf-assets/sync.sh`) **before** the commit is pushed, because a build stops when its store lacks a file. The old files stay in the store, so reverting the commit is all it takes to go back.
+
 ### Links a script cannot download
 
 | Source | What to do |
