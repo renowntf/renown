@@ -32,14 +32,20 @@ const FILLS = "(min-width: 1101px) and (min-height: 620px)";
 
 /** Columns on a page: TF2's ten, more on a very wide window that the
  * backpack fills (backpack-fit.ts). Measured on the column of pages, which
- * keeps its size when the page buttons come and go (packRoom). */
-function usePackColumns(pages: HTMLElement | null): number {
-	const [cols, setCols] = useState(PACK_COLS);
+ * keeps its size when the page buttons come and go (packRoom). Null until it
+ * is measured: the stylesheet picks the same number for the first paint, so
+ * no slot moves (styles/tf2-backpack-window.css). */
+function usePackColumns(pages: HTMLElement | null): number | null {
+	const [cols, setCols] = useState<number | null>(null);
 	useEffect(() => {
 		const fills = window.matchMedia(FILLS);
 		function read() {
 			const room = packRoom(pages, fills.matches);
-			setCols((shown) => packColumns(room, shown));
+			setCols((shown) =>
+				room.fills && room.width > 0 && room.height > 0
+					? packColumns(room, shown ?? 0)
+					: null
+			);
 		}
 		read();
 		const watch = pages ? new ResizeObserver(read) : null;
@@ -204,7 +210,8 @@ export function BackpackSheet({
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const { hide: hideTip, show: showTip, tip } = useSlotTip();
 	const [pages, setPages] = useState<HTMLDivElement | null>(null);
-	const cols = usePackColumns(pages);
+	const measured = usePackColumns(pages);
+	const cols = measured ?? PACK_COLS;
 	/** One page of the backpack, as TF2 draws it: five rows of slots. */
 	const cells = cols * PACK_ROWS;
 	const sheets = Math.max(1, Math.ceil(found.length / cells));
@@ -227,7 +234,11 @@ export function BackpackSheet({
 			<div className="bp-pages" ref={setPages}>
 				<div
 					className="bp-grid"
-					style={{ "--bp-cols": cols } as CSSProperties}
+					style={
+						(measured
+							? { "--bp-cols": measured, "--bp-slot": "0px" }
+							: undefined) as CSSProperties | undefined
+					}
 				>
 					{visible.map((item) => (
 						<button

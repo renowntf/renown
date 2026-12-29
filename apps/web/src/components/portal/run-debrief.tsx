@@ -85,6 +85,17 @@ export function RunDebriefView({
 	const title = missionName(run, mapLabel);
 	const sharePath = useRunSharePath(run);
 
+	const share = sharePath
+		? {
+				path: sharePath,
+				text: runShareText(
+					run,
+					difficulty && title !== mapLabel ? `${title} (${difficulty})` : title,
+					findMapById(run.mapId) ? mapLabel : null
+				),
+				title: `${title} on Renown`,
+			}
+		: null;
 	return (
 		<section
 			aria-label="Mission debrief"
@@ -134,20 +145,8 @@ export function RunDebriefView({
 							<Stars stars={run.stars} />
 							<b>{run.stars} of 5 stars</b>
 						</div>
-						{sharePath ? (
-							<ShareBar
-								className="sh-spot--sheet"
-								compact
-								path={sharePath}
-								text={runShareText(
-									run,
-									difficulty && title !== mapLabel
-										? `${title} (${difficulty})`
-										: title,
-									findMapById(run.mapId) ? mapLabel : null
-								)}
-								title={`${title} on Renown`}
-							/>
+						{share ? (
+							<ShareBar className="sh-spot--sheet" compact {...share} />
 						) : null}
 					</div>
 				</header>
@@ -175,6 +174,11 @@ export function RunDebriefView({
 			{/* Under the first screen, the report on paper: objectives, the
 			    bonus, every merc's crates, your take and your scoreboard. */}
 			<div className="rn-paper db-sheet">
+				{/* On a phone the share row stands here: on the header plate it
+				    pushed the squad under the next match's plate. */}
+				{share ? (
+					<ShareBar className="sh-spot--under" compact {...share} />
+				) : null}
 				<DebriefBonus
 					debrief={debrief}
 					difficulty={difficulty}
