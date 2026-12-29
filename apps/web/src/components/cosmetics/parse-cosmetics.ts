@@ -134,8 +134,8 @@ export function parseCatalog(answer: unknown): CosmeticItem[] | null {
 
 /**
  * How the Catalog says each entry is had, by item id, for the entries `keep`
- * takes (by id and lower case kind). Entries with no slot on the card (taunts,
- * lobby backgrounds) are no CosmeticItem, so they are read here.
+ * takes (by id and lower case kind). Taunts have no equip slot and are no
+ * CosmeticItem, so they are read here.
  */
 export function parseSourcesWhere(
 	answer: unknown,

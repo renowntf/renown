@@ -11,13 +11,13 @@
 // Catalog art (audit of 7 Dec 2026, the R-03 rule): a background that is not
 // standard issue or a map view shows in the picker only while the Mann Co.
 // Catalog (GET /api/renown/cosmetics) lists its key, and says what the Catalog
-// says about it. While the Catalog lists none, the picker has none: no line
-// promises art the Catalog does not have.
+// says about it: no line promises art the Catalog does not have. A merc buys
+// it in the Store for Australium bars (game-data cosmetics/backgrounds.ts).
 //
 // Money rule: art made from Valve's TF2 files is "tf2" and is only ever
-// earned or bought with Australium bars. Art made for Renown would be "original"; only
-// that may ever carry a real price, and there is none today. No markup here,
-// so the list can be tested on its own.
+// earned or bought with Australium bars. Art made for Renown would be
+// "original"; only that may ever carry a real price, and there is none today.
+// No markup here, so the list can be tested on its own.
 //
 // Map backgrounds (owner, 1 Dec 2026): each map has a pool of views
 // (map-backgrounds.ts), and every different mission a merc clears on a map
@@ -51,7 +51,7 @@ export interface BackgroundArt {
 	/**
 	 * How a merc gets it. "free" is in every locker; "map" comes with `step`
 	 * different cleared missions on its map; "catalog" is listed only while
-	 * the Catalog lists its key, and is tried on, not kept.
+	 * the Catalog lists its key, and is kept by the merc who bought it.
 	 */
 	source: "free" | "map" | "catalog";
 	/** The words under the name for free and map art ("Standard issue",
@@ -72,6 +72,7 @@ export type ArtSources = ReadonlyMap<string, CosmeticSource>;
 const MENU = "/assets/tf2/menu";
 const CATALOG = "Mann Co. Catalog";
 const STANDARD = "Standard issue";
+const NO_OWNED: ReadonlySet<string> = new Set();
 
 /**
  * TF2's main menu of the day, for the screens that wait on something: the
@@ -269,12 +270,19 @@ function missionsShort(
 }
 
 /**
- * True for art a merc may keep equipped today: the standard issue, and a
- * map's background once the merc has cleared as many different missions on
- * that map as its place in the pool. Catalog art is tried on, not kept: the
- * Catalog's equip path carries no background slot.
+ * True for art a merc may keep equipped today: the standard issue, a map's
+ * background once the merc has cleared as many different missions on that map
+ * as its place in the pool, and catalog art the merc owns (`owned` holds the
+ * Catalog item ids of their backpack).
  */
-export function canKeepArt(art: BackgroundArt, clears: MapClears): boolean {
+export function canKeepArt(
+	art: BackgroundArt,
+	clears: MapClears,
+	owned: ReadonlySet<string> = NO_OWNED
+): boolean {
+	if (art.source === "catalog") {
+		return owned.has(art.key);
+	}
 	return art.source === "free" || missionsShort(art, clears) === 0;
 }
 

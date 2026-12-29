@@ -67,7 +67,7 @@ Example data: `tools/dev-mock-party.ts` gives each example merc a class (`MOCK_C
 
 ## Lobby background: the live map
 
-Picked on the Loadout's Lobby backgrounds shelf (`/loadout#lobby`, `lobby/lobby-looks.tsx`); the main menu has no Background button.
+Picked on the Loadout's Lobby backgrounds shelf (`/loadout#lobby`, `lobby/lobby-looks.tsx`); the main menu has no Background button. The choice is an equipped cosmetic (slots `lobby` and `loading`), see [Cosmetics](./cosmetics.md#lobby-backgrounds-and-loading-screens).
 
 Each mission gets one of the best three spots of its map, kept in local storage.
 

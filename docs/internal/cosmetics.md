@@ -153,6 +153,15 @@ Hazard stripe, Mann Co. paper, Blueprint, RED dossier, Gravel pit, Saxxy gold (e
 
 The header image of your profile card. The existing pass banners (Foundry Route, Invasion Route) plus a painted postcard for every stock map: 18 bars each, or free for the map you have cleared most.
 
+## Lobby backgrounds and loading screens
+
+Two slots of the site itself, `lobby` and `loading` (#357).
+
+- **On sale:** ten of TF2's main menu backgrounds, 18 bars each, as the map postcards (one full picture on one place). The rows are game-data `cosmetics/backgrounds.ts`; an id is the key of the same picture in the site's `lobby/lobby-art.ts`, and `lobby-art.test.ts` holds the two together. Buying is the Catalog's own buy.
+- **Never sold:** the standard issue and the map views, in game-data `lobby-backgrounds.ts`. They are no Catalog items. The equip route takes their keys, and reads the merc's cleared missions for a map view (`cosmetics-map-views.ts`).
+- **The default:** the live 3D map of the mission, and TF2's main menu on the loading screen, are the empty slot. Their keys are never saved.
+- **On the site:** `lobby/use-account-look.ts` tells the look store what the account has equipped; the browser keeps a copy, so the next visit draws it at once. A choice made in the browser before the account kept it is moved up once, when the account's slot is empty. Signed out, or without Steam, the browser alone keeps it.
+
 ## Medal shelf
 
 Pin 3 of your season medals to your profile card. Free, always.

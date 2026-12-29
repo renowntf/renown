@@ -9,7 +9,8 @@
 
 import { TF2_QUALITY_COLOURS } from "@renown/game-data";
 
-/** The equip slots: one item in each, or nothing. */
+/** The equip slots: one item in each, or nothing. The last two are the
+ * site's own: the picture behind the home lobby and the loading screen. */
 export const COSMETIC_SLOTS = [
 	"paint",
 	"title",
@@ -23,6 +24,8 @@ export const COSMETIC_SLOTS = [
 	"noisemaker",
 	"pose",
 	"sheen",
+	"lobby",
+	"loading",
 ] as const;
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
@@ -335,6 +338,8 @@ export const KIND_LABELS: Readonly<Record<CosmeticKind, string>> = {
 	banner: "Banners",
 	frame: "Frames",
 	hat: "Hats",
+	loading: "Loading screens",
+	lobby: "Lobby backgrounds",
 	nameplate: "Nameplates",
 	noisemaker: "Noisemakers",
 	paint: "Paint",

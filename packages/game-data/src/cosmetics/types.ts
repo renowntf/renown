@@ -1,7 +1,11 @@
 // The shapes of the cosmetics: slots, kinds, qualities, how an item is had,
 // the item itself, a loadout and the API answers (cosmetics-api.mdx).
 
-/** The equip slots: one item in each, or nothing. */
+/**
+ * The equip slots: one item in each, or nothing. "lobby" and "loading" are
+ * the site's own backgrounds, behind the squad and while TF2 opens; the rest
+ * are on the merc and their card.
+ */
 export const COSMETIC_SLOTS = [
 	"paint",
 	"title",
@@ -15,6 +19,8 @@ export const COSMETIC_SLOTS = [
 	"noisemaker",
 	"pose",
 	"sheen",
+	"lobby",
+	"loading",
 ] as const;
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
@@ -158,7 +164,8 @@ export interface CosmeticItem {
 	/** model / useful: a group in the catalog ("robot", "counter", ...). */
 	group?: string;
 	id: string;
-	/** A picture in the site's public folder, such as a hat's backpack icon. */
+	/** A picture in the site's public folder, such as a hat's backpack icon.
+	 * lobby and loading: the background itself. */
 	image?: string;
 	kind: CosmeticKind;
 	/** What it does not do, told before it is bought (australium). */
@@ -182,7 +189,8 @@ export interface CosmeticItem {
 	weapon?: string;
 }
 
-/** One item id in each slot, or nothing. */
+/** One item id in each slot, or nothing. The lobby and loading slots also
+ * take the key of a background that is never sold (lobby-backgrounds.ts). */
 export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>>;
 
 /** GET /api/renown/cosmetics/me, and the buy and equip answers. */

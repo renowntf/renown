@@ -67,11 +67,12 @@ import { WeaponMasteryPanel } from "./weapon-mastery";
 
 import "../../styles/loadout.css";
 
-/** Class and the lobby backgrounds, then every shelf, in the Store's order. */
+/** Class and the lobby backgrounds, then every shelf, in the Store's order.
+ * The loading screens share the lobby backgrounds' page. */
 const LOADOUT_TABS: readonly ShelfTab<LoadoutPage>[] = [
 	{ group: "lead", id: "class", label: "Class" },
 	{ group: "lead", id: "lobby", label: "Lobby backgrounds" },
-	...SHELVES,
+	...SHELVES.filter((shelf) => shelf.group !== "site"),
 ];
 
 export function LoadoutView({
@@ -91,6 +92,7 @@ export function LoadoutView({
 	you?: LockerYou;
 }) {
 	const { openPage, page } = useLoadoutPage();
+	const openTab = page === "loading" ? "lobby" : page;
 	const catalogAnswer = useCosmeticCatalog();
 	const { answer: myCosmetics } = useMyCosmetics(authenticated);
 	// A cosmetic that came since the merc last looked wears the game's "!",
@@ -101,7 +103,7 @@ export function LoadoutView({
 		fresh.size > 0 && catalogAnswer.status === "ready"
 			? catalogAnswer.data
 					.filter((item) => fresh.has(cosmeticThing(item.id)))
-					.map((item) => item.kind)
+					.map((item) => (item.kind === "loading" ? "lobby" : item.kind))
 			: []
 	);
 	const tabs = LOADOUT_TABS.map((tab) =>
@@ -160,7 +162,7 @@ export function LoadoutView({
 	// TF2's loadout has the class screen and the item picker; here each
 	// shelf is the picker for its kind.
 	const shelfRow = (
-		<ShelfTabs label="Loadout" onPick={openPage} tabs={tabs} value={page} />
+		<ShelfTabs label="Loadout" onPick={openPage} tabs={tabs} value={openTab} />
 	);
 
 	if (page !== "class") {
@@ -168,17 +170,19 @@ export function LoadoutView({
 			<div className="rn-view ld-screen">
 				<ShelfLayout shelves={shelfRow}>
 					<section
-						aria-label={LOADOUT_TABS.find((tab) => tab.id === page)?.label}
+						aria-label={LOADOUT_TABS.find((tab) => tab.id === openTab)?.label}
 						className="ld-shelf"
 						role="tabpanel"
 					>
-						{page === "lobby" ? (
+						{page === "lobby" || page === "loading" ? (
 							<LobbyLooks
 								authenticated={authenticated}
+								initialSlot={page}
+								key={page}
 								missionPhoto={missionPhoto}
 							/>
 						) : null}
-						{page !== "lobby" && isKindShelf(page) ? (
+						{openTab !== "lobby" && isKindShelf(page) ? (
 							<LockerView
 								authenticated={authenticated}
 								key={page}

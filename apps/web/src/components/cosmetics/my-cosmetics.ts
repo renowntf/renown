@@ -4,6 +4,7 @@
 // per page, with buy, equip and wear. All are optimistic: the screen changes at
 // once and goes back if the API refuses.
 
+import { unsoldBackground } from "@renown/game-data";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { Store } from "@/lib/shared-store";
@@ -186,7 +187,13 @@ async function equipItem(
 	if ((itemId ?? undefined) === before) {
 		return true;
 	}
-	if (itemId !== null && !current.data.owned.includes(itemId)) {
+	// A background that is never sold is no Catalog item: the API knows
+	// whether this merc's cleared missions unlocked it.
+	if (
+		itemId !== null &&
+		!current.data.owned.includes(itemId) &&
+		!unsoldBackground(kind, itemId)
+	) {
 		const item = catalogItem(itemId);
 		if (!item || item.source.kind !== "free") {
 			return false;

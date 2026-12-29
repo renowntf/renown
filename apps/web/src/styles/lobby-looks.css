@@ -123,6 +123,13 @@
 	color: var(--rn-gold);
 }
 
+/* What went wrong with an equip. */
+.lbg__note {
+	margin: 0;
+	font-size: 14px;
+	color: var(--rn-muted);
+}
+
 /* All of them. */
 .lk-tiles {
 	display: grid;
@@ -134,6 +141,7 @@
 }
 
 .lk-tile {
+	position: relative;
 	display: grid;
 	gap: 6px;
 	width: 100%;

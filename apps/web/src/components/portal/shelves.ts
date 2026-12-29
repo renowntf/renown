@@ -6,6 +6,8 @@
 //   On your weapons  Spells, Australiums, Sheens
 //   On your card     Titles, Frames, Nameplates, Banners, Backgrounds,
 //                    Profile effects
+//   On the site      Lobby backgrounds, Loading screens (the Loadout shows
+//                    both on one page, lobby/lobby-looks.tsx)
 //
 // A shelf's id is its address's hash: /mann-co#hat, /loadout#taunts.
 
@@ -13,7 +15,7 @@ import { COSMETIC_KINDS, type CosmeticKind } from "../cosmetics/types";
 
 export type ShelfId = CosmeticKind | "taunts" | "spells";
 
-export type ShelfGroup = "merc" | "weapons" | "card";
+export type ShelfGroup = "merc" | "weapons" | "card" | "site";
 
 export interface Shelf {
 	group: ShelfGroup;
@@ -40,6 +42,8 @@ export const SHELVES: readonly Shelf[] = [
 	{ group: "card", id: "banner", label: "Banners", sold: true },
 	{ group: "card", id: "backdrop", label: "Backgrounds", sold: true },
 	{ group: "card", id: "profileEffect", label: "Profile effects", sold: true },
+	{ group: "site", id: "lobby", label: "Lobby backgrounds", sold: true },
+	{ group: "site", id: "loading", label: "Loading screens", sold: true },
 ];
 
 export function isShelfId(value: unknown): value is ShelfId {

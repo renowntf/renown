@@ -10,6 +10,8 @@
 //   Taunts     TF2's taunts for Australium bars, on the same grid
 //   Weapons    Australium weapons and sheens, on the same grid
 //   Card       what goes on your card, on the same grid
+//   Lobby      backgrounds for the home lobby and loading screens, on the
+//              same grid
 //   Spells     weapon spells for Australium bars earned in play: sold here
 //              while the web sells them, else shown with the game's menu
 //              while the servers are open (spellShelf, store-spells.tsx)
@@ -81,6 +83,7 @@ import { useStorePlace } from "./use-store-place";
 import "../../styles/mann-co.css";
 
 const TAB_LABELS: Readonly<Record<StoreTab, string>> = {
+	backgrounds: "Lobby",
 	card: "Card",
 	cosmetics: "Cosmetics",
 	home: "Home",
@@ -91,6 +94,7 @@ const TAB_LABELS: Readonly<Record<StoreTab, string>> = {
 };
 /** What a tab of items sells, for its empty line. */
 const TAB_GOODS: Readonly<Record<ItemsTab, string>> = {
+	backgrounds: "backgrounds",
 	card: "card items",
 	cosmetics: "cosmetics",
 	weapons: "weapon items",
@@ -202,6 +206,7 @@ export function StoreView({
 	// The Item Type choices of each tab of items: the kinds that have stock.
 	const types = useMemo(() => {
 		const byTab: Record<ItemsTab, GoodTypeOption[]> = {
+			backgrounds: [],
 			card: [],
 			cosmetics: [],
 			weapons: [],
@@ -365,7 +370,7 @@ export function StoreView({
 					{isItemsTab(tab) ? (
 						<StoreItems
 							{...shelfProps}
-							classed={tab !== "card"}
+							classed={tab !== "card" && tab !== "backgrounds"}
 							goods={goods.filter(
 								(good) =>
 									good.type !== "taunts" && itemsTabOf(good.type) === tab

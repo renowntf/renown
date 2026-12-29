@@ -2,10 +2,12 @@
 
 // The Mann Co. Store's look at one good before it goes in the cart: a large
 // picture of it, then your own profile card wearing it when the card draws it;
-// a sheen on its TF2 weapon in 3D (store-sheen-stage.tsx); with its quality, who it is for, what it
-// costs and Add to cart.
+// a sheen on its TF2 weapon in 3D (store-sheen-stage.tsx); a lobby background
+// or loading screen as the wide picture it is; with its quality, who it is
+// for, what it costs and Add to cart.
 
 import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
+import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import { itemActionsShown, type MeState } from "../cosmetics/me-words";
@@ -16,6 +18,7 @@ import {
 	type CosmeticsMe,
 } from "../cosmetics/types";
 import { lookOf } from "../cosmetics/use-cosmetics";
+import { findArt } from "../lobby/lobby-art";
 import { tauntReachLabel } from "../lobby/taunt-classes";
 import { isSoundId, playSound } from "../sound";
 import {
@@ -63,6 +66,9 @@ function ownedLine(good: StoreGood): string {
 	}
 	if (good.item?.kind === "australium") {
 		return "Yours. It is on until you take it off in your Loadout.";
+	}
+	if (good.item?.kind === "lobby" || good.item?.kind === "loading") {
+		return "Yours. Equip it in your Loadout.";
 	}
 	if (good.item?.kind === "sheen") {
 		return "Yours. Wear it on every weapon, or put it on one weapon in your Loadout.";
@@ -117,6 +123,28 @@ function Stage({
 	if (item?.kind === "sheen") {
 		// A sheen is seen on a weapon, not on the card.
 		return <StoreSheenStage item={item} />;
+	}
+	if (item?.image && (item.kind === "lobby" || item.kind === "loading")) {
+		// A background is seen on the site, not on the card: the whole picture,
+		// cropped as the screen crops it.
+		return (
+			<div className="mc-stage-site">
+				<div className="mc-stage-site__view">
+					<Image
+						alt=""
+						fill
+						sizes="(max-width: 760px) 100vw, 420px"
+						src={item.image}
+						style={{ objectPosition: findArt(item.kind, item.id).focus }}
+					/>
+				</div>
+				<p>
+					{item.kind === "lobby"
+						? "Behind your squad in the lobby"
+						: "While TF2 opens for your match"}
+				</p>
+			</div>
+		);
 	}
 	if (!(item && ON_CARD.has(item.kind))) {
 		return (

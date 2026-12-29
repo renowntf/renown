@@ -32,6 +32,7 @@
 // what).
 
 import { isCosmeticSlot } from "../apps/web/src/components/cosmetics/types";
+import { unsoldBackground } from "../packages/game-data/src/index";
 import { cleanWeaponSheens } from "../packages/game-data/src/weapon-sheens";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import {
@@ -82,6 +83,12 @@ function equip(kind: unknown, itemId: unknown): MockAnswer {
 		const equipped = { ...me.equipped };
 		delete equipped[slot];
 		me.equipped = equipped;
+		return ok(meAnswer());
+	}
+	// A background that is never sold is no Catalog item. The API checks the
+	// clears of a map view; here every one of them may be put on.
+	if (typeof itemId === "string" && unsoldBackground(slot, itemId)) {
+		me.equipped = { ...me.equipped, [slot]: itemId };
 		return ok(meAnswer());
 	}
 	const item =
