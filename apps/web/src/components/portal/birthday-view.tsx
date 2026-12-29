@@ -19,6 +19,8 @@ import { BirthdayFile } from "./birthday-view-file";
 import { FriendsPanel } from "./birthday-view-friends";
 import { Keepsakes, TfBirthday } from "./birthday-view-years";
 
+import "../../styles/birthday.css";
+
 export { GIFTS_HASH } from "./birthday-notice";
 
 // ---------- The page ----------

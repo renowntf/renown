@@ -37,6 +37,8 @@ import {
 } from "./daily-duty-lines";
 import { ITEM_ART, Meter, MVM_CASH_IMAGE_URL, Rule } from "./shared";
 
+import "../../styles/punch-card.css";
+
 /** The item icon of each star's pay. Late Slips and Rerolls have no game
  *  icon, so they are drawn as the paper they are. */
 const DUTY_PAY_ART: Partial<Record<DutyRewardKind, string>> = {

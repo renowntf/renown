@@ -33,6 +33,8 @@ import {
 } from "./unbox-items";
 import { useUnboxSteps } from "./use-unbox-steps";
 
+import "../../styles/unbox.css";
+
 export {
 	UNBOX_QUALITIES,
 	type UnboxCrate,

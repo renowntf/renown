@@ -44,6 +44,9 @@ import { Meter } from "./shared";
 import { useSlotTip } from "./slot-tip";
 import { useOpenTab } from "./use-open-tab";
 
+import "../../styles/book.css";
+import "../../styles/robots/plates.css";
+
 export {
 	CollectorLevelCard,
 	CollectorLevelSeal,

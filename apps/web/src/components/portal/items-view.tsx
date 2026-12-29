@@ -50,6 +50,7 @@ import { TokenClaim } from "./token-claim";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
 
+import "../../styles/trade.css";
 import "../../styles/tf2-backpack.css";
 import "../../styles/tf2-backpack-window.css";
 

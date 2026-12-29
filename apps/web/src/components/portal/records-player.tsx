@@ -63,6 +63,7 @@ import { RunSplits } from "./records-waves";
 import { formatNumber, Rule } from "./shared";
 import { WeaponMasteryShelf } from "./weapon-mastery";
 
+import "../../styles/birthday/balloon.css";
 import "../../styles/records.css";
 
 type ServedPlayer = TimerPlayer & {

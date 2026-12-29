@@ -37,6 +37,8 @@ import { DebriefBonus, YourTake } from "./run-debrief-sections";
 import { RunScoreboardPanel } from "./run-scoreboard";
 import { formatDuration, Stars } from "./shared";
 
+import "../../styles/debrief.css";
+
 function verdictOf(expedition: boolean, won: boolean): string {
 	if (expedition) {
 		return "Expedition complete";

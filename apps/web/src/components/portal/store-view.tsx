@@ -78,6 +78,8 @@ import { SpellShelf } from "./store-spells";
 import { useOpenTab } from "./use-open-tab";
 import { useStorePlace } from "./use-store-place";
 
+import "../../styles/mann-co.css";
+
 const TAB_LABELS: Readonly<Record<StoreTab, string>> = {
 	card: "Card",
 	cosmetics: "Cosmetics",

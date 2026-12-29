@@ -10,7 +10,9 @@
  * ========================================================================== */
 
 /* The sections, in cascade order (one partial each in book/). @import must
- * come before every rule, so the rule of this sheet follows them. */
+ * come before every rule, so the rule of this sheet follows them. The
+ * service medals (book/service-medals.css) stand on more pages than the
+ * book: the layout imports them. */
 @import "./book/switch.css";
 @import "./book/top-line.css";
 @import "./book/binder.css";
@@ -23,7 +25,6 @@
 @import "./book/turning.css";
 @import "./book/narrow.css";
 @import "./book/map-stamps.css";
-@import "./book/service-medals.css";
 @import "./book/cosmetics-chapters.css";
 
 .bp[hidden] {

@@ -63,6 +63,8 @@ import { RecordsRegion } from "./region-filter";
 import { formatNumber } from "./shared";
 import { type StatsViewId, useStatsTabs } from "./stats-tabs";
 
+import "../../styles/timer.css";
+import "../../styles/map-profile.css";
 import "../../styles/records.css";
 
 /** The screens of the views that were the Stats sub-tabs. */

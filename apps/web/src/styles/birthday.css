@@ -5,7 +5,9 @@
  * TF2's own party on 24 August with bunting.
  * Colours are TF2's: team RED and BLU, Australium gold, cake cream. */
 
-/* The sections, in cascade order (one partial each in birthday/). */
+/* The sections, in cascade order (one partial each in birthday/). The
+ * notice on Play and the balloon on a profile stand on other pages: their
+ * components import play-notice.css and balloon.css. */
 @import "./birthday/gifts.css";
 @import "./birthday/crate.css";
 @import "./birthday/ribbon-and-tag.css";
@@ -18,6 +20,4 @@
 @import "./birthday/friends.css";
 @import "./birthday/keepsake.css";
 @import "./birthday/tf2-birthday.css";
-@import "./birthday/play-notice.css";
-@import "./birthday/balloon.css";
 @import "./birthday/phones.css";

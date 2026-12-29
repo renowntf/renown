@@ -36,6 +36,8 @@ import { useContractsDone } from "./use-contracts-done";
 import { useNow } from "./use-now";
 import { useTrackedOnly } from "./use-tracked-only";
 
+import "../../styles/contracker.css";
+
 /** The countdowns show minutes: a tick every 15 seconds is plenty. */
 const CLOCK_TICK = 15_000;
 

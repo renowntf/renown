@@ -165,3 +165,10 @@
 .cb-next__art .cb-robot::after {
 	content: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+	.cb-robot[data-kind="boss"]::after,
+	.cb-robot[data-kind="halloween"]::after {
+		animation: none;
+	}
+}
