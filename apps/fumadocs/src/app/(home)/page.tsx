@@ -48,7 +48,7 @@ export const metadata: Metadata = {
  * vs. Machine main menu background under the top bar (game art, never a
  * painting made for us; 13 Dec 2026), the title in TF2 Build on its left and
  * a paper card on its right. The card is the way to the major update page on
- * renown.tf. Under the scene, the manual's sections are striped timber
+ * renown.tf. Under the scene, the manual's sections are timber
  * panels of tan plates, the way renown.tf lays out its boards. Page titles
  * and descriptions come from the docs themselves, so this page cannot drift
  * from them (lib/home-shelves.ts lists the pages; tests/docs-links.test.ts

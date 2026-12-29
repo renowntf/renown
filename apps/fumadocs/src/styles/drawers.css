@@ -36,7 +36,7 @@
 		--rn-drawer-max: min(50dvh, calc(var(--rn-seen, 100dvh) - 16px));
 		--rn-drawer-bottom: calc(var(--rn-float-bottom) + var(--rn-keyboard, 0px));
 		--rn-drawer-tint: rgba(12, 10, 9, 0.65);
-		--rn-drawer-fill: var(--rn-stripes), var(--rn-panel);
+		--rn-drawer-fill: var(--rn-panel);
 		--rn-drawer-shadow:
 			var(--rn-inset-shine), 0 -4px 0 rgba(0, 0, 0, 0.3),
 			0 4px 0 rgba(0, 0, 0, 0.5);

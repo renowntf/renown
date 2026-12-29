@@ -1,5 +1,5 @@
 /*
- * The docs home's shelves: the manual's sections as striped timber panels,
+ * The docs home's shelves: the manual's sections as timber panels,
  * each a few pages by slug. Titles and descriptions come from the pages
  * themselves; tests/docs-links.test.ts fails when a slug has no page.
  */

@@ -81,11 +81,6 @@
 	--rn-gutter: clamp(16px, 4vw, 56px);
 	/* The top bar's own side gutter (apps/web styles/shell/frame.css). */
 	--rn-frame-gutter: clamp(14px, 2vw, 28px);
-	--rn-stripes: repeating-linear-gradient(
-		135deg,
-		rgba(255, 255, 255, 0.035) 0 3px,
-		transparent 3px 9px
-	);
 	--rn-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.16'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 
 	/* Docs only: BLU lifted so link text reads on the dark wall. */
