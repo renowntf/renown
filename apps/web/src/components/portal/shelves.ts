@@ -19,8 +19,8 @@ export interface Shelf {
 	group: ShelfGroup;
 	id: ShelfId;
 	label: string;
-	/** False for what is only ever earned (titles, unusual effects): the
-	 * Store has no shelf for it. */
+	/** False for what is only ever earned (unusual effects): the Store has
+	 * no shelf for it. */
 	sold: boolean;
 }
 
@@ -34,7 +34,7 @@ export const SHELVES: readonly Shelf[] = [
 	{ group: "weapons", id: "spells", label: "Spells", sold: true },
 	{ group: "weapons", id: "australium", label: "Australiums", sold: true },
 	{ group: "weapons", id: "sheen", label: "Sheens", sold: true },
-	{ group: "card", id: "title", label: "Titles", sold: false },
+	{ group: "card", id: "title", label: "Titles", sold: true },
 	{ group: "card", id: "frame", label: "Frames", sold: true },
 	{ group: "card", id: "nameplate", label: "Nameplates", sold: true },
 	{ group: "card", id: "banner", label: "Banners", sold: true },

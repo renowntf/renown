@@ -38,17 +38,17 @@ describe("progress from the older item rules", () => {
 		// 600 robots and 10 of 25 giants carried: Rank II, 40% of Rank III.
 		const targe = standing("chargin-targe", { worn: 600, wornGiants: 10 });
 		expect(targe).toMatchObject({
-			goal: 250,
-			progress: 100,
+			goal: 500,
+			progress: 200,
 			rank: 2,
 			strangeCount: 600,
 		});
 		// New charges count on top of it.
 		expect(
 			standing("chargin-targe", { worn: 600, wornGiants: 10 }, { uses: 40 })
-		).toMatchObject({ progress: 140, rank: 2, strangeCount: 640 });
+		).toMatchObject({ progress: 240, rank: 2, strangeCount: 640 });
 		expect(
-			standing("chargin-targe", { worn: 600, wornGiants: 10 }, { uses: 150 })
+			standing("chargin-targe", { worn: 600, wornGiants: 10 }, { uses: 300 })
 				?.rank
 		).toBe(3);
 	});
@@ -80,10 +80,10 @@ describe("progress from the older item rules", () => {
 			clears: 3,
 			worn: 90,
 		});
-		// Three of five clears is 150 of 250 allies.
+		// Three of five clears is 180 of 300 allies.
 		expect(blown).toMatchObject({
-			goal: 250,
-			progress: 150,
+			goal: 300,
+			progress: 180,
 			rank: 2,
 			strangeCount: 60,
 		});

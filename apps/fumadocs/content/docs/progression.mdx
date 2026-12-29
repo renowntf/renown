@@ -1,6 +1,6 @@
 ---
 title: Progression and economy
-description: MvM-credit XP, tiered class and weapon tokens, stars, spells, the season pass, and earned-only cosmetics.
+description: XP for credits, kills, assists and time, tiered class and weapon tokens, stars, spells, the season pass, and earned-only cosmetics.
 ---
 
 <PageHero
@@ -13,13 +13,14 @@ description: MvM-credit XP, tiered class and weapon tokens, stars, spells, the s
 
 <InShort>
 - **Credits are XP.** The picker gets 100% of a credit bundle as XP, living teammates 10%.
-- **One XP for everything.** Credits, stars, coins and contracts all fill career, season and pass together.
+- **Playing is XP.** Kills, assists and time in a run pay XP in every mode.
+- **One XP for everything.** Credits, kills, time, stars, coins and contracts all fill career, season and pass together.
 - **Tokens extend MvM upgrades** for good: 4 qualities, combined 20, 10 and 5 to the next.
 - **Fast clears earn stars,** 1 to 5 against the wave's par.
 - **Earned, not bought.** Nothing made from TF2's art is sold, and nothing changes combat.
 </InShort>
 
-Renown has two level tracks and one gameplay XP source. The server records the result; the website is the readable interface around it.
+Renown has two level tracks and one XP that fills both. The server records the result; the website is the readable interface around it.
 
 ## MvM credits are XP
 
@@ -31,6 +32,27 @@ Career level is permanent. A new season resets season XP only, and the season le
 
 <Facts facts={[["Civilian", "1 to 25"], ["Freelance", "26 to 50"], ["Mercenary", "51 to 75"], ["Commando", "76 to 100"], ["Assassin", "101 to 125"], ["Elite", "126 to 150"]]} />
  The season pass level comes from your season XP too, so there is no separate battle-pass currency (see [Season pass](#season-pass)).
+
+## XP for kills, assists and time
+
+You earn XP for playing in every mode: Missions, Expeditions, Gauntlet, Raid, Escort, Invasion and AOT. It comes on top of the XP for credits.
+
+| What you do | XP |
+| --- | --- |
+| Robot kill | 0.325 |
+| Robot assist | 0.1625 |
+| Giant robot kill | 15 |
+| Giant robot assist | 3 |
+| Player kill | 30 |
+| Player assist | 15 |
+| 5 minutes in a run | 85 |
+
+- Parts of an XP are kept for you until they make a whole one. 40 robot kills are 13 XP.
+- The XP shows in the same hint as the credit XP, in steps of about 15 XP. The rest is paid when the run ends or you leave.
+- XP boosts count for it as they do for credits.
+- Kills count while a wave runs.
+- When you are AFK, which means no input for 30 seconds, time pays 20%. A kill on an AFK player pays nothing.
+- Bots earn no XP. A bot that holds a player's place pays you as a robot does.
 
 ## Servers with cheats on
 
@@ -46,7 +68,7 @@ The Season track uses Valve's TF2 Casual badge shells for its grades: Civilian (
 
 ## Weekly 2x bank and streak
 
-Each week, from Tuesday 00:00 UTC, has a fixed **100,000 boosted-XP bank**. It unlocks when the player completes **3 daily contracts** in that weekly window. Until then, credit XP is 1x. Once unlocked, each credit pickup consumes the remaining bank at 2x; after it is exhausted, credit XP returns to 1x until the next weekly reset.
+Each week, from Tuesday 00:00 UTC, has a fixed **100,000 boosted-XP bank**. It unlocks when the player completes **3 daily contracts** in that weekly window. Until then, XP for credits, kills, assists and time is 1x. Once unlocked, each of them uses the remaining bank at 2x; after it is used up, that XP is 1x again until the next weekly reset.
 
 Completing more daily contracts does not refill the bank.
 
@@ -56,11 +78,11 @@ Surge events run on every Renown server at the same moment, and the lobby's Toda
 
 | Event | How long | How often | What it does |
 | --- | --- | --- | --- |
-| Double XP Rush | 5 minutes | 8 a day | Credit XP pays one more 1x, in every mode. |
+| Double XP Rush | 5 minutes | 8 a day | XP for credits, kills, assists and time pays one more 1x, in every mode. |
 | Overcharge Storm | 15 minutes | 4 a day | In Expeditions, 3x the charged robots (at most 60% of robots), more of them Australium and Cursed, and each pays 1.5x its XP. |
 
 - The day's plan is the same for everyone, set per UTC day, with two events always at least 30 minutes apart. When the network is nearly empty a Flash Rush can be added, with the same 10 minute notice.
-- The Rush and Storm bonus is added next to the other bonuses on the raw credits, never multiplied by them.
+- The Rush and Storm bonus is added next to the other bonuses on the raw XP, never multiplied by them.
 - The bonus is paid with your next sync, within about 2 minutes, as a chat line like "Double XP Rush: +240 XP". One event pays at most 3,000 XP (Rush) or 10,000 XP (Storm) per merc, over every server together.
 
 ## The Expedition haul
@@ -107,6 +129,12 @@ Each Mission, Blitz or Elite Ops wave and each finished mission earns **1 to 5 s
 The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squad gets a longer par. The wave's enemy count is read at its start: more robots than the mission names stretch the damage part. A Workshop mission gets a par from that enemy count. A mission's stars compare its cleared waves' time, without the breaks between waves, with the sum of their pars.
 
 **Star XP.** Each wave star pays 25 XP to every merc credited with the wave, and each mission star pays 100 XP to every merc credited with the whole mission, with the usual XP boosts. Chat says what the clear earned and how fast the next star is: "Wave cleared in 2:41: 4 stars. 5 stars is 2:10 or less. +100 XP."
+
+**Elite XP.** A timed run that is faster than five stars pays more XP: **2 XP for each second saved**, up to 500 XP for a run. It goes to every merc in from the start of the run, with no boosts on top.
+
+- The run must count for records. An invalid run pays none, and neither does a Workshop mission, as its star times are only estimated.
+- Chat tells you at the end of the mission, and the run's page under Records shows it.
+- Example: the five-star time is 20:00 and your squad needs 18:00. That is 120 seconds, so 240 XP each.
 
 Expeditions keep their own stars, one per 10 waves of a merc's session, since an endless wave has no par. Gauntlet stars go by depth: one per 5 waves the run cleared, at most 5. The pars are estimates from the mission files, not measured play.
 
@@ -173,6 +201,27 @@ The Mann Co. punch card, kept for the live game so mercs have a reason to come b
 
 </Accordion>
 </Accordions>
+
+## Daily honours
+
+Each day, the best mercs of the day before wear a title and earn a little more XP.
+
+| Title | For the most |
+| --- | --- |
+| Asia, Europe, East Coast and West Coast Warlord | Points on that region's servers |
+| Scrap King | Robots destroyed |
+| Giant Killer | Giants destroyed |
+| Tank Breaker | Tanks destroyed |
+| Guardian Angel | Health healed |
+| Moneybags | Credits collected |
+| Last Mann Standing | Waves cleared in one Expedition |
+| Most Gifted | Birthday gifts given |
+
+- **When.** A day runs midnight to midnight UTC. The new holders are named about 10 minutes later.
+- **Bonus.** A daily honour gives +5% XP on credits, a Warlord +10%, and one merc gets at most +15%.
+- **Where it shows.** In game chat in green, on your card in the lobby, on your records page and on the Daily honours board on Records.
+- **Enough mercs.** A title needs at least 6 mercs that day, in that region for a Warlord. On a quiet day a Warlord stays, for up to 7 days.
+- Earned only, never sold, and it changes nothing in combat.
 
 ## Season pass
 

@@ -55,6 +55,7 @@ import { MapLink } from "./map-link";
 import {
 	Delta,
 	DeltaChart,
+	EliteXpNote,
 	RecordsLink,
 	type RecordsShared,
 	RunTime,
@@ -393,6 +394,7 @@ export function RecordsRun({
 						) : null}
 						<span>{TIMER_CATEGORY_LABELS[run.category]} board</span>
 						{lost ? <span>{lost}, not in the time</span> : null}
+						<EliteXpNote run={run} />
 					</p>
 				</div>
 				<div className="rc-report__time">

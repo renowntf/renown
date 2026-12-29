@@ -16,6 +16,11 @@ along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
 needed. The process still needs a server launch capacity of at least 32 client
 slots for the MvM bots and ten real mercs.
 
+With `renown_demos 1` (every run recorded, off by default) SourceTV is one more
+client. TF2 counts it as a merc at the door, so the plugin sets
+`tf_mvm_max_connected_players` one higher while it is there (7 or 11). The API,
+the queue and the website still get 6 or 10 (`GetRenownMaxMercs`, `demos.inc`).
+
 ## Playlists
 
 From the board paragraph:

@@ -1,13 +1,14 @@
 "use client";
 
 // What hangs over a merc's head in the home lobby (lineup-heads.tsx places
-// it): the name tag with avatar, name, title, status and the merc's
-// menu, an invite's tag, the green check of a merc who is in the server,
+// it): the name tag with avatar, name, title, today's honour, status and
+// the merc's menu, an invite's tag, the green check of a merc who is in the server,
 // and the point each hangs from. Markup only; where they go is lineup-heads.tsx.
 
 import { type CSSProperties, type ReactNode, useRef } from "react";
 
 import { CosmeticAvatar } from "../cosmetics/profile-card";
+import { HeldTitles } from "../portal/honors";
 import { Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { arrivalOf } from "./lineup-marks";
@@ -85,6 +86,7 @@ export function MercTag({
 						You
 					</span>
 				) : null}
+				<HeldTitles steamId={merc.steamId} />
 				{status ? (
 					<span className={`sq-status is-${status.tone}`}>{status.label}</span>
 				) : null}

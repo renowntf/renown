@@ -49,6 +49,7 @@ function kindLine(
 	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
 	return [
 		qualityKind(item),
+		item.kind === "title" ? "Over your head in game" : null,
 		hasClassFilter(item.kind) ? wornBy(item) : null,
 		seasonWords,
 	]
@@ -87,7 +88,8 @@ const ON_CARD: ReadonlySet<string> = new Set<CosmeticSlot>([
 
 /**
  * Of those, the ones that are a thing of their own: shown large first, then on
- * the card. A title, a plate or a banner is only ever seen on the card.
+ * the card. A plate or a banner is only ever seen on the card, a title there
+ * and over the merc's head in game.
  */
 const OWN_PICTURE: ReadonlySet<string> = new Set<CosmeticSlot>([
 	"hat",

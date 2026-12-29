@@ -43,7 +43,8 @@ export interface WeaponMasteryProgress {
  * counts from the start, so a merc who already has 600 kills with it reaches
  * the kill ranks at once when the giants step is done. `carried` is what an
  * item's older rules already earned (weapon-carried.ts): it adds to each
- * step, and to the Strange count.
+ * step, and to the Strange count. A rank it holds is never taken back
+ * (weapon-kept.ts), and the next step goes on from there.
  */
 export function weaponProgress(
 	definition: WeaponMasteryDefinition,
@@ -52,7 +53,7 @@ export function weaponProgress(
 ): WeaponMasteryProgress {
 	const done = (step: WeaponStep, index: number): number =>
 		(counts[step.counter] ?? 0) + (carried?.steps[index] ?? 0);
-	let rank = 0;
+	let rank = Math.min(carried?.rank ?? 0, definition.steps.length);
 	while (rank < definition.steps.length) {
 		const next = definition.steps[rank] as WeaponStep;
 		if (done(next, rank) < next.goal) {

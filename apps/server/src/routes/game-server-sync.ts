@@ -229,7 +229,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				// After the run's row is written above: the robot heads of a run
 				// that ended, banked once (routes/heads.ts).
 				const heads = yield* bankSyncHeads(sync);
-				const { birthday, dailyDuty, seasonPass, surges } =
+				const { birthday, dailyDuty, honors, seasonPass, surges } =
 					yield* syncCalendarNews(context, rewards.contractsCompleted);
 
 				// The news above on the merc's bell on the site, and their unread
@@ -270,6 +270,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						// The robot heads banked: the plugin stops sending a sack
 						// once it sees its run id here.
 						heads,
+						// Today's honour title and its XP percent (honors.inc).
+						honors,
 						// Level milestones to announce; the API pays their bars.
 						levels: payouts.levels,
 						mastery: payouts.mastery,

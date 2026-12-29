@@ -45,6 +45,14 @@ export const submissionSchema = z
 	.object({
 		durationMs: z.number().int().positive().max(TIMER_MAX_RUN_MS),
 		finishedAt: z.iso.datetime(),
+		// Optional, an older plugin sends none: the five-star time of the
+		// route, for the Elite XP (game-data elite-xp.ts).
+		fiveStarSeconds: z
+			.number()
+			.int()
+			.positive()
+			.max(TIMER_MAX_RUN_MS / 1000)
+			.optional(),
 		// Optional, an older plugin sends none of the three: why the run does
 		// not count, the lost tries, and the fewest mercs on RED of a
 		// short-handed run (short-handed.ts).

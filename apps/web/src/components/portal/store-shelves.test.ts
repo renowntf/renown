@@ -48,9 +48,21 @@ describe("the Store shows a shelf only while it has stock", () => {
 		const shown = ids({ ...NOTHING, cosmetics: null });
 		expect(shown).toContain("hat");
 		expect(shown).toContain("paint");
-		expect(shown).not.toContain("title");
+		expect(shown).toContain("title");
 		expect(shown).not.toContain("unusual");
 		expect(shown).not.toContain("taunts");
+	});
+
+	test("Titles stand once the Catalog sells one, earned ones do not count", () => {
+		const earned = item("title-a", "title", {
+			how: "Win a run",
+			kind: "earned",
+		});
+		const forBars = item("title-b", "title", { bars: 9, kind: "bars" });
+		expect(ids({ ...NOTHING, cosmetics: cosmeticStock([earned]) })).toEqual([]);
+		const stock = cosmeticStock([earned, forBars]);
+		expect(stock.get("title")).toBe(1);
+		expect(ids({ ...NOTHING, cosmetics: stock })).toEqual(["title"]);
 	});
 
 	test("Taunts only while the Catalog sells a taunt (R-03)", () => {

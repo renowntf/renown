@@ -21,6 +21,29 @@ describe("class mastery", () => {
 		}
 	});
 
+	test("targets only go up, so no rank is ever taken back (#216)", () => {
+		// The targets from before play data set them.
+		const before: Record<string, number[]> = {
+			demoman: [100, 300, 15, 5, 10],
+			engineer: [30, 300, 15, 5, 10],
+			heavy: [100, 400, 25, 10, 10],
+			medic: [50_000, 15, 15, 250_000, 10],
+			pyro: [100, 300, 15, 10, 10],
+			scout: [100, 25_000, 15, 10, 10],
+			sniper: [100, 50, 15, 10, 10],
+			soldier: [100, 300, 15, 5, 10],
+			spy: [100, 50, 10, 20, 10],
+		};
+		for (const { id, steps } of CLASS_MASTERY) {
+			for (const [index, step] of steps.entries()) {
+				const old = before[id]?.[index];
+				expect(old).toBeDefined();
+				expect(step.goal).toBeGreaterThanOrEqual(old ?? 0);
+			}
+			expect(steps[4]?.goal).toBe(15);
+		}
+	});
+
 	test("Rank V is the Master title", () => {
 		const pyro = CLASS_MASTERY.find((entry) => entry.id === "pyro");
 		if (!pyro) throw new Error("missing");

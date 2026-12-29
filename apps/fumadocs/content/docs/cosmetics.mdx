@@ -37,7 +37,7 @@ A spell balance from before Renown had one currency turns into bars the first ti
 
 Robot heads past their cap melt down for bars too (see [Robot heads](/docs/robot-heads)).
 
-Bars buy from the **Mann Co. Catalog** in the Store. The Store sells and the **Loadout** is where you wear what you own; both show the same single row of shelves in the same order. On your merc: **Hats**, **Paint**, **Unusuals** (Loadout only), **Taunts**, **Poses**, **Noisemakers**. On your weapons: **Spells**, **Australiums**, **Sheens**. On your card: **Titles** (Loadout only), **Frames**, **Nameplates**, **Banners**, **Backgrounds**, **Profile effects**. The Loadout's row starts with **Class** (the nine mercs and their weapons); the Store's ends with **Mann Co.** (the pass and the money shelf, only while something is on sale). A Store shelf shows only while it has something for sale. **Spells** has a Buy button while the website sells spells; while it does not and the servers are open, it shows each spell with its price and the line `Buy in game: !armory`, and otherwise it is hidden. The shelf is the address's hash (`/mann-co#taunts`, `/loadout#hat`); the old `/locker` and `/mann-co#cosmetics-hat` addresses still land on the right shelf. The Loadout sells nothing: each shelf ends with a tile for what of that kind is still in the Store, and the Store's item detail has Wear it in your Loadout for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for bars, and paid by play too (see Weapon looks).
+Bars buy from the **Mann Co. Catalog** in the Store. The Store sells and the **Loadout** is where you wear what you own; both show the same single row of shelves in the same order. On your merc: **Hats**, **Paint**, **Unusuals** (Loadout only), **Taunts**, **Poses**, **Noisemakers**. On your weapons: **Spells**, **Australiums**, **Sheens**. On your card: **Titles**, **Frames**, **Nameplates**, **Banners**, **Backgrounds**, **Profile effects**. The Loadout's row starts with **Class** (the nine mercs and their weapons); the Store's ends with **Mann Co.** (the pass and the money shelf, only while something is on sale). A Store shelf shows only while it has something for sale. **Spells** has a Buy button while the website sells spells; while it does not and the servers are open, it shows each spell with its price and the line `Buy in game: !armory`, and otherwise it is hidden. The shelf is the address's hash (`/mann-co#taunts`, `/loadout#hat`); the old `/locker` and `/mann-co#cosmetics-hat` addresses still land on the right shelf. The Loadout sells nothing: each shelf ends with a tile for what of that kind is still in the Store, and the Store's item detail has Wear it in your Loadout for what you own. Rare items (unusual effects, Strange ranks) are never in the catalog: they are earned directly. Killstreak sheens and Australium weapons are both: on the shelf for bars, and paid by play too (see Weapon looks).
 
 ## Item qualities
 
@@ -96,7 +96,20 @@ A paint can recolours your name on the site and in in-game chat. Each one is a r
 
 ## Titles
 
-A title sits under your name and shows next to it in in-game chat.
+A title sits under your name and shows next to it in in-game chat. In the server it also floats over your head for other players. This works for every title, earned or bought.
+
+- You do not see your own title.
+- It is hidden while you are dead, cloaked or disguised, so it never gives a Spy away.
+- To take it off, empty the **Titles** slot in the Loadout.
+
+**Shop titles** are on the **Titles** shelf of the Store:
+
+| Title | Price |
+| --- | --- |
+| Hired Gun, Freelancer, Wrench Jockey, Sandvich Enjoyer, Robot Recycler, Gibus Veteran, Spare Parts, Upgrade Station Regular | 9 bars |
+| Credit to Team, Mann of Action, Point Defender, Employee of the Month | 18 bars |
+
+All other titles are earned in play and never sold.
 
 **Strange ranks** climb on their own from robots destroyed, like a Strange weapon. A mission kills hundreds of robots, so Renown counts every 10 robots as one Strange kill and keeps TF2's own thresholds.
 
@@ -301,4 +314,4 @@ Renown keeps your look itself. Nothing here is read from your Steam inventory.
 | Your public profile | The full card: banner, avatar, hat, frame, avatar background, unusual effect, profile effect, nameplate, name colour, title |
 | Leaderboards and other lists | Small avatar with hat, frame and avatar background, nameplate, name colour, title |
 | In-game chat | Name colour, title |
-| In the server | Killstreak sheen on every weapon, the Australium weapons you have on in gold |
+| In the server | Title over your head, killstreak sheen on every weapon, the Australium weapons you have on in gold |

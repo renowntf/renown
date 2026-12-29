@@ -65,7 +65,7 @@ describe("charged robot mastery", () => {
 			expect(normalizeAdminContract(row).id).toBe(row.id ?? "");
 		}
 		expect(CHARGE_MASTERY_CONTRACTS.map((row) => row.description)).toContain(
-			"Destroy 1 Cursed robot in Expeditions"
+			"Destroy 2 Cursed robots in Expeditions"
 		);
 	});
 

@@ -45,6 +45,7 @@ import { useTimerAnswer } from "../use-timer";
 import { usePlayerWeaponMastery } from "../use-weapon-mastery";
 import { ClassStats } from "./class-stats";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
+import { HeldTitles } from "./honors";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
 import { PlayerPrestige } from "./prestige-strip";
@@ -406,6 +407,7 @@ export function RecordsPlayer({
 				<div className="rc-dossier__who">
 					{/* The card above is the heading: it shows the name and rank. */}
 					<h2 className="sr-only">{player.displayName}</h2>
+					<HeldTitles all steamId={steamId} />
 					<ServiceMark since={player.serviceSince} />
 					<ContributorMark links={player.links} />
 					<BirthdayMark

@@ -53,6 +53,8 @@ Every item carries a TF2 quality. The quality colours the item's name everywhere
 
 **Feat titles** are one-offs: Extraction Specialist (10 extractions), Mission Control (pass), Five-Star General (every mission at 5 stars), Founding Merc (played in Season 0).
 
+**Shop titles** (#282) are twelve fixed titles for 9 or 18 bars, in game-data `cosmetics/titles-sold.ts`. They are plain catalog items of kind `title`, so the buy and equip routes and the title slot are the same as for an earned one. A title the merc writes themself is not built.
+
 ## Avatar hats
 
 **Your avatar wears the hat you actually wear.** Like Titan's cosmetics, what you equip on the site is what you wear in the server. Your avatar is your chosen model in your chosen pose (see Models, poses and animated avatars) wearing that hat, with its paint and its unusual effect animating behind it. Everywhere a player shows (leaderboards, squad lists, the lobby queue, chat), you see their real hat and effect instead of a plain Steam picture. With nothing equipped, the avatar falls back to the Steam picture in your Casual badge frame.
@@ -236,9 +238,25 @@ The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen`
 These follow you into TF2, through the game plugin.
 
 - **Name colour and title** in in-game chat.
+- **Title** over the merc's head (plugin `renown/title_text.inc`, see below).
 - **Killstreak sheen** on every weapon, and **Australium weapons** in gold (plugin `renown/weapon_looks.inc`, see below).
 - **Trails and auras** from the pass (already in the game through Trails Chroma).
 - **Noisemaker** on connect.
+
+How the title over the head works:
+
+- Every worn title shows, earned or bought, in its quality colour. The text is a `point_worldtext`, made and placed by the same code as the names over charged robots (`world_text.inc`).
+- One entity for each merc with a title. It is removed on death, team change, cloak, disguise and disconnect, and when the plugin unloads. The timer (every 0.25 seconds) makes it again. No new one is made with `renown_robot_labels_reserve` free edicts or fewer.
+- A SetTransmit hook decides who gets it: not the wearer, not somebody who spectates through the wearer's eyes, not closer than 64 units or farther than the range. It also asks for cloak and disguise on every update.
+- `SetRenownOverheadText(client, text, hex)` shows other words instead of the title until the merc leaves (`""` ends it), for features such as daily honours (#203).
+- Log line, once for each title of a merc, when TF2 first sends it to another player: `Renown title text: "Hired Gun" over <name> is shown to other players (3 title texts, 912 of 2048 edicts)`. A merc alone on a server gives no line.
+
+| ConVar | Default | What it does |
+| --- | --- | --- |
+| `renown_title_text` | 1 | 0 turns the titles over heads off |
+| `renown_title_text_size` | 7.5 | Text size at normal player size |
+| `renown_title_text_gap` | 6 | Units between the head and the text |
+| `renown_title_text_range` | 2500 | Players farther away do not get the text |
 
 How the weapon looks work:
 
@@ -271,7 +289,7 @@ None of these touch combat.
 | Live board squad | Nameplate, name colour, title |
 | Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |
 | In-game chat | Name colour, title |
-| In the server | Killstreak sheen on every weapon, worn Australium weapons in gold |
+| In the server | Title over the head, killstreak sheen on every weapon, worn Australium weapons in gold |
 
 ## How looks are loaded
 

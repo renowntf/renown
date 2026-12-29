@@ -27,7 +27,7 @@ describe("Reporting weapons", () => {
 	test("a rank is paid once, whichever server reports next", async () => {
 		expect(
 			await report([
-				merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 40 }),
+				merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 190 }),
 			])
 		).toEqual([]);
 		const reached = await report([
@@ -51,7 +51,7 @@ describe("Reporting weapons", () => {
 			["teufort-01", "expeditions-01", "teufort-01"].map((serverId) =>
 				postReport(
 					reportBody(
-						[merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 20 })],
+						[merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 70 })],
 						{ serverId }
 					)
 				)
@@ -65,7 +65,7 @@ describe("Reporting weapons", () => {
 		);
 		expect(keys).toEqual(["weapon:rocket-launcher:1"]);
 		expect(totalsOf(ada.steamId)?.counts["rocket-launcher"]).toEqual({
-			kills: 60,
+			kills: 210,
 		});
 		expect(totalsOf(ada.steamId)?.paid).toEqual(["weapon:rocket-launcher:1"]);
 	});
@@ -75,8 +75,8 @@ describe("Reporting weapons", () => {
 			merc(
 				ada.steamId,
 				rocketToFour,
-				{ defindex: DIRECT_HIT, giants: 100, kills: 1500 },
-				{ defindex: BLACK_BOX, giants: 25, kills: 1500, tankDamage: 75_000 }
+				{ defindex: DIRECT_HIT, giants: 150, kills: 1500 },
+				{ defindex: BLACK_BOX, giants: 75, kills: 1500, tankDamage: 350_000 }
 			),
 		]);
 		expect(WEAPON_NEWS_MAX).toBe(8);
@@ -107,6 +107,14 @@ describe("Reporting weapons", () => {
 
 	test("Rank V gives the weapon's Master title", async () => {
 		await report([merc(ada.steamId, rocketToFour)]);
+		// 1,500 kills are the most one report may carry.
+		for (let sent = 0; sent < 2; sent += 1) {
+			expect(
+				await report([
+					merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 1500 }),
+				])
+			).toEqual([]);
+		}
 		const news = await report([
 			merc(ada.steamId, { defindex: FESTIVE_ROCKET_LAUNCHER, kills: 500 }),
 		]);
@@ -127,9 +135,9 @@ describe("Reporting weapons", () => {
 
 	test("each merc in a report gets their own news; a merc listed twice is one", async () => {
 		const news = await report([
-			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 30 }),
+			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 100 }),
 			merc(ben.steamId, { defindex: DIRECT_HIT, kills: 10 }),
-			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 30 }),
+			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 100 }),
 		]);
 		expect(news).toEqual([
 			{
@@ -145,7 +153,7 @@ describe("Reporting weapons", () => {
 			},
 		]);
 		expect(totalsOf(ada.steamId)?.counts["rocket-launcher"]).toEqual({
-			kills: 60,
+			kills: 200,
 		});
 		expect(totalsOf(ben.steamId)?.counts["direct-hit"]).toEqual({ kills: 10 });
 	});

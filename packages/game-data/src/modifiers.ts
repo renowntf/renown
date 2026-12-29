@@ -45,7 +45,7 @@ export const MODIFIERS: readonly ModifierDefinition[] = [
 		short: "No revives",
 	},
 	{
-		description: "Every credit you pick up is worth twice the Renown XP.",
+		description: "Renown XP from credits, kills and playtime counts twice.",
 		id: "double_xp",
 		label: "Double XP",
 		short: "2x XP from credits",
