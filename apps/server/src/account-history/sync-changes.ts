@@ -10,7 +10,8 @@ import { type StoredXpGrant, XP_GRANTS } from "../birthday-records";
 import type { StoredServerProgress } from "../domain";
 import { insertOnce } from "../lib/mongo-once";
 import { isRecord, whole } from "../lib/stored-values";
-import { PAYOUT_DELIVERIES, type SyncPayouts } from "../payout-delivery";
+import type { SyncPayouts } from "../payout-delivery";
+import { PAYOUT_DELIVERIES } from "../payout-delivery-model";
 import { addCounts } from "../progress-reads";
 import type { RenownSyncPayload } from "../renown-sync-schema";
 import {
