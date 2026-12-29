@@ -34,7 +34,7 @@ import {
 	emptyWords,
 	headItems,
 	type ItemFilter,
-	tokenName,
+	tokenItems,
 } from "./items-backpack";
 import {
 	BackpackSheet,
@@ -44,8 +44,9 @@ import {
 } from "./items-backpack-sheet";
 import { usePublishItemsMarks } from "./items-marks";
 import { type ItemsPage, itemsPages, shownItemsPage } from "./items-pages";
-import { AuthStrip, spellArt, tokenArt } from "./shared";
+import { AuthStrip, spellArt } from "./shared";
 import { type DropdownOption, TfDropdown } from "./tf-dropdown";
+import { TokenClaim } from "./token-claim";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
 
@@ -219,25 +220,7 @@ export function ItemsView({
 					]
 				: [];
 		}),
-		...Object.entries(inventory).flatMap(([key, count]) => {
-			if (count <= 0) {
-				return [];
-			}
-			const tier = snapshot.tokenTiers.find(
-				(entry) => entry.id === key.split(":")[1]
-			);
-			return [
-				{
-					count,
-					detail: `${tier ? `${tier.label} tier. ` : ""}You have ${count}.`,
-					id: `token-${key}`,
-					image: tokenArt(key),
-					kind: "tokens" as const,
-					label: tokenName(key),
-					quality: "Contract token",
-				},
-			];
-		}),
+		...tokenItems(inventory, snapshot.tokenTiers),
 		...headItems(heads.status === "ready" ? heads.backpack : null),
 	];
 	usePublishItemsMarks({
@@ -478,6 +461,16 @@ export function ItemsView({
 							</button>
 						</p>
 					) : null}
+
+					<TokenClaim
+						authenticated={authenticated}
+						onClaimed={(tokens) => {
+							onTradeTokens(tokens);
+							setFilter("tokens");
+							setQuery("");
+							setSheet(0);
+						}}
+					/>
 
 					<BackpackSheet
 						empty={empty}

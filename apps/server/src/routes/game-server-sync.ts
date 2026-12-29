@@ -133,7 +133,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 							sync,
 							payoutReport(
 								c.req.header("X-Renown-Payouts"),
-								c.req.header("X-Renown-Payouts-Hold")
+								c.req.header("X-Renown-Payouts-Hold"),
+								c.req.header("X-Renown-Token-Grants")
 							),
 							new Date(now)
 						)
@@ -275,6 +276,8 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						serviceBadges: payouts.serviceBadges,
 						// Surge bonus paid (in birthday.grants) and dropped, by event.
 						surges,
+						// Freelance tokens picked on the site, to add to the merc's.
+						tokenGrants: payouts.tokenGrants,
 						// Admin's game server rules (tunables.ts PluginTunables).
 						tunables: pluginTunables(
 							context.values,

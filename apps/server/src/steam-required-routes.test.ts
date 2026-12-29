@@ -34,6 +34,13 @@ interface Call {
 
 const CALLS: Call[] = [
 	{ feature: "backpack", method: "GET", path: "/api/renown/heads" },
+	{ feature: "backpack", method: "GET", path: "/api/renown/token-claims" },
+	{
+		body: { claimId: "makegood-262", token: "class:freelance:scout" },
+		feature: "backpack",
+		method: "POST",
+		path: "/api/renown/token-claims",
+	},
 	{ feature: "locker", method: "GET", path: "/api/renown/cosmetics/me" },
 	{
 		body: { itemId: "santa-hat" },

@@ -4,6 +4,7 @@ import type { CreateIndexesOptions, IndexSpecification } from "mongodb";
 import { INVENTORY_LOG, INVENTORY_LOG_DAYS } from "./inventory-log";
 import { LOADOUT_COLLECTION } from "./loadout-store";
 import { Database } from "./services/database";
+import { TOKEN_GRANTS } from "./token-grants-model";
 
 /** Collection, index keys and options of each read index. */
 const READ_INDEXES: readonly (readonly [
@@ -33,6 +34,8 @@ const READ_INDEXES: readonly (readonly [
 	],
 	// A merc's payouts a game server has not answered for (payout-delivery.ts).
 	["renown_payout_deliveries", { steamId: 1 }],
+	// A merc's tokens from the site (token-grants.ts).
+	[TOKEN_GRANTS, { steamId: 1 }],
 	// Ranked leaderboards.
 	// biome-ignore assist/source/useSortedKeys: index key order matters
 	["renown_leaderboard_entries", { scope: 1, value: -1, updatedAt: 1 }],

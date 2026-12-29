@@ -192,6 +192,7 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         {
             PayRenownRecruitDrive(client, response);
             PayRenownServiceBadges(client, response);
+            PayRenownTokenGrants(client, response);
         }
         ApplyRenownDutyNews(client, response);
         ApplyRenownBirthdayNews(client, response);

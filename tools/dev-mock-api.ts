@@ -35,6 +35,7 @@
 //                                                 see tools/dev-mock-post-match.ts
 //   MOCK_PICK=chosen|none                         see tools/dev-mock-pick.ts
 //   MOCK_HEADS=empty|closed                       see tools/dev-mock-heads.ts
+//   MOCK_TOKEN_CLAIM=open                         see tools/dev-mock-token-claim.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
 //   MOCK_FLEET=off                                no servers started on demand
 //   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
@@ -78,6 +79,7 @@ import { handleMockStats } from "./dev-mock-stats";
 import { handleMockStreakRewards } from "./dev-mock-streak-rewards";
 import { handleMockSurges } from "./dev-mock-surges";
 import { handleMockTimer } from "./dev-mock-timer";
+import { handleMockTokenClaim } from "./dev-mock-token-claim";
 import { handleMockTrades, mockTradeUser } from "./dev-mock-trades";
 import { handleMockWeapons } from "./dev-mock-weapons";
 import { handleMockXpromo } from "./dev-mock-xpromo";
@@ -119,6 +121,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockTimer,
 	handleMockPick,
 	(request, signedIn) => handleMockHeads(urlOf(request).pathname, signedIn),
+	handleMockTokenClaim,
 	// Before the run stats: it also answers one merc's stat sheet.
 	handleMockGauntlet,
 	handleMockStats,

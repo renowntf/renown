@@ -158,6 +158,11 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/spell-shop/purchase",
 	},
 	{
+		error: "Token pick is too large",
+		maxSize: 1024,
+		path: "/api/renown/token-claims",
+	},
+	{
 		error: "Enlistment is too large",
 		maxSize: 4096,
 		path: "/api/renown/enlistment",

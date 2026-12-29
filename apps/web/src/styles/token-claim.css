@@ -1,0 +1,146 @@
+/* ---------- Picking a Freelance token (portal/token-claim.tsx) ----------
+ * The note over the backpack is its own .bp-note. @renown/ui Credenza sets
+ * where the sheet sits: a centred dialog on a wide screen, a drawer from the
+ * bottom on a phone, with the tokens scrolling inside and the two keys
+ * staying put. It opens outside the Items page, so it takes nothing from
+ * .bp. */
+
+.tk-note {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 14px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.tk-note span {
+	flex: 1 1 220px;
+}
+
+.tk-claim {
+	color: var(--rn-cream);
+	background: var(--rn-panel);
+	border-radius: var(--rn-r-surface);
+	box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+
+.tk-claim__head {
+	display: grid;
+	gap: 6px;
+	padding: 22px 24px 0;
+}
+
+.tk-claim__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.tk-claim__lede {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-muted);
+}
+
+.tk-claim__tokens {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 8px;
+	padding: 14px 24px 4px;
+}
+
+.tk-token {
+	display: grid;
+	gap: 6px;
+	align-content: start;
+	justify-items: center;
+	padding: 10px 6px 9px;
+	font-family: var(--rn-label);
+	font-size: 12px;
+	line-height: 1.15;
+	color: var(--rn-cream);
+	text-align: center;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: rgba(235, 226, 202, 0.07);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	transition:
+		background 140ms ease,
+		transform 140ms ease;
+}
+
+.tk-token img {
+	width: 56px;
+	height: 56px;
+	object-fit: contain;
+}
+
+.tk-token:hover {
+	background: rgba(235, 226, 202, 0.13);
+}
+
+.tk-token[aria-checked="true"] {
+	background: rgba(231, 181, 59, 0.2);
+	box-shadow: inset 0 0 0 2px var(--rn-gold);
+	transform: translateY(-2px);
+}
+
+.tk-claim__keys {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 14px 24px 22px;
+}
+
+@media (max-width: 760px) {
+	.tk-claim__head {
+		padding: 4px 16px 0;
+	}
+
+	.tk-claim__title {
+		font-size: 20px;
+	}
+
+	.tk-claim__lede {
+		font-size: 12px;
+	}
+
+	.tk-claim__tokens {
+		gap: 6px;
+		padding: 10px 16px 8px;
+	}
+
+	.tk-token {
+		padding: 8px 4px;
+		font-size: 11px;
+	}
+
+	.tk-token img {
+		width: 44px;
+		height: 44px;
+	}
+
+	.tk-claim__keys {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+		padding: 8px 16px 14px;
+	}
+
+	.tk-claim__keys .rn-btn {
+		padding-right: 10px;
+		padding-left: 10px;
+		font-size: 17px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tk-token {
+		transition: none;
+	}
+}
