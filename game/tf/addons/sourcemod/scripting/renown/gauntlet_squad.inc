@@ -79,6 +79,8 @@ bool LockRenownGauntletSquad()
     g_GauntletLocked = true;
     RenownTrace("gauntlet_squad", "mercs=%d parts=%d run=%s", count, g_GauntletSpareParts, g_RunId);
     RenownChatAll("Survive the {value}Gauntlet{reset} with {value}%d{reset} Spare Parts", g_GauntletSpareParts);
+    // The run keeps the mission that is loaded now (gauntlet_mission.inc).
+    LockRenownGauntletMission();
     return true;
 }
 

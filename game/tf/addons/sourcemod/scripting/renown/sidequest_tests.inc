@@ -4,7 +4,8 @@
 #define _RENOWN_SIDEQUEST_TESTS_INCLUDED
 
 // Tests of the side quests (sidequest.inc): the rules alone
-// (sidequest/rules.inc), and sm_renown_test_sidequest, which plays the
+// (sidequest/rules.inc; the picks and the kinds of more.inc are in
+// sidequest/more_tests.inc), and sm_renown_test_sidequest, which plays the
 // Civilian and every side quest kind on a real map with stand-ins
 // (tools/plugin-test.ts --live sidequest).
 
@@ -15,7 +16,7 @@ void RunRenownSideQuestTests()
     RunRenownSideQuestGuardTests();
     RunRenownFortTests();
     RunRenownTestSuite("side quest rules", RenownTest_SideQuestRules);
-    RunRenownTestSuite("side quest picks", RenownTest_SideQuestPicks);
+    RunRenownSqMoreTests();
 }
 
 public void RenownTest_SideQuestRules()
@@ -67,50 +68,6 @@ public void RenownTest_SideQuestRules()
     AssertStrEq("a clock past zero reads 0:00", clock, "0:00");
 }
 
-public void RenownTest_SideQuestPicks()
-{
-    int all = (1 << SQ_KIND_COUNT) - 1;
-    bool repeats = false;
-    bool none = false;
-    int seen = 0;
-    for (int last = SQ_KIND_NONE; last < SQ_KIND_COUNT; last++)
-    {
-        for (int roll = 0; roll < 3 * SQ_KIND_COUNT; roll++)
-        {
-            int kind = SqPickKind(all, last, roll);
-            repeats = repeats || kind == last;
-            none = none || kind == SQ_KIND_NONE;
-            if (last == SQ_KIND_NONE && kind != SQ_KIND_NONE)
-            {
-                seen |= 1 << kind;
-            }
-        }
-    }
-    AssertFalse("the same kind never comes twice in a row", repeats);
-    AssertFalse("with kinds to pick, one always comes", none);
-    AssertEq("every kind can come", seen, all);
-
-    int noEscort = all & ~(1 << SQ_KIND_ESCORT);
-    bool escort = false;
-    for (int roll = 0; roll < 20; roll++)
-    {
-        escort = escort || SqPickKind(noEscort, SQ_KIND_NONE, roll) == SQ_KIND_ESCORT;
-    }
-    AssertFalse("a kind the map cannot host never comes", escort);
-    AssertEq("of two, the other one comes", SqPickKind((1 << SQ_KIND_DEFEND) | (1 << SQ_KIND_CAPTURE), SQ_KIND_DEFEND, 7), SQ_KIND_CAPTURE);
-    AssertEq("only the last kind fits: none comes", SqPickKind(1 << SQ_KIND_DEFEND, SQ_KIND_DEFEND, 3), SQ_KIND_NONE);
-    AssertEq("nothing fits: none comes", SqPickKind(0, SQ_KIND_NONE, 3), SQ_KIND_NONE);
-    AssertTrue("a negative roll still picks", SqPickKind(all, SQ_KIND_NONE, -7) != SQ_KIND_NONE);
-
-    int counts[10];
-    AssertEq("no robots, no class to destroy", SqMostCommonClass(counts), 0);
-    counts[view_as<int>(TFClass_Scout)] = 1;
-    counts[view_as<int>(TFClass_Heavy)] = 3;
-    AssertEq("the class most on the field", SqMostCommonClass(counts), view_as<int>(TFClass_Heavy));
-    counts[view_as<int>(TFClass_Scout)] = 3;
-    AssertEq("a tie goes to the first class", SqMostCommonClass(counts), view_as<int>(TFClass_Scout));
-}
-
 // ---- sm_renown_test_sidequest -------------------------------------------------
 //
 // Plays, on the map the server runs, with short clocks: the Civilian won and
@@ -142,6 +99,7 @@ enum
     SqLive_ExtractDone,
     SqLive_ExtractFailed,
     SqLive_Escort,
+    SqLive_More,
     SqLive_DirectorPick,
     SqLive_DirectorChance,
     SqLive_Count
@@ -163,6 +121,7 @@ char g_SqLiveNames[SqLive_Count][] = {
     "extract: done when every living merc reaches the point",
     "extract: failed when nobody gets there",
     "escort: the Courier sets off as a side quest",
+    "the 14 kinds of more.inc start, end and leave nothing behind",
     "the director picks a kind the map can host, never the last one",
     "with chance 0 no side quest comes"
 };
@@ -176,6 +135,7 @@ int g_SqLiveMercId;
 int g_SqLiveRobotId;
 
 #include "renown/sidequest/fort_tests.inc"
+#include "renown/sidequest/more_tests.inc"
 
 void InitRenownSideQuestLiveTests()
 {
@@ -294,7 +254,7 @@ public Action Timer_SqLive(Handle timer)
     }
     float elapsed = GetGameTime() - g_SqLiveStepAt;
     int result = CheckSqLiveStep(g_SqLiveStep, merc, robot, elapsed);
-    if (result == 0 && elapsed < SQ_LIVE_STEP_LIMIT)
+    if (result == 0 && elapsed < (g_SqLiveStep == SqLive_More ? SQ_LIVE_MORE_LIMIT : SQ_LIVE_STEP_LIMIT))
     {
         return Plugin_Continue;
     }
@@ -380,6 +340,11 @@ void SetUpSqLiveStep(int step, int merc, int robot)
         g_SqCvarEnabled.IntValue = 1;
         return;
     }
+    if (step == SqLive_More)
+    {
+        SetUpSqLiveMore();
+        return;
+    }
     int kind = SqLiveKind(step);
     if (kind == SQ_KIND_ESCORT && !SqKindFeasible(kind))
     {
@@ -429,6 +394,7 @@ int CheckSqLiveStep(int step, int merc, int robot, float elapsed)
             return g_SqCivilianOutcome < 0 && !IsSideQuestCivilianActive() ? 1 : -1;
         }
         case SqLive_FortWon, SqLive_FortLost: return CheckSqLiveFort(step == SqLive_FortLost, merc, robot, elapsed);
+        case SqLive_More: return CheckSqLiveMore(merc, robot);
         case SqLive_ProtectFailed:
         {
             if (!g_SqLiveActed && elapsed >= 1.0)

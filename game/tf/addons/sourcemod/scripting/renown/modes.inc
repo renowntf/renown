@@ -65,6 +65,8 @@ void ResolveRenownMission(char[] mission, int maxlen)
     {
         // The Full Roster runs under the playlist's mission name.
         RestoreRenownRosterMissionName(mission, maxlen);
+        // So does a generated Gauntlet mission.
+        RestoreRenownGauntletMissionName(mission, maxlen);
         return;
     }
     if (!IsMvMMap() && g_RenownAotRuntime && g_RenownAotPopfile[0] != '\0')
@@ -100,6 +102,7 @@ void RenownMapStart()
     RenownObjectiveMapStart();
     RenownExpeditionMapStart();
     RenownGauntletMapStart();
+    RenownStoryMapStart();
     g_Wave = 0;
     g_TotalWaves = 0;
     g_RenownAotRuntime = false;
@@ -388,6 +391,11 @@ bool ResetRenownMvmMission(const char[] reason)
     {
         LogMessage("Renown took the upgrades off %d mercs for %s; no popfile to reload on %s", stripped, reason, g_CurrentMap);
         return stripped > 0;
+    }
+    if (!IsRenownGauntletRun())
+    {
+        // A Gauntlet's generated mission is no other mode's mission.
+        RestoreRenownGauntletMissionName(popfile, sizeof(popfile));
     }
     // TF2 answers with mvm_wave_failed now and again at the round restart.
     g_RenownMvmResetUntil = GetGameTime() + 20.0;

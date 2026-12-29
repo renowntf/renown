@@ -5,6 +5,7 @@
 
 import {
 	DEFAULT_STATS,
+	encodeGauntletSeed,
 	GAUNTLET_BOSS_EVERY,
 	GAUNTLET_BOSS_XP,
 	GAUNTLET_PERKS,
@@ -14,7 +15,9 @@ import {
 	type GauntletBuild,
 	gauntletRunXp,
 	gauntletStars,
+	generateGauntletMission,
 	PLAYLIST_ID_ORDER,
+	renderGauntletPopfile,
 	rollGauntletOffer,
 	TF_CLASS_IDS,
 } from "../packages/game-data/src/index";
@@ -22,6 +25,18 @@ import {
 /** The perks a server without tf2attributes cannot run (gauntlet_effects.inc). */
 const ATTRIBUTE_ONLY = ["quick_hands", "rapid_fire", "deep_pockets", "overheal"];
 export const GAUNTLET_ROLL_CASES = 200;
+
+/** One generated mission for mvm_decoy, the map --live gauntlet runs on. */
+export function gauntletTestMission(): string {
+	const mission = generateGauntletMission(
+		encodeGauntletSeed(4, 2, 987_654),
+		"mvm_decoy"
+	);
+	if (!mission) {
+		throw new Error("no generated Gauntlet mission for mvm_decoy");
+	}
+	return renderGauntletPopfile(mission);
+}
 
 interface RollCase {
 	account: number;

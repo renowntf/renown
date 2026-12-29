@@ -92,6 +92,7 @@
 #include "renown/objective_endless.inc"
 // The Civilian mode and the Expeditions' side quests.
 #include "renown/sidequest.inc"
+#include "renown/story.inc"
 #include "renown/last_robots.inc"
 #include "renown/robots.inc"
 // Weapon mastery: the roster's item indexes (generated) and the counts.
@@ -159,9 +160,8 @@
 #include "renown/heads_tests.inc"
 #include "renown/heads_live_tests.inc"
 #include "renown/spell_live_tests.inc"
-#include "renown/menu_live_tests.inc"
+#include "renown/live_tests.inc"
 #include "renown/exp_tanks_tests.inc"
-#include "renown/bosses_live_tests.inc"
 #include "renown/weapon_looks_tests.inc"
 #include "renown/mvm_stats_tests.inc"
 #include "renown/sidequest_tests.inc"
@@ -236,6 +236,7 @@ public void OnPluginStart()
     InitRenownGlobalChat();
     InitRenownChaos();
     InitRenownGauntlet();
+    InitRenownStory();
     InitRenownHeads();
     InitRenownLastRobots();
     InitRenownTeammateGlow();

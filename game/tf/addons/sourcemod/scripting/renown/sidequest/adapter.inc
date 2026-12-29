@@ -13,10 +13,12 @@
 #define SQ_SOUND_FAIL "ui/notification_alert.wav"
 
 // Annotation ids, clear of Renown's others (74100 to about 77700): each
-// marker takes a block of MAXPLAYERS + 1, one id per viewer.
+// marker takes a block of MAXPLAYERS + 1, one id per viewer (0 to 2 the
+// Engineers, 4 a zone, 5 the fort, 6 and 7 the kinds of more.inc).
 #define SQ_ANNOTATION_BASE 78000
-// Robot markers: one per Engineer, then one for a zone and one for the fort.
-#define SQ_MAX_MARKERS 5
+// Robot markers: one per Engineer, then one for a zone, one for the fort and
+// one for the kinds of more.inc.
+#define SQ_MAX_MARKERS 6
 // Engineer class health, the base of the max health bonus.
 #define SQ_ENGINEER_CLASS_HEALTH 125
 
@@ -39,6 +41,7 @@ float g_SqRobotSpawns[RENOWN_ESCORT_MAX_SPAWNS][3];
 int g_SqRobotSpawnCount;
 
 #include "renown/sidequest/adapter_fort.inc"
+#include "renown/sidequest/adapter_more.inc"
 
 void SqAdapterMapStart()
 {
@@ -202,13 +205,13 @@ void SqBarClear(int id)
     }
 }
 
-void SqSetMaxHealth(int client, int health)
+void SqSetMaxHealth(int client, int health, int classHealth = SQ_ENGINEER_CLASS_HEALTH)
 {
     bool attributes = false;
 #if defined _tf2attributes_included
     if (LibraryExists("tf2attributes"))
     {
-        TF2Attrib_SetByName(client, "max health additive bonus", float(health - SQ_ENGINEER_CLASS_HEALTH));
+        TF2Attrib_SetByName(client, "max health additive bonus", float(health - classHealth));
         TF2Attrib_ClearCache(client);
         attributes = true;
     }
@@ -216,7 +219,7 @@ void SqSetMaxHealth(int client, int health)
     if (!attributes)
     {
         char code[96];
-        FormatEx(code, sizeof(code), "self.AddCustomAttribute(\"max health additive bonus\", %d, -1)", health - SQ_ENGINEER_CLASS_HEALTH);
+        FormatEx(code, sizeof(code), "self.AddCustomAttribute(\"max health additive bonus\", %d, -1)", health - classHealth);
         SetVariantString(code);
         AcceptEntityInput(client, "RunScriptCode");
     }

@@ -63,6 +63,8 @@ void GetRenownPlaylistQueryPopfile(char[] popfile, int maxlen)
         RestoreRenownAotMissionName(popfile, maxlen);
         // The Full Roster is asked for under the playlist's mission too.
         RestoreRenownRosterMissionName(popfile, maxlen);
+        // And so is a generated Gauntlet mission (gauntlet_mission.inc).
+        RestoreRenownGauntletMissionName(popfile, maxlen);
     }
     LowercaseRenownString(popfile);
     if (popfile[0] != '\0' && !IsRenownSafePopfileName(popfile))
