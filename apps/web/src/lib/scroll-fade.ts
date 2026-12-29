@@ -123,6 +123,7 @@ export const SCROLL_FADE_AREAS = [
 	".ub-panel",
 	// Chat threads.
 	".ch-panel__list",
+	".sup-thread",
 	".td-chat ol",
 	// Tables and text that scroll.
 	".rt-admin__groups",
