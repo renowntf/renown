@@ -42,6 +42,10 @@ To add or change a TF2 file, put it in place, then:
 Commit `manifest.txt` and run `sync.sh` for each build machine before the
 commit ships.
 
+For new wave bar pictures in the popfiles, `bun tools/workshop-import.ts icons
+--store <store>` does all of this but the `sync.sh` step
+(`docs/internal/workshop-maps.mdx`).
+
 Without a store the site still runs, but models, sounds, TF2 fonts and map art
 are missing, and the tests that read them fail. The files come from a TF2
 install: `tools/tf-loadout`, `tools/map3d`, `tools/mapshots`,

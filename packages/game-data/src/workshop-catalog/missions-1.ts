@@ -31,7 +31,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 27234,
+			bytes: 27261,
 			difficulty: "expert",
 			downloadUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1097782363",
@@ -42,7 +42,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 			name: "Outworld Oppression",
 			popfile: "exp_outworld_oppression",
 			sha256:
-				"e87aa6482997be6341b2f0158e1c4bfe7f3c79ce591b59b1bcb939d5eec3aaa2",
+				"74817207c485de3c7be143a4a48167c93a6e7e22a59608120154cb09e7b20e22",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1097782363",
@@ -131,7 +131,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 61663,
+			bytes: 61659,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1zNmdwbsgkegibgpUHyuVhmzCJMlsB_Yf/view?usp=sharing",
@@ -142,7 +142,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 			name: "Area 52 Advanced 3",
 			popfile: "mvm_area_52_rc4_advanced3",
 			sha256:
-				"17eafc9605a22bdc01252d9683d16d305a871c1e2c4fe7bf471e7832e69b5f32",
+				"be9ca139271ddad2ddf70eedf5fdeaf18c8484fe1c2719e6b4b0c902553952fc",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512422248",
@@ -191,7 +191,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 51593,
+			bytes: 51622,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://drive.google.com/file/d/1zNmdwbsgkegibgpUHyuVhmzCJMlsB_Yf/view?usp=sharing",
@@ -202,7 +202,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 			name: "Area 52 Advanced 6",
 			popfile: "mvm_area_52_rc4_advanced6",
 			sha256:
-				"53d880438f5d52ffcca9866f8bd7df354567e91b897d1b97e007464c1d3af747",
+				"bebb7e51a8e8be77e0ec95ca32b8e56747f98ff6f06ac394646b9802a1960a29",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512422248",
@@ -231,7 +231,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 25241,
+			bytes: 25315,
 			difficulty: "intermediate",
 			downloadUrl:
 				"https://drive.google.com/file/d/1zNmdwbsgkegibgpUHyuVhmzCJMlsB_Yf/view?usp=sharing",
@@ -242,7 +242,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 			name: "Area 52 Intermediate",
 			popfile: "mvm_area_52_rc4_intermediate1",
 			sha256:
-				"9a2f0ebd294bb7cb8a56a0a72772ec8022183735d34e7f96d9ee5f85c4c7e704",
+				"b32155ebd7a99ce72ed349b3480d8a92a94ff1d94310aef3e543883eab8e025e",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512422248",
@@ -271,7 +271,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 41208,
+			bytes: 41266,
 			difficulty: "intermediate",
 			downloadUrl:
 				"https://drive.google.com/file/d/1zNmdwbsgkegibgpUHyuVhmzCJMlsB_Yf/view?usp=sharing",
@@ -282,7 +282,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 			name: "Area 52 Intermediate 3",
 			popfile: "mvm_area_52_rc4_intermediate3",
 			sha256:
-				"c53f668174c603ad63c90152b0dc7a005fea1313586c055e3d7e2fb568088c68",
+				"e59d2115cf0bac16147f48d89195d279def387fa1300c887be53352c237e38d7",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512422248",
@@ -291,7 +291,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 91519,
+			bytes: 91627,
 			difficulty: "intermediate",
 			downloadUrl:
 				"https://drive.google.com/file/d/1zNmdwbsgkegibgpUHyuVhmzCJMlsB_Yf/view?usp=sharing",
@@ -302,7 +302,7 @@ export const WORKSHOP_CATALOG_MISSIONS_1: readonly WorkshopMissionDefinition[] =
 			name: "Area 52 Intermediate 4",
 			popfile: "mvm_area_52_rc4_intermediate4",
 			sha256:
-				"592eb45ef0648cd84fbf99836ba4a9c78c9819fba9b1f9e3c46e173245a565e5",
+				"2f3a20e593fa26184b874d880d91759a2de02dd3d763a35a6f279a793bfd9b81",
 			signature: "bomb-carrier",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=512422248",

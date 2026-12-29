@@ -259,7 +259,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 40919,
+			bytes: 40947,
 			difficulty: "advanced",
 			downloadUrl:
 				"https://www.dropbox.com/s/m53lcummcqdr4k7/mvm_giza_b7_resources.zip?dl=0",
@@ -270,7 +270,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 			name: "Giza Advanced",
 			popfile: "mvm_giza_b7_advanced1",
 			sha256:
-				"cfe3b19585685c2670c9001c9c4ae3ee2910bdd08c5d8d0cd31e603ac67ea441",
+				"ed6923ce7e7667b4805ac2df876b7774fc3e80688b158a7629a64e2fbab87bb4",
 			signature: "bomb-carrier",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=705485024",
@@ -339,7 +339,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 		{
 			addedIn: "season-0",
 			author: "",
-			bytes: 22359,
+			bytes: 22429,
 			difficulty: "normal",
 			downloadUrl:
 				"https://www.dropbox.com/sh/4mx3qh47qvhz1oe/AACY5SkSpn9WmckgFPUM2Rj2a?dl=0",
@@ -349,7 +349,7 @@ export const WORKSHOP_CATALOG_MISSIONS_2: readonly WorkshopMissionDefinition[] =
 			name: "Intersection Normal",
 			popfile: "mvm_intersection",
 			sha256:
-				"b4ffbfb61c6cdc839c3f1e6b6c6249918b9e03ec4848982dd269d200dae93165",
+				"399faca5508a3559e5a59008f588d85a9c7526b0b39097ec5842b8716f762c73",
 			signature: "tank",
 			sourceUrl:
 				"https://steamcommunity.com/sharedfiles/filedetails/?id=1084992001",

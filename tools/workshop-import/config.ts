@@ -117,10 +117,12 @@ export interface SteamItem {
 }
 
 export interface Options {
-	command: "check" | "discover" | "import";
+	command: "check" | "discover" | "icons" | "import";
 	dryRun: boolean;
 	limit: number;
 	steamcmd: string | null;
+	/** The TF2 files store (tools/tf-assets), for icons. */
+	store: string | null;
 }
 
 export function fail(message: string): never {
@@ -134,24 +136,33 @@ export function parseOptions(args: readonly string[]): Options {
 		dryRun: false,
 		limit: 30,
 		steamcmd: null,
+		store: null,
 	};
 	for (let index = 0; index < args.length; index++) {
 		const arg = args[index];
-		if (arg === "discover" || arg === "import" || arg === "check") {
+		if (
+			arg === "discover" ||
+			arg === "import" ||
+			arg === "check" ||
+			arg === "icons"
+		) {
 			options.command = arg;
 		} else if (arg === "--dry-run") {
 			options.dryRun = true;
 		} else if (arg === "--steamcmd") {
 			options.steamcmd = args[++index] ?? fail("Missing path for --steamcmd");
+		} else if (arg === "--store") {
+			options.store = args[++index] ?? fail("Missing path for --store");
 		} else if (arg === "--limit") {
 			options.limit = Number(args[++index]);
 			if (!(Number.isInteger(options.limit) && options.limit > 0)) {
 				fail("--limit needs a whole number above 0");
 			}
 		} else {
-			fail(`Unknown argument ${arg}. Commands: discover, import, check.
+			fail(`Unknown argument ${arg}. Commands: discover, import, icons, check.
 Options: --steamcmd <steamcmd.exe> (read each map's file name from Steam),
---limit <count> (discover), --dry-run (import: write nothing).`);
+--limit <count> (discover), --store <folder> (icons: the TF2 files store),
+--dry-run (import and icons: write nothing).`);
 		}
 	}
 	return options;
