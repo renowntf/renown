@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { type LoadoutPage, loadoutAddress } from "./loadout-address";
+import { windowTitle } from "./portal-routes";
 import { PORTAL_GO_EVENT } from "./store-nav";
 
 export type { LoadoutPage } from "./loadout-address";
@@ -61,7 +62,7 @@ export function useLoadoutPage(): {
 		if (`${pathname}${hash}` !== url) {
 			window.history.pushState(null, "", url);
 		}
-		document.title = "renown.tf - Loadout";
+		document.title = windowTitle("/loadout");
 	}
 	return { openPage, page };
 }

@@ -15,7 +15,7 @@ import { entryMarks } from "@renown/ui/lib/back-entry";
 import type { Route } from "next";
 import { useEffect, useState } from "react";
 
-import { locationState, SCENES, TAB_ROUTES } from "./portal/portal-routes";
+import { locationState, TAB_ROUTES, windowTitle } from "./portal/portal-routes";
 import { PORTAL_GO_EVENT } from "./portal/store-nav";
 import { scrollScreenTop } from "./shell/scroll";
 import type { PortalTab } from "./shell/shell-tabs";
@@ -27,11 +27,11 @@ interface PortalNavOptions {
 	initialTab: PortalTab;
 }
 
-function go(url: Route, title: string) {
+function go(url: Route) {
 	if (window.location.pathname !== url) {
 		window.history.pushState(null, "", url);
 	}
-	document.title = `renown.tf - ${title}`;
+	document.title = windowTitle(url);
 }
 
 export function usePortalNav({
@@ -57,7 +57,7 @@ export function usePortalNav({
 		if (`${pathname}${search}` !== href) {
 			window.history.pushState(null, "", href);
 		}
-		document.title = `renown.tf - ${SCENES.records.title}`;
+		document.title = windowTitle(window.location.pathname);
 		setRecordsPath(href);
 		// A new screen starts at the top; a filter or a page of the same
 		// screen keeps its place.
@@ -74,11 +74,12 @@ export function usePortalNav({
 		const here = locationState(window.location.pathname);
 		if (here?.playlist && window.location.pathname !== path) {
 			window.history.replaceState(entryMarks(), "", path);
+			document.title = windowTitle(path);
 		}
 	}
 	function openHome() {
 		setTab("portal");
-		go("/", "Play");
+		go("/");
 	}
 	function openTab(nextTab: PortalTab) {
 		// Play is the lobby; the mission picker opens over it.
@@ -91,7 +92,7 @@ export function usePortalNav({
 			return;
 		}
 		setTab(nextTab);
-		go(TAB_ROUTES[nextTab], SCENES[nextTab].title);
+		go(TAB_ROUTES[nextTab]);
 		scrollScreenTop();
 	}
 
@@ -112,6 +113,7 @@ export function usePortalNav({
 				return;
 			}
 			setTab(state.tab);
+			document.title = windowTitle(window.location.pathname);
 			if (state.playlist) {
 				setPlaylistId(state.playlist);
 			}
@@ -132,10 +134,6 @@ export function usePortalNav({
 				window.history.pushState(null, "", href);
 			}
 			syncFromLocation();
-			const state = locationState(window.location.pathname);
-			if (state) {
-				document.title = `renown.tf - ${SCENES[state.tab].title}`;
-			}
 			if (window.location.pathname !== from) {
 				scrollScreenTop();
 			}

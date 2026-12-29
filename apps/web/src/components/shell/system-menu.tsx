@@ -27,23 +27,15 @@ import { XpromoFooterLink } from "../xpromo";
 import { BuildLine } from "./build-line";
 import { LowPerfSetting } from "./low-perf-setting";
 import { SoundSettingsPanel } from "./sound-settings-panel";
+import { menuTabs } from "./tabs";
+import { useBoardTabs } from "./use-board-tabs";
+import { menuKeyRows } from "./use-menu-keys";
+import { useSeasonTab } from "./use-season-tab";
 
 import "../../styles/system-menu.css";
 
 export const LEGAL =
 	"Renown is a fan project and is not affiliated with Valve Corporation. Team Fortress, the Team Fortress logo and all related art are trademarks of Valve Corporation.";
-
-const KEYS: readonly {
-	/** The word between two keys: "1 to 7", "Q and E". */
-	join?: string;
-	keys: readonly string[];
-	what: string;
-}[] = [
-	{ join: "to", keys: ["1", "7"], what: "Open a screen" },
-	{ join: "and", keys: ["Q", "E"], what: "Screen before, screen after" },
-	{ keys: ["Space"], what: "Play, Find a game, Ready up, Join" },
-	{ keys: ["Esc"], what: "Back to the lobby, then this menu" },
-];
 
 /** Whether the site fills the screen, and the way to switch. Null where the
  * browser cannot (an iPhone). */
@@ -94,6 +86,7 @@ export function SystemMenu({
 	seasonTheme?: unknown;
 }) {
 	const fullscreen = useFullscreen();
+	const keyRows = menuKeyRows(menuTabs(useSeasonTab(), useBoardTabs()));
 	// Staff only: the API decides again on every admin call.
 	const staff = staffRoleOf(
 		(useSession().data?.user as { role?: unknown } | undefined)?.role
@@ -192,7 +185,7 @@ export function SystemMenu({
 				))}
 			</nav>
 			<dl className="sm__keys">
-				{KEYS.map((row) => (
+				{keyRows.map((row) => (
 					<div key={row.what}>
 						<dt>
 							{row.keys.map((key, index) => (

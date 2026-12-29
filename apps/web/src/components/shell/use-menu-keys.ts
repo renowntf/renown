@@ -55,6 +55,29 @@ export function menuKey(
 	return next ? { kind: "tab", tab: next.id } : null;
 }
 
+/** One line of the system menu's key list. */
+export interface MenuKeyRow {
+	/** The word between two keys: "1 to 8", "Q and E". */
+	join?: string;
+	keys: readonly string[];
+	what: string;
+}
+
+/** The key list for the tabs the menu shows now: the number keys end at the
+ * last tab, so an event's tab or a closed Records page moves the end. */
+export function menuKeyRows(tabs: readonly TabEntry[]): MenuKeyRow[] {
+	return [
+		{
+			join: "to",
+			keys: ["1", String(Math.min(tabs.length, 9))],
+			what: "Open a screen",
+		},
+		{ join: "and", keys: ["Q", "E"], what: "Screen before, screen after" },
+		{ keys: ["Space"], what: "Play, Find a game, Ready up, Join" },
+		{ keys: ["Esc"], what: "Back to the lobby, then this menu" },
+	];
+}
+
 function isTyping(target: EventTarget | null): boolean {
 	return (
 		target instanceof HTMLElement &&

@@ -10,10 +10,11 @@ import {
 } from "@renown/game-data";
 import type { Route } from "next";
 
+import { SITE_NAME } from "../../lib/site";
 import type { PortalTab } from "../shell/shell-tabs";
 
-/** Each tab's name, for the window title and screen readers (the lit tab
- * shows it on screen), and its one line. */
+/** Each tab's name, for screen readers (the lit tab shows it on screen), and
+ * its one line. The window title is windowTitle below. */
 export const SCENES: Readonly<
 	Record<PortalTab, { line: string; title: string }>
 > = {
@@ -107,6 +108,32 @@ export function locationState(pathname: string): LocationState | null {
 		(key) => key !== "portal" && TAB_ROUTES[key] === path
 	);
 	return tab ? { tab } : null;
+}
+
+/** The pages whose own title says more than the tab's name. */
+const PAGE_TITLES: Partial<Record<PortalTab, string>> = {
+	contracts: "MvM contracts",
+	portal: "Play Mann vs. Machine",
+	season: "Smissmas event",
+};
+
+/** The window title of a portal address: the one its page has on a fresh load
+ * (the TITLE in app/<page>/page.tsx), so moving between screens and a refresh
+ * read the same. A board, a run or a merc under Records reads "Records",
+ * because its own name comes with its data. */
+export function windowTitle(pathname: string): string {
+	const path = pathname.replace(/\/+$/, "") || "/";
+	const state = locationState(path);
+	if (path === "/" || !state) {
+		return SITE_NAME;
+	}
+	let title = PAGE_TITLES[state.tab] ?? SCENES[state.tab].title;
+	if (state.playlist && path !== PLAY_PATH) {
+		title = `${playlistById(state.playlist).label}, co-op MvM`;
+	} else if (state.tab === "live" && path !== TAB_ROUTES.live) {
+		title = "Watch a live match";
+	}
+	return `${title} | ${SITE_NAME}`;
 }
 
 /** Whether arriving on a playlist's Play address opens the mission picker

@@ -1,13 +1,28 @@
 import { describe, expect, test } from "bun:test";
 
 import { menuTabs, NO_SEASON_TAB, RECORDS_TABS, seasonTab } from "./tabs";
-import { menuKey } from "./use-menu-keys";
+import { menuKey, menuKeyRows } from "./use-menu-keys";
 
 // The menu once the boards hold a real game record (the Records gate is
 // open); the closed menu has its own test below.
 const OPEN = menuTabs(NO_SEASON_TAB, RECORDS_TABS);
 const lobby = { lobby: true, tab: "portal", tabs: OPEN } as const;
 const records = { lobby: false, tab: "records", tabs: OPEN } as const;
+
+describe("menuKeyRows", () => {
+	test("the number keys on the list end at the last tab the menu shows", () => {
+		const menus = [
+			{ last: "6", tabs: menuTabs() },
+			{ last: "7", tabs: OPEN },
+			{ last: "8", tabs: menuTabs(seasonTab("winter"), RECORDS_TABS) },
+		];
+		for (const { last, tabs } of menus) {
+			expect(menuKeyRows(tabs)[0]?.keys).toEqual(["1", last]);
+			expect(menuKey(last, { ...lobby, tabs })).not.toBeNull();
+			expect(menuKey(String(Number(last) + 1), { ...lobby, tabs })).toBeNull();
+		}
+	});
+});
 
 describe("menuKey", () => {
 	test("while the boards are closed, 1 to 6 cover the menu and none opens them", () => {
