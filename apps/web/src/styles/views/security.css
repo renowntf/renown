@@ -194,8 +194,8 @@
 
 .rn-sec__note {
 	padding: 10px 12px;
-	background: #fbf4df;
-	border-left: 4px solid var(--rn-blu);
+	background: color-mix(in srgb, var(--rn-blu) 14%, #fbf4df);
+	border-radius: var(--rn-r-label);
 }
 
 .rn-form__fact b.rn-sec__address {

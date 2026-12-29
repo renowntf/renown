@@ -23,7 +23,6 @@
 	padding: 10px 14px;
 	color: var(--rn-cream);
 	background: var(--db-well);
-	border-left: 5px solid transparent;
 	border-radius: var(--rn-r-control);
 	opacity: 0.4;
 	transition:
@@ -39,7 +38,6 @@
 	background:
 		linear-gradient(90deg, rgba(184, 56, 59, 0.28), transparent 60%),
 		var(--db-well);
-	border-left-color: var(--rn-red);
 }
 
 .db-merc__who {

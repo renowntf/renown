@@ -13,7 +13,6 @@
 	align-items: center;
 	padding: 14px 18px;
 	background: var(--rn-fill-tan-soft);
-	border-left: 6px solid var(--rn-gauntlet-dark);
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-bevel), var(--rn-drop);
 }

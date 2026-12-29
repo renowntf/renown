@@ -33,12 +33,11 @@
 	padding: 9px 12px 10px;
 	color: var(--rn-ink);
 	background: #fffaf0;
-	border-left: 4px solid var(--rn-red-dark);
 	border-radius: var(--rn-r-label);
 }
 
 .sup-message[data-author="staff"] {
-	border-left-color: var(--rn-blu-dark);
+	background: color-mix(in srgb, var(--rn-blu) 16%, #fffaf0);
 }
 
 .sup-message[data-own] {

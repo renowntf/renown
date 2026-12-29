@@ -120,7 +120,6 @@ figure.shiki button {
 	color: var(--rn-ink);
 	background: linear-gradient(var(--rn-paper), var(--rn-paper-low));
 	border: 0;
-	border-inline-start: 8px solid var(--callout-color);
 	border-radius: var(--rn-r-control);
 	box-shadow: var(--rn-drop);
 }
