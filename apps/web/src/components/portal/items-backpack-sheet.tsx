@@ -38,7 +38,8 @@ function usePackColumns(pages: HTMLElement | null): number {
 	useEffect(() => {
 		const fills = window.matchMedia(FILLS);
 		function read() {
-			setCols(packColumns(packRoom(pages, fills.matches)));
+			const room = packRoom(pages, fills.matches);
+			setCols((shown) => packColumns(room, shown));
 		}
 		read();
 		const watch = pages ? new ResizeObserver(read) : null;

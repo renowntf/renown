@@ -18,6 +18,10 @@ export const PACK_PAGER_ROOM = 44;
 
 const MAX_COLS = 20;
 
+/** How far from square a slot may go before the columns change: its width over
+ * its height. */
+const SQUARE_ENOUGH = { max: 1.2, min: 0.88 };
+
 export interface PackRoom {
 	/** True when the backpack fills the window's height (desktop, tall enough). */
 	fills: boolean;
@@ -27,14 +31,24 @@ export interface PackRoom {
 	width: number;
 }
 
-/** Columns on a page: ten, or more when the slots would be much wider than tall. */
-export function packColumns(room: PackRoom): number {
+/** Columns on a page: ten, or more when the slots would be much wider than
+ * tall. The columns on show stay while their slots are square enough: a notice
+ * or a sign-in strip that comes or goes over the backpack changes its height
+ * by a few percent, and every slot jumped sideways for it (#319). */
+export function packColumns(room: PackRoom, shown = 0): number {
 	if (!room.fills || room.width <= 0 || room.height <= 0) {
 		return PACK_COLS;
 	}
 	const slot = (room.height - PACK_GAP * (PACK_ROWS - 1)) / PACK_ROWS;
 	if (slot <= 0) {
 		return PACK_COLS;
+	}
+	if (shown >= PACK_COLS) {
+		const wide = (room.width - PACK_GAP * (shown - 1)) / shown;
+		const shape = wide / slot;
+		if (shape >= SQUARE_ENOUGH.min && shape <= SQUARE_ENOUGH.max) {
+			return shown;
+		}
 	}
 	const fit = Math.floor((room.width + PACK_GAP) / (slot + PACK_GAP));
 	return Math.min(MAX_COLS, Math.max(PACK_COLS, fit));

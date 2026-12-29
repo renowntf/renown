@@ -41,6 +41,21 @@ describe("packColumns", () => {
 		expect(wide).toBeGreaterThanOrEqual(tall);
 		expect(wide / tall).toBeLessThan(1.15);
 	});
+
+	test("a strip that comes and goes above keeps the columns", () => {
+		// #319: at 1440 by 900 a 44px strip took ten columns to eleven and back.
+		const width = 1060;
+		const calm = packColumns({ fills: true, height: 503, width }, PACK_COLS);
+		expect(calm).toBe(PACK_COLS);
+		expect(packColumns({ fills: true, height: 459, width })).toBe(11);
+		expect(packColumns({ fills: true, height: 459, width }, calm)).toBe(calm);
+	});
+
+	test("a window made much wider still adds columns", () => {
+		expect(
+			packColumns({ fills: true, height: 1000, width: 3000 }, PACK_COLS)
+		).toBeGreaterThan(PACK_COLS);
+	});
 });
 
 describe("packRoom", () => {
