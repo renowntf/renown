@@ -3,12 +3,20 @@
 #
 #   gh workflow run plugin-check.yml -f check=mastery
 #
-# The unit suites run in every release (release.yml). The in-game checks
+#   gh workflow run plugin-check.yml -f check=unit -f patch=<base commit>:<blob>
+#   gh workflow run plugin-check.yml -f check=selftest -f maps=ctf_2fort,mvm_decoy@expedition#2
+#
+# The unit suites run in every release (release.yml); check=unit runs them on a
+# change that is not pushed yet, and check=selftest plays whole maps with bots
+# (tools/plugin-test.ts --selftest). The patch is a git blob in this repo, made
+# as try.yml describes; without one, the check runs on master.
+# The in-game checks
 # (tools/plugin-test.ts --live) spawn stand-in mercs and robots and print one
 # line per result, which goes on the issue as proof. It never publishes
 # anything, and the server is held to the test-server rules of
 # tools/plugin-linux.sh: this machine only, no players.
 name: Plugin check
+run-name: "Plugin check ${{ inputs.check }} ${{ inputs.maps }} ${{ inputs.label }}"
 
 on:
   workflow_dispatch:
@@ -30,23 +38,43 @@ on:
           - tfloadout
           - menus
           - botshop
+          - unit
+          - selftest
+      patch:
+        description: A change that is not pushed yet, as base commit:blob
+        type: string
+        default: ""
+      maps:
+        description: For selftest, the maps (such as ctf_2fort,mvm_decoy@expedition#2)
+        type: string
+        default: ""
+      label:
+        description: A short name; a new run with the same name stops the old one
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: plugin-check-${{ inputs.check }}
+  group: plugin-check-${{ inputs.check }}-${{ inputs.label }}
   cancel-in-progress: true
 
 jobs:
   live:
     # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
     runs-on: ubuntu-22.04
-    timeout-minutes: 45
+    timeout-minutes: ${{ inputs.check == 'selftest' && 180 || 45 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Apply the change
+        if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash .github/scripts/apply-patch.sh "$PATCH"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5
@@ -61,8 +89,13 @@ jobs:
       - name: In-game check in a TF2 server
         env:
           CHECK: ${{ inputs.check }}
+          MAPS: ${{ inputs.maps }}
         run: |
           export RENOWN_CORE_DIR="$RUNNER_TEMP/cores"
           mkdir -p "$RENOWN_CORE_DIR"
           sudo sysctl -q -w "kernel.core_pattern=$RENOWN_CORE_DIR/core.%e.%p"
-          bash tools/plugin-linux.sh test --live "$CHECK"
+          case "$CHECK" in
+            unit) bash tools/plugin-linux.sh test ;;
+            selftest) bash tools/plugin-linux.sh test --selftest "${MAPS:?name the maps}" --timeout 9000 ;;
+            *) bash tools/plugin-linux.sh test --live "$CHECK" ;;
+          esac

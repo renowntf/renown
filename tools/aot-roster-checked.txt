@@ -4,3 +4,6 @@
 # 1.5.6 to 1.5.16: the same 67 robots; the changes are warning sounds, a
 # projectile model, a renamed file and two repaired waves (#348).
 9b998e1d2f48b9e05ef20fe2ec2ba2e6b6137187 e145ca9ee827be1bc2bb393c1bf5b4e5413b09a6
+# 1.5.17 to 1.5.19: the same 67 robots; the shared file that changed (one Spy's
+# mask in robot_aot_space.pop) is in no mission Renown runs (#355).
+e00a5deba68174a7774c2b101ee431201b671ab2 52ad6c1d0b6db263e136b6cca8974e485cb09902
