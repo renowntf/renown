@@ -1,0 +1,77 @@
+/* ---------- A tablet's width ---------- */
+
+/* From an upright tablet up to the desktop, the Loadout keeps TF2's shape:
+   weapons on the left, the merc in the middle, what he wears on the right.
+   The side columns are slim, so a tile's words are sized to it. Under this
+   width (narrow.css) he stands over his tiles instead, and so does the merc
+   on his public page, whose loadout is one section among others. */
+@media (min-width: 761px) and (max-width: 1100px) {
+	.ld-screen .ld-body {
+		/* As tall as the middle column's width allows: a taller stage would
+		   cut a wide merc (the Heavy and his gun) off at the sides. */
+		--ld-stage-h: clamp(430px, 58vw, 600px);
+		--ld-tile-h: calc((var(--ld-stage-h) - 2 * var(--ld-gap)) / 3);
+
+		grid-template-areas: "left stage right";
+		grid-template-columns:
+			clamp(184px, 25%, 270px) minmax(0, 1fr)
+			clamp(184px, 25%, 270px);
+		gap: 12px;
+	}
+
+	/* An Engineer's or a Spy's tiles: four beside him. */
+	.ld-screen .ld-col--left:is([data-count="4"], [data-count="5"]) {
+		--ld-tile-h: calc((var(--ld-stage-h) - 3 * var(--ld-gap)) / 4);
+	}
+
+	/* Slim tiles full of a run's buys stand taller than he does: he stays
+	   beside them while they scroll by. */
+	.ld-screen .ld-stage {
+		position: sticky;
+		top: 12px;
+		height: var(--ld-stage-h);
+	}
+
+	.ld-screen .ld-body .ld-item {
+		container-type: inline-size;
+		padding: 24px 8px 10px;
+	}
+
+	/* A name is sized by its longest word, so it stays in one piece. */
+	.ld-screen .ld-body .ld-item__text b {
+		font-size: clamp(11px, calc(100cqi / var(--ld-word, 8) / 0.76), 16px);
+	}
+
+	.ld-screen .ld-body .ld-item__slot {
+		left: 10px;
+	}
+
+	/* The counts say it by their colours, as on a phone. */
+	.ld-screen .ld-body .ld-tokens small {
+		display: none;
+	}
+
+	.ld-screen .ld-run {
+		padding: 6px;
+	}
+}
+
+/* The item card opens over the merc's side of the tile, as on a desktop. */
+@media (hover: hover) and (min-width: 761px) and (max-width: 1100px) {
+	.ld-screen .ld-col--left .ld-card,
+	.ld-screen .ld-wear .ld-card {
+		top: 0;
+		width: max-content;
+		max-width: 260px;
+		transform: none;
+	}
+
+	.ld-screen .ld-col--left .ld-card {
+		left: calc(100% + 8px);
+	}
+
+	.ld-screen .ld-wear .ld-card {
+		right: calc(100% + 8px);
+		left: auto;
+	}
+}
