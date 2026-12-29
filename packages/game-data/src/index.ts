@@ -14,6 +14,8 @@ export * from "./aot-map-pool";
 export * from "./aot-mission-side";
 export * from "./aot-robots";
 export * from "./aot-routes";
+export * from "./application-answers";
+export * from "./applications";
 export * from "./birthday-wraps";
 export * from "./birthdays";
 export * from "./board-answers";

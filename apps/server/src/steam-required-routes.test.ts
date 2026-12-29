@@ -33,6 +33,13 @@ interface Call {
 }
 
 const CALLS: Call[] = [
+	{ feature: "apply", method: "GET", path: "/api/renown/applications" },
+	{
+		body: { role: "mod", text: "hello" },
+		feature: "apply",
+		method: "POST",
+		path: "/api/renown/applications",
+	},
 	{ feature: "backpack", method: "GET", path: "/api/renown/heads" },
 	{ feature: "backpack", method: "GET", path: "/api/renown/token-claims" },
 	{

@@ -2,7 +2,8 @@
 // bottom drawer to the next: Mission details to Pick missions and on to
 // Modifiers, Taunts to the try-on panel, the menu to
 // Matchmaking settings and to a page; the stat picker and the ID card of
-// your own profile; and Find a game. The second drawer must stay, stand on
+// your own profile; an application sent and one declined; and Find a game.
+// The second drawer must stay, stand on
 // the screen, and leave with Back on its own (#175).
 //
 //   bun tools/phone-drawers.ts [folder for pictures]
@@ -83,6 +84,45 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		await phone.tap(inDrawer("Pick missions"), "Pick missions");
 		await phone.until(`Boolean(${tick})`, "the list again");
 		same(await phone.read(`${tick}.checked`), !before, "the pick stays");
+	},
+	"An application is sent": async (phone) => {
+		await phone.open(`${site}apply?role=creator`);
+		await phone.until(
+			`document.querySelectorAll('[data-testid="apply-needs"] [data-met="true"]').length === 3`,
+			"three needs with a tick"
+		);
+		await phone.read(
+			`(() => { for (const [name, words] of ${JSON.stringify([
+				["text", "I make maps for parties of six and I test each one on a server."],
+				["work", "https://steamcommunity.com/app/440/workshop/"],
+			])}) { const el = document.querySelector('[data-testid="apply-form"] [name="' + name + '"]'); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, words); el.dispatchEvent(new Event("input", { bubbles: true })); } })()`
+		);
+		await phone.tap(button("Send application"), "Send application");
+		await phone.until(
+			`document.querySelectorAll('[data-testid="apply-own"] [data-status="open"]').length === 1 && !document.querySelector('[data-testid="apply-form"]')`,
+			"the application that waits"
+		);
+		same(
+			await phone.read("document.documentElement.scrollWidth"),
+			PHONE.width,
+			"the page is as wide as the phone"
+		);
+	},
+	"Staff decline an application": async (phone) => {
+		await phone.open(`${site}admin/applications`);
+		const rows = `document.querySelectorAll('[data-testid="review-row"]').length`;
+		await phone.tap(
+			`document.querySelector('[data-testid="review-decline"]')`,
+			"Decline"
+		);
+		const before = await phone.read<number>(rows);
+		await showing(phone, ["Decline Example Heavy?"], "the reason's drawer");
+		await phone.read(
+			`(() => { const el = document.querySelector('[data-testid="review-answer"] textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, "Come back with more evenings."); el.dispatchEvent(new Event("input", { bubbles: true })); })()`
+		);
+		await phone.tap(inDrawer("Decline"), "Decline in the drawer");
+		await phone.until(`${rows} === ${before - 1}`, "one less in the queue");
+		await showing(phone, [], "after the answer");
 	},
 	"Matchmaking settings from the menu": async (phone) => {
 		await phone.tap(
@@ -199,6 +239,7 @@ function startSite(): ChildProcess[] {
 			MOCK_PLAY: "open",
 			MOCK_RECORDS: "open",
 			MOCK_SIGNED_IN: "1",
+			MOCK_STAFF: "admin",
 		}),
 		start([process.execPath, "run", "dev"], "apps/web", {
 			NEXT_PUBLIC_SERVER_URL: "http://localhost:8787",

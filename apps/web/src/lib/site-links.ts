@@ -65,4 +65,8 @@ export const MENU_PAGES: readonly SiteLinkGroup[] = [
 			{ href: "/enlist", label: "Enlist" },
 		],
 	},
+	{
+		label: "Help",
+		links: [{ href: "/apply", label: "Apply as staff or creator" }],
+	},
 ];

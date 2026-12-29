@@ -71,6 +71,7 @@ function PageStrip({
 		}
 	}, [current]);
 	const counts: Partial<Record<AdminPageId, number>> = {
+		applications: overview?.applications,
 		muted: overview?.mutes,
 		reports: overview?.reports,
 	};

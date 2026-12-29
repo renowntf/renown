@@ -43,6 +43,9 @@
 //   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
 //                                                 see tools/dev-mock-party-status.ts
 //   MOCK_RECORDS=open                             see tools/dev-mock-records-gate.ts
+//   MOCK_APPLY=ready|needs|pending|declined|accepted|closed
+//                                                 see tools/dev-mock-applications.ts
+//   MOCK_STAFF=admin|mod                          see tools/dev-mock-staff.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
 //   The queue is scripted                         see tools/dev-mock-queue.ts
@@ -51,6 +54,7 @@
 
 import { serve } from "bun";
 import { type MockAnswer, refuse } from "./dev-mock/answer";
+import { handleMockApplications } from "./dev-mock-applications";
 import { handleMockBirthday } from "./dev-mock-birthday";
 import { handleMockClassClears } from "./dev-mock-class-clears";
 import { handleMockCommunityGoals } from "./dev-mock-community-goals";
@@ -79,6 +83,7 @@ import { handleMockRotation } from "./dev-mock-rotation";
 import { handleMockSeasonPass } from "./dev-mock-season-pass";
 import { handleMockSecurity } from "./dev-mock-security";
 import { handleMockShowcase } from "./dev-mock-showcase";
+import { handleMockStaff } from "./dev-mock-staff";
 import { handleMockStats } from "./dev-mock-stats";
 import { handleMockStreakRewards } from "./dev-mock-streak-rewards";
 import { handleMockSurges } from "./dev-mock-surges";
@@ -107,6 +112,8 @@ const urlOf = (request: Request) => new URL(request.url);
 /** Every part of the mock in the order it is asked: the first answer wins. */
 const HANDLERS: readonly Handler[] = [
 	handleMockNotifications,
+	handleMockApplications,
+	handleMockStaff,
 	(request, signedIn) => handleMockTrades(request, userOf(request, signedIn)),
 	(request, signedIn) =>
 		handleMockEnlistment(request, userOf(request, signedIn)),

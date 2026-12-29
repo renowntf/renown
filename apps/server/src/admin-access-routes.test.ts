@@ -12,7 +12,7 @@ import {
 } from "./chat-routes-harness";
 
 // Who may use which admin route: an admin every one, a mod the Overview,
-// Moderation and Players areas only, everyone else none. The role is read
+// Moderation, Players and Applications areas only, everyone else none. The role is read
 // from the session on every request. Example data only: every name and
 // Steam ID is made up.
 
@@ -24,7 +24,7 @@ interface AdminRoute {
 	path: string;
 }
 
-/** The routes a mod may use: Overview, Moderation and Players. */
+/** The routes a mod may use: Overview, Moderation, Players, Applications. */
 const MOD_ROUTES: readonly AdminRoute[] = [
 	{ method: "GET", path: "/api/renown/admin/me" },
 	{ method: "GET", path: "/api/renown/admin/overview" },
@@ -32,6 +32,8 @@ const MOD_ROUTES: readonly AdminRoute[] = [
 	{ method: "GET", path: "/api/renown/chat/mod" },
 	{ method: "GET", path: "/api/renown/admin/trace" },
 	{ method: "GET", path: "/api/renown/admin/match-ratings" },
+	{ method: "GET", path: "/api/renown/admin/applications" },
+	{ method: "GET", path: "/api/renown/admin/applications/limits" },
 ];
 
 /** Season and content, Servers and Team: admin only, reads and writes. */
@@ -51,6 +53,11 @@ const ADMIN_ONLY_ROUTES: readonly AdminRoute[] = [
 	{ method: "GET", path: "/api/renown/admin/tunables" },
 	{ body: {}, method: "POST", path: "/api/renown/admin/tunables" },
 	{ method: "GET", path: "/api/renown/admin/surges" },
+	{
+		body: {},
+		method: "POST",
+		path: "/api/renown/admin/applications/limits",
+	},
 	{ method: "GET", path: "/api/renown/admin/team" },
 	{
 		body: { role: "mod" },
@@ -137,7 +144,7 @@ describe("Admin portal: the staff session", () => {
 		signIn(mod, "mod");
 		const asMod = await request("/api/renown/admin/me");
 		expect(await asMod.json()).toEqual({
-			areas: ["overview", "moderation", "players"],
+			areas: ["overview", "moderation", "players", "applications"],
 			id: mod.id,
 			name: mod.name,
 			role: "mod",
@@ -160,7 +167,7 @@ describe("Admin portal: the staff session", () => {
 });
 
 describe("Admin portal: what a mod may do", () => {
-	test("a mod may open Overview, Moderation and Players", async () => {
+	test("a mod may open Overview, Moderation, Players and Applications", async () => {
 		signIn(mod, "mod");
 		expect(await statuses(MOD_ROUTES)).toEqual(expected(MOD_ROUTES, 200));
 	});
