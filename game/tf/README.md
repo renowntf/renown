@@ -166,7 +166,7 @@ with no tag in front. The lines are in
 `sm_renown_adverts_reload`); the same defaults are built in for when the file
 is missing. The shipped lines: host your own TF2 server on Alchemy
 (`alchemy.titan.tf`), the `!renown` menu, credits as XP and the Contracts
-page, and the records site with `!rank`.
+page, the records site with `!rank`, and `!callout`.
 
 | Convar | Default | Meaning |
 | --- | --- | --- |

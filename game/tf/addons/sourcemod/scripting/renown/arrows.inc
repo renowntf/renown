@@ -11,7 +11,7 @@
 // who looks that way. So the arrow to the objective shows only while it is
 // out of view and not close. The arrow to the nearest of the last robots of a
 // wave (renown_last_robots) also shows straight ahead, because a wall may be
-// between, unless !callouts marks the robot anyway.
+// between, unless !markers marks the robot anyway.
 //
 // Cheap: what there is to point at is read once a second for everyone. While
 // there is something, each merc's direction is worked out four times a

@@ -144,7 +144,7 @@ void DrawRenownHelpCommands(Panel panel)
     panel.DrawText("!pass  season pass     !merc  your merc");
     panel.DrawText("!stats  your career    !mastery  class ranks");
     panel.DrawText("!tokens  craft tokens  !spells  buy, equip");
-    panel.DrawText("!armory  imprints      !settings  HUD, callouts");
+    panel.DrawText("!armory  imprints      !settings  HUD, markers");
     panel.DrawText("!guide  this guide     !site  renown.tf");
 }
 
@@ -154,7 +154,8 @@ void DrawRenownHelpRecordCommands(Panel panel)
     panel.DrawText("!wr  record     !top  top 10     !pb  your best");
     panel.DrawText("!splits  wave times     !records  all of these");
     panel.DrawText("!hud  timer     !panel  stars     !trails  trail");
-    panel.DrawText("!callouts  mark the last robots   !spot  once");
+    panel.DrawText("!callout  mark a place for your squad");
+    panel.DrawText("!markers  mark the last robots   !spot  once");
     panel.DrawText("!arrows  the way to the objective, on or off");
     panel.DrawText("!endscreen  last run    !rate  rate the match");
     panel.DrawText("!g <text>  chat with every Renown server");
