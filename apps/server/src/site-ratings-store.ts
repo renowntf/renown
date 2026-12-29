@@ -8,7 +8,11 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import { MATCH_RATINGS, type StoredMatchRating } from "./routes/match-ratings";
+import {
+	MATCH_RATINGS,
+	missionAnswers,
+	type StoredMatchRating,
+} from "./routes/match-ratings";
 import { RUN_SESSIONS } from "./run-stats";
 
 // Ratings given on the site (see routes/site-ratings.ts and game-data
@@ -148,7 +152,7 @@ export async function readMyRatings(
 				.toArray(),
 		]);
 		const mine = myMissionRating(
-			answers.map((answer) => ({
+			missionAnswers(answers).map((answer) => ({
 				ratedAt: answer.ratedAt.getTime(),
 				rating: answer.rating,
 				runId: answer.runId,

@@ -1134,6 +1134,13 @@
 					}
 				],
 				"description": "Set while a server holds a slot for this player because they played its last run and are not on it. Missing from an older API."
+			},
+			"waveBlock": {
+				"type": [
+					"string",
+					"null"
+				],
+				"description": "Why nobody can start the queue yet: who of the party is in a wave on a Renown server. Missing from an older API."
 			}
 		},
 		"required": [
@@ -1365,6 +1372,10 @@
 					"type": "string"
 				},
 				"description": "Display names of the mercs waiting on this playlist, oldest first."
+			},
+			"onServer": {
+				"type": "boolean",
+				"description": "The player queued from a Renown server and is still on it: the site does not open TF2 on the match by itself. Missing from an older API."
 			},
 			"playlistId": {
 				"$ref": "#/components/schemas/PlaylistId"

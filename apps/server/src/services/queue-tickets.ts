@@ -19,6 +19,7 @@ import {
 } from "./queue-model";
 import type { QueueRuntime } from "./queue-runtime";
 import { lookAtQueue, viewQueue } from "./queue-view";
+import { waveGate } from "./queue-wave";
 
 /**
  * The refusal when no live server runs the playlist and none of the pool
@@ -67,6 +68,9 @@ export const joinQueue = (
 			!existing.partyId &&
 			(existing.entryIds ?? []).length === 0 &&
 			!(existing.match && !hasHeldSlot(existing, now));
+		if (!keepsPlace) {
+			yield* waveGate(runtime, now, [player]);
+		}
 		const playing = yield* runtime.database.run((db) =>
 			readPlaying(db, [player.steamId], now)
 		);
@@ -115,6 +119,7 @@ export const enqueuePlayers = (
 	Effect.gen(function* () {
 		const now = yield* Clock.currentTimeMillis;
 		yield* conductGate(runtime, now, players);
+		yield* waveGate(runtime, now, players);
 		const { lobby } = yield* viewQueue(runtime, now, []);
 		const playlistIds = request.playlistIds.filter((playlistId) => {
 			const playlist = lobby.playlists.find(

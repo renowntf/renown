@@ -281,6 +281,11 @@ export interface PartyStatus {
 	 * its last run and are not on it. Missing from an older API.
 	 */
 	rejoin?: PartyRejoin | null;
+	/**
+	 * Why nobody can start the queue yet: who of the party is in a wave on a
+	 * Renown server. Missing from an older API.
+	 */
+	waveBlock?: string | null;
 }
 
 export type SteamFriendStatus = "offline" | "online" | "away" | "in_tf2";

@@ -10,13 +10,16 @@ import { readSiteVotes } from "../site-ratings-store";
 import {
 	MATCH_RATINGS,
 	type MatchRatingValue,
+	missionAnswers,
 	type StoredMatchRating,
 } from "./match-ratings";
 
-// Public mission and map ratings: the end-of-match answers (Bad, Good, Very
-// good) summed up per mission and per map, for the site's mission sheets and
-// map records. Only missions and maps with enough ratings are shown, so one
-// merc cannot paint a mission red. Read from the store at most once a minute.
+// Public mission and map ratings: the end-of-match mission answers (Bad, Good,
+// Very good) summed up per mission and per map, for the site's mission sheets
+// and map records. How the match went is not in them, except in the ratings
+// from when both were one question (match-ratings.ts). Only missions and maps
+// with enough ratings are shown, so one merc cannot paint a mission red. Read
+// from the store at most once a minute.
 //
 // Missions count the in-game answers and the site votes together, a merc's
 // site vote taking the place of their latest in-game answer for it
@@ -112,7 +115,14 @@ async function readMissionRows(db: Db): Promise<Row[]> {
 			.find(
 				{},
 				{
-					projection: { map: 1, mission: 1, rating: 1, ratedAt: 1, steamId: 1 },
+					projection: {
+						map: 1,
+						mission: 1,
+						missionRating: 1,
+						ratedAt: 1,
+						rating: 1,
+						steamId: 1,
+					},
 				}
 			)
 			.sort({ ratedAt: -1 })
@@ -121,7 +131,7 @@ async function readMissionRows(db: Db): Promise<Row[]> {
 		readSiteVotes(db, "mission", PUBLIC_RATING_LIMIT),
 	]);
 	return countedMissionRatings(
-		answers.map((row) => ({
+		missionAnswers(answers).map((row) => ({
 			map: row.map,
 			mission: row.mission,
 			ratedAt: row.ratedAt.getTime(),

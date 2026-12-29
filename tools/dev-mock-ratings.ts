@@ -113,7 +113,7 @@ function adminSummary() {
 		good: Math.round(total.good * part),
 		very_good: Math.round(total.very_good * part),
 	});
-	return {
+	const side = {
 		byDay: [],
 		byMission: rated
 			.map((mission) => ({ key: mission.id, tally: tally(mission.spread) }))
@@ -128,10 +128,11 @@ function adminSummary() {
 			{ key: "missions", tally: tally(share(0.6)) },
 			{ key: "blitz", tally: tally(share(0.4)) },
 		],
-		latest: [],
-		modifiers: [],
 		total: tally(total),
 	};
+	// The match answers at the top, the mission answers under `mission`: the
+	// same example counts for both.
+	return { ...side, latest: [], mission: side, modifiers: [] };
 }
 
 export function handleMockRatings(

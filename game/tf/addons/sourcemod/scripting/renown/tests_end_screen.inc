@@ -3,7 +3,8 @@
 #endif
 #define _RENOWN_TESTS_END_SCREEN_INCLUDED
 
-// Unit tests: the end screen's link and the map hold (end_screen.inc).
+// Unit tests: the end screen's link and the map hold (end_screen.inc), and
+// the rating questions after it.
 // Included from tests.inc.
 
 public void RenownTest_EndScreen()
@@ -58,4 +59,7 @@ public void RenownTest_EndScreen()
     SetConVarString(g_CvarPublicMotdUrl, savedSite);
     SetConVarFloat(g_CvarEndScreenHold, savedHold);
     ResetRenownEndScreen();
+
+    // What the merc is asked once the window closes (ratings_tests.inc).
+    RunRenownRatingTests();
 }
