@@ -7,7 +7,6 @@
 // messages and conditions. Included from weapons_jobs_tests.inc.
 
 #include "renown/sentry_spawn_tests.inc"
-#include "renown/class_stats_tests.inc"
 
 public void RenownTest_WeaponJobsLive()
 {

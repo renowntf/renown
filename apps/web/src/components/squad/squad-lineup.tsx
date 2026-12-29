@@ -224,7 +224,15 @@ export function SquadLineup({
 		victory,
 	});
 
-	useLineupLooks({ columns, drawn, mode, setRef, stageRef, stageVersion });
+	useLineupLooks({
+		columns,
+		docked: variant !== "debrief",
+		drawn,
+		mode,
+		setRef,
+		stageRef,
+		stageVersion,
+	});
 
 	const equipped = usePlayerLooks(steamIds);
 	const catalogAnswer = useCosmeticCatalog();

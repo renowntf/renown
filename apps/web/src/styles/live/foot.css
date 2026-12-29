@@ -25,6 +25,11 @@
 	text-transform: uppercase;
 }
 
+/* A server that does not say where it runs has no ping to show. */
+.lv-foot p:empty {
+	display: none;
+}
+
 .lv-foot b {
 	font-family: var(--rn-display);
 	font-size: 21px;

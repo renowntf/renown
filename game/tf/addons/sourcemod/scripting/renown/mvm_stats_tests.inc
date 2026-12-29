@@ -8,6 +8,10 @@
 // keys the API takes, against game-data's MVM_STAT_KEYS and RUN_STAT_KEYS
 // (the "mvm_stat_keys" and "run_stat_keys" fixtures of tools/plugin-test.ts).
 
+// Here and not with the weapon jobs that run it: it reads the counters, which
+// mvm_stats.inc declares after the weapons.
+#include "renown/class_stats_tests.inc"
+
 void RunRenownMvmStatsTests()
 {
     RunRenownTestSuite("mvm stats scoreboard and events", RenownTest_MvmStats);

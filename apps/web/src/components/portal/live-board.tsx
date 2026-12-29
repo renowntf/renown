@@ -206,12 +206,9 @@ export function LiveBoard({
 			</div>
 
 			<footer className="lv-foot">
-				{/* The mission and map, never a server id or its address: the
-				    address rides only inside Rejoin's steam://connect link. */}
+				{/* Never a server id or its address: the address rides only
+				    inside Rejoin's steam://connect link. */}
 				<p>
-					<b>{title}</b>
-					{onMap ? <span>on {onMap}</span> : null}
-					<AotTags side={aotSide} size="sm" />
 					<ServerPing location={match.location} pingUrl={match.pingUrl} />
 				</p>
 				{lost ? (

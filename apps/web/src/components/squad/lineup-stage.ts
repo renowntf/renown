@@ -190,8 +190,10 @@ export async function createLineupStage(
 			return false;
 		}
 		// The taunt notes the pose it goes back to: not a turned head.
-		looks.release([built]);
+		looks.release(live);
 		startTaunt(THREE, built, clip, taunt, reducedMotion);
+		// As it was for the frame drawn now; the loop eases it out.
+		looks.turn(columns, 0);
 		updateLoop();
 		requestDraw();
 		return true;

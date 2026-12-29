@@ -1,8 +1,9 @@
 // The heads of the lineup's stage (lineup-stage.ts) turned to look somewhere,
 // over the pose or clip each merc is in: titan.tf's head turn (lib/tf-stage),
 // which measured the neck of every class. A turn is taken off before the pose
-// moves on and put back after, so nothing builds up, and a merc in a taunt
-// has his head to himself.
+// moves on and put back after, so nothing builds up. A merc who starts a
+// taunt lets go of his look as the taunt fades in, then has his head to
+// himself.
 
 import type { LookAim } from "@renown/game-data";
 import type * as Three from "three";
@@ -82,7 +83,7 @@ export function createStageLooks(
 				if (!head.turn) {
 					continue;
 				}
-				head.held = built.taunt ? null : easeLook(head.held, aim, seconds);
+				head.held = easeLook(head.held, aim, seconds);
 				if (head.held) {
 					const { held, turn } = head;
 					turn.turn(withinReach(held, turn.frame().chestYaw), held.weight);

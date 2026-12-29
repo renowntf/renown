@@ -128,7 +128,7 @@ export function GrandMasteryReward({
 				</b>
 				<span>
 					{authenticated
-						? `${masters} of ${total} classes mastered. Ranks go in order, I to V.`
+						? "Ranks go in order, I to V."
 						: "Ranks go in order, I to V. Titles show by your name in game chat, nameplates behind it on the site."}
 				</span>
 			</span>

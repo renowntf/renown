@@ -7,11 +7,14 @@ import {
 	PARTY_LOOK_YAW,
 } from "@renown/game-data";
 
+import { lineupColumns } from "./lineup-columns";
 import {
 	aimTowards,
 	createLookSender,
 	easeLook,
 	type HeldLook,
+	partyAfter,
+	someoneElseIn,
 } from "./lineup-look";
 
 describe("Where a merc looks", () => {
@@ -38,6 +41,35 @@ describe("Where a merc looks", () => {
 			held = easeLook(held, null, 1 / 30);
 		}
 		expect(held).toBeNull();
+	});
+});
+
+describe("Who could be watching", () => {
+	const merc = (key: string, you: boolean, steamId: string | null) => ({
+		classId: null,
+		displayName: `Example ${key}`,
+		key,
+		steamId,
+		you,
+	});
+	const you = merc("1", true, "76561198000009001");
+	const mate = merc("2", false, "76561198000009002");
+
+	test("is another merc with Steam, never you or an open place", () => {
+		const open = [{ key: "empty:1", note: "" }];
+		expect(someoneElseIn(lineupColumns([you], open, 6))).toBe(false);
+		expect(someoneElseIn(lineupColumns([you, mate], open, 6))).toBe(true);
+		const guest = merc("3", false, null);
+		expect(someoneElseIn(lineupColumns([you, guest], [], 6))).toBe(false);
+	});
+
+	test("is the party the API says, and a failed read changes nothing", () => {
+		const party = { data: { partyId: "example-party" }, ok: true } as const;
+		const none = { data: { partyId: null }, ok: true } as const;
+		expect(partyAfter(undefined, party)).toBe("example-party");
+		expect(partyAfter("example-party", none)).toBeNull();
+		expect(partyAfter("example-party", { ok: false })).toBe("example-party");
+		expect(partyAfter(undefined, { ok: false })).toBeUndefined();
 	});
 });
 

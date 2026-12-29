@@ -131,10 +131,10 @@ export function LiveSide({
 	const damagePlace = you ? players.indexOf(you) + 1 : 0;
 	return (
 		<div className="lv-side">
-			<Rule note="So far">This match</Rule>
+			<Rule>This match</Rule>
 			<dl className="rn-panel lv-haul">
 				<div className="is-gold">
-					<dt>XP this match</dt>
+					<dt>XP</dt>
 					<dd>
 						<Image alt="" height={40} src={MVM_CASH_IMAGE_URL} width={40} />
 						{formatNumber(xpEarned)}

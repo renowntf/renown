@@ -1,9 +1,8 @@
 "use client";
 
 // The frame every screen shares, laid out like a game's menu (shell.css):
-// the top bar with the menu, then the lobby or a screen that scrolls inside
-// the frame, then the status strip with the wire. The data lives in hooks
-// (use-portal-data.ts, use-portal-nav.ts); this file wires them together.
+// the top bar, then the lobby or a screen that scrolls inside the frame,
+// then the status strip with the wire. This file wires the data hooks up.
 
 import type { GameModeId, PlaylistId } from "@renown/game-data";
 import { useRouter } from "next/navigation";
@@ -36,6 +35,7 @@ import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
 import { PartyNotices } from "./portal/party-notices";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
+import { RecordsNav } from "./portal/records-parts";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { useQueueHolds } from "./queue-holds";
@@ -488,10 +488,12 @@ export default function RenownPortal({
 			/>
 		</main>
 	);
-	// The Play block on the lobby reads the queue from here.
+	// Every name's way to its profile, and the queue for the lobby's Play block.
 	return (
 		<ServerNow value={serverNow ?? null}>
-			<LobbyQueueContext value={lobbyQueue}>{frame}</LobbyQueueContext>
+			<RecordsNav.Provider value={nav.openRecords}>
+				<LobbyQueueContext value={lobbyQueue}>{frame}</LobbyQueueContext>
+			</RecordsNav.Provider>
 		</ServerNow>
 	);
 }

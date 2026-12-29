@@ -83,6 +83,21 @@
 	color: var(--rn-gold);
 }
 
+/* A name with a profile behind it. The line under it is its focus mark too:
+ * the name cuts off what stands outside it. */
+.ch-line__name a {
+	color: inherit;
+	text-decoration: none;
+	text-underline-offset: 3px;
+}
+
+.ch-line__name a:hover,
+.ch-line__name a:focus-visible {
+	color: var(--rn-gold);
+	text-decoration: underline;
+	outline: none;
+}
+
 .ch-line time {
 	font-size: 13px;
 	color: var(--rn-tan-dark);

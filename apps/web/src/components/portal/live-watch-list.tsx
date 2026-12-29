@@ -204,10 +204,6 @@ export function WatchList({
 				<h2 id="lv-watch-title">
 					{inMatch ? "Other live matches" : "Live matches"}
 				</h2>
-				<p>
-					Watch any public match from above in real time, mercs and robots as
-					they move.
-				</p>
 			</header>
 			{notice ? (
 				<p className="lv-watch__notice" role="status">

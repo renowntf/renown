@@ -1,0 +1,123 @@
+# How big a Workshop map is next to a stock one, and how much of it robots can
+# walk, in numbers only (issue #257). Started by hand:
+#
+#   gh workflow run map-measure.yml -f workshop=2536472020 -f against=cp_badlands
+#
+# Both maps get a new nav mesh the same way (tools/nav-make.ts, under a name
+# TF2 has no mesh for), then tools/nav_measure.py prints size, floor and
+# reach. The Workshop map also plays one Expedition wave of the self-test,
+# when it has a mesh.
+#
+# The Workshop file is somebody else's work and nobody asked them yet: it is
+# taken without an account, stays on the runner and goes away with it. No
+# artifact, no cache, no commit. No step has a secret and the token only reads.
+# The server is held to the test-server rules of tools/plugin-linux.sh.
+name: Map measure
+
+on:
+  workflow_dispatch:
+    inputs:
+      workshop:
+        description: Workshop id of the map
+        required: true
+        type: string
+      against:
+        description: The stock map to compare with
+        default: cp_badlands
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map-measure
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    # Ubuntu 22.04 and the 32-bit libraries of the live game servers.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [workshop, against]
+    env:
+      WORKSHOP: ${{ inputs.workshop }}
+      AGAINST: ${{ inputs.against }}
+      SIDE: ${{ matrix.side }}
+      # The name both maps get: no TF2 mesh and no mesh in the map has it.
+      MAP: measured_${{ matrix.side }}
+      SERVER: ${{ github.workspace }}/node_modules/.cache/renown-plugin/tf2ds
+      STEAMCMD: ${{ github.workspace }}/node_modules/.cache/renown-plugin/steamcmd/steamcmd.sh
+    steps:
+      - name: Check the inputs
+        env:
+          LC_ALL: C
+        run: |
+          [[ "$WORKSHOP" =~ ^[0-9]{1,20}$ ]] || { echo "::error::A Workshop id has only digits."; exit 1; }
+          [[ "$AGAINST" =~ ^[a-z0-9_]+$ ]] || { echo "::error::A map name has only a-z, 0-9 and _ in it."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Make room for the TF2 server
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6 \
+            libcurl3-gnutls:i386 libncurses5:i386 libtinfo5:i386 zlib1g:i386 gdb
+      - run: bun install --frozen-lockfile
+      - name: The stock map's own mesh, which also installs the server
+        run: bash tools/plugin-linux.sh nav --map "$AGAINST" --out "$RUNNER_TEMP/own" --timeout 600
+      - name: The map
+        run: |
+          to="$SERVER/tf/maps/$MAP.bsp"
+          if [ "$SIDE" = against ]; then
+            cp "$SERVER/tf/maps/$AGAINST.bsp" "$to"
+          else
+            get="$RUNNER_TEMP/workshop"
+            for try in 1 2 3; do
+              "$STEAMCMD" +force_install_dir "$get" +login anonymous \
+                +workshop_download_item 440 "$WORKSHOP" +quit | grep -E "Success|ERROR" || true
+              file=$(find "$get/steamapps/workshop/content" -type f -size +1M -printf '%s %p\n' 2>/dev/null |
+                sort -rn | head -n 1 | cut -d' ' -f2-)
+              [ -z "$file" ] || break
+              sleep 10
+            done
+            [ -n "$file" ] || { echo "::error::Steam did not give the file without an account."; exit 1; }
+            [ "$(head -c 4 "$file")" = VBSP ] || { echo "::error::The Workshop file is not a map."; exit 1; }
+            mv "$file" "$to"
+          fi
+          echo "$SIDE: $(stat -c %s "$to") bytes"
+      - name: A new mesh
+        run: bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/new" --timeout 5400
+      - name: Numbers
+        run: |
+          maps="$SERVER/tf/maps"
+          {
+            if [ "$SIDE" = against ]; then
+              python3 -I tools/nav_measure.py "$AGAINST, new mesh" "$maps/$MAP.bsp" "$RUNNER_TEMP/new/$MAP.nav"
+              python3 -I tools/nav_measure.py "$AGAINST, TF2's own mesh" "$maps/$MAP.bsp" "$RUNNER_TEMP/own/$AGAINST.nav"
+            else
+              python3 -I tools/nav_measure.py "$WORKSHOP, new mesh" "$maps/$MAP.bsp" "$RUNNER_TEMP/new/$MAP.nav"
+              if python3 -I tools/nav_measure.py --packed-nav "$maps/$MAP.bsp" "$RUNNER_TEMP/packed.nav"; then
+                python3 -I tools/nav_measure.py "$WORKSHOP, its author's mesh" "$maps/$MAP.bsp" "$RUNNER_TEMP/packed.nav" ||
+                  echo "$WORKSHOP | its author's mesh | not read"
+              else
+                echo "$WORKSHOP | its author's mesh | none in the map"
+              fi
+            fi
+          } | tee "$RUNNER_TEMP/numbers.txt"
+          {
+            echo '```'
+            cat "$RUNNER_TEMP/numbers.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: One Expedition wave on it
+        if: matrix.side == 'workshop'
+        continue-on-error: true
+        run: bash tools/plugin-linux.sh test --selftest "$MAP=${MAP}_adv_machine_massacre@expedition#1" --timeout 2700

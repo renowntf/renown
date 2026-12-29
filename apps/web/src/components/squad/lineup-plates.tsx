@@ -5,7 +5,8 @@
 // class, their status in a party (away, in the queue, in the server), the
 // numbers and the MVP ribbon on the end screen. Everything about a merc is
 // on their plate, in the room: there is no second list of the squad.
-// In a party a plate is also the merc's menu (promote, kick, leave). An
+// A name leads to the merc's profile (lineup-profile.tsx). In a party a
+// plate is also the merc's menu (profile, promote, kick, leave). An
 // empty place has none: it is the steel plate on the floor, with the Invite
 // plus over it (lineup-marks.tsx). Only an invite still out has one.
 // The home lobby hangs the same things over each merc's head instead
@@ -23,12 +24,13 @@ import { type CSSProperties, useRef, useState } from "react";
 
 import { ClassMark } from "../class-mark";
 import type { usePlayerLooks } from "../cosmetics/player-looks";
-import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
+import { CosmeticAvatar } from "../cosmetics/profile-card";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
 import { Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { useNameFit } from "./lineup-name-fit";
 import { plateLook } from "./lineup-parts";
+import { MercName, useMercActions } from "./lineup-profile";
 import type { LineupAction, LineupMerc, LineupOpenSlot } from "./lineup-types";
 
 import "../../styles/squad-plates.css";
@@ -122,7 +124,7 @@ export function MercPlate({
 }) {
 	const className = classId ? levelClassLabel(classId) : null;
 	const stats = merc.stats?.slice(0, compact ? 2 : 3) ?? [];
-	const { trigger } = useMenu(merc.key, merc.actions);
+	const { trigger } = useMenu(merc.key, useMercActions(merc));
 	const nameRow = useRef<HTMLSpanElement>(null);
 	useNameFit(nameRow, look.displayName);
 	const label = [
@@ -162,7 +164,7 @@ export function MercPlate({
 						</span>
 					) : null}
 				</span>
-				<CosmeticName look={look} />
+				<MercName look={look} merc={merc} />
 				{merc.limitNote ? (
 					<small
 						className="sq-plate__limit"
