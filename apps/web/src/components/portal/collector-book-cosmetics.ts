@@ -28,7 +28,6 @@ import type {
 } from "./collector-book-types";
 import { bookThingIds } from "./new-things";
 import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
-import { CLASS_ICON_URLS } from "./shared";
 import { usePassStamps } from "./use-pass-stamps";
 
 const COSMETIC_CHAPTERS: readonly CosmeticChapterSpec[] = [
@@ -245,10 +244,8 @@ function cosmeticChapter(
 				const serverOnly = spec.kind === "unusual" && !drawnOnSite(item);
 				return {
 					cosmetic: {
-						classIcon:
-							spec.kind === "hat" && firstClass
-								? CLASS_ICON_URLS[firstClass.toLowerCase()]
-								: undefined,
+						classId:
+							spec.kind === "hat" ? firstClass?.toLowerCase() : undefined,
 						color: item.color,
 						effect: item.effect,
 						kind: spec.kind,

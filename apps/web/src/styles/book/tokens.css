@@ -27,6 +27,11 @@
 	object-fit: contain;
 }
 
+/* A class stands on its own plate, with no empty edge to pull in. */
+.rn-app .cb-column__head .class-mark {
+	margin: 0;
+}
+
 .cb-column__head b {
 	max-width: 100%;
 	overflow: hidden;

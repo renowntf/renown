@@ -77,7 +77,10 @@ export interface StampFace {
 
 /** A column of the token page: one class or weapon slot, its four tiers. */
 export interface TokenColumn {
-	icon: string;
+	/** A class column: its class, shown in place of an icon. */
+	classId?: string;
+	/** A weapon column: its slot's icon. */
+	icon?: string;
 	items: readonly BookItem[];
 	label: string;
 }
@@ -113,8 +116,8 @@ export interface BookChapter {
 
 /** How a cosmetic is drawn in its mount. */
 export interface CosmeticFace {
-	/** A hat with no picture: its class emblem. */
-	classIcon?: string;
+	/** A hat with no picture: the class it is for. */
+	classId?: string;
 	/** paint: the colour, or "team" for Team Spirit. */
 	color?: string;
 	/** unusual: which effect. */

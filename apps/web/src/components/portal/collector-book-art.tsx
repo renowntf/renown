@@ -5,6 +5,7 @@
 
 import { robotHeadBadge, robotHeadStill } from "@renown/game-data";
 
+import { ClassMark } from "../class-mark";
 import { QUALITY_COLORS } from "../cosmetics/types";
 import { RobotHead } from "../robot-head";
 import { TfPaintCan } from "../tf-backpack-art";
@@ -113,16 +114,9 @@ export function ItemArt({ item }: { item: BookItem }) {
 		);
 	}
 	if (item.cosmetic && !item.image) {
-		// A hat with no picture yet: its class emblem, or a hat's shape.
-		return item.cosmetic.classIcon ? (
-			// biome-ignore lint/performance/noImgElement: small local emblem
-			<img
-				alt=""
-				decoding="async"
-				height={96}
-				src={item.cosmetic.classIcon}
-				width={96}
-			/>
+		// A hat with no picture yet: the class it is for, or a hat's shape.
+		return item.cosmetic.classId ? (
+			<ClassMark classId={item.cosmetic.classId} named size={96} />
 		) : (
 			<HatShape />
 		);

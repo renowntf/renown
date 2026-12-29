@@ -11,6 +11,7 @@ import { collectorLevel } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
 import { useState } from "react";
 
+import { ClassMark } from "../class-mark";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import type { RobotLogMap } from "../use-robot-log";
@@ -34,6 +35,7 @@ import { tokensChapter } from "./collector-book-tokens";
 import type {
 	BookItem,
 	CollectorBookData,
+	TokenColumn,
 	TokenInventory,
 } from "./collector-book-types";
 import { bookThing } from "./new-things";
@@ -93,6 +95,17 @@ export function buildCollectorBook(
 		pointsTotal: all.reduce((sum, item) => sum + item.points, 0),
 		total: all.length,
 	};
+}
+
+/** The head of a token column: its class, or its weapon slot's icon. */
+function ColumnMark({ column }: { column: TokenColumn }) {
+	if (column.classId) {
+		return <ClassMark classId={column.classId} named size={50} />;
+	}
+	return (
+		// biome-ignore lint/performance/noImgElement: small local emblem
+		<img alt="" height={40} src={column.icon} width={40} />
+	);
 }
 
 export function CollectorBook({
@@ -312,13 +325,7 @@ export function CollectorBook({
 												{set.columns.map((column) => (
 													<div className="cb-column" key={column.label}>
 														<span className="cb-column__head">
-															{/* biome-ignore lint/performance/noImgElement: small local emblem */}
-															<img
-																alt=""
-																height={40}
-																src={column.icon}
-																width={40}
-															/>
+															<ColumnMark column={column} />
 															<b>{column.label}</b>
 														</span>
 														{mounts(column.items)}

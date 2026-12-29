@@ -12,7 +12,7 @@ import type {
 	TokenInventory,
 } from "./collector-book-types";
 import { sentenceCase } from "@/lib/sentence-case";
-import { CLASS_ICON_URLS, SLOT_ICON_URLS, tokenArt } from "./shared";
+import { SLOT_ICON_URLS, tokenArt } from "./shared";
 
 const SLOT_ORDER = ["primary", "secondary", "melee"] as const;
 
@@ -54,7 +54,7 @@ export function tokensChapter(
 		});
 	}
 	const classes: TokenColumn[] = CLASS_ORDER.map((className) => ({
-		icon: CLASS_ICON_URLS[className.toLowerCase()] ?? "",
+		classId: className.toLowerCase(),
 		items: token(
 			"class",
 			className.toLowerCase(),
