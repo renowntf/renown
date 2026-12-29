@@ -1,6 +1,6 @@
 // Where a merc of the lineup looks: from the pointer to a direction, how a
-// head eases towards it, and when a look is worth sending to the party. Plain
-// numbers, no three.js and no React.
+// head eases towards it, which party sees it, and when a look is worth
+// sending to them. No three.js and no React.
 
 import {
 	type LookAim,
@@ -10,6 +10,8 @@ import {
 	PARTY_LOOK_PITCH,
 	PARTY_LOOK_YAW,
 } from "@renown/game-data";
+
+import type { Column } from "./lineup-columns";
 
 /** How far in front of the squad the pointer is taken to be, in columns: the
  * nearer, the sooner a head has turned all the way. */
@@ -71,6 +73,24 @@ export function easeLook(
 
 function sameLook(one: LookAim | null, other: LookAim | null): boolean {
 	return one?.pitch === other?.pitch && one?.yaw === other?.yaw;
+}
+
+/** Whether a merc other than you stands in the lineup: only they could be
+ * of your party and watch. */
+export function someoneElseIn(columns: readonly Column[]): boolean {
+	return columns.some(
+		(column) =>
+			column.kind === "merc" && !column.merc.you && Boolean(column.merc.steamId)
+	);
+}
+
+/** Your party after the API was asked for it: null for none, undefined while
+ * it never answered. A failed read keeps what is known. */
+export function partyAfter(
+	known: string | null | undefined,
+	answer: { data: { partyId: string | null }; ok: true } | { ok: false }
+): string | null | undefined {
+	return answer.ok ? answer.data.partyId : known;
 }
 
 export interface LookSender {

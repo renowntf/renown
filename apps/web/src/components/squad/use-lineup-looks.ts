@@ -17,10 +17,14 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { ask } from "../chat/chat-api";
 import { followStream } from "../chat/event-stream";
-import { usePartyId } from "../chat/use-party-chat";
 import type { Column } from "./lineup-columns";
-import { createLookSender, type LookSender } from "./lineup-look";
+import {
+	createLookSender,
+	type LookSender,
+	someoneElseIn,
+} from "./lineup-look";
 import type { LineupStage } from "./lineup-stage-sizes";
+import { useLineupParty } from "./use-lineup-party";
 
 /** A still pointer holds your merc's eyes this long; a finger lets go
  * sooner, as it only taps. */
@@ -64,6 +68,7 @@ function useSeen(ref: RefObject<HTMLElement | null>, wanted: boolean): boolean {
 
 export function useLineupLooks({
 	columns,
+	docked,
 	drawn,
 	mode,
 	setRef,
@@ -71,6 +76,9 @@ export function useLineupLooks({
 	stageVersion,
 }: {
 	columns: readonly Column[];
+	/** The page has the chat dock, which knows the party: every one but the
+	 * end screen. */
+	docked: boolean;
 	/** The places whose model stands. */
 	drawn: ReadonlySet<number>;
 	mode: "wait" | "3d" | "flat";
@@ -78,7 +86,6 @@ export function useLineupLooks({
 	stageRef: RefObject<LineupStage | null>;
 	stageVersion: number;
 }): void {
-	const partyId = usePartyId();
 	const standing = mode === "3d" && stageVersion > 0 && drawn.size > 0;
 	const seen = useSeen(setRef, standing);
 	const mine = columns.findIndex(
@@ -86,6 +93,11 @@ export function useLineupLooks({
 	);
 	const you = columns[mine];
 	const mySteamId = you?.kind === "merc" ? (you.merc.steamId ?? null) : null;
+	const partyId = useLineupParty({
+		asks: seen && someoneElseIn(columns) && !prefersReducedMotion(),
+		docked,
+		steamId: mySteamId,
+	});
 
 	const ownRef = useRef<LookAim | null>(null);
 	const othersRef = useRef(new Map<string, LookAim>());
