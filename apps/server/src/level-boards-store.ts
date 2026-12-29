@@ -178,7 +178,9 @@ export async function readLevelBoard(
 	scope: LevelBoardScope,
 	target: LevelBoardTarget,
 	values: TunableValues,
-	now: number
+	now: number,
+	/** Only these mercs (a country or region filter). */
+	only?: readonly string[]
 ): Promise<LevelBoardEntry[]> {
 	const tuning = levelTuningWith(values);
 	const weaponIds = weaponIdsFor(scope, target);
@@ -186,8 +188,12 @@ export async function readLevelBoard(
 		weaponIds.length > 0
 			? await readWeaponMercs(db, weaponIds)
 			: await readClassMercs(db);
-	// The country filter goes here: keep the mercs of the asked country
-	// before levelBoard ranks them, so the top 50 are that country's.
+	// The filter goes before levelBoard ranks and cuts them, so the top 50
+	// are that country's or region's own.
+	if (only) {
+		const kept = new Set(only);
+		mercs = mercs.filter((merc) => kept.has(merc.steamId));
+	}
 	let board = levelBoard(scope, target, mercs, tuning) ?? [];
 	if (scope === "class" && target.classId && board.length > 0) {
 		// Ranks only show, they never order: read them for the board's mercs
@@ -228,12 +234,16 @@ export function isLevelBoardTarget(
 
 /** A level board for the public route; empty while Mongo is unavailable. */
 export const readLevelBoardEntries = Effect.fn("readLevelBoardEntries")(
-	function* (scope: LevelBoardScope, target: LevelBoardTarget) {
+	function* (
+		scope: LevelBoardScope,
+		target: LevelBoardTarget,
+		only?: readonly string[]
+	) {
 		const database = yield* Database;
 		const values = effectiveTunables(yield* readRenownConfig);
 		const now = yield* Clock.currentTimeMillis;
 		return yield* database
-			.run((db) => readLevelBoard(db, scope, target, values, now))
+			.run((db) => readLevelBoard(db, scope, target, values, now, only))
 			.pipe(orDefault((): LevelBoardEntry[] => []));
 	}
 );

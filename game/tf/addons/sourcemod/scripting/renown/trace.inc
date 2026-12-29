@@ -116,6 +116,8 @@ void RenownTraceMapStart()
 void RenownTraceMapEnd()
 {
     ShipRenownTrace("map_end", "");
+    // The errors of this map leave with it, not with the next one's.
+    ReadRenownTraceLogs();
     SendRenownTrace();
 }
 
@@ -298,6 +300,8 @@ void SendRenownTrace()
     {
         return;
     }
+    char map[64], matchId[72];
+    GetRenownTraceMap(map, sizeof(map));
     if (g_RenownTraceDropped > 0 && events < RENOWN_TRACE_MAX_EVENTS)
     {
         JSONObject note = new JSONObject();
@@ -307,14 +311,13 @@ void SendRenownTrace()
         char text[64];
         FormatEx(text, sizeof(text), "%d events over the batch limit were not kept", g_RenownTraceDropped);
         note.SetString("message", text);
+        note.SetString("map", map);
         g_RenownTraceEvents.Push(note);
         delete note;
         g_RenownTraceDropped = 0;
     }
     JSONObject payload = new JSONObject();
     payload.SetString("serverId", serverId);
-    char map[64], matchId[72];
-    GetCurrentMap(map, sizeof(map));
     payload.SetString("map", map);
     if (GetRenownTraceMatchId(matchId, sizeof(matchId)))
     {
@@ -388,7 +391,7 @@ public Action Command_RenownReport(int client, int args)
     char name[65], map[64], matchId[72];
     GetClientName(client, name, sizeof(name));
     payload.SetString("name", name);
-    GetCurrentMap(map, sizeof(map));
+    GetRenownTraceMap(map, sizeof(map));
     payload.SetString("map", map);
     if (GetRenownTraceMatchId(matchId, sizeof(matchId)))
     {
@@ -460,7 +463,7 @@ void TraceRenownContractStep(int client, int contract, int amount)
 #if defined RENOWN_TESTS
 #include <testing>
 
-// A moment keeps the map it happened on.
+// A moment and a log line keep the map they happened on.
 public void RenownTest_TraceMap()
 {
     char saved[64], now[64], map[64];
@@ -473,6 +476,14 @@ public void RenownTest_TraceMap()
     strcopy(g_RenownTraceMap, sizeof(g_RenownTraceMap), "mvm_renown_last");
     GetRenownTraceMap(map, sizeof(map));
     AssertStrEq("until the next map starts it is the last one", map, "mvm_renown_last");
+#if defined _ripext_included_
+    JSONObject line = NewRenownTraceLine("errors_20261230.log", "Exception reported");
+    KeepRenownTraceMap();
+    map[0] = '\0';
+    line.GetString("map", map, sizeof(map));
+    delete line;
+    AssertStrEq("a waiting log line keeps the last map", map, "mvm_renown_last");
+#endif
     KeepRenownTraceMap();
     GetRenownTraceMap(map, sizeof(map));
     AssertStrEq("and then the new one", map, now);

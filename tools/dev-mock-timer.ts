@@ -21,6 +21,7 @@ import {
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { mockBirthdayPublic } from "./dev-mock-birthday";
+import { mockInRegion } from "./dev-mock-regions";
 import {
 	boardOf,
 	feedEntries,
@@ -84,15 +85,27 @@ export function handleMockTimer(
 		}
 		const offset = countParam(searchParams.get("offset"), 0, 10_000);
 		const limit = countParam(searchParams.get("limit"), 25, 100) || 25;
+		const region = searchParams.get("region");
+		const rows = entry.rows
+			.filter((row) =>
+				row.squad.some((merc) => mockInRegion(merc.steamId, region))
+			)
+			.map((row, index) => ({ ...row, place: index + 1 }));
+		const mercs = [...entry.best.keys()].filter((id) =>
+			mockInRegion(id, region)
+		);
 		const answer: TimerBoard = {
 			category: isTimerCategory(category) ? category : "any",
-			finishers: entry.best.size,
+			finishers: mercs.length,
 			missionId,
 			period,
-			rows: entry.rows.slice(offset, offset + limit),
-			total: entry.rows.length,
+			rows: rows.slice(offset, offset + limit),
+			total: rows.length,
 			track: entry.route.track,
-			you: signedIn ? rowOf(entry, ME.steamId) : null,
+			you:
+				signedIn && mockInRegion(ME.steamId, region)
+					? rowOf(entry, ME.steamId)
+					: null,
 		};
 		return ok(answer);
 	}
@@ -110,7 +123,10 @@ export function handleMockTimer(
 	}
 	if (path === "/ranking") {
 		const period = searchParams.get("period") || TIMER_ALL_TIME;
-		const rows = rankingRows(period);
+		const region = searchParams.get("region");
+		const rows = rankingRows(period)
+			.filter((row) => mockInRegion(row.steamId, region))
+			.map((row, index) => ({ ...row, place: index + 1 }));
 		const offset = countParam(searchParams.get("offset"), 0, 10_000);
 		const limit = countParam(searchParams.get("limit"), 50, 100) || 50;
 		const answer: TimerRanking = {

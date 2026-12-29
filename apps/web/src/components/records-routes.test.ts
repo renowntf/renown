@@ -4,6 +4,7 @@ import {
 	oldStatsHashHref,
 	parseRecordsLocation,
 	recordsHref,
+	searchWithRegion,
 	statsRedirectHref,
 } from "./records-routes";
 
@@ -72,5 +73,48 @@ describe("Records > Modes", () => {
 			"/records?view=gauntlet"
 		);
 		expect(read("/records?view=gauntlet&mode=raid")).not.toHaveProperty("mode");
+	});
+});
+
+describe("the region of a board", () => {
+	function read(address: string) {
+		const url = new URL(address, "https://renown.tf");
+		return parseRecordsLocation(url.pathname, url.search);
+	}
+
+	test("a picked region survives the address", () => {
+		for (const address of [
+			"/records?view=ranking&region=europe",
+			"/records?view=mvm&region=sea",
+			"/records?view=leaderboards&region=oceania",
+			"/records/mvm_decoy_advanced?region=sea",
+			"/records/mvm_decoy_advanced?track=blitz&region=sea&page=2",
+		]) {
+			expect(read(address)).toHaveProperty("region");
+			expect(recordsHref(read(address))).toBe(address);
+		}
+	});
+
+	test("an unknown region is every region, and other views carry none", () => {
+		expect(read("/records?view=ranking&region=mars")).not.toHaveProperty(
+			"region"
+		);
+		const ranking = read("/records?view=ranking&region=europe");
+		if (ranking.kind !== "hub") {
+			throw new Error("the Ranking view is a hub view");
+		}
+		expect(recordsHref({ ...ranking, view: "recent" })).toBe(
+			"/records?view=recent"
+		);
+	});
+
+	test("another region starts on the first page and keeps the rest", () => {
+		expect(
+			searchWithRegion("?view=leaderboards&board=class&class=pyro", "sea")
+		).toBe("?view=leaderboards&board=class&class=pyro&region=sea");
+		expect(searchWithRegion("?region=sea&page=3", "europe")).toBe(
+			"?region=europe"
+		);
+		expect(searchWithRegion("?region=sea", null)).toBe("");
 	});
 });

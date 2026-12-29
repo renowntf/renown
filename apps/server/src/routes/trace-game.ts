@@ -56,6 +56,19 @@ function lineLevel(file: string, text: string): "error" | "warn" {
 		: "warn";
 }
 
+/**
+ * The batch's run for an event or a line that names none, unless its own map
+ * is another one: a run id is the map and the time it started.
+ */
+function batchMatchId(
+	batch: { matchId?: string },
+	map: string | undefined
+): string | undefined {
+	return map === undefined || batch.matchId?.startsWith(`${map}-`)
+		? batch.matchId
+		: undefined;
+}
+
 export function registerTraceGameRoutes(app: Hono<AppEnv>): void {
 	app.post(
 		"/api/renown/server-trace",
@@ -94,7 +107,7 @@ export function registerTraceGameRoutes(app: Hono<AppEnv>): void {
 						kind: "game",
 						level: event.level ?? "info",
 						map: event.map ?? batch.map,
-						matchId: event.matchId ?? batch.matchId,
+						matchId: event.matchId ?? batchMatchId(batch, event.map),
 						message: event.message ? scrubText(event.message, 1000) : undefined,
 						serverId: batch.serverId,
 						source,
@@ -109,8 +122,8 @@ export function registerTraceGameRoutes(app: Hono<AppEnv>): void {
 						event: line.file.startsWith("errors_") ? "plugin_error" : "log",
 						kind: "sm-log",
 						level: lineLevel(line.file, line.text),
-						map: batch.map,
-						matchId: batch.matchId,
+						map: line.map ?? batch.map,
+						matchId: batchMatchId(batch, line.map),
 						message: scrubText(line.text, 1000),
 						serverId: batch.serverId,
 						source,

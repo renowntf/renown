@@ -2,7 +2,8 @@
 
 // MvM stats from the API (game-data mvm-stats.ts):
 //   GET /api/renown/stats/player/:steamId               one merc, career and season
-//   GET /api/renown/stats/board?stat=&scope=&country=   top 50 of one stat
+//   GET /api/renown/stats/board?stat=&scope=&country=&region=
+//                                                       top 50 of one stat
 //   GET /api/renown/stats/community                     every merc added up
 // Public answers, read by the game-data parsers. An API from before these
 // stats answers 404: the screens show their empty state.
@@ -15,6 +16,7 @@ import type {
 	CatalogStatKey,
 	ClassStatSheet,
 	CommunityStatsAnswer,
+	PlayerRegionId,
 	StatBoardAnswer,
 	StatScope,
 } from "@renown/game-data";
@@ -93,13 +95,18 @@ export function usePlayerStatSheet(
 	);
 }
 
-/** The top 50 of one stat, career or season, everywhere or one country. */
+/** The top 50 of one stat, career or season, everywhere, one country or
+ *  one region. */
 export function useStatBoard(
 	stat: CatalogStatKey,
 	scope: StatScope,
-	country: string | null = null
+	country: string | null = null,
+	region: PlayerRegionId | null = null
 ): StatLoad<StatBoardAnswer> {
-	return useStatAnswer(statBoardPath(stat, scope, country), parseStatBoard);
+	return useStatAnswer(
+		statBoardPath(stat, scope, country, region),
+		parseStatBoard
+	);
 }
 
 /** Every merc's stats added up. */

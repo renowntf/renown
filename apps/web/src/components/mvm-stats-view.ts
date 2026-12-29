@@ -5,6 +5,7 @@
 
 import type {
 	CatalogStatKey,
+	PlayerRegionId,
 	RunScoreboard,
 	SeasonConfig,
 	StatDefinition,
@@ -167,11 +168,13 @@ export function boardStatOf(value: unknown): CatalogStatKey {
 	return isCatalogStatKey(value) ? value : DEFAULT_BOARD_STAT;
 }
 
-/** The board route's address. The country is the 2-letter code, or none. */
+/** The board route's address. The country is the 2-letter code, or none;
+ *  the region is a player region's id (region-boards.ts), or none. */
 export function statBoardPath(
 	stat: CatalogStatKey,
 	scope: StatScope,
-	country: string | null = null
+	country: string | null = null,
+	region: PlayerRegionId | null = null
 ): string {
 	const params = new URLSearchParams([
 		["stat", stat],
@@ -179,6 +182,9 @@ export function statBoardPath(
 	]);
 	if (country) {
 		params.set("country", country);
+	}
+	if (region) {
+		params.set("region", region);
 	}
 	return `/api/renown/stats/board?${params.toString()}`;
 }

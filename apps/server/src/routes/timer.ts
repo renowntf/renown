@@ -2,6 +2,7 @@ import {
 	birthdayConfig,
 	DEFAULT_SEASON,
 	findMissionWaves,
+	PLAYER_REGION_IDS,
 	TIMER_ALL_TIME,
 	type TimedRunSubmission,
 	timedRunProblem,
@@ -12,7 +13,6 @@ import { z } from "zod";
 import { readPublicBirthday } from "../birthday-store";
 import { readUntimedMerc } from "../board-picks-store";
 import {
-	countryMercs,
 	timerBoardWithCountries,
 	timerRankingWithCountries,
 } from "../country-boards-store";
@@ -29,6 +29,7 @@ import {
 	route,
 } from "../http";
 import { orDefault } from "../lib/or-default";
+import { boardMercs } from "../region-store";
 import { readServiceStanding } from "../service-store";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
@@ -89,12 +90,16 @@ const countrySchema = z
 	.regex(/^[A-Z]{2}$/)
 	.optional();
 
+/** A region filter, the same way (region-store.ts). */
+const regionSchema = z.enum(PLAYER_REGION_IDS).optional();
+
 const boardQuerySchema = z
 	.object({
 		category: categorySchema.optional().default("any"),
 		country: countrySchema,
 		missionId: missionIdSchema,
 		period: periodSchema.optional().default(TIMER_ALL_TIME),
+		region: regionSchema,
 		track: trackSchema,
 		...pageSchema(50, 100),
 	})
@@ -104,6 +109,7 @@ const rankingQuerySchema = z
 	.object({
 		country: countrySchema,
 		period: periodSchema.optional().default(TIMER_ALL_TIME),
+		region: regionSchema,
 		...pageSchema(50, 100),
 	})
 	.strict();
@@ -287,7 +293,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					"Invalid timer board"
 				);
 				const viewer = yield* viewerSteamId(c);
-				const only = yield* countryMercs(query.country);
+				const only = yield* boardMercs(query);
 				const answer = yield* database
 					.run((db) =>
 						readTimerBoard(
@@ -344,7 +350,7 @@ export function registerTimerRoutes(app: Hono<AppEnv>): void {
 					"Invalid timer ranking"
 				);
 				const viewer = yield* viewerSteamId(c);
-				const only = yield* countryMercs(query.country);
+				const only = yield* boardMercs(query);
 				const answer = yield* database
 					.run((db) =>
 						readTimerRanking(

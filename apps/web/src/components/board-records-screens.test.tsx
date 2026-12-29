@@ -143,6 +143,23 @@ describe("Records boards", () => {
 		expect(html).toContain("all time");
 	});
 
+	test("ranking: a picked region with nobody keeps the picker and says so", () => {
+		answer(store.gateRead, only("timer"));
+		timer.set("/ranking", { ranked: 0, rows: [], you: null });
+		const ranking = (region?: "sea") =>
+			render(
+				<Ranking
+					mySteamId={null}
+					route={{ ...HUB, region, view: "ranking" }}
+					shared={SHARED}
+				/>
+			);
+		expect(ranking()).toBe("");
+		const html = ranking("sea");
+		expect(html).toContain("No runs yet from Southeast Asia");
+		expect(html).toContain("All regions");
+	});
+
 	test("Gauntlet: nothing with no run, the week left out when empty", () => {
 		answer(store.gateRead, only("gauntlet"));
 		expect(render(<Gauntlet mySteamId={null} now={0} />)).toBe("");

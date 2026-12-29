@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { createMiddlewareLogger } from "evlog/toolkit";
 
+import { LOG_REDACT } from "./trace/secret-patterns";
 import { traceOfWideEvent } from "./trace/trace-drain";
 import {
 	classifyQuery,
@@ -45,6 +47,20 @@ describe("Trace ids", () => {
 	});
 });
 
+// Made-up secrets, each with the word no log may hold.
+const SECRET_LINES = [
+	"Authorization: Bearer hunter2-abcdef",
+	"authorization: hunter2-abcdef",
+	"Cookie: theme=dark; session=hunter2",
+	"set-cookie: better-auth.session_token=hunter2.sig; Path=/; HttpOnly",
+	'{"cookie":"a=hunter2; b=hunter2","wave":2}',
+	'{"accessToken":"hunter2","wave":2}',
+	"failed with token=hunter2-abcdef",
+	"password: hunter2",
+	"mongodb://renown:hunter2@db.example.com/renown",
+	"GET /sign-in?token=hunter2&next=/play",
+];
+
 describe("The scrubber", () => {
 	test("secret keys are dropped at any depth", () => {
 		expect(
@@ -67,6 +83,56 @@ describe("The scrubber", () => {
 		expect(text).not.toContain("merc@example.com");
 		expect(text).not.toContain("10.0.0.1");
 		expect(text).toContain("x=1");
+	});
+
+	test("tokens, cookies and authorization headers are replaced", () => {
+		for (const line of SECRET_LINES) {
+			expect(scrubText(line)).not.toContain("hunter2");
+			expect(scrubText(line)).toContain("[redacted]");
+		}
+		expect(
+			scrub({
+				headers: { Authorization: "x", Cookie: "x", "set-cookie": "x" },
+				wave: 2,
+			})
+		).toEqual({ headers: {}, wave: 2 });
+	});
+
+	test("words that only sound like a secret stay readable", () => {
+		for (const line of [
+			"Unexpected token: < in JSON at position 0",
+			"Authorization required",
+			"at x (https://renown.tf/_next/static/chunks/a.js:1:200)",
+		]) {
+			expect(scrubText(line)).toBe(line);
+		}
+	});
+
+	test("the server's log lines hold no secret either", async () => {
+		const lines: string[] = [];
+		const { finish, logger } = createMiddlewareLogger({
+			drain: ({ event }) => {
+				lines.push(JSON.stringify(event));
+			},
+			method: "GET",
+			path: "/api/renown/profile",
+			redact: LOG_REDACT,
+			requestId: "12345678-1234-1234-8234-567812345678",
+		});
+		logger.set({
+			call: {
+				headers: { Authorization: "hunter2-a", Cookie: "hunter2-b" },
+				token: "hunter2-c",
+			},
+			notes: SECRET_LINES,
+			wave: 2,
+		});
+		await finish({ status: 200 });
+		expect(lines).toHaveLength(1);
+		expect(lines[0]).not.toContain("hunter2");
+		expect(lines[0]).toContain('"wave":2');
+		// All digits, as a card number: the id must still find the request.
+		expect(lines[0]).toContain("12345678-1234-1234-8234-567812345678");
 	});
 
 	test("long text and deep objects are cut", () => {
@@ -131,6 +197,19 @@ describe("Request events", () => {
 			message: "boom",
 			stack: "Error: boom\n at x",
 		});
+	});
+
+	test("a fault names the browser and device, a good answer does not", () => {
+		const phone =
+			"Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+		const fault = { ...base, level: "error", status: 500 };
+		expect(traceOfWideEvent(fault, phone)?.client).toEqual({
+			browser: "Chrome",
+			device: "phone",
+			os: "Android",
+		});
+		expect(traceOfWideEvent(fault, "curl/8.0")?.client).toBeUndefined();
+		expect(traceOfWideEvent(base, phone)?.client).toBeUndefined();
 	});
 
 	test("quiet polls are skipped unless they fail", () => {
