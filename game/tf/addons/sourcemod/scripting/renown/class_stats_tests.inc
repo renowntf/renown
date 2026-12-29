@@ -68,7 +68,7 @@ int GetRenownClassStatWeaponIndex(int client, int slot)
 }
 
 // Tells the merc where a rocket broke, as TF2 does.
-bool SendRenownClassStatShotDown(int merc, const float origin[3])
+bool SendRenownClassStatShotDown(int merc, float origin[3])
 {
     UserMsg message = GetUserMessageId("BreakModelRocketDud");
     if (message == INVALID_MESSAGE_ID)
