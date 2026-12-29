@@ -30,7 +30,10 @@ export function Broadcast({
 		<aside aria-label="Intercepted robot broadcast" className="s0-cast">
 			<p className="s0-cast__head">
 				<i aria-hidden="true" className="s0-cast__light" />
-				Intercepted · Foundry broadcast · {stamp}
+				<span>
+					Intercepted · Foundry broadcast ·{" "}
+					<span className="s0-cast__when">{stamp}</span>
+				</span>
 			</p>
 			<div className="s0-cast__body">
 				{lines.map((line) => (
