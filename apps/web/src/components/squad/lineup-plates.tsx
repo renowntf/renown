@@ -19,13 +19,13 @@ import {
 	DropDrawerItem,
 	DropDrawerTrigger,
 } from "@renown/ui/components/drop-drawer";
-import Image from "next/image";
 import { type CSSProperties, useRef, useState } from "react";
 
+import { ClassMark } from "../class-mark";
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
-import { CLASS_ICON_URLS, Glyph } from "../portal/shared";
+import { Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { useNameFit } from "./lineup-name-fit";
 import { plateLook } from "./lineup-parts";
@@ -121,7 +121,6 @@ export function MercPlate({
 	nudge?: number;
 }) {
 	const className = classId ? levelClassLabel(classId) : null;
-	const icon = classId ? CLASS_ICON_URLS[classId] : undefined;
 	const stats = merc.stats?.slice(0, compact ? 2 : 3) ?? [];
 	const { trigger } = useMenu(merc.key, merc.actions);
 	const nameRow = useRef<HTMLSpanElement>(null);
@@ -175,14 +174,12 @@ export function MercPlate({
 			</span>
 			<span className="sq-plate__line">
 				<small className="sq-plate__class">
-					{icon ? (
-						<Image
-							alt=""
+					{classId ? (
+						<ClassMark
 							className="sq-plate__emblem"
-							height={15}
-							src={icon}
-							unoptimized
-							width={20}
+							classId={classId}
+							named
+							size={20}
 						/>
 					) : null}
 					<span className="sq-plate__class-name">

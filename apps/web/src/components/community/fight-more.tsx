@@ -16,23 +16,33 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { useTimeZone } from "@/lib/time-zone/store";
+import { ClassMark } from "../class-mark";
+import { classPicture } from "../class-mark-rules";
 import { MORE_TABS, type MoreTab } from "./fight-place";
 import { type FightRow, MORE_ICON, MORE_LABEL, moreRows } from "./fight-rows";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
 const TITLE = "More about this fight";
 
+function RowMark({ row }: { row: FightRow }) {
+	if (row.classId && classPicture(row.classId, 44)) {
+		return <ClassMark classId={row.classId} named size={44} />;
+	}
+	if (row.icon) {
+		return (
+			// biome-ignore lint/performance/noImgElement: local icon
+			<img alt="" height={44} loading="lazy" src={row.icon} width={44} />
+		);
+	}
+	return <span className="cf-num">{row.num}</span>;
+}
+
 function Rows({ rows }: { rows: readonly FightRow[] }) {
 	return (
 		<ul className="cf-rows">
 			{rows.map((row) => (
 				<li className={row.mine ? "is-mine" : undefined} key={row.id}>
-					{row.icon ? (
-						// biome-ignore lint/performance/noImgElement: local icon
-						<img alt="" height={44} loading="lazy" src={row.icon} width={44} />
-					) : (
-						<span className="cf-num">{row.num}</span>
-					)}
+					<RowMark row={row} />
 					<span>
 						{row.title}
 						{row.small ? <small>{row.small}</small> : null}

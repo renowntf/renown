@@ -6,6 +6,8 @@ import type { CommunityObjectiveState } from "@renown/game-data";
 import { useId } from "react";
 
 import { useTimeZone, useTimeZoneKnown } from "@/lib/time-zone/store";
+import { ClassMark } from "../class-mark";
+import { classPicture } from "../class-mark-rules";
 import { PlayOrEnlistLink } from "../enlist-cta";
 import { FactGlyph } from "../fact-glyph";
 import { fmt, formatCountdown, times } from "./community-words";
@@ -147,14 +149,18 @@ export function FightOrders({
 				<ul aria-label="Boosts" className="cf-boosts">
 					{boosts.map((boost) => (
 						<li key={boost.id}>
-							{/* biome-ignore lint/performance/noImgElement: local icon */}
-							<img
-								alt=""
-								height={76}
-								loading="lazy"
-								src={boost.icon}
-								width={76}
-							/>
+							{boost.classId && classPicture(boost.classId, 76) ? (
+								<ClassMark classId={boost.classId} named size={76} />
+							) : (
+								// biome-ignore lint/performance/noImgElement: local icon
+								<img
+									alt=""
+									height={76}
+									loading="lazy"
+									src={boost.icon}
+									width={76}
+								/>
+							)}
 							<b className="cf-num">{boost.value}</b>
 							{/* The server cannot know the zone: a time keeps its place
 							    and shows once it is right. */}

@@ -17,6 +17,8 @@ export const DAMAGE_ICON = "/assets/renown/robots/soldier.png";
 export const REPAIR_ICON = "/assets/renown/robots/engineer.png";
 
 export interface Boost {
+	/** The class it is about, shown in place of the icon. */
+	classId?: string;
 	icon: string;
 	id: string;
 	label: string;
@@ -60,7 +62,8 @@ export function fightBoosts(
 	const weak = definition.classWeakPoint;
 	if (state.weakClass && weak) {
 		boosts.push({
-			icon: CLASS_ICON_URLS[state.weakClass] ?? DAMAGE_ICON,
+			classId: state.weakClass,
+			icon: DAMAGE_ICON,
 			id: "weak",
 			label: `${sentenceCase(state.weakClass)} damage today`,
 			value: times(weak.multiplier),

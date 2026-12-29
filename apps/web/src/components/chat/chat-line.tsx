@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 
 import { zoneClock } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
-import { CLASS_ICON_URLS } from "../portal/shared";
+import { ClassMark } from "../class-mark";
 import {
 	chatLineParts,
 	nameInitial,
@@ -76,14 +76,11 @@ function Badges({ line }: { line: ChatLine }) {
 				</span>
 			) : null}
 			{classId ? (
-				<Image
-					alt={classId}
+				<ClassMark
 					className="ch-badge__class"
-					height={18}
-					src={CLASS_ICON_URLS[classId] ?? ""}
+					classId={classId}
+					size={18}
 					title={`Plays ${classId}`}
-					unoptimized
-					width={18}
 				/>
 			) : null}
 			{badges.level === null ? null : (

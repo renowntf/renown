@@ -18,8 +18,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 
+import { ClassMark } from "../class-mark";
 import { LinkSteamPanel } from "../link-steam-panel";
-import { CLASS_ICON_URLS } from "../portal/shared";
 
 import "../../styles/pick.css";
 import "../../styles/pick-strip.css";
@@ -431,15 +431,7 @@ function SquadMerc({ merc }: { merc: RunPickSquadMerc }) {
 		<li
 			className={`pk-merc${merc.self ? " is-self" : ""}${merc.picked ? " is-in" : ""}`}
 		>
-			{CLASS_ICON_URLS[merc.classId] ? (
-				<img
-					alt=""
-					className="pk-merc__class"
-					height={28}
-					src={CLASS_ICON_URLS[merc.classId]}
-					width={28}
-				/>
-			) : null}
+			<ClassMark className="pk-merc__class" classId={merc.classId} size={28} />
 			<span className="pk-merc__name">{merc.self ? "You" : merc.name}</span>
 			{merc.picked ? (
 				<span className={`pk-merc__pick pk-q-${merc.picked.quality}`}>

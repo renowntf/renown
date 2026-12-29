@@ -13,11 +13,9 @@ import type { MouseEvent } from "react";
 import { FactGlyph } from "@/components/fact-glyph";
 import { sentenceCase } from "@/lib/sentence-case";
 
-import {
-	CLASS_ICON_URLS,
-	ITEM_ART,
-	MVM_CASH_IMAGE_URL,
-} from "../portal/shared";
+import { ClassMark } from "../class-mark";
+import { classPicture } from "../class-mark-rules";
+import { ITEM_ART, MVM_CASH_IMAGE_URL } from "../portal/shared";
 import { RobotHead } from "../robot-head";
 import { type BossArt, bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
@@ -55,7 +53,6 @@ function WeakToday({ entry }: { entry: CommunityGoalEntry }) {
 		return null;
 	}
 	const name = sentenceCase(classId);
-	const icon = CLASS_ICON_URLS[classId];
 	return (
 		<span className="gp__weak">
 			<svg aria-hidden="true" viewBox="0 0 40 40">
@@ -63,9 +60,8 @@ function WeakToday({ entry }: { entry: CommunityGoalEntry }) {
 				<path d="M20 2v10M20 28v10M2 20h10M28 20h10" strokeWidth="3" />
 			</svg>
 			Weak to{" "}
-			{icon ? (
-				// biome-ignore lint/performance/noImgElement: local icon
-				<img alt={name} height={64} loading="lazy" src={icon} width={64} />
+			{classPicture(classId, 24) ? (
+				<ClassMark classId={classId} size={24} />
 			) : (
 				name
 			)}

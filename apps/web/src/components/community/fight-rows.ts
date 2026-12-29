@@ -6,7 +6,6 @@
 import type { CommunityGoalEvent, CommunityHit } from "@renown/game-data";
 import { describeCommunityEvent } from "@renown/game-data";
 
-import { CLASS_ICON_URLS } from "../portal/shared";
 import { fmt, hitLabel } from "./community-words";
 import { CRIT_ICON, localTime, localWhen, REPAIR_ICON } from "./fight-boosts";
 import {
@@ -23,6 +22,8 @@ import { XP_STAR } from "./fight-track";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
 export interface FightRow {
+	/** The class it is about, shown in place of the icon. */
+	classId?: string;
 	/** A picture, or a number in its place (`num`). */
 	icon?: string;
 	id: string;
@@ -179,7 +180,8 @@ function damageRows(entry: CommunityGoalEntry): FightRow[] {
 			}
 			if (id.startsWith("class:")) {
 				return {
-					icon: CLASS_ICON_URLS[id.slice(6)] ?? medal("rough-day"),
+					classId: id.slice(6),
+					icon: medal("rough-day"),
 					id,
 					small: "Weak point",
 					title: sourceName(definition, id),
