@@ -1,0 +1,104 @@
+# The checks of ci.yml on a change that is not pushed yet, so it arrives green
+# on master. Started by hand only, by somebody with write access: the change is
+# a git blob in this repo (.github/scripts/apply-patch.sh).
+#   git diff --binary <base> | xz -9 | base64 -w0 > patch.b64
+#   gh api repos/renowntf/renown/git/blobs -f encoding=base64 -F content=@patch.b64 --jq .sha
+#   gh workflow run try.yml -f patch=<base commit>:<blob> -f label=<name>
+# Nothing here pushes or deploys, no step has a secret, and the token only reads.
+# Actions are pinned to commit SHAs.
+name: Try a change
+run-name: "Try ${{ inputs.label }} | ${{ inputs.parts }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      patch:
+        description: The change, as base commit:blob
+        required: true
+        type: string
+      label:
+        description: A short name for the list of runs
+        default: change
+        type: string
+      parts:
+        description: Which checks, any of types tests phone plugins
+        default: types tests
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  PATCH: ${{ inputs.patch }}
+
+jobs:
+  types:
+    if: contains(inputs.parts, 'types')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SERVER_URL: http://localhost:8787
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun run check-types
+      - run: bun run check:lines
+        if: ${{ !cancelled() }}
+
+  tests:
+    if: contains(inputs.parts, 'tests')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_PUBLIC_SERVER_URL: http://localhost:8787
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun tools/public-tests.ts
+
+  phone:
+    if: contains(inputs.parts, 'phone')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bun tools/phone-drawers.ts phone-pictures
+
+  plugins:
+    if: contains(inputs.parts, 'plugins')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Download SourceMod 1.12 compiler
+        run: |
+          mkdir -p tools/.sourcemod
+          curl --fail --location --retry 3 --silent --show-error \
+            https://github.com/alliedmodders/sourcemod/releases/download/1.12.0.7267/sourcemod-1.12.0-git7267-linux.tar.gz \
+            | tar -xz -C tools/.sourcemod
+          chmod +x tools/.sourcemod/addons/sourcemod/scripting/spcomp
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libstdc++6:i386
+      - run: bun tools/generate-mvm-contract-seed.ts
+      - name: Compile server plugins
+        shell: pwsh
+        run: ./tools/compile-sourcemod.ps1
