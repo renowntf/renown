@@ -51,6 +51,9 @@ const MvmStatsScreen = dynamic(() =>
 const MyShowcase = dynamic(() =>
 	import("../showcase").then((m) => m.MyShowcase)
 );
+const MyProfileStats = dynamic(() =>
+	import("../profile-hero/my-profile-stats").then((m) => m.MyProfileStats)
+);
 const RecordsView = dynamic(() =>
 	import("./records-view").then((m) => m.RecordsView)
 );
@@ -140,11 +143,14 @@ function TabScreen({
 				authenticated={authenticated}
 				inventory={inventory}
 				showcase={
-					<MyShowcase
-						authenticated={authenticated}
-						inventory={inventory}
-						snapshot={snapshot}
-					/>
+					<>
+						<MyProfileStats steamId={authenticated ? steamId : null} />
+						<MyShowcase
+							authenticated={authenticated}
+							inventory={inventory}
+							snapshot={snapshot}
+						/>
+					</>
 				}
 				snapshot={snapshot}
 				steamId={steamId}

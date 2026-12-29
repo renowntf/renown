@@ -6,12 +6,29 @@ Every Renown player has a profile backed by their Steam-linked Better Auth accou
 
 ## Profile slots
 
-- Up to **9 stat display slots** can be reordered in the Locker.
+- Up to **6 stats** stand in the profile hero, in the merc's own order (see below).
 - Up to **5 badge slots** can be reordered independently.
 - A display can be locked behind a contract, career threshold, or stat milestone. Locked displays show their requirement and cannot be saved into the active layout.
 - The server owns unlocks. The browser only requests a reorder of already-unlocked IDs.
 
 The profile can show damage, healing, robots, giants, boss damage, revives, best Expedition wave, time played, credits secured, and Missions cleared. Time and wave values are stored as career stats, not inferred from page visits.
+
+### Stats in the profile hero
+
+A merc picks up to six stats and their order: with **Edit stats** on their own profile, or on Records > Achievements. Every stat of the catalog (`packages/game-data/src/mvm-stats.ts`) can be picked, plus the ranks, the best mission time, the records held and the personal bests. The rules are in `packages/game-data/src/profile-stats.ts`.
+
+- Only the keys are saved: `POST /api/renown/profile` with `statDisplays`. Anyone can read them at `GET /api/renown/profile/player/:steamId`. The numbers always come from the live stats.
+- With nothing picked, a default set shows, without the stats that are still 0. A picked rank or time that the merc does not have yet gives no tile.
+- A key that no longer exists falls away when it is read. No saved profile is changed for it.
+
+### The Renown ID card
+
+Every player has a number, given out in the order of first sign-in (the account's `createdAt`, then its id). The card shows it in gold up to #100, in silver up to #1000 and in steel after. It opens from the chip on the profile, and the profile's share picture is the same card.
+
+- The numbers live in their own collection, `renown_member_numbers`: one row per account, unique per account and per number (`apps/server/src/member-number-store.ts`). No account is changed.
+- The server gives numbers to new accounts every 10 minutes, and at once when somebody opens a card that has none yet. Two rounds at the same time, or a round that runs again, never give a second number.
+- Seed, demo and bot accounts get none. The row of a deleted account stays, so that its number is never used again.
+- `GET /api/renown/member-card/:steamId` answers the card, with `number: null` for a player without one.
 
 ## Stars and match records
 

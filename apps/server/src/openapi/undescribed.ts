@@ -22,6 +22,8 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"GET /api/renown/profile",
 	"POST /api/renown/spell-shop/purchase",
 	"POST /api/renown/profile",
+	"GET /api/renown/profile/player/:steamId",
+	"GET /api/renown/member-card/:steamId",
 	"GET /api/renown/post-match",
 	"POST /api/renown/post-match/auto-queue",
 	"POST /api/renown/post-match/cancel",

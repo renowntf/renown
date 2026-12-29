@@ -43,6 +43,7 @@ import {
 } from "./http";
 import { linkRounds } from "./link-sync";
 import { monthlyMailRounds } from "./mail/monthly-mail";
+import { memberNumberRounds } from "./member-number-store";
 import { ownSiteChangesOnly } from "./own-site";
 import { announcementPushRounds } from "./push/push-send";
 import { registerAccountHistoryRoutes } from "./routes/account-history";
@@ -374,6 +375,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	}
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
+	runtime.runFork(memberNumberRounds);
 	runtime.runFork(announcementPushRounds);
 	runtime.runFork(monthlyMailRounds);
 	// Staff sync: owners and admins hear when a game server stops fetching

@@ -27,6 +27,7 @@ import {
 	usePlayerLook,
 	usePlayerPicture,
 } from "../cosmetics/use-cosmetics";
+import { ProfileHero } from "../profile-hero/profile-hero";
 import { ShareBar } from "../share-bar";
 import { ShowcaseShelf } from "../showcase";
 import {
@@ -393,6 +394,12 @@ export function RecordsPlayer({
 					size="hero"
 				/>
 			</div>
+			<ProfileHero
+				key={`hero:${player.steamId}`}
+				own={shared.authenticated && shared.mySteamId === player.steamId}
+				player={player}
+				sheet={sheet}
+			/>
 
 			<header className="rc-dossier">
 				<div className="rc-dossier__who">

@@ -1,0 +1,386 @@
+/* ---------- The Renown ID card (id-card.tsx, #289) ----------
+ * A riveted plate in a timber frame. Every size is in cqi, a hundredth of the
+ * card's width, so it is the same card at any size. The hook use-id-card-tilt
+ * writes --idc-x and --idc-y, where the light falls; the rest is worked out
+ * from them here. */
+
+.idc,
+.idc-chip {
+	--idc-shine: #fff0b8;
+	--idc-metal: #dca63a;
+	--idc-shade: #8b5a16;
+	--idc-stamp: #f3cd6d;
+	--idc-cut: rgba(74, 42, 4, 0.85);
+	--idc-word: #3f2608;
+}
+
+.idc[data-finish="silver"],
+.idc-chip[data-finish="silver"] {
+	--idc-shine: #fbfaf4;
+	--idc-metal: #b7b8b1;
+	--idc-shade: #6c6e6b;
+	--idc-stamp: #dcdcd4;
+	--idc-cut: rgba(38, 39, 38, 0.8);
+	--idc-word: #2c2b29;
+}
+
+.idc[data-finish="steel"],
+.idc-chip[data-finish="steel"] {
+	--idc-shine: #a3a29b;
+	--idc-metal: #66665f;
+	--idc-shade: #33332f;
+	--idc-stamp: #94938a;
+	--idc-cut: rgba(12, 12, 10, 0.85);
+	--idc-word: #f3ead3;
+}
+
+.idc {
+	--idc-x: 0.32;
+	--idc-y: 0.22;
+
+	width: 100%;
+	container-type: inline-size;
+	perspective: 1100px;
+	user-select: none;
+}
+
+.idc__frame {
+	aspect-ratio: 1000 / 620;
+	padding: 2.4cqi;
+	background:
+		var(--rn-grain), linear-gradient(170deg, #7a5230 0%, #4b2f1a 45%, #2b190d 100%);
+	border-radius: 3.6cqi;
+	box-shadow:
+		inset 0 0.4cqi 0 rgba(255, 226, 176, 0.35),
+		inset 0 -0.5cqi 0 rgba(0, 0, 0, 0.45),
+		0 1cqi 0 rgba(0, 0, 0, 0.45),
+		0 4cqi 7cqi rgba(0, 0, 0, 0.5);
+	transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* In the hand it leans toward the light. */
+.idc[data-held] .idc__frame {
+	transform:
+		rotateX(calc((0.5 - var(--idc-y)) * 22deg))
+		rotateY(calc((var(--idc-x) - 0.5) * 28deg));
+	transition-duration: 0.12s;
+}
+
+.idc__plate {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	gap: 1.6cqi;
+	height: 100%;
+	padding: 3cqi 4cqi 3.4cqi;
+	overflow: hidden;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Cg stroke='%23000' stroke-opacity='.13' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 13 13 5M23 31l8-8'/%3E%3Cpath d='m23 5 8 8M5 23l8 8'/%3E%3C/g%3E%3C/svg%3E")
+		0 0 / 5cqi 5cqi,
+		linear-gradient(
+			158deg,
+			var(--idc-shine),
+			var(--idc-metal) 42%,
+			var(--idc-shade)
+		);
+	border-radius: 2cqi;
+	box-shadow:
+		inset 0 0 0 0.35cqi rgba(0, 0, 0, 0.4),
+		inset 0 0.8cqi 0 rgba(255, 255, 255, 0.35);
+}
+
+/* One rivet in each corner. */
+.idc__rivets {
+	--idc-rivet: radial-gradient(
+		circle at 38% 32%,
+		var(--idc-shine) 0 12%,
+		var(--idc-metal) 45%,
+		var(--idc-shade) 82%,
+		rgba(0, 0, 0, 0.55) 84% 96%,
+		#0000 100%
+	);
+
+	position: absolute;
+	inset: 1.6cqi;
+	pointer-events: none;
+	background:
+		var(--idc-rivet) 0 0,
+		var(--idc-rivet) 100% 0,
+		var(--idc-rivet) 0 100%,
+		var(--idc-rivet) 100% 100%;
+	background-repeat: no-repeat;
+	background-size: 2.6cqi 2.6cqi;
+}
+
+.idc__brand {
+	display: flex;
+	gap: 1.4cqi;
+	align-items: center;
+	padding: 0 1.4cqi;
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 5cqi;
+	line-height: 1;
+	color: var(--idc-word);
+	text-transform: uppercase;
+}
+
+.idc__brand img {
+	display: block;
+	width: 7cqi;
+	height: 7cqi;
+	filter: none;
+}
+
+.idc__brand em {
+	font-style: normal;
+	opacity: 0.7;
+}
+
+/* The well the number is stamped in. */
+.idc__number {
+	display: grid;
+	place-items: center;
+	margin: 0;
+	overflow: hidden;
+	font-family: var(--rn-display);
+	font-size: 25cqi;
+	line-height: 1;
+	color: var(--idc-stamp);
+	text-shadow:
+		calc((var(--idc-x) - 0.5) * 1.2cqi - 0.2cqi) -0.35cqi 0 rgba(255, 255, 255, 0.55),
+		calc((0.5 - var(--idc-x)) * 1.4cqi + 0.3cqi) 0.6cqi 0 var(--idc-cut),
+		calc((0.5 - var(--idc-x)) * 3cqi + 0.4cqi) 1.3cqi 1.4cqi rgba(0, 0, 0, 0.5);
+	background: linear-gradient(
+		200deg,
+		var(--idc-shade),
+		var(--idc-metal) 85%
+	);
+	border-radius: 1.4cqi;
+	box-shadow:
+		inset 0 0.7cqi 1.2cqi rgba(0, 0, 0, 0.5),
+		0 0.3cqi 0 rgba(255, 255, 255, 0.35);
+}
+
+.idc__number[data-length="5"] {
+	font-size: 22cqi;
+}
+
+.idc__number[data-length="6"] {
+	font-size: 18cqi;
+}
+
+.idc__number[data-length="7"] {
+	font-size: 15cqi;
+}
+
+/* The paper label: who it belongs to, and the title they wear. */
+.idc__label {
+	display: flex;
+	gap: 3cqi;
+	align-items: center;
+	justify-content: space-between;
+	min-width: 0;
+	padding: 2cqi 3cqi 1.7cqi;
+	margin: 0 1.4cqi;
+	line-height: 1.1;
+	color: var(--rn-ink);
+	background: var(--rn-fill-paper);
+	border-radius: 0.8cqi;
+	box-shadow: 0 0.4cqi 0 rgba(0, 0, 0, 0.35);
+}
+
+.idc__label b {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 6cqi;
+	font-weight: 400;
+	white-space: nowrap;
+}
+
+.idc__label b[data-long] {
+	font-size: 4.4cqi;
+}
+
+.idc__label span {
+	flex: 0 1 auto;
+	max-width: 45%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 4cqi;
+	color: var(--rn-red-dark);
+	text-align: right;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* The lamp on the metal. */
+.idc__light {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	background: radial-gradient(
+		circle at calc(var(--idc-x) * 100%) calc(var(--idc-y) * 100%),
+		rgba(255, 244, 214, 0.5),
+		rgba(255, 244, 214, 0.12) 32%,
+		#0000 58%
+	);
+	mix-blend-mode: soft-light;
+}
+
+.idc[data-held] .idc__light {
+	mix-blend-mode: overlay;
+}
+
+/* ---------- The chip under the profile card ---------- */
+
+.idc-chip {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 36px;
+	padding: 5px 12px 4px;
+	font: inherit;
+	color: var(--idc-word);
+	cursor: pointer;
+	background: linear-gradient(
+		158deg,
+		var(--idc-shine),
+		var(--idc-metal) 45%,
+		var(--idc-shade) 130%
+	);
+	border: 0;
+	border-radius: var(--rn-r-control);
+	box-shadow:
+		inset 0 0 0 1px rgba(0, 0, 0, 0.35),
+		inset 0 2px 0 rgba(255, 255, 255, 0.35),
+		var(--rn-drop-2-45);
+}
+
+.idc-chip[data-finish="steel"] {
+	background: linear-gradient(158deg, #77766f, #55554f 45%, #3a3a36);
+}
+
+.idc-chip:hover {
+	filter: brightness(1.08);
+}
+
+.idc-chip:active {
+	translate: 0 1px;
+}
+
+.idc-chip small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.idc-chip b {
+	font-family: var(--rn-display);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1;
+}
+
+/* ---------- The card up close ---------- */
+
+[data-slot="credenza-backdrop"]:has(~ .idc-dialog),
+[data-slot="credenza-backdrop"]:has(~ * .idc-dialog) {
+	backdrop-filter: blur(10px);
+}
+
+.idc-dialog[data-mode="dialog"] {
+	display: grid;
+	gap: 18px;
+	justify-items: center;
+	width: min(46rem, calc(100vw - 2rem));
+	padding: 28px 40px;
+	color: var(--rn-cream);
+	text-align: center;
+}
+
+.idc-dialog__stage {
+	--idc-width: min(620px, 80dvh);
+
+	width: 100%;
+}
+
+.idc-dialog__stage > .idc {
+	max-width: var(--idc-width);
+	margin: 0 auto;
+}
+
+.idc-dialog__words {
+	text-align: center;
+}
+
+.idc-dialog__title {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 28px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-cream);
+	text-transform: uppercase;
+}
+
+.idc-dialog__line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 18px;
+	justify-content: center;
+	margin: 4px 0 0;
+	font-family: var(--rn-label);
+	font-size: 18px;
+	line-height: 1.25;
+	color: var(--rn-muted);
+}
+
+.idc-dialog__foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	justify-content: center;
+}
+
+/* On a phone the drawer is at most half the screen tall: the card takes what
+ * the words and the buttons leave. */
+.idc-dialog[data-mode="drawer"] .idc-dialog__stage {
+	--idc-width: 40dvh;
+
+	padding: 4px 14px 12px;
+	overflow-x: clip;
+}
+
+.idc-dialog[data-mode="drawer"] .idc-dialog__title {
+	font-size: 20px;
+}
+
+.idc-dialog[data-mode="drawer"] .idc-dialog__line {
+	margin-top: 2px;
+	font-size: 15px;
+}
+
+.idc-dialog[data-mode="drawer"] .idc-dialog__foot {
+	flex-wrap: nowrap;
+	padding: 10px 14px 12px;
+}
+
+.idc-dialog[data-mode="drawer"] .idc-dialog__foot > * {
+	flex: 1;
+}
+
+.idc-dialog[data-mode="drawer"] .idc-dialog__close {
+	display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.idc__frame {
+		transition: none;
+	}
+}

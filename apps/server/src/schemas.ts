@@ -1,4 +1,8 @@
-import { LEVEL_BOARD_SCOPES, PLAYER_REGION_IDS } from "@renown/game-data";
+import {
+	LEVEL_BOARD_SCOPES,
+	PLAYER_REGION_IDS,
+	PROFILE_STAT_SLOTS,
+} from "@renown/game-data";
 import { z } from "zod";
 
 import { gameModeSchema, mapIdSchema, playlistIdSchema } from "./schema-fields";
@@ -90,10 +94,11 @@ export const leaderboardQuerySchema = z
 
 export const profileUpdateSchema = z
 	.object({
-		badges: z.array(z.string().max(64)).max(5),
+		badges: z.array(z.string().max(64)).max(5).optional(),
+		// The stat tiles of the profile hero, in order. None: the default set.
 		statDisplays: z
 			.array(z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,31}$/))
-			.max(9),
+			.max(PROFILE_STAT_SLOTS),
 	})
 	.strict();
 export const spellPurchaseSchema = z

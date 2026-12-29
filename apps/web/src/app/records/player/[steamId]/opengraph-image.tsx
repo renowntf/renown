@@ -1,7 +1,8 @@
 import { OG_CONTENT_TYPE, OG_SIZE, ogCard, ogOrdinal } from "@/lib/og";
-import { loadPlayer } from "@/lib/share-data";
+import { ogMemberCard } from "@/lib/og-member-card";
+import { loadMemberCard, loadPlayer } from "@/lib/share-data";
 
-export const alt = "A merc's records on Renown";
+export const alt = "A merc's Renown ID card";
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
 
@@ -11,7 +12,15 @@ export default async function Image({
 	params: Promise<{ steamId: string }>;
 }) {
 	const { steamId } = await params;
-	const player = await loadPlayer(steamId);
+	const [player, card] = await Promise.all([
+		loadPlayer(steamId),
+		loadMemberCard(steamId),
+	]);
+	// Every player has an ID card (#289). Only a merc from the boards who never
+	// signed in keeps the card with their records.
+	if (card) {
+		return ogMemberCard({ ...card, name: player?.displayName ?? card.name });
+	}
 	if (!player) {
 		return ogCard({
 			kicker: "Merc records",

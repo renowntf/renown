@@ -38,6 +38,7 @@
 //   MOCK_HISTORY=empty|closed|unlinked            see tools/dev-mock-history.ts
 //   MOCK_TOKEN_CLAIM=open                         see tools/dev-mock-token-claim.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
+//   MOCK_ID_CARD=gold|silver|steel|none           see tools/dev-mock-profile.ts
 //   MOCK_FLEET=off                                no servers started on demand
 //   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
 //                                                 see tools/dev-mock-party-status.ts
@@ -69,6 +70,7 @@ import { handleMockParty } from "./dev-mock-party";
 import { handleMockPick } from "./dev-mock-pick";
 import { exampleServers, handleMockPortal } from "./dev-mock-portal";
 import { handleMockPostMatch } from "./dev-mock-post-match";
+import { handleMockProfile } from "./dev-mock-profile";
 import { handleMockQueue } from "./dev-mock-queue";
 import { handleMockRatings } from "./dev-mock-ratings";
 import { handleMockRecordsGate } from "./dev-mock-records-gate";
@@ -138,6 +140,8 @@ const HANDLERS: readonly Handler[] = [
 		return handleMockMatch(pathname, searchParams, signedIn);
 	},
 	(request, signedIn) => handleMockSecurity(urlOf(request).pathname, signedIn),
+	// Before the portal: it also answers your own profile.
+	handleMockProfile,
 	(request, signedIn) => handleMockPortal(urlOf(request), signedIn),
 	handleMockShowcase,
 	handleMockRobots,
