@@ -3,21 +3,24 @@
 // Scoreboard button opens every merc's full line (live-scoreboard.tsx).
 
 import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
-import Image from "next/image";
 import { toast } from "sonner";
 
+import { ClassMark } from "../class-mark";
+import { type ClassTeam, mercTeam } from "../class-mark-rules";
 import { STATS, type StatKey, shortNumber } from "./live-board-rules";
 import { ScoreboardButton } from "./live-scoreboard";
 import { isMercDown, mercStanding } from "./live-standing";
 import { MercPing } from "./region-ping";
-import { CLASS_ICON_URLS, formatNumber, Rule } from "./shared";
+import { formatNumber, Rule } from "./shared";
 
 function MercRow({
 	best,
 	player,
+	team,
 }: {
 	best: Readonly<Record<StatKey, number>>;
 	player: LiveMatchPlayer;
+	team: ClassTeam;
 }) {
 	const facts = [
 		mercStanding(player),
@@ -30,12 +33,7 @@ function MercRow({
 		>
 			<span className="lv-merc__class">
 				{player.classId ? (
-					<Image
-						alt=""
-						height={72}
-						src={CLASS_ICON_URLS[player.classId] ?? ""}
-						width={96}
-					/>
+					<ClassMark classId={player.classId} named size={44} team={team} />
 				) : (
 					<i>?</i>
 				)}
@@ -129,7 +127,12 @@ export function LiveSquad({
 			</div>
 			<ul className="rn-rows lv-roster">
 				{players.map((player) => (
-					<MercRow best={best} key={player.id} player={player} />
+					<MercRow
+						best={best}
+						key={player.id}
+						player={player}
+						team={mercTeam(match)}
+					/>
 				))}
 				{openSeats > 0 ? (
 					<li className="lv-seat">

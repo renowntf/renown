@@ -13,6 +13,8 @@ import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
 import { aotMissionSide, findMapById } from "@renown/game-data";
 import { useId, useRef } from "react";
 
+import { ClassMark } from "../class-mark";
+import { type ClassTeam, mercTeam } from "../class-mark-rules";
 import {
 	type ScoreColumn,
 	scoreCell,
@@ -22,11 +24,16 @@ import {
 } from "./live-scoreboard-rules";
 import { AotTags } from "./aot-tags";
 import { isDeployed, isMercDown, mercStanding } from "./live-standing";
-import { CLASS_ICON_URLS } from "./shared";
 
 import "../../styles/live-scoreboard.css";
 
-function MercCell({ player }: { player: LiveMatchPlayer }) {
+function MercCell({
+	player,
+	team,
+}: {
+	player: LiveMatchPlayer;
+	team: ClassTeam;
+}) {
 	// The class, or what a merc still joining is doing before they play.
 	const classLabel = mercStanding(player);
 	const notes = [
@@ -39,13 +46,7 @@ function MercCell({ player }: { player: LiveMatchPlayer }) {
 		<th className="lsb-merc" scope="row">
 			<span className="lsb-merc__class" title={classLabel}>
 				{player.classId ? (
-					// biome-ignore lint/performance/noImgElement: TF2's small scoreboard icon, drawn at its own size
-					<img
-						alt={classLabel}
-						height={36}
-						src={CLASS_ICON_URLS[player.classId] ?? ""}
-						width={48}
-					/>
+					<ClassMark classId={player.classId} size={36} team={team} />
 				) : (
 					<>
 						<i aria-hidden="true">?</i>
@@ -77,15 +78,17 @@ function MercCell({ player }: { player: LiveMatchPlayer }) {
 function ScoreRow({
 	columns,
 	player,
+	team,
 }: {
 	columns: readonly ScoreColumn[];
 	player: LiveMatchPlayer;
+	team: ClassTeam;
 }) {
 	return (
 		<tr
 			className={`lsb-row ${player.isYou ? "is-you" : ""} ${isMercDown(player) ? "is-down" : ""}`}
 		>
-			<MercCell player={player} />
+			<MercCell player={player} team={team} />
 			{columns.map((column) => {
 				const cell = scoreCell(player, column.key);
 				return (
@@ -120,7 +123,12 @@ export function ScoreboardTable({ match }: { match: LiveMatch }) {
 			</thead>
 			<tbody>
 				{players.map((player) => (
-					<ScoreRow columns={columns} key={player.id} player={player} />
+					<ScoreRow
+						columns={columns}
+						key={player.id}
+						player={player}
+						team={mercTeam(match)}
+					/>
 				))}
 			</tbody>
 		</table>

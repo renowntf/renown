@@ -1,0 +1,39 @@
+/* The one class mark (components/class-mark.tsx). Everything here is zero
+ * weight: the place that shows it may set its size, never its picture. */
+
+:where(.class-mark) {
+	display: block;
+	flex: none;
+	object-fit: contain;
+}
+
+:where(.class-mark[data-kind="portrait"]) {
+	object-fit: cover;
+	object-position: 50% 100%;
+	border-radius: var(--rn-r-label);
+}
+
+/* On its own plate, lit from above in the team's colour. */
+:where(.class-mark[data-seat="plate"]) {
+	background: radial-gradient(
+		circle at 50% 30%,
+		#d65a5c,
+		var(--rn-red) 55%,
+		var(--rn-red-dark)
+	);
+}
+
+:where(.class-mark[data-seat="plate"][data-team="blu"]) {
+	background: radial-gradient(
+		circle at 50% 30%,
+		#7fa9c4,
+		var(--rn-blu) 55%,
+		var(--rn-blu-dark)
+	);
+}
+
+/* In a button or tile: the shoulders end on its bottom edge. */
+:where(.class-mark[data-seat="tile"]) {
+	align-self: end;
+	margin-bottom: var(--class-mark-drop, 0);
+}
