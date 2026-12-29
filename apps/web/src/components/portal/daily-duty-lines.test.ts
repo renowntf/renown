@@ -43,7 +43,11 @@ describe("daily duty lines", () => {
 		expect(dutyNextLine(card(0, false), DEFAULT_TUNABLES)).toBe(
 			"3 more: 4 Australium bars"
 		);
-		expect(dutyDayPay(3, DEFAULT_TUNABLES)).toBe("+100 XP · 4 Australium bars");
+		expect(dutyDayPay(3, DEFAULT_TUNABLES)).toEqual({
+			bars: 4,
+			extra: null,
+			xp: 100,
+		});
 		expect(dutyPunchedLine(3, DEFAULT_TUNABLES)).toBe(
 			"Punched in. +100 XP and 4 Australium bars"
 		);
@@ -53,25 +57,35 @@ describe("daily duty lines", () => {
 		expect(dutyNextLine(card(20, false), DEFAULT_TUNABLES)).toBe(
 			"Today's punch: 19 Australium bars"
 		);
-		expect(dutyDayPay(21, DEFAULT_TUNABLES)).toBe(
-			"+100 XP · 19 Australium bars"
-		);
+		expect(dutyDayPay(21, DEFAULT_TUNABLES)).toEqual({
+			bars: 19,
+			extra: null,
+			xp: 100,
+		});
 		expect(dutyPunchedLine(51, DEFAULT_TUNABLES)).toBe(
 			"Punched in. +100 XP and 19 Australium bars"
 		);
 	});
 
 	test("a plain day and a star that pays something else", () => {
-		expect(dutyDayPay(2, DEFAULT_TUNABLES)).toBe("+100 XP · 1 Australium bar");
+		expect(dutyDayPay(2, DEFAULT_TUNABLES)).toEqual({
+			bars: 1,
+			extra: null,
+			xp: 100,
+		});
 		expect(dutyPunchedLine(2, DEFAULT_TUNABLES)).toBe(
 			"Punched in. +100 XP and 1 Australium bar"
 		);
-		expect(dutyDayPay(14, DEFAULT_TUNABLES)).toBe(
-			"+1,100 XP · 1 Australium bar · a Squad Banner"
-		);
-		expect(dutyDayPay(10, DEFAULT_TUNABLES)).toBe(
-			"+100 XP · 1 Australium bar · A Late Slip"
-		);
+		expect(dutyDayPay(14, DEFAULT_TUNABLES)).toEqual({
+			bars: 1,
+			extra: { kind: "banner", name: "A Squad Banner" },
+			xp: 1100,
+		});
+		expect(dutyDayPay(10, DEFAULT_TUNABLES)).toEqual({
+			bars: 1,
+			extra: { kind: "slip", name: "A Late Slip" },
+			xp: 100,
+		});
 		expect(dutyHowLine(DEFAULT_TUNABLES)).toContain(
 			"Every day pays +100 XP and 1 Australium bar, and a star day pays its reward on top."
 		);
@@ -87,8 +101,8 @@ describe("daily duty lines", () => {
 		expect(dutyNextLine(card(3, false), values)).toBe(
 			"Today's punch: 5 Australium bars"
 		);
-		expect(dutyDayPay(4, values)).toBe("+250 XP · 5 Australium bars");
-		expect(dutyDayPay(3, values)).toBe("+250 XP · 2 Australium bars");
+		expect(dutyDayPay(4, values)).toMatchObject({ bars: 5, xp: 250 });
+		expect(dutyDayPay(3, values)).toMatchObject({ bars: 2, xp: 250 });
 	});
 
 	test("the API's tunables answer is read over the defaults", () => {

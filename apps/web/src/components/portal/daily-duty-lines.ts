@@ -5,6 +5,7 @@
 
 import type {
 	DailyDuty,
+	DutyRewardKind,
 	TunableOverrides,
 	TunableValues,
 } from "@renown/game-data";
@@ -48,22 +49,28 @@ export function dutyNextLine(duty: DailyDuty, values: TunableValues): string {
 	return `${next.daysLeft} more: ${next.reward.reward}`;
 }
 
-/** What a punch on streak day `day` pays, as one line: "+100 XP · 4
- *  Australium bars", with a star that pays something besides XP and bars
- *  after it. */
-export function dutyDayPay(day: number, values: TunableValues): string {
-	const parts = [xpText(dutyPunchXpWith(day, values))];
-	const bars = dutyDayBarsWith(day, values).total;
-	if (bars > 0) {
-		parts.push(formatBars(bars));
-	}
+/** What a punch on one streak day pays. */
+export interface DutyDayPay {
+	bars: number;
+	/** What the day's star pays besides XP and bars, if anything. */
+	extra: { kind: DutyRewardKind; name: string } | null;
+	xp: number;
+}
+
+/** What a punch on streak day `day` pays, in all. */
+export function dutyDayPay(day: number, values: TunableValues): DutyDayPay {
 	const star = dutyStarWith(day, values);
-	if (star?.kind === "banner") {
-		parts.push("a Squad Banner");
-	} else if (star && star.kind !== "bars") {
-		parts.push(star.reward);
+	let extra: DutyDayPay["extra"] = null;
+	if (star && star.kind !== "bars") {
+		// The banner's own line counts its XP again, which `xp` has.
+		const name = star.kind === "banner" ? "A Squad Banner" : star.reward;
+		extra = { kind: star.kind, name };
 	}
-	return parts.join(" · ");
+	return {
+		bars: dutyDayBarsWith(day, values).total,
+		extra,
+		xp: dutyPunchXpWith(day, values),
+	};
 }
 
 /** The toast after a punch on streak day `day`. */

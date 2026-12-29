@@ -62,7 +62,8 @@ describe("daily duty card", () => {
 		expect(html).toContain("Report 3 days in a row: 4 Australium bars.");
 		expect(html).not.toContain("3 more Australium bars");
 		expect(html).not.toContain("+3 bars");
-		expect(noticeHtml(2)).toContain("+100 XP · 4 Australium bars");
+		expect(noticeHtml(2)).toContain("+100 XP");
+		expect(noticeHtml(2)).toContain('aria-label="4 Australium bars"');
 	});
 
 	test("star day 21 shows its true total", () => {
@@ -72,10 +73,15 @@ describe("daily duty card", () => {
 		expect(html).toContain("Report 21 days in a row: 19 Australium bars.");
 		expect(html).not.toContain("18 more Australium bars");
 		expect(html).not.toContain("+18 bars");
-		expect(noticeHtml(20)).toContain("+100 XP · 19 Australium bars");
+		expect(noticeHtml(20)).toContain('aria-label="19 Australium bars"');
 	});
 
 	test("a plain day's reminder names its bar", () => {
-		expect(noticeHtml(0)).toContain("+100 XP · 1 Australium bar");
+		expect(noticeHtml(0)).toContain('aria-label="1 Australium bar"');
+	});
+
+	test("a star day's reminder names what the star pays", () => {
+		expect(noticeHtml(13)).toContain("+1,100 XP");
+		expect(noticeHtml(13)).toContain("A Squad Banner");
 	});
 });

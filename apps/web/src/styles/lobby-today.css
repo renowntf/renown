@@ -239,7 +239,7 @@
 	margin: 0;
 }
 
-.lb-orders__list :is(.dd-notice, .bd-notice) b {
+.lb-orders__list :is(.dd-notice, .bd-notice) > span > b {
 	font-size: 19px;
 }
 

@@ -73,7 +73,8 @@
 	translate: 6px 0;
 }
 
-/* On Play: a paper reminder while today is open. */
+/* On Play: the reminder while today is open. A lighter strip of the panel it
+ * sits in; only the punched card is paper. */
 .dd-notice {
 	display: flex;
 	gap: 14px;
@@ -82,24 +83,34 @@
 	padding: 12px 16px;
 	margin-bottom: 18px;
 	font: inherit;
-	color: var(--rn-ink);
+	color: var(--rn-cream);
 	text-align: left;
 	cursor: pointer;
-	background:
-		var(--rn-grain), linear-gradient(180deg, var(--rn-red) 0 4px, #0000 4px),
-		linear-gradient(#eddcb4, #e0cd9f);
+	background: rgba(236, 227, 203, 0.08);
 	border: 0;
-	border-radius: 6px;
-	box-shadow: var(--rn-drop);
+	border-radius: var(--rn-r-control);
+}
+
+.dd-notice:is(:hover, :focus-visible) {
+	background: rgba(236, 227, 203, 0.14);
+}
+
+.dd-notice:is(:hover, :focus-visible) .dd-notice__go {
+	filter: brightness(1.12);
+}
+
+.dd-notice:active .dd-notice__go {
+	translate: 0 1px;
 }
 
 .dd-notice > span:nth-child(2) {
 	display: grid;
 	flex: 1;
-	gap: 2px;
+	gap: 6px;
+	min-width: 0;
 }
 
-.dd-notice b {
+.dd-notice > span > b {
 	font-family: var(--rn-display);
 	font-size: 22px;
 	font-weight: 400;
@@ -107,9 +118,32 @@
 	text-transform: uppercase;
 }
 
-.dd-notice small {
-	font-size: 13px;
-	color: var(--rn-ink-soft);
+.dd-notice__pay {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	align-items: center;
+}
+
+/* The pay sits on the strip itself, with no plate of its own. */
+.dd-notice__pay .rot-pay__xp {
+	padding: 0;
+	background: none;
+}
+
+.dd-notice__extra {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	font-size: 14px;
+	line-height: 1.2;
+}
+
+.dd-notice__extra img {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
 }
 
 /* Three punched holes, a sliver of the card itself. */

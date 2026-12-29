@@ -28,6 +28,7 @@ import { CARD_DAYS, PunchCard } from "../punch-card";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
 import { useDutyTunables } from "../use-duty-tunables";
+import { Pay } from "./contract-rotation-parts";
 import {
 	dutyDayPay,
 	dutyHowLine,
@@ -271,6 +272,32 @@ export function DailyDutyNotice({
 	return <DutyNoticeButton duty={duty} onOpen={onOpen} values={values} />;
 }
 
+/** What the day pays: the XP, the bars, and the star's item if it has one. */
+function DutyNoticePay({
+	day,
+	values,
+}: {
+	day: number;
+	values: TunableValues;
+}) {
+	const { bars, extra, xp } = dutyDayPay(day, values);
+	const art = extra ? DUTY_PAY_ART[extra.kind] : undefined;
+	return (
+		<span className="dd-notice__pay">
+			<Pay reward={{ bars, xp }} />
+			{extra ? (
+				<span className="dd-notice__extra">
+					{art ? (
+						// biome-ignore lint/performance/noImgElement: small local icon
+						<img alt="" height={20} src={art} width={20} />
+					) : null}
+					{extra.name}
+				</span>
+			) : null}
+		</span>
+	);
+}
+
 /** The reminder's button: the day to punch and all it pays. */
 export function DutyNoticeButton({
 	duty,
@@ -308,7 +335,7 @@ export function DutyNoticeButton({
 						? `Day ${duty.streak + 1} of your streak`
 						: "Report for duty"}
 				</b>
-				<small>{dutyDayPay(duty.streak + 1, values)}</small>
+				<DutyNoticePay day={duty.streak + 1} values={values} />
 			</span>
 			<span className="dd-notice__go">Punch in</span>
 		</button>
