@@ -1,13 +1,12 @@
 /* The Titan.TF strip: the TF2 main menu's dark brown, with the logo orange
-   only on the small tag and a thin rule on top (the orange's one job, per
-   index.css). It reads as a neighbour's notice, apart from the admins'
-   coloured news. The button is the strips' usual one. */
+   only on the small tag (the orange's one job, per index.css). No rule on
+   top: under the top bar it was one more line. It reads as a neighbour's
+   notice, apart from the admins' coloured news. The button is the strips'
+   usual one. */
 
 .nt-banner__strip--titan {
 	color: var(--rn-cream);
-	background:
-		linear-gradient(var(--rn-orange), var(--rn-orange)) top / 100% 2px no-repeat,
-		linear-gradient(#3b322b, #2b2520 55%, #211c18);
+	background: linear-gradient(#3b322b, #2b2520 55%, #211c18);
 }
 
 .nt-banner__strip--titan .nt-banner__tag {

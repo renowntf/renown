@@ -18,25 +18,8 @@
 	border-radius: 6px;
 }
 
-/* ---------- Sheets: torn off a pad, pinked along the bottom ---------- */
+/* ---------- Sheets: a large ticket, the same corner on all four ---------- */
 
-:is(.pl-sheet, .rn-form, .rn-callout, .mr, .bp-inspect)::before,
-:is(.pl-sheet, .rn-form, .rn-callout, .mr, .bp-inspect)::after {
-	mask:
-		conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) 0 100% / 14px
-		7px round no-repeat,
-		linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 6.5px) no-repeat;
-	mask-composite: add;
-}
-
-.pl-sheet {
-	padding-bottom: 30px;
-}
-
-.rn-callout {
-	padding-bottom: 15px;
-}
-
-.rn-form {
-	padding-bottom: 36px;
+:is(.pl-sheet, .rn-form, .mr) {
+	--scoop: 12px;
 }

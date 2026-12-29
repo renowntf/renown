@@ -44,6 +44,7 @@
 	padding: 3px 7px 1px;
 	margin: 0 0 -2px 3px;
 	font-size: 11px;
+	border-radius: 4px;
 	box-shadow: var(--rn-drop-2-50);
 }
 

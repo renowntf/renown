@@ -41,7 +41,7 @@
 	padding: 14px 10px;
 	overflow-y: auto;
 	scrollbar-width: thin;
-	background: var(--rn-stripes), #1b1715;
+	background: #1b1715;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
 }
@@ -179,7 +179,7 @@
 	min-height: 60px;
 	padding: 9px 12px 10px 18px;
 	margin: 8px 0 12px;
-	background: var(--rn-stripes), #1b1715;
+	background: #1b1715;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
 }

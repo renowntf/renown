@@ -281,9 +281,8 @@
 	padding: 8px var(--rn-gutter);
 	color: #f2f6f8;
 	background: linear-gradient(#6a97b4, var(--rn-blu) 50%, var(--rn-blu-dark));
-	box-shadow:
-		inset 0 1px 0 rgba(255, 255, 255, 0.25),
-		var(--rn-drop-3-45);
+	/* No light edge on top: under the top bar it read as a line. */
+	box-shadow: var(--rn-drop-3-45);
 	animation: nt-strip-in 320ms ease-out;
 }
 
@@ -305,7 +304,7 @@
 }
 
 /* Maintenance: a dark strip warmed with gold from the left, and a gold tag.
-   No hazard tape along its edges: colour says it, not a striped border. */
+   No hazard tape and no stripes: colour says it. */
 .nt-banner__strip[data-severity="maintenance"] {
 	color: var(--rn-cream);
 	background:
@@ -315,7 +314,7 @@
 			rgba(240, 194, 71, 0.06) 45%,
 			rgba(240, 194, 71, 0) 70%
 		),
-		var(--rn-stripes), #2b2520;
+		#2b2520;
 }
 
 .nt-banner__strip[data-severity="maintenance"] .nt-banner__tag {

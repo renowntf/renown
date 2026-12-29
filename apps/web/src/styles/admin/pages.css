@@ -101,7 +101,7 @@
 	padding: 16px 18px;
 	color: var(--rn-cream);
 	text-decoration: none;
-	background: var(--rn-stripes), #1b1715;
+	background: #1b1715;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
 }

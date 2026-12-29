@@ -8,7 +8,9 @@
  *
  * Rules:
  *   - Shadows are hard offsets. No blur glows, no glass, no backdrop blur.
- *   - Corners are 2px on plates, 10px on tab tops, round on coins only.
+ *   - Corners are the same on all four sides: a ticket's scoop on paper and
+ *     panels (cut.css), else the --rn-r-* sizes in tokens.css.
+ *   - No stripes as a fill, and no line under the top bar.
  *   - One job per colour (see tokens). No colour per card.
  *   - TF2 Build never below 14px. Sentences are Verdana, sentence case.
  *   - No monospace anywhere.

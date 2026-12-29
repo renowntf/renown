@@ -2,7 +2,7 @@
  * The phone section bar (components/nav/section-tab-bar.tsx).
  *
  * Below the md width a long page gets the site's phone tab bar (phone.css):
- * the same dark striped bar under the thumb, the same tan tab rising out of
+ * the same dark bar under the thumb, the same tan tab rising out of
  * it for the section on screen, the same TF2 label font. More opens the
  * other sections in the bottom drawer. From md up none of it shows.
  */
