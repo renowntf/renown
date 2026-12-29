@@ -113,13 +113,13 @@ bool AnnounceRenownRotationPayout(int client, const char[] kind, const char[] ti
     {
         // A mission cleared in its rotation round (rotation-clears.ts): it
         // pays again each time the mission comes back in rotation.
-        RenownChat(client, "Rotation clear: {value}%s{reset}, {value}%s{reset}", title, pay);
+        RenownChat(client, "Rotation clear: {value}%s{reset}, {item}%s{reset}", title, pay);
     }
     else if (StrEqual(kind, "class"))
     {
         // Waves and missions cleared as a class for the first time
         // (class-clears.ts): every class pays them once.
-        RenownChat(client, "Class clear: {value}%s{reset}, {value}%s{reset}", title, pay);
+        RenownChat(client, "Class clear: {value}%s{reset}, {item}%s{reset}", title, pay);
     }
     else
     {

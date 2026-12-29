@@ -173,7 +173,7 @@ void PayRenownServiceBadges(int client, HTTPResponse response)
     delete badges;
     if (paid > 0)
     {
-        RenownChatAll("{value}%N{reset} joined the {value}%s{reset}", client, newestName);
+        RenownChatAll("{value}%N{reset} joined the {title}%s{reset}", client, newestName);
         PlayRenownContractCompleteSound(client);
         SavePlayerState(client);
     }

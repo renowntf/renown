@@ -441,11 +441,11 @@ void AnnounceRenownMastery(int client, HTTPResponse response)
             // "an Engineer Master", "an Overcharged Master", "a Pyro Master".
             if (title[0] == 'E' || title[0] == 'O' || title[0] == 'A')
             {
-                RenownChatAll("{value}%N{reset} is now an {value}%s{reset}", client, title);
+                RenownChatAll("{value}%N{reset} is now an {title}%s{reset}", client, title);
             }
             else
             {
-                RenownChatAll("{value}%N{reset} is now a {value}%s{reset}", client, title);
+                RenownChatAll("{value}%N{reset} is now a {title}%s{reset}", client, title);
             }
         }
         told++;

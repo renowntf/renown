@@ -246,7 +246,7 @@ void ApplyRenownBirthdayNews(int client, HTTPResponse response)
         delete list;
         if (gifts > 0)
         {
-            RenownChat(client, "TF2 birthday: you got {value}%s{reset}", named);
+            RenownChat(client, "TF2 birthday: you got {item}%s{reset}", named);
         }
     }
     delete birthday;

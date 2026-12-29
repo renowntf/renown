@@ -57,7 +57,7 @@ void AnnounceRenownCollector(int client, HTTPResponse response)
             continue;
         }
         CleanRenownChatText(title, sizeof(title));
-        RenownChat(client, "Collector level {value}%d{reset}, new title {value}%s{reset}", level, title);
+        RenownChat(client, "Collector level {value}%d{reset}, new title {title}%s{reset}", level, title);
         if (level >= 50)
         {
             RenownChatAll("{value}%N{reset} filled the Collector's Book", client);

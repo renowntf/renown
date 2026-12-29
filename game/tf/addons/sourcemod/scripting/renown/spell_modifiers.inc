@@ -274,7 +274,7 @@ bool TakeRenownSpellDrop(int entity, int client)
     g_RenownSpellSource[client] = SpellSource_Drop;
     g_RenownSpellHeld[client] = spell;
     LoadRenownSpellBook(client, g_RenownSpellBookIndex[spell], 1);
-    RenownChat(client, "Found {value}%s{reset}: one cast with your spell key", g_RenownSpellLabels[spell]);
+    RenownChat(client, "Found {spell}%s{reset}: one cast with your spell key", g_RenownSpellLabels[spell]);
     RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
     RemoveEntity(entity);
     return true;

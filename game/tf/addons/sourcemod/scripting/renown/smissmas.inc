@@ -325,7 +325,7 @@ void AnnounceRenownSmissmasContract(int client, int contract)
     }
     if (g_RenownSmissmasContractItems[index][0] != '\0')
     {
-        RenownChatAll("%N has unwrapped: {value}%s{reset}", client, g_RenownSmissmasContractItems[index]);
+        RenownChatAll("%N has unwrapped: {item}%s{reset}", client, g_RenownSmissmasContractItems[index]);
     }
     else
     {

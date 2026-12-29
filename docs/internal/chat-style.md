@@ -11,7 +11,7 @@ silenced in game by `renown/chat_filter.inc`.
 | Part | Colour | Use |
 | --- | --- | --- |
 | `{cmd}` | TF2 BLU chat blue `#99CCFF` | Every command and link: `{cmd}!renown{reset}`, `{cmd}renown.tf/records{reset}` |
-| `{value}` | Green `#99CC66` | Highlights only: numbers, rewards, names of things earned or chosen. Two per line at most. |
+| `{value}` | Green `#99CC66` | Highlights that are not a reward: numbers, names of contracts, missions and players. Two per line at most. A reward wears its TF2 quality instead (`{xp}`, `{item}`, `{title}`, `{spell}`, a grade). |
 | `{error}` | TF2 RED chat red `#FF4040` | Only the reason something failed |
 | `{ahead}` `{behind}` `{gold}` | green, red, gold | Run timer splits |
 | text | TF2's own chat colour | Everything else |
