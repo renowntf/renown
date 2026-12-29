@@ -9,6 +9,7 @@
 // Every total is a plain JavaScript number: exact up to 2^53 - 1, far past
 // what 32-bit counters wrap at, and never negative.
 
+import { CLASS_STAT_KEYS, CLASS_STAT_ROWS } from "./class-stat-keys";
 import type { StatKey } from "./player-stats";
 
 export const STAT_GROUPS = [
@@ -51,6 +52,7 @@ export const MVM_STAT_KEYS = [
 	"flawlessVictories",
 	"healingReceived",
 	"healthOnHit",
+	...CLASS_STAT_KEYS,
 ] as const;
 export type MvmStatKey = (typeof MVM_STAT_KEYS)[number];
 export type CatalogStatKey = StatKey | MvmStatKey;
@@ -144,6 +146,7 @@ export const STAT_CATALOG: readonly StatDefinition[] = [
 	stat("healingReceived", "Healing received", "survival", "HP", "player_healed, patient side"),
 	stat("healthOnHit", "Health from hits", "survival", "HP", "player_healonhit"),
 	stat("timePlayedSeconds", "Time played", "survival", "hours", "Seconds in a run", { scale: 3600 }),
+	...CLASS_STAT_ROWS.map((row) => stat(...row)),
 ];
 
 const BY_ID = new Map<string, StatDefinition>(

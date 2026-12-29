@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type {
+	ClassStatSheet,
 	CommunityStatsAnswer,
-	PlayerStatSheet,
 	StatBoardAnswer,
 } from "@renown/game-data";
 
@@ -18,10 +18,13 @@ import type { StatLoad } from "./use-mvm-stats";
 const MERC = "76561198000000001";
 const SEASON = { id: "s1", label: "Season 1" } as const;
 
+/** "3rd of 1,200". */
+const PLACE = /\d(st|nd|rd|th) of /;
+
 const loads: {
 	board: StatLoad<StatBoardAnswer>;
 	community: StatLoad<CommunityStatsAnswer>;
-	player: StatLoad<PlayerStatSheet>;
+	player: StatLoad<ClassStatSheet>;
 } = {
 	board: { status: "loading" },
 	community: { status: "loading" },
@@ -53,7 +56,7 @@ const BOARD: StatBoardAnswer = {
 	stat: "damage",
 };
 
-const SHEET: PlayerStatSheet = {
+const SHEET: ClassStatSheet = {
 	career: { damage: 5200 },
 	displayName: "Merc One",
 	season: {},
@@ -119,6 +122,66 @@ describe("Stats > MvM stats", () => {
 		expect(html).toContain("Merc One");
 		expect(html).toContain("Damage dealt to robots");
 		expect(html).not.toContain('aria-busy="true"');
+	});
+
+	test("class stats: each class with a count, and the merc's place in it", () => {
+		answer(store.gateRead, only("mvmStats"));
+		loads.community = ready(COMMUNITY);
+		loads.player = ready({
+			...SHEET,
+			career: { damage: 5200, headshots: 7, robotsMilked: 1430 },
+			classRanks: {
+				career: {
+					headshots: { of: 4, rank: 2 },
+					robotsMilked: { of: 1200, rank: 3 },
+				},
+				season: {},
+			},
+		});
+		const html = render(
+			<Screen authenticated season={SEASON} steamId={MERC} />
+		);
+		const mine = html.indexOf(">My stats<");
+		const classes = html.indexOf(">Class stats<");
+		expect(mine).toBeGreaterThan(-1);
+		expect(classes).toBeGreaterThan(mine);
+		expect(html.indexOf(">All mercs<")).toBeGreaterThan(classes);
+		const section = html.slice(classes, html.indexOf(">All mercs<"));
+		expect(section).toContain("Scout");
+		expect(section).toContain("1,430");
+		expect(section).toContain("3rd of 1,200");
+		expect(section).toContain("Top 1%");
+		// Four mercs are too few for a percentage.
+		expect(section).toContain("2nd of 4");
+		expect(section.match(/Top /g)?.length).toBe(1);
+		// A stat and a class with nothing counted are not there.
+		expect(section).not.toContain("Robots marked for death");
+		expect(section).not.toContain("Pyro");
+		expect(section).not.toContain("Season 1");
+	});
+
+	test("class stats from an API without places keep their unit", () => {
+		answer(store.gateRead, only("mvmStats"));
+		loads.community = ready(COMMUNITY);
+		loads.player = ready({ ...SHEET, career: { headsCollected: 12 } });
+		const html = render(
+			<Screen authenticated season={SEASON} steamId={MERC} />
+		);
+		expect(html).toContain(">Class stats<");
+		expect(html).toContain("Demoman");
+		expect(html).not.toMatch(PLACE);
+	});
+
+	test("no class stat counted: no class stats, and no zero for them", () => {
+		answer(store.gateRead, only("mvmStats"));
+		loads.community = ready(COMMUNITY);
+		loads.player = ready(SHEET);
+		const html = render(
+			<Screen authenticated season={SEASON} steamId={MERC} />
+		);
+		expect(html).not.toContain("Class stats");
+		expect(html).not.toContain("Robots milked");
+		expect(html).toContain("Robots marked for death");
 	});
 
 	test("signed out: the sign-in strip asks for your own sheet", () => {

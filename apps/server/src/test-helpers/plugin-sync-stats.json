@@ -59,7 +59,18 @@
     "topWaves": 12000,
     "flawlessVictories": 12500,
     "healingReceived": 13000,
-    "healthOnHit": 13500
+    "healthOnHit": 13500,
+    "robotsMilked": 14000,
+    "robotsJarated": 14500,
+    "bannersDeployed": 15000,
+    "alliesBuffed": 15500,
+    "projectilesReflected": 16000,
+    "robotsAirblasted": 16500,
+    "headsCollected": 17000,
+    "stickybombKills": 17500,
+    "projectilesDestroyed": 18000,
+    "minigunKills": 18500,
+    "robotsSapped": 19000
   },
   "run": {
     "scoreboard": {
@@ -97,7 +108,18 @@
       "wavesLost": 6900,
       "topWaves": 7200,
       "healingReceived": 7800,
-      "healthOnHit": 8100
+      "healthOnHit": 8100,
+      "robotsMilked": 8400,
+      "robotsJarated": 8700,
+      "bannersDeployed": 9000,
+      "alliesBuffed": 9300,
+      "projectilesReflected": 9600,
+      "robotsAirblasted": 9900,
+      "headsCollected": 10200,
+      "stickybombKills": 10500,
+      "projectilesDestroyed": 10800,
+      "minigunKills": 11100,
+      "robotsSapped": 11400
     }
   }
 }

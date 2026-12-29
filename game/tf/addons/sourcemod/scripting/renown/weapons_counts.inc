@@ -248,11 +248,13 @@ void CountRenownWeaponCharge(int client)
 
 public void Event_RenownWeaponBanner(Event event, const char[] name, bool dontBroadcast)
 {
+    int owner = GetClientOfUserId(event.GetInt("buff_owner"));
+    // Its allies count again, also for the class stats (class_stats.inc).
+    ForgetRenownWeaponAllies(owner);
+    CountRenownClassStatBanner(owner);
     if (IsRenownWeaponMasteryActive())
     {
-        int owner = GetClientOfUserId(event.GetInt("buff_owner"));
         CountRenownWeaponCharge(owner);
-        ForgetRenownWeaponAllies(owner);
     }
 }
 

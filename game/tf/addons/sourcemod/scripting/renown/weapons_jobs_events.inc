@@ -119,7 +119,13 @@ public void Event_RenownWeaponAlly(Event event, const char[] name, bool dontBroa
 {
     int ally = GetClientOfUserId(event.GetInt("userid"));
     int owner = GetClientOfUserId(event.GetInt("buff_owner"));
-    if (ally < 1 || owner < 1 || ally == owner || g_WeaponAllyBuffed[owner][ally] || !IsRenownWeaponMasteryActive())
+    if (ally < 1 || owner < 1 || ally == owner || g_WeaponAllyBuffed[owner][ally])
+    {
+        return;
+    }
+    g_WeaponAllyBuffed[owner][ally] = true;
+    CountRenownClassStatAlly(owner);
+    if (!IsRenownWeaponMasteryActive())
     {
         return;
     }
@@ -128,7 +134,6 @@ public void Event_RenownWeaponAlly(Event event, const char[] name, bool dontBroa
     {
         return;
     }
-    g_WeaponAllyBuffed[owner][ally] = true;
     AddRenownWeaponCount(record, GetRenownWeaponEntityDefindex(GetPlayerWeaponSlot(owner, 1)), RENOWN_WM_ALLIES, 1);
 }
 
@@ -141,6 +146,7 @@ void CountRenownWeaponJar(int attacker, int victim)
     {
         return;
     }
+    CountRenownClassStatJar(attacker);
     if (!CountRenownWeaponItem(attacker, RENOWN_WMI_JARATE, RENOWN_WM_COVERED, 1))
     {
         CountRenownWeaponItem(attacker, RENOWN_WMI_MAD_MILK, RENOWN_WM_COVERED, 1);
@@ -167,12 +173,17 @@ public void Event_RenownWeaponGas(Event event, const char[] name, bool dontBroad
 // the ones the sapper's blast reached.
 void CountRenownWeaponSap(int robot)
 {
-    if (!IsRenownWeaponRobot(robot) || !IsRenownWeaponMasteryActive())
+    if (!IsRenownWeaponRobot(robot))
     {
         return;
     }
     int spy = FindRenownWeaponSapperOwner(robot);
-    if (spy != -1 && !CountRenownWeaponItem(spy, RENOWN_WMI_SAPPER, RENOWN_WM_COVERED, 1))
+    if (spy == -1)
+    {
+        return;
+    }
+    CountRenownClassStatSap(spy);
+    if (IsRenownWeaponMasteryActive() && !CountRenownWeaponItem(spy, RENOWN_WMI_SAPPER, RENOWN_WM_COVERED, 1))
     {
         CountRenownWeaponItem(spy, RENOWN_WMI_RED_TAPE_RECORDER, RENOWN_WM_COVERED, 1);
     }

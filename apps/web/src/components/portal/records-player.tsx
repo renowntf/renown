@@ -42,6 +42,7 @@ import { usePlayerStatSheet } from "../use-mvm-stats";
 import { usePlayerShowcase } from "../use-showcase";
 import { useTimerAnswer } from "../use-timer";
 import { usePlayerWeaponMastery } from "../use-weapon-mastery";
+import { ClassStats } from "./class-stats";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
@@ -422,7 +423,7 @@ export function RecordsPlayer({
 			/>
 			<PlayerSections
 				key={steamId}
-				ready={showcaseDone && weapons.done}
+				ready={showcaseDone && weapons.done && sheet.status !== "loading"}
 				steamId={player.steamId}
 			>
 				<PlayerPrestige season={shared.season} steamId={player.steamId} />
@@ -439,6 +440,8 @@ export function RecordsPlayer({
 					displayName={player.displayName}
 					steamId={player.steamId}
 				/>
+
+				<ClassStats load={sheet} season={shared.season} />
 
 				<PublicLoadout
 					displayName={player.displayName}

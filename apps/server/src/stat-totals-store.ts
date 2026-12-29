@@ -1,8 +1,10 @@
 import {
+	type ClassStatTotals,
 	COMMUNITY_STAT_KEYS,
 	type CommunityStatsAnswer,
 	isCatalogStatKey,
 	type PlayerStatSheet,
+	RANKED_CLASS_STATS,
 	rankStatBoard,
 	safeCount,
 	STAT_CATALOG,
@@ -102,6 +104,10 @@ const CLAIM_TRIES = 5;
  * a race with another one of the same server and merc reads the new mark and
  * tries again, so its growth is measured from the report counted just before
  * it, never from an older one (which would count the same growth twice).
+ *
+ * A stat the report does not name keeps its place in the mark: a game server
+ * leaves the class stats out until this API says it takes them, and the
+ * report that names them again must only add what they grew by.
  */
 async function claimReport(
 	db: Db,
@@ -134,12 +140,19 @@ async function claimReport(
 		if (known !== null && known >= report.sequence) {
 			return { base: null, counted: true };
 		}
+		const base = isRecord(mark.stats) ? mark.stats : {};
 		const result = await marks.updateOne(
 			{ _id, sequence: known ?? { $exists: false } },
-			{ $set: { sequence: report.sequence, stats, updatedAt: report.now } }
+			{
+				$set: {
+					sequence: report.sequence,
+					stats: { ...base, ...stats },
+					updatedAt: report.now,
+				},
+			}
 		);
 		if (result.matchedCount === 1) {
-			return { base: isRecord(mark.stats) ? mark.stats : {}, counted: false };
+			return { base, counted: false };
 		}
 	}
 	// Still losing: the next report of this server and merc counts the
@@ -289,6 +302,41 @@ export async function readStatCandidates(
 			},
 		];
 	});
+}
+
+/** Every merc's class stats (game-data class-stats.ts) in both scopes, in one
+ *  read, for where one merc stands among them. */
+export async function readClassStatTotals(
+	db: Db,
+	seasonNumber: number
+): Promise<Record<StatScope, ClassStatTotals[]>> {
+	const paths = { career: "career", season: `seasons.${seasonNumber}` };
+	const fields = RANKED_CLASS_STATS.flatMap((stat) => [
+		`${paths.career}.${stat}`,
+		`${paths.season}.${stat}`,
+	]);
+	const docs = await db
+		.collection(STAT_TOTALS)
+		.find(
+			{},
+			{
+				projection: {
+					steamId: 1,
+					...Object.fromEntries(fields.map((field) => [field, 1])),
+				},
+			}
+		)
+		.limit(STAT_BOARD_READ_LIMIT)
+		.toArray();
+	const totals = (path: string): ClassStatTotals[] =>
+		docs.flatMap((doc) => {
+			const steamId = typeof doc.steamId === "string" ? doc.steamId : "";
+			const counts = countsOf(readPath(doc, path));
+			return STEAM_ID.test(steamId) && Object.keys(counts).length > 0
+				? [{ counts, steamId }]
+				: [];
+		});
+	return { career: totals(paths.career), season: totals(paths.season) };
 }
 
 /** One stat board: the top mercs, without countries or Steam names yet. */

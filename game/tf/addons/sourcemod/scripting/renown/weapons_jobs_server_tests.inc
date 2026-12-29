@@ -7,6 +7,7 @@
 // messages and conditions. Included from weapons_jobs_tests.inc.
 
 #include "renown/sentry_spawn_tests.inc"
+#include "renown/class_stats_tests.inc"
 
 public void RenownTest_WeaponJobsLive()
 {
@@ -37,6 +38,8 @@ public void RenownTest_WeaponJobsLive()
         RunRenownWeaponJobEngineer(merc, robot);
         RunRenownWeaponJobHealth(merc, ally, robot);
         RunRenownWeaponJobHealers(merc, ally);
+        // What the same events count for the class stats (class_stats.inc).
+        RunRenownClassStatJobs(merc, ally, robot);
         RunRenownWeaponJobRevolver(merc, robot);
     }
     g_LiveWaveRunning = savedWave;

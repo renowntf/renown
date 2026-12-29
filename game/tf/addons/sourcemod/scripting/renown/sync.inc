@@ -159,8 +159,11 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
         LogError("Renown backend sync failed with HTTP status %d", response.Status);
         // The TF2 items it carried go with the next sync (tf_loadout.inc).
         ForgetRenownTfLoadoutSent(client);
+        ForgetRenownClassStatsTaken();
         return;
     }
+    // Whether this API takes the class stats (class_stats.inc).
+    ReadRenownClassStatsTaken(response);
     if (client >= 1 && client <= MaxClients)
     {
         // XP from the merc's other servers, before anything below pays XP, so

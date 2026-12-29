@@ -17,6 +17,7 @@ import {
 	formatStatFull,
 	formatStatShort,
 	isCatalogStatKey,
+	isUncountedClassStat,
 	STAT_CATALOG,
 	STAT_GROUPS,
 	STAT_SCOPES,
@@ -77,7 +78,8 @@ export function statCell(entry: StatDefinition, stored: unknown): StatCell {
 /**
  * The stats in `keys` (every catalog stat by default) grouped Combat to
  * Survival, in catalog order. A key with no value counts as 0. Groups with
- * nothing in them are left out.
+ * nothing in them are left out, and so is a class's own stat (robots milked)
+ * while it is 0: few mercs have all of them.
  */
 export function statSections(
 	values: Readonly<Record<string, unknown>>,
@@ -86,7 +88,10 @@ export function statSections(
 	const wanted = new Set(keys);
 	return STAT_GROUPS.flatMap((group) => {
 		const cells = STAT_CATALOG.filter(
-			(entry) => entry.group === group.id && wanted.has(entry.id)
+			(entry) =>
+				entry.group === group.id &&
+				wanted.has(entry.id) &&
+				!isUncountedClassStat(entry.id, values[entry.id])
 		).map((entry) => statCell(entry, values[entry.id]));
 		return cells.length > 0
 			? [{ cells, id: group.id, label: group.label }]

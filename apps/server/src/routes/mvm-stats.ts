@@ -1,10 +1,14 @@
 import {
 	type CatalogStatKey,
+	type ClassStatSheet,
+	type ClassStatTotals,
 	type CommunityStatsAnswer,
+	classStatStandings,
 	isCatalogStatKey,
 	isCountryCode,
 	type StatBoardAnswer,
 	STAT_SCOPES,
+	type StatScope,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -16,6 +20,7 @@ import { softly } from "../lib/or-default";
 import { TtlCache } from "../run-stats";
 import { Database } from "../services/database";
 import {
+	readClassStatTotals,
 	readCommunityStats,
 	readStatBoardRows,
 	readStatSheet,
@@ -26,7 +31,9 @@ import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 
 // MvM stats (game-data mvm-stats.ts), all public:
-//   GET /api/renown/stats/player/:steamId   one merc's career and season
+//   GET /api/renown/stats/player/:steamId   one merc's career and season,
+//                                           and where they stand in the
+//                                           class stats (class-stats.ts)
 //   GET /api/renown/stats/board?stat=&scope=career|season&country=
 //   GET /api/renown/stats/community         every merc's totals added up
 // The totals are kept by stat-totals-store.ts from the game servers' syncs.
@@ -50,12 +57,39 @@ const boardQuerySchema = z
 	.strict();
 
 const boardCache = new TtlCache<StatBoardAnswer>(TTL_MS, 500);
+const classStatCache = new TtlCache<Record<StatScope, ClassStatTotals[]>>(
+	TTL_MS,
+	1
+);
 const communityCache = new TtlCache<CommunityStatsAnswer>(TTL_MS, 1);
 
 const seasonNow = Effect.gen(function* () {
 	const config = yield* readRenownConfig;
 	const now = yield* Clock.currentTimeMillis;
 	return { now, seasonNumber: seasonInForce(config, new Date(now)).number };
+});
+
+/** Every merc's class stats, read at most once per TTL_MS. Null when they
+ *  cannot be read: the sheet is then sent without the standings. */
+const classStatField = Effect.fn("classStatField")(function* (
+	seasonNumber: number,
+	now: number
+) {
+	const key = String(seasonNumber);
+	const kept = classStatCache.get(key, now);
+	if (kept) {
+		return kept;
+	}
+	const database = yield* Database;
+	const field = yield* database
+		.run((db) => readClassStatTotals(db, seasonNumber))
+		.pipe(
+			softly("Renown could not read the class stat standings", () => null)
+		);
+	if (field) {
+		classStatCache.set(key, field, now);
+	}
+	return field;
 });
 
 /** Steam names for the board; a Steam failure keeps the fallback names. */
@@ -103,7 +137,23 @@ export function registerMvmStatsRoutes(app: Hono<AppEnv>): void {
 						)
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
-				return c.json(sheet, 200, PUBLIC);
+				const field = yield* classStatField(seasonNumber, now);
+				const answer: ClassStatSheet = field
+					? {
+							...sheet,
+							classRanks: {
+								career: classStatStandings(field.career, {
+									counts: sheet.career,
+									steamId,
+								}),
+								season: classStatStandings(field.season, {
+									counts: sheet.season,
+									steamId,
+								}),
+							},
+						}
+					: sheet;
+				return c.json(answer, 200, PUBLIC);
 			})
 		)
 	);

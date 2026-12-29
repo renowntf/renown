@@ -242,6 +242,10 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 						achievements: payouts.achievements,
 						barsEarned,
 						birthday,
+						// This API takes the class stats (game-data
+						// class-stat-keys.ts). The plugin sends them only then: an
+						// older API refuses a sync with a stat it does not know.
+						classStats: true,
 						collector: payouts.collector,
 						// Counts from the merc's other servers to go on from.
 						contractShare: contractShared,

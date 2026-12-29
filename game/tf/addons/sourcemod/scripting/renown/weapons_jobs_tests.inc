@@ -8,7 +8,7 @@
 
 #if defined RENOWN_TESTS
 
-#define RENOWN_WMJ_TEST_MAX_CHECKS 96
+#define RENOWN_WMJ_TEST_MAX_CHECKS 128
 
 char g_WeaponJobTestNames[RENOWN_WMJ_TEST_MAX_CHECKS][96];
 int g_WeaponJobTestFound[RENOWN_WMJ_TEST_MAX_CHECKS];

@@ -12,6 +12,7 @@ void RunRenownMvmStatsTests()
 {
     RunRenownTestSuite("mvm stats scoreboard and events", RenownTest_MvmStats);
     RunRenownTestSuite("mvm stat keys match game-data", RenownTest_MvmStatKeyParity);
+    RunRenownTestSuite("class stats", RenownTest_ClassStats);
 #if defined _ripext_included_
     RunRenownTestSuite("mvm stats in the sync payload", RenownTest_MvmStatsSyncPayload);
 #endif
@@ -162,10 +163,21 @@ public void RenownTest_MvmStatsSyncPayload()
         g_MvmRunBaseOld[client][index] = 10 * (view_as<int>(g_MvmRunOldStats[index]) + 1);
     }
 
+    // An API that does not know the class stats gets none of them.
+    bool savedTaken = g_RenownClassStatsTaken;
+    g_RenownClassStatsTaken = false;
+    JSONObject older = new JSONObject();
+    AddRenownMvmStatsSync(client, older);
+    AssertTrue("an older API gets the older stats", older.HasKey("healthOnHit"));
+    AssertFalse("an older API gets no class stat", older.HasKey("robotsMilked"));
+    delete older;
+    g_RenownClassStatsTaken = true;
+
     JSONObject payload = new JSONObject();
     AddRenownStatsSync(client, payload);
     JSONObject scoreboard = new JSONObject();
     FillRenownMvmRunScoreboard(client, scoreboard);
+    g_RenownClassStatsTaken = savedTaken;
     JSONObject run = new JSONObject();
     run.Set("scoreboard", scoreboard);
     payload.Set("run", run);
@@ -186,6 +198,7 @@ public void RenownTest_MvmStatsSyncPayload()
     AssertEq("the run scoreboard has the tank damage of the run", scoreboard.GetInt("tankDamage"), 300);
     AssertEq("the run scoreboard has the damage of the run", scoreboard.GetInt("damage"), 30 * (view_as<int>(Stat_Damage) + 1));
     AssertEq("the run scoreboard has the healing of the run", scoreboard.GetInt("healing"), 30 * (view_as<int>(Stat_Healing) + 1));
+    AssertTrue("the run scoreboard has the class stats", scoreboard.HasKey("robotsSapped"));
     AssertFalse("a run scoreboard has no flawless victories", scoreboard.HasKey("flawlessVictories"));
 
     char path[PLATFORM_MAX_PATH];

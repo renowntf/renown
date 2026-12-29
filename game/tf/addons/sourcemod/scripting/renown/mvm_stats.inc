@@ -40,6 +40,18 @@ enum RenownMvmStat
     MvmStat_FlawlessVictories,
     MvmStat_HealingReceived,
     MvmStat_HealthOnHit,
+    // What each class does (class_stats.inc).
+    MvmStat_RobotsMilked,
+    MvmStat_RobotsJarated,
+    MvmStat_BannersDeployed,
+    MvmStat_AlliesBuffed,
+    MvmStat_ProjectilesReflected,
+    MvmStat_RobotsAirblasted,
+    MvmStat_HeadsCollected,
+    MvmStat_StickybombKills,
+    MvmStat_ProjectilesDestroyed,
+    MvmStat_MinigunKills,
+    MvmStat_RobotsSapped,
     MvmStat_Count,
 };
 
@@ -72,6 +84,17 @@ char g_MvmStatJsonNames[MvmStat_Count][] =
     "flawlessVictories",
     "healingReceived",
     "healthOnHit",
+    "robotsMilked",
+    "robotsJarated",
+    "bannersDeployed",
+    "alliesBuffed",
+    "projectilesReflected",
+    "robotsAirblasted",
+    "headsCollected",
+    "stickybombKills",
+    "projectilesDestroyed",
+    "minigunKills",
+    "robotsSapped",
 };
 
 // player_death crit_type for a full critical hit (resource/modevents.res).
@@ -139,6 +162,7 @@ void InitRenownMvmStats()
     HookEventEx("mvm_scout_marked_for_death", Event_RenownMvmStat, EventHookMode_Post);
     HookEventEx("player_healonhit", Event_RenownMvmStat, EventHookMode_Post);
     HookEventEx("teamplay_flag_event", Event_RenownMvmStat, EventHookMode_Post);
+    InitRenownClassStats();
     InitRenownMvmScoreboard();
 }
 
@@ -262,6 +286,7 @@ void CountRenownMvmRobotKill(int attacker, int victim, Event event)
     {
         AddMvmStat(attacker, MvmStat_SentryKills, 1);
     }
+    CountRenownClassStatKill(attacker, event);
 }
 
 // A merc died for real (no Dead Ringer feign): the run is not flawless.
@@ -392,6 +417,8 @@ int CountRenownMvmUpgrades(KeyValues kv)
     }
     return bought > 0 ? bought : 1;
 }
+
+#include "renown/class_stats.inc"
 
 #include "renown/mvm_stats_store.inc"
 

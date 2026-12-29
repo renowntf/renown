@@ -13,14 +13,14 @@
 import { env } from "@renown/env/web";
 import type {
 	CatalogStatKey,
+	ClassStatSheet,
 	CommunityStatsAnswer,
-	PlayerStatSheet,
 	StatBoardAnswer,
 	StatScope,
 } from "@renown/game-data";
 import {
+	parseClassStatSheet,
 	parseCommunityStats,
-	parsePlayerStatSheet,
 	parseStatBoard,
 } from "@renown/game-data";
 import { useEffect, useState } from "react";
@@ -82,13 +82,14 @@ function useStatAnswer<T>(
 	return load;
 }
 
-/** One merc's stat sheet; missing without a Steam ID. */
+/** One merc's stat sheet, with their places in the class stats; missing
+ *  without a Steam ID. */
 export function usePlayerStatSheet(
 	steamId: string | null
-): StatLoad<PlayerStatSheet> {
+): StatLoad<ClassStatSheet> {
 	return useStatAnswer(
 		steamId ? `/api/renown/stats/player/${encodeURIComponent(steamId)}` : null,
-		parsePlayerStatSheet
+		parseClassStatSheet
 	);
 }
 

@@ -24,6 +24,15 @@ Renown stores the MvM-supported career counters plus the run metrics needed for 
 
 The API refuses a snapshot with a stat key it does not know, so the API is updated before a plugin that sends a new one.
 
+### Class stats
+
+Eleven MvM stats exist for the class stats on Records: `robotsMilked`, `robotsJarated`, `bannersDeployed`, `alliesBuffed`, `projectilesReflected`, `robotsAirblasted`, `headsCollected`, `stickybombKills`, `projectilesDestroyed`, `minigunKills` and `robotsSapped` (`packages/game-data/src/class-stat-keys.ts`, counted in `renown/class_stats.inc`). The other class stats (headshots, backstabs, UberCharges, shield damage, marks, buildings, sentry kills) are stats that were already sent; `CLASS_STATS` in `class-stats.ts` says which class shows which two.
+
+- **Order of updates:** the sync answer has `classStats: true` from an API that knows them. The plugin sends the eleven keys only after it has read that, and stops after a failed sync until the next answer. So a new plugin works with an older API, and an older plugin just never sends them.
+- **Never twice:** they are running totals in the same `stats` and `run.scoreboard` as the rest, and the API adds what each grew by since its mark for that server and merc. A snapshot that leaves keys out keeps their marks, so a key that comes back is not counted again from zero.
+- **Ranks:** `GET /api/renown/stats/player/:steamId` answers `classRanks` with the merc's `rank` and `of` per stat, for the career and the season. The mercs' totals behind it are cached for 30 seconds. When they cannot be read, the sheet still answers, without `classRanks`.
+- **Projectiles destroyed:** TF2 has no event for a rocket a minigun shoots down. The plugin reads the `BreakModelRocketDud` user message and credits the Heavy whose running minigun is aimed at that point, with TF2's own reach (300 units) and width (38 units).
+
 Time is sampled while a run is active. Wave completion updates the personal best and writes a `leaderboard_runs` row containing server, map, mode, Mission ID, wave, duration, completion state, and the active 2x event ID when one applies.
 
 ## Run records and leaderboards

@@ -217,7 +217,11 @@ void AddRenownMvmStatsSync(int client, JSONObject stats)
     SampleRenownMvmScoreboard(client);
     for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
     {
-        stats.SetInt(g_MvmStatJsonNames[stat], g_MvmStats[client][stat]);
+        // An older API knows no class stats (class_stats.inc).
+        if (IsRenownMvmStatSent(stat))
+        {
+            stats.SetInt(g_MvmStatJsonNames[stat], g_MvmStats[client][stat]);
+        }
     }
 }
 
@@ -243,7 +247,7 @@ void FillRenownMvmRunScoreboard(int client, JSONObject scoreboard)
     }
     for (RenownMvmStat stat = MvmStat_TankDamage; stat < MvmStat_Count; stat++)
     {
-        if (stat != MvmStat_FlawlessVictories)
+        if (stat != MvmStat_FlawlessVictories && IsRenownMvmStatSent(stat))
         {
             scoreboard.SetInt(g_MvmStatJsonNames[stat], RenownMvmGrown(g_MvmRunBase[client][stat], g_MvmStats[client][stat]));
         }

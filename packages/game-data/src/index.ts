@@ -36,6 +36,8 @@ export * from "./chat-system";
 export * from "./class-clears";
 export * from "./class-mastery";
 export * from "./class-mastery-contracts";
+export * from "./class-stat-keys";
+export * from "./class-stats";
 export * from "./collector-level";
 export * from "./collector-progress";
 export * from "./community-goals";
