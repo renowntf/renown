@@ -46,10 +46,6 @@
 		0 5px 0 #0c0a09;
 }
 
-.s0-page .xm-hat__ways > li:not(.xm-hat__or) {
-	box-shadow: none;
-}
-
 /* Seven rewards: four and three, centred, never five and a stray two. */
 .s0-page .xm-part__rewards {
 	display: flex;

@@ -274,7 +274,6 @@
 	color: var(--rn-red-dark);
 	text-align: left;
 	background: rgba(184, 56, 59, 0.1);
-	border-left: 4px solid var(--rn-red);
 	border-radius: var(--rn-r-label);
 }
 

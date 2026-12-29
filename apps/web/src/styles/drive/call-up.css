@@ -113,8 +113,7 @@
 	padding: 14px 18px;
 	color: var(--rn-cream);
 	background: rgba(42, 39, 37, 0.6);
-	border-left: 4px solid var(--rn-gold);
-	border-radius: 0 8px 8px 0;
+	border-radius: 8px;
 }
 
 .dr-teaser b {
