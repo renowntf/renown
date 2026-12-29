@@ -8,7 +8,8 @@
 // Every board is a board (board-gate.tsx): the picker lists only the boards
 // with rows, a board asked for with none opens the first that has some, and
 // with one board left the picker gives way to its name. With no board at all
-// the section is left out.
+// the section is left out. The region picker (region-filter.tsx) narrows every
+// board to one region's mercs; the picker keeps the boards everyone has.
 
 import {
 	DEFAULT_PROFILE,
@@ -20,7 +21,7 @@ import {
 	pickShown,
 } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
-import { type ChangeEvent, useCallback } from "react";
+import { type ChangeEvent, useCallback, useContext } from "react";
 
 import { useBoardsShown } from "../board-gate";
 import {
@@ -28,6 +29,7 @@ import {
 	type LevelBoardRoute,
 } from "../level-boards-view";
 import { playerFacing } from "../playlist-data";
+import { useRegionLeaderboards } from "../use-region-leaderboards";
 import {
 	LevelBoardPanel,
 	LevelBoardPicks,
@@ -36,6 +38,7 @@ import {
 	useLevelChoices,
 } from "./level-boards";
 import { Podium, type PodiumPlace } from "./podium";
+import { RecordsRegion, RegionEmpty, RegionPicker } from "./region-filter";
 import { EmptyState, formatDuration, formatNumber, Rule } from "./shared";
 import { usePickRow } from "./stats-pick-row";
 import { StatsSide } from "./stats-side";
@@ -146,7 +149,7 @@ interface FoundRow {
 
 /** A search: every board with rows; else the chosen board from fourth on. */
 function rowsOf(
-	snapshot: PortalSnapshot,
+	boards: Partial<LeaderboardSnapshot>,
 	scopes: readonly Scope[],
 	chosen: ScopeEntry,
 	search: string,
@@ -157,7 +160,7 @@ function rowsOf(
 	}
 	return SCOPES.filter((entry) => scopes.includes(entry.id))
 		.flatMap((entry) =>
-			snapshot.leaderboards[entry.id].map((row) => ({ from: entry, row }))
+			(boards[entry.id] ?? []).map((row) => ({ from: entry, row }))
 		)
 		.filter(({ row }) => row.displayName.toLowerCase().includes(search))
 		.slice(0, 20);
@@ -190,6 +193,9 @@ function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
 	const [picked, setScope] = useBackState<Scope>("boards:scope", "season");
 	const [query, setQuery] = useBackState("boards:query", "");
 	const scopes = useLeaderboardScopes(snapshot);
+	const region = useContext(RecordsRegion);
+	const regional = useRegionLeaderboards(region);
+	const boards = region ? regional : snapshot.leaderboards;
 	// The search reads the leaderboards' rows: with none there is no search.
 	const searchable = scopes.length > 0;
 	const search = searchable ? query.trim().toLowerCase() : "";
@@ -227,8 +233,8 @@ function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
 	}
 
 	const chosen: ScopeEntry = { id: scope, label: LABELS[scope] };
-	const board = levelOpen ? [] : snapshot.leaderboards[scope];
-	const rows = rowsOf(snapshot, scopes, chosen, search, board);
+	const board = levelOpen ? [] : (boards[scope] ?? []);
+	const rows = rowsOf(boards, scopes, chosen, search, board);
 	const myName = myNameOf(snapshot);
 	const places = placesOf(scope, search ? [] : board.slice(0, 3), myName);
 	// Your own place on the open board, pinned under the ranks when you are on it.
@@ -264,6 +270,7 @@ function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
 						/>
 					</div>
 				) : null}
+				<RegionPicker />
 				{searchable ? (
 					<input
 						aria-label="Find a merc by name"
@@ -281,6 +288,9 @@ function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
 			<div className="sv-board__body">
 				<Podium entries={places} key={scope} />
 				<BoardRows rows={rows} search={search} />
+				{region && !search && !levelOpen && boards[scope]?.length === 0 ? (
+					<RegionEmpty region={region} />
+				) : null}
 				{level && levelOpen ? (
 					<LevelBoardPanel
 						choices={levels}

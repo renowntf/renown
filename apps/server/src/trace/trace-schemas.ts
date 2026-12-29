@@ -87,6 +87,8 @@ export const gameTraceSchema = z.object({
 		.array(
 			z.object({
 				file: z.string().regex(/^[A-Za-z0-9_.-]{1,64}$/),
+				/** The map the line was read on; older plugins send none. */
+				map: short(64).optional(),
 				text: short(1000),
 			})
 		)

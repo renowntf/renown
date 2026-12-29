@@ -13,6 +13,7 @@ import { GameServers } from "./services/game-servers";
 import { Parties } from "./services/party";
 import { PostMatch } from "./services/post-match";
 import { Queue } from "./services/queue";
+import { REQUEST_ID } from "./trace/trace-model";
 
 // The edge between Hono and Effect. Hono owns routing, middleware and the
 // response. Each handler is an Effect that reads its services from one shared
@@ -49,8 +50,15 @@ const AppLayer = Layer.mergeAll(
 /** Builds the services once, on the first request, and closes them on dispose. */
 export const runtime = ManagedRuntime.make(AppLayer);
 
+/** The request id of this request, as requestIdMiddleware set it. */
+export function requestIdOf(c: Context): string | undefined {
+	const id = c.req.header("x-request-id");
+	return id && REQUEST_ID.test(id) ? id : undefined;
+}
+
 /**
- * Turns an Effect handler into a Hono handler. An `ApiError` becomes its JSON
+ * Turns an Effect handler into a Hono handler. Each line it logs
+ * (Effect.logWarning and the like) carries the request id. An `ApiError` becomes its JSON
  * answer. A `DatabaseError` no handler recovered from is a server fault, so
  * it is thrown for Hono and the request log to report as a 500.
  */
@@ -72,7 +80,8 @@ export function route(
 							)
 						),
 					DatabaseError: (error) => Effect.die(error.cause),
-				})
+				}),
+				Effect.annotateLogs({ requestId: requestIdOf(c) ?? "none" })
 			)
 		);
 }

@@ -59,6 +59,7 @@ import { RecordsTotals, totalRuns } from "./records-totals";
 import { MissionsIndex } from "./records-view-missions";
 import { RankingView } from "./records-view-ranking";
 import { RecentView } from "./records-view-recent";
+import { RecordsRegion } from "./region-filter";
 import { formatNumber } from "./shared";
 import { type StatsViewId, useStatsTabs } from "./stats-tabs";
 
@@ -140,11 +141,15 @@ export function RecordsView({
 				/>
 			);
 	}
+	const region =
+		route.kind === "hub" || route.kind === "board" ? route.region : null;
 	return (
 		<RecordsNav.Provider value={onNavigate}>
-			<div className="rn-view rc" data-testid="records">
-				{screen}
-			</div>
+			<RecordsRegion.Provider value={region ?? null}>
+				<div className="rn-view rc" data-testid="records">
+					{screen}
+				</div>
+			</RecordsRegion.Provider>
 		</RecordsNav.Provider>
 	);
 }

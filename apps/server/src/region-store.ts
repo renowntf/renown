@@ -3,11 +3,11 @@ import {
 	playerRegionCountries,
 	playerRegionOf,
 	resolveCountry,
-	withPlayerRegions,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { countryMercs, countryView } from "./country-boards-store";
 import {
 	COUNTRY_MERCS_LIMIT,
 	PLAYER_COUNTRIES,
@@ -56,14 +56,36 @@ export const regionMercs = Effect.fn("regionMercs")(function* (
 		.pipe(orUnavailable(UNAVAILABLE));
 });
 
+/** What a board may be narrowed to: a country, a region, or both. */
+export interface BoardFilter {
+	country?: string | undefined;
+	region?: string | undefined;
+}
+
 /**
- * Every entry (already carrying its country) with its region; with a region
- * filter, only that region's entries, ranked again from 1.
+ * The Steam ids a filtered board ranks, or undefined without a filter. The
+ * board keeps only them BEFORE it cuts to its top 50. A country and a region
+ * together keep the mercs who are in both.
  */
-export function regionView<T extends { country?: string | null; rank: number }>(
-	entries: readonly T[],
-	region: string | undefined
+export const boardMercs = Effect.fn("boardMercs")(function* (
+	filter: BoardFilter
 ) {
-	const placed = withPlayerRegions(entries);
-	return region ? onlyRegion(placed, region) : placed;
+	const inCountry = yield* countryMercs(filter.country);
+	const inRegion = yield* regionMercs(filter.region);
+	if (!(inCountry && inRegion)) {
+		return inCountry ?? inRegion;
+	}
+	const kept = new Set(inRegion);
+	return inCountry.filter((steamId) => kept.has(steamId));
+});
+
+/** Every entry with its country; with a filter, only the mercs it names,
+ *  ranked again from 1. */
+export function boardView<
+	T extends { country?: string | null; rank: number; steamId?: string | null },
+>(entries: readonly T[], filter: BoardFilter) {
+	return Effect.gen(function* () {
+		const shown = yield* countryView(entries, filter.country);
+		return filter.region ? onlyRegion(shown, filter.region) : shown;
+	});
 }
