@@ -70,6 +70,12 @@ export function lobbyPlaylist(
 }
 
 /**
+ * A merc who queued from a server counts as still on it this long after it
+ * last had them. The ticket notes that every 30 seconds (queue-leave.ts).
+ */
+const ON_SERVER_MS = 60_000;
+
+/**
  * The ticket as its player sees it, after the seats of the plan are written.
  * This is the answer of the playlist queue, which knows no missions: a slot
  * on a server that still loads its mission reads as a server that starts.
@@ -119,6 +125,7 @@ export function publicTicket(
 		mercs: plan.unseated
 			.slice(0, LISTED_MERCS)
 			.map((waiting) => waiting.displayName),
+		onServer: now - (ticket.playing?.seenAt.getTime() ?? 0) < ON_SERVER_MS,
 		playlistId: ticket.playlistId,
 		position:
 			match || preparing

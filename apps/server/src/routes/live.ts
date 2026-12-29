@@ -32,6 +32,7 @@ import { type LiveMatchReport, liveMatchReportSchema } from "../schemas";
 import { readServerAccess } from "../server-access-store";
 import { Database } from "../services/database";
 import { Queue } from "../services/queue";
+import { LIVE_EXPIRE_MS, pushWaveChange } from "../services/queue-wave";
 import { findSteamIdForUser, readRenownConfig } from "../store";
 import {
 	forgetRadar,
@@ -58,9 +59,6 @@ const CLOCK_SKEW_MS = 300_000;
  * the match drops off.
  */
 export const LIVE_KEEP_MS = 120_000;
-
-/** The database drops a match this long after its last report. */
-const LIVE_EXPIRE_MS = 600_000;
 
 export type StoredLiveMatch = Omit<LiveMatchReport, "serverId" | "syncedAt"> & {
 	_id: string;
@@ -360,12 +358,13 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							const collection = db.collection<StoredLiveMatch>(COLLECTION);
 							const last = await collection.findOne(
 								{ _id: report.serverId },
-								{ projection: { steamIds: 1 } }
+								{ projection: { phase: 1, steamIds: 1 } }
 							);
 							await collection.deleteOne({ _id: report.serverId });
 							return last;
 						});
 						pushPresence(report.serverId, gone?.steamIds, []);
+						pushWaveChange(gone, null);
 						noteWatchList(report.serverId, null);
 						yield* settle;
 						return;
@@ -375,7 +374,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							.collection<StoredLiveMatch>(COLLECTION)
 							.findOne(
 								{ _id: report.serverId },
-								{ projection: { steamIds: 1, syncedAt: 1 } }
+								{ projection: { phase: 1, steamIds: 1, syncedAt: 1 } }
 							)
 					);
 					// Reports can arrive out of order. An older one never
@@ -415,6 +414,7 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 					});
 					noteWatchList(serverId, watchSummary(report, isPublic));
 					pushPresence(serverId, existing?.steamIds, steamIds);
+					pushWaveChange(existing, stored);
 					yield* settle;
 					// A queued merc who joined straight from the game leaves the
 					// queue. It never fails the report.

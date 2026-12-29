@@ -1,7 +1,7 @@
 "use client";
 
 // What mercs think of a mission or a map. After every run the game asks
-// "How was that match?" (Bad, Good or Very good) and the API sums the answers:
+// "How was the mission?" (Bad, Good or Very good) and the API sums the answers:
 //   GET /api/renown/ratings/missions   per mission (its popfile)
 //   GET /api/renown/ratings/maps       per map
 // Only missions and maps with at least 5 ratings are listed. The answer is

@@ -16,11 +16,17 @@ import {
 } from "../http";
 import { Database } from "../services/database";
 
-// End-of-match ratings: when a run ends, the game asks every merc "How was
-// that match?" with Very good, Good or Bad, and the game server sends the
-// answer here with the run's map, mission, playlist and modifiers. One rating
-// per merc and run; rating again replaces it. Admins read the summary, to
-// see which missions, playlists and modifiers people enjoy.
+// End-of-match ratings: when a run ends, the game asks every merc two things
+// with Very good, Good or Bad: how the match was (how it went, the players),
+// then how the mission was (the map, mission and mode). The game server sends
+// the answers here with the run's map, mission, playlist and modifiers, first
+// the match alone, then both. One of each per merc and run; rating again
+// replaces them. Admins read the summary, to see which missions, playlists
+// and modifiers people enjoy.
+//
+// Ratings from before there were two questions, and from a plugin that still
+// asks one, have a `rating` and no `missionRating`. That one answer was about
+// the match and the mission together, so it counts for both.
 
 export const MATCH_RATINGS = "renown_match_ratings";
 
@@ -46,10 +52,13 @@ export interface StoredMatchRating {
 	completed: boolean;
 	map: string;
 	mission: string;
+	/** Null when asked and not answered; not set on a one-question rating. */
+	missionRating?: MatchRatingValue | null;
 	mode: string;
 	modifiers: string[];
 	playlist: string | null;
 	ratedAt: Date;
+	/** The match; the mission too on a one-question rating. */
 	rating: MatchRatingValue;
 	runId: string;
 	serverId: string;
@@ -57,11 +66,31 @@ export interface StoredMatchRating {
 	wave: number;
 }
 
+/** What a merc thought of the mission, or null when they did not say. */
+export function missionRatingOf(
+	row: Pick<StoredMatchRating, "missionRating" | "rating">
+): MatchRatingValue | null {
+	return row.missionRating === undefined ? row.rating : row.missionRating;
+}
+
+/** The rows with a mission answer, each with that answer as its `rating`. */
+export function missionAnswers<
+	Row extends Pick<StoredMatchRating, "missionRating" | "rating">,
+>(rows: readonly Row[]): (Row & { rating: MatchRatingValue })[] {
+	return rows.flatMap((row) => {
+		const rating = missionRatingOf(row);
+		return rating ? [{ ...row, rating }] : [];
+	});
+}
+
 const ratingSchema = z
 	.object({
 		completed: z.boolean(),
 		map: z.string().regex(/^[a-z0-9_]{1,64}$/),
 		mission: z.string().regex(/^[a-z0-9_-]{0,96}$/),
+		// Empty until the merc answers the second question. An older plugin
+		// does not send it.
+		missionRating: z.enum([...MATCH_RATINGS_VALUES, ""]).optional(),
 		mode: z.enum(["rift", "expedition", "aot"]),
 		modifiers: z.array(z.string().max(32)).max(8),
 		playlist: z.string().max(32),
@@ -119,18 +148,9 @@ function grouped(
 		);
 }
 
-/** The admin summary of every rating. */
-export async function readMatchRatingSummary(db: Db, now: number) {
-	const rows = await db
-		.collection<StoredMatchRating>(MATCH_RATINGS)
-		.find({})
-		.sort({ ratedAt: -1 })
-		.limit(SUMMARY_LIMIT)
-		.toArray();
+/** One side of the ratings, summed up: the match answers or the mission's. */
+function summarize(rows: readonly StoredMatchRating[], now: number) {
 	const total = emptyTally();
-	for (const row of rows) {
-		add(total, row.rating);
-	}
 	const today = Math.floor(now / DAY_MS);
 	const days = new Map<string, Tally>();
 	for (let back = SUMMARY_DAYS - 1; back >= 0; back -= 1) {
@@ -140,6 +160,7 @@ export async function readMatchRatingSummary(db: Db, now: number) {
 		);
 	}
 	for (const row of rows) {
+		add(total, row.rating);
 		const tally = days.get(row.ratedAt.toISOString().slice(0, 10));
 		if (tally) {
 			add(tally, row.rating);
@@ -156,22 +177,40 @@ export async function readMatchRatingSummary(db: Db, now: number) {
 		),
 		byOutcome: grouped(rows, (row) => [row.completed ? "won" : "lost"]),
 		byPlaylist: grouped(rows, (row) => [row.playlist ?? "none"]),
+		total: finish(total),
+	};
+}
+
+/**
+ * The admin summary of every rating: the match answers at the top level, as
+ * before there were two questions, and the mission answers under `mission`.
+ */
+export async function readMatchRatingSummary(db: Db, now: number) {
+	const rows = await db
+		.collection<StoredMatchRating>(MATCH_RATINGS)
+		.find({})
+		.sort({ ratedAt: -1 })
+		.limit(SUMMARY_LIMIT)
+		.toArray();
+	return {
+		...summarize(rows, now),
 		latest: rows.slice(0, SUMMARY_LATEST).map((row) => ({
 			completed: row.completed,
 			map: row.map,
 			mission: row.mission,
+			missionRating: missionRatingOf(row),
 			modifiers: row.modifiers,
 			playlist: row.playlist,
 			ratedAt: row.ratedAt.toISOString(),
 			rating: row.rating,
 			wave: row.wave,
 		})),
-		total: finish(total),
+		mission: summarize(missionAnswers(rows), now),
 	};
 }
 
 export function registerMatchRatingRoutes(app: Hono<AppEnv>): void {
-	// A merc's rating of the run that just ended, from the game server.
+	// A merc's ratings of the run that just ended, from the game server.
 	app.post(
 		"/api/renown/match-rating",
 		route(
@@ -201,6 +240,15 @@ export function registerMatchRatingRoutes(app: Hono<AppEnv>): void {
 				// Unknown modifier or playlist names are dropped, not stored.
 				const modifiers = [...new Set(rating.modifiers.filter(isModifierId))];
 				const playlist = isPlaylistId(rating.playlist) ? rating.playlist : null;
+				// An empty mission answer never takes away one already given: the
+				// two posts of a merc may arrive in either order.
+				const missionAnswer = rating.missionRating
+					? { missionRating: rating.missionRating }
+					: {};
+				const missionAsked =
+					rating.missionRating === ""
+						? { $setOnInsert: { missionRating: null } }
+						: {};
 				yield* database
 					.run((db) =>
 						db.collection<StoredMatchRating>(MATCH_RATINGS).updateOne(
@@ -219,7 +267,9 @@ export function registerMatchRatingRoutes(app: Hono<AppEnv>): void {
 									serverId: rating.serverId,
 									steamId: rating.steamId,
 									wave: rating.wave,
+									...missionAnswer,
 								},
+								...missionAsked,
 							},
 							{ upsert: true }
 						)

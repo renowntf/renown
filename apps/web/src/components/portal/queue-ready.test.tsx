@@ -146,6 +146,44 @@ describe("Ready up", () => {
 	});
 });
 
+describe("In the middle of a wave", () => {
+	const line = "Example Merc 2 is in a wave. Queue when it ends.";
+	const ready = member(2, { ready: true });
+
+	test("Find a game is off with the API's line, and on without one", () => {
+		const status = statusOf([member(1), ready]);
+		const off = drawn({ ...status, waveBlock: line });
+		expect(button(off, "queue-button")).toContain("disabled");
+		expect(off).toContain(line);
+		// The wave ended, or an API from before the line.
+		for (const over of [{ ...status, waveBlock: null }, status]) {
+			expect(button(drawn(over), "queue-button")).not.toContain("disabled");
+		}
+	});
+
+	test("Rejoin and Ready up stay on", () => {
+		const back = drawn({
+			...statusOf([member(1)]),
+			rejoin: {
+				connectAddress: "203.0.113.5:27015",
+				entryId: null,
+				expiresAt: new Date(NOW + 60_000).toISOString(),
+				label: "Example Missions",
+				mapId: "mvm_example",
+				playlistId: "missions",
+				serverId: "teufort-01",
+			},
+			waveBlock: "You are in a wave. Queue when it ends.",
+		});
+		expect(button(back, "rejoin-button")).not.toContain("disabled");
+		const asked = drawn({
+			...statusOf([member(1, asOther), member(2, asMember)]),
+			waveBlock: line,
+		});
+		expect(button(asked, "ready-button")).not.toContain("disabled");
+	});
+});
+
 describe("Leaving the queue", () => {
 	const inQueue = { queued: true, ready: true };
 

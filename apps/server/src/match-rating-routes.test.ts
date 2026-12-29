@@ -152,6 +152,64 @@ describe("End-of-match ratings", () => {
 		expect(database.documents("renown_match_ratings")).toHaveLength(0);
 	});
 
+	test("the match and the mission are kept apart", async () => {
+		// The game sends the match first, then both.
+		await rate(rating({ missionRating: "" }));
+		const rows = () => database.documents("renown_match_ratings");
+		expect(rows()).toHaveLength(1);
+		expect(rows()[0]).toMatchObject({
+			missionRating: null,
+			rating: "very_good",
+		});
+		await rate(rating({ missionRating: "bad" }));
+		expect(rows()).toHaveLength(1);
+		expect(rows()[0]).toMatchObject({
+			missionRating: "bad",
+			rating: "very_good",
+		});
+		// A match answer alone never takes the mission answer away.
+		await rate(rating({ missionRating: "", rating: "good" }));
+		expect(rows()[0]).toMatchObject({ missionRating: "bad", rating: "good" });
+		expect((await rate(rating({ missionRating: "meh" }))).status).toBe(400);
+	});
+
+	test("a rating from a plugin with one question has no mission answer", async () => {
+		await rate(rating());
+		const [row] = database.documents("renown_match_ratings");
+		expect(row && "missionRating" in row).toBe(false);
+	});
+
+	test("the admin summary has both sides; one-question ratings count for both", async () => {
+		await rate(rating({ rating: "good" }));
+		await rate(rating({ missionRating: "bad", steamId: steamB }));
+		await rate(rating({ missionRating: "", runId: "mvm_decoy-1795000200" }));
+		authSession = {
+			user: { id: "admin-1", name: "Example Admin", role: "admin" },
+		};
+		const response = await request("/api/renown/admin/match-ratings");
+		const summary = (await response.json()) as {
+			latest: { missionRating: string | null }[];
+			mission: {
+				byMission: { key: string; tally: { count: number } }[];
+				total: Record<string, number>;
+			};
+			total: Record<string, number>;
+		};
+		expect(summary.total).toMatchObject({ count: 3, good: 1, very_good: 2 });
+		expect(summary.mission.total).toMatchObject({
+			bad: 1,
+			count: 2,
+			good: 1,
+			very_good: 0,
+		});
+		expect(summary.mission.byMission).toMatchObject([
+			{ key: "mvm_decoy_advanced", tally: { count: 2 } },
+		]);
+		expect(
+			summary.latest.map((row) => row.missionRating ?? "none").sort()
+		).toEqual(["bad", "good", "none"]);
+	});
+
 	test("the admin summary counts by playlist, mission, modifier and outcome", async () => {
 		await rate(rating());
 		await rate(rating({ steamId: steamB, rating: "good" }));
@@ -273,6 +331,19 @@ describe("Public mission and map ratings", () => {
 				stars: 3.8,
 			},
 		]);
+	});
+
+	test("uses the mission answer, not the match answer", async () => {
+		await rateMany(5, { missionRating: "bad" }, () => "very_good");
+		// A match rated alone says nothing about the mission.
+		await rateMany(
+			3,
+			{ missionRating: "", runId: "mvm_decoy-4" },
+			() => "very_good"
+		);
+		const [item] = (await publicRatings("missions")).body.items;
+		expect(item?.count).toBe(5);
+		expect(item?.distribution).toEqual({ bad: 5, good: 0, very_good: 0 });
 	});
 
 	test("maps sum every mission played on them", async () => {

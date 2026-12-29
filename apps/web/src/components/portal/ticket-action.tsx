@@ -39,20 +39,24 @@ function openedBefore(key: string): boolean {
  * Opens TF2 once when a ticket first gets a held slot, on whatever screen of
  * the portal the player is looking at. A reload of the page does not open it
  * again, and neither does the hold getting shorter once the player arrived.
+ * A merc who queued from a server is still playing: TF2 never leaves it by
+ * itself, they press Join.
  */
 export function useAutoConnect(ticket: QueueTicket | null): void {
 	const openedRef = useRef<string | null>(null);
 	const match = ticket?.stage === "ready" ? ticket.match : null;
 	const key = match && ticket ? `${match.serverId}:${ticket.joinedAt}` : null;
+	const playing = ticket?.onServer === true;
 	useEffect(() => {
 		if (!(match && key) || openedRef.current === key) {
 			return;
 		}
 		openedRef.current = key;
-		if (!openedBefore(key)) {
+		// Noted for a merc on a server too, so leaving it opens nothing later.
+		if (!openedBefore(key) && !playing) {
 			connectToMatch(match);
 		}
-	}, [key, match]);
+	}, [key, match, playing]);
 }
 
 function Pulse() {

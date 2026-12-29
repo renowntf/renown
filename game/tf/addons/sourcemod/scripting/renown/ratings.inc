@@ -4,10 +4,14 @@
 #define _RENOWN_RATINGS_INCLUDED
 
 // End-of-match rating: a few seconds after a run ends, every merc is asked
-// "How was that match?" with Very good, Good or Bad. The answer goes to the
-// API with the run's map, mission, playlist and modifiers, one per merc and
-// run; rating again replaces it. !rate opens the menu again for a while
-// after the run, to rate late or change the answer.
+// two things, one after the other, each with Very good, Good or Bad: how the
+// match was (how it went, the players), then how the mission was (the map,
+// mission and mode). The match answer is sent at once, so skipping the second
+// question keeps it. The answers go to the API with the run's map, mission,
+// playlist and modifiers, one of each per merc and run; rating again replaces
+// them. !rate asks again for a while after the run, to rate late or change
+// an answer. Neither question names the next map, and the wave line leaves
+// it out while a run can be rated (playlist_notices.inc).
 
 #define RENOWN_RATING_DELAY 4.0
 #define RENOWN_RATING_MENU_SECONDS 30
@@ -23,17 +27,20 @@ char g_RatingMap[PLATFORM_MAX_PATH];
 char g_RatingMission[RENOWN_MAX_RUN_MISSION];
 char g_RatingMode[24];
 char g_RatingPlaylist[32];
+// "Blitz: Rottenburg", what the second question is about.
+char g_RatingMissionLabel[128];
 int g_RatingModifierBits;
 bool g_RatingCompleted;
 int g_RatingWave;
 int g_RatingOpenUntil;
-// The rating each merc gave the run above, by user id: -1 none.
+// What each merc answered for the run above, by user id: -1 none.
 int g_RatingGiven[MAXPLAYERS + 1] = { -1, ... };
+int g_RatingMissionGiven[MAXPLAYERS + 1] = { -1, ... };
 int g_RatingUserId[MAXPLAYERS + 1];
 
 void InitRenownRatings()
 {
-    RegConsoleCmd("sm_rate", CommandRenownRate, "Rate the match that just ended: very good, good or bad");
+    RegConsoleCmd("sm_rate", CommandRenownRate, "Rate the match that just ended and its mission: very good, good or bad");
 }
 
 // Called by FinishRenownRun once the run is over.
@@ -47,6 +54,11 @@ void OnRenownMatchRatingRunEnded(bool completed)
     if (g_PlaylistActive && g_Playlist.playlist >= 0 && g_Playlist.playlist < RENOWN_PLAYLIST_COUNT)
     {
         strcopy(g_RatingPlaylist, sizeof(g_RatingPlaylist), g_RenownPlaylistIds[g_Playlist.playlist]);
+        FormatEx(g_RatingMissionLabel, sizeof(g_RatingMissionLabel), "%s: %s", g_RenownPlaylistLabels[g_Playlist.playlist], g_Playlist.title[0] != '\0' ? g_Playlist.title : g_CurrentMap);
+    }
+    else
+    {
+        FormatEx(g_RatingMissionLabel, sizeof(g_RatingMissionLabel), "%s: %s", GetModeDisplayName(), g_CurrentMap);
     }
     g_RatingModifierBits = g_RenownModifierBits;
     g_RatingCompleted = completed;
@@ -55,6 +67,7 @@ void OnRenownMatchRatingRunEnded(bool completed)
     for (int client = 0; client <= MAXPLAYERS; client++)
     {
         g_RatingGiven[client] = -1;
+        g_RatingMissionGiven[client] = -1;
         g_RatingUserId[client] = 0;
     }
     // With the end screen on, each merc is asked when they close it
@@ -87,16 +100,72 @@ bool IsRenownRatingOpen()
     return g_RatingRunId[0] != '\0' && GetTime() <= g_RatingOpenUntil;
 }
 
+// The first question: the match.
 void ShowRenownRatingMenu(int client)
 {
-    Menu menu = new Menu(MenuHandler_RenownRating);
-    menu.SetTitle("How was that match?\n%s, wave %d\n ", g_RatingCompleted ? "Mission complete" : "Run over", g_RatingWave);
+    char title[192];
+    FormatRenownRatingTitle(title, sizeof(title), false);
+    ShowRenownRatingQuestion(client, title, MenuHandler_RenownRating);
+}
+
+// The second question: the mission. Closing it keeps the match answer.
+void ShowRenownMissionRatingMenu(int client)
+{
+    char title[192];
+    FormatRenownRatingTitle(title, sizeof(title), true);
+    ShowRenownRatingQuestion(client, title, MenuHandler_RenownMissionRating);
+}
+
+void FormatRenownRatingTitle(char[] title, int maxlen, bool mission)
+{
+    if (mission)
+    {
+        FormatEx(title, maxlen, "How was the mission?\nThe map, mission and mode\n%s\n ", g_RatingMissionLabel);
+        return;
+    }
+    FormatEx(title, maxlen, "How was the match?\nHow it went and the players\n%s, wave %d\n ", g_RatingCompleted ? "Mission complete" : "Run over", g_RatingWave);
+}
+
+void ShowRenownRatingQuestion(int client, const char[] title, MenuHandler handler)
+{
+    Menu menu = new Menu(handler);
+    menu.SetTitle("%s", title);
     for (int index = 0; index < sizeof(g_RatingIds); index++)
     {
         menu.AddItem(g_RatingIds[index], g_RatingLabels[index]);
     }
     menu.ExitButton = true;
     menu.Display(client, RENOWN_RATING_MENU_SECONDS);
+}
+
+// The answer picked in either menu, or -1.
+int ReadRenownRatingItem(Menu menu, int item)
+{
+    char id[16];
+    if (!menu.GetItem(item, id, sizeof(id)))
+    {
+        return -1;
+    }
+    for (int index = 0; index < sizeof(g_RatingIds); index++)
+    {
+        if (StrEqual(id, g_RatingIds[index]))
+        {
+            return index;
+        }
+    }
+    return -1;
+}
+
+// Keeps a merc's match answer. A mission answer they gave before stays; one
+// from another merc who had the slot goes.
+void SetRenownMatchAnswer(int client, int answer)
+{
+    if (!HasRenownRated(client))
+    {
+        g_RatingMissionGiven[client] = -1;
+    }
+    g_RatingGiven[client] = answer;
+    g_RatingUserId[client] = GetClientUserId(client);
 }
 
 public int MenuHandler_RenownRating(Menu menu, MenuAction action, int client, int item)
@@ -110,21 +179,35 @@ public int MenuHandler_RenownRating(Menu menu, MenuAction action, int client, in
     {
         return 0;
     }
-    char id[16];
-    if (!menu.GetItem(item, id, sizeof(id)))
+    int answer = ReadRenownRatingItem(menu, item);
+    if (answer >= 0)
+    {
+        SetRenownMatchAnswer(client, answer);
+        SendRenownMatchRating(client);
+        RenownChat(client, "Match rated {value}%s{reset}, {cmd}!rate{reset} to change it", g_RatingLabels[answer]);
+        ShowRenownMissionRatingMenu(client);
+    }
+    return 0;
+}
+
+public int MenuHandler_RenownMissionRating(Menu menu, MenuAction action, int client, int item)
+{
+    if (action == MenuAction_End)
+    {
+        delete menu;
+        return 0;
+    }
+    // Without a match answer another run ended since: this menu is stale.
+    if (action != MenuAction_Select || !IsRenownPlayer(client) || !IsRenownRatingOpen() || !HasRenownRated(client))
     {
         return 0;
     }
-    for (int index = 0; index < sizeof(g_RatingIds); index++)
+    int answer = ReadRenownRatingItem(menu, item);
+    if (answer >= 0)
     {
-        if (StrEqual(id, g_RatingIds[index]))
-        {
-            g_RatingGiven[client] = index;
-            g_RatingUserId[client] = GetClientUserId(client);
-            SendRenownMatchRating(client, index);
-            RenownChat(client, "Rated {value}%s{reset}, {cmd}!rate{reset} to change it", g_RatingLabels[index]);
-            break;
-        }
+        g_RatingMissionGiven[client] = answer;
+        SendRenownMatchRating(client);
+        RenownChat(client, "Mission rated {value}%s{reset}, {cmd}!rate{reset} to change it", g_RatingLabels[answer]);
     }
     return 0;
 }
@@ -166,8 +249,17 @@ void CleanRenownRatingText(char[] text, bool dashes)
     }
 }
 
-void SendRenownMatchRating(int client, int rating)
+// Sends what the merc has answered so far: the match, and the mission once
+// they rated it.
+void SendRenownMatchRating(int client)
 {
+    int matchAnswer = g_RatingGiven[client];
+    int missionAnswer = g_RatingMissionGiven[client];
+    if (matchAnswer < 0)
+    {
+        return;
+    }
+    LogMessage("Renown rating for run %s: match %s, mission %s", g_RatingRunId, g_RatingIds[matchAnswer], missionAnswer >= 0 ? g_RatingIds[missionAnswer] : "not answered");
 #if defined _ripext_included_
     char url[256], token[256], serverId[64], steamId[32];
     if (!GetRenownServerEndpoint("/match-rating", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)) || !GetClientAuthId(client, AuthId_SteamID64, steamId, sizeof(steamId), true))
@@ -210,23 +302,54 @@ void SendRenownMatchRating(int client, int rating)
     delete modifiers;
     payload.SetBool("completed", g_RatingCompleted);
     payload.SetInt("wave", g_RatingWave);
-    payload.SetString("rating", g_RatingIds[rating]);
+    SetRenownRatingAnswers(payload, matchAnswer, missionAnswer);
     payload.SetString("syncedAt", GetIsoTimestamp());
-
-    HTTPRequest request = NewRenownServerRequest(url, token);
-    request.Post(payload, OnRenownMatchRatingResponse);
-    delete payload;
-#else
-    LogMessage("Renown match rating (not sent, no HTTP): %N rated %s %s", client, g_RatingRunId, g_RatingIds[rating]);
+    PostRenownMatchRating(payload);
 #endif
 }
 
 #if defined _ripext_included_
+// "missionRating" always goes along, empty until it is answered: that tells
+// the API "rating" is about the match alone. Without the field it counts for
+// both, as it did when there was one question.
+void SetRenownRatingAnswers(JSONObject payload, int matchAnswer, int missionAnswer)
+{
+    payload.SetString("rating", g_RatingIds[matchAnswer]);
+    payload.SetString("missionRating", missionAnswer >= 0 ? g_RatingIds[missionAnswer] : "");
+}
+
+// Posts a rating. The payload goes with the request and is deleted once it
+// is answered.
+void PostRenownMatchRating(JSONObject payload)
+{
+    char url[256], token[256], serverId[64];
+    if (!GetRenownServerEndpoint("/match-rating", url, sizeof(url), token, sizeof(token), serverId, sizeof(serverId)))
+    {
+        delete payload;
+        return;
+    }
+    HTTPRequest request = NewRenownServerRequest(url, token);
+    request.Post(payload, OnRenownMatchRatingResponse, payload);
+}
+
 public void OnRenownMatchRatingResponse(HTTPResponse response, any data)
 {
+    JSONObject payload = view_as<JSONObject>(data);
+    // An API from before the second question refuses the field it does not
+    // know: it gets the match answer alone, as its one rating.
+    if (response.Status == HTTPStatus_BadRequest && payload.HasKey("missionRating"))
+    {
+        LogMessage("Renown rating: the API refused the two answers, sending the match rating alone");
+        payload.Remove("missionRating");
+        PostRenownMatchRating(payload);
+        return;
+    }
+    delete payload;
     if (response.Status != HTTPStatus_Accepted)
     {
         LogError("Renown match rating was refused with HTTP status %d", response.Status);
     }
 }
 #endif
+
+#include "renown/ratings_tests.inc"
