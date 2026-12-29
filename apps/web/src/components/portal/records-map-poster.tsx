@@ -59,13 +59,18 @@ function useFitLettering(key: string) {
 		});
 		observer.observe(frame);
 		let live = true;
-		document.fonts.ready.then(() => {
+		const refit = () => {
 			if (live) {
 				fit();
 			}
-		});
+		};
+		document.fonts.ready.then(refit);
+		// The name's own typeface can land after "ready": a fit made on the
+		// stand-in face leaves the real, wider letters cut at the edge.
+		document.fonts.addEventListener("loadingdone", refit);
 		return () => {
 			live = false;
+			document.fonts.removeEventListener("loadingdone", refit);
 			observer.disconnect();
 		};
 	}, [key]);
