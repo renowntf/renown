@@ -322,7 +322,13 @@ function siteReads(value: Record<string, unknown>) {
 					item[key] = paint;
 				}
 			}
-			for (const key of ["style", "effect", "killstreak", "sheen"]) {
+			for (const key of [
+				"style",
+				"effect",
+				"killstreak",
+				"sheen",
+				"renownSheen",
+			]) {
 				if (whole(entry[key]) !== undefined) {
 					item[key] = entry[key];
 				}

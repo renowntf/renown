@@ -4,6 +4,7 @@ import {
 	type CosmeticLoadout,
 	type CosmeticsMeAnswer,
 	cleanCosmeticLoadout,
+	cleanWeaponSheens,
 	cosmeticItem,
 	FREE_COSMETIC_IDS,
 	isCosmeticSlot,
@@ -41,6 +42,7 @@ export type { CosmeticRefusal } from "./cosmetics-earned";
 // - Equipping puts one owned (or free) item of the slot's kind in the slot.
 // - An Australium weapon has no slot: an owned one is worn until the merc
 //   takes it off (weaponsOff), so a new one is gold without a visit here.
+// - A sheen picked for one weapon is weapon-sheens-store.ts's.
 //
 // Public answers carry the equipped look only, never the balance or the
 // owned list.
@@ -101,6 +103,7 @@ export function meAnswer(
 		equipped: lookOf(wallet),
 		owned,
 		steamId,
+		weaponSheens: cleanWeaponSheens(wallet?.weaponSheens, owned),
 		weaponsOff: weaponsOffOf(wallet, owned),
 	};
 }

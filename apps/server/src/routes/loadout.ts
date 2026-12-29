@@ -19,6 +19,7 @@ import {
 	loadoutAnswer,
 	readLoadoutRecord,
 } from "../tf-loadout-store";
+import { withRenownSheens } from "../weapon-sheens-store";
 
 // The merc's real TF2 loadout, for the Loadout screen (see
 // tf-loadout-store.ts). The answer is a TfLoadout of game-data tf-loadout.ts
@@ -119,7 +120,11 @@ export function registerLoadoutRoutes(app: Hono<AppEnv>): void {
 						"Cache-Control": "no-store",
 					});
 				}
-				return c.json(answer, 200, PUBLIC);
+				// With the Renown sheens the merc wears, for the site's 3D mercs.
+				const dressed = yield* database
+					.run((db) => withRenownSheens(db, steamId, answer))
+					.pipe(orUnavailable(UNAVAILABLE));
+				return c.json(dressed, 200, PUBLIC);
 			})
 		)
 	);

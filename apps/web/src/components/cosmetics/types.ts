@@ -208,6 +208,9 @@ export interface CosmeticsMe {
 	bars: number;
 	equipped: CosmeticLoadout;
 	owned: readonly string[];
+	/** The sheen picked for one weapon, by weapon id: a sheen's item id. It
+	 * wins over the sheen slot, which is on every other weapon. */
+	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons the merc took off. */
 	weaponsOff: readonly string[];
 }

@@ -63,8 +63,10 @@ import type {
 	TfLoadout,
 	TfPosition,
 } from "../packages/game-data/src/tf-loadout";
+import { dressSheensOfClasses } from "../packages/game-data/src/weapon-sheens";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { HOUR, MINUTE } from "./dev-mock/time";
+import { me } from "./dev-mock-cosmetics-looks";
 
 const mode = process.env.MOCK_LOADOUT ?? "open";
 const lastRunMode = process.env.MOCK_LAST_RUN ?? "open";
@@ -278,6 +280,20 @@ function exampleLoadout(): TfLoadout {
 	};
 }
 
+/** The loadout as others see it: the server puts the merc's Renown sheens on
+ * (apps/server weapon-sheens-store.ts). */
+function dressedLoadout(): TfLoadout {
+	const loadout = exampleLoadout();
+	const { equipped, weaponSheens } = me;
+	return {
+		...loadout,
+		classes: dressSheensOfClasses(loadout.classes, {
+			sheen: equipped.sheen,
+			weaponSheens,
+		}),
+	};
+}
+
 /** Answers a loadout request, or null when the path is another one. */
 export function handleMockLoadout(
 	request: Request,
@@ -306,5 +322,6 @@ export function handleMockLoadout(
 		};
 		return ok({ ...answer, ...lastRun });
 	}
-	return ok({ ...exampleLoadout(), ...lastRun, source: "steam" });
+	const loadout = isMe ? exampleLoadout() : dressedLoadout();
+	return ok({ ...loadout, ...lastRun, source: "steam" });
 }

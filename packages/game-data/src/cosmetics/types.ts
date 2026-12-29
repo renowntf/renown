@@ -194,6 +194,8 @@ export interface CosmeticsMe {
 	equipped: CosmeticLoadout;
 	/** Item ids owned: bought, earned, and every free item. */
 	owned: readonly string[];
+	/** A sheen picked for one weapon: weapon roster id -> sheen item id. */
+	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons taken off; every other owned one is worn. */
 	weaponsOff: readonly string[];
 }

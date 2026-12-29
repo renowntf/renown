@@ -231,7 +231,7 @@ Not built: your party seeing your taunt, partner taunts, taunts you own on Steam
 
 Two looks go on a merc's weapons in the server. Both are TF2's own effects, so they follow the money rule: bought with bars or paid by play, never sold for real money. Neither changes what a weapon does. The data is in game-data `cosmetics/weapons.ts`.
 
-The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows.
+The Locker's **Killstreak sheens** tab. One sheen is worn at a time (the `sheen` slot) and shows on every weapon the merc carries, as a Specialized Killstreak: the weapon glints in the sheen colour as the streak grows. A merc can also put an owned sheen on one weapon alone, which wins there: the Loadout's weapon tiles have the picker (`loadout-sheen-picker.tsx`), and the rules are in game-data `weapon-sheens.ts`.
 
 ## In the server
 
@@ -262,6 +262,7 @@ How the weapon looks work:
 
 - The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour: on join, on every sync tick (2 minutes), and when the merc spawns or resupplies, at most every 15 seconds. The answer dresses the weapons they hold, so a pick made on the site shows from the next spawn.
 - An Australium weapon has no slot. Every owned one is worn until the merc takes it off: the wallet keeps the ones taken off in `weaponsOff` (none stored means all on), and `weapons.australium` leaves them out. `PUT /api/renown/cosmetics/weapon` with `{ "itemId": "australium-black-box", "worn": false }` changes one; it refuses a weapon the merc does not own (403), and asking twice is safe. The site has the switch on the Loadout's weapon tiles (`loadout-finishes.tsx`) and on the Australiums shelf.
+- A sheen on one weapon: `PUT /api/renown/cosmetics/weapon-sheen` with `{ "weapon": "scattergun", "itemId": "sheen-mean-green" }` (`null` lets the weapon follow the slot again). It refuses a sheen the merc does not own (403) and a weapon they do not have (409); asking twice is safe. The wallet keeps the picks in `weaponSheens`, by weapon id. The look answer lists them as `weapons.sheens`, each `{ "items": [13, 200], "killstreak": 2, "sheen": 4 }`. The public loadout answer marks the items as `renownSheen`, so the merc in 3D holds the weapon with its sheen (`lib/tf-stage-renown/held-sheen.ts`). An item with its own killstreak kit is never covered.
 - On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
 - Only the items TF2 can draw gold turn gold (the nineteen, and the plain and Festive SMG; `sm_renown_test_weaponlooks` prints which copy of each does); anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
 - A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).

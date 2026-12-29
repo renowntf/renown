@@ -120,12 +120,16 @@ export function LoadoutView({
 	const { refresh: refreshTf, state: tfLoadout } = useTfLoadout(authenticated);
 	const tfCatalogNow = useTfCatalog(selectedClass);
 	const paintKits = usePaintKits();
-	const weaponFinishes = useWeaponFinishes(authenticated, selectedClass);
 	// What the merc really has equipped in TF2, from the Steam backpack.
 	const tfWorn =
 		tfLoadout.kind === "ready"
 			? (tfLoadout.loadout.classes[selectedClass] ?? [])
 			: null;
+	const weaponFinishes = useWeaponFinishes(
+		authenticated,
+		selectedClass,
+		tfWorn
+	);
 	const held = useHeldWeapon(
 		selectedClass,
 		tfCatalogNow,
@@ -231,6 +235,8 @@ export function LoadoutView({
 												box={box}
 												finishes={weaponFinishes.finishes(box)}
 												onOpen={weaponFinishes.setOpenBox}
+												sheen={weaponFinishes.sheen}
+												sheenBox={weaponFinishes.sheenBox(box)}
 											/>
 										}
 										hold={held.holdControl(box.tf)}
@@ -258,7 +264,7 @@ export function LoadoutView({
 								classId={merc.id}
 								hold={held.hold}
 								label={merc.label}
-								loadout={tfWorn ?? STOCK_LOADOUT}
+								loadout={weaponFinishes.dress(tfWorn ?? STOCK_LOADOUT)}
 								zoomable
 							/>
 							<TfLoadoutNote onRefresh={refreshTf} state={tfLoadout} />
@@ -313,7 +319,9 @@ export function LoadoutView({
 							weaponFinishes.setOpenBox(null);
 							openPage("sheen");
 						}}
+						setSheen={weaponFinishes.setSheen}
 						sheen={weaponFinishes.sheen}
+						sheenBox={weaponFinishes.sheenBox(weaponFinishes.openBox)}
 						wear={weaponFinishes.wear}
 					/>
 				) : null}

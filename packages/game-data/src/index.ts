@@ -230,6 +230,7 @@ export * from "./weapon-kept";
 export * from "./weapon-mastery";
 export * from "./weapon-progress";
 export * from "./weapon-ranks";
+export * from "./weapon-sheens";
 export * from "./weapon-steps";
 export * from "./weapon-strikes";
 export * from "./workshop";

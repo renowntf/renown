@@ -269,6 +269,20 @@ function ownedOf(value: unknown): string[] | null {
 	return [...ids];
 }
 
+/** The sheens picked per weapon: `{ [weaponId]: sheenItemId }`. */
+function weaponSheensOf(value: unknown): Record<string, string> | null {
+	const box = Array.isArray(value) ? undefined : record(value);
+	if (!box) {
+		return null;
+	}
+	return Object.fromEntries(
+		Object.entries(box).filter(
+			(entry): entry is [string, string] =>
+				typeof entry[1] === "string" && entry[1] !== ""
+		)
+	);
+}
+
 /** The parts of the signed-in merc's cosmetics an answer carries. */
 export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 	const box = record(unwrap(answer, "me", "cosmetics"));
@@ -295,6 +309,10 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 	if (weaponsOff) {
 		update.weaponsOff = weaponsOff;
 	}
+	const weaponSheens = weaponSheensOf(box.weaponSheens);
+	if (weaponSheens) {
+		update.weaponSheens = weaponSheens;
+	}
 	return Object.keys(update).length > 0 ? update : null;
 }
 
@@ -308,6 +326,7 @@ export function parseMe(answer: unknown): CosmeticsMe | null {
 		bars: update.bars ?? 0,
 		equipped: update.equipped ?? {},
 		owned: update.owned ?? [],
+		weaponSheens: update.weaponSheens ?? {},
 		weaponsOff: update.weaponsOff ?? [],
 	};
 }

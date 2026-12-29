@@ -12,6 +12,8 @@
 //   POST /api/renown/cosmetics/buy    { itemId } spends bars, kept in memory
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn } an owned Australium
+//   PUT  /api/renown/cosmetics/weapon-sheen { weapon, itemId | null } an
+//                                                owned sheen on one weapon
 //   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
 //                                                { players: { [steamId]: equipped } }
@@ -30,6 +32,7 @@
 // what).
 
 import { isCosmeticSlot } from "../apps/web/src/components/cosmetics/types";
+import { cleanWeaponSheens } from "../packages/game-data/src/weapon-sheens";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import {
 	CATALOG_BY_ID,
@@ -113,6 +116,23 @@ function wearWeapon(itemId: unknown, worn: unknown): MockAnswer {
 	return ok(meAnswer());
 }
 
+function setWeaponSheen(weapon: unknown, itemId: unknown): MockAnswer {
+	if (typeof weapon !== "string") {
+		return refuse("Bad request", 400);
+	}
+	const { [weapon]: _old, ...others } = me.weaponSheens;
+	if (itemId === null) {
+		me.weaponSheens = others;
+		return ok(meAnswer());
+	}
+	const picks = cleanWeaponSheens({ [weapon]: itemId }, me.owned);
+	if (!picks[weapon]) {
+		return refuse("Not in your backpack", 403);
+	}
+	me.weaponSheens = { ...others, ...picks };
+	return ok(meAnswer());
+}
+
 /** Answers a cosmetics request, or null when the path is another one. */
 export async function handleMockCosmetics(
 	request: Request,
@@ -151,6 +171,13 @@ export async function handleMockCosmetics(
 		}
 		const body = await readJsonBody(request);
 		return wearWeapon(body.itemId, body.worn);
+	}
+	if (path === "/weapon-sheen" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		const body = await readJsonBody(request);
+		return setWeaponSheen(body.weapon, body.itemId);
 	}
 	const player = path.match(/^\/player\/([^/]+)$/);
 	if (player) {

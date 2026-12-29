@@ -4,9 +4,11 @@
 // slot the merc owns an Australium weapon for gets a button; it opens the
 // Store's sheet (store-dialog.tsx) with each of those weapons, to wear or
 // take off. Every one is its own switch, because a merc can carry another
-// weapon of the slot tomorrow. A sheen goes on every weapon at once, so the
-// sheet names the one worn and leads to its shelf.
+// weapon of the slot tomorrow. A sheen in the sheen slot goes on every weapon
+// at once; the sheet also puts an owned one on this weapon alone
+// (loadout-sheen-picker.tsx), and leads to the sheen shelf.
 
+import { dressSheens, type TfClassLoadout } from "@renown/game-data";
 import { useState } from "react";
 
 import { type CosmeticItem, wornId } from "../cosmetics/types";
@@ -17,53 +19,83 @@ import {
 	type WeaponFinish,
 } from "./loadout-finishes-rules";
 import type { WeaponBox } from "./loadout-rules";
+import { SheenPicker } from "./loadout-sheen-picker";
+import {
+	type SheenBox,
+	sheenBoxFor,
+	sheenName,
+	sheenWord,
+} from "./loadout-sheen-rules";
 import type { LoadoutClass } from "./loadout-view-data";
 import { ItemArt } from "./locker-view-art";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 
 const NONE: readonly WeaponFinish[] = [];
 
-/** The finishes owned for a box, and the box whose sheet is open. */
+/** The finishes owned for a box, and the box whose sheet is open. `worn` is
+ * what the class has equipped in TF2, null while that is not known. */
 export function useWeaponFinishes(
 	authenticated: boolean,
-	classId: LoadoutClass
+	classId: LoadoutClass,
+	worn: TfClassLoadout | null
 ) {
 	const catalogAnswer = useCosmeticCatalog();
-	const { answer, wear } = useMyCosmetics(authenticated);
+	const { answer, setSheen, wear } = useMyCosmetics(authenticated);
 	const [openBox, setOpenBox] = useState<WeaponBox | null>(null);
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : null;
 	const me = answer.status === "ready" ? answer.data : null;
 	const sheenId = me ? wornId(me.equipped, "sheen") : undefined;
 	return {
+		/** The class's items with the merc's Renown sheens on, for the merc in
+		 * 3D. The boxes keep the TF2 items as they are. */
+		dress: (items: TfClassLoadout): TfClassLoadout =>
+			me
+				? dressSheens(classId, items, {
+						sheen: sheenId,
+						weaponSheens: me.weaponSheens,
+					})
+				: items,
 		finishes: (box: WeaponBox) =>
 			catalog && me ? finishesFor(catalog, me, classId, box) : NONE,
 		openBox,
 		setOpenBox,
+		setSheen,
 		sheen: catalog?.find((item) => item.id === sheenId),
+		sheenBox: (box: WeaponBox) =>
+			catalog && me ? sheenBoxFor(catalog, me, classId, box, worn) : null,
 		wear,
 	};
 }
 
-/** A box's button; nothing when the merc owns no finish for it. */
+/** A box's button; nothing when the merc owns no finish and no sheen for it.
+ * It says whether the gold is on, or without a gold weapon the sheen. */
 export function FinishButton({
 	box,
 	finishes,
 	onOpen,
+	sheen,
+	sheenBox,
 }: {
 	box: WeaponBox;
 	finishes: readonly WeaponFinish[];
 	onOpen: (box: WeaponBox) => void;
+	/** The sheen worn on every weapon. */
+	sheen: CosmeticItem | undefined;
+	sheenBox: SheenBox | null;
 }) {
-	if (finishes.length === 0) {
+	const gold = finishes.length > 0;
+	if (!(gold || sheenBox)) {
 		return null;
 	}
-	const word = finishWord(finishes);
+	const sheenOn = Boolean(sheenBox?.picked ?? sheen);
+	const word = gold ? finishWord(finishes) : sheenWord(sheenOn);
 	return (
 		<button
 			aria-haspopup="dialog"
 			aria-label={`${word}. Pick the Renown finish of your ${box.label.toLowerCase()} weapon`}
 			className="ld-item__finish"
-			data-on={finishes.some((finish) => finish.worn)}
+			data-finish={gold ? "gold" : "sheen"}
+			data-on={gold ? finishes.some((finish) => finish.worn) : sheenOn}
 			data-sound="panel-open"
 			onClick={() => onOpen(box)}
 			type="button"
@@ -117,7 +149,9 @@ export function FinishDialog({
 	finishes,
 	onClose,
 	onOpenSheens,
+	setSheen,
 	sheen,
+	sheenBox,
 	wear,
 }: {
 	box: WeaponBox;
@@ -125,8 +159,11 @@ export function FinishDialog({
 	finishes: readonly WeaponFinish[];
 	onClose: () => void;
 	onOpenSheens: () => void;
+	setSheen: (weapon: string, itemId: string | null) => Promise<boolean>;
 	/** The sheen worn now, on every weapon. */
 	sheen: CosmeticItem | undefined;
+	/** The sheens this box's weapon can wear; null when it can wear none. */
+	sheenBox: SheenBox | null;
 	wear: (itemId: string, worn: boolean) => Promise<boolean>;
 }) {
 	const [busy, setBusy] = useState(false);
@@ -146,6 +183,26 @@ export function FinishDialog({
 			);
 		} else {
 			setNote("That did not save. Try again in a moment.");
+		}
+	}
+
+	async function onSheen(item: CosmeticItem | null) {
+		if (!sheenBox) {
+			return;
+		}
+		setBusy(true);
+		setNote(null);
+		const { id, name } = sheenBox.weapon;
+		const ok = await setSheen(id, item?.id ?? null);
+		setBusy(false);
+		if (!ok) {
+			setNote("That did not save. Try again in a moment.");
+		} else if (item) {
+			setNote(
+				`${sheenName(item)} is on your ${name}. It shows from your next spawn.`
+			);
+		} else {
+			setNote(`Your ${name} follows your other weapons again.`);
 		}
 	}
 
@@ -169,23 +226,36 @@ export function FinishDialog({
 				    view in a phone's drawer too. */}
 				<p aria-live="polite" className="mc-cart__line" role="status">
 					{note ??
-						"Each one is gold when you carry that weapon in a match. It is a look only."}
+						(finishes.length > 0
+							? "Each one is gold when you carry that weapon in a match. It is a look only."
+							: "The sheen shows on this weapon in a match. It is a look only.")}
 				</p>
-				<ul className="ld-finishes">
-					{finishes.map((finish) => (
-						<FinishRow
-							busy={busy}
-							finish={finish}
-							key={finish.item.id}
-							onWear={onWear}
-						/>
-					))}
-				</ul>
-				<p className="mc-cart__line">
-					{sheen
-						? `On every weapon: ${sheen.name}.`
-						: "No sheen on your weapons."}
-				</p>
+				{finishes.length > 0 ? (
+					<ul className="ld-finishes">
+						{finishes.map((finish) => (
+							<FinishRow
+								busy={busy}
+								finish={finish}
+								key={finish.item.id}
+								onWear={onWear}
+							/>
+						))}
+					</ul>
+				) : null}
+				{sheenBox ? (
+					<SheenPicker
+						box={sheenBox}
+						busy={busy}
+						onPick={onSheen}
+						slot={sheen}
+					/>
+				) : (
+					<p className="mc-cart__line">
+						{sheen
+							? `On every weapon: ${sheen.name}.`
+							: "No sheen on your weapons."}
+					</p>
+				)}
 				<StoreActs>{acts}</StoreActs>
 			</div>
 		</StoreDialog>

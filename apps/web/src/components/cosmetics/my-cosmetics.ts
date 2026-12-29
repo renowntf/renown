@@ -32,6 +32,7 @@ let meSteamId: string | undefined;
 const pendingBuys = new Map<string, Promise<boolean>>();
 const equipTokens = new Map<CosmeticSlot, number>();
 const weaponTokens = new Map<string, number>();
+const sheenTokens = new Map<string, number>();
 
 function loadMe(force = false): void {
 	if (meLoading || (!force && Date.now() - meAskedAt < 30_000)) {
@@ -257,9 +258,55 @@ async function wearWeapon(itemId: string, worn: boolean): Promise<boolean> {
 	return false;
 }
 
+/** Puts an owned sheen on one weapon, or with null lets the weapon follow
+ * the sheen slot again. Each weapon has its own pick. */
+async function putSheenOn(
+	weapon: string,
+	itemId: string | null
+): Promise<boolean> {
+	const current = meStore.get();
+	if (
+		current.status !== "ready" ||
+		(itemId !== null && !current.data.owned.includes(itemId))
+	) {
+		return false;
+	}
+	const before = current.data.weaponSheens[weapon] ?? null;
+	if (before === itemId) {
+		return true;
+	}
+	const token = (sheenTokens.get(weapon) ?? 0) + 1;
+	sheenTokens.set(weapon, token);
+	const setPick = (pick: string | null) =>
+		patchMe((me) => {
+			const { [weapon]: _old, ...others } = me.weaponSheens;
+			return {
+				...me,
+				weaponSheens: pick === null ? others : { ...others, [weapon]: pick },
+			};
+		});
+	setPick(itemId);
+	const reply = await askCosmetics("/weapon-sheen", {
+		body: { itemId, weapon },
+		method: "PUT",
+	});
+	const latest = sheenTokens.get(weapon) === token;
+	if (reply?.ok) {
+		if (latest) {
+			applyServer(reply.answer);
+		}
+		return true;
+	}
+	if (latest) {
+		setPick(before);
+	}
+	return false;
+}
+
 /**
  * The signed-in merc's bars, owned items and loadout, with buy, equip (a
- * slot) and wear (an Australium weapon, which has no slot). All are
+ * slot), wear (an Australium weapon, which has no slot) and setSheen (a
+ * sheen on one weapon, by the weapon's roster id). All are
  * optimistic: the screen changes at once and goes back if the API refuses.
  * With `enabled` false (signed out) the answer is "missing".
  */
@@ -267,6 +314,7 @@ export function useMyCosmetics(enabled: boolean): {
 	answer: Answer<CosmeticsMe>;
 	buy: (itemId: string) => Promise<boolean>;
 	equip: (kind: CosmeticSlot, itemId: string | null) => Promise<boolean>;
+	setSheen: (weapon: string, itemId: string | null) => Promise<boolean>;
 	wear: (itemId: string, worn: boolean) => Promise<boolean>;
 } {
 	const stored = useSyncExternalStore(
@@ -294,5 +342,10 @@ export function useMyCosmetics(enabled: boolean): {
 			enabled ? wearWeapon(itemId, worn) : Promise.resolve(false),
 		[enabled]
 	);
-	return { answer: enabled ? stored : MISSING, buy, equip, wear };
+	const setSheen = useCallback(
+		(weapon: string, itemId: string | null) =>
+			enabled ? putSheenOn(weapon, itemId) : Promise.resolve(false),
+		[enabled]
+	);
+	return { answer: enabled ? stored : MISSING, buy, equip, setSheen, wear };
 }

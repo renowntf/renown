@@ -2,7 +2,7 @@
 
 // The Mann Co. Store's look at one good before it goes in the cart: a large
 // picture of it, then your own profile card wearing it when the card draws it;
-// a sheen on its TF2 weapon in 3D; with its quality, who it is for, what it
+// a sheen on its TF2 weapon in 3D (store-sheen-stage.tsx); with its quality, who it is for, what it
 // costs and Add to cart.
 
 import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
@@ -26,12 +26,11 @@ import {
 	wornBy,
 } from "./locker-view-items";
 import type { LockerYou } from "./locker-view-state";
-import { SheenArt } from "./sheen-art";
-import { sheenWeapon } from "./sheen-weapons";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { goTo, openLoadout } from "./store-nav";
 import { StorePrice } from "./store-price";
+import { StoreSheenStage } from "./store-sheen-stage";
 import { GoodArt, goodInk } from "./store-tile";
 
 /** One line under the name: "Unique Hat · Soldier · Smissmas". */
@@ -64,6 +63,9 @@ function ownedLine(good: StoreGood): string {
 	}
 	if (good.item?.kind === "australium") {
 		return "Yours. It is on until you take it off in your Loadout.";
+	}
+	if (good.item?.kind === "sheen") {
+		return "Yours. Wear it on every weapon, or put it on one weapon in your Loadout.";
 	}
 	return "Yours. Wear it in your Loadout.";
 }
@@ -113,14 +115,8 @@ function Stage({
 }) {
 	const { item } = good;
 	if (item?.kind === "sheen") {
-		// A sheen is seen on a weapon, not on the card: its own TF2 gun, large,
-		// with the sheen running over it (sheen-art.tsx).
-		return (
-			<div className="mc-stage-art mc-stage-weapon" data-type={good.type}>
-				<SheenArt color={item.color} sheen={item.sheen} />
-				<p>On your {sheenWeapon(item.sheen).name}</p>
-			</div>
-		);
+		// A sheen is seen on a weapon, not on the card.
+		return <StoreSheenStage item={item} />;
 	}
 	if (!(item && ON_CARD.has(item.kind))) {
 		return (
@@ -207,7 +203,16 @@ export function StorePreview({
 					}
 					type="button"
 				>
-					Open your Loadout
+					{item?.kind === "sheen" ? "On every weapon" : "Open your Loadout"}
+				</button>
+			) : null}
+			{owned && item?.kind === "sheen" ? (
+				<button
+					className="mc-btn"
+					onClick={() => goTo("/loadout")}
+					type="button"
+				>
+					Pick one weapon
 				</button>
 			) : null}
 			{canBuy && inCart ? (
