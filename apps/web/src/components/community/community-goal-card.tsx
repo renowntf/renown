@@ -20,7 +20,6 @@ import Link from "next/link";
 import type { MouseEvent } from "react";
 
 import { useClock } from "../playlist-data";
-import { Rule } from "../portal/shared";
 import { goTo } from "../portal/store-nav";
 import { RobotHead } from "../robot-head";
 import { useSeasonTheme } from "../season-theme";
@@ -248,7 +247,6 @@ export function GoalCard({
 	}
 	return (
 		<section aria-label="Community contract" className="gc-board">
-			<Rule note="Everybody against one robot">Community contract</Rule>
 			<GoalPanel
 				entry={entry}
 				festive={festive}

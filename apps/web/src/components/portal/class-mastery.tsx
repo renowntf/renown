@@ -461,12 +461,11 @@ export function ClassMasteryBoard({
 	const masters = all.filter(
 		({ mastery }) => mastery.rank >= MASTERY_RANKS.length
 	).length;
+	const allNine = `All nine: "${GRAND_MASTERY_TITLE}"`;
 	return (
 		<section aria-label="Class mastery" className="cm-board">
-			<Rule
-				note={`${authenticated ? `${masters} of 9 mastered · ` : ""}all nine: "${GRAND_MASTERY_TITLE}"`}
-			>
-				Class mastery
+			<Rule note={authenticated ? allNine : null}>
+				{authenticated ? `${masters} of 9 mastered` : allNine}
 			</Rule>
 			<GrandMasteryReward authenticated={authenticated} masters={masters} />
 			<ul className="cm-grid">

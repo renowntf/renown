@@ -169,14 +169,10 @@
 	filter: brightness(0.96);
 }
 
-/* On the Contracts tab: its own section, headed like the others. */
+/* On the Contracts tab: its own section. */
 .gc-board {
 	display: grid;
 	gap: 16px;
-}
-
-.gc-board > .rn-rule {
-	margin-bottom: 0;
 }
 
 /* The wide Contracts page: the boss on the left, the facts in the middle,

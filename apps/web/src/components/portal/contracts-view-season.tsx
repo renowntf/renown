@@ -68,7 +68,7 @@ export function SeasonContracts({
 
 	return (
 		<section aria-label="Season contracts">
-			<Rule note={snapshot.season.label}>Season contracts</Rule>
+			<Rule>{snapshot.season.label}</Rule>
 			{authenticated && all.length > 0 ? (
 				<search
 					aria-label="Filter season contracts"

@@ -174,7 +174,7 @@ export function DailyDutyCard({
 	const zone = useTimeZone();
 	return (
 		<section aria-label="Daily duty" className="dd" id="daily-duty">
-			<Rule note={resetNote(zone)}>Daily duty</Rule>
+			<Rule>{resetNote(zone)}</Rule>
 			<PunchCard
 				best={Math.max(duty.best, duty.streak)}
 				busy={busy}
@@ -222,7 +222,7 @@ export function DailyDutyBoard({
 	if (steam) {
 		return (
 			<section aria-label="Daily duty" className="dd" id="daily-duty">
-				<Rule note={resetNote(zone)}>Daily duty</Rule>
+				<Rule>{resetNote(zone)}</Rule>
 				<LinkSteamPanel feature={steam} />
 			</section>
 		);

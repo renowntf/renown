@@ -105,14 +105,11 @@ export function MissionContracts({
 
 	return (
 		<section aria-label="Mission contracts" data-testid="contracker-shell">
-			<Rule
-				note={
-					filtered
-						? `${rows.length} of ${all.length} missions`
-						: `${all.length} missions`
-				}
-			>
-				Mission contracts
+			{/* The tab says Missions already: the heading is the count. */}
+			<Rule>
+				{filtered
+					? `${rows.length} of ${all.length} missions`
+					: `${all.length} missions`}
 			</Rule>
 
 			<search aria-label="Filter mission contracts" className="ct-filter">
