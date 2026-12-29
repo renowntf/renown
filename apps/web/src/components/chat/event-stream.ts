@@ -25,6 +25,9 @@ const RETRY_MS = [1000, 3000, 10_000, 30_000] as const;
 
 export interface StreamFollower {
 	onEvent(event: RenownStreamEvent): void;
+	/** The tab's first stream opened. What changed between a page's own read
+	 * and this moment never comes as an event: read again if that matters. */
+	onReady?(): void;
 	/** The stream could not resume: what was shown may be stale, fetch again. */
 	onReset?(): void;
 	topics: readonly string[];
@@ -97,6 +100,9 @@ function deliver(event: RenownStreamEvent): void {
 		// A first stream has seen no event yet: resume from where it started.
 		if (!lastId && typeof data?.lastId === "string") {
 			lastId = data.lastId;
+			for (const follower of [...followers]) {
+				follower.onReady?.();
+			}
 		}
 		return;
 	}

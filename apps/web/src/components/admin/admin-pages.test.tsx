@@ -29,6 +29,8 @@ describe("The admin portal's pages", () => {
 		expect(pageAt("/admin/season/maps")?.id).toBe("maps");
 		expect(pageAt("/admin/season/missions")?.id).toBe("missions");
 		expect(pageAt("/admin/season/announcements")?.id).toBe("announcements");
+		expect(pageAt("/admin/support")?.id).toBe("tickets");
+		expect(pageAt("/admin/support/12")?.id).toBe("tickets");
 		expect(pageAt("/admin/team")?.id).toBe("team");
 		expect(pageAt("/admin/servers")?.id).toBe("servers");
 		expect(pageAt("/admin/servers/staff")?.id).toBe("bans");

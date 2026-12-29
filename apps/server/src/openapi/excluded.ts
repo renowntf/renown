@@ -74,6 +74,13 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/tickets/:number/files/:fileId",
 		reason: "internal",
 	},
+	// The support chat (routes/support-chat.ts): a ticket shown live.
+	{ method: "get", path: "/api/renown/support/chat", reason: "internal" },
+	{
+		method: "post",
+		path: "/api/renown/support/chat/messages",
+		reason: "internal",
+	},
 	{ method: "get", path: "/api/renown/admin/tickets", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/tickets/:number", reason: "admin" },
 	{

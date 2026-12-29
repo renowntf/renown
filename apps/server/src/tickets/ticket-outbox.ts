@@ -1,6 +1,6 @@
-import { randomUUID } from "node:crypto";
-
 import type { Db } from "mongodb";
+
+import { insertOnce } from "../lib/mongo-once";
 
 // Notices for the bots: a staff answer or a close the player should read
 // where they wrote. The Discord presence container (it holds the bot token)
@@ -51,14 +51,15 @@ export async function enqueueTicketNotice(
 	notice: {
 		at: Date;
 		channel: OutboxChannel;
+		/** What it tells of: the same answer queues one notice. */
+		id: string;
 		link: string;
 		text: string;
 		ticket: number;
 		to: string;
 	}
 ): Promise<void> {
-	await db.collection<StoredNotice>(TICKET_OUTBOX).insertOne({
-		_id: randomUUID(),
+	await insertOnce(db.collection<StoredNotice>(TICKET_OUTBOX), notice.id, {
 		at: notice.at,
 		attempts: 0,
 		channel: notice.channel,

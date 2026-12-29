@@ -12,6 +12,7 @@ import {
 	RECRUIT_DRIVES,
 	type StoredRecruitDrive,
 } from "./recruit-drive-model";
+import { joinTickets } from "./tickets/ticket-join";
 
 // What follows an account when its owner connects Steam, or when an
 // email-only account and a Steam account of one person are joined. The sign-in
@@ -172,6 +173,7 @@ export async function joinAccountData(
 	await joinRecruitDrives(db, join, now);
 	await joinProfiles(db, join);
 	await moveAnnouncementMarks(db, join.fromUserId, join.steamId);
+	await joinTickets(db, join);
 }
 
 /** An account connected Steam: its place on the list is a Steam one now. */

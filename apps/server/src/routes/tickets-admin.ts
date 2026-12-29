@@ -34,7 +34,7 @@ import {
 	setTicketStatus,
 } from "../tickets/ticket-store";
 
-// The control room's Tickets section (components/admin/admin-tickets.tsx),
+// The control room's Support pages (web: components/admin/admin-tickets.tsx),
 // staff only:
 //
 //   GET  /api/renown/admin/tickets                   the list: ?status=
@@ -42,7 +42,7 @@ import {
 //       Steam id, a report id or a Discord id)
 //   GET  /api/renown/admin/tickets/:number           one, with its thread
 //   POST /api/renown/admin/tickets/:number/messages  an answer, and
-//       { close: true } to close with it
+//       { close: true } to close with it. An `id` (UUID) makes a retry safe.
 //   POST /api/renown/admin/tickets/:number/status    close or reopen
 //
 // An answer or a close reaches the player on the site, and in Discord or
@@ -157,7 +157,12 @@ export function registerTicketAdminRoutes(app: Hono<AppEnv>): void {
 							addStaffMessage(
 								db,
 								ticket,
-								{ close: answer.close === true, staffName: name, text: answer.text },
+								{
+									close: answer.close === true,
+									id: answer.id,
+									staffName: name,
+									text: answer.text,
+								},
 								env.RENOWN_WEB_URL,
 								now
 							)

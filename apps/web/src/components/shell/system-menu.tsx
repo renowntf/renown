@@ -18,6 +18,7 @@ import {
 	DOCS_HREF,
 	MENU_PAGES,
 	REPORT_HREF,
+	SUPPORT_HREF,
 } from "../../lib/site-links";
 
 import { HostServerButton } from "../host-server-button";
@@ -133,6 +134,9 @@ export function SystemMenu({
 				{/* Draws nothing while Alchemy hosting is not open. */}
 				<HostServerButton className="rn-btn" />
 				<XpromoFooterLink />
+				<a className="rn-btn" data-testid="menu-support" href={SUPPORT_HREF}>
+					Chat with support
+				</a>
 				<a className="rn-btn" data-testid="menu-report" href={REPORT_HREF}>
 					Report a problem
 				</a>

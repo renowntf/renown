@@ -1,6 +1,7 @@
 import {
 	EVENT_READY,
 	EVENT_RESET,
+	eventTopicAccess,
 	parseEventTopics,
 	type RenownStreamEvent,
 } from "@renown/game-data";
@@ -8,11 +9,13 @@ import { Effect } from "effect";
 import type { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 
+import { staffOfSession } from "../admin-access";
 import { type BusEvent, eventBus } from "../events";
 import { resolveTopics } from "../events/access";
 import { admitStream, streamTuning } from "../events/streams";
 import { type AppEnv, orUnavailable, refuse, route } from "../http";
 import { clientIp } from "../lib/client-ip";
+import { readStaffStep } from "../second-step-guard";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
@@ -58,9 +61,21 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 				const steamId = session
 					? yield* findSteamIdForUser(session.user.id)
 					: undefined;
+				// Read only for a staff topic: the role and the second step, as on
+				// the admin routes.
+				const isStaff =
+					session !== null &&
+					topics.some((topic) => eventTopicAccess(topic) === "staff") &&
+					staffOfSession(session)?.role === "admin" &&
+					(yield* readStaffStep(session, session.user.id)) === null;
 				const database = yield* Database;
 				const resolved = yield* database
-					.run((db) => resolveTopics(db, topics, steamId))
+					.run((db) =>
+						resolveTopics(db, topics, steamId, {
+							isStaff,
+							userId: session?.user.id,
+						})
+					)
 					.pipe(orUnavailable("Live updates are not available right now"));
 				if (!(resolved instanceof Map)) {
 					return yield* refuse(resolved.status, resolved.error);

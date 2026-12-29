@@ -1,24 +1,17 @@
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
-import { staffOfSession } from "../admin-access";
 import {
 	type AppContext,
 	type AppEnv,
 	decode,
 	orUnavailable,
 	refuse,
-	requireSession,
 	route,
 } from "../http";
-import { readStaffStep } from "../second-step-guard";
 import { Database } from "../services/database";
-import { storedUserIds } from "../steam-account";
-import { findSteamIdForUser } from "../store";
 import {
 	checkFiles,
-	filesOfForm,
-	type IncomingFile,
 	readTicketFile,
 	saveTicketFiles,
 } from "../tickets/ticket-files";
@@ -34,65 +27,29 @@ import {
 	ownsTicket,
 	readMessages,
 	readTicket,
-	type TicketOwner,
 } from "../tickets/ticket-store";
-import { createLimiter } from "../trace/trace-limits";
+import { registerSupportChatRoutes } from "./support-chat";
+import {
+	messageBody,
+	NO_STORE,
+	ownerOf,
+	takeReplyTurn,
+	UNAVAILABLE,
+} from "./ticket-reader";
 
 // A player's own tickets, for their account page (app/account/tickets):
 //
 //   GET  /api/renown/tickets                    their tickets, newest first
 //   GET  /api/renown/tickets/:number            one, with its thread
-//   POST /api/renown/tickets/:number/messages   their reply, with files
+//   POST /api/renown/tickets/:number/messages   their reply, with files; an
+//       `id` (UUID) in a JSON reply makes a retry safe
 //   GET  /api/renown/tickets/:number/files/:id  an attachment, for the
 //       ticket's player and for staff only
 //
 // A ticket is theirs when it carries their Steam id (from any source: the
 // game, Discord through the link, the Steam bot) or their site account.
 
-const NO_STORE = { "Cache-Control": "private, no-store" } as const;
-const UNAVAILABLE = "Tickets are not available right now";
 const FILE_ID = /^[0-9a-f-]{36}$/;
-
-/** Replies one player may send. */
-const replyLimiter = createLimiter(10, 10 * 60_000);
-
-export function clearTicketLimiters(): void {
-	replyLimiter.clear();
-}
-
-/** The signed-in reader: their account and its Steam id. */
-const ownerOf = Effect.fnUntraced(function* (c: AppContext) {
-	const session = yield* requireSession(c, NO_STORE);
-	const steamId = yield* findSteamIdForUser(session.user.id);
-	const owner: TicketOwner = {
-		steamId: steamId ?? null,
-		userIds: storedUserIds(session.user.id),
-	};
-	// Staff rights need their second step too, as on the admin routes.
-	const isStaff =
-		staffOfSession(session)?.role === "admin" &&
-		(yield* readStaffStep(session, session.user.id)) === null;
-	return { isStaff, owner, userId: session.user.id };
-});
-
-/** A text and files from a JSON body or a multipart form. */
-export const messageBody = Effect.fnUntraced(function* (c: AppContext) {
-	const type = c.req.header("content-type")?.toLowerCase() ?? "";
-	if (type.startsWith("multipart/form-data")) {
-		const form = yield* Effect.promise(() =>
-			c.req.raw.formData().catch(() => null)
-		);
-		if (!form) {
-			return yield* refuse(400, "Invalid form", NO_STORE);
-		}
-		const files = yield* Effect.promise(() => filesOfForm(form));
-		return { files, text: form.get("text") };
-	}
-	const json = (yield* Effect.promise(() =>
-		c.req.json().catch(() => null)
-	)) as { text?: unknown } | null;
-	return { files: [] as IncomingFile[], text: json?.text };
-});
 
 function numberParam(c: AppContext) {
 	const number = ticketNumberOf(c.req.param("number"));
@@ -100,6 +57,8 @@ function numberParam(c: AppContext) {
 }
 
 export function registerTicketRoutes(app: Hono<AppEnv>): void {
+	registerSupportChatRoutes(app);
+
 	app.get(
 		"/api/renown/tickets",
 		route(
@@ -155,7 +114,7 @@ export function registerTicketRoutes(app: Hono<AppEnv>): void {
 				const sent = yield* messageBody(c);
 				const reply = yield* decode(
 					playerReplySchema,
-					{ text: sent.text },
+					{ id: sent.id, text: sent.text },
 					400,
 					"Write a reply first"
 				);
@@ -164,13 +123,7 @@ export function registerTicketRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(400, checked.error, NO_STORE);
 				}
 				const now = yield* Clock.currentTimeMillis;
-				if (!replyLimiter.allow(userId, now)) {
-					return yield* refuse(
-						429,
-						"You sent several replies just now. Try again in a few minutes.",
-						NO_STORE
-					);
-				}
+				yield* takeReplyTurn(userId, now);
 				const database = yield* Database;
 				const ticket = yield* database
 					.run((db) => readTicket(db, number))
@@ -186,7 +139,14 @@ export function registerTicketRoutes(app: Hono<AppEnv>): void {
 							checked.files,
 							new Date(now)
 						);
-						return await addPlayerMessage(db, ticket, reply.text, refs, now);
+						return await addPlayerMessage(
+							db,
+							ticket,
+							reply.text,
+							refs,
+							now,
+							reply.id
+						);
 					})
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json({ message: messageView(message, false) }, 201, NO_STORE);

@@ -31,7 +31,12 @@ import {
 	PICK_REDIRECTS,
 	PLAY_REDIRECTS,
 } from "./old-addresses";
-import { BRAND_HREF, MENU_PAGES, REPORT_HREF } from "./site-links";
+import {
+	BRAND_HREF,
+	MENU_PAGES,
+	REPORT_HREF,
+	SUPPORT_HREF,
+} from "./site-links";
 import { STORE_REDIRECTS } from "./store-addresses";
 
 /** Pages with no link on purpose, each with its one-line reason. */
@@ -69,6 +74,7 @@ function isPrivate(path: string): boolean {
 export const SIGN_IN_ROUTES: Readonly<Record<string, string>> = {
 	"/account": "The account menu, once signed in.",
 	"/account/security": "The Account page, and the admin door for staff.",
+	"/account/tickets": "The Account page and the support chat.",
 	"/login": "The Sign in button.",
 };
 
@@ -175,6 +181,7 @@ export function frameLinks(): string[] {
 		...MENU_PAGES.flatMap((group) => group.links.map((link) => link.href)),
 		BRAND_HREF,
 		REPORT_HREF,
+		SUPPORT_HREF,
 	].filter((href) => href.startsWith("/"));
 }
 

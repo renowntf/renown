@@ -201,6 +201,7 @@ export * from "./tf-loadout";
 export * from "./tf-strange";
 export * from "./tf-strange-names";
 export * from "./tf2-colours";
+export * from "./tickets";
 export * from "./time-zone";
 export * from "./timer";
 export * from "./tokens";

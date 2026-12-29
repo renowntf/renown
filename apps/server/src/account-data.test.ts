@@ -256,3 +256,19 @@ test("connecting Steam puts the Steam ID on the account's own records", async ()
 		{ _id: `${join.steamId}:a1`, owner: join.steamId },
 	]);
 });
+
+test("tickets of an email account go to the Steam account", async () => {
+	database.seed("renown_tickets", [
+		{ _id: 1001, status: "open", updatedAt: LATE, userId: join.fromUserId },
+		{ _id: 1002, status: "closed", updatedAt: LATE, userId: join.fromUserId },
+		{ _id: 1003, status: "open", updatedAt: LATE, userId: "someone-else" },
+	]);
+	await joinAccountData(db, join, NOW);
+	await joinAccountData(db, join, NOW);
+	// Only the owner changes: staff's list keeps its order.
+	expect(database.documents("renown_tickets")).toEqual([
+		{ _id: 1001, status: "open", updatedAt: LATE, userId: join.intoUserId },
+		{ _id: 1002, status: "closed", updatedAt: LATE, userId: join.intoUserId },
+		{ _id: 1003, status: "open", updatedAt: LATE, userId: "someone-else" },
+	]);
+});

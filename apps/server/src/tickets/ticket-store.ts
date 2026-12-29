@@ -3,8 +3,11 @@ import { randomUUID } from "node:crypto";
 import { Effect } from "effect";
 import type { Db, Document, Filter } from "mongodb";
 
+import { insertOnce } from "../lib/mongo-once";
 import { notifyDb } from "../notification-store";
 import { Database } from "../services/database";
+import { findSteamIdForUserDb } from "../steam-account";
+import { publishTicket } from "./ticket-events";
 import {
 	type IncomingFile,
 	saveTicketFiles,
@@ -30,7 +33,8 @@ import { latestPlaceOf } from "./ticket-place";
 // numbers them. A ticket's messages are their own documents, so a reply is
 // one insert and a thread reads in order. Staff answers and closes also
 // queue a notice for the bot the player wrote to (ticket-outbox.ts) and a
-// notification on the site.
+// notification on the site. Every change is also published (ticket-events.ts),
+// so the open pages of the player and of staff read the ticket again at once.
 
 export const TICKETS = "renown_tickets";
 export const TICKET_MESSAGES = "renown_ticket_messages";
@@ -40,6 +44,8 @@ const COUNTERS = "renown_ticket_counter";
 
 /** Tickets one list shows. */
 export const LIST_MAX = 100;
+/** Messages one thread shows: the newest ones. */
+export const THREAD_MAX = 500;
 
 export const ensureTicketIndexes = Effect.gen(function* () {
 	const database = yield* Database;
@@ -126,7 +132,14 @@ export async function createTicket(
 	};
 	await db.collection<StoredTicket>(TICKETS).insertOne(ticket);
 	const refs = await saveTicketFiles(db, number, files, at);
-	await insertMessage(db, number, "player", null, text, refs, at);
+	await insertMessage(db, number, {
+		at,
+		author: "player",
+		files: refs,
+		id: input.messageId,
+		text,
+	});
+	publishTicket(ticket);
 	return ticket;
 }
 
@@ -153,26 +166,67 @@ export async function attachToReport(
 	);
 }
 
+interface NewMessage {
+	at: Date;
+	author: "player" | "staff";
+	authorName?: string | null;
+	files?: readonly TicketFileRef[];
+	/** The sender's own id: sent again, it is the same message. */
+	id?: string;
+	text: string;
+}
+
+interface SavedMessage {
+	/** It was stored before: this is a retry. */
+	isRepeat: boolean;
+	message: StoredTicketMessage;
+}
+
 async function insertMessage(
 	db: Db,
 	ticket: number,
-	author: "player" | "staff",
-	authorName: string | null,
-	text: string,
-	files: readonly TicketFileRef[],
-	at: Date
-): Promise<StoredTicketMessage> {
-	const message: StoredTicketMessage = {
-		_id: randomUUID(),
-		at,
-		author,
-		authorName,
-		files: [...files],
-		text: body(text),
+	input: NewMessage
+): Promise<SavedMessage> {
+	const collection = db.collection<StoredTicketMessage>(TICKET_MESSAGES);
+	// The number is part of the id, so an id never finds another ticket's.
+	const { _id, ...fields }: StoredTicketMessage = {
+		_id: input.id ? `${ticket}-${input.id}` : randomUUID(),
+		at: input.at,
+		author: input.author,
+		authorName: input.authorName ?? null,
+		files: [...(input.files ?? [])],
+		text: body(input.text),
 		ticket,
 	};
-	await db.collection<StoredTicketMessage>(TICKET_MESSAGES).insertOne(message);
-	return message;
+	if (await insertOnce(collection, _id, fields)) {
+		return { isRepeat: false, message: { _id, ...fields } };
+	}
+	const stored = await collection.findOne({ _id });
+	return { isRepeat: true, message: stored ?? { _id, ...fields } };
+}
+
+/**
+ * Puts a message on its ticket: the count, the status and the time. False
+ * for a retry the ticket already counted. A retry after a write that stopped
+ * halfway finishes it.
+ */
+async function countMessage(
+	db: Db,
+	ticket: StoredTicket,
+	saved: SavedMessage,
+	status: TicketStatus
+): Promise<boolean> {
+	const { at } = saved.message;
+	const result = await db.collection<StoredTicket>(TICKETS).updateOne(
+		saved.isRepeat
+			? { _id: ticket._id, updatedAt: { $lt: at } }
+			: { _id: ticket._id },
+		{
+			$inc: { messageCount: 1 },
+			$set: { closedAt: status === "closed" ? at : null, status, updatedAt: at },
+		}
+	);
+	return result.matchedCount > 0;
 }
 
 export async function readTicket(
@@ -182,16 +236,18 @@ export async function readTicket(
 	return await db.collection<StoredTicket>(TICKETS).findOne({ _id: number });
 }
 
+/** A ticket's thread, oldest first: its newest THREAD_MAX messages. */
 export async function readMessages(
 	db: Db,
 	number: number
 ): Promise<StoredTicketMessage[]> {
-	return await db
+	const newest = await db
 		.collection<StoredTicketMessage>(TICKET_MESSAGES)
 		.find({ ticket: number })
-		.sort({ at: 1 })
-		.limit(500)
+		.sort({ at: -1 })
+		.limit(THREAD_MAX)
 		.toArray();
+	return newest.sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
 /** Whose ticket a reader is: their site account and its Steam id. */
@@ -212,20 +268,21 @@ export function ownsTicket(ticket: StoredTicket, owner: TicketOwner): boolean {
 /** A player's tickets, newest change first: by Steam id and by account. */
 export async function listOwnTickets(
 	db: Db,
-	owner: TicketOwner
+	owner: TicketOwner,
+	only: Filter<StoredTicket> = {}
 ): Promise<StoredTicket[]> {
 	const collection = db.collection<StoredTicket>(TICKETS);
 	const lists = await Promise.all([
 		owner.steamId
 			? collection
-					.find({ steamId: owner.steamId })
+					.find({ ...only, steamId: owner.steamId })
 					.sort({ updatedAt: -1 })
 					.limit(LIST_MAX)
 					.toArray()
 			: [],
 		owner.userIds?.length
 			? collection
-					.find({ userId: { $in: owner.userIds.map(String) } })
+					.find({ ...only, userId: { $in: owner.userIds.map(String) } })
 					.sort({ updatedAt: -1 })
 					.limit(LIST_MAX)
 					.toArray()
@@ -271,6 +328,9 @@ export async function listTickets(
 		filter.reportId = q.toUpperCase();
 	} else if (/^\d{17,20}$/.test(q)) {
 		filter.discordUserId = q;
+	} else if (q) {
+		// Not a number or an id: nothing matches, rather than everything.
+		filter._id = -1;
 	}
 	const collection = db.collection<StoredTicket>(TICKETS);
 	const [tickets, open, answered, closed] = await Promise.all([
@@ -288,18 +348,20 @@ export async function addPlayerMessage(
 	ticket: StoredTicket,
 	text: string,
 	files: readonly TicketFileRef[],
-	now: number
+	now: number,
+	id?: string
 ): Promise<StoredTicketMessage> {
-	const at = new Date(now);
-	const message = await insertMessage(db, ticket._id, "player", null, text, files, at);
-	await db.collection<StoredTicket>(TICKETS).updateOne(
-		{ _id: ticket._id },
-		{
-			$inc: { messageCount: 1 },
-			$set: { closedAt: null, status: "open", updatedAt: at },
-		}
-	);
-	return message;
+	const saved = await insertMessage(db, ticket._id, {
+		at: new Date(now),
+		author: "player",
+		files,
+		id,
+		text,
+	});
+	if (await countMessage(db, ticket, saved, "open")) {
+		publishTicket(ticket);
+	}
+	return saved.message;
 }
 
 type NoticeKind = "reply" | "reply-closed" | "closed";
@@ -312,20 +374,28 @@ function noticeText(number: number, kind: NoticeKind, text: string) {
 	return `Renown staff answered ticket #${number}${closed}:\n\n${text}`;
 }
 
-/** Tells the player: on the site, and where they wrote when that was a bot. */
+/**
+ * Tells the player: on the site, and where they wrote when that was a bot.
+ * Told again of the same answer (a retry), both keep the one they have.
+ */
 async function tellPlayer(
 	db: Db,
 	ticket: StoredTicket,
 	kind: NoticeKind,
 	text: string,
 	siteUrl: string,
-	at: Date
+	at: Date,
+	noticeId: string
 ): Promise<void> {
 	const link = `/account/tickets/${ticket._id}`;
-	if (ticket.steamId) {
+	// Steam may be connected since the ticket was opened.
+	const steamId =
+		ticket.steamId ??
+		(ticket.userId ? await findSteamIdForUserDb(db, ticket.userId) : null);
+	if (steamId) {
 		await notifyDb(
 			db,
-			ticket.steamId,
+			steamId,
 			{
 				body: kind === "closed" ? "It was closed." : text.slice(0, 180),
 				dedupeKey: `ticket-${ticket._id}-${at.getTime()}`,
@@ -350,6 +420,7 @@ async function tellPlayer(
 	if (to && (ticket.source === "discord" || ticket.source === "steam")) {
 		await enqueueTicketNotice(db, {
 			channel: ticket.source,
+			id: noticeId,
 			link: `${siteUrl.replace(/\/+$/, "")}${link}`,
 			text: noticeText(ticket._id, kind, text),
 			ticket: ticket._id,
@@ -363,30 +434,32 @@ async function tellPlayer(
 export async function addStaffMessage(
 	db: Db,
 	ticket: StoredTicket,
-	input: { close: boolean; staffName: string; text: string },
+	input: { close: boolean; id?: string; staffName: string; text: string },
 	siteUrl: string,
 	now: number
 ): Promise<StoredTicketMessage> {
-	const at = new Date(now);
-	const message = await insertMessage(
-		db,
-		ticket._id,
-		"staff",
-		input.staffName,
-		input.text,
-		[],
-		at
-	);
+	const saved = await insertMessage(db, ticket._id, {
+		at: new Date(now),
+		author: "staff",
+		authorName: input.staffName,
+		id: input.id,
+		text: input.text,
+	});
+	const { message } = saved;
 	const status: TicketStatus = input.close ? "closed" : "answered";
-	await db.collection<StoredTicket>(TICKETS).updateOne(
-		{ _id: ticket._id },
-		{
-			$inc: { messageCount: 1 },
-			$set: { closedAt: input.close ? at : null, status, updatedAt: at },
-		}
-	);
+	if (await countMessage(db, ticket, saved, status)) {
+		publishTicket(ticket);
+	}
 	const kind = input.close ? "reply-closed" : "reply";
-	await tellPlayer(db, ticket, kind, message.text, siteUrl, at);
+	await tellPlayer(
+		db,
+		ticket,
+		kind,
+		message.text,
+		siteUrl,
+		message.at,
+		message._id
+	);
 	return message;
 }
 
@@ -409,7 +482,9 @@ export async function setTicketStatus(
 			},
 		}
 	);
+	publishTicket(ticket);
 	if (status === "closed" && ticket.status !== "closed") {
-		await tellPlayer(db, ticket, "closed", "", siteUrl, at);
+		const noticeId = `${ticket._id}-closed-${at.getTime()}`;
+		await tellPlayer(db, ticket, "closed", "", siteUrl, at, noticeId);
 	}
 }

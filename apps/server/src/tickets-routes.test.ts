@@ -17,7 +17,7 @@ import {
 useRenownRoutes();
 
 const { clearTraceLimiters } = await import("./routes/trace");
-const { clearTicketLimiters } = await import("./routes/tickets");
+const { clearTicketLimiters } = await import("./routes/ticket-reader");
 const { TICKETS, TICKET_MESSAGES } = await import("./tickets/ticket-store");
 const { TICKET_FILES } = await import("./tickets/ticket-files");
 const { TICKET_OUTBOX } = await import("./tickets/ticket-outbox");
@@ -317,6 +317,12 @@ describe("Tickets", () => {
 			200
 		);
 		expect(bySteam.tickets).toHaveLength(2);
+		// Words are no id: nothing, and not the whole list.
+		const byWords = await json<{ tickets: unknown[] }>(
+			await request("/api/renown/admin/tickets?status=all&q=coin"),
+			200
+		);
+		expect(byWords.tickets).toEqual([]);
 		const read = await json<TicketAnswer>(
 			await request("/api/renown/admin/tickets/1002"),
 			200

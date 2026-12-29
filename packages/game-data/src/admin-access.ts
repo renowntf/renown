@@ -5,7 +5,7 @@
 //
 // - admin: every area, and the only role that grants or takes back `mod`.
 // - mod: Overview, Moderation (chat, trace, match ratings) and Players.
-//   Season and content, Servers and Team stay admin only.
+//   Support, Season and content, Servers and Team stay admin only.
 
 import { playerNameText } from "./chat";
 import { isRecord } from "./lib/numbers";
@@ -17,6 +17,7 @@ export const ADMIN_AREAS = [
 	"overview",
 	"moderation",
 	"players",
+	"support",
 	"season",
 	"servers",
 	"team",

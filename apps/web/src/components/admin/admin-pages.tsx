@@ -27,6 +27,7 @@ export type AdminPageId =
 	| "season"
 	| "servers"
 	| "team"
+	| "tickets"
 	| "trace";
 
 export interface AdminPage {
@@ -86,6 +87,14 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 		label: "Players",
 		line: "Find a merc by name or Steam ID.",
 		pages: pagesOf("players", [["players", "Players", "/admin/players"]]),
+	},
+	{
+		adminsOnly: true,
+		area: "support",
+		icon: <AdminGlyph name="support" />,
+		label: "Support",
+		line: "What players wrote to staff, and the answers.",
+		pages: pagesOf("support", [["tickets", "Tickets", "/admin/support"]]),
 	},
 	{
 		adminsOnly: true,

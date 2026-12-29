@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { EVENT_READY } from "@renown/game-data";
 
 import type * as EventStream from "./event-stream";
 
@@ -60,5 +61,72 @@ describe("Event stream", () => {
 		const one = stream.newTabId();
 		expect(one).toMatch(/^[A-Za-z0-9_-]{1,64}$/);
 		expect(stream.newTabId()).not.toBe(one);
+	});
+
+	test("the first stream tells its followers it is ready, once", async () => {
+		// A browser of three parts: the followers live in the page.
+		const opened: FakeSource[] = [];
+		class FakeSource {
+			static readonly CLOSED = 2;
+			onerror: (() => void) | null = null;
+			onmessage: ((message: { data: string }) => void) | null = null;
+			readyState = 1;
+			constructor() {
+				opened.push(this);
+			}
+			close() {
+				this.readyState = FakeSource.CLOSED;
+			}
+			say(event: object) {
+				this.onmessage?.({ data: JSON.stringify(event) });
+			}
+		}
+		const page = globalThis as unknown as Record<string, unknown>;
+		const before = ["document", "EventSource", "window"].map(
+			(name) => [name, Object.getOwnPropertyDescriptor(page, name)] as const
+		);
+		const put = (name: string, value: unknown) =>
+			Object.defineProperty(page, name, { configurable: true, value });
+		put("EventSource", FakeSource);
+		put("document", {
+			addEventListener() {},
+			visibilityState: "visible",
+		});
+		put("window", { clearTimeout, setTimeout });
+		try {
+			let ready = 0;
+			const stop = stream.followStream({
+				onEvent() {},
+				onReady() {
+					ready += 1;
+				},
+				topics: ["support:me"],
+			});
+			await Bun.sleep(0);
+			expect(opened).toHaveLength(1);
+			const event = (type: string, data: object | null) => ({
+				at: "2026-12-01T12:00:00.000Z",
+				data,
+				id: "",
+				topic: "stream",
+				type,
+			});
+			opened[0]?.say(event(EVENT_READY, { lastId: "1764590400000001" }));
+			expect(ready).toBe(1);
+			// A reconnect resumes after the last event, so nothing was missed.
+			opened[0]?.say(event(EVENT_READY, { lastId: "1764590400000009" }));
+			expect(ready).toBe(1);
+			stop();
+			await Bun.sleep(0);
+			expect(opened[0]?.readyState).toBe(FakeSource.CLOSED);
+		} finally {
+			for (const [name, descriptor] of before) {
+				if (descriptor) {
+					Object.defineProperty(page, name, descriptor);
+				} else {
+					delete page[name];
+				}
+			}
+		}
 	});
 });

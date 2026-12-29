@@ -1,0 +1,107 @@
+import { SUPPORT_CHAT_CATEGORY } from "@renown/game-data";
+import type { Db } from "mongodb";
+
+import type { StoredTicket, StoredTicketMessage } from "./ticket-model";
+import {
+	addPlayerMessage,
+	createTicket,
+	listOwnTickets,
+	readMessages,
+	type TicketOwner,
+} from "./ticket-store";
+
+// "Chat with support" is a ticket shown live, never a second store. A
+// player's chat is their newest site ticket of the category "chat": the first
+// message opens it, the next ones go on in it, and staff answer it in the
+// control room like any other ticket. A closed chat opens again with a new
+// message for a week; after that the next message starts a new one, and the
+// old one stays in the player's tickets.
+
+const REOPEN_MS = 7 * 24 * 60 * 60_000;
+
+/** The chat a new message goes to, or null when it would start one. */
+export async function currentChat(
+	db: Db,
+	owner: TicketOwner,
+	now: number
+): Promise<StoredTicket | null> {
+	const [newest] = await listOwnTickets(db, owner, {
+		category: SUPPORT_CHAT_CATEGORY,
+		source: "site",
+	});
+	const isOver =
+		newest?.closedAt && now - newest.closedAt.getTime() > REOPEN_MS;
+	return newest && !isOver ? newest : null;
+}
+
+/** The chats being written to: one send at a time per player, so two quick
+ *  first messages open one chat and not two. */
+const sending = new Map<string, Promise<void>>();
+
+async function inTurn<T>(key: string, job: () => Promise<T>): Promise<T> {
+	const mine = (sending.get(key) ?? Promise.resolve()).then(job);
+	const done = mine.then(
+		() => undefined,
+		() => undefined
+	);
+	sending.set(key, done);
+	try {
+		return await mine;
+	} finally {
+		if (sending.get(key) === done) {
+			sending.delete(key);
+		}
+	}
+}
+
+export interface ChatSender {
+	name: string | null;
+	owner: TicketOwner;
+	userId: string;
+}
+
+export interface ChatThread {
+	messages: StoredTicketMessage[];
+	ticket: StoredTicket;
+}
+
+export async function readChat(
+	db: Db,
+	owner: TicketOwner,
+	now: number
+): Promise<ChatThread | null> {
+	const ticket = await currentChat(db, owner, now);
+	return ticket && { messages: await readMessages(db, ticket._id), ticket };
+}
+
+/** Sends one message, opening the chat when there is none to go on with. */
+export async function sendChatMessage(
+	db: Db,
+	sender: ChatSender,
+	message: { id: string; text: string },
+	now: number
+): Promise<ChatThread | null> {
+	const { name, owner, userId } = sender;
+	await inTurn(userId, async () => {
+		const chat = await currentChat(db, owner, now);
+		if (chat) {
+			await addPlayerMessage(db, chat, message.text, [], now, message.id);
+			return;
+		}
+		await createTicket(
+			db,
+			{
+				category: SUPPORT_CHAT_CATEGORY,
+				messageId: message.id,
+				reporterName: name,
+				source: "site",
+				steamId: owner.steamId,
+				text: message.text,
+				userId,
+			},
+			[],
+			now
+		);
+	});
+	return await readChat(db, owner, now);
+}

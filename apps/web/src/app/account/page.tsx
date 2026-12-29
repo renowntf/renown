@@ -32,6 +32,7 @@ import {
 import { linkOutcomeNote } from "@/lib/account-links";
 import { authClient } from "@/lib/auth-client";
 import { dropPush } from "@/lib/push/push-client";
+import { SUPPORT_HREF } from "@/lib/site-links";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
 
@@ -207,6 +208,12 @@ export default function AccountPage() {
 
 				<Link className="rn-textlink" href="/account/security">
 					Security: two-step sign-in and passkeys
+				</Link>
+				<Link className="rn-textlink" href="/account/tickets">
+					Your support tickets
+				</Link>
+				<Link className="rn-textlink" href={SUPPORT_HREF}>
+					Chat with support
 				</Link>
 
 				<button className="rn-btn" onClick={signOut} type="button">

@@ -1,0 +1,107 @@
+import { describe, expect, test } from "bun:test";
+
+import { areasOf } from "./admin-access";
+import { eventTopicAccess, parseTicketEvent } from "./events";
+import {
+	parseOwnTickets,
+	parseStaffThread,
+	parseSupportChat,
+	parseTicketMessage,
+} from "./tickets";
+
+// The support tickets as the API answers them, read strictly, and who may
+// hear of them. Example data only.
+
+const ticket = {
+	category: "chat",
+	createdAt: "2026-12-01T12:00:00.000Z",
+	map: null,
+	number: 1042,
+	server: null,
+	source: "site",
+	status: "open",
+	subject: "My coin did not arrive",
+	updatedAt: "2026-12-01T12:00:00.000Z",
+};
+const message = {
+	at: "2026-12-01T12:00:00.000Z",
+	author: "player",
+	files: [],
+	id: "1042-a",
+	text: "My coin did not arrive",
+};
+
+describe("Support tickets", () => {
+	test("a chat, and an account with none yet", () => {
+		const chat = { messages: [message], ticket };
+		const answer = parseSupportChat({ chat, notifies: true });
+		expect(answer?.chat?.ticket.number).toBe(1042);
+		expect(answer?.chat?.messages[0]?.text).toBe("My coin did not arrive");
+		expect(parseSupportChat({ chat: null, notifies: false })).toEqual({
+			chat: null,
+			notifies: false,
+		});
+		// A broken chat is no answer, not "no chat yet".
+		expect(
+			parseSupportChat({ chat: { messages: [message] }, notifies: true })
+		).toBeNull();
+		expect(parseSupportChat(null)).toBeNull();
+	});
+
+	test("a message needs a known author", () => {
+		expect(parseTicketMessage(message)?.name).toBeNull();
+		expect(parseTicketMessage({ ...message, author: "bot" })).toBeNull();
+		expect(parseTicketMessage({ ...message, text: 5 })).toBeNull();
+	});
+
+	test("a file only ever leads to the ticket's own route", () => {
+		const file = { id: "a1", name: "shot.png", type: "image/png" };
+		const read = (url: string) =>
+			parseTicketMessage({ ...message, files: [{ ...file, url }] })?.files ??
+			[];
+		expect(read("/api/renown/tickets/1042/files/a1")).toHaveLength(1);
+		for (const url of [
+			"javascript:alert(1)",
+			"https://example.com/a1",
+			"//example.com/api/renown/tickets/1042/files/a1",
+			"/api/renown/tickets/1042/files/../../../auth",
+		]) {
+			expect(read(url)).toHaveLength(0);
+		}
+	});
+
+	test("a list, and a thread as staff read it", () => {
+		expect(parseOwnTickets({ tickets: [ticket] })).toHaveLength(1);
+		expect(parseOwnTickets({})).toBeNull();
+		const thread = parseStaffThread({
+			messages: [{ ...message, author: "staff", name: "Example Admin" }],
+			ticket: {
+				...ticket,
+				errorId: null,
+				matchId: null,
+				messageCount: 2,
+				reporterName: "Example Ada",
+				reportId: null,
+				steamId: "76561198000009001",
+			},
+		});
+		expect(thread?.ticket.reporterName).toBe("Example Ada");
+		expect(thread?.messages[0]?.name).toBe("Example Admin");
+	});
+
+	test("a player follows their own topic, only admins the one of all", () => {
+		expect(eventTopicAccess("support:me")).toBe("self");
+		expect(eventTopicAccess("tickets")).toBe("staff");
+		expect(eventTopicAccess("support:76561198000009001")).toBeNull();
+		expect(areasOf("admin")).toContain("support");
+		expect(areasOf("mod")).not.toContain("support");
+	});
+
+	test("an event carries a ticket's number and nothing else", () => {
+		expect(parseTicketEvent({ number: 1042, text: "no" })).toEqual({
+			number: 1042,
+		});
+		expect(parseTicketEvent({ number: "1042" })).toBeNull();
+		expect(parseTicketEvent(null)).toBeNull();
+	});
+});

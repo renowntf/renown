@@ -25,9 +25,11 @@ export interface SiteLinkGroup {
 export const DOCS_HREF =
 	process.env.NEXT_PUBLIC_DOCS_URL ?? "https://docs.renown.tf";
 
-/** The brand kit and the report form: big buttons of the system menu. */
+/** The brand kit, the support chat and the report form: big buttons of the
+ * system menu. */
 export const BRAND_HREF = "/brand";
 export const REPORT_HREF = "/report";
+export const SUPPORT_HREF = "/support";
 
 /** The live matches: every public match on now. Not a tab: the match bar
  * opens it during a match. */

@@ -31,6 +31,11 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/tickets/*",
 	},
 	{
+		error: "Message is too large",
+		maxSize: 16_384,
+		path: "/api/renown/support/*",
+	},
+	{
 		error: "Answer is too large",
 		maxSize: 16_384,
 		path: "/api/renown/admin/tickets/*",

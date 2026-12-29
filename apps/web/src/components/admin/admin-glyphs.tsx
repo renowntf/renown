@@ -18,6 +18,7 @@ export type AdminGlyphName =
 	| "rules"
 	| "season"
 	| "servers"
+	| "support"
 	| "team"
 	| "trace"
 	| "workshop";
@@ -104,6 +105,10 @@ const ADMIN_GLYPHS: Readonly<Record<AdminGlyphName, ReactNode>> = {
 			d="M3 3.5h18v7H3zm3 2.7v1.6h1.6V6.2zm3.2 0v1.6h1.6V6.2zM3 13.5h18v7H3zm3 2.7v1.6h1.6v-1.6zm3.2 0v1.6h1.6v-1.6z"
 			fillRule="evenodd"
 		/>
+	),
+	// An envelope: what players wrote to staff.
+	support: (
+		<path d="M2.5 5h19L12 12.6zm-.5 2.2 6.2 5L2 17.6zm20 0v10.4l-6.2-5.4zM9.8 13.5l2.2 1.8 2.2-1.8 6.4 5.5H3.4z" />
 	),
 	// A shield with a star: the staff.
 	team: (

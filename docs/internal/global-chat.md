@@ -40,6 +40,7 @@ Writes take JSON from Renown's own pages only.
 - Limits: 6 streams per account (or per address for guests), 24 per network address across accounts, 2000 in all. One more answers 429 with `Retry-After: 30`. A tab that opens a new stream ends its old one.
 - A stream ends when the tab goes, when a write to it fails, or when the API stops. Its listener and its place in the limits go with it.
 - `party:<partyId>` carries the party chat. Only members may follow it, and like `live:<serverId>` a failed check leaves the topic out instead of refusing the stream, since the same stream carries the global chat. The site follows it while the merc is in a party of two or more, panel open or not, to count unread party lines.
+- `support:me` tells a signed-in account, Steam linked or not, that one of its support tickets changed; `tickets` tells it of every ticket, to admins with a passed second step only. Any other reader gets 401 or 403. The event `ticket.changed` holds the ticket's number and no text: the page reads the ticket again, and that read checks whose it is.
 - `inChat` counts the open streams that follow `chat`. The site follows it only while the panel is open.
 
 ## Moderation (admin)
