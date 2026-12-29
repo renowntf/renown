@@ -42,6 +42,7 @@ import {
 	runtime,
 } from "./http";
 import { linkRounds } from "./link-sync";
+import { monthlyMailRounds } from "./mail/monthly-mail";
 import { ownSiteChangesOnly } from "./own-site";
 import { announcementPushRounds } from "./push/push-send";
 import { registerAccountLinkRoutes } from "./routes/account-links";
@@ -370,6 +371,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
 	runtime.runFork(announcementPushRounds);
+	runtime.runFork(monthlyMailRounds);
 	// Staff sync: owners and admins hear when a game server stops fetching
 	// its admins and bans (staff-alert.ts). A failed look changes nothing.
 	runtime.runFork(

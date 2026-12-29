@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
 	addEmailDoneLine,
+	confirmedNote,
 	isStandInEmail,
 	signInMethods,
 	steamOutcomeNote,
@@ -44,6 +45,18 @@ describe("stand-in email", () => {
 		expect(isStandInEmail("scout@example.com")).toBe(false);
 		expect(isStandInEmail("steam@renown.tf")).toBe(false);
 		expect(isStandInEmail("steam-abc@renown.tf")).toBe(false);
+	});
+});
+
+describe("the answer of a confirm link", () => {
+	test("says the email is confirmed, or that the link is too old", () => {
+		expect(confirmedNote("1", null)?.good).toBe(true);
+		expect(confirmedNote("1", "TOKEN_EXPIRED")?.good).toBe(false);
+	});
+
+	test("anything else in the address shows nothing", () => {
+		expect(confirmedNote(null, "TOKEN_EXPIRED")).toBeNull();
+		expect(confirmedNote("yes", null)).toBeNull();
 	});
 });
 

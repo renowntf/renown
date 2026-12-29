@@ -15,6 +15,7 @@ import { ensureCountryIndexes } from "./country-store";
 import { ensureDailyDutyIndexes } from "./daily-duty-store";
 import { ensureDiscordIndexes } from "./discord/link-store";
 import { ensureAccountLinkIndexes } from "./github/account-links-store";
+import { ensureMailIndexes } from "./mail/monthly-mail";
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ensurePlayerMissionIndexes } from "./player-mission-store";
@@ -71,6 +72,7 @@ export const STARTUP_INDEXES = [
 	ensureCommunityGoalIndexes,
 	ensureSeasonPassIndexes,
 	ensureNotificationIndexes,
+	ensureMailIndexes,
 	ensureAnnouncementIndexes,
 	ensureSurgeIndexes,
 	ensureRunPickIndexes,

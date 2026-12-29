@@ -40,6 +40,7 @@ import {
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
+import { registerMailRoutes } from "./mail";
 import { registerPushRoutes } from "./push";
 import { requireOwnSite } from "./queue";
 
@@ -187,6 +188,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>): void {
 		(db, merc, body, now) => dismiss(db, merc, body.ids, now)
 	);
 	registerPushRoutes(app);
+	registerMailRoutes(app);
 
 	// Admin: every announcement, newest first.
 	app.get(

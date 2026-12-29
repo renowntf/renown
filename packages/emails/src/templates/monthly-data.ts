@@ -5,12 +5,14 @@ import type { TfClass } from "../types";
 import type { EarnedAward } from "./achievement";
 
 export interface MonthlyActivity {
-	giantsDestroyed: number;
+	/** Left out when the runs did not count them. */
+	giantsDestroyed?: number | null;
 	hoursPlayed?: number | null;
 	missionsCleared: number;
 	missionsPlayed: number;
 	robotsDestroyed: number;
-	tanksDestroyed: number;
+	/** Left out when the runs did not count them. */
+	tanksDestroyed?: number | null;
 	wavesCleared: number;
 }
 
@@ -103,5 +105,6 @@ export interface MonthlyReportData extends RecordsPageData {
 	nextGoals?: readonly MonthlyGoal[];
 	/** For a quiet month: what changed while they were away. */
 	whatsNew?: readonly string[];
-	xp: MonthlyXp;
+	/** Left out when the month's XP is not known: the mail then says nothing of it. */
+	xp?: MonthlyXp | null;
 }

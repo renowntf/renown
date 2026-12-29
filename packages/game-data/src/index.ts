@@ -119,6 +119,7 @@ export {
 export { MVM_MISSIONS } from "./mvm-missions";
 export * from "./mvm-robots";
 export * from "./mvm-stats";
+export * from "./notification-mail";
 export * from "./notification-push";
 export * from "./notifications";
 export * from "./objective-contracts";

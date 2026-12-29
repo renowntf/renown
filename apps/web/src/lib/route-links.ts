@@ -76,6 +76,7 @@ export const SIGN_IN_ROUTES: Readonly<Record<string, string>> = {
 	"/account/security": "The Account page, and the admin door for staff.",
 	"/account/tickets": "The Account page and the support chat.",
 	"/login": "The Sign in button.",
+	"/login/reset": "The Sign in page, while Renown sends mail.",
 };
 
 /** Where links are written: the web app and the shared game data (Play

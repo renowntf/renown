@@ -177,6 +177,38 @@ describe("monthly report", () => {
 		expect(mail.html).toContain("Combat record");
 		expect(mail.html).not.toContain("Best run");
 	});
+
+	test("what is not known is left out, never shown as a zero", () => {
+		const bare = {
+			monthLabel: "November 2026",
+			recordsPageOpen: false,
+			steamId: "1",
+		};
+		const mail = monthlyReport(
+			{
+				...bare,
+				activity: {
+					missionsCleared: 4,
+					missionsPlayed: 6,
+					robotsDestroyed: 900,
+					wavesCleared: 31,
+				},
+			},
+			EXAMPLE_CONTEXT
+		);
+		expect(mail.html).toContain("Robots destroyed");
+		expect(mail.html).not.toContain("Giants downed");
+		expect(mail.html).not.toContain("Tanks destroyed");
+		expect(mail.html).not.toContain("XP");
+		expect(mail.html).not.toContain("what you earned");
+		expect(mail.preheader).toBe("31 waves cleared in 6 missions.");
+		const quietMail = monthlyReport(
+			{ ...bare, activity: { ...quiet.activity } },
+			EXAMPLE_CONTEXT
+		);
+		expect(quietMail.html).toContain("A quiet month on the front");
+		expect(quietMail.html).not.toContain("Season level");
+	});
 });
 
 describe("receipt", () => {
