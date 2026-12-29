@@ -244,6 +244,41 @@ async function click(node, step, name, row) {
 	}
 }
 
+/** In the page: whether a picture on the screen is still on its way, or a
+ * merc's stage still shows the outline that stands in for the model. */
+function stillLoading() {
+	const onScreen = (node) => {
+		const box = node.getBoundingClientRect();
+		return (
+			box.width > 1 &&
+			box.height > 1 &&
+			box.bottom > 0 &&
+			box.top < window.innerHeight &&
+			box.right > 0 &&
+			box.left < window.innerWidth
+		);
+	};
+	const late = [...document.images].filter((image) => !image.complete && onScreen(image));
+	const stages = [...document.querySelectorAll(".is-loading > canvas")].filter(onScreen);
+	return late.length + stages.length;
+}
+
+/** Waits until the screen has its pictures and its mercs, 20 seconds at most;
+ * the report says how many were still missing then. */
+async function settle(page, row) {
+	const until = Date.now() + 20_000;
+	let left = await page.evaluate(stillLoading);
+	while (left > 0 && Date.now() < until) {
+		await page.waitForTimeout(500);
+		left = await page.evaluate(stillLoading);
+	}
+	if (left > 0) {
+		row.stillLoading = left;
+	}
+	// One more beat for what fades in once it is loaded.
+	await page.waitForTimeout(800);
+}
+
 async function scrollThrough(page) {
 	const height = await page.evaluate(() => document.documentElement.scrollHeight);
 	const step = page.viewportSize().height * 0.8;
@@ -325,6 +360,10 @@ async function shoot(browser, target, size, theme) {
 			}
 		}
 		row.landed = page.url();
+		// A stopped clock is stopped for a state that must not go on.
+		if (!row.frozen) {
+			await settle(page, row);
+		}
 		if (mocks.length > 0) {
 			await page.evaluate(stamp);
 		}
