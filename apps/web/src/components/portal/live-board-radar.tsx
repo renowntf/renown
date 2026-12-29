@@ -19,7 +19,13 @@
 import type { LiveMatch, LiveRadar } from "@renown/game-data";
 import { findMapById } from "@renown/game-data";
 import Image from "next/image";
-import { type CSSProperties, useCallback, useEffect, useState } from "react";
+import {
+	type CSSProperties,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { OVERVIEW_MAPS } from "./live-overview-maps.generated";
 import { RadarCard } from "./live-radar-card";
@@ -37,7 +43,7 @@ import {
 	spreadMarkers,
 } from "./live-radar-markers";
 import { RadarObjectiveLayer } from "./live-radar-objective-layer";
-import { MercFace, RobotFace, TankFace } from "./live-radar-pin";
+import { MercFace, RobotIcon, TankFace } from "./live-radar-pin";
 import { RadarSide } from "./live-radar-side";
 import { teamRows } from "./live-team";
 import { Rule } from "./shared";
@@ -65,7 +71,18 @@ export function RadarBoard({
 	const [big, setBig] = useState(false);
 	const [pickKey, setPickKey] = useState<RadarPickKey | null>(null);
 	const toggleBig = useCallback(() => setBig((open) => !open), []);
-	const closeCard = useCallback(() => setPickKey(null), []);
+	const board = useRef<HTMLElement>(null);
+	const closeCard = useCallback(() => {
+		// The card takes its Close button with it: a keyboard goes back to the
+		// marker it came from.
+		const root = board.current;
+		if (root?.querySelector(".lv-card")?.contains(document.activeElement)) {
+			root
+				.querySelector<HTMLElement>(".lv-radar__plot .is-picked")
+				?.focus({ preventScroll: true });
+		}
+		setPickKey(null);
+	}, []);
 	const choose = useCallback(
 		(kind: RadarPickKey["kind"], id: string, look = "") =>
 			setPickKey((now) =>
@@ -101,14 +118,14 @@ export function RadarBoard({
 				return;
 			}
 			if (open) {
-				setPickKey(null);
+				closeCard();
 			} else {
 				setBig(false);
 			}
 		};
 		document.addEventListener("keydown", onKey);
 		return () => document.removeEventListener("keydown", onKey);
-	}, [big, open]);
+	}, [big, closeCard, open]);
 	// The picked marker left the map: forget it, so the next robot to take
 	// its game ID does not open a card nobody asked for.
 	useEffect(() => {
@@ -133,6 +150,7 @@ export function RadarBoard({
 			aria-label="Radar"
 			className={`lv-radar ${big ? "is-big" : ""}`}
 			data-testid="live-radar"
+			ref={board}
 			style={{ "--lv-radar-ratio": map.width / map.height } as CSSProperties}
 		>
 			<Rule note={shown ? radarNote(markers, extras) : null}>On the map</Rule>
@@ -227,7 +245,7 @@ export function RadarBoard({
 							>
 								{/* Where the robot looks, as a merc's notch. */}
 								<i className="lv-bot__aim" />
-								<RobotFace robot={robot} />
+								<RobotIcon robot={robot} />
 							</button>
 						))}
 						{extras?.bomb ? (

@@ -69,6 +69,13 @@
 	translate: none;
 }
 
+/* A robot's own head, big enough to know it by. */
+.lv-card__face .lv-bot {
+	width: 44px;
+	height: 44px;
+	border-radius: 9px;
+}
+
 .lv-card__who {
 	flex: 1;
 	min-width: 0;
@@ -98,7 +105,8 @@
 	text-transform: uppercase;
 }
 
-.lv-card__who p span + span::before {
+/* After a fact, not before the next: a second line starts with its word. */
+.lv-card__who p span:not(:last-child)::after {
 	display: inline-block;
 	width: 4px;
 	height: 4px;
@@ -309,8 +317,11 @@
 		min-width: 40px;
 	}
 
+	/* A long name takes a second line: a chip and Close leave it little. */
 	.lv-card__who strong {
 		font-size: 20px;
+		overflow-wrap: anywhere;
+		white-space: normal;
 	}
 
 	.lv-card__who p {

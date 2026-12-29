@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { WatchSeedProvider } from "../watch-seed";
 import type * as RadarModule from "./live-board-radar";
+import type * as CardModule from "./live-radar-card";
 import { RADAR_MAPS } from "./live-radar-maps.generated";
 import type * as MarkersModule from "./live-radar-markers";
 import type * as ScreenModule from "./live-screen";
@@ -26,6 +27,7 @@ import { locationState } from "./portal-routes";
 
 let radarExtras: typeof MarkersModule.radarExtras;
 let RadarBoard: typeof RadarModule.RadarBoard;
+let RadarCard: typeof CardModule.RadarCard;
 let watchedServerId: typeof ScreenModule.watchedServerId;
 let watchProgress: typeof ListModule.watchProgress;
 let WatchList: typeof ListModule.WatchList;
@@ -42,6 +44,7 @@ const WATCH_CSS = readFileSync(
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ RadarBoard } = await import("./live-board-radar"));
+	({ RadarCard } = await import("./live-radar-card"));
 	({ radarExtras } = await import("./live-radar-markers"));
 	({ watchedServerId } = await import("./live-screen"));
 	({ WatchList, watchProgress } = await import("./live-watch-list"));
@@ -191,24 +194,43 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(html).not.toContain("—");
 	});
 
-	test("a robot its mission tells apart shows its own head", () => {
+	test("a robot is its class icon on the map, and its own head on its card", () => {
 		const giant = robotById("giant-heavy");
 		const mission = MVM_MISSIONS.find(
 			(each) => each.id === "mvm_coaltown_advanced"
 		);
-		const radar = mvmRadar("40");
-		const html = renderToStaticMarkup(
+		const base = mvmRadar("40");
+		const radar = {
+			...base,
+			robots: base.robots?.map((robot) =>
+				robot.giant ? { ...robot, icon: "heavy_giant" } : robot
+			),
+		};
+		const board = renderToStaticMarkup(
 			<RadarBoard
 				match={{
 					...matchOn("mvm_coaltown"),
 					missionTitle: mission?.name ?? "",
 				}}
-				radar={{
-					...radar,
-					robots: radar.robots?.map((robot) =>
-						robot.giant ? { ...robot, icon: "heavy_giant" } : robot
-					),
-				}}
+				radar={radar}
+			/>
+		);
+		// The page header owns lv-head: on a robot or a Tank its padding and
+		// dark ground cover the picture with a black square.
+		expect(board).not.toContain("lv-head");
+		expect(board).toContain("robots%2Fheavy_giant.png");
+		expect(giant && board.includes(robotHeadStill(giant, mission?.id))).toBe(
+			false
+		);
+		const [robot] = radarExtras(radar, map(), mission?.name).robots;
+		if (!robot) {
+			throw new Error("the radar has no robot");
+		}
+		const html = renderToStaticMarkup(
+			<RadarCard
+				onClose={() => undefined}
+				pick={{ kind: "robot", robot }}
+				top={false}
 			/>
 		);
 		expect(giant && html.includes(robotHeadStill(giant, mission?.id))).toBe(
@@ -219,10 +241,7 @@ describe("the robots, Tanks, bomb and hatch", () => {
 		expect(html).toContain(
 			'class="rhd__badge" decoding="async" draggable="false" height="32" loading="eager" src="/assets/renown/robots/heavy_giant.png"'
 		);
-		// The page header owns lv-head: on a robot or a Tank its padding and
-		// dark ground cover the picture with a black square.
 		expect(html).toContain("lv-robohead");
-		expect(html).not.toContain("lv-head");
 	});
 
 	test("a dropped bomb shows on the board with no delay line", () => {

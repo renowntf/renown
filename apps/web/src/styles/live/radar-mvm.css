@@ -1,8 +1,9 @@
 /* ---------- Radar: robots, Tanks, the bomb and the hatch (Mann vs. Machine) ---------- */
 
-/* A robot: the chip of TF2's wave bar, cream with the robot's own head (or
-   its wave icon, live-radar-icons.ts), inside a ring of its team's colour,
-   BLU. A giant is half as big again. Mercs are round, robots square. */
+/* A robot: the chip of TF2's wave bar, cream with the robot's class icon
+   (live-radar-icons.ts; its own head on the card), inside a ring of its
+   team's colour, BLU. A giant is half as big again. Mercs are round, robots
+   square. */
 .lv-bot {
 	--lv-edge: 2px;
 	--lv-lift: 4px;
@@ -245,11 +246,6 @@
 
 	.lv-bot > img {
 		width: 78%;
-	}
-
-	.lv-bot .lv-robohead {
-		--rhd-inset: -5px;
-		width: 94%;
 	}
 
 	.lv-bot.is-giant {

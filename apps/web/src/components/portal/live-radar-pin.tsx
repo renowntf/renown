@@ -2,9 +2,9 @@
 // the map, in the key beside it and on the card a click opens
 // (live-radar-card.tsx). A person wears their Steam picture with their class
 // on its corner; a bot wears only its class. Both stand in a ring of their
-// team's colour. A robot shows its own head, with its wave icon as a badge
-// at the corner (robot-head.tsx); the icons are TF2's scoreboard icons, by
-// name (live-radar-icons.ts).
+// team's colour. A robot is its class icon in a ring on the map, so it never
+// reads as a person, and its own head on the card (robot-head.tsx); the
+// icons are TF2's scoreboard icons, by name (live-radar-icons.ts).
 
 import { robotHeadStillUrl } from "@renown/game-data";
 import Image from "next/image";
@@ -38,9 +38,18 @@ function Head({ src }: { src: string }) {
 	);
 }
 
-/** A robot's face: its own head in its own cosmetics with its wave icon as
- * the badge, or the wave icon alone for a robot its mission does not tell
- * apart. */
+/** A robot on the map: its class icon, as TF2's wave bar draws it. */
+export function RobotIcon({
+	robot,
+}: {
+	robot: Pick<RadarRobotMarker, "icon">;
+}) {
+	return robot.icon ? <RadarIcon icon={robot.icon} /> : null;
+}
+
+/** A robot's face on its card: its own head in its own cosmetics with its
+ * wave icon as the badge, or the wave icon alone for a robot its mission
+ * does not tell apart. */
 export function RobotFace({
 	robot,
 }: {
@@ -59,7 +68,7 @@ export function RobotFace({
 			/>
 		);
 	}
-	return robot.icon ? <RadarIcon icon={robot.icon} /> : null;
+	return <RobotIcon robot={robot} />;
 }
 
 export function TankFace() {
