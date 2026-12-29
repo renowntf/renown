@@ -5,8 +5,9 @@
 
 // The new lines of SourceMod's logs for trace.inc: all of the error log
 // (errors_<day>.log), and the crash and exception lines of the main log
-// (L<day>.log), where Accelerator writes its crash ids. Included from
-// trace.inc, with HTTP only.
+// (L<day>.log), where Accelerator writes its crash ids. Each line keeps the
+// map it was read on: a line that waits for the next batch can go out on the
+// next map. Included from trace.inc, with HTTP only.
 
 // Today's file of a stream: SourceMod names its logs by the local day.
 void GetRenownTraceLogName(int stream, char[] name, int size)
@@ -107,6 +108,25 @@ bool IsRenownTraceLogLine(int stream, const char[] line)
         || StrContains(line, "[SM] Exception", false) != -1 || StrContains(line, "crash dump", false) != -1;
 }
 
+// One log line as the batch sends it, with the map it was read on. Null for
+// text cut inside a character, which is not valid JSON text.
+JSONObject NewRenownTraceLine(const char[] file, const char[] text)
+{
+    JSONObject entry = new JSONObject();
+    entry.SetString("file", file);
+    if (!entry.SetString("text", text))
+    {
+        delete entry;
+        return null;
+    }
+    char map[64];
+    if (GetRenownTraceMap(map, sizeof(map)))
+    {
+        entry.SetString("map", map);
+    }
+    return entry;
+}
+
 // Queues the new whole lines of one log. True once it is read to the end.
 bool ReadRenownTraceLog(int stream)
 {
@@ -153,14 +173,12 @@ bool ReadRenownTraceLog(int stream)
         TrimString(line);
         if (line[0] != '\0' && IsRenownTraceLogLine(stream, line))
         {
-            JSONObject entry = new JSONObject();
-            entry.SetString("file", g_RenownTraceLog[stream]);
-            // Text cut inside a character is not valid JSON text: skipped.
-            if (entry.SetString("text", line))
+            JSONObject entry = NewRenownTraceLine(g_RenownTraceLog[stream], line);
+            if (entry != null)
             {
                 g_RenownTraceLines.Push(entry);
+                delete entry;
             }
-            delete entry;
         }
     }
     int position = file.Position;

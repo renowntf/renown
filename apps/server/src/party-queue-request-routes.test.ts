@@ -63,9 +63,20 @@ function queueAll(
 	return picker.togglePicks(picked, available, ids, true);
 }
 
-const warn = spyOn(console, "warn").mockImplementation(() => undefined);
-afterEach(() => warn.mockClear());
-afterAll(() => warn.mockRestore());
+// Effect's logger writes a warning as time and level, the line, the request.
+const log = spyOn(console, "log").mockImplementation(() => undefined);
+afterEach(() => log.mockClear());
+afterAll(() => log.mockRestore());
+
+/** The refusals logged since the last test, with their request ids. */
+function refusals() {
+	return log.mock.calls
+		.filter(([, line]) => String(line).startsWith("Party request refused"))
+		.map(([, line, fields]) => ({
+			line: String(line),
+			requestId: (fields as { requestId?: string } | undefined)?.requestId,
+		}));
+}
 
 describe("Queue all", () => {
 	test("on every playlist, and on all of them, the API takes the pick", async () => {
@@ -92,7 +103,7 @@ describe("Queue all", () => {
 		const saved = await post("/selection", { entryIds: all, pick: "chosen" });
 		expect(saved.response.status).toBe(200);
 		expect(saved.data.party?.selection.entryIds).toHaveLength(all.length);
-		expect(warn).not.toHaveBeenCalled();
+		expect(refusals()).toEqual([]);
 	});
 });
 
@@ -108,8 +119,12 @@ describe("A refused pick", () => {
 		expect(refused.response.status).toBe(400);
 		expect(refused.error).toBe(QUEUE_PICK_TOO_MANY);
 		expect(refused.error).toContain(String(QUEUE_MAX_ENTRIES));
-		expect(warn).toHaveBeenCalledWith(
-			"Party request refused: POST /api/renown/party/selection, failed entryIds (too_big)"
+		expect(refusals().map(({ line }) => line)).toEqual([
+			"Party request refused: POST /api/renown/party/selection, failed entryIds (too_big)",
+		]);
+		// The id the answer carries, so the line leads to its request.
+		expect(refusals()[0]?.requestId).toBe(
+			refused.response.headers.get("x-request-id") ?? "no id in the answer"
 		);
 	});
 
@@ -122,11 +137,11 @@ describe("A refused pick", () => {
 		});
 		expect(refused.response.status).toBe(400);
 		expect(refused.error).toBe(QUEUE_PICK_REFUSED);
-		expect(warn).toHaveBeenCalledWith(
-			"Party request refused: POST /api/renown/party/selection, failed entryIds.1 (invalid_format)"
-		);
+		expect(refusals().map(({ line }) => line)).toEqual([
+			"Party request refused: POST /api/renown/party/selection, failed entryIds.1 (invalid_format)",
+		]);
 		// The log names the path, never the value sent.
-		expect(String(warn.mock.calls[0]?.[0])).not.toContain("mars");
+		expect(JSON.stringify(refusals())).not.toContain("mars");
 	});
 });
 
@@ -146,7 +161,7 @@ describe("Pings sent with the queue start", () => {
 		});
 		expect(queued.error ?? "").toBe("");
 		expect(queued.response.status).toBe(200);
-		expect(warn).not.toHaveBeenCalled();
+		expect(refusals()).toEqual([]);
 		const [ticket] = database.documents("renown_queue_tickets") as {
 			pings: unknown;
 		}[];

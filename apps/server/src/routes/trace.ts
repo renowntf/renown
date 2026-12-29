@@ -8,6 +8,7 @@ import {
 	decode,
 	orUnavailable,
 	refuse,
+	requestIdOf,
 	route,
 } from "../http";
 import { clientIp } from "../lib/client-ip";
@@ -17,7 +18,6 @@ import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
 import { checkFiles, filesOfForm, type IncomingFile } from "../tickets/ticket-files";
 import { createTicket } from "../tickets/ticket-store";
-import { requestIdOf } from "../trace/trace-drain";
 import { createLimiter } from "../trace/trace-limits";
 import {
 	describeAgent,

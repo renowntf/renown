@@ -66,7 +66,7 @@ export function decodePartyRequest<Schema extends z.ZodType>(
 		return Effect.succeed(parsed.data);
 	}
 	const { issues } = parsed.error;
-	return Effect.sync(() =>
-		console.warn(partyRequestLogLine(route, issues))
-	).pipe(Effect.andThen(refuse(400, partyRequestRefusal(issues))));
+	return Effect.logWarning(partyRequestLogLine(route, issues)).pipe(
+		Effect.andThen(refuse(400, partyRequestRefusal(issues)))
+	);
 }
