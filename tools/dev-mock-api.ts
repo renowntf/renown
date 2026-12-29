@@ -72,6 +72,7 @@ import { handleMockRecordsGate } from "./dev-mock-records-gate";
 import { handleMockRobots } from "./dev-mock-robots";
 import { handleMockRotation } from "./dev-mock-rotation";
 import { handleMockSeasonPass } from "./dev-mock-season-pass";
+import { handleMockSecurity } from "./dev-mock-security";
 import { handleMockShowcase } from "./dev-mock-showcase";
 import { handleMockStats } from "./dev-mock-stats";
 import { handleMockStreakRewards } from "./dev-mock-streak-rewards";
@@ -130,6 +131,7 @@ const HANDLERS: readonly Handler[] = [
 		const { pathname, searchParams } = urlOf(request);
 		return handleMockMatch(pathname, searchParams, signedIn);
 	},
+	(request, signedIn) => handleMockSecurity(urlOf(request).pathname, signedIn),
 	(request, signedIn) => handleMockPortal(urlOf(request), signedIn),
 	handleMockShowcase,
 	handleMockRobots,

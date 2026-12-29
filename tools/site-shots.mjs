@@ -11,7 +11,8 @@
 // SHOT_SIZES: "1440x900,820x1180,390x844"; under 1000 wide is a touch screen.
 // SHOT_THEMES: "dark" or "light dark".
 // SHOT_CLICK: selectors to click after the load, split by ";;"; "hover:" in
-// front of one only points at it.
+// front of one only points at it, "freeze:150:" clicks it and stops the page's
+// clock 150 ms later, for a state that is over too soon for a picture.
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf,
 // returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts).
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
@@ -50,6 +51,7 @@ const pages = words(process.env.SHOT_PAGES || "/").map((part) => {
 	};
 });
 const mocks = words(process.env.SHOT_MOCK);
+const FREEZE = /^freeze:(\d+):/;
 const MOCK_API = "http://localhost:8787";
 /** A page taller than this is cut, so one endless list cannot fill the disk. */
 const MAX_HEIGHT = 9000;
@@ -276,6 +278,9 @@ async function shoot(browser, target, size, theme) {
 		await useMock(context);
 	}
 	const page = await context.newPage();
+	if (clicks.some((step) => FREEZE.test(step))) {
+		await page.clock.install();
+	}
 	const errors = [];
 	const failed = [];
 	let bytes = 0;
@@ -298,8 +303,15 @@ async function shoot(browser, target, size, theme) {
 		await page.waitForTimeout(6000);
 		for (const step of clicks) {
 			const hover = step.startsWith("hover:");
-			const node = page.locator(hover ? step.slice(6) : step).first();
-			if (await node.isVisible()) {
+			const [freeze, after] = FREEZE.exec(step) ?? [];
+			const node = page.locator(step.slice(hover ? 6 : (freeze?.length ?? 0))).first();
+			if (freeze && (await node.isVisible())) {
+				await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+				await node.evaluate(clickInPage);
+				await page.clock.runFor(Number(after));
+				// The styles still move in real time.
+				await page.waitForTimeout(1200);
+			} else if (await node.isVisible()) {
 				await (hover ? node.hover({ timeout: 8000 }) : click(node, step, name, row));
 				await page.waitForTimeout(2500);
 			}
