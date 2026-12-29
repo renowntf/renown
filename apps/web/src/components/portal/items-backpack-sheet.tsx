@@ -11,6 +11,7 @@ import Link from "next/link";
 import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { TokenFire } from "../fx/token-fire-layer";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { newMarkProps } from "../shell/new-marks-touch";
@@ -147,6 +148,11 @@ function Inspect({
 	return (
 		<aside aria-label="Item details" className="bp-inspect">
 			<span className="bp-inspect__art">
+				{/* A token burns here as in the Collector's Book. Only the picked one:
+				    a fire in every slot would be 50 canvases. */}
+				{selected.kind === "tokens" ? (
+					<TokenFire key={selected.id} tier={selected.id.split(":")[1]} />
+				) : null}
 				<Image
 					alt=""
 					height={170}

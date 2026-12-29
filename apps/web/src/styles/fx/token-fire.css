@@ -64,6 +64,19 @@
 	mask-composite: intersect;
 }
 
+/* The picked token in the backpack's item card: smaller and lower, so the
+   fire has room to climb behind it. Sized before the fire is lit, so the
+   picture does not jump. */
+@media (prefers-reduced-motion: no-preference) {
+	.rn-app .bp-inspect .bp-inspect__art:has(> .fx-fire) > img {
+		width: auto;
+		max-width: 80%;
+		height: 68%;
+		margin-top: 0;
+		translate: 0 16%;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.fx-fire {
 		display: none;
