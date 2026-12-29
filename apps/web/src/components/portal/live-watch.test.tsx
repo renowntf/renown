@@ -333,6 +333,11 @@ describe("the list", () => {
 		expect(waiting).not.toContain("live-watch-quiet");
 	});
 
+	test("goes from its heading to the matches, with no words between (#227)", () => {
+		const html = drawn({ matches: [listed({})], recent: [] });
+		expect(html).toContain("Live matches</h2></header><ul");
+	});
+
 	test("says how far each match is", () => {
 		expect(watchProgress(listed({}))).toBe("Wave 3 of 7");
 		expect(watchProgress(listed({ waves: 0 }))).toBe("Wave 3");

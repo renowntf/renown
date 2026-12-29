@@ -28,7 +28,6 @@
 	text-transform: uppercase;
 }
 
-.lv-watch__head p,
 .lv-watch__quiet p {
 	max-width: 62ch;
 	margin: 0;

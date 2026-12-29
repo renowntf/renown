@@ -12,6 +12,7 @@ import {
 
 import type { Folder } from "./contracker-folders";
 import { nestLayout } from "./contracker-nest-layout";
+import { clearObjective } from "./contracts-view-model";
 
 // The ConTracker's folders are built from what Renown really posts: every
 // test here reads the tree made from the site's own snapshot.
@@ -157,6 +158,24 @@ describe("the ConTracker's folders", () => {
 		]);
 		expect(folders.folderCount(root).completed).toBe(0);
 		expect(folders.folderCount(root).locked).toBe(CLASS_MASTERY.length * 4);
+	});
+
+	test("a mission's clear says what to do, not the mission's name again", () => {
+		const snapshot = visitor();
+		const all = walk(folders.folderTree(snapshot, false, POSTED)).flatMap(
+			({ folder }) => folder.contracts
+		);
+		const clears = snapshot.missionContracts.filter(
+			(contract) => contract.statKey === "missionsCompleted"
+		);
+		expect(clears.length).toBeGreaterThan(0);
+		for (const mission of snapshot.missionCatalog) {
+			if (clears.some((contract) => contract.mission === mission.id)) {
+				expect(all.find((node) => node.id === mission.id)?.task).toBe(
+					clearObjective(mission.waves)
+				);
+			}
+		}
 	});
 
 	test("a class's ranks go in order", () => {

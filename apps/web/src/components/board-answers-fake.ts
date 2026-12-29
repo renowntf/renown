@@ -9,10 +9,12 @@ import {
 	type BoardKinds,
 	NO_BOARD_KINDS,
 } from "@renown/game-data";
+import type * as EntitiesModule from "./board-entities-store";
 import type * as SharedModule from "./shared-answer";
 import type { SharedAnswer, SharedRead } from "./shared-answer";
 
 const given = new Map<SharedRead<unknown>, unknown>();
+const mercPages = new Set<string>();
 
 /** The gate's answer with rows for these kinds only. */
 export function only(...kinds: BoardKindId[]): BoardKinds {
@@ -28,9 +30,17 @@ export function answer<T>(read: SharedRead<T>, value: T): void {
 	given.set(read as SharedRead<unknown>, value);
 }
 
+/** These mercs have a records page until forgetAnswers(). */
+export function openMercs(...steamIds: string[]): void {
+	for (const steamId of steamIds) {
+		mercPages.add(steamId);
+	}
+}
+
 /** Every read unanswered again. */
 export function forgetAnswers(): void {
 	given.clear();
+	mercPages.clear();
 }
 
 /** shared-answer.ts with useShared reading the answers given above. */
@@ -46,4 +56,14 @@ export function fakeSharedModule(
 			: read.unanswered;
 	}
 	return { ...real, useShared: useShared as typeof real.useShared };
+}
+
+/** board-entities-store.ts with useMercPages reading the mercs opened above. */
+export function fakeEntitiesModule(
+	real: typeof EntitiesModule
+): typeof EntitiesModule {
+	return {
+		...real,
+		useMercPages: (ids) => new Set(ids.filter((id) => mercPages.has(id))),
+	};
 }

@@ -32,7 +32,7 @@ import {
 	contractPrizes,
 	xpPrizes,
 } from "./contract-prizes";
-import { DIFFICULTY_ORDER } from "./contracts-view-model";
+import { clearObjective, DIFFICULTY_ORDER } from "./contracts-view-model";
 
 /** A contract inside a folder: what its node and its card show. */
 export interface NestContract {
@@ -344,7 +344,12 @@ function missionNode(
 		pay: contract ? rewardLine(contract) : "",
 		prizes: contract ? contractPrizes(contract) : [],
 		progress,
-		task: contract ? playerFacing(contract.description) : "Finish the mission",
+		// A plain clear says what to do, not the mission's name again, as the
+		// mission's own sheet does (contracts-view-mission-sheet.tsx).
+		task:
+			contract && contract.statKey !== "missionsCompleted"
+				? playerFacing(contract.description)
+				: clearObjective(mission.waves),
 		title: mission.name,
 		where: `${mapLabel}, ${mission.waves} waves`,
 	};

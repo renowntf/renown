@@ -185,23 +185,16 @@ function ShopDetail({
 			) : null}
 
 			{picked.state === "sale" ? (
-				<>
-					<button
-						className="rn-btn rn-btn--go lb-shop__buy"
-						onClick={() => openStore("taunts")}
-						type="button"
-					>
-						Buy in the Store
-						<small>
-							<BarAmount amount={picked.bars} />
-						</small>
-					</button>
-					<p className="lb-shop__hint">
-						{picked.playable
-							? "Not yours yet. You can try it on here as often as you like."
-							: "Not yours yet."}
-					</p>
-				</>
+				<button
+					className="rn-btn rn-btn--go lb-shop__buy"
+					onClick={() => openStore("taunts")}
+					type="button"
+				>
+					Buy in the Store
+					<small>
+						<BarAmount amount={picked.bars} />
+					</small>
+				</button>
 			) : null}
 
 			{picked.state === "earned" ? (

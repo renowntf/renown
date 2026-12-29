@@ -4,7 +4,7 @@
 // text, their name, a quote, a server's name) is put on the page as text
 // nodes only: React escapes it, and nothing here builds HTML from it. An
 // emote is a picture from the site's own list, a mention is the handle in
-// bold, a link stays plain text.
+// bold, a link stays plain text. The name leads to the merc's profile.
 
 import { type ChatLine, type ChatToken, chatEmote } from "@renown/game-data";
 import Image from "next/image";
@@ -15,6 +15,8 @@ import type { ReactNode } from "react";
 import { zoneClock } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { ClassMark } from "../class-mark";
+import { RecordsLink } from "../portal/records-parts";
+import { recordsHref } from "../records-routes";
 import {
 	chatLineParts,
 	nameInitial,
@@ -149,7 +151,16 @@ export function ChatLineRow({
 			<div className="ch-line__body">
 				{continued ? null : (
 					<div className="ch-line__head">
-						<b className="ch-line__name">{line.author.name}</b>
+						<b className="ch-line__name">
+							<RecordsLink
+								href={recordsHref({
+									kind: "player",
+									steamId: line.author.steamId,
+								})}
+							>
+								{line.author.name}
+							</RecordsLink>
+						</b>
 						<Badges line={line} />
 						<span
 							className="ch-src"

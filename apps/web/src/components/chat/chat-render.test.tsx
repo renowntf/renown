@@ -1,10 +1,19 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test";
 import type { ChatLine, ChatReport } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import type { LogRow as LogRowType } from "../admin/admin-chat-rows";
 import type { MuteRow as MuteRowType } from "../admin/admin-chat-rows";
 import type { ReportRow as ReportRowType } from "../admin/admin-chat-rows";
+import {
+	answer,
+	fakeEntitiesModule,
+	fakeSharedModule,
+	forgetAnswers,
+	only,
+	openMercs,
+} from "../board-answers-fake";
+import type * as StoreModule from "../records-gate-store";
 import type { ChatLineRow as ChatLineRowType } from "./chat-line";
 
 // What a merc typed must reach the page as text and nothing else, in the
@@ -15,13 +24,21 @@ let ChatLineRow: typeof ChatLineRowType;
 let ReportRow: typeof ReportRowType;
 let MuteRow: typeof MuteRowType;
 let LogRow: typeof LogRowType;
+let store: typeof StoreModule;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	const shared = await import("../shared-answer");
+	mock.module("../shared-answer", () => fakeSharedModule(shared));
+	const entities = await import("../board-entities-store");
+	mock.module("../board-entities-store", () => fakeEntitiesModule(entities));
+	store = await import("../records-gate-store");
 	({ ChatLineRow } = await import("./chat-line"));
 	({ LogRow, MuteRow, ReportRow } = await import("../admin/admin-chat-rows"));
 });
+
+afterEach(forgetAnswers);
 
 const MARKUP = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
 const NOW = Date.parse("2026-12-01T12:00:00.000Z");
@@ -111,6 +128,19 @@ describe("A chat line on the page", () => {
 		});
 		expect(html).not.toContain("avatars.example");
 		expect(html).toContain('class="ch-line__face">E</span>');
+	});
+
+	test("the name opens the merc's profile, once they have one", () => {
+		const link = 'href="/records/player/76561198000009002"';
+		const plain = row(hostile);
+		expect(plain).not.toContain("<a ");
+		answer(store.gateRead, only("timer"));
+		openMercs("76561198000009002");
+		const linked = row(hostile);
+		expect(linked).toContain(link);
+		// The name is all of the link, and still only text.
+		assertInert(linked);
+		expect(linked.match(/<a /g)).toHaveLength(1);
 	});
 
 	test("a system line links only to a page of this site", () => {

@@ -7,13 +7,14 @@
 
 import { type CSSProperties, type ReactNode, useRef } from "react";
 
-import { CosmeticAvatar, CosmeticName } from "../cosmetics/profile-card";
+import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { arrivalOf } from "./lineup-marks";
 import { useNameFit } from "./lineup-name-fit";
 import type { plateLook } from "./lineup-parts";
 import { useMenu } from "./lineup-plates";
+import { MercName, useMercActions } from "./lineup-profile";
 import { rankScale } from "./lineup-rows";
 import type { LineupMerc, LineupOpenSlot } from "./lineup-types";
 
@@ -36,7 +37,7 @@ export function MercTag({
 	/** Mark your own tag: only where others stand with you. */
 	showYou: boolean;
 }) {
-	const { trigger } = useMenu(merc.key, merc.actions);
+	const { trigger } = useMenu(merc.key, useMercActions(merc));
 	const nameRow = useRef<HTMLSpanElement>(null);
 	useNameFit(nameRow, look.displayName);
 	const said = [
@@ -76,7 +77,7 @@ export function MercTag({
 						</span>
 					) : null}
 				</span>
-				<CosmeticName look={look} />
+				<MercName look={look} merc={merc} />
 			</span>
 			<span className="sq-tag__line">
 				{merc.you && showYou ? (

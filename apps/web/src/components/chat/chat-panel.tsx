@@ -20,12 +20,14 @@ import {
 } from "@renown/ui/components/credenza";
 import {
 	type KeyboardEvent,
+	useContext,
 	useEffect,
 	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 
+import { RecordsNav } from "../portal/records-parts";
 import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
 import { ChatLineRow } from "./chat-line";
@@ -105,6 +107,16 @@ export function ChatPanel({
 	// The dock mounts the panel only while the chat is open: it slides in
 	// once it is here and tells the dock once it has left.
 	const sheet = useArrivingCredenza(onClose);
+	const openRecords = useContext(RecordsNav);
+	/** A name's way to its profile. The phone's drawer covers the page, so it
+	 * closes for it; the wide screen's panel stays. */
+	const openProfile =
+		phone && openRecords
+			? (href: string) => {
+					openRecords(href);
+					sheet.close();
+				}
+			: openRecords;
 	/** The list, once it is on the page (the drawer draws it a moment after
 	 * the panel mounts). */
 	const [list, setList] = useState<HTMLDivElement | null>(null);
@@ -306,41 +318,43 @@ export function ChatPanel({
 								: "Nobody has said anything yet. Be the first."}
 						</p>
 					) : null}
-					<ol aria-live="polite" className="ch-lines">
-						{lines.map((line, index) => {
-							const open =
-								room === "global" && activeLine === line.id && me !== null;
-							return (
-								<ChatLineRow
-									actions={
-										open && me && !phone ? (
-											<ChatLineActions
-												line={line}
-												me={me}
-												onClose={() => setActiveLine(null)}
-											/>
-										) : null
-									}
-									continued={continuesRun(lines[index - 1], line)}
-									key={line.id}
-									line={line}
-									mine={
-										me?.steamId != null && line.author?.steamId === me.steamId
-									}
-									named={namesMerc(line, me?.steamId ?? null)}
-									now={now}
-									onToggleActions={
-										room === "global" && hasLineActions(line, me)
-											? () => {
-													setPicked(line);
-													setActiveLine(open ? null : line.id);
-												}
-											: null
-									}
-								/>
-							);
-						})}
-					</ol>
+					<RecordsNav.Provider value={openProfile}>
+						<ol aria-live="polite" className="ch-lines">
+							{lines.map((line, index) => {
+								const open =
+									room === "global" && activeLine === line.id && me !== null;
+								return (
+									<ChatLineRow
+										actions={
+											open && me && !phone ? (
+												<ChatLineActions
+													line={line}
+													me={me}
+													onClose={() => setActiveLine(null)}
+												/>
+											) : null
+										}
+										continued={continuesRun(lines[index - 1], line)}
+										key={line.id}
+										line={line}
+										mine={
+											me?.steamId != null && line.author?.steamId === me.steamId
+										}
+										named={namesMerc(line, me?.steamId ?? null)}
+										now={now}
+										onToggleActions={
+											room === "global" && hasLineActions(line, me)
+												? () => {
+														setPicked(line);
+														setActiveLine(open ? null : line.id);
+													}
+												: null
+										}
+									/>
+								);
+							})}
+						</ol>
+					</RecordsNav.Provider>
 				</div>
 				{behind ? (
 					<button

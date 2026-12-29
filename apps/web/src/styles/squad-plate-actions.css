@@ -5,6 +5,35 @@
  * themselves are squad-plates.css.
  * ========================================================================== */
 
+/* ---------- A name that opens the merc's profile ---------- */
+
+/* On a plate and on a tag over the head alike, where neither has a menu
+ * (lineup-profile.tsx). The box around the name must fit it as the name's
+ * own box does (squad-plates.css, squad-heads.css). */
+.sq-name {
+	display: grid;
+	min-width: 0;
+	color: inherit;
+	text-decoration: none;
+	border-radius: var(--rn-r-label);
+}
+
+.sq[data-size="wide"] .sq-plate__name .sq-name {
+	grid-template-columns: minmax(0, 1fr);
+	width: 100%;
+}
+
+a.sq-name:hover .cos-name__text,
+a.sq-name:focus-visible .cos-name__text {
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+a.sq-name:focus-visible {
+	outline: var(--rn-edge-gold);
+	outline-offset: 2px;
+}
+
 /* ---------- A plate with a menu ---------- */
 
 /* The whole plate is the button; a small tab under it says so. */

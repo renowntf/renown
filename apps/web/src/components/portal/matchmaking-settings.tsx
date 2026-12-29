@@ -106,8 +106,8 @@ function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
 				Use custom ping limit
 			</Check>
 			<p className="mm-note">
-				Matchmaking will find the best match within this ping tolerance. The
-				display below shows regions included within this ping limit.
+				A region over this limit is grey below, and the queue does not seat you
+				there.
 			</p>
 			<PingLimitRegions
 				limit={settings.pingLimit}
