@@ -15,15 +15,8 @@
 	align-items: start;
 	padding: 12px 14px 14px;
 	background: #fbf5e3;
-	border-left: 6px solid var(--xm-red);
-	border-radius: 6px;
-	box-shadow:
-		inset 0 0 0 1px rgba(42, 39, 37, 0.14),
-		0 2px 0 rgba(42, 39, 37, 0.22);
-}
-
-.xm-slip:nth-child(even) {
-	border-left-color: var(--xm-green);
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 2px 0 rgba(42, 39, 37, 0.22);
 }
 
 .xm-slip .rn-medal {
@@ -71,29 +64,10 @@
 	color: var(--rn-ink-soft);
 }
 
-/* What a slip pays, printed as lines on the slip, not chips. The medal in
- * ink, the hat in RED, the rest in green. */
-.xm-slip__pay {
-	display: grid;
-	gap: 1px;
-	padding: 0;
-	margin: 6px 0 0;
-	list-style: none;
-}
-
-.xm-slip__pay li {
-	font-family: var(--rn-label);
-	font-size: 15px;
-	line-height: 1.15;
-	color: var(--rn-ink-soft);
-}
-
-.xm-slip__pay li[data-kind] {
-	color: var(--xm-green);
-}
-
-.xm-slip__pay li[data-kind="hat"] {
-	color: var(--xm-red);
+/* What a slip pays, along its foot: a chip a thing (rotation/reward-chip.css). */
+.xm-slip > .rw-chips {
+	grid-column: 1 / -1;
+	align-self: end;
 }
 
 .xm-slip .rn-stamp {
@@ -139,7 +113,7 @@
 }
 
 /* Each reward is an item from the backpack, read the way TF2 reads one:
- * the icon in its slot, then the tooltip. Name in Unique gold, the kind as
+ * the icon in its slot, then the tooltip. Name in its grade, the kind as
  * the grey level line, the blurb in tan, where it comes from in the blue of
  * a good attribute, and Earned in Self-Made green. Colours from the game's
  * clientscheme.res, the level grey lifted so it reads. */
@@ -198,7 +172,7 @@
 	font-size: 19px;
 	font-weight: 400;
 	line-height: 1;
-	color: #ffd700;
+	color: var(--rw-ink, #ffd700);
 	text-transform: uppercase;
 }
 

@@ -119,7 +119,7 @@ html[data-season="winter"] .s0-hero::before {
 }
 
 /* What Smissmas pays, as TF2 backpack items: the icon in its slot, the name
- * in Unique gold, the blurb in tooltip tan (board-tag-and-shelf.css). */
+ * in its grade, the blurb in tooltip tan (board-tag-and-shelf.css). */
 .xm-part__rewards li {
 	display: grid;
 	gap: 6px;
@@ -149,6 +149,11 @@ html[data-season="winter"] .s0-hero::before {
 	line-height: 1;
 	color: #ffd700;
 	text-transform: uppercase;
+}
+
+/* The items are Genuine, as on the event tab; the stamps, last, are Unique. */
+.xm-part__rewards li:not(:last-child) b {
+	color: #7db389;
 }
 
 .xm-part__rewards small {

@@ -6,6 +6,7 @@
 
 import type { PortalSnapshot } from "@renown/game-data";
 import {
+	cosmeticItem,
 	isSmissmasContract,
 	SANTA_HAT,
 	SMISSMAS_EMBLEMS,
@@ -16,9 +17,12 @@ import {
 } from "@renown/game-data";
 import Link from "next/link";
 
+import { QUALITY_INK, QUALITY_WORDS } from "../cosmetics/types";
 import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
 import { SEASON_UPDATE } from "../season-0/season-update";
+import { inkStyle, RewardChip, RewardChips } from "./contract-pay";
+import { contractPrizes } from "./contract-prizes";
 import { SeasonUpdateRow } from "./season-update-card";
 import { formatNumber, Meter } from "./shared";
 import { SantaHatFeature, type SantaHatState } from "./smissmas-hat";
@@ -120,9 +124,6 @@ export function SmissmasBoard({
 				{contracts.map((contract) => {
 					const finished = done.has(contract.id);
 					const emblem = SMISSMAS_EMBLEMS[contract.id] ?? "snowflake";
-					const pays = SMISSMAS_REWARDS.filter(
-						(reward) => reward.contractId === contract.id
-					);
 					return (
 						<li
 							className={`xm-slip ${finished ? "is-done" : ""}`}
@@ -142,17 +143,20 @@ export function SmissmasBoard({
 										</small>
 									</span>
 								) : null}
-								<ul aria-label="Pays" className="xm-slip__pay">
-									<li>{contract.badge} medal</li>
-									{pays.map((reward) => (
-										<li data-kind={reward.kind} key={reward.id}>
-											{reward.kind === "stamp"
-												? "Book stamp"
-												: `${KIND_LABELS[reward.kind]}: ${reward.label}`}
-										</li>
-									))}
-								</ul>
 							</div>
+							<RewardChips prizes={contractPrizes(contract)}>
+								<RewardChip
+									art={
+										<SmissmasStamp
+											cancelled={finished}
+											emblem={emblem}
+											label={contract.badge}
+										/>
+									}
+									line={KIND_LABELS.stamp}
+									name={contract.badge}
+								/>
+							</RewardChips>
 							{finished ? <span className="rn-stamp">Paid</span> : null}
 						</li>
 					);
@@ -170,8 +174,13 @@ export function SmissmasBoard({
 						const got =
 							done.has(reward.contractId) ||
 							(reward.id === SANTA_HAT.id && hatState !== "locked");
+						const grade = cosmeticItem(reward.id)?.quality ?? "genuine";
 						return (
-							<li data-got={got} key={reward.id}>
+							<li
+								data-got={got}
+								key={reward.id}
+								style={inkStyle(QUALITY_INK[grade])}
+							>
 								<SmissmasRewardArt
 									colors={reward.colors}
 									image={reward.image}
@@ -179,7 +188,9 @@ export function SmissmasBoard({
 									label={reward.label}
 								/>
 								<b>{reward.label}</b>
-								<small>{KIND_LABELS[reward.kind]}</small>
+								<small>
+									{`${QUALITY_WORDS[grade]} ${KIND_LABELS[reward.kind].toLowerCase()}`}
+								</small>
 								<span>{reward.detail}</span>
 								<i>{got ? "Earned" : `From "${titleOf(reward.contractId)}"`}</i>
 							</li>
