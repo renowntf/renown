@@ -26,6 +26,7 @@ import { useEffect, useState } from "react";
 
 import { launchGame } from "../launch";
 import { isPartyLeader, partyMembers } from "../party-view";
+import { SkelBar } from "../skeleton-bars";
 import type { PartyState } from "../use-party";
 import { useWatchList } from "../use-watch";
 import { AotTags } from "./aot-tags";
@@ -90,18 +91,27 @@ function ServerLine({
 }
 
 export function ExpeditionServers({
-	activity,
+	activity: servers,
+	asking = false,
+	joinPending = false,
 	onJoin,
 	party,
 	selected,
 }: {
-	activity: readonly ActivityServer[];
+	/** Null: no answer yet, not even the server's own (play-seed.tsx). */
+	activity: readonly ActivityServer[] | null;
+	/** True while the servers are the ones the page came with: they have no
+	 * address yet, so their Join now is grey. */
+	asking?: boolean;
+	/** True while it is not known whether this merc has the queue. */
+	joinPending?: boolean;
 	onJoin: (server: ActivityServer) => void;
 	party?: PartyState;
 	selected: PlaylistState;
 }) {
 	// Set by a Join now through the queue: TF2 opens when the seat is ready.
 	const [awaiting, setAwaiting] = useState(false);
+	const activity = servers ?? [];
 	const views = expeditionServerViews(activity);
 	const watch = useWatchList(views.some((view) => view.players > 0));
 	const watchable = new Set(
@@ -112,7 +122,9 @@ export function ExpeditionServers({
 	const queueOpen = Boolean(status?.open);
 	const members = status ? partyMembers(status).length : 1;
 	const leadsParty = Boolean(status && members > 1 && isPartyLeader(status));
-	const room = views.some((view) => !view.full && view.connectAddress);
+	const room = views.some(
+		(view) => !view.full && (asking || view.connectAddress)
+	);
 	const mercs = views.reduce((total, view) => total + view.players, 0);
 	const queue = status?.queue ?? null;
 
@@ -140,6 +152,8 @@ export function ExpeditionServers({
 	}
 
 	const viaQueue = queueOpen && (leadsParty || !room);
+	// Its room for a merc who was signed in here last (.pl-hold).
+	const joinSoon = joinPending && !queueOpen && !room;
 	return (
 		<section
 			aria-label="Live Expedition servers"
@@ -148,9 +162,11 @@ export function ExpeditionServers({
 		>
 			<header>
 				<b>Live servers</b>
-				<span>
-					{views.length} up · {mercs} merc{mercs === 1 ? "" : "s"} playing
-				</span>
+				{servers ? (
+					<span>
+						{views.length} up · {mercs} merc{mercs === 1 ? "" : "s"} playing
+					</span>
+				) : null}
 			</header>
 			{views.length > 0 ? (
 				<ul>
@@ -167,9 +183,21 @@ export function ExpeditionServers({
 						) : null;
 					})}
 				</ul>
-			) : (
+			) : servers ? (
 				<p>No Expedition server is up right now. Join now starts one.</p>
+			) : (
+				<SkelBar height={15} width="70%" />
 			)}
+			{joinSoon ? (
+				<button
+					className="rn-btn rn-btn--go xs-join pl-hold"
+					disabled
+					type="button"
+				>
+					Join now
+					<small>A server wakes for you; TF2 opens when it is up</small>
+				</button>
+			) : null}
 			{viaQueue ? (
 				<button
 					className="rn-btn rn-btn--go xs-join"
