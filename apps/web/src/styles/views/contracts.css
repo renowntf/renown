@@ -109,7 +109,8 @@
 	margin-top: 9px;
 }
 
-/* The pay band: the one dark strip on the sheet. Gold, because pay is XP. */
+/* The pay band: the one dark strip on the sheet, with
+ * every reward on a chip of its own (rotation/reward-chip.css). */
 .ct-sheet__pay {
 	display: flex;
 	gap: 16px;
@@ -122,8 +123,8 @@
 	border-radius: 0 0 var(--rn-r-surface) var(--rn-r-surface);
 }
 
-.ct-sheet__pay span {
-	display: block;
+.ct-sheet__paylabel {
+	flex: none;
 	font-family: var(--rn-label);
 	font-size: 16px;
 	line-height: 1;
@@ -131,9 +132,7 @@
 	text-transform: uppercase;
 }
 
-.ct-sheet__pay b {
-	display: block;
-	margin-top: 4px;
+.ct-sheet__prize > b {
 	font-family: var(--rn-display);
 	font-size: 24px;
 	font-weight: 400;
@@ -153,11 +152,9 @@
 	min-width: 0;
 }
 
-.ct-sheet__prize .rn-medal {
-	flex: none;
-	width: 58px;
-	height: 58px;
-	filter: var(--rn-lift-3);
+/* A shade over the band's own ink. */
+.ct-sheet__prize .rw-chip {
+	background: rgba(235, 226, 202, 0.1);
 }
 
 .ct-sheet__stamp {

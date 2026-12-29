@@ -97,8 +97,7 @@ button.bp-cell:hover {
 	/* The reward on the mission strip. */
 
 	/* Contract rewards: the medal comes off the ticket. */
-	.rn-slip:hover .rn-medal,
-	.ct-sheet__prize:hover .rn-medal {
+	.rn-slip:hover .rn-slip__pay > .rn-medal:not(.rn-slip__slot) {
 		filter: drop-shadow(5px 9px 0 rgba(42, 39, 37, 0.28));
 		transform: translateY(-9px) rotate(-9deg) scale(1.4);
 	}

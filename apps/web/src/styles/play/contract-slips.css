@@ -99,10 +99,62 @@
 	text-wrap: balance;
 }
 
+/* An item stands in its dark backpack slot. */
+.rn-slip__slot {
+	display: grid;
+	place-content: center;
+	place-items: center;
+	background: #3d3834;
+	border-radius: var(--rn-r-label);
+}
+
+/* The item art draws on a 64px slot (locker/item-art.css). */
+.rn-slip__slot .lk-art {
+	margin: -8px;
+	scale: 0.8;
+}
+
+.rn-slip__slot .xm-reward__art {
+	width: 46px;
+	height: 46px;
+}
+
+/* Its name in the colour of its grade, on a dark plate so that it reads. */
+.rn-slip__pay--art em[data-grade] {
+	padding: 4px 6px 3px;
+	margin-top: 2px;
+	color: var(--rw-ink);
+	background: #2a2420;
+	border-radius: var(--rn-r-label);
+}
+
+/* The rest of the pay, small under the name: the bars, a medal, XP. */
+.rn-slip__also {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px 8px;
+	align-items: center;
+	justify-content: center;
+	margin-top: 3px;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+}
+
+.rn-slip__mini {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.rn-slip__pay .rn-slip__mini .rn-medal {
+	width: 22px;
+	height: 22px;
+}
+
 /* Only the reward lifts off the ticket, not the ticket. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-	.rn-slip:hover .rn-medal,
-	.ct-sheet__prize:hover .rn-medal {
+	.rn-slip:hover .rn-slip__pay > .rn-medal:not(.rn-slip__slot) {
 		transform: translateY(-4px) rotate(-7deg) scale(1.16);
 	}
 }

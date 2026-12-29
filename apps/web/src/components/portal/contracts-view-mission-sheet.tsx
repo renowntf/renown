@@ -3,14 +3,15 @@
 // The sheet for the picked mission: photo, objective, progress, rating,
 // robots, class clears and pay.
 
-import { contractBars, type PortalSnapshot } from "@renown/game-data";
+import type { PortalSnapshot } from "@renown/game-data";
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { useWayIn } from "../board-gate";
 import { mapHeroImage, playerFacing, rewardLine } from "../playlist-data";
 import { ratingKey, useCrowdRatings } from "../use-mission-ratings";
-import { RewardIcon } from "./contract-pay";
+import { RewardChips } from "./contract-pay";
+import { contractPrizes } from "./contract-prizes";
 import { MissionClassClears } from "./contracts-view-class-clears";
 import {
 	clearObjective,
@@ -35,6 +36,7 @@ export function MissionSheet({
 	const contract = snapshot.missionContracts.find(
 		(entry) => entry.mission === mission.id
 	);
+	const prizes = contract ? contractPrizes(contract) : [];
 	const ratings = useCrowdRatings("missions");
 	// The map's profile is a Records page: a link only while the map has a
 	// run (board-gate.tsx).
@@ -114,16 +116,12 @@ export function MissionSheet({
 			/>
 			<div className="ct-sheet__pay">
 				<div className="ct-sheet__prize">
-					{contract ? (
-						<RewardIcon
-							bars={contractBars(contract)}
-							reward={contract.reward}
-						/>
-					) : null}
-					<div>
-						<span>Pay</span>
+					<span className="ct-sheet__paylabel">Pay</span>
+					{prizes.length > 0 ? (
+						<RewardChips prizes={prizes} />
+					) : (
 						<b>{contract ? rewardLine(contract) : "Mission reward"}</b>
-					</div>
+					)}
 				</div>
 			</div>
 			{row.done ? <span className="rn-stamp ct-sheet__stamp">Paid</span> : null}

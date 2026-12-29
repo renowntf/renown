@@ -6,7 +6,7 @@
 
 import type { RotationContract, RotationReward } from "../contract-rotation";
 import { BarAmount } from "../tf-backpack-art";
-import { formatNumber, Meter } from "./shared";
+import { formatNumber, Meter, MVM_CASH_IMAGE_URL } from "./shared";
 
 export function Pay({ reward }: { reward: RotationReward }) {
 	if (reward.xp <= 0 && reward.bars <= 0) {
@@ -15,7 +15,11 @@ export function Pay({ reward }: { reward: RotationReward }) {
 	return (
 		<span className="rot-pay">
 			{reward.xp > 0 ? (
-				<b className="rot-pay__xp">+{formatNumber(reward.xp)} XP</b>
+				<b className="rot-pay__xp">
+					{/* biome-ignore lint/performance/noImgElement: small local icon */}
+					<img alt="" height={20} src={MVM_CASH_IMAGE_URL} width={20} />
+					{`+${formatNumber(reward.xp)} XP`}
+				</b>
 			) : null}
 			{reward.bars > 0 ? (
 				<BarAmount amount={reward.bars} className="rot-bars" />

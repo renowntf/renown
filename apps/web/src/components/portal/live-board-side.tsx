@@ -1,7 +1,11 @@
 // The live board's side column: what the match has paid so far (and an
 // Expedition's haul and way out), then the contracts it moved, if any.
 
-import type { LiveMatchExtraction, LiveMatchPlayer } from "@renown/game-data";
+import {
+	contractBars,
+	type LiveMatchExtraction,
+	type LiveMatchPlayer,
+} from "@renown/game-data";
 import Image from "next/image";
 
 import { progressLine } from "../playlist-data";
@@ -52,7 +56,10 @@ function LiveContracts({
 								) : null}
 							</small>
 						</div>
-						<SlipPay reward={row.contract.reward} />
+						<SlipPay
+							bars={contractBars(row.contract)}
+							reward={row.contract.reward}
+						/>
 						{row.done ? <span className="rn-stamp">Paid</span> : null}
 					</li>
 				))}

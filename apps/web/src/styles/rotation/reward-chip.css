@@ -1,0 +1,74 @@
+/* ---------- A reward as a chip (portal/contract-pay.tsx) ---------- */
+
+/* What a contract pays, one small backpack plate a thing: the picture in its
+ * slot, the name in the colour of its grade (--rw-ink) and what it is in
+ * tooltip grey. The plate is dark on paper too, so a grade colour reads. */
+.rw-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.rw-chip {
+	display: flex;
+	gap: 9px;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	padding: 4px 11px 4px 4px;
+	color: #ebe2ca;
+	text-align: left;
+	background: #2e2b2a;
+	border-radius: var(--rn-r-label);
+}
+
+.rw-chip .rw-chip__art {
+	display: grid;
+	flex: none;
+	place-content: center;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	background: #3d3834;
+	border-radius: calc(var(--rn-r-label) - 1px);
+}
+
+.rw-chip .rw-chip__art :is(.rn-medal, .xm-reward__art, .xm-stamp) {
+	width: 34px;
+	height: 34px;
+	margin: 0;
+	object-fit: contain;
+	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.4));
+}
+
+/* The item art draws on a 64px slot (locker/item-art.css). */
+.rw-chip .rw-chip__art .lk-art {
+	margin: -12px;
+	scale: 0.58;
+}
+
+.rw-chip > b {
+	display: block;
+	min-width: 0;
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: var(--rw-ink, #ebe2ca);
+	text-transform: none;
+	overflow-wrap: anywhere;
+}
+
+.rw-chip > b small {
+	display: block;
+	margin-top: 1px;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: 1.05;
+	color: #a59a85;
+}

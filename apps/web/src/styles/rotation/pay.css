@@ -8,7 +8,10 @@
 }
 
 .rot-pay__xp {
-	padding: 5px 9px 3px;
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 4px 9px 3px 6px;
 	font-family: var(--rn-display);
 	font-size: 17px;
 	font-weight: 400;
@@ -17,6 +20,15 @@
 	white-space: nowrap;
 	background: var(--rn-ink);
 	border-radius: var(--rn-r-control);
+}
+
+/* TF2's cash, as XP looks everywhere. */
+.rot-pay__xp img {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin: -2px 0;
+	object-fit: contain;
 }
 
 /* The bar and the whole number (tf-backpack-art.css). */

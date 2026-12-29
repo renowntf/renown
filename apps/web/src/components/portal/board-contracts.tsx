@@ -3,7 +3,11 @@
 // The first few of the player's contracts, as paper slips with their pay:
 // on the mission board and in the home lobby's "Today" column.
 
-import type { LiveMatch, PortalSnapshot } from "@renown/game-data";
+import {
+	contractBars,
+	type LiveMatch,
+	type PortalSnapshot,
+} from "@renown/game-data";
 
 import { objectiveLine, progressLine } from "../playlist-data";
 import { SlipPay } from "./contract-pay";
@@ -55,7 +59,10 @@ export function BoardContracts({
 									: objectiveLine(contract)}
 							</small>
 						</div>
-						<SlipPay reward={contract.reward} />
+						<SlipPay
+							bars={contractBars(contract)}
+							reward={contract.reward}
+						/>
 						{done ? <span className="rn-stamp">Paid</span> : null}
 					</li>
 				);

@@ -3,7 +3,7 @@
 // Season contracts: the season's long goals, filtered by status and sorted.
 
 import type { PortalSnapshot } from "@renown/game-data";
-import { isSmissmasContract } from "@renown/game-data";
+import { contractBars, isSmissmasContract } from "@renown/game-data";
 import { useState } from "react";
 
 import { objectiveLine } from "../playlist-data";
@@ -155,7 +155,10 @@ export function SeasonContracts({
 										</>
 									) : null}
 								</div>
-								<SlipPay reward={contract.reward} />
+								<SlipPay
+									bars={contractBars(contract)}
+									reward={contract.reward}
+								/>
 								{done ? <span className="rn-stamp">Paid</span> : null}
 							</li>
 						);
