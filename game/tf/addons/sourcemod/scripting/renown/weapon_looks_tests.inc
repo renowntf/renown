@@ -98,6 +98,12 @@ public void RenownTest_WeaponLookRules()
     AssertTrue("the Tomislav is gold", RenownMercHasGold(merc, 424));
     AssertFalse("the stock Rocket Launcher is not", RenownMercHasGold(merc, RENOWN_WEAPON_LOOKS_STOCK_ROCKET));
 
+    // One of the two taken off in the Loadout: the answer names the other.
+    int left[] = { 424 };
+    SetRenownWeaponLooks(merc, 0, 0, left, sizeof(left));
+    AssertFalse("a weapon taken off is not gold", RenownMercHasGold(merc, 200));
+    AssertTrue("the other one stays gold", RenownMercHasGold(merc, 424));
+
     int none[1];
     SetRenownWeaponLooks(merc, 6, 0, none, 0);
     AssertEq("Villainous Violet", g_RenownWeaponSheen[merc], 6);
@@ -105,6 +111,12 @@ public void RenownTest_WeaponLookRules()
     AssertEq("a new answer replaces the gold", g_RenownWeaponGoldCount[merc], 0);
     ResetRenownWeaponLooks(merc);
     AssertEq("a reset takes the sheen off", g_RenownWeaponSheen[merc], 0);
+
+    AssertTrue("a merc never asked for is asked for at a spawn", ShouldAskRenownLookAtSpawn(0.0, 100.0));
+    AssertFalse("not again a second later", ShouldAskRenownLookAtSpawn(100.0, 101.0));
+    AssertFalse("nor just before the wait is over", ShouldAskRenownLookAtSpawn(100.0, 99.5 + RENOWN_WEAPON_LOOK_ASK_SECONDS));
+    AssertTrue("again once it is", ShouldAskRenownLookAtSpawn(100.0, 100.0 + RENOWN_WEAPON_LOOK_ASK_SECONDS));
+    AssertTrue("a clock that went back never blocks", ShouldAskRenownLookAtSpawn(100.0, 5.0));
 
     AssertEq("only the four look attributes are this file's", RenownWeaponLookBit(RENOWN_TF_ATTR_PAINT), 0);
     AssertFalse("a client index is never a weapon", IsRenownWeaponLookAttribute(merc, RENOWN_TF_ATTR_SHEEN));

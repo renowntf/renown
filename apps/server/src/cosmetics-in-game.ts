@@ -230,15 +230,15 @@ export interface InGameWeapons {
 
 /**
  * The looks a merc's weapons wear in game: the equipped sheen, and every
- * Australium weapon owned. Give it a look and an owned list already checked
- * (cosmetics-store lookOf and ownedOf).
+ * Australium weapon worn (owned and not taken off). Give it a look and a list
+ * already checked (cosmetics-store lookOf and wornWeaponsOf).
  */
 export function inGameWeapons(
 	look: CosmeticLoadout,
-	owned: readonly string[]
+	wornWeapons: readonly string[]
 ): InGameWeapons {
 	const gold = new Set<number>();
-	for (const id of owned) {
+	for (const id of wornWeapons) {
 		const weapon = australiumWeapon(id);
 		if (weapon) {
 			for (const defindex of australiumGoldItems(weapon)) {

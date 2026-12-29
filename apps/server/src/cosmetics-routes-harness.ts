@@ -107,6 +107,7 @@ export interface MeAnswer {
 	equipped: Record<string, string>;
 	owned: string[];
 	steamId: string;
+	weaponsOff: string[];
 }
 
 export interface InGameItem {
@@ -145,6 +146,14 @@ export async function equip(kind: string, itemId: string | null) {
 	return await json<MeAnswer>(
 		"/api/renown/cosmetics/equip",
 		siteWrite("PUT", { itemId, kind })
+	);
+}
+
+/** Puts an Australium weapon on, or takes it off. */
+export async function wear(itemId: string, worn: boolean) {
+	return await json<MeAnswer>(
+		"/api/renown/cosmetics/weapon",
+		siteWrite("PUT", { itemId, worn })
 	);
 }
 
@@ -194,6 +203,7 @@ export function wallet(steamId = merc.steamId) {
 				bars?: number;
 				equipped?: Record<string, string | null>;
 				owned?: string[];
+				weaponsOff?: string[];
 		  }
 		| undefined;
 }

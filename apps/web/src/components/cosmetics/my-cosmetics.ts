@@ -1,7 +1,7 @@
 "use client";
 
 // The signed-in merc's cosmetics: bars, owned items and loadout, kept once
-// per page, with buy and equip. Both are optimistic: the screen changes at
+// per page, with buy, equip and wear. All are optimistic: the screen changes at
 // once and goes back if the API refuses.
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
@@ -31,6 +31,7 @@ let meVersion = 0;
 let meSteamId: string | undefined;
 const pendingBuys = new Map<string, Promise<boolean>>();
 const equipTokens = new Map<CosmeticSlot, number>();
+const weaponTokens = new Map<string, number>();
 
 function loadMe(force = false): void {
 	if (meLoading || (!force && Date.now() - meAskedAt < 30_000)) {
@@ -220,15 +221,53 @@ async function equipItem(
 	return false;
 }
 
+/** Puts an owned Australium weapon on, or takes it off. Each weapon is its
+ * own switch: the others stay as they are. */
+async function wearWeapon(itemId: string, worn: boolean): Promise<boolean> {
+	const current = meStore.get();
+	if (current.status !== "ready" || !current.data.owned.includes(itemId)) {
+		return false;
+	}
+	const before = !current.data.weaponsOff.includes(itemId);
+	if (before === worn) {
+		return true;
+	}
+	const token = (weaponTokens.get(itemId) ?? 0) + 1;
+	weaponTokens.set(itemId, token);
+	const setWorn = (on: boolean) =>
+		patchMe((me) => {
+			const others = me.weaponsOff.filter((id) => id !== itemId);
+			return { ...me, weaponsOff: on ? others : [...others, itemId] };
+		});
+	setWorn(worn);
+	const reply = await askCosmetics("/weapon", {
+		body: { itemId, worn },
+		method: "PUT",
+	});
+	const latest = weaponTokens.get(itemId) === token;
+	if (reply?.ok) {
+		if (latest) {
+			applyServer(reply.answer);
+		}
+		return true;
+	}
+	if (latest) {
+		setWorn(before);
+	}
+	return false;
+}
+
 /**
- * The signed-in merc's bars, owned items and loadout, with buy and equip.
- * Both are optimistic: the screen changes at once and goes back if the API
- * refuses. With `enabled` false (signed out) the answer is "missing".
+ * The signed-in merc's bars, owned items and loadout, with buy, equip (a
+ * slot) and wear (an Australium weapon, which has no slot). All are
+ * optimistic: the screen changes at once and goes back if the API refuses.
+ * With `enabled` false (signed out) the answer is "missing".
  */
 export function useMyCosmetics(enabled: boolean): {
 	answer: Answer<CosmeticsMe>;
 	buy: (itemId: string) => Promise<boolean>;
 	equip: (kind: CosmeticSlot, itemId: string | null) => Promise<boolean>;
+	wear: (itemId: string, worn: boolean) => Promise<boolean>;
 } {
 	const stored = useSyncExternalStore(
 		meStore.subscribe,
@@ -250,5 +289,10 @@ export function useMyCosmetics(enabled: boolean): {
 			enabled ? equipItem(kind, itemId) : Promise.resolve(false),
 		[enabled]
 	);
-	return { answer: enabled ? stored : MISSING, buy, equip };
+	const wear = useCallback(
+		(itemId: string, worn: boolean) =>
+			enabled ? wearWeapon(itemId, worn) : Promise.resolve(false),
+		[enabled]
+	);
+	return { answer: enabled ? stored : MISSING, buy, equip, wear };
 }

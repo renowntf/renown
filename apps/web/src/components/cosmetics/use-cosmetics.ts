@@ -7,6 +7,7 @@
 //   GET  /api/renown/cosmetics/me                bars, owned, equipped
 //   POST /api/renown/cosmetics/buy    { itemId }
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null } (my-cosmetics.ts)
+//   PUT  /api/renown/cosmetics/weapon { itemId, worn }: an Australium weapon
 //   GET  /api/renown/cosmetics/player/:steamId   another merc's equipped look
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL: many looks at once,
 //        answered as { players: { [steamId]: equipped } }. Until the API has

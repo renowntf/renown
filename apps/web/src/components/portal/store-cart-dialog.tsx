@@ -11,7 +11,7 @@
 import { type ReactNode, useState } from "react";
 
 import { lockerRefusal, type MeState } from "../cosmetics/me-words";
-import { type CosmeticsMe, isCosmeticSlot } from "../cosmetics/types";
+import type { CosmeticsMe } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { KIND_ONE } from "./locker-view-items";
 import { cartTotal } from "./store-cart";
@@ -104,9 +104,7 @@ function Rows({
 /** The order's buttons: back to the shelves, and to the Loadout when
  * something bought can be worn. */
 function OrderActs({ order }: { order: Order }) {
-	const worn = order.bought.find(
-		(good) => good.taunt || (good.item && isCosmeticSlot(good.item.kind))
-	);
+	const worn = order.bought.find((good) => good.taunt || good.item);
 	return (
 		<div className="mc-cart__acts">
 			<StoreClose className="mc-btn">Keep shopping</StoreClose>
@@ -114,7 +112,7 @@ function OrderActs({ order }: { order: Order }) {
 				<button
 					className="mc-btn mc-btn--go"
 					onClick={() =>
-						worn.item && isCosmeticSlot(worn.item.kind)
+						worn.item
 							? openLoadout(worn.item.kind, worn.item.id)
 							: openLoadout("taunts")
 					}

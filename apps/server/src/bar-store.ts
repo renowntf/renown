@@ -76,6 +76,9 @@ export interface StoredWallet {
 	/** Trims of `credited` so far; missing before the first. */
 	trims?: number | null;
 	updatedAt: Date;
+	/** Owned Australium weapons the merc took off (cosmetics-store.ts
+	 *  wearCosmeticWeapon); missing means every owned one is worn. */
+	weaponsOff?: string[];
 }
 
 export interface StoredLedgerEntry {

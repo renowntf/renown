@@ -11,11 +11,7 @@ import {
 	lockerRefusal,
 	type MeState,
 } from "../cosmetics/me-words";
-import {
-	type CosmeticItem,
-	isCosmeticSlot,
-	QUALITY_INK,
-} from "../cosmetics/types";
+import { type CosmeticItem, QUALITY_INK } from "../cosmetics/types";
 import { isSoundId } from "../sound";
 import { BarAmount, barsLabel } from "../tf-backpack-art";
 import { ItemArt } from "./locker-view-art";
@@ -127,21 +123,17 @@ export function Detail({
 					{mine && mode === "shop" ? (
 						<>
 							<small className="lk-detail__why">
-								{isCosmeticSlot(item.kind)
-									? equipped
-										? "Yours, and you are wearing it."
-										: "Yours. Wear it in your Loadout."
-									: "Yours. It shows in the server by itself, with nothing to equip."}
+								{equipped
+									? "Yours, and you are wearing it."
+									: "Yours. Wear it in your Loadout."}
 							</small>
-							{isCosmeticSlot(item.kind) ? (
-								<button
-									className="rn-btn rn-btn--sm"
-									onClick={() => openLoadout(item.kind, item.id)}
-									type="button"
-								>
-									Wear it in your Loadout
-								</button>
-							) : null}
+							<button
+								className="rn-btn rn-btn--sm"
+								onClick={() => openLoadout(item.kind, item.id)}
+								type="button"
+							>
+								{equipped ? "Open your Loadout" : "Wear it in your Loadout"}
+							</button>
 						</>
 					) : !mine && mode === "locker" && price !== null ? (
 						<button
@@ -151,10 +143,6 @@ export function Detail({
 						>
 							Buy in the Store
 						</button>
-					) : mine && !isCosmeticSlot(item.kind) ? (
-						<small className="lk-detail__why">
-							Yours. It shows in the server by itself, with nothing to equip.
-						</small>
 					) : mine ? (
 						equipped ? (
 							<button

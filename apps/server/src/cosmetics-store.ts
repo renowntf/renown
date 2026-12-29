@@ -1,5 +1,6 @@
 import {
 	type AdminContractDefinition,
+	australiumWeapon,
 	type CosmeticLoadout,
 	type CosmeticsMeAnswer,
 	cleanCosmeticLoadout,
@@ -38,6 +39,8 @@ export type { CosmeticRefusal } from "./cosmetics-earned";
 //   title feature. It runs on GET /me and on every server sync.
 // - Free items are owned by everyone and never stored.
 // - Equipping puts one owned (or free) item of the slot's kind in the slot.
+// - An Australium weapon has no slot: an owned one is worn until the merc
+//   takes it off (weaponsOff), so a new one is gold without a visit here.
 //
 // Public answers carry the equipped look only, never the balance or the
 // owned list.
@@ -68,6 +71,22 @@ export function lookOf(wallet: StoredWallet | null): CosmeticLoadout {
 	return loadout;
 }
 
+/** The owned Australium weapons the merc took off. */
+function weaponsOffOf(
+	wallet: StoredWallet | null,
+	owned: readonly string[]
+): string[] {
+	const off = new Set(wallet?.weaponsOff ?? []);
+	return owned.filter((id) => off.has(id) && australiumWeapon(id));
+}
+
+/** The Australium weapons the merc wears: every owned one not taken off. */
+export function wornWeaponsOf(wallet: StoredWallet | null): string[] {
+	const owned = ownedOf(wallet);
+	const off = new Set(weaponsOffOf(wallet, owned));
+	return owned.filter((id) => australiumWeapon(id) && !off.has(id));
+}
+
 export function meAnswer(
 	steamId: string,
 	wallet: StoredWallet | null
@@ -82,6 +101,7 @@ export function meAnswer(
 		equipped: lookOf(wallet),
 		owned,
 		steamId,
+		weaponsOff: weaponsOffOf(wallet, owned),
 	};
 }
 
@@ -230,6 +250,41 @@ export async function equipCosmetic(
 		{ $set: { [`equipped.${kind}`]: item.id, updatedAt: now } }
 	);
 	return worn.matchedCount > 0
+		? null
+		: { error: "Not in your backpack", status: 403 };
+}
+
+/**
+ * Puts an owned Australium weapon on, or takes it off so the merc carries the
+ * TF2 item as it is. Safe to repeat. Null when done.
+ */
+export async function wearCosmeticWeapon(
+	db: Db,
+	steamId: string,
+	itemId: string,
+	worn: boolean,
+	now: Date
+): Promise<CosmeticRefusal | null> {
+	if (!barsReady()) {
+		return { error: BARS_NOT_READY, status: 503 };
+	}
+	if (!australiumWeapon(itemId)) {
+		return { error: "No such weapon", status: 404 };
+	}
+	await ensureWallet(db, steamId, now);
+	const wallet = await readWallet(db, steamId);
+	if (!wallet?.owned?.includes(itemId)) {
+		// A weapon mastered since the last read is granted first.
+		await grantEarnedCosmetics(db, steamId, now);
+	}
+	// Only while the weapon is owned, in the same write.
+	const done = await db.collection<StoredWallet>(COSMETIC_WALLETS).updateOne(
+		{ _id: steamId, owned: itemId },
+		worn
+			? { $pull: { weaponsOff: itemId }, $set: { updatedAt: now } }
+			: { $addToSet: { weaponsOff: itemId }, $set: { updatedAt: now } }
+	);
+	return done.matchedCount > 0
 		? null
 		: { error: "Not in your backpack", status: 403 };
 }

@@ -194,6 +194,8 @@ export interface CosmeticsMe {
 	equipped: CosmeticLoadout;
 	/** Item ids owned: bought, earned, and every free item. */
 	owned: readonly string[];
+	/** Owned Australium weapons taken off; every other owned one is worn. */
+	weaponsOff: readonly string[];
 }
 
 export interface CosmeticsMeAnswer extends CosmeticsMe {

@@ -241,7 +241,8 @@ These follow you into TF2, through the game plugin.
 
 How the weapon looks work:
 
-- The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour, on join and every sync tick.
+- The merc's look answer (`GET /api/renown/cosmetics/player/:steamId`) carries `weapons` - `{ "killstreak": 2, "sheen": 4, "australium": [205, 424] }`, the sheen's number and the item definitions that turn gold. The plugin reads it with the title and name colour: on join, on every sync tick (2 minutes), and when the merc spawns or resupplies, at most every 15 seconds. The answer dresses the weapons they hold, so a pick made on the site shows from the next spawn.
+- An Australium weapon has no slot. Every owned one is worn until the merc takes it off: the wallet keeps the ones taken off in `weaponsOff` (none stored means all on), and `weapons.australium` leaves them out. `PUT /api/renown/cosmetics/weapon` with `{ "itemId": "australium-black-box", "worn": false }` changes one; it refuses a weapon the merc does not own (403), and asking twice is safe. The site has the switch on the Loadout's weapon tiles (`loadout-finishes.tsx`) and on the Australiums shelf.
 - On every resupply the plugin sets TF2's own attributes with tf2attributes: `killstreak tier` and `killstreak idleeffect` for the sheen, `is australium item` and `item style override` for gold. A weapon is never swapped for another item, so MvM upgrades are kept.
 - Only the items TF2 can draw gold turn gold (the nineteen, and the plain and Festive SMG; `sm_renown_test_weaponlooks` prints which copy of each does); anything else in the answer is dropped. A killstreak kit or Australium on the merc's own TF2 item is left as it is.
 - A Renown look is never reported as the merc's own TF2 item (the loadout report, `tf_loadout.inc`, skips it).
@@ -269,15 +270,15 @@ None of these touch combat.
 | Live board squad | Nameplate, name colour, title |
 | Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |
 | In-game chat | Name colour, title |
-| In the server | Killstreak sheen on every weapon, owned Australium weapons in gold |
+| In the server | Killstreak sheen on every weapon, worn Australium weapons in gold |
 
 ## How looks are loaded
 
 Renown keeps every look itself. Nothing here is read from a player's Steam inventory, so there is no Steam call to repeat: Steam is asked only for a name and picture at sign-in and for the friends list.
 
-- **Your own cosmetics:** read once when a page opens and then changed in place by every buy and equip. Your row in a list or the party bar changes with the Locker at once.
+- **Your own cosmetics:** read once when a page opens and then changed in place by every buy, equip and weapon switch. Your row in a list or the party bar changes with the Locker at once.
 - **Other mercs:** one request for all the mercs on a page (up to 100 ids). Each look is kept in the browser for 7 days (the newest 300). A kept look draws at once and is asked for again only when it is older than 5 minutes. When the API is down the kept look stays on screen.
-- **In the server (not built):** the plugin should load a merc's look once when they join and keep it for the map, and take a changed look with the next sync, not ask on a timer.
+- **In the server:** the plugin reads a merc's look when they join, on every sync tick, and at a spawn or resupply at most every 15 seconds (see In the server).
 
 ## Not built yet
 

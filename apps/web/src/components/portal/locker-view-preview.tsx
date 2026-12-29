@@ -9,21 +9,21 @@ import { KIND_ONE } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
 
 /**
- * Australium weapons have no slot: every one owned is gold in the server, so
- * the row counts them instead of naming one.
+ * Australium weapons have no slot: a merc wears as many as they like, so the
+ * row counts the ones that are on instead of naming one.
  */
 function AustraliumRow({
-	count,
+	on,
 	onPick,
 	open,
-	showCount,
+	total,
 }: {
-	count: { have: number; total: number } | undefined;
+	/** How many are worn. */
+	on: number;
 	onPick: () => void;
 	open: boolean;
-	showCount: boolean;
+	total: number;
 }) {
-	const have = showCount ? (count?.have ?? 0) : 0;
 	return (
 		<li>
 			<button
@@ -34,10 +34,10 @@ function AustraliumRow({
 			>
 				<span>{KIND_ONE.australium}</span>
 				<b
-					data-empty={have === 0}
-					style={have > 0 ? { color: QUALITY_INK.strange } : undefined}
+					data-empty={on === 0}
+					style={on > 0 ? { color: QUALITY_INK.strange } : undefined}
 				>
-					{have > 0 ? `${have} of ${count?.total ?? have} gold` : "None"}
+					{on > 0 ? `${on} of ${total} gold` : "None"}
 				</b>
 			</button>
 		</li>
@@ -55,13 +55,16 @@ export function LockerPreview({
 		catalog,
 		counts,
 		equipped,
-		me,
 		kind,
 		pickKind,
 		previewing,
 		previewItem,
 		previewLook,
+		wears,
 	} = locker;
+	const golds = (catalog ?? []).filter(
+		(item) => item.kind === "australium" && wears(item)
+	).length;
 	return (
 		<aside aria-label="Card preview" className="lk-preview">
 			<div className="lk-preview__stage">
@@ -108,10 +111,10 @@ export function LockerPreview({
 					);
 				})}
 				<AustraliumRow
-					count={counts.get("australium")}
+					on={golds}
 					onPick={() => pickKind("australium")}
 					open={kind === "australium"}
-					showCount={me !== null}
+					total={counts.get("australium")?.total ?? golds}
 				/>
 			</ul>
 		</aside>

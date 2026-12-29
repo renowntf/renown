@@ -1,11 +1,55 @@
 import { describe, expect, test } from "bun:test";
 import { COSMETIC_CATALOG } from "@renown/game-data";
 
-import { parseItem, parseLoadout } from "./parse-cosmetics";
-import { isWorn, wornId } from "./types";
+import {
+	parseItem,
+	parseLoadout,
+	parseMe,
+	parseMeUpdate,
+} from "./parse-cosmetics";
+import { isWorn, wearsItem, wornId } from "./types";
 
 // Example data only: the item shapes follow the API's catalog answer
 // (GET /api/renown/cosmetics).
+
+describe("the Australium weapons a merc took off", () => {
+	const GOLD = { id: "australium-knife", kind: "australium" } as const;
+	const OTHER = { id: "australium-ambassador", kind: "australium" } as const;
+
+	test("an owned one is worn until it is in the list", () => {
+		const me = parseMe({
+			bars: 3,
+			equipped: {},
+			owned: [GOLD.id, OTHER.id],
+			weaponsOff: [OTHER.id],
+		});
+		if (!me) {
+			throw new Error("The answer did not parse");
+		}
+		expect(wearsItem(me, GOLD)).toBe(true);
+		expect(wearsItem(me, OTHER)).toBe(false);
+		expect(wearsItem(me, { ...GOLD, id: "australium-smg" })).toBe(false);
+	});
+
+	test("an answer without the list takes nothing off", () => {
+		expect(parseMe({ bars: 0, owned: [GOLD.id] })?.weaponsOff).toEqual([]);
+		// An update that does not carry it leaves the kept list alone.
+		expect(parseMeUpdate({ bars: 1 })).toEqual({ bars: 1 });
+		expect(parseMeUpdate({ weaponsOff: [] })).toEqual({ weaponsOff: [] });
+	});
+
+	test("a slot item is worn by its slot", () => {
+		const me = {
+			equipped: { sheen: "sheen-hot-rod" },
+			owned: ["sheen-hot-rod", "sheen-mean-green"],
+			weaponsOff: [],
+		};
+		expect(wearsItem(me, { id: "sheen-hot-rod", kind: "sheen" })).toBe(true);
+		expect(wearsItem(me, { id: "sheen-mean-green", kind: "sheen" })).toBe(
+			false
+		);
+	});
+});
 
 describe("weapon looks in the catalog", () => {
 	test("a killstreak sheen keeps its number, colour and play rule", () => {

@@ -28,8 +28,8 @@ export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
 /**
  * Every kind of item in the Locker: the slots, then the kinds with no slot.
- * An Australium weapon is never equipped; an owned one is gold in the server
- * whenever its merc carries that weapon.
+ * An owned Australium weapon is on by itself, next to the others, until the
+ * merc takes it off (CosmeticsMe.weaponsOff).
  */
 export const COSMETIC_KINDS = [...COSMETIC_SLOTS, "australium"] as const;
 export type CosmeticKind = (typeof COSMETIC_KINDS)[number];
@@ -208,6 +208,19 @@ export interface CosmeticsMe {
 	bars: number;
 	equipped: CosmeticLoadout;
 	owned: readonly string[];
+	/** Owned Australium weapons the merc took off. */
+	weaponsOff: readonly string[];
+}
+
+/** True when the merc wears `item`: the one in its slot, or an owned
+ * Australium weapon they have not taken off. */
+export function wearsItem(
+	me: Pick<CosmeticsMe, "equipped" | "owned" | "weaponsOff">,
+	item: Pick<CosmeticItem, "id" | "kind">
+): boolean {
+	return item.kind === "australium"
+		? me.owned.includes(item.id) && !me.weaponsOff.includes(item.id)
+		: isWorn(me.equipped, item);
 }
 
 /** What a profile card needs to draw a merc. Everything optional. */

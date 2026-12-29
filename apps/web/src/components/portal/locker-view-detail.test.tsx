@@ -43,6 +43,31 @@ function noAction(): void {
 	// The detail is only drawn here.
 }
 
+/** The detail of an item the merc owns, in their Loadout or the Store. */
+function ownedHtml(
+	item: CosmeticItem,
+	equipped: boolean,
+	mode: "locker" | "shop"
+): string {
+	return renderToStaticMarkup(
+		<Detail
+			authenticated
+			bars={0}
+			busy={false}
+			equipped={equipped}
+			item={item}
+			meReady="ready"
+			mine
+			mode={mode}
+			note={null}
+			onBuy={noAction}
+			onEquip={noAction}
+			onPlay={noAction}
+			season={DEFAULT_SEASON}
+		/>
+	).replaceAll("<!-- -->", "");
+}
+
 /** The detail of an item in the Store, signed out. */
 function detailHtml(item: CosmeticItem): string {
 	return renderToStaticMarkup(
@@ -78,6 +103,32 @@ describe("an Australium weapon says which copies do not turn gold", () => {
 		}
 		expect(detailHtml(item)).toContain(
 			"Does not turn gold: the plain stock one, the Festive one"
+		);
+	});
+});
+
+describe("an owned Australium weapon is worn and taken off like a slot item", () => {
+	const gold = () => {
+		const item = parseItem(
+			australiums.find((entry) => entry.weapon === "black-box")
+		);
+		if (!item) {
+			throw new Error("No Australium Black Box in the catalog");
+		}
+		return item;
+	};
+
+	test("the Loadout has Unequip while it is on, Equip once it is off", () => {
+		expect(ownedHtml(gold(), true, "locker")).toContain(">Unequip</button>");
+		expect(ownedHtml(gold(), false, "locker")).toContain(">Equip</button>");
+	});
+
+	test("the Store leads to the Loadout", () => {
+		expect(ownedHtml(gold(), true, "shop")).toContain(
+			"Yours, and you are wearing it."
+		);
+		expect(ownedHtml(gold(), false, "shop")).toContain(
+			"Wear it in your Loadout</button>"
 		);
 	});
 });

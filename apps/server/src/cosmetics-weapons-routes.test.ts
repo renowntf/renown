@@ -20,6 +20,7 @@ import {
 	json,
 	type MeAnswer,
 	merc,
+	other,
 	player,
 	seedWallet,
 	signIn,
@@ -27,6 +28,7 @@ import {
 	sync,
 	useCosmeticsRoutes,
 	wallet,
+	wear,
 } from "./cosmetics-routes-harness";
 
 useCosmeticsRoutes();
@@ -107,6 +109,80 @@ describe("Killstreak sheens", () => {
 		expect((await buy(item?.id ?? "")).status).toBe(409);
 		expect((await equip("sheen", item?.id ?? "")).status).toBe(200);
 		expect((await player()).weapons.sheen).toBe(item?.sheen);
+	});
+});
+
+describe("wearing an Australium weapon", () => {
+	const KNIFE = australiumItemId("knife");
+
+	test("a new one is on; taken off the game is not told, put back it is", async () => {
+		await seedWallet(merc.steamId, [GOLD, KNIFE]);
+		signIn(merc);
+		const me = await json<MeAnswer>("/api/renown/cosmetics/me");
+		expect(me.data.weaponsOff).toEqual([]);
+
+		const off = await wear(GOLD, false);
+		expect(off.status).toBe(200);
+		expect(off.data.weaponsOff).toEqual([GOLD]);
+		// Taken off is not given away.
+		expect(off.data.owned).toContain(GOLD);
+		expect((await player()).weapons).toEqual({ australium: [194] });
+
+		const on = await wear(GOLD, true);
+		expect(on.status).toBe(200);
+		expect(on.data.weaponsOff).toEqual([]);
+		expect((await player()).weapons).toEqual({ australium: [194, 200] });
+	});
+
+	test("the same change twice is the same as once", async () => {
+		await seedWallet(merc.steamId, [GOLD]);
+		signIn(merc);
+		await wear(GOLD, false);
+		expect((await wear(GOLD, false)).data.weaponsOff).toEqual([GOLD]);
+		expect(wallet()?.weaponsOff).toEqual([GOLD]);
+		await wear(GOLD, true);
+		expect((await wear(GOLD, true)).data.weaponsOff).toEqual([]);
+	});
+
+	test("one not owned is refused and nothing is kept", async () => {
+		await seedWallet(merc.steamId, [KNIFE]);
+		await seedWallet(other.steamId, [GOLD]);
+		signIn(merc);
+		for (const worn of [true, false]) {
+			const refused = await wear(GOLD, worn);
+			expect(refused.status).toBe(403);
+			expect(refused.data.error).toBe("Not in your backpack");
+		}
+		expect(wallet()?.weaponsOff ?? []).toEqual([]);
+		expect((await player()).weapons).toEqual({ australium: [194] });
+		expect((await player(other.steamId)).weapons).toEqual({
+			australium: [200],
+		});
+	});
+
+	test("only an Australium weapon, only a yes or no", async () => {
+		await seedWallet(merc.steamId, [GOLD, SHEEN]);
+		signIn(merc);
+		expect((await wear(SHEEN, false)).status).toBe(404);
+		expect((await wear("australium-frying-pan", true)).status).toBe(404);
+		const vague = await json(
+			"/api/renown/cosmetics/weapon",
+			siteWrite("PUT", { itemId: GOLD })
+		);
+		expect(vague.status).toBe(400);
+	});
+
+	test("signed out, or from another site, nothing changes", async () => {
+		await seedWallet(merc.steamId, [GOLD]);
+		expect((await wear(GOLD, false)).status).toBe(401);
+		signIn(merc);
+		const init = siteWrite("PUT", { itemId: GOLD, worn: false });
+		const foreign = await json("/api/renown/cosmetics/weapon", {
+			...init,
+			headers: { ...init.headers, origin: "https://example.com" },
+		});
+		expect(foreign.status).toBe(403);
+		expect((await player()).weapons).toEqual({ australium: [200] });
 	});
 });
 

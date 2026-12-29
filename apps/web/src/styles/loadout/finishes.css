@@ -1,0 +1,93 @@
+/* ---------- Renown finishes (loadout-finishes.tsx) ---------- */
+
+/* A weapon tile's button, under its name: the Australium gold when a finish
+   is on, the tile's quiet tan when it is off. */
+.ld-item__finish {
+	position: relative;
+	z-index: 1;
+	padding: 6px 10px 4px;
+	font-family: var(--rn-display);
+	font-size: 12px;
+	line-height: 1;
+	color: var(--rn-tan);
+	text-transform: uppercase;
+	cursor: pointer;
+	background: #3c352e;
+	border: 0;
+	border-radius: var(--rn-r-label);
+	transition:
+		color 120ms ease,
+		background-color 120ms ease;
+}
+
+.ld-item__finish[data-on="true"] {
+	color: var(--rn-ink);
+	background: #e7b53b;
+}
+
+.ld-item__finish:hover {
+	color: var(--rn-ink);
+	background: var(--rn-tan);
+}
+
+.ld-item__finish:focus-visible {
+	outline: 2px solid var(--rn-cream);
+	outline-offset: 2px;
+}
+
+/* The sheet's rows, in the Store's fills: the picture, the words, the
+   switch. */
+.ld-finishes {
+	display: grid;
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ld-finish {
+	display: grid;
+	grid-template-columns: 64px minmax(0, 1fr) auto;
+	gap: 14px;
+	align-items: center;
+	padding: 10px 14px;
+	background: var(--mc-tile);
+	border-radius: var(--rn-r-control);
+}
+
+.ld-finish__art {
+	display: grid;
+	place-items: center;
+	overflow: hidden;
+}
+
+.ld-finish__text {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+}
+
+.ld-finish__text b {
+	font-family: var(--rn-display);
+	font-size: 18px;
+	font-weight: 400;
+	line-height: 1.05;
+	color: #cf6a32;
+	overflow-wrap: anywhere;
+}
+
+.ld-finish__text small {
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1.25;
+	color: rgba(236, 227, 203, 0.86);
+}
+
+.ld-finish__text .ld-finish__limit {
+	color: #f2a48f;
+}
+
+.ld-finish .mc-btn {
+	padding: 10px 14px 8px;
+	font-size: 16px;
+}

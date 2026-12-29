@@ -74,7 +74,11 @@ export const me = {
 		// The example merc is a Pyro Master (dev-mock-examples.ts).
 		"title-pyro-master",
 		"nameplate-pyro-master",
+		// Two gold weapons in one slot; the Black Box is taken off.
+		"australium-rocket-launcher",
+		"australium-black-box",
 	],
+	weaponsOff: ["australium-black-box"] as string[],
 };
 
 export function meAnswer() {
@@ -83,6 +87,7 @@ export function meAnswer() {
 		equipped: me.equipped,
 		owned: [...new Set(me.owned)],
 		steamId: EXAMPLE_MERC.steamId,
+		weaponsOff: me.weaponsOff,
 	};
 }
 

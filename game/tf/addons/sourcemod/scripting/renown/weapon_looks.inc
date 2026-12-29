@@ -5,8 +5,8 @@
 
 // Weapon looks from the Renown Locker: the merc's killstreak sheen on every
 // weapon they carry, and solid gold on each weapon they own the Australium
-// copy of. Included from cosmetics.inc; the look comes with the merc's
-// cosmetics answer (cosmetics_api.inc):
+// copy of and have not taken off in the Loadout. Included from cosmetics.inc;
+// the look comes with the merc's cosmetics answer (cosmetics_api.inc):
 //
 //   "weapons": { "killstreak": 2, "sheen": 4, "australium": [200, 424] }
 //
@@ -33,6 +33,9 @@
 #define RENOWN_WEAPON_SHEEN_TIER 2
 #define RENOWN_WEAPON_TIER_MAX 3
 #define RENOWN_WEAPON_SOC_ATTRIBUTES 20
+// A spawn or resupply asks the API for the merc's look again, but not within
+// this many seconds of the last ask: a merc can stand at a cabinet.
+#define RENOWN_WEAPON_LOOK_ASK_SECONDS 15.0
 
 // The items TF2 gives a gold style (items_game.txt: the style whose picture
 // ends in "_gold") and a model with that skin, the same list as
@@ -69,6 +72,9 @@ int g_RenownWeaponSheen[MAXPLAYERS + 1];
 int g_RenownWeaponTier[MAXPLAYERS + 1];
 int g_RenownWeaponGold[MAXPLAYERS + 1][sizeof(g_RenownGoldItems)];
 int g_RenownWeaponGoldCount[MAXPLAYERS + 1];
+// When the merc's look was last asked for (GetEngineTime), or 0.0. Set in
+// RequestRenownCosmeticLook; a merc who joins is always asked for.
+float g_RenownLookAskedAt[MAXPLAYERS + 1];
 // What this file set on a weapon entity (RenownWeaponLook_* bits), with the
 // entity's reference so a reused index never inherits it. The TF2 loadout
 // read (tf_loadout_details.inc) skips these, so a Renown look is never
@@ -136,6 +142,13 @@ bool IsRenownGoldItem(int defindex)
     return false;
 }
 
+// True when a spawn or resupply may ask for the merc's look again: never
+// asked, the last ask is old enough, or the clock went back.
+bool ShouldAskRenownLookAtSpawn(float askedAt, float now)
+{
+    return askedAt <= 0.0 || now < askedAt || now - askedAt >= RENOWN_WEAPON_LOOK_ASK_SECONDS;
+}
+
 // Sets what the API answered for a merc. A sheen or tier out of range is no
 // sheen; an item without a gold style, or one named twice, is left out.
 void SetRenownWeaponLooks(int client, int sheen, int tier, const int[] gold, int goldCount)
@@ -156,7 +169,7 @@ void SetRenownWeaponLooks(int client, int sheen, int tier, const int[] gold, int
     }
 }
 
-// True when the merc owns the Australium copy of this item.
+// True when the merc wears the Australium copy of this item.
 bool RenownMercHasGold(int client, int defindex)
 {
     if (client < 1 || client > MaxClients)
@@ -177,7 +190,14 @@ bool RenownMercHasGold(int client, int defindex)
 
 public void Event_RenownWeaponLooks(Event event, const char[] name, bool dontBroadcast)
 {
-    DressRenownWeaponLooks(GetClientOfUserId(event.GetInt("userid")));
+    int client = GetClientOfUserId(event.GetInt("userid"));
+    DressRenownWeaponLooks(client);
+    // A pick made in the Loadout since: the answer dresses the weapons again.
+    if (client > 0 && g_CvarRenownWeaponLooks != null && g_CvarRenownWeaponLooks.BoolValue
+        && ShouldAskRenownLookAtSpawn(g_RenownLookAskedAt[client], GetEngineTime()))
+    {
+        RequestRenownCosmeticLook(client);
+    }
 }
 
 // Puts the merc's looks on the weapons they carry now. Called on every

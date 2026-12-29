@@ -291,6 +291,10 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 			update.equipped = equipped;
 		}
 	}
+	const weaponsOff = ownedOf(box.weaponsOff);
+	if (weaponsOff) {
+		update.weaponsOff = weaponsOff;
+	}
 	return Object.keys(update).length > 0 ? update : null;
 }
 
@@ -304,6 +308,7 @@ export function parseMe(answer: unknown): CosmeticsMe | null {
 		bars: update.bars ?? 0,
 		equipped: update.equipped ?? {},
 		owned: update.owned ?? [],
+		weaponsOff: update.weaponsOff ?? [],
 	};
 }
 

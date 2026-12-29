@@ -20,6 +20,7 @@ import {
 	type CosmeticKind,
 	type CosmeticLoadout,
 	isCosmeticSlot,
+	wearsItem,
 	wornId,
 } from "../cosmetics/types";
 import {
@@ -63,7 +64,7 @@ export function useLocker({
 	you?: LockerYou;
 }) {
 	const catalogAnswer = useCosmeticCatalog();
-	const { answer: meAnswer, buy, equip } = useMyCosmetics(authenticated);
+	const { answer: meAnswer, buy, equip, wear } = useMyCosmetics(authenticated);
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : null;
 	const me = meAnswer.status === "ready" ? meAnswer.data : null;
 
@@ -86,6 +87,7 @@ export function useLocker({
 
 	const has = (item: CosmeticItem) =>
 		item.source.kind === "free" || owned.has(item.id);
+	const wears = (item: CosmeticItem) => me !== null && wearsItem(me, item);
 
 	const items = useMemo(() => {
 		if (!catalog) {
@@ -256,9 +258,9 @@ export function useLocker({
 				target: "loadout",
 			});
 			setNote(
-				isCosmeticSlot(item.kind)
-					? `${item.name} is yours. Equip it to wear it.`
-					: `${item.name} is yours. It shows in the server by itself, with nothing to equip.`
+				item.kind === "australium"
+					? `${item.name} is yours, and it is on. You can take it off in your Loadout.`
+					: `${item.name} is yours. Equip it to wear it.`
 			);
 		} else {
 			failPurchaseFx(button);
@@ -271,16 +273,25 @@ export function useLocker({
 		on: boolean,
 		button: HTMLButtonElement
 	) {
-		// An Australium weapon has no slot: owning it is wearing it.
-		if (busy || !isCosmeticSlot(item.kind)) {
+		if (busy) {
 			return;
 		}
 		setBusy(true);
 		setNote(null);
-		const ok = await equip(item.kind, on ? item.id : null);
+		// An Australium weapon has no slot: each one is its own switch.
+		const ok = isCosmeticSlot(item.kind)
+			? await equip(item.kind, on ? item.id : null)
+			: await wear(item.id, on);
 		setBusy(false);
 		if (ok) {
-			setNote(on ? `Wearing ${item.name}.` : `${item.name} taken off.`);
+			// The game server reads a weapon look again when the merc spawns.
+			const when =
+				item.kind === "australium" || item.kind === "sheen"
+					? " Your weapons change at your next spawn."
+					: "";
+			setNote(
+				`${on ? `Wearing ${item.name}.` : `${item.name} taken off.`}${when}`
+			);
 		} else {
 			failPurchaseFx(button);
 			setNote("That did not save. Try again in a moment.");
@@ -326,6 +337,7 @@ export function useLocker({
 		selected,
 		setHatFilter,
 		setHoveredId,
+		wears,
 	};
 }
 

@@ -24,6 +24,11 @@ import { LobbyLooks } from "../lobby/lobby-looks";
 import { useMarks } from "../shell/new-marks";
 import { ClassMasteryPanel, masteryOf } from "./class-mastery";
 import type { TokenInventory } from "./items-view";
+import {
+	FinishButton,
+	FinishDialog,
+	useWeaponFinishes,
+} from "./loadout-finishes";
 import { useHeldWeapon } from "./loadout-hold";
 import {
 	boxBuys,
@@ -115,6 +120,7 @@ export function LoadoutView({
 	const { refresh: refreshTf, state: tfLoadout } = useTfLoadout(authenticated);
 	const tfCatalogNow = useTfCatalog(selectedClass);
 	const paintKits = usePaintKits();
+	const weaponFinishes = useWeaponFinishes(authenticated, selectedClass);
 	// What the merc really has equipped in TF2, from the Steam backpack.
 	const tfWorn =
 		tfLoadout.kind === "ready"
@@ -220,6 +226,13 @@ export function LoadoutView({
 								return (
 									<WeaponCard
 										box={box}
+										finish={
+											<FinishButton
+												box={box}
+												finishes={weaponFinishes.finishes(box)}
+												onOpen={weaponFinishes.setOpenBox}
+											/>
+										}
 										hold={held.holdControl(box.tf)}
 										item={item}
 										key={box.tf}
@@ -289,6 +302,21 @@ export function LoadoutView({
 					/>
 					<WeaponMasteryPanel authenticated={authenticated} classId={merc.id} />
 				</section>
+
+				{weaponFinishes.openBox ? (
+					<FinishDialog
+						box={weaponFinishes.openBox}
+						classLabel={merc.label}
+						finishes={weaponFinishes.finishes(weaponFinishes.openBox)}
+						onClose={() => weaponFinishes.setOpenBox(null)}
+						onOpenSheens={() => {
+							weaponFinishes.setOpenBox(null);
+							openPage("sheen");
+						}}
+						sheen={weaponFinishes.sheen}
+						wear={weaponFinishes.wear}
+					/>
+				) : null}
 			</ShelfLayout>
 		</div>
 	);

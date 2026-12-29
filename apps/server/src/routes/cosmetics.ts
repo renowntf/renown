@@ -11,9 +11,10 @@ import {
 	equipCosmetic,
 	lookOf,
 	meAnswer,
-	ownedOf,
 	readCosmeticsMe,
 	readLooks,
+	wearCosmeticWeapon,
+	wornWeaponsOf,
 } from "../cosmetics-store";
 import {
 	type AppEnv,
@@ -36,18 +37,20 @@ import { requireOwnSite } from "./queue";
 // parse-cosmetics.ts in renown-redesign).
 //
 //   GET  /api/renown/cosmetics                  the catalog { items }
-//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles
+//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles, weapons off
 //   POST /api/renown/cosmetics/buy    { itemId }          bars only, never earned items
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
+//   PUT  /api/renown/cosmetics/weapon { itemId, worn }    an owned Australium weapon, on or off
 //   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, picture, weapons }
 //   GET  /api/renown/cosmetics/players?ids=a,b  { pictures: { [steamId]: url }, players: { [steamId]: equipped } }
 //
 // A look is only items the merc owns (or free ones). `inGame` is what the
 // game server puts on the merc (cosmetics-in-game.ts, plugin equip.inc) and
 // `weapons` what it puts on their weapons: the equipped killstreak sheen and
-// the Australium weapons owned (plugin weapon_looks.inc). The site ignores
-// both. Buy and equip answer the whole `me` answer, or 503 while the bar
-// wallets are held for the bars migration (bars-ready.ts).
+// the Australium weapons owned and not taken off (plugin weapon_looks.inc).
+// The site ignores both. Buy, equip and weapon answer the whole `me` answer,
+// or 503 while the bar wallets are held for the bars migration
+// (bars-ready.ts).
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const PUBLIC = {
@@ -85,6 +88,10 @@ const buySchema = z.object({ itemId: z.string().min(1).max(200) });
 const equipSchema = z.object({
 	itemId: z.string().max(200).nullable().optional(),
 	kind: z.string().min(1).max(40),
+});
+const weaponSchema = z.object({
+	itemId: z.string().min(1).max(200),
+	worn: z.boolean(),
 });
 
 export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
@@ -205,6 +212,46 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
+	app.put(
+		"/api/renown/cosmetics/weapon",
+		route(
+			Effect.fn("PUT /api/renown/cosmetics/weapon")(function* (c) {
+				const database = yield* Database;
+				yield* requireOwnSite(c, SITE_ONLY);
+				const session = yield* requireSession(c, PRIVATE);
+				const { itemId, worn } = yield* decode(
+					weaponSchema,
+					yield* jsonBody(c),
+					400,
+					"No such weapon"
+				);
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"locker",
+					PRIVATE
+				);
+				// The bars migration has not passed yet (bars-ready.ts).
+				if (!barsReady()) {
+					return yield* refuse(503, BARS_NOT_READY, {
+						...PRIVATE,
+						...BARS_RETRY_AFTER,
+					});
+				}
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const refusal = yield* database
+					.run((db) => wearCosmeticWeapon(db, steamId, itemId, worn, now))
+					.pipe(orUnavailable(UNAVAILABLE));
+				if (refusal) {
+					return yield* refuse(refusal.status, refusal.error, PRIVATE);
+				}
+				const wallet = yield* database
+					.run((db) => readWallet(db, steamId))
+					.pipe(orUnavailable(UNAVAILABLE));
+				return c.json(meAnswer(steamId, wallet), 200, PRIVATE);
+			})
+		)
+	);
+
 	app.get(
 		"/api/renown/cosmetics/player/:steamId",
 		route(
@@ -228,7 +275,7 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 						inGame: inGameItems(equipped),
 						picture: pictures[steamId] ?? null,
 						steamId,
-						weapons: inGameWeapons(equipped, ownedOf(wallet)),
+						weapons: inGameWeapons(equipped, wornWeaponsOf(wallet)),
 					},
 					200,
 					PUBLIC

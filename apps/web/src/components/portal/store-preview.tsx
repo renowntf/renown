@@ -14,7 +14,6 @@ import {
 	type CosmeticItem,
 	type CosmeticSlot,
 	type CosmeticsMe,
-	isCosmeticSlot,
 } from "../cosmetics/types";
 import { lookOf } from "../cosmetics/use-cosmetics";
 import { tauntReachLabel } from "../lobby/taunt-classes";
@@ -58,14 +57,14 @@ function kindLine(
 }
 
 /** What the preview says about a good the merc already has. */
-function ownedLine(good: StoreGood, wearable: boolean): string {
+function ownedLine(good: StoreGood): string {
 	if (good.taunt) {
 		return "Yours. It is on your taunt bar, or waiting for a slot in your Loadout.";
 	}
-	if (wearable) {
-		return "Yours. Wear it in your Loadout.";
+	if (good.item?.kind === "australium") {
+		return "Yours. It is on until you take it off in your Loadout.";
 	}
-	return "Yours. It shows in the server by itself, with nothing to equip.";
+	return "Yours. Wear it in your Loadout.";
 }
 
 /**
@@ -195,15 +194,14 @@ export function StorePreview({
 	const { item } = good;
 	const sound = item?.kind === "noisemaker" ? item.sound : undefined;
 	const earned = item ? alsoEarnedLine(item) : null;
-	const slot = item && isCosmeticSlot(item.kind) ? item.kind : null;
 	const canBuy = !owned && itemActionsShown(meState);
 	const acts = (
 		<div className="mc-preview__acts">
-			{owned && (slot || good.taunt) ? (
+			{owned && (item || good.taunt) ? (
 				<button
 					className="mc-btn mc-btn--go"
 					onClick={() =>
-						slot && item ? openLoadout(slot, item.id) : openLoadout("taunts")
+						item ? openLoadout(item.kind, item.id) : openLoadout("taunts")
 					}
 					type="button"
 				>
@@ -291,9 +289,7 @@ export function StorePreview({
 					{earned ? <p className="mc-preview__earn">{earned}</p> : null}
 
 					{owned ? (
-						<p className="mc-preview__owned">
-							{ownedLine(good, slot !== null)}
-						</p>
+						<p className="mc-preview__owned">{ownedLine(good)}</p>
 					) : (
 						<p className="mc-preview__price">
 							<span>Price</span>

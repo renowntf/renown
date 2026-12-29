@@ -102,12 +102,16 @@ export function LastRunStrip({
  * Under a pointer it opens TF2's item card. */
 export function WeaponCard({
 	box,
+	finish,
 	hold,
 	item,
 	run,
 	tokens,
 }: {
 	box: WeaponBox;
+	/** Opens the Renown finishes owned for it (loadout-finishes.tsx); none on
+	 * a public profile. */
+	finish?: ReactNode;
 	/** Puts this weapon in the 3D merc's hands; none on a public profile or
 	 * for a weapon he wears rather than holds. */
 	hold?: HoldControl;
@@ -148,6 +152,7 @@ export function WeaponCard({
 				<b className="ld-item__name">{item.name}</b>
 				<ItemFactLines facts={item.facts} />
 				{tokens}
+				{finish}
 			</span>
 			{run ? <LastRunStrip buys={run} /> : null}
 			<ItemCard facts={item.facts} name={item.name} real={item.real} />

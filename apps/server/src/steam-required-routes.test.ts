@@ -47,6 +47,12 @@ const CALLS: Call[] = [
 		method: "PUT",
 		path: "/api/renown/cosmetics/equip",
 	},
+	{
+		body: { itemId: "australium-scattergun", worn: false },
+		feature: "locker",
+		method: "PUT",
+		path: "/api/renown/cosmetics/weapon",
+	},
 	{ feature: "loadout", method: "GET", path: "/api/renown/loadout/me" },
 	{ feature: "party", method: "GET", path: "/api/renown/party" },
 	{

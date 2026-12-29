@@ -11,6 +11,7 @@
 //                                                a full loadout on
 //   POST /api/renown/cosmetics/buy    { itemId } spends bars, kept in memory
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
+//   PUT  /api/renown/cosmetics/weapon { itemId, worn } an owned Australium
 //   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
 //                                                { players: { [steamId]: equipped } }
@@ -95,6 +96,23 @@ function equip(kind: unknown, itemId: unknown): MockAnswer {
 	return ok(meAnswer());
 }
 
+function wearWeapon(itemId: unknown, worn: unknown): MockAnswer {
+	const item =
+		typeof itemId === "string" ? CATALOG_BY_ID.get(itemId) : undefined;
+	if (typeof worn !== "boolean") {
+		return refuse("Bad request", 400);
+	}
+	if (item?.kind !== "australium") {
+		return refuse("No such weapon", 404);
+	}
+	if (!me.owned.includes(item.id)) {
+		return refuse("Not in your backpack", 403);
+	}
+	const others = me.weaponsOff.filter((id) => id !== item.id);
+	me.weaponsOff = worn ? others : [...others, item.id];
+	return ok(meAnswer());
+}
+
 /** Answers a cosmetics request, or null when the path is another one. */
 export async function handleMockCosmetics(
 	request: Request,
@@ -126,6 +144,13 @@ export async function handleMockCosmetics(
 		}
 		const body = await readJsonBody(request);
 		return equip(body.kind, body.itemId);
+	}
+	if (path === "/weapon" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		const body = await readJsonBody(request);
+		return wearWeapon(body.itemId, body.worn);
 	}
 	const player = path.match(/^\/player\/([^/]+)$/);
 	if (player) {

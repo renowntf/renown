@@ -23,11 +23,7 @@ import {
 } from "@renown/ui/components/credenza";
 import { useState } from "react";
 import { meStateOf } from "../cosmetics/me-words";
-import {
-	type CosmeticItem,
-	type CosmeticKind,
-	isWorn,
-} from "../cosmetics/types";
+import type { CosmeticItem, CosmeticKind } from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
 import SteamSignInButton from "../steam-sign-in-button";
 import { Detail } from "./locker-view-detail";
@@ -81,13 +77,13 @@ export function LockerView({
 		busy,
 		doBuy,
 		doEquip,
-		equipped,
 		has,
 		me,
 		meAnswer,
 		note,
 		playNoise,
 		selected,
+		wears,
 	} = locker;
 	// The Locker lives on the Steam account: without it the panel stands in
 	// place of the purse, the preview card and the backpack. The Store keeps
@@ -132,7 +128,7 @@ export function LockerView({
 										authenticated={authenticated}
 										bars={bars}
 										busy={busy}
-										equipped={isWorn(equipped, selected)}
+										equipped={wears(selected)}
 										item={selected}
 										meReady={me === null ? meStateOf(meAnswer) : "ready"}
 										mine={authenticated && has(selected)}

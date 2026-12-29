@@ -96,6 +96,7 @@ void RequestRenownCosmeticLook(int client)
     {
         RequestRenownCosmeticsCatalog();
     }
+    g_RenownLookAskedAt[client] = GetEngineTime();
     request.Get(OnRenownCosmeticLookResponse, GetClientUserId(client));
 #endif
 }

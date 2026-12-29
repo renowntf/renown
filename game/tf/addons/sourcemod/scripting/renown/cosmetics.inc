@@ -14,7 +14,8 @@
 // Both are public reads, sent without the sync token. The catalog keeps only
 // what chat needs: each paint's colour and each title's name and quality. A
 // look is read when the merc's Steam ID is known, again on every sync tick
-// (Timer_RenownSync, 2 minutes), and dropped when they leave.
+// (Timer_RenownSync, 2 minutes) and when they spawn or resupply (at most
+// every 15 seconds, weapon_looks.inc), and dropped when they leave.
 //
 // Chat is rewritten in the engine's own SayText2 message, after every say
 // hook has run. The engine has already picked who hears it (team chat, dead

@@ -7,12 +7,7 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
-import {
-	isWorn,
-	KIND_LABELS,
-	QUALITY_INK,
-	QUALITY_WORDS,
-} from "../cosmetics/types";
+import { KIND_LABELS, QUALITY_INK, QUALITY_WORDS } from "../cosmetics/types";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { newMarkProps } from "../shell/new-marks-touch";
@@ -47,7 +42,6 @@ export function LockerPack({
 	const {
 		catalog,
 		catalogAnswer,
-		equipped,
 		gridRef,
 		has,
 		hatFilter,
@@ -63,6 +57,7 @@ export function LockerPack({
 		selected,
 		setHatFilter,
 		setHoveredId,
+		wears,
 	} = locker;
 	const marks = useMarks().fresh;
 	// TF2's info box over the item the mouse rests on (item-tip.tsx). The
@@ -157,7 +152,7 @@ export function LockerPack({
 									mode === "locker" &&
 									mine &&
 									marks.has(cosmeticThing(item.id));
-								const on = isWorn(equipped, item);
+								const on = wears(item);
 								const isSelected = item.id === selected?.id;
 								const price = priceOf(item);
 								// In the Store a price is a price, not a lock.
@@ -242,9 +237,6 @@ export function LockerPack({
 											) : null}
 											{on && mode === "locker" ? (
 												<i className="lk-cell__on">Equipped</i>
-											) : null}
-											{item.kind === "australium" && authenticated && mine ? (
-												<i className="lk-cell__on">Gold in game</i>
 											) : null}
 										</button>
 										{item.kind === "noisemaker" ? (
