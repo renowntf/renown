@@ -115,6 +115,17 @@
 		box-shadow: 0 0 0 2px #f1e8d0;
 	}
 
+	/* A record card's way to its map, on the card's own foot. */
+	.rc-card__foot .rc-card__maplink {
+		position: relative;
+	}
+
+	.rc-card__foot .rc-card__maplink::after {
+		position: absolute;
+		inset: -11px -4px;
+		content: "";
+	}
+
 	/* The map's name over its missions opens the map: room for a finger. */
 	.ct-group {
 		padding-block: 8px 4px;

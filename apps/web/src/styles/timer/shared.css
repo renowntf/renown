@@ -157,7 +157,8 @@ span.rc-tier {
 .rc-views .rc-pick {
 	flex: none;
 	white-space: nowrap;
-	padding: 10px 18px 8px;
+	/* Narrow enough that all nine stand whole in a 1440px window. */
+	padding: 10px 14px 8px;
 	font-size: 20px;
 }
 
