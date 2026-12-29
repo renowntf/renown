@@ -70,8 +70,10 @@
 	overflow-wrap: anywhere;
 }
 
-/* "In short": the paper slip of the main site, ink on cream. */
+/* "In short": the paper slip of the main site, ink on cream. It is a block of
+   its own, so beside a floated infobox it gets narrower, not hidden under it. */
 .fg-short {
+	display: flow-root;
 	padding: 16px 20px 6px;
 	margin: 0 0 30px;
 	color: var(--rn-ink);
@@ -433,6 +435,12 @@ a.fg-card:active {
 	.fg-flow
 ) {
 	clear: both;
+}
+
+/* The run picture (mode-plan.css, shared with the site, has no margin of its
+   own) and the fold right under it. */
+.prose .mplan + [data-orientation] {
+	margin-top: 16px;
 }
 
 @media (max-width: 640px) {
