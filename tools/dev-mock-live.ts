@@ -6,13 +6,18 @@
 // has none, and a defender bot stands with them, so each kind of radar
 // marker shows.
 //
-//   MOCK_LIVE=1   signed in: answer GET /api/renown/live with the example
-//                 match. Otherwise the route is left to the rest of the mock.
+//   MOCK_LIVE=1           signed in: answer GET /api/renown/live with the
+//                         example match, a mission with its bomb, hatch and
+//                         a Tank.
+//   MOCK_LIVE=expedition  the same squad on an Expedition: no mission name,
+//                         no last wave, and the Teleporter open.
+//   MOCK_LIVE=payload     the same squad on a payload map: the cart, its
+//                         track and the checkpoints.
+//   Otherwise the route is left to the rest of the mock.
 
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { MINUTE } from "./dev-mock/time";
 
-const on = process.env.MOCK_LIVE === "1";
 const startedAt = Date.now() - 14 * MINUTE;
 
 const BOSSES = "/assets/renown/bosses";
@@ -69,20 +74,38 @@ const SQUAD = [
 	},
 ] as const;
 
+/** Where a merc stands, in HU, and where they look. */
+interface Stand {
+	x: number;
+	y: number;
+	yaw: number;
+}
+
+/** Each robot: class, giant, wave icon, x, y, health, most health. */
+type Robot = readonly [
+	classId: string,
+	giant: boolean,
+	icon: string,
+	x: number,
+	y: number,
+	health: number,
+	maxHealth: number,
+];
+
 /** Where the example match stands on mvm_decoy, in HU: the squad holding
  * the yard, a push with a giant and the bomb coming down the middle, and a
  * Tank behind it. */
-const MERCS = [
+const MERCS: readonly Stand[] = [
 	{ x: -200, y: -300, yaw: 95 },
 	{ x: -300, y: -450, yaw: 80 },
 	{ x: 30, y: -990, yaw: 100 },
 	{ x: 700, y: -1440, yaw: 150 },
 	{ x: -770, y: 150, yaw: 40 },
-] as const;
-/** A defender bot beside the squad: on the radar, not on the scoreboard. */
-const BOT = { classId: "sniper", x: 420, y: -620, yaw: 110 } as const;
-/** Each robot: class, giant, wave icon, x, y, health, most health. */
-const ROBOTS = [
+];
+/** A defender bot, a Sniper, beside the squad: on the radar, not on the
+ * scoreboard. */
+const BOT: Stand = { x: 420, y: -620, yaw: 110 };
+const ROBOTS: readonly Robot[] = [
 	["heavy", true, "heavy_deflector", -90, 760, 3180, 5000],
 	["scout", false, "scout_bonk", -260, 560, 125, 125],
 	["scout", false, "scout", 60, 520, 64, 125],
@@ -95,16 +118,192 @@ const ROBOTS = [
 	["demoman", false, "sentry_buster", -560, 380, 2500, 2500],
 	["medic", false, "medic_uber", -30, 900, 150, 150],
 	["soldier", true, "soldier_spammer", 330, 1420, 3800, 3800],
-] as const;
+];
 
-function radar() {
-	return {
-		at: new Date().toISOString(),
+/** One example match: what its mode changes in the answer and on the map. */
+interface Scene {
+	bot: Stand;
+	match: Record<string, unknown> & { mapId: string };
+	mercs: readonly Stand[];
+	objective: Record<string, unknown>;
+	robots: readonly Robot[];
+}
+
+const MISSION: Scene = {
+	bot: BOT,
+	match: {
+		difficulty: "advanced",
+		extraction: null,
+		haul: 0,
+		mapId: "mvm_decoy",
+		missionTitle: "Disintegration",
+		mode: "rift",
+		playlistId: "missions",
+		robotsLeft: 23,
+		robotsTotal: 64,
+		serverLabel: "Example Missions | Singapore",
+		wave: 4,
+		waveStars: [5, 4, 5],
+		waves: 7,
+	},
+	mercs: MERCS,
+	objective: {
 		bomb: { carrierId: "robot-0", x: -90, y: 760 },
 		hatch: { x: -130, y: -1780 },
-		mapId: "mvm_decoy",
+		tanks: [{ health: 0.62, id: "tank-0", x: -90, y: 1500 }],
+	},
+	robots: ROBOTS,
+};
+
+/** The squad around the open Teleporter in Rottenburg's yard, with robots
+ * coming up the street. */
+const EXPEDITION: Scene = {
+	bot: { x: 640, y: 2560, yaw: 330 },
+	match: {
+		difficulty: null,
+		// Counted from each answer, so a page left open keeps its clock.
+		get extraction() {
+			return {
+				closesAt: new Date(Date.now() + 45_000).toISOString(),
+				inWaves: 0,
+				open: true,
+			};
+		},
+		haul: 860,
+		mapId: "mvm_rottenburg",
+		missionTitle: "",
+		mode: "expedition",
+		playlistId: "expeditions",
+		robotsLeft: null,
+		robotsTotal: null,
+		serverLabel: "Example Expeditions | Singapore",
+		wave: 12,
+		waveStars: [],
+		waves: null,
+	},
+	mercs: [
+		{ x: -320, y: 2620, yaw: 340 },
+		{ x: 140, y: 2560, yaw: 350 },
+		{ x: 880, y: 2420, yaw: 300 },
+		{ x: 1020, y: 1980, yaw: 270 },
+		{ x: -560, y: 2240, yaw: 20 },
+	],
+	objective: { goals: [{ kind: "extract", x: -120, y: 2740 }] },
+	robots: [
+		["heavy", true, "heavy_deflector", 1040, 1450, 4120, 5000],
+		["scout", false, "scout_bonk", 960, 1720, 125, 125],
+		["soldier", false, "soldier_buff", 1100, 1180, 200, 200],
+		["pyro", false, "pyro_flare", 1020, 820, 175, 175],
+		["demoman", false, "demoknight", 1300, 480, 112, 200],
+		["medic", false, "medic_uber", 1080, 1320, 150, 150],
+		["sniper", false, "sniper_bow", 1560, -300, 125, 125],
+	],
+};
+
+/** Upward's rails, start to end, read off its picture. */
+const TRACK = [
+	[-1960, -2300],
+	[-1980, -2060],
+	[-2120, -1640],
+	[-2180, -1530],
+	[-1500, -1530],
+	[-1180, -1650],
+	[-960, -1860],
+	[-700, -1990],
+	[0, -2040],
+	[420, -2020],
+	[560, -1880],
+	[600, -1660],
+	[760, -1550],
+	[1180, -1530],
+	[1420, -1370],
+	[1560, -1180],
+	[1560, -700],
+	[1480, -140],
+	[1640, -40],
+	[1660, 260],
+	[1880, 380],
+	[1880, 860],
+	[1720, 1060],
+	[1220, 1080],
+	[1020, 1300],
+	[860, 1500],
+	[500, 1540],
+	[-60, 1530],
+	[-460, 1420],
+	[-560, 1220],
+	[-760, 960],
+	[-1030, 800],
+	[-1030, -100],
+	[-920, -560],
+	[-700, -860],
+	[-300, -960],
+	[360, -950],
+	[500, -760],
+	[510, -540],
+].map(([x, y]) => ({ x, y }));
+
+/** The robots pushing the cart past Upward's second checkpoint. */
+const PAYLOAD: Scene = {
+	bot: { x: 1280, y: 1420, yaw: 330 },
+	match: {
+		difficulty: "intermediate",
+		extraction: null,
+		haul: 0,
+		mapId: "pl_upward",
+		missionTitle: "Big Apple Barricade",
+		mode: "aot",
+		playlistId: null,
+		robotsLeft: 31,
+		robotsTotal: 80,
+		serverLabel: "Example Missions | Singapore",
+		wave: 3,
+		waveStars: [5, 4],
+		waves: 6,
+	},
+	mercs: [
+		{ x: 1500, y: 1240, yaw: 300 },
+		{ x: 1080, y: 1580, yaw: 320 },
+		{ x: 1980, y: 1080, yaw: 260 },
+		{ x: 2200, y: 640, yaw: 200 },
+		{ x: 620, y: 1720, yaw: 350 },
+	],
+	objective: {
+		cart: { progress: 0.52, pushers: 3, x: 1880, y: 480 },
+		objective: "payload",
+		points: [
+			{ index: 0, owner: "blu", x: 760, y: -1550 },
+			{ index: 1, owner: "blu", x: 1640, y: -40 },
+			{ index: 2, owner: "red", x: 500, y: 1540 },
+			{ index: 3, owner: "red", x: 510, y: -540 },
+		],
+		track: TRACK,
+	},
+	robots: [
+		["heavy", true, "heavy_deflector", 1800, 300, 2840, 5000],
+		["scout", false, "scout_bonk", 2040, 560, 125, 125],
+		["soldier", false, "soldier_buff", 1700, 560, 200, 200],
+		["pyro", false, "pyro_flare", 2020, 260, 175, 175],
+		["medic", false, "medic_uber", 1780, 80, 150, 150],
+		["demoman", false, "demoknight", 1960, -380, 200, 200],
+		["sniper", false, "sniper_bow", 1760, -900, 125, 125],
+	],
+};
+
+const SCENES: Readonly<Record<string, Scene | undefined>> = {
+	1: MISSION,
+	expedition: EXPEDITION,
+	payload: PAYLOAD,
+};
+const scene = SCENES[process.env.MOCK_LIVE ?? ""];
+
+function radar({ bot, match, mercs, objective, robots }: Scene) {
+	return {
+		at: new Date().toISOString(),
+		...objective,
+		mapId: match.mapId,
 		players: [
-			...MERCS.map((spot, index) => ({
+			...mercs.map((spot, index) => ({
 				...spot,
 				alive: index !== 3,
 				classId: SQUAD[index]?.classId ?? null,
@@ -114,16 +313,17 @@ function radar() {
 				team: "red",
 			})),
 			{
-				...BOT,
+				...bot,
 				alive: true,
 				bot: true,
+				classId: "sniper",
 				health: 125,
 				id: "example-bot",
 				maxHealth: 125,
 				team: "red",
 			},
 		],
-		robots: ROBOTS.map(
+		robots: robots.map(
 			([classId, giant, icon, x, y, health, maxHealth], index) => ({
 				classId,
 				giant,
@@ -136,8 +336,7 @@ function radar() {
 				yaw: 270,
 			})
 		),
-		tanks: [{ health: 0.62, id: "tank-0", x: -90, y: 1500 }],
-		wave: 4,
+		wave: match.wave,
 	};
 }
 
@@ -145,7 +344,7 @@ export function handleMockLive(
 	pathname: string,
 	signedIn: boolean
 ): MockAnswer | null {
-	if (!on || pathname !== "/api/renown/live") {
+	if (!scene || pathname !== "/api/renown/live") {
 		return null;
 	}
 	if (!signedIn) {
@@ -155,15 +354,10 @@ export function handleMockLive(
 		match: {
 			connectAddress: "203.0.113.10:27015",
 			contracts: [],
-			difficulty: "advanced",
+			...scene.match,
 			ducksEarned: 3,
-			extraction: null,
-			haul: 0,
 			location: "sin",
-			mapId: "mvm_decoy",
 			maxPlayers: 6,
-			missionTitle: "Disintegration",
-			mode: "rift",
 			phase: "wave",
 			players: SQUAD.map((merc, index) => ({
 				alive: index !== 3,
@@ -185,17 +379,10 @@ export function handleMockLive(
 				support: 900 + index * 210,
 				tankDamage: merc.classId === "heavy" ? 18_400 : 2100,
 			})),
-			playlistId: "missions",
-			radar: radar(),
-			robotsLeft: 23,
-			robotsTotal: 64,
+			radar: radar(scene),
 			serverId: "example-sg-01",
-			serverLabel: "Example Missions | Singapore",
 			startedAt: new Date(startedAt).toISOString(),
 			updatedAt: new Date().toISOString(),
-			wave: 4,
-			waveStars: [5, 4, 5],
-			waves: 7,
 			xpEarned: 1240,
 		},
 	});
