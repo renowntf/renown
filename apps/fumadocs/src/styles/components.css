@@ -90,7 +90,7 @@ a[data-card][class*="bg-fd-card"]:active {
 [data-orientation][class*="divide-fd-border"][class*="bg-fd-card"],
 .prose div[class*="rounded-lg"][class*="divide-y"][class*="bg-fd-card"] {
 	overflow: hidden;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	border: 0;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
@@ -151,7 +151,7 @@ h3.not-prose[class*="scroll-m-24"] button:hover {
 
 .not-prose[class*="rounded-md"][class*="bg-fd-card"],
 div[class*="rounded-2xl"][class*="bg-fd-card"] {
-	background: var(--rn-stripes), var(--rn-panel-deep);
+	background: var(--rn-panel-deep);
 	border: 0;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);

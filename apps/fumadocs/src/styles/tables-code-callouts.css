@@ -55,11 +55,28 @@
 	color: var(--rn-cream);
 }
 
+/* A table with no column names: no empty plate, the first row starts the table. */
+.prose :where(thead):not(:has(th:not(:empty))) {
+	display: none;
+}
+
+.prose
+	:where(table):not(:has(th:not(:empty)))
+	:where(tbody tr:first-child td:first-child) {
+	border-start-start-radius: var(--rn-r-surface);
+}
+
+.prose
+	:where(table):not(:has(th:not(:empty)))
+	:where(tbody tr:first-child td:last-child) {
+	border-start-end-radius: var(--rn-r-surface);
+}
+
 /* ---------- Code blocks: a deep timber panel, Verdana text ---------- */
 
 figure.shiki {
 	overflow: hidden;
-	background: var(--rn-stripes), #15110f;
+	background: #15110f;
 	border: 0;
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-drop);

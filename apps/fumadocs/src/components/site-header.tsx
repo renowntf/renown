@@ -15,7 +15,7 @@ import {
 /*
  * The renown.tf top bar for the docs (apps/web portal-mast and shell-tabs),
  * so moving between the main site and the manual never changes the chrome:
- * the striped timber bar with a soft shadow under it, the Rosette and the
+ * the timber bar with a soft shadow under it, the Rosette and the
  * tilted RENOWN.TF, and the main site's tabs standing on the bar's lower
  * edge. The main site's tabs go back to renown.tf; Docs is this site and is
  * always the lit tab. The event's tab (Smissmas) comes first, and shows only
