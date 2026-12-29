@@ -104,9 +104,30 @@
 		padding-right: 148px;
 	}
 
-	/* The bottom bar's "0/3" stood on the Contracts icon. */
+	/* The bottom bar's "0/3" stood on the Contracts icon, and moved clear of
+	 * it hung over the tab's left edge: it touches the icon's empty side. */
 	.rn-dock .rot-tally--dock {
-		right: calc(100% + 1px);
+		right: calc(100% - 3px);
+	}
+
+	/* On the tan tab you are on, the ring is the tab's, as on a count. */
+	.rn-dock > button[aria-current="page"] .rot-tally--dock {
+		box-shadow: 0 0 0 2px #f1e8d0;
+	}
+
+	/* The map's name over its missions opens the map: room for a finger. */
+	.ct-group {
+		padding-block: 8px 4px;
+	}
+
+	.ct-group .rc-maplink {
+		position: relative;
+	}
+
+	.ct-group .rc-maplink::after {
+		position: absolute;
+		inset: -16px -10px -12px;
+		content: "";
 	}
 
 	/* The Smissmas bow on the last slot hung past the screen's edge. */
