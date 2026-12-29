@@ -14,10 +14,10 @@ import {
 	missionKey,
 	TF_CLASS_IDS,
 } from "@renown/game-data";
-import Image from "next/image";
 
+import { ClassMark } from "../class-mark";
 import { useClassClears } from "../use-class-clears";
-import { CLASS_ICON_URLS, formatNumber } from "./shared";
+import { formatNumber } from "./shared";
 
 export function MissionClassClears({
 	authenticated,
@@ -66,12 +66,7 @@ export function MissionClassClears({
 								key={classId}
 								title={authenticated ? `${label}: ${state}` : label}
 							>
-								<Image
-									alt=""
-									height={42}
-									src={CLASS_ICON_URLS[classId] ?? ""}
-									width={56}
-								/>
+								<ClassMark classId={classId} named size={56} />
 								<span className="ct-classes__name">{label}</span>
 								<span className="ct-classes__waves">
 									{authenticated ? `${wavesDone}/${waves}` : `${waves} waves`}

@@ -330,7 +330,6 @@
 .ct-classes__tile img {
 	width: min(56px, 100%);
 	height: auto;
-	margin: -6px 0 -4px;
 }
 
 .ct-classes__name {
