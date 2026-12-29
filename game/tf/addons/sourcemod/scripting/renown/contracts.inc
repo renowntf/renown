@@ -5,6 +5,8 @@
 
 void LoadContracts()
 {
+    // Each merc's counts follow their contract by id (contracts_saved.inc).
+    RememberRenownContractOrder();
     LoadContractsFromDatabase();
     if (g_ContractCount == 0)
     {
@@ -16,6 +18,7 @@ void LoadContracts()
     // count even before the API's list arrives.
     SeedMissingMvmContracts();
     LoadContractsFromDatabase();
+    MoveRenownContractState();
     LogMessage("Renown loaded %d server-side event-driven contracts", g_ContractCount);
 }
 
@@ -254,6 +257,7 @@ char g_RenownClassIds[][] = { "", "scout", "sniper", "soldier", "demoman", "medi
 
 // Before the files that walk the index.
 #include "renown/contracts_index.inc"
+#include "renown/contracts_cost.inc"
 
 #include "renown/contracts_events.inc"
 

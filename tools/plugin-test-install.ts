@@ -15,8 +15,15 @@ export const RENOWN_GAMEDATA = [
 	"renown.revivemarker.txt",
 ];
 
-/** Config files the plugin's own tests read, from addons/sourcemod/configs. */
-const RENOWN_CONFIGS = ["renown_mission_files.cfg"];
+/**
+ * Config files the plugin's own tests read, from addons/sourcemod/configs: the
+ * mission file names, and the contracts a fresh server starts with (#140).
+ */
+const RENOWN_CONFIGS = [
+	"renown_mission_files.cfg",
+	"renown_contracts.seed.cfg",
+	"renown_mvm_contracts.seed.cfg",
+];
 
 /** A plugin that tests something itself: aot_host_check.smx, robot_test.smx. */
 const TEST_PLUGIN = /(?:check|probe|test)\.smx$/i;

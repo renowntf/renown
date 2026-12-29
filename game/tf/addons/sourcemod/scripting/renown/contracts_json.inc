@@ -7,6 +7,14 @@
 // Included from contracts.inc.
 
 #if defined _ripext_included_
+// The contract list as last applied, as JSON text. The API sends it with every
+// config, about every two minutes; a list that did not change is not written
+// again (#140).
+#define RENOWN_CONTRACTS_JSON_SIZE 524288
+static char s_AppliedContracts[RENOWN_CONTRACTS_JSON_SIZE];
+static char s_IncomingContracts[RENOWN_CONTRACTS_JSON_SIZE];
+static bool s_ContractsTooLongLogged;
+
 void ApplyServerContracts(JSON contractData)
 {
     JSONArray contracts = view_as<JSONArray>(contractData);
@@ -14,6 +22,20 @@ void ApplyServerContracts(JSON contractData)
     {
         return;
     }
+    // A list too long for the buffer is applied every time, as before.
+    bool known = contracts.ToString(s_IncomingContracts, sizeof(s_IncomingContracts)) && strlen(s_IncomingContracts) < sizeof(s_IncomingContracts) - 1;
+    if (!known && !s_ContractsTooLongLogged)
+    {
+        s_ContractsTooLongLogged = true;
+        LogError("Renown cannot compare the contract list: it does not fit in %d bytes, so it is written each time", sizeof(s_IncomingContracts));
+    }
+    if (known && StrEqual(s_IncomingContracts, s_AppliedContracts))
+    {
+        return;
+    }
+    float started = GetEngineTime();
+    // One transaction: a commit per row took most of the time.
+    SQL_FastQuery(g_Database, "BEGIN;");
     SQL_FastQuery(g_Database, "DELETE FROM contract_definitions;");
     for (int index = 0; index < contracts.Length; index++)
     {
@@ -26,9 +48,15 @@ void ApplyServerContracts(JSON contractData)
         InsertContractFromJson(contract);
         delete raw;
     }
+    if (!SQL_FastQuery(g_Database, "COMMIT;"))
+    {
+        SQL_FastQuery(g_Database, "ROLLBACK;");
+        known = false;
+    }
+    strcopy(s_AppliedContracts, sizeof(s_AppliedContracts), known ? s_IncomingContracts : "");
     LoadContracts();
     RegisterContractEventHooks();
-    LogMessage("Renown applied %d server-side contracts from the backend", g_ContractCount);
+    LogMessage("Renown applied %d server-side contracts from the backend in %.1f ms", g_ContractCount, (GetEngineTime() - started) * 1000.0);
 }
 
 void InsertContractFromJson(JSONObject contract)

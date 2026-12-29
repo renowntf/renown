@@ -197,6 +197,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         {
             helper = ResolveEventClient(event, "userid");
         }
+        NoteRenownReviveCredit(helper);
         AddStat(helper, Stat_Revives, 1);
         return;
     }

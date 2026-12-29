@@ -80,11 +80,11 @@ void TickRenownReviveMarkers()
             if (markerMaxHealth > 0.0)
             {
                 float healPerHelper = markerMaxHealth * GetRenownReviveShare(1, required, RENOWN_HEALTH_TICK);
-                int nativeReviver = -1;
                 bool nativeCompleted = false;
                 bool nativeFailed = false;
                 int healthBefore = GetReviveMarkerHealth(marker);
                 float healGiven = 0.0;
+                ForgetRenownReviveCredits();
 
                 for (int index = 0; index < helperCount; index++)
                 {
@@ -106,7 +106,6 @@ void TickRenownReviveMarkers()
                     float heal = healPerHelper * GetRenownGauntletReviveRate(helper);
                     SDKCall(g_RenownReviveAddMarkerHealth, marker, heal);
                     healGiven += heal;
-                    nativeReviver = helper;
 
                     if (IsPlayerAlive(owner))
                     {
@@ -117,16 +116,9 @@ void TickRenownReviveMarkers()
 
                 if (nativeCompleted)
                 {
-                    // Valve emitted one completion event for the final native
-                    // reviver. Emit the same event for the other helpers so the
-                    // shared-marker interaction keeps individual attribution.
-                    for (int index = 0; index < helperCount; index++)
-                    {
-                        if (helpers[index] != nativeReviver)
-                        {
-                            EmitReviveCompleteEvent(helpers[index]);
-                        }
-                    }
+                    // TF2's own completion event names the final reviver at
+                    // most. Whoever it did not name gets the same event here.
+                    CreditRenownRevivers(helpers, helperCount);
                     // TF2 removes the marker inside AddMarkerHealth when the
                     // revive completes, and OnEntityDestroyed may already have
                     // dropped this record: look it up again by reference.
