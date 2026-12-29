@@ -9,19 +9,25 @@
 // games the way to a first mission (under their season level once they have
 // XP from the site), and nothing shows numbers before the record has loaded.
 
-import type { LevelsAnswer, PortalSnapshot } from "@renown/game-data";
+import type { PortalSnapshot } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { useWayIn } from "../board-gate";
 import { LEADERBOARDS_ROUTE } from "../portal/portal-routes";
-import { PrestigeStrip } from "../portal/prestige-strip";
 import { RecordGuest, RecordRank, RecordTally } from "../portal/service-record";
 import { hasPlayed, hasXp } from "../portal/service-record-xp";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
-import { useLevels } from "../use-levels";
 
 import "../../styles/lobby-record.css";
+
+// Prestige and stars wait for the levels answer anyway, and reading it takes
+// the whole weapon list: they load with the record of a merc who has played,
+// not with everybody's first page.
+const MyPrestige = dynamic(() =>
+	import("../portal/prestige-strip").then((m) => m.MyPrestige)
+);
 
 const TITLE_ID = "lb-record-title";
 
@@ -78,18 +84,18 @@ export interface LobbyRecordProps {
 	snapshot: PortalSnapshot;
 }
 
-/** The panel for one record; prestige and stars show once `levels` is in. */
+/** The panel for one record. */
 export function LobbyRecordPanel({
 	authenticated,
 	closed,
-	levels,
 	onPlay,
+	prestige,
 	ready,
 	snapshot,
 	statsOpen,
 }: LobbyRecordProps & {
-	/** Prestige and season stars (GET /api/renown/levels); null until in. */
-	levels: LevelsAnswer | null;
+	/** Prestige and season stars, under the record of a merc who has played. */
+	prestige: ReactNode;
 	/** True while the leaderboards on Records have a board to show (board-gate.tsx): the
 	 * Top mercs link shows only then, never as a way to a 404. */
 	statsOpen: boolean;
@@ -105,9 +111,7 @@ export function LobbyRecordPanel({
 			<div className="lb-record__card">
 				<RecordRank progress={progress} />
 				<RecordTally progress={progress} />
-				{levels ? (
-					<PrestigeStrip answer={levels} running={snapshot.season} />
-				) : null}
+				{prestige}
 			</div>
 		);
 	} else if (hasXp(progress)) {
@@ -147,9 +151,19 @@ export function LobbyRecordPanel({
 	);
 }
 
-/** The signed-in merc's record, with prestige and stars as MyPrestige reads them. */
+/** The signed-in merc's record, with their prestige and stars. */
 export function LobbyRecord(props: LobbyRecordProps) {
-	const levels = useLevels(props.authenticated);
 	const statsOpen = useWayIn(LEADERBOARDS_ROUTE);
-	return <LobbyRecordPanel {...props} levels={levels} statsOpen={statsOpen} />;
+	return (
+		<LobbyRecordPanel
+			{...props}
+			prestige={
+				<MyPrestige
+					authenticated={props.authenticated}
+					season={props.snapshot.season}
+				/>
+			}
+			statsOpen={statsOpen}
+		/>
+	);
 }

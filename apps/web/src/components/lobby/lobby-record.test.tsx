@@ -9,6 +9,7 @@ import {
 } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type { PrestigeStrip as PrestigeStripType } from "../portal/prestige-strip";
 import type { LobbyRecordPanel as LobbyRecordPanelType } from "./lobby-record";
 
 // The service record in the lobby's Today list (Jia Wei, 9 Dec: "today i shud
@@ -18,11 +19,13 @@ import type { LobbyRecordPanel as LobbyRecordPanelType } from "./lobby-record";
 // XP earned on the site counts in the level before the first game too.
 
 let LobbyRecordPanel: typeof LobbyRecordPanelType;
+let PrestigeStrip: typeof PrestigeStripType;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ LobbyRecordPanel } = await import("./lobby-record"));
+	({ PrestigeStrip } = await import("../portal/prestige-strip"));
 }, 30_000);
 
 const SEASON_XP = casualXpRequiredForLevel(12) + 340;
@@ -88,14 +91,19 @@ function render(props: {
 	snapshot?: PortalSnapshot;
 	statsOpen?: boolean;
 }): string {
+	const snapshot = props.snapshot ?? PLAYED;
 	return renderToStaticMarkup(
 		<LobbyRecordPanel
 			authenticated={props.authenticated}
 			closed={props.closed ?? false}
-			levels={props.levels ?? null}
 			onPlay={noPlay}
+			prestige={
+				props.levels ? (
+					<PrestigeStrip answer={props.levels} running={snapshot.season} />
+				) : null
+			}
 			ready={props.ready ?? true}
-			snapshot={props.snapshot ?? PLAYED}
+			snapshot={snapshot}
 			statsOpen={props.statsOpen ?? true}
 		/>
 	).replaceAll("<!-- -->", "");
