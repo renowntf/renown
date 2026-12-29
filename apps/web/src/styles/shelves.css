@@ -18,6 +18,14 @@
 	min-width: 0;
 }
 
+/* Under the row of tabs the sign-in strip stands clear of them. A panel joins
+ * its tab; a strip is no panel. */
+@media (max-width: 1099px) {
+	.sh-layout__screen > .rn-auth:first-child {
+		margin-top: 12px;
+	}
+}
+
 /* The Steam button on a shelf screen (the sign-in strip, the catalog banner,
  * the link-Steam panel) may wrap its words: on a 320 px phone the screen
  * leaves it 230 to 260 px, less than the button's one line. */

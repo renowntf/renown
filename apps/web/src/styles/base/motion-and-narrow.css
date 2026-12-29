@@ -57,6 +57,8 @@
 	 * words, so the label is cut to "Sign in". The full name stays in
 	 * aria-label. */
 	:is(.rn-mast, .rn-auth) .steam-auth-button {
+		/* No gap: the hidden words still took one, and pushed "Sign in" right. */
+		gap: 0;
 		padding: 8px 12px 6px;
 		font-size: 0;
 	}
