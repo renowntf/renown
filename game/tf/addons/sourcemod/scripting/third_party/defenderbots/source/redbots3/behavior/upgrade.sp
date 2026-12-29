@@ -121,6 +121,10 @@ public Action CTFBotUpgrade_Update(BehaviorAction action, int actor, float inter
 
 public void CTFBotUpgrade_OnEnd(BehaviorAction action, int actor, BehaviorAction priorAction, ActionResult result)
 {
+	//The action can end because the bot was just removed: nothing left to buy or set then
+	if (!IsClientInGame(actor))
+		return;
+	
 	//Lastly, try to purchase any canteens we can afford
 	PurchaseAffordableCanteens(actor);
 	
