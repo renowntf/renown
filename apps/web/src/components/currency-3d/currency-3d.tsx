@@ -6,9 +6,10 @@
 // it has no still picture any more. It starts as the still picture of
 // the same bar (styles/currency-3d.css) and the live one takes over once its
 // first frame is drawn, so the spot is never empty, and stays the still
-// where WebGL is missing and in low performance mode (lib/low-perf), where
-// three.js is not loaded at all. Size it with width; the height follows. A click
-// spins it round twice and it settles back (shared-renderer.ts).
+// where WebGL is missing, with reduced motion and in low performance mode
+// (lib/low-perf); in the last two three.js is not loaded at all. Size it with
+// width; the height follows. A click spins it round twice and it settles back
+// (shared-renderer.ts).
 //
 // Use it where a bar leads its panel (a balance, a reward). Small bars in
 // lists use the still alone (TfBar in tf-backpack-art.tsx), so a page never

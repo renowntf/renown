@@ -8,9 +8,10 @@
  *   2280 and up     1192 and up                 20px / 19px, larger with room
  *   1920 to 2279    982 to 1191                 17px / 17px
  *   1640 to 1919    909 to 1109                 16 to 20px / 15 to 17px
- *   1440 to 1639    973 to 1097, no purse       17 to 18px / 16 to 17px
- *   1124 to 1439    668 to 972, no purse        icons under 745 / under 775
- *   761 to 1123     icons
+ *   1440 to 1639    865 to 990                  17 to 18px / 16 to 17px
+ *   1366 to 1439    790 to 865                  16px / 15px
+ *   1200 to 1365    745 to 905, no purse        icons under 745 / under 775
+ *   761 to 1199     icons, the purse from 1000
  *
  * The account spells itself out one part at a time, each only once the
  * menu beside it keeps its words. */
@@ -36,11 +37,25 @@
 	}
 }
 
-/* The purse with the bars: below 1640 the menu keeps its words only
- * without it. */
-@media (max-width: 1639px) {
+/* The purse with the bars. It takes about 95px, 125px with a balance of five
+ * digits. From 1366 the menu keeps its words beside it, and so does the row
+ * of icons from 1000 to 1200 (a tablet on its side). In between it would
+ * cost the menu its words, and an upright tablet has no room. */
+@media (max-width: 999.98px), (min-width: 1200.02px) and (max-width: 1365.98px) {
 	.rn-purse {
 		display: none;
+	}
+}
+
+/* Its place is kept while the balance loads, so the menu does not move. */
+@media (min-width: 761px) {
+	.rn-purse {
+		justify-content: flex-end;
+		min-width: 96px;
+	}
+
+	.rn-purse > * {
+		min-height: 40px;
 	}
 }
 

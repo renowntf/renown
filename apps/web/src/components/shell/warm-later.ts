@@ -32,6 +32,15 @@ function next(): void {
 	load().then(after, after);
 }
 
+/** Runs this in the first quiet moment after the page has loaded. */
+export function afterPageLoad(run: () => void): void {
+	if (document.readyState === "complete") {
+		whenQuiet(run);
+	} else {
+		window.addEventListener("load", () => whenQuiet(run), { once: true });
+	}
+}
+
 /** Fetches these chunks after the page has loaded, in this order. */
 export function warmLater(...loads: readonly Load[]): void {
 	if (typeof window === "undefined") {
@@ -42,9 +51,5 @@ export function warmLater(...loads: readonly Load[]): void {
 		return;
 	}
 	running = true;
-	if (document.readyState === "complete") {
-		whenQuiet(next);
-	} else {
-		window.addEventListener("load", () => whenQuiet(next), { once: true });
-	}
+	afterPageLoad(next);
 }

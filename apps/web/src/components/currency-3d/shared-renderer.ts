@@ -5,12 +5,15 @@
 // the icons are plain 2D canvases: each frame the stage is drawn once, at the
 // largest icon's size, and copied into every icon that is on screen.
 //
-// three.js loads only when the first icon scrolls into view. Icons off
-// screen are skipped, the loop stops when none is in view, and with reduced
-// motion each icon gets one still frame and nothing turns.
+// three.js loads only once an icon is in view and the page itself is done
+// loading (the top bar's purse is in view from the start). Icons off screen
+// are skipped and the loop stops when none is in view. With reduced motion
+// nothing turns, so three.js is not loaded and the still picture stays; if it
+// is switched on later, each live icon rests on one still frame.
 
 import type * as Three from "three";
 
+import { afterPageLoad } from "../shell/warm-later";
 import {
 	BAR_ASPECT,
 	BAR_MOTION,
@@ -63,6 +66,9 @@ function stillOnly(): boolean {
 }
 
 async function startEngine(): Promise<Engine | null> {
+	await new Promise<void>((done) => {
+		afterPageLoad(() => done());
+	});
 	try {
 		const THREE = await import("three");
 		const renderer = new THREE.WebGLRenderer({
@@ -249,7 +255,7 @@ function watchers() {
 				}
 				icon.visible = entry.isIntersecting;
 				measure(icon, entry.boundingClientRect);
-				if (icon.visible) {
+				if (icon.visible && !stillOnly()) {
 					engine ??= startEngine();
 					engine
 						.then((gl) => (gl ? stageFor(gl, icon.kind) : null))
