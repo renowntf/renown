@@ -181,6 +181,61 @@
 	background: #a0503a;
 }
 
+/* ---------- Room for a finger ----------
+ * The buttons and crosses keep their size; on a phone or a tablet a finger
+ * gets 44px round each. Two that stand side by side share the gap. */
+@media (max-width: 760px), (pointer: coarse) {
+	.nt-btn,
+	.nt-sheet__all,
+	.nt-sheet__close,
+	.nt-row__dismiss,
+	.nt-banner__close,
+	.nt-banner__pager {
+		position: relative;
+	}
+
+	:is(
+			.nt-btn,
+			.nt-card__close,
+			.nt-sheet__all,
+			.nt-sheet__close,
+			.nt-row__dismiss,
+			.nt-banner__close,
+			.nt-banner__pager
+		)::after,
+	[data-sonner-toaster]
+		[data-sonner-toast][data-styled="true"]
+		:is([data-button], [data-close-button])::after {
+		position: absolute;
+		inset: -9px -4px;
+		content: "";
+	}
+
+	:is(.nt-card__close, .nt-row__dismiss)::after,
+	[data-sonner-toaster]
+		[data-sonner-toast][data-styled="true"]
+		[data-close-button]::after {
+		inset: -11px;
+	}
+
+	:is(.nt-sheet__close, .nt-banner__close)::after {
+		inset: -9px -12px -9px -6px;
+	}
+
+	/* The filters over the bell's list wrap close under each other: they grow
+	   a little and take the rest from the gap. */
+	.nt-chips button {
+		position: relative;
+		min-height: 36px;
+	}
+
+	.nt-chips button::after {
+		position: absolute;
+		inset: -4px -3px;
+		content: "";
+	}
+}
+
 /* On a touch screen a notice can lie over a key for a few seconds. A tap goes
  * through it to the key; only the notice's own keys and links take one. */
 @media (hover: none) {

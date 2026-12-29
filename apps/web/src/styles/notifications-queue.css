@@ -68,6 +68,13 @@
    the stepper and the cross take the first row; the words go under them, with
    "Read more" at their side. A strip with no stepper stays as it was. */
 @media (max-width: 760px) {
+	/* The strip is as tall as the longest one waiting. A shorter one keeps
+	   its two rows together in the middle; stretched, they stood apart with
+	   an empty row between the tag and its words. */
+	.rn-page__scroll > .nt-banner > .nt-banner__strip[data-paged] {
+		align-content: center;
+	}
+
 	.rn-page__scroll
 		> .nt-banner
 		> .nt-banner__strip[data-paged]
