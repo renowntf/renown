@@ -3,6 +3,7 @@ import {
 	type CommunityStatsAnswer,
 	isCatalogStatKey,
 	isCountryCode,
+	PLAYER_REGION_IDS,
 	type StatBoardAnswer,
 	STAT_SCOPES,
 } from "@renown/game-data";
@@ -10,9 +11,9 @@ import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
-import { countryMercs, countryView } from "../country-boards-store";
 import { type AppEnv, decode, orUnavailable, refuse, route } from "../http";
 import { softly } from "../lib/or-default";
+import { boardMercs, boardView } from "../region-store";
 import { TtlCache } from "../run-stats";
 import { Database } from "../services/database";
 import {
@@ -27,7 +28,7 @@ import { seasonInForce } from "../tunables-store";
 
 // MvM stats (game-data mvm-stats.ts), all public:
 //   GET /api/renown/stats/player/:steamId   one merc's career and season
-//   GET /api/renown/stats/board?stat=&scope=career|season&country=
+//   GET /api/renown/stats/board?stat=&scope=career|season&country=&region=
 //   GET /api/renown/stats/community         every merc's totals added up
 // The totals are kept by stat-totals-store.ts from the game servers' syncs.
 
@@ -44,6 +45,7 @@ const boardQuerySchema = z
 			.string()
 			.refine((code) => isCountryCode(code))
 			.optional(),
+		region: z.enum(PLAYER_REGION_IDS).optional(),
 		scope: z.enum(STAT_SCOPES),
 		stat: z.string().refine((stat) => isCatalogStatKey(stat)),
 	})
@@ -117,6 +119,7 @@ export function registerMvmStatsRoutes(app: Hono<AppEnv>): void {
 					boardQuerySchema,
 					{
 						...(country ? { country: country.toUpperCase() } : {}),
+						region: c.req.query("region") || undefined,
 						scope: c.req.query("scope") ?? "career",
 						stat: c.req.query("stat") ?? "",
 					},
@@ -125,20 +128,20 @@ export function registerMvmStatsRoutes(app: Hono<AppEnv>): void {
 				);
 				const stat = query.stat as CatalogStatKey;
 				const { now, seasonNumber } = yield* seasonNow;
-				const key = `${stat}:${query.scope}:${seasonNumber}:${query.country ?? "*"}`;
+				const key = `${stat}:${query.scope}:${seasonNumber}:${query.country ?? "*"}:${query.region ?? "*"}`;
 				const kept = boardCache.get(key, now);
 				if (kept) {
 					return c.json(kept, 200, PUBLIC);
 				}
-				// The country's mercs are picked before the top 50 is cut.
-				const only = yield* countryMercs(query.country);
+				// The country's or region's mercs are picked before the top 50 is cut.
+				const only = yield* boardMercs(query);
 				const database = yield* Database;
 				const rows = yield* database
 					.run((db) =>
 						readStatBoardRows(db, stat, query.scope, seasonNumber, only)
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
-				const shown = yield* countryView(rows, query.country);
+				const shown = yield* boardView(rows, query);
 				const answer: StatBoardAnswer = {
 					country: query.country ?? null,
 					generatedAt: new Date(now).toISOString(),

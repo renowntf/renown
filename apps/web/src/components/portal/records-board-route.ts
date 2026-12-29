@@ -17,7 +17,8 @@ import type { RecordsRoute } from "../timer-view";
 
 export type BoardRoute = Extract<RecordsRoute, { kind: "board" }>;
 
-/** The API path of one page of a board, for one period. */
+/** The API path of one page of a board, for one period, of one region's
+ *  mercs when the route names a region. */
 export function boardPath(
 	route: BoardRoute,
 	period: string,
@@ -32,6 +33,9 @@ export function boardPath(
 		period,
 		track: route.track,
 	});
+	if (route.region) {
+		query.set("region", route.region);
+	}
 	return `/board?${query.toString()}`;
 }
 

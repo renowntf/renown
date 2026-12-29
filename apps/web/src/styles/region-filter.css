@@ -1,0 +1,22 @@
+/* The region picker of the boards (components/portal/region-filter.tsx). */
+
+.rg-pick {
+	flex: 0 1 230px;
+	width: 230px;
+	max-width: 100%;
+}
+
+@media (max-width: 640px) {
+	.rg-pick {
+		flex: 1 1 100%;
+		width: 100%;
+	}
+}
+
+/* Leaderboards keep the boards, the region and the search on one line. */
+@media (min-width: 1024px) {
+	.sv-fixed .sv-bar .rg-pick {
+		flex: none;
+		width: clamp(150px, 22%, 210px);
+	}
+}

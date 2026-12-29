@@ -23,7 +23,7 @@ import {
 	weaponsOfClass,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useEffect, useId, useState } from "react";
+import { useContext, useEffect, useId, useState } from "react";
 import { levelPicksRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
 import { ClassMark } from "../class-mark";
@@ -43,6 +43,7 @@ import { recordsHref } from "../timer-view";
 import { useLevelBoard } from "../use-level-board";
 import { Podium, type PodiumPlace } from "./podium";
 import { RecordsLink } from "./records-parts";
+import { RecordsRegion, RegionEmpty } from "./region-filter";
 import { TfDropdown } from "./tf-dropdown";
 
 import "../../styles/level-boards.css";
@@ -285,7 +286,8 @@ export function LevelBoardPanel({
 	route: LevelBoardRoute;
 }) {
 	const route = routeWithRows(choices.picks, asked) ?? asked;
-	const board = useLevelBoard(route);
+	const region = useContext(RecordsRegion);
+	const board = useLevelBoard(route, region ? { region } : {});
 	const entries = board.status === "ready" ? board.entries : [];
 	const podiumClass: string | undefined =
 		route.scope === "classes" ? undefined : route.classId;
@@ -330,6 +332,9 @@ export function LevelBoardPanel({
 					/>
 				) : null}
 			</div>
+			{region && board.status === "ready" && entries.length === 0 ? (
+				<RegionEmpty region={region} />
+			) : null}
 			{/* The board itself: nothing while it loads, fails or has no rows. */}
 			<Board kind={LEVEL_SCOPE_KINDS[scope]} rows={entries}>
 				<p className="lb-title">

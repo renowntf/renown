@@ -3,12 +3,14 @@
 // The Ranking view of the records hub: the points ranking for all time or the
 // season, its top three on the podium, paged 50 at a time. A board
 // (board-gate.tsx): nothing while it has no rows, loads or fails; the season
-// is a choice only once it has a time.
+// is a choice only once it has a time. A picked region keeps the board, and
+// the picker, with no rows (region-filter.tsx).
 
 import type { TimerRanking, TimerRankingRow } from "@renown/game-data";
 import {
 	pickerShown,
 	pickShown,
+	playerRegionName,
 	seasonHasTimes,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
@@ -38,6 +40,7 @@ import {
 	TierTag,
 } from "./records-parts";
 import { useRowLooks } from "./records-view-looks";
+import { RegionEmpty, RegionPicker } from "./region-filter";
 import { formatNumber, Rule } from "./shared";
 
 const RANKING_PAGE = 50;
@@ -94,12 +97,14 @@ function RankingPodium({
 	mySteamId,
 	periodWords,
 	rows,
+	sharePath,
 }: {
 	lookFor?: (row: TimerRankingRow) => CardLook;
 	mySteamId: string | null;
 	/** The period inside a line (periodInLine). */
 	periodWords: string;
 	rows: readonly TimerRankingRow[];
+	sharePath: string;
 }) {
 	const places: PodiumPlace[] = rows.map((row) => ({
 		avatarUrl: lookFor?.(row).avatarUrl ?? null,
@@ -124,7 +129,7 @@ function RankingPodium({
 				rows.length >= 3 ? (
 					<ShareBar
 						className="pd-share"
-						path="/records"
+						path={sharePath}
 						text={`Top 3 in the Renown time trials, ${periodWords}: ${line}. Think you can catch them?`}
 						title="Renown records: top 3"
 					/>
@@ -142,6 +147,7 @@ function RankingRows({
 	page,
 	periodWords,
 	ranking,
+	sharePath,
 }: {
 	loading: boolean;
 	mySteamId: string | null;
@@ -150,6 +156,7 @@ function RankingRows({
 	/** The period inside a line (periodInLine). */
 	periodWords: string;
 	ranking: TimerRanking;
+	sharePath: string;
 }) {
 	const lookFor = useRowLooks(
 		ranking.you ? [...ranking.rows, ranking.you] : ranking.rows
@@ -171,6 +178,7 @@ function RankingRows({
 					mySteamId={mySteamId}
 					periodWords={periodWords}
 					rows={podium}
+					sharePath={sharePath}
 				/>
 			) : null}
 			{rest.length > 0 ? (
@@ -221,33 +229,36 @@ export function RankingView({
 		: [TIMER_ALL_TIME];
 	const period = pickShown(periods, route.period) ?? TIMER_ALL_TIME;
 	const [page, setPage] = useState(1);
-	const [pageFor, setPageFor] = useState(period);
-	if (pageFor !== period) {
-		setPageFor(period);
+	const { region } = route;
+	const list = `${period}/${region ?? ""}`;
+	const [pageFor, setPageFor] = useState(list);
+	if (pageFor !== list) {
+		setPageFor(list);
 		setPage(1);
 	}
 	const ranking = useTimerAnswer(
-		`/ranking?period=${encodeURIComponent(period)}&offset=${(page - 1) * RANKING_PAGE}&limit=${RANKING_PAGE}`,
+		`/ranking?period=${encodeURIComponent(period)}&offset=${(page - 1) * RANKING_PAGE}&limit=${RANKING_PAGE}${region ? `&region=${region}` : ""}`,
 		parseTimerRanking
 	);
 	const data =
 		ranking.status === "ready" || ranking.status === "loading"
 			? (ranking.data ?? ranking.previous)
 			: null;
+	const periodWords = periodInLine(period, shared.season);
 	return (
-		<Board kind="timer" rows={data?.rows}>
+		<Board kind="timer" rows={region ? 1 : data?.rows}>
 			<section aria-label="Ranking">
 				<Rule
 					note={
 						data
-							? `${formatNumber(data.ranked)} merc${data.ranked === 1 ? "" : "s"} ranked${pickerShown(periods) ? "" : `, ${periodInLine(period, shared.season)}`}`
+							? `${formatNumber(data.ranked)} merc${data.ranked === 1 ? "" : "s"} ranked${pickerShown(periods) ? "" : `, ${periodWords}`}`
 							: undefined
 					}
 				>
 					Ranking
 				</Rule>
-				{pickerShown(periods) ? (
-					<div className="sv-bar">
+				<div className="sv-bar">
+					{pickerShown(periods) ? (
 						<div aria-label="Period" className="rn-picks" role="tablist">
 							{periods.map((entry) => (
 								<RecordsTab
@@ -258,17 +269,28 @@ export function RankingView({
 								/>
 							))}
 						</div>
-					</div>
-				) : null}
+					) : null}
+					<RegionPicker />
+				</div>
 				{data ? (
 					<RankingRows
 						loading={ranking.status === "loading"}
 						mySteamId={mySteamId}
 						onPage={setPage}
 						page={page}
-						periodWords={periodInLine(period, shared.season)}
+						periodWords={
+							region
+								? `${periodWords}, ${playerRegionName(region)}`
+								: periodWords
+						}
 						ranking={data}
+						sharePath={
+							region ? recordsHref({ ...route, period }) : "/records"
+						}
 					/>
+				) : null}
+				{region && ranking.data?.ranked === 0 ? (
+					<RegionEmpty region={region} />
 				) : null}
 			</section>
 		</Board>

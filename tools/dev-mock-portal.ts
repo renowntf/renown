@@ -31,6 +31,7 @@ import {
 } from "./dev-mock-examples";
 import { expeditionExampleServers } from "./dev-mock-expeditions";
 import { objectiveExampleServers } from "./dev-mock-objective";
+import { mockInRegion } from "./dev-mock-regions";
 import { withMockStamps } from "./dev-mock-stamps";
 
 const empty = process.env.MOCK_EMPTY === "1";
@@ -193,17 +194,23 @@ function portalAnswer(signedIn: boolean) {
 		: shared;
 }
 
-function leaderboardAnswer(scope: string) {
+function leaderboardAnswer(scope: string, region: string | null) {
 	const boards = bootstrap().snapshot.leaderboards;
 	const rows: readonly LeaderboardEntry[] =
 		boards[scope as keyof typeof boards] ?? [];
 	// Example ids and classes, so the podium stands real mercs.
 	return {
-		entries: rows.map((row) => ({
-			...row,
-			classId: row.rank <= 3 ? exampleClassOf(row.displayName) : undefined,
-			steamId: `7656119800000${String(1000 + row.rank)}`,
-		})),
+		entries: rows
+			.map((row) => ({
+				...row,
+				steamId: `7656119800000${String(1000 + row.rank)}`,
+			}))
+			.filter((row) => mockInRegion(row.steamId, region))
+			.map((row, index) => ({
+				...row,
+				classId: index < 3 ? exampleClassOf(row.displayName) : undefined,
+				rank: index + 1,
+			})),
 		scope,
 	};
 }
@@ -247,7 +254,12 @@ export function handleMockPortal(url: URL, signedIn: boolean): MockAnswer | null
 			});
 		}
 		case "/api/renown/leaderboards":
-			return ok(leaderboardAnswer(url.searchParams.get("scope") ?? "season"));
+			return ok(
+				leaderboardAnswer(
+					url.searchParams.get("scope") ?? "season",
+					url.searchParams.get("region")
+				)
+			);
 		case "/api/renown/profile":
 			return signedInOnly(() => personal().profile);
 		case "/api/auth/get-session":

@@ -1,4 +1,4 @@
-import { LEVEL_BOARD_SCOPES } from "@renown/game-data";
+import { LEVEL_BOARD_SCOPES, PLAYER_REGION_IDS } from "@renown/game-data";
 import { z } from "zod";
 
 import { gameModeSchema, mapIdSchema, playlistIdSchema } from "./schema-fields";
@@ -69,6 +69,8 @@ export const leaderboardQuerySchema = z
 			.optional(),
 		map: mapIdSchema.optional(),
 		mode: gameModeSchema.optional(),
+		// Any board: only the mercs of one region (region-store.ts).
+		region: z.enum(PLAYER_REGION_IDS).optional(),
 		scope: z
 			.enum([
 				"wave",

@@ -8,9 +8,8 @@
 // stat has rows. The picker lists only the stats and scopes with rows, from
 // the community totals (one read).
 //
-// Country filter: the API takes `country=XX` (useStatBoard's third
-// argument); the site has no country filter control (country-boards.ts has
-// the codes and names only), so these boards are worldwide.
+// One region's mercs (region-filter.tsx): a picked region keeps the board,
+// and the picker, with no rows.
 
 import {
 	type CatalogStatKey,
@@ -19,7 +18,7 @@ import {
 	STAT_SCOPES,
 	type StatScope,
 } from "@renown/game-data";
-import { useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 
 import { Board } from "../board-gate";
 
@@ -37,6 +36,7 @@ import { useCommunityStats, useStatBoard } from "../use-mvm-stats";
 import { ScopePicks } from "./mvm-stats";
 import { Podium, type PodiumPlace } from "./podium";
 import { RecordsLink } from "./records-parts";
+import { RecordsRegion, RegionEmpty, RegionPicker } from "./region-filter";
 import { Rule } from "./shared";
 import { TfDropdown } from "./tf-dropdown";
 
@@ -58,6 +58,7 @@ export function MvmStatBoards({
 	const [picked, setStat] = useState<CatalogStatKey>(DEFAULT_BOARD_STAT);
 	const [pickedScope, setScope] = useState<StatScope>("career");
 	const statLabelId = useId();
+	const region = useContext(RecordsRegion);
 	const community = useCommunityStats();
 	const totals = community.status === "ready" ? community.data : null;
 	const scopes = STAT_SCOPES.filter(
@@ -66,7 +67,7 @@ export function MvmStatBoards({
 	const scope = scopes.includes(pickedScope) ? pickedScope : scopes[0];
 	const shown = totals && scope ? statsWithRows(totals[scope]) : [];
 	const stat = shown.includes(picked) ? picked : (shown[0] ?? picked);
-	const board = useStatBoard(stat, scope ?? "career");
+	const board = useStatBoard(stat, scope ?? "career", null, region);
 	const heading = statHeading(stat);
 	const answer = board.status === "ready" ? board.data : null;
 	const rows = answer?.rows ?? [];
@@ -87,9 +88,10 @@ export function MvmStatBoards({
 		};
 	});
 	const rest = rows.slice(3);
+	const boardRows = region ? 1 : rows;
 
 	return (
-		<Board kind="mvmStats" rows={shown.length > 0 ? rows : []}>
+		<Board kind="mvmStats" rows={shown.length > 0 ? boardRows : []}>
 			<section
 				aria-label="Stat boards"
 				className="mv mv--boards"
@@ -129,12 +131,16 @@ export function MvmStatBoards({
 						season={season}
 						seasonNumber={seasonNumber}
 					/>
+					<RegionPicker />
 				</div>
 				<p className="lb-title">
 					<b>{heading.label}</b>
 					<small>Top 50 · {heading.unit}</small>
 				</p>
 				<Podium entries={places} key={`${stat}-${scope}`} />
+				{region && answer && rows.length === 0 ? (
+					<RegionEmpty region={region} />
+				) : null}
 				{rest.length > 0 ? (
 					<ol className="rn-rows lb-rows" start={rest[0]?.rank}>
 						{rest.map((row) => {

@@ -6,6 +6,7 @@ import type {
 	GameModeId,
 	LeaderboardEntry,
 	LeaderboardSnapshot,
+	PlayerRegionId,
 } from "@renown/game-data";
 
 export const LEADERBOARD_SCOPES = [
@@ -85,6 +86,38 @@ export function parseLeaderboardEntries(
 	});
 }
 
+/** One scope's board, of one region's mercs when a region is given; null
+ *  when the API does not answer with one. */
+async function fetchBoard(
+	scope: LeaderboardScope,
+	signal: AbortSignal,
+	region?: PlayerRegionId
+): Promise<readonly LeaderboardEntry[] | null> {
+	const response = await fetch(
+		new URL(
+			`/api/renown/leaderboards?scope=${scope}${region ? `&region=${region}` : ""}`,
+			env.NEXT_PUBLIC_SERVER_URL
+		),
+		{ signal }
+	);
+	return response.ok
+		? parseLeaderboardEntries(await response.json().catch(() => null))
+		: null;
+}
+
+/** One region's boards; a scope that fails is left out, not empty. */
+export async function fetchRegionLeaderboards(
+	region: PlayerRegionId,
+	signal: AbortSignal
+): Promise<Partial<LeaderboardSnapshot>> {
+	const boards = await Promise.all(
+		LEADERBOARD_SCOPES.map(
+			async (scope) => [scope, await fetchBoard(scope, signal, region)] as const
+		)
+	);
+	return Object.fromEntries(boards.filter(([, entries]) => entries !== null));
+}
+
 /** Every scope's board from the API, or from the browser's cache while the
  *  API says it is good; a scope that fails reads as empty. */
 export function fetchLeaderboards(
@@ -93,20 +126,9 @@ export function fetchLeaderboards(
 	{ entries: readonly LeaderboardEntry[]; scope: LeaderboardScope }[]
 > {
 	return Promise.all(
-		LEADERBOARD_SCOPES.map(async (scope) => {
-			const response = await fetch(
-				new URL(
-					`/api/renown/leaderboards?scope=${scope}`,
-					env.NEXT_PUBLIC_SERVER_URL
-				),
-				{ signal }
-			);
-			return {
-				entries: response.ok
-					? parseLeaderboardEntries(await response.json().catch(() => null))
-					: [],
-				scope,
-			};
-		})
+		LEADERBOARD_SCOPES.map(async (scope) => ({
+			entries: (await fetchBoard(scope, signal)) ?? [],
+			scope,
+		}))
 	);
 }
