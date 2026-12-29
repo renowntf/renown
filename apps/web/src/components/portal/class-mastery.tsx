@@ -25,8 +25,9 @@ import { type CSSProperties, type ReactNode, useId } from "react";
 
 import { BadgeStill } from "../badge-3d/badge-model-3d";
 import { badgeModelName } from "../badge-3d/badge-models";
+import { classPicture } from "../class-mark-rules";
 import { GrandMasteryReward, MasteryFinalReward } from "./class-mastery-reward";
-import { CLASS_ICON_URLS, formatNumber, Meter, Rule } from "./shared";
+import { formatNumber, Meter, Rule } from "./shared";
 
 import "../../styles/mastery.css";
 
@@ -69,11 +70,12 @@ function MasteryBadge({
 	);
 }
 
-/** The class emblem on a shield, with one chevron per rank. Master is gold.
- * A charged robot tier brings its own icon and colour. */
+/** The class on a shield, with one chevron per rank. Master is gold. The
+ * portrait fills the shield's disc and ends on its rim. A charged robot tier
+ * brings its own icon and colour. */
 export function MasteryEmblem({
 	classId,
-	icon = CLASS_ICON_URLS[classId] ?? "",
+	icon,
 	rank,
 	size = 88,
 	tint,
@@ -85,6 +87,7 @@ export function MasteryEmblem({
 	tint?: string;
 }) {
 	const id = useId();
+	const portrait = icon ? null : classPicture(classId, size / 2);
 	const master = rank >= MASTERY_RANKS.length;
 	let plate = ["#d7cdb6", "#b9ae99", "#8f8573"];
 	if (master) {
@@ -109,6 +112,9 @@ export function MasteryEmblem({
 					<stop offset="0.55" stopColor={plate[1]} />
 					<stop offset="1" stopColor={plate[2]} />
 				</linearGradient>
+				<clipPath id={`${id}-disc`}>
+					<circle cx="50" cy="46" r="25" />
+				</clipPath>
 			</defs>
 			{/* The shield: a bevelled edge, then the plate. */}
 			<path
@@ -127,14 +133,26 @@ export function MasteryEmblem({
 				opacity={tint ? 0.9 : 0.2}
 				r="25"
 			/>
-			<image
-				height="44"
-				href={icon}
-				opacity={rank > 0 ? 1 : 0.45}
-				width="44"
-				x="28"
-				y="24"
-			/>
+			{portrait?.kind === "portrait" ? (
+				<image
+					clipPath={`url(#${id}-disc)`}
+					height="50"
+					href={portrait.src}
+					opacity={rank > 0 ? 1 : 0.6}
+					width="50"
+					x="25"
+					y="21"
+				/>
+			) : (
+				<image
+					height="44"
+					href={icon ?? portrait?.src}
+					opacity={rank > 0 ? 1 : 0.45}
+					width="44"
+					x="28"
+					y="24"
+				/>
+			)}
 			{/* Chevrons for ranks I to IV; a star for the Master. */}
 			{master ? (
 				<path

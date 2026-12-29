@@ -36,4 +36,11 @@
 :where(.class-mark[data-seat="tile"]) {
 	align-self: end;
 	margin-bottom: var(--class-mark-drop, 0);
+	transform-origin: 50% 100%;
+}
+
+/* The pop of a hovered pick (shapes/hover.css) grows from the shoulders up:
+ * a tilted portrait would lift its cut edge off the button. */
+.rn-app .rn-picks button:hover .class-mark[data-seat="tile"] {
+	rotate: none;
 }

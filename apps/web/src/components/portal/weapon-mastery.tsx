@@ -20,6 +20,7 @@ import Image from "next/image";
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { useBoardShown } from "../board-gate";
+import { ClassMark } from "../class-mark";
 
 import { useLevels } from "../use-levels";
 import { useWeaponMastery } from "../use-weapon-mastery";
@@ -39,7 +40,7 @@ import {
 	wideTitles,
 } from "../weapon-mastery-view";
 import { WeaponLevelTag } from "./class-levels";
-import { CLASS_ICON_URLS, formatNumber, Meter, Rule } from "./shared";
+import { formatNumber, Meter, Rule } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
 import "../../styles/mastery.css";
@@ -388,13 +389,7 @@ export function WeaponMasteryBoard({
 						title={entry.label}
 						type="button"
 					>
-						<Image
-							alt=""
-							height={32}
-							src={CLASS_ICON_URLS[entry.id] ?? ""}
-							unoptimized
-							width={32}
-						/>
+						<ClassMark classId={entry.id} named seat="tile" size={32} />
 						<span className="wm-picks__label">{entry.label}</span>
 					</button>
 				))}

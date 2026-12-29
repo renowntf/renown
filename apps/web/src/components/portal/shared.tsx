@@ -48,8 +48,10 @@ export function passRewardName(item: PassRewardItem): string {
 }
 
 /** Each class as the game draws it on the scoreboard (TF2's
- * leaderboard_class_* icons, 64 px square). Every class mark on the site
- * uses these; the Class Token coins are only for the tokens (tokenArt). */
+ * leaderboard_class_* icons, 64 px square). Only for marks of 24 px or less:
+ * show a class with ClassMark (class-mark.tsx), which draws a larger one as
+ * Renown's portrait. The Class Token coins are only for the tokens
+ * (tokenArt). */
 export const CLASS_ICON_URLS: Readonly<Record<string, string>> = {
 	demoman: "/assets/renown/robots/demo.png",
 	engineer: "/assets/renown/robots/engineer.png",

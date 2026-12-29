@@ -22,6 +22,7 @@ import Image from "next/image";
 import { type MouseEvent, type ReactNode, useState } from "react";
 
 import { Board, useWayIn } from "../board-gate";
+import { ClassMark } from "../class-mark";
 import { levelBoardHref, levelBoardRoute } from "../level-boards-view";
 import {
 	CLASS_SORTS,
@@ -40,7 +41,7 @@ import {
 import { scrollScreenTop } from "../shell/scroll";
 import { useLevelsLoad, usePlayerLevels } from "../use-levels";
 import { LevelBadge, LevelBar } from "./class-levels";
-import { AuthStrip, CLASS_ICON_URLS, formatNumber, Rule } from "./shared";
+import { AuthStrip, formatNumber, Rule } from "./shared";
 
 import "../../styles/class-levels.css";
 import "../../styles/classes-and-weapons.css";
@@ -187,13 +188,7 @@ function ClassRow({
 					type="button"
 				>
 					<span className="ml-class__who">
-						<Image
-							alt=""
-							height={48}
-							src={CLASS_ICON_URLS[entry.classId] ?? ""}
-							unoptimized
-							width={48}
-						/>
+						<ClassMark classId={entry.classId} named size={44} />
 						<b>{label}</b>
 					</span>
 					<span className="ml-class__level">

@@ -10,6 +10,12 @@
 	padding-left: 8px;
 }
 
+/* The portrait stands on the button's bottom edge. */
+.rn-picks.wm-picks:not(.lb-classes) button {
+	--class-mark-drop: -6px;
+	padding-bottom: 6px;
+}
+
 .rn-app .wm-picks button img {
 	width: 32px;
 	height: 32px;

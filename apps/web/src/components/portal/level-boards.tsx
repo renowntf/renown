@@ -26,6 +26,7 @@ import Image from "next/image";
 import { useEffect, useId, useState } from "react";
 import { levelPicksRead } from "../board-entities-store";
 import { Board, useBoardsShown } from "../board-gate";
+import { ClassMark } from "../class-mark";
 import {
 	LEVEL_BOARD_CHOICES,
 	type LevelBoardRoute,
@@ -42,7 +43,6 @@ import { recordsHref } from "../timer-view";
 import { useLevelBoard } from "../use-level-board";
 import { Podium, type PodiumPlace } from "./podium";
 import { RecordsLink } from "./records-parts";
-import { CLASS_ICON_URLS } from "./shared";
 import { TfDropdown } from "./tf-dropdown";
 
 import "../../styles/level-boards.css";
@@ -214,13 +214,7 @@ function ClassPicker({
 						title={entry.label}
 						type="button"
 					>
-						<Image
-							alt=""
-							height={32}
-							src={CLASS_ICON_URLS[entry.id] ?? ""}
-							unoptimized
-							width={32}
-						/>
+						<ClassMark classId={entry.id} named seat="tile" size={32} />
 					</button>
 				)
 			)}

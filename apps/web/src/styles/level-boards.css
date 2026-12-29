@@ -22,7 +22,8 @@
 	display: none;
 }
 
-.lb-classes button {
+.lb-classes.wm-picks button {
+	--class-mark-drop: -4px;
 	min-height: 42px;
 	padding: 4px 6px;
 }
