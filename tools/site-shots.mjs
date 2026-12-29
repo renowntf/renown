@@ -307,10 +307,18 @@ async function shoot(browser, target, size, theme) {
 			const node = page.locator(step.slice(hover ? 6 : (freeze?.length ?? 0))).first();
 			if (freeze && (await node.isVisible())) {
 				await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
-				await node.evaluate(clickInPage);
+				const blocked = await node.evaluate(clickInPage);
+				if (blocked) {
+					throw new Error(`Nobody can click "${step}": ${blocked}`);
+				}
 				await page.clock.runFor(Number(after));
 				// The styles still move in real time.
 				await page.waitForTimeout(1200);
+				// What the picture should show, for a state that did not come.
+				row.frozen = await node.evaluate((found) => {
+					const { ariaBusy, className, dataset } = found.closest("a, button") ?? found;
+					return { ariaBusy, className, data: { ...dataset }, now: Date.now() };
+				});
 			} else if (await node.isVisible()) {
 				await (hover ? node.hover({ timeout: 8000 }) : click(node, step, name, row));
 				await page.waitForTimeout(2500);
