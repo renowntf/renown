@@ -6,6 +6,7 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { recordSyncChanges } from "../account-history/sync-changes";
 import { contractShare, readServerRows } from "../contract-share";
 import { cosmeticsSyncNews } from "../cosmetics-store";
 import { serverContractDefinition } from "../domain";
@@ -105,7 +106,7 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 				// A plugin that sends none is taken to be in the season in force.
 				const currentSeasonNumber = seasonInForce(config, new Date(now)).number;
 				const seasonNumber = sync.seasonNumber ?? currentSeasonNumber;
-				const { previousStats, total } = yield* recordSyncProgress(
+				const { earlier, previousStats, total } = yield* recordSyncProgress(
 					sync,
 					seasonNumber,
 					currentSeasonNumber,
@@ -124,21 +125,34 @@ export function registerServerSyncRoute(app: Hono<AppEnv>): void {
 
 				const step = syncStep(context);
 				const database = yield* Database;
-				// Payouts stay on hand until the plugin answers for them: what it
-				// has not paid goes out again, and only then something new.
-				const hand = yield* database
+				const report = payoutReport(
+					c.req.header("X-Renown-Payouts"),
+					c.req.header("X-Renown-Payouts-Hold"),
+					c.req.header("X-Renown-Token-Grants")
+				);
+				// The XP from play and the tokens this sync brought, for the
+				// merc's account history. Before the payouts below: they forget
+				// what the plugin says it paid.
+				yield* database
 					.run((db) =>
-						openPayouts(
+						recordSyncChanges(
 							db,
 							sync,
-							payoutReport(
-								c.req.header("X-Renown-Payouts"),
-								c.req.header("X-Renown-Payouts-Hold"),
-								c.req.header("X-Renown-Token-Grants")
-							),
+							earlier,
+							report?.paid ?? [],
 							new Date(now)
 						)
 					)
+					.pipe(
+						softly(
+							"Renown could not keep a sync's account history",
+							() => undefined
+						)
+					);
+				// Payouts stay on hand until the plugin answers for them: what it
+				// has not paid goes out again, and only then something new.
+				const hand = yield* database
+					.run((db) => openPayouts(db, sync, report, new Date(now)))
 					.pipe(
 						step(
 							"payouts",

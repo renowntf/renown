@@ -154,4 +154,5 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"DELETE /api/renown/discord/link",
 	"GET /api/renown/account/links",
 	"DELETE /api/renown/account/links/:provider",
+	"GET /api/renown/account/history",
 ];

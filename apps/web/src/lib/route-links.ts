@@ -73,6 +73,7 @@ function isPrivate(path: string): boolean {
  * not from the tabs or the system menu. They still need a link (rule 1). */
 export const SIGN_IN_ROUTES: Readonly<Record<string, string>> = {
 	"/account": "The account menu, once signed in.",
+	"/account/history": "The Account page.",
 	"/account/security": "The Account page, and the admin door for staff.",
 	"/account/tickets": "The Account page and the support chat.",
 	"/login": "The Sign in button.",

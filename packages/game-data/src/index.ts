@@ -3,6 +3,7 @@
 // file only re-exports the public ones. Internal helpers (lib/, the rotation
 // and playlist builders, admin-config-resolve.ts) are not exported.
 
+export * from "./account-history";
 export * from "./achievement-progress";
 export * from "./achievements";
 export * from "./activity";

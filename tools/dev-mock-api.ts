@@ -35,6 +35,7 @@
 //                                                 see tools/dev-mock-post-match.ts
 //   MOCK_PICK=chosen|none                         see tools/dev-mock-pick.ts
 //   MOCK_HEADS=empty|closed                       see tools/dev-mock-heads.ts
+//   MOCK_HISTORY=empty|closed|unlinked            see tools/dev-mock-history.ts
 //   MOCK_TOKEN_CLAIM=open                         see tools/dev-mock-token-claim.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
 //   MOCK_FLEET=off                                no servers started on demand
@@ -58,6 +59,7 @@ import { handleMockMatch } from "./dev-mock-debrief";
 import { handleMockEnlistment } from "./dev-mock-enlistment";
 import { handleMockGauntlet } from "./dev-mock-gauntlet";
 import { handleMockHeads } from "./dev-mock-heads";
+import { handleMockHistory } from "./dev-mock-history";
 import { handleMockLevels } from "./dev-mock-levels";
 import { handleMockLive } from "./dev-mock-live";
 import { handleMockLoadout } from "./dev-mock-loadout";
@@ -121,6 +123,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockTimer,
 	handleMockPick,
 	(request, signedIn) => handleMockHeads(urlOf(request).pathname, signedIn),
+	handleMockHistory,
 	handleMockTokenClaim,
 	// Before the run stats: it also answers one merc's stat sheet.
 	handleMockGauntlet,
