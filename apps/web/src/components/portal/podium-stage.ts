@@ -80,7 +80,7 @@ export function createPodiumStage({
 	const camera = new THREE.OrthographicCamera(0, 1, 0, -1, 1, 4000);
 	camera.position.set(0, 0, 2000);
 
-	// The loadout card's own light (merc-stage-look): TF2's warm key, a
+	// The loadout card's own light (merc-stage-look): a soft key, a
 	// front fill so faces and guns read, rims on both sides and a faint room
 	// reflection so painted metal keeps a sheen instead of going black. The
 	// lights are in before the first frame; the reflection follows.
@@ -88,7 +88,7 @@ export function createPodiumStage({
 		.then(() => requestDraw())
 		.catch(() => undefined);
 	// The podium mercs stand small: a touch more exposure than the card.
-	renderer.toneMappingExposure = 1.3;
+	renderer.toneMappingExposure = 1.1;
 
 	const loader = new GLTFLoader();
 	loader.setMeshoptDecoder(MeshoptDecoder);

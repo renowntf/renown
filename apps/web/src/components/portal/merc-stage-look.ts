@@ -1,4 +1,4 @@
-// How the loadout card's stage lights and shades its model: TF2's warm
+// How the loadout card's stage lights and shades its model: TF2's own
 // loadout light for a merc, a neutral studio light for a robot, and the
 // material tweaks that make each read like the game.
 
@@ -55,19 +55,24 @@ export async function lightStage(
 		await roomReflection(THREE, renderer, scene, 0.55);
 		return;
 	}
-	// TF2's look: a warm key, a soft front fill so the face and the gun
-	// read, warm bounce from the floor, and rims on both sides that cut the
-	// silhouette out of the background. A faint room reflection keeps
-	// painted metal (guns, buckles) from going black, as TF2's own
-	// cubemaps do. The lights go in at once, the reflection when it loads,
-	// so a stage that draws before then still shows a lit merc.
-	renderer.toneMappingExposure = 1.2;
-	scene.add(new THREE.HemisphereLight(0xff_f4_e6, 0x6b_56_46, 1.9));
-	addLight(THREE, scene, 0xff_e6_c4, 2.6, [-2, 3, 4]);
-	addLight(THREE, scene, 0xff_f0_e0, 0.9, [0.6, 1.2, 5]);
-	addLight(THREE, scene, 0xff_f6_e6, 3.4, [2.5, 2.5, -3]);
-	addLight(THREE, scene, 0xdf_e8_ff, 1.6, [-3, 2, -2.5]);
-	await roomReflection(THREE, renderer, scene, 0.45);
+	// TF2's look, measured against the game's own loadout screenshots on the
+	// TF2 wiki: a strong, almost neutral light from all round with a trace of
+	// violet, a soft key from above, a little front fill for the face and the
+	// gun, and rims from behind on both sides that cut the silhouette out of
+	// the background. A faint room reflection keeps painted metal (guns,
+	// buckles) from going black, as TF2's own cubemaps do. The game writes its
+	// light straight to the screen, so nothing is tone mapped here: the
+	// neutral curve takes blue out of the darks and turns red cloth orange.
+	// The lights go in at once, the reflection when it loads, so a stage that
+	// draws before then still shows a lit merc.
+	renderer.toneMapping = THREE.LinearToneMapping;
+	renderer.toneMappingExposure = 1;
+	scene.add(new THREE.HemisphereLight(0xff_f3_f7, 0x8a_80_84, 3.4));
+	addLight(THREE, scene, 0xff_f3_f7, 1.1, [-2.5, 3.5, 2]);
+	addLight(THREE, scene, 0xff_f3_f7, 0.3, [0.6, 1.2, 5]);
+	addLight(THREE, scene, 0xff_fa_fc, 2.6, [2.2, 3.2, -3.4]);
+	addLight(THREE, scene, 0xee_f0_ff, 1.4, [-3, 2.5, -2.5]);
+	await roomReflection(THREE, renderer, scene, 0.15);
 }
 
 /** Shades every mesh of the model for the stage. */
