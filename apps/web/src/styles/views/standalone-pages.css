@@ -73,6 +73,13 @@
 	text-align: center;
 }
 
+/* The snow falls behind the sheet here, over the painting only: these pages
+ * are read and typed into. The logo, the sheet and the foot stand at 1.
+ * Everywhere else it falls in front (smissmas/winter-and-snow.css). */
+body:has(.rn-solo) .xm-snow {
+	z-index: 0;
+}
+
 /* The sheet on a stand-alone page */
 .rn-form {
 	display: grid;
@@ -108,6 +115,12 @@
 	font-weight: 400;
 	line-height: 1;
 	text-transform: uppercase;
+}
+
+/* A new part stands nearer to its own words than to the part above. */
+.rn-form > :not(h1) + h2,
+.rn-form > .rn-push {
+	margin-top: 14px;
 }
 
 .rn-form p {
