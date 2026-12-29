@@ -55,13 +55,20 @@
 	margin: 8px 14px 0;
 }
 
-/* The lobby's phone bar: the mission's name, then its tags. */
+/* The lobby's phone bar: the tags stand under the mission's name. Beside it
+ * they left room for one letter of the name on a 390 px phone (#177), so
+ * the bar is a line taller for these missions. */
 .lb-dock__line {
-	display: flex;
+	display: grid;
 	grid-column: 1;
-	gap: 6px;
-	align-items: center;
+	gap: 3px;
 	min-width: 0;
+}
+
+@media (max-width: 760px) {
+	.lb:has(.lb-dock__line) {
+		--lb-dock-h: 84px;
+	}
 }
 
 .lb-dock__line .lb-dock__mission {
