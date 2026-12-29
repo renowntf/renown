@@ -3,7 +3,13 @@ title: Daily orders and weekly operations
 description: The rotating daily and weekly contracts on the Contracts tab, what they pay, when they reset, and how rerolls work.
 ---
 
-<Facts facts={[["Daily orders", "3 a day"], ["Weekly operations", "5 to 7"], ["Free reroll", "1 a day"], ["Weekly star", "5,000 XP"]]} />
+<PageHero
+  art="/assets/maps/backgrounds/coaltown-2.webp"
+  alt="The Mann Mining Company office on Coal Town, a stock MvM map"
+  kicker="New orders are posted"
+  line="Three small jobs a day, and a bigger set every Tuesday"
+  facts={[["Daily orders", "3 a day"], ["Weekly operations", "5 to 7"], ["Free reroll", "1 a day"], ["Weekly star", "5,000 XP"]]}
+/>
 
 Daily orders and weekly operations are the rotating contracts at the top of the Contracts tab on the site and of the in-game Contracts menu. The site and every game server show you the same board.
 
@@ -45,6 +51,16 @@ Rerolls live on your Steam account. An account made with email sees "Link your S
 
 ## Pay
 
-<Facts facts={[["Daily order", "500 to 900 XP"], ["Daily order, bars", "1"], ["Weekly operation", "2,500 to 4,000 XP"], ["Weekly operation, bars", "3"]]} />
+<PicCards small>
+  <PicCard art="/assets/tf2/contracker/pda.webp" fit="contain" title="Daily order" tags={["1 bar"]}>
+    500 to 900 XP.
+  </PicCard>
+  <PicCard art="/assets/maps/backgrounds/mannhattan-2.webp" title="Weekly operation" tags={["3 bars"]}>
+    2,500 to 4,000 XP.
+  </PicCard>
+  <PicCard art="/assets/tf2/contracker/star-on.webp" fit="contain" title="Weekly star" tags={["9 bars"]}>
+    5,000 XP, for every operation of the week.
+  </PicCard>
+</PicCards>
 
 **1 Australium bar** per daily order and **3 bars** per weekly operation. A daily order pays 500 to 900 XP, an operation 2,500 to 4,000 XP. The weekly star pays 5,000 XP and 9 bars. Each order pays once.

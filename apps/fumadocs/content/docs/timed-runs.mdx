@@ -26,6 +26,16 @@ The game servers and the site follow the same rules, so a time means the same th
 
 ## How a run is timed
 
+<Flow
+  steps={[
+    ["First wave starts", "The timer starts. On Blitz that is the wave the route starts at."],
+    ["Wave cleared", "The clock stops and the run takes a split. Setup is not timed."],
+    ["Next wave starts", "The clock goes on from where it stopped."],
+    ["A wave is lost", "The clock goes back to where that wave started, and the next try counts."],
+    ["Last wave cleared", "The timer stops. That is your run time."],
+  ]}
+/>
+
 - The timer starts when the first wave of the route starts. On a full mission that is wave 1. On Blitz it is the wave the Blitz route starts at.
 - The timer stops when the last wave of the route is cleared.
 - Only won waves count. The clock stops when a wave is cleared and goes on when the next wave starts, so setup and the ready-up between waves never count.
