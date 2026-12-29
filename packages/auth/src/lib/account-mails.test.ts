@@ -9,7 +9,10 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 
 import { PASSWORD, STEAM_ID, sessionCookieOf } from "./account-linking-harness";
 import { accountMails } from "./account-mails";
-import { steamOpenId } from "./steam-openid";
+
+// Loaded once the harness has put its test settings in place: a plain import
+// here reads the real server settings, which a test machine does not have.
+const { steamOpenId } = await import("./steam-openid");
 
 const WEB = "http://web.test";
 const API = "http://renown.test/api/auth";
