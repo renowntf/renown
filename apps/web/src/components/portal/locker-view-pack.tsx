@@ -4,9 +4,9 @@
 // open kind, walked with the arrow keys. The Store's cosmetics shelf is the
 // same grid of what is for sale (locker-view-state.ts).
 
-import Image from "next/image";
 import type { CSSProperties } from "react";
 import { sentenceCase } from "@/lib/sentence-case";
+import { ClassMark } from "../class-mark";
 import { KIND_LABELS, QUALITY_INK, QUALITY_WORDS } from "../cosmetics/types";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
@@ -25,7 +25,6 @@ import { ItemArt, Padlock } from "./locker-view-art";
 import { HAT_CLASSES, hasClassFilter, priceOf } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
 import { cosmeticThing } from "./new-things";
-import { CLASS_ICON_URLS } from "./shared";
 import { useSlotTip } from "./slot-tip";
 import { openStore } from "./store-nav";
 
@@ -87,13 +86,7 @@ export function LockerPack({
 							title={sentenceCase(entry)}
 							type="button"
 						>
-							<Image
-								alt=""
-								height={30}
-								src={CLASS_ICON_URLS[entry] ?? ""}
-								unoptimized
-								width={30}
-							/>
+							<ClassMark classId={entry} named seat="tile" size={32} />
 						</button>
 					))}
 				</div>

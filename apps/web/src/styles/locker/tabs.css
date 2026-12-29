@@ -54,6 +54,7 @@
 }
 
 .lk-class {
+	--class-mark-drop: -2px;
 	display: grid;
 	place-items: center;
 	min-width: 40px;
