@@ -78,7 +78,7 @@ export function RobotPicker({
 	const [open, setOpen] = useState<TfClassId | null>(() =>
 		picked === PLAYER_MISSION_TANK
 			? null
-			: ((picked && playerMissionRobot(picked)?.classId) ?? "scout")
+			: ((picked ? playerMissionRobot(picked)?.classId : null) ?? "scout")
 	);
 	return (
 		<PartySheet className="ws-pick" label="Pick a robot" onClose={onClose}>
