@@ -3,7 +3,8 @@
 .s0-part {
 	display: grid;
 	gap: 28px;
-	scroll-margin-top: 20px;
+	/* Clear of the pinned contents, so the part's number shows too. */
+	scroll-margin-top: 78px;
 }
 
 .s0-part__head {
@@ -34,6 +35,7 @@
 	-webkit-text-stroke: 8px #26170e;
 	text-transform: uppercase;
 	text-shadow: 0 5px 0 #26170e;
+	text-wrap: balance;
 	paint-order: stroke fill;
 }
 
@@ -44,6 +46,7 @@
 	font-size: clamp(17px, 1.8vw, 21px);
 	color: var(--rn-tan);
 	text-transform: uppercase;
+	text-wrap: balance;
 }
 
 .s0-copy {
@@ -55,6 +58,7 @@
 
 .s0-copy p {
 	margin: 0 0 14px;
+	text-wrap: pretty;
 }
 
 .s0-copy b {

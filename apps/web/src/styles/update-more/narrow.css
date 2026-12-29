@@ -10,6 +10,14 @@
 	}
 }
 
+/* Four cards in one row, not three and a stray one. */
+@media (max-width: 860px) {
+	.s0-craft__step,
+	.s0-haul li {
+		width: calc(25% - 11px);
+	}
+}
+
 @media (max-width: 640px) {
 	.s0-nav {
 		width: 100%;

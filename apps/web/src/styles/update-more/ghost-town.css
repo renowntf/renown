@@ -8,6 +8,7 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
 	overflow: hidden;
+	scroll-margin-top: 78px;
 	color: #e9f7ef;
 	background:
 		radial-gradient(80% 60% at 85% 10%, rgba(56, 243, 171, 0.14), #0000 70%),

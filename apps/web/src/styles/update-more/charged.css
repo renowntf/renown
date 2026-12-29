@@ -45,6 +45,8 @@
 	--fire-2: #5e98d9;
 	--fire-3: #d6ebff;
 	--fire-size: 190px;
+	/* How tall a stock Heavy stands. */
+	--heavy: 108px;
 
 	display: grid;
 	gap: 0.55rem;
@@ -91,22 +93,22 @@
 	margin: -2.4rem 0 0.9rem;
 }
 
-/* A stock Heavy is 108px here; each charge is drawn at the game's own size
+/* A stock Heavy is --heavy tall; each charge is drawn at the game's own size
    for it (--scale, from robot-charge.ts), so 1.3x and 1.65x read true. */
 .s0-charged__art > img {
 	position: relative;
 	z-index: 1;
 	width: auto;
-	height: calc(108px * var(--scale, 1));
+	height: calc(var(--heavy) * var(--scale, 1));
 	filter: drop-shadow(3px 0 0 var(--tone)) drop-shadow(-3px 0 0 var(--tone))
 		drop-shadow(0 3px 0 var(--tone)) drop-shadow(0 -3px 0 var(--tone));
 }
 
 /* A stock Heavy in shadow beside it, for scale. The render is 605 by 887,
-   so half the charged one is 108px * scale * 0.341 across. */
+   so half the charged one is --heavy * scale * 0.341 across. */
 .s0-charged__stock {
 	position: absolute;
-	right: calc(50% + 108px * var(--scale, 1) * 0.341 + 6px);
+	right: calc(50% + var(--heavy) * var(--scale, 1) * 0.341 + 6px);
 	bottom: 0;
 	z-index: 3;
 	display: grid;
@@ -116,7 +118,7 @@
 
 .s0-charged__stock img {
 	width: auto;
-	height: 108px;
+	height: var(--heavy);
 	opacity: 0.9;
 	filter: grayscale(1) brightness(0.32) drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
 }
@@ -336,11 +338,38 @@
 	}
 }
 
-@media (max-width: 860px) {
+/* A tablet keeps the three side by side, with smaller robots. */
+@media (max-width: 960px) {
+	.s0-charged__tiers {
+		gap: 0.8rem;
+	}
+
+	.s0-charged__tiers > li {
+		--heavy: 80px;
+
+		padding: 0 0.9rem 1.2rem;
+	}
+
+	.s0-charged__art {
+		height: 190px;
+	}
+}
+
+@media (max-width: 700px) {
 	.s0-charged__tiers {
 		grid-template-columns: 1fr;
 		gap: 4.8rem;
 		margin-top: 4.8rem;
+	}
+
+	.s0-charged__tiers > li {
+		--heavy: 108px;
+
+		padding: 0 1.4rem 1.5rem;
+	}
+
+	.s0-charged__art {
+		height: 230px;
 	}
 
 	/* The Cursed fire burns tallest, so its card needs more room above. */

@@ -58,6 +58,12 @@
 	.s0-spells li {
 		width: 96px;
 	}
+
+	.s0-btn--big {
+		padding: 17px 26px 13px;
+		font-size: 28px;
+		white-space: nowrap;
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

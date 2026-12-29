@@ -3,7 +3,8 @@
 .s0-collect {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
-	max-width: 760px;
+	justify-self: center;
+	width: min(100%, 860px);
 }
 
 .s0-binder {
@@ -17,6 +18,8 @@
 	font-size: 16px;
 	line-height: 1.55;
 	color: #e9dfc6;
+	text-align: center;
+	text-wrap: balance;
 }
 
 .s0-binder figcaption b {

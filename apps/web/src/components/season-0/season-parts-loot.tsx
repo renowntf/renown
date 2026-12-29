@@ -88,7 +88,7 @@ export function CollectPart() {
 		<Part
 			id="book"
 			kicker="A place for everything you earn."
-			mark="Book"
+			mark="Collect"
 			number={9}
 			title="Collect them all"
 			world="olive"
