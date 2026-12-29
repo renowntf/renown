@@ -53,3 +53,35 @@ shared templates to a server upload.
 Only AOT's maintained missions are in the default runtime bundle.
 The legacy private plugin/binary from the archive is not copied into the
 repository.
+
+## Mission workshop
+
+Players make their own missions at `/workshop` (issue #3). A mission is data,
+never popfile text: a map, credits and waves of squads, each with a robot id,
+an entrance name and bounded numbers.
+
+| Part | Where |
+| --- | --- |
+| The shape, its limits and the reader that checks every save | `packages/game-data/src/player-mission.ts` |
+| The robots it may use, by roster id | `player-mission-robots.ts` |
+| The popfile | `player-mission-popfile.ts`, on the writer of the Gauntlet's generated missions |
+| Routes, store and rate limits | `apps/server/src/routes/player-missions.ts`, `player-mission-store.ts`, `player-mission-rate.ts` |
+| Editor and shared page | `apps/web/src/components/workshop` |
+
+Rules to keep:
+
+- `readPlayerMission` refuses unknown fields, robots, maps and entrances. Only
+  the name and the description are free text. The popfile has the name and the
+  maker as one comment line, through `popfileComment`, which takes out line
+  breaks, quotes, braces and backslashes. Write no other player text into it.
+- The browser makes the mission's id, so a save sent twice makes one mission.
+  Every save names the revision it changes. An older one gets a 409 and
+  changes nothing.
+- Drafts are looked up by id and owner. A shared page shows the copy taken
+  when it was shared, never the draft.
+- Taking a page down, or putting it back, needs the `moderation` area.
+- Joining two accounts moves the missions (`joinPlayerMissions`).
+
+Not in version one: playing these missions on Renown's servers, Workshop maps,
+Mannhattan (its gates change which entrance is live), Engineers, Sentry
+Busters, and squads of different robots that walk in together.

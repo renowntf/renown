@@ -28,27 +28,10 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
 import { accountDataHandler } from "./account-data";
-import { ensureAccountIndexes } from "./account-indexes";
-import { ensureAchievementIndexes } from "./achievement-store";
-import { ensureAnnouncementIndexes } from "./announcement-store";
-import { ensureBarIndexes } from "./bar-store";
 import { migrateBarsAtStart, retryBarsMigration } from "./bars-migration-start";
 import { holdBars } from "./bars-ready";
-import { ensureBirthdayIndexes } from "./birthday-store";
 import { BODY_LIMITS } from "./body-limits";
-import { ensureChatModerationIndexes } from "./chat/chat-moderation-store";
-import { ensureChatIndexes } from "./chat/chat-store";
-import { ensurePartyChatIndexes } from "./chat/party-chat";
-import { ensureClassClearIndexes } from "./class-clear-store";
-import { ensureCollectorIndexes } from "./collector-store";
-import { ensureCommunityGoalIndexes } from "./community-goals-store";
-import { ensureContractPayoutIndexes } from "./contract-payout-store";
-import { ensureContractRotationIndexes } from "./contract-rotation-store";
-import { ensureCountryIndexes } from "./country-store";
-import { ensureDailyDutyIndexes } from "./daily-duty-store";
-import { ensureDiscordIndexes } from "./discord/link-store";
 import type { ErrorAnswer } from "./errors";
-import { ensureAccountLinkIndexes } from "./github/account-links-store";
 import { endHeldRequests } from "./held-requests";
 import {
 	type AppEnv,
@@ -59,13 +42,8 @@ import {
 	runtime,
 } from "./http";
 import { linkRounds } from "./link-sync";
-import { ensureMasteryIndexes } from "./mastery-store";
-import { ensureNotificationIndexes } from "./notification-store";
 import { ownSiteChangesOnly } from "./own-site";
 import { announcementPushRounds } from "./push/push-send";
-import { ensureRecruitIndexes } from "./recruit-drive";
-import { ensureRobotLogIndexes } from "./robot-log-store";
-import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { registerAccountLinkRoutes } from "./routes/account-links";
 import { registerAchievementRoutes } from "./routes/achievements";
 import { registerAdminRoutes } from "./routes/admin";
@@ -101,18 +79,15 @@ import { registerLiveCountRoutes } from "./routes/live-counts";
 import { registerLiveRadarRoutes } from "./routes/live-radar";
 import { registerLiveWatchRoutes } from "./routes/live-watch";
 import { registerLoadoutRoutes } from "./routes/loadout";
-import {
-	ensureMatchRatingIndexes,
-	registerMatchRatingRoutes,
-} from "./routes/match-ratings";
+import { registerMatchRatingRoutes } from "./routes/match-ratings";
 import { registerPublicMatchRatingRoutes } from "./routes/match-ratings-public";
 import { registerMatchmakingSettingsRoutes } from "./routes/matchmaking-settings";
 import { registerModeRecordsRoutes } from "./routes/mode-records";
-import { ensureMvmStatsIndexes } from "./routes/mvm-stats";
 import { registerNotificationRoutes } from "./routes/notifications";
 import { registerPartyRoutes } from "./routes/party";
 import { registerPartyChatRoutes } from "./routes/party-chat";
 import { registerPlayerRoutes } from "./routes/player";
+import { registerPlayerMissionRoutes } from "./routes/player-missions";
 import { registerPortalRoutes } from "./routes/portal";
 import { registerPostMatchRoutes } from "./routes/post-match";
 import { registerPublicReadRoutes } from "./routes/public-reads";
@@ -120,20 +95,14 @@ import { registerQueueRoutes } from "./routes/queue";
 import { registerRecordsGateRoutes } from "./routes/records-gate";
 import { registerRobotRoutes } from "./routes/robots";
 import { registerRunPickRoutes } from "./routes/run-picks";
-import {
-	ensureRunStatsIndexes,
-	registerRunStatsRoutes,
-} from "./routes/run-stats";
+import { registerRunStatsRoutes } from "./routes/run-stats";
 import { registerSeasonPassRoutes } from "./routes/season-pass";
 import { registerServerAccessRoutes } from "./routes/server-access";
 import { registerServerBuildRoutes } from "./routes/server-builds";
 import { registerServiceRoutes } from "./routes/service";
 import { registerShortHandedRoutes } from "./routes/short-handed";
 import { registerShowcaseRoutes } from "./routes/showcase";
-import {
-	ensureSiteRatingIndexes,
-	registerSiteRatingRoutes,
-} from "./routes/site-ratings";
+import { registerSiteRatingRoutes } from "./routes/site-ratings";
 import { registerStaffRoutes } from "./routes/staff";
 import { registerStaffGameBanRoutes } from "./routes/staff-game-bans";
 import { registerStatusRoutes } from "./routes/status";
@@ -149,31 +118,22 @@ import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
 import { registerTunableRoutes } from "./routes/tunables";
 import { registerWeaponRoutes } from "./routes/weapons";
-import { ensureXpromoIndexes, registerXpromoRoutes } from "./routes/xpromo";
-import { ensureRunPickIndexes } from "./run-picks-store";
+import { registerXpromoRoutes } from "./routes/xpromo";
 import { aiRequestSchema } from "./schemas";
-import { ensureSeasonPassIndexes } from "./season-pass-store";
-import { ensureSecondStepIndexes, secondStepNews } from "./second-step-news";
-import { ensureServiceBadgeIndexes } from "./service-store";
+import { secondStepNews } from "./second-step-news";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { Database } from "./services/database";
 import { GameServers } from "./services/game-servers";
 import { PostMatch } from "./services/post-match";
-import { ensureShowcaseIndexes } from "./showcase-store";
 import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
-import { ensureStaffIndexes } from "./staff-store";
-import { ensureReadIndexes } from "./store";
-import { ensureSurgeIndexes } from "./surge-store";
-import { ensureTicketIndexes } from "./tickets/ticket-store";
-import { ensureTimerIndexes } from "./timer-indexes";
+import { STARTUP_INDEXES } from "./startup-indexes";
 import { LOG_REDACT } from "./trace/secret-patterns";
 import {
 	API_BUILD,
 	requestIdMiddleware,
 	traceDrain,
 } from "./trace/trace-drain";
-import { ensureTraceIndexes, flushTraceQueue } from "./trace/trace-store";
-import { ensureWeaponMasteryIndexes } from "./weapon-mastery-store";
+import { flushTraceQueue } from "./trace/trace-store";
 
 // The Renown API. Hono routes the requests and runs the middleware. Each
 // handler is an Effect: its database, session and game server access are
@@ -280,6 +240,7 @@ registerServiceRoutes(app);
 registerBirthdayRoutes(app);
 registerDailyDutyRoutes(app);
 registerShowcaseRoutes(app);
+registerPlayerMissionRoutes(app);
 registerMatchRatingRoutes(app);
 registerPublicMatchRatingRoutes(app);
 registerSiteRatingRoutes(app);
@@ -373,53 +334,6 @@ const SHUTDOWN_GRACE_MS = 8000;
 function invalidatePortalBootstrap(): void {
 	runtime.runSync(BootstrapCache.use((cache) => cache.invalidate));
 }
-
-/**
- * The indexes the API makes at start: unique ones among them are what keep a
- * payout, a claim or a mark to one row. The model tests (src/tear) make them
- * on their own database the same way.
- */
-const STARTUP_INDEXES = [
-	ensureReadIndexes,
-	ensureTimerIndexes,
-	ensureRunStatsIndexes,
-	ensureMvmStatsIndexes,
-	ensureRobotLogIndexes,
-	ensureWeaponMasteryIndexes,
-	ensureAchievementIndexes,
-	ensureMasteryIndexes,
-	ensureCollectorIndexes,
-	ensureContractPayoutIndexes,
-	ensureContractRotationIndexes,
-	ensureRotationClearIndexes,
-	ensureClassClearIndexes,
-	ensureCountryIndexes,
-	ensureRecruitIndexes,
-	ensureShowcaseIndexes,
-	ensureServiceBadgeIndexes,
-	ensureBirthdayIndexes,
-	ensureDailyDutyIndexes,
-	ensureMatchRatingIndexes,
-	ensureSiteRatingIndexes,
-	ensureXpromoIndexes,
-	ensureCommunityGoalIndexes,
-	ensureSeasonPassIndexes,
-	ensureNotificationIndexes,
-	ensureAnnouncementIndexes,
-	ensureSurgeIndexes,
-	ensureRunPickIndexes,
-	ensureChatIndexes,
-	ensurePartyChatIndexes,
-	ensureChatModerationIndexes,
-	ensureStaffIndexes,
-	ensureDiscordIndexes,
-	ensureAccountLinkIndexes,
-	ensureBarIndexes,
-	ensureAccountIndexes,
-	ensureTraceIndexes,
-	ensureTicketIndexes,
-	ensureSecondStepIndexes,
-] as const;
 
 /** Makes every start-up index and waits for them all. */
 async function ensureStartupIndexes(): Promise<void> {

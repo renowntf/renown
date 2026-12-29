@@ -1,0 +1,82 @@
+---
+title: Mission workshop
+description: Make your own Mann vs. Machine mission on the site. Pick a map, the robots and the money, share it on its own page, and play the .pop file on your own server.
+icon: Hammer
+---
+
+<PageHero
+  art="/assets/maps/backgrounds/decoy-1.webp"
+  alt="Decoy, a stock MvM map"
+  kicker="You are the one sending the robots."
+  line="Make a mission at renown.tf/workshop, no text files needed"
+  facts={[["Maps", "6"], ["Waves", "Up to 10"], ["Squads", "12 a wave"], ["Missions", "20 each"]]}
+/>
+
+<InShort>
+- **Make a mission in your browser.** Pick a map, add waves, and fill each wave with squads of robots.
+- **See it while you make it.** The wave bar and the robot in 3D change with every step.
+- **It saves by itself.** Open it on your phone later and go on where you stopped.
+- **Only you see it until you share it.** A shared mission gets its own page with a link.
+- **Take the .pop file with you.** Anyone can play it on their own TF2 or server.
+</InShort>
+
+<Flow
+  steps={[
+    ["Open the workshop", "It is in the menu, or at renown.tf/workshop. Sign in to make a mission."],
+    ["Pick a map", "Each one has its own entrances and Tank paths."],
+    ["Fill the waves", "Add a squad, pick its robot, and say how many come and when."],
+    ["Share it", "Your mission gets a page that everyone can open."],
+    ["Play it", "Download the .pop file and start it on your own server."],
+  ]}
+/>
+
+## What you set
+
+| | |
+| --- | --- |
+| Name | 3 to 48 characters. You can add a description of up to 300 |
+| Map | BigRock, Coal Town, Decoy, Ghost Town, Mannworks or Rottenburg |
+| Credits to start with | 0 to 10,000 |
+| Waves | 1 to 10, each with 1 to 12 squads |
+| Credits of a wave | 0 to 5,000. The wave's robots drop them |
+
+Words that are blocked in the [chat](/docs/global-chat) are masked in the name and the description too.
+
+## A squad
+
+A squad is one kind of robot. The list has the regular robots of the classes, their giants and bosses, and the Tank. It has no Engineers and no Sentry Busters, because they need more than a place in a wave.
+
+| Setting | What it does |
+| --- | --- |
+| Robots | How many come in all: up to 100 |
+| Walk in together | How many come through the entrance as one group |
+| On the map at once | The most of this squad that stand at the same time: up to 22 |
+| First comes after | Seconds before the first one: 0 to 300 |
+| Between groups | Seconds from one group to the next: 0 to 120 |
+| Entrance | Where they come in. "Usual" takes the giants' entrance for a giant, if the map has one |
+| Skill | Easy, Normal, Hard or Expert, or the robot's own |
+| Wait for the squad above | The squad starts when the one above it is destroyed |
+
+A Tank squad has 1 to 4 Tanks, each with 1,000 to 60,000 health, and a path instead of an entrance.
+
+## Saving
+
+Every change is saved a moment after you make it. The editor says when it is saved. When your connection drops, it tries again by itself.
+
+If the same mission is open in two tabs, the newer save stays. The older tab tells you, and never writes over it.
+
+## Sharing
+
+- A mission is a draft until you choose **Share the mission**. Nobody else can open a draft.
+- The page shows the mission as it was when you shared it. Go on changing it, and choose **Update its page** when the new version is ready.
+- **Stop sharing** takes the page away. Your mission stays with you.
+- Staff can take a page down. You then read the reason in the editor, and you can still change and download the mission.
+
+## Playing it
+
+1. Choose **Download .pop**.
+2. Put the file in `tf/scripts/population` of your own TF2 or server.
+3. Start the mission's map.
+4. Pick the mission in the server console with `tf_mvm_popfile`, for example `tf_mvm_popfile mvm_decoy_two_cities`. Leave out `.pop`.
+
+The file uses only robots and entrances that TF2 has, so other players need no download. Renown's own servers do not play workshop missions, so they pay no XP and no drops. See [Rotations and maps](/docs/rotations) for the missions that do.

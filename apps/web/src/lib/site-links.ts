@@ -35,6 +35,9 @@ export const SUPPORT_HREF = "/support";
  * opens it during a match. */
 export const LIVE_HREF = "/live";
 
+/** The Mission workshop, where players make their own missions. */
+export const WORKSHOP_HREF = "/workshop";
+
 /** The system menu's Pages, in short groups. */
 export const MENU_PAGES: readonly SiteLinkGroup[] = [
 	{
@@ -45,6 +48,7 @@ export const MENU_PAGES: readonly SiteLinkGroup[] = [
 				label: playlistById(id).label,
 			})),
 			{ href: AOT_SITE_URL, label: "Attack on Teufort" },
+			{ href: WORKSHOP_HREF, label: "Mission workshop" },
 		],
 	},
 	{

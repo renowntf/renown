@@ -47,7 +47,8 @@ export async function readApi<T>(
  *  back. Null when there is no API or no answer at all. */
 export async function readApiAnswer<T>(
 	path: string,
-	read: (status: number, body: unknown) => T | null
+	read: (status: number, body: unknown) => T | null,
+	options: ReadOptions = {}
 ): Promise<T | null> {
 	const base = apiBase();
 	if (!base) {
@@ -55,8 +56,8 @@ export async function readApiAnswer<T>(
 	}
 	try {
 		const response = await fetch(new URL(path, base), {
-			next: { revalidate: REVALIDATE_SECONDS },
-			signal: AbortSignal.timeout(TIMEOUT_MS),
+			next: { revalidate: options.revalidateSeconds ?? REVALIDATE_SECONDS },
+			signal: AbortSignal.timeout(options.timeoutMs ?? TIMEOUT_MS),
 		});
 		const body: unknown = await response.json().catch(() => null);
 		return read(response.status, body);

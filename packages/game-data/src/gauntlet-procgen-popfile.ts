@@ -24,6 +24,12 @@ export function gauntletPopfileHeader(mission: GauntletMission): string {
 	return `// renown-gauntlet v${mission.version} ${mission.code} ${mission.map} ${mission.waves.length}`;
 }
 
+/** What a popfile needs of a mission. */
+export type PopfileSchedule = Pick<
+	GauntletMission,
+	"routes" | "startingCurrency" | "support" | "waves"
+>;
+
 const quote = (value: string) => `"${value}"`;
 
 class Writer {
@@ -84,7 +90,7 @@ function writeSupport(
 function writeSpawn(
 	out: Writer,
 	spawn: GauntletSpawnSpec,
-	mission: GauntletMission
+	mission: PopfileSchedule
 ) {
 	out.open("WaveSpawn");
 	out.key("Name", spawn.name);
@@ -129,11 +135,29 @@ function writeSpawn(
 
 /** The mission as popfile text. */
 export function renderGauntletPopfile(mission: GauntletMission): string {
-	const out = new Writer();
-	out.line(gauntletPopfileHeader(mission));
-	out.line(
-		`// Renown Gauntlet: seed ${formatGauntletSeed(mission.code)} on ${mission.map}, ${GAUNTLET_TIER_LABELS[mission.tier]}, ${mission.mercs} merc${mission.mercs === 1 ? "" : "s"}. Play it again with !seed ${formatGauntletSeed(mission.code)}.`
+	return renderPopfile(
+		[
+			gauntletPopfileHeader(mission),
+			`// Renown Gauntlet: seed ${formatGauntletSeed(mission.code)} on ${mission.map}, ${GAUNTLET_TIER_LABELS[mission.tier]}, ${mission.mercs} merc${mission.mercs === 1 ? "" : "s"}. Play it again with !seed ${formatGauntletSeed(mission.code)}.`,
+		],
+		mission
 	);
+}
+
+/**
+ * A wave schedule as popfile text, under its comment lines. The Gauntlet and
+ * the Mission workshop (player-mission-popfile.ts) both write with it. Values
+ * are quoted as they are, so callers pass only names from the game data and
+ * numbers here, never a player's text.
+ */
+export function renderPopfile(
+	comments: readonly string[],
+	mission: PopfileSchedule
+): string {
+	const out = new Writer();
+	for (const comment of comments) {
+		out.line(comment);
+	}
 	out.line("#base robot_standard.pop");
 	out.line("#base robot_giant.pop");
 	out.line("");

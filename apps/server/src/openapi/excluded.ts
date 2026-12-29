@@ -132,6 +132,16 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	},
 	{ method: "get", path: "/api/game/staff", reason: "game-server" },
 	{ method: "post", path: "/api/game/staff/bans", reason: "game-server" },
+	{
+		method: "post",
+		path: "/api/renown/admin/player-missions/:id/takedown",
+		reason: "admin",
+	},
+	{
+		method: "delete",
+		path: "/api/renown/admin/player-missions/:id/takedown",
+		reason: "admin",
+	},
 	{ method: "get", path: "/api/renown/admin/surges", reason: "admin" },
 	{
 		method: "post",

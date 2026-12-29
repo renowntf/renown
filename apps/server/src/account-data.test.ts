@@ -272,3 +272,18 @@ test("tickets of an email account go to the Steam account", async () => {
 		{ _id: 1003, status: "open", updatedAt: LATE, userId: "someone-else" },
 	]);
 });
+
+test("missions of the workshop move to the staying account", async () => {
+	database.seed("renown_player_missions", [
+		{ _id: "missionaaaa1", owner: join.fromUserId },
+		{ _id: "missionaaaa2", owner: "someone-else" },
+	]);
+	await joinAccountData(db, join, NOW);
+	await joinAccountData(db, join, NOW);
+	expect(stored("renown_player_missions", "missionaaaa1")?.owner).toBe(
+		join.intoUserId
+	);
+	expect(stored("renown_player_missions", "missionaaaa2")?.owner).toBe(
+		"someone-else"
+	);
+});

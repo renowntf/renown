@@ -6,6 +6,7 @@ import {
 	type StoredAnnouncementMark,
 } from "./announcement-store";
 import type { StoredEnlistment } from "./enlistment";
+import { joinPlayerMissions } from "./player-mission-store";
 import type { StoredProfile } from "./portal-store";
 import {
 	ENLISTMENTS,
@@ -174,6 +175,7 @@ export async function joinAccountData(
 	await joinProfiles(db, join);
 	await moveAnnouncementMarks(db, join.fromUserId, join.steamId);
 	await joinTickets(db, join);
+	await joinPlayerMissions(db, join);
 }
 
 /** An account connected Steam: its place on the list is a Steam one now. */

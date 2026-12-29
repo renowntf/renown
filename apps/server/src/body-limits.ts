@@ -259,6 +259,16 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/admin/surges/*",
 	},
 	{
+		error: "The mission is too large",
+		maxSize: 40_000,
+		path: "/api/renown/mission-maker/*",
+	},
+	{
+		error: "The takedown is too large",
+		maxSize: 2048,
+		path: "/api/renown/admin/player-missions/*",
+	},
+	{
 		error: "Interaction is too large",
 		maxSize: 65_536,
 		path: "/api/discord/interactions",

@@ -1,0 +1,206 @@
+// The workshop's requests to the API. Every one is safe to send again.
+
+import { env } from "@renown/env/web";
+import {
+	type OwnPlayerMission,
+	type PlayerMission,
+	playerMissionPopfileName,
+} from "@renown/game-data";
+
+import { filledText, isRecord } from "@/lib/api-read";
+import { readWithProgress, saveBlob } from "@/lib/download-file";
+import { steppedFetch } from "@/lib/second-step";
+
+import type { SaveAnswer } from "./mission-saver";
+import { parseOwnMission, parseOwnMissions } from "./workshop-parse";
+
+const MAKER_API = "/api/renown/mission-maker";
+const SHARED_API = "/api/renown/player-missions";
+const TAKEDOWN_API = "/api/renown/admin/player-missions";
+const AWAY = "The workshop could not be reached.";
+
+const apiUrl = (path: string) => new URL(path, env.NEXT_PUBLIC_SERVER_URL);
+
+interface Reply {
+	body: unknown;
+	response: Response;
+}
+
+/** Asks the API once. Null when the request did not get through. */
+async function ask(path: string, init: RequestInit): Promise<Reply | null> {
+	try {
+		const response = await fetch(apiUrl(path), {
+			cache: "no-store",
+			credentials: "include",
+			...init,
+		});
+		return { body: await response.json().catch(() => null), response };
+	} catch {
+		return null;
+	}
+}
+
+/** The API's own words for a refusal. */
+function messageOf(reply: Reply | null): string {
+	const body = reply?.body;
+	return (isRecord(body) ? filledText(body.error) : null) ?? AWAY;
+}
+
+/** The save on its way: a page that lists the missions waits for it, so the
+ * list never shows the mission as it was before the last change. */
+let lastSave: Promise<unknown> = Promise.resolve();
+
+export type Loaded<T> =
+	| { kind: "failed" }
+	| { kind: "loaded"; value: T }
+	| { kind: "missing" }
+	| { kind: "signed-out" };
+
+function loaded<T>(reply: Reply | null, value: T | null): Loaded<T> {
+	switch (reply?.response.status) {
+		case 200:
+			return value === null ? { kind: "failed" } : { kind: "loaded", value };
+		case 401:
+			return { kind: "signed-out" };
+		case 404:
+			return { kind: "missing" };
+		default:
+			return { kind: "failed" };
+	}
+}
+
+export async function loadOwnMissions(): Promise<Loaded<OwnPlayerMission[]>> {
+	await lastSave;
+	const reply = await ask(MAKER_API, {});
+	return loaded(reply, parseOwnMissions(reply?.body));
+}
+
+export async function loadOwnMission(
+	id: string
+): Promise<Loaded<OwnPlayerMission>> {
+	await lastSave;
+	const reply = await ask(`${MAKER_API}/${id}`, {});
+	return loaded(reply, parseOwnMission(reply?.body));
+}
+
+function saveAnswer(reply: Reply | null): SaveAnswer {
+	const own = reply?.response.ok ? parseOwnMission(reply.body) : null;
+	if (own) {
+		return { kind: "saved", own };
+	}
+	const message = messageOf(reply);
+	switch (reply?.response.status) {
+		case 409:
+			return { kind: "changed", message };
+		case 400:
+		case 403:
+		case 413:
+			return { kind: "refused", message, over: false };
+		case 401:
+			return {
+				kind: "refused",
+				message: "You are signed out. Sign in again to go on.",
+				over: true,
+			};
+		case 404:
+			return { kind: "refused", message, over: true };
+		case 429: {
+			const seconds = Number(reply?.response.headers.get("Retry-After"));
+			return seconds > 0
+				? { kind: "later", message, waitMs: seconds * 1000 }
+				: { kind: "later", message };
+		}
+		default:
+			return { kind: "later", message };
+	}
+}
+
+export async function saveMission(
+	id: string,
+	mission: PlayerMission,
+	revision: number
+): Promise<SaveAnswer> {
+	const sent = ask(`${MAKER_API}/${id}`, {
+		body: JSON.stringify({ mission, revision }),
+		headers: { "content-type": "application/json" },
+		// The last save goes through when the tab closes right after a change.
+		keepalive: true,
+		method: "PUT",
+	});
+	lastSave = sent;
+	return saveAnswer(await sent);
+}
+
+export type Changed = { own: OwnPlayerMission } | { problem: string };
+
+/** Puts the save the maker has on the screen on the mission's page, or
+ * takes the page away (null). */
+export async function shareMission(
+	id: string,
+	revision: number | null
+): Promise<Changed> {
+	const reply = await ask(
+		`${MAKER_API}/${id}/share`,
+		revision === null
+			? { method: "DELETE" }
+			: {
+					body: JSON.stringify({ revision }),
+					headers: { "content-type": "application/json" },
+					method: "POST",
+				}
+	);
+	const own = reply?.response.ok ? parseOwnMission(reply.body) : null;
+	return own ? { own } : { problem: messageOf(reply) };
+}
+
+/** Null when the mission is gone, or why it is not. */
+export async function deleteMission(id: string): Promise<string | null> {
+	const reply = await ask(`${MAKER_API}/${id}`, { method: "DELETE" });
+	return reply?.response.ok ? null : messageOf(reply);
+}
+
+/** Saves the mission as a .pop file: the maker's own draft, or a shared one. */
+export async function downloadPopfile(
+	file: { id: string; mission: PlayerMission; own: boolean },
+	report: (progress: number) => void
+): Promise<void> {
+	const { id, mission, own } = file;
+	const response = await fetch(
+		apiUrl(`${own ? MAKER_API : SHARED_API}/${id}/mission.pop`),
+		own ? { cache: "no-store", credentials: "include" } : {}
+	);
+	if (!response.ok) {
+		const body: unknown = await response.json().catch(() => null);
+		throw new Error(messageOf({ body, response }));
+	}
+	saveBlob(
+		await readWithProgress(response, report),
+		`${playerMissionPopfileName(mission, id)}.pop`
+	);
+}
+
+/** Staff take a shared page down with a reason, or put it back (null).
+ * Null when it is done, or why it is not. */
+export async function setTakedown(
+	id: string,
+	reason: string | null
+): Promise<string | null> {
+	const init: RequestInit =
+		reason === null
+			? { method: "DELETE" }
+			: {
+					body: JSON.stringify({ reason }),
+					headers: { "content-type": "application/json" },
+					method: "POST",
+				};
+	try {
+		const response = await steppedFetch(
+			apiUrl(`${TAKEDOWN_API}/${id}/takedown`),
+			{ cache: "no-store", credentials: "include", ...init }
+		);
+		const body: unknown = await response.json().catch(() => null);
+		return response.ok ? null : messageOf({ body, response });
+	} catch {
+		return AWAY;
+	}
+}
