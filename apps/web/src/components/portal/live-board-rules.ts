@@ -43,6 +43,18 @@ export function shortNumber(value: number): string {
 	return `${(Math.floor(value / 100_000) / 10).toFixed(1)}M`;
 }
 
+/** What a match is called, and the map it is on when that is another name.
+ * Expeditions (and Raid, Escort and Gauntlet) have no missions: they go by
+ * their map, once. */
+export function boardTitle(
+	missionTitle: string,
+	mapLabel: string
+): { onMap: string | null; title: string } {
+	return missionTitle && missionTitle !== mapLabel
+		? { onMap: mapLabel, title: missionTitle }
+		: { onMap: null, title: mapLabel };
+}
+
 /** A name as the board prints it: no colour tags, never blank. */
 export function boardName(player: LiveMatchPlayer): string {
 	return (

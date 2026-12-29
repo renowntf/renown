@@ -186,6 +186,16 @@ describe("queueBarView", () => {
 		});
 	});
 
+	test("a match with no mission names its map once", () => {
+		const view = queueBarView(
+			input({ live: live({ missionTitle: "" }), liveMapLabel: "Mannworks" })
+		);
+		expect(view).toMatchObject({
+			detail: "Mannworks, wave 3 of 6",
+			spoken: "In match: Mannworks",
+		});
+	});
+
 	test("a merc still on the team screen reads that first", () => {
 		const you = (fields: object) =>
 			live({

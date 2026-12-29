@@ -36,7 +36,12 @@ import {
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
 import { AotTags } from "./aot-tags";
 import { hasRadarMap, RadarBoard } from "./live-board-radar";
-import { bestStats, boardContracts, boardPlayers } from "./live-board-rules";
+import {
+	bestStats,
+	boardContracts,
+	boardPlayers,
+	boardTitle,
+} from "./live-board-rules";
 import { LiveSide } from "./live-board-side";
 import { useMatchSounds } from "./live-board-sounds";
 import { LiveSquad } from "./live-board-squad";
@@ -87,8 +92,9 @@ export function LiveBoard({
 	const modifiers = playlist ? windowModifiers(playlist.current.modifiers) : [];
 	const mapLabel = findMapById(match.mapId)?.label ?? match.mapId;
 	const aotSide = aotMissionSide(match);
+	const { onMap, title } = boardTitle(match.missionTitle, mapLabel);
 	const facts = [
-		mapLabel,
+		onMap,
 		playlist?.playlist.label,
 		match.difficulty
 			? (DIFFICULTY_LABELS[match.difficulty] ?? match.difficulty)
@@ -151,7 +157,7 @@ export function LiveBoard({
 				<div className="lv-head__title">
 					<span className="lv-lamp">{lamp}</span>
 					<h2>
-						<Breakable text={match.missionTitle || mapLabel} />
+						<Breakable text={title} />
 					</h2>
 					<ul>
 						{facts.map((fact) => (
@@ -203,10 +209,8 @@ export function LiveBoard({
 				{/* The mission and map, never a server id or its address: the
 				    address rides only inside Rejoin's steam://connect link. */}
 				<p>
-					<b>{match.missionTitle || mapLabel}</b>
-					{match.missionTitle && match.missionTitle !== mapLabel ? (
-						<span>on {mapLabel}</span>
-					) : null}
+					<b>{title}</b>
+					{onMap ? <span>on {onMap}</span> : null}
 					<AotTags side={aotSide} size="sm" />
 					<ServerPing location={match.location} pingUrl={match.pingUrl} />
 				</p>

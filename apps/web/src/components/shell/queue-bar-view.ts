@@ -85,9 +85,11 @@ function upIn(left: number | null): string {
 }
 
 function liveView(live: LiveMatch, mapLabel: string | null): QueueBarView {
-	const where = mapLabel
-		? `${live.missionTitle} on ${mapLabel}`
-		: live.missionTitle;
+	// A mode without missions (Expeditions) goes by its map, once.
+	const where =
+		mapLabel && live.missionTitle && live.missionTitle !== mapLabel
+			? `${live.missionTitle} on ${mapLabel}`
+			: live.missionTitle || mapLabel || "";
 	let wave = `wave ${live.wave}${live.waves ? ` of ${live.waves}` : ""}`;
 	if (isEndlessSurvival(live)) {
 		wave = "endless survival";
