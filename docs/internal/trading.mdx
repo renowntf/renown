@@ -3,6 +3,8 @@ title: Trading
 description: The Mann Co. Trading Post on the Items page. Trade offers and live trades between mercs, in the manner of Steam, with the rules that keep it fair and free of real money.
 ---
 
+**Not live.** The API has no trades routes yet, so trading is switched off: `TRADING_LIVE` in `apps/web/src/components/use-trades.ts` is false, the site never calls `/api/renown/trades`, and the Trading tab and `/items#trade` stay hidden. Switch it on in the change that adds the routes; `apps/web/src/app/api-routes.test.ts` fails when the two disagree. The rest of this page is the design.
+
 Mercs can swap items with each other. It works the way Steam trading does, with the same two ways to trade, and it lives on the Items page next to the backpack and the Collector's Book, at `/items#trade`.
 
 ## The two ways to trade

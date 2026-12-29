@@ -216,7 +216,9 @@ DISCORD_GUILD_ID=<Renown's Discord server id>             # role sync
 The OAuth callback is `https://renown.tf/api/auth/callback/github`. The
 renowntf/renown webhook sends `pull_request` events as JSON to
 `https://api.renown.tf/api/github/webhook` with the same secret; an unsigned
-or wrongly signed delivery gets 401. Contributors are also read every hour.
+or wrongly signed delivery gets 401, and 503 means the secret is not set.
+Without the webhook the badge still comes, only later: the API reads the merged
+pull requests from GitHub again every six hours.
 The bot gives the `Renown Contributor` and `Renown Staff` roles only with
 Manage Roles, and only roles below its own; it makes a missing one itself.
 Until then the server logs the role names it cannot give. No Discord role

@@ -107,4 +107,4 @@ Trades have no API yet. When they land, the trade routes call `notify` for the m
 | A counter offer | `trade_countered` | "Saxton sent a counter offer." | `offerId` | `trade_countered:<offerId>:<round>` |
 | A live trade request | `trade_invite` | "Saxton wants to trade." | `inviteId`, `expiresAt` | `trade_invite:<inviteId>` |
 
-Link to `/trade?offer=<offerId>`. When an offer is answered, close its cards with `closeNotifications(db, steamId, { kind: "trade_offer", dataKey: "offerId", dataValue: offerId }, now)`.
+Link to `/items#trade`, as the site's own trade notices do (`TRADE_LINK` in `notification-producers.ts`). There is no `/trade` page. When an offer is answered, close its cards with `closeNotifications(db, steamId, { kind: "trade_offer", dataKey: "offerId", dataValue: offerId }, now)`.
