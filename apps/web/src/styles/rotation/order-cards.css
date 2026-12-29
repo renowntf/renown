@@ -129,11 +129,12 @@
 	opacity: 0.6;
 }
 
+/* The stamp lands beside the pay, in the place of the Track and Reroll
+ * buttons a finished order has no use for: clear of the title and the words. */
 .rot-stamp {
-	position: absolute;
-	top: 54px;
-	right: 14px;
-	font-size: 26px;
+	flex: none;
+	margin-left: auto;
+	font-size: 20px;
 	color: var(--rn-green-dark);
 	pointer-events: none;
 	background: rgba(243, 233, 207, 0.78);

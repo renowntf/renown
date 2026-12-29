@@ -127,10 +127,6 @@
 	border-top-color: rgba(42, 39, 37, 0.3);
 }
 
-.ct-pocket--daily .rot-stamp {
-	top: 106px;
-}
-
 /* ---------- Weekly operations: postcards tossed in loose ---------- */
 
 .ct-pocket--weekly .rot-weekly {
@@ -237,10 +233,6 @@
 	border-top-color: rgba(42, 39, 37, 0.25);
 }
 
-.ct-pocket--weekly .rot-card--weekly .rot-stamp {
-	top: 128px;
-}
-
 .ct-pocket--weekly .rot-star {
 	justify-self: center;
 	width: min(100%, 720px);
@@ -314,10 +306,6 @@
 		rotate: -0.8deg;
 	}
 
-	.ct-pocket--daily .rot-stamp {
-		top: 44px;
-	}
-
 	.ct-pocket--weekly .rot-weekly {
 		gap: 18px;
 		padding-top: 10px;
@@ -335,10 +323,6 @@
 
 	.ct-pocket--weekly .rot-card--weekly:nth-child(even) {
 		rotate: 1deg;
-	}
-
-	.ct-pocket--weekly .rot-card--weekly .rot-stamp {
-		top: 110px;
 	}
 }
 

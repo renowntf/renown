@@ -15,10 +15,6 @@
 		height: 96px;
 	}
 
-	.rot-card--weekly .rot-stamp {
-		top: 110px;
-	}
-
 	.rot-star {
 		grid-template-columns: auto minmax(0, 1fr);
 		padding: 14px 16px;

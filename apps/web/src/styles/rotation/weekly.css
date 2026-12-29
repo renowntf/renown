@@ -38,10 +38,6 @@
 	font-size: 28px;
 }
 
-.rot-card--weekly .rot-stamp {
-	top: 132px;
-}
-
 .rot-card--weekly.is-done .rot-card__photo img {
 	filter: grayscale(0.7);
 }
@@ -140,10 +136,12 @@
 }
 
 .rot-star .rot-stamp {
+	position: absolute;
 	top: 50%;
 	right: auto;
 	left: 58%;
-	margin-top: -18px;
+	margin: -18px 0 0;
+	font-size: 26px;
 	color: var(--rn-gold);
 	background: rgba(30, 26, 23, 0.85);
 	border-color: var(--rn-gold);

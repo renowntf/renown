@@ -148,8 +148,8 @@ export function DailyCard({
 						</span>
 					</span>
 				)}
+				{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
 			</div>
-			{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
 		</li>
 	);
 }
@@ -214,8 +214,8 @@ export function WeeklyCard({
 						/>
 					</span>
 				) : null}
+				{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
 			</div>
-			{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
 		</li>
 	);
 }
