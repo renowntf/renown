@@ -29,6 +29,8 @@
 //     perks for this run only, in the MOTD window or a menu, while the next
 //     wave waits (gauntlet_picks.inc).
 //
+//   gauntlet_mission.inc   a generated mission, a new one each run
+//   gauntlet_mission_pop.inc  its name, seed and file
 //   gauntlet_rules.inc     the pure rules (stars, boss waves, XP)
 //   gauntlet_catalog.inc   the perks, mirrored from game-data
 //   gauntlet_roll.inc      the seeded offer roll, mirrored from game-data
@@ -71,6 +73,7 @@ void CreateRenownGauntletConVars()
     g_CvarGauntletBossEvery = CreateConVar("renown_gauntlet_boss_every", "5", "Every this many Gauntlet waves a Halloween boss joins", FCVAR_NOTIFY, true, 1.0, true, 50.0);
     g_CvarGauntletWaveXp = CreateConVar("renown_gauntlet_wave_xp", "120", "XP for each Gauntlet wave a merc cleared, paid when their run ends", FCVAR_NOTIFY, true, 0.0, true, 5000.0);
     g_CvarGauntletBossXp = CreateConVar("renown_gauntlet_boss_xp", "400", "XP for each Gauntlet boss wave a merc cleared, paid when their run ends", FCVAR_NOTIFY, true, 0.0, true, 20000.0);
+    CreateRenownGauntletMissionConVars();
     CreateRenownGauntletLateConVars();
     CreateRenownGauntletWaveEndConVars();
     // renown_objective can make a run a Gauntlet without a playlist.
@@ -138,6 +141,7 @@ void ResetRenownGauntletRun()
     g_GauntletWaveLive = false;
     g_GauntletLost = false;
     g_GauntletUnusualNext = false;
+    ResetRenownGauntletMission();
     ResetRenownGauntletSquad();
     ResetRenownGauntletWaveEnd();
     for (int client = 1; client <= MaxClients; client++)
@@ -151,6 +155,7 @@ void RenownGauntletMapStart()
     ResetRenownGauntletPicksMap();
     PrecacheRenownGauntletCombat();
     ResetRenownGauntletRun();
+    RenownGauntletMissionMapStart();
 }
 
 // A new run (StartRenownRun): a new squad forms at its first wave, every
@@ -266,6 +271,7 @@ void TickRenownGauntlet()
     {
         return;
     }
+    TickRenownGauntletMission();
     TickRenownGauntletSquad();
     TickRenownGauntletLate();
     TickRenownGauntletPicks();
@@ -276,6 +282,8 @@ void TickRenownGauntlet()
 #include "renown/gauntlet_catalog.inc"
 #include "renown/gauntlet_roll.inc"
 #include "renown/gauntlet_squad.inc"
+#include "renown/gauntlet_mission_pop.inc"
+#include "renown/gauntlet_mission.inc"
 #include "renown/gauntlet_picks.inc"
 #include "renown/gauntlet_menu.inc"
 #include "renown/gauntlet_api.inc"

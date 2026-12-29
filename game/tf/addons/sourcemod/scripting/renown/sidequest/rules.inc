@@ -13,10 +13,38 @@
 #define SQ_KIND_DESTROY 3
 #define SQ_KIND_CAPTURE 4
 #define SQ_KIND_EXTRACT 5
-#define SQ_KIND_COUNT 6
+// From here on the kinds of renowntf/renown#281 (sidequest/more.inc).
+#define SQ_KIND_DEFUSE 6
+#define SQ_KIND_NEST 7
+#define SQ_KIND_TANK 8
+#define SQ_KIND_SNIPER 9
+#define SQ_KIND_MEDIC 10
+#define SQ_KIND_SUPPLY 11
+#define SQ_KIND_GOLD 12
+#define SQ_KIND_LINE 13
+#define SQ_KIND_GIANT 14
+#define SQ_KIND_MAGNET 15
+#define SQ_KIND_BUSTER 16
+#define SQ_KIND_CRITS 17
+#define SQ_KIND_NOSHOP 18
+#define SQ_KIND_LASTSTAND 19
+#define SQ_KIND_COUNT 20
 
-char g_SqKindIds[SQ_KIND_COUNT][] = { "escort", "protect", "defend", "destroy", "capture", "extract" };
-char g_SqKindTitles[SQ_KIND_COUNT][] = { "ESCORT THE COURIER", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY ROBOTS", "CAPTURE AND HOLD", "REACH EXTRACTION" };
+// The first kind of sidequest/more.inc.
+#define SQ_KIND_MORE SQ_KIND_DEFUSE
+// Room for renown_sidequest_kinds with every id in it.
+#define SQ_KIND_LIST_LENGTH 320
+
+char g_SqKindIds[SQ_KIND_COUNT][] = {
+    "escort", "protect", "defend", "destroy", "capture", "extract",
+    "defuse", "nest", "tank", "sniper", "medic", "supply", "gold",
+    "line", "giant", "magnet", "buster", "crits", "noshop", "laststand"
+};
+char g_SqKindTitles[SQ_KIND_COUNT][] = {
+    "ESCORT THE COURIER", "PROTECT THE ENGINEERS", "DEFEND THE SPOT", "DESTROY ROBOTS", "CAPTURE AND HOLD", "REACH EXTRACTION",
+    "DEFUSE THE BOMB", "ENGINEER NEST", "ROGUE TANK", "SNIPER NEST", "REVIVE THE MEDIC", "SUPPLY RUN", "GOLD RUSH",
+    "HOLD THE LINE", "GIANT HUNT", "MONEY MAGNET", "SENTRY BUSTER", "CRIT WINDOW", "NO UPGRADES", "LAST STAND"
+};
 
 // Robot classes by TFClassType, for "Destroy 1 Heavy" and "Destroy 6 Heavies".
 char g_SqClassNames[10][] = { "Robot", "Scout", "Sniper", "Soldier", "Demoman", "Medic", "Heavy", "Pyro", "Spy", "Engineer" };

@@ -4,7 +4,7 @@
 #define _RENOWN_MENU_LIVE_TESTS_INCLUDED
 
 // The menus in a running game (RENOWN_TESTS builds only). Included from
-// renown.sp's test block.
+// live_tests.inc.
 //
 // sm_renown_test_menus has a stand-in merc join as a Soldier, fills the
 // boards the way the API's answers are read (a season board of
@@ -14,8 +14,8 @@
 // TF2 shows it ("menus live: | <line>"). Each screen must fit TF2's menu and
 // show no Steam id; the season board is by season level, the nations have
 // their rows and the Shop has the one store, the Mann Co. Store. Last, the
-// merc types every screen's chat command. SourceMod sends no menus to bots,
-// so a bot gets only the panels: the boards, My rank and the pass must come.
+// merc types every screen's chat command: each must be there and open its own
+// screen. SourceMod sends bots no menu and no panel, so none is counted.
 // It prints "menus live: PASS|FAIL <check>" lines and "menus live: DONE
 // failed=<n>" (tools/plugin-test.ts --live menus).
 
@@ -428,10 +428,9 @@ void DrawRenownMenuLiveScreens(int client)
 // Store open renown.tf instead of a screen.
 void OpenRenownMenuLiveScreens(int client)
 {
-    char id[24], command[32], panels[384], menus[384];
-    panels[0] = '\0';
-    menus[0] = '\0';
-    bool sent = true;
+    char id[24], command[32], typed[512];
+    typed[0] = '\0';
+    bool right = true;
     for (int screen = 0; screen < RENOWN_SCREEN_COUNT; screen++)
     {
         RenownScreen which = view_as<RenownScreen>(screen);
@@ -440,27 +439,17 @@ void OpenRenownMenuLiveScreens(int client)
             continue;
         }
         GetRenownScreenId(which, id, sizeof(id));
-        CancelClientMenu(client, true);
         FormatEx(command, sizeof(command), "sm_%s", id);
+        if (!CommandExists(command) || FindRenownScreen(command) != which)
+        {
+            PrintToServer("%s menus live: !%s does not open its screen", RENOWN_TEST_TAG, id);
+            right = false;
+        }
         FakeClientCommand(client, command);
-        bool panel = GetClientMenu(client) == MenuSource_RawPanel;
-        if (panel)
-        {
-            Format(panels, sizeof(panels), "%s !%s", panels, id);
-        }
-        else
-        {
-            Format(menus, sizeof(menus), "%s !%s", menus, id);
-        }
-        if (which == RenownScreen_SeasonBoard || which == RenownScreen_CareerBoard || which == RenownScreen_MyRank || which == RenownScreen_Pass)
-        {
-            sent = sent && panel;
-        }
+        Format(typed, sizeof(typed), "%s !%s", typed, id);
     }
-    CancelClientMenu(client, true);
-    PrintToServer("%s menus live: sent the merc a panel:%s", RENOWN_TEST_TAG, panels);
-    PrintToServer("%s menus live: menus, which SourceMod sends to no bot:%s", RENOWN_TEST_TAG, menus);
-    NoteRenownMenuLive("!seasonboard, !careerboard, !rank and !pass send their panels", sent);
+    PrintToServer("%s menus live: the merc typed:%s", RENOWN_TEST_TAG, typed);
+    NoteRenownMenuLive("every screen's command is there and opens its own screen", right);
 }
 
 #endif
