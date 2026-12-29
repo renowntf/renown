@@ -190,7 +190,8 @@ void BeginRenownBotShop(int client)
         g_BotShopRefused[client][entry] = 0;
     }
     int bottle = KeepRenownBotBottle(client);
-    if (!EnsureRenownBotShopUpgrades() || bottle == -1)
+    // Without TF2Attributes the bot gets no canteen, so it keeps its cash.
+    if (!EnsureRenownBotShopUpgrades() || bottle == -1 || !CanRenownSellBotCanteens())
     {
         return;
     }

@@ -117,12 +117,8 @@ void InitRenownTests()
     CreateTimer(1.0, Timer_RenownTestMercs, 0, TIMER_REPEAT);
     // The queue the self-test plays (queue_ready_tests.inc).
     InitRenownQueueReadyTests();
-    // The live radar's objective on a real map (radar_live_tests.inc).
-    InitRenownRadarLiveTests();
-    // A stand-in Defender Bot at the station (bot_shop_tests.inc).
-    InitRenownBotShopLiveTests();
-    // Every menu screen drawn for a stand-in merc (menu_live_tests.inc).
-    InitRenownMenuLiveTests();
+    // The commands of the in-game checks (live_tests.inc).
+    InitRenownLiveTests();
     if (FindCommandLineParam("-renown_test"))
     {
         // Late enough for the map and every config to be up. No map-change
@@ -163,13 +159,6 @@ public Action Timer_RenownTestAutorun(Handle timer, any value)
         ServerCommand("quit");
     }
     return Plugin_Stop;
-}
-
-// Seconds a live check may run before the server quits.
-float GetRenownLiveBackstop(const char[] live)
-{
-    if (StrEqual(live, "sm_renown_test_spells") || StrEqual(live, "sm_renown_test_sidequest")) return 180.0;
-    return StrEqual(live, "sm_renown_test_revive") ? 90.0 : 10.0;
 }
 
 public Action Timer_RenownTestQuit(Handle timer, any value)
@@ -232,6 +221,8 @@ void RunRenownTests()
     // Defined in gauntlet_tests.inc: the Gauntlet and its game-data parity.
     // Pure rules, so they run before the suites that make bots.
     RunRenownGauntletTests();
+    // Defined in story_tests.inc: the story prototype's rules.
+    RunRenownStoryTests();
     // Defined in heads_tests.inc: robot heads and their game-data parity.
     RunRenownHeadTests();
     // Defined in mvm_stats_tests.inc: MvM stats and their game-data parity.

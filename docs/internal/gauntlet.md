@@ -140,6 +140,7 @@ The seed contracts every game server tracks: `gauntlet-into-the-gauntlet`
 | `POST /api/renown/server-picks` | Game server | Opens a round: each merc's offers and build; answers the round id, the deadline and one pick id per merc |
 | `GET /api/renown/server-picks/:pickRoundId` | Game server | The choices so far, and whether everyone has picked |
 | `POST /api/renown/server-picks/:pickRoundId/choices` | Game server | Picks taken in game (the menu, or the timeout's first offer) |
+| `GET /api/renown/gauntlet/mission.pop?map=&mission=&mercs=` | Anyone | A new generated mission as a TF2 popfile, for the map, the stock mission's difficulty and the squad's size; its seed is in the file. 422 for a map without generated missions |
 | `GET /api/renown/gauntlet/board` | Anyone | The week's and all time's deepest runs (the answer keeps its `dayKey` and `today` names; `dayKey` is now the week's key) |
 
 Game server routes take the sync token, like the server sync. Picks are kept
@@ -156,5 +157,6 @@ purpose `pick` signs the merc in and lands on `/pick`.
 | `renown_gauntlet_wave_xp` | `120` | XP per wave cleared at the end of a run |
 | `renown_gauntlet_boss_xp` | `400` | XP per boss wave cleared at the end of a run |
 | `renown_gauntlet_late_perks` | `10` | Most catch-up perks for a merc who joins late, one per cleared wave (0 = none) |
+| `renown_gauntlet_generated` | `1` | Each run plays a new generated mission from the API (`gauntlet_mission.inc`). 0, no answer in time or a map without them: the stock mission |
 | `renown_gauntlet_robot_still_seconds` | `45` | A robot that stood still out of sight this long is put near the mercs (0 = never) |
 | `renown_gauntlet_wave_quiet_seconds` | `180` | A wave with no robot down for this long is helped to its end (0 = never) |
