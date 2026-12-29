@@ -44,6 +44,11 @@
 	box-shadow: var(--rn-bevel), var(--rn-drop-3-50);
 }
 
+/* The icons came in the grey of the dark page, lost on the tan button. */
+#nd-page > div.border-b button svg {
+	color: inherit;
+}
+
 #nd-page > div.border-b button:hover,
 #nd-page > div.border-b > a:hover {
 	color: var(--rn-ink);
