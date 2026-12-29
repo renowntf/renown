@@ -20,11 +20,14 @@ import type { DebriefMerc, RunDebrief } from "@renown/game-data";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { sentenceCase } from "@/lib/sentence-case";
+
+import { ClassMark } from "../class-mark";
+import { type ClassTeam, classPicture } from "../class-mark-rules";
 import { createLootFx, type LootFx } from "./mannup-fx";
 import { type Group, MercLoot } from "./run-debrief-mannup-merc";
 import { LootFxContext } from "./run-debrief-mannup-slot";
 import type { Step } from "./run-debrief-reveal";
-import { CLASS_ICON_URLS } from "./shared";
 
 function groupsOf(expedition: boolean, rolls: number): readonly Group[] {
 	return [
@@ -71,6 +74,7 @@ export function MannUpLoot({
 	order,
 	pass,
 	rolls,
+	team = "red",
 }: {
 	done: boolean;
 	expedition: boolean;
@@ -79,6 +83,8 @@ export function MannUpLoot({
 	order: readonly DebriefMerc[];
 	pass: RunDebrief["pass"];
 	rolls: number;
+	/** The colour the squad wore. */
+	team?: ClassTeam;
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const [fx, setFx] = useState<LootFx | null>(null);
@@ -133,6 +139,7 @@ export function MannUpLoot({
 							key={entry.playerId}
 							onPick={pick}
 							started={isShown({ kind: "merc", merc: index })}
+							team={team}
 						/>
 					))}
 				</div>
@@ -153,7 +160,7 @@ export function MannUpLoot({
 	);
 }
 
-/** One merc's tab: their avatar, else their class's icon, else an initial. */
+/** One merc's tab: their avatar, else their class, else an initial. */
 function MercTab({
 	active,
 	done,
@@ -161,6 +168,7 @@ function MercTab({
 	index,
 	onPick,
 	started,
+	team,
 }: {
 	active: boolean;
 	done: boolean;
@@ -168,15 +176,23 @@ function MercTab({
 	index: number;
 	onPick: (tab: number) => void;
 	started: boolean;
+	team: ClassTeam;
 }) {
 	const click = useCallback(() => onPick(index), [onPick, index]);
-	const src =
-		entry.avatarUrl ??
-		(entry.classId ? CLASS_ICON_URLS[entry.classId] : undefined);
+	// The class shown in the avatar's place is in the tab's name too.
+	const classId =
+		!entry.avatarUrl && entry.classId && classPicture(entry.classId, 34)
+			? entry.classId
+			: null;
+	const label = [
+		entry.displayName,
+		entry.you ? "you" : null,
+		classId ? sentenceCase(classId) : null,
+	];
 	return (
 		<button
 			aria-controls="mu-panel"
-			aria-label={`${entry.displayName}${entry.you ? ", you" : ""}`}
+			aria-label={label.filter(Boolean).join(", ")}
 			aria-selected={active}
 			className="mu-tab"
 			data-done={done}
@@ -187,9 +203,19 @@ function MercTab({
 			role="tab"
 			type="button"
 		>
-			{src ? (
-				<Image alt="" height={40} src={src} unoptimized width={40} />
-			) : (
+			{entry.avatarUrl ? (
+				<Image
+					alt=""
+					height={40}
+					src={entry.avatarUrl}
+					unoptimized
+					width={40}
+				/>
+			) : null}
+			{classId ? (
+				<ClassMark classId={classId} named seat="tile" size={34} team={team} />
+			) : null}
+			{entry.avatarUrl || classId ? null : (
 				<b>{entry.displayName.charAt(0)}</b>
 			)}
 		</button>

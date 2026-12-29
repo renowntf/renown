@@ -19,9 +19,10 @@ import type { CSSProperties } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
+import { ClassMark } from "../class-mark";
+import { type ClassTeam, classPicture } from "../class-mark-rules";
 import { BarAmount } from "../tf-backpack-art";
 import { useCountUp } from "./run-debrief-reveal";
-import { CLASS_ICON_URLS } from "./shared";
 
 import "../../styles/heads.css";
 
@@ -74,6 +75,7 @@ export function DebriefHeads({
 	reader,
 	shown,
 	squad,
+	team = "red",
 }: {
 	/** The merc reading the report, if they played the run. */
 	reader: HeadCountMerc | null;
@@ -81,6 +83,8 @@ export function DebriefHeads({
 	shown: boolean;
 	/** A debrief's squad, or a plain report's Head count (parseHeadCount). */
 	squad: readonly HeadCountMerc[];
+	/** The colour the squad wore. */
+	team?: ClassTeam;
 }) {
 	const counts = squad.map((merc) => ({ merc, total: headsTotal(merc.heads) }));
 	const best = Math.max(0, ...counts.map((entry) => entry.total));
@@ -172,9 +176,7 @@ export function DebriefHeads({
 					{counts
 						.toSorted((a, b) => b.total - a.total)
 						.map(({ merc, total: theirs }) => {
-							const icon = merc.classId
-								? CLASS_ICON_URLS[merc.classId]
-								: undefined;
+							const known = merc.classId && classPicture(merc.classId, 28);
 							return (
 								<li
 									data-best={theirs === best}
@@ -186,13 +188,12 @@ export function DebriefHeads({
 										} as CSSProperties
 									}
 								>
-									{icon ? (
-										<Image
-											alt=""
-											height={28}
-											src={icon}
-											unoptimized
-											width={28}
+									{merc.classId && known ? (
+										<ClassMark
+											classId={merc.classId}
+											named={!merc.you}
+											size={28}
+											team={team}
 										/>
 									) : (
 										<span className="db-heads__noicon" />

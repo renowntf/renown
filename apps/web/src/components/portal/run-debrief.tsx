@@ -18,6 +18,7 @@ import {
 } from "@renown/game-data";
 import Image from "next/image";
 import { useMemo } from "react";
+import { mercTeam } from "../class-mark-rules";
 import { DebriefTaunts, useVictoryTaunt } from "../lobby/debrief-taunts";
 import { MapBackdrop } from "../lobby/map-backdrop";
 import { mapHeroImage } from "../playlist-data";
@@ -65,6 +66,7 @@ export function RunDebriefView({
 		? DIFFICULTY_NAMES[debrief.difficulty]
 		: null;
 	const rolls = debriefBonusRolls(debrief);
+	const team = mercTeam(run);
 	const reader = order.find((merc) => merc.you) ?? null;
 	// The squad on stage in their class models, before the loot.
 	const squad = useMemo(() => debriefLineup(debrief), [debrief]);
@@ -185,12 +187,14 @@ export function RunDebriefView({
 					order={order}
 					pass={debrief.pass}
 					rolls={rolls}
+					team={team}
 				/>
 
 				<DebriefHeads
 					reader={reader}
 					shown={done || isShown({ kind: "you" })}
 					squad={order}
+					team={team}
 				/>
 
 				{reader ? (
