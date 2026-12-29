@@ -5,18 +5,17 @@
 // with the pager under it. Cosmetics, Weapons and Card are this shelf with
 // their own item types; Taunts is the same shelf with one type.
 
-import Image from "next/image";
 import { type CSSProperties, useEffect, useMemo, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
 
+import { ClassMark } from "../class-mark";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { SkelLines } from "../skeleton-bars";
 import { ITEM_TIP_ROOM, StoreGoodTip } from "./item-tip";
 import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
 import { storeThing } from "./new-things";
-import { CLASS_ICON_URLS } from "./shared";
 import { useSlotTip } from "./slot-tip";
 import {
 	artZoom,
@@ -224,13 +223,7 @@ export function StoreItems({
 									title={sentenceCase(entry)}
 									type="button"
 								>
-									<Image
-										alt=""
-										height={30}
-										src={CLASS_ICON_URLS[entry] ?? ""}
-										unoptimized
-										width={30}
-									/>
+									<ClassMark classId={entry} named seat="tile" size={30} />
 								</button>
 							))}
 						</div>

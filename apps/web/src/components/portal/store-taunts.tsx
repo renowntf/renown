@@ -7,8 +7,8 @@
 
 import Image from "next/image";
 
+import { ClassMark } from "../class-mark";
 import type { LobbyTaunt } from "../lobby/taunts";
-import { CLASS_ICON_URLS } from "./shared";
 
 /** Taunts with no backpack icon in TF2's files: they show their class, or
  * the Renown rosette for every class. */
@@ -27,15 +27,22 @@ export function TauntArt({ taunt }: { taunt: LobbyTaunt }) {
 		);
 	}
 	const classId = taunt.classes?.[0];
+	if (classId) {
+		return (
+			<ClassMark
+				className="st-taunt__class"
+				classId={classId}
+				named
+				size={72}
+			/>
+		);
+	}
 	return (
 		<Image
 			alt=""
 			className="st-taunt__class"
 			height={72}
-			src={
-				(classId && CLASS_ICON_URLS[classId]) ||
-				"/assets/renown/logo/rosette.svg"
-			}
+			src="/assets/renown/logo/rosette.svg"
 			unoptimized
 			width={72}
 		/>
