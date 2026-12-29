@@ -55,7 +55,10 @@ import { staleCodeGuardScript } from "@/lib/stale-code-guard";
 
 const API_ORIGIN = new URL(env.NEXT_PUBLIC_SERVER_URL).origin;
 
+// Only the brand and update pages are set in it, so no page asks for it ahead
+// of its own art: a page that draws it still fetches it by itself.
 const geistSans = Geist({
+	preload: false,
 	subsets: ["latin"],
 	variable: "--font-geist-sans",
 });

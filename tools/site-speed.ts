@@ -12,7 +12,10 @@
 // few times in Chrome, one visit after the other, never as a load test.
 // Lighthouse gives the largest paint (LCP), the time the page is too busy to
 // answer (TBT), the layout shift (CLS) and the bytes, as a mid-range phone on
-// slow 4G would have them. Lighthouse taps nothing, so the answer to a tap
+// slow 4G would have them. It works the LCP out from every byte the page asks
+// for, so the same visits are also made on a line and a processor that really
+// are that slow: "LCP seen" is when the largest thing was drawn there.
+// Lighthouse taps nothing, so the answer to a tap
 // (INP) comes from real taps in a Chrome slowed down four times.
 
 import { spawnSync } from "node:child_process";
@@ -78,11 +81,15 @@ function bytes(report: Report, type: string): number {
 const nameOf = (page: string) => page.slice(1).replaceAll("/", "-") || "home";
 const rowFile = (page: string) => join(folder, `${nameOf(page)}.row.md`);
 const notMeasured = (page: string) =>
-	`| \`${page}\` | not measured | | | | | | | | |`;
+	`| \`${page}\` | not measured | | | | | | | | | |`;
 
-/** One visit to `page` with nothing in the browser's cache. */
-function visit(page: string, run: number): Speed | null {
-	const path = join(folder, `${nameOf(page)}-${run}.json`);
+/** One visit to `page` with nothing in the browser's cache. `slowed`: on a
+ * line and a processor held as slow as the phone's, not worked out after. */
+function visit(page: string, run: number, slowed = false): Speed | null {
+	const path = join(
+		folder,
+		`${nameOf(page)}-${slowed ? "slowed-" : ""}${run}.json`
+	);
 	const { status } = spawnSync(
 		"npx",
 		[
@@ -93,6 +100,7 @@ function visit(page: string, run: number): Speed | null {
 			"--output=json",
 			`--output-path=${path}`,
 			"--quiet",
+			...(slowed ? ["--throttling-method=devtools"] : []),
 			"--chrome-flags=--headless=new --no-sandbox",
 		],
 		{ stdio: "inherit", timeout: 180_000 }
@@ -152,10 +160,15 @@ const kilobytes = (size: number) => `${Math.round(size / 1024)} KB`;
 async function measure(page: string) {
 	mkdirSync(folder, { recursive: true });
 	const visits: Speed[] = [];
+	const seen: number[] = [];
 	for (let run = 1; run <= RUNS; run += 1) {
 		const speed = visit(page, run);
 		if (speed) {
 			visits.push(speed);
+		}
+		const slowed = visit(page, run, true);
+		if (slowed) {
+			seen.push(slowed.lcp);
 		}
 	}
 	const tap = await slowestTap(page);
@@ -164,7 +177,7 @@ async function measure(page: string) {
 	const row =
 		visits.length === 0
 			? notMeasured(page)
-			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${tap === null ? "not measured" : `${Math.round(tap)} ms`} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
+			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${seen.length === 0 ? "not measured" : seconds(median(seen))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${tap === null ? "not measured" : `${Math.round(tap)} ms`} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
 	writeFileSync(rowFile(page), `${row}\n`);
 	console.log(row);
 }
@@ -178,8 +191,8 @@ function writeTable() {
 			: notMeasured(page)
 	);
 	const table = `${[
-		"| Page | Score | FCP | LCP | TBT | CLS | INP (menu) | JavaScript | Images | Everything |",
-		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+		"| Page | Score | FCP | LCP | LCP seen | TBT | CLS | INP (menu) | JavaScript | Images | Everything |",
+		"| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
 		...rows,
 	].join("\n")}\n`;
 	writeFileSync(join(folder, "table.md"), table);
