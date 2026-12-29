@@ -24,6 +24,7 @@ import {
 
 import { CommunityGoalCard } from "../community/community-goal-card";
 import type { GoalFeed } from "../community/goal-card-pick";
+import { FundingLine } from "../funding-line";
 import { AnnouncementBanner } from "../notifications/announcement-banner";
 import { formatMultiplier } from "../playlist-data";
 import { AotTags } from "../portal/aot-tags";
@@ -92,6 +93,7 @@ function TodayPanel({
 				}
 			>
 				{list}
+				<FundingLine />
 			</CredenzaContent>
 		);
 	}
@@ -108,6 +110,7 @@ function TodayPanel({
 				</button>
 			</header>
 			{list}
+			<FundingLine />
 		</div>
 	);
 }

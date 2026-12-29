@@ -22,6 +22,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { useTimeZone } from "@/lib/time-zone/store";
+import { FundingLine } from "../funding-line";
 import { mapThumbnail } from "../map-photos";
 import { DIFFICULTY_LABELS } from "../playlist-data";
 import { timeAgo } from "../timer-words";
@@ -252,6 +253,7 @@ export function WatchList({
 					)}
 				</div>
 			)}
+			<FundingLine />
 		</section>
 	);
 }

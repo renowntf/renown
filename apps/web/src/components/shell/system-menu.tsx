@@ -4,7 +4,8 @@
 // matchmaking settings, full screen, sound and music levels, snow, low
 // performance mode, the manual, Host a Renown
 // server, Report a problem, Admin (staff only), Account, Sign out, the pages
-// no tab opens, the keys, the small print and the build.
+// no tab opens, the keys, how Renown is paid for, the small print and the
+// build.
 // What a website keeps in a footer lives here, so no screen ends in one.
 
 import { staffRoleOf } from "@renown/game-data";
@@ -21,6 +22,7 @@ import {
 	SUPPORT_HREF,
 } from "../../lib/site-links";
 
+import { FundingLine } from "../funding-line";
 import { HostServerButton } from "../host-server-button";
 import { PartySheet, SheetHead } from "../portal/party-parts";
 import { SnowToggle } from "../seasonal-effects";
@@ -203,6 +205,7 @@ export function SystemMenu({
 					</div>
 				))}
 			</dl>
+			<FundingLine onOpen={onClose} />
 			<p className="sm__legal">{LEGAL}</p>
 			<BuildLine />
 		</PartySheet>

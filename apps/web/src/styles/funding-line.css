@@ -1,0 +1,39 @@
+/* How Renown is paid for, in one small line (components/funding-line.tsx).
+ * Cream on the dark screens; ink on the system menu's paper. */
+
+.fund-line {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--rn-muted);
+}
+
+.fund-line a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}
+
+.fund-line a:hover,
+.fund-line a:focus-visible {
+	color: var(--rn-cream);
+}
+
+/* The foot of the Today panel: under the list, so it never scrolls away. */
+.lb-orders > .fund-line {
+	padding: 8px 14px 10px;
+}
+
+.lb-today .fund-line {
+	padding: 0 12px 14px;
+}
+
+.sm .fund-line {
+	margin: 0 0 6px;
+	color: var(--rn-ink-soft);
+}
+
+.sm .fund-line a:hover,
+.sm .fund-line a:focus-visible {
+	color: var(--rn-ink);
+}
