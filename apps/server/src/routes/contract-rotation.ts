@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
 	readRotation,
 	rerollRotationContract,
+	trackContract,
 } from "../contract-rotation-store";
 import {
 	type AppEnv,
@@ -34,6 +35,9 @@ import { requireOwnSite } from "./queue";
 //        contract of the current period, ContractRerollAnswer. 409 when it
 //        is finished, was rerolled already, or no reroll is left. Sent again
 //        for a contract already swapped, it answers the same swap.
+//   POST /api/renown/contracts/track      { contractId, tracked }. Tracks one
+//        open contract in the game's side panel, or stops, ContractTrackAnswer.
+//        409 when it is finished or the merc tracks the most already.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const PUBLIC = {
@@ -45,6 +49,7 @@ const UNAVAILABLE = "Daily orders are not available right now";
 const rerollSchema = z
 	.object({ contractId: z.string().regex(/^[a-z0-9-]{1,96}$/) })
 	.strict();
+const trackSchema = rerollSchema.extend({ tracked: z.boolean() }).strict();
 
 export function registerContractRotationRoutes(app: Hono<AppEnv>): void {
 	app.get(
@@ -90,6 +95,37 @@ export function registerContractRotationRoutes(app: Hono<AppEnv>): void {
 					.run((db) =>
 						rerollRotationContract(db, steamId, body.contractId, now)
 					)
+					.pipe(orUnavailable(UNAVAILABLE));
+				if ("error" in answer) {
+					return yield* refuse(answer.status, answer.error, PRIVATE);
+				}
+				return c.json(answer, 200, PRIVATE);
+			})
+		)
+	);
+
+	app.post(
+		"/api/renown/contracts/track",
+		route(
+			Effect.fn("POST /api/renown/contracts/track")(function* (c) {
+				const database = yield* Database;
+				yield* requireOwnSite(c, "Tracking comes from Renown only");
+				const session = yield* requireSession(c, PRIVATE);
+				yield* requireJson(c, "Tracking must be JSON");
+				const { contractId, tracked } = yield* decode(
+					trackSchema,
+					yield* jsonBody(c),
+					400,
+					"Say which contract to track."
+				);
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"track",
+					PRIVATE
+				);
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const answer = yield* database
+					.run((db) => trackContract(db, steamId, contractId, tracked, now))
 					.pipe(orUnavailable(UNAVAILABLE));
 				if ("error" in answer) {
 					return yield* refuse(answer.status, answer.error, PRIVATE);

@@ -88,6 +88,7 @@ Public. Signed in, it carries the merc's progress and rerolls; signed out, the s
 | `mapId`, `missionId` | Optional. A map id (`mvm_bigrock`) and a population file id from the mission catalog (`mvm_mannhattan_advanced1`). The site shows the mission's name and map, or the map label. |
 | `reward.bars` | Australium bars, a whole number. Shown as the bar icon and the number. |
 | `completedAt` | Optional ISO time. An order is done when this is set or `progress >= goal`. |
+| `tracked` | `true` on a contract the merc tracks. Left out otherwise, and for a guest. |
 | `bonus.completed` | The weekly star is earned. |
 
 The parser also reads a few other names for the same fields (`resetAt`, `rerolls`, `orders`, `target`, `bonusXp`, `map`, `mission`, `completed: true`), and shows at most 5 daily and 10 weekly contracts.
@@ -107,6 +108,12 @@ Answer: `{ "contract": { ...the new contract }, "rerollsLeft": 1 }`. A bare cont
 | 409 | Its day or week has ended, it was rerolled already, it is complete, no reroll is left, or the account has no Steam sign-in | The `error` text, for example "No rerolls left today. Daily duty star days give Contract Rerolls." |
 
 Errors as `{ "error": "Short sentence for the player." }` (under 160 characters); the site shows it in a toast.
+
+### `POST /api/renown/contracts/track`
+
+Signed in with Steam. Body: `{ "contractId": "daily-2026-11-29-tanks", "tracked": true }`; `false` stops tracking it. Answer: `{ "tracked": ["daily-2026-11-29-tanks"] }`, every contract tracked now. Sent again it changes nothing.
+
+A merc tracks at most 3 open contracts (`CONTRACT_TRACK_MAX`), one document per merc in `renown_tracked_contracts`. Each write drops the ones that are finished, rerolled or from an ended day or week. 404: not on the merc's board. 409: finished, 3 tracked already, or no Steam account. The sync answer carries `tracked` on each contract for the game's side panel. On the site: the Track button on each open card, and the drawer's Tracked filter in the address (`?tracked=1#drawer`).
 
 ### An API without the rotation
 

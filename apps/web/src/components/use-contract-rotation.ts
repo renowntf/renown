@@ -6,6 +6,7 @@
 //                                         operations, with the merc's progress
 //                                         when signed in
 //   POST /api/renown/contracts/reroll     swaps one open daily order
+//   POST /api/renown/contracts/track      pins one in the game's side panel
 // The tab badge and the Contracts board read the same answer: one store,
 // one request. It asks again every minute while the page is in view (progress
 // comes from the game), and right after a reset. A malformed answer never
@@ -19,8 +20,10 @@ import {
 	type ContractRotation,
 	parseRerollAnswer,
 	parseRotation,
+	parseTrackAnswer,
 	type RotationContract,
 	withReroll,
+	withTracked,
 } from "./contract-rotation";
 
 export type RotationStatus =
@@ -37,7 +40,11 @@ interface RotationState {
 	rerolling: string | null;
 	rotation: ContractRotation | null;
 	status: RotationStatus;
+	/** The contract whose Track button was pressed, until the API answers. */
+	tracking: string | null;
 }
+
+export type TrackResult = { ok: true } | { ok: false; reason: string };
 
 export type RerollResult =
 	| { contract: RotationContract; ok: true }
@@ -45,6 +52,7 @@ export type RerollResult =
 
 const ROTATION_PATH = "/api/renown/contracts/rotation";
 const REROLL_PATH = "/api/renown/contracts/reroll";
+const TRACK_PATH = "/api/renown/contracts/track";
 const POLL_MS = 60_000;
 /** Two screens asking at once share one request. */
 const FRESH_MS = 20_000;
@@ -57,11 +65,14 @@ const EMPTY: RotationState = {
 	rerolling: null,
 	rotation: null,
 	status: "loading",
+	tracking: null,
 };
 
 let state: RotationState = EMPTY;
 let inFlight: { authenticated: boolean; promise: Promise<void> } | null = null;
 const listeners = new Set<() => void>();
+/** Changes the merc made here. An answer asked for before one is old. */
+let changes = 0;
 
 function setState(patch: Partial<RotationState>) {
 	state = { ...state, ...patch };
@@ -95,12 +106,13 @@ function load(authenticated: boolean, force = false): Promise<void> {
 		// Signed in or out since: the old answer is someone else's.
 		setState({ ...EMPTY, authenticated });
 	}
+	const before = changes;
 	const promise = fetch(new URL(ROTATION_PATH, env.NEXT_PUBLIC_SERVER_URL), {
 		cache: "no-store",
 		credentials: "include",
 	})
 		.then(async (response) => {
-			if (state.authenticated !== authenticated) {
+			if (state.authenticated !== authenticated || changes !== before) {
 				return;
 			}
 			if (response.status === 404) {
@@ -133,9 +145,12 @@ function load(authenticated: boolean, force = false): Promise<void> {
 	return promise;
 }
 
-async function errorReason(response: Response): Promise<string> {
+async function errorReason(
+	response: Response,
+	words: { conflict: string; failed: string; signIn: string }
+): Promise<string> {
 	if (response.status === 401) {
-		return "Sign in again to reroll.";
+		return words.signIn;
 	}
 	const answer = (await response.json().catch(() => null)) as {
 		error?: unknown;
@@ -145,10 +160,19 @@ async function errorReason(response: Response): Promise<string> {
 	if (typeof said === "string" && said.trim() && said.length < 160) {
 		return said.trim();
 	}
-	return response.status === 409
-		? "That order cannot be rerolled now."
-		: "Could not reroll. Try again in a minute.";
+	return response.status === 409 ? words.conflict : words.failed;
 }
+
+const REROLL_WORDS = {
+	conflict: "That order cannot be rerolled now.",
+	failed: "Could not reroll. Try again in a minute.",
+	signIn: "Sign in again to reroll.",
+};
+const TRACK_WORDS = {
+	conflict: "That contract cannot be tracked now.",
+	failed: "Could not save that. Try again in a minute.",
+	signIn: "Sign in again to track contracts.",
+};
 
 async function rerollOrder(
 	authenticated: boolean,
@@ -172,12 +196,13 @@ async function rerollOrder(
 			}
 		);
 		if (!response.ok) {
-			return { ok: false, reason: await errorReason(response) };
+			return { ok: false, reason: await errorReason(response, REROLL_WORDS) };
 		}
 		const answer = parseRerollAnswer(await response.json().catch(() => null));
 		if (!answer) {
 			return { ok: false, reason: "Could not read the new order." };
 		}
+		changes += 1;
 		if (state.rotation) {
 			setState({ rotation: withReroll(state.rotation, contractId, answer) });
 		}
@@ -186,6 +211,43 @@ async function rerollOrder(
 		return { ok: false, reason: "No connection. Try again in a minute." };
 	} finally {
 		setState({ rerolling: null });
+	}
+}
+
+async function trackOne(
+	contractId: string,
+	tracked: boolean
+): Promise<TrackResult> {
+	if (state.tracking) {
+		return { ok: false, reason: "One at a time." };
+	}
+	setState({ tracking: contractId });
+	try {
+		const response = await fetch(
+			new URL(TRACK_PATH, env.NEXT_PUBLIC_SERVER_URL),
+			{
+				body: JSON.stringify({ contractId, tracked }),
+				credentials: "include",
+				headers: { "Content-Type": "application/json" },
+				method: "POST",
+			}
+		);
+		if (!response.ok) {
+			return { ok: false, reason: await errorReason(response, TRACK_WORDS) };
+		}
+		const ids = parseTrackAnswer(await response.json().catch(() => null));
+		if (!ids) {
+			return { ok: false, reason: TRACK_WORDS.failed };
+		}
+		changes += 1;
+		if (state.rotation) {
+			setState({ rotation: withTracked(state.rotation, ids) });
+		}
+		return { ok: true };
+	} catch {
+		return { ok: false, reason: "No connection. Try again in a minute." };
+	} finally {
+		setState({ tracking: null });
 	}
 }
 
@@ -205,6 +267,8 @@ export function useContractRotation(
 	rerolling: string | null;
 	rotation: ContractRotation | null;
 	status: RotationStatus;
+	track: (contractId: string, tracked: boolean) => Promise<TrackResult>;
+	tracking: string | null;
 } {
 	const current = useSyncExternalStore(subscribe, read, readServer);
 
@@ -271,5 +335,7 @@ export function useContractRotation(
 		rerolling: mine ? current.rerolling : null,
 		rotation: mine ? current.rotation : null,
 		status: mine ? current.status : "loading",
+		track: trackOne,
+		tracking: mine ? current.tracking : null,
 	};
 }

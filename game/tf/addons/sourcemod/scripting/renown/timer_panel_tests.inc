@@ -14,6 +14,7 @@ void TestRenownTimerPanel()
     TestRenownTimerBlock();
     TestRenownTimerStars();
     TestRenownSidePanel();
+    TestRenownTracked();
 }
 
 void TestRenownTimerCenter()

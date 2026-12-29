@@ -10,9 +10,12 @@
 //       finished? }   (contracts finished all time, signed in only)
 //   POST /api/renown/contracts/reroll  { contractId }
 //     { contract: Contract, rerollsLeft? }   (a bare Contract is read too)
+//   POST /api/renown/contracts/track  { contractId, tracked }
+//     { tracked: [contract id] }   (every contract tracked now)
 //
 //   Contract: { id, title, description, statKey, goal, progress, mapId?,
-//               missionId?, reward: { xp, bars }, completedAt? }
+//               missionId?, reward: { xp, bars }, completedAt?,
+//               tracked? }
 
 import { rotationResets } from "@renown/game-data";
 
@@ -37,6 +40,8 @@ export interface RotationContract {
 	reward: RotationReward;
 	statKey: string;
 	title: string;
+	/** In the merc's side panel in game. */
+	tracked: boolean;
 }
 
 export interface DailyRotation {
@@ -167,6 +172,7 @@ export function parseRotationContract(value: unknown): RotationContract | null {
 		reward: parseReward(entry.reward),
 		statKey: text(entry.statKey),
 		title,
+		tracked: entry.tracked === true,
 	};
 }
 
@@ -287,6 +293,36 @@ export function withReroll(
 					? daily.rerollItems
 					: Math.max(0, daily.rerollItems - 1),
 			rerollsLeft: answer.rerollsLeft ?? Math.max(0, daily.rerollsLeft - 1),
+		},
+	};
+}
+
+/** Reads POST /api/renown/contracts/track: the ids tracked now. */
+export function parseTrackAnswer(value: unknown): readonly string[] | null {
+	const ids = bag(value)?.tracked;
+	return Array.isArray(ids)
+		? ids.filter((id): id is string => typeof id === "string")
+		: null;
+}
+
+/** The boards with exactly these contracts tracked. */
+export function withTracked(
+	rotation: ContractRotation,
+	ids: readonly string[]
+): ContractRotation {
+	const mark = (contract: RotationContract): RotationContract => ({
+		...contract,
+		tracked: ids.includes(contract.id),
+	});
+	return {
+		...rotation,
+		daily: {
+			...rotation.daily,
+			contracts: rotation.daily.contracts.map(mark),
+		},
+		weekly: {
+			...rotation.weekly,
+			contracts: rotation.weekly.contracts.map(mark),
 		},
 	};
 }

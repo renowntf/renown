@@ -84,6 +84,12 @@ const CALLS: Call[] = [
 		path: "/api/renown/contracts/reroll",
 	},
 	{
+		body: { contractId: "season-kill-feed", tracked: true },
+		feature: "track",
+		method: "POST",
+		path: "/api/renown/contracts/track",
+	},
+	{
 		body: { optionId: "yes" },
 		feature: "vote",
 		method: "POST",

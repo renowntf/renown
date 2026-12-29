@@ -94,6 +94,7 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"POST /api/renown/community-goals/:id/vote",
 	"GET /api/renown/contracts/rotation",
 	"POST /api/renown/contracts/reroll",
+	"POST /api/renown/contracts/track",
 	"GET /api/renown/leaderboards/countries",
 	"GET /api/renown/me/country",
 	"PUT /api/renown/me/country",

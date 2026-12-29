@@ -92,6 +92,7 @@ const CONTRACT_KEYS = new Set([
 	"reward",
 	"statKey",
 	"title",
+	"tracked",
 ]);
 
 /** Checks an answer field by field the way the site's parser

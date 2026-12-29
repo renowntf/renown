@@ -112,6 +112,8 @@ export interface RotationSyncContract {
 	id: string;
 	progress: number;
 	title: string;
+	/** In the merc's side panel while it is open. */
+	tracked: boolean;
 	xp: number;
 }
 

@@ -8,6 +8,7 @@ import {
 import type {
 	ContractRerollAnswer,
 	ContractRotationAnswer,
+	ContractTrackAnswer,
 } from "@renown/game-data";
 
 import { createFakeMongoClient } from "./test-helpers/fake-mongo";
@@ -118,6 +119,25 @@ export async function reroll(
 	};
 }
 
+export async function track(
+	contractId: unknown,
+	tracked: unknown = true,
+	origin = ORIGIN
+): Promise<{
+	body: ContractTrackAnswer & { error?: string };
+	status: number;
+}> {
+	const response = await request("/api/renown/contracts/track", {
+		body: JSON.stringify({ contractId, tracked }),
+		headers: { "content-type": "application/json", origin },
+		method: "POST",
+	});
+	return {
+		body: (await response.json()) as ContractTrackAnswer & { error?: string },
+		status: response.status,
+	};
+}
+
 interface SyncPayout {
 	bars?: number;
 	id: string;
@@ -136,6 +156,7 @@ export interface SyncAnswer {
 				goal: number;
 				id: string;
 				progress: number;
+				tracked: boolean;
 			}[];
 			resetsAt: number;
 		};
@@ -145,6 +166,7 @@ export interface SyncAnswer {
 				goal: number;
 				id: string;
 				progress: number;
+				tracked: boolean;
 			}[];
 			resetsAt: number;
 			star: { bars: number; done: boolean; xp: number };

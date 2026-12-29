@@ -19,6 +19,7 @@ import {
 	placeOf,
 	type RerollBlock,
 } from "./contract-rotation-rules";
+import { TrackButton } from "./contract-track";
 import { orderThing } from "./new-things";
 import { FIELD_MAP_IMAGE_URL, formatNumber, Glyph, Meter } from "./shared";
 
@@ -43,8 +44,10 @@ export function DailyCard({
 	fresh,
 	index,
 	onReroll,
+	onTrack,
 	picked = false,
 	rerolled,
+	tracking,
 }: {
 	authenticated: boolean;
 	block: RerollBlock | null;
@@ -53,9 +56,13 @@ export function DailyCard({
 	fresh: boolean;
 	index: number;
 	onReroll: (contract: RotationContract) => Promise<void>;
+	/** Null signed out: there is no game to show it in. */
+	onTrack: ((contract: RotationContract) => Promise<void>) | null;
 	/** Chosen on the ConTracker's list. */
 	picked?: boolean;
 	rerolled: boolean;
+	/** A Track button waits for its answer. */
+	tracking: boolean;
 }) {
 	const whyId = useId();
 	// New in the drawer since the merc last looked: the game's "!".
@@ -103,33 +110,42 @@ export function DailyCard({
 			<div className="rot-card__foot">
 				<Pay reward={contract.reward} />
 				{contract.done ? null : (
-					<span className="rot-reroll">
-						<button
-							aria-describedby={block ? whyId : undefined}
-							className={`rn-btn rn-btn--sm ${confirming ? "rn-btn--red" : ""}`}
-							data-sound="none"
-							disabled={block !== null || busy}
-							onClick={press}
-							title={
-								block?.long ??
-								(contract.progress > 0
-									? "Swap this order for a new one. Its progress is lost."
-									: "Swap this order for a new one.")
-							}
-							type="button"
-						>
-							{confirming ? "Sure? Reroll" : "Reroll"}
-						</button>
-						{block ? (
-							<small className="rot-reroll__why" id={whyId}>
-								{block.short}
-							</small>
+					<span className="rot-card__acts">
+						{onTrack ? (
+							<TrackButton
+								busy={tracking}
+								contract={contract}
+								onTrack={onTrack}
+							/>
 						) : null}
-						{confirming ? (
-							<small className="rot-reroll__why">
-								Loses {formatNumber(contract.progress)} progress
-							</small>
-						) : null}
+						<span className="rot-reroll">
+							<button
+								aria-describedby={block ? whyId : undefined}
+								className={`rn-btn rn-btn--sm ${confirming ? "rn-btn--red" : ""}`}
+								data-sound="none"
+								disabled={block !== null || busy}
+								onClick={press}
+								title={
+									block?.long ??
+									(contract.progress > 0
+										? "Swap this order for a new one. Its progress is lost."
+										: "Swap this order for a new one.")
+								}
+								type="button"
+							>
+								{confirming ? "Sure? Reroll" : "Reroll"}
+							</button>
+							{block ? (
+								<small className="rot-reroll__why" id={whyId}>
+									{block.short}
+								</small>
+							) : null}
+							{confirming ? (
+								<small className="rot-reroll__why">
+									Loses {formatNumber(contract.progress)} progress
+								</small>
+							) : null}
+						</span>
 					</span>
 				)}
 			</div>
@@ -142,13 +158,19 @@ export function WeeklyCard({
 	authenticated,
 	contract,
 	fresh,
+	onTrack,
 	picked = false,
+	tracking,
 }: {
 	authenticated: boolean;
 	contract: RotationContract;
 	fresh: boolean;
+	/** Null signed out: there is no game to show it in. */
+	onTrack: ((contract: RotationContract) => Promise<void>) | null;
 	/** Chosen on the ConTracker's list. */
 	picked?: boolean;
+	/** A Track button waits for its answer. */
+	tracking: boolean;
 }) {
 	const place = placeOf(contract);
 	const mapId = photoMapId(contract);
@@ -183,6 +205,15 @@ export function WeeklyCard({
 			<CardBody authenticated={authenticated} contract={contract} />
 			<div className="rot-card__foot">
 				<Pay reward={contract.reward} />
+				{onTrack && !contract.done ? (
+					<span className="rot-card__acts">
+						<TrackButton
+							busy={tracking}
+							contract={contract}
+							onTrack={onTrack}
+						/>
+					</span>
+				) : null}
 			</div>
 			{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
 		</li>

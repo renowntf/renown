@@ -9,12 +9,15 @@
 //
 //   - a notice for a few seconds: an announcement or team contract progress
 //   - the wave and mission of the run timer (timer_panel.inc)
+//   - the contracts the merc tracks (contract_rotation_panel.inc)
 //
-// Both when they fit, else the notice alone. The panel is sent again every
+// All when they fit, else the notice alone, and the timer and the contracts
+// in turn. The panel is sent again every
 // second, or TF2 fades it out. It makes no sound. Included from timer.inc.
 
 #define RENOWN_SIDE_PANEL_SECONDS 1.0
 #define RENOWN_SIDE_NOTICE_SECONDS 8.0
+#define RENOWN_SIDE_TURN_SECONDS 8
 // A user message holds 255 bytes: one for the count, one for the end.
 #define RENOWN_SIDE_PANEL_BYTES 252
 
@@ -65,11 +68,39 @@ void DrawRenownSidePanels()
         {
             FormatRenownTimerSide(client, view, true, run, sizeof(run));
         }
+        bool timed = run[0] != '\0';
+        if (IsRenownTimerSideOn(client))
+        {
+            AddRenownSideTracked(client, (GetTime() / RENOWN_SIDE_TURN_SECONDS) % 2 == 1, run, sizeof(run));
+        }
         JoinRenownSidePanel(notice ? g_SideNotice : "", run, text, sizeof(text));
         SendRenownSidePanel(client, text);
-        if (run[0] != '\0')
+        if (timed)
         {
             LogRenownTimerStars(client, view);
+        }
+    }
+}
+
+// Puts the merc's tracked contracts under the run timer. When both do not fit
+// they stand in its place while it is their turn.
+void AddRenownSideTracked(int client, bool turn, char[] run, int maxlen)
+{
+    char tracked[256];
+    bool timed = run[0] != '\0';
+    // The timer's text ends its last line.
+    FormatRenownTracked(client, timed ? RENOWN_SIDE_PANEL_BYTES - strlen(run) - 2 : RENOWN_SIDE_PANEL_BYTES, tracked, sizeof(tracked));
+    if (tracked[0] != '\0')
+    {
+        Format(run, maxlen, timed ? "%s \n%s" : "%s%s", run, tracked);
+        return;
+    }
+    if (timed && turn)
+    {
+        FormatRenownTracked(client, RENOWN_SIDE_PANEL_BYTES, tracked, sizeof(tracked));
+        if (tracked[0] != '\0')
+        {
+            strcopy(run, maxlen, tracked);
         }
     }
 }
