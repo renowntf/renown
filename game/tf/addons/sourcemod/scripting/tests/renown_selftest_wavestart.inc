@@ -57,6 +57,7 @@ void ResetWaveCounters()
     g_OtherModels = 0;
     g_Moved = 0;
     g_Stuck = 0;
+    g_StuckSpies = 0;
     g_Currency = 0;
     g_FlagPickups = 0;
     g_BombPickups = 0;

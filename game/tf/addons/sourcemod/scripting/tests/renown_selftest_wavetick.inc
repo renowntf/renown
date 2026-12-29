@@ -35,8 +35,13 @@ void TickWave()
         else
         {
             g_Stuck++;
+            TFClassType class = TF2_GetPlayerClass(client);
+            if (class == TFClass_Spy)
+            {
+                g_StuckSpies++;
+            }
             char className[16];
-            RobotClassName(TF2_GetPlayerClass(client), className, sizeof(className));
+            RobotClassName(class, className, sizeof(className));
             if (StrContains(g_StuckClasses, className) == -1 && strlen(g_StuckClasses) < sizeof(g_StuckClasses) - 20)
             {
                 if (g_StuckClasses[0] != '\0')

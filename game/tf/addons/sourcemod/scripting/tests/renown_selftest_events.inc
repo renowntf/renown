@@ -95,7 +95,11 @@ public void Event_WaveComplete(Event event, const char[] name, bool dontBroadcas
         Format(problems, sizeof(problems), "%s; robots picked up a flag Renown made %d times; flags captured %d", problems, g_FlagPickups, g_FlagCaptures);
     }
 
-    bool stuckFail = checked >= 4 && g_Stuck * 2 > checked;
+    // A robot Spy waits cloaked at its spawn until TF2 finds a hidden place near a
+    // merc to put it, so a wave of Spies is not one that cannot get out. They stay
+    // in the line above, as a warning.
+    int walkers = checked - g_StuckSpies;
+    bool stuckFail = walkers >= 4 && (g_Stuck - g_StuckSpies) * 2 > walkers;
     bool modelFail = g_Spawned > 0 && g_OtherModels * 2 > g_Spawned;
     char level[8];
     if (stuckFail || modelFail)

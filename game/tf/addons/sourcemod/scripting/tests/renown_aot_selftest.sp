@@ -110,6 +110,8 @@ int g_RobotModels;
 int g_OtherModels;
 int g_Moved;
 int g_Stuck;
+// Those of g_Stuck that are Spies.
+int g_StuckSpies;
 int g_Currency;
 int g_FlagPickups;
 int g_BombPickups;
