@@ -52,8 +52,8 @@ interface FooterLinks {
 }
 
 const SEPARATOR = "&nbsp;&nbsp;&middot;&nbsp;&nbsp;";
-export const FAN_LINE =
-	"Renown is a fan project, not affiliated with Valve. Team Fortress 2 and Mann vs. Machine are trademarks of Valve Corporation.";
+export const VALVE_LINE =
+	"Renown is not affiliated with Valve. Team Fortress 2 and Mann vs. Machine are trademarks of Valve Corporation.";
 export const ACCOUNT_NOTE =
 	"This is an account security email, so it comes even if you turned other Renown emails off.";
 /** Marks the shared frame, so tests can tell every email uses it. */
@@ -138,7 +138,7 @@ function frame(
 	const footer = `<tr><td class="px t-muted" style="padding:22px 40px 0 40px;font-family:${FONT_BODY};font-size:12px;line-height:19px;color:${C.muted}">
 <p style="margin:0 0 10px 0">${esc(opts.reason)}</p>
 ${note}<p style="margin:0 0 10px 0">${links.html}</p>
-<p style="margin:0">${FAN_LINE}${address}</p>
+<p style="margin:0">${VALVE_LINE}${address}</p>
 </td></tr>`;
 
 	const html = `<!DOCTYPE html>
@@ -200,7 +200,7 @@ ${footer}
 		"--",
 		opts.reason,
 		...links.text,
-		FAN_LINE,
+		VALVE_LINE,
 		ctx.mailingAddress ?? "",
 	]
 		.filter((line) => line.length > 0)

@@ -47,7 +47,7 @@ export function SoloFrame({
 			</Link>
 			<div className="rn-solo__body">{children}</div>
 			<p className="rn-solo__foot">
-				Renown is a fan project and is not affiliated with Valve Corporation.
+				Renown is not affiliated with Valve Corporation.
 			</p>
 		</main>
 	);

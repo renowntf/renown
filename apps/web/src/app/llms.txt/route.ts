@@ -95,7 +95,7 @@ function body(known: BoardsKnown): string {
 		"",
 		`> ${SITE_NAME} is a community game mode for Team Fortress 2. ${SITE_DESCRIPTION}`,
 		"",
-		"Renown is a fan project and is not affiliated with Valve Corporation. Team Fortress, the Team Fortress logo and all related art are trademarks of Valve Corporation.",
+		"Renown is not affiliated with Valve Corporation. Team Fortress, the Team Fortress logo and all related art are trademarks of Valve Corporation.",
 		"",
 		"Modifiers that a playlist can roll on top of a mission:",
 		"",

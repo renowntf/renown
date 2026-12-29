@@ -207,9 +207,9 @@ export default function BrandPage() {
 						it.
 					</p>
 					<p>
-						Renown is a fan project and is not affiliated with Valve
-						Corporation. Team Fortress, the Team Fortress logo and all related
-						art are trademarks of Valve Corporation.
+						Renown is not affiliated with Valve Corporation. Team Fortress, the
+						Team Fortress logo and all related art are trademarks of Valve
+						Corporation.
 					</p>
 				</footer>
 			</div>

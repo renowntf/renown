@@ -97,9 +97,9 @@ export function SiteFooter() {
 				</div>
 				<div className="rn-foot__legal">
 					<p>
-						Renown is a fan project and is not affiliated with Valve
-						Corporation. Team Fortress, the Team Fortress logo and all related
-						art are trademarks of Valve Corporation.
+						Renown is not affiliated with Valve Corporation. Team Fortress, the
+						Team Fortress logo and all related art are trademarks of Valve
+						Corporation.
 					</p>
 				</div>
 			</div>

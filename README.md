@@ -66,4 +66,4 @@ The models, sounds, music, TF2 fonts and art the site shows are Valve's, and the
 
 ## License
 
-The code is [AGPL-3.0](LICENSE): if you run a changed copy for others, share your changes. Team Fortress 2 and its content belong to Valve. Renown is a fan project, not made or endorsed by Valve.
+The code is [AGPL-3.0](LICENSE): if you run a changed copy for others, share your changes. Team Fortress 2 and its content belong to Valve. Renown is not made or endorsed by Valve.
