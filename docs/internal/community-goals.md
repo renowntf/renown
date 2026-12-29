@@ -40,5 +40,5 @@ Each damage source names a counter and its damage per count. What counts:
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/renown/community-goals` | The season goal and the weekly goal: `{ goals: [{ definition, state, top, contributors, me }] }`. Anyone may read it; `me` (damage, rank, damage by source, this week's vote) is only there for a signed-in merc with Steam linked. |
+| `GET /api/renown/community-goals` | The season goal and the weekly goal: `{ goals: [{ definition, state, top, contributors, me }] }`. Anyone may read it; `me` (damage, rank, damage by source, this week's vote) is only there for a signed-in merc with Steam linked. A signed-in account without Steam also gets `needsSteam: true` beside `goals`. |
 | `POST /api/renown/community-goals/:id/vote` | `{ optionId }` - a vote for one of this week's two options, while voting is open. Signed in with Steam, from the site. One vote per merc and week; voting again while it is open changes it. Answers the goal as one entry of the GET. |

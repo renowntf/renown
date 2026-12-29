@@ -2,7 +2,11 @@
 // played, the map whose photo a weekly card shows, why Reroll is off and the
 // rerolls note.
 
-import { findMapById, MVM_MISSIONS } from "@renown/game-data";
+import {
+	findMapById,
+	MVM_MISSIONS,
+	steamRequiredLine,
+} from "@renown/game-data";
 
 import { zoneTime } from "@/lib/time-zone/format";
 
@@ -63,6 +67,13 @@ export function rerollBlock(
 		};
 	}
 	if (rotation.daily.rerollsLeft <= 0) {
+		// Signed in, the API leaves the free reroll out only without Steam.
+		if (rotation.daily.freeReroll === null) {
+			return {
+				long: `${steamRequiredLine("reroll")}.`,
+				short: "Link Steam to reroll",
+			};
+		}
 		return {
 			long: `Your free reroll comes back at ${zoneTime(rotation.daily.resetsAt, zone)}. A Contract Reroll from daily duty or the season pass gives one more.`,
 			short: "No rerolls left today",

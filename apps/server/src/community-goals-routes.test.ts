@@ -196,6 +196,8 @@ describe("Reading the goals", () => {
 		// An account with no Steam has no damage of its own.
 		setSession({ user: EMAIL_ONLY });
 		expect(weeklyOf((await goals()).entries).me).toBeNull();
+		const answer = await request("/api/renown/community-goals");
+		expect(await answer.json()).toMatchObject({ needsSteam: true });
 	});
 
 	test("Admin's goals replace the defaults", async () => {
