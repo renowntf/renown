@@ -37,6 +37,11 @@ export interface QueueTicket {
 	match: QueueMatch | null;
 	/** Display names of the mercs waiting on this playlist, oldest first. */
 	mercs: readonly string[];
+	/**
+	 * The player queued from a Renown server and is still on it: the site does
+	 * not open TF2 on the match by itself. Missing from an older API.
+	 */
+	onServer?: boolean;
 	playlistId: PlaylistId;
 	/** The player's place in the playlist queue, starting at 1. */
 	position: number;

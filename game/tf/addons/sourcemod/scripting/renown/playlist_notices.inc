@@ -119,6 +119,14 @@ void PrintRenownPlaylistSummary(int client, bool asCommand)
     }
 }
 
+// The wave line names what comes next, but not while the last run can still
+// be rated: next to the rating menu it read as part of the question
+// (ratings.inc).
+bool RenownWaveLineNamesNext()
+{
+    return g_Playlist.nextMap[0] != '\0' && !IsRenownRatingOpen();
+}
+
 // One line at the start of every wave.
 void AnnounceRenownPlaylistWave()
 {
@@ -128,7 +136,7 @@ void AnnounceRenownPlaylistWave()
     }
     char modifiers[192];
     FormatRenownModifierList(g_RenownModifierBits, modifiers, sizeof(modifiers));
-    if (g_Playlist.nextMap[0] == '\0')
+    if (!RenownWaveLineNamesNext())
     {
         RenownChatAll("{value}%s{reset} | %s", g_RenownPlaylistLabels[g_Playlist.playlist], modifiers);
     }

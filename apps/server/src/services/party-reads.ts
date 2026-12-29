@@ -37,6 +37,7 @@ import {
 } from "./party-model";
 import type { PartyStore } from "./party-store";
 import type { QueueDetail } from "./queue";
+import { readInWave, waveLine } from "./queue-wave";
 
 /** The cleared entries as a map of player to entry ids of this round. */
 function clearedOnly(clears: ReadonlyMap<string, EntryClears>) {
@@ -225,6 +226,13 @@ export function makePartyReads(
 				detail.queue?.stage === "searching" && shown
 					? pingLimitBlock(shown.members)
 					: null;
+			// Who is in a wave, so the leader's button is off and says why. A
+			// read that fails leaves it on: the queue checks again.
+			const inWave = detail.queue
+				? new Set<string>()
+				: yield* database
+						.run((db) => readInWave(db, shownIds, now))
+						.pipe(Effect.orElseSucceed((): ReadonlySet<string> => new Set()));
 			return {
 				capacity: yield* capacityOf(party?.selection ?? ANY_MISSION, now),
 				conduct: detail.conduct,
@@ -247,6 +255,7 @@ export function makePartyReads(
 					? { ...detail.queue, pingBlock: block?.reason ?? null }
 					: null,
 				rejoin: detail.rejoin,
+				waveBlock: waveLine(party?.members ?? [player], inWave, player.steamId),
 			} satisfies PartyStatus;
 		});
 

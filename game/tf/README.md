@@ -378,7 +378,8 @@ Commands:
 - `!playlist` / `sm_playlist`: the playlist, what is running, modifiers with
   one-line descriptions, credit XP rate, time left in the window and the next
   map. Players also see this a few seconds after they first spawn on a map,
-  and one summary line at every wave start. It is also in `!renown` > Playlist.
+  and one summary line at every wave start (without the next map while the last
+  run can still be rated). It is also in `!renown` > Playlist.
 - `sm_renown_mode <missions|expeditions|blitz|elite|raid|escort|invasion|gauntlet|aot>`
   (change-map admin flag): the one admin command for what the server runs.
   Every mode works the same way: it sets the server's playlist, asks the

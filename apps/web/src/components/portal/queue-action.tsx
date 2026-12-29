@@ -340,9 +340,14 @@ export function QueueAction({
 	}
 	// Who still has to ready up; the API refuses the queue until then.
 	const waiting = waitingLine(members);
+	// Nobody queues in the middle of a wave. The API says who is in one, and
+	// tells this page when it ends. Ready up and Rejoin stay on.
+	const waveBlock = status.waveBlock ?? null;
 	let small = summary.title;
 	if (shut) {
 		small = shut;
+	} else if (waveBlock) {
+		small = waveBlock;
 	} else if (unfit) {
 		small = `${unfit.title}: ${unfit.reason}`;
 	} else if (fitsNone) {
@@ -353,7 +358,11 @@ export function QueueAction({
 		small = "Joining the queue";
 	}
 	const blocked =
-		shut !== null || Boolean(unfit) || fitsNone || waiting !== null;
+		shut !== null ||
+		waveBlock !== null ||
+		Boolean(unfit) ||
+		fitsNone ||
+		waiting !== null;
 	const me = members.find((member) => member.you);
 	const away = members.filter((member) => member.away && !member.you);
 	const busyNote = status.open

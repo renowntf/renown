@@ -329,6 +329,8 @@ export function parsePartyStatus(value: unknown): PartyStatus | null {
 		party: parseParty(value.party),
 		queue: parseQueue(value.queue),
 		rejoin: parseRejoin(value.rejoin),
+		// Who is in a wave (#208); none from an older API.
+		waveBlock: text(value.waveBlock),
 	};
 }
 

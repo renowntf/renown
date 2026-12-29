@@ -1,6 +1,7 @@
 // Mission and map ratings: what mercs think of a mission or a map, as Bad,
-// Good or Very good. The game asks after every run ("How was that match?")
-// and keeps one answer per merc and run. On the site a merc who has played a
+// Good or Very good. The game asks after every run ("How was the mission?",
+// after "How was the match?", which is kept apart) and keeps one answer per
+// merc and run. On the site a merc who has played a
 // mission or a map can rate it too: one vote per merc and mission, and one
 // per merc and map (a map's own vote is about the map itself, its layout and
 // looks). The rules here are shared by the API and the site.
@@ -38,7 +39,7 @@ export function crowdRatingKey(
 		: lower.replace(/[^a-z0-9_-]/g, "-");
 }
 
-/** One in-game answer: one merc's rating of one run. */
+/** One in-game mission answer: one merc's, for one run. */
 export interface RunRatingAnswer {
 	map: string;
 	/** Empty when the game knew no mission: the map stands in. */

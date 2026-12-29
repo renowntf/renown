@@ -144,6 +144,15 @@ Only a server in the pool is ordered to load a mission: one on a playlist (`reno
 
 The answer comes back on the playlist route as `switchPlaylist` (a playlist id or `aot`). An AOT server asks `GET /api/renown/playlists/aot/server?serverId=&map=` with its sync token; the reply is `{ playlistId: "aot", switchPlaylist }`. A plugin too old to know a type ignores it.
 
+## Queueing from a server
+
+A merc can queue while they play on a Renown server, but not in the middle of a wave (`apps/server/src/services/queue-wave.ts`). The live report (`POST /api/renown/server-live`) says so: its `phase` is `wave` and the merc is on the team, not joining or in spectator.
+
+- **The refusal.** A new queue (the party's, the playlist's and Queue again) answers 409 with who is in a wave. A ticket already in line, a match that was found and `rejoin` are never checked. The server log has `Refused a queue: 1 of 3 mercs are in a wave`.
+- **The button.** The party answer carries the same line as `waveBlock` (null when nobody is in a wave). When a wave starts or ends the mercs on that server get the queue event, so the button follows at once. A leader on no server sees it with the next poll.
+- **A quiet server.** A report counts for 30 seconds by the API's own clock (`WAVE_FRESH_MS`). After that, or when the read fails, nobody is held back.
+- **No surprise move.** `onServer` on the playlist ticket is true for a merc who queued from a server and is still on it. The site then does not open TF2 by itself. The party's Join Now always waits for a press.
+
 ## Staying together
 
 - **Held slots.** For `renown_crew_hold` seconds (5 minutes by default, 0 turns it off) the server keeps a slot for every crew member who is not on it: through the map change, after a crash, or after a look at the website. A stranger who would take a held slot is turned away with a message saying when to try again. Crew members always get in.

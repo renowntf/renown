@@ -1,8 +1,9 @@
 "use client";
 
 // The admin board of end-of-match ratings (GET /api/renown/admin/match-ratings):
-// every answer to "How was that match?" summed up, by mission, playlist,
-// modifier and outcome.
+// every answer to "How was the match?" and to "How was the mission?" summed up
+// apart, each by mission, playlist, modifier and outcome. A rating from when
+// there was one question counts on both boards.
 
 import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { useAdminRead } from "../admin/use-admin-read";
@@ -22,13 +23,20 @@ interface Group {
 	tally: Tally;
 }
 
-interface Summary {
+/** The match answers, or the mission's. */
+interface Side {
 	byMission: Group[];
 	byModifier: Group[];
 	byOutcome: Group[];
 	byPlaylist: Group[];
-	modifiers?: { id: string; label: string }[];
 	total: Tally;
+}
+
+interface Summary {
+	match: Side;
+	/** Null from an API that has one question only. */
+	mission: Side | null;
+	modifiers: { id: string; label: string }[];
 }
 
 function isTally(value: unknown): value is Tally {
@@ -52,7 +60,7 @@ function groups(value: unknown): Group[] | null {
 	);
 }
 
-export function parseRatingSummary(value: unknown): Summary | null {
+function parseSide(value: unknown): Side | null {
 	if (!(value && typeof value === "object")) {
 		return null;
 	}
@@ -72,15 +80,21 @@ export function parseRatingSummary(value: unknown): Summary | null {
 	) {
 		return null;
 	}
+	return { byMission, byModifier, byOutcome, byPlaylist, total: answer.total };
+}
+
+export function parseRatingSummary(value: unknown): Summary | null {
+	const match = parseSide(value);
+	if (!match) {
+		return null;
+	}
+	const { mission, modifiers } = value as Record<string, unknown>;
 	return {
-		byMission,
-		byModifier,
-		byOutcome,
-		byPlaylist,
-		modifiers: Array.isArray(answer.modifiers)
-			? (answer.modifiers as { id: string; label: string }[])
+		match,
+		mission: parseSide(mission),
+		modifiers: Array.isArray(modifiers)
+			? (modifiers as { id: string; label: string }[])
 			: [],
-		total: answer.total,
 	};
 }
 
@@ -138,6 +152,66 @@ function GroupTable({
 	);
 }
 
+function plain(key: string): string {
+	return key === "none" ? "None" : key;
+}
+
+function RatingBoard({
+	modifierLabel,
+	side,
+	title,
+}: {
+	modifierLabel: (key: string) => string;
+	side: Side;
+	title: string;
+}) {
+	const { total } = side;
+	return (
+		<section className="rn-panel admin-section rt-admin">
+			<div className="admin-section__heading">
+				<div>
+					<h2>{title}</h2>
+				</div>
+			</div>
+			<ul className="rt-admin__totals">
+				<li>
+					<b>{total.count}</b>Ratings
+				</li>
+				<li>
+					<b>{total.very_good}</b>Very good
+				</li>
+				<li>
+					<b>{total.good}</b>Good
+				</li>
+				<li>
+					<b>{total.bad}</b>Bad
+				</li>
+				<li>
+					<RatingStars
+						empty="No ratings yet"
+						rating={total.count > 0 ? asRating("total", total) : null}
+						spread
+					/>
+				</li>
+			</ul>
+			<div className="rt-admin__groups">
+				<GroupTable caption="Missions" label={plain} rows={side.byMission} />
+				<GroupTable caption="Playlists" label={plain} rows={side.byPlaylist} />
+				<GroupTable
+					caption="Modifiers"
+					label={modifierLabel}
+					rows={side.byModifier}
+				/>
+				<GroupTable
+					caption="Outcome"
+					label={(key) => (key === "won" ? "Won" : "Lost")}
+					rows={side.byOutcome}
+				/>
+			</div>
+		</section>
+	);
+}
+
 export function AdminMatchRatings() {
 	const {
 		data: summary,
@@ -148,57 +222,22 @@ export function AdminMatchRatings() {
 		return failed ? <LoadFailed onRetry={reload} /> : <LoadWait />;
 	}
 	const modifierLabel = (key: string) =>
-		summary.modifiers?.find((modifier) => modifier.id === key)?.label ??
+		summary.modifiers.find((modifier) => modifier.id === key)?.label ??
 		(key === "none" ? "No modifiers" : key);
-	const plain = (key: string) => (key === "none" ? "None" : key);
 	return (
-		<section className="rn-panel admin-section rt-admin">
-			<div className="admin-section__heading">
-				<div>
-					<h2>Match ratings</h2>
-				</div>
-			</div>
-			<ul className="rt-admin__totals">
-				<li>
-					<b>{summary.total.count}</b>Ratings
-				</li>
-				<li>
-					<b>{summary.total.very_good}</b>Very good
-				</li>
-				<li>
-					<b>{summary.total.good}</b>Good
-				</li>
-				<li>
-					<b>{summary.total.bad}</b>Bad
-				</li>
-				<li>
-					<RatingStars
-						empty="No ratings yet"
-						rating={
-							summary.total.count > 0 ? asRating("total", summary.total) : null
-						}
-						spread
-					/>
-				</li>
-			</ul>
-			<div className="rt-admin__groups">
-				<GroupTable caption="Missions" label={plain} rows={summary.byMission} />
-				<GroupTable
-					caption="Playlists"
-					label={plain}
-					rows={summary.byPlaylist}
+		<>
+			<RatingBoard
+				modifierLabel={modifierLabel}
+				side={summary.match}
+				title="Match ratings"
+			/>
+			{summary.mission ? (
+				<RatingBoard
+					modifierLabel={modifierLabel}
+					side={summary.mission}
+					title="Mission ratings"
 				/>
-				<GroupTable
-					caption="Modifiers"
-					label={modifierLabel}
-					rows={summary.byModifier}
-				/>
-				<GroupTable
-					caption="Outcome"
-					label={(key) => (key === "won" ? "Won" : "Lost")}
-					rows={summary.byOutcome}
-				/>
-			</div>
-		</section>
+			) : null}
+		</>
 	);
 }
