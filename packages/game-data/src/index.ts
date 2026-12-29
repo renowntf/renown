@@ -124,6 +124,7 @@ export * from "./objective-playlists";
 export * from "./party";
 export * from "./party-chat";
 export * from "./party-lead";
+export * from "./party-look";
 export * from "./party-queue-rules";
 export * from "./party-size";
 export * from "./pass-rewards";

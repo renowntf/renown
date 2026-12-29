@@ -59,6 +59,7 @@ import {
 	type LineupMerc,
 	type LineupOpenSlot,
 } from "./lineup-types";
+import { useLineupLooks } from "./use-lineup-looks";
 
 export * from "./lineup-types";
 
@@ -222,6 +223,8 @@ export function SquadLineup({
 		setRef,
 		victory,
 	});
+
+	useLineupLooks({ columns, drawn, mode, setRef, stageRef, stageVersion });
 
 	const equipped = usePlayerLooks(steamIds);
 	const catalogAnswer = useCosmeticCatalog();

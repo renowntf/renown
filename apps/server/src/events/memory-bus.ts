@@ -65,6 +65,14 @@ export function createMemoryBus(now: () => number = Date.now): EventBus {
 			return lastId;
 		},
 		listeners: count,
+		pass(topic, type, data) {
+			// It goes out under the last event's id, so a stream that resumes
+			// after it misses nothing and sees nothing twice.
+			const event: BusEvent = { at: now(), data, id: lastId, topic, type };
+			for (const listener of [...(byTopic.get(topic)?.keys() ?? [])]) {
+				deliver(event, listener);
+			}
+		},
 		publish(topic, type, data) {
 			const at = now();
 			lastId += 1;

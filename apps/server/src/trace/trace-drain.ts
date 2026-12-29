@@ -76,6 +76,7 @@ const QUIET = [
 	/^\/api\/renown\/watch/,
 	/^\/api\/renown\/events/,
 	/^\/api\/renown\/activity$/,
+	/^\/api\/renown\/party\/look$/,
 	/^\/api\/renown\/chat\/stream/,
 	/^\/api\/renown\/openapi\.json$/,
 	/^\/api\/renown\/trace\//,

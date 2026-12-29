@@ -33,6 +33,12 @@ export interface Subscription {
 }
 
 export interface EventBus {
+	/**
+	 * Sends something of the moment (where a merc looks) to everyone following
+	 * its topic now, and keeps nothing: a stream that comes back does not get
+	 * it, and it takes no id of its own.
+	 */
+	pass(topic: string, type: string, data: unknown): void;
 	/** Sends an event to everyone following its topic now. */
 	publish(topic: string, type: string, data: unknown): BusEvent;
 	subscribe(

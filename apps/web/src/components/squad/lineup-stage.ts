@@ -29,6 +29,7 @@ import {
 	type StageFigure,
 	shadowTexture,
 } from "./lineup-stage-kit";
+import { createStageLooks } from "./lineup-stage-look";
 import {
 	CLASS_HEIGHTS,
 	CLASS_YAW,
@@ -80,6 +81,7 @@ export async function createLineupStage(
 	const scene = new THREE.Scene();
 	const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
 	const room = await lightRoom(THREE, renderer, scene);
+	const looks = createStageLooks(THREE, canvas, camera);
 
 	const crew = new THREE.Group();
 	scene.add(crew);
@@ -187,6 +189,8 @@ export async function createLineupStage(
 		if (!clip || disposed || columns.get(column) !== built) {
 			return false;
 		}
+		// The taunt notes the pose it goes back to: not a turned head.
+		looks.release([built]);
 		startTaunt(THREE, built, clip, taunt, reducedMotion);
 		updateLoop();
 		requestDraw();
@@ -248,12 +252,14 @@ export async function createLineupStage(
 			return;
 		}
 		const now = clock.elapsedTime;
+		looks.release(live);
 		for (const built of live) {
 			if (stepTaunt(built, reducedMotion)) {
 				continue;
 			}
 			built.merc.animate(gathered, now);
 		}
+		looks.turn(columns, gathered);
 		gathered = 0;
 		draw();
 	}
@@ -326,6 +332,7 @@ export async function createLineupStage(
 
 	/** Keeps a few built mercs off stage for the next poll, frees the rest. */
 	function keepSpare(list: Built[]) {
+		looks.release(list);
 		for (const built of list) {
 			endTaunt(built);
 			built.holder.removeFromParent();
@@ -407,6 +414,10 @@ export async function createLineupStage(
 	}
 
 	return {
+		aimTo(column, clientX, clientY) {
+			const built = columns.get(column);
+			return built ? looks.aimTo(built, clientX, clientY) : null;
+		},
 		dispose() {
 			disposed = true;
 			token += 1;
@@ -444,6 +455,8 @@ export async function createLineupStage(
 				renderer.forceContextLoss();
 			}
 		},
+		// With reduced motion the loop never turns a head: all of them hold still.
+		look: looks.want,
 		onHeads(listener) {
 			headListener = listener;
 			if (listener && !disposed) {

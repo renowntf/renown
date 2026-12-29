@@ -168,6 +168,16 @@ export const partyChatActions = {
 	},
 };
 
+/** The party the merc is in while it has two or more members, else null, as
+ * the chat dock on every page follows it. */
+export function usePartyId(): string | null {
+	return useSyncExternalStore(
+		store.subscribe,
+		() => store.get().partyId,
+		() => null
+	);
+}
+
 /**
  * The party chat for the dock. `partyId` is the merc's party while it has
  * two or more members, else null. `open` says whether the panel is open.

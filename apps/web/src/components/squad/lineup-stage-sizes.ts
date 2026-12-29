@@ -5,6 +5,8 @@
 // lineup-marks) and the lobby's map (map-backdrop.tsx) line up with it
 // without loading the stage.
 
+import type { LookAim } from "@renown/game-data";
+
 import type { StageFigure } from "./lineup-stage-kit";
 import type { StageTaunt } from "./lineup-stage-taunts";
 
@@ -91,16 +93,22 @@ export interface StageHead {
 }
 
 export interface LineupStage {
+	/** Where the merc in a place looks to see a point of the window; null
+	 * when it has no model on stage. */
+	aimTo: (column: number, clientX: number, clientY: number) => LookAim | null;
 	dispose: () => void;
+	/** Which places turn their head, and where to. It replaces what was
+	 * asked before: a place left out goes back to its pose. */
+	look: (aims: ReadonlyMap<number, LookAim>) => void;
+	/** Tells where every merc's head is each time a frame is drawn, so a
+	 * name tag follows the head as it breathes or taunts. One listener;
+	 * null stops it. */
+	onHeads: (listener: ((heads: readonly StageHead[]) => void) | null) => void;
 	/**
 	 * Plays a taunt on the merc in a place: out of the stand pose, the taunt,
 	 * then back. Answers false when that merc has no model on stage or the
 	 * taunt has no animation for its class.
 	 */
-	/** Tells where every merc's head is each time a frame is drawn, so a
-	 * name tag follows the head as it breathes or taunts. One listener;
-	 * null stops it. */
-	onHeads: (listener: ((heads: readonly StageHead[]) => void) | null) => void;
 	playTaunt: (column: number, taunt: StageTaunt) => Promise<boolean>;
 	/** Stands these mercs up; answers the places that got their model. */
 	setFigures: (
