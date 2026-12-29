@@ -36,6 +36,17 @@
 	);
 }
 
+/* One column: the words run the full width, over the pale sky too. */
+@media (max-width: 980px) {
+	.rn-stage::after {
+		background: linear-gradient(
+			90deg,
+			rgba(20, 13, 9, 0.88),
+			rgba(20, 13, 9, 0.72)
+		);
+	}
+}
+
 /* Smissmas: string lights under the top bar, as across the main site's
  * lobby (apps/web styles/smissmas/chrome.css). */
 html[data-season="winter"] .rn-stage::before {
