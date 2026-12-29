@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Context, MiddlewareHandler } from "hono";
+import type { MiddlewareHandler } from "hono";
 import {
+	describeAgent,
 	REQUEST_ID,
 	scrub,
 	scrubText,
@@ -61,12 +62,6 @@ export const requestIdMiddleware: MiddlewareHandler = async (c, next) => {
 	}
 };
 
-/** The request id of this request, as requestIdMiddleware set it. */
-export function requestIdOf(c: Context): string | undefined {
-	const id = c.req.header("x-request-id");
-	return id && REQUEST_ID.test(id) ? id : undefined;
-}
-
 // Answers of these paths are not kept when they succeed: polls, streams and
 // game server pings that come every few seconds and say nothing new.
 const QUIET = [
@@ -113,9 +108,14 @@ function text(value: unknown, max = 200): string | undefined {
 		: undefined;
 }
 
-/** A wide event as a trace event, or null when it is not kept. */
+/**
+ * A wide event as a trace event, or null when it is not kept. One that went
+ * wrong also names the browser and device of its user agent; the plugins and
+ * other programs that call the API have none to name.
+ */
 export function traceOfWideEvent(
-	event: Record<string, unknown>
+	event: Record<string, unknown>,
+	agent?: string
 ): TraceEvent | null {
 	const path = typeof event.path === "string" ? event.path : "";
 	const status = typeof event.status === "number" ? event.status : undefined;
@@ -155,6 +155,9 @@ export function traceOfWideEvent(
 	return {
 		at: Number.isFinite(at) ? new Date(at) : new Date(),
 		build: API_BUILD,
+		...(level !== "info" && agent?.startsWith("Mozilla/")
+			? { client: describeAgent(agent) }
+			: {}),
 		...(Object.keys(data).length > 0 ? { data } : {}),
 		...(typeof event.durationMs === "number"
 			? { durationMs: Math.round(event.durationMs) }
@@ -178,9 +181,15 @@ export function traceOfWideEvent(
 }
 
 /** The evlog drain: each kept wide event goes to the trace store. */
-export function traceDrain(context: { event: Record<string, unknown> }): void {
+export function traceDrain(context: {
+	event: Record<string, unknown>;
+	headers?: Record<string, string>;
+}): void {
 	try {
-		const trace = traceOfWideEvent(context.event);
+		const trace = traceOfWideEvent(
+			context.event,
+			context.headers?.["user-agent"]
+		);
 		if (trace) {
 			queueTraceEvent(trace);
 		}

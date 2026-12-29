@@ -46,6 +46,7 @@ import { HeldBlocks, keptAnswer } from "./records-held";
 import { InvalidRuns, InvalidSwitch, useShowInvalid } from "./records-invalid";
 import { type RecordsShared, RecordsTab } from "./records-parts";
 import { WaveRecordsBoard, WaveSplits } from "./records-waves";
+import { RegionEmpty, RegionPicker } from "./region-filter";
 import { formatNumber, Rule } from "./shared";
 
 /** A board page: nothing until the mission's times and picks are known
@@ -83,13 +84,15 @@ function BoardScreen({
 		boardPath(route, route.period, offset, BOARD_PAGE_SIZE),
 		parseTimerBoard
 	);
+	// The world record and the season record stay everyone's.
+	const world = { ...route, region: undefined };
 	const record = useTimerAnswer(
-		boardPath(route, TIMER_ALL_TIME, 0, 1),
+		boardPath(world, TIMER_ALL_TIME, 0, 1),
 		parseTimerBoard
 	);
 	const seasonHeld = choices.periods.includes(seasonId);
 	const season = useTimerAnswer(
-		seasonHeld ? boardPath(route, seasonId, 0, 1) : null,
+		seasonHeld ? boardPath(world, seasonId, 0, 1) : null,
 		parseTimerBoard
 	);
 	const waves = useBoardWaves(route);
@@ -154,7 +157,8 @@ function BoardScreen({
 					you={you}
 				/>
 
-				<Board kind="timer" rows={shown?.rows}>
+				{/* A picked region keeps its board, and the picker, with no rows. */}
+				<Board kind="timer" rows={route.region ? 1 : shown?.rows}>
 					<section aria-label="Leaderboard">
 						<Rule
 							note={
@@ -174,6 +178,9 @@ function BoardScreen({
 								route={route}
 								you={you}
 							/>
+						) : null}
+						{route.region && board.data?.total === 0 ? (
+							<RegionEmpty region={route.region} />
 						) : null}
 						{showInvalid ? <InvalidRuns route={route} you={you} /> : null}
 					</section>
@@ -310,8 +317,8 @@ export function TopTimes({
 	);
 }
 
-/** The squad sizes and periods that hold a time, and the switch for invalid
- *  runs; a picker with one option gives way, and the board's own words say
+/** The squad sizes and periods that hold a time, the region, and the switch
+ *  for invalid runs; a picker with one option gives way, and the board's own words say
  *  which it is. */
 function BoardPickers({
 	choices,
@@ -349,6 +356,7 @@ function BoardPickers({
 					))}
 				</div>
 			) : null}
+			<RegionPicker />
 			<InvalidSwitch />
 		</div>
 	);

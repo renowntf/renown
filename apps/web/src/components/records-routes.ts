@@ -2,11 +2,13 @@
 // writing a route back into the shortest address. No markup, no requests.
 
 import type {
+	PlayerRegionId,
 	RecordsHubView,
 	TimerCategory,
 	TimerTrack,
 } from "@renown/game-data";
 import {
+	isPlayerRegionId,
 	isRecordsHubView,
 	isTimerTrack,
 	TIMER_ALL_TIME,
@@ -22,6 +24,8 @@ export type RecordsRoute =
 			/** Records > Modes: the mode and span on screen (?mode=, ?span=). */
 			mode?: string | null;
 			period: string;
+			/** Ranking, Leaderboards and MvM stats: one region's mercs (?region=). */
+			region?: PlayerRegionId;
 			span?: string | null;
 			track: TimerTrack | null;
 			view: RecordsHubView;
@@ -32,6 +36,8 @@ export type RecordsRoute =
 			missionId: string;
 			page: number;
 			period: string;
+			/** One region's mercs (?region=); every region without. */
+			region?: PlayerRegionId;
 			track: TimerTrack;
 	  }
 	| { kind: "run"; runId: string }
@@ -52,6 +58,34 @@ function decode(part: string): string {
 	} catch {
 		return part;
 	}
+}
+
+/** The hub views with a region picker (region-filter.tsx). */
+const REGION_VIEWS: readonly RecordsHubView[] = [
+	"leaderboards",
+	"mvm",
+	"ranking",
+];
+
+/** The region an address asks for; none for an id nobody knows. */
+function regionOf(query: URLSearchParams): { region?: PlayerRegionId } {
+	const region = query.get("region");
+	return isPlayerRegionId(region) ? { region } : {};
+}
+
+/** The same address with another region, back on its first page. The rest of
+ *  the query stays, such as the level board that is open. */
+export function searchWithRegion(
+	search: string,
+	region: PlayerRegionId | null
+): string {
+	const query = new URLSearchParams(search);
+	query.delete("page");
+	query.delete("region");
+	if (region) {
+		query.set("region", region);
+	}
+	return withQuery("", query);
 }
 
 /** The records screen an address stands for. Anything else is the hub. */
@@ -89,6 +123,7 @@ export function parseRecordsLocation(
 			missionId: first,
 			page: Number.isInteger(page) && page > 1 ? page : 1,
 			period,
+			...regionOf(query),
 			track: timerTrackOf(query.get("track")),
 		};
 	}
@@ -98,6 +133,7 @@ export function parseRecordsLocation(
 	const hub: RecordsRoute = {
 		kind: "hub",
 		period,
+		...regionOf(query),
 		track: isTimerTrack(filter) ? filter : null,
 		view: view ?? "missions",
 	};
@@ -131,6 +167,9 @@ function hubHref(route: Extract<RecordsRoute, { kind: "hub" }>): string {
 	if (route.view === "modes" && route.span && route.span !== "all") {
 		query.set("span", route.span);
 	}
+	if (route.region && REGION_VIEWS.includes(route.view)) {
+		query.set("region", route.region);
+	}
 	return withQuery("/records", query);
 }
 
@@ -146,6 +185,9 @@ function boardRouteHref(
 	}
 	if (route.period !== TIMER_ALL_TIME) {
 		query.set("period", route.period);
+	}
+	if (route.region) {
+		query.set("region", route.region);
 	}
 	if (route.page > 1) {
 		query.set("page", String(route.page));

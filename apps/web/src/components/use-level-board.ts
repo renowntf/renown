@@ -4,7 +4,7 @@
 // (or classes, weapon, quartermaster). Public, like the other boards. Every
 // board the site offers is one the route answers (level-boards-routes.test),
 // so "failed" is only a request that did not come back.
-// `extra` adds query params the route may take later (a country filter).
+// `extra` adds query params, such as the region (region-filter.tsx).
 
 import { env } from "@renown/env/web";
 import type { LevelBoardEntry } from "@renown/game-data";

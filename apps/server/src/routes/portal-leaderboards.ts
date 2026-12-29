@@ -2,12 +2,12 @@ import { isLevelBoardScope } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 
-import { countryMercs, countryView } from "../country-boards-store";
 import { type AppEnv, decode, refuse, route } from "../http";
 import {
 	isLevelBoardTarget,
 	readLevelBoardEntries,
 } from "../level-boards-store";
+import { boardMercs, boardView } from "../region-store";
 import { leaderboardQuerySchema } from "../schemas";
 import { readLeaderboardEntries } from "../store";
 import { PUBLIC_BRIEF } from "./portal-headers";
@@ -27,6 +27,7 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 						country: c.req.query("country") || undefined,
 						map: c.req.query("map"),
 						mode: c.req.query("mode"),
+						region: c.req.query("region") || undefined,
 						scope: c.req.query("scope"),
 						...(levelScope
 							? { class: c.req.query("class"), weapon: c.req.query("weapon") }
@@ -35,9 +36,9 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 					400,
 					"Invalid leaderboard query"
 				);
-				// Any board, any scope: only one country's mercs
-				// (country-boards-store.ts). Every entry carries `country`.
-				const only = yield* countryMercs(query.country);
+				// Any board, any scope: only one country's or one region's
+				// mercs (region-store.ts). Every entry carries `country`.
+				const only = yield* boardMercs(query);
 				if (query.scope === "map" && !query.map) {
 					return yield* refuse(400, "A map board needs a map");
 				}
@@ -51,10 +52,11 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 					return c.json(
 						{
 							...(query.class ? { class: query.class } : {}),
-							entries: yield* countryView(
-								yield* readLevelBoardEntries(query.scope, target),
-								query.country
+							entries: yield* boardView(
+								yield* readLevelBoardEntries(query.scope, target, only),
+								query
 							),
+							...(query.region ? { region: query.region } : {}),
 							scope: query.scope,
 							...(query.weapon ? { weapon: query.weapon } : {}),
 						},
@@ -72,12 +74,13 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 				return c.json(
 					{
 						...(query.country ? { country: query.country } : {}),
-						entries: yield* countryView(
+						entries: yield* boardView(
 							yield* readLeaderboardEntries(query.scope, filter, undefined, {
 								only,
 							}),
-							query.country
+							query
 						),
+						...(query.region ? { region: query.region } : {}),
 						scope: query.scope,
 					},
 					200,

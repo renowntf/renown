@@ -224,6 +224,42 @@ describe("Tracing", () => {
 		expect(maps.game_report).toBe("mvm_coaltown");
 	});
 
+	test("what waited past a map change keeps its own map and no other run", async () => {
+		const run = "mvm_example-1765700500";
+		const batch = await postJson(
+			"/api/renown/server-trace",
+			{
+				events: [
+					{
+						at: Math.floor(Date.now() / 1000),
+						event: "map_end",
+						map: "mvm_last",
+					},
+				],
+				lines: [
+					{ file: "errors_20261230.log", map: "mvm_last", text: "last map" },
+					{ file: "errors_20261230.log", map: "mvm_example", text: "this map" },
+					{ file: "errors_20261230.log", text: "an older plugin" },
+				],
+				map: "mvm_example",
+				matchId: run,
+				serverId: "teufort-01",
+			},
+			GAME
+		);
+		expect(await batch.json()).toEqual({ kept: 4 });
+		const last = await stored({ map: "mvm_last" });
+		expect(last.map((event) => event.event).sort()).toEqual([
+			"map_end",
+			"plugin_error",
+		]);
+		expect(last.every((event) => event.matchId === undefined)).toBe(true);
+		const messages = (await stored({ matchId: run })).map(
+			(event) => event.message
+		);
+		expect(messages.sort()).toEqual(["an older plugin", "this map"]);
+	});
+
 	test("game routes need the sync token and a known server", async () => {
 		const body = { events: [], serverId: "teufort-01" };
 		expect((await postJson("/api/renown/server-trace", body)).status).toBe(503);

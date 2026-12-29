@@ -1,5 +1,12 @@
 import { randomInt } from "node:crypto";
 
+import {
+	SECRET_HEADER,
+	SECRET_PAIR,
+	SECRET_PARAM,
+	URL_LOGIN,
+} from "./secret-patterns";
+
 // What a trace event is (trace-store.ts keeps them for 30 days) and the
 // rules every one passes before it is stored: ids a player can read out,
 // Steam ids in one form, and a scrubber that drops secrets and personal
@@ -116,18 +123,19 @@ export function classifyQuery(input: string): TraceQuery | null {
 // Keys whose values are never stored, at any depth.
 const SECRET_KEY =
 	/pass(word|wd)?|secret|token|api[-_]?key|^key$|private[-_]?key|authori[sz]ation|cookie|ticket|^session|credential|signature|^email$|^ip$|address/i;
-const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/-]+=*/g;
+const BEARER = /\b([Bb]earer|BEARER|Basic)\s+[A-Za-z0-9._~+/-]+=*/g;
 const JWT = /\beyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{8,}/g;
-const SECRET_PARAM =
-	/([?&](?:token|key|api_key|apikey|secret|password|ticket|code|state|session)=)[^&#\s"']+/gi;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 const IPV4 = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
 
 /** Text with secrets, emails and addresses replaced, cut to `max`. */
 export function scrubText(text: string, max = 1000): string {
 	const clean = text
+		.replace(SECRET_HEADER, "$1[redacted]")
+		.replace(URL_LOGIN, "$1[redacted]@")
 		.replace(BEARER, "$1 [redacted]")
 		.replace(JWT, "[redacted]")
+		.replace(SECRET_PAIR, "$1[redacted]")
 		.replace(SECRET_PARAM, "$1[redacted]")
 		.replace(EMAIL, "[email]")
 		.replace(IPV4, "[ip]");

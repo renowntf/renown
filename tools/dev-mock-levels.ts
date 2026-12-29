@@ -265,7 +265,11 @@ function boards(searchParams: URLSearchParams): MockAnswer | null {
 			classId: searchParams.get("class") ?? undefined,
 			weaponId: searchParams.get("weapon") ?? undefined,
 		},
-		mode === "empty" ? [] : BOARD_MERCS
+		mode === "empty"
+			? []
+			: BOARD_MERCS.filter((merc) =>
+					mockInRegion(merc.steamId, searchParams.get("region"))
+				)
 	);
 	return entries
 		? ok({ entries, scope })
