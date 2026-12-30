@@ -31,6 +31,7 @@ export const STORE_SHELF_NAMES = [
 	"nameplate",
 	"banner",
 	"backdrop",
+	"avatar",
 	"profileEffect",
 	"lobby",
 	"loading",

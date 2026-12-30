@@ -21,6 +21,7 @@
 // Collector milestones, class mastery, season medals, drive and daily duty
 // rewards) are checked against those lists by the server tests.
 
+import { avatars } from "./cosmetics/avatars";
 import { backgrounds } from "./cosmetics/backgrounds";
 import {
 	backdrops,
@@ -52,6 +53,7 @@ import {
 import { australiums, sheens } from "./cosmetics/weapons";
 import { unsoldBackground } from "./lobby-backgrounds";
 
+export { avatarClassOf } from "./cosmetics/avatars";
 export * from "./cosmetics/bars";
 export * from "./cosmetics/poses";
 export * from "./cosmetics/strange-ranks";
@@ -76,6 +78,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = withPassItems([
 	...hats,
 	...frames,
 	...backdrops,
+	...avatars,
 	...unusuals,
 	...profileEffects,
 	...nameplates,

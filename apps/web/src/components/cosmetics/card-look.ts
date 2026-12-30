@@ -1,6 +1,8 @@
 // The card look of a merc from their equipped loadout and the Catalog: name
-// paint, title, hat, frame, backdrop, unusual, profile effect, nameplate and
-// banner. Pure: no requests, no state.
+// paint, title, hat, frame, backdrop, unusual, profile effect, nameplate,
+// banner and the merc as their picture. Pure: no requests, no state.
+
+import { avatarClassOf } from "@renown/game-data";
 
 import {
 	parseBackdropId,
@@ -87,6 +89,17 @@ export function lookOf(
 	const banner = itemOf(equipped, "banner", catalog);
 	if (banner?.item?.image) {
 		look.banner = banner.item.image;
+	}
+	// The class is in the item's id, so he stands while the catalog loads.
+	const classId = avatarClassOf(equipped.avatar);
+	if (classId) {
+		const { hat: hatId, paint: paintId, pose } = equipped;
+		look.merc = {
+			classId,
+			...(hatId ? { hat: hatId } : {}),
+			...(paintId ? { paint: paintId } : {}),
+			...(pose ? { pose } : {}),
+		};
 	}
 	for (const key of Object.keys(look) as (keyof CardLook)[]) {
 		if (look[key] === undefined) {

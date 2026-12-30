@@ -4,7 +4,8 @@
 import type { TauntBarChoice } from "./taunts";
 
 /**
- * The equip slots: one item in each, or nothing. "lobby" and "loading" are
+ * The equip slots: one item in each, or nothing. "avatar" is the merc's
+ * picture: empty is their Steam picture. "lobby" and "loading" are
  * the site's own backgrounds, behind the squad and while TF2 opens; the rest
  * are on the merc and their card.
  */
@@ -18,6 +19,7 @@ export const COSMETIC_SLOTS = [
 	"nameplate",
 	"banner",
 	"backdrop",
+	"avatar",
 	"noisemaker",
 	"pose",
 	"sheen",
@@ -157,7 +159,7 @@ export interface CosmeticItem {
 	alsoEarned?: CosmeticAlsoEarned;
 	/** One short line: what it is or what it does. */
 	blurb: string;
-	/** hat, model, australium and taunt: the classes it is for; empty means all. */
+	/** hat, avatar, model, australium and taunt: the classes it is for; empty means all. */
 	classes?: readonly string[];
 	/** paint and sheen: the colour; "team" follows RED/BLU. */
 	color?: string;

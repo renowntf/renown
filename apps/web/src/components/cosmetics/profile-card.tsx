@@ -13,8 +13,14 @@
 //   hero  the public profile: the card, larger. The profile effect plays
 //         over the whole card when `playEffect` is set.
 //
+// A merc can be their own picture (the "avatar" slot): where `livePicture` is
+// set, a card or hero stands him in 3D over the Steam picture (merc-picture.tsx,
+// loaded only there). A page sets it on one card at most; everywhere else the
+// Steam picture shows.
+//
 // Moving parts pause off screen and stand still under reduced motion.
 
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
 	type CSSProperties,
@@ -43,6 +49,12 @@ import {
 } from "./types";
 import { BOX, createUnusual, startTicking } from "./unusual-effects";
 import { useInView, useReducedMotion } from "./use-motion";
+
+/** The merc in 3D, his code downloaded with the first card that shows one. */
+const MercPicture = dynamic(
+	() => import("./merc-picture").then((module) => module.MercPicture),
+	{ ssr: false }
+);
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -195,12 +207,15 @@ function useUnusualCanvas(
 
 function AvatarCore({
 	hovered,
+	livePicture = false,
 	look,
 	mode,
 	px,
 }: {
 	/** Hover state lifted to a parent (the chip); else tracked here. */
 	hovered?: boolean;
+	/** Stand the merc in 3D when he is the picture. */
+	livePicture?: boolean;
 	look: CardLook;
 	mode: UnusualMode;
 	/** Size in pixels; without it the size comes from CSS (--av). */
@@ -210,6 +225,7 @@ function AvatarCore({
 	const back = useRef<HTMLCanvasElement>(null);
 	const front = useRef<HTMLCanvasElement>(null);
 	const [ownHover, setOwnHover] = useState(false);
+	const [mercStands, setMercStands] = useState(false);
 	const reduced = useReducedMotion();
 	const frame: FrameId = look.frame ?? "casual-shell";
 	const seed = hashOf(look.steamId ?? look.displayName);
@@ -241,6 +257,7 @@ function AvatarCore({
 			data-backdrop={look.backdrop}
 			data-frame={frame}
 			data-hat={look.hatImage ? "" : undefined}
+			data-live={mercStands ? "" : undefined}
 			onBlur={track ? () => setOwnHover(false) : undefined}
 			onFocus={track ? () => setOwnHover(true) : undefined}
 			onPointerEnter={track ? () => setOwnHover(true) : undefined}
@@ -273,6 +290,15 @@ function AvatarCore({
 							src={fallback}
 						/>
 					)}
+					{livePicture && look.merc ? (
+						<MercPicture
+							drawnEffect={Boolean(look.unusual)}
+							look={look.merc}
+							name={look.displayName}
+							onStands={setMercStands}
+							steamId={look.steamId}
+						/>
+					) : null}
 				</span>
 			</span>
 			<FrameFront frame={frame} />
@@ -404,11 +430,15 @@ export function ProfileCard({
 	look,
 	size = "card",
 	className,
+	livePicture = false,
 	playEffect = false,
 }: {
 	look: CardLook;
 	size?: CardSize;
 	className?: string;
+	/** Card and hero: the merc in 3D when he is the picture. One card on a
+	 * page at most. */
+	livePicture?: boolean;
 	/** Play the profile effect (public profile only). */
 	playEffect?: boolean;
 }) {
@@ -453,7 +483,7 @@ export function ProfileCard({
 			</div>
 			<div className="cos-card__body" ref={body}>
 				<div className="cos-card__avatar">
-					<AvatarCore look={look} mode="live" />
+					<AvatarCore livePicture={livePicture} look={look} mode="live" />
 				</div>
 				<div className="cos-card__plate" data-plate={plate}>
 					<CosmeticName look={look} />

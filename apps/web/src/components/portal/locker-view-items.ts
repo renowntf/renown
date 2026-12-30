@@ -14,6 +14,7 @@ import {
 /** One item, as a backpack slot calls it. */
 export const KIND_ONE: Readonly<Record<CosmeticKind, string>> = {
 	australium: "Australium weapon",
+	avatar: "Picture",
 	backdrop: "Avatar background",
 	banner: "Banner",
 	frame: "Avatar frame",

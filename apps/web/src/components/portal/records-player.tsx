@@ -389,6 +389,7 @@ export function RecordsPlayer({
 			<div className="ph-face">
 				<div className="lk-hero">
 					<ProfileCard
+						livePicture
 						look={lookOf(
 							{
 								avatarUrl: picture,

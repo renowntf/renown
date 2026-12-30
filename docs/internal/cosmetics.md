@@ -57,7 +57,7 @@ Every item carries a TF2 quality. The quality colours the item's name everywhere
 
 ## Avatar hats
 
-**Your avatar wears the hat you actually wear.** Like Titan's cosmetics, what you equip on the site is what you wear in the server. Your avatar is your chosen model in your chosen pose (see Models, poses and animated avatars) wearing that hat, with its paint and its unusual effect animating behind it. Everywhere a player shows (leaderboards, squad lists, the lobby queue, chat), you see their real hat and effect instead of a plain Steam picture. With nothing equipped, the avatar falls back to the Steam picture in your Casual badge frame.
+**Your avatar wears the hat you actually wear.** Like Titan's cosmetics, what you equip on the site is what you wear in the server. On the profile page your picture can be your merc in 3D, in your pose, wearing that hat in its paint (see Models, poses and animated avatars). Everywhere else a player shows (leaderboards, squad lists, chat), the hat sits on their Steam picture. With nothing equipped, the avatar is the Steam picture in your Casual badge frame.
 
 Hats are the real TF2 models, taken from the game files with the same pipeline as the 3D loadout, so the hat on your avatar matches the in-game hat exactly.
 
@@ -179,11 +179,21 @@ Tanks Destroyed, Giants Destroyed, Sentry Busters Destroyed, Robots Headshot, Ba
 
 ## Models, poses and animated avatars
 
-Your avatar is built from three items you own: a **model**, a **pose**, and your **hat** with its effect. All three come straight from TF2's game files through the same pipeline as the 3D loadout, so they are the real models and the real animations, not drawings.
+Your avatar is built from three items: a **model**, a **pose**, and your **hat** with its effect. All three come straight from TF2's game files through the same pipeline as the 3D loadout, so they are the real models and the real animations, not drawings.
 
-Where it shows: in small spots (leaderboards, squad lists, chat) the avatar is a still render, so lists stay fast. On your profile card and in your lobby slot it is the live 3D model, and an animated pose plays there.
+You choose your merc under Pictures in the Loadout. The nine mercs are free Catalog items of kind `avatar` (`avatar-<class>`, game-data `cosmetics/avatars.ts`) in a slot of the same name, equipped and answered to visitors like every other slot. An empty slot is the Steam picture, the default.
+
+**Where it shows.** The public profile's card and the card in the Loadout stand him in 3D, head and shoulders, over the Steam picture (`livePicture` on `ProfileCard`, `merc-picture.tsx`, drawn by the same `MercStage` as the Loadout with `bust`). A page sets `livePicture` on one card at most. The Steam picture shows until he stands.
+
+- **What he wears:** the player's TF2 loadout for that class, with the Catalog hat in its paint in place of the TF2 hats when it fits the class. The Catalog hats' TF2 numbers are in game-data `tf-hats.ts`, which the game server's look uses too.
+- **Pose:** the one they wear, moving only when they own its animated upgrade. Without a pose he stands still with his weapon.
+- **Unusual effect:** the Catalog effect is drawn around the picture, as on a Steam picture. Without one, the effect of a TF2 Unusual hat plays on the hat itself.
+- **Still or not at all:** with reduced motion he holds still. Low performance mode never loads three.js, so the Steam picture stays there, as it does without WebGL or when his model does not download. That mode is on by itself for a visitor with reduced motion, until they turn it off.
+- **Small places** (leaderboards, squad lists, party bar, chat) keep the Steam picture. A still of him needs the full model of every merc in the list, or a renderer on the server, and Renown has neither.
 
 ### Models
+
+Built today: your mercenary. The rest of this table is design.
 
 | Model | What it is | How you get it |
 | --- | --- | --- |
@@ -216,7 +226,7 @@ Robot models use the same poses, so a Robot Soldier can laugh too.
 
 ### Animated avatars
 
-Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. The upgrade has no slot: whoever owns it is seen moving whenever they wear the pose. Public looks answer the upgrade's id in the pose slot (`publicLook` in game-data), so a stage needs no list of what a merc owns. It is bought under "Make it move" on the pose, in the Loadout and in the Store. With reduced motion or low performance mode the pose is held still.
+Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. The upgrade has no slot: whoever owns it is seen moving whenever they wear the pose, also on their profile picture. Public looks answer the upgrade's id in the pose slot (`publicLook` in game-data), so a stage needs no list of what a merc owns. It is bought under "Make it move" on the pose, in the Loadout and in the Store. With reduced motion or low performance mode the pose is held still.
 
 ### Taunts
 
@@ -239,7 +249,7 @@ Not built: the second half of the partner taunts that touch (High Five, Fist Bum
 
 - Bought with bars earned from play, never with money, like everything here.
 - Only Valve's own models and animations from TF2's files, never models from promotional or crossover items.
-- Each item is checked for size before it ships: a pose is one still image, an animated pose a small 3D file that only loads on the profile card.
+- Models, poses and their clips load only where a 3D merc stands, never with a list.
 
 ## Weapon looks
 
@@ -299,7 +309,7 @@ None of these touch combat.
 
 | Place | Shows |
 | --- | --- |
-| Profile card | Avatar, hat, frame, avatar background, unusual effect, profile effect, banner, name colour, title, medal shelf, counters, bio |
+| Profile card | Avatar (your merc in 3D on the public profile and in the Loadout), hat, frame, avatar background, unusual effect, profile effect, banner, name colour, title, medal shelf, counters, bio |
 | Leaderboards and Stats | Nameplate, name colour, title, small avatar with hat, frame and avatar background |
 | Live board squad | Nameplate, name colour, title |
 | Lobby queue | Avatar with hat, avatar background and effect, noisemaker on join |

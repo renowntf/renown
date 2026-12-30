@@ -5,6 +5,7 @@
 //   On your merc     Hats, Paint, Unusuals, Taunts, Poses, Noisemakers
 //   On your weapons  Spells, Australiums, Sheens
 //   On your card     Titles, Frames, Nameplates, Banners, Backgrounds,
+//                    Pictures (the Loadout only: they are free),
 //                    Profile effects
 //   On the site      Lobby backgrounds, Loading screens (the Loadout shows
 //                    both on one page, lobby/lobby-looks.tsx)
@@ -21,8 +22,8 @@ export interface Shelf {
 	group: ShelfGroup;
 	id: ShelfId;
 	label: string;
-	/** False for what is only ever earned (unusual effects): the Store has
-	 * no shelf for it. */
+	/** False for what is only ever earned (unusual effects) or free
+	 * (pictures): the Store has no shelf for it. */
 	sold: boolean;
 }
 
@@ -41,6 +42,7 @@ export const SHELVES: readonly Shelf[] = [
 	{ group: "card", id: "nameplate", label: "Nameplates", sold: true },
 	{ group: "card", id: "banner", label: "Banners", sold: true },
 	{ group: "card", id: "backdrop", label: "Backgrounds", sold: true },
+	{ group: "card", id: "avatar", label: "Pictures", sold: false },
 	{ group: "card", id: "profileEffect", label: "Profile effects", sold: true },
 	{ group: "site", id: "lobby", label: "Lobby backgrounds", sold: true },
 	{ group: "site", id: "loading", label: "Loading screens", sold: true },

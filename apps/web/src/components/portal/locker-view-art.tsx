@@ -92,6 +92,18 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 				</span>
 			);
 		}
+		case "avatar":
+			// The class picture; the merc himself stands on the card beside it.
+			return (
+				<span aria-hidden="true" className="lk-art lk-art--image">
+					<Image
+						alt=""
+						height={64}
+						src={`/assets/tf2/class-${item.classes?.[0] ?? "soldier"}.png`}
+						width={64}
+					/>
+				</span>
+			);
 		case "unusual":
 			return (
 				<span

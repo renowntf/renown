@@ -7,9 +7,10 @@
 // Money rule: anything made from Valve's TF2 art or sounds is earned with
 // Australium bars from play, never sold for money. Nothing here changes combat.
 
-import { TF2_QUALITY_COLOURS } from "@renown/game-data";
+import { TF2_QUALITY_COLOURS, type TfClassId } from "@renown/game-data";
 
-/** The equip slots: one item in each, or nothing. The last two are the
+/** The equip slots: one item in each, or nothing. "avatar" is the merc as
+ * their picture; empty is the Steam picture. The last two are the
  * site's own: the picture behind the home lobby and the loading screen. */
 export const COSMETIC_SLOTS = [
 	"paint",
@@ -21,6 +22,7 @@ export const COSMETIC_SLOTS = [
 	"nameplate",
 	"banner",
 	"backdrop",
+	"avatar",
 	"noisemaker",
 	"pose",
 	"sheen",
@@ -155,7 +157,7 @@ export interface CosmeticItem {
 	alsoEarned?: { how: string };
 	/** One short line: what it is or what it does. */
 	blurb: string;
-	/** hat and australium: the classes it is for; empty = all classes. */
+	/** hat, avatar and australium: the classes it is for; empty = all classes. */
 	classes?: readonly string[];
 	/** paint and sheen: the colour; "team" follows RED/BLU. */
 	color?: string;
@@ -242,6 +244,16 @@ export function wearsItem(
 		: isWorn(me.equipped, item);
 }
 
+/** The merc a player shows as their picture: the class, and what he wears
+ * and strikes from the Catalog, by item id. */
+export interface MercLook {
+	classId: TfClassId;
+	hat?: string;
+	paint?: string;
+	/** The pose as a public look has it: its animated upgrade when it moves. */
+	pose?: string;
+}
+
 /** What a profile card needs to draw a merc. Everything optional. */
 export interface CardLook {
 	avatarUrl?: string | null;
@@ -256,6 +268,8 @@ export interface CardLook {
 	hatName?: string;
 	/** The hat's quality: it colours and prefixes the item line. */
 	hatQuality?: CosmeticQuality;
+	/** Their merc as their picture, instead of the Steam one. */
+	merc?: MercLook;
 	/** A CSS colour, or "team" for Team Spirit. */
 	nameColor?: string;
 	nameplate?: NameplateId;
@@ -347,6 +361,7 @@ export const UNUSUAL_EFFECT_NAMES: Readonly<Record<UnusualEffectId, string>> = {
 
 export const KIND_LABELS: Readonly<Record<CosmeticKind, string>> = {
 	australium: "Australium weapons",
+	avatar: "Pictures",
 	backdrop: "Avatar backgrounds",
 	banner: "Banners",
 	frame: "Frames",

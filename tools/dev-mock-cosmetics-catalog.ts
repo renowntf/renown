@@ -1,7 +1,7 @@
 // The cosmetics mock's whole catalog (see dev-mock-cosmetics.ts), from
 // dev-mock-cosmetics-wearables.ts and dev-mock-cosmetics-card.ts. The sheens,
-// Australium weapons, lobby backgrounds and loading screens are the shared
-// catalog's own (game-data).
+// Australium weapons, pictures, lobby backgrounds and loading screens are the
+// shared catalog's own (game-data).
 
 import type {
 	CosmeticItem,
@@ -21,8 +21,9 @@ import {
 import { bars } from "./dev-mock-cosmetics-source";
 import { hats, paints, titles } from "./dev-mock-cosmetics-wearables";
 
-/** What weapons wear, as the real catalog has it; none has a drawn effect. */
-const weaponLooks = (kind: "australium" | "sheen"): CosmeticItem[] =>
+/** What weapons wear, and the mercs as pictures, as the real catalog has
+ * them; none has a drawn effect. */
+const realItems = (kind: "australium" | "avatar" | "sheen"): CosmeticItem[] =>
 	COSMETIC_CATALOG.filter((item) => item.kind === kind).map((item) => ({
 		...item,
 		effect: undefined,
@@ -53,14 +54,15 @@ export const MOCK_CATALOG: readonly CosmeticItem[] = [
 	...hats,
 	...frames,
 	...backdrops,
+	...realItems("avatar"),
 	...unusuals,
 	...profileEffects,
 	...nameplates,
 	...banners,
 	...noisemakers,
 	...poses,
-	...weaponLooks("sheen"),
-	...weaponLooks("australium"),
+	...realItems("sheen"),
+	...realItems("australium"),
 	...backgrounds,
 ];
 

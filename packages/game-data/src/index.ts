@@ -212,6 +212,7 @@ export * from "./surge-plan";
 export * from "./surges";
 export * from "./tentpoles";
 export * from "./tf-birthday-ages";
+export * from "./tf-hats";
 export * from "./tf-loadout";
 export * from "./tf-strange";
 export * from "./tf-strange-names";

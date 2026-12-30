@@ -7,13 +7,11 @@ import {
 	resolveSeason,
 	SANTA_HAT,
 	SMISSMAS_CONTRACTS,
+	TF2_HATS,
+	TF2_ITEM_QUALITIES,
 } from "@renown/game-data";
 
-import {
-	TF2_HATS,
-	TF2_QUALITIES,
-	TF2_UNUSUAL_PARTICLES,
-} from "./cosmetics-in-game";
+import { TF2_UNUSUAL_PARTICLES } from "./cosmetics-in-game";
 import {
 	clock,
 	EMAIL_ONLY,
@@ -45,7 +43,7 @@ const SANTA_IN_GAME = {
 	classes: [],
 	defindex: 666,
 	model: "models/player/items/all_class/xms_santa_hat_%s.mdl",
-	quality: TF2_QUALITIES.genuine,
+	quality: TF2_ITEM_QUALITIES.genuine,
 };
 
 function passAt(at: number) {
@@ -201,7 +199,7 @@ describe("What the game server is told", () => {
 				classes: [],
 				defindex: 378,
 				model: "models/player/items/%s/%s_officer.mdl",
-				quality: TF2_QUALITIES.unique,
+				quality: TF2_ITEM_QUALITIES.unique,
 			},
 		]);
 		await seedWallet(merc.steamId, ["hat-bonk-helm", "paint-pink-as-hell"], {
@@ -294,6 +292,44 @@ describe("A pose and its animated upgrade", () => {
 			siteWrite("POST", { itemId: "pose-schadenfreude-animated" })
 		);
 		expect(bought.status).toBe(409);
+	});
+});
+
+describe("The merc as a profile picture", () => {
+	test("any of the nine, free, and everyone sees it", async () => {
+		signIn(merc);
+		const worn = await equip("avatar", "avatar-heavy");
+		expect(worn.status).toBe(200);
+		expect(worn.data.equipped.avatar).toBe("avatar-heavy");
+		expect(await player()).toEqual({
+			...NOTHING_WORN,
+			equipped: { avatar: "avatar-heavy" },
+			steamId: merc.steamId,
+		});
+		expect((await players([merc.steamId]))[merc.steamId]?.avatar).toBe(
+			"avatar-heavy"
+		);
+		// A second click changes nothing; another merc takes the place.
+		expect((await equip("avatar", "avatar-heavy")).status).toBe(200);
+		const other = await equip("avatar", "avatar-spy");
+		expect(other.data.equipped).toEqual({ avatar: "avatar-spy" });
+	});
+
+	test("taking it off brings the Steam picture back", async () => {
+		signIn(merc);
+		await equip("avatar", "avatar-medic");
+		expect((await equip("avatar", null)).status).toBe(200);
+		expect(await player()).toEqual({ ...NOTHING_WORN, steamId: merc.steamId });
+	});
+
+	test("only a merc fits, and only for who is signed in", async () => {
+		expect((await equip("avatar", "avatar-scout")).status).toBe(401);
+		signIn(merc);
+		await seedWallet(merc.steamId, ["hat-bonk-helm"]);
+		for (const id of ["hat-bonk-helm", "avatar-saxton"]) {
+			expect((await equip("avatar", id)).status).toBeGreaterThanOrEqual(400);
+		}
+		expect((await player()).equipped).toEqual({});
 	});
 });
 

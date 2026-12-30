@@ -90,6 +90,7 @@ export function LockerPreview({
 					/>
 				) : (
 					<ProfileCard
+						livePicture
 						look={previewLook}
 						playEffect={previewItem?.kind === "profileEffect"}
 						size="hero"

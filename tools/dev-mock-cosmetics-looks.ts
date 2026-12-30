@@ -104,6 +104,7 @@ export function meAnswer() {
 const LOOKS: Record<string, CosmeticLoadout> = {
 	// Party friends (dev-mock-party.ts).
 	"76561198000000011": {
+		avatar: "avatar-heavy",
 		backdrop: "backdrop-blu-rays",
 		banner: "banner-coal-town",
 		frame: "frame-hazard",
@@ -153,6 +154,7 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 	// Example Demo wears a pose only: the Steam picture in the Casual shell.
 	"76561198000000015": { pose: "pose-high-five" },
 	"76561198000000016": {
+		avatar: "avatar-sniper",
 		backdrop: "backdrop-crate",
 		banner: "banner-decoy",
 		frame: "frame-red-dossier",

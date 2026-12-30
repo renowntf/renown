@@ -9,6 +9,7 @@
 // ("shop") is what Mann Co. sells for bars, to buy. An item for sale that
 // you do not have is only in the Store.
 
+import { publicLook } from "@renown/game-data";
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
@@ -148,7 +149,12 @@ export function useLocker({
 		previewItem && isCosmeticSlot(previewItem.kind)
 			? { ...equipped, [previewItem.kind]: previewItem.id }
 			: equipped;
-	const previewLook: CardLook = lookOf(base, previewLoadout, catalog ?? []);
+	// As others see it: a pose moves once you own its animated upgrade.
+	const previewLook: CardLook = lookOf(
+		base,
+		publicLook(previewLoadout, me?.owned ?? []),
+		catalog ?? []
+	);
 	const previewing =
 		previewItem !== null &&
 		isCosmeticSlot(previewItem.kind) &&

@@ -30,6 +30,7 @@ export function isBoardId(value: unknown): value is BoardId {
 }
 
 export const SLOT_LABELS: Readonly<Record<CosmeticSlot, string>> = {
+	avatar: "Picture",
 	backdrop: "Backdrop",
 	banner: "Banner",
 	frame: "Frame",

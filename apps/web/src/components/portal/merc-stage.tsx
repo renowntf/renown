@@ -15,6 +15,9 @@
 // the browser takes the WebGL context back (merc-stage-run.ts). A model file
 // that does not download is tried a few times (lib/model-load); if it never
 // comes, the outline stays with a "Load 3D" button (merc-stage-retry).
+// As a profile picture (`bust`) it shows his head and shoulders, still unless
+// his pose moves, with nothing in his place: the picture under him waits
+// (cosmetics/merc-picture.tsx).
 // The scene itself is merc-stage-scene.ts, whose code also loads only when a
 // stage is built: a page with a merc on it does not wait for it.
 
@@ -54,6 +57,7 @@ const createStage: StageRun["create"] = async (canvas, options) => {
 };
 
 export function MercStage({
+	bust = false,
 	classId,
 	className = "lo-stage",
 	label,
@@ -64,9 +68,12 @@ export function MercStage({
 	hold,
 	poseId,
 	robot,
+	onState,
 	onWear,
 	zoomable = false,
 }: {
+	/** Head and shoulders, for a profile picture. */
+	bust?: boolean;
 	classId: string;
 	/** The block class of the stage, for a stage styled elsewhere. */
 	className?: string;
@@ -90,6 +97,8 @@ export function MercStage({
 	/** A robot's popfile loadout (robotPreview), built on modelUrl's robot:
 	 * the weapon in its hands, what it wears, BLU, in its stand pose. */
 	robot?: MvmRobotPreview | null;
+	/** Told when he loads, stands and fails. */
+	onState?: (state: StageState) => void;
 	/** Told which item models went on once the robot is dressed; none when
 	 * the 3D stage fails. */
 	onWear?: (worn: ReadonlySet<string>) => void;
@@ -102,12 +111,14 @@ export function MercStage({
 		() => (robotKey ? (JSON.parse(robotKey) as MvmRobotPreview) : undefined),
 		[robotKey]
 	);
-	// The latest listener, read when the robot is dressed, so a new function
+	// The latest listeners, read when the stage calls them, so a new function
 	// each render does not rebuild the stage.
 	const onWearRef = useRef(onWear);
+	const onStateRef = useRef(onState);
 	useEffect(() => {
+		onStateRef.current = onState;
 		onWearRef.current = onWear;
-	}, [onWear]);
+	}, [onState, onWear]);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<Stage | null>(null);
 	const press = usePressWord();
@@ -148,6 +159,7 @@ export function MercStage({
 		// decides.
 		if (lowPerf || lowPerfOn()) {
 			setState("failed");
+			onStateRef.current?.("failed");
 			onWearRef.current?.(new Set());
 			return;
 		}
@@ -162,6 +174,7 @@ export function MercStage({
 			},
 			onState: (next) => {
 				setState(next);
+				onStateRef.current?.(next);
 				setRetry((now) => retryAfterState(now, next));
 				if (next === "ready") {
 					watchFrameRate();
@@ -169,6 +182,7 @@ export function MercStage({
 			},
 			onWear: (worn) => onWearRef.current?.(worn),
 			options: {
+				bust,
 				dressing,
 				fitWidth: Boolean(modelUrl),
 				modelUrl: url,
@@ -182,7 +196,17 @@ export function MercStage({
 			rebuilds: { left: STAGE_REBUILDS - build },
 			release: releaseContext,
 		});
-	}, [url, silhouette, dressing, robotLook, build, reload, lowPerf, zoomable]);
+	}, [
+		url,
+		silhouette,
+		dressing,
+		robotLook,
+		build,
+		reload,
+		lowPerf,
+		zoomable,
+		bust,
+	]);
 
 	return (
 		<span className={`${className} is-${state}`}>
@@ -196,7 +220,7 @@ export function MercStage({
 					unoptimized
 					width={220}
 				/>
-			) : (
+			) : bust ? null : (
 				<ClassShape classId={classId as TfClassId} framed />
 			)}
 			<canvas
@@ -212,14 +236,16 @@ export function MercStage({
 				ref={canvasRef}
 				role="img"
 			/>
-			<StageRetryButton
-				label={label}
-				onRetry={() => {
-					setRetry("trying");
-					setReload((count) => count + 1);
-				}}
-				retry={retry}
-			/>
+			{bust ? null : (
+				<StageRetryButton
+					label={label}
+					onRetry={() => {
+						setRetry("trying");
+						setReload((count) => count + 1);
+					}}
+					retry={retry}
+				/>
+			)}
 		</span>
 	);
 }

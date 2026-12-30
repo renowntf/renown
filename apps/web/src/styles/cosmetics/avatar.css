@@ -47,6 +47,7 @@
 }
 
 .cos-av__pic {
+	position: relative;
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -68,6 +69,38 @@
 .cos-av__img--class {
 	object-fit: contain;
 	transform: scale(1.32);
+}
+
+/* The merc as the picture, in 3D over the Steam one (merc-picture.tsx). Once
+   he stands the picture under him and the flat hat go: he wears his own. */
+.cos-merc {
+	position: absolute;
+	inset: 0;
+	display: block;
+}
+
+.cos-merc__canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: pan-y;
+	cursor: grab;
+	opacity: 0;
+	transition: opacity 0.4s ease;
+}
+
+.cos-merc.is-ready .cos-merc__canvas {
+	opacity: 1;
+}
+
+.cos-merc.is-failed .cos-merc__canvas {
+	display: none;
+}
+
+.cos-av[data-live] .cos-av__img,
+.cos-av[data-live] .cos-av__hat {
+	opacity: 0;
 }
 
 /* The hat sits on the avatar's top edge, like a Discord avatar decoration. */

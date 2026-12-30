@@ -26,6 +26,7 @@ import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 import { buildRenownRobot } from "@/lib/tf-stage-renown/robot";
 
 import type { HeldPose } from "../squad/held-pose";
+import { type BustView, createBustView } from "./merc-stage-bust";
 import {
 	createMercRenderer,
 	freeMeshes,
@@ -56,6 +57,9 @@ export interface StageDressing {
 }
 
 export interface StageOptions {
+	/** Head and shoulders of a dressed merc, who only moves with an animated
+	 * pose: a profile picture (merc-stage-bust.ts). */
+	bust?: boolean;
 	/** A loadout to put on the merc, in the stand pose of the weapon he
 	 * holds. */
 	dressing?: StageDressing;
@@ -95,6 +99,7 @@ function posedBox(THREE: typeof Three, model: Three.Object3D): Three.Box3 {
 export async function createStage(
 	canvas: HTMLCanvasElement,
 	{
+		bust,
 		dressing,
 		fitWidth,
 		modelUrl,
@@ -147,6 +152,8 @@ export async function createStage(
 	/** Where frame() put the camera, before any zoom or pan. */
 	let base: { aimY: number; camY: number; distance: number } | null = null;
 	let view: View = HOME;
+	/** The camera of a profile picture, in place of that framing. */
+	let bustView: BustView | null = null;
 
 	/** The camera at its framing, moved by the view's pan and zoom. */
 	function place() {
@@ -167,7 +174,7 @@ export async function createStage(
 	// Fit the model by its height, and with fitWidth also by its turning
 	// width, so a wide robot or the Tank stays inside a narrow stage.
 	function frame() {
-		if (!framed) {
+		if (!framed || bustView) {
 			return;
 		}
 		const { height, width } = framed;
@@ -300,6 +307,13 @@ export async function createStage(
 		model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
 		restY = model.position.y;
 		height = size.y;
+		if (bust && built?.head) {
+			bustView = createBustView(THREE, camera, built.head, {
+				floor: 0,
+				still: reducedMotion,
+				top: height,
+			});
+		}
 		if (dressed && built && strike) {
 			held = strike(built.root);
 			// Arms up reach over the head: they stay in the picture.
@@ -363,9 +377,10 @@ export async function createStage(
 		}
 		if (held) {
 			held.step(delta);
-		} else {
+		} else if (!bust) {
 			built?.animate(delta, clock.elapsedTime);
 		}
+		bustView?.step(delta);
 		if ((mixer || built) && !reducedMotion) {
 			mixer?.update(delta);
 			scan?.update(clock.elapsedTime);
