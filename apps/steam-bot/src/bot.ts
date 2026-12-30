@@ -1,5 +1,5 @@
-import type { Notice, TicketApi } from "./api";
-import { converse, type Draft, type Outcome } from "./parse";
+import { API_DOWN, type Notice, type TicketApi } from "./api";
+import { converse, type Draft, KEPT, KEPT_MS, type Outcome } from "./parse";
 
 // The Steam bot's behaviour, apart from Steam itself: main.ts connects it to
 // steam-user through the SteamClient shape below, and the tests to a fake.
@@ -11,6 +11,8 @@ import { converse, type Draft, type Outcome } from "./parse";
 export interface SteamClient {
 	/** Accepts a friend request (or sends one). */
 	addFriend(steamId: string): void;
+	/** Signed in with the friend list here: only then isFriend is an answer. */
+	friendsKnown(): boolean;
 	isFriend(steamId: string): boolean;
 	send(steamId: string, text: string): Promise<void>;
 	/** What the bot wrote in this chat since then, as Steam keeps it. */
@@ -20,6 +22,7 @@ export interface SteamClient {
 /** Steam's chat takes longer lines, but answers stay readable. */
 export const CHAT_MAX = 1800;
 const MAX_DRAFTS = 5000;
+const MAX_SENDS = 5000;
 /** How far Steam's clock and the API's may be apart. */
 const CLOCK_SLACK_MS = 60_000;
 const SPACES = /\s+/g;
@@ -51,6 +54,12 @@ export function openedLine(
 		.join("\n");
 }
 
+interface Answer {
+	/** Runs once the player has the answer. */
+	done?: () => void;
+	text: string;
+}
+
 function plain(text: string): string {
 	return text.replace(SPACES, " ").trim();
 }
@@ -64,6 +73,9 @@ export class SteamBot {
 	readonly #deps: BotDeps;
 	readonly #drafts = new Map<string, Draft>();
 	readonly #names = new Map<string, string>();
+	/** The id of each report and reply that is not over yet, by its words: the
+	 * same words sent again go out with the same id. */
+	readonly #sends = new Map<string, { at: number; id: string }>();
 	/** Answers sent that the API was not told of yet. */
 	readonly #untold = new Set<string>();
 
@@ -83,49 +95,89 @@ export class SteamBot {
 		const draft = this.#drafts.get(steamId) ?? null;
 		const outcome = converse(draft, text, this.#deps.now());
 		const answer = await this.#answer(steamId, outcome);
-		await this.#deps.client.send(steamId, answer.slice(0, CHAT_MAX));
+		await this.#deps.client.send(steamId, answer.text.slice(0, CHAT_MAX));
+		answer.done?.();
 	}
 
-	async #answer(steamId: string, outcome: Outcome): Promise<string> {
+	async #answer(steamId: string, outcome: Outcome): Promise<Answer> {
 		const { api } = this.#deps;
 		switch (outcome.kind) {
 			case "say":
 				this.#setDraft(steamId, outcome.draft);
-				return outcome.text;
+				return { text: outcome.text };
 			case "open": {
-				this.#drafts.delete(steamId);
+				const { place, text } = outcome;
+				const at = this.#deps.now();
+				this.#setDraft(steamId, { at, place, step: "send", text });
+				const key = `report ${steamId} ${text}`;
 				const opened = await api.openTicket(
+					this.#sendId(key),
 					steamId,
-					outcome.text,
-					outcome.place,
+					text,
+					place,
 					this.#names.get(steamId) ?? null
 				);
-				return opened.ok
-					? openedLine(opened.number, opened, opened.url)
-					: opened.error;
+				if (!opened.ok) {
+					return { text: `${opened.error}\n${KEPT}` };
+				}
+				return {
+					done: () => {
+						this.#sends.delete(key);
+						const draft = this.#drafts.get(steamId);
+						if (draft?.step === "send" && draft.text === text) {
+							this.#drafts.delete(steamId);
+						}
+					},
+					text: openedLine(opened.number, opened, opened.url),
+				};
 			}
 			case "tickets": {
 				const tickets = await api.tickets(steamId);
 				if (!tickets) {
-					return "Renown support is not reachable right now. Try again in a few minutes.";
+					return { text: API_DOWN };
 				}
 				if (tickets.length === 0) {
-					return "You have no tickets. Send \"report\" to open one.";
+					return { text: "You have no tickets. Send \"report\" to open one." };
 				}
-				return [
-					"Your tickets:",
-					...tickets.map(
-						(ticket) => `#${ticket.number} ${ticket.status}: ${ticket.subject}`
-					),
-				].join("\n");
+				return {
+					text: [
+						"Your tickets:",
+						...tickets.map(
+							(ticket) => `#${ticket.number} ${ticket.status}: ${ticket.subject}`
+						),
+					].join("\n"),
+				};
 			}
 			case "reply": {
-				const problem = await api.reply(steamId, outcome.number, outcome.text);
-				return problem ?? `Added to ticket #${outcome.number}. Staff will see it.`;
+				const { number, text } = outcome;
+				const key = `reply ${steamId} ${number} ${text}`;
+				const problem = await api.reply(this.#sendId(key), steamId, number, text);
+				if (problem) {
+					return { text: problem };
+				}
+				return {
+					done: () => this.#sends.delete(key),
+					text: `Added to ticket #${number}. Staff will see it.`,
+				};
 			}
 			default:
-				return "";
+				return { text: "" };
 		}
+	}
+
+	#sendId(key: string): string {
+		const now = this.#deps.now();
+		const known = this.#sends.get(key);
+		if (known && now - known.at < KEPT_MS) {
+			known.at = now;
+			return known.id;
+		}
+		if (this.#sends.size >= MAX_SENDS) {
+			this.#sends.clear();
+		}
+		const id = crypto.randomUUID();
+		this.#sends.set(key, { at: now, id });
+		return id;
 	}
 
 	#setDraft(steamId: string, draft: Draft | null): void {
@@ -159,13 +211,24 @@ export class SteamBot {
 		return lines.some((line) => plain(line) === text);
 	}
 
-	/** Sends staff answers waiting in the outbox. Answers how many went out. */
+	/**
+	 * Sends staff answers waiting in the outbox. Answers how many went out.
+	 * Without the friend list nobody can be told apart from a player who
+	 * removed the bot, so the round waits, or stops where it is: the lease of
+	 * the rest runs out and they come back.
+	 */
 	async deliverOutbox(): Promise<number> {
 		const { api, client } = this.#deps;
+		if (!client.friendsKnown()) {
+			return 0;
+		}
 		const notices = await api.pullOutbox();
 		const delivered: string[] = [];
 		const failed: string[] = [];
 		for (const notice of notices) {
+			if (!client.friendsKnown()) {
+				break;
+			}
 			if (!client.isFriend(notice.to)) {
 				// The player removed the bot: the answer stays on their account.
 				failed.push(notice.id);

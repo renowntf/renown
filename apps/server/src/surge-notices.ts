@@ -8,7 +8,7 @@ import {
 import type { Db } from "mongodb";
 
 import { insertOnce } from "./lib/mongo-once";
-import { notifyDb } from "./notification-store";
+import { closeNotifications, notifyDb } from "./notification-store";
 import {
 	type StoredReminder,
 	SURGE_NOTICES,
@@ -16,7 +16,8 @@ import {
 	type SurgeSetup,
 } from "./surge-store";
 
-// Tells the mercs who asked for it that a surge event starts soon.
+// Tells the mercs who asked for it that a surge event starts soon, and takes
+// that back when the event is cancelled.
 
 const MINUTE = 60_000;
 
@@ -33,6 +34,8 @@ interface StoredSurgeNotice {
 	/** The last merc told; the next ones come after it. */
 	after?: string;
 	at: Date;
+	/** When the event was cancelled: nobody is told from then on. */
+	cancelledAt?: Date;
 	/** When everyone was told. Until then a later poll goes on with it. */
 	doneAt?: Date | null;
 	leasedUntil?: Date | null;
@@ -76,6 +79,57 @@ async function leaseSurgeNotice(
 	return leased.matchedCount === 1
 		? { after: notice.after ?? "", leasedUntil }
 		: null;
+}
+
+/** Closes what these mercs were told of an event. */
+async function closeTold(
+	db: Db,
+	surgeId: string,
+	steamIds: readonly string[],
+	now: Date
+): Promise<void> {
+	await Promise.all(
+		steamIds.map((steamId) =>
+			closeNotifications(
+				db,
+				steamId,
+				{ dataKey: "surgeId", dataValue: surgeId, kind: "surge_starting" },
+				now
+			)
+		)
+	);
+}
+
+/**
+ * Takes back what mercs were told of an event that is cancelled, and ends a
+ * telling that is still going on. A merc who has turned the reminder off
+ * since then is among them too.
+ */
+export async function closeSurgeNotices(
+	db: Db,
+	surgeId: string,
+	now: Date
+): Promise<void> {
+	const notices = db.collection<StoredSurgeNotice>(SURGE_NOTICES);
+	const ended = { cancelledAt: now, doneAt: now, leasedUntil: null };
+	// Nobody was told yet: a poll that read the plan before the cancel finds
+	// this and tells nobody.
+	if (await insertOnce(notices, surgeId, { at: now, ...ended })) {
+		return;
+	}
+	await notices.updateOne({ _id: surgeId }, { $set: ended });
+	let after: string | null = "";
+	while (after !== null) {
+		const reminders: StoredReminder[] = await db
+			.collection<StoredReminder>(SURGE_REMINDERS)
+			.find({ _id: { $gt: after } })
+			.sort({ _id: 1 })
+			.limit(REMINDER_BATCH)
+			.toArray();
+		const steamIds = reminders.map((reminder) => reminder._id);
+		await closeTold(db, surgeId, steamIds, now);
+		after = steamIds.length < REMINDER_BATCH ? null : (steamIds.at(-1) ?? null);
+	}
 }
 
 /** Tells each merc who opted in of one event. Answers how many were told. */
@@ -136,7 +190,22 @@ async function tellSurgeStarting(
 				{ _id: surge.id, doneAt: null, leasedUntil },
 				{ $set: { ...next, doneAt: isDone ? new Date() : null } }
 			);
-		held = isDone || saved.matchedCount === 0 ? null : next;
+		if (saved.matchedCount === 0) {
+			const notice = await db
+				.collection<StoredSurgeNotice>(SURGE_NOTICES)
+				.findOne({ _id: surge.id });
+			if (notice?.cancelledAt) {
+				// Cancelled during this batch: some were told after the close.
+				await closeTold(
+					db,
+					surge.id,
+					reminders.map((reminder) => reminder._id),
+					new Date()
+				);
+			}
+			return told;
+		}
+		held = isDone ? null : next;
 	}
 	return told;
 }

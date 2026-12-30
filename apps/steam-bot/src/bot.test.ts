@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { API_DOWN, NO_TICKET, TicketApi } from "./api";
 import { SteamBot, type SteamClient } from "./bot";
-import { ASK_PLACE, ASK_TEXT } from "./parse";
+import { ASK_PLACE, ASK_TEXT, KEPT, KEPT_MS } from "./parse";
 
 // The Steam bot on a fake Renown API and a fake Steam client: the ticket
 // calls it makes and what it says back. Example ids and tokens only.
@@ -28,6 +28,7 @@ function harness(
 	const friends = new Set([PLAYER]);
 	const added: string[] = [];
 	const logs: string[] = [];
+	const steam = { down: false, known: true };
 	const api = new TicketApi({
 		apiToken: TOKEN,
 		apiUrl: API,
@@ -46,8 +47,12 @@ function harness(
 	});
 	const client: SteamClient = {
 		addFriend: (steamId) => added.push(steamId),
-		isFriend: (steamId) => friends.has(steamId),
+		friendsKnown: () => steam.known,
+		isFriend: (steamId) => steam.known && friends.has(steamId),
 		send: async (steamId, text) => {
+			if (steam.down) {
+				throw new Error("Example chat outage");
+			}
 			sent.push({ steamId, text });
 		},
 		sentSince: async (_steamId, since) => {
@@ -75,6 +80,7 @@ function harness(
 		calls,
 		logs,
 		sent,
+		steam,
 	};
 }
 
@@ -103,6 +109,7 @@ describe("SteamBot", () => {
 		expect(h.calls).toEqual([
 			{
 				body: {
+					id: expect.any(String),
 					name: "Example Ada",
 					steamId: PLAYER,
 					text: "The tank clipped through the wall",
@@ -125,6 +132,7 @@ describe("SteamBot", () => {
 		await h.bot.onMessage(PLAYER, "Example Server, mvm_rottenburg");
 		expect(h.sent.map((line) => line.text).slice(0, 2)).toEqual([ASK_TEXT, ASK_PLACE]);
 		expect(h.calls[0]?.body).toEqual({
+			id: expect.any(String),
 			map: "mvm_rottenburg",
 			server: "Example Server",
 			steamId: PLAYER,
@@ -138,7 +146,7 @@ describe("SteamBot", () => {
 	test("an API that is down or busy gets a plain answer", async () => {
 		const down = harness(() => new Response("", { status: 503 }));
 		await down.bot.onMessage(PLAYER, "report The tank clipped");
-		expect(down.sent[0]?.text).toBe(API_DOWN);
+		expect(down.sent[0]?.text).toBe(`${API_DOWN}\n${KEPT}`);
 		const busy = harness(() => new Response("", { status: 429 }));
 		await busy.bot.onMessage(PLAYER, "report The tank clipped");
 		expect(busy.sent[0]?.text).toContain("a lot just now");
@@ -162,7 +170,11 @@ describe("SteamBot", () => {
 				: Response.json({ error: "No such ticket" }, { status: 404 })
 		);
 		await h.bot.onMessage(PLAYER, "reply 1042 It happened again");
-		expect(h.calls[0]?.body).toEqual({ steamId: PLAYER, text: "It happened again" });
+		expect(h.calls[0]?.body).toEqual({
+			id: expect.any(String),
+			steamId: PLAYER,
+			text: "It happened again",
+		});
 		expect(h.sent[0]?.text).toBe("Added to ticket #1042. Staff will see it.");
 		await h.bot.onMessage(PLAYER, "reply 1043 Not mine");
 		expect(h.sent[1]?.text).toBe(NO_TICKET);
@@ -200,6 +212,108 @@ describe("SteamBot", () => {
 			url: `${API}/api/renown/bot/outbox/ack?for=steam`,
 		});
 		expect(h.logs.join("\n")).not.toContain(TOKEN);
+	});
+
+	test("waits with staff answers until the friend list is here", async () => {
+		const h = harness(() => Response.json({ notices: [] }));
+		h.steam.known = false;
+		expect(await h.bot.deliverOutbox()).toBe(0);
+		expect(h.calls).toHaveLength(0);
+	});
+
+	test("a connection lost in a round leaves the rest for later", async () => {
+		const notice = (id: string) => ({
+			id,
+			link: "",
+			text: `Example answer ${id}`,
+			ticket: 1042,
+			to: PLAYER,
+		});
+		const h = harness((call) =>
+			call.url.includes("/outbox/ack")
+				? Response.json({ changed: 1 })
+				: Response.json({ notices: [notice("n1"), notice("n2"), notice("n3")] })
+		);
+		const push = h.sent.push.bind(h.sent);
+		h.sent.push = (...lines) => {
+			h.steam.known = false;
+			return push(...lines);
+		};
+		expect(await h.bot.deliverOutbox()).toBe(1);
+		expect(h.sent.map((line) => line.text)).toEqual(["Example answer n1"]);
+		expect(h.calls.at(-1)?.body).toEqual({ delivered: ["n1"], failed: [] });
+	});
+
+	describe("a report or reply sent again", () => {
+		/** An API that stores the first try, but whose answer to it is lost. */
+		function lossy() {
+			let calls = 0;
+			return harness(() => {
+				calls += 1;
+				if (calls === 1) {
+					throw new Error("Example timeout");
+				}
+				return opened();
+			});
+		}
+		const ids = (h: ReturnType<typeof harness>) =>
+			h.calls.map((call) => call.body?.id);
+
+		test("is the same report when the player writes it again", async () => {
+			const h = lossy();
+			await h.bot.onMessage(PLAYER, "report The tank clipped");
+			await h.bot.onMessage(PLAYER, "report The tank clipped");
+			expect(h.calls).toHaveLength(2);
+			expect(new Set(ids(h)).size).toBe(1);
+			expect(h.sent[1]?.text).toContain("Ticket #1042 is open");
+			// It arrived: the same words later are a new report.
+			await h.bot.onMessage(PLAYER, "report The tank clipped");
+			expect(ids(h)[2]).not.toBe(ids(h)[1]);
+		});
+
+		test("keeps a guided report for the next try", async () => {
+			const h = lossy();
+			await h.bot.onMessage(PLAYER, "report");
+			await h.bot.onMessage(PLAYER, "Wave 4 never started");
+			await h.bot.onMessage(PLAYER, "Example Server, mvm_rottenburg");
+			expect(h.sent.at(-1)?.text).toContain(KEPT);
+			h.advance(KEPT_MS / 2);
+			await h.bot.onMessage(PLAYER, "report");
+			expect(h.calls).toHaveLength(2);
+			expect(h.calls[1]?.body).toEqual(h.calls[0]?.body);
+			expect(h.sent.at(-1)?.text).toContain("Ticket #1042 is open");
+			await h.bot.onMessage(PLAYER, "report");
+			expect(h.sent.at(-1)?.text).toBe(ASK_TEXT);
+		});
+
+		test("cancel drops the report that was kept", async () => {
+			const h = lossy();
+			await h.bot.onMessage(PLAYER, "report The tank clipped");
+			await h.bot.onMessage(PLAYER, "cancel");
+			await h.bot.onMessage(PLAYER, "report");
+			expect(h.sent.at(-1)?.text).toBe(ASK_TEXT);
+			expect(h.calls).toHaveLength(1);
+		});
+
+		test("is the same report when Steam lost the bot's answer", async () => {
+			const h = harness(opened);
+			h.steam.down = true;
+			await expect(
+				h.bot.onMessage(PLAYER, "report The tank clipped")
+			).rejects.toThrow("Example chat outage");
+			h.steam.down = false;
+			await h.bot.onMessage(PLAYER, "report The tank clipped");
+			expect(new Set(ids(h)).size).toBe(1);
+		});
+
+		test("a reply keeps its id too, and another reply has its own", async () => {
+			const h = lossy();
+			await h.bot.onMessage(PLAYER, "reply 1042 It happened again");
+			await h.bot.onMessage(PLAYER, "reply 1042 It happened again");
+			await h.bot.onMessage(PLAYER, "reply 1042 And once more");
+			expect(ids(h)[1]).toBe(ids(h)[0]);
+			expect(ids(h)[2]).not.toBe(ids(h)[0]);
+		});
 	});
 
 	describe("an answer handed out again", () => {

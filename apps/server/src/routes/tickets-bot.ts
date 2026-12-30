@@ -15,6 +15,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { reportOnce } from "../tickets/site-report";
 import {
 	botReplySchema,
 	botTicketSchema,
@@ -39,7 +40,8 @@ import { createLimiter } from "../trace/trace-limits";
 // What the bots call with the bot service token (RENOWN_BOT_API_TOKEN):
 //
 //   POST /api/renown/bot/tickets                 the Steam bot opens a ticket
-//       for the SteamID64 that messaged it
+//       for the SteamID64 that messaged it. Sent again with its id after a
+//       lost answer, it is the same ticket; a reply below works the same way
 //   GET  /api/renown/bot/tickets?steamId=        that player's tickets
 //   POST /api/renown/bot/tickets/:number/messages  their reply
 //   GET  /api/renown/bot/outbox?for=steam|discord  staff answers to send
@@ -105,22 +107,28 @@ export function registerTicketBotRoutes(app: Hono<AppEnv>): void {
 				if (!ticketLimiter.allow(input.steamId, now)) {
 					return yield* refuse(429, "Too many reports just now", NO_STORE);
 				}
+				const { text } = input;
+				const sentId = input.id ? `${input.steamId}-${input.id}` : undefined;
 				const database = yield* Database;
 				const ticket = yield* database
 					.run((db) =>
-						createTicket(
-							db,
-							{
-								map: input.map,
-								reporterName: input.name,
-								server: input.server,
-								source: "steam",
-								steamId: input.steamId,
-								text: input.text,
-								when: input.when,
-							},
-							[],
-							now
+						reportOnce(db, { id: sentId, text, userId: null }, now, () =>
+							createTicket(
+								db,
+								{
+									map: input.map,
+									messageId: sentId,
+									reporterName: input.name,
+									sentId,
+									server: input.server,
+									source: "steam",
+									steamId: input.steamId,
+									text,
+									when: input.when,
+								},
+								[],
+								now
+							)
 						)
 					)
 					.pipe(orUnavailable(UNAVAILABLE));
@@ -198,7 +206,9 @@ export function registerTicketBotRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(404, "No such ticket", NO_STORE);
 				}
 				yield* database
-					.run((db) => addPlayerMessage(db, ticket, reply.text, [], now))
+					.run((db) =>
+						addPlayerMessage(db, ticket, reply.text, [], now, reply.id)
+					)
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json({ number: ticket._id, status: "open" }, 201, NO_STORE);
 			})

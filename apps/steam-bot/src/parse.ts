@@ -7,6 +7,8 @@ export const TEXT_MAX = 2000;
 export const SHORT_MAX = 80;
 /** A guided report waits this long for the next answer. */
 export const DRAFT_MS = 10 * 60_000;
+/** A report that did not arrive is kept this long for the next try. */
+export const KEPT_MS = 60 * 60_000;
 
 const MAP_NAME = /^(mvm|cp|koth|pl|plr|ctf|pd|arena|tr|sd|rd|pass|tc|vsh|zi)_[\w-]+$/i;
 const TICKET = /^#?(\d{4,9})$/;
@@ -90,7 +92,9 @@ export function parsePlace(input: string): Place {
 
 export type Draft =
 	| { at: number; step: "text" }
-	| { at: number; step: "place"; text: string };
+	| { at: number; step: "place"; text: string }
+	/** Complete, but Renown did not say that it has it. */
+	| { at: number; place: Place; step: "send"; text: string };
 
 export type Outcome =
 	| { kind: "say"; text: string; draft: Draft | null }
@@ -112,6 +116,9 @@ export const ASK_PLACE =
 	"Which server and map? Such as \"Singapore Missions, mvm_decoy\". Send \"skip\" to use your last match.";
 export const TOO_SHORT = "Write a few words about what went wrong.";
 export const CANCELLED = "OK, no report sent.";
+export const DROPPED = "OK, I will not send that report again.";
+export const KEPT =
+	"I kept your report. Send \"report\" to send it again, or \"cancel\" to drop it.";
 export const REPLY_USAGE = "Send it like this: reply 1042 your message";
 
 /** The next step of a chat: the player's message, given the report in progress. */
@@ -120,12 +127,24 @@ export function converse(
 	input: string,
 	now: number
 ): Outcome {
-	const live = draft && now - draft.at < DRAFT_MS ? draft : null;
+	const keep = draft?.step === "send" ? KEPT_MS : DRAFT_MS;
+	const live = draft && now - draft.at < keep ? draft : null;
 	const command = parseCommand(input);
+	if (live?.step === "send") {
+		if (command.kind === "cancel") {
+			return { draft: null, kind: "say", text: DROPPED };
+		}
+		if (command.kind === "report" && !command.text) {
+			return { kind: "open", place: live.place, text: live.text };
+		}
+		if (command.kind === "help") {
+			return { draft: live, kind: "say", text: `${KEPT}\n\n${HELP}` };
+		}
+	}
 	if (command.kind === "cancel") {
 		return { draft: null, kind: "say", text: live ? CANCELLED : HELP };
 	}
-	if (live && command.kind === "help") {
+	if (live && live.step !== "send" && command.kind === "help") {
 		// In a guided report, a message that is not a command is the answer.
 		const text = clean(input).slice(0, TEXT_MAX);
 		if (live.step === "text") {

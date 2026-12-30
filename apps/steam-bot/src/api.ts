@@ -62,7 +62,9 @@ export class TicketApi {
 		});
 	}
 
+	/** `id` is one report's own: sent again with it, it is the same ticket. */
 	async openTicket(
+		id: string,
 		steamId: string,
 		text: string,
 		place: Place,
@@ -71,6 +73,7 @@ export class TicketApi {
 		try {
 			const response = await this.#call("/api/renown/bot/tickets", {
 				body: {
+					id,
 					steamId,
 					text,
 					...(place.server ? { server: place.server } : {}),
@@ -126,11 +129,17 @@ export class TicketApi {
 		}
 	}
 
-	/** Adds to a ticket: null when sent, or the line to tell the player. */
-	async reply(steamId: string, number: number, text: string): Promise<string | null> {
+	/** Adds to a ticket, once for each `id`: null when sent, or the line to tell
+	 * the player. */
+	async reply(
+		id: string,
+		steamId: string,
+		number: number,
+		text: string
+	): Promise<string | null> {
 		try {
 			const response = await this.#call(`/api/renown/bot/tickets/${number}/messages`, {
-				body: { steamId, text },
+				body: { id, steamId, text },
 				method: "POST",
 			});
 			if (response.ok) {

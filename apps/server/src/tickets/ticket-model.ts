@@ -280,6 +280,7 @@ export const chatMessageSchema = playerReplySchema
 
 /** A ticket the Steam bot opens for the player who messaged it. */
 export const botTicketSchema = z.object({
+	id: messageIdSchema,
 	map: z.string().max(SHORT_MAX).optional(),
 	name: z.string().max(64).optional(),
 	server: z.string().max(SHORT_MAX).optional(),
@@ -289,6 +290,7 @@ export const botTicketSchema = z.object({
 });
 
 export const botReplySchema = z.object({
+	id: messageIdSchema,
 	steamId: steamIdSchema,
 	text: z.string().trim().min(1).max(TEXT_MAX),
 });

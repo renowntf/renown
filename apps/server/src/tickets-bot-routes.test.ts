@@ -148,6 +148,37 @@ describe("Bot ticket routes", () => {
 		]);
 	});
 
+	test("a report or reply sent again is the same ticket and message", async () => {
+		const report = {
+			id: "00000000-0000-4000-8000-000000000001",
+			steamId: PLAYER,
+			text: "Example report",
+		};
+		const open = async (body: object) =>
+			(
+				await json<{ number: number }>(
+					await postJson("/api/renown/bot/tickets", body, BOT),
+					201
+				)
+			).number;
+		expect(await open(report)).toBe(1001);
+		expect(await open(report)).toBe(1001);
+		expect(database.documents(TICKETS)).toHaveLength(1);
+		expect(database.documents(TICKET_MESSAGES)).toHaveLength(1);
+		const reply = {
+			id: "00000000-0000-4000-8000-000000000002",
+			steamId: PLAYER,
+			text: "More detail",
+		};
+		const answer = async () =>
+			await postJson("/api/renown/bot/tickets/1001/messages", reply, BOT);
+		expect((await answer()).status).toBe(201);
+		expect((await answer()).status).toBe(201);
+		expect(database.documents(TICKET_MESSAGES)).toHaveLength(2);
+		// Another player's report never gets this ticket, whatever its id.
+		expect(await open({ ...report, steamId: OTHER })).toBe(1002);
+	});
+
 	test("a reply from Steam goes only on the sender's own ticket", async () => {
 		await postJson(
 			"/api/renown/bot/tickets",

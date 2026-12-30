@@ -10,9 +10,10 @@
 //   MOCK_SURGE=storm-next  an Overcharge Storm starts in 1 h 05 min
 //   MOCK_SURGE=none        nothing on and nothing planned
 //   MOCK_SURGE=closed      answer 404, as an API from before surge events
+//   MOCK_REMIND=failed     the "Remind me" switch does not load or save
 
 import type { Surge, SurgesAnswer } from "../packages/game-data/src/index";
-import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
+import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import { HOUR, MINUTE } from "./dev-mock/time";
 
 const mode = process.env.MOCK_SURGE ?? "next";
@@ -57,8 +58,33 @@ const PLANS: Record<string, readonly Surge[]> = {
 	],
 };
 
-export function handleMockSurges(request: Request): MockAnswer | null {
-	if (new URL(request.url).pathname !== "/api/renown/surges") {
+let isReminded = false;
+
+async function handleRemind(
+	request: Request,
+	signedIn: boolean
+): Promise<MockAnswer> {
+	if (!signedIn) {
+		return refuse("Sign in first", 401);
+	}
+	if (process.env.MOCK_REMIND === "failed") {
+		return refuse("Surge events are not available right now", 503);
+	}
+	if (request.method === "POST") {
+		isReminded = (await readJsonBody(request)).on === true;
+	}
+	return ok({ on: isReminded });
+}
+
+export async function handleMockSurges(
+	request: Request,
+	signedIn: boolean
+): Promise<MockAnswer | null> {
+	const { pathname } = new URL(request.url);
+	if (pathname === "/api/renown/surges/remind") {
+		return await handleRemind(request, signedIn);
+	}
+	if (pathname !== "/api/renown/surges") {
 		return null;
 	}
 	const plan = PLANS[mode];

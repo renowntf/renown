@@ -13,6 +13,12 @@
 	}
 }
 
+@container sg (max-width: 300px) {
+	.sg__remind small {
+		display: none;
+	}
+}
+
 @container sg (max-width: 290px) {
 	.sg[data-state="on"] .sg__ticket {
 		grid-template-columns: 46px minmax(0, 1fr);
@@ -45,6 +51,13 @@
 @media (min-width: 1181px) and (max-height: 1040px) {
 	.pl-sheet.is-compact:has(.sg) .pl-sheet__photo {
 		height: clamp(104px, 12vh, 176px);
+	}
+}
+
+/* "Remind me" takes its line from the photograph too. */
+@media (min-width: 1181px) and (max-height: 1040px) {
+	.pl-sheet.is-compact:has(.sg__remind) .pl-sheet__photo {
+		height: clamp(68px, calc(12vh - 36px), 140px);
 	}
 }
 
@@ -85,12 +98,34 @@
 		grid-column: 3;
 		margin: 0 0 6px;
 	}
+
+	.sg__ticket:has(.sg__remind) {
+		grid-template-columns: 50px minmax(0, 1fr) auto;
+	}
+
+	.sg__remind {
+		grid-row: 1;
+		grid-column: 3;
+		margin: 0;
+	}
+
+	.sg__remind small {
+		display: none;
+	}
 }
 
-/* In the queue the sheet is the queue: the last line goes there too. In a
+/* A phone held sideways: its low sheet keeps Play in view (lobby-low.css). */
+@media (min-width: 761px) and (max-width: 1180px) and (max-height: 500px) {
+	.sg__remind {
+		display: none;
+	}
+}
+
+/* In the queue the sheet is the queue: the last line goes there too, and so
+ * does "Remind me". In a
  * phone's drawer the queue stands in the footer, beside the sheet. */
-.pl-sheet.is-compact:has(.pt-stage) .sg__gives,
-.lb-sheet-drawer:has(.pt-stage) .sg__gives {
+.pl-sheet.is-compact:has(.pt-stage) :is(.sg__gives, .sg__remind),
+.lb-sheet-drawer:has(.pt-stage) :is(.sg__gives, .sg__remind) {
 	display: none;
 }
 

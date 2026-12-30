@@ -3,11 +3,16 @@
 // other too, or the second would take the place of the first. No markup and
 // no requests live here.
 
-import type { NotificationKind, RenownNotification } from "@renown/game-data";
+import type {
+	NotificationKind,
+	NotificationsAnswer,
+	RenownNotification,
+} from "@renown/game-data";
 
 import {
 	eventKeys,
 	isLocalNotification,
+	isRead,
 	LOCAL_ID_PREFIX,
 	type NotificationLedger,
 } from "./notification-view";
@@ -66,6 +71,141 @@ export function lateCopies(
 				)
 		)
 		.map((item) => item.id);
+}
+
+/** The site dates a join when its party poll sees it: after the API did, but
+ * for this much between the two clocks. */
+const CLOCK_SLACK_MS = 5000;
+/** How soon after the API's notice the site makes its own of the same join. */
+const JOIN_SEEN_MS = 60_000;
+
+/** The site's own id of a join: local:party_joined:<party>:<merc>:<time>. */
+const JOIN_ID = new RegExp(`^${LOCAL_ID_PREFIX}(party_joined:.+):(\\d+)$`);
+
+/**
+ * The API's notices of joins that the site told first and that are marked
+ * here (`marked`: popped, read or put away). The site's id says who joined and
+ * when, so this works after a reload too, when its notice is gone. The same
+ * merc's next join is newer than the mark, so it is told again.
+ */
+export function joinCopies(
+	server: readonly RenownNotification[],
+	marked: ReadonlySet<string>
+): string[] {
+	const joins = server.filter((item) => item.kind === "party_joined");
+	if (joins.length === 0) {
+		return [];
+	}
+	const copies = [...marked].flatMap((id) => {
+		const [, event = "", at] = JOIN_ID.exec(id) ?? [];
+		const until = Number(at) + CLOCK_SLACK_MS;
+		// The last join the site can have seen then.
+		const [newest] = joins
+			.filter(
+				(item) =>
+					eventKeys(item).includes(event) && Date.parse(item.createdAt) <= until
+			)
+			.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+		return newest && !marked.has(newest.id) ? [newest.id] : [];
+	});
+	return [...new Set(copies)];
+}
+
+/** The site's own notices of joins whose API notice was put away before the
+ * party poll saw them. */
+function lateOwnJoins(
+	server: readonly RenownNotification[],
+	events: readonly RenownNotification[],
+	dismissed: ReadonlySet<string>
+): string[] {
+	const away = server.filter(
+		(item) => item.kind === "party_joined" && dismissed.has(item.id)
+	);
+	return away.flatMap((item) => {
+		const [first] = events
+			.filter((own) => {
+				const after = Date.parse(own.createdAt) - Date.parse(item.createdAt);
+				return (
+					areCopies(own, item) &&
+					after >= -CLOCK_SLACK_MS &&
+					after <= JOIN_SEEN_MS
+				);
+			})
+			.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+		return first && !dismissed.has(first.id) ? [first.id] : [];
+	});
+}
+
+/**
+ * The marks once the second copy of a notice that was read or put away has
+ * the same ones. `dismissed` and `read` are the API's copies among them, for
+ * the API to know too. `states` and `events` are the site's own notices.
+ */
+export function lateMarks(
+	server: readonly RenownNotification[],
+	states: readonly RenownNotification[],
+	events: readonly RenownNotification[],
+	ledger: NotificationLedger
+): { dismissed: string[]; ledger: NotificationLedger; read: string[] } {
+	const dismissed = [
+		...lateCopies(server, states, ledger.dismissed),
+		...joinCopies(server, ledger.dismissed),
+	];
+	const read = [
+		...lateCopies(server, states, ledger.read),
+		...joinCopies(server, ledger.read),
+	];
+	const own = lateOwnJoins(server, events, ledger.dismissed);
+	return dismissed.length + read.length + own.length > 0
+		? {
+				dismissed,
+				ledger: {
+					...ledger,
+					dismissed: new Set([...ledger.dismissed, ...dismissed, ...own]),
+					read: new Set([...ledger.read, ...read]),
+				},
+				read,
+			}
+		: { dismissed, ledger, read };
+}
+
+export interface MissedMarks {
+	/** The API still counts notices as unread that "Mark all read" covered. */
+	allRead?: boolean;
+	dismissed: string[];
+	read: string[];
+}
+
+/**
+ * The marks made here that this answer shows the API does not have: their
+ * request was lost with the connection. They go out again.
+ */
+export function missedMarks(
+	answer: Pick<NotificationsAnswer, "items" | "unread">,
+	ledger: NotificationLedger
+): MissedMarks {
+	const dismissed = answer.items.filter((item) =>
+		ledger.dismissed.has(item.id)
+	);
+	const unread = answer.items.filter((item) => item.readAt === null);
+	const read = unread.filter(
+		(item) => isRead(item, ledger) && !ledger.dismissed.has(item.id)
+	);
+	// The answer lists the newest only. What it leaves out is older than all it
+	// lists, so it was marked too when one of those is from before the mark.
+	const reaches = answer.items.some(
+		(item) =>
+			ledger.allReadAt !== null &&
+			Date.parse(item.createdAt) <= ledger.allReadAt
+	);
+	return {
+		allRead:
+			reaches &&
+			answer.unread > unread.length &&
+			unread.every((item) => isRead(item, ledger)),
+		dismissed: dismissed.map((item) => item.id),
+		read: read.map((item) => item.id),
+	};
 }
 
 /**

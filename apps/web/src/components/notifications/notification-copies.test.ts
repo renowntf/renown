@@ -2,10 +2,18 @@ import { describe, expect, test } from "bun:test";
 
 import type { NotificationKind, RenownNotification } from "@renown/game-data";
 
-import { lateCopies, withCopies, withoutOldMarks } from "./notification-copies";
+import {
+	joinCopies,
+	lateCopies,
+	lateMarks,
+	missedMarks,
+	withCopies,
+	withoutOldMarks,
+} from "./notification-copies";
 import {
 	EMPTY_LEDGER,
 	isRead,
+	itemsToPop,
 	mergeNotifications,
 	unreadCount,
 } from "./notification-view";
@@ -102,5 +110,119 @@ describe("two copies of one event", () => {
 		const after = withoutOldMarks(ledger, []);
 		expect([...after.dismissed]).toEqual(["n1", "local:badge:x"]);
 		expect(after.read.size).toBe(0);
+	});
+});
+
+describe("one merc's join, told by the site and by the API", () => {
+	const joinedAt = Date.parse(AT);
+	const join = (id: string, at: number) => ({
+		...note(id, "party_joined", { partyId: "p1", steamId: "example-merc" }),
+		createdAt: new Date(at).toISOString(),
+	});
+	/** The site's own, made when the party poll sees the join. */
+	const seen = (at: number) =>
+		join(`local:party_joined:p1:example-merc:${at}`, at);
+	const own = seen(joinedAt + 3000);
+	const api = join("n1", joinedAt);
+
+	/** The cards that pop once these joins popped one before. */
+	const pops = (server: RenownNotification[], popped: string[]) => {
+		const told = new Set([...popped, ...joinCopies(server, new Set(popped))]);
+		return itemsToPop(server, told, EMPTY_LEDGER, joinedAt + 60_000).map(
+			(item) => item.id
+		);
+	};
+
+	test("pops one card, also after a reload", () => {
+		expect(pops([api], [])).toEqual(["n1"]);
+		expect(pops([api], [own.id])).toEqual([]);
+	});
+
+	test("the next join of the same merc pops again", () => {
+		const next = join("n2", joinedAt + 50_000);
+		expect(pops([next, api], [own.id])).toEqual(["n2"]);
+		expect(pops([next, api], [own.id, seen(joinedAt + 53_000).id])).toEqual([]);
+	});
+
+	test("another merc's join is another event", () => {
+		const other = {
+			...api,
+			data: { partyId: "p1", steamId: "example-other" },
+			id: "n3",
+		};
+		expect(pops([other], [own.id])).toEqual(["n3"]);
+	});
+
+	test("a join that was read or put away stays so in the API's copy", () => {
+		const read = { ...EMPTY_LEDGER, read: new Set([own.id]) };
+		expect(lateMarks([api], [], [own], read).read).toEqual(["n1"]);
+		const away = { ...EMPTY_LEDGER, dismissed: new Set([own.id]) };
+		const late = lateMarks([api], [], [own], away);
+		expect(late.dismissed).toEqual(["n1"]);
+		expect(late.ledger.dismissed.has("n1")).toBe(true);
+		// Once is enough: the marks do not change again.
+		expect(lateMarks([api], [], [own], late.ledger).ledger).toBe(late.ledger);
+	});
+
+	test("the API's copy put away first takes the site's own along", () => {
+		const away = { ...EMPTY_LEDGER, dismissed: new Set(["n1"]) };
+		const late = lateMarks([api], [], [own], away);
+		expect(late.ledger.dismissed.has(own.id)).toBe(true);
+		expect(late.dismissed).toEqual([]);
+		// Only the join it is about, not one a moment later.
+		const next = seen(joinedAt + 40_000);
+		const both = lateMarks([api], [], [next, own], late.ledger);
+		expect(both.ledger.dismissed.has(next.id)).toBe(false);
+	});
+});
+
+describe("marks the API did not get", () => {
+	const at = Date.parse(AT);
+	const listed = (id: string, ms: number, readAt: string | null = null) => ({
+		...note(id, "badge"),
+		createdAt: new Date(at + ms).toISOString(),
+		readAt,
+	});
+
+	test("go out again when the answer does not have them", () => {
+		const items = [listed("n1", 0), listed("n2", 0), listed("n3", 0, AT)];
+		const ledger = {
+			...EMPTY_LEDGER,
+			dismissed: new Set(["n2", "gone"]),
+			read: new Set(["n1", "n2", "n3"]),
+		};
+		expect(missedMarks({ items, unread: 2 }, ledger)).toEqual({
+			allRead: false,
+			dismissed: ["n2"],
+			read: ["n1"],
+		});
+		expect(missedMarks({ items, unread: 2 }, EMPTY_LEDGER)).toEqual({
+			allRead: false,
+			dismissed: [],
+			read: [],
+		});
+	});
+
+	test("a lost Mark all read covers what the answer does not list", () => {
+		const ledger = { ...EMPTY_LEDGER, allReadAt: at };
+		const old = [listed("n1", -1000), listed("n2", -2000)];
+		expect(missedMarks({ items: old, unread: 9 }, ledger).allRead).toBe(true);
+		expect(missedMarks({ items: old, unread: 2 }, ledger)).toEqual({
+			allRead: false,
+			dismissed: [],
+			read: ["n1", "n2"],
+		});
+		// A newer notice stays unread, so only the older ones are sent by id.
+		const items = [listed("n3", 1000), ...old];
+		expect(missedMarks({ items, unread: 9 }, ledger)).toEqual({
+			allRead: false,
+			dismissed: [],
+			read: ["n1", "n2"],
+		});
+		// All that is listed came later: the older ones are not known here.
+		const later = [listed("n4", 1000, AT)];
+		expect(missedMarks({ items: later, unread: 9 }, ledger).allRead).toBe(
+			false
+		);
 	});
 });

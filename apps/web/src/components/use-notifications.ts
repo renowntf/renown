@@ -4,10 +4,10 @@
 // (GET /api/renown/notifications, see game-data notifications.ts). One store
 // is shared by the bell, the banner and the card stack, and one poll feeds
 // it: every 30 seconds, every 8 with the list open, never while the tab is
-// hidden. Reading and dismissing show at once and are sent after. Which ids
-// popped a card is kept on this device, so a reload replays none.
+// hidden. Reading and dismissing show at once and are sent after, and again
+// when the next answer shows that they were lost. Which ids popped a card is
+// kept on this device, so a reload replays none.
 
-import { env } from "@renown/env/web";
 import type {
 	NotificationsAnswer,
 	RenownNotification,
@@ -20,11 +20,18 @@ import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { answerPushes, clearDonePushes } from "@/lib/push/push-shown";
 import {
-	lateCopies,
+	joinCopies,
+	lateMarks,
+	missedMarks,
 	withCopies,
 	withoutOldMarks,
 } from "./notifications/notification-copies";
 import { readMarks, writeMarks } from "./notifications/notification-marks";
+import {
+	askNotifications,
+	sendMarks,
+	sendMissedMarks,
+} from "./notifications/notification-requests";
 import {
 	carryCards,
 	EMPTY_LEDGER,
@@ -161,28 +168,6 @@ function known(current: StoreState): RenownNotification[] {
 	];
 }
 
-/** The API's copy of a notice that was read or put away before it came gets
- * the same marks, here and at the API. */
-function markLateCopies(current: StoreState): NotificationLedger {
-	const { answer, ledger, states } = current;
-	const items = answer?.items ?? [];
-	const dismissed = lateCopies(items, states, ledger.dismissed);
-	const read = lateCopies(items, states, ledger.read);
-	if (dismissed.length > 0) {
-		void send("/dismiss", { ids: dismissed });
-	}
-	if (read.length > 0) {
-		void send("/read", { ids: read });
-	}
-	return dismissed.length + read.length > 0
-		? {
-				...ledger,
-				dismissed: new Set([...ledger.dismissed, ...dismissed]),
-				read: new Set([...ledger.read, ...read]),
-			}
-		: ledger;
-}
-
 /** Changes the store, pops cards for anything new, and tells the screens. */
 function update(change: (current: StoreState) => StoreState) {
 	const now = siteNow();
@@ -203,10 +188,17 @@ function update(change: (current: StoreState) => StoreState) {
 		const listed = new Set(next.answer?.items.map((item) => item.id));
 		const toSend = ended.filter((id) => listed.has(id));
 		if (toSend.length > 0) {
-			void send("/dismiss", { ids: toSend });
+			void sendMarks("/dismiss", { ids: toSend });
 		}
 	}
-	next = { ...next, ledger: markLateCopies(next) };
+	const server = next.answer?.items ?? [];
+	const late = lateMarks(server, next.states, next.events, next.ledger);
+	sendMissedMarks(late);
+	next = {
+		...next,
+		ledger: late.ledger,
+		popped: remember(next.popped, joinCopies(server, new Set(next.popped))),
+	};
 	const items = allItems(next);
 	// A card whose notice the API's copy replaced stays, under the new id.
 	next = {
@@ -232,18 +224,6 @@ function update(change: (current: StoreState) => StoreState) {
 	if (next.answer) {
 		void clearDonePushes(items, next.ledger, next.answer.serverTime);
 	}
-}
-
-async function send(path: string, body: unknown): Promise<void> {
-	await fetch(
-		new URL(`/api/renown/notifications${path}`, env.NEXT_PUBLIC_SERVER_URL),
-		{
-			body: JSON.stringify(body),
-			credentials: "include",
-			headers: { "Content-Type": "application/json" },
-			method: "POST",
-		}
-	).catch(() => undefined);
 }
 
 function serverIds(ids: readonly string[]): string[] {
@@ -276,7 +256,7 @@ export const notificationActions = {
 		}));
 		const toSend = serverIds(ids);
 		if (toSend.length > 0) {
-			void send("/dismiss", { ids: toSend });
+			void sendMarks("/dismiss", { ids: toSend });
 		}
 	},
 	markAllRead() {
@@ -284,7 +264,7 @@ export const notificationActions = {
 			...current,
 			ledger: markedAllRead(current.ledger, current.answer, known(current)),
 		}));
-		void send("/read", { all: true }).then(() => refreshNow?.());
+		void sendMarks("/read", { all: true }).then(() => refreshNow?.());
 	},
 	markRead(asked: readonly string[]) {
 		const ids = withCopies(asked, known(state));
@@ -297,7 +277,7 @@ export const notificationActions = {
 		}));
 		const toSend = serverIds(ids);
 		if (toSend.length > 0) {
-			void send("/read", { ids: toSend });
+			void sendMarks("/read", { ids: toSend });
 		}
 	},
 	/** Puts the news away, the one on screen and those behind it: the bell
@@ -396,20 +376,15 @@ export function useNotificationsPoll(merc: string | null) {
 			let wait = listOpen ? OPEN_MS : IDLE_MS;
 			try {
 				const tellTime = askSiteTime();
-				const response = await fetch(
-					new URL("/api/renown/notifications", env.NEXT_PUBLIC_SERVER_URL),
-					{
-						cache: "no-store",
-						credentials: "include",
-						signal: controller.signal,
-					}
-				);
+				const response = await askNotifications(controller.signal);
 				const answer = response.ok
 					? parseNotificationsAnswer(await response.json().catch(() => null))
 					: null;
 				if (answer) {
 					tellTime(answer.serverTime);
+					const missed = missedMarks(answer, state.ledger);
 					update((current) => ({ ...current, answer, status: "ready" }));
+					sendMissedMarks(missed);
 				} else if (response.status === 401) {
 					update((current) => ({ ...current, answer: null, status: "guest" }));
 					wait = CLOSED_MS;

@@ -31,7 +31,7 @@ import { softly } from "../lib/or-default";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { requireSteamId } from "../steam-required";
-import { noticeSurgeStarting } from "../surge-notices";
+import { closeSurgeNotices, noticeSurgeStarting } from "../surge-notices";
 import {
 	cancelSurge,
 	readSurgeReminder,
@@ -333,6 +333,14 @@ export function registerSurgeRoutes(app: Hono<AppEnv>): void {
 				if ("error" in result) {
 					return yield* refuse(result.status, result.error);
 				}
+				yield* database
+					.run((db) => closeSurgeNotices(db, id, now))
+					.pipe(
+						softly(
+							"Renown could not take back surge reminders",
+							() => undefined
+						)
+					);
 				pushSurges();
 				return c.json(
 					{ cancelled: result.cancelled, ...(yield* adminView(now)) },

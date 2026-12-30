@@ -4,7 +4,8 @@
 // ticket clipped over the green button. While a Double XP Rush or an
 // Overcharge Storm runs on every server the ticket is lit, gold or blue,
 // with its time left and a fuse that burns down; before, it is a dark
-// stand-by ticket that names the next one and counts down to it. A Storm
+// stand-by ticket that names the next one and counts down to it, with the
+// signed-in merc's "Remind me" switch (surge-remind.tsx). A Storm
 // counts in Expeditions only, so while it runs its ticket on another
 // playlist's sheet carries the way there. On a phone the closed bar wears the same event as
 // a small flag (SurgeFlag). The words are surge-lines.ts, the plan
@@ -14,6 +15,7 @@ import type { CSSProperties } from "react";
 
 import { clockCells } from "./order-dock-rules";
 import { RUSH_MARK, type SurgeSlip, surgeSlip } from "./surge-lines";
+import { RemindSwitch, type SurgeRemind } from "./surge-remind";
 import { type HeldSurges, useSecond } from "./use-surges";
 
 function useSlip(surges: HeldSurges | null): SurgeSlip | null {
@@ -64,11 +66,14 @@ function Mark({ kind }: { kind: SurgeSlip["kind"] }) {
 
 export function SurgeTicket({
 	onOpenExpeditions = null,
+	remind = null,
 	surges,
 }: {
 	/** Opens the Expeditions sheet; null on that sheet itself, in a queue
 	 *  or a match, and when Expeditions are not on. */
 	onOpenExpeditions?: (() => void) | null;
+	/** Null for a guest. */
+	remind?: SurgeRemind | null;
 	surges: HeldSurges | null;
 }) {
 	const slip = useSlip(surges);
@@ -131,6 +136,7 @@ export function SurgeTicket({
 						</svg>
 					</button>
 				) : null}
+				{remind && !on ? <RemindSwitch remind={remind} /> : null}
 				{on ? (
 					<span aria-hidden="true" className="sg__fuse" style={fuse} />
 				) : null}

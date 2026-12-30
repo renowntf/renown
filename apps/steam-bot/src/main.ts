@@ -1,6 +1,7 @@
 import { TicketApi } from "./api";
 import { SteamBot } from "./bot";
 import { type SteamBotConfig, steamBotConfig } from "./config";
+import { followFriends } from "./friends";
 
 // The Renown Steam bot: signs in to Steam as the bot account, accepts friend
 // requests, opens tickets from chat and sends staff answers back (bot.ts).
@@ -17,9 +18,7 @@ const RETRY_MS = 15 * 60_000;
 const RATE_LIMITED_MS = 60 * 60_000;
 /** EResult values steam-user reports on failed sign-ins. */
 const ERESULT = { InvalidPassword: 5, RateLimitExceeded: 84 } as const;
-/** EFriendRelationship. */
-const FRIEND = 3;
-const REQUEST_RECIPIENT = 2;
+/** EPersonaState. */
 const ONLINE = 1;
 
 function log(line: string): void {
@@ -60,11 +59,13 @@ async function run(config: SteamBotConfig): Promise<void> {
 		apiUrl: config.apiUrl,
 		fetch: (url, init) => fetch(url, init),
 	});
+	const friends = followFriends(steam, (steamId) => bot.onFriendRequest(steamId));
 	const bot = new SteamBot({
 		api,
 		client: {
 			addFriend: (steamId) => steam.addFriend(steamId),
-			isFriend: (steamId) => steam.myFriends?.[steamId] === FRIEND,
+			friendsKnown: friends.isKnown,
+			isFriend: friends.isFriend,
 			send: async (steamId, text) => {
 				await steam.chat.sendFriendMessage(steamId, text);
 			},
@@ -82,7 +83,6 @@ async function run(config: SteamBotConfig): Promise<void> {
 		now: Date.now,
 	});
 
-	let loggedOn = false;
 	let retry: ReturnType<typeof setTimeout> | null = null;
 	const logOn = () => {
 		retry = null;
@@ -105,19 +105,8 @@ async function run(config: SteamBotConfig): Promise<void> {
 		);
 	});
 	steam.on("loggedOn", () => {
-		loggedOn = true;
 		log("steam bot: signed in");
 		steam.setPersona(ONLINE);
-		for (const [steamId, relation] of Object.entries(steam.myFriends ?? {})) {
-			if (relation === REQUEST_RECIPIENT) {
-				bot.onFriendRequest(steamId);
-			}
-		}
-	});
-	steam.on("friendRelationship", (steamId: SteamId, relation: number) => {
-		if (relation === REQUEST_RECIPIENT) {
-			bot.onFriendRequest(steamId.getSteamID64());
-		}
 	});
 	steam.chat.on("friendMessage", (message: { message?: string; steamid_friend: SteamId }) => {
 		const steamId = message.steamid_friend.getSteamID64();
@@ -127,11 +116,9 @@ async function run(config: SteamBotConfig): Promise<void> {
 			.catch(() => log("steam bot: could not answer a message"));
 	});
 	steam.on("disconnected", () => {
-		loggedOn = false;
 		log("steam bot: disconnected; steam-user signs in again");
 	});
 	steam.on("error", (error: { eresult?: number }) => {
-		loggedOn = false;
 		const wait = error.eresult === ERESULT.RateLimitExceeded ? RATE_LIMITED_MS : RETRY_MS;
 		const why =
 			error.eresult === ERESULT.InvalidPassword
@@ -145,7 +132,7 @@ async function run(config: SteamBotConfig): Promise<void> {
 
 	let delivering = false;
 	const outbox = setInterval(() => {
-		if (!loggedOn || delivering) {
+		if (delivering) {
 			return;
 		}
 		delivering = true;

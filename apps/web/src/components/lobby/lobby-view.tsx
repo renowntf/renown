@@ -39,6 +39,7 @@ import { LobbyOrders } from "./lobby-orders";
 import { LobbySquad } from "./lobby-squad";
 import { OrderDock } from "./order-dock";
 import { wayToExpeditions } from "./surge-lines";
+import { useSurgeRemind } from "./surge-remind";
 import { SurgeFlag, SurgeTicket } from "./surge-ticket";
 import { TauntBar } from "./taunt-bar";
 import { TodaySeason } from "./today-season";
@@ -129,6 +130,7 @@ export function LobbyView({
 	// The Double XP Rush or Overcharge Storm on every server, on now or next:
 	// a ticket on the order sheet, and a flag on a phone's closed bar.
 	const surges = useSurges();
+	const remind = useSurgeRemind(authenticated && surges !== null);
 	const lobbyRef = useRef<HTMLDivElement>(null);
 	const selected =
 		playlists.find((state) => state.playlist.id === selectedId) ?? playlists[0];
@@ -258,6 +260,7 @@ export function LobbyView({
 					event={
 						<SurgeTicket
 							onOpenExpeditions={toExpeditions}
+							remind={remind}
 							surges={shownSurges}
 						/>
 					}
