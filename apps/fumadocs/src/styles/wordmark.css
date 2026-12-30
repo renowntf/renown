@@ -10,7 +10,7 @@
 	display: grid;
 	justify-items: start;
 	color: var(--rn-cream);
-	transform: rotate(-3deg);
+	transform: rotate(-2deg);
 	transform-origin: 0 0;
 }
 
@@ -28,6 +28,7 @@
 	white-space: nowrap;
 	text-decoration: none;
 	background: var(--rn-red);
+	border-radius: 4px;
 	box-shadow: var(--rn-drop-2-50);
 	transition: filter 120ms;
 }
@@ -120,4 +121,80 @@ html[data-season="winter"] .rn-logo__kicker::before {
 	content: "";
 	background: var(--xm-cap) 0 0 / 100% 100% no-repeat;
 	filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.3));
+}
+
+/* ---------- In the bar (components/site-header.tsx) ---------- */
+
+/* The logo sits in the bar, tilted, its foot hanging over the page. The tilt
+ * lifts its right side: the margin keeps the whole plate, with the snow a
+ * winter puts on it, under the top of the screen. */
+.rn-head__logo {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	flex: none;
+	align-self: flex-start;
+	margin: 14px 10px 0 0;
+}
+
+@media (max-width: 1560px) {
+	.rn-head .rn-logo {
+		--rn-logo-size: 38px;
+	}
+}
+
+/* A laptop has no room for more beside the tabs. Narrower, the bar has two
+ * rows, and the logo's foot stays off the tabs of the second one. */
+@media (max-width: 1439px) {
+	.rn-head .rn-logo {
+		--rn-logo-size: 34px;
+		--rn-logo-edge: 7px;
+	}
+
+	.rn-head__logo {
+		margin-right: 4px;
+	}
+}
+
+/* The bar has two rows. */
+@media (max-width: 1279px) {
+	.rn-head__logo {
+		box-sizing: border-box;
+		flex: 1;
+		height: 60px;
+		padding-top: 12px;
+		margin: 0;
+	}
+}
+
+/* Phones: the word is put away and the mark stands for it, with the plate
+ * beside it, as in the main site's top bar on a phone. */
+@media (max-width: 767px) {
+	/* The plate stands beside the mark here, not over the word. */
+	.rn-head__logo {
+		padding-top: 5px;
+	}
+
+	.rn-head .rn-logo {
+		--rn-logo-size: 40px;
+		display: flex;
+		flex-direction: row-reverse;
+		gap: 2px;
+		align-items: center;
+		justify-content: flex-end;
+		margin-top: 2px;
+	}
+
+	.rn-head .rn-logo__word {
+		display: none;
+	}
+
+	.rn-head .rn-logo__mark {
+		top: 0;
+		margin: 0 0.2em 0 0;
+	}
+
+	.rn-head .rn-logo__kicker {
+		margin: 0;
+	}
 }

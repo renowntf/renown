@@ -1,7 +1,7 @@
 /* ==========================================================================
  * Site header (components/site-header.tsx): the renown.tf top bar, with the
  * main site's tabs standing on its lower edge. Sizes and fills are the main
- * site's (apps/web styles/shell/top-bar.css).
+ * site's (apps/web styles/shell/top-bar.css). The logo is in wordmark.css.
  * ========================================================================== */
 
 .rn-head {
@@ -23,16 +23,6 @@
 	align-items: center;
 	height: 60px;
 	padding: 0 var(--rn-frame-gutter);
-}
-
-/* The logo sits in the bar, tilted, its foot hanging over the page. */
-.rn-head__logo {
-	position: relative;
-	z-index: 2;
-	display: flex;
-	flex: none;
-	align-self: flex-start;
-	margin: 5px 10px 0 0;
 }
 
 /* The tabs: raised, shaded buttons on the bar's lower edge. The screen you
@@ -351,24 +341,11 @@ html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
 	.rn-head__bar {
 		gap: 10px;
 	}
-
-	.rn-head .rn-logo {
-		--rn-logo-size: 38px;
-	}
 }
 
 /* A laptop, 1280 to 1439 wide: the same row drawn tighter, with a smaller
  * logo, so every tab and the lit one stay in view beside the tools. */
 @media (min-width: 1280px) and (max-width: 1439px) {
-	.rn-head .rn-logo {
-		--rn-logo-size: 34px;
-		--rn-logo-edge: 7px;
-	}
-
-	.rn-head__logo {
-		margin-right: 4px;
-	}
-
 	.rn-head__tools {
 		gap: 8px;
 	}
@@ -393,14 +370,6 @@ html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
 		flex-wrap: wrap;
 		gap: 0 10px;
 		height: auto;
-	}
-
-	.rn-head__logo {
-		box-sizing: border-box;
-		flex: 1;
-		height: 60px;
-		padding-top: 5px;
-		margin: 0;
 	}
 
 	.rn-head__tools {
@@ -432,35 +401,11 @@ html[data-season="winter"] .rn-head__row:has(> a:nth-of-type(9)) {
 }
 
 /* Phones: the header scrolls away so Fumadocs' own bar (menu and section) is
- * the one that sticks. The word is put away and the mark stands for it, with
- * the plate beside it, as in the main site's top bar on a phone. */
+ * the one that sticks. */
 @media (max-width: 767px) {
 	.rn-head {
 		position: relative;
 		height: auto;
-	}
-
-	.rn-head .rn-logo {
-		--rn-logo-size: 40px;
-		display: flex;
-		flex-direction: row-reverse;
-		gap: 2px;
-		align-items: center;
-		justify-content: flex-end;
-		margin-top: 2px;
-	}
-
-	.rn-head .rn-logo__word {
-		display: none;
-	}
-
-	.rn-head .rn-logo__mark {
-		top: 0;
-		margin: 0 0.2em 0 0;
-	}
-
-	.rn-head .rn-logo__kicker {
-		margin: 0;
 	}
 
 	/* The logo and the tools share one row down to a phone 320px wide. The
