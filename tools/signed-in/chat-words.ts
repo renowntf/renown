@@ -20,6 +20,7 @@ import { SITE, startStack } from "./stack";
 
 const folder = process.argv[2] ?? "signed-in";
 const WAIT_MS = 45_000;
+const OPENS_MS = 5000;
 /** A page with the chat and without a 3D scene. */
 const PAGE = "/items";
 const INPUT = '[data-testid="chat-input"]';
@@ -34,9 +35,13 @@ async function openRoom(page: Page, room: Room): Promise<void> {
 	const tab = page.locator(`[data-testid="chat-room-${room}"]`);
 	const button = page.locator('[data-testid="chat-button"]');
 	await button.waitFor({ timeout: WAIT_MS });
-	if (!(await page.locator('[data-testid="chat-panel"]').isVisible())) {
-		await button.click({ timeout: WAIT_MS });
-	}
+	// A wide screen opens the chat again by itself after a reload.
+	await page
+		.locator('[data-testid="chat-panel"]')
+		.waitFor({ timeout: OPENS_MS })
+		.catch(async () => {
+			await button.click({ timeout: WAIT_MS });
+		});
 	await tab.click({ timeout: WAIT_MS });
 	await page
 		.locator(`[data-testid="chat-room-${room}"][aria-selected="true"]`)
