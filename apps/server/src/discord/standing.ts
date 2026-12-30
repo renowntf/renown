@@ -57,8 +57,9 @@ async function placeOf(
 }
 
 /**
- * A merc Renown knows (on the career board, or signed in to the site), with
- * their standing; null for a Steam account Renown has never seen.
+ * A merc Renown knows (on a level board, with progress, or signed in to the
+ * site), with their standing; null for a Steam account Renown has never seen.
+ * Steam has a name for every account, so its name never makes a merc known.
  * `seasonNumber` is the season the season board holds, or null when it keeps
  * every season.
  */
@@ -82,6 +83,9 @@ export async function readStanding(
 			latestServerProgress(db, steamId, seasonNumber).catch(() => undefined),
 			readSummaries([steamId], Date.now()).catch(() => undefined),
 		]);
+	if (!(careerEntry || seasonEntry || accountName || progress)) {
+		return null;
+	}
 	const boardName =
 		typeof careerEntry?.displayName === "string" &&
 		careerEntry.displayName.trim() &&

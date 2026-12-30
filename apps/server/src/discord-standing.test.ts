@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { getCasualProgression } from "@renown/game-data";
 import type { Db } from "mongodb";
 
@@ -11,12 +11,16 @@ import { createTestEnv, mockRouteModules } from "./test-helpers/route-app";
 
 const database = createFakeMongoClient();
 // The stores load the database, env and auth modules: all mocked first.
+const testEnv = createTestEnv({
+	STEAM_API_KEY: undefined as string | undefined,
+});
 mockRouteModules({
 	collection: (name) => database.collection(name),
-	env: createTestEnv(),
+	env: testEnv,
 	session: () => null,
 });
 const { readStanding } = await import("./discord/standing");
+const { forgetSteamFriends } = await import("./steam-friends");
 // The fake covers the calls the standing makes.
 const db = database as unknown as Db;
 
@@ -44,9 +48,37 @@ function entry(
 	};
 }
 
+const realFetch = globalThis.fetch;
+
+/** Steam has a name for every account it is asked about. */
+function steamKnowsAll(): void {
+	testEnv.STEAM_API_KEY = "0123456789abcdef0123456789abcdef";
+	globalThis.fetch = ((input: string | URL | Request) => {
+		const ids = new URL(String(input)).searchParams.get("steamids") ?? "";
+		return Promise.resolve(
+			Response.json({
+				response: {
+					players: ids
+						.split(",")
+						.map((steamid) => ({ personaname: "Example Steam Name", steamid })),
+				},
+			})
+		);
+	}) as typeof fetch;
+}
+
+function restoreSteam(): void {
+	testEnv.STEAM_API_KEY = undefined;
+	globalThis.fetch = realFetch;
+	forgetSteamFriends();
+}
+
 beforeEach(() => {
 	database.clear();
+	restoreSteam();
 });
+
+afterAll(restoreSteam);
 
 describe("readStanding", () => {
 	test("gives the levels and places on both boards, ties sharing a place", async () => {
@@ -136,6 +168,30 @@ describe("readStanding", () => {
 			entry(8, 3, { displayName: " " }),
 		]);
 		expect(await readStanding(db, sid(8), 3)).toBeNull();
+	});
+
+	test("a name on Steam alone does not make a merc known (#36)", async () => {
+		steamKnowsAll();
+		database.seed("renown_leaderboard_entries", [
+			entry(1, 30),
+			entry(2, 4, { scope: "season", seasonNumber: 3 }),
+		]);
+		database.seed("renown_server_progress", [
+			{
+				seasonNumber: 3,
+				serverId: "busy",
+				steamId: sid(3),
+				syncedAt: new Date("2026-12-14T09:00:00.000Z"),
+				xp: { career: 100, season: 100 },
+			},
+		]);
+		expect(await readStanding(db, sid(9), 3)).toBeNull();
+		// On a board or with progress they are, under their Steam name.
+		for (const n of [1, 2, 3]) {
+			expect((await readStanding(db, sid(n), 3))?.displayName).toBe(
+				"Example Steam Name"
+			);
+		}
 	});
 
 	test("levels are the site's, added up over every server; the name is not the sync stand-in (#15)", async () => {
