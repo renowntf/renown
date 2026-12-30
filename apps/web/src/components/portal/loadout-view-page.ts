@@ -5,6 +5,7 @@
 // Loadout's). The browser's back button moves between them.
 
 import { useEffect, useState } from "react";
+import { useHydrated } from "../playlist-data";
 import { type LoadoutPage, loadoutAddress } from "./loadout-address";
 import { windowTitle } from "./portal-routes";
 import { PORTAL_GO_EVENT } from "./store-nav";
@@ -36,7 +37,13 @@ export function useLoadoutPage(): {
 	openPage: OpenLoadoutPage;
 	page: LoadoutPage;
 } {
-	const [page, setPage] = useState<LoadoutPage>(pageOfLocation);
+	// The server never sees the part after #, so its first drawing is always the
+	// class shelf. The browser starts from the same one, then opens the shelf the
+	// address names.
+	const hydrated = useHydrated();
+	const [page, setPage] = useState<LoadoutPage>(() =>
+		hydrated ? pageOfLocation() : "class"
+	);
 	useEffect(() => {
 		const sync = () => {
 			const { hash, pathname, search } = window.location;
@@ -44,6 +51,7 @@ export function useLoadoutPage(): {
 				setPage(pageOfLocation());
 			}
 		};
+		sync();
 		// A link from another screen moves the address first; read it once it has.
 		const soon = () => window.setTimeout(sync, 0);
 		window.addEventListener("popstate", sync);
