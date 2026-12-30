@@ -109,13 +109,15 @@ function Plating({ rise, tier }: { rise: Tier | null; tier: Tier }) {
 	);
 }
 
-/** The device before it knows its page: the frame with a dark glass, so the
- * page under it holds its place. Called, not mounted, from ConTracker: the
- * same section and frame carry on when the screen comes on. */
-function offDevice(tier: Tier) {
+/** The device with no orders to show: the frame with a dark glass, so the
+ * page under it holds its place, and on the glass what became of them
+ * (`notice`). Called, not mounted, from ConTracker: the same section and
+ * frame carry on when the screen comes on. */
+function offDevice(tier: Tier, notice: ReactNode) {
 	return (
 		<section
-			aria-hidden="true"
+			aria-hidden={notice ? undefined : "true"}
+			aria-label="ConTracker"
 			className="ct-dev is-off"
 			id="contracker"
 			style={metal(tier)}
@@ -125,6 +127,7 @@ function offDevice(tier: Tier) {
 					<div className="ct-tv">
 						<i className="ct-tv__black" />
 					</div>
+					{notice ? <div className="ct-dev__notice">{notice}</div> : null}
 				</div>
 				{frame(tier)}
 				<i className="ct-key ct-key--map" />
@@ -225,13 +228,13 @@ function usePlating(authenticated: boolean, finished: number | null) {
 export function ConTracker({
 	authenticated,
 	counted,
+	notice,
 	now,
 	onPick,
 	pickedId,
 	finished = null,
 	rotation,
 	snapshot,
-	waiting = false,
 }: {
 	authenticated: boolean;
 	/** The snapshot holds the merc's own progress: the folders count it. */
@@ -239,15 +242,15 @@ export function ConTracker({
 	/** Contracts the merc has finished, all time, or null while not known
 	 * (signed out, or the count has not answered): the plating follows it. */
 	finished?: number | null;
+	/** What the dark glass says while there are no orders to show, or nothing
+	 * while they are only just asked for. */
+	notice?: ReactNode;
 	now: number | null;
 	onPick: (id: string) => void;
 	pickedId: string | null;
 	rotation: ContractRotation | null;
 	/** What the folders beside today's orders file. */
 	snapshot: PortalSnapshot;
-	/** The orders have not answered yet: the device waits dark instead of
-	 * staying off the page. */
-	waiting?: boolean;
 }) {
 	const tv = useRef<HTMLDivElement>(null);
 	const [on, setOn] = useState(true);
@@ -276,12 +279,12 @@ export function ConTracker({
 	const weekly = rotation?.weekly.contracts ?? [];
 	const shown = shownPick(pickedId, [...daily, ...weekly]);
 	if (shown === null) {
-		return waiting ? (
+		return (
 			<>
-				{offDevice(tier)}
+				{offDevice(tier, notice)}
 				{plate}
 			</>
-		) : null;
+		);
 	}
 	const layout = mapLayout(daily.length, weekly.length);
 	const there = folder

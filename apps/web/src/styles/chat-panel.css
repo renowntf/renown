@@ -35,7 +35,7 @@
 }
 
 .ch-btn:disabled {
-	color: #8a8274;
+	color: #cfc6b5;
 	cursor: default;
 	background: #57504a;
 	box-shadow: var(--rn-drop-2-45);

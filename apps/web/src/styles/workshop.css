@@ -78,6 +78,13 @@
 	align-items: center;
 }
 
+/* A link and a button side by side: both hold their words mid-height, also
+   where touch makes them taller. */
+.ws-tools .rn-textlink {
+	display: inline-flex;
+	align-items: center;
+}
+
 .ws-shared,
 .ws-takedown {
 	display: grid;

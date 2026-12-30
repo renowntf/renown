@@ -18,6 +18,9 @@ import { useState } from "react";
 import { PartySheet, SheetHead } from "../portal/party-parts";
 import { WorkshopHead } from "./wave-preview";
 
+// The sheet's own look: the workshop loads nothing else that brings it.
+import "../../styles/party.css";
+
 /** The classes that have a robot here, in the list's order. */
 const CLASSES: readonly TfClassId[] = [
 	...new Set(

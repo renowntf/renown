@@ -53,6 +53,28 @@
 	overflow: hidden;
 }
 
+/* No orders to light: what became of them, on the dark glass. */
+.ct-dev__notice {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	display: grid;
+	gap: 14px;
+	place-content: center;
+	justify-items: center;
+	padding: 8px 12px;
+	font-family: var(--ct-font);
+	font-size: clamp(15px, 2.6cqi, 24px);
+	line-height: 1.2;
+	color: var(--ct-orange);
+	text-align: center;
+	text-wrap: balance;
+}
+
+.ct-dev__notice p {
+	margin: 0;
+}
+
 @keyframes ct-power-on {
 	0% {
 		opacity: 0;

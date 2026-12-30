@@ -396,9 +396,9 @@ button.bp-cell:hover {
 	margin-top: 14px;
 }
 
+/* Under the item's words: over the picture it covers a wide badge. */
 .bp-inspect .rn-stamp {
-	position: absolute;
-	top: 22px;
-	right: 18px;
+	justify-self: start;
+	margin: 16px 12px 0;
 	background: rgba(243, 233, 207, 0.86);
 }

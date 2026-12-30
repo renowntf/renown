@@ -101,8 +101,6 @@
 	}
 
 	.bp-inspect .rn-stamp {
-		position: static;
-		justify-self: start;
 		margin: 10px 12px 0;
 		font-size: 17px;
 	}

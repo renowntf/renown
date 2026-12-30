@@ -25,7 +25,10 @@ import { useClock } from "../playlist-data";
 import { siteTime } from "../site-clock";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { playSound } from "../sound";
-import { useContractRotation } from "../use-contract-rotation";
+import {
+	type RotationStatus,
+	useContractRotation,
+} from "../use-contract-rotation";
 import { HOLD_MS, mapSettled } from "./contracker-map";
 import { ConTracker } from "./contracker-pda";
 import { ClothTag, DrawerFrame, DrawerLedger } from "./contract-drawer";
@@ -88,6 +91,35 @@ function Status({
 	);
 }
 
+/** What the ConTracker's dark glass says when it has no orders to light: they
+ * are late, not posted, or did not load. */
+function GlassNotice({
+	onRetry,
+	status,
+}: {
+	onRetry: () => void;
+	status: RotationStatus;
+}) {
+	if (status === "loading") {
+		return <p>Loading today's orders</p>;
+	}
+	if (status === "ready" || status === "missing") {
+		return <p>Daily orders are not posted yet</p>;
+	}
+	return (
+		<>
+			<p role="alert">
+				{status === "offline"
+					? "No connection"
+					: "Could not load today's orders"}
+			</p>
+			<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
+				Try again
+			</button>
+		</>
+	);
+}
+
 /** The ConTracker on its own: the map lights once the orders answer. */
 export function ConTrackerDesk({
 	authenticated,
@@ -100,7 +132,7 @@ export function ConTrackerDesk({
 	/** What the ConTracker files in its folders beside today's orders. */
 	snapshot: PortalSnapshot;
 }) {
-	const { rotation, status } = useContractRotation(authenticated);
+	const { refresh, rotation, status } = useContractRotation(authenticated);
 	// An order finished while the device is up still slams its stamp down.
 	useContractsDone(rotation, authenticated);
 	const [pickedId, setPickedId] = useState<string | null>(null);
@@ -126,12 +158,14 @@ export function ConTrackerDesk({
 				authenticated={authenticated}
 				counted={counted}
 				finished={on && shown ? shown.finished : null}
+				notice={
+					on ? <GlassNotice onRetry={refresh} status={status} /> : undefined
+				}
 				now={clock === null ? null : siteTime(clock)}
 				onPick={setPickedId}
 				pickedId={pickedId}
 				rotation={on ? shown : null}
 				snapshot={snapshot}
-				waiting={!on}
 			/>
 		</div>
 	);
