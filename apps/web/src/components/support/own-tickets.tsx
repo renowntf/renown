@@ -111,7 +111,7 @@ export function OwnThread({
 	return (
 		<>
 			<h2 className="sup-subject">{ticket.subject}</h2>
-			<p className="rn-form__fact">
+			<p className="rn-form__fact sup-fact">
 				<span>
 					{[TICKET_SOURCE[ticket.source], ticket.map, ticket.server]
 						.filter(Boolean)

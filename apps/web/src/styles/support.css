@@ -8,6 +8,23 @@
 	gap: 16px;
 }
 
+/* The ticket and its state: the state is never cut short. Where both do not fit
+ * on one line, it goes below. */
+.rn-form__fact.sup-fact {
+	flex-wrap: wrap;
+	gap: 6px 12px;
+}
+
+.sup-fact span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.rn-form__fact.sup-fact b {
+	flex: none;
+	max-width: 100%;
+}
+
 .sup-thread {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
@@ -170,6 +187,10 @@
 }
 
 @media (width < 48rem) {
+	.rn-form__fact.sup-fact b {
+		font-size: 19px;
+	}
+
 	.sup-message {
 		max-width: 94%;
 	}

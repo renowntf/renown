@@ -52,7 +52,7 @@ export function SupportChatBody({
 			<AnswerNote notifies={notifies} />
 			{chat ? (
 				<>
-					<p className="rn-form__fact">
+					<p className="rn-form__fact sup-fact">
 						<span>Ticket #{chat.ticket.number}</span>
 						<b>{PLAYER_STATUS[chat.ticket.status]}</b>
 					</p>
