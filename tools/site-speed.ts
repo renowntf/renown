@@ -43,6 +43,9 @@ const PAGES = [
 	"/live",
 	"/loadout",
 	"/stats",
+	// No menu button on these two, so their taps stay "not measured".
+	"/login",
+	"/account",
 ];
 const MENU = `document.querySelector('[data-testid="system-menu-button"]')`;
 const MENU_OPEN = `document.querySelector(".pt-sheet.sm")`;
