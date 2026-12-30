@@ -233,6 +233,7 @@ describe("Reading the goals", () => {
 		const fixed = await request("/api/renown/admin/config", {
 			body: JSON.stringify({
 				communityGoals: [{ ...goal, boss: rotationWeeklyGoal(WEDNESDAY).boss }],
+				version: null,
 			}),
 			headers: { "content-type": "application/json" },
 			method: "POST",

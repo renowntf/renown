@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	parseAdminOverview,
 	parseTradeReports,
 	parseTradeWords,
 	TRADE_BLOCKS_MAX,
@@ -422,6 +423,16 @@ describe("a report", () => {
 		expect(
 			parseTradeReports(await (await request(`${STAFF}/reports`)).json())
 		).toEqual([]);
+		// Closed again by another: the staff log keeps who closed it first.
+		signIn(admin, "admin");
+		expect((await post(`${path}/close`)).response.status).toBe(200);
+		const overview = parseAdminOverview(
+			await (await request("/api/renown/admin/overview")).json()
+		);
+		expect(overview?.desk).toMatchObject([
+			{ by: mod.name, label: "Closed a trade report", target: ada.name },
+		]);
+		expect(Number.isNaN(Date.parse(overview?.desk[0]?.at ?? ""))).toBe(false);
 		expect((await post(`${STAFF}/reports/none/words`)).response.status).toBe(
 			404
 		);

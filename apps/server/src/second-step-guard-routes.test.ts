@@ -76,7 +76,11 @@ const me = async () => {
 	};
 };
 
-const saveConfig = () => send("POST", "/api/renown/admin/config", {});
+/** A save from a page that read the settings just now. */
+const saveConfig = () =>
+	send("POST", "/api/renown/admin/config", {
+		version: database.documents("renown_game_config")[0]?.updatedAt ?? null,
+	});
 
 describe("Second step: the door", () => {
 	test("no staff route opens without two-step sign-in", async () => {

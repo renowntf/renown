@@ -134,6 +134,49 @@ export function seasonChanges(
 	};
 }
 
+/** The configuration with the version it was read at (routes/admin.ts); a
+ *  save only writes over that version. */
+export type VersionedConfig = RenownAdminConfig & { version?: string | null };
+
+/** What a save sends. Tunables and the boss layer have their own page, so
+ *  they only go along when they changed here. */
+export function savedPayload(
+	saved: VersionedConfig,
+	next: RenownAdminConfig
+): VersionedConfig {
+	const payload: VersionedConfig = { ...next, version: saved.version };
+	for (const key of ["tunables", "bossOverrides"] as const) {
+		if (JSON.stringify(saved[key]) === JSON.stringify(next[key])) {
+			delete payload[key];
+		}
+	}
+	return payload;
+}
+
+/** The configuration after a save: what the API answered, with every part
+ *  that was edited while the save ran left as it is now. */
+export function withLaterEdits(
+	sent: VersionedConfig,
+	now: VersionedConfig,
+	answer: VersionedConfig
+): VersionedConfig {
+	const before = sent as unknown as Record<string, unknown>;
+	const later = Object.entries(now).filter(
+		([key, value]) => value !== before[key]
+	);
+	return { ...answer, ...Object.fromEntries(later) };
+}
+
+/** The editors' texts written while the save ran. */
+export function laterDrafts(
+	sent: EditorDrafts,
+	now: EditorDrafts
+): EditorDrafts {
+	return Object.fromEntries(
+		Object.entries(now).filter(([key, text]) => text !== sent[key as EditorKey])
+	);
+}
+
 export function changeCount(changes: SeasonChanges): number {
 	return Object.values(changes).reduce((total, count) => total + count, 0);
 }

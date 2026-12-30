@@ -279,7 +279,7 @@ export function useGoals(goals: CommunityGoalDefinition[]) {
 export async function postGoals(goals: unknown[]): Promise<Response> {
 	setSession({ user: { ...merc, role: "admin" } });
 	const response = await request("/api/renown/admin/config", {
-		body: JSON.stringify({ communityGoals: goals }),
+		body: JSON.stringify({ communityGoals: goals, version: null }),
 		headers: { "content-type": "application/json" },
 		method: "POST",
 	});

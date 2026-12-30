@@ -39,6 +39,7 @@ export function handleMockStaff(
 		return ok({
 			actions: [],
 			applications: mockApplicationsWaiting(),
+			desk: [],
 			mutes: 0,
 			passes: [],
 			reports: 0,

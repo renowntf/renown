@@ -2,7 +2,8 @@ import { client, disconnectDatabase } from "../packages/db/src/index";
 import type { StoredRenownConfig } from "../apps/server/src/domain";
 import { DEFAULT_ADMIN_CONFIG } from "../packages/game-data/src/index";
 
-// The same document the API reads (apps/server/src/config-store.ts).
+// The same document the API reads (apps/server/src/config-store.ts). Its check
+// refuses fields it does not know, so nothing else goes in here.
 const collection = client.collection<StoredRenownConfig>("renown_game_config");
 const force = process.argv.includes("--force");
 const now = new Date();
@@ -16,12 +17,12 @@ const seed = {
 const result = force
 	? await collection.updateOne(
 			{ _id: "current" },
-			{ $set: seed, $setOnInsert: { createdAt: now } },
+			{ $set: seed, $unset: { createdAt: "" } },
 			{ upsert: true }
 		)
 	: await collection.updateOne(
 			{ _id: "current" },
-			{ $setOnInsert: { ...seed, _id: "current", createdAt: now } },
+			{ $setOnInsert: { ...seed, _id: "current" } },
 			{ upsert: true }
 		);
 

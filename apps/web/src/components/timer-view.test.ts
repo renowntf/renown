@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { parseTimerInvalidRuns, parseTimerRun } from "@/components/timer-parse";
 import { eliteXpWords } from "@/components/timer-words";
 import { runSentence } from "@/lib/share-data";
-import { mergeLog } from "./admin/admin-log";
+import { markWords, mergeLog } from "./admin/admin-log";
 
 // Example data only: the merc and the runs are made up.
 const RUN = {
@@ -87,5 +87,20 @@ describe("the staff log", () => {
 			{ at: "2026-12-21T10:00:00.000Z", role },
 			{ at: "2026-12-20T10:00:00.000Z", run },
 		]);
+	});
+
+	test("names who did it, and nobody when the row kept no name", () => {
+		const row = {
+			at: "2026-12-20T10:00:00.000Z",
+			by: "Example admin",
+			id: "save-1",
+			label: "Saved the season settings",
+			reason: "",
+			target: null,
+		};
+		expect(markWords(row)).toBe("Example admin: Saved the season settings");
+		expect(markWords({ ...row, by: "", target: "Example" })).toBe(
+			"Saved the season settings, Example"
+		);
 	});
 });

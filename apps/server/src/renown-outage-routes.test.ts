@@ -187,7 +187,7 @@ describe("Renown route invariants", () => {
 		expect(collectionReads.get("renown_game_config")).toBe(1);
 
 		setSession({ user: { id: "admin-1", name: "Admin", role: "admin" } });
-		const saved = await postJson("/api/renown/admin/config", {});
+		const saved = await postJson("/api/renown/admin/config", { version: null });
 		expect(saved.status).toBe(202);
 		collectionReads.clear();
 		await request("/api/renown/bootstrap");

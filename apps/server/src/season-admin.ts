@@ -1,4 +1,5 @@
 import { chainStartDate, type SeasonConfig } from "@renown/game-data";
+import { z } from "zod";
 
 // Admin > Season: the season dates an admin may save, and the line the
 // admin page shows under them.
@@ -11,6 +12,8 @@ import { chainStartDate, type SeasonConfig } from "@renown/game-data";
 //   monthly seasons ("then monthly from 2027-01-16"); null in manual mode.
 //   The admin page sends the config back as it got it, so a save drops the
 //   field before checking the config.
+// - The answer also carries `version`, the time of the last write. A save
+//   sends it back and only writes over that version (config-store.ts).
 
 export const SEASON_MONTHLY_FROM = "seasonMonthlyFrom";
 
@@ -29,7 +32,19 @@ export function withSeasonMonthlyFrom<Config extends { season: SeasonConfig }>(
 	return { ...config, seasonMonthlyFrom: seasonMonthlyFrom(config.season) };
 }
 
-/** A saved config without the answer-only fields (this one and `saved`). */
+const versionSchema = z.object({ version: z.iso.datetime().nullable() });
+
+/** The version a save was made from: null when none was stored, undefined
+ * when the page sent none. */
+export function savedVersion(body: unknown): Date | null | undefined {
+	const parsed = versionSchema.safeParse(body);
+	if (!parsed.success) {
+		return undefined;
+	}
+	return parsed.data.version === null ? null : new Date(parsed.data.version);
+}
+
+/** A saved config without the answer-only fields. */
 export function withoutSeasonAnswer(body: unknown): unknown {
 	if (!body || typeof body !== "object" || Array.isArray(body)) {
 		return body;
@@ -38,6 +53,7 @@ export function withoutSeasonAnswer(body: unknown): unknown {
 		[SEASON_MONTHLY_FROM]: _answer,
 		playlistOverrides: _edits,
 		saved: _saved,
+		version: _version,
 		...rest
 	} = body as Record<string, unknown>;
 	return rest;

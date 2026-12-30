@@ -5,7 +5,10 @@
 // while they move between Maps, Missions and the rest, and saves the whole
 // configuration at once. The save bar (season-save-bar.tsx) and the red dots
 // on the strip read what changed from here. Nothing seeds a default: a page
-// shows its form only after the read answered.
+// shows its form only after the read answered. A save goes over the version
+// that was read; when somebody else saved since, the API refuses it and the
+// edits stay here. Leaving Season with nothing to save drops the copy, so the
+// next visit reads again.
 
 import type { RenownAdminConfig, StaffMe } from "@renown/game-data";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,10 +31,14 @@ import {
 	changeCount,
 	type EditorDrafts,
 	type EditorKey,
+	laterDrafts,
 	NO_CHANGES,
 	type SeasonChanges,
+	savedPayload,
 	seasonChanges,
+	type VersionedConfig,
 	withDrafts,
+	withLaterEdits,
 } from "./season-changes";
 import { SeasonLeaveSheet } from "./season-leave-sheet";
 
@@ -87,7 +94,7 @@ function inSeason(path: string): boolean {
 	return path === SEASON || path.startsWith(`${SEASON}/`);
 }
 
-function isConfig(value: unknown): value is RenownAdminConfig {
+function isConfig(value: unknown): value is VersionedConfig {
 	const config = value as Partial<RenownAdminConfig> | null;
 	return (
 		typeof config === "object" &&
@@ -100,7 +107,7 @@ function isConfig(value: unknown): value is RenownAdminConfig {
 
 async function readConfig(
 	signal: AbortSignal
-): Promise<RenownAdminConfig | null> {
+): Promise<VersionedConfig | null> {
 	try {
 		const response = await fetch(adminUrl(CONFIG_PATH), {
 			cache: "no-store",
@@ -115,8 +122,8 @@ async function readConfig(
 }
 
 async function writeConfig(
-	config: RenownAdminConfig
-): Promise<{ config: RenownAdminConfig } | { problem: string }> {
+	config: VersionedConfig
+): Promise<{ config: VersionedConfig } | { problem: string; stale: boolean }> {
 	try {
 		const response = await steppedFetch(adminUrl(CONFIG_PATH), {
 			body: JSON.stringify(config),
@@ -132,9 +139,13 @@ async function writeConfig(
 		return {
 			problem:
 				typeof error === "string" ? error : "The server refused the save.",
+			stale: response.status === 409,
 		};
 	} catch {
-		return { problem: "Could not reach the API. Nothing was saved." };
+		return {
+			problem: "Could not reach the API. Nothing was saved.",
+			stale: false,
+		};
 	}
 }
 
@@ -171,9 +182,11 @@ export function SeasonProvider({
 	const router = useRouter();
 	const here = inSeason(usePathname());
 	const open = here && me.areas.includes("season");
-	const [saved, setSaved] = useState<RenownAdminConfig | null>(null);
-	const [edited, setEdited] = useState<RenownAdminConfig | null>(null);
+	const [saved, setSaved] = useState<VersionedConfig | null>(null);
+	const [edited, setEdited] = useState<VersionedConfig | null>(null);
 	const [drafts, setDrafts] = useState<EditorDrafts>({});
+	// Somebody else saved since this copy was read.
+	const [stale, setStale] = useState(false);
 	const [failed, setFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 	const [saving, setSaving] = useState(false);
@@ -210,6 +223,19 @@ export function SeasonProvider({
 	const count = changeCount(changes);
 	const dirty = count > 0;
 
+	const forget = useCallback(() => {
+		setSaved(null);
+		setEdited(null);
+		setDrafts({});
+		setStale(false);
+	}, []);
+	const done = !(here || dirty || saving);
+	useEffect(() => {
+		if (done) {
+			forget();
+		}
+	}, [done, forget]);
+
 	// "Saved" goes by itself; a refusal stays until the next edit or save.
 	useEffect(() => {
 		if (!notice?.saved) {
@@ -238,12 +264,17 @@ export function SeasonProvider({
 	}, []);
 	const discard = useCallback(() => {
 		setNotice(null);
+		if (stale) {
+			// Back to what is saved now, not to the old copy.
+			forget();
+			return;
+		}
 		setDrafts({});
 		setEdited(saved);
-	}, [saved]);
+	}, [forget, saved, stale]);
 
 	const save = async () => {
-		if (!edited || saving) {
+		if (!(saved && edited) || saving) {
 			return;
 		}
 		const next = withDrafts(edited, drafts);
@@ -252,15 +283,22 @@ export function SeasonProvider({
 			return;
 		}
 		setSaving(true);
-		const answer = await writeConfig(next.config);
+		const answer = await writeConfig(savedPayload(saved, next.config));
 		setSaving(false);
 		if ("problem" in answer) {
+			setStale((was) => was || answer.stale);
 			setNotice({ saved: false, text: answer.problem });
 			return;
 		}
-		setSaved(answer.config);
-		setEdited(answer.config);
-		setDrafts({});
+		const now = { ...saved, ...answer.config };
+		setSaved(now);
+		setEdited((current) =>
+			// The same as before the save: only texts changed, or all was discarded.
+			current === null || current === saved
+				? now
+				: withLaterEdits(edited, current, now)
+		);
+		setDrafts((current) => laterDrafts(drafts, current));
 		setNotice({
 			saved: true,
 			text: "Saved. Playlists and contracts use this now.",

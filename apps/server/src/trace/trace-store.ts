@@ -182,7 +182,7 @@ export async function insertTraceEvents(
 export interface TraceFilters {
 	from: Date;
 	kinds?: TraceKind[];
-	level?: TraceLevel;
+	levels?: TraceLevel[];
 	limit: number;
 	serverId?: string;
 	to: Date;
@@ -204,7 +204,7 @@ function baseFilter(filters: TraceFilters): Filter<Document> {
 	return {
 		at: { $gte: filters.from, $lte: filters.to },
 		...(filters.kinds?.length ? { kind: { $in: filters.kinds } } : {}),
-		...(filters.level ? { level: filters.level } : {}),
+		...(filters.levels?.length ? { level: { $in: filters.levels } } : {}),
 		...(filters.serverId ? { serverId: filters.serverId } : {}),
 	};
 }

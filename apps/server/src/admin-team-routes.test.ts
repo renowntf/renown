@@ -237,6 +237,23 @@ describe("Admin portal: the player lookup", () => {
 		expect(await players(".*")).toEqual([]);
 	});
 
+	test("a timed ban shows as banned only until it ends", async () => {
+		seedUsers();
+		database.seed("user", [
+			...database.documents("user").filter((user) => user._id !== ben.id),
+			{
+				_id: ben.id,
+				banExpires: new Date(START + 60_000),
+				banned: true,
+				name: ben.name,
+			},
+		]);
+		signIn(mod, "mod");
+		expect((await players(ben.steamId))[0]?.banned).toBe(true);
+		advance(60_001);
+		expect((await players(ben.steamId))[0]?.banned).toBe(false);
+	});
+
 	test("a merc who only played shows by Steam ID; a short search is refused", async () => {
 		database.seed("renown_server_progress", [
 			{ steamId: "76561198000009555", syncedAt: new Date(START - 1000) },

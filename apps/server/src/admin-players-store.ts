@@ -1,5 +1,6 @@
 import {
 	type AdminPlayer,
+	isBannedNow,
 	PLAYER_LINKS,
 	type PlayerLink,
 	staffRoleOf,
@@ -25,6 +26,7 @@ const LINKS_PER_USER = 8;
 
 interface StoredUser {
 	_id: string | ObjectId;
+	banExpires?: unknown;
 	banned?: unknown;
 	createdAt?: unknown;
 	image?: unknown;
@@ -131,7 +133,7 @@ async function playerOf(
 		accounts.flatMap((account) => LINK_OF[String(account.providerId)] ?? [])
 	);
 	return {
-		banned: user.banned === true,
+		banned: isBannedNow(user, now),
 		chatMute: await muteOf(db, steamId, now),
 		image: typeof user.image === "string" ? user.image : null,
 		joinedAt: isoOf(user.createdAt),

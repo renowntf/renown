@@ -41,6 +41,7 @@ export function AdminStaff() {
 
 	const show = useCallback((next: StaffAnswer) => {
 		setView(next);
+		setFailed(false);
 		setNow(Date.now());
 	}, []);
 
@@ -48,7 +49,6 @@ export function AdminStaff() {
 		async (signal?: AbortSignal) => {
 			const answer = await readStaff(signal);
 			if (answer.ok) {
-				setFailed(false);
 				show(answer.data);
 			} else if (!signal?.aborted) {
 				setFailed(true);
@@ -62,7 +62,10 @@ export function AdminStaff() {
 		const controller = new AbortController();
 		void load(controller.signal);
 		// The sync times move on their own; read them again every minute.
-		const timer = window.setInterval(() => void load(), 60_000);
+		const timer = window.setInterval(() => {
+			setNow(Date.now());
+			void load();
+		}, 60_000);
 		return () => {
 			controller.abort();
 			window.clearInterval(timer);
@@ -125,6 +128,7 @@ export function AdminStaff() {
 				Every game server reads these admins and bans within a minute. Bans
 				typed in game and bans by StAC, the anti-cheat, show up here too.
 			</p>
+			{failed ? <LoadFailed onRetry={() => void load()} /> : null}
 			{stale.length > 0 ? (
 				<p className="admin-staff__alert" role="alert">
 					{stale.map((server) => server.label).join(", ")}{" "}

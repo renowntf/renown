@@ -7,6 +7,7 @@ import {
 	spyOn,
 	test,
 } from "bun:test";
+import { inspect } from "node:util";
 
 import {
 	ada,
@@ -133,6 +134,16 @@ describe("the monthly report", () => {
 		expect(sent).toEqual([]);
 	});
 
+	test("reaches an account whose ban has ended, not one still banned", async () => {
+		database.seed("user", [
+			user(ada, { banExpires: new Date(DECEMBER - HOUR), banned: true }),
+			user(ben, { banExpires: new Date(DECEMBER + DAY), banned: true }),
+		]);
+		database.seed("renown_mail_settings", [chose(ada), chose(ben)]);
+		await round();
+		expect(receivers()).toEqual([`${ada.id}@example.com`]);
+	});
+
 	test("goes out once a month, after a restart and with two processes", async () => {
 		database.seed("renown_mail_settings", [chose(ada), chose(ben)]);
 		await Promise.all([round(), round()]);
@@ -172,8 +183,14 @@ describe("the monthly report", () => {
 			name: "Example Reader",
 			steamId: String(76_561_198_000_100_000n + BigInt(index)),
 		}));
-		database.seed("user", mercs.map((merc) => user(merc)));
-		database.seed("renown_mail_settings", mercs.map((merc) => chose(merc)));
+		database.seed(
+			"user",
+			mercs.map((merc) => user(merc))
+		);
+		database.seed(
+			"renown_mail_settings",
+			mercs.map((merc) => chose(merc))
+		);
 		database.seed(
 			"account",
 			mercs.map((merc) => ({
@@ -274,7 +291,7 @@ describe("the monthly report", () => {
 			["debug", "error", "info", "log", "warn"] as const
 		).map((level) =>
 			spyOn(console, level).mockImplementation((...parts: unknown[]) => {
-				lines.push(parts.map((part) => Bun.inspect(part)).join(" "));
+				lines.push(parts.map((part) => inspect(part)).join(" "));
 			})
 		);
 		try {

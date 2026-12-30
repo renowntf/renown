@@ -336,4 +336,36 @@ describe("Tracing", () => {
 		expect((await request("/api/renown/admin/trace?q=a%20b")).status).toBe(400);
 		expect((await request("/api/renown/admin/trace?days=7")).status).toBe(200);
 	});
+
+	test("a list of levels is filtered before the limit counts", async () => {
+		const now = Date.now();
+		await database.collection(TRACE_EVENTS).insertMany(
+			(["info", "info", "warn", "info", "error"] as const).map(
+				(level, index) => ({
+					_id: `level-${index}`,
+					at: new Date(now - index * 60_000),
+					kind: "api",
+					level,
+					serverId: "upward-07",
+					source: "renown-api",
+				})
+			)
+		);
+		setSession(ADMIN);
+		const levels = async (level: string) => {
+			const answer = await request(
+				`/api/renown/admin/trace?serverId=upward-07&limit=2&level=${level}`
+			);
+			expect(answer.status).toBe(200);
+			const { events } = (await answer.json()) as {
+				events: { level: string }[];
+			};
+			return events.map((event) => event.level);
+		};
+		expect(await levels("warn,error")).toEqual(["warn", "error"]);
+		expect(await levels("error")).toEqual(["error"]);
+		expect(
+			(await request("/api/renown/admin/trace?level=warn,broken")).status
+		).toBe(400);
+	});
 });

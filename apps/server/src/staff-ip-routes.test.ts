@@ -207,6 +207,47 @@ describe("Staff: IP bans from the staff page", () => {
 	});
 });
 
+describe("Staff: a ban on every server becomes a ban on one", () => {
+	const siteBan = () => {
+		const row = database.documents("user").find((user) => user._id === ben.id);
+		return { banned: row?.banned, reason: row?.banReason };
+	};
+
+	test("the site account is free again, the one server still refuses", async () => {
+		signInAdmin();
+		await ban({ steamId: ben.steamId });
+		expect(siteBan()).toEqual({ banned: true, reason: "Cheating" });
+		advance(1000);
+		await ban({ servers: ["teufort-01"], steamId: ben.steamId });
+		expect(siteBan()).toEqual({ banned: false, reason: null });
+		expect((await staffView()).bans).toEqual([
+			expect.objectContaining({
+				servers: ["teufort-01"],
+				steamId: ben.steamId,
+			}),
+		]);
+		expect((await gameList()).bans).toHaveLength(1);
+		expect((await gameList("expeditions-01")).bans).toEqual([]);
+	});
+
+	test("a site ban made another way stays", async () => {
+		signInAdmin();
+		await ban({ steamId: ben.steamId });
+		database.seed(
+			"user",
+			database
+				.documents("user")
+				.map((user) =>
+					user._id === ben.id
+						? { ...user, banExpires: null, banReason: "Chargeback" }
+						: user
+				)
+		);
+		await ban({ servers: ["teufort-01"], steamId: ben.steamId });
+		expect(siteBan()).toEqual({ banned: true, reason: "Chargeback" });
+	});
+});
+
 describe("Staff: bans made in game", () => {
 	test("StAC's ban is marked, with what it saw and the demo for staff only", async () => {
 		signInAdmin();

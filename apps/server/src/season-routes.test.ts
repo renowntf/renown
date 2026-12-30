@@ -317,7 +317,7 @@ describe("The launch season", () => {
 				method: "POST",
 			});
 		const later = { ...DEFAULT_SEASON, endDate: "2027-01-31" };
-		const saved = await save({ season: later });
+		const saved = await save({ season: later, version: null });
 		expect(saved.status).toBe(202);
 		expect(await saved.json()).toMatchObject({
 			seasonMonthlyFrom: "2027-02-01",
@@ -326,6 +326,7 @@ describe("The launch season", () => {
 		const answer = (await read.json()) as {
 			season: object;
 			seasonMonthlyFrom: string;
+			version: string;
 		};
 		expect(answer.season).toMatchObject({
 			endDate: "2027-01-31",
@@ -337,8 +338,10 @@ describe("The launch season", () => {
 			saved: true,
 			season: answer.season,
 			seasonMonthlyFrom: answer.seasonMonthlyFrom,
+			version: answer.version,
 		});
 		expect(again.status).toBe(202);
+		const { version } = (await again.json()) as { version: string };
 		for (const endDate of ["2026-12-01", "2026-11-30"]) {
 			const refused = await save({ season: { ...DEFAULT_SEASON, endDate } });
 			expect(refused.status).toBe(400);
@@ -349,6 +352,7 @@ describe("The launch season", () => {
 		// Manual mode has no monthly line.
 		const manual = await save({
 			season: { ...DEFAULT_SEASON, mode: "manual" },
+			version,
 		});
 		expect(await manual.json()).toMatchObject({ seasonMonthlyFrom: null });
 	});

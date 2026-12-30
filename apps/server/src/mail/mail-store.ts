@@ -1,5 +1,9 @@
 import { isPlaceholderAddress } from "@renown/emails/send";
-import type { MailAddressState, MailAnswer } from "@renown/game-data";
+import {
+	isBannedNow,
+	type MailAddressState,
+	type MailAnswer,
+} from "@renown/game-data";
 import type { Db, ObjectId } from "mongodb";
 
 import { insertOnce } from "../lib/mongo-once";
@@ -44,6 +48,7 @@ interface StoredMonthlyMail {
 
 interface StoredUser {
 	_id: string | ObjectId;
+	banExpires?: unknown;
 	banned?: unknown;
 	email?: unknown;
 	emailVerified?: unknown;
@@ -137,7 +142,8 @@ export async function readChosenAfter(
 /** The account as a reader, or null when no report can or may go to it. */
 export async function readMailReader(
 	db: Db,
-	userId: string
+	userId: string,
+	now: number
 ): Promise<MailReader | null> {
 	const [user, steamId] = await Promise.all([
 		readUser(db, userId),
@@ -147,7 +153,7 @@ export async function readMailReader(
 		steamId &&
 		typeof user.email === "string" &&
 		addressState(user) === "confirmed" &&
-		user.banned !== true
+		!isBannedNow(user, now)
 		? {
 				email: user.email,
 				name: typeof user.name === "string" ? user.name : null,

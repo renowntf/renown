@@ -104,9 +104,7 @@ function AnswerSheet<T extends ReviewItem>({
 			>
 				{accept ? <p>{acceptNote}</p> : null}
 				<label>
-					{accept
-						? "A note (optional, they see it)"
-						: "Reason (they see it)"}
+					{accept ? "A note (optional, they see it)" : "Reason (they see it)"}
 					<textarea
 						className="rn-input"
 						maxLength={APPLICATION_REASON_MAX}
@@ -221,7 +219,7 @@ export interface ReviewQueueProps<T extends ReviewItem> {
 	title: string;
 }
 
-function ReviewList<T extends ReviewItem>({
+export function ReviewList<T extends ReviewItem>({
 	acceptNote,
 	children,
 	closed,
@@ -266,6 +264,7 @@ function ReviewList<T extends ReviewItem>({
 					value={show}
 				/>
 			</div>
+			{failed ? <LoadFailed onRetry={reload} /> : null}
 			{message ? (
 				<p aria-live="polite" className="rn-staff__message" role="status">
 					{message}

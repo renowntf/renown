@@ -2,8 +2,8 @@
 
 // /admin/moderation/log: what staff did, newest first. The chat's own log
 // (mutes, bans, lines deleted, reports closed), the role changes of the Team
-// page, the timed runs staff marked and the Renown Passes they gave stand in
-// one list.
+// page, the timed runs staff marked, the Renown Passes they gave, the
+// settings they saved and the trade reports they closed stand in one list.
 
 import type {
 	ChatModLogEntry,
@@ -61,15 +61,17 @@ export function RoleRow({ entry }: Readonly<{ entry: TeamLogEntry }>) {
 }
 
 /** "Ada: Marked a run invalid, Decoy" or "Ada: Gave a Renown Pass for 30
- * days, Ben", with the reason. */
+ * days, Ben". A row that kept no name shows none. */
+export function markWords(entry: StaffAction): string {
+	const by = entry.by ? `${entry.by}: ` : "";
+	return `${by}${entry.label}${entry.target ? `, ${entry.target}` : ""}`;
+}
+
 function RunMarkRow({ entry }: Readonly<{ entry: StaffAction }>) {
 	const zone = useTimeZone();
 	return (
 		<Row>
-			<p className="rn-staff__name">
-				{entry.by}: {entry.label}
-				{entry.target ? `, ${entry.target}` : ""}
-			</p>
+			<p className="rn-staff__name">{markWords(entry)}</p>
 			<Facts facts={[shortWhen(entry.at, zone), entry.reason ?? null]} />
 		</Row>
 	);
@@ -98,21 +100,22 @@ export function AdminStaffLog() {
 	const { failed, reload, view } = useChatMod();
 	const desk = useDesk();
 	const { overview } = desk;
-	if (!(view && overview)) {
-		return failed || desk.failed ? (
+	const failure =
+		failed || desk.failed ? (
 			<LoadFailed
 				onRetry={() => {
 					reload();
 					desk.refresh();
 				}}
 			/>
-		) : (
-			<LoadWait />
-		);
+		) : null;
+	if (!(view && overview)) {
+		return failure ?? <LoadWait />;
 	}
 	const items = mergeLog(view.log, overview.roles, [
 		...overview.runs,
 		...overview.passes,
+		...overview.desk,
 	]);
 	return (
 		<section className="rn-panel admin-section" data-testid="admin-log">
@@ -121,6 +124,7 @@ export function AdminStaffLog() {
 					<h2>What staff did</h2>
 				</div>
 			</div>
+			{failure}
 			{items.length === 0 ? (
 				<Empty>Nothing yet.</Empty>
 			) : (

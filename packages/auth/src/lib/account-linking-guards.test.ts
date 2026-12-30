@@ -81,6 +81,24 @@ test("a banned account is not joined", async () => {
 	expect(database.user).toHaveLength(2);
 });
 
+test("an account whose ban has ended is joined", async () => {
+	await steamTrip(STEAM_ID);
+	const steamUser = database.user[0];
+	if (steamUser) {
+		steamUser.banned = true;
+		steamUser.banExpires = new Date(Date.now() - 60_000);
+	}
+	const emailCookie = await signUp("merc@example.com");
+
+	const linked = await steamTrip(STEAM_ID, {
+		link: true,
+		startCookie: emailCookie,
+	});
+
+	expect(linked.location).toBe("http://web.test/account?steam=joined");
+	expect(database.user).toHaveLength(1);
+});
+
 test("Steam connects only to the account that asked, while it is signed in", async () => {
 	const emailCookie = await signUp("merc@example.com");
 	const emailUserId = await userIdOf(emailCookie);

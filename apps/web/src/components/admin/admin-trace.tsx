@@ -22,32 +22,28 @@ import {
 	TraceSummary,
 } from "./admin-trace-rows";
 import { LoadFailed } from "./admin-wait";
+import {
+	type TraceDays,
+	type TraceLevelPick,
+	type TraceSearch,
+	traceParams,
+} from "./trace-search";
 
 import "../../styles/admin-trace.css";
 
-type Level = "any" | "error" | "warn";
-type Days = "1" | "7" | "30";
-
-interface Search {
-	days: Days;
-	kinds: TraceKind[];
-	level: Level;
-	q: string;
-}
-
-const LEVELS: readonly { label: string; value: Level }[] = [
+const LEVELS: readonly { label: string; value: TraceLevelPick }[] = [
 	{ label: "Any level", value: "any" },
 	{ label: "Errors", value: "error" },
 	{ label: "Errors and warnings", value: "warn" },
 ];
 
-const DAYS: readonly { label: string; value: Days }[] = [
+const DAYS: readonly { label: string; value: TraceDays }[] = [
 	{ label: "Last day", value: "1" },
 	{ label: "Last 7 days", value: "7" },
 	{ label: "Last 30 days", value: "30" },
 ];
 
-function searchOfAddress(): Search {
+function searchOfAddress(): TraceSearch {
 	const params = new URLSearchParams(window.location.search);
 	const days = params.get("td");
 	const level = params.get("tl");
@@ -64,7 +60,7 @@ function searchOfAddress(): Search {
 	};
 }
 
-function addressOf(search: Search): string {
+function addressOf(search: TraceSearch): string {
 	const params = new URLSearchParams(window.location.search);
 	const set = (key: string, value: string | null) =>
 		value ? params.set(key, value) : params.delete(key);
@@ -77,18 +73,9 @@ function addressOf(search: Search): string {
 	return `${window.location.pathname}${query ? `?${query}` : ""}`;
 }
 
-async function loadTrace(search: Search, signal: AbortSignal) {
+async function loadTrace(search: TraceSearch, signal: AbortSignal) {
 	const url = new URL("/api/renown/admin/trace", env.NEXT_PUBLIC_SERVER_URL);
-	if (search.q.trim()) {
-		url.searchParams.set("q", search.q.trim());
-	}
-	if (search.kinds.length) {
-		url.searchParams.set("kind", search.kinds.join(","));
-	}
-	if (search.level === "error") {
-		url.searchParams.set("level", "error");
-	}
-	url.searchParams.set("days", search.days);
+	url.search = traceParams(search).toString();
 	const response = await fetch(url, { credentials: "include", signal });
 	const body = (await response.json().catch(() => null)) as {
 		error?: string;
@@ -103,7 +90,7 @@ async function loadTrace(search: Search, signal: AbortSignal) {
 }
 
 export function AdminTrace() {
-	const [search, setSearch] = useState<Search | null>(null);
+	const [search, setSearch] = useState<TraceSearch | null>(null);
 	const [draft, setDraft] = useState("");
 	const [rows, setRows] = useState<TraceRow[] | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
@@ -129,14 +116,7 @@ export function AdminTrace() {
 		setLoading(true);
 		setProblem(null);
 		loadTrace(search, controller.signal)
-			.then((events) => {
-				// "Errors and warnings" is every level above info.
-				setRows(
-					search.level === "warn"
-						? events.filter((row) => row.level !== "info")
-						: events
-				);
-			})
+			.then(setRows)
 			.catch((error: unknown) => {
 				if (!controller.signal.aborted) {
 					setRows(null);
@@ -151,7 +131,7 @@ export function AdminTrace() {
 		return () => controller.abort();
 	}, [search]);
 
-	const go = useCallback((next: Search) => {
+	const go = useCallback((next: TraceSearch) => {
 		window.history.pushState(window.history.state, "", addressOf(next));
 		setSearch(next);
 		setDraft(next.q);

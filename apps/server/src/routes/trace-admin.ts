@@ -14,12 +14,13 @@ import { searchTrace } from "../trace/trace-store";
 //       first. `q` is a Steam id (any form), a report id (R-...), an error id
 //       (E-...), a match id (map-start time) or a request id; a report or an error
 //       brings the requests and the match it names. Without `q`, the newest
-//       events. Filters: kind (comma list), level, serverId, days (1-30).
+//       events. Filters: kind and level (comma lists), serverId, days (1-30).
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const DAY_MS = 24 * 60 * 60_000;
 
 const kindSchema = z.enum(["api", "game", "report", "sm-log", "web"]);
+const levelSchema = z.enum(["error", "info", "warn"]);
 
 const searchSchema = z.object({
 	days: z.coerce.number().int().min(1).max(30).default(7),
@@ -29,7 +30,12 @@ const searchSchema = z.object({
 		.optional()
 		.transform((value) => (value ? value.split(",") : undefined))
 		.pipe(z.array(kindSchema).optional()),
-	level: z.enum(["error", "info", "warn"]).optional(),
+	level: z
+		.string()
+		.max(60)
+		.optional()
+		.transform((value) => (value ? value.split(",") : undefined))
+		.pipe(z.array(levelSchema).optional()),
 	limit: z.coerce.number().int().min(1).max(500).default(200),
 	q: z.string().trim().max(80).optional(),
 	serverId: z
@@ -68,7 +74,7 @@ export function registerTraceAdminRoutes(app: Hono<AppEnv>): void {
 						searchTrace(db, query, {
 							from: new Date(now - search.days * DAY_MS),
 							kinds: search.kind,
-							level: search.level,
+							levels: search.level,
 							limit: search.limit,
 							serverId: search.serverId,
 							to: new Date(now + 60_000),

@@ -5,6 +5,7 @@ import {
 	CHAT_REPORT_KEEP_DAYS,
 	CHAT_REPORT_RATE_LIMITS,
 	type ChatReportReason,
+	type StaffAction,
 	TRADE_REPORT_NOTE_MAX,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -41,6 +42,10 @@ interface StoredReport {
 	about: string;
 	at: Date;
 	by: string;
+	/** Who closed it last and when; reports closed before this was kept have
+	 * neither. */
+	closedAt?: Date;
+	closedBy?: { id: string; name: string };
 	keepUntil: Date;
 	lines: StoredChatLine[];
 	message: string;
@@ -169,11 +174,48 @@ export async function readReportWords(
 	};
 }
 
-/** Closes a report. False when there is none. Again is fine. */
-export async function closeReport(db: Db, id: string): Promise<boolean> {
+/** Closes a report. False when there is none. Again is fine, and keeps who
+ * closed it first. */
+export async function closeReport(
+	db: Db,
+	id: string,
+	by: { id: string; name: string },
+	now: Date
+): Promise<boolean> {
 	const closed = await reportsOf(db).updateOne(
-		{ _id: id },
-		{ $set: { status: "closed" } }
+		{ _id: id, status: "open" },
+		{
+			$set: {
+				closedAt: now,
+				closedBy: { id: by.id, name: by.name },
+				status: "closed",
+			},
+		}
 	);
-	return closed.matchedCount === 1;
+	return (
+		closed.matchedCount === 1 ||
+		(await reportsOf(db).findOne({ _id: id })) !== null
+	);
+}
+
+/** The trade reports staff closed last, for the staff log. */
+export async function readReportMarks(
+	db: Db,
+	limit: number
+): Promise<StaffAction[]> {
+	const rows = await reportsOf(db)
+		.find({ closedAt: { $gt: new Date(0) } })
+		.sort({ closedAt: -1 })
+		.limit(limit)
+		.toArray();
+	return await Promise.all(
+		rows.map(async (row) => ({
+			at: (row.closedAt ?? row.at).toISOString(),
+			by: row.closedBy?.name ?? "",
+			id: row._id,
+			label: "Closed a trade report",
+			reason: "",
+			target: await traderName(db, row.about),
+		}))
+	);
 }

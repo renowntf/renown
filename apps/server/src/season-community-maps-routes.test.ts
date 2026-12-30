@@ -126,6 +126,7 @@ describe("Season 1 community maps on the API", () => {
 			...DEFAULT_ADMIN_CONFIG,
 			disabledMapIds: ["mvm_spacepost_rc1b"],
 			disabledMissionIds: ["mvm_area_52_rc4_expert1"],
+			version: null,
 		});
 		expect(saved.status).toBe(202);
 		const config = (await (

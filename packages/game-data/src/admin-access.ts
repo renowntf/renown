@@ -97,6 +97,8 @@ export interface AdminOverview {
 	actions: StaffAction[];
 	/** Applications that wait for an answer. */
 	applications: number;
+	/** The newest settings saves and closed trade reports, for the staff log. */
+	desk: StaffAction[];
 	/** Mutes and chat bans in force. */
 	mutes: number;
 	/** The newest Renown Passes staff gave and ended, for the staff log. */
@@ -148,8 +150,9 @@ export function parseAdminOverview(value: unknown): AdminOverview | null {
 	return {
 		actions: parseActions(value.actions),
 		applications: count(value.applications),
+		desk: parseActions(value.desk),
 		mutes: count(value.mutes),
-		// An older API sends no passes, roles or runs.
+		// An older API sends no desk, passes, roles or runs.
 		passes: parseActions(value.passes),
 		reports: count(value.reports),
 		roles: Array.isArray(value.roles)
@@ -242,7 +245,11 @@ export function parseAdminPlayers(value: unknown): AdminPlayersAnswer | null {
 		: null;
 }
 
-export const TEAM_ACTIONS = ["grant_mod", "revoke_mod", "reset_two_step"] as const;
+export const TEAM_ACTIONS = [
+	"grant_mod",
+	"revoke_mod",
+	"reset_two_step",
+] as const;
 export type TeamAction = (typeof TEAM_ACTIONS)[number];
 
 export const TEAM_ACTION_LABELS: Readonly<Record<TeamAction, string>> = {

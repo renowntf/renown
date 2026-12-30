@@ -73,6 +73,7 @@ describe("Renown route invariants", () => {
 				passLevels: 100,
 				startDate: "2026-08-31",
 			},
+			version: null,
 		});
 		expect(configuration.status).toBe(202);
 		expect(database.documents("renown_game_config")[0]).toMatchObject({

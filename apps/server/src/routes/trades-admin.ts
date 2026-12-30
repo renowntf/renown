@@ -46,7 +46,8 @@ import {
 //   GET  /api/renown/admin/trades/reports          { reports }
 //   POST /api/renown/admin/trades/reports/:id/words  {} -> what was written;
 //                                                  who read it is logged
-//   POST /api/renown/admin/trades/reports/:id/close  {} -> { ok }
+//   POST /api/renown/admin/trades/reports/:id/close  {} -> { ok }; who
+//                                                  closed it is in the staff log
 
 const STEAM_ID = /^\d{17}$/;
 
@@ -201,13 +202,14 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("POST /api/renown/admin/trades/reports/:id/close")(
 				function* (c) {
 					yield* requireTradingOpen(c);
-					yield* requireArea(c, "players");
+					const staff = yield* requireArea(c, "players");
 					yield* requireOwnSite(c, "Reports are closed on Renown only");
 					yield* requireJson(c, "Reports take JSON");
 					const id = c.req.param("id") ?? "";
+					const now = new Date(yield* Clock.currentTimeMillis);
 					const database = yield* Database;
 					const closed = yield* database
-						.run((db) => closeReport(db, id))
+						.run((db) => closeReport(db, id, staff, now))
 						.pipe(orUnavailable(TRADES_UNAVAILABLE));
 					if (!closed) {
 						return yield* refuse(404, "No such report", PRIVATE);

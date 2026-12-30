@@ -81,6 +81,7 @@ describe("Contract points and bonus objectives", () => {
 		setSession(admin);
 		const saved = await postJson("/api/renown/admin/config", {
 			contracts: [contractRow, objectiveRow],
+			version: null,
 		});
 		expect(saved.status).toBe(202);
 		setSession(null);
@@ -157,6 +158,7 @@ describe("Contract points and bonus objectives", () => {
 		setSession(admin);
 		const saved = await postJson("/api/renown/admin/config", {
 			contracts: [contractRow, objectiveRow],
+			version: null,
 		});
 		expect(saved.status).toBe(202);
 		setSession(null);

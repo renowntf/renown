@@ -86,12 +86,39 @@ async function ipBansOf(db: Db, steamId: string): Promise<StoredIpBan[]> {
 		.toArray();
 }
 
+/**
+ * Lifts the site ban a ban on every server made, before a ban on fewer
+ * servers takes its row. The account's ban is that row's only when its reason
+ * and its end are the row's; a site ban made any other way stays.
+ */
+async function liftListedSiteBan(db: Db, steamId: string): Promise<void> {
+	const before = await db.collection<StoredBan>(BANS).findOne({ _id: steamId });
+	if (!before?.servers.includes(STAFF_ALL_SERVERS)) {
+		return;
+	}
+	const user = await userOfSteamId(db, steamId);
+	if (user) {
+		await db.collection<StoredUser>("user").updateOne(
+			{
+				_id: user._id,
+				banExpires: before.expiresAt,
+				banReason: before.reason,
+				banned: true,
+			},
+			{ $set: { banExpires: null, banReason: null, banned: false } }
+		);
+	}
+}
+
 async function banAccount(
 	db: Db,
 	steamId: string,
 	withIp: boolean,
 	fields: BanFields
 ): Promise<void> {
+	if (!fields.servers.includes(STAFF_ALL_SERVERS)) {
+		await liftListedSiteBan(db, steamId);
+	}
 	await db
 		.collection<StoredBan>(BANS)
 		.updateOne(

@@ -3,7 +3,7 @@
 // because a merc's game records hang on it; the email account's sign-in and
 // its few own records move over, and then it is removed.
 
-import { hasSecondStep } from "@renown/game-data";
+import { hasSecondStep, isBannedNow } from "@renown/game-data";
 import type { GenericEndpointContext } from "better-auth";
 import { APIError } from "better-auth/api";
 
@@ -63,12 +63,7 @@ export async function readSignInMethods(
 
 /** True while an admin's ban on the account stands. */
 export function isBanned(user: unknown): boolean {
-	return (
-		typeof user === "object" &&
-		user !== null &&
-		"banned" in user &&
-		user.banned === true
-	);
+	return isBannedNow(user, Date.now());
 }
 
 /** Whether the account has two-step sign-in. A join never goes around it. */

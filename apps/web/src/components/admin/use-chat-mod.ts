@@ -13,6 +13,7 @@ import { useDesk } from "./admin-desk";
 import { useRefreshTurn } from "./admin-refresh";
 
 export interface ChatMod {
+	/** The last read failed; `view` is then the answer from before it. */
 	failed: boolean;
 	/** What the last action did, or why it did not. */
 	message: string;
@@ -63,7 +64,7 @@ export function useChatMod(): ChatMod {
 	};
 
 	return {
-		failed: failed && view === null,
+		failed,
 		message,
 		reload: () => {
 			setFailed(false);
@@ -72,6 +73,7 @@ export function useChatMod(): ChatMod {
 		run: (action, done) => void run(action, done),
 		take: (next, done) => {
 			setView(next);
+			setFailed(false);
 			setMessage(done);
 			refresh();
 		},

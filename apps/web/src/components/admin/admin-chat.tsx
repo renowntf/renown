@@ -31,6 +31,7 @@ export function AdminReports() {
 	}
 	return (
 		<section className="rn-panel admin-section" data-testid="admin-reports">
+			{failed ? <LoadFailed onRetry={reload} /> : null}
 			<Said message={message} />
 			{view.reports.length === 0 ? (
 				<Empty>No report waits.</Empty>
@@ -99,6 +100,7 @@ export function AdminMuted() {
 					Choose length
 				</button>
 			</form>
+			{failed ? <LoadFailed onRetry={reload} /> : null}
 			<Said message={problem || message} />
 			{view.mutes.length === 0 ? (
 				<Empty>Nobody is muted.</Empty>

@@ -14,8 +14,11 @@ import {
 	editorText,
 	entryCount,
 	jsonProblem,
+	laterDrafts,
+	savedPayload,
 	seasonChanges,
 	withDrafts,
+	withLaterEdits,
 } from "./season-changes";
 
 const saved: RenownAdminConfig = DEFAULT_ADMIN_CONFIG;
@@ -24,6 +27,52 @@ const toggled = (values: readonly string[], id: string) =>
 	values.includes(id)
 		? values.filter((value) => value !== id)
 		: [...values, id];
+
+describe("What a save sends and keeps", () => {
+	const version = "2026-12-20T10:00:00.000Z";
+	const read = {
+		...saved,
+		tunables: { dailyDuty: { punchXp: 250 } },
+		version,
+	};
+	const players = (maxPlayers: number) => ({
+		operation: { ...saved.operation, maxPlayers },
+	});
+
+	test("the version it read, and no tunables it did not change", () => {
+		const sent = savedPayload(read, { ...read, ...players(8) });
+		expect(sent.version).toBe(version);
+		expect(sent.operation.maxPlayers).toBe(8);
+		expect(sent).not.toHaveProperty("tunables");
+		const tuned = { dailyDuty: { punchXp: 300 } };
+		expect(savedPayload(read, { ...read, tunables: tuned }).tunables).toEqual(
+			tuned
+		);
+	});
+
+	test("edits made while the save ran stay, the rest is as answered", () => {
+		const sent = { ...read, ...players(8) };
+		const season = { ...saved.season, label: "Edited later" };
+		const answer = { ...sent, version: "2026-12-20T10:00:01.000Z" };
+		const after = withLaterEdits(sent, { ...sent, season }, answer);
+		expect(after.season.label).toBe("Edited later");
+		expect(after.operation.maxPlayers).toBe(8);
+		expect(after.version).toBe(answer.version);
+		expect(seasonChanges(answer, after, {})).toMatchObject({
+			playlists: 0,
+			season: 1,
+		});
+	});
+
+	test("an editor's text written while the save ran stays", () => {
+		expect(
+			laterDrafts(
+				{ contracts: "[]", seasonContracts: "[]" },
+				{ contracts: "[]", mapContracts: "{}", seasonContracts: "[1]" }
+			)
+		).toEqual({ mapContracts: "{}", seasonContracts: "[1]" });
+	});
+});
 
 describe("What changed in the season", () => {
 	test("nothing edited is no change, and a change set back is none", () => {

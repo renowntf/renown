@@ -115,10 +115,11 @@ async function sendReport(
 
 async function readReaders(
 	db: Db,
-	userIds: readonly string[]
+	userIds: readonly string[],
+	now: number
 ): Promise<MailReader[]> {
 	const readers = await Promise.all(
-		userIds.map((userId) => readMailReader(db, userId))
+		userIds.map((userId) => readMailReader(db, userId, now))
 	);
 	return readers.filter((reader) => reader !== null);
 }
@@ -140,7 +141,8 @@ export const monthlyMailRound = Effect.fn("monthlyMailRound")(function* () {
 			readChosenAfter(db, from, BATCH, month.to)
 		);
 		const page = chosen;
-		const readers = yield* database.run((db) => readReaders(db, page));
+		const readAt = yield* Clock.currentTimeMillis;
+		const readers = yield* database.run((db) => readReaders(db, page, readAt));
 		const open = new Set(
 			yield* readMercPages(readers.map((reader) => reader.steamId))
 		);
