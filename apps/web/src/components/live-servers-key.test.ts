@@ -69,8 +69,8 @@ describe("the server list follows the live counts", () => {
 		).toBe(base);
 	});
 
-	test("the first counts after a connect only set the key", () => {
-		expect(liveServersChanged(null, "a")).toBe(false);
+	test("the first counts on a page are a change like the ones after", () => {
+		expect(liveServersChanged(null, "a")).toBe(true);
 		expect(liveServersChanged("a", "a")).toBe(false);
 		expect(liveServersChanged("a", "b")).toBe(true);
 	});

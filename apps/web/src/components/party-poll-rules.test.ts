@@ -81,6 +81,7 @@ describe("party poll", () => {
 		const hidden = {
 			hidden: true,
 			inParty: false,
+			known: true,
 			pushed: false,
 			queued: false,
 		};
@@ -92,6 +93,8 @@ describe("party poll", () => {
 		expect(mayAskParty({ ...hidden, pushed: true })).toBe(true);
 		// Or the party drops them as away (#791).
 		expect(mayAskParty({ ...hidden, inParty: true })).toBe(true);
+		// Out of sight before the first answer: it may be in a party.
+		expect(mayAskParty({ ...hidden, known: false })).toBe(true);
 	});
 
 	test("a hidden tab outside the queue asks every 30 seconds", () => {

@@ -3,7 +3,8 @@
 // account without Steam (STEAM_REQUIRED). An API without parties (404) is
 // asked again only much later. A real failure (no answer, 5xx) backs off,
 // doubling from the usual wait (busy or idle) up to FAILED_MAX_MS. A hidden
-// tab asks only for a merc in the queue or in a party (mayAskParty).
+// tab asks only for a merc in the queue or in a party, or until it knows
+// whether its merc is in one (mayAskParty).
 
 import type { PartyStatus } from "@renown/game-data";
 
@@ -32,17 +33,19 @@ export type PartyOutcome =
  * another tab or window, and the API passes over a ticket nobody asked about
  * for 30 seconds, so their hidden tab goes on asking. So does the hidden tab
  * of a merc in a party with others (`inParty`), or the party sees them as
- * away and drops them after 5 minutes (#791). A hidden tab also asks once
- * when the API says something changed (`pushed`): the leader may have started
- * the queue.
+ * away and drops them after 5 minutes (#791). A page that went out of sight
+ * before its first answer does not know yet (`known`), so it asks until it
+ * does. A hidden tab also asks once when the API says something changed
+ * (`pushed`): the leader may have started the queue.
  */
 export function mayAskParty(ask: {
 	hidden: boolean;
 	inParty: boolean;
+	known: boolean;
 	pushed: boolean;
 	queued: boolean;
 }): boolean {
-	return !ask.hidden || ask.queued || ask.inParty || ask.pushed;
+	return !(ask.hidden && ask.known) || ask.queued || ask.inParty || ask.pushed;
 }
 
 /** The merc is in a party with others. */

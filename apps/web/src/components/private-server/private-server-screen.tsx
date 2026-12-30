@@ -15,6 +15,7 @@ import { useSession } from "@/lib/use-session";
 
 import { SteamGate } from "../link-steam-panel";
 import { copyText } from "../party-link-store";
+import { LaunchScreen } from "../shell/launch-screen";
 import { SkelLines } from "../skeleton-bars";
 import SteamSignInButton from "../steam-sign-in-button";
 import { AddMercsSheet } from "./add-mercs-sheet";
@@ -120,6 +121,7 @@ function Desk() {
 					{answer || problem ? null : <Wait />}
 				</SteamGate>
 			</Sheet>
+			<LaunchScreen />
 			{adding && server && !server.closing ? (
 				<AddMercsSheet
 					busy={busy}

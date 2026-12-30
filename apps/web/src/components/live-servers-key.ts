@@ -26,12 +26,13 @@ export function liveServersKey(counts: LiveCounts): string {
 
 /**
  * Whether the server list should ask again: the key changed from the one
- * before. The first counts after a connect only set the key, as the list
- * was just fetched.
+ * before. The API pushes counts only when something changed, so the first
+ * ones on a page are a change too: the list on screen is from before them
+ * (#777).
  */
 export function liveServersChanged(
 	before: string | null,
 	next: string
 ): boolean {
-	return before !== null && before !== next;
+	return before !== next;
 }

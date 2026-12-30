@@ -4,8 +4,8 @@
 // something is going on (other members, invites, a queue), every 15 seconds
 // otherwise, and at once when the API says the party, an invite or the queue
 // changed (presence-push.ts). A hidden tab asks as often while its merc is in
-// the queue, every 30 seconds while they are in a party with others, and else
-// only when the API says so. When to ask again after a known state or a
+// the queue, every 30 seconds while they are in a party with others or it has
+// no answer yet, and else only when the API says so. When to ask again after a known state or a
 // failure is party-poll-rules.ts.
 
 import type { PartyStatus } from "@renown/game-data";
@@ -62,6 +62,8 @@ export function usePartyPoll(
 		const controller = new AbortController();
 		let timer: number | undefined;
 		let stopped = false;
+		// No answer yet: a hidden tab cannot tell whether its merc is in a party.
+		let known = false;
 		let failures = 0;
 		let turn = 0;
 		async function load(pushed = false) {
@@ -69,7 +71,7 @@ export function usePartyPoll(
 			turn += 1;
 			const mine = turn;
 			const hidden = document.visibilityState === "hidden";
-			if (stopped || !mayAskParty({ hidden, inParty, pushed, queued })) {
+			if (stopped || !mayAskParty({ hidden, inParty, known, pushed, queued })) {
 				return;
 			}
 			let answer: Awaited<ReturnType<typeof askPartyDesk>> | null = null;
@@ -89,6 +91,7 @@ export function usePartyPoll(
 			}
 			const outcome = partyOutcome(answer);
 			failures = outcome.kind === "failed" ? failures + 1 : 0;
+			known ||= outcome.kind !== "failed";
 			if (outcome.kind === "status") {
 				const next = outcome.status;
 				setStatus((current) => newerParty(current, next));

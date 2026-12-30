@@ -1,6 +1,7 @@
 "use client";
 
-// The loading screen over the whole site while TF2 opens (launch.ts).
+// The loading screen over the whole site while TF2 opens (launch.ts). The
+// portal shows it for its screens, launch-screen.tsx for a page of its own.
 
 import { findMapById } from "@renown/game-data";
 
@@ -9,9 +10,12 @@ import { mapHeroImage } from "../playlist-data";
 import { LoadingScreen } from "./loading-screen";
 
 export function LaunchOverlay({
+	back,
 	launch,
 	onClose,
 }: {
+	/** The words on the way back, on a page that is not the lobby. */
+	back?: string;
 	launch: Launch;
 	onClose: () => void;
 }) {
@@ -19,6 +23,7 @@ export function LaunchOverlay({
 		<div className="rn-launch">
 			<LoadingScreen
 				artKey={launch.artKey}
+				back={back}
 				card={{
 					detail: findMapById(launch.mapId ?? "")?.label,
 					kicker: launch.preview ? "Preview" : "Deploying",

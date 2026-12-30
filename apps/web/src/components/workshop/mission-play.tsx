@@ -13,6 +13,7 @@ import { useSession } from "@/lib/use-session";
 
 import { SteamGate } from "../link-steam-panel";
 import { PartySheet, SheetHead } from "../portal/party-parts";
+import { LaunchScreen } from "../shell/launch-screen";
 import { SkelLines } from "../skeleton-bars";
 import { MissionPlayBody } from "./mission-play-view";
 import { partyWords, WORTH_NOTHING } from "./mission-play-words";
@@ -132,6 +133,7 @@ function Desk({ id, title }: Readonly<{ id: string; title: string }>) {
 					)}
 				</SteamGate>
 			</Paper>
+			<LaunchScreen />
 			{asking === "start" ? (
 				<AskSheet
 					busy={busy}

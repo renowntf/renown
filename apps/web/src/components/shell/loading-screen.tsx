@@ -38,6 +38,7 @@ export interface LoadingCard {
 
 export function LoadingScreen({
 	artKey,
+	back = "Back to the lobby",
 	card,
 	hint,
 	missionPhoto,
@@ -46,6 +47,8 @@ export function LoadingScreen({
 }: {
 	/** Shows this art instead of the equipped one: the picker's "Play it". */
 	artKey?: string;
+	/** The words on the way back. */
+	back?: string;
 	card: LoadingCard;
 	/** A second line under the status, such as what to do if TF2 did not open. */
 	hint?: string | null;
@@ -107,7 +110,7 @@ export function LoadingScreen({
 				</p>
 				{onClose ? (
 					<button className="rn-btn rn-btn--sm" onClick={onClose} type="button">
-						Back to the lobby
+						{back}
 					</button>
 				) : null}
 				<span aria-hidden="true" className="ls__bar" />
