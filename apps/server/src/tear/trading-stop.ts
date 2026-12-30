@@ -130,6 +130,7 @@ async function saveKinds(are: boolean): Promise<void> {
 	await go(0, ADMIN_MERC, `${ADMIN}/rules`, {
 		...(rules as Record<string, unknown>),
 		...kindsOf(are),
+		from: rules,
 	});
 }
 
