@@ -105,6 +105,10 @@ bool RetryRenownMissionOnWave(bool tell)
     {
         StopRenownEscort(true);
     }
+    // A restart vote sends no round end (sidequest.inc), and their clock would
+    // go on to a win in the setup.
+    StopSideQuestCivilian();
+    StopSideQuestFort();
     if (!tell)
     {
         return true;

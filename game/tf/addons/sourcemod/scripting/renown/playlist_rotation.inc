@@ -280,6 +280,36 @@ public Action Timer_RenownPlaylistTick(Handle timer)
     return Plugin_Continue;
 }
 
+// Whether a new window kept this map but not what it runs: another mission,
+// other modifiers or another XP multiplier.
+bool HasRenownPlaylistMoved(RenownPlaylistSnapshot answer)
+{
+    if (IsRenownAotOtherSide(answer.aotSide))
+    {
+        // A side is set before its map loads (aot_side.inc).
+        return false;
+    }
+    if (!StrEqual(g_Playlist.popfile, answer.popfile, false))
+    {
+        char loaded[RENOWN_MAX_RUN_MISSION];
+        GetRenownPlaylistQueryPopfile(loaded, sizeof(loaded));
+        return IsRenownPlaylistMissionGone(g_Playlist.popfile, answer.popfile, loaded);
+    }
+    return g_Playlist.expedition != answer.expedition
+        || g_Playlist.startWave != answer.startWave
+        || g_Playlist.objective != answer.objective
+        || g_Playlist.askedModifierBits != answer.askedModifierBits
+        || g_Playlist.xpMultiplier != answer.xpMultiplier;
+}
+
+// The mission the server was told to run did load and the answer names another
+// one. While it still loads the API only knows the map, so its answer may name
+// the map's other mission.
+bool IsRenownPlaylistMissionGone(const char[] told, const char[] named, const char[] loaded)
+{
+    return named[0] != '\0' && !StrEqual(told, named, false) && (told[0] == '\0' || StrEqual(told, loaded, false));
+}
+
 void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
 {
     if (!g_PlaylistActive)
@@ -291,6 +321,11 @@ void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
     {
         // This map is in the new window too; check again when that one ends.
         g_PlaylistExpiryChecked = false;
+        if (CountRenownPlaylistHumans() == 0 && !IsRenownMvmWaveRunning() && HasRenownPlaylistMoved(snapshot))
+        {
+            LogMessage("Renown playlist %s changed for %s while nobody is on: it starts over with the new answer", g_RenownPlaylistIds[snapshot.playlist], g_CurrentMap);
+            ApplyRenownPlaylistMapStart(snapshot);
+        }
         return;
     }
     bool announce = !g_PlaylistOutOfWindow;

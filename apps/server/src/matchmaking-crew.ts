@@ -151,8 +151,10 @@ export function ticketPlaylists(
 
 /**
  * The entry of the window a server runs, from its report. A server names
- * its mission by popfile. A report without a known mission counts for the
- * entry of its map when the window has only one there.
+ * its mission by popfile. A report without a mission counts for the entry of
+ * its map when the window has only one there. One that names a mission the
+ * window does not have never does: a new week can keep the map and change the
+ * mission, and a party would get last week's.
  */
 export function serverEntry(
 	heartbeat: Pick<StoredServerHeartbeat, "aotSide" | "map" | "missionId">,
@@ -179,7 +181,10 @@ export function serverEntry(
 	if (byMission.length === 1) {
 		return byMission[0];
 	}
-	const pool = byMission.length > 0 ? byMission : entries;
+	const pool =
+		byMission.length > 0
+			? byMission
+			: entries.filter((entry) => !(mission && entry.popfile));
 	const onMap = pool.filter((entry) => entry.mapId === heartbeat.map);
 	return onMap.length === 1 ? onMap[0] : byMission[0];
 }

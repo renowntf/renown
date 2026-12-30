@@ -143,7 +143,7 @@ describe("ping in matchmaking", () => {
 			{
 				id: "missions:decoy",
 				mapId: "mvm_decoy",
-				popfile: "mvm_decoy_advanced.pop",
+				popfile: "mvm_decoy_advanced",
 			},
 		] as never;
 		// The far server runs the wanted mission; the near one is idle.

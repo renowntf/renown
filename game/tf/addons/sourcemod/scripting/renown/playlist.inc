@@ -118,6 +118,9 @@ enum struct RenownPlaylistSnapshot
     char title[RENOWN_PLAYLIST_TITLE_LENGTH];
     int startWave;
     int modifierBits;
+    // The modifiers as the API sent them: modifierBits drops the ones the
+    // loaded mission cannot run.
+    int askedModifierBits;
     float xpMultiplier;
     // A RenownObjective: the API's "objective", none when it does not send one.
     int objective;

@@ -30,6 +30,8 @@ void RunRenownRunCarryTests()
     KickRenownExpTestMerc(g_RenownCarryTestMerc);
     g_RenownCarryTestMerc = 0;
     RunRenownTestSuite("a late playlist answer", RenownTest_PlaylistAnswerLate);
+    // Defined in objective_retry_tests.inc.
+    RunRenownObjectiveRetryTests();
     // Defined in nav_network_tests.inc: where a robot can be put (#462).
     RunRenownTestSuite("robot walk network", RenownTest_RobotNavNetwork);
     // Defined in no_respawn_leavers_tests.inc (#463, #464).
@@ -152,3 +154,4 @@ public void RenownTest_PlaylistAnswerLate()
 }
 
 #include "renown/nav_network_tests.inc"
+#include "renown/objective_retry_tests.inc"

@@ -128,9 +128,9 @@ the mode, popfile, start wave, modifiers, XP multiplier and `objective`
 (`none`, `raid`, `escort`, `gauntlet`, `civilian` or `fort`; an older API without it means `none`) for the
 current map, plus the next map. After a mission ends (or a Raid or Escort run ends) it
 changes to that next map. When the rotation window moves on and the current map
-is no longer in it, an empty server switches at once and a busy one finishes
-the run first. Heartbeats carry `playlistId`, so the Play screen only offers a
-server that runs the playlist the player picked. Admins can hide playlists with
+is no longer in it, an empty server switches at once and a busy one finishes the run first. An empty server
+whose map stays in the window takes the new mission, modifiers and XP at once, without a map change.
+Heartbeats carry `playlistId`, so the Play screen only offers a server that runs the playlist the player picked. Admins can hide playlists with
 `enabledPlaylistIds` in the game config. `GET /api/renown/playlists` returns the
 full schedule.
 

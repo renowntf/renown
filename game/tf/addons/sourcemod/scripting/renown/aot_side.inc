@@ -268,9 +268,14 @@ void AddRenownAotSide(JSONObject payload)
 // The playlist answer names a side for this map other than the one it
 // loaded for: the loaded side stays to the end of the mission, and the log
 // says so.
+bool IsRenownAotOtherSide(const char[] side)
+{
+    return IsRenownAotSideName(side) && IsRenownAotMap() && !StrEqual(side, g_RenownAotSide);
+}
+
 void CheckRenownAotAnswerSide(const char[] side)
 {
-    if (IsRenownAotSideName(side) && IsRenownAotMap() && !StrEqual(side, g_RenownAotSide))
+    if (IsRenownAotOtherSide(side))
     {
         LogMessage("Renown: the playlist names %s for %s, which loaded for %s; %s stays to the end of the mission (#177)", side, g_CurrentMap, g_RenownAotSide, g_RenownAotSide);
     }

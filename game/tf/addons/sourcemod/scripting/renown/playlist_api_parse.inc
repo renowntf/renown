@@ -196,6 +196,8 @@ bool ParseRenownPlaylistJson(JSONObject root, int playlist, RenownPlaylistSnapsh
         }
     }
 
+    snapshot.askedModifierBits = snapshot.modifierBits;
+
     // xpMultiplier already includes double_xp.
     snapshot.xpMultiplier = ReadRenownJsonFloat(root, "xpMultiplier", 1.0);
     if (!(snapshot.xpMultiplier > 0.0) || snapshot.xpMultiplier > 10.0)
@@ -302,7 +304,8 @@ int ParseRenownModifierCsv(const char[] csv)
 
 // Copies the parts of an answer that can change while a map is running:
 // whether the map is still in its window, when the window ends and what comes
-// next. Mode, popfile, modifiers and XP stay as they were at map start.
+// next. Mode, popfile, modifiers and XP stay as they were at map start, until
+// nobody is on (HandleRenownPlaylistRefresh).
 void CopyRenownPlaylistSchedule(RenownPlaylistSnapshot target, RenownPlaylistSnapshot source)
 {
     target.inWindow = source.inWindow;
