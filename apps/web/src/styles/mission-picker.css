@@ -169,6 +169,20 @@
 	.pt-sheet.mpick .jb-group {
 		gap: 18px;
 	}
+
+	/* The clock, the tally and Queue all stand under the tab, from the left
+	 * and clear of the strip's edges. */
+	.pt-sheet.mpick .jb-group__head {
+		padding: 0 12px 10px 14px;
+	}
+
+	.pt-sheet.mpick .jb-group__tab {
+		margin-left: -14px;
+	}
+
+	.pt-sheet.mpick .jb-group__clock {
+		margin-left: 0;
+	}
 }
 
 /* A tablet: the opened map fits the window whole, over the list. */
