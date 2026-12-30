@@ -22,6 +22,7 @@ import { useClock } from "../playlist-data";
 import { AotTags } from "../portal/aot-tags";
 import { ScoreboardButton } from "../portal/live-scoreboard";
 import { leadsParty } from "../portal/party-ready";
+import { siteTime } from "../site-clock";
 import type { PartyState } from "../use-party";
 import type { QueueHandle } from "../use-queue";
 import { queueBarView } from "./queue-bar-view";
@@ -66,7 +67,7 @@ export function QueueStatusBar({
 		live,
 		liveMapLabel: live ? (findMapById(live.mapId)?.label ?? null) : null,
 		missionTitle: missionEntry?.title ?? null,
-		now,
+		now: siteTime(now),
 		party: partyQueue,
 		partyAt: party.status?.generatedAt ?? null,
 		partyLead: party.status ? leadsParty(party.status) : false,

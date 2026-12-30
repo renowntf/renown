@@ -29,6 +29,7 @@ import {
 
 import { chatDraftKey } from "@/lib/tab-draft";
 import { RecordsNav } from "../portal/records-parts";
+import { siteNow } from "../site-clock";
 import { SkelLines } from "../skeleton-bars";
 import { ChatComposer } from "./chat-composer";
 import { ChatFailed } from "./chat-failed";
@@ -130,7 +131,7 @@ export function ChatPanel({
 	const [activeLine, setActiveLine] = useState<string | null>(null);
 	/** The line the phone's action drawer is about, kept while it slides out. */
 	const [picked, setPicked] = useState<ChatLine | null>(null);
-	const [now, setNow] = useState(() => Date.now());
+	const [now, setNow] = useState(siteNow);
 	const { me } = chat;
 	const room = party.partyId ? party.room : "global";
 	const draftKey = chatDraftKey(
@@ -152,7 +153,7 @@ export function ChatPanel({
 		if (!list) {
 			return;
 		}
-		setNow(Date.now());
+		setNow(siteNow());
 		if (following.current) {
 			list.scrollTop = list.scrollHeight;
 		} else {

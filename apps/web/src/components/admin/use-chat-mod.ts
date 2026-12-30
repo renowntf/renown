@@ -14,6 +14,8 @@ import { useRefreshTurn } from "./admin-refresh";
 import { onePress } from "./one-press";
 
 export interface ChatMod {
+	/** An action runs: the buttons of the rows are off. */
+	busy: boolean;
 	/** The last read failed; `view` is then the answer from before it. */
 	failed: boolean;
 	/** What the last action did, or why it did not. */
@@ -31,7 +33,8 @@ export function useChatMod(): ChatMod {
 	const [view, setView] = useState<ChatModAnswer | null>(null);
 	const [failed, setFailed] = useState(false);
 	const [message, setMessage] = useState("");
-	const [press] = useState(onePress);
+	const [busy, setBusy] = useState(false);
+	const [press] = useState(() => onePress(setBusy));
 
 	const load = useCallback(async (signal?: AbortSignal) => {
 		const answer = await readChatMod(signal);
@@ -52,6 +55,7 @@ export function useChatMod(): ChatMod {
 	}, [load, turn]);
 
 	return {
+		busy,
 		failed,
 		message,
 		reload: () => {

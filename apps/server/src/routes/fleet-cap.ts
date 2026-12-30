@@ -18,6 +18,7 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { changedMeanwhile, OLD_PAGE } from "../lib/stale-page";
 import { Fleet } from "../services/fleet";
 import { adminOf } from "./tunables";
 
@@ -25,12 +26,16 @@ import { adminOf } from "./tunables";
 //
 //   GET  /api/renown/admin/fleet   admin: the cap in force, whether Admin set
 //        it, who changed it when, and the servers that run or start now.
-//   POST /api/renown/admin/fleet   admin: { maxActive } from 0 to
-//        FLEET_CAP_MAX. It holds for the next start at once. Lowering it
-//        stops no running server: those sleep by themselves when empty.
+//   POST /api/renown/admin/fleet   admin: { from, maxActive }, maxActive from
+//        0 to FLEET_CAP_MAX and `from` the cap the page showed: 409 when
+//        another one is in force by now. 0 stops new servers and needs no
+//        `from`: a stop never waits. A cap holds for the next start at once.
+//        Lowering it stops no running server: those sleep by themselves when
+//        empty.
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 const UNAVAILABLE = "The server cap is not available right now";
+const FIELDS: readonly string[] = ["from", "maxActive"];
 
 /** The servers that run or start now; null when the provider did not answer. */
 const usageNow = Effect.gen(function* () {
@@ -85,9 +90,9 @@ export function registerFleetCapRoutes(app: Hono<AppEnv>): void {
 				yield* requireJson(c, "Server cap payload must be JSON");
 				const body = (yield* jsonBody(c)) as Record<string, unknown> | null;
 				if (typeof body !== "object" || body === null || Array.isArray(body)) {
-					return yield* refuse(400, "Send { maxActive }");
+					return yield* refuse(400, "Send { from, maxActive }");
 				}
-				const extra = Object.keys(body).filter((key) => key !== "maxActive");
+				const extra = Object.keys(body).filter((key) => !FIELDS.includes(key));
 				if (extra.length > 0) {
 					return yield* refuse(400, `Unknown field ${extra.join(", ")}`);
 				}
@@ -96,11 +101,21 @@ export function registerFleetCapRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(400, problem);
 				}
 				const maxActive = body.maxActive as number;
+				const from =
+					maxActive !== 0 && typeof body.from === "number"
+						? body.from
+						: undefined;
+				if (maxActive !== 0 && from === undefined) {
+					return yield* refuse(409, OLD_PAGE);
+				}
 				const by = yield* adminOf(c.req.raw.headers);
 				const now = new Date(yield* Clock.currentTimeMillis);
-				const setting = yield* saveFleetCap(maxActive, by, now).pipe(
+				const setting = yield* saveFleetCap(maxActive, by, now, from).pipe(
 					orUnavailable("Could not save the server cap")
 				);
+				if (!setting) {
+					return yield* refuse(409, changedMeanwhile("the server cap"));
+				}
 				const fleet = yield* Fleet;
 				yield* fleet.capChanged(setting.maxActive);
 				yield* Effect.logInfo(

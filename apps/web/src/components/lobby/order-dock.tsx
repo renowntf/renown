@@ -21,6 +21,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { AotTags } from "../portal/aot-tags";
+import { siteTime } from "../site-clock";
 import {
 	clockCells,
 	type DockTicketTop,
@@ -56,7 +57,7 @@ export function OrderDock({
 	queue: PartyQueue | null;
 }) {
 	const { open, sheet, slots } = dock;
-	const top = dockTicketTop(queue, list, now);
+	const top = dockTicketTop(queue, list, siteTime(now));
 	return (
 		<aside aria-label="Orders" className="lb__side lb__side--deploy">
 			<button

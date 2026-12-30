@@ -23,6 +23,7 @@ import { useClock } from "../playlist-data";
 import { goTo } from "../portal/store-nav";
 import { RobotHead } from "../robot-head";
 import { useSeasonTheme } from "../season-theme";
+import { siteTime } from "../site-clock";
 import { bossArt } from "./boss-art";
 import { BossBar } from "./boss-bar";
 import { fmt } from "./community-words";
@@ -270,13 +271,13 @@ export function CommunityGoalCard({
 	onOpen?: () => void;
 	place: GoalCardPlace;
 }) {
-	const now = useClock();
+	const clock = useClock();
 	const festive = useSeasonTheme().theme === "winter";
 	return (
 		<GoalCard
 			feed={feed}
 			festive={festive}
-			now={now}
+			now={clock === null ? null : siteTime(clock)}
 			onOpen={onOpen}
 			place={place}
 		/>

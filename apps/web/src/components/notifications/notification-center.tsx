@@ -16,6 +16,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { usePushSync } from "../../lib/push/push-client";
 import { useSession } from "../../lib/use-session";
+import { siteNow } from "../site-clock";
 import { playSound } from "../sound";
 import {
 	notificationActions,
@@ -90,7 +91,7 @@ export function NotificationCenter({
 	const shownPlaylists = useRef(playlists);
 	shownPlaylists.current = playlists;
 	useEffect(() => {
-		const now = Date.now();
+		const now = siteNow();
 		notificationActions.setLocal(
 			enabled
 				? [
@@ -114,7 +115,7 @@ export function NotificationCenter({
 	useEffect(() => {
 		if (enabled) {
 			notificationActions.addEvents(
-				partyChanges(lastStatus.current, status, Date.now())
+				partyChanges(lastStatus.current, status, siteNow())
 			);
 		}
 		lastStatus.current = status;

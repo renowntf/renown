@@ -24,6 +24,7 @@ import {
 	type StoredWallet,
 } from "./bar-store";
 import { BARS_NOT_READY, barsReady } from "./bars-ready";
+import { repairBirthdayCrate } from "./birthday-store";
 import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 import { type CosmeticRefusal, grantEarnedCosmetics } from "./cosmetics-earned";
 import { missionsClearedOn } from "./cosmetics-map-views";
@@ -142,8 +143,9 @@ export function meAnswer(
 }
 
 /**
- * The signed-in merc's cosmetics. Counts the bar reward grants and grants
- * the earned items first, so a new title shows without waiting for a sync.
+ * The signed-in merc's cosmetics. Gives what a birthday crate still owes,
+ * counts the bar reward grants and grants the earned items first, so a new
+ * title shows without waiting for a sync.
  * While the wallets are held (bars-ready.ts) it only reads, and a wallet the
  * migration has not moved yet shows the bars it will hold.
  */
@@ -167,6 +169,7 @@ export async function readCosmeticsMe(
 			...(await readMyTaunts(db, steamId)),
 		};
 	}
+	await repairBirthdayCrate(db, steamId, now);
 	await creditRewardGrantBars(db, steamId, now);
 	await grantEarnedCosmetics(db, steamId, now);
 	return {

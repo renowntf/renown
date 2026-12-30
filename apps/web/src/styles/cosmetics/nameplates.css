@@ -71,8 +71,19 @@
 	box-shadow: var(--rn-bevel), var(--rn-drop-2-45);
 }
 
+/* Cake Day: icing piped round a paper plate, as in the birthday crate. */
+.cos-card__plate[data-plate="cake-day"] {
+	padding: 0.4em 0.85em 0.36em;
+	background: linear-gradient(#f8efd8, #e3d3ad);
+	box-shadow:
+		inset 0 0 0 3px #f29bb8,
+		inset 0 0 0 4px #fff4f7,
+		var(--rn-drop-2-45);
+}
+
 /* Light plates: dark ink for unpainted names, an outline for painted ones. */
 .cos-card__plate[data-plate="mann-paper"] .cos-name__text,
+.cos-card__plate[data-plate="cake-day"] .cos-name__text,
 .cos-card__plate[data-plate="saxxy"] .cos-name__text,
 .cos-card__plate[data-plate="postcard"] .cos-name__text {
 	color: var(--rn-ink);
@@ -84,12 +95,14 @@
 }
 
 .cos-card__plate[data-plate="mann-paper"] .cos-name__text:not([style]),
+.cos-card__plate[data-plate="cake-day"] .cos-name__text:not([style]),
 .cos-card__plate[data-plate="saxxy"] .cos-name__text:not([style]),
 .cos-card__plate[data-plate="postcard"] .cos-name__text:not([style]) {
 	text-shadow: none;
 }
 
 .cos-card__plate[data-plate="mann-paper"] .cos-name__title,
+.cos-card__plate[data-plate="cake-day"] .cos-name__title,
 .cos-card__plate[data-plate="saxxy"] .cos-name__title,
 .cos-card__plate[data-plate="postcard"] .cos-name__title {
 	color: var(--rn-ink-soft);

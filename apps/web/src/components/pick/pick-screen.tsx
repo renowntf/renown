@@ -20,10 +20,11 @@ import { ClassMark } from "../class-mark";
 import { LinkSteamPanel } from "../link-steam-panel";
 import {
 	afterAnswer,
+	askPick,
 	emptyTitle,
 	PICK_DOWN,
 	type PickLoad,
-	readPickAnswer,
+	pickSecondsLeft,
 } from "./pick-answer";
 
 import "../../styles/pick.css";
@@ -51,13 +52,7 @@ function useSecondsLeft(expiresAt: string | null): number | null {
 		const timer = window.setInterval(() => setNow(Date.now()), 250);
 		return () => window.clearInterval(timer);
 	}, [expiresAt]);
-	if (!expiresAt) {
-		return null;
-	}
-	const end = Date.parse(expiresAt);
-	return Number.isFinite(end)
-		? Math.max(0, Math.ceil((end - now) / 1000))
-		: null;
+	return expiresAt ? pickSecondsLeft(expiresAt, now) : null;
 }
 
 export function PickScreen() {
@@ -69,9 +64,7 @@ export function PickScreen() {
 	const fetchPick = useCallback(async (signal?: AbortSignal) => {
 		let answer = PICK_DOWN;
 		try {
-			answer = await readPickAnswer(
-				await fetch(apiUrl(), { credentials: "include", signal })
-			);
+			answer = await askPick(apiUrl(), signal);
 		} catch {
 			// No connection: the pick on screen stays.
 		}
@@ -81,7 +74,7 @@ export function PickScreen() {
 		if (answer.kind === "open" && total.current === null) {
 			total.current = Math.max(
 				1,
-				Math.round((Date.parse(answer.pick.expiresAt) - Date.now()) / 1000)
+				pickSecondsLeft(answer.pick.expiresAt, Date.now()) ?? 1
 			);
 		}
 		setLoad((current) => afterAnswer(current, answer));

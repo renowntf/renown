@@ -7,6 +7,7 @@ import { formatBirthday, MONTH_NAMES } from "@renown/game-data";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { siteNow } from "../site-clock";
 import { playSound } from "../sound";
 import { shortDate } from "./birthday-view-dates";
 import { type DropdownOption, TfDropdown } from "./tf-dropdown";
@@ -61,7 +62,7 @@ export function BirthdayFile({
 	const [day, setDay] = useState(status.birthday?.day ?? 1);
 	const [show, setShow] = useState(status.show);
 	const lockedUntil =
-		status.changeableAt && Date.parse(status.changeableAt) > Date.now()
+		status.changeableAt && Date.parse(status.changeableAt) > siteNow()
 			? status.changeableAt
 			: null;
 	const dayOptions = dayOptionsFor(month);

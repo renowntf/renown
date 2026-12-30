@@ -3,7 +3,7 @@
 // (lib/build-watch.ts) and the stale-code guard (lib/stale-code-guard.ts)
 // run them.
 //
-// claimReload, isStaleCodeError and isBuiltCodeUrl use nothing outside
+// nextReload, isStaleCodeError and isBuiltCodeUrl use nothing outside
 // their own body: the stale-code guard sends their text to the page as an
 // inline script, which runs before any of the site's code.
 
@@ -11,36 +11,50 @@
 export type ReloadMarks = Pick<Storage, "getItem" | "setItem">;
 
 /**
- * Why the page loads again, and for which build: "deploy" names the new
- * build /version.json answered, "stale-code" the page's own build.
+ * Marks the reload for a newer build as done and answers true, or answers
+ * false when this tab loaded again for that build before: a wrong answer of
+ * /version.json never makes the page loop. Storage that cannot be written
+ * (private mode on some browsers) answers false too.
+ * The key is "renown-reload:deploy:<build>".
  */
-export interface ReloadReason {
-	build: string;
-	kind: "deploy" | "stale-code";
-}
-
-/**
- * Marks a reload as done and answers true, or answers false when it was
- * done before in this tab: a page that loads again for the same reason and
- * build stops there, so a broken file or a wrong answer never loops. A file
- * that failed to load gets another reload once five minutes have passed: by
- * then it is a new hiccup of the network, not the same reload again. Storage
- * that cannot be written (private mode on some browsers) answers false too.
- * The key is "renown-reload:<kind>:<build>".
- */
-export function claimReload(marks: ReloadMarks, reason: ReloadReason): boolean {
-	const key = `renown-reload:${reason.kind}:${reason.build}`;
+export function claimReload(marks: ReloadMarks, build: string): boolean {
+	const key = `renown-reload:deploy:${build}`;
 	try {
-		const before = marks.getItem(key);
-		const lately =
-			reason.kind === "deploy" || !(Date.now() - Number(before) > 300_000);
-		if (before !== null && lately) {
+		if (marks.getItem(key) !== null) {
 			return false;
 		}
 		marks.setItem(key, String(Date.now()));
 		return marks.getItem(key) !== null;
 	} catch {
 		return false;
+	}
+}
+
+/**
+ * How long a page of this build waits before it loads again because a file
+ * of it did not load, in milliseconds, or null when it must stay as it is.
+ * While a deploy swaps the site, the page that loads again can miss a file
+ * too, so the first time is at once, then after 4 and after 15 seconds. A
+ * file that stays missing never loops: three times in five minutes is all.
+ * Storage that cannot be written answers null.
+ * The key is "renown-reload:stale-code:<build>": when each one was due.
+ */
+export function nextReload(marks: ReloadMarks, build: string): number | null {
+	const waits = [0, 4000, 15_000];
+	const key = `renown-reload:stale-code:${build}`;
+	try {
+		const now = Date.now();
+		const lately = (marks.getItem(key) ?? "")
+			.split(",")
+			.filter((due) => due !== "" && !(now - Number(due) > 300_000));
+		const wait = waits[lately.length];
+		if (wait === undefined) {
+			return null;
+		}
+		marks.setItem(key, [...lately, now + wait].join(","));
+		return marks.getItem(key) === null ? null : wait;
+	} catch {
+		return null;
 	}
 }
 

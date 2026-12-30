@@ -67,6 +67,8 @@ export type RunPick = {
 	pickId: string;
 	/** Which pick of the run this is, from 1. */
 	round: number;
+	/** The API's clock when it answered. Older servers do not send it. */
+	serverTime?: string;
 	squad: readonly RunPickSquadMerc[];
 	/** The wave just cleared. */
 	wave: number;
@@ -181,6 +183,7 @@ export function parseRunPick(value: unknown): RunPick | null {
 			})
 		: [];
 	const chosen = str(value.chosen);
+	const serverTime = str(value.serverTime);
 	return {
 		build: Array.isArray(value.build)
 			? value.build.flatMap((raw) => {
@@ -195,6 +198,7 @@ export function parseRunPick(value: unknown): RunPick | null {
 		offers,
 		pickId,
 		round: typeof value.round === "number" ? value.round : 1,
+		...(serverTime ? { serverTime } : {}),
 		squad,
 		wave: typeof value.wave === "number" ? value.wave : 0,
 	};

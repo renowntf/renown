@@ -8,6 +8,8 @@
 
 import { robotHeadStillUrl } from "@renown/game-data";
 import { type CSSProperties, useRef } from "react";
+
+import { Balloons } from "../birthday-balloons";
 import type { ProfileEffectId } from "./types";
 import { useInView } from "./use-motion";
 
@@ -341,6 +343,33 @@ function SummerFireworks() {
 	);
 }
 
+function BirthdayBalloons() {
+	const xs = spread(8, 11);
+	return (
+		<>
+			{xs.map((x, index) => (
+				<span
+					className="pfx-lane pfx-rise"
+					// biome-ignore lint/suspicious/noArrayIndexKey: fixed list
+					key={index}
+					style={
+						{
+							"--d": `${(-index * 1.1).toFixed(1)}s`,
+							"--still-y": `${-Math.round(14 + ((index * 37) % 62))}%`,
+							"--t": `${(7.6 + (index % 3) * 0.9).toFixed(1)}s`,
+							"--x": `${Math.round(index * 11.5 + x * 7)}%`,
+						} as Vars
+					}
+				>
+					<span className="pfx-balloons">
+						<Balloons />
+					</span>
+				</span>
+			))}
+		</>
+	);
+}
+
 function Scene({ id }: { id: ProfileEffectId }) {
 	switch (id) {
 		case "robot-invasion":
@@ -368,6 +397,8 @@ function Scene({ id }: { id: ProfileEffectId }) {
 			return <AssemblyLine />;
 		case "summer-fireworks":
 			return <SummerFireworks />;
+		case "birthday-balloons":
+			return <BirthdayBalloons />;
 		case "australium-rain":
 			return (
 				<Falling

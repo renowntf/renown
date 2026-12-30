@@ -20,6 +20,7 @@ import { useTimeZone } from "@/lib/time-zone/store";
 
 import { shortWhen } from "./admin-api";
 import { LoadFailed, LoadWait, RefreshFailed } from "./admin-wait";
+import { type CapDraft, capField } from "./cap-draft";
 
 import "../../styles/enlist.css";
 import "../../styles/admin-server-cap.css";
@@ -58,7 +59,7 @@ export function AdminServerCap() {
 	const zone = useTimeZone();
 	const [view, setView] = useState<FleetCapView | null>(null);
 	const [failed, setFailed] = useState(false);
-	const [draft, setDraft] = useState<string | null>(null);
+	const [draft, setDraft] = useState<CapDraft | null>(null);
 	const [message, setMessage] = useState("");
 	const [saving, setSaving] = useState(false);
 
@@ -69,9 +70,6 @@ export function AdminServerCap() {
 			if (isView(next)) {
 				setView(next);
 				setFailed(false);
-				// The field starts at the cap in force; later reads leave what
-				// was typed.
-				setDraft((typed) => typed ?? String(next.maxActive));
 				return;
 			}
 			setFailed(true);
@@ -92,7 +90,8 @@ export function AdminServerCap() {
 		};
 	}, [load]);
 
-	async function save(maxActive: number) {
+	/** `from` is the cap the change was made from; a stop has none. */
+	async function save(maxActive: number, from?: number) {
 		const problem = fleetCapProblem(maxActive);
 		if (problem) {
 			setMessage(problem);
@@ -101,19 +100,24 @@ export function AdminServerCap() {
 		setSaving(true);
 		try {
 			const response = await steppedFetch(API(), {
-				body: JSON.stringify({ maxActive }),
+				body: JSON.stringify({ from, maxActive }),
 				credentials: "include",
 				headers: { "Content-Type": "application/json" },
 				method: "POST",
 			});
 			if (!response.ok) {
 				setMessage(await errorOf(response, "The server refused the cap"));
+				if (response.status === 409) {
+					// Another admin changed it: the field shows the cap set now.
+					await load();
+					setDraft(null);
+				}
 				return;
 			}
 			const next: unknown = await response.json();
 			if (isView(next)) {
 				setView(next);
-				setDraft(String(next.maxActive));
+				setDraft(null);
 			}
 			setMessage(
 				maxActive === 0
@@ -127,16 +131,17 @@ export function AdminServerCap() {
 		}
 	}
 
-	function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
-		save(draft?.trim() ? Number(draft) : Number.NaN);
-	}
-
 	if (!view) {
 		return failed ? <LoadFailed onRetry={() => void load()} /> : <LoadWait />;
 	}
 	const { usage } = view;
 	const running = usage?.active ?? null;
+	const field = capField(draft, view.maxActive);
+
+	function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		save(field.typed.trim() ? Number(field.typed) : Number.NaN, field.from);
+	}
 
 	return (
 		<section
@@ -210,10 +215,12 @@ export function AdminServerCap() {
 						inputMode="numeric"
 						max={FLEET_CAP_MAX}
 						min={0}
-						onChange={(event) => setDraft(event.target.value)}
+						onChange={(event) =>
+							setDraft({ ...field, typed: event.target.value })
+						}
 						step={1}
 						type="number"
-						value={draft ?? ""}
+						value={field.typed}
 					/>
 				</label>
 				<button className="rn-btn rn-btn--go" disabled={saving} type="submit">

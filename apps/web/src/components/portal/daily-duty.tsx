@@ -26,6 +26,7 @@ import { nextDailyReset } from "../contract-rotation";
 import { Currency3D } from "../currency-3d/currency-3d";
 import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
+import { siteNow } from "../site-clock";
 import { SkelLines } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
@@ -54,7 +55,7 @@ function DutyPayArt({ kind }: { kind: DutyRewardKind }) {
 /** Late Slips held, as paper slips on the stub, and the double XP if on. */
 function StubExtra({ duty }: { duty: DailyDuty }) {
 	const hours = duty.boostUntil
-		? Math.ceil((Date.parse(duty.boostUntil) - Date.now()) / 3_600_000)
+		? Math.ceil((Date.parse(duty.boostUntil) - siteNow()) / 3_600_000)
 		: 0;
 	return (
 		<>

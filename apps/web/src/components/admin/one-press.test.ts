@@ -12,6 +12,8 @@ const REFUSED: ChatResult<string> = {
 	status: 404,
 };
 
+const nothing = () => undefined;
+
 /** What a press said and read, in order. */
 function page() {
 	const seen: string[] = [];
@@ -28,7 +30,7 @@ function page() {
 describe("One press of a staff button", () => {
 	test("two presses act once, and the next one works again", async () => {
 		const { press, seen } = page();
-		const run = onePress();
+		const run = onePress(nothing);
 		let acted = 0;
 		let answer: (result: ChatResult<string>) => void = () => undefined;
 		const action = () => {
@@ -49,15 +51,26 @@ describe("One press of a staff button", () => {
 		await second;
 	});
 
+	test("the buttons are off from the press until the list is read", async () => {
+		const { press, seen } = page();
+		const run = onePress((isBusy) => seen.push(isBusy ? "off" : "on"));
+		await run(() => Promise.resolve(REFUSED), press);
+		expect(seen).toEqual(["off", "Already closed", "read null", "on"]);
+		await expect(
+			run(() => Promise.reject(new Error("broken")), press)
+		).rejects.toThrow("broken");
+		expect(seen.slice(4)).toEqual(["off", "on"]);
+	});
+
 	test("a refusal is said, and the list is read again", async () => {
 		const { press, seen } = page();
-		await onePress()(() => Promise.resolve(REFUSED), press);
+		await onePress(nothing)(() => Promise.resolve(REFUSED), press);
 		expect(seen).toEqual(["Already closed", "read null"]);
 	});
 
 	test("an action that broke does not lock the buttons", async () => {
 		const { press, seen } = page();
-		const run = onePress();
+		const run = onePress(nothing);
 		await expect(
 			run(() => Promise.reject(new Error("broken")), press)
 		).rejects.toThrow("broken");

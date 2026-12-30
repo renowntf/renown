@@ -189,6 +189,7 @@ describe("The admin view", () => {
 	test("a reported line, its writer's name and the reporter's note are shown as text", () => {
 		const html = renderToStaticMarkup(
 			<ReportRow
+				busy={false}
 				onMute={() => undefined}
 				report={report}
 				run={() => undefined}
@@ -201,6 +202,7 @@ describe("The admin view", () => {
 	test("a mute's name and reason, and a log entry, are shown as text", () => {
 		const mute = renderToStaticMarkup(
 			<MuteRow
+				busy={false}
 				mute={{
 					at: new Date(NOW).toISOString(),
 					by: MARKUP,

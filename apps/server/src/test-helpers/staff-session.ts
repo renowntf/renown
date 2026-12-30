@@ -1,12 +1,6 @@
 import { confirmActions } from "@renown/game-data";
 
-import {
-	admin,
-	database,
-	mod,
-	send,
-	setSession,
-} from "../chat-routes-harness";
+import { admin, database, mod, send, setSession } from "../chat-routes-harness";
 import { SESSION_ID } from "./route-app";
 
 // Staff sessions with and without a passed second step, for the tests of the
@@ -51,13 +45,20 @@ export function seedConfirmation(
 	]);
 }
 
-/** Adds or edits a game server admin, with the confirmation it asks for. */
+/** Adds or edits a game server admin as the page does: an edit names the entry
+ * it was made from. With the confirmation it asks for. */
 export function saveAdmin(
 	entry: { steamId: string } & Record<string, unknown>
 ) {
 	const action = confirmActions.serverAdmin(entry.steamId);
 	seedConfirmation(admin.id, action, new Date());
-	return send("POST", "/api/renown/admin/staff/admins", entry);
+	const kept = database
+		.documents("renown_staff_admins")
+		.find((row) => row._id === entry.steamId);
+	const made = kept
+		? { from: (kept.updatedAt as Date).toISOString() }
+		: { add: true };
+	return send("POST", "/api/renown/admin/staff/admins", { ...made, ...entry });
 }
 
 /** Removes a game server admin, with the confirmation it asks for. */

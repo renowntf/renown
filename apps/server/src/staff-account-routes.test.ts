@@ -3,6 +3,7 @@ import { parseStaffAnswer } from "@renown/game-data";
 
 import {
 	admin,
+	advance,
 	ben,
 	cal,
 	database,
@@ -57,6 +58,64 @@ function edited(merc: { name: string; steamId: string }) {
 
 const serversOf = (steamId: string) =>
 	database.documents(ADMINS).find((row) => row._id === steamId)?.servers;
+
+describe("Staff: adding an admin", () => {
+	const added = { ...edited(cal), add: true };
+
+	test("somebody on the list already is refused, and stays as they are", async () => {
+		seedUsers("user");
+		expect((await saveAdmin(added)).response.status).toBe(200);
+		const before = database.documents(ADMINS);
+		const again = await saveAdmin({ ...added, servers: ["teufort-01"] });
+		expect(again.response.status).toBe(409);
+		expect(again.data.error).toBe(
+			"This admin is on the list already. Nothing was saved."
+		);
+		expect(database.documents(ADMINS)).toEqual(before);
+		// Edit still changes them.
+		const edit = { ...edited(cal), servers: ["teufort-01"] };
+		expect((await saveAdmin(edit)).response.status).toBe(200);
+		expect(serversOf(cal.steamId)).toEqual(["teufort-01"]);
+	});
+});
+
+describe("Staff: editing an admin", () => {
+	const from = new Date(START).toISOString();
+	const seedMod = () => {
+		seedUsers("user");
+		database.seed(ADMINS, [listed(cal, "moderator")]);
+	};
+
+	test("an edit of an old copy of the page is refused", async () => {
+		seedMod();
+		advance(1000);
+		const theirs = { ...edited(cal), from };
+		expect((await saveAdmin(theirs)).response.status).toBe(200);
+		const kept = database.documents(ADMINS);
+		// The same edit sent again is no change.
+		expect((await saveAdmin(theirs)).response.status).toBe(200);
+		const mine = { ...theirs, immunity: 20 };
+		const stale = await saveAdmin(mine);
+		expect(stale.response.status).toBe(409);
+		expect(stale.data.error).toBe(
+			"Somebody changed this admin's entry after you opened this page. Nothing was saved. Look at what is set now, then make your change."
+		);
+		const old = await saveAdmin({ ...mine, from: undefined });
+		expect(old.response.status).toBe(409);
+		expect(database.documents(ADMINS)).toEqual(kept);
+		expect(database.documents("renown_staff_log")).toHaveLength(1);
+		const newer = { ...mine, from: new Date(START + 1000).toISOString() };
+		expect((await saveAdmin(newer)).response.status).toBe(200);
+	});
+
+	test("an edit does not put a removed admin back", async () => {
+		seedMod();
+		expect((await removeAdmin(cal.steamId)).response.status).toBe(200);
+		const back = await saveAdmin({ ...edited(cal), add: undefined, from });
+		expect(back.response.status).toBe(409);
+		expect(database.documents(ADMINS)).toEqual([]);
+	});
+});
 
 describe("Staff: the row of a site admin", () => {
 	test("an owner changes and removes it", async () => {

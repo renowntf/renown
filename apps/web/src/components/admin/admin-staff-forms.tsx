@@ -23,7 +23,7 @@ import {
 import { type FormEvent, useId, useState } from "react";
 
 import { ChatFormNote } from "../chat/chat-mute-form";
-import { addStaffAdmin } from "./staff-add";
+import { addStaffAdmin, changeStaffAdmin } from "./staff-add";
 import { readStaff, saveStaffAdmin } from "./staff-api";
 
 export const STEAM_ID_HELP = "A Steam ID is 17 digits, like 76561198000000000.";
@@ -139,8 +139,9 @@ export function StaffAdminForm({
 	/** Null when the form is the page's own (no admins yet): no Cancel. */
 	onCancel: (() => void) | null;
 	onDone: (view: StaffAnswer, name: string) => void;
-	/** The admin to add is on the list already: nothing was saved. */
-	onListed: (view: StaffAnswer, admin: StaffAdmin) => void;
+	/** The admin to add is on the list already, or `note` says what another
+	 * admin did to the entry: nothing was saved. */
+	onListed: (view: StaffAnswer, admin: StaffAdmin, note?: string) => void;
 	servers: readonly StaffServer[];
 	you: StaffViewer;
 }) {
@@ -211,30 +212,21 @@ export function StaffAdminForm({
 			servers: chosen,
 			steamId: id,
 		};
-		if (admin) {
-			const answer = await saveStaffAdmin(request);
-			setSaving(false);
-			if (answer.ok) {
-				onDone(answer.data, request.name);
-			} else {
-				setMessage(answer.error);
-			}
-			return;
-		}
-		const added = await addStaffAdmin(request, {
-			read: readStaff,
-			save: saveStaffAdmin,
-		});
+		const calls = { read: readStaff, save: saveStaffAdmin };
+		// A site admin without an entry of their own has no `updatedAt`.
+		const saved = await (admin?.updatedAt
+			? changeStaffAdmin(request, admin.updatedAt, calls)
+			: addStaffAdmin(request, calls));
 		setSaving(false);
-		if (added.status === "refused") {
-			setMessage(added.error);
-		} else if (added.status === "added") {
-			onDone(added.view, request.name);
-		} else if (staffMayChange(you, added.admin)) {
-			onListed(added.view, added.admin);
+		if (saved.status === "refused") {
+			setMessage(saved.error);
+		} else if (saved.status === "saved") {
+			onDone(saved.view, request.name);
+		} else if (staffMayChange(you, saved.admin)) {
+			onListed(saved.view, saved.admin, saved.note);
 		} else {
 			setMessage(
-				`${added.admin.name} is on the list already. Only an owner can change them.`
+				`${saved.admin.name} is on the list already. Only an owner can change them.`
 			);
 		}
 	}

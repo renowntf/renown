@@ -38,7 +38,7 @@ export default async function SuccessPage({
 				</p>
 				<div className="rn-form__fact">
 					<span>Order</span>
-					<b title={checkout_id}>{checkout_id}</b>
+					<b className="rn-form__number">{checkout_id}</b>
 				</div>
 				<Link className="rn-btn rn-btn--go" href="/mann-co">
 					Back to the store

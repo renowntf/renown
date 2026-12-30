@@ -265,6 +265,18 @@ body:has(.rn-solo) .xm-snow {
 	white-space: nowrap;
 }
 
+/* A number to keep: all of it, as it is written. */
+.rn-form__fact b.rn-form__number {
+	font-family: var(--rn-text);
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.3;
+	text-align: right;
+	text-transform: none;
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+
 /* The dead-letter sheets (no such page, no such call-up): a long address
    wraps inside the paper, and "call-up" never splits at its hyphen. */
 .rn-lost p b {

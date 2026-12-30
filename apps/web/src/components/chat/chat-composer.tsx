@@ -25,6 +25,7 @@ import {
 
 import { readDraft, saveDraft } from "@/lib/tab-draft";
 import { LinkSteamPanel } from "../link-steam-panel";
+import { siteNow } from "../site-clock";
 import SteamSignInButton from "../steam-sign-in-button";
 import {
 	composerState,
@@ -41,15 +42,15 @@ const COUNTER_FROM = 60;
 /** How often a mute's remaining time is worked out again. */
 const MUTE_CLOCK_MS = 30_000;
 
-/** The time now, read again every `MUTE_CLOCK_MS` while `active`. */
+/** The API's time now, read again every `MUTE_CLOCK_MS` while `active`. */
 function useNow(active: boolean): number {
-	const [now, setNow] = useState(() => Date.now());
+	const [now, setNow] = useState(siteNow);
 	useEffect(() => {
 		if (!active) {
 			return;
 		}
-		setNow(Date.now());
-		const timer = window.setInterval(() => setNow(Date.now()), MUTE_CLOCK_MS);
+		setNow(siteNow());
+		const timer = window.setInterval(() => setNow(siteNow()), MUTE_CLOCK_MS);
 		return () => window.clearInterval(timer);
 	}, [active]);
 	return now;

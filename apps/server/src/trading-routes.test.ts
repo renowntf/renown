@@ -31,6 +31,7 @@ import {
 	expectTidy,
 	FRAME,
 	HAT,
+	KIT_RULES,
 	useTrades,
 } from "./test-helpers/trade-kit";
 
@@ -382,7 +383,8 @@ describe("staff", () => {
 		const offer = await traded();
 		signIn(admin, "admin");
 		const rules = { ...DEFAULT_TRADE_RULES, dailyTrades: 3 };
-		expect((await post(`${STAFF}/rules`, rules)).data.rules).toEqual(rules);
+		const saved = await post(`${STAFF}/rules`, { ...rules, from: KIT_RULES });
+		expect(saved.data.rules).toEqual(rules);
 		expect(
 			(await post(`${STAFF}/rules`, { ...rules, dailyBars: -1 })).response
 				.status

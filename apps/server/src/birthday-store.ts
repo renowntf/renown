@@ -44,6 +44,7 @@ export type {
 } from "./birthday-records";
 export {
 	openBirthdayCrate,
+	repairBirthdayCrate,
 	sendCakeSlice,
 	unwrapCakeSlice,
 } from "./birthday-gifts";

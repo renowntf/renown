@@ -26,7 +26,7 @@ function Said({ message }: Readonly<{ message: string }>) {
 
 /** /admin/moderation */
 export function AdminReports() {
-	const { failed, message, reload, run, take, view } = useChatMod();
+	const { busy, failed, message, reload, run, take, view } = useChatMod();
 	const [muting, setMuting] = useState<MuteTarget | null>(null);
 	if (!view) {
 		return failed ? <LoadFailed onRetry={reload} /> : <LoadWait />;
@@ -41,6 +41,7 @@ export function AdminReports() {
 				<Rows>
 					{view.reports.map((report) => (
 						<ReportRow
+							busy={busy}
 							key={report.id}
 							onMute={setMuting}
 							report={report}
@@ -66,7 +67,7 @@ export function AdminReports() {
 
 /** /admin/moderation/muted */
 export function AdminMuted() {
-	const { failed, message, reload, run, take, view } = useChatMod();
+	const { busy, failed, message, reload, run, take, view } = useChatMod();
 	const [steamId, setSteamId] = useState("");
 	const [problem, setProblem] = useState("");
 	const [muting, setMuting] = useState<MuteTarget | null>(null);
@@ -110,7 +111,7 @@ export function AdminMuted() {
 			) : (
 				<Rows>
 					{view.mutes.map((mute) => (
-						<MuteRow key={mute.steamId} mute={mute} run={run} />
+						<MuteRow busy={busy} key={mute.steamId} mute={mute} run={run} />
 					))}
 				</Rows>
 			)}

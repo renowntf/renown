@@ -2,9 +2,9 @@
 
 Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the site.
 
-Mercs can put their birthday on file. Every year a gift-wrapped Mann Co. crate waits for them on their birthday week, friends each send a slice of cake, and their card wears a Party Hat. On 24 August every server throws TF2's own birthday party.
+Mercs can put their birthday on file. Every year a gift-wrapped Mann Co. crate waits for them on their birthday week, and friends each send a slice of cake. On 24 August every server throws TF2's own birthday party.
 
-The rules live in `packages/game-data/src/birthdays.ts`, which imports nothing, so the API, the plugin tools and the site share one copy. Tests: `packages/game-data/tests/birthdays.test.ts`.
+The rules live in `packages/game-data/src/birthdays.ts`, which imports only the calendar helpers and the release dates, so the API, the plugin tools and the site share one copy. Tests: `packages/game-data/tests/birthdays.test.ts`.
 
 ## Rules
 
@@ -27,13 +27,15 @@ And a keepsake for each of the first five birthdays with Renown:
 
 | Birthday | Keepsake | Catalog kind |
 | --- | --- | --- |
-| 1st | Party Hat | `avatar_hat` |
-| 2nd | Noise Maker: Birthday | `sound` |
-| 3rd | Birthday Balloons | `profile_effect` |
-| 4th | Paint: Frosting | `name_colour` |
+| 1st | Party Hat | `hat` |
+| 2nd | Noise Maker: Birthday (no sound yet) | `noisemaker` |
+| 3rd | Birthday Balloons | `profileEffect` |
+| 4th | Paint: Frosting | `paint` |
 | 5th | Unusual: Party Confetti, and the title Party Animal | `unusual`, `title` |
 
-From the sixth on the crate holds the yearly gifts and another candle on the cake. All week the merc's card wears a Party Hat and the title **Birthday Merc**, owned or not.
+Each keepsake, the title and the Cake Day nameplate is an item of the cosmetics catalog (`packages/game-data/src/cosmetics/keepsakes.ts`) with the gift's id. Its reward grant makes it owned, also one given before the item was in the catalog, and it is worn from the Loadout. None is sold or traded.
+
+From the sixth on the crate holds the yearly gifts and another candle on the cake. All week a small party hat sits on the merc's face in their friends' list on the Gifts tab, and with `show` on their public profile has a balloon beside the birthday. Their card changes only by what they wear.
 
 ## Cake from friends
 
@@ -55,7 +57,7 @@ All answers for the signed-in merc are the whole `BirthdayStatus` from `birthday
 
 | Route | Body | Does |
 | --- | --- | --- |
-| `GET /api/renown/birthday` | | The status |
+| `GET /api/renown/birthday` | | The status. First gives any gift the last opened crate still owes, once: crates were once marked open before their gifts were written. The wallet (`GET /api/renown/cosmetics/me`) does the same |
 | `PUT /api/renown/birthday` | `{ month, day, show }` | Sets it. 400 if `cleanBirthday` refuses it, 409 before `changeableAt`. The same date with only `show` changed is always allowed |
 | `POST /api/renown/birthday/open` | | Opens this year's crate. 409 unless `giftState` is `ready`. Grants the gifts once, then sets `openedAt`, `boostUntil` and adds 1 to `celebrated`. A press that broke off can be made again: only the missing gifts are paid |
 | `POST /api/renown/birthday/cake` | `{ steamId }` | Sends that friend a slice. 409 unless Steam says they are friends, the friend has a birthday on file and is in their birthday week, this merc has not sent them one this birthday, the cake has fewer than eight slices, and this merc has sent fewer than 10 today. A slice already sent whose XP did not all arrive is paid out by a second press |

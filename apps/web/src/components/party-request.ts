@@ -8,6 +8,7 @@ import { isRecord } from "@/lib/api-read";
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
 import { parsePartyStatus } from "./party-parse";
+import { askSiteTime } from "./site-clock";
 
 export type PartyAnswer =
 	| { kind: "status"; status: PartyStatus }
@@ -27,6 +28,7 @@ export async function askPartyDesk(
 	body?: unknown,
 	signal?: AbortSignal
 ): Promise<PartyAnswer> {
+	const tellTime = askSiteTime();
 	const response = await fetch(
 		new URL(`/api/renown/party${path}`, env.NEXT_PUBLIC_SERVER_URL),
 		{
@@ -45,6 +47,7 @@ export async function askPartyDesk(
 	if (response.ok) {
 		const status = parsePartyStatus(answer);
 		if (status) {
+			tellTime(status.generatedAt);
 			return { kind: "status", status };
 		}
 		return { error: FALLBACK_ERROR, httpStatus: 502, kind: "refused" };

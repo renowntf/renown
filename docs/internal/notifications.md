@@ -45,7 +45,7 @@ All answer 401 to a guest, like the other player routes; the site then hides the
 - `POST /api/renown/notifications/read` with `{ "ids": [...] }` or `{ "all": true }`.
 - `POST /api/renown/notifications/dismiss` with `{ "ids": [...] }`.
 
-"Mark all read" on the site compares the API's notices with the last answer's `serverTime`, never the device clock. The notices the site makes itself are marked by id.
+"Mark all read" on the site compares the API's notices with the last answer's `serverTime`, never the device clock. The notices the site makes itself are marked by id. Ages, end times and the notices the site makes itself read the API's clock too: `apps/web/src/components/site-clock.ts` takes it from the notifications and party answers, so a device clock that is minutes off changes nothing.
 
 Both writes take JSON from Renown only and answer the new `NotificationsAnswer`. Ids starting with `announcement:` mark that announcement for this merc only. An id that is not the merc's own changes nothing.
 

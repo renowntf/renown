@@ -1,4 +1,5 @@
 import {
+	APPLICATION_LIMIT_FIELDS,
 	APPLICATION_ROLE_INFO,
 	APPLICATION_ROLES,
 	type Application,
@@ -47,6 +48,8 @@ import { readApplicationSignals } from "./application-signals";
 const APPLICATIONS = "renown_applications";
 const LIMITS = "renown_application_limits";
 const LIMITS_ID = "limits";
+/** Tries of a save when the other role is saved at the same moment. */
+const LIMIT_TRIES = 5;
 /** The most of a merc's own applications their page lists. */
 const OWN_MAX = 50;
 
@@ -130,26 +133,47 @@ export async function readApplicationLimits(
 	return limitsAnswer(await readLimits(db));
 }
 
-/** Sets one role's limits; the other role keeps its own. */
+const sameLimits = (one: ApplicationLimits, other: ApplicationLimits) =>
+	one.open === other.open &&
+	APPLICATION_LIMIT_FIELDS.every(({ key }) => one[key] === other[key]);
+
+/** Sets one role's limits; the other role keeps its own. `from` is what the
+ * change was made from: null when that role has other limits by now. */
 export async function saveApplicationLimits(
 	db: Db,
 	by: StaffMember,
 	role: ApplicationRole,
-	limits: ApplicationLimits,
+	{ from, to }: { from: ApplicationLimits; to: ApplicationLimits },
 	now: Date
-): Promise<ApplicationLimitsAnswer> {
-	await db.collection<StoredLimits>(LIMITS).updateOne(
-		{ _id: LIMITS_ID },
-		{
-			$set: {
-				changedAt: now,
-				changedBy: { id: by.id, name: by.name },
-				...(role === "mod" ? { mod: limits } : { creator: limits }),
-			},
-		},
-		{ upsert: true }
-	);
-	return await readApplicationLimits(db);
+): Promise<ApplicationLimitsAnswer | null> {
+	const collection = db.collection<StoredLimits>(LIMITS);
+	const fields = {
+		changedAt: now,
+		changedBy: { id: by.id, name: by.name },
+		...(role === "mod" ? { mod: to } : { creator: to }),
+	};
+	for (let attempt = 0; attempt < LIMIT_TRIES; attempt++) {
+		const stored = await readLimits(db);
+		const current = applicationLimitsOf(stored)[role];
+		if (sameLimits(current, to)) {
+			return limitsAnswer(stored);
+		}
+		if (!sameLimits(current, from)) {
+			return null;
+		}
+		const written = stored
+			? (
+					await collection.updateOne(
+						{ _id: LIMITS_ID, changedAt: stored.changedAt },
+						{ $set: fields }
+					)
+				).matchedCount === 1
+			: await insertOnce(collection, LIMITS_ID, fields);
+		if (written) {
+			return await readApplicationLimits(db);
+		}
+	}
+	throw new Error("The application limits could not be written");
 }
 
 /** A merc's applications, newest first, and where they stand with each role. */

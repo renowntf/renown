@@ -156,7 +156,8 @@ function offersOf(row: StoredRunPick): RunPickOffer[] {
 /** The page's view of one merc's pick, with the squad of its round. */
 function runPickOf(
 	row: StoredRunPick,
-	squad: readonly StoredRunPick[]
+	squad: readonly StoredRunPick[],
+	now: number
 ): RunPick {
 	return {
 		build: gauntletPickBuild(row.build as GauntletBuild),
@@ -166,6 +167,7 @@ function runPickOf(
 		offers: offersOf(row),
 		pickId: row._id,
 		round: row.round,
+		serverTime: new Date(now).toISOString(),
 		squad: squad.map((merc) => {
 			const perk = merc.chosen ? gauntletPerkById(merc.chosen) : undefined;
 			return {
@@ -182,10 +184,15 @@ function runPickOf(
 	};
 }
 
-async function withSquad(db: Db, row: StoredRunPick): Promise<RunPick> {
+async function withSquad(
+	db: Db,
+	row: StoredRunPick,
+	now: number
+): Promise<RunPick> {
 	return runPickOf(
 		row,
-		await picks(db).find({ roundId: row.roundId }).toArray()
+		await picks(db).find({ roundId: row.roundId }).toArray(),
+		now
 	);
 }
 
@@ -199,7 +206,7 @@ export async function readOpenPick(
 		{ expiresAt: { $gt: new Date(now) }, steamId },
 		{ sort: { createdAt: -1 } }
 	);
-	return row ? withSquad(db, row) : null;
+	return row ? withSquad(db, row, now) : null;
 }
 
 /** Takes one offer of the merc's pick, once, before its deadline. */
@@ -232,7 +239,7 @@ export async function takePick(
 	}
 	return {
 		kind: "taken",
-		pick: await withSquad(db, { ...row, chosen: offerId }),
+		pick: await withSquad(db, { ...row, chosen: offerId }, now),
 	};
 }
 

@@ -31,6 +31,7 @@ import {
 	queueStageLines,
 	queueSummary,
 } from "../party-view";
+import { siteTime } from "../site-clock";
 import type { PartyState } from "../use-party";
 import { AotTags } from "./aot-tags";
 import { leadsParty, memberReady, waitingLine } from "./party-ready";
@@ -286,11 +287,12 @@ function scrollToBoard() {
 }
 
 export function QueueAction({
-	now,
+	now: deviceNow,
 	onPickMissions,
 	party,
 	playlists,
 }: {
+	/** The page's clock; every time in the party's answer is the API's. */
 	now: number;
 	/** Opens the mission board, where the party picks. Missing on the board
 	 * itself: the button scrolls to the stamps. */
@@ -302,6 +304,7 @@ export function QueueAction({
 	if (!status) {
 		return null;
 	}
+	const now = siteTime(deviceNow);
 	if (status.queue) {
 		return (
 			<QueueStatus

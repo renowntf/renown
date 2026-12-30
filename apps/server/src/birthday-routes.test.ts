@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { BIRTHDAY_BARS } from "@renown/game-data";
+import {
+	BIRTHDAY_BARS,
+	BIRTHDAY_FIFTH_TITLE,
+	BIRTHDAY_KEEPSAKES,
+	CAKE_WHOLE_NAMEPLATE,
+	cosmeticItem,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 import { REWARD_GRANTS } from "./birthday-records";
 import {
@@ -25,6 +31,52 @@ import { crash, interruptedDb } from "./test-helpers/interrupted-db";
 const { openBirthdayCrate } = await import("./birthday-gifts");
 
 useBirthdayRoutes();
+
+/** What the merc's wallet says, as the catalog reads it. */
+async function wallet(): Promise<{ bars: number; owned: string[] }> {
+	const response = await request("/api/renown/cosmetics/me");
+	expect(response.status).toBe(200);
+	return (await response.json()) as { bars: number; owned: string[] };
+}
+
+/** A change to the merc's cosmetics, from Renown's own site. */
+async function write(method: "POST" | "PUT", path: string, body: unknown) {
+	return await request(`/api/renown/cosmetics/${path}`, {
+		body: JSON.stringify(body),
+		headers: {
+			"content-type": "application/json",
+			origin: "http://localhost:3000",
+		},
+		method,
+	});
+}
+
+/** A crate marked open whose gifts were not all written, as before #658. */
+function seedOpenedCrate(celebrated = 1) {
+	const openedAt = new Date(ON_THE_DAY);
+	database.seed("renown_birthdays", [
+		{
+			_id: host.steamId,
+			accountId: host.id,
+			birthday: BIRTHDAY,
+			boostUntil: new Date(ON_THE_DAY + 24 * 3_600_000),
+			celebrated,
+			name: host.name,
+			openedAt,
+			openedYear: 2027,
+			setAt: new Date("2027-02-01T12:00:00.000Z"),
+			show: false,
+		},
+	]);
+	signIn(host);
+}
+
+/** The keys and amounts of the merc's gifts, in order. */
+function giftKeys() {
+	return rewards(host.steamId)
+		.map((grant) => `${grant._id} ${grant.bars}`)
+		.sort();
+}
 
 /** A merc with a Renown account but no Steam link. */
 const EMAIL_ONLY = { id: "bday-email-only", name: "Example Email" };
@@ -152,6 +204,8 @@ describe("The gift crate", () => {
 		).toEqual(["australium-bars", "hat-party-hat"]);
 		expect(grantedBars(host.steamId)).toBe(BIRTHDAY_BARS);
 
+		expect((await wallet()).owned).toContain("hat-party-hat");
+
 		// The game server learns of the boost and the birthday week.
 		const news = await sync(host.steamId);
 		expect(news.week).toBe(true);
@@ -202,5 +256,115 @@ describe("The gift crate", () => {
 			"sound-birthday-horn"
 		);
 		expect(grantedBars(host.steamId)).toBe(2 * BIRTHDAY_BARS);
+	});
+});
+
+describe("A keepsake given before it was in the catalog", () => {
+	const GIFTS = [
+		...BIRTHDAY_KEEPSAKES,
+		BIRTHDAY_FIFTH_TITLE,
+		CAKE_WHOLE_NAMEPLATE,
+	];
+
+	test("each one is owned and can be worn", async () => {
+		database.seed(
+			REWARD_GRANTS,
+			GIFTS.map((gift) => ({
+				_id: `${host.steamId}:${gift.id}`,
+				at: new Date(ON_THE_DAY),
+				bars: 0,
+				itemId: gift.id,
+				kind: gift.kind,
+				label: gift.label,
+				source: "birthday",
+				steamId: host.steamId,
+			}))
+		);
+		signIn(host);
+		const { owned } = await wallet();
+		for (const { id } of GIFTS) {
+			expect(owned).toContain(id);
+			const kind = cosmeticItem(id)?.kind;
+			const worn = await write("PUT", "equip", { itemId: id, kind });
+			expect([id, worn.status]).toEqual([id, 200]);
+		}
+	});
+
+	test("a merc without the gift cannot buy or wear it", async () => {
+		signIn(host);
+		expect((await wallet()).owned).not.toContain("hat-party-hat");
+		const itemId = "hat-party-hat";
+		expect((await write("POST", "buy", { itemId })).status).toBe(403);
+		const worn = await write("PUT", "equip", { itemId, kind: "hat" });
+		expect(worn.status).not.toBe(200);
+	});
+});
+
+describe("A crate marked open before its gifts were written", () => {
+	const HAT = `${host.steamId}:hat-party-hat 0`;
+	const BARS = `${host.steamId}:birthday-metal:2027 ${BIRTHDAY_BARS}`;
+
+	test("the page gives the missing gifts once, also after the week", async () => {
+		seedOpenedCrate();
+		setClock(Date.parse("2027-05-02T09:00:00.000Z"));
+		const first = await status();
+		expect(giftKeys()).toEqual([BARS, HAT]);
+		expect(first.celebrated).toBe(1);
+		await status();
+		await status();
+		expect(giftKeys()).toEqual([BARS, HAT]);
+		expect((await wallet()).bars).toBe(BIRTHDAY_BARS);
+	});
+
+	test("the wallet gives them too, and a second read adds nothing", async () => {
+		seedOpenedCrate();
+		setClock(ON_THE_DAY + 3_600_000);
+		for (let read = 0; read < 2; read++) {
+			expect((await wallet()).bars).toBe(BIRTHDAY_BARS);
+			expect(giftKeys()).toEqual([BARS, HAT]);
+		}
+	});
+
+	test("only the part that is missing is added", async () => {
+		seedOpenedCrate();
+		setClock(ON_THE_DAY + 3_600_000);
+		const at = new Date(ON_THE_DAY);
+		database.seed(REWARD_GRANTS, [
+			{
+				_id: `${host.steamId}:hat-party-hat`,
+				at,
+				bars: 0,
+				itemId: "hat-party-hat",
+				kind: "avatar_hat",
+				label: "Party Hat",
+				source: "birthday",
+				steamId: host.steamId,
+			},
+		]);
+		await status();
+		expect(giftKeys()).toEqual([BARS, HAT]);
+		const hats = rewards(host.steamId).filter((grant) => grant.bars === 0);
+		expect(hats.map((grant) => grant.at)).toEqual([at]);
+	});
+
+	test("the number of the crate says which keepsake is owed", async () => {
+		seedOpenedCrate(2);
+		setClock(ON_THE_DAY + 3_600_000);
+		await status();
+		expect(giftKeys()).toEqual([BARS, `${host.steamId}:sound-birthday-horn 0`]);
+	});
+
+	test("a crate that is whole, or still closed, gives nothing", async () => {
+		await setHostBirthday();
+		setClock(ON_THE_DAY);
+		await status();
+		await wallet();
+		expect(giftKeys()).toEqual([]);
+
+		expect((await send("POST", "/open")).status).toBe(200);
+		await status();
+		expect((await wallet()).bars).toBe(BIRTHDAY_BARS);
+		expect((await wallet()).bars).toBe(BIRTHDAY_BARS);
+		expect(giftKeys()).toEqual([BARS, HAT]);
 	});
 });

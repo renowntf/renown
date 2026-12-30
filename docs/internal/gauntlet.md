@@ -137,7 +137,7 @@ The seed contracts every game server tracks: `gauntlet-into-the-gauntlet`
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /api/renown/pick` | Signed-in merc | Their open pick (`RunPick` in `run-picks.ts`); 404 when none, 401 signed out |
+| `GET /api/renown/pick` | Signed-in merc | Their open pick (`RunPick` in `run-picks.ts`), with the API's time (`serverTime`) the page counts to the deadline by; 404 when none, 401 signed out |
 | `POST /api/renown/pick` `{ pickId, offerId }` | Signed-in merc | Takes one offer; 409 when closed or taken, 400 when not theirs |
 | `POST /api/renown/server-picks` | Game server | Opens a round: each merc's offers and build; answers the round id, the deadline and one pick id per merc |
 | `GET /api/renown/server-picks/:pickRoundId` | Game server | The choices so far, and whether everyone has picked |

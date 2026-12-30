@@ -1,16 +1,26 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { gauntletPickOffer } from "@renown/game-data";
 
+import { askSiteTime } from "../site-clock";
 import {
 	afterAnswer,
+	askPick,
 	emptyTitle,
 	PICK_DOWN,
 	type PickLoad,
+	pickSecondsLeft,
 	readPickAnswer,
 } from "./pick-answer";
 
 // An outage in the middle of a pick never takes the pick off the screen. Only
 // the API's 404 says that no pick is open. Example data only.
+
+const realFetch = globalThis.fetch;
+
+afterEach(() => {
+	globalThis.fetch = realFetch;
+	askSiteTime()(new Date().toISOString());
+});
 
 const PICK = {
 	build: [],
@@ -66,5 +76,29 @@ describe("an answer with no pick on screen", () => {
 
 	test("the pick comes up once the API answers again", async () => {
 		expect(afterAnswer(PICK_DOWN, await answered(200, PICK)).kind).toBe("open");
+	});
+});
+
+describe("the time left on a device whose clock is wrong", () => {
+	/** Seconds left of a pick just opened for 40 s, by the page. */
+	async function leftWith(offMinutes: number): Promise<number | null> {
+		const api = Date.now() - offMinutes * 60_000;
+		const expiresAt = new Date(api + 40_000).toISOString();
+		globalThis.fetch = (() =>
+			Promise.resolve(
+				Response.json({
+					...PICK,
+					expiresAt,
+					serverTime: new Date(api).toISOString(),
+				})
+			)) as unknown as typeof fetch;
+		const answer = await askPick("http://localhost:8787/api/renown/pick");
+		expect(answer.kind).toBe("open");
+		return pickSecondsLeft(expiresAt, Date.now());
+	}
+
+	test("an open pick keeps its 40 seconds", async () => {
+		expect(await leftWith(12)).toBe(40);
+		expect(await leftWith(-6)).toBe(40);
 	});
 });

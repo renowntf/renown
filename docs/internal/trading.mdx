@@ -102,7 +102,7 @@ All routes are under `/api/renown/trades`, need a signed-in merc, and answer err
 | `POST /live/:id/join`, `/leave`, `/items`, `/chat` | Come, go, set your side, talk |
 | `POST /live/:id/ready`, `/confirm` | Carry the `rev` the merc saw, and are refused with 409 when either side changed since |
 | `GET /api/renown/admin/trades?merc=` | Staff: the newest trades, or one merc's, the rules and their last changes |
-| `POST /api/renown/admin/trades/rules` | Admins who just confirmed it is them: the rules |
+| `POST /api/renown/admin/trades/rules` | Admins who just confirmed it is them: the rules, and in `from` the ones the page showed. Refused with 409 when others are set by now |
 | `GET /api/renown/admin/trades/reports` | Staff: the open reports, without the words, 50 a page. `next` of an answer goes back as `?after=` for the page behind it |
 | `POST /api/renown/admin/trades/reports/:id/words`, `/close` | Staff: read the words of a report (logged), close it |
 | `POST /api/renown/admin/trades/:id/reverse` | Admins who just confirmed it is them: take a trade back, with a `reason` |

@@ -24,6 +24,7 @@ import {
 	route,
 } from "../http";
 import { listCursorOf } from "../lib/list-cursor";
+import { changedMeanwhile, OLD_PAGE } from "../lib/stale-page";
 import { REVIEW_ANSWER_HELP, reviewAnswerSchema } from "../review-answer";
 import { Database } from "../services/database";
 import { requireOwnSite } from "./queue";
@@ -37,8 +38,9 @@ import { requireOwnSite } from "./queue";
 //        with a reason when it is declined. A moderator application needs the
 //        team area, so only an admin answers it. Gives no role.
 //   GET  /api/renown/admin/applications/limits       what each role asks for
-//   POST /api/renown/admin/applications/limits       { role, limits }: admin
-//        only
+//   POST /api/renown/admin/applications/limits       { role, limits, from }:
+//        admin only. `from` is what the page showed for the role: 409 when it
+//        has other limits by now
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const UNAVAILABLE = "Applications are not available right now";
@@ -52,6 +54,7 @@ const querySchema = z.object({
 const idSchema = z.string().regex(/^[0-9]{17}-[0-9]{1,6}$/);
 
 const limitsSchema = z.object({
+	from: z.unknown().optional(),
 	limits: z.unknown().transform((value, context) => {
 		const limits = parseApplicationLimits(value);
 		if (!limits) {
@@ -147,17 +150,30 @@ export function registerApplicationAdminRoutes(app: Hono<AppEnv>): void {
 				const admin = yield* requireAdmin(c);
 				yield* requireOwnSite(c, "Limits change from Renown only");
 				yield* requireJson(c, "Send the limits as JSON");
-				const { limits, role } = yield* decode(
+				const {
+					from: seen,
+					limits: to,
+					role,
+				} = yield* decode(
 					limitsSchema,
 					yield* jsonBody(c),
 					400,
 					"A limit is not a whole number in its range"
 				);
+				const from = parseApplicationLimits(seen);
+				if (!from) {
+					return yield* refuse(409, OLD_PAGE, PRIVATE);
+				}
 				const database = yield* Database;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const saved = yield* database
-					.run((db) => saveApplicationLimits(db, admin, role, limits, now))
+					.run((db) =>
+						saveApplicationLimits(db, admin, role, { from, to }, now)
+					)
 					.pipe(orUnavailable("Could not save the limits"));
+				if (!saved) {
+					return yield* refuse(409, changedMeanwhile("these limits"), PRIVATE);
+				}
 				return c.json(saved, 200, PRIVATE);
 			})
 		)

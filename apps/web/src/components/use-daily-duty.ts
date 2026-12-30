@@ -20,6 +20,7 @@ import {
 	dutyCardReader,
 	NO_DUTY,
 } from "./daily-duty-card";
+import { atSiteTime, siteNow } from "./site-clock";
 
 const PATH = "/api/renown/daily-duty";
 /** A moment after the hour, so the API has turned the day too. */
@@ -58,15 +59,14 @@ export function useDailyDuty(authenticated: boolean): DailyDutyOnPage {
 				read();
 			}
 		};
-		let timer = 0;
+		let stopWaiting: () => void = () => undefined;
 		const waitForDay = () => {
-			const now = Date.now();
-			timer = window.setTimeout(
+			stopWaiting = atSiteTime(
+				Date.parse(nextDailyReset(siteNow())) + DAY_TURN_MS,
 				() => {
 					read();
 					waitForDay();
-				},
-				Date.parse(nextDailyReset(now)) - now + DAY_TURN_MS
+				}
 			);
 		};
 		read();
@@ -75,7 +75,7 @@ export function useDailyDuty(authenticated: boolean): DailyDutyOnPage {
 		return () => {
 			card.stop();
 			reader.current = null;
-			window.clearTimeout(timer);
+			stopWaiting();
 			document.removeEventListener("visibilitychange", onShow);
 		};
 	}, [authenticated]);

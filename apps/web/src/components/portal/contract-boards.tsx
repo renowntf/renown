@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { useTimeZone } from "@/lib/time-zone/store";
 import type { RotationContract } from "../contract-rotation";
 import { useClock } from "../playlist-data";
+import { siteTime } from "../site-clock";
 import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useContractRotation } from "../use-contract-rotation";
@@ -121,7 +122,7 @@ export function ConTrackerDesk({
 			<ConTracker
 				authenticated={authenticated}
 				finished={on && shown ? shown.finished : null}
-				now={clock}
+				now={clock === null ? null : siteTime(clock)}
 				onPick={setPickedId}
 				pickedId={pickedId}
 				rotation={on ? shown : null}
@@ -140,15 +141,8 @@ export function ContractDrawerBoard({
 	authenticated: boolean;
 }) {
 	const zone = useTimeZone();
-	const {
-		refresh,
-		reroll,
-		rerolling,
-		rotation,
-		status,
-		track,
-		tracking,
-	} = useContractRotation(authenticated);
+	const { refresh, reroll, rerolling, rotation, status, track, tracking } =
+		useContractRotation(authenticated);
 	const [filterOn, setFilterOn] = useTrackedOnly();
 	const now = useNow(CLOCK_TICK);
 	const fresh = useContractsDone(rotation, authenticated);

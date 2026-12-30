@@ -1,15 +1,16 @@
-// The six unusual effects drawn in the browser, ported from the prototype in
-// renown-art/unusual-proto. Each effect draws in a 260 x 260 box with the
-// avatar at (55, 80) to (205, 230), so the avatar's top edge, where the hat
-// sits, is at y = 80. An effect has a back layer (behind the avatar) and a
-// front layer (over the avatar and hat), so things can circle the hat the way
-// TF2 unusuals do.
+// The unusual effects drawn in the browser, ported from the prototype in
+// renown-art/unusual-proto; Party Confetti is in unusual-confetti.ts. Each
+// effect draws in a 260 x 260 box with the avatar at (55, 80) to (205, 230),
+// so the avatar's top edge, where the hat sits, is at y = 80. An effect has a
+// back layer (behind the avatar) and a front layer (over the avatar and hat),
+// so things can circle the hat the way TF2 unusuals do.
 //
 // Cost: soft particles are drawn from small sprites painted once, never from
 // a new gradient or shadowBlur per particle, and the shared ticker runs at
 // most 30 frames a second, only for effects on screen.
 
 import type { UnusualEffectId } from "./types";
+import { confetti } from "./unusual-confetti";
 
 export const BOX = 260;
 
@@ -428,6 +429,8 @@ export function createUnusual(id: UnusualEffectId, seed = 7): UnusualEffect {
 				glowOuter: "rgba(110,50,170,0.14)",
 				halo: "rgba(160,90,255,1)",
 			});
+		case "confetti":
+			return confetti(random(seed), HEAD);
 		default:
 			return sunbeams();
 	}

@@ -10,6 +10,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { insertOnce } from "./lib/mongo-once";
 import { ADMINS, LOG, type StoredAdmin, type StoredLog } from "./staff-store";
 import { userName, userOfSteamId } from "./staff-users";
 import { announceStaffChange } from "./staff-push";
@@ -30,48 +31,76 @@ export async function writeLog(
 	announceStaffChange();
 }
 
+type EntryFields = Omit<StoredAdmin, "_id" | "addedBy">;
+
+/** The same entry, whenever it was saved: an edit sent twice is no change. */
+function isSameEntry(one: EntryFields, other: EntryFields): boolean {
+	return (
+		one.flags === other.flags &&
+		one.immunity === other.immunity &&
+		one.name === other.name &&
+		one.role === other.role &&
+		one.servers.join() === other.servers.join()
+	);
+}
+
 export function serversDetail(servers: readonly string[]): string {
 	return servers.includes(STAFF_ALL_SERVERS)
 		? "every server"
 		: servers.join(", ");
 }
 
-/** Adds an admin, or changes one. Answers which it was. */
+/** Adds an admin (`add`), or changes the entry `from` names. Nothing is saved
+ * when they are "listed" already, or when somebody "changed" or removed the
+ * entry since. */
 export async function saveStaffAdmin(
 	db: Db,
 	request: StaffAdminRequest,
 	actor: StaffActor,
 	now: Date
-): Promise<"added" | "edited"> {
+): Promise<"changed" | "listed" | "saved"> {
 	const admins = db.collection<StoredAdmin>(ADMINS);
-	const existing = await admins.findOne({ _id: request.steamId });
 	const flags = staffFlags(request.flags);
 	const servers = staffServers(request.servers);
-	await admins.updateOne(
-		{ _id: request.steamId },
-		{
-			$set: {
-				flags,
-				immunity: request.immunity,
-				name: request.name,
-				role: request.role,
-				servers,
-				steamId: request.steamId,
-				updatedAt: now,
-			},
-			$setOnInsert: { addedBy: actor },
-		},
-		{ upsert: true }
-	);
+	const fields = {
+		flags,
+		immunity: request.immunity,
+		name: request.name,
+		role: request.role,
+		servers,
+		steamId: request.steamId,
+		updatedAt: now,
+	};
+	if (request.add) {
+		const entry = { ...fields, addedBy: actor };
+		if (!(await insertOnce(admins, request.steamId, entry))) {
+			return "listed";
+		}
+	} else {
+		const kept = await admins.findOne({ _id: request.steamId });
+		if (kept && isSameEntry(kept, fields)) {
+			return "saved";
+		}
+		if (!kept || kept.updatedAt.toISOString() !== request.from) {
+			return "changed";
+		}
+		const { matchedCount } = await admins.updateOne(
+			{ _id: request.steamId, updatedAt: kept.updatedAt },
+			{ $set: fields }
+		);
+		if (matchedCount !== 1) {
+			return "changed";
+		}
+	}
 	await writeLog(db, {
-		action: existing ? "admin-edit" : "admin-add",
+		action: request.add ? "admin-add" : "admin-edit",
 		at: now,
 		by: actor,
 		detail: `${STAFF_ROLE_PRESETS[request.role].label}, flags ${flags}, immunity ${request.immunity}, ${serversDetail(servers)}`,
 		from: "web",
 		target: { name: request.name, steamId: request.steamId },
 	});
-	return existing ? "edited" : "added";
+	return "saved";
 }
 
 /** Takes an admin off the list. False when they were not on it. */

@@ -17,9 +17,10 @@ import { type FormEvent, useState } from "react";
 
 import { useTimeZone } from "@/lib/time-zone/store";
 
-import { adminWrite, shortWhen } from "./admin-api";
+import { adminRead, adminWrite, shortWhen } from "./admin-api";
 import { useStaff } from "./admin-staff-context";
 import { LoadFailed, LoadWait } from "./admin-wait";
+import { saveFrom } from "./save-from";
 import { useAdminRead } from "./use-admin-read";
 
 import "../../styles/admin/limits.css";
@@ -34,6 +35,14 @@ function numbersOf(limits: ApplicationLimits): Numbers {
 	) as Numbers;
 }
 
+/** What the role asks for now, or null when that could not be read. */
+async function readLimits(
+	role: ApplicationRole
+): Promise<ApplicationLimits | null> {
+	const answer = await adminRead(PATH, parseApplicationLimitsAnswer);
+	return "data" in answer ? answer.data.limits[role] : null;
+}
+
 function RoleLimits({
 	limits,
 	mayChange,
@@ -46,6 +55,7 @@ function RoleLimits({
 	role: ApplicationRole;
 }>) {
 	const { label } = APPLICATION_ROLE_INFO[role];
+	const [from, setFrom] = useState(limits);
 	const [numbers, setNumbers] = useState(() => numbersOf(limits));
 	const [open, setOpen] = useState(limits.open);
 	const [message, setMessage] = useState("");
@@ -66,10 +76,18 @@ function RoleLimits({
 			return;
 		}
 		setSaving(true);
-		const error = await adminWrite(PATH, { limits: next, role });
+		const saved = await saveFrom({
+			from,
+			read: () => readLimits(role),
+			save: () => adminWrite(PATH, { from, limits: next, role }),
+			to: next,
+		});
 		setSaving(false);
-		setMessage(error ?? "Saved.");
-		if (!error) {
+		setMessage(saved.error ?? "Saved.");
+		if (saved.from !== from) {
+			setFrom(saved.from);
+			setNumbers(numbersOf(saved.from));
+			setOpen(saved.from.open);
 			onSaved();
 		}
 	};

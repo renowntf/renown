@@ -78,12 +78,14 @@ export function ServerRow({
 
 export function AdminRow({
 	admin,
+	busy,
 	labelOf,
 	onEdit,
 	run,
 	you,
 }: {
 	admin: StaffAdmin;
+	busy: boolean;
 	labelOf: (id: string) => string;
 	onEdit: (admin: StaffAdmin) => void;
 	run: RunStaffAction;
@@ -122,6 +124,7 @@ export function AdminRow({
 					{admin.source === "list" ? (
 						<button
 							className="rn-btn rn-btn--sm rn-btn--red"
+							disabled={busy}
 							onClick={() =>
 								run(
 									() => removeStaffAdmin(admin.steamId),

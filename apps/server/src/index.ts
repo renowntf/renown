@@ -138,6 +138,7 @@ import { registerWeaponRoutes } from "./routes/weapons";
 import { registerXpromoRoutes } from "./routes/xpromo";
 import { aiRequestSchema } from "./schemas";
 import { secondStepNews } from "./second-step-news";
+import { keepFinishedAppsAtStart } from "./second-step-tidy";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { Database } from "./services/database";
 import { GameServers } from "./services/game-servers";
@@ -404,6 +405,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	// Before a sync strikes a coin on them (renamed-servers.ts, #222).
 	await runtime.runPromise(foldRenamedStatsAtStart);
 	runtime.runFork(foldRenamedStatsLater);
+	// Before a sign-in reads them (second-step-tidy.ts).
+	await runtime.runPromise(keepFinishedAppsAtStart);
 	// Linked GitHub and Discord accounts: the hourly round (link-sync.ts).
 	runtime.runFork(linkRounds);
 	runtime.runFork(memberNumberRounds);

@@ -30,10 +30,12 @@ export type RunChatAction = (
 ) => void;
 
 export function ReportRow({
+	busy,
 	onMute,
 	report,
 	run,
 }: {
+	busy: boolean;
 	onMute: (target: { name: string; steamId: string }) => void;
 	report: ChatReport;
 	run: RunChatAction;
@@ -51,6 +53,7 @@ export function ReportRow({
 					{report.lineStanding ? (
 						<button
 							className="rn-btn rn-btn--sm rn-btn--red"
+							disabled={busy}
 							onClick={() =>
 								run(
 									() => deleteChatLine(line.id, "Reported"),
@@ -73,6 +76,7 @@ export function ReportRow({
 					) : null}
 					<button
 						className="rn-btn rn-btn--sm"
+						disabled={busy}
 						onClick={() =>
 							run(() => closeChatReport(report.id), "Report closed.")
 						}
@@ -108,9 +112,11 @@ export function ReportRow({
 }
 
 export function MuteRow({
+	busy,
 	mute,
 	run,
 }: {
+	busy: boolean;
 	mute: ChatStanding;
 	run: RunChatAction;
 }) {
@@ -121,6 +127,7 @@ export function MuteRow({
 				<button
 					className="rn-btn rn-btn--sm"
 					data-testid="chat-lift"
+					disabled={busy}
 					onClick={() =>
 						run(
 							() => liftChatMute(mute.steamId),

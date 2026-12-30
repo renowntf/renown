@@ -18,6 +18,7 @@ import {
 	route,
 } from "../http";
 import { listCursorOf } from "../lib/list-cursor";
+import { changedMeanwhile, OLD_PAGE } from "../lib/stale-page";
 import { Database } from "../services/database";
 import { adminTradeAnswer, adminTrades } from "../trading/admin-trades";
 import { reverseTrade } from "../trading/reversal";
@@ -42,7 +43,10 @@ import {
 // takes a trade back. For staff too, 404 while RENOWN_TRADING is off.
 //
 //   GET  /api/renown/admin/trades?merc=<steam id>  { changes, rules, trades }
-//   POST /api/renown/admin/trades/rules            TradeRules -> { rules }
+//   POST /api/renown/admin/trades/rules            TradeRules and `from`, the
+//                                                  rules the page showed ->
+//                                                  { rules }; 409 when others
+//                                                  are set by now
 //   POST /api/renown/admin/trades/:id/reverse      { reason } -> { trade }
 //   GET  /api/renown/admin/trades/reports?after=<next>  { next, reports }:
 //                                                  the open ones, a page
@@ -74,6 +78,7 @@ const rulesSchema = z.object({
 	steamDays: upTo("steamDays"),
 	waitHours: upTo("waitHours"),
 });
+const saveSchema = rulesSchema.extend({ from: rulesSchema.optional() });
 const reverseSchema = z.object({
 	reason: z.string().trim().min(3).max(TRADE_REVERSAL_REASON_MAX),
 });
@@ -106,17 +111,23 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 				const by = yield* requireAdmin(c, "critical");
 				yield* requireOwnSite(c, "Trades are set on Renown only");
 				yield* requireJson(c, "Trade rules take JSON");
-				const rules = yield* decode(
-					rulesSchema,
+				const { from, ...rules } = yield* decode(
+					saveSchema,
 					yield* jsonBody(c),
 					400,
 					"Not trade rules"
 				);
+				if (!from) {
+					return yield* refuse(409, OLD_PAGE, PRIVATE);
+				}
 				const database = yield* Database;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const saved = yield* database
-					.run((db) => saveTradeRules(db, rules, by, now))
+					.run((db) => saveTradeRules(db, rules, by, now, from))
 					.pipe(orUnavailable(TRADES_UNAVAILABLE));
+				if (!saved) {
+					return yield* refuse(409, changedMeanwhile("the rules"), PRIVATE);
+				}
 				return c.json({ rules: saved }, 200, PRIVATE);
 			})
 		)

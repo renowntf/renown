@@ -269,7 +269,7 @@ A hard cap on how many on-demand servers run at once, across every playlist. Adm
 | Route | Who | What |
 | --- | --- | --- |
 | `GET /api/renown/admin/fleet` | admin | The cap in force, whether it was set, who changed it when, and what runs now. |
-| `POST /api/renown/admin/fleet` | admin | Body `{ "maxActive": 8 }`. Saves the cap and notes the change. |
+| `POST /api/renown/admin/fleet` | admin | Body `{ "from": 10, "maxActive": 8 }`, with the cap the page showed in `from`. Saves the cap and notes the change, or answers 409 when another admin changed it meanwhile. A cap of 0 needs no `from` and is never refused for that. |
 
 The daily start limit above still applies on top of the cap.
 

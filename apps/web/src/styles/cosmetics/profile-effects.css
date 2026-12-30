@@ -150,6 +150,19 @@
 	background: #eef9ff;
 }
 
+/* Birthday Balloons */
+.pfx-balloons {
+	position: absolute;
+	bottom: calc(var(--unit) * -0.6);
+	left: var(--x);
+	width: calc(var(--unit) * 1.4);
+}
+
+.pfx-balloons svg {
+	display: block;
+	width: 100%;
+}
+
 /* Tank Wreck */
 .pfx-tank-lane {
 	transform: translateX(50%);

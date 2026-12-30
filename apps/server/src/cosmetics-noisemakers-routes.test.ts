@@ -20,7 +20,9 @@ useCosmeticsRoutes();
 // renown#672: a Noise Maker without a sound is not sold, also not to an old
 // tab or a cart kept from before. Who has one keeps it. Example data only.
 
-const SILENT = COSMETIC_CATALOG.filter(silentNoisemaker);
+const SILENT = COSMETIC_CATALOG.filter(
+	(item) => item.source.kind === "bars" && silentNoisemaker(item)
+);
 
 test("no silent Noise Maker can be bought, and no bars leave", async () => {
 	expect(SILENT.length).toBeGreaterThan(0);

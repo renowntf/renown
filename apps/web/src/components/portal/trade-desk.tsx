@@ -16,6 +16,7 @@ import { TRADE_BARS_ID } from "@renown/game-data";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { siteNow } from "../site-clock";
 import { playSound } from "../sound";
 import { sendTradeOffer } from "../use-trades";
 import { useSlotTip } from "./slot-tip";
@@ -139,7 +140,7 @@ export function OfferDesk({
 			playSound("item-paper");
 			toast.success(
 				offer?.waitsUntil
-					? `Offer sent. ${partner.displayName} can accept it ${timeAway(offer.waitsUntil, Date.now())}.`
+					? `Offer sent. ${partner.displayName} can accept it ${timeAway(offer.waitsUntil, siteNow())}.`
 					: `Offer sent to ${partner.displayName}`
 			);
 			onSent();

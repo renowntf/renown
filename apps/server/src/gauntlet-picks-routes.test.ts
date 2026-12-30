@@ -163,6 +163,8 @@ describe("Gauntlet picks: the merc's page", () => {
 		expect(pick.wave).toBe(5);
 		expect(pick.round).toBe(2);
 		expect(pick.chosen).toBeNull();
+		// The page counts to the deadline by the API's clock.
+		expect(pick.serverTime).toBe(new Date(START).toISOString());
 		expect(
 			pick.offers.map((offer) => [offer.id, offer.name, offer.quality])
 		).toEqual([

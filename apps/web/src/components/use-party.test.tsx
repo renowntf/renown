@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { toast } from "sonner";
 
+import { askSiteTime } from "./site-clock";
 import type * as UsePartyModule from "./use-party";
 
 // What the page says after Join or Ask to join in the friends list. Example
@@ -21,6 +22,8 @@ beforeAll(async () => {
 
 afterAll(() => {
 	globalThis.fetch = realFetch;
+	// These answers are of a fixed day: back to the device's own time.
+	askSiteTime()(new Date().toISOString());
 });
 
 /** The party hook of a signed-in merc, as a page has it. */

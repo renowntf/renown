@@ -23,6 +23,7 @@ import {
 } from "react";
 
 import { ServerPing } from "../portal/region-ping";
+import { siteNow } from "../site-clock";
 import { playSound } from "../sound";
 import { notificationActions, useNotifications } from "../use-notifications";
 import { type LeadSlot, LeadSlotContext } from "./lead-slot";
@@ -48,15 +49,15 @@ const LEAVE_MS = 260;
 /** Cards that made their sound, so a remount does not play it again. */
 const sounded = new Set<string>();
 
-/** Seconds left until `expiresAt`, ticking once a second. */
+/** Seconds left until `expiresAt` (the API's time), ticking once a second. */
 export function useSecondsLeft(expiresAt: string | null): number | null {
 	const end = expiresAt ? Date.parse(expiresAt) : Number.NaN;
-	const [now, setNow] = useState(() => Date.now());
+	const [now, setNow] = useState(siteNow);
 	useEffect(() => {
 		if (!Number.isFinite(end)) {
 			return;
 		}
-		const timer = window.setInterval(() => setNow(Date.now()), 1000);
+		const timer = window.setInterval(() => setNow(siteNow()), 1000);
 		return () => window.clearInterval(timer);
 	}, [end]);
 	return Number.isFinite(end)
@@ -143,7 +144,7 @@ function Card({
 	const left = useRef(CARD_SHOW_MS);
 	const secondsLeft = useSecondsLeft(item.expiresAt);
 	const [fuseMs] = useState(() =>
-		item.expiresAt ? Math.max(1000, Date.parse(item.expiresAt) - Date.now()) : 0
+		item.expiresAt ? Math.max(1000, Date.parse(item.expiresAt) - siteNow()) : 0
 	);
 
 	function leave(after?: () => void) {

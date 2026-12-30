@@ -6,48 +6,84 @@ import {
 	isBuiltCodeUrl,
 	isEditable,
 	isStaleCodeError,
+	nextReload,
 	type ReloadMarks,
 	shouldReloadNow,
 } from "./fresh-build";
 import { memoryMarks } from "./test-marks";
 
-describe("claimReload", () => {
-	test("allows one reload per reason and build, then none", () => {
-		const marks = memoryMarks();
-		const deploy = { build: "b2", kind: "deploy" } as const;
-		expect(claimReload(marks, deploy)).toBe(true);
-		expect(claimReload(marks, deploy)).toBe(false);
-		expect(claimReload(marks, deploy)).toBe(false);
-		expect(marks.keys()).toEqual(["renown-reload:deploy:b2"]);
-	});
+const throwing: ReloadMarks = {
+	getItem: () => {
+		throw new Error("SecurityError");
+	},
+	setItem: () => undefined,
+};
+const forgetful: ReloadMarks = {
+	getItem: () => null,
+	setItem: () => undefined,
+};
 
-	test("a newer build, or another reason, gets its own reload", () => {
+describe("claimReload", () => {
+	test("allows one reload for a newer build, then none", () => {
 		const marks = memoryMarks();
-		expect(claimReload(marks, { build: "b2", kind: "deploy" })).toBe(true);
-		expect(claimReload(marks, { build: "b3", kind: "deploy" })).toBe(true);
-		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(true);
-		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(false);
+		expect(claimReload(marks, "b2")).toBe(true);
+		expect(claimReload(marks, "b2")).toBe(false);
+		expect(claimReload(marks, "b3")).toBe(true);
+		expect(marks.keys()).toEqual([
+			"renown-reload:deploy:b2",
+			"renown-reload:deploy:b3",
+		]);
 	});
 
 	test("a deploy's reload stays the only one, however long ago", () => {
 		const marks = memoryMarks();
 		marks.setItem("renown-reload:deploy:b2", "0");
-		expect(claimReload(marks, { build: "b2", kind: "deploy" })).toBe(false);
+		expect(claimReload(marks, "b2")).toBe(false);
 	});
 
 	test("storage that throws or forgets allows no reload, so nothing loops", () => {
-		const throwing: ReloadMarks = {
-			getItem: () => {
-				throw new Error("SecurityError");
-			},
-			setItem: () => undefined,
-		};
-		const forgetful: ReloadMarks = {
-			getItem: () => null,
-			setItem: () => undefined,
-		};
-		expect(claimReload(throwing, { build: "b", kind: "deploy" })).toBe(false);
-		expect(claimReload(forgetful, { build: "b", kind: "deploy" })).toBe(false);
+		expect(claimReload(throwing, "b")).toBe(false);
+		expect(claimReload(forgetful, "b")).toBe(false);
+	});
+});
+
+describe("nextReload", () => {
+	test("at once, after 4 and after 15 seconds, then never", () => {
+		const marks = memoryMarks();
+		const waits = [1, 2, 3, 4, 5].map(() => nextReload(marks, "b1"));
+		expect(waits).toEqual([0, 4000, 15_000, null, null]);
+		expect(marks.keys()).toEqual(["renown-reload:stale-code:b1"]);
+	});
+
+	test("another build starts from the first one", () => {
+		const marks = memoryMarks();
+		nextReload(marks, "b1");
+		expect(nextReload(marks, "b2")).toBe(0);
+	});
+
+	test("one from over five minutes ago does not count", () => {
+		const marks = memoryMarks();
+		const ago = (seconds: number) => String(Date.now() - seconds * 1000);
+		marks.setItem(
+			"renown-reload:stale-code:b1",
+			[ago(360), ago(350), ago(20)].join(",")
+		);
+		expect(nextReload(marks, "b1")).toBe(4000);
+	});
+
+	test("a clock that was set back allows no more than three", () => {
+		const marks = memoryMarks();
+		const later = String(Date.now() + 3_600_000);
+		marks.setItem(
+			"renown-reload:stale-code:b1",
+			[later, later, later].join(",")
+		);
+		expect(nextReload(marks, "b1")).toBeNull();
+	});
+
+	test("storage that throws or forgets allows none", () => {
+		expect(nextReload(throwing, "b")).toBeNull();
+		expect(nextReload(forgetful, "b")).toBeNull();
 	});
 });
 

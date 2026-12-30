@@ -320,7 +320,11 @@ describe("a queue longer than a page", () => {
 describe("the limits", () => {
 	const PATH = `${QUEUE}/limits`;
 	const limits = { ...DEFAULT_APPLICATION_LIMITS.mod, hours: 60 };
-	const save = (body: unknown) => send("POST", PATH, body, ORIGIN);
+	/** `from` is what the page showed. */
+	const save = (
+		body: Record<string, unknown>,
+		from: unknown = DEFAULT_APPLICATION_LIMITS.mod
+	) => send("POST", PATH, { ...body, from }, ORIGIN);
 
 	test("an admin sets one role's, and the page asks for them", async () => {
 		signIn(admin, "admin");
@@ -341,6 +345,46 @@ describe("the limits", () => {
 		signIn(ada);
 		expect(await stateOf("mod")).toBe("closed");
 		expect((await apply()).response.status).toBe(409);
+	});
+
+	test("a save from an old copy of the page is refused, role by role", async () => {
+		signIn(admin, "admin");
+		await save({ limits, role: "mod" });
+		advance(1000);
+		const mine = { ...DEFAULT_APPLICATION_LIMITS.mod, banDays: 5 };
+		const stale = await save({ limits: mine, role: "mod" });
+		expect(stale.response.status).toBe(409);
+		expect(stale.data.error).toBe(
+			"Somebody changed these limits after you opened this page. Nothing was saved. Look at what is set now, then make your change."
+		);
+		const old = await save({ limits: mine, role: "mod" }, null);
+		expect(old.response.status).toBe(409);
+		expect(database.documents("renown_application_limits")[0]?.mod).toEqual(
+			limits
+		);
+		// The other role is not in the way, and a newer copy saves.
+		const { creator } = DEFAULT_APPLICATION_LIMITS;
+		const other = { ...creator, hours: 3 };
+		const saved = await save({ limits: other, role: "creator" }, creator);
+		expect(saved.response.status).toBe(200);
+		expect((await save({ limits: mine, role: "mod" }, limits)).data).toEqual(
+			expect.objectContaining({ limits: { creator: other, mod: mine } })
+		);
+	});
+
+	test("both roles saved at the same moment are both kept", async () => {
+		signIn(admin, "admin");
+		await save({ limits, role: "mod" });
+		advance(1000);
+		const { creator } = DEFAULT_APPLICATION_LIMITS;
+		await Promise.all([
+			save({ limits: { ...limits, hours: 70 }, role: "mod" }, limits),
+			save({ limits: { ...creator, hours: 3 }, role: "creator" }, creator),
+		]);
+		expect(database.documents("renown_application_limits")[0]).toMatchObject({
+			creator: { hours: 3 },
+			mod: { hours: 70 },
+		});
 	});
 
 	test("a mod reads them only, and a wrong number is a 400", async () => {

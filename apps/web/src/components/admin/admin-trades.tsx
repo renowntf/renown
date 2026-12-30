@@ -10,6 +10,7 @@ import {
 	canReverseTrade,
 	parseAdminTrades,
 	TRADE_REVERSAL_REASON_MAX,
+	type TradeRules,
 	type TradeStack,
 	tradeStackWords,
 } from "@renown/game-data";
@@ -21,7 +22,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { SkelLines } from "@/components/skeleton-bars";
 import { useTimeZone } from "@/lib/time-zone/store";
 
-import { adminWrite, shortWhen } from "./admin-api";
+import { adminRead, adminWrite, shortWhen } from "./admin-api";
 import { Empty, Facts, Row, Rows } from "./admin-rows";
 import { useStaff } from "./admin-staff-context";
 import { TradeReports } from "./admin-trade-reports";
@@ -52,6 +53,11 @@ const STATUSES: Readonly<Record<AdminTrade["status"], string>> = {
 	settling: "being traded",
 	waiting: "invited",
 };
+
+async function readRules(): Promise<TradeRules | null> {
+	const answer = await adminRead(PATH, parseAdminTrades);
+	return "data" in answer ? answer.data.rules : null;
+}
 
 function givesWords(gives: readonly TradeStack[]): string {
 	return gives.map(tradeStackWords).join(", ") || "nothing";
@@ -277,6 +283,7 @@ export function AdminTradesPage() {
 				mayChange={mayChange}
 				onSaved={reload}
 				path={`${PATH}/rules`}
+				read={readRules}
 				rules={data.rules}
 			/>
 			<TradeRulesChanges changes={data.changes} />

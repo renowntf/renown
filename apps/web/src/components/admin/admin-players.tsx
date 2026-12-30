@@ -158,7 +158,8 @@ export function AdminPlayersPage() {
 	const [muting, setMuting] = useState<MuteTarget | null>(null);
 	const [change, setChange] = useState<ModChange | null>(null);
 	const [passing, setPassing] = useState<PassChange | null>(null);
-	const [press] = useState(onePress);
+	const [busy, setBusy] = useState(false);
+	const [press] = useState(() => onePress(setBusy));
 	/** The rows a Lift was pressed on: the next one waits for newer rows. */
 	const [lifted, setLifted] = useState<PlayerSearch | null>(null);
 	const reread = () => {
@@ -172,10 +173,7 @@ export function AdminPlayersPage() {
 		setPassing(null);
 		reread();
 	};
-	const lift = (player: AdminPlayer, steamId: string) => {
-		if (lifted === search) {
-			return;
-		}
+	const lift = (player: AdminPlayer, steamId: string) =>
 		void press(() => liftChatMute(steamId), {
 			done: `${player.name} can write in chat again.`,
 			read: () => {
@@ -184,7 +182,6 @@ export function AdminPlayersPage() {
 			},
 			say: setMessage,
 		});
-	};
 
 	const buttons = (player: AdminPlayer) => {
 		const { steamId, userId } = player;
@@ -198,6 +195,7 @@ export function AdminPlayersPage() {
 				{steamId && player.chatMute ? (
 					<button
 						className="rn-btn rn-btn--sm"
+						disabled={busy || lifted === search}
 						onClick={() => lift(player, steamId)}
 						type="button"
 					>

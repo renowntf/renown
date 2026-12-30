@@ -65,6 +65,7 @@ export const TF2_HATS: Readonly<Record<string, Tf2Hat>> = {
 		`${ITEMS}/medic/medic_mirror.mdl`,
 		false
 	),
+	"hat-party-hat": hat(537, `${ITEMS}/all_class/bdayhat_%s.mdl`, true),
 	"hat-professionals-panama": hat(109, `${ITEMS}/sniper/straw_hat.mdl`, false),
 	"hat-prussian-pickelhaube": hat(50, `${ITEMS}/medic/medic_helmet.mdl`, true),
 	"hat-pyros-beanie": hat(51, `${ITEMS}/pyro/pyro_hat.mdl`, true),

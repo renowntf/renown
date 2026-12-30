@@ -25,6 +25,7 @@ import {
 	withReroll,
 	withTracked,
 } from "./contract-rotation";
+import { atSiteTime, siteNow } from "./site-clock";
 
 export type RotationStatus =
 	| "loading"
@@ -56,8 +57,6 @@ const TRACK_PATH = "/api/renown/contracts/track";
 const POLL_MS = 60_000;
 /** Two screens asking at once share one request. */
 const FRESH_MS = 20_000;
-/** setTimeout cannot wait longer than this. */
-const MAX_TIMEOUT = 2_147_000_000;
 
 const EMPTY: RotationState = {
 	authenticated: null,
@@ -309,15 +308,9 @@ export function useContractRotation(
 			return;
 		}
 		// A moment after the hour, so the API has turned over too.
-		const wait = Math.min(
-			Math.max(next - Date.now() + 3000, 1000),
-			MAX_TIMEOUT
-		);
-		const timer = window.setTimeout(
-			() => load(authenticated, true).catch(() => undefined),
-			wait
-		);
-		return () => window.clearTimeout(timer);
+		return atSiteTime(Math.max(next + 3000, siteNow() + 1000), () => {
+			load(authenticated, true).catch(() => undefined);
+		});
 	}, [authenticated, dailyReset, enabled, weeklyReset]);
 
 	const refresh = useCallback(() => {

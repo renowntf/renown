@@ -10,7 +10,7 @@
 // Accounts with the site's `admin` role only (403 for anyone else, signed
 // out too); changing admins takes an owner or admin (staffMay below):
 //   GET    /api/renown/admin/staff             the staff view
-//   POST   /api/renown/admin/staff/admins      adds or changes an admin
+//   POST   /api/renown/admin/staff/admins      adds or changes an admin, or only adds
 //   DELETE /api/renown/admin/staff/admins/:steamId
 //   POST   /api/renown/admin/staff/bans        bans a Steam ID
 //   DELETE /api/renown/admin/staff/bans/:steamId
@@ -247,7 +247,12 @@ export function staffMayChange(
 
 /** The body of POST /api/renown/admin/staff/admins. */
 export interface StaffAdminRequest {
+	/** Only add them: 409 when they are on the list already. */
+	add?: true;
 	flags: string;
+	/** An edit: the entry's `updatedAt` it was made from. 409 when somebody
+	 * changed or removed the entry since. */
+	from?: string;
 	immunity: number;
 	name: string;
 	role: ServerStaffRole;

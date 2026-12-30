@@ -15,6 +15,7 @@ import {
 	tfIconUrl,
 	wornEntry,
 } from "@/lib/tf-stage-renown/catalog";
+import { siteNow } from "../site-clock";
 import { type ItemFact, itemFacts } from "./loadout-item-facts";
 import {
 	type ClassLastRun,
@@ -219,7 +220,7 @@ export function boxBuys(
 }
 
 /** How long ago, in TF2's plain words. */
-export function agoText(iso: string, now = Date.now()): string {
+export function agoText(iso: string, now = siteNow()): string {
 	const minutes = Math.max(0, Math.round((now - Date.parse(iso)) / 60_000));
 	if (!Number.isFinite(minutes) || minutes < 1) {
 		return "just now";

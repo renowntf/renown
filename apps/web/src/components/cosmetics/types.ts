@@ -57,7 +57,7 @@ export type CosmeticQuality =
 	| "collectors"
 	| "unusual";
 
-/** The six unusual effects drawn in the browser. */
+/** The unusual effects drawn in the browser. */
 export const UNUSUAL_EFFECT_IDS = [
 	"burning-flames",
 	"scorching-flames",
@@ -65,6 +65,7 @@ export const UNUSUAL_EFFECT_IDS = [
 	"sunbeams",
 	"green-energy",
 	"purple-energy",
+	"confetti",
 ] as const;
 export type UnusualEffectId = (typeof UNUSUAL_EFFECT_IDS)[number];
 
@@ -80,6 +81,8 @@ export const PROFILE_EFFECT_IDS = [
 	// Drawn for the season pass (game-data season-pass-themes-*.ts).
 	"assembly-line",
 	"summer-fireworks",
+	// The third birthday crate (game-data cosmetics/keepsakes.ts).
+	"birthday-balloons",
 ] as const;
 export type ProfileEffectId = (typeof PROFILE_EFFECT_IDS)[number];
 
@@ -123,6 +126,8 @@ export const NAMEPLATE_IDS = [
 	"sniper-master",
 	"spy-master",
 	"grand-mercenary",
+	// A whole birthday cake (game-data cosmetics/keepsakes.ts).
+	"cake-day",
 ] as const;
 export type NameplateId = (typeof NAMEPLATE_IDS)[number];
 
@@ -371,6 +376,7 @@ export function isLightPaint(color: string): boolean {
 export const UNUSUAL_EFFECT_NAMES: Readonly<Record<UnusualEffectId, string>> = {
 	"burning-flames": "Burning Flames",
 	"circling-tf-logo": "Circling TF Logo",
+	confetti: "Party Confetti",
 	"green-energy": "Green Energy",
 	"purple-energy": "Purple Energy",
 	"scorching-flames": "Scorching Flames",

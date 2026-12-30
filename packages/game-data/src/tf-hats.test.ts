@@ -20,6 +20,13 @@ describe("a Catalog hat in TF2's numbers", () => {
 		expect(hat && "paint" in hat).toBe(false);
 	});
 
+	test("the birthday crate's Party Hat is TF2's own", () => {
+		expect(catalogHat("hat-party-hat")).toMatchObject({
+			classes: [],
+			defindex: 537,
+		});
+	});
+
 	test("anything else is no hat", () => {
 		expect(catalogHat(undefined)).toBeNull();
 		expect(catalogHat("hat-unknown")).toBeNull();

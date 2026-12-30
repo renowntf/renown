@@ -33,8 +33,9 @@ const LOG = "renown_trade_rules_log";
 const STAFF = { id: "example-admin", name: "Example Admin" };
 const OTHER = { id: "example-owner", name: "Example Owner" };
 
-const post = (rules: TradeRules) =>
-	send("POST", RULES, rules, { origin: TEST_ORIGIN });
+/** `from` are the rules the page showed. */
+const post = (rules: TradeRules, from: TradeRules | undefined = KIT_RULES) =>
+	send("POST", RULES, { ...rules, from }, { origin: TEST_ORIGIN });
 const save = (change: Partial<TradeRules>, by = STAFF, at = now) =>
 	saveTradeRules(db, { ...KIT_RULES, ...change }, by, at);
 
@@ -73,6 +74,37 @@ describe("saving the rules", () => {
 		expect(page?.changes).toMatchObject([
 			{ by: admin.name, from: KIT_RULES, rev: 1, to: rules },
 		]);
+	});
+
+	test("from an old copy of the page is refused", async () => {
+		signInStaff("admin", new Date(START));
+		const theirs = { ...KIT_RULES, items: false };
+		expect((await post(theirs)).response.status).toBe(200);
+		const mine = { ...KIT_RULES, dailyTrades: 4 };
+		const stale = await post(mine);
+		expect(stale.response.status).toBe(409);
+		expect(stale.data.error).toBe(
+			"Somebody changed the rules after you opened this page. Nothing was saved. Look at what is set now, then make your change."
+		);
+		const old = await send("POST", RULES, mine, { origin: TEST_ORIGIN });
+		expect(old.response.status).toBe(409);
+		expect(await readTradeRules(db)).toEqual(theirs);
+		expect(database.documents(LOG)).toHaveLength(1);
+		const both = { ...theirs, dailyTrades: 4 };
+		expect((await post(both, theirs)).response.status).toBe(200);
+		expect(await readTradeRules(db)).toEqual(both);
+	});
+
+	test("two at the same moment: one is saved, one is refused", async () => {
+		signInStaff("admin", new Date(START));
+		const both = await Promise.all([
+			post({ ...KIT_RULES, missions: 7 }),
+			post({ ...KIT_RULES, missions: 8 }),
+		]);
+		expect(both.map(({ response }) => response.status).sort()).toEqual([
+			200, 409,
+		]);
+		expect(database.documents(LOG)).toHaveLength(1);
 	});
 });
 

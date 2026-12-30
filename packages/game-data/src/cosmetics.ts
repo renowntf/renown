@@ -39,6 +39,7 @@ import {
 	stickers,
 	useful,
 } from "./cosmetics/extras";
+import { keepsakes } from "./cosmetics/keepsakes";
 import { hats, paints, unusuals } from "./cosmetics/looks";
 import { withPassItems } from "./cosmetics/pass-items";
 import { levelItems, smissmasContractItems } from "./cosmetics/rewards";
@@ -98,6 +99,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = withPassItems([
 	...australiums,
 	...taunts,
 	...backgrounds,
+	...keepsakes,
 ]);
 
 const CATALOG_BY_ID: ReadonlyMap<string, CosmeticItem> = new Map(

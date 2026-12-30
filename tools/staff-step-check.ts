@@ -284,8 +284,11 @@ async function walk(name: string, screen: Screen) {
 		);
 
 		// A critical action: quiet inside 30 minutes, asks after them.
-		const cap = (maxActive: number) =>
-			call(phone, "POST", "/api/renown/admin/fleet", { maxActive });
+		const FLEET = "/api/renown/admin/fleet";
+		const cap = async (maxActive: number) => {
+			const { body } = await call(phone, "GET", FLEET);
+			return call(phone, "POST", FLEET, { from: body.maxActive, maxActive });
+		};
 		same((await cap(3)).status, 200, `${name}: a critical action is quiet`);
 		await db.collection("session").updateMany(mine, {
 			$set: { secondStepAt: new Date(Date.now() - HALF_HOUR - 1000) },

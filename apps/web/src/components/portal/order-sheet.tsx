@@ -42,6 +42,7 @@ import {
 	partySize,
 	windowModifiers,
 } from "../playlist-data";
+import { siteTime } from "../site-clock";
 import type { PartyState } from "../use-party";
 import { AotTags } from "./aot-tags";
 import { ClearedBefore, ClearedStamp, ClearXp } from "./clear-marks";
@@ -183,7 +184,7 @@ export function OrderSheet({
 		>
 			<span className="rn-stub" role="timer">
 				{COUNTDOWN_PREFIX[playlist.id]}{" "}
-				<b>{formatCountdown(Date.parse(current.endsAt) - now)}</b>
+				<b>{formatCountdown(Date.parse(current.endsAt) - siteTime(now))}</b>
 			</span>
 			<div className="pl-sheet__head">
 				<Coin glyph={playlist.id} />

@@ -1,10 +1,14 @@
 "use client";
 
 // The last net: the site's own frame (app/layout.tsx) crashed, so this page
-// draws its own, plain, with the error's id and a way to report it.
+// draws its own, plain, with the error's id and a way to report it. A page
+// that missed a file of the site has to load in full: drawing it again would
+// miss the same file.
 
 import { useEffect, useState } from "react";
 
+import { wakePage } from "@/lib/early-tap";
+import { isStaleCodeError } from "@/lib/fresh-build";
 import { reportClientError } from "@/lib/trace/trace-send";
 
 const PAGE: React.CSSProperties = {
@@ -49,6 +53,10 @@ export default function GlobalError({
 	reset: () => void;
 }) {
 	const [errorId, setErrorId] = useState<string | null>(null);
+	const missedFile = isStaleCodeError(error);
+	// A crash before the page was awake: without this, the press on a button
+	// here would be kept for a page that never comes.
+	useEffect(wakePage, []);
 	useEffect(() => {
 		setErrorId(reportClientError(error, "render"));
 	}, [error]);
@@ -57,18 +65,25 @@ export default function GlobalError({
 		<html lang="en">
 			<body style={PAGE}>
 				<main style={SHEET}>
-					<h1 style={{ fontSize: 28, margin: 0 }}>Renown crashed</h1>
+					<h1 style={{ fontSize: 28, margin: 0 }}>
+						{missedFile ? "Renown did not load in full" : "Renown crashed"}
+					</h1>
 					<p style={{ lineHeight: 1.5, margin: 0 }}>
-						The site stopped on an error. It was logged with the steps that led
-						here. Try again, and if it keeps happening, report it.
+						{missedFile
+							? "A part of the site did not reach you, most often because it was just updated. Load the page again, and if it keeps happening, report it."
+							: "The site stopped on an error. It was logged with the steps that led here. Try again, and if it keeps happening, report it."}
 					</p>
 					{errorId ? (
 						<p data-testid="error-id" style={{ margin: 0 }}>
 							Error id <b style={{ userSelect: "all" }}>{errorId}</b>
 						</p>
 					) : null}
-					<button onClick={reset} style={BUTTON} type="button">
-						Try again
+					<button
+						onClick={missedFile ? () => window.location.reload() : reset}
+						style={BUTTON}
+						type="button"
+					>
+						{missedFile ? "Load again" : "Try again"}
 					</button>
 					{errorId ? (
 						<a

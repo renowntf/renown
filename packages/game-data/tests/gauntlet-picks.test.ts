@@ -55,6 +55,7 @@ describe("Gauntlet picks on the MOTD page", () => {
 			offers,
 			pickId: "p1",
 			round: 2,
+			serverTime: "2026-12-02T12:00:00.000Z",
 			squad: [],
 			wave: 2,
 		});
@@ -65,6 +66,7 @@ describe("Gauntlet picks on the MOTD page", () => {
 		]);
 		expect(pick?.offers[2]?.quality).toBe("unusual");
 		expect(pick?.build[0]?.stacks).toBe(1);
+		expect(pick?.serverTime).toBe("2026-12-02T12:00:00.000Z");
 	});
 });
 

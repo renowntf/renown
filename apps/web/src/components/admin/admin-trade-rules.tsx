@@ -7,6 +7,7 @@
 import {
 	COSMETIC_CATALOG,
 	isTradableCosmetic,
+	parseTradeRules,
 	TRADE_CHANGES_MAX,
 	TRADE_RULE_LIMITS,
 	type TradeRuleNumber,
@@ -20,6 +21,7 @@ import { useTimeZone } from "@/lib/time-zone/store";
 import { adminWrite, shortWhen } from "./admin-api";
 import { Facts, Row, Rows } from "./admin-rows";
 import { ListLimit } from "./list-limit";
+import { saveFrom } from "./save-from";
 import {
 	rulesChangeWords,
 	TRADE_KIND_WORDS,
@@ -40,6 +42,14 @@ function eachNumber<T>(
 		TRADE_NUMBER_WORDS.map(([key]) => [key, valueOf(key)])
 	) as Record<TradeRuleNumber, T>;
 }
+
+const kindsOf = ({ bars, heads, items }: TradeRules) => ({
+	bars,
+	heads,
+	items,
+});
+const numbersOf = (rules: TradeRules): Numbers =>
+	eachNumber((key) => String(rules[key]));
 
 /** The items that do not trade, one by one. */
 function BlockedItems({
@@ -90,21 +100,19 @@ export function TradeRulesForm({
 	mayChange,
 	onSaved,
 	path,
+	read,
 	rules,
 }: Readonly<{
 	mayChange: boolean;
 	onSaved: () => void;
 	path: string;
+	/** The rules set now, or null when they could not be read. */
+	read: () => Promise<TradeRules | null>;
 	rules: TradeRules;
 }>) {
-	const [kinds, setKinds] = useState({
-		bars: rules.bars,
-		heads: rules.heads,
-		items: rules.items,
-	});
-	const [numbers, setNumbers] = useState<Numbers>(() =>
-		eachNumber((key) => String(rules[key]))
-	);
+	const [from, setFrom] = useState(rules);
+	const [kinds, setKinds] = useState(() => kindsOf(rules));
+	const [numbers, setNumbers] = useState(() => numbersOf(rules));
 	const [blockedItems, setBlockedItems] = useState(rules.blockedItems);
 	const [message, setMessage] = useState("");
 	const [saving, setSaving] = useState(false);
@@ -127,10 +135,19 @@ export function TradeRulesForm({
 			return;
 		}
 		setSaving(true);
-		const error = await adminWrite(path, next);
+		const saved = await saveFrom({
+			from,
+			read,
+			save: () => adminWrite(path, { ...next, from }),
+			to: parseTradeRules(next),
+		});
 		setSaving(false);
-		setMessage(error ?? "Saved.");
-		if (!error) {
+		setMessage(saved.error ?? "Saved.");
+		if (saved.from !== from) {
+			setFrom(saved.from);
+			setKinds(kindsOf(saved.from));
+			setNumbers(numbersOf(saved.from));
+			setBlockedItems(saved.from.blockedItems);
 			onSaved();
 		}
 	};

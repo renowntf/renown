@@ -27,6 +27,7 @@ import {
 	usePostMatch,
 } from "@/lib/post-match/use-post-match";
 import { clockCells } from "../lobby/order-dock-rules";
+import { siteNow } from "../site-clock";
 import type { LineupMerc } from "../squad/lineup-types";
 
 /** The plate's colour: gold counting down, blu in the queue, green for the
@@ -79,7 +80,7 @@ export function Clock({ text }: { text: string }) {
 /** A fuse that burns from now to `endsAt`; it starts again when the end
  * moves (the parent keys it by the end). */
 export function Fuse({ endsAt }: { endsAt: string }) {
-	const [ms] = useState(() => Math.max(0, Date.parse(endsAt) - Date.now()));
+	const [ms] = useState(() => Math.max(0, Date.parse(endsAt) - siteNow()));
 	return (
 		<span
 			aria-hidden="true"

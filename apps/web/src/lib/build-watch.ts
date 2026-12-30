@@ -80,7 +80,7 @@ export function watchBuild(page: WatchPage): BuildWatch {
 		waiting = null;
 		// Done before for this build: the reload did not help, so the page
 		// stays as it is instead of loading again and again.
-		if (claimReload(page.marks, { build, kind: "deploy" })) {
+		if (claimReload(page.marks, build)) {
 			page.reload();
 		}
 	};

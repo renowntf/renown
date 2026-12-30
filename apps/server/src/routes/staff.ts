@@ -31,6 +31,7 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { changedMeanwhile, OLD_PAGE } from "../lib/stale-page";
 import { requireConfirmation } from "../second-step-guard";
 import { Database } from "../services/database";
 import { GameServers } from "../services/game-servers";
@@ -83,7 +84,9 @@ const oneLine = (max: number) =>
 
 const adminSchema = z
 	.object({
+		add: z.literal(true).optional(),
 		flags: z.string().regex(STAFF_FLAGS),
+		from: z.string().max(40).optional(),
 		immunity: z.number().int().min(0).max(100),
 		name: oneLine(STAFF_NAME_MAX),
 		role: z.enum(SERVER_STAFF_ROLES),
@@ -216,7 +219,8 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
-	// Adds an admin, or changes the one with that Steam ID.
+	// Adds an admin (`add`), or changes the entry of that Steam ID that the page
+	// showed (`from`), so two owners never overwrite each other's entry.
 	app.post(
 		"/api/renown/admin/staff/admins",
 		route(
@@ -236,10 +240,27 @@ export function registerStaffRoutes(app: Hono<AppEnv>): void {
 					c,
 					confirmActions.serverAdmin(admin.steamId)
 				);
+				if (!(admin.add || admin.from)) {
+					return yield* refuse(409, OLD_PAGE, PRIVATE);
+				}
 				const now = new Date(yield* Clock.currentTimeMillis);
-				yield* database
+				const saved = yield* database
 					.run((db) => saveStaffAdmin(db, admin, staff, now))
 					.pipe(orUnavailable(UNAVAILABLE));
+				if (saved === "changed") {
+					return yield* refuse(
+						409,
+						changedMeanwhile("this admin's entry"),
+						PRIVATE
+					);
+				}
+				if (saved === "listed") {
+					return yield* refuse(
+						409,
+						"This admin is on the list already. Nothing was saved.",
+						PRIVATE
+					);
+				}
 				return yield* staffAnswer(c, staff, now);
 			})
 		)

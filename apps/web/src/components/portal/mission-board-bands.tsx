@@ -17,6 +17,7 @@ import {
 	formatMultiplier,
 	windowModifiers,
 } from "../playlist-data";
+import { siteTime } from "../site-clock";
 import { type BoardPicks, Card } from "./mission-board-card";
 import { ModeHelp } from "./mode-help";
 import { ModifierTag } from "./modifier-tag";
@@ -69,7 +70,7 @@ export function Band({
 				</div>
 				<p className="jb-band__clock" role="timer">
 					{COUNTDOWN_PREFIX[playlist.id]}{" "}
-					<b>{formatCountdown(Date.parse(band.endsAt) - now)}</b>
+					<b>{formatCountdown(Date.parse(band.endsAt) - siteTime(now))}</b>
 				</p>
 				<div className="jb-band__meta">
 					{playlist.xpMultiplier > 1 ? (
@@ -182,7 +183,7 @@ export function CadenceGroup({
 				</p>
 				<p className="jb-group__clock" role="timer">
 					{group.cadence === "slot" ? "Next map in" : "Resets in"}{" "}
-					<b>{formatCountdown(Date.parse(group.endsAt) - now)}</b>
+					<b>{formatCountdown(Date.parse(group.endsAt) - siteTime(now))}</b>
 				</p>
 				{signedIn && clearable.length > 0 ? (
 					<p

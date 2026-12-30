@@ -12,6 +12,7 @@ import {
 	type FriendNamer,
 	openBirthdayCrate,
 	readBirthdayStatus,
+	repairBirthdayCrate,
 	saveBirthday,
 	sendCakeSlice,
 	unwrapCakeSlice,
@@ -119,7 +120,12 @@ export function registerBirthdayRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/birthday",
 		route(
 			Effect.fn("GET /api/renown/birthday")(function* (c) {
+				const database = yield* Database;
 				const merc = yield* requireMerc(c);
+				const now = new Date(yield* Clock.currentTimeMillis);
+				yield* database
+					.run((db) => repairBirthdayCrate(db, merc.steamId, now))
+					.pipe(orUnavailable(UNAVAILABLE));
 				return yield* statusAnswer(c, merc.steamId);
 			})
 		)

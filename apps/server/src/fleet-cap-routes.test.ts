@@ -80,6 +80,14 @@ async function postJson(body: unknown): Promise<Response> {
 	});
 }
 
+/** Sets a cap as the page does: from the one it shows. */
+async function setCap(maxActive: number): Promise<Response> {
+	const { maxActive: from } = (await (
+		await request(PATH)
+	).json()) as FleetCapView;
+	return await postJson({ from, maxActive });
+}
+
 beforeEach(() => {
 	database.clear();
 	authSession = null;
@@ -126,7 +134,7 @@ describe("Server cap API", () => {
 
 	test("an admin sets the cap, and the change is noted with who and when", async () => {
 		authSession = { user: ADMIN };
-		const saved = await postJson({ maxActive: 3 });
+		const saved = await setCap(3);
 		expect(saved.status).toBe(200);
 		const view = (await saved.json()) as FleetCapView;
 		expect(view.maxActive).toBe(3);
@@ -142,9 +150,9 @@ describe("Server cap API", () => {
 		]);
 
 		setSystemTime(new Date(NOW + 60_000));
-		await postJson({ maxActive: 0 });
+		await setCap(0);
 		// Saving the same cap again adds nothing.
-		await postJson({ maxActive: 0 });
+		await setCap(0);
 		const read = (await (await request(PATH)).json()) as FleetCapView;
 		expect(read.maxActive).toBe(0);
 		expect(read.atCap).toBe(true);
@@ -152,6 +160,45 @@ describe("Server cap API", () => {
 			[3, 0],
 			[10, 3],
 		]);
+	});
+
+	test("a cap set from an old copy of the page is refused", async () => {
+		authSession = { user: ADMIN };
+		expect((await postJson({ from: 10, maxActive: 3 })).status).toBe(200);
+		setSystemTime(new Date(NOW + 60_000));
+		const stale = await postJson({ from: 10, maxActive: 12 });
+		expect(stale.status).toBe(409);
+		expect(await stale.json()).toEqual({
+			error:
+				"Somebody changed the server cap after you opened this page. Nothing was saved. Look at what is set now, then make your change.",
+		});
+		expect((await postJson({ maxActive: 12 })).status).toBe(409);
+		const [kept] = database.documents("renown_fleet_cap");
+		expect(kept?.maxActive).toBe(3);
+		expect(kept?.history).toHaveLength(1);
+		expect((await postJson({ from: 3, maxActive: 12 })).status).toBe(200);
+	});
+
+	test("two caps at the same moment: one is saved, one is refused", async () => {
+		authSession = { user: ADMIN };
+		const both = () =>
+			Promise.all([
+				postJson({ from: 10, maxActive: 3 }),
+				postJson({ from: 10, maxActive: 4 }),
+			]);
+		const statuses = (await both()).map(({ status }) => status);
+		expect(statuses.sort()).toEqual([200, 409]);
+	});
+
+	test("a stop goes through from any copy of the page", async () => {
+		authSession = { user: ADMIN };
+		await setCap(3);
+		setSystemTime(new Date(NOW + 60_000));
+		expect((await postJson({ maxActive: 0 })).status).toBe(200);
+		expect((await setCap(5)).status).toBe(200);
+		setSystemTime(new Date(NOW + 120_000));
+		expect((await postJson({ from: 3, maxActive: 0 })).status).toBe(200);
+		expect(database.documents("renown_fleet_cap")[0]?.maxActive).toBe(0);
 	});
 
 	test("a cap out of range or of the wrong shape is refused in plain words", async () => {
@@ -163,7 +210,7 @@ describe("Server cap API", () => {
 			[{ maxActive: "5" }, "The server cap must be a whole number"],
 			[{}, "The server cap must be a whole number"],
 			[{ maxActive: 5, minActive: 1 }, "Unknown field minActive"],
-			[[5], "Send { maxActive }"],
+			[[5], "Send { from, maxActive }"],
 		] as const) {
 			const response = await postJson(body);
 			expect(response.status).toBe(400);
@@ -196,9 +243,9 @@ describe("Server cap API", () => {
 			return new Set(lobby.playlists.map((playlist) => playlist.fleet));
 		};
 		expect(await fleetStates()).toEqual(new Set(["idle"]));
-		expect((await postJson({ maxActive: 0 })).status).toBe(200);
+		expect((await setCap(0)).status).toBe(200);
 		expect(await fleetStates()).toEqual(new Set(["busy"]));
-		expect((await postJson({ maxActive: 4 })).status).toBe(200);
+		expect((await setCap(4)).status).toBe(200);
 		expect(await fleetStates()).toEqual(new Set(["idle"]));
 	});
 });

@@ -15,14 +15,54 @@ const ORIGIN = "https://renown.tf";
 
 let marks: ReturnType<typeof memoryMarks>;
 let reloads: number;
+let timers: { run: () => void; wait: number }[];
 
-/** One load of the page: runs the inline script, answers its listeners. */
-function loadPage(build = "b1") {
+/** A page stood in for: the notes on it, and the link of the last one. */
+function fakePage() {
+	const notes = new Set<unknown>();
+	let link: (() => void) | undefined;
+	const makes = () => {
+		const self = {
+			addEventListener: (_: string, listener: (event: unknown) => void) => {
+				link = () => listener({ preventDefault: () => undefined });
+			},
+			append: () => undefined,
+			remove: () => notes.delete(self),
+			setAttribute: () => undefined,
+			style: {},
+		};
+		return self;
+	};
+	return {
+		document: {
+			body: { append: (note: unknown) => notes.add(note) },
+			createElement: makes,
+		} as unknown as Document,
+		notes,
+		press: () => link?.(),
+	};
+}
+
+/** Lets the reload that waits happen. */
+const runTimers = () => {
+	for (const { run } of timers.splice(0)) {
+		run();
+	}
+};
+
+/**
+ * One load of the page: runs the inline script, answers its listeners. Its
+ * own code has started, unless `started` is false.
+ */
+function loadPage(build = "b1", started = true) {
+	const page = fakePage();
+	let woken = 0;
 	const listeners = new Map<string, (event: GuardEvent) => void>();
 	const win: GuardWindow = {
 		addEventListener: (type, listener) => {
 			listeners.set(type, listener);
 		},
+		document: page.document,
 		location: {
 			origin: ORIGIN,
 			reload: () => {
@@ -30,9 +70,20 @@ function loadPage(build = "b1") {
 			},
 		},
 		sessionStorage: marks,
+		setTimeout: (run, wait) => timers.push({ run, wait }),
 	};
 	new Function("window", staleCodeGuardScript(build))(win);
+	if (!started) {
+		win.renownAwake = () => {
+			woken += 1;
+		};
+	}
 	return {
+		notes: page.notes,
+		pressNote: page.press,
+		touch: (type: "keydown" | "pointerdown") => listeners.get(type)?.({}),
+		wake: () => win.renownAwake?.(),
+		woken: () => woken,
 		error: (event: GuardEvent) => listeners.get("error")?.(event),
 		rejection: (reason: unknown) =>
 			listeners.get("unhandledrejection")?.({ reason }),
@@ -49,38 +100,128 @@ const missingChunk: GuardEvent = {
 beforeEach(() => {
 	marks = memoryMarks();
 	reloads = 0;
+	timers = [];
 });
 
 describe("the stale-code guard", () => {
-	test("a chunk that fails to load reloads once, then never loops", () => {
+	test("a chunk that fails to load reloads at once, then after a wait, then never", () => {
 		loadPage().error(missingChunk);
 		expect(reloads).toBe(1);
 		expect(marks.keys()).toEqual(["renown-reload:stale-code:b1"]);
-		// The reload still misses the chunk: the page stays.
+		for (const [wait, after] of [
+			[4000, 2],
+			[15_000, 3],
+		] as const) {
+			loadPage().error(missingChunk);
+			expect(reloads).toBe(after - 1);
+			expect(timers.map((timer) => timer.wait)).toEqual([wait]);
+			runTimers();
+			expect(reloads).toBe(after);
+		}
+		// The third reload still misses the chunk: the page stays. Its code has
+		// started, so the crash screen says it and there is no note.
+		const last = loadPage();
+		last.error(missingChunk);
+		runTimers();
+		expect(reloads).toBe(3);
+		expect(last.notes.size).toBe(0);
+	});
+
+	test("a page that works and is in use is not taken away after a wait", () => {
+		for (const type of ["keydown", "pointerdown"] as const) {
+			marks = memoryMarks();
+			loadPage().error(missingChunk);
+			reloads = 0;
+			const page = loadPage();
+			page.error(missingChunk);
+			page.touch(type);
+			runTimers();
+			expect(reloads).toBe(0);
+			page.error(missingChunk);
+			expect(timers).toEqual([]);
+			expect(page.notes.size).toBe(0);
+		}
+	});
+
+	test("a page that did not start loads again, however often it is pressed", () => {
+		loadPage().error(missingChunk);
+		const page = loadPage("b1", false);
+		page.touch("pointerdown");
+		page.error(missingChunk);
+		runTimers();
+		expect(reloads).toBe(2);
+	});
+
+	test("a page that never starts says so once, and its link loads it again", () => {
+		for (let load = 0; load < 3; load += 1) {
+			loadPage("b1", false).error(missingChunk);
+			runTimers();
+		}
+		const page = loadPage("b1", false);
+		page.error(missingChunk);
+		page.error(missingChunk);
+		expect(timers.map((timer) => timer.wait)).toEqual([5000]);
+		expect(page.notes.size).toBe(0);
+		runTimers();
+		expect(page.notes.size).toBe(1);
+		expect(reloads).toBe(3);
+		page.pressNote();
+		expect(reloads).toBe(4);
+		// It starts after all: the note goes, and the page wakes as always.
+		page.wake();
+		expect(page.notes.size).toBe(0);
+		expect(page.woken()).toBe(1);
+	});
+
+	test("a script of the site that failed is taken out of the page", () => {
+		let removed = 0;
+		const remove = () => {
+			removed += 1;
+		};
+		const page = loadPage();
+		page.error({ target: { ...missingChunk.target, remove } });
+		expect(removed).toBe(1);
+		page.error({
+			target: {
+				remove,
+				src: "https://data.amajor.ai/js/script.js",
+				tagName: "SCRIPT",
+			},
+		});
+		page.error({
+			target: {
+				href: `${ORIGIN}/_next/static/css/3c4d.css`,
+				remove,
+				tagName: "LINK",
+			},
+		});
+		expect(removed).toBe(1);
+	});
+
+	test("several files that one page misses count as one", () => {
+		loadPage().error(missingChunk);
 		const second = loadPage();
 		second.error(missingChunk);
 		second.error(missingChunk);
-		expect(reloads).toBe(1);
+		second.rejection(new Error("Loading chunk 7 failed."));
+		expect(timers.map((timer) => timer.wait)).toEqual([4000]);
 	});
 
-	test("a chunk that fails much later in the same tab reloads again, once", () => {
-		loadPage().error(missingChunk);
-		loadPage().error(missingChunk);
-		expect(reloads).toBe(1);
+	test("a chunk that fails much later in the same tab reloads at once again", () => {
+		const longAgo = String(Date.now() - 6 * 60 * 1000);
 		marks.setItem(
 			"renown-reload:stale-code:b1",
-			String(Date.now() - 6 * 60 * 1000)
+			[longAgo, longAgo, longAgo].join(",")
 		);
 		loadPage().error(missingChunk);
-		loadPage().error(missingChunk);
-		expect(reloads).toBe(2);
+		expect(reloads).toBe(1);
 	});
 
-	test("a later build gets its own one reload", () => {
+	test("a later build starts from its own first reload", () => {
 		loadPage("b1").error(missingChunk);
 		loadPage("b2").error(missingChunk);
-		loadPage("b2").error(missingChunk);
 		expect(reloads).toBe(2);
+		expect(timers).toEqual([]);
 	});
 
 	test("a CSS chunk, a ChunkLoadError and a failed dynamic import", () => {
@@ -115,11 +256,18 @@ describe("the stale-code guard", () => {
 		expect(reloads).toBe(0);
 	});
 
-	test("storage that cannot be used allows no reload", () => {
+	test("storage that cannot be used allows no reload, and a note", () => {
+		const page = fakePage();
 		const win = {
-			addEventListener: (_: string, listener: (event: GuardEvent) => void) => {
-				listener(missingChunk);
+			addEventListener: (
+				type: string,
+				listener: (event: GuardEvent) => void
+			) => {
+				if (type === "error") {
+					listener(missingChunk);
+				}
 			},
+			document: page.document,
 			location: {
 				origin: ORIGIN,
 				reload: () => {
@@ -129,9 +277,13 @@ describe("the stale-code guard", () => {
 			get sessionStorage(): never {
 				throw new Error("SecurityError");
 			},
+			renownAwake: () => undefined,
+			setTimeout: (run: () => void, wait: number) => timers.push({ run, wait }),
 		};
 		new Function("window", staleCodeGuardScript("b1"))(win);
+		runTimers();
 		expect(reloads).toBe(0);
+		expect(page.notes.size).toBe(1);
 	});
 
 	test("the build id cannot close the script tag", () => {

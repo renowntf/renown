@@ -152,3 +152,10 @@
 	flex: 1 1 220px;
 	margin: 0;
 }
+
+/* The answer to a refused save is long: a line of its own above the buttons. */
+@media (width < 48rem) {
+	.na-admin__save p {
+		flex-basis: 100%;
+	}
+}

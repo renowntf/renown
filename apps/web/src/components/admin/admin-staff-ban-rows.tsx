@@ -43,6 +43,7 @@ function banLength(expiresAt: string | null, now: number): string {
 
 interface RowProps<Ban> {
 	ban: Ban;
+	busy: boolean;
 	labelOf: (id: string) => string;
 	now: number;
 	run: RunStaffAction;
@@ -51,6 +52,7 @@ interface RowProps<Ban> {
 
 function BanFacts({
 	ban,
+	busy,
 	children,
 	labelOf,
 	now,
@@ -87,7 +89,12 @@ function BanFacts({
 			) : null}
 			{staffMay(you, "unban") ? (
 				<div className="ch-form__row">
-					<button className="rn-btn rn-btn--sm" onClick={onLift} type="button">
+					<button
+						className="rn-btn rn-btn--sm"
+						disabled={busy}
+						onClick={onLift}
+						type="button"
+					>
 						Lift ban
 					</button>
 				</div>

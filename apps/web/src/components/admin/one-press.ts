@@ -18,20 +18,23 @@ export type RunPress = <T>(
 	press: Press<T>
 ) => Promise<void>;
 
-/** Runs one action at a time. A press while one runs does nothing. */
-export function onePress(): RunPress {
+/** Runs one action at a time. A press while one runs does nothing, so the page
+ * switches the buttons off meanwhile: `onBusy` says from when until when. */
+export function onePress(onBusy: (isBusy: boolean) => void): RunPress {
 	let isRunning = false;
 	return async (action, { done, read, say }) => {
 		if (isRunning) {
 			return;
 		}
 		isRunning = true;
+		onBusy(true);
 		try {
 			const answer = await action();
 			say(answer.ok ? done : answer.error);
 			await read(answer.ok ? answer.data : null);
 		} finally {
 			isRunning = false;
+			onBusy(false);
 		}
 	};
 }

@@ -40,6 +40,7 @@ import {
 
 import { zoneWords } from "@/lib/time-zone/format";
 import { entryObjective, objectiveFact } from "./objective-rules";
+import { siteTime } from "./site-clock";
 
 // The photo helpers live in map-photos.ts so server pages can use them
 // without this client module; the screens that import them from here still do.
@@ -176,11 +177,12 @@ export function usePlaylists(
 	if (now === null) {
 		return base;
 	}
+	const at = siteTime(now);
 	return base.map((state) => {
-		if (now < Date.parse(state.current.endsAt)) {
+		if (at < Date.parse(state.current.endsAt)) {
 			return state;
 		}
-		if (now < Date.parse(state.next.endsAt)) {
+		if (at < Date.parse(state.next.endsAt)) {
 			return {
 				current: state.next,
 				next: getPlaylistState(state.playlist.id, new Date(state.next.endsAt))
@@ -188,7 +190,7 @@ export function usePlaylists(
 				playlist: state.playlist,
 			};
 		}
-		return getPlaylistState(state.playlist.id, new Date(now));
+		return getPlaylistState(state.playlist.id, new Date(at));
 	});
 }
 

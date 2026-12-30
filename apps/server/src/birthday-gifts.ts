@@ -109,12 +109,63 @@ async function grantXp(
 	return result;
 }
 
+/** Gives what is in one birthday's crate, but for the boost. Each gift has its
+ *  own key, so a repeat adds only what is missing. */
+async function giveCrateGifts(
+	db: Db,
+	steamId: string,
+	gifts: readonly BirthdayGift[],
+	year: number,
+	now: Date
+): Promise<void> {
+	for (const gift of gifts) {
+		if (gift.kind === "bars") {
+			// The key keeps its name from before bars, so a crate opened then
+			// is not paid twice.
+			await grantBars(
+				db,
+				steamId,
+				`birthday-metal:${year}`,
+				BIRTHDAY_BARS,
+				"birthday",
+				now
+			);
+		} else if (gift.kind !== "boost") {
+			await grantItem(db, steamId, gift, "birthday", now);
+		}
+	}
+}
+
+/**
+ * Gives the gifts a merc's last opened crate still owes. A crate was once
+ * marked open before its gifts were written (#658), so a press that broke off
+ * lost them. The birthday keeps the year and the number of that crate, which
+ * make the keys of its gifts, and a grant is never taken away: a key that is
+ * not there was never paid. The boost is kept with the opening itself.
+ */
+export async function repairBirthdayCrate(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<void> {
+	const stored = await readStored(db, steamId);
+	if (!stored?.openedAt || stored.openedYear === null) {
+		return;
+	}
+	await giveCrateGifts(
+		db,
+		steamId,
+		birthdayGifts(stored.celebrated),
+		stored.openedYear,
+		now
+	);
+}
+
 /**
  * Opens this year's gift crate: the keepsake of this birthday with Renown,
  * the Australium bars and the 24 hour boost. Once per birthday, only on the
  * birthday week. The gifts are granted before the crate is marked open, so a
- * press that breaks off leaves a crate to open again. Each gift has its own
- * key, so the next press adds only what is missing.
+ * press that breaks off leaves a crate to open again.
  */
 export async function openBirthdayCrate(
 	db: Db,
@@ -134,22 +185,7 @@ export async function openBirthdayCrate(
 		return { error: "No crate to open", status: 409 };
 	}
 	const gifts = birthdayGifts(stored.celebrated + 1);
-	for (const gift of gifts) {
-		if (gift.kind === "bars") {
-			// The key keeps its name from before bars, so a crate opened then
-			// is not paid twice.
-			await grantBars(
-				db,
-				steamId,
-				`birthday-metal:${week.year}`,
-				BIRTHDAY_BARS,
-				"birthday",
-				now
-			);
-		} else if (gift.kind !== "boost") {
-			await grantItem(db, steamId, gift, "birthday", now);
-		}
-	}
+	await giveCrateGifts(db, steamId, gifts, week.year, now);
 	const opened = await db
 		.collection<StoredBirthday>(BIRTHDAYS)
 		.findOneAndUpdate(

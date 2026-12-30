@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { COSMETIC_CATALOG } from "@renown/game-data";
+import {
+	BIRTHDAY_KEEPSAKES,
+	CAKE_WHOLE_NAMEPLATE,
+	COSMETIC_CATALOG,
+	cosmeticItem,
+} from "@renown/game-data";
 
 import {
 	parseItem,
@@ -157,6 +162,15 @@ describe("season pass looks in the catalog", () => {
 		expect(drawn.map((item) => parseItem(item)?.effect as string)).toEqual(
 			drawn.map((item) => item.effect as string)
 		);
+	});
+});
+
+describe("birthday keepsakes in the catalog", () => {
+	test("each look is drawn as itself, never as another one", () => {
+		const looks = [...BIRTHDAY_KEEPSAKES, CAKE_WHOLE_NAMEPLATE]
+			.map((gift) => parseItem(cosmeticItem(gift.id))?.effect as string)
+			.filter(Boolean);
+		expect(looks).toEqual(["birthday-balloons", "confetti", "cake-day"]);
 	});
 });
 

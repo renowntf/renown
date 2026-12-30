@@ -17,6 +17,7 @@ import { type ReactNode, useState } from "react";
 import { useClock } from "../playlist-data";
 import { RobotHead } from "../robot-head";
 import { useSeasonTheme } from "../season-theme";
+import { siteTime } from "../site-clock";
 import { SkelLines } from "../skeleton-bars";
 import { bossArt } from "./boss-art";
 import { GoalView } from "./goal-view";
@@ -104,7 +105,7 @@ export function CommunityView({
 	const { theme } = useSeasonTheme();
 	const festive = theme === "winter";
 	const place = useFightPlace();
-	const now = clock ?? opened;
+	const now = siteTime(clock ?? opened);
 	const shown = sortGoals(goals);
 	const entry =
 		shown.find((item) => item.definition.id === place.boss) ?? shown[0];

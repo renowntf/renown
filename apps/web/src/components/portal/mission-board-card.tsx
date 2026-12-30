@@ -16,6 +16,7 @@ import {
 	mapHeroImage,
 	stampLine,
 } from "../playlist-data";
+import { siteTime } from "../site-clock";
 import { AotTags } from "./aot-tags";
 import {
 	ClearedBefore,
@@ -165,7 +166,9 @@ export function Card({
 							</>
 						) : null}
 						{clock ? (
-							<time>{formatCountdown(Date.parse(row.endsAt) - now)}</time>
+							<time>
+								{formatCountdown(Date.parse(row.endsAt) - siteTime(now))}
+							</time>
 						) : null}
 						{picks ? <WantTag by={picks.wanters(entry.id)} /> : null}
 						{row.cleared ? null : <ClearXp xp={row.clearXp} />}

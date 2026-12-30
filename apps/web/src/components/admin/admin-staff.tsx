@@ -42,7 +42,8 @@ export function AdminStaff() {
 	const [now, setNow] = useState(() => Date.now());
 	const [sheet, setSheet] = useState<Sheet>(null);
 	const [failed, setFailed] = useState(false);
-	const [press] = useState(onePress);
+	const [busy, setBusy] = useState(false);
+	const [press] = useState(() => onePress(setBusy));
 
 	const show = useCallback((next: StaffAnswer) => {
 		setView(next);
@@ -105,13 +106,13 @@ export function AdminStaff() {
 	);
 	const banCount = view.bans.length + ipAlone.length;
 	const close = () => setSheet(null);
-	const openListed = (next: StaffAnswer, admin: StaffAdmin) => {
+	const openListed = (
+		next: StaffAnswer,
+		admin: StaffAdmin,
+		note = `${admin.name} is on the list already. This is their entry.`
+	) => {
 		show(next);
-		setSheet({
-			admin,
-			kind: "admin",
-			note: `${admin.name} is on the list already. This is their entry.`,
-		});
+		setSheet({ admin, kind: "admin", note });
 	};
 
 	return (
@@ -179,7 +180,7 @@ export function AdminStaff() {
 				>
 					<StaffAdminForm
 						admin={sheet.admin}
-						key={sheet.admin?.steamId ?? "new"}
+						key={`${sheet.admin?.steamId} ${sheet.admin?.updatedAt}`}
 						note={sheet.note}
 						onCancel={close}
 						onDone={(next, name) => {
@@ -200,6 +201,7 @@ export function AdminStaff() {
 				{view.admins.map((admin) => (
 					<AdminRow
 						admin={admin}
+						busy={busy}
 						key={admin.steamId}
 						labelOf={labelOf}
 						onEdit={(chosen) => {
@@ -266,6 +268,7 @@ export function AdminStaff() {
 					{view.bans.map((ban) => (
 						<BanRow
 							ban={ban}
+							busy={busy}
 							ips={view.ipBans
 								.filter((entry) => entry.steamId === ban.steamId)
 								.map((entry) => entry.ip)}
@@ -279,6 +282,7 @@ export function AdminStaff() {
 					{ipAlone.map((ban) => (
 						<IpBanRow
 							ban={ban}
+							busy={busy}
 							key={ban.id}
 							labelOf={labelOf}
 							now={now}

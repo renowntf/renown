@@ -1,20 +1,24 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+	BIRTHDAY_FIFTH_TITLE,
 	BIRTHDAY_KEEPSAKES,
 	birthdayGifts,
 	birthdayIn,
 	birthdayWeek,
 	CAKE_SLICES,
+	CAKE_WHOLE_NAMEPLATE,
 	CAKE_WRAP_PAPERS,
 	CAKE_WRAPS,
 	cakeXp,
 	cleanBirthday,
 	cleanCakeWrap,
+	cosmeticItem,
 	daysToBirthday,
 	formatBirthday,
 	giftState,
 	isBirthdayWeek,
+	isTradableCosmetic,
 	isWrapped,
 	tfBirthdayParty,
 	wrappedSlices,
@@ -135,6 +139,22 @@ describe("gift crate", () => {
 		expect(new Set(ids).size).toBe(5);
 		for (const [index, keepsake] of BIRTHDAY_KEEPSAKES.entries()) {
 			expect(birthdayGifts(index + 1)[0]).toEqual(keepsake);
+		}
+	});
+
+	test("every keepsake is an item of the catalog, earned by its gift", () => {
+		for (const { id, what } of [
+			...BIRTHDAY_KEEPSAKES,
+			BIRTHDAY_FIFTH_TITLE,
+			CAKE_WHOLE_NAMEPLATE,
+		]) {
+			const item = cosmeticItem(id);
+			expect(item).toMatchObject({
+				blurb: what,
+				id,
+				source: { kind: "earned", rule: { itemId: id, type: "rewardGrant" } },
+			});
+			expect([id, item && isTradableCosmetic(item)]).toEqual([id, false]);
 		}
 	});
 

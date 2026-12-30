@@ -132,7 +132,7 @@ export default function RootLayout({
 		<html lang="en" suppressHydrationWarning>
 			<head>
 				{/* First in the page: code of a build that is gone loads the page
-				    again once (src/lib/stale-code-guard.ts). */}
+				    again, three times at most (src/lib/stale-code-guard.ts). */}
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
 					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}

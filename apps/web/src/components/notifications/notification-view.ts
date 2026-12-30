@@ -195,7 +195,7 @@ export function keepFirstSeen(
 }
 
 /**
- * True once a notice was read. The site's own carry this device's time, which
+ * True once a notice was read. The site's own are dated by this page, which
  * says nothing against `allReadAt`: those are read by their id.
  */
 export function isRead(

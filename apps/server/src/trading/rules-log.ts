@@ -47,19 +47,26 @@ async function writeLog(
 	}
 }
 
+/** Saves the rules. `seen` are the ones the change was made from: null when
+ * others are set by now. Without it the save goes over whatever is there. */
 export async function saveTradeRules(
 	db: Db,
 	rules: TradeRules,
 	by: { id: string; name: string },
-	now: Date
-): Promise<TradeRules> {
+	now: Date,
+	seen?: TradeRules
+): Promise<TradeRules | null> {
 	const to = parseTradeRules(rules);
+	const old = seen && JSON.stringify(parseTradeRules(seen));
 	for (let attempt = 0; attempt < WRITE_TRIES; attempt++) {
 		const kept = await rulesOf(db).findOne({ _id: "rules" });
 		await writeLog(db, kept?.change);
 		const from = parseTradeRules(kept?.rules);
 		if (kept && JSON.stringify(from) === JSON.stringify(to)) {
 			return to;
+		}
+		if (old !== undefined && old !== JSON.stringify(from)) {
+			return null;
 		}
 		const rev = (kept?.rev ?? 0) + 1;
 		const change = {

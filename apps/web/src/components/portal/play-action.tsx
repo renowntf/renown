@@ -19,6 +19,7 @@ import {
 	playlistServers,
 } from "../playlist-data";
 import { hasRoom, lobbyEntry, queueView } from "../queue-view";
+import { siteTime } from "../site-clock";
 import { useLobbyQueue } from "./lobby-queue-context";
 import { TicketAction } from "./ticket-action";
 
@@ -56,7 +57,7 @@ export function PlayAction({
 					authenticated: lobbyQueue.authenticated,
 					hasJoinableServer: direct,
 					lobby: queue.lobby,
-					now: lobbyQueue.now,
+					now: siteTime(lobbyQueue.now),
 					otherPlaylistLabel: ticket
 						? (playlists.find(
 								(state) => state.playlist.id === ticket.playlistId

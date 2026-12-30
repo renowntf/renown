@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { LinkSteamPanel } from "../link-steam-panel";
+import { siteNow } from "../site-clock";
 import { useBirthday } from "../use-birthday";
 import { CakePanel } from "./birthday-view-cake";
 import { GiftCrate } from "./birthday-view-crate";
@@ -33,10 +34,10 @@ export function GiftsPage({
 	name: string;
 }) {
 	const birthday = useBirthday(authenticated);
-	const [now, setNow] = useState(() => new Date());
+	const [now, setNow] = useState(() => new Date(siteNow()));
 	// The boost countdown and the week turn over while the page is open.
 	useEffect(() => {
-		const timer = window.setInterval(() => setNow(new Date()), 60_000);
+		const timer = window.setInterval(() => setNow(new Date(siteNow())), 60_000);
 		return () => window.clearInterval(timer);
 	}, []);
 	const { phase, status } = birthday;
@@ -61,7 +62,7 @@ export function GiftsPage({
 								now={now}
 								onOpen={() => {
 									// The boost counts from now, not from the last tick.
-									setNow(new Date());
+									setNow(new Date(siteNow()));
 									toast.success("Happy birthday! Double XP is on for a day.");
 								}}
 								status={status}

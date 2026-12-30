@@ -5,8 +5,7 @@
 // is shared by the bell, the banner and the card stack, and one poll feeds
 // it: every 30 seconds, every 8 with the list open, never while the tab is
 // hidden. Reading and dismissing show at once and are sent after. Which ids
-// already popped a card is kept on this device, so a reload does not replay
-// them.
+// popped a card is kept on this device, so a reload replays none.
 
 import { env } from "@renown/env/web";
 import type {
@@ -42,6 +41,7 @@ import {
 	unreadCount,
 	withoutNews,
 } from "./notifications/notification-view";
+import { askSiteTime, siteNow } from "./site-clock";
 
 const IDLE_MS = 30_000;
 const OPEN_MS = 8000;
@@ -185,7 +185,7 @@ function markLateCopies(current: StoreState): NotificationLedger {
 
 /** Changes the store, pops cards for anything new, and tells the screens. */
 function update(change: (current: StoreState) => StoreState) {
-	const now = Date.now();
+	const now = siteNow();
 	let next = { ...change(state), now };
 	const ended = endedInviteNotices(
 		[...(next.answer?.items ?? []), ...next.states],
@@ -395,6 +395,7 @@ export function useNotificationsPoll(merc: string | null) {
 			}
 			let wait = listOpen ? OPEN_MS : IDLE_MS;
 			try {
+				const tellTime = askSiteTime();
 				const response = await fetch(
 					new URL("/api/renown/notifications", env.NEXT_PUBLIC_SERVER_URL),
 					{
@@ -407,6 +408,7 @@ export function useNotificationsPoll(merc: string | null) {
 					? parseNotificationsAnswer(await response.json().catch(() => null))
 					: null;
 				if (answer) {
+					tellTime(answer.serverTime);
 					update((current) => ({ ...current, answer, status: "ready" }));
 				} else if (response.status === 401) {
 					update((current) => ({ ...current, answer: null, status: "guest" }));

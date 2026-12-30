@@ -62,6 +62,7 @@ export const TF2_UNUSUAL_PARTICLES: Readonly<Record<string, number>> = {
 	"Massed Flies": 12,
 	"Nuts n' Bolts": 31,
 	"Orbiting Planets": 32,
+	"Party Confetti": 7,
 	"Purple Energy": 10,
 	"Scorching Flames": 14,
 	Smoking: 35,
