@@ -52,6 +52,11 @@ install: `tools/tf-loadout`, `tools/map3d`, `tools/mapshots`,
 `tools/tf-badges`, `tools/pool-photos.ts` and the `tools/*-icons.py` scripts
 export them from the game's files.
 
+The live map pictures of a Workshop map (`apps/web/public/assets/maps/radar`
+and `overview`) are drawn by `.github/workflows/map-pictures.yml`, which gets
+the map itself from the Workshop. Its artifact is encrypted, as anyone can
+download one: the top of that file says how to start it and open the result.
+
 `tools/tf-unusuals.py` exports the Unusual hat effects from the game's
 particle files, as JSON and WebP under
 `apps/web/public/assets/renown/tf/unusuals/`. Those files are Valve's work

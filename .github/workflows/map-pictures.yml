@@ -1,0 +1,126 @@
+# Draws the live match view's two pictures of Workshop maps (issue #866): the
+# radar picture and the textured overview, with their two tables. It needs the
+# map's own .bsp for its player clips and the nav mesh its author packed in
+# it: without them the pictures miss spawn rooms and show places nobody gets
+# to. Started by hand:
+#
+#   openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj /CN=pictures \
+#     -keyout key.pem -out cert.pem
+#   gh workflow run map-pictures.yml -f maps="mvm_coastrock_rc3=1231287299" \
+#     -f cert="$(cat cert.pem)"
+#   openssl cms -decrypt -inform DER -in pictures.cms -inkey key.pem | tar xz
+#
+# The pictures are drawn from other people's map files, so they go to the
+# store and the manifest (tools/tf-assets/README.md), never to git. Anyone can
+# download an artifact of a public repo, so it is encrypted for the one who
+# started the run. The Workshop files are taken without an account, stay on
+# the runner and go away with it. No step has a secret and the token only
+# reads. The 3D files come from the live site, so a map needs one there first.
+name: Map pictures
+
+on:
+  workflow_dispatch:
+    inputs:
+      maps:
+        description: Maps with their Workshop ids, as map=id, with spaces between
+        required: true
+        type: string
+      cert:
+        description: Your certificate (PEM), which the pictures are encrypted for
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: map-pictures
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      MAPS: ${{ inputs.maps }}
+      TF_WORKSHOP: ${{ github.workspace }}/node_modules/.cache/workshop
+    steps:
+      - name: Check the inputs
+        env:
+          CERT: ${{ inputs.cert }}
+          LC_ALL: C
+        run: |
+          for pair in $MAPS; do
+            [[ "$pair" =~ ^[a-z0-9_]+=[0-9]{1,20}$ ]] || { echo "::error::Give each map as map=id."; exit 1; }
+          done
+          printf '%s\n' "$CERT" > "$RUNNER_TEMP/cert.pem"
+          openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout || { echo "::error::That is no certificate."; exit 1; }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - name: Get the tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lib32gcc-s1 lib32stdc++6
+          mkdir -p "$RUNNER_TEMP/steamcmd"
+          curl -fsSL --retry 5 https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz |
+            tar -xz -C "$RUNNER_TEMP/steamcmd"
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --quiet numpy==2.3.5
+          echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
+          bun install --frozen-lockfile
+      - name: Get the maps
+        run: |
+          assets=apps/web/public/assets/maps
+          mkdir -p "$assets/3d" "$assets/radar" "$assets/overview" "$TF_WORKSHOP"
+          for pair in $MAPS; do
+            map=${pair%=*} id=${pair#*=} get=$RUNNER_TEMP/get file=
+            curl -fsS --retry 5 -o "$assets/3d/$map.glb" "https://renown.tf/assets/maps/3d/$map.glb"
+            for part in light.webp props.bin; do
+              curl -fsS --retry 3 -o "$assets/3d/$map-$part" "https://renown.tf/assets/maps/3d/$map-$part" ||
+                echo "$map has no $part"
+            done
+            # SteamCMD often stops on its first start after a self-update.
+            for _ in 1 2 3; do
+              "$RUNNER_TEMP/steamcmd/steamcmd.sh" +force_install_dir "$get" +login anonymous \
+                +workshop_download_item 440 "$id" +quit | grep -E "Success|ERROR" || true
+              file=$(find "$get/steamapps/workshop/content/440/$id" -type f -size +1M -printf '%s %p\n' 2>/dev/null |
+                sort -rn | head -n 1 | cut -d' ' -f2-)
+              [ -z "$file" ] || break
+              sleep 10
+            done
+            [ -n "$file" ] || { echo "::error::Steam did not give $map without an account."; exit 1; }
+            [ "$(head -c 4 "$file")" = VBSP ] || { echo "::error::The file of $map is not a map."; exit 1; }
+            mkdir -p "$TF_WORKSHOP/$id"
+            mv "$file" "$TF_WORKSHOP/$id/$map.bsp"
+          done
+      - name: Draw the radar pictures
+        working-directory: apps/web
+        run: |
+          read -ra names <<< "$(sed -E 's/=[0-9]+//g' <<< "$MAPS")"
+          bun scripts/map-radar.ts "${names[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Draw the overviews
+        working-directory: apps/web
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          read -ra names <<< "$(sed -E 's/=[0-9]+//g' <<< "$MAPS")"
+          bun scripts/map-overview.ts "${names[@]}"
+      - name: Encrypt the pictures
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -cz apps/web/public/assets/maps/radar apps/web/public/assets/maps/overview \
+            apps/web/src/components/portal/live-radar-maps.generated.ts \
+            apps/web/src/components/portal/live-overview-maps.generated.ts |
+            openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER \
+              -out "$RUNNER_TEMP/out/pictures.cms" "$RUNNER_TEMP/cert.pem"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: map-pictures
+          path: ${{ runner.temp }}/out/
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error

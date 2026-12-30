@@ -8,10 +8,19 @@
 //   cd apps/web && bun scripts/map-radar.ts            every map
 //   cd apps/web && bun scripts/map-radar.ts mvm_decoy  some maps
 //
-// Run it again after a map's 3D version changes.
+// Run it again after a map's 3D version changes. Workshop maps are best done
+// on GitHub (.github/workflows/map-pictures.yml), which gets their .bsp files.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Material, type Mesh, type Texture, Vector3 } from "three";
@@ -190,9 +199,39 @@ export function clipsOf(map: string): ClipBrush[] | null {
 	return JSON.parse(run.stdout) as ClipBrush[];
 }
 
-/** The map's nav mesh (map-radar/nav.ts), a Workshop map's under its
- * `<map>.ugc<id>.nav` name, or none when the checkout has no nav file for
- * it: the bake then starts from the map's cameras. */
+/** The nav mesh a map's author packed into its .bsp (tools/nav_measure.py),
+ * or none when there is no .bsp here or no mesh in it. */
+function packedNavOf(map: string): NavArea[] {
+	const bsp = bspOf(map);
+	if (!bsp) {
+		return [];
+	}
+	const folder = mkdtempSync(join(tmpdir(), "packed-nav-"));
+	const out = join(folder, "map.nav");
+	try {
+		const run = spawnSync(
+			"python",
+			["-I", join(TOOLS, "nav_measure.py"), "--packed-nav", bsp, out],
+			{ encoding: "utf8" }
+		);
+		if (run.status === 0) {
+			return readNav(readFileSync(out));
+		}
+		// It ends with 1 and no words when the map has no mesh in it.
+		if (run.status !== 1 || run.stderr) {
+			throw new Error(`nav_measure failed for ${map}: ${run.stderr}`);
+		}
+		return [];
+	} finally {
+		rmSync(folder, { force: true, recursive: true });
+	}
+}
+
+/** The map's nav mesh (map-radar/nav.ts): the one the game servers get, a
+ * Workshop map's under its `<map>.ugc<id>.nav` name, else the one packed in
+ * the map itself, which TF2 plays with when a server has no other. With
+ * none, the bake starts from the map's cameras, and those miss a spawn
+ * room that mercs or robots only drop out of. */
 export function navOf(map: string): NavArea[] {
 	const stock = join(NAVS, `${map}.nav`);
 	if (existsSync(stock)) {
@@ -204,7 +243,7 @@ export function navOf(map: string): NavArea[] {
 				(name) => name.startsWith(`${map}.ugc`) && name.endsWith(".nav")
 			)
 		: undefined;
-	return file ? readNav(readFileSync(join(workshop, file))) : [];
+	return file ? readNav(readFileSync(join(workshop, file))) : packedNavOf(map);
 }
 
 interface Placed {
