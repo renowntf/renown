@@ -61,6 +61,8 @@ public void RenownTest_RaidRetry()
     AssertTrue("the run goes on", kept);
     AssertFalse("a vote in the wave stops the raid and its clock", inWave);
     AssertFalse("a vote between two batches too", between);
+}
+
 public void RenownTest_SideQuestRetry()
 {
     int savedKind = g_SqKind, savedOutcome = g_SqOutcome;
