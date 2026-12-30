@@ -32,7 +32,38 @@ The squad is the mercs on RED averaged over the wave (1 to 10), so a smaller squ
 
 Expeditions keep their own stars, one per 10 waves of a merc's session, since an endless wave has no par. Gauntlet stars go by depth: one per 5 waves the run cleared, at most 5. The pars are estimates from the popfiles, not measured play; run rows keep every wave's time, so the numbers can be tuned against real clears.
 
-There are no ducks for players any more: the plugin's `ducksEarned` stat and run field still count stars under their old name, so stored data stays valid. Stars pay XP, and every XP (credits, a teammate's 10% share, stars, coins, contracts) goes through `GrantRenownXp`, which fills career, season and the season pass at once.
+There are no ducks for players any more: the plugin's `ducksEarned` stat and run field still count stars under their old name, so stored data stays valid. Stars pay XP, and every XP (credits, kills, assists, time, a teammate's 10% share, stars, coins, contracts) goes through `GrantRenownXp`, which fills career, season and the season pass at once.
+
+## XP for play
+
+Kills, assists and time in a run pay XP in every mode (`renown/play_xp.inc`). Each number is a cvar and an Admin tunable (section "XP for play and Elite XP"; game-data `tunables-sections-play.ts`). A number that Admin set wins over the cfg file.
+
+| What | Cvar | Tunable | Default |
+| --- | --- | --- | --- |
+| Robot kill | `renown_xp_robot_kill` | `playXp.robotKill` | 0.325 |
+| Robot assist | `renown_xp_robot_assist` | `playXp.robotAssist` | 0.1625 |
+| Giant kill | `renown_xp_giant_kill` | `playXp.giantKill` | 15 |
+| Giant assist | `renown_xp_giant_assist` | `playXp.giantAssist` | 3 |
+| Player kill | `renown_xp_player_kill` | `playXp.playerKill` | 30 |
+| Player assist | `renown_xp_player_assist` | `playXp.playerAssist` | 15 |
+| 5 minutes in a run | `renown_xp_time` | `playXp.time` | 85 |
+| Share of the time XP while AFK, percent | `renown_xp_afk_share` | `playXp.afkShare` | 20 |
+
+- **Fractions.** Each merc carries what is due. It is paid in lumps of 15 XP or more, so a giant kill pays at once and robots do not fill the hint. The rest is paid when the run ends or the merc leaves.
+- **Boosts.** A lump goes through `AddPlayerXp` (`renown/progression.inc`), the one place that puts boosts on XP. It counts against the weekly 2x bank like credits do.
+- **What counts.** Kills count only while a wave runs. A Dead Ringer feign, a teammate and a Tank pay nothing. AFK is no input for 30 seconds (`renown/wave_afk.inc`); an AFK player pays nothing for a kill on them. Bots earn nothing, and an enemy bot in a player's place pays the robot rate.
+- **Log line**, for each merc as their run ends: `play xp: <SteamID64> got <n> XP before boosts (kills <n>, assists <n>, time <n>, AFK <n> s) on <map>`.
+
+## Elite XP
+
+A timed run that is faster than the five-star time pays 2 XP for each whole second saved, at most 500 a run, to each merc in from the start. The rule is in game-data `elite-xp.ts` and nowhere else; Admin sets both numbers (`playXp.elitePerSecond`, `playXp.eliteLimit`, at most 1000).
+
+- **The five-star time** is the sum of the wave pars. The game server sends its own (`fiveStarSeconds`, from the squad of each wave). The API works it out from the mission's waves and the squad size too, and uses the shorter one, so a game server cannot raise the XP. A Workshop mission, or a plugin that does not send the field, pays none.
+- **Only runs that count.** An invalid run pays none. A run that staff mark later keeps what it paid, and a run that staff clear later is not paid.
+- **Paying.** The API stores the award on the run (`eliteXp`) and owes each merc a grant in `renown_xp_grants` (`elite-xp:<run>:<steamId>`), so a run that is sent twice pays once. It is paid with the next sync, with no boosts.
+- **Where it shows.** Chat at the end of the mission, and the run's page.
+- **Log lines.** Game server: `elite xp: <SteamID64> gets <n> XP for <n> s under the five-star time in run <run>`. API: `Elite XP: <SteamID64> gets <n> XP for <n> s under the five-star time of <n> s in run <run>`.
+- **Deploy order.** The API goes live before the plugin: an older API refuses a run with `fiveStarSeconds`.
 
 ## Achievements
 
@@ -59,6 +90,16 @@ A new coin is announced in game chat with its XP, and `!achievements` opens reno
 - **API.** `GET /api/renown/daily-duty` answers the signed-in merc's card; `POST /api/renown/daily-duty` punches today (Renown's own site only) and answers the card. Both need Steam linked, since rewards are paid to the Steam account. Without Steam the answer is 409 and the site hides the card.
 - **Storage.** `renown_daily_duty`, one document per merc (by Steam id). The day's XP is a grant in `renown_xp_grants`, like cake, and counts in the merc's season and career level at once. Bars, the title and the nameplate go to `renown_reward_grants`; bars are kind `"bars"`, the amount in the `bars` field. The sync answer's `dailyDuty` carries `boostUntil`, `punched` and `banner`.
 - Earned only, never sold, and nothing touches combat. The rules are in `packages/game-data/src/daily-duty.ts`, the same file as the site's card; the waitlist drive (`recruitment.ts`) used the card before opening day.
+
+## Daily honours
+
+- **What.** Four region Warlords (most scoreboard points on that region's servers) and seven daily honours: Scrap King (robots), Giant Killer (giants), Tank Breaker (Tanks), Guardian Angel (healing), Moneybags (credits), Last Mann Standing (most waves in one Expedition) and Most Gifted (birthday gifts given). The rules are in `packages/game-data/src/honors.ts`, the store in `apps/server/src/honors-store.ts`.
+- **When.** A UTC day is settled 10 minutes after it ends, by the first game server sync or `GET /api/renown/honors` after that. There is no timer. The day's holders are one document in `renown_honor_days` with the day as its `_id`, written once, so a second run or a restart changes nothing. After an outage at most the last 7 days are settled, oldest first.
+- **Enough mercs.** A day with fewer than 6 mercs names nobody; a Warlord needs 6 in the region. A Warlord nobody could beat stays for up to 7 days. A tie goes to the holder, then to who got there first.
+- **Region.** It comes from the `location` in the server's heartbeat (cvar `renown_server_location`). Runs on a server without one count for the daily honours only.
+- **XP.** +5% on credit XP for a daily honour, +10% for a Warlord, at most 15% per merc. All numbers are in Admin, "Daily honours". The API sends the finished percent and the title in the sync answer (`honors`: `{ percent, title }`, null when it could not read them). `renown/honors.inc` pays it, for ten minutes after the last answer, never over `renown_honor_boost_max`.
+- **Logs.** The API logs `Renown honours for <day>: ...` once per day, the game server `honors: <steamId> is <title>, +<n>% XP` when a holder gets the bonus.
+- **Title.** `GetRenownHonorTitle` in `honors.inc` is the one place that says which title a merc wears. In chat it goes before the title from the Locker.
 
 ## Season pass
 

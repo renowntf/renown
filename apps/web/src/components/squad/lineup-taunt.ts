@@ -1,8 +1,7 @@
 "use client";
 
-// A taunt on a merc of the squad lineup. Whoever starts one (the home
-// lobby's taunt bar today, a party member's taunt arriving from the server
-// later) calls playLineupTaunt with the merc's key; the lineup that stands
+// A taunt on a merc of the squad lineup. Whoever starts one (the taunt bar, or
+// a party member's taunt arriving from the server) calls playLineupTaunt with the merc's key; the lineup that stands
 // that merc plays it on its model (lineup-stage-taunts.ts). A lineup also says
 // here which of its mercs stand in 3D, so a taunt is offered only for a merc
 // who can play it (useMercStanding).

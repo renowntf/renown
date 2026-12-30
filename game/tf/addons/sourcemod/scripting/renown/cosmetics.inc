@@ -21,7 +21,8 @@
 // hook has run. The engine has already picked who hears it (team chat, dead
 // chat, spectators), and a gagged player (basecomm, SourceComms) never gets
 // that far. Plugins that read OnClientSayCommand_Post see the line as
-// usual. A merc with no title and no paint, or one whose look the
+// usual. A merc with an honour today (honors.inc) wears that title instead of
+// their own. A merc with no title and no paint, or one whose look the
 // API never answered, keeps TF2's own line.
 //
 // Design: apps/fumadocs/content/docs/cosmetics.mdx, "In the server".
@@ -57,6 +58,8 @@ void InitRenownCosmetics()
         HookUserMessage(g_RenownSayText2, OnRenownCosmeticSayText2, true);
     }
     InitRenownWeaponLooks();
+    InitRenownTitleText();
+    InitRenownHonors();
 }
 
 void ResetRenownCosmeticsClient(int client)
@@ -283,10 +286,19 @@ bool FormatRenownCosmeticChat(const char[] format, const char[] title, const cha
     return true;
 }
 
+#include "renown/honors.inc"
+
 #include "renown/cosmetics_chat.inc"
+
+// The worn title over the merc's head (#282).
+#include "renown/title_text.inc"
 
 #include "renown/weapon_looks.inc"
 
 #include "renown/cosmetics_api.inc"
 
 #include "renown/cosmetics_tests.inc"
+
+#include "renown/title_text_tests.inc"
+
+#include "renown/honors_tests.inc"

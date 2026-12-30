@@ -29,6 +29,14 @@ export interface PluginTunables {
 	extractionSeconds: number;
 	extractionWindow: number;
 	missionsMaxPlayers: number;
+	playXpAfkShare: number;
+	playXpGiantAssist: number;
+	playXpGiantKill: number;
+	playXpPlayerAssist: number;
+	playXpPlayerKill: number;
+	playXpRobotAssist: number;
+	playXpRobotKill: number;
+	playXpTime: number;
 	seasonResetContracts: boolean;
 	seasonResetPassLevel: boolean;
 	seasonResetXp: boolean;
@@ -74,6 +82,14 @@ const PLUGIN_SOURCES: Readonly<
 	extractionSeconds: "plugin.extractionSeconds",
 	extractionWindow: "plugin.extractionWindow",
 	missionsMaxPlayers: "party.missionsMaxPlayers",
+	playXpAfkShare: "playXp.afkShare",
+	playXpGiantAssist: "playXp.giantAssist",
+	playXpGiantKill: "playXp.giantKill",
+	playXpPlayerAssist: "playXp.playerAssist",
+	playXpPlayerKill: "playXp.playerKill",
+	playXpRobotAssist: "playXp.robotAssist",
+	playXpRobotKill: "playXp.robotKill",
+	playXpTime: "playXp.time",
 	seasonResetContracts: "seasons.resetContracts",
 	seasonResetPassLevel: "seasons.resetPassLevel",
 	seasonResetXp: "seasons.resetXp",

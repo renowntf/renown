@@ -21,21 +21,11 @@ import {
 	materialsOf,
 } from "./merc-stage-kit";
 import { addSheen, type SheenUniforms } from "./sheen-shader";
+import { SHEEN_PERIOD, STILL_SHEEN, sheenAt } from "./sheen-time";
 
-/** One pass of the sheen and the rest after it, in seconds. */
-const PERIOD = 3;
-/** The share of a period the sheen spends crossing the gun: about a second,
- * then the gun rests in its stock paint, as in the game. */
-const SWEEP = 0.36;
-/** How far past each end of the gun the sheen starts and stops (the gun is
- * one unit long, centred). */
-const REACH = 0.7;
 /** Each tile runs a little later than the one before it, so a shelf of
  * sheens ripples instead of blinking as one. */
 const STAGGER = 0.11;
-/** Where a still sheen rests: just past the middle, on the receiver. */
-const STILL_AT = 0.08;
-const STILL_POWER = 0.8;
 /** The gun's turn on the tile: muzzle up and toward the viewer. */
 const GUN_TILT = 0.2;
 const GUN_YAW = -0.42;
@@ -231,19 +221,6 @@ async function buildRig(): Promise<Rig | null> {
 	};
 }
 
-/** Where the sheen is and how bright, at a point in its period (0 to 1). */
-function sheenAt(turn: number): { at: number; power: number } {
-	if (turn >= SWEEP) {
-		return { at: REACH, power: 0 };
-	}
-	const pass = turn / SWEEP;
-	return {
-		at: -REACH + 2 * REACH * pass,
-		// It fades in and out at the ends, so it never pops.
-		power: Math.sin(Math.PI * pass) ** 0.6,
-	};
-}
-
 /** Draws the gun for one tile and copies the picture onto it. */
 function drawTile(stage: Rig, tile: Tile, seconds: number) {
 	const { canvas, context } = tile;
@@ -273,11 +250,9 @@ function drawTile(stage: Rig, tile: Tile, seconds: number) {
 	renderer.setScissor(0, 0, width, height);
 
 	const { still } = tile.options;
-	const clock = seconds / PERIOD - tile.order * STAGGER;
+	const clock = seconds / SHEEN_PERIOD - tile.order * STAGGER;
 	const turn = clock - Math.floor(clock);
-	const { at, power } = still
-		? { at: STILL_AT, power: STILL_POWER }
-		: sheenAt(turn);
+	const { at, power } = still ? STILL_SHEEN : sheenAt(turn);
 	// Two colours take turns, one pass each.
 	const pass = still ? 0 : Math.floor(clock);
 	const count = tile.colors.length;

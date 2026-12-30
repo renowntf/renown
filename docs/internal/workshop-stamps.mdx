@@ -5,7 +5,7 @@ description: How Renown credits the people who make Workshop maps and missions, 
 
 TF2 had Map Stamps: buy a community map's stamp and part of the price went to its makers. Renown keeps the idea and drops the money. Every Workshop map gets a stamp, players collect stamps by playing, and the people who made the map and its missions get credit, a profile and rewards inside Renown.
 
-This page is the design. How the maps themselves are imported and run is in Workshop maps and missions.
+This page is the design, with the parts that are built marked. How the maps themselves are imported and run is in Workshop maps and missions.
 
 ## The stamp
 
@@ -32,7 +32,7 @@ So a green stamp always means "someone in the community made this".
 - **You get a map's stamp the first time you clear any mission on it.** It goes into your **Stamp Book**, the Map stamps chapter of the Collector's Book on the Items page.
 - **Each mission on the map is a hole along the stamp's foot.** Each mission you clear punches one; clear them all and the stamp gets a gold frame.
 - A Workshop map that is not in the rotation yet shows its stamp greyed with "Not in the rotation yet".
-- **Built (site, 28 Nov 2026):** the Map stamps chapter of the Collector's Book (`collector-book.tsx`, styles in `book/map-stamps.css`) reads the clear contracts the portal already sends (`mission-<mission>-complete`), so stamps fill in from real clears with no new API. The preview mock adds example clears (`tools/dev-mock-stamps.ts`, off with `MOCK_STAMPS=none`). Stamping a map to vote, creator profiles and rewards still need Engineering's server side.
+- **Built (site, 28 Nov 2026):** the Map stamps chapter of the Collector's Book (`collector-book.tsx`, styles in `book/map-stamps.css`) reads the clear contracts the portal already sends (`mission-<mission>-complete`), so stamps fill in from real clears with no new API. The preview mock adds example clears (`tools/dev-mock-stamps.ts`, off with `MOCK_STAMPS=none`). Stamping a map to vote and the rewards other than the creator's own stamp are not built.
 - **A full season's set** (every Workshop map added that season) earns the **Philatelist** title and 18 Australium bars.
 - Stamps are earned only, never bought, as with every item in Renown.
 
@@ -58,24 +58,32 @@ A creator is anyone credited on a Workshop map or on one of its missions.
 
 **A creator profile**
 
-A creator's Renown profile gets a **Maps and missions** shelf: every map and mission they made, with its stamp, how many runs it has had, how many mercs stamped it, and a link to its Workshop page.
+A creator's Renown profile gets a **Maps and missions** shelf: every map they made with its stamp, and a link to their creator page.
+
+**A creator page (built)**
+
+- `/creators` lists everybody with a map, a mission or an accepted Workshop item in Renown.
+- `/creators/<Steam ID>` has all of one creator's maps, missions and accepted items, each with its Workshop page and, once a map has a run, its records.
+- `/creators/submit` is the form for a Workshop item. Staff answer in Admin, Creators.
+
+**Their own stamp (built)**: every Workshop stamp is Community quality, so the creator's own copy is Self-Made, the quality TF2 gives to items their maker owns. It is still earned by clearing a mission on the map.
 
 **Rewards** (all earned, none bought)
 
 | Reward | For |
 | --- | --- |
 | **Map Maker** title and a creator badge in Community green `#70B04A` | Having a map or mission in the catalog |
-| **Community** quality on the creator's own copy of their map's stamp | Making that map |
+| **Self-Made** quality, with TF2's sparkle, on the creator's own copy of their map's stamp (built) | Making that map |
 | **Map Maker's Medallion** for the avatar frame | A map that reaches 1,000 stamps |
 | A named cosmetic of their choice | The most-stamped map of a season |
 
 ## Linking a profile to the work
 
-The catalog credits authors by name today. To link names to profiles, Renown needs their Steam account:
+The catalog links map makers by their Steam account:
 
-- **Map makers:** Steam already says who published each Workshop item. The import tool saves that Steam id with the map.
-- **Mission makers:** they are named in the map's notes, not on Steam. A creator signs in to Renown with Steam and claims a mission; an operator approves the claim once.
-- A creator who never signs in still gets their name on everything. The profile link appears when they first sign in.
+- **Map makers:** Steam already says who published each Workshop item. The import tool saves the Steam ids of the item's creators with the map (`authorIds` in `packages/game-data/src/workshop-catalog/maps.ts`, one per name in `authors`).
+- **Mission makers:** they are named in the map's notes, not on Steam. A mission counts for the one map maker of that name (`workshop-creators.ts`). Any other mission maker keeps the name only: claiming a mission is not built.
+- A creator who never signs in has a creator page too. The link to their profile appears once they have one.
 
 ## A Renown Workshop page
 
@@ -83,11 +91,30 @@ A **Workshop** page on the site lists every community map and mission:
 
 - filters by season, map maker, difficulty and "not stamped by me yet",
 - each map's stamp, makers, missions, runs and stamps,
-- a **Submit** form: a creator sends a Workshop link and the link to their missions, and it lands in the operator's queue for the next season,
 - the season's most-stamped maps at the top.
 
-## To build it
+## Submitting an item (built)
 
-1. **Import tool and API (Engineering):** save each map's publisher Steam id, store stamps collected and stamps given, mission claims and their approval.
-2. **Site (Designer):** the stamp art, Stamp Book, creator shelf on profiles, credits on Play and Contracts, the Workshop page and its Submit form.
+- A creator signs in with Steam and sends the item's Workshop address, with a link to its missions when they are elsewhere.
+- The server asks Steam who published the item, what it is called and for its picture. Only the account that published it can send it, and only public TF2 items count.
+- At most five of one creator's items wait at a time. A declined item can be sent again after seven days, an accepted one or a map of the catalog cannot.
+- Mods and admins accept or decline in Admin, Creators. A decline needs a reason, the creator reads it and gets a notification. Nobody answers their own item.
+- Accepting shows the item on the creator's page. **It puts nothing on a server**: a map joins through the import tool.
+
+| Route | For |
+| --- | --- |
+| `GET /api/renown/creators` | Every creator, with counts |
+| `GET /api/renown/creators/:steamId` | One creator |
+| `GET`, `POST /api/renown/creators/submissions` | The signed-in merc's own items |
+| `GET /api/renown/admin/creators` | The staff queue |
+| `POST /api/renown/admin/creators/:id/answer` | Accept or decline |
+
+The records are in `renown_workshop_submissions`, one document per item and try (`<workshop id>-<n>`), so an item sent twice at once is one record.
+
+To see it without an account: `MOCK_SIGNED_IN=1 MOCK_STAFF=admin bun tools/dev-mock-api.ts`, with `MOCK_CREATOR` for what the merc made (`tools/dev-mock-creators.ts`).
+
+## Still to build
+
+1. **Import tool and API (Engineering):** store stamps given, mission claims and their approval.
+2. **Site (Designer):** credits on Play and Contracts, and the Workshop page.
 3. **Plugin (Engineering):** an end-of-run line in game naming the map's makers.

@@ -159,12 +159,33 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 0;
+		container-type: size;
 	}
 
+	/* The first paint works out the columns here, so the slots do not move
+	 * when backpack-fit.ts has measured the room and sets --bp-cols. The same
+	 * sums as there: a slot as wide as it is tall (44px for the page buttons,
+	 * four 7px gaps), ten columns at least and twenty at most. Once --bp-cols
+	 * is set, --bp-slot is 0: the columns share the width and never overflow. */
 	.bp.bp--pack .bp-pages > .bp-grid {
+		--bp-tall: calc((100cqh - 72px) / 5);
+
 		flex: 1 1 0;
 		grid-template-rows: repeat(5, minmax(0, 1fr));
-		grid-template-columns: repeat(var(--bp-cols, 10), minmax(0, 1fr));
+		grid-template-columns: repeat(
+			var(--bp-cols, auto-fill),
+			minmax(
+				var(
+					--bp-slot,
+					clamp(
+						(100cqw - 134px) / 20,
+						var(--bp-tall),
+						(100cqw - 64px) / 10
+					)
+				),
+				1fr
+			)
+		);
 		min-height: 0;
 	}
 

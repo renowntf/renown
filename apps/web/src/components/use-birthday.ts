@@ -117,6 +117,39 @@ export function takeTurns() {
 	};
 }
 
+interface BirthdayAnswer {
+	status: BirthdayStatus | null;
+	steam: SteamFeature | null;
+}
+
+async function readBirthday(): Promise<BirthdayAnswer> {
+	const response = await fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
+		cache: "no-store",
+		credentials: "include",
+	});
+	const steam = await steamRequiredIn(response);
+	const status = parseBirthdayStatus(
+		response.ok ? await response.json() : null
+	);
+	return { status, steam };
+}
+
+/**
+ * One question for everyone who asks while it is on its way: Play's notice
+ * and the tab marks both read the birthday as the page opens.
+ */
+export function shareInFlight<T>(ask: () => Promise<T>): () => Promise<T> {
+	let onItsWay: Promise<T> | null = null;
+	return () => {
+		onItsWay ??= ask().finally(() => {
+			onItsWay = null;
+		});
+		return onItsWay;
+	};
+}
+
+const askBirthday = shareInFlight(readBirthday);
+
 async function send(
 	path: string,
 	method: "POST" | "PUT",
@@ -197,27 +230,24 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 			setSteam(null);
 			return;
 		}
-		const controller = new AbortController();
-		fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
-			cache: "no-store",
-			credentials: "include",
-			signal: controller.signal,
-		})
-			.then(async (response) => {
-				const steamNeeded = await steamRequiredIn(response);
-				const next = parseBirthdayStatus(
-					response.ok ? await response.json() : null
-				);
-				setSteam(steamNeeded);
-				setStatus(next);
-				setFailed(!(steamNeeded || next));
+		let gone = false;
+		askBirthday()
+			.then((answer) => {
+				if (gone) {
+					return;
+				}
+				setSteam(answer.steam);
+				setStatus(answer.status);
+				setFailed(!(answer.steam || answer.status));
 			})
-			.catch((error: unknown) => {
-				if (!(error instanceof Error && error.name === "AbortError")) {
+			.catch(() => {
+				if (!gone) {
 					setFailed(true);
 				}
 			});
-		return () => controller.abort();
+		return () => {
+			gone = true;
+		};
 	}, [authenticated, asked]);
 
 	const ask = useCallback(

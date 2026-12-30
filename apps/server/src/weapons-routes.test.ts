@@ -111,8 +111,8 @@ describe("Reporting weapons", () => {
 		const news = await report([
 			merc(
 				ada.steamId,
-				{ defindex: ROCKET_LAUNCHER, kills: 30 },
-				{ defindex: FESTIVE_ROCKET_LAUNCHER, crits: 4, kills: 30 },
+				{ defindex: ROCKET_LAUNCHER, kills: 100 },
+				{ defindex: FESTIVE_ROCKET_LAUNCHER, crits: 4, kills: 100 },
 				{ defindex: NOT_A_WEAPON, kills: 500 }
 			),
 		]);
@@ -130,7 +130,7 @@ describe("Reporting weapons", () => {
 			},
 		]);
 		expect(totalsOf(ada.steamId)?.counts).toEqual({
-			"rocket-launcher": { crits: 4, kills: 60 },
+			"rocket-launcher": { crits: 4, kills: 200 },
 		});
 	});
 
@@ -181,7 +181,7 @@ describe("Reporting weapons", () => {
 
 	test("the same report sent twice is counted once and answers the same news", async () => {
 		const body = reportBody([
-			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 60 }),
+			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 200 }),
 		]);
 		const first = await postReport(body);
 		expect(first.status).toBe(200);
@@ -194,7 +194,7 @@ describe("Reporting weapons", () => {
 		// The retry of a lost answer gets the same news; the rank was paid once.
 		expect(again.data).toEqual(first.data);
 		expect(totalsOf(ada.steamId)?.counts["rocket-launcher"]).toEqual({
-			kills: 60,
+			kills: 200,
 		});
 		expect(totalsOf(ada.steamId)?.paid).toEqual(["weapon:rocket-launcher:1"]);
 		// The same report id from another server is another report.
@@ -203,13 +203,13 @@ describe("Reporting weapons", () => {
 			{ reportId: body.reportId, serverId: "expeditions-01" }
 		);
 		expect(totalsOf(ada.steamId)?.counts["rocket-launcher"]).toEqual({
-			kills: 70,
+			kills: 210,
 		});
 	});
 
 	test("a report that could not be stored can be sent again", async () => {
 		const body = reportBody([
-			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 60 }),
+			merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 200 }),
 		]);
 		setTotalsDown(true);
 		expect((await postReport(body)).status).toBe(503);
@@ -221,7 +221,7 @@ describe("Reporting weapons", () => {
 			"weapon:rocket-launcher:1",
 		]);
 		expect(totalsOf(ada.steamId)?.counts["rocket-launcher"]).toEqual({
-			kills: 60,
+			kills: 200,
 		});
 	});
 });

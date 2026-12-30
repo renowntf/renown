@@ -33,7 +33,32 @@ interface Call {
 }
 
 const CALLS: Call[] = [
+	{ feature: "apply", method: "GET", path: "/api/renown/applications" },
+	{
+		body: { role: "mod", text: "hello" },
+		feature: "apply",
+		method: "POST",
+		path: "/api/renown/applications",
+	},
 	{ feature: "backpack", method: "GET", path: "/api/renown/heads" },
+	{
+		feature: "creators",
+		method: "GET",
+		path: "/api/renown/creators/submissions",
+	},
+	{
+		body: { link: "https://steamcommunity.com/sharedfiles/filedetails/?id=1" },
+		feature: "creators",
+		method: "POST",
+		path: "/api/renown/creators/submissions",
+	},
+	{ feature: "backpack", method: "GET", path: "/api/renown/token-claims" },
+	{
+		body: { claimId: "makegood-262", token: "class:freelance:scout" },
+		feature: "backpack",
+		method: "POST",
+		path: "/api/renown/token-claims",
+	},
 	{ feature: "locker", method: "GET", path: "/api/renown/cosmetics/me" },
 	{
 		body: { itemId: "santa-hat" },
@@ -53,6 +78,12 @@ const CALLS: Call[] = [
 		method: "PUT",
 		path: "/api/renown/cosmetics/weapon",
 	},
+	{
+		body: { itemId: null, weapon: "scattergun" },
+		feature: "locker",
+		method: "PUT",
+		path: "/api/renown/cosmetics/weapon-sheen",
+	},
 	{ feature: "loadout", method: "GET", path: "/api/renown/loadout/me" },
 	{ feature: "party", method: "GET", path: "/api/renown/party" },
 	{
@@ -60,6 +91,11 @@ const CALLS: Call[] = [
 		feature: "party",
 		method: "POST",
 		path: "/api/renown/party/create",
+	},
+	{
+		feature: "private-server",
+		method: "GET",
+		path: "/api/renown/private-server",
 	},
 	{ feature: "queue", method: "GET", path: "/api/renown/queue" },
 	{

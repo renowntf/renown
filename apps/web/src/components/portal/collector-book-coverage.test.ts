@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PortalSnapshot } from "@renown/game-data";
 import {
+	AOT_BOOK_ROUTES,
 	AOT_MISSION_ROUTES,
-	AOT_POOL_ROUTES,
 	AOT_ROBOTS,
 	BOOK_ROBOTS,
 	MVM_MISSIONS,
@@ -48,8 +48,7 @@ describe("the book covers every map the game runs", () => {
 		const mapIds = new Set([
 			...MVM_MISSIONS.map((mission) => mission.mapId),
 			...WORKSHOP_MAPS.map((map) => map.id),
-			...AOT_MISSION_ROUTES.map((route) => route.mapId),
-			...AOT_POOL_ROUTES.map((route) => route.mapId),
+			...AOT_BOOK_ROUTES.map((route) => route.mapId),
 		]);
 		const missing = [...mapIds].filter((id) => !byId.has(`stamp-${id}`));
 		expect(missing).toEqual([]);
@@ -72,9 +71,9 @@ describe("the book covers every map the game runs", () => {
 		for (const item of aot?.items ?? []) {
 			const mapId = item.id.replace("stamp-", "");
 			const popfiles = new Set(
-				[...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES]
-					.filter((route) => route.mapId === mapId)
-					.map((route) => route.popfile)
+				AOT_BOOK_ROUTES.filter((route) => route.mapId === mapId).map(
+					(route) => route.popfile
+				)
 			);
 			expect(item.stamp?.missions).toBe(popfiles.size);
 		}

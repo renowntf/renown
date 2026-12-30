@@ -24,6 +24,8 @@ import { playSound } from "./sound";
 import { type RobotLogMap, useRobotLog } from "./use-robot-log";
 import { type ShowcaseSaveResult, useMyShowcase } from "./use-showcase";
 
+import "../styles/showcase.css";
+
 /** Everything a merc has earned that can go on the shelf, as keys. */
 export function earnedShowcaseKeys(
 	snapshot: PortalSnapshot,

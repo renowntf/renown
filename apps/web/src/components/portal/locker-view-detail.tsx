@@ -24,6 +24,7 @@ import {
 	wornBy,
 } from "./locker-view-items";
 import type { LockerMode } from "./locker-view-state";
+import { PoseUpgrade } from "./pose-upgrade";
 import { openLoadout, openStore } from "./store-nav";
 
 export function Detail({
@@ -180,6 +181,9 @@ export function Detail({
 					<p aria-live="polite" className="lk-detail__note" role="status">
 						{note}
 					</p>
+				) : null}
+				{item.kind === "pose" ? (
+					<PoseUpgrade authenticated={authenticated} item={item} />
 				) : null}
 			</div>
 		</article>

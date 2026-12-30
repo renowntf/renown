@@ -58,6 +58,7 @@ The same notifications, sent to a merc's own browsers while renown.tf is closed.
 - **Whose browser.** One document per browser in `renown_push_subscriptions`, with the account and the session that turned it on. It goes when the merc signs out or turns it off, when that session is gone, and when the push service says so. The account's ten latest browsers are kept.
 - **Shown once** (`apps/web/public/sw/push.js`). The tag is the notification's id. A page in front of the merc shows its card instead; Safari always shows both. What is read, dismissed or over on the site is cleared from the device the next time the site is open there.
 - **Routes** (signed in): `GET /api/renown/notifications/push` answers `PushAnswer`; `POST` to `/subscribe` (the browser's `PushSubscription`), `/unsubscribe` (`{ "endpoint": "..." }`) and `/settings` (the switches to change) answer the new one. Only the known push services are taken as an address.
+- **Live check.** The "Push check" workflow (`tools/push-check.ts`, by hand) sends a test message to Google Chrome on Windows and Linux through the real push service, with the sender above, and looks at what shows and what a click opens. Signed out: it covers neither `/account` nor who gets what.
 
 ## Announcements (admin)
 

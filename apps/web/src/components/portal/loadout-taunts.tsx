@@ -5,13 +5,15 @@
 // then a slot for it; pick its own slot again to take it off. One taunt is
 // the victory pose, played when a run is won. Taunts earned in play show how
 // they are earned; the ones Mann Co. sells are in the Store, and the shelf
-// ends with a tile to them. The taunts you have live on your Steam account:
+// ends with a tile to them. Taunts in your TF2 backpack are yours here too,
+// while Steam shows it. The taunts you have live on your Steam account:
 // an email account sees the link-Steam panel in place of the shelf (R-07).
 
 import { useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { tauntsOwned } from "../cosmetics/types";
 import { SteamGate } from "../link-steam-panel";
 import {
 	tauntBarIds,
@@ -36,7 +38,8 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 	const save = useTauntBar();
 	const me = mine.status === "ready" ? mine.data : null;
 	const steam = mine.status === "steam" ? mine.feature : null;
-	const owned = me?.owned ?? [];
+	const owned = tauntsOwned(me);
+	const onSteam = new Set(me?.steamTaunts);
 	const all = tauntOffers(owned, sources, null);
 	// What you have, then what play pays. What is sold is in the Store; what
 	// is in neither is not shown.
@@ -124,7 +127,12 @@ export function LoadoutTaunts({ authenticated }: { authenticated: boolean }) {
 									</span>
 									<span className="rn-offer__name">
 										{offer.taunt.name}
-										<small>{tauntReachLabel(offer.taunt)}</small>
+										<small>
+											{tauntReachLabel(offer.taunt)}
+											{onSteam.has(offer.taunt.itemId ?? "")
+												? ", from your TF2 backpack"
+												: null}
+										</small>
 									</span>
 									<span className="rn-offer__stub">
 										{offer.state === "owned" && (

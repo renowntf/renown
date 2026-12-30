@@ -54,6 +54,9 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | tf birthday party | `renown_tf_birthday` 1 sets `tf_birthday 1`, 0 puts the old value back |
 | casual levels, and match game-data | XP per level, level at XP, tiers, ranks and grade names; all 150 levels against `casualXpRequiredForLevel` |
 | contract matching | Filters (`any`, `*`, `contains:`, lists with `|`), merc class filters, point scaling, safe ids, run ids |
+| every contract counts from the start | With the contract table emptied, as on a new server: every contract of both seed files loads, and an event finds each one. The list is put back after |
+| contract saves write only what changed | Rows written per save, counts back from SQLite after empty memory (a map change or restart), counts that follow their contract by id when the list changes, a contract that leaves and comes back |
+| contract save and list costs | Prints `BENCH` lines: 32 mercs saved with every row, with two changed rows each and with none, and the contract list written row by row and in one transaction. Only the row counts are checked |
 | playlist names and formats | Popfile, map and Workshop id checks, multipliers, durations; mode and start wave only in builds with REST in Pawn |
 | modifiers, and match game-data | Modifier lists both ways; every modifier in game-data's `MODIFIERS` is known to the plugin with the same label |
 | weapon mastery | The roster table, counting a kill, counts that wait, reports of at most 24 weapons, the report's JSON, the chat lines, paying a rank once |

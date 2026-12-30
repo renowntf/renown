@@ -21,6 +21,8 @@
 //   gauntlet late perks, gauntlet late join (gauntlet_late_tests.inc)
 //   gauntlet wave end                 every wave ends
 //                                     (gauntlet_wave_end_tests.inc)
+//   gauntlet mission names, gauntlet mission file
+//                                     (gauntlet_mission_tests.inc)
 
 void RunRenownGauntletTests()
 {
@@ -34,6 +36,8 @@ void RunRenownGauntletTests()
     RunRenownTestSuite("gauntlet late perks", RenownTest_GauntletLatePerks);
     RunRenownTestSuite("gauntlet late join", RenownTest_GauntletLateJoin);
     RunRenownTestSuite("gauntlet wave end", RenownTest_GauntletWaveEnd);
+    RunRenownTestSuite("gauntlet mission names", RenownTest_GauntletMissionNames);
+    RunRenownTestSuite("gauntlet mission file", RenownTest_GauntletMissionFile);
 }
 
 public void RenownTest_GauntletRules()
@@ -362,3 +366,4 @@ public void RenownTest_PlaylistStatParity()
 
 #include "renown/gauntlet_late_tests.inc"
 #include "renown/gauntlet_wave_end_tests.inc"
+#include "renown/gauntlet_mission_tests.inc"

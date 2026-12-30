@@ -47,10 +47,16 @@ interface ClipLoader {
 	loadAsync: (url: string) => Promise<{ animations: Three.AnimationClip[] }>;
 }
 
+/** What a clip is chosen by: a merc of this stage, or of the loadout's. */
+export type TauntMerc = Pick<Built, "classId" | "clips" | "holdsAsStock">;
+
 /** Finds a taunt's clip for a merc; files are loaded once and kept. */
 export function tauntClips(loader: ClipLoader) {
 	const files = new Map<string, Promise<Three.AnimationClip | null>>();
-	return async (built: Built, taunt: StageTaunt): Promise<TauntClip | null> => {
+	return async (
+		built: TauntMerc,
+		taunt: StageTaunt
+	): Promise<TauntClip | null> => {
 		const keepsWeapon = tauntKeepsWeapon(
 			taunt.file,
 			built.classId,
@@ -76,10 +82,10 @@ export function tauntClips(loader: ClipLoader) {
 
 /** The bones of loose props TF2 shows only for a moment (the Soldier's
  * rocket as he reloads): never part of a taunt. */
-const PROP_BONE = /^(rocket_|handle_|prop_bone)/;
+export const PROP_BONE = /^(rocket_|handle_|prop_bone)/;
 
 /** The weapon in his hands as he stands (dress.ts marks it), where shown. */
-function heldMeshes(root: Three.Object3D): Three.Object3D[] {
+export function heldMeshes(root: Three.Object3D): Three.Object3D[] {
 	const held: Three.Object3D[] = [];
 	root.traverse((child) => {
 		if (child.visible && child.userData[HELD_MARK]) {
@@ -90,7 +96,10 @@ function heldMeshes(root: Three.Object3D): Three.Object3D[] {
 }
 
 /** The meshes that ride only bones of one kind: the props. */
-function meshesOn(root: Three.Object3D, kind: RegExp): Three.Object3D[] {
+export function meshesOn(
+	root: Three.Object3D,
+	kind: RegExp
+): Three.Object3D[] {
 	const held: Three.Object3D[] = [];
 	root.traverse((child) => {
 		const mesh = child as Three.SkinnedMesh;

@@ -4,8 +4,8 @@
 import type { AchievementState } from "@renown/game-data";
 import { ACHIEVEMENT_TIERS, achievementTask } from "@renown/game-data";
 
-import { BadgeStill } from "../badge-3d/badge-model-3d";
 import { badgeModelName } from "../badge-3d/badge-models";
+import { BadgeStill } from "../badge-3d/badge-still";
 import { AchievementCoin, metalStyle } from "./achievements-coin";
 import { formatNumber, Meter } from "./shared";
 

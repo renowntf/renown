@@ -1,6 +1,8 @@
 /* ---------- Map profile: the page dressed as its map ---------- */
 
-/* The sections, in cascade order (one partial each in map-profile/). */
+/* The sections, in cascade order (one partial each in map-profile/). The
+ * link to a profile (map-profile/link.css) stands on more pages than the
+ * records: the layout imports it. */
 @import "./map-profile/theme.css";
 @import "./map-profile/poster.css";
 @import "./map-profile/lettering.css";

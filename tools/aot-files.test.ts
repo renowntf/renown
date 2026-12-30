@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 
 import {
 	AOT_RENOWN_SIDE_CVARS,
+	poolMapFile,
 	runtimeEntries,
 	withAotSettings,
 	withMissionFix,
@@ -19,6 +20,7 @@ const AOT_CFG = [
 	'aot_attack_time "480"',
 	'aot_team_vote "1"',
 	'aot_team_vote_percent "0.6"',
+	'aot_default_mission "int_big_apple_barricade"',
 	"",
 ].join("\n");
 
@@ -32,6 +34,8 @@ describe("Renown's aot.cfg", () => {
 		expect(config).toContain("// Who the humans play\n");
 		expect(config).toContain('aot_attack_time "480"');
 		expect(config).toContain('aot_team_vote_percent "0.6"');
+		// Pool maps run Machine Massacre (#164).
+		expect(config).toContain('aot_default_mission "adv_machine_massacre"');
 	});
 
 	test("an AOT release without a side setting fails the build", () => {
@@ -39,6 +43,17 @@ describe("Renown's aot.cfg", () => {
 		expect(() =>
 			withAotSettings(AOT_CFG.replace('aot_blu_role "attack"', ""))
 		).toThrow("aot_blu_role");
+		expect(() =>
+			withAotSettings(
+				AOT_CFG.replace('aot_default_mission "int_big_apple_barricade"', "")
+			)
+		).toThrow("aot_default_mission");
+	});
+
+	test("a pool map with its own mission lists it in its map file", () => {
+		expect(poolMapFile("pass_district", "int_big_apple_barricade")).toContain(
+			"[missions]\nmission = int_big_apple_barricade\n"
+		);
 	});
 });
 

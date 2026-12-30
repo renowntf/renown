@@ -58,17 +58,12 @@
 	.bd-slots--row {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-
-	.bd-notice {
-		flex-wrap: wrap;
-	}
 }
 
 @media (prefers-reduced-motion: reduce) {
 	.bd-box,
 	.bd-gifttag,
-	.bd-cake__flame,
-	.rc-birthday svg {
+	.bd-cake__flame {
 		animation: none !important;
 	}
 

@@ -9,8 +9,6 @@ import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
 import { toast } from "sonner";
 
-import { authClient } from "@/lib/auth-client";
-import { dropPush } from "@/lib/push/push-client";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { useSession } from "@/lib/use-session";
 
@@ -18,6 +16,7 @@ import { ChatDock } from "./chat/chat-dock";
 import { recruitNumber, useEnlistment } from "./enlistment";
 import { useLaunch } from "./launch";
 import { useLaunchWatch } from "./launch-watch";
+import { useAccountLook } from "./lobby/use-account-look";
 import { useMapUnlocks } from "./lobby/use-map-unlocks";
 import { NotificationCenter } from "./notifications/notification-center";
 import { playerOf, type SavedPlayer, useOnline } from "./offline";
@@ -31,7 +30,7 @@ import {
 import type { TokenInventory } from "./portal/items-view";
 import * as Home from "./portal/lazy-home";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
-import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
+import { MatchmakingSettingsHost } from "./portal/matchmaking-settings-host";
 import { PartyNotices } from "./portal/party-notices";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";
@@ -64,6 +63,7 @@ import { usePortalData } from "./use-portal-data";
 import { usePortalNav } from "./use-portal-nav";
 import { useQueue } from "./use-queue";
 import { useServerJoin } from "./use-server-join";
+import { useSignOut } from "./use-sign-out";
 import { useTradeBoard } from "./use-trades";
 
 type RenownPortalProps = {
@@ -148,6 +148,8 @@ export default function RenownPortal({
 			!authPending && (!isAuthenticated || dataAt !== null || saved !== null),
 		snapshot,
 	});
+	// The lobby background and loading screen equipped on the account.
+	useAccountLook({ authenticated: isAuthenticated, ready: !authPending });
 	// The tokens the game server last reported for this player. They change in
 	// the game, so the portal only shows them.
 	const inventory: TokenInventory = snapshot.profile.tokens ?? {};
@@ -249,23 +251,10 @@ export default function RenownPortal({
 		gateOpen: gate.open,
 		offlineRefusal,
 	});
-	async function signOut() {
-		// The session lives on the server: signing out without a connection
-		// would end nothing.
-		if (offlineRefusal()) {
-			return;
-		}
-		await dropPush();
-		authClient.signOut({
-			fetchOptions: {
-				onSuccess: () => {
-					data.forgetOnDevice(signedInPlayer?.id ?? null);
-					toast.success("Signed out");
-					router.refresh();
-				},
-			},
-		});
-	}
+	const signOut = useSignOut({
+		offlineRefusal,
+		onSignedOut: () => data.forgetOnDevice(signedInPlayer?.id ?? null),
+	});
 
 	useMenuKeys({
 		enabled: launch === null,

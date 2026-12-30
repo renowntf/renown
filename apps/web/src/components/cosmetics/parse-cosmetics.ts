@@ -134,8 +134,8 @@ export function parseCatalog(answer: unknown): CosmeticItem[] | null {
 
 /**
  * How the Catalog says each entry is had, by item id, for the entries `keep`
- * takes (by id and lower case kind). Entries with no slot on the card (taunts,
- * lobby backgrounds) are no CosmeticItem, so they are read here.
+ * takes (by id and lower case kind). Taunts have no equip slot and are no
+ * CosmeticItem, so they are read here.
  */
 export function parseSourcesWhere(
 	answer: unknown,
@@ -269,6 +269,20 @@ function ownedOf(value: unknown): string[] | null {
 	return [...ids];
 }
 
+/** The sheens picked per weapon: `{ [weaponId]: sheenItemId }`. */
+function weaponSheensOf(value: unknown): Record<string, string> | null {
+	const box = Array.isArray(value) ? undefined : record(value);
+	if (!box) {
+		return null;
+	}
+	return Object.fromEntries(
+		Object.entries(box).filter(
+			(entry): entry is [string, string] =>
+				typeof entry[1] === "string" && entry[1] !== ""
+		)
+	);
+}
+
 /** The parts of the signed-in merc's cosmetics an answer carries. */
 export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 	const box = record(unwrap(answer, "me", "cosmetics"));
@@ -295,6 +309,17 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 	if (weaponsOff) {
 		update.weaponsOff = weaponsOff;
 	}
+	const steamTaunts = ownedOf(box.steamTaunts);
+	if (steamTaunts) {
+		update.steamTaunts = steamTaunts;
+	}
+	if (record(box.tauntBar)) {
+		update.tauntBar = box.tauntBar;
+	}
+	const weaponSheens = weaponSheensOf(box.weaponSheens);
+	if (weaponSheens) {
+		update.weaponSheens = weaponSheens;
+	}
 	return Object.keys(update).length > 0 ? update : null;
 }
 
@@ -305,9 +330,11 @@ export function parseMe(answer: unknown): CosmeticsMe | null {
 		return null;
 	}
 	return {
+		...update,
 		bars: update.bars ?? 0,
 		equipped: update.equipped ?? {},
 		owned: update.owned ?? [],
+		weaponSheens: update.weaponSheens ?? {},
 		weaponsOff: update.weaponsOff ?? [],
 	};
 }

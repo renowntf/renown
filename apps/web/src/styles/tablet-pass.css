@@ -5,6 +5,8 @@
  *
  * A screen's own sheet loads after this one. Where it sets the same thing
  * with the same weight, the rule here starts with :root so that it wins.
+ * The records and daily duty keep theirs at the end of their own sheets
+ * (timer/tablet.css, punch-card/tablet.css).
  */
 
 /* ---------- The top bar: the open tab keeps its word ---------- */
@@ -81,22 +83,6 @@
 		gap: 5px;
 	}
 
-	/* ---------- Daily duty ---------- */
-
-	/* A star day's prize on one line, so it stays under its star. */
-	.pc-grid .pc-mark {
-		right: -6px;
-		left: -6px;
-		padding: 0;
-		letter-spacing: 0;
-		white-space: nowrap;
-	}
-
-	/* The carried banner leans past its slip's left edge. */
-	.pc-pocket__item--banner {
-		padding-left: 28px;
-	}
-
 	/* ---------- Missions: stamps wide enough for a map's name ---------- */
 
 	:root .jb {
@@ -105,48 +91,6 @@
 
 	.jb-card b {
 		font-size: 16px;
-	}
-
-	/* ---------- Records ---------- */
-
-	/* The wave table fits: every wave and the total, no scroll bars. */
-	.rc-splits__sheet {
-		padding-inline: 10px;
-		overflow-y: hidden;
-	}
-
-	.rc-splits__sheet tr :is(th, td) {
-		padding-right: 5px;
-		padding-left: 5px;
-	}
-
-	.rc-splits__sheet tr td {
-		font-size: 15px;
-	}
-
-	.rc-splits__sheet tr .rc-splits__squad {
-		min-width: 120px;
-		font-size: 15px;
-	}
-
-	/* Wave records: names that wrap keep clear of the faces above them. */
-	.rc-waverecs__sheet .rc-waverecs__squad {
-		line-height: 1.5;
-	}
-
-	.rc-waverecs__sheet td:last-child {
-		white-space: nowrap;
-	}
-
-	/* A personal best: the place ("1st of 5") was cut beside the chip. */
-	.rc-pb {
-		grid-template-columns: minmax(0, 1fr) 116px 112px 116px;
-		column-gap: 14px;
-	}
-
-	.rc-pb .rn-row__name small {
-		flex-wrap: wrap;
-		white-space: normal;
 	}
 
 	/* ---------- Taps reach 40px ---------- */
@@ -195,13 +139,6 @@
 }
 
 @media (min-width: 761px) and (max-width: 900px) {
-	/* The pocket under the duty card: one slip a row. Side by side, the
-	 * button lay over the reroll's words. */
-	.pc-pocket__item--banner,
-	.pc-pocket__item--reroll {
-		grid-column: 1 / -1;
-	}
-
 	/* The pass headline: the card on top, what it pays in two columns below,
 	 * not a thin column beside an empty one. */
 	:root .bp-show {
@@ -238,13 +175,5 @@
 	.wm-slots > .wm-slot:nth-child(3) ul {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 8px 18px;
-	}
-}
-
-/* A mission's three headline times sit two a row up to here; the third
- * takes its own full row. */
-@media (min-width: 761px) and (max-width: 857px) {
-	.rc-tops > :last-child:nth-child(odd):not(:only-child) {
-		grid-column: 1 / -1;
 	}
 }

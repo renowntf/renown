@@ -12,6 +12,9 @@
 //   POST /api/renown/cosmetics/buy    { itemId } spends bars, kept in memory
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn } an owned Australium
+//   PUT  /api/renown/cosmetics/weapon-sheen { weapon, itemId | null } an
+//                                                owned sheen on one weapon
+//   The taunt bar and the squad's victory poses: dev-mock-taunts.ts
 //   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
 //                                                { players: { [steamId]: equipped } }
@@ -29,7 +32,10 @@
 // -card.ts (the items), -catalog.ts (all of them) and -looks.ts (who wears
 // what).
 
+import { COSMETIC_CATALOG } from "../packages/game-data/src/index";
 import { isCosmeticSlot } from "../apps/web/src/components/cosmetics/types";
+import { unsoldBackground } from "../packages/game-data/src/index";
+import { cleanWeaponSheens } from "../packages/game-data/src/weapon-sheens";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import {
 	CATALOG_BY_ID,
@@ -37,18 +43,28 @@ import {
 	MOCK_CATALOG,
 } from "./dev-mock-cosmetics-catalog";
 import { lookOf, me, meAnswer } from "./dev-mock-cosmetics-looks";
-import { MOCK_TAUNTS, MOCK_TAUNTS_BY_ID } from "./dev-mock-taunts";
+import {
+	MOCK_TAUNTS,
+	MOCK_TAUNTS_BY_ID,
+	mockSaveTaunts,
+	mockVictoryTaunts,
+} from "./dev-mock-taunts";
 
 export { MOCK_CATALOG } from "./dev-mock-cosmetics-catalog";
 export { STRANGE_RANKS } from "./dev-mock-cosmetics-wearables";
 
 const mode = process.env.MOCK_COSMETICS ?? "open";
 
+/** The poses' animated upgrades: the real entries, which have no card slot. */
+const ANIMATED = COSMETIC_CATALOG.filter((item) => item.group === "animation");
+
 function buy(itemId: unknown): MockAnswer {
-	// A card item, or a taunt (dev-mock-taunts.ts).
+	// A card item, a taunt (dev-mock-taunts.ts) or an animated pose.
 	const item =
 		typeof itemId === "string"
-			? (CATALOG_BY_ID.get(itemId) ?? MOCK_TAUNTS_BY_ID.get(itemId))
+			? (CATALOG_BY_ID.get(itemId) ??
+				MOCK_TAUNTS_BY_ID.get(itemId) ??
+				ANIMATED.find((entry) => entry.id === itemId))
 			: undefined;
 	if (!item) {
 		return refuse("No such item", 404);
@@ -58,6 +74,10 @@ function buy(itemId: unknown): MockAnswer {
 	}
 	if (item.source.kind === "earned") {
 		return refuse("Earned in play, never sold", 403);
+	}
+	const needs = ANIMATED.find((entry) => entry.id === item.id)?.requires;
+	if (needs && !me.owned.includes(needs)) {
+		return refuse("Buy the item it upgrades first", 409);
 	}
 	const price = item.source.kind === "bars" ? item.source.bars : 0;
 	if (price > me.bars) {
@@ -79,6 +99,12 @@ function equip(kind: unknown, itemId: unknown): MockAnswer {
 		const equipped = { ...me.equipped };
 		delete equipped[slot];
 		me.equipped = equipped;
+		return ok(meAnswer());
+	}
+	// A background that is never sold is no Catalog item. The API checks the
+	// clears of a map view; here every one of them may be put on.
+	if (typeof itemId === "string" && unsoldBackground(slot, itemId)) {
+		me.equipped = { ...me.equipped, [slot]: itemId };
 		return ok(meAnswer());
 	}
 	const item =
@@ -113,6 +139,23 @@ function wearWeapon(itemId: unknown, worn: unknown): MockAnswer {
 	return ok(meAnswer());
 }
 
+function setWeaponSheen(weapon: unknown, itemId: unknown): MockAnswer {
+	if (typeof weapon !== "string") {
+		return refuse("Bad request", 400);
+	}
+	const { [weapon]: _old, ...others } = me.weaponSheens;
+	if (itemId === null) {
+		me.weaponSheens = others;
+		return ok(meAnswer());
+	}
+	const picks = cleanWeaponSheens({ [weapon]: itemId }, me.owned);
+	if (!picks[weapon]) {
+		return refuse("Not in your backpack", 403);
+	}
+	me.weaponSheens = { ...others, ...picks };
+	return ok(meAnswer());
+}
+
 /** Answers a cosmetics request, or null when the path is another one. */
 export async function handleMockCosmetics(
 	request: Request,
@@ -127,7 +170,7 @@ export async function handleMockCosmetics(
 	}
 	const path = pathname.slice("/api/renown/cosmetics".length);
 	if (path === "" || path === "/") {
-		return ok({ items: [...MOCK_CATALOG, ...MOCK_TAUNTS] });
+		return ok({ items: [...MOCK_CATALOG, ...MOCK_TAUNTS, ...ANIMATED] });
 	}
 	if (path === "/me") {
 		return signedIn ? ok(meAnswer()) : refuse("Authentication required", 401);
@@ -151,6 +194,24 @@ export async function handleMockCosmetics(
 		}
 		const body = await readJsonBody(request);
 		return wearWeapon(body.itemId, body.worn);
+	}
+	if (path === "/weapon-sheen" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		const body = await readJsonBody(request);
+		return setWeaponSheen(body.weapon, body.itemId);
+	}
+	if (path === "/taunts" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		const tauntBar = mockSaveTaunts(await readJsonBody(request));
+		return tauntBar ? ok({ tauntBar }) : refuse("Not a taunt bar", 400);
+	}
+	if (path === "/victory") {
+		const ids = (searchParams.get("ids") ?? "").split(",").filter(Boolean);
+		return ok({ taunts: mockVictoryTaunts(ids) });
 	}
 	const player = path.match(/^\/player\/([^/]+)$/);
 	if (player) {

@@ -223,10 +223,8 @@ void RevivePlayerAtMarker(int owner, int marker, int helpers[MAXPLAYERS + 1], in
     EmitGameSoundToAll("MVM.PlayerRevived", owner);
 
     // Emit the normal completion event once per helper so stats/contracts credit every contributor.
-    for (int index = 0; index < helperCount; index++)
-    {
-        EmitReviveCompleteEvent(helpers[index]);
-    }
+    ForgetRenownReviveCredits();
+    CreditRenownRevivers(helpers, helperCount);
     NotifyRenownRevive(owner, helpers, helperCount);
 }
 
@@ -268,6 +266,42 @@ void NotifyRenownRevive(int owner, const int[] helpers, int helperCount)
     else
     {
         RenownChat(owner, "{value}%s{reset} got you back up", helperName);
+    }
+}
+
+// The mercs a revive_player_complete event named since the last
+// ForgetRenownReviveCredits (events.inc notes them).
+bool g_RenownReviveCredited[MAXPLAYERS + 1];
+
+void ForgetRenownReviveCredits()
+{
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_RenownReviveCredited[client] = false;
+    }
+}
+
+void NoteRenownReviveCredit(int helper)
+{
+    if (helper >= 1 && helper <= MaxClients)
+    {
+        g_RenownReviveCredited[helper] = true;
+    }
+}
+
+// Every helper gets one completion event for one revive, which counts it in
+// the records and contracts. TF2 may already have sent one for the last
+// helper, inside AddMarkerHealth: that one counts, and nobody gets a second
+// (renowntf/renown#140).
+void CreditRenownRevivers(const int[] helpers, int helperCount)
+{
+    for (int index = 0; index < helperCount; index++)
+    {
+        int helper = helpers[index];
+        if (helper >= 1 && helper <= MaxClients && !g_RenownReviveCredited[helper])
+        {
+            EmitReviveCompleteEvent(helper);
+        }
     }
 }
 

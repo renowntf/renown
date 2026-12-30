@@ -2,10 +2,16 @@
 
 // The Mann Co. Store's look at one good before it goes in the cart: a large
 // picture of it, then your own profile card wearing it when the card draws it;
-// a sheen on its TF2 weapon in 3D; with its quality, who it is for, what it
-// costs and Add to cart.
+// a sheen on its TF2 weapon in 3D (store-sheen-stage.tsx) and a pose on a merc;
+// a lobby background or loading screen as the wide picture it is; with its
+// quality, who it is for, what it costs and Add to cart.
 
-import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
+import {
+	animatedPoseId,
+	type SeasonConfig,
+	seasonKeyLabel,
+} from "@renown/game-data";
+import Image from "next/image";
 import type { CSSProperties } from "react";
 
 import { itemActionsShown, type MeState } from "../cosmetics/me-words";
@@ -16,6 +22,7 @@ import {
 	type CosmeticsMe,
 } from "../cosmetics/types";
 import { lookOf } from "../cosmetics/use-cosmetics";
+import { findArt } from "../lobby/lobby-art";
 import { tauntReachLabel } from "../lobby/taunt-classes";
 import { isSoundId, playSound } from "../sound";
 import {
@@ -26,12 +33,13 @@ import {
 	wornBy,
 } from "./locker-view-items";
 import type { LockerYou } from "./locker-view-state";
-import { SheenArt } from "./sheen-art";
-import { sheenWeapon } from "./sheen-weapons";
+import { PoseStage } from "./pose-stage";
+import { PoseUpgrade } from "./pose-upgrade";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { goTo, openLoadout } from "./store-nav";
 import { StorePrice } from "./store-price";
+import { StoreSheenStage } from "./store-sheen-stage";
 import { GoodArt, goodInk } from "./store-tile";
 
 /** One line under the name: "Unique Hat · Soldier · Smissmas". */
@@ -49,6 +57,7 @@ function kindLine(
 	const seasonWords = item.season ? seasonKeyLabel(item.season, season) : null;
 	return [
 		qualityKind(item),
+		item.kind === "title" ? "Over your head in game" : null,
 		hasClassFilter(item.kind) ? wornBy(item) : null,
 		seasonWords,
 	]
@@ -63,6 +72,12 @@ function ownedLine(good: StoreGood): string {
 	}
 	if (good.item?.kind === "australium") {
 		return "Yours. It is on until you take it off in your Loadout.";
+	}
+	if (good.item?.kind === "lobby" || good.item?.kind === "loading") {
+		return "Yours. Equip it in your Loadout.";
+	}
+	if (good.item?.kind === "sheen") {
+		return "Yours. Wear it on every weapon, or put it on one weapon in your Loadout.";
 	}
 	return "Yours. Wear it in your Loadout.";
 }
@@ -87,7 +102,8 @@ const ON_CARD: ReadonlySet<string> = new Set<CosmeticSlot>([
 
 /**
  * Of those, the ones that are a thing of their own: shown large first, then on
- * the card. A title, a plate or a banner is only ever seen on the card.
+ * the card. A plate or a banner is only ever seen on the card, a title there
+ * and over the merc's head in game.
  */
 const OWN_PICTURE: ReadonlySet<string> = new Set<CosmeticSlot>([
 	"hat",
@@ -111,12 +127,41 @@ function Stage({
 }) {
 	const { item } = good;
 	if (item?.kind === "sheen") {
-		// A sheen is seen on a weapon, not on the card: its own TF2 gun, large,
-		// with the sheen running over it (sheen-art.tsx).
+		// A sheen is seen on a weapon, not on the card.
+		return <StoreSheenStage item={item} />;
+	}
+	if (item?.kind === "pose") {
+		const moves = me?.owned.includes(animatedPoseId(item.id) ?? "");
 		return (
-			<div className="mc-stage-art mc-stage-weapon" data-type={good.type}>
-				<SheenArt color={item.color} sheen={item.sheen} />
-				<p>On your {sheenWeapon(item.sheen).name}</p>
+			<div className="mc-stage-art" data-type={good.type}>
+				<PoseStage
+					animated={moves ?? false}
+					name={item.name}
+					poseId={item.id}
+					steamId={authenticated ? you?.steamId : null}
+				/>
+			</div>
+		);
+	}
+	if (item?.image && (item.kind === "lobby" || item.kind === "loading")) {
+		// A background is seen on the site, not on the card: the whole picture,
+		// cropped as the screen crops it.
+		return (
+			<div className="mc-stage-site">
+				<div className="mc-stage-site__view">
+					<Image
+						alt=""
+						fill
+						sizes="(max-width: 760px) 100vw, 420px"
+						src={item.image}
+						style={{ objectPosition: findArt(item.kind, item.id).focus }}
+					/>
+				</div>
+				<p>
+					{item.kind === "lobby"
+						? "Behind your squad in the lobby"
+						: "While TF2 opens for your match"}
+				</p>
 			</div>
 		);
 	}
@@ -205,7 +250,16 @@ export function StorePreview({
 					}
 					type="button"
 				>
-					Open your Loadout
+					{item?.kind === "sheen" ? "On every weapon" : "Open your Loadout"}
+				</button>
+			) : null}
+			{owned && item?.kind === "sheen" ? (
+				<button
+					className="mc-btn"
+					onClick={() => goTo("/loadout")}
+					type="button"
+				>
+					Pick one weapon
 				</button>
 			) : null}
 			{canBuy && inCart ? (
@@ -296,6 +350,10 @@ export function StorePreview({
 							<StorePrice bars={good.bars} size="lg" />
 						</p>
 					)}
+
+					{item?.kind === "pose" ? (
+						<PoseUpgrade authenticated={authenticated} item={item} />
+					) : null}
 
 					<StoreActs>{acts}</StoreActs>
 				</div>

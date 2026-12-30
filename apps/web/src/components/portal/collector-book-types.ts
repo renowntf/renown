@@ -73,6 +73,8 @@ export interface StampFace {
 	mapLabel: string;
 	/** Missions the map has. */
 	missions: number;
+	/** The merc's own map: Self-Made quality, with its sparkle. */
+	own?: boolean;
 }
 
 /** A column of the token page: one class or weapon slot, its four tiers. */

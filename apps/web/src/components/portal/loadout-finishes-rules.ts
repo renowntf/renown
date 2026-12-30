@@ -1,6 +1,6 @@
 // Which Renown finishes a weapon box of the Loadout can wear, with no React:
-// the Australium weapons the merc owns for that class and slot. A sheen goes
-// on every weapon at once, so it is not a box's own finish.
+// the Australium weapons the merc owns for that class and slot. The sheens a
+// box can wear are in loadout-sheen-rules.ts.
 
 import { type TfClassId, weaponById } from "@renown/game-data";
 

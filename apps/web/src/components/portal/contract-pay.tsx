@@ -7,10 +7,11 @@
 // (contracker-prizes.tsx). Data: contract-prizes.ts. Styles:
 // styles/rotation/reward-chip.css and styles/play/contract-slips.css.
 
-import { SMISSMAS_REWARDS } from "@renown/game-data";
+import dynamic from "next/dynamic";
 import type { CSSProperties, ReactNode } from "react";
 
-import { type CosmeticItem, QUALITY_INK } from "../cosmetics/types";
+import { QUALITY_INK } from "../cosmetics/types";
+import { warmLater } from "../shell/warm-later";
 import { BAR_ART, BarAmount, barsShort } from "../tf-backpack-art";
 import {
 	type ContractPay,
@@ -18,7 +19,6 @@ import {
 	leadPrize,
 	rewardPrizes,
 } from "./contract-prizes";
-import { ItemArt } from "./locker-view-art";
 import { qualityKind } from "./locker-view-items";
 import { Medal } from "./medal";
 import {
@@ -27,7 +27,6 @@ import {
 	ITEM_ART,
 	MVM_CASH_IMAGE_URL,
 } from "./shared";
-import { SmissmasRewardArt } from "./smissmas-medals";
 
 export function prizeKey(prize: ContractPrize): string {
 	switch (prize.kind) {
@@ -52,20 +51,20 @@ function namedArt(name: string, title: boolean): string {
 	return `${ITEM_ART}/${kind}.webp`;
 }
 
-/** An item's picture. The Smissmas frame and titles have a drawing of their
- * own, which says more than the Locker's plain slot icon. */
-function RewardItemArt({ item }: { item: CosmeticItem }) {
-	const drawn = SMISSMAS_REWARDS.find(
-		(reward) =>
-			reward.id === item.id &&
-			(reward.kind === "frame" || reward.kind === "title")
-	);
-	return drawn ? (
-		<SmissmasRewardArt kind={drawn.kind} label={drawn.label} />
-	) : (
-		<ItemArt item={item} />
-	);
+/** An item's place while its picture loads. */
+function ItemPlace() {
+	return <span aria-hidden="true" className="lk-art" />;
 }
+
+// Few contracts pay an item, and the pictures of items are a lot of code (a
+// weapon sheen is drawn in 3D), so they are a chunk of their own. One the
+// server draws comes with the page; else warm-later.ts fetches it after.
+const RewardItemArt = dynamic(
+	() => import("./contract-item-art").then((module) => module.RewardItemArt),
+	{ loading: ItemPlace }
+);
+
+warmLater(() => import("./contract-item-art"));
 
 /** The picture of one thing a contract pays. */
 export function PrizeArt({ prize }: { prize: ContractPrize }) {

@@ -189,6 +189,23 @@
 	margin: 12px 0 4px;
 }
 
+/* The debrief's row on a phone, on the report under the squad. */
+.sh-bar.sh-spot--under {
+	display: none;
+}
+
+@media (max-width: 560px) {
+	.db-head .sh-bar.sh-spot--sheet {
+		display: none;
+	}
+
+	.sh-bar.sh-spot--under {
+		display: flex;
+		justify-content: center;
+		margin: 0 0 14px;
+	}
+}
+
 .sh-spot--report {
 	margin: 16px 0 0;
 }

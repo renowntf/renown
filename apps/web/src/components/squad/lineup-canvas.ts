@@ -3,7 +3,7 @@
 // The squad lineup's canvas (squad-lineup.tsx): whether it draws in 3D at
 // all, three.js started only once the lineup comes near the screen, the
 // stage (lineup-stage.ts) given the mercs to stand up, and the taunts and
-// the victory taunt played on their models. Low performance mode (lib/
+// the victory taunts played on their models. Low performance mode (lib/
 // low-perf) keeps it flat, and turning the mode on or off redecides.
 
 import { type RefObject, useEffect, useRef, useState } from "react";
@@ -55,7 +55,7 @@ export function useLineupCanvas({
 	perRow: number;
 	rankLiftPx: number;
 	setRef: RefObject<HTMLDivElement | null>;
-	victory: LineupTaunt | null;
+	victory: readonly LineupTaunt[];
 }) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const stageRef = useRef<LineupStage | null>(null);
@@ -183,18 +183,21 @@ export function useLineupCanvas({
 		}
 	});
 
-	// The victory taunt: once, when its merc has been drawn.
-	const victoryPlayed = useRef(false);
+	// The victory taunts: each once, when its merc has been drawn.
+	const victoryPlayed = useRef(new Set<string>());
 	useEffect(() => {
-		if (!victory || victoryPlayed.current) {
-			return;
-		}
-		const column = columns.findIndex(
-			(entry) => entry.kind === "merc" && entry.merc.key === victory.mercKey
-		);
-		if (column >= 0 && drawn.has(column)) {
-			victoryPlayed.current = true;
-			void stageRef.current?.playTaunt(column, victory);
+		for (const taunt of victory) {
+			const column = columns.findIndex(
+				(entry) => entry.kind === "merc" && entry.merc.key === taunt.mercKey
+			);
+			if (
+				column >= 0 &&
+				drawn.has(column) &&
+				!victoryPlayed.current.has(taunt.mercKey)
+			) {
+				victoryPlayed.current.add(taunt.mercKey);
+				void stageRef.current?.playTaunt(column, taunt);
+			}
 		}
 	}, [victory, drawn, columns]);
 

@@ -26,3 +26,9 @@
 		rotate: 6deg;
 	}
 }
+
+@media (prefers-reduced-motion: reduce) {
+	.rc-birthday svg {
+		animation: none;
+	}
+}

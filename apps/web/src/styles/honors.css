@@ -1,0 +1,53 @@
+/* Honours: titles held for one day. Every honour uses --honor (TF2's
+   Self-Made green), so the family reads as one. */
+
+.hn-rosette {
+	flex: none;
+}
+
+/* The XP an honour adds while held: a small gold tag. */
+.hn-boost {
+	display: inline-block;
+	padding: 3px 5px 2px;
+	/* The TF2 label face has no "%": plain bold text reads cleanly. */
+	font-family: var(--rn-text);
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1;
+	color: var(--rn-ink);
+	white-space: nowrap;
+	background: var(--rn-fill-gold);
+	border-radius: var(--rn-r-label);
+	box-shadow: var(--rn-bevel);
+}
+
+/* Worn by a merc: the rosette and the title on a dark tag, so the green
+   reads on tan and on dark. */
+.hn-held {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 3px 8px;
+	align-items: center;
+	max-width: 100%;
+	padding: 3px 6px 2px;
+	background: rgba(42, 39, 37, 0.92);
+	border-radius: var(--rn-r-label);
+}
+
+.hn-held__one {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	font-family: var(--rn-label);
+	font-size: 14px;
+	line-height: 1;
+	color: color-mix(in srgb, var(--honor) 80%, #fff);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* On a merc in the lineup there is little room. */
+:is(.sq-tag, .sq-plate) .hn-held__one {
+	gap: 3px;
+	font-size: 12px;
+}

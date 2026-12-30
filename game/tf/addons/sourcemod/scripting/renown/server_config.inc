@@ -34,6 +34,8 @@ public void OnRenownContractConfigResponse(HTTPResponse response, any value)
     ApplyRenownSmissmasConfig(root);
     // The admin's Expedition sizes (exp_config.inc).
     ApplyRenownExpeditionTunables(root);
+    // And the XP for kills, assists and time (play_xp.inc).
+    ApplyRenownPlayXpTunables(root);
     if (!root.HasKey("contracts"))
     {
         return;

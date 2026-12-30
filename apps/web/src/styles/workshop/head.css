@@ -1,0 +1,83 @@
+/* The Mission workshop's frame and the lines on top of the sky. */
+
+.ws {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 18px;
+	width: 100%;
+	max-width: 1080px;
+}
+
+.ws-head {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	min-width: 0;
+	color: var(--rn-cream);
+}
+
+.ws h1 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: clamp(34px, 6vw, 56px);
+	font-weight: 400;
+	line-height: 0.95;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.ws h2 {
+	margin: 0;
+	font-family: var(--rn-display);
+	font-size: 26px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.ws h2 small {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: var(--rn-ink-soft);
+}
+
+.ws p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.55;
+}
+
+/* These lines stand on the sky, which is pale in places: a dark plate keeps
+   them readable. */
+.ws-save,
+.ws-about,
+.ws-head > .ws-link {
+	justify-self: start;
+	padding: 6px 12px;
+	color: var(--rn-cream);
+	background: rgba(30, 26, 23, 0.86);
+	border-radius: var(--rn-r-control);
+}
+
+.ws-save.is-bad {
+	color: #fff3e2;
+	background: var(--rn-red-dark);
+}
+
+.ws-save .rn-textlink {
+	color: inherit;
+}
+
+.ws-about {
+	max-width: 70ch;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.ws-link {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}

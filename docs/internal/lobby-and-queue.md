@@ -67,7 +67,7 @@ Example data: `tools/dev-mock-party.ts` gives each example merc a class (`MOCK_C
 
 ## Lobby background: the live map
 
-Picked on the Loadout's Lobby backgrounds shelf (`/loadout#lobby`, `lobby/lobby-looks.tsx`); the main menu has no Background button.
+Picked on the Loadout's Lobby backgrounds shelf (`/loadout#lobby`, `lobby/lobby-looks.tsx`); the main menu has no Background button. The choice is an equipped cosmetic (slots `lobby` and `loading`), see [Cosmetics](./cosmetics.md#lobby-backgrounds-and-loading-screens).
 
 Each mission gets one of the best three spots of its map, kept in local storage.
 
@@ -198,6 +198,10 @@ The heartbeat answer names the queue's roster for the server: `queued`, every me
 **Who is still waited for** is `CountRenownInboundWaiting`: a merc on the roster who is not in play, for at most `renown_inbound_hold` seconds (2 minutes by default, 0 turns it off) from when the server first heard of them. A no-show holds the others that long, then the mercs who are in are readied. While anyone is waited for, a ready-up by hand that would start the wave is held back too, and the server readies that merc once everyone is in or the wait ends. TF2's own 150-second countdown, which starts once some mercs are ready, still runs as usual.
 
 **Who of a party is in the server** is `arrivedAt` on each member of the party answer (`GET` and `POST /api/renown/party`): when that member's game client joined the server the queue sent the party to, ISO 8601 UTC, or null. It is stored on the party document for its current match (`arrivals`, `apps/server/src/party-arrivals.ts`), so it lasts the mission, not only the ticket's 45-second hold. The game server's arrival call sets it, for a ticket of that party whose slot on that server is ready and held; a repeated arrival keeps the first time. It goes back to null when the party leaves the queue or is matched again, when the member leaves the party, when the server's live match report shows another run or a won run, and for a member that report no longer lists. Only members of the same party see it. The Play screen's green check reads it, in a party of two or more, never solo.
+
+## Private servers
+
+A Renown Pass holder takes an empty public server out of the queue and picks who may join it. The queue never seats anyone on it until it goes back. Rules, routes and how to test: [private-servers.md](./private-servers.md).
 
 ## Servers on demand
 

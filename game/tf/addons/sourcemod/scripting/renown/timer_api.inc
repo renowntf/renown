@@ -66,6 +66,14 @@ void SubmitRenownTimedRun()
     }
     body.Set("splitsMs", splits);
     delete splits;
+    // For the Elite XP (game-data elite-xp.ts). The API works the time out
+    // itself too and takes the shorter one. An API from before this field
+    // refuses the whole run, so the API goes live first.
+    int fiveStarSeconds = GetRenownFiveStarSeconds(g_TimerStartWave, g_TimerSplitCount);
+    if (fiveStarSeconds > 0 && g_TimerFinishedInvalid[0] == '\0')
+    {
+        body.SetInt("fiveStarSeconds", fiveStarSeconds);
+    }
     if (g_TimerFinishedInvalid[0] != '\0')
     {
         JSONObject invalid = new JSONObject();

@@ -18,6 +18,8 @@ import { useWatchMatch } from "../use-watch";
 import { LiveBoard } from "./live-board";
 import { WatchList } from "./live-watch-list";
 
+import "../../styles/live.css";
+
 /** The server of a watch page address (/live/<serverId>), or null. */
 export function watchedServerId(pathname: string | null): string | null {
 	const found = (pathname ?? "").match(/^\/live\/([A-Za-z0-9_-]{1,64})\/?$/);

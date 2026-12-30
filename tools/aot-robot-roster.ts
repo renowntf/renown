@@ -1,6 +1,7 @@
 // Builds the robot roster of the Attack on Teufort missions Renown runs: every
 // robot the AOT population files of its routes send (aot-routes.ts, both
-// sides, and the map pool's routes), the same way tools/robot-roster.ts reads
+// sides, and the pool maps the Collector's Book files; the other pool maps
+// play the same two files), the same way tools/robot-roster.ts reads
 // TF2's stock missions. The popfiles come from the AOT repository at the
 // commit tools/aot.lock.json pins; their #base files (robot_standard.pop and
 // the rest) from that commit when it has them, else from TF2's
@@ -19,10 +20,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import {
-	AOT_MISSION_ROUTES,
-	AOT_POOL_ROUTES,
-} from "../packages/game-data/src/aot-routes";
+import { AOT_BOOK_ROUTES } from "../packages/game-data/src/aot-routes";
 import { rosterSummary } from "./robot-roster/build";
 import { buildRosterWithLines } from "./robot-roster/popfile-lines";
 import {
@@ -66,7 +64,7 @@ const read = (file: string) =>
  * it under (the route's popfile). Defend and Attack load the same file. */
 const missions = [
 	...new Map(
-		[...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES].map((route) => [
+		AOT_BOOK_ROUTES.map((route) => [
 			route.popfile,
 			{
 				id: route.popfile,

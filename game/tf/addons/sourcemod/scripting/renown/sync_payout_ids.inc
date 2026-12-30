@@ -108,6 +108,8 @@ void AddRenownPayoutHeaders(int client, HTTPRequest request)
         strcopy(paid, sizeof(paid), "none");
     }
     request.SetHeader("X-Renown-Payouts", "%s", paid);
+    // This plugin can hand out the tokens picked on the site (tokens.inc).
+    request.SetHeader("X-Renown-Token-Grants", "1");
     if (g_RenownPayoutsHeld || g_RenownPayoutsHeldFor[client])
     {
         request.SetHeader("X-Renown-Payouts-Hold", "1");
@@ -191,5 +193,6 @@ public void RenownTest_PayoutIds()
     AssertFalse("the first is still known", AddRenownPaidPayout(paid, "0123456789ab"));
     AssertTrue("a seventh is paid", AddRenownPaidPayout(paid, "000000000006"));
     AssertStrEq("six whole ids are kept", paid, "000000000006,000000000005,000000000004,000000000003,000000000002,000000000001");
+    CheckRenownFreelanceTokenKeys();
 }
 #endif

@@ -17,6 +17,9 @@
 // marker must be TF2's own, not one Renown made.
 // Each marker's health is printed every 0.5 s: it must climb. Before 12 Dec
 // 2026 it sat at 1 forever on the Linux servers (see revives_native.inc).
+// Each revive must count once for the helper: one in the records and one in
+// the "Hold the line" contract (renowntf/renown#140). The test says a wave
+// runs, because a revive counts only in one.
 // Prints "revive live: PASS|FAIL" lines, then "revive live: DONE failed=N"
 // (bun tools/plugin-test.ts --live revive).
 #define RENOWN_REVIVE_TEST_TAG "[RENOWN TEST] revive live:"
@@ -42,6 +45,27 @@ int g_RenownReviveTestHelper;
 int g_RenownReviveTestMarker = INVALID_ENT_REFERENCE;
 float g_RenownReviveTestStart;
 float g_RenownReviveTestDeathOrigin[3];
+int g_RenownReviveTestRecord;
+int g_RenownReviveTestCounted;
+#define RENOWN_REVIVE_TEST_CONTRACT "season-revival-line"
+
+// The helper's count on the revive contract, or -1 without the contract.
+int GetRenownReviveTestCount(int helper)
+{
+    int contract = FindContractIndex(RENOWN_REVIVE_TEST_CONTRACT);
+    return contract == -1 ? -1 : g_ContractProgress[helper][contract];
+}
+
+bool CheckRenownReviveTestCounts(int helper)
+{
+    int record = g_Stats[helper][Stat_Revives] - g_RenownReviveTestRecord;
+    int before = g_RenownReviveTestCounted;
+    int counted = GetRenownReviveTestCount(helper) - before;
+    bool passed = record == 1 && before != -1 && counted == 1;
+    PrintToServer("%s %s counts (round %d): the helper's records got %d revive, contract %s got %d (from %d)", RENOWN_REVIVE_TEST_TAG,
+        passed ? "PASS" : "FAIL", g_RenownReviveTestRound, record, RENOWN_REVIVE_TEST_CONTRACT, counted, before);
+    return passed;
+}
 
 int FindOrMakeRenownReviveTestClient(const char[] name)
 {
@@ -79,6 +103,7 @@ void ReadyRenownReviveTestClient(int client)
 // Ends the check: one DONE line, and the server quits when the runner asked.
 void FinishRenownReviveTest()
 {
+    g_RenownWaveCountingTest = -1;
     PrintToServer("%s DONE failed=%d", RENOWN_REVIVE_TEST_TAG, g_RenownReviveTestFailed);
     if (FindCommandLineParam("-renown_test_quit"))
     {
@@ -108,6 +133,10 @@ public Action Command_RenownTestRevive(int args)
     g_RenownReviveTestOwner = GetClientUserId(owner);
     g_RenownReviveTestHelper = GetClientUserId(helper);
     g_RenownReviveTestRound = 1;
+    g_RenownWaveCountingTest = 1;
+    // A stand-in has no saved state to wait for; without a Steam ID nothing
+    // of it is saved either.
+    g_StateLoaded[helper] = true;
     EnsureRenownReviveNative();
     g_RenownReviveTestNative = CanUseRenownReviveNative();
     PrintToServer("%s native marker heal %s; owner %d, helper %d", RENOWN_REVIVE_TEST_TAG,
@@ -177,6 +206,8 @@ public Action Timer_RenownReviveTestKill(Handle timer)
     TeleportEntity(helper, away, NULL_VECTOR, NULL_VECTOR);
     SetEntityMoveType(helper, MOVETYPE_NONE);
     g_RenownReviveTestDeathOrigin = origin;
+    g_RenownReviveTestRecord = g_Stats[helper][Stat_Revives];
+    g_RenownReviveTestCounted = GetRenownReviveTestCount(helper);
     // TF2 skips its own marker for bots (CTFPlayer::IsBot reads FL_FAKECLIENT).
     bool tf2Marker = IsRenownReviveTestTf2Round();
     int flags = GetEntityFlags(owner);
@@ -267,7 +298,7 @@ public Action Timer_RenownReviveTestWatch(Handle timer)
         PrintToServer("%s %s revive (round %d): client %d alive after %.1f s, %.0f units from where it died, marker %s, %d marker records left, native marker heal %s",
             RENOWN_REVIVE_TEST_TAG, passed ? "PASS" : "FAIL", g_RenownReviveTestRound, owner, elapsed, distance,
             marker == INVALID_ENT_REFERENCE ? "gone" : "still there", g_ReviveMarkers.Length, CanUseRenownReviveNative() ? "on" : "off");
-        if (!passed)
+        if (!CheckRenownReviveTestCounts(helper) || !passed)
         {
             FailRenownReviveTest();
         }

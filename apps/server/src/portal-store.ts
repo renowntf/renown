@@ -10,6 +10,7 @@ import {
 	DEFAULT_STATS,
 	getPortalSnapshot,
 	withoutContractProgress,
+	workshopMapsMadeBy,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 
@@ -134,11 +135,13 @@ export const readPortalPersonal = Effect.fn("readPortalPersonal")(function* (
 	// With Admin's season reset of XP off, every season's XP counts.
 	const countedSeason =
 		xpSeason(config, new Date(nowMs)) ?? latest?.seasonNumber ?? season.number;
+	const madeMaps = steamId ? workshopMapsMadeBy(steamId) : [];
 	const personal: PortalPersonal = {
 		defaultStats: latest ? playerStatsFromProgress(latest) : DEFAULT_STATS,
 		profile: {
 			...profile,
 			badges: stored?.badges ?? profile.badges,
+			...(madeMaps.length > 0 ? { madeMaps } : {}),
 			// Imprints bought with Australium bars (spell-bars.ts), and those
 			// an older site record lists.
 			ownedSpellItems: [

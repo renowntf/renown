@@ -1,13 +1,15 @@
 import {
 	loadoutFromBackpack,
 	type SteamBackpackItem,
+	tauntItemsOf,
 	type TfLoadout,
 } from "@renown/game-data";
 import { z } from "zod";
 
 // One read of a merc's Steam backpack (IEconItems_440 GetPlayerItems) with the
 // Web API key, as the loadout each class wears. Only defindexes, qualities and
-// looks are passed on: no item ids, no trade data. Who may call this, and how
+// looks are passed on, and which of our taunts are in it: no item ids, no
+// trade data. Who may call this, and how
 // often, is steam-loadout-cache.ts's business.
 
 const STEAM_API = "https://api.steampowered.com";
@@ -18,7 +20,12 @@ const TIMEOUT_MS = 8000;
 const MAX_ITEMS = 10_000;
 
 export type SteamLoadout =
-	| { kind: "public"; loadout: TfLoadout }
+	| {
+			kind: "public";
+			loadout: TfLoadout;
+			/** Catalog items of the taunts in the backpack, equipped or not. */
+			taunts: string[];
+	  }
 	| { at: number; kind: "private" }
 	/** No Steam key on this API. */
 	| { kind: "off" }
@@ -66,9 +73,14 @@ export function readBackpackAnswer(body: unknown, now: number): SteamLoadout {
 	if (status !== 1) {
 		return { kind: "unavailable" };
 	}
-	// Only equipped items count; a malformed one is left out on its own.
+	// Only equipped items count for the loadout, and any taunt for the taunts;
+	// a malformed one is left out on its own.
 	const equipped: SteamBackpackItem[] = [];
+	const defindexes: number[] = [];
 	for (const raw of items ?? []) {
+		if (raw && typeof raw === "object" && "defindex" in raw) {
+			defindexes.push(Number(raw.defindex));
+		}
 		if (
 			!(raw && typeof raw === "object" && "equipped" in raw) ||
 			!Array.isArray((raw as { equipped: unknown }).equipped)
@@ -86,6 +98,7 @@ export function readBackpackAnswer(body: unknown, now: number): SteamLoadout {
 			{ result: { items: equipped, status: 1 } },
 			new Date(now)
 		),
+		taunts: tauntItemsOf(defindexes),
 	};
 }
 

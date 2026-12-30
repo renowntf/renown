@@ -49,5 +49,11 @@ For new wave bar pictures in the popfiles, `bun tools/workshop-import.ts icons
 Without a store the site still runs, but models, sounds, TF2 fonts and map art
 are missing, and the tests that read them fail. The files come from a TF2
 install: `tools/tf-loadout`, `tools/map3d`, `tools/mapshots`,
-`tools/tf-badges` and the `tools/*-icons.py` scripts export them from the
-game's files.
+`tools/tf-badges`, `tools/pool-photos.ts` and the `tools/*-icons.py` scripts
+export them from the game's files.
+
+`tools/tf-unusuals.py` exports the Unusual hat effects from the game's
+particle files, as JSON and WebP under
+`apps/web/public/assets/renown/tf/unusuals/`. Those files are Valve's work
+too, so all of the folder, JSON included, is a TF2 file here. `index.json`
+lists the effects the site can play; without the folder no hat shows one.

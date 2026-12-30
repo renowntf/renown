@@ -4,7 +4,9 @@
 // visit (GET /api/renown/admin/me) and shows only the areas it answers.
 //
 // - admin: every area, and the only role that grants or takes back `mod`.
-// - mod: Overview, Moderation (chat, trace, match ratings) and Players.
+// - mod: Overview, Moderation (chat, trace, match ratings), Players and
+//   Applications (who may answer which: applications.ts answeredBy) and
+//   Creators (Workshop items: workshop-submissions.ts).
 //   Support, Season and content, Servers and Team stay admin only.
 
 import { playerNameText } from "./chat";
@@ -17,6 +19,8 @@ export const ADMIN_AREAS = [
 	"overview",
 	"moderation",
 	"players",
+	"applications",
+	"creators",
 	"support",
 	"season",
 	"servers",
@@ -26,7 +30,7 @@ export type AdminArea = (typeof ADMIN_AREAS)[number];
 
 const AREAS_OF: Readonly<Record<StaffRole, readonly AdminArea[]>> = {
 	admin: ADMIN_AREAS,
-	mod: ["overview", "moderation", "players"],
+	mod: ["overview", "moderation", "players", "applications", "creators"],
 };
 
 /** The staff role of an account's stored role, or null for everyone else. */
@@ -91,15 +95,26 @@ export interface StaffAction {
 /** The answer of GET /api/renown/admin/overview. */
 export interface AdminOverview {
 	actions: StaffAction[];
+	/** Applications that wait for an answer. */
+	applications: number;
 	/** Mutes and chat bans in force. */
 	mutes: number;
+	/** The newest Renown Passes staff gave and ended, for the staff log. */
+	passes: StaffAction[];
 	/** Chat reports that wait for staff. */
 	reports: number;
+	/** Workshop items that wait for an answer. */
+	submissions: number;
 	/** The newest role changes, for the staff log. */
 	roles: TeamLogEntry[];
 	/** The newest timed runs staff marked, for the staff log. */
 	runs: StaffAction[];
 }
+
+const parseActions = (value: unknown): StaffAction[] =>
+	Array.isArray(value)
+		? value.flatMap((entry) => parseAction(entry) ?? [])
+		: [];
 
 function parseAction(value: unknown): StaffAction | null {
 	if (!isRecord(value)) {
@@ -131,16 +146,17 @@ export function parseAdminOverview(value: unknown): AdminOverview | null {
 		return null;
 	}
 	return {
-		actions: value.actions.flatMap((entry) => parseAction(entry) ?? []),
+		actions: parseActions(value.actions),
+		applications: count(value.applications),
 		mutes: count(value.mutes),
+		// An older API sends no passes, roles or runs.
+		passes: parseActions(value.passes),
 		reports: count(value.reports),
-		// An older API sends none.
 		roles: Array.isArray(value.roles)
 			? value.roles.flatMap((entry) => parseTeamLog(entry) ?? [])
 			: [],
-		runs: Array.isArray(value.runs)
-			? value.runs.flatMap((entry) => parseAction(entry) ?? [])
-			: [],
+		runs: parseActions(value.runs),
+		submissions: count(value.submissions),
 	};
 }
 
@@ -160,6 +176,8 @@ export interface AdminPlayer {
 	lastGame: { at: string; serverId: string | null } | null;
 	links: PlayerLink[];
 	name: string;
+	/** The Renown Pass in force; null without one. */
+	pass: { until: string } | null;
 	role: StaffRole | null;
 	steamId: string | null;
 	/** The site account; null for a merc who only played. */
@@ -197,6 +215,7 @@ function parsePlayer(value: unknown): AdminPlayer | null {
 					serverId: str(value.lastGame.serverId),
 				}
 			: null;
+	const passUntil = isRecord(value.pass) ? str(value.pass.until) : null;
 	return {
 		banned: value.banned === true,
 		chatMute: parseMute(value.chatMute),
@@ -207,6 +226,7 @@ function parsePlayer(value: unknown): AdminPlayer | null {
 			? PLAYER_LINKS.filter((link) => (value.links as unknown[]).includes(link))
 			: [],
 		name: playerNameText(value.name) ?? "",
+		pass: passUntil ? { until: passUntil } : null,
 		role: staffRoleOf(value.role),
 		steamId,
 		userId,

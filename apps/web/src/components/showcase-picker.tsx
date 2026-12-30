@@ -4,7 +4,8 @@
 // and count, the shelf as it will look, the things to pick and the buttons.
 // On a phone it is the site's bottom drawer, where the heading, the shelf
 // and the buttons stay put while the list scrolls between them; on a wider
-// screen the paper card over the dimmed page it has always been.
+// screen the paper card over the dimmed page it has always been. The stats of
+// the profile hero are picked in the same frame (profile-hero/stat-picker.tsx).
 
 import {
 	Credenza,
@@ -12,8 +13,54 @@ import {
 	CredenzaTitle,
 	useCredenzaPhone,
 } from "@renown/ui/components/credenza";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+
+/** The paper card on a wide screen: it takes the focus while it is open,
+ * gives it back after, and Escape closes it. */
+function PickerCard({
+	children,
+	onClose,
+	title,
+}: {
+	children: ReactNode;
+	onClose: () => void;
+	title: string;
+}) {
+	const card = useRef<HTMLElement>(null);
+	const close = useRef(onClose);
+	close.current = onClose;
+	useEffect(() => {
+		const before = document.activeElement;
+		card.current?.focus();
+		const onKey = (event: KeyboardEvent) => {
+			if (event.key === "Escape" && !event.defaultPrevented) {
+				// Taken: the page's own Escape (back, the menu) must not run too.
+				event.preventDefault();
+				close.current();
+			}
+		};
+		document.addEventListener("keydown", onKey);
+		return () => {
+			document.removeEventListener("keydown", onKey);
+			if (before instanceof HTMLElement) {
+				before.focus();
+			}
+		};
+	}, []);
+	return (
+		<section
+			aria-label={title}
+			aria-modal="true"
+			className="sc-picker"
+			ref={card}
+			role="dialog"
+			tabIndex={-1}
+		>
+			{children}
+		</section>
+	);
+}
 
 export function ShowcasePicker({
 	children,
@@ -71,12 +118,7 @@ export function ShowcasePicker({
 				tabIndex={-1}
 				type="button"
 			/>
-			<section
-				aria-label="Pick your showcase"
-				aria-modal="true"
-				className="sc-picker"
-				role="dialog"
-			>
+			<PickerCard onClose={() => onOpenChange(false)} title={title}>
 				<header className="sc-picker__head">
 					<div>
 						<h3>{title}</h3>
@@ -86,7 +128,7 @@ export function ShowcasePicker({
 				{shelf}
 				<div className="sc-picker__list">{children}</div>
 				<footer className="sc-picker__foot">{foot}</footer>
-			</section>
+			</PickerCard>
 		</div>,
 		document.body
 	);

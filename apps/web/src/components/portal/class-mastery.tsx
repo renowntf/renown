@@ -23,8 +23,8 @@ import {
 } from "@renown/game-data";
 import { type CSSProperties, type ReactNode, useId } from "react";
 
-import { BadgeStill } from "../badge-3d/badge-model-3d";
 import { badgeModelName } from "../badge-3d/badge-models";
+import { BadgeStill } from "../badge-3d/badge-still";
 import { classPicture } from "../class-mark-rules";
 import { GrandMasteryReward, MasteryFinalReward } from "./class-mastery-reward";
 import { formatNumber, Meter, Rule } from "./shared";

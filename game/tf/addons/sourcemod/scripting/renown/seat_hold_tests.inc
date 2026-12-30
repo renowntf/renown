@@ -21,6 +21,10 @@ void RunRenownSeatHoldTests()
     // Defined in afk_kick_tests.inc.
     RunRenownTestSuite("AFK mercs moved out", RenownTest_AfkKick);
     RunRenownTestSuite("an AFK merc's slot", RenownTest_AfkKickSlot);
+    // Defined in demos_tests.inc.
+    RunRenownTestSuite("run recordings", RenownTest_DemoSteps);
+    RunRenownTestSuite("run recording names", RenownTest_DemoNames);
+    RunRenownTestSuite("SourceTV's seat", RenownTest_DemoSeat);
 }
 
 void AddRenownSeatTestHold(const char[] steamId, int since)
@@ -339,3 +343,4 @@ public void RenownTest_InboundHold()
 }
 
 #include "renown/afk_kick_tests.inc"
+#include "renown/demos_tests.inc"

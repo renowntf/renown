@@ -19,6 +19,8 @@ import { ClassMark } from "../class-mark";
 import { useClassClears } from "../use-class-clears";
 import { formatNumber } from "./shared";
 
+import "../../styles/robots.css";
+
 export function MissionClassClears({
 	authenticated,
 	popfile,

@@ -281,7 +281,7 @@ once, as in every mode. On top of it each credit pickup fills the picker's
 **haul**: bonus XP that only becomes theirs when they take it out on the RED
 Teleporter.
 
-The credit XP hint carries the haul ("Haul 1240 XP · Teleporter soon"),
+The XP hint carries the haul ("Haul 1240 XP · Teleporter soon"),
 and `!live` shows it with the state of the Teleporter. Extractions, the XP
 banked and the best haul are counted in your stats, and a contract can ask for
 extractions or for the XP taken out. Extraction only runs in Expeditions;
@@ -339,7 +339,7 @@ If the Courier is stuck it jumps after one second and is moved on to the next
 point of its path after four.
 
 On a map without a nav mesh the escort stays off, and the standing Engineers
-from the old objective take its place.
+from the old objective take its place. Short [side quests](/docs/side-quests) come up either way.
 
 </Accordion>
 </Accordions>
@@ -441,7 +441,7 @@ TF2's own HUD stays as it is. A Renown server adds a few lines of its own, each 
 
 <HudMap />
 
-Over robots in the world, the last robots of a wave can carry a marker with their distance, for mercs who turn on `!callouts` (see the shared combat rules below). Under the objective's line, a small arrow says which way to turn when the objective is out of view, and where the nearest of the last robots is; `!arrows` turns it off. Announcements arrive as a HUD notice and one chat line.
+Over robots in the world, the last robots of a wave can carry a marker with their distance, for mercs who turn on `!markers` (see the shared combat rules below). Under the objective's line, a small arrow says which way to turn when the objective is out of view, and where the nearest of the last robots is; `!arrows` turns it off. Announcements arrive as a HUD notice and one chat line.
 
 ## Reviving a merc
 
@@ -487,13 +487,13 @@ clear time never depends on a lucky roll.
 </Accordion>
 <Accordion title="Last robots, the guide and chat commands">
 
-- Robot callouts mark the last robots of a wave for the mercs who turn them on with `!callouts` (or in `!settings`); they are off until you do. Once 3 or fewer robots are left to destroy (the server setting `renown_last_robots`, 0 turns callouts off for everyone), every robot still alive gets a marker above it, "Robot", "Giant robot" or "Tank", with the distance, seen through walls. `!spot` marks them once, for 8 seconds. Sentry Busters keep TF2's own warning, and Invasion has no markers.
+- Robot markers mark the last robots of a wave for the mercs who turn them on with `!markers` (or in `!settings`); they are off until you do. Once 3 or fewer robots are left to destroy (the server setting `renown_last_robots`, 0 turns them off for everyone), every robot still alive gets a marker above it, "Robot", "Giant robot" or "Tank", with the distance, seen through walls. `!spot` marks them once, for 8 seconds. Sentry Busters keep TF2's own warning, and Invasion has no markers. `!callout` marks a place on the map for your squad instead ([Commands](/docs/commands)).
 - Arrows are on for everyone; `!arrows` (or `!settings`) turns them off for you, and the choice is kept. A short line such as "◄ Civilian · 45 m" shows the way to the objective (the Civilian or Courier, the live Raid point, an open Teleporter, the cart on Attack on Teufort, or the bomb once it is close to the hatch) while it is out of your view and not close. Once the last robots can be marked, a second line points at the nearest one.
 - Robots, Tanks and bosses have no outline. Your teammates do, through walls, and so do the bomb, the Civilian and what you can pick up.
 - New players can type `!guide` (or `!help`, or open `!renown` > Settings and help > How it works) on any server for a short in-game guide to the modes, the chat commands, Australium bars, tokens and spells. Every command is on [Chat commands](/docs/commands).
 - Every screen of the `!renown` menu has its own command too: `!live` (or `!match`), `!playlist`, `!stats`, `!contracts`, `!mastery`, `!records`, `!tokens`, `!spells`, `!armory`, `!ranks`, `!rank`, `!shop`, `!pass`, `!merc`, `!settings`, `!guide` (or `!help`) and `!site`. `!renown contracts` works the same way.
 - Every screen looks the same: a title, one line about it, then the items, then Back and Exit. Back leads to the group the screen is in. `!heads`, `!robots` and `!perks` open Live match, which lists your head sack, the robot kinds you met and your Gauntlet perks. `!achievements` opens the site.
-- `!settings` gathers the run timer HUD, robot callouts, arrows and your trail (`!trails`). The trail menu leads Back to it.
+- `!settings` gathers the run timer HUD, robot markers, arrows and your trail (`!trails`). The trail menu leads Back to it.
 
 </Accordion>
 </Accordions>

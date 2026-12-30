@@ -7,6 +7,10 @@ import {
 	cosmeticItem,
 	SANTA_HAT,
 	SHEEN_KILLSTREAK_TIER,
+	sheenItems,
+	sheenNumber,
+	type WeaponSheens,
+	weaponById,
 } from "@renown/game-data";
 
 // What a merc's Locker look puts on their merc in game (renown/equip.inc).
@@ -21,7 +25,8 @@ import {
 // cosmetic only, and shown only on Renown servers.
 //
 // The merc's weapons wear two more looks (renown/weapon_looks.inc): the
-// killstreak sheen in the sheen slot, on every weapon, and solid gold on
+// killstreak sheen in the sheen slot, on every weapon (or the one picked for
+// a weapon, which wins on that weapon), and solid gold on
 // each weapon the merc owns the Australium copy of. Both are attributes TF2
 // itself reads, and neither changes what a weapon does.
 //
@@ -226,16 +231,24 @@ export interface InGameWeapons {
 	killstreak?: number;
 	/** TF2's sheen number, 1 to 7. */
 	sheen?: number;
+	/**
+	 * The sheens picked for one weapon, which win over the two above. `items`
+	 * are the weapon's item definitions, its copies too; there only when the
+	 * merc has picked one.
+	 */
+	sheens?: { items: number[]; killstreak: number; sheen: number }[];
 }
 
 /**
  * The looks a merc's weapons wear in game: the equipped sheen, and every
  * Australium weapon worn (owned and not taken off). Give it a look and a list
- * already checked (cosmetics-store lookOf and wornWeaponsOf).
+ * already checked (cosmetics-store lookOf and wornWeaponsOf), and the sheens
+ * picked for single weapons (weapon-sheens-store.ts weaponSheensOf).
  */
 export function inGameWeapons(
 	look: CosmeticLoadout,
-	wornWeapons: readonly string[]
+	wornWeapons: readonly string[],
+	weaponSheens: WeaponSheens = {}
 ): InGameWeapons {
 	const gold = new Set<number>();
 	for (const id of wornWeapons) {
@@ -253,6 +266,22 @@ export function inGameWeapons(
 	if (sheen?.kind === "sheen" && sheen.sheen) {
 		weapons.killstreak = SHEEN_KILLSTREAK_TIER;
 		weapons.sheen = sheen.sheen;
+	}
+	const picked = Object.entries(weaponSheens).flatMap(([weaponId, sheenId]) => {
+		const weapon = weaponById(weaponId);
+		const number = sheenNumber(sheenId);
+		return weapon && number
+			? [
+					{
+						items: sheenItems(weapon),
+						killstreak: SHEEN_KILLSTREAK_TIER,
+						sheen: number,
+					},
+				]
+			: [];
+	});
+	if (picked.length > 0) {
+		weapons.sheens = picked;
 	}
 	return weapons;
 }

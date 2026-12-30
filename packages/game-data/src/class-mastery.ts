@@ -9,6 +9,13 @@
 // goal. They also filter on player_class, the class of the merc who did it,
 // which the plugin has to add to the event before these can count.
 //
+// How the targets were chosen (#216): from what mercs do in an hour as the
+// class, measured over 46 hours of live play. Ranks I to V ask for about 1,
+// 3, 6, 12 and 24 more hours, each clearly more than the one before. A target
+// that already asked for more stayed. Raise a target, never lower one: a game
+// server may still hold more progress than the lower one. A rank done at an
+// older target stays done.
+//
 // The three charged robot tiers have a track of the same shape, with the same
 // ranks and XP (charge-mastery.ts). They are no classes, so they count for no
 // Grand Mercenary.
@@ -153,7 +160,7 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Scout",
 		pitch: "Run the credits, catch the bomb, never stand still.",
 		steps: [
-			destroy("scout", "Scout", 100),
+			destroy("scout", "Scout", 750),
 			{
 				amountField: "currency",
 				event: "mvm_pickup_currency",
@@ -161,14 +168,14 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 				goal: 25_000,
 				task: "Pick up 25,000 credits as Scout",
 			},
-			giants("scout", "Scout", 15),
+			giants("scout", "Scout", 250),
 			{
 				event: "mvm_kill_robot_delivering_bomb",
 				filters: as("scout"),
-				goal: 10,
-				task: "Stop 10 bomb carriers as Scout",
+				goal: 30,
+				task: "Stop 30 bomb carriers as Scout",
 			},
-			clears("scout", "Scout", 10),
+			clears("scout", "Scout", 15),
 		],
 	},
 	{
@@ -176,23 +183,23 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Soldier",
 		pitch: "Rockets, banners, and a lot of shouting.",
 		steps: [
-			destroy("soldier", "Soldier", 100),
+			destroy("soldier", "Soldier", 750),
 			{
 				event: "player_death",
 				filters: as("soldier", { weapon: WEAPONS.rockets }),
-				goal: 300,
-				task: "Destroy 300 robots with rockets",
+				goal: 1500,
+				task: "Destroy 1,500 robots with rockets",
 			},
-			giants("soldier", "Soldier", 15),
+			giants("soldier", "Soldier", 350),
 			{
 				// TF2's mvm_tank_destroyed_by_players names no player; the
 				// plugin's robot event credits each merc who hit the Tank.
 				event: ROBOT,
 				filters: as("soldier", { robot: "tank" }),
-				goal: 5,
-				task: "Help destroy 5 Tanks as Soldier",
+				goal: 25,
+				task: "Help destroy 25 Tanks as Soldier",
 			},
-			clears("soldier", "Soldier", 10),
+			clears("soldier", "Soldier", 15),
 		],
 	},
 	{
@@ -200,21 +207,21 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Pyro",
 		pitch: "Burn the line and blow the bomb back where it came from.",
 		steps: [
-			destroy("pyro", "Pyro", 100),
+			destroy("pyro", "Pyro", 750),
 			{
 				event: "player_death",
 				filters: as("pyro", { weapon: WEAPONS.fire }),
-				goal: 300,
-				task: "Destroy 300 robots with fire",
+				goal: 1750,
+				task: "Destroy 1,750 robots with fire",
 			},
-			giants("pyro", "Pyro", 15),
+			giants("pyro", "Pyro", 550),
 			{
 				event: "mvm_bomb_reset_by_player",
 				filters: as("pyro"),
-				goal: 10,
-				task: "Send the bomb back 10 times as Pyro",
+				goal: 30,
+				task: "Send the bomb back 30 times as Pyro",
 			},
-			clears("pyro", "Pyro", 10),
+			clears("pyro", "Pyro", 15),
 		],
 	},
 	{
@@ -222,23 +229,23 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Demoman",
 		pitch: "Sticky traps on every gate.",
 		steps: [
-			destroy("demoman", "Demoman", 100),
+			destroy("demoman", "Demoman", 750),
 			{
 				event: "player_death",
 				filters: as("demoman", { weapon: WEAPONS.stickybombs }),
-				goal: 300,
-				task: "Destroy 300 robots with stickybombs",
+				goal: 500,
+				task: "Destroy 500 robots with stickybombs",
 			},
-			giants("demoman", "Demoman", 15),
+			giants("demoman", "Demoman", 250),
 			{
 				// TF2's mvm_tank_destroyed_by_players names no player; the
 				// plugin's robot event credits each merc who hit the Tank.
 				event: ROBOT,
 				filters: as("demoman", { robot: "tank" }),
-				goal: 5,
-				task: "Help destroy 5 Tanks as Demoman",
+				goal: 25,
+				task: "Help destroy 25 Tanks as Demoman",
 			},
-			clears("demoman", "Demoman", 10),
+			clears("demoman", "Demoman", 15),
 		],
 	},
 	{
@@ -246,21 +253,21 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Heavy",
 		pitch: "Hold the front. Nothing gets past the minigun.",
 		steps: [
-			destroy("heavy", "Heavy", 100),
+			destroy("heavy", "Heavy", 750),
 			{
 				event: "player_death",
 				filters: as("heavy", { weapon: WEAPONS.minigun }),
-				goal: 400,
-				task: "Destroy 400 robots with the minigun",
+				goal: 1500,
+				task: "Destroy 1,500 robots with the minigun",
 			},
-			giants("heavy", "Heavy", 25),
+			giants("heavy", "Heavy", 550),
 			{
 				event: "mvm_kill_robot_delivering_bomb",
 				filters: as("heavy"),
-				goal: 10,
-				task: "Stop 10 bomb carriers as Heavy",
+				goal: 300,
+				task: "Stop 300 bomb carriers as Heavy",
 			},
-			clears("heavy", "Heavy", 10),
+			clears("heavy", "Heavy", 15),
 		],
 	},
 	{
@@ -271,25 +278,25 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 			{
 				event: "player_builtobject",
 				filters: as("engineer"),
-				goal: 30,
-				task: "Build 30 buildings as Engineer",
+				goal: 75,
+				task: "Build 75 buildings as Engineer",
 			},
 			{
 				event: "player_death",
 				filters: as("engineer", { weapon: "obj_sentrygun3" }),
-				goal: 300,
-				task: "Destroy 300 robots with a level 3 sentry",
+				goal: 750,
+				task: "Destroy 750 robots with a level 3 sentry",
 			},
-			giants("engineer", "Engineer", 15),
+			giants("engineer", "Engineer", 300),
 			{
 				// mvm_sentrybuster_detonate names the merc a Buster went for,
 				// not one who lived through it, so the task is to stop it.
 				event: ROBOT,
 				filters: as("engineer", { robot: "sentry-buster" }),
-				goal: 5,
-				task: "Help destroy 5 Sentry Busters as Engineer",
+				goal: 60,
+				task: "Help destroy 60 Sentry Busters as Engineer",
 			},
-			clears("engineer", "Engineer", 10),
+			clears("engineer", "Engineer", 15),
 		],
 	},
 	{
@@ -307,18 +314,18 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 			{
 				event: "revive_player_complete",
 				filters: as("medic"),
-				goal: 15,
-				task: "Revive 15 fallen mercs",
+				goal: 20,
+				task: "Revive 20 fallen mercs",
 			},
-			giants("medic", "Medic", 15),
+			giants("medic", "Medic", 150),
 			{
 				amountField: "amount",
 				event: "player_healed",
 				filters: as("medic"),
-				goal: 250_000,
-				task: "Heal 250,000 health as Medic",
+				goal: 300_000,
+				task: "Heal 300,000 health as Medic",
 			},
-			clears("medic", "Medic", 10),
+			clears("medic", "Medic", 15),
 		],
 	},
 	{
@@ -326,21 +333,21 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Sniper",
 		pitch: "Pick off the Medics before the giants ever get close.",
 		steps: [
-			destroy("sniper", "Sniper", 100),
+			destroy("sniper", "Sniper", 500),
 			{
 				event: "player_death",
 				filters: as("sniper", { customkill: "1" }),
-				goal: 50,
-				task: "Land 50 headshots",
+				goal: 450,
+				task: "Land 450 headshots",
 			},
-			giants("sniper", "Sniper", 15),
+			giants("sniper", "Sniper", 120),
 			{
 				event: ROBOT,
 				filters: as("sniper", { robot: "sentry-buster" }),
-				goal: 10,
-				task: "Destroy 10 Sentry Busters before they blow",
+				goal: 40,
+				task: "Destroy 40 Sentry Busters before they blow",
 			},
-			clears("sniper", "Sniper", 10),
+			clears("sniper", "Sniper", 15),
 		],
 	},
 	{
@@ -348,21 +355,21 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 		label: "Spy",
 		pitch: "Sap, stab, and slip out before anyone notices.",
 		steps: [
-			destroy("spy", "Spy", 100),
+			destroy("spy", "Spy", 750),
 			{
 				event: "player_death",
 				filters: as("spy", { customkill: "2" }),
-				goal: 50,
-				task: "Backstab 50 robots",
+				goal: 1250,
+				task: "Backstab 1,250 robots",
 			},
-			giants("spy", "Spy", 10),
+			giants("spy", "Spy", 120),
 			{
 				event: "object_destroyed",
 				filters: as("spy"),
-				goal: 20,
-				task: "Destroy 20 robot buildings as Spy",
+				goal: 50,
+				task: "Destroy 50 robot buildings as Spy",
 			},
-			clears("spy", "Spy", 10),
+			clears("spy", "Spy", 15),
 		],
 	},
 ];

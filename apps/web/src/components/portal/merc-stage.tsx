@@ -62,6 +62,7 @@ export function MercStage({
 	silhouette = false,
 	loadout,
 	hold,
+	poseId,
 	robot,
 	onWear,
 	zoomable = false,
@@ -83,6 +84,9 @@ export function MercStage({
 	 * melee...); the stage picks the primary, or the first weapon held
 	 * rather than worn, when not set. */
 	hold?: string;
+	/** The Catalog pose the merc stands in, given with a loadout: the id in a
+	 * public look. His stand pose for the weapon in his hands without one. */
+	poseId?: string;
 	/** A robot's popfile loadout (robotPreview), built on modelUrl's robot:
 	 * the weapon in its hands, what it wears, BLU, in its stand pose. */
 	robot?: MvmRobotPreview | null;
@@ -118,9 +122,10 @@ export function MercStage({
 						classId: classId as TfClassId,
 						hold,
 						loadout: JSON.parse(outfitKey) as TfClassLoadout,
+						poseId,
 					}
 				: undefined,
-		[classId, hold, outfitKey]
+		[classId, hold, outfitKey, poseId]
 	);
 
 	// A stage whose context the browser took back and gave again is built
@@ -202,7 +207,7 @@ export function MercStage({
 				}
 				className={`${className}__canvas`}
 				data-sound="none"
-				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${robotKey}-${build}-${reload}`}
+				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${poseId ?? ""}-${robotKey}-${build}-${reload}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"

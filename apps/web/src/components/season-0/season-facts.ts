@@ -75,7 +75,7 @@ export const VERSUS: readonly (readonly [string, string, string])[] = [
 	[
 		"Credits",
 		"Spent on upgrades, gone when the mission ends",
-		"Still spent on upgrades, and every credit you pick up is also XP. Living teammates get a share too",
+		"Still spent on upgrades, and every credit you pick up is also XP. Living teammates get a share too. Kills, assists and time pay XP as well",
 	],
 	[
 		"Upgrades",
@@ -148,7 +148,7 @@ export const CHANGES: readonly {
 	},
 	{
 		art: "free",
-		line: "Every medal and title is earned in a match. Nobody can buy what you have.",
+		line: "Every medal is earned in a match. None is for sale.",
 		stock: "Paid Mann Up tickets",
 		title: "Free, nothing for sale",
 	},

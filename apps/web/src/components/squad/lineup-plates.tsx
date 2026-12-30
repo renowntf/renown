@@ -1,8 +1,8 @@
 "use client";
 
 // The tan plates on the floor of the squad lineup, one in front of each
-// merc's feet: their avatar and name in their paint, their title, their
-// class, their status in a party (away, in the queue, in the server), the
+// merc's feet: their avatar and name in their paint, their title, the
+// honour they hold today, their class, their status in a party (away, in the queue, in the server), the
 // numbers and the MVP ribbon on the end screen. Everything about a merc is
 // on their plate, in the room: there is no second list of the squad.
 // A name leads to the merc's profile (lineup-profile.tsx). In a party a
@@ -26,6 +26,7 @@ import { ClassMark } from "../class-mark";
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
+import { HeldTitles } from "../portal/honors";
 import { Glyph } from "../portal/shared";
 import type { Column } from "./lineup-columns";
 import { useNameFit } from "./lineup-name-fit";
@@ -188,6 +189,7 @@ export function MercPlate({
 						{[className, merc.you ? "You" : null].filter(Boolean).join(" · ")}
 					</span>
 				</small>
+				<HeldTitles steamId={merc.steamId} />
 				{/* An arrival is the big check by the merc's head
 				    (lineup-marks.tsx): the plate does not say it again. Every
 				    other status ("Slot held" too) is a word. */}

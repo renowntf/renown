@@ -1,9 +1,10 @@
 // The files a local test run puts on the TF2 test server, and puts back
-// after: the repo's gamedata and mission file names for renown.smx, and the pinned AOT's aot.smx,
-// configs and missions (tools/aot-source.ts). Shared by tools/plugin-test.ts
-// and tools/server-browser-check.ts.
+// after: the repo's gamedata and mission file names for renown.smx, the nav
+// meshes the server package ships (game/tf/maps, from tf-assets), and the
+// pinned AOT's aot.smx, configs and missions (tools/aot-source.ts). Shared by
+// tools/plugin-test.ts and tools/server-browser-check.ts.
 
-import { copyFile, mkdir, readdir, rename, rm } from "node:fs/promises";
+import { chmod, copyFile, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 
 import { aotRuntimeFiles, aotScripting } from "./aot-files";
@@ -15,12 +16,29 @@ export const RENOWN_GAMEDATA = [
 	"renown.revivemarker.txt",
 ];
 
-/** Config files the plugin's own tests read, from addons/sourcemod/configs. */
-const RENOWN_CONFIGS = ["renown_mission_files.cfg"];
+/**
+ * Config files the plugin's own tests read, from addons/sourcemod/configs: the
+ * mission file names, and the contracts a fresh server starts with (#140).
+ */
+const RENOWN_CONFIGS = [
+	"renown_mission_files.cfg",
+	"renown_contracts.seed.cfg",
+	"renown_mvm_contracts.seed.cfg",
+];
 
 /** A plugin that tests something itself: aot_host_check.smx, robot_test.smx. */
 const TEST_PLUGIN = /(?:check|probe|test)\.smx$/i;
 const PARKED = ".parked";
+
+/**
+ * Copies a file over another that may be read-only: the tf-assets files
+ * (nav meshes) are, and so is a copy of one.
+ */
+async function place(from: string, to: string): Promise<void> {
+	await chmod(to, 0o644).catch(() => undefined);
+	await copyFile(from, to);
+	await chmod(to, 0o644);
+}
 
 export interface PluginInstaller {
 	/** Puts a file in place of the server's own, which is kept in `work`. */
@@ -53,11 +71,11 @@ export function pluginInstaller(
 		);
 		const had = await exists(path);
 		if (had) {
-			await copyFile(path, backup);
+			await place(path, backup);
 		}
 		installed.push({ backup, had, path });
 		await mkdir(join(sourcemod, folder), { recursive: true });
-		await copyFile(build, path);
+		await place(build, path);
 	};
 	const installRuntime = async (withRip: boolean) => {
 		// Gamedata renown.smx ships with (revives.inc): the run uses the repo's
@@ -68,6 +86,19 @@ export function pluginInstaller(
 		// The names of the Workshop missions' files (mission_files.inc).
 		for (const name of RENOWN_CONFIGS) {
 			await install(join(scriptingRoot, "../configs", name), name, "configs");
+		}
+		// The nav meshes the live servers get with the package: without them
+		// AOT makes one on a map that has none and loads the map again, in
+		// the middle of the map's checks (#164).
+		const navs = join(scriptingRoot, "../../../maps");
+		const maps = relative(sourcemod, join(server, "tf", "maps")).replaceAll(
+			"\\",
+			"/"
+		);
+		for (const name of (await exists(navs)) ? await readdir(navs) : []) {
+			if (name.endsWith(".nav")) {
+				await install(join(navs, name), name, maps);
+			}
 		}
 		// AOT, the game mode Renown runs on normal maps: the pinned AOT's
 		// aot.smx, its configs and missions (the release's file list).
@@ -112,7 +143,7 @@ export function pluginInstaller(
 		}
 		for (const entry of installed) {
 			if (entry.had && (await exists(entry.backup))) {
-				await copyFile(entry.backup, entry.path);
+				await place(entry.backup, entry.path);
 			} else if (!entry.had) {
 				await rm(entry.path, { force: true });
 			}

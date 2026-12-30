@@ -9,7 +9,12 @@ import {
 import { clearedBefore } from "../mission-progress";
 import { mapHeroImage } from "../playlist-data";
 import type { PartyState } from "../use-party";
-import { chosenMissionPhoto, clearedMissions, queuedEntry } from "./play-state";
+import {
+	actionPending,
+	chosenMissionPhoto,
+	clearedMissions,
+	queuedEntry,
+} from "./play-state";
 
 // Example data only: a fixed day of the schedule and a made-up merc.
 const NOW = new Date("2026-11-30T10:30:00.000Z");
@@ -99,6 +104,30 @@ function queueOf(entryIds: string[], matchEntryId: string | null): PartyQueue {
 		stage: matchEntryId ? "ready" : "searching",
 	};
 }
+
+describe("the button on its way (#319)", () => {
+	const OPEN = { open: true, status: "ready" } as const;
+	const party = (availability: PartyState["availability"]) =>
+		({ availability, status: null }) as unknown as PartyState;
+
+	test("waits for the gate, the servers and the party", () => {
+		const asking = { open: true, status: "loading" } as const;
+		expect(actionPending("ready", 2, party("ready"), asking)).toBe(true);
+		expect(actionPending("loading", 0, party("ready"), OPEN)).toBe(true);
+		expect(actionPending("ready", 2, party("loading"), OPEN)).toBe(true);
+		expect(actionPending("ready", 2, party("ready"), OPEN)).toBe(false);
+	});
+
+	test("closed: enlisting waits for the gate alone", () => {
+		const shut = { open: false, status: "ready" } as const;
+		expect(actionPending("loading", 0, party("loading"), shut)).toBe(false);
+	});
+
+	test("nothing is on its way without a network", () => {
+		const asking = { open: false, status: "loading" } as const;
+		expect(actionPending("offline", 0, party("loading"), asking)).toBe(false);
+	});
+});
 
 describe("the mission a queue shows (#86)", () => {
 	// Two missions on different maps, from different playlists when the

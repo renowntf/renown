@@ -65,6 +65,11 @@ describe("Reading weapon mastery", () => {
 
 	test("a merc reads their own ranks, counts, held keys and titles", async () => {
 		await report([merc(ada.steamId, rocketToFour)]);
+		for (let sent = 0; sent < 2; sent += 1) {
+			await report([
+				merc(ada.steamId, { defindex: ROCKET_LAUNCHER, kills: 1500 }),
+			]);
+		}
 		await report([
 			merc(
 				ada.steamId,
@@ -78,19 +83,19 @@ describe("Reading weapon mastery", () => {
 		expect(data.weapons).toEqual({
 			"direct-hit": {
 				counts: { kills: 30 },
-				goal: 50,
+				goal: 200,
 				progress: 30,
 				rank: 0,
 				strange: strangeRankName(30),
 				strangeCount: 30,
 			},
 			"rocket-launcher": {
-				counts: { giants: 25, kills: 2000, tankDamage: 100_000 },
+				counts: { giants: 75, kills: 5000, tankDamage: 500_000 },
 				goal: 0,
 				progress: 0,
 				rank: 5,
-				strange: strangeRankName(2000),
-				strangeCount: 2000,
+				strange: strangeRankName(5000),
+				strangeCount: 5000,
 			},
 		});
 		expect(data.held).toEqual(
@@ -109,7 +114,7 @@ describe("Reading weapon mastery", () => {
 			titles: [],
 			weapons: {
 				"rocket-launcher": {
-					goal: 2000,
+					goal: 5000,
 					progress: 1500,
 					rank: 4,
 					strange: strangeRankName(1500),

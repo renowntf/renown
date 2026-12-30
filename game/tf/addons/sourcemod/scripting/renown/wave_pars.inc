@@ -289,6 +289,26 @@ int RenownRunStarsFromWaves()
     return par > 0 ? RenownStarsForTime(seconds, par) : 1;
 }
 
+// The five-star time of `waves` waves in a row, from wave `first` (1-based),
+// for the Elite XP of a timed run (timer_api.inc). 0 when one has no par.
+int GetRenownFiveStarSeconds(int first, int waves)
+{
+    if (first < 1 || waves < 1 || first - 1 + waves > RENOWN_MAX_WAVE_RECORDS)
+    {
+        return 0;
+    }
+    int par = 0;
+    for (int index = first - 1; index < first - 1 + waves; index++)
+    {
+        if (g_WavePars[index] <= 0)
+        {
+            return 0;
+        }
+        par += g_WavePars[index];
+    }
+    return par;
+}
+
 // A mission was finished: its star XP for every merc credited with it.
 void PayRenownRunStarXp(int client, int stars)
 {

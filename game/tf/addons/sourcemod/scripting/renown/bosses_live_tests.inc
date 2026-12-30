@@ -4,7 +4,7 @@
 #define _RENOWN_BOSSES_LIVE_TESTS_INCLUDED
 
 // Halloween bosses in a running game (RENOWN_TESTS builds only). Included
-// from renown.sp's test block.
+// from live_tests.inc.
 //
 // sm_renown_test_bosses brings in MONOCULUS! the way a boss wave does and
 // checks it is on TF2's Halloween team, still there and still on that team

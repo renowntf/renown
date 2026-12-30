@@ -4,16 +4,12 @@
  * account, admin). All of them are built from the parts in index.css.
  * ========================================================================== */
 
-/* The sections, in cascade order (one partial each in views/). */
+/* The sections, in cascade order (one partial each in views/). The Mann Co.
+ * Store's are in mann-co.css, which the store imports. */
 @import "./views/halftone.css";
 @import "./views/loadout.css";
 @import "./views/backpack.css";
 @import "./views/store.css";
-@import "./views/mann-co.css";
-@import "./views/mann-co-home.css";
-@import "./views/mann-co-items.css";
-@import "./views/mann-co-dialogs.css";
-@import "./views/mann-co-frame.css";
 @import "./views/contracts.css";
 @import "./views/contracts-tabs.css";
 @import "./views/stats.css";

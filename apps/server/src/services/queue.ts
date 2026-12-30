@@ -65,6 +65,12 @@ export class Queue extends Context.Service<
 	Queue,
 	{
 		/**
+		 * Runs `work` in the queue's turn, so no party is seated while it runs
+		 * (private-server-store.ts takes a server this way). Keep it short:
+		 * every other change to the queue waits for it.
+		 */
+		alone<A, E, R>(work: Effect.Effect<A, E, R>): Effect.Effect<A, E, R>;
+		/**
 		 * A game server says the player arrived. The held slot is let go a
 		 * moment later, when the server counts the player itself. On a ready
 		 * slot the time is kept on the party for the whole mission
@@ -213,6 +219,7 @@ export class Queue extends Context.Service<
 				});
 
 			return Queue.of({
+				alone: (work) => serial(work),
 				// Not one at a time with the rest: a game server must not wait
 				// for a matchmaking pass, and this only shortens one hold.
 				arrived: (steamId, serverId) => noteArrival(runtime, steamId, serverId),

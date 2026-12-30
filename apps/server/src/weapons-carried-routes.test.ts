@@ -62,14 +62,14 @@ describe("Weapon mastery by the item's own job", () => {
 			[
 				merc(ada.steamId, {
 					allies: 5000,
-					charges: 60,
+					charges: 100,
 					defindex: FESTIVE_BUFF_BANNER,
 				}),
 			],
 			NEW_PLUGIN
 		);
 		expect(totalsOf(ada.steamId)?.counts).toEqual({
-			"buff-banner": { allies: 1000, charges: 60 },
+			"buff-banner": { allies: 1000, charges: 100 },
 		});
 		expect(keysFor(news, ada.steamId)).toEqual([
 			"weapon:buff-banner:1",
@@ -81,8 +81,8 @@ describe("Weapon mastery by the item's own job", () => {
 	test("a merc's older progress shows before any new report", async () => {
 		seedTarge(TARGE_PAID);
 		expect(await weaponOf(ada.steamId, "chargin-targe")).toMatchObject({
-			goal: 250,
-			progress: 100,
+			goal: 500,
+			progress: 200,
 			rank: 2,
 			strangeCount: 600,
 		});
@@ -97,19 +97,19 @@ describe("Weapon mastery by the item's own job", () => {
 		expect(await report(targe({ worn: 2000, wornGiants: 100 }), NEW_PLUGIN))
 			.toEqual([]);
 		expect(await weaponOf(ada.steamId, "chargin-targe")).toMatchObject({
-			progress: 100,
+			progress: 200,
 			rank: 2,
 			strangeCount: 600,
 		});
-		const news = await report(targe({ uses: 150 }), NEW_PLUGIN);
+		const news = await report(targe({ uses: 300 }), NEW_PLUGIN);
 		expect(keysFor(news, ada.steamId)).toEqual(["weapon:chargin-targe:3"]);
 		expect(await weaponOf(ada.steamId, "chargin-targe")).toMatchObject({
 			rank: 3,
-			strangeCount: 750,
+			strangeCount: 900,
 		});
 		// The counts stay what the game servers counted.
 		expect(totalsOf(ada.steamId)?.counts["chargin-targe"]).toEqual({
-			uses: 150,
+			uses: 300,
 			worn: 2600,
 			wornGiants: 110,
 		});

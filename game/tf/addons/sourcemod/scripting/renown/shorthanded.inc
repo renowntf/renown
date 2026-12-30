@@ -114,7 +114,7 @@ void RemoveRenownSeatHold(int index)
 // The most mercs the server takes: TF2 turns away anyone past it.
 int GetRenownSeatCapacity()
 {
-    return g_CvarMvmMaxConnectedPlayers == null ? 6 : GetConVarInt(g_CvarMvmMaxConnectedPlayers);
+    return GetRenownMaxMercs();
 }
 
 // Slots taken: humans connected or loading (but except), and held slots of

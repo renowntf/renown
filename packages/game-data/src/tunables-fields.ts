@@ -4,6 +4,7 @@
 // tunables-sections.ts, the checks in tunables-field-check.ts.
 
 import type { BotMultiplierSettings } from "./bot-multiplier";
+import type { HonorRules } from "./honors";
 import type { LevelTuning } from "./levels";
 
 export type TunableKind =
@@ -198,6 +199,19 @@ export interface TunableValues {
 		queuePenalties: boolean;
 		stockTeamSize: number;
 	};
+	/** XP for play and Elite XP (tunables-sections-play.ts). */
+	playXp: {
+		afkShare: number;
+		eliteLimit: number;
+		elitePerSecond: number;
+		giantAssist: number;
+		giantKill: number;
+		playerAssist: number;
+		playerKill: number;
+		robotAssist: number;
+		robotKill: number;
+		time: number;
+	};
 	plugin: {
 		advertLines: readonly string[];
 		advertsAlchemy: boolean;
@@ -211,6 +225,12 @@ export interface TunableValues {
 		extractionSeconds: number;
 		extractionWindow: number;
 		weaponMastery: boolean;
+	};
+	/** Daily honours and region Warlords (honors.ts). */
+	honors: HonorRules;
+	privateServers: {
+		/** Public servers that always stay for everyone else. */
+		keepPublic: number;
 	};
 	recruitment: {
 		checkInXp: number;

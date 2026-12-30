@@ -1,0 +1,16 @@
+[Unit]
+Description=Packs and cleans up the run recordings of the Renown servers (renowntf/renown#290)
+
+[Service]
+Type=oneshot
+User=tf2
+ExecStart=/srv/renown/demo-store.sh
+# 75 = the last run still packs; the next timer run tries again
+SuccessExitStatus=75
+TimeoutStartSec=3600
+# The game comes first
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+CPUQuota=50%
+MemoryMax=512M

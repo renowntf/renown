@@ -9,6 +9,8 @@
 import type { MvmRobotKind } from "@renown/game-data";
 import type { CSSProperties } from "react";
 
+import "../styles/robots/head.css";
+
 export function RobotHead({
 	badge,
 	className,

@@ -155,6 +155,9 @@ export interface StoredSteamCopy {
 	classes: TfLoadout["classes"];
 	private: boolean;
 	readAt: Date;
+	/** Catalog items of the taunts in the backpack (taunt-store.ts). A copy
+	 * from before they were kept has none until the next read. */
+	taunts?: string[];
 }
 
 /** When Steam was asked for this merc, for the rules of steam-loadout-cache.ts. */
@@ -251,6 +254,7 @@ function steamCopy(value: unknown): StoredSteamCopy | null {
 		classes: copy.classes,
 		private: copy.private === true,
 		readAt: copy.readAt,
+		...(Array.isArray(copy.taunts) ? { taunts: copy.taunts } : {}),
 	};
 }
 

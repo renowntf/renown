@@ -29,6 +29,7 @@ if [ -z "$need" ]; then
 fi
 count=$(echo "$need" | grep -c .)
 echo "sync: sending $count objects to $target:$remote"
+# Only this user's own files: an older object can belong to root.
 (cd "$local/objects" && echo "$need" | tar -cf - -T -) |
-	$ssh "$target" "tar -xf - -C '$remote/objects' && find '$remote/objects' -type f -exec chmod 444 {} +"
+	$ssh "$target" "tar -xf - -C '$remote/objects' && find '$remote/objects' -type f -user \"\$(id -un)\" ! -perm 444 -exec chmod 444 {} +"
 echo "sync: done"

@@ -2,6 +2,7 @@ import type { Hono } from "hono";
 
 import type { AppEnv } from "../http";
 import { registerCompletionistsRoutes } from "./completionists";
+import { registerHonorsRoutes } from "./honors";
 import { registerMvmStatsRoutes } from "./mvm-stats";
 
 // Public reads the site calls that no other register call in index.ts
@@ -11,7 +12,9 @@ import { registerMvmStatsRoutes } from "./mvm-stats";
 //   /api/renown/stats/board and /api/renown/stats/community.
 //   Completionists (routes/completionists.ts):
 //   GET /api/renown/stats/completionists.
+//   Honours (routes/honors.ts): GET /api/renown/honors.
 export function registerPublicReadRoutes(app: Hono<AppEnv>): void {
 	registerMvmStatsRoutes(app);
 	registerCompletionistsRoutes(app);
+	registerHonorsRoutes(app);
 }

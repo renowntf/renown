@@ -1,0 +1,17 @@
+/* A map's name in a line of text, as the way in to its profile. */
+.rc-maplink {
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 3px;
+}
+
+.rc-maplink:hover,
+.rc-maplink:focus-visible {
+	color: var(--rn-gold);
+}
+
+.rn-paper .rc-maplink:hover,
+.rn-paper .rc-maplink:focus-visible {
+	color: var(--rn-red);
+}

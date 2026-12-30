@@ -33,6 +33,8 @@ import { robotHealthText, sightingText } from "./robot-sightings";
 import { robotStage } from "./robot-stage";
 import { formatNumber } from "./shared";
 
+import "../../styles/robots.css";
+
 export const ROBOT_KIND_LABELS: Record<MvmRobotKind, string> = {
 	boss: "Boss",
 	giant: "Giant",

@@ -20,7 +20,7 @@ import {
 	setMyBars,
 	useMyCosmetics,
 } from "../cosmetics/my-cosmetics";
-import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
+import { pressedElement } from "../purchase/purchase-page";
 import { playSound } from "../sound";
 import { spellArt } from "./shared";
 
@@ -33,6 +33,9 @@ interface SpellShopOptions {
 	/** Signed in and online: the wallet can be read. */
 	walletOpen: boolean;
 }
+
+/** The receipt is its own chunk: every page mounts this hook, few buy. */
+const loadReceipt = () => import("../purchase/purchase-receipt");
 
 type PurchaseAnswer = {
 	bars?: number;
@@ -59,6 +62,10 @@ export function useSpellShop({
 			toast.error(`You need ${formatBars(item.costBars)}`);
 			return;
 		}
+		// Fetched while the server answers. Without it the buy still counts and
+		// the toast still says so.
+		const from = pressedElement(null);
+		const receipt = loadReceipt().catch(() => null);
 		try {
 			const response = await fetch(
 				new URL("/api/renown/spell-shop/purchase", env.NEXT_PUBLIC_SERVER_URL),
@@ -87,18 +94,22 @@ export function useSpellShop({
 				...current,
 				profile: { ...current.profile, ownedSpellItems: owned },
 			}));
-			playPurchaseFx({
-				balance: result.bars,
-				currency: "bars",
-				detail: "Put it on a weapon in game",
-				image: spellArt(item.spellId),
-				item: item.label,
-				price: item.costBars,
-				target: "loadout",
-			});
+			const balance = result.bars;
+			void receipt.then((fx) =>
+				fx?.playPurchaseFx({
+					balance,
+					currency: "bars",
+					detail: "Put it on a weapon in game",
+					from,
+					image: spellArt(item.spellId),
+					item: item.label,
+					price: item.costBars,
+					target: "loadout",
+				})
+			);
 			toast.success(`${item.label} is yours. Put it on a weapon in game.`);
 		} catch (error) {
-			failPurchaseFx();
+			void receipt.then((fx) => fx?.failPurchaseFx(from));
 			toast.error(
 				error instanceof Error ? error.message : "Could not save this spell"
 			);

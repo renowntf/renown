@@ -138,12 +138,23 @@ public Action Timer_RenownWaveAfk(Handle timer)
             bool absent = !alive && TF2_GetPlayerClass(client) == TFClass_Unknown;
             StepRenownAfkKick(client, counting && (alive || absent), input);
         }
+        else if (IsRenownPlayer(client) && GetClientTeam(client) > view_as<int>(TFTeam_Spectator))
+        {
+            // On the other team: only whether they are AFK, for play_xp.inc.
+            g_WaveAfk[client].Second(false, ReadRenownAfkInput(client, IsPlayerAlive(client)));
+        }
         else if (IsRenownAfkBystander(client))
         {
             StepRenownAfkKick(client, counting, ReadRenownAfkInput(client, false));
         }
     }
     return Plugin_Continue;
+}
+
+// No input for so long that they count as AFK now (play_xp.inc).
+bool IsRenownMercIdle(int client)
+{
+    return g_WaveAfk[client].idle >= RENOWN_AFK_AFTER_SECONDS;
 }
 
 // Did they do anything since a second ago?

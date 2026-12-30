@@ -28,7 +28,7 @@ export interface TauntBarSave {
 
 export const EMPTY_TAUNT_BAR: TauntBarSave = { off: [], slots: [] };
 
-/** A save from the device, with anything that is not ours dropped. */
+/** A save from the device or the API, with anything that is not ours dropped. */
 export function cleanTauntBar(value: unknown): TauntBarSave {
 	if (value === null || typeof value !== "object" || Array.isArray(value)) {
 		return EMPTY_TAUNT_BAR;

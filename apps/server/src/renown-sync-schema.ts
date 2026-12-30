@@ -12,6 +12,7 @@ import {
 	MAX_SERVER_CONTRACTS,
 	type MasteryClassId,
 	MVM_STAT_KEYS,
+	parseMasteryContractId,
 	RUN_STAT_KEYS,
 	SEASON_CONTRACTS,
 	TF_CLASS_IDS,
@@ -381,7 +382,11 @@ export function validateRenownSyncSemantics(
 		if (contract.progress > goal) {
 			return "Contract progress exceeds its goal";
 		}
-		if (contract.completed !== (contract.progress === goal)) {
+		// A mastery rank done at an older, lower target stays done (#216), so
+		// its progress may stand below the goal of today.
+		const doneBefore =
+			contract.completed && parseMasteryContractId(contract.id) !== null;
+		if (!doneBefore && contract.completed !== (contract.progress === goal)) {
 			return "Contract completion state does not match progress";
 		}
 	}

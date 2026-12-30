@@ -1,11 +1,13 @@
 import { checkout, polar, portal } from "@polar-sh/better-auth";
 import { client } from "@renown/db";
+import { emailProviderFromEnv } from "@renown/emails/send";
 import { env } from "@renown/env/server";
 import { MONEY_CHECKOUT_OPEN } from "@renown/game-data";
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { admin } from "better-auth/plugins";
 
+import { accountMails } from "./lib/account-mails";
 import { polarClient } from "./lib/payments";
 import { secondStepPlugins } from "./lib/second-step";
 import { linkProviders, socialLinksOnly } from "./lib/social-links";
@@ -13,6 +15,16 @@ import { steamOpenId } from "./lib/steam-openid";
 import { USER_FIELDS } from "./lib/user-fields";
 
 export function createAuth() {
+	// Null while USESEND_API_KEY or EMAIL_FROM is missing: no mail, no error.
+	const mails = accountMails(
+		emailProviderFromEnv({
+			EMAIL_FROM: env.EMAIL_FROM,
+			EMAIL_REPLY_TO: env.EMAIL_REPLY_TO,
+			USESEND_API_KEY: env.USESEND_API_KEY,
+			USESEND_URL: env.USESEND_URL,
+		}),
+		env.RENOWN_WEB_URL
+	);
 	return betterAuth({
 		// GitHub links to an account with Steam; it never signs in
 		// (lib/social-links.ts). Its email is not the account's and may be
@@ -43,7 +55,9 @@ export function createAuth() {
 		database: mongodbAdapter(client),
 		emailAndPassword: {
 			enabled: true,
+			...mails?.emailAndPassword,
 		},
+		emailVerification: mails?.emailVerification,
 		plugins: [
 			polar({
 				client: polarClient,

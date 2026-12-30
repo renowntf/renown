@@ -1,6 +1,7 @@
 // Which Loadout page an address names. /loadout is the class page,
-// /loadout#lobby the lobby backgrounds, /loadout#hat the Hats shelf,
-// /loadout#taunts the taunt bar (shelves.ts).
+// /loadout#lobby and /loadout#loading the lobby backgrounds and loading
+// screens, /loadout#hat the Hats shelf, /loadout#taunts the taunt bar
+// (shelves.ts).
 //
 // /locker was the old name of the cosmetics shelves. The server sends it on
 // to /loadout with its query (next.config.ts redirects): /locker becomes
@@ -14,15 +15,8 @@
 import { isShelfId, type ShelfId } from "./shelves";
 import { loadoutHref } from "./store-nav";
 
-/** "class" is the nine mercs and their weapons, "lobby" the lobby
- * background and loading screen; the rest are shelves. */
-export type LoadoutPage = "class" | "lobby" | ShelfId;
-
-/** True for a page that is the Loadout's own, not a shelf it shares with
- * the Store. */
-function isOwnPage(value: string): value is "lobby" {
-	return value === "lobby";
-}
+/** "class" is the nine mercs and their weapons; the rest are shelves. */
+export type LoadoutPage = "class" | ShelfId;
 
 /** The shelf an old address opens when its ?kind is missing or unknown. */
 export const OLD_LOCKER_SHELF: ShelfId = "paint";
@@ -56,8 +50,5 @@ export function loadoutAddress(
 		};
 	}
 	const value = hash.replace(HASH_MARK, "");
-	if (isOwnPage(value)) {
-		return { page: value, rewrite: null };
-	}
 	return { page: isShelfId(value) ? value : "class", rewrite: null };
 }

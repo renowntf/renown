@@ -1,8 +1,8 @@
-/* ---------- Robots: the Collector's Book chapter and a robot's file ---------- */
+/* ---------- Robots: a robot's file, bounties and contracts ---------- */
 
-/* The sections, in cascade order (one partial each in robots/). */
-@import "./robots/head.css";
-@import "./robots/plates.css";
+/* The sections, in cascade order (one partial each in robots/). The head
+ * (robot-head.tsx) and the book's plates (portal/collector-book.tsx) are
+ * imported by the components that draw them. */
 @import "./robots/file.css";
 @import "./robots/file-page.css";
 @import "./robots/bounties.css";

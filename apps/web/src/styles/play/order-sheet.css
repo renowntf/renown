@@ -171,3 +171,44 @@
 	color: var(--rn-ink-soft);
 	text-align: center;
 }
+
+/* ---------- Room for what is on its way ---------- */
+
+/* Parts only a merc gets, drawn blank until the party answers. On the page of
+ * a merc who was signed in here last (lib/merc-mark.ts) they hold their place
+ * from the first paint; a guest never sees them. */
+.pl-hold {
+	pointer-events: none;
+}
+
+.pl-sheet {
+	--rn-skel-fill: rgba(42, 39, 37, 0.14);
+	--rn-skel-inset: none;
+}
+
+:root:not([data-merc]) .pl-hold {
+	display: none;
+}
+
+.pl-sheet__facts .is-held > * {
+	visibility: hidden;
+}
+
+/* The tags hang by turns to the left and the right: with a merc's own tag out
+ * of sight, the others already hang as they will without it. */
+:root:not([data-merc]) .pl-sheet__facts:has(> .is-held) > li:nth-child(odd) {
+	rotate: 1deg;
+}
+
+:root:not([data-merc]) .pl-sheet__facts:has(> .is-held) > li:nth-child(even) {
+	rotate: -1.5deg;
+}
+
+/* A tablet shows the facts for the round's line alone (clear-marks.css). */
+@media (max-width: 1180px) {
+	:root:not([data-merc])
+		.pl-sheet.is-compact
+		.pl-sheet__facts:has(> .is-held) {
+		display: none;
+	}
+}

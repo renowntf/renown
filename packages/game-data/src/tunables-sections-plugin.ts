@@ -21,7 +21,7 @@ import type { TunableSection } from "./tunables-fields";
 const PLUGIN_ADVERT_LINES: readonly string[] = [
 	"Host your own TF2 server: {value}{alchemy}{reset}",
 	"Your career, contracts and tokens carry over. Type {cmd}!renown{reset} for the menu.",
-	"Every credit you pick up is XP. See what counts on this map in {cmd}!contracts{reset}",
+	"Kills, assists, credits and time in a run are XP. See what counts on this map in {cmd}!contracts{reset}",
 	"Every record, board and season ranking: {value}{portal}/records{reset}. Type {cmd}!rank{reset} for your place.",
 ];
 

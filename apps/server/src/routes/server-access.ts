@@ -11,6 +11,7 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { dropClaimOn } from "../private-server-store";
 import {
 	readServerAccess,
 	serverAccessSchema,
@@ -22,9 +23,10 @@ import { Database } from "../services/database";
 const SERVER_ID = /^[a-z0-9_-]{1,32}$/;
 
 /**
- * Private servers, set by an admin until Renown Plus can be bought:
+ * A game server's access, set by an admin by hand:
  * GET and POST /api/renown/admin/servers/:serverId/access with
- * { private, allow: [SteamID64...] }. See server-access-store.ts.
+ * { private, allow: [SteamID64...] }. See server-access-store.ts. It wins
+ * over a Pass holder's private server there, which ends.
  */
 export function registerServerAccessRoutes(app: Hono<AppEnv>): void {
 	app.get(
@@ -67,7 +69,10 @@ export function registerServerAccessRoutes(app: Hono<AppEnv>): void {
 					const database = yield* Database;
 					const now = new Date(yield* Clock.currentTimeMillis);
 					const saved = yield* database
-						.run((db) => writeServerAccess(db, serverId, access, now))
+						.run(async (db) => {
+							await dropClaimOn(db, serverId);
+							return writeServerAccess(db, serverId, access, now);
+						})
 						.pipe(orUnavailable("Could not save server access"));
 					// The live server list leaves a private server out.
 					yield* (yield* BootstrapCache).invalidate;

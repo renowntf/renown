@@ -96,6 +96,21 @@ int CountRenownInboundWaiting()
     return waiting;
 }
 
+// Mercs the queue sent who are not connected yet, while they are waited for.
+int CountRenownInboundMissing()
+{
+    int hold = g_CvarInboundHold == null ? 0 : GetConVarInt(g_CvarInboundHold);
+    int missing = 0;
+    for (int index = 0; index < g_InboundCount; index++)
+    {
+        if (GetTime() - g_InboundSeenAt[index] < hold && FindRenownRosterClient(g_InboundSteamIds[index]) == 0)
+        {
+            missing++;
+        }
+    }
+    return missing;
+}
+
 // Seconds the hold may still last, at most.
 int GetRenownInboundHoldLeft()
 {

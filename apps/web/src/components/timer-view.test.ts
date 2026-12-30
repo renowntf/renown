@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseTimerInvalidRuns, parseTimerRun } from "@/components/timer-parse";
+import { eliteXpWords } from "@/components/timer-words";
 import { runSentence } from "@/lib/share-data";
 import { mergeLog } from "./admin/admin-log";
 
@@ -30,6 +31,19 @@ describe("parseTimerRun", () => {
 			wave: 2,
 		});
 		expect(parseTimerRun(RUN)?.invalid).toBeNull();
+	});
+
+	test("keeps the Elite XP, and says it only for a run that counts", () => {
+		const eliteXp = { fiveStarSeconds: 240, secondsSaved: 120, xp: 240 };
+		const run = parseTimerRun({ ...RUN, eliteXp });
+		expect(run?.eliteXp).toEqual(eliteXp);
+		expect(run && eliteXpWords(run)).toBe(
+			"Elite XP: 240 each, 120 s faster than five stars"
+		);
+		const invalid = parseTimerRun({ ...RUN, eliteXp, invalid: CASH });
+		expect(invalid && eliteXpWords(invalid)).toBeNull();
+		const broken = parseTimerRun({ ...RUN, eliteXp: { xp: "240" } });
+		expect(broken && eliteXpWords(broken)).toBeNull();
 	});
 
 	test("a shared invalid run says so, and claims no place", () => {
