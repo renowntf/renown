@@ -151,6 +151,11 @@ span.rn-staff__face {
 	transform: none;
 }
 
+/* What a panel shows starts below the note, which can pull itself up. */
+.admin-section > .rn-staff__callout:not(:last-child) {
+	margin-bottom: 18px;
+}
+
 .rn-staff__callout strong {
 	font-size: 20px;
 	line-height: 1.1;

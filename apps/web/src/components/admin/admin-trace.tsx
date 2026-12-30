@@ -238,7 +238,11 @@ export function AdminTrace() {
 			{problem ? (
 				<LoadFailed
 					onRetry={() => setSearch({ ...search })}
-					text={`${problem.replace(/\.$/, "")}. Try again.`}
+					text={
+						/try again\.$/i.test(problem)
+							? problem
+							: `${problem.replace(/\.$/, "")}. Try again.`
+					}
 				/>
 			) : null}
 			{loading && !rows ? (
