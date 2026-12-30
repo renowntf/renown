@@ -97,7 +97,13 @@ void BeginRenownSession(int client)
         // The squad shares one run: one match, one row each on the boards.
         strcopy(g_ExpSessionRunId[client], sizeof(g_ExpSessionRunId[]), g_RunId);
         // A merc who left this run goes on from what they had.
-        ResumeRenownGauntletSession(client);
+        char key[32];
+        GetRenownWaveCreditKey(client, key, sizeof(key));
+        ResumeRenownGauntletSession(client, key);
+    }
+    else
+    {
+        StartRenownSessionTotals(client, "");
     }
     RenownTrace("session_start", "client=%d run=%s", client, g_ExpSessionRunId[client]);
     if (IsRenownEndlessRun())
@@ -254,7 +260,9 @@ void EndRenownSession(int client, const char[] why)
         RenownChat(client, "Session: waves {value}%d{reset}, stars {value}%d{reset}, time %d:%02d", g_ExpSessionWaves[client], GetRenownSessionStars(client), seconds / 60, seconds % 60);
     }
     // For a merc who comes back to this Gauntlet run (gauntlet_return.inc).
-    KeepRenownGauntletSession(client);
+    char key[32];
+    GetRenownWaveCreditKey(client, key, sizeof(key));
+    KeepRenownGauntletSession(client, key);
     // Their end screen shows this session (end_screen.inc).
     KeepRenownEndScreenRun(client, g_ExpSessionRunId[client]);
     ClearRenownSession(client);

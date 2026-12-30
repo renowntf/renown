@@ -10,7 +10,7 @@
 //
 // The numbers are the ones on the in-game Mann vs. Machine scoreboard, read
 // from the player resource. XP and contract gains are counted from the moment
-// a merc joined the run.
+// a merc joined the run, or their session started (session_totals.inc).
 
 #define RENOWN_LIVE_INTERVAL 5.0
 #define RENOWN_LIVE_MAX_CONTRACTS 24
@@ -108,6 +108,7 @@ void OnRenownLiveRunStarted()
     g_LiveStartedUnix = GetTime();
     g_LivePlayedSeconds = 0;
     g_LivePlayedRunning = false;
+    CarryRenownSessionTotals();
 }
 
 void OnRenownLiveWaveStarted(int wave)
@@ -235,7 +236,14 @@ void EnsureRenownLiveBaseline(int client)
     }
     char key[32];
     GetRenownWaveCreditKey(client, key, sizeof(key));
-    StartRenownLiveBaseline(client, userId, key, GetCookieInt(client, g_CookieCareerXp));
+    RestartRenownLiveBaseline(client, key);
+}
+
+// The merc's stats, XP and contracts start from now, less what was kept
+// under `key`.
+void RestartRenownLiveBaseline(int client, const char[] key)
+{
+    StartRenownLiveBaseline(client, GetClientUserId(client), key, GetCookieInt(client, g_CookieCareerXp));
     for (int contract = 0; contract < RENOWN_MAX_CONTRACTS; contract++)
     {
         if (contract < g_ContractCount)

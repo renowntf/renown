@@ -92,6 +92,33 @@ void BringBackRenownLiveScores(int client, const char[] key)
     }
 }
 
+// Every kind of number as the scoreboard shows it now.
+void ReadRenownLiveScores(int client, int now[LiveScore_Count])
+{
+    int resource = GetPlayerResourceEntity();
+    now[LiveScore_Damage] = ReadRenownLiveScore(resource, "m_iDamage", client);
+    now[LiveScore_TankDamage] = ReadRenownLiveScore(resource, "m_iDamageBoss", client);
+    now[LiveScore_Healing] = ReadRenownLiveScore(resource, "m_iHealing", client);
+    now[LiveScore_Credits] = ReadRenownLiveScore(resource, "m_iCurrencyCollected", client);
+    now[LiveScore_Support] = ReadRenownLiveSupport(resource, client);
+}
+
+// The slot's totals start at 0 with the scoreboard at `now`, plus what was
+// kept under `key`. With no key nothing is given back later either.
+void StartRenownSlotScores(int client, int userId, const char[] key, const int now[LiveScore_Count])
+{
+    g_LiveScoreUserId[client] = userId;
+    g_LiveScoreSerial[client] = g_LiveRunSerial;
+    for (int index = 0; index < LiveScore_Count; index++)
+    {
+        g_LiveScoreLast[client][index] = NonNegativeRenownLive(now[index]);
+        g_LiveScoreCarry[client][index] = -g_LiveScoreLast[client][index];
+    }
+    g_LiveScoreBack[client] = false;
+    BringBackRenownLiveScores(client, key);
+    g_LiveScoreBack[client] = true;
+}
+
 // The merc leaves: their totals wait for them (run_totals.inc).
 void KeepRenownLiveScores(int client, int userId, const char[] key)
 {

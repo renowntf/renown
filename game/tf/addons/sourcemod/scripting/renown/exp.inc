@@ -10,6 +10,7 @@
 //   exp_rules.inc     the pure rules (merc cap, stars, session ids)
 //   exp_endless.inc   TF2's endless waves and settings
 //   exp_session.inc   each merc's own run
+//   session_totals.inc  the scoreboard, damage and robots of that run
 //   exp_spawns.inc    robots spawn anywhere (nav mesh, include/navfile.inc)
 //   merc_spawns.inc   mercs start at random spots, no shelter in the spawn room
 //   exp_public.inc    browser name, tags, no password, join RED and spawn
@@ -24,6 +25,7 @@
 #include "renown/exp_endless.inc"
 #include "renown/robot_scale.inc"
 #include "renown/exp_session.inc"
+#include "renown/session_totals.inc"
 #include "renown/exp_spawns.inc"
 #include "renown/merc_spawns.inc"
 #include "renown/exp_public.inc"

@@ -59,7 +59,8 @@ bool GetRenownRunTotals(const char[] part, const char[] key, int[] totals, int c
 }
 
 // The merc leaves, after their last save and sync. An Expedition merc's run
-// is their own session, which ends as they leave (exp_session.inc).
+// is their own session, which ended before this: a Gauntlet's kept its totals
+// then (gauntlet_return.inc), any other is over.
 void RenownRunTotalsClientDisconnect(int client)
 {
     char key[32];
@@ -67,6 +68,12 @@ void RenownRunTotalsClientDisconnect(int client)
     {
         return;
     }
+    KeepRenownMercRunTotals(client, key);
+}
+
+// Every part of the merc's numbers in this run, under `key`.
+void KeepRenownMercRunTotals(int client, const char[] key)
+{
     int userId = GetClientUserId(client);
     KeepRenownLiveScores(client, userId, key);
     if (g_StateLoaded[client])

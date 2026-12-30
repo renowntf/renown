@@ -206,6 +206,9 @@ void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
     run.SetInt("damage", runDamage);
     run.SetInt("healing", runHealing);
     run.SetInt("robots", runRobots);
+    // The merc's MvM scoreboard for this run, or for their session
+    // (mvm_stats_store.inc, session_totals.inc).
+    AddRenownMvmRunScoreboard(client, run);
     if (session)
     {
         payload.Set("run", run);
@@ -217,8 +220,6 @@ void AddRenownRunSync(int client, JSONObject payload, const char[] classId)
     for (int wave = 0; wave < waveCount; wave++) waveStars.PushInt(g_WaveStars[wave]);
     run.Set("waveStars", waveStars);
     delete waveStars;
-    // The merc's MvM scoreboard for this run (mvm_stats_store.inc).
-    AddRenownMvmRunScoreboard(client, run);
     // The waves this merc cleared and whether the run counts as completed
     // for them (wave_credit.inc).
     AddRenownWaveCreditReport(client, run);

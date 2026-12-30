@@ -15,6 +15,7 @@
 //   seconds played      the time away is not in it
 //   waves already paid  XP is only for what they cleared since
 //   run counted         gauntletRuns goes up once per run
+//   run totals          the scoreboard and the like go on (run_totals.inc)
 //
 // Other Expedition sessions have a run id of their own and are not kept.
 // Included from gauntlet_rewards.inc.
@@ -142,14 +143,16 @@ bool RestoreRenownGauntletReturn(int client, const char[] key, int now)
 }
 
 // From BeginRenownSession, once a Gauntlet session has the squad's run id.
-void ResumeRenownGauntletSession(int client)
+// `key`: the merc's SteamID64.
+void ResumeRenownGauntletSession(int client, const char[] key)
 {
-    char key[32];
-    GetRenownWaveCreditKey(client, key, sizeof(key));
     if (!RestoreRenownGauntletReturn(client, key, GetTime()))
     {
+        StartRenownSessionTotals(client, "");
         return;
     }
+    // Before the sync below, which sends them.
+    StartRenownSessionTotals(client, key);
     int waves = GetRenownSessionWaves(client);
     RenownTrace("gauntlet_return", "client=%d waves=%d boss_waves=%d ducks=%d seconds=%d", client, waves, g_GauntletMercBossWaves[client], g_ExpSessionDucksPaid[client], GetRenownSessionSeconds(client));
     RenownChat(client, "Back in your {value}Gauntlet{reset} run, waves so far {value}%d{reset}", waves);
@@ -159,13 +162,12 @@ void ResumeRenownGauntletSession(int client)
 }
 
 // From EndRenownSession, after the last payment and save.
-void KeepRenownGauntletSession(int client)
+void KeepRenownGauntletSession(int client, const char[] key)
 {
     if (!IsRenownGauntletRun())
     {
         return;
     }
-    char key[32];
-    GetRenownWaveCreditKey(client, key, sizeof(key));
     SaveRenownGauntletReturn(client, key, GetRenownSessionSeconds(client));
+    KeepRenownMercRunTotals(client, key);
 }
