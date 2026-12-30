@@ -30,6 +30,7 @@ import {
 	type HeadPlace,
 	type HeadRoom,
 	hangTags,
+	PLAIN_RULES,
 	restingHead,
 	standingHead,
 	TAG_GAP,
@@ -179,7 +180,8 @@ function shiftTags(
 	tags: (TagBox & { rank: number })[],
 	yours: TagBox | null,
 	pluses: readonly InvitePlus[],
-	big: boolean
+	big: boolean,
+	width: number
 ) {
 	// The ranks from the front, each from the left, then the Invite pluses.
 	tags.sort((a, b) => a.rank - b.rank || a.key - b.key);
@@ -187,7 +189,7 @@ function shiftTags(
 		[...tags, ...pluses.map((plus) => plus.box)],
 		yours,
 		[],
-		big ? BIG_SQUAD_RULES : undefined
+		{ ...(big ? BIG_SQUAD_RULES : PLAIN_RULES), width }
 	);
 	const bottoms = [...tags, ...(yours ? [yours] : [])]
 		.map((box) => ({
@@ -300,7 +302,14 @@ export function HeadTags({
 				tags.push({ ...box, rank: head?.paired ? -1 : spot.place.rank });
 			}
 		}
-		shiftTags(nodes.current, tags, yours, invitePluses(layer.current), many);
+		shiftTags(
+			nodes.current,
+			tags,
+			yours,
+			invitePluses(layer.current),
+			many,
+			size.width
+		);
 	}, []);
 
 	// Follow the heads: every frame the stage draws.

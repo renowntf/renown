@@ -100,6 +100,8 @@ const TAIL_ROOM = 12;
 /** ...and a pixel to the side is this much better than a pixel up: a tag
  * off to one side still reads as its merc's, a tag far overhead does not. */
 const SLIDE_COST = 0.5;
+/** ...and it stays this far inside the room. */
+const EDGE_ROOM = 4;
 /** Half a tail's width (squad-heads.css .sq-tag::after, 14px). */
 const TAIL_HALF = 7;
 
@@ -109,9 +111,12 @@ export interface TagRules {
 	clear: number;
 	/** Whether a tag keeps off the tails of the tags placed before it. */
 	tails: boolean;
+	/** The room's width in pixels: no tag hangs over its edge, as the tag of a
+	 * merc at the side of a phone would. */
+	width?: number;
 }
 
-const PLAIN: TagRules = { clear: TAG_CLEAR, tails: false };
+export const PLAIN_RULES: TagRules = { clear: TAG_CLEAR, tails: false };
 
 /** A big squad (Big Squad, seven mercs or more): the tags are one line each
  * and many stand close, so they keep a gap wider than their shadow, and none
@@ -137,7 +142,7 @@ export function hangTags(
 	tags: readonly TagBox[],
 	yours: TagBox | null,
 	taken: readonly TagRect[] = [],
-	rules: TagRules = PLAIN
+	rules: TagRules = PLAIN_RULES
 ): Map<number, TagShift> {
 	if (!yours) {
 		return stackTags(tags, taken, rules);
@@ -180,14 +185,18 @@ function strainOf(shifts: ReadonlyMap<number, TagShift>): number {
 export function stackTags(
 	tags: readonly TagBox[],
 	taken: readonly TagRect[] = [],
-	rules: TagRules = PLAIN
+	rules: TagRules = PLAIN_RULES
 ): Map<number, TagShift> {
 	const placed: TagRect[] = [...taken];
 	const shifts = new Map<number, TagShift>();
 	for (const tag of tags) {
-		let best = liftedClear(tag, 0, placed, rules.clear);
+		const inside = slideInside(tag, 0, rules.width);
+		let best = liftedClear(tag, inside, placed, rules.clear);
 		if (best.step > 0) {
-			for (const slide of slidesPast(tag, placed, rules.clear)) {
+			const slides = slidesPast(tag, placed, rules.clear).filter(
+				(slide) => slideInside(tag, slide, rules.width) === slide
+			);
+			for (const slide of slides) {
 				const other = liftedClear(tag, slide, placed, rules.clear);
 				if (costOf(other) < costOf(best)) {
 					best = other;
@@ -223,6 +232,20 @@ function rectOf(tag: TagBox, shift: TagShift): TagRect {
 		right: tag.x + shift.slide + tag.width / 2,
 		top: bottom - tag.height,
 	};
+}
+
+/** The slide nearest to this one that keeps a tag inside the room, as far as
+ * its tail lets it go. */
+function slideInside(tag: TagBox, slide: number, width?: number): number {
+	const half = tag.width / 2;
+	if (!width || tag.width + 2 * EDGE_ROOM > width) {
+		return slide;
+	}
+	const least = Math.ceil(EDGE_ROOM + half - tag.x);
+	const most = Math.floor(width - EDGE_ROOM - half - tag.x);
+	const tail = Math.max(0, half - TAIL_ROOM);
+	const kept = Math.min(most, Math.max(least, slide));
+	return Math.min(tail, Math.max(-tail, kept));
 }
 
 /** A tag slid this far to the side, stepped up until nothing is in its way. */

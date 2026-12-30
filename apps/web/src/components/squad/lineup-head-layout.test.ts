@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	BIG_SQUAD_RULES,
 	hangTags,
+	PLAIN_RULES,
 	restingHead,
 	stackTags,
 	standingHead,
@@ -133,6 +134,38 @@ describe("stackTags", () => {
 		const button = { bottom: 300, left: 60, right: 140, top: 250 };
 		const shifts = stackTags([tag(0, 100, 305)], [button]);
 		expect(shifts.get(0)?.step).toBeGreaterThan(0);
+	});
+});
+
+describe("a tag at the side of a narrow room", () => {
+	const rules = { ...PLAIN_RULES, width: 390 };
+
+	test("moves in until all of it shows", () => {
+		const right = tag(0, 370, 300);
+		const left = tag(1, 30, 300);
+		const shifts = stackTags([right, left], [], rules);
+		expect(shifts.get(0)).toEqual({ slide: -34, step: 0 });
+		expect(shifts.get(1)).toEqual({ slide: 24, step: 0 });
+	});
+
+	test("steps over your tag rather than out of the room", () => {
+		// A partner taunt on a phone: the two stand close, one at the side.
+		const partner = tag(0, 355, 300);
+		const yours = tag(1, 285, 312, 90);
+		const shifts = hangTags([partner], yours, [], rules);
+		const box = boxOf(partner, shifts.get(0) ?? { slide: 0, step: 0 });
+		expect(box.right).toBeLessThanOrEqual(386);
+		expect(overlap([partner, yours], shifts)).toBe(false);
+	});
+
+	test("keeps its tail when its merc is over the edge", () => {
+		const gone = tag(0, 420, 300);
+		expect(stackTags([gone], [], rules).get(0)?.slide).toBe(-38);
+	});
+
+	test("stays put in a room not measured yet", () => {
+		const shifts = stackTags([tag(0, 370, 300)], [], { ...rules, width: 0 });
+		expect(shifts.get(0)).toEqual({ slide: 0, step: 0 });
 	});
 });
 
