@@ -13,6 +13,7 @@ import {
 	database,
 	grantedBars,
 	host,
+	mercs,
 	ON_THE_DAY,
 	readPublicBirthday,
 	request,
@@ -130,6 +131,38 @@ describe("Birthday on file", () => {
 		const moved = await send("PUT", "", { day: 15, month: 3, show: true });
 		expect(moved.status).toBe(200);
 		expect(moved.data.birthday).toEqual({ day: 15, month: 3 });
+	});
+
+	test("a later visit shows the friends without waiting for Steam", async () => {
+		const friend = mercs[1] as (typeof mercs)[number];
+		signIn(friend);
+		await send("PUT", "", { ...BIRTHDAY, show: true });
+		signIn(host);
+		setClock(ON_THE_DAY);
+		const before = (await status()).friends;
+		expect(before.map(({ steamId }) => steamId)).toEqual([friend.steamId]);
+		// Steam does not answer any more.
+		globalThis.fetch = (() =>
+			new Promise(() => undefined)) as unknown as typeof fetch;
+		setClock(ON_THE_DAY + 600_000);
+		expect((await status()).friends).toEqual(before);
+	});
+
+	test("friends made private are gone after one more visit, and get no cake", async () => {
+		const friend = mercs[1] as (typeof mercs)[number];
+		signIn(friend);
+		await send("PUT", "", { ...BIRTHDAY, show: true });
+		signIn(host);
+		setClock(ON_THE_DAY);
+		expect((await status()).friends).toHaveLength(1);
+		globalThis.fetch = (() =>
+			Promise.resolve(
+				new Response(null, { status: 401 })
+			)) as unknown as typeof fetch;
+		setClock(ON_THE_DAY + 600_000);
+		const cake = await send("POST", "/cake", { steamId: friend.steamId });
+		expect(cake.status).toBe(409);
+		expect((await status()).friends).toHaveLength(0);
 	});
 
 	test("writes come from Renown's own site only", async () => {

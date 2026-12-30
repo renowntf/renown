@@ -30,7 +30,11 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { readBoardSummaries, readFriendIds } from "../steam-friends";
+import {
+	readBoardSummaries,
+	readFriendIds,
+	readShownFriendIds,
+} from "../steam-friends";
 import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
@@ -98,7 +102,7 @@ const requireMerc = Effect.fnUntraced(function* (c: AppContext) {
 /**
  * The status answer, with friends from Steam when Steam can be asked. What
  * must be written before the status is read goes in `first`; Steam is asked
- * for the friends meanwhile.
+ * for the friends meanwhile, and not waited for when it gave them before.
  */
 const statusAnswer = Effect.fnUntraced(function* (
 	c: AppContext,
@@ -108,7 +112,7 @@ const statusAnswer = Effect.fnUntraced(function* (
 	const database = yield* Database;
 	const now = yield* Clock.currentTimeMillis;
 	const [friends] = yield* Effect.all(
-		[Effect.promise(() => readFriendIds(steamId, now)), first],
+		[Effect.promise(() => readShownFriendIds(steamId, now)), first],
 		{ concurrency: "unbounded" }
 	);
 	const status = yield* database

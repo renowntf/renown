@@ -20,6 +20,8 @@ const STEAM_ID = /^[0-9]{17}$/;
 const TIMEOUT_MS = 6000;
 /** A friends list is read again after this long. */
 const FRIENDS_TTL_MS = 300_000;
+/** A page that only shows friends shows a list this old while it is read again. */
+const SHOWN_FRIENDS_TTL_MS = 21_600_000;
 /** A failed read is tried again after this long. */
 const PROBLEM_TTL_MS = 30_000;
 /** A friend's name, picture and status are read again after this long. */
@@ -85,6 +87,10 @@ const summariesSchema = z.object({
 });
 
 const friendsOf = new Map<string, { at: number; value: FriendIds }>();
+/** The last list Steam gave per player, for readShownFriendIds. */
+const lastListOf = new Map<string, { at: number; value: FriendIds }>();
+/** Players whose list is being read again behind an answer. */
+const relisting = new Set<string>();
 const summaryOf = new Map<string, { at: number; value: FriendSummary }>();
 /** Accounts Steam answered nothing about, and when. */
 const unknownAt = new Map<string, { at: number; value: null }>();
@@ -189,7 +195,35 @@ export async function readFriendIds(
 	}
 	forget(friendsOf);
 	friendsOf.set(steamId, { at: now, value });
+	if (value.problem === null) {
+		forget(lastListOf);
+		lastListOf.set(steamId, { at: now, value });
+	} else if (value.problem === "private") {
+		lastListOf.delete(steamId);
+	}
 	return value;
+}
+
+/**
+ * readFriendIds for a page that only shows friends: a list read a while ago
+ * is shown as it is and read again behind the answer. What a player may do
+ * with a friend is always decided with readFriendIds.
+ */
+export async function readShownFriendIds(
+	steamId: string,
+	now: number
+): Promise<FriendIds> {
+	const last = lastListOf.get(steamId);
+	if (!(last && isFresh(now - last.at, SHOWN_FRIENDS_TTL_MS))) {
+		return await readFriendIds(steamId, now);
+	}
+	if (!(isFresh(now - last.at, FRIENDS_TTL_MS) || relisting.has(steamId))) {
+		relisting.add(steamId);
+		void readFriendIds(steamId, now)
+			.catch(() => undefined)
+			.finally(() => relisting.delete(steamId));
+	}
+	return last.value;
 }
 
 function statusOf(state: number | undefined, gameId: string | undefined) {
@@ -444,6 +478,8 @@ export async function readSteamCountries(
 /** Forgets everything read from Steam. For tests. */
 export function forgetSteamFriends(): void {
 	friendsOf.clear();
+	lastListOf.clear();
+	relisting.clear();
 	summaryOf.clear();
 	unknownAt.clear();
 	failedAt.clear();
