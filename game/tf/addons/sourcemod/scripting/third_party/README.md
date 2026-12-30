@@ -54,6 +54,7 @@ search can loop for ever and the watchdog stops the server.
   Steam Workshop map runs as `workshop/<name>.ugc<id>`, so its file goes in
   `configs/defenderbots/map/workshop/` (Underworld and Waterfront do). A map
   with no file gets no sniper spots and logs an error at each round start.
+  `tools/sniper_spots.py` makes the file for a normal map.
 - Shared objective announcements use the native `game_text_tf` entity and
   `KeyHintText`; individual progress uses the normal SourceMod HintText HUD.
 
