@@ -146,6 +146,15 @@ public void RenownTest_ExpeditionSettings()
     float backCash = cash.FloatValue, backWait = wait.FloatValue;
     int missionWave = GetRenownDifficultyWave();
 
+    // The plugin unloads after an Expedition's batch: the next build finds
+    // TF2's values, not the Expedition's.
+    g_Mode = Mode_Expedition;
+    OnRenownExpeditionWaveCleared();
+    ApplyRenownAotVotes(true);
+    RenownPlaylistPluginEnd();
+    int unloadVotes = g_RenownAotVoteSaved[0];
+    float unloadCash = cash.FloatValue, unloadBoost = boost.FloatValue, unloadWait = wait.FloatValue;
+
     KickRenownExpTestMerc(second);
     KickRenownExpTestMerc(first);
     OpenRenownTestRed();
@@ -153,6 +162,10 @@ public void RenownTest_ExpeditionSettings()
     g_GauntletDepth = savedDepth;
     g_Wave = savedWave;
     g_Mode = savedMode;
+    // The unload put these back as well; the plugin is still here.
+    ApplyRenownPlaylistMapCycle();
+    ApplyRenownExpeditionPublic();
+    ApplyRenownAotVotes(IsRenownAotServerType());
 
     AssertEq("two stand-in mercs on RED", mercs, 2);
     AssertEq("TF2's own robot limit is left alone", robots, tf2Robots);
@@ -169,6 +182,10 @@ public void RenownTest_ExpeditionSettings()
     AssertTrue("another mode gets TF2's endless cash back", RenownExpNear(backCash, tf2Cash));
     AssertTrue("another mode gets TF2's gap back", RenownExpNear(backWait, tf2Wait));
     AssertEq("a Mission reads the server's wave", missionWave, 40);
+    AssertTrue("an unload gives TF2's endless cash back", RenownExpNear(unloadCash, tf2Cash));
+    AssertTrue("an unload gives TF2's Tank boost back", RenownExpNear(unloadBoost, tf2Boost));
+    AssertTrue("an unload gives TF2's gap back", RenownExpNear(unloadWait, tf2Wait));
+    AssertEq("an unload gives the server's map votes back", unloadVotes, -1);
 }
 
 // Turning sv_cheats off resets TF2's endless switch; an Expedition turns it

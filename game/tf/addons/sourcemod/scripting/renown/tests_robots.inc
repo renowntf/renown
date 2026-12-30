@@ -190,6 +190,38 @@ public void RenownTest_RobotsMet()
     AssertTrue("a kind already reported is not sent again", !again);
 }
 
+// A map change resets the merc but keeps their user ID. The API counts each
+// batch name once, so the next map's reports need numbers of their own.
+public void RenownTest_RobotsMetNextMap()
+{
+    int merc = MAXPLAYERS;
+    int savedCount = g_RobotCount;
+    AssertTrue("the robot list has room for the test's robot", savedCount < RENOWN_MAX_ROBOTS);
+    bool savedPaused = g_RenownProgressPaused;
+    g_RenownProgressPaused = false;
+    ResetRenownRobotClient(merc);
+
+    int robot = FindOrAddRenownRobot("renown-test-robot-map", "renown-test-robot-map", "", 1, false, false);
+    MeetRenownRobotByDamage(merc, robot);
+    bool staged = StageRenownRobotBatch(merc);
+    int first = g_RobotBatchSerial[merc];
+
+    ResetRenownRobotClient(merc);
+    int waiting = g_RobotBatchSerial[merc];
+    MeetRenownRobotByDamage(merc, robot);
+    bool stagedNext = StageRenownRobotBatch(merc);
+    int next = g_RobotBatchSerial[merc];
+
+    ResetRenownRobotClient(merc);
+    g_RobotCount = savedCount;
+    g_RenownProgressPaused = savedPaused;
+
+    AssertTrue("the first map's robots wait for a report", staged);
+    AssertEq("no report waits after the map change", waiting, 0);
+    AssertTrue("the next map's robots wait for a report", stagedNext);
+    AssertTrue("the next map's report has a number of its own", next > first);
+}
+
 // ---------------------------------------------------------------- event players
 
 // TF2 events name a player by entity index in some fields and by userid in

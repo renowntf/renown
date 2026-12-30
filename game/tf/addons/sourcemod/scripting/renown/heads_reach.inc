@@ -14,6 +14,9 @@
 //   - A head that comes to rest out of bounds or where no merc can walk moves
 //     to the nearest open nav place, else beside the nearest living merc. A
 //     head that moves again later is checked again.
+//   - A head that fell through the floor is held where it is moved to. Let go
+//     over the same floor it fell through that too, three times in a second,
+//     and was lost.
 //
 // ConVars: renown_heads_medic, renown_heads_medic_range,
 // renown_heads_medic_aim, renown_heads_hud, renown_heads_move_reach and
@@ -39,6 +42,9 @@
 // The nearest nav places tried for a head, and how often one head moves.
 #define RENOWN_HEAD_PLACE_TRIES 24
 #define RENOWN_HEAD_MOVES 3
+// A held head stands on the floor by its model's lowest point, never higher
+// than this over it.
+#define RENOWN_HEAD_HOLD_LIFT 32.0
 
 ConVar g_CvarHeadsMedic;
 ConVar g_CvarHeadsMedicRange;
@@ -374,7 +380,11 @@ void MoveRenownHeadBack(int entity, int slot, const float head[3], float reach, 
         RenownTrace("head_stuck", "slot=%d at=%.0f,%.0f,%.0f", slot, head[0], head[1], head[2]);
         return;
     }
-    if (GetEntityMoveType(entity) == MOVETYPE_VPHYSICS)
+    if (outside)
+    {
+        HoldRenownHead(entity, spot);
+    }
+    else if (GetEntityMoveType(entity) == MOVETYPE_VPHYSICS)
     {
         // Let go over the floor, so it lands on it.
         spot[2] += RENOWN_HEAD_LIFT;
@@ -389,6 +399,35 @@ void MoveRenownHeadBack(int entity, int slot, const float head[3], float reach, 
     }
     LogMessage("Renown heads: a %s head %s and was moved %.0f units to where a merc can walk", g_RobotIds[g_HeadRobot[slot]], outside ? "fell out of bounds" : "lay out of reach", GetVectorDistance(head, spot));
     RenownTrace("head_moved", "slot=%d outside=%d to=%.0f,%.0f,%.0f", slot, outside, spot[0], spot[1], spot[2]);
+}
+
+// Stands the head upright on the floor under `spot` and keeps it there: its
+// physics stop, and the entity no longer follows them.
+void HoldRenownHead(int entity, float spot[3])
+{
+    float mins[3], angles[3], still[3];
+    GetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
+    GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", angles);
+    angles[0] = 0.0;
+    angles[2] = 0.0;
+    spot[2] += GetRenownHeadHoldLift(mins[2], GetEntPropFloat(entity, Prop_Send, "m_flModelScale"));
+    if (GetEntityMoveType(entity) == MOVETYPE_VPHYSICS)
+    {
+        AcceptEntityInput(entity, "DisableMotion");
+    }
+    SetEntityMoveType(entity, MOVETYPE_NONE);
+    TeleportEntity(entity, spot, angles, still);
+}
+
+// How far the model reaches below its origin.
+float GetRenownHeadHoldLift(float lowest, float scale)
+{
+    float lift = -lowest * scale;
+    if (lift < 0.0)
+    {
+        return 0.0;
+    }
+    return lift > RENOWN_HEAD_HOLD_LIFT ? RENOWN_HEAD_HOLD_LIFT : lift;
 }
 
 // The nearest nav place within reach where a merc can stand and walk away.

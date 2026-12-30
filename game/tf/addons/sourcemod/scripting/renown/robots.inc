@@ -203,8 +203,9 @@ void ResetRenownRobotClient(int client)
     g_RobotClientIcon[client][0] = '\0';
     g_RobotTankHitBy[client] = false;
     ResetRenownWeaponClient(client);
+    // g_RobotBatchCounter goes on: a map change comes here too and keeps the
+    // user ID, and the API counts each batch name only once.
     g_RobotBatchSerial[client] = 0;
-    g_RobotBatchCounter[client] = 0;
     g_RobotBatchMission[client][0] = '\0';
     for (int other = 0; other <= MAXPLAYERS; other++)
     {

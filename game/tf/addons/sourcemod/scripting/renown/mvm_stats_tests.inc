@@ -18,6 +18,7 @@ void RunRenownMvmStatsTests()
     RunRenownTestSuite("mvm stat keys match game-data", RenownTest_MvmStatKeyParity);
     RunRenownTestSuite("class stats", RenownTest_ClassStats);
     RunRenownTestSuite("run totals after a reconnect", RenownTest_RunTotalsReconnect);
+    RunRenownTestSuite("contracts of the run after a reconnect", RenownTest_RunContractsReconnect);
 #if defined _ripext_included_
     RunRenownTestSuite("mvm stats in the sync payload", RenownTest_MvmStatsSyncPayload);
 #endif

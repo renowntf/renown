@@ -339,6 +339,12 @@ void RenownPlaylistPluginEnd()
     RestoreRenownLowGravity();
     ClearRenownSquadModifiers();
     RestoreRenownPlaylistMapCycle();
+    // The server keeps these over a reload: the next build would take an
+    // Expedition's values for TF2's own, and a Gauntlet would play with them.
+    RestoreRenownExpeditionPublic();
+    RestoreRenownExpeditionCvars();
+    // The same for the map votes of Attack on Teufort (server_pool.inc).
+    ApplyRenownAotVotes(false);
 }
 
 void RenownPlaylistConfigsExecuted()

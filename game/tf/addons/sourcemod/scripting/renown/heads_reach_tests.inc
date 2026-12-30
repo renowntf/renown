@@ -38,6 +38,10 @@ public void RenownTest_HeadReach()
     point = lies;
     point[0] += RENOWN_HEAD_REACH + 1.0;
     AssertFalse("one step further they do not", IsRenownHeadAtFeet(point, lies));
+
+    AssertTrue("a held head stands on its lowest point", FloatAbs(GetRenownHeadHoldLift(-8.0, 1.75) - 14.0) < 0.01);
+    AssertTrue("a model that starts over its origin is not lifted", GetRenownHeadHoldLift(4.0, 1.0) == 0.0);
+    AssertTrue("nor does a tall one hang in the air", GetRenownHeadHoldLift(-90.0, 1.0) == RENOWN_HEAD_HOLD_LIFT);
 }
 
 // An Expedition does not end while it is played, so its sack banks as the
@@ -134,4 +138,5 @@ void CheckRenownHeadsLiveMove(int head, int slot)
     GetEntPropVector(head, Prop_Data, "m_vecAbsOrigin", back);
     NoteRenownHeadsLive("a head out of bounds is moved", g_HeadMoves[slot] == 1 && !IsRenownHeadOutsideWorld(back));
     NoteRenownHeadsLive("to where a merc can walk over it", IsRenownHeadReachable(back));
+    NoteRenownHeadsLive("and is held there, not let go to fall again", GetEntityMoveType(head) == MOVETYPE_NONE);
 }

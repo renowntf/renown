@@ -223,6 +223,7 @@ void KeepRenownLiveBaseline(int client, int userId, const char[] key, int career
     gained[LiveBase_Assists] = NonNegativeRenownLive(g_Stats[client][Stat_Assists] - g_LiveBaseStats[client][LiveBase_Assists]);
     gained[LiveBase_Count] = NonNegativeRenownLive(careerXp - g_LiveBaseXp[client]);
     KeepRenownRunTotals("live", key, gained, sizeof(gained));
+    KeepRenownLiveContracts(client, key);
 }
 
 void EnsureRenownLiveBaseline(int client)
@@ -243,6 +244,7 @@ void EnsureRenownLiveBaseline(int client)
         }
         g_LiveBaseContract[client][contract] = g_ContractProgress[client][contract];
     }
+    BringBackRenownLiveContracts(client, key);
 }
 
 // A merc's TF2 class as the API names it. False while they have none, as in

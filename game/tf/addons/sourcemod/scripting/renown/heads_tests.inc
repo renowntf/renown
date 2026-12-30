@@ -17,6 +17,7 @@ void RunRenownHeadTests()
 {
     // Defined in tests_robots.inc: the robot log the heads are read from.
     RunRenownTestSuite("robots met", RenownTest_RobotsMet);
+    RunRenownTestSuite("robots met after a map change", RenownTest_RobotsMetNextMap);
     RunRenownTestSuite("robot head rules", RenownTest_HeadRules);
     RunRenownTestSuite("robot head sack", RenownTest_HeadSack);
     RunRenownTestSuite("robot head sacks kept until the API answers", RenownTest_HeadStore);

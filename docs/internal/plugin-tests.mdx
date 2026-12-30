@@ -49,6 +49,7 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | robot ids match game-data | Every named robot of TF2's population files and edge cases (empty, "TFBot", accents, Japanese, names past 31 bytes) give the id of `robotIdFromName` |
 | bounty robot ids match game-data | The same names give the id of `robotGameId`, which bounty contracts filter on |
 | robots met | A merc's first hit on a kind counts it as met once, kills stay apart, one report carries 48 kinds and the rest follow, nothing is sent twice |
+| robots met after a map change | A merc's first report on the next map has a number of its own, so the API does not take it for one it already counted |
 | utc dates, and match game-data | `RenownUtcMonthDay` against JavaScript's UTC calendar: leap days, month ends, 24 August, up to the last 32-bit second |
 | birthday boost | Double XP while the boost runs, nothing after, nothing for bad clients or credits |
 | tf birthday party | `renown_tf_birthday` 1 sets `tf_birthday 1`, 0 puts the old value back |
