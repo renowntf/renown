@@ -245,7 +245,8 @@ async function click(node, step, name, row) {
 }
 
 /** In the page: whether a picture on the screen is still on its way, or a
- * merc's stage still shows the outline that stands in for the model. */
+ * merc's stage still shows the outline that stands in for the model. A squad
+ * (squad-lineup.tsx) draws all its mercs on one canvas and marks each. */
 function stillLoading() {
 	const onScreen = (node) => {
 		const box = node.getBoundingClientRect();
@@ -260,13 +261,17 @@ function stillLoading() {
 	};
 	const late = [...document.images].filter((image) => !image.complete && onScreen(image));
 	const stages = [...document.querySelectorAll(".is-loading > canvas")].filter(onScreen);
-	return late.length + stages.length;
+	const squad = [...document.querySelectorAll(".sq-fig[data-drawn=false]")].filter(
+		(merc) => merc.closest(".sq")?.querySelector(".sq__canvas") && onScreen(merc)
+	);
+	return late.length + stages.length + squad.length;
 }
 
-/** Waits until the screen has its pictures and its mercs, 20 seconds at most;
+/** Waits until the screen has its pictures and its mercs, 45 seconds at most
+ * (a full squad is drawn by the processor here);
  * the report says how many were still missing then. */
 async function settle(page, row) {
-	const until = Date.now() + 20_000;
+	const until = Date.now() + 45_000;
 	let left = await page.evaluate(stillLoading);
 	while (left > 0 && Date.now() < until) {
 		await page.waitForTimeout(500);
