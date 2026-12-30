@@ -21,7 +21,6 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 		// A match lasts an hour at most: nothing here is worth indexing.
 		noIndex: true,
 		path: `/live/${encodeURIComponent(serverId)}`,
-		siteCard: false,
 		title: TITLE,
 	});
 }

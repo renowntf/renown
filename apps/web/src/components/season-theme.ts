@@ -7,19 +7,20 @@
 // snapshot (`seasonalTheme`, from the season's `theme` field in game-data,
 // which Admin sets). The portal publishes it here; pages that never load the
 // snapshot, such as the Season 0 page, read the last one seen on this device,
-// or the default season's until there is one (the default is "auto": winter
+// for as long as the calendar stays on the theme it had that day, or the
+// default season's when there is none (the default is "auto": winter
 // from 1 December to 7 January, whatever the season's name). `SeasonalEffects` puts it on
 // <html data-season="...">, which every festive rule in smissmas.css keys on.
 
-import {
-	DEFAULT_SEASON,
-	resolveSeasonalTheme,
-	type SeasonalThemeId,
-	seasonalThemeById,
-} from "@renown/game-data";
+import { type SeasonalThemeId, seasonalThemeById } from "@renown/game-data";
 import { useSyncExternalStore } from "react";
 
-import { SEASON_THEME_KEY as THEME_KEY } from "@/lib/season-boot-script";
+import {
+	calendarTheme,
+	keptTheme,
+	SEASON_THEME_KEY as THEME_KEY,
+	themeToKeep,
+} from "@/lib/season-boot-script";
 
 const SNOW_KEY = "renown.snow";
 
@@ -29,13 +30,9 @@ export interface SeasonThemeState {
 	theme: SeasonalThemeId;
 }
 
-function defaultTheme(): SeasonalThemeId {
-	return resolveSeasonalTheme(DEFAULT_SEASON, new Date()).id;
-}
-
 const SERVER_STATE: SeasonThemeState = {
 	snowOff: false,
-	theme: defaultTheme(),
+	theme: calendarTheme(new Date()),
 };
 
 function read(key: string): string | null {
@@ -77,9 +74,10 @@ function readState(): SeasonThemeState {
 	if (typeof window === "undefined") {
 		return SERVER_STATE;
 	}
+	const now = new Date();
 	return {
 		snowOff: read(SNOW_KEY) === "off",
-		theme: preview ?? seasonalThemeById(read(THEME_KEY))?.id ?? defaultTheme(),
+		theme: preview ?? keptTheme(read(THEME_KEY), now) ?? calendarTheme(now),
 	};
 }
 
@@ -115,7 +113,7 @@ export function publishSeasonTheme(id: unknown) {
 	if (!theme) {
 		return;
 	}
-	write(THEME_KEY, theme);
+	write(THEME_KEY, themeToKeep(theme, new Date()));
 	change({ ...current(), theme: preview ?? theme });
 }
 

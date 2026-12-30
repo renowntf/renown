@@ -24,6 +24,7 @@ import {
 } from "@/components/timer-parse";
 
 import { boardKinds, boardsKnown } from "@/lib/records-gate";
+import { eventRunning } from "@/lib/season-event-load";
 import { readApi } from "@/lib/server-api";
 import { siteUrl } from "@/lib/site";
 import { WORKSHOP_HREF } from "@/lib/site-links";
@@ -35,7 +36,8 @@ import { WORKSHOP_HREF } from "@/lib/site-links";
 // screens (Stats, Items, Locker, Loadout) say noindex and stay out; the old
 // /expeditions is a redirect to /play/expeditions. A Records page is
 // listed only while it is open (lib/records-gate.ts): a map with no run and
-// a mission with no time answer 404, and so does Records with no board.
+// a mission with no time answer 404, and so does Records with no board. The
+// holiday event's page is listed only while the event runs.
 
 /** Rebuilt at most every five minutes, so a board joins the list soon after
  *  its first row; the live part follows readApi's five-minute cache. */
@@ -99,7 +101,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 	const live = (await boardKinds()).timer
 		? await livePaths()
 		: { mercs: [], runs: [] };
-	const known = await boardsKnown(live.mercs);
+	const [known, eventOn] = await Promise.all([
+		boardsKnown(live.mercs),
+		eventRunning(),
+	]);
 	// No lastModified on pages whose change date is not known: a date that is
 	// always "now" teaches search engines to ignore it.
 	const page = (
@@ -143,7 +148,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		),
 		page("/records", 0.8, "hourly"),
 		page("/contracts", 0.6, "daily"),
-		page("/event", 0.5, "daily"),
+		...(eventOn ? [page("/event", 0.5, "daily")] : []),
 		page("/pass", 0.6, "weekly"),
 		page("/mann-co", 0.5, "weekly"),
 		page(MAPS_HREF, 0.7, "weekly"),

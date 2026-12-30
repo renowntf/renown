@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 
 import { BreadcrumbJsonLd } from "@/components/json-ld";
 import RenownPortal from "@/components/renown-portal";
-import { pageMeta } from "@/lib/site";
+import { eventRunning } from "@/lib/season-event-load";
+
+import { eventMeta } from "./event-meta";
 
 const TITLE = "Smissmas event";
 
-export const metadata: Metadata = pageMeta({
-	description:
-		"Renown's holiday event for TF2's Mann vs. Machine: Smissmas contracts, the Santa hat and every reward the event pays. Earned in play, never sold.",
-	path: "/event",
-	siteCard: false,
-	title: TITLE,
-});
+/** Built again at most every five minutes, so its words follow the event. */
+export const revalidate = 300;
+
+export async function generateMetadata(): Promise<Metadata> {
+	return eventMeta(await eventRunning(), TITLE);
+}
 
 export default function EventPage() {
 	return (

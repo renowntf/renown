@@ -1,4 +1,11 @@
-import { afterEach, beforeAll, describe, expect, test } from "bun:test";
+import {
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	setSystemTime,
+	test,
+} from "bun:test";
 import { isRecordsPath } from "@renown/game-data";
 
 import {
@@ -41,6 +48,7 @@ beforeAll(async () => {
 afterEach(() => {
 	globalThis.fetch = realFetch;
 	forgetRecordsGate();
+	setSystemTime();
 });
 
 function apiWith(state: BoardApiState) {
@@ -92,6 +100,19 @@ describe("the sitemap", () => {
 			"/records/mvm_mannworks_advanced",
 			"/records/run/srv%3Ar0",
 		]);
+	});
+});
+
+describe("the holiday event in the sitemap", () => {
+	async function listsEvent(day: string) {
+		setSystemTime(new Date(day));
+		apiWith(EMPTY_BOARDS);
+		return (await sitemap()).some((entry) => entry.url.endsWith("/event"));
+	}
+
+	test("its page is listed while Smissmas runs, and not after it", async () => {
+		expect(await listsEvent("2027-01-07T23:00:00.000Z")).toBe(true);
+		expect(await listsEvent("2027-01-08T00:00:00.000Z")).toBe(false);
 	});
 });
 
