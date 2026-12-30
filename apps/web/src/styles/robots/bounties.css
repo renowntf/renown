@@ -169,8 +169,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.cb-robot[data-kind="boss"]::after,
-	.cb-robot[data-kind="halloween"]::after,
 	.rb-file,
 	.rb-veil__shade {
 		animation: none;

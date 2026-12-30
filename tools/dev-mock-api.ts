@@ -35,12 +35,17 @@
 //                                                 see tools/dev-mock-post-match.ts
 //   MOCK_PICK=chosen|none                         see tools/dev-mock-pick.ts
 //   MOCK_HEADS=empty|closed                       see tools/dev-mock-heads.ts
+//   MOCK_HISTORY=empty|closed|unlinked            see tools/dev-mock-history.ts
 //   MOCK_TOKEN_CLAIM=open                         see tools/dev-mock-token-claim.ts
 //   MOCK_GAUNTLET=empty|closed                    see tools/dev-mock-gauntlet.ts
+//   MOCK_ID_CARD=gold|silver|steel|none           see tools/dev-mock-profile.ts
 //   MOCK_FLEET=off                                no servers started on demand
 //   MOCK_CONDUCT=warning|cooldown                 a queue warning or cooldown,
 //                                                 see tools/dev-mock-party-status.ts
 //   MOCK_RECORDS=open                             see tools/dev-mock-records-gate.ts
+//   MOCK_APPLY=ready|needs|pending|declined|accepted|closed
+//                                                 see tools/dev-mock-applications.ts
+//   MOCK_STAFF=admin|mod                          see tools/dev-mock-staff.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
 //   The queue is scripted                         see tools/dev-mock-queue.ts
@@ -49,6 +54,7 @@
 
 import { serve } from "bun";
 import { type MockAnswer, refuse } from "./dev-mock/answer";
+import { handleMockApplications } from "./dev-mock-applications";
 import { handleMockBirthday } from "./dev-mock-birthday";
 import { handleMockClassClears } from "./dev-mock-class-clears";
 import { handleMockCommunityGoals } from "./dev-mock-community-goals";
@@ -58,6 +64,8 @@ import { handleMockMatch } from "./dev-mock-debrief";
 import { handleMockEnlistment } from "./dev-mock-enlistment";
 import { handleMockGauntlet } from "./dev-mock-gauntlet";
 import { handleMockHeads } from "./dev-mock-heads";
+import { handleMockHistory } from "./dev-mock-history";
+import { handleMockHonors } from "./dev-mock-honors";
 import { handleMockLevels } from "./dev-mock-levels";
 import { handleMockLive } from "./dev-mock-live";
 import { handleMockLoadout } from "./dev-mock-loadout";
@@ -67,6 +75,7 @@ import { handleMockParty } from "./dev-mock-party";
 import { handleMockPick } from "./dev-mock-pick";
 import { exampleServers, handleMockPortal } from "./dev-mock-portal";
 import { handleMockPostMatch } from "./dev-mock-post-match";
+import { handleMockProfile } from "./dev-mock-profile";
 import { handleMockQueue } from "./dev-mock-queue";
 import { handleMockRatings } from "./dev-mock-ratings";
 import { handleMockRecordsGate } from "./dev-mock-records-gate";
@@ -75,6 +84,7 @@ import { handleMockRotation } from "./dev-mock-rotation";
 import { handleMockSeasonPass } from "./dev-mock-season-pass";
 import { handleMockSecurity } from "./dev-mock-security";
 import { handleMockShowcase } from "./dev-mock-showcase";
+import { handleMockStaff } from "./dev-mock-staff";
 import { handleMockStats } from "./dev-mock-stats";
 import { handleMockStreakRewards } from "./dev-mock-streak-rewards";
 import { handleMockSurges } from "./dev-mock-surges";
@@ -103,6 +113,8 @@ const urlOf = (request: Request) => new URL(request.url);
 /** Every part of the mock in the order it is asked: the first answer wins. */
 const HANDLERS: readonly Handler[] = [
 	handleMockNotifications,
+	handleMockApplications,
+	handleMockStaff,
 	(request, signedIn) => handleMockTrades(request, userOf(request, signedIn)),
 	(request, signedIn) =>
 		handleMockEnlistment(request, userOf(request, signedIn)),
@@ -121,10 +133,12 @@ const HANDLERS: readonly Handler[] = [
 	handleMockTimer,
 	handleMockPick,
 	(request, signedIn) => handleMockHeads(urlOf(request).pathname, signedIn),
+	handleMockHistory,
 	handleMockTokenClaim,
 	// Before the run stats: it also answers one merc's stat sheet.
 	handleMockGauntlet,
 	handleMockStats,
+	handleMockHonors,
 	handleMockRatings,
 	handleMockWeapons,
 	handleMockLevels,
@@ -135,6 +149,8 @@ const HANDLERS: readonly Handler[] = [
 		return handleMockMatch(pathname, searchParams, signedIn);
 	},
 	(request, signedIn) => handleMockSecurity(urlOf(request).pathname, signedIn),
+	// Before the portal: it also answers your own profile.
+	handleMockProfile,
 	(request, signedIn) => handleMockPortal(urlOf(request), signedIn),
 	handleMockShowcase,
 	handleMockRobots,

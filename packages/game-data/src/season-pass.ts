@@ -27,10 +27,12 @@
 //   6,000 to 9,000 credits and gets 10% support XP on the rest: about 2,000 to
 //   2,500 XP a mission at 1x, about twice that while the weekly 2x bank runs
 //   (3 daily contracts unlock it). Season contracts add 1,500 to 2,200 each.
+// - Kills, assists and time add about 530 to 700 XP a mission at 1x
+//   (tunables-sections-play.ts; worked out in docs/internal/season-pass.md).
 // - Casual play, taken as two evenings a week with two missions each, is about
-//   17 missions in a month: 40,000 XP at 1x alone, comfortably past 48,750
-//   with the 2x bank or a few contracts. Level 50 is reachable in a month;
-//   the levels after it are for the most active mercs.
+//   17 missions in a month: 43,000 to 54,000 XP at 1x alone, past 48,750 with
+//   the 2x bank or a few contracts. Level 50 is reachable in a month; the
+//   levels after it are for the most active mercs.
 // - The pass has as many levels as the season in force says (its
 //   `passLevels`, the one source the API serves; `passLevelsOf`), so Today
 //   and the pass agree. Nothing else names a pass length.

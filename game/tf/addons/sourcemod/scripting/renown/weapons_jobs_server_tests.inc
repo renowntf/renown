@@ -40,6 +40,7 @@ public void RenownTest_WeaponJobsLive()
         // What the same events count for the class stats (class_stats.inc).
         RunRenownClassStatJobs(merc, ally, robot);
         RunRenownWeaponJobRevolver(merc, robot);
+        RunRenownWeaponJobTank(merc);
     }
     g_LiveWaveRunning = savedWave;
     KickRenownWeaponJobClient(merc);
@@ -411,4 +412,33 @@ void RunRenownWeaponJobRevolver(int merc, int robot)
     }
     NoteRenownWeaponJob("spy: the robot died", IsPlayerAlive(robot) ? 0 : 1, 1);
     NoteRenownWeaponJobCount("spy: a revolver kill", merc, index, RENOWN_WM_KILLS, 1);
+}
+
+// The Fan O'War (355) hits a Tank: TF2's own damage call, through the hook
+// that every Tank gets when it is made (renowntf/renown#140).
+void RunRenownWeaponJobTank(int merc)
+{
+    TF2_SetPlayerClass(merc, TFClass_Scout);
+    TF2_RespawnPlayer(merc);
+    int fan = GetPlayerWeaponSlot(merc, 2);
+    int tank = CreateEntityByName("tank_boss");
+    bool ready = fan != -1 && tank > MaxClients;
+    NoteRenownWeaponJob("fan: a Scout with a melee, and a Tank", ready, true);
+    if (ready)
+    {
+        SetEntProp(fan, Prop_Send, "m_iItemDefinitionIndex", 355);
+        SetEntPropEnt(merc, Prop_Send, "m_hActiveWeapon", fan);
+        SetRenownWeaponJobLoadout(merc, 355);
+        SDKHooks_TakeDamage(tank, merc, merc, 9.0, DMG_CLUB, fan, NULL_VECTOR, NULL_VECTOR, false);
+        SDKHooks_TakeDamage(tank, merc, merc, 27.0, DMG_CLUB, fan, NULL_VECTOR, NULL_VECTOR, false);
+        NoteRenownWeaponJobCount("fan: two hits on a Tank", merc, 355, RENOWN_WM_TANK_DAMAGE, 36);
+        g_LiveWaveRunning = false;
+        SDKHooks_TakeDamage(tank, merc, merc, 9.0, DMG_CLUB, fan, NULL_VECTOR, NULL_VECTOR, false);
+        g_LiveWaveRunning = true;
+        NoteRenownWeaponJobCount("fan: no Tank damage outside a wave", merc, 355, RENOWN_WM_TANK_DAMAGE, 36);
+    }
+    if (tank > MaxClients)
+    {
+        RemoveEntity(tank);
+    }
 }

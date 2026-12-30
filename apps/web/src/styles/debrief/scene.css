@@ -166,3 +166,15 @@
 		top: 22px;
 	}
 }
+
+/* A phone: the taunt button stands over the squad's top right corner, not in
+ * a row of its own, so the whole squad clears the next match's plate. */
+@media (max-width: 560px) {
+	.db-scene .db-taunt {
+		z-index: 2;
+		grid-row: 3;
+		align-self: start;
+		justify-self: end;
+		margin: 6px 0 0;
+	}
+}

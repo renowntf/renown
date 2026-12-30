@@ -135,7 +135,9 @@ export function portalWireLines({
 	];
 }
 
-/** The strip itself: the lines twice over, so the loop has no gap. */
+/** The strip itself: the lines twice over, so the loop has no gap. New lines
+ * are a new list: kept, the old ones would leap sideways along the strip as
+ * others come in before them, which counts as the page moving (#319). */
 export function NewsWire({
 	hydrated,
 	lines,
@@ -143,18 +145,19 @@ export function NewsWire({
 	hydrated: boolean;
 	lines: readonly string[];
 }) {
+	const issue = lines.join("\n");
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: a fieldset cannot hold the scrolling wire
 		<div aria-label="News from the field" className="rn-wire" role="group">
 			<div className="rn-wire__window">
 				{hydrated ? (
 					<div className="rn-wire__track">
-						<ul>
+						<ul key={issue}>
 							{lines.map((line) => (
 								<li key={line}>{line}</li>
 							))}
 						</ul>
-						<ul aria-hidden="true">
+						<ul aria-hidden="true" key={`${issue}\n`}>
 							{lines.map((line) => (
 								<li key={line}>{line}</li>
 							))}

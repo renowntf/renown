@@ -21,7 +21,8 @@
 // sheen and an Australium Rocket Launcher, and a second later checks that
 // only the merc's weapons wear them, that a second dressing changes nothing,
 // that the TF2 loadout read does not report them as the merc's own item,
-// and that an empty answer takes them off. Needs tf2attributes; without it
+// that a sheen picked for one weapon shows on that weapon alone, and that an
+// empty answer takes them off. Needs tf2attributes; without it
 // the live part says so and checks that nothing was set. Then the merc gets
 // every copy of the nineteen Australium weapons (weapon_gold_live_tests.inc).
 
@@ -35,6 +36,8 @@
 // TF2's stock Rocket Launcher, which has none.
 #define RENOWN_WEAPON_LOOKS_STOCK_ROCKET 18
 #define RENOWN_WEAPON_LOOKS_LIVE_SHEEN 4
+// The sheen the live test puts on the Rocket Launcher alone.
+#define RENOWN_WEAPON_LOOKS_LIVE_OWN_SHEEN 7
 
 int g_RenownWeaponLooksLiveMerc;
 int g_RenownWeaponLooksLiveBot;
@@ -111,6 +114,30 @@ public void RenownTest_WeaponLookRules()
     AssertEq("a new answer replaces the gold", g_RenownWeaponGoldCount[merc], 0);
     ResetRenownWeaponLooks(merc);
     AssertEq("a reset takes the sheen off", g_RenownWeaponSheen[merc], 0);
+
+    // A sheen on one weapon wins there, and only there.
+    int tier;
+    SetRenownWeaponLooks(merc, 4, 0, none, 0);
+    SetRenownWeaponOwnSheen(merc, 13, 7, 2);
+    SetRenownWeaponOwnSheen(merc, 200, 7, 0);
+    SetRenownWeaponOwnSheen(merc, 18, 9, 2);
+    SetRenownWeaponOwnSheen(merc, -1, 7, 2);
+    AssertEq("the Scattergun wears its own sheen", GetRenownWeaponSheenFor(merc, 13, tier), 7);
+    AssertEq("as a Specialized Killstreak", tier, RENOWN_WEAPON_SHEEN_TIER);
+    AssertEq("so does its Upgradeable copy", GetRenownWeaponSheenFor(merc, 200, tier), 7);
+    AssertEq("the tier is never missing", tier, RENOWN_WEAPON_SHEEN_TIER);
+    AssertEq("an unknown sheen on one weapon is no pick", GetRenownWeaponSheenFor(merc, RENOWN_WEAPON_LOOKS_STOCK_ROCKET, tier), 4);
+    AssertEq("another weapon follows the sheen on every weapon", GetRenownWeaponSheenFor(merc, 14, tier), 4);
+    AssertEq("an item off the roster does too", GetRenownWeaponSheenFor(merc, -1, tier), 4);
+    SetRenownWeaponLooks(merc, 0, 0, none, 0);
+    AssertEq("a new answer takes the pick off", GetRenownWeaponSheenFor(merc, 13, tier), 0);
+    AssertEq("and its killstreak", tier, 0);
+    SetRenownWeaponOwnSheen(merc, 13, 3, 2);
+    AssertEq("a pick needs no sheen on every weapon", GetRenownWeaponSheenFor(merc, 13, tier), 3);
+    AssertEq("the others then have none", GetRenownWeaponSheenFor(merc, 14, tier), 0);
+    ResetRenownWeaponLooks(merc);
+    AssertEq("a reset takes the picks off too", GetRenownWeaponSheenFor(merc, 13, tier), 0);
+    AssertEq("nobody wears nothing", GetRenownWeaponSheenFor(0, 13, tier), 0);
 
     AssertTrue("a merc never asked for is asked for at a spawn", ShouldAskRenownLookAtSpawn(0.0, 100.0));
     AssertFalse("not again a second later", ShouldAskRenownLookAtSpawn(100.0, 101.0));
@@ -251,6 +278,12 @@ void CheckRenownWeaponLooksLiveMerc(int merc)
     NoteRenownWeaponLooksLive("in its gold style", RenownWeaponLooksLiveValue(primary, RENOWN_TF_ATTR_STYLE_OVERRIDE) == 1);
     NoteRenownWeaponLooksLive("the melee is not gold", RenownWeaponLooksLiveValue(GetPlayerWeaponSlot(merc, 2), RENOWN_TF_ATTR_AUSTRALIUM) == 0);
     NoteRenownWeaponLooksLive("a second dressing changes nothing", DressRenownWeaponLooks(merc) == 0);
+
+    // A sheen picked for the Rocket Launcher alone.
+    SetRenownWeaponOwnSheen(merc, RENOWN_WEAPON_LOOKS_GOLD_ROCKET, RENOWN_WEAPON_LOOKS_LIVE_OWN_SHEEN, 0);
+    NoteRenownWeaponLooksLive("a pick for one weapon changes that weapon alone", DressRenownWeaponLooks(merc) == 1);
+    NoteRenownWeaponLooksLive("the Rocket Launcher wears its own sheen", RenownWeaponLooksLiveValue(primary, RENOWN_TF_ATTR_SHEEN) == RENOWN_WEAPON_LOOKS_LIVE_OWN_SHEEN);
+    NoteRenownWeaponLooksLive("the melee keeps the sheen on every weapon", RenownWeaponLooksLiveValue(GetPlayerWeaponSlot(merc, 2), RENOWN_TF_ATTR_SHEEN) == RENOWN_WEAPON_LOOKS_LIVE_SHEEN);
 
     // The TF2 loadout read, as the next resupply would run it.
     Frame_RenownTfLoadout(GetClientUserId(merc));

@@ -42,7 +42,9 @@
 	justify-items: start;
 }
 
-.rc-dossier__who > * {
+/* No weight of its own: a line that sets its own space keeps it, whichever
+   sheet came first. */
+:where(.rc-dossier__who) > * {
 	margin: 0;
 }
 

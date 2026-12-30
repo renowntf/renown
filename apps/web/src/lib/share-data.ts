@@ -4,6 +4,7 @@
 // need no data, so a link preview always shows something true.
 
 import type {
+	MemberCard,
 	TimerBoard,
 	TimerPlayer,
 	TimerRunDetail,
@@ -13,6 +14,7 @@ import {
 	findMapById,
 	formatRunTime,
 	MVM_MISSIONS,
+	parseMemberCard,
 	TIMER_ALL_TIME,
 	timerInvalidWords,
 	WORKSHOP_MISSIONS,
@@ -62,6 +64,14 @@ export function loadPlayer(steamId: string): Promise<TimerPlayer | null> {
 	return readApi(
 		`/api/renown/timer/players/${encodeURIComponent(steamId)}`,
 		parseTimerPlayer
+	);
+}
+
+/** A merc's Renown ID card, or null when they have no number. */
+export function loadMemberCard(steamId: string): Promise<MemberCard | null> {
+	return readApi(
+		`/api/renown/member-card/${encodeURIComponent(steamId)}`,
+		parseMemberCard
 	);
 }
 

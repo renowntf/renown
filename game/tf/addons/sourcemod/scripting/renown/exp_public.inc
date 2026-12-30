@@ -143,10 +143,7 @@ void ApplyRenownExpeditionLimits()
     {
         SetConVarInt(g_CvarMvmDefenders, mercs);
     }
-    if (g_CvarMvmMaxConnectedPlayers != null)
-    {
-        SetConVarInt(g_CvarMvmMaxConnectedPlayers, mercs);
-    }
+    SetRenownMaxMercs(mercs);
     int needed = wanted + GetRenownTf2RobotLimit() + 2;
     if (needed > MaxClients && !g_ExpSlotsWarned)
     {

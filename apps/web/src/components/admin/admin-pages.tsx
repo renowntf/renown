@@ -12,6 +12,8 @@ import { AdminGlyph } from "./admin-glyphs";
 
 export type AdminPageId =
 	| "announcements"
+	| "application-limits"
+	| "applications"
 	| "bans"
 	| "contracts"
 	| "log"
@@ -87,6 +89,17 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 		label: "Players",
 		line: "Find a merc by name or Steam ID.",
 		pages: pagesOf("players", [["players", "Players", "/admin/players"]]),
+	},
+	{
+		adminsOnly: false,
+		area: "applications",
+		icon: <AdminGlyph name="enlist" />,
+		label: "Applications",
+		line: "Mercs who want to be a moderator or a creator, and what each role asks for.",
+		pages: pagesOf("applications", [
+			["applications", "Queue", "/admin/applications"],
+			["application-limits", "Limits", "/admin/applications/limits"],
+		]),
 	},
 	{
 		adminsOnly: true,

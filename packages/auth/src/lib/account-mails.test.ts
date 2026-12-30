@@ -10,8 +10,8 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { PASSWORD, STEAM_ID, sessionCookieOf } from "./account-linking-harness";
 import { accountMails } from "./account-mails";
 
-// Loaded once the harness has put its test settings in place: a plain import
-// here reads the real server settings, which a test machine does not have.
+// Loaded after the harness, which stands in for the settings: as a plain import
+// it reads the real ones when this file happens to be the first to run.
 const { steamOpenId } = await import("./steam-openid");
 
 const WEB = "http://web.test";

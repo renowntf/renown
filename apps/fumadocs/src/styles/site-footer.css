@@ -5,7 +5,7 @@
 .rn-foot {
 	position: relative;
 	margin-top: 24px;
-	background: var(--rn-stripes), #1b1715;
+	background: #1b1715;
 	/* No tape or rule on the edge, as under the top bar: a soft shadow. */
 	box-shadow:
 		0 -2px 0 rgba(12, 10, 9, 0.6),

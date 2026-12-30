@@ -1,7 +1,11 @@
 // Timed missions in words, as the Records screens print them: periods, tiers,
 // dates, places and squads.
 
-import type { SeasonConfig, TimerTier } from "@renown/game-data";
+import type {
+	SeasonConfig,
+	TimerRunDetail,
+	TimerTier,
+} from "@renown/game-data";
 import {
 	seasonKeyLabel,
 	TIMER_ALL_TIME,
@@ -80,6 +84,15 @@ export function timeAgo(iso: string, now: number, zone: string): string {
 /** "12 Nov 2026". */
 export function formatRunDate(iso: string, zone: string): string {
 	return zoneDay(iso, zone);
+}
+
+/** "Elite XP: 240 each, 120 s faster than five stars", or null for none. */
+export function eliteXpWords(
+	run: Pick<TimerRunDetail, "eliteXp" | "invalid">
+): string | null {
+	return run.eliteXp && !run.invalid
+		? `Elite XP: ${run.eliteXp.xp} each, ${run.eliteXp.secondsSaved} s faster than five stars`
+		: null;
 }
 
 /** "1st", "2nd", "3rd", "11th". */

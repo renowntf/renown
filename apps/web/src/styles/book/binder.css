@@ -44,7 +44,8 @@
 	height: var(--tabs);
 	padding-right: 4px;
 	margin-right: calc(var(--board) + 18px);
-	margin-left: calc(var(--board) + var(--cover) + 44px);
+	/* The whole width of the binder, so every chapter fits. */
+	margin-left: calc(var(--board) + 18px);
 	/* More chapters than the page is wide: the tabs slide. */
 	overflow-x: auto;
 	scrollbar-width: none;

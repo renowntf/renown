@@ -219,6 +219,9 @@ export default function AccountPage() {
 				{/* A new address is another setting: it starts unconfirmed. */}
 				<MailSetting email={email} key={email} />
 
+				<Link className="rn-textlink" href="/account/history">
+					History: XP, bars, items and tokens
+				</Link>
 				<Link className="rn-textlink" href="/account/security">
 					Security: two-step sign-in and passkeys
 				</Link>

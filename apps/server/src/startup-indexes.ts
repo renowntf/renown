@@ -20,6 +20,7 @@ import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ensurePlayerMissionIndexes } from "./player-mission-store";
 import { ensureRecruitIndexes } from "./recruit-drive";
+import { ensureReviewIndexes } from "./review-queues";
 import { ensureRobotLogIndexes } from "./robot-log-store";
 import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { ensureMatchRatingIndexes } from "./routes/match-ratings";
@@ -85,6 +86,7 @@ export const STARTUP_INDEXES = [
 	ensureBarIndexes,
 	ensureAccountIndexes,
 	ensureTraceIndexes,
+	ensureReviewIndexes,
 	ensureTicketIndexes,
 	ensureSecondStepIndexes,
 ] as const;

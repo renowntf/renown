@@ -4,11 +4,16 @@
 #define _RENOWN_WEAPON_LOOKS_INCLUDED
 
 // Weapon looks from the Renown Locker: the merc's killstreak sheen on every
-// weapon they carry, and solid gold on each weapon they own the Australium
-// copy of and have not taken off in the Loadout. Included from cosmetics.inc;
-// the look comes with the merc's cosmetics answer (cosmetics_api.inc):
+// weapon they carry or on the one they picked it for, and solid gold on each
+// weapon they own the Australium copy of and have not taken off in the
+// Loadout. Included from cosmetics.inc; the look comes with the merc's
+// cosmetics answer (cosmetics_api.inc):
 //
-//   "weapons": { "killstreak": 2, "sheen": 4, "australium": [200, 424] }
+//   "weapons": { "killstreak": 2, "sheen": 4, "australium": [200, 424],
+//     "sheens": [{ "items": [13, 200], "killstreak": 2, "sheen": 7 }] }
+//
+// "sheens" are the picks for one weapon, each with every item definition of
+// that weapon (its copies too). A pick wins over the sheen on every weapon.
 //
 // Both are attributes TF2 itself reads off a weapon, set with tf2attributes:
 // "killstreak tier" and "killstreak idleeffect" for the sheen, "is australium
@@ -70,6 +75,10 @@ int g_RenownGoldItems[] =
 ConVar g_CvarRenownWeaponLooks;
 int g_RenownWeaponSheen[MAXPLAYERS + 1];
 int g_RenownWeaponTier[MAXPLAYERS + 1];
+// The sheen and tier picked for one weapon, 0 without a pick, at the weapon's
+// place in the roster's list (FindRenownWeaponDefindex, weapons_table.inc).
+char g_RenownWeaponOwnSheen[MAXPLAYERS + 1][RENOWN_WEAPON_DEFINDEX_COUNT];
+char g_RenownWeaponOwnTier[MAXPLAYERS + 1][RENOWN_WEAPON_DEFINDEX_COUNT];
 int g_RenownWeaponGold[MAXPLAYERS + 1][sizeof(g_RenownGoldItems)];
 int g_RenownWeaponGoldCount[MAXPLAYERS + 1];
 // When the merc's look was last asked for (GetEngineTime), or 0.0. Set in
@@ -104,6 +113,11 @@ void ResetRenownWeaponLooks(int client)
     g_RenownWeaponSheen[client] = 0;
     g_RenownWeaponTier[client] = 0;
     g_RenownWeaponGoldCount[client] = 0;
+    for (int place = 0; place < RENOWN_WEAPON_DEFINDEX_COUNT; place++)
+    {
+        g_RenownWeaponOwnSheen[client][place] = 0;
+        g_RenownWeaponOwnTier[client][place] = 0;
+    }
 }
 
 // ---------------------------------------------------------------- pure rules
@@ -167,6 +181,39 @@ void SetRenownWeaponLooks(int client, int sheen, int tier, const int[] gold, int
             g_RenownWeaponGold[client][g_RenownWeaponGoldCount[client]++] = gold[index];
         }
     }
+}
+
+// Puts a sheen on one item alone, after SetRenownWeaponLooks (which clears
+// them). A sheen out of range, or an item that is no roster weapon, is left
+// out.
+void SetRenownWeaponOwnSheen(int client, int defindex, int sheen, int tier)
+{
+    int place = FindRenownWeaponDefindex(defindex);
+    if (client < 1 || client > MaxClients || place == -1 || CleanRenownWeaponSheen(sheen) == 0)
+    {
+        return;
+    }
+    g_RenownWeaponOwnSheen[client][place] = sheen;
+    g_RenownWeaponOwnTier[client][place] = CleanRenownWeaponTier(sheen, tier);
+}
+
+// The sheen this item wears, and its killstreak tier: the one picked for it,
+// else the one on every weapon. 0 without either.
+int GetRenownWeaponSheenFor(int client, int defindex, int &tier)
+{
+    tier = 0;
+    if (client < 1 || client > MaxClients)
+    {
+        return 0;
+    }
+    int place = FindRenownWeaponDefindex(defindex);
+    if (place != -1 && g_RenownWeaponOwnSheen[client][place] != 0)
+    {
+        tier = g_RenownWeaponOwnTier[client][place];
+        return g_RenownWeaponOwnSheen[client][place];
+    }
+    tier = g_RenownWeaponTier[client];
+    return g_RenownWeaponSheen[client];
 }
 
 // True when the merc wears the Australium copy of this item.
@@ -336,10 +383,13 @@ bool DressRenownWeaponLook(int client, int weapon)
     count = count < 0 ? 0 : (count > sizeof(ids) ? sizeof(ids) : count);
 
     bool changed = false;
+    int defindex = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
     if (RenownWeaponOwnAttribute(RENOWN_TF_ATTR_KILLSTREAK, ids, values, count) < 0.5)
     {
-        int sheen = g_RenownWeaponSheen[client];
-        if (SetRenownWeaponAttribute(weapon, RENOWN_TF_ATTR_KILLSTREAK, float(sheen != 0 ? g_RenownWeaponTier[client] : 0)))
+        // A melee that several classes hold is the stock melee of this class.
+        int tier;
+        int sheen = GetRenownWeaponSheenFor(client, GetRenownWeaponDefindexFor(client, defindex), tier);
+        if (SetRenownWeaponAttribute(weapon, RENOWN_TF_ATTR_KILLSTREAK, float(tier)))
         {
             changed = true;
         }
@@ -350,7 +400,7 @@ bool DressRenownWeaponLook(int client, int weapon)
     }
     if (RenownWeaponOwnAttribute(RENOWN_TF_ATTR_AUSTRALIUM, ids, values, count) < 0.5)
     {
-        float gold = RenownMercHasGold(client, GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex")) ? 1.0 : 0.0;
+        float gold = RenownMercHasGold(client, defindex) ? 1.0 : 0.0;
         if (SetRenownWeaponAttribute(weapon, RENOWN_TF_ATTR_AUSTRALIUM, gold))
         {
             changed = true;
@@ -371,6 +421,33 @@ bool DressRenownWeaponLook(int client, int weapon)
 // ---------------------------------------------------------------- API
 
 #if defined _ripext_included_
+// Reads the sheens picked for one weapon: "sheens" in the "weapons" part.
+void ReadRenownWeaponOwnSheens(int client, JSONObject weapons)
+{
+    if (!HasRenownJsonValue(weapons, "sheens"))
+    {
+        return;
+    }
+    JSONArray picks = view_as<JSONArray>(weapons.Get("sheens"));
+    for (int index = 0; index < picks.Length; index++)
+    {
+        JSONObject pick = view_as<JSONObject>(picks.Get(index));
+        if (HasRenownJsonValue(pick, "items"))
+        {
+            int sheen = GetRenownJsonInt(pick, "sheen");
+            int tier = GetRenownJsonInt(pick, "killstreak");
+            JSONArray items = view_as<JSONArray>(pick.Get("items"));
+            for (int item = 0; item < items.Length; item++)
+            {
+                SetRenownWeaponOwnSheen(client, items.GetInt(item), sheen, tier);
+            }
+            delete items;
+        }
+        delete pick;
+    }
+    delete picks;
+}
+
 // Reads the "weapons" part of a merc's cosmetics answer and dresses the
 // weapons they carry. An answer without it clears the looks.
 void ReadRenownWeaponLooks(int client, JSONObject root)
@@ -393,9 +470,14 @@ void ReadRenownWeaponLooks(int client, JSONObject root)
             }
             delete items;
         }
+        SetRenownWeaponLooks(client, sheen, tier, gold, goldCount);
+        ReadRenownWeaponOwnSheens(client, weapons);
         delete weapons;
     }
-    SetRenownWeaponLooks(client, sheen, tier, gold, goldCount);
+    else
+    {
+        ResetRenownWeaponLooks(client);
+    }
     DressRenownWeaponLooks(client);
 }
 #endif

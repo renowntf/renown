@@ -1,6 +1,12 @@
 // Each weapon's five steps: the track that sets how it is mastered, the
 // signature step of weapons with a clear job in MvM, and the definitions the
 // ranks are read from.
+//
+// How the goals were chosen (#216): from what mercs do in an hour with the
+// weapon, measured in live play. The steps read lifetime counts, so Ranks I to
+// V ask for about half an hour, 1.5, 3, 6 and 12 hours with it in total. A
+// goal that already asked for more stayed. The goals from before are in
+// weapon-goals-before.ts: a rank reached under them stays.
 
 import { groupThousands } from "./lib/numbers";
 import type { WeaponCounter } from "./weapon-counters";
@@ -72,46 +78,46 @@ const SIGNATURES: Readonly<Record<string, Signature>> = {
 	// Scout
 	"flying-guillotine": [
 		"crits",
-		100,
-		"Destroy 100 robots with critical cleaver hits",
+		250,
+		"Destroy 250 robots with critical cleaver hits",
 	],
 	"sun-on-a-stick": [
 		"crits",
-		25,
-		"Destroy 25 burning robots with critical hits",
+		100,
+		"Destroy 100 burning robots with critical hits",
 	],
 	// Soldier
-	"rocket-launcher": ["tankDamage", 100_000, "Deal 100,000 damage to Tanks"],
-	"direct-hit": ["giants", 100, "Destroy 100 giant robots"],
-	"black-box": ["tankDamage", 75_000, "Deal 75,000 damage to Tanks"],
-	"reserve-shooter": ["crits", 100, "Destroy 100 robots with mini-crits"],
+	"rocket-launcher": ["tankDamage", 500_000, "Deal 500,000 damage to Tanks"],
+	"direct-hit": ["giants", 150, "Destroy 150 giant robots"],
+	"black-box": ["tankDamage", 350_000, "Deal 350,000 damage to Tanks"],
+	"reserve-shooter": ["crits", 250, "Destroy 250 robots with mini-crits"],
 	"market-gardener": [
 		"crits",
-		100,
-		"Garden 100 robots: critical hits while rocket jumping",
+		200,
+		"Garden 200 robots: critical hits while rocket jumping",
 	],
 	// Pyro
-	"flame-thrower": ["tankDamage", 100_000, "Deal 100,000 damage to Tanks"],
+	"flame-thrower": ["tankDamage", 250_000, "Deal 250,000 damage to Tanks"],
 	backburner: [
 		"crits",
-		200,
-		"Destroy 200 robots with critical hits from behind",
+		500,
+		"Destroy 500 robots with critical hits from behind",
 	],
-	phlogistinator: ["crits", 300, "Destroy 300 robots with critical hits"],
+	phlogistinator: ["crits", 450, "Destroy 450 robots with critical hits"],
 	"flare-gun": [
 		"crits",
-		100,
-		"Destroy 100 burning robots with critical flares",
+		150,
+		"Destroy 150 burning robots with critical flares",
 	],
-	detonator: ["crits", 50, "Destroy 50 burning robots with critical flares"],
-	"scorch-shot": ["crits", 100, "Destroy 100 burning robots with mini-crits"],
-	manmelter: ["crits", 50, "Destroy 50 robots with revenge crits"],
+	detonator: ["crits", 150, "Destroy 150 burning robots with critical flares"],
+	"scorch-shot": ["crits", 300, "Destroy 300 burning robots with mini-crits"],
+	manmelter: ["crits", 150, "Destroy 150 robots with revenge crits"],
 	axtinguisher: ["crits", 100, "Destroy 100 burning robots with critical hits"],
 	"neon-annihilator": ["crits", 50, "Destroy 50 wet robots with critical hits"],
 	// Demoman
-	"grenade-launcher": ["tankDamage", 100_000, "Deal 100,000 damage to Tanks"],
-	"loch-n-load": ["tankDamage", 100_000, "Deal 100,000 damage to Tanks"],
-	"loose-cannon": ["crits", 50, "Destroy 50 robots with double donks"],
+	"grenade-launcher": ["tankDamage", 250_000, "Deal 250,000 damage to Tanks"],
+	"loch-n-load": ["tankDamage", 250_000, "Deal 250,000 damage to Tanks"],
+	"loose-cannon": ["crits", 200, "Destroy 200 robots with double donks"],
 	"stickybomb-launcher": [
 		"tankDamage",
 		150_000,
@@ -127,18 +133,18 @@ const SIGNATURES: Readonly<Record<string, Signature>> = {
 		100_000,
 		"Deal 100,000 damage to Tanks",
 	],
-	eyelander: ["giants", 25, "Take 25 heads off giant robots"],
+	eyelander: ["giants", 50, "Take 50 heads off giant robots"],
 	// Heavy
-	minigun: ["tankDamage", 250_000, "Deal 250,000 damage to Tanks"],
-	natascha: ["giants", 75, "Slow and destroy 75 giant robots"],
-	"brass-beast": ["tankDamage", 250_000, "Deal 250,000 damage to Tanks"],
+	minigun: ["tankDamage", 500_000, "Deal 500,000 damage to Tanks"],
+	natascha: ["giants", 250, "Slow and destroy 250 giant robots"],
+	"brass-beast": ["tankDamage", 500_000, "Deal 500,000 damage to Tanks"],
 	"killing-gloves-of-boxing": [
 		"crits",
-		50,
-		"Destroy 50 robots with K.G.B. crits",
+		100,
+		"Destroy 100 robots with K.G.B. crits",
 	],
 	// Engineer
-	"frontier-justice": ["crits", 200, "Destroy 200 robots with revenge crits"],
+	"frontier-justice": ["crits", 500, "Destroy 500 robots with revenge crits"],
 	// Medic
 	"crusaders-crossbow": ["healing", 50_000, "Heal 50,000 health with bolts"],
 	"medi-gun": ["charges", 150, "Deploy 150 ÜberCharges"],
@@ -147,27 +153,27 @@ const SIGNATURES: Readonly<Record<string, Signature>> = {
 	vaccinator: ["charges", 300, "Pop 300 Vaccinator bubbles"],
 	amputator: ["healing", 20_000, "Heal 20,000 health with the Amputator out"],
 	// Sniper
-	"sniper-rifle": ["headshots", 300, "Land 300 headshots"],
-	huntsman: ["headshots", 200, "Land 200 headshots"],
+	"sniper-rifle": ["headshots", 750, "Land 750 headshots"],
+	huntsman: ["headshots", 300, "Land 300 headshots"],
 	"sydney-sleeper": [
 		"busters",
 		25,
 		"Destroy 25 Sentry Busters before they blow",
 	],
-	"bazaar-bargain": ["headshots", 300, "Land 300 headshots"],
-	machina: ["headshots", 300, "Land 300 headshots"],
-	"hitmans-heatmaker": ["headshots", 300, "Land 300 headshots"],
-	classic: ["headshots", 200, "Land 200 headshots"],
+	"bazaar-bargain": ["headshots", 750, "Land 750 headshots"],
+	machina: ["headshots", 750, "Land 750 headshots"],
+	"hitmans-heatmaker": ["headshots", 750, "Land 750 headshots"],
+	classic: ["headshots", 500, "Land 500 headshots"],
 	"cleaners-carbine": ["crits", 100, "Destroy 100 robots with mini-crits"],
 	bushwacka: ["crits", 100, "Destroy 100 robots with critical hits"],
 	// Spy
-	ambassador: ["headshots", 100, "Land 100 headshots"],
-	diamondback: ["crits", 100, "Destroy 100 robots with stored crits"],
-	knife: ["backstabs", 500, "Backstab 500 robots"],
-	"your-eternal-reward": ["backstabs", 500, "Backstab 500 robots"],
-	"connivers-kunai": ["backstabs", 500, "Backstab 500 robots"],
-	"big-earner": ["backstabs", 500, "Backstab 500 robots"],
-	"spy-cicle": ["backstabs", 500, "Backstab 500 robots"],
+	ambassador: ["headshots", 250, "Land 250 headshots"],
+	diamondback: ["crits", 250, "Destroy 250 robots with stored crits"],
+	knife: ["backstabs", 2500, "Backstab 2,500 robots"],
+	"your-eternal-reward": ["backstabs", 2500, "Backstab 2,500 robots"],
+	"connivers-kunai": ["backstabs", 2500, "Backstab 2,500 robots"],
+	"big-earner": ["backstabs", 2500, "Backstab 2,500 robots"],
+	"spy-cicle": ["backstabs", 2500, "Backstab 2,500 robots"],
 };
 
 // The share of its damage a weapon keeps after a flat damage penalty, from
@@ -186,7 +192,7 @@ function damageShare(weapon: Tf2Weapon): number {
 /**
  * The Rank IV Tank damage goal of a weapon without a signature step. A weapon
  * that hits softer needs as much less, rounded to 500: the Fan O'War keeps
- * 25% of its damage, so 2,500 instead of a melee's 10,000 (#226).
+ * 25% of its damage, so 12,500 instead of a melee's 50,000 (#226).
  */
 export function tankDamageGoal(weapon: Tf2Weapon, base: number): number {
 	return Math.max(500, Math.round((base * damageShare(weapon)) / 500) * 500);
@@ -202,17 +208,17 @@ function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 			return [
 				step("healing", 10_000, "Heal 10,000 health"),
 				step("healing", 100_000, "Heal 100,000 health"),
-				step("charges", 25, "Deploy 25 charges"),
+				step("charges", 50, "Deploy 50 charges"),
 				rankFour(step("charges", 150, "Deploy 150 charges")),
 				step("healing", 1_000_000, "Heal 1,000,000 health"),
 			];
 		case "banner": {
 			const blow = BANNERS[weapon.id] ?? "Blow it";
 			return [
-				step("charges", 10, `${blow} 10 times`),
-				step("charges", 50, `${blow} 50 times`),
-				step("allies", 250, "Buff 250 allies with it"),
-				step("charges", 250, `${blow} 250 times`),
+				step("charges", 30, `${blow} 30 times`),
+				step("charges", 100, `${blow} 100 times`),
+				step("allies", 300, "Buff 300 allies with it"),
+				step("charges", 500, `${blow} 500 times`),
 				step("charges", 1000, `${blow} 1,000 times`),
 			];
 		}
@@ -220,20 +226,20 @@ function stepsFor(weapon: Tf2Weapon): readonly WeaponStep[] {
 			return ITEM_STEPS.get(weapon.id) ?? [];
 		default: {
 			const pace = {
-				melee: { first: 10, giants: 5, last: 300, second: 50, tank: 10_000 },
+				melee: { first: 30, giants: 10, last: 750, second: 100, tank: 50_000 },
 				primary: {
-					first: 50,
-					giants: 25,
-					last: 2000,
-					second: 250,
-					tank: 50_000,
+					first: 200,
+					giants: 75,
+					last: 5000,
+					second: 750,
+					tank: 250_000,
 				},
 				secondary: {
-					first: 25,
-					giants: 10,
-					last: 1000,
-					second: 150,
-					tank: 20_000,
+					first: 100,
+					giants: 35,
+					last: 2500,
+					second: 400,
+					tank: 100_000,
 				},
 			}[track];
 			const tank = tankDamageGoal(weapon, pace.tank);

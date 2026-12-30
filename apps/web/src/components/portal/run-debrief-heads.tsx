@@ -24,6 +24,7 @@ import { type ClassTeam, classPicture } from "../class-mark-rules";
 import { BarAmount } from "../tf-backpack-art";
 import { useCountUp } from "./run-debrief-reveal";
 
+import "../../styles/debrief.css";
 import "../../styles/heads.css";
 
 /** One head on a round plate tinted by its size, with its count. */

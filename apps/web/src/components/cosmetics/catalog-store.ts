@@ -24,8 +24,8 @@ import {
 import type { CosmeticItem, CosmeticSource } from "./types";
 
 const catalogStore = new Store<Answer<readonly CosmeticItem[]>>(LOADING);
-/** No sources: before the Catalog answers. Taunts and backgrounds are no
- * CosmeticItem (no card slot), so their sources are kept apart. */
+/** No sources: before the Catalog answers. Taunts are no CosmeticItem (no
+ * equip slot), so their sources are kept apart. */
 const NO_SOURCES: ReadonlyMap<string, CosmeticSource> = new Map();
 const tauntSourcesStore = new Store(NO_SOURCES);
 /** Every Catalog entry's source, by item id (lobby backgrounds read theirs). */

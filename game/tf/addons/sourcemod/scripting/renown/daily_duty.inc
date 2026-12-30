@@ -43,6 +43,7 @@ void ResetRenownDutyClient(int client)
     }
     g_RenownDutyBoostUntil[client] = 0;
     g_RenownBannerRemainder[client] = 0;
+    ResetRenownHonorClient(client);
 }
 
 bool IsRenownSquadBannerUp()

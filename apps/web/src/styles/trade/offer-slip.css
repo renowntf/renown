@@ -116,14 +116,13 @@
 .tp-side {
 	position: relative;
 	padding: 20px 12px 11px;
-	background: #2a2420;
-	border-left: 6px solid var(--rn-red);
+	background: color-mix(in srgb, var(--rn-red) 24%, #2a2420);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-inset-shade);
 }
 
 .tp-side--blu {
-	border-left-color: var(--rn-blu);
+	background: color-mix(in srgb, var(--rn-blu) 24%, #2a2420);
 }
 
 .tp-side > .rn-tag {

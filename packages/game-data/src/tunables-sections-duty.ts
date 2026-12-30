@@ -15,6 +15,7 @@ import {
 	DUTY_STREAK_REWARDS,
 	type DutyRewardKind,
 } from "./daily-duty";
+import { HONOR_RULES } from "./honors";
 import { bool, idMap, int, ints, XP_MAX, xp } from "./lib/tunable-fields";
 import {
 	CHECK_IN_STREAKS,
@@ -213,6 +214,57 @@ export const SERVICE_BADGES_SECTION: TunableSection = {
 	group: "recruitment",
 	id: "serviceBadges",
 	label: "Service badges",
+	plugin: false,
+	public: true,
+};
+
+export const HONORS_SECTION: TunableSection = {
+	fields: [
+		bool("enabled", "Daily honours and Warlords", HONOR_RULES.enabled),
+		int(
+			"xpPercent",
+			"Extra XP for a daily honour",
+			HONOR_RULES.xpPercent,
+			0,
+			25,
+			{ unit: "%" }
+		),
+		int(
+			"warlordXpPercent",
+			"Extra XP for a Warlord",
+			HONOR_RULES.warlordXpPercent,
+			0,
+			25,
+			{ unit: "%" }
+		),
+		int(
+			"xpCapPercent",
+			"Most extra XP one merc gets",
+			HONOR_RULES.xpCapPercent,
+			0,
+			50,
+			{ unit: "%" }
+		),
+		int(
+			"minMercs",
+			"Fewest mercs in a day for a title",
+			HONOR_RULES.minMercs,
+			1,
+			100,
+			{ help: "Counted per region for a Warlord." }
+		),
+		int(
+			"warlordKeepDays",
+			"Days a Warlord stays unbeaten",
+			HONOR_RULES.warlordKeepDays,
+			0,
+			60,
+			{ unit: "days" }
+		),
+	],
+	group: "duty",
+	id: "honors",
+	label: "Daily honours",
 	plugin: false,
 	public: true,
 };

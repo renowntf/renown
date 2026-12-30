@@ -161,6 +161,9 @@ export interface TfWornItem {
 	paintBlu?: number;
 	position: TfPosition;
 	quality: number;
+	/** The sheen Renown puts on it, 1 to 7 (weapon-sheens.ts): never on an
+	 * item with a killstreak kit of its own. */
+	renownSheen?: number;
 	sheen?: number;
 	/** A Strange item's counters (tf-strange.ts), its own first, then its
 	 * Strange parts. */

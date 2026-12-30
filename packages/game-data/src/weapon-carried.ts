@@ -15,6 +15,8 @@ import type { WeaponMasteryDefinition } from "./weapon-steps";
 
 /** What one item's older rules earned, in the counts of its new steps. */
 export interface WeaponCarriedEntry {
+	/** The rank the merc has whatever the goals say (weapon-kept.ts). */
+	rank?: number;
 	/** Added to the count of each of the five steps. */
 	steps: readonly number[];
 	/** Added to the Strange count. */
@@ -99,7 +101,9 @@ const OLD_RULES: ReadonlyMap<string, OldRules> = new Map([
 ]);
 
 /** The highest rank of each weapon in a list of paid keys ("weapon:id:3"). */
-function paidRanks(paid: readonly string[]): ReadonlyMap<string, number> {
+export function paidWeaponRanks(
+	paid: readonly string[]
+): ReadonlyMap<string, number> {
 	const ranks = new Map<string, number>();
 	for (const key of paid) {
 		const [kind, id, rankText] = key.split(":");
@@ -150,7 +154,7 @@ export function carryWeapons(
 	paid: readonly string[],
 	definitionOf: (id: string) => WeaponMasteryDefinition | undefined
 ): WeaponCarried {
-	const ranks = paidRanks(paid);
+	const ranks = paidWeaponRanks(paid);
 	const out: Record<string, WeaponCarriedEntry> = {};
 	for (const [id, rules] of OLD_RULES) {
 		const definition = definitionOf(id);

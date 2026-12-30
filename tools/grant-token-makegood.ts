@@ -18,7 +18,8 @@
 //
 // It prints counts only, never a Steam ID. The backup file has them: it stays
 // on the server. MONGO_URL falls back to DATABASE_URL, the name the server
-// reads it by.
+// reads it by. Its modules check the API's own settings on import, so run it
+// where those are set, or set the ones it names.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -32,6 +33,7 @@ import {
 	type MakegoodBackup,
 	planMakegood,
 } from "../apps/server/src/token-makegood";
+import { disconnectDatabase } from "../packages/db/src/index";
 import { readServerRecords } from "./token-makegood-records";
 
 const { values: args } = parseArgs({
@@ -118,4 +120,7 @@ try {
 	}
 } finally {
 	await mongo.close();
+	// The server's own modules open its database on import, and an open
+	// connection keeps the script from ending.
+	await disconnectDatabase();
 }

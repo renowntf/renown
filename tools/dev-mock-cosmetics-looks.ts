@@ -77,7 +77,11 @@ export const me = {
 		// Two gold weapons in one slot; the Black Box is taken off.
 		"australium-rocket-launcher",
 		"australium-black-box",
+		// Two sheens: one can go on every weapon, the other on one weapon.
+		"sheen-mean-green",
+		"sheen-hot-rod",
 	],
+	weaponSheens: {} as Record<string, string>,
 	weaponsOff: ["australium-black-box"] as string[],
 };
 
@@ -87,6 +91,7 @@ export function meAnswer() {
 		equipped: me.equipped,
 		owned: [...new Set(me.owned)],
 		steamId: EXAMPLE_MERC.steamId,
+		weaponSheens: me.weaponSheens,
 		weaponsOff: me.weaponsOff,
 	};
 }

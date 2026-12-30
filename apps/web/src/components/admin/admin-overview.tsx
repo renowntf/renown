@@ -85,7 +85,7 @@ function Tile({
 	);
 }
 
-/** The four tiles; each stands once its number is known. */
+/** The tiles; each stands once its number is known. */
 function Tiles() {
 	const isAdmin = useStaff()?.role === "admin";
 	const { overview } = useDesk();
@@ -118,6 +118,15 @@ function Tiles() {
 						testId="tile-muted"
 						value={overview.mutes}
 					/>
+					{overview.applications > 0 ? (
+						<Tile
+							alert
+							href="/admin/applications"
+							label="Applications that wait"
+							testId="tile-applications"
+							value={overview.applications}
+						/>
+					) : null}
 				</>
 			) : null}
 			{fleet && fleet.running !== null ? (

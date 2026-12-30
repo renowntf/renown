@@ -30,12 +30,12 @@ export const OG_SIZE = { height: 630, width: 1200 } as const;
 export const OG_CONTENT_TYPE = "image/png";
 
 /** The map behind a card that brings no picture of its own. */
-const DEFAULT_ART = "assets/maps/mvm_mannworks.png";
-const MARK = "assets/renown/logo/rosette-round-128.png";
+export const DEFAULT_ART = "assets/maps/mvm_mannworks.png";
+export const MARK = "assets/renown/logo/rosette-round-128.png";
 
 /** A file from public/, read from disk, or fetched from the site when the
  *  server runs without public/ beside it. Null when neither works. */
-async function publicFile(path: string): Promise<ArrayBuffer | null> {
+export async function publicFile(path: string): Promise<ArrayBuffer | null> {
 	try {
 		const buffer = await readFile(join(process.cwd(), "public", path));
 		return buffer.buffer.slice(
@@ -93,7 +93,7 @@ interface Picture {
 /** A PNG or JPEG from public/ as a data URL with its size (a JPEG's is not
  *  read and counts as a photo, 16:9), or null when it cannot be read or is a
  *  kind Satori cannot draw (WebP, SVG). */
-async function picture(path: string | undefined): Promise<Picture | null> {
+export async function picture(path: string | undefined): Promise<Picture | null> {
 	if (!path) {
 		return null;
 	}
@@ -227,7 +227,7 @@ const FILL = {
 
 /** The map photo, darkened toward the sheet and the foot, with a warm lamp
  *  lighting the right, where the merc stands. */
-function OgBackdrop({
+export function OgBackdrop({
 	backdrop,
 	board,
 }: {

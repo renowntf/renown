@@ -10,6 +10,7 @@ import {
 	type WeaponCounter,
 	type WeaponCounts,
 	type WeaponCountsById,
+	type WeaponKeptRanks,
 	type WeaponMasteryProgress,
 	type WeaponStrike,
 	DEFAULT_TUNABLES,
@@ -18,8 +19,10 @@ import {
 	weaponForDefindex,
 	weaponMasteryDefinition,
 	weaponMasterySnapshotWith,
+	weaponRanksBeforeWith,
 	weaponRanksHeld,
 	weaponStrikeWith,
+	withKeptWeaponRanks,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Collection, Db } from "mongodb";
@@ -45,7 +48,9 @@ import { Database } from "./services/database";
 //   `carried` is what the merc's items earned under the older rules
 //   (game-data weapon-carried.ts). It is worked out on every read until the
 //   first report of a game server that counts the items' own jobs, and kept
-//   from then on.
+//   from then on. `keptRanks` is the rank the merc had on each weapon when
+//   the goals went up (game-data weapon-kept.ts), kept from their first
+//   report after that: a higher goal never takes a rank back.
 
 export const WEAPON_REPORTS = "renown_weapon_reports";
 export const WEAPON_MASTERY_COLLECTION = "renown_weapon_mastery";
@@ -67,6 +72,8 @@ export interface StoredWeaponMastery {
 	carried?: WeaponCarried | null;
 	counts: Record<string, Partial<Record<WeaponCounter, number>>>;
 	createdAt: Date;
+	/** Ranks reached before the goals went up; see keptRanksOf. */
+	keptRanks?: WeaponKeptRanks | null;
 	paid: string[];
 	steamId: string;
 	updatedAt: Date;
@@ -184,6 +191,35 @@ function paidOf(doc: unknown): string[] {
 		: [];
 }
 
+/**
+ * The rank a merc had on each weapon when the goals went up: as it was put
+ * on record, or worked out from the goals before while it is not.
+ */
+function keptRanksOf(doc: unknown, values: TunableValues): WeaponKeptRanks {
+	const stored = isRecord(doc) ? doc.keptRanks : undefined;
+	if (isRecord(stored)) {
+		return Object.fromEntries(
+			Object.entries(stored).map(([id, rank]) => [id, amountOf(rank)])
+		);
+	}
+	const carried =
+		isRecord(doc) && isRecord(doc.carried) ? carriedOf(doc, values) : null;
+	return weaponRanksBeforeWith(countsOf(doc), paidOf(doc), carried, values);
+}
+
+/** Where a merc stands on each weapon, with every rank they earned. */
+function standingOf(doc: unknown, values: TunableValues) {
+	return weaponMasterySnapshotWith(
+		countsOf(doc),
+		values,
+		withKeptWeaponRanks(
+			carriedOf(doc, values),
+			keptRanksOf(doc, values),
+			paidOf(doc)
+		)
+	);
+}
+
 /** The rank a key is announced in: weapon ranks by rank, the rest last. */
 function newsOrder(key: string): number {
 	const parts = key.split(":");
@@ -191,16 +227,29 @@ function newsOrder(key: string): number {
 }
 
 /**
- * Puts on record what a merc's items earned under the older rules, once:
- * from here on their steps only move by the jobs the game server counts.
+ * Puts on record, once, what a merc earned under older rules, before new
+ * counts are added: the ranks from before the goals went up, and from a game
+ * server that counts the items' jobs also what those items carried. From
+ * there on their steps only move by the jobs the game server counts.
  */
-async function keepCarried(
+async function keepEarned(
 	collection: Collection<StoredWeaponMastery>,
 	steamId: string,
-	values: TunableValues
+	values: TunableValues,
+	countsJobs: boolean
 ): Promise<void> {
 	const doc = await collection.findOne({ _id: steamId });
-	if (doc && !isRecord(doc.carried)) {
+	if (!doc) {
+		return;
+	}
+	// The ranks first: they are read from what is carried in the older goals.
+	if (!isRecord(doc.keptRanks)) {
+		await collection.updateOne(
+			{ _id: steamId, keptRanks: null },
+			{ $set: { keptRanks: keptRanksOf(doc, values) } }
+		);
+	}
+	if (countsJobs && !isRecord(doc.carried)) {
 		await collection.updateOne(
 			{ _id: steamId, carried: null },
 			{ $set: { carried: carriedOf(doc, values) } }
@@ -231,9 +280,7 @@ async function countMerc(
 		}
 	}
 	if (Object.keys(inc).length > 0) {
-		if (countsJobs) {
-			await keepCarried(collection, steamId, values);
-		}
+		await keepEarned(collection, steamId, values, countsJobs);
 		await upsertOnce(() =>
 			collection.updateOne(
 				{ _id: steamId },
@@ -242,9 +289,10 @@ async function countMerc(
 					$set: { updatedAt: now },
 					$setOnInsert: {
 						createdAt: now,
+						// A new merc has nothing from before.
+						keptRanks: {},
 						paid: [],
 						steamId,
-						// A new merc has nothing from before.
 						...(countsJobs ? { carried: {} } : {}),
 					},
 				},
@@ -257,9 +305,7 @@ async function countMerc(
 		return [];
 	}
 	const paid = new Set(paidOf(doc));
-	const waiting = weaponRanksHeld(
-		weaponMasterySnapshotWith(countsOf(doc), values, carriedOf(doc, values))
-	)
+	const waiting = weaponRanksHeld(standingOf(doc, values))
 		.filter((key) => !paid.has(key))
 		.map((key, index) => ({ index, key }))
 		.sort((a, b) => newsOrder(a.key) - newsOrder(b.key) || a.index - b.index);
@@ -386,11 +432,7 @@ export async function readWeaponMastery(
 	}
 	const counts = countsOf(doc);
 	const paid = paidOf(doc);
-	const snapshot = weaponMasterySnapshotWith(
-		counts,
-		values,
-		carriedOf(doc, values)
-	);
+	const snapshot = standingOf(doc, values);
 	const weapons: Record<string, WeaponMasteryEntry> = {};
 	for (const [id, progress] of Object.entries(snapshot)) {
 		weapons[id] = { counts: counts[id] ?? {}, ...progress };

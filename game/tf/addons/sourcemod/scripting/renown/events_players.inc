@@ -98,6 +98,11 @@ void EventPlayerDeath(Event event)
     HandleObjectiveBotKill(attacker, event);
     int deathFlags = event.GetInt("death_flags");
     ApplyRenownBloodlustKill(attacker, victim, deathFlags);
+    // XP for the kill and the assist (play_xp.inc). A feign is no kill.
+    if ((deathFlags & RENOWN_DEATHFLAG_DEADRINGER) == 0)
+    {
+        OnRenownPlayXpDeath(event, victim, attacker);
+    }
     if (IsThreatClient(victim))
     {
         RenownTier tier = GetThreatTier(victim);

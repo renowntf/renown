@@ -145,6 +145,38 @@
 	text-transform: uppercase;
 }
 
+/* A lobby background or a loading screen: the wide picture it is. */
+.mc-stage-site {
+	display: grid;
+	gap: 12px;
+	justify-items: center;
+	min-width: 0;
+	padding: 12px 12px 14px;
+	background: var(--mc-black);
+	border-radius: var(--rn-r-surface);
+}
+
+.mc-stage-site__view {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	overflow: hidden;
+	border-radius: var(--rn-r-control);
+}
+
+.mc-stage-site__view img {
+	object-fit: cover;
+}
+
+.mc-stage-site > p {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 15px;
+	line-height: 1;
+	color: var(--mc-dim);
+	text-transform: uppercase;
+}
+
 .mc-preview__text {
 	display: grid;
 	gap: 10px;

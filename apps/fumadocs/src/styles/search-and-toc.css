@@ -2,7 +2,7 @@
 
 [role="dialog"][class*="bg-fd-popover"] {
 	overflow: hidden;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	border: 0;
 	border-radius: var(--rn-r-surface);
 	box-shadow:

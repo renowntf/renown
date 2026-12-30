@@ -269,7 +269,8 @@ void HandleRenownWeaponEntityCreated(int entity, const char[] classname)
 
 public void OnRenownWeaponTankDamaged(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3])
 {
-    if (damage <= 0.0 || attacker < 1 || attacker > MaxClients || !IsRenownWeaponMasteryActive())
+    // Only while a wave runs, as every weapon job (weapons_jobs.inc).
+    if (damage <= 0.0 || attacker < 1 || attacker > MaxClients || !g_LiveWaveRunning || !IsRenownWeaponMasteryActive())
     {
         return;
     }

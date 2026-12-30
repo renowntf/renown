@@ -94,5 +94,7 @@ public void RenownTest_Cosmetics()
     AssertFalse("a reset slot has nothing for chat", emptyChat);
     AssertStrEq("a reset slot has no title", title, "");
     AssertFalse("the world has no look", HasRenownCosmeticLook(0));
+    // The title over the head (title_text_tests.inc).
+    CheckRenownTitleText();
 }
 #endif

@@ -30,6 +30,7 @@ import { readBoardSummaries } from "../steam-friends";
 import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
+import { setWeaponSheen, weaponSheensOf } from "../weapon-sheens-store";
 import { requireOwnSite } from "./queue";
 
 // The Locker (cosmetics-store.ts, game-data cosmetics.ts). The answers are
@@ -37,18 +38,20 @@ import { requireOwnSite } from "./queue";
 // parse-cosmetics.ts in renown-redesign).
 //
 //   GET  /api/renown/cosmetics                  the catalog { items }
-//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles, weapons off
+//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles, weapons off, weapon sheens
 //   POST /api/renown/cosmetics/buy    { itemId }          bars only, never earned items
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn }    an owned Australium weapon, on or off
+//   PUT  /api/renown/cosmetics/weapon-sheen { weapon, itemId | null }    an owned sheen on one weapon
 //   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, picture, weapons }
 //   GET  /api/renown/cosmetics/players?ids=a,b  { pictures: { [steamId]: url }, players: { [steamId]: equipped } }
 //
 // A look is only items the merc owns (or free ones). `inGame` is what the
 // game server puts on the merc (cosmetics-in-game.ts, plugin equip.inc) and
-// `weapons` what it puts on their weapons: the equipped killstreak sheen and
-// the Australium weapons owned and not taken off (plugin weapon_looks.inc).
-// The site ignores both. Buy, equip and weapon answer the whole `me` answer,
+// `weapons` what it puts on their weapons: the equipped killstreak sheen,
+// the sheens picked for single weapons and the Australium weapons owned and
+// not taken off (plugin weapon_looks.inc). The site ignores both. Buy,
+// equip, weapon and weapon-sheen answer the whole `me` answer,
 // or 503 while the bar wallets are held for the bars migration
 // (bars-ready.ts).
 
@@ -92,6 +95,10 @@ const equipSchema = z.object({
 const weaponSchema = z.object({
 	itemId: z.string().min(1).max(200),
 	worn: z.boolean(),
+});
+const weaponSheenSchema = z.object({
+	itemId: z.string().min(1).max(200).nullable(),
+	weapon: z.string().min(1).max(100),
 });
 
 export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
@@ -252,6 +259,46 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 		)
 	);
 
+	app.put(
+		"/api/renown/cosmetics/weapon-sheen",
+		route(
+			Effect.fn("PUT /api/renown/cosmetics/weapon-sheen")(function* (c) {
+				const database = yield* Database;
+				yield* requireOwnSite(c, SITE_ONLY);
+				const session = yield* requireSession(c, PRIVATE);
+				const { itemId, weapon } = yield* decode(
+					weaponSheenSchema,
+					yield* jsonBody(c),
+					400,
+					"No such weapon"
+				);
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"locker",
+					PRIVATE
+				);
+				// The bars migration has not passed yet (bars-ready.ts).
+				if (!barsReady()) {
+					return yield* refuse(503, BARS_NOT_READY, {
+						...PRIVATE,
+						...BARS_RETRY_AFTER,
+					});
+				}
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const refusal = yield* database
+					.run((db) => setWeaponSheen(db, steamId, weapon, itemId, now))
+					.pipe(orUnavailable(UNAVAILABLE));
+				if (refusal) {
+					return yield* refuse(refusal.status, refusal.error, PRIVATE);
+				}
+				const wallet = yield* database
+					.run((db) => readWallet(db, steamId))
+					.pipe(orUnavailable(UNAVAILABLE));
+				return c.json(meAnswer(steamId, wallet), 200, PRIVATE);
+			})
+		)
+	);
+
 	app.get(
 		"/api/renown/cosmetics/player/:steamId",
 		route(
@@ -275,7 +322,11 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 						inGame: inGameItems(equipped),
 						picture: pictures[steamId] ?? null,
 						steamId,
-						weapons: inGameWeapons(equipped, wornWeaponsOf(wallet)),
+						weapons: inGameWeapons(
+							equipped,
+							wornWeaponsOf(wallet),
+							weaponSheensOf(wallet)
+						),
 					},
 					200,
 					PUBLIC

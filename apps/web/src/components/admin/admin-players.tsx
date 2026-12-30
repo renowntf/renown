@@ -195,6 +195,12 @@ export function AdminPlayersPage() {
 						>
 							Trace
 						</Link>
+						<Link
+							className="rn-btn rn-btn--sm"
+							href={`/admin/players/history?player=${steamId}` as Route}
+						>
+							History
+						</Link>
 						<a
 							className="rn-btn rn-btn--sm"
 							href={`https://steamcommunity.com/profiles/${steamId}`}

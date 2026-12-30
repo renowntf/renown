@@ -20,7 +20,24 @@ Every season gets its own reward ids (`season-4-free-10-banner-sleigh-tracks`), 
 
 ### Pace
 
-Level 50 is 48,750 season XP on the Casual curve. A merc in a full squad gets about 2,000 to 2,500 XP a mission at 1x, about twice that while the weekly 2x bank runs, and 1,500 to 2,200 for each season contract. Casual play, taken as two evenings a week with two missions each, is about 17 missions a month, which reaches level 50 with the 2x bank or a few contracts. The levels after 50 are for the most active mercs.
+Level 50 is 48,750 season XP on the Casual curve. A merc in a full squad gets about 2,000 to 2,500 XP a mission at 1x, about twice that while the weekly 2x bank runs, and 1,500 to 2,200 for each season contract. Casual play, taken as two evenings a week with two missions each, is about 17 missions a month. The levels after 50 are for the most active mercs.
+
+XP for play (kills, assists and time, see [XP for play](./progression.md#xp-for-play)) adds to that. An estimate for the middle one of the 139 missions the wave pars know: 509 robots and a par of 19 minutes for a squad of six.
+
+| Part of a mission | XP a merc, at 1x |
+| --- | --- |
+| Time, 25 to 35 minutes with breaks and lost tries | 425 to 595 |
+| Robots, about 85 kills and 40 assists | 34 |
+| Giants, about 4 kills and 4 assists | 72 |
+| **Together** | **about 530 to 700** |
+
+| 17 missions | Before | With XP for play |
+| --- | --- | --- |
+| XP a mission, at 1x | 2,000 to 2,500 | 2,500 to 3,200 |
+| XP a month, at 1x | 34,000 to 42,500 | 43,000 to 54,000 |
+| Pass level, at 1x alone | 38 to 45 | 45 to 54 |
+
+So the pass goes about a quarter faster, and a casual merc is at about level 50 without the 2x bank or a contract. Elite XP adds at most 500 a run, only for squads faster than five stars. Time alone is 1,020 XP an hour, or 204 while AFK, so level 50 is 48 hours of time XP. Credits stay the main source of XP in a mission. The numbers of giants and minutes are estimates: check them against the `play xp:` log lines after a week, and tune the rates in Admin.
 
 ## The money rule
 

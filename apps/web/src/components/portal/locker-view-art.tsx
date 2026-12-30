@@ -42,6 +42,18 @@ export function ItemArt({ item }: { item: CosmeticItem }) {
 			</span>
 		);
 	}
+	if (item.image && (item.kind === "lobby" || item.kind === "loading")) {
+		// A full-size picture of the site, so it is asked for at tile size.
+		return (
+			<span
+				aria-hidden="true"
+				className="lk-art lk-art--image"
+				data-kind={item.kind}
+			>
+				<Image alt="" height={36} sizes="200px" src={item.image} width={64} />
+			</span>
+		);
+	}
 	if (item.image) {
 		const gold = item.kind === "australium";
 		return (

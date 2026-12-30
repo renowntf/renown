@@ -12,6 +12,8 @@
 //   POST /api/renown/cosmetics/buy    { itemId } spends bars, kept in memory
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn } an owned Australium
+//   PUT  /api/renown/cosmetics/weapon-sheen { weapon, itemId | null } an
+//                                                owned sheen on one weapon
 //   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
 //                                                { players: { [steamId]: equipped } }
@@ -30,6 +32,8 @@
 // what).
 
 import { isCosmeticSlot } from "../apps/web/src/components/cosmetics/types";
+import { unsoldBackground } from "../packages/game-data/src/index";
+import { cleanWeaponSheens } from "../packages/game-data/src/weapon-sheens";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import {
 	CATALOG_BY_ID,
@@ -81,6 +85,12 @@ function equip(kind: unknown, itemId: unknown): MockAnswer {
 		me.equipped = equipped;
 		return ok(meAnswer());
 	}
+	// A background that is never sold is no Catalog item. The API checks the
+	// clears of a map view; here every one of them may be put on.
+	if (typeof itemId === "string" && unsoldBackground(slot, itemId)) {
+		me.equipped = { ...me.equipped, [slot]: itemId };
+		return ok(meAnswer());
+	}
 	const item =
 		typeof itemId === "string" ? CATALOG_BY_ID.get(itemId) : undefined;
 	if (!item) {
@@ -110,6 +120,23 @@ function wearWeapon(itemId: unknown, worn: unknown): MockAnswer {
 	}
 	const others = me.weaponsOff.filter((id) => id !== item.id);
 	me.weaponsOff = worn ? others : [...others, item.id];
+	return ok(meAnswer());
+}
+
+function setWeaponSheen(weapon: unknown, itemId: unknown): MockAnswer {
+	if (typeof weapon !== "string") {
+		return refuse("Bad request", 400);
+	}
+	const { [weapon]: _old, ...others } = me.weaponSheens;
+	if (itemId === null) {
+		me.weaponSheens = others;
+		return ok(meAnswer());
+	}
+	const picks = cleanWeaponSheens({ [weapon]: itemId }, me.owned);
+	if (!picks[weapon]) {
+		return refuse("Not in your backpack", 403);
+	}
+	me.weaponSheens = { ...others, ...picks };
 	return ok(meAnswer());
 }
 
@@ -151,6 +178,13 @@ export async function handleMockCosmetics(
 		}
 		const body = await readJsonBody(request);
 		return wearWeapon(body.itemId, body.worn);
+	}
+	if (path === "/weapon-sheen" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		const body = await readJsonBody(request);
+		return setWeaponSheen(body.weapon, body.itemId);
 	}
 	const player = path.match(/^\/player\/([^/]+)$/);
 	if (player) {

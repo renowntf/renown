@@ -1,5 +1,9 @@
 import { env } from "@renown/env/server";
-import { DEFAULT_PROFILE, SPELL_SHOP_ITEMS } from "@renown/game-data";
+import {
+	cleanProfileStats,
+	DEFAULT_PROFILE,
+	SPELL_SHOP_ITEMS,
+} from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
@@ -21,6 +25,7 @@ import { Database } from "../services/database";
 import type { ConvertedWallet } from "../shard-conversion";
 import { spendBarsOnSpell, walletSpellItems } from "../spell-bars";
 import { findLatestServerProgress, findSteamIdForUser } from "../store";
+import { registerProfileHeroRoutes } from "./profile-hero";
 
 /** Imprints a merc owns: bought with bars, or on an older site record. */
 function ownedImprints(
@@ -186,19 +191,15 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid profile layout"
 				);
-				const allowedStats = new Set<string>(
-					DEFAULT_PROFILE.statDisplays
-						.filter((display) => display.unlocked)
-						.map((display) => display.key)
-				);
+				const statDisplays = cleanProfileStats(layout.statDisplays);
 				const allowedBadges = new Set(DEFAULT_PROFILE.badges);
 				if (
-					layout.statDisplays.some((key) => !allowedStats.has(key)) ||
-					layout.badges.some((badge) => !allowedBadges.has(badge))
+					statDisplays.length !== layout.statDisplays.length ||
+					layout.badges?.some((badge) => !allowedBadges.has(badge))
 				) {
 					return yield* refuse(
 						400,
-						"Profile contains a locked display or unknown badge"
+						"Profile contains an unknown or repeated stat, or an unknown badge"
 					);
 				}
 				yield* database
@@ -213,8 +214,8 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 								{ _id: session.user.id },
 								{
 									$set: {
-										badges: layout.badges,
-										statDisplays: layout.statDisplays,
+										...(layout.badges ? { badges: layout.badges } : {}),
+										statDisplays,
 										updatedAt: new Date(),
 									},
 								},
@@ -226,4 +227,6 @@ export function registerPlayerRoutes(app: Hono<AppEnv>): void {
 			})
 		)
 	);
+
+	registerProfileHeroRoutes(app);
 }

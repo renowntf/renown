@@ -8,6 +8,12 @@ import { COSMETIC_SLOTS, QUALITY_INK } from "../cosmetics/types";
 import { KIND_ONE } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
 
+/** The slots this card can show. The lobby background and the loading screen
+ * are the site's, with a page of their own (lobby/lobby-looks.tsx). */
+const CARD_SLOTS = COSMETIC_SLOTS.filter(
+	(slot) => slot !== "lobby" && slot !== "loading"
+);
+
 /**
  * Australium weapons have no slot: a merc wears as many as they like, so the
  * row counts the ones that are on instead of naming one.
@@ -87,7 +93,7 @@ export function LockerPreview({
 				)}
 			</p>
 			<ul aria-label="Equipped" className="lk-slots">
-				{COSMETIC_SLOTS.map((slot) => {
+				{CARD_SLOTS.map((slot) => {
 					const on = equipped[slot]
 						? catalog?.find((item) => item.id === equipped[slot])
 						: undefined;

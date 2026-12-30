@@ -29,6 +29,8 @@ describe("The admin portal's pages", () => {
 		expect(pageAt("/admin/season/maps")?.id).toBe("maps");
 		expect(pageAt("/admin/season/missions")?.id).toBe("missions");
 		expect(pageAt("/admin/season/announcements")?.id).toBe("announcements");
+		expect(pageAt("/admin/applications")?.id).toBe("applications");
+		expect(pageAt("/admin/applications/limits")?.id).toBe("application-limits");
 		expect(pageAt("/admin/support")?.id).toBe("tickets");
 		expect(pageAt("/admin/support/12")?.id).toBe("tickets");
 		expect(pageAt("/admin/team")?.id).toBe("team");
@@ -38,17 +40,20 @@ describe("The admin portal's pages", () => {
 		expect(pageAt("/administrator")).toBeNull();
 	});
 
-	test("a mod sees Overview, Moderation and Players only", () => {
+	test("a mod sees Overview, Moderation, Players and Applications only", () => {
 		const mod = staff("mod");
 		expect(groupsFor(mod).map((group) => group.area)).toEqual([
 			"overview",
 			"moderation",
 			"players",
+			"applications",
 		]);
 		const pages = ADMIN_GROUPS.flatMap((group) => group.pages);
 		for (const page of pages) {
 			expect(mayOpenPage(mod, page)).toBe(
-				["overview", "moderation", "players"].includes(page.area)
+				["overview", "moderation", "players", "applications"].includes(
+					page.area
+				)
 			);
 		}
 	});

@@ -45,6 +45,11 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "get", path: "/api/renown/admin/me", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/overview", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/players", reason: "admin" },
+	{
+		method: "get",
+		path: "/api/renown/admin/players/:steamId/history",
+		reason: "admin",
+	},
 	{ method: "get", path: "/api/renown/admin/team", reason: "admin" },
 	{
 		method: "post",
@@ -60,6 +65,26 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{ method: "post", path: "/api/renown/server-report", reason: "game-server" },
 	{ method: "post", path: "/api/renown/trace/client", reason: "internal" },
 	{ method: "post", path: "/api/renown/reports", reason: "internal" },
+	// Applications (routes/applications*.ts): a player's own on the apply page,
+	// and the staff queue with its limits.
+	{ method: "get", path: "/api/renown/applications", reason: "internal" },
+	{ method: "post", path: "/api/renown/applications", reason: "internal" },
+	{ method: "get", path: "/api/renown/admin/applications", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/admin/applications/:id/answer",
+		reason: "admin",
+	},
+	{
+		method: "get",
+		path: "/api/renown/admin/applications/limits",
+		reason: "admin",
+	},
+	{
+		method: "post",
+		path: "/api/renown/admin/applications/limits",
+		reason: "admin",
+	},
 	// Tickets (routes/tickets*.ts): a player's own on the account page, the
 	// control room's, and the bots' with the bot service token.
 	{ method: "get", path: "/api/renown/tickets", reason: "internal" },

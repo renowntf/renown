@@ -1,0 +1,222 @@
+/* The apply page (components/apply): a paper with a key for each role, the
+ * role's needs ticked off, the form and the answers. */
+
+.ap-roles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.ap-roles a {
+	display: grid;
+	place-items: center;
+	min-height: 44px;
+	padding: 6px 10px 4px;
+	font-family: var(--rn-display);
+	font-size: 22px;
+	line-height: 1;
+	color: var(--rn-ink);
+	text-decoration: none;
+	text-transform: uppercase;
+	background: rgba(42, 39, 37, 0.12);
+	border-radius: var(--rn-r-control);
+}
+
+.ap-roles a:hover {
+	background: rgba(42, 39, 37, 0.2);
+}
+
+.ap-roles a[aria-current="page"] {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+.rn-form .ap-line {
+	font-size: 16px;
+	color: var(--rn-ink);
+}
+
+/* ---------- The needs ---------- */
+
+.ap-needs {
+	display: grid;
+	gap: 0;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+	border-top: var(--rn-rule-dashed);
+}
+
+.ap-needs li {
+	display: grid;
+	grid-template-columns: 30px minmax(0, 1fr);
+	gap: 12px;
+	align-items: start;
+	padding: 10px 0;
+	border-bottom: var(--rn-rule-dashed);
+}
+
+.ap-needs li > div {
+	display: grid;
+	gap: 4px;
+}
+
+.ap-needs__mark {
+	width: 30px;
+	height: 30px;
+	padding: 6px;
+	fill: none;
+	stroke: #fff3e2;
+	stroke-linecap: round;
+	stroke-width: 3;
+	background: #8a8073;
+	border-radius: 50%;
+}
+
+.ap-needs li[data-met="true"] .ap-needs__mark {
+	background: #4c7a34;
+}
+
+.ap-needs strong {
+	font-family: var(--rn-label);
+	font-size: 19px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--rn-ink);
+}
+
+.ap-needs span {
+	font-size: 14px;
+	line-height: 1.4;
+	color: var(--rn-ink-soft);
+}
+
+.ap-needs__bar {
+	display: block;
+	height: 8px;
+	margin-top: 3px;
+	overflow: hidden;
+	background: rgba(42, 39, 37, 0.18);
+	border-radius: 4px;
+}
+
+.ap-needs__bar i {
+	display: block;
+	height: 100%;
+	background: var(--rn-red);
+}
+
+.rn-form .ap-note {
+	padding: 12px 14px;
+	font-size: 15px;
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.1);
+	border-radius: var(--rn-r-control);
+}
+
+/* ---------- The form ---------- */
+
+.ap .rn-input {
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	font-size: 16px;
+	text-transform: none;
+}
+
+.ap .ap-text {
+	min-height: 140px;
+	line-height: 1.5;
+	resize: vertical;
+}
+
+.rn-form .ap-count {
+	margin-top: -8px;
+	font-size: 12.5px;
+}
+
+.ap-guest {
+	display: grid;
+	gap: 14px;
+	justify-items: start;
+}
+
+/* ---------- What was sent, and the answer ---------- */
+
+.ap-own {
+	display: grid;
+	gap: 10px;
+}
+
+.ap-own ul {
+	display: grid;
+	gap: 10px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ap-own li {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	padding: 12px 14px;
+	background: rgba(42, 39, 37, 0.08);
+	border-radius: var(--rn-r-control);
+}
+
+.rn-form .ap-own__head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.ap-own__head strong {
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--rn-ink);
+}
+
+.ap-own li[data-status="accepted"] .ap-own__status {
+	color: #fff3e2;
+	background: #4c7a34;
+}
+
+.ap-own li[data-status="declined"] .ap-own__status {
+	color: #fff3e2;
+	background: var(--rn-fill-red);
+}
+
+.rn-form .ap-own__reason {
+	color: var(--rn-ink);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.ap-own summary {
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1.6;
+	color: var(--rn-ink-soft);
+	cursor: pointer;
+}
+
+.rn-form .ap-own__text {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.ap-own a {
+	font-size: 14px;
+	color: var(--rn-ink);
+	overflow-wrap: anywhere;
+}
+
+@media (width < 48rem) {
+	.ap-own summary {
+		min-height: 44px;
+		line-height: 44px;
+	}
+}

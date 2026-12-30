@@ -18,13 +18,10 @@
 //
 // Included from last_robots.inc, which starts and stops the timer.
 
-#define RENOWN_ROBOT_LABELS_CLASS "point_worldtext"
 #define RENOWN_ROBOT_LABELS_TICK 0.25
 // The most renown_robot_labels_max can be.
 #define RENOWN_ROBOT_LABELS_LIMIT 32
 #define RENOWN_ROBOT_LABELS_TEXT 64
-// TF2 Build with a black outline. Its material is depth tested: walls hide it.
-#define RENOWN_ROBOT_LABELS_FONT "0"
 // Units from a robot's feet to the top of its head at scale 1.
 #define RENOWN_ROBOT_LABELS_STANDING 82.0
 #define RENOWN_ROBOT_LABELS_DUCKED 62.0
@@ -33,8 +30,6 @@
 #define RENOWN_ROBOT_LABELS_SCALE_MAX 2.0
 // Letters such as "g" reach this part of the size below their line.
 #define RENOWN_ROBOT_LABELS_DESCENT 0.1
-// Smaller moves than this (units) are not worth a network update.
-#define RENOWN_ROBOT_LABELS_MOVE 0.1
 // With too few free edicts, the next try is this many seconds later.
 #define RENOWN_ROBOT_LABELS_RETRY 1.0
 
@@ -54,6 +49,7 @@ char g_RobotLabelText[RENOWN_ROBOT_LABELS_LIMIT][RENOWN_ROBOT_LABELS_TEXT];
 float g_RobotLabelHeight[RENOWN_ROBOT_LABELS_LIMIT];
 float g_RobotLabelSize[RENOWN_ROBOT_LABELS_LIMIT];
 
+#include "renown/world_text.inc"
 #include "renown/robot_labels_log.inc"
 
 void InitRenownRobotLabels()
@@ -272,20 +268,12 @@ bool MakeRenownRobotLabel(int slot)
         g_RobotLabelsRetryAt = now + RENOWN_ROBOT_LABELS_RETRY;
         return false;
     }
-    int entity = CreateEntityByName(RENOWN_ROBOT_LABELS_CLASS);
+    int entity = CreateRenownWorldText("renown_robot_label", g_CvarRobotLabelsOrientation.IntValue);
     if (entity == -1)
     {
         g_RobotLabelsRetryAt = now + RENOWN_ROBOT_LABELS_RETRY;
         return false;
     }
-    char orientation[4];
-    IntToString(g_CvarRobotLabelsOrientation.IntValue, orientation, sizeof(orientation));
-    DispatchKeyValue(entity, "targetname", "renown_robot_label");
-    DispatchKeyValue(entity, "message", "");
-    DispatchKeyValue(entity, "font", RENOWN_ROBOT_LABELS_FONT);
-    DispatchKeyValue(entity, "orientation", orientation);
-    DispatchKeyValue(entity, "rainbow", "0");
-    DispatchSpawn(entity);
     ForgetRenownRobotLabelSlot(slot);
     g_RobotLabelRefs[slot] = EntIndexToEntRef(entity);
     return true;
@@ -298,8 +286,7 @@ void SetRenownRobotLabelText(int slot, int entity, const char[] text)
         return;
     }
     strcopy(g_RobotLabelText[slot], sizeof(g_RobotLabelText[]), text);
-    SetVariantString(text);
-    AcceptEntityInput(entity, "SetText");
+    WriteRenownWorldText(entity, text);
 }
 
 // Empty text is not drawn, so the entity can wait for the next robot.
@@ -390,38 +377,14 @@ void UpdateRenownRobotLabel(int client)
 void AttachRenownRobotLabel(int client, int entity)
 {
     RenownTier tier = GetThreatTier(client);
-    int color[4];
-    color[0] = g_TierColors[tier][0];
-    color[1] = g_TierColors[tier][1];
-    color[2] = g_TierColors[tier][2];
-    color[3] = 255;
-    SetVariantColor(color);
-    AcceptEntityInput(entity, "SetColor");
-    SetVariantString("!activator");
-    AcceptEntityInput(entity, "SetParent", client, entity);
+    ColorRenownWorldText(entity, g_TierColors[tier][0], g_TierColors[tier][1], g_TierColors[tier][2]);
+    ParentRenownWorldText(entity, client);
 }
 
 // Its robot may duck, or grow later (the Big and Tiny modifier).
 void PlaceRenownRobotLabel(int client, int slot, int entity, int lines)
 {
-    float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
-    bool ducked = (GetEntityFlags(client) & FL_DUCKING) != 0;
-    float size = GetRenownRobotLabelSize(g_CvarRobotLabelsSize.FloatValue, scale);
-    float height = GetRenownRobotLabelHeight(scale, ducked, g_CvarRobotLabelsGap.FloatValue, size, lines);
-    if (FloatAbs(size - g_RobotLabelSize[slot]) >= RENOWN_ROBOT_LABELS_MOVE)
-    {
-        g_RobotLabelSize[slot] = size;
-        SetVariantFloat(size);
-        AcceptEntityInput(entity, "SetTextSize");
-    }
-    if (FloatAbs(height - g_RobotLabelHeight[slot]) >= RENOWN_ROBOT_LABELS_MOVE)
-    {
-        g_RobotLabelHeight[slot] = height;
-        // With a parent, the place is counted from the robot's feet.
-        float place[3];
-        place[2] = height;
-        TeleportEntity(entity, place, NULL_VECTOR, NULL_VECTOR);
-    }
+    PlaceRenownWorldText(entity, client, g_CvarRobotLabelsSize.FloatValue, g_CvarRobotLabelsGap.FloatValue, lines, g_RobotLabelSize[slot], g_RobotLabelHeight[slot]);
 }
 
 // The robot died, left, or is another robot now (charge_look.inc).

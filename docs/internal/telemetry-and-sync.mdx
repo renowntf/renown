@@ -60,7 +60,7 @@ Token drops and Cursed bar crystals (`tf_halloween_pickup`, or `item_bonuspack` 
 | --- | --- |
 | `player_stats` | Career counters, time, best wave, and completed Mission count keyed by Steam ID. |
 | `contract_definitions` | The active server-side contract definitions pulled from admin config. |
-| `contract_progress` | Contract ID, cadence period, progress, completion, and update time. |
+| `contract_progress` | Contract ID, cadence period, progress, completion, and update time. A save writes only the rows that changed (see contracts.md). |
 | `drop_ledger` | Bonus kind, amount, picker, and pickup time. |
 | `leaderboard_runs` | Per-run and per-wave time records, participants, outcome, and live-event context for local board recovery. |
 

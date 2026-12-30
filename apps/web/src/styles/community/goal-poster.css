@@ -219,6 +219,12 @@
 	vertical-align: -2.5px;
 }
 
+/* A merc's three tiles are as wide as their words ask, so "Your damage" keeps
+ * to one line and the card does not grow when their own numbers come in. */
+.gp__tiles:has(> .is-rank) > div {
+	flex-basis: auto;
+}
+
 /* Your place among the mercs: the one tile in ink and gold. */
 .gp__tiles > .is-rank {
 	background: var(--rn-ink);

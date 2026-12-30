@@ -8,7 +8,6 @@
 	--xm-hat-soft: var(--rn-ink-soft);
 	--xm-hat-genuine: #3f6548;
 	--xm-hat-way: #fbf5e3;
-	--xm-hat-rule: rgba(42, 39, 37, 0.16);
 	position: relative;
 	display: grid;
 	grid-template-columns: minmax(170px, 250px) minmax(0, 1fr);
@@ -36,7 +35,6 @@
 	--xm-hat-soft: #d9cfb2;
 	--xm-hat-genuine: #8fc79c;
 	--xm-hat-way: rgba(246, 236, 210, 0.08);
-	--xm-hat-rule: rgba(246, 236, 210, 0.2);
 	background:
 		repeating-linear-gradient(
 			135deg,

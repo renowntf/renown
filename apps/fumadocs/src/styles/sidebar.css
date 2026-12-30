@@ -3,13 +3,13 @@
  * ========================================================================== */
 
 /* ---------- Sidebar: a timber panel standing on the wall ----------
- * As the main site's "Today" panel on the Play screen: a striped panel with
+ * As the main site's "Today" panel on the Play screen: a panel with
  * soft corners and a hard drop, a little off the window's edge. No rule
  * divides it from the page.
  *
  * Fumadocs' column is one <aside> as wide as the left margin plus the
  * sidebar, with its three parts (title, list, foot) at its end. The panel is
- * drawn behind the parts, so its stripes run through all three. */
+ * drawn behind the parts, so one fill runs through all three. */
 #nd-sidebar {
 	--rn-side-gap: 14px;
 	padding-block: var(--rn-side-gap);
@@ -25,7 +25,7 @@
 	z-index: -1;
 	width: calc(var(--fd-sidebar-width) - var(--rn-side-gap));
 	content: "";
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	border-radius: var(--rn-r-surface);
 	box-shadow: var(--rn-panel-lift);
 }
@@ -55,7 +55,7 @@
 	inset-inline-end: var(--rn-float-gap);
 	max-width: min(380px, calc(100% - 2 * var(--rn-float-gap)));
 	overflow: hidden;
-	background: var(--rn-stripes), var(--rn-panel);
+	background: var(--rn-panel);
 	border: 0;
 	border-radius: var(--rn-r-surface);
 	box-shadow: -6px 0 0 rgba(0, 0, 0, 0.35);
@@ -136,7 +136,7 @@
 /* ---------- Phone bar (Fumadocs' own, under the site header) ---------- */
 
 #nd-subnav {
-	background: var(--rn-stripes), #1b1715;
+	background: #1b1715;
 	border-bottom: 0;
 	box-shadow:
 		0 2px 0 rgba(12, 10, 9, 0.6),

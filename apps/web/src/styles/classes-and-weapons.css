@@ -160,6 +160,13 @@
 	margin: 0;
 }
 
+/* A class shows four: they share the row's width, so no label is cut. */
+@media (min-width: 901px) {
+	.ml-class__face > .ml-stats {
+		grid-template-columns: repeat(auto-fit, minmax(86px, 1fr));
+	}
+}
+
 .ml-stats div {
 	display: grid;
 	gap: 2px;

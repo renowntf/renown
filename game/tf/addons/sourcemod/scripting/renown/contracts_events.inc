@@ -133,7 +133,9 @@ public void Event_RenownGameEvent(Event event, const char[] name, bool dontBroad
     g_RenownEventUncounted = false;
     if (counted)
     {
+        StartRenownContractCost();
         AdvanceContractsFromEvent(event, name);
+        StopRenownContractCost();
     }
 }
 

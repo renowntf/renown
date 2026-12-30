@@ -17,7 +17,7 @@ import {
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { HOUR } from "./dev-mock/time";
-import { EXAMPLE_MERC } from "./dev-mock-examples";
+import { EXAMPLE_MERC, personal } from "./dev-mock-examples";
 
 const mode = process.env.MOCK_GAUNTLET ?? "open";
 
@@ -90,7 +90,8 @@ export function handleMockGauntlet(request: Request): MockAnswer | null {
 	const player = pathname.match(/^\/api\/renown\/stats\/player\/([0-9]{17})$/);
 	if (player?.[1] && mode !== "closed") {
 		const depth = mode === "empty" ? 0 : bestDepth(player[1], now);
-		const career = { ...DEFAULT_STATS, gauntletBestDepth: depth, gauntletRuns: depth > 0 ? 4 : 0, perksPicked: depth * 3 };
+		const stats = player[1] === EXAMPLE_MERC.steamId ? personal().defaultStats : DEFAULT_STATS;
+		const career = { ...stats, gauntletBestDepth: depth, gauntletRuns: depth > 0 ? 4 : 0, perksPicked: depth * 3 };
 		return ok({
 			career,
 			displayName: MERCS.find(([id]) => id === player[1])?.[1] ?? "Example Merc",

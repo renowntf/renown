@@ -116,6 +116,29 @@ describe("Renown server sync payload", () => {
 		}
 	});
 
+	test("a mastery rank done at an older target is accepted, others must match", () => {
+		const answerFor = (contract: {
+			completed: boolean;
+			id: string;
+			progress: number;
+		}) => {
+			const parsed = renownSyncPayloadSchema.safeParse({
+				...validPayload,
+				contracts: [contract],
+			});
+			expect(parsed.success).toBe(true);
+			return parsed.success && validateRenownSyncSemantics(parsed.data);
+		};
+		const id = "class-mastery-pyro-1";
+		expect(answerFor({ completed: true, id, progress: 100 })).toBeUndefined();
+		expect(answerFor({ completed: false, id, progress: 100 })).toBeUndefined();
+		const mismatch = "Contract completion state does not match progress";
+		expect(answerFor({ completed: false, id, progress: 750 })).toBe(mismatch);
+		expect(
+			answerFor({ completed: true, id: "season-kill-feed", progress: 1 })
+		).toBe(mismatch);
+	});
+
 	test("requires the daily streak before a weekly boost bank can be consumed", () => {
 		const parsed = renownSyncPayloadSchema.safeParse({
 			...validPayload,

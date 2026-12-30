@@ -13,6 +13,7 @@ import {
 	type MercPose,
 } from "../tf-stage/merc-build";
 import { mercOutfit, TF_ASSET_URL, tfCatalog, tfStances } from "./catalog";
+import { heldSheen, wearHeldSheen } from "./held-sheen";
 
 export interface RenownMercSpec {
 	classId: string;
@@ -58,11 +59,11 @@ export async function buildRenownMerc({
 				hold: spec.hold,
 				paintless: spec.paintless,
 			})
-		: { items: [], pose: undefined };
+		: { held: undefined, items: [], pose: undefined };
 	// The stand pose of the weapon in his hands: its anim slot from the
 	// catalog (the Demoman's Grenade Launcher stands in "secondary").
 	const pose: MercPose = outfit.pose ?? spec.clip ?? "idle";
-	return buildMerc({
+	const merc = await buildMerc({
 		base: TF_ASSET_URL,
 		gltf,
 		items: outfit.items,
@@ -74,4 +75,10 @@ export async function buildRenownMerc({
 		skin: null,
 		stances,
 	});
+	// The killstreak sheen on the weapon in his hands (held-sheen.ts).
+	if (catalog && !spec.paintless) {
+		const sheen = heldSheen(catalog, spec.loadout, outfit.held);
+		wearHeldSheen(kit.THREE, merc.root, sheen, reducedMotion);
+	}
+	return merc;
 }

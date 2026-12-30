@@ -6,7 +6,10 @@
 // unreachable or older API never opens it.
 
 import { env } from "@renown/env/web";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+
+import { ENLISTMENT_PATH, parseGateAnswer } from "./parse-play-seed";
+import { PlaySeed } from "./play-seed";
 
 export const ENLIST_REGIONS = [
 	{ id: "na", label: "North America" },
@@ -75,7 +78,8 @@ function calledUpBy(): string | null {
 
 export type EnlistmentState = {
 	me: Enlistment | null;
-	/** True only once the API said this visitor may play. */
+	/** True only once the API said this visitor may play. While this browser's
+	 * own answer is on its way, what it told the server that drew the page. */
 	open: boolean;
 	/** How many accounts have enlisted, or null while unknown. */
 	recruits: number | null;
@@ -96,14 +100,11 @@ function isRegion(value: unknown): value is EnlistRegion {
 }
 
 function parseAnswer(value: unknown): Answer | null {
-	if (typeof value !== "object" || value === null) {
+	const gate = parseGateAnswer(value);
+	if (!gate) {
 		return null;
 	}
-	const answer = value as Record<string, unknown>;
-	if (typeof answer.open !== "boolean" || typeof answer.recruits !== "number") {
-		return null;
-	}
-	const me = answer.me as Record<string, unknown> | null | undefined;
+	const { me } = value as { me?: Record<string, unknown> | null };
 	return {
 		me:
 			me && typeof me.number === "number" && typeof me.enlistedAt === "string"
@@ -115,14 +116,14 @@ function parseAnswer(value: unknown): Answer | null {
 						steam: me.steam === true,
 					}
 				: null,
-		open: answer.open,
-		recruits: Math.max(0, Math.trunc(answer.recruits)),
+		open: gate.open,
+		recruits: gate.recruits,
 	};
 }
 
 async function ask(changes?: EnlistChanges, signal?: AbortSignal) {
 	const response = await fetch(
-		new URL("/api/renown/enlistment", env.NEXT_PUBLIC_SERVER_URL),
+		new URL(ENLISTMENT_PATH, env.NEXT_PUBLIC_SERVER_URL),
 		{
 			cache: "no-store",
 			credentials: "include",
@@ -160,6 +161,10 @@ export function useEnlistment(
 	const [answer, setAnswer] = useState<Answer | null>(null);
 	const [status, setStatus] = useState<EnlistmentState["status"]>("loading");
 	const [saving, setSaving] = useState(false);
+	// The answer the server read for this page (play-seed.tsx) stands in until
+	// the first ask ends. A failed ask shuts play, as ever.
+	const seed = useContext(PlaySeed)?.gate ?? null;
+	const known = answer ?? (status === "loading" ? seed : null);
 	const announce = useRef(onEnlisted);
 	announce.current = onEnlisted;
 
@@ -220,8 +225,8 @@ export function useEnlistment(
 
 	return {
 		me: userId ? (answer?.me ?? null) : null,
-		open: answer?.open === true,
-		recruits: answer?.recruits ?? null,
+		open: known?.open === true,
+		recruits: known?.recruits ?? null,
 		save,
 		saving,
 		status,

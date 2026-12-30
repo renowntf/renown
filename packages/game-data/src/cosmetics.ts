@@ -9,7 +9,9 @@
 // they are earned, and every earned item carries a rule the API reads to
 // grant it. Killstreak sheens and Australium weapons (cosmetics/weapons.ts)
 // are on the shelf for bars and are paid by play too (`alsoEarned`): a
-// season pass reward, or mastering the weapon.
+// season pass reward, or mastering the weapon. The lobby and loading
+// backgrounds on sale (cosmetics/backgrounds.ts) are bars only; the ones no
+// merc buys, standard issue and map views, are in lobby-backgrounds.ts.
 //
 // The server and the site read this same copy. The shapes are in
 // cosmetics/types.ts, bars in cosmetics/bars.ts, and the item tables in the
@@ -19,6 +21,7 @@
 // Collector milestones, class mastery, season medals, drive and daily duty
 // rewards) are checked against those lists by the server tests.
 
+import { backgrounds } from "./cosmetics/backgrounds";
 import {
 	backdrops,
 	banners,
@@ -46,6 +49,7 @@ import {
 	type CosmeticLoadout,
 } from "./cosmetics/types";
 import { australiums, sheens } from "./cosmetics/weapons";
+import { unsoldBackground } from "./lobby-backgrounds";
 
 export * from "./cosmetics/bars";
 export * from "./cosmetics/strange-ranks";
@@ -74,6 +78,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = withPassItems([
 	...levelItems,
 	...sheens,
 	...australiums,
+	...backgrounds,
 ]);
 
 const CATALOG_BY_ID: ReadonlyMap<string, CosmeticItem> = new Map(
@@ -104,7 +109,8 @@ export const FREE_COSMETIC_IDS: readonly string[] = COSMETIC_CATALOG.filter(
 ).map((item) => item.id);
 
 /**
- * A loadout with only items that exist and fit their slot, in slot order.
+ * A loadout with only items that exist and fit their slot, in slot order,
+ * and the backgrounds that are never sold in theirs.
  * Anything else (an unknown slot, a retired item) is dropped.
  */
 export function cleanCosmeticLoadout(value: unknown): CosmeticLoadout {
@@ -114,9 +120,12 @@ export function cleanCosmeticLoadout(value: unknown): CosmeticLoadout {
 	}
 	const slots = value as Record<string, unknown>;
 	for (const slot of COSMETIC_SLOTS) {
-		const item = cosmeticItem(slots[slot]);
-		if (item && item.kind === slot) {
-			loadout[slot] = item.id;
+		const id = slots[slot];
+		if (
+			typeof id === "string" &&
+			(cosmeticItem(id)?.kind === slot || unsoldBackground(slot, id))
+		) {
+			loadout[slot] = id;
 		}
 	}
 	return loadout;

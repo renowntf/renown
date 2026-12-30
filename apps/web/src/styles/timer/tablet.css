@@ -1,0 +1,51 @@
+/* ---------- A tablet held upright ---------- */
+
+@media (min-width: 761px) and (max-width: 1024px) {
+	/* The wave table fits: every wave and the total, no scroll bars. */
+	.rc-splits__sheet {
+		padding-inline: 10px;
+		overflow-y: hidden;
+	}
+
+	.rc-splits__sheet tr :is(th, td) {
+		padding-right: 5px;
+		padding-left: 5px;
+	}
+
+	.rc-splits__sheet tr td {
+		font-size: 15px;
+	}
+
+	.rc-splits__sheet tr .rc-splits__squad {
+		min-width: 120px;
+		font-size: 15px;
+	}
+
+	/* Wave records: names that wrap keep clear of the faces above them. */
+	.rc-waverecs__sheet .rc-waverecs__squad {
+		line-height: 1.5;
+	}
+
+	.rc-waverecs__sheet td:last-child {
+		white-space: nowrap;
+	}
+
+	/* A personal best: the place ("1st of 5") was cut beside the chip. */
+	.rc-pb {
+		grid-template-columns: minmax(0, 1fr) 116px 112px 116px;
+		column-gap: 14px;
+	}
+
+	.rc-pb .rn-row__name small {
+		flex-wrap: wrap;
+		white-space: normal;
+	}
+}
+
+/* A mission's three headline times sit two a row up to here; the third
+ * takes its own full row. */
+@media (min-width: 761px) and (max-width: 857px) {
+	.rc-tops > :last-child:nth-child(odd):not(:only-child) {
+		grid-column: 1 / -1;
+	}
+}

@@ -195,6 +195,7 @@ public void OnRenownSyncResponse(HTTPResponse response, any caller)
             PayRenownTokenGrants(client, response);
         }
         ApplyRenownDutyNews(client, response);
+        ApplyRenownHonorNews(client, response);
         ApplyRenownBirthdayNews(client, response);
         // Surge totals the API now has for good (surges_claims.inc).
         AcknowledgeRenownSurgeClaims(client);

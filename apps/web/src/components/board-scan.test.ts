@@ -72,6 +72,8 @@ const NOT_A_BOARD = [
 	/^components\/(lobby|squad)\//,
 	// The status strip's wire: a line per row, no line and no panel with none.
 	/^components\/shell\/news-wire\.tsx$/,
+	// The merc's own stat tiles, picked by them: not a board.
+	/^components\/profile-hero\/my-profile-stats\.tsx$/,
 	// Hands the server's answers to the hub, which gates them; draws nothing.
 	/^components\/records-seed\.tsx$/,
 ];

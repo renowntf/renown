@@ -58,10 +58,11 @@ char g_RenownDefaultAdverts[][] =
 {
     "Host your own TF2 server: {cmd}{alchemy}{reset}",
     "{cmd}!renown{reset} for your career, {cmd}!guide{reset} for how it all works",
-    "Every credit you pick up is XP",
+    "Kills, assists, credits and time in a run are XP",
     "{cmd}!rank{reset} shows your place on the boards",
+    "{cmd}!callout{reset} marks a place for your squad",
 };
-bool g_RenownDefaultAdvertIsAlchemy[] = { true, false, false, false };
+bool g_RenownDefaultAdvertIsAlchemy[] = { true, false, false, false, false };
 
 void CreateRenownAdvertsConVars()
 {

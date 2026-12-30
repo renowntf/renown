@@ -9,13 +9,18 @@ import type { LevelTuning } from "./levels";
 import type { TunableValues } from "./tunables-fields";
 import { DEFAULT_TUNABLES } from "./tunables-sections";
 import { carryWeapons, type WeaponCarried } from "./weapon-carried";
+import { weaponGoalsBefore } from "./weapon-goals-before";
+import { type WeaponKeptRanks, weaponRanksUnder } from "./weapon-kept";
 import {
 	type WeaponCountsById,
 	type WeaponMasterySnapshot,
 	weaponProgress,
 } from "./weapon-progress";
 import { WEAPON_MILESTONES } from "./weapon-ranks";
-import { weaponMasteryDefinition } from "./weapon-steps";
+import {
+	type WeaponMasteryDefinition,
+	weaponMasteryDefinition,
+} from "./weapon-steps";
 import { type WeaponStrike, weaponStrike } from "./weapon-strikes";
 
 /** Class mastery XP for a rank key ("pyro:3", "grand:1"). */
@@ -45,13 +50,10 @@ export function achievementTierXp(
 	return values.achievements.tierXp[tier];
 }
 
-/** A weapon's mastery steps with the goals an admin set for it. */
-function tunedWeaponDefinition(id: string, values: TunableValues) {
-	const definition = weaponMasteryDefinition(id);
-	const goals = values.weaponMastery.stepGoals[id];
-	if (!(definition && goals)) {
-		return definition;
-	}
+function withGoals(
+	definition: WeaponMasteryDefinition,
+	goals: readonly number[]
+): WeaponMasteryDefinition {
 	return {
 		...definition,
 		steps: definition.steps.map((step, index) => ({
@@ -59,6 +61,35 @@ function tunedWeaponDefinition(id: string, values: TunableValues) {
 			goal: goals[index] ?? step.goal,
 		})),
 	};
+}
+
+/** A weapon's mastery steps with the goals an admin set for it. */
+function tunedWeaponDefinition(id: string, values: TunableValues) {
+	const definition = weaponMasteryDefinition(id);
+	const goals = values.weaponMastery.stepGoals[id];
+	return definition && goals ? withGoals(definition, goals) : definition;
+}
+
+/**
+ * The ranks a merc had reached before the goals were raised (#216), under
+ * the goals an admin set where there are any. See weapon-kept.ts.
+ */
+export function weaponRanksBeforeWith(
+	counts: WeaponCountsById,
+	paid: readonly string[],
+	carried: WeaponCarried | null,
+	values: TunableValues = DEFAULT_TUNABLES
+): WeaponKeptRanks {
+	return weaponRanksUnder(counts, paid, carried, (id) => {
+		const definition = weaponMasteryDefinition(id);
+		return (
+			definition &&
+			withGoals(
+				definition,
+				values.weaponMastery.stepGoals[id] ?? weaponGoalsBefore(definition)
+			)
+		);
+	});
 }
 
 /**
