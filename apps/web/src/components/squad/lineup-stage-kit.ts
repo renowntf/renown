@@ -9,6 +9,7 @@ import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import type { ModelFiles } from "@/lib/model-files";
+import { roomReflection } from "@/lib/room-reflection";
 import { ITEM_MARK } from "@/lib/tf-stage/dress";
 import type { StageKit } from "@/lib/tf-stage/kit";
 import type { BuiltMerc } from "@/lib/tf-stage/merc-build";
@@ -158,12 +159,7 @@ export async function lightRoom(
 	renderer: Three.WebGLRenderer,
 	scene: Three.Scene
 ): Promise<Three.Texture> {
-	const { RoomEnvironment } = await import(
-		"three/examples/jsm/environments/RoomEnvironment.js"
-	);
-	const pmrem = new THREE.PMREMGenerator(renderer);
-	const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-	pmrem.dispose();
+	const room = await roomReflection(THREE, renderer);
 	scene.environment = room;
 	scene.environmentIntensity = 0.4;
 	// A notch under the Loadout stand: seen small and front-on, RED cloth

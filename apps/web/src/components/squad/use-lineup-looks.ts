@@ -12,7 +12,13 @@ import {
 	PARTY_LOOK_HEARD_MS,
 	parsePartyLook,
 } from "@renown/game-data";
-import { type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import {
+	type RefObject,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { ask } from "../chat/chat-api";
@@ -51,8 +57,8 @@ function useSeen(ref: RefObject<HTMLElement | null>, wanted: boolean): boolean {
 		}
 		let near = false;
 		const tell = () => setSeen(near && document.visibilityState === "visible");
-		const watch = new IntersectionObserver(([entry]) => {
-			near = Boolean(entry?.isIntersecting);
+		const watch = new IntersectionObserver((entries) => {
+			near = Boolean(entries.at(-1)?.isIntersecting);
 			tell();
 		});
 		watch.observe(element);

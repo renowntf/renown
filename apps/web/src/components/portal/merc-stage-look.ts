@@ -4,25 +4,10 @@
 
 import type * as Three from "three";
 
+import { roomReflection } from "@/lib/room-reflection";
 import { ITEM_MARK } from "@/lib/tf-stage/dress";
 
 import { materialsOf } from "./merc-stage-kit";
-
-/** A faint room reflection, so painted metal keeps a sheen. */
-async function roomReflection(
-	THREE: typeof Three,
-	renderer: Three.WebGLRenderer,
-	scene: Three.Scene,
-	intensity: number
-) {
-	const { RoomEnvironment } = await import(
-		"three/examples/jsm/environments/RoomEnvironment.js"
-	);
-	const pmrem = new THREE.PMREMGenerator(renderer);
-	scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-	pmrem.dispose();
-	scene.environmentIntensity = intensity;
-}
 
 function addLight(
 	THREE: typeof Three,
@@ -52,7 +37,8 @@ export async function lightStage(
 		addLight(THREE, scene, 0xff_f6_ea, 2.6, [-2.2, 3, 4]);
 		addLight(THREE, scene, 0xc8_dc_ff, 1.1, [3, 1.2, 3]);
 		addLight(THREE, scene, 0xff_ff_ff, 3, [2.5, 2.8, -3.2]);
-		await roomReflection(THREE, renderer, scene, 0.55);
+		scene.environment = await roomReflection(THREE, renderer, 128);
+		scene.environmentIntensity = 0.55;
 		return;
 	}
 	// TF2's look, measured against the game's own loadout screenshots on the
@@ -72,7 +58,8 @@ export async function lightStage(
 	addLight(THREE, scene, 0xff_f3_f7, 0.3, [0.6, 1.2, 5]);
 	addLight(THREE, scene, 0xff_fa_fc, 2.6, [2.2, 3.2, -3.4]);
 	addLight(THREE, scene, 0xee_f0_ff, 1.4, [-3, 2.5, -2.5]);
-	await roomReflection(THREE, renderer, scene, 0.15);
+	scene.environment = await roomReflection(THREE, renderer);
+	scene.environmentIntensity = 0.15;
 }
 
 /** Shades every mesh of the model for the stage. */

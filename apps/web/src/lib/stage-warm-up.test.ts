@@ -15,10 +15,11 @@ import {
 	warmUp,
 } from "./stage-warm-up";
 
-/** A device whose every step takes `cost` ms, and which has the shaders
- * compiled `compiling` ms after they were asked for. It writes down what it
- * did, with a "|" for each frame the page got. */
-function device({ compiling = 0, cost = 0, programs = 2 } = {}) {
+/** A device whose every step takes `cost` ms, which has the shaders compiled
+ * `compiling` ms after they were asked for, and is behind with all it was
+ * given for `behind` ms. It writes down what it did, with a "|" for each
+ * frame the page got. */
+function device({ behind = 0, compiling = 0, cost = 0, programs = 2 } = {}) {
 	let now = 0;
 	const log: string[] = [];
 	const list: { getUniforms: () => unknown; isReady: () => boolean }[] = [];
@@ -38,6 +39,14 @@ function device({ compiling = 0, cost = 0, programs = 2 } = {}) {
 			}
 			return new Set();
 		},
+		getContext: () =>
+			({
+				deleteSync: () => undefined,
+				fenceSync: () => ({}),
+				flush: () => undefined,
+				getSyncParameter: () => (now >= behind ? 1 : 0),
+				SIGNALED: 1,
+			}) as unknown as WebGL2RenderingContext,
 		info: { programs: list },
 		initTexture: () => {
 			log.push("texture");
@@ -96,6 +105,14 @@ describe("warmUp", () => {
 		const busy = device({ compiling: 40 });
 		await busy.warm();
 		expect(busy.log.join(" ")).toBe(
+			"| texture texture compile | | | use use |"
+		);
+	});
+
+	test("waits for a device that is behind with its work", async () => {
+		const late = device({ behind: 60 });
+		await late.warm();
+		expect(late.log.join(" ")).toBe(
 			"| texture texture compile | | | use use |"
 		);
 	});

@@ -6,7 +6,10 @@
 // the top bar may not keep up with a squad (#430). The finding is kept, so
 // the scenes go once and never come back on their own. Nothing is measured
 // while the player has chosen either way, or while the tab is hidden (the
-// browser slows its frames then).
+// browser slows its frames then). A frame in which a scene was held back for
+// a slow card (lib/stage-pace) is no frame of it: the gap goes on.
+
+import { stageHeld } from "@/lib/stage-pace";
 
 import { isSlowSample } from "./detect";
 import { lowPerfState, markSlowFrames } from "./store";
@@ -24,6 +27,8 @@ export type SceneKind = "badge" | "icon" | "map" | "merc" | "podium" | "squad";
 export interface FrameClock {
 	after: (ms: number, go: () => void) => () => void;
 	frame: (go: (time: number) => void) => () => void;
+	/** Whether a scene waits for the card instead of drawing this frame. */
+	held: () => boolean;
 	hidden: () => boolean;
 	onHidden: (go: () => void) => () => void;
 }
@@ -54,6 +59,10 @@ export function frameWatch(
 		let start = 0;
 		let last = 0;
 		const tick = (time: number) => {
+			if (clock.held()) {
+				stops.add(clock.frame(tick));
+				return;
+			}
 			if (last) {
 				gaps.push(time - last);
 			} else {
@@ -104,6 +113,7 @@ const PAGE: FrameClock = {
 		const frame = window.requestAnimationFrame(go);
 		return () => window.cancelAnimationFrame(frame);
 	},
+	held: () => stageHeld(),
 	hidden: () => document.hidden,
 	onHidden: (go) => {
 		const listen = () => {

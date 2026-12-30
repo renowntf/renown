@@ -6,10 +6,12 @@
 
 import type * as Three from "three";
 
+import { markDrawing } from "./gpu-queue";
+
 /** The work done in one turn before the page gets a frame, in ms. */
 const TURN_MS = 8;
 /** The longest wait for the device to finish the shaders by itself. */
-export const SHADERS_MS = 3000;
+export const SHADERS_MS = 8000;
 /** A hidden page gets no frames: its turns come by this timer. */
 const HIDDEN_MS = 250;
 
@@ -39,7 +41,7 @@ interface Program {
 /** The parts of the renderer the warm-up works with. */
 export type WarmRenderer = Pick<
 	Three.WebGLRenderer,
-	"compile" | "initTexture"
+	"compile" | "getContext" | "initTexture"
 > & { info: { programs: Program[] | null } };
 
 /** The programs whose first use is behind them. */
@@ -134,6 +136,19 @@ async function inTurns(
 	return true;
 }
 
+/** Asks whether the device has done all it was given. Not every browser can
+ * tell when a shader is ready, and a question it has to answer at once waits
+ * for all that was asked before it. */
+function caughtUp(renderer: WarmRenderer): () => boolean {
+	const gl = renderer.getContext();
+	const finished = "fenceSync" in gl ? markDrawing(gl) : () => true;
+	let done = false;
+	return () => {
+		done ||= finished();
+		return done;
+	};
+}
+
 /** Waits, a frame at a time, until the device has compiled every shader. */
 async function shadersReady(
 	renderer: WarmRenderer,
@@ -141,6 +156,7 @@ async function shadersReady(
 	turns: PageTurns
 ): Promise<boolean> {
 	const until = turns.now() + SHADERS_MS;
+	const done = caughtUp(renderer);
 	do {
 		// biome-ignore lint/performance/noAwaitInLoops: the pause is the point
 		await turns.next();
@@ -149,7 +165,8 @@ async function shadersReady(
 		}
 	} while (
 		turns.now() < until &&
-		unfinished(renderer).some((program) => program.isReady?.() === false)
+		(!done() ||
+			unfinished(renderer).some((program) => program.isReady?.() === false))
 	);
 	return true;
 }

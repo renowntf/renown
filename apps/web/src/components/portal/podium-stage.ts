@@ -12,6 +12,7 @@
 
 import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
+import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
 
@@ -167,8 +168,10 @@ export function createPodiumStage({
 	// Every merc breathes or plays a clip; with reduced motion all hold still.
 	const animating = () => !reducedMotion && slots.some((slot) => slot.built);
 
+	const pace = stagePace(renderer.getContext());
 	function draw() {
 		renderer.render(scene, camera);
+		pace.drawn();
 	}
 	function requestDraw() {
 		if (queued || disposed) {
@@ -182,7 +185,7 @@ export function createPodiumStage({
 	function loop() {
 		// Breathing is slow: 30 frames a second is plenty.
 		gathered += Math.min(clock.getDelta(), 0.1);
-		if (gathered < 1 / 30) {
+		if (gathered < 1 / 30 || !pace.free()) {
 			return;
 		}
 		// Each breathes from its own point in the breath (the stage starts
@@ -212,8 +215,8 @@ export function createPodiumStage({
 		}
 	});
 	resizeObserver.observe(canvas);
-	const intersection = new IntersectionObserver(([entry]) => {
-		visible = Boolean(entry?.isIntersecting);
+	const intersection = new IntersectionObserver((entries) => {
+		visible = Boolean(entries.at(-1)?.isIntersecting);
 		updateLoop();
 	});
 	intersection.observe(canvas);

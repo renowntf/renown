@@ -17,6 +17,7 @@ import type * as Three from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import { modelFiles } from "@/lib/model-files";
+import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 import { showWornBodygroups } from "@/lib/tf-stage/bodygroups";
 import { CLASS_YAW, STAGE_YAW } from "@/lib/tf-stage/classes";
@@ -84,9 +85,10 @@ export interface StageOptions {
 	zoomable?: boolean;
 }
 
-/** Bounds of the model's pose right now. Skinned meshes cache theirs, so
- * recompute it from the bones each time. */
+/** Bounds of the model's pose right now, as its stage stands. Skinned meshes
+ * cache theirs, so recompute it from the bones each time. */
 function posedBox(THREE: typeof Three, model: Three.Object3D): Three.Box3 {
+	model.parent?.updateWorldMatrix(true, false);
 	model.updateMatrixWorld(true);
 	model.traverse((child) => {
 		const skinned = child as Three.SkinnedMesh;
@@ -125,6 +127,9 @@ export async function createStage(
 	const turntable = new THREE.Group();
 	scene.add(turntable);
 	const restYaw = (dressing && CLASS_YAW[dressing.classId]) ?? STAGE_YAW;
+	// Turned from the start: show() frames the model the way it faces, before
+	// the first picture is drawn.
+	turntable.rotation.y = restYaw;
 	// A Professional Killstreak weapon in his hands lights his eyes.
 	const eyes = createKillstreakEyes(
 		THREE,
@@ -361,12 +366,15 @@ export async function createStage(
 	);
 
 	// ---------- Drawing ----------
+	/** A new size empties the canvas: that picture does not wait. */
+	let resized = false;
 	function resize() {
 		const { clientWidth, clientHeight } = canvas;
 		if (!(clientWidth && clientHeight)) {
 			return;
 		}
 		renderer.setSize(clientWidth, clientHeight, false);
+		resized = true;
 		camera.aspect = clientWidth / clientHeight;
 		camera.updateProjectionMatrix();
 		frame();
@@ -375,17 +383,25 @@ export async function createStage(
 	resizeObserver.observe(canvas);
 
 	let visible = true;
-	const intersection = new IntersectionObserver(([entry]) => {
-		visible = Boolean(entry?.isIntersecting);
+	// A drawer that slides in can report "off" and "on" in one call: the last
+	// one is how it stands.
+	const intersection = new IntersectionObserver((entries) => {
+		visible = Boolean(entries.at(-1)?.isIntersecting);
 	});
 	intersection.observe(canvas);
 
 	const clock = new THREE.Clock();
+	const pace = stagePace(renderer.getContext());
 	renderer.setAnimationLoop(() => {
-		const delta = Math.min(clock.getDelta(), 0.1);
-		if (!visible || document.hidden) {
+		if (!(idleModel && visible) || document.hidden) {
 			return;
 		}
+		// Not faster than the card can follow.
+		if (!(resized || pace.free())) {
+			return;
+		}
+		resized = false;
+		const delta = Math.min(clock.getDelta(), 0.1);
 		turntable.rotation.y = turn.step(delta);
 		if (viewControl) {
 			view = viewControl.step(delta);
@@ -411,6 +427,7 @@ export async function createStage(
 		}
 		eyes?.update(delta, camera, renderer);
 		renderer.render(scene, camera);
+		pace.drawn();
 	});
 
 	return {

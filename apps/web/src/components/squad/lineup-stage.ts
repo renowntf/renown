@@ -18,6 +18,7 @@
 
 import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
+import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
@@ -248,8 +249,10 @@ export async function createLineupStage(
 		headListener(heads);
 	}
 
+	const pace = stagePace(renderer.getContext());
 	function draw() {
 		renderer.render(scene, camera);
+		pace.drawn();
 		reportHeads();
 	}
 	function requestDraw() {
@@ -264,7 +267,7 @@ export async function createLineupStage(
 	function loop() {
 		// Breathing is slow: 30 frames a second is plenty and halves the work.
 		gathered += Math.min(clock.getDelta(), 0.1);
-		if (gathered < 1 / 30) {
+		if (gathered < 1 / 30 || !pace.free()) {
 			return;
 		}
 		const now = clock.elapsedTime;
@@ -297,8 +300,8 @@ export async function createLineupStage(
 		requestDraw();
 	});
 	resizeObserver.observe(canvas);
-	const intersection = new IntersectionObserver(([entry]) => {
-		visible = Boolean(entry?.isIntersecting);
+	const intersection = new IntersectionObserver((entries) => {
+		visible = Boolean(entries.at(-1)?.isIntersecting);
 		updateLoop();
 	});
 	intersection.observe(canvas);

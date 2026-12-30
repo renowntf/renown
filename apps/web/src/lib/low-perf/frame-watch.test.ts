@@ -21,10 +21,22 @@ function page() {
 			jobs.delete(job);
 		};
 	};
-	const state = { gap: 16, hidden: false, open: true, slow: 0 };
+	const state = {
+		gap: 16,
+		hidden: false,
+		/** A scene draws one frame in this many. */
+		oneIn: 1,
+		open: true,
+		slow: 0,
+	};
+	let frames = 0;
 	const clock: FrameClock = {
 		after: (ms, go) => plan(now + ms, go),
 		frame: (go) => plan(now + state.gap, go),
+		held: () => {
+			frames += 1;
+			return frames % state.oneIn !== 0;
+		},
 		hidden: () => state.hidden,
 		onHidden: (go) => {
 			hide = () => {
@@ -74,6 +86,15 @@ describe("the frame rate of 3D scenes", () => {
 		const phone = page();
 		phone.state.gap = 100;
 		phone.watch("squad");
+		phone.run(WHOLE);
+		expect(phone.state.slow).toBe(1);
+		expect(phone.waiting()).toBe(0);
+	});
+
+	test("a scene held back for the card is slow on a smooth page", () => {
+		const phone = page();
+		phone.state.oneIn = 10;
+		phone.watch("merc");
 		phone.run(WHOLE);
 		expect(phone.state.slow).toBe(1);
 		expect(phone.waiting()).toBe(0);
