@@ -101,7 +101,9 @@ export async function startStack(): Promise<Stack> {
 
 	// A clean environment: none of the runner's own values reach the API.
 	const base = { HOME: process.env.HOME, PATH: process.env.PATH };
-	const api = spawn("bun", ["src/index.ts"], {
+	// With Node, as `bun run dev` does: Bun would serve the file's app a second
+	// time by itself, on the same port.
+	const api = spawn("node", ["--import", "tsx", "src/index.ts"], {
 		cwd: join(ROOT, "apps", "server"),
 		env: {
 			...base,

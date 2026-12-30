@@ -29,9 +29,9 @@ on:
 permissions:
   contents: read
 
-# Each run opens the live site in real browsers: one at a time.
+# Each run opens the live site in real browsers: one at a time of each check.
 concurrency:
-  group: signed-in
+  group: signed-in-${{ inputs.check }}
   queue: max
 
 jobs:
@@ -39,6 +39,11 @@ jobs:
     if: inputs.check != 'push-phone'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    # The tour has many pages: each screen has its own machine.
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: ${{ fromJSON(inputs.check == 'tour' && '["desktop","ipad","phone"]' || '["desktop"]') }}
     services:
       mongo:
         image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02 # 7
@@ -70,16 +75,17 @@ jobs:
       - name: Check
         env:
           CHECK: ${{ inputs.check }}
+          SCREEN: ${{ matrix.screen }}
           DATABASE_URL: mongodb://127.0.0.1:27017/renown-signed-in
         run: |
           [[ "$CHECK" =~ ^[a-z-]+$ ]] || { echo "Not a check: $CHECK"; exit 1; }
           export CHROMIUM="$RUNNER_TEMP/pw/node_modules/playwright-core/index.mjs"
           mkdir -p signed-in
-          xvfb-run -a -s "-screen 0 1280x800x24" bun "tools/signed-in/$CHECK.ts" signed-in
+          xvfb-run -a -s "-screen 0 1280x800x24" bun "tools/signed-in/$CHECK.ts" signed-in "$SCREEN"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: signed-in-${{ inputs.check }}
+          name: signed-in-${{ inputs.check }}-${{ matrix.screen }}
           path: signed-in
           retention-days: 30
           if-no-files-found: ignore

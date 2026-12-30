@@ -30,6 +30,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 import { giveBack3d, lose3d, note3d } from "./site-shots-3d.mjs";
+import { look, stamp, stillLoading } from "./site-shots-look.mjs";
 
 const words = (text) => (text ?? "").split(/[\s,]+/).filter(Boolean);
 const out = process.env.SHOT_OUT || "shots";
@@ -113,15 +114,6 @@ async function useMock(context) {
 	await context.routeWebSocket(/.*/, (socket) => socket.close());
 }
 
-/** In the page: says that the merc and the numbers are made up. */
-function stamp() {
-	const node = document.createElement("div");
-	node.textContent = "TEST DATA";
-	node.style.cssText =
-		"position:fixed;left:8px;bottom:72px;z-index:2147483647;padding:4px 10px;background:#ffe600;color:#000;font:700 14px/1.2 sans-serif;pointer-events:none";
-	document.documentElement.append(node);
-}
-
 /** Before the page's own code: the theme, full 3D, and what moves by itself. */
 function setUp({ lowPerf, returning, theme }) {
 	try {
@@ -159,56 +151,6 @@ function setUp({ lowPerf, returning, theme }) {
 	} catch {
 		// Not a browser that measures it.
 	}
-}
-
-/** In the page: what a reviewer would miss in a picture. */
-function look() {
-	const wide = document.documentElement.clientWidth;
-	const label = (node) =>
-		`${node.tagName.toLowerCase()} "${(node.getAttribute("aria-label") || node.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40)}"`;
-	const shown = (node) => {
-		const box = node.getBoundingClientRect();
-		return box.width > 1 && box.height > 1 && node.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false;
-	};
-	const small = [];
-	const unnamed = [];
-	for (const node of document.querySelectorAll("a[href],button,input,select,[role=button],[role=tab]")) {
-		if (!shown(node)) {
-			continue;
-		}
-		const box = node.getBoundingClientRect();
-		const inText = getComputedStyle(node).display === "inline";
-		if (!inText && (box.height < 32 || box.width < 32)) {
-			small.push(`${label(node)} ${Math.round(box.width)}x${Math.round(box.height)}`);
-		}
-		if (node.matches("a,button") && !(node.textContent || "").trim() && !node.getAttribute("aria-label") && !node.querySelector("img[alt]:not([alt='']),svg title,[aria-label]")) {
-			unnamed.push(node.outerHTML.slice(0, 120));
-		}
-	}
-	const tiny = new Map();
-	const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-	while (walk.nextNode()) {
-		const text = walk.currentNode.textContent.trim();
-		const parent = walk.currentNode.parentElement;
-		if (text.length > 1 && parent && shown(parent)) {
-			const px = Number.parseFloat(getComputedStyle(parent).fontSize);
-			if (px < 12) {
-				tiny.set(`${px}px "${text.slice(0, 40)}"`, true);
-			}
-		}
-	}
-	return {
-		brokenImages: [...document.images].filter((image) => image.complete && image.naturalWidth === 0 && image.src).map((image) => image.src.slice(0, 160)),
-		canvases: [...document.querySelectorAll("canvas")].map((node) => `${node.clientWidth}x${node.clientHeight}`),
-		headings: [...document.querySelectorAll("h1,h2")].filter(shown).map((node) => `${node.tagName} ${node.textContent.trim().slice(0, 60)}`),
-		height: document.documentElement.scrollHeight,
-		shift: window.__shift ?? [],
-		sideways: document.documentElement.scrollWidth - wide,
-		small: small.slice(0, 25),
-		tiny: [...tiny.keys()].slice(0, 25),
-		title: document.title,
-		unnamed: unnamed.slice(0, 10),
-	};
 }
 
 /** In the page: clicks a node that a merc could click too, and says so with
@@ -250,31 +192,6 @@ async function click(node, step, name, row) {
 		row.clickedInPage = [...(row.clickedInPage ?? []), step];
 		console.warn(`${name}: a real click on "${step}" timed out, so the page clicked it itself`);
 	}
-}
-
-/** In the page: whether a picture on the screen is still on its way, or a
- * merc's stage still shows the outline that stands in for the model. A squad
- * (squad-lineup.tsx) draws all its mercs on one canvas and marks each; before
- * that it says that it waits, with outlines only. */
-function stillLoading() {
-	const onScreen = (node) => {
-		const box = node.getBoundingClientRect();
-		return (
-			box.width > 1 &&
-			box.height > 1 &&
-			box.bottom > 0 &&
-			box.top < window.innerHeight &&
-			box.right > 0 &&
-			box.left < window.innerWidth
-		);
-	};
-	const late = [...document.images].filter((image) => !image.complete && onScreen(image));
-	const stages = [...document.querySelectorAll(".is-loading > canvas")].filter(onScreen);
-	const squad = [...document.querySelectorAll(".sq-fig[data-drawn=false]")].filter(
-		(merc) => merc.closest(".sq")?.querySelector(".sq__canvas") && onScreen(merc)
-	);
-	const waiting = [...document.querySelectorAll(".sq[data-mode=wait]")].filter(onScreen);
-	return late.length + stages.length + squad.length + waiting.length;
 }
 
 /** Waits until the screen has its pictures and its mercs, 75 seconds at most
