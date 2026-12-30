@@ -385,3 +385,19 @@ button.lv-tank.is-picked {
 		font-size: 18px;
 	}
 }
+
+/* A phone on its side: the markers of a phone held upright. */
+@media (max-height: 500px) {
+	.lv-pin {
+		--lv-face: 28px;
+	}
+
+	.lv-pin__aim {
+		inset: -7px;
+	}
+
+	.lv-pin__aim::after {
+		border-block-width: 5px;
+		border-left-width: 8px;
+	}
+}

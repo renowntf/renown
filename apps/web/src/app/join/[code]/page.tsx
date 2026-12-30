@@ -106,11 +106,13 @@ function NoSuchCallUp({ code, open }: { code: string; open: boolean }) {
 				<Link className="rn-btn rn-btn--go" href={words.href}>
 					{words.button}
 				</Link>
-				<div className="rn-form__row">
-					<Link className="rn-textlink" href="/">
-						Back to Play
-					</Link>
-				</div>
+				{open ? null : (
+					<div className="rn-form__row">
+						<Link className="rn-textlink" href="/">
+							Back to Play
+						</Link>
+					</div>
+				)}
 			</section>
 		</SoloFrame>
 	);

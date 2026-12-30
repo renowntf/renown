@@ -105,6 +105,21 @@
 	}
 }
 
+/* From 800 px on there is room for Today, Taunt and the party line in one
+ * row: under Today the button covered the merc at the left end, or the plus
+ * of the empty place there. In the queue the line has "Invite friends" too
+ * and needs that room itself, and then no place has a plus. */
+@media (min-width: 800px) and (max-width: 1180px) and (max-height: 500px) {
+	.lb:has(.sq[data-names="feet"]):not(:has(.lb-squad__invite)) .lb__taunt {
+		top: 12px;
+		left: 120px;
+	}
+
+	.lb:not(:has(.lb-squad__invite)) .lb-squad__head {
+		max-width: calc(100% - 232px);
+	}
+}
+
 /* The same on a smaller phone held sideways, which has the phone's own
  * lobby: the strips and the dock stand in a column at the right, and the squad
  * has the whole height beside them. (An upright phone whose keyboard is open

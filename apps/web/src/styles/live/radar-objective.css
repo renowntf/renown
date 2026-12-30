@@ -181,7 +181,7 @@ button.lv-goal:focus-visible {
 	box-shadow: 0 0 0 1.5px var(--rn-ink);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-height: 500px) {
 	.lv-point {
 		width: 18px;
 		height: 18px;
