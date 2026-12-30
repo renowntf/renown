@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
 	normalizeStacks,
+	parseTradeGoods,
 	TRADE_OFFER_DAYS,
 	type TradeRules,
 	type TradeStack,
@@ -10,17 +11,21 @@ import type { Db } from "mongodb";
 import { readWallet } from "../bar-store";
 import { insertOnce } from "../lib/mongo-once";
 import { notifyDb } from "../notification-store";
-import { driveTrade, TRADE_LINK } from "./drive-trade";
+import { TRADE_LINK } from "./drive-trade";
 import {
 	freeGoods,
 	goodsProblem,
 	holdGoods,
+	OFFER_ID,
 	receiveProblem,
-	swapProblem,
 } from "./holdings";
-import { namesOf, problemWords, traderName } from "./names";
+import { problemWords, traderName } from "./names";
 import { nextOfferNumber, readTradeRules, whyNoTrades } from "./rules-store";
+import { blockWords, readChoices } from "./trade-choices";
+import { giveCountBack, takeCount } from "./trade-counts";
 import {
+	closing,
+	isRefusal,
 	refusal,
 	sideOf,
 	type StoredTrade,
@@ -29,18 +34,19 @@ import {
 	type TradeStatus,
 	tradesOf,
 } from "./trade-model";
+import { offerWait, waitWords } from "./trade-waits";
+import { offerWords } from "./trade-words";
 import { dropClosedHolds, releaseHold } from "./wallet-trades";
 
 // Trade offers. The merc who sends one has their side held until it is
-// closed; the other merc's side is only asked for. Accepting names the hash
-// of what the merc saw, so an offer never goes through with other contents.
+// closed; the other merc's side is only asked for. Accepting is in
+// accept-offer.ts.
 
 const DAY_MS = 86_400_000;
-const HOUR_MS = 3_600_000;
 /** Open offers one merc may have out, and offers they may send in an hour. */
 export const OPEN_OFFERS_MAX = 20;
 const OFFERS_AN_HOUR = 40;
-const CLOSED = "That offer is closed already.";
+export const CLOSED = "That offer is closed already.";
 
 export interface OfferDraft {
 	counterOf: string | null;
@@ -48,6 +54,7 @@ export interface OfferDraft {
 	give: readonly TradeStack[];
 	/** Made by the page for one press of Send: sent twice, it is one offer. */
 	key: string;
+	/** As typed; it is checked and cleaned here. */
 	message: string;
 	to: string;
 }
@@ -93,8 +100,21 @@ async function askProblem(
 		: null;
 }
 
+/** Whether an offer asks for bars and for what lies in `shown` only. */
+function asksInside(
+	get: readonly TradeStack[],
+	shown: readonly TradeStack[]
+): boolean {
+	const counts = new Map(shown.map((stack) => [stack.itemId, stack.count]));
+	return normalizeStacks(get).every(
+		({ count, itemId }) =>
+			parseTradeGoods(itemId)?.kind === "bars" ||
+			(counts.get(itemId) ?? 0) >= count
+	);
+}
+
 /** Closes an open offer and frees what it held. False when it was not open. */
-async function closeOpen(
+export async function closeOpen(
 	db: Db,
 	offer: StoredTrade,
 	status: TradeStatus,
@@ -103,7 +123,7 @@ async function closeOpen(
 ): Promise<boolean> {
 	const closed = await tradesOf(db).updateOne(
 		{ _id: offer._id, status: "open" },
-		{ $inc: { rev: 1 }, $set: { closedAt: now, ...fields, status } }
+		{ $inc: { rev: 1 }, $set: { ...closing(now), ...fields, status } }
 	);
 	if (closed.modifiedCount !== 1) {
 		return false;
@@ -138,11 +158,30 @@ async function finishSending(
 		}
 	}
 	const name = await traderName(db, offer.a);
+	const wait = offer.waitsUntil
+		? ` It can be accepted in ${waitWords(offer.waitsUntil, now)}.`
+		: "";
+	if (wait) {
+		await notifyDb(
+			db,
+			offer.a,
+			{
+				body: `You sent ${await traderName(db, offer.b)} a large or one-sided trade offer.${wait} You can take it back until then.`,
+				data: { offerId: offer._id },
+				dedupeKey: `trade_waits:${offer._id}`,
+				expiresAt: offer.expiresAt,
+				kind: "trade_offer",
+				link: TRADE_LINK,
+				title: "Trade offer sent",
+			},
+			now
+		);
+	}
 	await notifyDb(
 		db,
 		offer.b,
 		{
-			body: `${name} ${offer.counterOf ? "answered with a counter offer" : "sent you a trade offer"}${offer.message ? `: "${offer.message}"` : "."}`,
+			body: `${name} ${offer.counterOf ? "answered with a counter offer" : "sent you a trade offer"}${offer.message ? `: "${offer.message}"` : "."}${wait}`,
 			data: { offerId: offer._id },
 			dedupeKey: `trade_offer:${offer._id}`,
 			expiresAt: offer.expiresAt,
@@ -161,7 +200,7 @@ export async function createOffer(
 	now: Date
 ): Promise<OfferResult> {
 	const trades = tradesOf(db);
-	const id = `o_${createHash("sha256")
+	const id = `${OFFER_ID}${createHash("sha256")
 		.update(`${steamId}\n${draft.key}`)
 		.digest("base64url")
 		.slice(0, 24)}`;
@@ -185,37 +224,36 @@ export async function createOffer(
 		return refusal("That merc is not on Renown.");
 	}
 	const names = { a: "You", b: await traderName(db, to) };
+	const apart = await blockWords(db, steamId, to, names.b);
+	if (apart) {
+		return refusal(apart);
+	}
 	if (await whyNoTrades(db, to, rules, now)) {
 		return refusal(`${names.b} cannot trade right now.`);
 	}
 	if (draft.give.length + draft.get.length === 0) {
 		return refusal("Put at least one item down first.", 400);
 	}
-	if (draft.counterOf) {
-		const answered = await trades.findOne({ _id: draft.counterOf });
-		if (
-			!(answered?.kind === "offer" && answered.status === "open") ||
+	const answered = draft.counterOf
+		? await trades.findOne({ _id: draft.counterOf })
+		: null;
+	if (
+		draft.counterOf &&
+		(!(answered?.kind === "offer" && answered.status === "open") ||
 			answered.a !== to ||
-			answered.b !== steamId
-		) {
-			return refusal(CLOSED);
-		}
+			answered.b !== steamId)
+	) {
+		return refusal(CLOSED);
 	}
-	const [open, lately] = await Promise.all([
-		trades.countDocuments({ a: steamId, kind: "offer", status: "open" }),
-		trades.countDocuments({
-			a: steamId,
-			createdAt: { $gt: new Date(now.getTime() - HOUR_MS) },
-			kind: "offer",
-		}),
-	]);
-	if (open >= OPEN_OFFERS_MAX || lately >= OFFERS_AN_HOUR) {
+	const { hidesGoods } = await readChoices(db, to);
+	if (hidesGoods && !asksInside(draft.get, answered?.aGives ?? [])) {
 		return refusal(
-			open >= OPEN_OFFERS_MAX
-				? `You have ${OPEN_OFFERS_MAX} open offers. Take one back first.`
-				: "You sent a lot of offers. Wait a while before the next one.",
-			429
+			`${names.b} keeps their backpack private. Ask for bars, or for what is in an offer they sent you.`
 		);
+	}
+	const message = await offerWords(db, steamId, draft.message, now);
+	if (isRefusal(message)) {
+		return message;
 	}
 	const give = [...normalizeStacks(draft.give)];
 	const get = [...normalizeStacks(draft.get)];
@@ -224,19 +262,40 @@ export async function createOffer(
 		goodsProblem(draft.give, rules, "a") ??
 		(await askProblem(db, to, draft.get, rules, now, draft.counterOf)) ??
 		(await receiveProblem(db, steamId, give, get, "a")) ??
-		(await receiveProblem(db, to, get, give, "b"));
+		// A private backpack is not told about here: accepting looks again.
+		(hidesGoods ? null : await receiveProblem(db, to, get, give, "b"));
 	const expiresAt = new Date(now.getTime() + TRADE_OFFER_DAYS * DAY_MS);
-	const stopped =
-		problem ??
-		(give.length > 0
-			? await holdGoods(
-					db,
-					{ rules, side: "a", stacks: give, steamId, tradeId: id, until: expiresAt },
-					now
-				)
-			: null);
+	if (problem) {
+		return refusal(problemWords(problem, names));
+	}
+	const count = `offers:${steamId}`;
+	if (!(await takeCount(db, count, OFFERS_AN_HOUR, now))) {
+		return refusal(
+			"You sent a lot of offers. Wait a while before the next one.",
+			429
+		);
+	}
+	const stopped = await holdGoods(
+		db,
+		{
+			most: OPEN_OFFERS_MAX,
+			rules,
+			side: "a",
+			stacks: give,
+			steamId,
+			tradeId: id,
+			until: expiresAt,
+		},
+		now
+	);
 	if (stopped) {
-		return refusal(problemWords(stopped, names));
+		await giveCountBack(db, count, now);
+		return stopped.code === "open-offers"
+			? refusal(
+					`You have ${OPEN_OFFERS_MAX} open offers. Take one back first.`,
+					429
+				)
+			: refusal(problemWords(stopped, names));
 	}
 	const terms = { a: steamId, aGives: give, b: to, bGives: get };
 	await insertOnce(trades, id, {
@@ -252,7 +311,7 @@ export async function createOffer(
 		limits: null,
 		live: null,
 		members: [steamId, to],
-		message: draft.message,
+		message: message.text,
 		note: null,
 		number: await nextOfferNumber(db),
 		phase: null,
@@ -261,6 +320,7 @@ export async function createOffer(
 		reverses: null,
 		settlingAt: null,
 		status: "open",
+		waitsUntil: offerWait(rules, give, get, now),
 	});
 	const offer = await trades.findOne({ _id: id });
 	return offer ? await finishSending(db, offer, now) : null;
@@ -278,73 +338,14 @@ export async function expireOffer(
 	await closeOpen(db, offer, "expired", now, { closedAt: offer.expiresAt });
 }
 
-async function offerOf(
+/** The offer with this id, for its two mercs only. */
+export async function offerOf(
 	db: Db,
 	steamId: string,
 	id: string
 ): Promise<StoredTrade | null> {
 	const offer = await tradesOf(db).findOne({ _id: id });
 	return offer?.kind === "offer" && sideOf(offer, steamId) ? offer : null;
-}
-
-/** Accepts an offer and makes the swap. Null when the merc has no such offer. */
-export async function acceptOffer(
-	db: Db,
-	steamId: string,
-	id: string,
-	hash: string,
-	now: Date
-): Promise<OfferResult> {
-	const offer = await offerOf(db, steamId, id);
-	if (!offer) {
-		return null;
-	}
-	if (offer.b !== steamId) {
-		return refusal("Only the other merc can accept your offer.");
-	}
-	if (offer.hash !== hash) {
-		return refusal("That is not what this offer says now. Look at it again.");
-	}
-	if (offer.status === "open") {
-		if (offer.expiresAt.getTime() <= now.getTime()) {
-			await expireOffer(db, offer, now);
-			return refusal("That offer has expired.");
-		}
-		const names = { ...(await namesOf(db, offer)), b: "You" };
-		const rules = await readTradeRules(db);
-		const blocked = await whyNoTrades(db, steamId, rules, now);
-		if (blocked) {
-			return refusal(blocked, 403);
-		}
-		if (await whyNoTrades(db, offer.a, rules, now)) {
-			return refusal(`${names.a} cannot trade right now.`);
-		}
-		const problem = await swapProblem(db, offer, rules, now);
-		if (problem) {
-			return refusal(problemWords(problem, names));
-		}
-		// Agreed: from here the swap is made or undone, never left half.
-		await tradesOf(db).updateOne(
-			{ _id: id, hash, status: "open" },
-			{
-				$inc: { rev: 1 },
-				$set: {
-					limits: {
-						dailyBars: rules.dailyBars,
-						dailyTrades: rules.dailyTrades,
-					},
-					phase: "take",
-					settlingAt: now,
-					status: "settling",
-				},
-			}
-		);
-	}
-	const done = await driveTrade(db, id, now);
-	if (done?.status === "accepted") {
-		return done;
-	}
-	return refusal(done?.status === "failed" ? (done.note ?? CLOSED) : CLOSED);
 }
 
 /** Takes an own offer back, or turns one down. Again is fine. */

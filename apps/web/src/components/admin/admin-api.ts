@@ -86,12 +86,14 @@ export async function adminRead<T>(
 	}
 }
 
-/** A staff write with a JSON body: the API's error message, or null. Asks
- * to confirm it's you when the API wants that first. */
-export async function adminWrite(
+/** A staff request with a JSON body that answers something: the parsed
+ * answer, or the API's error message. Asks to confirm it's you when the API
+ * wants that first. */
+export async function adminAsk<T>(
 	path: string,
-	body: unknown
-): Promise<string | null> {
+	body: unknown,
+	parse: (value: unknown) => T | null
+): Promise<{ data: T } | { error: string }> {
 	try {
 		const response = await steppedFetch(adminUrl(path), {
 			body: JSON.stringify(body),
@@ -99,18 +101,30 @@ export async function adminWrite(
 			headers: { "Content-Type": "application/json" },
 			method: "POST",
 		});
-		if (response.ok) {
-			return null;
+		const answer: unknown = await response.json().catch(() => null);
+		const data = response.ok ? parse(answer) : null;
+		if (data !== null) {
+			return { data };
 		}
-		const answer = (await response.json().catch(() => null)) as {
-			error?: unknown;
-		} | null;
-		return typeof answer?.error === "string"
-			? answer.error
-			: `The API answered ${response.status}`;
+		const error = (answer as { error?: unknown } | null)?.error;
+		return {
+			error:
+				typeof error === "string"
+					? error
+					: `The API answered ${response.status}`,
+		};
 	} catch {
-		return "Could not reach the API";
+		return { error: "Could not reach the API" };
 	}
+}
+
+/** A staff write: the API's error message, or null when it worked. */
+export async function adminWrite(
+	path: string,
+	body: unknown
+): Promise<string | null> {
+	const answer = await adminAsk(path, body, () => true);
+	return "error" in answer ? answer.error : null;
 }
 
 const WHEN: Intl.DateTimeFormatOptions = {

@@ -1,7 +1,8 @@
 "use client";
 
 // /admin/players/trades?merc=<Steam ID>: the newest trades, or one merc's,
-// with what each side gave. An admin takes one back; the rules stand below.
+// with what each side gave. An admin takes one back. What mercs reported
+// stands above them, the rules and their changes below.
 
 import {
 	type AdminTrade,
@@ -21,7 +22,8 @@ import { useTimeZone } from "@/lib/time-zone/store";
 import { adminWrite, shortWhen } from "./admin-api";
 import { Empty, Facts, Row, Rows } from "./admin-rows";
 import { useStaff } from "./admin-staff-context";
-import { TradeRulesForm } from "./admin-trade-rules";
+import { TradeReports } from "./admin-trade-reports";
+import { TradeRulesChanges, TradeRulesForm } from "./admin-trade-rules";
 import { LoadFailed, LoadWait, Refused } from "./admin-wait";
 import { StaffQuestion } from "./staff-sheet";
 import { useAdminRead } from "./use-admin-read";
@@ -165,7 +167,11 @@ function TradeRow({
 					STATUSES[trade.status],
 					shortWhen(trade.closedAt ?? trade.createdAt, zone),
 				]}
-			/>
+			>
+				{trade.oneSided ? (
+					<span className="rn-tag rn-tag--gold">One-sided</span>
+				) : null}
+			</Facts>
 			{trade.note ? <p className="rn-staff__note">{trade.note}</p> : null}
 			{back ? <p className="rn-staff__note">{back}</p> : null}
 		</Row>
@@ -226,6 +232,7 @@ export function AdminTradesPage() {
 	}
 	return (
 		<>
+			<TradeReports />
 			<section className="rn-panel admin-section">
 				<div className="admin-section__heading">
 					<h2>{merc ? "Trades of this merc" : "Newest trades"}</h2>
@@ -253,6 +260,7 @@ export function AdminTradesPage() {
 				path={`${PATH}/rules`}
 				rules={data.rules}
 			/>
+			<TradeRulesChanges changes={data.changes} />
 			{taking ? (
 				<TakeBack
 					onClose={() => setTaking(null)}

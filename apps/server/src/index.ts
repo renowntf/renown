@@ -125,6 +125,8 @@ import { registerTraceAdminRoutes } from "./routes/trace-admin";
 import { registerTraceGameRoutes } from "./routes/trace-game";
 import { registerTradeRoutes } from "./routes/trades";
 import { registerTradeAdminRoutes } from "./routes/trades-admin";
+import { registerTradeChoiceRoutes } from "./routes/trades-choices";
+import { closedTradesAnswer, TRADE_PATHS } from "./routes/trades-gate";
 import { registerLiveTradeRoutes } from "./routes/trades-live";
 import { registerTunableRoutes } from "./routes/tunables";
 import { registerWeaponRoutes } from "./routes/weapons";
@@ -198,6 +200,10 @@ app.use(
 // No other site's page may change anything for a signed-in player.
 app.use("*", ownSiteChangesOnly);
 
+// While trading is off its paths do not exist, whatever is sent to them.
+for (const path of TRADE_PATHS) {
+	app.use(path, closedTradesAnswer);
+}
 for (const { error, maxSize, path } of BODY_LIMITS) {
 	app.use(
 		path,
@@ -297,6 +303,7 @@ registerTicketAdminRoutes(app);
 registerTicketBotRoutes(app);
 registerTradeRoutes(app);
 registerLiveTradeRoutes(app);
+registerTradeChoiceRoutes(app);
 registerTradeAdminRoutes(app);
 
 // A fault no route answered: its stack goes into the request's wide event
@@ -392,7 +399,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(memberNumberRounds);
 	// Swaps a restart cut short go on, and offers whose time is up close
 	// (trading/sweep.ts), also while trading is switched off.
-	setTradingOpen(env.RENOWN_TRADING === "on");
+	setTradingOpen(env.RENOWN_TRADING !== "off");
 	runtime.runFork(tradeRounds);
 	runtime.runFork(announcementPushRounds);
 	runtime.runFork(monthlyMailRounds);

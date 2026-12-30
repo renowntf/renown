@@ -3,7 +3,7 @@ title: Trading
 description: The Mann Co. Trading Post on the Items page. Trade offers and live trades between mercs, in the manner of Steam, with the rules that keep it fair and free of real money.
 ---
 
-**Not live.** The API has the trades routes, behind `RENOWN_TRADING`, which is `off` by default: while it is off every one of them answers 404. The site is off too: `TRADING_LIVE` in `apps/web/src/components/trading-live.ts` is false, so the site never calls `/api/renown/trades`, and the Trading tab, `/items#trade` and the Trades page of the control room stay hidden. Turn the server on first, then the site. `apps/web/src/app/api-routes.test.ts` holds both to off.
+**Not live.** The API has the trades routes, behind `RENOWN_TRADING`, which is `off` by default: while it is off every one of them answers 404. The site is off too: `TRADING_LIVE` in `apps/web/src/components/trading-live.ts` is false, so the site never calls `/api/renown/trades`, and the Trading tab, `/items#trade` and the Trades page of the control room stay hidden. The order to turn it on is under [Turning it on and off](#turning-it-on-and-off). `apps/web/src/app/api-routes.test.ts` holds both to off.
 
 Mercs can swap items with each other. It works the way Steam trading does, with the same two ways to trade, and it lives on the Items page next to the backpack and the Collector's Book, at `/items#trade`.
 
@@ -45,22 +45,32 @@ These never trade. One merc earned them, and they stay with that merc:
 - **Looks follow the item.** What a merc gave away comes off their card, their weapons and their pose at once.
 - **A one-sided trade is said out loud.** "You get nothing back in this trade" on an incoming offer, "This is a gift" on one you write.
 - **Limits.** 16 different items a side. A live invite lapses after 90 seconds, a live trade after 10 quiet minutes, an offer after 14 days.
-- **A day has a limit**: 300 bars and 20 trades a merc. A trade counts against both sides.
-- **New mercs wait.** A merc must clear 3 missions before trading. The trading post shows how far along they are.
-- **Admins set these** on `/admin/players/trades`: which of the three kinds trade, single items that do not, the limits and the missions. To stop trading and still be able to take trades back, turn off all three kinds.
+- **A day has a limit** (UTC): 300 bars given, 300 bars got and 20 trades a merc. A trade counts against both sides.
+- **New mercs wait.** A merc must clear 3 missions before trading, and a Steam account trades 7 days after it was linked. The trading post shows how far along they are.
+- **A new sign-in waits.** A browser can trade 24 hours after the merc signed in on it. Declining, taking back, leaving, blocking and reporting never wait.
+- **A large or one-sided offer waits** 24 hours before it can be accepted. Large is a side worth 100 bars, one-sided is 40 bars between the two sides. When the merc who accepts is the one who gives a lot, the wait starts with their first Accept, and the second one makes the trade. Both mercs are told, and either can end the offer until then. A live trade that large goes as an offer instead.
+- **Worth** is the Store's price of an item, and for a robot head the bars it melts into.
+- **Admins set these** on `/admin/players/trades`: which of the three kinds trade, single items that do not, the limits, the waits and the missions. Saving asks the admin to confirm it is them, and every change stays in a log with who made it.
+
+### Words and quiet
+
+- **Words follow the chat rules.** The note on an offer and the lines at the counter pass the same checks as live chat, and a muted merc can trade without words.
+- **Block a merc** from an offer, the counter or the finder: neither can send the other offers or invites, or see the other's backpack, and what they have open together ends. Nobody is told.
+- **Keep your backpack private**: others can offer, but see only what is in an offer you sent them.
+- **Report a trade** when the other merc wrote something bad. Staff see the report at once, and its words only after they ask for them, which is logged.
 
 ### Real money
 
 Bars are never sold, and nothing that trades changes combat. A trade has no money in it. Someone could still sell a hat for money somewhere else, so:
 
 - Selling or buying Renown items for money, anywhere, is against the rules. A banned merc cannot trade.
-- Staff read every trade on `/admin/players/trades`: who, what, when, and what each side gave.
+- Staff read every trade on `/admin/players/trades`: who, what, when, and what each side gave. A one-sided one is marked. What the two mercs wrote shows only for a reported trade.
 - An admin can take a trade back, once, with a reason. It is refused in words when an item was traded on or the bars are spent, and never takes a wallet below zero.
 
 ## The trading post
 
 - **Trade offers**, in three boxes: Incoming, Sent, History. Each offer is a Mann Co. waybill: its number, who it is from or to, the note, and the two loads in dark wells, "You give" on a RED rim and "You get" on a BLU one. A closed offer carries a rubber stamp: Accepted, Declined, Countered, Cancelled, Expired or Fell through.
-- **Start a trade**: Steam friends who play Renown, mercs from your recent runs, and a search by name. Each has two buttons, Offer and Live. Live is only lit for a merc who is online.
+- **Start a trade**: Steam friends who play Renown, your squad, and a search by the start of a name or by Steam ID. Each has two buttons, Offer and Live. Live is only lit for a merc who is online.
 - **Your trade link**, `renown.tf/items?trade=<your id>#trade`. Anyone who opens it lands on a new offer to you, friend or not.
 - **Notices.** The Items tab shows the number of offers and invites that wait for you. A live invite also pops up on every screen with a way straight to the counter.
 
@@ -76,37 +86,65 @@ RED is always your side and BLU the other merc's: on the trays, on the offer sli
 
 ## The server
 
-All routes are under `/api/renown/trades`, need a signed-in merc, and answer errors as `{ "error": "words for the player" }`. A trade of two other mercs is a 404.
+All routes are under `/api/renown/trades`, need a signed-in merc, and answer errors as `{ "error": "words for the player" }`. A trade of two other mercs is a 404. Looking mercs up, offers, invites, chat and changes of the items each have a limit per merc.
 
 | Route | Does |
 | --- | --- |
-| `GET /` | The board: `blockedReason`, `inventory`, `invites`, `liveId`, `offers`, `playerId`. Also counts as "this merc is online" for about 90 seconds |
-| `GET /partners?q=` | Mercs to trade with: friends and recent squadmates, or a search by name |
-| `GET /inventory/:playerId` | What that merc has that can trade. Never how many bars: the count there is the day's limit. `?counter=<offer id>` also shows what lies in that merc's open offer to you |
+| `GET /` | The board: `blockedReason`, `blocks`, `hidesGoods`, `inventory`, `invites`, `liveId`, `offers`, `playerId`. Also counts as "this merc is online" for about 90 seconds |
+| `GET /partners?q=` | Mercs to trade with: friends and squadmates, or a search by the start of a name |
+| `GET /inventory/:playerId` | What that merc has that can trade. Never how many bars: the count there is the day's limit. `?counter=<offer id>` also shows what lies in that merc's open offer to you. `hidden` when they keep the rest private |
+| `POST /blocks`, `/choices`, `/reports` | Block a merc or let them in again (`id`, `blocked`), keep the backpack private (`hidesGoods`), report a trade (`id`, `reason`, `note`) |
 | `POST /offers` | Send an offer: `to`, `give`, `get`, `message`, `counterOf`, and a `key` for each press, so a second try is the same offer |
-| `POST /offers/:id/accept`, `/decline`, `/cancel` | Answer an offer. Accept names the `hash` of the contents the merc saw |
+| `POST /offers/:id/accept`, `/decline`, `/cancel` | Answer an offer. Accept names the `hash` of the contents the merc saw. An offer that waits has `waitsUntil` |
 | `POST /live` | Invite a merc to the counter: `with` |
 | `GET /live/:id?rev=N` | The trade. Only `{ rev }` when nothing changed since revision N. The site asks once a second while the window is open |
 | `POST /live/:id/join`, `/leave`, `/items`, `/chat` | Come, go, set your side, talk |
 | `POST /live/:id/ready`, `/confirm` | Carry the `rev` the merc saw, and are refused with 409 when either side changed since |
-| `GET /api/renown/admin/trades?merc=` | Staff: the newest trades, or one merc's, and the rules |
-| `POST /api/renown/admin/trades/rules` | Admins: the rules |
+| `GET /api/renown/admin/trades?merc=` | Staff: the newest trades, or one merc's, the rules and their last changes |
+| `POST /api/renown/admin/trades/rules` | Admins who just confirmed it is them: the rules |
+| `GET /api/renown/admin/trades/reports` | Staff: the open reports, without the words |
+| `POST /api/renown/admin/trades/reports/:id/words`, `/close` | Staff: read the words of a report (logged), close it |
 | `POST /api/renown/admin/trades/:id/reverse` | Admins who just confirmed it is them: take a trade back, with a `reason` |
 
 ### How a swap stays whole
 
 There are no database transactions. The trade document says what is being done (`phase`): take from both sides, give to both sides, or give back. Each step is one conditional write to one wallet or backpack, and leaves the mark of the step in the same write, so a step can be tried any number of times and counts once. Bars also leave a keyed entry in the bar ledger. When something is missing at the take, what was taken goes back and the trade is stamped "Fell through".
 
-A server that stops in the middle leaves the trade in its phase. The next accept, the next look at it or the round of the sweep each minute goes on from there. Once both sides are taken, the trade always goes through.
+A server that stops in the middle leaves the trade in its phase. The next accept, the next look at it or the round of the sweep each minute goes on from there. Once both sides are taken, the trade always goes through. Trade writes wait until most of the database servers have them. A trade that is being made for more than five minutes is named in the log, and owners and admins get a notification.
 
 | Collection | Holds |
 | --- | --- |
 | `renown_trades` | One document for each offer, live trade and reversal |
 | `renown_trade_history` | One row for each merc of each swap, read by the account history |
 | `renown_trade_rules` | What the admins set |
-| `renown_trade_seen` | When a merc was last at the trading post |
+| `renown_trade_rules_log` | Every change of the rules |
+| `renown_trade_seen` | When a merc was last at the trading post, and their name for the search |
+| `renown_trade_choices` | Who a merc blocked, and whether their backpack is private |
+| `renown_trade_counts` | How often a merc did something this hour |
+| `renown_trade_reports` | Reported trades, with the words as they were |
+| `renown_trade_views` | Who of the staff read the words of a report |
 
 What is held, the step marks and the day's counts are fields of the wallet and the backpack, there only for mercs who traded.
+
+### How long records stay
+
+A closed trade and its history rows go after 365 days, and what the two mercs wrote after 30 days. Reports stay as long as chat reports do. A merc who was not at the trading post for 90 days is taken off the search. `trade-records.ts` has the trades part of a copy of one merc's data and of its removal. No route calls either yet: Renown has no account export or deletion to hook them into.
+
+## Turning it on and off
+
+On, in this order:
+
+1. Every API server runs a version with the trades routes.
+2. Set `RENOWN_TRADING=staff` on all of them. The routes answer admins and mods only, everybody else still gets a 404, and the site shows nothing.
+3. Two of the staff try an offer, a live trade, a trade taken back and the stop below.
+4. Set `RENOWN_TRADING=on` on all of them.
+5. Set `TRADING_LIVE` to true, change `api-routes.test.ts` with it, and deploy the site.
+
+To stop trading in a hurry:
+
+1. On `/admin/players/trades`, turn off all three kinds and save. No new trade starts and none is accepted. Trades both mercs agreed to are finished, and admins can still take trades back.
+2. Take back what has to go back.
+3. Only then, when it has to be dark, set `RENOWN_TRADING=off`. Every route answers 404 from there, the staff ones too, so nothing can be taken back until it is on again.
 
 ### Not built
 
@@ -132,4 +170,5 @@ Then open `/items#trade` (with `TRADING_LIVE` true on your own machine). The oth
 - `apps/web/src/components/portal/trade-desk.tsx` - the counter, for offers and live trades.
 - `apps/web/src/components/portal/trade-parts.tsx` - item cells and faces.
 - `apps/web/src/styles/trade.css` and its sections in `styles/trade/` - all of its styles.
-- `tools/dev-mock-trades.ts` - the mock, with the bots.
+- `apps/web/src/components/portal/trading-sheets.tsx` - block, report and the private backpack.
+- `tools/dev-mock-trades*.ts` - the mock, with the bots.

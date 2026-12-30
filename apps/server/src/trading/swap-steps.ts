@@ -9,6 +9,14 @@ import {
 	type StoredBackpack,
 	stacksOfRecord,
 } from "../head-backpack-store";
+import { dayProblem, lostWorth } from "./holdings";
+import { pauseAfter, safeCollection } from "./safe-db";
+import {
+	receivedBefore,
+	stillTakes,
+	wasReceived,
+	withStep,
+} from "./step-marks";
 import {
 	givesOf,
 	hasHeads,
@@ -24,22 +32,12 @@ import { writeWallet } from "./wallet-trades";
 
 // The steps of a swap. Each one is a single conditional write to one
 // document, and leaves its mark in that document's `tradeSteps` in the same
-// write, so a step made again finds the mark and does nothing:
-//
-//   `<trade>:out`   what the merc gives is taken
-//   `<trade>:in`    what the merc gets is there
-//   `<trade>:back`  what was taken is back, or will never be taken: a slow
-//                   request that still wants to take it finds this and stops
+// write, so a step made again finds the mark and does nothing
+// (step-marks.ts). Taking also asks each time whether the trade still takes.
 //
 // drive-trade.ts puts the steps in order.
 
-/** Step marks a document keeps: more than any day's limit of trades makes. */
-const STEPS_KEEP = 1000;
 const WRITE_TRIES = 25;
-
-function withStep(steps: readonly string[] | undefined, ...marks: string[]) {
-	return [...(steps ?? []), ...marks].slice(-STEPS_KEEP);
-}
 
 interface SideGoods {
 	get: TradeGoodsTotals;
@@ -61,22 +59,63 @@ type Problem = Omit<TradeProblem, "side">;
 function countedDay(
 	wallet: StoredWallet,
 	trade: StoredTrade,
-	bars: number
+	side: TradeSide
 ): Problem["code"] | StoredWallet["tradeDay"] {
-	const day = tradeDayOf(trade.settlingAt ?? trade.createdAt);
 	const kept = wallet.tradeDay;
-	const today =
-		kept && kept.day >= day ? { ...kept } : { bars: 0, day, trades: 0 };
 	if (!trade.limits) {
 		return kept;
 	}
-	if (today.trades + 1 > trade.limits.dailyTrades) {
-		return "daily-trades";
+	const day = tradeDayOf(trade.settlingAt ?? trade.createdAt);
+	const today: NonNullable<StoredWallet["tradeDay"]> =
+		kept && kept.day >= day ? { ...kept } : { bars: 0, day, trades: 0 };
+	const gives = givesOf(trade, side);
+	const gets = givesOf(trade, otherSide(side));
+	return (
+		dayProblem(today, trade.limits, gives, gets) ?? {
+			...today,
+			bars: today.bars + totalsOf(gives).bars,
+			barsIn: (today.barsIn ?? 0) + totalsOf(gets).bars,
+			lost: (today.lost ?? 0) + lostHere(trade, gives, gets),
+			trades: today.trades + 1,
+		}
+	);
+}
+
+/** What counts against the worth given away in a day: a trade that had its
+ * wait does not. */
+function lostHere(
+	trade: StoredTrade,
+	gives: StoredTrade["aGives"],
+	gets: StoredTrade["aGives"]
+): number {
+	return trade.limits?.gapBars === null ? 0 : lostWorth(gives, gets);
+}
+
+/** The day's count without a trade that did not happen. A day that began
+ * since is left alone. */
+function uncountedDay(
+	wallet: StoredWallet,
+	trade: StoredTrade,
+	side: TradeSide
+): StoredWallet["tradeDay"] {
+	const day = wallet.tradeDay;
+	if (
+		!(day && trade.limits) ||
+		day.day !== tradeDayOf(trade.settlingAt ?? trade.createdAt)
+	) {
+		return day;
 	}
-	if (bars > 0 && today.bars + bars > trade.limits.dailyBars) {
-		return "daily-bars";
-	}
-	return { ...today, bars: today.bars + bars, trades: today.trades + 1 };
+	const gives = givesOf(trade, side);
+	const gets = givesOf(trade, otherSide(side));
+	const less = (count: number | undefined, by: number) =>
+		Math.max(0, (count ?? 0) - by);
+	return {
+		...day,
+		bars: less(day.bars, totalsOf(gives).bars),
+		barsIn: less(day.barsIn, totalsOf(gets).bars),
+		lost: less(day.lost, lostHere(trade, gives, gets)),
+		trades: less(day.trades, 1),
+	};
 }
 
 /** Takes a side's bars and items, once. A problem means nothing was taken. */
@@ -94,6 +133,9 @@ async function takeFromWallet(
 		}
 		if (steps.includes(`${trade._id}:out`)) {
 			return { stop: null };
+		}
+		if (!(await stillTakes(db, trade))) {
+			return { stop: { code: "busy", itemId: null } };
 		}
 		const moving = new Set(wallet.moving ?? []);
 		const owned = new Set(wallet.owned ?? []);
@@ -118,7 +160,7 @@ async function takeFromWallet(
 		if ((wallet.bars ?? 0) < give.bars) {
 			return { stop: { code: "not-held", itemId: "bars" } };
 		}
-		const day = countedDay(wallet, trade, give.bars);
+		const day = countedDay(wallet, trade, side);
 		if (typeof day === "string") {
 			return stop(day);
 		}
@@ -140,7 +182,11 @@ async function takeFromWallet(
 					moving: [...moving, ...onTheWay],
 					received: (wallet.received ?? []).filter((id) => !gone.has(id)),
 					...(day ? { tradeDay: day } : {}),
-					tradeSteps: withStep(steps, `${trade._id}:out`),
+					tradeSteps: withStep(
+						steps,
+						...wasReceived(trade, give.items, wallet.received),
+						`${trade._id}:out`
+					),
 				},
 			},
 		};
@@ -173,7 +219,6 @@ async function putInWallet(
 		}
 		const goods = step === "in" ? get : give;
 		const done = new Set([...give.items, ...get.items]);
-		const day = wallet.tradeDay;
 		return {
 			update: {
 				...(goods.items.length > 0
@@ -183,16 +228,16 @@ async function putInWallet(
 				$set: {
 					holds,
 					moving: (wallet.moving ?? []).filter((id) => !done.has(id)),
-					received: [...new Set([...(wallet.received ?? []), ...goods.items])],
+					// Back again, an item is as tradable as it was before.
+					received: [
+						...new Set([
+							...(wallet.received ?? []),
+							...(step === "in" ? get.items : receivedBefore(trade, steps)),
+						]),
+					],
 					// A swap that did not happen does not count for the day.
-					...(step === "back" && trade.limits && day
-						? {
-								tradeDay: {
-									...day,
-									bars: Math.max(0, day.bars - give.bars),
-									trades: Math.max(0, day.trades - 1),
-								},
-							}
+					...(step === "back" && trade.limits && wallet.tradeDay
+						? { tradeDay: uncountedDay(wallet, trade, side) }
 						: {}),
 					tradeSteps: withStep(steps, mark),
 				},
@@ -210,17 +255,20 @@ async function writeBackpack(
 	db: Db,
 	steamId: string,
 	now: Date,
-	plan: (heads: Record<string, number>, steps: readonly string[]) => HeadsPlan
+	plan: (
+		heads: Record<string, number>,
+		steps: readonly string[]
+	) => Promise<HeadsPlan>
 ): Promise<Problem | null> {
 	await ensureBackpack(db, steamId, now);
-	const backpacks = db.collection<StoredBackpack>(HEAD_BACKPACKS);
+	const backpacks = safeCollection<StoredBackpack>(db, HEAD_BACKPACKS);
 	for (let attempt = 0; attempt < WRITE_TRIES; attempt++) {
 		const backpack = await backpacks.findOne({ _id: steamId });
 		if (!backpack) {
 			break;
 		}
 		const steps = backpack.tradeSteps ?? [];
-		const planned = plan(backpackRecord(backpack), steps);
+		const planned = await plan(backpackRecord(backpack), steps);
 		if ("stop" in planned) {
 			return planned.stop;
 		}
@@ -238,6 +286,7 @@ async function writeBackpack(
 		if (written.modifiedCount === 1) {
 			return null;
 		}
+		await pauseAfter(attempt);
 	}
 	throw new Error("A trade could not write a merc's backpack");
 }
@@ -261,12 +310,15 @@ async function takeFromBackpack(
 	now: Date
 ): Promise<Problem | null> {
 	const { get, give, steamId } = goodsOf(trade, side);
-	return await writeBackpack(db, steamId, now, (heads, steps) => {
+	return await writeBackpack(db, steamId, now, async (heads, steps) => {
 		if (steps.includes(`${trade._id}:back`)) {
 			return { stop: { code: "busy", itemId: null } };
 		}
 		if (steps.includes(`${trade._id}:out`)) {
 			return { stop: null };
+		}
+		if (!(await stillTakes(db, trade))) {
+			return { stop: { code: "busy", itemId: null } };
 		}
 		for (const [headId, count] of Object.entries(give.heads)) {
 			if ((heads[headId] ?? 0) < count) {
@@ -291,7 +343,7 @@ async function putInBackpack(
 	now: Date
 ): Promise<void> {
 	const { get, give, steamId } = goodsOf(trade, side);
-	await writeBackpack(db, steamId, now, (heads, steps) => {
+	await writeBackpack(db, steamId, now, async (heads, steps) => {
 		const mark = `${trade._id}:${step}`;
 		if (steps.includes(mark)) {
 			return { stop: null };

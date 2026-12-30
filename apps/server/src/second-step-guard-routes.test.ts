@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { CONFIRM_QUIET_MS } from "@renown/game-data";
 
 import {
@@ -15,6 +15,7 @@ import {
 	useChatRoutes,
 } from "./chat-routes-harness";
 import { EXCLUDED_ROUTES } from "./openapi/excluded";
+import { testEnv } from "./renown-routes-harness";
 import {
 	seedApp,
 	seedPasskey,
@@ -27,6 +28,16 @@ import {
 // data only: every name and Steam ID is made up.
 
 useChatRoutes();
+
+// The trade routes answer everybody 404 while trading is off.
+const { setTradingOpen } = await import("./trading/trading-open");
+beforeAll(() => {
+	testEnv.RENOWN_TRADING = "on";
+});
+afterAll(() => {
+	testEnv.RENOWN_TRADING = "off";
+	setTradingOpen(false);
+});
 
 /** Every staff route the app has: openapi-routes.test.ts keeps the list whole. */
 const ADMIN_ROUTES = EXCLUDED_ROUTES.filter(

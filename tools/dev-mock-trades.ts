@@ -18,7 +18,7 @@
 // trades), dev-mock-trades-admin.ts (the control room's Trades page).
 
 import type { TradeBoard } from "../packages/game-data/src/index";
-import { tradableStacks } from "../packages/game-data/src/index";
+import { TRADE_BARS_ID, tradableStacks } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, readJsonBody, refuse } from "./dev-mock/answer";
 import {
 	expireLives,
@@ -29,10 +29,12 @@ import {
 import { liveRequest, startLive } from "./dev-mock-trades-live-requests";
 import {
 	answerOffer,
+	endOffersBetween,
 	makeOffer,
 	offersOf,
 } from "./dev-mock-trades-offers";
 import {
+	apart,
 	MERCS,
 	type Merc,
 	MOCK_SECOND_USER_ID,
@@ -72,6 +74,11 @@ function board(user: Merc): TradeBoard {
 			mode === "blocked"
 				? "Clear 3 missions to open the trading post. You have cleared 1."
 				: null,
+		blocks: [...user.blocked].flatMap((id) => {
+			const other = MERCS.get(id);
+			return other ? [playerOf(other)] : [];
+		}),
+		hidesGoods: user.hidesGoods,
 		inventory: tradableStacks(user.goods),
 		invites: invitesOf(user.id),
 		liveId: openLiveOf(user.id)?.id ?? null,
@@ -87,12 +94,40 @@ function partners(user: Merc, searchParams: URLSearchParams) {
 		.filter(
 			(entry) =>
 				entry.id !== user.id &&
+				!apart(user, entry) &&
 				(entry.bot || entry.lastSeen > 0) &&
 				(query
 					? entry.displayName.toLowerCase().includes(query)
 					: entry.source !== "search")
 		)
 		.map((entry) => ({ ...playerOf(entry), source: entry.source }));
+}
+
+/** What another merc has: bars only while they keep the rest private. */
+function goodsOf(user: Merc, owner: Merc): MockAnswer {
+	const hidden = owner.hidesGoods || apart(user, owner);
+	return ok({
+		hidden,
+		items: tradableStacks(owner.goods).filter(
+			({ itemId }) => !hidden || itemId === TRADE_BARS_ID
+		),
+		player: playerOf(owner),
+	});
+}
+
+/** Blocks a merc or lets them in again, and ends their open offers. */
+function block(user: Merc, body: Record<string, unknown>): MockAnswer {
+	const other = MERCS.get(String(body.id ?? ""));
+	if (!other || other.id === user.id) {
+		return refuse("That merc is not on Renown.", 404);
+	}
+	if (body.blocked === true) {
+		user.blocked.add(other.id);
+		endOffersBetween(user, other);
+	} else {
+		user.blocked.delete(other.id);
+	}
+	return ok({ ok: true });
 }
 
 /**
@@ -130,8 +165,18 @@ export async function handleMockTrades(
 	if (first === "inventory" && !post) {
 		const owner = MERCS.get(second);
 		return owner
-			? ok({ items: tradableStacks(owner.goods), player: playerOf(owner) })
+			? goodsOf(user, owner)
 			: refuse("That merc is not on Renown.", 409);
+	}
+	if (first === "blocks" && post) {
+		return block(user, await readJsonBody(request));
+	}
+	if (first === "choices" && post) {
+		user.hidesGoods = (await readJsonBody(request)).hidesGoods === true;
+		return ok({ ok: true });
+	}
+	if (first === "reports" && post) {
+		return ok({ ok: true });
 	}
 	if (mode === "blocked" && post) {
 		return refuse("You cannot trade yet.", 403);

@@ -4,9 +4,12 @@ import { BAR_LEDGER, type StoredLedgerEntry } from "../bar-store";
 import { insertOnce } from "../lib/mongo-once";
 import { notifyDb } from "../notification-store";
 import { namesOf, problemWords, type TradeNames } from "./names";
+import { pauseAfter, safeCollection } from "./safe-db";
 import { giveSide, takeSide, undoSide } from "./swap-steps";
 import {
+	closing,
 	givesOf,
+	keptUntil,
 	otherSide,
 	type StoredTrade,
 	type StoredTradeHistory,
@@ -32,6 +35,8 @@ import {
 // next reader, the next call or the sweep goes on from there. Two of them at
 // once make the same steps, and each step happens once.
 
+/** Three phases need four rounds. */
+const ROUNDS = 12;
 export const TRADE_LINK = "/items#trade";
 
 async function movePhase(
@@ -55,8 +60,8 @@ async function writeRecords(
 ): Promise<void> {
 	const at = trade.settlingAt ?? trade.createdAt;
 	const reversal = trade.kind === "reversal";
-	const ledger = db.collection<StoredLedgerEntry>(BAR_LEDGER);
-	const history = db.collection<StoredTradeHistory>(TRADE_HISTORY);
+	const ledger = safeCollection<StoredLedgerEntry>(db, BAR_LEDGER);
+	const history = safeCollection<StoredTradeHistory>(db, TRADE_HISTORY);
 	for (const side of ["a", "b"] as const) {
 		const steamId = trade[side];
 		const other = otherSide(side);
@@ -86,6 +91,7 @@ async function writeRecords(
 			at,
 			gave,
 			got,
+			keepUntil: keptUntil(at),
 			partner: trade[other],
 			partnerName: names[other],
 			reversal,
@@ -134,13 +140,15 @@ async function tellMercs(
 	}
 }
 
-/** Goes on with a swap until it is done, from wherever it is. */
+/** Goes on with a swap until it is done, from wherever it is. A swap others
+ * keep moving at the same time is left to them after a few rounds. */
 export async function driveTrade(
 	db: Db,
 	tradeId: string,
 	now: Date
 ): Promise<StoredTrade | null> {
-	for (;;) {
+	for (let round = 0; round < ROUNDS; round++) {
+		await pauseAfter(round);
 		const trade = await tradesOf(db).findOne({ _id: tradeId });
 		if (!trade?.phase || trade.phase === "done") {
 			return trade ?? null;
@@ -161,7 +169,7 @@ export async function driveTrade(
 			await writeRecords(db, trade, names);
 			await tellMercs(db, trade, names, now);
 			await movePhase(db, trade, "give", "done", {
-				closedAt: now,
+				...closing(now),
 				status: trade.kind === "offer" ? "accepted" : "complete",
 			});
 			continue;
@@ -169,11 +177,12 @@ export async function driveTrade(
 		await undoSide(db, trade, "a", now);
 		await undoSide(db, trade, "b", now);
 		await movePhase(db, trade, "undo", "done", {
-			closedAt: now,
+			...closing(now),
 			note: trade.failure
 				? `${problemWords(trade.failure, names)} Nothing was traded.`
 				: "Nothing was traded.",
 			status: "failed",
 		});
 	}
+	throw new Error("A trade could not be finished in one go");
 }

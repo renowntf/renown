@@ -7,6 +7,7 @@ import {
 	type StoredTradeHold,
 	type StoredWallet,
 } from "../bar-store";
+import { pauseAfter, safeCollection } from "./safe-db";
 import { type StoredTrade, totalsOf, tradesOf } from "./trade-model";
 
 // What a merc has in trades, on their bar wallet (bar-store.ts):
@@ -76,7 +77,7 @@ export async function writeWallet<Stop>(
 	plan: (wallet: StoredWallet) => Promise<{ stop: Stop } | WalletWrite>
 ): Promise<Stop | null> {
 	await ensureWallet(db, steamId, now);
-	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
+	const wallets = safeCollection<StoredWallet>(db, COSMETIC_WALLETS);
 	for (let attempt = 0; attempt < WRITE_TRIES; attempt++) {
 		const wallet = await wallets.findOne({ _id: steamId });
 		if (!wallet) {
@@ -98,6 +99,7 @@ export async function writeWallet<Stop>(
 		if (written.modifiedCount === 1) {
 			return null;
 		}
+		await pauseAfter(attempt);
 	}
 	throw new Error("A trade could not write a merc's wallet");
 }
@@ -177,16 +179,18 @@ export async function dropClosedHolds(
 	}));
 }
 
-/** The wallet's holds with one trade's replaced. */
+/** The wallet's holds with one trade's replaced. An offer keeps its hold with
+ * nothing in it too: the holds are what counts the open offers. */
 export function withHold(
 	wallet: Pick<StoredWallet, "holds">,
 	tradeId: string,
 	stacks: readonly TradeStack[],
 	at: Date,
-	until: Date
+	until: Date,
+	keepEmpty = false
 ): StoredTradeHold[] {
 	const rest = (wallet.holds ?? []).filter((hold) => hold.trade !== tradeId);
-	return stacks.length > 0
+	return stacks.length > 0 || keepEmpty
 		? [...rest, { at, stacks: [...stacks], trade: tradeId, until }]
 		: rest;
 }

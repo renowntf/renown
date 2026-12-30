@@ -8,12 +8,15 @@ import { useEffect, useRef, useState } from "react";
 
 export function Chat({
 	lines,
+	onReport,
 	onSend,
 	open,
 	partner,
 	you,
 }: {
 	lines: LiveTrade["chat"];
+	/** Report or block the other merc. */
+	onReport: () => void;
 	onSend: (text: string) => void;
 	open: boolean;
 	partner: string;
@@ -71,6 +74,9 @@ export function Chat({
 					Send
 				</button>
 			</form>
+			<button className="tp-report" onClick={onReport} type="button">
+				Report or block {partner}
+			</button>
 		</div>
 	);
 }

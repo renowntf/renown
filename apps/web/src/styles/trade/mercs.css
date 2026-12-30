@@ -28,6 +28,10 @@
 	font-size: 16px;
 }
 
+.rn-btn.tp-find__choices {
+	justify-self: start;
+}
+
 .tp-find__key {
 	display: flex;
 	gap: 8px;

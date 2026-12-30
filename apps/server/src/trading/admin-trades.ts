@@ -1,18 +1,26 @@
-import type { AdminTrade, AdminTrades } from "@renown/game-data";
+import {
+	type AdminTrade,
+	type AdminTrades,
+	isOneSided,
+	type TradeRules,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { traderName } from "./names";
+import { rulesChanges } from "./rules-log";
 import { readTradeRules } from "./rules-store";
 import { type StoredTrade, tradesOf } from "./trade-model";
 
 // Trades as the control room lists them. Staff see what changed hands and
-// why it ended, not what the two mercs wrote to each other.
+// why it ended, and which trades were one-sided. What the two mercs wrote to
+// each other shows only for a trade one of them reported (trade-reports.ts).
 
 const TRADES_SHOWN = 50;
 
 export function adminTrade(
 	trade: StoredTrade,
-	names: ReadonlyMap<string, string>
+	names: ReadonlyMap<string, string>,
+	rules: TradeRules
 ): AdminTrade {
 	const side = (id: string, gives: AdminTrade["a"]["gives"]) => ({
 		gives,
@@ -28,6 +36,9 @@ export function adminTrade(
 		id: trade._id,
 		kind: trade.kind,
 		note: trade.note,
+		oneSided:
+			trade.kind !== "reversal" &&
+			isOneSided(rules, trade.aGives, trade.bGives),
 		reversal: reversal && {
 			at: reversal.at.toISOString(),
 			by: reversal.by.name,
@@ -49,7 +60,8 @@ export async function adminTradeAnswer(
 		new Map([
 			[trade.a, await traderName(db, trade.a)],
 			[trade.b, await traderName(db, trade.b)],
-		])
+		]),
+		await readTradeRules(db)
 	);
 }
 
@@ -69,8 +81,17 @@ export async function adminTrades(
 			ids.map(async (id) => [id, await traderName(db, id)] as const)
 		)
 	);
+	const rules = await readTradeRules(db);
+	const changes = await rulesChanges(db);
 	return {
-		rules: await readTradeRules(db),
-		trades: trades.map((trade) => adminTrade(trade, names)),
+		changes: changes.map(({ at, by, from, rev, to }) => ({
+			at: at.toISOString(),
+			by: by.name || "Staff",
+			from,
+			rev,
+			to,
+		})),
+		rules,
+		trades: trades.map((trade) => adminTrade(trade, names, rules)),
 	};
 }

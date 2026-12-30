@@ -9,15 +9,16 @@ import type { Db } from "mongodb";
 
 import { readWallet } from "../bar-store";
 import { PARTIES, type StoredParty } from "../party-rules";
-import { steamIdsOfUsers, type StoredUser } from "../staff-users";
 import { readFriendIds } from "../steam-friends";
 import { driveTrade } from "./drive-trade";
 import { freeGoods, tradableOwned } from "./holdings";
 import { liveTradesOf } from "./live-trade";
-import { tradePlayers } from "./players";
-import { markOnline } from "./presence";
+import { tradePlayer, tradePlayers } from "./players";
+import { markOnline, seenByName } from "./presence";
 import { readTradeRules, whyNoTrades } from "./rules-store";
+import { apartFrom, readChoices } from "./trade-choices";
 import { sideOf, tradesOf } from "./trade-model";
+import { signInWait } from "./trade-waits";
 import { offerView } from "./views";
 import { dropClosedHolds } from "./wallet-trades";
 
@@ -31,7 +32,6 @@ const PARTNERS_SHOWN = 40;
 const TRADABLE_KEPT_MS = 30_000;
 const TRADABLE_KEPT_MAX = 2000;
 const STEAM_ID = /\d{17}/;
-const SPECIAL = /[.*+?^${}()|[\]\\]/g;
 
 const tradableOf = new Map<
 	string,
@@ -73,7 +73,9 @@ async function shownGoods(
 export async function tradeBoard(
 	db: Db,
 	steamId: string,
-	now: Date
+	now: Date,
+	/** When this browser signed in. */
+	signedInAt?: unknown
 ): Promise<TradeBoard> {
 	const rules = await readTradeRules(db);
 	const trades = tradesOf(db);
@@ -84,7 +86,12 @@ export async function tradeBoard(
 		await driveTrade(db, trade._id, now);
 	}
 	await Promise.all([
-		markOnline(db, steamId, now),
+		markOnline(
+			db,
+			steamId,
+			now,
+			async () => (await tradePlayer(db, steamId, now)).displayName
+		),
 		dropClosedHolds(db, steamId, now),
 	]);
 	const live = await liveTradesOf(db, steamId, now);
@@ -93,7 +100,7 @@ export async function tradeBoard(
 	);
 	const liveId =
 		(mine.find((trade) => trade.status !== "waiting") ?? mine[0])?._id ?? null;
-	const [blockedReason, found, inventory] = await Promise.all([
+	const [blockedReason, found, inventory, choices] = await Promise.all([
 		whyNoTrades(db, steamId, rules, now),
 		trades
 			.find({ kind: "offer", members: steamId })
@@ -101,6 +108,7 @@ export async function tradeBoard(
 			.limit(OFFERS_SHOWN)
 			.toArray(),
 		shownGoods(db, steamId, rules, now, liveId ?? undefined),
+		readChoices(db, steamId),
 	]);
 	const offers = found.filter(
 		(offer) =>
@@ -109,15 +117,23 @@ export async function tradeBoard(
 	);
 	const players = await tradePlayers(
 		db,
-		[...offers, ...live].flatMap((trade) => trade.members),
+		[
+			...choices.blocked,
+			...[...offers, ...live].flatMap((trade) => trade.members),
+		],
 		now
 	);
 	return {
-		blockedReason,
+		blockedReason: blockedReason ?? signInWait(rules, signedInAt, now),
+		blocks: choices.blocked.flatMap((id) => players.get(id) ?? []),
+		hidesGoods: choices.hidesGoods,
 		inventory,
 		invites: live.flatMap((trade) => {
 			const partner = players.get(trade.a);
-			return trade.status === "waiting" && trade.b === steamId && partner
+			return trade.status === "waiting" &&
+				trade.b === steamId &&
+				!choices.blocked.includes(trade.a) &&
+				partner
 				? [
 						{
 							expiresAt: trade.expiresAt.toISOString(),
@@ -139,31 +155,43 @@ export async function tradeBoard(
 
 /** What another merc has to ask for. Nobody sees how many bars a merc has:
  * bars show as the most that can go in a day. Who answers that merc's offer
- * also sees what lies in it: a counter offer may ask for it. */
+ * also sees what lies in it: a counter offer may ask for it. A merc can keep
+ * the rest private, and it always is between two of whom one blocked the
+ * other. */
 export async function partnerGoods(
 	db: Db,
+	by: string,
 	steamId: string,
 	now: Date,
-	answering?: { by: string; offerId: string }
-): Promise<TradeStack[]> {
-	const rules = await readTradeRules(db);
-	const answered = answering
-		? await tradesOf(db).findOne({
-				_id: answering.offerId,
-				a: steamId,
-				b: answering.by,
-				kind: "offer",
-				status: "open",
-			})
-		: null;
+	offerId?: string
+): Promise<{ hidden: boolean; items: TradeStack[] }> {
+	const [rules, choices, apart, answered] = await Promise.all([
+		readTradeRules(db),
+		readChoices(db, steamId),
+		apartFrom(db, by, [steamId]),
+		offerId
+			? tradesOf(db).findOne({
+					_id: offerId,
+					a: steamId,
+					b: by,
+					kind: "offer",
+					status: "open",
+				})
+			: null,
+	]);
+	const hidden = choices.hidesGoods || apart.has(steamId);
 	const goods = (
-		await shownGoods(db, steamId, rules, now, answered?._id)
-	).filter(
-		(stack) => stack.itemId !== "bars"
-	);
-	return rules.bars && rules.dailyBars > 0
-		? [{ count: rules.dailyBars, itemId: "bars" }, ...goods]
-		: goods;
+		hidden
+			? (answered?.aGives ?? [])
+			: await shownGoods(db, steamId, rules, now, answered?._id)
+	).filter((stack) => stack.itemId !== "bars");
+	return {
+		hidden,
+		items:
+			rules.bars && rules.dailyBars > 0
+				? [{ count: rules.dailyBars, itemId: "bars" }, ...goods]
+				: goods,
+	};
 }
 
 /** The Steam ids among these with an account on Renown. */
@@ -192,17 +220,7 @@ async function searched(db: Db, query: string): Promise<string[]> {
 	if (id) {
 		return await onRenown(db, [id]);
 	}
-	if (query.length < 2) {
-		return [];
-	}
-	const users = await db
-		.collection<StoredUser>("user")
-		.find({ name: new RegExp(query.replace(SPECIAL, "\\$&"), "i") })
-		.limit(PARTNERS_SHOWN)
-		.toArray();
-	return [
-		...(await steamIdsOfUsers(db, users.map((user) => String(user._id)))).values(),
-	];
+	return query.length < 2 ? [] : await seenByName(db, query, PARTNERS_SHOWN);
 }
 
 /** Mercs to trade with: the squad and Steam friends, or what a search finds. */
@@ -226,9 +244,10 @@ export async function tradePartners(
 	const ids = query
 		? await searched(db, query)
 		: await onRenown(db, [...inSquad, ...friends]);
+	const apart = await apartFrom(db, steamId, ids);
 	const players = await tradePlayers(
 		db,
-		ids.filter((id) => id !== steamId),
+		ids.filter((id) => id !== steamId && !apart.has(id)),
 		now
 	);
 	return [...players.values()]

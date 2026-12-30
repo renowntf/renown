@@ -46,6 +46,11 @@ import {
 	TopLine,
 	TradeStrips,
 } from "./trading-parts";
+import {
+	type ReportTarget,
+	TradeChoicesSheet,
+	TradeReportSheet,
+} from "./trading-sheets";
 import { useNow } from "./use-now";
 
 /** The offers count down in minutes: the clock moves every half minute. */
@@ -74,6 +79,8 @@ export function TradingPost({
 	const [query, setQuery] = useState("");
 	const [asking, setAsking] = useState<string | null>(null);
 	const [busy, setBusy] = useState<string | null>(null);
+	const [report, setReport] = useState<ReportTarget | null>(null);
+	const [choosing, setChoosing] = useState(false);
 	const now = useNow(OFFER_CLOCK_MS);
 	const { copied, copy } = useCopyLink();
 	const ready = status === "ready" && board !== null;
@@ -94,6 +101,14 @@ export function TradingPost({
 		scrollScreenTop();
 	}
 
+	const reportSheet = report ? (
+		<TradeReportSheet
+			onBlocked={refresh}
+			onClose={() => setReport(null)}
+			target={report}
+		/>
+	) : null;
+
 	if (desk?.kind === "offer") {
 		return (
 			<OfferDesk
@@ -113,22 +128,27 @@ export function TradingPost({
 		);
 	}
 	if (desk?.kind === "live") {
+		const { tradeId } = desk;
 		return (
-			<LiveDesk
-				board={board}
-				key={desk.tradeId}
-				onClose={closeDesk}
-				onOfferInstead={(partner, start) =>
-					setDesk({ counter: null, kind: "offer", partner, start })
-				}
-				onTraded={() => {
-					onTraded();
-					refresh();
-				}}
-				snapshot={snapshot}
-				tradeId={desk.tradeId}
-				you={you}
-			/>
+			<>
+				<LiveDesk
+					board={board}
+					key={tradeId}
+					onClose={closeDesk}
+					onOfferInstead={(partner, start) =>
+						setDesk({ counter: null, kind: "offer", partner, start })
+					}
+					onReport={(partner) => setReport({ partner, tradeId })}
+					onTraded={() => {
+						onTraded();
+						refresh();
+					}}
+					snapshot={snapshot}
+					tradeId={tradeId}
+					you={you}
+				/>
+				{reportSheet}
+			</>
 		);
 	}
 
@@ -196,6 +216,7 @@ export function TradingPost({
 				invites={board.invites}
 				liveId={board.liveId}
 				onGoLive={(tradeId) => setDesk({ kind: "live", tradeId })}
+				onReport={({ id, partner }) => setReport({ partner, tradeId: id })}
 				onTurnDown={turnDown}
 			/>
 
@@ -213,11 +234,13 @@ export function TradingPost({
 					onCounter={(offer) =>
 						setDesk({ counter: offer, kind: "offer", partner: offer.partner })
 					}
+					onReport={({ id, partner }) => setReport({ partner, tradeId: id })}
 					snapshot={snapshot}
 				/>
 				<TradeFinder
 					blocked={blocked}
 					busy={busy}
+					onChoices={() => setChoosing(true)}
 					onLive={goLive}
 					onOffer={(partner) =>
 						setDesk({ counter: null, kind: "offer", partner })
@@ -227,6 +250,14 @@ export function TradingPost({
 					query={query}
 				/>
 			</div>
+			{choosing ? (
+				<TradeChoicesSheet
+					board={board}
+					onChanged={refresh}
+					onClose={() => setChoosing(false)}
+				/>
+			) : null}
+			{reportSheet}
 		</section>
 	);
 }

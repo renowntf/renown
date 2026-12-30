@@ -20,6 +20,7 @@ const SOURCE_NAMES: Readonly<Record<TradePartnerSource, string>> = {
 export function TradeFinder({
 	blocked,
 	busy,
+	onChoices,
 	onLive,
 	onOffer,
 	onQuery,
@@ -29,6 +30,8 @@ export function TradeFinder({
 	blocked: boolean;
 	/** The offer, merc or invite a call is out for. */
 	busy: string | null;
+	/** Opens your own choices: the private backpack, and who you blocked. */
+	onChoices: () => void;
 	onLive: (partner: TradePlayer) => void;
 	onOffer: (partner: TradePlayer) => void;
 	onQuery: (query: string) => void;
@@ -104,6 +107,14 @@ export function TradeFinder({
 			<p className="tp-find__key">
 				<i className="is-on" /> Online: you can trade live.
 			</p>
+			<button
+				className="rn-btn rn-btn--sm tp-find__choices"
+				data-testid="trade-choices-open"
+				onClick={onChoices}
+				type="button"
+			>
+				Privacy and blocked mercs
+			</button>
 		</aside>
 	);
 }

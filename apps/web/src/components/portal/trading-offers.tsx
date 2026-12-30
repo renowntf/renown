@@ -37,6 +37,7 @@ function OfferSlip({
 	onAnswer,
 	onAsk,
 	onCounter,
+	onReport,
 	snapshot,
 }: {
 	/** Accept was pressed once: the slip asks to be sure. */
@@ -48,10 +49,16 @@ function OfferSlip({
 	onAnswer: (action: OfferAnswer) => void;
 	onAsk: (asking: boolean) => void;
 	onCounter: () => void;
+	/** Opens the sheet to report or block who sent it. */
+	onReport: () => void;
 	snapshot: PortalSnapshot;
 }) {
 	const open = offer.status === "open";
 	const gift = offer.theirItems.length === 0;
+	const waits =
+		open && offer.waitsUntil !== null && Date.parse(offer.waitsUntil) > now
+			? offer.waitsUntil
+			: null;
 	return (
 		<li
 			className={`rn-paper tp-slip ${open ? "" : "is-closed"}`}
@@ -112,6 +119,13 @@ function OfferSlip({
 					You get nothing back in this trade.
 				</p>
 			) : null}
+			{waits ? (
+				<p className="tp-slip__wait" data-testid="offer-waits" role="note">
+					Large and one-sided trades wait a while.{" "}
+					{offer.incoming ? "You" : offer.partner.displayName} can accept this
+					one {timeAway(waits, now)}.
+				</p>
+			) : null}
 			{open && asking ? (
 				<div className="tp-slip__sure" role="alert">
 					<p>
@@ -160,7 +174,7 @@ function OfferSlip({
 					<button
 						className="rn-btn rn-btn--sm rn-btn--go"
 						data-testid="offer-accept"
-						disabled={busy || blocked}
+						disabled={busy || blocked || waits !== null}
 						onClick={() => onAsk(true)}
 						type="button"
 					>
@@ -182,6 +196,11 @@ function OfferSlip({
 					</button>
 				</footer>
 			) : null}
+			{offer.incoming ? (
+				<button className="tp-report" onClick={onReport} type="button">
+					Report or block
+				</button>
+			) : null}
 		</li>
 	);
 }
@@ -198,6 +217,7 @@ export function OfferBoxes({
 	onAsk,
 	onBox,
 	onCounter,
+	onReport,
 	snapshot,
 }: {
 	/** The offer whose Accept was pressed once. */
@@ -212,6 +232,7 @@ export function OfferBoxes({
 	onAsk: (offerId: string | null) => void;
 	onBox: (box: OfferBox) => void;
 	onCounter: (offer: TradeOffer) => void;
+	onReport: (offer: TradeOffer) => void;
 	snapshot: PortalSnapshot;
 }) {
 	const shown = boxes.find((entry) => entry.id === box) ?? boxes[0];
@@ -250,6 +271,7 @@ export function OfferBoxes({
 							onAnswer={(action) => onAnswer(offer, action)}
 							onAsk={(next) => onAsk(next ? offer.id : null)}
 							onCounter={() => onCounter(offer)}
+							onReport={() => onReport(offer)}
 							snapshot={snapshot}
 						/>
 					))}

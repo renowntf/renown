@@ -25,6 +25,7 @@ import {
 } from "./dev-mock-trades-live";
 import { runBot } from "./dev-mock-trades-live-bot";
 import {
+	apart,
 	isOnline,
 	MERCS,
 	type Merc,
@@ -38,6 +39,9 @@ export function startLive(
 	const guest = MERCS.get(String(body.with ?? ""));
 	if (!guest || guest.id === user.id) {
 		return refuse("That merc is not on Renown.", 404);
+	}
+	if (apart(user, guest)) {
+		return refuse(`${guest.displayName} cannot trade right now.`, 409);
 	}
 	if (!isOnline(guest)) {
 		return refuse(

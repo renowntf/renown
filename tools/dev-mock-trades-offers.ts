@@ -9,6 +9,7 @@ import type {
 } from "../packages/game-data/src/index";
 import {
 	checkTradeSide,
+	DEFAULT_TRADE_RULES,
 	normalizeStacks,
 	parseTradeGoods,
 	parseTradeStacks,
@@ -16,10 +17,12 @@ import {
 	TRADE_BARS_ID,
 	TRADE_MESSAGE_MAX,
 	TRADE_OFFER_DAYS,
+	tradeWaitHours,
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { DAY, HOUR } from "./dev-mock/time";
 import {
+	apart,
 	headGood,
 	itemGood,
 	MERCS,
@@ -43,6 +46,8 @@ interface Offer {
 	number: number;
 	status: TradeOfferStatus;
 	to: string;
+	/** A big or one-sided offer waits until here. */
+	waitsUntil: number | null;
 }
 
 let offerNumber = 37;
@@ -75,6 +80,7 @@ function addOffer(
 		number: offerNumber,
 		status,
 		to,
+		waitsUntil: null,
 	};
 	OFFERS.unshift(offer);
 	return offer;
@@ -132,6 +138,17 @@ addOffer(
 	2 * HOUR
 );
 
+/** Starts the wait of an offer, by the rules Renown starts on. */
+function startWait(offer: Offer, from = Date.now()) {
+	const hours = tradeWaitHours(DEFAULT_TRADE_RULES, offer.give, offer.get);
+	offer.waitsUntil = hours > 0 ? from + hours * HOUR : null;
+}
+
+// One that still waits: the newest offer from Example Heavy is a large one.
+for (const offer of OFFERS.slice(0, 1)) {
+	startWait(offer, offer.createdAt);
+}
+
 function expiresAt(offer: Offer): number {
 	return offer.createdAt + TRADE_OFFER_DAYS * DAY;
 }
@@ -155,6 +172,9 @@ function offerFor(offer: Offer, viewer: string): TradeOffer | null {
 		partner: playerOf(other),
 		status: offer.status,
 		theirItems: incoming ? offer.give : offer.get,
+		waitsUntil: offer.waitsUntil
+			? new Date(offer.waitsUntil).toISOString()
+			: null,
 		yourItems: incoming ? offer.get : offer.give,
 	};
 }
@@ -227,6 +247,14 @@ export function makeOffer(
 	if (!to || to.id === user.id) {
 		return refuse("That merc is not on Renown.", 404);
 	}
+	if (apart(user, to)) {
+		return refuse(
+			user.blocked.has(to.id)
+				? `You blocked ${to.displayName}. Unblock them first.`
+				: `${to.displayName} cannot trade right now.`,
+			409
+		);
+	}
 	const give = parseTradeStacks(body.give);
 	const get = parseTradeStacks(body.get);
 	if (give.length + get.length === 0) {
@@ -261,10 +289,25 @@ export function makeOffer(
 		"open",
 		answered?.id ?? null
 	);
-	if (to.bot) {
+	startWait(offer);
+	if (to.bot && offer.waitsUntil === null) {
 		botAnswers(offer);
 	}
 	return ok({ offer: offerFor(offer, user.id) });
+}
+
+/** Ends the open offers between two mercs: one of them blocked the other. */
+export function endOffersBetween(user: Merc, other: Merc) {
+	for (const offer of OFFERS) {
+		if (offer.status !== "open") {
+			continue;
+		}
+		if (offer.from === user.id && offer.to === other.id) {
+			closeOffer(offer, "cancelled");
+		} else if (offer.from === other.id && offer.to === user.id) {
+			closeOffer(offer, "declined");
+		}
+	}
 }
 
 export function answerOffer(
@@ -284,6 +327,13 @@ export function answerOffer(
 	} else if (action === "decline" && offer.to === user.id) {
 		closeOffer(offer, "declined");
 	} else if (action === "accept" && offer.to === user.id) {
+		if (offer.waitsUntil && offer.waitsUntil > Date.now()) {
+			const hours = Math.ceil((offer.waitsUntil - Date.now()) / HOUR);
+			return refuse(
+				`This offer is large or one-sided. You can accept it in ${hours} hours.`,
+				409
+			);
+		}
 		if (!settleOffer(offer)) {
 			return {
 				body: {

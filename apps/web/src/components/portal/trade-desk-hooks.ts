@@ -13,22 +13,36 @@ import {
 	loadTradeInventory,
 	useLiveTrade,
 } from "../use-trades";
-import { isAbortError, sideKey } from "./trade-desk-rules";
+import { isAbortError, problemOf, sideKey } from "./trade-desk-rules";
+
+/** The other merc's backpack, as the shelf shows it. */
+export interface PartnerBackpack {
+	items: readonly TradeStack[];
+	/** Why not everything in it is here, in words for the player. */
+	note: string | null;
+}
 
 /** The other merc's backpack, or null while it is on its way. */
 export function usePartnerBackpack(
 	partnerId: string,
 	/** Their offer you are answering. */
 	counterOf?: string
-): readonly TradeStack[] | null {
-	const [theirs, setTheirs] = useState<readonly TradeStack[] | null>(null);
+): PartnerBackpack | null {
+	const [theirs, setTheirs] = useState<PartnerBackpack | null>(null);
 	useEffect(() => {
 		const controller = new AbortController();
 		loadTradeInventory(partnerId, controller.signal, counterOf)
-			.then((answer) => setTheirs(answer.items))
+			.then(({ hidden, items }) =>
+				setTheirs({
+					items,
+					note: hidden
+						? "This merc keeps their backpack private. You can ask for bars."
+						: null,
+				})
+			)
 			.catch((error: unknown) => {
 				if (!isAbortError(error)) {
-					setTheirs([]);
+					setTheirs({ items: [], note: problemOf(error) });
 				}
 			});
 		return () => controller.abort();

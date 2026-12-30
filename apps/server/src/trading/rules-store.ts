@@ -4,49 +4,20 @@ import type { Db } from "mongodb";
 import { upsertOnce } from "../lib/mongo-once";
 import { BANS, inForce } from "../staff-ban-store";
 import { userOfSteamId } from "../staff-users";
+import type { StoredRules } from "./rules-log";
 import { TRADE_RULES } from "./trade-model";
+import { steamWait } from "./trade-waits";
 
-// The rules Admin sets for trades (one document, `rules`), who may trade,
-// and the running number of offers (`offers`).
+// Reading the rules Admin sets for trades (one document, `rules`; rules-log.ts
+// writes it), who may trade, and the running number of offers (`offers`).
 
 const RUN_SESSIONS = "renown_run_sessions";
-
-interface StoredRules {
-	_id: string;
-	by?: { id: string; name: string };
-	n?: number;
-	rules?: unknown;
-	updatedAt?: Date;
-}
 
 export async function readTradeRules(db: Db): Promise<TradeRules> {
 	const doc = await db
 		.collection<StoredRules>(TRADE_RULES)
 		.findOne({ _id: "rules" });
 	return parseTradeRules(doc?.rules);
-}
-
-export async function saveTradeRules(
-	db: Db,
-	rules: TradeRules,
-	by: { id: string; name: string },
-	now: Date
-): Promise<TradeRules> {
-	const saved = parseTradeRules(rules);
-	await upsertOnce(() =>
-		db.collection<StoredRules>(TRADE_RULES).updateOne(
-			{ _id: "rules" },
-			{
-				$set: {
-					by: { id: by.id, name: by.name },
-					rules: saved,
-					updatedAt: now,
-				},
-			},
-			{ upsert: true }
-		)
-	);
-	return saved;
 }
 
 /** Offer No. 1, 2, 3 and so on. A number may be left out, never used twice. */
@@ -88,6 +59,10 @@ export async function whyNoTrades(
 	}
 	if (await isBanned(db, steamId, now)) {
 		return "You are banned, so you cannot trade.";
+	}
+	const waits = await steamWait(db, steamId, rules, now);
+	if (waits) {
+		return waits;
 	}
 	if (rules.missions === 0) {
 		return null;

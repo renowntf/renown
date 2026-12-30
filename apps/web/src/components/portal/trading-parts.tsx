@@ -91,6 +91,7 @@ export function TradeStrips({
 	invites,
 	liveId,
 	onGoLive,
+	onReport,
 	onTurnDown,
 }: {
 	blocked: boolean;
@@ -101,6 +102,8 @@ export function TradeStrips({
 	liveId: string | null;
 	/** Opens the counter of this live trade. */
 	onGoLive: (tradeId: string) => void;
+	/** Opens the sheet to report or block who sent it. */
+	onReport: (invite: LiveTradeInvite) => void;
 	onTurnDown: (invite: LiveTradeInvite) => void;
 }) {
 	return (
@@ -139,6 +142,13 @@ export function TradeStrips({
 						type="button"
 					>
 						Go to the counter
+					</button>
+					<button
+						className="tp-report"
+						onClick={() => onReport(invite)}
+						type="button"
+					>
+						Report or block
 					</button>
 				</div>
 			))}

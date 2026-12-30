@@ -8,8 +8,10 @@ import {
 import {
 	COSMETIC_CATALOG,
 	type CosmeticItem,
+	DEFAULT_TRADE_RULES,
 	isTradableCosmetic,
 	ROBOT_HEAD_KINDS,
+	type TradeRules,
 	type TradeStack,
 	tradeHeadOf,
 	tradeItemOf,
@@ -37,12 +39,14 @@ import { addRow } from "./staff-session";
 // What the trade tests share: three mercs with bars, items and heads, the
 // deal they make, and a database that stops at any write. Example data only.
 
-export const { acceptOffer, closeOffer, createOffer, OPEN_OFFERS_MAX } =
-	await import("../trading/offers");
+export const { closeOffer, createOffer, OPEN_OFFERS_MAX } = await import(
+	"../trading/offers"
+);
+export const { acceptOffer } = await import("../trading/accept-offer");
 export const { driveTrade } = await import("../trading/drive-trade");
 export const { reverseTrade } = await import("../trading/reversal");
 export const { sweepTrades } = await import("../trading/sweep");
-export const { saveTradeRules } = await import("../trading/rules-store");
+export const { saveTradeRules } = await import("../trading/rules-log");
 export const { dropClosedHolds } = await import("../trading/wallet-trades");
 export const { isRefusal } = await import("../trading/trade-model");
 export const { setTradingOpen } = await import("../trading/trading-open");
@@ -50,11 +54,17 @@ export const { creditBars } = await import("../bar-store");
 export const { buyCosmetic, equipCosmetic, grantEarnedCosmetics } =
 	await import("../cosmetics-store");
 export const { bankRunHeads } = await import("../head-backpack-store");
+const { tradeLookRate } = await import("../routes/trades-gate");
+const { tradeReportRate } = await import("../trading/trade-reports");
 
 export const db = database as unknown as Db;
 export const now = new Date(START);
 export const later = (ms: number) => new Date(START + ms);
 const TRADERS = [ada, ben, cal] as const;
+
+/** The rules of these tests: a swap needs no wait, so one test can make many.
+ * The waits have their own tests (trading-waits.test.ts). */
+export const KIT_RULES: TradeRules = { ...DEFAULT_TRADE_RULES, waitHours: 0 };
 
 export function barsOf({ source }: CosmeticItem): number {
 	return source.kind === "bars" ? source.bars : 0;
@@ -185,6 +195,13 @@ export function startOver(): void {
 			userId: merc.id,
 		}))
 	);
+	database.seed(
+		"user",
+		[...TRADERS, admin, mod].map(({ id, name }) => ({ _id: id, name }))
+	);
+	database.seed("renown_trade_rules", [
+		{ _id: "rules", rev: 0, rules: KIT_RULES },
+	]);
 }
 
 /** What the two mercs of the deal have before it. */
@@ -433,6 +450,8 @@ export function useTrades(): void {
 	beforeAll(() => open(true));
 	beforeEach(() => {
 		open(true);
+		tradeLookRate.forget();
+		tradeReportRate.forget();
 		seedDeal();
 	});
 	afterAll(() => open(false));

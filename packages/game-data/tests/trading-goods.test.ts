@@ -1,14 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import {
 	canReverseTrade,
+	CHAT_REPORT_REASONS,
 	checkTradeSide,
 	COSMETIC_CATALOG,
 	DEFAULT_TRADE_RULES,
 	headCap,
+	isOneSided,
 	isTradableCosmetic,
 	parseAdminTrades,
 	parseTradeGoods,
+	parseTradeReports,
 	parseTradeRules,
+	parseTradeWords,
 	ROBOT_HEAD_KINDS,
 	settleTrade,
 	TRADE_BARS_ID,
@@ -16,6 +20,8 @@ import {
 	tradeHeadOf,
 	tradeItemOf,
 	tradeStackWords,
+	tradeWaitHours,
+	tradeWorth,
 } from "../src/index";
 
 // Which goods trade, the rules staff set, and how goods read. Example data.
@@ -102,6 +108,53 @@ describe("the rules staff set", () => {
 			parseTradeRules({ dailyBars: 10 ** 9 }).dailyBars
 		).toBeLessThanOrEqual(TRADE_RULE_LIMITS.dailyBars);
 	});
+
+	test("every number is kept, and cut at its most", () => {
+		const { blockedItems: _items, ...numbers } = TRADE_RULE_LIMITS;
+		for (const [key, most] of Object.entries(numbers)) {
+			expect(parseTradeRules({ [key]: 2 })).toMatchObject({ [key]: 2 });
+			expect(parseTradeRules({ [key]: most + 1 })).toMatchObject({
+				[key]: most,
+			});
+			expect(parseTradeRules({ [key]: 1.5 })).toEqual(DEFAULT_TRADE_RULES);
+		}
+	});
+});
+
+describe("what a side is worth", () => {
+	const bars = (count: number) => [{ count, itemId: TRADE_BARS_ID }];
+	const rules = { bigBars: 100, gapBars: 40, waitHours: 24 };
+
+	test("bars count as bars, items at their price, heads as they melt", () => {
+		expect(tradeWorth([])).toBe(0);
+		expect(tradeWorth(bars(40))).toBe(40);
+		const price = item.source.kind === "bars" ? item.source.bars : 0;
+		expect(price).toBeGreaterThan(0);
+		expect(tradeWorth([{ count: 1, itemId: ITEM }])).toBe(price);
+		const one = tradeWorth([{ count: 1, itemId: HEAD }]);
+		expect(one).toBeGreaterThan(0);
+		expect(tradeWorth([...bars(5), { count: 2, itemId: HEAD }])).toBe(
+			5 + 2 * one
+		);
+		expect(tradeWorth([{ count: 3, itemId: "token:class:elite:medic" }])).toBe(
+			0
+		);
+	});
+
+	test("a trade is one-sided from the set gap, whoever gives more", () => {
+		expect(isOneSided(rules, bars(39), [])).toBe(false);
+		expect(isOneSided(rules, bars(40), [])).toBe(true);
+		expect(isOneSided(rules, [], bars(40))).toBe(true);
+		expect(isOneSided(rules, bars(90), bars(90))).toBe(false);
+		expect(isOneSided({ gapBars: 0 }, bars(9), bars(9))).toBe(false);
+	});
+
+	test("big and one-sided offers wait, the rest do not", () => {
+		expect(tradeWaitHours(rules, bars(99), bars(90))).toBe(0);
+		expect(tradeWaitHours(rules, bars(100), bars(100))).toBe(24);
+		expect(tradeWaitHours(rules, bars(45), bars(5))).toBe(24);
+		expect(tradeWaitHours({ ...rules, waitHours: 0 }, bars(500), [])).toBe(0);
+	});
 });
 
 test("the control room's answer keeps only whole trades", () => {
@@ -123,5 +176,53 @@ test("the control room's answer keeps only whole trades", () => {
 	});
 	expect(answer?.trades).toHaveLength(1);
 	expect(answer?.trades[0] && canReverseTrade(answer.trades[0])).toBe(true);
+	expect(answer?.trades[0]?.oneSided).toBe(false);
+	expect(answer?.changes).toEqual([]);
 	expect(parseAdminTrades(null)).toBeNull();
+});
+
+test("the control room reads the changes of the rules and the reports", () => {
+	const at = "2026-12-01T12:00:00.000Z";
+	const answer = parseAdminTrades({
+		changes: [
+			{ at, by: "Example Staff", from: {}, rev: 2, to: { dailyBars: 10 } },
+			{ by: "Example Staff", rev: 1 },
+		],
+		rules: {},
+		trades: [],
+	});
+	expect(answer?.changes).toHaveLength(1);
+	expect(answer?.changes[0]?.from.dailyBars).toBe(
+		DEFAULT_TRADE_RULES.dailyBars
+	);
+	expect(answer?.changes[0]?.to.dailyBars).toBe(10);
+
+	const [reason] = CHAT_REPORT_REASONS;
+	const report = {
+		about: { id: "2", name: "Ben" },
+		at,
+		by: { id: "1", name: "Ada" },
+		id: "r_example",
+		note: "",
+		reason,
+		tradeId: "o_example",
+	};
+	expect(
+		parseTradeReports({
+			reports: [report, { ...report, about: null }, { ...report, reason: "?" }],
+		})
+	).toEqual([report]);
+	expect(parseTradeReports({ error: "Not found" })).toBeNull();
+
+	expect(
+		parseTradeWords({
+			lines: [{ at, by: "Ada", text: "Deal?" }, { by: "Ben" }],
+			message: { by: "Ada", text: "Fair swap" },
+		})
+	).toEqual({
+		lines: [{ at, by: "Ada", text: "Deal?" }],
+		message: { by: "Ada", text: "Fair swap" },
+	});
+	expect(parseTradeWords({ lines: [], message: null })?.message).toBeNull();
+	expect(parseTradeWords(null)).toBeNull();
 });

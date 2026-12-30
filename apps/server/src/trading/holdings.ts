@@ -1,4 +1,5 @@
 import {
+	FREE_PASS_ITEMS,
 	headCap,
 	normalizeStacks,
 	parseTradeGoods,
@@ -7,6 +8,7 @@ import {
 	type TradeRules,
 	type TradeStack,
 	tradeItemOf,
+	tradeWorth,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
@@ -23,7 +25,9 @@ import { SMISSMAS_REWARD_LEDGER } from "../smissmas-store";
 import {
 	otherSide,
 	type StoredTrade,
+	type StoredTradeLimits,
 	type TradeProblem,
+	type TradeProblemCode,
 	type TradeSide,
 	totalsOf,
 	tradeDayOf,
@@ -38,6 +42,8 @@ import { heldBars, liveHolds, withHold, writeWallet } from "./wallet-trades";
 // read would give it again, so a trade would make a second one. The same for
 // an item that play pays by now, however it came first.
 
+/** What the id of an offer starts with. */
+export const OFFER_ID = "o_";
 const REWARD_REFUND = "refund:";
 const BUY = "buy:";
 const AGAIN = /:again:\d+$/;
@@ -73,6 +79,12 @@ export async function tradableOwned(
 	]);
 	const paid = new Set<string>();
 	const given = new Set<string>([...granted, ...earned]);
+	// A season pass wrote its own id for an item before it wrote the item's.
+	for (const { passId, reward } of FREE_PASS_ITEMS) {
+		if (given.has(passId)) {
+			given.add(reward.cosmeticId);
+		}
+	}
 	for (const { key } of entries) {
 		if (key.startsWith(REWARD_REFUND)) {
 			// Paid back: the item was a gift after all.
@@ -196,17 +208,27 @@ export async function holdGoods(
 		side: TradeSide;
 		stacks: readonly TradeStack[];
 		steamId: string;
+		/** An offer's hold: a merc has this many of them at the most. */
+		most?: number;
 		tradeId: string;
 		until: Date;
 	},
 	now: Date
 ): Promise<TradeProblem | null> {
-	const { rules, side, stacks, steamId, tradeId, until } = hold;
+	const { most, rules, side, stacks, steamId, tradeId, until } = hold;
 	const wrong = goodsProblem(stacks, rules, side);
 	if (wrong) {
 		return wrong;
 	}
 	return await writeWallet<TradeProblem>(db, steamId, now, async (wallet) => {
+		// Counted from the wallet the write asks for: offers sent together are
+		// counted one after the other.
+		const offers = liveHolds(wallet, now, tradeId).filter(({ trade }) =>
+			trade.startsWith(OFFER_ID)
+		);
+		if (most !== undefined && offers.length >= most) {
+			return { stop: { code: "open-offers", itemId: null, side } };
+		}
 		const free = await freeGoods(db, steamId, wallet, {
 			exceptTrade: tradeId,
 			now,
@@ -216,7 +238,14 @@ export async function holdGoods(
 		if (problem) {
 			return { stop: problem };
 		}
-		const holds = withHold(wallet, tradeId, stacks, now, until);
+		const holds = withHold(
+			wallet,
+			tradeId,
+			stacks,
+			now,
+			until,
+			most !== undefined
+		);
 		return {
 			// Bars spent since the read are not there to hold.
 			filter: { bars: { $gte: heldBars({ holds }, now) } },
@@ -255,6 +284,56 @@ export async function receiveProblem(
 	return full ? { code: "full", itemId: `head:${full[0]}`, side } : null;
 }
 
+/** The limits a swap agreed to now is held to. */
+export function limitsNow(
+	trade: Pick<StoredTrade, "waitsUntil">,
+	rules: TradeRules,
+	now: Date
+): StoredTradeLimits {
+	const waited =
+		trade.waitsUntil && trade.waitsUntil.getTime() <= now.getTime();
+	return {
+		dailyBars: rules.dailyBars,
+		dailyBarsIn: rules.dailyBarsIn,
+		dailyTrades: rules.dailyTrades,
+		gapBars: rules.waitHours === 0 || waited ? null : rules.gapBars,
+	};
+}
+
+/** Which limit of the day this swap would pass for the merc who gives. */
+export function dayProblem(
+	day: StoredWallet["tradeDay"] | null,
+	limits: StoredTradeLimits,
+	gives: readonly TradeStack[],
+	gets: readonly TradeStack[]
+): TradeProblemCode | null {
+	const out = totalsOf(gives).bars;
+	const into = totalsOf(gets).bars;
+	const lost = lostWorth(gives, gets);
+	if ((day?.trades ?? 0) >= limits.dailyTrades) {
+		return "daily-trades";
+	}
+	if (out > 0 && (day?.bars ?? 0) + out > limits.dailyBars) {
+		return "daily-bars";
+	}
+	if (into > 0 && (day?.barsIn ?? 0) + into > limits.dailyBarsIn) {
+		return "daily-bars-in";
+	}
+	return limits.gapBars !== null &&
+		lost > 0 &&
+		(day?.lost ?? 0) + lost >= limits.gapBars
+		? "gave-much"
+		: null;
+}
+
+/** What a merc gives more than they get, in bars. */
+export function lostWorth(
+	gives: readonly TradeStack[],
+	gets: readonly TradeStack[]
+): number {
+	return Math.max(0, tradeWorth(gives) - tradeWorth(gets));
+}
+
 /** What would stop a swap now. The steps check it all again as they write. */
 export async function swapProblem(
 	db: Db,
@@ -262,18 +341,21 @@ export async function swapProblem(
 	rules: TradeRules,
 	now: Date
 ): Promise<TradeProblem | null> {
+	const limits = limitsNow(trade, rules, now);
 	for (const side of ["a", "b"] as const) {
 		const gives = givesOf(trade, side);
 		const steamId = trade[side];
 		const wallet = await readWallet(db, steamId);
 		const day =
 			wallet?.tradeDay?.day === tradeDayOf(now) ? wallet.tradeDay : null;
-		const bars = totalsOf(gives).bars;
-		if ((day?.trades ?? 0) >= rules.dailyTrades) {
-			return { code: "daily-trades", itemId: null, side };
-		}
-		if (bars > 0 && (day?.bars ?? 0) + bars > rules.dailyBars) {
-			return { code: "daily-bars", itemId: null, side };
+		const passed = dayProblem(
+			day,
+			limits,
+			gives,
+			givesOf(trade, otherSide(side))
+		);
+		if (passed) {
+			return { code: passed, itemId: null, side };
 		}
 		const problem =
 			goodsProblem(gives, rules, side) ??

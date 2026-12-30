@@ -15,7 +15,7 @@ import {
 import { toast } from "sonner";
 
 import { findTradePartners, loadTradeInventory } from "../use-trades";
-import { isAbortError } from "./trade-desk-rules";
+import { isAbortError, problemOf } from "./trade-desk-rules";
 import { type Desk, TRADE_PARAM } from "./trading-model";
 
 /** The mercs to trade with: friends and squadmates, or whoever the name finds. */
@@ -37,7 +37,10 @@ export function useTradePartners(
 					.then(setPartners)
 					.catch((error: unknown) => {
 						if (!isAbortError(error)) {
-							setPartners([]);
+							// The last list stays; the API says why, such as too many
+							// searches in a minute.
+							setPartners((current) => current ?? []);
+							toast.error(problemOf(error), { id: "trade-search" });
 						}
 					});
 			},
@@ -76,7 +79,7 @@ export function useTradeLink(
 					toast.error("That trade link leads to no merc.");
 				}
 			})
-			.catch(() => toast.error("That trade link leads to no merc."));
+			.catch((error: unknown) => toast.error(problemOf(error)));
 	}, [ready, ownId, setDesk]);
 }
 

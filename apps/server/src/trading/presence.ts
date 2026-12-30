@@ -12,21 +12,48 @@ const WRITE_EVERY_MS = 20_000;
 interface StoredSeen {
 	_id: string;
 	at: Date;
+	/** In small letters: what a search looks for. */
+	name?: string;
 }
 
 export async function markOnline(
 	db: Db,
 	steamId: string,
-	now: Date
+	now: Date,
+	nameOf: () => Promise<string>
 ): Promise<void> {
 	const seen = db.collection<StoredSeen>(TRADE_SEEN);
 	const last = await seen.findOne({ _id: steamId });
 	if (last && now.getTime() - last.at.getTime() < WRITE_EVERY_MS) {
 		return;
 	}
+	const name = (await nameOf()).toLowerCase();
 	await upsertOnce(() =>
-		seen.updateOne({ _id: steamId }, { $set: { at: now } }, { upsert: true })
+		seen.updateOne(
+			{ _id: steamId },
+			{ $set: { at: now, name } },
+			{ upsert: true }
+		)
 	);
+}
+
+const SPECIAL = /[.*+?^${}()|[\]\\]/g;
+
+/** Mercs whose name starts with `start`, from the index of names here: who
+ * never opened Renown since trading began is found by Steam id only. */
+export async function seenByName(
+	db: Db,
+	start: string,
+	most: number
+): Promise<string[]> {
+	const rows = await db
+		.collection<StoredSeen>(TRADE_SEEN)
+		.find({
+			name: new RegExp(`^${start.toLowerCase().replace(SPECIAL, "\\$&")}`),
+		})
+		.limit(most)
+		.toArray();
+	return rows.map((row) => row._id);
 }
 
 export async function onlineAmong(

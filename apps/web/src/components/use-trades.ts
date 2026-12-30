@@ -6,6 +6,7 @@
 
 import { env } from "@renown/env/web";
 import type {
+	ChatReportReason,
 	LiveTrade,
 	TradeBoard,
 	TradeOffer,
@@ -180,7 +181,12 @@ export async function loadTradeInventory(
 	signal?: AbortSignal,
 	/** Their offer you are answering: what lies in it is shown too. */
 	counterOf?: string
-): Promise<{ items: readonly TradeStack[]; player: TradePlayer | null }> {
+): Promise<{
+	/** They keep it private: only bars can be asked for. */
+	hidden: boolean;
+	items: readonly TradeStack[];
+	player: TradePlayer | null;
+}> {
 	const answering = counterOf
 		? `?counter=${encodeURIComponent(counterOf)}`
 		: "";
@@ -190,9 +196,29 @@ export async function loadTradeInventory(
 		signal
 	);
 	return {
+		hidden: answer.hidden === true,
 		items: parseTradeStacks(answer.items),
 		player: parseTradePlayer(answer.player),
 	};
+}
+
+/** A blocked merc cannot send you offers or invites. */
+export async function blockTrader(id: string, blocked: boolean): Promise<void> {
+	await call("/blocks", { blocked, id });
+}
+
+/** Whether other mercs see what is in your backpack. */
+export async function hideTradeGoods(hidesGoods: boolean): Promise<void> {
+	await call("/choices", { hidesGoods });
+}
+
+/** Tells the admins about an offer or a live trade you are in. */
+export async function reportTrade(report: {
+	id: string;
+	note: string;
+	reason: ChatReportReason;
+}): Promise<void> {
+	await call("/reports", report);
 }
 
 export interface OfferDraft {

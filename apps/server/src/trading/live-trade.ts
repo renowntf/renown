@@ -11,15 +11,16 @@ import {
 	expireLive,
 	idle,
 	isOver,
-	line,
 	type LiveAnswer,
 	type LiveTrade,
-	withLine,
+	withSystemLine,
 } from "./live-write";
 import { traderName } from "./names";
 import { isOnRenown } from "./offers";
 import { isOnline } from "./presence";
 import { readTradeRules, whyNoTrades } from "./rules-store";
+import { blockWords } from "./trade-choices";
+import { giveCountBack, takeCount } from "./trade-counts";
 import {
 	otherSide,
 	refusal,
@@ -41,6 +42,9 @@ import { isOpenTrade } from "./wallet-trades";
 export const PRESENT_MS = 15_000;
 const SEEN_EVERY_MS = 5000;
 const DOUBLE_PRESS_MS = 10_000;
+/** Invites one merc can send in an hour: in all, and to the same merc. */
+export const INVITES_AN_HOUR = 20;
+export const INVITES_TO_ONE = 5;
 
 const freshSide = (present: boolean, now: Date): StoredLiveSide => ({
 	confirmed: false,
@@ -66,6 +70,31 @@ export async function liveTradesOf(
 	return trades.filter((trade) => isOpenTrade(trade, now));
 }
 
+/** Counts an invite, or says why this one is too many. */
+async function countInvite(
+	db: Db,
+	steamId: string,
+	partner: string,
+	partnerName: string,
+	now: Date
+): Promise<TradeRefusal | null> {
+	const all = `live:${steamId}`;
+	if (!(await takeCount(db, all, INVITES_AN_HOUR, now))) {
+		return refusal(
+			"You sent a lot of invites. Wait a while before the next one.",
+			429
+		);
+	}
+	if (await takeCount(db, `${all}:${partner}`, INVITES_TO_ONE, now)) {
+		return null;
+	}
+	await giveCountBack(db, all, now);
+	return refusal(
+		`You asked ${partnerName} a few times already. Send a trade offer instead.`,
+		429
+	);
+}
+
 /** Opens a live trade with a merc who is online, or joins theirs. */
 export async function startLive(
 	db: Db,
@@ -84,7 +113,14 @@ export async function startLive(
 	if (!(await isOnRenown(db, partner))) {
 		return refusal("That merc is not on Renown.");
 	}
-	const names = { me: await traderName(db, steamId), partner: await traderName(db, partner) };
+	const names = {
+		me: await traderName(db, steamId),
+		partner: await traderName(db, partner),
+	};
+	const apart = await blockWords(db, steamId, partner, names.partner);
+	if (apart) {
+		return refusal(apart);
+	}
 	if (await whyNoTrades(db, partner, rules, now)) {
 		return refusal(`${names.partner} cannot trade right now.`);
 	}
@@ -100,7 +136,8 @@ export async function startLive(
 	if (mine.some((trade) => trade.status !== "waiting" || trade.a === steamId)) {
 		return refusal("You are in a live trade already.");
 	}
-	if ((await liveTradesOf(db, partner, now)).some((trade) => trade.status !== "waiting")) {
+	const theirs = await liveTradesOf(db, partner, now);
+	if (theirs.some((trade) => trade.status !== "waiting")) {
 		return refusal(`${names.partner} is in another trade right now.`);
 	}
 	if (!(await isOnline(db, partner, now))) {
@@ -120,6 +157,10 @@ export async function startLive(
 	if (before && !isOver(before)) {
 		return before;
 	}
+	const tooMany = await countInvite(db, steamId, partner, names.partner, now);
+	if (tooMany) {
+		return tooMany;
+	}
 	const trade: StoredTrade = {
 		...terms,
 		_id: before ? `l_${randomUUID()}` : pressed,
@@ -135,7 +176,8 @@ export async function startLive(
 		live: {
 			a: freshSide(true, now),
 			b: freshSide(false, now),
-			chat: [line(`${names.me} is at the counter.`, null, now)],
+			chat: [],
+			system: withSystemLine({}, `${names.me} is at the counter.`, now),
 			termsRev: 1,
 		},
 		members: [steamId, partner],
@@ -248,6 +290,15 @@ export async function joinLive(
 		if (trade.status === "open" || trade.a === steamId) {
 			return null;
 		}
+		const apart = await blockWords(
+			db,
+			steamId,
+			trade.a,
+			await traderName(db, trade.a)
+		);
+		if (apart) {
+			return refusal(apart);
+		}
 		if (elsewhere) {
 			return refusal("You are in a live trade already.");
 		}
@@ -259,9 +310,10 @@ export async function joinLive(
 			live: {
 				...trade.live,
 				b: { ...trade.live.b, present: true, seenAt: now },
-				chat: withLine(
+				system: withSystemLine(
 					trade.live,
-					line(`${name} came to the counter.`, null, now)
+					`${name} came to the counter.`,
+					now
 				),
 			},
 			status: "open",

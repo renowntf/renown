@@ -49,6 +49,8 @@ export interface TradeOffer {
 	status: TradeOfferStatus;
 	/** What the other merc hands over. */
 	theirItems: readonly TradeStack[];
+	/** A big or one-sided offer can be accepted from here on. */
+	waitsUntil: string | null;
 	/** What you hand over. */
 	yourItems: readonly TradeStack[];
 }
@@ -108,6 +110,10 @@ export interface LiveTradeInvite {
 export interface TradeBoard {
 	/** Why this merc cannot trade yet, in words for the player. */
 	blockedReason: string | null;
+	/** Mercs you blocked: no offers or invites either way. */
+	blocks: readonly TradePlayer[];
+	/** You keep others from looking into your backpack. */
+	hidesGoods: boolean;
 	/** What you hold that can be traded. */
 	inventory: readonly TradeStack[];
 	/** Live trades you are invited to. */
@@ -118,4 +124,12 @@ export interface TradeBoard {
 	offers: readonly TradeOffer[];
 	/** Your id: the end of your trade link. */
 	playerId: string;
+}
+
+/** GET /api/renown/trades/inventory/:id: what another merc can trade. */
+export interface TradeInventory {
+	/** That merc keeps their backpack private. */
+	hidden: boolean;
+	items: readonly TradeStack[];
+	player: TradePlayer | null;
 }

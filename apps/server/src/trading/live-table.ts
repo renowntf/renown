@@ -1,16 +1,20 @@
 import {
 	normalizeStacks,
 	sameStacks,
-	TRADE_CHAT_MAX,
 	TRADE_READY_LOCK_MS,
 	type TradeStack,
+	tradeWaitHours,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
-import { muteRefusal } from "../chat/chat-post";
-import { prepareChatText } from "../chat/chat-text";
 import { driveTrade } from "./drive-trade";
-import { goodsProblem, holdGoods, receiveProblem, swapProblem } from "./holdings";
+import {
+	goodsProblem,
+	holdGoods,
+	limitsNow,
+	receiveProblem,
+	swapProblem,
+} from "./holdings";
 import {
 	change,
 	idle,
@@ -19,12 +23,14 @@ import {
 	type LiveAnswer,
 	type LiveTrade,
 	OVER,
-	withLine,
+	withSystemLine,
 } from "./live-write";
 import { namesOf, problemWords, type TradeNames, traderName } from "./names";
 import { readTradeRules, whyNoTrades } from "./rules-store";
+import { takeCount } from "./trade-counts";
 import {
 	givesOf,
+	isRefusal,
 	otherSide,
 	refusal,
 	sideOf,
@@ -32,6 +38,7 @@ import {
 	termsHash,
 	tradesOf,
 } from "./trade-model";
+import { chatWords } from "./trade-words";
 import { dropClosedHolds, isOpenTrade, releaseHold } from "./wallet-trades";
 
 // What the two mercs do at the counter: put things down, talk, say Ready and
@@ -41,8 +48,14 @@ import { dropClosedHolds, isOpenTrade, releaseHold } from "./wallet-trades";
 
 const CHAT_BURST = 5;
 const CHAT_BURST_MS = 10_000;
+/** Lines one merc can say in one trade. None of them is ever dropped. */
+export const CHAT_LINES_MAX = 100;
+/** Changes of the items one merc can make in an hour. */
+export const CHANGES_AN_HOUR = 300;
 const CHANGED = "The trade changed. Check both sides again.";
 const EMPTY = "Put at least one item down first.";
+const TOO_LARGE =
+	"This trade is large or one-sided. Send it as a trade offer instead.";
 
 /** Puts what one side gives down. Both have to say Ready again after it. */
 export async function putItems(
@@ -69,6 +82,15 @@ export async function putItems(
 	};
 	const rules = await readTradeRules(db);
 	const stacks = [...normalizeStacks(items)];
+	if (sameStacks(givesOf(trade, side), stacks)) {
+		return { refused: null, trade };
+	}
+	if (!(await takeCount(db, `items:${steamId}`, CHANGES_AN_HOUR, now))) {
+		return {
+			refused: refusal("You changed your side very often. Wait a while.", 429),
+			trade,
+		};
+	}
 	await dropClosedHolds(db, steamId, now);
 	const problem =
 		goodsProblem(items, rules, side) ??
@@ -113,7 +135,6 @@ export async function putItems(
 			hash: termsHash(next),
 			live: {
 				...live,
-				chat: withLine(live, line(`${name} changed their side.`, null, now)),
 				[other]: {
 					...live[other],
 					confirmed: false,
@@ -121,6 +142,7 @@ export async function putItems(
 					readyFrom: new Date(now.getTime() + TRADE_READY_LOCK_MS),
 				},
 				[side]: { ...live[side], confirmed: false, ready: false },
+				system: withSystemLine(live, `${name} changed their side.`, now),
 				termsRev: current.rev + 1,
 			},
 		};
@@ -139,18 +161,17 @@ export async function sayLive(
 	text: string,
 	now: Date
 ): Promise<LiveAnswer | null> {
-	const muted = await muteRefusal(db, steamId, now);
-	const prepared = prepareChatText(text.slice(0, TRADE_CHAT_MAX));
+	const words = await chatWords(db, steamId, text, now);
 	return await change(db, steamId, id, async (trade) => {
-		if (muted && "refusal" in muted) {
-			return refusal(muted.refusal.error, 403);
+		if (isRefusal(words)) {
+			return words;
 		}
-		if ("problem" in prepared) {
-			return refusal(prepared.problem, 400);
+		const mine = trade.live.chat.filter((said) => said.by === steamId);
+		if (mine.length >= CHAT_LINES_MAX) {
+			return refusal("You have said a lot in this trade. No more lines.", 429);
 		}
-		const lately = trade.live.chat.filter(
-			(said) =>
-				said.by === steamId && now.getTime() - said.at.getTime() < CHAT_BURST_MS
+		const lately = mine.filter(
+			(said) => now.getTime() - said.at.getTime() < CHAT_BURST_MS
 		);
 		if (lately.length >= CHAT_BURST) {
 			return refusal("Slow down a little.", 429);
@@ -159,7 +180,7 @@ export async function sayLive(
 			expiresAt: trade.status === "open" ? idle(now) : trade.expiresAt,
 			live: {
 				...trade.live,
-				chat: withLine(trade.live, line(prepared.text, steamId, now)),
+				chat: [...trade.live.chat, line(words.text, steamId, now)],
 			},
 		};
 	});
@@ -178,6 +199,7 @@ export async function setReady(
 	rev: number,
 	now: Date
 ): Promise<LiveAnswer | null> {
+	const rules = await readTradeRules(db);
 	return await change(db, steamId, id, async (trade) => {
 		const side = sideOf(trade, steamId);
 		if (!side || trade.live[side].ready === ready) {
@@ -205,6 +227,9 @@ export async function setReady(
 		}
 		if (trade.aGives.length + trade.bGives.length === 0) {
 			return refusal(EMPTY);
+		}
+		if (tradeWaitHours(rules, trade.aGives, trade.bGives) > 0) {
+			return refusal(TOO_LARGE);
 		}
 		return {
 			expiresAt: idle(now),
@@ -248,6 +273,9 @@ export async function confirmLive(
 				);
 			}
 		}
+		if (tradeWaitHours(rules, trade.aGives, trade.bGives) > 0) {
+			return refusal(TOO_LARGE);
+		}
 		const problem = await swapProblem(db, trade, rules, now);
 		if (problem) {
 			return refusal(problemWords(problem, names));
@@ -260,7 +288,7 @@ export async function confirmLive(
 			return { expiresAt: idle(now), live: agreed };
 		}
 		return {
-			limits: { dailyBars: rules.dailyBars, dailyTrades: rules.dailyTrades },
+			limits: limitsNow(trade, rules, now),
 			live: agreed,
 			phase: "take",
 			settlingAt: now,

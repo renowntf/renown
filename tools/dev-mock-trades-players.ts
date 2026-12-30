@@ -77,9 +77,13 @@ const GOODS: Readonly<Record<string, Record<string, number>>> = {
 };
 
 export interface Merc {
+	/** The mercs this one blocked. */
+	blocked: Set<string>;
 	bot: boolean;
 	displayName: string;
 	goods: Record<string, number>;
+	/** Keeps the backpack private. */
+	hidesGoods: boolean;
 	id: string;
 	lastSeen: number;
 	online: boolean;
@@ -98,9 +102,11 @@ function merc(
 	bot = true
 ): Merc {
 	return {
+		blocked: new Set(),
 		bot,
 		displayName,
 		goods: { ...GOODS[id] },
+		hidesGoods: id === "example-sniper",
 		id,
 		lastSeen: 0,
 		online,
@@ -211,6 +217,11 @@ export function playerOf(player: Merc): TradePlayer {
 		online: isOnline(player),
 		seasonLevel: player.seasonLevel,
 	};
+}
+
+/** Whether one of the two blocked the other. */
+export function apart(one: Merc, other: Merc): boolean {
+	return one.blocked.has(other.id) || other.blocked.has(one.id);
 }
 
 /** The tokens of an example merc, for the profile the mock sends. */

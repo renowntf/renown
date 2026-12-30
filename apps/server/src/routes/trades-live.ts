@@ -34,6 +34,7 @@ import { stacksSchema } from "./trades";
 import {
 	refuseTrade,
 	requireTradeChange,
+	requireTradeDeal,
 	requireTrader,
 	TRADES_UNAVAILABLE,
 } from "./trades-gate";
@@ -109,7 +110,7 @@ export function registerLiveTradeRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/trades/live",
 		route(
 			Effect.fn("POST /api/renown/trades/live")(function* (c) {
-				const steamId = yield* requireTradeChange(c);
+				const steamId = yield* requireTradeDeal(c);
 				const sent = yield* decode(
 					startSchema,
 					yield* jsonBody(c),
@@ -166,13 +167,14 @@ export function registerLiveTradeRoutes(app: Hono<AppEnv>): void {
 	function stepRoute<Schema extends z.ZodType>(
 		action: string,
 		schema: Schema,
-		stepOf: (body: z.output<Schema>) => Step
+		stepOf: (body: z.output<Schema>) => Step,
+		requireMerc: typeof requireTradeDeal = requireTradeDeal
 	): void {
 		app.post(
 			`/api/renown/trades/live/:id/${action}`,
 			route(
 				Effect.fn(`POST /api/renown/trades/live/:id/${action}`)(function* (c) {
-					const steamId = yield* requireTradeChange(c);
+					const steamId = yield* requireMerc(c);
 					const body = yield* decode(
 						schema,
 						yield* jsonBody(c),
@@ -186,7 +188,7 @@ export function registerLiveTradeRoutes(app: Hono<AppEnv>): void {
 	}
 
 	stepRoute("join", nothingSchema, () => joinLive);
-	stepRoute("leave", nothingSchema, () => leaveLive);
+	stepRoute("leave", nothingSchema, () => leaveLive, requireTradeChange);
 	stepRoute(
 		"items",
 		itemsSchema,

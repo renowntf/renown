@@ -3,7 +3,9 @@ import { LIVE_TRADE_IDLE_MINUTES } from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { namesOf } from "./names";
+import { pauseAfter } from "./safe-db";
 import {
+	closing,
 	isRefusal,
 	refusal,
 	sideOf,
@@ -18,7 +20,8 @@ import { releaseHold } from "./wallet-trades";
 // How a live trade is written: every change asks for the revision it read,
 // and only the two mercs of the trade can make one.
 
-const CHAT_KEEP = 100;
+/** Lines of the counter that are kept. Only the counter writes them. */
+const SYSTEM_KEEP = 50;
 export const OVER = "That trade is over.";
 const WRITE_TRIES = 12;
 
@@ -34,12 +37,21 @@ export type LiveTrade = StoredTrade & { live: StoredLive };
 export const idle = (now: Date) =>
 	new Date(now.getTime() + LIVE_TRADE_IDLE_MINUTES * 60_000);
 
-export function line(text: string, by: string | null, now: Date): StoredChatLine {
+export function line(
+	text: string,
+	by: string | null,
+	now: Date
+): StoredChatLine {
 	return { at: now, by, id: randomUUID(), text };
 }
 
-export function withLine(live: StoredLive, added: StoredChatLine): StoredChatLine[] {
-	return [...live.chat, added].slice(-CHAT_KEEP);
+/** The counter's lines with one more. They never push out what mercs said. */
+export function withSystemLine(
+	live: Pick<StoredLive, "system">,
+	text: string,
+	now: Date
+): StoredChatLine[] {
+	return [...(live.system ?? []), line(text, null, now)].slice(-SYSTEM_KEEP);
 }
 
 export function isOver(trade: StoredTrade): boolean {
@@ -79,6 +91,7 @@ export async function change(
 				trade: { ...trade, ...planned, rev: trade.rev + 1 },
 			};
 		}
+		await pauseAfter(attempt);
 	}
 	throw new Error("A live trade could not be written");
 }
@@ -98,7 +111,7 @@ export async function close(
 ): Promise<LiveAnswer | null> {
 	const answer = await change(db, by, id, async (trade) => {
 		const end = ending(trade);
-		return end && { ...end, closedAt: now };
+		return end && { ...end, ...closing(now) };
 	});
 	if (answer && isOver(answer.trade) && answer.trade.phase === null) {
 		await release(db, answer.trade, now);

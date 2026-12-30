@@ -133,6 +133,9 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/trades/offers/:id/decline",
 		reason: "internal",
 	},
+	{ method: "post", path: "/api/renown/trades/blocks", reason: "internal" },
+	{ method: "post", path: "/api/renown/trades/choices", reason: "internal" },
+	{ method: "post", path: "/api/renown/trades/reports", reason: "internal" },
 	{ method: "post", path: "/api/renown/trades/live", reason: "internal" },
 	{ method: "get", path: "/api/renown/trades/live/:id", reason: "internal" },
 	{
@@ -170,6 +173,17 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 	{
 		method: "post",
 		path: "/api/renown/admin/trades/:id/reverse",
+		reason: "admin",
+	},
+	{ method: "get", path: "/api/renown/admin/trades/reports", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/admin/trades/reports/:id/words",
+		reason: "admin",
+	},
+	{
+		method: "post",
+		path: "/api/renown/admin/trades/reports/:id/close",
 		reason: "admin",
 	},
 	// Tickets (routes/tickets*.ts): a player's own on the account page, the

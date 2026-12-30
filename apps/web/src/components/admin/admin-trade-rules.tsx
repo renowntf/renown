@@ -8,28 +8,36 @@ import {
 	COSMETIC_CATALOG,
 	isTradableCosmetic,
 	TRADE_RULE_LIMITS,
+	type TradeRuleNumber,
 	type TradeRules,
+	type TradeRulesChange,
 } from "@renown/game-data";
 import { type FormEvent, useState } from "react";
 
-import { adminWrite } from "./admin-api";
+import { useTimeZone } from "@/lib/time-zone/store";
+
+import { adminWrite, shortWhen } from "./admin-api";
+import { Facts, Row, Rows } from "./admin-rows";
+import {
+	rulesChangeWords,
+	TRADE_KIND_WORDS,
+	TRADE_NUMBER_WORDS,
+} from "./trade-rule-words";
 
 import "../../styles/admin/limits.css";
 
-const KINDS = [
-	["bars", "Australium bars"],
-	["items", "Mann Co. items"],
-	["heads", "Robot heads"],
-] as const;
-const NUMBERS = [
-	["dailyBars", "Bars a merc can give in a day"],
-	["dailyTrades", "Trades a merc can make in a day"],
-	["missions", "Missions to clear before trading"],
-] as const;
-
 const TRADABLE = COSMETIC_CATALOG.filter(isTradableCosmetic);
 
-type Numbers = Record<(typeof NUMBERS)[number][0], string>;
+type Numbers = Record<TradeRuleNumber, string>;
+
+/** One value for each rule that is a number. */
+function eachNumber<T>(
+	valueOf: (key: TradeRuleNumber) => T
+): Record<TradeRuleNumber, T> {
+	return Object.fromEntries(
+		TRADE_NUMBER_WORDS.map(([key]) => [key, valueOf(key)])
+	) as Record<TradeRuleNumber, T>;
+}
 
 /** The items that do not trade, one by one. */
 function BlockedItems({
@@ -92,11 +100,9 @@ export function TradeRulesForm({
 		heads: rules.heads,
 		items: rules.items,
 	});
-	const [numbers, setNumbers] = useState<Numbers>({
-		dailyBars: String(rules.dailyBars),
-		dailyTrades: String(rules.dailyTrades),
-		missions: String(rules.missions),
-	});
+	const [numbers, setNumbers] = useState<Numbers>(() =>
+		eachNumber((key) => String(rules[key]))
+	);
 	const [blockedItems, setBlockedItems] = useState(rules.blockedItems);
 	const [message, setMessage] = useState("");
 	const [saving, setSaving] = useState(false);
@@ -104,12 +110,10 @@ export function TradeRulesForm({
 		event.preventDefault();
 		const next: TradeRules = {
 			...kinds,
+			...eachNumber((key) => Number(numbers[key])),
 			blockedItems,
-			dailyBars: Number(numbers.dailyBars),
-			dailyTrades: Number(numbers.dailyTrades),
-			missions: Number(numbers.missions),
 		};
-		const fits = NUMBERS.every(
+		const fits = TRADE_NUMBER_WORDS.every(
 			([key]) =>
 				numbers[key].trim() !== "" &&
 				Number.isInteger(next[key]) &&
@@ -140,7 +144,7 @@ export function TradeRulesForm({
 			<form noValidate onSubmit={submit}>
 				<fieldset className="admin-limits" disabled={!mayChange || saving}>
 					<legend className="sr-only">Trade rules</legend>
-					{KINDS.map(([key, label]) => (
+					{TRADE_KIND_WORDS.map(([key, label]) => (
 						<label className="admin-choice" key={key}>
 							<input
 								checked={kinds[key]}
@@ -155,7 +159,7 @@ export function TradeRulesForm({
 						</label>
 					))}
 					<div className="admin-number-grid">
-						{NUMBERS.map(([key, label]) => (
+						{TRADE_NUMBER_WORDS.map(([key, label]) => (
 							<label key={key}>
 								{label}
 								<input
@@ -190,6 +194,38 @@ export function TradeRulesForm({
 					<p className="admin-section__note">Only an admin changes these.</p>
 				)}
 			</form>
+		</section>
+	);
+}
+
+/** The last changes of the rules: what moved, who did it and when. */
+export function TradeRulesChanges({
+	changes,
+}: Readonly<{ changes: readonly TradeRulesChange[] }>) {
+	const zone = useTimeZone();
+	if (changes.length === 0) {
+		return null;
+	}
+	return (
+		<section
+			aria-labelledby="trade-rules-changes"
+			className="rn-panel admin-section"
+		>
+			<div className="admin-section__heading">
+				<h2 id="trade-rules-changes">Changes of the rules</h2>
+			</div>
+			<Rows testId="trade-rules-changes">
+				{changes.map((change) => (
+					<Row key={change.rev}>
+						{rulesChangeWords(change).map((line) => (
+							<p className="rn-staff__said" key={line}>
+								{line}
+							</p>
+						))}
+						<Facts facts={[change.by, shortWhen(change.at, zone)]} />
+					</Row>
+				))}
+			</Rows>
 		</section>
 	);
 }

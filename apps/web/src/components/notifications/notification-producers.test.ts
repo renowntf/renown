@@ -35,6 +35,7 @@ function offer(fields: Partial<TradeOffer>): TradeOffer {
 		partner: PLAYER,
 		status: "open",
 		theirItems: [],
+		waitsUntil: null,
 		yourItems: [],
 		...fields,
 	};
@@ -44,6 +45,8 @@ describe("the site's own notices", () => {
 	test("trades: open offers to you, live invites, and your answered offers", () => {
 		const board: TradeBoard = {
 			blockedReason: null,
+			blocks: [],
+			hidesGoods: false,
 			inventory: [],
 			invites: [
 				{

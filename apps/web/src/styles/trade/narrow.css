@@ -96,6 +96,25 @@
 		flex: 1;
 	}
 
+	/* A thumb's height, also for the small ones. */
+	.tp-report {
+		min-height: 44px;
+	}
+
+	.tp-strip > .tp-report {
+		flex: 1 1 100%;
+	}
+
+	.tp-sheet .rn-btn:not(.rn-btn--sm) {
+		justify-self: stretch;
+		min-height: 44px;
+	}
+
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	.tp-sheet .rn-input {
+		font-size: 16px;
+	}
+
 	.tr-cells .tr-cell {
 		width: 58px;
 	}

@@ -44,7 +44,7 @@ import {
 	takenBack,
 	trayState,
 } from "./trade-desk-rules";
-import { addToSide, setOnSide, takeFromSide } from "./trade-parts";
+import { addToSide, setOnSide, takeFromSide, timeAway } from "./trade-parts";
 
 /** The signed-in merc, as the counter shows them. */
 export interface DeskYou {
@@ -104,7 +104,14 @@ export function OfferDesk({
 	}
 	function pickTheirs(itemId: string, many: boolean) {
 		if (hasRoom(get, itemId)) {
-			setGet(addToSide(get, itemId, many ? MANY : 1, heldOf(theirs, itemId)));
+			setGet(
+				addToSide(
+					get,
+					itemId,
+					many ? MANY : 1,
+					heldOf(theirs?.items ?? null, itemId)
+				)
+			);
 		}
 	}
 	function setBars(bars: number) {
@@ -128,9 +135,13 @@ export function OfferDesk({
 			sent.current = { contents, key: crypto.randomUUID() };
 		}
 		try {
-			await sendTradeOffer({ ...draft, key: sent.current.key });
+			const offer = await sendTradeOffer({ ...draft, key: sent.current.key });
 			playSound("item-paper");
-			toast.success(`Offer sent to ${partner.displayName}`);
+			toast.success(
+				offer?.waitsUntil
+					? `Offer sent. ${partner.displayName} can accept it ${timeAway(offer.waitsUntil, Date.now())}.`
+					: `Offer sent to ${partner.displayName}`
+			);
 			onSent();
 		} catch (error) {
 			playSound("error");
@@ -219,6 +230,7 @@ export function LiveDesk({
 	board,
 	onClose,
 	onOfferInstead,
+	onReport,
 	onTraded,
 	snapshot,
 	tradeId,
@@ -228,6 +240,8 @@ export function LiveDesk({
 	onClose: () => void;
 	/** The live trade fell through: write the same thing as an offer. */
 	onOfferInstead: (partner: TradePlayer, give: readonly TradeStack[]) => void;
+	/** Opens the sheet to report or block the other merc. */
+	onReport: (partner: TradePlayer) => void;
 	/** The swap is made: your backpack is another one now. */
 	onTraded: () => void;
 	snapshot: PortalSnapshot;
@@ -379,6 +393,7 @@ export function LiveDesk({
 
 					<Chat
 						lines={trade.chat}
+						onReport={() => onReport(partner)}
 						onSend={(text) => void act({ kind: "chat", text })}
 						open={!over}
 						partner={partner.displayName}

@@ -1,6 +1,7 @@
 import {
 	TRADE_REVERSAL_REASON_MAX,
 	TRADE_RULE_LIMITS,
+	type TradeRuleNumber,
 } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
@@ -19,8 +20,13 @@ import {
 import { Database } from "../services/database";
 import { adminTradeAnswer, adminTrades } from "../trading/admin-trades";
 import { reverseTrade } from "../trading/reversal";
-import { saveTradeRules } from "../trading/rules-store";
+import { saveTradeRules } from "../trading/rules-log";
 import { isRefusal } from "../trading/trade-model";
+import {
+	closeReport,
+	readReportWords,
+	tradeReports,
+} from "../trading/trade-reports";
 import { PRIVATE } from "./portal-headers";
 import { requireOwnSite } from "./queue";
 import {
@@ -30,26 +36,40 @@ import {
 	TRADES_UNAVAILABLE,
 } from "./trades-gate";
 
-// The control room's Trades page. Admins and mods can look; only an admin
-// sets the rules, and only an admin who just passed the second step takes a
-// trade back. For staff too, 404 while RENOWN_TRADING is off.
+// The control room's Trades page. Admins and mods can look and handle
+// reports; only an admin who just passed the second step sets the rules or
+// takes a trade back. For staff too, 404 while RENOWN_TRADING is off.
 //
-//   GET  /api/renown/admin/trades?merc=<steam id>  { rules, trades }
+//   GET  /api/renown/admin/trades?merc=<steam id>  { changes, rules, trades }
 //   POST /api/renown/admin/trades/rules            TradeRules -> { rules }
 //   POST /api/renown/admin/trades/:id/reverse      { reason } -> { trade }
+//   GET  /api/renown/admin/trades/reports          { reports }
+//   POST /api/renown/admin/trades/reports/:id/words  {} -> what was written;
+//                                                  who read it is logged
+//   POST /api/renown/admin/trades/reports/:id/close  {} -> { ok }
 
 const STEAM_ID = /^\d{17}$/;
 
+/** A whole number of the rules, up to the most it can be. */
+const upTo = (name: TradeRuleNumber) =>
+	z.number().int().min(0).max(TRADE_RULE_LIMITS[name]);
+
 const rulesSchema = z.object({
 	bars: z.boolean(),
+	bigBars: upTo("bigBars"),
 	blockedItems: z
 		.array(z.string().max(120))
 		.max(TRADE_RULE_LIMITS.blockedItems),
-	dailyBars: z.number().int().min(0).max(TRADE_RULE_LIMITS.dailyBars),
-	dailyTrades: z.number().int().min(0).max(TRADE_RULE_LIMITS.dailyTrades),
+	dailyBars: upTo("dailyBars"),
+	dailyBarsIn: upTo("dailyBarsIn"),
+	dailyTrades: upTo("dailyTrades"),
+	gapBars: upTo("gapBars"),
 	heads: z.boolean(),
 	items: z.boolean(),
-	missions: z.number().int().min(0).max(TRADE_RULE_LIMITS.missions),
+	missions: upTo("missions"),
+	signInHours: upTo("signInHours"),
+	steamDays: upTo("steamDays"),
+	waitHours: upTo("waitHours"),
 });
 const reverseSchema = z.object({
 	reason: z.string().trim().min(3).max(TRADE_REVERSAL_REASON_MAX),
@@ -60,8 +80,8 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades",
 		route(
 			Effect.fn("GET /api/renown/admin/trades")(function* (c) {
-				yield* requireArea(c, "players");
 				yield* requireTradingOpen();
+				yield* requireArea(c, "players");
 				const merc = c.req.query("merc")?.trim() || null;
 				if (merc && !STEAM_ID.test(merc)) {
 					return yield* refuse(400, "Not a Steam id", PRIVATE);
@@ -79,8 +99,8 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades/rules",
 		route(
 			Effect.fn("POST /api/renown/admin/trades/rules")(function* (c) {
-				const by = yield* requireAdmin(c);
 				yield* requireTradingOpen();
+				const by = yield* requireAdmin(c, "critical");
 				yield* requireOwnSite(c, "Trades are set on Renown only");
 				yield* requireJson(c, "Trade rules take JSON");
 				const rules = yield* decode(
@@ -103,8 +123,8 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/admin/trades/:id/reverse",
 		route(
 			Effect.fn("POST /api/renown/admin/trades/:id/reverse")(function* (c) {
-				const by = yield* requireAdmin(c, "critical");
 				yield* requireTradingOpen();
+				const by = yield* requireAdmin(c, "critical");
 				yield* requireOwnSite(c, "Trades are set on Renown only");
 				yield* requireJson(c, "Taking a trade back takes JSON");
 				const { reason } = yield* decode(
@@ -133,6 +153,68 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 				}
 				return c.json(result, 200, PRIVATE);
 			})
+		)
+	);
+
+	app.get(
+		"/api/renown/admin/trades/reports",
+		route(
+			Effect.fn("GET /api/renown/admin/trades/reports")(function* (c) {
+				yield* requireTradingOpen();
+				yield* requireArea(c, "players");
+				const database = yield* Database;
+				const reports = yield* database
+					.run((db) => tradeReports(db))
+					.pipe(orUnavailable(TRADES_UNAVAILABLE));
+				return c.json({ reports }, 200, PRIVATE);
+			})
+		)
+	);
+
+	app.post(
+		"/api/renown/admin/trades/reports/:id/words",
+		route(
+			Effect.fn("POST /api/renown/admin/trades/reports/:id/words")(
+				function* (c) {
+					yield* requireTradingOpen();
+					const by = yield* requireArea(c, "players");
+					yield* requireOwnSite(c, "Reports are read on Renown only");
+					yield* requireJson(c, "Reports take JSON");
+					const id = c.req.param("id") ?? "";
+					const database = yield* Database;
+					const now = new Date(yield* Clock.currentTimeMillis);
+					const words = yield* database
+						.run((db) => readReportWords(db, id, by, now))
+						.pipe(orUnavailable(TRADES_UNAVAILABLE));
+					if (!words) {
+						return yield* refuse(404, "No such report", PRIVATE);
+					}
+					return c.json(words, 200, PRIVATE);
+				}
+			)
+		)
+	);
+
+	app.post(
+		"/api/renown/admin/trades/reports/:id/close",
+		route(
+			Effect.fn("POST /api/renown/admin/trades/reports/:id/close")(
+				function* (c) {
+					yield* requireTradingOpen();
+					yield* requireArea(c, "players");
+					yield* requireOwnSite(c, "Reports are closed on Renown only");
+					yield* requireJson(c, "Reports take JSON");
+					const id = c.req.param("id") ?? "";
+					const database = yield* Database;
+					const closed = yield* database
+						.run((db) => closeReport(db, id))
+						.pipe(orUnavailable(TRADES_UNAVAILABLE));
+					if (!closed) {
+						return yield* refuse(404, "No such report", PRIVATE);
+					}
+					return c.json({ ok: true }, 200, PRIVATE);
+				}
+			)
 		)
 	);
 }

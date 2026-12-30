@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_TRADE_RULES } from "@renown/game-data";
+import type { TradeRules } from "@renown/game-data";
 
 import { ada, admin, ben, cal, database } from "./chat-routes-harness";
 import { addRow } from "./test-helpers/staff-session";
@@ -32,6 +32,7 @@ import {
 	holdings,
 	isRefusal,
 	item,
+	KIT_RULES,
 	later,
 	now,
 	offered,
@@ -398,8 +399,8 @@ describe("what a merc may give", () => {
 });
 
 describe("the rules", () => {
-	const rules = (change: Partial<typeof DEFAULT_TRADE_RULES>) =>
-		saveTradeRules(db, { ...DEFAULT_TRADE_RULES, ...change }, admin, now);
+	const rules = (change: Partial<TradeRules>) =>
+		saveTradeRules(db, { ...KIT_RULES, ...change }, admin, now);
 
 	test("too few missions, a ban or a closed post stops both sides", async () => {
 		await rules({ missions: 4 });

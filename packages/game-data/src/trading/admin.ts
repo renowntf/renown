@@ -1,5 +1,7 @@
-// What the control room reads about trades: the newest ones, or one merc's.
+// What the control room reads about trades: the newest ones, or one merc's,
+// the last changes of the rules, and what mercs reported.
 
+import { CHAT_REPORT_REASONS, type ChatReportReason } from "../chat";
 import { isRecord } from "../lib/numbers";
 import { oneOf, parsedList } from "../lib/parse";
 import { parseTradeStacks } from "./parse";
@@ -50,13 +52,45 @@ export interface AdminTrade {
 	id: string;
 	kind: AdminTradeKind;
 	note: string | null;
+	/** One side gave a lot more than the other. */
+	oneSided: boolean;
 	reversal: AdminTradeReversal | null;
 	/** The trade this one took back. */
 	reverses: string | null;
 	status: AdminTradeStatus;
 }
 
+/** One change of the trade rules. */
+export interface TradeRulesChange {
+	at: string;
+	by: string;
+	from: TradeRules;
+	/** Counts up with every change. */
+	rev: number;
+	to: TradeRules;
+}
+
+/** A trade one of its mercs reported, without what was written. */
+export interface AdminTradeReport {
+	about: { id: string; name: string };
+	at: string;
+	by: { id: string; name: string };
+	id: string;
+	note: string;
+	reason: ChatReportReason;
+	tradeId: string;
+}
+
+/** What was written in a reported trade. Each reading is logged. */
+export interface AdminTradeWords {
+	lines: readonly { at: string; by: string; text: string }[];
+	/** The message of the offer. */
+	message: { by: string; text: string } | null;
+}
+
 export interface AdminTrades {
+	/** The newest changes of the rules, newest first. */
+	changes: readonly TradeRulesChange[];
 	rules: TradeRules;
 	trades: readonly AdminTrade[];
 }
@@ -124,15 +158,78 @@ export function parseAdminTrade(value: unknown): AdminTrade | null {
 		id,
 		kind,
 		note: words(value.note),
+		oneSided: value.oneSided === true,
 		reversal: parseReversal(value.reversal),
 		reverses: words(value.reverses),
 		status,
 	};
 }
 
+function parseChange(value: unknown): TradeRulesChange | null {
+	const at = isRecord(value) ? words(value.at) : null;
+	return isRecord(value) && at && typeof value.rev === "number"
+		? {
+				at,
+				by: words(value.by) ?? "Staff",
+				from: parseTradeRules(value.from),
+				rev: value.rev,
+				to: parseTradeRules(value.to),
+			}
+		: null;
+}
+
+function parseNamed(value: unknown): { id: string; name: string } | null {
+	const id = isRecord(value) ? words(value.id) : null;
+	return isRecord(value) && id ? { id, name: words(value.name) ?? id } : null;
+}
+
+function parseReport(value: unknown): AdminTradeReport | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const about = parseNamed(value.about);
+	const by = parseNamed(value.by);
+	const at = words(value.at);
+	const id = words(value.id);
+	const tradeId = words(value.tradeId);
+	const reason = String(value.reason);
+	return about && by && at && id && tradeId && oneOf(CHAT_REPORT_REASONS, reason)
+		? { about, at, by, id, note: words(value.note) ?? "", reason, tradeId }
+		: null;
+}
+
+/** Reads GET /api/renown/admin/trades/reports. */
+export function parseTradeReports(value: unknown): AdminTradeReport[] | null {
+	return isRecord(value) && Array.isArray(value.reports)
+		? parsedList(value.reports, parseReport)
+		: null;
+}
+
+/** Reads what was written in one reported trade. */
+export function parseTradeWords(value: unknown): AdminTradeWords | null {
+	if (!(isRecord(value) && Array.isArray(value.lines))) {
+		return null;
+	}
+	const message = isRecord(value.message) ? value.message : null;
+	const written = words(message?.text);
+	return {
+		lines: parsedList(value.lines, (line) => {
+			const at = isRecord(line) ? words(line.at) : null;
+			const text = isRecord(line) ? words(line.text) : null;
+			return isRecord(line) && at && text
+				? { at, by: words(line.by) ?? "A merc", text }
+				: null;
+		}),
+		message: written
+			? { by: words(message?.by) ?? "A merc", text: written }
+			: null,
+	};
+}
+
 export function parseAdminTrades(value: unknown): AdminTrades | null {
 	return isRecord(value) && Array.isArray(value.trades)
 		? {
+				changes: parsedList(value.changes, parseChange),
 				rules: parseTradeRules(value.rules),
 				trades: parsedList(value.trades, parseAdminTrade),
 			}

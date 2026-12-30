@@ -13,3 +13,7 @@ export const TRADE_READY_LOCK_MS = 3000;
 export const LIVE_TRADE_INVITE_SECONDS = 90;
 /** A live trade nobody touches. */
 export const LIVE_TRADE_IDLE_MINUTES = 10;
+/** Mercs one merc can block. */
+export const TRADE_BLOCKS_MAX = 200;
+/** The longest note on a report of a trade. */
+export const TRADE_REPORT_NOTE_MAX = 200;

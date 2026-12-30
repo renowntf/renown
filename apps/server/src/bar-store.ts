@@ -89,7 +89,15 @@ export interface StoredWallet {
 	/** Items that came by a trade and are still here. */
 	received?: string[];
 	/** What was traded on one UTC day, for the daily limits. */
-	tradeDay?: { bars: number; day: string; trades: number };
+	tradeDay?: {
+		bars: number;
+		/** Bars that came in. */
+		barsIn?: number;
+		day: string;
+		/** Worth in bars given for nothing in return. */
+		lost?: number;
+		trades: number;
+	};
 	/** Goes up with every write to the trades' fields. */
 	tradeRev?: number | null;
 	/** The steps of trades that are done. */

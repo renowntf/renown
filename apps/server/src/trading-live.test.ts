@@ -44,9 +44,12 @@ const CHANGED = "The trade changed. Check both sides again.";
 /** Past the moment a change of the other side locks Ready for. */
 const AT = later(4000);
 
+const online = (merc: TestMerc) =>
+	markOnline(db, merc.steamId, now, () => Promise.resolve(merc.name));
+
 /** Ada and Ben at the counter. */
 async function counter(): Promise<string> {
-	await markOnline(db, ben.steamId, now);
+	await online(ben);
 	const started = await startLive(db, ada.steamId, ben.steamId, now);
 	if (isRefusal(started)) {
 		throw new Error(started.error);
@@ -225,8 +228,8 @@ describe("a live trade", () => {
 	});
 
 	test("two mercs share one trade, whoever asks first", async () => {
-		await markOnline(db, ben.steamId, now);
-		await markOnline(db, ada.steamId, now);
+		await online(ben);
+		await online(ada);
 		const one = await startLive(db, ada.steamId, ben.steamId, now);
 		const two = await startLive(db, ben.steamId, ada.steamId, now);
 		const again = await startLive(db, ada.steamId, ben.steamId, now);

@@ -75,6 +75,29 @@ async function traded() {
 	return offer;
 }
 
+describe("switched on for staff only", () => {
+	test("a merc finds nothing, an admin and a mod trade", async () => {
+		testEnv.RENOWN_TRADING = "staff";
+		signIn(ada);
+		expect((await request(TRADES)).status).toBe(404);
+		expect((await post(`${TRADES}/offers`, deal)).response.status).toBe(404);
+		signIn(ada, "admin");
+		const { data, response } = await post(`${TRADES}/offers`, deal);
+		expect(response.status).toBe(200);
+		const offer = parseTradeOffer(data.offer);
+		const accept = `${TRADES}/offers/${offer?.id}/accept`;
+		signIn(ben);
+		expect((await post(accept, { hash: offer?.hash })).response.status).toBe(
+			404
+		);
+		signIn(ben, "mod");
+		expect((await post(accept, { hash: offer?.hash })).response.status).toBe(
+			200
+		);
+		expect(both()).toEqual(AFTER);
+	});
+});
+
 describe("switched off", () => {
 	const READS = [
 		TRADES,
@@ -91,6 +114,9 @@ describe("switched off", () => {
 		...["chat", "confirm", "items", "join", "leave", "ready"].map(
 			(step) => `live/example/${step}`
 		),
+		"blocks",
+		"choices",
+		"reports",
 	].map((path) => `${TRADES}/${path}`);
 
 	test("every route answers 404 to a merc, signed in or not", async () => {
@@ -107,18 +133,33 @@ describe("switched off", () => {
 		}
 	});
 
-	test("and to staff, whose own check comes first", async () => {
+	test("the staff routes too, whoever asks and however much they send", async () => {
 		testEnv.RENOWN_TRADING = "off";
-		signIn(admin, "admin");
-		expect((await request(STAFF)).status).toBe(404);
-		expect((await post(`${STAFF}/rules`, DEFAULT_TRADE_RULES)).response.status).toBe(
-			404
-		);
-		expect(
-			(await post(`${STAFF}/x/reverse`, { reason: "Example" })).response.status
-		).toBe(404);
-		signIn(ada);
-		expect((await request(STAFF)).status).toBe(403);
+		const askers = [
+			() => signIn(null),
+			() => signIn(ada),
+			() => signIn(mod, "mod"),
+			() => signIn(admin, "admin"),
+		];
+		const big = { reason: "a".repeat(40_000) };
+		for (const asker of askers) {
+			asker();
+			for (const path of [STAFF, `${STAFF}/reports`]) {
+				expect([path, (await request(path)).status]).toEqual([path, 404]);
+			}
+			for (const [path, body] of [
+				[`${STAFF}/rules`, DEFAULT_TRADE_RULES],
+				[`${STAFF}/rules`, big],
+				[`${STAFF}/x/reverse`, { reason: "Example" }],
+				[`${STAFF}/x/reverse`, big],
+				[`${STAFF}/reports/x/words`, {}],
+				[`${STAFF}/reports/x/close`, {}],
+				[`${TRADES}/offers`, big],
+			] as const) {
+				const { response } = await post(path, body);
+				expect([path, response.status]).toEqual([path, 404]);
+			}
+		}
 	});
 });
 

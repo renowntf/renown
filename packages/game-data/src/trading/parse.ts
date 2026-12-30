@@ -126,6 +126,7 @@ export function parseTradeOffer(value: unknown): TradeOffer | null {
 		partner,
 		status: value.status as TradeOfferStatus,
 		theirItems: parseTradeStacks(value.theirItems),
+		waitsUntil: date(value.waitsUntil),
 		yourItems: parseTradeStacks(value.yourItems),
 	};
 }
@@ -205,6 +206,8 @@ export function parseTradeBoard(value: unknown): TradeBoard | null {
 	}
 	return {
 		blockedReason: text(value.blockedReason),
+		blocks: parsedList(value.blocks, parseTradePlayer),
+		hidesGoods: value.hidesGoods === true,
 		inventory: parseTradeStacks(value.inventory),
 		invites: parsedList(value.invites, (entry) => {
 			if (!isRecord(entry)) {

@@ -56,6 +56,7 @@ export function offerView(
 		partner,
 		status,
 		theirItems: givesOf(trade, otherSide(side)),
+		waitsUntil: iso(trade.waitsUntil ?? null),
 		yourItems: givesOf(trade, side),
 	};
 }
@@ -89,13 +90,15 @@ export async function liveAnswer(
 		};
 	};
 	return {
-		chat: (trade.live?.chat ?? []).map(({ at, by, id, text }) => ({
-			at: at.toISOString(),
-			id,
-			mine: by === steamId,
-			system: by === null,
-			text,
-		})),
+		chat: [...(trade.live?.system ?? []), ...(trade.live?.chat ?? [])]
+			.sort((one, other) => one.at.getTime() - other.at.getTime())
+			.map(({ at, by, id, text }) => ({
+				at: at.toISOString(),
+				id,
+				mine: by === steamId,
+				system: by === null,
+				text,
+			})),
 		closedAt: iso(trade.closedAt),
 		id: trade._id,
 		note: trade.note,

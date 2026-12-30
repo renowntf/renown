@@ -1,8 +1,11 @@
 // The Trades page of the control room in the mock API: example trades, the
-// rules, and taking one back. EXAMPLE DATA ONLY, gone when the mock stops.
+// rules with their last changes, reports, and taking one back. EXAMPLE DATA ONLY, gone when the mock stops.
 
 import type {
 	AdminTrade,
+	AdminTradeReport,
+	AdminTradeWords,
+	TradeRulesChange,
 	TradeStack,
 } from "../packages/game-data/src/index";
 import {
@@ -21,6 +24,15 @@ const MEDIC = { id: "76561190000000002", name: "Example Medic" };
 const SCOUT = { id: "76561190000000003", name: "Example Scout" };
 
 let rules = DEFAULT_TRADE_RULES;
+const CHANGES: TradeRulesChange[] = [
+	{
+		at: new Date(Date.now() - 2 * DAY).toISOString(),
+		by: "Example Admin",
+		from: { ...DEFAULT_TRADE_RULES, dailyBars: 200 },
+		rev: 1,
+		to: DEFAULT_TRADE_RULES,
+	},
+];
 
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const stack = (itemId: string, count = 1): TradeStack => ({ count, itemId });
@@ -34,6 +46,7 @@ const TRADES: AdminTrade[] = [
 		id: "example-trade-1",
 		kind: "offer",
 		note: null,
+		oneSided: false,
 		reversal: null,
 		reverses: null,
 		status: "accepted",
@@ -46,6 +59,7 @@ const TRADES: AdminTrade[] = [
 		id: "example-trade-2",
 		kind: "offer",
 		note: null,
+		oneSided: true,
 		reversal: null,
 		reverses: null,
 		status: "open",
@@ -58,6 +72,7 @@ const TRADES: AdminTrade[] = [
 		id: "example-trade-3",
 		kind: "live",
 		note: null,
+		oneSided: false,
 		reversal: {
 			at: ago(HOUR),
 			by: "Example Admin",
@@ -70,6 +85,41 @@ const TRADES: AdminTrade[] = [
 	},
 ];
 
+let reports: AdminTradeReport[] = [
+	{
+		about: SCOUT,
+		at: ago(4 * HOUR),
+		by: HEAVY,
+		id: "example-report-1",
+		note: "Example note",
+		reason: "abuse",
+		tradeId: "example-trade-2",
+	},
+];
+
+const WORDS: AdminTradeWords = {
+	lines: [
+		{ at: ago(5 * HOUR), by: SCOUT.name, text: "Example line" },
+		{ at: ago(5 * HOUR), by: HEAVY.name, text: "Example answer" },
+	],
+	message: { by: SCOUT.name, text: "Example message" },
+};
+
+/** The reports: the open ones, the words of one, and closing one. */
+function handleReports(post: boolean, id: string, action: string): MockAnswer {
+	if (!post) {
+		return ok({ reports });
+	}
+	if (!reports.some((report) => report.id === id)) {
+		return refuse("No such report", 404);
+	}
+	if (action === "words") {
+		return ok(WORDS);
+	}
+	reports = reports.filter((report) => report.id !== id);
+	return ok({ ok: true });
+}
+
 /** Answers a request under /api/renown/admin/trades, else null. */
 export async function handleMockAdminTrades(
 	request: Request
@@ -78,10 +128,16 @@ export async function handleMockAdminTrades(
 	if (!(pathname === BASE || pathname.startsWith(`${BASE}/`))) {
 		return null;
 	}
-	const [first = "", second = ""] = pathname.slice(BASE.length + 1).split("/");
+	const [first = "", second = "", third = ""] = pathname
+		.slice(BASE.length + 1)
+		.split("/");
+	if (first === "reports") {
+		return handleReports(request.method === "POST", second, third);
+	}
 	if (request.method === "GET") {
 		const merc = searchParams.get("merc");
 		return ok({
+			changes: CHANGES,
 			rules,
 			trades: TRADES.filter(
 				({ a, b }) => !merc || a.id === merc || b.id === merc
@@ -90,7 +146,15 @@ export async function handleMockAdminTrades(
 	}
 	const body = await readJsonBody(request);
 	if (first === "rules") {
-		rules = parseTradeRules(body);
+		const to = parseTradeRules(body);
+		CHANGES.unshift({
+			at: ago(0),
+			by: "Example Admin",
+			from: rules,
+			rev: CHANGES.length + 1,
+			to,
+		});
+		rules = to;
 		return ok({ rules });
 	}
 	const trade = TRADES.find((entry) => entry.id === first);

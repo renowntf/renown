@@ -49,12 +49,18 @@ export function problemWords(problem: TradeProblem, names: TradeNames): string {
 			return `${has} another trade with ${what} going through. Try again in a moment.`;
 		case "daily-bars":
 			return `${has} traded all the bars ${can} for today.`;
+		case "daily-bars-in":
+			return `${has} got all the bars ${can} for today.`;
 		case "daily-trades":
 			return `${has} made all the trades ${can} for today.`;
 		case "full":
 			return `${has} no room for that many ${what}.`;
+		case "gave-much":
+			return `${has} given a lot away today. Send this as an offer: it can be accepted after a wait.`;
 		case "not-tradable":
 			return `${what.charAt(0).toUpperCase()}${what.slice(1)} cannot be traded.`;
+		case "open-offers":
+			return `${has} too many open offers. Take one back first.`;
 		case "owned":
 			return `${you ? "You already have" : `${who} already has`} ${what}.`;
 		case "too-many":

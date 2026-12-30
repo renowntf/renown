@@ -7,6 +7,7 @@
 import type { PortalSnapshot, TradeStack } from "@renown/game-data";
 import { TRADE_MESSAGE_MAX } from "@renown/game-data";
 
+import type { PartnerBackpack } from "./trade-desk-hooks";
 import { Shelf, ShelfHint, type SlotTips } from "./trade-desk-parts";
 import { swapLine } from "./trade-desk-rules";
 
@@ -38,7 +39,7 @@ export function OfferShelf({
 	partnerName: string;
 	shelf: OfferShelfSide;
 	snapshot: PortalSnapshot;
-	theirs: readonly TradeStack[] | null;
+	theirs: PartnerBackpack | null;
 	tips: SlotTips;
 }) {
 	return (
@@ -74,16 +75,23 @@ export function OfferShelf({
 					tips={tips}
 				/>
 			) : (
-				<Shelf
-					held={theirs}
-					label="Ask for"
-					onBars={onBars}
-					onPick={onPickTheirs}
-					placed={get}
-					snapshot={snapshot}
-					theirs
-					tips={tips}
-				/>
+				<>
+					{theirs?.note ? (
+						<p className="td-line" role="status">
+							{theirs.note}
+						</p>
+					) : null}
+					<Shelf
+						held={theirs ? theirs.items : null}
+						label="Ask for"
+						onBars={onBars}
+						onPick={onPickTheirs}
+						placed={get}
+						snapshot={snapshot}
+						theirs
+						tips={tips}
+					/>
+				</>
 			)}
 			<ShelfHint />
 		</div>

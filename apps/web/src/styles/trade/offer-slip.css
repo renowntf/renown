@@ -190,6 +190,81 @@
 	line-height: 1.45;
 }
 
+/* A big or one-sided offer cannot be accepted at once. */
+.tp-slip__wait {
+	padding: 9px 13px;
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--rn-ink);
+	background: rgba(42, 39, 37, 0.1);
+	border-radius: var(--rn-r-control);
+}
+
+/* The way to report or block a merc: small, under what they sent. */
+.tp-report {
+	justify-self: start;
+	padding: 8px 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: inherit;
+	text-align: left;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	text-transform: uppercase;
+	cursor: pointer;
+	background: none;
+	border: 0;
+	opacity: 0.8;
+}
+
+.tp-report:hover {
+	opacity: 1;
+}
+
+.td-chat > .tp-report {
+	padding: 10px 14px;
+	color: var(--rn-muted);
+}
+
+/* The forms on the trading post's paper sheets. */
+.tp-sheet {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 12px;
+	padding-bottom: 14px;
+}
+
+.tp-sheet p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+}
+
+.tp-sheet h3 {
+	margin: 6px 0 0;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.tp-sheet label:not(.mm-check) {
+	display: grid;
+	gap: 6px;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	line-height: 1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+}
+
+.tp-sheet .rn-btn:not(.rn-btn--sm) {
+	justify-self: start;
+}
+
 /* Said plainly when a trade is one-sided, or has fallen through. */
 .td-warn {
 	padding: 9px 13px;

@@ -13,9 +13,9 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
+import { acceptOffer } from "../trading/accept-offer";
 import { partnerGoods, tradeBoard, tradePartners } from "../trading/board";
 import {
-	acceptOffer,
 	closeOffer,
 	createOffer,
 	isOnRenown,
@@ -28,7 +28,9 @@ import { PRIVATE } from "./portal-headers";
 import {
 	refuseTrade,
 	requireTradeChange,
-	requireTrader,
+	requireTradeDeal,
+	requireTradeLook,
+	requireTraderSession,
 	TRADES_UNAVAILABLE,
 } from "./trades-gate";
 
@@ -37,7 +39,7 @@ import {
 //
 //   GET  /api/renown/trades                  the board
 //   GET  /api/renown/trades/partners?q=      { partners }
-//   GET  /api/renown/trades/inventory/:id    { items, player }; with
+//   GET  /api/renown/trades/inventory/:id    { hidden, items, player }; with
 //                                              ?counter=<offer id> also what
 //                                              lies in their offer to you
 //   POST /api/renown/trades/offers           { to, give, get, message, key,
@@ -46,7 +48,8 @@ import {
 //   POST /api/renown/trades/offers/:id/decline  {} -> { offer }
 //   POST /api/renown/trades/offers/:id/cancel   {} -> { offer }
 //
-// Live trades are in trades-live.ts, the staff's side in trades-admin.ts.
+// Who a merc blocked, their backpack and reports are in trades-choices.ts, live
+// trades in trades-live.ts, the staff's side in trades-admin.ts.
 
 const NO_OFFER = "No such offer";
 const STEAM_ID = /^\d{17}$/;
@@ -72,15 +75,6 @@ const offerSchema = z.object({
 });
 const acceptSchema = z.object({ hash: z.string().min(1).max(64) });
 
-/** One line of plain text. */
-function messageOf(text: string | undefined): string {
-	return (text ?? "")
-		.replace(/\p{Cc}+/gu, " ")
-		.replace(/\s+/g, " ")
-		.trim()
-		.slice(0, TRADE_MESSAGE_MAX);
-}
-
 const answerOffer = Effect.fnUntraced(function* (
 	c: AppContext,
 	steamId: string,
@@ -105,11 +99,11 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/trades",
 		route(
 			Effect.fn("GET /api/renown/trades")(function* (c) {
-				const steamId = yield* requireTrader(c);
+				const { signedInAt, steamId } = yield* requireTraderSession(c);
 				const database = yield* Database;
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const board = yield* database
-					.run((db) => tradeBoard(db, steamId, now))
+					.run((db) => tradeBoard(db, steamId, now, signedInAt))
 					.pipe(orUnavailable(TRADES_UNAVAILABLE));
 				return c.json(board, 200, PRIVATE);
 			})
@@ -120,7 +114,7 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/trades/partners",
 		route(
 			Effect.fn("GET /api/renown/trades/partners")(function* (c) {
-				const steamId = yield* requireTrader(c);
+				const steamId = yield* requireTradeLook(c);
 				const query = (c.req.query("q") ?? "").trim().slice(0, QUERY_MAX);
 				const database = yield* Database;
 				const now = new Date(yield* Clock.currentTimeMillis);
@@ -136,7 +130,7 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/trades/inventory/:id",
 		route(
 			Effect.fn("GET /api/renown/trades/inventory/:id")(function* (c) {
-				const by = yield* requireTrader(c);
+				const by = yield* requireTradeLook(c);
 				const id = c.req.param("id") ?? "";
 				const offerId = (c.req.query("counter") ?? "").slice(0, QUERY_MAX);
 				const database = yield* Database;
@@ -146,12 +140,13 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 							.run(async (db) =>
 								(await isOnRenown(db, id))
 									? {
-											items: await partnerGoods(
+											...(await partnerGoods(
 												db,
+												by,
 												id,
 												now,
-												offerId ? { by, offerId } : undefined
-											),
+												offerId || undefined
+											)),
 											player: await tradePlayer(db, id, now),
 										}
 									: null
@@ -170,7 +165,7 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/trades/offers",
 		route(
 			Effect.fn("POST /api/renown/trades/offers")(function* (c) {
-				const steamId = yield* requireTradeChange(c);
+				const steamId = yield* requireTradeDeal(c);
 				const sent = yield* decode(
 					offerSchema,
 					yield* jsonBody(c),
@@ -187,7 +182,7 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 							{
 								...sent,
 								counterOf: sent.counterOf ?? null,
-								message: messageOf(sent.message),
+								message: sent.message ?? "",
 							},
 							now
 						)
@@ -202,7 +197,7 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 		"/api/renown/trades/offers/:id/accept",
 		route(
 			Effect.fn("POST /api/renown/trades/offers/:id/accept")(function* (c) {
-				const steamId = yield* requireTradeChange(c);
+				const steamId = yield* requireTradeDeal(c);
 				const { hash } = yield* decode(
 					acceptSchema,
 					yield* jsonBody(c),

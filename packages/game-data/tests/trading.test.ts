@@ -184,6 +184,8 @@ describe("reading the API", () => {
 
 	test("a board drops offers it cannot read", () => {
 		const board = parseTradeBoard({
+			blocks: [partner, { id: "p3" }],
+			hidesGoods: true,
 			inventory: [{ count: 2, itemId: "token:class:elite:medic" }],
 			invites: [{ expiresAt: "2026-11-28T10:00:00Z", id: "l1", partner }],
 			liveId: null,
@@ -198,6 +200,7 @@ describe("reading the API", () => {
 					partner,
 					status: "open",
 					theirItems: [{ count: 1, itemId: "token:class:elite:medic" }],
+					waitsUntil: "2026-11-29T09:00:00Z",
 					yourItems: [],
 				},
 				{ id: "o2", status: "open" },
@@ -206,6 +209,9 @@ describe("reading the API", () => {
 		});
 		expect(board?.offers).toHaveLength(1);
 		expect(board?.offers[0]?.partner.seasonLevel).toBeNull();
+		expect(board?.offers[0]?.waitsUntil).toStartWith("2026-11-29T09:00:00");
+		expect(board?.blocks.map(({ id }) => id)).toEqual(["p2"]);
+		expect(board?.hidesGoods).toBe(true);
 		expect(board?.invites[0]?.partner.displayName).toBe("Example Heavy");
 		expect(parseTradeBoard({ error: "Not found" })).toBeNull();
 	});

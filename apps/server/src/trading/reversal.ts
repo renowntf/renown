@@ -6,6 +6,7 @@ import { driveTrade } from "./drive-trade";
 import { namesOf } from "./names";
 import {
 	givesOf,
+	keptUntil,
 	otherSide,
 	refusal,
 	type StoredReversal,
@@ -136,6 +137,7 @@ export async function reverseTrade(
 			{
 				$inc: { rev: 1 },
 				$set: {
+					keepUntil: keptUntil(now),
 					reversal: {
 						at: now,
 						by: { id: by.id, name: by.name },

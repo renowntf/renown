@@ -65,9 +65,9 @@ describe("site API calls", () => {
 		expect(server.has("trades")).toBe(true);
 		const read = (...path: string[]) =>
 			readFileSync(join(SERVER_SRC, "..", "..", "..", ...path), "utf8");
-		// Off unless a server is told "on".
+		// Off unless a server is told "on", or "staff".
 		expect(read("packages", "env", "src", "server.ts")).toMatch(
-			/RENOWN_TRADING: z\.enum\(\["on", "off"\]\)\.default\("off"\)/
+			/RENOWN_TRADING: z\.enum\(\["on", "staff", "off"\]\)\.default\("off"\)/
 		);
 		// Every trades route asks the gate, and the gate answers 404 while off.
 		const gate = read("apps", "server", "src", "routes", "trades-gate.ts");
