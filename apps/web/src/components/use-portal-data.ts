@@ -13,6 +13,9 @@ import {
 } from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
+import { PORTAL_PATH, takeEarly } from "@/lib/early-session";
+import { isMercMarked } from "@/lib/merc-mark";
+
 import {
 	forgetPlayer,
 	loadLastPlayerPortal,
@@ -39,6 +42,22 @@ interface PortalDataOptions {
 	serverNow?: number;
 	/** The signed-in account, or null for a guest. */
 	user: SavedPlayer | null;
+}
+
+/** Asks the API for something that is this visitor's own. */
+function askOwn(path: string, signal: AbortSignal): Promise<Response> {
+	return fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
+		cache: "no-store",
+		credentials: "include",
+		signal,
+	});
+}
+
+/** The portal's data: what the page's head asked for, else a new answer. */
+async function askPortal(signal: AbortSignal): Promise<Response> {
+	const address = new URL(PORTAL_PATH, env.NEXT_PUBLIC_SERVER_URL).href;
+	const early = await takeEarly(address)?.catch(() => undefined);
+	return early?.ok ? early : askOwn(PORTAL_PATH, signal);
 }
 
 export function usePortalData({
@@ -80,6 +99,10 @@ export function usePortalData({
 	const [ownedSpellItems, setOwnedSpellItems] = useState<Set<string>>(
 		() => new Set(snapshot.profile.ownedSpellItems)
 	);
+	// A merc who was signed in here last: their data waits for the session
+	// check. Asked for before it, the answer was thrown away and asked again.
+	const waits =
+		authPending && typeof document !== "undefined" && isMercMarked();
 	const sessionUserId = user?.id ?? null;
 	const sessionName = user?.name ?? "";
 	const sessionImage = user?.image ?? null;
@@ -139,21 +162,22 @@ export function usePortalData({
 		}
 		// The server list keeps asking while the API is unreachable. When it
 		// gets through, this runs again.
-		if (apiDown) {
+		if (apiDown || waits) {
 			return;
 		}
 		setFailed(false);
 		const controller = new AbortController();
 		async function load() {
 			try {
-				const response = await fetch(
-					new URL("/api/renown/portal", env.NEXT_PUBLIC_SERVER_URL),
-					{
-						cache: "no-store",
-						credentials: "include",
-						signal: controller.signal,
-					}
-				);
+				// Side by side, but put on screen after the portal's answer, which
+				// would wipe them. One that fails is heard where it is awaited.
+				const boards = fetchLeaderboards(controller.signal);
+				boards.catch(() => undefined);
+				const ownProfile = sessionUserId
+					? askOwn("/api/renown/profile", controller.signal)
+					: null;
+				ownProfile?.catch(() => undefined);
+				const response = await askPortal(controller.signal);
 				if (!response.ok) {
 					setFailed(true);
 					setActivityStatus((status) =>
@@ -162,6 +186,10 @@ export function usePortalData({
 					return;
 				}
 				const answer = (await response.json()) as PublicPortalSnapshot;
+				// The head's request does not end with this load.
+				if (controller.signal.aborted) {
+					return;
+				}
 				if (isWholePortal(answer)) {
 					// A visitor's answer has no progress on its contracts and a
 					// signed-in one the merc's own: nothing here adds a count.
@@ -183,7 +211,7 @@ export function usePortalData({
 				} else {
 					setFailed(true);
 				}
-				const leaderboardResponses = await fetchLeaderboards(controller.signal);
+				const leaderboardResponses = await boards;
 				setSnapshot((current) => {
 					const leaderboards = { ...current.leaderboards };
 					for (const result of leaderboardResponses) {
@@ -191,22 +219,13 @@ export function usePortalData({
 					}
 					return { ...current, leaderboards };
 				});
-				if (sessionUserId) {
-					const profileResponse = await fetch(
-						new URL("/api/renown/profile", env.NEXT_PUBLIC_SERVER_URL),
-						{
-							cache: "no-store",
-							credentials: "include",
-							signal: controller.signal,
-						}
-					);
-					if (profileResponse.ok) {
-						const profile =
-							(await profileResponse.json()) as PortalSnapshot["profile"];
-						setSnapshot((current) => ({ ...current, profile }));
+				const profileResponse = await ownProfile;
+				if (profileResponse?.ok) {
+					const profile =
+						(await profileResponse.json()) as PortalSnapshot["profile"];
+					setSnapshot((current) => ({ ...current, profile }));
 
-						setOwnedSpellItems(new Set(profile.ownedSpellItems));
-					}
+					setOwnedSpellItems(new Set(profile.ownedSpellItems));
 				}
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") {
@@ -223,7 +242,7 @@ export function usePortalData({
 		}
 		void load();
 		return () => controller.abort();
-	}, [sessionUserId, networkUp, apiDown, tries]);
+	}, [sessionUserId, networkUp, apiDown, tries, waits]);
 
 	useServerActivity({ networkUp, setActivityStatus, setApiDown, setSnapshot });
 	useRecordRefresh({

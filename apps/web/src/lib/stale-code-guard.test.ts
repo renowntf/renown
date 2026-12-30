@@ -14,6 +14,7 @@ import { memoryMarks } from "./test-marks";
 const ORIGIN = "https://renown.tf";
 
 let marks: ReturnType<typeof memoryMarks>;
+let onLine: boolean;
 let reloads: number;
 let timers: { run: () => void; wait: number }[];
 
@@ -118,6 +119,11 @@ function loadPage(build = "b1", started = true) {
 				reloads += 1;
 			},
 		},
+		navigator: {
+			get onLine() {
+				return onLine;
+			},
+		},
 		sessionStorage: marks,
 		setTimeout: (run, wait) => timers.push({ run, wait }),
 	};
@@ -148,6 +154,7 @@ const missingChunk: GuardEvent = {
 
 beforeEach(() => {
 	marks = memoryMarks();
+	onLine = true;
 	reloads = 0;
 	timers = [];
 });
@@ -220,6 +227,31 @@ describe("the stale-code guard", () => {
 		page.wake();
 		expect(page.notes.size).toBe(0);
 		expect(page.woken()).toBe(1);
+	});
+
+	test("without a network the page never loads again, and with it back it can", () => {
+		onLine = false;
+		const page = loadPage();
+		page.error(missingChunk);
+		page.error(missingChunk);
+		runTimers();
+		expect(reloads).toBe(0);
+		expect(marks.keys()).toEqual([]);
+		expect(page.notes.size).toBe(0);
+		onLine = true;
+		page.error(missingChunk);
+		expect(reloads).toBe(1);
+	});
+
+	test("a page that does not start without a network says so once", () => {
+		onLine = false;
+		const page = loadPage("b1", false);
+		page.error(missingChunk);
+		page.error(missingChunk);
+		expect(timers.map((timer) => timer.wait)).toEqual([5000]);
+		runTimers();
+		expect(page.notes.size).toBe(1);
+		expect(reloads).toBe(0);
 	});
 
 	test("a script of the site that failed is taken out of the page", () => {

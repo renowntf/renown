@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import {
 	EARLY_KEEPS_MS,
 	earlySessionScript,
+	PORTAL_PAGES,
+	PORTAL_PATH,
+	takeEarly,
 	withEarlySession,
 } from "./early-session";
 import { MERC_MARK } from "./merc-mark";
@@ -11,6 +16,7 @@ import { patientFetch } from "./patient-fetch";
 const SERVER = "https://api.example.test";
 const SESSION = `${SERVER}/api/auth/get-session`;
 const ACCOUNTS = `${SERVER}/api/auth/list-accounts`;
+const PORTAL = `${SERVER}${PORTAL_PATH}`;
 
 type Page = NonNullable<Parameters<typeof withEarlySession>[1]>;
 
@@ -55,7 +61,35 @@ function own() {
 
 describe("earlySessionScript", () => {
 	test("a merc's page asks for the session with the sign-in cookie", () => {
-		expect(load().asked).toEqual([{ credentials: "include", url: SESSION }]);
+		expect(load("/support").asked).toEqual([
+			{ credentials: "include", url: SESSION },
+		]);
+	});
+
+	test("a portal page asks for the portal's data as well", () => {
+		for (const pathname of ["/", "/play", "/records/map/mvm_decoy"]) {
+			expect(load(pathname).asked).toEqual([
+				{ credentials: "include", url: SESSION },
+				{ credentials: "include", url: PORTAL },
+			]);
+		}
+	});
+
+	test("the portal pages are the ones that draw the portal", () => {
+		const app = join(import.meta.dir, "../app");
+		const pages = readdirSync(app, { recursive: true })
+			.map((file) => String(file).replaceAll("\\", "/"))
+			.filter((file) => file === "page.tsx" || file.endsWith("/page.tsx"));
+		expect(pages.length).toBeGreaterThan(30);
+		for (const file of pages) {
+			const pathname = `/${file.replace(/\/?page\.tsx$/, "")}`;
+			const draws = readFileSync(join(app, file), "utf8").includes(
+				"<RenownPortal"
+			);
+			expect(`${pathname} ${PORTAL_PAGES.test(pathname)}`).toBe(
+				`${pathname} ${draws}`
+			);
+		}
 	});
 
 	test("the account page asks for the ways to sign in as well", () => {
@@ -99,6 +133,17 @@ describe("withEarlySession", () => {
 		await ask(`${SERVER}/api/auth/sign-out`, { method: "POST" });
 		expect(await (await ask(SESSION)).json()).toBe("own");
 		expect(urls).toHaveLength(2);
+	});
+
+	test("the portal takes its answer once, and none from before a sign-out", async () => {
+		const { page } = load();
+		expect(await (await takeEarly(PORTAL, page))?.json()).toBe("early");
+		expect(takeEarly(PORTAL, page)).toBeUndefined();
+		const other = load().page;
+		await withEarlySession(own().fetch, other)(`${SERVER}/api/auth/sign-out`, {
+			method: "POST",
+		});
+		expect(takeEarly(PORTAL, other)).toBeUndefined();
 	});
 
 	test("an answer that has lain too long is not used", async () => {

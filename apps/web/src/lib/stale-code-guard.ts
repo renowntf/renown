@@ -8,7 +8,9 @@
 // so a file that stays missing never makes the page loop. A page that works
 // and is in use never loads again after a wait: the crash screen of the part
 // that is missing offers it. A page that did not start has no crash screen,
-// so it gets a note of its own (stuckNote).
+// so it gets a note of its own (stuckNote). Without a network it never loads
+// again: a stored page opens there, and a new load brings its missing file no
+// sooner.
 //
 // It runs as an inline script at the top of every page (app/layout.tsx),
 // before any of the site's code: a chunk that the page's HTML names and
@@ -48,6 +50,7 @@ export interface GuardWindow {
 	) => void;
 	readonly document: Document;
 	location: { origin: string; reload: () => void };
+	readonly navigator?: { readonly onLine: boolean };
 	/** There until the page's own code has started (lib/early-tap.ts). */
 	renownAwake?: () => void;
 	readonly sessionStorage: ReloadMarks;
@@ -136,15 +139,28 @@ export function staleCodeGuard(
 	again: typeof askAgain
 ): void {
 	let asked = false;
+	let told = false;
 	let touched = false;
 	const touch = () => {
 		touched = true;
 	};
 	win.addEventListener("keydown", touch, true);
 	win.addEventListener("pointerdown", touch, true);
+	// A slow page can still start without the file.
+	const tell = () => {
+		if (!told) {
+			told = true;
+			win.setTimeout(() => note(win), 5000);
+		}
+	};
 	const reload = () => {
 		// One page often misses several files at once.
 		if (asked) {
+			return;
+		}
+		// Not counted: with the network back, a missing file may load the page.
+		if (win.navigator?.onLine === false) {
+			tell();
 			return;
 		}
 		asked = true;
@@ -155,8 +171,7 @@ export function staleCodeGuard(
 			// Storage that cannot be used counts nothing: no reload.
 		}
 		if (wait === null) {
-			// A slow page can still start without the file.
-			win.setTimeout(() => note(win), 5000);
+			tell();
 		} else if (wait === 0) {
 			win.location.reload();
 		} else {
