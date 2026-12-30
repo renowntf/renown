@@ -21,7 +21,7 @@ on:
         default: change
         type: string
       parts:
-        description: Which checks, any of types tests phone plugins
+        description: Which checks, any of types tests lint tear phone plugins
         default: types tests
         type: string
 
@@ -64,6 +64,51 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun tools/public-tests.ts
+
+  # The rules of `bun run check`, on the files of the change only.
+  lint:
+    if: contains(inputs.parts, 'lint')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Lint the changed files
+        run: |
+          git diff --cached --name-only --diff-filter=d -z -- apps/web apps/server packages \
+            | { grep -zE '\.(tsx?|jsx?|mjs|css)$' || true; } > "$RUNNER_TEMP/files"
+          tr '\0' '\n' < "$RUNNER_TEMP/files"
+          xargs -0 -r bunx biome check --diagnostic-level=error --assist-enabled=false \
+            --skip=style --skip=performance --skip=complexity --skip=suspicious \
+            --max-diagnostics=200 --no-errors-on-unmatched < "$RUNNER_TEMP/files"
+
+  # The tests on a throwaway MongoDB (tear.yml).
+  tear:
+    if: contains(inputs.parts, 'tear')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02 # 7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: bash .github/scripts/apply-patch.sh "$PATCH"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - working-directory: apps/server
+        env:
+          TEAR_MONGO_URL: mongodb://127.0.0.1:27017
+          TEAR_RUNS: "150"
+          TEAR_TIME: 5m
+        run: bun run test:tear
 
   phone:
     if: contains(inputs.parts, 'phone')
