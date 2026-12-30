@@ -3,6 +3,7 @@
 #
 #   python3 -I tools/nav_measure.py <label> <map.bsp> <map.nav>
 #   python3 -I tools/nav_measure.py --packed-nav <map.bsp> <out.nav>
+#   python3 -I tools/nav_measure.py --spawns <map.bsp>
 #
 # The nav layout is the one navfile.inc of Attack on Teufort reads (the SDK's
 # CNavArea::Load and CTFNavArea::Load). "Main part" is the walk network of
@@ -13,6 +14,7 @@
 
 import heapq
 import io
+import json
 import math
 import struct
 import sys
@@ -297,6 +299,9 @@ def packed_nav(bsp_path, out):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--spawns":
+        print(json.dumps([point for team in places(sys.argv[2])[0].values() for point in team]))
+        sys.exit()
     if len(sys.argv) != 4:
         sys.exit("usage: nav_measure.py <label> <map.bsp> <map.nav>")
     if sys.argv[1] == "--packed-nav":

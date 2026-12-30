@@ -133,6 +133,40 @@ export function walk(
 	return queue.length;
 }
 
+/** The floors beside a floor a merc gets onto from it. */
+function* onward(grid: Grid, floors: Floors, node: number): Generator<number> {
+	const h = floors.heights[node] as number;
+	for (const beside of besides(grid, Math.floor(node / LAYERS))) {
+		yield* reachable(floors, beside, h);
+	}
+}
+
+/** The cells no more than `far` cells' walk from the points, 1 or 0 each. */
+export function cellsAround(
+	grid: Grid,
+	floors: Floors,
+	points: readonly Point[],
+	far: number
+): Uint8Array {
+	const near = new Uint8Array(grid.columns * grid.rows);
+	const seen = new Uint8Array(floors.blocked.length);
+	let edge = points
+		.map((point) => nodeNear(grid, floors, point))
+		.filter((node) => node >= 0);
+	for (let step = 0; step <= far && edge.length > 0; step += 1) {
+		const next: number[] = [];
+		for (const node of edge) {
+			if (!seen[node]) {
+				seen[node] = 1;
+				near[Math.floor(node / LAYERS)] = 1;
+				next.push(...onward(grid, floors, node));
+			}
+		}
+		edge = next;
+	}
+	return near;
+}
+
 /** The floors a merc gets to from the `starts` floors, 1 or 0 each. */
 function fill(
 	grid: Grid,
@@ -140,13 +174,7 @@ function fill(
 	starts: Iterable<number>
 ): Uint8Array {
 	const reached = new Uint8Array(floors.blocked.length);
-	walk(starts, reached, 1, function* (node) {
-		const cell = Math.floor(node / LAYERS);
-		const h = floors.heights[node] as number;
-		for (const beside of besides(grid, cell)) {
-			yield* reachable(floors, beside, h);
-		}
-	});
+	walk(starts, reached, 1, (node) => onward(grid, floors, node));
 	return reached;
 }
 
@@ -230,21 +258,27 @@ function withoutRoofs(
 }
 
 /** The floors a merc gets to from the points the bake starts at, 1 or 0
- * for each floor of each cell. `sure` says a merc does stand at each of
- * the points (a nav mesh); else some may lie on a roof (a camera's view),
- * and the roofs are taken out. */
+ * for each floor of each cell. A merc or a robot does stand at each of the
+ * `sure` points (the nav mesh, the spawn points). A `seed` may lie on a
+ * roof (a camera's view), so the roofs got to from those are taken out. */
 export function reachedFloors(
 	grid: Grid,
 	floors: Floors,
-	seeds: readonly Point[],
-	sure: boolean
+	sure: readonly Point[],
+	seeds: readonly Point[]
 ): Uint8Array {
-	const reached = fill(
-		grid,
-		floors,
-		seeds.map((seed) => nodeNear(grid, floors, seed))
+	const from = (points: readonly Point[]) =>
+		fill(
+			grid,
+			floors,
+			points.map((point) => nodeNear(grid, floors, point))
+		);
+	const stood = from(sure);
+	const all = seeds.length > 0 ? from([...sure, ...seeds]) : stood;
+	if (all === stood || !all.includes(1)) {
+		return all;
+	}
+	return withoutRoofs(grid, floors, all).map((on, node) =>
+		on || stood[node] ? 1 : 0
 	);
-	return sure || !reached.includes(1)
-		? reached
-		: withoutRoofs(grid, floors, reached);
 }

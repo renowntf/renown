@@ -1,14 +1,15 @@
 # Draws the live match view's two pictures of Workshop maps (issue #866): the
 # radar picture and the textured overview, with their two tables. It needs the
-# map's own .bsp for its player clips and the nav mesh its author packed in
-# it: without them the pictures miss spawn rooms and show places nobody gets
-# to. Started by hand:
+# map's own .bsp for its player clips, its spawn points and the nav mesh its
+# author packed in it: without them the pictures miss spawn rooms and show
+# places nobody gets to. Started by hand:
 #
 #   openssl req -x509 -newkey rsa:3072 -nodes -days 2 -subj /CN=pictures \
 #     -keyout key.pem -out cert.pem
 #   gh workflow run map-pictures.yml -f maps="mvm_coastrock_rc3=1231287299" \
 #     -f cert="$(cat cert.pem)"
-#   openssl cms -decrypt -inform DER -in pictures.cms -inkey key.pem | tar xz
+#   openssl cms -decrypt -binary -inform DER -in pictures.cms -inkey key.pem \
+#     -out pictures.tgz && tar xzf pictures.tgz
 #
 # The pictures are drawn from other people's map files, so they go to the
 # store and the manifest (tools/tf-assets/README.md), never to git. Anyone can
@@ -28,6 +29,11 @@ on:
       cert:
         description: Your certificate (PEM), which the pictures are encrypted for
         required: true
+        type: string
+
+      patch:
+        description: A change to try that is not pushed yet, as base commit:blob
+        default: ""
         type: string
 
 permissions:
@@ -58,6 +64,11 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - if: inputs.patch != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PATCH: ${{ inputs.patch }}
+        run: bash .github/scripts/apply-patch.sh "$PATCH"
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: 1.4.5

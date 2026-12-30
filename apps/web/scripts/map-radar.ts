@@ -37,7 +37,9 @@ import {
 	type ClipBrush,
 	cellFor,
 	FLOOR_SHADES,
+	type Played,
 	type Point,
+	type RadarBake,
 	type RadarWorld,
 	regionOf,
 } from "./map-radar/bake";
@@ -183,7 +185,7 @@ function bspOf(map: string): string | null {
 }
 
 /** The map's player clip brushes (tools/map3d/clips.py), or none. */
-export function clipsOf(map: string): ClipBrush[] | null {
+function clipsOf(map: string): ClipBrush[] | null {
 	const bsp = bspOf(map);
 	if (!bsp) {
 		return null;
@@ -230,9 +232,8 @@ function packedNavOf(map: string): NavArea[] {
 /** The map's nav mesh (map-radar/nav.ts): the one the game servers get, a
  * Workshop map's under its `<map>.ugc<id>.nav` name, else the one packed in
  * the map itself, which TF2 plays with when a server has no other. With
- * none, the bake starts from the map's cameras, and those miss a spawn
- * room that mercs or robots only drop out of. */
-export function navOf(map: string): NavArea[] {
+ * none, the bake starts from the map's cameras and its spawn points. */
+function navOf(map: string): NavArea[] {
 	const stock = join(NAVS, `${map}.nav`);
 	if (existsSync(stock)) {
 		return readNav(readFileSync(stock));
@@ -244,6 +245,48 @@ export function navOf(map: string): NavArea[] {
 			)
 		: undefined;
 	return file ? readNav(readFileSync(join(workshop, file))) : packedNavOf(map);
+}
+
+/** The spawn points of both teams (tools/nav_measure.py), or none when
+ * there is no .bsp here. */
+function spawnsOf(map: string): Point[] {
+	const bsp = bspOf(map);
+	if (!bsp) {
+		return [];
+	}
+	const run = spawnSync(
+		"python",
+		["-I", join(TOOLS, "nav_measure.py"), "--spawns", bsp],
+		{ encoding: "utf8" }
+	);
+	if (run.status !== 0) {
+		throw new Error(`nav_measure failed for ${map}: ${run.stderr}`);
+	}
+	return JSON.parse(run.stdout) as Point[];
+}
+
+/** All a map's own files say of where it is played. */
+export function playedOf(map: string): Played {
+	return {
+		clips: clipsOf(map) ?? [],
+		nav: navOf(map),
+		spawns: spawnsOf(map),
+	};
+}
+
+/** How many of the spawn points lie on a floor the picture shows. */
+function spawnsShown(bake: RadarBake, spawns: readonly Point[]): number {
+	return spawns.filter(([x, y]) => {
+		const c = Math.floor((x - bake.x0) / bake.cell);
+		const r = Math.floor((bake.y0 - y) / bake.cell);
+		return (
+			c >= 0 &&
+			r >= 0 &&
+			c < bake.width &&
+			r < bake.height &&
+			(bake.cells[r * bake.width + c] as number) >= CELL_EDGE
+		);
+	}).length;
 }
 
 interface Placed {
@@ -311,25 +354,20 @@ async function main(): Promise<void> {
 		const started = Date.now();
 		// biome-ignore lint/performance/noAwaitInLoops: one map at a time keeps memory low.
 		const { seeds, world } = await load(map);
-		const found = clipsOf(map);
-		const clips = found ?? [];
+		const played = playedOf(map);
+		const { clips = [], nav = [], spawns = [] } = played;
 		// A first, rough bake finds the play space; the picture is then made
 		// again over just that part, at the finer size it allows.
-		const nav = navOf(map);
 		const rough = bakeRadar(
 			world,
 			seeds,
 			cellFor(world, PIXELS, LEAST),
-			clips,
-			undefined,
-			nav
+			played
 		);
 		const region = regionOf(rough);
 		const cell = cellFor(world, PIXELS, LEAST, region);
 		const bake =
-			cell < rough.cell
-				? bakeRadar(world, seeds, cell, clips, region, nav)
-				: rough;
+			cell < rough.cell ? bakeRadar(world, seeds, cell, played, region) : rough;
 		writeFileSync(
 			join(OUT, `${map}.png`),
 			indexedPng(bake.width, bake.height, bake.cells, colours)
@@ -342,13 +380,13 @@ async function main(): Promise<void> {
 			y0: bake.y0,
 		});
 		console.log(
-			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${found ? `${clips.length} clips` : "no .bsp here, no clips"}, ${nav.length > 0 ? `${nav.length} nav areas` : "no nav"}, ${Date.now() - started} ms`
+			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${bspOf(map) ? `${clips.length} clips` : "no .bsp here, no clips"}, ${nav.length > 0 ? `${nav.length} nav areas` : "no nav"}, ${spawnsShown(bake, spawns)} of ${spawns.length} spawn points on it, ${Date.now() - started} ms`
 		);
 	}
 	writeFileSync(TABLE, table(placed));
 }
 
-// Only when run, not when map-overview.ts borrows load and clipsOf.
+// Only when run, not when map-overview.ts borrows load and playedOf.
 if (import.meta.main) {
 	await main();
 }

@@ -36,8 +36,8 @@ import { fileURLToPath } from "node:url";
 import { build, file, serve } from "bun";
 
 import { RADAR_MAPS } from "../src/components/portal/live-radar-maps.generated";
-import { type ClipBrush, floorHeights } from "./map-radar/bake";
-import { clipsOf, load, navOf } from "./map-radar";
+import { floorHeights } from "./map-radar/bake";
+import { load, playedOf } from "./map-radar";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const MAPS_3D = join(WEB, "public/assets/maps/3d");
@@ -160,25 +160,12 @@ function raised(
 async function floorsOf(map: string): Promise<Response> {
 	const radar = RADAR_MAPS[map] as (typeof RADAR_MAPS)[string];
 	const { seeds, world } = await load(map);
-	let clips: ClipBrush[] = [];
-	try {
-		clips = clipsOf(map) ?? [];
-	} catch {
-		// No Python or numpy here: the floors are near enough without clips.
-	}
-	const floors = floorHeights(
-		world,
-		seeds,
-		radar.cell,
-		clips,
-		{
-			maxX: radar.x0 + radar.width * radar.cell,
-			maxY: radar.y0,
-			minX: radar.x0,
-			minY: radar.y0 - radar.height * radar.cell,
-		},
-		navOf(map)
-	);
+	const floors = floorHeights(world, seeds, radar.cell, playedOf(map), {
+		maxX: radar.x0 + radar.width * radar.cell,
+		maxY: radar.y0,
+		minX: radar.x0,
+		minY: radar.y0 - radar.height * radar.cell,
+	});
 	const { columns, rows } = floors;
 	const cells = columns * rows;
 	// The page reads the cut's edge between cells, so it runs smooth: the

@@ -11,6 +11,10 @@
 // A map with a nav mesh (nav.ts) says itself where it is played: the fill
 // then starts on the nav areas instead, and floors far from every one of
 // them (the ground past a cliff, a roof a seed landed on) are left out.
+//
+// The map's spawn points are always starts, mesh or no mesh: robots only
+// drop out of their spawn room, so no fill from outside gets into it, and
+// many a mesh leaves it out.
 
 import { type ClipBrush, markClips } from "./clips";
 import {
@@ -22,7 +26,7 @@ import {
 	type RadarWorld,
 } from "./grid";
 import { type NavArea, navCells } from "./nav";
-import { besides, type Point, reachedFloors, walk } from "./reach";
+import { besides, cellsAround, type Point, reachedFloors, walk } from "./reach";
 
 export type { ClipBrush } from "./clips";
 export type { RadarWorld } from "./grid";
@@ -60,6 +64,9 @@ const MARGIN_HU = 104;
 /** A patch of floor apart from the rest smaller than this part of the
  * largest is left out. */
 const SPECK = 0.03;
+/** How far from a spawn point its floors are kept, as the walk goes, in HU:
+ * the spawn room and the way out of it. */
+const NEAR_SPAWN = 768;
 /** How thick, in cells, the walls around the walked floors are drawn. */
 const WALL = 2;
 
@@ -140,8 +147,8 @@ function shownHeights(floors: Floors, reached: Uint8Array): Float32Array {
 
 /** Clears the patches of floor that stand apart from the play space and are
  * a small part of it: a seed that landed on a roof, a ledge seen through a
- * window. */
-function dropSpecks(shown: Float32Array, grid: Grid): void {
+ * window. A patch with a `spawn` cell on it stays, however small. */
+function dropSpecks(shown: Float32Array, grid: Grid, spawn: Uint8Array): void {
 	const label = new Int32Array(shown.length).fill(-1);
 	const sizes: number[] = [];
 	for (let start = 0; start < shown.length; start += 1) {
@@ -155,9 +162,10 @@ function dropSpecks(shown: Float32Array, grid: Grid): void {
 		}
 	}
 	const keep = sizes.reduce((most, size) => Math.max(most, size), 0) * SPECK;
+	const lived = new Set(label.filter((_, i) => spawn[i]));
 	for (let i = 0; i < shown.length; i += 1) {
 		const id = label[i] as number;
-		if (id >= 0 && (sizes[id] as number) < keep) {
+		if (id >= 0 && (sizes[id] as number) < keep && !lived.has(id)) {
 			shown[i] = Number.NaN;
 		}
 	}
@@ -235,54 +243,63 @@ export interface FloorHeights extends Grid {
 	heights: Float32Array;
 }
 
+/** What a map's own file says of where it is played, each empty when the
+ * file is not at hand or has none. */
+export interface Played {
+	/** The player clip brushes. */
+	clips?: readonly ClipBrush[];
+	nav?: readonly NavArea[];
+	/** The spawn points of both teams, in HU. */
+	spawns?: readonly Point[];
+}
+
 export function floorHeights(
 	world: RadarWorld,
 	seeds: readonly Point[],
 	cell: number,
-	clips: readonly ClipBrush[] = [],
-	region?: Region,
-	nav: readonly NavArea[] = []
+	{ clips = [], nav = [], spawns = [] }: Played = {},
+	region?: Region
 ): FloorHeights {
 	const grid = gridFor(world, cell, region);
 	const floors = findFloors(world, grid);
 	markBlocked(world, grid, floors);
 	markClips(clips, grid, floors);
 	const played = nav.length > 0 ? navCells(grid, nav, SPECK) : null;
-	const starts = played && played.seeds.length > 0 ? played.seeds : seeds;
-	const onNav = starts !== seeds;
+	const onNav = played !== null && played.seeds.length > 0;
 	const heights = shownHeights(
 		floors,
-		reachedFloors(grid, floors, starts, onNav)
+		onNav
+			? reachedFloors(grid, floors, [...spawns, ...played.seeds], [])
+			: reachedFloors(grid, floors, spawns, seeds)
 	);
-	if (played && onNav) {
+	const home = cellsAround(grid, floors, spawns, NEAR_SPAWN / cell);
+	if (onNav) {
 		for (let i = 0; i < heights.length; i += 1) {
-			if (!played.near[i]) {
+			if (!(played.near[i] || home[i])) {
 				heights[i] = Number.NaN;
 			}
 		}
 	}
-	dropSpecks(heights, grid);
+	dropSpecks(heights, grid, cellsAround(grid, floors, spawns, 0));
 	return { ...grid, heights };
 }
 
 /** Bakes the radar picture of a map from its triangles and the points the
- * fill starts from: its nav mesh when it has one, else where the map's
- * cameras look. */
+ * fill starts from: its spawn points, and its nav mesh when it has one, else
+ * where the map's cameras look. */
 export function bakeRadar(
 	world: RadarWorld,
 	seeds: readonly Point[],
 	cell: number,
-	clips: readonly ClipBrush[] = [],
-	region?: Region,
-	nav: readonly NavArea[] = []
+	played: Played = {},
+	region?: Region
 ): RadarBake {
 	const { heights: shown, ...grid } = floorHeights(
 		world,
 		seeds,
 		cell,
-		clips,
-		region,
-		nav
+		played,
+		region
 	);
 	const { heights, maxC, maxR, minC, minR } = extentOf(shown, grid);
 	const low = heights[Math.floor(heights.length * 0.03)] as number;
