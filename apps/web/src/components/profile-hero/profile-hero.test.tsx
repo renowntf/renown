@@ -2,16 +2,23 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import type { ProfileStatSource } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { ChosenStats as ChosenStatsType } from "./stat-picker";
+import type {
+	ChosenStats as ChosenStatsType,
+	EditStats as EditStatsType,
+} from "./stat-picker";
 import type { StatTiles as StatTilesType } from "./stat-tiles";
+import type { picksFrom as picksFromType } from "./use-profile-stats";
 
 let ChosenStats: typeof ChosenStatsType;
+let EditStats: typeof EditStatsType;
+let picksFrom: typeof picksFromType;
 let StatTiles: typeof StatTilesType;
 
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ ChosenStats } = await import("./stat-picker"));
+	({ ChosenStats, EditStats } = await import("./stat-picker"));
 	({ StatTiles } = await import("./stat-tiles"));
+	({ picksFrom } = await import("./use-profile-stats"));
 });
 
 const SOURCE: ProfileStatSource = {
@@ -70,5 +77,38 @@ describe("the chosen stats in the picker", () => {
 		expect(
 			renderToStaticMarkup(<ChosenStats keys={[]} onMove={NO_MOVE} />)
 		).toContain("Your profile shows the usual stats.");
+	});
+});
+
+describe("the button under your own stats", () => {
+	const steamId = "76561198000000001";
+	const under = (answer: unknown) => {
+		const { failed, keys } = picksFrom(answer, steamId);
+		return renderToStaticMarkup(
+			<EditStats
+				source={SOURCE}
+				stats={{
+					done: true,
+					failed,
+					picks: keys,
+					retry: NO_MOVE,
+					save: () => Promise.resolve(false),
+				}}
+			/>
+		);
+	};
+
+	test("opens the picker once your picks are read, also with none", () => {
+		expect(under({ statDisplays: ["healing"] })).toContain("Edit stats");
+		expect(under({ statDisplays: [] })).toContain("Edit stats");
+	});
+
+	test("is Try again when they could not be read", () => {
+		for (const answer of [null, { error: "Down" }]) {
+			const markup = under(answer);
+			expect(markup).toContain("Your picked stats did not load.");
+			expect(markup).toContain("Try again");
+			expect(markup).not.toContain("Edit stats");
+		}
 	});
 });

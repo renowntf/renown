@@ -4,8 +4,9 @@
 // Your own: `GET /api/renown/showcase`, saved with `PUT { slots }`. Another
 // merc's: `GET /api/renown/showcase/player/:steamId`. Your own answer also
 // lists `choices`, everything the API lets you feature, so the picker offers
-// only what a save keeps. Until the API has a showcase, your own is kept in
-// this browser so the shelf still works.
+// only what a save keeps. An API without a showcase answers 404: your own is
+// kept in this browser then, so the shelf still works. Any other answer is a
+// failure, and nothing is saved over a showcase that did not load.
 
 import { env } from "@renown/env/web";
 import { cleanShowcase } from "@renown/game-data";
@@ -37,6 +38,45 @@ function keysOf(
 		: null;
 }
 
+export type ShowcaseStatus = "failed" | "loading" | "ready";
+
+/** Your showcase as a page knows it. */
+export interface MyShowcaseLoad {
+	/** Everything the API lets you feature; null when it did not say. */
+	choices: readonly string[] | null;
+	slots: readonly string[];
+	status: ShowcaseStatus;
+	/** True when the API keeps it; false when it lives in this browser. */
+	synced: boolean;
+}
+
+const LOADING: MyShowcaseLoad = {
+	choices: null,
+	slots: [],
+	status: "loading",
+	synced: false,
+};
+
+/** What an answer to `GET /api/renown/showcase` means. The status is 0 when
+ * none came. */
+export function readMyShowcase(
+	httpStatus: number,
+	answer: unknown
+): MyShowcaseLoad {
+	const slots = httpStatus === 200 ? slotsOf(answer) : null;
+	if (slots) {
+		return {
+			choices: keysOf(answer, "choices"),
+			slots,
+			status: "ready",
+			synced: true,
+		};
+	}
+	return httpStatus === 404
+		? { ...LOADING, slots: readLocal(), status: "ready" }
+		: { ...LOADING, status: "failed" };
+}
+
 /** What a save did: ok false when nothing was saved. */
 export interface ShowcaseSaveResult {
 	ok: boolean;
@@ -45,22 +85,20 @@ export interface ShowcaseSaveResult {
 }
 
 /** Your own showcase, and a way to save it. */
-export function useMyShowcase(authenticated: boolean): {
-	/** Everything the API lets you feature; null when it did not say. */
-	choices: readonly string[] | null;
+export function useMyShowcase(authenticated: boolean): MyShowcaseLoad & {
+	/** Asks again after a failure. */
+	retry: () => void;
 	save: (slots: readonly string[]) => Promise<ShowcaseSaveResult>;
-	slots: readonly string[];
-	/** True when the API keeps it; false when it lives in this browser. */
-	synced: boolean;
 } {
-	const [slots, setSlots] = useState<readonly string[]>([]);
-	const [choices, setChoices] = useState<readonly string[] | null>(null);
-	const [synced, setSynced] = useState(false);
+	const [load, setLoad] = useState<MyShowcaseLoad>(LOADING);
+	const [turn, setTurn] = useState(0);
+	const retry = useCallback(() => setTurn((count) => count + 1), []);
+	const { status: loaded, synced } = load;
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: turn asks again
 	useEffect(() => {
+		setLoad(LOADING);
 		if (!authenticated) {
-			setSlots([]);
-			setChoices(null);
 			return;
 		}
 		const controller = new AbortController();
@@ -69,23 +107,26 @@ export function useMyShowcase(authenticated: boolean): {
 			credentials: "include",
 			signal: controller.signal,
 		})
-			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) => {
-				const served = slotsOf(answer);
-				setSynced(served !== null);
-				setSlots(served ?? readLocal());
-				setChoices(keysOf(answer, "choices"));
-			})
-			.catch(() => {
+			.then(async (response) =>
+				readMyShowcase(
+					response.status,
+					response.ok ? await response.json() : null
+				)
+			)
+			.catch(() => readMyShowcase(0, null))
+			.then((next) => {
 				if (!controller.signal.aborted) {
-					setSlots(readLocal());
+					setLoad(next);
 				}
 			});
 		return () => controller.abort();
-	}, [authenticated]);
+	}, [authenticated, turn]);
 
 	const save = useCallback(
 		async (next: readonly string[]): Promise<ShowcaseSaveResult> => {
+			if (loaded !== "ready") {
+				return { ok: false, refused: [] };
+			}
 			const clean = cleanShowcase(next);
 			let answer: unknown = null;
 			let status = 0;
@@ -107,9 +148,12 @@ export function useMyShowcase(authenticated: boolean): {
 			const served = slotsOf(answer);
 			if (served) {
 				// The shelf shows what the API kept, never more.
-				setSlots(served);
-				setSynced(true);
-				setChoices((current) => keysOf(answer, "choices") ?? current);
+				setLoad((current) => ({
+					choices: keysOf(answer, "choices") ?? current.choices,
+					slots: served,
+					status: "ready",
+					synced: true,
+				}));
 				return { ok: true, refused: keysOf(answer, "refused") ?? [] };
 			}
 			if (synced || status !== 404) {
@@ -117,7 +161,7 @@ export function useMyShowcase(authenticated: boolean): {
 				return { ok: false, refused: [] };
 			}
 			// No showcase on this API: keep it in this browser.
-			setSlots(clean);
+			setLoad((current) => ({ ...current, slots: clean }));
 			try {
 				localStorage.setItem(LOCAL_KEY, JSON.stringify(clean));
 			} catch {
@@ -125,10 +169,10 @@ export function useMyShowcase(authenticated: boolean): {
 			}
 			return { ok: true, refused: [] };
 		},
-		[synced]
+		[loaded, synced]
 	);
 
-	return { choices, save, slots, synced };
+	return { ...load, retry, save };
 }
 
 /** Another merc's showcase, for their profile: null while unknown or when

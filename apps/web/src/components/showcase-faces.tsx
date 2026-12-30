@@ -10,12 +10,14 @@ import {
 	CLASS_MASTERY,
 	findMapById,
 	getSeasonLevelBadge,
+	halloweenBoss,
 	MASTERY_RANKS,
 	MVM_ROBOTS,
 	parseShowcaseKey,
 	robotHeadBadge,
 	robotHeadStill,
 	SPELLS,
+	serviceBadge,
 } from "@renown/game-data";
 import type { ReactNode } from "react";
 
@@ -26,7 +28,7 @@ import { mapThumbnail } from "./playlist-data";
 import { AchievementCoin } from "./portal/achievements-view";
 import { MasteryEmblem } from "./portal/class-mastery";
 import { CollectorLevelSeal } from "./portal/collector-book";
-import { PaintedMedal } from "./portal/painted-medals";
+import { PaintedMedal, ServiceMedal } from "./portal/painted-medals";
 import { spellArt } from "./portal/shared";
 import { RobotHead } from "./robot-head";
 
@@ -153,6 +155,36 @@ function paintedFace(item: ShowcaseItem): ShowcaseFace | null {
 						sub: "Spell token",
 					}
 				: null;
+		}
+		case "boss": {
+			const boss = halloweenBoss(item.bossId);
+			return boss
+				? {
+						art: (
+							<span className="sc-robot" data-kind="boss">
+								{/* biome-ignore lint/performance/noImgElement: small local picture */}
+								<img
+									alt=""
+									height={64}
+									src={`/assets/renown/bosses/${boss.gameId}.png`}
+									width={64}
+								/>
+							</span>
+						),
+						group: "Halloween bosses",
+						label: boss.name,
+						sub: "Boss defeated",
+					}
+				: null;
+		}
+		case "service": {
+			const badge = serviceBadge(item.years);
+			return {
+				art: <ServiceMedal badge={badge} />,
+				group: "Medals and badges",
+				label: badge.name,
+				sub: "Years of Service",
+			};
 		}
 		default:
 			return null;

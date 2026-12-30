@@ -8,7 +8,7 @@ import type { PlayerStatSheet, TimerPlayer } from "@renown/game-data";
 
 import { MemberCardChip } from "../id-card/id-card-chip";
 import type { StatLoad } from "../use-mvm-stats";
-import { StatPicker } from "./stat-picker";
+import { EditStats } from "./stat-picker";
 import { StatTiles } from "./stat-tiles";
 import { useProfileStats } from "./use-profile-stats";
 
@@ -24,26 +24,24 @@ export function ProfileHero({
 	player: TimerPlayer;
 	sheet: StatLoad<PlayerStatSheet>;
 }) {
-	const { done, picks, save } = useProfileStats(player.steamId);
+	const stats = useProfileStats(player.steamId);
 	const source = {
 		career: sheet.status === "ready" ? sheet.data.career : null,
 		records: player,
 	};
-	const ready = done && sheet.status !== "loading";
+	const ready = stats.done && sheet.status !== "loading";
 	return (
 		<div className="ph" data-loading={ready ? undefined : ""}>
 			{ready ? (
 				<StatTiles
 					label={`${player.displayName}'s stats`}
-					picks={picks}
+					picks={stats.picks}
 					source={source}
 				/>
 			) : null}
 			<div className="ph-row">
 				<MemberCardChip name={player.displayName} steamId={player.steamId} />
-				{own && ready ? (
-					<StatPicker onSave={save} picks={picks} source={source} />
-				) : null}
+				{own && ready ? <EditStats source={source} stats={stats} /> : null}
 			</div>
 		</div>
 	);

@@ -11,6 +11,8 @@ import { useCallback, useEffect, useState } from "react";
 const NO_PICKS: readonly string[] = [];
 
 interface Picks {
+	/** The picks could not be read: `keys` says nothing about them. */
+	failed: boolean;
 	keys: readonly string[];
 	steamId: string;
 }
@@ -18,15 +20,28 @@ interface Picks {
 export interface ProfileStats {
 	/** The answer is in, or could not be had. */
 	done: boolean;
+	/** The picks could not be read, so the usual six stand in. */
+	failed: boolean;
 	picks: readonly string[];
+	/** Asks again after a failure. */
+	retry: () => void;
 	/** Saves your own picks; false when nothing was saved. */
 	save: (next: readonly string[]) => Promise<boolean>;
+}
+
+/** What an answer to the read means; null when none could be read. */
+export function picksFrom(answer: unknown, steamId: string): Picks {
+	const keys = parseProfileStats(answer);
+	return { failed: keys === null, keys: keys ?? NO_PICKS, steamId };
 }
 
 /** The picks of one merc; none without a Steam id. */
 export function useProfileStats(steamId: string | null): ProfileStats {
 	const [load, setLoad] = useState<Picks | null>(null);
+	const [turn, setTurn] = useState(0);
+	const retry = useCallback(() => setTurn((count) => count + 1), []);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: turn asks again
 	useEffect(() => {
 		if (!steamId) {
 			return;
@@ -40,17 +55,14 @@ export function useProfileStats(steamId: string | null): ProfileStats {
 			{ cache: "no-store", signal: controller.signal }
 		)
 			.then((response) => (response.ok ? response.json() : null))
-			.then((answer: unknown) =>
-				setLoad({ keys: parseProfileStats(answer) ?? NO_PICKS, steamId })
-			)
-			.catch(() => {
-				// No answer: the usual six stand in.
+			.catch(() => null)
+			.then((answer: unknown) => {
 				if (!controller.signal.aborted) {
-					setLoad({ keys: NO_PICKS, steamId });
+					setLoad(picksFrom(answer, steamId));
 				}
 			});
 		return () => controller.abort();
-	}, [steamId]);
+	}, [steamId, turn]);
 
 	const save = useCallback(
 		async (next: readonly string[]): Promise<boolean> => {
@@ -74,7 +86,7 @@ export function useProfileStats(steamId: string | null): ProfileStats {
 					return false;
 				}
 				// The hero shows what the API kept.
-				setLoad({ keys: kept, steamId });
+				setLoad({ failed: false, keys: kept, steamId });
 				return true;
 			} catch {
 				return false;
@@ -86,7 +98,9 @@ export function useProfileStats(steamId: string | null): ProfileStats {
 	const mine = load?.steamId === steamId ? load : null;
 	return {
 		done: mine !== null,
+		failed: mine?.failed ?? false,
 		picks: mine?.keys ?? NO_PICKS,
+		retry,
 		save,
 	};
 }

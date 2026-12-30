@@ -7,21 +7,21 @@ import { Rule } from "../portal/shared";
 import { parseTimerPlayer } from "../timer-parse";
 import { usePlayerStatSheet } from "../use-mvm-stats";
 import { useTimerAnswer } from "../use-timer";
-import { StatPicker } from "./stat-picker";
+import { EditStats } from "./stat-picker";
 import { StatTiles } from "./stat-tiles";
 import { useProfileStats } from "./use-profile-stats";
 
 import "../../styles/profile-hero.css";
 
 export function MyProfileStats({ steamId }: { steamId: string | null }) {
-	const { done, picks, save } = useProfileStats(steamId);
+	const stats = useProfileStats(steamId);
 	const sheet = usePlayerStatSheet(steamId);
 	const player = useTimerAnswer(
 		steamId ? `/players/${encodeURIComponent(steamId)}` : null,
 		parseTimerPlayer
 	);
 	const ready =
-		done && sheet.status !== "loading" && player.status !== "loading";
+		stats.done && sheet.status !== "loading" && player.status !== "loading";
 	if (!(steamId && ready)) {
 		return null;
 	}
@@ -32,9 +32,13 @@ export function MyProfileStats({ steamId }: { steamId: string | null }) {
 	return (
 		<section aria-label="Your profile stats" className="ph ph--mine">
 			<Rule>Your profile stats</Rule>
-			<StatTiles label="Your profile stats" picks={picks} source={source} />
+			<StatTiles
+				label="Your profile stats"
+				picks={stats.picks}
+				source={source}
+			/>
 			<div className="ph-row">
-				<StatPicker onSave={save} picks={picks} source={source} />
+				<EditStats source={source} stats={stats} />
 			</div>
 		</section>
 	);

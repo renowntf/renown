@@ -48,11 +48,11 @@ describe("Stats > Leaderboards", () => {
 	const empty = withBoards({ career: [], mission: [], season: [], wave: [] });
 
 	test("zero rows: nothing, every kind open or not", () => {
-		expect(render(<Boards snapshot={empty} />)).toBe(
+		expect(render(<Boards mySteamId={null} snapshot={empty} />)).toBe(
 			'<div class="sv-cols sv-fixed"></div>'
 		);
 		answer(store.gateRead, only("leaderboards", "servers", "runs"));
-		expect(render(<Boards snapshot={empty} />)).toBe(
+		expect(render(<Boards mySteamId={null} snapshot={empty} />)).toBe(
 			'<div class="sv-cols sv-fixed"></div>'
 		);
 	});
@@ -61,6 +61,7 @@ describe("Stats > Leaderboards", () => {
 		answer(store.gateRead, only("leaderboards"));
 		const html = render(
 			<Boards
+				mySteamId={null}
 				snapshot={withBoards({ ...empty.leaderboards, career: [MERC_ROW] })}
 			/>
 		);
@@ -74,6 +75,7 @@ describe("Stats > Leaderboards", () => {
 		answer(store.gateRead, only("leaderboards"));
 		const html = render(
 			<Boards
+				mySteamId={null}
 				snapshot={withBoards({ career: [MERC_ROW], season: [MERC_ROW] })}
 			/>
 		);
@@ -87,13 +89,37 @@ describe("Stats > Leaderboards", () => {
 	test("the level boards join the picker only with rows", () => {
 		answer(store.gateRead, only("leaderboards", "levels", "weapons"));
 		const snapshot = withBoards({ career: [MERC_ROW] });
-		expect(render(<Boards snapshot={snapshot} />)).not.toContain("Class level");
+		const boards = () =>
+			render(<Boards mySteamId={null} snapshot={snapshot} />);
+		expect(boards()).not.toContain("Class level");
 		answer(entities.levelPicksRead, { ...NO_LEVEL_PICKS, class: ["pyro"] });
-		const html = render(<Boards snapshot={snapshot} />);
+		const html = boards();
 		expect(html).toContain("Class level");
 		expect(html).not.toContain("All classes");
 		expect(html).not.toContain("Weapon level");
 		expect(html).not.toContain("Quartermaster");
+	});
+
+	test("your own row is found by Steam id, never by name", () => {
+		answer(store.gateRead, only("leaderboards"));
+		const mine = "76561198000000001";
+		const { profile } = withBoards({});
+		const boards = (row: { displayName: string; steamId?: string }) =>
+			render(
+				<Boards
+					mySteamId={mine}
+					snapshot={withBoards(
+						{ career: [{ ...MERC_ROW, ...row }] },
+						{ profile: { ...profile, displayName: "Merc One" } }
+					)}
+				/>
+			);
+		const own = 'class="sv-mine"';
+		expect(boards({ displayName: "Old Name", steamId: mine })).toContain(own);
+		expect(
+			boards({ displayName: "Merc One", steamId: "76561198000000002" })
+		).not.toContain(own);
+		expect(boards({ displayName: "Merc One" })).not.toContain(own);
 	});
 
 	test("the level picks: every class and weapon with rows, none without", () => {

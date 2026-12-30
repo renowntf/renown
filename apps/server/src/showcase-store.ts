@@ -7,6 +7,8 @@ import {
 	isChargeMasteryId,
 	parseShowcaseKey,
 	type RenownAdminConfig,
+	SERVICE_BADGE_MAX_YEARS,
+	showcaseKey,
 } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Db } from "mongodb";
@@ -41,7 +43,9 @@ import type { StoredProfile } from "./store";
 //   service:<years>               a Years of Service club badge earned
 //
 // Saving keeps only keys the merc owns. Reading checks again, so an item the
-// merc no longer has (a spent spell token) drops off the shelf.
+// merc no longer has (a spent spell token) drops off the shelf, and a coin, a
+// shield, the Collector level or a service badge shows at the tier the merc
+// has now. The picker offers only that tier (`showcaseChoices`).
 
 export const SHOWCASES = "renown_showcases";
 
@@ -152,12 +156,50 @@ export function showcaseChoices(owned: ShowcaseOwnership): string[] {
 	return keys.filter((key) => ownsShowcaseKey(owned, key));
 }
 
-/** The keys of a list the merc owns, in order. */
+/** The key of an owned item at the tier the merc has reached. */
+function atReachedTier(owned: ShowcaseOwnership, key: string): string {
+	const item = parseShowcaseKey(key);
+	switch (item?.kind) {
+		case "coin":
+			return showcaseKey({
+				...item,
+				tier: owned.coins.get(item.achievementId) ?? item.tier,
+			});
+		case "collector":
+			return showcaseKey({
+				...item,
+				level: Math.min(owned.collectorLevel, 50),
+			});
+		case "mastery":
+			return showcaseKey({
+				...item,
+				rank: Math.min(owned.mastery.get(item.classId) ?? item.rank, 5),
+			});
+		case "service":
+			return showcaseKey({
+				...item,
+				years: Math.min(owned.serviceYears, SERVICE_BADGE_MAX_YEARS),
+			});
+		default:
+			return key;
+	}
+}
+
+/**
+ * The saved keys the merc still owns, in order, each at the tier reached
+ * since. Two slots that end on the same item become one.
+ */
 export function ownedShowcase(
 	owned: ShowcaseOwnership,
 	keys: readonly unknown[]
 ): string[] {
-	return cleanShowcase(keys).filter((key) => ownsShowcaseKey(owned, key));
+	return [
+		...new Set(
+			cleanShowcase(keys)
+				.filter((key) => ownsShowcaseKey(owned, key))
+				.map((key) => atReachedTier(owned, key))
+		),
+	];
 }
 
 /** Everything a merc owns that a showcase can feature. */

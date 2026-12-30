@@ -12,7 +12,6 @@
 // board to one region's mercs; the picker keeps the boards everyone has.
 
 import {
-	DEFAULT_PROFILE,
 	findMapById,
 	type LeaderboardEntry,
 	type LeaderboardSnapshot,
@@ -81,15 +80,9 @@ function unitOf(scope: Scope, unit: string): string {
 	return scope === "mission" ? "clear" : unit;
 }
 
-/** The signed-in merc's name, lower case; the board has no Steam ids. */
-function myNameOf(snapshot: PortalSnapshot): string {
-	return snapshot.profile.displayName === DEFAULT_PROFILE.displayName
-		? ""
-		: snapshot.profile.displayName.trim().toLowerCase();
-}
-
-function isMe(row: LeaderboardEntry, myName: string): boolean {
-	return myName !== "" && row.displayName.trim().toLowerCase() === myName;
+/** Names are not unique, so a row without a Steam id is nobody's own. */
+function isMe(row: LeaderboardEntry, mySteamId: string | null): boolean {
+	return mySteamId !== null && row.steamId === mySteamId;
 }
 
 /** The level board on show: the one asked for while it has rows, else the
@@ -134,10 +127,17 @@ function noteOf(
 	return chosen.label;
 }
 
-export function StatsBoards({ snapshot }: { snapshot: PortalSnapshot }) {
+export function StatsBoards({
+	mySteamId,
+	snapshot,
+}: {
+	/** The signed-in merc, to mark their row; null for a guest. */
+	mySteamId: string | null;
+	snapshot: PortalSnapshot;
+}) {
 	return (
 		<div className="sv-cols sv-fixed">
-			<Leaderboards snapshot={snapshot} />
+			<Leaderboards mySteamId={mySteamId} snapshot={snapshot} />
 			<StatsSide snapshot={snapshot} />
 		</div>
 	);
@@ -171,7 +171,7 @@ function rowsOf(
 function placesOf(
 	scope: Scope,
 	podium: readonly LeaderboardEntry[],
-	myName: string
+	mySteamId: string | null
 ): PodiumPlace[] {
 	return podium.map((row) => {
 		const map = row.mapId
@@ -186,12 +186,18 @@ function placesOf(
 			steamId: row.steamId ?? undefined,
 			unit: unitOf(scope, row.unit),
 			value: scoreOf(scope, row.value),
-			you: isMe(row, myName),
+			you: isMe(row, mySteamId),
 		};
 	});
 }
 
-function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
+function Leaderboards({
+	mySteamId,
+	snapshot,
+}: {
+	mySteamId: string | null;
+	snapshot: PortalSnapshot;
+}) {
 	const [picked, setScope] = useBackState<Scope>("boards:scope", "season");
 	const [query, setQuery] = useBackState("boards:query", "");
 	const scopes = useLeaderboardScopes(snapshot);
@@ -237,11 +243,10 @@ function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
 	const chosen: ScopeEntry = { id: scope, label: LABELS[scope] };
 	const board = levelOpen ? [] : (boards[scope] ?? []);
 	const rows = rowsOf(boards, scopes, chosen, search, board);
-	const myName = myNameOf(snapshot);
-	const places = placesOf(scope, search ? [] : board.slice(0, 3), myName);
+	const places = placesOf(scope, search ? [] : board.slice(0, 3), mySteamId);
 	// Your own place on the open board, pinned under the ranks when you are on it.
 	const mine =
-		search || levelOpen ? undefined : board.find((row) => isMe(row, myName));
+		search || levelOpen ? undefined : board.find((row) => isMe(row, mySteamId));
 	const picker = pickerShown(options);
 	const note = noteOf(search, picker, levelOpen ? level : null, chosen);
 
@@ -296,7 +301,7 @@ function Leaderboards({ snapshot }: { snapshot: PortalSnapshot }) {
 				{level && levelOpen ? (
 					<LevelBoardPanel
 						choices={levels}
-						myName={myName}
+						mySteamId={mySteamId}
 						onRoute={setLevel}
 						route={level}
 					/>

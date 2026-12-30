@@ -4,7 +4,11 @@ import {
 	formatBars,
 	HISTORY_PAGE,
 	type HistoryLine,
+	isTradableCosmetic,
 	parseAccountHistory,
+	TRADE_BARS_ID,
+	type TradeStack,
+	tradeItemOf,
 } from "@renown/game-data";
 import { ACCOUNT_LEDGER, ACCOUNT_MARKS } from "./account-history/ledger";
 import {
@@ -256,6 +260,44 @@ describe("the pages", () => {
 		expect(new Set(seen.map((line) => line.id)).size).toBe(96);
 		const times = seen.map((line) => line.at);
 		expect(times).toEqual([...times].sort().reverse());
+	});
+
+	test("a trade with nothing to tell takes no place on the page", async () => {
+		const item = COSMETIC_CATALOG.find(isTradableCosmetic);
+		if (!item) {
+			throw new Error("The Store sells nothing to trade");
+		}
+		const thing: TradeStack = { count: 1, itemId: tradeItemOf(item.id) };
+		const price: TradeStack = { count: 50, itemId: TRADE_BARS_ID };
+		const trade = (minutes: number, gave: TradeStack[], got: TradeStack[]) => ({
+			_id: `example-${minutes}:${ada.steamId}`,
+			at: at(minutes),
+			gave,
+			got,
+			partner: ben.steamId,
+			partnerName: ben.name,
+			reversal: false,
+			steamId: ada.steamId,
+			tradeId: `example-${minutes}`,
+		});
+		const many = Array.from({ length: HISTORY_PAGE + 5 }, (_, index) => index);
+		database.seed("renown_trade_history", [
+			trade(0, [], [thing]),
+			// Newer: each gave the item for bars. Newest: only bars moved.
+			...many.map((index) => trade(1 + index, [thing], [price])),
+			...many.map((index) => trade(100 + index, [price], [])),
+		]);
+		signIn(ada);
+		const gained = await read("?kind=items&way=gained");
+		expect(gained.lines.map(({ amount, at: when }) => [amount, when])).toEqual([
+			[1, at(0).toISOString()],
+		]);
+		expect(gained.next).toBeNull();
+		for (const query of ["?kind=items&way=spent", "?kind=items"]) {
+			const { lines, next } = await read(query);
+			expect(lines).toHaveLength(HISTORY_PAGE);
+			expect(next).not.toBeNull();
+		}
 	});
 
 	test("a page that is not one is refused", async () => {

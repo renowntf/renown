@@ -135,6 +135,11 @@ function matches(
 	filter: FakeMongoFilter
 ): boolean {
 	return Object.entries(filter).every(([key, expected]) => {
+		if (key === "$or") {
+			return (expected as FakeMongoFilter[]).some((or) =>
+				matches(document, or)
+			);
+		}
 		const actual = readPath(document, key);
 		if (expected instanceof RegExp) {
 			return typeof actual === "string" && expected.test(actual);
@@ -181,6 +186,12 @@ function matches(
 				return Array.isArray(actual)
 					? !actual.some((entry) => sameValue(entry, operand))
 					: !sameValue(actual, operand);
+			}
+			if (operator === "$elemMatch") {
+				return (
+					Array.isArray(actual) &&
+					actual.some((entry) => matches(entry, operand as FakeMongoFilter))
+				);
 			}
 			return sameValue(actual, expected);
 		});

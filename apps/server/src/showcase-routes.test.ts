@@ -298,6 +298,45 @@ describe("Profile showcase", () => {
 		);
 	});
 
+	test("a coin and a shield move up with the next tier, in one case", async () => {
+		const rank = (n: number) => ({
+			completed: true,
+			id: `class-mastery-pyro-${n}`,
+			progress: 100,
+		});
+		await sync({ contracts: [rank(1)], stats: { robotsKilled: 100 } });
+		as(ada);
+		await put(["coin:scrap-merchant:0", "grade:1", "mastery:pyro:1"]);
+		await sync({
+			contracts: [rank(1), rank(2)],
+			stats: { robotsKilled: 1000 },
+		});
+		const risen = ["coin:scrap-merchant:1", "grade:1", "mastery:pyro:2"];
+		const own = (await (await request("/api/renown/showcase")).json()) as {
+			choices: string[];
+			slots: string[];
+		};
+		expect(own.slots).toEqual(risen);
+		// The picker offers what stands on the shelf.
+		expect(own.choices).toEqual(expect.arrayContaining(risen));
+		const shelf = async () =>
+			(
+				(await (
+					await request(`/api/renown/showcase/player/${ada.steamId}`)
+				).json()) as { slots: string[] }
+			).slots;
+		expect(await shelf()).toEqual(risen);
+		// A read writes nothing.
+		expect(database.documents("renown_showcases")[0]?.slots).toEqual([
+			"coin:scrap-merchant:0",
+			"grade:1",
+			"mastery:pyro:1",
+		]);
+		// Two tiers of one coin, saved before and after it was struck again.
+		await put(["coin:scrap-merchant:0", "coin:scrap-merchant:1", "grade:1"]);
+		expect(await shelf()).toEqual(["coin:scrap-merchant:1", "grade:1"]);
+	});
+
 	test("recruitment and profile badges can be featured, also without Steam", async () => {
 		testEnv.RENOWN_PLAY = "closed";
 		try {

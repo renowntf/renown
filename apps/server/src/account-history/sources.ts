@@ -11,6 +11,7 @@ import {
 	type RenownAdminConfig,
 	SMISSMAS_CONTRACTS,
 	serviceBadgeName,
+	TRADE_BARS_ID,
 	tradeStackWords,
 	withGameServerContracts,
 } from "@renown/game-data";
@@ -133,6 +134,18 @@ function tradeLines(
 	];
 }
 
+/** A side of a trade that moved more than bars, which have no line here. */
+const MOVED = { $elemMatch: { itemId: { $ne: TRADE_BARS_ID } } };
+
+/** The trades with a line for the way asked for. One without a line would
+ * still take a place on the page. */
+function movedThings(way: HistoryFilter["way"]): Record<string, unknown> {
+	if (way === null) {
+		return { $or: [{ gave: MOVED }, { got: MOVED }] };
+	}
+	return { [way === "gained" ? "got" : "gave"]: MOVED };
+}
+
 export const HISTORY_SOURCES: readonly HistorySource[] = [
 	{
 		collection: ACCOUNT_LEDGER,
@@ -142,8 +155,7 @@ export const HISTORY_SOURCES: readonly HistorySource[] = [
 		lines: (doc) => [
 			{
 				amount: typeof doc.amount === "number" ? doc.amount : 0,
-				kind:
-					doc.kind === "items" || doc.kind === "tokens" ? doc.kind : "xp",
+				kind: doc.kind === "items" || doc.kind === "tokens" ? doc.kind : "xp",
 				name: words(doc.name),
 				reason: words(doc.reason),
 				source: words(doc.source),
@@ -273,7 +285,7 @@ export const HISTORY_SOURCES: readonly HistorySource[] = [
 		gains: false,
 		kinds: ["items"],
 		lines: tradeLines,
-		where: () => ({}),
+		where: ({ way }) => movedThings(way),
 	},
 ];
 

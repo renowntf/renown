@@ -17,8 +17,42 @@ import { toast } from "sonner";
 
 import { ShowcasePicker } from "../showcase-picker";
 import { playSound } from "../sound";
+import type { ProfileStats } from "./use-profile-stats";
 
 import "../../styles/profile-hero.css";
+
+/** In place of the picker when your picks did not load: a save would replace
+ * picks the page never read. */
+export function StatsRetry({ onRetry }: { onRetry: () => void }) {
+	return (
+		<>
+			<p role="alert">Your picked stats did not load.</p>
+			<button
+				className="rn-btn rn-btn--sm"
+				data-testid="profile-stats-retry"
+				onClick={onRetry}
+				type="button"
+			>
+				Try again
+			</button>
+		</>
+	);
+}
+
+/** What stands under your stats: the picker, or the way to load your picks. */
+export function EditStats({
+	source,
+	stats,
+}: {
+	source: ProfileStatSource;
+	stats: ProfileStats;
+}) {
+	return stats.failed ? (
+		<StatsRetry onRetry={stats.retry} />
+	) : (
+		<StatPicker onSave={stats.save} picks={stats.picks} source={source} />
+	);
+}
 
 /** The chosen stats in their order, each with a step to either side. */
 export function ChosenStats({

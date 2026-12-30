@@ -2,9 +2,10 @@
 
 // The profile showcase: six glass cases on a felt shelf, each holding one
 // thing the merc chose to show off, with a brass plaque under it. The editor
-// lists everything earned (achievement coins, medals, badges, robots, map
-// stamps, mastery shields, spells, the Collector seal) to pick from. A tap
-// or click on a filled case shows its item up close, as its 3D model.
+// lists everything earned (achievement coins, medals, badges, robots,
+// Halloween bosses, map stamps, mastery shields, spells, the Collector seal,
+// Years of Service badges) to pick from. A tap or click on a filled case
+// shows its item up close, as its 3D model.
 
 import type { PortalSnapshot, ShowcaseItem } from "@renown/game-data";
 import { CLASS_MASTERY, SHOWCASE_SLOTS, showcaseKey } from "@renown/game-data";
@@ -22,7 +23,11 @@ import { showcaseOffer } from "./showcase-offer";
 import { ShowcasePicker } from "./showcase-picker";
 import { playSound } from "./sound";
 import { type RobotLogMap, useRobotLog } from "./use-robot-log";
-import { type ShowcaseSaveResult, useMyShowcase } from "./use-showcase";
+import {
+	type ShowcaseSaveResult,
+	type ShowcaseStatus,
+	useMyShowcase,
+} from "./use-showcase";
 
 import "../styles/showcase.css";
 
@@ -169,15 +174,21 @@ export function ShowcaseShelf({
 	);
 }
 
-/** Your own shelf, with the picker to fill it. */
+/** Your own shelf, with the picker to fill it. Until the saved showcase is
+ * here there is no picker: a save would replace what the page never read. */
 export function ShowcaseEditor({
 	earned,
+	onRetry,
 	onSave,
 	slots,
+	status,
 }: {
 	earned: readonly string[];
+	/** Asks for the showcase again after a failure. */
+	onRetry: () => void;
 	onSave: (slots: readonly string[]) => Promise<ShowcaseSaveResult>;
 	slots: readonly string[];
+	status: ShowcaseStatus;
 }) {
 	const [open, setOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -232,9 +243,31 @@ export function ShowcaseEditor({
 		}
 	}
 
+	if (status === "failed") {
+		return (
+			<section aria-labelledby="sc-title" className="sc">
+				<Rule>
+					<span id="sc-title">Your showcase</span>
+				</Rule>
+				<div className="sc-row">
+					<p role="alert">Your showcase did not load.</p>
+					<button className="rn-btn sc-edit" onClick={onRetry} type="button">
+						Try again
+					</button>
+				</div>
+			</section>
+		);
+	}
+
+	const ready = status === "ready";
+	const action = slots.length > 0 ? "Change showcase" : "Fill your showcase";
 	return (
-		<section aria-labelledby="sc-title" className="sc">
-			<Rule note={`${slots.length} of ${SHOWCASE_SLOTS} cases filled`}>
+		<section aria-busy={!ready} aria-labelledby="sc-title" className="sc">
+			<Rule
+				note={
+					ready ? `${slots.length} of ${SHOWCASE_SLOTS} cases filled` : null
+				}
+			>
 				<span id="sc-title">Your showcase</span>
 			</Rule>
 			<div className="sc-row">
@@ -242,11 +275,11 @@ export function ShowcaseEditor({
 				<button
 					className="rn-btn sc-edit"
 					data-sound="expand"
-					disabled={earned.length === 0}
+					disabled={!ready || earned.length === 0}
 					onClick={() => setOpen(true)}
 					type="button"
 				>
-					{slots.length > 0 ? "Change showcase" : "Fill your showcase"}
+					{ready ? action : "Loading"}
 				</button>
 			</div>
 
@@ -340,5 +373,13 @@ export function MyShowcase({
 	);
 	// A key you no longer own (or a stale one) leaves the shelf.
 	const slots = mine.slots.filter((key) => earned.includes(key));
-	return <ShowcaseEditor earned={earned} onSave={mine.save} slots={slots} />;
+	return (
+		<ShowcaseEditor
+			earned={earned}
+			onRetry={mine.retry}
+			onSave={mine.save}
+			slots={slots}
+			status={mine.status}
+		/>
+	);
 }

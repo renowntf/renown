@@ -157,7 +157,12 @@ function TabScreen({
 			/>
 		),
 		classes: <MyClassesAndWeapons authenticated={authenticated} />,
-		leaderboards: <StatsBoards snapshot={snapshot} />,
+		leaderboards: (
+			<StatsBoards
+				mySteamId={authenticated ? steamId : null}
+				snapshot={snapshot}
+			/>
+		),
 		mvm: (
 			<MvmStatsScreen
 				authenticated={authenticated}

@@ -275,13 +275,13 @@ function playerHref(steamId: string): string {
 /** The open level board: its pickers, podium and rows. */
 export function LevelBoardPanel({
 	choices,
-	myName,
+	mySteamId,
 	onRoute,
 	route: asked,
 }: {
 	choices: LevelChoices;
-	/** The signed-in merc's name, lower case, to mark their row. */
-	myName: string;
+	/** The signed-in merc, to mark their row; null for a guest. */
+	mySteamId: string | null;
 	onRoute: (route: LevelBoardRoute) => void;
 	route: LevelBoardRoute;
 }) {
@@ -303,7 +303,7 @@ export function LevelBoardPanel({
 			steamId: entry.steamId,
 			unit: shown.unit,
 			value: shown.value,
-			you: myName !== "" && entry.displayName.trim().toLowerCase() === myName,
+			you: entry.steamId === mySteamId,
 		};
 	});
 	const rows = entries.slice(3, 20);
@@ -350,9 +350,7 @@ export function LevelBoardPanel({
 						{rows.map((entry) => {
 							const shown = levelBoardValue(entry);
 							const detail = levelBoardDetail(entry, route);
-							const you =
-								myName !== "" &&
-								entry.displayName.trim().toLowerCase() === myName;
+							const you = entry.steamId === mySteamId;
 							return (
 								<li
 									className={`rn-row ${you ? "is-on" : ""}`}
