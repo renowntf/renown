@@ -1,7 +1,8 @@
 # An Attack on Teufort release moves Renown's pin (tools/aot.lock.json) by
 # itself, all on GitHub-hosted runners:
 #
-#   check  looks for a published AOT release newer than the pin, every half hour
+#   check  looks for a published AOT release newer than the pin: on every push
+#          to master, and on a timer, which GitHub starts 4 to 10 hours apart (#373)
 #   test   runs Renown's unit tests and the AOT self-test with it, in a TF2
 #          server that only bots can play on
 #   pin    all passed: commits the new pin and starts release.yml, which live
@@ -12,7 +13,7 @@
 #          release is tried as usual.
 #
 # A run started by hand only tests the latest release: it never moves the pin
-# and opens no issue. While AOT issue BLOCKER below is open, the half-hourly
+# and opens no issue. While AOT issue BLOCKER below is open, the other
 # runs do nothing, so no release is pinned; test one by hand meanwhile.
 #
 # To go back to an older AOT: turn this workflow off (Actions, AOT release,
@@ -22,6 +23,8 @@
 name: AOT release
 
 on:
+  push:
+    branches: [master]
   schedule:
     - cron: "11,41 * * * *"
   workflow_dispatch:
@@ -29,8 +32,9 @@ on:
 permissions:
   contents: read
 
+# One look at a time. A run by hand has its own line: the next push would take its place.
 concurrency:
-  group: aot-release
+  group: aot-release${{ github.event_name == 'workflow_dispatch' && '-hand' || '' }}
   cancel-in-progress: false
 
 env:
@@ -70,7 +74,7 @@ jobs:
           [ "$(gh api "repos/$AOT/compare/$pin...$commit" --jq .status)" = ahead ] || exit 0
           title="AOT ${tag#v} did not pass Renown's checks"
           { echo "commit=$commit"; echo "version=${tag#v}"; echo "title=$title"; } > found
-          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             echo "started by hand: tests only, the pin stays" | tee -a "$GITHUB_STEP_SUMMARY"
             cat found >> "$GITHUB_OUTPUT"
             exit 0

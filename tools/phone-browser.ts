@@ -81,11 +81,18 @@ export async function startPhone(
 		{ stdio: "ignore" }
 	);
 	const portFile = join(folder, "DevToolsActivePort");
-	for (let i = 0; i < TRIES && !existsSync(portFile); i += 1) {
+	let port = "";
+	for (let i = 0; i < TRIES && !port; i += 1) {
 		// biome-ignore lint/performance/noAwaitInLoops: polls until Chrome is up.
 		await sleep(STEP_MS);
+		// The file is there a moment before the port is in it (#374).
+		port = existsSync(portFile)
+			? (/^(\d+)\n/.exec(readFileSync(portFile, "utf8"))?.[1] ?? "")
+			: "";
 	}
-	const [port] = readFileSync(portFile, "utf8").split("\n");
+	if (!port) {
+		throw new Error("Chrome did not start");
+	}
 	const pages = (await (
 		await fetch(`http://127.0.0.1:${port}/json/list`)
 	).json()) as { type: string; webSocketDebuggerUrl: string }[];
