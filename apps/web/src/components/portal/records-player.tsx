@@ -49,7 +49,7 @@ import { PlayerClassesAndWeapons } from "./classes-and-weapons";
 import { CreatorShelf } from "./creator-shelf";
 import { HeldTitles } from "./honors";
 import { PublicLoadout } from "./loadout-public";
-import { ServiceMedal } from "./medal";
+import { ServiceMedal } from "./painted-medals";
 import { PlayerPrestige } from "./prestige-strip";
 import { GauntletBestLine } from "./records-gauntlet";
 import { HeldBlocks } from "./records-held";

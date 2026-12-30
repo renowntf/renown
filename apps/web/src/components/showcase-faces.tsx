@@ -19,14 +19,14 @@ import {
 } from "@renown/game-data";
 import type { ReactNode } from "react";
 
-import { BadgeStill } from "./badge-3d/badge-model-3d";
 import { badgeModelName } from "./badge-3d/badge-models";
 import { gradeBadge } from "./badge-3d/badge-picture";
+import { BadgeStill } from "./badge-3d/badge-still";
 import { mapThumbnail } from "./playlist-data";
 import { AchievementCoin } from "./portal/achievements-view";
 import { MasteryEmblem } from "./portal/class-mastery";
 import { CollectorLevelSeal } from "./portal/collector-book";
-import { PaintedMedal } from "./portal/medal";
+import { PaintedMedal } from "./portal/painted-medals";
 import { spellArt } from "./portal/shared";
 import { RobotHead } from "./robot-head";
 

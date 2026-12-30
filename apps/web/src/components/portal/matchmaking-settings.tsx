@@ -22,7 +22,6 @@ import {
 	closeMatchmakingSettings,
 	type SettingsLoad,
 	updateSettings,
-	useMatchmakingSettings,
 } from "../use-matchmaking-settings";
 import { PartySheet, SheetHead } from "./party-parts";
 import { PingLimitRegions } from "./ping-limit-regions";
@@ -137,15 +136,15 @@ function Waiting({ load }: { load: SettingsLoad }) {
 /** The settings on their way: the shape of their rows (skeleton-bars.tsx). */
 const SETTINGS_WAIT = ["100%", "100%", "70%"] as const;
 
-/**
- * The dialog while it is open, for a player signed in with Steam. Mounted
- * once for the whole page.
- */
-export function MatchmakingSettingsHost({ enabled }: { enabled: boolean }) {
-	const { load, open, settings } = useMatchmakingSettings(enabled);
-	if (!(enabled && open)) {
-		return null;
-	}
+/** The dialog, open. matchmaking-settings-host.tsx loads and mounts it. */
+export function MatchmakingSettingsDialog({
+	load,
+	settings,
+}: {
+	load: SettingsLoad;
+	/** Null while they are on their way, or when they did not load. */
+	settings: MatchmakingSettings | null;
+}) {
 	return (
 		<PartySheet
 			className="mm"

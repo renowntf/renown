@@ -30,7 +30,7 @@ import {
 import type { TokenInventory } from "./portal/items-view";
 import * as Home from "./portal/lazy-home";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
-import { MatchmakingSettingsHost } from "./portal/matchmaking-settings";
+import { MatchmakingSettingsHost } from "./portal/matchmaking-settings-host";
 import { PartyNotices } from "./portal/party-notices";
 import { chosenMissionPhoto } from "./portal/play-state";
 import { PortalScreen } from "./portal/portal-screens";

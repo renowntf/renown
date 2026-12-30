@@ -11,7 +11,8 @@ import { RobotHead } from "../robot-head";
 import { TfPaintCan } from "../tf-backpack-art";
 import type { BookItem, StampFace } from "./collector-book-types";
 import { FestiveWeapon } from "./festive-weapon";
-import { Medal, ServiceMedal } from "./medal";
+import { Medal } from "./medal";
+import { ServiceMedal } from "./painted-medals";
 import { SmissmasStamp } from "./smissmas-medals";
 
 /** The colour of each unusual effect drawn in the browser. */
