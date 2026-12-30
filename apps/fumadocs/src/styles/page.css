@@ -1,5 +1,13 @@
 /* ---------- The page ---------- */
 
+/* Where the router sees that a new page starts (components/page-top.tsx). */
+.rn-page-top {
+	grid-area: main;
+	align-self: start;
+	height: 1px;
+	pointer-events: none;
+}
+
 #nd-page {
 	gap: 18px;
 }

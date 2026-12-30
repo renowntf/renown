@@ -218,8 +218,10 @@ export function pageDrawers(): ReturnType<typeof drawerStack> {
 		later: (what, ms) => window.setTimeout(what, ms),
 		now: () => Date.now(),
 	});
-	// Ahead of the router: it would drop a page it is still loading (a link
-	// tapped in the drawer that closes) to "restore" the page it is on.
+	// The router needs to know nothing of our own steps. It hears them all the
+	// same when it listened first (on window, listeners run in the order they
+	// were added) and drops a page it is still loading: that is why a step back
+	// waits for a page that was asked for (leave).
 	window.addEventListener(
 		"popstate",
 		(event) => {

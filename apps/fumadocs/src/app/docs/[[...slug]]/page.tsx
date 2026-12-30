@@ -17,6 +17,7 @@ import { isFeedbackEnabled } from "@/components/feedback/config";
 import { PageFeedback } from "@/components/feedback/page-feedback";
 import { JsonLd } from "@/components/json-ld";
 import { getMDXComponents } from "@/components/mdx";
+import { PageTop } from "@/components/page-top";
 import { SiteLink } from "@/components/site-link";
 import {
 	appDescription,
@@ -106,18 +107,21 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 		// since there is no written source behind it.
 		const api = apiPageData(page);
 		return (
-			<DocsPage
-				full
-				tableOfContent={{ style: "clerk" }}
-				tableOfContentPopover={{ style: "clerk" }}
-				toc={api.toc}
-			>
-				<DocsTitle>{api.title}</DocsTitle>
-				<DocsDescription className="mb-0">{api.description}</DocsDescription>
-				<DocsBody>
-					<APIPage {...api.getOpenAPIPageProps()} />
-				</DocsBody>
-			</DocsPage>
+			<>
+				<PageTop />
+				<DocsPage
+					full
+					tableOfContent={{ style: "clerk" }}
+					tableOfContentPopover={{ style: "clerk" }}
+					toc={api.toc}
+				>
+					<DocsTitle>{api.title}</DocsTitle>
+					<DocsDescription className="mb-0">{api.description}</DocsDescription>
+					<DocsBody>
+						<APIPage {...api.getOpenAPIPageProps()} />
+					</DocsBody>
+				</DocsPage>
+			</>
 		);
 	}
 
@@ -128,42 +132,45 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 	const Body = feedback ? BlockFeedback : Fragment;
 
 	return (
-		<DocsPage
-			full={page.data.full}
-			tableOfContent={{ style: "clerk" }}
-			tableOfContentPopover={{ style: "clerk" }}
-			toc={page.data.toc}
-		>
-			<JsonLd data={pageJsonLd(page)} />
-			<DocsTitle>{page.data.title}</DocsTitle>
-			<DocsDescription className="mb-0">
-				{page.data.description}
-			</DocsDescription>
-			<div className="flex flex-row items-center gap-2 border-b pb-6">
-				<MarkdownCopyButton markdownUrl={markdownUrl} />
-				<ViewOptionsPopover
-					githubUrl={githubSourceUrl(page.path)}
-					markdownUrl={markdownUrl}
-				/>
-			</div>
-			<DocsBody>
-				<Body>
-					<MDX
-						components={getMDXComponents({
-							// Links to other pages by their file path work, and
-							// renown.tf stays in this tab (components/site-link.tsx).
-							a: createRelativeLink(source, page, SiteLink),
-						})}
+		<>
+			<PageTop />
+			<DocsPage
+				full={page.data.full}
+				tableOfContent={{ style: "clerk" }}
+				tableOfContentPopover={{ style: "clerk" }}
+				toc={page.data.toc}
+			>
+				<JsonLd data={pageJsonLd(page)} />
+				<DocsTitle>{page.data.title}</DocsTitle>
+				<DocsDescription className="mb-0">
+					{page.data.description}
+				</DocsDescription>
+				<div className="flex flex-row items-center gap-2 border-b pb-6">
+					<MarkdownCopyButton markdownUrl={markdownUrl} />
+					<ViewOptionsPopover
+						githubUrl={githubSourceUrl(page.path)}
+						markdownUrl={markdownUrl}
 					/>
-				</Body>
-			</DocsBody>
-			{feedback ? <PageFeedback /> : null}
-			{page.data.lastModified ? (
-				<p className="text-fd-muted-foreground text-sm">
-					Last updated on {updatedOn.format(page.data.lastModified)}
-				</p>
-			) : null}
-		</DocsPage>
+				</div>
+				<DocsBody>
+					<Body>
+						<MDX
+							components={getMDXComponents({
+								// Links to other pages by their file path work, and
+								// renown.tf stays in this tab (components/site-link.tsx).
+								a: createRelativeLink(source, page, SiteLink),
+							})}
+						/>
+					</Body>
+				</DocsBody>
+				{feedback ? <PageFeedback /> : null}
+				{page.data.lastModified ? (
+					<p className="text-fd-muted-foreground text-sm">
+						Last updated on {updatedOn.format(page.data.lastModified)}
+					</p>
+				) : null}
+			</DocsPage>
+		</>
 	);
 }
 

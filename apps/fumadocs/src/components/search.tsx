@@ -16,7 +16,9 @@ import {
 import { useState } from "react";
 
 import { useBackCloses, usePhone } from "@/lib/back-closes";
+import { leavingPage } from "@/lib/drawer-stack";
 import { useKeyboardRoom } from "@/lib/keyboard-room";
+import { leavesFor, pressesButton } from "@/lib/search-picks";
 
 // The same search Fumadocs opens by default (the index at /api/search), with
 // two class names so a phone can show it as a bottom drawer
@@ -40,9 +42,22 @@ export default function DocsSearch(props: SharedProps) {
 			onSearchChange={setSearch}
 			search={search}
 			{...props}
+			onSelect={(hit) => {
+				// The drawer's step back would stop the page that is on its way.
+				if (leavesFor(hit, window.location.href)) {
+					leavingPage();
+				}
+			}}
 		>
 			<SearchDialogOverlay />
-			<SearchDialogContent className="rn-search-drawer">
+			<SearchDialogContent
+				className="rn-search-drawer"
+				onKeyDownCapture={(event) => {
+					if (pressesButton(event)) {
+						event.stopPropagation();
+					}
+				}}
+			>
 				<SearchDialogHeader>
 					<SearchDialogIcon />
 					<SearchDialogInput />
