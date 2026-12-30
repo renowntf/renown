@@ -29,7 +29,7 @@ export function wantersOf(
 	return suggestions.find((entry) => entry.entryId === entryId)?.by ?? [];
 }
 
-/** "3 want", stamped on a tile's photo; the names are in its title. */
+/** "3 want", in a stamp's bottom row; the names are in its title. */
 export function WantTag({ by }: { by: readonly PartyMember[] }) {
 	if (by.length === 0) {
 		return null;

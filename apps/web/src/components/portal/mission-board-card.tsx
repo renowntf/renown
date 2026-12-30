@@ -144,7 +144,6 @@ export function Card({
 					) : row.clearedBefore ? (
 						<ClearedBefore />
 					) : null}
-					{picks ? <WantTag by={picks.wanters(entry.id)} /> : null}
 				</span>
 				<span className="jb-card__text">
 					{flat ? (
@@ -168,6 +167,7 @@ export function Card({
 						{clock ? (
 							<time>{formatCountdown(Date.parse(row.endsAt) - now)}</time>
 						) : null}
+						{picks ? <WantTag by={picks.wanters(entry.id)} /> : null}
 						{row.cleared ? null : <ClearXp xp={row.clearXp} />}
 					</span>
 				</span>

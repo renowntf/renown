@@ -1,13 +1,8 @@
 /* Mission suggestions on the mission board (portal/party-wants.tsx): the
  * count on a stamp, the member's Suggest tag, and the leader's list. */
 
-/* "3 WANT", small on the top right of a stamp's photo, clear of the "4 on"
- * tag on its left. */
+/* "3 WANT", small in a stamp's bottom row, beside the clear XP. */
 .pw-tag {
-	position: absolute;
-	top: 6px;
-	right: 6px;
-	z-index: 1;
 	display: inline-flex;
 	gap: 5px;
 	align-items: center;
