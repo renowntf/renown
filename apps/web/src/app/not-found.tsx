@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SoloFrame } from "@/components/portal/solo-frame";
-import { RecordsGateLinks } from "@/components/records-gate-links";
 import { DOCS_URL } from "@/lib/site";
 
 // Every address that has no page: a mistyped link, a map or a playlist that
 // does not exist, a page that moved. It keeps the Renown look and always
-// offers a way back. Records and Stats are offered only while the boards
-// hold a real game record (records-gate-links.tsx).
+// offers a way back. Records always holds the wall of maps, so its link is
+// plain: every page loads this one's scripts, and the boards' gate is large.
 
 export const metadata: Metadata = {
 	description: "Nothing lives at this address on Renown.",
@@ -34,7 +33,9 @@ export default function NotFound() {
 					Back to Play
 				</Link>
 				<div className="rn-form__row">
-					<RecordsGateLinks className="rn-textlink" />
+					<Link className="rn-textlink" href="/records">
+						Records
+					</Link>
 					<a className="rn-textlink" href={DOCS_URL}>
 						Docs
 					</a>

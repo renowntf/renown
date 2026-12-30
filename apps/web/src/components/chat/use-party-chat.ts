@@ -155,6 +155,8 @@ export function followPartyChat(
 					: current.unread + (isOwnLine(line, steamId) ? 0 : 1),
 			});
 		},
+		// What changed before the stream opened never comes as an event.
+		onReady: again,
 		onReset: again,
 		topics: [`party:${partyId}`],
 	});

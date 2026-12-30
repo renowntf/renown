@@ -11,12 +11,12 @@
 // The time zone of every time on the site, the notifications of this browser
 // and the monthly report by email are set here too.
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AccountWays } from "@/components/account-ways";
-import AddEmailForm from "@/components/add-email-form";
 import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
 import { MailSetting } from "@/components/mail-setting";
@@ -49,6 +49,13 @@ import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useSession } from "@/lib/use-session";
 
 const listAccounts = () => authClient.listAccounts();
+
+// Only a merc with no email sees this form, so its scripts wait for them. The
+// empty box keeps its place, so nothing below it moves.
+const AddEmailForm = dynamic(() => import("@/components/add-email-form"), {
+	loading: () => <div style={{ minHeight: 210 }} />,
+	ssr: false,
+});
 
 export default function AccountPage() {
 	const router = useRouter();

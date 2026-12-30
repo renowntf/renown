@@ -16,7 +16,6 @@ import {
 } from "./board-answers-fake";
 import type * as EntitiesModule from "./board-entities-store";
 import type * as GateModule from "./board-gate";
-import type * as LinksModule from "./records-gate-links";
 import type * as StoreModule from "./records-gate-store";
 import type * as SharedModule from "./shared-answer";
 import type * as DockModule from "./shell/shell-tabs";
@@ -39,7 +38,6 @@ let entities: typeof EntitiesModule;
 let shared: typeof SharedModule;
 let dockSlots: typeof DockModule.dockSlots;
 let useBoardTabs: typeof BoardTabsModule.useBoardTabs;
-let RecordsGateLinks: typeof LinksModule.RecordsGateLinks;
 
 const realFetch = globalThis.fetch;
 const MERC = "76561198000000001";
@@ -55,7 +53,6 @@ beforeAll(async () => {
 	gate = await import("./board-gate");
 	({ dockSlots } = await import("./shell/shell-tabs"));
 	({ useBoardTabs } = await import("./shell/use-board-tabs"));
-	({ RecordsGateLinks } = await import("./records-gate-links"));
 });
 
 afterEach(() => {
@@ -316,24 +313,6 @@ describe("ways in", () => {
 		});
 		expect(share()).toBe('"/records/mvm_mannworks_advanced"');
 		expect(hookText(() => useRunSharePath(undefined))).toBe("null");
-	});
-
-	test("the 404 page's links: each page while it is open", () => {
-		// The hub always holds the wall of maps.
-		expect(render(<RecordsGateLinks className="x" />)).toBe(
-			'<a class="x" href="/records">Records</a>'
-		);
-		answer(store.gateRead, only("gauntlet"));
-		const gauntlet = render(<RecordsGateLinks className="x" />);
-		expect(gauntlet).toContain('href="/records"');
-		answer(store.gateRead, only("runs"));
-		const links = render(<RecordsGateLinks className="x" />);
-		expect(links).toContain('href="/records"');
-		expect(links).not.toContain('href="/stats"');
-		answer(store.gateRead, only("levels"));
-		expect(render(<RecordsGateLinks className="x" />)).toBe(
-			'<a class="x" href="/records">Records</a>'
-		);
 	});
 });
 

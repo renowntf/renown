@@ -19,9 +19,11 @@ import type { Db } from "mongodb";
 import { COSMETIC_WALLETS, type StoredWallet } from "../bar-store";
 import { publishEvent } from "../events";
 import { upsertOnce } from "../lib/mongo-once";
+import { withdrawNotification } from "../notification-store";
 import { Database } from "../services/database";
 import type { ChatStaff } from "./chat-staff";
 import {
+	chatNoticeKey,
 	findChatLine,
 	removeChatLine,
 	type StoredChatLine,
@@ -275,8 +277,9 @@ export async function closeChatReport(
 }
 
 /**
- * Removes a line for everyone, keeps what it said in the log, and closes
- * its report. False when the line is not there.
+ * Removes a line for everyone, its words in replies and in the notices about
+ * it too, keeps what it said in the log, and closes its report. False when
+ * the line is not there.
  */
 export async function deleteChatLine(
 	db: Db,
@@ -288,6 +291,9 @@ export async function deleteChatLine(
 	const line = await findChatLine(db, lineId);
 	if (!(line && (await removeChatLine(db, lineId)))) {
 		return false;
+	}
+	for (const steamId of line.notified ?? line.mentions) {
+		await withdrawNotification(db, steamId, chatNoticeKey(lineId));
 	}
 	await record(db, by, now, {
 		action: "delete",

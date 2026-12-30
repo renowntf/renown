@@ -238,6 +238,43 @@ describe("Rotation clears", () => {
 		expect(database.documents("renown_rotation_clears")).toHaveLength(2);
 	});
 
+	test("a run won after the playlist turned pays the round it began in", async () => {
+		const missionsAt = (at: number) =>
+			getPlaylistState("missions", new Date(at)).current;
+		const round = missionsAt(clock);
+		const turn = Date.parse(round.endsAt);
+		const next = new Set(
+			missionsAt(turn).entries.map((candidate) => candidate.popfile)
+		);
+		const entry = round.entries.find(
+			(candidate) => candidate.popfile && !next.has(candidate.popfile)
+		);
+		if (!entry) {
+			throw new Error("Every mission stays for the next round");
+		}
+		const won = wonRun(entry);
+		clock = turn - 20 * 60_000;
+		expect(
+			await sync({
+				...won,
+				run: { ...won.run, completed: false, ducksEarned: 0, stars: 0 },
+			})
+		).toEqual([]);
+
+		clock = turn;
+		expect(await sync(won)).toMatchObject([
+			{
+				id: entry.id,
+				kind: ROTATION_CLEAR_KIND,
+				period: round.key,
+				xp: rotationClearXp(entry),
+			},
+		]);
+		// One that began after the turn is out of rotation.
+		expect(await sync(wonRun(entry))).toEqual([]);
+		expect(database.documents("renown_rotation_clears")).toHaveLength(1);
+	});
+
 	test("a mission out of rotation pays no clear", async () => {
 		const inRotation = new Set(
 			getPlaylistState("missions", new Date(clock)).current.entries.map(

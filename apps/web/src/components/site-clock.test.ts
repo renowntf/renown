@@ -9,7 +9,13 @@ import {
 import { sleep } from "bun";
 
 import type * as PartyRequestModule from "./party-request";
-import { askSiteTime, atSiteTime, nextSkew, siteNow } from "./site-clock";
+import {
+	askSiteTime,
+	atSiteTime,
+	everyFromSiteTime,
+	nextSkew,
+	siteNow,
+} from "./site-clock";
 
 // The API's time on a page whose device clock is minutes off. Example times
 // only.
@@ -103,6 +109,20 @@ describe("waiting for a time of the API", () => {
 		for (const stop of stops) {
 			stop();
 		}
+	});
+
+	test("a wait that repeats tries again until it is stopped", async () => {
+		let tries = 0;
+		const stop = everyFromSiteTime(siteNow() + 20, 10, () => {
+			tries += 1;
+		});
+		expect(tries).toBe(0);
+		await sleep(150);
+		expect(tries).toBeGreaterThanOrEqual(2);
+		stop();
+		const stopped = tries;
+		await sleep(50);
+		expect(tries).toBe(stopped);
 	});
 
 	test("a wait that was stopped never ends", async () => {

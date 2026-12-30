@@ -5,6 +5,7 @@
 import {
 	CHAT_EMOTE_GROUPS,
 	CHAT_EMOTES,
+	CHAT_REMOVED_QUOTE,
 	type ChatEmote,
 	type ChatLine,
 	type ChatMe,
@@ -41,14 +42,24 @@ export function mergeChatLines(
 		.slice(-CHAT_LINES_KEPT);
 }
 
-/** The list without a removed line. The same list when it was not there. */
+/**
+ * The list without a removed line, and without its words in the replies to
+ * it. The same list when neither was there.
+ */
 export function withoutChatLine(
 	current: readonly ChatLine[],
 	id: string
 ): readonly ChatLine[] {
-	return current.some((line) => line.id === id)
-		? current.filter((line) => line.id !== id)
-		: current;
+	if (!current.some((line) => line.id === id || line.replyTo?.id === id)) {
+		return current;
+	}
+	return current
+		.filter((line) => line.id !== id)
+		.map((line) =>
+			line.replyTo?.id === id
+				? { ...line, replyTo: { ...line.replyTo, quote: CHAT_REMOVED_QUOTE } }
+				: line
+		);
 }
 
 /**

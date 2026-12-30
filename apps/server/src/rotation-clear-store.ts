@@ -47,21 +47,43 @@ export interface RotationClearPayout extends ContractPayout {
 export interface WonRun {
 	missionId: string;
 	playlistId: string | null | undefined;
+	runId: string;
+	serverId: string;
 	steamId: string;
 }
 
+/** When the API first heard of a merc's run; null without a row of it. */
+async function runFirstSeenAt(db: Db, run: WonRun): Promise<Date | null> {
+	const row = await db
+		.collection<{ firstSeenAt?: unknown }>("renown_run_sessions")
+		.findOne({
+			runId: run.runId,
+			serverId: run.serverId,
+			steamId: run.steamId,
+		});
+	return row?.firstSeenAt instanceof Date ? row.firstSeenAt : null;
+}
+
 /**
- * Keeps the clear of a won run for its round. True when this run is the
- * merc's first clear of the mission in the round; false for a repeat, a
- * mission out of rotation or a playlist with nothing to clear.
+ * Keeps the clear of a won run for its round: the one running now, or, when
+ * the mission rotated out while the squad played, the one the run began in.
+ * True when this run is the merc's first clear of the mission in the round;
+ * false for a repeat, a mission out of rotation or a playlist with nothing
+ * to clear. `statesAt` answers the playlists at a time.
  */
 export async function strikeRotationClear(
 	db: Db,
 	run: WonRun,
-	states: readonly PlaylistState[],
+	statesAt: (at: Date) => readonly PlaylistState[],
 	now: Date
 ): Promise<boolean> {
-	const round = rotationClearRound(states, run.playlistId, run.missionId);
+	const roundAt = (at: Date) =>
+		rotationClearRound(statesAt(at), run.playlistId, run.missionId);
+	let round = roundAt(now);
+	if (!round) {
+		const began = await runFirstSeenAt(db, run);
+		round = began && roundAt(began);
+	}
 	if (!round) {
 		return false;
 	}

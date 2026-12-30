@@ -24,6 +24,7 @@ import { publicChatMute, readChatMute } from "./chat-moderation-store";
 import { chatAddressRate, chatPostRate, takeRatePlaces } from "./chat-rate";
 import {
 	type ChatLook,
+	chatNoticeKey,
 	findChatLine,
 	findLastLineOf,
 	insertChatLine,
@@ -258,6 +259,9 @@ async function writeChatLine(
 			at
 		),
 	]);
+	// The mercs it names, and the one it answers, get a notice.
+	const answered = reply && reply.steamId !== steamId ? reply.steamId : null;
+	const notified = [...new Set([...(answered ? [answered] : []), ...mentions])];
 	const line = await insertChatLine(
 		db,
 		{
@@ -266,6 +270,7 @@ async function writeChatLine(
 			kind: "player",
 			...(poster.look ? { look: poster.look } : {}),
 			mentions,
+			...(notified.length > 0 ? { notified } : {}),
 			replyTo: reply
 				? { id: reply.id, name: reply.name, quote: reply.quote }
 				: null,
@@ -275,20 +280,15 @@ async function writeChatLine(
 		},
 		now
 	);
-	// The mercs it names, and the one it answers, get a notice. `notifyDb`
-	// never throws, so a notice that fails never fails the line.
-	const answered = reply && reply.steamId !== steamId ? reply.steamId : null;
-	for (const target of new Set([
-		...(answered ? [answered] : []),
-		...mentions,
-	])) {
+	// `notifyDb` never throws, so a notice that fails never fails the line.
+	for (const target of notified) {
 		await notifyDb(
 			db,
 			target,
 			{
 				body: `${poster.author.name}: ${chatQuote(post.text)}`,
 				data: { lineId: line.id },
-				dedupeKey: `chat_mention:${line.id}`,
+				dedupeKey: chatNoticeKey(line.id),
 				kind: "chat_mention",
 				link: "/?chat=open",
 				pushBody: "Open the global chat to read it.",

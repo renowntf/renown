@@ -222,9 +222,11 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 						{
 							missionId: wonRun.missionId,
 							playlistId: sync.playlistId,
+							runId: wonRun.runId,
+							serverId: sync.serverId,
 							steamId: sync.steamId,
 						},
-						getPlaylistStates(new Date(now), config),
+						(at) => getPlaylistStates(at, config),
 						new Date(now)
 					);
 				}
@@ -362,8 +364,13 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 			tokenGrants,
 		};
 		return {
-			/** Only the contracts this sync completed, for community goals. */
-			contractsCompleted: contractXp.length,
+			// The contracts this sync completed, for community goals: the
+			// game's own, daily orders and weekly operations. The weekly star is
+			// a reward for them, not one more.
+			contractsCompleted:
+				contractXp.length +
+				(rotation?.payouts.filter((payout) => payout.kind !== "star").length ??
+					0),
 			masteryHeld,
 			payouts,
 			rotation,

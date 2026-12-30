@@ -25,7 +25,7 @@ import {
 	withReroll,
 	withTracked,
 } from "./contract-rotation";
-import { atSiteTime, siteNow } from "./site-clock";
+import { everyFromSiteTime, siteNow } from "./site-clock";
 
 export type RotationStatus =
 	| "loading"
@@ -307,10 +307,15 @@ export function useContractRotation(
 		if (!(enabled && Number.isFinite(next))) {
 			return;
 		}
-		// A moment after the hour, so the API has turned over too.
-		return atSiteTime(Math.max(next + 3000, siteNow() + 1000), () => {
-			load(authenticated, true).catch(() => undefined);
-		});
+		// A moment after the hour, so the API has turned over too. Asked again
+		// until the new orders are in: the first try can fail or come early.
+		return everyFromSiteTime(
+			Math.max(next + 3000, siteNow() + 1000),
+			POLL_MS,
+			() => {
+				load(authenticated, true).catch(() => undefined);
+			}
+		);
 	}, [authenticated, dailyReset, enabled, weeklyReset]);
 
 	const refresh = useCallback(() => {

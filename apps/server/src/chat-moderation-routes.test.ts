@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { CHAT_MUTE_MAX_MINUTES, parseChatModAnswer } from "@renown/game-data";
+import {
+	CHAT_MUTE_MAX_MINUTES,
+	CHAT_REMOVED_QUOTE,
+	type ChatLine,
+	parseChatModAnswer,
+} from "@renown/game-data";
 
 import {
 	ada,
@@ -400,5 +405,44 @@ describe("Chat moderation: lines and reports", () => {
 			(await send("POST", `/api/renown/chat/mod/reports/${line.id}/close`))
 				.response.status
 		).toBe(404);
+	});
+});
+
+describe("Chat moderation: a removed line's words", () => {
+	test("they leave the replies and the bells, and stay in the log", async () => {
+		signIn(ben);
+		await said("hello all");
+		signIn(ada);
+		const removed = await said("@ExampleGray an example of removed words");
+		signIn(cal);
+		const answer = await say("please do not", { replyTo: removed.id });
+		const reply = answer.data.line as ChatLine;
+		expect(reply.replyTo?.quote).toBe(removed.text);
+		const bells = () =>
+			database
+				.documents("renown_notifications")
+				.map((doc) => [doc.steamId, doc.body]);
+		expect(bells()).toEqual([
+			[ben.steamId, `${ada.name}: ${removed.text}`],
+			[ada.steamId, `${cal.name}: please do not`],
+		]);
+
+		signIn(admin, "admin");
+		const remove = async (id: string) =>
+			(await send("DELETE", `/api/renown/chat/lines/${id}`, {})).response
+				.status;
+		expect(await remove(removed.id)).toBe(200);
+		const { lines } = await history();
+		expect(lines.map((line) => [line.text, line.replyTo?.quote])).toEqual([
+			["hello all", undefined],
+			["please do not", CHAT_REMOVED_QUOTE],
+		]);
+		expect(JSON.stringify(lines)).not.toContain("notified");
+		expect(bells()).toEqual([[ada.steamId, `${cal.name}: please do not`]]);
+		expect((await modView()).log[0]?.line?.text).toBe(removed.text);
+
+		// The notice of a removed reply goes too.
+		expect(await remove(reply.id)).toBe(200);
+		expect(bells()).toEqual([]);
 	});
 });

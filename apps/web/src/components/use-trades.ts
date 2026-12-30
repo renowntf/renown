@@ -14,19 +14,16 @@ import type {
 	TradePlayer,
 	TradeStack,
 } from "@renown/game-data";
-import {
-	parseLiveTrade,
-	parseTradeBoard,
-	parseTradeOffer,
-	parseTradePartners,
-	parseTradePlayer,
-	parseTradeStacks,
-} from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { isRecord } from "@/lib/api-read";
 
+import type * as TradeAnswers from "./trade-answers";
 import { TRADING_LIVE } from "./trading-live";
+
+/** The item table behind the parsers is large, and this file is part of every
+ * page: they come only once there is a trade answer to read. */
+const parsers = (): Promise<typeof TradeAnswers> => import("./trade-answers");
 
 /** How often the board is asked for: with the trading post open, and from
  * any other screen (so an invite still reaches you). */
@@ -125,9 +122,12 @@ export function useTradeBoard(
 			}
 			let wait = open ? BOARD_OPEN_MS : BOARD_IDLE_MS;
 			try {
-				const next = parseTradeBoard(
-					await call("", undefined, controller.signal)
-				);
+				const answer = await call("", undefined, controller.signal);
+				const { parseTradeBoard } = await parsers();
+				if (controller.signal.aborted) {
+					return;
+				}
+				const next = parseTradeBoard(answer);
 				if (next) {
 					setBoard(next);
 					setStatus("ready");
@@ -170,6 +170,7 @@ export async function findTradePartners(
 	query: string,
 	signal?: AbortSignal
 ): Promise<readonly TradePartner[]> {
+	const { parseTradePartners } = await parsers();
 	return parseTradePartners(
 		await call(`/partners?q=${encodeURIComponent(query)}`, undefined, signal)
 	);
@@ -190,6 +191,7 @@ export async function loadTradeInventory(
 	const answering = counterOf
 		? `?counter=${encodeURIComponent(counterOf)}`
 		: "";
+	const { parseTradePlayer, parseTradeStacks } = await parsers();
 	const answer = await call(
 		`/inventory/${encodeURIComponent(playerId)}${answering}`,
 		undefined,
@@ -234,6 +236,8 @@ export interface OfferDraft {
 export async function sendTradeOffer(
 	draft: OfferDraft
 ): Promise<TradeOffer | null> {
+	// Loaded first: an offer that was sent is never told as a failure.
+	const { parseTradeOffer } = await parsers();
 	return parseTradeOffer((await call("/offers", draft)).offer);
 }
 
@@ -243,6 +247,7 @@ export async function answerTradeOffer(
 	offer: Pick<TradeOffer, "hash" | "id">,
 	action: "accept" | "cancel" | "decline"
 ): Promise<TradeOffer | null> {
+	const { parseTradeOffer } = await parsers();
 	const answer = await call(
 		`/offers/${encodeURIComponent(offer.id)}/${action}`,
 		action === "accept" ? { hash: offer.hash } : {}
@@ -253,6 +258,7 @@ export async function answerTradeOffer(
 export async function startLiveTrade(
 	partnerId: string
 ): Promise<LiveTrade | null> {
+	const { parseLiveTrade } = await parsers();
 	return parseLiveTrade((await call("/live", { with: partnerId })).trade);
 }
 
@@ -286,8 +292,7 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 	const [problem, setProblem] = useState<string | null>(null);
 	const rev = useRef(0);
 
-	const take = useCallback((answer: Record<string, unknown>) => {
-		const next = parseLiveTrade(answer.trade);
+	const take = useCallback((next: LiveTrade | null) => {
 		// An answer that is older than what is on screen is dropped.
 		if (!next || next.rev < rev.current) {
 			return;
@@ -309,13 +314,14 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 		async function poll() {
 			window.clearTimeout(timer);
 			try {
+				const { parseLiveTrade } = await parsers();
 				const answer = await call(
 					`/live/${encodeURIComponent(tradeId ?? "")}?rev=${rev.current}`,
 					undefined,
 					controller.signal
 				);
-				take(answer);
 				const next = parseLiveTrade(answer.trade);
+				take(next);
 				over = next ? next.closedAt !== null : over;
 			} catch (error) {
 				if (error instanceof Error && error.name === "AbortError") {
@@ -344,18 +350,19 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 				return false;
 			}
 			const { kind, ...fields } = action;
+			let parse: typeof TradeAnswers.parseLiveTrade | null = null;
 			try {
 				setProblem(null);
-				take(
-					await call(`/live/${encodeURIComponent(tradeId)}/${kind}`, {
-						...fields,
-						rev: rev.current,
-					})
+				parse = (await parsers()).parseLiveTrade;
+				const answer = await call(
+					`/live/${encodeURIComponent(tradeId)}/${kind}`,
+					{ ...fields, rev: rev.current }
 				);
+				take(parse(answer.trade));
 				return true;
 			} catch (error) {
 				if (error instanceof TradeError) {
-					take(error.body);
+					take(parse?.(error.body.trade) ?? null);
 					setProblem(error.message);
 				} else {
 					setProblem("No connection to the trading post.");

@@ -43,6 +43,8 @@ export const CHAT_REASON_MAX = 200;
 export const CHAT_MUTE_MAX_MINUTES = 43_200;
 /** How much of the line a reply quotes. */
 export const CHAT_QUOTE_MAX = 80;
+/** What a reply quotes once the line it answers was removed by staff. */
+export const CHAT_REMOVED_QUOTE = "This line was removed";
 /** Mentions per line that notify; more are shown but tell nobody. */
 export const CHAT_MENTIONS_MAX = 3;
 
@@ -97,7 +99,7 @@ export interface ChatAuthor {
 export interface ChatReply {
 	id: string;
 	name: string;
-	/** The start of the line replied to. */
+	/** The start of the line replied to, or `CHAT_REMOVED_QUOTE`. */
 	quote: string;
 }
 

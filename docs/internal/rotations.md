@@ -41,7 +41,7 @@ spell system on every map and does not gate combat power behind a holiday.
 
 ## Rotation rounds and clears
 
-The API strikes the payout when a game server reports the won run (collection `renown_rotation_clears`, key `steamId:entryId:roundKey`) and hands it to the next sync of that merc as a `contractXp` item of kind `clear`. The game pays it like contract XP and says so in chat. The party answer lists `cleared` (this round) for the merc and each member, and `clearedBefore` (earlier rounds only) for the signed-in merc. Rules: game-data `rotation-clears.ts`; server `rotation-clear-store.ts`, `party-rules.ts`.
+The API strikes the payout when a game server reports the won run (collection `renown_rotation_clears`, key `steamId:entryId:roundKey`) and hands it to the next sync of that merc as a `contractXp` item of kind `clear`. The game pays it like contract XP and says so in chat. A run won after its mission rotated out counts for the round it began in (`firstSeenAt` in `renown_run_sessions`). The party answer lists `cleared` (this round) for the merc and each member, and `clearedBefore` (earlier rounds only) for the signed-in merc. Rules: game-data `rotation-clears.ts`; server `rotation-clear-store.ts`, `party-rules.ts`.
 
 ## Current map catalog
 

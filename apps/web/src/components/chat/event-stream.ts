@@ -93,6 +93,13 @@ function close(): void {
 	openTopics = "";
 }
 
+/** The stream as on a page that just opened. For tests. */
+export function forgetStream(): void {
+	close();
+	lastId = "";
+	attempts = 0;
+}
+
 function deliver(event: RenownStreamEvent): void {
 	if (event.type === EVENT_READY) {
 		attempts = 0;

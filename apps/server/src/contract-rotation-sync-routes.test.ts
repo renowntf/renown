@@ -293,6 +293,28 @@ describe("Progress from syncs", () => {
 	});
 });
 
+describe("Community goals", () => {
+	test("each finished operation counts as a completed contract, the star does not", async () => {
+		const { operations, quiet } = seedFinishedWeek();
+		await accepted({ stats: { [quiet]: 0 } });
+		await accepted({ stats: { [quiet]: 1 } });
+		await accepted({ stats: { [quiet]: 2 } });
+		expect(
+			payouts().some(
+				(payout) => payout.contractId === CONTRACT_ROTATION_STAR_ID
+			)
+		).toBe(true);
+		const counted = database
+			.documents("renown_community_tallies")
+			.map(
+				(row) =>
+					(row.counts as Record<string, number>).contractsCompleted ?? 0
+			)
+			.reduce((sum, count) => sum + count, 0);
+		expect(counted).toBe(operations.length);
+	});
+});
+
 describe("A sync that crashes part-way", () => {
 	const db = database as unknown as Db;
 	const taker = { serverId: "teufort-01", steamId: merc.steamId };

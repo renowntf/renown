@@ -169,6 +169,8 @@ export function followChat(): () => void {
 				});
 			}
 		},
+		// What changed before the stream opened never comes as an event.
+		onReady: () => void reload(),
 		onReset: () => void reload(),
 		topics: ["chat"],
 	});

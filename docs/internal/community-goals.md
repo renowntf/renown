@@ -23,7 +23,7 @@ Each damage source names a counter and its damage per count. What counts:
 | --- | --- |
 | `missionsCompleted`, `wavesCleared`, `robotsKilled`, `giantsKilled`, `tanksDestroyed`, `sentryBustersDestroyed`, `bombResets`, `revives`, `creditsCollected`, `headshots`, `backstabs`, `bossDamage`, `buildingsDestroyed` | The plugin's stats in each server sync |
 | `dutyPunches` | A daily duty punch, from the site or from a cleared wave |
-| `contractsCompleted` | A contract whose XP the sync pays (contracts with no XP are not counted) |
+| `contractsCompleted` | A contract the sync pays: one of the game's own, a daily order or a weekly operation. The weekly star and contracts with no XP are not counted |
 
 - **Only what is new.** A sync counts what grew since the last counted report from the same game server. A resent or stale sync is refused before it counts, and two syncs at once count once. A stat that went down was reset, so what it shows is new. One sync adds at most a few missions and waves (`SYNC_STAT_CAPS`), so a merc's first sync on a new server cannot dump a career into one hour.
 - **Scoped.** Each count also goes in by mission (`stat@mvm_decoy_intermediate`), by playlist (`stat@expeditions`) and by the class played (`stat~demoman`), for featured missions, Expedition orders and the class weak point.

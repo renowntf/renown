@@ -72,3 +72,23 @@ export function atSiteTime(at: number, then: () => void): () => void {
 	look();
 	return () => clearTimeout(timer);
 }
+
+/**
+ * Runs `then` once the API's clock is at `at`, and again after every `every`
+ * ms until it is stopped: one failed try is not the last.
+ */
+export function everyFromSiteTime(
+	at: number,
+	every: number,
+	then: () => void
+): () => void {
+	let timer: ReturnType<typeof setInterval> | undefined;
+	const stop = atSiteTime(at, () => {
+		timer = setInterval(then, every);
+		then();
+	});
+	return () => {
+		stop();
+		clearInterval(timer);
+	};
+}

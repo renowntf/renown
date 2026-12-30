@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import type { ChatLine, ChatMe, LiveCounts } from "@renown/game-data";
+import {
+	CHAT_REMOVED_QUOTE,
+	type ChatLine,
+	type ChatMe,
+	type LiveCounts,
+} from "@renown/game-data";
 
 import {
 	asksForChat,
@@ -236,6 +241,26 @@ describe("Chat lines on the page", () => {
 			"line 2",
 		]);
 		expect(withoutChatLine(shown, "17645904000009999")).toBe(shown);
+	});
+
+	test("a removed line's words go from the replies to it as well", () => {
+		const removed = line(1, { text: "example rude words" });
+		const replyTo = {
+			id: removed.id,
+			name: "Example Gray",
+			quote: removed.text,
+		};
+		const reply = line(2, { replyTo });
+		const quoted = {
+			...reply,
+			replyTo: { ...replyTo, quote: CHAT_REMOVED_QUOTE },
+		};
+		expect(withoutChatLine([removed, reply, line(3)], removed.id)).toEqual([
+			quoted,
+			line(3),
+		]);
+		// Also when the line itself is too old to be on the page.
+		expect(withoutChatLine([reply], removed.id)).toEqual([quoted]);
 	});
 
 	test("lines of one merc close together share a name row", () => {

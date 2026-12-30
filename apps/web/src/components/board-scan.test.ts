@@ -43,6 +43,8 @@ const NO_WAY_IN_HERE = [
 	// Links only to Records and its Maps, catalog pages open with no rows
 	// (anyPageOpen): the system menu's Pages, the old-address redirects, the lost-pages check.
 	/^lib\/(site-links|old-addresses|route-links|link-scan)\.ts$/,
+	// The 404 page links to Records itself, which always holds the wall of maps.
+	/^app\/not-found\.tsx$/,
 ];
 
 /** Classes that draw a link as a button or a pill: closed, it would be a

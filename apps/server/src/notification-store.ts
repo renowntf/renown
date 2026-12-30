@@ -361,6 +361,24 @@ export async function closeNotifications(
 	}
 }
 
+/**
+ * Deletes the notification of one event, for an event that was taken back,
+ * such as a chat line staff removed. Never throws.
+ */
+export async function withdrawNotification(
+	db: Db,
+	steamId: string,
+	dedupeKey: string
+): Promise<void> {
+	try {
+		await db.collection<StoredNotification>(NOTIFICATIONS).deleteOne({
+			_id: notificationId(steamId, dedupeKey.slice(0, DEDUPE_KEY_MAX)),
+		});
+	} catch (error) {
+		console.warn("Renown could not withdraw a merc's notification", error);
+	}
+}
+
 /** Indexes for notifications, created in the background at start. */
 export const ensureNotificationIndexes = Effect.gen(function* () {
 	const database = yield* Database;

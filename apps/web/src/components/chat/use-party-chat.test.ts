@@ -1,10 +1,12 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import {
 	type ChatLine,
+	EVENT_READY,
 	EVENT_RESET,
 	PARTY_CHAT_EVENTS,
 } from "@renown/game-data";
 
+import type * as StreamModule from "./event-stream";
 import type * as PartyChatModule from "./use-party-chat";
 
 // The number of party lines the merc has not seen, over a stream that was
@@ -63,6 +65,7 @@ const put = (name: string, value: unknown) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
 let chat: typeof PartyChatModule;
+let stream: typeof StreamModule;
 let start: PartyChatModule.PartyChatState;
 /** The lines the API has. */
 let stored: ChatLine[] = [];
@@ -71,6 +74,7 @@ beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	chat = await import("./use-party-chat");
+	stream = await import("./event-stream");
 	start = chat.partyChatStore.get();
 	put("EventSource", FakeSource);
 	put("document", { addEventListener() {}, visibilityState: "visible" });
@@ -128,6 +132,22 @@ test("lines missed while the stream was gone are counted once", async () => {
 		await settle();
 		expect(unread()).toBe(2);
 	});
+});
+
+test("a line that came between the first read and the stream is not missed", async () => {
+	stream.forgetStream();
+	try {
+		await following(async () => {
+			expect(chat.partyChatStore.get().lines).toHaveLength(2);
+			stored = [...stored, line(3)];
+			say(EVENT_READY, { lastId: "17645904000000001" });
+			await settle();
+			expect(chat.partyChatStore.get().lines).toHaveLength(3);
+			expect(unread()).toBe(1);
+		});
+	} finally {
+		stream.forgetStream();
+	}
 });
 
 test("a line the merc sent from another tab is not unread", async () => {

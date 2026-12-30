@@ -2,6 +2,7 @@ import {
 	CHAT_EVENTS,
 	CHAT_KEEP_DAYS,
 	CHAT_PAGE_SIZE,
+	CHAT_REMOVED_QUOTE,
 	type ChatAuthor,
 	type ChatBadges,
 	type ChatLine,
@@ -48,6 +49,8 @@ export interface StoredChatLine {
 	/** On a `!g` line only; for the game servers, never sent to the site. */
 	look?: ChatLook;
 	mentions: string[];
+	/** Steam IDs of the mercs a notice about the line went to; never sent. */
+	notified?: string[];
 	replyTo: ChatReply | null;
 	source: ChatSource;
 	system: ChatLine["system"];
@@ -87,6 +90,11 @@ export function publicChatLine(doc: StoredChatLine): ChatLine {
 		system: doc.system ?? null,
 		text: doc.text,
 	};
+}
+
+/** The event key of the notices about a line: one per line and merc. */
+export function chatNoticeKey(lineId: string): string {
+	return `chat_mention:${lineId}`;
 }
 
 function lines(db: Db) {
@@ -195,8 +203,19 @@ export async function standingChatLineIds(
 	return new Set(found.map((doc) => doc._id));
 }
 
-/** Removes a line and tells the open chats. True when it was there. */
+/**
+ * Removes a line and tells the open chats. True when it was there. The
+ * replies that quote it lose its words first, so a removal that fails on the
+ * way can be asked for again.
+ */
 export async function removeChatLine(db: Db, id: string): Promise<boolean> {
+	const replies = await lines(db).find({ "replyTo.id": id }).toArray();
+	for (const reply of replies) {
+		await lines(db).updateOne(
+			{ _id: reply._id },
+			{ $set: { "replyTo.quote": CHAT_REMOVED_QUOTE } }
+		);
+	}
 	const removed = await lines(db).deleteOne({ _id: id });
 	if (removed.deletedCount !== 1) {
 		return false;
@@ -220,5 +239,6 @@ export const ensureChatIndexes = Effect.gen(function* () {
 	yield* database.run(async (db) => {
 		await lines(db).createIndex({ keepUntil: 1 }, { expireAfterSeconds: 0 });
 		await lines(db).createIndex({ "author.steamId": 1, _id: -1 });
+		await lines(db).createIndex({ "replyTo.id": 1 });
 	});
 }).pipe(Effect.ignore);
