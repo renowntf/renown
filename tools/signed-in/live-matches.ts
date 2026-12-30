@@ -52,7 +52,7 @@ const player = (uid: number, bot: boolean) => ({
 	damage: 900,
 	healing: 0,
 	name: bot ? `Bot ${uid}` : merc.name,
-	...(bot ? {} : { steamId: merc.steamId }),
+	...(bot ? {} : { seasonLevel: 100, steamId: merc.steamId }),
 	support: 0,
 	tankDamage: 0,
 	uid,
@@ -207,6 +207,11 @@ async function run() {
 					/room for 5 more mercs/i.test(onPage) &&
 					/1 merc, 4 bots/i.test(score),
 				`${where}: the list says "${/\d of \d mercs/i.exec(inList)?.[0]}", the match page "${/\d mercs?(, \d bots?)?/i.exec(onPage)?.[0]}" and "${/room for \d more mercs?/i.exec(onPage)?.[0]}", the scoreboard "${/\d mercs?(, \d bots?)?/i.exec(score)?.[0]}"`
+			);
+			const level = /season\s(level\s)?\d+/i.exec(onPage)?.[0];
+			check(
+				/^season\slevel\s100$/i.test(level ?? ""),
+				`${where}: the merc's row in the squad says "${level}"`
 			);
 		})
 	);
