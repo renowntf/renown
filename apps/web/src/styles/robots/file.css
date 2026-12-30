@@ -177,3 +177,8 @@
 	border-radius: 999px;
 	translate: -50% 0;
 }
+
+/* A robot's flat picture does not turn: the words wait for the 3D one. */
+.rb-file__stage:not(:has(.rb-stage.is-ready)) .rb-file__drag {
+	visibility: hidden;
+}

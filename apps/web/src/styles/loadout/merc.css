@@ -62,6 +62,11 @@
 	text-transform: uppercase;
 }
 
+/* An outline does not turn: the words wait for the 3D merc. */
+.ld-stage:not(:has(.lo-stage.is-ready)) .ld-stage__hint {
+	visibility: hidden;
+}
+
 /* What the merc wears from TF2: a strip under the plinth, like the
    backpack's item tag. */
 .ld-stage__note {

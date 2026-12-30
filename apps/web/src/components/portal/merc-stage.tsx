@@ -56,6 +56,22 @@ const createStage: StageRun["create"] = async (canvas, options) => {
 	return scene.createStage(canvas, options);
 };
 
+/** What the stage says of itself: how to move him only while he is in 3D. */
+function stageLabel(
+	label: string,
+	press: string,
+	ready: boolean,
+	zoomable: boolean
+): string {
+	if (!ready) {
+		return label;
+	}
+	const turn = `${label} model. Drag to turn, ${press} to spin`;
+	return zoomable
+		? `${turn}, scroll or pinch to zoom, double ${press} to reset.`
+		: `${turn}.`;
+}
+
 export function MercStage({
 	bust = false,
 	classId,
@@ -224,17 +240,15 @@ export function MercStage({
 				<ClassShape classId={classId as TfClassId} framed />
 			)}
 			<canvas
-				aria-label={
-					zoomable
-						? `${label} model. Drag to turn, ${press} to spin, scroll or pinch to zoom, double ${press} to reset.`
-						: `${label} model. Drag to turn, ${press} to spin.`
-				}
+				aria-label={stageLabel(label, press, state === "ready", zoomable)}
 				className={`${className}__canvas`}
 				data-sound="none"
 				key={`canvas-${classId}-${url}-${silhouette}-${outfitKey}-${hold ?? ""}-${poseId ?? ""}-${robotKey}-${build}-${reload}`}
 				onClick={() => stageRef.current?.spin()}
 				ref={canvasRef}
 				role="img"
+				// Only the 3D merc turns: no grabbing hand over his outline.
+				style={state === "ready" ? undefined : { cursor: "default" }}
 			/>
 			{bust ? null : (
 				<StageRetryButton
