@@ -189,6 +189,17 @@
 		bottom: calc(clamp(18px, 4cqh, 40px) + 214px);
 	}
 
+	/* While TF2 opens, the match card or a note stands 88px over the foot
+	 * (notifications.css): over the tip, and never over the line that says
+	 * what to do when TF2 did not open. */
+	.rn-launch .ls__status {
+		margin-bottom: 44px;
+	}
+
+	.rn-launch .ls-card--plate {
+		bottom: calc(clamp(18px, 4cqh, 40px) + 258px);
+	}
+
 	/* A phone's first paint: the picture stands at once, the lobby's own
 	 * backdrop then takes its place without a fade (lobby.css). */
 	.ls {
