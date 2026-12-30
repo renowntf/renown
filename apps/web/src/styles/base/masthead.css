@@ -161,6 +161,17 @@
 	width: 34px;
 }
 
+/* No picture, as offline: the badge fills the empty circle. */
+.rn-chip__face:not(:has(img)) {
+	display: grid;
+	place-items: center;
+}
+
+.rn-chip__face:not(:has(img)) .rn-chip__badge {
+	position: static;
+	width: 38px;
+}
+
 .rn-chip b {
 	display: block;
 	max-width: 160px;

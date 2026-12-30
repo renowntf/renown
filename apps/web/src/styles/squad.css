@@ -101,6 +101,12 @@
 	transform-origin: 50% 100%;
 }
 
+/* The front rank is full size. A transform, even at that size, would keep its
+ * plates under the canvas, and a boot would hide the MVP's ribbon. */
+.sq__row.is-front {
+	transform: none;
+}
+
 /* Behind the row: the wainscot, one wooden panel behind each merc, under a
  * dark chair rail. */
 .sq__row.is-front::before {

@@ -76,8 +76,8 @@ export function SupportChatBody({
 				</>
 			) : (
 				<p>
-					Ask how something works. Or say what went wrong, on which map and when:
-					staff read that. A Steam link or an error id helps too.
+					Ask how something works. Or say what went wrong, on which map and
+					when: staff read that. A Steam link or an error id helps too.
 				</p>
 			)}
 		</>
@@ -105,7 +105,7 @@ export function PersonStep({
 	);
 }
 
-function SignedInChat() {
+function SignedInChat({ userId }: Readonly<{ userId: string }>) {
 	const { data, error, reload } = useLiveRead(readSupportChat, "support:me");
 	/** Asked for before the first message: that one goes to staff. */
 	const [wantsPerson, setWantsPerson] = useState(false);
@@ -140,6 +140,7 @@ function SignedInChat() {
 				<SupportFailed onRetry={() => void reload()} text={error.text} />
 			) : null}
 			<MessageComposer
+				draftKey={`rn-support-draft:${userId}`}
 				label="Write to support"
 				onSend={async (message) => {
 					const sent = await sendSupportMessage(
@@ -176,8 +177,8 @@ export function SupportChat() {
 		<SupportSheet kicker="Renown staff" title="Chat with support">
 			<p>
 				The Renown guide answers first and at once. It is a search, not a
-				person. Staff see every chat and answer what the guide cannot, when
-				they are around.
+				person. Staff see every chat and answer what the guide cannot, when they
+				are around.
 			</p>
 			{isPending ? <SupportWait /> : null}
 			{isPending || session?.user ? null : (
@@ -187,7 +188,9 @@ export function SupportChat() {
 				/>
 			)}
 			{/* Another account starts with nothing of the one before. */}
-			{session?.user ? <SignedInChat key={session.user.id} /> : null}
+			{session?.user ? (
+				<SignedInChat key={session.user.id} userId={session.user.id} />
+			) : null}
 			<Link className="rn-textlink" href="/">
 				Back to Play
 			</Link>

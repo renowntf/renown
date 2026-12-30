@@ -335,7 +335,12 @@
 		.pl-go
 		> .rn-btn--xl:disabled
 		small {
-		display: block;
+		/* Two lines at most: a third pushed "Find a game" off the button. */
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 		font-size: 13px;
 		line-height: 1.05;
 		white-space: normal;
@@ -343,8 +348,7 @@
 	}
 
 	/* Signed in without Steam: the way on stands where the grey button would. */
-	.lb[data-sheet="false"]
-		.pl-sheet.is-compact
+	.lb[data-sheet="false"] .pl-sheet.is-compact
 		.pl-go:has(> .pl-connect)
 		> .rn-btn--xl {
 		display: none;
@@ -368,8 +372,7 @@
 	/* A match is ready, or the merc can go back to one: Join Now or Rejoin
 	 * (portal/queue-action.tsx) is the one big button. The rest of its plate,
 	 * Abandon too, is in the drawer; a screen reader still hears the stage. */
-	.lb[data-sheet="false"]
-		.pl-sheet.is-compact
+	.lb[data-sheet="false"] .pl-sheet.is-compact
 		.pl-go
 		> .pt-stage:has(.pt-btn--go),
 	.lb[data-sheet="false"]
@@ -414,8 +417,7 @@
 
 	/* While the queue searches there is nothing to press but Leave queue,
 	 * in the drawer: the ticket takes the whole row. */
-	.lb__side--deploy:has(.pt-acts):not(:has(.pt-btn--go, .rn-btn--xl))
-		.lb-dock {
+	.lb__side--deploy:has(.pt-acts):not(:has(.pt-btn--go, .rn-btn--xl)) .lb-dock {
 		grid-column: 1 / -1;
 	}
 
@@ -435,7 +437,7 @@
 	/* With the sheet open its green button is at the foot, so a short message
 	 * stands under the page's head instead. */
 	body:has(.lb[data-sheet="true"])
-		[data-sonner-toaster][data-y-position="bottom"] {
+	[data-sonner-toaster][data-y-position="bottom"] {
 		bottom: calc(100dvh - 180px - env(safe-area-inset-top, 0px));
 	}
 

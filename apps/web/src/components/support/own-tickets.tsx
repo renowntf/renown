@@ -158,6 +158,7 @@ function LiveTicket({ number }: Readonly<{ number: number }>) {
 				<SupportFailed onRetry={() => void reload()} text={error.text} />
 			) : null}
 			<MessageComposer
+				draftKey={`rn-ticket-draft:${number}`}
 				label="Write to staff in this ticket"
 				onSend={async (message) => {
 					const sent = await replyToTicket(number, message);

@@ -3,7 +3,8 @@
 // Where a player or staff writes in a support ticket (styles/support.css).
 // Each message has its own id, kept until it is sent: a retry after a lost
 // answer is the same message, so the API stores it once. A refused message
-// stays in the field with the API's words for why.
+// stays in the field with the API's words for why. What a player has written
+// so far stays in the tab, so Back and a refresh keep it, until it is sent.
 
 import { TICKET_TEXT_MAX } from "@renown/game-data";
 import { type FormEvent, type KeyboardEvent, useRef, useState } from "react";
@@ -13,8 +14,32 @@ import type { OutgoingMessage } from "./support-api";
 /** The counter shows once this few characters are left. */
 const COUNTER_FROM = 200;
 
+function readDraft(key: string | undefined): string {
+	try {
+		return key ? (window.sessionStorage.getItem(key) ?? "") : "";
+	} catch {
+		return "";
+	}
+}
+
+function saveDraft(key: string | undefined, text: string) {
+	if (!key) {
+		return;
+	}
+	try {
+		if (text) {
+			window.sessionStorage.setItem(key, text);
+		} else {
+			window.sessionStorage.removeItem(key);
+		}
+	} catch {
+		// Storage refused: the draft lives only on the page.
+	}
+}
+
 export function MessageComposer({
 	closeLabel,
+	draftKey,
 	label,
 	onSend,
 	placeholder,
@@ -22,13 +47,15 @@ export function MessageComposer({
 }: Readonly<{
 	/** A second button that sends and closes the ticket. Staff only. */
 	closeLabel?: string;
+	/** The tab keeps the words under this name; without one it does not. */
+	draftKey?: string;
 	label: string;
 	/** Why the message was not sent, or null once it is. */
 	onSend: (message: OutgoingMessage, close: boolean) => Promise<string | null>;
 	placeholder?: string;
 	sendLabel?: string;
 }>) {
-	const [text, setText] = useState("");
+	const [text, setText] = useState(() => readDraft(draftKey));
 	const [sending, setSending] = useState(false);
 	const [problem, setProblem] = useState("");
 	const field = useRef<HTMLTextAreaElement>(null);
@@ -52,6 +79,7 @@ export function MessageComposer({
 		if (refusal === null) {
 			outgoing.current = null;
 			setText("");
+			saveDraft(draftKey, "");
 		} else {
 			setProblem(refusal);
 		}
@@ -87,6 +115,7 @@ export function MessageComposer({
 				maxLength={TICKET_TEXT_MAX}
 				onChange={(event) => {
 					setText(event.target.value);
+					saveDraft(draftKey, event.target.value);
 					setProblem("");
 				}}
 				onKeyDown={onKeyDown}
