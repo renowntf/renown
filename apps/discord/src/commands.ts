@@ -14,7 +14,7 @@ import { OptionType } from "./discord-api";
 export const BOARDS = [
 	{ id: "career", label: "Career level" },
 	{ id: "season", label: "Season level" },
-	{ id: "wave", label: "Best wave" },
+	{ id: "wave", label: "Deepest Expedition" },
 	{ id: "mission", label: "Mission clear times" },
 	{ id: "map", label: "Map" },
 	{ id: "clear", label: "Timed clears" },

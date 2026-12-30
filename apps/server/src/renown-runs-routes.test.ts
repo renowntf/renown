@@ -98,6 +98,76 @@ describe("Renown route invariants", () => {
 		expect(body.run.scoreboard).toBeUndefined();
 	});
 
+	test("the match report tells a late joiner the squad's result, and stars by played wave", async () => {
+		const steamId = defaultPayload.steamId;
+		database.seed("account", [
+			{ accountId: steamId, providerId: "steam", userId: "merc-1" },
+		]);
+		const row = {
+			completed: false,
+			map: "mvm_rottenburg",
+			missionId: "mvm-rottenburg-mission-1",
+			mode: "rift",
+			serverId: "teufort-01",
+			steamId,
+			syncedAt: new Date(),
+			wave: 6,
+			waveStars: [5, 4, 5, 4, 1, 3],
+		};
+		database.seed("renown_run_sessions", [
+			{ ...row, runId: "joined-late", squadCompleted: true },
+			{ ...row, runId: "lost", squadCompleted: false },
+			{
+				...row,
+				playlistId: "blitz",
+				runId: "blitz",
+				waveStars: [0, 0, 0, 4, 1, 3],
+			},
+			{
+				...row,
+				playlistId: "blitz",
+				runId: "blitz-lost-at-once",
+				wave: 4,
+				waveStars: [0, 0, 0, 0],
+			},
+			{
+				...row,
+				mode: "expedition",
+				runId: "long",
+				wave: 130,
+				waveStars: [5, 5, 5],
+			},
+		]);
+		setSession({ user: { id: "merc-1", name: "Real merc" } });
+		const report = async (runId: string) => {
+			const response = await request(`/api/renown/match?runId=${runId}`);
+			const { run } = (await response.json()) as {
+				run: Record<string, unknown>;
+			};
+			return run;
+		};
+		const late = await report("joined-late");
+		expect(late).toMatchObject({ completed: false, squadCompleted: true });
+		expect(late.waveStars).toEqual([5, 4, 5, 4, 1, 3]);
+		expect(late.waveStarsFrom).toBeUndefined();
+		expect(await report("lost")).toMatchObject({
+			completed: false,
+			squadCompleted: false,
+		});
+		expect(await report("blitz")).toMatchObject({
+			waveStars: [4, 1, 3],
+			waveStarsFrom: 4,
+		});
+		expect(await report("blitz-lost-at-once")).toMatchObject({
+			waveStars: [0],
+			waveStarsFrom: 4,
+		});
+		expect(await report("long")).toMatchObject({
+			waveStars: [5, 5, 5],
+			waveStarsFrom: 128,
+		});
+	});
+
 	test("issues one-time portal and match MOTD tickets with the requested scope", async () => {
 		const headers = { authorization: `Bearer ${syncToken}` };
 		const portal = await postJson(
@@ -234,6 +304,33 @@ describe("Renown route invariants", () => {
 			unit: "seconds",
 			value: 300,
 		});
+	});
+
+	test("the wave board lists Expeditions, a mission only when its mode is asked", async () => {
+		const row = (steamId: string, mode: string, value: number) => ({
+			displayName: steamId,
+			mapId: "mvm_rottenburg",
+			mode,
+			scope: "wave",
+			steamId,
+			unit: "waves",
+			updatedAt: new Date(),
+			value,
+		});
+		database.seed("renown_leaderboard_entries", [
+			row("76561198000000101", "rift", 8),
+			row("76561198000000102", "expedition", 5),
+		]);
+		const listed = async (query: string) => {
+			const response = await request(`/api/renown/leaderboards?${query}`);
+			expect(response.status).toBe(200);
+			const { entries } = (await response.json()) as {
+				entries: { mode: string; rank: number; value: number }[];
+			};
+			return entries.map(({ mode, rank, value }) => [rank, mode, value]);
+		};
+		expect(await listed("scope=wave")).toEqual([[1, "expedition", 5]]);
+		expect(await listed("scope=wave&mode=rift")).toEqual([[1, "rift", 8]]);
 	});
 
 	test("gives the top three of a leaderboard their Steam ID and class for the podium", async () => {

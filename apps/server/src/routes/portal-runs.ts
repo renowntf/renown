@@ -43,6 +43,32 @@ function countOf(value: unknown): number {
 	return typeof value === "number" ? value : 0;
 }
 
+/**
+ * The stars of the waves the run played, and the wave they start at when that
+ * is not wave 1. A row counts from wave 1, but Blitz starts at a late one: the
+ * waves it skipped have no stars, and a cleared wave has at least one. A long
+ * Expedition keeps only its last waves.
+ */
+function playedWaveStars(row: Document) {
+	const stars: number[] = Array.isArray(row.waveStars) ? row.waveStars : [];
+	const wave = countOf(row.wave);
+	if (row.playlistId === "blitz" && stars.length > 0) {
+		const first = stars.findIndex((count) => count > 0);
+		const skipped = first < 0 ? stars.length - 1 : first;
+		return {
+			waveStars: stars.slice(skipped),
+			...(skipped > 0 ? { waveStarsFrom: skipped + 1 } : {}),
+		};
+	}
+	const from = wave - stars.length + 1;
+	return {
+		waveStars: stars,
+		...(row.mode === "expedition" && stars.length > 0 && from > 1
+			? { waveStarsFrom: from }
+			: {}),
+	};
+}
+
 /** The fields every view of one stored run row shares. */
 function storedRunBasics(row: Document) {
 	const afk = runAfkOf(row.afk);
@@ -56,7 +82,7 @@ function storedRunBasics(row: Document) {
 		serverLabel: currentServerId(textOr(row.serverId, "Renown server")),
 		stars: countOf(row.stars),
 		wave: countOf(row.wave),
-		waveStars: Array.isArray(row.waveStars) ? row.waveStars : [],
+		...playedWaveStars(row),
 	};
 }
 
@@ -175,6 +201,10 @@ export function registerRunRoutes(app: Hono<AppEnv>): void {
 								// The merc's TF2 MvM scoreboard of this run, for
 								// the report; absent on runs from before it.
 								scoreboard: parseRunScoreboard(row.scoreboard),
+								// The squad's result: a merc who joined late is told
+								// the mission was cleared, and that it is not theirs.
+								squadCompleted:
+									row.squadCompleted === true || row.completed === true,
 								stats,
 							},
 							squad,

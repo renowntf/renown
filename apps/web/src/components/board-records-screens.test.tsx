@@ -149,6 +149,45 @@ describe("Records boards", () => {
 		expect(html).toContain("all time");
 	});
 
+	test("ranking: the podium shares the ranking on screen", () => {
+		answer(store.gateRead, only("timer"));
+		const rows = [1, 2, 3].map((place) => ({
+			...RANK_ROW,
+			place,
+			steamId: `7656119800000000${place}`,
+		}));
+		timer.set("/ranking", { ranked: 3, rows, you: null });
+		const html = render(
+			<Ranking
+				mySteamId={null}
+				route={{ ...HUB, view: "ranking" }}
+				shared={SHARED}
+			/>
+		);
+		expect(decodeURIComponent(html)).toContain("/records?view=ranking");
+	});
+
+	test("ranking: the address's page, the last one past the end", () => {
+		answer(store.gateRead, only("timer"));
+		const answers = { ranked: 60, rows: [], you: null };
+		timer.set("/ranking?period=all&offset=400&", answers);
+		timer.set("/ranking?period=all&offset=50&", {
+			...answers,
+			rows: [{ ...RANK_ROW, displayName: "Merc 51", place: 51 }],
+		});
+		for (const page of [2, 9]) {
+			const html = render(
+				<Ranking
+					mySteamId={null}
+					route={{ ...HUB, page, view: "ranking" }}
+					shared={SHARED}
+				/>
+			).replaceAll("<!-- -->", "");
+			expect(html).toContain("Merc 51");
+			expect(html).toContain("Page 2 of 2");
+		}
+	});
+
 	test("ranking: a picked region with nobody keeps the picker and says so", () => {
 		answer(store.gateRead, only("timer"));
 		timer.set("/ranking", { ranked: 0, rows: [], you: null });

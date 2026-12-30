@@ -67,7 +67,12 @@ export function useRunSharePath(
 export function runShareText(
 	run: Pick<
 		RunSession,
-		"completed" | "durationSeconds" | "mode" | "stars" | "wave"
+		| "completed"
+		| "durationSeconds"
+		| "mode"
+		| "squadCompleted"
+		| "stars"
+		| "wave"
 	>,
 	missionLabel: string,
 	mapLabel: string | null
@@ -83,7 +88,7 @@ export function runShareText(
 			? `${where}: wave ${run.wave} reached in ${time}, ${run.stars} of 5 stars. How deep can your squad go? Co-op MvM on Renown.`
 			: `${where}: an Expedition of ${time}. How deep can your squad go? Co-op MvM on Renown.`;
 	}
-	if (run.completed) {
+	if (run.completed || run.squadCompleted) {
 		return `${where}: cleared in ${time}, ${run.stars} of 5 stars. Think your squad is faster? Co-op MvM on Renown.`;
 	}
 	return run.wave > 0
@@ -113,6 +118,9 @@ export function MatchResultPanel({
 	const mapName = findMapById(run.mapId)?.label ?? null;
 	const mapLabel = mapName ?? run.mapId;
 	const missionLabel = runMissionLabel(run, mapName);
+	const cleared = run.completed || run.squadCompleted === true;
+	const credits = run.scoreboard?.creditsCollected;
+	const firstWave = run.waveStarsFrom ?? 1;
 	return (
 		<section
 			aria-label="Run report"
@@ -129,11 +137,11 @@ export function MatchResultPanel({
 				/>
 				<span className="mr__site">{mapLabel}</span>
 				<span className="rn-stamp mr__stamp">
-					{run.completed ? "Cleared" : "Run over"}
+					{cleared ? "Cleared" : "Run over"}
 				</span>
 			</div>
 			<p className="mr__label">
-				{run.mode === "rift" ? "Mission" : "Expedition"}
+				{run.mode === "expedition" ? "Expedition" : "Mission"}
 			</p>
 			<h2>{missionLabel}</h2>
 			<AotTags className="mr__aot" side={aotMissionSide(run)} />
@@ -141,6 +149,12 @@ export function MatchResultPanel({
 				<Stars stars={run.stars} />
 				<b>{run.stars} of 5 stars</b>
 			</div>
+			{cleared && !run.completed ? (
+				<p className="mr__afk">
+					Your squad cleared it. You did not play every wave, so it is not a
+					clear for you.
+				</p>
+			) : null}
 			{run.afk ? <p className="mr__afk">{runAfkText(run.afk, "you")}</p> : null}
 			<dl className="mr__numbers">
 				{run.durationSeconds > 0 ? (
@@ -153,21 +167,23 @@ export function MatchResultPanel({
 					<dt>Wave</dt>
 					<dd>{run.wave}</dd>
 				</div>
-				<div className="is-gold">
-					<dt>Credits to XP</dt>
-					<dd>{formatNumber(stats.creditsCollected)}</dd>
-				</div>
+				{/* This run's credits; a run without a scoreboard has no count. */}
+				{credits === undefined ? null : (
+					<div className="is-gold">
+						<dt>Credits to XP</dt>
+						<dd>{formatNumber(credits)}</dd>
+					</div>
+				)}
 			</dl>
 			{run.waveStars.length > 0 ? (
 				<ol aria-label="Stars per wave" className="mr__waves">
 					{run.waveStars.map((waveStar, index) => {
-						const away = run.afk?.waves.find(
-							(entry) => entry.wave === index + 1
-						);
+						const wave = firstWave + index;
+						const away = run.afk?.waves.find((entry) => entry.wave === wave);
 						return (
-							<li key={`wave-${index + 1}`}>
+							<li key={`wave-${wave}`}>
 								<b>
-									Wave {index + 1}
+									Wave {wave}
 									{away ? <small>AFK {afkTimeText(away)}</small> : null}
 								</b>
 								<Stars stars={waveStar} />

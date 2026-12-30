@@ -128,10 +128,11 @@ export function RecordsMapStats({
 					<b>{formatNumber(runs)}</b>
 					<span>Runs fought</span>
 				</li>
-				{overall ? (
+				{/* Blitz and endless runs have no win ratio (game-data run-stats.ts). */}
+				{overall && overall.attempts > 0 ? (
 					<li data-tone="win">
 						<b>{percent(overall.winRatio)}</b>
-						<span>Win ratio</span>
+						<span>Win ratio, full missions</span>
 					</li>
 				) : null}
 				{totals ? (
@@ -214,7 +215,7 @@ export function RecordsMapStats({
 					</p>
 					<ol className="ms-ledger">
 						{rows.map((row) => {
-							const attempts = row.line?.attempts ?? row.totals?.runs ?? 0;
+							const attempts = row.totals?.runs ?? row.line?.attempts ?? 0;
 							const ratio = row.line?.winRatio ?? 0;
 							return (
 								<li className="ms-row" key={row.key}>

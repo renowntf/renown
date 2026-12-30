@@ -23,6 +23,8 @@ export type RecordsRoute =
 			kind: "hub";
 			/** Records > Modes: the mode and span on screen (?mode=, ?span=). */
 			mode?: string | null;
+			/** Ranking: the page on screen (?page=); the first without. */
+			page?: number;
 			period: string;
 			/** Ranking, Leaderboards and MvM stats: one region's mercs (?region=). */
 			region?: PlayerRegionId;
@@ -73,6 +75,12 @@ function regionOf(query: URLSearchParams): { region?: PlayerRegionId } {
 	return isPlayerRegionId(region) ? { region } : {};
 }
 
+/** The page an address asks for: the first for anything that is no page. */
+function pageOf(query: URLSearchParams): number {
+	const page = Number(query.get("page"));
+	return Number.isInteger(page) && page > 1 ? page : 1;
+}
+
 /** The same address with another region, back on its first page. The rest of
  *  the query stays, such as the level board that is open. */
 export function searchWithRegion(
@@ -116,12 +124,11 @@ export function parseRecordsLocation(
 		return { kind: "hub", period, track: null, view: "maps" };
 	}
 	if (first && first !== "run" && first !== "player" && first !== "map") {
-		const page = Number(query.get("page"));
 		return {
 			category: timerCategoryOf(query.get("category")),
 			kind: "board",
 			missionId: first,
-			page: Number.isInteger(page) && page > 1 ? page : 1,
+			page: pageOf(query),
 			period,
 			...regionOf(query),
 			track: timerTrackOf(query.get("track")),
@@ -137,9 +144,10 @@ export function parseRecordsLocation(
 		track: isTimerTrack(filter) ? filter : null,
 		view: view ?? "missions",
 	};
-	return view === "modes"
-		? { ...hub, mode: query.get("mode"), span: query.get("span") }
-		: hub;
+	if (view === "modes") {
+		return { ...hub, mode: query.get("mode"), span: query.get("span") };
+	}
+	return view === "ranking" ? { ...hub, page: pageOf(query) } : hub;
 }
 
 function withQuery(path: string, query: URLSearchParams): string {
@@ -169,6 +177,9 @@ function hubHref(route: Extract<RecordsRoute, { kind: "hub" }>): string {
 	}
 	if (route.region && REGION_VIEWS.includes(route.view)) {
 		query.set("region", route.region);
+	}
+	if (route.view === "ranking" && route.page && route.page > 1) {
+		query.set("page", String(route.page));
 	}
 	return withQuery("/records", query);
 }

@@ -13,6 +13,9 @@ export interface LedgerLine {
 	/** The mission's boards that hold a time (a chip names no empty board). */
 	boards: readonly TimerMissionSummary[];
 	mission: ProfileMission;
+	/** The boards are named: several, or one that is not the full mission's,
+	 *  whose record would pass for the mission's own. */
+	named: boolean;
 }
 
 /** The ledger's time columns: none, the world record alone, or with yours. */
@@ -20,8 +23,8 @@ export type LedgerTimes = "all" | "none" | "record";
 
 export interface Ledger {
 	lines: readonly LedgerLine[];
-	/** True when a mission has more than one board to name. */
-	manyBoards: boolean;
+	/** True when a mission has a board to name. */
+	namesBoards: boolean;
 	times: LedgerTimes;
 }
 
@@ -40,11 +43,13 @@ export function ledgerOf(
 	const lines = missions.map((mission) => {
 		const boards = boardsOf(mission.popfile).filter(summaryHasTime);
 		const best = boards.find((entry) => entry.track === "mission") ?? boards[0];
-		return { best, boards, mission };
+		const named =
+			boards.length > 1 || (best !== undefined && best.track !== "mission");
+		return { best, boards, mission, named };
 	});
 	return {
 		lines,
-		manyBoards: lines.some((line) => line.boards.length > 1),
+		namesBoards: lines.some((line) => line.named),
 		times: timesOf(lines),
 	};
 }

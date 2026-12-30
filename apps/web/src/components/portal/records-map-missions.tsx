@@ -29,7 +29,7 @@ export function MapMissions({
 }) {
 	// What mercs said after their runs here (Bad, Good, Very good).
 	const missionRatings = useCrowdRatings("missions");
-	const { lines, manyBoards, times } = ledgerOf(missions, boardsOf);
+	const { lines, namesBoards, times } = ledgerOf(missions, boardsOf);
 	// A map the game data lists no mission for: no ledger over nothing.
 	if (lines.length === 0) {
 		return null;
@@ -47,10 +47,10 @@ export function MapMissions({
 					{times === "none" ? null : <span>World record</span>}
 					{times === "all" ? <span>Your best</span> : null}
 					{/* The last column keeps its place; it is named while it holds a chip. */}
-					<span>{manyBoards ? "Boards" : null}</span>
+					<span>{namesBoards ? "Boards" : null}</span>
 				</p>
 				<ol className="mp-ledger">
-					{lines.map(({ best, boards, mission }, index) => {
+					{lines.map(({ best, boards, mission, named }, index) => {
 						const record = best?.record ?? null;
 						const difficulty =
 							DIFFICULTY_LABELS[mission.difficulty] ?? mission.difficulty;
@@ -110,7 +110,7 @@ export function MapMissions({
 										</span>
 									) : null}
 									<span className="mp-row__tracks">
-										{boards.length > 1
+										{named
 											? boards.map((entry) => (
 													<TrackChip key={entry.track} track={entry.track} />
 												))

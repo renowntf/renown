@@ -35,6 +35,12 @@ ConVar g_CvarEndScreenHold;
 // The run the end screens show, and when they opened (engine time).
 char g_EndScreenRunId[64];
 float g_EndScreenOpenedAt;
+// An Expedition merc's run is their own session, saved under its own run id
+// (exp_session.inc): the last one of each merc, by user id, and whether the
+// run that ended was made of them.
+char g_EndScreenOwnRunId[MAXPLAYERS + 1][64];
+int g_EndScreenOwnUserId[MAXPLAYERS + 1];
+bool g_EndScreenOwnRuns;
 // Open end screens, by user id so a reused slot is never mistaken for one.
 int g_EndScreenUserId[MAXPLAYERS + 1];
 bool g_EndScreenHoldAnnounced;
@@ -63,6 +69,7 @@ void InitRenownEndScreen()
 void ResetRenownEndScreen()
 {
     g_EndScreenRunId[0] = '\0';
+    g_EndScreenOwnRuns = false;
     g_EndScreenOpenedAt = 0.0;
     g_EndScreenHoldAnnounced = false;
     for (int client = 0; client <= MAXPLAYERS; client++)
@@ -83,9 +90,26 @@ void OnRenownEndScreenRunEnded()
         return;
     }
     strcopy(g_EndScreenRunId, sizeof(g_EndScreenRunId), g_RunId);
+    g_EndScreenOwnRuns = IsRenownExpeditionMode();
     RenownTrace("end_screen_scheduled", "run=%s", g_EndScreenRunId);
     g_EndScreenDueAt = GetEngineTime() + GetConVarFloat(g_CvarEndScreenDelay);
     CreateTimer(RENOWN_END_SCREEN_STEP, Timer_RenownOpenEndScreens, ++g_EndScreenTimerRun, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+}
+
+// Called as a merc's session is closed, just before the run ends.
+void KeepRenownEndScreenRun(int client, const char[] runId)
+{
+    strcopy(g_EndScreenOwnRunId[client], sizeof(g_EndScreenOwnRunId[]), runId);
+    g_EndScreenOwnUserId[client] = GetClientUserId(client);
+}
+
+// The run whose page this merc sees: their own session's in an Expedition,
+// the squad's elsewhere.
+void GetRenownEndScreenRunId(int client, char[] runId, int maxlen)
+{
+    bool own = g_EndScreenOwnRuns && g_EndScreenRunId[0] != '\0' && client >= 1 && client <= MaxClients
+        && IsClientInGame(client) && g_EndScreenOwnUserId[client] == GetClientUserId(client);
+    strcopy(runId, maxlen, own ? g_EndScreenOwnRunId[client] : g_EndScreenRunId);
 }
 
 public Action Timer_RenownOpenEndScreens(Handle timer, int timerRun)
@@ -169,7 +193,7 @@ public void OnRenownEndScreenMotdSetting(QueryCookie cookie, int client, ConVarQ
     if (result == ConVarQuery_Okay && StringToInt(value) != 0)
     {
         char link[320];
-        FormatRenownEndScreenChatLink(link, sizeof(link));
+        FormatRenownEndScreenChatLink(client, link, sizeof(link));
         RenownChat(client, "End screen: {cmd}%s{reset}", link);
         RenownTrace("end_screen_link", "client=%d", client);
         AskRenownRatingAfterEndScreen(client);
@@ -181,9 +205,11 @@ public void OnRenownEndScreenMotdSetting(QueryCookie cookie, int client, ConVarQ
 void ShowRenownEndScreen(int client)
 {
     g_EndScreenUserId[client] = GetClientUserId(client);
-    RenownTrace("end_screen_open", "client=%d run=%s", client, g_EndScreenRunId);
+    char runId[64];
+    GetRenownEndScreenRunId(client, runId, sizeof(runId));
+    RenownTrace("end_screen_open", "client=%d run=%s", client, runId);
 #if defined _ripext_included_
-    RequestRenownMatchMOTD(client, g_EndScreenRunId);
+    RequestRenownMatchMOTD(client, runId);
 #else
     ShowRenownPublicEndScreen(client);
 #endif
@@ -193,30 +219,32 @@ void ShowRenownEndScreen(int client)
 void ShowRenownPublicEndScreen(int client)
 {
     char url[320];
-    FormatRenownEndScreenUrl(url, sizeof(url));
+    FormatRenownEndScreenUrl(client, url, sizeof(url));
     ShowRenownMotd(client, url);
 }
 
-void FormatRenownEndScreenUrl(char[] url, int maxlen)
+void FormatRenownEndScreenUrl(int client, char[] url, int maxlen)
 {
-    char site[256];
+    char site[256], runId[64];
+    GetRenownEndScreenRunId(client, runId, sizeof(runId));
     GetConVarString(g_CvarPublicMotdUrl, site, sizeof(site));
     int length = strlen(site);
     if (length > 0 && site[length - 1] == '/')
     {
         site[length - 1] = '\0';
     }
-    FormatEx(url, maxlen, "%s/match?runId=%s", site, g_EndScreenRunId);
+    FormatEx(url, maxlen, "%s/match?runId=%s", site, runId);
 }
 
 // The same page for chat: renown.tf/m/<run>, which the site redirects to
 // /match?runId=<run>. No scheme, no query string.
-void FormatRenownEndScreenChatLink(char[] link, int maxlen)
+void FormatRenownEndScreenChatLink(int client, char[] link, int maxlen)
 {
-    char site[256], host[256];
+    char site[256], host[256], runId[64];
+    GetRenownEndScreenRunId(client, runId, sizeof(runId));
     GetConVarString(g_CvarPublicMotdUrl, site, sizeof(site));
     FormatRenownAdvertLink(site, host, sizeof(host));
-    FormatEx(link, maxlen, "%s/m/%s", host, g_EndScreenRunId);
+    FormatEx(link, maxlen, "%s/m/%s", host, runId);
 }
 
 public Action OnRenownMotdClosed(int client, const char[] command, int args)

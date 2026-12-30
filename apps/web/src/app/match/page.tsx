@@ -14,6 +14,7 @@ import {
 } from "@renown/game-data";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { readMatchReport } from "@/components/portal/match-report";
 import { MatchResultPanel } from "@/components/portal/match-result";
 import { PostMatchQueue } from "@/components/portal/post-match-queue";
 import { RunDebriefView } from "@/components/portal/run-debrief";
@@ -37,69 +38,54 @@ type MatchPayload = {
 	stats: PortalSnapshot["defaultStats"];
 };
 
+/** Why there is no report, in the merc's words. */
+const NO_REPORT = {
+	failed: "The report did not load. Check your connection and try again.",
+	link: "This link is missing its run number.",
+	missing:
+		"There is no report of this run for you. If the run has just ended, try again in a moment.",
+	"sign-in": "Sign in with Steam to read this report.",
+} as const;
+
 export default function MatchPage() {
 	const [payload, setPayload] = useState<MatchPayload | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	/** The report is there, but only for a signed-in merc. */
-	const [needsSignIn, setNeedsSignIn] = useState(false);
+	const [problem, setProblem] = useState<keyof typeof NO_REPORT | null>(null);
+	/** Counts the presses of Try again: each one reads the report anew. */
+	const [turn, setTurn] = useState(0);
 	/** The run on screen, from the link (the API's own run number). */
 	const [shownRunId, setShownRunId] = useState<string | null>(null);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: turn reads the report again.
 	useEffect(() => {
 		const runId = new URLSearchParams(window.location.search).get("runId");
 		if (!runId) {
-			setError("This link is missing its run number.");
+			setProblem("link");
 			return;
 		}
-		const safeRunId = runId;
 		setShownRunId(runId);
 		const controller = new AbortController();
-		async function load() {
-			try {
-				for (let attempt = 0; attempt < 8; attempt++) {
-					const response = await fetch(
-						`${new URL("/api/renown/match", env.NEXT_PUBLIC_SERVER_URL ?? window.location.origin)}?runId=${encodeURIComponent(safeRunId)}`,
-						{ credentials: "include", signal: controller.signal }
-					);
-					if (response.ok) {
-						const answer = (await response.json()) as Omit<
-							MatchPayload,
-							"debrief" | "headCount" | "squad"
-						> & { debrief?: unknown; headCount?: unknown; squad?: unknown };
-						setPayload({
-							...answer,
-							debrief: parseRunDebrief(answer.debrief),
-							headCount: parseHeadCount(answer.headCount),
-							squad: parseMatchSquad(answer.squad),
-						});
-						return;
-					}
-					if (response.status === 401) {
-						setNeedsSignIn(true);
-					}
-					if (response.status !== 404 || attempt === 7) {
-						throw new Error(
-							response.status === 401
-								? "Sign in with Steam to read this report."
-								: "This run report is not available."
-						);
-					}
-					await new Promise((resolve) => setTimeout(resolve, 500));
-				}
-			} catch (loadError) {
-				if (loadError instanceof Error && loadError.name === "AbortError") {
-					return;
-				}
-				setError(
-					loadError instanceof Error
-						? loadError.message
-						: "This run report is not available."
-				);
+		const url = `${new URL("/api/renown/match", env.NEXT_PUBLIC_SERVER_URL ?? window.location.origin)}?runId=${encodeURIComponent(runId)}`;
+		void readMatchReport(url, controller.signal).then((report) => {
+			if (!report) {
+				return;
 			}
-		}
-		void load();
+			if (report.kind !== "ready") {
+				setProblem(report.kind);
+				return;
+			}
+			const answer = report.answer as Omit<
+				MatchPayload,
+				"debrief" | "headCount" | "squad"
+			> & { debrief?: unknown; headCount?: unknown; squad?: unknown };
+			setPayload({
+				...answer,
+				debrief: parseRunDebrief(answer.debrief),
+				headCount: parseHeadCount(answer.headCount),
+				squad: parseMatchSquad(answer.squad),
+			});
+		});
 		return () => controller.abort();
-	}, []);
+	}, [turn]);
 
 	return (
 		<SoloFrame kicker="Run report" testId="match-motd">
@@ -115,7 +101,9 @@ export default function MatchPage() {
 					{payload.squad.length > 0 ? (
 						<SquadLineup
 							caption="The squad"
-							celebrate={payload.run.completed}
+							celebrate={
+								payload.run.completed || payload.run.squadCompleted === true
+							}
 							label="The squad that played this run"
 							mercs={matchLineup(payload.squad)}
 							variant="debrief"
@@ -139,17 +127,25 @@ export default function MatchPage() {
 						</div>
 					) : null}
 				</>
-			) : error ? (
+			) : problem ? (
 				<section className="rn-paper rn-form">
 					<p className="rn-eyebrow">Run report</p>
 					<h1>No report</h1>
-					<p>
-						{needsSignIn
-							? error
-							: `${error} Go back to the game and start another run.`}
-					</p>
+					<p>{NO_REPORT[problem]}</p>
 					{/* A report behind sign-in gets the sign-in button. */}
-					{needsSignIn ? <SteamSignInButton /> : null}
+					{problem === "sign-in" ? <SteamSignInButton /> : null}
+					{problem === "failed" || problem === "missing" ? (
+						<button
+							className="rn-btn"
+							onClick={() => {
+								setProblem(null);
+								setTurn(turn + 1);
+							}}
+							type="button"
+						>
+							Try again
+						</button>
+					) : null}
 					<Link className="rn-btn rn-btn--go" href="/">
 						Back to Play
 					</Link>

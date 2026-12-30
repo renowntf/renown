@@ -85,6 +85,7 @@ describe("the region of a board", () => {
 	test("a picked region survives the address", () => {
 		for (const address of [
 			"/records?view=ranking&region=europe",
+			"/records?view=ranking&period=s1&region=europe&page=2",
 			"/records?view=mvm&region=sea",
 			"/records?view=leaderboards&region=oceania",
 			"/records/mvm_decoy_advanced?region=sea",
@@ -106,6 +107,21 @@ describe("the region of a board", () => {
 		expect(recordsHref({ ...ranking, view: "recent" })).toBe(
 			"/records?view=recent"
 		);
+	});
+
+	test("the Ranking keeps its page in the address, other views have none", () => {
+		const second = read("/records?view=ranking&page=2");
+		expect(second).toMatchObject({ page: 2, view: "ranking" });
+		expect(recordsHref(second)).toBe("/records?view=ranking&page=2");
+		if (second.kind !== "hub") {
+			throw new Error("the Ranking view is a hub view");
+		}
+		expect(recordsHref({ ...second, page: 1 })).toBe("/records?view=ranking");
+		expect(recordsHref({ ...second, view: "recent" })).toBe(
+			"/records?view=recent"
+		);
+		expect(read("/records?view=ranking&page=none")).toMatchObject({ page: 1 });
+		expect(read("/records?view=recent&page=2")).not.toHaveProperty("page");
 	});
 
 	test("another region starts on the first page and keeps the rest", () => {

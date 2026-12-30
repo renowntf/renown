@@ -200,6 +200,49 @@ describe("XP from the site in the level (#133)", () => {
 		}
 	});
 
+	test("on the same level the merc with more XP ranks higher", async () => {
+		const row = (steamId: string, minutesAgo: number) => ({
+			displayName: steamId,
+			mapId: "global",
+			mode: "global",
+			scope: "career",
+			steamId,
+			unit: "level",
+			updatedAt: new Date(clock - minutesAgo * 60_000),
+			value: getCasualProgression(3000).level,
+		});
+		// The merc with less XP got their row first.
+		database.seed("renown_leaderboard_entries", [
+			row(OTHER_STEAM_ID, 60),
+			row(STEAM_ID, 5),
+		]);
+		database.seed("renown_server_progress", [
+			{
+				serverId: "teufort-01",
+				steamId: OTHER_STEAM_ID,
+				syncedAt: new Date(clock),
+				xp: { career: 3000, season: 0 },
+			},
+			{
+				serverId: "teufort-01",
+				steamId: STEAM_ID,
+				syncedAt: new Date(clock),
+				xp: { career: 3001, season: 0 },
+			},
+		]);
+		expect(getCasualProgression(3001).level).toBe(
+			getCasualProgression(3000).level
+		);
+		const response = await request("/api/renown/leaderboards?scope=career");
+		const { entries } = (await response.json()) as {
+			entries: { rank: number; steamId: string }[];
+		};
+		expect(entries.map(({ rank, steamId }) => [rank, steamId])).toEqual([
+			[1, STEAM_ID],
+			[2, OTHER_STEAM_ID],
+		]);
+	});
+
 	test("the recruitment drive counts from the first visit, once", async () => {
 		// The Steam sign-in keeps the account's id as an ObjectId, and every
 		// other collection as its text.

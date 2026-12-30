@@ -69,7 +69,12 @@ export function competitiveMatch(
 	playing: readonly Stage[] = []
 ): Stage {
 	// Blitz starts at a late wave: its clears and times are not comparable.
-	const match: Stage = { ...ended(playing), playlistId: { $ne: "blitz" } };
+	// An Expedition and the Gauntlet never end: there is no clear to miss.
+	const match: Stage = {
+		...ended(playing),
+		mode: { $ne: "expedition" },
+		playlistId: { $nin: ["blitz", "gauntlet"] },
+	};
 	if (id === null) {
 		return match;
 	}
@@ -83,6 +88,41 @@ export function competitiveMatch(
 	return match;
 }
 
+/** A lost run fell on the wave it reached: the ones before it were cleared. */
+const WAVES_BY_REACHED: Stage = {
+	$cond: [
+		{ $eq: ["$completed", 1] },
+		"$wave",
+		{ $max: [0, { $subtract: ["$wave", 1] }] },
+	],
+};
+
+/**
+ * The waves a run cleared. An endless run reports the waves it survived, all
+ * of them cleared. Blitz starts at a late wave, so there the waves its mercs
+ * were credited with count; a run of an old plugin names none.
+ */
+const WAVES_CLEARED: Stage = {
+	$switch: {
+		branches: [
+			{
+				case: {
+					$or: [
+						{ $eq: ["$mode", "expedition"] },
+						{ $eq: ["$playlistId", "gauntlet"] },
+					],
+				},
+				then: "$wave",
+			},
+			{
+				case: { $gt: [{ $size: "$blitzWaves" }, 0] },
+				then: { $size: "$blitzWaves" },
+			},
+		],
+		default: WAVES_BY_REACHED,
+	},
+};
+
 /** Newest rows first, at most RUN_ROW_LIMIT, then one document per run. */
 function runStages(match: Stage): Stage[] {
 	return [
@@ -92,6 +132,16 @@ function runStages(match: Stage): Stage[] {
 		{
 			$group: {
 				_id: { runId: "$runId", serverId: "$serverId" },
+				// The waves each merc was credited with, on Blitz alone.
+				blitzWaves: {
+					$push: {
+						$cond: [
+							{ $eq: ["$playlistId", "blitz"] },
+							{ $ifNull: ["$wavesCompleted", []] },
+							[],
+						],
+					},
+				},
 				completed: {
 					$max: { $cond: [{ $eq: ["$completed", true] }, 1, 0] },
 				},
@@ -102,12 +152,22 @@ function runStages(match: Stage): Stage[] {
 				// Each merc row is one merc's time in the run.
 				mercSeconds: { $sum: { $ifNull: ["$durationSeconds", 0] } },
 				missionId: { $first: "$missionId" },
+				mode: { $first: "$mode" },
+				playlistId: { $first: "$playlistId" },
 				robots: { $sum: { $ifNull: ["$robots", 0] } },
 				wave: { $max: { $ifNull: ["$wave", 0] } },
 			},
 		},
 		{
 			$addFields: {
+				// Every wave once, however many mercs cleared it.
+				blitzWaves: {
+					$reduce: {
+						in: { $setUnion: ["$$value", "$$this"] },
+						initialValue: [],
+						input: "$blitzWaves",
+					},
+				},
 				// A clear with no time reported is a clear without a time.
 				clearSeconds: {
 					$cond: [
@@ -121,17 +181,9 @@ function runStages(match: Stage): Stage[] {
 						null,
 					],
 				},
-				// A lost run fell on the wave it reached: the ones before it
-				// were cleared.
-				wavesCleared: {
-					$cond: [
-						{ $eq: ["$completed", 1] },
-						"$wave",
-						{ $max: [0, { $subtract: ["$wave", 1] }] },
-					],
-				},
 			},
 		},
+		{ $addFields: { wavesCleared: WAVES_CLEARED } },
 	];
 }
 

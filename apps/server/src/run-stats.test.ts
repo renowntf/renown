@@ -53,15 +53,14 @@ describe("win ratio", () => {
 });
 
 describe("competitive match", () => {
-	test("leaves Blitz and runs with a cheat out of every scope", () => {
-		expect(competitiveMatch("map", null)).toEqual({
-			invalid: { $ne: true },
-			playlistId: { $ne: "blitz" },
-		});
-		expect(competitiveMatch("mission", null)).toEqual({
-			invalid: { $ne: true },
-			playlistId: { $ne: "blitz" },
-		});
+	test("leaves Blitz, endless runs and runs with a cheat out of every scope", () => {
+		for (const scope of ["map", "mission", "player"] as const) {
+			expect(competitiveMatch(scope, null)).toEqual({
+				invalid: { $ne: true },
+				mode: { $ne: "expedition" },
+				playlistId: { $nin: ["blitz", "gauntlet"] },
+			});
+		}
 	});
 
 	test("narrows to the merc, mission or map asked for", () => {
@@ -114,7 +113,8 @@ describe("pipelines", () => {
 			$match: {
 				invalid: { $ne: true },
 				map: "mvm_decoy",
-				playlistId: { $ne: "blitz" },
+				mode: { $ne: "expedition" },
+				playlistId: { $nin: ["blitz", "gauntlet"] },
 			},
 		});
 		expect(pipeline[1]).toEqual({ $sort: { syncedAt: -1 } });
@@ -135,17 +135,6 @@ describe("pipelines", () => {
 				},
 				"$durationSeconds",
 				null,
-			],
-		});
-	});
-
-	test("a lost run cleared the waves before the one it fell on", () => {
-		const [fields] = stage(mapTotalsPipeline(null), "$addFields");
-		expect(body(fields, "$addFields").wavesCleared).toEqual({
-			$cond: [
-				{ $eq: ["$completed", 1] },
-				"$wave",
-				{ $max: [0, { $subtract: ["$wave", 1] }] },
 			],
 		});
 	});

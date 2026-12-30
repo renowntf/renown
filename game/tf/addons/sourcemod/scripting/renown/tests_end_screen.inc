@@ -7,6 +7,46 @@
 // the rating questions after it.
 // Included from tests.inc.
 
+// An Expedition ends: the session closes first, then the end screens are due.
+// The merc's page is their own session's, the only run saved for them.
+void TestRenownEndScreenOwnRun(int merc)
+{
+    RenownMode savedMode = g_Mode;
+    bool savedEndScreen = GetConVarBool(g_CvarEndScreen);
+    char savedRunId[64], url[320];
+    strcopy(savedRunId, sizeof(savedRunId), g_RunId);
+    SetConVarBool(g_CvarEndScreen, true);
+
+    g_Mode = Mode_Expedition;
+    strcopy(g_RunId, sizeof(g_RunId), "cp_outpost-1796000000");
+    g_ExpSessionUserId[merc] = GetClientUserId(merc);
+    g_ExpSessionStartedAt[merc] = GetTime();
+    strcopy(g_ExpSessionRunId[merc], sizeof(g_ExpSessionRunId[]), "cp_outpost-s1796000123");
+    EndRenownSession(merc, "test");
+    OnRenownEndScreenRunEnded();
+    FormatRenownEndScreenUrl(merc, url, sizeof(url));
+    AssertStrEq("an Expedition merc's page is their session's", url, "https://renown.tf/match?runId=cp_outpost-s1796000123");
+    FormatRenownEndScreenChatLink(merc, url, sizeof(url));
+    AssertStrEq("and so is their chat link", url, "renown.tf/m/cp_outpost-s1796000123");
+    g_EndScreenOwnUserId[merc]++;
+    FormatRenownEndScreenChatLink(merc, url, sizeof(url));
+    AssertStrEq("never the session of who had the slot before", url, "renown.tf/m/cp_outpost-1796000000");
+    g_EndScreenOwnUserId[merc]--;
+
+    g_Mode = Mode_Rift;
+    strcopy(g_RunId, sizeof(g_RunId), "mvm_decoy-1796000000");
+    OnRenownEndScreenRunEnded();
+    FormatRenownEndScreenChatLink(merc, url, sizeof(url));
+    AssertStrEq("a Mission after it is the squad's run again", url, "renown.tf/m/mvm_decoy-1796000000");
+
+    // Stops the timer of these run ends.
+    g_EndScreenTimerRun++;
+    ResetRenownEndScreen();
+    strcopy(g_RunId, sizeof(g_RunId), savedRunId);
+    SetConVarBool(g_CvarEndScreen, savedEndScreen);
+    g_Mode = savedMode;
+}
+
 public void RenownTest_EndScreen()
 {
     char savedSite[256], url[320];
@@ -16,12 +56,12 @@ public void RenownTest_EndScreen()
     ResetRenownEndScreen();
     strcopy(g_EndScreenRunId, sizeof(g_EndScreenRunId), "mvm_decoy-1796000000");
     SetConVarString(g_CvarPublicMotdUrl, "https://renown.tf/");
-    FormatRenownEndScreenUrl(url, sizeof(url));
+    FormatRenownEndScreenUrl(0, url, sizeof(url));
     AssertStrEq("link with a trailing slash", url, "https://renown.tf/match?runId=mvm_decoy-1796000000");
     SetConVarString(g_CvarPublicMotdUrl, "https://renown.tf");
-    FormatRenownEndScreenUrl(url, sizeof(url));
+    FormatRenownEndScreenUrl(0, url, sizeof(url));
     AssertStrEq("link without one", url, "https://renown.tf/match?runId=mvm_decoy-1796000000");
-    FormatRenownEndScreenChatLink(url, sizeof(url));
+    FormatRenownEndScreenChatLink(0, url, sizeof(url));
     AssertStrEq("chat link is short, no scheme or query", url, "renown.tf/m/mvm_decoy-1796000000");
 
     AssertFalse("no hold before any end screen opened", RenownEndScreensHoldMap());
@@ -34,6 +74,7 @@ public void RenownTest_EndScreen()
 
     int merc = CreateFakeClient("Renown End Screen Test");
     AssertTrue("stand-in joined", merc > 0);
+    TestRenownEndScreenOwnRun(merc);
     SetConVarFloat(g_CvarEndScreenHold, 60.0);
     g_EndScreenOpenedAt = GetEngineTime();
     g_EndScreenUserId[merc] = GetClientUserId(merc);

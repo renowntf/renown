@@ -4,6 +4,7 @@
 //   /match?runId=example        an Advanced clear, first clear, six mercs
 //   /match?runId=example-loss   a lost Expedition: no completion bonus
 //   /match?runId=example-plain  an older server's answer, with no debrief
+//   /match?runId=example-late   a cleared Blitz the reader joined late
 //   /match?runId=example-heads  the API's answer today: no debrief, the
 //                               squad's robot heads (Head count)
 //   /match?runId=mock-run-...   as example: the run MOCK_POST_MATCH ended
@@ -407,6 +408,25 @@ export function handleMockMatch(
 	}
 	if (runId === "example-plain") {
 		return ok({ run: run({}), stats: DEFAULT_STATS });
+	}
+	if (runId === "example-late") {
+		return ok({
+			run: run({
+				completed: false,
+				scoreboard: {
+					creditsCollected: 734,
+					damage: 512,
+					healing: 207,
+					points: 412,
+					supportPoints: 95,
+					tankDamage: 618,
+				},
+				squadCompleted: true,
+				waveStars: [5, 3, 4, 4],
+				waveStarsFrom: 4,
+			}),
+			stats: DEFAULT_STATS,
+		});
 	}
 	if (runId === "example-heads") {
 		return ok({

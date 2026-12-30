@@ -14,7 +14,7 @@ import {
 	seasonHasTimes,
 	TIMER_ALL_TIME,
 } from "@renown/game-data";
-import { useState } from "react";
+import { useContext } from "react";
 
 import { Board } from "../board-gate";
 
@@ -31,10 +31,12 @@ import {
 } from "../timer-view";
 import { useTimerAnswer } from "../use-timer";
 import { Podium, type PodiumPlace } from "./podium";
+import { keptAnswer } from "./records-held";
 import {
 	Pager,
 	PlaceCoin,
 	RecordsLink,
+	RecordsNav,
 	type RecordsShared,
 	RecordsTab,
 	TierTag,
@@ -44,6 +46,8 @@ import { RegionEmpty, RegionPicker } from "./region-filter";
 import { formatNumber, Rule } from "./shared";
 
 const RANKING_PAGE = 50;
+/** The furthest place the API pages to (apps/server routes/timer.ts). */
+const MAX_OFFSET = 100_000;
 
 export function RankingRow({
 	compact = false,
@@ -213,6 +217,31 @@ function RankingRows({
 	);
 }
 
+/** The asked page of the ranking; the last one for a page past the end (an
+ *  old link, or mercs who left the ranking since). */
+function useRankingPage(asked: number, period: string, region?: string) {
+	const pathOf = (page: number) =>
+		`/ranking?period=${encodeURIComponent(period)}&offset=${Math.min((page - 1) * RANKING_PAGE, MAX_OFFSET)}&limit=${RANKING_PAGE}${region ? `&region=${region}` : ""}`;
+	const answer = useTimerAnswer(pathOf(asked), parseTimerRanking);
+	const kept = keptAnswer(answer);
+	const lastPage =
+		kept && kept.rows.length === 0 && kept.ranked > 0
+			? Math.ceil(kept.ranked / RANKING_PAGE)
+			: null;
+	const last = useTimerAnswer(
+		lastPage === null ? null : pathOf(lastPage),
+		parseTimerRanking
+	);
+	const loading = answer.status === "loading";
+	return lastPage === null
+		? { data: kept, loading, page: asked }
+		: {
+				data: keptAnswer(last),
+				loading: loading || last.status === "loading",
+				page: loading ? asked : lastPage,
+			};
+}
+
 export function RankingView({
 	mySteamId,
 	route,
@@ -228,22 +257,13 @@ export function RankingView({
 		? [TIMER_ALL_TIME, shared.seasonId]
 		: [TIMER_ALL_TIME];
 	const period = pickShown(periods, route.period) ?? TIMER_ALL_TIME;
-	const [page, setPage] = useState(1);
+	const navigate = useContext(RecordsNav);
 	const { region } = route;
-	const list = `${period}/${region ?? ""}`;
-	const [pageFor, setPageFor] = useState(list);
-	if (pageFor !== list) {
-		setPageFor(list);
-		setPage(1);
-	}
-	const ranking = useTimerAnswer(
-		`/ranking?period=${encodeURIComponent(period)}&offset=${(page - 1) * RANKING_PAGE}&limit=${RANKING_PAGE}${region ? `&region=${region}` : ""}`,
-		parseTimerRanking
+	const { data, loading, page } = useRankingPage(
+		route.page ?? 1,
+		period,
+		region
 	);
-	const data =
-		ranking.status === "ready" || ranking.status === "loading"
-			? (ranking.data ?? ranking.previous)
-			: null;
 	const periodWords = periodInLine(period, shared.season);
 	return (
 		<Board kind="timer" rows={region ? 1 : data?.rows}>
@@ -262,7 +282,7 @@ export function RankingView({
 						<div aria-label="Period" className="rn-picks" role="tablist">
 							{periods.map((entry) => (
 								<RecordsTab
-									href={recordsHref({ ...route, period: entry })}
+									href={recordsHref({ ...route, page: 1, period: entry })}
 									key={entry}
 									label={periodLabel(entry, shared.season)}
 									on={period === entry}
@@ -274,9 +294,11 @@ export function RankingView({
 				</div>
 				{data ? (
 					<RankingRows
-						loading={ranking.status === "loading"}
+						loading={loading}
 						mySteamId={mySteamId}
-						onPage={setPage}
+						onPage={(next) =>
+							navigate?.(recordsHref({ ...route, page: next, period }))
+						}
 						page={page}
 						periodWords={
 							region
@@ -284,12 +306,10 @@ export function RankingView({
 								: periodWords
 						}
 						ranking={data}
-						sharePath={
-							region ? recordsHref({ ...route, period }) : "/records"
-						}
+						sharePath={recordsHref({ ...route, page: 1, period })}
 					/>
 				) : null}
-				{region && ranking.data?.ranked === 0 ? (
+				{region && !loading && data?.ranked === 0 ? (
 					<RegionEmpty region={region} />
 				) : null}
 			</section>

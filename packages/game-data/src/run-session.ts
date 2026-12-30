@@ -23,10 +23,16 @@ export interface RunSession {
 	/** The merc's scoreboard for this run (mvm-stats.ts); older runs have none. */
 	scoreboard?: RunScoreboard;
 	serverLabel: string;
+	/** The squad cleared the mission, whether or not it counts as a clear of
+	 * this merc (`completed`): one who joined late has no clear. Only on the
+	 * merc's own report. */
+	squadCompleted?: boolean;
 	stars: number;
 	stats?: PlayerStats;
 	wave: number;
 	waveStars: readonly number[];
+	/** The wave `waveStars` starts at, when it is not wave 1. */
+	waveStarsFrom?: number;
 }
 
 export const DEFAULT_RUNS: readonly RunSession[] = [];

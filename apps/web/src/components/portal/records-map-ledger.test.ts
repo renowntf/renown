@@ -76,7 +76,7 @@ describe("a map's ledger of missions", () => {
 			board("mvm_example_two"),
 		]);
 		expect(untimed.times).toBe("none");
-		expect(untimed.manyBoards).toBe(false);
+		expect(untimed.namesBoards).toBe(false);
 		expect(untimed.lines.map((line) => line.boards.length)).toEqual([0, 0]);
 	});
 
@@ -101,21 +101,31 @@ describe("a map's ledger of missions", () => {
 		expect(mine.times).toBe("all");
 	});
 
-	test("the Boards column is named only for a mission with several timed boards", () => {
+	test("the Boards column is named for a mission with several timed boards", () => {
 		const timed = { finishers: 1, record: RECORD };
-		expect(ledger([board("mvm_example_one", timed)]).manyBoards).toBe(false);
+		expect(ledger([board("mvm_example_one", timed)]).namesBoards).toBe(false);
 		expect(
 			ledger([
 				board("mvm_example_one", timed),
 				board("mvm_example_one", { track: "blitz" }),
-			]).manyBoards
+			]).namesBoards
 		).toBe(false);
 		expect(
 			ledger([
 				board("mvm_example_one", timed),
 				board("mvm_example_one", { ...timed, track: "blitz" }),
-			]).manyBoards
+			]).namesBoards
 		).toBe(true);
+	});
+
+	test("a record on another track alone is named, so it never passes for the mission's", () => {
+		const timed = { finishers: 1, record: RECORD };
+		const blitz = ledger([
+			board("mvm_example_one", { ...timed, track: "blitz" }),
+			board("mvm_example_two", timed),
+		]);
+		expect(blitz.namesBoards).toBe(true);
+		expect(blitz.lines.map((line) => line.named)).toEqual([true, false]);
 	});
 
 	test("the full mission's board is read before any other track", () => {

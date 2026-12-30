@@ -71,7 +71,7 @@ export const MODE_RECORD_STAT_RULES: Readonly<
 		id: "clear",
 		label: "Fastest clear on each map",
 		lowest: true,
-		note: "The map record: the quickest squad to clear it",
+		note: "Time spent in waves, lost tries included",
 		per: "map",
 		unit: "time",
 		words: ["", ""],

@@ -8,8 +8,8 @@
 //   GET /api/renown/stats/maps/:map       one map and its missions (MapTotalsSheet)
 //
 // A run counts once however many mercs played it. Blitz starts at a late
-// wave, so its runs stay out of win ratios and clear times (not out of the
-// totals).
+// wave, and an Expedition and the Gauntlet never end, so their runs stay out
+// of win ratios and clear times (not out of the totals).
 
 export const COMPETITIVE_SCOPES = ["mission", "map", "player"] as const;
 export type CompetitiveScope = (typeof COMPETITIVE_SCOPES)[number];

@@ -74,6 +74,8 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 		// A Mission record is a clear time, so the fastest one leads. Every
 		// other scope ranks the highest value first. The older record wins a tie.
 		const sortDirection = stored === "mission" ? 1 : -1;
+		// The wave board is the deepest Expedition: a mission has a last wave.
+		const modeFilter = scope === "wave" ? { mode: "expedition" } : {};
 		// The season board holds only the season in force. Rows written before
 		// seasons were numbered belong to Season 0.
 		let seasonFilter = {};
@@ -100,6 +102,7 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 					.collection<StoredLeaderboardEntry>("renown_leaderboard_entries")
 					.find({
 						scope: stored,
+						...modeFilter,
 						...filter,
 						...seasonFilter,
 						...onlyFilter(options),
@@ -142,7 +145,8 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
  * The level boards with the level each merc has now. A board row is written by
  * a game server's sync, so XP earned on the site since then (daily duty,
  * community goals) is not in it yet, and the board would show another level
- * than the merc's profile (#133). A failed read leaves the board as it is.
+ * than the merc's profile (#133). On the same level the merc with more XP
+ * ranks higher. A failed read leaves the board as it is.
  */
 const withLevelsNow = Effect.fn("withLevelsNow")(function* (
 	entries: LeaderboardEntry[],
@@ -173,13 +177,16 @@ const withLevelsNow = Effect.fn("withLevelsNow")(function* (
 			const xp = counts ? now?.xp?.[scope] : undefined;
 			return typeof xp === "number"
 				? {
-						...entry,
-						value: Math.max(entry.value, getCasualProgression(xp).level),
+						entry: {
+							...entry,
+							value: Math.max(entry.value, getCasualProgression(xp).level),
+						},
+						xp,
 					}
-				: entry;
+				: { entry, xp: 0 };
 		})
-		.sort((a, b) => b.value - a.value)
-		.map((entry, index) => ({ ...entry, rank: index + 1 }));
+		.sort((a, b) => b.entry.value - a.entry.value || b.xp - a.xp)
+		.map(({ entry }, index) => ({ ...entry, rank: index + 1 }));
 });
 
 /**

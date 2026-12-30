@@ -224,6 +224,8 @@ void EndRenownSession(int client, const char[] why)
     }
     // For a merc who comes back to this Gauntlet run (gauntlet_return.inc).
     KeepRenownGauntletSession(client);
+    // Their end screen shows this session (end_screen.inc).
+    KeepRenownEndScreenRun(client, g_ExpSessionRunId[client]);
     ClearRenownSession(client);
 }
 
