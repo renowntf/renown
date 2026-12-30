@@ -9,7 +9,8 @@
 // whole party on the best server with room (lowest worst ping), and every
 // member gets the same link as a notification card. With no server up or no
 // room, Join now asks for one: a sleeping server wakes ("Starting server",
-// with its progress in the queue box below), and TF2 opens once it is up.
+// with its progress in the queue box below), and TF2 opens once it is up
+// (expedition-launch.ts: this card is gone by then).
 // A server with a public match on also offers Watch (/live/<serverId>).
 
 import type { ActivityServer, PlaylistState } from "@renown/game-data";
@@ -22,14 +23,13 @@ import {
 } from "@renown/game-data";
 import type { Route } from "next";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 
-import { launchGame } from "../launch";
 import { isPartyLeader, partyMembers } from "../party-view";
 import { SkelBar } from "../skeleton-bars";
 import type { PartyState } from "../use-party";
 import { useWatchList } from "../use-watch";
 import { AotTags } from "./aot-tags";
+import { promiseLaunch } from "./expedition-launch";
 import { MapLink } from "./map-link";
 import { ServerPing } from "./region-ping";
 
@@ -63,6 +63,7 @@ function ServerLine({
 			<div className="xs-facts">
 				<span>
 					{server.players} / {server.maxPlayers} mercs
+					{server.held > 0 ? `, ${server.held} held` : null}
 				</span>
 				<ServerPing location={server.location} pingUrl={server.pingUrl} />
 			</div>
@@ -109,8 +110,6 @@ export function ExpeditionServers({
 	party?: PartyState;
 	selected: PlaylistState;
 }) {
-	// Set by a Join now through the queue: TF2 opens when the seat is ready.
-	const [awaiting, setAwaiting] = useState(false);
 	const activity = servers ?? [];
 	const views = expeditionServerViews(activity);
 	const watch = useWatchList(views.some((view) => view.players > 0));
@@ -128,18 +127,6 @@ export function ExpeditionServers({
 	const mercs = views.reduce((total, view) => total + view.players, 0);
 	const queue = status?.queue ?? null;
 
-	useEffect(() => {
-		const address =
-			queue?.stage === "ready" ? queue.match?.connectAddress : null;
-		if (!(awaiting && address)) {
-			return;
-		}
-		setAwaiting(false);
-		launchGame({
-			connectAddress: address,
-		});
-	}, [awaiting, queue]);
-
 	async function joinThroughQueue() {
 		if (!party) {
 			return;
@@ -148,7 +135,11 @@ export function ExpeditionServers({
 			entryIds: selected.current.entries.map((entry) => entry.id),
 			pick: "chosen",
 		});
-		setAwaiting(await party.queue());
+		// Before the answer: it can hold a ready slot already.
+		promiseLaunch(true);
+		if (!(await party.queue())) {
+			promiseLaunch(false);
+		}
 	}
 
 	const viaQueue = queueOpen && (leadsParty || !room);

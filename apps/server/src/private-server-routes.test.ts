@@ -257,6 +257,86 @@ describe("Private servers: which server is taken", () => {
 	});
 });
 
+describe("Private servers: what the public sees", () => {
+	const LABEL = "Example Missions 01";
+	const SECRETS = [SERVER, LABEL, ADDRESS, ada.name, ada.steamId.slice(-6)];
+	const PUBLIC_READS = [
+		"/api/renown/activity",
+		"/api/renown/bootstrap",
+		"/api/renown/live-counts",
+		"/api/renown/portal",
+		"/api/renown/runs",
+		"/api/renown/watch",
+	];
+
+	/** What a guest is answered. */
+	async function guestReads(path: string): Promise<string> {
+		signIn(null);
+		const response = await request(path);
+		expect(response.status).toBe(200);
+		return await response.text();
+	}
+
+	/** Ada reports from the server, and finished a match on it. */
+	function seedPlay(isPrivate: boolean): void {
+		addRow("renown_server_progress", {
+			map: "mvm_decoy",
+			mode: "rift",
+			serverId: SERVER,
+			steamId: ada.steamId,
+			syncedAt: new Date(),
+		});
+		addRow("renown_run_sessions", {
+			displayName: ada.name,
+			map: "mvm_decoy",
+			missionId: "mvm-decoy-mission-1",
+			mode: "rift",
+			...(isPrivate ? { private: true } : {}),
+			runId: "example-run-1",
+			serverId: SERVER,
+			steamId: ada.steamId,
+			syncedAt: new Date(),
+		});
+	}
+
+	for (const path of PUBLIC_READS) {
+		test(`${path} names neither the server nor who is on it`, async () => {
+			await openedServer();
+			await report({ players: 1 });
+			seedPlay(true);
+			// Also a match from before the server was taken.
+			seedPlay(false);
+			const text = await guestReads(path);
+			for (const secret of SECRETS) {
+				expect(text).not.toContain(secret);
+			}
+		});
+	}
+
+	test("the list still has the public server, and both once it is closed", async () => {
+		await openedServer();
+		seedPlay(false);
+		expect(await guestReads("/api/renown/activity")).toContain("zz-spare");
+		signIn(ada);
+		expect((await act("/close")).response.status).toBe(200);
+		const open = await guestReads("/api/renown/activity");
+		expect(open).toContain("zz-spare");
+		expect(open).toContain(SERVER);
+	});
+
+	test("the live counts drop it when it is taken, and list it again after", async () => {
+		await idlePool();
+		expect(await guestReads("/api/renown/live-counts")).toContain(LABEL);
+		signIn(ada);
+		expect((await act("/open")).response.status).toBe(200);
+		// Its next heartbeat has not come yet.
+		expect(await guestReads("/api/renown/live-counts")).not.toContain(LABEL);
+		signIn(ada);
+		expect((await act("/close")).response.status).toBe(200);
+		expect(await guestReads("/api/renown/live-counts")).toContain(LABEL);
+	});
+});
+
 describe("Private servers: who may join", () => {
 	test("the host adds and removes mercs, and they see the server", async () => {
 		await openedServer();

@@ -16,8 +16,8 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { usePushSync } from "../../lib/push/push-client";
 import { useSession } from "../../lib/use-session";
+import { launchGame } from "../launch";
 import { siteNow } from "../site-clock";
-import { playSound } from "../sound";
 import {
 	notificationActions,
 	useNotificationsPoll,
@@ -167,8 +167,7 @@ export function NotificationCenter({
 				notificationActions.markRead([item.id]);
 				notificationActions.closeCard(item.id);
 				if (address) {
-					playSound("join");
-					window.location.href = `steam://connect/${address}`;
+					launchGame({ connectAddress: address });
 				}
 				return;
 			}

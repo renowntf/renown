@@ -7,6 +7,7 @@
 // AOT once they pass their test run (aot-map-pool.ts, issue #164). A map
 // joins the pool by its line there and nothing else.
 
+import { openServerSlots } from "./activity";
 import { AOT_MAP_POOL, isAotPoolMap } from "./aot-map-pool";
 
 /** Where a normal map stands with its AOT test run. */
@@ -75,6 +76,8 @@ export function steamConnectUrl(address: unknown): string | null {
 /** What the server list needs of a live server (ActivityServer has it). */
 export interface ExpeditionServerSource {
 	connectAddress: string | null;
+	/** Slots held for mercs who dropped out; missing from an older API. */
+	heldSlots?: number;
 	id: string;
 	label: string;
 	location?: string | null;
@@ -90,7 +93,10 @@ export interface ExpeditionServerSource {
 export interface ExpeditionServerView {
 	/** Null when the address is not safe to put in a link. */
 	connectAddress: string | null;
+	/** True when nobody new can get on: its open slots may all be held. */
 	full: boolean;
+	/** Slots held for mercs who dropped out. */
+	held: number;
 	id: string;
 	label: string;
 	location: string | null;
@@ -120,7 +126,8 @@ export function expeditionServerViews(
 				connectAddress: isConnectAddress(server.connectAddress)
 					? server.connectAddress
 					: null,
-				full: players >= maxPlayers,
+				full: openServerSlots(server) === 0,
+				held: Math.max(0, Math.trunc(server.heldSlots ?? 0)),
 				id: server.id,
 				label: server.label,
 				location: server.location ?? null,

@@ -16,6 +16,7 @@ import {
 } from "./domain";
 import { orDefault } from "./lib/or-default";
 import { withoutRenamed } from "./renamed-servers";
+import { privateServers } from "./server-access-store";
 import { Database } from "./services/database";
 import { readSiteTokens } from "./site-tokens";
 import { readSiteXp } from "./site-xp";
@@ -304,18 +305,22 @@ export const findLatestServerProgress = Effect.fn("findLatestServerProgress")(
 	}
 );
 
-/** The latest matches. Empty until a server reports a real one. */
+/**
+ * The latest matches. Empty until a server reports a real one. A match on a
+ * private server is not listed.
+ */
 export const readRecentRuns = Effect.fn("readRecentRuns")(
 	function* (limit: number) {
 		const database = yield* Database;
-		const rows = yield* database.run((db) =>
-			db
+		const rows = yield* database.run(async (db) => {
+			const hidden = await privateServers(db);
+			return await db
 				.collection("renown_run_sessions")
-				.find({})
+				.find({ private: { $ne: true }, serverId: { $nin: [...hidden] } })
 				.sort({ syncedAt: -1 })
 				.limit(limit)
-				.toArray()
-		);
+				.toArray();
+		});
 		// The run carries the merc's Steam name, not the sync's "Steam 123456".
 		const named = yield* withSteamNames(
 			rows.map((row) => publicRunSessionNamed(row))

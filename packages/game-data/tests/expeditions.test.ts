@@ -11,6 +11,7 @@ import {
 	getPlaylistState,
 	isExpeditionAotMap,
 	MVM_MISSIONS,
+	openServerSlots,
 	partyFit,
 	playlistById,
 	pluginTunables,
@@ -171,6 +172,32 @@ describe("the Expeditions card's server list", () => {
 		expect(views[1]?.location).toBe("nbg1");
 		expect(views[0]?.pingUrl).toBe("https://c.example/ping");
 		expect(views[2]?.full).toBe(true);
+	});
+
+	test("a server whose last slots are held for mercs who dropped out is full", () => {
+		const server = {
+			...base,
+			connectAddress: "203.0.113.5:27015",
+			id: "a",
+			players: 27,
+		};
+		const [held] = expeditionServerViews([{ ...server, heldSlots: 3 }]);
+		expect(held).toMatchObject({ full: true, held: 3, players: 27 });
+		const [some] = expeditionServerViews([{ ...server, heldSlots: 2 }]);
+		expect(some).toMatchObject({ full: false, held: 2 });
+		// An older API does not say how many are held.
+		const [unsaid] = expeditionServerViews([server]);
+		expect(unsaid).toMatchObject({ full: false, held: 0 });
+	});
+
+	test("open slots are never below none", () => {
+		expect(openServerSlots({ maxPlayers: 6, players: 2 })).toBe(4);
+		expect(openServerSlots({ heldSlots: 3, maxPlayers: 6, players: 2 })).toBe(
+			1
+		);
+		expect(openServerSlots({ heldSlots: 3, maxPlayers: 6, players: 6 })).toBe(
+			0
+		);
 	});
 
 	test("a Join now link is a plain steam://connect to host:port", () => {

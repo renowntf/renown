@@ -10,6 +10,11 @@ export interface ActivityServer {
 	 * missing on an MvM map or from an older server (aot-mission-side.ts). */
 	aotSide?: AotSide | null;
 	connectAddress: string | null;
+	/**
+	 * Slots the server holds for mercs who dropped out: it turns anyone else
+	 * away from them. Missing when it holds none, or from an older API.
+	 */
+	heldSlots?: number;
 	id: string;
 	/**
 	 * Set while the server is in a run already in progress: the wave in play
@@ -44,6 +49,20 @@ export const LIVE_STATUS = "live" satisfies ActivityServer["status"];
  *  or quiet with nobody on it is not one. */
 export function isLiveServer(server: Pick<ActivityServer, "status">): boolean {
 	return server.status === LIVE_STATUS;
+}
+
+const whole = (value: number) => Math.max(0, Math.trunc(value));
+
+/** The slots anyone can take: not played on, and not held for a merc who
+ *  dropped out. */
+export function openServerSlots(
+	server: Pick<ActivityServer, "heldSlots" | "maxPlayers" | "players">
+): number {
+	return whole(
+		whole(server.maxPlayers) -
+			whole(server.players) -
+			whole(server.heldSlots ?? 0)
+	);
 }
 
 export const DEFAULT_ACTIVITY: readonly ActivityServer[] = [];

@@ -65,6 +65,16 @@ describe("the live servers before the browser has asked", () => {
 		expect(unknown).toContain('data-slot="skeleton"');
 	});
 
+	test("slots held for mercs who dropped out are not offered", () => {
+		const open = { ...SEEDED, connectAddress: "203.0.113.5:27015" };
+		expect(draw([open])).toContain("Join now");
+		expect(draw([open])).not.toContain("held");
+		const held = draw([{ ...open, heldSlots: 6 }]);
+		expect(held).toContain("4 / 10 mercs, 6 held");
+		expect(held).toContain("Full");
+		expect(held).toMatch(GREY_BUTTON);
+	});
+
 	test("Join now through the queue keeps its room while no server has any", () => {
 		expect(draw([], true)).toContain("xs-join pl-hold");
 		expect(draw([], false)).not.toContain("xs-join");

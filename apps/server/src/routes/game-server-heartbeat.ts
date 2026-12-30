@@ -213,6 +213,8 @@ export function registerHeartbeatRoute(app: Hono<AppEnv>): void {
 					// The live counts follow each stored heartbeat (live-counts.ts).
 					noteLiveServer(
 						{
+							connectAddress: heartbeat.connectAddress || null,
+							...crewHold(heartbeat, now),
 							label: heartbeat.label,
 							map: heartbeat.map,
 							maxPlayers: heartbeat.maxPlayers,

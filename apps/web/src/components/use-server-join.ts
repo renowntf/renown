@@ -4,7 +4,11 @@
 // before the servers open, opens TF2 on the server (launch.tsx) and marks
 // that server as connecting for 12 seconds, so its Join key shows it.
 
-import { type ActivityServer, SERVERS_CLOSED } from "@renown/game-data";
+import {
+	type ActivityServer,
+	openServerSlots,
+	SERVERS_CLOSED,
+} from "@renown/game-data";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -38,7 +42,7 @@ export function useServerJoin({ gateOpen, offlineRefusal }: ServerJoinOptions) {
 			toast(SERVERS_CLOSED);
 			return;
 		}
-		if (!server.connectAddress || server.players >= server.maxPlayers) {
+		if (!server.connectAddress || openServerSlots(server) === 0) {
 			playSound("error");
 			toast.error("That server has no open slot any more");
 			return;

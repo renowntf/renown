@@ -15,6 +15,12 @@ export const LIVE_COUNTS_EVENT = "live-counts.changed";
 export const LIVE_SERVERS_MAX = 20;
 
 export interface LiveServerCount {
+	/**
+	 * When something the server list shows and the counts do not last changed
+	 * (its address, its status, its held slots), in ms: a page that has the list
+	 * reads it again. It never says what. Missing from an older API.
+	 */
+	changedAt?: number;
 	label: string;
 	map: string;
 	maxPlayers: number;
@@ -139,6 +145,9 @@ export function parseLiveCounts(value: unknown): LiveCounts | null {
 			.filter(isRecord)
 			.slice(0, LIVE_SERVERS_MAX)
 			.map((server) => ({
+				...(typeof server.changedAt === "number"
+					? { changedAt: num(server.changedAt) }
+					: {}),
 				label: str(server.label),
 				map: str(server.map),
 				maxPlayers: num(server.maxPlayers),

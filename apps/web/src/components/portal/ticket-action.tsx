@@ -11,28 +11,11 @@ import { useEffect, useRef } from "react";
 import { launchGame } from "../launch";
 import type { QueueView } from "../queue-view";
 import SteamSignInButton from "../steam-sign-in-button";
-
-const OPENED_KEY = "renown:queue-opened";
+import { openedBefore } from "./queue-opened";
 
 /** Opens TF2 on the held slot, with the loading screen over the site. */
 export function connectToMatch(match: QueueMatch): void {
 	launchGame({ connectAddress: match.connectAddress });
-}
-
-/**
- * Whether TF2 was opened for this slot before, by this tab or another one.
- * Every tab of the portal shares the storage, so two open tabs open TF2 once.
- */
-function openedBefore(key: string): boolean {
-	try {
-		if (window.localStorage.getItem(OPENED_KEY) === key) {
-			return true;
-		}
-		window.localStorage.setItem(OPENED_KEY, key);
-	} catch {
-		// Storage can be off; the ref below still guards this page.
-	}
-	return false;
 }
 
 /**

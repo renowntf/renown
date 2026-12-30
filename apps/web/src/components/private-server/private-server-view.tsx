@@ -10,6 +10,7 @@ import type {
 
 import { zoneDay } from "@/lib/time-zone/format";
 
+import { GameLink } from "../game-link";
 import { PersonRow } from "./person-row";
 import { personName, serverWords } from "./private-server-words";
 
@@ -28,14 +29,14 @@ function JoinLink({
 	name,
 }: Readonly<{ address: string; name: string }>) {
 	return (
-		<a
-			aria-label={`Join ${name}`}
+		<GameLink
+			address={address}
 			className="rn-btn rn-btn--go"
-			data-testid="private-join"
-			href={`steam://connect/${address}`}
+			label={`Join ${name}`}
+			testId="private-join"
 		>
 			Join
-		</a>
+		</GameLink>
 	);
 }
 

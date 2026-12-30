@@ -221,6 +221,26 @@ describe("Live counts", () => {
 		expect(sameLiveCounts(counts, { ...counts, at: "later" })).toBe(true);
 		expect(sameLiveCounts(counts, { ...counts, inChat: 4 })).toBe(false);
 	});
+
+	test("a server's last change reads back, and is missing from an older API", () => {
+		const server = {
+			label: "Example A",
+			map: "mvm_decoy",
+			maxPlayers: 6,
+			players: 4,
+			playlistId: "missions",
+			serverId: "a",
+		};
+		const read = (servers: unknown[]) =>
+			parseLiveCounts({ playlists: [], servers })?.servers;
+		expect(read([{ ...server, changedAt: 1000 }])).toEqual([
+			{ ...server, changedAt: 1000 },
+		]);
+		expect(read([server])?.[0]).not.toHaveProperty("changedAt");
+		expect(read([{ ...server, changedAt: "now" }])?.[0]).not.toHaveProperty(
+			"changedAt"
+		);
+	});
 });
 
 describe("Names with colour tags", () => {

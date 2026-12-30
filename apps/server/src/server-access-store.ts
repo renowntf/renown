@@ -84,12 +84,23 @@ export async function readOwnedAccess(
 	};
 }
 
-/** The server's heartbeat row takes the flag at once. */
+let accessChanged: ((serverId: string, isPrivate: boolean) => void) | null =
+	null;
+
+/** Who hears of a server going private or public (live-counts.ts). */
+export function onServerAccess(
+	listener: (serverId: string, isPrivate: boolean) => void
+): void {
+	accessChanged = listener;
+}
+
+/** The server's heartbeat row and the live counts take the flag at once. */
 async function flagRow(
 	db: Db,
 	serverId: string,
 	isPrivate: boolean
 ): Promise<void> {
+	accessChanged?.(serverId, isPrivate);
 	await db
 		.collection("renown_server_heartbeats")
 		.updateOne({ serverId }, { $set: { private: isPrivate } });
@@ -118,8 +129,8 @@ export async function releaseServerAccess(
 
 /**
  * Saves the game server's access. Its heartbeat row takes the flag at once,
- * so the live list and the queue leave a private server out before its next
- * heartbeat. `owner` is the Pass holder it is private for.
+ * so the live list, the live counts and the queue leave a private server out
+ * before its next heartbeat. `owner` is the Pass holder it is private for.
  */
 export async function writeServerAccess(
 	db: Db,

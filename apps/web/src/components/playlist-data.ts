@@ -28,6 +28,7 @@ import {
 	isPlaylistId,
 	MASTERY_CONTRACTS,
 	MODIFIERS,
+	openServerSlots,
 	SEASON_CONTRACTS,
 	teamSize,
 } from "@renown/game-data";
@@ -242,8 +243,7 @@ export function joinableServer(
 	id: PlaylistId
 ): ActivityServer | null {
 	const open = playlistServers(activity, id).filter(
-		(server) =>
-			Boolean(server.connectAddress) && server.players < server.maxPlayers
+		(server) => Boolean(server.connectAddress) && openServerSlots(server) > 0
 	);
 	open.sort((a, b) => {
 		if ((a.status === "live") !== (b.status === "live")) {

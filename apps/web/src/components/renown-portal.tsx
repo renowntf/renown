@@ -27,6 +27,7 @@ import {
 	useHydrated,
 	usePlaylists,
 } from "./playlist-data";
+import { useExpeditionLaunch } from "./portal/expedition-launch";
 import type { TokenInventory } from "./portal/items-view";
 import * as Home from "./portal/lazy-home";
 import { LobbyQueueContext } from "./portal/lobby-queue-context";
@@ -213,6 +214,7 @@ export default function RenownPortal({
 	// opened when the slot is ready.
 	const queue = useQueue(sessionUser !== null && online);
 	useAutoConnect(queue.ticket);
+	useExpeditionLaunch(party.status?.queue ?? null);
 	// No quiet reload for a new deploy while queued, and no lobby music once
 	// a game is found (queue-holds.ts).
 	useQueueHolds(party.status?.queue, queue.ticket, live !== null);

@@ -7,6 +7,8 @@ import type {
 	StoredServerProgress,
 } from "./domain";
 import { orDefault } from "./lib/or-default";
+import { heldCrew } from "./matchmaking-crew";
+import { privateServers } from "./server-access-store";
 import { liveServerType, runUnderway } from "./server-pool";
 import { Database } from "./services/database";
 import { readSummaries } from "./steam-friends";
@@ -18,10 +20,14 @@ import { readSummaries } from "./steam-friends";
 export const ONLINE_WINDOW_MS = 180_000;
 
 function serverOfHeartbeat(
-	heartbeat: StoredServerHeartbeat
+	heartbeat: StoredServerHeartbeat,
+	now: number
 ): PublicActivityServer {
+	const held = heldCrew(heartbeat, now).length;
 	return {
 		connectAddress: heartbeat.connectAddress,
+		// How many slots it holds for mercs who dropped out, never whose.
+		...(held > 0 ? { heldSlots: held } : {}),
 		id: heartbeat.serverId,
 		// A run under way, for the Play button's line (short-handed.ts).
 		inProgress: runUnderway(heartbeat)
@@ -75,14 +81,15 @@ function groupActivity(
 	heartbeats: readonly StoredServerHeartbeat[],
 	rows: readonly StoredServerProgress[],
 	/** Steam names by Steam ID; a merc without one shows as "Steam 123456". */
-	names: ReadonlyMap<string, { displayName: string }> = new Map()
+	names: ReadonlyMap<string, { displayName: string }>,
+	now: number
 ): PublicActivityServer[] {
 	const heartbeatServers = new Set(
 		heartbeats.map((heartbeat) => heartbeat.serverId)
 	);
 	const grouped = new Map<string, PublicActivityServer>();
 	for (const heartbeat of heartbeats) {
-		grouped.set(heartbeat.serverId, serverOfHeartbeat(heartbeat));
+		grouped.set(heartbeat.serverId, serverOfHeartbeat(heartbeat, now));
 	}
 	for (const row of rows) {
 		if (
@@ -119,8 +126,9 @@ function groupActivity(
  */
 export const readActivityServers = Effect.gen(function* () {
 	const database = yield* Database;
-	const cutoff = new Date((yield* Clock.currentTimeMillis) - ONLINE_WINDOW_MS);
-	const [heartbeats, rows] = yield* Effect.all(
+	const now = yield* Clock.currentTimeMillis;
+	const cutoff = new Date(now - ONLINE_WINDOW_MS);
+	const [reported, progress, hidden] = yield* Effect.all(
 		[
 			database.run((db) =>
 				db
@@ -142,8 +150,15 @@ export const readActivityServers = Effect.gen(function* () {
 					.limit(500)
 					.toArray()
 			),
+			database.run((db) => privateServers(db)),
 		],
 		{ concurrency: "unbounded" }
+	);
+	// A merc's progress names the server they play on too: a private one is left
+	// out of both, or its players would list it again.
+	const heartbeats = reported.filter((row) => !hidden.has(row.serverId));
+	const rows = progress.filter(
+		(row) => typeof row.serverId !== "string" || !hidden.has(row.serverId)
 	);
 	// A Steam failure keeps the stand-in names, never the list.
 	const steamIds = [
@@ -157,9 +172,9 @@ export const readActivityServers = Effect.gen(function* () {
 		steamIds.length === 0
 			? new Map<string, { displayName: string }>()
 			: yield* Effect.promise(() =>
-					readSummaries(steamIds, cutoff.getTime() + ONLINE_WINDOW_MS).catch(
+					readSummaries(steamIds, now).catch(
 						() => new Map<string, { displayName: string }>()
 					)
 				);
-	return groupActivity(heartbeats, rows, names);
+	return groupActivity(heartbeats, rows, names, now);
 }).pipe(orDefault((): PublicActivityServer[] => []));

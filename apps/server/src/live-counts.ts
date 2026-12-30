@@ -11,6 +11,8 @@ import type { Db } from "mongodb";
 import { ONLINE_WINDOW_MS } from "./activity-store";
 import type { StoredServerHeartbeat } from "./domain";
 import { eventBus, publishEvent } from "./events";
+import { heldCrew } from "./matchmaking-crew";
+import { onServerAccess } from "./server-access-store";
 import { liveServerType } from "./server-pool";
 import { TICKET_TTL_MS } from "./services/queue-model";
 
@@ -29,6 +31,9 @@ import { TICKET_TTL_MS } from "./services/queue-model";
 
 type LiveServer = Pick<
 	StoredServerHeartbeat,
+	| "connectAddress"
+	| "crewHeld"
+	| "crewHeldUntil"
 	| "label"
 	| "map"
 	| "maxPlayers"
@@ -40,6 +45,14 @@ type LiveServer = Pick<
 	| "status"
 > & { private?: boolean | null; syncedAt: Date };
 
+/** A server as it is kept here. */
+type KnownServer = LiveServer & {
+	/** When something the server list shows and the counts do not changed. */
+	changedAt: number;
+	/** The slots it held for mercs who dropped out, at its last heartbeat. */
+	held: number;
+};
+
 /** A moment's slack, so a deadline is past when its timer runs. */
 const SLACK_MS = 1000;
 
@@ -47,7 +60,7 @@ let lobby: LiveLobbyPlaylist[] = [];
 let queued = 0;
 /** When the lobby was last worked out. */
 let lobbyAt = 0;
-let servers: Map<string, LiveServer> | null = null;
+let servers: Map<string, KnownServer> | null = null;
 let published: LiveCounts | null = null;
 let deadline: ReturnType<typeof setTimeout> | undefined;
 let refreshLobby: (() => void) | null = null;
@@ -64,6 +77,7 @@ function counts(now: number): LiveCounts {
 		lobby,
 		queued,
 		servers: live.map((server) => ({
+			changedAt: server.changedAt,
 			label: server.label,
 			map: server.map,
 			maxPlayers: server.maxPlayers,
@@ -117,6 +131,15 @@ function republish(now: number): void {
 // The number of open chat streams is part of the counts.
 eventBus().watchListeners("chat", () => republish(Date.now()));
 
+// A server that turns private leaves the counts now, not at its next heartbeat.
+onServerAccess((serverId, isPrivate) => {
+	const known = servers?.get(serverId);
+	if (known) {
+		known.private = isPrivate;
+		republish(Date.now());
+	}
+});
+
 /** How the lobby is worked out again when the waiting tickets run out. */
 export function onLobbyDeadline(refresh: () => void): void {
 	refreshLobby = refresh;
@@ -132,7 +155,16 @@ export async function loadLiveServers(db: Db, now: number): Promise<void> {
 		.find({ syncedAt: { $gte: new Date(now - ONLINE_WINDOW_MS) } })
 		.limit(200)
 		.toArray();
-	servers ??= new Map(rows.map((row) => [row.serverId, row]));
+	servers ??= new Map(
+		rows.map((row) => [
+			row.serverId,
+			{
+				...row,
+				changedAt: row.syncedAt.getTime(),
+				held: heldCrew(row, now).length,
+			},
+		])
+	);
 	republish(now);
 }
 
@@ -158,13 +190,24 @@ export function noteLobby(
 
 /**
  * A server's heartbeat was stored. Without `private` (its access could not
- * be read) the server keeps the access it had.
+ * be read) the server keeps the access it had. A new address, status or
+ * number of held slots only moves `changedAt`: the counts are public and the
+ * address is not theirs to say, so the site asks for the server list again.
  */
 export function noteLiveServer(server: LiveServer, now: number): void {
 	servers ??= new Map();
+	const known = servers.get(server.serverId);
+	const held = heldCrew(server, now).length;
+	const same =
+		known !== undefined &&
+		known.connectAddress === server.connectAddress &&
+		known.held === held &&
+		known.status === server.status;
 	servers.set(server.serverId, {
 		...server,
-		private: server.private ?? servers.get(server.serverId)?.private,
+		changedAt: same ? known.changedAt : now,
+		held,
+		private: server.private ?? known?.private,
 	});
 	republish(now);
 }

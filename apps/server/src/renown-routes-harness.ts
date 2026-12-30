@@ -75,6 +75,7 @@ export const activityResponseSchema = z
 			z
 				.object({
 					connectAddress: z.string().nullable(),
+					heldSlots: z.number().optional(),
 					id: z.string(),
 					inProgress: z
 						.object({ wave: z.number(), waves: z.number() })

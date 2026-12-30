@@ -45,6 +45,16 @@ describe("the server list follows the live counts", () => {
 		expect(liveServersKey(counts([]))).not.toBe(base);
 	});
 
+	test("what the counts do not say, such as a new address, changes it too", () => {
+		const before = liveServersKey(counts([server({ changedAt: 1000 })]));
+		expect(liveServersKey(counts([server({ changedAt: 1000 })]))).toBe(before);
+		expect(liveServersKey(counts([server({ changedAt: 2000 })]))).not.toBe(
+			before
+		);
+		// An older API does not send it.
+		expect(liveServersKey(counts([server()]))).not.toContain("undefined");
+	});
+
 	test("the queue, the chat or the order alone do not", () => {
 		const two = [server(), server({ serverId: "example-2" })];
 		const base = liveServersKey(counts(two));

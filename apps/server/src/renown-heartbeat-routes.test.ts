@@ -125,6 +125,46 @@ describe("Renown route invariants", () => {
 		expect(stale.status).toBe(409);
 	});
 
+	test("the list says how many slots a server holds, never for whom", async () => {
+		const gone = ["76561198000000011", "76561198000000012"];
+		const heartbeat = {
+			connectAddress: "expeditions.example.test:27015",
+			crewHeld: gone,
+			crewHeldUntil: new Date(Date.now() + 120_000).toISOString(),
+			label: "Expeditions | Chicago",
+			map: "mvm_ghost_town",
+			maxPlayers: 10,
+			missionId: "caliginous-caper",
+			mode: "expedition",
+			players: 8,
+			sequence: 1,
+			serverId: "teufort-01",
+			status: "live",
+			syncedAt: new Date().toISOString(),
+		};
+		const listed = async (fields: Record<string, unknown>) => {
+			const accepted = await postJson(
+				"/api/renown/server-heartbeat",
+				{ ...heartbeat, ...fields },
+				{ authorization: `Bearer ${syncToken}` }
+			);
+			expect(accepted.status).toBe(202);
+			const text = await (await request("/api/renown/activity")).text();
+			for (const steamId of gone) {
+				expect(text).not.toContain(steamId);
+			}
+			return activityResponseSchema.parse(JSON.parse(text)).servers[0];
+		};
+		expect(await listed({})).toMatchObject({ heldSlots: 2, players: 8 });
+		// The server let go of them: the field is gone, as on an older API.
+		const free = await listed({
+			crewHeld: undefined,
+			crewHeldUntil: undefined,
+			sequence: 2,
+		});
+		expect(free).not.toHaveProperty("heldSlots");
+	});
+
 	test("takes the reports of a restarted game server whose counter starts over", async () => {
 		const before = Date.now() - 20_000;
 		const heartbeat = {

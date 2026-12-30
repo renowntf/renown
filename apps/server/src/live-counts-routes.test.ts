@@ -15,6 +15,7 @@ import {
 	openStream,
 	postJson,
 	request,
+	START,
 	signIn,
 	type TestStream,
 	useChatRoutes,
@@ -194,6 +195,44 @@ describe("Live counts", () => {
 		await heartbeat({ players: 5, sequence: 3 });
 		// The next push is the change to 5: the repeat of 3 was not sent.
 		expect((await pushed(watcher)).playing).toBe(5);
+	});
+
+	test("a new address or a held slot is pushed as a change, never what it is", async () => {
+		signIn(null);
+		const watcher = await openStream("live-counts");
+		await watcher.next();
+		await heartbeat({ players: 3 });
+		const first = (await pushed(watcher)).servers[0]?.changedAt ?? 0;
+		expect(first).toBeGreaterThanOrEqual(START);
+		// The same report again is no change: the next push is the one after it.
+		advance(30_000);
+		await heartbeat({ players: 3, sequence: 2 });
+
+		advance(30_000);
+		const moved = { connectAddress: "203.0.113.77:27016", players: 3 };
+		await heartbeat({ ...moved, sequence: 3 });
+		const event = await watcher.nextOf(LIVE_COUNTS_EVENT);
+		expect(JSON.stringify(event)).not.toContain("203.0.113");
+		const second = parseLiveCounts(event.data)?.servers[0]?.changedAt ?? 0;
+		expect(second).toBeGreaterThanOrEqual(START + 60_000);
+
+		advance(30_000);
+		const hold = {
+			crewHeld: [ada.steamId],
+			crewHeldUntil: new Date(Date.now() + 40_000).toISOString(),
+		};
+		await heartbeat({ ...moved, ...hold, sequence: 4 });
+		const held = await watcher.nextOf(LIVE_COUNTS_EVENT);
+		expect(JSON.stringify(held)).not.toContain(ada.steamId);
+		const third = parseLiveCounts(held.data)?.servers[0]?.changedAt ?? 0;
+		expect(third).toBeGreaterThan(second);
+
+		// The hold ran out since: the next report is a change again.
+		advance(60_000);
+		await heartbeat({ ...moved, sequence: 5 });
+		expect((await pushed(watcher)).servers[0]?.changedAt).toBeGreaterThan(
+			third
+		);
 	});
 
 	test("a private server is left out, and an outage answers 503", async () => {

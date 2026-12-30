@@ -10,6 +10,7 @@ import Link from "next/link";
 
 import { sharedMissionHref } from "@/lib/workshop-links";
 
+import { GameLink } from "../game-link";
 import { runWords, WORTH_NOTHING } from "./mission-play-words";
 
 export interface PlayActions {
@@ -28,13 +29,13 @@ function RunNow({
 			{run.connectAddress || run.canStop ? (
 				<div className="ws-actions">
 					{run.connectAddress ? (
-						<a
+						<GameLink
+							address={run.connectAddress}
 							className="rn-btn rn-btn--go"
-							data-testid="mission-join"
-							href={`steam://connect/${run.connectAddress}`}
+							testId="mission-join"
 						>
 							Join
-						</a>
+						</GameLink>
 					) : null}
 					{run.canStop ? (
 						<button

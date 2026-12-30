@@ -40,6 +40,8 @@ Every change is safe to send twice, and answers the same shape as the `GET`. Giv
 
 **Getting ready.** The game server hears that it is private in the answer to its next heartbeat, within 30 seconds. Only then does the site show its address. If a merc walked in before that, they were first: the server stays public and the host is told to open another.
 
+**What the public sees.** Nothing of it from the moment it is taken: the server list, the live counts, the recent matches, the watch page and the queue leave it out, and its mercs and earlier matches with it.
+
 **The list.** 64 mercs at most, the host among them, who cannot be removed. A change reaches the server within 30 seconds. A merc who is removed while they play stays until they leave. The host adds mercs by Steam ID or profile link, from their Steam friends, or their whole party at once.
 
 **Closing.** The host closes it, or the Pass ends or runs out. With nobody on, it is public at once. With mercs on, it stays private with the same list until the run is over, the map or mission changes, everyone left, or 3 hours went by. The list is locked meanwhile, and a new Pass does not reopen it.

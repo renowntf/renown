@@ -28,6 +28,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 
+import { GameLink } from "../game-link";
 import {
 	DIFFICULTY_LABELS,
 	mapHeroImage,
@@ -229,9 +230,14 @@ export function LiveBoard({
 					</button>
 				)}
 				{address && !watching ? (
-					<a className="rn-btn rn-btn--sm" href={`steam://connect/${address}`}>
+					<GameLink
+						address={address}
+						className="rn-btn rn-btn--sm"
+						mapId={match.mapId}
+						verb="rejoin"
+					>
 						Rejoin
-					</a>
+					</GameLink>
 				) : null}
 			</footer>
 		</section>
