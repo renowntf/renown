@@ -13,6 +13,9 @@ import { lowPerfState, markSlowFrames } from "./store";
 
 export const WARM_UP_MS = 1500;
 export const SAMPLE_MS = 3000;
+/** The fewest gaps that can judge a device: one long first frame can fill the
+ * whole sample by itself, and tells nothing about the ones after it. */
+export const MIN_GAPS = 4;
 
 /** The kinds of 3D scene, each a load of its own. */
 export type SceneKind = "badge" | "icon" | "map" | "merc" | "podium" | "squad";
@@ -57,7 +60,7 @@ export function frameWatch(
 				start = time;
 			}
 			last = time;
-			if (time - start < SAMPLE_MS) {
+			if (time - start < SAMPLE_MS || gaps.length < MIN_GAPS) {
 				stops.add(clock.frame(tick));
 				return;
 			}
@@ -122,7 +125,8 @@ const watch = frameWatch(
 	markSlowFrames
 );
 
-/** Call when a 3D scene draws its first frame. */
+/** Call when a 3D scene has drawn what it is there for: the mercs on a stage,
+ * not the stage alone. */
 export function watchFrameRate(scene: SceneKind): void {
 	if (typeof window !== "undefined") {
 		watch(scene);

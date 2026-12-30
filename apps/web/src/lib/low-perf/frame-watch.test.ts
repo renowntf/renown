@@ -90,6 +90,18 @@ describe("the frame rate of 3D scenes", () => {
 		expect(phone.state.slow).toBe(1);
 	});
 
+	test("one long first frame does not end the measurement", () => {
+		const phone = page();
+		const long = SAMPLE_MS + 700;
+		phone.state.gap = long;
+		phone.watch("squad");
+		phone.run(WARM_UP_MS + 2 * long + 20);
+		expect(phone.state.slow).toBe(0);
+		phone.state.gap = 250;
+		phone.run(long + 1000);
+		expect(phone.state.slow).toBe(1);
+	});
+
 	test("a scene that joins starts the measurement over", () => {
 		const phone = page();
 		phone.watch("icon");

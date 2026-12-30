@@ -139,8 +139,13 @@ export function usePodiumStage(
 					kit,
 					modelUrl: mercModelUrl,
 					onDrawn: (done) => {
-						if (!cancelled) {
-							setDrawn(done);
+						if (cancelled) {
+							return;
+						}
+						setDrawn(done);
+						// Timed with a merc on it, not while it is empty.
+						if (done.size > 0) {
+							watchFrameRate("podium");
 						}
 					},
 					reducedMotion,
@@ -154,7 +159,6 @@ export function usePodiumStage(
 				}
 				stageRef.current = stage;
 				setStageVersion((version) => version + 1);
-				watchFrameRate("podium");
 			})
 			.catch(() => {
 				if (!cancelled) {

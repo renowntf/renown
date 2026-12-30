@@ -126,7 +126,6 @@ export function useLineupCanvas({
 				}
 				stageRef.current = stage;
 				setStageVersion((version) => version + 1);
-				watchFrameRate("squad");
 			})
 			.catch(() => {
 				if (!cancelled) {
@@ -157,6 +156,11 @@ export function useLineupCanvas({
 			.then((done) => {
 				if (live) {
 					setDrawn(new Set(done));
+				}
+				// Timed with the mercs on it: the empty stage, ready seconds
+				// before them, is quick on any phone.
+				if (done.length > 0) {
+					watchFrameRate("squad");
 				}
 			})
 			.catch(() => {
