@@ -13,8 +13,7 @@ MvM limits `tf_mvm_defenders_team_size 6` and
 `tf_mvm_max_connected_players 6` (a stock team, since 13 Dec 2026; a Big Squad
 playlist window raises both to 10). Renown reapplies both when configs execute,
 along with `tf_mvm_min_players_to_start 1`; the old pre-2023 10vM plugin is not
-needed. The process still needs a server launch capacity of at least 32 client
-slots for the MvM bots and ten real mercs.
+needed. The process still needs a server launch capacity of at least 32 client slots for the MvM bots and ten real mercs.
 
 With `renown_demos 1` (every run recorded, off by default) SourceTV is one more
 client. TF2 counts it as a merc at the door, so the plugin sets
@@ -31,9 +30,7 @@ the API and the plugin always agree on what is live.
 
 Raid and Escort run in `expedition` mode and carry an `objective` (`raid` or
 `escort`; `none` on every other playlist). They turn over daily, like
-Expeditions and Invasion, and keep off the day's Expedition maps when the pool
-has room; Big Squad every other day.
-Their entries read `5 points · <map>` and `3 legs · <map>`.
+Expeditions and Invasion, and keep off the day's Expedition maps when the pool has room; Big Squad every other day. Their entries read `5 points · <map>` and `3 legs · <map>`.
 
 The Bot Multiplier family (`bots_2x` to `bots_10x`, #197) is one pool entry; the
 window's seed picks the level and `fitBotMultiplier` steps it down per mission.

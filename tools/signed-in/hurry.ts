@@ -46,8 +46,11 @@ const LEAVES: Record<string, (page: Page) => Promise<unknown>> = {
 	"another page": (page) => page.goto(`${SITE}/rules`, { timeout: PAGE_MS }),
 };
 
+/** The choice as the page shows it; a page that is open already is read. */
 async function read(page: Page, choice: Choice): Promise<boolean> {
-	await page.goto(`${SITE}${choice.path}`, { timeout: PAGE_MS });
+	if (new URL(page.url()).pathname !== choice.path) {
+		await page.goto(`${SITE}${choice.path}`, { timeout: PAGE_MS });
+	}
 	await page.waitForTimeout(SETTLE_MS);
 	await choice.open?.(page);
 	const box = page.locator(choice.box).first();
@@ -57,7 +60,9 @@ async function read(page: Page, choice: Choice): Promise<boolean> {
 
 const stack = await startStack();
 const browser = await openBrowser(stack);
-const context = await openScreen(browser, DESKTOP);
+const context = await openScreen(browser, DESKTOP, "dark", {
+	leaving: true,
+});
 const page = await signIn(context, stack.merc(1, "Test Merc One"));
 await ask(page, "/api/renown/party/create", {});
 const lines: string[] = [];
@@ -68,9 +73,9 @@ const say = (line: string) => {
 let lost = 0;
 for (const choice of CHOICES) {
 	for (const [way, leave] of Object.entries(LEAVES)) {
+		// biome-ignore lint/performance/noAwaitInLoops: one try at a time.
+		let before = await read(page, choice);
 		for (let number = 1; number <= TRIES; number += 1) {
-			// biome-ignore lint/performance/noAwaitInLoops: one try at a time.
-			const before = await read(page, choice);
 			// A press inside the page: no wait between it and the way out.
 			await page
 				.locator(choice.box)
@@ -79,6 +84,7 @@ for (const choice of CHOICES) {
 			await leave(page);
 			const after = await read(page, choice);
 			const kept = after !== before;
+			before = after;
 			lost += kept ? 0 : 1;
 			say(`${kept ? "KEPT" : "LOST"} "${choice.name}" after ${way}`);
 		}

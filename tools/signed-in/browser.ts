@@ -41,11 +41,37 @@ export async function openBrowser(stack: Stack): Promise<Browser> {
 	});
 }
 
-/** One merc's own browser window, before any sign-in. */
+/** Runs in the page: the live site gets no change, the API still does. */
+function readsOnly(site: string) {
+	const isChange = (url: string | URL, method = "GET") =>
+		new URL(url, location.href).origin === site &&
+		!["GET", "HEAD"].includes(method.toUpperCase());
+	const { fetch: ask } = window;
+	window.fetch = (input, init) => {
+		const request = input instanceof Request ? input : null;
+		return isChange(
+			request?.url ?? String(input),
+			init?.method ?? request?.method
+		)
+			? Promise.reject(new TypeError("Reads only"))
+			: ask(input, init);
+	};
+	const beacon = navigator.sendBeacon.bind(navigator);
+	navigator.sendBeacon = (url, data) =>
+		!isChange(url, "POST") && beacon(url, data);
+}
+
+/**
+ * One merc's own browser window, before any sign-in. `leaving` is for a check
+ * of what a page sends while it goes away: Playwright's own filter holds
+ * every request for a moment, and one of a page that is gone is then lost,
+ * which no merc's browser does. The filter is in the page there.
+ */
 export async function openScreen(
 	browser: Browser,
 	size: Screen,
-	theme: "dark" | "light" = "dark"
+	theme: "dark" | "light" = "dark",
+	{ leaving = false }: { leaving?: boolean } = {}
 ): Promise<BrowserContext> {
 	const touch = size.width < 1000;
 	const context = await browser.newContext({
@@ -64,6 +90,10 @@ export async function openScreen(
 		}
 	}, theme);
 	// Changes go to this run's API; the live site itself only gets reads.
+	if (leaving) {
+		await context.addInitScript(readsOnly, SITE);
+		return context;
+	}
 	await context.route(`${SITE}/**`, async (route) => {
 		const reads = ["GET", "HEAD"].includes(route.request().method());
 		await (reads ? route.continue() : route.abort());
