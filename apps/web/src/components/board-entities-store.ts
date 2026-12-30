@@ -67,14 +67,17 @@ export function boardPicksRead(
 // The mercs with a page: asked in batches, each merc once per 30 seconds,
 // so a board of fifty names asks once.
 
-const mercs = new Map<string, { at: number; open: boolean }>();
+type KnownMercs = ReadonlyMap<string, { at: number; open: boolean }>;
+const NO_MERCS: KnownMercs = new Map();
+/** Replaced as a whole on every answer, never changed in place: the React
+ *  Compiler keeps what a hook made from it until the map itself is another. */
+let mercs = NO_MERCS;
 const waiting = new Set<string>();
 const listeners = new Set<() => void>();
-let version = 0;
 let batch: ReturnType<typeof setTimeout> | null = null;
 
-function publish() {
-	version += 1;
+function publish(next: KnownMercs) {
+	mercs = next;
 	for (const listener of listeners) {
 		listener();
 	}
@@ -92,11 +95,13 @@ function askWaiting() {
 			.then((response) => (response.ok ? response.json() : Promise.reject()))
 			.then((body: unknown) => {
 				const open = new Set(parseMercPages(body).mercs);
-				const now = Date.now();
-				for (const id of chunk) {
-					mercs.set(id, { at: now, open: open.has(id) });
-				}
-				publish();
+				const at = Date.now();
+				publish(
+					new Map([
+						...mercs,
+						...chunk.map((id) => [id, { at, open: open.has(id) }] as const),
+					])
+				);
 			})
 			.catch(() => {
 				// No answer: these mercs stay unknown, and so unlinked.
@@ -117,8 +122,8 @@ function want(ids: readonly string[]) {
 	}
 }
 
-/** Which of these mercs have a records page; unknown ones count as not. */
-export function useMercPages(ids: readonly string[]): ReadonlySet<string> {
+/** What is known of the mercs' pages; these ones are asked for. */
+function useKnownMercs(ids: readonly string[]): KnownMercs {
 	const key = ids.join(",");
 	const watch = useCallback(
 		(listener: () => void) => {
@@ -130,18 +135,23 @@ export function useMercPages(ids: readonly string[]): ReadonlySet<string> {
 		},
 		[key]
 	);
-	useSyncExternalStore(
+	return useSyncExternalStore(
 		watch,
-		() => version,
-		() => 0
+		() => mercs,
+		() => NO_MERCS
 	);
-	return new Set(ids.filter((id) => mercs.get(id)?.open === true));
+}
+
+/** Which of these mercs have a records page; unknown ones count as not. */
+export function useMercPages(ids: readonly string[]): ReadonlySet<string> {
+	const known = useKnownMercs(ids);
+	return new Set(ids.filter((id) => known.get(id)?.open === true));
 }
 
 /** True once this merc is known to have no records page. */
 export function useMercPageMissing(id: string | null): boolean {
-	useMercPages(id ? [id] : []);
-	return id !== null && mercs.get(id)?.open === false;
+	const known = useKnownMercs(id ? [id] : []);
+	return id !== null && known.get(id)?.open === false;
 }
 
 /** Forgets every answer (tests). */
@@ -150,6 +160,6 @@ export function forgetBoardEntities(): void {
 		read.forget();
 	}
 	boardPicksReads.clear();
-	mercs.clear();
+	mercs = NO_MERCS;
 	waiting.clear();
 }

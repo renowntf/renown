@@ -108,6 +108,18 @@ describe("no ungated way to the boards", () => {
 	});
 });
 
+describe("a way in opens once its answer is there", () => {
+	// A store that hands React only a counter leaves the data itself in the
+	// module. The React Compiler cannot see that read change, so the first
+	// answer, "no page", stayed: no name on any board opened its profile.
+	test("no store is read beside its own snapshot", () => {
+		const unread = FILES.filter(({ text }) =>
+			/^\s*useSyncExternalStore\(/m.test(text)
+		).map(({ path }) => path);
+		expect(unread).toEqual([]);
+	});
+});
+
 describe("no board without the gate", () => {
 	test("every screen that shows game-server rows leaves itself out with none", () => {
 		const ungated = FILES.filter(
