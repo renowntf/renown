@@ -382,6 +382,8 @@ void RunRenownTests()
     RunRenownTestSuite("AOT Attack win", RenownTest_AotAttackWin);
     // Defined in weapons_jobs_server_tests.inc. Late, the same way.
     RunRenownTestSuite("weapon jobs on the server", RenownTest_WeaponJobsLive);
+    // Defined in upgrade_list.inc. Late, the same way.
+    RunRenownTestSuite("upgrade list of a merc who comes back", RenownTest_UpgradeList);
 
     delete g_RenownTestFixtures;
     if (g_RenownTestFailed > 0)

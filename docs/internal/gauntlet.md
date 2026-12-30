@@ -28,6 +28,7 @@ party check or the plugin asks for one merc.
 | Perk picks | Each merc picks 1 of their own 3. No vote. The next wave waits for the last pick, 40 s at most |
 | Credits for a late merc | TF2's own: it gives a merc who joins the team the credits the squad has earned so far. Renown adds nothing on top, or a reconnect would be paid twice |
 | Perks for a late merc | One catch-up perk per wave the squad has cleared, the latest `renown_gauntlet_late_perks` (10) of them (`gauntlet_late.inc`). Each is the first offer of that wave's seeded roll, as when a pick's time runs out, so a reconnect gains nothing over picking. Never Spare Part. They count for no stat and no contract |
+| Upgrades of a merc who comes back | TF2's own: it gives back what they bought in the run. Renown only sends the list of it in parts (`upgrade_list.inc`, every MvM mode): in one go, a long list ended the connection as they picked a class (#376) |
 | A merc goes down | Out until a grave revive or the end of the wave. The run needs one merc standing |
 | Where a merc starts | At a random safe spot, and the spawn room is no shelter during a wave (`merc_spawns.inc`, #98; the rules are in [merc spawns](merc-spawns.md)). A Phoenix rises at a random spot too |
 | A merc leaves | Paid for the waves they cleared, perks gone, and the seat is open. The last one out ends the run |
