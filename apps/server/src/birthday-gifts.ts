@@ -112,7 +112,9 @@ async function grantXp(
 /**
  * Opens this year's gift crate: the keepsake of this birthday with Renown,
  * the Australium bars and the 24 hour boost. Once per birthday, only on the
- * birthday week.
+ * birthday week. The gifts are granted before the crate is marked open, so a
+ * press that breaks off leaves a crate to open again. Each gift has its own
+ * key, so the next press adds only what is missing.
  */
 export async function openBirthdayCrate(
 	db: Db,
@@ -130,6 +132,23 @@ export async function openBirthdayCrate(
 		"ready"
 	) {
 		return { error: "No crate to open", status: 409 };
+	}
+	const gifts = birthdayGifts(stored.celebrated + 1);
+	for (const gift of gifts) {
+		if (gift.kind === "bars") {
+			// The key keeps its name from before bars, so a crate opened then
+			// is not paid twice.
+			await grantBars(
+				db,
+				steamId,
+				`birthday-metal:${week.year}`,
+				BIRTHDAY_BARS,
+				"birthday",
+				now
+			);
+		} else if (gift.kind !== "boost") {
+			await grantItem(db, steamId, gift, "birthday", now);
+		}
 	}
 	const opened = await db
 		.collection<StoredBirthday>(BIRTHDAYS)
@@ -150,29 +169,72 @@ export async function openBirthdayCrate(
 	if (!opened) {
 		return { error: "No crate to open", status: 409 };
 	}
-	const gifts = birthdayGifts(opened.celebrated);
-	for (const gift of gifts) {
-		if (gift.kind === "bars") {
-			// The key keeps its name from before bars, so a crate opened then
-			// is not paid twice.
-			await grantBars(
-				db,
-				steamId,
-				`birthday-metal:${week.year}`,
-				BIRTHDAY_BARS,
-				"birthday",
-				now
-			);
-		} else if (gift.kind !== "boost") {
-			await grantItem(db, steamId, gift, "birthday", now);
-		}
-	}
 	return { gifts };
+}
+
+/** Pays for one slice, each part once: the XP of both mercs, and the whole
+ *  cake's gifts when all its slices are there. True when any part was new. */
+async function payCakeSlice(
+	db: Db,
+	from: { name: string; steamId: string },
+	friend: { name: string; steamId: string },
+	cake: { slices: number; year: number },
+	now: Date
+): Promise<boolean> {
+	const id = `${friend.steamId}:${cake.year}:${from.steamId}`;
+	const paid = [
+		await grantXp(
+			db,
+			{
+				_id: `cake:${id}`,
+				label: `Cake from ${from.name}`,
+				source: "birthday-cake",
+				steamId: friend.steamId,
+				xp: CAKE_SLICE_XP,
+			},
+			now
+		),
+		await grantXp(
+			db,
+			{
+				_id: `cake-giver:${id}`,
+				label: `Cake for ${friend.name}`,
+				source: "birthday-cake-giver",
+				steamId: from.steamId,
+				xp: CAKE_GIVER_XP,
+			},
+			now
+		),
+	];
+	if (cake.slices >= CAKE_SLICES) {
+		paid.push(
+			await grantXp(
+				db,
+				{
+					_id: `cake-whole:${friend.steamId}:${cake.year}`,
+					label: "A whole birthday cake",
+					source: "birthday-cake-whole",
+					steamId: friend.steamId,
+					xp: CAKE_WHOLE_XP,
+				},
+				now
+			),
+			await grantItem(
+				db,
+				friend.steamId,
+				CAKE_WHOLE_NAMEPLATE,
+				"birthday-cake",
+				now
+			)
+		);
+	}
+	return paid.includes(true);
 }
 
 /**
  * Sends a friend a slice of their birthday cake. The caller checks that
- * they are Steam friends.
+ * they are Steam friends. A slice that is there but was not paid in full,
+ * because its request broke off, is paid when its sender presses again.
  */
 export async function sendCakeSlice(
 	db: Db,
@@ -189,29 +251,29 @@ export async function sendCakeSlice(
 		return { error: "It is not their birthday week", status: 409 };
 	}
 	const cake = db.collection<StoredSlice>(BIRTHDAY_CAKE);
-	const sentToday = await cake.countDocuments({
-		at: { $gte: utcDayStart(now) },
-		fromSteamId: from.steamId,
-	});
-	if (sentToday >= CAKE_GIVES_PER_DAY) {
-		return { error: "That is all the cake for today", status: 409 };
-	}
 	const year = birthdayWeek(friend.birthday, now).year;
-	if ((await cake.countDocuments({ toSteamId, year })) >= CAKE_SLICES) {
-		return { error: "Their cake is already whole", status: 409 };
-	}
 	const id = `${toSteamId}:${year}:${from.steamId}`;
-	const sent = await insertOnce(cake, id, {
-		at: now,
-		fromName: from.name,
-		fromSteamId: from.steamId,
-		toSteamId,
-		unwrappedAt: null,
-		wrap,
-		year,
-	});
-	if (!sent) {
-		return { error: "You already sent them a slice", status: 409 };
+	let sent = false;
+	if (!(await cake.findOne({ _id: id }))) {
+		const sentToday = await cake.countDocuments({
+			at: { $gte: utcDayStart(now) },
+			fromSteamId: from.steamId,
+		});
+		if (sentToday >= CAKE_GIVES_PER_DAY) {
+			return { error: "That is all the cake for today", status: 409 };
+		}
+		if ((await cake.countDocuments({ toSteamId, year })) >= CAKE_SLICES) {
+			return { error: "Their cake is already whole", status: 409 };
+		}
+		sent = await insertOnce(cake, id, {
+			at: now,
+			fromName: from.name,
+			fromSteamId: from.steamId,
+			toSteamId,
+			unwrappedAt: null,
+			wrap,
+			year,
+		});
 	}
 	// Two friends sending the last slice at once: the later one is taken back.
 	const slices = await cake
@@ -224,43 +286,16 @@ export async function sendCakeSlice(
 		await cake.deleteOne({ _id: id });
 		return { error: "Their cake is already whole", status: 409 };
 	}
-	await grantXp(
+	const paid = await payCakeSlice(
 		db,
-		{
-			_id: `cake:${id}`,
-			label: `Cake from ${from.name}`,
-			source: "birthday-cake",
-			steamId: toSteamId,
-			xp: CAKE_SLICE_XP,
-		},
+		from,
+		{ name: friend.name, steamId: toSteamId },
+		{ slices: slices.length, year },
 		now
 	);
-	await grantXp(
-		db,
-		{
-			_id: `cake-giver:${id}`,
-			label: `Cake for ${friend.name}`,
-			source: "birthday-cake-giver",
-			steamId: from.steamId,
-			xp: CAKE_GIVER_XP,
-		},
-		now
-	);
-	if (Math.min(slices.length, CAKE_SLICES) === CAKE_SLICES) {
-		await grantXp(
-			db,
-			{
-				_id: `cake-whole:${toSteamId}:${year}`,
-				label: "A whole birthday cake",
-				source: "birthday-cake-whole",
-				steamId: toSteamId,
-				xp: CAKE_WHOLE_XP,
-			},
-			now
-		);
-		await grantItem(db, toSteamId, CAKE_WHOLE_NAMEPLATE, "birthday-cake", now);
-	}
-	return null;
+	return sent || paid
+		? null
+		: { error: "You already sent them a slice", status: 409 };
 }
 
 /** The birthday merc unwraps the slice one friend sent this birthday. The
@@ -318,8 +353,9 @@ export async function claimXpGrants(
 /**
  * Team Fortress's party gifts, once a year for a merc who played a mission
  * during it: 9 Australium bars, and a Party Hat or 9 more bars if they
- * own one. The grant keys keep their names from before bars, so a year
- * already paid is not paid twice.
+ * own one. Every part is tried each time, so a sync that broke off halfway is
+ * completed by the next one. The grant keys keep their names from before
+ * bars, so a year already paid is not paid twice.
  */
 export async function strikePartyGifts(
 	db: Db,
@@ -327,17 +363,9 @@ export async function strikePartyGifts(
 	now: Date
 ): Promise<string[]> {
 	const year = now.getUTCFullYear();
-	const first = await grantBars(
-		db,
-		steamId,
-		`tf-birthday-metal:${year}`,
-		TF_PARTY_BARS,
-		"tf-birthday",
-		now
-	);
-	if (!first) {
-		return [];
-	}
+	const partyBars = (key: string) =>
+		grantBars(db, steamId, key, TF_PARTY_BARS, "tf-birthday", now);
+	const bars = await partyBars(`tf-birthday-metal:${year}`);
 	const hat = await grantItem(
 		db,
 		steamId,
@@ -348,13 +376,13 @@ export async function strikePartyGifts(
 	if (hat) {
 		return ["Party Hat", formatBars(TF_PARTY_BARS)];
 	}
-	await grantBars(
-		db,
-		steamId,
-		`tf-birthday-hat-metal:${year}`,
-		TF_PARTY_BARS,
-		"tf-birthday",
-		now
-	);
-	return [formatBars(2 * TF_PARTY_BARS)];
+	const owned = await db
+		.collection<StoredRewardGrant>(REWARD_GRANTS)
+		.findOne({ _id: `${steamId}:hat-party-hat` });
+	// The hat this party gave is not one they owned before it.
+	if (owned?.source === "tf-birthday" && owned.at.getUTCFullYear() === year) {
+		return bars ? [formatBars(TF_PARTY_BARS)] : [];
+	}
+	const more = await partyBars(`tf-birthday-hat-metal:${year}`);
+	return bars || more ? [formatBars(2 * TF_PARTY_BARS)] : [];
 }

@@ -27,12 +27,11 @@ import type {
 	WeaponSlot,
 } from "@renown/game-data";
 import { premiumColumnOf } from "@renown/game-data";
-import Image from "next/image";
 import { useContext, useMemo, useState } from "react";
 
 import { useTauntSources } from "../cosmetics/catalog-store";
-import { meStateOf, purseWords } from "../cosmetics/me-words";
-import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { meStateOf } from "../cosmetics/me-words";
+import { reloadMyCosmetics, useMyCosmetics } from "../cosmetics/my-cosmetics";
 import { type CosmeticItem, tauntsOwned } from "../cosmetics/types";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
 import type { PlayGate } from "../enlistment";
@@ -46,7 +45,6 @@ import { storeThing } from "./new-things";
 import { usePublishOwnedCosmetics } from "./owned-cosmetic-marks";
 import { AuthStrip } from "./shared";
 import { isKindShelf } from "./shelves";
-import { cartGoods, useStoreCart } from "./store-cart";
 import { StoreCartDialog } from "./store-cart-dialog";
 import {
 	cosmeticGoods,
@@ -70,7 +68,7 @@ import {
 	standingTabs,
 } from "./store-place";
 import { StorePreview } from "./store-preview";
-import { StorePrice } from "./store-price";
+import { StorePurse } from "./store-purse";
 import {
 	cosmeticStock,
 	spellShelf,
@@ -78,6 +76,7 @@ import {
 	tauntStock,
 } from "./store-shelves";
 import { SpellShelf } from "./store-spells";
+import { useMyCart } from "./use-my-cart";
 import { useOpenTab } from "./use-open-tab";
 import { useStorePlace } from "./use-store-place";
 
@@ -145,7 +144,7 @@ export function StoreView({
 		(item) => item.kind !== "subscription"
 	);
 
-	const { answer: mine, buy } = useMyCosmetics(authenticated);
+	const { answer: mine, buy, steamId } = useMyCosmetics(authenticated);
 	const me = mine.status === "ready" ? mine.data : null;
 	const meState = meStateOf(mine);
 	const owned = useMemo(
@@ -249,12 +248,14 @@ export function StoreView({
 	// The open tab stays in view in a row of tabs that scrolls on a phone.
 	const tabRow = useOpenTab(`${tab} of ${tabs.length}`);
 
-	const cart = useStoreCart(authenticated ? (you?.steamId ?? null) : null);
-	const inCart = useMemo(
-		() => cartGoods(cart.ids, goods, owned),
-		[cart.ids, goods, owned]
-	);
-	const cartIds = useMemo(() => inCart.map((good) => good.id), [inCart]);
+	const cart = useMyCart({
+		authenticated,
+		goods,
+		meState,
+		owned,
+		steamId: steamId ?? you?.steamId ?? null,
+	});
+	const inCart = cart.goods;
 	const [cartOpen, setCartOpen] = useState(false);
 	const { sheet, ...previews } = useOneSheet<string>();
 	const preview = sheet && goods.find((good) => good.id === sheet.of);
@@ -273,7 +274,7 @@ export function StoreView({
 			? catalogAnswer.status
 			: "down";
 	const shelfProps = {
-		cartIds,
+		cartIds: cart.ids,
 		onOpen: (good: StoreGood) => previews.open(good.id),
 		owned,
 		state: catalogState,
@@ -281,6 +282,10 @@ export function StoreView({
 	const shop = firstShelf ? () => go({ tab: firstShelf, type: null }) : null;
 
 	function openCart() {
+		if (authenticated) {
+			// The bars on screen may be old: Checkout goes by them.
+			reloadMyCosmetics();
+		}
 		previews.shut();
 		setCartOpen(true);
 	}
@@ -317,43 +322,14 @@ export function StoreView({
 							</button>
 						))}
 					</div>
-					<div className="mc-purse">
-						<dl className="mc-wallet">
-							<div>
-								<dt>Your bars</dt>
-								<dd>
-									{me ? (
-										<StorePrice bars={me.bars} size="lg" />
-									) : (
-										<span className="mc-wallet__none">
-											{purseWords(authenticated, meState)}
-										</span>
-									)}
-								</dd>
-							</div>
-						</dl>
-						<button
-							aria-label={
-								inCart.length === 1
-									? "Your cart, 1 item"
-									: `Your cart, ${inCart.length} items`
-							}
-							className="mc-cartbtn"
-							data-sound="panel-open"
-							data-testid="store-cart-button"
-							onClick={openCart}
-							type="button"
-						>
-							<Image
-								alt=""
-								height={122}
-								src="/assets/tf2/store/cart.webp"
-								unoptimized
-								width={128}
-							/>
-							<b>({inCart.length})</b>
-						</button>
-					</div>
+					<StorePurse
+						authenticated={authenticated}
+						bars={me?.bars ?? null}
+						count={cart.goods.length}
+						held={cart.hold !== null}
+						meState={meState}
+						onCart={openCart}
+					/>
 				</header>
 
 				<section
@@ -460,15 +436,17 @@ export function StoreView({
 					authenticated={authenticated}
 					catalog={catalog}
 					good={preview}
-					inCart={cartIds.includes(preview.id)}
+					inCart={cart.ids.includes(preview.id)}
 					key={sheet.key}
 					me={me}
 					meState={meState}
-					onAdd={(good) => cart.add(good.id)}
+					onAdd={cart.add}
 					onCheckout={openCart}
 					onClose={sheet.close}
-					onRemove={(good) => cart.remove(good.id)}
+					onRemove={cart.remove}
+					onRetry={cart.onRetry}
 					owned={ownsGood(preview, owned)}
+					refusal={cart.refusal}
 					season={snapshot.season}
 					you={you}
 				/>
@@ -479,10 +457,12 @@ export function StoreView({
 					authenticated={authenticated}
 					buy={buy}
 					goods={inCart}
+					hold={cart.hold}
 					me={me}
 					meState={meState}
 					onClose={() => setCartOpen(false)}
-					onRemove={(good) => cart.remove(good.id)}
+					onRemove={cart.remove}
+					onRetry={cart.onRetry}
 					onShop={() => {
 						setCartOpen(false);
 						shop?.();

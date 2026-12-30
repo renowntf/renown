@@ -142,6 +142,7 @@ interface SyncPayout {
 	bars?: number;
 	id: string;
 	kind?: string;
+	period?: string;
 	title: string;
 	xp: number;
 }

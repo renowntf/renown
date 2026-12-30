@@ -22,6 +22,7 @@ import {
 	turnOnPush,
 } from "@/lib/push/push-client";
 import type { PushPlace } from "@/lib/push/push-rules";
+import { switchSaver } from "@/lib/switch-save";
 
 const CATEGORIES: Record<PushCategory, { label: string; what: string }> = {
 	announcements: {
@@ -53,6 +54,8 @@ export function PushSetting({ userId }: { userId: string }) {
 	const [on, setOn] = useState(false);
 	const [blocked, setBlocked] = useState(false);
 	const [busy, setBusy] = useState(false);
+	const [saving, setSaving] = useState<ReadonlySet<PushCategory>>(new Set());
+	const [saveSwitch] = useState(() => switchSaver<PushCategory>(setSaving));
 
 	const load = useCallback(async () => {
 		const here = thisPushPlace();
@@ -108,9 +111,16 @@ export function PushSetting({ userId }: { userId: string }) {
 						}
 					: current
 			);
-		show(next);
-		if (!(await savePushSwitch(category, next))) {
-			show(!next);
+		const saved = await saveSwitch(category, {
+			next,
+			read: async () => {
+				const answer = await readPush();
+				return answer && answer !== "off" ? answer.settings[category] : null;
+			},
+			save: (value) => savePushSwitch(category, value),
+			show,
+		});
+		if (!saved) {
 			toast.error(FAILED);
 		}
 	}
@@ -132,12 +142,13 @@ export function PushSetting({ userId }: { userId: string }) {
 				onTurnOff={turnOff}
 				onTurnOn={turnOn}
 				place={place}
+				saving={saving}
 			/>
 		</section>
 	);
 }
 
-function PushBody({
+export function PushBody({
 	blocked,
 	busy,
 	loaded,
@@ -147,6 +158,7 @@ function PushBody({
 	onTurnOff,
 	onTurnOn,
 	place,
+	saving,
 }: {
 	blocked: boolean;
 	busy: boolean;
@@ -157,6 +169,8 @@ function PushBody({
 	onTurnOff: () => void;
 	onTurnOn: (publicKey: string) => void;
 	place: PushPlace;
+	/** The switches being saved: they take no press, and keep the focus. */
+	saving: ReadonlySet<PushCategory>;
 }) {
 	if (place === "home-screen") {
 		return (
@@ -220,7 +234,9 @@ function PushBody({
 									<span>{what}</span>
 								</span>
 								<input
+									aria-busy={saving.has(category) || undefined}
 									aria-checked={checked}
+									aria-disabled={saving.has(category) || undefined}
 									checked={checked}
 									onChange={(event) =>
 										onFlip(category, event.currentTarget.checked)

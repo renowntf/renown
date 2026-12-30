@@ -37,6 +37,7 @@ import {
 import type { LockerYou } from "./locker-view-state";
 import { PoseStage } from "./pose-stage";
 import { PoseUpgrade } from "./pose-upgrade";
+import { AddToCart } from "./store-add";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { goTo, openLoadout } from "./store-nav";
@@ -229,7 +230,9 @@ export function StorePreview({
 	onCheckout,
 	onClose,
 	onRemove,
+	onRetry,
 	owned,
+	refusal,
 	season,
 	you,
 }: {
@@ -243,7 +246,11 @@ export function StorePreview({
 	onCheckout: () => void;
 	onClose: () => void;
 	onRemove: (good: StoreGood) => void;
+	/** Opens the cart again after it did not open; null when that is no help. */
+	onRetry: (() => void) | null;
 	owned: boolean;
+	/** Why nothing more can go in the cart, or null. */
+	refusal: string | null;
 	season: Pick<SeasonConfig, "id" | "label">;
 	you?: LockerYou;
 }) {
@@ -293,14 +300,11 @@ export function StorePreview({
 				</>
 			) : null}
 			{canBuy && !inCart ? (
-				<button
-					className="mc-btn mc-btn--go"
-					data-sound="cart"
-					onClick={() => onAdd(good)}
-					type="button"
-				>
-					Add to cart
-				</button>
+				<AddToCart
+					onAdd={() => onAdd(good)}
+					onRetry={onRetry}
+					refusal={refusal}
+				/>
 			) : null}
 			{sound && isSoundId(sound) ? (
 				<button

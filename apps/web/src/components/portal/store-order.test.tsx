@@ -1,11 +1,14 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import type { Order, OrderSheet as OrderSheetType } from "./store-cart-dialog";
+import type { BuyAnswer } from "../cosmetics/my-cosmetics";
+import type { OrderSheet as OrderSheetType } from "./store-cart-dialog";
 import type { StoreGood } from "./store-goods";
+import { type Order, placeOrder, reportOrder } from "./store-order";
 
-// What the sheet says once a checkout is over. Bars are only said to be
-// unspent when Mann Co. answered so. Made-up goods only.
+// What a merc reads once a checkout is over, on the sheet or after closing it.
+// Bars are only said to be unspent when Mann Co. answered so. Made-up goods
+// only.
 
 let OrderSheet: typeof OrderSheetType;
 
@@ -65,4 +68,76 @@ describe("the order sheet", () => {
 		expect(html).toContain("answer got lost");
 		expect(html).not.toContain("No bars were spent");
 	});
+});
+
+describe("an order whose cart was closed while it paid", () => {
+	const HATS = ["a", "b", "c"].map((id) => ({
+		...GOOD,
+		id,
+		name: `Hat ${id}`,
+	}));
+
+	/** What a merc gets to see and hear of the order. */
+	async function report(away: boolean, answers: readonly BuyAnswer[]) {
+		const left = [...answers];
+		const order = await placeOrder(
+			HATS.slice(0, answers.length),
+			() => Promise.resolve(left.shift() ?? "refused"),
+			() => 0
+		);
+		const shown: Order[] = [];
+		const told: string[] = [];
+		if (!order) {
+			throw new Error("The order stopped");
+		}
+		reportOrder(order, {
+			away,
+			show: (done) => shown.push(done),
+			tell: (news) => told.push(news),
+		});
+		return { shown, told };
+	}
+
+	test("still tells what was refused and what got lost", async () => {
+		const { shown, told } = await report(true, ["bought", "refused", "unsure"]);
+		expect(shown).toEqual([]);
+		expect(told).toHaveLength(1);
+		expect(told[0]).toContain("could not complete your order for Hat b.");
+		expect(told[0]).toContain("answer about Hat c got lost");
+		expect(told[0]).not.toContain("Hat a");
+	});
+
+	test("a lost answer never says that no bars were spent", async () => {
+		const { told } = await report(true, ["unsure"]);
+		expect(told[0]).not.toContain("No bars were spent");
+	});
+
+	test("says nothing more when all was sold", async () => {
+		expect((await report(true, ["bought"])).told).toEqual([]);
+	});
+
+	test("an open cart shows the order and no toast", async () => {
+		const { shown, told } = await report(false, ["refused"]);
+		expect(shown).toHaveLength(1);
+		expect(told).toEqual([]);
+	});
+});
+
+test("an order stops when its merc signs out", async () => {
+	const goods = ["a", "b", "c"].map((id) => ({ ...GOOD, id }));
+	const asked: string[] = [];
+	let session = 0;
+	const order = await placeOrder(
+		goods,
+		(id) => {
+			asked.push(id);
+			if (id === "b") {
+				session += 1;
+			}
+			return Promise.resolve("bought");
+		},
+		() => session
+	);
+	expect(order).toBeNull();
+	expect(asked).toEqual(["a", "b"]);
 });

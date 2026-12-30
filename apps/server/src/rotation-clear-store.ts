@@ -112,6 +112,7 @@ export async function announceRotationClears(
 			payouts.push({
 				id: clear.entryId,
 				kind: ROTATION_CLEAR_KIND,
+				period: clear.roundKey,
 				title: clear.title,
 				xp: clear.xp,
 			});

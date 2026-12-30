@@ -21,6 +21,7 @@ function browser(change: Partial<Parts> = {}) {
 			return Promise.resolve();
 		},
 		forget: (userId) => done.push(`forgot ${userId}`),
+		forgetWallet: () => done.push("forgot the wallet"),
 		isOnline: () => true,
 		signOut: () => {
 			done.push("signed out");
@@ -35,7 +36,18 @@ describe("signing out", () => {
 	test("ends the session first, then drops what the browser keeps", async () => {
 		const { done, parts } = browser();
 		await endSession("user-1", parts);
-		expect(done).toEqual(["signed out", "forgot user-1", "notifications off"]);
+		expect(done).toEqual([
+			"signed out",
+			"forgot the wallet",
+			"forgot user-1",
+			"notifications off",
+		]);
+	});
+
+	test("the wallet goes also when the page does not know who was signed in", async () => {
+		const { done, parts } = browser();
+		await endSession(null, parts);
+		expect(done).toContain("forgot the wallet");
 	});
 
 	test("a refused sign-out keeps notifications and the saved record", async () => {

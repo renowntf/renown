@@ -199,7 +199,7 @@ describe("Robot bounties on game servers", () => {
 		const paid = await sync({
 			contracts: [done(bountyId, 100), done(bonusId, bonus.goal ?? 1)],
 		});
-		expect(paid).toEqual([
+		expect(paid).toMatchObject([
 			{
 				id: bountyId,
 				title: bounty.reward?.title ?? "",

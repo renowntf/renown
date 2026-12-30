@@ -118,7 +118,13 @@ async function request(path: string, init?: RequestInit): Promise<Response> {
 }
 
 interface SyncAnswer {
-	contractXp?: { id: string; kind?: string; title: string; xp: number }[];
+	contractXp?: {
+		id: string;
+		kind?: string;
+		period?: string;
+		title: string;
+		xp: number;
+	}[];
 	mastery?: unknown[];
 	error?: string;
 }
@@ -206,7 +212,7 @@ describe("Rotation clears", () => {
 		expect(await sync(wonRun(entry, false))).toEqual([]);
 
 		const paid = await sync(wonRun(entry));
-		expect(paid).toEqual([
+		expect(paid).toMatchObject([
 			{ id: entry.id, kind: ROTATION_CLEAR_KIND, title: entry.title, xp },
 		]);
 
@@ -220,9 +226,14 @@ describe("Rotation clears", () => {
 		// Back in rotation: the clear pays again, once.
 		clock = returnOf(entry, clock);
 		setSystemTime(new Date(clock));
-		expect(await sync(wonRun(entry))).toEqual([
+		const again = await sync(wonRun(entry));
+		expect(again).toMatchObject([
 			{ id: entry.id, kind: ROTATION_CLEAR_KIND, title: entry.title, xp },
 		]);
+		// Each names its round, so the second is news of its own.
+		expect(paid[0]?.period).toBeTruthy();
+		expect(again[0]?.period).toBeTruthy();
+		expect(again[0]?.period).not.toBe(paid[0]?.period);
 		expect(await sync(wonRun(entry))).toEqual([]);
 		expect(database.documents("renown_rotation_clears")).toHaveLength(2);
 	});
@@ -267,7 +278,13 @@ describe("Rotation clears", () => {
 			},
 		]);
 		expect(await sync()).toEqual([
-			{ id: entry.id, kind: ROTATION_CLEAR_KIND, title: entry.title, xp: 300 },
+			{
+				id: entry.id,
+				kind: ROTATION_CLEAR_KIND,
+				period: "waiting",
+				title: entry.title,
+				xp: 300,
+			},
 		]);
 		expect(await sync()).toEqual([]);
 	});

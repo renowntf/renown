@@ -57,8 +57,8 @@ All answers for the signed-in merc are the whole `BirthdayStatus` from `birthday
 | --- | --- | --- |
 | `GET /api/renown/birthday` | | The status |
 | `PUT /api/renown/birthday` | `{ month, day, show }` | Sets it. 400 if `cleanBirthday` refuses it, 409 before `changeableAt`. The same date with only `show` changed is always allowed |
-| `POST /api/renown/birthday/open` | | Opens this year's crate. 409 unless `giftState` is `ready`. Grants the gifts once, sets `openedAt`, `boostUntil`, adds 1 to `celebrated` |
-| `POST /api/renown/birthday/cake` | `{ steamId }` | Sends that friend a slice. 409 unless Steam says they are friends, the friend has a birthday on file and is in their birthday week, this merc has not sent them one this birthday, the cake has fewer than eight slices, and this merc has sent fewer than 10 today |
+| `POST /api/renown/birthday/open` | | Opens this year's crate. 409 unless `giftState` is `ready`. Grants the gifts once, then sets `openedAt`, `boostUntil` and adds 1 to `celebrated`. A press that broke off can be made again: only the missing gifts are paid |
+| `POST /api/renown/birthday/cake` | `{ steamId }` | Sends that friend a slice. 409 unless Steam says they are friends, the friend has a birthday on file and is in their birthday week, this merc has not sent them one this birthday, the cake has fewer than eight slices, and this merc has sent fewer than 10 today. A slice already sent whose XP did not all arrive is paid out by a second press |
 
 The public player answer (`/api/renown/timer/players/:steamId`) adds `birthday` (the date) and `birthdayToday` (true in the week) only when the merc has `show` on; otherwise both are null and false. It also adds `serviceSince`, the merc's first day for Years of Service.
 

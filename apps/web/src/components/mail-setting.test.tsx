@@ -14,13 +14,14 @@ beforeAll(async () => {
 
 const READY: MailAnswer = { address: "confirmed", monthly: false, steam: true };
 
-function markup(change: Partial<MailAnswer> = {}): string {
+function markup(change: Partial<MailAnswer> = {}, saving = false): string {
 	return renderToStaticMarkup(
 		<MailBody
 			email="scout@example.com"
 			loaded={{ ...READY, ...change }}
 			onFlip={() => undefined}
 			onRetry={() => undefined}
+			saving={saving}
 		/>
 	);
 }
@@ -30,6 +31,14 @@ describe("the monthly report switch", () => {
 		expect(markup()).toContain('role="switch"');
 		expect(markup()).toContain('aria-checked="false"');
 		expect(markup({ monthly: true })).toContain('aria-checked="true"');
+	});
+
+	test("is marked while it saves and keeps the keyboard's focus", () => {
+		expect(markup()).not.toContain("aria-disabled");
+		const saving = markup({}, true);
+		expect(saving).toContain('aria-disabled="true"');
+		// A disabled switch would drop the focus.
+		expect(saving).not.toContain('disabled=""');
 	});
 
 	test("comes after a confirmed email and a Steam account", () => {

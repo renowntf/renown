@@ -21,7 +21,6 @@ import {
 	announcementIsLive,
 	announcementNotification,
 	NOTIFICATION_TITLE_MAX,
-	parseAnnouncement,
 } from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
@@ -34,6 +33,14 @@ import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { StaffQuestion } from "../admin/staff-sheet";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
+import {
+	type AdminAnnouncement,
+	blankForm,
+	editForm,
+	formAfterRefusal,
+	parseList,
+	requestOf,
+} from "./announcement-form";
 import { NotificationCardFace } from "./notification-cards";
 
 import "../../styles/notifications-admin.css";
@@ -56,32 +63,11 @@ const SEVERITY_OPTIONS: DropdownOption<AnnouncementSeverity>[] =
 		value: severity,
 	}));
 
-const BLANK: AnnouncementDraft = {
-	audience: "everyone",
-	body: "",
-	endsAt: null,
-	link: null,
-	severity: "info",
-	startsAt: null,
-	title: "",
-};
-
 function api(path = ""): URL {
 	return new URL(
 		`/api/renown/admin/announcements${path}`,
 		env.NEXT_PUBLIC_SERVER_URL
 	);
-}
-
-/** The list, whichever shape the API wraps it in. */
-function parseList(value: unknown): Announcement[] | null {
-	const record = value as { announcements?: unknown; items?: unknown } | null;
-	const list = Array.isArray(value)
-		? value
-		: (record?.announcements ?? record?.items);
-	return Array.isArray(list)
-		? list.flatMap((entry) => parseAnnouncement(entry) ?? [])
-		: null;
 }
 
 type Phase = "ended" | "live" | "scheduled";
@@ -109,16 +95,17 @@ function shownFrom({ endsAt, startsAt }: Announcement, zone: string): string {
 
 export function AdminAnnouncements() {
 	const zone = useTimeZone();
-	const [list, setList] = useState<Announcement[] | null>(null);
-	const [draft, setDraft] = useState<AnnouncementDraft>(BLANK);
-	const [editing, setEditing] = useState<string | null>(null);
+	const [list, setList] = useState<AdminAnnouncement[] | null>(null);
+	const [form, setForm] = useState(blankForm);
+	const { draft, editing } = form;
 	const [message, setMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	// The announcement the sheet asks about before it is taken down.
-	const [ending, setEnding] = useState<Announcement | null>(null);
+	const [ending, setEnding] = useState<AdminAnnouncement | null>(null);
 	// The list did not come: say so, with a way to ask again.
 	const [failed, setFailed] = useState(false);
 
+	/** Reads the list again and answers it; null when it did not come. */
 	const load = useCallback(async (signal?: AbortSignal) => {
 		try {
 			const response = await fetch(api(), {
@@ -130,14 +117,16 @@ export function AdminAnnouncements() {
 				? parseList(await response.json().catch(() => null))
 				: null;
 			if (signal?.aborted) {
-				return;
+				return null;
 			}
 			setList(next);
 			setFailed(next === null);
+			return next;
 		} catch {
 			if (!signal?.aborted) {
 				setFailed(true);
 			}
+			return null;
 		}
 	}, []);
 
@@ -163,7 +152,11 @@ export function AdminAnnouncements() {
 	const set = <K extends keyof AnnouncementDraft>(
 		key: K,
 		value: AnnouncementDraft[K]
-	) => setDraft((current) => ({ ...current, [key]: value }));
+	) =>
+		setForm((current) => ({
+			...current,
+			draft: { ...current.draft, [key]: value },
+		}));
 	const problem = announcementDraftProblem(draft);
 	const now = new Date();
 	const preview: Announcement = {
@@ -200,6 +193,11 @@ export function AdminAnnouncements() {
 						? answer.error
 						: "The server refused it."
 				);
+				// Somebody was first: the list and the form show what is saved.
+				const next = response.status === 409 ? await load() : null;
+				if (next) {
+					setForm((current) => formAfterRefusal(current, next, new Date()));
+				}
 				return false;
 			}
 			await load();
@@ -225,15 +223,10 @@ export function AdminAnnouncements() {
 			setMessage(found);
 			return;
 		}
-		const done = await send(
-			editing ? "PATCH" : "POST",
-			editing ? `/${encodeURIComponent(editing)}` : "",
-			clean
-		);
-		if (done) {
+		const { body, method, path } = requestOf({ ...form, draft: clean });
+		if (await send(method, path, body)) {
 			setMessage(editing ? "Saved." : "Posted. It shows from its start time.");
-			setDraft(BLANK);
-			setEditing(null);
+			setForm(blankForm());
 		}
 	}
 
@@ -241,25 +234,15 @@ export function AdminAnnouncements() {
 		if (await send("DELETE", `/${encodeURIComponent(announcement.id)}`)) {
 			setMessage("Taken down.");
 			// Its open form goes too: Save would put it live again.
-			if (editing === announcement.id) {
-				setDraft(BLANK);
-				setEditing(null);
+			if (editing?.id === announcement.id) {
+				setForm(blankForm());
 			}
 		}
 		setEnding(null);
 	}
 
-	function edit(announcement: Announcement) {
-		setEditing(announcement.id);
-		setDraft({
-			audience: announcement.audience,
-			body: announcement.body,
-			endsAt: announcement.endsAt,
-			link: announcement.link,
-			severity: announcement.severity,
-			startsAt: announcement.startsAt,
-			title: announcement.title,
-		});
+	function edit(announcement: AdminAnnouncement) {
+		setForm(editForm(announcement));
 		setMessage(null);
 	}
 
@@ -430,8 +413,7 @@ export function AdminAnnouncements() {
 						<button
 							className="rn-btn rn-btn--sm"
 							onClick={() => {
-								setEditing(null);
-								setDraft(BLANK);
+								setForm(blankForm());
 								setMessage(null);
 							}}
 							type="button"

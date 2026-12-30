@@ -4,18 +4,19 @@
 // per page, with buy, equip and wear. All are optimistic: the screen changes at
 // once and goes back if the API refuses.
 
-import {
-	CUSTOM_TITLE_ID,
-	publicLook,
-	unsoldBackground,
-} from "@renown/game-data";
+import { publicLook } from "@renown/game-data";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { Store } from "@/lib/shared-store";
 import { steamRequiredOf } from "@/lib/steam-required";
+import { onTabReturn } from "@/lib/tab-return";
 
-import { adoptTauntBar, tauntBarVersion } from "../lobby/use-taunt-bar";
-import { catalogItem, loadCatalog, sourceOf } from "./catalog-store";
+import {
+	adoptTauntBar,
+	forgetTauntBar,
+	tauntBarVersion,
+} from "../lobby/use-taunt-bar";
+import { loadCatalog, sourceOf } from "./catalog-store";
 import {
 	type Answer,
 	ERROR,
@@ -24,8 +25,16 @@ import {
 	MISSING,
 } from "./cosmetics-answer";
 import { askCosmetics } from "./cosmetics-request";
+import {
+	forgetPicks,
+	picksOnTheirWay,
+	putInSlot,
+	putSheenOn,
+	putTitleText,
+	switchWeapon,
+	type Wallet,
+} from "./my-wear";
 import { parseMe, parseMeSteamId, parseMeUpdate } from "./parse-cosmetics";
-import { record, text } from "./parse-loose";
 import { setLooks } from "./player-looks";
 import type { CosmeticSlot, CosmeticSource, CosmeticsMe } from "./types";
 
@@ -42,18 +51,29 @@ let meAskedAt = 0;
 let meAsking: Promise<boolean> | null = null;
 /** Bumped by every buy and equip, so an older GET never overwrites them. */
 let meVersion = 0;
+/** A wallet was dropped while picks were on their way: ask once they land. */
+let meMissed = false;
 /** Who "me" is, when the API says: your own look in lists follows the locker. */
 let meSteamId: string | undefined;
+/** Bumped when a session ends: an answer asked for before it is dropped. */
+let session = 0;
 const pendingBuys = new Map<string, Promise<BuyAnswer>>();
-const equipTokens = new Map<CosmeticSlot, number>();
-const weaponTokens = new Map<string, number>();
-const sheenTokens = new Map<string, number>();
+
+/** Your own cosmetics as this page has them now. */
+export const myCosmetics = meStore.get;
+
+/** Another number once the merc has signed out: what was started before it
+ * belongs to somebody else's page. */
+export const walletSession = (): number => session;
 
 /** Asks the API for the wallet. True once its answer is on the screen. */
 function loadMe(force = false): Promise<boolean> {
+	const asked = session;
 	if (meAsking) {
 		// What was asked before a spend may not show it, so ask again after.
-		return force ? meAsking.then(() => loadMe(true)) : meAsking;
+		return force
+			? meAsking.then(() => (asked === session ? loadMe(true) : false))
+			: meAsking;
 	}
 	if (!force && Date.now() - meAskedAt < 30_000) {
 		return Promise.resolve(false);
@@ -61,11 +81,20 @@ function loadMe(force = false): Promise<boolean> {
 	meAskedAt = Date.now();
 	const version = meVersion;
 	const barVersion = tauntBarVersion();
-	meAsking = askCosmetics("/me")
+	const run: Promise<boolean> = askCosmetics("/me")
 		.then((reply) => {
+			if (asked !== session) {
+				return false;
+			}
 			const known = meStore.get().status === "ready";
 			if (version !== meVersion && known) {
-				return false;
+				if (picksOnTheirWay()) {
+					meMissed = true;
+					return false;
+				}
+				// It may have brought new bars, so ask again.
+				meAsking = null;
+				return loadMe(true);
 			}
 			const feature = reply && steamRequiredOf(reply.status, reply.answer);
 			if (feature) {
@@ -76,6 +105,10 @@ function loadMe(force = false): Promise<boolean> {
 				reply &&
 				(reply.status === 401 || reply.status === 403 || reply.status === 404)
 			) {
+				if (reply.status === 401) {
+					// Nobody is signed in: whoever signs in next is asked for at once.
+					meAskedAt = 0;
+				}
 				meStore.set(MISSING);
 				return false;
 			}
@@ -98,9 +131,12 @@ function loadMe(force = false): Promise<boolean> {
 			return false;
 		})
 		.finally(() => {
-			meAsking = null;
+			if (meAsking === run) {
+				meAsking = null;
+			}
 		});
-	return meAsking;
+	meAsking = run;
+	return run;
 }
 
 function patchMe(change: (me: CosmeticsMe) => CosmeticsMe): void {
@@ -120,13 +156,23 @@ function patchMe(change: (me: CosmeticsMe) => CosmeticsMe): void {
 	}
 }
 
-/** Lays what the server answered over our optimistic guess. */
-function applyServer(answer: unknown): boolean {
+/** Lays what the server answered over our optimistic guess. A buy puts nothing
+ * on, so its answer may be older than a pick: what is worn then stays. */
+function applyServer(answer: unknown, bought = false): boolean {
 	const update = parseMeUpdate(answer);
 	if (!update) {
 		return false;
 	}
-	patchMe((me) => ({ ...me, ...update }));
+	patchMe((me) => ({
+		...me,
+		...update,
+		...(bought && {
+			equipped: me.equipped,
+			titleText: me.titleText,
+			weaponSheens: me.weaponSheens,
+			weaponsOff: me.weaponsOff,
+		}),
+	}));
 	return true;
 }
 
@@ -139,9 +185,38 @@ export function setMyBars(bars: number): void {
 }
 
 /** Asks the API for the wallet again: after it refused a spend, or paid
- * something out elsewhere (the season pass). */
+ * something out elsewhere (the season pass), or for a Try again. */
 export function reloadMyCosmetics(): void {
+	const { status } = meStore.get();
+	if (status === "error" || status === "missing") {
+		meStore.set(LOADING);
+	}
 	void loadMe(true);
+}
+
+/**
+ * Forgets all this page knows of the merc whose session ended: the next one to
+ * sign in here starts from nothing, and an answer still on its way is dropped.
+ */
+export function forgetMyCosmetics(): void {
+	session += 1;
+	meAskedAt = 0;
+	meAsking = null;
+	meSteamId = undefined;
+	meMissed = false;
+	pendingBuys.clear();
+	forgetPicks();
+	meStore.set(LOADING);
+	forgetTauntBar();
+}
+
+/** Reads the wallet and the Catalog now, and the wallet again when the merc
+ * comes back to the tab: bars are earned in the game and spent in other tabs.
+ * Returns the way to stop. */
+export function watchMyCosmetics(): () => void {
+	void loadMe();
+	loadCatalog();
+	return onTabReturn(() => void loadMe());
 }
 
 function priceOf(source: CosmeticSource | undefined): number | null {
@@ -177,18 +252,22 @@ export function buyItem(itemId: string): Promise<BuyAnswer> {
 		return Promise.resolve("refused");
 	}
 	const spent = price ?? 0;
+	const asked = session;
 	patchMe((me) => ({
 		...me,
 		bars: me.bars - spent,
 		owned: [...me.owned, itemId],
 	}));
-	const run = (async (): Promise<BuyAnswer> => {
+	const run: Promise<BuyAnswer> = (async (): Promise<BuyAnswer> => {
 		const reply = await askCosmetics("/buy", {
 			body: { itemId },
 			method: "POST",
 		});
+		if (asked !== session) {
+			return reply?.ok ? "bought" : "unsure";
+		}
 		if (reply?.ok) {
-			if (!applyServer(reply.answer) || price === null) {
+			if (!applyServer(reply.answer, true) || price === null) {
 				void loadMe(true);
 			}
 			return "bought";
@@ -210,182 +289,47 @@ export function buyItem(itemId: string): Promise<BuyAnswer> {
 		}
 		return "unsure";
 	})().finally(() => {
-		pendingBuys.delete(itemId);
+		if (pendingBuys.get(itemId) === run) {
+			pendingBuys.delete(itemId);
+		}
 	});
 	pendingBuys.set(itemId, run);
 	return run;
 }
 
-async function equipItem(
-	kind: CosmeticSlot,
-	itemId: string | null
-): Promise<boolean> {
-	const current = meStore.get();
-	if (current.status !== "ready") {
-		return false;
-	}
-	const before = current.data.equipped[kind];
-	if ((itemId ?? undefined) === before) {
-		return true;
-	}
-	// A background that is never sold is no Catalog item: the API knows
-	// whether this merc's cleared missions unlocked it.
-	if (
-		itemId !== null &&
-		!current.data.owned.includes(itemId) &&
-		!unsoldBackground(kind, itemId)
-	) {
-		const item = catalogItem(itemId);
-		if (!item || item.source.kind !== "free") {
-			return false;
-		}
-	}
-	const token = (equipTokens.get(kind) ?? 0) + 1;
-	equipTokens.set(kind, token);
-	const setSlot = (value: string | undefined) =>
-		patchMe((me) => {
-			const equipped = { ...me.equipped };
-			if (value === undefined) {
-				delete equipped[kind];
-			} else {
-				equipped[kind] = value;
-			}
-			if (kind === "title") {
-				delete equipped.titleText;
-				if (value === CUSTOM_TITLE_ID && me.titleText) {
-					equipped.titleText = me.titleText;
-				}
-			}
-			return { ...me, equipped };
-		});
-	setSlot(itemId ?? undefined);
-	const reply = await askCosmetics("/equip", {
-		body: { itemId, kind },
-		method: "PUT",
-	});
-	const latest = equipTokens.get(kind) === token;
-	if (reply?.ok) {
-		if (latest) {
-			applyServer(reply.answer);
-		}
-		return true;
-	}
-	if (latest) {
-		setSlot(before);
-	}
-	return false;
-}
-
-/** Puts an owned Australium weapon on, or takes it off. Each weapon is its
- * own switch: the others stay as they are. */
-async function wearWeapon(itemId: string, worn: boolean): Promise<boolean> {
-	const current = meStore.get();
-	if (current.status !== "ready" || !current.data.owned.includes(itemId)) {
-		return false;
-	}
-	const before = !current.data.weaponsOff.includes(itemId);
-	if (before === worn) {
-		return true;
-	}
-	const token = (weaponTokens.get(itemId) ?? 0) + 1;
-	weaponTokens.set(itemId, token);
-	const setWorn = (on: boolean) =>
-		patchMe((me) => {
-			const others = me.weaponsOff.filter((id) => id !== itemId);
-			return { ...me, weaponsOff: on ? others : [...others, itemId] };
-		});
-	setWorn(worn);
-	const reply = await askCosmetics("/weapon", {
-		body: { itemId, worn },
-		method: "PUT",
-	});
-	const latest = weaponTokens.get(itemId) === token;
-	if (reply?.ok) {
-		if (latest) {
-			applyServer(reply.answer);
-		}
-		return true;
-	}
-	if (latest) {
-		setWorn(before);
-	}
-	return false;
-}
-
-/** Puts an owned sheen on one weapon, or with null lets the weapon follow
- * the sheen slot again. Each weapon has its own pick. */
-async function putSheenOn(
-	weapon: string,
-	itemId: string | null
-): Promise<boolean> {
-	const current = meStore.get();
-	if (
-		current.status !== "ready" ||
-		(itemId !== null && !current.data.owned.includes(itemId))
-	) {
-		return false;
-	}
-	const before = current.data.weaponSheens[weapon] ?? null;
-	if (before === itemId) {
-		return true;
-	}
-	const token = (sheenTokens.get(weapon) ?? 0) + 1;
-	sheenTokens.set(weapon, token);
-	const setPick = (pick: string | null) =>
-		patchMe((me) => {
-			const { [weapon]: _old, ...others } = me.weaponSheens;
-			return {
-				...me,
-				weaponSheens: pick === null ? others : { ...others, [weapon]: pick },
-			};
-		});
-	setPick(itemId);
-	const reply = await askCosmetics("/weapon-sheen", {
-		body: { itemId, weapon },
-		method: "PUT",
-	});
-	const latest = sheenTokens.get(weapon) === token;
-	if (reply?.ok) {
-		if (latest) {
-			applyServer(reply.answer);
-		}
-		return true;
-	}
-	if (latest) {
-		setPick(before);
-	}
-	return false;
-}
-
-/**
- * Saves the merc's own words for their custom title and puts it on. Null once
- * saved, else why not: only the API knows which words it prints, so this one
- * waits for the answer.
- */
-async function putTitleText(words: string): Promise<string | null> {
-	const reply = await askCosmetics("/title-text", {
-		body: { text: words },
-		method: "PUT",
-	});
-	if (reply?.ok) {
-		if (!applyServer(reply.answer)) {
+const wallet: Wallet = {
+	adopt: (answer) => {
+		if (!applyServer(answer)) {
 			void loadMe(true);
 		}
-		return null;
-	}
-	return (
-		text(record(reply?.answer)?.error) ??
-		"That did not save. Try again in a moment."
-	);
-}
+	},
+	me: myCosmetics,
+	patch: patchMe,
+	session: walletSession,
+	settled: (unsure) => {
+		if (unsure || meMissed) {
+			meMissed = false;
+			void loadMe(true);
+		}
+	},
+};
+
+export const equipItem = (kind: CosmeticSlot, itemId: string | null) =>
+	putInSlot(wallet, kind, itemId);
+export const wearWeapon = (itemId: string, worn: boolean) =>
+	switchWeapon(wallet, itemId, worn);
+const setSheenOn = (weapon: string, itemId: string | null) =>
+	putSheenOn(wallet, weapon, itemId);
+export const setTitleText = (words: string) => putTitleText(wallet, words);
 
 /**
  * The signed-in merc's bars, owned items and loadout, with buy, equip (a
  * slot), wear (an Australium weapon, which has no slot), setSheen (a sheen on
  * one weapon, by the weapon's roster id) and setTitle (the words on a custom
- * title). All but setTitle are
- * optimistic: the screen changes at once and goes back if the API refuses.
- * With `enabled` false (signed out) the answer is "missing".
+ * title). All but setTitle are optimistic: the screen changes at once and goes
+ * back if the API refuses.
+ * With `enabled` false (signed out) the answer is "missing". `steamId` is the
+ * merc the answer is about, null while that is not known.
  */
 export function useMyCosmetics(enabled: boolean): {
 	answer: Answer<CosmeticsMe>;
@@ -394,19 +338,15 @@ export function useMyCosmetics(enabled: boolean): {
 	setSheen: (weapon: string, itemId: string | null) => Promise<boolean>;
 	/** Null once saved, else why it was refused. */
 	setTitle: (words: string) => Promise<string | null>;
+	steamId: string | null;
 	wear: (itemId: string, worn: boolean) => Promise<boolean>;
 } {
 	const stored = useSyncExternalStore(
 		meStore.subscribe,
-		meStore.get,
+		myCosmetics,
 		loadingSnapshot
 	);
-	useEffect(() => {
-		if (enabled) {
-			void loadMe();
-			loadCatalog();
-		}
-	}, [enabled]);
+	useEffect(() => (enabled ? watchMyCosmetics() : undefined), [enabled]);
 	const buy = useCallback(
 		(itemId: string): Promise<BuyAnswer> =>
 			enabled ? buyItem(itemId) : Promise.resolve("refused"),
@@ -424,7 +364,7 @@ export function useMyCosmetics(enabled: boolean): {
 	);
 	const setSheen = useCallback(
 		(weapon: string, itemId: string | null) =>
-			enabled ? putSheenOn(weapon, itemId) : Promise.resolve(false),
+			enabled ? setSheenOn(weapon, itemId) : Promise.resolve(false),
 		[enabled]
 	);
 	return {
@@ -432,7 +372,8 @@ export function useMyCosmetics(enabled: boolean): {
 		buy,
 		equip,
 		setSheen,
-		setTitle: putTitleText,
+		setTitle: setTitleText,
+		steamId: (enabled && stored.status === "ready" && meSteamId) || null,
 		wear,
 	};
 }

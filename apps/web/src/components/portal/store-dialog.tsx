@@ -27,6 +27,7 @@ export function StoreDialog({
 	children,
 	label,
 	onClose,
+	onLeaving,
 	wide = false,
 }: {
 	/** The sheet's buttons. On a phone they stay put in the drawer's footer;
@@ -36,6 +37,8 @@ export function StoreDialog({
 	label: string;
 	/** Called once the sheet has closed (after its closing motion). */
 	onClose: () => void;
+	/** Called as the sheet starts to close, whichever way. */
+	onLeaving?: () => void;
 	wide?: boolean;
 }) {
 	const phone = useCredenzaPhone();
@@ -44,6 +47,7 @@ export function StoreDialog({
 	const onOpenChange = (open: boolean) => {
 		if (!open) {
 			playSound("panel-close");
+			onLeaving?.();
 		}
 		sheet.onOpenChange(open);
 	};

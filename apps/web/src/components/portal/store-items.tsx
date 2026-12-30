@@ -14,15 +14,10 @@ import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { SkelLines } from "../skeleton-bars";
 import { ITEM_TIP_ROOM, StoreGoodTip } from "./item-tip";
-import { HAT_CLASSES, type HatFilter } from "./locker-view-items";
+import { HAT_CLASSES } from "./locker-view-items";
 import { storeThing } from "./new-things";
 import { useSlotTip } from "./slot-tip";
-import {
-	artZoom,
-	type ShelfFit,
-	type ShelfRoom,
-	shelfFit,
-} from "./store-fit";
+import { artZoom, type ShelfFit, type ShelfRoom, shelfFit } from "./store-fit";
 import {
 	fitsGoodClass,
 	type GoodType,
@@ -35,6 +30,7 @@ import {
 } from "./store-goods";
 import { StoreTile } from "./store-tile";
 import { type DropdownOption, TfDropdown } from "./tf-dropdown";
+import { changeShelf, useShelfFilters } from "./use-shelf-filters";
 
 /** The Item Type choice for every type at once. */
 const ALL_TYPES = "all";
@@ -138,9 +134,7 @@ export function StoreItems({
 	/** What the tiles are, for the empty line: "items", "taunts". */
 	what: string;
 }) {
-	const [classId, setClassId] = useState<HatFilter>("all");
-	const [sort, setSort] = useState<StoreSort>("new");
-	const [page, setPage] = useState(0);
+	const { classId, page, sort } = useShelfFilters();
 	const [grid, setGrid] = useState<HTMLUListElement | null>(null);
 	const fit = useShelfFit(grid);
 	// TF2's info box over the tile the mouse rests on (item-tip.tsx).
@@ -180,11 +174,6 @@ export function StoreItems({
 			? `${shown.length} for sale`
 			: `${forSale} for sale, ${shown.length - forSale} owned`;
 
-	function pickClass(next: HatFilter) {
-		setClassId(next);
-		setPage(0);
-	}
-
 	return (
 		<div className="mc-items">
 			<div className="mc-filters">
@@ -203,7 +192,7 @@ export function StoreItems({
 								aria-label="All classes"
 								aria-pressed={classId === "all"}
 								className="mc-class mc-class--all"
-								onClick={() => pickClass("all")}
+								onClick={() => changeShelf({ classId: "all" })}
 								title="All classes"
 								type="button"
 							>
@@ -219,7 +208,7 @@ export function StoreItems({
 									className="mc-class"
 									data-sound={`class-${entry}`}
 									key={entry}
-									onClick={() => pickClass(entry)}
+									onClick={() => changeShelf({ classId: entry })}
 									title={sentenceCase(entry)}
 									type="button"
 								>
@@ -239,10 +228,7 @@ export function StoreItems({
 							className="mc-drop"
 							label="Item type"
 							labelId="mc-type-label"
-							onChange={(next) => {
-								onType(next === ALL_TYPES ? null : next);
-								setPage(0);
-							}}
+							onChange={(next) => onType(next === ALL_TYPES ? null : next)}
 							options={[
 								{ label: "All items", value: ALL_TYPES },
 								...types.map((entry) => ({
@@ -264,10 +250,7 @@ export function StoreItems({
 						className="mc-drop"
 						label="Sort by"
 						labelId="mc-sort-label"
-						onChange={(next) => {
-							setSort(next);
-							setPage(0);
-						}}
+						onChange={(next) => changeShelf({ sort: next })}
 						options={SORT_OPTIONS}
 						size="sm"
 						value={sort}
@@ -338,7 +321,7 @@ export function StoreItems({
 							<button
 								aria-label="Previous page"
 								disabled={view.page === 0}
-								onClick={() => setPage(view.page - 1)}
+								onClick={() => changeShelf({ page: view.page - 1 })}
 								type="button"
 							>
 								<svg aria-hidden="true" viewBox="0 0 12 12">
@@ -354,7 +337,7 @@ export function StoreItems({
 							<button
 								aria-label="Next page"
 								disabled={view.page >= view.pages - 1}
-								onClick={() => setPage(view.page + 1)}
+								onClick={() => changeShelf({ page: view.page + 1 })}
 								type="button"
 							>
 								<svg aria-hidden="true" viewBox="0 0 12 12">

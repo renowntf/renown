@@ -13,7 +13,7 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { isFresh } from "./lib/fresh";
-import { upsertOnce } from "./lib/mongo-once";
+import { insertOnce, upsertOnce } from "./lib/mongo-once";
 import { Database } from "./services/database";
 
 // Announcements: what an admin writes for everyone, shown as a banner and a
@@ -26,6 +26,10 @@ import { Database } from "./services/database";
 // off for one that runs until taken down, so a live one is found with one
 // range. `renown_announcement_marks` holds what each merc read or dismissed,
 // one document per merc and announcement.
+//
+// A post carries the key of its draft, which becomes the id: a post sent again
+// after a lost answer writes nothing new. A change names the version it was
+// made from, so it never undoes what another admin did in between.
 
 export const ANNOUNCEMENTS = "renown_announcements";
 export const ANNOUNCEMENT_MARKS = "renown_announcement_marks";
@@ -66,6 +70,11 @@ export interface StoredAnnouncementMark {
 	readAt: Date | null;
 }
 
+/** An announcement as the admin page gets it: a change names `updatedAt`. */
+export interface AdminAnnouncement extends Announcement {
+	updatedAt: string;
+}
+
 export type AnnouncementRefusal = { error: string; status: 400 | 404 | 409 };
 
 export function publicAnnouncement(doc: StoredAnnouncement): Announcement {
@@ -80,6 +89,13 @@ export function publicAnnouncement(doc: StoredAnnouncement): Announcement {
 		severity: doc.severity,
 		startsAt: doc.startsAt.toISOString(),
 		title: doc.title,
+	};
+}
+
+function adminAnnouncement(doc: StoredAnnouncement): AdminAnnouncement {
+	return {
+		...publicAnnouncement(doc),
+		updatedAt: doc.updatedAt.toISOString(),
 	};
 }
 
@@ -109,14 +125,16 @@ export async function readLiveAnnouncements(
 }
 
 /** Every announcement, newest first, for the admin page. */
-export async function readAllAnnouncements(db: Db): Promise<Announcement[]> {
+export async function readAllAnnouncements(
+	db: Db
+): Promise<AdminAnnouncement[]> {
 	const docs = await db
 		.collection<StoredAnnouncement>(ANNOUNCEMENTS)
 		.find({})
 		.sort({ createdAt: -1 })
 		.limit(ADMIN_LIST_MAX)
 		.toArray();
-	return docs.map(publicAnnouncement);
+	return docs.map(adminAnnouncement);
 }
 
 /**
@@ -201,27 +219,71 @@ async function draftRefusal(
 		: null;
 }
 
-/** Writes a new announcement, or says why not. */
+/** The answer to a draft that is posted already. Null when it is not. */
+async function postedBefore(
+	db: Db,
+	key: string,
+	draft: AnnouncementDraft
+): Promise<AnnouncementRefusal | { announcement: AdminAnnouncement } | null> {
+	const doc = await db
+		.collection<StoredAnnouncement>(ANNOUNCEMENTS)
+		.findOne({ _id: key });
+	if (!doc) {
+		return null;
+	}
+	const sent = storedFields(draft, doc.startsAt);
+	const same =
+		sent.audience === doc.audience &&
+		sent.body === doc.body &&
+		sent.link === doc.link &&
+		sent.liveUntil.getTime() === doc.liveUntil.getTime() &&
+		sent.severity === doc.severity &&
+		sent.startsAt.getTime() === doc.startsAt.getTime() &&
+		sent.title === doc.title;
+	return same
+		? { announcement: adminAnnouncement(doc) }
+		: {
+				error:
+					"This announcement is posted already, and it is not the same as yours. Nothing was saved. Look at the list, then save your change.",
+				status: 409,
+			};
+}
+
+/**
+ * Writes a new announcement, or says why not. `key` names the draft: sent
+ * again, it answers what the first try wrote. A refused draft leaves nothing
+ * under its key.
+ */
 export async function createAnnouncement(
 	db: Db,
 	draft: AnnouncementDraft,
 	createdBy: string,
-	now: Date
-): Promise<AnnouncementRefusal | { announcement: Announcement }> {
-	const refusal = await draftRefusal(db, draft, now, null);
+	now: Date,
+	key: string = crypto.randomUUID()
+): Promise<AnnouncementRefusal | { announcement: AdminAnnouncement }> {
+	const before = await postedBefore(db, key, draft);
+	if (before) {
+		return before;
+	}
+	const refusal = await draftRefusal(db, draft, now, key);
 	if (refusal) {
 		return refusal;
 	}
-	const doc: StoredAnnouncement = {
-		_id: crypto.randomUUID(),
+	const fields = {
 		...storedFields(draft, now),
 		createdAt: now,
 		createdBy,
 		pushedAt: null,
 		updatedAt: now,
 	};
-	await db.collection<StoredAnnouncement>(ANNOUNCEMENTS).insertOne(doc);
-	return { announcement: publicAnnouncement(doc) };
+	const written = await insertOnce(
+		db.collection<StoredAnnouncement>(ANNOUNCEMENTS),
+		key,
+		fields
+	);
+	// The same post, sent twice at once: the other one wrote it.
+	const other = written ? null : await postedBefore(db, key, draft);
+	return other ?? { announcement: adminAnnouncement({ _id: key, ...fields }) };
 }
 
 /** The draft an announcement was made from, for a change to start from. */
@@ -237,17 +299,41 @@ function draftOf(doc: StoredAnnouncement): AnnouncementDraft {
 	};
 }
 
-/** Changes the fields given of an announcement, or says why not. */
+/** Why a change made from an older version is not saved. */
+function changedSince(doc: StoredAnnouncement | null): AnnouncementRefusal {
+	const takenDown = doc?.endsAt?.getTime() === doc?.updatedAt.getTime();
+	return {
+		error: takenDown
+			? "Somebody took this announcement down after you opened it. Nothing was saved."
+			: "Somebody changed this announcement after you opened it. Nothing was saved. Look at it as it is now, then make your change.",
+		status: 409,
+	};
+}
+
+/**
+ * Changes the fields given of an announcement, or says why not. `seen` is the
+ * `updatedAt` of the version the change was made from.
+ */
 export async function updateAnnouncement(
 	db: Db,
 	id: string,
 	changes: Partial<AnnouncementDraft>,
+	seen: string | undefined,
 	now: Date
-): Promise<AnnouncementRefusal | { announcement: Announcement }> {
+): Promise<AnnouncementRefusal | { announcement: AdminAnnouncement }> {
 	const collection = db.collection<StoredAnnouncement>(ANNOUNCEMENTS);
 	const current = await collection.findOne({ _id: id });
 	if (!current) {
 		return { error: "No announcement has this id", status: 404 };
+	}
+	if (seen === undefined) {
+		return {
+			error: "This page is out of date. Load it again, then make your change.",
+			status: 409,
+		};
+	}
+	if (seen !== current.updatedAt.toISOString()) {
+		return changedSince(current);
 	}
 	const draft: AnnouncementDraft = { ...draftOf(current), ...changes };
 	const refusal = await draftRefusal(db, draft, now, id);
@@ -255,12 +341,15 @@ export async function updateAnnouncement(
 		return refusal;
 	}
 	const fields = storedFields(draft, now);
-	await collection.updateOne(
-		{ _id: id },
+	const saved = await collection.updateOne(
+		{ _id: id, updatedAt: current.updatedAt },
 		{ $set: { ...fields, updatedAt: now } }
 	);
+	if (saved.matchedCount === 0) {
+		return changedSince(await collection.findOne({ _id: id }));
+	}
 	return {
-		announcement: publicAnnouncement({ ...current, ...fields, updatedAt: now }),
+		announcement: adminAnnouncement({ ...current, ...fields, updatedAt: now }),
 	};
 }
 
@@ -269,18 +358,18 @@ export async function takeDownAnnouncement(
 	db: Db,
 	id: string,
 	now: Date
-): Promise<AnnouncementRefusal | { announcement: Announcement }> {
+): Promise<AnnouncementRefusal | { announcement: AdminAnnouncement }> {
 	const collection = db.collection<StoredAnnouncement>(ANNOUNCEMENTS);
 	const current = await collection.findOne({ _id: id });
 	if (!current) {
 		return { error: "No announcement has this id", status: 404 };
 	}
 	if (current.liveUntil.getTime() <= now.getTime()) {
-		return { announcement: publicAnnouncement(current) };
+		return { announcement: adminAnnouncement(current) };
 	}
 	const fields = { endsAt: now, liveUntil: now, updatedAt: now };
 	await collection.updateOne({ _id: id }, { $set: fields });
-	return { announcement: publicAnnouncement({ ...current, ...fields }) };
+	return { announcement: adminAnnouncement({ ...current, ...fields }) };
 }
 
 /** True for the one caller that may send this announcement to browsers. */

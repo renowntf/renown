@@ -20,7 +20,12 @@ import type {
 	CakeSlice,
 	CakeWrap,
 } from "@renown/game-data";
-import { CAKE_SLICES, cleanBirthday, cleanCakeWrap } from "@renown/game-data";
+import {
+	CAKE_SLICES,
+	cleanBirthday,
+	cleanCakeWrap,
+	giftState,
+} from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
@@ -168,6 +173,23 @@ export function birthdaySent(httpStatus: number, body: unknown): BirthdaySent {
 	};
 }
 
+/**
+ * The crate opens once a year, so a failed open is checked: the answer may be
+ * lost after the API opened it, or another tab opened it first. When one read
+ * of the status says the crate is open, that status is the answer.
+ */
+export async function openedAnyway(
+	sent: BirthdaySent,
+	read: () => Promise<BirthdayStatus | null>,
+	now: Date = new Date()
+): Promise<BirthdaySent> {
+	if ("status" in sent) {
+		return sent;
+	}
+	const status = await read().catch(() => null);
+	return status && giftState(status, now) === "opened" ? { status } : sent;
+}
+
 /** True when the API did it. */
 async function worked(sent: Promise<BirthdaySent>): Promise<boolean> {
 	return "status" in (await sent);
@@ -301,7 +323,15 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 		busy,
 		giveSlice: (steamId, wrap) =>
 			run(() => send(`${PATH}/cake`, "POST", { steamId, wrap })),
-		open: () => worked(run(() => send(`${PATH}/open`, "POST"))),
+		open: () =>
+			worked(
+				run(async () =>
+					openedAnyway(
+						await send(`${PATH}/open`, "POST"),
+						async () => (await readBirthday()).status
+					)
+				)
+			),
 		phase: birthdayPhase({ authenticated, failed, status, steam }),
 		retry,
 		save: (birthday, show) =>

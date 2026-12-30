@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { RenownNotification } from "@renown/game-data";
 import {
 	ada,
+	advance,
 	bell,
 	ben,
 	database,
@@ -17,6 +18,7 @@ import {
 
 useNotificationRoutes();
 
+const DAY_MS = 86_400_000;
 const INVITE_TTL_MS = 600_000;
 
 async function itemsOf(merc: {
@@ -210,6 +212,55 @@ describe("Sync notifications", () => {
 		expect(items.find((item) => item.kind === "item_received")?.link).toBe(
 			"/loadout"
 		);
+	});
+
+	test("yesterday's payout and today's of one contract are two notices", async () => {
+		database.seed(
+			"renown_contract_payouts",
+			["day-20776", "day-20777"].map((paidPeriod, index) => ({
+				_id: `${ada.steamId}:daily-example:${paidPeriod}`,
+				announcedAt: null,
+				announcedBy: null,
+				contractId: "daily-example",
+				paidPeriod,
+				source: null,
+				steamId: ada.steamId,
+				struckAt: new Date(now().getTime() - DAY_MS * (1 - index)),
+				title: "Example Daily",
+				xp: 300 + index,
+			}))
+		);
+		await sync(ada.steamId);
+		const told = (await itemsOf(ada)).filter(
+			(item) => item.kind === "contract_complete"
+		);
+		expect(told.map((item) => item.body).sort()).toEqual([
+			"Example Daily is complete. +300 XP",
+			"Example Daily is complete. +301 XP",
+		]);
+	});
+
+	test("a payout told again the next day is still one notice", async () => {
+		const news = {
+			achievements: [],
+			birthday: { boostUntil: 0, grants: [], partyGifts: [], week: false },
+			contractXp: [
+				{
+					id: "daily-example",
+					period: "day-20777",
+					title: "Example Daily",
+					xp: 300,
+				},
+			],
+			recruitDrive: null,
+			seasonNumber: 3,
+			seasonPass: null,
+			serviceBadges: [],
+		};
+		await producers.notifySyncNews(db(), ada.steamId, news, now());
+		advance(DAY_MS);
+		await producers.notifySyncNews(db(), ada.steamId, news, now());
+		expect(await itemsOf(ada)).toHaveLength(1);
 	});
 
 	test("a notification store that is down never costs the merc the sync", async () => {

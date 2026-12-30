@@ -6,8 +6,10 @@
 
 import { useEffect, useState } from "react";
 
+import { firstPageSearch } from "./store-filters";
 import { PORTAL_GO_EVENT } from "./store-nav";
 import { type StorePlace, storeHashOf, storePlaceOfHash } from "./store-place";
+import { tellShelf } from "./use-shelf-filters";
 
 const HOME: StorePlace = { tab: "home", type: null };
 
@@ -35,8 +37,9 @@ export function useStorePlace(): [StorePlace, (place: StorePlace) => void] {
 		window.history.replaceState(
 			window.history.state,
 			"",
-			`${pathname}${search}${storeHashOf(next)}`
+			`${pathname}${firstPageSearch(search)}${storeHashOf(next)}`
 		);
+		tellShelf();
 	}
 	return [place, go];
 }

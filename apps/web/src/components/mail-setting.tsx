@@ -13,6 +13,7 @@ import {
 	saveMonthlyReport,
 	sendConfirmLink,
 } from "@/lib/mail-client";
+import { switchSaver } from "@/lib/switch-save";
 
 import { ActionError } from "./security/security-parts";
 import { useAction } from "./security/use-action";
@@ -23,6 +24,10 @@ type Loaded = "failed" | "off" | MailAnswer;
 
 export function MailSetting({ email }: { email: string | null }) {
 	const [loaded, setLoaded] = useState<Loaded | null>(null);
+	const [saving, setSaving] = useState(false);
+	const [saveSwitch] = useState(() =>
+		switchSaver<"monthly">((now) => setSaving(now.size > 0))
+	);
 	const section = useRef<HTMLElement>(null);
 
 	const load = useCallback(async () => {
@@ -52,9 +57,16 @@ export function MailSetting({ email }: { email: string | null }) {
 					? { ...current, monthly }
 					: current
 			);
-		show(next);
-		if (!(await saveMonthlyReport(next))) {
-			show(!next);
+		const saved = await saveSwitch("monthly", {
+			next,
+			read: async () => {
+				const answer = await readMail();
+				return answer && answer !== "off" ? answer.monthly : null;
+			},
+			save: saveMonthlyReport,
+			show,
+		});
+		if (!saved) {
 			toast.error(FAILED);
 		}
 	}
@@ -68,7 +80,13 @@ export function MailSetting({ email }: { email: string | null }) {
 			ref={section}
 		>
 			<h2 id="mail-title">Monthly report by email</h2>
-			<MailBody email={email} loaded={loaded} onFlip={flip} onRetry={load} />
+			<MailBody
+				email={email}
+				loaded={loaded}
+				onFlip={flip}
+				onRetry={load}
+				saving={saving}
+			/>
 		</section>
 	);
 }
@@ -78,11 +96,14 @@ export function MailBody({
 	loaded,
 	onFlip,
 	onRetry,
+	saving,
 }: {
 	email: string | null;
 	loaded: "failed" | MailAnswer;
 	onFlip: (next: boolean) => void;
 	onRetry: () => void;
+	/** The switch is being saved: it takes no press, and keeps the focus. */
+	saving: boolean;
 }) {
 	if (loaded === "failed") {
 		return (
@@ -107,7 +128,9 @@ export function MailBody({
 								<span>Your missions, waves, robots and best run</span>
 							</span>
 							<input
+								aria-busy={saving || undefined}
 								aria-checked={loaded.monthly}
+								aria-disabled={saving || undefined}
 								checked={loaded.monthly}
 								onChange={(event) => onFlip(event.currentTarget.checked)}
 								role="switch"

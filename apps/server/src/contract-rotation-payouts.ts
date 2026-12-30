@@ -114,6 +114,7 @@ export async function claimRotationPayouts(
 				bars: whole(payout.bars),
 				id: payout.contractId,
 				kind: payout.kind ?? "daily",
+				period: payout.paidPeriod,
 				title: payout.title ?? "Contract",
 				xp: whole(payout.xp),
 			});

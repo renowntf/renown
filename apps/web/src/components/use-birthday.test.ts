@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
 	birthdayPhase,
 	birthdaySent,
+	openedAnyway,
 	parseBirthdayStatus,
 	shareInFlight,
 	takeTurns,
@@ -22,6 +23,51 @@ describe("a slice of cake that was not sent", () => {
 		expect(birthdaySent(200, "not a status")).toEqual({ refusal: null });
 		const sent = birthdaySent(200, { cake: [], friends: [] });
 		expect("status" in sent).toBe(true);
+	});
+});
+
+describe("a crate whose opening got no good answer", () => {
+	const now = new Date("2027-03-14T09:00:00.000Z");
+	const statusWith = (openedAt: string | null) =>
+		parseBirthdayStatus({
+			birthday: { day: 14, month: 3 },
+			cake: [],
+			friends: [],
+			openedAt,
+		});
+	const opened = statusWith("2027-03-14T08:59:58.000Z");
+	const lost = { refusal: null };
+
+	test("counts as opened when the status says so, after one read", async () => {
+		let reads = 0;
+		const read = async () => {
+			reads += 1;
+			return opened;
+		};
+		// The answer was lost, or another tab opened it first.
+		for (const sent of [lost, { refusal: "No crate to open" }]) {
+			reads = 0;
+			expect(await openedAnyway(sent, read, now)).toEqual({
+				status: opened as NonNullable<typeof opened>,
+			});
+			expect(reads).toBe(1);
+		}
+	});
+
+	test("still failed when it is closed, or the status cannot be read", async () => {
+		expect(await openedAnyway(lost, async () => statusWith(null), now)).toBe(
+			lost
+		);
+		expect(await openedAnyway(lost, async () => null, now)).toBe(lost);
+		expect(
+			await openedAnyway(lost, () => Promise.reject(new Error("Down")), now)
+		).toBe(lost);
+	});
+
+	test("a good answer is not asked about", async () => {
+		const sent = birthdaySent(200, { cake: [], friends: [] });
+		const read = () => Promise.reject(new Error("Not asked"));
+		expect(await openedAnyway(sent, read, now)).toBe(sent);
 	});
 });
 

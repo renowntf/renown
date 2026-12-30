@@ -11,6 +11,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { isRecord } from "@/lib/api-read";
 import { Store } from "@/lib/shared-store";
 
+import type { MeState } from "../cosmetics/me-words";
 import type { Owned } from "../lobby/taunts";
 import { ownsGood, type StoreGood } from "./store-goods";
 
@@ -26,6 +27,10 @@ export interface StoredCart {
 	/** The Steam ID of the merc who filled it; null when nobody was signed in. */
 	owner: string | null;
 }
+
+/** Whose cart to show: a Steam ID, null for a visitor, or undefined while
+ * nobody can say yet who is there. */
+export type CartOwner = string | null | undefined;
 
 const NO_CART: StoredCart = { ids: EMPTY, owner: null };
 const cartStore = new Store<StoredCart>(NO_CART);
@@ -66,13 +71,52 @@ export function parseCart(raw: string | null): StoredCart {
 }
 
 /**
+ * Whose cart the store works with. A signed-in merc whose Steam ID is not
+ * known yet is not a visitor: their cart waits. An account without Steam has
+ * no ID to wait for and fills a cart as a visitor does.
+ */
+export function cartOwner({
+	authenticated,
+	meState,
+	pending,
+	steamId,
+}: {
+	authenticated: boolean;
+	meState: MeState;
+	/** The browser has not heard yet whether somebody is signed in. */
+	pending: boolean;
+	steamId: string | null;
+}): CartOwner {
+	if (!authenticated) {
+		return pending ? undefined : null;
+	}
+	return meState === "steam" ? null : (steamId ?? undefined);
+}
+
+/** Why the cart is held back, or null when it is open. */
+export function cartHold(owner: CartOwner, opening: boolean): string | null {
+	if (owner !== undefined) {
+		return null;
+	}
+	return opening ? "Your cart is still opening" : "Your cart did not open";
+}
+
+/** Why nothing more can go in a cart that shows this many items, or null. */
+export function cartRefusal(hold: string | null, count: number): string | null {
+	return (
+		hold ??
+		(count >= CART_LIMIT ? `Your cart is full (${CART_LIMIT} items)` : null)
+	);
+}
+
+/**
  * What a merc sees of the cart on this device: a cart filled before signing
  * in comes along, another merc's cart stays out of sight.
  */
-export function cartFor(
-	cart: StoredCart,
-	owner: string | null
-): readonly string[] {
+export function cartFor(cart: StoredCart, owner: CartOwner): readonly string[] {
+	if (owner === undefined) {
+		return EMPTY;
+	}
 	return cart.owner === null || cart.owner === owner ? cart.ids : EMPTY;
 }
 
@@ -103,11 +147,21 @@ function readCart(): void {
 	});
 }
 
-function changeCart(
-	owner: string | null,
+/** Changes the cart of this merc. With nobody known to own it, or nothing to
+ * change, the cart on the device stays as it is: it may be somebody else's. */
+export function changeCart(
+	owner: CartOwner,
 	change: (ids: readonly string[]) => readonly string[]
 ): void {
-	const next = { ids: change(cartFor(freshCart(), owner)), owner };
+	if (owner === undefined) {
+		return;
+	}
+	const before = cartFor(freshCart(), owner);
+	const ids = change(before);
+	if (ids === before) {
+		return;
+	}
+	const next = { ids, owner };
 	cartStore.set(next);
 	try {
 		window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -117,14 +171,21 @@ function changeCart(
 	}
 }
 
-/** The cart with one more item; the same cart when it is in or full. */
+/**
+ * The cart with one more item; the same cart when it is in or full. Items the
+ * store no longer shows (`shown` has those it does) make room in a full cart.
+ */
 export function withItem(
 	ids: readonly string[],
-	itemId: string
+	itemId: string,
+	shown: readonly string[] = ids
 ): readonly string[] {
-	return ids.includes(itemId) || ids.length >= CART_LIMIT
-		? ids
-		: [...ids, itemId];
+	if (ids.includes(itemId)) {
+		return ids;
+	}
+	const kept =
+		ids.length >= CART_LIMIT ? ids.filter((id) => shown.includes(id)) : ids;
+	return kept.length >= CART_LIMIT ? ids : [...kept, itemId];
 }
 
 export function withoutItem(
@@ -157,11 +218,11 @@ export function cartTotal(goods: readonly StoreGood[]): number {
 const noCart = () => NO_CART;
 
 /**
- * The cart's item ids, with add and remove, for the signed-in merc (their
- * Steam ID) or a visitor (null).
+ * The cart's item ids, with add and remove, for its owner. `shown` are the ids
+ * the store shows in it.
  */
-export function useStoreCart(owner: string | null): {
-	add: (itemId: string) => void;
+export function useStoreCart(owner: CartOwner): {
+	add: (itemId: string, shown: readonly string[]) => void;
 	ids: readonly string[];
 	remove: (itemId: string) => void;
 } {
@@ -170,7 +231,8 @@ export function useStoreCart(owner: string | null): {
 		readCart();
 	}, []);
 	return {
-		add: (itemId) => changeCart(owner, (ids) => withItem(ids, itemId)),
+		add: (itemId, shown) =>
+			changeCart(owner, (ids) => withItem(ids, itemId, shown)),
 		ids: cartFor(cart, owner),
 		remove: (itemId) => changeCart(owner, (ids) => withoutItem(ids, itemId)),
 	};

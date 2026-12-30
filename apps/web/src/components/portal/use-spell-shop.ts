@@ -19,6 +19,7 @@ import {
 	reloadMyCosmetics,
 	setMyBars,
 	useMyCosmetics,
+	walletSession,
 } from "../cosmetics/my-cosmetics";
 import { pressedElement } from "../purchase/purchase-page";
 import { playSound } from "../sound";
@@ -66,6 +67,7 @@ export function useSpellShop({
 		// the toast still says so.
 		const from = pressedElement(null);
 		const receipt = loadReceipt().catch(() => null);
+		const session = walletSession();
 		try {
 			const response = await fetch(
 				new URL("/api/renown/spell-shop/purchase", env.NEXT_PUBLIC_SERVER_URL),
@@ -79,6 +81,11 @@ export function useSpellShop({
 			const result = (await response
 				.json()
 				.catch(() => null)) as PurchaseAnswer;
+			if (session !== walletSession()) {
+				// The buyer signed out: the bars and the spell are not for the
+				// page of the next merc.
+				return;
+			}
 			if (!response.ok || typeof result?.bars !== "number") {
 				if (response.status === 409) {
 					reloadMyCosmetics();
@@ -109,6 +116,9 @@ export function useSpellShop({
 			);
 			toast.success(`${item.label} is yours. Put it on a weapon in game.`);
 		} catch (error) {
+			if (session !== walletSession()) {
+				return;
+			}
 			void receipt.then((fx) => fx?.failPurchaseFx(from));
 			toast.error(
 				error instanceof Error ? error.message : "Could not save this spell"

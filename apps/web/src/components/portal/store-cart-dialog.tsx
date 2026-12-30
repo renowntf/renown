@@ -4,15 +4,17 @@
 // with its price and your bars; Checkout buys each item in turn with bars
 // and ends on the order: what is yours now, anything Mann Co. could not sell
 // (it stays in the cart, and no bars were spent on it), and anything whose
-// answer got lost.
+// answer got lost. A merc who closes the cart while it pays reads the bad
+// news in a toast (store-order.ts).
 //
 // Money rule: everything in this cart is TF2's own art, so it is paid with
 // Australium bars earned in play, never money.
 
-import { Fragment, type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { lockerRefusal, type MeState } from "../cosmetics/me-words";
-import type { BuyAnswer } from "../cosmetics/my-cosmetics";
+import { type BuyAnswer, walletSession } from "../cosmetics/my-cosmetics";
 import type { CosmeticsMe } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { KIND_ONE } from "./locker-view-items";
@@ -20,11 +22,9 @@ import { cartTotal } from "./store-cart";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { openLoadout } from "./store-nav";
+import { type Order, placeOrder, reportOrder } from "./store-order";
 import { priceWords, StorePrice } from "./store-price";
 import { GoodArt } from "./store-tile";
-
-/** What came of each good of an order. */
-export type Order = Readonly<Record<BuyAnswer, readonly StoreGood[]>>;
 
 /** What an order's good can come to, in the order the sheet lists them. */
 type OrderPart = "bought" | "had" | "refused" | "unsure";
@@ -131,6 +131,39 @@ function Rows({
 	);
 }
 
+/** The buttons of a cart with nothing on show: open it again, wait for it, or
+ * fill it. */
+export function EmptyCartActs({
+	hold,
+	onRetry,
+	onShop,
+}: {
+	hold: string | null;
+	onRetry: (() => void) | null;
+	onShop: () => void;
+}) {
+	if (onRetry) {
+		return (
+			<div className="mc-cart__acts">
+				<button className="mc-btn mc-btn--go" onClick={onRetry} type="button">
+					Try again
+				</button>
+			</div>
+		);
+	}
+	return (
+		<div className="mc-cart__acts">
+			{hold ? (
+				<StoreClose className="mc-btn">Keep shopping</StoreClose>
+			) : (
+				<button className="mc-btn mc-btn--go" onClick={onShop} type="button">
+					Start shopping
+				</button>
+			)}
+		</div>
+	);
+}
+
 /** The order's buttons: back to the shelves, and to the Loadout when
  * something bought can be worn. */
 function OrderActs({ order }: { order: Order }) {
@@ -201,20 +234,26 @@ export function StoreCartDialog({
 	authenticated,
 	buy,
 	goods: inCart,
+	hold,
 	me,
 	meState,
 	onClose,
 	onRemove,
+	onRetry,
 	onShop,
 }: {
 	authenticated: boolean;
 	buy: (itemId: string) => Promise<BuyAnswer>;
 	/** What the cart holds and can still buy. */
 	goods: readonly StoreGood[];
+	/** Why the cart is held back, or null when it is open. */
+	hold: string | null;
 	me: CosmeticsMe | null;
 	meState: MeState;
 	onClose: () => void;
 	onRemove: (good: StoreGood) => void;
+	/** Opens the cart again after it did not open; null when that is no help. */
+	onRetry: (() => void) | null;
 	/** Closes the cart on the item shelves. */
 	onShop: () => void;
 }) {
@@ -226,6 +265,14 @@ export function StoreCartDialog({
 		purse: number;
 	} | null>(null);
 	const [order, setOrder] = useState<Order | null>(null);
+	// True once the merc has left this sheet. An order on its way goes on.
+	const away = useRef(false);
+	useEffect(() => {
+		away.current = false;
+		return () => {
+			away.current = true;
+		};
+	}, []);
 
 	const goods = paying?.goods ?? inCart;
 	const total = cartTotal(goods);
@@ -240,18 +287,17 @@ export function StoreCartDialog({
 		}
 		const picked = [...goods];
 		setPaying({ goods: picked, purse });
-		const done: Record<BuyAnswer, StoreGood[]> = {
-			bought: [],
-			refused: [],
-			unsure: [],
-		};
-		// One at a time: each buy is checked against the bars left.
-		for (const good of picked) {
-			done[await buy(good.id)].push(good);
+		const done = await placeOrder(picked, buy, walletSession);
+		setPaying(null);
+		if (!done) {
+			return;
 		}
 		const { bought } = done;
-		setPaying(null);
-		setOrder(done);
+		reportOrder(done, {
+			away: away.current,
+			show: setOrder,
+			tell: (news) => toast.error(news, { duration: 10_000 }),
+		});
 		for (const good of bought) {
 			onRemove(good);
 		}
@@ -284,11 +330,7 @@ export function StoreCartDialog({
 
 	const cartActs =
 		goods.length === 0 ? (
-			<div className="mc-cart__acts">
-				<button className="mc-btn mc-btn--go" onClick={onShop} type="button">
-					Start shopping
-				</button>
-			</div>
+			<EmptyCartActs hold={hold} onRetry={onRetry} onShop={onShop} />
 		) : (
 			<div className="mc-cart__acts">
 				<StoreClose className="mc-btn">Keep shopping</StoreClose>
@@ -306,13 +348,20 @@ export function StoreCartDialog({
 			</div>
 		);
 	return (
-		<StoreDialog acts={cartActs} label="Your cart" onClose={onClose}>
+		<StoreDialog
+			acts={cartActs}
+			label="Your cart"
+			onClose={onClose}
+			onLeaving={() => {
+				away.current = true;
+			}}
+		>
 			<div className="mc-cart" data-testid="store-cart">
 				<h2>Your cart</h2>
 				{goods.length === 0 ? (
 					<>
-						<p className="mc-cart__line">
-							Nothing in it yet. Pick something off the shelves.
+						<p className="mc-cart__line" role="status">
+							{hold ?? "Nothing in it yet. Pick something off the shelves."}
 						</p>
 						<StoreActs>{cartActs}</StoreActs>
 					</>

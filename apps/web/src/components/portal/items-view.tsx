@@ -30,6 +30,7 @@ import { useRobotLog } from "../use-robot-log";
 import { type TradeBoardState, tradingOpen } from "../use-trades";
 import { GIFTS_HASH, GiftsPage } from "./birthday-view";
 import { buildCollectorBook, CollectorBook } from "./collector-book";
+import { dropHeadsHash, HEADS_HASH, putItemsHash } from "./items-address";
 import {
 	type BackpackItem,
 	emptyWords,
@@ -64,8 +65,6 @@ const SORT_OPTIONS: DropdownOption<BackpackSort>[] = SORTS.map((option) => ({
 }));
 
 const BOOK_HASH = "#book";
-/** The backpack with only the robot heads: /items#heads. */
-const HEADS_HASH = "#heads";
 
 const FILTERS: readonly { id: ItemFilter; label: string; short?: string }[] = [
 	{ id: "all", label: "All items", short: "All" },
@@ -152,11 +151,7 @@ export function ItemsView({
 	}, [filter]);
 	function openPage(next: ItemsPage) {
 		setPage(next);
-		window.history.replaceState(
-			null,
-			"",
-			`${window.location.pathname}${window.location.search}${PAGE_HASHES[next]}`
-		);
+		putItemsHash(PAGE_HASHES[next]);
 	}
 	const openOffers =
 		(trades.board?.invites.length ?? 0) +
@@ -257,7 +252,9 @@ export function ItemsView({
 		shown,
 		search.length > 0,
 		items.length,
-		heads.status === "down",
+		heads.status === "down" || heads.status === "ready"
+			? heads.status
+			: "loading",
 		authenticated
 	);
 	const meltedBars = heads.status === "ready" ? heads.backpack.meltedBars : 0;
@@ -285,7 +282,9 @@ export function ItemsView({
 					type="button"
 				>
 					Backpack
-					{steam ? null : <i>{items.length}</i>}
+					{steam || (authenticated && heads.status === "loading") ? null : (
+						<i>{items.length}</i>
+					)}
 					{freshItems.length > 0 ? (
 						<NewMark className="rn-new--section" />
 					) : null}
@@ -427,6 +426,7 @@ export function ItemsView({
 											onClick={() => {
 												setFilter(entry.id);
 												setSheet(0);
+												dropHeadsHash();
 											}}
 											role="tab"
 											type="button"
@@ -474,6 +474,7 @@ export function ItemsView({
 							setFilter("tokens");
 							setQuery("");
 							setSheet(0);
+							dropHeadsHash();
 						}}
 					/>
 

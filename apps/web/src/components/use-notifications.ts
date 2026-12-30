@@ -34,6 +34,7 @@ import {
 	itemsToPop,
 	keepFirstSeen,
 	liveCards,
+	markedAllRead,
 	mergeNotifications,
 	type NotificationLedger,
 	popKeys,
@@ -279,10 +280,9 @@ export const notificationActions = {
 		}
 	},
 	markAllRead() {
-		const at = Date.now();
 		update((current) => ({
 			...current,
-			ledger: { ...current.ledger, allReadAt: at },
+			ledger: markedAllRead(current.ledger, current.answer, known(current)),
 		}));
 		void send("/read", { all: true }).then(() => refreshNow?.());
 	},

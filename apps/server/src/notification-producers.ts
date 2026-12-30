@@ -279,7 +279,9 @@ export async function notifySyncNews(
 			{
 				body: `${contract.title} is complete. +${contract.xp} XP`,
 				data: { contractId: contract.id },
-				dedupeKey: `contract_complete:${contract.id}:${day}`,
+				// The period, not the day it is told: yesterday's payout can come
+				// today, next to today's. One kept by an older API names none.
+				dedupeKey: `contract_complete:${contract.id}:${contract.period ?? day}`,
 				kind: "contract_complete",
 				link: "/contracts",
 			},

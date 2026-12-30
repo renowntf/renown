@@ -25,7 +25,9 @@ function ids(value: unknown): string[] {
 }
 
 /** The marks kept for `owner`; none when they are another merc's. Marks from
- * before they named an owner are taken as theirs. */
+ * before they named an owner are taken as theirs. "Mark all read" was once
+ * kept as `allReadAt`, by this device's clock: a fast one would still call new
+ * notices read, so that value is left behind. */
 export function readMarks(
 	text: string | null,
 	owner: string
@@ -45,7 +47,8 @@ export function readMarks(
 	}
 	return {
 		ledger: {
-			allReadAt: typeof saved.allReadAt === "number" ? saved.allReadAt : null,
+			allReadAt:
+				typeof saved.allReadUpTo === "number" ? saved.allReadUpTo : null,
 			dismissed: new Set(ids(saved.dismissed)),
 			read: new Set(ids(saved.read)),
 		},
@@ -58,7 +61,7 @@ export function writeMarks(
 	owner: string
 ): string {
 	return JSON.stringify({
-		allReadAt: ledger.allReadAt,
+		allReadUpTo: ledger.allReadAt,
 		dismissed: remember([], [...ledger.dismissed]),
 		owner,
 		popped,

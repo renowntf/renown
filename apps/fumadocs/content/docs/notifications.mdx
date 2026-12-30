@@ -8,7 +8,7 @@ description: The bell on renown.tf, what each feature tells you, the announcemen
   alt="The TF2 main menu art for Mann vs. Machine"
   kicker="New item acquired!"
   line="The bell on renown.tf, and the notices on every game server"
-  facts={[["Kept", "30 days"], ["Cards on screen", "3 max"], ["A card stays", "8 seconds"], ["Same event twice", "Never"]]}
+  facts={[["Kept", "30 days"], ["Cards on screen", "1 at a time"], ["A card stays", "8 seconds"], ["Same event twice", "Never"]]}
 />
 
 Renown tells a merc when something happens to them, the way TF2's main menu does: a small card slides in ("New item acquired!"), the bell counts what is unread, and the list keeps the last month. Admins can post announcements for everyone, shown as a strip on the site and as a HUD notice and chat line on the game servers.
@@ -39,7 +39,7 @@ The bell shows how many notifications you have not read. Open it for the list:
 - **Dismiss** takes one notification off the list.
 - **Try again** shows when your notifications could not be loaded.
 
-New notifications also pop up as cards, at most 3 on screen at once. A card slides away after 8 seconds, unless your pointer is on it. A party invite and a held spot stay until you answer them. Only notifications from the last 15 minutes pop a card; older ones wait in the list.
+New notifications also pop up as cards, one at a time: a match that is ready comes first, then what waits for your answer, then the newest news. The bell keeps the rest. A news card slides away after 8 seconds, unless your pointer is on it, and closing one puts the other news cards away too. A party invite and a held spot stay until you answer them. Only notifications from the last 15 minutes pop a card; older ones wait in the list.
 
 ## With Renown closed
 

@@ -16,10 +16,15 @@ import type {
 import { parseRunPick, RUN_PICK_QUALITY_NAME } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
-
 import { ClassMark } from "../class-mark";
 import { LinkSteamPanel } from "../link-steam-panel";
+import {
+	afterAnswer,
+	emptyTitle,
+	PICK_DOWN,
+	type PickLoad,
+	readPickAnswer,
+} from "./pick-answer";
 
 import "../../styles/pick.css";
 import "../../styles/pick-strip.css";
@@ -35,27 +40,6 @@ function apiUrl(): string {
 
 function iconUrl(icon: string): string {
 	return `/assets/renown/upgrades/${icon}.webp`;
-}
-
-type Load =
-	| { kind: "loading" }
-	| { kind: "none"; message: string }
-	| { feature: SteamFeature; kind: "steam" }
-	| { kind: "open"; pick: RunPick };
-
-/**
- * The heading with no pick on screen. Without Steam the site cannot read the
- * picks, so it never says there is nothing to pick: the panel says why.
- */
-function emptyTitle(load: Load): string {
-	switch (load.kind) {
-		case "loading":
-			return "Opening the crate";
-		case "steam":
-			return "Perk picks";
-		default:
-			return "Nothing to pick";
-	}
 }
 
 function useSecondsLeft(expiresAt: string | null): number | null {
@@ -77,51 +61,34 @@ function useSecondsLeft(expiresAt: string | null): number | null {
 }
 
 export function PickScreen() {
-	const [load, setLoad] = useState<Load>({ kind: "loading" });
+	const [load, setLoad] = useState<PickLoad>({ kind: "loading" });
 	const [sending, setSending] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const total = useRef<number | null>(null);
 
 	const fetchPick = useCallback(async (signal?: AbortSignal) => {
-		const response = await fetch(apiUrl(), { credentials: "include", signal });
-		if (response.status === 401) {
-			setLoad({
-				kind: "none",
-				message: "This window opens from the game. Pick your perk there.",
-			});
+		let answer = PICK_DOWN;
+		try {
+			answer = await readPickAnswer(
+				await fetch(apiUrl(), { credentials: "include", signal })
+			);
+		} catch {
+			// No connection: the pick on screen stays.
+		}
+		if (signal?.aborted) {
 			return;
 		}
-		const feature = await steamRequiredIn(response);
-		if (feature) {
-			setLoad({ feature, kind: "steam" });
-			return;
-		}
-		if (!response.ok) {
-			setLoad({
-				kind: "none",
-				message: "No perk to pick right now. You can close this window.",
-			});
-			return;
-		}
-		const pick = parseRunPick(await response.json());
-		if (!pick) {
-			setLoad({
-				kind: "none",
-				message:
-					"This pick could not be read. Close this window and the game shows your picks in its menu.",
-			});
-			return;
-		}
-		if (total.current === null) {
+		if (answer.kind === "open" && total.current === null) {
 			total.current = Math.max(
 				1,
-				Math.round((Date.parse(pick.expiresAt) - Date.now()) / 1000)
+				Math.round((Date.parse(answer.pick.expiresAt) - Date.now()) / 1000)
 			);
 		}
-		setLoad({ kind: "open", pick });
+		setLoad((current) => afterAnswer(current, answer));
 	}, []);
 
-	// First load, then follow the squad until everyone has locked in.
+	// First load, then follow the squad until everyone has locked in. Without
+	// an answer it keeps asking.
 	const pick = load.kind === "open" ? load.pick : null;
 	const everyone = pick
 		? pick.squad.every((merc) => merc.picked) && pick.chosen
@@ -129,22 +96,14 @@ export function PickScreen() {
 	useEffect(() => {
 		const controller = new AbortController();
 		if (load.kind === "loading") {
-			fetchPick(controller.signal).catch(() => {
-				if (!controller.signal.aborted) {
-					setLoad({
-						kind: "none",
-						message:
-							"Could not reach Renown. Close this window and the game shows your picks in its menu.",
-					});
-				}
-			});
+			void fetchPick(controller.signal);
 			return () => controller.abort();
 		}
-		if (load.kind !== "open" || everyone) {
+		if (load.kind !== "down" && (load.kind !== "open" || everyone)) {
 			return () => controller.abort();
 		}
 		const timer = window.setInterval(() => {
-			fetchPick(controller.signal).catch(() => undefined);
+			void fetchPick(controller.signal);
 		}, POLL_MS);
 		return () => {
 			window.clearInterval(timer);
@@ -213,7 +172,9 @@ export function PickScreen() {
 						<b className="pk-kicker__mode">Gauntlet</b> perk
 					</p>
 					<h1>{emptyTitle(load)}</h1>
-					{load.kind === "none" ? <p>{load.message}</p> : null}
+					{load.kind === "none" || load.kind === "down" ? (
+						<p>{load.message}</p>
+					) : null}
 					{load.kind === "steam" ? (
 						<LinkSteamPanel feature={load.feature} />
 					) : null}

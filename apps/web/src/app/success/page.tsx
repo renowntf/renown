@@ -5,14 +5,11 @@ import { redirect } from "next/navigation";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { pageMeta } from "@/lib/site";
 
-// The PAID stamp that slams down on arrival.
-import "../../styles/purchase.css";
-
 export const metadata: Metadata = pageMeta({
-	description: "Your Mann Co. receipt.",
+	description: "Your Mann Co. order number.",
 	noIndex: true,
 	path: "/success",
-	title: "Receipt",
+	title: "Your order",
 });
 
 export default async function SuccessPage({
@@ -23,8 +20,9 @@ export default async function SuccessPage({
 	const params = await searchParams;
 	const checkout_id =
 		typeof params.checkout_id === "string" ? params.checkout_id.trim() : "";
-	// The receipt is for the order the checkout sends back. Without one there
-	// is nothing to show, so the address leads to the store.
+	// The number is all this page knows: anybody can open the address with one,
+	// so it never says that an order is paid. Without a number there is nothing
+	// to show, and the address leads to the store.
 	if (!checkout_id) {
 		redirect("/mann-co");
 	}
@@ -32,12 +30,11 @@ export default async function SuccessPage({
 	return (
 		<SoloFrame kicker="Mann Co. store">
 			<section className="rn-paper rn-form">
-				<p className="rn-eyebrow">Receipt</p>
-				<h1>Paid in full</h1>
-				<span className="rn-stamp pfx-stamp-slam">Paid</span>
+				<p className="rn-eyebrow">Your order</p>
+				<h1>Back from checkout</h1>
 				<p>
-					Thank you. Your order is on your Steam account now, and it shows in
-					the game the next time you join a server.
+					This page cannot see whether your payment went through. Keep the order
+					number in case you need to ask about it.
 				</p>
 				<div className="rn-form__fact">
 					<span>Order</span>

@@ -1,12 +1,18 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 import type { CosmeticItem } from "../cosmetics/types";
 import {
 	CART_LIMIT,
 	cartFor,
 	cartGoods,
+	cartHold,
+	cartOwner,
+	cartRefusal,
 	cartTotal,
+	changeCart,
 	parseCart,
+	withItem,
+	withoutItem,
 } from "./store-cart";
 import { cosmeticGoods } from "./store-goods";
 
@@ -50,6 +56,95 @@ describe("whose cart it is", () => {
 	test("a cart filled before signing in comes along", () => {
 		expect(cartFor({ ids, owner: null }, null)).toEqual(ids);
 		expect(cartFor({ ids, owner: null }, ONE)).toEqual(ids);
+	});
+});
+
+describe("a signed-in merc whose Steam ID is not known yet", () => {
+	const signedIn = {
+		authenticated: true,
+		meState: "loading",
+		pending: false,
+		steamId: null,
+	} as const;
+
+	test("is no visitor: the cart waits, and says so", () => {
+		const owner = cartOwner(signedIn);
+		expect(owner).toBeUndefined();
+		expect(cartFor({ ids: ["hat-a"], owner: ONE }, owner)).toEqual([]);
+		expect(cartHold(owner, true)).toBe("Your cart is still opening");
+		expect(cartHold(owner, false)).toBe("Your cart did not open");
+	});
+
+	test("nor is anybody while the session is not known", () => {
+		const page = { ...signedIn, authenticated: false };
+		expect(cartOwner({ ...page, pending: true })).toBeUndefined();
+		expect(cartOwner(page)).toBeNull();
+	});
+
+	test("without Steam there is no ID to wait for", () => {
+		expect(cartOwner({ ...signedIn, meState: "steam" })).toBeNull();
+		expect(cartHold(null, false)).toBeNull();
+	});
+
+	test("with the ID known the cart is theirs, even with the wallet down", () => {
+		expect(cartOwner({ ...signedIn, meState: "down", steamId: ONE })).toBe(ONE);
+	});
+});
+
+describe("the cart on the device", () => {
+	const was = Object.getOwnPropertyDescriptor(globalThis, "window");
+	let stored: string | null = null;
+
+	beforeAll(() => {
+		Object.defineProperty(globalThis, "window", {
+			configurable: true,
+			value: {
+				localStorage: {
+					getItem: () => stored,
+					setItem: (_key: string, value: string) => {
+						stored = value;
+					},
+				},
+			},
+			writable: true,
+		});
+	});
+
+	afterAll(() => {
+		if (was) {
+			Object.defineProperty(globalThis, "window", was);
+		} else {
+			Reflect.deleteProperty(globalThis, "window");
+		}
+	});
+
+	test("is not written over while nobody knows whose it is", () => {
+		stored = JSON.stringify({ ids: ["hat-a"], owner: ONE });
+		changeCart(undefined, (ids) => withItem(ids, "hat-b"));
+		expect(parseCart(stored)).toEqual({ ids: ["hat-a"], owner: ONE });
+		changeCart(ONE, (ids) => withItem(ids, "hat-b"));
+		expect(parseCart(stored)).toEqual({ ids: ["hat-a", "hat-b"], owner: ONE });
+	});
+
+	test("stays when another merc takes out what is not in it", () => {
+		stored = JSON.stringify({ ids: ["hat-a"], owner: ONE });
+		changeCart(TWO, (ids) => withoutItem(ids, "hat-a"));
+		expect(parseCart(stored)).toEqual({ ids: ["hat-a"], owner: ONE });
+	});
+});
+
+describe("a full cart", () => {
+	const full = Array.from({ length: CART_LIMIT }, (_, at) => `hat-${at}`);
+
+	test("says that it is full, and takes nothing more", () => {
+		expect(cartRefusal(null, CART_LIMIT)).toBe("Your cart is full (40 items)");
+		expect(cartRefusal(null, CART_LIMIT - 1)).toBeNull();
+		expect(withItem(full, "hat-new")).toEqual(full);
+	});
+
+	test("items the store no longer shows make room", () => {
+		const shown = full.slice(1);
+		expect(withItem(full, "hat-new", shown)).toEqual([...shown, "hat-new"]);
 	});
 });
 

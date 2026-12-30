@@ -16,6 +16,7 @@ import {
 	customTitleProblem,
 	publicLook,
 } from "@renown/game-data";
+import { useBackState } from "@renown/ui/hooks/use-back";
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
@@ -84,7 +85,10 @@ export function useLocker({
 	const me = meAnswer.status === "ready" ? meAnswer.data : null;
 
 	const [kind, setKind] = useState<CosmeticKind>(initialKind);
-	const [hatFilter, setHatFilter] = useState<HatFilter>("all");
+	const [hatFilter, setHatFilter] = useBackState<HatFilter>(
+		`${mode}:hat-filter`,
+		"all"
+	);
 	// /locker?item=<id> opens with that item picked (a link from a reward).
 	const [selectedId, setSelectedId] = useState<string | null>(() =>
 		typeof window === "undefined"

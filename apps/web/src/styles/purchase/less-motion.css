@@ -25,10 +25,6 @@
 		opacity: 0.92;
 		transform: rotate(-11deg);
 	}
-
-	.pfx-stamp-slam {
-		animation: none;
-	}
 }
 
 @keyframes pfx-fade {

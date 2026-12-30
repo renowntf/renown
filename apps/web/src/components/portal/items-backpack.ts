@@ -108,12 +108,15 @@ export function headItems(backpack: HeadBackpack | null): BackpackItem[] {
 		});
 }
 
+/** Where the robot heads of the backpack stand. */
+export type HeadsRead = "down" | "loading" | "ready";
+
 /** What the card says when the backpack shows nothing. */
 export function emptyWords(
 	filter: ItemFilter,
 	searching: boolean,
 	owned: number,
-	headsDown: boolean,
+	heads: HeadsRead,
 	signedIn = true
 ): { hint?: string; how?: boolean; title: string } {
 	if (!signedIn) {
@@ -123,9 +126,12 @@ export function emptyWords(
 			title: "Your backpack",
 		};
 	}
-	if (filter === "heads" && headsDown) {
+	if (filter === "heads" && heads === "down") {
 		// The note over the grid says why.
 		return { title: "No heads to show" };
+	}
+	if (heads === "loading" && (filter === "heads" || filter === "all")) {
+		return { title: "Counting your robot heads" };
 	}
 	if (filter === "heads" && !searching) {
 		return {

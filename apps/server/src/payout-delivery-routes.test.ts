@@ -32,7 +32,7 @@ const AWAY = "expeditions-01";
 
 interface Answer {
 	birthday: { grants: { label: string; xp: number }[] };
-	contractXp: { id: string; title: string; xp: number }[];
+	contractXp: { id: string; period?: string; title: string; xp: number }[];
 	payoutId?: string;
 	retry: boolean;
 }
@@ -98,7 +98,9 @@ async function oweSiteXp(id: string, xp: number): Promise<void> {
 	});
 }
 
-const EXAMPLE = [{ id: "one", title: "Example one", xp: 300 }];
+const EXAMPLE = [
+	{ id: "one", period: "example", title: "Example one", xp: 300 },
+];
 
 describe("the payouts of a sync answer", () => {
 	const plain = database.collection;

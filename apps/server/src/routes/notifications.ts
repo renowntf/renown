@@ -78,9 +78,16 @@ const draftFields = {
 	startsAt: z.string().max(64).nullable(),
 	title: z.string().max(200),
 };
-const draftSchema = z.object(draftFields).strict();
-const changeSchema = z.object(draftFields).partial().strict();
 const idSchema = z.string().regex(/^[A-Za-z0-9-]{1,64}$/);
+/** `key` names the draft, so a post sent again is not a second one. */
+const postSchema = z
+	.object({ ...draftFields, key: idSchema.optional() })
+	.strict();
+/** `updatedAt` is the version of the announcement the change was made from. */
+const changeSchema = z
+	.object({ ...draftFields, updatedAt: z.string().max(64) })
+	.partial()
+	.strict();
 
 /** The signed-in merc: their Steam ID when they have one, and the mark owner. */
 const requireMerc = Effect.fnUntraced(function* (c: AppContext) {
@@ -212,8 +219,8 @@ export function registerNotificationRoutes(app: Hono<AppEnv>): void {
 				const database = yield* Database;
 				yield* requireAdmin(c);
 				yield* requireJson(c, "Announcement must be JSON");
-				const draft = yield* decode(
-					draftSchema,
+				const { key, ...draft } = yield* decode(
+					postSchema,
 					yield* jsonBody(c),
 					400,
 					"Invalid announcement"
@@ -221,7 +228,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>): void {
 				const createdBy = yield* adminName(c);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const result = yield* database
-					.run((db) => createAnnouncement(db, draft, createdBy, now))
+					.run((db) => createAnnouncement(db, draft, createdBy, now, key))
 					.pipe(orUnavailable(ADMIN_UNAVAILABLE));
 				return yield* answerOf(c, result, 201);
 			})
@@ -241,7 +248,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>): void {
 					404,
 					"No announcement has this id"
 				);
-				const changes = yield* decode(
+				const { updatedAt, ...changes } = yield* decode(
 					changeSchema,
 					yield* jsonBody(c),
 					400,
@@ -249,7 +256,7 @@ export function registerNotificationRoutes(app: Hono<AppEnv>): void {
 				);
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const result = yield* database
-					.run((db) => updateAnnouncement(db, id, changes, now))
+					.run((db) => updateAnnouncement(db, id, changes, updatedAt, now))
 					.pipe(orUnavailable(ADMIN_UNAVAILABLE));
 				return yield* answerOf(c, result, 200);
 			})

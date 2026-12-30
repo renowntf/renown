@@ -43,6 +43,9 @@ export const CONTRACT_PAYOUT_XP_CAP = 5000;
 
 export interface ContractPayout {
 	id: string;
+	/** What it was earned in (a day, a week, a season or a round): the same
+	 *  contract pays again in the next, and that is news of its own. */
+	period?: string;
 	title: string;
 	xp: number;
 }
@@ -134,6 +137,7 @@ export async function strikeContractPayouts(
 		if (await announceOnce(collection, payout._id, now, merc)) {
 			payouts.push({
 				id: payout.contractId,
+				period: payout.paidPeriod,
 				title:
 					payout.title ?? payable.get(payout.contractId)?.title ?? "Contract",
 				xp: payout.xp,

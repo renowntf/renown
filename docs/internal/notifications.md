@@ -11,7 +11,7 @@ The contract lives in `packages/game-data/src/notifications.ts`, which imports n
 - **One list, two sources.** A merc's own notifications, and the live site announcements listed as `announcement:<id>`. Reading and dismissing work the same for both, and an announcement's marks are that merc's only.
 - **Kept 30 days** (`NOTIFICATION_KEEP_DAYS`), read or not. A merc keeps at most 200 (`NOTIFICATION_STORE_MAX`); past that the oldest go first. One answer lists the newest 50 (`NOTIFICATION_LIST_MAX`).
 - **Expired cards go.** A card with `expiresAt` (a party invite nobody answered, a held match) is not listed or counted after it.
-- **Never twice.** Every producer passes a `dedupeKey`. The same key for the same merc never notifies again, so a retried sync or a coin struck twice is one card. A dismissed card is kept until it ages out, so its event cannot come back. The site makes some notices itself until the API sends its own copy (a party invite, a trade offer). Reading or dismissing one marks every copy the page knows (`apps/web/src/components/notifications/notification-copies.ts`).
+- **Never twice.** Every producer passes a `dedupeKey`. A `contract_complete` is keyed by the period its payout belongs to (`period` in `contractXp`), so yesterday's and today's payout of one contract are two cards. The same key for the same merc never notifies again, so a retried sync or a coin struck twice is one card. A dismissed card is kept until it ages out, so its event cannot come back. The site makes some notices itself until the API sends its own copy (a party invite, a trade offer). Reading or dismissing one marks every copy the page knows (`apps/web/src/components/notifications/notification-copies.ts`).
 - **One card on screen.** On every size, one notice shows at a time (`frontCard` in `notification-view.ts`): a ready match, then the next match's running clock, then the oldest notice that waits for an answer, then the next match's offer, then the newest news. "3 more" above it opens the bell's list. News waits while a toast is up, and closing one piece of news puts the rest of the news away too; the bell keeps it all.
 - **Never in the way.** `notify` never throws. A notification that cannot be written is logged and skipped, and the feature that called it carries on. A sync is never refused because of notifications.
 - **Nothing sold, nothing in combat.** Notifications only tell; every reward is paid by its own feature.
@@ -45,6 +45,8 @@ All answer 401 to a guest, like the other player routes; the site then hides the
 - `POST /api/renown/notifications/read` with `{ "ids": [...] }` or `{ "all": true }`.
 - `POST /api/renown/notifications/dismiss` with `{ "ids": [...] }`.
 
+"Mark all read" on the site compares the API's notices with the last answer's `serverTime`, never the device clock. The notices the site makes itself are marked by id.
+
 Both writes take JSON from Renown only and answer the new `NotificationsAnswer`. Ids starting with `announcement:` mark that announcement for this merc only. An id that is not the merc's own changes nothing.
 
 ## Browser notifications
@@ -64,9 +66,9 @@ The same notifications, sent to a merc's own browsers while renown.tf is closed.
 
 Same admin role as `/api/renown/admin/config`.
 
-- `GET /api/renown/admin/announcements` answers `{ announcements }`, every one, newest first, also the ones taken down.
-- `POST /api/renown/admin/announcements` with an `AnnouncementDraft`, checked by `announcementDraftProblem`. A null `startsAt` starts it now; a null `endsAt` runs it until taken down. Answers 201 with `{ announcement }`.
-- `PATCH /api/renown/admin/announcements/:id` with any fields of the draft. The changed draft is checked again.
+- `GET /api/renown/admin/announcements` answers `{ announcements }`, every one, newest first, also the ones taken down. Each has `updatedAt`, the version a change is made from.
+- `POST /api/renown/admin/announcements` with an `AnnouncementDraft`, checked by `announcementDraftProblem`. A null `startsAt` starts it now; a null `endsAt` runs it until taken down. Answers 201 with `{ announcement }`. An optional `key` (a UUID, one per draft on the page) becomes its id: the same post sent again answers the announcement that is there, and another draft under a used key is refused with 409.
+- `PATCH /api/renown/admin/announcements/:id` with any fields of the draft and the `updatedAt` that was read. The changed draft is checked again. When the announcement was changed or taken down since, nothing is saved: 409 with a message, and the page shows the newest version.
 - `DELETE /api/renown/admin/announcements/:id` takes it down: its end is set to now and the record stays.
 
 `createdBy` is the admin's display name, never a Steam ID ("Admin" when the name looks like one). At most `ANNOUNCEMENT_LIVE_MAX` (5) are live at any moment: a create or change that would make a sixth live at some point of its window is refused with 409 and a message saying so. Audience `site` shows on the site only, `game` on the game servers only, `everyone` on both.

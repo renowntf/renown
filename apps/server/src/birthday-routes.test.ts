@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { BIRTHDAY_BARS } from "@renown/game-data";
 import type { Db } from "mongodb";
+import { REWARD_GRANTS } from "./birthday-records";
 import {
 	BIRTHDAY,
 	database,
@@ -19,6 +20,9 @@ import {
 	syncToken,
 	useBirthdayRoutes,
 } from "./birthday-routes-harness";
+import { crash, interruptedDb } from "./test-helpers/interrupted-db";
+
+const { openBirthdayCrate } = await import("./birthday-gifts");
 
 useBirthdayRoutes();
 
@@ -154,6 +158,33 @@ describe("The gift crate", () => {
 		expect(news.boostUntil).toBe(
 			Math.floor((ON_THE_DAY + 24 * 3_600_000) / 1000)
 		);
+	});
+
+	test("a press that breaks off between two gifts is made good by the next one", async () => {
+		await setHostBirthday();
+		setClock(ON_THE_DAY);
+		const kept = () =>
+			rewards(host.steamId)
+				.map((grant) => grant.itemId)
+				.sort();
+		await expect(
+			openBirthdayCrate(
+				interruptedDb(database, REWARD_GRANTS, 2, crash),
+				host.steamId,
+				new Date()
+			)
+		).rejects.toThrow("Example crash");
+		expect(kept()).toHaveLength(1);
+
+		const opened = await send("POST", "/open");
+		expect(opened.status).toBe(200);
+		expect(opened.data.celebrated).toBe(1);
+		expect(kept()).toEqual(["australium-bars", "hat-party-hat"]);
+		expect(grantedBars(host.steamId)).toBe(BIRTHDAY_BARS);
+
+		expect((await send("POST", "/open")).status).toBe(409);
+		expect(kept()).toHaveLength(2);
+		expect(grantedBars(host.steamId)).toBe(BIRTHDAY_BARS);
 	});
 
 	test("a crate not opened that week is not kept, and the next birthday brings the next keepsake", async () => {

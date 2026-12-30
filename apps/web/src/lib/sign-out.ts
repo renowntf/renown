@@ -1,8 +1,9 @@
 // Ends the session of this browser, the same way for every Sign out on the
-// site. What the browser keeps for the merc, the saved record and the
-// notifications, goes only once the session has ended: a sign-out that did
-// not work leaves both as they were.
+// site. What the browser keeps for the merc, the wallet this page has read, the
+// saved record and the notifications, goes only once the session has ended: a
+// sign-out that did not work leaves them as they were.
 
+import { forgetMyCosmetics } from "@/components/cosmetics/my-cosmetics";
 import { forgetPlayer } from "@/components/offline";
 
 import { authClient } from "./auth-client";
@@ -14,6 +15,7 @@ const OFFLINE = "You are offline. Signing out needs a connection.";
 interface SignOutParts {
 	dropPush: () => Promise<void>;
 	forget: (userId: string) => void;
+	forgetWallet: () => void;
 	isOnline: () => boolean;
 	signOut: () => Promise<{ error: unknown }>;
 }
@@ -21,6 +23,7 @@ interface SignOutParts {
 const browserParts: SignOutParts = {
 	dropPush,
 	forget: forgetPlayer,
+	forgetWallet: forgetMyCosmetics,
 	isOnline: () => navigator.onLine,
 	signOut: () => authClient.signOut(),
 };
@@ -44,6 +47,7 @@ export async function endSession(
 	if (!(await isEnded(parts.signOut))) {
 		throw new Error(FAILED);
 	}
+	parts.forgetWallet();
 	if (userId) {
 		parts.forget(userId);
 	}

@@ -53,6 +53,15 @@ async function announce(
 	return made.data.announcement as Announcement;
 }
 
+/** An admin's Save over the version of the announcement they were shown. */
+function save(seen: unknown, changes: Partial<AnnouncementDraft>) {
+	const { id, updatedAt } = seen as { id: string; updatedAt?: string };
+	return send("PATCH", `/api/renown/admin/announcements/${id}`, {
+		...changes,
+		updatedAt,
+	});
+}
+
 async function heartbeat(): Promise<Record<string, unknown>> {
 	const response = await request("/api/renown/server-heartbeat", {
 		body: JSON.stringify({
@@ -392,21 +401,61 @@ describe("Announcements", () => {
 		expect(announcements).toHaveLength(ANNOUNCEMENT_LIVE_MAX + 1);
 		expect(announcements[0]?.title).toBe("Room now");
 		// Bringing the taken-down one back would make six.
-		const back = await send(
-			"PATCH",
-			`/api/renown/admin/announcements/${made[0]?.id}`,
-			{ endsAt: null }
-		);
+		const back = await save(down.data.announcement, { endsAt: null });
 		expect(back.status).toBe(409);
-		const renamed = await send(
-			"PATCH",
-			`/api/renown/admin/announcements/${made[1]?.id}`,
-			{ title: "Renamed" }
-		);
+		expect(back.data.error).toContain("live then already");
+		const renamed = await save(made[1], { title: "Renamed" });
 		expect((renamed.data.announcement as Announcement).title).toBe("Renamed");
 		expect(
 			(await send("DELETE", "/api/renown/admin/announcements/nope")).status
 		).toBe(404);
+	});
+
+	test("a post sent again after a lost answer is one announcement", async () => {
+		signIn(admin, "admin");
+		const post = (fields: Partial<AnnouncementDraft>) =>
+			send("POST", "/api/renown/admin/announcements", {
+				...draft(fields),
+				key: "draft-one",
+			});
+		// A refused draft leaves its key free.
+		expect((await post({ link: "ftp://x" })).status).toBe(400);
+		const first = await post({ link: "/play" });
+		expect(first.status).toBe(201);
+		advance(MINUTE);
+		expect(await post({ link: "/play" })).toEqual(first);
+		const other = await post({ link: "/play", title: "Other words" });
+		expect(other.status).toBe(409);
+		expect(other.data.error).toContain("posted already");
+		expect(database.documents("renown_announcements")).toHaveLength(1);
+		expect(database.documents("renown_announcements")[0]?.title).toBe(
+			"Maintenance tonight"
+		);
+	});
+
+	test("a change is saved only over the version it was made from", async () => {
+		const seen = await announce();
+		advance(MINUTE);
+		const newer = await save(seen, { body: "Back at ten." });
+		expect(newer.status).toBe(200);
+		const late = await save(seen, { title: "Late" });
+		expect(late.status).toBe(409);
+		expect(late.data.error).toContain("Somebody changed this announcement");
+		expect((await save({ id: seen.id }, { title: "Old page" })).status).toBe(
+			409
+		);
+		advance(MINUTE);
+		await send("DELETE", `/api/renown/admin/announcements/${seen.id}`);
+		const back = await save(newer.data.announcement, draft());
+		expect(back.status).toBe(409);
+		expect(back.data.error).toContain("took this announcement down");
+		signIn(ada);
+		expect((await bell()).announcements).toEqual([]);
+		expect(database.documents("renown_announcements")[0]).toMatchObject({
+			body: "Back at ten.",
+			endsAt: now(),
+			title: "Maintenance tonight",
+		});
 	});
 
 	test("the sync answer carries the merc's unread count", async () => {

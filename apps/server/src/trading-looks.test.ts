@@ -6,23 +6,29 @@ import {
 	tradeItemOf,
 } from "@renown/game-data";
 
-import { ada, ben } from "./chat-routes-harness";
+import { ada, admin, ben, cal } from "./chat-routes-harness";
 import {
 	acceptOffer,
+	atEveryWrite,
+	bars,
 	createOffer,
 	db,
 	draft,
 	equipCosmetic,
+	FRAME,
 	holdings,
 	item,
 	now,
 	offered,
 	ONE_OF_EACH,
 	refused,
+	reverseTrade,
 	seedMerc,
 	startOver,
+	tradeRow,
 	useTrades,
 	walletOf,
+	watchedDb,
 } from "./test-helpers/trade-kit";
 
 const { lookOf, meAnswer, publicLookOf, readLooks, wornWeaponsOf } =
@@ -33,13 +39,14 @@ const { lookOf, meAnswer, publicLookOf, readLooks, wornWeaponsOf } =
 
 useTrades();
 
-async function give(gone: CosmeticItem): Promise<void> {
+async function give(gone: CosmeticItem): Promise<string> {
 	const { _id, hash } = await offered(ada, ben, [item(gone)], []);
 	expect(
 		refused(await acceptOffer(db, ben.steamId, _id, hash, now))
 	).toBeNull();
 	expect(holdings(ada).items).not.toContain(gone.id);
 	expect(holdings(ben).items).toContain(gone.id);
+	return _id;
 }
 
 function ofKind(kind: string): CosmeticItem {
@@ -111,6 +118,62 @@ describe("an item that is worn and goes", () => {
 			expect(meAnswer(ada.steamId, walletOf(ada)).weaponsOff ?? []).toEqual([]);
 			expect(wornWeaponsOf(walletOf(ben))).toEqual([gun.id]);
 		}
+	});
+
+	test("an Australium weapon that was off is on when it comes back", async () => {
+		const gun = ofKind("australium");
+		const seed = () => {
+			startOver();
+			seedMerc(ada, { items: [gun], wallet: { weaponsOff: [gun.id] } });
+			seedMerc(ben);
+		};
+		// In a later trade.
+		seed();
+		await give(gun);
+		const back = await offered(ben, ada, [item(gun)], [], "example-back");
+		expect(
+			refused(await acceptOffer(db, ada.steamId, back._id, back.hash, now))
+		).toBeNull();
+		expect(holdings(ada).items).toEqual([gun.id]);
+		expect(wornWeaponsOf(walletOf(ada))).toEqual([gun.id]);
+
+		// Taken back by staff.
+		seed();
+		const id = await give(gun);
+		const reversed = await reverseTrade(
+			db,
+			id,
+			{ by: { id: admin.id, name: admin.name }, reason: "Example reason" },
+			now
+		);
+		expect(refused(reversed)).toBeNull();
+		expect(holdings(ada).items).toEqual([gun.id]);
+		expect(wornWeaponsOf(walletOf(ada))).toEqual([gun.id]);
+	});
+
+	test("an Australium weapon stays off when its trade falls through", async () => {
+		const gun = ofKind("australium");
+		let fell = 0;
+		// Ben's item goes to Cal right before each write of the accept in turn.
+		await atEveryWrite(async (nth) => {
+			startOver();
+			seedMerc(ada, { items: [gun], wallet: { weaponsOff: [gun.id] } });
+			seedMerc(ben, { items: [FRAME] });
+			seedMerc(cal, { bars: 50 });
+			const first = await offered(ada, ben, [item(gun)], [item(FRAME)]);
+			const second = await offered(cal, ben, [bars(20)], [item(FRAME)]);
+			const watched = watchedDb(nth, () =>
+				acceptOffer(db, ben.steamId, second._id, second.hash, now)
+			);
+			await acceptOffer(watched.db, ben.steamId, first._id, first.hash, now);
+			if (tradeRow(first._id).status === "failed") {
+				fell += 1;
+				expect(holdings(ada).items).toEqual([gun.id]);
+				expect(wornWeaponsOf(walletOf(ada))).toEqual([]);
+			}
+			return watched.reached();
+		});
+		expect(fell).toBeGreaterThan(0);
 	});
 
 	test("a sheen on one weapon", async () => {

@@ -46,6 +46,11 @@ let merc: { id: string | null } | null = null;
 let version = 0;
 /** The bar on its way to the API: true once the API has the last change. */
 let sending: Promise<boolean> | null = null;
+/** Bumped when a session ends: nothing of it is sent for the next merc. */
+let session = 0;
+/** The bar kept here is that of a merc who signed out on this page. It stays on
+ * the device for them, out of sight until somebody signs in. */
+let away = false;
 
 /** A stored bar. One from before bars had an owner is nobody's. */
 export function parseKeptBar(raw: string | null): KeptTauntBar {
@@ -63,12 +68,16 @@ export function parseKeptBar(raw: string | null): KeptTauntBar {
 	}
 }
 
-function show(next: KeptTauntBar): void {
-	kept = next;
-	version += 1;
+function tell(): void {
 	for (const listener of listeners) {
 		listener();
 	}
+}
+
+function show(next: KeptTauntBar): void {
+	kept = next;
+	version += 1;
+	tell();
 }
 
 function read(): KeptTauntBar {
@@ -90,7 +99,8 @@ function read(): KeptTauntBar {
 	return kept;
 }
 
-const readBar = () => read().bar;
+/** The arrangement on show now. */
+export const tauntBarNow = () => (away ? EMPTY_TAUNT_BAR : read().bar);
 
 function subscribe(listener: () => void): () => void {
 	listeners.add(listener);
@@ -116,8 +126,11 @@ function keep(next: KeptTauntBar): void {
 	store(next);
 }
 
-async function sendAll(): Promise<boolean> {
+async function sendAll(asked: number): Promise<boolean> {
 	while (read().unsent) {
+		if (asked !== session) {
+			return false;
+		}
 		const sent = read();
 		const reply = await askCosmetics("/taunts", {
 			body: sent.bar,
@@ -138,9 +151,12 @@ async function sendAll(): Promise<boolean> {
 /** Sends the bar to the API, one request at a time; the last change wins. A
  * send that fails is made again with the next change or the next visit. */
 function send(): Promise<boolean> {
-	sending ??= sendAll().finally(() => {
-		sending = null;
-		version += 1;
+	const asked = session;
+	sending ??= sendAll(asked).finally(() => {
+		if (asked === session) {
+			sending = null;
+			version += 1;
+		}
 	});
 	return sending;
 }
@@ -148,12 +164,24 @@ function send(): Promise<boolean> {
 /** Keeps a new arrangement, here, on the device and by the API. False when
  * the API did not take it: this device sends it again later. */
 export function saveTauntBar(next: TauntBarSave): Promise<boolean> {
+	const keptOwner = away ? null : read().owner;
+	away = false;
 	keep({
 		bar: cleanTauntBar(next),
-		owner: merc ? merc.id : read().owner,
+		owner: merc ? merc.id : keptOwner,
 		unsent: true,
 	});
 	return merc ? send() : Promise.resolve(true);
+}
+
+/** The merc signed out: their bar is no longer shown or sent from this page. */
+export function forgetTauntBar(): void {
+	session += 1;
+	merc = null;
+	sending = null;
+	version += 1;
+	away = true;
+	tell();
 }
 
 /** Which arrangement this is, to hand to adoptTauntBar after an answer. */
@@ -172,6 +200,10 @@ export function adoptTauntBar(
 	owner: string | null
 ): void {
 	merc = { id: owner };
+	if (away) {
+		away = false;
+		tell();
+	}
 	if (sending) {
 		return;
 	}
@@ -204,5 +236,5 @@ export function adoptTauntBar(
 
 /** The merc's arrangement; the taunts' own order until the page has mounted. */
 export function useTauntBar(): TauntBarSave {
-	return useSyncExternalStore(subscribe, readBar, () => EMPTY_TAUNT_BAR);
+	return useSyncExternalStore(subscribe, tauntBarNow, () => EMPTY_TAUNT_BAR);
 }

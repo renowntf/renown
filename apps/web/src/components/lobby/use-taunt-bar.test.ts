@@ -101,6 +101,30 @@ describe("the next merc in the same browser", () => {
 	});
 });
 
+describe("signing out", () => {
+	test("takes the bar off the page, and sends nothing more", async () => {
+		await bar.saveTauntBar(slots(TAUNT));
+		expect(bar.tauntBarNow()).toEqual(slots(TAUNT));
+		bar.forgetTauntBar();
+		expect(bar.tauntBarNow()).toEqual(slots());
+		sent = [];
+		await bar.saveTauntBar(slots("weapon"));
+		expect(bar.tauntBarNow()).toEqual(slots("weapon"));
+		expect(sent).toEqual([]);
+	});
+
+	test("keeps a change that did not get there for the merc's return", async () => {
+		up = false;
+		await bar.saveTauntBar(slots(TAUNT));
+		bar.forgetTauntBar();
+		up = true;
+		answered(slots("weapon"), ONE);
+		await settle();
+		expect(sent).toEqual([slots(TAUNT)]);
+		expect(bar.tauntBarNow()).toEqual(slots(TAUNT));
+	});
+});
+
 describe("what the device keeps", () => {
 	test("a bar from before bars had an owner is nobody's", () => {
 		expect(bar.parseKeptBar(JSON.stringify(slots(TAUNT)))).toEqual({

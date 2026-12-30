@@ -225,6 +225,11 @@ async function putInWallet(
 					? { $addToSet: { owned: { $each: goods.items } } }
 					: {}),
 				$inc: { bars: goods.bars },
+				// An Australium weapon that comes back in a later trade is worn like
+				// a new one. A swap that did not happen leaves the switch alone.
+				...(step === "in" && done.size > 0
+					? { $pull: { weaponsOff: { $in: [...done] } } }
+					: {}),
 				$set: {
 					holds,
 					moving: (wallet.moving ?? []).filter((id) => !done.has(id)),

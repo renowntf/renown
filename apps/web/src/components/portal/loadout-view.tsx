@@ -16,7 +16,7 @@
 
 import type { PortalSnapshot } from "@renown/game-data";
 import { SPELLS } from "@renown/game-data";
-import { useState } from "react";
+import { useBackState } from "@renown/ui/hooks/use-back";
 
 import { type CosmeticKind, wornId } from "../cosmetics/types";
 import { useCosmeticCatalog, useMyCosmetics } from "../cosmetics/use-cosmetics";
@@ -118,7 +118,10 @@ export function LoadoutView({
 			? catalogAnswer.data.find((item) => item.id === id)
 			: undefined;
 	};
-	const [selectedClass, setSelectedClass] = useState<LoadoutClass>("soldier");
+	const [selectedClass, setSelectedClass] = useBackState<LoadoutClass>(
+		"loadout:class",
+		"soldier"
+	);
 	const {
 		check: tfCheck,
 		refresh: refreshTf,

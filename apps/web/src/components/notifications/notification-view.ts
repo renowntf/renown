@@ -29,7 +29,8 @@ export type NotificationFilter = NotificationCategory | "all";
 
 /** What this device has done before the API knows: read and dismissed. */
 export interface NotificationLedger {
-	/** Everything made up to this time counts as read ("Mark all read"). */
+	/** The API's notices made up to this time count as read ("Mark all read").
+	 * It is the API's time: this device's clock may be fast. */
 	allReadAt: number | null;
 	dismissed: ReadonlySet<string>;
 	read: ReadonlySet<string>;
@@ -193,6 +194,10 @@ export function keepFirstSeen(
 	});
 }
 
+/**
+ * True once a notice was read. The site's own carry this device's time, which
+ * says nothing against `allReadAt`: those are read by their id.
+ */
 export function isRead(
 	item: RenownNotification,
 	ledger: NotificationLedger
@@ -201,8 +206,28 @@ export function isRead(
 		item.readAt !== null ||
 		ledger.read.has(item.id) ||
 		(ledger.allReadAt !== null &&
+			!isLocalNotification(item) &&
 			Date.parse(item.createdAt) <= ledger.allReadAt)
 	);
+}
+
+/**
+ * The marks after "Mark all read": the API's notices up to its last answer,
+ * and every one of the site's own that is known now.
+ */
+export function markedAllRead(
+	ledger: NotificationLedger,
+	answer: Pick<NotificationsAnswer, "serverTime"> | null,
+	known: readonly RenownNotification[]
+): NotificationLedger {
+	return {
+		...ledger,
+		allReadAt: answer ? Date.parse(answer.serverTime) : ledger.allReadAt,
+		read: new Set([
+			...ledger.read,
+			...known.filter(isLocalNotification).map((item) => item.id),
+		]),
+	};
 }
 
 export function isExpired(item: RenownNotification, now: number): boolean {
