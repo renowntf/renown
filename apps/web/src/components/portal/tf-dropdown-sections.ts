@@ -33,8 +33,9 @@ export function dropdownSections<V extends string>(
 
 /** A list this long is drawn in one go. */
 const SHORT_LIST = 60;
-/** Rows on each side of the chosen one: more than half a drawer shows. */
-const ROWS_ROUND = 20;
+/** Rows on each side of the chosen one, and all that show when it is the first
+ * or the last: a drawer half a tall tablet high has room for ten. */
+const ROWS_ROUND = 10;
 
 /**
  * The rows the phone's drawer opens with, `to` not among them: every row of a

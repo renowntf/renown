@@ -184,11 +184,11 @@ describe("dropdown on a phone", () => {
 	});
 
 	test("a long list opens with the rows round the chosen one", () => {
-		expect(openingRows(420, 200)).toEqual({ from: 180, to: 221 });
-		expect(openingRows(420, 0)).toEqual({ from: 0, to: 21 });
-		expect(openingRows(420, 419)).toEqual({ from: 399, to: 420 });
+		expect(openingRows(420, 200)).toEqual({ from: 190, to: 211 });
+		expect(openingRows(420, 0)).toEqual({ from: 0, to: 11 });
+		expect(openingRows(420, 419)).toEqual({ from: 409, to: 420 });
 		// Nothing picked yet: the drawer opens at its first row.
-		expect(openingRows(420, -1)).toEqual({ from: 0, to: 21 });
+		expect(openingRows(420, -1)).toEqual({ from: 0, to: 11 });
 	});
 
 	test("a short list is whole from the start", () => {
