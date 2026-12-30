@@ -5,6 +5,7 @@
 // only while it is on screen. When the browser takes its canvas back, the
 // picture of the badge shows again (lib/lost-3d.ts).
 
+import { letContextGo } from "@/lib/gpu-queue";
 import { type Watch3D, watch3d } from "@/lib/lost-3d";
 
 import type { BadgeParts } from "./badge-model";
@@ -62,7 +63,7 @@ async function build(
 	renderer.setClearColor(0, 0);
 	const end = () => {
 		renderer.dispose();
-		renderer.forceContextLoss();
+		letContextGo(renderer.getContext());
 	};
 	let badge: BadgeParts;
 	try {

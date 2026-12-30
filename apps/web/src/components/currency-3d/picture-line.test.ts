@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { markDrawing, pictureLine } from "./picture-line";
+import { pictureLine } from "./picture-line";
 
 /** A line that writes down what it does; `card.done` is the graphics card. */
 function line() {
@@ -41,36 +41,5 @@ describe("pictureLine", () => {
 		card.done = true;
 		pictures.step(() => []);
 		expect(log).toEqual(["draw a"]);
-	});
-});
-
-describe("markDrawing", () => {
-	/** The few calls it makes, on a card that signals when told to. */
-	function gl(fence: object | null) {
-		const state = { deleted: 0, status: 0 };
-		const context = {
-			deleteSync: () => {
-				state.deleted += 1;
-			},
-			fenceSync: () => fence,
-			flush: () => undefined,
-			getSyncParameter: () => state.status,
-			SIGNALED: 1,
-		};
-		return { context: context as unknown as WebGL2RenderingContext, state };
-	}
-
-	test("is finished when the card says so, and frees its mark", () => {
-		const { context, state } = gl({});
-		const finished = markDrawing(context);
-		expect(finished()).toBe(false);
-		expect(state.deleted).toBe(0);
-		state.status = 1;
-		expect(finished()).toBe(true);
-		expect(state.deleted).toBe(1);
-	});
-
-	test("does not wait on a lost context", () => {
-		expect(markDrawing(gl(null).context)()).toBe(true);
 	});
 });

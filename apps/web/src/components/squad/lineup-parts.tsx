@@ -7,10 +7,12 @@
 
 import type { RefObject } from "react";
 import { useEffect, useState } from "react";
+import { hasWebGL } from "@/lib/low-perf/store";
+
 import { lookOf } from "../cosmetics/card-look";
 import type { usePlayerLooks } from "../cosmetics/player-looks";
 import type { CardLook, CosmeticItem } from "../cosmetics/types";
-import { hasWebGL, lowPowerDevice } from "../portal/merc-stage-kit";
+import { lowPowerDevice } from "../portal/merc-stage-kit";
 import type { Column } from "./lineup-columns";
 import type { LineupMerc } from "./lineup-types";
 

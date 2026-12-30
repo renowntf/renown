@@ -48,21 +48,3 @@ export function pictureLine<P>({
 		},
 	};
 }
-
-/** Marks the drawing so far on the graphics card. The answer asks, without
- * waiting, whether the card is past it. */
-export function markDrawing(gl: WebGL2RenderingContext): () => boolean {
-	const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-	gl.flush();
-	return () => {
-		// No mark on a lost context: nothing to wait for.
-		if (!fence) {
-			return true;
-		}
-		if (gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED) {
-			return false;
-		}
-		gl.deleteSync(fence);
-		return true;
-	};
-}

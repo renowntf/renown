@@ -6,6 +6,7 @@
 
 import type * as Three from "three";
 
+import { letContextGo } from "@/lib/gpu-queue";
 import { type Watch3D, watch3d } from "@/lib/lost-3d";
 import { modelFiles } from "@/lib/model-files";
 import { loadStageKit } from "@/lib/tf-stage/kit";
@@ -48,7 +49,7 @@ function letGo({ model, renderer, stage }: Live) {
 		}
 	});
 	renderer.dispose();
-	renderer.forceContextLoss();
+	letContextGo(renderer.getContext());
 }
 
 /** Shows the model at `file` inside `host` while it is on screen.

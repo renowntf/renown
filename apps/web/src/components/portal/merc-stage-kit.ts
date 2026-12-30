@@ -1,8 +1,8 @@
 // The three.js pieces every merc stage shares: the kit (three.js, the glTF
 // loader and SkeletonUtils, imported once per page by titan.tf's stage), the
-// WebGL probe, the renderer setup, the idle clip and freeing a model's GPU
-// memory. Used by merc-stage (one merc on a card), podium-stage (the top
-// three) and the squad lineup.
+// renderer setup, the idle clip and freeing a model's GPU memory. Used by
+// merc-stage (one merc on a card), podium-stage (the top three) and the squad
+// lineup.
 
 import type * as Three from "three";
 
@@ -31,18 +31,6 @@ export function loadMercKit(): Promise<MercKit> {
 		return Promise.reject(new Error("Low performance mode is on"));
 	}
 	return loadStageKit();
-}
-
-export function hasWebGL(): boolean {
-	try {
-		const probe = document.createElement("canvas");
-		const context = probe.getContext("webgl2") ?? probe.getContext("webgl");
-		// Hand the probe's context straight back: browsers cap live contexts.
-		context?.getExtension("WEBGL_lose_context")?.loseContext();
-		return Boolean(context);
-	} catch {
-		return false;
-	}
 }
 
 /**

@@ -17,6 +17,7 @@
 import type * as Three from "three";
 
 import { REBUILDS, watch3d } from "@/lib/lost-3d";
+import { markDrawing } from "@/lib/gpu-queue";
 import { warmUp } from "@/lib/stage-warm-up";
 
 import { afterPageLoad } from "../shell/warm-later";
@@ -27,7 +28,7 @@ import {
 	createBarStage,
 	STILL_TIME,
 } from "./bar-stage";
-import { markDrawing, type PictureLine, pictureLine } from "./picture-line";
+import { type PictureLine, pictureLine } from "./picture-line";
 import { createShardStage } from "./shard-stage";
 
 /** The kinds of live currency icon, each drawn on its own stage. */

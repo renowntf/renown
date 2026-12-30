@@ -30,11 +30,11 @@ import Image from "next/image";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
-import { lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
+import { hasWebGL, lowPerfOn, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 import { ClassShape } from "../squad/class-shape";
-import { hasWebGL, mercModelUrl } from "./merc-stage-kit";
+import { mercModelUrl } from "./merc-stage-kit";
 import {
 	retryAfterState,
 	type StageRetry,

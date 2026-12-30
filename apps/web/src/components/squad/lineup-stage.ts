@@ -16,6 +16,7 @@
 //
 // No React and no markup here, so a test page can drive it on its own.
 
+import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
 import { warmUp } from "@/lib/stage-warm-up";
 
@@ -474,7 +475,7 @@ export async function createLineupStage(
 			// only once the canvas is gone: a remount (React's strict mode) may
 			// already draw on the same canvas and the same context.
 			if (!canvas.isConnected) {
-				renderer.forceContextLoss();
+				letContextGo(renderer.getContext());
 			}
 		},
 		// With reduced motion the loop never turns a head: all of them hold still.

@@ -11,11 +11,12 @@
 
 import type * as Three from "three";
 
+import { letContextGo } from "@/lib/gpu-queue";
+import { hasWebGL } from "@/lib/low-perf/store";
 import { modelFiles } from "@/lib/model-files";
 import { createLighting } from "@/lib/tf-stage/lighting";
 import {
 	freeMeshes,
-	hasWebGL,
 	loadMercKit,
 	lowPowerDevice,
 	materialsOf,
@@ -211,7 +212,7 @@ async function buildRig(): Promise<Rig | null> {
 			lighting.dispose();
 			renderer.dispose();
 			if (!lost) {
-				renderer.forceContextLoss();
+				letContextGo(renderer.getContext());
 			}
 		},
 		gun,

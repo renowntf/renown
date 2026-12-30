@@ -11,15 +11,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useWatch3d } from "@/lib/lost-3d";
 import { watchFrameRate } from "@/lib/low-perf/frame-watch";
-import { useLowPerf } from "@/lib/low-perf/store";
+import { hasWebGL, useLowPerf } from "@/lib/low-perf/store";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
-import {
-	hasWebGL,
-	loadMercKit,
-	lowPowerDevice,
-	mercModelUrl,
-} from "./merc-stage-kit";
+import { loadMercKit, lowPowerDevice, mercModelUrl } from "./merc-stage-kit";
 import { type PodiumPlace, podiumClassOf } from "./podium-places";
 import type { PodiumFigure, PodiumStage } from "./podium-stage";
 import { useTfLoadouts } from "./use-tf-loadouts";

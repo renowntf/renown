@@ -9,6 +9,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { letContextGo } from "@/lib/gpu-queue";
+
 import {
 	autoReason,
 	type DeviceSignals,
@@ -49,13 +51,17 @@ function writeKey(key: string, value: string | null) {
 	}
 }
 
-/** One WebGL probe per page, handed straight back. */
-function probeWebGL(): boolean {
+/** Whether the device can draw WebGL at all. One probe per page: handing its
+ * context back makes the page wait for the graphics card, for seconds while a
+ * scene loads (lib/gpu-queue). */
+export function hasWebGL(): boolean {
 	if (webgl === null) {
 		try {
 			const probe = document.createElement("canvas");
 			const context = probe.getContext("webgl2") ?? probe.getContext("webgl");
-			context?.getExtension("WEBGL_lose_context")?.loseContext();
+			if (context) {
+				letContextGo(context);
+			}
 			webgl = Boolean(context);
 		} catch {
 			webgl = false;
@@ -77,7 +83,7 @@ function readSignals(): DeviceSignals {
 			window.matchMedia(REDUCED_MOTION).matches,
 		saveData: nav.connection?.saveData === true,
 		slowFrames: readKey(SLOW_FRAMES_KEY) === "1",
-		webgl: probeWebGL(),
+		webgl: hasWebGL(),
 	};
 }
 

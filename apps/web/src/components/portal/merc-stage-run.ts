@@ -11,7 +11,8 @@
 // stage is built again on a new canvas, once per stage (STAGE_REBUILDS): a
 // page that has run out of contexts would otherwise lose and rebuild it for
 // ever, and the painted art is a fine answer there.
-// A stage that goes away hands its context straight back (releaseContext):
+// A stage that goes away hands its context back (releaseContext) as soon as
+// the graphics card is done with it, so the page never waits for the card:
 // three.js's dispose keeps it until garbage collection, and a page that
 // opens robot file after robot file would otherwise pile up dead contexts
 // until the browser drops the oldest, which can be a stage still on screen.
@@ -20,6 +21,7 @@
 // MercStage offers a "Load 3D" button that builds the stage again.
 // No markup here (merc-stage-run.test.ts).
 
+import { letContextGo } from "@/lib/gpu-queue";
 import { isModelLoadError } from "@/lib/model-load";
 
 import type { Stage, StageOptions } from "./merc-stage-scene";
@@ -55,11 +57,11 @@ export interface StageRun {
 	release: (canvas: HTMLCanvasElement) => void;
 }
 
-/** Hands a canvas's WebGL context back to the browser at once. */
+/** Hands a canvas's WebGL context back to the browser (lib/gpu-queue). */
 export function releaseContext(canvas: HTMLCanvasElement): void {
 	const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-	if (gl && !gl.isContextLost()) {
-		gl.getExtension("WEBGL_lose_context")?.loseContext();
+	if (gl) {
+		letContextGo(gl);
 	}
 }
 

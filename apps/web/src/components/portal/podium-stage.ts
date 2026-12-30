@@ -10,6 +10,7 @@
 // It draws only while it is on screen; with reduced motion it holds still.
 // Each merc is stood up by podium-stage-figure.ts.
 
+import { letContextGo } from "@/lib/gpu-queue";
 import { modelFiles } from "@/lib/model-files";
 import { warmUp } from "@/lib/stage-warm-up";
 import { CLASS_HEIGHTS } from "@/lib/tf-stage/classes";
@@ -316,7 +317,7 @@ export function createPodiumStage({
 			// Give the context back now, but only once the canvas is gone: a
 			// remount (React's strict mode) may already draw on it.
 			if (!canvas.isConnected) {
-				renderer.forceContextLoss();
+				letContextGo(renderer.getContext());
 			}
 		},
 		relayout() {
