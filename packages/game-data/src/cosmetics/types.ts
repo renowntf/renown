@@ -197,7 +197,11 @@ export interface CosmeticItem {
 
 /** One item id in each slot, or nothing. The lobby and loading slots also
  * take the key of a background that is never sold (lobby-backgrounds.ts). */
-export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>>;
+export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>> & {
+	/** The merc's own words, only while they wear their custom title
+	 * (cosmetics/titles-custom.ts). */
+	titleText?: string;
+};
 
 /** GET /api/renown/cosmetics/me, and the buy and equip answers. */
 export interface CosmeticsMe {
@@ -212,6 +216,8 @@ export interface CosmeticsMe {
 	steamTaunts?: readonly string[];
 	/** Where the merc put their taunts; none until they first change it. */
 	tauntBar?: TauntBarChoice;
+	/** The words kept for the custom title, worn or not; null without any. */
+	titleText: string | null;
 	/** A sheen picked for one weapon: weapon roster id -> sheen item id. */
 	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons taken off; every other owned one is worn. */

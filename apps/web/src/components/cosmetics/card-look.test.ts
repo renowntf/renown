@@ -41,3 +41,30 @@ describe("the merc as a profile picture (#231)", () => {
 		expect(lookOf(base, { avatar: "avatar-tank" }, []).merc).toBeUndefined();
 	});
 });
+
+describe("the title on the card", () => {
+	const title = (id: string, name: string) =>
+		({
+			blurb: "",
+			id,
+			kind: "title",
+			name,
+			quality: "unique",
+			source: { bars: 27, kind: "bars" },
+		}) as const;
+	const catalog = [
+		title("title-custom", "Custom Title"),
+		title("title-example", "Example Title"),
+	];
+
+	test("a custom title shows the merc's own words (#282)", () => {
+		const words = { title: "title-custom", titleText: "Robot Repairman" };
+		expect(lookOf(base, words, catalog).title).toBe("Robot Repairman");
+		expect(lookOf(base, { title: "title-custom" }, catalog)).toEqual(base);
+	});
+
+	test("any other title shows its name", () => {
+		const look = { title: "title-example", titleText: "Robot Repairman" };
+		expect(lookOf(base, look, catalog).title).toBe("Example Title");
+	});
+});

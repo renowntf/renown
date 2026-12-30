@@ -11,6 +11,7 @@
 //   GET  /api/renown/cosmetics/me               parseMe
 //   POST /api/renown/cosmetics/buy              parseMeUpdate
 //   PUT  /api/renown/cosmetics/equip            parseMeUpdate
+//   PUT  /api/renown/cosmetics/title-text       parseMeUpdate
 //   GET  /api/renown/cosmetics/player/:steamId  parseLoadoutAnswer
 //   GET  /api/renown/cosmetics/players?ids=     parseLooks (proposal)
 
@@ -206,6 +207,10 @@ export function parseLoadout(value: unknown): CosmeticLoadout | null {
 			loadout[kind] = itemId;
 		}
 	}
+	const words = text(box.titleText);
+	if (words) {
+		loadout.titleText = words;
+	}
 	return loadout;
 }
 
@@ -315,6 +320,9 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 	}
 	if (record(box.tauntBar)) {
 		update.tauntBar = box.tauntBar;
+	}
+	if (typeof box.titleText === "string" || box.titleText === null) {
+		update.titleText = box.titleText;
 	}
 	const weaponSheens = weaponSheensOf(box.weaponSheens);
 	if (weaponSheens) {

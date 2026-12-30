@@ -14,6 +14,7 @@
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn } an owned Australium
 //   PUT  /api/renown/cosmetics/weapon-sheen { weapon, itemId | null } an
 //                                                owned sheen on one weapon
+//   PUT  /api/renown/cosmetics/title-text { text } the words on the custom title
 //   The taunt bar and the squad's victory poses: dev-mock-taunts.ts
 //   GET  /api/renown/cosmetics/player/:steamId   a merc's look (varied per merc)
 //   GET  /api/renown/cosmetics/players?ids=a,b   PROPOSAL, many looks at once:
@@ -32,7 +33,12 @@
 // -card.ts (the items), -catalog.ts (all of them) and -looks.ts (who wears
 // what).
 
-import { COSMETIC_CATALOG } from "../packages/game-data/src/index";
+import {
+	COSMETIC_CATALOG,
+	CUSTOM_TITLE_ID,
+	cleanCustomTitle,
+	customTitleProblem,
+} from "../packages/game-data/src/index";
 import { isCosmeticSlot } from "../apps/web/src/components/cosmetics/types";
 import { unsoldBackground } from "../packages/game-data/src/index";
 import { cleanWeaponSheens } from "../packages/game-data/src/weapon-sheens";
@@ -98,6 +104,9 @@ function equip(kind: unknown, itemId: unknown): MockAnswer {
 	if (itemId === null || itemId === undefined || itemId === "") {
 		const equipped = { ...me.equipped };
 		delete equipped[slot];
+		if (slot === "title") {
+			delete equipped.titleText;
+		}
 		me.equipped = equipped;
 		return ok(meAnswer());
 	}
@@ -118,7 +127,39 @@ function equip(kind: unknown, itemId: unknown): MockAnswer {
 	if (!me.owned.includes(item.id) && item.source.kind !== "free") {
 		return refuse("Not in your backpack", 403);
 	}
+	if (slot === "title") {
+		if (item.id === CUSTOM_TITLE_ID && !me.titleText) {
+			return refuse("Write your title in the Loadout first", 409);
+		}
+		const { titleText: _words, ...others } = me.equipped;
+		me.equipped = {
+			...others,
+			title: item.id,
+			...(item.id === CUSTOM_TITLE_ID && me.titleText
+				? { titleText: me.titleText }
+				: {}),
+		};
+		return ok(meAnswer());
+	}
 	me.equipped = { ...me.equipped, [slot]: item.id };
+	return ok(meAnswer());
+}
+
+/** The API refuses more words than this (its custom-title.ts). */
+function setTitleText(raw: unknown): MockAnswer {
+	const words = typeof raw === "string" ? cleanCustomTitle(raw) : "";
+	const problem = customTitleProblem(words);
+	if (problem) {
+		return refuse(problem, 400);
+	}
+	if (words.toLowerCase().includes("admin")) {
+		return refuse("That reads like Renown staff. Pick other words.", 400);
+	}
+	if (!me.owned.includes(CUSTOM_TITLE_ID)) {
+		return refuse("Not in your backpack", 403);
+	}
+	me.titleText = words;
+	me.equipped = { ...me.equipped, title: CUSTOM_TITLE_ID, titleText: words };
 	return ok(meAnswer());
 }
 
@@ -201,6 +242,12 @@ export async function handleMockCosmetics(
 		}
 		const body = await readJsonBody(request);
 		return setWeaponSheen(body.weapon, body.itemId);
+	}
+	if (path === "/title-text" && request.method === "PUT") {
+		if (!signedIn) {
+			return refuse("Authentication required", 401);
+		}
+		return setTitleText((await readJsonBody(request)).text);
 	}
 	if (path === "/taunts" && request.method === "PUT") {
 		if (!signedIn) {

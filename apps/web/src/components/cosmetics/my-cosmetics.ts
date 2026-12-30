@@ -4,7 +4,11 @@
 // per page, with buy, equip and wear. All are optimistic: the screen changes at
 // once and goes back if the API refuses.
 
-import { publicLook, unsoldBackground } from "@renown/game-data";
+import {
+	CUSTOM_TITLE_ID,
+	publicLook,
+	unsoldBackground,
+} from "@renown/game-data";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { Store } from "@/lib/shared-store";
@@ -21,6 +25,7 @@ import {
 } from "./cosmetics-answer";
 import { askCosmetics } from "./cosmetics-request";
 import { parseMe, parseMeSteamId, parseMeUpdate } from "./parse-cosmetics";
+import { record, text } from "./parse-loose";
 import { setLooks } from "./player-looks";
 import type { CosmeticSlot, CosmeticSource, CosmeticsMe } from "./types";
 
@@ -215,6 +220,12 @@ async function equipItem(
 			} else {
 				equipped[kind] = value;
 			}
+			if (kind === "title") {
+				delete equipped.titleText;
+				if (value === CUSTOM_TITLE_ID && me.titleText) {
+					equipped.titleText = me.titleText;
+				}
+			}
 			return { ...me, equipped };
 		});
 	setSlot(itemId ?? undefined);
@@ -317,9 +328,32 @@ async function putSheenOn(
 }
 
 /**
+ * Saves the merc's own words for their custom title and puts it on. Null once
+ * saved, else why not: only the API knows which words it prints, so this one
+ * waits for the answer.
+ */
+async function putTitleText(words: string): Promise<string | null> {
+	const reply = await askCosmetics("/title-text", {
+		body: { text: words },
+		method: "PUT",
+	});
+	if (reply?.ok) {
+		if (!applyServer(reply.answer)) {
+			loadMe(true);
+		}
+		return null;
+	}
+	return (
+		text(record(reply?.answer)?.error) ??
+		"That did not save. Try again in a moment."
+	);
+}
+
+/**
  * The signed-in merc's bars, owned items and loadout, with buy, equip (a
- * slot), wear (an Australium weapon, which has no slot) and setSheen (a
- * sheen on one weapon, by the weapon's roster id). All are
+ * slot), wear (an Australium weapon, which has no slot), setSheen (a sheen on
+ * one weapon, by the weapon's roster id) and setTitle (the words on a custom
+ * title). All but setTitle are
  * optimistic: the screen changes at once and goes back if the API refuses.
  * With `enabled` false (signed out) the answer is "missing".
  */
@@ -328,6 +362,8 @@ export function useMyCosmetics(enabled: boolean): {
 	buy: (itemId: string) => Promise<boolean>;
 	equip: (kind: CosmeticSlot, itemId: string | null) => Promise<boolean>;
 	setSheen: (weapon: string, itemId: string | null) => Promise<boolean>;
+	/** Null once saved, else why it was refused. */
+	setTitle: (words: string) => Promise<string | null>;
 	wear: (itemId: string, worn: boolean) => Promise<boolean>;
 } {
 	const stored = useSyncExternalStore(
@@ -360,5 +396,12 @@ export function useMyCosmetics(enabled: boolean): {
 			enabled ? putSheenOn(weapon, itemId) : Promise.resolve(false),
 		[enabled]
 	);
-	return { answer: enabled ? stored : MISSING, buy, equip, setSheen, wear };
+	return {
+		answer: enabled ? stored : MISSING,
+		buy,
+		equip,
+		setSheen,
+		setTitle: putTitleText,
+		wear,
+	};
 }

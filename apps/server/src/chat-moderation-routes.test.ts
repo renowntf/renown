@@ -144,6 +144,33 @@ describe("Chat moderation: who may", () => {
 });
 
 describe("Chat moderation: mutes and bans", () => {
+	test("a mute takes the words off the merc's custom title", async () => {
+		const at = new Date(START);
+		database.seed(
+			"renown_cosmetics",
+			[ada, ben].map(({ steamId }) => ({
+				_id: steamId,
+				bars: 0,
+				createdAt: at,
+				creditCount: 0,
+				credited: [],
+				equipped: { title: "title-custom" },
+				owned: ["title-custom"],
+				titleText: "Robot Repairman",
+				updatedAt: at,
+			}))
+		);
+		signIn(mod, "mod");
+		expect((await mute(10)).response.status).toBe(200);
+		const words = database
+			.documents("renown_cosmetics")
+			.map((doc) => [doc._id, doc.titleText]);
+		expect(words).toEqual([
+			[ada.steamId, "Robot Repairman"],
+			[ben.steamId, null],
+		]);
+	});
+
 	test("a muted merc cannot write until the mute ends, and sees why", async () => {
 		signIn(ben);
 		await said("first");

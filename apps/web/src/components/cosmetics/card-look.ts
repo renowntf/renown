@@ -2,7 +2,7 @@
 // paint, title, hat, frame, backdrop, unusual, profile effect, nameplate,
 // banner and the merc as their picture. Pure: no requests, no state.
 
-import { avatarClassOf } from "@renown/game-data";
+import { avatarClassOf, CUSTOM_TITLE_ID } from "@renown/game-data";
 
 import {
 	parseBackdropId,
@@ -52,7 +52,8 @@ export function lookOf(
 	}
 	const title = itemOf(equipped, "title", catalog);
 	if (title?.item) {
-		look.title = title.item.name;
+		look.title =
+			title.id === CUSTOM_TITLE_ID ? equipped.titleText : title.item.name;
 	}
 	const hat = itemOf(equipped, "hat", catalog);
 	if (hat?.item) {

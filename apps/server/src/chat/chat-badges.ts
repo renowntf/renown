@@ -1,10 +1,10 @@
 import {
 	type ChatBadges,
 	type ChatRole,
-	cosmeticItem,
 	getCasualProgression,
 	type TfClassId,
 	type TunableValues,
+	wornTitleName,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
@@ -75,7 +75,6 @@ async function readRecords(
 		soft(latestServerProgress(db, steamId)),
 		soft(readLooks(db, [steamId])),
 	]);
-	const title = cosmeticItem(looks?.[steamId]?.title);
 	return {
 		classId: classes?.get(steamId) ?? null,
 		collectorLevel: collector && collector.level >= 1 ? collector.level : null,
@@ -83,7 +82,7 @@ async function readRecords(
 		level: progress
 			? getCasualProgression(nonNegativeNumber(progress.xp?.career)).level
 			: null,
-		title: title?.kind === "title" ? title.name : null,
+		title: wornTitleName(looks?.[steamId]),
 	};
 }
 

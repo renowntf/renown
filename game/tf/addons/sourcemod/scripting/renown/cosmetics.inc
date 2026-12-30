@@ -46,6 +46,9 @@ StringMap g_RenownCosmeticTitles;
 bool g_RenownCosmeticsCatalogPending;
 char g_RenownCosmeticPaintId[MAXPLAYERS + 1][RENOWN_COSMETIC_ID_LENGTH];
 char g_RenownCosmeticTitleId[MAXPLAYERS + 1][RENOWN_COSMETIC_ID_LENGTH];
+// The merc's own words, while they wear their custom title (#282). The API
+// filters them; empty for every other title.
+char g_RenownCosmeticTitleText[MAXPLAYERS + 1][RENOWN_COSMETIC_TITLE_LENGTH];
 
 void InitRenownCosmetics()
 {
@@ -70,6 +73,7 @@ void ResetRenownCosmeticsClient(int client)
     }
     g_RenownCosmeticPaintId[client][0] = '\0';
     g_RenownCosmeticTitleId[client][0] = '\0';
+    g_RenownCosmeticTitleText[client][0] = '\0';
     ResetRenownWeaponLooks(client);
 }
 

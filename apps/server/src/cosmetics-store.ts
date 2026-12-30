@@ -2,7 +2,9 @@ import {
 	type AdminContractDefinition,
 	australiumWeapon,
 	type CosmeticLoadout,
+	type CosmeticSlot,
 	type CosmeticsMeAnswer,
+	CUSTOM_TITLE_ID,
 	cleanCosmeticLoadout,
 	cleanWeaponSheens,
 	cosmeticItem,
@@ -24,6 +26,7 @@ import { BARS_NOT_READY, barsReady } from "./bars-ready";
 import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 import { type CosmeticRefusal, grantEarnedCosmetics } from "./cosmetics-earned";
 import { missionsClearedOn } from "./cosmetics-map-views";
+import { shownCustomTitle } from "./custom-title";
 import { whole } from "./lib/stored-values";
 import { readMyTaunts } from "./taunt-store";
 export { contractBarRates, creditSyncBars } from "./cosmetics-bars";
@@ -51,6 +54,8 @@ export type { CosmeticRefusal } from "./cosmetics-earned";
 // - An Australium weapon has no slot: an owned one is worn until the merc
 //   takes it off (weaponsOff), so a new one is gold without a visit here.
 // - A sheen picked for one weapon is weapon-sheens-store.ts's.
+// - The custom title is worn with the merc's own words on it (`titleText`,
+//   custom-title-store.ts), and only while it has some.
 //
 // Public answers carry the equipped look only, never the balance or the
 // owned list; a pose in them says by its id whether it moves (publicLookOf).
@@ -76,10 +81,18 @@ export function ownedOf(wallet: StoredWallet | null): string[] {
 export function lookOf(wallet: StoredWallet | null): CosmeticLoadout {
 	const loadout = cleanCosmeticLoadout(wallet?.equipped);
 	const owned = new Set(ownedOf(wallet));
-	for (const slot of Object.keys(loadout) as (keyof CosmeticLoadout)[]) {
+	for (const slot of Object.keys(loadout) as CosmeticSlot[]) {
 		const id = loadout[slot];
 		if (!(id && (owned.has(id) || unsoldBackground(slot, id)))) {
 			delete loadout[slot];
+		}
+	}
+	if (loadout.title === CUSTOM_TITLE_ID) {
+		const words = shownCustomTitle(wallet?.titleText);
+		if (words) {
+			loadout.titleText = words;
+		} else {
+			delete loadout.title;
 		}
 	}
 	return loadout;
@@ -121,6 +134,7 @@ export function meAnswer(
 		equipped: lookOf(wallet),
 		owned,
 		steamId,
+		titleText: shownCustomTitle(wallet?.titleText),
 		weaponSheens: cleanWeaponSheens(wallet?.weaponSheens, owned),
 		weaponsOff: weaponsOffOf(wallet, owned),
 	};
@@ -277,6 +291,15 @@ export async function equipCosmetic(
 	if (item.kind !== kind) {
 		return { error: "That item does not go in this slot", status: 400 };
 	}
+	if (item.id === CUSTOM_TITLE_ID) {
+		const wallet = await readWallet(db, steamId);
+		if (
+			wallet?.owned?.includes(item.id) &&
+			!shownCustomTitle(wallet.titleText)
+		) {
+			return { error: "Write your title in the Loadout first", status: 409 };
+		}
+	}
 	if (item.source.kind === "free") {
 		await wallets.updateOne(
 			{ _id: steamId },
@@ -325,12 +348,14 @@ export async function wearCosmeticWeapon(
 		await grantEarnedCosmetics(db, steamId, now);
 	}
 	// Only while the weapon is owned, in the same write.
-	const done = await db.collection<StoredWallet>(COSMETIC_WALLETS).updateOne(
-		{ _id: steamId, owned: itemId },
-		worn
-			? { $pull: { weaponsOff: itemId }, $set: { updatedAt: now } }
-			: { $addToSet: { weaponsOff: itemId }, $set: { updatedAt: now } }
-	);
+	const done = await db
+		.collection<StoredWallet>(COSMETIC_WALLETS)
+		.updateOne(
+			{ _id: steamId, owned: itemId },
+			worn
+				? { $pull: { weaponsOff: itemId }, $set: { updatedAt: now } }
+				: { $addToSet: { weaponsOff: itemId }, $set: { updatedAt: now } }
+		);
 	return done.matchedCount > 0
 		? null
 		: { error: "Not in your backpack", status: 403 };

@@ -190,7 +190,10 @@ export interface CosmeticItem {
 }
 
 /** One item in each slot, or nothing. */
-export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>>;
+export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>> & {
+	/** The merc's own words, while they wear their custom title. */
+	titleText?: string;
+};
 
 /** The item id worn in a kind's slot; a kind with no slot has none. */
 export function wornId(
@@ -217,6 +220,8 @@ export interface CosmeticsMe {
 	steamTaunts?: readonly string[];
 	/** The taunt bar the API keeps, as it came (use-taunt-bar.ts reads it). */
 	tauntBar?: unknown;
+	/** The words kept for the custom title, worn or not. */
+	titleText?: string | null;
 	/** The sheen picked for one weapon, by weapon id: a sheen's item id. It
 	 * wins over the sheen slot, which is on every other weapon. */
 	weaponSheens: Readonly<Record<string, string>>;

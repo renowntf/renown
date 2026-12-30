@@ -53,7 +53,9 @@ Every item carries a TF2 quality. The quality colours the item's name everywhere
 
 **Feat titles** are one-offs: Extraction Specialist (10 extractions), Mission Control (pass), Five-Star General (every mission at 5 stars), Founding Merc (played in Season 0).
 
-**Shop titles** (#282) are twelve fixed titles for 9 or 18 bars, in game-data `cosmetics/titles-sold.ts`. They are plain catalog items of kind `title`, so the buy and equip routes and the title slot are the same as for an earned one. A title the merc writes themself is not built.
+**Shop titles** (#282) are twelve fixed titles for 9 or 18 bars, in game-data `cosmetics/titles-sold.ts`. They are plain catalog items of kind `title`, so the buy and equip routes and the title slot are the same as for an earned one.
+
+**The custom title** (#282) is `title-custom`, 27 bars, in game-data `cosmetics/titles-custom.ts`. The merc writes the words in the Loadout, up to 24 letters, and may change them any time for free. `PUT /api/renown/cosmetics/title-text { text }` checks and keeps them in the wallet (`titleText`) and puts the title on; every public look then carries `titleText` beside `title`, and the plugin shows it over the head and in chat. The shape rules are shared with the form (`customTitleProblem`). The word lists are the API's `custom-title.ts`: the chat's blocklist, more rude words, words that read like staff, and names of catalog titles. They are read again on every answer, so a word added there also takes a worn title down. A merc who is muted in chat cannot write one, and a mute clears the kept words. A trade moves the item and not the words.
 
 ## Avatar hats
 

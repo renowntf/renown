@@ -7,7 +7,10 @@ import type {
 	CosmeticItem,
 	CosmeticKind,
 } from "../apps/web/src/components/cosmetics/types";
-import { COSMETIC_CATALOG } from "../packages/game-data/src/index";
+import {
+	COSMETIC_CATALOG,
+	CUSTOM_TITLE_ID,
+} from "../packages/game-data/src/index";
 import {
 	backdrops,
 	banners,
@@ -21,9 +24,11 @@ import {
 import { bars } from "./dev-mock-cosmetics-source";
 import { hats, paints, titles } from "./dev-mock-cosmetics-wearables";
 
-/** What weapons wear, and the mercs as pictures, as the real catalog has
+/** What weapons wear, the mercs as pictures and the custom title, as the real catalog has
  * them; none has a drawn effect. */
-const realItems = (kind: "australium" | "avatar" | "sheen"): CosmeticItem[] =>
+const realItems = (
+	kind: "australium" | "avatar" | "sheen" | "title"
+): CosmeticItem[] =>
 	COSMETIC_CATALOG.filter((item) => item.kind === kind).map((item) => ({
 		...item,
 		effect: undefined,
@@ -51,6 +56,7 @@ const backgrounds: readonly CosmeticItem[] = COSMETIC_CATALOG.flatMap((item) =>
 export const MOCK_CATALOG: readonly CosmeticItem[] = [
 	...paints,
 	...titles,
+	...realItems("title").filter((item) => item.id === CUSTOM_TITLE_ID),
 	...hats,
 	...frames,
 	...backdrops,

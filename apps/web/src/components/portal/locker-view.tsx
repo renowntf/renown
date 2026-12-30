@@ -14,7 +14,7 @@
 // sight, so a tap on an item opens it in the site's bottom drawer instead
 // (the shared Credenza). A wide screen keeps it in place.
 
-import type { SeasonConfig } from "@renown/game-data";
+import { CUSTOM_TITLE_ID, type SeasonConfig } from "@renown/game-data";
 import {
 	Credenza,
 	CredenzaContent,
@@ -81,6 +81,7 @@ export function LockerView({
 		me,
 		meAnswer,
 		note,
+		ownTitle,
 		playNoise,
 		selected,
 		wears,
@@ -137,6 +138,14 @@ export function LockerView({
 										onBuy={doBuy}
 										onEquip={doEquip}
 										onPlay={playNoise}
+										ownTitle={
+											selected.id === CUSTOM_TITLE_ID &&
+											has(selected) &&
+											authenticated &&
+											!shop
+												? ownTitle
+												: undefined
+										}
 										season={season}
 									/>
 								</CredenzaContent>

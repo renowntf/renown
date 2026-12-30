@@ -1,4 +1,4 @@
-import { cleanProfileStats, cosmeticItem } from "@renown/game-data";
+import { cleanProfileStats, wornTitleName } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
@@ -82,12 +82,11 @@ export function registerProfileHeroRoutes(app: Hono<AppEnv>): void {
 							findAccountNameOfSteamId(db, steamId),
 							readWallet(db, steamId),
 						]);
-						const title = lookOf(wallet).title;
 						return {
 							firstSignInAt: member.row.firstSignInAt.toISOString(),
 							name: name ?? NO_TITLE,
 							number: member.row.number,
-							role: (title && cosmeticItem(title)?.name) || NO_TITLE,
+							role: wornTitleName(lookOf(wallet)) || NO_TITLE,
 							steamId,
 							total: member.total,
 						};

@@ -9,7 +9,13 @@
 // ("shop") is what Mann Co. sells for bars, to buy. An item for sale that
 // you do not have is only in the Store.
 
-import { publicLook } from "@renown/game-data";
+import {
+	CUSTOM_TITLE_ID,
+	CUSTOM_TITLE_PLACEHOLDER,
+	cleanCustomTitle,
+	customTitleProblem,
+	publicLook,
+} from "@renown/game-data";
 import { type KeyboardEvent, useMemo, useRef, useState } from "react";
 
 import { sentenceCase } from "@/lib/sentence-case";
@@ -31,6 +37,7 @@ import {
 } from "../cosmetics/use-cosmetics";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
 import { isSoundId, playSound } from "../sound";
+import type { OwnTitle } from "./custom-title";
 import {
 	fitsClass,
 	type HatFilter,
@@ -65,7 +72,13 @@ export function useLocker({
 	you?: LockerYou;
 }) {
 	const catalogAnswer = useCosmeticCatalog();
-	const { answer: meAnswer, buy, equip, wear } = useMyCosmetics(authenticated);
+	const {
+		answer: meAnswer,
+		buy,
+		equip,
+		setTitle,
+		wear,
+	} = useMyCosmetics(authenticated);
 	const catalog = catalogAnswer.status === "ready" ? catalogAnswer.data : null;
 	const me = meAnswer.status === "ready" ? meAnswer.data : null;
 
@@ -80,6 +93,10 @@ export function useLocker({
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
 	const [note, setNote] = useState<string | null>(null);
+	// The words being typed for the custom title; null shows the kept ones.
+	const [titleDraft, setTitleDraft] = useState<string | null>(null);
+	const [titleError, setTitleError] = useState<string | null>(null);
+	const typedTitle = titleDraft ?? me?.titleText ?? "";
 	const gridRef = useRef<HTMLDivElement>(null);
 
 	const owned = useMemo(() => new Set(me?.owned ?? []), [me]);
@@ -147,7 +164,16 @@ export function useLocker({
 		: VISITOR_BASE;
 	const previewLoadout: CosmeticLoadout =
 		previewItem && isCosmeticSlot(previewItem.kind)
-			? { ...equipped, [previewItem.kind]: previewItem.id }
+			? {
+					...equipped,
+					[previewItem.kind]: previewItem.id,
+					...(previewItem.id === CUSTOM_TITLE_ID
+						? {
+								titleText:
+									cleanCustomTitle(typedTitle) || CUSTOM_TITLE_PLACEHOLDER,
+							}
+						: {}),
+				}
 			: equipped;
 	// As others see it: a pose moves once you own its animated upgrade.
 	const previewLook: CardLook = lookOf(
@@ -198,11 +224,13 @@ export function useLocker({
 		setSelectedId(null);
 		setHoveredId(null);
 		setNote(null);
+		setTitleError(null);
 	}
 
 	function select(item: CosmeticItem) {
 		setSelectedId(item.id);
 		setNote(null);
+		setTitleError(null);
 	}
 
 	/** Arrow keys walk the grid like the backpack; selection follows focus. */
@@ -266,7 +294,9 @@ export function useLocker({
 			setNote(
 				item.kind === "australium"
 					? `${item.name} is yours, and it is on. You can take it off in your Loadout.`
-					: `${item.name} is yours. Equip it to wear it.`
+					: item.id === CUSTOM_TITLE_ID
+						? `${item.name} is yours. Write your words in your Loadout.`
+						: `${item.name} is yours. Equip it to wear it.`
 			);
 		} else {
 			failPurchaseFx(button);
@@ -304,6 +334,36 @@ export function useLocker({
 		}
 	}
 
+	/** Saves the words typed for the custom title, and puts it on. */
+	async function saveTitle() {
+		const words = cleanCustomTitle(typedTitle);
+		const problem = customTitleProblem(words);
+		if (busy || problem) {
+			setTitleError(problem);
+			return;
+		}
+		setBusy(true);
+		setNote(null);
+		const refusal = await setTitle(words);
+		setBusy(false);
+		setTitleError(refusal);
+		if (refusal === null) {
+			setTitleDraft(null);
+			setNote(`Wearing "${words}".`);
+		}
+	}
+
+	const ownTitle: OwnTitle = {
+		error: titleError,
+		kept: me?.titleText ?? null,
+		onSave: saveTitle,
+		onType: (typed) => {
+			setTitleDraft(typed);
+			setTitleError(null);
+		},
+		typed: typedTitle,
+	};
+
 	function playNoise(item: CosmeticItem) {
 		if (item.sound && isSoundId(item.sound)) {
 			playSound(item.sound);
@@ -334,6 +394,7 @@ export function useLocker({
 		mode,
 		note,
 		onGridKey,
+		ownTitle,
 		pickKind,
 		playNoise,
 		previewItem,

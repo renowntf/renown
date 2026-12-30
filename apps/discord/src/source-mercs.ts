@@ -1,12 +1,12 @@
 import {
 	ACHIEVEMENT_TIERS,
 	ACHIEVEMENTS,
-	cosmeticItem,
 	getCasualProgression,
 	halloweenBoss,
 	parseShowcaseKey,
 	type PrestigeState,
 	type StatKey,
+	wornTitleName,
 } from "@renown/game-data";
 
 import type {
@@ -192,12 +192,14 @@ export async function readProfile(
 		return null;
 	}
 	const equipped = isRecord(cosmetics.equipped) ? cosmetics.equipped : {};
-	const titleId = text(equipped.title);
 	return {
 		...merc,
 		careerLevel: rank.careerLevel,
 		country: rank.country,
-		equippedTitle: (titleId && cosmeticItem(titleId)?.name) || null,
+		equippedTitle: wornTitleName({
+			title: text(equipped.title),
+			titleText: text(equipped.titleText),
+		}),
 		prestige: rank.prestige,
 		seasonLevel: rank.seasonLevel,
 		showcase: showcaseOf(showcase),

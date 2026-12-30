@@ -14,6 +14,7 @@ import {
 import { type CosmeticItem, QUALITY_INK } from "../cosmetics/types";
 import { isSoundId } from "../sound";
 import { BarAmount, barsLabel } from "../tf-backpack-art";
+import { CustomTitleForm, type OwnTitle } from "./custom-title";
 import { ItemArt } from "./locker-view-art";
 import {
 	alsoEarnedLine,
@@ -40,6 +41,7 @@ export function Detail({
 	onBuy,
 	onEquip,
 	onPlay,
+	ownTitle,
 	season,
 }: {
 	authenticated: boolean;
@@ -55,6 +57,8 @@ export function Detail({
 	onBuy: (item: CosmeticItem, button: HTMLButtonElement) => void;
 	onEquip: (item: CosmeticItem, on: boolean, button: HTMLButtonElement) => void;
 	onPlay: (item: CosmeticItem) => void;
+	/** Set for the merc's own custom title: where they write it. */
+	ownTitle?: OwnTitle;
 	/** The running season, from the season config, to name its items. */
 	season: Pick<SeasonConfig, "id" | "label">;
 }) {
@@ -110,6 +114,9 @@ export function Detail({
 						{alsoEarnedLine(item)}
 					</p>
 				) : null}
+				{ownTitle ? (
+					<CustomTitleForm busy={busy} title={ownTitle} worn={equipped} />
+				) : null}
 				<div className="lk-detail__actions">
 					{playable ? (
 						<button
@@ -155,7 +162,7 @@ export function Detail({
 							>
 								Unequip
 							</button>
-						) : (
+						) : ownTitle && !ownTitle.kept ? null : (
 							<button
 								className="rn-btn rn-btn--sm rn-btn--go"
 								data-sound="item-pick"

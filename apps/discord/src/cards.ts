@@ -9,7 +9,7 @@ import type {
 	MercRank,
 	MercStats,
 } from "./data";
-import { itemName } from "./locker-embeds";
+import { wornName } from "./locker-embeds";
 import {
 	classLabel,
 	formatHours,
@@ -269,7 +269,7 @@ export function lockerCard(view: LockerView): Card {
 	});
 	const worn = COSMETIC_SLOTS.flatMap((slot) => {
 		const item = cosmeticItem(view.equipped[slot]);
-		return item ? [itemName(item)] : [];
+		return item ? [wornName(item, view.equipped)] : [];
 	});
 	const kinds = (...wanted: string[]) =>
 		formatNumber(earned.filter((item) => wanted.includes(item.kind)).length);

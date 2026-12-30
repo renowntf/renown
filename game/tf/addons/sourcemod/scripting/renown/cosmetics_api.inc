@@ -203,6 +203,8 @@ public void OnRenownCosmeticLookResponse(HTTPResponse response, any userId)
     JSONObject equipped = view_as<JSONObject>(root.Get("equipped"));
     GetRenownCosmeticJsonString(equipped, "paint", g_RenownCosmeticPaintId[client], sizeof(g_RenownCosmeticPaintId[]));
     GetRenownCosmeticJsonString(equipped, "title", g_RenownCosmeticTitleId[client], sizeof(g_RenownCosmeticTitleId[]));
+    GetRenownCosmeticJsonString(equipped, "titleText", g_RenownCosmeticTitleText[client], sizeof(g_RenownCosmeticTitleText[]));
+    StripRenownCosmeticControls(g_RenownCosmeticTitleText[client]);
     delete equipped;
 }
 #endif

@@ -82,6 +82,7 @@ export const me = {
 		"sheen-mean-green",
 		"sheen-hot-rod",
 	],
+	titleText: null as string | null,
 	weaponSheens: {} as Record<string, string>,
 	weaponsOff: ["australium-black-box"] as string[],
 };
@@ -92,6 +93,7 @@ export function meAnswer() {
 		equipped: me.equipped,
 		owned: [...new Set(me.owned)],
 		steamId: EXAMPLE_MERC.steamId,
+		titleText: me.titleText,
 		weaponSheens: me.weaponSheens,
 		weaponsOff: me.weaponsOff,
 		...mockMyTaunts(),

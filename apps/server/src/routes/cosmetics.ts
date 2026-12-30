@@ -17,6 +17,7 @@ import {
 	wearCosmeticWeapon,
 	wornWeaponsOf,
 } from "../cosmetics-store";
+import { saveCustomTitle } from "../custom-title-store";
 import {
 	type AppEnv,
 	decode,
@@ -45,6 +46,7 @@ import { requireOwnSite } from "./queue";
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn }    an owned Australium weapon, on or off
 //   PUT  /api/renown/cosmetics/weapon-sheen { weapon, itemId | null }    an owned sheen on one weapon
+//   PUT  /api/renown/cosmetics/title-text { text }    the merc's own words on their custom title, worn at once
 //   GET  /api/renown/cosmetics/player/:steamId  { steamId, equipped, inGame, picture, weapons }
 //   GET  /api/renown/cosmetics/players?ids=a,b  { pictures: { [steamId]: url }, players: { [steamId]: equipped } }
 //
@@ -53,7 +55,7 @@ import { requireOwnSite } from "./queue";
 // `weapons` what it puts on their weapons: the equipped killstreak sheen,
 // the sheens picked for single weapons and the Australium weapons owned and
 // not taken off (plugin weapon_looks.inc). The site ignores both. Buy,
-// equip, weapon and weapon-sheen answer the whole `me` answer,
+// equip, weapon, weapon-sheen and title-text answer the whole `me` answer,
 // or 503 while the bar wallets are held for the bars migration
 // (bars-ready.ts).
 
@@ -102,6 +104,7 @@ const weaponSheenSchema = z.object({
 	itemId: z.string().min(1).max(200).nullable(),
 	weapon: z.string().min(1).max(100),
 });
+const titleTextSchema = z.object({ text: z.string().max(200) });
 
 export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 	registerCosmeticsTauntRoutes(app);
@@ -290,6 +293,46 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 				const now = new Date(yield* Clock.currentTimeMillis);
 				const refusal = yield* database
 					.run((db) => setWeaponSheen(db, steamId, weapon, itemId, now))
+					.pipe(orUnavailable(UNAVAILABLE));
+				if (refusal) {
+					return yield* refuse(refusal.status, refusal.error, PRIVATE);
+				}
+				const wallet = yield* database
+					.run((db) => readWallet(db, steamId))
+					.pipe(orUnavailable(UNAVAILABLE));
+				return c.json(meAnswer(steamId, wallet), 200, PRIVATE);
+			})
+		)
+	);
+
+	app.put(
+		"/api/renown/cosmetics/title-text",
+		route(
+			Effect.fn("PUT /api/renown/cosmetics/title-text")(function* (c) {
+				const database = yield* Database;
+				yield* requireOwnSite(c, SITE_ONLY);
+				const session = yield* requireSession(c, PRIVATE);
+				const { text } = yield* decode(
+					titleTextSchema,
+					yield* jsonBody(c),
+					400,
+					"Write your title first"
+				);
+				const steamId = yield* requireSteamId(
+					session.user.id,
+					"locker",
+					PRIVATE
+				);
+				// The bars migration has not passed yet (bars-ready.ts).
+				if (!barsReady()) {
+					return yield* refuse(503, BARS_NOT_READY, {
+						...PRIVATE,
+						...BARS_RETRY_AFTER,
+					});
+				}
+				const now = new Date(yield* Clock.currentTimeMillis);
+				const refusal = yield* database
+					.run((db) => saveCustomTitle(db, steamId, text, now))
 					.pipe(orUnavailable(UNAVAILABLE));
 				if (refusal) {
 					return yield* refuse(refusal.status, refusal.error, PRIVATE);

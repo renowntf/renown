@@ -3,9 +3,16 @@ import { describe, expect, test } from "bun:test";
 import {
 	COSMETIC_CATALOG,
 	COSMETIC_SLOTS,
+	CUSTOM_TITLE_ID,
+	CUSTOM_TITLE_PLACEHOLDER,
+	cleanCosmeticLoadout,
+	cleanCustomTitle,
 	cosmeticEarnRule,
+	cosmeticItem,
+	customTitleProblem,
 	SHOP_ITEMS,
 	STRANGE_RANKS,
+	wornTitleName,
 } from "../src/index";
 
 // The Titles shelf of the Mann Co. Catalog (#282).
@@ -25,7 +32,8 @@ describe("titles sold for bars", () => {
 	test("each costs 9 or 18 bars, as a nameplate does, and only bars", () => {
 		for (const item of sold) {
 			const price = item.source.kind === "bars" ? item.source.bars : 0;
-			expect([9, 18]).toContain(price);
+			// The custom title is the dearest one.
+			expect(item.id === CUSTOM_TITLE_ID ? [27] : [9, 18]).toContain(price);
 			expect(cosmeticEarnRule(item)).toBeUndefined();
 			expect(item.quality).toBe("unique");
 		}
@@ -63,5 +71,57 @@ describe("titles sold for bars", () => {
 		for (const item of ranks) {
 			expect(item.source.kind).not.toBe("bars");
 		}
+	});
+});
+
+describe("the title a merc writes", () => {
+	test("it is one title of the shelf, in the title slot", () => {
+		expect(cosmeticItem(CUSTOM_TITLE_ID)?.kind).toBe("title");
+		expect(cleanCosmeticLoadout({ title: CUSTOM_TITLE_ID })).toEqual({
+			title: CUSTOM_TITLE_ID,
+		});
+	});
+
+	test("words are kept with one space between them", () => {
+		expect(cleanCustomTitle("  Robot \n  Repairman ")).toBe("Robot Repairman");
+	});
+
+	test("plain short words are fine", () => {
+		for (const words of [
+			CUSTOM_TITLE_PLACEHOLDER,
+			"Robot Repairman",
+			"Pootis!",
+			"No. 1 Dispenser",
+			"Bonk & Run",
+			"ok",
+		]) {
+			expect(`${words}: ${customTitleProblem(words)}`).toBe(`${words}: null`);
+		}
+	});
+
+	test("anything else says what is wrong", () => {
+		for (const [words, why] of [
+			["", "at least 2"],
+			["x", "at least 2"],
+			["A title with too many letters", "24"],
+			["Tänk", "plain letters"],
+			["<b>Tank</b>", "plain letters"],
+			["100%", "plain letters"],
+			["1234", "one letter"],
+			["renown.tf", "links"],
+		] as const) {
+			expect(customTitleProblem(words)).toContain(why);
+		}
+	});
+
+	test("a look shows the words, and any other title its name", () => {
+		expect(
+			wornTitleName({ title: CUSTOM_TITLE_ID, titleText: "Robot Repairman" })
+		).toBe("Robot Repairman");
+		expect(wornTitleName({ title: CUSTOM_TITLE_ID })).toBeNull();
+		const [first] = sold;
+		expect(wornTitleName({ title: first?.id })).toBe(first?.name ?? "");
+		expect(wornTitleName({})).toBeNull();
+		expect(wornTitleName(undefined)).toBeNull();
 	});
 });

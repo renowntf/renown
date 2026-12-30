@@ -1,7 +1,9 @@
 import {
 	COSMETIC_SLOTS,
 	type CosmeticItem,
+	type CosmeticLoadout,
 	type CosmeticSlot,
+	CUSTOM_TITLE_ID,
 	cosmeticItem,
 	formatBars,
 } from "@renown/game-data";
@@ -42,6 +44,23 @@ export function itemName(item: CosmeticItem): string {
 		: `${prefix}${item.name}`;
 }
 
+/** The name of a worn item: a custom title is the merc's own words. */
+export function wornName(item: CosmeticItem, look: CosmeticLoadout): string {
+	return item.id === CUSTOM_TITLE_ID
+		? (look.titleText ?? item.name)
+		: itemName(item);
+}
+
+/** The items a look wears, in slot order. */
+function wornOf(look: CosmeticLoadout): CosmeticItem[] {
+	return itemsOf(
+		COSMETIC_SLOTS.flatMap((slot) => {
+			const id = look[slot];
+			return id ? [id] : [];
+		})
+	);
+}
+
 function itemsOf(ids: readonly string[]): CosmeticItem[] {
 	return ids.flatMap((id) => {
 		const item = cosmeticItem(id);
@@ -51,12 +70,9 @@ function itemsOf(ids: readonly string[]): CosmeticItem[] {
 
 /** The picture to show: the hat worn, else any worn or earned item art. */
 function artOf(
-	view: LockerView,
+	worn: readonly CosmeticItem[],
 	earned: readonly CosmeticItem[]
 ): string | undefined {
-	const worn = itemsOf(
-		Object.values(view.equipped).filter((id): id is string => Boolean(id))
-	);
 	const hat = worn.find((item) => item.kind === "hat" && item.image);
 	return (
 		hat ??
@@ -68,13 +84,10 @@ function artOf(
 /** The Locker as a card (cards.ts) under one line: what the merc wears. */
 export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 	const earned = itemsOf(view.earned);
-	const worn = itemsOf(
-		COSMETIC_SLOTS.flatMap((slot) => {
-			const id = view.equipped[slot];
-			return id ? [id] : [];
-		})
-	);
-	const art = artOf(view, earned);
+	const worn = wornOf(view.equipped);
+	const art = artOf(worn, earned);
+	// New words on a custom title are a new picture too.
+	const words = view.equipped.titleText ? [view.equipped.titleText] : [];
 	const hat = cosmeticItem(view.equipped.hat);
 	return {
 		color: hat ? qualityColor(hat.quality) : COLORS.gold,
@@ -82,7 +95,7 @@ export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 			worn.length > 0
 				? `Wearing ${worn
 						.slice(0, 3)
-						.map((item) => `**${plain(itemName(item))}**`)
+						.map((item) => `**${plain(wornName(item, view.equipped))}**`)
 						.join(", ")}`
 				: "Stock look: nothing equipped",
 			EMBED_LIMITS.description
@@ -92,7 +105,7 @@ export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 			url: cardUrl(
 				siteUrl,
 				{ kind: "locker", steamId: view.steamId },
-				{ worn: worn.map((item) => item.id) }
+				{ worn: [...worn.map((item) => item.id), ...words] }
 			),
 		},
 		...(art ? { thumbnail: { url: siteLink(siteUrl, art) } } : {}),

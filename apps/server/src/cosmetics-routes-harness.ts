@@ -107,6 +107,7 @@ export interface MeAnswer {
 	equipped: Record<string, string>;
 	owned: string[];
 	steamId: string;
+	titleText: string | null;
 	weaponSheens: Record<string, string>;
 	weaponsOff: string[];
 }
@@ -213,6 +214,7 @@ export function wallet(steamId = merc.steamId) {
 				bars?: number;
 				equipped?: Record<string, string | null>;
 				owned?: string[];
+				titleText?: string | null;
 				weaponSheens?: Record<string, string | null>;
 				weaponsOff?: string[];
 		  }

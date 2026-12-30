@@ -81,15 +81,30 @@ public void RenownTest_Cosmetics()
 
     // An empty slot: no look, so chat is left alone.
     int slot = MaxClients;
-    char savedPaint[RENOWN_COSMETIC_ID_LENGTH], savedTitle[RENOWN_COSMETIC_ID_LENGTH];
+    char savedPaint[RENOWN_COSMETIC_ID_LENGTH], savedTitle[RENOWN_COSMETIC_ID_LENGTH], savedText[RENOWN_COSMETIC_TITLE_LENGTH];
     strcopy(savedPaint, sizeof(savedPaint), g_RenownCosmeticPaintId[slot]);
     strcopy(savedTitle, sizeof(savedTitle), g_RenownCosmeticTitleId[slot]);
+    strcopy(savedText, sizeof(savedText), g_RenownCosmeticTitleText[slot]);
     ResetRenownCosmeticsClient(slot);
     bool emptyLook = HasRenownCosmeticLook(slot);
     char title[RENOWN_COSMETIC_TITLE_LENGTH], titleHex[8], nameHex[8];
     bool emptyChat = GetRenownCosmeticChatLook(slot, title, sizeof(title), titleHex, sizeof(titleHex), nameHex, sizeof(nameHex));
+
+    // A custom title: the merc's own words, not the catalog's name for it.
+    char custom[RENOWN_COSMETIC_TITLE_LENGTH], customHex[8], afterReset[RENOWN_COSMETIC_TITLE_LENGTH];
+    strcopy(g_RenownCosmeticTitleId[slot], sizeof(g_RenownCosmeticTitleId[]), "title-custom");
+    strcopy(g_RenownCosmeticTitleText[slot], sizeof(g_RenownCosmeticTitleText[]), "Robot Repairman");
+    bool customShown = GetRenownCosmeticTitle(slot, custom, sizeof(custom), customHex, sizeof(customHex));
+    ResetRenownCosmeticsClient(slot);
+    strcopy(afterReset, sizeof(afterReset), g_RenownCosmeticTitleText[slot]);
+
     strcopy(g_RenownCosmeticPaintId[slot], sizeof(g_RenownCosmeticPaintId[]), savedPaint);
     strcopy(g_RenownCosmeticTitleId[slot], sizeof(g_RenownCosmeticTitleId[]), savedTitle);
+    strcopy(g_RenownCosmeticTitleText[slot], sizeof(g_RenownCosmeticTitleText[]), savedText);
+    AssertTrue("a custom title shows", customShown);
+    AssertStrEq("a custom title is the merc's own words", custom, "Robot Repairman");
+    AssertStrEq("a custom title is Unique yellow", customHex, "FFD700");
+    AssertStrEq("a reset slot keeps no words", afterReset, "");
     AssertFalse("a reset slot has no look", emptyLook);
     AssertFalse("a reset slot has nothing for chat", emptyChat);
     AssertStrEq("a reset slot has no title", title, "");

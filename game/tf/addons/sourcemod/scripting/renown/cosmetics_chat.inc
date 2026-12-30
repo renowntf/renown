@@ -13,19 +13,40 @@ bool HasRenownCosmeticLook(int client)
     return client >= 1 && client <= MaxClients && (HasRenownHonorTitle(client) || g_RenownCosmeticPaintId[client][0] != '\0' || g_RenownCosmeticTitleId[client][0] != '\0');
 }
 
-// The equipped title and its quality colour ("RRGGBB"), from the catalog.
-// False when the merc wears none, or the catalog has not come yet.
+// The equipped title and its quality colour ("RRGGBB"), from the catalog; a
+// custom title is the merc's own words, in Unique yellow until the catalog has
+// come. False when the merc wears none, or its name is not known yet.
 bool GetRenownCosmeticTitle(int client, char[] title, int titleLength, char[] titleHex, int titleHexLength)
 {
     title[0] = '\0';
     titleHex[0] = '\0';
     char entry[RENOWN_COSMETIC_TITLE_LENGTH + 8];
-    if (g_RenownCosmeticTitles == null || g_RenownCosmeticTitleId[client][0] == '\0' || !g_RenownCosmeticTitles.GetString(g_RenownCosmeticTitleId[client], entry, sizeof(entry)) || strlen(entry) <= 6)
+    if (g_RenownCosmeticTitleId[client][0] == '\0')
     {
         return false;
     }
-    strcopy(titleHex, titleHexLength < 7 ? titleHexLength : 7, entry);
-    strcopy(title, titleLength, entry[6]);
+    bool known = g_RenownCosmeticTitles != null && g_RenownCosmeticTitles.GetString(g_RenownCosmeticTitleId[client], entry, sizeof(entry)) && strlen(entry) > 6;
+    bool custom = g_RenownCosmeticTitleText[client][0] != '\0';
+    if (!known && !custom)
+    {
+        return false;
+    }
+    if (known)
+    {
+        strcopy(titleHex, titleHexLength < 7 ? titleHexLength : 7, entry);
+    }
+    else
+    {
+        strcopy(titleHex, titleHexLength, "FFD700");
+    }
+    if (custom)
+    {
+        strcopy(title, titleLength, g_RenownCosmeticTitleText[client]);
+    }
+    else
+    {
+        strcopy(title, titleLength, entry[6]);
+    }
     return true;
 }
 

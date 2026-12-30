@@ -44,6 +44,7 @@ import { withPassItems } from "./cosmetics/pass-items";
 import { levelItems, smissmasContractItems } from "./cosmetics/rewards";
 import { taunts } from "./cosmetics/taunts";
 import { titles } from "./cosmetics/titles";
+import { CUSTOM_TITLE_ID } from "./cosmetics/titles-custom";
 import {
 	COSMETIC_SLOTS,
 	type CosmeticEarnRule,
@@ -68,6 +69,7 @@ export {
 	type TauntBarChoice,
 	tauntItemsOf,
 } from "./cosmetics/taunts";
+export * from "./cosmetics/titles-custom";
 export * from "./cosmetics/types";
 export * from "./cosmetics/weapons";
 
@@ -105,6 +107,18 @@ const CATALOG_BY_ID: ReadonlyMap<string, CosmeticItem> = new Map(
 /** One catalog item by id. */
 export function cosmeticItem(id: unknown): CosmeticItem | undefined {
 	return typeof id === "string" ? CATALOG_BY_ID.get(id) : undefined;
+}
+
+/** The title a look shows: the merc's own words on a custom title, else the
+ * title's name. Null without one. */
+export function wornTitleName(
+	look: CosmeticLoadout | undefined
+): string | null {
+	if (look?.title === CUSTOM_TITLE_ID) {
+		return look.titleText ?? null;
+	}
+	const title = cosmeticItem(look?.title);
+	return title?.kind === "title" ? title.name : null;
 }
 
 /**

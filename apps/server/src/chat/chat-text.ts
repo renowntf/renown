@@ -20,8 +20,8 @@ const LEET: Readonly<Record<string, string>> = {
 
 const WORD = /[\p{L}\p{N}@$!|]+/gu;
 
-/** A word as the blocklist reads it: lower case, look-alikes as letters. */
-function normalize(word: string): string {
+/** A word as the blocklists read it: lower case, look-alikes as letters. */
+export function lettersOf(word: string): string {
 	return Array.from(word.normalize("NFKD").toLowerCase())
 		.map((char) => LEET[char] ?? char)
 		.join("")
@@ -33,7 +33,7 @@ function normalize(word: string): string {
  * but no letter may be left out, so "niger" or "con" never match.
  */
 function patternOf(entry: BlockedWord): RegExp {
-	const letters = Array.from(normalize(entry.word))
+	const letters = Array.from(lettersOf(entry.word))
 		.map((char) => `${char}+`)
 		.join("");
 	return new RegExp(entry.prefix ? `^${letters}` : `^${letters}s?$`);
@@ -42,7 +42,7 @@ function patternOf(entry: BlockedWord): RegExp {
 const BLOCKED = CHAT_BLOCKLIST.map(patternOf);
 
 export function isBlockedWord(word: string): boolean {
-	const plain = normalize(word);
+	const plain = lettersOf(word);
 	return BLOCKED.some((pattern) => pattern.test(plain));
 }
 

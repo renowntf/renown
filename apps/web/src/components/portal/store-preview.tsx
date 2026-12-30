@@ -8,6 +8,8 @@
 
 import {
 	animatedPoseId,
+	CUSTOM_TITLE_ID,
+	CUSTOM_TITLE_PLACEHOLDER,
 	type SeasonConfig,
 	seasonKeyLabel,
 } from "@renown/game-data";
@@ -78,6 +80,9 @@ function ownedLine(good: StoreGood): string {
 	}
 	if (good.item?.kind === "sheen") {
 		return "Yours. Wear it on every weapon, or put it on one weapon in your Loadout.";
+	}
+	if (good.item?.id === CUSTOM_TITLE_ID) {
+		return "Yours. Write your words in your Loadout.";
 	}
 	return "Yours. Wear it in your Loadout.";
 }
@@ -181,7 +186,13 @@ function Stage({
 		: VISITOR_BASE;
 	const look = lookOf(
 		base,
-		{ ...(me?.equipped ?? {}), [item.kind]: item.id },
+		{
+			...(me?.equipped ?? {}),
+			[item.kind]: item.id,
+			...(item.id === CUSTOM_TITLE_ID
+				? { titleText: me?.titleText ?? CUSTOM_TITLE_PLACEHOLDER }
+				: {}),
+		},
 		catalog
 	);
 	const card = (

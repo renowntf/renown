@@ -4,7 +4,7 @@
 // or pick an item (a pose stands on your merc instead: the card does not draw
 // it), and the equipped slots under it.
 
-import { animatedPoseId } from "@renown/game-data";
+import { animatedPoseId, CUSTOM_TITLE_ID } from "@renown/game-data";
 
 import { ProfileCard } from "../cosmetics/profile-card";
 import { COSMETIC_SLOTS, QUALITY_INK } from "../cosmetics/types";
@@ -114,6 +114,10 @@ export function LockerPreview({
 					const on = equipped[slot]
 						? catalog?.find((item) => item.id === equipped[slot])
 						: undefined;
+					const name =
+						on?.id === CUSTOM_TITLE_ID
+							? (equipped.titleText ?? on.name)
+							: on?.name;
 					return (
 						<li key={slot}>
 							<button
@@ -127,7 +131,7 @@ export function LockerPreview({
 									data-empty={!on}
 									style={on ? { color: QUALITY_INK[on.quality] } : undefined}
 								>
-									{on ? on.name : "Empty"}
+									{name ?? "Empty"}
 								</b>
 							</button>
 						</li>

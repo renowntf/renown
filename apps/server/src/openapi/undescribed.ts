@@ -138,6 +138,7 @@ export const UNDESCRIBED_ROUTES: readonly string[] = [
 	"PUT /api/renown/cosmetics/equip",
 	"PUT /api/renown/cosmetics/weapon",
 	"PUT /api/renown/cosmetics/weapon-sheen",
+	"PUT /api/renown/cosmetics/title-text",
 	"GET /api/renown/cosmetics/player/:steamId",
 	"GET /api/renown/cosmetics/players",
 	"PUT /api/renown/cosmetics/taunts",

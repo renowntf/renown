@@ -71,6 +71,27 @@ describe("the sheens a merc picked for one weapon", () => {
 	});
 });
 
+describe("the words on a custom title", () => {
+	const WORDS = "Robot Repairman";
+
+	test("they come with the look and with the merc's own answer", () => {
+		const equipped = { title: "title-custom", titleText: WORDS };
+		expect(parseLoadout(equipped)).toEqual(equipped);
+		expect(parseMe({ bars: 0, equipped, owned: [], titleText: WORDS })).toEqual(
+			expect.objectContaining({ equipped, titleText: WORDS })
+		);
+		// A mute took them away.
+		expect(parseMeUpdate({ titleText: null })).toEqual({ titleText: null });
+	});
+
+	test("anything that is not text is left out", () => {
+		expect(parseLoadout({ title: "title-custom", titleText: [7] })).toEqual({
+			title: "title-custom",
+		});
+		expect(parseMeUpdate({ bars: 1, titleText: 7 })).toEqual({ bars: 1 });
+	});
+});
+
 describe("weapon looks in the catalog", () => {
 	test("a killstreak sheen keeps its number, colour and play rule", () => {
 		const item = parseItem({

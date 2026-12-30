@@ -16,6 +16,7 @@ import {
 import { Effect } from "effect";
 import type { Db } from "mongodb";
 
+import { COSMETIC_WALLETS, type StoredWallet } from "../bar-store";
 import { publishEvent } from "../events";
 import { upsertOnce } from "../lib/mongo-once";
 import { Database } from "../services/database";
@@ -166,6 +167,13 @@ export async function setChatMute(
 	const { _id, ...fields } = doc;
 	await upsertOnce(() =>
 		mutes(db).updateOne({ _id }, { $set: fields }, { upsert: true })
+	);
+	// The words on their custom title go too; they can write new ones when the
+	// mute is over (custom-title-store.ts).
+	const wallets = db.collection<StoredWallet>(COSMETIC_WALLETS);
+	await wallets.updateOne(
+		{ _id },
+		{ $set: { titleText: null, updatedAt: now } }
 	);
 	await record(db, by, now, {
 		action: minutes === null ? "ban" : "mute",

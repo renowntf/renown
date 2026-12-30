@@ -88,6 +88,9 @@ export interface StoredWallet {
 	owned: string[];
 	/** Items that came by a trade and are still here. */
 	received?: string[];
+	/** The merc's own words for their custom title (custom-title-store.ts);
+	 *  null once a chat mute took them away. */
+	titleText?: string | null;
 	/** What was traded on one UTC day, for the daily limits. */
 	tradeDay?: {
 		bars: number;
