@@ -4,8 +4,8 @@
 //
 //   CHROMIUM=<playwright-core> bun tools/tf-badges/render.ts [out] [cell] [levels]
 //
-// It writes one sheet per skin of the model, <out>/<skin>.webp: 5 by 5 cells,
-// the skin's 25 levels from the top left, and <out>/level-<n>.webp for the
+// It writes five strips per skin of the model, <out>/<skin>-<0 to 4>.webp: five
+// cells each, the skin's 25 levels from the left, and <out>/level-<n>.webp for the
 // season's four grades. With `levels` (such as 300,450) it writes those
 // badges alone as PNG, to look at them.
 
@@ -86,7 +86,12 @@ if (only) {
 	}
 } else {
 	for (let skin = 0; skin < 48; skin++) {
-		await save(`${skin}.webp`, `window.badge.sheet(${skin}, ${cell})`);
+		for (let strip = 0; strip < 5; strip++) {
+			await save(
+				`${skin}-${strip}.webp`,
+				`window.badge.strip(${skin * 25 + strip * 5 + 1}, ${cell})`
+			);
+		}
 	}
 	for (const level of GRADES) {
 		await save(

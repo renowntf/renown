@@ -51,7 +51,7 @@
 	height: calc(var(--lv-w) * 1.6);
 	pointer-events: none;
 	content: "";
-	background: var(--rb-sheet) var(--rb-x) var(--rb-y) / 500% 500% no-repeat;
+	background: var(--rb-strip) var(--rb-x) 0 / 500% 100% no-repeat;
 	translate: -50% -54%;
 }
 

@@ -44,19 +44,16 @@ Object.assign(window, {
 	badge: {
 		one: (level: number, size: number, type: string) =>
 			draw(level, size).toDataURL(type, 0.9),
-		sheet(skin: number, size: number) {
-			const sheet = document.createElement("canvas");
-			sheet.width = size * 5;
-			sheet.height = size * 5;
-			const ctx = sheet.getContext("2d") as CanvasRenderingContext2D;
-			for (let n = 0; n < 25; n++) {
-				ctx.drawImage(
-					draw(skin * 25 + n + 1, size),
-					(n % 5) * size,
-					Math.floor(n / 5) * size
-				);
+		/** Five levels side by side, from `first` on. */
+		strip(first: number, size: number) {
+			const strip = document.createElement("canvas");
+			strip.width = size * 5;
+			strip.height = size;
+			const ctx = strip.getContext("2d") as CanvasRenderingContext2D;
+			for (let n = 0; n < 5; n++) {
+				ctx.drawImage(draw(first + n, size), n * size, 0);
 			}
-			return sheet.toDataURL("image/webp", 0.86);
+			return strip.toDataURL("image/webp", 0.86);
 		},
 	},
 });

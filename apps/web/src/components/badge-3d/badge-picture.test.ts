@@ -3,21 +3,19 @@ import { describe, expect, test } from "bun:test";
 import { badgePicture, gradeBadge } from "./badge-picture";
 
 describe("the badge's pictures", () => {
-	test("a level is one cell of its skin's sheet", () => {
+	test("a level is one cell of a strip of its skin", () => {
 		expect(badgePicture(1)).toEqual({
-			"--rb-sheet": 'url("/assets/tf2/badges/0.webp")',
+			"--rb-strip": 'url("/assets/tf2/badges/0-0.webp")',
 			"--rb-x": "0%",
-			"--rb-y": "0%",
 		} as object);
 		expect(badgePicture(25)).toMatchObject({
+			"--rb-strip": 'url("/assets/tf2/badges/0-4.webp")',
 			"--rb-x": "100%",
-			"--rb-y": "100%",
 		});
-		// The 12th level of skin 12: second column, third row.
+		// The 12th level of skin 12: second on the third strip.
 		expect(badgePicture(312)).toEqual({
-			"--rb-sheet": 'url("/assets/tf2/badges/12.webp")',
+			"--rb-strip": 'url("/assets/tf2/badges/12-2.webp")',
 			"--rb-x": "25%",
-			"--rb-y": "50%",
 		} as object);
 		expect(badgePicture(5000)).toEqual(badgePicture(1200));
 	});

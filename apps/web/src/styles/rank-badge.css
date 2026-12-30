@@ -1,5 +1,5 @@
 /*
- * TF2's Casual badge (components/badge-3d): a cell of its skin's sheet, and
+ * TF2's Casual badge (components/badge-3d): a cell of its skin's strip, and
  * the live 3D one laid over it once it is drawn. Size it with width.
  */
 
@@ -9,7 +9,7 @@
 	flex: none;
 	width: 48px;
 	aspect-ratio: 1;
-	background: var(--rb-sheet) var(--rb-x) var(--rb-y) / 500% 500% no-repeat;
+	background: var(--rb-strip) var(--rb-x) 0 / 500% 100% no-repeat;
 }
 
 .rn-rank > canvas {
