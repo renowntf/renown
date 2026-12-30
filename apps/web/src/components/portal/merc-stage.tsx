@@ -193,7 +193,7 @@ export function MercStage({
 				onStateRef.current?.(next);
 				setRetry((now) => retryAfterState(now, next));
 				if (next === "ready") {
-					watchFrameRate();
+					watchFrameRate("merc");
 				}
 			},
 			onWear: (worn) => onWearRef.current?.(worn),

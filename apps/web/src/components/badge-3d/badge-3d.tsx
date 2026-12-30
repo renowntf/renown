@@ -47,7 +47,7 @@ export function Badge3D({
 		const badge = showBadge(host, level, (live) => {
 			host.toggleAttribute("data-live", live);
 			if (live) {
-				watchFrameRate();
+				watchFrameRate("badge");
 			}
 		});
 		shown.current = badge;

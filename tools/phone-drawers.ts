@@ -25,6 +25,10 @@ const pictures = process.argv[2] ? resolve(process.argv[2]) : null;
 const site = process.env.PHONE_URL ?? "http://localhost:3001/";
 /** A drawer that another one shuts is gone within this time. */
 const SETTLE_MS = 2500;
+/** A runner has no graphics card: the first 3D picture of a page can hold the
+ * whole browser up for seconds, with a drawer half way in (#322). A drawer
+ * that is not right yet gets this much longer. */
+const SLOW_MS = 12_000;
 
 const OPEN = '[data-mode="drawer"][data-open]';
 /** The open drawers' names, the top one last. */
@@ -50,17 +54,42 @@ function same(got: unknown, want: unknown, what: string) {
 	}
 }
 
-async function showing(phone: Phone, want: string[], what: string) {
-	await sleep(SETTLE_MS);
-	same(await phone.read(NAMES), want, what);
+/** What is wrong with the open drawers, or null when they are the ones of
+ * `want` and the top one stands on the screen. */
+async function wrongDrawers(
+	phone: Phone,
+	want: string[]
+): Promise<string | null> {
+	const names = await phone.read<string[]>(NAMES);
+	if (JSON.stringify(names) !== JSON.stringify(want)) {
+		return `wanted ${JSON.stringify(want)}, got ${JSON.stringify(names)}`;
+	}
 	if (want.length === 0) {
-		return;
+		return null;
 	}
 	const box = await phone.read<{ bottom: number; top: number }>(
 		`(() => { const box = [...document.querySelectorAll('${OPEN}')].at(-1).getBoundingClientRect(); return { bottom: box.bottom, top: box.top }; })()`
 	);
-	if (box.top < 0 || box.bottom > PHONE.height) {
-		throw new Error(`${what}: off the screen, ${JSON.stringify(box)}`);
+	return box.top < 0 || box.bottom > PHONE.height
+		? `off the screen, ${JSON.stringify(box)}`
+		: null;
+}
+
+async function showing(phone: Phone, want: string[], what: string) {
+	await sleep(SETTLE_MS);
+	const from = Date.now();
+	let wrong = await wrongDrawers(phone, want);
+	while (wrong) {
+		if (Date.now() - from > SLOW_MS) {
+			throw new Error(`${what}: ${wrong}`);
+		}
+		// biome-ignore lint/performance/noAwaitInLoops: polls until the drawer is there.
+		await sleep(250);
+		wrong = await wrongDrawers(phone, want);
+	}
+	const late = Date.now() - from;
+	if (late > 250) {
+		console.log(`late  ${what}: ${SETTLE_MS + late} ms`);
 	}
 }
 

@@ -154,7 +154,7 @@ export function usePodiumStage(
 				}
 				stageRef.current = stage;
 				setStageVersion((version) => version + 1);
-				watchFrameRate();
+				watchFrameRate("podium");
 			})
 			.catch(() => {
 				if (!cancelled) {

@@ -126,7 +126,7 @@ export function useLineupCanvas({
 				}
 				stageRef.current = stage;
 				setStageVersion((version) => version + 1);
-				watchFrameRate();
+				watchFrameRate("squad");
 			})
 			.catch(() => {
 				if (!cancelled) {

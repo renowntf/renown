@@ -43,7 +43,7 @@ export function BadgeModel3D({
 		const stop = showModel(host, badgeModelFile(name), (live) => {
 			host.toggleAttribute("data-live", live);
 			if (live) {
-				watchFrameRate();
+				watchFrameRate("badge");
 			}
 		});
 		return () => {

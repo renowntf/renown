@@ -51,7 +51,7 @@ export function Currency3D({
 			(live) => {
 				box.current?.toggleAttribute("data-live", live);
 				if (live) {
-					watchFrameRate();
+					watchFrameRate("icon");
 				}
 			},
 			kind

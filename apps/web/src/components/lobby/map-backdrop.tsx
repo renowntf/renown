@@ -263,7 +263,7 @@ export function MapBackdrop({
 					canvas.dataset.visible = String(visible);
 					setState("on");
 					if (visible) {
-						watchFrameRate();
+						watchFrameRate("map");
 					}
 				},
 				propLightUrl: `/assets/maps/3d/${mapId}-props.bin`,
