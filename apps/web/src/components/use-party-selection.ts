@@ -1,11 +1,12 @@
 "use client";
 
-// The missions picked for the queue: a change shows at once and is saved
-// after a short pause, so a run of clicks is one save. Leaving the page saves
-// at once.
+// The missions picked for the queue: a change shows at once and is saved at
+// once, and the clicks right after it are one more save (lib/save-soon.ts).
 
 import type { QueueSelection } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
+
+import { saveSoon } from "@/lib/save-soon";
 
 /** Checkbox changes are saved together after this pause. */
 const SELECTION_SAVE_MS = 350;
@@ -26,65 +27,46 @@ export function usePartySelection(
 	setSelection: (selection: QueueSelection) => void;
 } {
 	const [draft, setDraft] = useState<QueueSelection | null>(null);
-	const pendingSave = useRef<{
-		selection: QueueSelection;
-		timer: number;
-	} | null>(null);
 
-	const saveSelection = useCallback(
-		async (selection: QueueSelection) => {
-			const saved = await save(selection);
-			// A newer pick made while this one was saving stays on screen. A
-			// refused one goes too: the screen shows the pick the API has.
-			setDraft((current) => (current === selection ? null : current));
-			return saved;
-		},
-		[save]
+	const latestSave = useRef(save);
+	useEffect(() => {
+		latestSave.current = save;
+	}, [save]);
+	const [saver] = useState(() =>
+		saveSoon<QueueSelection>({
+			gapMs: SELECTION_SAVE_MS,
+			pauseMs: SELECTION_SAVE_MS,
+			send: async (selection) => {
+				const saved = await latestSave.current(selection);
+				// A newer pick made while this one was saving stays on screen. A
+				// refused one goes too: the screen shows the pick the API has.
+				setDraft((current) => (current === selection ? null : current));
+				return saved;
+			},
+		})
 	);
-
-	const flushSelection = useCallback(async () => {
-		const pending = pendingSave.current;
-		if (!pending) {
-			return true;
-		}
-		window.clearTimeout(pending.timer);
-		pendingSave.current = null;
-		return await saveSelection(pending.selection);
-	}, [saveSelection]);
 
 	const setSelection = useCallback(
 		(selection: QueueSelection) => {
 			setDraft(selection);
-			if (pendingSave.current) {
-				window.clearTimeout(pendingSave.current.timer);
-			}
-			pendingSave.current = {
-				selection,
-				timer: window.setTimeout(() => {
-					void flushSelection();
-				}, SELECTION_SAVE_MS),
-			};
+			saver.change(selection);
 		},
-		[flushSelection]
+		[saver]
 	);
 
-	// A pick made just before the page goes away is saved on the way out.
-	const flush = useRef(flushSelection);
-	useEffect(() => {
-		flush.current = flushSelection;
-	}, [flushSelection]);
+	// A pick that still waits when the page goes away is saved on the way out.
 	useEffect(() => {
 		const leaving = () => {
 			if (document.visibilityState === "hidden") {
-				void flush.current();
+				void saver.flush();
 			}
 		};
 		document.addEventListener("visibilitychange", leaving);
 		return () => {
 			document.removeEventListener("visibilitychange", leaving);
-			void flush.current();
+			void saver.flush();
 		};
-	}, []);
+	}, [saver]);
 
-	return { draft, flushSelection, setSelection };
+	return { draft, flushSelection: saver.flush, setSelection };
 }

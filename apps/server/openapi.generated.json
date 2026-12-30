@@ -1746,7 +1746,7 @@
 				]
 			},
 			"put": {
-				"description": "Saves every matchmaking setting at once, at most once a second. A new ping limit also counts for a ticket already in the queue.",
+				"description": "Saves every matchmaking setting at once, at most twice a second. A new ping limit also counts for a ticket already in the queue.",
 				"operationId": "putMatchmakingSettings",
 				"requestBody": {
 					"content": {
@@ -1871,7 +1871,7 @@
 								}
 							}
 						},
-						"description": "Settings save once a second at most (see `Retry-After`)."
+						"description": "Settings save twice a second at most (see `Retry-After`)."
 					},
 					"503": {
 						"content": {

@@ -28,16 +28,17 @@ import { requireOwnSite } from "./queue";
 //       ignoreInvites, autoQueue }
 //   PUT /api/renown/matchmaking-settings  the same, every field; a site
 //       older than `autoQueue` leaves it out and the stored one stays.
-//       Signed in with Steam, from Renown, once a second at most. A new
-//       ping limit counts for a ticket already waiting in the queue too.
+//       Signed in with Steam, from Renown, twice a second at most: a
+//       change, and one more as its page goes away. A new ping limit counts
+//       for a ticket already waiting in the queue too.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "Matchmaking settings are not available right now";
 /** The limiter forgets everyone once it holds this many players. */
 const MEMORY = 10_000;
 
-/** When each player last saved. */
-const savedAt = new Map<string, number>();
+/** When each player saved last, and the time before that. */
+const savedAt = new Map<string, { before: number; last: number }>();
 
 /** Forgets the limiter (tests). */
 export function clearMatchmakingSettingsLimiter(): void {
@@ -85,9 +86,9 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 					"Invalid matchmaking settings"
 				);
 				const now = yield* Clock.currentTimeMillis;
-				const last = savedAt.get(steamId);
-				if (last !== undefined && now - last < MATCHMAKING_SETTINGS_GAP_MS) {
-					return yield* refuse(429, "Settings save once a second at most", {
+				const saves = savedAt.get(steamId);
+				if (saves && now - saves.before < MATCHMAKING_SETTINGS_GAP_MS) {
+					return yield* refuse(429, "Settings save twice a second at most", {
 						...PRIVATE,
 						"Retry-After": "1",
 					});
@@ -95,7 +96,7 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 				if (savedAt.size >= MEMORY) {
 					savedAt.clear();
 				}
-				savedAt.set(steamId, now);
+				savedAt.set(steamId, { before: saves?.last ?? 0, last: now });
 				const before = yield* database
 					.run((db) => readSettings(db, steamId))
 					.pipe(orUnavailable(UNAVAILABLE));

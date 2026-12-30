@@ -1,6 +1,8 @@
 // Is a choice kept when a merc leaves at once? On the live site this presses
 // one choice, reloads the page in the same moment (or goes to another page),
-// and reads the choice again. report.txt has one line for each try.
+// and reads the choice again. report.txt has one line for each try, with what
+// the page did on its way out, in ms after the press: "hidden" (it was told
+// that it goes away) and "sent" (the choice left for the API).
 //
 //   gh workflow run signed-in.yml -f check=hurry
 
@@ -43,8 +45,41 @@ const CHOICES: Choice[] = [
 
 const LEAVES: Record<string, (page: Page) => Promise<unknown>> = {
 	"a reload": (page) => page.reload({ timeout: PAGE_MS }),
-	"another page": (page) => page.goto(`${SITE}/rules`, { timeout: PAGE_MS }),
+	"another page": (page) => page.goto(`${SITE}/support`, { timeout: PAGE_MS }),
 };
+
+const NOTES = "renown:hurry";
+
+/** Runs in the page: notes what it does after a press, over a reload too. */
+function takeNotes(key: string) {
+	const note = (what: string) => {
+		const at = Number(sessionStorage.getItem(`${key}:at`));
+		if (at > 0) {
+			const notes = sessionStorage.getItem(key) ?? "";
+			sessionStorage.setItem(key, `${notes} ${what} ${Date.now() - at}`);
+		}
+	};
+	const { fetch: ask } = window;
+	window.fetch = (input, init) => {
+		if (init?.keepalive) {
+			note("sent");
+		}
+		return ask(input, init);
+	};
+	document.addEventListener("visibilitychange", () => {
+		note(document.visibilityState);
+	});
+}
+
+/** The notes since the last press. The next page's own are not in them. */
+async function readNotes(page: Page): Promise<string> {
+	return await page.evaluate((key) => {
+		const notes = sessionStorage.getItem(key) ?? "";
+		sessionStorage.removeItem(key);
+		sessionStorage.removeItem(`${key}:at`);
+		return notes.trim() || "nothing";
+	}, NOTES);
+}
 
 /** The choice as the page shows it; a page that is open already is read. */
 async function read(page: Page, choice: Choice): Promise<boolean> {
@@ -52,8 +87,11 @@ async function read(page: Page, choice: Choice): Promise<boolean> {
 		await page.goto(`${SITE}${choice.path}`, { timeout: PAGE_MS });
 	}
 	await page.waitForTimeout(SETTLE_MS);
-	await choice.open?.(page);
 	const box = page.locator(choice.box).first();
+	// The last try may have left it open.
+	if ((await box.count()) === 0) {
+		await choice.open?.(page);
+	}
 	await box.waitFor({ state: "attached", timeout: PAGE_MS });
 	return await box.isChecked();
 }
@@ -63,6 +101,7 @@ const browser = await openBrowser(stack);
 const context = await openScreen(browser, DESKTOP, "dark", {
 	leaving: true,
 });
+await context.addInitScript(takeNotes, NOTES);
 const page = await signIn(context, stack.merc(1, "Test Merc One"));
 await ask(page, "/api/renown/party/create", {});
 const lines: string[] = [];
@@ -77,16 +116,23 @@ for (const choice of CHOICES) {
 		let before = await read(page, choice);
 		for (let number = 1; number <= TRIES; number += 1) {
 			// A press inside the page: no wait between it and the way out.
-			await page
+			const pressed = await page
 				.locator(choice.box)
 				.first()
-				.evaluate((node) => (node as HTMLInputElement).click());
+				.evaluate((node, key) => {
+					sessionStorage.setItem(`${key}:at`, String(Date.now()));
+					(node as HTMLInputElement).click();
+					return (node as HTMLInputElement).checked;
+				}, NOTES);
 			await leave(page);
+			const notes = await readNotes(page);
 			const after = await read(page, choice);
 			const kept = after !== before;
-			before = after;
 			lost += kept ? 0 : 1;
-			say(`${kept ? "KEPT" : "LOST"} "${choice.name}" after ${way}`);
+			say(
+				`${kept ? "KEPT" : "LOST"} "${choice.name}" after ${way} (${before} to ${pressed}, then ${after}; ${notes})`
+			);
+			before = after;
 		}
 	}
 }

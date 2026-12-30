@@ -83,7 +83,7 @@ describe("Matchmaking settings", () => {
 		expect(await (await request(PATH)).json()).toEqual(DEFAULTS);
 	});
 
-	test("a change is checked and comes once a second at most", async () => {
+	test("a change is checked and comes twice a second at most", async () => {
 		signIn(leader);
 		for (const bad of [
 			{ pingLimit: 24 },
@@ -96,6 +96,7 @@ describe("Matchmaking settings", () => {
 		}
 		expect((await send(PATH, "PUT", { pingLimit: 80 })).status).toBe(400);
 		expect((await put({ pingLimit: 25 })).status).toBe(200);
+		expect((await put({ pingLimit: 80 })).status).toBe(200);
 		expect((await put({ pingLimit: 350 })).status).toBe(429);
 		setSystemTime(new Date(Date.now() + 1000));
 		expect((await put({ pingLimit: 350 })).status).toBe(200);

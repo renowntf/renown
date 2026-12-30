@@ -22,7 +22,10 @@ export const PING_LIMIT_TICKS: readonly number[] = Array.from(
 	{ length: (PING_LIMIT_MAX - PING_LIMIT_MIN) / 25 + 1 },
 	(_, index) => PING_LIMIT_MIN + index * 25
 );
-/** The API takes one settings change per player this often at most. */
+/**
+ * The site saves settings this often at most. The API takes one more in that
+ * time: the change that waits when the page goes away.
+ */
 export const MATCHMAKING_SETTINGS_GAP_MS = 1000;
 
 /**

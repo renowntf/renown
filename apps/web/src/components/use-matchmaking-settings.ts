@@ -5,8 +5,8 @@
 // /api/renown/matchmaking-settings. One store for the page: the lobby's ping
 // line, the Matchmaking settings dialog and the Esc menu all see the same
 // settings and whether the dialog is open. The settings are read once; a
-// change shows at once and is saved after a short pause, never more than once
-// a second (the API's limit). When the API pushes settings changes (Renown
+// change shows and is saved at once, and the changes right after it go
+// together a second later (lib/save-soon.ts). When the API pushes settings changes (Renown
 // events), `applySettings` is where they come in.
 
 import { env } from "@renown/env/web";
@@ -17,6 +17,8 @@ import {
 } from "@renown/game-data";
 import { useEffect, useSyncExternalStore } from "react";
 import { toast } from "sonner";
+
+import { saveSoon } from "@/lib/save-soon";
 
 /** A run of slider moves is saved together after this pause. */
 const SAVE_AFTER_MS = 400;
@@ -31,8 +33,6 @@ interface Store {
 
 let store: Store = { load: "idle", open: false, settings: null };
 const listeners = new Set<() => void>();
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-let lastSaveAt = 0;
 
 function set(next: Partial<Store>) {
 	store = { ...store, ...next };
@@ -75,13 +75,7 @@ async function load() {
 	}
 }
 
-async function save() {
-	saveTimer = null;
-	const settings = store.settings;
-	if (!settings) {
-		return;
-	}
-	lastSaveAt = Date.now();
+async function save(settings: MatchmakingSettings): Promise<boolean> {
 	try {
 		const response = await fetch(endpoint(), {
 			body: JSON.stringify(settings),
@@ -92,45 +86,43 @@ async function save() {
 			method: "PUT",
 		});
 		if (response.status === 429) {
-			scheduleSave();
-			return;
+			saver.later(settings);
+			return false;
 		}
 		if (!response.ok) {
 			toast.error("Your matchmaking settings were not saved. Try again.");
 		}
+		return response.ok;
 	} catch {
 		toast.error("Could not reach Renown to save your matchmaking settings.");
+		return false;
 	}
 }
 
-function scheduleSave() {
-	if (saveTimer !== null) {
-		clearTimeout(saveTimer);
-	}
-	const wait = Math.max(
-		SAVE_AFTER_MS,
-		lastSaveAt + MATCHMAKING_SETTINGS_GAP_MS - Date.now()
-	);
-	saveTimer = setTimeout(() => void save(), wait);
-	// Added again it is still one listener.
-	document.addEventListener("visibilitychange", saveOnLeaving);
-}
+const saver = saveSoon<MatchmakingSettings>({
+	gapMs: MATCHMAKING_SETTINGS_GAP_MS,
+	pauseMs: SAVE_AFTER_MS,
+	// What is on screen by now, which may be newer.
+	send: (settings) => save(store.settings ?? settings),
+});
 
 /** Leaving the page does not lose a change that waits for its pause. */
 function saveOnLeaving() {
-	if (document.visibilityState === "hidden" && saveTimer !== null) {
-		clearTimeout(saveTimer);
-		void save();
+	if (document.visibilityState === "hidden") {
+		void saver.flush();
 	}
 }
 
-/** Changes settings on screen now, and saves them after a short pause. */
+/** Changes settings on screen, and saves them. */
 export function updateSettings(patch: Partial<MatchmakingSettings>) {
 	if (!store.settings) {
 		return;
 	}
-	set({ settings: { ...store.settings, ...patch } });
-	scheduleSave();
+	const settings = { ...store.settings, ...patch };
+	set({ settings });
+	// Added again it is still one listener.
+	document.addEventListener("visibilitychange", saveOnLeaving);
+	saver.change(settings);
 }
 
 /**
