@@ -54,12 +54,17 @@ public void OnRenownTimerBoardResponse(HTTPResponse response, any value, const c
     bool top = GetRenownTimerAskPurpose(value) == RENOWN_TIMER_ASK_TOP;
     bool usePanel = top && client > 0 && colored;
     Panel panel = null;
+    // The panel's rows wait until it is known whether they all fit.
+    char full[RENOWN_TIMER_TOP_ROWS][RENOWN_TIMER_ROW_BYTES], brief[RENOWN_TIMER_TOP_ROWS][96];
+    char heading[192], last[64], lead[MAX_NAME_LENGTH];
+    int room, drawn, bytes;
     if (usePanel)
     {
         panel = new Panel();
-        char heading[192];
         FormatEx(heading, sizeof(heading), "Top %d: %s\n%s, any squad, all time\n ", count, title, label);
         panel.SetTitle(heading);
+        FormatEx(last, sizeof(last), "%d merc%s have a time here", finishersTotal, finishersTotal == 1 ? "" : "s");
+        room = GetRenownTimerPanelRoom(heading, last);
     }
     else if (top)
     {
@@ -78,6 +83,7 @@ public void OnRenownTimerBoardResponse(HTTPResponse response, any value, const c
         int gapMs = ReadRenownJsonInt(row, "gapMs", 0);
         FormatRenownRunTime(timeMs, time, sizeof(time));
         JoinRenownTimerSquad(row, names, sizeof(names));
+        int others = GetRenownTimerSquadLead(row, lead, sizeof(lead));
         delete row;
         if (gapMs > 0)
         {
@@ -97,7 +103,13 @@ public void OnRenownTimerBoardResponse(HTTPResponse response, any value, const c
             {
                 FormatEx(line, sizeof(line), "%d. %s %s", place, time, names);
             }
-            panel.DrawText(line);
+            if (drawn < RENOWN_TIMER_TOP_ROWS)
+            {
+                strcopy(full[drawn], sizeof(full[]), line);
+                FormatRenownTimerTopRow(brief[drawn], sizeof(brief[]), place, time, lead, others, room / (count < RENOWN_TIMER_TOP_ROWS ? count : RENOWN_TIMER_TOP_ROWS));
+                bytes += strlen(line) + 1;
+                drawn++;
+            }
         }
         else if (!top && index == 0)
         {
@@ -115,8 +127,19 @@ public void OnRenownTimerBoardResponse(HTTPResponse response, any value, const c
     delete rows;
     if (usePanel)
     {
+        for (int index = 0; index < drawn; index++)
+        {
+            if (bytes <= room)
+            {
+                panel.DrawText(full[index]);
+            }
+            else
+            {
+                panel.DrawText(brief[index]);
+            }
+        }
         panel.DrawText(" ");
-        DrawRenownPanelLine(panel, "%d merc%s have a time here", finishersTotal, finishersTotal == 1 ? "" : "s");
+        panel.DrawText(last);
         DrawRenownPanelFooter(panel);
         // Back leads to Records, where !wr, !top, !pb, !splits and !rank sit.
         panel.Send(client, RenownRecordsPanelHandler, MENU_TIME_FOREVER);

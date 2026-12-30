@@ -342,6 +342,33 @@ int FindRenownTimerClientBySteamId(const char[] steamId)
     return 0;
 }
 
+// The first merc of a board row's squad; answers how many others there are.
+int GetRenownTimerSquadLead(JSONObject row, char[] lead, int maxlen)
+{
+    strcopy(lead, maxlen, "a squad");
+    JSONArray squad = GetRenownJsonList(row, "squad");
+    if (squad == null)
+    {
+        return 0;
+    }
+    int count = squad.Length;
+    JSONObject merc = count > 0 ? view_as<JSONObject>(squad.Get(0)) : null;
+    delete squad;
+    if (merc == null)
+    {
+        return 0;
+    }
+    char steamId[24], name[MAX_NAME_LENGTH];
+    ReadRenownJsonString(merc, "steamId", steamId, sizeof(steamId));
+    if (ReadRenownJsonString(merc, "displayName", name, sizeof(name)))
+    {
+        FixRenownApiName(name, sizeof(name), steamId);
+        strcopy(lead, maxlen, name);
+    }
+    delete merc;
+    return count - 1;
+}
+
 // "A, B, C and 2 more" from a board row's squad.
 void JoinRenownTimerSquad(JSONObject row, char[] buffer, int maxlen)
 {

@@ -251,6 +251,7 @@ public void OnRenownTimerGuardChanged(ConVar convar, const char[] oldValue, cons
 }
 
 #include "renown/timer_format.inc"
+#include "renown/timer_panel_rows.inc"
 #include "renown/timer_panel_text.inc"
 #include "renown/timer_bests.inc"
 #include "renown/side_panel.inc"

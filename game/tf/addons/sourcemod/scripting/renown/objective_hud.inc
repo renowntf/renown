@@ -408,6 +408,13 @@ void DrawObjectiveHealth()
     bool on = focus != -1 && (g_CvarObjectiveHealth == null || g_CvarObjectiveHealth.BoolValue);
     if (IsTF2BossOnBar())
     {
+        // The boss takes the bar over in its own colour, not in the warning
+        // colour a low objective may have left on it.
+        int taken = g_ObjectiveHealthBar != 0 ? FindObjectiveHealthResource() : -1;
+        if (taken != -1)
+        {
+            SetEntProp(taken, Prop_Send, "m_iBossState", OBJECTIVE_HEALTH_STATE_NORMAL);
+        }
         g_ObjectiveHealthBar = 0;
         return;
     }

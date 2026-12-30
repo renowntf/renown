@@ -12,8 +12,38 @@
 // Included from menu.inc.
 
 #define RENOWN_LIVE_KEY_PLAYLIST 7
+// The most bytes of perk names on Live match, so Back and Exit still fit.
+#define RENOWN_LIVE_PERK_BYTES 160
 
 // ---- Live match --------------------------------------------------------------
+
+// Ends a long "a, b, c" list on a whole item: "a, b and 3 more".
+void CutRenownMenuList(char[] list, int maxlen, int maxBytes)
+{
+    if (strlen(list) <= maxBytes)
+    {
+        return;
+    }
+    int cut = -1, more = 0;
+    for (int index = 0; list[index] != '\0'; index++)
+    {
+        if (list[index] != ',')
+        {
+            continue;
+        }
+        // Room for " and 99 more".
+        if (index <= maxBytes - 12)
+        {
+            cut = index;
+            more = 0;
+        }
+        more++;
+    }
+    if (cut >= 0)
+    {
+        FormatEx(list[cut], maxlen - cut, " and %d more", more);
+    }
+}
 
 // This visit's own lines under the match: the head sack, the robots met and,
 // in the Gauntlet, the perks held. Then the Playlist item, when the server
@@ -36,8 +66,9 @@ void DrawRenownLiveMatchExtras(Panel panel, int client)
     DrawRenownPanelLine(panel, "Robot kinds this visit: %d met, %d destroyed", seen, destroyed);
     if (IsRenownGauntletRun())
     {
-        char perks[192];
+        char perks[512];
         FormatRenownGauntletBuild(client, perks, sizeof(perks));
+        CutRenownMenuList(perks, sizeof(perks), RENOWN_LIVE_PERK_BYTES);
         DrawRenownPanelLine(panel, "Perks: %s", perks[0] != '\0' ? perks : "none yet");
     }
     if (GetConfiguredRenownPlaylist() >= 0)
@@ -115,13 +146,19 @@ public int RenownRecordsMenuHandler(Menu menu, MenuAction action, int client, in
     {
         return 0;
     }
+    // The menu comes back first: the answer's panel then takes its place. The
+    // commands answer where they were typed, and a menu item counts as the
+    // console, which gets no panel, so ask for the chat.
+    ShowRenownRecordsMenu(client);
+    ReplySource source = SetCmdReplySource(SM_REPLY_TO_CHAT);
     RunRenownRecordsItem(client, id);
+    SetCmdReplySource(source);
     return 0;
 }
 
 // The same functions the chat commands call. A lookup answers later with a
-// panel; one that cannot run (no timed mission here) says why in chat, so
-// the menu comes back.
+// panel; one that cannot run (no timed mission here) says why in chat, and
+// the menu stays.
 void RunRenownRecordsItem(int client, const char[] id)
 {
     if (StrEqual(id, "wr"))
@@ -205,12 +242,16 @@ public int RenownSettingsMenuHandler(Menu menu, MenuAction action, int client, i
     }
     if (StrEqual(id, "hud"))
     {
+        ReplySource source = SetCmdReplySource(SM_REPLY_TO_CHAT);
         CommandRenownTimerHud(client, 0);
+        SetCmdReplySource(source);
         ShowRenownSettingsMenu(client);
     }
     else if (StrEqual(id, "panel"))
     {
+        ReplySource source = SetCmdReplySource(SM_REPLY_TO_CHAT);
         CommandRenownTimerSide(client, 0);
+        SetCmdReplySource(source);
         ShowRenownSettingsMenu(client);
     }
     else if (StrEqual(id, "callouts"))
@@ -280,6 +321,11 @@ public void RenownTest_MenuScreensMore()
     AssertTrue("!bars is registered", CommandExists("sm_bars"));
     AssertEq("!bars is no screen", view_as<int>(FindRenownScreen("sm_bars")), view_as<int>(RenownScreen_None));
     AssertEq("no command for the old currency", view_as<int>(FindRenownScreen("sm_shards")), view_as<int>(RenownScreen_None));
+    char list[64] = "Quick Hands II, Steady Aim I, Phoenix";
+    CutRenownMenuList(list, sizeof(list), 37);
+    AssertStrEq("a list that fits stays whole", list, "Quick Hands II, Steady Aim I, Phoenix");
+    CutRenownMenuList(list, sizeof(list), 36);
+    AssertStrEq("a long list ends on a whole item", list, "Quick Hands II and 2 more");
     // The records menu runs a known command for every item.
     AssertEq("records items", sizeof(g_RenownRecordsItemIds), sizeof(g_RenownRecordsItemLabels));
 }

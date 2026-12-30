@@ -89,7 +89,28 @@ void ShowRenownTimerSplits(int value, int startWave, int personalBestMs, const i
         RenownTimerTell(value, "No splits yet on {value}%s{reset} (%s)", title, label);
         return;
     }
+    if (rows > RENOWN_TIMER_MAX_SPLITS)
+    {
+        rows = RENOWN_TIMER_MAX_SPLITS;
+    }
+    char line[RENOWN_TIMER_ROW_BYTES], last[RENOWN_TIMER_ROW_BYTES], best[24], record[24];
+    FormatRenownRunTime(personalBestMs, best, sizeof(best));
+    FormatRenownRunTime(recordMs, record, sizeof(record));
+    if (personalBestMs > 0)
+    {
+        FormatEx(last, sizeof(last), "Your best: %s", best);
+    }
+    else
+    {
+        strcopy(last, sizeof(last), "You have no time here yet");
+    }
+    if (recordMs > 0)
+    {
+        Format(last, sizeof(last), "%s. Record: %s by %s", last, record, recordName[0] != '\0' ? recordName : "a squad");
+    }
     bool usePanel = client > 0 && colored;
+    bool brief = false;
+    int first = 0;
     Panel panel = null;
     if (usePanel)
     {
@@ -97,39 +118,19 @@ void ShowRenownTimerSplits(int value, int startWave, int personalBestMs, const i
         char heading[192];
         FormatEx(heading, sizeof(heading), "Your splits: %s\n%s\n ", title, label);
         panel.SetTitle(heading);
+        first = PickRenownTimerSplitRows(startWave, splits, splitCount, recordSplits, recordCount, rows, GetRenownTimerPanelRoom(heading, last), brief);
+        if (first > 0)
+        {
+            DrawRenownPanelLine(panel, "Waves before %d: sm_splits in the console", startWave + first);
+        }
     }
     else
     {
         RenownTimerTell(value, "Your splits on %s (%s), against the record:", title, label);
     }
-    char line[192], mine[24], theirs[24], delta[24];
-    for (int index = 0; index < rows && index < RENOWN_TIMER_MAX_SPLITS; index++)
+    for (int index = first; index < rows; index++)
     {
-        if (index < splitCount)
-        {
-            FormatRenownRunTime(splits[index], mine, sizeof(mine));
-        }
-        else
-        {
-            strcopy(mine, sizeof(mine), "no time");
-        }
-        if (index < recordCount)
-        {
-            FormatRenownRunTime(recordSplits[index], theirs, sizeof(theirs));
-            if (index < splitCount)
-            {
-                FormatRenownTimeDelta(splits[index] - recordSplits[index], delta, sizeof(delta));
-                FormatEx(line, sizeof(line), "Wave %d: %s  WR %s (%s)", startWave + index, mine, theirs, delta);
-            }
-            else
-            {
-                FormatEx(line, sizeof(line), "Wave %d: %s  WR %s", startWave + index, mine, theirs);
-            }
-        }
-        else
-        {
-            FormatEx(line, sizeof(line), "Wave %d: %s", startWave + index, mine);
-        }
+        FormatRenownTimerSplitRow(line, sizeof(line), startWave + index, GetRenownTimerSplitAt(splits, splitCount, index), GetRenownTimerSplitAt(recordSplits, recordCount, index), brief);
         if (usePanel)
         {
             panel.DrawText(line);
@@ -139,25 +140,10 @@ void ShowRenownTimerSplits(int value, int startWave, int personalBestMs, const i
             RenownTimerTell(value, "%s", line);
         }
     }
-    char best[24], record[24];
-    FormatRenownRunTime(personalBestMs, best, sizeof(best));
-    FormatRenownRunTime(recordMs, record, sizeof(record));
-    if (personalBestMs > 0)
-    {
-        FormatEx(line, sizeof(line), "Your best: %s", best);
-    }
-    else
-    {
-        strcopy(line, sizeof(line), "You have no time here yet");
-    }
-    if (recordMs > 0)
-    {
-        Format(line, sizeof(line), "%s. Record: %s by %s", line, record, recordName[0] != '\0' ? recordName : "a squad");
-    }
     if (usePanel)
     {
         panel.DrawText(" ");
-        panel.DrawText(line);
+        panel.DrawText(last);
         DrawRenownPanelFooter(panel);
         // Back leads to Records, where !wr, !top, !pb, !splits and !rank sit.
         panel.Send(client, RenownRecordsPanelHandler, MENU_TIME_FOREVER);
@@ -165,6 +151,6 @@ void ShowRenownTimerSplits(int value, int startWave, int personalBestMs, const i
     }
     else
     {
-        RenownTimerTell(value, "%s.", line);
+        RenownTimerTell(value, "%s.", last);
     }
 }

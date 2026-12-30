@@ -52,9 +52,11 @@ bool RenownNotificationsOn()
     return g_CvarRenownNotifications == null || g_CvarRenownNotifications.BoolValue;
 }
 
-// A new map: every player sees the live announcements again.
+// A new map: every player sees the live announcements again, and the last
+// map's end screen is over (end_screen.inc).
 void RenownNotificationsMapStart()
 {
+    ResetRenownEndScreen();
     for (int client = 0; client <= MaxClients; client++)
     {
         for (int index = 0; index < RENOWN_NOTICE_MAX; index++)

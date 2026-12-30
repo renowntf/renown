@@ -241,9 +241,12 @@ void ApplyRenownBoughtImprint(int client, int item, int slot)
     GetClientCookie(client, g_CookieWeaponSpell[slot], previousAttribute, sizeof(previousAttribute));
 #if defined _tf2attributes_included
     int weapon = GetPlayerWeaponSlot(client, slot);
-    if (weapon > MaxClients && IsValidEntity(weapon) && previousAttribute[0] != '\0' && LibraryExists("tf2attributes"))
+    // The cookie holds the shop's own id. An old spell imprint set nothing,
+    // and TF2Attrib_RemoveByName throws on a name TF2 does not know.
+    int previous = FindRenownShopItemByAttribute(previousAttribute);
+    if (weapon > MaxClients && IsValidEntity(weapon) && previous >= 0 && g_RenownShopTf2Attributes[previous][0] != '\0' && LibraryExists("tf2attributes"))
     {
-        TF2Attrib_RemoveByName(weapon, previousAttribute);
+        TF2Attrib_RemoveByName(weapon, g_RenownShopTf2Attributes[previous]);
         TF2Attrib_ClearCache(weapon);
     }
 #endif
