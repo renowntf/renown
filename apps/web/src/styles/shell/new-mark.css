@@ -77,6 +77,15 @@
 	height: 10px;
 }
 
+/* On a phone the three buttons are narrow and a long word fills one to its
+ * edges: the dot sits on the corner itself, clear of the word. */
+@media (max-width: 760px) {
+	.it-switch button > .rn-new {
+		top: -3px;
+		right: -3px;
+	}
+}
+
 /* The event's tab has its bow in that corner (smissmas/event-tab.css). */
 .rn-tabs .rn-tabs__row a[data-event-tab] .rn-count.rn-new {
 	right: auto;

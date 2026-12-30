@@ -152,7 +152,8 @@ function FolderKey({
 							Available: {count.available}
 						</span>
 						<span className="ct-folder__brief">
-							{count.completed}/{count.total} done
+							{count.completed}/{count.total}
+							<span className="ct-folder__done"> done</span>
 						</span>
 					</>
 				) : (

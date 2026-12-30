@@ -81,6 +81,18 @@
 	white-space: nowrap;
 }
 
+/* The smallest phones have no room for "done" beside the count either. */
+@container (max-width: 350px) {
+	.ct-folder__done {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}
+
 /* Hover: the folder pops as a node does. */
 .ct-folder:hover .ct-folder__icon,
 .ct-folder:focus-visible .ct-folder__icon {
