@@ -1,7 +1,8 @@
 "use client";
 
 // The missions picked for the queue: a change shows at once and is saved
-// after a short pause, so a run of clicks is one save.
+// after a short pause, so a run of clicks is one save. Leaving the page saves
+// at once.
 
 import type { QueueSelection } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -67,14 +68,23 @@ export function usePartySelection(
 		[flushSelection]
 	);
 
-	useEffect(
-		() => () => {
-			if (pendingSave.current) {
-				window.clearTimeout(pendingSave.current.timer);
+	// A pick made just before the page goes away is saved on the way out.
+	const flush = useRef(flushSelection);
+	useEffect(() => {
+		flush.current = flushSelection;
+	}, [flushSelection]);
+	useEffect(() => {
+		const leaving = () => {
+			if (document.visibilityState === "hidden") {
+				void flush.current();
 			}
-		},
-		[]
-	);
+		};
+		document.addEventListener("visibilitychange", leaving);
+		return () => {
+			document.removeEventListener("visibilitychange", leaving);
+			void flush.current();
+		};
+	}, []);
 
 	return { draft, flushSelection, setSelection };
 }

@@ -35,6 +35,8 @@ export async function askPartyDesk(
 			credentials: "include",
 			headers:
 				body === undefined ? undefined : { "Content-Type": "application/json" },
+			// A change still arrives when the player leaves the page right after.
+			keepalive: body !== undefined,
 			method: body === undefined ? "GET" : "POST",
 			signal,
 		}

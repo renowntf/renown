@@ -88,6 +88,7 @@ async function save() {
 			cache: "no-store",
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
+			keepalive: true,
 			method: "PUT",
 		});
 		if (response.status === 429) {
@@ -111,6 +112,16 @@ function scheduleSave() {
 		lastSaveAt + MATCHMAKING_SETTINGS_GAP_MS - Date.now()
 	);
 	saveTimer = setTimeout(() => void save(), wait);
+	// Added again it is still one listener.
+	document.addEventListener("visibilitychange", saveOnLeaving);
+}
+
+/** Leaving the page does not lose a change that waits for its pause. */
+function saveOnLeaving() {
+	if (document.visibilityState === "hidden" && saveTimer !== null) {
+		clearTimeout(saveTimer);
+		void save();
+	}
 }
 
 /** Changes settings on screen now, and saves them after a short pause. */
