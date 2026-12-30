@@ -68,9 +68,14 @@ export function catalogItem(itemId: string): CosmeticItem | undefined {
 		: undefined;
 }
 
-/** How the Catalog says an item is had: a card item's, or a taunt's. */
+/** How the Catalog says an item is had: a card item's, a taunt's, or that of
+ * an entry with no card slot (a pose's animated upgrade). */
 export function sourceOf(itemId: string): CosmeticSource | undefined {
-	return catalogItem(itemId)?.source ?? tauntSourcesStore.get().get(itemId);
+	return (
+		catalogItem(itemId)?.source ??
+		tauntSourcesStore.get().get(itemId) ??
+		catalogSourcesStore.get().get(itemId)
+	);
 }
 
 const noSources = () => NO_SOURCES;

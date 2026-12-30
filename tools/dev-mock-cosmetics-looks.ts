@@ -3,7 +3,7 @@
 // in memory), hand-made looks for the example mercs of the party and timer
 // mocks, and a made-up but steady look for any other merc. EXAMPLE DATA ONLY.
 
-import { SANTA_HAT } from "../packages/game-data/src/index";
+import { publicLook, SANTA_HAT } from "../packages/game-data/src/index";
 import type {
 	CosmeticLoadout,
 	CosmeticSlot,
@@ -25,6 +25,7 @@ import {
 	titles,
 } from "./dev-mock-cosmetics-wearables";
 import { EXAMPLE_MERC } from "./dev-mock-examples";
+import { mockMyTaunts } from "./dev-mock-taunts";
 
 const FREE_IDS = MOCK_CATALOG.filter((item) => item.source.kind === "free").map(
 	(item) => item.id
@@ -93,6 +94,7 @@ export function meAnswer() {
 		steamId: EXAMPLE_MERC.steamId,
 		weaponSheens: me.weaponSheens,
 		weaponsOff: me.weaponsOff,
+		...mockMyTaunts(),
 	};
 }
 
@@ -108,6 +110,7 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 		hat: "hat-officers-ushanka",
 		nameplate: "nameplate-gravel-pit",
 		paint: "paint-team-spirit",
+		pose: "pose-schadenfreude-animated",
 		profileEffect: "effect-robot-invasion",
 		title: "title-strange-wicked-nasty",
 		unusual: "unusual-sunbeams",
@@ -119,6 +122,7 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 		hat: "hat-prussian-pickelhaube",
 		nameplate: "nameplate-saxxy-gold",
 		paint: "paint-australium-gold",
+		pose: "pose-victory",
 		profileEffect: "effect-australium-rain",
 		title: "title-strange-hales-own",
 		unusual: "unusual-purple-energy",
@@ -130,6 +134,7 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 		hat: "hat-texas-ten-gallon",
 		nameplate: "nameplate-blueprint",
 		paint: "paint-mann-co-orange",
+		pose: "pose-flippin-awesome-animated",
 		profileEffect: "effect-upgrade-station",
 		title: "title-extraction-specialist",
 		unusual: "unusual-circling-tf-logo",
@@ -141,11 +146,12 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 		hat: "hat-bonk-helm",
 		nameplate: "nameplate-mann-co-paper",
 		paint: "paint-the-bitter-taste-of-defeat-and-lime",
+		pose: "pose-rock-paper-scissors",
 		profileEffect: "effect-mann-co-stamp",
 		title: "title-mission-control",
 	},
-	// Example Demo wears nothing: the Steam picture in the Casual shell.
-	"76561198000000015": {},
+	// Example Demo wears a pose only: the Steam picture in the Casual shell.
+	"76561198000000015": { pose: "pose-high-five" },
 	"76561198000000016": {
 		backdrop: "backdrop-crate",
 		banner: "banner-decoy",
@@ -153,6 +159,7 @@ const LOOKS: Record<string, CosmeticLoadout> = {
 		hat: "hat-trophy-belt",
 		nameplate: "nameplate-red-dossier",
 		paint: "paint-drably-olive",
+		pose: "pose-square-dance-animated",
 		profileEffect: "effect-tank-wreck",
 		title: "title-tank-buster",
 		unusual: "unusual-green-energy",
@@ -231,7 +238,7 @@ function generatedLook(steamId: string): CosmeticLoadout {
 
 export function lookOf(steamId: string): CosmeticLoadout {
 	if (steamId === EXAMPLE_MERC.steamId) {
-		return me.equipped;
+		return publicLook(me.equipped, me.owned);
 	}
 	return LOOKS[steamId] ?? generatedLook(steamId);
 }

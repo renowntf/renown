@@ -33,7 +33,7 @@ import { useContext, useMemo, useState } from "react";
 import { useTauntSources } from "../cosmetics/catalog-store";
 import { meStateOf, purseWords } from "../cosmetics/me-words";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
-import type { CosmeticItem } from "../cosmetics/types";
+import { type CosmeticItem, tauntsOwned } from "../cosmetics/types";
 import { useCosmeticCatalog } from "../cosmetics/use-cosmetics";
 import type { PlayGate } from "../enlistment";
 import { ownedSet } from "../lobby/taunts";
@@ -143,7 +143,7 @@ export function StoreView({
 	const { answer: mine, buy } = useMyCosmetics(authenticated);
 	const me = mine.status === "ready" ? mine.data : null;
 	const meState = meStateOf(mine);
-	const owned = useMemo(() => (me ? ownedSet(me.owned) : NO_OWNED), [me]);
+	const owned = useMemo(() => (me ? ownedSet(tauntsOwned(me)) : NO_OWNED), [me]);
 
 	const catalogAnswer = useCosmeticCatalog();
 	const catalog =

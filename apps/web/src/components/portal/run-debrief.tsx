@@ -19,7 +19,7 @@ import {
 import Image from "next/image";
 import { useMemo } from "react";
 import { mercTeam } from "../class-mark-rules";
-import { DebriefTaunts, useVictoryTaunt } from "../lobby/debrief-taunts";
+import { DebriefTaunts, useVictoryTaunts } from "../lobby/debrief-taunts";
 import { MapBackdrop } from "../lobby/map-backdrop";
 import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
@@ -74,12 +74,12 @@ export function RunDebriefView({
 	const squad = useMemo(() => debriefLineup(debrief), [debrief]);
 	// The lobby's ready marks show on the name plates (post-match-parts.tsx).
 	const lineup = usePostMatchLineup(squad, runId);
-	// You can taunt here as in the lobby, and on a win your merc plays its
-	// victory pose by itself.
+	// You can taunt here as in the lobby, and on a win every merc plays
+	// their victory pose by itself.
 	const me = lineup.find((merc) => merc.you);
 	const myKey = me?.key ?? null;
 	const myClass = me?.classId ?? null;
-	const victory = useVictoryTaunt(myKey, won, myClass);
+	const victory = useVictoryTaunts(lineup, won);
 	// The debrief sits at a signed-in address: share the mission's board,
 	// while that board has rows (board-gate.tsx).
 	const title = missionName(run, mapLabel);

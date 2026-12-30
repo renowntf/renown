@@ -198,7 +198,9 @@ A hat goes on any model that has a head. The Sentry Buster and the Tank wear the
 
 ### Poses
 
-A pose is one moment of a real TF2 animation, frozen at its best frame.
+A pose is one moment of a real TF2 animation, frozen at its best frame. Your merc stands in it on the 3D stages: in the lobby, on the end screen and on your public profile. A taunt plays over the pose and ends back in it. The weapon is put away unless TF2 keeps it in hand in that animation. Your own Loadout page shows the merc holding the weapon instead, because that page is about the weapon. The Loadout and the Store preview every pose on every class.
+
+Where each pose stops and which part of the clip an animated one plays is in `apps/web/src/components/squad/poses.ts`.
 
 | Pose | From | Price |
 | --- | --- | --- |
@@ -214,21 +216,24 @@ Robot models use the same poses, so a Robot Soldier can laugh too.
 
 ### Animated avatars
 
-Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. In lists the avatar stays still, and the animation plays on the profile card, in the lobby, and when you hover a player.
+Any pose you own can be upgraded to play as a loop: the laugh actually laughs, the square dance dances. The upgrade costs as much again as the pose (an 18-bar pose becomes animated for 18 more). The loadout idle is animated for free from season level 50. The upgrade has no slot: whoever owns it is seen moving whenever they wear the pose. Public looks answer the upgrade's id in the pose slot (`publicLook` in game-data), so a stage needs no list of what a merc owns. It is bought under "Make it move" on the pose, in the Loadout and in the Store. With reduced motion or low performance mode the pose is held still.
 
 ### Taunts
 
-A taunt is a real TF2 taunt animation your merc plays in the lobby. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
+A taunt is a real TF2 taunt animation your merc plays in the lobby and on the end screen. Press G (or the Taunt button) for the taunt bar, then 1 to 8, like TF2's own taunt menu.
 
 - **Free:** each class's own weapon taunt.
 - **Bought or earned:** every other taunt is a Catalog item of kind `taunt`. Prices: 27 bars for a one-class taunt, 36 for an all-class one, 45 for a partner taunt. A taunt that was first sold as a pose (Schadenfreude) also belongs to whoever owns that pose.
+- **From TF2:** a taunt in your TF2 backpack is yours here too, without buying it, while Steam shows your backpack (`taunts` on the Steam copy, read with the loadout).
 - **Buying:** in the Store's Taunts section, each with TF2's own backpack icon (`public/assets/renown/taunt-icons`, made by `tools/taunt-icons.py` from `tools/taunt-icons.json`; the Director's Vision has no icon in TF2's files and shows the Renown rosette). A class filter narrows the shelf to what one class can play.
 - **The taunt panel:** the bar's "Get more taunts" button opens it beside your merc. Picking a taunt plays it on your merc at once, owned or not, so you can try before you buy. A taunt you do not own shows its price and a Buy in the Store button. The Store's Try it on opens the lobby with the panel up (`/?taunts`).
 - **The bar:** 8 slots. A taunt you get takes the first empty slot. In the taunt panel you move it to any slot or take it off.
 
-For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The slot arrangement is kept on the device today; it needs a taunt loadout (8 item ids) on `GET /cosmetics/me` and a way to save it.
+For the API: the site sells the taunts it has an animation for (the list in `apps/web/src/components/lobby/taunts.ts`). It matches a Catalog item to a taunt by id (`taunt-schadenfreude`, `taunt-conga`) and reads only the id and the source from the catalog. Buying is the same `POST /cosmetics/buy`. The items and their TF2 item numbers are in `packages/game-data/src/cosmetics/taunts.ts`. `GET /cosmetics/me` answers `steamTaunts` and `tauntBar`; `PUT /cosmetics/taunts` keeps the bar and the victory pose; `GET /cosmetics/victory?ids=` answers what a squad plays on a won end screen.
 
-Not built: your party seeing your taunt, partner taunts, taunts you own on Steam, and taunts in the game server.
+In a party, `POST /party/taunt` passes your taunt on to the others (event `party.taunt`). A partner taunt can be joined for 10 seconds, and both mercs then start it together; as in TF2, only the one who started it needs to own it.
+
+Not built: the second half of the partner taunts that touch (High Five, Fist Bump, Flippin' Awesome, Rock, Paper, Scissors, Skullcracker, Bear Hug, Neck Snap), where both mercs play the opening move, taunts that need a prop, and taunts in the game server.
 
 ### Rules
 

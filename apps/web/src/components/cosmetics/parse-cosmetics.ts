@@ -309,6 +309,13 @@ export function parseMeUpdate(answer: unknown): Partial<CosmeticsMe> | null {
 	if (weaponsOff) {
 		update.weaponsOff = weaponsOff;
 	}
+	const steamTaunts = ownedOf(box.steamTaunts);
+	if (steamTaunts) {
+		update.steamTaunts = steamTaunts;
+	}
+	if (record(box.tauntBar)) {
+		update.tauntBar = box.tauntBar;
+	}
 	const weaponSheens = weaponSheensOf(box.weaponSheens);
 	if (weaponSheens) {
 		update.weaponSheens = weaponSheens;
@@ -323,6 +330,7 @@ export function parseMe(answer: unknown): CosmeticsMe | null {
 		return null;
 	}
 	return {
+		...update,
 		bars: update.bars ?? 0,
 		equipped: update.equipped ?? {},
 		owned: update.owned ?? [],

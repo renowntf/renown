@@ -41,6 +41,7 @@ import {
 import { hats, paints, unusuals } from "./cosmetics/looks";
 import { withPassItems } from "./cosmetics/pass-items";
 import { levelItems, smissmasContractItems } from "./cosmetics/rewards";
+import { taunts } from "./cosmetics/taunts";
 import { titles } from "./cosmetics/titles";
 import {
 	COSMETIC_SLOTS,
@@ -52,7 +53,19 @@ import { australiums, sheens } from "./cosmetics/weapons";
 import { unsoldBackground } from "./lobby-backgrounds";
 
 export * from "./cosmetics/bars";
+export * from "./cosmetics/poses";
 export * from "./cosmetics/strange-ranks";
+export {
+	CLASS_TAUNT_ID,
+	cleanTauntBarChoice,
+	hasTaunt,
+	isPartnerTaunt,
+	isTauntId,
+	TAUNT_ALSO_WITH,
+	TAUNT_BAR_SLOTS,
+	type TauntBarChoice,
+	tauntItemsOf,
+} from "./cosmetics/taunts";
 export * from "./cosmetics/types";
 export * from "./cosmetics/weapons";
 
@@ -78,6 +91,7 @@ export const COSMETIC_CATALOG: readonly CosmeticItem[] = withPassItems([
 	...levelItems,
 	...sheens,
 	...australiums,
+	...taunts,
 	...backgrounds,
 ]);
 

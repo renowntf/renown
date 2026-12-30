@@ -8,6 +8,7 @@ import {
 	cosmeticItem,
 	FREE_COSMETIC_IDS,
 	isCosmeticSlot,
+	publicLook,
 	unsoldBackground,
 } from "@renown/game-data";
 import type { Db } from "mongodb";
@@ -24,6 +25,7 @@ import { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 import { type CosmeticRefusal, grantEarnedCosmetics } from "./cosmetics-earned";
 import { missionsClearedOn } from "./cosmetics-map-views";
 import { whole } from "./lib/stored-values";
+import { readMyTaunts } from "./taunt-store";
 export { contractBarRates, creditSyncBars } from "./cosmetics-bars";
 export { grantEarnedCosmetics, RUN_SESSIONS } from "./cosmetics-earned";
 export type { CosmeticRefusal } from "./cosmetics-earned";
@@ -51,7 +53,7 @@ export type { CosmeticRefusal } from "./cosmetics-earned";
 // - A sheen picked for one weapon is weapon-sheens-store.ts's.
 //
 // Public answers carry the equipped look only, never the balance or the
-// owned list.
+// owned list; a pose in them says by its id whether it moves (publicLookOf).
 
 // Answers ------------------------------------------------------------------
 
@@ -81,6 +83,12 @@ export function lookOf(wallet: StoredWallet | null): CosmeticLoadout {
 		}
 	}
 	return loadout;
+}
+
+/** The equipped look as others see it: a pose whose animated upgrade the merc
+ * owns answers the upgrade's id. */
+export function publicLookOf(wallet: StoredWallet | null): CosmeticLoadout {
+	return publicLook(lookOf(wallet), ownedOf(wallet));
 }
 
 /** The owned Australium weapons the merc took off. */
@@ -133,17 +141,23 @@ export async function readCosmeticsMe(
 		// The old field the migration adds into `bars`.
 		const wallet: (StoredWallet & { metalScrap?: unknown }) | null =
 			await readWallet(db, steamId);
-		return meAnswer(
-			steamId,
-			wallet && {
-				...wallet,
-				bars: whole(wallet.bars) + whole(wallet.metalScrap),
-			}
-		);
+		return {
+			...meAnswer(
+				steamId,
+				wallet && {
+					...wallet,
+					bars: whole(wallet.bars) + whole(wallet.metalScrap),
+				}
+			),
+			...(await readMyTaunts(db, steamId)),
+		};
 	}
 	await creditRewardGrantBars(db, steamId, now);
 	await grantEarnedCosmetics(db, steamId, now);
-	return meAnswer(steamId, await readWallet(db, steamId));
+	return {
+		...meAnswer(steamId, await readWallet(db, steamId)),
+		...(await readMyTaunts(db, steamId)),
+	};
 }
 
 /** Many mercs' looks at once, for lists. Mercs with no wallet wear nothing. */
@@ -160,7 +174,7 @@ export async function readLooks(
 					.toArray()) as StoredWallet[]);
 	const byId = new Map(wallets.map((wallet) => [wallet._id, wallet]));
 	return Object.fromEntries(
-		steamIds.map((id) => [id, lookOf(byId.get(id) ?? null)])
+		steamIds.map((id) => [id, publicLookOf(byId.get(id) ?? null)])
 	);
 }
 

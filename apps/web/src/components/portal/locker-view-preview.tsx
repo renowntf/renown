@@ -1,12 +1,16 @@
 "use client";
 
 // The Locker's left side: the live profile card, which changes as you hover
-// or pick an item, and the equipped slots under it.
+// or pick an item (a pose stands on your merc instead: the card does not draw
+// it), and the equipped slots under it.
+
+import { animatedPoseId } from "@renown/game-data";
 
 import { ProfileCard } from "../cosmetics/profile-card";
 import { COSMETIC_SLOTS, QUALITY_INK } from "../cosmetics/types";
 import { KIND_ONE } from "./locker-view-items";
 import type { LockerState } from "./locker-view-state";
+import { PoseStage } from "./pose-stage";
 
 /** The slots this card can show. The lobby background and the loading screen
  * are the site's, with a page of their own (lobby/lobby-looks.tsx). */
@@ -62,6 +66,7 @@ export function LockerPreview({
 		counts,
 		equipped,
 		kind,
+		me,
 		pickKind,
 		previewing,
 		previewItem,
@@ -74,11 +79,22 @@ export function LockerPreview({
 	return (
 		<aside aria-label="Card preview" className="lk-preview">
 			<div className="lk-preview__stage">
-				<ProfileCard
-					look={previewLook}
-					playEffect={previewItem?.kind === "profileEffect"}
-					size="hero"
-				/>
+				{previewItem?.kind === "pose" ? (
+					<PoseStage
+						animated={(me?.owned ?? []).includes(
+							animatedPoseId(previewItem.id) ?? ""
+						)}
+						name={previewItem.name}
+						poseId={previewItem.id}
+						steamId={previewLook.steamId}
+					/>
+				) : (
+					<ProfileCard
+						look={previewLook}
+						playEffect={previewItem?.kind === "profileEffect"}
+						size="hero"
+					/>
+				)}
 			</div>
 			<p aria-live="polite" className="lk-preview__line">
 				{previewing && previewItem ? (

@@ -4,12 +4,13 @@
 // per page, with buy, equip and wear. All are optimistic: the screen changes at
 // once and goes back if the API refuses.
 
-import { unsoldBackground } from "@renown/game-data";
+import { publicLook, unsoldBackground } from "@renown/game-data";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 import { Store } from "@/lib/shared-store";
 import { steamRequiredOf } from "@/lib/steam-required";
 
+import { adoptTauntBar, tauntBarVersion } from "../lobby/use-taunt-bar";
 import { catalogItem, loadCatalog, sourceOf } from "./catalog-store";
 import {
 	type Answer,
@@ -42,6 +43,7 @@ function loadMe(force = false): void {
 	meLoading = true;
 	meAskedAt = Date.now();
 	const version = meVersion;
+	const barVersion = tauntBarVersion();
 	askCosmetics("/me")
 		.then((reply) => {
 			if (version !== meVersion && meStore.get().status === "ready") {
@@ -67,6 +69,7 @@ function loadMe(force = false): void {
 			}
 			meSteamId = parseMeSteamId(reply?.answer) ?? meSteamId;
 			meStore.set({ data: me, status: "ready" });
+			adoptTauntBar(me.tauntBar, barVersion);
 		})
 		.catch(() => {
 			meAskedAt = 0;
@@ -84,8 +87,11 @@ function patchMe(change: (me: CosmeticsMe) => CosmeticsMe): void {
 		meStore.set({ data: next, status: "ready" });
 		// Your own row in a list or the party bar changes with the locker, with
 		// no wait for the kept look to grow old.
-		if (meSteamId && next.equipped !== current.data.equipped) {
-			setLooks([[meSteamId, { data: next.equipped, status: "ready" }]]);
+		const { equipped, owned } = current.data;
+		if (meSteamId && (next.equipped !== equipped || next.owned !== owned)) {
+			// As others see it: a pose moves once its upgrade is owned.
+			const data = publicLook(next.equipped, next.owned);
+			setLooks([[meSteamId, { data, status: "ready" }]]);
 		}
 	}
 }

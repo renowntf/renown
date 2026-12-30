@@ -11,6 +11,7 @@ import {
 	equipCosmetic,
 	lookOf,
 	meAnswer,
+	publicLookOf,
 	readCosmeticsMe,
 	readLooks,
 	wearCosmeticWeapon,
@@ -31,6 +32,7 @@ import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
 import { seasonInForce } from "../tunables-store";
 import { setWeaponSheen, weaponSheensOf } from "../weapon-sheens-store";
+import { registerCosmeticsTauntRoutes } from "./cosmetics-taunts";
 import { requireOwnSite } from "./queue";
 
 // The Locker (cosmetics-store.ts, game-data cosmetics.ts). The answers are
@@ -38,7 +40,7 @@ import { requireOwnSite } from "./queue";
 // parse-cosmetics.ts in renown-redesign).
 //
 //   GET  /api/renown/cosmetics                  the catalog { items }
-//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles, weapons off, weapon sheens
+//   GET  /api/renown/cosmetics/me               bars, owned, equipped, earned titles, weapons off, weapon sheens, taunts
 //   POST /api/renown/cosmetics/buy    { itemId }          bars only, never earned items
 //   PUT  /api/renown/cosmetics/equip  { kind, itemId | null }
 //   PUT  /api/renown/cosmetics/weapon { itemId, worn }    an owned Australium weapon, on or off
@@ -102,6 +104,7 @@ const weaponSheenSchema = z.object({
 });
 
 export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
+	registerCosmeticsTauntRoutes(app);
 	app.get(
 		"/api/renown/cosmetics",
 		route(
@@ -318,7 +321,7 @@ export function registerCosmeticsRoutes(app: Hono<AppEnv>): void {
 				);
 				return c.json(
 					{
-						equipped,
+						equipped: publicLookOf(wallet),
 						inGame: inGameItems(equipped),
 						picture: pictures[steamId] ?? null,
 						steamId,

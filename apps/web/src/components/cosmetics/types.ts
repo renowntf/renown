@@ -211,11 +211,24 @@ export interface CosmeticsMe {
 	bars: number;
 	equipped: CosmeticLoadout;
 	owned: readonly string[];
+	/** Taunt items the merc has in their TF2 backpack, when Steam says. */
+	steamTaunts?: readonly string[];
+	/** The taunt bar the API keeps, as it came (use-taunt-bar.ts reads it). */
+	tauntBar?: unknown;
 	/** The sheen picked for one weapon, by weapon id: a sheen's item id. It
 	 * wins over the sheen slot, which is on every other weapon. */
 	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons the merc took off. */
 	weaponsOff: readonly string[];
+}
+
+/** Every item that gives the merc a taunt: owned here, or on Steam. */
+export function tauntsOwned(
+	me: Pick<CosmeticsMe, "owned" | "steamTaunts"> | null
+): readonly string[] {
+	return me?.steamTaunts?.length
+		? [...me.owned, ...me.steamTaunts]
+		: (me?.owned ?? []);
 }
 
 /** True when the merc wears `item`: the one in its slot, or an owned

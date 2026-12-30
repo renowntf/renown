@@ -13,6 +13,7 @@ import type { TfClassId } from "@renown/game-data";
 import Image from "next/image";
 import { useState } from "react";
 
+import { usePlayerLook } from "../cosmetics/player-looks";
 import {
 	agoText,
 	boxBuys,
@@ -67,6 +68,7 @@ export function PublicLoadout({
 	steamId: string;
 }) {
 	const { state } = useTfLoadout(false, steamId);
+	const look = usePlayerLook(steamId);
 	const lastRun =
 		state.kind === "ready" || state.kind === "private" ? state.lastRun : null;
 	const [picked, setPicked] = useState<TfClassId | null>(null);
@@ -155,6 +157,7 @@ export function PublicLoadout({
 						classId={merc.id}
 						label={merc.label}
 						loadout={worn ?? []}
+						poseId={look.status === "ready" ? look.data.pose : undefined}
 						zoomable
 					/>
 					<p className="ld-stage__note">

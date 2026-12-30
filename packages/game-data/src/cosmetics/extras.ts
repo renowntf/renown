@@ -63,7 +63,7 @@ export const animatedPoses: CosmeticItem[] = POSES.map(([name, , price]) => ({
 	blurb:
 		price === 0
 			? "Your loadout stance, playing as a loop. Free from season level 50."
-			: `${name}, playing as a loop on your card and in the lobby.`,
+			: `${name}, playing as a loop on your profile and in the lobby.`,
 	group: "animation",
 	id: `pose-${kebab(name)}-animated`,
 	kind: "useful",

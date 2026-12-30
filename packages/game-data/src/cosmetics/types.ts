@@ -1,6 +1,8 @@
 // The shapes of the cosmetics: slots, kinds, qualities, how an item is had,
 // the item itself, a loadout and the API answers (cosmetics-api.mdx).
 
+import type { TauntBarChoice } from "./taunts";
+
 /**
  * The equip slots: one item in each, or nothing. "lobby" and "loading" are
  * the site's own backgrounds, behind the squad and while TF2 opens; the rest
@@ -25,14 +27,16 @@ export const COSMETIC_SLOTS = [
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
 /**
- * Every kind in the catalog. "model", "useful" and "australium" have no
- * equip slot: an Australium weapon is gold whenever its owner carries it.
+ * Every kind in the catalog. "model", "useful", "australium" and
+ * "taunt" have no equip slot: an Australium weapon is gold whenever its owner
+ * carries it, and taunts stand on the taunt bar (cosmetics/taunts.ts).
  */
 export const COSMETIC_KINDS = [
 	...COSMETIC_SLOTS,
 	"model",
 	"useful",
 	"australium",
+	"taunt",
 ] as const;
 export type CosmeticKind = (typeof COSMETIC_KINDS)[number];
 
@@ -153,7 +157,7 @@ export interface CosmeticItem {
 	alsoEarned?: CosmeticAlsoEarned;
 	/** One short line: what it is or what it does. */
 	blurb: string;
-	/** hat, model and australium: the classes it is for; empty means all. */
+	/** hat, model, australium and taunt: the classes it is for; empty means all. */
 	classes?: readonly string[];
 	/** paint and sheen: the colour; "team" follows RED/BLU. */
 	color?: string;
@@ -202,6 +206,10 @@ export interface CosmeticsMe {
 	equipped: CosmeticLoadout;
 	/** Item ids owned: bought, earned, and every free item. */
 	owned: readonly string[];
+	/** Taunt items the merc has in their TF2 backpack, bought here or not. */
+	steamTaunts?: readonly string[];
+	/** Where the merc put their taunts; none until they first change it. */
+	tauntBar?: TauntBarChoice;
 	/** A sheen picked for one weapon: weapon roster id -> sheen item id. */
 	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons taken off; every other owned one is worn. */

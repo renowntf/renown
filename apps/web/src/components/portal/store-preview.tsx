@@ -2,11 +2,15 @@
 
 // The Mann Co. Store's look at one good before it goes in the cart: a large
 // picture of it, then your own profile card wearing it when the card draws it;
-// a sheen on its TF2 weapon in 3D (store-sheen-stage.tsx); a lobby background
-// or loading screen as the wide picture it is; with its quality, who it is
-// for, what it costs and Add to cart.
+// a sheen on its TF2 weapon in 3D (store-sheen-stage.tsx) and a pose on a merc;
+// a lobby background or loading screen as the wide picture it is; with its
+// quality, who it is for, what it costs and Add to cart.
 
-import { type SeasonConfig, seasonKeyLabel } from "@renown/game-data";
+import {
+	animatedPoseId,
+	type SeasonConfig,
+	seasonKeyLabel,
+} from "@renown/game-data";
 import Image from "next/image";
 import type { CSSProperties } from "react";
 
@@ -29,6 +33,8 @@ import {
 	wornBy,
 } from "./locker-view-items";
 import type { LockerYou } from "./locker-view-state";
+import { PoseStage } from "./pose-stage";
+import { PoseUpgrade } from "./pose-upgrade";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { goTo, openLoadout } from "./store-nav";
@@ -123,6 +129,19 @@ function Stage({
 	if (item?.kind === "sheen") {
 		// A sheen is seen on a weapon, not on the card.
 		return <StoreSheenStage item={item} />;
+	}
+	if (item?.kind === "pose") {
+		const moves = me?.owned.includes(animatedPoseId(item.id) ?? "");
+		return (
+			<div className="mc-stage-art" data-type={good.type}>
+				<PoseStage
+					animated={moves ?? false}
+					name={item.name}
+					poseId={item.id}
+					steamId={authenticated ? you?.steamId : null}
+				/>
+			</div>
+		);
 	}
 	if (item?.image && (item.kind === "lobby" || item.kind === "loading")) {
 		// A background is seen on the site, not on the card: the whole picture,
@@ -331,6 +350,10 @@ export function StorePreview({
 							<StorePrice bars={good.bars} size="lg" />
 						</p>
 					)}
+
+					{item?.kind === "pose" ? (
+						<PoseUpgrade authenticated={authenticated} item={item} />
+					) : null}
 
 					<StoreActs>{acts}</StoreActs>
 				</div>

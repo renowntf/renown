@@ -7,44 +7,96 @@
 // Both go by the class you played the run as: a taunt of another class is
 // not on the bar, and your class's own taunt stands in for it as the pose.
 //
-// Only your own merc plays here today. The others play theirs once the API
-// carries each merc's choice.
+// The others play theirs as well: GET /api/renown/cosmetics/victory answers
+// the pose each chose. One who chose none plays their class's own taunt.
 
+import { useEffect, useState } from "react";
+
+import { askCosmetics } from "../cosmetics/cosmetics-request";
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { tauntsOwned } from "../cosmetics/types";
 import type { LineupTaunt } from "../squad/lineup-taunt";
+import { lineupTauntOf } from "./play-taunt";
 import { TauntBar } from "./taunt-bar";
 import { victoryTaunt } from "./taunt-bar-slots";
 import { useTauntBar } from "./use-taunt-bar";
+import { parseVictoryAnswer, squadVictoryTaunt } from "./victory-answer";
 
 import "../../styles/lobby-taunts.css";
 
-/**
- * Your victory pose for a run, as the lineup plays it; null when the run was
- * lost, when you are not in the squad, or while your items are still loading
- * (so a taunt you chose is never replaced by the default one). `classId` is
- * your merc's class in the lineup; null plays whatever you chose.
- */
-export function useVictoryTaunt(
-	mercKey: string | null,
-	won: boolean,
-	classId: string | null
-): LineupTaunt | null {
-	const { answer } = useMyCosmetics(mercKey !== null);
-	const save = useTauntBar();
-	if (!(mercKey && won) || answer.status === "loading") {
-		return null;
-	}
-	const taunt = victoryTaunt(
-		answer.status === "ready" ? answer.data.owned : [],
-		save,
-		classId
+const NONE: readonly LineupTaunt[] = [];
+
+/** A merc of the lineup, as far as a victory pose needs to know them. */
+interface VictoryMerc {
+	classId: string | null;
+	key: string;
+	steamId?: string | null;
+	you?: boolean;
+}
+
+/** The victory pose each of these mercs chose, by Steam id; null until the
+ * API answered. One that cannot be read counts as none chosen. */
+function useChosen(ids: string): ReadonlyMap<string, string> | null {
+	const [chosen, setChosen] = useState<ReadonlyMap<string, string> | null>(
+		null
 	);
-	return {
-		file: taunt.file,
-		loops: taunt.loops,
-		mercKey,
-		seconds: taunt.seconds,
-	};
+	useEffect(() => {
+		if (!ids) {
+			return;
+		}
+		let live = true;
+		void askCosmetics(`/victory?ids=${ids}`).then((reply) => {
+			if (live) {
+				setChosen(parseVictoryAnswer(reply?.ok ? reply.answer : null));
+			}
+		});
+		return () => {
+			live = false;
+		};
+	}, [ids]);
+	return chosen;
+}
+
+/**
+ * The victory poses of a won run, as the lineup plays them; none when the
+ * run was lost. Yours waits while your items are still loading (so a taunt
+ * you chose is never replaced by the default one), and the others' until the
+ * API said what they chose.
+ */
+export function useVictoryTaunts(
+	mercs: readonly VictoryMerc[],
+	won: boolean
+): readonly LineupTaunt[] {
+	const me = mercs.find((merc) => merc.you);
+	const { answer } = useMyCosmetics(me !== undefined);
+	const save = useTauntBar();
+	const others = won ? mercs.filter((merc) => !merc.you && merc.steamId) : [];
+	const chosen = useChosen(others.map((merc) => merc.steamId).join(","));
+	if (!won) {
+		return NONE;
+	}
+	const mine =
+		me && answer.status !== "loading"
+			? [
+					lineupTauntOf(
+						me.key,
+						victoryTaunt(
+							tauntsOwned(answer.status === "ready" ? answer.data : null),
+							save,
+							me.classId
+						)
+					),
+				]
+			: [];
+	const theirs = chosen
+		? others.map((merc) =>
+				lineupTauntOf(
+					merc.key,
+					squadVictoryTaunt(chosen.get(merc.steamId ?? ""), merc.classId)
+				)
+			)
+		: [];
+	return [...mine, ...theirs];
 }
 
 /** The taunt button and its bar, under the squad. */

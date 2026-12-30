@@ -1,0 +1,105 @@
+/* A pose on the merc himself, in the Locker and the Store (pose-stage.tsx),
+   and its animated upgrade (pose-upgrade.tsx). */
+
+.ps {
+	display: grid;
+	gap: 10px;
+	justify-items: center;
+	width: 100%;
+	min-width: 0;
+}
+
+.ps-merc {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 290px;
+}
+
+.ps-merc__canvas {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	touch-action: pan-y;
+	cursor: grab;
+	opacity: 0;
+	transition: opacity 0.4s ease;
+}
+
+.ps-merc.is-ready .ps-merc__canvas {
+	opacity: 1;
+}
+
+.ps-merc.is-failed .ps-merc__canvas {
+	display: none;
+}
+
+.ps-classes {
+	display: grid;
+	grid-template-columns: repeat(9, minmax(0, 1fr));
+	gap: 2px;
+	width: 100%;
+	max-width: 400px;
+	min-width: 0;
+	padding: 0;
+	margin: 0;
+	border: 0;
+}
+
+.ps-classes button {
+	display: grid;
+	place-items: center;
+	min-width: 0;
+	height: 44px;
+	padding: 4px;
+	cursor: pointer;
+	background: transparent;
+	border: 0;
+	border-radius: var(--rn-r-control);
+	opacity: 0.6;
+}
+
+.ps-classes button:hover,
+.ps-classes button[aria-pressed="true"] {
+	background: rgba(255, 255, 255, 0.14);
+	opacity: 1;
+}
+
+.ps-classes button:focus-visible {
+	outline: 2px solid var(--rn-cream);
+	outline-offset: -2px;
+	opacity: 1;
+}
+
+.ps-classes img {
+	width: 100%;
+	max-width: 32px;
+	height: auto;
+}
+
+.ps-upgrade {
+	display: grid;
+	gap: 6px;
+	justify-items: start;
+	padding-top: 10px;
+	margin-top: 4px;
+	border-top: 1px solid color-mix(in srgb, currentcolor 24%, transparent);
+}
+
+.ps-upgrade h4 {
+	margin: 0;
+	font-family: var(--rn-label);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	text-transform: uppercase;
+}
+
+.ps-upgrade p,
+.ps-upgrade small {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.4;
+}

@@ -69,6 +69,7 @@ export function steamCopyOf(read: ReadOutcome): StoredSteamCopy | null {
 			classes: read.loadout.classes,
 			private: false,
 			readAt: new Date(read.loadout.fetchedAt),
+			taunts: read.taunts,
 		};
 	}
 	if (read.kind === "private") {
