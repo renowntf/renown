@@ -18,12 +18,14 @@ void RegisterContractEventHooks()
     }
 }
 
-// The plugin raises these itself: the game has no such event to hook.
+// The plugin raises these itself: the game has no such event to hook. TF2
+// does send mvm_kill_robot_delivering_bomb, but only for a robot already
+// planting the bomb; the plugin raises it for every carrier (mvm_stats.inc).
 bool IsRenownOwnEvent(const char[] eventName)
 {
     return StrEqual(eventName, "renown_team_objective", false) || StrEqual(eventName, "renown_extraction", false) || StrEqual(eventName, "renown_robot_destroyed", false) || StrEqual(eventName, "renown_robot_seen", false) || StrEqual(eventName, "renown_boss_defeated", false)
         || StrEqual(eventName, "renown_gauntlet_wave", false) || StrEqual(eventName, "renown_perk_picked", false)
-        || StrEqual(eventName, "renown_head_collected", false);
+        || StrEqual(eventName, "renown_head_collected", false) || StrEqual(eventName, "mvm_kill_robot_delivering_bomb", false);
 }
 
 void HookContractEvent(const char[] eventName)
@@ -188,6 +190,10 @@ bool MatchesContractContext(int contract, Event event, const char[] eventName)
         }
         char actual[96];
         bool eventFieldMatches = GetEventText(event, g_ContractFilterFields[contract][filter], actual, sizeof(actual)) && MatchesText(actual, g_ContractFilterValues[contract][filter]);
+        if (!eventFieldMatches && StrEqual(g_ContractFilterFields[contract][filter], "weapon", false) && ReadRenownSteeredSentry(event, actual, sizeof(actual)))
+        {
+            eventFieldMatches = MatchesText(actual, g_ContractFilterValues[contract][filter]);
+        }
         bool waveFieldMatches = false;
         if (StrEqual(g_ContractFilterFields[contract][filter], "wave", false) || StrEqual(g_ContractFilterFields[contract][filter], "wave_index", false))
         {

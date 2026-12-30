@@ -111,8 +111,9 @@ const ROBOT = "renown_robot_destroyed";
 // weapon and its unlocks, so a Degreaser or a Natascha counts too. The plugin
 // reads "a|b|c" as any of them.
 const WEAPONS = {
-	fire: "flamethrower|backburner|degreaser|phlogistinator|rainblower|dragons_fury|dragons_fury_bonus",
-	minigun: "minigun|natascha|brass_beast|tomislav|long_heatmaker|iron_curtain",
+	fire: "flamethrower|backburner|degreaser|phlogistinator|rainblower|ai_flamethrower|dragons_fury|dragons_fury_bonus",
+	minigun:
+		"minigun|natascha|brass_beast|tomislav|long_heatmaker|iron_curtain|player_penetration",
 	rockets:
 		"tf_projectile_rocket|rocketlauncher_directhit|blackbox|liberty_launcher|airstrike|quake_rl|dumpster_device|cow_mangler",
 	stickybombs:
@@ -336,7 +337,8 @@ export const CLASS_MASTERY: readonly ClassMasteryDefinition[] = [
 			destroy("sniper", "Sniper", 500),
 			{
 				event: "player_death",
-				filters: as("sniper", { customkill: "1" }),
+				// 51 is a headshot with the Hitman's Heatmaker.
+				filters: as("sniper", { customkill: "1|51" }),
 				goal: 450,
 				task: "Land 450 headshots",
 			},

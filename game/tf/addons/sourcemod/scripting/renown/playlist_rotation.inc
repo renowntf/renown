@@ -193,6 +193,9 @@ void FinishRenownPlaylistRotation()
     int seconds = RoundToNearest(delay);
     if (reason == Rotation_RunEnd)
     {
+        // The queue hears at once that this mission is over, so it sends
+        // nobody here for it.
+        RequestRenownQueueHeartbeat();
         RenownChatAll("Next: {value}%s{reset} on %s in %d s", title, map, seconds);
         char announcement[192];
         FormatEx(announcement, sizeof(announcement), "NEXT UP\n%s\n%s in %d seconds", title, map, seconds);

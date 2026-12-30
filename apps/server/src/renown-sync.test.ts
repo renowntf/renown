@@ -139,6 +139,27 @@ describe("Renown server sync payload", () => {
 		).toBe(mismatch);
 	});
 
+	test("a contract is checked against the goal staff gave it", () => {
+		const goals: ReadonlyMap<string, number> = new Map([
+			["season-kill-feed", 5],
+		]);
+		const rows = [
+			[true, 5, undefined],
+			[false, 4, undefined],
+			[false, 6, "Contract progress exceeds its goal"],
+		] as const;
+		for (const [completed, progress, answer] of rows) {
+			const parsed = renownSyncPayloadSchema.safeParse({
+				...validPayload,
+				contracts: [{ completed, id: "season-kill-feed", progress }],
+			});
+			expect(parsed.success).toBe(true);
+			if (parsed.success) {
+				expect(validateRenownSyncSemantics(parsed.data, goals)).toBe(answer);
+			}
+		}
+	});
+
 	test("requires the daily streak before a weekly boost bank can be consumed", () => {
 		const parsed = renownSyncPayloadSchema.safeParse({
 			...validPayload,

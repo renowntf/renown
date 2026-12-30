@@ -139,9 +139,11 @@ describe("Star days", () => {
 		const stars = barGrants("duty-star");
 		expect(stars).toHaveLength(1);
 		expect(stars[0]).toMatchObject({ bars: 3, label: "3 Australium bars" });
-		const xpByDay = grants("daily-duty").map((grant) => grant.xp);
-		expect(xpByDay[13]).toBe(DUTY_PUNCH_XP + 1000);
-		expect(xpByDay.filter((value) => value !== DUTY_PUNCH_XP)).toHaveLength(1);
+		// Day 14 in two grants: the plugin pays at most 1,000 XP for one.
+		const xp = grants("daily-duty").map((grant) => grant.xp);
+		expect(xp).toHaveLength(15);
+		expect(xp.slice(13)).toEqual([1000, DUTY_PUNCH_XP]);
+		expect(xp.filter((value) => value !== DUTY_PUNCH_XP)).toHaveLength(1);
 		const banners = database
 			.documents("renown_daily_duty")
 			.find((duty) => duty._id === merc.steamId)?.banners;
@@ -193,7 +195,10 @@ describe("Star days", () => {
 		setAuthSession({ user: merc });
 		await punchDays(30);
 		const byDay = new Map<number, number>();
-		for (const grant of [...barGrants("duty-scrap"), ...barGrants("duty-star")]) {
+		for (const grant of [
+			...barGrants("duty-scrap"),
+			...barGrants("duty-star"),
+		]) {
 			const day = Number(String(grant._id).split(":").pop());
 			byDay.set(day, (byDay.get(day) ?? 0) + Number(grant.bars));
 		}

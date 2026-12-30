@@ -341,6 +341,13 @@ bool IsRenownChatFilterOn()
     return g_CvarRenownChatFilter != null && g_CvarRenownChatFilter.BoolValue;
 }
 
+// Renown's own line. A "[Tag]" at its start is part of a merc's name, not
+// another plugin's tag.
+bool IsRenownChatOwnLine(const char[] text)
+{
+    return strncmp(text, RENOWN_CHAT_PREFIX, strlen(RENOWN_CHAT_PREFIX)) == 0;
+}
+
 Action FilterRenownChatLine(const char[] text, const int[] players, int playersNum)
 {
     char plain[RENOWN_CHAT_LENGTH], tag[RENOWN_CHAT_FILTER_TAG], rest[RENOWN_CHAT_LENGTH];
@@ -349,7 +356,7 @@ Action FilterRenownChatLine(const char[] text, const int[] players, int playersN
     {
         return Plugin_Continue;
     }
-    if (!SplitRenownChatTag(plain, tag, sizeof(tag), rest, sizeof(rest)))
+    if (IsRenownChatOwnLine(text) || !SplitRenownChatTag(plain, tag, sizeof(tag), rest, sizeof(rest)))
     {
         if (IsRenownChatQuietLine(plain))
         {

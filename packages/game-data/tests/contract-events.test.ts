@@ -161,6 +161,8 @@ describe("contract events", () => {
 			pluginSource("contracts_events.inc").match(OWN_EVENTS)?.[1] ?? "";
 		const raised = [...own.matchAll(OWN_EVENT_NAME)].map((match) => match[1]);
 		expect(raised.length).toBeGreaterThan(5);
+		// TF2 sends this one only for a robot that is planting the bomb.
+		expect(raised).toContain("mvm_kill_robot_delivering_bomb");
 		const missing = Object.keys(PLUGIN_EVENT_FILTERS).filter(
 			(event) => !raised.includes(event)
 		);

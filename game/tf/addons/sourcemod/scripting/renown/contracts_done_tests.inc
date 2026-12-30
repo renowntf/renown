@@ -174,6 +174,16 @@ public void RenownTest_ContractsOwed()
     GetRenownContractReport(client, contract, progress, completed, period);
     int owedTooLate = g_ContractOwedPeriod[client][contract];
 
+    // The target changed after the merc counted: the report fits the new one.
+    int raised, lowered;
+    bool raisedDone, loweredDone;
+    g_ContractProgress[client][contract] = RENOWN_OWED_TEST_GOAL - 2;
+    g_ContractCompleted[client][contract] = true;
+    GetRenownContractReport(client, contract, raised, raisedDone, period);
+    g_ContractProgress[client][contract] = RENOWN_OWED_TEST_GOAL + 2;
+    g_ContractCompleted[client][contract] = false;
+    GetRenownContractReport(client, contract, lowered, loweredDone, period);
+
     // The answer brings back 8 bits of the number.
     g_RenownSyncNumber[client] = 300;
     int answeredNow = GetRenownAnsweredSync(client, ((300 & 0xFF) << 23) | 7);
@@ -207,8 +217,55 @@ public void RenownTest_ContractsOwed()
     AssertEq("too late: today's count", progress, 1);
     AssertFalse("too late: not done", completed);
     AssertEq("too late: owed no more", owedTooLate, 0);
+    AssertTrue("target raised: still done", raisedDone);
+    AssertEq("target raised: reported at the target", raised, RENOWN_OWED_TEST_GOAL);
+    AssertFalse("target lowered: not done", loweredDone);
+    AssertEq("target lowered: reported just below it", lowered, RENOWN_OWED_TEST_GOAL - 1);
     AssertEq("the number of this sync", answeredNow, 300);
     AssertEq("the number of an earlier one", answeredBefore, 250);
+}
+
+// "Stop 3 bomb carriers" counts a carrier that is still on its way, once, and
+// only in the contract's own mission.
+public void RenownTest_ContractBombCarrier()
+{
+    int contract = AddRenownDoneTestContract("loop", 3);
+    AssertTrue("room for a test contract", contract != -1);
+    strcopy(g_ContractEvent[contract], sizeof(g_ContractEvent[]), "mvm_kill_robot_delivering_bomb");
+    g_ContractFilterFields[contract][0][0] = '\0';
+    g_ContractFilterValues[contract][0][0] = '\0';
+    strcopy(g_ContractMission[contract], sizeof(g_ContractMission[]), "any");
+    BuildContractIndex();
+    int merc = CreateRenownExpTestMerc("Carrier 1");
+    int robot = CreateRenownExpTestMerc("Carrier 2");
+    Event death = CreateEvent("player_death", true);
+    bool ready = merc > 0 && robot > 0 && death != null;
+    int carrier = -1, plain = -1, elsewhere = -1;
+    if (ready)
+    {
+        g_MvmBombCarrier[robot] = true;
+        CountRenownMvmRobotKill(merc, robot, death);
+        carrier = g_ContractProgress[merc][contract];
+        CountRenownMvmRobotKill(merc, robot, death);
+        plain = g_ContractProgress[merc][contract];
+        strcopy(g_ContractMission[contract], sizeof(g_ContractMission[]), "renown_no_such_mission");
+        g_MvmBombCarrier[robot] = true;
+        CountRenownMvmRobotKill(merc, robot, death);
+        elsewhere = g_ContractProgress[merc][contract];
+    }
+    if (death != null)
+    {
+        death.Cancel();
+    }
+    DropRenownExpTestMerc(merc);
+    DropRenownExpTestMerc(robot);
+    g_ContractMission[contract][0] = '\0';
+    RemoveRenownDoneTestContract(contract);
+
+    AssertTrue("two stand-ins and the event", ready);
+    AssertEq("a carrier counts", carrier, 1);
+    AssertEq("a robot without the bomb does not", plain, 1);
+    AssertEq("nor a carrier in another mission", elsewhere, 1);
 }
 
 // Two stand-in mercs on one looping contract: the one who finished it starts

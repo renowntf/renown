@@ -2,7 +2,8 @@
 // final wave, its signature objective) and one contract for each stock MvM
 // map. Each row counts an event the plugin can credit to a merc
 // (contract-stat-events.ts). A bomb carrier counts through
-// mvm_kill_robot_delivering_bomb, which names the merc; TF2's
+// mvm_kill_robot_delivering_bomb, which the plugin raises for the merc who
+// destroys any carrier (TF2's own only fires while the bomb is planted); TF2's
 // mvm_bomb_carrier_killed names only the carrier's upgrade level. A mission
 // or map contract pays its bars (contract-bars.ts), no item, title or XP.
 

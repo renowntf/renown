@@ -111,6 +111,7 @@ public void RenownTest_BarGrantStore()
     AssertTrue("a busy API keeps them", ShouldRenownKeepBarGrants(503));
     AssertTrue("an old API keeps them", ShouldRenownKeepBarGrants(404));
     AssertTrue("a wrong token keeps them", ShouldRenownKeepBarGrants(401));
+    AssertTrue("a workshop mission keeps them", ShouldRenownKeepBarGrants(409));
     AssertFalse("paid", ShouldRenownKeepBarGrants(200));
     AssertFalse("refused for good", ShouldRenownKeepBarGrants(400));
 }

@@ -48,10 +48,12 @@
 //   {gold}   a new record
 //   {reset}  back to the normal chat colour
 // TF2 only applies colour bytes when a message starts with one, so every
-// line starts with \x01. The plain prefix marks Renown's answers in a
-// console and the server log only, never in chat.
+// line starts with \x01. The second one shows nothing: it tells the chat
+// filter that the line is Renown's own (renown/chat_filter.inc). The plain
+// prefix marks Renown's answers in a console and the server log only, never
+// in chat.
 
-#define RENOWN_CHAT_PREFIX "\x01"
+#define RENOWN_CHAT_PREFIX "\x01\x01"
 #define RENOWN_CHAT_PLAIN_PREFIX "Renown: "
 #define RENOWN_CHAT_CMD "\x0799CCFF"
 #define RENOWN_CHAT_VALUE "\x0799CC66"

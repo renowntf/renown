@@ -23,6 +23,7 @@ void RunRenownContractStoreTests()
     // Defined in contracts_done_tests.inc.
     RunRenownTestSuite("finished contracts wait for the API", RenownTest_ContractsOwed);
     RunRenownTestSuite("looping contracts start over per merc", RenownTest_LoopContracts);
+    RunRenownTestSuite("a bomb carrier counts for contracts", RenownTest_ContractBombCarrier);
 }
 
 // How many contracts of a seed file are on the list, and how many it has.

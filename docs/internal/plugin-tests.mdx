@@ -57,6 +57,7 @@ The normal build is not changed: without `RENOWN_TESTS` none of `tests.inc` is c
 | every contract counts from the start | With the contract table emptied, as on a new server: every contract of both seed files loads, and an event finds each one. The list is put back after |
 | contract saves write only what changed | Rows written per save, counts back from SQLite after empty memory (a map change or restart), counts that follow their contract by id when the list changes, a contract that leaves and comes back |
 | contract save and list costs | Prints `BENCH` lines: 32 mercs saved with every row, with two changed rows each and with none, and the contract list written row by row and in one transaction. Only the row counts are checked |
+| a bomb carrier counts for contracts | A robot destroyed with the bomb counts for "stop bomb carriers" while it still walks, once, and only in the contract's own mission |
 | finished contracts wait for the API | A daily finished before midnight is still reported for its own day after midnight and after a rejoin, goes before the new day's, stays until its own sync is answered, leaves no row, and is dropped when the API pays it no more |
 | looping contracts start over per merc | Two stand-in mercs: the one who finished starts over at the next progress, by a team objective and by another event, and the other keeps their count |
 | playlist names and formats | Popfile, map and Workshop id checks, multipliers, durations; mode and start wave only in builds with REST in Pawn |

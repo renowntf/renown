@@ -77,7 +77,7 @@ Same admin role as `/api/renown/admin/config`.
 
 - **Announcements.** The heartbeat answer (`POST /api/renown/server-heartbeat`, every 30 seconds and on map start) carries `announcements` - the live ones for audience everyone or game, as `{ id, title, body, link, severity }`. The list is read at most every 15 seconds per API process. When it cannot be read the field is left out and the plugin keeps what it had.
 - **Unread count.** The sync answer carries `notifications: { unread }` for the merc, the same count as the bell (null when it cannot be read).
-- **Plugin** (`renown/notifications.inc`). Each live announcement is shown to every player once per map as a TF2 HUD notice (stocksoup `hud_notify.inc`) and one chat line; players who join later see the live ones 20 seconds after joining. On the first sync answer after a merc joins, a merc with something unread hears "You have N new notifications at renown.tf." once. `renown_notifications 0` turns both off. An API without these fields sends nothing and nothing is shown.
+- **Plugin** (`renown/notifications.inc`). Each live announcement is shown to every player once per map as a TF2 HUD notice (stocksoup `hud_notify.inc`) and in chat, where a long text takes a few lines; players who join later see the live ones 20 seconds after joining. On the first sync answer after a merc joins, a merc with something unread hears "You have N new notifications at renown.tf." once. `renown_notifications 0` turns both off. An API without these fields sends nothing and nothing is shown.
 
 ## Calling `notify` from a new feature
 

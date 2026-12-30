@@ -26,6 +26,12 @@ public void RenownTest_ChatFilter()
     AssertFalse("no tag on a Renown line", SplitRenownChatTag("Every credit you pick up is XP", tag, sizeof(tag), rest, sizeof(rest)));
     AssertFalse("an unclosed bracket is no tag", SplitRenownChatTag("[oops", tag, sizeof(tag), rest, sizeof(rest)));
 
+    // A merc named "[Tag] Name" at the start of a Renown line is no tag.
+    FormatEx(line, sizeof(line), "%s%s", RENOWN_CHAT_PREFIX, "\x0799CC66[xX_Pro] Example Merc\x01 reached Level 5");
+    AssertTrue("a Renown line that starts with a tagged name is its own", IsRenownChatOwnLine(line));
+    AssertFalse("a coloured line of another plugin is not", IsRenownChatOwnLine("\x01\x07FFD700[AOT]\x01 Wave won."));
+    AssertFalse("a plain line of another plugin is not", IsRenownChatOwnLine("[SM] Example Merc was kicked"));
+
     // Quiet tags: BotManager and debug function names.
     AssertTrue("BotManager is internal", IsRenownChatQuietTag("BotManager"));
     AssertTrue("a timer tag is internal", IsRenownChatQuietTag("Timer_PlayerSpawn"));

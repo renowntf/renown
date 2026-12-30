@@ -16,7 +16,7 @@ import {
 	groupTickets,
 	hasHeldSlot,
 	heldCrew,
-	serverEntry,
+	playableEntry,
 	ticketPlaylists,
 } from "./matchmaking-crew";
 import {
@@ -151,7 +151,7 @@ export function planPlaylist(
 				crew,
 				entryId: ordered
 					? order.entryId
-					: (serverEntry(heartbeat, entries)?.id ?? null),
+					: (playableEntry(heartbeat, entries)?.id ?? null),
 				forming:
 					inProgress === null &&
 					(players > 0 || stillHeld > 0 || crew.size > 0),

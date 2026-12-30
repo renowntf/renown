@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { PlaylistEntry } from "@renown/game-data";
 
 import type { StoredServerHeartbeat } from "./domain";
 import {
@@ -196,6 +197,79 @@ describe("backfill: open seats in runs in progress", () => {
 			[ticket(1, { joinInProgress: false })]
 		);
 		expect(plan.seats.get(ticket(1)._id)?.inProgress).toBeNull();
+	});
+});
+
+function entry(mapId: string): PlaylistEntry {
+	return {
+		aotRouteId: null,
+		aotSide: null,
+		contractId: null,
+		difficulty: "advanced",
+		id: `missions:${mapId}`,
+		mapId,
+		mapLabel: mapId,
+		mode: "rift",
+		objective: "none",
+		popfile: null,
+		startWave: 1,
+		subtitle: "",
+		title: mapId,
+		waves: 6,
+		workshopId: null,
+	};
+}
+
+describe("backfill: a squad whose run is over", () => {
+	const MANNWORKS = entry("mvm_mannworks");
+	const DECOY = entry("mvm_decoy");
+	// The run on Mannworks was won: the squad is on until the next map loads.
+	const finished = server({
+		players: 3,
+		runInProgress: false,
+		serverId: "missions-finished",
+		status: "starting",
+	});
+	const empty = server({
+		map: "mvm_decoy",
+		serverId: "missions-empty",
+		status: "quiet",
+	});
+	const seated = (
+		merc: StoredQueueTicket,
+		heartbeats: StoredServerHeartbeat[],
+		entries: PlaylistEntry[]
+	) =>
+		planPlaylist("missions", { heartbeats, held: [], tickets: [merc] }, NOW, {
+			entries,
+		}).seats.get(merc._id);
+
+	test("a merc who asked for the finished mission gets a server that loads it", () => {
+		const merc = ticket(1, { entryIds: [MANNWORKS.id] });
+		const seat = seated(merc, [finished, empty], [MANNWORKS, DECOY]);
+		expect(seat?.serverId).toBe("missions-empty");
+		expect(seat?.order).toEqual([MANNWORKS.id]);
+		// With no other server the merc waits: this one is about to leave.
+		expect(seated(merc, [finished], [MANNWORKS, DECOY])).toBeUndefined();
+	});
+
+	test("a merc who takes any mission joins the squad for its next one", () => {
+		const seat = seated(ticket(1), [finished, empty], [MANNWORKS, DECOY]);
+		expect(seat?.serverId).toBe("missions-finished");
+		expect(seat?.entryId).toBeNull();
+	});
+
+	test("the only mission of a window comes again on the same server", () => {
+		const merc = ticket(1, { entryIds: [MANNWORKS.id] });
+		const seat = seated(merc, [finished, empty], [MANNWORKS]);
+		expect(seat?.serverId).toBe("missions-finished");
+	});
+
+	test("a squad on the mission before its first wave is still filled", () => {
+		const merc = ticket(1, { entryIds: [MANNWORKS.id] });
+		const gathering = server({ players: 3, serverId: "missions-gather" });
+		const seat = seated(merc, [gathering, empty], [MANNWORKS, DECOY]);
+		expect(seat?.serverId).toBe("missions-gather");
 	});
 });
 

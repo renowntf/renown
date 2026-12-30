@@ -32,6 +32,9 @@ import { whole } from "./lib/stored-values";
 // the XP, the day's Australium bars and the star
 // day's items.
 
+/** The plugin pays at most this much XP for one grant (birthdays.inc). */
+const XP_GRANT_MAX = 1000;
+
 /** Gives a reward grant once per key. */
 async function grantOnce(
 	db: Db,
@@ -86,21 +89,27 @@ async function payPunch(
 	now: Date,
 	values: TunableValues
 ): Promise<void> {
-	await insertOnce(
-		db.collection<StoredXpGrant>(XP_GRANTS),
-		`duty:${steamId}:${today}`,
-		{
-			createdAt: now,
-			label: punch.reward
-				? `Daily duty, day ${punch.day}: ${punch.reward.name}`
-				: `Daily duty, day ${punch.day}`,
-			paidAt: null,
-			paidBy: null,
-			source: "daily-duty",
-			steamId,
-			xp: punch.xp,
-		}
-	);
+	// In grants the plugin pays whole: a star day's XP is over its cap. The
+	// first keeps the day's key.
+	const parts = Math.ceil(punch.xp / XP_GRANT_MAX);
+	for (let part = 0; part < parts; part++) {
+		const key = `duty:${steamId}:${today}`;
+		await insertOnce(
+			db.collection<StoredXpGrant>(XP_GRANTS),
+			part === 0 ? key : `${key}:${part}`,
+			{
+				createdAt: now,
+				label: punch.reward
+					? `Daily duty, day ${punch.day}: ${punch.reward.name}`
+					: `Daily duty, day ${punch.day}`,
+				paidAt: null,
+				paidBy: null,
+				source: "daily-duty",
+				steamId,
+				xp: Math.min(XP_GRANT_MAX, punch.xp - part * XP_GRANT_MAX),
+			}
+		);
+	}
 	// The day's bars, from the one rule the site prints too (game-data
 	// dutyDayBarsWith): the punch's own and a bar star's on top. The grant
 	// keys keep their names from before bars, so a day already paid is not

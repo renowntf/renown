@@ -103,7 +103,8 @@ export const STAT_KEY_EVENTS: Readonly<
 	}),
 	giantsKilled: robots({ giant: "1" }),
 	headshots: contractEventFields("player_death", {
-		filters: { customkill: "1" },
+		// 51 is a headshot with the Hitman's Heatmaker.
+		filters: { customkill: "1|51" },
 	}),
 	healing: contractEventFields("player_healed", { amountField: "amount" }),
 	kills: contractEventFields("player_death"),

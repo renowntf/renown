@@ -51,6 +51,21 @@ describe("class mastery contracts", () => {
 		expect(pyro5?.reward?.bonusXp).toBe(2000);
 	});
 
+	test("a filter has every name TF2 gives the kill", () => {
+		const filter = (id: string, field: string) =>
+			CLASS_MASTERY_CONTRACTS.find((c) => c.id === id)?.filters?.[field]?.split(
+				"|"
+			);
+		// The Nostromo Napalmer, a shot through a robot, the Hitman's Heatmaker.
+		expect(filter("class-mastery-pyro-2", "weapon")).toContain(
+			"ai_flamethrower"
+		);
+		expect(filter("class-mastery-heavy-2", "weapon")).toContain(
+			"player_penetration"
+		);
+		expect(filter("class-mastery-sniper-2", "customkill")).toEqual(["1", "51"]);
+	});
+
 	test("the mastery contracts fit next to the stock list on a game server", () => {
 		const list = withClassMasteryContracts(CONTRACTS);
 		expect(list.length).toBe(CONTRACTS.length + 45);

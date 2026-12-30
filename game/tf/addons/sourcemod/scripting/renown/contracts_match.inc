@@ -94,6 +94,37 @@ bool GetEventText(Event event, const char[] field, char[] value, int maxlen)
     return true;
 }
 
+// TF2 names a kill by a sentry steered with the Wrangler "wrangler_kill" (or
+// "giger_counter"). Puts the name the sentry has on its own in `weapon`, such
+// as "obj_sentrygun3"; false for any other kill.
+bool ReadRenownSteeredSentry(Event event, char[] weapon, int maxlen)
+{
+    if (!IsRenownWeaponWrangledKill(weapon))
+    {
+        return false;
+    }
+    int sentry = event.GetInt("inflictor_entindex");
+    char className[64];
+    if (sentry <= MaxClients || !IsValidEntity(sentry) || !GetEntityClassname(sentry, className, sizeof(className)) || !StrEqual(className, "obj_sentrygun"))
+    {
+        return false;
+    }
+    int level = GetEntProp(sentry, Prop_Send, "m_iUpgradeLevel");
+    if (GetEntProp(sentry, Prop_Send, "m_bMiniBuilding") != 0)
+    {
+        strcopy(weapon, maxlen, "obj_minisentry");
+    }
+    else if (level > 1)
+    {
+        FormatEx(weapon, maxlen, "obj_sentrygun%d", level);
+    }
+    else
+    {
+        strcopy(weapon, maxlen, "obj_sentrygun");
+    }
+    return true;
+}
+
 bool MatchesText(const char[] actual, const char[] expected)
 {
     if (expected[0] == '\0' || StrEqual(expected, "any", false) || StrEqual(expected, "*"))
@@ -130,7 +161,7 @@ bool MatchesSingleText(const char[] actual, const char[] expected)
 // ---- The plugin's own events ------------------------------------------------
 //
 // Contracts on an event the plugin raises itself (renown_robot_destroyed,
-// renown_gauntlet_wave, renown_perk_picked, ...), matched by mode, map, the
+// renown_gauntlet_wave, renown_perk_picked, ...), matched by mode, map, mission, the
 // merc's class and wave, and the event's own fields. `filters` holds those
 // fields as "name=value;name=value"; a contract filter on a field the event
 // does not have never matches.
@@ -144,7 +175,7 @@ void AdvanceRenownPluginEventContracts(int client, const char[] eventName, int a
     for (int index = first; index < last; index++)
     {
         int contract = g_EventContracts[index];
-        if (!MatchesText(GetModeName(), g_ContractMode[contract]) || !MatchesText(g_CurrentMap, g_ContractMap[contract]) || !RenownContractFitsMerc(contract, client))
+        if (!MatchesText(GetModeName(), g_ContractMode[contract]) || !MatchesText(g_CurrentMap, g_ContractMap[contract]) || !MatchesText(g_CurrentMission, g_ContractMission[contract]) || !RenownContractFitsMerc(contract, client))
         {
             continue;
         }

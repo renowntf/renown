@@ -382,7 +382,8 @@ export function validateRenownSyncSemantics(
 		if (!definition && configuredGoal === undefined) {
 			return "Snapshot contains an unknown contract";
 		}
-		const goal = definition?.goal ?? configuredGoal ?? 0;
+		// The game server counts to the configured goal, which staff can change.
+		const goal = configuredGoal ?? definition?.goal ?? 0;
 		if (contract.progress > goal) {
 			return "Contract progress exceeds its goal";
 		}

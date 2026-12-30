@@ -235,6 +235,20 @@ public void RenownTest_ClassMasteryOrder()
         }
         g_RenownBuildingsNew = wasNew;
         g_RenownBuildingsMoved = wasMoved;
+
+        // A kill with the Wrangler counts as the sentry's own.
+        Event death = CreateEvent("player_death", true);
+        if (death != null)
+        {
+            char weapon[64] = "wrangler_kill";
+            death.SetInt("inflictor_entindex", sentry);
+            SetEntProp(sentry, Prop_Send, "m_iUpgradeLevel", 3);
+            SetEntProp(sentry, Prop_Send, "m_bMiniBuilding", 0);
+            AssertTrue("a steered sentry is found", ReadRenownSteeredSentry(death, weapon, sizeof(weapon)));
+            AssertStrEq("it is a level 3 sentry", weapon, "obj_sentrygun3");
+            AssertFalse("a kill with its own name is left alone", ReadRenownSteeredSentry(death, weapon, sizeof(weapon)));
+            death.Cancel();
+        }
         RemoveEntity(sentry);
     }
     else

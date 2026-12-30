@@ -94,6 +94,18 @@ void GetRenownContractReport(int client, int contract, int &progress, bool &comp
     progress = g_ContractProgress[client][contract];
     completed = g_ContractCompleted[client][contract];
     period = g_ContractPeriod[client][contract];
+    // Staff changed the target since: the API refuses a whole sync with a
+    // finished contract below its target or an open one at it. A mastery rank
+    // done at an older target may stay below (#216).
+    int target = g_ContractTarget[contract];
+    if (completed && (progress > target || !IsRenownMasteryContract(contract)))
+    {
+        progress = target;
+    }
+    else if (!completed && target > 0 && progress >= target)
+    {
+        progress = target - 1;
+    }
     int owed = g_ContractOwedPeriod[client][contract];
     if (owed == 0)
     {

@@ -272,6 +272,12 @@ void CountRenownMvmRobotKill(int attacker, int victim, Event event)
         if (carrier)
         {
             AddMvmStat(attacker, MvmStat_BombCarriersKilled, 1);
+            // "Stop 3 bomb carriers": TF2's own event leaves out a carrier
+            // that is still walking (IsRenownOwnEvent).
+            if (!g_RenownEventUncounted)
+            {
+                AdvanceRenownPluginEventContracts(attacker, "mvm_kill_robot_delivering_bomb", 1, "");
+            }
         }
         if (TF2_GetPlayerClass(victim) == TFClass_Medic)
         {

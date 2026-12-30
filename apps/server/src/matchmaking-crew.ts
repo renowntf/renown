@@ -189,6 +189,30 @@ export function serverEntry(
 	return onMap.length === 1 ? onMap[0] : byMission[0];
 }
 
+/**
+ * The entry a merc seated now would play on a server. A server whose run is
+ * over ("starting" with players on, heartbeat.inc) still reports the mission
+ * it finished until its next map loads, so it runs none of the window's
+ * missions: a merc who asked for that one would land on the next. A window
+ * with one mission loads the same one again.
+ */
+export function playableEntry(
+	heartbeat: Pick<
+		StoredServerHeartbeat,
+		"aotSide" | "map" | "missionId" | "players" | "status"
+	>,
+	entries: readonly PlaylistEntry[]
+): PlaylistEntry | undefined {
+	if (
+		heartbeat.status === "starting" &&
+		heartbeat.players > 0 &&
+		entries.length > 1
+	) {
+		return;
+	}
+	return serverEntry(heartbeat, entries);
+}
+
 /** Waiting tickets as the groups that are seated together, oldest first. */
 export function groupTickets(
 	tickets: readonly StoredQueueTicket[]

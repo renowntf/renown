@@ -71,6 +71,29 @@ public void RenownTest_GlobalChat()
     AssertTrue("every piece moves on and fits", moved);
     AssertEq("the longest line is printed in six pieces", pieces, 6);
 
+    // The longest announcement (600 characters) reaches chat whole
+    // (notifications.inc): 515 letters and 85 spaces.
+    char notice[601], noticePiece[RENOWN_NOTICE_CHAT_BYTES + 1];
+    for (int index = 0; index < sizeof(notice) - 1; index++)
+    {
+        notice[index] = index % 7 == 6 ? ' ' : 'a';
+    }
+    notice[sizeof(notice) - 1] = '\0';
+    int noticeAt = 0, noticeLines = 0, noticeLetters = 0;
+    // The first line shares its room with the longest title.
+    while (TakeRenownNoticePiece(notice, noticeAt, noticeLines == 0 ? RENOWN_NOTICE_CHAT_BYTES - RENOWN_NOTICE_TITLE_LENGTH + 1 : RENOWN_NOTICE_CHAT_BYTES, noticePiece, sizeof(noticePiece)))
+    {
+        noticeLines++;
+        for (int index = 0; noticePiece[index] != '\0'; index++)
+        {
+            noticeLetters += noticePiece[index] == 'a' ? 1 : 0;
+        }
+    }
+    AssertEq("no letter of a long announcement is lost", noticeLetters, 515);
+    AssertEq("a long announcement takes four lines", noticeLines, 4);
+    noticeAt = 0;
+    AssertFalse("an announcement without text has no piece", TakeRenownNoticePiece("", noticeAt, RENOWN_NOTICE_CHAT_BYTES, noticePiece, sizeof(noticePiece)));
+
     // A name is cut to whole characters.
     char name[32];
     CopyRenownGlobalChatName("Example Saxton", name, sizeof(name), 64);

@@ -95,10 +95,12 @@ void SettleRenownBarGrants(int client, int count, const char[] steamId)
 }
 
 // Whether grants stay queued after this answer: no answer, a busy API, one
-// from before the route, or a token it does not know. The rest is a grant the
-// API will never take.
+// from before the route, a token it does not know, or a workshop mission
+// (409), on which the API pays nothing. The rest is a grant the API will never
+// take.
 bool ShouldRenownKeepBarGrants(int status)
 {
     return status < 200 || (status >= 300 && status < 400) || status >= 500
-        || status == 401 || status == 403 || status == 404 || status == 408 || status == 429;
+        || status == 401 || status == 403 || status == 404 || status == 408 || status == 409
+        || status == 429;
 }
