@@ -15,6 +15,8 @@
 // clock 150 ms later, for a state that is over too soon for a picture. A
 // selector that is not on the screen is passed over; "wait:" in front of one
 // waits for it (without a click) and fails the picture when it never comes.
+// A step waits 8 seconds for its node, then is passed over ("notThere" in the
+// report). All sizes share one mock API: a click that saves needs one size.
 // SHOT_OPTIONS: no-full (the first screen only), reduced-motion, low-perf,
 // returning (a merc was signed in here last: apps/web/src/lib/merc-mark.ts).
 // SHOT_MOCK: switches of the mock API, such as "MOCK_PARTY=big"; "on" for none.
@@ -353,7 +355,16 @@ async function shoot(browser, target, size, theme) {
 			const hover = step.startsWith("hover:");
 			const [freeze, after] = FREEZE.exec(step) ?? [];
 			const node = page.locator(step.slice(hover ? 6 : (freeze?.length ?? 0))).first();
-			if (freeze && (await node.isVisible())) {
+			// A slow page draws a button late. One that never comes (a phone's button
+			// on a wide screen) is passed over, and the report names it.
+			const there = await node.waitFor({ state: "visible", timeout: 8000 }).then(
+				() => true,
+				() => false
+			);
+			if (!there) {
+				row.notThere = [...(row.notThere ?? []), step];
+			}
+			if (freeze && there) {
 				await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
 				const blocked = await node.evaluate(clickInPage);
 				if (blocked) {
@@ -367,7 +378,7 @@ async function shoot(browser, target, size, theme) {
 					const { ariaBusy, className, dataset } = found.closest("a, button") ?? found;
 					return { ariaBusy, className, data: { ...dataset }, now: Date.now() };
 				});
-			} else if (await node.isVisible()) {
+			} else if (there) {
 				await (hover ? node.hover({ timeout: 8000 }) : click(node, step, name, row));
 				await page.waitForTimeout(2500);
 			}
