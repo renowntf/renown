@@ -139,6 +139,12 @@
 	min-height: 44px;
 }
 
+.rn-form .sup-person {
+	width: auto;
+	min-height: 44px;
+	justify-self: start;
+}
+
 .sup-failed {
 	display: grid;
 	gap: 8px;

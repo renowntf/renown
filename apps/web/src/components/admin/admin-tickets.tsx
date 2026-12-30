@@ -13,7 +13,11 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { readStaffTickets } from "../support/support-api";
-import { STAFF_STATUS, TICKET_SOURCE } from "../support/ticket-words";
+import {
+	STAFF_STATUS,
+	staffStatus,
+	TICKET_SOURCE,
+} from "../support/ticket-words";
 import { useLiveRead } from "../support/use-live-read";
 import { shortWhen } from "./admin-api";
 import { useRefreshTurn } from "./admin-refresh";
@@ -115,7 +119,7 @@ export function TicketRow({ ticket }: Readonly<{ ticket: StaffTicket }>) {
 		>
 			<p className="rn-staff__name">
 				{ticket.subject}
-				<span className="rn-tag">{STAFF_STATUS[ticket.status]}</span>
+				<span className="rn-tag">{staffStatus(ticket)}</span>
 			</p>
 			<Facts
 				facts={[

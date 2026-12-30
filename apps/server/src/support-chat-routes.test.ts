@@ -26,7 +26,8 @@ import { addRow, signInStaff } from "./test-helpers/staff-session";
 
 // The support chat (routes/support-chat.ts): a ticket shown live. A player
 // writes, staff answer, and both see it without asking again; nobody else
-// reads a word of it. Example data only.
+// reads a word of it. Every message here is for a person; what the guide
+// answers is in support-guide-routes.test.ts. Example data only.
 
 useChatRoutes();
 
@@ -44,6 +45,7 @@ async function write(
 ): Promise<NonNullable<SupportChatAnswer["chat"]>> {
 	const { data, response } = await send("POST", `${CHAT}/messages`, {
 		id: id(n),
+		person: true,
 		text,
 	});
 	expect(data.error).toBeUndefined();

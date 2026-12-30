@@ -1,13 +1,19 @@
 "use client";
 
 // The messages of a support ticket, oldest first (styles/support.css): the
-// same thread for the player and for staff. Every message was typed by
-// somebody, so it is put on the page as a text node.
+// same thread for the player and for staff. Every message is put on the page
+// as a text node: somebody typed it, or it is a part of the player guide with
+// a link to the page it is from.
 
 import { env } from "@renown/env/web";
-import type { TicketFile, TicketMessage } from "@renown/game-data";
+import type {
+	TicketFile,
+	TicketGuideLink,
+	TicketMessage,
+} from "@renown/game-data";
 import { useLayoutEffect, useRef } from "react";
 
+import { docsUrl, linkTarget } from "@/lib/site";
 import { zoneClock } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
 
@@ -26,6 +32,25 @@ function Files({ files }: Readonly<{ files: readonly TicketFile[] }>) {
 						href={new URL(file.url, env.NEXT_PUBLIC_SERVER_URL).toString()}
 					>
 						{file.name}
+					</a>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+/** The page of the guide an answer is from. */
+function Sources({ links }: Readonly<{ links: readonly TicketGuideLink[] }>) {
+	return (
+		<ul className="sup-files" data-testid="support-guide-link">
+			{links.map(({ path, title }) => (
+				<li key={path}>
+					<a
+						className="rn-textlink"
+						href={docsUrl(path)}
+						{...linkTarget(docsUrl(path))}
+					>
+						Read more: {title}
 					</a>
 				</li>
 			))}
@@ -88,6 +113,7 @@ export function TicketThread({
 						</time>
 					</p>
 					<p className="sup-message__text">{message.text}</p>
+					{message.guide.length > 0 ? <Sources links={message.guide} /> : null}
 					{message.files.length > 0 ? <Files files={message.files} /> : null}
 				</li>
 			))}

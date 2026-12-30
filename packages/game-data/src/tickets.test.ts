@@ -54,6 +54,38 @@ describe("Support tickets", () => {
 		expect(parseTicketMessage({ ...message, text: 5 })).toBeNull();
 	});
 
+	test("the guide's answer leads to a page of the guide and nowhere else", () => {
+		const read = (path: string, author = "assistant") =>
+			parseTicketMessage({
+				...message,
+				author,
+				guide: [{ path, title: "Contracts: Rerolls" }],
+			})?.guide ?? [];
+		expect(read("/docs/contracts#rerolls")).toEqual([
+			{ path: "/docs/contracts#rerolls", title: "Contracts: Rerolls" },
+		]);
+		expect(read("/docs")).toHaveLength(1);
+		for (const path of [
+			"javascript:alert(1)",
+			"https://example.com/docs",
+			"//example.com/docs",
+			"/docs/../admin",
+			"/docs/contracts?next=https://example.com",
+		]) {
+			expect(read(path)).toHaveLength(0);
+		}
+		// A message of anybody else has no such link.
+		expect(read("/docs/contracts", "staff")).toHaveLength(0);
+		expect(parseTicketMessage(message)?.guide).toEqual([]);
+	});
+
+	test("the guide has the last word only when the API says so", () => {
+		const [open] = parseOwnTickets({ tickets: [ticket] }) ?? [];
+		expect(open?.assistant).toBe(false);
+		const own = { ...ticket, assistant: true };
+		expect(parseOwnTickets({ tickets: [own] })?.[0]?.assistant).toBe(true);
+	});
+
 	test("a file only ever leads to the ticket's own route", () => {
 		const file = { id: "a1", name: "shot.png", type: "image/png" };
 		const read = (url: string) =>

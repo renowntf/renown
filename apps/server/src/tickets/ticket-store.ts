@@ -168,9 +168,10 @@ export async function attachToReport(
 
 interface NewMessage {
 	at: Date;
-	author: "player" | "staff";
+	author: StoredTicketMessage["author"];
 	authorName?: string | null;
 	files?: readonly TicketFileRef[];
+	guide?: StoredTicketMessage["guide"];
 	/** The sender's own id: sent again, it is the same message. */
 	id?: string;
 	text: string;
@@ -182,7 +183,7 @@ interface SavedMessage {
 	message: StoredTicketMessage;
 }
 
-async function insertMessage(
+export async function insertMessage(
 	db: Db,
 	ticket: number,
 	input: NewMessage
@@ -195,6 +196,7 @@ async function insertMessage(
 		author: input.author,
 		authorName: input.authorName ?? null,
 		files: [...(input.files ?? [])],
+		...(input.guide ? { guide: input.guide } : {}),
 		text: body(input.text),
 		ticket,
 	};
@@ -210,11 +212,12 @@ async function insertMessage(
  * for a retry the ticket already counted. A retry after a write that stopped
  * halfway finishes it.
  */
-async function countMessage(
+export async function countMessage(
 	db: Db,
 	ticket: StoredTicket,
 	saved: SavedMessage,
-	status: TicketStatus
+	status: TicketStatus,
+	assistant = false
 ): Promise<boolean> {
 	const { at } = saved.message;
 	const result = await db.collection<StoredTicket>(TICKETS).updateOne(
@@ -223,7 +226,12 @@ async function countMessage(
 			: { _id: ticket._id },
 		{
 			$inc: { messageCount: 1 },
-			$set: { closedAt: status === "closed" ? at : null, status, updatedAt: at },
+			$set: {
+				assistant,
+				closedAt: status === "closed" ? at : null,
+				status,
+				updatedAt: at,
+			},
 		}
 	);
 	return result.matchedCount > 0;
@@ -476,6 +484,7 @@ export async function setTicketStatus(
 		{ _id: ticket._id },
 		{
 			$set: {
+				assistant: false,
 				closedAt: status === "closed" ? at : null,
 				status,
 				updatedAt: at,

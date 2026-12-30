@@ -1,6 +1,8 @@
 import { SUPPORT_CHAT_CATEGORY } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { guideReply } from "../guide/guide-answer";
+import { addGuideReply, handOverToStaff } from "./guide-messages";
 import type { StoredTicket, StoredTicketMessage } from "./ticket-model";
 import {
 	addPlayerMessage,
@@ -16,6 +18,9 @@ import {
 // control room like any other ticket. A closed chat opens again with a new
 // message for a week; after that the next message starts a new one, and the
 // old one stays in the player's tickets.
+//
+// The player guide answers a new chat first (guide/guide-answer.ts), and goes
+// on until it finds nothing, staff write, or the player asks for a person.
 
 const REOPEN_MS = 7 * 24 * 60 * 60_000;
 
@@ -74,11 +79,12 @@ export async function readChat(
 	return ticket && { messages: await readMessages(db, ticket._id), ticket };
 }
 
-/** Sends one message, opening the chat when there is none to go on with. */
+/** Sends one message, opening the chat when there is none to go on with, and
+ * lets the guide answer it when no person was asked for. */
 export async function sendChatMessage(
 	db: Db,
 	sender: ChatSender,
-	message: { id: string; text: string },
+	message: { id: string; person?: boolean; text: string },
 	now: number
 ): Promise<ChatThread | null> {
 	const { name, owner, userId } = sender;
@@ -86,22 +92,42 @@ export async function sendChatMessage(
 		const chat = await currentChat(db, owner, now);
 		if (chat) {
 			await addPlayerMessage(db, chat, message.text, [], now, message.id);
-			return;
 		}
-		await createTicket(
-			db,
-			{
-				category: SUPPORT_CHAT_CATEGORY,
-				messageId: message.id,
-				reporterName: name,
-				source: "site",
-				steamId: owner.steamId,
-				text: message.text,
-				userId,
-			},
-			[],
-			now
-		);
+		const ticket =
+			chat ??
+			(await createTicket(
+				db,
+				{
+					category: SUPPORT_CHAT_CATEGORY,
+					messageId: message.id,
+					reporterName: name,
+					source: "site",
+					steamId: owner.steamId,
+					text: message.text,
+					userId,
+				},
+				[],
+				now
+			));
+		if (!message.person && (chat === null || chat.assistant)) {
+			const reply = guideReply(message.text);
+			await addGuideReply(db, ticket, reply, message.id, now);
+		}
+	});
+	return await readChat(db, owner, now);
+}
+
+/** Leaves the chat to staff. Asked again, or with no chat, nothing changes. */
+export async function askForPerson(
+	db: Db,
+	{ owner, userId }: ChatSender,
+	now: number
+): Promise<ChatThread | null> {
+	await inTurn(userId, async () => {
+		const chat = await currentChat(db, owner, now);
+		if (chat?.assistant) {
+			await handOverToStaff(db, chat, now);
+		}
 	});
 	return await readChat(db, owner, now);
 }

@@ -24,7 +24,7 @@ import {
 	SupportWait,
 } from "./support-parts";
 import { TicketThread } from "./ticket-thread";
-import { PLAYER_NAMES, PLAYER_STATUS, TICKET_SOURCE } from "./ticket-words";
+import { PLAYER_NAMES, playerStatus, TICKET_SOURCE } from "./ticket-words";
 import { useLiveRead } from "./use-live-read";
 
 /** What a signed-in player sees, or the sign-in step. */
@@ -59,7 +59,7 @@ export function TicketRows({
 						<span>
 							{[
 								`#${ticket.number}`,
-								PLAYER_STATUS[ticket.status],
+								playerStatus(ticket),
 								TICKET_SOURCE[ticket.source],
 								zoneClock(ticket.updatedAt, now, zone),
 							].join(" · ")}
@@ -117,7 +117,7 @@ export function OwnThread({
 						.filter(Boolean)
 						.join(" · ")}
 				</span>
-				<b>{PLAYER_STATUS[ticket.status]}</b>
+				<b>{playerStatus(ticket)}</b>
 			</p>
 			<TicketThread
 				messages={messages}

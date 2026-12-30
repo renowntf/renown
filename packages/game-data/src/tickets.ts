@@ -30,10 +30,26 @@ export interface TicketFile {
 	url: string;
 }
 
+/** Who wrote a message. "assistant" is a search of the player guide, no
+ * person: it answers first in the support chat. */
+export const TICKET_AUTHORS = ["player", "staff", "assistant"] as const;
+export type TicketAuthor = (typeof TICKET_AUTHORS)[number];
+
+/** The page of the guide an answer is from. */
+export interface TicketGuideLink {
+	/** On the docs site, "/docs/contracts#rerolls". */
+	path: string;
+	title: string;
+}
+
+const GUIDE_PATH = /^\/docs(?:\/[a-z0-9-]+)?(?:#[\p{L}\p{N}_-]+)?$/u;
+
 export interface TicketMessage {
 	at: string;
-	author: "player" | "staff";
+	author: TicketAuthor;
 	files: TicketFile[];
+	/** The assistant's source. Nobody else's message has it. */
+	guide: TicketGuideLink[];
 	id: string;
 	/** Who answered. Staff only: a player's answer never has it. */
 	name: string | null;
@@ -42,6 +58,8 @@ export interface TicketMessage {
 
 /** A ticket as its player sees it. */
 export interface PlayerTicket {
+	/** The guide answered last, and nobody asked for a person. */
+	assistant: boolean;
 	category: string | null;
 	createdAt: string;
 	map: string | null;
@@ -98,6 +116,15 @@ function parseFile(value: unknown): TicketFile | null {
 		: null;
 }
 
+function parseGuideLink(value: unknown): TicketGuideLink | null {
+	if (!isRecord(value)) {
+		return null;
+	}
+	const path = str(value.path);
+	const title = str(value.title);
+	return path && title && GUIDE_PATH.test(path) ? { path, title } : null;
+}
+
 export function parseTicketMessage(value: unknown): TicketMessage | null {
 	if (!isRecord(value)) {
 		return null;
@@ -105,13 +132,14 @@ export function parseTicketMessage(value: unknown): TicketMessage | null {
 	const at = str(value.at);
 	const id = str(value.id);
 	const text = str(value.text);
-	const author =
-		value.author === "player" || value.author === "staff" ? value.author : null;
-	return at && id && author && text !== null
+	const { author } = value;
+	return at && id && oneOf(TICKET_AUTHORS, author) && text !== null
 		? {
 				at,
 				author,
 				files: parsedList(value.files, parseFile),
+				guide:
+					author === "assistant" ? parsedList(value.guide, parseGuideLink) : [],
 				id,
 				name: str(value.name),
 				text,
@@ -133,6 +161,7 @@ export function parsePlayerTicket(value: unknown): PlayerTicket | null {
 		createdAt &&
 		updatedAt
 		? {
+				assistant: value.assistant === true,
 				category: str(value.category),
 				createdAt,
 				map: str(value.map),

@@ -11,6 +11,7 @@ import {
 } from "../http";
 import { Database } from "../services/database";
 import {
+	askForPerson,
 	type ChatThread,
 	readChat,
 	sendChatMessage,
@@ -31,13 +32,18 @@ import {
 // signed-in player's own chat with staff, on every device they sign in on.
 //
 //   GET  /api/renown/support/chat           the chat that goes on, or null
-//   POST /api/renown/support/chat/messages  { id, text }: the next message;
+//   POST /api/renown/support/chat/messages  { id, text, person? }: the next
+//       message; `person` keeps the guide quiet and leaves it to staff;
 //       the first one opens the chat. `id` is a UUID the page makes, so a
 //       message sent again after a lost answer is stored once. Answers the
 //       whole chat.
+//   POST /api/renown/support/chat/person    the player wants a person: the
+//       guide is quiet from here on. Answers the whole chat.
 //
-// People answer, no program does. What is new comes on the topic
-// `support:me` (tickets/ticket-events.ts); the page then reads this again.
+// The guide answers first (guide/guide-answer.ts), as "assistant" and never
+// in a person's name; staff see every chat and answer the rest. What is new
+// comes on the topic `support:me` (tickets/ticket-events.ts); the page then
+// reads this again.
 
 /** The chat as its player sees it: no staff names, no other ids. */
 function chatView(chat: ChatThread | null) {
@@ -92,6 +98,26 @@ export function registerSupportChatRoutes(app: Hono<AppEnv>): void {
 				return c.json(
 					{ chat: chatView(chat), notifies: Boolean(owner.steamId) },
 					201,
+					NO_STORE
+				);
+			})
+		)
+	);
+
+	app.post(
+		"/api/renown/support/chat/person",
+		route(
+			Effect.fn("POST /api/renown/support/chat/person")(function* (c) {
+				const { name, owner, userId } = yield* ownerOf(c);
+				yield* requireJson(c, "Request must be JSON");
+				const now = yield* Clock.currentTimeMillis;
+				const database = yield* Database;
+				const chat = yield* database
+					.run((db) => askForPerson(db, { name, owner, userId }, now))
+					.pipe(orUnavailable(UNAVAILABLE));
+				return c.json(
+					{ chat: chatView(chat), notifies: Boolean(owner.steamId) },
+					200,
 					NO_STORE
 				);
 			})

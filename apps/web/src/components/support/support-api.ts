@@ -46,13 +46,26 @@ export interface OutgoingMessage {
 }
 
 export function sendSupportMessage(
-	message: OutgoingMessage
+	message: OutgoingMessage & {
+		/** For staff: the guide does not answer it. */
+		person?: boolean;
+	}
 ): Promise<ChatResult<SupportChatAnswer>> {
 	return ask(
 		"/api/renown/support/chat/messages",
 		{ body: message, method: "POST" },
 		parseSupportChat,
 		NOT_SENT
+	);
+}
+
+/** The guide is quiet from here on, and staff have the chat. */
+export function askForPerson(): Promise<ChatResult<SupportChatAnswer>> {
+	return ask(
+		"/api/renown/support/chat/person",
+		{ body: {}, method: "POST" },
+		parseSupportChat,
+		"Staff were not asked. Try again."
 	);
 }
 

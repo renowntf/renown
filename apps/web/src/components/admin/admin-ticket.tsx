@@ -18,7 +18,7 @@ import {
 	readStaffTicket,
 } from "../support/support-api";
 import { TicketThread } from "../support/ticket-thread";
-import { STAFF_STATUS, TICKET_SOURCE } from "../support/ticket-words";
+import { staffStatus, TICKET_SOURCE } from "../support/ticket-words";
 import { useLiveRead } from "../support/use-live-read";
 import { shortWhen } from "./admin-api";
 import { Facts } from "./admin-rows";
@@ -32,7 +32,7 @@ function TicketFacts({ ticket }: Readonly<{ ticket: StaffTicket }>) {
 		<>
 			<Facts
 				facts={[
-					STAFF_STATUS[ticket.status],
+					staffStatus(ticket),
 					ticket.reporterName,
 					TICKET_SOURCE[ticket.source],
 					ticket.category,
@@ -116,6 +116,7 @@ export function AdminTicket({ number }: Readonly<{ number: number }>) {
 			<TicketThread
 				messages={messages}
 				names={{
+					assistant: "Renown guide",
 					player: ticket.reporterName ?? "Player",
 					staff: "Staff",
 				}}

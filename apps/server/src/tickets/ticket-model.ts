@@ -1,6 +1,8 @@
 import {
 	TICKET_STATUSES,
 	TICKET_TEXT_MAX,
+	type TicketAuthor,
+	type TicketGuideLink,
 	type TicketSource,
 	type TicketStatus,
 } from "@renown/game-data";
@@ -41,6 +43,9 @@ export interface TicketFileRef {
 
 export interface StoredTicket {
 	_id: number;
+	/** The guide answered last, and nobody asked for a person
+	 * (guide-messages.ts). Tickets from before it have no such field. */
+	assistant?: boolean;
 	category: string | null;
 	closedAt: Date | null;
 	createdAt: Date;
@@ -67,10 +72,12 @@ export interface StoredTicket {
 export interface StoredTicketMessage {
 	_id: string;
 	at: Date;
-	author: "player" | "staff";
+	author: TicketAuthor;
 	/** Staff only: who answered, shown to staff, never to the player. */
 	authorName: string | null;
 	files: TicketFileRef[];
+	/** The assistant only: the page of the guide its answer is from. */
+	guide?: TicketGuideLink[];
 	text: string;
 	ticket: number;
 }
@@ -169,8 +176,10 @@ export function fileUrl(ticket: number, fileId: string): string {
 
 export interface TicketMessageView {
 	at: string;
-	author: "player" | "staff";
+	author: TicketAuthor;
 	files: (TicketFileRef & { url: string })[];
+	/** The assistant only. */
+	guide?: TicketGuideLink[];
 	id: string;
 	/** Staff only. */
 	name?: string | null;
@@ -180,6 +189,7 @@ export interface TicketMessageView {
 /** A ticket as its player sees it: no staff names, no other ids. */
 export function playerTicketView(ticket: StoredTicket) {
 	return {
+		assistant: ticket.assistant === true,
 		category: ticket.category,
 		closedAt: ticket.closedAt?.toISOString() ?? null,
 		createdAt: ticket.createdAt.toISOString(),
@@ -222,6 +232,7 @@ export function messageView(
 			...file,
 			url: fileUrl(message.ticket, file.id),
 		})),
+		...(message.guide ? { guide: message.guide } : {}),
 		id: message._id,
 		...(forStaff ? { name: message.authorName } : {}),
 		text: message.text,
@@ -248,8 +259,11 @@ export const playerReplySchema = z.object({
 	text: z.string().trim().min(1).max(TEXT_MAX),
 });
 
-/** A message of the support chat: always with its id, so a retry is safe. */
-export const chatMessageSchema = playerReplySchema.required();
+/** A message of the support chat: always with its id, so a retry is safe.
+ * `person` is for staff: the guide does not answer it. */
+export const chatMessageSchema = playerReplySchema
+	.required()
+	.extend({ person: z.boolean().optional() });
 
 /** A ticket the Steam bot opens for the player who messaged it. */
 export const botTicketSchema = z.object({

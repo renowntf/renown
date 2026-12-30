@@ -1,18 +1,26 @@
 "use client";
 
 // Chat with support (app/support): a support ticket shown live. The player
-// writes, staff answer in the control room (components/admin/admin-ticket.tsx)
-// and the answer appears here without a refresh. The thread is on the server,
+// writes, and the guide answers first, as a search of its pages and never as
+// a person (apps/server guide/guide-answer.ts). "Talk to a person", or a
+// message it finds nothing for, leaves the chat to staff, who answer in the
+// control room (components/admin/admin-ticket.tsx); the answer appears here
+// without a refresh. The thread is on the server,
 // so it is the same after closing the page and on another device. It never
 // says that somebody is online: staff answer when they are around.
 
 import type { SupportChatAnswer } from "@renown/game-data";
 import Link from "next/link";
+import { useState } from "react";
 
 import { useSession } from "@/lib/use-session";
 
 import { MessageComposer } from "./message-composer";
-import { readSupportChat, sendSupportMessage } from "./support-api";
+import {
+	askForPerson,
+	readSupportChat,
+	sendSupportMessage,
+} from "./support-api";
 import {
 	SupportFailed,
 	SupportSheet,
@@ -20,23 +28,23 @@ import {
 	SupportWait,
 } from "./support-parts";
 import { TicketThread } from "./ticket-thread";
-import { PLAYER_NAMES, PLAYER_STATUS } from "./ticket-words";
+import { PLAYER_NAMES, playerStatus } from "./ticket-words";
 import { useLiveRead } from "./use-live-read";
 
 /** Where the answer comes, as it is for this account. */
 export function AnswerNote({ notifies }: Readonly<{ notifies: boolean }>) {
 	return notifies ? (
 		<p>
-			You can close this page. The answer stays here and also comes as a
-			notification.
+			You can close this page. Every answer stays here, and one from staff also
+			comes as a notification.
 		</p>
 	) : (
 		<p>
-			You can close this page. The answer stays here.{" "}
+			You can close this page. Every answer stays here.{" "}
 			<Link className="rn-textlink" href="/account">
 				Connect Steam
 			</Link>{" "}
-			to get a notification too.
+			to get a notification when staff answer.
 		</p>
 	);
 }
@@ -54,7 +62,7 @@ export function SupportChatBody({
 				<>
 					<p className="rn-form__fact sup-fact">
 						<span>Ticket #{chat.ticket.number}</span>
-						<b>{PLAYER_STATUS[chat.ticket.status]}</b>
+						<b>{playerStatus(chat.ticket)}</b>
 					</p>
 					<TicketThread
 						messages={chat.messages}
@@ -68,16 +76,41 @@ export function SupportChatBody({
 				</>
 			) : (
 				<p>
-					Say what happened, on which map and when. A Steam link or an error id
-					helps too.
+					Ask how something works. Or say what went wrong, on which map and when:
+					staff read that. A Steam link or an error id helps too.
 				</p>
 			)}
 		</>
 	);
 }
 
+/** The way past the guide: a button while it answers, else who reads. */
+export function PersonStep({
+	busy,
+	isWithStaff,
+	onAsk,
+}: Readonly<{ busy: boolean; isWithStaff: boolean; onAsk: () => void }>) {
+	return isWithStaff ? (
+		<p data-testid="support-with-staff">Staff read what you write here.</p>
+	) : (
+		<button
+			className="rn-btn sup-person"
+			data-testid="support-person"
+			disabled={busy}
+			onClick={onAsk}
+			type="button"
+		>
+			Talk to a person
+		</button>
+	);
+}
+
 function SignedInChat() {
 	const { data, error, reload } = useLiveRead(readSupportChat, "support:me");
+	/** Asked for before the first message: that one goes to staff. */
+	const [wantsPerson, setWantsPerson] = useState(false);
+	const [busy, setBusy] = useState(false);
+	const [refusal, setRefusal] = useState("");
 	if (!data) {
 		return error ? (
 			<SupportFailed onRetry={() => void reload()} text={error.text} />
@@ -85,6 +118,21 @@ function SignedInChat() {
 			<SupportWait />
 		);
 	}
+	const isWithStaff = data.chat ? !data.chat.ticket.assistant : wantsPerson;
+
+	async function ask() {
+		setRefusal("");
+		if (!data?.chat) {
+			setWantsPerson(true);
+			return;
+		}
+		setBusy(true);
+		const asked = await askForPerson();
+		setRefusal(asked.ok ? "" : asked.error);
+		await reload();
+		setBusy(false);
+	}
+
 	return (
 		<>
 			<SupportChatBody answer={data} now={Date.now()} />
@@ -94,15 +142,27 @@ function SignedInChat() {
 			<MessageComposer
 				label="Write to support"
 				onSend={async (message) => {
-					const sent = await sendSupportMessage(message);
+					const sent = await sendSupportMessage(
+						isWithStaff ? { ...message, person: true } : message
+					);
 					if (!sent.ok) {
 						return sent.error;
 					}
 					await reload();
 					return null;
 				}}
-				placeholder="Write to staff"
+				placeholder={isWithStaff ? "Write to staff" : "Ask a question"}
 			/>
+			<PersonStep
+				busy={busy}
+				isWithStaff={isWithStaff}
+				onAsk={() => void ask()}
+			/>
+			{refusal ? (
+				<p className="rn-field__error" role="alert">
+					{refusal}
+				</p>
+			) : null}
 			<Link className="rn-textlink" href="/account/tickets">
 				All your tickets
 			</Link>
@@ -115,8 +175,9 @@ export function SupportChat() {
 	return (
 		<SupportSheet kicker="Renown staff" title="Chat with support">
 			<p>
-				You write with the people who run Renown, not with a bot. They answer
-				when they are around, so it can take a while.
+				The Renown guide answers first and at once. It is a search, not a
+				person. Staff see every chat and answer what the guide cannot, when
+				they are around.
 			</p>
 			{isPending ? <SupportWait /> : null}
 			{isPending || session?.user ? null : (

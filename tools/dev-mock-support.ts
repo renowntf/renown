@@ -4,9 +4,11 @@
 //
 //   GET  /api/renown/support/chat            the example chat
 //   POST /api/renown/support/chat/messages   { id, text } goes on with it
+//   POST /api/renown/support/chat/person     leaves the chat to staff
 //   GET  /api/renown/tickets                 the example merc's tickets
 //   GET  /api/renown/tickets/:number         one of them
 //   MOCK_CHAT=none                           no chat yet, as on a first visit
+//   MOCK_CHAT=guide                          the guide answered the first question
 
 import {
 	type PlayerTicket,
@@ -29,12 +31,14 @@ function message(
 	id: string,
 	author: TicketMessage["author"],
 	age: number,
-	text: string
+	text: string,
+	guide: TicketMessage["guide"] = []
 ): TicketMessage {
 	return {
 		at: ago(age),
 		author,
 		files: [],
+		guide,
 		id,
 		name: author === "staff" ? "Example Staff" : null,
 		text,
@@ -47,6 +51,7 @@ function ticket(
 	own: Partial<PlayerTicket>
 ): PlayerTicket {
 	return {
+		assistant: false,
 		category: null,
 		createdAt: ago(age),
 		map: null,
@@ -88,6 +93,34 @@ const chatThread: TicketThread = {
 	}),
 };
 
+const GUIDE_ANSWER =
+	"One free reroll a day, back at 00:00 UTC.\nEach Contract Reroll held gives one more.";
+
+const guideMessage = (id: string, age: number) =>
+	message(id, "assistant", age, GUIDE_ANSWER, [
+		{
+			path: "/docs/contracts-rotation#rerolls",
+			title: "Daily orders and weekly operations: Rerolls",
+		},
+	]);
+
+const guidedThread: TicketThread = {
+	messages: [
+		message(
+			"example-chat-1",
+			"player",
+			2 * MINUTE,
+			"How often can I reroll a daily order?"
+		),
+		guideMessage("example-chat-1-guide", 2 * MINUTE),
+	],
+	ticket: ticket(204, 2 * MINUTE, {
+		assistant: true,
+		category: SUPPORT_CHAT_CATEGORY,
+		subject: "How often can I reroll a daily order?",
+	}),
+};
+
 const reportThread: TicketThread = {
 	messages: [
 		message(
@@ -113,14 +146,18 @@ const reportThread: TicketThread = {
 	}),
 };
 
-let chat: TicketThread | null =
-	process.env.MOCK_CHAT === "none" ? null : chatThread;
+const OPENING: Record<string, TicketThread | null> = {
+	guide: guidedThread,
+	none: null,
+};
+const opening = OPENING[process.env.MOCK_CHAT ?? ""];
+let chat: TicketThread | null = opening === undefined ? chatThread : opening;
 
 const chatAnswer = (): MockAnswer =>
 	ok({ chat, notifies: true } satisfies SupportChatAnswer);
 
 async function send(request: Request): Promise<MockAnswer> {
-	const { id, text } = await readJsonBody(request);
+	const { id, person, text } = await readJsonBody(request);
 	if (
 		typeof id !== "string" ||
 		typeof text !== "string" ||
@@ -131,9 +168,38 @@ async function send(request: Request): Promise<MockAnswer> {
 	}
 	const before = chat ?? { ...chatThread, messages: [] };
 	if (!before.messages.some((sent) => sent.id === id)) {
+		// The guide answers a new chat, and goes on until a person is asked for.
+		const assistant = !person && (chat === null || chat.ticket.assistant);
 		chat = {
-			messages: [...before.messages, message(id, "player", 0, text.trim())],
-			ticket: { ...before.ticket, status: "open", updatedAt: ago(0) },
+			messages: [
+				...before.messages,
+				message(id, "player", 0, text.trim()),
+				...(assistant ? [guideMessage(`${id}-guide`, 0)] : []),
+			],
+			ticket: {
+				...before.ticket,
+				assistant,
+				status: "open",
+				updatedAt: ago(0),
+			},
+		};
+	}
+	return chatAnswer();
+}
+
+function askForPerson(): MockAnswer {
+	if (chat?.ticket.assistant) {
+		chat = {
+			messages: [
+				...chat.messages,
+				message(
+					"example-chat-person",
+					"assistant",
+					0,
+					"You asked for a person. Staff have this chat now and answer when they are around."
+				),
+			],
+			ticket: { ...chat.ticket, assistant: false, updatedAt: ago(0) },
 		};
 	}
 	return chatAnswer();
@@ -145,7 +211,10 @@ export function handleMockSupport(
 ): MockAnswer | Promise<MockAnswer> | null {
 	const { pathname } = new URL(request.url);
 	const isTicket = pathname === TICKETS || TICKET.test(pathname);
-	const isChat = pathname === CHAT || pathname === `${CHAT}/messages`;
+	const isChat =
+		pathname === CHAT ||
+		pathname === `${CHAT}/messages` ||
+		pathname === `${CHAT}/person`;
 	if (!(isTicket || isChat)) {
 		return null;
 	}
@@ -158,6 +227,8 @@ export function handleMockSupport(
 			return chatAnswer();
 		case `POST ${CHAT}/messages`:
 			return send(request);
+		case `POST ${CHAT}/person`:
+			return askForPerson();
 		case `GET ${TICKETS}`:
 			return ok({ tickets: threads.map((thread) => thread.ticket) });
 		default: {

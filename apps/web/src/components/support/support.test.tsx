@@ -8,7 +8,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { TicketRow as TicketRowType } from "../admin/admin-tickets";
 import type { TicketRows as TicketRowsType } from "./own-tickets";
-import type { SupportChatBody as SupportChatBodyType } from "./support-chat";
+import type {
+	PersonStep as PersonStepType,
+	SupportChatBody as SupportChatBodyType,
+} from "./support-chat";
 import type { SupportSignIn as SupportSignInType } from "./support-parts";
 import { ticketNumber } from "./ticket-number";
 import type { oneAtATime as oneAtATimeType } from "./use-live-read";
@@ -17,6 +20,7 @@ import type { oneAtATime as oneAtATimeType } from "./use-live-read";
 // reaches it as text and nothing else, the words are true for the account,
 // and a change heard twice is read once. Example data only.
 
+let PersonStep: typeof PersonStepType;
 let SupportChatBody: typeof SupportChatBodyType;
 let SupportSignIn: typeof SupportSignInType;
 let TicketRow: typeof TicketRowType;
@@ -26,7 +30,7 @@ let oneAtATime: typeof oneAtATimeType;
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	({ SupportChatBody } = await import("./support-chat"));
+	({ PersonStep, SupportChatBody } = await import("./support-chat"));
 	({ SupportSignIn } = await import("./support-parts"));
 	({ TicketRow } = await import("../admin/admin-tickets"));
 	({ TicketRows } = await import("./own-tickets"));
@@ -41,6 +45,7 @@ const message = (over: Partial<TicketMessage> = {}): TicketMessage => ({
 	at,
 	author: "player",
 	files: [],
+	guide: [],
 	id: "1042-a",
 	name: null,
 	text: "My coin did not arrive",
@@ -48,6 +53,7 @@ const message = (over: Partial<TicketMessage> = {}): TicketMessage => ({
 });
 
 const ticket: StaffTicket = {
+	assistant: false,
 	category: "chat",
 	createdAt: at,
 	errorId: null,
@@ -112,6 +118,50 @@ describe("Support chat on the page", () => {
 		expect(html).toContain("<b>You</b>");
 		expect(html).toContain("<b>Renown staff</b>");
 		expect(html.indexOf("My coin")).toBeLessThan(html.indexOf("We are"));
+	});
+
+	test("the guide answers as the guide, with the page it is from", () => {
+		const html = chat(
+			[
+				message({ text: "How do rerolls work?" }),
+				message({
+					author: "assistant",
+					guide: [
+						{ path: "/docs/contracts#rerolls", title: "Contracts: Rerolls" },
+					],
+					id: "1042-a-guide",
+					text: MARKUP,
+				}),
+			],
+			{ assistant: true }
+		);
+		assertInert(html);
+		expect(html).toContain("<b>Renown guide</b>");
+		expect(html).not.toContain("<b>Renown staff</b>");
+		expect(html).toContain("The guide answered");
+		expect(html).toContain('/docs/contracts#rerolls"');
+		expect(html).toContain("Read more: Contracts: Rerolls");
+		// Staff have the last word once they, or the player, take it.
+		expect(chat([message()], { assistant: false })).toContain(
+			"Waiting for staff"
+		);
+		expect(chat([message()], { assistant: true, status: "closed" })).toContain(
+			"Closed"
+		);
+	});
+
+	test("a person is one press away while the guide answers", () => {
+		const step = (isWithStaff: boolean) =>
+			renderToStaticMarkup(
+				<PersonStep
+					busy={false}
+					isWithStaff={isWithStaff}
+					onAsk={() => undefined}
+				/>
+			);
+		expect(step(false)).toContain("Talk to a person</button>");
+		expect(step(true)).not.toContain("<button");
+		expect(step(true)).toContain("Staff read what you write here");
 	});
 
 	test("a notification is promised only to an account that gets one", () => {
