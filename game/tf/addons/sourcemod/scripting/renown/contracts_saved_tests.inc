@@ -23,6 +23,7 @@ void RunRenownContractStoreTests()
     // Defined in contracts_done_tests.inc.
     RunRenownTestSuite("finished contracts wait for the API", RenownTest_ContractsOwed);
     RunRenownTestSuite("looping contracts start over per merc", RenownTest_LoopContracts);
+    RunRenownTestSuite("a lowered contract goal", RenownTest_ContractGoalLowered);
     RunRenownTestSuite("a bomb carrier counts for contracts", RenownTest_ContractBombCarrier);
     RunRenownTestSuite("a sapper is no building", RenownTest_ContractSapper);
     RunRenownTestSuite("a merc's own death is no robot destroyed", RenownTest_ContractOwnDeath);

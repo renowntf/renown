@@ -29,7 +29,7 @@ int PlanRenownRaidFallback(int wanted, bool lastTry)
     }
     bool navReady = IsRenownEscortNavReady();
     g_GroundStraight = !navReady;
-    ArrayList spots = CollectRenownEscortSpots(RENOWN_ESCORT_CHAIN_SAMPLES, RENOWN_ESCORT_CHAIN_SPOTS, true);
+    ArrayList spots = CollectRenownEscortSpots(RENOWN_ESCORT_CHAIN_SAMPLES);
     if (!navReady)
     {
         // The ground graph's nodes are pickups and footsteps: each is set on

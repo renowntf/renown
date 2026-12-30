@@ -77,6 +77,11 @@ bool BuildRenownEscortPath(const float start[3], const float goal[3], float &len
 }
 
 #if defined _navmesh_included
+// The library gets no length limit: it writes an area's length again for
+// every way in, also a longer one it does not take, so good paths ran into the
+// limit and no drop point was left (koth_fjord, #912). RenownEscortPathCost
+// holds the search to RENOWN_ESCORT_SEARCH_COST instead.
+//
 // A* over the nav mesh, then one waypoint where the path crosses into each
 // next area. The line between two crossings stays inside one area, so it
 // never cuts through a wall.
@@ -90,7 +95,7 @@ bool BuildRenownEscortNavPath(const float start[3], const float goal[3], float &
         return false;
     }
     CNavArea closest = INVALID_NAV_AREA;
-    if (!NavMesh_BuildPath(startArea, goalArea, goal, RenownEscortPathCost, 0, closest, RENOWN_ESCORT_SEARCH_LENGTH, RENOWN_ESCORT_MAX_STEP))
+    if (!NavMesh_BuildPath(startArea, goalArea, goal, RenownEscortPathCost, 0, closest, 0.0, RENOWN_ESCORT_MAX_STEP))
     {
         return false;
     }
@@ -180,6 +185,6 @@ public int RenownEscortPathCost(CNavArea area, CNavArea from, CNavLadder ladder,
     {
         cost += 5 * distance;
     }
-    return cost;
+    return cost > RENOWN_ESCORT_SEARCH_COST ? -1 : cost;
 }
 #endif

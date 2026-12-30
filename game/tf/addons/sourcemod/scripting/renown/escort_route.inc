@@ -31,13 +31,13 @@ bool PlanRenownEscortRoute()
 #include "renown/escort_vip_legs.inc"
 
 // Known-good ground spots: the persisted spawn cache, topped up with fresh
-// nav samples on a map that has few yet. rawNav samples the nav mesh itself
-// instead of the cache, for a plan that needs spots all over the map (raid):
-// a hiding spot, or a nav place (spawn_spots.inc) when that one does not do.
-// Many nav meshes of normal maps have hiding spots in few places or none, and
-// every spot must be on the walk network, or no path leads there (#164).
+// samples of the nav mesh itself. A sample through the cache gives the same
+// few spots back, and on a new map the Courier had no drop point (#912).
+// Every other sample takes a nav place (spawn_spots.inc) first, the rest a
+// hiding spot first: many nav meshes have hiding spots in few places or none.
+// Every spot must be on the walk network, or no path leads there (#164).
 // Without a nav mesh the spots are the ground graph's nodes.
-ArrayList CollectRenownEscortSpots(int extraSamples = RENOWN_ESCORT_EXTRA_SAMPLES, int maxSpots = 64, bool rawNav = false)
+ArrayList CollectRenownEscortSpots(int extraSamples = RENOWN_ESCORT_EXTRA_SAMPLES)
 {
     ArrayList spots = new ArrayList(3);
     if (!IsRenownEscortNavReady())
@@ -54,19 +54,23 @@ ArrayList CollectRenownEscortSpots(int extraSamples = RENOWN_ESCORT_EXTRA_SAMPLE
             spots.PushArray(spot, 3);
         }
     }
-    for (int sample = 0; sample < extraSamples && spots.Length < maxSpots; sample++)
+    for (int sample = 0; sample < extraSamples && spots.Length < RENOWN_ESCORT_CHAIN_SPOTS; sample++)
     {
-        float raw[3];
-        bool found = rawNav
-            ? ((GetRandomRenownRawNavPosition(raw) && FindRenownSafeSpawnCandidate(raw, spot, -1, 1.0) && IsRenownNavSpotOpen(spot))
-                || (GetRandomRenownNavPlace(raw) && FindRenownSafeSpawnCandidate(raw, spot, -1, 1.0) && IsRenownNavSpotOpen(spot)))
-            : FindRandomRenownNavSpawnOrigin(spot, -1, 1.0);
-        if (found)
+        bool placeFirst = sample % 2 == 0;
+        if (SampleRenownEscortSpot(placeFirst, spot) || SampleRenownEscortSpot(!placeFirst, spot))
         {
             spots.PushArray(spot, 3);
         }
     }
     return spots;
+}
+
+// One checked spot from the nav mesh: a nav place or a hiding spot.
+static bool SampleRenownEscortSpot(bool place, float spot[3])
+{
+    float raw[3];
+    bool found = place ? GetRandomRenownNavPlace(raw) : GetRandomRenownRawNavPosition(raw);
+    return found && FindRenownSafeSpawnCandidate(raw, spot, -1, 1.0) && IsRenownNavSpotOpen(spot);
 }
 
 int CollectRenownEscortTeamSpawns(int team, float origins[RENOWN_ESCORT_MAX_SPAWNS][3])

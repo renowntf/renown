@@ -41,7 +41,7 @@ void ApplyContractProgress(int client, int contract, int amount)
         AddContractPoints(client, contract, ScaleContractPoints(amount, g_ContractPoints[contract]), "");
         return;
     }
-    if (parent < 0 || parent >= g_ContractCount)
+    if (parent < 0 || parent >= g_ContractCount || amount <= 0)
     {
         return;
     }
@@ -51,13 +51,14 @@ void ApplyContractProgress(int client, int contract, int amount)
         return;
     }
     int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
+    // Staff can lower a goal below what a merc has: the next step finishes it.
+    if (remaining < 0)
+    {
+        remaining = 0;
+    }
     if (amount > remaining)
     {
         amount = remaining;
-    }
-    if (amount <= 0)
-    {
-        return;
     }
     g_ContractProgress[client][contract] += amount;
     bool done = g_ContractProgress[client][contract] >= g_ContractTarget[contract];
@@ -122,19 +123,24 @@ bool RestartRenownLoopContract(int client, int contract)
 // RENOWN_POINTS_DONE when they finish it.
 int CountContractPoints(int client, int contract, int &amount)
 {
+    if (amount <= 0)
+    {
+        return RENOWN_POINTS_NONE;
+    }
     EnsureContractPeriod(client, contract);
     if (g_ContractCompleted[client][contract] && !RestartRenownLoopContract(client, contract))
     {
         return RENOWN_POINTS_NONE;
     }
     int remaining = g_ContractTarget[contract] - g_ContractProgress[client][contract];
+    // Staff can lower a goal below what a merc has: the next step finishes it.
+    if (remaining < 0)
+    {
+        remaining = 0;
+    }
     if (amount > remaining)
     {
         amount = remaining;
-    }
-    if (amount <= 0)
-    {
-        return RENOWN_POINTS_NONE;
     }
     g_ContractProgress[client][contract] += amount;
     if (g_ContractProgress[client][contract] < g_ContractTarget[contract])

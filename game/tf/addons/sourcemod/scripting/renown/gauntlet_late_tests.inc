@@ -94,7 +94,7 @@ public void RenownTest_GauntletLateJoin()
     int second = CreateRenownExpTestMerc("Gauntlet B");
     int third = CreateRenownExpTestMerc("Gauntlet C");
     bool made = first > 0 && second > 0 && third > 0;
-    bool heldSecond, heldThird, lockedAfterLoss;
+    bool heldSecond, heldThird, lockedAfterLoss, liveAfterLoss = true;
     int before, between, after, depthAfterLoss, secondPerks, thirdPerks, keptPerks, partsAfter;
     if (made)
     {
@@ -127,6 +127,7 @@ public void RenownTest_GauntletLateJoin()
             event.Cancel();
         }
         lockedAfterLoss = g_GauntletLocked && g_RunActive;
+        liveAfterLoss = IsRenownGauntletWaveLive();
         depthAfterLoss = g_GauntletDepth;
         heldThird = HoldRenownGauntletJoin(third);
         after = CountRenownGauntletSquad();
@@ -174,6 +175,7 @@ public void RenownTest_GauntletLateJoin()
     AssertEq("with a perk for each of the 3 waves", secondPerks, 3);
     AssertTrue("a lost wave keeps the run", lockedAfterLoss);
     AssertEq("and its depth", depthAfterLoss, 3);
+    AssertFalse("and no wave is played in the setup after it", liveAfterLoss);
     AssertFalse("a merc who comes after a lost wave is let in", heldThird);
     AssertEq("and is in the squad too", after, 3);
     AssertEq("with a perk for each of the 3 waves", thirdPerks, 3);

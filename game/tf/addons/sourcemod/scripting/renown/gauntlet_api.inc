@@ -23,6 +23,11 @@
 // Included from gauntlet.inc.
 
 #define RENOWN_GAUNTLET_POLL_SECONDS 2.0
+// How much sooner the page closes than the game's own time runs out: one read
+// of the picks and the two requests (#950).
+#define RENOWN_GAUNTLET_PAGE_LEAD 4
+// The API takes no shorter round (pick-schema.ts).
+#define RENOWN_GAUNTLET_PAGE_MIN 5
 
 #if defined _ripext_included_
 char g_GauntletPickRoundId[40];
@@ -32,6 +37,14 @@ float g_GauntletNextPollAt;
 // The merc is in the round the API holds, by user ID.
 int g_GauntletApiUserId[MAXPLAYERS + 1];
 #endif
+
+// The seconds the page stays open with `left` seconds to pick: every pick it
+// takes must be read before the first offers are given.
+int RenownGauntletPageSeconds(int left)
+{
+    int seconds = left - RENOWN_GAUNTLET_PAGE_LEAD;
+    return seconds < RENOWN_GAUNTLET_PAGE_MIN ? RENOWN_GAUNTLET_PAGE_MIN : seconds;
+}
 
 // The round's offers go out: the pick page for every merc the API can take,
 // the menu for the rest.
@@ -158,8 +171,7 @@ bool PostRenownGauntletPickRound()
     body.SetString("map", g_CurrentMap);
     body.SetInt("wave", g_GauntletPickWave);
     body.SetInt("round", g_GauntletPickRound);
-    int seconds = GetRenownGauntletPickSecondsLeft();
-    body.SetInt("seconds", seconds < 5 ? 5 : seconds);
+    body.SetInt("seconds", RenownGauntletPageSeconds(GetRenownGauntletPickSecondsLeft()));
     body.Set("mercs", mercs);
     g_GauntletApiRound = g_GauntletPickRound;
     HTTPRequest request = NewRenownServerRequest(url, token);

@@ -313,7 +313,10 @@ public void RenownTest_GauntletRuleParity()
     g_CvarGauntletSpareParts.GetDefault(value, sizeof(value));
     AssertEq("spare parts default", StringToInt(value), g_RenownTestFixtures.GetNum("spare_parts", -1));
     g_CvarGauntletPickSeconds.GetDefault(value, sizeof(value));
-    AssertEq("pick seconds default", StringToInt(value), g_RenownTestFixtures.GetNum("pick_seconds", -1));
+    int pickSeconds = StringToInt(value);
+    AssertEq("pick seconds default", pickSeconds, g_RenownTestFixtures.GetNum("pick_seconds", -1));
+    AssertEq("the pick page closes before the game's time", RenownGauntletPageSeconds(pickSeconds), pickSeconds - RENOWN_GAUNTLET_PAGE_LEAD);
+    AssertEq("a page is open at least what the API takes", RenownGauntletPageSeconds(6), RENOWN_GAUNTLET_PAGE_MIN);
     g_CvarGauntletBossEvery.GetDefault(value, sizeof(value));
     int bossEvery = StringToInt(value);
     AssertEq("boss every default", bossEvery, g_RenownTestFixtures.GetNum("boss_every", -1));

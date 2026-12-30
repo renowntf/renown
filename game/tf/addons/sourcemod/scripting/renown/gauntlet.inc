@@ -245,6 +245,14 @@ void OnRenownGauntletWaveCleared()
     }
 }
 
+// The wave was lost or the mission was reset (mvm_wave_failed): no wave is
+// played until the next one starts, so a merc who dies in the setup comes back
+// and no Spare Part is spent there (#949).
+void OnRenownGauntletWaveLost()
+{
+    g_GauntletWaveLive = false;
+}
+
 // Every merc of the run is down (playlist_no_respawn.inc): the wave starts
 // again with everyone back, and a Spare Part is spent while there is one. A
 // wipe never ends the run (#239).

@@ -224,7 +224,7 @@ bool TryRenownRouteGoal(ArrayList spots, const float start[3], RenownRouteBand b
 // in the log.
 int PlanRenownRouteChain(int wanted, RenownRouteBand band, float start[3], float[][] ends, float[] walks, const char[] what)
 {
-    ArrayList spots = CollectRenownEscortSpots(RENOWN_ESCORT_CHAIN_SAMPLES, RENOWN_ESCORT_CHAIN_SPOTS, true);
+    ArrayList spots = CollectRenownEscortSpots(RENOWN_ESCORT_CHAIN_SAMPLES);
     int count = 0;
     if (FindRenownEscortStart(spots, start))
     {

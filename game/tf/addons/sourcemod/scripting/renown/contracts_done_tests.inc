@@ -310,6 +310,40 @@ public void RenownTest_LoopContracts()
     AssertEq("and it can be finished again", finished, 3);
 }
 
+// Staff lowered the goal to or below what the merc has: their next step
+// finishes the contract, and a step of nothing does not (#939).
+public void RenownTest_ContractGoalLowered()
+{
+    int contract = AddRenownDoneTestContract("weekly", 5);
+    AssertTrue("room for a test contract", contract != -1);
+    int client = MAXPLAYERS;
+    int progress[2], counted[2], points[2];
+    bool done[2];
+    int none = -1;
+    for (int over = 0; over < 2; over++)
+    {
+        EnsureContractPeriod(client, contract);
+        g_ContractProgress[client][contract] = 5 + over * 3;
+        g_ContractCompleted[client][contract] = false;
+        int nothing = 0;
+        none = CountContractPoints(client, contract, nothing);
+        points[over] = 2;
+        counted[over] = CountContractPoints(client, contract, points[over]);
+        progress[over] = g_ContractProgress[client][contract];
+        done[over] = g_ContractCompleted[client][contract];
+    }
+    ForgetRenownContractSaves(client);
+    RemoveRenownDoneTestContract(contract);
+
+    AssertEq("a step of nothing finishes nothing", none, RENOWN_POINTS_NONE);
+    AssertEq("at the new goal: the next step finishes it", counted[0], RENOWN_POINTS_DONE);
+    AssertEq("past the new goal: too", counted[1], RENOWN_POINTS_DONE);
+    AssertTrue("both are done", done[0] && done[1]);
+    AssertEq("at the goal", progress[0], 5);
+    AssertEq("and never past it", progress[1], 5);
+    AssertEq("no point is counted past the goal", points[0] + points[1], 0);
+}
+
 // Puts the made-up contract on `eventName`, credited to `actorField`.
 static void SetRenownDoneTestEvent(int contract, const char[] eventName, const char[] actorField)
 {

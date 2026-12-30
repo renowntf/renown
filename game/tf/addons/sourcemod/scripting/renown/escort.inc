@@ -76,11 +76,13 @@
 #define RENOWN_ESCORT_LEG_SPACING 1200.0
 #define RENOWN_ESCORT_ROUTE_TRIES 8
 #define RENOWN_ESCORT_EXTRA_SAMPLES 48
-// A chain of legs (the Civilian's, the raid's points) samples the whole nav
-// mesh for its ends, and keeps at most this many spots.
+// A chain of legs (the Civilian's, the raid's points) takes more samples for
+// its ends. No plan keeps more than this many spots.
 #define RENOWN_ESCORT_CHAIN_SAMPLES 200
 #define RENOWN_ESCORT_CHAIN_SPOTS 320
-#define RENOWN_ESCORT_SEARCH_LENGTH 7000.0
+// Where a path search gives up, in RenownEscortPathCost's units: the walked
+// length, plus what crouch and jump areas add.
+#define RENOWN_ESCORT_SEARCH_COST 9000
 // Highest step up a path may take. A jump clears it when the Courier sticks.
 #define RENOWN_ESCORT_MAX_STEP 45.0
 #define RENOWN_ESCORT_HEALTH_BASE 600

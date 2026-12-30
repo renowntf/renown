@@ -102,6 +102,7 @@ void HandleRenownGameEvent(Event event, const char[] name)
         bool told = g_RenownWaveLossTold;
         g_RenownWaveLossTold = false;
         OnRenownHaulWaveLost();
+        OnRenownGauntletWaveLost();
         // A restart vote ends no round, so the Raid's own round end does not
         // stop it (run_objective.inc). It starts again with the next wave.
         StopRenownRaid();
