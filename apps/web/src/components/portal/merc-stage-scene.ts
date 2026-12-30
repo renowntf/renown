@@ -123,6 +123,7 @@ export async function createStage(
 
 	const turntable = new THREE.Group();
 	scene.add(turntable);
+	const restYaw = (dressing && CLASS_YAW[dressing.classId]) ?? STAGE_YAW;
 	// A Professional Killstreak weapon in his hands lights his eyes.
 	const eyes = createKillstreakEyes(
 		THREE,
@@ -307,11 +308,13 @@ export async function createStage(
 		model.position.sub(new THREE.Vector3(center.x, box.min.y, center.z));
 		restY = model.position.y;
 		height = size.y;
-		if (bust && built?.head) {
-			bustView = createBustView(THREE, camera, built.head, {
+		if (bust && built?.gaze) {
+			bustView = createBustView(THREE, camera, built.gaze, {
 				floor: 0,
+				rest: restYaw,
 				still: reducedMotion,
 				top: height,
+				turntable,
 			});
 		}
 		if (dressed && built && strike) {
@@ -339,7 +342,7 @@ export async function createStage(
 		: null;
 	const turn = createTurnControl(
 		canvas,
-		dressing ? (CLASS_YAW[dressing.classId] ?? STAGE_YAW) : STAGE_YAW,
+		restYaw,
 		reducedMotion,
 		() => viewControl?.busy() ?? false
 	);

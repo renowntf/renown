@@ -59,6 +59,16 @@ void main() {
 }
 `;
 
+/**
+ * TF2 mixes its flames in linear light and the canvas mixes the finished
+ * colours, where a thin flame comes out much too dark: the Burning Flames are
+ * about a quarter covered each. One alone would need the power 1/2.2; a few
+ * over each other, as in every fire, come out as in TF2 with this one.
+ */
+const FLAME_COVER = 0.65;
+/** A factor on linear light, as a factor on a finished colour. */
+const TO_FINISHED = 1 / 2.2;
+
 const FRAGMENT = `
 uniform sampler2D uSprite;
 uniform float uPower;
@@ -72,8 +82,9 @@ void main() {
 	vec4 seen = mix(texture2D(uSprite, vNow), texture2D(uSprite, vNext), vMix);
 	seen.rgb *= uPower;
 #ifdef GLOW
-	seen.a *= vTint.a;
-	seen.rgb *= seen.a * (1.0 + uSelf * vTint.a) * vTint.rgb;
+	seen.a = pow(clamp(seen.a * vTint.a, 0.0, 1.0), float(${FLAME_COVER}));
+	seen.rgb *= seen.a * pow(1.0 + uSelf * vTint.a, float(${TO_FINISHED}));
+	seen.rgb *= vTint.rgb;
 #else
 	seen *= vTint;
 #endif
