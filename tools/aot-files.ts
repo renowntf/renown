@@ -7,6 +7,7 @@
 //
 //   bun tools/aot-files.ts       prints the list as JSON
 
+import { createHash } from "node:crypto";
 import { type Dirent, existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -15,6 +16,8 @@ import {
 	AOT_DEFAULT_POOL_MISSION,
 	AOT_POOL_MAPS,
 } from "../packages/game-data/src/aot-map-pool";
+import { AOT_ROUTES } from "../packages/game-data/src/aot-routes";
+import { isSmissmasMap } from "../packages/game-data/src/smissmas-maps";
 import { aotRoot, repoRoot } from "./aot-source";
 
 /**
@@ -49,6 +52,26 @@ const AOT_MAP_FILES = "addons/sourcemod/configs/aot/maps";
  */
 export function poolMapFile(mapId: string, mission: string): string {
 	return `; Attack on Teufort: ${mapId}\n; Renown's AOT map pool (packages/game-data/src/aot-map-pool.ts)\n\n[missions]\nmission = ${mission}\n`;
+}
+
+/** The maps a server plays as Attack on Teufort (server_pool.inc
+ * RENOWN_AOT_MAP_FILE), one a line. */
+const AOT_SERVER_MAP_FILE = "addons/sourcemod/configs/aot/renown_maps.txt";
+
+/**
+ * Those maps: the ones with an AOT mission of their own and the whole AOT map
+ * pool (#164). Not the Smissmas maps: this list has no dates. In a fixed
+ * mixed order, so one game type does not come 30 times in a row.
+ */
+export function aotServerMaps(): string[] {
+	const order = (mapId: string) =>
+		createHash("sha256").update(mapId).digest("hex");
+	const maps = new Set(
+		[...AOT_ROUTES, ...AOT_POOL_MAPS].map((entry) => entry.mapId)
+	);
+	return [...maps]
+		.filter((mapId) => !isSmissmasMap(mapId))
+		.sort((a, b) => order(a).localeCompare(order(b)));
 }
 
 const AOT_CONFIG = "cfg/sourcemod/aot.cfg";
@@ -180,8 +203,24 @@ async function renownPoolMapFiles(
 	return files;
 }
 
+/** The list of a server's AOT maps, written beside the AOT checkout. */
+async function renownServerMapFile(): Promise<AotFile> {
+	const from = join(
+		repoRoot,
+		".vendor-cache/aot-settings",
+		AOT_SERVER_MAP_FILE
+	);
+	await mkdir(dirname(from), { recursive: true });
+	await writeFile(
+		from,
+		`// The maps this server plays as Attack on Teufort (tools/aot-files.ts)\n${aotServerMaps().join("\n")}\n`
+	);
+	return { from, to: AOT_SERVER_MAP_FILE };
+}
+
 /** What the server runs besides aot.smx: the configs, gamedata, chat texts,
- * the autoexec config, the missions and Renown's pool map files. */
+ * the autoexec config, the missions, Renown's pool map files and its list of
+ * AOT maps. */
 export async function aotRuntimeFiles(): Promise<AotFile[]> {
 	const root = await aotRoot();
 	const copies = new Map([
@@ -200,7 +239,7 @@ export async function aotRuntimeFiles(): Promise<AotFile[]> {
 		return { from: copies.get(to) ?? from, to };
 	});
 	const pool = await renownPoolMapFiles(new Set(aot.map((file) => file.to)));
-	return [...aot, ...pool].sort((a, b) => a.to.localeCompare(b.to));
+	return [...aot, ...pool, await renownServerMapFile()].sort((a, b) => a.to.localeCompare(b.to));
 }
 
 if (import.meta.main) {

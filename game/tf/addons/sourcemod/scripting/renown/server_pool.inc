@@ -11,7 +11,8 @@
 //   - An AOT server asks GET /api/renown/playlists/aot/server on the same
 //     15 second tick while nobody is on it, with its server id and sync token.
 //   - Into AOT: renown_playlist "aot" until restart (like sm_renown_mode aot),
-//     then the next map of renown_aot_maps. On AOT an MvM map moves on to an
+//     then the next AOT map (renown_aot_maps; empty: the AOT map pool's
+//     file, RENOWN_AOT_MAP_FILE). On AOT an MvM map moves on to an
 //     AOT map, the next map is the next AOT map, and the change-level votes
 //     are on. Out of AOT they go back to what they were.
 // A switch happens only with no human on the server.
@@ -26,8 +27,15 @@
 
 #define RENOWN_AOT_MAP_LIST_LENGTH 256
 #define RENOWN_AOT_MAX_MAPS 16
+// The AOT map pool, one map a line: tools/aot-files.ts writes it into every
+// server package from game-data aot-map-pool.ts (#164).
+#define RENOWN_AOT_MAP_FILE "configs/aot/renown_maps.txt"
+// The maps of a server without that file.
+#define RENOWN_AOT_BASE_MAPS "ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward"
 
 ConVar g_CvarAotMaps;
+// RENOWN_AOT_MAP_FILE's maps, read once a map; null before that.
+ArrayList g_RenownAotFileMaps;
 ConVar g_CvarPool;
 // The change-level votes AOT turns on, and their values before; -1 when
 // Renown did not change them.
@@ -36,7 +44,7 @@ int g_RenownAotVoteSaved[2] = { -1, -1 };
 
 void CreateRenownServerPoolConVars()
 {
-    g_CvarAotMaps = CreateConVar("renown_aot_maps", "ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward", "Maps a server plays as Attack on Teufort (renown_playlist aot), in order, comma separated", FCVAR_NOTIFY);
+    g_CvarAotMaps = CreateConVar("renown_aot_maps", "", "Maps a server plays as Attack on Teufort (renown_playlist aot), in order, comma separated. Empty: every map of the AOT map pool (configs/aot/renown_maps.txt)", FCVAR_NOTIFY);
     g_CvarPool = CreateConVar("renown_pool", "0", "1: this server is in the pool, so the API may move it between server types while it is empty, Attack on Teufort included. 0: as before the pool", FCVAR_NOTIFY, true, 0.0, true, 1.0);
     g_CvarPool.AddChangeHook(OnRenownPoolChanged);
 }
@@ -88,41 +96,93 @@ bool IsRenownAotPlaylistSet()
 // current is not in it. installed: skip maps this server does not have.
 bool NextRenownAotMap(const char[] list, const char[] current, bool installed, char[] map, int maxlen)
 {
-    char maps[RENOWN_AOT_MAX_MAPS][PLATFORM_MAX_PATH];
-    int count = list[0] == '\0' ? 0 : ExplodeString(list, ",", maps, sizeof(maps), sizeof(maps[]));
-    int at = -1;
+    char names[RENOWN_AOT_MAX_MAPS][PLATFORM_MAX_PATH];
+    int count = list[0] == '\0' ? 0 : ExplodeString(list, ",", names, sizeof(names), sizeof(names[]));
+    ArrayList maps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
     for (int index = 0; index < count; index++)
     {
-        TrimString(maps[index]);
-        if (at == -1 && StrEqual(maps[index], current, false))
+        TrimString(names[index]);
+        maps.PushString(names[index]);
+    }
+    bool found = NextRenownAotMapOf(maps, current, installed, map, maxlen);
+    delete maps;
+    return found;
+}
+
+// The same, of a list of names.
+bool NextRenownAotMapOf(ArrayList maps, const char[] current, bool installed, char[] map, int maxlen)
+{
+    char name[PLATFORM_MAX_PATH], found[PLATFORM_MAX_PATH];
+    int count = maps.Length;
+    int at = -1;
+    for (int index = 0; index < count && at == -1; index++)
+    {
+        maps.GetString(index, name, sizeof(name));
+        if (StrEqual(name, current, false))
         {
             at = index;
         }
     }
-    char found[PLATFORM_MAX_PATH];
     for (int step = 1; step <= count; step++)
     {
-        int index = (at + step) % count;
-        if (maps[index][0] == '\0' || !IsRenownSafeMapName(maps[index]))
+        maps.GetString((at + step) % count, name, sizeof(name));
+        if (name[0] == '\0' || !IsRenownSafeMapName(name))
         {
             continue;
         }
-        if (installed && FindMap(maps[index], found, sizeof(found)) == FindMap_NotFound)
+        if (installed && FindMap(name, found, sizeof(found)) == FindMap_NotFound)
         {
             continue;
         }
-        strcopy(map, maxlen, maps[index]);
+        strcopy(map, maxlen, name);
         return true;
     }
     map[0] = '\0';
     return false;
 }
 
+// The maps in a file, one a line; none when there is no such file.
+ArrayList ReadRenownAotMapFile(const char[] path)
+{
+    ArrayList maps = new ArrayList(ByteCountToCells(PLATFORM_MAX_PATH));
+    File file = OpenFile(path, "r");
+    if (file == null)
+    {
+        return maps;
+    }
+    char line[PLATFORM_MAX_PATH];
+    while (!file.EndOfFile() && file.ReadLine(line, sizeof(line)))
+    {
+        TrimString(line);
+        if (line[0] != '\0' && line[0] != '/')
+        {
+            maps.PushString(line);
+        }
+    }
+    delete file;
+    return maps;
+}
+
 bool PickRenownAotMap(char[] map, int maxlen)
 {
     char list[RENOWN_AOT_MAP_LIST_LENGTH];
     g_CvarAotMaps.GetString(list, sizeof(list));
-    return NextRenownAotMap(list, g_CurrentMap, true, map, maxlen);
+    TrimString(list);
+    if (list[0] != '\0')
+    {
+        return NextRenownAotMap(list, g_CurrentMap, true, map, maxlen);
+    }
+    if (g_RenownAotFileMaps == null)
+    {
+        char path[PLATFORM_MAX_PATH];
+        BuildPath(Path_SM, path, sizeof(path), RENOWN_AOT_MAP_FILE);
+        g_RenownAotFileMaps = ReadRenownAotMapFile(path);
+    }
+    if (g_RenownAotFileMaps.Length == 0)
+    {
+        return NextRenownAotMap(RENOWN_AOT_BASE_MAPS, g_CurrentMap, true, map, maxlen);
+    }
+    return NextRenownAotMapOf(g_RenownAotFileMaps, g_CurrentMap, true, map, maxlen);
 }
 
 void ScheduleRenownAotMap(const char[] map)
@@ -147,8 +207,8 @@ public Action Timer_RenownAotChangeLevel(Handle timer, DataPack pack)
     return Plugin_Stop;
 }
 
-// Whether this server can run Attack on Teufort: aot.smx is loaded and a map
-// of renown_aot_maps is installed. The heartbeat says so (aotReady), and the
+// Whether this server can run Attack on Teufort: aot.smx is loaded and one of
+// its AOT maps is installed. The heartbeat says so (aotReady), and the
 // pool never moves a server to AOT without it.
 bool IsRenownAotReady()
 {
@@ -167,7 +227,7 @@ bool SwitchRenownServerToAot(const char[] by)
     char map[PLATFORM_MAX_PATH];
     if (!PickRenownAotMap(map, sizeof(map)))
     {
-        LogError("Renown: no map of renown_aot_maps is installed, so this server stays on %s instead of Attack on Teufort", g_CurrentMap);
+        LogError("Renown: no Attack on Teufort map is installed (renown_aot_maps, %s), so this server stays on %s instead of Attack on Teufort", RENOWN_AOT_MAP_FILE, g_CurrentMap);
         return false;
     }
     SetRenownPlaylistOverride(RENOWN_AOT_TYPE);
@@ -219,6 +279,8 @@ void CommandRenownPlaylistAot(int client)
 // After the configs: AOT's maps and votes, or the votes put back.
 void RenownServerPoolConfigsExecuted()
 {
+    // An update may have brought a new list.
+    delete g_RenownAotFileMaps;
     bool aot = IsRenownAotServerType();
     ApplyRenownAotVotes(aot);
     if (!aot)
@@ -323,145 +385,4 @@ public void OnRenownAotPoolResponse(HTTPResponse response, any serial, const cha
 }
 #endif
 
-#if defined RENOWN_TESTS
-#include <testing>
-
-public void RenownTest_ServerPool()
-{
-    char map[PLATFORM_MAX_PATH];
-    char list[] = "ctf_2fort, cp_badlands,cp_foundry";
-    AssertTrue("renown_pool exists", g_CvarPool != null);
-    AssertTrue("an AOT map after an MvM map", NextRenownAotMap(list, "mvm_decoy", false, map, sizeof(map)));
-    AssertTrue("from an MvM map: the first AOT map", StrEqual(map, "ctf_2fort"));
-    NextRenownAotMap(list, "ctf_2fort", false, map, sizeof(map));
-    AssertTrue("the next AOT map, spaces trimmed", StrEqual(map, "cp_badlands"));
-    NextRenownAotMap(list, "CP_FOUNDRY", false, map, sizeof(map));
-    AssertTrue("after the last map: the first again", StrEqual(map, "ctf_2fort"));
-    NextRenownAotMap("ctf_2fort", "ctf_2fort", false, map, sizeof(map));
-    AssertTrue("one map: that map again", StrEqual(map, "ctf_2fort"));
-    AssertFalse("no map in an empty list", NextRenownAotMap("", "ctf_2fort", false, map, sizeof(map)));
-    NextRenownAotMap("../cfg/x,pl_upward", "mvm_decoy", false, map, sizeof(map));
-    AssertTrue("an unsafe map name is skipped", StrEqual(map, "pl_upward"));
-    AssertTrue("aot is a switch the plugin takes", StrEqual(RENOWN_AOT_TYPE, "aot"));
-    AssertEq("aot is no playlist", FindRenownPlaylist(RENOWN_AOT_TYPE), -1);
-
-    // sm_renown_mode takes the mode names admins type (playlist_notices.inc).
-    char typed[32] = " Mission ";
-    NormalizeRenownModeArg(typed, sizeof(typed));
-    AssertTrue("sm_renown_mode mission is Missions", StrEqual(typed, "missions") && FindRenownPlaylist(typed) != -1);
-    strcopy(typed, sizeof(typed), "EXPEDITION");
-    NormalizeRenownModeArg(typed, sizeof(typed));
-    AssertTrue("sm_renown_mode expedition is Expeditions", StrEqual(typed, "expeditions") && FindRenownPlaylist(typed) != -1);
-    strcopy(typed, sizeof(typed), "none");
-    NormalizeRenownModeArg(typed, sizeof(typed));
-    AssertTrue("sm_renown_mode none is off", StrEqual(typed, "off"));
-    strcopy(typed, sizeof(typed), "Raid");
-    NormalizeRenownModeArg(typed, sizeof(typed));
-    AssertTrue("sm_renown_mode raid is the Raid playlist", StrEqual(typed, "raid") && FindRenownPlaylist(typed) != -1);
-    AssertTrue("one admin command under both names", CommandExists("sm_renown_mode") && CommandExists("sm_renown_playlist"));
-
-    // A switch by the queue or an admin sets the override (and renown_playlist,
-    // left alone here so the test server keeps its own).
-    bool poolBefore = IsRenownPoolOn();
-    bool overrideSet = g_PlaylistAdminOverrideSet;
-    char overrideId[sizeof(g_PlaylistAdminOverride)];
-    strcopy(overrideId, sizeof(overrideId), g_PlaylistAdminOverride);
-
-    // The pool off (the default): everything as before the pool.
-    g_CvarPool.SetBool(false);
-    AssertFalse("renown_pool is 0: the pool is off", IsRenownPoolOn());
-    g_PlaylistAdminOverrideSet = true;
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), RENOWN_AOT_TYPE);
-    AssertFalse("pool off: renown_playlist aot does not make it AOT", IsRenownAotServerType());
-    char cfgMode[24], offMode[24];
-    GetConVarString(g_CvarMode, cfgMode, sizeof(cfgMode));
-    GetRenownConfiguredMode(offMode, sizeof(offMode));
-    AssertStrEq("pool off: renown_mode is the profile's", offMode, cfgMode);
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), "missions");
-    AssertFalse("pool off: the queue's aot is ignored", SwitchRenownServerType(RENOWN_AOT_TYPE));
-    AssertStrEq("pool off: the playlist stays", g_PlaylistAdminOverride, "missions");
-    if (g_Mode != Mode_Aot && !g_RenownAotRuntime)
-    {
-        char offTag[32], offLabel[48];
-        strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), RENOWN_AOT_TYPE);
-        GetRenownBrowserMode(offTag, sizeof(offTag), offLabel, sizeof(offLabel));
-        AssertFalse("pool off: the browser never says aot on an MvM map", StrEqual(offTag, "aot"));
-    }
-
-    // The pool on.
-    g_PlaylistAdminOverrideSet = false;
-    g_CvarPool.SetBool(true);
-    AssertTrue("renown_pool is 1: the pool is on", IsRenownPoolOn());
-    g_PlaylistAdminOverrideSet = true;
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), RENOWN_AOT_TYPE);
-    AssertTrue("switched to aot: the server runs AOT", IsRenownAotServerType());
-    char mode[24];
-    GetRenownConfiguredMode(mode, sizeof(mode));
-    AssertTrue("on aot the profile's renown_mode gives way", StrEqual(mode, "rift"));
-    // The browser (server_browser.inc) shows AOT before the map changes.
-    char tag[32], label[48];
-    GetRenownBrowserMode(tag, sizeof(tag), label, sizeof(label));
-    AssertStrEq("on aot the browser tag is aot", tag, "aot");
-    AssertStrEq("on aot the game name is Attack on Teufort", label, "Attack on Teufort");
-    char wanted[RENOWN_BROWSER_TAGS_MAX];
-    BuildRenownBrowserTags("renown,renown.tf,mvm,coop,pve,missions,tf2", tag, false, wanted, sizeof(wanted));
-    AssertStrEq("on aot the tags say aot, not missions", wanted, "renown,renown.tf,mvm,coop,pve,aot,tf2");
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), "expeditions");
-    AssertFalse("switched to a playlist: no longer AOT", IsRenownAotServerType());
-    if (g_Mode != Mode_Aot && !g_RenownAotRuntime)
-    {
-        // On an MvM map the browser no longer says aot.
-        GetRenownBrowserMode(tag, sizeof(tag), label, sizeof(label));
-        AssertFalse("off aot the browser tag is no longer aot", StrEqual(tag, "aot"));
-    }
-    // Turned off while on AOT: back to the config's playlist.
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), RENOWN_AOT_TYPE);
-    g_CvarPool.SetBool(false);
-    AssertFalse("turned off on aot: the override is dropped", g_PlaylistAdminOverrideSet);
-    AssertFalse("turned off on aot: no longer AOT", IsRenownAotServerType());
-    // A switch outlives a reload of the plugin (#146): it is kept in
-    // renown_playlist_held, which the next build reads back.
-    char heldBefore[32];
-    g_CvarPlaylistHeld.GetString(heldBefore, sizeof(heldBefore));
-    HoldRenownPlaylistOverride("invasion");
-    char held[32];
-    g_CvarPlaylistHeld.GetString(held, sizeof(held));
-    AssertStrEq("a switch is held in renown_playlist_held", held, "invasion");
-    g_PlaylistAdminOverrideSet = false;
-    g_PlaylistAdminOverride[0] = '\0';
-    RestoreRenownHeldPlaylist();
-    AssertTrue("after a reload the switch is back", g_PlaylistAdminOverrideSet && StrEqual(g_PlaylistAdminOverride, "invasion"));
-    // An admin's hold (#151) is told apart from the queue's, and goes with it.
-    bool adminBefore = g_CvarPlaylistAdminHeld.BoolValue;
-    SetRenownModeAdminHeld(true);
-    AssertTrue("an admin's switch is held for the admin", IsRenownModeAdminHeld());
-    DropRenownPlaylistOverride();
-    g_CvarPlaylistHeld.GetString(held, sizeof(held));
-    AssertTrue("sm_renown_mode default lets go of it", !g_PlaylistAdminOverrideSet && held[0] == '\0');
-    AssertFalse("sm_renown_mode default ends the admin's hold", g_CvarPlaylistAdminHeld.BoolValue || IsRenownModeAdminHeld());
-    HoldRenownPlaylistOverride("invasion");
-    AssertFalse("the queue's switch is not an admin's hold", IsRenownModeAdminHeld());
-    DropRenownPlaylistOverride();
-    g_CvarPlaylistHeld.SetString(heldBefore);
-    g_CvarPlaylistAdminHeld.SetBool(adminBefore);
-
-    g_PlaylistAdminOverrideSet = overrideSet;
-    strcopy(g_PlaylistAdminOverride, sizeof(g_PlaylistAdminOverride), overrideId);
-    g_CvarPool.SetBool(poolBefore);
-
-    // The change-level votes: on for AOT, back to what they were after.
-    ConVar vote = FindConVar(g_RenownAotVoteCvars[0]);
-    if (vote != null && g_RenownAotVoteSaved[0] == -1)
-    {
-        int before = vote.IntValue;
-        vote.IntValue = 0;
-        ApplyRenownAotVotes(true);
-        AssertEq("on aot the change-level vote is on", vote.IntValue, 1);
-        ApplyRenownAotVotes(true);
-        ApplyRenownAotVotes(false);
-        AssertEq("off aot the vote is as it was, after two switches in", vote.IntValue, 0);
-        AssertEq("off aot nothing is left to put back", g_RenownAotVoteSaved[0], -1);
-        vote.IntValue = before;
-    }
-}
-#endif
+#include "renown/server_pool_tests.inc"

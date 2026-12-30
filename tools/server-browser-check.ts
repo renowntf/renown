@@ -25,6 +25,7 @@ import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
+import { aotServerMaps } from "./aot-files";
 import { pluginInstaller } from "./plugin-test-install";
 import {
 	compileTestBuild,
@@ -53,14 +54,8 @@ interface Want {
 
 const REGION = "Singapore";
 const BASE_TAGS = ["renown", "renown.tf", "mvm", "coop", "pve"];
-/** renown_aot_maps' default list (server_pool.inc). */
-const AOT_MAPS = [
-	"ctf_2fort",
-	"cp_badlands",
-	"cp_foundry",
-	"koth_viaduct",
-	"pl_upward",
-];
+/** The maps a server plays as Attack on Teufort (server_pool.inc). */
+const AOT_MAPS = aotServerMaps();
 const STOCK_GAME = "Team Fortress";
 
 function readArgs(argv: readonly string[]) {

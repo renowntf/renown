@@ -7,7 +7,7 @@ import {
 	parseRecordsLocation,
 	recordsHref,
 } from "../records-routes";
-import { wallShelves } from "./records-map-data";
+import { blockedMapGroups, wallShelves } from "./records-map-data";
 
 describe("the wall of maps", () => {
 	test("has its own address, read back as the hub's Maps view", () => {
@@ -39,6 +39,17 @@ describe("the wall of maps", () => {
 			expect(map.waves).toBeGreaterThan(0);
 			expect(findMapById(map.id)).toBeDefined();
 		}
+	});
+
+	test("no map is both on the wall and out of the pool", () => {
+		const wall = new Set(
+			wallShelves().flatMap((shelf) => shelf.maps.map((map) => map.id))
+		);
+		const out = blockedMapGroups().flatMap((group) =>
+			group.maps.map((map) => map.id)
+		);
+		expect(out.length).toBeGreaterThan(0);
+		expect(out.filter((id) => wall.has(id))).toEqual([]);
 	});
 
 	test("keeps Valve's maps, the Workshop's and Attack on Teufort apart", () => {

@@ -141,10 +141,15 @@ export interface BlockedMapGroup {
 }
 
 /** The normal maps AOT cannot run for Renown yet, grouped by the reason
- * (game-data aot-map-pool.ts), the biggest group first. */
+ * (game-data aot-map-pool.ts), the biggest group first. Not Foundry and
+ * Upward: only Expeditions leave them out, and their own missions hang on the
+ * wall. */
 export function blockedMapGroups(): BlockedMapGroup[] {
 	const groups = new Map<string, BlockedMapGroup>();
 	for (const map of AOT_BLOCKED_MAPS) {
+		if (wallMap(map.mapId, map.label)) {
+			continue;
+		}
 		const reason = map.reason ?? "";
 		const group = groups.get(reason) ?? { maps: [], reason };
 		group.maps.push({ id: map.mapId, label: map.label });

@@ -281,7 +281,7 @@ and the next map.
 | --- | --- | --- |
 | `renown_playlist` | `""` | `missions`, `expeditions`, `blitz`, `elite`, `raid`, `escort`, `invasion`, `gauntlet`, `civilian`, `fort`, or `aot` for Attack on Teufort in the pool. Empty keeps the old behaviour: `renown_mode` picks the mode, the map never changes by itself and the server is off the pool. |
 | `renown_pool` | `0` | `1` puts the server in the match pool: while empty, the API may move it to any playlist or to `aot`, and the heartbeat sends `serverType`, `slots`, `aotReady` and `playlists` (the playlists this build can run; the API gives Civilian and Defend the Fort only to a server that names them). `0` keeps it as before the pool. The missions and expeditions cfgs set `1`. |
-| `renown_aot_maps` | `ctf_2fort,cp_badlands,cp_foundry,koth_viaduct,pl_upward` | The maps a server plays on `aot`, in order. |
+| `renown_aot_maps` | `""` | The maps a server plays on `aot`, in order, at most 16. Empty: every map in `configs/aot/renown_maps.txt`, the AOT map pool without the Smissmas maps, which `tools/aot-files.ts` writes into each package. |
 | `renown_invasion_wave_time` | `1` | Invasion says how long each wave took when it is won or lost (`0`: says nothing). |
 | `renown_region` | `""` | Where the server runs. When set, the plugin names the server `Renown \| Go to renown.tf to queue \| <region>` and keeps that name through every switch. Empty leaves `hostname` to the cfg. |
 | `renown_playlist_rotate_delay` | `25` | Seconds between the end of a run and the change to the next map (5-120). |

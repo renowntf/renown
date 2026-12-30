@@ -5,6 +5,7 @@ import { dirname, join } from "node:path";
 
 import {
 	AOT_RENOWN_SIDE_CVARS,
+	aotServerMaps,
 	poolMapFile,
 	runtimeEntries,
 	withAotSettings,
@@ -55,6 +56,22 @@ describe("Renown's aot.cfg", () => {
 			"[missions]\nmission = int_big_apple_barricade\n"
 		);
 	});
+});
+
+test("an Attack on Teufort server plays the whole pool, without the Smissmas maps", () => {
+	const maps = aotServerMaps();
+	expect(new Set(maps).size).toBe(maps.length);
+	expect(maps.length).toBeGreaterThan(100);
+	// Upward and Foundry have their own mission; Slime is a pool map.
+	expect(maps).toEqual(
+		expect.arrayContaining(["pl_upward", "cp_foundry", "koth_slime"])
+	);
+	expect(maps).not.toContain("koth_fjord");
+	// Out of the pool: no nav mesh.
+	expect(maps).not.toContain("arena_perks");
+	for (const map of maps) {
+		expect(map).toMatch(/^[a-z0-9_]+$/);
+	}
 });
 
 test("the server gets AOT's gamedata and chat texts, once AOT has them", async () => {
