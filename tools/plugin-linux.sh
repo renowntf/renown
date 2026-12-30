@@ -270,13 +270,13 @@ install_server() {
 	say "server: $(du -sh "$SERVER" | cut -f1), $(ls "$SERVER" | grep -E '^srcds_run' | tr '\n' ' ')"
 }
 
-# The library plugins, only for the check that needs them: the other checks run
+# The library plugins, only for the checks that need them: the others run
 # without, as they always have.
 install_libraries() {
 	local mod=$SERVER/tf/addons/sourcemod
 	rm -f "$mod/plugins/tf2attributes.smx" "$mod/plugins/tf_econ_data.smx"
 	case " $* " in
-		*" --live weaponlooks "*) ;;
+		*" --live weaponlooks "* | *" --live gauntlet "*) ;;
 		*) return 0 ;;
 	esac
 	cp "$(download "$ATTRIB_URL/tf2attributes.smx" tf2attributes-1.7.5.smx 29e7fd6221924dbf6fa52bba5da33933e0c7e1a96b884b1094c0de635bc0352c)" "$mod/plugins/tf2attributes.smx"

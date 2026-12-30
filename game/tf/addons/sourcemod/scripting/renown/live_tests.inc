@@ -12,6 +12,7 @@
 #include "renown/menu_live_tests.inc"
 // A generated Gauntlet mission, loaded and taken off again.
 #include "renown/gauntlet_mission_live_tests.inc"
+#include "renown/gauntlet_play_live_tests.inc"
 // The story prototype, played by a stand-in merc.
 #include "renown/story_live_tests.inc"
 

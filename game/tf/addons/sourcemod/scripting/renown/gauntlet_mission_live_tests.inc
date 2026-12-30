@@ -9,7 +9,8 @@
 // hands that file to the plugin as the answer to its call, waits until TF2
 // has read it, then goes back to the stock mission. It prints "gauntlet
 // live: PASS|FAIL <check>" lines and "gauntlet live: DONE failed=<n>"
-// (tools/plugin-test.ts --live gauntlet).
+// (tools/plugin-test.ts --live gauntlet). Then it plays Phoenix and a stuck
+// wave (gauntlet_play_live_tests.inc).
 
 #define RENOWN_GAUNTLET_LIVE_FILE "data/renown_gauntlet_test.pop"
 #define RENOWN_GAUNTLET_LIVE_MERC "Renown Test Merc Gauntlet"
@@ -134,7 +135,8 @@ public Action Timer_RenownGauntletLive(Handle timer)
                 return Plugin_Continue;
             }
             NoteRenownGauntletLive("the stock mission is back", !generated && StrEqual(loaded, g_GauntletLiveStock, false));
-            return EndRenownGauntletLive();
+            StartRenownGauntletPlayLive();
+            return Plugin_Stop;
         }
     }
     return Plugin_Continue;
