@@ -17,10 +17,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sleep } from "bun";
 
+import { NO_COUNTERS } from "./site-shots-counters.mjs";
+
 export const SITE = "https://renown.tf";
 /** The site's API is not found by this browser, so nothing the check does, a
- * click included, can reach it. signed-in/push.ts gives it an API of its own. */
-const NO_API = ["--host-resolver-rules=MAP api.renown.tf ~NOTFOUND"];
+ * click included, can reach it. signed-in/push.ts gives it an API of its own.
+ * Nor are the visit counters: the check is no visitor. */
+const NO_API = [
+	`--host-resolver-rules=MAP api.renown.tf ~NOTFOUND, ${NO_COUNTERS}`,
+];
 
 const START_MS = 30_000;
 const STEP_MS = 150;

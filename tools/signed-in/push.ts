@@ -225,10 +225,6 @@ try {
 		`navigator.serviceWorker.ready.then((one) => one.getNotifications()).then((all) => String(all.length))`
 	);
 	check("The notification on screen is gone", still === "0", `${still} left`);
-	check(
-		"The API forgot the browser",
-		(await records.browsers(leader.userId)) === 0
-	);
 	await account.picture(`${where}-signed-out.png`);
 	must("No page of the site is open", await closeSite());
 
@@ -247,6 +243,12 @@ try {
 	check(
 		"The bell has both joins, so the API did its part",
 		(await records.joins(leader.steamId)) === 2
+	);
+	// Not at the sign-out itself: the API drops the browser of a session that
+	// has ended when the next message comes, and sends it nothing.
+	check(
+		"The API forgot the browser",
+		(await records.browsers(leader.userId)) === 0
 	);
 	if (phone) {
 		check(

@@ -36,6 +36,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             /tools/push-check*
+            /tools/site-shots-counters.mjs
             /apps/server/src/push/
             /apps/server/src/lib/stored-values.ts
           sparse-checkout-cone-mode: false

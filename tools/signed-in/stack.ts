@@ -18,6 +18,7 @@ import { sleep } from "bun";
 
 import { syncXp } from "../../apps/server/src/test-helpers/sync-payload";
 import { throwawayKeys } from "../push-check-message";
+import { NO_COUNTERS } from "../site-shots-counters.mjs";
 
 export const SITE = "https://renown.tf";
 export const API_HOST = "api.renown.tf";
@@ -64,10 +65,11 @@ export interface Stack {
 /** The sign-in form is there and the page's code has taken it over. */
 export const READY_FORM = `Object.keys(document.getElementById("password") ?? {}).some((key) => key.startsWith("__reactProps"))`;
 
-/** What sends api.renown.tf, and only it, to this run's API. */
+/** What sends api.renown.tf, and only it, to this run's API, and keeps the
+ * made-up mercs out of the site's visit counters. */
 export function apiFlags(stack: Stack): string[] {
 	return [
-		`--host-resolver-rules=MAP ${API_HOST}:443 127.0.0.1:${TLS_PORT}`,
+		`--host-resolver-rules=MAP ${API_HOST}:443 127.0.0.1:${TLS_PORT}, ${NO_COUNTERS}`,
 		`--ignore-certificate-errors-spki-list=${stack.certificate}`,
 	];
 }

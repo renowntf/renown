@@ -30,6 +30,7 @@ import { join } from "node:path";
 import { chromium } from "playwright-core";
 
 import { giveBack3d, lose3d, note3d } from "./site-shots-3d.mjs";
+import { isCounter, NO_COUNTERS } from "./site-shots-counters.mjs";
 import { look, stamp, stillLoading } from "./site-shots-look.mjs";
 
 const words = (text) => (text ?? "").split(/[\s,]+/).filter(Boolean);
@@ -256,7 +257,7 @@ async function shoot(browser, target, size, theme) {
 	let bytes = 0;
 	page.on("pageerror", (error) => errors.push(String(error).slice(0, 240)));
 	page.on("console", (message) => {
-		if (message.type() === "error") {
+		if (message.type() === "error" && !isCounter(message.location().url)) {
 			errors.push(message.text().slice(0, 240));
 		}
 	});
@@ -353,7 +354,13 @@ async function shoot(browser, target, size, theme) {
 
 const mock = mocks.length > 0 ? await startMock() : null;
 const browser = await chromium.launch({
-	args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+	args: [
+		"--use-angle=swiftshader",
+		"--enable-unsafe-swiftshader",
+		"--ignore-gpu-blocklist",
+		// These visits are not a merc's.
+		`--host-resolver-rules=${NO_COUNTERS}`,
+	],
 });
 const jobs = pages.flatMap((target) =>
 	sizes.flatMap((size) => themes.map((theme) => [target, size, theme]))

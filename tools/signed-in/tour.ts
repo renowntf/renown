@@ -10,6 +10,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright-core";
 
+import { isCounter } from "../site-shots-counters.mjs";
 import { look, stamp, stillLoading } from "../site-shots-look.mjs";
 import {
 	ask,
@@ -73,7 +74,7 @@ function listen(page: Page): () => string[] {
 	let found: string[] = [];
 	page.on("pageerror", (error) => found.push(`error: ${error.message}`));
 	page.on("console", (message) => {
-		if (message.type() === "error") {
+		if (message.type() === "error" && !isCounter(message.location().url)) {
 			found.push(`console: ${message.text().slice(0, 300)}`);
 		}
 	});

@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { sleep } from "bun";
 
 import { connectChrome, type Driver } from "../push-check-chrome";
+import { NO_COUNTERS } from "../site-shots-counters.mjs";
 import { API_HOST, TLS_PORT } from "./stack";
 
 const CHROME = "com.android.chrome";
@@ -58,7 +59,8 @@ export async function startPhoneChrome(): Promise<Driver> {
 		"--disable-3d-apis",
 		"--disable-gpu-rasterization",
 		"--disable-features=LocalNetworkAccessChecks,Vulkan,DefaultANGLEVulkan,WebGPU",
-		`--host-resolver-rules="MAP ${API_HOST}:443 127.0.0.1:${TLS_PORT}"`,
+		// One flag in one pair of quotes, or the phone's Chrome loses a rule.
+		`--host-resolver-rules="MAP ${API_HOST}:443 127.0.0.1:${TLS_PORT}, ${NO_COUNTERS}"`,
 	].join(" ");
 	adb("shell", `echo '${flags}' > /data/local/tmp/chrome-command-line`);
 	adb("shell", "am", "set-debug-app", "--persistent", CHROME);
