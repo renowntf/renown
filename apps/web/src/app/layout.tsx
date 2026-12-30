@@ -32,6 +32,7 @@ import Providers from "@/components/providers";
 import { SeasonalEffects } from "@/components/seasonal-effects";
 import { ServiceWorker } from "@/components/service-worker";
 import { BUILD_ID, versioned } from "@/lib/build-id";
+import { earlyTapScript } from "@/lib/early-tap";
 import { lowPerfBootScript } from "@/lib/low-perf/boot-script";
 import { mercBootScript } from "@/lib/merc-mark";
 import { seasonBootScript } from "@/lib/season-boot-script";
@@ -135,6 +136,12 @@ export default function RootLayout({
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, the build id escaped
 					dangerouslySetInnerHTML={{ __html: staleCodeGuardScript(BUILD_ID) }}
+				/>
+				{/* A button pressed before the site's code is in lights up and is
+				    pressed once the page wakes (src/lib/early-tap.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, a fixed name
+					dangerouslySetInnerHTML={{ __html: earlyTapScript() }}
 				/>
 				{/* A Titan.TF strip closed in this browser stays out of the first
 				    paint (titan-promo.css). */}

@@ -2,6 +2,9 @@
 
 import { OverlayLook } from "@renown/ui/components/drawer-frame";
 import { useBackScroll } from "@renown/ui/hooks/use-back";
+import { useEffect } from "react";
+
+import { wakePage } from "@/lib/early-tap";
 
 import { MusicBox } from "./music-box";
 import { ScrollFades } from "./scroll-fades";
@@ -17,6 +20,16 @@ function BackScroll() {
 	useBackScroll(() =>
 		document.querySelector<HTMLElement>("[data-screen-scroll]")
 	);
+	return null;
+}
+
+/** The page is awake once everything on it is: a button pressed before that
+ * is pressed now (lib/early-tap.ts), after the browser has drawn. */
+function EarlyTap() {
+	useEffect(() => {
+		const timer = setTimeout(wakePage, 0);
+		return () => clearTimeout(timer);
+	}, []);
 	return null;
 }
 
@@ -45,6 +58,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
 			<MusicBox />
 			<ToastLayer />
 			<TraceCatcher />
+			<EarlyTap />
 		</ThemeProvider>
 	);
 }

@@ -94,3 +94,9 @@
 	filter: none;
 	transform: none;
 }
+
+/* Pressed before the page's code was in (lib/early-tap.ts): it stays lit until
+   the page wakes and answers. */
+[data-early] {
+	filter: brightness(1.35);
+}
