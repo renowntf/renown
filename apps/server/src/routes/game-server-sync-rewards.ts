@@ -50,14 +50,16 @@ import {
 	strikeServiceBadges,
 } from "../service-store";
 import { Database } from "../services/database";
+import { strikeTokenGrants } from "../token-grants";
+import type { TokenGrantNews } from "../token-grants-model";
 import { serviceStandingWith } from "../tunables-store";
 import { type SyncContext, syncStep } from "./game-server-shared";
 
 // What a sync earns the merc: coins, ranks, levels, milestones, contract XP,
-// daily orders, rotation clears, the recruitment drive and service badges.
-// Each is handed to one game server once, and that server tells the merc
-// and pays its XP (payout-delivery.ts). A failure in one never costs the merc
-// the sync, and the next sync does that step again.
+// daily orders, rotation clears, the recruitment drive, service badges and the
+// tokens they picked on the site. Each is handed to one game server once, and
+// that server tells the merc and pays it (payout-delivery.ts). A failure in
+// one never costs the merc the sync, and the next sync does that step again.
 
 /** The rewards one sync struck, in the order the API struck them. `hand` says
  *  whether it hands them out, and with which delivery. */
@@ -325,6 +327,22 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 				)
 			);
 
+		// A Freelance token the merc picked on the site, for a plugin that can
+		// add it to theirs. Until then the site counts it (site-tokens.ts).
+		const tokenGrants = hand.tokens
+			? yield* database
+					.run((db) =>
+						strikeTokenGrants(db, taker("tokenGrants"), new Date(now))
+					)
+					.pipe(
+						step(
+							"tokenGrants",
+							"Renown could not hand out a picked token",
+							(): TokenGrantNews[] => []
+						)
+					)
+			: [];
+
 		const payouts: SyncPayouts = {
 			achievements,
 			collector,
@@ -340,6 +358,7 @@ export function strikeSyncRewards(context: SyncContext, hand: PayoutHand) {
 			mastery,
 			recruitDrive,
 			serviceBadges,
+			tokenGrants,
 		};
 		return {
 			/** Only the contracts this sync completed, for community goals. */

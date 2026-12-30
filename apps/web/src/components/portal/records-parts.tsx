@@ -7,6 +7,7 @@
 import type {
 	SeasonConfig,
 	TimerIndex,
+	TimerRunDetail,
 	TimerSquadMember,
 	TimerTrack,
 } from "@renown/game-data";
@@ -27,7 +28,7 @@ import {
 import { useWayIn } from "../board-gate";
 import { CosmeticAvatar } from "../cosmetics/profile-card";
 import { type CardLook, paintColorOf } from "../cosmetics/types";
-import { recordsHref, tierById, tierInk } from "../timer-view";
+import { eliteXpWords, recordsHref, tierById, tierInk } from "../timer-view";
 import type { TimerLoad } from "../use-timer";
 import { Glyph, type GlyphName } from "./shared";
 import { useOpenTab } from "./use-open-tab";
@@ -99,6 +100,12 @@ export function TrackChip({ track }: { track: TimerTrack }) {
 			{TIMER_TRACK_LABELS[track]}
 		</span>
 	);
+}
+
+/** What a run faster than five stars paid each merc in from the start. */
+export function EliteXpNote({ run }: { run: TimerRunDetail }) {
+	const words = eliteXpWords(run);
+	return words ? <span>{words}</span> : null;
 }
 
 /** A rank title, drawn in its TF2 item quality colour. */

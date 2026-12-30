@@ -33,6 +33,7 @@ export function FightVote({
 		return null;
 	}
 	const mine = entry.me?.vote ?? null;
+	const connect = authenticated && entry.needsSteam === true;
 	const total = ballot.options.reduce(
 		(sum, option) => sum + (ballot.counts[option.id] ?? 0),
 		0
@@ -113,7 +114,9 @@ export function FightVote({
 					);
 				})}
 			</ul>
-			{entry.me || authenticated ? null : <FightSignIn />}
+			{entry.me || (authenticated && !connect) ? null : (
+				<FightSignIn connect={connect} />
+			)}
 			{failed ? (
 				<p className="cf-vote__bad" role="alert">
 					Vote not saved. Try again.

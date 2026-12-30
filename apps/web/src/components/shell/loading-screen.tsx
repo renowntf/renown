@@ -17,7 +17,7 @@ import "../../styles/loading-screen.css";
 
 /** One line each, and only what the rules say. */
 export const LOADING_TIPS: readonly string[] = [
-	"Every credit you pick up is Renown XP.",
+	"Kills, assists, credits and time in a run are all Renown XP.",
 	"Clear a mission fast for more stars. Stars pay XP, and all XP fills your season pass.",
 	"Every level pays Australium bars. Spend them on spells and cosmetics in the Store.",
 	"In Expeditions, leave through the Teleporter to bank your haul. Leave any other way and it is gone.",

@@ -61,7 +61,7 @@ char g_RenownModifierDescriptions[RENOWN_MODIFIER_COUNT][] =
     "Gravity drops to 40%.",
     "No passive regen. Every robot you destroy heals you 40 health.",
     "No grave revives. Downed mercs come back when the wave ends.",
-    "Every credit is worth twice the Renown XP.",
+    "Renown XP from credits, kills and playtime counts twice.",
     "Ten times the cash, clip and ammo, against robots with 2.5 times the health.",
     "A Halloween boss crashes every other wave. Take it down for bonus XP.",
     "Downed mercs never respawn. Only a grave revive brings them back. If every merc is down, the robots take the wave and it starts again.",

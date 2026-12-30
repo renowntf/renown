@@ -1,0 +1,182 @@
+/* ---------- Under the profile card (profile-hero.tsx) ----------
+ * The merc's stat tiles, the chip of their ID card and, on your own profile,
+ * the button that changes the stats. As wide as the card above. */
+
+.ph {
+	display: grid;
+	gap: 10px;
+	width: 100%;
+	max-width: 640px;
+	margin: -8px auto 18px;
+}
+
+.ph--mine {
+	max-width: none;
+	margin: 6px 0 18px;
+}
+
+/* Keeps the room of one row of tiles while the numbers load. */
+.ph[data-loading] {
+	min-height: 104px;
+}
+
+.ph-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.ph-row:empty {
+	display: none;
+}
+
+.ph-tiles {
+	display: grid;
+	grid-template-columns: repeat(var(--ph-wide, 6), minmax(0, 1fr));
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ph--mine .ph-tiles {
+	max-width: 640px;
+}
+
+.ph-tiles li {
+	display: grid;
+	gap: 3px;
+	align-content: center;
+	min-width: 0;
+	min-height: 56px;
+	padding: 7px 8px 6px;
+	color: var(--rn-ink);
+	text-align: center;
+	background: var(--rn-fill-paper);
+	border-radius: var(--rn-r-control);
+	box-shadow: var(--rn-bevel), var(--rn-drop-2-45);
+}
+
+.ph-tiles b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 21px;
+	font-weight: 400;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.ph-tiles small {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-label);
+	font-size: 13px;
+	line-height: 1.1;
+	color: var(--rn-ink-soft);
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+/* ---------- The picker: the chosen stats in order ---------- */
+
+.ph-chosen {
+	display: grid;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 6px;
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+.ph-chosen--none {
+	display: block;
+	padding: 10px 12px;
+	font-size: 14px;
+	color: var(--rn-ink-soft);
+	border: 2px dashed rgba(42, 39, 37, 0.25);
+	border-radius: var(--rn-r-control);
+}
+
+.ph-chosen li {
+	display: grid;
+	gap: 4px;
+	min-width: 0;
+	padding: 6px 6px 5px;
+	background: #fff4d1;
+	border-radius: var(--rn-r-control);
+	box-shadow: 0 0 0 2px var(--rn-gold);
+}
+
+.ph-chosen b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: var(--rn-display);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.1;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.ph-chosen span {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 4px;
+}
+
+.ph-chosen button {
+	display: grid;
+	place-items: center;
+	min-height: 28px;
+	padding: 0;
+	color: var(--rn-ink);
+	cursor: pointer;
+	background: rgba(42, 39, 37, 0.1);
+	border: 0;
+	border-radius: var(--rn-r-label);
+}
+
+.ph-chosen button:hover {
+	background: rgba(42, 39, 37, 0.2);
+}
+
+.ph-chosen button:disabled {
+	cursor: default;
+	opacity: 0.3;
+}
+
+.ph-pick {
+	align-content: center;
+	min-height: 54px;
+}
+
+@media (max-width: 760px) {
+	.ph-tiles {
+		grid-template-columns: repeat(var(--ph-phone, 3), minmax(0, 1fr));
+	}
+
+	.ph[data-loading] {
+		min-height: 166px;
+	}
+
+	.ph--mine[data-loading] {
+		min-height: 0;
+	}
+
+	.ph-chosen {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 5px;
+	}
+
+	.ph-chosen li {
+		gap: 3px;
+		padding: 4px 5px;
+	}
+
+	.ph-chosen b {
+		font-size: 12px;
+	}
+}

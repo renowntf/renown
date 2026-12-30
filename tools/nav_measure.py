@@ -8,7 +8,8 @@
 # CNavArea::Load and CTFNavArea::Load). "Main part" is the walk network of
 # renown/nav_network.inc: the largest set of areas a robot can walk to from
 # each other, both ways. Areas count on every floor, so a room over a tunnel
-# counts twice. The .bsp and .nav may come from strangers: they are only read.
+# counts twice in "nav floor"; "seen from above" counts each spot once.
+# The .bsp and .nav may come from strangers: they are only read.
 
 import heapq
 import io
@@ -28,6 +29,10 @@ MODELS_LUMP = 14
 # A point stands on an area up to this far past its edge, this far over it
 # (spawns hang in the air a little) and this far under it.
 EDGE, OVER, UNDER = 8.0, 512.0, 24.0
+# TF2 makes its mesh on a grid of this many units.
+CELL = 25
+# Two floors closer than this have no room for a player between them.
+PLAYER_HEIGHT = 83
 
 
 class Reader:
@@ -82,6 +87,7 @@ def read_nav(path):
         areas.append(
             {
                 "box": (nwx, nwy, sex, sey),
+                "corners": corners,
                 "center": ((nwx + sex) / 2, (nwy + sey) / 2, sum(corners) / 4),
                 "high": max(corners),
                 "id": area_id,
@@ -139,6 +145,24 @@ def main_part(links, back):
         if len(part) > len(best):
             best = part
     return best
+
+
+def floors(areas, rows):
+    """The floor heights over each grid cell, lowest first."""
+    cells = {}
+    for row in rows:
+        x0, y0, x1, y1 = areas[row]["box"]
+        nw, se, ne, sw = areas[row]["corners"]
+        for column in range(math.ceil(x0 / CELL - 0.5), math.ceil(x1 / CELL - 0.5)):
+            east = ((column + 0.5) * CELL - x0) / (x1 - x0)
+            for line in range(math.ceil(y0 / CELL - 0.5), math.ceil(y1 / CELL - 0.5)):
+                south = ((line + 0.5) * CELL - y0) / (y1 - y0)
+                north_edge, south_edge = nw + (ne - nw) * east, sw + (se - sw) * east
+                height = north_edge + (south_edge - north_edge) * south
+                cells.setdefault((column, line), []).append(height)
+    for heights in cells.values():
+        heights.sort()
+    return cells
 
 
 def area_under(areas, point):
@@ -230,6 +254,24 @@ def measure(label, bsp_path, nav_path):
     low.append(min(areas[row]["low"] for row in main))
     high.append(max(areas[row]["high"] for row in main))
     say("extent of the main part", size(low, high))
+
+    cells = floors(areas, main)
+    spot = CELL * CELL / 1e6
+    box = (high[0] - low[0]) * (high[1] - low[1]) / 1e6
+    say(
+        "main part seen from above",
+        f"{len(cells) * spot:.2f} million square units, {share(len(cells) * spot, box)} of its rectangle",
+    )
+    gaps = [upper - lower for heights in cells.values() for lower, upper in zip(heights, heights[1:])]
+    tight = sum(gap < PLAYER_HEIGHT for gap in gaps)
+    say(
+        "floor over other floor",
+        f"{len(gaps) * spot:.2f} million square units, {tight * spot:.2f} of it with no room for a player between",
+    )
+    tops = sorted(heights[-1] for heights in cells.values())
+    marks = ", ".join(f"{tops[int(part * (len(tops) - 1))]:,.0f}" for part in (0, 0.1, 0.25, 0.5, 0.75, 0.9, 1))
+    say("height of the top floor at 0, 10, 25, 50, 75, 90 and 100%", marks)
+    say("largest areas", ", ".join(f"{size:,.0f}" for size in sorted((areas[row]["size"] for row in main))[:-6:-1]))
 
     can_enter = reach(back, main)
     spawns, goals = places(bsp_path)

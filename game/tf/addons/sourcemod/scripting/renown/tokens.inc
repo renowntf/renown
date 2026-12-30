@@ -56,6 +56,21 @@ void ParseRenownTokenIdentity(const char[] kindName, const char[] identityName, 
     }
 }
 
+// "class:freelance:scout" or "weapon:freelance:melee", as the API names a
+// token. False for every other tier and for a name that is not known.
+bool ParseRenownFreelanceTokenKey(const char[] key, int &kind, int &identity)
+{
+    kind = -1;
+    identity = -1;
+    char parts[4][16];
+    if (ExplodeString(key, ":", parts, sizeof(parts), sizeof(parts[])) != 3 || !StrEqual(parts[1], g_RenownTokenTierKeys[TokenTier_Freelance]))
+    {
+        return false;
+    }
+    ParseRenownTokenIdentity(parts[0], parts[2], kind, identity);
+    return kind != -1 && identity != -1;
+}
+
 Cookie GetRenownTokenCookie(int kind, int identity, int tier)
 {
     if (tier < 0 || tier >= RENOWN_TOKEN_TIER_COUNT)
@@ -113,6 +128,53 @@ void AddRenownTokenInventory(int client, JSONObject inventory)
     }
     inventory.Set("tokens", tokens);
     delete tokens;
+}
+
+// Reads the "tokenGrants" list of a sync answer: Freelance tokens this merc
+// picked in their backpack on the site. The API hands each one out once
+// (sync_payout_ids.inc).
+void PayRenownTokenGrants(int client, HTTPResponse response)
+{
+    if (!IsRenownPlayer(client))
+    {
+        return;
+    }
+    JSONArray grants = GetRenownAnswerList(response, "tokenGrants");
+    if (grants == null)
+    {
+        return;
+    }
+    int tier = view_as<int>(TokenTier_Freelance);
+    int total = grants.Length;
+    int paid = 0;
+    for (int index = 0; index < total && paid < 8; index++)
+    {
+        JSONObject grant = view_as<JSONObject>(grants.Get(index));
+        if (grant == null)
+        {
+            continue;
+        }
+        char key[48];
+        GetRenownJsonString(grant, "token", key, sizeof(key));
+        delete grant;
+        int kind, identity;
+        if (!ParseRenownFreelanceTokenKey(key, kind, identity))
+        {
+            continue;
+        }
+        AddCookieInt(client, GetRenownTokenCookie(kind, identity, tier), 1);
+        RenownTrace("reward", "client=%d token_grant=%s", client, key);
+        char line[RENOWN_CHAT_LENGTH];
+        FormatRenownTokenPickup(kind == RENOWN_TOKEN_KIND_CLASS ? Drop_ClassToken : Drop_WeaponToken, tier, identity, line, sizeof(line), true);
+        RenownChat(client, "%s", line);
+        paid++;
+    }
+    delete grants;
+    if (paid > 0)
+    {
+        RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
+        SavePlayerState(client);
+    }
 }
 #endif
 
@@ -237,3 +299,23 @@ public Action CommandUpgradeWeapon(int client, int args)
     RenownReply(client, format, g_RenownTokenTierNames[tier], identityName);
     return Plugin_Handled;
 }
+
+#if defined RENOWN_TESTS
+#include <testing>
+
+// Part of the "payout ids" suite: a token comes in the same answers.
+void CheckRenownFreelanceTokenKeys()
+{
+    int kind, identity;
+    AssertTrue("a class token of the API", ParseRenownFreelanceTokenKey("class:freelance:scout", kind, identity));
+    AssertEq("is a class token", kind, RENOWN_TOKEN_KIND_CLASS);
+    AssertEq("for Scout", identity, 0);
+    AssertTrue("a weapon token of the API", ParseRenownFreelanceTokenKey("weapon:freelance:melee", kind, identity));
+    AssertEq("is a weapon token", kind, RENOWN_TOKEN_KIND_WEAPON);
+    AssertEq("for Melee", identity, 2);
+    AssertFalse("no better tier", ParseRenownFreelanceTokenKey("class:elite:scout", kind, identity));
+    AssertFalse("no unknown class", ParseRenownFreelanceTokenKey("class:freelance:civilian", kind, identity));
+    AssertFalse("nothing after the name", ParseRenownFreelanceTokenKey("class:freelance:scout:2", kind, identity));
+    AssertFalse("no empty key", ParseRenownFreelanceTokenKey("", kind, identity));
+}
+#endif

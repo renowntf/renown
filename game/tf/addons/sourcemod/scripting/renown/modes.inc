@@ -36,6 +36,7 @@ void CreateRenownModeConVars()
     CreateRenownEscortConVars();
     CreateRenownObjectiveConVars();
     CreateRenownWaveParConVars();
+    CreateRenownPlayXpConVars();
     CreateRenownTimerConVars();
     CreateRenownEndScreenConVars();
     CreateRenownHeartbeatConVars();
@@ -50,6 +51,8 @@ void CreateRenownModeConVars()
     InitRenownExpRoster();
     // A carried Sentry Gun in the spawn room (sentry_spawn.inc).
     CreateRenownSentrySpawnConVars();
+    // A SourceTV recording of every run (demos.inc).
+    CreateRenownDemoConVars();
     AutoExecConfig(true, "renown");
 
     g_CvarMvmDefenders = FindConVar("tf_mvm_defenders_team_size");
@@ -65,6 +68,8 @@ void ResolveRenownMission(char[] mission, int maxlen)
     {
         // The Full Roster runs under the playlist's mission name.
         RestoreRenownRosterMissionName(mission, maxlen);
+        // So does a generated Gauntlet mission.
+        RestoreRenownGauntletMissionName(mission, maxlen);
         return;
     }
     if (!IsMvMMap() && g_RenownAotRuntime && g_RenownAotPopfile[0] != '\0')
@@ -100,6 +105,7 @@ void RenownMapStart()
     RenownObjectiveMapStart();
     RenownExpeditionMapStart();
     RenownGauntletMapStart();
+    RenownStoryMapStart();
     g_Wave = 0;
     g_TotalWaves = 0;
     g_RenownAotRuntime = false;
@@ -235,6 +241,8 @@ void ResetRenownMapTimerHandles()
     ForgetRenownSurgeTimer();
     ForgetRenownLastRobotsTimer();
     ForgetRenownBarDropTimer();
+    // The run's recording ends with the map (demos.inc).
+    RenownDemoMapEnd();
     // Defender Bots play RED again (squad_fill_blu.inc).
     ResetRenownSquadFillBlu();
 }
@@ -243,6 +251,8 @@ void KillRenownModeTimers()
 {
     // The fort leaves the map with the plugin (sidequest/fort.inc).
     StopSideQuestFort();
+    // Nobody is left to end the run's recording (demos.inc).
+    StopRenownDemo("the plugin stopped");
     // Nobody is left to follow the squad (robot_scale.inc).
     ResetRenownRobotScale();
     // Defender Bots play RED again (squad_fill_blu.inc).
@@ -323,6 +333,7 @@ void KillRenownModeTimers()
 #include "renown/exp_roster.inc"
 
 #include "renown/modes_players.inc"
+#include "renown/demos.inc"
 #include "renown/robot_walls.inc"
 
 #include "renown/modes_objectives.inc"
@@ -388,6 +399,11 @@ bool ResetRenownMvmMission(const char[] reason)
     {
         LogMessage("Renown took the upgrades off %d mercs for %s; no popfile to reload on %s", stripped, reason, g_CurrentMap);
         return stripped > 0;
+    }
+    if (!IsRenownGauntletRun())
+    {
+        // A Gauntlet's generated mission is no other mode's mission.
+        RestoreRenownGauntletMissionName(popfile, sizeof(popfile));
     }
     // TF2 answers with mvm_wave_failed now and again at the round restart.
     g_RenownMvmResetUntil = GetGameTime() + 20.0;

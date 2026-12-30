@@ -9,12 +9,14 @@ import { join } from "node:path";
 import {
 	BSP_ENTRY,
 	CACHE_DIR,
-	CREATOR_NAME,
+	CREATOR_BLOCK,
 	MAP_TITLE_NOISE,
 	type SteamItem,
 	SPACES,
+	STEAM_ID_BASE,
 	TF2_APP_ID,
 	USER_AGENT,
+	type WorkshopAuthor,
 } from "./config";
 
 export async function fetchBytes(url: string, maxBytes: number): Promise<Buffer> {
@@ -72,8 +74,10 @@ export function decodeEntities(text: string): string {
 	);
 }
 
-/** The names under "Created by" on the item's Workshop page. */
-export async function workshopAuthors(workshopId: string): Promise<string[]> {
+/** The people under "Created by" on the item's Workshop page. */
+export async function workshopAuthors(
+	workshopId: string
+): Promise<WorkshopAuthor[]> {
 	try {
 		const page = (
 			await fetchBytes(
@@ -87,10 +91,15 @@ export async function workshopAuthors(workshopId: string): Promise<string[]> {
 		}
 		const end = page.indexOf('class="rightDetailsBlock"', start);
 		const block = page.slice(start, end > 0 ? end : start + 20_000);
-		const names = [...block.matchAll(CREATOR_NAME)]
-			.map((match) => decodeEntities(match[1] ?? "").trim())
-			.filter((name) => name.length > 0);
-		return [...new Set(names)];
+		const authors = new Map<string, WorkshopAuthor>();
+		for (const [, account, text] of block.matchAll(CREATOR_BLOCK)) {
+			const steamId = String(STEAM_ID_BASE + BigInt(account ?? "0"));
+			const name = decodeEntities(text ?? "").trim();
+			if (name && !authors.has(steamId)) {
+				authors.set(steamId, { name, steamId });
+			}
+		}
+		return [...authors.values()];
 	} catch {
 		return [];
 	}

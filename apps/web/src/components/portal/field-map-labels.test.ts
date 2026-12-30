@@ -124,6 +124,14 @@ describe("the field map's labels", () => {
 		}
 	});
 
+	test("visitors on different playlists do not push out each other's answer", () => {
+		const sites = sitesWith(["mvm_decoy"], 2);
+		const raid = labelSpots(sites, "Raid");
+		const blitz = labelSpots(sites, "Blitz");
+		expect(labelSpots(sites, "Raid")).toBe(raid);
+		expect(labelSpots(sites, "Blitz")).toBe(blitz);
+	});
+
 	test("the photo pin's width is the one in the stylesheet", () => {
 		const css = readFileSync(
 			join(import.meta.dir, "../../styles/play/map-pins.css"),

@@ -23,6 +23,7 @@ import {
 	merc,
 	NOTHING_WORN,
 	player,
+	players,
 	request,
 	SEASON_2_START,
 	seedWallet,
@@ -261,6 +262,38 @@ describe("What the game server is told", () => {
 		expect(
 			(await request("/api/renown/cosmetics/player/not-a-steam-id")).status
 		).toBe(404);
+	});
+});
+
+describe("A pose and its animated upgrade", () => {
+	test("others see it move once the upgrade is owned; your own answer keeps the pose", async () => {
+		signIn(merc);
+		await seedWallet(merc.steamId, ["pose-schadenfreude"]);
+		await equip("pose", "pose-schadenfreude");
+		expect((await player()).equipped.pose).toBe("pose-schadenfreude");
+
+		await seedWallet(
+			merc.steamId,
+			["pose-schadenfreude", "pose-schadenfreude-animated"],
+			{ equipped: { pose: "pose-schadenfreude" } }
+		);
+		expect((await player()).equipped.pose).toBe("pose-schadenfreude-animated");
+		expect((await players([merc.steamId]))[merc.steamId]?.pose).toBe(
+			"pose-schadenfreude-animated"
+		);
+		const me = await json<MeAnswer>("/api/renown/cosmetics/me");
+		expect(me.data.equipped.pose).toBe("pose-schadenfreude");
+	});
+
+	test("the upgrade has no slot and needs its pose", async () => {
+		signIn(merc);
+		await seedWallet(merc.steamId, ["pose-victory-animated"], { bars: 100 });
+		expect((await equip("pose", "pose-victory-animated")).status).not.toBe(200);
+		const bought = await json(
+			"/api/renown/cosmetics/buy",
+			siteWrite("POST", { itemId: "pose-schadenfreude-animated" })
+		);
+		expect(bought.status).toBe(409);
 	});
 });
 

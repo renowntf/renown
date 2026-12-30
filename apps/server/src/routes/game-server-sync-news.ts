@@ -7,6 +7,13 @@ import {
 	tallyCommunitySync,
 } from "../community-goals-store";
 import { type DutySyncNews, dutySyncNews } from "../daily-duty-store";
+import {
+	honorDayLine,
+	type HonorSyncNews,
+	honorSyncNews,
+	type StoredHonorDay,
+	settleHonorsSometimes,
+} from "../honors-store";
 import { softly } from "../lib/or-default";
 import { mercClearedAWave } from "../renown-sync-schema";
 import {
@@ -161,6 +168,31 @@ export function syncCalendarNews(
 				)
 			);
 
-		return { birthday, dailyDuty, seasonPass, surges };
+		// Honours: yesterday's titles are named by the first sync after the day
+		// is over (honors-store.ts); then the title this merc wears, with its
+		// XP percent. Null when unknown: the game server's own copy runs out.
+		const named = yield* database
+			.run((db) => settleHonorsSometimes(db, values.honors, new Date(now)))
+			.pipe(
+				softly(
+					"Renown could not name the daily honours",
+					(): StoredHonorDay[] => []
+				)
+			);
+		for (const day of named) {
+			yield* Effect.logInfo(honorDayLine(day));
+		}
+		const honors = yield* database
+			.run((db) =>
+				honorSyncNews(db, sync.steamId, values.honors, new Date(now))
+			)
+			.pipe(
+				softly(
+					"Renown could not read a merc's honours",
+					(): HonorSyncNews | null => null
+				)
+			);
+
+		return { birthday, dailyDuty, honors, seasonPass, surges };
 	});
 }

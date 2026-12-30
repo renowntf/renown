@@ -1,0 +1,16 @@
+/* The contract board (portal/contract-boards.tsx): the ConTracker with its
+ * folders and sheets, a contract's drawer and the tracked ones. The order
+ * cards it holds are in rotation.css. */
+
+/* The sections, in cascade order (one partial each in rotation/). */
+@import "./rotation/contracker.css";
+@import "./rotation/contracker-pda.css";
+@import "./rotation/contracker-screen.css";
+@import "./rotation/contracker-folders.css";
+@import "./rotation/contracker-power.css";
+@import "./rotation/contracker-tier.css";
+@import "./rotation/contracker-sheet.css";
+@import "./rotation/contracker-drawer.css";
+@import "./rotation/contract-drawer.css";
+@import "./rotation/contract-drawer-papers.css";
+@import "./rotation/track.css";

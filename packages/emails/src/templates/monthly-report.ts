@@ -302,9 +302,13 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 		},
 		{ label: "Waves cleared", value: num(a.wavesCleared) },
 		{ label: "Robots destroyed", value: num(a.robotsDestroyed) },
-		{ label: "Giants downed", value: num(a.giantsDestroyed) },
-		{ label: "Tanks destroyed", value: num(a.tanksDestroyed) },
 	];
+	if (a.giantsDestroyed !== undefined && a.giantsDestroyed !== null) {
+		tiles.push({ label: "Giants downed", value: num(a.giantsDestroyed) });
+	}
+	if (a.tanksDestroyed !== undefined && a.tanksDestroyed !== null) {
+		tiles.push({ label: "Tanks destroyed", value: num(a.tanksDestroyed) });
+	}
 	if (a.hoursPlayed !== undefined && a.hoursPlayed !== null) {
 		tiles.push({ label: "Hours on duty", value: num(a.hoursPlayed) });
 	}
@@ -319,7 +323,7 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 	return parts([
 		plate("Combat record", "paper", { top: 0 }),
 		stats(tiles, "paper"),
-		xpBlock(data.xp),
+		data.xp ? xpBlock(data.xp) : null,
 		data.bestRun ? plate("Best run", "paper") : null,
 		data.bestRun ? runBlock(data.bestRun, ctx) : null,
 		classPart ? plate("Class report", "paper") : null,
@@ -341,23 +345,23 @@ function activeReport(data: MonthlyReportData, ctx: EmailContext): Part {
 function quietReport(data: MonthlyReportData, ctx: EmailContext): Part {
 	const news = data.whatsNew ?? [];
 	const next = data.nextGoals ?? [];
+	const tiles: Stat[] = [
+		{ label: "Missions", value: "0" },
+		{ label: "Robots", value: "0" },
+	];
+	if (data.xp) {
+		tiles.unshift({
+			color: GAME_GOLD,
+			label: "Season level",
+			value: num(data.xp.levelEnd),
+		});
+	}
 	return parts([
 		para(
 			`No missions on file for ${data.monthLabel}. That's fine: life happens, even to mercenaries. But Gray Mann's robots didn't take the month off, and the bomb doesn't carry itself back.`,
 			"paper"
 		),
-		stats(
-			[
-				{
-					color: GAME_GOLD,
-					label: "Season level",
-					value: num(data.xp.levelEnd),
-				},
-				{ label: "Missions", value: "0" },
-				{ label: "Robots", value: "0" },
-			],
-			"paper"
-		),
+		stats(tiles, "paper"),
 		news.length > 0 ? plate("While you were away", "paper") : null,
 		news.length > 0 ? bullets([...news], "paper") : null,
 		next.length > 0 ? plate("Still within reach", "paper") : null,
@@ -373,6 +377,17 @@ function quietReport(data: MonthlyReportData, ctx: EmailContext): Part {
 	]);
 }
 
+/** The inbox line of an active month: its XP, or its waves without one. */
+function activePreheader(data: MonthlyReportData): string {
+	const { activity, bestRun, xp } = data;
+	const first = xp
+		? `+${num(xp.earned)} XP, level ${num(xp.levelStart)} to ${num(xp.levelEnd)}.`
+		: `${plural(activity.wavesCleared, "wave")} cleared in ${plural(activity.missionsPlayed, "mission")}.`;
+	return bestRun
+		? `${first} Best run: ${bestRun.missionName} in ${runTime(bestRun.seconds)}.`
+		: first;
+}
+
 /** The merc's month in Mann vs. Machine. Handles a quiet month too. */
 export function monthlyReport(
 	data: MonthlyReportData,
@@ -382,6 +397,7 @@ export function monthlyReport(
 	const quiet = isQuietMonth(data);
 	const month = data.monthLabel.split(" ")[0] ?? data.monthLabel;
 	const a = data.activity;
+	const earned = data.xp ? ", what you earned, and what's next" : "";
 	// One red button per email: a quiet month's is "Back to the front".
 	const seasonIsMain = !quiet;
 
@@ -395,7 +411,7 @@ export function monthlyReport(
 					}
 				: {
 						kicker: `Monthly debrief, ${data.monthLabel}`,
-						sub: `Here's your month, ${name}: what you did to Gray Mann's robots, what you earned, and what's next.`,
+						sub: `Here's your month, ${name}: what you did to Gray Mann's robots${earned}.`,
 						title: "Your month in Mann vs. Machine",
 					}
 		),
@@ -412,14 +428,14 @@ export function monthlyReport(
 		: `Your ${month} debrief: ${plural(a.missionsCleared, "mission")} cleared, ${num(a.robotsDestroyed)} robots down`;
 	const preheader = quiet
 		? `No missions on file for ${data.monthLabel}.${data.newSeason ? ` ${data.newSeason.name} starts ${data.newSeason.startsOn}.` : ""} One run gets you back on the board.`
-		: `+${num(data.xp.earned)} XP, level ${num(data.xp.levelStart)} to ${num(data.xp.levelEnd)}.${data.bestRun ? ` Best run: ${data.bestRun.missionName} in ${runTime(data.bestRun.seconds)}.` : ""}`;
+		: activePreheader(data);
 
 	return shell(
 		{
 			body,
 			preheader,
 			reason:
-				"You got this because you signed up for monthly reports on Renown. It comes once a month, on the first.",
+				"You got this because you signed up for monthly reports on Renown. It comes once a month, at its start.",
 			subject,
 			tag: "Monthly debrief",
 		},

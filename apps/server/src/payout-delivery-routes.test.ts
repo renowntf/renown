@@ -9,7 +9,7 @@ import {
 } from "bun:test";
 
 import { CONTRACT_PAYOUTS } from "./contract-payout-store";
-import { PAYOUT_DELIVERIES } from "./payout-delivery";
+import { PAYOUT_DELIVERIES } from "./payout-delivery-model";
 import {
 	database,
 	defaultPayload,

@@ -13,10 +13,12 @@ import { CONTRACT_PAYOUTS, type ContractPayout } from "./contract-payout-store";
 import type { LevelNews } from "./levels-store";
 import type { RewardTaker } from "./lib/mongo-once";
 import { CLASS_MASTERY_RANKS } from "./mastery-store";
+import { PAYOUT_DELIVERIES } from "./payout-delivery-model";
 import type { RecruitPayout } from "./recruit-drive";
 import { RECRUIT_PAYOUTS } from "./recruit-drive-model";
 import { ROTATION_CLEARS } from "./rotation-clear-store";
 import { SERVICE_BADGES, type ServiceBadgeNews } from "./service-store";
+import { TOKEN_GRANTS, type TokenGrantNews } from "./token-grants-model";
 
 // A sync answer's payouts arrive exactly once, also when the answer is lost.
 //
@@ -35,8 +37,10 @@ import { SERVICE_BADGES, type ServiceBadgeNews } from "./service-store";
 // are put back, so a later delivery has them.
 //
 // An older plugin sends no ids: its payouts are handed out once, as before.
-
-export const PAYOUT_DELIVERIES = "renown_payout_deliveries";
+//
+// Tokens go only to a plugin that says it can pay them. An answer with one in
+// it waits for such a plugin: any other would skip the token and still answer
+// for the payout.
 
 /** Where each step of a sync that hands out payouts keeps its rows. */
 const PAYOUT_ROWS = {
@@ -49,6 +53,7 @@ const PAYOUT_ROWS = {
 	rotation: CONTRACT_PAYOUTS,
 	rotationClears: ROTATION_CLEARS,
 	serviceBadges: SERVICE_BADGES,
+	tokenGrants: TOKEN_GRANTS,
 } as const;
 
 export type PayoutStep = keyof typeof PAYOUT_ROWS;
@@ -69,6 +74,7 @@ export interface SyncPayouts {
 	mastery: MasteryStrike[];
 	recruitDrive: RecruitPayout | null;
 	serviceBadges: ServiceBadgeNews[];
+	tokenGrants: TokenGrantNews[];
 }
 
 interface StoredPayoutDelivery {
@@ -92,6 +98,8 @@ export interface PayoutReport {
 	hold: boolean;
 	/** The payout ids it has paid. */
 	paid: string[];
+	/** It can pay tokens (`tokenGrants`). */
+	tokens: boolean;
 }
 
 /** What a sync may hand out. */
@@ -102,6 +110,8 @@ export interface PayoutHand {
 	hold: boolean;
 	/** Payouts of an earlier answer, sent again. */
 	resend: SentPayouts | null;
+	/** The plugin can pay tokens. */
+	tokens: boolean;
 }
 
 export interface SentPayouts {
@@ -114,6 +124,7 @@ export const EMPTY_HAND: PayoutHand = {
 	deliveryId: null,
 	hold: true,
 	resend: null,
+	tokens: false,
 };
 
 export function noPayouts(): SyncPayouts {
@@ -125,6 +136,7 @@ export function noPayouts(): SyncPayouts {
 		mastery: [],
 		recruitDrive: null,
 		serviceBadges: [],
+		tokenGrants: [],
 	};
 }
 
@@ -135,7 +147,8 @@ export function noPayouts(): SyncPayouts {
  */
 export function payoutReport(
 	paid: string | undefined,
-	hold: string | undefined
+	hold: string | undefined,
+	tokens: string | undefined
 ): PayoutReport | null {
 	if (paid === undefined) {
 		return null;
@@ -147,6 +160,7 @@ export function payoutReport(
 			.map((id) => id.trim())
 			.filter((id) => PAYOUT_ID.test(id))
 			.slice(0, 16),
+		tokens: tokens === "1",
 	};
 }
 
@@ -192,11 +206,16 @@ async function putBack(
 async function sendAgain(
 	db: Db,
 	delivery: StoredPayoutDelivery,
-	answer: SyncPayouts,
+	kept: SyncPayouts,
 	serverId: string,
 	report: PayoutReport | null
 ): Promise<SentPayouts | null> {
 	const { _id } = delivery;
+	// An answer kept by an older API has no list of tokens.
+	const answer: SyncPayouts = { ...noPayouts(), ...kept };
+	if (answer.tokenGrants.length > 0 && !report?.tokens) {
+		return null;
+	}
 	const deliveries = db.collection<StoredPayoutDelivery>(PAYOUT_DELIVERIES);
 	if (delivery.serverId === serverId && report) {
 		return { payoutId: _id, payouts: answer };
@@ -235,6 +254,7 @@ export async function openPayouts(
 	now: Date
 ): Promise<PayoutHand> {
 	const { serverId, steamId } = merc;
+	const tokens = report?.tokens === true;
 	const deliveries = db.collection<StoredPayoutDelivery>(PAYOUT_DELIVERIES);
 	const open = await deliveries
 		.find({ steamId })
@@ -258,10 +278,10 @@ export async function openPayouts(
 		}
 	}
 	if (resend) {
-		return { deliveryId: null, hold: true, resend };
+		return { deliveryId: null, hold: true, resend, tokens };
 	}
 	if (!report || report.hold) {
-		return { deliveryId: null, hold: report?.hold === true, resend };
+		return { deliveryId: null, hold: report?.hold === true, resend, tokens };
 	}
 	const _id = randomBytes(6).toString("hex");
 	await deliveries.insertOne({
@@ -272,7 +292,7 @@ export async function openPayouts(
 		startedAt: now,
 		steamId,
 	});
-	return { deliveryId: _id, hold: false, resend };
+	return { deliveryId: _id, hold: false, resend, tokens };
 }
 
 /** Puts back what a sync that never answered had handed out. The mark comes

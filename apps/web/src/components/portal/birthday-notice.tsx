@@ -14,6 +14,8 @@ import {
 import { useBirthday } from "../use-birthday";
 import { PartyHatMini } from "./birthday-view-art";
 
+import "../../styles/birthday/play-notice.css";
+
 /** Where Items opens on its Gifts page. */
 export const GIFTS_HASH = "#gifts";
 

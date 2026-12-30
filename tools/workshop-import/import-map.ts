@@ -354,7 +354,8 @@ export async function importMap(
 		image,
 		map: {
 			addedIn: source.addedIn,
-			authors,
+			authorIds: authors.map((author) => author.steamId),
+			authors: authors.map((author) => author.name),
 			fileSizeBytes: Number(item.file_size ?? 0),
 			id: mapId,
 			image: imagePath,

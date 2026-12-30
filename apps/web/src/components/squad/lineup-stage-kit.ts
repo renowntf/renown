@@ -29,6 +29,9 @@ export interface StageFigure {
 	nudge: number;
 	/** For a merc with nothing to hold (no catalog): the clip he plays. */
 	pose: "idle" | "proud";
+	/** The Catalog pose he stands in, as his public look answers it
+	 * (poses.ts). No part of figureKey: a new pose rebuilds nobody. */
+	poseId?: string;
 	/** The rank it stands in, 0 being the front one. */
 	row: number;
 	/** How many stand in that rank. */

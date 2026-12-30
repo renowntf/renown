@@ -1,21 +1,26 @@
 // The merc in the community fight: what they dealt, their place among the
 // mercs who fought, and the reward they work toward. A guest gets one line
-// and the Steam sign-in.
+// and the Steam sign-in, an account without Steam the same with Connect Steam.
 
 import { SkelLines } from "../skeleton-bars";
-import { steamSignInUrl } from "../steam-sign-in-button";
+import { steamLinkUrl, steamSignInUrl } from "../steam-sign-in-button";
 import { fmt } from "./community-words";
 import { fightOver, ordinal } from "./fight-facts";
 import { fightStops, nextStop } from "./fight-track";
 import type { CommunityGoalEntry } from "./use-community-goals";
 
-export function FightSignIn() {
+export function FightSignIn({
+	connect = false,
+}: {
+	/** Signed in already: connects Steam to that account. */
+	connect?: boolean;
+}) {
 	return (
 		<a
 			className="rn-btn rn-btn--go rn-btn--xl cf-signin"
-			href={steamSignInUrl()}
+			href={connect ? steamLinkUrl() : steamSignInUrl()}
 		>
-			Sign in with Steam
+			{connect ? "Connect Steam" : "Sign in with Steam"}
 		</a>
 	);
 }
@@ -27,9 +32,17 @@ export function FightYou({
 	authenticated: boolean;
 	entry: CommunityGoalEntry;
 }) {
-	const { contributors, definition, me, state } = entry;
+	const { contributors, definition, me, needsSteam, state } = entry;
 	const over = fightOver(state);
 	if (!me) {
+		if (authenticated && needsSteam) {
+			return (
+				<section aria-label="You" className="cf-you is-guest">
+					<h2>Your hits count. Connect Steam to keep them.</h2>
+					<FightSignIn connect />
+				</section>
+			);
+		}
 		// Signed in, but the answer with the merc in it is still on its way.
 		if (authenticated) {
 			return (

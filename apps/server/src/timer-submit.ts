@@ -1,4 +1,6 @@
 import {
+	type EliteXpRates,
+	eliteXpForRun,
 	judgeTimedRun,
 	mergeBestSegments,
 	TIMER_ALL_TIME,
@@ -13,6 +15,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { eliteXpAnswer, oweEliteXp } from "./elite-xp";
 import { isDuplicateKey } from "./lib/mongo-once";
 import { placeOnBoard, readBoardTop, squadOf } from "./timer-boards";
 import {
@@ -269,6 +272,7 @@ function storedAnswer(run: StoredTimedRun): SubmitResult {
 	return {
 		answer: {
 			accepted: true,
+			...eliteXpAnswer(run),
 			...(run.invalid ? { invalid: run.invalid } : {}),
 			outcomes: run.outcomes ?? [],
 			runId: run._id,
@@ -281,20 +285,25 @@ function storedAnswer(run: StoredTimedRun): SubmitResult {
  * Stores a run, judges it for every merc in from the start on every board it
  * counts on, and keeps their personal bests and the records feed. A run that
  * does not count (`invalid`) is only stored. A run that is already stored
- * answers what it answered the first time.
+ * answers what it answered the first time. A run faster than five stars owes
+ * its mercs Elite XP at these rates (elite-xp.ts).
  */
 export async function submitTimedRun(
 	db: Db,
 	run: TimedRunSubmission,
 	seasonId: string,
+	eliteRates: EliteXpRates,
 	now: Date
 ): Promise<SubmitResult> {
 	const id = `${run.serverId}:${run.runId}`;
 	const runs = db.collection<StoredTimedRun>(TIMED_RUNS);
 	const known = await runs.findOne({ _id: id });
 	if (known) {
+		// Owed already, unless the first try stopped half way.
+		await oweEliteXp(db, known, now);
 		return storedAnswer(known);
 	}
+	const eliteXp = eliteXpForRun(run, eliteRates);
 	const finishers = timedRunFinishers(run);
 	const finishedAt = new Date(run.finishedAt).toISOString();
 	const squad: StoredSquadMember[] = run.squad.map((merc) => ({
@@ -307,6 +316,7 @@ export async function submitTimedRun(
 	const stored: StoredTimedRun = {
 		_id: id,
 		category: timerSizeCategory(finishers.length),
+		...(eliteXp ? { eliteXp } : {}),
 		finishedAt,
 		...(run.invalid ? { invalid: run.invalid } : {}),
 		...(run.lostTries ? { lostTries: run.lostTries } : {}),
@@ -339,6 +349,7 @@ export async function submitTimedRun(
 	if (run.invalid) {
 		return { ...storedAnswer(stored), repeat: false };
 	}
+	await oweEliteXp(db, stored, now);
 	// The mission's wave records count this run from now on.
 	forgetWaveRecords(run.missionId);
 
@@ -349,5 +360,13 @@ export async function submitTimedRun(
 	await writeFeed(db, stored, judged, now);
 	const outcomes = judged.flatMap((entry) => entry.outcomes);
 	await runs.updateOne({ _id: id }, { $set: { outcomes } });
-	return { answer: { accepted: true, outcomes, runId: id }, repeat: false };
+	return {
+		answer: {
+			accepted: true,
+			...eliteXpAnswer(stored),
+			outcomes,
+			runId: id,
+		},
+		repeat: false,
+	};
 }

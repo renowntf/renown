@@ -10,6 +10,7 @@ import {
 } from "@renown/game-data";
 import type { Db } from "mongodb";
 
+import { eliteXpOf } from "./elite-xp";
 import { placeOnBoard, readBoardTop, readRuns, squadOf } from "./timer-boards";
 import { timerMissionTitle } from "./timer-catalog";
 import {
@@ -77,8 +78,10 @@ export async function readTimerRunDetail(
 		};
 	}
 	const place = held ? (await placeOnBoard(db, board, held)).place : null;
+	const eliteXp = eliteXpOf(run);
 	return {
 		category,
+		...(eliteXp ? { eliteXp } : {}),
 		finishedAt: run.finishedAt,
 		...(run.invalid ? { invalid: run.invalid } : {}),
 		lostTries: run.lostTries ?? 0,

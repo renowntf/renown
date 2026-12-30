@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import Script from "next/script";
 
+// Only what every page draws. A screen's own sheet is imported by its
+// component, so no other page waits for it (styles/layout-sheets.test.ts).
 import "../index.css";
 import "../styles/shell.css";
 import "../styles/play.css";
@@ -11,22 +13,13 @@ import "../styles/cut.css";
 import "../styles/shapes.css";
 import "../styles/tf-backpack-art.css";
 import "../styles/contracts.css";
-import "../styles/live.css";
-import "../styles/book.css";
-import "../styles/robots.css";
-import "../styles/showcase.css";
-import "../styles/trade.css";
-import "../styles/debrief.css";
-import "../styles/timer.css";
-import "../styles/map-profile.css";
-import "../styles/birthday.css";
-import "../styles/punch-card.css";
+import "../styles/live/lamp.css";
+import "../styles/book/service-medals.css";
+import "../styles/map-profile/link.css";
 import "../styles/rotation.css";
 import "../styles/share.css";
 import "../styles/download-button.css";
-import "../styles/stats-screen.css";
 import "../styles/purchase.css";
-import "../styles/unbox.css";
 import "../styles/phone.css";
 import "../styles/locker.css";
 import "../styles/cosmetics.css";

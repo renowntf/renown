@@ -20,6 +20,8 @@ import { type ComponentProps, type ReactNode, useEffect, useRef } from "react";
 
 import { playSound } from "../sound";
 
+import "../../styles/mann-co.css";
+
 export function StoreDialog({
 	acts,
 	children,

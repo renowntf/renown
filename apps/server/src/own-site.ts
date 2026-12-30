@@ -2,6 +2,7 @@ import { env } from "@renown/env/server";
 import type { Context, MiddlewareHandler } from "hono";
 
 import type { ErrorAnswer } from "./errors";
+import { UNSUBSCRIBE_PATH } from "./mail/unsubscribe-link";
 
 // Requests another site makes a player's browser send. The session cookie
 // travels with them (it is SameSite=None so the in-game window keeps it), so
@@ -13,11 +14,15 @@ import type { ErrorAnswer } from "./errors";
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const CHANGES = new Set(["DELETE", "PATCH", "POST", "PUT"]);
 /**
- * Paths any page may post to: they change nothing of a player's. The
- * browser error catcher of our other sites (aot.titan.tf, the docs) sends
- * there; the route reads no session for another site (routes/trace.ts).
+ * Paths any page may post to, because neither goes by the session cookie:
+ * - the browser error catcher of our other sites (aot.titan.tf, the docs)
+ *   sends its reports to the first; the route reads no session for another
+ *   site (routes/trace.ts);
+ * - a mail app posts to the second from its own page when a player presses
+ *   its unsubscribe button. The signed token in the link says whose monthly
+ *   report goes off, and nothing else can change (routes/mail.ts).
  */
-const OPEN_PATHS = new Set(["/api/renown/trace/client"]);
+const OPEN_PATHS = new Set(["/api/renown/trace/client", UNSUBSCRIBE_PATH]);
 
 /**
  * True when another site's page sent this request. The portal's origin and

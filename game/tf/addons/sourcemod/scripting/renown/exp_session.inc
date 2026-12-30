@@ -230,6 +230,12 @@ void AddRenownSessionRunSync(int client, JSONObject run)
     {
         // The Gauntlet board's depth: the waves the squad had cleared.
         run.SetInt("depth", GetRenownGauntletDepth());
+        // The generated mission it played; none for a stock one.
+        char seed[16];
+        if (GetRenownGauntletRunSeed(seed, sizeof(seed)))
+        {
+            run.SetString("seed", seed);
+        }
     }
     JSONArray waveStars = new JSONArray();
     for (int wave = GetRenownSessionFirstStarWave(waves); wave <= waves; wave++)

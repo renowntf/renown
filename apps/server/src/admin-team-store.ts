@@ -14,11 +14,13 @@ import {
 import type { Db, ObjectId } from "mongodb";
 
 import type { StaffMember } from "./admin-access";
+import { countWaiting } from "./applications/application-store";
 import {
 	CHAT_MOD_LOG,
 	CHAT_MUTES,
 	CHAT_REPORTS,
 } from "./chat/chat-moderation-store";
+import { countWaitingSubmissions } from "./creators/submission-store";
 import { clearSecondStep, readMethods } from "./second-step-store";
 import { storedUserIds } from "./steam-account";
 import { readTimerMarks } from "./timer-invalid";
@@ -220,24 +222,27 @@ export async function resetSecondStep(
 	return { entry: logEntryOf(entry), ok: true };
 }
 
-/** Open chat reports, mutes in force and the newest staff actions. */
+/** Open chat reports, applications and Workshop items, mutes in force and the
+ * newest staff actions. */
 export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 	const mutes = db.collection<{ until: Date | null }>(CHAT_MUTES);
-	const [reports, bans, timed, modLog, roles, runs] = await Promise.all([
-		db.collection<{ status: string }>(CHAT_REPORTS).countDocuments({
-			status: "open",
-		}),
-		mutes.countDocuments({ until: null }),
-		mutes.countDocuments({ until: { $gt: now } }),
-		db
-			.collection<StoredModLog>(CHAT_MOD_LOG)
-			.find({})
-			.sort({ at: -1 })
-			.limit(STAFF_LOG_MAX)
-			.toArray(),
-		readRoleLog(db),
-		readTimerMarks(db, STAFF_LOG_MAX),
-	]);
+	const [reports, bans, timed, modLog, roles, runs, reviews] =
+		await Promise.all([
+			db.collection<{ status: string }>(CHAT_REPORTS).countDocuments({
+				status: "open",
+			}),
+			mutes.countDocuments({ until: null }),
+			mutes.countDocuments({ until: { $gt: now } }),
+			db
+				.collection<StoredModLog>(CHAT_MOD_LOG)
+				.find({})
+				.sort({ at: -1 })
+				.limit(STAFF_LOG_MAX)
+				.toArray(),
+			readRoleLog(db),
+			readTimerMarks(db, STAFF_LOG_MAX),
+			Promise.all([countWaiting(db), countWaitingSubmissions(db)]),
+		]);
 	const actions: StaffAction[] = [
 		...runs,
 		...modLog.map((entry) => ({
@@ -260,9 +265,11 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 	actions.sort((a, b) => b.at.localeCompare(a.at));
 	return {
 		actions: actions.slice(0, STAFF_LOG_MAX),
+		applications: reviews[0],
 		mutes: bans + timed,
 		reports,
 		roles: roles.map(logEntryOf),
 		runs,
+		submissions: reviews[1],
 	};
 }

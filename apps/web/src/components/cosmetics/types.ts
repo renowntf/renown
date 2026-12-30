@@ -9,7 +9,8 @@
 
 import { TF2_QUALITY_COLOURS } from "@renown/game-data";
 
-/** The equip slots: one item in each, or nothing. */
+/** The equip slots: one item in each, or nothing. The last two are the
+ * site's own: the picture behind the home lobby and the loading screen. */
 export const COSMETIC_SLOTS = [
 	"paint",
 	"title",
@@ -23,6 +24,8 @@ export const COSMETIC_SLOTS = [
 	"noisemaker",
 	"pose",
 	"sheen",
+	"lobby",
+	"loading",
 ] as const;
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
@@ -208,8 +211,24 @@ export interface CosmeticsMe {
 	bars: number;
 	equipped: CosmeticLoadout;
 	owned: readonly string[];
+	/** Taunt items the merc has in their TF2 backpack, when Steam says. */
+	steamTaunts?: readonly string[];
+	/** The taunt bar the API keeps, as it came (use-taunt-bar.ts reads it). */
+	tauntBar?: unknown;
+	/** The sheen picked for one weapon, by weapon id: a sheen's item id. It
+	 * wins over the sheen slot, which is on every other weapon. */
+	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons the merc took off. */
 	weaponsOff: readonly string[];
+}
+
+/** Every item that gives the merc a taunt: owned here, or on Steam. */
+export function tauntsOwned(
+	me: Pick<CosmeticsMe, "owned" | "steamTaunts"> | null
+): readonly string[] {
+	return me?.steamTaunts?.length
+		? [...me.owned, ...me.steamTaunts]
+		: (me?.owned ?? []);
 }
 
 /** True when the merc wears `item`: the one in its slot, or an owned
@@ -332,6 +351,8 @@ export const KIND_LABELS: Readonly<Record<CosmeticKind, string>> = {
 	banner: "Banners",
 	frame: "Frames",
 	hat: "Hats",
+	loading: "Loading screens",
+	lobby: "Lobby backgrounds",
 	nameplate: "Nameplates",
 	noisemaker: "Noisemakers",
 	paint: "Paint",

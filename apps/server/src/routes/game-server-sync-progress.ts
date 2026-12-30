@@ -1,6 +1,7 @@
 import { getCasualProgression } from "@renown/game-data";
 import { Effect } from "effect";
 
+import type { EarlierReport } from "../account-history/sync-changes";
 import { noteMercRegistered } from "../auto-register";
 import { refreshSteamCountries } from "../country-store";
 import { nonNegativeNumber } from "../domain";
@@ -153,7 +154,16 @@ export function recordSyncProgress(
 				.collection("renown_server_progress")
 				.findOne(
 					{ serverId: sync.serverId, steamId: sync.steamId },
-					{ projection: { inventory: 1, sequence: 1, stats: 1 } }
+					{
+						projection: {
+							inventory: 1,
+							receivedAt: 1,
+							sequence: 1,
+							stats: 1,
+							syncedAt: 1,
+							xp: 1,
+						},
+					}
 				)
 		);
 		if (
@@ -282,7 +292,11 @@ export function recordSyncProgress(
 		const total = yield* database.run((db) =>
 			latestServerProgress(db, sync.steamId, currentSeasonNumber)
 		);
-		const answer = { previousStats, total };
+		const answer = {
+			earlier: existing as EarlierReport | null,
+			previousStats,
+			total,
+		};
 		const global = { mapId: "global", mode: "global" };
 		if (seasonNumber === currentSeasonNumber) {
 			const xp = nonNegativeNumber(total?.xp?.season);

@@ -43,7 +43,7 @@ describe("parseWeaponMastery", () => {
 
 	test("reads what the rules work out", () => {
 		const snapshot = weaponMasterySnapshot({
-			"direct-hit": { giants: 120, kills: 2600 },
+			"direct-hit": { giants: 150, kills: 5200 },
 		});
 		const answer = parseWeaponMastery({ titles: [], weapons: snapshot });
 		const weapon = weaponById("direct-hit");
@@ -53,9 +53,9 @@ describe("parseWeaponMastery", () => {
 		}
 		const standing = standingOf(answer, weapon);
 		expect(standing.rank).toBe(5);
-		expect(standing.strange).toBe(strangeRankName(2600));
+		expect(standing.strange).toBe(strangeRankName(5200));
 		expect(strangeName(weapon, standing)).toBe(
-			`${strangeRankName(2600)} Direct Hit`
+			`${strangeRankName(5200)} Direct Hit`
 		);
 		expect(masteredCount(answer)).toBe(1);
 	});

@@ -15,10 +15,12 @@ import { ensureCountryIndexes } from "./country-store";
 import { ensureDailyDutyIndexes } from "./daily-duty-store";
 import { ensureDiscordIndexes } from "./discord/link-store";
 import { ensureAccountLinkIndexes } from "./github/account-links-store";
+import { ensureMailIndexes } from "./mail/monthly-mail";
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ensurePlayerMissionIndexes } from "./player-mission-store";
 import { ensureRecruitIndexes } from "./recruit-drive";
+import { ensureReviewIndexes } from "./review-queues";
 import { ensureRobotLogIndexes } from "./robot-log-store";
 import { ensureRotationClearIndexes } from "./rotation-clear-store";
 import { ensureMatchRatingIndexes } from "./routes/match-ratings";
@@ -71,6 +73,7 @@ export const STARTUP_INDEXES = [
 	ensureCommunityGoalIndexes,
 	ensureSeasonPassIndexes,
 	ensureNotificationIndexes,
+	ensureMailIndexes,
 	ensureAnnouncementIndexes,
 	ensureSurgeIndexes,
 	ensureRunPickIndexes,
@@ -83,6 +86,7 @@ export const STARTUP_INDEXES = [
 	ensureBarIndexes,
 	ensureAccountIndexes,
 	ensureTraceIndexes,
+	ensureReviewIndexes,
 	ensureTicketIndexes,
 	ensureSecondStepIndexes,
 ] as const;

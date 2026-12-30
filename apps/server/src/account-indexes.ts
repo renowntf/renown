@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 
+import { ensureAccountHistoryIndexes } from "./account-history/ledger";
 import { Database } from "./services/database";
 
 // Better Auth's own collections. One Steam ID has one account, and one address
@@ -11,7 +12,8 @@ import { Database } from "./services/database";
 // biome-ignore assist/source/useSortedKeys: index key order matters
 const STEAM_ACCOUNT_INDEX = { providerId: 1, accountId: 1 } as const;
 
-/** The account indexes, made at start with the other unique indexes. */
+/** The account indexes, made at start with the other unique indexes, and
+ *  those of the account history. */
 export const ensureAccountIndexes = Effect.gen(function* () {
 	const database = yield* Database;
 	const [, failed] = yield* Effect.partition(
@@ -36,4 +38,5 @@ export const ensureAccountIndexes = Effect.gen(function* () {
 			`Renown could not create ${failed.length} account indexes`
 		);
 	}
+	yield* ensureAccountHistoryIndexes;
 });

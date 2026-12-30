@@ -1,5 +1,7 @@
 import {
 	boardPathOpen,
+	CREATORS_HREF,
+	creatorHref,
 	EVERY_AOT_ROUTE,
 	MAPS,
 	MVM_MISSIONS,
@@ -7,6 +9,7 @@ import {
 	PLAYLIST_IDS,
 	playlistPage,
 	TIMER_ALL_TIME,
+	WORKSHOP_CREATORS,
 } from "@renown/game-data";
 import type { MetadataRoute } from "next";
 import {
@@ -127,6 +130,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 		page("/enlist", 0.9, "weekly"),
 		page("/season-0", 0.9, "weekly"),
 		page("/brand", 0.4, "monthly"),
+		page("/apply", 0.4, "monthly"),
+		page(CREATORS_HREF, 0.5, "weekly"),
+		page("/creators/submit", 0.4, "monthly"),
+		...WORKSHOP_CREATORS.map((creator) =>
+			page(creatorHref(creator.steamId), 0.4, "weekly")
+		),
 		page(WORKSHOP_HREF, 0.6, "monthly"),
 		page(PLAY_PATH, 0.8, "daily"),
 		...PLAYLIST_IDS.map((playlist) =>

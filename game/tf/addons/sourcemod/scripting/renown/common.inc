@@ -246,8 +246,7 @@ char g_CoreContractEvents[][] =
     "mvm_bomb_reset_by_player",
     "mvm_bomb_deploy_reset_by_player",
     "mvm_begin_wave",
-    "mvm_wave_complete",
-    "mvm_adv_wave_complete_no_gates",
+    "mvm_wave_complete", // not _adv_..._no_gates: it follows this one, a 2nd clear (#164)
     "mvm_mission_complete",
     "mvm_wave_failed",
     "mvm_creditbonus_wave",
@@ -340,6 +339,7 @@ bool g_DefenderBot[MAXPLAYERS + 1];
 bool g_RenownNavCacheReady;
 bool g_RenownEntControlNavReady;
 bool g_RenownSourcePawnNavReady;
+int g_RenownNavHidingSpots = -1; // nav mesh has hiding spots; -1: not looked yet
 int g_RenownSpawnPersistedCount;
 bool g_RespawnAtGrave[MAXPLAYERS + 1];
 float g_GraveOrigins[MAXPLAYERS + 1][3];

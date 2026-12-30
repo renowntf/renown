@@ -3,7 +3,7 @@
 // public API.
 
 import type { RenownAdminConfig } from "./admin-config";
-import type { AotRouteDefinition } from "./aot-routes";
+import { type AotRouteDefinition, aotExpeditionContractId } from "./aot-routes";
 import { normalizeAdminContract } from "./contract-normalize";
 import { type ContractDefinition, emptyContractReward } from "./contract-types";
 import { CONTRACTS } from "./contracts";
@@ -126,7 +126,9 @@ export function createDailyRotationFromCandidate(
 	if (candidate.kind === "aot") {
 		const { route } = candidate;
 		const contract = configuredContract(
-			`daily-aot-${route.id}-${mode}`,
+			mode === "expedition"
+				? aotExpeditionContractId(route)
+				: `daily-aot-${route.id}-${mode}`,
 			config
 		);
 		const map = requireMap(route.mapId, "AOT route");

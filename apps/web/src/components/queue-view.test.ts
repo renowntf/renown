@@ -247,6 +247,7 @@ describe("queueView without a ticket", () => {
 		const view = queueView(input({ authenticated: false }));
 		expect(view.state).toBe("find");
 		expect(view.signIn).toBe(true);
+		expect(view.connectSteam).toBe(false);
 		expect(view.headline).toBe("Sign in with Steam to queue");
 		expect(view.detail).toBe(
 			"No server is up. Press Play and one starts for you. That takes a few minutes."
@@ -256,6 +257,7 @@ describe("queueView without a ticket", () => {
 		const view = queueView(input({ steam: "queue" }));
 		expect(view.state).toBe("find");
 		expect(view.signIn).toBe(true);
+		expect(view.connectSteam).toBe(true);
 		expect(view.headline).toBe("Link your Steam account to use the queue");
 	});
 });

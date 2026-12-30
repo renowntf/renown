@@ -9,11 +9,6 @@
 		font-size: 44px;
 	}
 
-	/* The whole width of the binder, so every chapter fits. */
-	.cb-tabs {
-		margin-left: calc(var(--board) + 18px);
-	}
-
 	.cb-grid {
 		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
 	}

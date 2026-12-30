@@ -93,8 +93,18 @@ jobs:
             mv "$file" "$to"
           fi
           echo "$SIDE: $(stat -c %s "$to") bytes"
+      # On a big open map TF2 works out what can be seen from where for so long
+      # that its own watchdog stops the server. That part changes no floor and
+      # no link, so both maps get a shorter sight; the wave runs without it.
       - name: A new mesh
-        run: bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/new" --timeout 5400
+        run: |
+          cfg="$SERVER/tf/cfg/$MAP.cfg"
+          printf '%s\n' 'sv_cheats 1' 'nav_max_view_distance 2000' 'nav_max_view_distance' > "$cfg"
+          made=0
+          bash tools/plugin-linux.sh nav --map "$MAP" --out "$RUNNER_TEMP/new" --timeout 5400 || made=$?
+          rm -f "$cfg"
+          grep -m 3 nav_max_view_distance "$SERVER/tf/console.log" || echo "no word of the shorter sight in the console"
+          exit "$made"
       - name: Numbers
         run: |
           maps="$SERVER/tf/maps"

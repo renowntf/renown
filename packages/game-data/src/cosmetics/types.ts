@@ -1,7 +1,13 @@
 // The shapes of the cosmetics: slots, kinds, qualities, how an item is had,
 // the item itself, a loadout and the API answers (cosmetics-api.mdx).
 
-/** The equip slots: one item in each, or nothing. */
+import type { TauntBarChoice } from "./taunts";
+
+/**
+ * The equip slots: one item in each, or nothing. "lobby" and "loading" are
+ * the site's own backgrounds, behind the squad and while TF2 opens; the rest
+ * are on the merc and their card.
+ */
 export const COSMETIC_SLOTS = [
 	"paint",
 	"title",
@@ -15,18 +21,22 @@ export const COSMETIC_SLOTS = [
 	"noisemaker",
 	"pose",
 	"sheen",
+	"lobby",
+	"loading",
 ] as const;
 export type CosmeticSlot = (typeof COSMETIC_SLOTS)[number];
 
 /**
- * Every kind in the catalog. "model", "useful" and "australium" have no
- * equip slot: an Australium weapon is gold whenever its owner carries it.
+ * Every kind in the catalog. "model", "useful", "australium" and
+ * "taunt" have no equip slot: an Australium weapon is gold whenever its owner
+ * carries it, and taunts stand on the taunt bar (cosmetics/taunts.ts).
  */
 export const COSMETIC_KINDS = [
 	...COSMETIC_SLOTS,
 	"model",
 	"useful",
 	"australium",
+	"taunt",
 ] as const;
 export type CosmeticKind = (typeof COSMETIC_KINDS)[number];
 
@@ -147,7 +157,7 @@ export interface CosmeticItem {
 	alsoEarned?: CosmeticAlsoEarned;
 	/** One short line: what it is or what it does. */
 	blurb: string;
-	/** hat, model and australium: the classes it is for; empty means all. */
+	/** hat, model, australium and taunt: the classes it is for; empty means all. */
 	classes?: readonly string[];
 	/** paint and sheen: the colour; "team" follows RED/BLU. */
 	color?: string;
@@ -158,7 +168,8 @@ export interface CosmeticItem {
 	/** model / useful: a group in the catalog ("robot", "counter", ...). */
 	group?: string;
 	id: string;
-	/** A picture in the site's public folder, such as a hat's backpack icon. */
+	/** A picture in the site's public folder, such as a hat's backpack icon.
+	 * lobby and loading: the background itself. */
 	image?: string;
 	kind: CosmeticKind;
 	/** What it does not do, told before it is bought (australium). */
@@ -182,7 +193,8 @@ export interface CosmeticItem {
 	weapon?: string;
 }
 
-/** One item id in each slot, or nothing. */
+/** One item id in each slot, or nothing. The lobby and loading slots also
+ * take the key of a background that is never sold (lobby-backgrounds.ts). */
 export type CosmeticLoadout = Partial<Record<CosmeticSlot, string>>;
 
 /** GET /api/renown/cosmetics/me, and the buy and equip answers. */
@@ -194,6 +206,12 @@ export interface CosmeticsMe {
 	equipped: CosmeticLoadout;
 	/** Item ids owned: bought, earned, and every free item. */
 	owned: readonly string[];
+	/** Taunt items the merc has in their TF2 backpack, bought here or not. */
+	steamTaunts?: readonly string[];
+	/** Where the merc put their taunts; none until they first change it. */
+	tauntBar?: TauntBarChoice;
+	/** A sheen picked for one weapon: weapon roster id -> sheen item id. */
+	weaponSheens: Readonly<Record<string, string>>;
 	/** Owned Australium weapons taken off; every other owned one is worn. */
 	weaponsOff: readonly string[];
 }

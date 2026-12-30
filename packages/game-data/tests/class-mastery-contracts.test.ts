@@ -70,6 +70,7 @@ describe("class mastery contracts", () => {
 
 	test("the snapshot reads each rank's own contract", () => {
 		const contracts = new Map<string, MasteryContractState>([
+			// Done at the target from before it was raised: still done.
 			["class-mastery-pyro-1", done(100)],
 			["class-mastery-pyro-2", { completed: false, progress: 120 }],
 			["class-mastery-pyro-3", done(15)],
@@ -92,7 +93,7 @@ describe("class mastery contracts", () => {
 		expect(snapshot.heavy?.progress).toBe(0);
 		// Progress is capped at the goal.
 		expect(snapshot.scout?.rank).toBe(0);
-		expect(snapshot.scout?.progress).toBe(100);
+		expect(snapshot.scout?.progress).toBe(750);
 		expect(snapshot.soldier).toBeUndefined();
 		expect(snapshot.pyro?.steps && masteryOpenIndex(snapshot.pyro.steps)).toBe(
 			1

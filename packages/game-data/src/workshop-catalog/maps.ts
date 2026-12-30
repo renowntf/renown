@@ -6,6 +6,24 @@ import type { WorkshopMapDefinition } from "../workshop";
 export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197960854627",
+			"76561197965271712",
+			"76561197974413252",
+			"76561197997076098",
+			"76561197997215992",
+			"76561198006774758",
+			"76561198024558880",
+			"76561198033547232",
+			"76561198056380662",
+			"76561198059856190",
+			"76561198067309839",
+			"76561198072146551",
+			"76561198077247660",
+			"76561198110010173",
+			"76561198245408936",
+			"76561199046757586",
+		],
 		authors: [
 			"Tamari",
 			"Alias",
@@ -33,6 +51,7 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: ["76561198000559913"],
 		authors: ["Sntr"],
 		fileSizeBytes: 7263280,
 		id: "mvm_badwater_final",
@@ -43,6 +62,17 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197970282040",
+			"76561197970803850",
+			"76561197974413252",
+			"76561198008861029",
+			"76561198024345013",
+			"76561198039700295",
+			"76561198043442312",
+			"76561198067309839",
+			"76561198077227124",
+		],
 		authors: [
 			"Andrew Xtreme",
 			"Sean",
@@ -63,6 +93,14 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197964220537",
+			"76561197965271712",
+			"76561197997215992",
+			"76561198000559913",
+			"76561198009081988",
+			"76561198071195301",
+		],
 		authors: ["Snow", "Alias", "Woozlez", "Sntr", "Quin", "Hydrogen"],
 		fileSizeBytes: 17944721,
 		id: "mvm_downtown_final4b",
@@ -73,6 +111,7 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: ["76561197965271712", "76561198000713080"],
 		authors: ["Alias", "E-Arkham"],
 		fileSizeBytes: 48488484,
 		id: "mvm_giza_b7",
@@ -83,6 +122,7 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: ["76561198007027895", "76561198010514035"],
 		authors: ["Chill_McSwag", "EliVulpes"],
 		fileSizeBytes: 55367896,
 		id: "mvm_intersection",
@@ -93,6 +133,12 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197965271712",
+			"76561198000713080",
+			"76561198066171227",
+			"76561198071195301",
+		],
 		authors: ["Alias", "E-Arkham", "sheetcrab", "Hydrogen"],
 		fileSizeBytes: 24929974,
 		id: "mvm_isolation_rc3",
@@ -103,6 +149,13 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197970282040",
+			"76561197970803850",
+			"76561197991690863",
+			"76561198039700295",
+			"76561198046594401",
+		],
 		authors: ["Andrew Xtreme", "Sean", "Alox", "signalmax", "カノエ"],
 		fileSizeBytes: 19631906,
 		id: "mvm_meltdown_rc7",
@@ -113,6 +166,7 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: ["76561198039700295", "76561198061921346", "76561198083377125"],
 		authors: ["signalmax", "YoukaiSage", "Lamiiku"],
 		fileSizeBytes: 26631801,
 		id: "mvm_metro_rc4",
@@ -123,6 +177,7 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: ["76561198038392497"],
 		authors: ["Twinsen"],
 		fileSizeBytes: 40261065,
 		id: "mvm_newnormandy",
@@ -133,6 +188,12 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197972481083",
+			"76561197995219517",
+			"76561198000713080",
+			"76561198008861029",
+		],
 		authors: [
 			"NeoDement",
 			"AsG_Alligator",
@@ -148,6 +209,7 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: ["76561198024798674", "76561198049204840", "76561198133037212"],
 		authors: ["order:score", "Star Bright", "BigfoolBeto"],
 		fileSizeBytes: 20321797,
 		id: "mvm_spacepost_rc1b",
@@ -158,6 +220,20 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197970282040",
+			"76561197997076098",
+			"76561197997215992",
+			"76561198024198604",
+			"76561198042376883",
+			"76561198059856190",
+			"76561198061921346",
+			"76561198067309839",
+			"76561198077247660",
+			"76561198104501269",
+			"76561198300480694",
+			"76561199046757586",
+		],
 		authors: [
 			"Andrew Xtreme",
 			"Package O' Lies",
@@ -181,6 +257,26 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197970282040",
+			"76561197997076098",
+			"76561197997215992",
+			"76561198024198604",
+			"76561198039700295",
+			"76561198042376883",
+			"76561198055313095",
+			"76561198055330640",
+			"76561198056380662",
+			"76561198059856190",
+			"76561198061921346",
+			"76561198067309839",
+			"76561198077247660",
+			"76561198081041189",
+			"76561198104501269",
+			"76561198300480694",
+			"76561198356288352",
+			"76561199046757586",
+		],
 		authors: [
 			"Andrew Xtreme",
 			"Package O' Lies",
@@ -210,6 +306,14 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197974413252",
+			"76561198039700295",
+			"76561198067309839",
+			"76561198077227124",
+			"76561198083377125",
+			"76561198130181779",
+		],
 		authors: [
 			"Slimeakku",
 			"signalmax",
@@ -227,6 +331,13 @@ export const WORKSHOP_CATALOG_MAPS: readonly WorkshopMapDefinition[] = [
 	},
 	{
 		addedIn: "season-0",
+		authorIds: [
+			"76561197964220537",
+			"76561197965271712",
+			"76561198000713080",
+			"76561198066171227",
+			"76561198071195301",
+		],
 		authors: ["Snow", "Alias", "E-Arkham", "sheetcrab", "Hydrogen"],
 		fileSizeBytes: 82401334,
 		id: "mvm_yucatan_rc4",

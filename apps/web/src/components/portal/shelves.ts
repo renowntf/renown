@@ -6,6 +6,8 @@
 //   On your weapons  Spells, Australiums, Sheens
 //   On your card     Titles, Frames, Nameplates, Banners, Backgrounds,
 //                    Profile effects
+//   On the site      Lobby backgrounds, Loading screens (the Loadout shows
+//                    both on one page, lobby/lobby-looks.tsx)
 //
 // A shelf's id is its address's hash: /mann-co#hat, /loadout#taunts.
 
@@ -13,14 +15,14 @@ import { COSMETIC_KINDS, type CosmeticKind } from "../cosmetics/types";
 
 export type ShelfId = CosmeticKind | "taunts" | "spells";
 
-export type ShelfGroup = "merc" | "weapons" | "card";
+export type ShelfGroup = "merc" | "weapons" | "card" | "site";
 
 export interface Shelf {
 	group: ShelfGroup;
 	id: ShelfId;
 	label: string;
-	/** False for what is only ever earned (titles, unusual effects): the
-	 * Store has no shelf for it. */
+	/** False for what is only ever earned (unusual effects): the Store has
+	 * no shelf for it. */
 	sold: boolean;
 }
 
@@ -34,12 +36,14 @@ export const SHELVES: readonly Shelf[] = [
 	{ group: "weapons", id: "spells", label: "Spells", sold: true },
 	{ group: "weapons", id: "australium", label: "Australiums", sold: true },
 	{ group: "weapons", id: "sheen", label: "Sheens", sold: true },
-	{ group: "card", id: "title", label: "Titles", sold: false },
+	{ group: "card", id: "title", label: "Titles", sold: true },
 	{ group: "card", id: "frame", label: "Frames", sold: true },
 	{ group: "card", id: "nameplate", label: "Nameplates", sold: true },
 	{ group: "card", id: "banner", label: "Banners", sold: true },
 	{ group: "card", id: "backdrop", label: "Backgrounds", sold: true },
 	{ group: "card", id: "profileEffect", label: "Profile effects", sold: true },
+	{ group: "site", id: "lobby", label: "Lobby backgrounds", sold: true },
+	{ group: "site", id: "loading", label: "Loading screens", sold: true },
 ];
 
 export function isShelfId(value: unknown): value is ShelfId {

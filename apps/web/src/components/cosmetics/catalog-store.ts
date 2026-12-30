@@ -24,8 +24,8 @@ import {
 import type { CosmeticItem, CosmeticSource } from "./types";
 
 const catalogStore = new Store<Answer<readonly CosmeticItem[]>>(LOADING);
-/** No sources: before the Catalog answers. Taunts and backgrounds are no
- * CosmeticItem (no card slot), so their sources are kept apart. */
+/** No sources: before the Catalog answers. Taunts are no CosmeticItem (no
+ * equip slot), so their sources are kept apart. */
 const NO_SOURCES: ReadonlyMap<string, CosmeticSource> = new Map();
 const tauntSourcesStore = new Store(NO_SOURCES);
 /** Every Catalog entry's source, by item id (lobby backgrounds read theirs). */
@@ -68,9 +68,14 @@ export function catalogItem(itemId: string): CosmeticItem | undefined {
 		: undefined;
 }
 
-/** How the Catalog says an item is had: a card item's, or a taunt's. */
+/** How the Catalog says an item is had: a card item's, a taunt's, or that of
+ * an entry with no card slot (a pose's animated upgrade). */
 export function sourceOf(itemId: string): CosmeticSource | undefined {
-	return catalogItem(itemId)?.source ?? tauntSourcesStore.get().get(itemId);
+	return (
+		catalogItem(itemId)?.source ??
+		tauntSourcesStore.get().get(itemId) ??
+		catalogSourcesStore.get().get(itemId)
+	);
 }
 
 const noSources = () => NO_SOURCES;

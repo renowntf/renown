@@ -97,6 +97,10 @@ describe("old /locker addresses land on the right Loadout shelf", () => {
 			bar: "/loadout#lobby",
 			page: "lobby",
 		});
+		expect(landed("/loadout?item=loading-menu-tough-break#loading")).toEqual({
+			bar: "/loadout?item=loading-menu-tough-break#loading",
+			page: "loading",
+		});
 		expect(landed("/mann-co#hat")).toBeNull();
 	});
 });

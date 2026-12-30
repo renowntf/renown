@@ -329,17 +329,27 @@ export function placeLabels(
 /** Where one site's label goes on the wide sheet and on the phone's. */
 export type LabelSpot = Readonly<Record<SheetSize, LabelPlace>>;
 
-let last: { key: string; spots: ReadonlyMap<string, LabelSpot> } | null = null;
+/** The answers worked out so far, the one used longest ago first. The site's
+ * server draws the map for every visitor, each on a playlist of their own, so
+ * one answer per playlist has to stay: with only the last one kept, visitors
+ * on two playlists made it work the whole map out again on every page. */
+const answers = new Map<string, ReadonlyMap<string, LabelSpot>>();
 
-/** Every label's place on both sheets. The last answer is kept: the map draws
+/** Room for every playlist, this rotation and the last. */
+const MOST_ANSWERS = 32;
+
+/** Every label's place on both sheets. The answers are kept: the map draws
  * again far more often than the rotation changes. */
 export function labelSpots(
 	sites: readonly LabelSite[],
 	title: string
 ): ReadonlyMap<string, LabelSpot> {
 	const key = JSON.stringify([title, sites]);
-	if (last?.key === key) {
-		return last.spots;
+	const known = answers.get(key);
+	if (known) {
+		answers.delete(key);
+		answers.set(key, known);
+		return known;
 	}
 	const wide = placeLabels(sites, title, "wide");
 	const phone = placeLabels(sites, title, "phone");
@@ -351,7 +361,13 @@ export function labelSpots(
 			wide: wide.get(id) ?? dot,
 		});
 	}
-	last = { key, spots };
+	answers.set(key, spots);
+	for (const oldest of answers.keys()) {
+		if (answers.size <= MOST_ANSWERS) {
+			break;
+		}
+		answers.delete(oldest);
+	}
 	return spots;
 }
 

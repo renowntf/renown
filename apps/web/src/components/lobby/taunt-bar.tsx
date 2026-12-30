@@ -14,6 +14,8 @@
 //
 // A taunt of one class shows only while your merc is that class: on any
 // other its slot reads empty, and it keeps its place for when you switch.
+// In a party the others see your taunt, and you see theirs
+// (use-party-taunts.ts).
 
 import {
 	DropDrawer,
@@ -25,15 +27,17 @@ import {
 import { useEffect, useState } from "react";
 
 import { useMyCosmetics } from "../cosmetics/my-cosmetics";
+import { tauntsOwned } from "../cosmetics/types";
 import { openLoadout } from "../portal/store-nav";
 import { playSound } from "../sound";
-import { playLineupTaunt, useMercStanding } from "../squad/lineup-taunt";
+import { useMercStanding } from "../squad/lineup-taunt";
 import {
 	lobbyTauntSlots,
 	shownTauntSlots,
 	tauntSlotOfKey,
 } from "./taunt-bar-slots";
 import type { LobbyTaunt } from "./taunts";
+import { usePartyTaunts } from "./use-party-taunts";
 import { useTauntBar } from "./use-taunt-bar";
 
 function isTyping(target: EventTarget | null): boolean {
@@ -50,16 +54,6 @@ function slotName(taunt: LobbyTaunt | null, canAdd: boolean): string {
 		return taunt.name;
 	}
 	return canAdd ? "Add a taunt" : "Empty";
-}
-
-/** Plays a taunt on a merc of the lobby, by the merc's key in the lineup. */
-export function playLobbyTaunt(mercKey: string, taunt: LobbyTaunt) {
-	playLineupTaunt({
-		file: taunt.file,
-		loops: taunt.loops,
-		mercKey,
-		seconds: taunt.seconds,
-	});
 }
 
 export function TauntBar({
@@ -82,15 +76,16 @@ export function TauntBar({
 	const { answer: mine } = useMyCosmetics(authenticated);
 	const save = useTauntBar();
 	const standing = useMercStanding(mercKey);
+	const taunt = usePartyTaunts({ classId, mercKey });
 	const slots = lobbyTauntSlots(
-		mine.status === "ready" ? mine.data.owned : [],
+		tauntsOwned(mine.status === "ready" ? mine.data : null),
 		save,
 		classId
 	);
 
-	function play(taunt: LobbyTaunt) {
+	function play(picked: LobbyTaunt) {
 		playSound("panel-close");
-		playLobbyTaunt(mercKey, taunt);
+		taunt(picked);
 		setOpen(false);
 	}
 
@@ -126,13 +121,13 @@ export function TauntBar({
 				return;
 			}
 			const slot = tauntSlotOfKey(event.key);
-			const taunt = slot === null ? null : slots[slot];
+			const picked = slot === null ? null : slots[slot];
 			if (slot !== null) {
 				event.preventDefault();
 				event.stopPropagation();
 			}
-			if (taunt) {
-				play(taunt);
+			if (picked) {
+				play(picked);
 			}
 		}
 		// Ahead of the frame's own keys, so an open bar gets the numbers.
@@ -164,15 +159,15 @@ export function TauntBar({
 			>
 				<ol role="none">
 					{shownTauntSlots(slots, Boolean(onOpenShop)).map(
-						({ slot, taunt }) => (
+						({ slot, taunt: placed }) => (
 							<li key={slot} role="none">
 								<DropDrawerItem
-									className={taunt ? "" : "is-empty"}
-									disabled={!(taunt || onOpenShop)}
-									onClick={() => (taunt ? play(taunt) : openTauntShelf())}
+									className={placed ? "" : "is-empty"}
+									disabled={!(placed || onOpenShop)}
+									onClick={() => (placed ? play(placed) : openTauntShelf())}
 								>
 									<kbd className="rn-key">{slot + 1}</kbd>
-									<b>{slotName(taunt, Boolean(onOpenShop))}</b>
+									<b>{slotName(placed, Boolean(onOpenShop))}</b>
 								</DropDrawerItem>
 							</li>
 						)

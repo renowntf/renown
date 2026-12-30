@@ -108,6 +108,8 @@ void RecordRenownMercRun(int client, int duration, bool completed, int stars, in
     // The merc is still in the run: their robot heads go with the sync below
     // (heads_sack.inc).
     BankRenownHeadSack(client);
+    // The last XP for kills and time (play_xp.inc).
+    FinishRenownPlayXp(client);
     // An Expedition merc's run is their own session (exp_session.inc).
     if (HasRenownSession(client))
     {
@@ -129,6 +131,14 @@ void RecordRenownMercRun(int client, int duration, bool completed, int stars, in
     SyncPlayer(client);
 }
 
+// Who leaves mid-run keeps their heads (heads_sack.inc) and the XP for kills
+// and time so far (play_xp.inc). Before their last save and sync.
+void BankRenownLeavingMerc(int client)
+{
+    BankRenownLeavingHeadSack(client);
+    FinishRenownPlayXp(client);
+}
+
 // An Expedition merc who leaves while the run goes on takes their session
 // with them: their own waves, stars and ducks (exp_session.inc). One who
 // never stood on RED has no session and is just saved.
@@ -140,8 +150,8 @@ void RecordRenownLeavingExpeditionMerc(int client)
     }
     RenownTrace("expedition_merc_left", "client=%d session=%d waves=%d", client, HasRenownSession(client), GetRenownSessionWaves(client));
     // While the session is still there: the sack is under its run id, and goes
-    // with the sync below (heads_sack.inc).
-    BankRenownLeavingHeadSack(client);
+    // with the sync below.
+    BankRenownLeavingMerc(client);
     if (HasRenownSession(client))
     {
         EndRenownSession(client, "left");

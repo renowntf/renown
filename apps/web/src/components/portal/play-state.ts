@@ -9,7 +9,7 @@ import type {
 	PortalSnapshot,
 } from "@renown/game-data";
 
-import type { EnlistmentState } from "../enlistment";
+import type { EnlistmentState, PlayGate } from "../enlistment";
 import {
 	clearedEntryIds,
 	type MissionClears,
@@ -44,15 +44,23 @@ export function playState(
 	};
 }
 
-/** True while the button on the order sheet may still change. The servers and
- * the party answer on their own, and "Find a game" is taller than the Play
- * that stands there until the party is known. */
+/** True while the button on the order sheet may still change. The play gate,
+ * the servers and the party each answer on their own, and what stands there
+ * at the end is taller than the Play that waits for them. With play closed
+ * the enlisting waits for the gate alone. */
 export function actionPending(
 	activityStatus: ActivityStatus,
 	servers: number,
-	party: PartyState | undefined
+	party: PartyState | undefined,
+	gate: PlayGate
 ): boolean {
 	if (activityStatus === "offline") {
+		return false;
+	}
+	if (gate.status === "loading") {
+		return true;
+	}
+	if (!gate.open) {
 		return false;
 	}
 	return (

@@ -73,7 +73,7 @@ void CheckRenownRobotLabelPool()
         int entity = GetRenownRobotLabelEntity(slot);
         char text[RENOWN_ROBOT_LABELS_TEXT];
         GetEntityClassname(entity, text, sizeof(text));
-        AssertStrEq("robot labels: TF2's own text entity", text, RENOWN_ROBOT_LABELS_CLASS);
+        AssertStrEq("robot labels: TF2's own text entity", text, RENOWN_WORLD_TEXT_CLASS);
         SetRenownRobotLabelText(slot, entity, "Cursed\nHexed, Haste");
         GetEntPropString(entity, Prop_Send, "m_szText", text, sizeof(text));
         AssertStrEq("robot labels: TF2 has the two lines", text, "Cursed\nHexed, Haste");

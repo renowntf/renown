@@ -1,5 +1,6 @@
 // Titles: Strange ranks, season medals and Australium coins, class and charged
-// robot mastery and Collector milestones, then the earned titles of titles-earned.ts.
+// robot mastery and Collector milestones, then the earned titles of titles-earned.ts
+// and the ones bars buy (titles-sold.ts).
 
 import { CHARGE_MASTERY } from "../charge-mastery";
 import { GRAND_MASTERY_TITLE_ID, masterTitleId } from "../class-mastery";
@@ -13,6 +14,7 @@ import {
 } from "./builders";
 import { ROBOTS_PER_STRANGE_KILL, STRANGE_RANKS } from "./strange-ranks";
 import { earnedTitles } from "./titles-earned";
+import { soldTitles } from "./titles-sold";
 import type { CosmeticEarnRule, CosmeticItem } from "./types";
 
 const strangeTitles: CosmeticItem[] = STRANGE_RANKS.map(([kills, name]) => {
@@ -209,4 +211,5 @@ export const titles: CosmeticItem[] = [
 	...masteryTitles,
 	...collectorTitles,
 	...earnedTitles,
+	...soldTitles,
 ];

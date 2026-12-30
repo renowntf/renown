@@ -10,7 +10,7 @@ import {
 	BOOK_ROBOTS,
 	bookRobotById,
 } from "./aot-robots";
-import { AOT_MISSION_ROUTES, AOT_POOL_ROUTES } from "./aot-routes";
+import { AOT_BOOK_ROUTES } from "./aot-routes";
 import { MVM_ROBOTS } from "./mvm-robots";
 
 const LOCK = JSON.parse(
@@ -24,7 +24,7 @@ describe("the AOT robot roster", () => {
 	});
 
 	test("every AOT mission, Defend and Attack, has its robots", () => {
-		for (const route of [...AOT_MISSION_ROUTES, ...AOT_POOL_ROUTES]) {
+		for (const route of AOT_BOOK_ROUTES) {
 			const robots = AOT_ROBOTS.filter((robot) =>
 				robot.missions.some((each) => each.missionId === route.popfile)
 			);

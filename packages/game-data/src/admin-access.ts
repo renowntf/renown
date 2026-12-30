@@ -4,7 +4,9 @@
 // visit (GET /api/renown/admin/me) and shows only the areas it answers.
 //
 // - admin: every area, and the only role that grants or takes back `mod`.
-// - mod: Overview, Moderation (chat, trace, match ratings) and Players.
+// - mod: Overview, Moderation (chat, trace, match ratings), Players and
+//   Applications (who may answer which: applications.ts answeredBy) and
+//   Creators (Workshop items: workshop-submissions.ts).
 //   Support, Season and content, Servers and Team stay admin only.
 
 import { playerNameText } from "./chat";
@@ -17,6 +19,8 @@ export const ADMIN_AREAS = [
 	"overview",
 	"moderation",
 	"players",
+	"applications",
+	"creators",
 	"support",
 	"season",
 	"servers",
@@ -26,7 +30,7 @@ export type AdminArea = (typeof ADMIN_AREAS)[number];
 
 const AREAS_OF: Readonly<Record<StaffRole, readonly AdminArea[]>> = {
 	admin: ADMIN_AREAS,
-	mod: ["overview", "moderation", "players"],
+	mod: ["overview", "moderation", "players", "applications", "creators"],
 };
 
 /** The staff role of an account's stored role, or null for everyone else. */
@@ -91,10 +95,14 @@ export interface StaffAction {
 /** The answer of GET /api/renown/admin/overview. */
 export interface AdminOverview {
 	actions: StaffAction[];
+	/** Applications that wait for an answer. */
+	applications: number;
 	/** Mutes and chat bans in force. */
 	mutes: number;
 	/** Chat reports that wait for staff. */
 	reports: number;
+	/** Workshop items that wait for an answer. */
+	submissions: number;
 	/** The newest role changes, for the staff log. */
 	roles: TeamLogEntry[];
 	/** The newest timed runs staff marked, for the staff log. */
@@ -132,6 +140,7 @@ export function parseAdminOverview(value: unknown): AdminOverview | null {
 	}
 	return {
 		actions: value.actions.flatMap((entry) => parseAction(entry) ?? []),
+		applications: count(value.applications),
 		mutes: count(value.mutes),
 		reports: count(value.reports),
 		// An older API sends none.
@@ -141,6 +150,7 @@ export function parseAdminOverview(value: unknown): AdminOverview | null {
 		runs: Array.isArray(value.runs)
 			? value.runs.flatMap((entry) => parseAction(entry) ?? [])
 			: [],
+		submissions: count(value.submissions),
 	};
 }
 

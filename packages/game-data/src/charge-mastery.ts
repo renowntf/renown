@@ -8,17 +8,19 @@
 // counts anywhere else.
 //
 // How the targets were chosen: from how rare each tier is in the plugin
-// (renown/charge.inc). At wave 1, and in every Expedition playlist, 11 in 100
-// robots come charged; of those 85 in 100 are Overcharged, 12 Australium and
-// 3 Cursed. So one robot in 11 is Overcharged, one in 76 Australium and one
-// in 303 Cursed. Rank V asks for the same work on each track, about 10,600
+// (renown/charge.inc) and how many robots a merc destroys in an hour. At wave
+// 1, and in every Expedition playlist, 11 in 100 robots come charged; of
+// those 85 in 100 are Overcharged, 12 Australium and 3 Cursed. So one robot in
+// 11 is Overcharged, one in 76 Australium and one in 303 Cursed. Live mercs
+// destroy, assist or damage about 665 robots an hour (#216), so Ranks I to V
+// ask for about 1, 3, 6, 11 and 23 more hours of Expeditions, the same as
+// class mastery. Rank V asks for the same work on each track, about 15,000
 // robots at that rate:
-//   1,000 Overcharged x 10.7 = 10,700
-//   140 Australium    x 75.8 = 10,600
-//   35 Cursed         x 303  = 10,600
-// The ranks below it ask for about 2.5, 10, 25 and 50 in 100 of that. Rank I
-// of Cursed is one robot: that alone is a find. Later waves (up to 28 in 100)
-// and Overcharge Storm (three times as many) make every track faster.
+//   1,400 Overcharged x 10.7 = 15,000
+//   200 Australium    x 75.8 = 15,200
+//   50 Cursed         x 303  = 15,200
+// Later waves (up to 28 in 100) and Overcharge Storm (three times as many)
+// make every track faster.
 
 import {
 	type ChargeMasteryId,
@@ -34,9 +36,9 @@ export const ROBOT_CHARGE_FILTER = "charge";
 
 /** Robots of a tier to destroy for Rank I to V; see the top of this file. */
 export const CHARGE_MASTERY_GOALS = {
-	chaos: [1, 4, 9, 18, 35],
-	megacharged: [5, 15, 35, 70, 140],
-	overcharged: [25, 100, 250, 500, 1000],
+	chaos: [2, 7, 13, 25, 50],
+	megacharged: [10, 25, 50, 100, 200],
+	overcharged: [60, 200, 400, 700, 1400],
 } as const satisfies Record<
 	ChargeMasteryId,
 	readonly [number, number, number, number, number]

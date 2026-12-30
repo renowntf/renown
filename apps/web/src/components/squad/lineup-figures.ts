@@ -4,6 +4,7 @@
 
 import type { TfLoadout } from "@renown/game-data";
 
+import type { CosmeticLoadout } from "../cosmetics/types";
 import type { Column } from "./lineup-columns";
 import type { LineupPlace } from "./lineup-rows";
 import type { StageFigure } from "./lineup-stage-kit";
@@ -22,6 +23,7 @@ export function stageFigures(
 		forwardKey,
 		heroScale,
 		loadouts,
+		looks,
 	}: {
 		/** A won run: the merc in front plays the proud pose. */
 		celebrate: boolean;
@@ -30,6 +32,8 @@ export function stageFigures(
 		/** How much taller the merc in front stands: 1 off the home lobby. */
 		heroScale: number;
 		loadouts: ReadonlyMap<string, TfLoadout>;
+		/** The mercs' public looks, for the pose each stands in. */
+		looks?: ReadonlyMap<string, CosmeticLoadout>;
 	}
 ): StageFigure[] {
 	return columns.flatMap((column, index) => {
@@ -48,6 +52,7 @@ export function stageFigures(
 				loadout: (steamId && loadouts.get(steamId)?.classes[classId]) || [],
 				nudge: place.nudge,
 				pose: celebrate && forward ? "proud" : "idle",
+				poseId: steamId ? looks?.get(steamId)?.pose : undefined,
 				row: place.rank,
 				rowSize: place.size,
 				scale: forward ? heroScale : 1,

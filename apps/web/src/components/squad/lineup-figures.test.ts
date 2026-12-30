@@ -81,6 +81,31 @@ describe("stageFigures", () => {
 		expect(figures.map((figure) => figure.scale)).toEqual([1, 1]);
 	});
 
+	test("a merc stands in the pose of their public look", () => {
+		const columns = lineupColumns(
+			[merc("a", "spy", "76561198000000001"), merc("b", "pyro")],
+			[],
+			6
+		);
+		const figures = stageFigures(
+			columns,
+			placeInRanks([columns.length], false),
+			{
+				celebrate: false,
+				forwardKey: null,
+				heroScale: 1,
+				loadouts,
+				looks: new Map([
+					["76561198000000001", { pose: "pose-schadenfreude-animated" }],
+				]),
+			}
+		);
+		expect(figures.map((figure) => figure.poseId)).toEqual([
+			"pose-schadenfreude-animated",
+			undefined,
+		]);
+	});
+
 	test("a place the rows have not measured stands nobody yet", () => {
 		const columns = lineupColumns([merc("a", "spy")], [], 6);
 		expect(

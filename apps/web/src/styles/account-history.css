@@ -1,0 +1,202 @@
+/* A merc's account history (components/history): on paper in the account
+ * area, on the dark panel in the admin portal (data-wall). */
+
+.ah {
+	--ah-ink: var(--rn-ink);
+	--ah-soft: var(--rn-ink-soft);
+	--ah-in: #3f5a1b;
+	--ah-out: var(--rn-red-dark);
+	--ah-rule: 1px solid rgba(42, 39, 37, 0.18);
+	--ah-pick: rgba(42, 39, 37, 0.1);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+}
+
+.ah[data-wall] {
+	--ah-ink: var(--rn-cream);
+	--ah-soft: var(--rn-muted);
+	--ah-in: #a9cf6d;
+	--ah-out: #f0938a;
+	--ah-rule: 1px solid var(--rn-line);
+	--ah-pick: rgba(235, 226, 202, 0.1);
+}
+
+.ah ul {
+	padding: 0;
+	margin: 0;
+	list-style: none;
+}
+
+/* ---------- What the merc holds now ---------- */
+
+.ah .ah-totals {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 22px;
+	font-family: var(--rn-display);
+	font-size: 24px;
+	line-height: 1.1;
+	color: var(--ah-ink);
+}
+
+/* ---------- The filters ---------- */
+
+.ah-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px 20px;
+	justify-content: space-between;
+}
+
+.ah-picks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+
+.ah-picks a {
+	padding: 9px 12px 7px;
+	font-family: var(--rn-label);
+	font-size: 17px;
+	line-height: 1;
+	color: var(--ah-soft);
+	text-decoration: none;
+	text-transform: uppercase;
+	border-radius: var(--rn-r-control);
+}
+
+.ah-picks a:hover {
+	color: var(--ah-ink);
+	background: var(--ah-pick);
+}
+
+.ah-picks a[aria-current] {
+	color: #fff3e2;
+	background: var(--rn-red);
+}
+
+/* ---------- The lines, by day ---------- */
+
+.ah-days {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 20px;
+	transition: opacity 120ms;
+}
+
+/* The page before, while the next is on its way. */
+.ah-days[aria-busy="true"] {
+	opacity: 0.55;
+}
+
+.ah .ah-day h2 {
+	margin: 0 0 4px;
+	font-family: var(--rn-display);
+	font-size: 20px;
+	font-weight: 400;
+	line-height: 1.1;
+	color: var(--ah-ink);
+	text-transform: uppercase;
+}
+
+.ah-line {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 64px;
+	gap: 2px 14px;
+	align-items: baseline;
+	padding: 9px 0;
+	border-top: var(--ah-rule);
+}
+
+.ah-line__words {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.ah-line__words strong {
+	font-size: 14px;
+	line-height: 1.35;
+	color: var(--ah-ink);
+}
+
+.ah-line__words span,
+.ah-line time {
+	font-size: 12.5px;
+	line-height: 1.35;
+	color: var(--ah-soft);
+}
+
+.ah-line time {
+	text-align: right;
+	white-space: nowrap;
+}
+
+.ah-line__amount {
+	font-size: 14px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--ah-in);
+	white-space: nowrap;
+}
+
+.ah-line__amount[data-way="spent"] {
+	color: var(--ah-out);
+}
+
+/* ---------- Nothing, pages, and from when ---------- */
+
+.ah-none {
+	display: grid;
+	gap: 10px;
+	justify-items: start;
+}
+
+.ah p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--ah-soft);
+}
+
+.ah-pages {
+	display: flex;
+	gap: 10px;
+}
+
+.ah .ah-pages .rn-btn,
+.ah .ah-none .rn-btn {
+	width: auto;
+}
+
+.ah .ah-since {
+	font-size: 12.5px;
+}
+
+@media (max-width: 560px) {
+	.ah-line {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	/* The time goes under the amount. */
+	.ah-line__words {
+		grid-row: span 2;
+	}
+
+	.ah-line__amount {
+		text-align: right;
+	}
+
+	.ah-picks a {
+		padding: 12px 10px 10px;
+		font-size: 16px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ah-days {
+		transition: none;
+	}
+}

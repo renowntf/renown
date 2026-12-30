@@ -123,6 +123,14 @@ describe("the community fight's page", () => {
 		expect(html).toContain("Counting your damage");
 	});
 
+	test("an account without Steam is asked to connect it, not kept waiting", () => {
+		const html = render(entryOf({ ballot: BALLOT }, { needsSteam: true }), true);
+		expect(html).not.toContain("Counting your damage");
+		expect(html).not.toContain("Sign in");
+		expect(html).toContain("Connect Steam to keep them.");
+		expect(count(html, "/api/auth/steam?link=1")).toBe(2);
+	});
+
 	test("the vote is there only while it is open", () => {
 		expect(render(entryOf({ ballot: null }))).not.toContain("cf-vote");
 		expect(

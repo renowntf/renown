@@ -28,6 +28,7 @@ import { clientIp } from "../lib/client-ip";
 import { Database } from "../services/database";
 import { chatLineIdSchema } from "./chat";
 import { registerPartyLookRoute } from "./party-look";
+import { registerPartyTauntRoute } from "./party-taunt";
 import { requireOwnSite } from "./queue";
 
 // The party chat (game-data party-chat.ts): only the mercs of one party read
@@ -48,6 +49,7 @@ const postSchema = z
 export function registerPartyChatRoutes(app: Hono<AppEnv>): void {
 	// The party's other live thing: where each member's merc looks.
 	registerPartyLookRoute(app);
+	registerPartyTauntRoute(app);
 
 	// The party's newest lines since the merc joined it, or the page before
 	// `before`. A merc in no party gets an empty answer with no party.

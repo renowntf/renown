@@ -3,8 +3,8 @@
 // under the live 3D map until its first frame (lobby/map-backdrop.tsx), so it
 // must be sharp at full screen: a Workshop map's 512 px thumbnail is not, so
 // each has a still made by tools/map-stills.ts (listed in map-stills.ts).
-// mapHeroImage and mapThumbnail pick between a stock map's scene, the still
-// and the thumbnail. Nothing here needs the browser, so a server page can ask
+// mapHeroImage and mapThumbnail pick between a stock map's scene, the still,
+// the thumbnail and an Attack on Teufort map's photo (pool-photos.ts). Nothing here needs the browser, so a server page can ask
 // it too (lobbyPhoto).
 
 import {
@@ -14,11 +14,19 @@ import {
 } from "@renown/game-data";
 
 import { MAP_STILLS } from "./map-stills";
+import { POOL_PHOTOS } from "./pool-photos";
 
 /** A Workshop map's full-size still, when tools/map-stills.ts made one. */
 export function mapStill(mapId: string | undefined): string | undefined {
 	return mapId && Object.hasOwn(MAP_STILLS, mapId)
 		? `/assets/maps/stills/${mapId}.webp`
+		: undefined;
+}
+
+/** An Attack on Teufort map's photo, when tools/pool-photos.ts made one. */
+function poolPhoto(mapId: string | undefined): string | undefined {
+	return mapId && POOL_PHOTOS.has(mapId)
+		? `/assets/maps/pool/${mapId}.webp`
 		: undefined;
 }
 
@@ -62,6 +70,7 @@ export function mapHeroImage(mapId: string | undefined): string {
 		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
 		mapStill(mapId) ??
 		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
+		poolPhoto(mapId) ??
 		FALLBACK_MAP_PHOTO
 	);
 }
@@ -74,6 +83,7 @@ export function mapThumbnail(mapId: string | undefined): string {
 		(mapId ? MAP_HERO_IMAGE_URLS[mapId] : undefined) ??
 		(mapId ? findWorkshopMap(mapId)?.image : undefined) ??
 		mapStill(mapId) ??
+		poolPhoto(mapId) ??
 		FALLBACK_MAP_PHOTO
 	);
 }

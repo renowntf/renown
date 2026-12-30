@@ -13,6 +13,8 @@ import {
 	type MercPose,
 } from "../tf-stage/merc-build";
 import { mercOutfit, TF_ASSET_URL, tfCatalog, tfStances } from "./catalog";
+import { heldSheen, wearHeldSheen } from "./held-sheen";
+import { wearEffects, wornEffects } from "./unusual/wear";
 
 export interface RenownMercSpec {
 	classId: string;
@@ -58,11 +60,11 @@ export async function buildRenownMerc({
 				hold: spec.hold,
 				paintless: spec.paintless,
 			})
-		: { items: [], pose: undefined };
+		: { held: undefined, items: [], pose: undefined };
 	// The stand pose of the weapon in his hands: its anim slot from the
 	// catalog (the Demoman's Grenade Launcher stands in "secondary").
 	const pose: MercPose = outfit.pose ?? spec.clip ?? "idle";
-	return buildMerc({
+	const merc = await buildMerc({
 		base: TF_ASSET_URL,
 		gltf,
 		items: outfit.items,
@@ -74,4 +76,14 @@ export async function buildRenownMerc({
 		skin: null,
 		stances,
 	});
+	if (catalog && !spec.paintless) {
+		// The killstreak sheen on the weapon in his hands (held-sheen.ts).
+		const sheen = heldSheen(catalog, spec.loadout, outfit.held);
+		wearHeldSheen(kit.THREE, merc.root, sheen, reducedMotion);
+		// The Unusual effects of his hats (unusual/wear.ts) come when their files
+		// are here; he does not wait for them.
+		const effects = wornEffects(catalog, spec.loadout);
+		wearEffects(kit.THREE, merc, effects, reducedMotion).catch(console.warn);
+	}
+	return merc;
 }

@@ -17,7 +17,8 @@
  * Tokens and shared parts live in index.css, cut.css and shapes.css.
  */
 
-/* The sections, in cascade order (one partial each in live/). */
+/* The sections, in cascade order (one partial each in live/). The lamp on
+ * the Play tab (live/lamp.css) is on every page: the layout imports it. */
 @import "./live/head.css";
 @import "./live/waves.css";
 @import "./live/radar.css";

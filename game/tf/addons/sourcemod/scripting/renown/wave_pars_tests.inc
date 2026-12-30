@@ -32,6 +32,23 @@ public void RenownTest_StarTimes()
     AssertTrue("more robots than the popfile lengthen the par", RenownWavePar("mvm_coaltown_advanced", 2, 2, 400) > RenownWavePar("mvm_coaltown_advanced", 2, 2, 0));
     AssertTrue("an unknown popfile is estimated from its enemies", RenownWavePar("not_a_popfile", 1, 4, 80) > RenownWavePar("not_a_popfile", 1, 4, 20));
     AssertTrue("no wave is under the shortest par", RenownWavePar("not_a_popfile", 1, 6, 0) >= RENOWN_PAR_MIN);
+
+    // The five-star time a timed run sends for its Elite XP.
+    int saved[4];
+    for (int index = 0; index < sizeof(saved); index++)
+    {
+        saved[index] = g_WavePars[index];
+        g_WavePars[index] = index < 3 ? 100 + index : 0;
+    }
+    AssertEq("three waves", GetRenownFiveStarSeconds(1, 3), 303);
+    AssertEq("a run from wave 2", GetRenownFiveStarSeconds(2, 2), 203);
+    AssertEq("a wave without a par: none", GetRenownFiveStarSeconds(1, 4), 0);
+    AssertEq("no waves: none", GetRenownFiveStarSeconds(1, 0), 0);
+    AssertEq("past the last wave: none", GetRenownFiveStarSeconds(RENOWN_MAX_WAVE_RECORDS, 2), 0);
+    for (int index = 0; index < sizeof(saved); index++)
+    {
+        g_WavePars[index] = saved[index];
+    }
 }
 
 // Float rounding may differ by a second between SourcePawn's 32-bit floats

@@ -187,9 +187,9 @@ export function totalsOf(steamId: string) {
 /** Rocket Launcher Ranks I to IV in one report. */
 export const rocketToFour: WeaponEntry = {
 	defindex: ROCKET_LAUNCHER,
-	giants: 25,
+	giants: 75,
 	kills: 1500,
-	tankDamage: 100_000,
+	tankDamage: 500_000,
 };
 
 /** Each weapon test file calls this once: mocks, a fresh state per test. */

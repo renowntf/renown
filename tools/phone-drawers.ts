@@ -1,7 +1,9 @@
 // Opens the site on a phone-sized touch screen and follows every way from one
 // bottom drawer to the next: Mission details to Pick missions and on to
 // Modifiers, Taunts to the try-on panel, the menu to
-// Matchmaking settings and to a page; and Find a game. The second drawer must stay, stand on
+// Matchmaking settings and to a page; the stat picker and the ID card of
+// your own profile; an application sent and one declined; a Workshop item
+// sent and one accepted; and Find a game. The second drawer must stay, stand on
 // the screen, and leave with Back on its own (#175).
 //
 //   bun tools/phone-drawers.ts [folder for pictures]
@@ -26,6 +28,10 @@ const OPEN = '[data-mode="drawer"][data-open]';
 /** The open drawers' names, the top one last. */
 const NAMES = `[...document.querySelectorAll('${OPEN}')].map((el) => (document.getElementById(el.getAttribute("aria-labelledby") ?? "")?.textContent ?? "").trim())`;
 const DOCK = `document.querySelector('[data-testid="lobby-dock"]')`;
+
+/** The profile of the stand-in API's signed-in merc. */
+const MY_PROFILE = "/records/player/76561198000000001";
+const EDIT_STATS = `document.querySelector('[data-testid="profile-stats-edit"]')`;
 
 /** The button or link whose words are `words`, in `within`. */
 function button(words: string, within = "body"): string {
@@ -79,6 +85,90 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		await phone.until(`Boolean(${tick})`, "the list again");
 		same(await phone.read(`${tick}.checked`), !before, "the pick stays");
 	},
+	"An application is sent": async (phone) => {
+		await phone.open(`${site}apply?role=creator`);
+		await phone.until(
+			`document.querySelectorAll('[data-testid="apply-needs"] [data-met="true"]').length === 3`,
+			"three needs with a tick"
+		);
+		await phone.read(
+			`(() => { for (const [name, words] of ${JSON.stringify([
+				["text", "I make maps for parties of six and I test each one on a server."],
+				["work", "https://steamcommunity.com/app/440/workshop/"],
+			])}) { const el = document.querySelector('[data-testid="apply-form"] [name="' + name + '"]'); Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), "value").set.call(el, words); el.dispatchEvent(new Event("input", { bubbles: true })); } })()`
+		);
+		await phone.tap(button("Send application"), "Send application");
+		await phone.until(
+			`document.querySelectorAll('[data-testid="apply-own"] [data-status="open"]').length === 1 && !document.querySelector('[data-testid="apply-form"]')`,
+			"the application that waits"
+		);
+		same(
+			await phone.read("document.documentElement.scrollWidth"),
+			PHONE.width,
+			"the page is as wide as the phone"
+		);
+	},
+	"Staff decline an application": async (phone) => {
+		await phone.open(`${site}admin/applications`);
+		const rows = `document.querySelectorAll('[data-testid="review-row"]').length`;
+		await phone.tap(
+			`document.querySelector('[data-testid="review-decline"]')`,
+			"Decline"
+		);
+		const before = await phone.read<number>(rows);
+		await showing(phone, ["Decline Example Heavy?"], "the reason's drawer");
+		await phone.read(
+			`(() => { const el = document.querySelector('[data-testid="review-answer"] textarea'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, "Come back with more evenings."); el.dispatchEvent(new Event("input", { bubbles: true })); })()`
+		);
+		await phone.tap(inDrawer("Decline"), "Decline in the drawer");
+		await phone.until(`${rows} === ${before - 1}`, "one less in the queue");
+		await showing(phone, [], "after the answer");
+	},
+	"A Workshop item is sent": async (phone) => {
+		await phone.open(`${site}creators/submit`);
+		await phone.until(
+			`document.querySelector('[data-testid="submit-form"]') !== null`,
+			"the form"
+		);
+		await phone.read(
+			`(() => { const el = document.querySelector('[data-testid="submit-form"] [name="link"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "https://steamcommunity.com/sharedfiles/filedetails/?id=1000000009"); el.dispatchEvent(new Event("input", { bubbles: true })); })()`
+		);
+		await phone.tap(button("Send item"), "Send item");
+		await phone.until(
+			`document.querySelectorAll('[data-testid="submit-own"] [data-status="open"]').length === 1`,
+			"the item that waits"
+		);
+		same(
+			await phone.read("document.documentElement.scrollWidth"),
+			PHONE.width,
+			"the page is as wide as the phone"
+		);
+	},
+	"Staff accept a Workshop item": async (phone) => {
+		await phone.open(`${site}admin/creators`);
+		const rows = `document.querySelectorAll('[data-testid="review-row"]').length`;
+		await phone.tap(
+			`document.querySelector('[data-testid="review-accept"]')`,
+			"Accept"
+		);
+		const before = await phone.read<number>(rows);
+		await showing(phone, ["Accept Example Engineer?"], "the answer's drawer");
+		await phone.tap(inDrawer("Accept"), "Accept in the drawer");
+		await phone.until(`${rows} === ${before - 1}`, "one less in the queue");
+		await showing(phone, [], "after the answer");
+	},
+	"A creator page fits the phone": async (phone) => {
+		await phone.open(`${site}creators/76561198000001004`);
+		await phone.until(
+			`document.querySelectorAll('[data-testid="creator-items"] li').length === 1`,
+			"the item staff accepted"
+		);
+		same(
+			await phone.read("document.documentElement.scrollWidth"),
+			PHONE.width,
+			"the page is as wide as the phone"
+		);
+	},
 	"Matchmaking settings from the menu": async (phone) => {
 		await phone.tap(
 			`document.querySelector('[data-testid="system-menu-button"]')`,
@@ -100,6 +190,41 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		await phone.back();
 		await showing(phone, [], "Back from Pick missions");
 		same(await phone.read("location.pathname"), "/", "still on Play");
+	},
+	"Profile stats and the ID card on your own profile": async (phone) => {
+		await phone.open(new URL(MY_PROFILE, site).href);
+		await phone.tap(EDIT_STATS, "Edit stats");
+		await showing(phone, ["Profile stats"], "from the profile");
+		const pick = (name: string) =>
+			`[...document.querySelectorAll('${OPEN} .ph-pick')].find((el) => el.querySelector("b").textContent === ${JSON.stringify(name)})`;
+		await phone.tap(pick("Personal bests"), "Personal bests");
+		await phone.tap(pick("Healing given"), "Healing given");
+		await phone.tap(
+			`document.querySelector('${OPEN} [aria-label="Move Healing given left"]')`,
+			"Move Healing given left"
+		);
+		await phone.tap(inDrawer("Save"), "Save");
+		await showing(phone, [], "after Save");
+		const tiles = `[...document.querySelectorAll('[data-testid="profile-stats"] small')].map((el) => el.textContent)`;
+		same(await phone.read(tiles), ["Healing", "Personal bests"], "the tiles");
+		await phone.tap(
+			`document.querySelector('[data-testid="id-card-chip"]')`,
+			"Renown ID"
+		);
+		await showing(phone, ["Renown player"], "from the chip");
+		same(
+			await phone.read(
+				"document.documentElement.scrollWidth <= window.innerWidth"
+			),
+			true,
+			"no sideways scroll"
+		);
+		if (pictures) {
+			await phone.shot(join(pictures, "ID-card.png"));
+		}
+		await phone.back();
+		await showing(phone, [], "after Back");
+		same(await phone.read("location.pathname"), MY_PROFILE, "the profile");
 	},
 	"The menu opens a page": async (phone) => {
 		await phone.tap(
@@ -157,7 +282,9 @@ function startSite(): ChildProcess[] {
 	return [
 		start([process.execPath, "tools/dev-mock-api.ts"], ".", {
 			MOCK_PLAY: "open",
+			MOCK_RECORDS: "open",
 			MOCK_SIGNED_IN: "1",
+			MOCK_STAFF: "admin",
 		}),
 		start([process.execPath, "run", "dev"], "apps/web", {
 			NEXT_PUBLIC_SERVER_URL: "http://localhost:8787",

@@ -111,9 +111,10 @@ bool ApplyRenownPlaylistPopfile(const char[] popfile, int bots = 1)
         AOT_GetPopfileLoadName(g_CurrentMap, popfile, loadName, sizeof(loadName));
     }
     // A plain Expedition on an MvM map runs the Full Roster in its place
-    // (exp_roster.inc), under this mission's name.
+    // (exp_roster.inc), a Gauntlet its generated mission
+    // (gauntlet_mission.inc), under this mission's name.
     char roster[RENOWN_MAX_RUN_MISSION];
-    if (PrepareRenownRoster(popfile, loadName, roster, sizeof(roster)))
+    if (PrepareRenownRoster(popfile, loadName, roster, sizeof(roster)) || PrepareRenownGauntletMission(popfile, roster, sizeof(roster)))
     {
         strcopy(loadName, sizeof(loadName), roster);
     }

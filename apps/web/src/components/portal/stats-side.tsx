@@ -1,8 +1,8 @@
 "use client";
 
 // The side of Stats > Leaderboards: Right now (mercs in the field, servers
-// up), Completionists (stats-completionists.tsx) and the latest runs. Each is
-// a board (board-gate.tsx), left out whole while it has no rows; with none,
+// up), Daily honours (honors.tsx), Completionists (stats-completionists.tsx)
+// and the latest runs. Each is a board (board-gate.tsx), left out whole while it has no rows; with none,
 // the side itself is left out.
 
 import {
@@ -16,7 +16,9 @@ import {
 import { Board, useBoardsShown } from "../board-gate";
 import { playerFacing } from "../playlist-data";
 import { useCompletionists } from "../use-completionists";
+import { useHonors } from "../use-honors";
 import { AotTags } from "./aot-tags";
+import { HonorsBoard } from "./honors";
 import { MapLink } from "./map-link";
 import { runMissionLabel } from "./run-mission-label";
 import { formatDuration, formatNumber, Rule, Stars } from "./shared";
@@ -123,13 +125,15 @@ function LatestRuns({ snapshot }: { snapshot: PortalSnapshot }) {
 	);
 }
 
-/** Right now, Completionists and the latest runs, each while it has rows. */
+/** Right now, Daily honours, Completionists and the latest runs, each while it has rows. */
 export function StatsSide({ snapshot }: { snapshot: PortalSnapshot }) {
 	const shown = useBoardsShown();
 	const completionists = useCompletionists().data;
+	const honors = useHonors();
 	if (
 		!(
 			shown("servers", liveServers(snapshot)) ||
+			shown("runs", honors?.holders ?? []) ||
 			shown("runs", completionists?.rows ?? []) ||
 			shown("runs", snapshot.recentRuns)
 		)
@@ -141,6 +145,7 @@ export function StatsSide({ snapshot }: { snapshot: PortalSnapshot }) {
 			<Board kind="servers" rows={liveServers(snapshot)}>
 				<RightNow snapshot={snapshot} />
 			</Board>
+			{honors ? <HonorsBoard honors={honors} /> : null}
 			{completionists ? <CompletionistsBoard board={completionists} /> : null}
 			<Board kind="runs" rows={snapshot.recentRuns}>
 				<LatestRuns snapshot={snapshot} />

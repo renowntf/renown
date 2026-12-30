@@ -1,3 +1,4 @@
+import type { EliteXpAward } from "./elite-xp";
 import type { TfClassId } from "./live-match";
 import type { RunAfk } from "./run-afk";
 import type { TimerCategory, TimerTrack } from "./timer";
@@ -181,6 +182,8 @@ export interface TimerPlayer {
 /** One run with its splits, next to the records it chased. */
 export interface TimerRunDetail {
 	category: TimerCategory;
+	/** What each merc in from the start got for a time under five stars. */
+	eliteXp?: EliteXpAward;
 	finishedAt: string;
 	/** Set on a run that does not count: it holds no place. */
 	invalid?: TimerInvalid | null;
@@ -247,6 +250,8 @@ export interface TimerOutcome extends TimerJudgement {
 
 export interface TimerSubmitAnswer {
 	accepted: boolean;
+	/** Set when the run pays Elite XP, with the mercs who get it. */
+	eliteXp?: EliteXpAward & { steamIds: readonly string[] };
 	/** Set when the run was saved as one that does not count. */
 	invalid?: TimerInvalid;
 	/** For mercs in from the start only, on every board the run counts on. */

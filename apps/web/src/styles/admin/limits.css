@@ -1,0 +1,21 @@
+/* The limits of the applications (components/admin/admin-application-limits.tsx). */
+
+.rn-admin .admin-limits {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 16px;
+	min-width: 0;
+	padding: 0;
+	margin: 0 0 16px;
+	border: 0;
+}
+
+.rn-admin .admin-limits input[type="number"] {
+	min-height: 44px;
+	/* 16px: a smaller field makes a phone zoom in on focus. */
+	font-size: 16px;
+}
+
+.rn-admin .admin-limits:disabled {
+	opacity: 0.75;
+}

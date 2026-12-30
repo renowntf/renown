@@ -34,6 +34,8 @@ export const SLOT_LABELS: Readonly<Record<CosmeticSlot, string>> = {
 	banner: "Banner",
 	frame: "Frame",
 	hat: "Hat",
+	loading: "Loading screen",
+	lobby: "Lobby background",
 	nameplate: "Nameplate",
 	noisemaker: "Noisemaker",
 	paint: "Name paint",

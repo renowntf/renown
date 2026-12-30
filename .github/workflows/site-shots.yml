@@ -41,6 +41,18 @@ on:
         required: false
         default: "UTC"
 
+# At most four runs at a time, the rest wait their turn: every run opens the
+# live site in real browsers, and a dozen at once took renown.tf down on
+# 30 December. The last digit of the run's number picks its line.
+concurrency:
+  group: >-
+    site-shots-${{ endsWith(github.run_number, '1') || endsWith(github.run_number, '3')
+    || endsWith(github.run_number, '5') || endsWith(github.run_number, '7')
+    || endsWith(github.run_number, '9') }}-${{ endsWith(github.run_number, '0')
+    || endsWith(github.run_number, '1') || endsWith(github.run_number, '2')
+    || endsWith(github.run_number, '3') || endsWith(github.run_number, '4') }}
+  queue: max
+
 permissions:
   contents: read
 

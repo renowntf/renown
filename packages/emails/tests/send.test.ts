@@ -134,6 +134,17 @@ describe("provider", () => {
 		);
 	});
 
+	test("the mail's own headers go in the body, not in the request", async () => {
+		const { calls, provider } = setup([]);
+		const headers = {
+			"List-Unsubscribe": "<https://api.renown.tf/off?token=t>",
+			"List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+		};
+		await provider.send({ ...EMAIL, headers });
+		expect(JSON.parse(String(calls[0]?.init.body)).headers).toEqual(headers);
+		expect(header(calls[0], "List-Unsubscribe")).toBeUndefined();
+	});
+
 	test("idempotency header present, hashed, and the same on every retry", async () => {
 		const { calls, provider } = setup([
 			new Response("down", { status: 503 }),

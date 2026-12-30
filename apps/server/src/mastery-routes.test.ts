@@ -143,11 +143,11 @@ async function sync(fields: Partial<RenownSyncPayload> = {}) {
 }
 
 const PYRO_ALL = [
-	row("class-mastery-pyro-1", 100, 100),
-	row("class-mastery-pyro-2", 300, 300),
-	row("class-mastery-pyro-3", 15, 15),
-	row("class-mastery-pyro-4", 10, 10),
-	row("class-mastery-pyro-5", 10, 10),
+	row("class-mastery-pyro-1", 750, 750),
+	row("class-mastery-pyro-2", 1750, 1750),
+	row("class-mastery-pyro-3", 550, 550),
+	row("class-mastery-pyro-4", 30, 30),
+	row("class-mastery-pyro-5", 15, 15),
 ];
 
 interface Standing {
@@ -210,7 +210,7 @@ describe("Class mastery", () => {
 			amountField: "",
 			event: "player_death",
 			mode: "any",
-			target: 300,
+			target: 1750,
 		});
 		expect(pyroFire?.filters.player_class).toBe("pyro");
 		expect(pyroFire?.filters.weapon).toContain("degreaser");
@@ -224,12 +224,12 @@ describe("Class mastery", () => {
 		).toMatchObject({
 			event: "renown_robot_destroyed",
 			filters: { charge: "chaos" },
-			target: 1,
+			target: 2,
 		});
 	});
 
 	test("a charged robot tier's Rank V gives its title and no nameplate", async () => {
-		const cursed = [1, 4, 9, 18, 35].map((goal, index) =>
+		const cursed = [2, 7, 13, 25, 50].map((goal, index) =>
 			row(`class-mastery-chaos-${index + 1}`, goal, goal)
 		);
 		const news: MasteryStrike[] = [];
@@ -257,10 +257,10 @@ describe("Class mastery", () => {
 
 	test("a done rank is struck once and its XP and title go to one server", async () => {
 		expect(
-			await sync({ contracts: [row("class-mastery-pyro-1", 40, 100)] })
+			await sync({ contracts: [row("class-mastery-pyro-1", 40, 750)] })
 		).toEqual([]);
 		const first = await sync({
-			contracts: [row("class-mastery-pyro-1", 100, 100)],
+			contracts: [row("class-mastery-pyro-1", 750, 750)],
 		});
 		expect(first).toEqual([
 			{
@@ -273,11 +273,11 @@ describe("Class mastery", () => {
 		]);
 		// The next sync, from this or another server, does not pay it again.
 		expect(
-			await sync({ contracts: [row("class-mastery-pyro-1", 100, 100)] })
+			await sync({ contracts: [row("class-mastery-pyro-1", 750, 750)] })
 		).toEqual([]);
 		expect(
 			await sync({
-				contracts: [row("class-mastery-pyro-1", 100, 100)],
+				contracts: [row("class-mastery-pyro-1", 750, 750)],
 				serverId: "expeditions-01",
 			})
 		).toEqual([]);
@@ -296,8 +296,8 @@ describe("Class mastery", () => {
 		expect(
 			await sync({
 				contracts: [
-					row("class-mastery-pyro-2", 300, 300),
-					row("class-mastery-pyro-3", 15, 15),
+					row("class-mastery-pyro-2", 1750, 1750),
+					row("class-mastery-pyro-3", 550, 550),
 				],
 			})
 		).toEqual([]);
@@ -397,8 +397,8 @@ describe("Class mastery", () => {
 		]);
 		const medic = [
 			row("class-mastery-medic-1", 50_000, 50_000),
-			row("class-mastery-medic-2", 15, 15),
-			row("class-mastery-medic-4", 250_000, 250_000),
+			row("class-mastery-medic-2", 20, 20),
+			row("class-mastery-medic-4", 300_000, 300_000),
 		];
 		const order: string[] = [];
 		for (let call = 0; call < 4; call += 1) {
@@ -413,15 +413,15 @@ describe("Class mastery", () => {
 	});
 
 	test("the best progress across servers counts, and a struck rank is kept", async () => {
-		await sync({ contracts: [row("class-mastery-heavy-1", 60, 100)] });
+		await sync({ contracts: [row("class-mastery-heavy-1", 60, 750)] });
 		await sync({
-			contracts: [row("class-mastery-heavy-1", 30, 100)],
+			contracts: [row("class-mastery-heavy-1", 30, 750)],
 			serverId: "expeditions-01",
 		});
 		const heavy = (await standing(ada.steamId)).classMastery.heavy;
 		expect(heavy?.rank).toBe(0);
 		expect(heavy?.progress).toBe(60);
-		await sync({ contracts: [row("class-mastery-heavy-1", 100, 100)] });
+		await sync({ contracts: [row("class-mastery-heavy-1", 750, 750)] });
 		// Both servers' rows lose the contract later: the rank stays.
 		for (const serverId of ["teufort-01", "expeditions-01"]) {
 			await sync({ contracts: [], serverId });
@@ -430,7 +430,7 @@ describe("Class mastery", () => {
 	});
 
 	test("the signed-in portal answer carries the ranks", async () => {
-		await sync({ contracts: [row("class-mastery-spy-1", 100, 100)] });
+		await sync({ contracts: [row("class-mastery-spy-1", 750, 750)] });
 		authSession = { user: { id: ada.id, name: ada.name } };
 		const response = await request("/api/renown/portal");
 		expect(response.status).toBe(200);
@@ -449,12 +449,28 @@ describe("Class mastery", () => {
 		expect(anonymous.classMastery).toBeUndefined();
 	});
 
+	test("a rank done at the target from before it went up counts, and stays", async () => {
+		// 100 robots were Rank I; the game server still says it is done.
+		const before = [
+			{ completed: true, id: "class-mastery-pyro-1", progress: 100 },
+			row("class-mastery-pyro-2", 120, 1750),
+		];
+		expect((await sync({ contracts: before })).map((n) => n.name)).toEqual([
+			"Pyro mastery I",
+		]);
+		expect(await sync({ contracts: before })).toEqual([]);
+		const pyro = (await standing(ada.steamId)).classMastery.pyro;
+		expect(pyro?.rank).toBe(1);
+		// Progress of the open rank counts on towards the new target.
+		expect(pyro?.progress).toBe(120);
+	});
+
 	test("progress past a mastery goal is refused like any contract", async () => {
 		const response = await request("/api/renown/server-sync", {
 			body: JSON.stringify(
 				syncBody({
 					contracts: [
-						{ completed: true, id: "class-mastery-pyro-1", progress: 101 },
+						{ completed: true, id: "class-mastery-pyro-1", progress: 751 },
 					],
 				})
 			),

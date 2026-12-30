@@ -73,6 +73,12 @@ export const EXAMPLE_CLASS_MASTERY = {
 	soldier: { progress: 212, rank: 1 },
 };
 
+/** The catalog maps the example merc made (dev-mock-creators.ts). */
+export const EXAMPLE_MADE_MAPS: readonly string[] =
+	process.env.MOCK_CREATOR === "none"
+		? []
+		: ["mvm_coastrock_rc3"];
+
 /** The signed-in example merc's stats, profile and progression. */
 export function personal(): PortalPersonal {
 	return {
@@ -103,6 +109,7 @@ export function personal(): PortalPersonal {
 			...DEFAULT_PROFILE,
 			badges: [`${LAUNCH_UPDATE.shortName} recruit`],
 			displayName: EXAMPLE_MERC.displayName,
+			madeMaps: EXAMPLE_MADE_MAPS,
 			online: false,
 			ownedSpellItems: ["spell-fireball"],
 			// Example: two years and a bit with Renown, for the Two Year Club.

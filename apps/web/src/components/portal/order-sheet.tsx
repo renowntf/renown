@@ -23,12 +23,13 @@ import {
 	workshopItemUrl,
 } from "@renown/game-data";
 import Image from "next/image";
-import type { ReactNode } from "react";
+import { type ReactNode, useContext } from "react";
 import { createPortal } from "react-dom";
 import type { EnlistmentState } from "../enlistment";
 import type { DockAction } from "../lobby/use-order-dock";
 import { clearedBefore } from "../mission-progress";
 import { partyMembers } from "../party-roster";
+import { PlaySeed } from "../play-seed";
 import {
 	type ActivityStatus,
 	COUNTDOWN_PREFIX,
@@ -49,6 +50,7 @@ import { ExpeditionServers } from "./expedition-servers";
 import { LiveMatchAction } from "./live-match-action";
 import { ModeHelp } from "./mode-help";
 import { ModifierTag } from "./modifier-tag";
+import { PendingAction } from "./pending-action";
 import { PlayAction } from "./play-action";
 import { actionPending } from "./play-state";
 import { QueueAction } from "./queue-action";
@@ -109,10 +111,19 @@ export function OrderSheet({
 }) {
 	const { current, playlist } = selected;
 	const activity = snapshot.activity;
+	// Until the browser has the live servers, the ones the server read for this
+	// page (play-seed.tsx) are named, but nobody joins by them.
+	const seed = useContext(PlaySeed);
+	const asking = activityStatus === "loading" && activity.length === 0;
+	const listed = asking ? (seed?.servers ?? null) : activity;
+	const pending = actionPending(activityStatus, activity.length, party, gate);
+	// Whether the merc cleared the mission this round is the party's to say.
+	const clearsPending =
+		activityStatus !== "offline" && party?.availability === "loading";
 	// A community map names its authors and links to its Workshop page.
 	const workshopMap = entry ? findWorkshopMap(entry.mapId) : undefined;
 	const modifiers = windowModifiers(current.modifiers);
-	const mercs = mercsOnPlaylist(activity, playlist.id);
+	const mercs = mercsOnPlaylist(listed ?? [], playlist.id);
 	// Endless Expeditions have no clear.
 	const clearable = authenticated
 		? current.entries.filter((candidate) => candidate.mode !== "expedition")
@@ -136,15 +147,17 @@ export function OrderSheet({
 				<LiveMatchAction match={inMatch} now={now} onOpenLive={onOpenLive} />
 			) : null}
 			{!inMatch &&
-				(closed ? (
-					<EnlistAction authenticated={authenticated} gate={gate} />
-				) : party && queueOpen ? (
+				(party && queueOpen ? (
 					<QueueAction
 						now={now}
 						onPickMissions={onChangeMission}
 						party={party}
 						playlists={playlists}
 					/>
+				) : pending ? (
+					<PendingAction gate={gate} />
+				) : closed ? (
+					<EnlistAction authenticated={authenticated} gate={gate} />
 				) : (
 					<PlayAction
 						activity={activity}
@@ -163,11 +176,7 @@ export function OrderSheet({
 		<div
 			className="rn-paper is-compact pl-sheet"
 			// Room for what is on its way (styles/lobby-low.css).
-			data-loading={
-				actionPending(activityStatus, activity.length, party)
-					? "true"
-					: undefined
-			}
+			data-loading={pending ? (gate.open ? "open" : "closed") : undefined}
 			data-testid="order-sheet"
 			id="lb-order-sheet"
 			tabIndex={-1}
@@ -228,7 +237,15 @@ export function OrderSheet({
 			) : null}
 			<AotTags className="pl-sheet__aot" side={entry?.aotSide} />
 			<ul className="pl-sheet__facts">
-				{entry && clearable.includes(entry) ? (
+				{entry && entry.mode !== "expedition" && clearsPending ? (
+					// The line's room for a merc, blank until the round is known.
+					<li aria-hidden="true" className="is-todo is-held pl-hold">
+						<span className="cm-fact">
+							Not cleared yet
+							<ClearXp xp={entryXp} />
+						</span>
+					</li>
+				) : entry && clearable.includes(entry) ? (
 					<li
 						className={entryCleared ? "is-cleared" : "is-todo"}
 						data-testid="entry-cleared"
@@ -302,7 +319,9 @@ export function OrderSheet({
 			    holds slots on a server: its own Join Now is the one way in. */}
 			{playlist.dropIn && !inMatch && !party?.status?.queue?.match ? (
 				<ExpeditionServers
-					activity={activity}
+					activity={listed}
+					asking={asking}
+					joinPending={pending && !closed}
 					onJoin={onJoin}
 					party={party}
 					selected={selected}

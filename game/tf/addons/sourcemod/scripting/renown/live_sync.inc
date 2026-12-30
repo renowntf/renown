@@ -116,7 +116,7 @@ void SyncRenownLiveMatch()
     payload.SetString("startedAt", startedAt);
     // The website's timer: play time only (TickRenownLivePlayTime).
     payload.SetInt("playedSeconds", g_LivePlayedSeconds);
-    payload.SetInt("maxPlayers", GetConVarInt(g_CvarMvmMaxConnectedPlayers));
+    payload.SetInt("maxPlayers", GetRenownMaxMercs());
     payload.SetInt("wave", wave);
     // Between waves: when TF2's start timer runs out (live_ready.inc).
     AddRenownLiveStart(payload, ReadRenownLiveStartUnix());
