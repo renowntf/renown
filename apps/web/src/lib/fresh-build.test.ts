@@ -29,6 +29,12 @@ describe("claimReload", () => {
 		expect(claimReload(marks, { build: "b3", kind: "stale-code" })).toBe(false);
 	});
 
+	test("a deploy's reload stays the only one, however long ago", () => {
+		const marks = memoryMarks();
+		marks.setItem("renown-reload:deploy:b2", "0");
+		expect(claimReload(marks, { build: "b2", kind: "deploy" })).toBe(false);
+	});
+
 	test("storage that throws or forgets allows no reload, so nothing loops", () => {
 		const throwing: ReloadMarks = {
 			getItem: () => {

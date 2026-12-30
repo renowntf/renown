@@ -22,14 +22,19 @@ export interface ReloadReason {
 /**
  * Marks a reload as done and answers true, or answers false when it was
  * done before in this tab: a page that loads again for the same reason and
- * build stops there, so a broken file or a wrong answer never loops. Storage
+ * build stops there, so a broken file or a wrong answer never loops. A file
+ * that failed to load gets another reload once five minutes have passed: by
+ * then it is a new hiccup of the network, not the same reload again. Storage
  * that cannot be written (private mode on some browsers) answers false too.
  * The key is "renown-reload:<kind>:<build>".
  */
 export function claimReload(marks: ReloadMarks, reason: ReloadReason): boolean {
 	const key = `renown-reload:${reason.kind}:${reason.build}`;
 	try {
-		if (marks.getItem(key) !== null) {
+		const before = marks.getItem(key);
+		const lately =
+			reason.kind === "deploy" || !(Date.now() - Number(before) > 300_000);
+		if (before !== null && lately) {
 			return false;
 		}
 		marks.setItem(key, String(Date.now()));

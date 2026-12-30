@@ -1,8 +1,8 @@
 // The stale-code guard: a page whose code is gone from the site (it is older
 // than the deploy, or a chunk failed to load) loads again once, at once,
-// since it is broken anyway. Once per build: the mark is kept in
-// sessionStorage (lib/fresh-build.ts claimReload), so a file that stays
-// missing never makes the page loop.
+// since it is broken anyway. Once in five minutes for a build: the mark is
+// kept in sessionStorage (lib/fresh-build.ts claimReload), so a file that
+// stays missing never makes the page loop.
 //
 // It runs as an inline script at the top of every page (app/layout.tsx),
 // before any of the site's code: a chunk that the page's HTML names and

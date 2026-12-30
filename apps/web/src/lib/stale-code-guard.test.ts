@@ -63,6 +63,19 @@ describe("the stale-code guard", () => {
 		expect(reloads).toBe(1);
 	});
 
+	test("a chunk that fails much later in the same tab reloads again, once", () => {
+		loadPage().error(missingChunk);
+		loadPage().error(missingChunk);
+		expect(reloads).toBe(1);
+		marks.setItem(
+			"renown-reload:stale-code:b1",
+			String(Date.now() - 6 * 60 * 1000)
+		);
+		loadPage().error(missingChunk);
+		loadPage().error(missingChunk);
+		expect(reloads).toBe(2);
+	});
+
 	test("a later build gets its own one reload", () => {
 		loadPage("b1").error(missingChunk);
 		loadPage("b2").error(missingChunk);
