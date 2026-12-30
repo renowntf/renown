@@ -63,7 +63,7 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
         HandleRenownPlaylistRefresh(snapshot);
         return;
     }
-    if (IsRenownPlaylistAnswerLate(CountRenownPlaylistHumans(), g_RunBestWave, IsRenownMvmWaveRunning()))
+    if (IsRenownPlaylistAnswerLate(CountRenownPlaylistHumans(), IsRenownMvmWaveRunning()))
     {
         // The API was away while the map started, and the squad plays by now.
         // Asked again once nobody is here (Timer_RenownPlaylistTick).

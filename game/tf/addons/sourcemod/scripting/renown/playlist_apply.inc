@@ -245,7 +245,8 @@ bool RunRenownCheatCommand(const char[] command, const char[] arguments)
 
 // A map start answer can change the mode, the mission and the wave, so it is
 // too late once mercs are here and a wave was played or runs (#515).
-bool IsRenownPlaylistAnswerLate(int humans, int bestWave, bool waveRunning)
+// g_RunBestWave cannot say so: it is 1 from the run's start, on every map start.
+bool IsRenownPlaylistAnswerLate(int humans, bool waveRunning)
 {
-    return humans > 0 && (bestWave > 0 || waveRunning);
+    return humans > 0 && (GetRenownRunWaveBegun() > 0 || waveRunning);
 }

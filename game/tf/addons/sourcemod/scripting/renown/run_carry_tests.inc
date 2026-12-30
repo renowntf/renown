@@ -116,11 +116,39 @@ public void RenownTest_BossDamageSlot()
 
 public void RenownTest_PlaylistAnswerLate()
 {
-    AssertFalse("an empty server takes any answer", IsRenownPlaylistAnswerLate(0, 0, false));
-    AssertFalse("also after a run nobody finished", IsRenownPlaylistAnswerLate(0, 3, false));
-    AssertFalse("mercs before the first wave take it", IsRenownPlaylistAnswerLate(4, 0, false));
-    AssertTrue("not while a wave runs", IsRenownPlaylistAnswerLate(1, 0, true));
-    AssertTrue("nor between two waves", IsRenownPlaylistAnswerLate(1, 2, false));
+    char savedRun[sizeof(g_RunId)], savedCreditRun[sizeof(g_WaveCreditRunId)];
+    strcopy(savedRun, sizeof(savedRun), g_RunId);
+    strcopy(savedCreditRun, sizeof(savedCreditRun), g_WaveCreditRunId);
+    int savedWave = g_Wave, savedBest = g_RunBestWave, savedBegun = g_WaveCreditWave;
+
+    // A run as the map start leaves it, after a run that got to wave 3.
+    strcopy(g_WaveCreditRunId, sizeof(g_WaveCreditRunId), "renown-test-late-1");
+    g_WaveCreditWave = 3;
+    strcopy(g_RunId, sizeof(g_RunId), "renown-test-late-2");
+    g_Wave = 0;
+    g_RunBestWave = 0;
+    StartNextRenownWave();
+    bool empty = IsRenownPlaylistAnswerLate(0, false);
+    bool joining = IsRenownPlaylistAnswerLate(4, false);
+    bool running = IsRenownPlaylistAnswerLate(1, true);
+
+    // The squad began wave 1 of it.
+    strcopy(g_WaveCreditRunId, sizeof(g_WaveCreditRunId), g_RunId);
+    g_WaveCreditWave = 1;
+    bool between = IsRenownPlaylistAnswerLate(1, false);
+    bool left = IsRenownPlaylistAnswerLate(0, false);
+
+    strcopy(g_RunId, sizeof(g_RunId), savedRun);
+    strcopy(g_WaveCreditRunId, sizeof(g_WaveCreditRunId), savedCreditRun);
+    g_Wave = savedWave;
+    g_RunBestWave = savedBest;
+    g_WaveCreditWave = savedBegun;
+
+    AssertFalse("an empty server takes any answer", empty);
+    AssertFalse("mercs who came along to the new map take it", joining);
+    AssertTrue("not while a wave runs", running);
+    AssertTrue("nor between two waves", between);
+    AssertFalse("a run everybody left takes it", left);
 }
 
 #include "renown/nav_network_tests.inc"

@@ -378,6 +378,12 @@ void RenownWaveCreditClientDisconnect(int client)
     RenownRunTotalsClientDisconnect(client);
 }
 
+// The last wave the squad began in this run, 0 before its first one.
+int GetRenownRunWaveBegun()
+{
+    return StrEqual(g_WaveCreditRunId, g_RunId) ? g_WaveCreditWave : 0;
+}
+
 // The run's route: its first wave (late for Blitz) to its last.
 int GetRenownRouteFirstWave()
 {
