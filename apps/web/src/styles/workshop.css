@@ -414,8 +414,14 @@
 		grid-column: 1 / -1;
 	}
 
+	/* The state stands right under the words, and the robot beside both. */
 	.ws-row {
 		grid-template-columns: auto minmax(0, 1fr);
+		row-gap: 4px;
+	}
+
+	.ws-row .ws-squad__plate {
+		grid-row: 1 / span 2;
 	}
 
 	.ws-row em {

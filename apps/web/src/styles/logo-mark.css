@@ -103,3 +103,30 @@
 			drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
 	}
 }
+
+/* A phone held sideways: the logo is a line at the top, so the sheet starts
+ * on the first screen. The mission debrief sets its own (debrief/scene.css). */
+@media (max-height: 500px) and (orientation: landscape) {
+	.rn-solo:not(:has(.db-scene)) {
+		gap: 18px;
+	}
+
+	.rn-solo:not(:has(.db-scene)) .rn-solo__logo {
+		margin-top: 14px;
+	}
+
+	.rn-solo:not(:has(.db-scene))
+		.rn-solo__logo
+		:is(.rn-logo__word, .rn-logo__mark) {
+		font-size: 40px;
+	}
+
+	.rn-solo:not(:has(.db-scene)) .rn-solo__logo .rn-logo__word {
+		-webkit-text-stroke-width: 6px;
+	}
+
+	.rn-solo:not(:has(.db-scene)) .rn-solo__logo .rn-logo__mark {
+		filter: drop-shadow(0 4px 0 #26170e)
+			drop-shadow(0 3px 0 rgba(0, 0, 0, 0.45));
+	}
+}

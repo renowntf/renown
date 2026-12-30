@@ -7,11 +7,7 @@
 	gap: 14px;
 	align-items: center;
 	justify-content: space-between;
-	width: min(
-		100%,
-		100vw - 2 * var(--rn-gutter),
-		1560px - 2 * var(--rn-gutter)
-	);
+	width: min(100%, 100vw - 2 * var(--rn-gutter), 1560px - 2 * var(--rn-gutter));
 	padding: 8px 10px 8px 18px;
 	margin-inline: auto;
 	color: #f2f6f8;
@@ -87,6 +83,7 @@
 }
 
 .rn-mast .steam-auth-button,
+.rn-form .steam-auth-button,
 .rn-login .steam-auth-button {
 	color: #f2f6f8;
 	text-shadow: var(--rn-text-drop);

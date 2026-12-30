@@ -47,6 +47,8 @@ export interface AdminGroup {
 	/** Only admins hold the area: it stands under "Admins only". */
 	adminsOnly: boolean;
 	area: AdminArea;
+	/** A shorter word for the phone bar, when the name is too long for a slot. */
+	barLabel?: string;
 	icon: ReactNode;
 	/** Its name in the side menu, the phone bar and the heading. */
 	label: string;
@@ -102,6 +104,7 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 	{
 		adminsOnly: false,
 		area: "applications",
+		barLabel: "Applicants",
 		icon: <AdminGlyph name="enlist" />,
 		label: "Applications",
 		line: "Mercs who want to be a moderator or a creator, and what each role asks for.",

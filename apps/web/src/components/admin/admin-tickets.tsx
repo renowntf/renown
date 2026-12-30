@@ -123,7 +123,7 @@ export function TicketRow({ ticket }: Readonly<{ ticket: StaffTicket }>) {
 			</p>
 			<Facts
 				facts={[
-					`#${ticket.number}`,
+					`Ticket ${ticket.number}`,
 					ticket.reporterName ?? ticket.steamId,
 					TICKET_SOURCE[ticket.source],
 					ticket.category,

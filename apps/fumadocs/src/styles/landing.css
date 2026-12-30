@@ -310,6 +310,7 @@ html[data-season="winter"] .rn-stage::before {
 	font-size: 34px;
 	line-height: 1;
 	color: #fff9e6;
+	text-align: center;
 	text-transform: uppercase;
 	text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
 	background: var(--rn-fill-green);
@@ -367,6 +368,17 @@ html[data-season="winter"] .rn-stage::before {
 
 @media (min-width: 700px) {
 	.rn-shelf {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Two columns and three shelves: the last one lies across both. */
+@media (min-width: 700px) and (max-width: 999px) {
+	.rn-shelf > :last-child:nth-child(odd) {
+		grid-column: 1 / -1;
+	}
+
+	.rn-shelf > :last-child:nth-child(odd) ul {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

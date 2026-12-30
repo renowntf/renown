@@ -66,8 +66,13 @@ function PageStrip({
 		const wall = strip.current;
 		const tab = wall?.querySelector<HTMLElement>('[aria-current="page"]');
 		if (wall && tab) {
-			wall.scrollLeft =
-				tab.offsetLeft - (wall.clientWidth - tab.offsetWidth) / 2;
+			// Measured on the screen: offsetLeft counts from the page's edge, not
+			// from the strip's, and beside the side menu that is too far.
+			const box = tab.getBoundingClientRect();
+			wall.scrollLeft +=
+				box.left -
+				wall.getBoundingClientRect().left -
+				(wall.clientWidth - box.width) / 2;
 		}
 	}, [current]);
 	const counts: Partial<Record<AdminPageId, number>> = {

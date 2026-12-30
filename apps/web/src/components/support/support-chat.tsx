@@ -61,7 +61,7 @@ export function SupportChatBody({
 			{chat ? (
 				<>
 					<p className="rn-form__fact sup-fact">
-						<span>Ticket #{chat.ticket.number}</span>
+						<span>Ticket {chat.ticket.number}</span>
 						<b>{playerStatus(chat.ticket)}</b>
 					</p>
 					<TicketThread

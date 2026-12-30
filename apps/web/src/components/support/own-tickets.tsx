@@ -58,7 +58,7 @@ export function TicketRows({
 						<b>{ticket.subject}</b>
 						<span>
 							{[
-								`#${ticket.number}`,
+								`Ticket ${ticket.number}`,
 								playerStatus(ticket),
 								TICKET_SOURCE[ticket.source],
 								zoneClock(ticket.updatedAt, now, zone),
@@ -144,7 +144,7 @@ function LiveTicket({ number }: Readonly<{ number: number }>) {
 		}
 		return error.status === 404 ? (
 			<p data-testid="ticket-missing">
-				There is no ticket #{number} on this account. It may belong to another
+				There is no ticket {number} on this account. It may belong to another
 				account of yours.
 			</p>
 		) : (
@@ -176,7 +176,7 @@ function LiveTicket({ number }: Readonly<{ number: number }>) {
 
 export function OwnTicket({ number }: Readonly<{ number: number }>) {
 	return (
-		<SupportSheet kicker="Renown staff" title={`Ticket #${number}`}>
+		<SupportSheet kicker="Renown staff" title={`Ticket ${number}`}>
 			<ForPlayer>
 				<LiveTicket number={number} />
 			</ForPlayer>

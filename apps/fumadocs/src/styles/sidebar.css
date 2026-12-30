@@ -183,3 +183,31 @@
 	line-height: 1;
 	text-transform: uppercase;
 }
+
+/* A phone held sideways: the list gets the room. The ticket keeps the update's
+ * name alone, on one line, and the parts stand closer. */
+@media (max-height: 500px) {
+	#nd-sidebar {
+		--rn-side-gap: 8px;
+	}
+
+	#nd-sidebar > div:first-child {
+		padding-block: 10px 0;
+	}
+
+	#nd-sidebar > div:last-child {
+		padding-block: 6px 10px;
+	}
+
+	#nd-sidebar a[data-active] {
+		padding-block: 6px 4px;
+	}
+
+	.rn-side-update {
+		padding-block: 7px 4px;
+	}
+
+	.rn-side-update small {
+		display: none;
+	}
+}

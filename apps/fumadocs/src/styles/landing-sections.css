@@ -92,6 +92,42 @@
 	}
 }
 
+/* It has the whole width there, so it lies down: the photo on its left, the
+ * words and the button on its right. */
+@media (min-width: 641px) and (max-width: 980px) {
+	.rn-update {
+		max-width: none;
+		transform: rotate(0.4deg);
+	}
+
+	.rn-update__sheet {
+		grid-template-rows: repeat(4, auto) 1fr;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 12px 30px;
+		padding: 22px 22px 34px;
+	}
+
+	.rn-update__sheet > * {
+		grid-column: 2;
+	}
+
+	.rn-update__photo {
+		grid-row: 1 / -1;
+		grid-column: 1;
+		aspect-ratio: auto;
+		margin: 6px;
+	}
+
+	.rn-update__title {
+		font-size: 34px;
+	}
+
+	.rn-update__go {
+		align-self: end;
+		font-size: 30px;
+	}
+}
+
 @media (max-width: 760px) {
 	.rn-stage__inner {
 		gap: 34px;
@@ -130,8 +166,8 @@
 	display: grid;
 	gap: 14px;
 	justify-items: start;
-	width: min(100% - 2 * var(--rn-gutter), 760px);
-	padding: 40px clamp(22px, 4vw, 44px) 44px;
+	width: min(100% - 2 * var(--rn-gutter), 820px);
+	padding: 40px clamp(22px, 3vw, 44px) 44px;
 	margin: clamp(40px, 9vh, 110px) auto 84px;
 	background: var(--rn-panel);
 	border-radius: var(--rn-r-surface);
@@ -160,6 +196,6 @@
 .rn-lost__actions {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 14px;
+	gap: 10px;
 	margin-top: 10px;
 }

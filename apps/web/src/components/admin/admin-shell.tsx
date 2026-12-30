@@ -82,9 +82,7 @@ function Desk({
 				<div className="rn-page__scroll" ref={scroller} {...screenScrollProps}>
 					<div className="rn-staff__body">
 						<SideNav area={area} me={me} />
-						<div className="rn-staff__main rn-admin">
-							{children}
-						</div>
+						<div className="rn-staff__main rn-admin">{children}</div>
 					</div>
 				</div>
 				{area === "season" ? <SeasonSaveBar /> : null}
@@ -101,7 +99,8 @@ function Desk({
 				tabs={groups.map((group) => ({
 					icon: group.icon,
 					id: group.area,
-					label: group.label,
+					label: group.barLabel ?? group.label,
+					title: group.label,
 				}))}
 			/>
 		</AdminFrame>

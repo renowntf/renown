@@ -105,7 +105,7 @@ export function AdminTicket({ number }: Readonly<{ number: number }>) {
 			<div className="admin-section__heading">
 				<div>
 					<h2>
-						#{ticket.number} {ticket.subject}
+						Ticket {ticket.number}: {ticket.subject}
 					</h2>
 				</div>
 				{back}

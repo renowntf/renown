@@ -67,9 +67,7 @@
 	text-decoration: none;
 	background: var(--rn-panel-deep);
 	border-radius: var(--rn-r-surface);
-	box-shadow:
-		inset 0 0 0 2px var(--rn-line),
-		var(--rn-drop);
+	box-shadow: var(--rn-drop);
 }
 
 a.lv-watch__card:hover,
@@ -261,11 +259,22 @@ a.lv-watch__card:focus-visible {
 		grid-template-columns: minmax(0, 1fr);
 	}
 
+	/* The time stands right under the words, and the photo beside both. */
 	.lv-watch__card.is-recent {
 		grid-template-columns: 76px minmax(0, 1fr);
+		row-gap: 5px;
+	}
+
+	.lv-watch__photo.is-small {
+		grid-row: 1 / span 2;
+	}
+
+	.lv-watch__card.is-recent .lv-watch__text {
+		align-self: end;
 	}
 
 	.lv-watch__when {
 		grid-column: 2;
+		align-self: start;
 	}
 }

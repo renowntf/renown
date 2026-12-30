@@ -80,7 +80,11 @@
 	margin-left: auto;
 }
 
-.rn-staff__row[data-stacked] .rn-staff__words,
+/* The words keep the line the picture is on; the buttons take the next. */
+.rn-staff__row[data-stacked] .rn-staff__words {
+	flex: 1 1 0;
+}
+
 .rn-staff__row[data-stacked] .rn-staff__buttons {
 	flex-basis: 100%;
 }
