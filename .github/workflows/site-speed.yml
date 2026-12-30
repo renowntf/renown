@@ -8,6 +8,11 @@ name: Site speed
 
 on:
   workflow_dispatch:
+    inputs:
+      taps:
+        description: "Only the answer to a tap (a few minutes), not the loading"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -50,6 +55,7 @@ jobs:
       - name: Measure the page
         env:
           PAGE: ${{ matrix.page.page }}
+          TAPS_ONLY: ${{ inputs.taps && '1' || '' }}
         run: bun tools/site-speed.ts site-speed "$PAGE"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

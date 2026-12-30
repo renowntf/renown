@@ -16,7 +16,9 @@
 // for, so the same visits are also made on a line and a processor that really
 // are that slow: "LCP seen" is when the largest thing was drawn there.
 // Lighthouse taps nothing, so the answer to a tap
-// (INP) comes from real taps in a Chrome slowed down four times.
+// (INP) comes from real taps in a Chrome slowed down four times; the log and
+// <page>-taps.json say what each tap waited for. TAPS_ONLY=1 measures only
+// the taps, in a minute or two.
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -45,6 +47,46 @@ const MENU = `document.querySelector('[data-testid="system-menu-button"]')`;
 const ANSWER_MS = 1500;
 /** How much slower than the runner a mid-range phone is, as in Lighthouse. */
 const PHONE_SLOWER = 4;
+const TAPS_ONLY = process.env.TAPS_ONLY === "1";
+
+/** In the page: writes down every tap's wait, and what kept the page busy
+ * around it (Chrome's long animation frames), all in ms. */
+const WATCH_TAPS = `(() => {
+	const seen = { frames: [], taps: [] };
+	window.tapsSeen = seen;
+	new PerformanceObserver((list) => {
+		for (const entry of list.getEntries()) {
+			if (entry.interactionId) {
+				seen.taps.push({
+					at: Math.round(entry.startTime),
+					drawing: Math.round(entry.startTime + entry.duration - entry.processingEnd),
+					handlers: Math.round(entry.processingEnd - entry.processingStart),
+					name: entry.name,
+					total: entry.duration,
+					waiting: Math.round(entry.processingStart - entry.startTime),
+				});
+			}
+		}
+	}).observe({ durationThreshold: 16, type: "event" });
+	if (PerformanceObserver.supportedEntryTypes.includes("long-animation-frame")) {
+		new PerformanceObserver((list) => {
+			for (const entry of list.getEntries()) {
+				seen.frames.push({
+					at: Math.round(entry.startTime),
+					scripts: entry.scripts.map((script) => ({
+						by: script.invoker,
+						layout: Math.round(script.forcedStyleAndLayoutDuration),
+						ms: Math.round(script.duration),
+						name: script.sourceFunctionName,
+						url: script.sourceURL,
+					})),
+					style: entry.styleAndLayoutStart ? Math.round(entry.startTime + entry.duration - entry.styleAndLayoutStart) : 0,
+					total: Math.round(entry.duration),
+				});
+			}
+		}).observe({ type: "long-animation-frame" });
+	}
+})()`;
 
 interface Audit {
 	details?: {
@@ -55,6 +97,22 @@ interface Audit {
 interface Report {
 	audits: Record<string, Audit>;
 	categories: { performance: { score: number } };
+}
+interface Taps {
+	frames: {
+		at: number;
+		scripts: { by: string; layout: number; ms: number; name: string }[];
+		style: number;
+		total: number;
+	}[];
+	taps: {
+		at: number;
+		drawing: number;
+		handlers: number;
+		name: string;
+		total: number;
+		waiting: number;
+	}[];
 }
 interface Speed {
 	cls: number;
@@ -122,6 +180,27 @@ function visit(page: string, run: number, slowed = false): Speed | null {
 	};
 }
 
+/** Keeps what the taps waited for, and says it in the log. */
+function tellTaps(page: string, seen: Taps) {
+	writeFileSync(
+		join(folder, `${nameOf(page)}-taps.json`),
+		JSON.stringify(seen, null, "\t")
+	);
+	for (const entry of seen.taps) {
+		console.log(
+			`${page} ${entry.name} at ${entry.at}: ${entry.total} ms (waiting ${entry.waiting}, its own code ${entry.handlers}, until drawn ${entry.drawing})`
+		);
+	}
+	for (const frame of seen.frames) {
+		const scripts = frame.scripts
+			.map((script) => `${script.by} ${script.name} ${script.ms}`)
+			.join("; ");
+		console.log(
+			`${page} busy at ${frame.at}: ${frame.total} ms (style and drawing ${frame.style}) ${scripts}`
+		);
+	}
+}
+
 /** The slowest answer to a tap on `page`: the menu opens and goes away
  * again, twice. Null when the page could not be tapped. */
 async function slowestTap(page: string): Promise<number | null> {
@@ -133,9 +212,7 @@ async function slowestTap(page: string): Promise<number | null> {
 	try {
 		await phone.open(`${site}${page}`);
 		await phone.until(MENU, "the menu button");
-		await phone.read(
-			`new PerformanceObserver((list) => { for (const entry of list.getEntries()) { if (entry.interactionId) { window.slowestTap = Math.max(window.slowestTap ?? 0, entry.duration); } } }).observe({ type: "event", durationThreshold: 16 })`
-		);
+		await phone.read(WATCH_TAPS);
 		for (let i = 0; i < 2; i += 1) {
 			// biome-ignore lint/performance/noAwaitInLoops: one finger, one tap at a time.
 			await phone.tap(MENU, "Menu");
@@ -143,8 +220,10 @@ async function slowestTap(page: string): Promise<number | null> {
 			await phone.back();
 			await sleep(ANSWER_MS);
 		}
+		const seen = await phone.read<Taps>("window.tapsSeen");
+		tellTaps(page, seen);
 		// No entry: every answer was drawn within 16 ms.
-		return await phone.read<number>("window.slowestTap ?? 16");
+		return Math.max(16, ...seen.taps.map((entry) => entry.total));
 	} catch (error) {
 		console.error(`${page}: ${String(error)}`);
 		return null;
@@ -161,7 +240,7 @@ async function measure(page: string) {
 	mkdirSync(folder, { recursive: true });
 	const visits: Speed[] = [];
 	const seen: number[] = [];
-	for (let run = 1; run <= RUNS; run += 1) {
+	for (let run = 1; run <= RUNS && !TAPS_ONLY; run += 1) {
 		const speed = visit(page, run);
 		if (speed) {
 			visits.push(speed);
@@ -174,10 +253,11 @@ async function measure(page: string) {
 	const tap = await slowestTap(page);
 	const middle = (key: keyof Speed) =>
 		median(visits.map((entry) => entry[key]));
+	const answer = tap === null ? "not measured" : `${Math.round(tap)} ms`;
 	const row =
 		visits.length === 0
-			? notMeasured(page)
-			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${seen.length === 0 ? "not measured" : seconds(median(seen))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${tap === null ? "not measured" : `${Math.round(tap)} ms`} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
+			? `| \`${page}\` | not measured | | | | | | ${answer} | | | |`
+			: `| \`${page}\` | ${Math.round(middle("score"))} | ${seconds(middle("fcp"))} | ${seconds(middle("lcp"))} | ${seen.length === 0 ? "not measured" : seconds(median(seen))} | ${Math.round(middle("tbt"))} ms | ${middle("cls").toFixed(3)} | ${answer} | ${kilobytes(middle("script"))} | ${kilobytes(middle("image"))} | ${kilobytes(middle("total"))} |`;
 	writeFileSync(rowFile(page), `${row}\n`);
 	console.log(row);
 }
