@@ -250,3 +250,11 @@
 	max-width: 32ch;
 	margin: 0;
 }
+
+/* On /account the words stand right on the bright picture: a dark plate. */
+.rn-solo__body > .rn-session-fail p {
+	padding: 12px 18px 10px;
+	color: var(--rn-cream);
+	background: rgba(23, 19, 17, 0.86);
+	border-radius: var(--rn-r-control);
+}
