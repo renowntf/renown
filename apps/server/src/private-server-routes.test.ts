@@ -176,6 +176,15 @@ describe("Private servers: which server is taken", () => {
 		expect(live).not.toContain(ADDRESS);
 	});
 
+	test("an empty one, which a game server reports as quiet", async () => {
+		seedSpare({ status: "quiet" });
+		seedSpare({ serverId: "zz-spare-2", status: "quiet" });
+		givePass(ada);
+		signIn(ada);
+		expect((await act("/open")).response.status).toBe(200);
+		expect(claims()).toHaveLength(1);
+	});
+
 	test("never the last public one", async () => {
 		await report();
 		givePass(ada);

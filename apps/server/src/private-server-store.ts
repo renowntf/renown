@@ -299,7 +299,8 @@ async function publicPool(
 			.collection<StoredRow>(HEARTBEATS)
 			.find({
 				private: { $ne: true },
-				status: "live",
+				// "quiet" is a server that is up with nobody on.
+				status: { $in: ["live", "quiet"] },
 				syncedAt: { $gte: new Date(now.getTime() - SEAT_FRESH_MS) },
 			})
 			.limit(100)
