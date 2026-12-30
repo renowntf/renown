@@ -274,19 +274,28 @@ export function playedOf(map: string): Played {
 	};
 }
 
-/** How many of the spawn points lie on a floor the picture shows. */
-function spawnsShown(bake: RadarBake, spawns: readonly Point[]): number {
-	return spawns.filter(([x, y]) => {
+/** The spawn points on no floor the picture shows, each with how far the
+ * nearest floor shown is, in HU: a few beside a wall are fine, a whole room
+ * of them is not. */
+function spawnsMissed(bake: RadarBake, spawns: readonly Point[]): string[] {
+	const missed: string[] = [];
+	for (const [x, y, z] of spawns) {
 		const c = Math.floor((x - bake.x0) / bake.cell);
 		const r = Math.floor((bake.y0 - y) / bake.cell);
-		return (
-			c >= 0 &&
-			r >= 0 &&
-			c < bake.width &&
-			r < bake.height &&
-			(bake.cells[r * bake.width + c] as number) >= CELL_EDGE
-		);
-	}).length;
+		let near = Number.POSITIVE_INFINITY;
+		for (let i = 0; i < bake.cells.length; i += 1) {
+			if ((bake.cells[i] as number) >= CELL_EDGE) {
+				const dc = (i % bake.width) - c;
+				const dr = Math.floor(i / bake.width) - r;
+				near = Math.min(near, Math.hypot(dc, dr));
+			}
+		}
+		if (near > 0) {
+			const far = Math.round(near * bake.cell);
+			missed.push(`${[x, y, z].map(Math.round).join(" ")} (${far} HU off)`);
+		}
+	}
+	return missed;
 }
 
 interface Placed {
@@ -379,8 +388,9 @@ async function main(): Promise<void> {
 			x0: bake.x0,
 			y0: bake.y0,
 		});
+		const missed = spawnsMissed(bake, spawns);
 		console.log(
-			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${bspOf(map) ? `${clips.length} clips` : "no .bsp here, no clips"}, ${nav.length > 0 ? `${nav.length} nav areas` : "no nav"}, ${spawnsShown(bake, spawns)} of ${spawns.length} spawn points on it, ${Date.now() - started} ms`
+			`${map}: ${bake.width}x${bake.height} at ${cell} HU, ${bake.reached} cells reached, ${bspOf(map) ? `${clips.length} clips` : "no .bsp here, no clips"}, ${nav.length > 0 ? `${nav.length} nav areas` : "no nav"}, ${spawns.length - missed.length} of ${spawns.length} spawn points on it${missed.length > 0 ? ` (not ${missed.join(", ")})` : ""}, ${Date.now() - started} ms`
 		);
 	}
 	writeFileSync(TABLE, table(placed));
