@@ -258,8 +258,11 @@ export function queueView(input: QueueViewInput): QueueView {
  */
 function findView(entry: LobbyPlaylist, input: QueueViewInput): QueueView {
 	let headline = "Find a match";
+	let detail = findDetail(entry);
 	if (input.steam) {
 		headline = steamRequiredLine(input.steam);
+		// Play is off until Steam is linked, so the line says that step first.
+		detail = detail.replace("Press Play", "Connect Steam, then press Play");
 	} else if (!input.authenticated) {
 		headline = "Sign in with Steam to queue";
 	}
@@ -267,7 +270,7 @@ function findView(entry: LobbyPlaylist, input: QueueViewInput): QueueView {
 		...NOTHING,
 		buttonLabel: "Play",
 		connectSteam: Boolean(input.steam),
-		detail: findDetail(entry),
+		detail,
 		headline,
 		signIn: Boolean(input.steam) || !input.authenticated,
 		state: "find",

@@ -259,6 +259,9 @@ describe("queueView without a ticket", () => {
 		expect(view.signIn).toBe(true);
 		expect(view.connectSteam).toBe(true);
 		expect(view.headline).toBe("Link your Steam account to use the queue");
+		expect(view.detail).toBe(
+			"No server is up. Connect Steam, then press Play and one starts for you. That takes a few minutes."
+		);
 	});
 });
 
