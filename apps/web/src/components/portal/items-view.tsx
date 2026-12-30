@@ -11,6 +11,7 @@ import { SPELLS, seasonLabelParts } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
 import { useEffect, useRef } from "react";
 
+import { findsWords } from "@/lib/find-words";
 import { useSession } from "@/lib/use-session";
 
 import { useEnlistment } from "../enlistment";
@@ -237,20 +238,17 @@ export function ItemsView({
 	// No badges, no Badges chip: a chip that only ever shows an empty page.
 	const hasBadges = snapshot.profile.badges.length > 0;
 	const shown = filter === "badges" && !hasBadges ? "all" : filter;
-	const search = query.trim().toLowerCase();
 	const found = sortItems(
 		items.filter(
 			(item) =>
 				(shown === "all" || item.kind === shown) &&
-				(!search ||
-					item.label.toLowerCase().includes(search) ||
-					item.detail.toLowerCase().includes(search))
+				findsWords(query, [item.label, item.detail])
 		),
 		sort
 	);
 	const empty = emptyWords(
 		shown,
-		search.length > 0,
+		query.trim() !== "",
 		items.length,
 		heads.status === "down" || heads.status === "ready"
 			? heads.status

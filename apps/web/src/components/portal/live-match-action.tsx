@@ -16,7 +16,7 @@ import {
 
 import { LIVE_LOST_AFTER_MS } from "../use-live-match";
 import { AotTags } from "./aot-tags";
-import { isDeployed, yourStanding } from "./live-standing";
+import { isDeployed, peopleIn, yourStanding } from "./live-standing";
 
 /** The slip's middle line: where the match is now, or, while the player is
  * in the server but not playing yet, what they are doing. */
@@ -73,8 +73,8 @@ export function LiveMatchAction({
 			: map.length > 0 && map !== match.missionTitle
 				? `${match.missionTitle} on ${map}`
 				: match.missionTitle;
-	// On the team: one still joining is not deployed yet.
-	const mercs = match.players.filter(isDeployed).length;
+	// People on the team: one still joining is not deployed yet.
+	const mercs = peopleIn(match.players.filter(isDeployed));
 	return (
 		<div className="pt-queue pl-go" data-testid="play-action">
 			<div className="is-live pt-stage" data-testid="your-match">

@@ -343,7 +343,10 @@ describe("reading a mission", () => {
 
 	test("cleans the two texts", () => {
 		const read = readPlayerMission(
-			mission({ description: "one\r\n\n\n\ntwo\u0007 ", title: "  Big\n Rock " })
+			mission({
+				description: "one\r\n\n\n\ntwo\u0007 ",
+				title: "  Big\n Rock ",
+			})
 		);
 		expect(read).toMatchObject({
 			value: { description: "one\n\ntwo", title: "Big Rock" },
@@ -355,6 +358,17 @@ describe("reading a mission", () => {
 		expect(readPlayerMission(draft)).toEqual({ value: draft });
 		expect(playerMissionMissing(draft)).toHaveLength(2);
 		expect(playerMissionMissing(mission())).toEqual([]);
+	});
+
+	test("a name of spaces is missing on the page as in the API", () => {
+		for (const title of ["    ", " a  b ".slice(0, 4)]) {
+			const read = readPlayerMission(mission({ title }));
+			const saved = "value" in read ? read.value : mission();
+			expect(playerMissionMissing(mission({ title }))).toEqual(
+				playerMissionMissing(saved)
+			);
+		}
+		expect(playerMissionMissing(mission({ title: "    " }))).toHaveLength(1);
 	});
 
 	test("another map keeps only the entrances it has", () => {

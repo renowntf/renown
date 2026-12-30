@@ -20,7 +20,7 @@ beforeAll(async () => {
 }, 30_000);
 
 const page = globalThis as unknown as Record<string, unknown>;
-const before = ["document", "window"].map(
+const before = ["document", "fetch", "window"].map(
 	(name) => [name, Object.getOwnPropertyDescriptor(page, name)] as const
 );
 
@@ -131,5 +131,82 @@ describe("the list of live matches", () => {
 		expect(state.followed).toBe(false);
 		tab.turn("visible");
 		expect(state.asked).toBe(1);
+	});
+});
+
+/** The answers on their way, in the order they were asked for. */
+function slowNetwork() {
+	const waiting: ((body: unknown) => Promise<void>)[] = [];
+	Object.defineProperty(page, "fetch", {
+		configurable: true,
+		value: () =>
+			new Promise<Response>((resolve) => {
+				waiting.push(async (body) => {
+					resolve(Response.json(body));
+					// The reader of the answer takes its turns.
+					await new Promise((done) => setImmediate(done));
+				});
+			}),
+	});
+	return async (turn: number, body: unknown) => {
+		const arrive = waiting[turn];
+		if (!arrive) {
+			throw new Error(`ask ${turn} was never made`);
+		}
+		await arrive(body);
+	};
+}
+
+describe("answers that come in the wrong order", () => {
+	const at = "2026-12-12T14:00:00.000Z";
+	const running = (serverId: string) => ({
+		matches: [
+			{ mapId: "mvm_decoy", serverId, startedAt: at, updatedAt: at, wave: 1 },
+		],
+		recent: [],
+	});
+
+	test("an old list never replaces a newer one", async () => {
+		const arrive = slowNetwork();
+		const shown: (string | undefined)[] = [];
+		const ask = watch.watchListAsker(
+			(list) => shown.push(list.matches[0]?.serverId),
+			new AbortController().signal
+		);
+		void ask();
+		void ask();
+		void ask();
+		await arrive(1, running("second"));
+		await arrive(0, running("first"));
+		await arrive(2, running("third"));
+		expect(shown).toEqual(["second", "third"]);
+	});
+
+	test("an old answer never puts an ended match back", async () => {
+		const arrive = slowNetwork();
+		const shown: string[] = [];
+		let changed: (serverId: string | null) => void = () => undefined;
+		const stop = watch.followWatchMatch(
+			"ab12",
+			(watched) => shown.push(watched.state),
+			(refresh) => {
+				changed = refresh;
+				return () => undefined;
+			}
+		);
+		changed("ab12");
+		await arrive(1, { match: null });
+		await arrive(0, {
+			match: {
+				mapId: "mvm_decoy",
+				players: [{ displayName: "Ana" }],
+				startedAt: at,
+				updatedAt: at,
+			},
+		});
+		expect(shown).toEqual(["gone"]);
+		expect(timers.size).toBe(1);
+		stop();
+		expect(timers.size).toBe(0);
 	});
 });

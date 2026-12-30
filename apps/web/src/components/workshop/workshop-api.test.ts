@@ -39,6 +39,13 @@ test("a mission that is gone takes no more saves", async () => {
 	});
 });
 
+test("a new mission on somebody else's address needs one of its own", async () => {
+	status = 404;
+	expect(await api.saveMission(ID, newPlayerMission(), 0)).toMatchObject({
+		kind: "taken",
+	});
+});
+
 test("the list waits for the editor that closes", async () => {
 	status = 200;
 	asked.length = 0;

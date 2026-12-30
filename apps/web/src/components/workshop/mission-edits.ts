@@ -5,6 +5,7 @@
 
 import {
 	newPlayerMissionSquad,
+	movePlayerMission,
 	PLAYER_MISSION_LIMITS,
 	PLAYER_MISSION_TANK,
 	type PlayerMission,
@@ -71,6 +72,38 @@ function onMap(squad: PlayerMissionSquad, map: string): PlayerMissionSquad {
 		: { ...squad, where: null };
 }
 
+const pickedEntrances = ({ waves }: PlayerMission) =>
+	waves.flatMap(({ squads }) => squads).filter(({ where }) => where !== null)
+		.length;
+
+/** How many squads lose the entrance picked for them on another map. */
+export function entrancesLost(mission: PlayerMission, map: string): number {
+	return (
+		pickedEntrances(mission) - pickedEntrances(movePlayerMission(mission, map))
+	);
+}
+
+/** Back on the map it had in `before`, with the entrances picked there.
+ * Whatever else was changed since stays. */
+export function putMap(
+	mission: PlayerMission,
+	before: PlayerMission
+): PlayerMission {
+	const back = movePlayerMission(mission, before.map);
+	return {
+		...back,
+		waves: back.waves.map((wave, at) => ({
+			...wave,
+			squads: wave.squads.map((squad, index) => {
+				const old = before.waves[at]?.squads[index];
+				return squad.where === null && old?.robot === squad.robot
+					? { ...squad, where: old.where }
+					: squad;
+			}),
+		})),
+	};
+}
+
 /** Puts a removed wave back at its place; unchanged when there is no room. */
 export function putWave(
 	mission: PlayerMission,
@@ -116,6 +149,22 @@ export function moveWave(
 	return mission.waves[at + by]
 		? { ...mission, waves: swapped(mission.waves, at, at + by) }
 		: mission;
+}
+
+/** A typed number inside its bounds, and the bound it was put back to. */
+export function typedNumber(
+	typed: number,
+	{ max, min }: { max: number; min: number }
+): { bound: string | null; value: number } {
+	const value = Math.min(max, Math.max(min, Math.round(typed)));
+	const words = value === max ? "at most" : "at least";
+	return {
+		bound:
+			value === Math.round(typed)
+				? null
+				: `${value.toLocaleString("en-US")} ${words}`,
+		value,
+	};
 }
 
 /** The two numbers of a squad that depend on each other. */

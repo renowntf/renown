@@ -51,6 +51,7 @@ beforeAll(async () => {
 }, 30_000);
 
 const MAP = RADAR_MAPS.mvm_coaltown;
+const TIMER = /role="timer">([^<]*)</;
 const TANK_BUTTON = /<button[^>]*data-testid="radar-tank"/;
 
 function map() {
@@ -308,12 +309,15 @@ describe("the list", () => {
 		} as WatchListMatch;
 	}
 
-	function drawn(list: WatchListAnswer | null): string {
+	function drawn(
+		list: WatchListAnswer | null,
+		now = "2026-12-12T14:05:00.000Z"
+	): string {
 		return renderToStaticMarkup(
 			<WatchSeedProvider list={list}>
 				<WatchList
 					inMatch={false}
-					now={Date.parse("2026-12-12T14:05:00.000Z")}
+					now={Date.parse(now)}
 					onOpenPlay={() => undefined}
 				/>
 			</WatchSeedProvider>
@@ -331,6 +335,27 @@ describe("the list", () => {
 		const waiting = drawn(null);
 		expect(waiting).not.toContain("live-watch-match");
 		expect(waiting).not.toContain("live-watch-quiet");
+	});
+
+	test("a match's timer runs on until the next answer, on any device's clock", () => {
+		const clock = (now: string, skewMs?: number) =>
+			drawn(
+				{
+					matches: [
+						listed({
+							playedSeconds: 100,
+							updatedAt: "2026-12-12T14:05:00.000Z",
+						}),
+					],
+					recent: [],
+					skewMs,
+				},
+				now
+			).match(TIMER)?.[1];
+		// The list is asked for every minute.
+		expect(clock("2026-12-12T14:05:10.000Z")).toBe("1:50");
+		expect(clock("2026-12-12T14:05:55.000Z")).toBe("2:35");
+		expect(clock("2026-12-12T15:05:10.000Z", -3_600_000)).toBe("1:50");
 	});
 
 	test("goes from its heading to the matches, with no words between (#227)", () => {

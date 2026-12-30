@@ -174,7 +174,7 @@ export function liveMatchNow(
 }
 
 /** A report is counted on for this long while a wave runs; after that the
- * timer waits for the next one. */
+ * timer waits for the next one. A page that asks less often says so. */
 const PLAY_CLOCK_REACH_MS = 30_000;
 
 /** The match timer, in seconds: only the time a wave was running, not
@@ -188,7 +188,8 @@ export function liveMatchSeconds(
 		startedAt: string;
 		updatedAt?: string | null;
 	},
-	now: number
+	now: number,
+	reachMs = PLAY_CLOCK_REACH_MS
 ): number {
 	if (typeof match.playedSeconds !== "number") {
 		return Math.max(0, Math.floor((now - Date.parse(match.startedAt)) / 1000));
@@ -198,6 +199,6 @@ export function liveMatchSeconds(
 	if (match.phase !== "wave" || Number.isNaN(reported)) {
 		return played;
 	}
-	const since = Math.min(PLAY_CLOCK_REACH_MS, Math.max(0, now - reported));
+	const since = Math.min(reachMs, Math.max(0, now - reported));
 	return played + Math.floor(since / 1000);
 }

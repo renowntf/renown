@@ -9,7 +9,7 @@ import { ClassMark } from "../class-mark";
 import { type ClassTeam, mercTeam } from "../class-mark-rules";
 import { STATS, type StatKey, shortNumber } from "./live-board-rules";
 import { ScoreboardButton } from "./live-scoreboard";
-import { isMercDown, mercStanding } from "./live-standing";
+import { isMercDown, mercStanding, peopleIn, squadLine } from "./live-standing";
 import { MercPing } from "./region-ping";
 import { formatNumber, Rule } from "./shared";
 
@@ -109,16 +109,11 @@ export function LiveSquad({
 	match: LiveMatch;
 	players: readonly LiveMatchPlayer[];
 }) {
-	const maxPlayers = match.maxPlayers;
-	const openSeats = Math.max(0, maxPlayers - players.length);
+	const openSeats = Math.max(0, match.maxPlayers - peopleIn(players));
 	return (
 		<div className="lv-squad">
 			<div className="lv-squad__head">
-				<Rule
-					note={`${players.length} ${players.length === 1 ? "merc" : "mercs"}`}
-				>
-					Squad
-				</Rule>
+				<Rule note={squadLine(players)}>Squad</Rule>
 				<ScoreboardButton match={match} />
 			</div>
 			<div aria-hidden="true" className="lv-cols">

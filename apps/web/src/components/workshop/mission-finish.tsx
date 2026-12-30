@@ -32,7 +32,13 @@ function shareLabel(own: OwnPlayerMission | null, edited: boolean): string {
 		: "Its page is up to date";
 }
 
-function RemoveMission({ id }: { id: string }) {
+function RemoveMission({
+	id,
+	onRemoved,
+}: {
+	id: string;
+	onRemoved: () => void;
+}) {
 	const [asking, setAsking] = useState(false);
 	const [busy, setBusy] = useState(false);
 	async function remove() {
@@ -43,6 +49,7 @@ function RemoveMission({ id }: { id: string }) {
 			toast.error(problem);
 			return;
 		}
+		onRemoved();
 		// A full page load: the editor must not save the mission once more.
 		window.location.assign(WORKSHOP_HREF);
 	}
@@ -85,7 +92,7 @@ export function MissionFinish({
 	editor: MissionEditorState;
 	id: string;
 }) {
-	const { flush, mission, own, save, share } = editor;
+	const { flush, forget, mission, own, save, share } = editor;
 	const [busy, setBusy] = useState(false);
 	const missing = playerMissionMissing(mission);
 	const ready = missing.length === 0;
@@ -152,7 +159,7 @@ export function MissionFinish({
 				/>
 			) : null}
 			<PopfileHelp mission={mission} />
-			{own ? <RemoveMission id={id} /> : null}
+			{own ? <RemoveMission id={id} onRemoved={forget} /> : null}
 		</section>
 	);
 }

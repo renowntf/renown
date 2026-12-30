@@ -134,7 +134,8 @@ registerMemberCheck("live", async (db, serverId, steamId) => {
 /** What the public list shows of a match, to tell when it changed. */
 function watchSummary(report: LiveMatchReport, isPublic: boolean): string {
 	const mercs = report.players.filter((player) => !player.bot).length;
-	return [isPublic, mercs, report.wave, report.phase, report.map].join("|");
+	const { map, missionId, phase, runId, wave } = report;
+	return [isPublic, mercs, wave, phase, map, missionId, runId].join("|");
 }
 
 type ReportedPlayer = LiveMatchReport["players"][number];
@@ -243,6 +244,7 @@ export function liveMatchFor(
 			team: player.team ?? "merc",
 		})
 	);
+	const people = players.filter((player) => !player.bot).length;
 	return {
 		aotSide: stored.aotSide ?? null,
 		connectAddress: stored.connectAddress || null,
@@ -264,7 +266,8 @@ export function liveMatchFor(
 		// A haul is its owner's business, like their contracts and XP.
 		haul: you?.haul ?? 0,
 		mapId: stored.map,
-		maxPlayers: Math.max(stored.maxPlayers, players.length),
+		// Never raised by bots: they step out for a merc who joins.
+		maxPlayers: Math.max(stored.maxPlayers, people),
 		missionTitle: mission.name,
 		mode: stored.mode,
 		phase: stored.phase,
@@ -351,24 +354,6 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 								() => undefined
 							)
 						);
-					// The last merc left: the match is over for the website.
-					if (!report.players.some((player) => !player.bot)) {
-						forgetRadar(report.serverId);
-						const gone = yield* database.run(async (db) => {
-							const collection = db.collection<StoredLiveMatch>(COLLECTION);
-							const last = await collection.findOne(
-								{ _id: report.serverId },
-								{ projection: { phase: 1, steamIds: 1 } }
-							);
-							await collection.deleteOne({ _id: report.serverId });
-							return last;
-						});
-						pushPresence(report.serverId, gone?.steamIds, []);
-						pushWaveChange(gone, null);
-						noteWatchList(report.serverId, null);
-						yield* settle;
-						return;
-					}
 					const existing = yield* database.run((db) =>
 						db
 							.collection<StoredLiveMatch>(COLLECTION)
@@ -378,12 +363,26 @@ export function registerLiveRoutes(app: Hono<AppEnv>): void {
 							)
 					);
 					// Reports can arrive out of order. An older one never
-					// replaces a newer one.
+					// replaces a newer one, nor ends its match.
 					if (
 						existing?.syncedAt instanceof Date &&
 						existing.syncedAt.getTime() > syncedAt
 					) {
 						return yield* refuse(409, "Stale live match report");
+					}
+					// The last merc left: the match is over for the website.
+					if (!report.players.some((player) => !player.bot)) {
+						forgetRadar(report.serverId);
+						yield* database.run((db) =>
+							db
+								.collection<StoredLiveMatch>(COLLECTION)
+								.deleteOne({ _id: report.serverId })
+						);
+						pushPresence(report.serverId, existing?.steamIds, []);
+						pushWaveChange(existing, null);
+						noteWatchList(report.serverId, null);
+						yield* settle;
+						return;
 					}
 					// Only contracts this season knows reach the page.
 					const config = yield* readRenownConfig;

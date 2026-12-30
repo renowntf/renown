@@ -2,11 +2,11 @@
 
 // Weapon mastery from the API: your own (`GET /api/renown/weapons`, signed
 // in) and another merc's (`GET /api/renown/weapons/player/:steamId`). Null
-// while unknown or when the API has no answer, and every section that reads
-// it then stays hidden.
+// while unknown or when the API has no answer: the Loadout and a merc's page
+// then leave the section out, and Contracts offers another try.
 
 import { env } from "@renown/env/web";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
 	parseWeaponMastery,
@@ -21,12 +21,14 @@ export interface WeaponMasteryLoad {
 
 function useWeaponAnswer(
 	path: string | null,
-	credentials: RequestCredentials
+	credentials: RequestCredentials,
+	tries = 0
 ): WeaponMasteryLoad {
 	const [load, setLoad] = useState<WeaponMasteryLoad>({
 		answer: null,
 		done: false,
 	});
+	// biome-ignore lint/correctness/useExhaustiveDependencies: another try asks again
 	useEffect(() => {
 		if (!path) {
 			setLoad({ answer: null, done: true });
@@ -49,7 +51,7 @@ function useWeaponAnswer(
 				}
 			});
 		return () => controller.abort();
-	}, [path, credentials]);
+	}, [path, credentials, tries]);
 	return load;
 }
 
@@ -61,6 +63,20 @@ export function useWeaponMastery(
 		authenticated ? "/api/renown/weapons" : null,
 		"include"
 	).answer;
+}
+
+/** The same, with whether it has finished and another try. */
+export function useWeaponMasteryTries(
+	authenticated: boolean
+): WeaponMasteryLoad & { retry: () => void } {
+	const [tries, setTries] = useState(0);
+	const load = useWeaponAnswer(
+		authenticated ? "/api/renown/weapons" : null,
+		"include",
+		tries
+	);
+	const retry = useCallback(() => setTries((count) => count + 1), []);
+	return { ...load, retry };
 }
 
 /** Another merc's weapon mastery, for their public page. */

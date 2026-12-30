@@ -91,6 +91,11 @@ export interface WatchRecentMatch {
 export interface WatchListAnswer {
 	matches: WatchListMatch[];
 	recent: WatchRecentMatch[];
+	/** The API's clock when it answered (ISO). Missing from an older API. */
+	serverTime?: string;
+	/** The API's clock minus the device's when the page read the answer. Set
+	 * by the page. Read it through liveMatchNow. */
+	skewMs?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -184,13 +189,19 @@ function listOf<T>(value: unknown, parse: (item: unknown) => T | null): T[] {
 		: [];
 }
 
-/** The list answer, or null when it is not one. */
-export function parseWatchList(value: unknown): WatchListAnswer | null {
+/** The list answer, or null when it is not one. `deviceNow` is the device's
+ * clock when the answer came. */
+export function parseWatchList(
+	value: unknown,
+	deviceNow = Date.now()
+): WatchListAnswer | null {
 	if (!isRecord(value)) {
 		return null;
 	}
+	const serverNow = Date.parse(text(value.serverTime) ?? "");
 	return {
 		matches: listOf(value.matches, parseListMatch),
 		recent: listOf(value.recent, parseRecent),
+		...(Number.isNaN(serverNow) ? {} : { skewMs: serverNow - deviceNow }),
 	};
 }

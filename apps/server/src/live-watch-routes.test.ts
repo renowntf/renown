@@ -3,6 +3,7 @@ import {
 	MVM_MISSIONS,
 	parseLiveRadar,
 	parseWatchList,
+	WATCH_LIST_TOPIC,
 } from "@renown/game-data";
 
 import {
@@ -14,6 +15,7 @@ import {
 	syncToken,
 	useRenownRoutes,
 } from "./renown-routes-harness";
+import { eventBus } from "./events";
 import { clearRadars } from "./routes/live-radar";
 
 useRenownRoutes();
@@ -108,6 +110,8 @@ describe("Watch page answers", () => {
 			headers
 		);
 		const { answer, text } = await list();
+		// The API's clock, for a device whose own is off.
+		expect(Math.abs(answer?.skewMs ?? Number.NaN)).toBeLessThan(5000);
 		expect(answer?.matches).toEqual([
 			{
 				difficulty: mission.difficulty ?? null,
@@ -330,7 +334,7 @@ describe("Watch page answers", () => {
 	test("an outage answers an empty list, never an error", async () => {
 		downCollections.add("*");
 		const { answer } = await list();
-		expect(answer).toEqual({ matches: [], recent: [] });
+		expect(answer).toMatchObject({ matches: [], recent: [] });
 	});
 
 	test("one public match for anyone: no contracts, XP, haul, ping or join address, real-time radar", async () => {
@@ -390,6 +394,60 @@ describe("Watch page answers", () => {
 		// The radar is included right away in real time.
 		const live = parseLiveRadar(match?.radar);
 		expect(live?.players[0]?.x).toBe(12);
+	});
+
+	test("a late word that the server is empty does not end a newer match", async () => {
+		const serverId = "expeditions-01";
+		const post = (secondsAgo: number, players: ReturnType<typeof merc>[]) =>
+			postJson(
+				"/api/renown/server-live",
+				{
+					...report(serverId, players),
+					syncedAt: new Date(Date.now() - secondsAgo * 1000).toISOString(),
+				},
+				headers
+			);
+		expect((await post(5, [merc(3, steamA)])).status).toBe(202);
+		expect((await post(20, [])).status).toBe(409);
+		expect((await list()).answer?.matches).toHaveLength(1);
+		expect((await post(0, [])).status).toBe(202);
+		expect((await list()).answer?.matches).toHaveLength(0);
+	});
+
+	test("the pages hear of a new run on the same map, and of nothing twice", async () => {
+		const serverId = "expeditions-01";
+		const heard: unknown[] = [];
+		const ears = eventBus().subscribe([WATCH_LIST_TOPIC], (event) =>
+			heard.push(event.data)
+		);
+		const post = (runId: string) =>
+			postJson(
+				"/api/renown/server-live",
+				{ ...report(serverId, [merc(3, steamA)]), runId },
+				headers
+			);
+		await post("run-one");
+		await post("run-one");
+		expect(heard).toHaveLength(1);
+		await post("run-two");
+		expect(heard).toHaveLength(2);
+		ears.unsubscribe();
+	});
+
+	test("bots on a server make no room for more mercs", async () => {
+		const bots = Array.from({ length: 8 }, (_, index) =>
+			merc(10 + index, "", true)
+		);
+		await postJson(
+			"/api/renown/server-live",
+			report("expeditions-01", [merc(3, steamA), ...bots]),
+			headers
+		);
+		const response = await request("/api/renown/watch/expeditions-01");
+		const { match } = (await response.json()) as {
+			match: { maxPlayers: number };
+		};
+		expect(match.maxPlayers).toBe(6);
 	});
 
 	test("a private, missing or ended match answers no match; a bad id is refused", async () => {

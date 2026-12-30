@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	movePlayerMission,
 	newPlayerMission,
 	newPlayerMissionSquad,
 	PLAYER_MISSION_LIMITS,
@@ -18,13 +19,16 @@ import {
 	changeWave,
 	copySquad,
 	copyWave,
+	entrancesLost,
 	moveSquad,
 	moveWave,
+	putMap,
 	putSquad,
 	putWave,
 	removeSquad,
 	removeWave,
 	swapRobot,
+	typedNumber,
 	typedTogether,
 } from "./mission-edits";
 
@@ -111,6 +115,36 @@ describe("Undo", () => {
 		expect(back.waves[1]?.squads[0]?.where).toBeNull();
 		expect(readPlayerMission(back)).toEqual({ value: back });
 	});
+});
+
+test("another map says how many entrances it takes, and Undo brings them back", () => {
+	const flank = { ...scouts, where: "spawnbot_invasion" };
+	const made = mission({ currency: 100, squads: [flank, scouts] });
+	const map = "mvm_mannworks";
+	expect(entrancesLost(made, map)).toBe(1);
+	expect(entrancesLost(made, COAL_TOWN)).toBe(0);
+	const moved = movePlayerMission(made, map);
+	expect(moved.waves[0]?.squads[0]?.where).toBeNull();
+	expect(putMap(moved, made)).toEqual(made);
+	expect(putMap({ ...addWave(moved), title: "Typed since" }, made)).toEqual({
+		...addWave(made),
+		title: "Typed since",
+	});
+	const swapped = changeWave(moved, 0, (now) =>
+		changeSquad(now, 0, { robot: "pyro" })
+	);
+	expect(putMap(swapped, made).waves[0]?.squads[0]?.where).toBeNull();
+});
+
+test("a number outside its bounds says which one it was put back to", () => {
+	const bounds = { max: 5000, min: 1 };
+	expect(typedNumber(9999, bounds)).toEqual({
+		bound: "5,000 at most",
+		value: 5000,
+	});
+	expect(typedNumber(0, bounds)).toEqual({ bound: "1 at least", value: 1 });
+	expect(typedNumber(5000, bounds)).toEqual({ bound: null, value: 5000 });
+	expect(typedNumber(2.6, bounds)).toEqual({ bound: null, value: 3 });
 });
 
 test("typing 12 into one number leaves the other as it was", () => {

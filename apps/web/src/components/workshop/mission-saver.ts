@@ -3,11 +3,9 @@
 // get through is sent again; one the API refuses waits for the next change.
 // Timers and the request come from outside, so it is tested without either.
 
-import {
-	type OwnPlayerMission,
-	type PlayerMission,
-	readPlayerMission,
-} from "@renown/game-data";
+import type { OwnPlayerMission, PlayerMission } from "@renown/game-data";
+
+import { isSent, type MissionDraft } from "./mission-draft";
 
 /** The pause after a change before it is saved. */
 export const SAVE_PAUSE_MS = 1200;
@@ -20,6 +18,8 @@ export type SaveAnswer =
 	| { kind: "changed"; message: string }
 	/** This version is not taken. `over` when no other version will be. */
 	| { kind: "refused"; message: string; over: boolean }
+	/** A new mission under an id that is somebody else's. */
+	| { kind: "taken"; message: string }
 	/** Did not get through: offline, too fast, signed out, or the API is
 	 * away. */
 	| { kind: "later"; message: string; waitMs?: number };
@@ -33,6 +33,11 @@ export type SaveState =
 	| { kind: "refused"; message: string; over: boolean };
 
 export interface MissionSaver {
+	/** Goes on from a newer save of another tab. False when there is work here
+	 * that is not saved, or the save is not newer. */
+	adopt: (own: OwnPlayerMission) => boolean;
+	/** Whether closing the tab now loses work: a last save cannot be sent. */
+	atRisk: () => boolean;
 	/** The mission as it is on the screen now. */
 	edit: (mission: PlayerMission) => void;
 	/** Saves now. True when everything on the screen is saved. */
@@ -44,44 +49,52 @@ export interface MissionSaver {
 	stop: () => Promise<boolean>;
 }
 
-const same = (left: PlayerMission, right: PlayerMission) =>
-	JSON.stringify(left) === JSON.stringify(right);
-
-/** Whether the API's copy is what was sent: it trims and cleans the text. */
-function isSent(stored: PlayerMission, sent: PlayerMission): boolean {
-	const read = readPlayerMission(sent);
-	return "value" in read && same(stored, read.value);
-}
-
 export function missionSaver({
 	mission,
+	onKeep,
 	onSaved,
 	onState,
+	onTaken,
 	read,
 	revision: first,
 	send,
+	sent: before = [],
 }: {
 	/** The mission as the API has it, or a new one nothing is saved of. */
 	mission: PlayerMission;
+	/** What is not saved yet, to keep in the tab; null when all of it is. */
+	onKeep?: (draft: MissionDraft | null) => void;
 	onSaved: (own: OwnPlayerMission) => void;
 	onState: (state: SaveState) => void;
+	/** The mission needs an id of its own; again with each later change. */
+	onTaken?: (mission: PlayerMission) => void;
 	/** The mission as the API has it now; null when it cannot say. */
 	read: () => Promise<OwnPlayerMission | null>;
 	/** 0 while the API does not have the mission. */
 	revision: number;
 	send: (mission: PlayerMission, revision: number) => Promise<SaveAnswer>;
+	/** Sent by this tab before, with no answer: the API may have any of them. */
+	sent?: PlayerMission[];
 }): MissionSaver {
 	let revision = first;
 	let latest = mission;
 	let saved = mission;
 	/** Sent, and no answer came: the API may have any of them. */
-	let unanswered: PlayerMission[] = [];
+	let unanswered: PlayerMission[] = [...before];
+	/** The version on its way now. */
+	let sending: PlayerMission | null = null;
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	let running: Promise<void> | null = null;
 	let over = false;
 	let stopped = false;
+	let taken = false;
 
 	const unsaved = () => latest !== saved || unanswered.length > 0;
+
+	function keep() {
+		const sent = sending ? [...unanswered, sending] : unanswered;
+		onKeep?.(unsaved() ? { mission: latest, revision, sent } : null);
+	}
 
 	function clearPlan() {
 		if (timer) {
@@ -137,11 +150,14 @@ export function missionSaver({
 
 	async function save() {
 		const sent = latest;
+		sending = sent;
+		keep();
 		onState({ kind: "saving" });
 		let answer = await send(sent, revision);
 		if (answer.kind === "changed") {
 			answer = await afterLostSave(answer, sent);
 		}
+		sending = null;
 		switch (answer.kind) {
 			case "saved":
 				done(answer.own, sent);
@@ -157,6 +173,13 @@ export function missionSaver({
 				over = true;
 				onState({ kind: "refused", message: answer.message, over });
 				break;
+			case "taken":
+				over = true;
+				taken = true;
+				onState({ kind: "refused", message: answer.message, over });
+				onKeep?.(null);
+				onTaken?.(latest);
+				return;
 			default:
 				over = answer.over;
 				onState({ kind: "refused", message: answer.message, over });
@@ -164,6 +187,7 @@ export function missionSaver({
 					goOn();
 				}
 		}
+		keep();
 	}
 
 	function push(): Promise<void> {
@@ -187,11 +211,34 @@ export function missionSaver({
 	}
 
 	return {
+		adopt(own) {
+			if (running || unsaved() || own.revision <= revision) {
+				return false;
+			}
+			({ mission: latest, revision } = own);
+			saved = latest;
+			onSaved(own);
+			return true;
+		},
+		atRisk() {
+			if (!unsaved()) {
+				return false;
+			}
+			// What waits for its pause is sent as the page goes away. What waits
+			// for the answer to an older save is not.
+			return sending
+				? latest !== sending || unanswered.length > 0
+				: timer === null || unanswered.length > 0;
+		},
 		edit(next) {
 			latest = next;
+			if (taken) {
+				onTaken?.(next);
+			}
 			if (over) {
 				return;
 			}
+			keep();
 			if (running) {
 				// Its end plans the next.
 				onState({ kind: "waiting" });

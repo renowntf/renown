@@ -18,11 +18,12 @@ import { useEffect, useState } from "react";
 import { WORKSHOP_HREF } from "@/lib/site-links";
 
 import { TfDropdown } from "../portal/tf-dropdown";
-import { addWave } from "./mission-edits";
+import { hasMaskedWord } from "./mission-draft";
+import { addWave, entrancesLost, putMap } from "./mission-edits";
 import { MissionFinish } from "./mission-finish";
 import type { SaveState } from "./mission-saver";
 import { NumberField } from "./number-field";
-import { dropUndos } from "./undo-toast";
+import { dropUndos, offerUndo } from "./undo-toast";
 import {
 	type MissionEditorState,
 	useMissionEditor,
@@ -76,8 +77,35 @@ function SaveLine({
 	);
 }
 
+/** Under a text with a blocked word: what the page and the file will say. */
+function MaskedNote({
+	editor: { mission, own },
+	field,
+}: {
+	editor: MissionEditorState;
+	field: "description" | "title";
+}) {
+	return hasMaskedWord(field, mission, own?.mission) ? (
+		<small role="status">Blocked words are saved as ***</small>
+	) : null;
+}
+
 function Details({ editor }: { editor: MissionEditorState }) {
 	const { edit, mission } = editor;
+
+	function changeMap(map: string) {
+		const lost = entrancesLost(mission, map);
+		edit((current) => movePlayerMission(current, map));
+		if (lost > 0) {
+			offerUndo(
+				"The map",
+				edit,
+				(current) => putMap(current, mission),
+				`${lost} ${lost === 1 ? "squad uses" : "squads use"} the usual entrance now.`
+			);
+		}
+	}
+
 	return (
 		<section aria-label="Mission" className="rn-paper ws-paper ws-details">
 			<label className="ws-field">
@@ -92,10 +120,11 @@ function Details({ editor }: { editor: MissionEditorState }) {
 					placeholder="Such as Decoy Disaster"
 					value={mission.title}
 				/>
+				<MaskedNote editor={editor} field="title" />
 			</label>
 			<TfDropdown
 				label="Map"
-				onChange={(map) => edit((current) => movePlayerMission(current, map))}
+				onChange={changeMap}
 				options={MAP_OPTIONS}
 				value={mission.map}
 			/>
@@ -120,6 +149,7 @@ function Details({ editor }: { editor: MissionEditorState }) {
 					rows={3}
 					value={mission.description}
 				/>
+				<MaskedNote editor={editor} field="description" />
 			</label>
 		</section>
 	);

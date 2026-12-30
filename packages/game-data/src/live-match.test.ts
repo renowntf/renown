@@ -42,6 +42,17 @@ describe("liveMatchSeconds", () => {
 		).toBe(125);
 	});
 
+	test("a page that asks more rarely lets it run on for longer", () => {
+		const match = {
+			phase: "wave",
+			playedSeconds: 95,
+			startedAt,
+			updatedAt,
+		} as const;
+		expect(liveMatchSeconds(match, at(updatedAt, 60), 75_000)).toBe(155);
+		expect(liveMatchSeconds(match, at(updatedAt, 300), 75_000)).toBe(170);
+	});
+
 	test("an older server: the time since the first merc arrived", () => {
 		expect(
 			liveMatchSeconds(

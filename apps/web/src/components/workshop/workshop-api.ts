@@ -99,7 +99,7 @@ export async function loadOwnMission(
 	return loaded(reply, parseOwnMission(reply?.body));
 }
 
-function saveAnswer(reply: Reply | null): SaveAnswer {
+function saveAnswer(reply: Reply | null, revision: number): SaveAnswer {
 	const own = reply?.response.ok ? parseOwnMission(reply.body) : null;
 	if (own) {
 		return { kind: "saved", own };
@@ -120,7 +120,10 @@ function saveAnswer(reply: Reply | null): SaveAnswer {
 				waitMs: SIGNED_OUT_MS,
 			};
 		case 404:
-			return { kind: "refused", message, over: true };
+			// A new mission is never missing: the id is somebody else's.
+			return revision === 0
+				? { kind: "taken", message }
+				: { kind: "refused", message, over: true };
 		case 429: {
 			const seconds = Number(reply?.response.headers.get("Retry-After"));
 			return seconds > 0
@@ -145,7 +148,7 @@ export async function saveMission(
 		method: "PUT",
 	});
 	lastSave = sent;
-	return saveAnswer(await sent);
+	return saveAnswer(await sent, revision);
 }
 
 export type Changed = { own: OwnPlayerMission } | { problem: string };

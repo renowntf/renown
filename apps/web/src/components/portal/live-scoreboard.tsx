@@ -23,7 +23,12 @@ import {
 	scoreStage,
 } from "./live-scoreboard-rules";
 import { AotTags } from "./aot-tags";
-import { isDeployed, isMercDown, mercStanding } from "./live-standing";
+import {
+	isDeployed,
+	isMercDown,
+	mercStanding,
+	squadLine,
+} from "./live-standing";
 
 import "../../styles/live-scoreboard.css";
 
@@ -150,7 +155,6 @@ export function ScoreboardButton({
 		return null;
 	}
 	const mapLabel = findMapById(match.mapId)?.label ?? match.mapId;
-	const mercs = match.players.length;
 	return (
 		<>
 			<button
@@ -182,7 +186,7 @@ export function ScoreboardButton({
 							{[
 								match.missionTitle || mapLabel,
 								scoreStage(match),
-								`${mercs} ${mercs === 1 ? "merc" : "mercs"}`,
+								squadLine(match.players),
 							].join(" · ")}
 						</p>
 						<AotTags side={aotMissionSide(match)} size="sm" />

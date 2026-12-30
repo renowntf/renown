@@ -16,6 +16,8 @@ import {
 } from "@renown/game-data";
 import { useBackState } from "@renown/ui/hooks/use-back";
 
+import { findsWords } from "@/lib/find-words";
+
 import { Board, useBoardsShown } from "../board-gate";
 
 import { periodLabel, type RecordsRoute, recordsHref } from "../timer-view";
@@ -107,7 +109,6 @@ export function MissionsIndex({
 	top: TimerRanking | null;
 }) {
 	const [query, setQuery] = useBackState("missions:query", "");
-	const search = query.trim().toLowerCase();
 	const timed = timedSummaries(index);
 	// Only the tracks with a time; a track asked for with none shows them all.
 	const tracks = TIMER_TRACKS.filter((entry) =>
@@ -117,13 +118,12 @@ export function MissionsIndex({
 		route.track && tracks.includes(route.track) ? route.track : null;
 	const missions = timed
 		.filter((mission) => !track || mission.track === track)
-		.filter(
-			(mission) =>
-				!search ||
-				mission.title.toLowerCase().includes(search) ||
-				(findMapById(mission.mapId)?.label ?? mission.mapId)
-					.toLowerCase()
-					.includes(search)
+		.filter((mission) =>
+			findsWords(query, [
+				mission.title,
+				findMapById(mission.mapId)?.label ?? "",
+				mission.mapId,
+			])
 		);
 	const filters: readonly { id: TimerTrack | null; label: string }[] = [
 		{ id: null, label: "All tracks" },

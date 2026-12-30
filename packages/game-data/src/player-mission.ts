@@ -259,7 +259,9 @@ export function playerMissionTotals(mission: PlayerMission): {
 /** What a mission still needs before it can be shared or downloaded. */
 export function playerMissionMissing(mission: PlayerMission): string[] {
 	const missing: string[] = [];
-	if (chatLength(mission.title) < PLAYER_MISSION_LIMITS.nameMin) {
+	// As it is saved: spaces around a name are no letters of it.
+	const name = chatOneLine(mission.title, mission.title.length);
+	if (chatLength(name) < PLAYER_MISSION_LIMITS.nameMin) {
 		missing.push(
 			`Give the mission a name of at least ${PLAYER_MISSION_LIMITS.nameMin} letters.`
 		);

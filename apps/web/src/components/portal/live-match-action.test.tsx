@@ -105,6 +105,23 @@ describe("your match", () => {
 		expect(html).not.toContain("Find a game");
 	});
 
+	test("the bots that fill the team are not deployed mercs", () => {
+		const html = renderToStaticMarkup(
+			<LiveMatchAction
+				match={match({
+					players: [
+						{ classId: "soldier", displayName: "You", isYou: true },
+						{ bot: true, classId: "medic", displayName: "Bot One" },
+						{ bot: true, classId: "scout", displayName: "Bot Two" },
+					],
+				} as Partial<LiveMatch>)}
+				now={NOW}
+				onOpenLive={openLive}
+			/>
+		);
+		expect(html).toContain("1 merc deployed");
+	});
+
 	test("a match with only a merc on the team screen says no one is deployed", () => {
 		const html = renderToStaticMarkup(
 			<LiveMatchAction

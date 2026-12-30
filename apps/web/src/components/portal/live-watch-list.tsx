@@ -11,6 +11,7 @@ import {
 	findMapById,
 	isEndlessSurvival,
 	isPlaylistId,
+	liveMatchNow,
 	liveMatchSeconds,
 	playlistById,
 	type WatchListMatch,
@@ -26,7 +27,7 @@ import { FundingLine } from "../funding-line";
 import { mapThumbnail } from "../map-photos";
 import { DIFFICULTY_LABELS } from "../playlist-data";
 import { timeAgo } from "../timer-words";
-import { useWatchList } from "../use-watch";
+import { LIST_CLOCK_REACH_MS, useWatchList } from "../use-watch";
 import { AotTags } from "./aot-tags";
 import { formatDuration } from "./shared";
 
@@ -75,7 +76,7 @@ function MatchCard({
 }) {
 	const map = findMapById(match.mapId)?.label ?? match.mapId;
 	// Play time only, as on the match page.
-	const seconds = liveMatchSeconds(match, now);
+	const seconds = liveMatchSeconds(match, now, LIST_CLOCK_REACH_MS);
 	const facts = [
 		kindOf(match),
 		match.difficulty
@@ -178,7 +179,7 @@ export function WatchList({
 	exclude,
 	inMatch,
 	notice,
-	now,
+	now: deviceNow,
 	onOpenPlay,
 }: {
 	/** Your own match's server: it is on the page already. */
@@ -190,6 +191,8 @@ export function WatchList({
 	onOpenPlay: () => void;
 }) {
 	const list = useWatchList();
+	// Every time in the list is the API's (#474).
+	const now = liveMatchNow(list ?? {}, deviceNow);
 	const matches = (list?.matches ?? []).filter(
 		(match) => match.serverId !== exclude
 	);

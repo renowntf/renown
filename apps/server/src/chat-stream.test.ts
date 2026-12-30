@@ -70,6 +70,7 @@ const pushedLineSchema = z
 	})
 	.strict();
 
+const SSE_ID = /^id: ?(\d+)$/m;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("Chat stream: lines arrive without asking again", () => {
@@ -124,6 +125,29 @@ describe("Chat stream: lines arrive without asking again", () => {
 		const stale = await openStream("chat", { lastEventId: "12" });
 		expect((await stale.next()).type).toBe(EVENT_READY);
 		expect((await stale.next()).type).toBe(EVENT_RESET);
+	});
+
+	test("a browser that loses the stream before the first event comes back to its place", async () => {
+		signIn(null);
+		/** The first message as the browser reads it, with its own id line. */
+		const firstMessage = async (query = "") => {
+			const response = await request(`/api/renown/events?topics=chat${query}`);
+			const reader = response.body?.getReader();
+			const chunk = await reader?.read();
+			await reader?.cancel();
+			return new TextDecoder().decode(chunk?.value);
+		};
+		const id = SSE_ID.exec(await firstMessage())?.[1];
+		if (!id) {
+			throw new Error("the stream's first message has no id");
+		}
+		signIn(ada);
+		const missed = await said("in the gap");
+		signIn(null);
+		// A stream that goes on from an id keeps it until it gets what it missed.
+		expect(await firstMessage(`&lastEventId=${id}`)).not.toMatch(SSE_ID);
+		const again = await openStream("chat", { lastEventId: id });
+		expect((await again.nextOf(CHAT_EVENTS.line)).data).toEqual(missed);
 	});
 });
 

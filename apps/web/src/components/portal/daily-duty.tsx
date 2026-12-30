@@ -26,12 +26,13 @@ import { nextDailyReset } from "../contract-rotation";
 import { Currency3D } from "../currency-3d/currency-3d";
 import { LinkSteamPanel } from "../link-steam-panel";
 import { CARD_DAYS, PunchCard } from "../punch-card";
+import { SkelLines } from "../skeleton-bars";
 import { playSound } from "../sound";
 import { useDailyDuty } from "../use-daily-duty";
 import { useDutyTunables } from "../use-duty-tunables";
 import { dutyHowLine, dutyNextLine, dutyPunchedLine } from "./daily-duty-lines";
 import { DUTY_PAY_ART } from "./duty-notice";
-import { Meter, Rule } from "./shared";
+import { EmptyState, Meter, Rule } from "./shared";
 
 import "../../styles/punch-card.css";
 
@@ -92,23 +93,30 @@ function StubExtra({ duty }: { duty: DailyDuty }) {
 
 /** The star days as contract tickets, as the rest of Contracts draws them:
  *  progress on this card, and a Paid stamp once punched. They come round
- *  again on every card. */
+ *  again on every card. A visitor has no card, so only what each pays. */
 function StreakTickets({
 	duty,
 	values,
 }: {
-	duty: DailyDuty;
+	duty: DailyDuty | null;
 	values: TunableValues;
 }) {
 	const rewards = dutyStreakRewardsWith(values);
-	const card = duty.today
-		? Math.floor(Math.max(0, duty.streak - 1) / CARD_DAYS)
-		: Math.floor(duty.streak / CARD_DAYS);
-	const punched = duty.streak - card * CARD_DAYS;
+	const streak = duty?.streak ?? 0;
+	const card = duty?.today
+		? Math.floor(Math.max(0, streak - 1) / CARD_DAYS)
+		: Math.floor(streak / CARD_DAYS);
+	const punched = streak - card * CARD_DAYS;
 	const paid = rewards.filter((entry) => punched >= entry.day).length;
 	return (
 		<section aria-label="Streak rewards">
-			<Rule note={`Card ${card + 1} · ${paid} of ${rewards.length} paid`}>
+			<Rule
+				note={
+					duty
+						? `Card ${card + 1} · ${paid} of ${rewards.length} paid`
+						: "On every card"
+				}
+			>
 				Streak rewards
 			</Rule>
 			<ul className="rn-slips ct-season dd-tickets">
@@ -121,10 +129,17 @@ function StreakTickets({
 								<span>
 									Report {entry.day} days in a row: {entry.reward}.
 								</span>
-								<Meter max={entry.day} value={Math.min(punched, entry.day)} />
-								<small>
-									{Math.min(punched, entry.day)} of {entry.day} days
-								</small>
+								{duty ? (
+									<>
+										<Meter
+											max={entry.day}
+											value={Math.min(punched, entry.day)}
+										/>
+										<small>
+											{Math.min(punched, entry.day)} of {entry.day} days
+										</small>
+									</>
+								) : null}
 							</div>
 							<span
 								className="rn-slip__pay rn-slip__pay--art dd-pay"
@@ -190,6 +205,51 @@ export function DailyDutyCard({
 	);
 }
 
+/** Daily duty with no card to show: signed out, what it pays; else the card
+ * on its way, or why it is not here and another try. */
+export function DailyDutyWait({
+	authenticated,
+	failed,
+	onRetry,
+	values,
+}: {
+	authenticated: boolean;
+	failed: boolean;
+	onRetry: () => void;
+	values: TunableValues;
+}) {
+	const zone = useTimeZone();
+	let body = (
+		<SkelLines
+			height={40}
+			label="Fetching your time card"
+			widths={["100%", "100%", "100%", "60%"]}
+		/>
+	);
+	if (!authenticated) {
+		body = (
+			<>
+				<p className="dd-how">{dutyHowLine(values)}</p>
+				<StreakTickets duty={null} values={values} />
+			</>
+		);
+	} else if (failed) {
+		body = (
+			<EmptyState title="Could not load your time card">
+				<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
+					Try again
+				</button>
+			</EmptyState>
+		);
+	}
+	return (
+		<section aria-label="Daily duty" className="dd" id="daily-duty">
+			<Rule>{resetNote(zone)}</Rule>
+			{body}
+		</section>
+	);
+}
+
 export function DailyDutyBoard({
 	authenticated,
 	name,
@@ -198,7 +258,8 @@ export function DailyDutyBoard({
 	name: string;
 }) {
 	const zone = useTimeZone();
-	const { busy, duty, punch, steam } = useDailyDuty(authenticated);
+	const { busy, duty, failed, punch, refresh, steam } =
+		useDailyDuty(authenticated);
 	const values = useDutyTunables();
 	const loaded = duty !== null;
 	// A link to /contracts#daily-duty lands on the card once it is drawn.
@@ -218,21 +279,28 @@ export function DailyDutyBoard({
 		);
 	}
 	if (!duty) {
-		return null;
+		return (
+			<DailyDutyWait
+				authenticated={authenticated}
+				failed={failed}
+				onRetry={refresh}
+				values={values}
+			/>
+		);
 	}
 
-	// The day this punch counts as, read before the card moves on.
-	const day = duty.streak + 1;
 	async function report(): Promise<boolean> {
-		const ok = await punch();
-		if (ok) {
+		const card = await punch();
+		if (card) {
 			playSound("item-paper");
-			toast.success(dutyPunchedLine(day, values));
+			// The day the API counted: a missed day can have reset the streak
+			// since this page last read the card.
+			toast.success(dutyPunchedLine(card.streak, values));
 		} else {
 			playSound("error");
 			toast.error("Could not punch in. Try again in a minute.");
 		}
-		return ok;
+		return card !== null;
 	}
 
 	return (

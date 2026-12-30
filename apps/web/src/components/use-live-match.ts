@@ -18,6 +18,7 @@ import {
 	isAotSide,
 	isPlaylistId,
 	isServerLocationId,
+	liveMatchSeconds,
 	parseLiveRadar,
 	TF_CLASS_IDS,
 } from "@renown/game-data";
@@ -38,6 +39,17 @@ export const LAUNCH_WATCH_MS = 180_000;
 
 /** After this long without a report the board says the signal is lost. */
 export const LIVE_LOST_AFTER_MS = 30_000;
+
+/** The board's clock. Once the signal is lost it stops where it got to. */
+export function boardSeconds(
+	match: Pick<LiveMatch, "phase" | "playedSeconds" | "startedAt" | "updatedAt">,
+	now: number
+): number {
+	return liveMatchSeconds(
+		match,
+		Math.min(now, Date.parse(match.updatedAt) + LIVE_LOST_AFTER_MS)
+	);
+}
 
 const PHASES: readonly LiveMatchPhase[] = ["setup", "wave", "won", "lost"];
 
@@ -175,7 +187,10 @@ export function parseLiveMatch(
 		haul: count(match.haul),
 		location: isServerLocationId(match.location) ? match.location : null,
 		mapId,
-		maxPlayers: Math.max(players.length, count(match.maxPlayers)),
+		maxPlayers: Math.max(
+			players.filter((player) => !player.bot).length,
+			count(match.maxPlayers)
+		),
 		missionTitle: filledText(match.missionTitle) ?? "",
 		mode,
 		phase: PHASES.includes(match.phase as LiveMatchPhase)

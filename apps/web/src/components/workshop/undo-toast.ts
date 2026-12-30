@@ -11,10 +11,11 @@ const open = new Set<number | string>();
 export function offerUndo(
 	what: string,
 	edit: Edit,
-	putBack: (mission: PlayerMission) => PlayerMission
+	putBack: (mission: PlayerMission) => PlayerMission,
+	said = `${what} removed.`
 ): void {
 	open.add(
-		toast(`${what} removed.`, {
+		toast(said, {
 			action: {
 				label: "Undo",
 				onClick: () => {

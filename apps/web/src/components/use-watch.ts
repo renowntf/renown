@@ -19,6 +19,7 @@ import {
 } from "@renown/game-data";
 import { useContext, useEffect, useState } from "react";
 
+import { answersInOrder } from "./answers-in-order";
 import { followStream } from "./chat/event-stream";
 import { parseLiveMatch, SETUP_POLL_MS } from "./use-live-match";
 import { WatchSeed } from "./watch-seed";
@@ -28,6 +29,9 @@ const MATCH_POLL_MS = 10_000;
 /** A game server that crashed says no change, so the list is asked for anyway
  * while the page is in view. */
 export const LIST_POLL_MS = 60_000;
+/** A match's timer in the list runs on until the next answer is due, a moment
+ * more for a slow one. */
+export const LIST_CLOCK_REACH_MS = LIST_POLL_MS + 15_000;
 
 async function readJson(path: string, signal: AbortSignal): Promise<unknown> {
 	const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
@@ -92,6 +96,26 @@ export function keepListFresh(
 	};
 }
 
+/** Asks for the list and shows each answer, never an older one after a newer
+ * one. */
+export function watchListAsker(
+	show: (list: WatchListAnswer) => void,
+	signal: AbortSignal
+): () => Promise<void> {
+	const nextAnswer = answersInOrder();
+	return async () => {
+		const isNews = nextAnswer();
+		try {
+			const next = parseWatchList(await readJson(WATCH_LIST_PATH, signal));
+			if (next && isNews()) {
+				show(next);
+			}
+		} catch {
+			// Kept: the last list stays until the next answer.
+		}
+	};
+}
+
 /**
  * The running public matches and the last finished ones. Null until the
  * first answer, unless the page came with one (watch-seed.tsx); a failed ask
@@ -105,18 +129,7 @@ export function useWatchList(enabled = true): WatchListAnswer | null {
 			return;
 		}
 		const controller = new AbortController();
-		async function refresh() {
-			try {
-				const next = parseWatchList(
-					await readJson(WATCH_LIST_PATH, controller.signal)
-				);
-				if (next) {
-					setAnswer(next);
-				}
-			} catch {
-				// Kept: the last list stays until the next answer.
-			}
-		}
+		const refresh = watchListAsker(setAnswer, controller.signal);
 		const stop = keepListFresh(() => void refresh());
 		return () => {
 			controller.abort();
@@ -131,6 +144,64 @@ export type WatchedMatch =
 	| { state: "gone" }
 	| { match: LiveMatch; state: "live" };
 
+/** Asks for one public match over and over, and at once when it changed. It
+ * shows each answer, never an older one after a newer one. */
+export function followWatchMatch(
+	serverId: string,
+	show: (watched: WatchedMatch) => void,
+	follow = followListChanges
+): () => void {
+	const controller = new AbortController();
+	const nextAnswer = answersInOrder();
+	let timer: number | undefined;
+	// Between waves, who is ready and the countdown move every second.
+	let delay = MATCH_POLL_MS;
+	async function refresh() {
+		window.clearTimeout(timer);
+		if (document.visibilityState !== "hidden") {
+			const isNews = nextAnswer();
+			try {
+				const match = parseLiveMatch(
+					await readJson(watchMatchApiPath(serverId), controller.signal)
+				);
+				if (isNews()) {
+					delay = match?.phase === "setup" ? SETUP_POLL_MS : MATCH_POLL_MS;
+					show(match ? { match, state: "live" } : { state: "gone" });
+				}
+			} catch (error) {
+				if (error instanceof Error && error.name === "AbortError") {
+					return;
+				}
+				// Refused (a bad address): no such match. Anything else is
+				// asked again on the next turn.
+				if (
+					error instanceof Error &&
+					error.message.startsWith("HTTP 4") &&
+					isNews()
+				) {
+					show({ state: "gone" });
+				}
+			}
+		}
+		// Two asks at once leave one timer, not two.
+		window.clearTimeout(timer);
+		timer = window.setTimeout(refresh, delay);
+	}
+	void refresh();
+	const stop = follow((changed) => {
+		if (changed === null || changed === serverId) {
+			void refresh();
+		}
+	});
+	document.addEventListener("visibilitychange", refresh);
+	return () => {
+		controller.abort();
+		window.clearTimeout(timer);
+		stop();
+		document.removeEventListener("visibilitychange", refresh);
+	};
+}
+
 /** One public match by its server, as the live board draws it. */
 export function useWatchMatch(serverId: string | null): WatchedMatch {
 	const [shown, setShown] = useState<{
@@ -141,48 +212,9 @@ export function useWatchMatch(serverId: string | null): WatchedMatch {
 		if (!serverId) {
 			return;
 		}
-		const controller = new AbortController();
-		let timer: number | undefined;
-		// Between waves, who is ready and the countdown move every second.
-		let delay = MATCH_POLL_MS;
-		async function refresh() {
-			window.clearTimeout(timer);
-			if (document.visibilityState !== "hidden") {
-				try {
-					const match = parseLiveMatch(
-						await readJson(watchMatchApiPath(serverId ?? ""), controller.signal)
-					);
-					delay = match?.phase === "setup" ? SETUP_POLL_MS : MATCH_POLL_MS;
-					setShown({
-						serverId: serverId ?? "",
-						watched: match ? { match, state: "live" } : { state: "gone" },
-					});
-				} catch (error) {
-					if (error instanceof Error && error.name === "AbortError") {
-						return;
-					}
-					// Refused (a bad address): no such match. Anything else is
-					// asked again on the next turn.
-					if (error instanceof Error && error.message.startsWith("HTTP 4")) {
-						setShown({ serverId: serverId ?? "", watched: { state: "gone" } });
-					}
-				}
-			}
-			timer = window.setTimeout(refresh, delay);
-		}
-		void refresh();
-		const stop = followListChanges((changed) => {
-			if (changed === null || changed === serverId) {
-				void refresh();
-			}
-		});
-		document.addEventListener("visibilitychange", refresh);
-		return () => {
-			controller.abort();
-			window.clearTimeout(timer);
-			stop();
-			document.removeEventListener("visibilitychange", refresh);
-		};
+		return followWatchMatch(serverId, (watched) =>
+			setShown({ serverId, watched })
+		);
 	}, [serverId]);
 	return shown && shown.serverId === serverId
 		? shown.watched

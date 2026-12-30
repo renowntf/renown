@@ -7,6 +7,7 @@ import {
 	readPlayerMission,
 } from "@renown/game-data";
 
+import type { MissionDraft } from "./mission-draft";
 import {
 	missionSaver,
 	RETRY_PAUSE_MS,
@@ -39,9 +40,18 @@ function own(mission: PlayerMission, revision: number): OwnPlayerMission {
 
 /** An editor on an API that keeps one mission, as the real one does: a save
  * names the revision it changes, and only the newest one may be changed. */
-function workshop(stored: OwnPlayerMission | null = null) {
+function workshop(
+	stored: OwnPlayerMission | null = null,
+	sentBefore: PlayerMission[] = []
+) {
+	const kept: (MissionDraft | null)[] = [];
+	const moved: string[] = [];
 	const api = {
 		fates: [] as Fate[],
+		/** The mission's id is another account's. */
+		foreign: false,
+		/** Answers wait for this. */
+		gate: null as Promise<void> | null,
 		readable: true,
 		sent: [] as string[],
 		stored,
@@ -53,6 +63,9 @@ function workshop(stored: OwnPlayerMission | null = null) {
 		if (fate === "away") {
 			return { kind: "later", message: "Offline." };
 		}
+		if (api.foreign) {
+			return { kind: "taken", message: "There is no such mission" };
+		}
 		if ((api.stored?.revision ?? 0) !== revision) {
 			return { kind: "changed", message: "Changed somewhere else." };
 		}
@@ -60,20 +73,35 @@ function workshop(stored: OwnPlayerMission | null = null) {
 		if ("problem" in read) {
 			return { kind: "refused", message: read.problem, over: false };
 		}
-		api.stored = own(read.value, revision + 1);
+		const title = read.value.title.replace("badword", "*******");
+		api.stored = own({ ...read.value, title }, revision + 1);
 		return fate === "lost"
 			? { kind: "later", message: "Offline." }
 			: { kind: "saved", own: api.stored };
 	};
 	const saver = missionSaver({
 		mission: stored?.mission ?? MISSION,
+		onKeep: (draft) => kept.push(draft),
 		onSaved: () => undefined,
 		onState: (state) => states.push(state),
+		onTaken: (made) => moved.push(made.title),
 		read: () => Promise.resolve(api.readable ? api.stored : null),
 		revision: stored?.revision ?? 0,
-		send: (mission, revision) => Promise.resolve(answer(mission, revision)),
+		send: async (mission, revision) => {
+			if (api.gate) {
+				await api.gate;
+			}
+			return answer(mission, revision);
+		},
+		sent: sentBefore,
 	});
-	return { api, saver, state: () => states.at(-1) };
+	return {
+		api,
+		kept: () => kept.at(-1),
+		moved,
+		saver,
+		state: () => states.at(-1),
+	};
 }
 
 /** Lets the answers that are there arrive. */
@@ -175,6 +203,16 @@ describe("a save that does not get through", () => {
 		expect(saver.revision()).toBe(api.stored?.revision as number);
 	});
 
+	test("with a blocked word masked in it, is not taken for another tab's", async () => {
+		const { api, saver, state } = workshop();
+		api.fates = ["lost"];
+		saver.edit(called("My badword mission"));
+		await wait(SAVE_PAUSE_MS);
+		expect(api.stored?.mission.title).toBe("My ******* mission");
+		await wait(RETRY_PAUSE_MS);
+		expect(state()).toEqual({ kind: "saved" });
+	});
+
 	test("an older one that did get there does not stop the newest", async () => {
 		const { api, saver, state } = workshop();
 		api.fates = ["lost", "away"];
@@ -241,6 +279,101 @@ describe("a newer version from another tab", () => {
 		await wait(RETRY_PAUSE_MS);
 		expect(state()).toMatchObject({ kind: "refused", over: true });
 		expect(api.stored.mission.title).toBe("Other tab");
+	});
+});
+
+describe("what the tab keeps until it is saved", () => {
+	test("each change, until all of them are saved", async () => {
+		const { api, kept, saver } = workshop();
+		const slow = Promise.withResolvers<void>();
+		api.gate = slow.promise;
+		saver.edit(called("First"));
+		expect(kept()).toEqual({ mission: called("First"), revision: 0, sent: [] });
+		jest.advanceTimersByTime(SAVE_PAUSE_MS);
+		saver.edit(called("Second"));
+		// A refresh here: the API may have the first by then, or not.
+		expect(kept()).toEqual({
+			mission: called("Second"),
+			revision: 0,
+			sent: [called("First")],
+		});
+		slow.resolve();
+		await settle();
+		expect(kept()).toMatchObject({ mission: called("Second"), revision: 1 });
+		await wait(SAVE_PAUSE_MS);
+		expect(kept()).toBeNull();
+	});
+
+	test("a closed editor that could not save leaves its work there", async () => {
+		const { api, kept, saver } = workshop(own(called("Mine"), 3));
+		api.fates = ["away"];
+		saver.edit(called("Newer"));
+		expect(await saver.stop()).toBe(false);
+		expect(kept()).toMatchObject({ mission: called("Newer"), revision: 3 });
+	});
+
+	test("the next editor goes on from it, whichever save got there", async () => {
+		const { api, saver, state } = workshop(own(called("Mine"), 3), [
+			called("On its way"),
+		]);
+		saver.edit(called("Newer"));
+		// The save of the page before the refresh arrives only now.
+		api.stored = own(called("On its way"), 4);
+		await wait(SAVE_PAUSE_MS);
+		expect(state()).toEqual({ kind: "saved" });
+		expect(api.stored.mission.title).toBe("Newer");
+	});
+
+	test("closing asks first when the last change cannot be sent", async () => {
+		const { api, saver } = workshop();
+		expect(saver.atRisk()).toBe(false);
+		const slow = Promise.withResolvers<void>();
+		api.gate = slow.promise;
+		saver.edit(called("First"));
+		// Sent as the page goes away.
+		expect(saver.atRisk()).toBe(false);
+		jest.advanceTimersByTime(SAVE_PAUSE_MS);
+		expect(saver.atRisk()).toBe(false);
+		saver.edit(called("Second"));
+		expect(saver.atRisk()).toBe(true);
+		slow.resolve();
+		await settle();
+		api.fates = ["away"];
+		await wait(SAVE_PAUSE_MS);
+		expect(saver.atRisk()).toBe(true);
+		await wait(RETRY_PAUSE_MS);
+		expect(saver.atRisk()).toBe(false);
+	});
+});
+
+test("a new mission on somebody else's address moves, with every change", async () => {
+	const { api, kept, moved, saver } = workshop();
+	api.foreign = true;
+	saver.edit(called("Mine"));
+	await wait(SAVE_PAUSE_MS);
+	saver.edit(called("Mine too"));
+	expect(moved).toEqual(["Mine", "Mine too"]);
+	expect(kept()).toBeNull();
+	await wait(RETRY_PAUSE_MS * 3);
+	expect(api.sent).toHaveLength(1);
+});
+
+describe("back in a tab that was left open", () => {
+	test("it goes on from the newer save of the other tab", async () => {
+		const { api, saver, state } = workshop(own(called("Mine"), 1));
+		api.stored = own(called("Other tab"), 2);
+		expect(saver.adopt(api.stored)).toBe(true);
+		saver.edit(called("Old tab"));
+		await wait(SAVE_PAUSE_MS);
+		expect(state()).toEqual({ kind: "saved" });
+		expect(api.stored.mission.title).toBe("Old tab");
+	});
+
+	test("but never over work of its own, nor from an older save", async () => {
+		const { saver } = workshop(own(called("Mine"), 2));
+		expect(saver.adopt(own(called("Older"), 1))).toBe(false);
+		saver.edit(called("Typed here"));
+		expect(saver.adopt(own(called("Other tab"), 3))).toBe(false);
 	});
 });
 

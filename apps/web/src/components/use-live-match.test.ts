@@ -57,6 +57,43 @@ describe("reading the match", () => {
 	});
 });
 
+describe("room on the server", () => {
+	test("grows for a crowd of mercs, never for the bots that fill the seats", () => {
+		const people = (many: number, bot: boolean) =>
+			Array.from({ length: many }, (_, index) => ({
+				bot,
+				displayName: `Merc ${index}`,
+			}));
+		const most = (players: unknown[]) =>
+			live.parseLiveMatch({
+				match: { ...answer(players).match, maxPlayers: 6 },
+			})?.maxPlayers;
+		expect(most([...people(3, false), ...people(5, true)])).toBe(6);
+		expect(most(people(8, false))).toBe(8);
+	});
+});
+
+describe("the board's clock", () => {
+	const match = {
+		phase: "wave",
+		playedSeconds: 100,
+		startedAt: "2026-12-14T10:00:00.000Z",
+		updatedAt: "2026-12-14T10:05:00.000Z",
+	} as const;
+	const after = (seconds: number, over: object = {}) =>
+		live.boardSeconds(
+			{ ...match, ...over },
+			Date.parse(match.updatedAt) + seconds * 1000
+		);
+
+	test("runs until the signal is lost, then stands still and never goes back", () => {
+		expect([0, 10, 30, 31, 300].map((seconds) => after(seconds))).toEqual([
+			100, 110, 130, 130, 130,
+		]);
+		expect(after(31, { playedSeconds: null })).toBe(330);
+	});
+});
+
 describe("an Attack on Teufort match", () => {
 	test("keeps the side the server reported, and none it does not know", () => {
 		const body = answer([{ displayName: "Ana" }]);

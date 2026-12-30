@@ -271,7 +271,11 @@ export function registerLiveWatchRoutes(app: Hono<AppEnv>): void {
 						.run((db) => readWatchRecent(db, now))
 						.pipe(Effect.orElseSucceed((): WatchRecentMatch[] => [])),
 				]);
-				const answer: WatchListAnswer = { matches, recent };
+				const answer: WatchListAnswer = {
+					matches,
+					recent,
+					serverTime: new Date(now).toISOString(),
+				};
 				return c.json(answer, 200, PUBLIC);
 			})
 		)

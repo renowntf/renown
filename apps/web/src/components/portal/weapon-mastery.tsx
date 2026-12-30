@@ -4,8 +4,8 @@
 // Loadout lists the selected class's weapons by slot, Contracts shows the
 // open steps closest to done, and a merc's public page shows their best
 // weapons. Each weapon wears its Strange rank in its name, and a mastered
-// one sits in an Australium frame. Every section hides while the API has no
-// answer.
+// one sits in an Australium frame. Without an answer from the API Contracts
+// offers another try; the other sections hide.
 
 import type { MasteryClassId, Tf2Weapon } from "@renown/game-data";
 import {
@@ -23,7 +23,7 @@ import { useBoardShown } from "../board-gate";
 import { ClassMark } from "../class-mark";
 
 import { useLevels } from "../use-levels";
-import { useWeaponMastery } from "../use-weapon-mastery";
+import { useWeaponMastery, useWeaponMasteryTries } from "../use-weapon-mastery";
 import {
 	closestSteps,
 	isMastered,
@@ -40,7 +40,7 @@ import {
 	wideTitles,
 } from "../weapon-mastery-view";
 import { WeaponLevelTag } from "./class-levels";
-import { formatNumber, Meter, Rule } from "./shared";
+import { EmptyState, formatNumber, Meter, Rule } from "./shared";
 import { tipStyle, useSlotTip } from "./slot-tip";
 
 import "../../styles/mastery.css";
@@ -358,10 +358,19 @@ export function WeaponMasteryBoard({
 }: {
 	authenticated: boolean;
 }) {
-	const answer = useWeaponMastery(authenticated);
+	const { answer, done, retry } = useWeaponMasteryTries(authenticated);
 	const [classId, setClassId] = useState<MasteryClassId | null>(null);
 	if (!answer) {
-		return null;
+		return authenticated && done ? (
+			<section aria-label="Weapon mastery" className="cm-board wm-board">
+				<Rule>Weapon mastery</Rule>
+				<EmptyState title="Could not load weapon mastery">
+					<button className="rn-btn rn-btn--sm" onClick={retry} type="button">
+						Try again
+					</button>
+				</EmptyState>
+			</section>
+		) : null;
 	}
 	const steps = closestSteps(answer, classId);
 	return (

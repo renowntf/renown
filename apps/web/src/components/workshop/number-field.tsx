@@ -2,9 +2,12 @@
 
 // A whole number with bounds, typed. While it is typed the box shows what
 // the maker writes; the mission only ever gets a number inside the bounds,
-// and the box shows that one once they leave it.
+// and the box shows that one once they leave it. A number outside them says
+// which bound it was put back to.
 
 import { useState } from "react";
+
+import { typedNumber } from "./mission-edits";
 
 export function NumberField({
 	label,
@@ -25,6 +28,7 @@ export function NumberField({
 	value: number;
 }) {
 	const [typed, setTyped] = useState<string | null>(null);
+	const [put, setPut] = useState<ReturnType<typeof typedNumber> | null>(null);
 	return (
 		<label className="ws-field">
 			<span>{label}</span>
@@ -36,9 +40,10 @@ export function NumberField({
 				onBlur={() => setTyped(null)}
 				onChange={({ target }) => {
 					setTyped(target.value);
-					const number = Math.round(target.valueAsNumber);
-					if (Number.isFinite(number)) {
-						onChange(Math.min(max, Math.max(min, number)));
+					if (Number.isFinite(target.valueAsNumber)) {
+						const next = typedNumber(target.valueAsNumber, { max, min });
+						setPut(next);
+						onChange(next.value);
 					}
 				}}
 				onFocus={onFocus}
@@ -46,6 +51,9 @@ export function NumberField({
 				type="number"
 				value={typed ?? String(value)}
 			/>
+			{put?.bound && put.value === value ? (
+				<small role="status">{put.bound}</small>
+			) : null}
 		</label>
 	);
 }

@@ -13,6 +13,7 @@ import {
 	SearchDialogOverlay,
 	type SharedProps,
 } from "fumadocs-ui/components/dialog/search";
+import { useState } from "react";
 
 import { useBackCloses, usePhone } from "@/lib/back-closes";
 import { useKeyboardRoom } from "@/lib/keyboard-room";
@@ -22,8 +23,13 @@ import { useKeyboardRoom } from "@/lib/keyboard-room";
 // (styles/drawers.css), sitting on the on-screen keyboard while it is up.
 const client = fetchClient({ api: "/api/search" });
 
+const NO_HITS: [] = [];
+
 export default function DocsSearch(props: SharedProps) {
-	const { search, setSearch, query } = useDocsSearch({ client });
+	/** Counts the presses of Try again: a new number asks the same words anew. */
+	const [turn, setTurn] = useState(0);
+	const { search, setSearch, query } = useDocsSearch({ client }, [turn]);
+	const failed = Boolean(query.error) && !query.isLoading;
 	useKeyboardRoom(props.open);
 	// On a phone, Back closes the search drawer and the page stays.
 	useBackCloses(usePhone() && props.open, () => props.onOpenChange(false));
@@ -44,9 +50,31 @@ export default function DocsSearch(props: SharedProps) {
 				</SearchDialogHeader>
 				<SearchDialogList
 					className="rn-search-drawer__list"
-					items={query.data === "empty" ? null : query.data}
+					// Not the hits of the words before, when the new ones got no answer.
+					items={failed ? NO_HITS : query.data === "empty" ? null : query.data}
+					{...(failed
+						? { Empty: () => <NoAnswer onRetry={() => setTurn(turn + 1)} /> }
+						: {})}
 				/>
 			</SearchDialogContent>
 		</SearchDialog>
+	);
+}
+
+function NoAnswer({ onRetry }: { onRetry: () => void }) {
+	return (
+		<div
+			className="flex flex-col items-center gap-3 py-10 text-center text-sm"
+			role="alert"
+		>
+			<p>The search did not answer. Check your connection and try again.</p>
+			<button
+				className="rounded-md border px-3 py-1.5 font-medium"
+				onClick={onRetry}
+				type="button"
+			>
+				Try again
+			</button>
+		</div>
 	);
 }

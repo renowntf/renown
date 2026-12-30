@@ -11,6 +11,24 @@ export function isDeployed(player: LiveMatchPlayer): boolean {
 	return (player.team ?? "merc") === "merc";
 }
 
+/** How many people are in the match. Bots only keep seats warm: one steps
+ * out for every merc who joins, so they never count as mercs. */
+export function peopleIn(players: readonly LiveMatchPlayer[]): number {
+	return players.filter((player) => !player.bot).length;
+}
+
+/** "3 mercs", or "1 merc, 4 bots" while bots fill the team. */
+export function squadLine(players: readonly LiveMatchPlayer[]): string {
+	const mercs = peopleIn(players);
+	const bots = players.length - mercs;
+	return [
+		`${mercs} ${mercs === 1 ? "merc" : "mercs"}`,
+		bots > 0 ? `${bots} ${bots === 1 ? "bot" : "bots"}` : null,
+	]
+		.filter(Boolean)
+		.join(", ");
+}
+
 /** Where a merc is, for their row: their class, or what they are still
  * doing before they play. */
 export function mercStanding(player: LiveMatchPlayer): string {

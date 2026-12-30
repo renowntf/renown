@@ -146,18 +146,22 @@ export function registerEventRoutes(app: Hono<AppEnv>): void {
 						streamTuning.heartbeatMs
 					);
 					try {
+						const startId = eventBus().lastId;
 						await stream.writeSSE({
 							data: ownMessage(EVENT_READY, {
-								lastId: String(eventBus().lastId),
+								lastId: String(startId),
 								topics,
 							}),
+							// A new stream has its place from the start: a browser that
+							// loses it before the first event comes back to here.
+							...(afterId === null ? { id: String(startId) } : {}),
 							retry: 3000,
 						});
 						if (closed) {
 							return;
 						}
 						const opened = eventBus().subscribe([...resolved.keys()], send, {
-							afterId,
+							afterId: afterId ?? startId,
 						});
 						subscription = opened;
 						if (!opened.resumed) {

@@ -2,12 +2,16 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import type { LiveMatch, LiveMatchPlayer } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type * as SquadRules from "./live-board-rules";
+import type * as SquadModule from "./live-board-squad";
 import type * as BoardModule from "./live-scoreboard";
 import type * as RulesModule from "./live-scoreboard-rules";
 
 // The live match's full scoreboard: every merc on RED with what the game
 // server reports, and no column it never sent.
 
+let bestStats: typeof SquadRules.bestStats;
+let LiveSquad: typeof SquadModule.LiveSquad;
 let ScoreboardButton: typeof BoardModule.ScoreboardButton;
 let ScoreboardTable: typeof BoardModule.ScoreboardTable;
 let rules: typeof RulesModule;
@@ -15,6 +19,8 @@ let rules: typeof RulesModule;
 beforeAll(async () => {
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ ScoreboardButton, ScoreboardTable } = await import("./live-scoreboard"));
+	({ bestStats } = await import("./live-board-rules"));
+	({ LiveSquad } = await import("./live-board-squad"));
 	rules = await import("./live-scoreboard-rules");
 }, 30_000);
 
@@ -87,6 +93,30 @@ const FULL = [
 	}),
 ];
 
+describe("the squad beside the map", () => {
+	const squad = (players: LiveMatchPlayer[]) =>
+		renderToStaticMarkup(
+			<LiveSquad
+				address={null}
+				best={bestStats(players)}
+				match={{ ...matchOf(players), maxPlayers: 6 }}
+				players={players}
+			/>
+		);
+
+	test("a bot is no merc and takes no merc's place", () => {
+		const html = squad(FULL);
+		expect(html).toContain("2 mercs, 1 bot");
+		expect(html).toContain("Room for 4 more mercs");
+	});
+
+	test("without bots it says only the mercs", () => {
+		const html = squad([merc("3", "Ana")]);
+		expect(html).toContain("1 merc<");
+		expect(html).toContain("Room for 5 more mercs");
+	});
+});
+
 describe("the live scoreboard", () => {
 	test("a server before the full board shows only the columns it sends", () => {
 		const keys = rules
@@ -140,7 +170,7 @@ describe("the live scoreboard", () => {
 		);
 		expect(html).toContain('data-testid="live-scoreboard-open"');
 		expect(html).toContain("<dialog");
-		expect(html).toContain("Disintegration · Wave 3 of 7 · 3 mercs");
+		expect(html).toContain("Disintegration · Wave 3 of 7 · 2 mercs, 1 bot");
 		expect(renderToStaticMarkup(<ScoreboardButton match={matchOf([])} />)).toBe(
 			""
 		);

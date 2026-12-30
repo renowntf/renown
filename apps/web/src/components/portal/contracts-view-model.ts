@@ -3,6 +3,8 @@
 
 import type { PortalSnapshot } from "@renown/game-data";
 
+import { findsWords } from "@/lib/find-words";
+
 import { DIFFICULTY_LABELS } from "../playlist-data";
 
 export type Mission = PortalSnapshot["missionCatalog"][number];
@@ -148,11 +150,8 @@ export function passes(
 	filters: MissionFilters,
 	skip?: "difficulties" | "maps"
 ): boolean {
-	const words = filters.query.trim().toLowerCase();
-	if (
-		words &&
-		!`${row.entry.name} ${row.mapLabel}`.toLowerCase().includes(words)
-	) {
+	const names = [row.entry.name, row.mapLabel, row.entry.mapId];
+	if (!findsWords(filters.query, names)) {
 		return false;
 	}
 	if (filters.rotation && !row.rotation) {

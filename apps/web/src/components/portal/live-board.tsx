@@ -22,7 +22,6 @@ import {
 	findMapById,
 	isEndlessSurvival,
 	liveMatchNow,
-	liveMatchSeconds,
 	watchMatchPath,
 } from "@renown/game-data";
 import Image from "next/image";
@@ -34,7 +33,7 @@ import {
 	mapHeroImage,
 	windowModifiers,
 } from "../playlist-data";
-import { LIVE_LOST_AFTER_MS } from "../use-live-match";
+import { boardSeconds, LIVE_LOST_AFTER_MS } from "../use-live-match";
 import { AotTags } from "./aot-tags";
 import { hasRadarMap, RadarBoard } from "./live-board-radar";
 import {
@@ -84,10 +83,7 @@ export function LiveBoard({
 		Math.round((now - Date.parse(match.updatedAt)) / 1000)
 	);
 	// Play time only: the clock stands still in setup and the ready-up wait.
-	const elapsed = liveMatchSeconds(
-		match,
-		lost ? Date.parse(match.updatedAt) : now
-	);
+	const elapsed = boardSeconds(match, now);
 	const playlist = playlists.find(
 		(state) => state.playlist.id === match.playlistId
 	);

@@ -86,6 +86,15 @@ describe("watch list", () => {
 		expect(parseWatchList({})).toEqual({ matches: [], recent: [] });
 	});
 
+	test("knows how far the device's clock is from the API's", () => {
+		const serverTime = "2026-12-12T10:05:00.000Z";
+		const deviceNow = Date.parse(serverTime) + 300_000;
+		expect(parseWatchList({ serverTime }, deviceNow)?.skewMs).toBe(-300_000);
+		expect(parseWatchList({ serverTime: "noon" }, deviceNow)?.skewMs).toBe(
+			undefined
+		);
+	});
+
 	test("names the topic and the pages of a server", () => {
 		expect(watchRadarTopic("ex-01")).toBe("watch:ex-01");
 		expect(watchMatchPath("ex-01")).toBe("/live/ex-01");
