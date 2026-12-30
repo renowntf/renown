@@ -33,6 +33,11 @@
 	text-transform: uppercase;
 }
 
+/* While the level boards are closed no row has a board link. */
+.ml-section:not(:has(.ml-class__top > .lb-link)) .ml-head {
+	padding-right: 22px;
+}
+
 .ml-classes {
 	display: grid;
 	gap: 8px;
