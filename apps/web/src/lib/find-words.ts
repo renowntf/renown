@@ -14,3 +14,15 @@ export function findsWords(typed: string, names: readonly string[]): boolean {
 	const text = names.map(plain).join(" ");
 	return typed.split(SPACES).every((word) => text.includes(plain(word)));
 }
+
+/**
+ * The rule of the search boxes over players: as above, and as typed. Players
+ * have names made of marks alone, which the rule above does not look at.
+ */
+export function findsPlayer(typed: string, name: string): boolean {
+	const asTyped = typed.trim().toLowerCase();
+	return (
+		name.toLowerCase().includes(asTyped) ||
+		(plain(typed) !== "" && findsWords(typed, [name]))
+	);
+}

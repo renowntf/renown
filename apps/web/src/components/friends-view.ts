@@ -10,6 +10,7 @@ import type {
 	SteamFriendStatus,
 } from "@renown/game-data";
 
+import { findsPlayer } from "@/lib/find-words";
 import { partyFull, partyMembers } from "./party-roster";
 import { timeAgo } from "./timer-words";
 
@@ -135,14 +136,9 @@ export function sortFriends(
 		sort = "online",
 	}: { filter?: FriendFilter; sort?: FriendSort } = {}
 ): readonly SteamFriend[] {
-	const needle = query.trim().toLowerCase();
 	const test = FILTER_TESTS[filter];
 	return friends
-		.filter(
-			(friend) =>
-				test(friend) &&
-				(!needle || friend.displayName.toLowerCase().includes(needle))
-		)
+		.filter((friend) => test(friend) && findsPlayer(query, friend.displayName))
 		.sort(
 			(a, b) =>
 				Number(b.onRenown) - Number(a.onRenown) ||

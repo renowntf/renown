@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { findsWords } from "./find-words";
+import { findsPlayer, findsWords } from "./find-words";
 
 const COAL_TOWN = ["Crash Course", "Coal Town", "mvm_coaltown"];
 
@@ -38,5 +38,26 @@ describe("the search over missions and items", () => {
 
 	test("does not join the end of one name to the start of the next", () => {
 		expect(findsWords("coursecoal", COAL_TOWN)).toBe(false);
+	});
+});
+
+describe("the search over players", () => {
+	test("finds a name without its accents, spaces and marks", () => {
+		expect(findsPlayer("jose", "José")).toBe(true);
+		expect(findsPlayer("captainsteel", "Captain Steel")).toBe(true);
+		expect(findsPlayer("steel captain", "Captain_Steel")).toBe(true);
+	});
+
+	test("finds a name made of marks as it is typed, and only that one", () => {
+		expect(findsPlayer("***", "~***~")).toBe(true);
+		expect(findsPlayer("***", "Captain Steel")).toBe(false);
+	});
+
+	test("fits every name while nothing is typed", () => {
+		expect(findsPlayer("  ", "José")).toBe(true);
+	});
+
+	test("leaves other names out", () => {
+		expect(findsPlayer("jose", "Captain Steel")).toBe(false);
 	});
 });

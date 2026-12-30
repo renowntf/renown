@@ -317,6 +317,9 @@ export function useLocker({
 		if (busy) {
 			return;
 		}
+		// The shelf may have opened on it because it was worn: it stays the one
+		// on the card once it is off, with the note and the button about it.
+		setSelectedId(item.id);
 		setBusy(true);
 		setNote(null);
 		// An Australium weapon has no slot: each one is its own switch.

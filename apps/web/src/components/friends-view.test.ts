@@ -110,6 +110,11 @@ describe("sortFriends", () => {
 		expect(sortFriends(FRIENDS, "nobody")).toEqual([]);
 	});
 
+	test("finds a friend without the accents of their name", () => {
+		const jose = friend("José", "online", true);
+		expect(names(sortFriends([...FRIENDS, jose], "jose"))).toEqual(["José"]);
+	});
+
 	test("filters by each chip", () => {
 		const shown = (filter: Parameters<typeof sortFriends>[2]) =>
 			names(sortFriends(FRIENDS, "", filter));

@@ -13,6 +13,7 @@ import {
 } from "@renown/game-data";
 import { type ReactNode, useState } from "react";
 
+import { findsWords } from "@/lib/find-words";
 import { zoneWords } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { formatWhen } from "./admin-api";
@@ -64,12 +65,10 @@ function MissionPicker({
 	replacing: RotationEntry | null;
 }) {
 	const [query, setQuery] = useState("");
-	const words = query.trim().toLowerCase();
 	const choices = pool.filter(
 		(entry) =>
 			!ids.includes(entry.id) &&
-			(words === "" ||
-				`${entry.title} ${entry.subtitle}`.toLowerCase().includes(words))
+			findsWords(query, [entry.title, entry.subtitle])
 	);
 	return (
 		<StaffSheet
@@ -87,7 +86,9 @@ function MissionPicker({
 			</div>
 			{choices.length === 0 ? (
 				<p className="admin-chat__empty">
-					{words ? "No mission matches." : "Every mission is in this window."}
+					{query.trim()
+						? "No mission matches."
+						: "Every mission is in this window."}
 				</p>
 			) : (
 				<ul className="admin-rotations__pool" data-testid="rotation-pool">
