@@ -151,3 +151,14 @@ figure.shiki button {
 	color: var(--rn-ink);
 	background: rgba(42, 39, 37, 0.1);
 }
+
+/* Less air beside each column on a phone, so more of a table is on the screen. */
+@media (max-width: 640px) {
+	.prose :where(thead th, tbody td) {
+		padding-inline: 8px;
+	}
+
+	.prose :where(thead th:first-child, tbody td:first-child) {
+		padding-inline-start: 12px;
+	}
+}

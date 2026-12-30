@@ -275,8 +275,9 @@
 	animation: mplan-live 1.6s ease-out infinite;
 }
 
+/* Lighter than the tile, or a dark accent (Escort's purple) is lost on the panel. */
 .mplan__beat[data-tone="live"] .mplan__name {
-	color: var(--mplan-accent);
+	color: color-mix(in srgb, var(--mplan-accent) 55%, #fff);
 }
 
 .mplan__beat[data-tone="locked"] .mplan__tile {

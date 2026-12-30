@@ -2,6 +2,8 @@
 
 .s0-page {
 	display: grid;
+	/* One wide word or button never makes the whole page wider than the phone. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: clamp(56px, 8vw, 96px);
 	width: var(--s0-col);
 	padding-bottom: 60px;

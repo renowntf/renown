@@ -21,7 +21,7 @@ export function GateNote({ className }: { className?: string }) {
 			: "";
 	return (
 		<p className={className} role="status">
-			{line}. Sign-ups are open.{count}
+			{line}. <span>Sign-ups</span> are open.{count}
 		</p>
 	);
 }

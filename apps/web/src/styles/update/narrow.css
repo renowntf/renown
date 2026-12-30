@@ -60,9 +60,8 @@
 	}
 
 	.s0-btn--big {
-		padding: 17px 26px 13px;
-		font-size: 28px;
-		white-space: nowrap;
+		padding: 17px 14px 13px;
+		font-size: clamp(16px, 5.2vw, 28px);
 	}
 }
 

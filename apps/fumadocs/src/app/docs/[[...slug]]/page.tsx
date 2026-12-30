@@ -4,7 +4,6 @@ import {
 	DocsPage,
 	DocsTitle,
 	MarkdownCopyButton,
-	PageLastUpdate,
 	ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { createRelativeLink } from "fumadocs-ui/mdx";
@@ -35,6 +34,14 @@ import {
 	source,
 	type WrittenPage,
 } from "@/lib/source";
+
+/** "30 December 2026": 12/13/2026 and 03/04/2026 read differently by country. */
+const updatedOn = new Intl.DateTimeFormat("en-GB", {
+	day: "numeric",
+	month: "long",
+	timeZone: "UTC",
+	year: "numeric",
+});
 
 function pageJsonLd(page: WrittenPage) {
 	const url = getPageAbsoluteUrl(page);
@@ -152,7 +159,9 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
 			</DocsBody>
 			{feedback ? <PageFeedback /> : null}
 			{page.data.lastModified ? (
-				<PageLastUpdate date={page.data.lastModified} />
+				<p className="text-fd-muted-foreground text-sm">
+					Last updated on {updatedOn.format(page.data.lastModified)}
+				</p>
 			) : null}
 		</DocsPage>
 	);

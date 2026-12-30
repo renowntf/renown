@@ -82,15 +82,19 @@
 
 /* While play is shut: sign-ups are open, the servers are not. */
 .s0-hero__gate {
-	padding: 7px 14px 5px;
-	margin: 4px 0 0;
+	padding: 9px 16px 7px;
+	margin: 14px 0 0;
 	font-family: var(--rn-label);
 	font-size: 17px;
 	line-height: 1.2;
 	color: var(--rn-cream);
 	text-align: center;
+	text-wrap: balance;
 	text-transform: uppercase;
-	background: rgba(23, 19, 17, 0.72);
-	border: 2px dashed rgba(231, 181, 59, 0.6);
+	background: rgba(23, 19, 17, 0.82);
 	border-radius: var(--rn-r-surface);
+}
+
+.s0-hero__gate span {
+	white-space: nowrap;
 }
