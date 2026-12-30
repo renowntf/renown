@@ -8,11 +8,14 @@
 
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 
+import type { PairHalves } from "./lineup-stage-pairs";
 import type { StageTaunt } from "./lineup-stage-taunts";
 
 export interface LineupTaunt extends StageTaunt {
 	/** The merc's key in the lineup: their Steam id, or "you". */
 	mercKey: string;
+	/** The merc who joins it, for a taunt where the two touch. */
+	partner?: { halves: PairHalves | null; mercKey: string };
 }
 
 const EVENT = "renown:lineup-taunt";

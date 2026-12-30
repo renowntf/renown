@@ -192,10 +192,18 @@ export function useLineupCanvas({
 
 	// A taunt started for one of these mercs plays on their model.
 	useLineupTaunts((taunt) => {
-		const column = columns.findIndex(
-			(entry) => entry.kind === "merc" && entry.merc.key === taunt.mercKey
-		);
-		if (column >= 0) {
+		const columnOf = (key: string) =>
+			columns.findIndex(
+				(entry) => entry.kind === "merc" && entry.merc.key === key
+			);
+		const column = columnOf(taunt.mercKey);
+		if (taunt.partner) {
+			const { halves, mercKey } = taunt.partner;
+			void stageRef.current?.playPair(column, columnOf(mercKey), {
+				halves,
+				opening: taunt,
+			});
+		} else if (column >= 0) {
 			void stageRef.current?.playTaunt(column, taunt);
 		}
 	});

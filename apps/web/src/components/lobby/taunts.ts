@@ -49,6 +49,11 @@ export interface LobbyTaunt {
 	/** The classes that have it, for a taunt that is not for all nine. Its
 	 * file is there for these classes only. */
 	classes?: readonly TfClassId[];
+	/** For a taunt where two mercs touch (game-data isTouchTaunt) whose two
+	 * halves have files, "<id>-starter.glb" and "<id>-joiner.glb", for each
+	 * of its classes: how far apart the two stand, in columns. Without it both
+	 * play the opening move, face to face. */
+	halves?: { apart: number };
 	/** Its animation file; "{class}" stands for the merc's class. */
 	file: string;
 	id: string;
@@ -101,7 +106,8 @@ export const LOBBY_TAUNTS: readonly LobbyTaunt[] = [
 	}),
 	// TF2's taunts that need no prop (exported 1 Dec 2026, TF2 build 11278981).
 	// A partner taunt plays its opening move; in a party another merc can join
-	// it, and both do it together (use-party-taunts.ts).
+	// it, and both do it together (use-party-taunts.ts). None has files for its
+	// two halves yet (`halves`).
 	catalogTaunt({
 		id: "commending-clap",
 		line: "A slow, approving clap for a job well done.",

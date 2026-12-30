@@ -22,7 +22,6 @@ import { stagePace } from "@/lib/stage-pace";
 import { warmUp } from "@/lib/stage-warm-up";
 
 import { loadMercKit, mercModelUrl } from "../portal/merc-stage-kit";
-import { facingYaw, RANK_LIFT, rankScale } from "./lineup-rows";
 import {
 	type Built,
 	buildMerc,
@@ -35,23 +34,22 @@ import {
 import { createStageLooks } from "./lineup-stage-look";
 import { stagePoses } from "./lineup-stage-poses";
 import {
-	CLASS_HEIGHTS,
-	CLASS_YAW,
-	columnDepth,
-	FORWARD_SCALE,
+	leavePair,
+	pairClips,
+	type StagePair,
+	startPair,
+} from "./lineup-stage-pairs";
+import { arrangeMercs, placeMerc } from "./lineup-stage-place";
+import {
 	type LineupStage,
-	MERC_HEIGHT,
-	ROW_BACK,
 	STAGE_MARGIN,
 	STAGE_TILT,
-	STAGE_YAW,
 	type StageHead,
 	type StageLayout,
-	TILT_SIN,
 } from "./lineup-stage-sizes";
 import {
 	endTaunt,
-	latestTaunt,
+	latestTurns,
 	type StageTaunt,
 	startTaunt,
 	stepTaunt,
@@ -121,27 +119,8 @@ export async function createLineupStage(
 	/** The mercs on stage now, and built ones off stage for a later call. */
 	let live: Built[] = [];
 	let spare: Built[] = [];
-
-	/** Stands each rank behind the one in front: smaller, and higher on
-	 * screen. The camera has no perspective, so the stage gives the depth
-	 * itself. How high depends on the column's width in pixels (the plates'
-	 * floor is in pixels), so this runs on every resize. */
-	function arrange(unit: number) {
-		for (const built of live) {
-			const { row, scale, shadow, x, z } = built.place;
-			const back = z * scale - row * ROW_BACK;
-			// On screen a point is up by y cos(tilt) - z sin(tilt) columns from
-			// the front rank's feet. A rank's feet belong RANK_LIFT columns
-			// higher per rank, over a floor that shrinks with the rank.
-			const up =
-				row * (RANK_LIFT + (layout.rankLiftPx ?? 0) / unit) +
-				(layout.feetPx * (scale - 1)) / unit -
-				z * scale * TILT_SIN;
-			const y = (up + back * TILT_SIN) / Math.cos(STAGE_TILT);
-			built.holder.position.set(x, y, back);
-			shadow?.position.set(x, y + 0.002, back);
-		}
-	}
+	/** One column in pixels, as last framed. */
+	let columnPx = 1;
 
 	function frame() {
 		const { clientWidth, clientHeight } = canvas;
@@ -165,7 +144,8 @@ export async function createLineupStage(
 		camera.position.set(0, middle + 20 * Math.tan(STAGE_TILT), 20);
 		camera.lookAt(0, middle, 0);
 		camera.updateProjectionMatrix();
-		arrange(unit);
+		columnPx = unit;
+		arrangeMercs(live, layout, unit);
 	}
 
 	// ---------- Drawing on demand ----------
@@ -181,7 +161,7 @@ export async function createLineupStage(
 	let columns = new Map<number, Built>();
 
 	const clipOf = tauntClips(files);
-	const tauntOf = latestTaunt(clipOf);
+	const latest = latestTurns();
 	/** The pose each merc equipped, under any taunt he plays. */
 	const poses = stagePoses({
 		THREE,
@@ -198,21 +178,47 @@ export async function createLineupStage(
 		if (!built || disposed) {
 			return false;
 		}
-		const clip = await tauntOf(built, taunt);
+		const clip = await latest([built], () => clipOf(built, taunt));
 		// The squad may have changed while the file loaded.
 		if (!clip || disposed || columns.get(column) !== built) {
 			return false;
 		}
-		// The taunt notes the pose it goes back to: not a turned head.
-		looks.release(live);
 		if (clip.keepsWeapon) {
 			poses.showWeapon(built);
 		}
-		startTaunt(THREE, built, clip, taunt, reducedMotion);
+		leavePair(built);
+		begin(() => startTaunt(THREE, built, clip, taunt, reducedMotion));
+		return true;
+	}
+	/** Starts what `start` does to the mercs, and draws it. */
+	function begin(start: () => void) {
+		// A taunt notes the pose it goes back to: not a turned head.
+		looks.release(live);
+		start();
 		// As it was for the frame drawn now; the loop eases it out.
 		looks.turn(columns, 0);
+		arrangeMercs(live, layout, columnPx);
 		updateLoop();
 		requestDraw();
+	}
+	async function playPair(
+		starter: number,
+		joiner: number,
+		pair: StagePair
+	): Promise<boolean> {
+		const one = columns.get(starter);
+		const two = columns.get(joiner);
+		if (!(one && two) || one === two) {
+			// A partner who is not here: the other one plays it alone.
+			return playTaunt(one ? starter : joiner, pair.opening);
+		}
+		const clips = await latest([one, two], () =>
+			pairClips(clipOf, [one, two], pair)
+		);
+		if (!clips || disposed || !(live.includes(one) && live.includes(two))) {
+			return false;
+		}
+		begin(() => startPair(THREE, [one, two], clips, reducedMotion));
 		return true;
 	}
 
@@ -280,6 +286,9 @@ export async function createLineupStage(
 			}
 			built.merc.animate(gathered, now);
 		}
+		if (live.some((built) => built.pair)) {
+			arrangeMercs(live, layout, columnPx);
+		}
 		looks.turn(columns, gathered);
 		gathered = 0;
 		draw();
@@ -319,36 +328,12 @@ export async function createLineupStage(
 	};
 
 	function place(built: Built, figure: StageFigure) {
-		const rank = rankScale(figure.row);
-		const tall =
-			MERC_HEIGHT *
-			(CLASS_HEIGHTS[figure.classId] ?? 1) *
-			(figure.forward ? FORWARD_SCALE : 1) *
-			figure.scale *
-			rank;
-		built.holder.scale.setScalar(built.height > 0 ? tall / built.height : 1);
-		// Towards the middle of its row (lineup-rows.ts facingYaw).
-		built.holder.rotation.y = facingYaw(
-			CLASS_YAW[figure.classId] ?? STAGE_YAW,
-			figure.spot - (figure.rowSize - 1) / 2 + figure.nudge,
-			figure.forward
-		);
 		crew.add(built.holder);
 
 		const shadow = new THREE.Mesh(blobGeometry, blobMaterial);
 		shadow.rotation.x = -Math.PI / 2;
-		const wide = (figure.forward ? 1.05 : 0.95) * figure.scale * rank;
-		shadow.scale.set(wide, 0.6 * figure.scale * rank, 1);
 		shadows.add(shadow);
-		// Each rank is centred on its own, so the rank behind stands in the
-		// gaps of the one in front.
-		built.place = {
-			row: figure.row,
-			scale: rank,
-			shadow,
-			x: (figure.spot - (figure.rowSize - 1) / 2 + figure.nudge) * rank,
-			z: columnDepth(figure.spot, figure.forward),
-		};
+		placeMerc(built, figure, shadow);
 	}
 
 	/** Keeps a few built mercs off stage for the next poll, frees the rest. */
@@ -356,6 +341,7 @@ export async function createLineupStage(
 		looks.release(list);
 		for (const built of list) {
 			endTaunt(built);
+			built.pair = null;
 			built.holder.removeFromParent();
 		}
 		spare = list;
@@ -491,6 +477,7 @@ export async function createLineupStage(
 				requestDraw();
 			}
 		},
+		playPair,
 		playTaunt,
 		setFigures,
 	};

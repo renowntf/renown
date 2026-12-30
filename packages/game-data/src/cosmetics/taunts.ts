@@ -20,6 +20,8 @@ interface TauntRow {
 	name: string;
 	/** Two mercs do it together. */
 	partner?: boolean;
+	/** A partner taunt where the two touch: one starts, one joins, no third. */
+	touch?: boolean;
 }
 
 /** Bars: a taunt of one class, one of every class, one for two mercs. */
@@ -53,6 +55,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "flippin-awesome",
 		name: "Flippin' Awesome",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "Squat, kick, repeat. As long as you like.",
@@ -80,6 +83,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "rock-paper-scissors",
 		name: "Rock, Paper, Scissors",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "Offer a headbutt. Bring a hard skull.",
@@ -87,6 +91,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "skullcracker",
 		name: "Skullcracker",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "Grab a partner and do-si-do.",
@@ -113,6 +118,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "fist-bump",
 		name: "The Fist Bump",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "Hand up. Leave nobody hanging.",
@@ -120,6 +126,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "high-five",
 		name: "The High Five!",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "Jump out of your skin at nothing.",
@@ -140,6 +147,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "bear-hug",
 		name: "Bear Hug",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "Flex for the workers of the world.",
@@ -211,6 +219,7 @@ const ROWS: readonly TauntRow[] = [
 		id: "neck-snap",
 		name: "Neck Snap",
 		partner: true,
+		touch: true,
 	},
 	{
 		blurb: "The Spy takes the dance floor.",
@@ -263,6 +272,12 @@ export function isTauntId(id: unknown): id is string {
 /** True for a taunt two mercs do together. */
 export function isPartnerTaunt(id: string): boolean {
 	return BY_ID.get(id)?.partner === true;
+}
+
+/** True for a partner taunt where the two mercs touch (the High Five): they
+ * stand face to face, and only one merc can join it. */
+export function isTouchTaunt(id: string): boolean {
+	return BY_ID.get(id)?.touch === true;
 }
 
 /** The Catalog items of TF2's own taunt items, by their schema numbers.

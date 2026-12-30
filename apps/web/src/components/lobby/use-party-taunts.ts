@@ -9,6 +9,7 @@
 // still frame (squad/lineup-stage-taunts.ts).
 
 import {
+	isTouchTaunt,
 	PARTY_TAUNT_EVENT,
 	PARTY_TAUNT_JOIN_MS,
 	parsePartyTaunt,
@@ -20,7 +21,7 @@ import { ask } from "../chat/chat-api";
 import { followStream } from "../chat/event-stream";
 import { usePartyId } from "../chat/use-party-chat";
 import { heardTaunt } from "./party-taunt-plays";
-import { playLobbyTaunt } from "./play-taunt";
+import { playJoinedTaunt, playLobbyTaunt } from "./play-taunt";
 import type { LobbyTaunt } from "./taunts";
 
 const STEAM_ID = /^\d{17}$/;
@@ -64,9 +65,10 @@ export function usePartyTaunts({
 				toast.error(answer.error);
 				return;
 			}
-			playLobbyTaunt(starter, taunt);
-			playLobbyTaunt(mercKey, taunt);
+			playJoinedTaunt(starter, mercKey, taunt);
 		}
+		/** Whose taunt the note offers. */
+		let offered: string | null = null;
 		const unfollow = followStream({
 			onEvent(event) {
 				const taunted =
@@ -77,11 +79,18 @@ export function usePartyTaunts({
 				if (!heard) {
 					return;
 				}
-				for (const merc of heard.mercs) {
-					playLobbyTaunt(merc, heard.taunt);
+				const [starter, joiner] = heard.mercs;
+				if (joiner) {
+					playJoinedTaunt(starter, joiner, heard.taunt);
+					// Two can touch, not three: the place is taken.
+					if (offered === starter && isTouchTaunt(heard.taunt.id)) {
+						toast.dismiss(JOIN_NOTE);
+					}
+				} else {
+					playLobbyTaunt(starter, heard.taunt);
 				}
 				if (heard.joinable) {
-					const starter = taunted.steamId;
+					offered = starter;
 					toast(`${heard.taunt.name}: a partner is wanted`, {
 						action: {
 							label: "Join",

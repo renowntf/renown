@@ -136,6 +136,34 @@ describe("Party taunts", () => {
 		expect(await taunt("conga", ada)).toBe(409);
 	});
 
+	test("one where the two touch takes one partner", async () => {
+		partyOf([ada, ben, cal]);
+		backpackOf(ada, ["taunt-high-five", "taunt-conga"]);
+		signIn(ada);
+		expect(await taunt("high-five")).toBe(200);
+		signIn(ben);
+		expect(await taunt("high-five", ada)).toBe(200);
+		signIn(cal);
+		expect(await taunt("high-five", ada)).toBe(409);
+
+		signIn(ada);
+		expect(await taunt("conga")).toBe(200);
+		signIn(ben);
+		expect(await taunt("conga", ada)).toBe(200);
+		signIn(cal);
+		expect(await taunt("conga", ada)).toBe(200);
+	});
+
+	test("is over when the one who started it has left the party", async () => {
+		partyOf([ada, ben]);
+		backpackOf(ada, ["taunt-high-five"]);
+		signIn(ada);
+		expect(await taunt("high-five")).toBe(200);
+		partyOf([ben]);
+		signIn(ben);
+		expect(await taunt("high-five", ada)).toBe(409);
+	});
+
 	test("nobody outside the party can join it", async () => {
 		partyOf([ada, ben]);
 		backpackOf(ada, ["taunt-conga"]);

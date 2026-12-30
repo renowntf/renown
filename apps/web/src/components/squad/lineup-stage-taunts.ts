@@ -23,7 +23,7 @@ import type { Built } from "./lineup-stage-kit";
 import { tauntKeepsWeapon } from "./taunt-weapons";
 
 /** How long a taunt takes to come out of the stand pose and go back. */
-const TAUNT_FADE = 0.3;
+export const TAUNT_FADE = 0.3;
 
 export interface StageTaunt {
 	/** A clip the class model carries itself: "proud". */
@@ -84,24 +84,34 @@ export function tauntClips(loader: ClipLoader) {
 	};
 }
 
-/** The same, for taunts about to play: null too for one whose file came after
- * a taunt the same merc was given later, so it never cuts that one off. */
-export function latestTaunt(clipOf: ReturnType<typeof tauntClips>) {
+/** What the mercs about to taunt play, once it has loaded: null for what
+ * came after a taunt one of them was given later, so it never cuts that one
+ * off. */
+export function latestTurns() {
 	let asked = 0;
 	const played = new WeakMap<TauntMerc, number>();
-	return async (
-		built: TauntMerc,
-		taunt: StageTaunt
-	): Promise<TauntClip | null> => {
+	return async <T>(
+		mercs: readonly TauntMerc[],
+		load: () => Promise<T | null>
+	): Promise<T | null> => {
 		asked += 1;
 		const turn = asked;
-		const found = await clipOf(built, taunt);
-		if (!found || (played.get(built) ?? 0) > turn) {
+		const found = await load();
+		if (!found || mercs.some((merc) => (played.get(merc) ?? 0) > turn)) {
 			return null;
 		}
-		played.set(built, turn);
+		for (const merc of mercs) {
+			played.set(merc, turn);
+		}
 		return found;
 	};
+}
+
+/** The same, for one merc's taunt. */
+export function latestTaunt(clipOf: ReturnType<typeof tauntClips>) {
+	const latest = latestTurns();
+	return (built: TauntMerc, taunt: StageTaunt): Promise<TauntClip | null> =>
+		latest([built], () => clipOf(built, taunt));
 }
 
 /** The bones of loose props TF2 shows only for a moment (the Soldier's
@@ -120,10 +130,7 @@ export function heldMeshes(root: Three.Object3D): Three.Object3D[] {
 }
 
 /** The meshes that ride only bones of one kind: the props. */
-export function meshesOn(
-	root: Three.Object3D,
-	kind: RegExp
-): Three.Object3D[] {
+export function meshesOn(root: Three.Object3D, kind: RegExp): Three.Object3D[] {
 	const held: Three.Object3D[] = [];
 	root.traverse((child) => {
 		const mesh = child as Three.SkinnedMesh;
@@ -171,7 +178,7 @@ export function endTaunt(built: Built) {
 /** The time in seconds a taunt runs by: the page's own clock, not the
  * frames drawn, so on a slow machine it skips frames and still ends on
  * time. */
-const clockNow = () => performance.now() / 1000;
+export const clockNow = () => performance.now() / 1000;
 
 /** Starts a taunt's clip on a merc. */
 export function startTaunt(

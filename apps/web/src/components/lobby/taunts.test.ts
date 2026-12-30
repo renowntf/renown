@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isTouchTaunt } from "@renown/game-data";
 
 import {
 	cleanTauntBar,
@@ -16,6 +17,7 @@ import {
 } from "./taunt-bar-slots";
 import { tauntClasses } from "./taunt-classes";
 import { type TauntSource, tauntOffers } from "./taunt-offers";
+import { halvesOf } from "./play-taunt";
 import { LOBBY_TAUNTS, ownsTaunt, TAUNT_SLOTS } from "./taunts";
 
 const PUBLIC = join(import.meta.dir, "../../../public");
@@ -318,6 +320,22 @@ describe("taunt files", () => {
 			for (const classId of tauntClasses(taunt)) {
 				const file = join(PUBLIC, taunt.file.replace("{class}", classId));
 				expect(`${file}: ${existsSync(file)}`).toBe(`${file}: true`);
+			}
+		}
+	});
+
+	test("a taunt with halves touches, and has both for each class", () => {
+		for (const taunt of LOBBY_TAUNTS) {
+			const halves = halvesOf(taunt);
+			if (!halves) {
+				continue;
+			}
+			expect(isTouchTaunt(taunt.id)).toBe(true);
+			for (const classId of tauntClasses(taunt)) {
+				for (const { file = "" } of [halves.starter, halves.joiner]) {
+					const path = join(PUBLIC, file.replace("{class}", classId));
+					expect(`${path}: ${existsSync(path)}`).toBe(`${path}: true`);
+				}
 			}
 		}
 	});

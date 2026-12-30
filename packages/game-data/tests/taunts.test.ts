@@ -5,6 +5,7 @@ import {
 	cleanTauntBarChoice,
 	hasTaunt,
 	isPartnerTaunt,
+	isTouchTaunt,
 	parsePartyTaunt,
 	tauntItemsOf,
 } from "../src/index";
@@ -47,6 +48,22 @@ describe("the Catalog's taunts", () => {
 		expect(isPartnerTaunt("conga")).toBe(true);
 		expect(isPartnerTaunt("schadenfreude")).toBe(false);
 	});
+
+	test("know in which ones the two touch", () => {
+		const touch = TAUNTS.map((item) => item.id.replace("taunt-", ""))
+			.filter(isTouchTaunt)
+			.sort();
+		expect(touch).toEqual([
+			"bear-hug",
+			"fist-bump",
+			"flippin-awesome",
+			"high-five",
+			"neck-snap",
+			"rock-paper-scissors",
+			"skullcracker",
+		]);
+		expect(touch.every(isPartnerTaunt)).toBe(true);
+	});
 });
 
 describe("a taunt bar", () => {
@@ -84,9 +101,9 @@ describe("a party member's taunt", () => {
 			steamId,
 			tauntId: "conga",
 		});
-		expect(
-			parsePartyTaunt({ steamId, tauntId: "conga", with: other })
-		).toEqual({ steamId, tauntId: "conga", with: other });
+		expect(parsePartyTaunt({ steamId, tauntId: "conga", with: other })).toEqual(
+			{ steamId, tauntId: "conga", with: other }
+		);
 		expect(
 			parsePartyTaunt({ steamId, tauntId: "conga", with: steamId })
 		).toBeNull();

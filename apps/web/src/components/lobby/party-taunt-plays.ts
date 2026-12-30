@@ -10,8 +10,9 @@ import { type LobbyTaunt, lobbyTaunt } from "./taunts";
 export interface HeardTaunt {
 	/** True when your merc can join it: a partner taunt just started. */
 	joinable: boolean;
-	/** The mercs who play it, from its start, by their Steam ids. */
-	mercs: readonly string[];
+	/** Who plays it, from its start, by their Steam ids: the merc who started
+	 * it, and the one who joined. */
+	mercs: readonly [starter: string, joiner?: string];
 	taunt: LobbyTaunt;
 }
 

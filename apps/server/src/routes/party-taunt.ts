@@ -1,6 +1,7 @@
 import {
 	isPartnerTaunt,
 	isTauntId,
+	isTouchTaunt,
 	PARTY_TAUNT_EVENT,
 	PARTY_TAUNT_JOIN_MS,
 	type PartyTauntEvent,
@@ -31,7 +32,7 @@ import { requireOwnSite } from "./queue";
 // to the party's topic and forgotten. A merc plays only a taunt they have; to
 // join a partner taunt, as in TF2, only the one who started it needs it. So
 // the last partner taunt of each merc is remembered for as long as it can be
-// joined.
+// joined. One where the two touch (the High Five) takes one partner.
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const UNAVAILABLE = "Parties are not available right now";
@@ -95,14 +96,22 @@ export function registerPartyTauntRoute(app: Hono<AppEnv>): void {
 				}
 				const { partyId } = seat;
 				if (partner) {
+					const theirSeat = yield* database
+						.run((db) => findPartySeat(db, partner, new Date(now)))
+						.pipe(orUnavailable(UNAVAILABLE));
+					// Read after the wait: another merc may have joined meanwhile.
 					const theirs = started.get(partner);
 					if (
 						partner === steamId ||
+						theirSeat?.partyId !== partyId ||
 						theirs?.partyId !== partyId ||
 						theirs.tauntId !== tauntId ||
 						now - theirs.at > PARTY_TAUNT_JOIN_MS
 					) {
 						return yield* refuse(409, "That taunt is over", PRIVATE);
+					}
+					if (isTouchTaunt(tauntId)) {
+						started.delete(partner);
 					}
 				} else {
 					const has = yield* database

@@ -247,7 +247,11 @@ For the API: the site sells the taunts it has an animation for (the list in `app
 
 In a party, `POST /party/taunt` passes your taunt on to the others (event `party.taunt`). A partner taunt can be joined for 10 seconds, and both mercs then start it together; as in TF2, only the one who started it needs to own it.
 
-Not built: the second half of the partner taunts that touch (High Five, Fist Bump, Flippin' Awesome, Rock, Paper, Scissors, Skullcracker, Bear Hug, Neck Snap), where both mercs play the opening move, taunts that need a prop, and taunts in the game server.
+**Partner taunts that touch** (`touch` in game-data: High Five, Fist Bump, Flippin' Awesome, Rock, Paper, Scissors, Skullcracker, Bear Hug, Neck Snap) take one partner. Both mercs step out in front of the row, face each other and start on the same tick (`squad/lineup-stage-pairs.ts`). When one leaves the party, changes class or starts another taunt, both walk back to their places. When nobody joins, the opening move plays once and ends.
+
+The stage can play a starter's half and a joiner's half, but no taunt has those files yet, so both mercs play the opening move. A taunt gets its halves with `halves: { apart }` in `taunts.ts` (the distance in columns) and two files for each of its classes, beside the opening move: `<id>-starter.glb` and `<id>-joiner.glb`, one animation and no model, both starting at the same moment. `taunts.test.ts` fails while one is missing.
+
+Not built: the files of those halves, the different endings of Rock, Paper, Scissors, taunts that need a prop, and taunts in the game server.
 
 ### Rules
 

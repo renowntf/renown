@@ -65,6 +65,7 @@ export {
 	hasTaunt,
 	isPartnerTaunt,
 	isTauntId,
+	isTouchTaunt,
 	TAUNT_ALSO_WITH,
 	TAUNT_BAR_SLOTS,
 	type TauntBarChoice,

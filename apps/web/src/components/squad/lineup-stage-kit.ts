@@ -17,6 +17,7 @@ import { tfCatalog } from "@/lib/tf-stage-renown/catalog";
 import { buildRenownMerc } from "@/lib/tf-stage-renown/merc";
 
 import { materialsOf } from "../portal/merc-stage-kit";
+import type { PairPart } from "./lineup-stage-pairs";
 import { holdsAsStock } from "./taunt-weapons";
 
 export interface StageFigure {
@@ -67,13 +68,20 @@ export interface Built {
 	/** The merc as titan.tf's stage built him: he breathes in his stand
 	 * pose, or plays a clip; a taunt puts both on hold. */
 	merc: BuiltMerc;
-	/** Where it stands now: set by the stage each time it is placed. */
+	/** His part in a taunt with another merc, away from his place. */
+	pair: PairPart | null;
+	/** Where it stands: set by the stage each time it is placed. */
 	place: {
+		/** How much larger than his class he stands, his rank left out. */
+		grow: number;
 		row: number;
 		/** The rank's size on screen, the front rank being 1. */
 		scale: number;
 		shadow: Three.Mesh | null;
+		/** The model's scale. */
+		size: number;
 		x: number;
+		yaw: number;
 		z: number;
 	};
 	release: () => void;
@@ -311,10 +319,21 @@ export async function buildMerc(
 		holdsAsStock: holdsAsStock(catalog, figure.loadout),
 		key: figureKey(figure),
 		merc,
-		place: { row: 0, scale: 1, shadow: null, x: 0, z: 0 },
+		pair: null,
+		place: {
+			grow: 1,
+			row: 0,
+			scale: 1,
+			shadow: null,
+			size: 1,
+			x: 0,
+			yaw: 0,
+			z: 0,
+		},
 		release(this: Built) {
 			this.taunt?.mixer.stopAllAction();
 			this.taunt = null;
+			this.pair = null;
 			holder.removeFromParent();
 			merc.release();
 		},

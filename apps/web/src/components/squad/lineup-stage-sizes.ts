@@ -8,6 +8,7 @@
 import type { LookAim } from "@renown/game-data";
 
 import type { StageFigure } from "./lineup-stage-kit";
+import type { StagePair } from "./lineup-stage-pairs";
 import type { StageTaunt } from "./lineup-stage-taunts";
 
 /** How far the camera looks down on the stage. */
@@ -104,6 +105,15 @@ export interface LineupStage {
 	 * name tag follows the head as it breathes or taunts. One listener;
 	 * null stops it. */
 	onHeads: (listener: ((heads: readonly StageHead[]) => void) | null) => void;
+	/**
+	 * Plays a partner taunt on two mercs, face to face and in time. With one
+	 * of them not on stage the other plays its opening move alone.
+	 */
+	playPair: (
+		starter: number,
+		joiner: number,
+		pair: StagePair
+	) => Promise<boolean>;
 	/**
 	 * Plays a taunt on the merc in a place: out of the stand pose, the taunt,
 	 * then back. Answers false when that merc has no model on stage or the
