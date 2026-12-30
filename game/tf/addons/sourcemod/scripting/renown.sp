@@ -268,6 +268,7 @@ public void OnPluginEnd()
     KillRenownModeTimers();
     RestoreRenownTfBirthday();
     RestoreRenownPrivateBrowser();
+    RemoveRenownTitleTexts();
     delete g_Database;
     delete g_RenownSpawnLocations;
 }
@@ -413,8 +414,7 @@ public void OnClientDisconnect(int client)
         {
             if (g_RunActive)
             {
-                // Mid-run: the heads so far go with this last sync.
-                BankRenownLeavingHeadSack(client);
+                BankRenownLeavingMerc(client);
             }
             SavePlayerState(client);
             SyncPlayer(client);

@@ -101,7 +101,36 @@ public void OnRenownTimerSubmitResponse(HTTPResponse response, any serial, const
         return;
     }
     AnnounceRenownTimerOutcomes(root);
+    AnnounceRenownEliteXp(root);
     MarkRenownTimerBestsOld();
+}
+
+// Elite XP: the API pays each second faster than the five-star time, to the
+// mercs of `steamIds`, with their next sync (game-data elite-xp.ts).
+void AnnounceRenownEliteXp(JSONObject root)
+{
+    if (!HasRenownJsonValue(root, "eliteXp"))
+    {
+        return;
+    }
+    JSONObject elite = view_as<JSONObject>(root.Get("eliteXp"));
+    int xp = ReadRenownJsonInt(elite, "xp", 0);
+    int seconds = ReadRenownJsonInt(elite, "secondsSaved", 0);
+    JSONArray steamIds = GetRenownJsonList(elite, "steamIds");
+    char steamId[32], runId[128];
+    ReadRenownJsonString(root, "runId", runId, sizeof(runId));
+    for (int index = 0; steamIds != null && xp > 0 && index < steamIds.Length; index++)
+    {
+        steamIds.GetString(index, steamId, sizeof(steamId));
+        LogMessage("elite xp: %s gets %d XP for %d s under the five-star time in run %s", steamId, xp, seconds, runId);
+        int client = FindRenownTimerClientBySteamId(steamId);
+        if (client > 0)
+        {
+            RenownChat(client, "{gold}Elite XP{reset} {xp}+%d{reset}: %d s faster than five stars. It is added in a moment", xp, seconds);
+        }
+    }
+    delete steamIds;
+    delete elite;
 }
 
 void AnnounceRenownTimerOutcomes(JSONObject root)

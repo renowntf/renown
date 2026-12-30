@@ -10,25 +10,45 @@
 
 bool HasRenownCosmeticLook(int client)
 {
-    return client >= 1 && client <= MaxClients && (g_RenownCosmeticPaintId[client][0] != '\0' || g_RenownCosmeticTitleId[client][0] != '\0');
+    return client >= 1 && client <= MaxClients && (HasRenownHonorTitle(client) || g_RenownCosmeticPaintId[client][0] != '\0' || g_RenownCosmeticTitleId[client][0] != '\0');
+}
+
+// The equipped title and its quality colour ("RRGGBB"), from the catalog.
+// False when the merc wears none, or the catalog has not come yet.
+bool GetRenownCosmeticTitle(int client, char[] title, int titleLength, char[] titleHex, int titleHexLength)
+{
+    title[0] = '\0';
+    titleHex[0] = '\0';
+    char entry[RENOWN_COSMETIC_TITLE_LENGTH + 8];
+    if (g_RenownCosmeticTitles == null || g_RenownCosmeticTitleId[client][0] == '\0' || !g_RenownCosmeticTitles.GetString(g_RenownCosmeticTitleId[client], entry, sizeof(entry)) || strlen(entry) <= 6)
+    {
+        return false;
+    }
+    strcopy(titleHex, titleHexLength < 7 ? titleHexLength : 7, entry);
+    strcopy(title, titleLength, entry[6]);
+    return true;
 }
 
 // The equipped title (with its quality colour) and name colour, from the
-// catalog. False when neither resolves.
+// catalog. An honour the merc holds today goes before the equipped title, and
+// needs no catalog. False when nothing resolves.
 bool GetRenownCosmeticChatLook(int client, char[] title, int titleLength, char[] titleHex, int titleHexLength, char[] nameHex, int nameHexLength)
 {
     title[0] = '\0';
     titleHex[0] = '\0';
     nameHex[0] = '\0';
+    bool honor = GetRenownHonorTitle(client, title, titleLength);
+    if (honor)
+    {
+        strcopy(titleHex, titleHexLength, RENOWN_HONOR_COLOR);
+    }
     if (!HasRenownCosmeticLook(client) || g_RenownCosmeticTitles == null || g_RenownCosmeticPaints == null)
     {
-        return false;
+        return honor;
     }
-    char entry[RENOWN_COSMETIC_TITLE_LENGTH + 8];
-    if (g_RenownCosmeticTitleId[client][0] != '\0' && g_RenownCosmeticTitles.GetString(g_RenownCosmeticTitleId[client], entry, sizeof(entry)) && strlen(entry) > 6)
+    if (!honor)
     {
-        strcopy(titleHex, titleHexLength < 7 ? titleHexLength : 7, entry);
-        strcopy(title, titleLength, entry[6]);
+        GetRenownCosmeticTitle(client, title, titleLength, titleHex, titleHexLength);
     }
     char paint[8];
     if (g_RenownCosmeticPaintId[client][0] != '\0' && g_RenownCosmeticPaints.GetString(g_RenownCosmeticPaintId[client], paint, sizeof(paint)))

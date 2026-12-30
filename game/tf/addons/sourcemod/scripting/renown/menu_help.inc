@@ -126,7 +126,7 @@ void DrawRenownHelpModes(Panel panel)
     panel.DrawText("until the squad's Spare Parts run out.");
     panel.DrawText("Invasion: attack on BLU, robots hold RED.");
     panel.DrawText("AOT: robot waves on normal TF2 maps.");
-    panel.DrawText("Every credit you pick up is XP. F4: ready.");
+    panel.DrawText("Kills, credits and time are XP. F4: ready.");
 }
 
 // Every menu screen has a chat command of its own name, so what a merc

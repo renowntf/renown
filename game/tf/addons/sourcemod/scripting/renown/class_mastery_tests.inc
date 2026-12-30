@@ -180,6 +180,22 @@ public void RenownTest_ClassMasteryOrder()
     AssertTrue("tier 2 fires next", g_ContractCompleted[client][rank2]);
     AssertEq("all three behind the merc", GetRenownMasteryOpenRank(client, 9), 4);
 
+    // Targets raised after Rank I was done (#216): Rank I stays done, and
+    // Rank II counts on towards its new target.
+    PrintToServer("[RENOWN MASTERY] A merc with Rank I done when the targets go up:");
+    ResetRenownMasteryTestMerc(client, first);
+    RunRenownMasteryTestEvent(client, first, 5000, 30);
+    RunRenownMasteryTestEvent(client, first, 5001, 5);
+    g_ContractTarget[rank1] = 300;
+    g_ContractTarget[rank2] = 200;
+    RunRenownMasteryTestEvent(client, first, 5002, 20);
+    AssertTrue("tier 1 stays done at a higher target", g_ContractCompleted[client][rank1]);
+    AssertEq("tier 1 keeps its progress", g_ContractProgress[client][rank1], 30);
+    AssertEq("tier 2 keeps its progress and counts on", g_ContractProgress[client][rank2], 25);
+    AssertFalse("tier 2 waits for the higher target", g_ContractCompleted[client][rank2]);
+    g_ContractTarget[rank1] = s_MasteryTestTargets[0];
+    g_ContractTarget[rank2] = s_MasteryTestTargets[1];
+
     // Rank V: the final reward, a title and a nameplate, in the merc's chat.
     PrintToServer("[RENOWN MASTERY] Rank V paid, title put on by the API:");
     SayRenownMasteryTestRank(client, 5, true);

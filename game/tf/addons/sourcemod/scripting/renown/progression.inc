@@ -13,6 +13,8 @@ void AddStat(int client, RenownStat stat, int amount)
     g_Stats[client][stat] = SaturatingAdd(g_Stats[client][stat], amount);
 }
 
+// Raw XP from play: credits, kills, assists and time (play_xp.inc). The only
+// place that puts boosts on XP.
 void AddPlayerXp(int client, int credits)
 {
     if (!IsRenownPlayer(client) || credits <= 0)
@@ -44,6 +46,8 @@ void AddPlayerXp(int client, int credits)
     // So is the daily duty double XP (daily_duty.inc), never with the birthday one.
     int dutyBonus = GetRenownDutyBonus(client, credits);
     int earned = SaturatingAdd(SaturatingAdd(SaturatingAdd(SaturatingAdd(credits, boosted), playlistBonus), birthdayBonus), dutyBonus);
+    // And the small bonus of today's honours (honors.inc).
+    earned = SaturatingAdd(earned, GetRenownHonorBonus(client, credits));
     if (earned < 0)
     {
         earned = 0;
@@ -118,7 +122,7 @@ void AnnounceRenownLevelUp(int client, bool career, bool season)
     RenownPlayClientSound(client, RENOWN_SOUND_TOKEN_PICKUP);
 }
 
-// Credit XP arrives in bursts (every pack is its own event), so the hint is
+// XP arrives in bursts (every pack of credits is its own event), so the hint is
 // batched: the first pickup shows at once, the rest of the burst is added up
 // and shown at most once every RENOWN_XP_NOTICE_INTERVAL seconds.
 #define RENOWN_XP_NOTICE_INTERVAL 3.0
@@ -129,6 +133,8 @@ int g_RenownXpNoticeEvent[MAXPLAYERS + 1];
 int g_RenownXpNoticePlaylist[MAXPLAYERS + 1];
 int g_RenownXpNoticeBirthday[MAXPLAYERS + 1];
 int g_RenownXpNoticeDuty[MAXPLAYERS + 1];
+// From kills, assists and time (play_xp.inc), as it was before boosts.
+int g_RenownXpNoticePlay[MAXPLAYERS + 1];
 int g_RenownXpNoticeUserId[MAXPLAYERS + 1];
 float g_RenownXpNoticeShownAt[MAXPLAYERS + 1];
 
@@ -144,8 +150,10 @@ void ResetRenownXpNotice(int client)
     g_RenownXpNoticePlaylist[client] = 0;
     g_RenownXpNoticeBirthday[client] = 0;
     g_RenownXpNoticeDuty[client] = 0;
+    g_RenownXpNoticePlay[client] = 0;
     g_RenownXpNoticeUserId[client] = 0;
     g_RenownXpNoticeShownAt[client] = 0.0;
+    ResetRenownPlayXp(client);
 }
 
 void QueueRenownXpNotice(int client, int earned, int boosted, int eventBonus, int playlistBonus, int birthdayBonus = 0, int dutyBonus = 0)
@@ -201,12 +209,14 @@ void FlushRenownXpNotice(int client)
     int playlistBonus = g_RenownXpNoticePlaylist[client];
     int birthdayBonus = g_RenownXpNoticeBirthday[client];
     int dutyBonus = g_RenownXpNoticeDuty[client];
+    int playXp = g_RenownXpNoticePlay[client];
     g_RenownXpNoticeEarned[client] = 0;
     g_RenownXpNoticeBoosted[client] = 0;
     g_RenownXpNoticeEvent[client] = 0;
     g_RenownXpNoticePlaylist[client] = 0;
     g_RenownXpNoticeBirthday[client] = 0;
     g_RenownXpNoticeDuty[client] = 0;
+    g_RenownXpNoticePlay[client] = 0;
     if (!IsRenownPlayer(client) || earned <= 0)
     {
         return;
@@ -239,6 +249,17 @@ void FlushRenownXpNotice(int client)
         FormatEx(part, sizeof(part), "%s%d from daily duty", breakdown[0] != '\0' ? ", " : "", dutyBonus);
         StrCat(breakdown, sizeof(breakdown), part);
     }
+    int honorBonus = TakeRenownHonorNotice(client);
+    if (honorBonus > 0)
+    {
+        FormatEx(part, sizeof(part), "%s%d from your honours", breakdown[0] != '\0' ? ", " : "", honorBonus);
+        StrCat(breakdown, sizeof(breakdown), part);
+    }
+    if (playXp > 0)
+    {
+        FormatEx(part, sizeof(part), "%s%d from kills and playtime", breakdown[0] != '\0' ? ", " : "", playXp);
+        StrCat(breakdown, sizeof(breakdown), part);
+    }
     // In an Expedition the hint also says what the merc is carrying.
     char haul[96];
     if (FormatRenownHaulLine(client, haul, sizeof(haul)))
@@ -261,11 +282,11 @@ void FlushRenownXpNotice(int client)
     }
     if (breakdown[0] != '\0')
     {
-        PrintHintText(client, "+%d XP from credits\n%s", earned, breakdown);
+        PrintHintText(client, "+%d XP\n%s", earned, breakdown);
     }
     else
     {
-        PrintHintText(client, "+%d XP from credits", earned);
+        PrintHintText(client, "+%d XP", earned);
     }
 }
 
@@ -320,7 +341,7 @@ void OnDailyContractCompleted(int client)
     if (streak >= RENOWN_WEEKLY_STREAK_GOAL && GetCookieInt(client, g_CookieWeeklyBoostUnlocked) != 1)
     {
         SetCookieInt(client, g_CookieWeeklyBoostUnlocked, 1);
-        RenownChat(client, "{xp}2x XP bank{reset} open for your next %d credit XP", RENOWN_WEEKLY_BOOST_CAP);
+        RenownChat(client, "{xp}2x XP bank{reset} open for your next %d XP", RENOWN_WEEKLY_BOOST_CAP);
         // This is one player's streak, so it is told to that player only. The
         // old shared announcement told the whole server their bank was open.
         PrintHintText(client, "Weekly streak complete\n2x XP bank unlocked");
@@ -356,6 +377,8 @@ void TickRenownTimePlayed()
             AddStat(client, Stat_TimePlayedSeconds, seconds);
             // And to the class the merc is playing (levels.inc).
             AddRenownClassSeconds(client, seconds);
+            // Time XP, less for a merc who is AFK (play_xp.inc).
+            TickRenownPlayXp(client, seconds);
             int mercWave = GetRenownMercWave(client);
             if (mercWave > g_Stats[client][Stat_BestWave])
             {
@@ -440,3 +463,4 @@ int GetCareerRank(int client)
 }
 
 #include "renown/xp_share.inc"
+#include "renown/play_xp.inc"
