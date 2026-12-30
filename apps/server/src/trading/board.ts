@@ -17,7 +17,7 @@ import { tradePlayer, tradePlayers } from "./players";
 import { markOnline, seenByName } from "./presence";
 import { readTradeRules, whyNoTrades } from "./rules-store";
 import { apartFrom, readChoices } from "./trade-choices";
-import { sideOf, tradesOf } from "./trade-model";
+import { sideOf, type StoredTrade, tradesOf } from "./trade-model";
 import { signInWait } from "./trade-waits";
 import { offerView } from "./views";
 import { dropClosedHolds } from "./wallet-trades";
@@ -27,7 +27,9 @@ import { dropClosedHolds } from "./wallet-trades";
 // may go at all is kept for half a minute; a hold or a swap looks it up anew.
 
 const CLOSED_KEPT_MS = 30 * 86_400_000;
-const OFFERS_SHOWN = 100;
+/** Closed offers on the board. Open ones are all there: each holds goods or
+ * waits for an answer. */
+const CLOSED_SHOWN = 100;
 const PARTNERS_SHOWN = 40;
 const TRADABLE_KEPT_MS = 30_000;
 const TRADABLE_KEPT_MAX = 2000;
@@ -70,6 +72,41 @@ async function shownGoods(
 	});
 }
 
+/** Every open offer of a merc and the last closed ones, newest first. */
+async function boardOffers(
+	db: Db,
+	steamId: string,
+	now: Date
+): Promise<{ cut: boolean; offers: StoredTrade[] }> {
+	const trades = tradesOf(db);
+	// The open ones first: an offer that closes between the two reads is in
+	// both, never in neither.
+	const open = await trades
+		.find({ closedAt: null, kind: "offer", members: steamId })
+		.toArray();
+	const closed = await trades
+		.find({
+			closedAt: { $gt: new Date(now.getTime() - CLOSED_KEPT_MS) },
+			kind: "offer",
+			members: steamId,
+		})
+		.sort({ closedAt: -1 })
+		.limit(CLOSED_SHOWN + 1)
+		.toArray();
+	const offers = new Map(
+		[...open, ...closed.slice(0, CLOSED_SHOWN)].map((offer) => [
+			offer._id,
+			offer,
+		])
+	);
+	return {
+		cut: closed.length > CLOSED_SHOWN,
+		offers: [...offers.values()].sort(
+			(a, b) => b.createdAt.getTime() - a.createdAt.getTime()
+		),
+	};
+}
+
 export async function tradeBoard(
 	db: Db,
 	steamId: string,
@@ -100,21 +137,13 @@ export async function tradeBoard(
 	);
 	const liveId =
 		(mine.find((trade) => trade.status !== "waiting") ?? mine[0])?._id ?? null;
-	const [blockedReason, found, inventory, choices] = await Promise.all([
+	const [blockedReason, shown, inventory, choices] = await Promise.all([
 		whyNoTrades(db, steamId, rules, now),
-		trades
-			.find({ kind: "offer", members: steamId })
-			.sort({ createdAt: -1 })
-			.limit(OFFERS_SHOWN)
-			.toArray(),
+		boardOffers(db, steamId, now),
 		shownGoods(db, steamId, rules, now, liveId ?? undefined),
 		readChoices(db, steamId),
 	]);
-	const offers = found.filter(
-		(offer) =>
-			offer.closedAt === null ||
-			now.getTime() - offer.closedAt.getTime() < CLOSED_KEPT_MS
-	);
+	const { offers } = shown;
 	const players = await tradePlayers(
 		db,
 		[
@@ -127,6 +156,7 @@ export async function tradeBoard(
 		blockedReason: blockedReason ?? signInWait(rules, signedInAt, now),
 		blocks: choices.blocked.flatMap((id) => players.get(id) ?? []),
 		hidesGoods: choices.hidesGoods,
+		historyCut: shown.cut,
 		inventory,
 		invites: live.flatMap((trade) => {
 			const partner = players.get(trade.a);

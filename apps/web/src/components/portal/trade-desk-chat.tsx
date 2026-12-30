@@ -6,6 +6,8 @@ import type { LiveTrade } from "@renown/game-data";
 import { TRADE_CHAT_MAX } from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
+import { draftAfter } from "./trade-desk-rules";
+
 export function Chat({
 	lines,
 	onReport,
@@ -17,18 +19,30 @@ export function Chat({
 	lines: LiveTrade["chat"];
 	/** Report or block the other merc. */
 	onReport: () => void;
-	onSend: (text: string) => void;
+	/** Answers whether the line got through. */
+	onSend: (text: string) => Promise<boolean>;
 	open: boolean;
 	partner: string;
 	you: string;
 }) {
 	const [draft, setDraft] = useState("");
+	const [sending, setSending] = useState(false);
 	const log = useRef<HTMLOListElement | null>(null);
 	const count = lines.length;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a new line scrolls
 	useEffect(() => {
 		log.current?.scrollTo({ top: log.current.scrollHeight });
 	}, [count]);
+	async function send() {
+		const text = draft.trim();
+		if (!text || sending) {
+			return;
+		}
+		setSending(true);
+		const went = await onSend(text);
+		setSending(false);
+		setDraft((current) => draftAfter(current, text, went));
+	}
 	return (
 		<div className="td-chat">
 			<ol aria-label="Trade chat" aria-live="polite" ref={log}>
@@ -51,11 +65,7 @@ export function Chat({
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();
-					const text = draft.trim();
-					if (text) {
-						onSend(text);
-						setDraft("");
-					}
+					void send();
 				}}
 			>
 				<input

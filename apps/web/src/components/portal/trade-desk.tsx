@@ -37,6 +37,7 @@ import {
 	Tray,
 } from "./trade-desk-parts";
 import {
+	counterLine,
 	hasRoom,
 	heldOf,
 	liveStep,
@@ -45,7 +46,11 @@ import {
 	takenBack,
 	trayState,
 } from "./trade-desk-rules";
+import { CounterWait } from "./trade-desk-wait";
 import { addToSide, setOnSide, takeFromSide, timeAway } from "./trade-parts";
+
+/** Leaving waits this long for the API, then the counter closes anyway. */
+const LEAVE_WAIT_MS = 3000;
 
 /** The signed-in merc, as the counter shows them. */
 export interface DeskYou {
@@ -250,26 +255,20 @@ export function LiveDesk({
 	you: DeskYou;
 }) {
 	const tips = useSlotTip();
-	const { act, busy, locked, pending, press, problem, setPending, trade } =
-		useLiveDesk(tradeId, onTraded);
+	const {
+		act,
+		busy,
+		locked,
+		lost,
+		pending,
+		press,
+		problem,
+		setPending,
+		trade,
+	} = useLiveDesk(tradeId, onTraded);
 
 	if (!trade) {
-		return (
-			<section className="td" data-mode="live" data-testid="trade-desk">
-				<div aria-live="polite" className="rn-empty" role="status">
-					<strong>{problem ?? "Walking up to the counter"}</strong>
-					{problem ? (
-						<button
-							className="rn-btn rn-btn--sm"
-							onClick={onClose}
-							type="button"
-						>
-							Back
-						</button>
-					) : null}
-				</div>
-			</section>
-		);
+		return <CounterWait lost={lost} onBack={onClose} problem={problem} />;
 	}
 
 	const partner = trade.partner;
@@ -285,7 +284,11 @@ export function LiveDesk({
 	}
 	async function leave() {
 		if (!over) {
-			await act({ kind: "leave" });
+			// Without an answer the merc still gets away from the counter.
+			await Promise.race([
+				act({ kind: "leave" }),
+				new Promise((resolve) => window.setTimeout(resolve, LEAVE_WAIT_MS)),
+			]);
 		}
 		onClose();
 	}
@@ -379,7 +382,7 @@ export function LiveDesk({
 
 					<LiveActions
 						busy={busy}
-						line={problem ?? line}
+						line={counterLine({ line, lost, problem, step })}
 						mine={mine}
 						onClose={onClose}
 						onOfferInstead={onOfferInstead}
@@ -393,7 +396,7 @@ export function LiveDesk({
 					<Chat
 						lines={trade.chat}
 						onReport={() => onReport(partner)}
-						onSend={(text) => void act({ kind: "chat", text })}
+						onSend={(text) => act({ kind: "chat", text })}
 						open={!over}
 						partner={partner.displayName}
 						you={you.name}

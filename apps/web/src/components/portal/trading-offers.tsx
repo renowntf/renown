@@ -212,6 +212,7 @@ export function OfferBoxes({
 	box,
 	boxes,
 	busy,
+	historyCut,
 	now,
 	onAnswer,
 	onAsk,
@@ -227,6 +228,8 @@ export function OfferBoxes({
 	boxes: readonly OfferBoxEntry[];
 	/** The offer, merc or invite a call is out for. */
 	busy: string | null;
+	/** More offers closed than History shows. */
+	historyCut: boolean;
 	now: number;
 	onAnswer: (offer: TradeOffer, action: OfferAnswer) => void;
 	onAsk: (offerId: string | null) => void;
@@ -281,6 +284,11 @@ export function OfferBoxes({
 					<strong>Nothing here</strong>
 				</div>
 			)}
+			{historyCut && shown?.id === "history" ? (
+				<p className="tp-find__key" data-testid="history-cut">
+					Only the last {shown.offers.length} closed offers are here.
+				</p>
+			) : null}
 		</div>
 	);
 }

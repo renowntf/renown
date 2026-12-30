@@ -86,29 +86,38 @@ export async function reportTrade(
 		return refusal("You sent a lot of reports. Wait a moment.", 429);
 	}
 	const _id = `${trade._id}:${steamId}`;
-	await upsertOnce(() =>
-		reportsOf(db).updateOne(
-			{ _id },
-			{
-				$set: {
-					keepUntil: new Date(now.getTime() + CHAT_REPORT_KEEP_DAYS * DAY_MS),
-					lines: said,
-					message,
-					note: plainLine(report.note, TRADE_REPORT_NOTE_MAX),
-					reason: report.reason,
-					status: "open",
-				},
-				$setOnInsert: {
-					about,
-					at: now,
-					by: steamId,
-					tradeId: trade._id,
-					wrote: trade.a,
-				},
-			},
-			{ upsert: true }
-		)
+	const fields = {
+		keepUntil: new Date(now.getTime() + CHAT_REPORT_KEEP_DAYS * DAY_MS),
+		lines: said,
+		message,
+		note: plainLine(report.note, TRADE_REPORT_NOTE_MAX),
+		reason: report.reason,
+		status: "open" as const,
+	};
+	// One that staff closed opens again as a new one, at the top of the list.
+	// One that is still open keeps its place.
+	const again = await reportsOf(db).updateOne(
+		{ _id, status: "closed" },
+		{ $set: { ...fields, at: now } }
 	);
+	if (again.matchedCount === 0) {
+		await upsertOnce(() =>
+			reportsOf(db).updateOne(
+				{ _id },
+				{
+					$set: fields,
+					$setOnInsert: {
+						about,
+						at: now,
+						by: steamId,
+						tradeId: trade._id,
+						wrote: trade.a,
+					},
+				},
+				{ upsert: true }
+			)
+		);
+	}
 	return { ok: true };
 }
 

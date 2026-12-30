@@ -15,12 +15,19 @@ export const MANY = 5;
 export const SHELF_CELLS = 15;
 export const TRAY_CELLS = 8;
 
-export type TrayState = "away" | "choosing" | "confirmed" | "plain" | "ready";
+export type TrayState =
+	| "away"
+	| "choosing"
+	| "confirmed"
+	| "left"
+	| "plain"
+	| "ready";
 
 export const TRAY_STATES: Readonly<Record<TrayState, string>> = {
 	away: "Not here yet",
 	choosing: "Choosing",
 	confirmed: "Confirmed",
+	left: "Away",
 	plain: "",
 	ready: "Ready",
 };
@@ -84,6 +91,10 @@ export function trayState(
 	if (side.confirmed) {
 		return "confirmed";
 	}
+	// Came to the counter and went: it closed the page, or lost its network.
+	if (status === "open" && !side.present) {
+		return "left";
+	}
 	if (side.ready) {
 		return "ready";
 	}
@@ -99,17 +110,31 @@ export function liveStep(trade: LiveTrade, locked: boolean, bare: boolean) {
 			step: "wait" as const,
 		};
 	}
+	const away = trayState(trade.them, trade.status) === "left";
+	const gone = `${name} is away from the counter.`;
 	if (trade.you.confirmed) {
-		return { line: `Waiting for ${name} to confirm.`, step: "sent" as const };
+		return {
+			line: away
+				? `${gone} The trade waits for them to confirm.`
+				: `Waiting for ${name} to confirm.`,
+			step: "sent" as const,
+		};
 	}
 	if (trade.you.ready && trade.them.ready) {
 		return {
-			line: "Both ready. Check both sides one last time: a trade cannot be undone.",
+			line: away
+				? `${gone} Check both sides one last time: a trade cannot be undone.`
+				: "Both ready. Check both sides one last time: a trade cannot be undone.",
 			step: "confirm" as const,
 		};
 	}
 	if (trade.you.ready) {
-		return { line: `Waiting for ${name} to ready up.`, step: "hold" as const };
+		return {
+			line: away
+				? `${gone} The trade waits for them to ready up.`
+				: `Waiting for ${name} to ready up.`,
+			step: "hold" as const,
+		};
 	}
 	if (locked) {
 		return {
@@ -119,8 +144,16 @@ export function liveStep(trade: LiveTrade, locked: boolean, bare: boolean) {
 	}
 	if (bare) {
 		return {
-			line: "Press an item in your backpack, or type your bars, to put them on your side.",
+			line: away
+				? `${gone} The trade waits for them.`
+				: "Press an item in your backpack, or type your bars, to put them on your side.",
 			step: "bare" as const,
+		};
+	}
+	if (away) {
+		return {
+			line: `${gone} The trade waits for them.`,
+			step: "ready" as const,
 		};
 	}
 	return {
@@ -132,3 +165,31 @@ export function liveStep(trade: LiveTrade, locked: boolean, bare: boolean) {
 }
 
 export type LiveStep = ReturnType<typeof liveStep>["step"];
+
+/** The counter's answers stopped coming. */
+export const LOST_LINE = "No connection to the trading post. Trying again.";
+
+/** The line under the trays. What the counter refused stands over the next
+ * step, but never over a change on the other side. */
+export function counterLine({
+	line,
+	lost,
+	problem,
+	step,
+}: {
+	line: string;
+	lost: boolean;
+	problem: string | null;
+	step: LiveStep;
+}): string {
+	if (lost) {
+		return LOST_LINE;
+	}
+	return step === "locked" ? line : (problem ?? line);
+}
+
+/** What stays in the chat box once the line is answered. A line that was
+ * refused or did not get through stays, and so do words typed meanwhile. */
+export function draftAfter(draft: string, sent: string, went: boolean): string {
+	return went && draft.trim() === sent ? "" : draft;
+}

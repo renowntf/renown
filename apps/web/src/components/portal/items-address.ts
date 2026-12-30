@@ -32,3 +32,23 @@ export function dropHeadsHash(
 		putItemsHash("", history, location);
 	}
 }
+
+/** Takes one word out of the address, such as a trade link that was followed.
+ * The other words and the hash stay. */
+export function dropItemsParam(
+	name: string,
+	history: HistoryLike = window.history,
+	location: Address = window.location
+): void {
+	const params = new URLSearchParams(location.search);
+	if (!params.has(name)) {
+		return;
+	}
+	params.delete(name);
+	const rest = params.toString();
+	history.replaceState(
+		entryMarks(history),
+		"",
+		`${location.pathname}${rest ? `?${rest}` : ""}${location.hash}`
+	);
+}

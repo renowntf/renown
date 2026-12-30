@@ -114,13 +114,15 @@ export interface TradeBoard {
 	blocks: readonly TradePlayer[];
 	/** You keep others from looking into your backpack. */
 	hidesGoods: boolean;
+	/** More offers closed in the last 30 days than `offers` has. */
+	historyCut: boolean;
 	/** What you hold that can be traded. */
 	inventory: readonly TradeStack[];
 	/** Live trades you are invited to. */
 	invites: readonly LiveTradeInvite[];
 	/** A live trade you are in. */
 	liveId: string | null;
-	/** Open offers and the closed ones of the last 30 days, newest first. */
+	/** Every open offer and the last closed ones of 30 days, newest first. */
 	offers: readonly TradeOffer[];
 	/** Your id: the end of your trade link. */
 	playerId: string;

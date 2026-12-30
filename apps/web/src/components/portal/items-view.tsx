@@ -26,6 +26,7 @@ import {
 } from "../shell/new-marks";
 import { SessionCheckPage, sessionCheckFailed } from "../shell/session-check";
 import { reloadMyCosmetics } from "../cosmetics/my-cosmetics";
+import { waitingTrades } from "../trade-state";
 import { useRobotHeads } from "../use-robot-heads";
 import { useRobotLog } from "../use-robot-log";
 import { type TradeBoardState, tradingOpen } from "../use-trades";
@@ -52,6 +53,7 @@ import { type DropdownOption, TfDropdown } from "./tf-dropdown";
 import { TokenClaim } from "./token-claim";
 import type { DeskYou } from "./trade-desk";
 import { TRADE_HASH, TradingPost } from "./trading";
+import { useOffersTaken } from "./trading-hooks";
 
 import "../../styles/trade.css";
 import "../../styles/tf2-backpack.css";
@@ -154,13 +156,15 @@ export function ItemsView({
 		setPage(next);
 		putItemsHash(PAGE_HASHES[next]);
 	}
-	const openOffers =
-		(trades.board?.invites.length ?? 0) +
-		(trades.board?.offers.filter(
-			(offer) => offer.incoming && offer.status === "open"
-		).length ?? 0);
+	const openOffers = waitingTrades(trades.board);
 	const robotLog = useRobotLog(authenticated);
 	const heads = useRobotHeads(authenticated);
+	/** A swap is made, here or by the other merc: read the backpack again. */
+	function onTraded() {
+		reloadMyCosmetics();
+		heads.retry();
+	}
+	useOffersTaken(trades.board, onTraded);
 	// The same session atom the masthead reads its failed check from.
 	const session = useSession();
 	// Until the sign-in check ends the bar is drawn whole, so the grid below it
@@ -363,10 +367,7 @@ export function ItemsView({
 			{page === "trade" ? (
 				<TradingPost
 					authenticated={authenticated}
-					onTraded={() => {
-						reloadMyCosmetics();
-						heads.retry();
-					}}
+					onTraded={onTraded}
 					snapshot={snapshot}
 					trades={trades}
 					you={you}

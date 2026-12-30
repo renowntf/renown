@@ -16,7 +16,7 @@ import type {
 	TradeOffer,
 	TradePlayer,
 } from "@renown/game-data";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { scrollScreenTop } from "../shell/scroll";
@@ -41,6 +41,7 @@ import {
 import {
 	acceptOutcome,
 	type Desk,
+	doneWith,
 	type OfferBox,
 	offerBoxes,
 	TRADE_PARAM,
@@ -92,7 +93,16 @@ export function TradingPost({
 	const { copied, copy } = useCopyLink();
 	const ready = status === "ready" && board !== null;
 	const blocked = Boolean(board?.blockedReason);
-	const partners = useTradePartners(query, ready);
+	const { partners, problem, retry } = useTradePartners(
+		query,
+		ready && desk === null
+	);
+	// The question on screen when an answer comes back, which may be a later one
+	// than when it was asked for.
+	const question = useRef(asking);
+	useEffect(() => {
+		question.current = asking;
+	}, [asking]);
 	useTradeLink(ready, board?.playerId ?? null, setDesk);
 
 	/** The invite is answered: its card does not stay over the counter. */
@@ -178,7 +188,10 @@ export function TradingPost({
 					onTraded();
 					playSound("bought");
 					toast.success(words);
-					setBox("history");
+					// Not away from the question of another offer.
+					if (doneWith(offer.id)(question.current) === null) {
+						setBox("history");
+					}
 				} else {
 					// Its wait has begun: the slip stays where it is and says so.
 					playSound("item-paper");
@@ -193,8 +206,8 @@ export function TradingPost({
 			playSound("error");
 			toast.error(problemOf(error));
 		}
-		setAsking(null);
-		setBusy(null);
+		setAsking(doneWith(offer.id));
+		setBusy(doneWith(offer.id));
 		refresh();
 	}
 
@@ -210,14 +223,14 @@ export function TradingPost({
 			playSound("error");
 			toast.error(problemOf(error));
 		}
-		setBusy(null);
+		setBusy(doneWith(partner.id));
 	}
 
 	async function turnDown(invite: LiveTradeInvite) {
 		setBusy(invite.id);
 		notificationActions.endInvites([invite.id]);
 		await leaveLiveTrade(invite.id).catch(() => undefined);
-		setBusy(null);
+		setBusy(doneWith(invite.id));
 		refresh();
 	}
 
@@ -245,6 +258,7 @@ export function TradingPost({
 					box={box}
 					boxes={offerBoxes(board.offers)}
 					busy={busy}
+					historyCut={board.historyCut}
 					now={now}
 					onAnswer={answer}
 					onAsk={setAsking}
@@ -264,7 +278,9 @@ export function TradingPost({
 						setDesk({ counter: null, kind: "offer", partner })
 					}
 					onQuery={setQuery}
+					onRetry={retry}
 					partners={partners}
+					problem={problem}
 					query={query}
 				/>
 			</div>

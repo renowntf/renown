@@ -79,6 +79,7 @@ function board(user: Merc): TradeBoard {
 			return other ? [playerOf(other)] : [];
 		}),
 		hidesGoods: user.hidesGoods,
+		historyCut: false,
 		inventory: tradableStacks(user.goods),
 		invites: invitesOf(user.id),
 		liveId: openLiveOf(user.id)?.id ?? null,

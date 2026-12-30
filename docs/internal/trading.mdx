@@ -70,9 +70,9 @@ Bars are never sold, and nothing that trades changes combat. A trade has no mone
 
 ## The trading post
 
-- **Trade offers**, in three boxes: Incoming, Sent, History. Each offer is a Mann Co. waybill: its number, who it is from or to, the note, and the two loads in dark wells, "You give" on a RED rim and "You get" on a BLU one. A closed offer carries a rubber stamp: Accepted, Declined, Countered, Cancelled, Expired or Fell through.
-- **Start a trade**: Steam friends who play Renown, your squad, and a search by the start of a name or by Steam ID. Each has two buttons, Offer and Live. Live is only lit for a merc who is online.
-- **Your trade link**, `renown.tf/items?trade=<your id>#trade`. Anyone who opens it lands on a new offer to you, friend or not.
+- **Trade offers**, in three boxes: Incoming, Sent, History. Each offer is a Mann Co. waybill: its number, who it is from or to, the note, and the two loads in dark wells, "You give" on a RED rim and "You get" on a BLU one. A closed offer carries a rubber stamp: Accepted, Declined, Countered, Cancelled, Expired or Fell through. Every open offer is there. History has the last 100 closed offers of 30 days, and says so when there were more.
+- **Start a trade**: Steam friends who play Renown, your squad, and a search by the start of a name or by Steam ID. Each has two buttons, Offer and Live. Live is only lit for a merc who is online: the list is read again every half minute. When it cannot be read it says why, with Try again.
+- **Your trade link**, `renown.tf/items?trade=<your id>#trade`. Anyone who opens it lands on a new offer to you, friend or not. A link opens its offer once, and never over an offer that is being written.
 - **Notices.** The Items tab shows the number of offers and invites that wait for you. A live invite also pops up on every screen with a way straight to the counter.
 
 ## The counter
@@ -80,10 +80,11 @@ Bars are never sold, and nothing that trades changes combat. A trade has no mone
 RED is always your side and BLU the other merc's: on the trays, on the offer slips and in the chat names.
 
 - **Your backpack** on the left. Press an item to move one to your side, hold Shift to move five. A cell shows what is left in it. Press an item on your tray to take it back.
-- **Two trays** on the right. A tray says Choosing, turns green with Ready, and gold with Confirmed.
+- **Two trays** on the right. A tray says Choosing, turns green with Ready, and gold with Confirmed. It says Away while that merc is not at the counter, and the line under the trays says so too.
 - For an offer you can switch the backpack to the other merc's, to pick what you ask for.
 - **The line under the trays** says what happens next, in plain words, and the one big button does it: Ready to trade, then Make trade.
 - **Trade complete** lands as a stamp across both trays, with what went into your backpack listed under it. The backpack is right at once.
+- **A lost network** closes nothing. The trading post, an offer being written and a live trade stay on screen, the counter says it has no connection, and it goes on when the network is back. Back and Leave the counter always work.
 
 ## The server
 
@@ -91,7 +92,7 @@ All routes are under `/api/renown/trades`, need a signed-in merc, and answer err
 
 | Route | Does |
 | --- | --- |
-| `GET /` | The board: `blockedReason`, `blocks`, `hidesGoods`, `inventory`, `invites`, `liveId`, `offers`, `playerId`. Also counts as "this merc is online" for about 90 seconds |
+| `GET /` | The board: `blockedReason`, `blocks`, `hidesGoods`, `historyCut` (more offers closed than `offers` has), `inventory`, `invites`, `liveId`, `offers`, `playerId`. Also counts as "this merc is online" for about 90 seconds |
 | `GET /partners?q=` | Mercs to trade with: friends and squadmates, or a search by the start of a name |
 | `GET /inventory/:playerId` | What that merc has that can trade. Never how many bars: the count there is the day's limit. `?counter=<offer id>` also shows what lies in that merc's open offer to you. `hidden` when they keep the rest private |
 | `POST /blocks`, `/choices`, `/reports` | Block a merc or let them in again (`id`, `blocked`), keep the backpack private (`hidesGoods`), report a trade (`id`, `reason`, `note`) |
@@ -173,7 +174,7 @@ Then open `/items#trade` (with `TRADING_LIVE` true on your own machine). The oth
 - `apps/server/src/trading-*.test.ts` - two at once, a stop after every write, and who may do what.
 - `apps/server/src/tear/trading-*.ts` - the same with real API processes that are killed, and the stop of trading.
 - `apps/web/src/components/admin/admin-trades.tsx` - the Trades page of the control room.
-- `apps/web/src/components/use-trades.ts` - the requests and the two polls.
+- `apps/web/src/components/use-trades.ts` - the requests and the two polls. `trade-state.ts` next to it has their rules: whose board is on screen, what is kept when a request fails, when a join is sent again.
 - `apps/web/src/components/portal/trading.tsx` - the trading post.
 - `apps/web/src/components/portal/trade-desk.tsx` - the counter, for offers and live trades.
 - `apps/web/src/components/portal/trade-parts.tsx` - item cells and faces.

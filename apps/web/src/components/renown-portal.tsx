@@ -55,6 +55,7 @@ import { useMenuKeys } from "./shell/use-menu-keys";
 import { useScreenTurn } from "./shell/use-screen-turn";
 import { useSeasonTab } from "./shell/use-season-tab";
 import { playSound } from "./sound";
+import { waitingTrades } from "./trade-state";
 import { useLiveMatch } from "./use-live-match";
 import { openMatchmakingSettings } from "./use-matchmaking-settings";
 import { useMercMark } from "./use-merc-mark";
@@ -225,14 +226,11 @@ export default function RenownPortal({
 	// a notification card (notifications/).
 	const [tradePostOpen, setTradePostOpen] = useState(false);
 	const trades = useTradeBoard(
+		signedInPlayer?.id ?? null,
 		online && sessionUserId !== null,
 		tab === "inventory" && tradePostOpen
 	);
-	const tradesWaiting =
-		(trades.board?.invites ?? []).length +
-		(trades.board?.offers.filter(
-			(offer) => offer.incoming && offer.status === "open"
-		).length ?? 0);
+	const tradesWaiting = waitingTrades(trades.board);
 
 	function offlineRefusal(): boolean {
 		if (online) {

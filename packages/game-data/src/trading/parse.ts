@@ -208,6 +208,7 @@ export function parseTradeBoard(value: unknown): TradeBoard | null {
 		blockedReason: text(value.blockedReason),
 		blocks: parsedList(value.blocks, parseTradePlayer),
 		hidesGoods: value.hidesGoods === true,
+		historyCut: value.historyCut === true,
 		inventory: parseTradeStacks(value.inventory),
 		invites: parsedList(value.invites, (entry) => {
 			if (!isRecord(entry)) {

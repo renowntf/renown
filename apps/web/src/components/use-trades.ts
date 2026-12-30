@@ -19,6 +19,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isRecord } from "@/lib/api-read";
 
 import type * as TradeAnswers from "./trade-answers";
+import {
+	type BoardAnswer,
+	keepBoard,
+	type KeptBoard,
+	NO_BOARD,
+	otherSideMoved,
+	shownBoard,
+	type TradeBoardStatus,
+} from "./trade-state";
 import { TRADING_LIVE } from "./trading-live";
 
 /** The item table behind the parsers is large, and this file is part of every
@@ -32,6 +41,8 @@ const BOARD_IDLE_MS = 30_000;
 /** An API with trading switched off answers 404. Ask again only much later. */
 const BOARD_CLOSED_MS = 5 * 60_000;
 const LIVE_POLL_MS = 1000;
+/** So many looks at a live trade in a row failed: the merc is told. */
+const LIVE_LOST_AFTER = 3;
 
 export { TRADING_LIVE };
 
@@ -42,10 +53,6 @@ export { TRADING_LIVE };
 export function tradingOpen(state: Pick<TradeBoardState, "status">): boolean {
 	return TRADING_LIVE && state.status === "ready";
 }
-
-export type TradeBoardStatus =
-	/** Trading is switched off. */
-	"closed" | "error" | "loading" | "ready";
 
 export interface TradeBoardState {
 	board: TradeBoard | null;
@@ -95,26 +102,31 @@ async function call(
 }
 
 /**
- * The signed-in merc's trade board. While `enabled` is false it sends
- * nothing. `open` is true while the trading post is on screen.
+ * The trade board of the merc on screen (`playerId`). While `online` is false
+ * it sends nothing and the last board stays, so an offer being written and a
+ * live trade are still there when the network is back. The next merc in this
+ * browser starts from nothing. `open` is true while the trading post is on
+ * screen.
  */
 export function useTradeBoard(
-	enabled: boolean,
+	playerId: string | null,
+	online: boolean,
 	open: boolean
 ): TradeBoardState {
-	const [board, setBoard] = useState<TradeBoard | null>(null);
-	const [status, setStatus] = useState<TradeBoardStatus>("loading");
+	const [kept, setKept] = useState<KeptBoard>(NO_BOARD);
 	const [tick, setTick] = useState(0);
 	const refresh = useCallback(() => setTick((value) => value + 1), []);
-	const asking = TRADING_LIVE && enabled;
+	const askedFor = TRADING_LIVE && online ? playerId : null;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: tick asks again
 	useEffect(() => {
-		if (!asking) {
+		if (askedFor === null) {
 			return;
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
+		const keep = (answer: BoardAnswer) =>
+			setKept((current) => keepBoard(current, askedFor, answer));
 		async function load() {
 			window.clearTimeout(timer);
 			if (document.visibilityState === "hidden") {
@@ -128,23 +140,16 @@ export function useTradeBoard(
 					return;
 				}
 				const next = parseTradeBoard(answer);
-				if (next) {
-					setBoard(next);
-					setStatus("ready");
-				} else {
-					setStatus((current) => (current === "ready" ? current : "error"));
-				}
+				keep(next ? { board: next, kind: "board" } : { kind: "failed" });
 			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
+				if (controller.signal.aborted) {
 					return;
 				}
 				if (error instanceof TradeError && error.body.status === 404) {
-					setBoard(null);
-					setStatus("closed");
+					keep({ kind: "closed" });
 					wait = BOARD_CLOSED_MS;
 				} else {
-					// A failed request keeps the last board on screen.
-					setStatus((current) => (current === "ready" ? current : "error"));
+					keep({ kind: "failed" });
 				}
 			}
 			timer = window.setTimeout(load, wait);
@@ -156,14 +161,12 @@ export function useTradeBoard(
 			window.clearTimeout(timer);
 			document.removeEventListener("visibilitychange", load);
 		};
-	}, [asking, open, tick]);
+	}, [askedFor, open, tick]);
 
 	if (!TRADING_LIVE) {
 		return { board: null, refresh, status: "closed" };
 	}
-	return enabled
-		? { board, refresh, status }
-		: { board: null, refresh, status: "loading" };
+	return { ...shownBoard(kept, playerId), refresh };
 }
 
 export async function findTradePartners(
@@ -277,6 +280,8 @@ export type LiveTradeAction =
 
 export interface LiveTradeState {
 	act: (action: LiveTradeAction) => Promise<boolean>;
+	/** The last few looks at the trade got no answer. The next ones go on. */
+	lost: boolean;
 	/** The last thing the counter refused, in words for the player. */
 	problem: string | null;
 	trade: LiveTrade | null;
@@ -290,27 +295,36 @@ export interface LiveTradeState {
 export function useLiveTrade(tradeId: string | null): LiveTradeState {
 	const [trade, setTrade] = useState<LiveTrade | null>(null);
 	const [problem, setProblem] = useState<string | null>(null);
+	const [lost, setLost] = useState(false);
 	const rev = useRef(0);
+	const shown = useRef<LiveTrade | null>(null);
 
 	const take = useCallback((next: LiveTrade | null) => {
 		// An answer that is older than what is on screen is dropped.
 		if (!next || next.rev < rev.current) {
 			return;
 		}
+		if (otherSideMoved(shown.current, next)) {
+			setProblem(null);
+		}
 		rev.current = next.rev;
+		shown.current = next;
 		setTrade(next);
 	}, []);
 
 	useEffect(() => {
 		rev.current = 0;
+		shown.current = null;
 		setTrade(null);
 		setProblem(null);
+		setLost(false);
 		if (!tradeId) {
 			return;
 		}
 		const controller = new AbortController();
 		let timer: number | undefined;
 		let over = false;
+		let failed = 0;
 		async function poll() {
 			window.clearTimeout(timer);
 			try {
@@ -323,13 +337,20 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 				const next = parseLiveTrade(answer.trade);
 				take(next);
 				over = next ? next.closedAt !== null : over;
+				failed = 0;
+				setLost(false);
 			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
+				if (controller.signal.aborted) {
 					return;
 				}
 				if (error instanceof TradeError && error.body.status === 404) {
+					setLost(false);
 					setProblem("That trade is no longer at the counter.");
 					return;
+				}
+				failed += 1;
+				if (failed >= LIVE_LOST_AFTER) {
+					setLost(true);
 				}
 			}
 			// A finished trade does not change any more.
@@ -352,13 +373,20 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 			const { kind, ...fields } = action;
 			let parse: typeof TradeAnswers.parseLiveTrade | null = null;
 			try {
-				setProblem(null);
+				// A join is sent by itself, again and again: what it was refused
+				// with stays until one goes through.
+				if (kind !== "join") {
+					setProblem(null);
+				}
 				parse = (await parsers()).parseLiveTrade;
 				const answer = await call(
 					`/live/${encodeURIComponent(tradeId)}/${kind}`,
 					{ ...fields, rev: rev.current }
 				);
 				take(parse(answer.trade));
+				if (kind === "join") {
+					setProblem(null);
+				}
 				return true;
 			} catch (error) {
 				if (error instanceof TradeError) {
@@ -373,5 +401,5 @@ export function useLiveTrade(tradeId: string | null): LiveTradeState {
 		[tradeId, take]
 	);
 
-	return { act, problem, trade };
+	return { act, lost, problem, trade };
 }

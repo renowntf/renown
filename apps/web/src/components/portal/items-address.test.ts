@@ -6,21 +6,23 @@ import {
 	writeBack,
 } from "@renown/ui/lib/back-entry";
 
-import { dropHeadsHash, putItemsHash } from "./items-address";
+import { dropHeadsHash, dropItemsParam, putItemsHash } from "./items-address";
 
 // A tab or a filter picked inside Items changes the address in place. What
 // the page kept on its history entry must still be there for Back.
 
 /** One history entry with its address, and the tab's storage. */
-function openAt(hash: string) {
+function openAt(hash: string, search = "?trade=1") {
 	let state: unknown = { rnDrawers: ["example"] };
-	const location = { hash, pathname: "/items", search: "?trade=1" };
+	const location = { hash, pathname: "/items", search };
 	const history: HistoryLike = {
 		pushState: () => undefined,
-		replaceState(next: unknown, _title: string, url?: string | URL | null) {
-			state = next;
+		replaceState(marks: unknown, _title: string, url?: string | URL | null) {
+			state = marks;
 			if (url) {
-				location.hash = new URL(String(url), "https://renown.test").hash;
+				const next = new URL(String(url), "https://renown.test");
+				location.hash = next.hash;
+				location.search = next.search;
 			}
 		},
 		get state() {
@@ -59,6 +61,19 @@ describe("the address of Items", () => {
 		const before = history.state;
 		dropHeadsHash(history, location);
 		expect(location.hash).toBe("#book");
+		expect(history.state).toBe(before);
+	});
+
+	test("a trade link that was followed leaves the address", () => {
+		const { history, location, store } = openAt("#trade", "?trade=1&from=mail");
+		dropItemsParam("trade", history, location);
+		expect(location.search).toBe("?from=mail");
+		expect(location.hash).toBe("#trade");
+		expect(readBack<string>("items:query", store, history)).toBe("example");
+		dropItemsParam("from", history, location);
+		expect(location.search).toBe("");
+		const before = history.state;
+		dropItemsParam("trade", history, location);
 		expect(history.state).toBe(before);
 	});
 });

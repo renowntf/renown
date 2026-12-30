@@ -48,6 +48,7 @@ describe("the site's own notices", () => {
 			blockedReason: null,
 			blocks: [],
 			hidesGoods: false,
+			historyCut: false,
 			inventory: [],
 			invites: [
 				{

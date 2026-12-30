@@ -49,6 +49,9 @@ const { clearOldWords, removeTradeRecords, tradeRecordsOf } = await import(
 	"./trading/trade-records"
 );
 const { tradesOf } = await import("./trading/trade-model");
+const { closeReport, reportTrade, tradeReports } = await import(
+	"./trading/trade-reports"
+);
 
 // What trades leave behind: the marks of their steps, how long records stay,
 // and who hears of a trade that does not finish. Example data only.
@@ -221,6 +224,50 @@ describe("how long records stay", () => {
 		expect(reasons.join()).not.toContain(ada.name);
 		expect(tradeRow(open).message).toBe("");
 		expect(both()).toEqual(AFTER);
+	});
+});
+
+describe("the list of reports", () => {
+	const wrote = async (key: string) => {
+		const made = await createOffer(
+			db,
+			ada.steamId,
+			{ ...draft(ben, [bars(1)], [], key), message: "Example words" },
+			now
+		);
+		if (!made || isRefusal(made)) {
+			throw new Error("No offer was made");
+		}
+		return made._id;
+	};
+	const report = async (id: string, at: Date) =>
+		expect(
+			await reportTrade(db, ben.steamId, { id, note: "", reason: "abuse" }, at)
+		).toEqual({ ok: true });
+	const listed = async () =>
+		(await tradeReports(db)).reports.map(({ at, tradeId }) => [tradeId, at]);
+
+	test("has one that opens again at the top, with the new date", async () => {
+		const first = await wrote("example-report-1");
+		const second = await wrote("example-report-2");
+		await report(first, now);
+		await report(second, later(60_000));
+		const before = [
+			[second, later(60_000).toISOString()],
+			[first, now.toISOString()],
+		];
+		expect(await listed()).toEqual(before);
+		// Sent again while it is open: it stays where it is.
+		await report(first, later(120_000));
+		expect(await listed()).toEqual(before);
+		const by = { id: admin.id, name: admin.name };
+		const id = `${first}:${ben.steamId}`;
+		expect(await closeReport(db, id, by, later(180_000))).toBe(true);
+		await report(first, later(240_000));
+		expect(await listed()).toEqual([
+			[first, later(240_000).toISOString()],
+			[second, later(60_000).toISOString()],
+		]);
 	});
 });
 

@@ -24,7 +24,9 @@ export function TradeFinder({
 	onLive,
 	onOffer,
 	onQuery,
+	onRetry,
 	partners,
+	problem,
 	query,
 }: {
 	blocked: boolean;
@@ -35,7 +37,10 @@ export function TradeFinder({
 	onLive: (partner: TradePlayer) => void;
 	onOffer: (partner: TradePlayer) => void;
 	onQuery: (query: string) => void;
+	onRetry: () => void;
 	partners: readonly TradePartner[] | null;
+	/** Why the list could not be read. */
+	problem: string | null;
 	query: string;
 }) {
 	return (
@@ -51,12 +56,20 @@ export function TradeFinder({
 				type="search"
 				value={query}
 			/>
-			{partners === null ? (
+			{problem ? (
+				<div className="rn-empty" role="alert">
+					<strong>{problem}</strong>
+					<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
+						Try again
+					</button>
+				</div>
+			) : null}
+			{partners === null && !problem ? (
 				<div className="rn-empty">
 					<strong>Looking for mercs</strong>
 				</div>
 			) : null}
-			{partners?.length === 0 ? (
+			{partners?.length === 0 && !problem ? (
 				<div className="rn-empty">
 					<strong>{query ? "No merc by that name" : "Nobody yet"}</strong>
 				</div>

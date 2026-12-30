@@ -186,6 +186,7 @@ describe("reading the API", () => {
 		const board = parseTradeBoard({
 			blocks: [partner, { id: "p3" }],
 			hidesGoods: true,
+			historyCut: true,
 			inventory: [{ count: 2, itemId: "token:class:elite:medic" }],
 			invites: [{ expiresAt: "2026-11-28T10:00:00Z", id: "l1", partner }],
 			liveId: null,
@@ -208,6 +209,7 @@ describe("reading the API", () => {
 			playerId: "p1",
 		});
 		expect(board?.offers).toHaveLength(1);
+		expect(board?.historyCut).toBe(true);
 		expect(board?.offers[0]?.partner.seasonLevel).toBeNull();
 		expect(board?.offers[0]?.waitsUntil).toStartWith("2026-11-29T09:00:00");
 		expect(board?.blocks.map(({ id }) => id)).toEqual(["p2"]);

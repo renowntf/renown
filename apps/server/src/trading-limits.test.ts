@@ -44,7 +44,7 @@ const { INVITES_AN_HOUR, INVITES_TO_ONE, leaveLive, startLive } = await import(
 );
 const { CHANGES_AN_HOUR, putItems } = await import("./trading/live-table");
 const { markOnline } = await import("./trading/presence");
-const { tradePartners } = await import("./trading/board");
+const { tradeBoard, tradePartners } = await import("./trading/board");
 const { giveCountBack, takeCount } = await import("./trading/trade-counts");
 
 // How often and how much: every limit holds for requests sent together.
@@ -98,6 +98,41 @@ describe("offers", () => {
 		}
 		expect(sent).toBe(40);
 		expect(isRefusal(await send(99, later(HOUR)))).toBe(false);
+	});
+
+	test("that are open are all on the board, however many closed since", async () => {
+		const open = await send(0);
+		if (!open || isRefusal(open)) {
+			throw new Error("No offer was made");
+		}
+		const closed = (n: number, closedAt: Date) => ({
+			...tradeRow(open._id),
+			_id: `o_closed${n}`,
+			closedAt,
+			createdAt: later(n + 1),
+			status: "cancelled",
+		});
+		const seedClosed = (many: number) =>
+			database.seed("renown_trades", [
+				{ ...tradeRow(open._id) },
+				...Array.from({ length: many }, (_, n) =>
+					closed(n, later(-(n + 1) * 1000))
+				),
+				closed(999, later(-31 * 24 * HOUR)),
+			]);
+		for (const [many, cut] of [
+			[100, false],
+			[101, true],
+		] as const) {
+			seedClosed(many);
+			const board = await tradeBoard(db, ada.steamId, now);
+			const ids = board.offers.map(({ id }) => id);
+			expect(ids).toHaveLength(101);
+			expect(ids).toContain(open._id);
+			expect(ids).not.toContain("o_closed100");
+			expect(ids).not.toContain("o_closed999");
+			expect(board.historyCut).toBe(cut);
+		}
 	});
 
 	test("one that was refused does not count", async () => {

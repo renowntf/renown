@@ -1,7 +1,12 @@
 // Types and pure helpers of the trading post (trading.tsx): which desk is
 // open, and how the offers sort into their three boxes.
 
-import type { TradeOffer, TradePlayer, TradeStack } from "@renown/game-data";
+import type {
+	TradeOffer,
+	TradePartner,
+	TradePlayer,
+	TradeStack,
+} from "@renown/game-data";
 
 import { countLine, timeAway } from "./trade-parts";
 
@@ -18,6 +23,34 @@ export type Desk =
 			start?: readonly TradeStack[];
 	  }
 	| { kind: "live"; tradeId: string };
+
+/** What the desk is once a trade link is answered. What is already open stays:
+ * the merc may be writing there. */
+export function openFromLink(current: Desk | null, partner: TradePlayer): Desk {
+	return current ?? { counter: null, kind: "offer", partner };
+}
+
+/** The last answer of the list of mercs, and why there is none. */
+export interface PartnerLook {
+	partners: readonly TradePartner[] | null;
+	problem: string | null;
+}
+
+/** A failed look keeps the last list. It is said out loud, unless the same
+ * list was already read and this was only its refresh. */
+export function afterFailedLook(
+	current: PartnerLook,
+	words: string,
+	refresh: boolean
+): PartnerLook {
+	return refresh ? current : { ...current, problem: words };
+}
+
+/** Ends what was going on for this one. The answer to one offer leaves the
+ * question of another alone. */
+export function doneWith(id: string) {
+	return (current: string | null) => (current === id ? null : current);
+}
 
 export interface OfferBoxEntry {
 	id: OfferBox;

@@ -102,6 +102,7 @@ export const ensureTradeIndexes = Effect.gen(function* () {
 		.run(async (db) => {
 			const trades = db.collection(TRADES);
 			await trades.createIndex({ members: 1, kind: 1, createdAt: -1 });
+			await trades.createIndex({ members: 1, kind: 1, closedAt: -1 });
 			await trades.createIndex({ a: 1, kind: 1, createdAt: -1 });
 			await trades.createIndex({ status: 1, expiresAt: 1 });
 			await trades.createIndex({ createdAt: -1 });

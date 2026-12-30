@@ -8,12 +8,18 @@ import { TRADE_READY_LOCK_MS } from "@renown/game-data";
 import { useEffect, useRef, useState } from "react";
 
 import { playSound } from "../sound";
+import { tryUntilDone } from "../trade-state";
 import {
 	type LiveTradeAction,
 	loadTradeInventory,
 	useLiveTrade,
 } from "../use-trades";
 import { isAbortError, problemOf, sideKey } from "./trade-desk-rules";
+
+/** A join that failed is sent again after this long, for as long as an invite
+ * lasts (90 seconds). */
+const JOIN_AGAIN_MS = 3000;
+const JOIN_TRIES = 30;
 
 /** The other merc's backpack, as the shelf shows it. */
 export interface PartnerBackpack {
@@ -56,7 +62,7 @@ export function useLiveDesk(
 	/** The swap is made. */
 	onTraded: () => void
 ) {
-	const { act, problem, trade } = useLiveTrade(tradeId);
+	const { act, lost, problem, trade } = useLiveTrade(tradeId);
 	// Your side as you just set it, until the counter has answered.
 	const [pending, setPending] = useState<readonly TradeStack[] | null>(null);
 	const [locked, setLocked] = useState(false);
@@ -127,9 +133,10 @@ export function useLiveDesk(
 		!trade.you.present &&
 		trade.closedAt === null;
 	useEffect(() => {
-		if (mustJoin) {
-			void act({ kind: "join" });
+		if (!mustJoin) {
+			return;
 		}
+		return tryUntilDone(() => act({ kind: "join" }), JOIN_AGAIN_MS, JOIN_TRIES);
 	}, [mustJoin, act]);
 
 	/** Sends one step of the trade; a refusal buzzes. */
@@ -142,5 +149,15 @@ export function useLiveDesk(
 		}
 	}
 
-	return { act, busy, locked, pending, press, problem, setPending, trade };
+	return {
+		act,
+		busy,
+		locked,
+		lost,
+		pending,
+		press,
+		problem,
+		setPending,
+		trade,
+	};
 }
