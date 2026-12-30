@@ -28,10 +28,10 @@ import {
 	type OutboxChannel,
 	pullNotices,
 } from "../tickets/ticket-outbox";
+import { listOwnTickets } from "../tickets/ticket-reads";
 import {
 	addPlayerMessage,
 	createTicket,
-	listOwnTickets,
 	readTicket,
 } from "../tickets/ticket-store";
 import { createLimiter } from "../trace/trace-limits";
@@ -151,7 +151,7 @@ export function registerTicketBotRoutes(app: Hono<AppEnv>): void {
 					"Invalid Steam id"
 				);
 				const database = yield* Database;
-				const tickets = yield* database
+				const { tickets } = yield* database
 					.run((db) => listOwnTickets(db, { steamId }))
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json(

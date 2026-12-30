@@ -1,10 +1,15 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { parseSupportChat, type SupportChatAnswer } from "@renown/game-data";
+import {
+	parseStaffTickets,
+	parseSupportChat,
+	type SupportChatAnswer,
+} from "@renown/game-data";
 
 import {
 	ada,
 	admin,
 	advance,
+	ben,
 	database,
 	eventBus,
 	request,
@@ -126,6 +131,24 @@ describe("The guide in the support chat", () => {
 		signIn(ada);
 		const next = await write(2, "What is the 2x bank?");
 		expect(authors(next)).toEqual(["player", "assistant", "staff", "player"]);
+	});
+
+	test("a chat it answered does not wait for staff, and has its own number", async () => {
+		const guided = await write(1, QUESTION);
+		signIn(ben);
+		const waiting = await write(2, QUESTION, { person: true });
+		signIn(admin, "admin");
+		const list = async (status: string) => {
+			const response = await request(
+				`/api/renown/admin/tickets?status=${status}`
+			);
+			const answer = parseStaffTickets(await response.json());
+			expect(answer?.counts).toMatchObject({ guided: 1, open: 1 });
+			return answer?.tickets.map((ticket) => ticket.number);
+		};
+		expect(await list("open")).toEqual([waiting.ticket.number]);
+		expect(await list("guided")).toEqual([guided.ticket.number]);
+		expect(await list("active")).toHaveLength(2);
 	});
 
 	test("a visitor asks for nobody", async () => {

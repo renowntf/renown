@@ -76,6 +76,8 @@ export interface StaffTicket extends PlayerTicket {
 	errorId: string | null;
 	matchId: string | null;
 	messageCount: number;
+	/** Sent without an account, so an answer reaches nobody. */
+	noAccount: boolean;
 	reporterName: string | null;
 	reportId: string | null;
 	steamId: string | null;
@@ -95,9 +97,20 @@ export interface SupportChatAnswer {
 	notifies: boolean;
 }
 
-/** The answer of GET /api/renown/admin/tickets. */
+/** The answer of GET /api/renown/tickets: one page. */
+export interface OwnTicketsAnswer {
+	/** Asks for the next page; null when this is the last one. */
+	next: string | null;
+	tickets: PlayerTicket[];
+}
+
+/** "open" waits for a person. "guided" is open too, and the guide answered. */
+export type TicketCounts = Record<TicketStatus | "guided", number>;
+
+/** The answer of GET /api/renown/admin/tickets: one page. */
 export interface StaffTicketsAnswer {
-	counts: Record<TicketStatus, number>;
+	counts: TicketCounts;
+	next: string | null;
 	tickets: StaffTicket[];
 }
 
@@ -183,6 +196,7 @@ export function parseStaffTicket(value: unknown): StaffTicket | null {
 				errorId: str(value.errorId),
 				matchId: str(value.matchId),
 				messageCount: nonNegativeInt(value.messageCount) ?? 0,
+				noAccount: value.noAccount === true,
 				reporterName: str(value.reporterName),
 				reportId: str(value.reportId),
 				steamId: str(value.steamId),
@@ -198,10 +212,12 @@ function parseThread<T extends PlayerTicket>(
 		return null;
 	}
 	const ticket = parse(value.ticket);
-	return ticket && {
-		messages: parsedList(value.messages, parseTicketMessage),
-		ticket,
-	};
+	return (
+		ticket && {
+			messages: parsedList(value.messages, parseTicketMessage),
+			ticket,
+		}
+	);
 }
 
 /** The answer of GET /api/renown/tickets/:number. */
@@ -214,29 +230,30 @@ export const parseStaffThread = (
 ): TicketThread<StaffTicket> | null => parseThread(value, parseStaffTicket);
 
 /** The answer of GET /api/renown/tickets. */
-export function parseOwnTickets(value: unknown): PlayerTicket[] | null {
+export function parseOwnTickets(value: unknown): OwnTicketsAnswer | null {
 	return isRecord(value) && Array.isArray(value.tickets)
-		? parsedList(value.tickets, parsePlayerTicket)
+		? {
+				next: str(value.next),
+				tickets: parsedList(value.tickets, parsePlayerTicket),
+			}
 		: null;
 }
 
 export function parseStaffTickets(value: unknown): StaffTicketsAnswer | null {
 	if (
-		!(
-			isRecord(value) &&
-			Array.isArray(value.tickets) &&
-			isRecord(value.counts)
-		)
+		!(isRecord(value) && Array.isArray(value.tickets) && isRecord(value.counts))
 	) {
 		return null;
 	}
-	const { answered, closed, open } = value.counts;
+	const { answered, closed, guided, open } = value.counts;
 	return {
 		counts: {
 			answered: nonNegativeInt(answered) ?? 0,
 			closed: nonNegativeInt(closed) ?? 0,
+			guided: nonNegativeInt(guided) ?? 0,
 			open: nonNegativeInt(open) ?? 0,
 		},
+		next: str(value.next),
 		tickets: parsedList(value.tickets, parseStaffTicket),
 	};
 }

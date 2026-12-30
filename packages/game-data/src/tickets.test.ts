@@ -5,6 +5,7 @@ import { eventTopicAccess, parseTicketEvent } from "./events";
 import {
 	parseOwnTickets,
 	parseStaffThread,
+	parseStaffTickets,
 	parseSupportChat,
 	parseTicketMessage,
 } from "./tickets";
@@ -80,10 +81,12 @@ describe("Support tickets", () => {
 	});
 
 	test("the guide has the last word only when the API says so", () => {
-		const [open] = parseOwnTickets({ tickets: [ticket] }) ?? [];
+		const open = parseOwnTickets({ tickets: [ticket] })?.tickets[0];
 		expect(open?.assistant).toBe(false);
 		const own = { ...ticket, assistant: true };
-		expect(parseOwnTickets({ tickets: [own] })?.[0]?.assistant).toBe(true);
+		expect(parseOwnTickets({ tickets: [own] })?.tickets[0]?.assistant).toBe(
+			true
+		);
 	});
 
 	test("a file only ever leads to the ticket's own route", () => {
@@ -103,7 +106,7 @@ describe("Support tickets", () => {
 	});
 
 	test("a list, and a thread as staff read it", () => {
-		expect(parseOwnTickets({ tickets: [ticket] })).toHaveLength(1);
+		expect(parseOwnTickets({ tickets: [ticket] })?.tickets).toHaveLength(1);
 		expect(parseOwnTickets({})).toBeNull();
 		const thread = parseStaffThread({
 			messages: [{ ...message, author: "staff", name: "Example Admin" }],
@@ -119,6 +122,30 @@ describe("Support tickets", () => {
 		});
 		expect(thread?.ticket.reporterName).toBe("Example Ada");
 		expect(thread?.messages[0]?.name).toBe("Example Admin");
+	});
+
+	test("a page of a list says where the next one starts", () => {
+		const next = "1796126400000-1042";
+		expect(parseOwnTickets({ next, tickets: [ticket] })?.next).toBe(next);
+		expect(parseOwnTickets({ next: null, tickets: [] })?.next).toBeNull();
+		expect(parseOwnTickets({ tickets: [] })?.next).toBeNull();
+		const counts = { answered: 1, closed: 2, guided: 3, open: 4 };
+		const staff = parseStaffTickets({ counts, next, tickets: [ticket] });
+		expect(staff).toMatchObject({ counts, next });
+		// An API from before the guide's own number.
+		const { guided: _, ...older } = counts;
+		expect(
+			parseStaffTickets({ counts: older, tickets: [] })?.counts.guided
+		).toBe(0);
+	});
+
+	test("staff read whether a ticket has an account", () => {
+		const read = (noAccount?: unknown) =>
+			parseStaffThread({ messages: [], ticket: { ...ticket, noAccount } })
+				?.ticket.noAccount;
+		expect(read(true)).toBe(true);
+		expect(read(false)).toBe(false);
+		expect(read()).toBe(false);
 	});
 
 	test("a player follows their own topic, only admins the one of all", () => {

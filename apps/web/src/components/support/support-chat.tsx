@@ -27,6 +27,7 @@ import {
 	SupportSignIn,
 	SupportWait,
 } from "./support-parts";
+import { keepWantsPerson, wantsPersonIn } from "./support-person";
 import { TicketThread } from "./ticket-thread";
 import { PLAYER_NAMES, playerStatus } from "./ticket-words";
 import { useLiveRead } from "./use-live-read";
@@ -108,7 +109,7 @@ export function PersonStep({
 function SignedInChat({ userId }: Readonly<{ userId: string }>) {
 	const { data, error, reload } = useLiveRead(readSupportChat, "support:me");
 	/** Asked for before the first message: that one goes to staff. */
-	const [wantsPerson, setWantsPerson] = useState(false);
+	const [wantsPerson, setWantsPerson] = useState(() => wantsPersonIn(userId));
 	const [busy, setBusy] = useState(false);
 	const [refusal, setRefusal] = useState("");
 	if (!data) {
@@ -120,10 +121,15 @@ function SignedInChat({ userId }: Readonly<{ userId: string }>) {
 	}
 	const isWithStaff = data.chat ? !data.chat.ticket.assistant : wantsPerson;
 
+	function choosePerson(isChosen: boolean) {
+		setWantsPerson(isChosen);
+		keepWantsPerson(userId, isChosen);
+	}
+
 	async function ask() {
 		setRefusal("");
 		if (!data?.chat) {
-			setWantsPerson(true);
+			choosePerson(true);
 			return;
 		}
 		setBusy(true);
@@ -150,6 +156,7 @@ function SignedInChat({ userId }: Readonly<{ userId: string }>) {
 						return sent.error;
 					}
 					await reload();
+					choosePerson(false);
 					return null;
 				}}
 				placeholder={isWithStaff ? "Write to staff" : "Ask a question"}

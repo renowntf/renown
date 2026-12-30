@@ -2,15 +2,11 @@ import { SUPPORT_CHAT_CATEGORY } from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { guideReply } from "../guide/guide-answer";
+import { inTurn } from "../lib/in-turn";
 import { addGuideReply, handOverToStaff } from "./guide-messages";
 import type { StoredTicket, StoredTicketMessage } from "./ticket-model";
-import {
-	addPlayerMessage,
-	createTicket,
-	listOwnTickets,
-	readMessages,
-	type TicketOwner,
-} from "./ticket-store";
+import { listOwnTickets, type TicketOwner } from "./ticket-reads";
+import { addPlayerMessage, createTicket, readMessages } from "./ticket-store";
 
 // "Chat with support" is a ticket shown live, never a second store. A
 // player's chat is their newest site ticket of the category "chat": the first
@@ -30,34 +26,17 @@ export async function currentChat(
 	owner: TicketOwner,
 	now: number
 ): Promise<StoredTicket | null> {
-	const [newest] = await listOwnTickets(db, owner, {
-		category: SUPPORT_CHAT_CATEGORY,
-		source: "site",
+	const {
+		tickets: [newest],
+	} = await listOwnTickets(db, owner, {
+		only: { category: SUPPORT_CHAT_CATEGORY, source: "site" },
 	});
 	const isOver =
 		newest?.closedAt && now - newest.closedAt.getTime() > REOPEN_MS;
 	return newest && !isOver ? newest : null;
 }
 
-/** The chats being written to: one send at a time per player, so two quick
- *  first messages open one chat and not two. */
-const sending = new Map<string, Promise<void>>();
-
-async function inTurn<T>(key: string, job: () => Promise<T>): Promise<T> {
-	const mine = (sending.get(key) ?? Promise.resolve()).then(job);
-	const done = mine.then(
-		() => undefined,
-		() => undefined
-	);
-	sending.set(key, done);
-	try {
-		return await mine;
-	} finally {
-		if (sending.get(key) === done) {
-			sending.delete(key);
-		}
-	}
-}
+const chatTurn = (userId: string) => `chat:${userId}`;
 
 export interface ChatSender {
 	name: string | null;
@@ -88,7 +67,8 @@ export async function sendChatMessage(
 	now: number
 ): Promise<ChatThread | null> {
 	const { name, owner, userId } = sender;
-	await inTurn(userId, async () => {
+	// One send at a time, so two quick first messages open one chat.
+	await inTurn(chatTurn(userId), async () => {
 		const chat = await currentChat(db, owner, now);
 		if (chat) {
 			await addPlayerMessage(db, chat, message.text, [], now, message.id);
@@ -123,7 +103,7 @@ export async function askForPerson(
 	{ owner, userId }: ChatSender,
 	now: number
 ): Promise<ChatThread | null> {
-	await inTurn(userId, async () => {
+	await inTurn(chatTurn(userId), async () => {
 		const chat = await currentChat(db, owner, now);
 		if (chat?.assistant) {
 			await handOverToStaff(db, chat, now);

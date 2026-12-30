@@ -19,22 +19,30 @@ import {
 useRenownRoutes();
 
 const { clearBotLimiters } = await import("./routes/tickets-bot");
+const { clearTicketLimiters } = await import("./routes/ticket-reader");
 const { TICKETS, TICKET_MESSAGES, TICKET_DRAFTS } = await import(
 	"./tickets/ticket-store"
 );
 const { TICKET_FILES } = await import("./tickets/ticket-files");
 const { TICKET_OUTBOX } = await import("./tickets/ticket-outbox");
-const { clearReportLimiter, reportPort } = await import("./discord/report-port");
+const { DISCORD_LINKS } = await import("./discord/link-store");
+const { clearReportLimiter, reportPort } = await import(
+	"./discord/report-port"
+);
 
 const TOKEN = "example-bot-api-token-0123456789abcdef";
 const BOT = { authorization: `Bearer ${TOKEN}` };
 const ADMIN = {
 	user: { id: "bot-admin-1", name: "Example Staff", role: "admin" },
 };
+const MERC = { user: { id: "bot-merc-1", name: "Example Ada" } };
+const STRANGER = { user: { id: "bot-merc-2", name: "Example Ben" } };
 const PLAYER = "76561198000005001";
 const OTHER = "76561198000005002";
 const DISCORD_USER = "300000000000000001";
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+const PNG = new Uint8Array([
+	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3,
+]);
 
 function reset() {
 	for (const name of [
@@ -43,6 +51,8 @@ function reset() {
 		TICKET_FILES,
 		TICKET_OUTBOX,
 		TICKET_DRAFTS,
+		DISCORD_LINKS,
+		"account",
 		"renown_ticket_counter",
 		"renown_notifications",
 		"renown_run_sessions",
@@ -75,7 +85,9 @@ describe("Bot ticket routes", () => {
 
 	test("answer 503 without the token, or with a wrong one", async () => {
 		const ticket = { steamId: PLAYER, text: "Example report" };
-		expect((await postJson("/api/renown/bot/tickets", ticket)).status).toBe(503);
+		expect((await postJson("/api/renown/bot/tickets", ticket)).status).toBe(
+			503
+		);
 		expect(
 			(
 				await postJson("/api/renown/bot/tickets", ticket, {
@@ -84,7 +96,9 @@ describe("Bot ticket routes", () => {
 			).status
 		).toBe(503);
 		testEnv.RENOWN_BOT_API_TOKEN = undefined;
-		expect((await postJson("/api/renown/bot/tickets", ticket, BOT)).status).toBe(503);
+		expect(
+			(await postJson("/api/renown/bot/tickets", ticket, BOT)).status
+		).toBe(503);
 		expect(database.documents(TICKETS)).toHaveLength(0);
 	});
 
@@ -124,7 +138,9 @@ describe("Bot ticket routes", () => {
 			steamId: PLAYER,
 		});
 		const list = await json<{ tickets: { number: number; status: string }[] }>(
-			await request(`/api/renown/bot/tickets?steamId=${PLAYER}`, { headers: BOT }),
+			await request(`/api/renown/bot/tickets?steamId=${PLAYER}`, {
+				headers: BOT,
+			}),
 			200
 		);
 		expect(list.tickets).toEqual([
@@ -165,8 +181,17 @@ describe("Bot ticket routes", () => {
 			text: "Fixed, thanks.",
 		});
 		const pulled = await json<{
-			notices: { id: string; link: string; text: string; ticket: number; to: string }[];
-		}>(await request("/api/renown/bot/outbox?for=steam", { headers: BOT }), 200);
+			notices: {
+				id: string;
+				link: string;
+				text: string;
+				ticket: number;
+				to: string;
+			}[];
+		}>(
+			await request("/api/renown/bot/outbox?for=steam", { headers: BOT }),
+			200
+		);
 		expect(pulled.notices).toHaveLength(1);
 		expect(pulled.notices[0]).toMatchObject({
 			link: "http://localhost:3000/account/tickets/1001",
@@ -196,9 +221,12 @@ describe("Bot ticket routes", () => {
 			200
 		);
 		expect(ack.changed).toBe(1);
-		expect(database.documents(TICKET_OUTBOX)[0]?.deliveredAt).toBeInstanceOf(Date);
+		expect(database.documents(TICKET_OUTBOX)[0]?.deliveredAt).toBeInstanceOf(
+			Date
+		);
 		expect(
-			(await request("/api/renown/bot/outbox?for=nope", { headers: BOT })).status
+			(await request("/api/renown/bot/outbox?for=nope", { headers: BOT }))
+				.status
 		).toBe(400);
 	});
 });
@@ -206,6 +234,7 @@ describe("Bot ticket routes", () => {
 describe("Discord /report port", () => {
 	beforeEach(() => {
 		clearReportLimiter();
+		clearTicketLimiters();
 		reset();
 	});
 
@@ -253,7 +282,7 @@ describe("Discord /report port", () => {
 		});
 		expect(await Promise.all(files)).toEqual([1]);
 		const [first] = database.documents(TICKET_MESSAGES);
-		expect((first?.files as unknown[]).length).toBe(1);
+		expect(first?.files).toHaveLength(1);
 		expect(database.documents(TICKETS)[0]).toMatchObject({
 			discordUserId: DISCORD_USER,
 			source: "discord",
@@ -274,12 +303,79 @@ describe("Discord /report port", () => {
 		});
 		testEnv.RENOWN_BOT_API_TOKEN = TOKEN;
 		setSession(ADMIN);
-		await postJson("/api/renown/admin/tickets/1001/messages", { text: "Looking into it." });
+		await postJson("/api/renown/admin/tickets/1001/messages", {
+			text: "Looking into it.",
+		});
 		const pulled = await json<{ notices: { to: string }[] }>(
 			await request("/api/renown/bot/outbox?for=discord", { headers: BOT }),
 			200
 		);
 		expect(pulled.notices.map((notice) => notice.to)).toEqual([DISCORD_USER]);
+	});
+
+	test("a report from before the link is the merc's for as long as it stands", async () => {
+		database.seed("account", [
+			{ accountId: PLAYER, providerId: "steam", userId: MERC.user.id },
+			{ accountId: OTHER, providerId: "steam", userId: STRANGER.user.id },
+		]);
+		await reportPort({ now: Date.now, run }).openTicket({
+			discordUserId: DISCORD_USER,
+			files: [],
+			map: null,
+			reporterName: "example",
+			server: null,
+			steamId: null,
+			text: "Example report",
+			when: null,
+		});
+		const fileId = "00000000-0000-4000-8000-000000000436";
+		database.seed(TICKET_FILES, [
+			{
+				_id: fileId,
+				data: PNG,
+				name: "shot.png",
+				ticket: 1001,
+				type: "image/png",
+			},
+		]);
+		const own = "/api/renown/tickets";
+		const seesIt = async (): Promise<boolean> => {
+			const list = await json<{ tickets: { number: number }[] }>(
+				await request(own),
+				200
+			);
+			const reads = [
+				(await request(`${own}/1001`)).status,
+				(await request(`${own}/1001/files/${fileId}`)).status,
+				(await postJson(`${own}/1001/messages`, { text: "More" })).status,
+			];
+			const isThere = list.tickets.some((ticket) => ticket.number === 1001);
+			expect(reads).toEqual(isThere ? [200, 200, 201] : [404, 404, 404]);
+			return isThere;
+		};
+		setSession(MERC);
+		expect(await seesIt()).toBe(false);
+
+		database.seed(DISCORD_LINKS, [
+			{ _id: DISCORD_USER, discordName: "example", steamId: PLAYER },
+		]);
+		expect(await seesIt()).toBe(true);
+		setSession(STRANGER);
+		expect(await seesIt()).toBe(false);
+		setSession(ADMIN);
+		await postJson("/api/renown/admin/tickets/1001/messages", {
+			text: "Looking into it.",
+		});
+		expect(database.documents("renown_notifications")).toEqual([
+			expect.objectContaining({
+				link: "/account/tickets/1001",
+				steamId: PLAYER,
+			}),
+		]);
+
+		database.seed(DISCORD_LINKS, []);
+		setSession(MERC);
+		expect(await seesIt()).toBe(false);
 	});
 
 	test("files from anywhere but Discord's CDN are never fetched", async () => {
@@ -312,7 +408,7 @@ describe("Discord /report port", () => {
 			text: "Example report",
 			when: null,
 		});
-		await Bun.sleep(0);
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(fetched).toBe(0);
 	});
 

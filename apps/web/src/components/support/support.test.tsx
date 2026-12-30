@@ -6,13 +6,17 @@ import type {
 } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type { NoAccountNote as NoAccountNoteType } from "../admin/admin-ticket";
 import type { TicketRow as TicketRowType } from "../admin/admin-tickets";
 import type { TicketRows as TicketRowsType } from "./own-tickets";
 import type {
 	PersonStep as PersonStepType,
 	SupportChatBody as SupportChatBodyType,
 } from "./support-chat";
-import type { SupportSignIn as SupportSignInType } from "./support-parts";
+import type {
+	ShowMore as ShowMoreType,
+	SupportSignIn as SupportSignInType,
+} from "./support-parts";
 import { ticketNumber } from "./ticket-number";
 import type { oneAtATime as oneAtATimeType } from "./use-live-read";
 
@@ -20,7 +24,9 @@ import type { oneAtATime as oneAtATimeType } from "./use-live-read";
 // reaches it as text and nothing else, the words are true for the account,
 // and a change heard twice is read once. Example data only.
 
+let NoAccountNote: typeof NoAccountNoteType;
 let PersonStep: typeof PersonStepType;
+let ShowMore: typeof ShowMoreType;
 let SupportChatBody: typeof SupportChatBodyType;
 let SupportSignIn: typeof SupportSignInType;
 let TicketRow: typeof TicketRowType;
@@ -31,7 +37,8 @@ beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ PersonStep, SupportChatBody } = await import("./support-chat"));
-	({ SupportSignIn } = await import("./support-parts"));
+	({ ShowMore, SupportSignIn } = await import("./support-parts"));
+	({ NoAccountNote } = await import("../admin/admin-ticket"));
 	({ TicketRow } = await import("../admin/admin-tickets"));
 	({ TicketRows } = await import("./own-tickets"));
 	({ oneAtATime } = await import("./use-live-read"));
@@ -60,6 +67,7 @@ const ticket: StaffTicket = {
 	map: null,
 	matchId: null,
 	messageCount: 1,
+	noAccount: false,
 	number: 1042,
 	reporterName: "Example Ada",
 	reportId: null,
@@ -180,6 +188,21 @@ describe("Support chat on the page", () => {
 		);
 	});
 
+	test("staff read that nobody gets an answer to a guest's report", () => {
+		const note = (noAccount: boolean) =>
+			renderToStaticMarkup(<NoAccountNote ticket={{ ...ticket, noAccount }} />);
+		expect(note(true)).toContain("sent without an account");
+		expect(note(false)).toBe("");
+	});
+
+	test("a list that goes on says so and has a button for more", () => {
+		const html = renderToStaticMarkup(
+			<ShowMore onMore={() => Promise.resolve()} shown={100} />
+		);
+		expect(html).toContain("100 shown. There are more.");
+		expect(html).toContain("Show more</button>");
+	});
+
 	test("a visitor gets the sign-in step and the way back", () => {
 		const html = renderToStaticMarkup(
 			<SupportSignIn after="Then open the menu." why="Sign in first." />
@@ -211,7 +234,7 @@ describe("Support chat on the page", () => {
 		const third = load();
 		expect(reads).toBe(1);
 		finish();
-		await Bun.sleep(0);
+		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(reads).toBe(2);
 		finish();
 		await Promise.all([first, second, third]);

@@ -52,6 +52,8 @@ export const siteReportSchema = z.object({
 	category: z.enum(["bug", "match", "reward", "account", "other"]),
 	client: clientSchema,
 	errorId: z.string().regex(ERROR_ID).optional(),
+	/** The draft's own id: sent again, it is the same report. */
+	id: z.uuid().optional(),
 	/** The ticket's place and time, in the player's words; all optional. */
 	map: short(80).optional(),
 	matchId: z.string().regex(MATCH_ID).optional(),

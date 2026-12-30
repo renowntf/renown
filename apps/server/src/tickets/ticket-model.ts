@@ -59,6 +59,8 @@ export interface StoredTicket {
 	placeFrom: PlaceFrom | null;
 	reporterName: string | null;
 	reportId: string | null;
+	/** The id the site's report form gave its draft (site-report.ts). */
+	sentId?: string;
 	server: string | null;
 	source: TicketSource;
 	status: TicketStatus;
@@ -93,6 +95,8 @@ export interface TicketInput {
 	messageId?: string;
 	reporterName?: string | null;
 	reportId?: string | null;
+	/** The report form's id for its draft, one ticket each. */
+	sentId?: string;
 	server?: string | null;
 	source: TicketSource;
 	steamId?: string | null;
@@ -133,7 +137,8 @@ export function subjectOf(text: string): string {
 	}
 	const kept = first.slice(0, SHORT_MAX - 2);
 	const space = kept.lastIndexOf(" ");
-	const words = space > SHORT_MAX / 2 ? kept.slice(0, space) : kept.slice(0, -1);
+	const words =
+		space > SHORT_MAX / 2 ? kept.slice(0, space) : kept.slice(0, -1);
 	return `${words}...`;
 }
 
@@ -148,9 +153,9 @@ export function traceIdsIn(text: string): {
 } {
 	const words = text.split(/[\s,;()[\]<>"']+/);
 	const find = (pattern: RegExp) =>
-		words.map((word) => word.replace(/[.!?:]+$/, "")).find((word) =>
-			pattern.test(word)
-		) ?? null;
+		words
+			.map((word) => word.replace(/[.!?:]+$/, ""))
+			.find((word) => pattern.test(word)) ?? null;
 	return {
 		errorId: find(ERROR_ID),
 		matchId: find(MATCH_ID),
@@ -214,6 +219,8 @@ export function staffTicketView(ticket: StoredTicket) {
 		errorId: ticket.errorId,
 		matchId: ticket.matchId,
 		messageCount: ticket.messageCount,
+		// A guest's report: there is nobody an answer could reach.
+		noAccount: !(ticket.discordUserId || ticket.steamId || ticket.userId),
 		reporterName: ticket.reporterName,
 		reportId: ticket.reportId,
 		steamId: ticket.steamId,
@@ -242,14 +249,20 @@ export function messageView(
 /** The sender's own id for a message: sent again, it is the same message. */
 const messageIdSchema = z.uuid().optional();
 
+/** When the last player message on the staff member's page was sent: a later
+ * one keeps the ticket open when they close it. */
+const seenSchema = z.iso.datetime().optional();
+
 /** A staff answer or a status change from the control room. */
 export const staffReplySchema = z.object({
 	close: z.boolean().optional(),
 	id: messageIdSchema,
+	seen: seenSchema,
 	text: z.string().trim().min(1).max(TEXT_MAX),
 });
 
 export const statusChangeSchema = z.object({
+	seen: seenSchema,
 	status: z.enum(TICKET_STATUSES),
 });
 

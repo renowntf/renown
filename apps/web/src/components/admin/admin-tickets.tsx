@@ -13,12 +13,14 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { readStaffTickets } from "../support/support-api";
+import { ShowMore } from "../support/support-parts";
 import {
+	STAFF_GUIDED,
 	STAFF_STATUS,
 	staffStatus,
 	TICKET_SOURCE,
 } from "../support/ticket-words";
-import { useLiveRead } from "../support/use-live-read";
+import { useTicketPages } from "../support/use-ticket-pages";
 import { shortWhen } from "./admin-api";
 import { useRefreshTurn } from "./admin-refresh";
 import { Empty, Facts, Row, Rows } from "./admin-rows";
@@ -39,6 +41,7 @@ import "../../styles/support.css";
 const STATUSES: readonly DropdownOption<StatusFilter>[] = [
 	{ label: "Not closed", value: "active" },
 	{ label: STAFF_STATUS.open, value: "open" },
+	{ label: STAFF_GUIDED, value: "guided" },
 	{ label: STAFF_STATUS.answered, value: "answered" },
 	{ label: STAFF_STATUS.closed, value: "closed" },
 	{ label: "All", value: "all" },
@@ -142,11 +145,12 @@ export function AdminTickets() {
 		openingFilters(window.location.search, savedFilters())
 	);
 	const query = filterQuery(filters);
-	const read = useCallback(
-		(signal: AbortSignal) => readStaffTickets(query, signal),
+	const readPage = useCallback(
+		(before: string | null, signal: AbortSignal) =>
+			readStaffTickets(query, before, signal),
 		[query]
 	);
-	const { data, error, reload } = useLiveRead(read, "tickets");
+	const { data, error, reload, showMore } = useTicketPages(readPage, "tickets");
 	const turn = useRefreshTurn();
 	// The page's Refresh button; the first read is the hook's own.
 	useEffect(() => {
@@ -171,8 +175,9 @@ export function AdminTickets() {
 					<h2>Tickets</h2>
 					{data ? (
 						<p>
-							{data.counts.open} wait for an answer, {data.counts.answered}{" "}
-							answered, {data.counts.closed} closed
+							{data.counts.open} wait for an answer, {data.counts.guided} with
+							the guide, {data.counts.answered} answered, {data.counts.closed}{" "}
+							closed
 						</p>
 					) : null}
 				</div>
@@ -192,6 +197,9 @@ export function AdminTickets() {
 						<TicketRow key={ticket.number} ticket={ticket} />
 					))}
 				</Rows>
+			) : null}
+			{data?.next ? (
+				<ShowMore onMore={showMore} shown={data.tickets.length} />
 			) : null}
 		</section>
 	);

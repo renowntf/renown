@@ -2,10 +2,11 @@
 
 // What the player's support pages share (app/support, app/account/tickets):
 // the sheet they stand on, the sign-in step of a visitor, and what stands in
-// a page's place when a read failed.
+// a page's place when a read failed. ShowMore is under the control room's
+// list of tickets too.
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { SkelLines } from "@/components/skeleton-bars";
 import SteamSignInButton from "@/components/steam-sign-in-button";
@@ -67,6 +68,31 @@ export function SupportFailed({
 			<p className="rn-field__error">{text}</p>
 			<button className="rn-btn rn-btn--sm" onClick={onRetry} type="button">
 				Try again
+			</button>
+		</div>
+	);
+}
+
+/** Under a list that goes on: how many are here, and the next page. */
+export function ShowMore({
+	onMore,
+	shown,
+}: Readonly<{ onMore: () => Promise<void>; shown: number }>) {
+	const [busy, setBusy] = useState(false);
+	return (
+		<div className="sup-failed" data-testid="tickets-more">
+			<p>{shown} shown. There are more.</p>
+			<button
+				className="rn-btn rn-btn--sm"
+				disabled={busy}
+				onClick={async () => {
+					setBusy(true);
+					await onMore();
+					setBusy(false);
+				}}
+				type="button"
+			>
+				Show more
 			</button>
 		</div>
 	);

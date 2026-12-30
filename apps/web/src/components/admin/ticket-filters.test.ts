@@ -15,6 +15,12 @@ describe("The control room's ticket filters", () => {
 		expect(openingFilters(query, null)).toEqual(filters);
 	});
 
+	test("the chats the guide answered have a filter of their own", () => {
+		const filters = { ...NO_FILTERS, status: "guided" } as const;
+		expect(filterQuery(filters)).toBe("?status=guided");
+		expect(openingFilters("?status=guided", null)).toEqual(filters);
+	});
+
 	test("the saved filters come back, but a link's own win whole", () => {
 		const saved = "?status=closed&source=discord";
 		expect(openingFilters("", saved)).toEqual({
@@ -29,8 +35,6 @@ describe("The control room's ticket filters", () => {
 	});
 
 	test("words the API does not know are left out", () => {
-		expect(openingFilters("?status=lost&source=fax", null)).toEqual(
-			NO_FILTERS
-		);
+		expect(openingFilters("?status=lost&source=fax", null)).toEqual(NO_FILTERS);
 	});
 });

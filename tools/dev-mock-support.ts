@@ -230,7 +230,10 @@ export function handleMockSupport(
 		case `POST ${CHAT}/person`:
 			return askForPerson();
 		case `GET ${TICKETS}`:
-			return ok({ tickets: threads.map((thread) => thread.ticket) });
+			return ok({
+				next: null,
+				tickets: threads.map((thread) => thread.ticket),
+			});
 		default: {
 			const number = Number(pathname.split("/").at(-1));
 			const thread = threads.find((entry) => entry.ticket.number === number);

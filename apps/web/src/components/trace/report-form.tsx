@@ -5,11 +5,12 @@
 // screen, else this tab's last error), the match id, the API calls of the
 // last steps, the page they came from, this build and the browser. The API
 // adds the signed-in account and its Steam id. The draft stays in the tab,
-// so Back and Forward keep it; it goes once sent.
+// so Back and Forward keep it; it goes once sent. Its id goes with it, so the
+// same draft sent twice is one report (report-draft.ts).
 
 import { env } from "@renown/env/web";
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { TfDropdown } from "@/components/portal/tf-dropdown";
 import { BUILD_CONTEXT, clientContext } from "@/lib/trace/trace-send";
@@ -21,48 +22,22 @@ import {
 } from "@/lib/trace/trace-trail";
 
 import { CopyId } from "./copy-id";
+import {
+	type ReportCategory,
+	type ReportDraft,
+	readReportDraft,
+	saveReportDraft,
+} from "./report-draft";
 
 import "../../styles/trace.css";
 
-type Category = "account" | "bug" | "match" | "other" | "reward";
-
-const CATEGORIES: readonly { label: string; value: Category }[] = [
+const CATEGORIES: readonly { label: string; value: ReportCategory }[] = [
 	{ label: "The site broke", value: "bug" },
 	{ label: "A match or a game server", value: "match" },
 	{ label: "A reward did not arrive", value: "reward" },
 	{ label: "Signing in or my account", value: "account" },
 	{ label: "Something else", value: "other" },
 ];
-
-const DRAFT_KEY = "rn-report-draft";
-
-interface Draft {
-	category: Category;
-	text: string;
-}
-
-function readDraft(): Draft | null {
-	try {
-		const draft = JSON.parse(sessionStore()?.getItem(DRAFT_KEY) ?? "null");
-		const known = CATEGORIES.some((item) => item.value === draft?.category);
-		return known && typeof draft.text === "string" ? draft : null;
-	} catch {
-		return null;
-	}
-}
-
-function saveDraft(draft: Draft | null) {
-	try {
-		const store = sessionStore();
-		if (draft) {
-			store?.setItem(DRAFT_KEY, JSON.stringify(draft));
-		} else {
-			window.sessionStorage.removeItem(DRAFT_KEY);
-		}
-	} catch {
-		// Storage refused: the draft lives only on the page.
-	}
-}
 
 /** The page the player was on before this one, from the tab's trail. */
 function cameFrom(): string | null {
@@ -104,7 +79,7 @@ export function ReportForm({
 	errorId: string | null;
 	matchId: string | null;
 }) {
-	const [category, setCategory] = useState<Category>(
+	const [category, setCategory] = useState<ReportCategory>(
 		givenErrorId ? "bug" : matchId ? "match" : "bug"
 	);
 	const [text, setText] = useState("");
@@ -113,10 +88,13 @@ export function ReportForm({
 	const [problem, setProblem] = useState<string | null>(null);
 	const [sending, setSending] = useState(false);
 	const [reportId, setReportId] = useState<string | null>(null);
+	/** The draft's own id, made with its first words. */
+	const draftId = useRef<string | null>(null);
 
 	useEffect(() => {
-		const draft = readDraft();
+		const draft = readReportDraft();
 		if (draft) {
+			draftId.current = draft.id;
 			setCategory(draft.category);
 			setText(draft.text);
 		}
@@ -124,11 +102,16 @@ export function ReportForm({
 		setFrom(cameFrom());
 	}, []);
 
-	function edit(next: Partial<Draft>) {
-		const draft = { category, text, ...next };
+	function idOfDraft(): string {
+		draftId.current ??= crypto.randomUUID();
+		return draftId.current;
+	}
+
+	function edit(next: Partial<Omit<ReportDraft, "id">>) {
+		const draft = { category, id: idOfDraft(), text, ...next };
 		setCategory(draft.category);
 		setText(draft.text);
-		saveDraft(draft);
+		saveReportDraft(draft);
 	}
 
 	async function submit(event: FormEvent) {
@@ -137,20 +120,22 @@ export function ReportForm({
 		setProblem(null);
 		const store = sessionStore();
 		try {
-			const id = await sendReport({
+			const sentAs = await sendReport({
 				breadcrumbs: readCrumbs(store),
 				build: BUILD_CONTEXT,
 				category,
 				client: clientContext(),
 				...(errorId ? { errorId } : {}),
+				id: idOfDraft(),
 				...(matchId ? { matchId } : {}),
 				requestIds: readRequestIds(store),
 				route: (from ?? "/report").slice(0, 300),
 				text,
 				url: window.location.pathname,
 			});
-			saveDraft(null);
-			setReportId(id);
+			draftId.current = null;
+			saveReportDraft(null);
+			setReportId(sentAs);
 		} catch (error) {
 			setProblem(error instanceof Error ? error.message : String(error));
 		} finally {

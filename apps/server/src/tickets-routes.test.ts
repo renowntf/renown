@@ -30,6 +30,9 @@ const BEN = { user: { id: "ticket-ben-1", name: "Example Ben" } };
 const ADA_STEAM = "76561198000004001";
 const OWN = { origin: "http://localhost:3000" };
 const GAME = { authorization: `Bearer ${syncToken}` };
+/** An id as the page makes one for what it sends. */
+const sentId = (n: number) =>
+	`00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const PNG = new Uint8Array([
 	0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 73, 72, 68, 82,
 ]);
@@ -71,7 +74,12 @@ async function json<T>(response: Response, status: number): Promise<T> {
 }
 
 interface TicketAnswer {
-	messages: { author: string; files: { url: string }[]; name?: string; text: string }[];
+	messages: {
+		author: string;
+		files: { url: string }[];
+		name?: string;
+		text: string;
+	}[];
 	ticket: Record<string, unknown>;
 }
 
@@ -124,10 +132,9 @@ describe("Tickets", () => {
 		expect(log.headers.get("content-disposition")).toStartWith("attachment");
 		// The staff list links the report id for the trace search.
 		setSession(ADMIN);
-		const list = await json<{ tickets: { reportId: string; userId: string }[] }>(
-			await request("/api/renown/admin/tickets"),
-			200
-		);
+		const list = await json<{
+			tickets: { reportId: string; userId: string }[];
+		}>(await request("/api/renown/admin/tickets"), 200);
 		expect(list.tickets[0]?.reportId).toBe(answer.reportId);
 		expect(list.tickets[0]?.userId).toBe(ADA.user.id);
 	});
@@ -222,8 +229,12 @@ describe("Tickets", () => {
 		expect((await request(`/api/renown/tickets/${ticket}`)).status).toBe(404);
 		expect((await request(url)).status).toBe(404);
 		expect(
-			(await json<{ tickets: unknown[] }>(await request("/api/renown/tickets"), 200))
-				.tickets
+			(
+				await json<{ tickets: unknown[] }>(
+					await request("/api/renown/tickets"),
+					200
+				)
+			).tickets
 		).toEqual([]);
 		setSession(null);
 		expect((await request(url)).status).toBe(401);
@@ -292,7 +303,9 @@ describe("Tickets", () => {
 		}
 		setSession(ADMIN);
 		const closed = await json<{ status: string }>(
-			await postJson("/api/renown/admin/tickets/1001/status", { status: "closed" }),
+			await postJson("/api/renown/admin/tickets/1001/status", {
+				status: "closed",
+			}),
 			200
 		);
 		expect(closed.status).toBe("closed");
@@ -328,6 +341,143 @@ describe("Tickets", () => {
 			200
 		);
 		expect(read.ticket.steamId).toBe(ADA_STEAM);
+	});
+
+	test("a long list goes on where the page before ended", async () => {
+		const at = Date.parse("2026-12-01T12:00:00.000Z");
+		// Threes of the same moment, so pages also end between two of them.
+		database.seed(
+			TICKETS,
+			Array.from({ length: 205 }, (_, index) => ({
+				_id: 1001 + index,
+				closedAt: null,
+				createdAt: new Date(at),
+				happenedAt: new Date(at),
+				source: "site",
+				status: "open",
+				steamId: ADA_STEAM,
+				subject: "Example report",
+				updatedAt: new Date(at + Math.floor(index / 3) * 1000),
+				userId: ADA.user.id,
+			}))
+		);
+		const newestFirst = Array.from({ length: 205 }, (_, index) => 1205 - index);
+		for (const [who, path] of [
+			[ADA, "/api/renown/tickets"],
+			[ADMIN, "/api/renown/admin/tickets"],
+		] as const) {
+			setSession(who);
+			const pages: number[][] = [];
+			let before: string | null = "";
+			while (before !== null) {
+				const answer: { next: string | null; tickets: { number: number }[] } =
+					await json(await request(`${path}?before=${before}`), 200);
+				pages.push(answer.tickets.map((ticket) => ticket.number));
+				before = answer.next;
+			}
+			expect(pages.map((page) => page.length)).toEqual([100, 100, 5]);
+			expect(pages.flat()).toEqual(newestFirst);
+		}
+	});
+
+	test("the last button pressed decides, also for an answer sent again", async () => {
+		setSession(ADA);
+		await postJson(
+			"/api/renown/reports",
+			{ category: "bug", text: "Example report" },
+			OWN
+		);
+		setSession(ADMIN);
+		const answer = (close: boolean) =>
+			postJson("/api/renown/admin/tickets/1001/messages", {
+				close,
+				id: sentId(1),
+				text: "Fixed in today's update.",
+			});
+		expect(await json(await answer(false), 201)).toMatchObject({
+			status: "answered",
+		});
+		expect(await json(await answer(true), 201)).toMatchObject({
+			status: "closed",
+		});
+		expect(database.documents(TICKETS)[0]).toMatchObject({
+			messageCount: 2,
+			status: "closed",
+		});
+		expect(await json(await answer(false), 201)).toMatchObject({
+			status: "answered",
+		});
+		expect(database.documents(TICKETS)[0]?.closedAt).toBeNull();
+		expect(database.documents(TICKET_MESSAGES)).toHaveLength(2);
+	});
+
+	test("a message staff did not see keeps the ticket open when they close it", async () => {
+		setSession(ADA);
+		await postJson(
+			"/api/renown/reports",
+			{ category: "bug", text: "Example report" },
+			OWN
+		);
+		const opened = database.documents(TICKET_MESSAGES)[0]?.at as Date;
+		const later = new Date(opened.getTime() + 1);
+		database.seed(TICKET_MESSAGES, [
+			...database.documents(TICKET_MESSAGES),
+			{
+				_id: "1001-later",
+				at: later,
+				author: "player",
+				authorName: null,
+				files: [],
+				text: "It is back again",
+				ticket: 1001,
+			},
+		]);
+		setSession(ADMIN);
+		const close = (seen: Date) => ({ seen: seen.toISOString() });
+		const byStatus = await postJson("/api/renown/admin/tickets/1001/status", {
+			...close(opened),
+			status: "closed",
+		});
+		expect(await json<{ status: string }>(byStatus, 200)).toEqual({
+			status: "open",
+		});
+		const byAnswer = await postJson("/api/renown/admin/tickets/1001/messages", {
+			...close(opened),
+			close: true,
+			text: "Fixed in today's update.",
+		});
+		expect(await json(byAnswer, 201)).toMatchObject({ status: "open" });
+		expect(database.documents(TICKETS)[0]).toMatchObject({
+			closedAt: null,
+			status: "open",
+		});
+		// No notice says that it was closed.
+		expect(
+			database
+				.documents("renown_notifications")
+				.filter((notice) => String(notice.title).includes("closed"))
+		).toHaveLength(0);
+		const seen = await postJson("/api/renown/admin/tickets/1001/status", {
+			...close(later),
+			status: "closed",
+		});
+		expect(await json<{ status: string }>(seen, 200)).toEqual({
+			status: "closed",
+		});
+	});
+
+	test("staff read that a guest's report has no account behind it", async () => {
+		for (const session of [null, ADA]) {
+			setSession(session);
+			const report = { category: "account", text: "I cannot sign in" };
+			await postJson("/api/renown/reports", report, OWN);
+		}
+		setSession(ADMIN);
+		const { tickets } = await json<{ tickets: { noAccount: boolean }[] }>(
+			await request("/api/renown/admin/tickets"),
+			200
+		);
+		expect(tickets.map((ticket) => ticket.noAccount)).toEqual([false, true]);
 	});
 
 	test("the control room's ticket routes are staff only", async () => {

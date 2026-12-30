@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
-import { chatDraftKey, readDraft, saveDraft } from "./tab-draft";
+import { chatDraftKey, readDraft, saveDraft, staffDraftKey } from "./tab-draft";
 
 const before = Object.getOwnPropertyDescriptor(globalThis, "window");
 
@@ -67,5 +67,18 @@ describe("the chat's draft key", () => {
 	test("a guest has none", () => {
 		expect(chatDraftKey(null, null)).toBeUndefined();
 		expect(chatDraftKey(undefined, "p1")).toBeUndefined();
+	});
+});
+
+describe("the staff answer's draft key", () => {
+	test("each ticket and each staff member has its own", () => {
+		saveDraft(staffDraftKey("ada", 1042), "We are looking");
+		expect(readDraft(staffDraftKey("ada", 1042))).toBe("We are looking");
+		expect(readDraft(staffDraftKey("ada", 1043))).toBe("");
+		expect(readDraft(staffDraftKey("ben", 1042))).toBe("");
+	});
+
+	test("without a staff session nothing is kept", () => {
+		expect(staffDraftKey(undefined, 1042)).toBeUndefined();
 	});
 });

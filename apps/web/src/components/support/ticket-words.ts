@@ -28,6 +28,9 @@ export const STAFF_STATUS: Readonly<Record<TicketStatus, string>> = {
 	open: "Waits for an answer",
 };
 
+/** An open ticket the guide answered last, as staff read it. */
+export const STAFF_GUIDED = "Guide answered";
+
 type Standing = Pick<PlayerTicket, "assistant" | "status">;
 
 /** An open ticket the guide answered last: nobody asked for a person. */
@@ -38,7 +41,7 @@ export const playerStatus = (ticket: Standing): string =>
 	isGuided(ticket) ? "The guide answered" : PLAYER_STATUS[ticket.status];
 
 export const staffStatus = (ticket: Standing): string =>
-	isGuided(ticket) ? "Guide answered" : STAFF_STATUS[ticket.status];
+	isGuided(ticket) ? STAFF_GUIDED : STAFF_STATUS[ticket.status];
 
 export const TICKET_SOURCE: Readonly<Record<TicketSource, string>> = {
 	discord: "Discord",

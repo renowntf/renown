@@ -18,6 +18,7 @@ import { useSession } from "@/lib/use-session";
 import { MessageComposer } from "./message-composer";
 import { readOwnTicket, readOwnTickets, replyToTicket } from "./support-api";
 import {
+	ShowMore,
 	SupportFailed,
 	SupportSheet,
 	SupportSignIn,
@@ -26,6 +27,7 @@ import {
 import { TicketThread } from "./ticket-thread";
 import { PLAYER_NAMES, playerStatus, TICKET_SOURCE } from "./ticket-words";
 import { useLiveRead } from "./use-live-read";
+import { useTicketPages } from "./use-ticket-pages";
 
 /** What a signed-in player sees, or the sign-in step. */
 function ForPlayer({ children }: Readonly<{ children: ReactNode }>) {
@@ -72,7 +74,10 @@ export function TicketRows({
 }
 
 function TicketList() {
-	const { data, error, reload } = useLiveRead(readOwnTickets, "support:me");
+	const { data, error, reload, showMore } = useTicketPages(
+		readOwnTickets,
+		"support:me"
+	);
 	if (!data) {
 		return error ? (
 			<SupportFailed onRetry={() => void reload()} text={error.text} />
@@ -80,10 +85,19 @@ function TicketList() {
 			<SupportWait />
 		);
 	}
-	return data.length > 0 ? (
-		<TicketRows now={Date.now()} tickets={data} />
-	) : (
-		<p>You have no tickets yet.</p>
+	if (data.tickets.length === 0) {
+		return <p>You have no tickets yet.</p>;
+	}
+	return (
+		<>
+			<TicketRows now={Date.now()} tickets={data.tickets} />
+			{error ? (
+				<SupportFailed onRetry={() => void reload()} text={error.text} />
+			) : null}
+			{data.next ? (
+				<ShowMore onMore={showMore} shown={data.tickets.length} />
+			) : null}
+		</>
 	);
 }
 

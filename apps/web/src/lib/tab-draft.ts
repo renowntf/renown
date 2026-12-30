@@ -26,6 +26,15 @@ export function saveDraft(key: string | undefined, text: string) {
 	}
 }
 
+/** A staff answer's key in the control room: each ticket and each staff
+ * member has its own, so an answer never turns up in another ticket. */
+export function staffDraftKey(
+	staffId: string | undefined,
+	ticket: number
+): string | undefined {
+	return staffId ? `rn-staff-ticket-draft:${staffId}:${ticket}` : undefined;
+}
+
 /** The chat draft's key: each account and each room has its own, so words for
  * the party never turn up in the global chat. */
 export function chatDraftKey(

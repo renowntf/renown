@@ -6,7 +6,7 @@
 // game-data tickets.ts, or is the API's own words for why not.
 
 import {
-	type PlayerTicket,
+	type OwnTicketsAnswer,
 	parseOwnTickets,
 	parseStaffThread,
 	parseStaffTickets,
@@ -15,6 +15,7 @@ import {
 	type StaffTicket,
 	type StaffTicketsAnswer,
 	type SupportChatAnswer,
+	TICKET_STATUSES,
 	type TicketStatus,
 	type TicketThread,
 } from "@renown/game-data";
@@ -27,6 +28,19 @@ const UNAVAILABLE = "Support is not available right now. Try again.";
 const NOT_SENT = "The message was not sent. Try again.";
 
 const done = (body: unknown) => (isRecord(body) ? true : null);
+
+/** The status a ticket has now, which is not always the one asked for. */
+const storedStatus = (body: unknown): TicketStatus | null =>
+	isRecord(body)
+		? (TICKET_STATUSES.find((known) => known === body.status) ?? null)
+		: null;
+
+/** A list's address, at the page that starts at `before`. */
+function atPage(path: string, before: string | null): string {
+	return before
+		? `${path}${path.includes("?") ? "&" : "?"}before=${before}`
+		: path;
+}
 
 export function readSupportChat(
 	signal: AbortSignal
@@ -70,9 +84,15 @@ export function askForPerson(): Promise<ChatResult<SupportChatAnswer>> {
 }
 
 export function readOwnTickets(
+	before: string | null,
 	signal: AbortSignal
-): Promise<ChatResult<PlayerTicket[]>> {
-	return ask("/api/renown/tickets", { signal }, parseOwnTickets, UNAVAILABLE);
+): Promise<ChatResult<OwnTicketsAnswer>> {
+	return ask(
+		atPage("/api/renown/tickets", before),
+		{ signal },
+		parseOwnTickets,
+		UNAVAILABLE
+	);
 }
 
 export function readOwnTicket(
@@ -103,10 +123,11 @@ export function replyToTicket(
 
 export function readStaffTickets(
 	query: string,
+	before: string | null,
 	signal: AbortSignal
 ): Promise<ChatResult<StaffTicketsAnswer>> {
 	return ask(
-		`/api/renown/admin/tickets${query}`,
+		atPage(`/api/renown/admin/tickets${query}`, before),
 		{ signal },
 		parseStaffTickets,
 		"Could not load the tickets"
@@ -125,27 +146,30 @@ export function readStaffTicket(
 	);
 }
 
+/** `seen` is when the last player message on the page was sent: a later one
+ * keeps the ticket open. The same for changeTicketStatus. */
 export function answerTicket(
 	number: number,
 	message: OutgoingMessage,
-	close: boolean
-): Promise<ChatResult<true>> {
+	{ close, seen }: { close: boolean; seen: string | undefined }
+): Promise<ChatResult<TicketStatus>> {
 	return ask(
 		`/api/renown/admin/tickets/${number}/messages`,
-		{ body: { ...message, close }, method: "POST" },
-		done,
+		{ body: { ...message, close, seen }, method: "POST" },
+		storedStatus,
 		"The answer was not sent. Try again."
 	);
 }
 
 export function changeTicketStatus(
 	number: number,
-	status: TicketStatus
-): Promise<ChatResult<true>> {
+	status: TicketStatus,
+	seen: string | undefined
+): Promise<ChatResult<TicketStatus>> {
 	return ask(
 		`/api/renown/admin/tickets/${number}/status`,
-		{ body: { status }, method: "POST" },
-		done,
+		{ body: { seen, status }, method: "POST" },
+		storedStatus,
 		"The status was not changed. Try again."
 	);
 }

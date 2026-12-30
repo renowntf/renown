@@ -21,10 +21,9 @@ import {
 	playerTicketView,
 	ticketNumberOf,
 } from "../tickets/ticket-model";
+import { cursorOf, listOwnTickets, ownsTicket } from "../tickets/ticket-reads";
 import {
 	addPlayerMessage,
-	listOwnTickets,
-	ownsTicket,
 	readMessages,
 	readTicket,
 } from "../tickets/ticket-store";
@@ -39,7 +38,8 @@ import {
 
 // A player's own tickets, for their account page (app/account/tickets):
 //
-//   GET  /api/renown/tickets                    their tickets, newest first
+//   GET  /api/renown/tickets                    their tickets, newest first,
+//       a page at a time: `next` goes back in as ?before=, null on the last
 //   GET  /api/renown/tickets/:number            one, with its thread
 //   POST /api/renown/tickets/:number/messages   their reply, with files; an
 //       `id` (UUID) in a JSON reply makes a retry safe
@@ -47,13 +47,16 @@ import {
 //       ticket's player and for staff only
 //
 // A ticket is theirs when it carries their Steam id (from any source: the
-// game, Discord through the link, the Steam bot) or their site account.
+// game, Discord through the link, the Steam bot), their site account, or the
+// Discord account linked to their Steam id now.
 
 const FILE_ID = /^[0-9a-f-]{36}$/;
 
 function numberParam(c: AppContext) {
 	const number = ticketNumberOf(c.req.param("number"));
-	return number === null ? refuse(404, "No such ticket", NO_STORE) : Effect.succeed(number);
+	return number === null
+		? refuse(404, "No such ticket", NO_STORE)
+		: Effect.succeed(number);
 }
 
 export function registerTicketRoutes(app: Hono<AppEnv>): void {
@@ -64,12 +67,13 @@ export function registerTicketRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("GET /api/renown/tickets")(function* (c) {
 				const { owner } = yield* ownerOf(c);
+				const after = cursorOf(c.req.query("before"));
 				const database = yield* Database;
-				const tickets = yield* database
-					.run((db) => listOwnTickets(db, owner))
+				const { next, tickets } = yield* database
+					.run((db) => listOwnTickets(db, owner, { after }))
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json(
-					{ tickets: tickets.map(playerTicketView) },
+					{ next, tickets: tickets.map(playerTicketView) },
 					200,
 					NO_STORE
 				);

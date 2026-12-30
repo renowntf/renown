@@ -144,7 +144,9 @@ function matches(
 		if (expected instanceof RegExp) {
 			return typeof actual === "string" && expected.test(actual);
 		}
-		const operators = isRecord(expected) ? expected : undefined;
+		// A date is a plain value, not a list of operators.
+		const operators =
+			isRecord(expected) && !(expected instanceof Date) ? expected : undefined;
 		if (!operators) {
 			// As in MongoDB, a plain value matches an array that holds it.
 			if (Array.isArray(actual) && !Array.isArray(expected)) {

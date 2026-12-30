@@ -18,6 +18,7 @@ useRenownRoutes();
 
 // After the harness: these load the env and the database it mocks.
 const { clearTraceLimiters } = await import("./routes/trace");
+const { TICKETS, TICKET_MESSAGES } = await import("./tickets/ticket-store");
 const { TRACE_EVENTS } = await import("./trace/trace-store");
 
 const ADMIN = {
@@ -158,6 +159,63 @@ describe("Tracing", () => {
 		expect(events.find((event) => event.kind === "report")?.reportId).toBe(
 			reportId
 		);
+	});
+
+	describe("a report sent again", () => {
+		const id = "00000000-0000-4000-8000-000000000443";
+		const text = "The coin did not arrive";
+		const sendReport = async (words: string) => {
+			const answer = await postJson(
+				"/api/renown/reports",
+				{ category: "reward", id, text: words },
+				OWN
+			);
+			expect(answer.status).toBe(201);
+			return (await answer.json()) as { reportId: string; ticket: number };
+		};
+		const texts = () =>
+			database.documents(TICKET_MESSAGES).map((message) => message.text);
+
+		beforeEach(() => {
+			database.seed(TICKETS, []);
+			database.seed(TICKET_MESSAGES, []);
+			setSession(MERC);
+		});
+
+		test("is the same report and the same ticket", async () => {
+			const first = await sendReport(text);
+			expect(await sendReport(text)).toEqual(first);
+			expect(database.documents(TICKETS)).toHaveLength(1);
+			expect(texts()).toEqual([text]);
+			expect(await stored({ reportId: first.reportId })).toHaveLength(1);
+		});
+
+		test("at the same moment is one ticket too", async () => {
+			const [one, two] = await Promise.all([
+				sendReport(text),
+				sendReport(text),
+			]);
+			expect(one).toEqual(two);
+			expect(database.documents(TICKETS)).toHaveLength(1);
+		});
+
+		test("with other words keeps both in the one ticket", async () => {
+			const first = await sendReport(text);
+			const more = `${text}, and it is a day now`;
+			expect(await sendReport(more)).toEqual(first);
+			expect(await sendReport(more)).toEqual(first);
+			expect(database.documents(TICKETS)).toHaveLength(1);
+			expect(texts()).toEqual([text, more]);
+		});
+
+		test("a guest's report is not the merc's with the same id", async () => {
+			const first = await sendReport(text);
+			setSession(null);
+			const guest = await sendReport(text);
+			expect(guest.ticket).not.toBe(first.ticket);
+			expect(await sendReport(text)).toEqual(guest);
+			expect(database.documents(TICKETS)).toHaveLength(2);
+		});
 	});
 
 	test("an empty report is refused", async () => {

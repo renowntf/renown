@@ -10,8 +10,9 @@ import {
 	type TicketStatus,
 } from "@renown/game-data";
 
-/** "active" is every ticket that is not closed. */
-export type StatusFilter = TicketStatus | "active" | "all";
+/** "active" is every ticket that is not closed. "open" waits for a person;
+ * "guided" is open too, and the guide answered it. */
+export type StatusFilter = TicketStatus | "active" | "all" | "guided";
 export type SourceFilter = TicketSource | "any";
 
 export interface TicketFilters {
@@ -28,6 +29,11 @@ export const NO_FILTERS: TicketFilters = {
 };
 
 const STORE_KEY = "rn-admin-tickets";
+const STATUS_FILTERS: readonly StatusFilter[] = [
+	...TICKET_STATUSES,
+	"all",
+	"guided",
+];
 /** The API reads this much of a search. */
 export const TICKET_SEARCH_MAX = 64;
 
@@ -37,10 +43,7 @@ function filtersIn(params: URLSearchParams): TicketFilters {
 	return {
 		q: (params.get("q") ?? "").trim().slice(0, TICKET_SEARCH_MAX),
 		source: TICKET_SOURCES.find((known) => known === source) ?? "any",
-		status:
-			status === "all"
-				? "all"
-				: (TICKET_STATUSES.find((known) => known === status) ?? "active"),
+		status: STATUS_FILTERS.find((known) => known === status) ?? "active",
 	};
 }
 

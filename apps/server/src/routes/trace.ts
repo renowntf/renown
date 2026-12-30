@@ -16,7 +16,12 @@ import { isForeignSite } from "../own-site";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { findSteamIdForUser } from "../store";
-import { checkFiles, filesOfForm, type IncomingFile } from "../tickets/ticket-files";
+import { reportOnce } from "../tickets/site-report";
+import {
+	checkFiles,
+	filesOfForm,
+	type IncomingFile,
+} from "../tickets/ticket-files";
 import { createTicket } from "../tickets/ticket-store";
 import { createLimiter } from "../trace/trace-limits";
 import {
@@ -41,7 +46,8 @@ import { insertTraceEvents } from "../trace/trace-store";
 //       guest or signed in, with the page's context, as JSON or as a form
 //       with screenshots and logs (`report` and `files`). It also opens a
 //       ticket (tickets/ticket-store.ts). Answers the report id and the
-//       ticket number.
+//       ticket number. Sent again with the same `id` (UUID), it is the same
+//       report and the same ticket (tickets/site-report.ts).
 
 const NO_STORE = { "Cache-Control": "private, no-store" } as const;
 
@@ -224,30 +230,39 @@ export function registerTraceRoutes(app: Hono<AppEnv>): void {
 				const steamId = userId ? yield* findSteamIdForUser(userId) : undefined;
 				const database = yield* Database;
 				const ticket = yield* database
-					.run(async (db) => {
-						await insertTraceEvents(db, [event]);
-						return await createTicket(
+					.run((db) =>
+						reportOnce(
 							db,
-							{
-								category: report.category,
-								errorId: report.errorId,
-								map: report.map,
-								matchId: report.matchId,
-								reportId,
-								server: report.server,
-								source: "site",
-								steamId: steamId ?? null,
-								text: report.text,
-								userId: userId ?? null,
-								when: report.when,
-							},
-							files.files,
-							now
-						);
-					})
+							{ id: report.id, text: report.text, userId: userId ?? null },
+							now,
+							async () => {
+								await insertTraceEvents(db, [event]);
+								return await createTicket(
+									db,
+									{
+										category: report.category,
+										errorId: report.errorId,
+										map: report.map,
+										matchId: report.matchId,
+										messageId: report.id,
+										reportId,
+										sentId: report.id,
+										server: report.server,
+										source: "site",
+										steamId: steamId ?? null,
+										text: report.text,
+										userId: userId ?? null,
+										when: report.when,
+									},
+									files.files,
+									now
+								);
+							}
+						)
+					)
 					.pipe(orUnavailable("Reports are not available right now"));
 				return c.json(
-					{ reportId, ticket: ticket._id },
+					{ reportId: ticket.reportId, ticket: ticket._id },
 					201,
 					NO_STORE
 				);

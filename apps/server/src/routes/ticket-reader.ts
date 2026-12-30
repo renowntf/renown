@@ -1,12 +1,19 @@
 import { Effect } from "effect";
 
 import { staffOfSession } from "../admin-access";
-import { type AppContext, refuse, requireSession } from "../http";
+import { discordLinkOfSteamId } from "../discord/link-store";
+import {
+	type AppContext,
+	orUnavailable,
+	refuse,
+	requireSession,
+} from "../http";
 import { readStaffStep } from "../second-step-guard";
+import { Database } from "../services/database";
 import { storedUserIds } from "../steam-account";
 import { findSteamIdForUser } from "../store";
 import { filesOfForm, type IncomingFile } from "../tickets/ticket-files";
-import type { TicketOwner } from "../tickets/ticket-store";
+import type { TicketOwner } from "../tickets/ticket-reads";
 import { createLimiter } from "../trace/trace-limits";
 
 // What the player's ticket routes (routes/tickets.ts) and the support chat
@@ -37,11 +44,20 @@ export const takeReplyTurn = Effect.fnUntraced(function* (
 	}
 });
 
-/** The signed-in reader: their account and its Steam id. */
+/** The signed-in reader: their account, its Steam id and the Discord account
+ * linked to that now. Read each time, so after an unlink the reports sent from
+ * Discord are not theirs to read. */
 export const ownerOf = Effect.fnUntraced(function* (c: AppContext) {
 	const session = yield* requireSession(c, NO_STORE);
 	const steamId = yield* findSteamIdForUser(session.user.id);
+	const database = yield* Database;
+	const link = steamId
+		? yield* database
+				.run((db) => discordLinkOfSteamId(db, steamId))
+				.pipe(orUnavailable(UNAVAILABLE))
+		: null;
 	const owner: TicketOwner = {
+		discordUserId: link?._id ?? null,
 		steamId: steamId ?? null,
 		userIds: storedUserIds(session.user.id),
 	};
