@@ -1,7 +1,6 @@
 // Ghost Town on the season update page.
 
 import {
-	DEFAULT_SEASON,
 	MVM_MISSIONS,
 	robotHeadBadge,
 	robotHeadStill,
@@ -13,7 +12,7 @@ import { RobotHead } from "../robot-head";
 
 const GHOST_TOWN = "mvm_ghost_town";
 
-/** Ghost Town, the haunted Halloween map, this season. Every number is read
+/** Ghost Town, the haunted Halloween map. Every number is read
  * from its own mission file: one wave, every robot, every Tank. */
 export function GhostTown() {
 	const mission = MVM_MISSIONS.find((entry) => entry.id === GHOST_TOWN);
@@ -45,12 +44,12 @@ export function GhostTown() {
 				</span>
 			</div>
 			<div className="s0-ghost__copy">
-				<p className="s0-ghost__kicker">Also in {DEFAULT_SEASON.label}</p>
+				<p className="s0-ghost__kicker">Also in the update</p>
 				<h2 id="ghost-title">Ghost Town</h2>
 				<p className="s0-ghost__lead">
 					{mission.name}, on Nightmare: one wave that never lets up. The robots
 					keep coming, the dead walk the streets, and the bomb goes back to the
-					start when its timer runs out. It is in the rotation all season.
+					start when its timer runs out. It is always in the rotation.
 				</p>
 				<ul aria-label="Ghost Town by the numbers" className="s0-ghost__facts">
 					<li>

@@ -103,6 +103,16 @@ describe("the sitemap", () => {
 	});
 });
 
+describe("Live in the sitemap", () => {
+	test("the page of every public match is listed, one match is not", async () => {
+		apiWith(EMPTY_BOARDS);
+		const live = (await sitemap())
+			.map((entry) => new URL(entry.url).pathname)
+			.filter((path) => path.startsWith("/live"));
+		expect(live).toEqual(["/live"]);
+	});
+});
+
 describe("the holiday event in the sitemap", () => {
 	async function listsEvent(day: string) {
 		setSystemTime(new Date(day));

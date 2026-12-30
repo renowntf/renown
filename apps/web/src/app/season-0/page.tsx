@@ -1,5 +1,4 @@
 import {
-	DEFAULT_SEASON_PARTS,
 	MVM_MISSIONS,
 	PLAYLISTS,
 } from "@renown/game-data";
@@ -177,7 +176,7 @@ export default function SeasonZeroPage() {
 					<JoinSteps />
 					<PlayOrEnlistLink
 						className="s0-btn s0-btn--go s0-btn--big"
-						enlistLabel={`Enlist for ${DEFAULT_SEASON_PARTS.season}`}
+						enlistLabel="Enlist for Renown"
 						playLabel="Play Renown"
 					/>
 				</section>
