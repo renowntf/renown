@@ -13,7 +13,7 @@ Renown demo started: demos/renown-20261230-201500__missions-sg__mvm_decoy__mvm_d
 Renown demo stopped: demos/renown-20261230-201500__missions-sg__mvm_decoy__mvm_decoy_advanced.dem (the run ended, 1840 s)
 ```
 
-With `renown_demos 1` the plugin also sets `tv_enable 1`, `tv_autorecord 0`, `tv_maxclients 0` (nobody can watch) and `tv_delay 0`. SourceTV joins at a map load, so runs on the map of that moment are not recorded; the log says so.
+With `renown_demos 1` the plugin also sets `tv_enable 1`, `tv_autorecord 0`, `tv_maxclients 0` (nobody can watch) and `tv_delay 0`. SourceTV joins at a map load. Switched on in the middle of a map, runs on that map are not recorded; the log says so. After a server start with it in the cfg, SourceTV is there from the first map.
 
 ## SourceTV and the player slots
 
@@ -52,7 +52,7 @@ To watch one, copy it, run `zstd -d <file>.dem.zst`, put the `.dem` in your own 
 `gh workflow run plugin-check.yml -f check=demos` checks the recording and the sixth merc's seat on a real TF2 server without players.
 
 1. Install the clean-up.
-2. Set `renown_demos "1"` in the server's cfg and change the map. After a server start the first map has no SourceTV, because the start line has `+tv_enable 0`; with `+tv_enable 1` there it has.
+2. Set `renown_demos "1"` in the server's cfg and change the map, or let the updater install it. The `+tv_enable 0` in the start line does no harm: the cfg turns SourceTV on before the first map is ready (seen on the live server, 30 Dec 2026).
 3. On an empty server, check that the ship script and `status` still say 0 players. If SourceTV counts as a player there, the updater never sees an empty server: turn it off again.
 4. Look for `Renown demo started` in the log after the first wave.
 
