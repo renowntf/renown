@@ -170,6 +170,15 @@
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* A long label takes a second line, and the numbers of a row stay level. */
+.mv-class__grid > div {
+	align-content: space-between;
+}
+
+.mv-class__grid dt {
+	white-space: normal;
+}
+
 /* ---------- The run report (cream paper) ---------- */
 
 .mv-run {

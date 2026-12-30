@@ -17,7 +17,7 @@
 .ml-class__face {
 	display: grid;
 	grid-template-columns:
-		minmax(130px, 0.9fr) minmax(170px, 1.2fr) minmax(86px, 0.55fr)
+		minmax(130px, 0.9fr) minmax(170px, 1.1fr) minmax(108px, 0.55fr)
 		minmax(0, 2.4fr) 22px;
 	gap: 14px;
 	align-items: center;
