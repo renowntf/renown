@@ -1,5 +1,5 @@
 import { describe, expect, setSystemTime, test } from "bun:test";
-import { type PlaylistEntry } from "@renown/game-data";
+import { getPlaylistState, type PlaylistEntry } from "@renown/game-data";
 
 import {
 	database,
@@ -203,6 +203,40 @@ describe("A queue for chosen missions", () => {
 		const after = await status();
 		// The server is not asked for that mission again for a while.
 		expect(after.queue).toMatchObject({ match: null, stage: "searching" });
+		expect(database.documents("renown_server_orders")).toHaveLength(0);
+	});
+
+	test("a mission that leaves the schedule while it loads holds nobody up", async () => {
+		// The end of next week's window, clear of the test before.
+		const week = getPlaylistState(
+			"missions",
+			new Date(getPlaylistState("missions", new Date()).current.endsAt)
+		);
+		const reset = Date.parse(week.current.endsAt);
+		const later = week.next.entries.map((entry) => entry.id);
+		setSystemTime(new Date(reset - 10_000));
+		// A new week drops the first mission of the list and keeps the next.
+		const [wanted, running] = (await missions()) as [
+			PlaylistEntry,
+			PlaylistEntry,
+		];
+		expect(later).not.toContain(wanted.id);
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		signIn(leader);
+		await post("/selection", { entryIds: [wanted.id], pick: "chosen" });
+		expect((await post("/queue")).data.queue).toMatchObject({
+			match: { entryId: wanted.id },
+			stage: "preparing",
+		});
+
+		// The new week begins: the server is not told to load it any more.
+		setSystemTime(new Date(reset + 10_000));
+		database.seed("renown_server_heartbeats", [serverOn(running)]);
+		// With none of the player's missions left, any mission will do.
+		expect((await status()).queue).toMatchObject({
+			match: { serverId: "teufort-01" },
+			stage: "ready",
+		});
 		expect(database.documents("renown_server_orders")).toHaveLength(0);
 	});
 

@@ -41,6 +41,25 @@ export function mayAskParty(ask: {
 	return !ask.hidden || ask.queued || ask.pushed;
 }
 
+/** An answer older than the one on screen by more than this is no late one:
+ * the API's clock was set back. */
+const LATE_MAX_MS = 60_000;
+
+/**
+ * The party to show when an answer comes in. A poll that was on its way while
+ * the merc kicked, promoted or readied up can arrive after the answer to that
+ * action, and must not put the party of before back on screen (#418). The API
+ * dates every answer (`generatedAt`).
+ */
+export function newerParty(
+	current: PartyStatus | null,
+	next: PartyStatus
+): PartyStatus {
+	const late =
+		Date.parse(current?.generatedAt ?? "") - Date.parse(next.generatedAt);
+	return current && late > 0 && late < LATE_MAX_MS ? current : next;
+}
+
 /** What one answer of the party desk means for the poll. */
 export function partyOutcome(answer: PartyAnswer | null): PartyOutcome {
 	if (!answer) {

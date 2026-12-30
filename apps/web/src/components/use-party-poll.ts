@@ -10,7 +10,12 @@
 import type { PartyStatus } from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
 
-import { mayAskParty, nextPartyPoll, partyOutcome } from "./party-poll-rules";
+import {
+	mayAskParty,
+	newerParty,
+	nextPartyPoll,
+	partyOutcome,
+} from "./party-poll-rules";
 import { askPartyDesk } from "./party-request";
 import { PARTY_POLL_BUSY_MS, partyPollDelay } from "./party-roster";
 import type { PartyAvailability } from "./party-state";
@@ -69,7 +74,8 @@ export function usePartyPoll(
 			const outcome = partyOutcome(answer);
 			failures = outcome.kind === "failed" ? failures + 1 : 0;
 			if (outcome.kind === "status") {
-				setStatus(outcome.status);
+				const next = outcome.status;
+				setStatus((current) => newerParty(current, next));
 				setAvailability("ready");
 			} else if (outcome.kind === "failed") {
 				// A failed poll keeps the last party on screen.

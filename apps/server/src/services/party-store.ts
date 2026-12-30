@@ -7,6 +7,7 @@ import { idleLeadSuccessor, withLeader } from "../party-lead";
 import { keepPlaying } from "../party-presence";
 import { markReady } from "../party-ready";
 import {
+	MEMBER_AWAY_MS,
 	newPartyCode,
 	PARTIES,
 	PARTY_TTL_MS,
@@ -162,6 +163,25 @@ export function makePartyStore(
 	};
 
 	/**
+	 * Whether the leader is in the queue. For a leader whose site still asks
+	 * this counts as their own ask and keeps their ticket: a browser lets a
+	 * hidden tab ask only once a minute, longer than a ticket lasts without
+	 * one. For a leader who is gone it only looks, or the others' browsers
+	 * would keep a place in the queue for somebody who is not there (#411).
+	 */
+	const leaderQueued = (party: StoredParty, now: number) =>
+		Effect.gen(function* () {
+			const { leaderId } = party;
+			const seenAt = party.members
+				.find((member) => member.steamId === leaderId)
+				?.seenAt.getTime();
+			if (seenAt !== undefined && now - seenAt < MEMBER_AWAY_MS) {
+				return Boolean((yield* queue.detail(leaderId)).queue);
+			}
+			return (yield* queue.queued([leaderId])).has(leaderId);
+		});
+
+	/**
 	 * The party after a leader who is away handed the lead on. Only while
 	 * the leader is not in the queue: there they just wait for the match.
 	 */
@@ -171,8 +191,9 @@ export function makePartyStore(
 			if (!successor) {
 				return party;
 			}
-			const detail = yield* queue.detail(party.leaderId);
-			return detail.queue ? party : withLeader(party, successor, "away", now);
+			return (yield* leaderQueued(party, now))
+				? party
+				: withLeader(party, successor, "away", now);
 		});
 
 	/**

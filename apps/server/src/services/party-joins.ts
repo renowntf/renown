@@ -2,7 +2,7 @@ import {
 	DEFAULT_MATCHMAKING_SETTINGS,
 	partyFullRefusal,
 } from "@renown/game-data";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 
 import {
 	closePartyInvite,
@@ -19,7 +19,12 @@ import {
 	type StoredParty,
 	type StoredPartyRequest,
 } from "../party-rules";
-import { readFriendIds, readSummaries } from "../steam-friends";
+import {
+	type FriendIds,
+	type FriendSummary,
+	readFriendIds,
+	readSummaries,
+} from "../steam-friends";
 import {
 	CODE_WINDOW_MS,
 	INVITE_WINDOW_MS,
@@ -56,7 +61,23 @@ export function makePartyJoins(kit: PartyKit) {
 			partyTuning.invitesPerWindow
 		);
 
-	const invite = (player: PartyPlayer, steamId: string) =>
+	/**
+	 * The player's Steam friends. Asked before the change that needs them, never
+	 * inside it: the changes and reads of every party take turns, and Steam may
+	 * take seconds to answer.
+	 */
+	const steamFriends = (player: PartyPlayer) =>
+		Effect.flatMap(Clock.currentTimeMillis, (now) =>
+			Effect.promise(() => readFriendIds(player.steamId, now))
+		);
+
+	/** The invite itself, with what Steam said about the friend. */
+	const sendInvite = (
+		player: PartyPlayer,
+		steamId: string,
+		list: FriendIds,
+		summary: FriendSummary | undefined
+	) =>
 		change(player, (now) =>
 			Effect.gen(function* () {
 				if (steamId === player.steamId) {
@@ -86,9 +107,6 @@ export function makePartyJoins(kit: PartyKit) {
 				}
 				// Only a Steam friend can be invited, so nobody gets invites
 				// from strangers.
-				const list = yield* Effect.promise(() =>
-					readFriendIds(player.steamId, now)
-				);
 				if (list.problem) {
 					return yield* refused(
 						409,
@@ -115,9 +133,6 @@ export function makePartyJoins(kit: PartyKit) {
 				if ((yield* kit.settingsFor([steamId])).get(steamId)?.ignoreInvites) {
 					return;
 				}
-				const summary = (yield* Effect.promise(() =>
-					readSummaries([steamId], now)
-				)).get(steamId);
 				yield* save(
 					{
 						...party,
@@ -151,6 +166,18 @@ export function makePartyJoins(kit: PartyKit) {
 				);
 			})
 		);
+
+	const invite = (player: PartyPlayer, steamId: string) =>
+		Effect.gen(function* () {
+			const list = yield* steamFriends(player);
+			const now = yield* Clock.currentTimeMillis;
+			// Steam is asked about friends only, not about any id sent here.
+			const isFriend = !list.problem && list.ids.includes(steamId);
+			const summaries = yield* Effect.promise(() =>
+				readSummaries(isFriend ? [steamId] : [], now)
+			);
+			return yield* sendInvite(player, steamId, list, summaries.get(steamId));
+		});
 
 	/**
 	 * Brings a player into a party. A player is in one party: they leave the
@@ -210,13 +237,16 @@ export function makePartyJoins(kit: PartyKit) {
 
 	/**
 	 * A join from the friends list. The leader's invite mode decides
-	 * (party-requests.ts); an invite already sent always lets them in.
+	 * (party-requests.ts); an invite already sent always lets them in. `list`
+	 * is what Steam said before the change.
 	 */
-	const joinFriend = (player: PartyPlayer, friendId: string, now: number) =>
+	const joinFriend = (
+		player: PartyPlayer,
+		friendId: string,
+		list: FriendIds,
+		now: number
+	) =>
 		Effect.gen(function* () {
-			const list = yield* Effect.promise(() =>
-				readFriendIds(player.steamId, now)
-			);
 			if (list.problem || !list.ids.includes(friendId)) {
 				return yield* refused(
 					403,
@@ -276,12 +306,13 @@ export function makePartyJoins(kit: PartyKit) {
 			kit.news.note(party.memberIds);
 		});
 
-	const join = (player: PartyPlayer, target: PartyJoin) =>
+	/** A join with the party's code, or with an invite. */
+	const joinOpen = (
+		player: PartyPlayer,
+		target: Exclude<PartyJoin, { friend: string }>
+	) =>
 		change(player, (now) =>
 			Effect.gen(function* () {
-				if ("friend" in target) {
-					return yield* joinFriend(player, target.friend, now);
-				}
 				const byCode = "code" in target;
 				if (
 					byCode &&
@@ -317,6 +348,16 @@ export function makePartyJoins(kit: PartyKit) {
 				yield* admit(stored, party, player, now);
 			})
 		);
+
+	const join = (player: PartyPlayer, target: PartyJoin) => {
+		if ("friend" in target) {
+			const { friend } = target;
+			return Effect.flatMap(steamFriends(player), (list) =>
+				change(player, (now) => joinFriend(player, friend, list, now))
+			);
+		}
+		return joinOpen(player, target);
+	};
 
 	/**
 	 * Refuses to let a friend in who moved on since they asked: a request stays

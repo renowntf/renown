@@ -368,6 +368,50 @@ describe("Handing the lead on", () => {
 		expect(queued.queue?.stage).toBe("searching");
 	});
 
+	test("a leader who is gone does not keep a place in the queue", async () => {
+		await partyUp(second, third);
+		database.seed("renown_server_heartbeats", [heartbeat(4)]);
+		signIn(leader);
+		// Two slots are open: too few for the three of them.
+		expect((await post("/queue")).data.queue?.stage).toBe("searching");
+		await wait(LEADER_IDLE_MS + 30_000, "idle", [second, third]);
+
+		// The leader closes the browser. Their ticket is passed over, and the
+		// two who are here get the two slots.
+		for (let step = 0; step < 6; step += 1) {
+			await wait(30_000, "closed", [second, third]);
+			database.seed("renown_server_heartbeats", [heartbeat(4)]);
+		}
+		expect((await look(second)).queue?.match?.serverId).toBe("teufort-01");
+		expect((await look(third)).queue?.match?.serverId).toBe("teufort-01");
+		const ticket = database
+			.documents("renown_queue_tickets")
+			.find((entry) => entry._id === leader.steamId);
+		expect(ticket?.match ?? null).toBeNull();
+	});
+
+	test("an idle leader in a hidden tab keeps their place in the queue", async () => {
+		await partyUp(second, third);
+		database.seed("renown_server_heartbeats", [heartbeat(4)]);
+		signIn(leader);
+		expect((await post("/queue")).data.queue?.stage).toBe("searching");
+		await wait(LEADER_IDLE_MS + 30_000, "idle", [second, third]);
+
+		// A browser lets a tab hidden for a while ask once a minute, and a
+		// ticket is passed over 30 seconds after the last ask.
+		for (let step = 1; step <= 16; step += 1) {
+			advance(15_000);
+			database.seed("renown_server_heartbeats", [heartbeat(4)]);
+			if (step % 4 === 0) {
+				await look(leader, true);
+			}
+			// Without the leader the other two would get the two slots.
+			expect((await look(second)).queue?.stage).toBe("searching");
+			expect((await look(third)).queue?.stage).toBe("searching");
+		}
+		expect(leaderOf(await look(second))).toBe(leader.steamId);
+	});
+
 	test("a promotion and a leader who leaves are news for the party too", async () => {
 		await partyUp(second, third);
 		signIn(leader);

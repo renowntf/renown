@@ -19,8 +19,9 @@ import type { QueueRuntime } from "./queue-runtime";
 /**
  * Follows up on the orders. A server that reports its ordered mission lets
  * the waiting party in. One that did not load it in time loses the order,
- * and its party waits in line again. An order whose party left frees the
- * server. Answers true when something changed.
+ * and its party waits in line again. So does the party of a mission that left
+ * the schedule since the order: no server is told to load that one. An order
+ * whose party left frees the server. Answers true when something changed.
  */
 export const settleOrders = (
 	runtime: QueueRuntime,
@@ -37,9 +38,9 @@ export const settleOrders = (
 				(entry) => entry.serverId === order._id
 			);
 			if (!order.fulfilledAt) {
-				const current = heartbeat
-					? serverEntry(heartbeat, entriesOf.get(order.playlistId) ?? [])
-					: undefined;
+				const entries = entriesOf.get(order.playlistId) ?? [];
+				const current = heartbeat ? serverEntry(heartbeat, entries) : undefined;
+				const loadable = entries.some((entry) => entry.id === order.entryId);
 				if (
 					heartbeat &&
 					queuePlaylistId(heartbeat) === order.playlistId &&
@@ -52,16 +53,18 @@ export const settleOrders = (
 					);
 					live.set(order._id, { ...order, fulfilledAt });
 					changed = true;
-				} else if (now - order.createdAt.getTime() > PREPARE_MS) {
+				} else if (!loadable || now - order.createdAt.getTime() > PREPARE_MS) {
 					yield* orders((collection) =>
 						collection.deleteOne({ _id: order._id })
 					);
 					live.delete(order._id);
-					runtime.blocked.add(order._id, order.entryId, now);
 					changed = true;
-					yield* Effect.logWarning(
-						`Server ${order._id} did not load ${order.entryId} in time`
-					);
+					if (loadable) {
+						runtime.blocked.add(order._id, order.entryId, now);
+						yield* Effect.logWarning(
+							`Server ${order._id} did not load ${order.entryId} in time`
+						);
+					}
 				}
 				continue;
 			}

@@ -4,6 +4,7 @@ import type { PartyStatus } from "@renown/game-data";
 import {
 	FAILED_MAX_MS,
 	mayAskParty,
+	newerParty,
 	nextPartyPoll,
 	PARTY_MISSING_MS,
 	partyOutcome,
@@ -77,5 +78,18 @@ describe("party poll", () => {
 		expect(mayAskParty({ ...hidden, queued: true })).toBe(true);
 		// The leader started the queue: the API told this tab.
 		expect(mayAskParty({ ...hidden, pushed: true })).toBe(true);
+	});
+
+	test("a poll that comes in after a newer action does not undo it", () => {
+		const at = (generatedAt: string) => ({ ...SOLO, generatedAt });
+		const polled = at("2026-12-30T10:00:00.000Z");
+		const acted = at("2026-12-30T10:00:00.200Z");
+		expect(newerParty(null, polled)).toBe(polled);
+		expect(newerParty(polled, acted)).toBe(acted);
+		// The poll was sent before the action and answered after it.
+		expect(newerParty(acted, polled)).toBe(acted);
+		// The API's clock was set back: its answers count again.
+		const setBack = at("2026-12-30T09:00:00.000Z");
+		expect(newerParty(acted, setBack)).toBe(setBack);
 	});
 });

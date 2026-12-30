@@ -174,6 +174,49 @@ describe("Steam friends", () => {
 		).toHaveLength(1);
 	});
 
+	/** Steam that answers only once `open` is called. */
+	function slowSteam() {
+		const answer = globalThis.fetch;
+		const gate = Promise.withResolvers<void>();
+		const asked = Promise.withResolvers<void>();
+		globalThis.fetch = (async (input: string | URL | Request) => {
+			asked.resolve();
+			await gate.promise;
+			return await answer(input);
+		}) as typeof fetch;
+		return { asked: asked.promise, open: () => gate.resolve() };
+	}
+
+	test("a slow Steam holds up nobody else's party", async () => {
+		signIn(second);
+		await post("/create");
+		signIn(leader);
+		await post("/create");
+		for (const [path, body] of [
+			["/invite", { steamId: third.steamId }],
+			["/join", { friend: second.steamId }],
+		] as const) {
+			forgetSteamFriends();
+			const steam = slowSteam();
+			signIn(leader);
+			const waiting = post(path, body);
+			await steam.asked;
+
+			signIn(third);
+			const other = await Promise.race([
+				status(),
+				new Promise((resolve) => setTimeout(resolve, 1000, "held up")),
+			]);
+			steam.open();
+			expect(other).toMatchObject({ party: null });
+			expect((await waiting).response.status).toBe(200);
+		}
+		signIn(leader);
+		expect(
+			(await status()).party?.members.map((member) => member.steamId)
+		).toEqual([second.steamId, leader.steamId]);
+	});
+
 	test("says why the list is empty", async () => {
 		signIn(leader);
 		setSteamFriends("private");
