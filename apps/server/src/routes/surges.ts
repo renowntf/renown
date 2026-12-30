@@ -31,9 +31,9 @@ import { softly } from "../lib/or-default";
 import { Auth } from "../services/auth";
 import { Database } from "../services/database";
 import { requireSteamId } from "../steam-required";
+import { noticeSurgeStarting } from "../surge-notices";
 import {
 	cancelSurge,
-	noticeSurgeStarting,
 	readSurgeReminder,
 	readSurgeSetup,
 	SURGE_STATE,

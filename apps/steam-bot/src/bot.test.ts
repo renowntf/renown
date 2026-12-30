@@ -18,7 +18,11 @@ interface Call {
 	url: string;
 }
 
-function harness(answer: (call: Call) => Response) {
+/** `chat` is what the bot wrote to a player before, as Steam keeps it. */
+function harness(
+	answer: (call: Call) => Response,
+	chat: { at: string; text: string }[] | "down" = []
+) {
 	const calls: Call[] = [];
 	const sent: { steamId: string; text: string }[] = [];
 	const friends = new Set([PLAYER]);
@@ -45,6 +49,14 @@ function harness(answer: (call: Call) => Response) {
 		isFriend: (steamId) => friends.has(steamId),
 		send: async (steamId, text) => {
 			sent.push({ steamId, text });
+		},
+		sentSince: async (_steamId, since) => {
+			if (chat === "down") {
+				throw new Error("Example outage");
+			}
+			return chat
+				.filter((line) => Date.parse(line.at) >= since.getTime())
+				.map((line) => line.text);
 		},
 	};
 	let now = 1_000_000;
@@ -188,5 +200,61 @@ describe("SteamBot", () => {
 			url: `${API}/api/renown/bot/outbox/ack?for=steam`,
 		});
 		expect(h.logs.join("\n")).not.toContain(TOKEN);
+	});
+
+	describe("an answer handed out again", () => {
+		const again = {
+			again: true,
+			at: "2026-11-20T12:00:00.000Z",
+			id: "n1",
+			link: "",
+			text: "Renown staff answered ticket #1042:\n\nFixed.",
+			ticket: 1042,
+			to: PLAYER,
+		};
+		const outbox = (call: Call) =>
+			call.url.includes("/outbox/ack")
+				? Response.json({ changed: 1 })
+				: Response.json({ notices: [again] });
+
+		test("is acknowledged, not sent, when the API missed the first word", async () => {
+			let acks = 0;
+			const h = harness((call) => {
+				if (call.url.includes("/outbox/ack")) {
+					acks += 1;
+					return new Response("", { status: acks === 1 ? 503 : 200 });
+				}
+				return Response.json({ notices: [{ ...again, again: acks > 0 }] });
+			});
+			await expect(h.bot.deliverOutbox()).rejects.toThrow("503");
+			await h.bot.deliverOutbox();
+			expect(h.sent).toHaveLength(1);
+			expect(h.calls.at(-1)?.body).toEqual({ delivered: ["n1"], failed: [] });
+		});
+
+		test("is found in the chat after a restart of the bot", async () => {
+			const h = harness(outbox, [
+				{ at: "2026-11-20T12:00:05.000Z", text: again.text },
+			]);
+			await h.bot.deliverOutbox();
+			expect(h.sent).toHaveLength(0);
+			expect(h.calls.at(-1)?.body).toEqual({ delivered: ["n1"], failed: [] });
+		});
+
+		test("is sent when the chat does not show it since staff wrote it", async () => {
+			const h = harness(outbox, [
+				{ at: "2026-11-19T12:00:00.000Z", text: again.text },
+				{ at: "2026-11-20T12:00:05.000Z", text: "Another answer" },
+			]);
+			await h.bot.deliverOutbox();
+			expect(h.sent.map((line) => line.text)).toEqual([again.text]);
+		});
+
+		test("waits when the chat cannot be read", async () => {
+			const h = harness(outbox, "down");
+			expect(await h.bot.deliverOutbox()).toBe(0);
+			expect(h.sent).toHaveLength(0);
+			expect(h.calls).toHaveLength(1);
+		});
 	});
 });

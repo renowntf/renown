@@ -1,7 +1,6 @@
 import {
 	extraSurgeId,
 	normalizeSurgeConfig,
-	PLAY_PATH,
 	type Surge,
 	SURGE_EFFECTS,
 	SURGE_FLASH_RULES,
@@ -18,7 +17,6 @@ import { Effect } from "effect";
 import type { Db } from "mongodb";
 
 import { insertOnce } from "./lib/mongo-once";
-import { notifyDb } from "./notification-store";
 import { Database } from "./services/database";
 import { ONLINE_WINDOW_MS } from "./store";
 
@@ -37,8 +35,6 @@ export const SURGE_NOTICES = "renown_surge_notices";
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
-/** Mercs told about one event at most; the rest are not told. */
-const REMINDER_FANOUT_MAX = 5000;
 
 interface StoredSettings {
 	_id: string;
@@ -71,7 +67,7 @@ interface StoredState {
 	quietSince: Date | null;
 }
 
-interface StoredReminder {
+export interface StoredReminder {
 	_id: string;
 	at: Date;
 	on: boolean;
@@ -381,72 +377,6 @@ export async function setSurgeReminder(
 	await db
 		.collection<StoredReminder>(SURGE_REMINDERS)
 		.updateOne({ _id: steamId }, { $set: { at: now, on } }, { upsert: true });
-}
-
-/**
- * `surge_starting` notifications: for an event due within the notice, each
- * merc who opted in is told once (one notice per event, and the dedupe key
- * per merc and event). Answers how many were told.
- */
-export async function noticeSurgeStarting(
-	db: Db,
-	setup: SurgeSetup,
-	now: Date
-): Promise<number> {
-	const soon = now.getTime() + SURGE_NOTICE_MINUTES * MINUTE;
-	const due = surgeTimeline(
-		now,
-		new Date(soon),
-		setup.config,
-		setup.overrides
-	).filter(
-		(surge) =>
-			Date.parse(surge.startsAt) > now.getTime() &&
-			Date.parse(surge.startsAt) <= soon
-	);
-	let told = 0;
-	for (const surge of due) {
-		const claimed = await insertOnce(
-			db.collection<{ _id: string; at: Date }>(SURGE_NOTICES),
-			surge.id,
-			{ at: now }
-		);
-		if (!claimed) {
-			continue;
-		}
-		const reminders = await db
-			.collection<StoredReminder>(SURGE_REMINDERS)
-			.find({ on: true })
-			.limit(REMINDER_FANOUT_MAX)
-			.toArray();
-		const minutes = Math.max(
-			1,
-			Math.round((Date.parse(surge.startsAt) - now.getTime()) / MINUTE)
-		);
-		const label = SURGE_LABELS[surge.kind];
-		const body =
-			surge.kind === "double_xp"
-				? `${label} in ${minutes} min: double XP on every Renown server. Grab your gear!`
-				: `${label} in ${minutes} min: charged robots everywhere in Expeditions.`;
-		for (const reminder of reminders) {
-			const sent = await notifyDb(
-				db,
-				reminder._id,
-				{
-					body,
-					data: { surgeId: surge.id },
-					dedupeKey: `surge_starting:${surge.id}`,
-					expiresAt: surge.endsAt,
-					kind: "surge_starting",
-					link: PLAY_PATH,
-					title: `${label} incoming!`,
-				},
-				now
-			);
-			if (sent) told++;
-		}
-	}
-	return told;
 }
 
 export const ensureSurgeIndexes = Effect.gen(function* () {

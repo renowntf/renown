@@ -15,6 +15,7 @@ import {
 	testEnv,
 	useNotificationRoutes,
 } from "../notifications-routes-harness";
+import { crash, interruptedDb } from "../test-helpers/interrupted-db";
 import type { PushDelivery, PushPayload, PushResult } from "./web-push";
 
 const { pushAnnouncements, pushTuning } = await import("./push-send");
@@ -196,9 +197,7 @@ describe("a notification in a merc's browsers", () => {
 });
 
 describe("an announcement in the browsers", () => {
-	async function announce(
-		fields: Record<string, unknown> = {}
-	): Promise<void> {
+	async function announce(fields: Record<string, unknown> = {}): Promise<void> {
 		signIn(admin, "admin");
 		const made = await send("POST", "/api/renown/admin/announcements", {
 			audience: "everyone",
@@ -246,5 +245,109 @@ describe("an announcement in the browsers", () => {
 		advance(2 * 60 * 60_000);
 		await pushAnnouncements(db(), now());
 		expect(sent).toHaveLength(1);
+	});
+
+	describe("to more browsers than one batch", () => {
+		const ANNOUNCEMENTS = "renown_announcements";
+		/** Three batches: 100, 100 and 50. */
+		const BROWSERS = 250;
+		/** The writes of a round: it begins, then saves its place per batch. */
+		const SECOND_BATCH = 3;
+		const LEASE_OVER_MS = 61_000;
+
+		beforeEach(async () => {
+			database.seed(
+				SUBSCRIPTIONS,
+				Array.from({ length: BROWSERS }, (_, index) => {
+					const name = `browser-${String(index).padStart(3, "0")}`;
+					return {
+						_id: name,
+						auth: "auth",
+						endpoint: endpoint(name),
+						p256dh: "p256dh",
+						sessionId: null,
+						steamId: null,
+						userId: name,
+					};
+				})
+			);
+			await announce();
+		});
+
+		/** Each browser that got it, however often. */
+		function reached(): number {
+			return new Set(sent.map((one) => one.endpoint)).size;
+		}
+
+		async function stopAtSecondBatch(): Promise<void> {
+			const stopping = interruptedDb(
+				database,
+				ANNOUNCEMENTS,
+				SECOND_BATCH,
+				crash
+			);
+			await expect(pushAnnouncements(stopping, now())).rejects.toThrow(
+				"Example crash"
+			);
+			expect(sent).toHaveLength(100);
+		}
+
+		test("goes on where a restart stopped it, to nobody twice", async () => {
+			await stopAtSecondBatch();
+			// The API that stopped may still be sending: not yet.
+			await pushAnnouncements(db(), now());
+			expect(sent).toHaveLength(100);
+			advance(LEASE_OVER_MS);
+			await pushAnnouncements(db(), now());
+			expect(sent).toHaveLength(BROWSERS);
+			expect(reached()).toBe(BROWSERS);
+			advance(LEASE_OVER_MS);
+			await pushAnnouncements(db(), now());
+			expect(sent).toHaveLength(BROWSERS);
+		});
+
+		test("goes on after its first hour, not after a day", async () => {
+			await stopAtSecondBatch();
+			advance(25 * 60 * 60_000);
+			await pushAnnouncements(db(), now());
+			expect(sent).toHaveLength(100);
+			advance(-23 * 60 * 60_000);
+			await pushAnnouncements(db(), now());
+			expect(reached()).toBe(BROWSERS);
+		});
+
+		test("two APIs at once send it once", async () => {
+			await Promise.all([
+				pushAnnouncements(db(), now()),
+				pushAnnouncements(db(), now()),
+			]);
+			expect(sent).toHaveLength(BROWSERS);
+			expect(reached()).toBe(BROWSERS);
+		});
+
+		test("an API that hung stops when another one took over", async () => {
+			const hanging = interruptedDb(
+				database,
+				ANNOUNCEMENTS,
+				SECOND_BATCH,
+				async () => {
+					advance(LEASE_OVER_MS);
+					await pushAnnouncements(db(), now());
+				}
+			);
+			await pushAnnouncements(hanging, now());
+			expect(sent).toHaveLength(BROWSERS);
+			expect(reached()).toBe(BROWSERS);
+		});
+
+		test("one that an API before this change sent stays as it is", async () => {
+			const [stored] = database.documents(ANNOUNCEMENTS);
+			await database
+				.collection(ANNOUNCEMENTS)
+				.updateOne({ _id: stored?._id }, { $set: { pushedAt: now() } });
+			advance(LEASE_OVER_MS);
+			await pushAnnouncements(db(), now());
+			expect(sent).toEqual([]);
+		});
 	});
 });

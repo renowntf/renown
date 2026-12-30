@@ -43,6 +43,13 @@ const ADMIN_LIST_MAX = 200;
 /** The most live announcements read at once; far above the live limit. */
 const LIVE_READ_MAX = 50;
 
+/** How far an announcement is sent to browsers, and by whom until when. */
+export interface AnnouncementPush {
+	/** The last browser it was handed to; the next ones come after it. */
+	after: string;
+	leasedUntil: Date;
+}
+
 export interface StoredAnnouncement {
 	_id: string;
 	audience: AnnouncementAudience;
@@ -52,8 +59,10 @@ export interface StoredAnnouncement {
 	endsAt: Date | null;
 	link: string | null;
 	liveUntil: Date;
-	/** When it was sent to browsers (push/push-send.ts): once, never again. */
+	/** When sending it to browsers began (push/push-send.ts): once. */
 	pushedAt?: Date | null;
+	/** Where that sending is. Null or missing when it is done. */
+	pushing?: AnnouncementPush | null;
 	severity: AnnouncementSeverity;
 	startsAt: Date;
 	title: string;
@@ -370,18 +379,6 @@ export async function takeDownAnnouncement(
 	const fields = { endsAt: now, liveUntil: now, updatedAt: now };
 	await collection.updateOne({ _id: id }, { $set: fields });
 	return { announcement: adminAnnouncement({ ...current, ...fields }) };
-}
-
-/** True for the one caller that may send this announcement to browsers. */
-export async function claimAnnouncementPush(
-	db: Db,
-	id: string,
-	now: Date
-): Promise<boolean> {
-	const claimed = await db
-		.collection<StoredAnnouncement>(ANNOUNCEMENTS)
-		.updateOne({ _id: id, pushedAt: null }, { $set: { pushedAt: now } });
-	return claimed.modifiedCount === 1;
 }
 
 /** A merc's marks on these announcements, by announcement id. */

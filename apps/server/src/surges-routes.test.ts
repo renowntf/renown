@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import {
 	SURGES_EVENT,
 	type Surge,
@@ -6,6 +6,7 @@ import {
 	surgesAnswer,
 	surgesForDay,
 } from "@renown/game-data";
+import type { Db } from "mongodb";
 
 import { eventBus } from "./events";
 import {
@@ -24,8 +25,12 @@ import {
 	sync,
 	useSurgeRoutes,
 } from "./surges-routes-harness";
+import { crash, interruptedDb } from "./test-helpers/interrupted-db";
 
 useSurgeRoutes();
+
+const { noticeSurgeStarting } = await import("./surge-notices");
+const { readSurgeSetup } = await import("./surge-store");
 
 const plan = surgesForDay(new Date(DAY_START));
 const rush = plan.find((surge) => surge.kind === "double_xp")!;
@@ -425,5 +430,63 @@ describe("reminders", () => {
 			(await json("/api/renown/surges/remind", "POST", { on: true })).status
 		).toBe(401);
 		void DAY;
+	});
+
+	describe("that stopped halfway", () => {
+		const NOTICES = "renown_surge_notices";
+		/** Three batches: 100, 100 and 50. */
+		const MERCS = 250;
+		const due = Date.parse(storm.startsAt) - 9 * MINUTE;
+
+		/** Who was told, once per bell. */
+		const told = () =>
+			database
+				.documents("renown_notifications")
+				.filter((doc) => doc.kind === "surge_starting")
+				.map((doc) => doc.steamId);
+
+		beforeEach(() => {
+			database.seed(
+				"renown_surge_reminders",
+				Array.from({ length: MERCS }, (_, index) => ({
+					_id: `7656119800005${String(index).padStart(4, "0")}`,
+					at: new Date(DAY_START),
+					on: true,
+				}))
+			);
+			setClock(due);
+		});
+
+		test("go on after a restart, to nobody twice", async () => {
+			const now = new Date(due);
+			const setup = await readSurgeSetup(database as unknown as Db, now);
+			// The second write of the notice saves the place after one batch.
+			const stopping = interruptedDb(database, NOTICES, 2, crash);
+			await expect(noticeSurgeStarting(stopping, setup, now)).rejects.toThrow(
+				"Example crash"
+			);
+			expect(told()).toHaveLength(100);
+			// The API that stopped may still be at it: not yet.
+			await serverPoll();
+			expect(told()).toHaveLength(100);
+			setClock(due + MINUTE);
+			await serverPoll();
+			await serverPoll("expeditions-01");
+			expect(told()).toHaveLength(MERCS);
+			expect(new Set(told()).size).toBe(MERCS);
+		});
+
+		test("two polls at once tell each merc once", async () => {
+			await Promise.all([serverPoll(), serverPoll("expeditions-01")]);
+			expect(told()).toHaveLength(MERCS);
+			expect(new Set(told()).size).toBe(MERCS);
+		});
+
+		test("one begun by an API before this change is finished", async () => {
+			database.seed(NOTICES, [{ _id: storm.id, at: new Date(due) }]);
+			await serverPoll();
+			expect(new Set(told()).size).toBe(MERCS);
+			expect(database.documents(NOTICES)[0]?.doneAt).toBeInstanceOf(Date);
+		});
 	});
 });

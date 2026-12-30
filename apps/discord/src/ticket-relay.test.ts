@@ -133,6 +133,62 @@ describe("relayOnce", () => {
 		expect(second?.enforce_nonce).toBe(true);
 	});
 
+	describe("an answer handed out again", () => {
+		const again = notice({ again: true, at: "2026-11-20T12:00:00.000Z" });
+		const dm = noticeMessage(again);
+		/** The DMs as Discord answers them: no nonce, and the text trimmed. */
+		const shown = (timestamp: string, description = again.text) => ({
+			embeds: [{ description: description.trim(), title: dm.embeds[0]?.title }],
+			timestamp,
+		});
+		const relay = async (messages: () => Response) => {
+			const h = harness([again], (url) => {
+				if (url.endsWith("/users/@me/channels")) {
+					return Response.json({ id: "900" });
+				}
+				return url.includes("/messages?limit=")
+					? messages()
+					: Response.json({ id: "m1" });
+			});
+			await relayOnce(h.deps);
+			return {
+				ack: h.calls.find((call) => call.url.includes("/ack"))?.body,
+				posts: h.calls.filter((call) => call.url.endsWith("/messages")).length,
+			};
+		};
+
+		test("is not sent when the DMs show it", async () => {
+			const done = { ack: { delivered: ["n1"], failed: [] }, posts: 0 };
+			expect(
+				await relay(() => Response.json([shown("2026-11-20T12:00:05.000Z")]))
+			).toEqual(done);
+			expect(await relay(() => Response.json([{ nonce: dm.nonce }]))).toEqual(
+				done
+			);
+		});
+
+		test("is sent when they do not, also after an older one that reads the same", async () => {
+			const sent = { ack: { delivered: ["n1"], failed: [] }, posts: 1 };
+			expect(await relay(() => Response.json([]))).toEqual(sent);
+			expect(
+				await relay(() =>
+					Response.json([
+						shown("2026-11-19T12:00:00.000Z"),
+						shown("2026-11-20T12:00:05.000Z", "Another answer"),
+						{ content: "thanks!", embeds: [] },
+					])
+				)
+			).toEqual(sent);
+		});
+
+		test("waits when the DMs cannot be read", async () => {
+			expect(await relay(() => new Response("", { status: 502 }))).toEqual({
+				ack: undefined,
+				posts: 0,
+			});
+		});
+	});
+
 	test("every call has a time limit", async () => {
 		const h = harness([notice()]);
 		const signals: unknown[] = [];

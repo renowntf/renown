@@ -1,4 +1,4 @@
-import type { TicketApi } from "./api";
+import type { Notice, TicketApi } from "./api";
 import { converse, type Draft, type Outcome } from "./parse";
 
 // The Steam bot's behaviour, apart from Steam itself: main.ts connects it to
@@ -13,11 +13,16 @@ export interface SteamClient {
 	addFriend(steamId: string): void;
 	isFriend(steamId: string): boolean;
 	send(steamId: string, text: string): Promise<void>;
+	/** What the bot wrote in this chat since then, as Steam keeps it. */
+	sentSince(steamId: string, since: Date): Promise<string[]>;
 }
 
 /** Steam's chat takes longer lines, but answers stay readable. */
 export const CHAT_MAX = 1800;
 const MAX_DRAFTS = 5000;
+/** How far Steam's clock and the API's may be apart. */
+const CLOCK_SLACK_MS = 60_000;
+const SPACES = /\s+/g;
 
 export interface BotDeps {
 	api: TicketApi;
@@ -46,10 +51,21 @@ export function openedLine(
 		.join("\n");
 }
 
+function plain(text: string): string {
+	return text.replace(SPACES, " ").trim();
+}
+
+function noticeText(notice: Notice): string {
+	const link = notice.link ? `\n\n${notice.link}` : "";
+	return `${notice.text.slice(0, CHAT_MAX - link.length)}${link}`;
+}
+
 export class SteamBot {
 	readonly #deps: BotDeps;
 	readonly #drafts = new Map<string, Draft>();
 	readonly #names = new Map<string, string>();
+	/** Answers sent that the API was not told of yet. */
+	readonly #untold = new Set<string>();
 
 	constructor(deps: BotDeps) {
 		this.#deps = deps;
@@ -123,6 +139,26 @@ export class SteamBot {
 		this.#drafts.set(steamId, draft);
 	}
 
+	/**
+	 * Whether an answer went out before: the API hands it out again when it was
+	 * never told. A bot that restarted since finds it in the chat itself.
+	 */
+	async #wasSent(notice: Notice): Promise<boolean> {
+		if (this.#untold.has(notice.id)) {
+			return true;
+		}
+		const at = Date.parse(notice.at ?? "");
+		if (notice.again !== true || Number.isNaN(at)) {
+			return false;
+		}
+		const lines = await this.#deps.client.sentSince(
+			notice.to,
+			new Date(at - CLOCK_SLACK_MS)
+		);
+		const text = plain(noticeText(notice));
+		return lines.some((line) => plain(line) === text);
+	}
+
 	/** Sends staff answers waiting in the outbox. Answers how many went out. */
 	async deliverOutbox(): Promise<number> {
 		const { api, client } = this.#deps;
@@ -135,12 +171,11 @@ export class SteamBot {
 				failed.push(notice.id);
 				continue;
 			}
-			const link = notice.link ? `\n\n${notice.link}` : "";
 			try {
-				await client.send(
-					notice.to,
-					`${notice.text.slice(0, CHAT_MAX - link.length)}${link}`
-				);
+				if (!(await this.#wasSent(notice))) {
+					await client.send(notice.to, noticeText(notice));
+					this.#untold.add(notice.id);
+				}
 				delivered.push(notice.id);
 			} catch {
 				// Not acknowledged: the lease runs out and it comes back.
@@ -148,6 +183,9 @@ export class SteamBot {
 		}
 		if (delivered.length || failed.length) {
 			await api.ackOutbox(delivered, failed);
+			for (const id of delivered) {
+				this.#untold.delete(id);
+			}
 		}
 		if (failed.length) {
 			this.#deps.log(

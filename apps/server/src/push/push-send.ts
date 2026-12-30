@@ -10,6 +10,11 @@ import type { Db } from "mongodb";
 
 import {
 	claimAnnouncementPush,
+	finishAnnouncementPush,
+	moveAnnouncementPush,
+} from "../announcement-push";
+import {
+	type AnnouncementPush,
 	readLiveAnnouncements,
 } from "../announcement-store";
 import type { StoredNotification } from "../notification-store";
@@ -33,7 +38,8 @@ import {
 // Sends the bell's notifications to the merc's browsers. `notifyDb` hands
 // each one over the moment it is written and does not wait: nothing here can
 // fail or slow the request that made it. Announcements are read by every
-// merc and made by none, so a round of their own finds the ones that started.
+// merc and made by none, so a round of their own finds the ones that started,
+// and goes on with one that a restart or an outage stopped halfway.
 
 /** Kept for a browser that is off, when the notification does not expire. */
 const TTL_SECONDS = 24 * 60 * 60;
@@ -42,6 +48,8 @@ const BODY_MAX = 300;
 const BATCH = 100;
 /** An announcement older than this is not news: push was just turned on. */
 const ANNOUNCEMENT_FRESH_MS = 60 * 60_000;
+/** One that stopped halfway is not taken up again this long after its start. */
+const ANNOUNCEMENT_RESUME_MS = 24 * 60 * 60_000;
 const ROUND_EVERY = "30 seconds";
 
 /** Changed by the tests only. */
@@ -110,15 +118,15 @@ export function announcementNotice(announcement: Announcement): PushNotice {
 }
 
 /**
- * Sends one notice to these browsers: only where its switch is on, and only
- * while the session the browser signed in with still exists.
+ * The browsers of these that get a notice of this category: only where its
+ * switch is on, and only while the session the browser signed in with still
+ * exists. One whose session is gone is forgotten.
  */
-async function deliver(
+async function browsersFor(
 	db: Db,
-	config: WebPushConfig,
 	browsers: readonly StoredPushSubscription[],
-	notice: PushNotice
-): Promise<void> {
+	category: PushCategory
+): Promise<StoredPushSubscription[]> {
 	const [settings, sessions] = await Promise.all([
 		readPushSettingsOf(db, [
 			...new Set(browsers.map((browser) => browser.userId)),
@@ -128,15 +136,27 @@ async function deliver(
 			browsers.flatMap((browser) => browser.sessionId ?? [])
 		),
 	]);
+	const isSignedOut = ({ sessionId }: StoredPushSubscription) =>
+		Boolean(sessionId && !sessions.has(sessionId));
+	await Promise.all(
+		browsers
+			.filter(isSignedOut)
+			.map((browser) => dropPushSubscription(db, browser._id))
+	);
+	return browsers.filter(
+		(browser) =>
+			!isSignedOut(browser) && settings.get(browser.userId)?.[category]
+	);
+}
+
+async function deliver(
+	db: Db,
+	config: WebPushConfig,
+	browsers: readonly StoredPushSubscription[],
+	notice: PushNotice
+): Promise<void> {
 	await Promise.all(
 		browsers.map(async (browser) => {
-			if (browser.sessionId && !sessions.has(browser.sessionId)) {
-				await dropPushSubscription(db, browser._id);
-				return;
-			}
-			if (!settings.get(browser.userId)?.[notice.category]) {
-				return;
-			}
 			const result = await pushTuning.send(
 				{
 					auth: browser.auth,
@@ -166,7 +186,8 @@ async function pushNotification(
 	}
 	const browsers = await readMercSubscriptions(db, doc.steamId);
 	if (browsers.length > 0) {
-		await deliver(db, config, browsers, notice);
+		const ready = await browsersFor(db, browsers, notice.category);
+		await deliver(db, config, ready, notice);
 	}
 }
 
@@ -181,32 +202,59 @@ export function pushSoon(
 	});
 }
 
+/**
+ * Sends one announcement from where `claim` says. The place is saved before
+ * each batch goes out: a stop in the middle of a batch leaves some of its
+ * browsers without the notice, and gives it to none of them twice.
+ */
+async function pushAnnouncement(
+	db: Db,
+	config: WebPushConfig,
+	announcement: Announcement,
+	claim: AnnouncementPush
+): Promise<void> {
+	const { id } = announcement;
+	const notice = announcementNotice(announcement);
+	let held: AnnouncementPush | null = claim;
+	while (held) {
+		const browsers = await readSubscriptionsAfter(db, held.after, BATCH);
+		const last = browsers.at(-1)?._id;
+		if (last === undefined) {
+			await finishAnnouncementPush(db, id, held);
+			return;
+		}
+		const ready = await browsersFor(db, browsers, notice.category);
+		held = await moveAnnouncementPush(db, id, held, last, new Date());
+		if (held) {
+			await deliver(db, config, ready, notice);
+		}
+	}
+}
+
 /** Sends every announcement that just started on the site, once. */
 export async function pushAnnouncements(db: Db, now: Date): Promise<void> {
 	const config = webPushConfig();
 	if (!config) {
 		return;
 	}
-	const since = now.getTime() - ANNOUNCEMENT_FRESH_MS;
 	for (const announcement of await readLiveAnnouncements(db, now, "site")) {
-		if (
-			Date.parse(announcement.startsAt) < since ||
-			!(await claimAnnouncementPush(db, announcement.id, now))
-		) {
+		const age = now.getTime() - Date.parse(announcement.startsAt);
+		if (age > ANNOUNCEMENT_RESUME_MS) {
 			continue;
 		}
-		const notice = announcementNotice(announcement);
-		let after = "";
-		let browsers: StoredPushSubscription[];
-		do {
-			browsers = await readSubscriptionsAfter(db, after, BATCH);
-			await deliver(db, config, browsers, notice);
-			after = browsers.at(-1)?._id ?? after;
-		} while (browsers.length === BATCH);
+		const claim = await claimAnnouncementPush(
+			db,
+			announcement.id,
+			now,
+			age <= ANNOUNCEMENT_FRESH_MS
+		);
+		if (claim) {
+			await pushAnnouncement(db, config, announcement, claim);
+		}
 	}
 }
 
-/** Looks for announcements that started, forked at start. */
+/** Looks for announcements that started or stopped halfway, forked at start. */
 export const announcementPushRounds = Effect.forever(
 	Database.use((database) =>
 		database.run((db) => pushAnnouncements(db, new Date()))

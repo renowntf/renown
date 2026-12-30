@@ -28,6 +28,10 @@ export interface TicketLine {
 }
 
 export interface Notice {
+	/** Handed out before without an answer; an older API leaves it out. */
+	again?: boolean;
+	/** When staff wrote it (ISO). */
+	at?: string;
 	id: string;
 	link: string;
 	text: string;

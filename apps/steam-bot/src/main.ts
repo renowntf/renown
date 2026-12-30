@@ -30,6 +30,12 @@ interface SteamId {
 	getSteamID64(): string;
 }
 
+/** A line of a chat, as steam-user's getFriendMessageHistory answers it. */
+interface ChatLine {
+	message: string;
+	sender: SteamId;
+}
+
 function idle(problem: string): void {
 	log(`steam bot: off, ${problem}`);
 	// Keeps the process (and the container) up without doing anything.
@@ -61,6 +67,15 @@ async function run(config: SteamBotConfig): Promise<void> {
 			isFriend: (steamId) => steam.myFriends?.[steamId] === FRIEND,
 			send: async (steamId, text) => {
 				await steam.chat.sendFriendMessage(steamId, text);
+			},
+			sentSince: async (steamId, since) => {
+				const history = await steam.chat.getFriendMessageHistory(steamId, {
+					startTime: since,
+					wantBbcode: false,
+				});
+				return (history.messages as ChatLine[])
+					.filter((line) => line.sender.getSteamID64() !== steamId)
+					.map((line) => line.message);
 			},
 		},
 		log,
