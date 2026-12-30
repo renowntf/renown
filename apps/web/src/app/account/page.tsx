@@ -20,6 +20,7 @@ import AddEmailForm from "@/components/add-email-form";
 import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
 import { MailSetting } from "@/components/mail-setting";
+import { forgetPlayer } from "@/components/offline";
 import { SoloFrame } from "@/components/portal/solo-frame";
 import { PrivateServerLink } from "@/components/private-server/private-server-link";
 import { PushSetting } from "@/components/push-setting";
@@ -93,6 +94,10 @@ export default function AccountPage() {
 		authClient.signOut({
 			fetchOptions: {
 				onSuccess: () => {
+					// The record kept for visits without a network goes too.
+					if (userId) {
+						forgetPlayer(userId);
+					}
 					toast.success("Signed out");
 					router.push("/");
 				},
