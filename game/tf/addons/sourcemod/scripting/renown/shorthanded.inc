@@ -48,10 +48,33 @@ bool g_SeatCrashed[RENOWN_SEAT_MAX];
 int g_SeatCount;
 // Seats that opened in this run and are still empty, for the heartbeat.
 int g_SeatsOpened;
+// For the updater, a plugin of its own: it waits while a seat is held (#698).
+ConVar g_CvarSeatsHeld;
 
 void CreateRenownSeatHoldConVars()
 {
     g_CvarReconnectGrace = CreateConVar("renown_reconnect_grace", "180", "Seconds a merc who drops out of a squad run keeps their seat before it opens for a reinforcement (0 = seats open at once)", _, true, 0.0, true, 600.0);
+    g_CvarSeatsHeld = CreateConVar("renown_seats_held", "0", "Seats held now for mercs who dropped out of a squad run (set by Renown; no update goes in while one is held)", FCVAR_DONTRECORD);
+}
+
+// Seats held in a squad run. Not a full server's slots: no run waits there.
+int CountRenownRunSeats()
+{
+    int seats = 0;
+    for (int index = 0; index < g_SeatCount; index++)
+    {
+        seats += g_SeatFullOnly[index] ? 0 : 1;
+    }
+    return seats;
+}
+
+void ShareRenownSeatsHeld()
+{
+    int seats = CountRenownRunSeats();
+    if (g_CvarSeatsHeld != null && g_CvarSeatsHeld.IntValue != seats)
+    {
+        g_CvarSeatsHeld.IntValue = seats;
+    }
 }
 
 void InitRenownSeatHold()
@@ -110,6 +133,7 @@ void RemoveRenownSeatHold(int index)
         g_SeatFullOnly[moved] = g_SeatFullOnly[moved + 1];
         g_SeatCrashed[moved] = g_SeatCrashed[moved + 1];
     }
+    ShareRenownSeatsHeld();
 }
 
 // The most mercs the server takes: TF2 turns away anyone past it.
@@ -190,6 +214,7 @@ void HoldRenownSeat(int client, const char[] reason, bool afk, bool crashed = fa
     g_SeatFullOnly[g_SeatCount] = !squad;
     g_SeatCrashed[g_SeatCount] = crashed;
     g_SeatCount++;
+    ShareRenownSeatsHeld();
     int minutes = (grace + 59) / 60;
     RenownChatAll("{value}%N{reset}'s %s is held {value}%d min{reset}", client, squad ? "seat" : "slot", minutes);
     LogMessage("Renown holds a %s for %s for %d s (%s)", squad ? "seat" : "full server's slot", steamId, grace, reason);
@@ -289,6 +314,7 @@ bool IsRenownSeatTaken(const char[] steamId)
 
 public Action Timer_RenownSeatTick(Handle timer)
 {
+    ShareRenownSeatsHeld();
     if (g_SeatCount == 0)
     {
         return Plugin_Continue;

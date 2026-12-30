@@ -201,6 +201,27 @@ describe("Gauntlet board", () => {
 		]);
 	});
 
+	test("a tie goes to the squad that got there first, however long it played on", async () => {
+		// Two weeks later, so no other test's board is still in memory.
+		const at = START + 14 * 86_400_000;
+		await syncRun(ada.steamId, "run-first", 9, at);
+		await syncRun(ada.steamId, "run-first", 10, at + 60_000);
+		await syncRun(ben.steamId, "run-second", 10, at + 120_000);
+		// Lost wave 11 a while later: still 10 waves cleared.
+		await syncRun(ada.steamId, "run-first", 10, at + 600_000);
+		const row = database
+			.documents("renown_run_sessions")
+			.find((session) => session.runId === "run-first");
+		expect(row?.depthAt).toEqual(new Date(at + 60_000));
+		const board = (await (
+			await request("/api/renown/gauntlet/board")
+		).json()) as GauntletBoardAnswer;
+		expect(board.today.map((run) => run.key)).toEqual([
+			"teufort-01:run-first",
+			"teufort-01:run-second",
+		]);
+	});
+
 	test("keeps the seed of a generated mission and lists only that seed's runs", async () => {
 		const seed = encodeGauntletSeed(2, 1, 123_456).code;
 		await syncRun(ada.steamId, "run-plain", 14, START + 60_000);

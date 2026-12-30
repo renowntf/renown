@@ -27,6 +27,8 @@
 //                                     (gauntlet_mission_tests.inc)
 //   workshop mission names, workshop mission file, workshop mission order
 //                                     (player_mission_tests.inc)
+//   a lost wave is kept, gauntlet report depth, gauntlet invalid run
+//                                     (lost_wave_tests.inc)
 
 void RunRenownGauntletTests()
 {
@@ -46,6 +48,9 @@ void RunRenownGauntletTests()
     RunRenownTestSuite("workshop mission names", RenownTest_PlayerMissionNames);
     RunRenownTestSuite("workshop mission file", RenownTest_PlayerMissionFile);
     RunRenownTestSuite("workshop mission order", RenownTest_PlayerMissionOrder);
+    RunRenownTestSuite("a lost wave is kept", RenownTest_LostWave);
+    RunRenownTestSuite("gauntlet report depth", RenownTest_GauntletReportDepth);
+    RunRenownTestSuite("gauntlet invalid run", RenownTest_GauntletInvalid);
 }
 
 public void RenownTest_GauntletRules()
@@ -377,3 +382,4 @@ public void RenownTest_PlaylistStatParity()
 #include "renown/gauntlet_wave_end_tests.inc"
 #include "renown/gauntlet_mission_tests.inc"
 #include "renown/player_mission_tests.inc"
+#include "renown/lost_wave_tests.inc"

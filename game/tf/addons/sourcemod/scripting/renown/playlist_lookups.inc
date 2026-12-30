@@ -181,6 +181,13 @@ int CountRenownPlaylistHumans()
     return humans;
 }
 
+// Nobody is on, and nobody who dropped out of the run may still come back to
+// it: the server is free for another map, mission or playlist (#698).
+bool IsRenownPlaylistEmpty()
+{
+    return CountRenownPlaylistHumans() == 0 && CountRenownRunSeats() == 0;
+}
+
 bool IsRenownMvmWaveRunning()
 {
     return IsRenownMvmRuntime() && GameRules_GetRoundState() == RoundState_RoundRunning;

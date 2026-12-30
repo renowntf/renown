@@ -149,10 +149,22 @@ void StartRenownAotSideLock()
     WriteRenownAotSideCvars();
 }
 
+// An MvM map has no AOT mission, so nothing plans a side for it. Defend is
+// what AOT has of itself: Invasion's Attack must not stay on (#697).
+void ForgetRenownAotSideOnMvm(bool mvm)
+{
+    if (mvm)
+    {
+        strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), "defend");
+        g_RenownAotSideMap[0] = '\0';
+    }
+}
+
 // A map is loaded and its configs ran: the side settings are written now if
 // the lock had to wait for a map at server start.
 void RenownAotSideConfigsExecuted()
 {
+    ForgetRenownAotSideOnMvm(IsMvMMap());
     if (g_RenownAotSideHooked)
     {
         WriteRenownAotSideCvars();

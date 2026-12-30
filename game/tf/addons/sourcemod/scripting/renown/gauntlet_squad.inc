@@ -82,6 +82,8 @@ bool LockRenownGauntletSquad()
     RenownChatAll("Survive the {value}Gauntlet{reset} with {value}%d{reset} Spare Parts", g_GauntletSpareParts);
     // The run keeps the mission that is loaded now (gauntlet_mission.inc).
     LockRenownGauntletMission();
+    // What staff did in the setup counts for this run (timer_invalid.inc).
+    TakeRenownGauntletInvalid();
     return true;
 }
 

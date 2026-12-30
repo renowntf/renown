@@ -65,6 +65,8 @@ bool g_GauntletWaveLive;
 bool g_GauntletLost;
 // A boss wave was cleared: the next offer has at least one Unusual.
 bool g_GauntletUnusualNext;
+// The wave just cleared is being credited (SettleRenownGauntletWave).
+bool g_GauntletSettling;
 
 void CreateRenownGauntletConVars()
 {
@@ -109,6 +111,32 @@ int GetRenownGauntletWave()
 int GetRenownGauntletDepth()
 {
     return g_GauntletDepth;
+}
+
+// The run's squad is locked: its first wave has started.
+bool IsRenownGauntletSquadLocked()
+{
+    return g_GauntletLocked;
+}
+
+// The wave credit saves and reports every merc's run, before the squad's
+// depth counts the wave (OnRenownGauntletWaveCleared). What the board gets
+// has it already, or it would stay one wave behind (#695).
+void SettleRenownGauntletWave(int wave)
+{
+    g_GauntletSettling = true;
+    SettleRenownWaveCredit(wave);
+    g_GauntletSettling = false;
+}
+
+int RenownGauntletReportDepth(int depth, bool settling, bool waveLive)
+{
+    return settling && waveLive ? depth + 1 : depth;
+}
+
+int GetRenownGauntletReportDepth()
+{
+    return RenownGauntletReportDepth(g_GauntletDepth, g_GauntletSettling, IsRenownGauntletWaveLive());
 }
 
 int GetRenownGauntletSpareParts()
@@ -183,7 +211,7 @@ void OnRenownGauntletWaveStarted()
     g_GauntletWaveLive = true;
     ResetRenownGauntletWavePerks();
     ResetRenownGauntletWaveEnd();
-    RenownTrace("gauntlet_wave_start", "wave=%d parts=%d boss=%d squad=%d", GetRenownGauntletWave(), g_GauntletSpareParts, IsRenownGauntletBossWave(GetRenownGauntletWave()), CountRenownGauntletSquad());
+    RenownTrace("gauntlet_wave_start", "wave=%d tf_wave=%d parts=%d boss=%d squad=%d", GetRenownGauntletWave(), ReadRenownMvmCurrentWave(), g_GauntletSpareParts, IsRenownGauntletBossWave(GetRenownGauntletWave()), CountRenownGauntletSquad());
 }
 
 // From EventMvmWaveComplete, after the wave credit was settled: the squad is

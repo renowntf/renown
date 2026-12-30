@@ -92,6 +92,12 @@ void HandleRenownGameEvent(Event event, const char[] name)
     }
     if (StrEqual(name, "mvm_wave_failed", false))
     {
+        // Saving the upgrades before a lost wave starts again (lost_wave.inc):
+        // the restart that counts comes right after.
+        if (IsRenownLostWaveSaving())
+        {
+            return;
+        }
         // The mercs were told why already (run_outcome.inc).
         bool told = g_RenownWaveLossTold;
         g_RenownWaveLossTold = false;

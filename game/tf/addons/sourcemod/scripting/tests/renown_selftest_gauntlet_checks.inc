@@ -36,6 +36,8 @@ void FinishGauntletChecks()
         falling = falling && g_GauntletPartsSeen[index] == g_GauntletPartsSeen[index - 1] - 1;
     }
     Result(wipes >= 1 && falling ? "PASS" : "FAIL", "gauntlet-wipe", "%d wipes each cost a Spare Part (parts left after the first: %d)", wipes, wipes >= 1 ? g_GauntletPartsSeen[0] : -1);
+    // The lost wave starts again, not wave 1 (#693).
+    Result(g_GauntletKeptChecks >= 1 && g_GauntletKeptWrong == 0 ? "PASS" : "FAIL", "gauntlet-wave-kept", "%d waves started after a wipe, TF2 stood at another wave in %d of them", g_GauntletKeptChecks, g_GauntletKeptWrong);
     // A lost wave never ends the run (#239): with no Spare Parts left the
     // wave starts again and the run goes on.
     if (g_GauntletBareWipe && g_GauntletRestarted && g_RunEndDetail[0] == '\0')

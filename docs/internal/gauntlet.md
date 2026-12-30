@@ -24,7 +24,7 @@ party check or the plugin asks for one merc.
 | --- | --- |
 | Size | 1 to 6 (`minPlayers`, `maxPlayers` in `gauntlet-playlist.ts`, `RENOWN_GAUNTLET_SQUAD_MAX`). No Big Squad |
 | Queue | `planPlaylist` seats a whole party on one server or not at all, in a run that is going on too, unless a merc turned "join a game in progress" off |
-| Joining late | Between waves, after a lost wave or during a wave, while the squad has fewer than 6 (`HoldRenownGauntletJoin`). A lost wave keeps the run and its squad (#239). With 6 in, a merc watches until a seat opens or the next run |
+| Joining late | Between waves, after a lost wave or during a wave, while the squad has fewer than 6 (`HoldRenownGauntletJoin`). A lost wave keeps the run and its squad (#239): the same wave starts again, with the upgrades bought (#693). With 6 in, a merc watches until a seat opens or the next run |
 | Perk picks | Each merc picks 1 of their own 3. No vote. The next wave waits for the last pick, 40 s at most |
 | Credits for a late merc | TF2's own: it gives a merc who joins the team the credits the squad has earned so far. Renown adds nothing on top, or a reconnect would be paid twice |
 | Perks for a late merc | One catch-up perk per wave the squad has cleared, the latest `renown_gauntlet_late_perks` (10) of them (`gauntlet_late.inc`). Each is the first offer of that wave's seeded roll, as when a pick's time runs out, so a reconnect gains nothing over picking. Never Spare Part. They count for no stat and no contract |
@@ -33,7 +33,7 @@ party check or the plugin asks for one merc.
 | Where a merc starts | At a random safe spot, and the spawn room is no shelter during a wave (`merc_spawns.inc`, #98; the rules are in [merc spawns](merc-spawns.md)). A Phoenix rises at a random spot too |
 | A merc leaves | Paid for the waves they cleared, perks gone, and the seat is open. The last one out ends the run. One who leaves while down is still down when they are back in that wave, with their grave where they fell (`no_respawn_leavers.inc`, #464) |
 | A merc comes back to the same run | Goes on from the waves, boss waves, ducks and time played they left with (`gauntlet_return.inc`). XP is paid only for what they clear after, and the run counts once. Time away is not played time. Kept until the run or the map ends |
-| Whose run it is | The squad's: every merc's row has the squad's run id, and the board shows one run with everyone who was in it. `depth` is the squad's. XP and `gauntletBestDepth` count the merc's own cleared waves |
+| Whose run it is | The squad's: every merc's row has the squad's run id, and the board shows one run with everyone who was in it. `depth` is the squad's. XP and `gauntletBestDepth` count the merc's own cleared waves. A tie goes to the run that got there first (#696). A run with a staff cheat is saved, but not on the board (#694) |
 | Robots | Scaled by the mercs on the team against a base of 6 (`robot_scale.inc`), checked all the time, so a late merc counts at once |
 
 In the live log a late join is one line:

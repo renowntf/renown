@@ -57,6 +57,9 @@ public void AOT_OnTrace(const char[] kind, const char[] detail)
     Renown_OnTrace(kind, detail);
 }
 
+// The tick the suite last saw a wave fail in (Event_WaveFailed).
+int g_WaveFailedTick = -1;
+
 public void Renown_OnTrace(const char[] kind, const char[] detail)
 {
     if (!g_Running)
@@ -64,8 +67,10 @@ public void Renown_OnTrace(const char[] kind, const char[] detail)
         return;
     }
     // A lost wave counts only while a wave runs: a jump before one is the
-    // suite's doing.
-    if (StrEqual(kind, "wave_fail") && g_State != State_Wave)
+    // suite's doing. In endless MvM Renown restarts a lost wave with two jumps
+    // in one tick (lost_wave.inc): the suite's wave ends at the first, Renown
+    // counts the second.
+    if (StrEqual(kind, "wave_fail") && g_State != State_Wave && g_WaveFailedTick != GetGameTickCount())
     {
         return;
     }

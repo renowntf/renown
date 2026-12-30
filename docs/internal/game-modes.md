@@ -383,7 +383,7 @@ and configs and Renown's `invasion*.inc` glue are gone.
 ## Gauntlet
 
 Gauntlet is the roguelike playlist: a squad's run on the Expedition engine
-(a lost wave starts again, as in every mode), with a perk to pick after every wave and 3 Spare Parts for
+(a lost wave starts again, upgrades kept), with a perk to pick after every wave and 3 Spare Parts for
 the squad. A party of up to 6 plays one run, and a merc can join it late while
 there is room. Its stats are `gauntletRuns`, `gauntletBestDepth` and
 `perksPicked`, its contract events `renown_gauntlet_wave` and

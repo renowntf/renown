@@ -9,7 +9,7 @@
 // In MvM the round is won the game's own way, with a game_round_win entity.
 // A BLU win is a lost wave, the same as a deployed bomb. A lost wave never
 // ends the run, in any mode (events.inc, renowntf/renown#239): it just starts
-// again with everyone back, in a Mission, Attack on Teufort, an Expedition,
+// again with everyone back (lost_wave.inc in endless MvM), in a Mission, Attack on Teufort, an Expedition,
 // a Raid, an Escort and a Gauntlet alike. A RED win is a won run, so the run
 // is closed here as completed and reported like every other run.
 
@@ -112,3 +112,5 @@ void OnRenownObjectiveRunEnded()
 
 // One mission that ends: Raid and Escort.
 #include "renown/mission_end.inc"
+// The lost wave of an Expedition or a Gauntlet starts again as that wave.
+#include "renown/lost_wave.inc"

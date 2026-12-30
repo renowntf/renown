@@ -38,7 +38,26 @@ public void RenownTest_AotSide()
     RenownTest_AotSideParse();
     RenownTest_AotSideLock();
     RenownTest_AotSideTeams();
+    RenownTest_AotSideOnMvm();
     RenownTest_InvasionWaveTime();
+}
+
+// An MvM map after an Invasion: Defend again, and the next AOT map does not
+// take the old map's side (#697).
+void RenownTest_AotSideOnMvm()
+{
+    char side[RENOWN_AOT_SIDE_LENGTH], map[PLATFORM_MAX_PATH];
+    strcopy(side, sizeof(side), g_RenownAotSide);
+    strcopy(map, sizeof(map), g_RenownAotSideMap);
+    strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), "attack");
+    strcopy(g_RenownAotSideMap, sizeof(g_RenownAotSideMap), "cp_badlands");
+    ForgetRenownAotSideOnMvm(false);
+    AssertStrEq("an AOT map keeps Attack", g_RenownAotSide, "attack");
+    ForgetRenownAotSideOnMvm(true);
+    AssertStrEq("an MvM map is Defend", g_RenownAotSide, "defend");
+    AssertStrEq("and forgets the Attack map", g_RenownAotSideMap, "");
+    strcopy(g_RenownAotSide, sizeof(g_RenownAotSide), side);
+    strcopy(g_RenownAotSideMap, sizeof(g_RenownAotSideMap), map);
 }
 
 // The mercs' team follows AOT's human team (#268): BLU on an Attack

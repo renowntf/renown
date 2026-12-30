@@ -33,6 +33,10 @@ int g_GauntletWipes;
 // after it.
 bool g_GauntletBareWipe;
 bool g_GauntletRestarted;
+// Waves that started after a wipe, and those where TF2 was at another wave
+// than the run (renowntf/renown#693).
+int g_GauntletKeptChecks;
+int g_GauntletKeptWrong;
 float g_GauntletWaveAt;
 // The pick the merc owes: its wave, its slot to take, and when.
 int g_GauntletPickWave;
@@ -117,6 +121,8 @@ void OnGauntletMapStart()
     g_GauntletWipes = 0;
     g_GauntletBareWipe = false;
     g_GauntletRestarted = false;
+    g_GauntletKeptChecks = 0;
+    g_GauntletKeptWrong = 0;
     g_GauntletWaveAt = 0.0;
     g_GauntletPickWave = 0;
     g_GauntletPickAt = 0.0;
@@ -228,6 +234,14 @@ void OnGauntletTrace(const char[] kind, const char[] detail, int merc)
         {
             g_GauntletRestarted = true;
             Info("gauntlet: the wave started again after the wipe with no Spare Parts left");
+        }
+        if (g_GauntletWipes > 0)
+        {
+            g_GauntletKeptChecks++;
+            if (ReadTraceInt(detail, "tf_wave") != ReadTraceInt(detail, "wave"))
+            {
+                g_GauntletKeptWrong++;
+            }
         }
         Info("gauntlet_wave_start: %s", detail);
     }

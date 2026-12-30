@@ -245,7 +245,12 @@ void AddRenownSessionRunSync(int client, JSONObject run)
     if (IsRenownGauntletRun())
     {
         // The Gauntlet board's depth: the waves the squad had cleared.
-        run.SetInt("depth", GetRenownGauntletDepth());
+        run.SetInt("depth", GetRenownGauntletReportDepth());
+        // Staff changed the fight: saved, but not on the board (#694).
+        if (IsRenownRunInvalid())
+        {
+            run.SetBool("invalid", true);
+        }
         // The generated mission it played; none for a stock one.
         char seed[16];
         if (GetRenownGauntletRunSeed(seed, sizeof(seed)))

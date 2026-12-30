@@ -330,7 +330,7 @@ void ApplyRenownAotVotes(bool aot)
 // Every playlist tick on AOT: an empty server asks whether to switch.
 void TickRenownAotPool()
 {
-    if (CountRenownPlaylistHumans() == 0 && CanRenownPlaylistTakeOrders())
+    if (IsRenownPlaylistEmpty() && CanRenownPlaylistTakeOrders())
     {
         RequestRenownAotPoolState();
     }
@@ -378,7 +378,7 @@ public void OnRenownAotPoolResponse(HTTPResponse response, any serial, const cha
         return;
     }
     LowercaseRenownString(id);
-    if (FindRenownPlaylist(id) != -1 && CountRenownPlaylistHumans() == 0)
+    if (FindRenownPlaylist(id) != -1 && IsRenownPlaylistEmpty())
     {
         SwitchRenownPlaylistForQueue(id);
     }

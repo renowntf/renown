@@ -167,7 +167,7 @@ The server reports the held slots with its heartbeat (`crewHeld`, `crewHeldUntil
 
 Rules live in game-data `conduct.ts` and `short-handed.ts`, the plugin side in `renown/shorthanded.inc` and `renown/inbound.inc`.
 
-**A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for `renown_reconnect_grace` seconds, 3 minutes by default.
+**A crash is not an offence.** A merc who drops out of a squad run (Missions, AOT, Gauntlet) keeps their seat for `renown_reconnect_grace` seconds, 3 minutes by default. While a seat is held, an empty server takes no update, map change or other playlist (#698).
 
 **A full server keeps the slot.** Outside a squad run (a free-for-all Expedition, between runs), a RED merc who disconnects while the humans connected plus held slots reach `tf_mvm_max_connected_players` keeps their slot for the same grace, in every MvM mode. The hold is flagged `g_SeatFullOnly`: the crew admission check turns strangers away and the heartbeat reports it as `crewHeld` like any held seat, but when the grace runs out the slot just opens. No leave is reported, `openRedSlots` is not raised, and a run's end leaves it to its own grace. Going to spectator outside a squad run holds nothing: the merc still has their slot.
 

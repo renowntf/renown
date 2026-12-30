@@ -23,6 +23,8 @@ export interface GauntletRunRow {
 	map: string;
 	/** Waves the squad had cleared when this merc's run ended. */
 	depth?: number | null;
+	/** When this merc's row first had that depth; none on an older row. */
+	depthAt?: Date | string | null;
 	durationSeconds?: number | null;
 	/** The generated mission's seed (8 characters); none on a stock one. */
 	seed?: string | null;
@@ -87,6 +89,14 @@ function iso(value: Date | string): string {
 	return value instanceof Date ? value.toISOString() : value;
 }
 
+/** When the run got to its depth: the first of its rows to have it (#696). */
+function reachedAt(run: GauntletBoardRun, rows: readonly GauntletRunRow[]) {
+	const times = rows.flatMap((row) =>
+		row.depthAt && whole(row.depth) === run.depth ? [iso(row.depthAt)] : []
+	);
+	return times.sort((a, b) => a.localeCompare(b))[0] ?? run.at;
+}
+
 /**
  * The runs of some merc rows, deepest first (then the earliest to get
  * there), at most `limit`. A run's depth is its deepest row; its squad is
@@ -131,19 +141,25 @@ export function foldGauntletRuns(
 	}
 	return [...runs.values()]
 		.map(({ run, rows: mercs }) => ({
-			...run,
-			squad: [...mercs]
-				.sort((a, b) => whole(b.depth) - whole(a.depth))
-				.map((row) => ({
-					classId: row.classId ?? null,
-					displayName: row.displayName || `Merc ${row.steamId.slice(-4)}`,
-					steamId: row.steamId,
-				})),
-			stars: gauntletStars(run.depth),
+			reached: reachedAt(run, mercs),
+			run: {
+				...run,
+				squad: [...mercs]
+					.sort((a, b) => whole(b.depth) - whole(a.depth))
+					.map((row) => ({
+						classId: row.classId ?? null,
+						displayName: row.displayName || `Merc ${row.steamId.slice(-4)}`,
+						steamId: row.steamId,
+					})),
+				stars: gauntletStars(run.depth),
+			},
 		}))
-		.filter((run) => run.depth > 0)
-		.sort((a, b) => b.depth - a.depth || a.at.localeCompare(b.at))
-		.slice(0, limit);
+		.filter(({ run }) => run.depth > 0)
+		.sort(
+			(a, b) => b.run.depth - a.run.depth || a.reached.localeCompare(b.reached)
+		)
+		.slice(0, limit)
+		.map(({ run }) => run);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

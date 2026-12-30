@@ -19,18 +19,19 @@ type RunReport = NonNullable<RenownSyncPayload["run"]>;
 /**
  * Adds the row of `key`, or sets `fields` on the one there while it still
  * matches `over`. Both writes are atomic, so of two reports at once the one
- * `over` favours stays, in any order.
+ * `over` favours stays, in any order. `first` goes only into a new row.
  */
 async function addOrReplace(
 	collection: Collection,
 	key: Document,
 	over: Document,
-	fields: Document
+	fields: Document,
+	first: Document = {}
 ): Promise<void> {
 	const added = await upsertOnce(() =>
 		collection.updateOne(
 			key,
-			{ $setOnInsert: { ...fields, firstSeenAt: new Date() } },
+			{ $setOnInsert: { ...fields, ...first, firstSeenAt: new Date() } },
 			{ upsert: true }
 		)
 	);
@@ -145,19 +146,27 @@ export function recordRun(
 				// played when the server's flag changes later.
 				...(access.private ? { private: true } : {}),
 			};
-			if (late) {
-				await addOrReplace(
-					sessions,
-					key,
-					{ syncedAt: { $lt: syncedAt } },
-					fields
+			const older = { syncedAt: { $lt: syncedAt } };
+			// When the row got to its depth, for a tie on the Gauntlet board: the
+			// reports after it keep the time (#696).
+			const first = "depth" in fields ? { depthAt: syncedAt } : {};
+			if ("depth" in fields) {
+				await sessions.updateOne(
+					{ ...key, ...(late ? older : {}), depth: { $lt: fields.depth } },
+					{ $set: first }
 				);
+			}
+			if (late) {
+				await addOrReplace(sessions, key, older, fields, first);
 				return;
 			}
 			await upsertOnce(() =>
 				sessions.updateOne(
 					key,
-					{ $set: fields, $setOnInsert: { firstSeenAt: new Date() } },
+					{
+						$set: fields,
+						$setOnInsert: { ...first, firstSeenAt: new Date() },
+					},
 					{ upsert: true }
 				)
 			);

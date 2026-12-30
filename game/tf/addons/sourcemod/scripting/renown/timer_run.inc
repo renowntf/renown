@@ -31,6 +31,11 @@ void OnRenownTimerWaveStarted(int wave)
         }
         VoidRenownTimer("the mission went back to an earlier wave", true);
     }
+    // A Gauntlet has no timer, and its mark is its squad's (#694).
+    if (IsRenownGauntletRun())
+    {
+        return;
+    }
     int start = GetRenownTimerStartWave();
     // Past the first wave a run only starts when cheats jumped it there.
     if (wave != start && (wave < start || !RenownCheatsWereOn()))

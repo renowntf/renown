@@ -51,6 +51,7 @@ void CreateRenownObjectiveConVars()
     CreateRenownVipConVars();
     CreateRenownMissionEndConVars();
     InitRenownSideQuests();
+    InitRenownLostWave();
     HookEventEx("mvm_begin_wave", Event_RenownObjectiveWaveBegin, EventHookMode_Post);
     HookEventEx("teamplay_round_win", Event_RenownObjectiveRoundEnd, EventHookMode_Post);
 }

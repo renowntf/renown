@@ -76,7 +76,7 @@ void ApplyRenownPlaylistMapStart(RenownPlaylistSnapshot snapshot)
         // The rotation moved on. An empty server follows it right away; a
         // server with players finishes the run first.
         g_PlaylistOutOfWindow = true;
-        if (CountRenownPlaylistHumans() == 0)
+        if (IsRenownPlaylistEmpty())
         {
             BeginRenownPlaylistRotation(Rotation_Empty, false);
         }

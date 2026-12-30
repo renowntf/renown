@@ -250,12 +250,12 @@ public Action Timer_RenownPlaylistTick(Handle timer)
     {
         return Plugin_Continue;
     }
-    int humans = CountRenownPlaylistHumans();
+    bool empty = IsRenownPlaylistEmpty();
     if (!g_PlaylistActive)
     {
         // The map-start request failed. Ask again now and then, but only
         // while nobody is playing, so a late answer never changes a live run.
-        if (humans == 0 && GetEngineTime() >= g_PlaylistNextRetryAt)
+        if (empty && GetEngineTime() >= g_PlaylistNextRetryAt)
         {
             g_PlaylistNextRetryAt = GetEngineTime() + RENOWN_PLAYLIST_RETRY_SECONDS;
             RequestRenownPlaylistState(PlaylistFetch_MapStart);
@@ -269,12 +269,12 @@ public Action Timer_RenownPlaylistTick(Handle timer)
         RequestRenownPlaylistState(PlaylistFetch_Refresh);
         return Plugin_Continue;
     }
-    if (g_PlaylistOutOfWindow && humans == 0)
+    if (g_PlaylistOutOfWindow && empty)
     {
         BeginRenownPlaylistRotation(Rotation_Empty, true);
         return Plugin_Continue;
     }
-    if (humans == 0 && CanRenownPlaylistTakeOrders())
+    if (empty && CanRenownPlaylistTakeOrders())
     {
         // An empty server asks on every tick whether the queue ordered a
         // mission from it, or took it over for another playlist.
@@ -324,7 +324,7 @@ void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
     {
         // This map is in the new window too; check again when that one ends.
         g_PlaylistExpiryChecked = false;
-        if (CountRenownPlaylistHumans() == 0 && !IsRenownMvmWaveRunning() && HasRenownPlaylistMoved(snapshot))
+        if (IsRenownPlaylistEmpty() && !IsRenownMvmWaveRunning() && HasRenownPlaylistMoved(snapshot))
         {
             LogMessage("Renown playlist %s changed for %s while nobody is on: it starts over with the new answer", g_RenownPlaylistIds[snapshot.playlist], g_CurrentMap);
             ApplyRenownPlaylistMapStart(snapshot);
@@ -334,7 +334,7 @@ void HandleRenownPlaylistRefresh(RenownPlaylistSnapshot snapshot)
     bool announce = !g_PlaylistOutOfWindow;
     g_PlaylistOutOfWindow = true;
     PrepareRenownPlaylistNextMap(snapshot);
-    if (CountRenownPlaylistHumans() == 0)
+    if (IsRenownPlaylistEmpty())
     {
         BeginRenownPlaylistRotation(Rotation_Empty, false);
     }

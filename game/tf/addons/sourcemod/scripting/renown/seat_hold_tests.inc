@@ -102,8 +102,16 @@ public void RenownTest_SeatHold()
     AddRenownSeatTestHold(RENOWN_SEAT_TEST_B, now - 20);
     AddRenownSeatTestHold(RENOWN_SEAT_TEST_C, now - 30);
     AssertTrue("seats are held", HasRenownSeatHolds());
+    // An empty server waits for them, and the updater reads the cvar (#698).
+    AssertFalse("a held seat: the server is not free yet", IsRenownPlaylistEmpty());
+    ShareRenownSeatsHeld();
+    AssertEq("the updater sees the seats", FindConVar("renown_seats_held").IntValue, 3);
     RemoveRenownSeatHold(1);
     AssertEq("two seats left", g_SeatCount, 2);
+    AssertEq("and so does the updater", FindConVar("renown_seats_held").IntValue, 2);
+    g_SeatFullOnly[0] = true;
+    AssertEq("a full server's slot holds no run", CountRenownRunSeats(), 1);
+    g_SeatFullOnly[0] = false;
     AssertEq("the first stays first", FindRenownSeatHold(RENOWN_SEAT_TEST_A), 0);
     AssertEq("the third moves up", FindRenownSeatHold(RENOWN_SEAT_TEST_C), 1);
     AssertEq("the removed one is gone", FindRenownSeatHold(RENOWN_SEAT_TEST_B), -1);

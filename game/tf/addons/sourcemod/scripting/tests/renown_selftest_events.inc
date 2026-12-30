@@ -128,6 +128,7 @@ public void Event_WaveFailed(Event event, const char[] name, bool dontBroadcast)
     {
         return;
     }
+    g_WaveFailedTick = GetGameTickCount();
     g_WavesRun++;
     if (IsGauntletWipeExpected())
     {

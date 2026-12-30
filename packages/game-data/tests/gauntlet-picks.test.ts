@@ -109,6 +109,21 @@ describe("Gauntlet board", () => {
 		).toEqual([]);
 	});
 
+	test("a tie goes to the run that got there first, not to the one that ended first", () => {
+		const at = (time: string) => ({
+			depthAt: new Date(`2026-12-02T${time}:00Z`),
+		});
+		const runs = foldGauntletRuns([
+			row("late", "1", 12, "2026-12-02T10:00:00Z", at("09:50")),
+			row("early", "2", 12, "2026-12-02T11:00:00Z", at("09:30")),
+			row("early", "3", 12, "2026-12-02T11:00:00Z", at("09:31")),
+			// Left at a lower depth: their time says nothing about the run's.
+			row("late", "4", 3, "2026-12-02T09:00:00Z", at("08:00")),
+		]);
+		expect(runs.map((run) => run.key)).toEqual(["s1:early", "s1:late"]);
+		expect(runs[0]).not.toHaveProperty("depthAt");
+	});
+
 	test("names a merc without a display name, and parses the answer", () => {
 		const [run] = foldGauntletRuns([
 			row("a", "76561198000000042", 5, "2026-12-02T10:00:00Z", {

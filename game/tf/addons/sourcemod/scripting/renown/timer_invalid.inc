@@ -190,36 +190,39 @@ void MarkRenownRunInvalid(const char[] reason, const char[] what)
         return;
     }
     char track[16];
-    if (!g_TimerLive && (IsRenownMvmWaveRunning() || !ResolveRenownTimerTrack(track, sizeof(track))))
+    // A Gauntlet has no timer, but its board has the same rule (#694).
+    bool gauntlet = IsRenownGauntletRun();
+    bool live = g_TimerLive || (gauntlet && IsRenownGauntletSquadLocked());
+    if (!live && (IsRenownMvmWaveRunning() || (!gauntlet && !ResolveRenownTimerTrack(track, sizeof(track)))))
     {
-        // No timed run here, and none that this setup leads to.
+        // No ranked run here, and none that this setup leads to.
         return;
     }
     bool first = false;
-    if (g_TimerLive)
+    if (live)
     {
         if (g_TimerInvalid[0] == '\0')
         {
             strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), reason);
-            g_TimerInvalidWave = g_TimerStartWave + g_TimerSplitCount;
+            g_TimerInvalidWave = g_TimerLive ? g_TimerStartWave + g_TimerSplitCount : GetRenownGauntletWave();
             first = true;
         }
     }
-    if (!g_TimerLive || !g_TimerWaveRunning)
+    if (!live || (g_TimerLive && !g_TimerWaveRunning))
     {
         // Also kept for a live run between waves: a mission reset that goes
         // back to wave 1 starts another run in this same setup.
         if (g_TimerSetupInvalid[0] == '\0')
         {
             strcopy(g_TimerSetupInvalid, sizeof(g_TimerSetupInvalid), reason);
-            first = first || !g_TimerLive;
+            first = first || !live;
         }
     }
     if (!first)
     {
         return;
     }
-    TellRenownRunInvalid(reason, what, g_TimerLive ? g_TimerInvalidWave : 0);
+    TellRenownRunInvalid(reason, what, live ? g_TimerInvalidWave : 0);
 }
 
 void TellRenownRunInvalid(const char[] reason, const char[] what, int wave)
@@ -236,6 +239,17 @@ void TakeRenownSetupInvalid()
     strcopy(g_TimerInvalid, sizeof(g_TimerInvalid), g_TimerSetupInvalid);
     g_TimerInvalidWave = 0;
     g_TimerSetupInvalid[0] = '\0';
+}
+
+// A Gauntlet's squad is locked, so its run starts here (gauntlet_squad.inc).
+void TakeRenownGauntletInvalid()
+{
+    if (g_CvarTimer == null || !g_CvarTimer.BoolValue)
+    {
+        return;
+    }
+    TakeRenownSetupInvalid();
+    CheckRenownInvalidAtStart();
 }
 
 // Progress stays paused after cheats go off, until the next map

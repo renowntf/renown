@@ -335,9 +335,17 @@ void UpdateReady()
     LogMessage("Renown %s is here (%d files), it loads when nobody is on", g_Version, g_Files.Length);
 }
 
+// Renown keeps a seat for a merc who dropped out of a run (shorthanded.inc).
+// A new map would end that run while they are on their way back (#698).
+bool IsSeatHeld()
+{
+    ConVar held = FindConVar("renown_seats_held");
+    return held != null && held.IntValue > 0;
+}
+
 Action Timer_LoadWhenEmpty(Handle timer)
 {
-    if (!g_Ready || !g_OnMap || CountPeople() > 0)
+    if (!g_Ready || !g_OnMap || CountPeople() > 0 || IsSeatHeld())
     {
         g_EmptyChecks = 0;
         return Plugin_Continue;

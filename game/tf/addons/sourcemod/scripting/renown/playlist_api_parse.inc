@@ -34,7 +34,7 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
     }
     if (purpose == PlaylistFetch_Rotation)
     {
-        if (ok && snapshot.switchPlaylist[0] != '\0' && CountRenownPlaylistHumans() == 0)
+        if (ok && snapshot.switchPlaylist[0] != '\0' && IsRenownPlaylistEmpty())
         {
             g_PlaylistRotationStage = Rotation_Idle;
             SwitchRenownServerType(snapshot.switchPlaylist);
@@ -52,7 +52,7 @@ public void OnRenownPlaylistResponse(HTTPResponse response, any value, const cha
     {
         return;
     }
-    if (snapshot.switchPlaylist[0] != '\0' && CountRenownPlaylistHumans() == 0)
+    if (snapshot.switchPlaylist[0] != '\0' && IsRenownPlaylistEmpty())
     {
         // The queue took this empty server over for another playlist.
         SwitchRenownServerType(snapshot.switchPlaylist);
