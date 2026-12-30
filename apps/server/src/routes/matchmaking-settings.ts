@@ -26,11 +26,11 @@ import { requireOwnSite } from "./queue";
 //
 //   GET /api/renown/matchmaking-settings  { pingLimit, inviteMode,
 //       ignoreInvites, autoQueue }
-//   PUT /api/renown/matchmaking-settings  the same, every field; a site
-//       older than `autoQueue` leaves it out and the stored one stays.
-//       Signed in with Steam, from Renown, twice a second at most: a
-//       change, and one more as its page goes away. A new ping limit counts
-//       for a ticket already waiting in the queue too.
+//   PUT /api/renown/matchmaking-settings  the fields that changed; one left
+//       out keeps its stored value. An older page sends every field.
+//       Answers all of them. Signed in with Steam, from Renown, twice a
+//       second at most: a change, and one more as its page goes away. A new
+//       ping limit counts for a ticket already waiting in the queue too.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "Matchmaking settings are not available right now";
@@ -79,7 +79,7 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 				yield* requireOwnSite(c, "Matchmaking settings come from Renown only");
 				const steamId = yield* requireSteamId(c);
 				yield* requireJson(c, "Matchmaking settings must be JSON");
-				const body = yield* decode(
+				const changes = yield* decode(
 					matchmakingSettingsSchema,
 					yield* jsonBody(c),
 					400,
@@ -101,20 +101,18 @@ export function registerMatchmakingSettingsRoutes(app: Hono<AppEnv>): void {
 					.run((db) => readSettings(db, steamId))
 					.pipe(orUnavailable(UNAVAILABLE));
 				const saved = yield* database
-					.run((db) =>
-						saveSettings(
-							db,
-							steamId,
-							{ ...body, autoQueue: body.autoQueue ?? before.autoQueue },
-							new Date(now)
-						)
-					)
+					.run((db) => saveSettings(db, steamId, changes, new Date(now)))
 					.pipe(orUnavailable(UNAVAILABLE));
-				yield* queue
-					.notePingLimit(steamId, saved.pingLimit)
-					.pipe(orUnavailable(UNAVAILABLE));
+				if (changes.pingLimit !== undefined) {
+					yield* queue
+						.notePingLimit(steamId, saved.pingLimit)
+						.pipe(orUnavailable(UNAVAILABLE));
+				}
 				// Auto-queue turned on or off: a countdown after a run follows.
-				if (saved.autoQueue !== before.autoQueue) {
+				if (
+					changes.autoQueue !== undefined &&
+					saved.autoQueue !== before.autoQueue
+				) {
 					yield* (yield* PostMatch)
 						.settingChanged(steamId, saved.autoQueue)
 						.pipe(orUnavailable(UNAVAILABLE));

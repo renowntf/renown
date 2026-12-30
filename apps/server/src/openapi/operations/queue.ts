@@ -99,9 +99,9 @@ export const queueOperations = tagged("Queue", [
 		access: "session",
 		body: matchmakingSettingsSchema,
 		description:
-			"Saves every matchmaking setting at once, at most twice a second. A new ping limit also counts for a ticket already in the queue.",
+			"Saves the matchmaking settings sent and leaves the others as they are, at most twice a second. A new ping limit also counts for a ticket already in the queue.",
 		errors: {
-			400: "A setting is missing or out of range.",
+			400: "A setting is unknown or out of range.",
 			403: OTHER_SITE,
 			409: NO_STEAM,
 			415: "The body is not JSON.",

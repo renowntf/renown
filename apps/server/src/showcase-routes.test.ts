@@ -23,6 +23,13 @@ interface AuthSession {
 	user: { id: string; name: string };
 }
 
+/** What a save answers. */
+interface Saved {
+	choices: string[];
+	refused: string[];
+	slots: string[];
+}
+
 interface MiddlewareContext {
 	set: (name: string, value: unknown) => void;
 }
@@ -35,8 +42,28 @@ const syncToken = "renown-test-sync-token-012345678901234567890123";
 
 process.env.NODE_ENV = "production";
 
+/** How many of the next Steam link lookups fail, as in a short outage. */
+let failingLinkReads = 0;
+
 mock.module("@renown/db", () => ({
-	client: { collection: (name: string) => database.collection(name) },
+	client: {
+		collection: (name: string) => {
+			const collection = database.collection(name);
+			if (name !== "account") {
+				return collection;
+			}
+			return {
+				...collection,
+				findOne: async (...args: Parameters<typeof collection.findOne>) => {
+					if (failingLinkReads > 0) {
+						failingLinkReads -= 1;
+						throw new Error("Example outage");
+					}
+					return await collection.findOne(...args);
+				},
+			};
+		},
+	},
 }));
 const testEnv = {
 	ALCHEMY_API_KEY: undefined as string | undefined,
@@ -144,6 +171,7 @@ const inventory = (spells: Record<string, number>) => ({
 
 beforeEach(() => {
 	database.clear();
+	failingLinkReads = 0;
 	as(null);
 	sequence = 0;
 	clock = START;
@@ -205,10 +233,7 @@ describe("Profile showcase", () => {
 		];
 		const response = await put(wanted);
 		expect(response.status).toBe(200);
-		const saved = (await response.json()) as {
-			refused: string[];
-			slots: string[];
-		};
+		const saved = (await response.json()) as Saved;
 		expect(saved.slots).toEqual([
 			"coin:scrap-merchant:0",
 			"mastery:pyro:1",
@@ -224,12 +249,17 @@ describe("Profile showcase", () => {
 			"collector:1",
 			"coin:scrap-merchant:0",
 		]);
-		expect(((await second.json()) as { slots: string[] }).slots).toEqual([
+		const kept = (await second.json()) as Saved;
+		// The seal is saved at the Collector level the merc has by now.
+		const seal = kept.choices.find((key) => key.startsWith("collector:")) ?? "";
+		expect(seal).not.toBe("collector:1");
+		expect(kept.slots).toEqual([
 			`robot:${decoyRobot.id}`,
 			"grade:1",
-			"collector:1",
+			seal,
 			"coin:scrap-merchant:0",
 		]);
+		expect(kept.refused).toEqual([]);
 		const own = (await (await request("/api/renown/showcase")).json()) as {
 			slots: string[];
 		};
@@ -266,10 +296,7 @@ describe("Profile showcase", () => {
 			"boss:halloween-pumpkin",
 		]);
 		expect(response.status).toBe(200);
-		const saved = (await response.json()) as {
-			refused: string[];
-			slots: string[];
-		};
+		const saved = (await response.json()) as Saved;
 		expect(saved.slots).toEqual(["boss:halloween-merasmus"]);
 		expect(saved.refused).toEqual([
 			"boss:halloween-monoculus",
@@ -342,6 +369,48 @@ describe("Profile showcase", () => {
 		expect(await shelf()).toEqual(["coin:scrap-merchant:1", "grade:1"]);
 	});
 
+	test("a save from a page older than a new tier keeps the item", async () => {
+		const pyro = { completed: true, id: "class-mastery-pyro-1", progress: 100 };
+		await sync({ contracts: [pyro], stats: { robotsKilled: 100 } });
+		as(ada);
+		const old = ["coin:scrap-merchant:0", "mastery:pyro:1", "grade:1"];
+		await put(old);
+		await sync({
+			contracts: [pyro, { ...pyro, id: "class-mastery-pyro-2" }],
+			stats: { robotsKilled: 1000 },
+		});
+		// The page still has the old tiers, and one the merc never reached.
+		const response = await put([...old, "coin:scrap-merchant:3"]);
+		expect(response.status).toBe(200);
+		const saved = (await response.json()) as Saved;
+		const risen = ["coin:scrap-merchant:1", "mastery:pyro:2", "grade:1"];
+		expect(saved.slots).toEqual(risen);
+		expect(saved.refused).toEqual(["coin:scrap-merchant:3"]);
+		// The page takes a key that is not a choice off the shelf.
+		expect(saved.choices).toEqual(expect.arrayContaining(risen));
+		expect(database.documents("renown_showcases")[0]?.slots).toEqual(risen);
+	});
+
+	test("a Steam link that cannot be read saves nothing and drops nothing", async () => {
+		await sync({ stats: { robotsKilled: 100 } });
+		as(ada);
+		const slots = ["coin:scrap-merchant:0", "grade:1"];
+		await put(slots);
+		// Only that one read fails: the rest of the request would go through.
+		failingLinkReads = 1;
+		expect((await put(slots)).status).toBe(503);
+		expect(database.documents("renown_showcases")[0]).toMatchObject({
+			slots,
+			steamId: ada.steamId,
+		});
+		failingLinkReads = 1;
+		expect((await request("/api/renown/showcase")).status).toBe(503);
+		const own = (await (await request("/api/renown/showcase")).json()) as {
+			slots: string[];
+		};
+		expect(own.slots).toEqual(slots);
+	});
+
 	test("recruitment and profile badges can be featured, also without Steam", async () => {
 		testEnv.RENOWN_PLAY = "closed";
 		try {
@@ -403,11 +472,7 @@ describe("Profile showcase", () => {
 		expect(own.choices).toContain("grade:1");
 		// Whatever is offered is kept, six at a time.
 		const picked = own.choices.slice(0, 6);
-		const saved = (await (await put(picked)).json()) as {
-			choices: string[];
-			refused: string[];
-			slots: string[];
-		};
+		const saved = (await (await put(picked)).json()) as Saved;
 		expect(saved.refused).toEqual([]);
 		expect(saved.slots).toEqual(picked);
 		expect(saved.choices).toEqual(own.choices);

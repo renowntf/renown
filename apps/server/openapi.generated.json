@@ -1746,7 +1746,7 @@
 				]
 			},
 			"put": {
-				"description": "Saves every matchmaking setting at once, at most twice a second. A new ping limit also counts for a ticket already in the queue.",
+				"description": "Saves the matchmaking settings sent and leaves the others as they are, at most twice a second. A new ping limit also counts for a ticket already in the queue.",
 				"operationId": "putMatchmakingSettings",
 				"requestBody": {
 					"content": {
@@ -1781,11 +1781,6 @@
 										]
 									}
 								},
-								"required": [
-									"ignoreInvites",
-									"inviteMode",
-									"pingLimit"
-								],
 								"additionalProperties": false
 							}
 						}
@@ -1811,7 +1806,7 @@
 								}
 							}
 						},
-						"description": "A setting is missing or out of range."
+						"description": "A setting is unknown or out of range."
 					},
 					"401": {
 						"content": {

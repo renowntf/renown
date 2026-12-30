@@ -14,8 +14,8 @@ import {
 } from "../http";
 import { Database } from "../services/database";
 import { readOwnShowcase, readShowcase, saveShowcase } from "../showcase-store";
-import { findUserOfSteamId } from "../steam-account";
-import { findSteamIdForUser, readRenownConfig } from "../store";
+import { findSteamIdForUserDb, findUserOfSteamId } from "../steam-account";
+import { readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
 
 // The profile showcase: up to six earned items a merc features on their
@@ -34,6 +34,19 @@ const showcaseBodySchema = z
 	.object({ slots: z.array(z.string().max(80)).max(12) })
 	.strict();
 
+/**
+ * The Steam ID linked to an account, or null for an account without one. A
+ * failed read is a 503 and never "no Steam": a save would drop every item
+ * earned in game.
+ */
+const linkedSteamId = Effect.fnUntraced(function* (userId: string) {
+	const database = yield* Database;
+	const steamId = yield* database
+		.run((db) => findSteamIdForUserDb(db, userId))
+		.pipe(orUnavailable(UNAVAILABLE));
+	return steamId ?? null;
+});
+
 export function registerShowcaseRoutes(app: Hono<AppEnv>): void {
 	app.get(
 		"/api/renown/showcase",
@@ -41,7 +54,7 @@ export function registerShowcaseRoutes(app: Hono<AppEnv>): void {
 			Effect.fn("GET /api/renown/showcase")(function* (c) {
 				const database = yield* Database;
 				const session = yield* requireSession(c, PRIVATE);
-				const steamId = (yield* findSteamIdForUser(session.user.id)) ?? null;
+				const steamId = yield* linkedSteamId(session.user.id);
 				const config = yield* readRenownConfig;
 				const now = yield* Clock.currentTimeMillis;
 				const own = yield* database
@@ -77,7 +90,7 @@ export function registerShowcaseRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid showcase"
 				);
-				const steamId = (yield* findSteamIdForUser(session.user.id)) ?? null;
+				const steamId = yield* linkedSteamId(session.user.id);
 				const config = yield* readRenownConfig;
 				const now = yield* Clock.currentTimeMillis;
 				const saved = yield* database

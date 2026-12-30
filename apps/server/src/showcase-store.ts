@@ -357,7 +357,9 @@ export async function readOwnShowcase(
 }
 
 /**
- * Saves a merc's showcase. Keys they do not own are left out and listed as
+ * Saves a merc's showcase, each item at the tier reached by now: a page that
+ * was open since before a new tier still sends the old key, and `choices`
+ * has only the new one. Keys they do not own are left out and listed as
  * refused, so the site can say why.
  */
 export async function saveShowcase(
@@ -370,8 +372,8 @@ export async function saveShowcase(
 ): Promise<{ choices: string[]; refused: string[]; slots: string[] }> {
 	const owned = await readShowcaseOwnership(db, merc, rules, config, now);
 	const clean = cleanShowcase(slots);
-	const kept = clean.filter((key) => ownsShowcaseKey(owned, key));
-	const refused = clean.filter((key) => !kept.includes(key));
+	const kept = ownedShowcase(owned, clean);
+	const refused = clean.filter((key) => !ownsShowcaseKey(owned, key));
 	await db.collection<StoredShowcase>(SHOWCASES).updateOne(
 		{ _id: merc.userId },
 		{

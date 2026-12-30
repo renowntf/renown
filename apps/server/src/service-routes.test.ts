@@ -280,6 +280,7 @@ describe("Years of Service", () => {
 		};
 		expect(await save()).toEqual(["service:1"]);
 		setClock(ANNIVERSARY);
-		expect(await save()).toEqual(["service:1", "service:2"]);
+		// Both are earned by now: one badge, at the years reached.
+		expect(await save()).toEqual(["service:2"]);
 	});
 });

@@ -84,18 +84,21 @@ export const partyQueueStartSchema = z
 	.object({ pings: pingsSchema.optional() })
 	.strict();
 
-/** Every field of a player's matchmaking settings (game-data). */
+/**
+ * The matchmaking settings a player changed (game-data). A field left out
+ * keeps its stored value; an older page sends them all.
+ */
 export const matchmakingSettingsSchema = z
 	.object({
-		// Optional: a site older than auto-queue sends the other three.
 		autoQueue: z.boolean().optional(),
-		ignoreInvites: z.boolean(),
-		inviteMode: z.enum(PARTY_INVITE_MODES),
+		ignoreInvites: z.boolean().optional(),
+		inviteMode: z.enum(PARTY_INVITE_MODES).optional(),
 		pingLimit: z
 			.number()
 			.int()
 			.min(PING_LIMIT_MIN)
 			.max(PING_LIMIT_MAX)
-			.nullable(),
+			.nullable()
+			.optional(),
 	})
 	.strict();

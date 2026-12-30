@@ -105,8 +105,8 @@ A value the API would refuse is left out of the heartbeat with a line in the ser
 
 | Route | Who | What |
 | --- | --- | --- |
-| `GET /api/renown/matchmaking-settings` | signed in with Steam | `{ "pingLimit", "inviteMode", "ignoreInvites" }` - `pingLimit` is `null` (off) or 25 to 350, `inviteMode` is `freely`, `request` or `invite_only`. |
-| `PUT /api/renown/matchmaking-settings` | signed in with Steam | The same three fields. Once a second at most (429 otherwise). A new limit counts for a ticket already waiting. |
+| `GET /api/renown/matchmaking-settings` | signed in with Steam | `{ "pingLimit", "inviteMode", "ignoreInvites", "autoQueue" }` - `pingLimit` is `null` (off) or 25 to 350, `inviteMode` is `freely`, `request` or `invite_only`. |
+| `PUT /api/renown/matchmaking-settings` | signed in with Steam | Only the fields that changed; one left out keeps its stored value, and every field at once works too. Answers all of them. Twice a second at most (429 otherwise). A new limit counts for a ticket already waiting. |
 
 Settings live in the `renown_matchmaking_settings` collection, one row per Steam ID.
 

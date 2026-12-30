@@ -60,18 +60,33 @@ function Check({
 	);
 }
 
-function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
+function SettingsForm({
+	outdated,
+	settings,
+}: {
+	/** The latest settings did not load: these are from an earlier read. */
+	outdated: boolean;
+	settings: MatchmakingSettings;
+}) {
 	// The last custom limit, so turning it off and on again keeps it.
 	const [lastLimit, setLastLimit] = useState(
 		settings.pingLimit ?? DEFAULT_PING_LIMIT
 	);
 	const custom = settings.pingLimit !== null;
-	const setLimit = (limit: number) => {
-		setLastLimit(limit);
-		updateSettings({ pingLimit: limit });
+	const toggleLimit = (on: boolean) => {
+		if (settings.pingLimit !== null) {
+			setLastLimit(settings.pingLimit);
+		}
+		updateSettings({ pingLimit: on ? lastLimit : null });
 	};
 	return (
 		<div className="mm-form">
+			{outdated ? (
+				<p aria-live="polite" className="mm-note" role="status">
+					Your latest settings did not load, so these may be out of date. Close
+					this and try again.
+				</p>
+			) : null}
 			<TfDropdown<PartyInviteMode>
 				label="Party invite mode"
 				onChange={(inviteMode) => updateSettings({ inviteMode })}
@@ -98,10 +113,7 @@ function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
 			>
 				Auto-queue after a run
 			</Check>
-			<Check
-				checked={custom}
-				onChange={(on) => updateSettings({ pingLimit: on ? lastLimit : null })}
-			>
+			<Check checked={custom} onChange={toggleLimit}>
 				Use custom ping limit
 			</Check>
 			<p className="mm-note">
@@ -110,7 +122,9 @@ function SettingsForm({ settings }: { settings: MatchmakingSettings }) {
 			</p>
 			<PingLimitRegions
 				limit={settings.pingLimit}
-				onLimit={custom ? setLimit : undefined}
+				onLimit={
+					custom ? (pingLimit) => updateSettings({ pingLimit }) : undefined
+				}
 			/>
 		</div>
 	);
@@ -142,7 +156,7 @@ export function MatchmakingSettingsDialog({
 	settings,
 }: {
 	load: SettingsLoad;
-	/** Null while they are on their way, or when they did not load. */
+	/** Null while the first read is on its way, or when it failed. */
 	settings: MatchmakingSettings | null;
 }) {
 	return (
@@ -155,7 +169,7 @@ export function MatchmakingSettingsDialog({
 				Matchmaking settings
 			</SheetHead>
 			{settings ? (
-				<SettingsForm settings={settings} />
+				<SettingsForm outdated={load === "error"} settings={settings} />
 			) : (
 				<Waiting load={load} />
 			)}

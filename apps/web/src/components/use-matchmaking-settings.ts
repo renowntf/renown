@@ -5,10 +5,10 @@
 // /api/renown/matchmaking-settings. One store for the page: the lobby's ping
 // line, the Matchmaking settings dialog and the Esc menu all see the same
 // settings and whether the dialog is open. The settings are read once, and
-// again when the dialog opens after a read that failed; a change shows and is
-// saved at once, and the changes right after it go together a second later
-// (lib/save-soon.ts). When the API pushes settings changes (Renown events),
-// `applySettings` is where they come in.
+// again each time the dialog opens: another device may have changed them. A
+// change shows and is saved at once, and the changes right after it go
+// together a second later (lib/save-soon.ts). A save sends only what the
+// player changed here, so it never puts an old setting back.
 
 import { env } from "@renown/env/web";
 import {
@@ -32,6 +32,15 @@ interface Store {
 	settings: MatchmakingSettings | null;
 }
 
+type Changes = Partial<MatchmakingSettings>;
+
+/** Changed on screen, and not sent yet. */
+let unsaved: Changes = {};
+/** Changed since the last read began: its answer may be older than these. */
+let changedSinceRead: Changes = {};
+/** Counts the reads: only the answer of the last one is shown. */
+let reads = 0;
+
 let store: Store = { load: "idle", open: false, settings: null };
 const listeners = new Set<() => void>();
 
@@ -54,32 +63,46 @@ function endpoint(): URL {
 	);
 }
 
-/** Settings from the API (the first read, or a pushed change). */
-export function applySettings(value: unknown) {
-	set({ load: "ready", settings: readMatchmakingSettings(value) });
-}
-
+/** Reads the settings. Those on screen stay there until the answer is in. */
 async function load() {
+	reads += 1;
+	const read = reads;
+	changedSinceRead = {};
 	set({ load: "loading" });
+	// A change on its way arrives first, so the answer has it.
+	await saver.flush();
+	if (read !== reads) {
+		return;
+	}
+	changedSinceRead = { ...unsaved, ...changedSinceRead };
+	let next: Partial<Store> = { load: "error" };
 	try {
 		const response = await fetch(endpoint(), {
 			cache: "no-store",
 			credentials: "include",
 		});
-		if (!response.ok) {
-			set({ load: "error" });
-			return;
+		if (response.ok) {
+			const stored = readMatchmakingSettings(await response.json());
+			next = { load: "ready", settings: { ...stored, ...changedSinceRead } };
 		}
-		applySettings(await response.json());
 	} catch {
-		set({ load: "error" });
+		// No answer: an error, as set above.
+	}
+	if (read === reads) {
+		set(next);
 	}
 }
 
-async function save(settings: MatchmakingSettings): Promise<boolean> {
+/** Sends the changes that wait. */
+async function save(): Promise<boolean> {
+	const changes = unsaved;
+	unsaved = {};
+	if (Object.keys(changes).length === 0) {
+		return true;
+	}
 	try {
 		const response = await fetch(endpoint(), {
-			body: JSON.stringify(settings),
+			body: JSON.stringify(changes),
 			cache: "no-store",
 			credentials: "include",
 			headers: { "Content-Type": "application/json" },
@@ -87,24 +110,26 @@ async function save(settings: MatchmakingSettings): Promise<boolean> {
 			method: "PUT",
 		});
 		if (response.status === 429) {
-			saver.later(settings);
+			unsaved = { ...changes, ...unsaved };
+			saver.later(unsaved);
 			return false;
 		}
-		if (!response.ok) {
-			toast.error("Your matchmaking settings were not saved. Try again.");
+		if (response.ok) {
+			return true;
 		}
-		return response.ok;
+		toast.error("Your matchmaking settings were not saved. Try again.");
 	} catch {
 		toast.error("Could not reach Renown to save your matchmaking settings.");
-		return false;
 	}
+	// The screen goes back to what the API has.
+	void load();
+	return false;
 }
 
-const saver = saveSoon<MatchmakingSettings>({
+const saver = saveSoon<Changes>({
 	gapMs: MATCHMAKING_SETTINGS_GAP_MS,
 	pauseMs: SAVE_AFTER_MS,
-	// What is on screen by now, which may be newer.
-	send: (settings) => save(store.settings ?? settings),
+	send: save,
 });
 
 /** Leaving the page does not lose a change that waits for its pause. */
@@ -115,15 +140,16 @@ function saveOnLeaving() {
 }
 
 /** Changes settings on screen, and saves them. */
-export function updateSettings(patch: Partial<MatchmakingSettings>) {
+export function updateSettings(patch: Changes) {
 	if (!store.settings) {
 		return;
 	}
-	const settings = { ...store.settings, ...patch };
-	set({ settings });
+	unsaved = { ...unsaved, ...patch };
+	changedSinceRead = { ...changedSinceRead, ...patch };
+	set({ settings: { ...store.settings, ...patch } });
 	// Added again it is still one listener.
 	document.addEventListener("visibilitychange", saveOnLeaving);
-	saver.change(settings);
+	saver.change(unsaved);
 }
 
 /**
@@ -131,15 +157,16 @@ export function updateSettings(patch: Partial<MatchmakingSettings>) {
  * already): shows it here too, without saving again.
  */
 export function noteAutoQueue(on: boolean) {
+	changedSinceRead = { ...changedSinceRead, autoQueue: on };
 	if (store.settings && store.settings.autoQueue !== on) {
 		set({ settings: { ...store.settings, autoQueue: on } });
 	}
 }
 
-/** Opens the dialog. Settings that did not load are read again. */
+/** Opens the dialog, and reads the settings again. */
 export function openMatchmakingSettings() {
 	set({ open: true });
-	if (store.load === "idle" || store.load === "error") {
+	if (store.load !== "loading") {
 		void load();
 	}
 }
@@ -149,7 +176,7 @@ export function closeMatchmakingSettings() {
 }
 
 /**
- * The settings, read once when `enabled` (signed in with Steam). Null until
+ * The settings, first read when `enabled` (signed in with Steam). Null until
  * they are in.
  */
 export function useMatchmakingSettings(enabled: boolean): Store {
@@ -157,6 +184,8 @@ export function useMatchmakingSettings(enabled: boolean): Store {
 		if (!enabled) {
 			// Signed out: the next player reads their own.
 			if (store.settings || store.open) {
+				reads += 1;
+				unsaved = {};
 				set({ load: "idle", open: false, settings: null });
 			}
 			return;

@@ -91,10 +91,10 @@ describe("Matchmaking settings", () => {
 			{ pingLimit: 176.5 },
 			{ inviteMode: "anyone" },
 			{ ignoreInvites: "yes" },
+			{ region: "eu-central" },
 		]) {
 			expect((await put(bad as never)).status).toBe(400);
 		}
-		expect((await send(PATH, "PUT", { pingLimit: 80 })).status).toBe(400);
 		expect((await put({ pingLimit: 25 })).status).toBe(200);
 		expect((await put({ pingLimit: 80 })).status).toBe(200);
 		expect((await put({ pingLimit: 350 })).status).toBe(429);
@@ -110,6 +110,52 @@ describe("Matchmaking settings", () => {
 			method: "PUT",
 		});
 		expect(foreign.status).toBe(403);
+	});
+
+	test("a save changes only the settings it sends", async () => {
+		// An older page sends every field.
+		await settle(leader, { inviteMode: "request", pingLimit: 176 });
+		const change = async (changes: Partial<MatchmakingSettings>) => {
+			setSystemTime(new Date(Date.now() + 1000));
+			const response = await send(PATH, "PUT", changes);
+			expect(response.status).toBe(200);
+			return (await response.json()) as MatchmakingSettings;
+		};
+		// Two open pages, each with its own change.
+		await change({ pingLimit: 90 });
+		const all: MatchmakingSettings = {
+			autoQueue: false,
+			ignoreInvites: true,
+			inviteMode: "request",
+			pingLimit: 90,
+		};
+		expect(await change({ ignoreInvites: true })).toEqual(all);
+		expect(await (await request(PATH)).json()).toEqual(all);
+		// Off is a change too, not a field left out.
+		expect(await change({ pingLimit: null })).toEqual({
+			...all,
+			pingLimit: null,
+		});
+		// The first save of a merc: the rest stays at the defaults.
+		signIn(second);
+		expect(await change({ autoQueue: true })).toEqual({
+			...DEFAULTS,
+			autoQueue: true,
+		});
+	});
+
+	test("two saves at once keep each other's change", async () => {
+		signIn(leader);
+		const answers = await Promise.all([
+			send(PATH, "PUT", { pingLimit: 90 }),
+			send(PATH, "PUT", { inviteMode: "invite_only" }),
+		]);
+		expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+		expect(await (await request(PATH)).json()).toEqual({
+			...DEFAULTS,
+			inviteMode: "invite_only",
+			pingLimit: 90,
+		});
 	});
 
 	test("a new limit counts for a ticket already waiting", async () => {
@@ -128,6 +174,12 @@ describe("Matchmaking settings", () => {
 			pingLimit: number | null;
 		};
 		expect(ticket.pingLimit).toBe(90);
+		// Another setting leaves the ticket's limit alone.
+		setSystemTime(new Date(Date.now() + 1000));
+		await send(PATH, "PUT", { ignoreInvites: true });
+		expect(database.documents("renown_queue_tickets")[0]).toMatchObject({
+			pingLimit: 90,
+		});
 	});
 
 	test("the party sees each member's limit, and who blocks a match", async () => {

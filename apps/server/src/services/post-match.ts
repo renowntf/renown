@@ -2,7 +2,7 @@ import type { PostMatchState } from "@renown/game-data";
 import { Clock, Context, Effect, Layer, Semaphore } from "effect";
 
 import { ApiError, type DatabaseError } from "../errors";
-import { readSettings, saveSettings } from "../matchmaking-settings-store";
+import { saveSettings } from "../matchmaking-settings-store";
 import {
 	GROUP_GATHER_MS,
 	groupDue,
@@ -355,14 +355,11 @@ export class PostMatch extends Context.Service<
 				setAutoQueue: (steamId, on) =>
 					act(steamId, (now) =>
 						Effect.gen(function* () {
-							const settings = yield* db((database) =>
-								readSettings(database, steamId)
-							);
 							yield* db((database) =>
 								saveSettings(
 									database,
 									steamId,
-									{ ...settings, autoQueue: on },
+									{ autoQueue: on },
 									new Date(now)
 								)
 							);

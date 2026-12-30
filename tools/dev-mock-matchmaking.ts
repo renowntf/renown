@@ -147,12 +147,15 @@ export function friendJoin(steamId: string): "asked" | "join" | string {
 /** The API's check of a PUT, from the game-data rules. */
 function valid(
 	value: Record<string, unknown>
-): value is Record<string, unknown> & MatchmakingSettings {
+): value is Record<string, unknown> & Partial<MatchmakingSettings> {
 	return (
 		(value.autoQueue === undefined || typeof value.autoQueue === "boolean") &&
-		typeof value.ignoreInvites === "boolean" &&
-		isPartyInviteMode(value.inviteMode) &&
-		(value.pingLimit === null || isPingLimit(value.pingLimit))
+		(value.ignoreInvites === undefined ||
+			typeof value.ignoreInvites === "boolean") &&
+		(value.inviteMode === undefined || isPartyInviteMode(value.inviteMode)) &&
+		(value.pingLimit === undefined ||
+			value.pingLimit === null ||
+			isPingLimit(value.pingLimit))
 	);
 }
 
@@ -177,13 +180,11 @@ export async function handleMockMatchmaking(
 		}
 		savedAt = Date.now();
 		settings = {
-			autoQueue:
-				typeof body.autoQueue === "boolean"
-					? body.autoQueue
-					: settings.autoQueue,
-			ignoreInvites: body.ignoreInvites,
-			inviteMode: body.inviteMode,
-			pingLimit: body.pingLimit,
+			autoQueue: body.autoQueue ?? settings.autoQueue,
+			ignoreInvites: body.ignoreInvites ?? settings.ignoreInvites,
+			inviteMode: body.inviteMode ?? settings.inviteMode,
+			pingLimit:
+				body.pingLimit === undefined ? settings.pingLimit : body.pingLimit,
 		};
 	}
 	return ok(settings);

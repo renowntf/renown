@@ -51,18 +51,23 @@ export async function readSettings(
 	);
 }
 
-/** Keeps a player's settings whole: the PUT sends every field. */
+/**
+ * Saves the settings a player changed and answers all of them. One write
+ * that touches only those fields, so two pages saving at once keep each
+ * other's changes. A field never saved has no value in the row and reads as
+ * its default.
+ */
 export async function saveSettings(
 	db: Db,
 	steamId: string,
-	settings: MatchmakingSettings,
+	changes: Partial<MatchmakingSettings>,
 	at: Date
 ): Promise<MatchmakingSettings> {
-	const clean = readMatchmakingSettings(settings);
-	await collection(db).updateOne(
-		{ _id: steamId },
-		{ $set: { ...clean, updatedAt: at } },
-		{ upsert: true }
+	return readMatchmakingSettings(
+		await collection(db).findOneAndUpdate(
+			{ _id: steamId },
+			{ $set: { ...changes, updatedAt: at } },
+			{ returnDocument: "after", upsert: true }
+		)
 	);
-	return clean;
 }
