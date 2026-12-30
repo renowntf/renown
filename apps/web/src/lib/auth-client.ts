@@ -3,6 +3,7 @@ import { env } from "@renown/env/web";
 import { inferAdditionalFields } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
+import { withEarlySession } from "./early-session";
 import { patientFetch } from "./patient-fetch";
 
 function getServerUrl(url: string) {
@@ -43,10 +44,15 @@ function getServerUrl(url: string) {
 /**
  * The auth client. Its reads go through patientFetch (8 s a try, three
  * tries), so the session check behind "Checking Steam" always ends: in a
- * session, a guest, or an error the masthead offers to retry. `fetchImpl`
- * is for tests.
+ * session, a guest, or an error the masthead offers to retry. The first ask
+ * takes the answer the page's head already asked for (early-session.ts).
+ * `fetchImpl` is for tests.
  */
-export function makeAuthClient(fetchImpl = patientFetch()) {
+export function makeAuthClient(
+	fetchImpl = patientFetch({
+		fetch: withEarlySession((input, init) => globalThis.fetch(input, init)),
+	})
+) {
 	return createAuthClient({
 		// better-auth derives its route-matching base from this URL's path, so the
 		// public auth path must equal the server-side mount (/api/auth everywhere)

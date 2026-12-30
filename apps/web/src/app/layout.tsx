@@ -32,6 +32,7 @@ import Providers from "@/components/providers";
 import { SeasonalEffects } from "@/components/seasonal-effects";
 import { ServiceWorker } from "@/components/service-worker";
 import { BUILD_ID, versioned } from "@/lib/build-id";
+import { earlySessionScript } from "@/lib/early-session";
 import { earlyTapScript } from "@/lib/early-tap";
 import { lowPerfBootScript } from "@/lib/low-perf/boot-script";
 import { mercBootScript } from "@/lib/merc-mark";
@@ -167,6 +168,14 @@ export default function RootLayout({
 				<script
 					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, a fixed key
 					dangerouslySetInnerHTML={{ __html: mercBootScript() }}
+				/>
+				{/* That merc's session is asked for now, not once all of the code
+				    is in (src/lib/early-session.ts). */}
+				<script
+					// biome-ignore lint/security/noDangerouslySetInnerHtml: our own code, fixed addresses of our API
+					dangerouslySetInnerHTML={{
+						__html: earlySessionScript(env.NEXT_PUBLIC_SERVER_URL),
+					}}
 				/>
 				{/* Every page asks the API as its code loads, so the connection is
 				    opened now. No crossOrigin: those requests carry the session

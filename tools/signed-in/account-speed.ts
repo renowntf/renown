@@ -1,7 +1,9 @@
 // How fast is the account page for a merc who is signed in? site-speed.ts sees
 // it signed out only. Opens /account of the live site a few times, one visit
 // after the other and each with nothing stored but the sign-in, on the slowed
-// phone of site-speed.ts ("LCP seen"). report.txt has a table: the largest
+// phone of site-speed.ts ("LCP seen"). Every second visit is of a merc who was
+// here before: the page then knows them and asks for their session at once
+// (apps/web/src/lib/early-session.ts). report.txt has a table: the largest
 // thing drawn (LCP) with its element and what it waited for, the page's jumps
 // (CLS) and the answer to a tap on the time zone (INP). account-speed.json has
 // every step.
@@ -17,11 +19,13 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BrowserContext, Page } from "playwright-core";
 
+import { LAST_PLAYER_KEY } from "../../apps/web/src/lib/merc-mark";
 import { openBrowser, openScreen, PHONE, signIn } from "./browser";
 import { SITE, startStack } from "./stack";
 
 const folder = process.argv[2] ?? "signed-in";
-const VISITS = 5;
+/** Half of them of a merc the browser knows. */
+const VISITS = 10;
 const TAPS = 3;
 const PAGE_MS = 60_000;
 /** Time for what comes after the page itself: its own lists, late jumps. */
@@ -64,6 +68,8 @@ interface Visit extends Omit<Seen, "taps"> {
 	firstPaint: number;
 	number: number;
 	pixels: number;
+	/** The browser knows the merc from an earlier visit. */
+	returning: boolean;
 	/** Null when the page could not be tapped. */
 	taps: Seen["taps"] | null;
 }
@@ -189,11 +195,18 @@ type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
 
 /** One visit of the signed-in merc with nothing in the browser's cache. */
 async function visit(cookies: Cookies, number: number): Promise<Visit> {
+	const returning = number % 2 === 0;
 	// `leaving`: Playwright's own filter would hold up every request.
 	const context = await openScreen(browser, SCREEN, "dark", { leaving: true });
 	try {
 		await context.addCookies(cookies);
 		await context.addInitScript(watch);
+		if (returning) {
+			await context.addInitScript(
+				(key) => localStorage.setItem(key, "a-merc-of-an-earlier-visit"),
+				LAST_PLAYER_KEY
+			);
+		}
 		const page = await context.newPage();
 		await slowDown(page);
 		await page.goto(`${SITE}/account`, { timeout: PAGE_MS });
@@ -229,7 +242,7 @@ async function visit(cookies: Cookies, number: number): Promise<Visit> {
 			.catch((error: Error) =>
 				say(`Visit ${number}, no picture: ${error.message.split("\n")[0]}`)
 			);
-		return { ...times, jumps, number, paints, shown, taps };
+		return { ...times, jumps, number, paints, returning, shown, taps };
 	} finally {
 		await context.close();
 	}
@@ -264,7 +277,7 @@ function row(one: Visit): string {
 	const paint = one.paints.at(-1);
 	const tap = slowestTap(one);
 	const cells = [
-		one.number,
+		`${one.number}${one.returning ? ", was here before" : ""}`,
 		seconds(one.firstByte),
 		seconds(one.firstPaint),
 		paint ? seconds(paint.at) : "not measured",
@@ -282,6 +295,18 @@ function row(one: Visit): string {
 function median(values: number[]): number {
 	const sorted = [...values].sort((a, b) => a - b);
 	return sorted[Math.floor(sorted.length / 2)] ?? 0;
+}
+
+/** One line for the middle visit of these. */
+function middle(name: string, some: Visit[]): string {
+	const largest = some.flatMap(({ paints }) => paints.at(-1)?.at ?? []);
+	const taps = some.flatMap((one) => slowestTap(one) ?? []);
+	return [
+		`${name}, middle visit: largest ${largest.length > 0 ? seconds(median(largest)) : "not measured"} (goal under 2.5 s)`,
+		`own page shown ${seconds(median(some.map(({ shown }) => shown)))}`,
+		`jumps ${median(some.map(({ jumps }) => worstJumps(jumps))).toFixed(3)} (goal under 0.1)`,
+		`tap ${taps.length > 0 ? `${Math.round(median(taps))} ms` : "not measured"} (goal under 200 ms)`,
+	].join(", ");
 }
 
 const lines: string[] = [];
@@ -323,11 +348,12 @@ if (visits.length > 0) {
 	for (const one of visits) {
 		say(row(one));
 	}
-	const largest = visits.flatMap(({ paints }) => paints.at(-1)?.at ?? []);
-	const taps = visits.flatMap((one) => slowestTap(one) ?? []);
-	say(
-		`Middle visit: largest ${largest.length > 0 ? seconds(median(largest)) : "not measured"} (goal under 2.5 s), jumps ${median(visits.map(({ jumps }) => worstJumps(jumps))).toFixed(3)} (goal under 0.1), tap ${taps.length > 0 ? `${Math.round(median(taps))} ms` : "not measured"} (goal under 200 ms)`
-	);
+	for (const returning of [false, true]) {
+		const some = visits.filter((one) => one.returning === returning);
+		if (some.length > 0) {
+			say(middle(returning ? "Was here before" : "First visit", some));
+		}
+	}
 	const moved = visits.flatMap(({ jumps }) =>
 		jumps.flatMap((jump) => jump.moved)
 	);
