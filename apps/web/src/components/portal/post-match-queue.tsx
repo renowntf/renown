@@ -86,6 +86,7 @@ export function PostMatchQueue({
 		view === "countdown" && handle.countdown !== null && handle.countdown <= 3;
 	const attrs = {
 		"data-auto": handle.autoQueue ? "on" : "off",
+		"data-clock": clockRuns ? "on" : "off",
 		"data-last": last,
 		"data-state": view,
 		"data-testid": `post-match-${variant}`,

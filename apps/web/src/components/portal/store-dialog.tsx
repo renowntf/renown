@@ -97,7 +97,7 @@ export function StoreDialog({
 			{phone ? (
 				<CredenzaTitle className="sr-only">{label}</CredenzaTitle>
 			) : null}
-			{children}
+			{phone ? children : <div className="mc-sheet__scroll">{children}</div>}
 		</CredenzaContent>
 	);
 	return (

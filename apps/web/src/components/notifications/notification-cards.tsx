@@ -280,7 +280,7 @@ export function NotificationCards({
 	lead?: ReactNode;
 	onAction: NotificationActionHandler;
 }) {
-	const { cards } = useNotifications();
+	const { cards, listOpen } = useNotifications();
 	const lift = useSonnerLift();
 	const [leadState, setLeadState] = useState<LeadState>(null);
 	const { item, waiting } = frontCard(cards, leadState);
@@ -303,7 +303,7 @@ export function NotificationCards({
 			data-waits={behindToast ? "true" : undefined}
 			style={{ "--nt-lift": `${lift}px` } as CSSProperties}
 		>
-			{waiting > 0 ? (
+			{waiting > 0 && !listOpen ? (
 				<button
 					aria-label={`${waiting} more: open the notifications`}
 					className="nt-stack__more"

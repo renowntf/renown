@@ -12,6 +12,14 @@
 	padding-right: 14px;
 }
 
+/* On a phone held sideways the card would lie on an open store item's
+ * buttons: it waits until the item is closed. A running clock stays. */
+@media (max-height: 560px) {
+	body:has(.mc-back:not([hidden])) .pmq[data-variant="card"][data-clock="off"] {
+		display: none;
+	}
+}
+
 /* The picture's frame holds the clock: the countdown, or the lobby's count
  * and ready timer, with the fuse along its foot. */
 .pmq-dial.nt-icon {

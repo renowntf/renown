@@ -120,7 +120,7 @@ export const SCROLL_FADE_AREAS = [
 	".sv-fixed .sv-board",
 	".sv-fixed :is(.sv-board, .sv-latest, .sv-done) .rn-rows",
 	".ct-list__rows",
-	".mc-sheet",
+	".mc-sheet__scroll",
 	".ub-panel",
 	// Chat threads.
 	".ch-panel__list",
