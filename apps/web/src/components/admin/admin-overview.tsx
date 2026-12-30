@@ -127,6 +127,15 @@ function Tiles() {
 							value={overview.applications}
 						/>
 					) : null}
+					{overview.submissions > 0 ? (
+						<Tile
+							alert
+							href="/admin/creators"
+							label="Workshop items that wait"
+							testId="tile-submissions"
+							value={overview.submissions}
+						/>
+					) : null}
 				</>
 			) : null}
 			{fleet && fleet.running !== null ? (

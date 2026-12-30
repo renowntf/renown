@@ -22,6 +22,8 @@ import {
 export interface WorkshopMapDefinition {
 	/** Season the map joined the catalog, for example "season-0". */
 	addedIn: string;
+	/** The authors' 64-bit Steam IDs, in the order of `authors`. */
+	authorIds: readonly string[];
 	authors: readonly string[];
 	fileSizeBytes: number;
 	/**

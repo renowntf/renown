@@ -236,4 +236,6 @@ export * from "./weapon-sheens";
 export * from "./weapon-steps";
 export * from "./weapon-strikes";
 export * from "./workshop";
+export * from "./workshop-creators";
 export * from "./workshop-files";
+export * from "./workshop-submissions";

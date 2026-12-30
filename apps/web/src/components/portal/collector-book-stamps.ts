@@ -98,6 +98,8 @@ export function stampsChapter(
 		};
 	});
 
+	// A guest's snapshot has no profile of their own.
+	const made = new Set(authenticated ? snapshot.profile.madeMaps : []);
 	const community: BookItem[] = WORKSHOP_MAPS.map((map) => {
 		number += 1;
 		const missions = WORKSHOP_MISSIONS.filter(
@@ -111,14 +113,16 @@ export function stampsChapter(
 		).length;
 		const maker = map.authors.length > 0 ? map.authors.join(", ") : null;
 		const full = missions.length > 0 && cleared === missions.length;
+		const own = made.has(map.id);
+		const kind = own ? "Self-Made map stamp" : "Community map stamp";
 		return {
-			detail: `${maker ? `Made by ${maker} on the Steam Workshop. ` : "From the Steam Workshop. "}A community map's stamp is Community quality.`,
+			detail: `${maker ? `Made by ${maker} on the Steam Workshop. ` : "From the Steam Workshop. "}${own ? "You made this map, so your stamp of it is Self-Made quality." : "A community map's stamp is Community quality."}`,
 			how: inRotation
 				? `Clear any mission on ${map.label}.`
 				: `Clear any mission on ${map.label} while it is in the contract rotation.`,
 			id: `stamp-${map.id}`,
 			image: map.image ?? undefined,
-			kind: full ? "Community map stamp · complete" : "Community map stamp",
+			kind: full ? `${kind} · complete` : kind,
 			label: map.label,
 			modes: ["community"],
 			number,
@@ -136,6 +140,7 @@ export function stampsChapter(
 				maker,
 				mapLabel: map.label,
 				missions: missions.length,
+				own,
 			},
 			tone: COMMUNITY_GREEN,
 		};

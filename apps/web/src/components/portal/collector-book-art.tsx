@@ -55,13 +55,14 @@ function HatShape({ halo }: { halo?: string }) {
 
 /** A map stamp: the map's picture in a perforated frame, the missions as
  * holes along the foot, the maker's cancellation mark on community stamps. */
-function StampArt({ stamp }: { stamp: StampFace }) {
+export function StampArt({ stamp }: { stamp: StampFace }) {
 	const full = stamp.missions > 0 && stamp.cleared === stamp.missions;
 	return (
 		<span
 			className="cb-stamp"
 			data-community={stamp.community}
 			data-full={full}
+			data-own={stamp.own}
 		>
 			<span className="cb-stamp__pic">
 				{/* biome-ignore lint/performance/noImgElement: small local picture */}

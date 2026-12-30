@@ -2,8 +2,8 @@
 // bottom drawer to the next: Mission details to Pick missions and on to
 // Modifiers, Taunts to the try-on panel, the menu to
 // Matchmaking settings and to a page; the stat picker and the ID card of
-// your own profile; an application sent and one declined; and Find a game.
-// The second drawer must stay, stand on
+// your own profile; an application sent and one declined; a Workshop item
+// sent and one accepted; and Find a game. The second drawer must stay, stand on
 // the screen, and leave with Back on its own (#175).
 //
 //   bun tools/phone-drawers.ts [folder for pictures]
@@ -123,6 +123,51 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		await phone.tap(inDrawer("Decline"), "Decline in the drawer");
 		await phone.until(`${rows} === ${before - 1}`, "one less in the queue");
 		await showing(phone, [], "after the answer");
+	},
+	"A Workshop item is sent": async (phone) => {
+		await phone.open(`${site}creators/submit`);
+		await phone.until(
+			`document.querySelector('[data-testid="submit-form"]') !== null`,
+			"the form"
+		);
+		await phone.read(
+			`(() => { const el = document.querySelector('[data-testid="submit-form"] [name="link"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "https://steamcommunity.com/sharedfiles/filedetails/?id=1000000009"); el.dispatchEvent(new Event("input", { bubbles: true })); })()`
+		);
+		await phone.tap(button("Send item"), "Send item");
+		await phone.until(
+			`document.querySelectorAll('[data-testid="submit-own"] [data-status="open"]').length === 1`,
+			"the item that waits"
+		);
+		same(
+			await phone.read("document.documentElement.scrollWidth"),
+			PHONE.width,
+			"the page is as wide as the phone"
+		);
+	},
+	"Staff accept a Workshop item": async (phone) => {
+		await phone.open(`${site}admin/creators`);
+		const rows = `document.querySelectorAll('[data-testid="review-row"]').length`;
+		await phone.tap(
+			`document.querySelector('[data-testid="review-accept"]')`,
+			"Accept"
+		);
+		const before = await phone.read<number>(rows);
+		await showing(phone, ["Accept Example Engineer?"], "the answer's drawer");
+		await phone.tap(inDrawer("Accept"), "Accept in the drawer");
+		await phone.until(`${rows} === ${before - 1}`, "one less in the queue");
+		await showing(phone, [], "after the answer");
+	},
+	"A creator page fits the phone": async (phone) => {
+		await phone.open(`${site}creators/76561198000001004`);
+		await phone.until(
+			`document.querySelectorAll('[data-testid="creator-items"] li').length === 1`,
+			"the item staff accepted"
+		);
+		same(
+			await phone.read("document.documentElement.scrollWidth"),
+			PHONE.width,
+			"the page is as wide as the phone"
+		);
 	},
 	"Matchmaking settings from the menu": async (phone) => {
 		await phone.tap(

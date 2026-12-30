@@ -85,6 +85,24 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/admin/applications/limits",
 		reason: "admin",
 	},
+	// Workshop creators (routes/creators*.ts): a player's own items, and the
+	// staff queue.
+	{
+		method: "get",
+		path: "/api/renown/creators/submissions",
+		reason: "internal",
+	},
+	{
+		method: "post",
+		path: "/api/renown/creators/submissions",
+		reason: "internal",
+	},
+	{ method: "get", path: "/api/renown/admin/creators", reason: "admin" },
+	{
+		method: "post",
+		path: "/api/renown/admin/creators/:id/answer",
+		reason: "admin",
+	},
 	// Tickets (routes/tickets*.ts): a player's own on the account page, the
 	// control room's, and the bots' with the bot service token.
 	{ method: "get", path: "/api/renown/tickets", reason: "internal" },

@@ -23,6 +23,9 @@ export interface ProfileSnapshot {
 	} | null;
 	displayName: string;
 	equippedSpell: SpellId | null;
+	/** The Workshop maps the merc made (workshop-creators.ts), for their own
+	 *  copy of each stamp. Absent for everybody who made none. */
+	madeMaps?: readonly string[];
 	online: boolean;
 	ownedSpellItems: readonly string[];
 	spellTokens: readonly SpellId[];

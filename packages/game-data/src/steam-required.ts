@@ -17,6 +17,7 @@ export const STEAM_FEATURES = {
 	backpack: "your backpack",
 	birthday: "birthdays",
 	chat: "chat",
+	creators: "creator pages",
 	"daily-duty": "daily duty",
 	loadout: "your TF2 loadout",
 	locker: "your cosmetics",

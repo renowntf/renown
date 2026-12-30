@@ -9,7 +9,7 @@ import {
 } from "./admin-access";
 
 describe("admin access", () => {
-	test("an admin opens every area, a mod only Overview, Moderation, Players and Applications", () => {
+	test("an admin opens every area, a mod only Overview, Moderation, Players, Applications and Creators", () => {
 		expect(ADMIN_AREAS.filter((area) => mayOpen("admin", area))).toEqual([
 			...ADMIN_AREAS,
 		]);
@@ -18,6 +18,7 @@ describe("admin access", () => {
 			"moderation",
 			"players",
 			"applications",
+			"creators",
 		]);
 		expect(ADMIN_AREAS.some((area) => mayOpen(null, area))).toBe(false);
 	});

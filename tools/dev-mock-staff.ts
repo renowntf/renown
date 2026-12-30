@@ -6,7 +6,8 @@
 //   (not set)          no staff: /admin is the site's not-found page
 //
 // Only the pages whose routes the mock has show data (dev-mock-applications.ts
-// Applications, dev-mock-notifications.ts Announcements).
+// Applications, dev-mock-creators.ts Creators, dev-mock-notifications.ts
+// Announcements).
 
 import {
 	type AdminOverview,
@@ -16,6 +17,7 @@ import {
 } from "../packages/game-data/src/index";
 import { type MockAnswer, ok, refuse } from "./dev-mock/answer";
 import { mockApplicationsWaiting } from "./dev-mock-applications";
+import { mockSubmissionsWaiting } from "./dev-mock-creators";
 import { EXAMPLE_MERC } from "./dev-mock-examples";
 
 /** The example merc's staff role, or null. */
@@ -41,6 +43,7 @@ export function handleMockStaff(
 			reports: 0,
 			roles: [],
 			runs: [],
+			submissions: mockSubmissionsWaiting(),
 		} satisfies AdminOverview);
 	}
 	return ok({

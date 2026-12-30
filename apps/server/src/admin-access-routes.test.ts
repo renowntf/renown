@@ -24,7 +24,8 @@ interface AdminRoute {
 	path: string;
 }
 
-/** The routes a mod may use: Overview, Moderation, Players, Applications. */
+/** The routes a mod may use: Overview, Moderation, Players, Applications,
+ * Creators. */
 const MOD_ROUTES: readonly AdminRoute[] = [
 	{ method: "GET", path: "/api/renown/admin/me" },
 	{ method: "GET", path: "/api/renown/admin/overview" },
@@ -34,6 +35,7 @@ const MOD_ROUTES: readonly AdminRoute[] = [
 	{ method: "GET", path: "/api/renown/admin/match-ratings" },
 	{ method: "GET", path: "/api/renown/admin/applications" },
 	{ method: "GET", path: "/api/renown/admin/applications/limits" },
+	{ method: "GET", path: "/api/renown/admin/creators" },
 ];
 
 /** Season and content, Servers and Team: admin only, reads and writes. */
@@ -144,7 +146,13 @@ describe("Admin portal: the staff session", () => {
 		signIn(mod, "mod");
 		const asMod = await request("/api/renown/admin/me");
 		expect(await asMod.json()).toEqual({
-			areas: ["overview", "moderation", "players", "applications"],
+			areas: [
+				"overview",
+				"moderation",
+				"players",
+				"applications",
+				"creators",
+			],
 			id: mod.id,
 			name: mod.name,
 			role: "mod",
@@ -167,7 +175,7 @@ describe("Admin portal: the staff session", () => {
 });
 
 describe("Admin portal: what a mod may do", () => {
-	test("a mod may open Overview, Moderation, Players and Applications", async () => {
+	test("a mod may open Overview, Moderation, Players, Applications and Creators", async () => {
 		signIn(mod, "mod");
 		expect(await statuses(MOD_ROUTES)).toEqual(expected(MOD_ROUTES, 200));
 	});

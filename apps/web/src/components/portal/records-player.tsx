@@ -27,6 +27,7 @@ import {
 	usePlayerLook,
 	usePlayerPicture,
 } from "../cosmetics/use-cosmetics";
+import { usePlayerCreator } from "../creators/creators-api";
 import { ProfileHero } from "../profile-hero/profile-hero";
 import { ShareBar } from "../share-bar";
 import { ShowcaseShelf } from "../showcase";
@@ -45,6 +46,7 @@ import { useTimerAnswer } from "../use-timer";
 import { usePlayerWeaponMastery } from "../use-weapon-mastery";
 import { ClassStats } from "./class-stats";
 import { PlayerClassesAndWeapons } from "./classes-and-weapons";
+import { CreatorShelf } from "./creator-shelf";
 import { HeldTitles } from "./honors";
 import { PublicLoadout } from "./loadout-public";
 import { ServiceMedal } from "./medal";
@@ -351,6 +353,7 @@ export function RecordsPlayer({
 	const { done: showcaseDone, slots: showcase } = usePlayerShowcase(steamId);
 	const weapons = usePlayerWeaponMastery(steamId);
 	const sheet = usePlayerStatSheet(steamId);
+	const { creator, done: creatorDone } = usePlayerCreator(steamId);
 	usePlayerLevelsLoad(steamId);
 	const lookAnswer = usePlayerLook(steamId);
 	const picture = usePlayerPicture(steamId);
@@ -433,7 +436,12 @@ export function RecordsPlayer({
 			/>
 			<PlayerSections
 				key={steamId}
-				ready={showcaseDone && weapons.done && sheet.status !== "loading"}
+				ready={
+					showcaseDone &&
+					weapons.done &&
+					creatorDone &&
+					sheet.status !== "loading"
+				}
 				steamId={player.steamId}
 			>
 				<PlayerPrestige season={shared.season} steamId={player.steamId} />
@@ -445,6 +453,7 @@ export function RecordsPlayer({
 					</section>
 				) : null}
 
+				<CreatorShelf creator={creator} />
 				<WeaponMasteryShelf answer={weapons.answer} />
 				<PlayerClassesAndWeapons
 					displayName={player.displayName}

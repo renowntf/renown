@@ -4,7 +4,12 @@
 // lib/route-links.ts checks that every public page is a tab, in this list,
 // or has a reason to be neither. No markup.
 
-import { PLAYLIST_IDS, playlistById, playlistPage } from "@renown/game-data";
+import {
+	CREATORS_HREF,
+	PLAYLIST_IDS,
+	playlistById,
+	playlistPage,
+} from "@renown/game-data";
 
 import { MAPS_HREF } from "../components/records-routes";
 import { SEASON_UPDATE } from "../components/season-0/season-update";
@@ -56,6 +61,7 @@ export const MENU_PAGES: readonly SiteLinkGroup[] = [
 		links: [
 			{ href: LIVE_HREF, label: "Live matches" },
 			{ href: MAPS_HREF, label: "Map records" },
+			{ href: CREATORS_HREF, label: "Workshop creators" },
 		],
 	},
 	{
@@ -67,6 +73,9 @@ export const MENU_PAGES: readonly SiteLinkGroup[] = [
 	},
 	{
 		label: "Help",
-		links: [{ href: "/apply", label: "Apply as staff or creator" }],
+		links: [
+			{ href: "/apply", label: "Apply as staff or creator" },
+			{ href: "/creators/submit", label: "Submit a Workshop item" },
+		],
 	},
 ];

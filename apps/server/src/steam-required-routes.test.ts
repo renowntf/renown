@@ -41,6 +41,17 @@ const CALLS: Call[] = [
 		path: "/api/renown/applications",
 	},
 	{ feature: "backpack", method: "GET", path: "/api/renown/heads" },
+	{
+		feature: "creators",
+		method: "GET",
+		path: "/api/renown/creators/submissions",
+	},
+	{
+		body: { link: "https://steamcommunity.com/sharedfiles/filedetails/?id=1" },
+		feature: "creators",
+		method: "POST",
+		path: "/api/renown/creators/submissions",
+	},
 	{ feature: "backpack", method: "GET", path: "/api/renown/token-claims" },
 	{
 		body: { claimId: "makegood-262", token: "class:freelance:scout" },

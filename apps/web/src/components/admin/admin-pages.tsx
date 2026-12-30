@@ -16,6 +16,7 @@ export type AdminPageId =
 	| "applications"
 	| "bans"
 	| "contracts"
+	| "creators"
 	| "log"
 	| "maps"
 	| "missions"
@@ -100,6 +101,14 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
 			["applications", "Queue", "/admin/applications"],
 			["application-limits", "Limits", "/admin/applications/limits"],
 		]),
+	},
+	{
+		adminsOnly: false,
+		area: "creators",
+		icon: <AdminGlyph name="workshop" />,
+		label: "Creators",
+		line: "Steam Workshop items that creators sent for their page on Renown.",
+		pages: pagesOf("creators", [["creators", "Queue", "/admin/creators"]]),
 	},
 	{
 		adminsOnly: true,

@@ -45,6 +45,7 @@
 //   MOCK_RECORDS=open                             see tools/dev-mock-records-gate.ts
 //   MOCK_APPLY=ready|needs|pending|declined|accepted|closed
 //                                                 see tools/dev-mock-applications.ts
+//   MOCK_CREATOR=maker|pending|declined|none      see tools/dev-mock-creators.ts
 //   MOCK_STAFF=admin|mod                          see tools/dev-mock-staff.ts
 //   MOCK_WORKSHOP=1                               the rotation runs the Steam
 //                                                 Workshop maps of the catalog
@@ -58,6 +59,7 @@ import { handleMockApplications } from "./dev-mock-applications";
 import { handleMockBirthday } from "./dev-mock-birthday";
 import { handleMockClassClears } from "./dev-mock-class-clears";
 import { handleMockCommunityGoals } from "./dev-mock-community-goals";
+import { handleMockCreators } from "./dev-mock-creators";
 import { handleMockCosmetics } from "./dev-mock-cosmetics";
 import { handleMockDailyDuty } from "./dev-mock-daily-duty";
 import { handleMockMatch } from "./dev-mock-debrief";
@@ -114,6 +116,7 @@ const urlOf = (request: Request) => new URL(request.url);
 const HANDLERS: readonly Handler[] = [
 	handleMockNotifications,
 	handleMockApplications,
+	handleMockCreators,
 	handleMockStaff,
 	(request, signedIn) => handleMockTrades(request, userOf(request, signedIn)),
 	(request, signedIn) =>
