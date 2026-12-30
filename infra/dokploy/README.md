@@ -262,7 +262,8 @@ No visitor needs a hard refresh after a deploy. The work is split:
   hidden or behind the game, never while a field has the keyboard, holds
   typing that was not sent, or the player is in the queue
   (`apps/web/src/lib/build-watch.ts`). A
-  chunk of code or styles that fails to load reloads the page at once, and up
+  script that fails to load is asked for once more. A chunk of code or styles
+  that still fails to load reloads the page at once, and up
   to twice more after 4 and 15 seconds when it still fails, as it can while a
   deploy swaps the site. Three times in five minutes is all, guarded in
   `sessionStorage` (`apps/web/src/lib/stale-code-guard.ts`). A page that works

@@ -36,11 +36,60 @@ function fakePage() {
 	return {
 		document: {
 			body: { append: (note: unknown) => notes.add(note) },
-			createElement: makes,
+			createElement: (tag: string) =>
+				tag === "script" ? new FakeScript() : makes(),
 		} as unknown as Document,
 		notes,
 		press: () => link?.(),
 	};
+}
+
+/** A script in a page: its attributes, its listeners, what comes after it. */
+class FakeScript {
+	readonly attributes: { name: string; value: string }[] = [];
+	readonly heard: string[] = [];
+	readonly tagName = "SCRIPT";
+	async = false;
+	next: FakeScript | null = null;
+	parentNode: object | null = null;
+	private readonly listeners = new Map<string, () => void>();
+
+	get src() {
+		return this.attributes.find(({ name }) => name === "src")?.value ?? "";
+	}
+	addEventListener(type: string, listener: () => void) {
+		this.listeners.set(type, listener);
+	}
+	after(next: FakeScript) {
+		next.parentNode = this.parentNode;
+		this.next = next;
+	}
+	/** What the browser does when the file came, or did not. */
+	answer(type: "error" | "load") {
+		this.listeners.get(type)?.();
+	}
+	dispatchEvent(event: Event) {
+		this.heard.push(event.type);
+	}
+	hasAttribute(wanted: string) {
+		return this.attributes.some(({ name }) => name === wanted);
+	}
+	remove() {
+		this.parentNode = null;
+	}
+	setAttribute(name: string, value: string) {
+		this.attributes.push({ name, value });
+	}
+}
+
+/** A script of the site in the page. */
+function builtScript() {
+	const script = new FakeScript();
+	script.parentNode = {};
+	script.async = true;
+	script.setAttribute("id", "_R_");
+	script.setAttribute("src", `${ORIGIN}/_next/static/chunks/2700-1a2b.js`);
+	return script;
 }
 
 /** Lets the reload that waits happen. */
@@ -222,6 +271,69 @@ describe("the stale-code guard", () => {
 		loadPage("b2").error(missingChunk);
 		expect(reloads).toBe(2);
 		expect(timers).toEqual([]);
+	});
+
+	test("a script the browser dropped is asked for again, and the page stays", () => {
+		const page = loadPage();
+		const first = builtScript();
+		let stopped = 0;
+		page.error({
+			stopImmediatePropagation: () => {
+				stopped += 1;
+			},
+			target: first,
+		});
+		expect(reloads).toBe(0);
+		// The site's code does not hear of it, and still finds the first one.
+		expect(stopped).toBe(1);
+		expect(first.parentNode).not.toBeNull();
+		const second = first.next;
+		expect(second?.src).toBe(first.src);
+		expect(second?.async).toBe(true);
+		expect(second?.hasAttribute("id")).toBe(false);
+		second?.answer("load");
+		expect(first.heard).toEqual(["load"]);
+		expect(reloads).toBe(0);
+	});
+
+	test("a file that was only asked for early does not reload the page", () => {
+		const page = loadPage();
+		for (const rel of ["preload", "modulepreload"]) {
+			page.error({
+				target: {
+					href: `${ORIGIN}/_next/static/chunks/webpack-1a2b.js`,
+					rel,
+					tagName: "LINK",
+				},
+			});
+		}
+		expect(reloads).toBe(0);
+		page.error({
+			target: {
+				href: `${ORIGIN}/_next/static/css/3c4d.css`,
+				rel: "stylesheet",
+				tagName: "LINK",
+			},
+		});
+		expect(reloads).toBe(1);
+	});
+
+	test("a script that fails again reloads the page, and is not asked for a third time", () => {
+		const page = loadPage();
+		const first = builtScript();
+		page.error({ target: first });
+		const second = first.next as FakeScript;
+		page.error({ target: second });
+		expect(second.next).toBeNull();
+		expect(second.parentNode).toBeNull();
+		expect(reloads).toBe(1);
+		// Whoever waits for the file hears it from the first one.
+		second.answer("error");
+		expect(first.heard).toEqual(["error"]);
+		page.error({ target: first });
+		expect(first.next).toBe(second);
+		expect(first.parentNode).toBeNull();
+		expect(reloads).toBe(1);
 	});
 
 	test("a CSS chunk, a ChunkLoadError and a failed dynamic import", () => {

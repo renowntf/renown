@@ -1,12 +1,14 @@
 // The stale-code guard: a page whose code is gone from the site (it is older
 // than the deploy, or a chunk failed to load) loads again at once, since it
-// is broken anyway. When that load misses a file too, as it can while a
-// deploy swaps the site, it tries twice more with a wait. The marks are kept
-// in sessionStorage (lib/fresh-build.ts nextReload), so a file that stays
-// missing never makes the page loop. A page that works and is in use never
-// loads again after a wait: the crash screen of the part that is missing
-// offers it. A page that did not start has no crash screen, so it gets a
-// note of its own (stuckNote).
+// is broken anyway. A script is asked for once more first (askAgain): now and
+// then the browser drops every script still on its way through the service
+// worker, though the site has them all (#864). When that load misses a file
+// too, as it can while a deploy swaps the site, it tries twice more with a
+// wait. The marks are kept in sessionStorage (lib/fresh-build.ts nextReload),
+// so a file that stays missing never makes the page loop. A page that works
+// and is in use never loads again after a wait: the crash screen of the part
+// that is missing offers it. A page that did not start has no crash screen,
+// so it gets a note of its own (stuckNote).
 //
 // It runs as an inline script at the top of every page (app/layout.tsx),
 // before any of the site's code: a chunk that the page's HTML names and
@@ -27,8 +29,10 @@ export interface GuardEvent {
 	error?: unknown;
 	message?: unknown;
 	reason?: unknown;
+	stopImmediatePropagation?: () => void;
 	target?: {
 		href?: unknown;
+		rel?: unknown;
 		remove?: () => void;
 		src?: unknown;
 		tagName?: unknown;
@@ -88,6 +92,36 @@ export function stuckNote(win: GuardWindow): void {
 }
 
 /**
+ * Asks once more for a script of the site that did not load. The page's code
+ * hears nothing of the first failure: the new script tells the first one how
+ * it went, as whoever waits for the file listens there. False when it was
+ * asked for again before. Uses nothing outside its own body, like the guard.
+ */
+export function askAgain(win: GuardWindow, failed: unknown): boolean {
+	const mark = "data-asked-again";
+	const first = failed as HTMLScriptElement;
+	if (!first.parentNode || first.hasAttribute(mark)) {
+		return false;
+	}
+	// A copy made by the browser would count as one that already ran.
+	const second = win.document.createElement("script");
+	for (const { name, value } of Array.from(first.attributes)) {
+		if (name !== "id") {
+			second.setAttribute(name, value);
+		}
+	}
+	second.async = first.async;
+	first.setAttribute(mark, "");
+	second.setAttribute(mark, "");
+	for (const type of ["load", "error"]) {
+		second.addEventListener(type, () => first.dispatchEvent(new Event(type)));
+	}
+	// After the first one, which is the one the site's code finds.
+	first.after(second);
+	return true;
+}
+
+/**
  * Listens for code of this build that fails to load and loads the page
  * again, once for each load of the page. Uses nothing outside its own body
  * and its arguments: its text is the inline script (staleCodeGuardScript).
@@ -98,7 +132,8 @@ export function staleCodeGuard(
 	next: typeof nextReload,
 	isStale: typeof isStaleCodeError,
 	isBuilt: typeof isBuiltCodeUrl,
-	note: typeof stuckNote
+	note: typeof stuckNote,
+	again: typeof askAgain
 ): void {
 	let asked = false;
 	let touched = false;
@@ -142,10 +177,20 @@ export function staleCodeGuard(
 			let file: unknown = null;
 			if (tag.toUpperCase() === "SCRIPT") {
 				file = target?.src;
-			} else if (tag.toUpperCase() === "LINK") {
+			} else if (
+				tag.toUpperCase() === "LINK" &&
+				// Only asked for early: the script or style that uses the file asks
+				// for it again.
+				target?.rel !== "preload" &&
+				target?.rel !== "modulepreload"
+			) {
 				file = target?.href;
 			}
 			if (typeof file === "string" && isBuilt(file, win.location.origin)) {
+				if (target?.src && again(win, target)) {
+					event.stopImmediatePropagation?.();
+					return;
+				}
 				// The site's code waits two minutes for a script that is still in
 				// the page, though it failed: without it, it asks for it again.
 				if (target?.src) {
@@ -168,5 +213,5 @@ export function staleCodeGuard(
 /** The inline script that starts the guard for a build. */
 export function staleCodeGuardScript(build: string): string {
 	const id = JSON.stringify(build).replaceAll("<", `${BACKSLASH}u003c`);
-	return `(${staleCodeGuard.toString()})(window,${id},${nextReload.toString()},${isStaleCodeError.toString()},${isBuiltCodeUrl.toString()},${stuckNote.toString()});`;
+	return `(${staleCodeGuard.toString()})(window,${id},${nextReload.toString()},${isStaleCodeError.toString()},${isBuiltCodeUrl.toString()},${stuckNote.toString()},${askAgain.toString()});`;
 }
