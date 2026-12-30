@@ -139,12 +139,14 @@ import { registerXpromoRoutes } from "./routes/xpromo";
 import { aiRequestSchema } from "./schemas";
 import { secondStepNews } from "./second-step-news";
 import { keepFinishedAppsAtStart } from "./second-step-tidy";
+import { readRequestSession } from "./services/auth";
 import { BootstrapCache } from "./services/bootstrap-cache";
 import { Database } from "./services/database";
 import { GameServers } from "./services/game-servers";
 import { PostMatch } from "./services/post-match";
 import { alertStaleStaffSync, STAFF_ALERT_EVERY } from "./staff-alert";
 import { STARTUP_INDEXES } from "./startup-indexes";
+import { setSteamNameStore, steamNameStore } from "./steam-name-store";
 import { lateRunRounds } from "./timer-late-runs";
 import { LOG_REDACT } from "./trace/secret-patterns";
 import {
@@ -170,7 +172,14 @@ initLogger({
 	redact: LOG_REDACT,
 });
 
-const identifyUser = createAuthMiddleware(auth as BetterAuthInstance, {
+// The log reads the session through the same read as the request's route.
+const sessions = {
+	api: {
+		getSession: ({ headers }: { headers: Headers }) =>
+			readRequestSession(headers),
+	},
+} as BetterAuthInstance;
+const identifyUser = createAuthMiddleware(sessions, {
 	exclude: ["/api/auth/**"],
 	maskEmail: true,
 });
@@ -224,6 +233,8 @@ for (const { error, maxSize, path } of BODY_LIMITS) {
 // Connecting Steam or joining two accounts of one person happens in the
 // sign-in routes; this moves the records the API keeps per account.
 setAccountDataHandler(accountDataHandler(client));
+// The public boards keep their mercs' Steam names over a restart.
+setSteamNameStore(steamNameStore(client));
 // A change to someone's two-step sign-in is logged, and the person is told.
 setSecondStepEvents((event) => secondStepNews(client, event, new Date()));
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));

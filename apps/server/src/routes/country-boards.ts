@@ -25,6 +25,7 @@ import {
 } from "../http";
 import { orDefault } from "../lib/or-default";
 import { Database } from "../services/database";
+import { sharedRead } from "../shared-read";
 import { readSteamCountries } from "../steam-friends";
 import { findSteamIdForUser } from "../store";
 
@@ -91,6 +92,12 @@ const QUERY_KEYS = [
 	"weapon",
 ] as const;
 
+/** One Nations board reads every merc on it, so requests share the read. */
+const readSharedNations = sharedRead(
+	({ scope, ...query }: z.infer<typeof nationsQuerySchema>) =>
+		readNations(scope, query)
+);
+
 export function registerCountryBoardRoutes(app: Hono<AppEnv>): void {
 	// Countries ranked on one board: the sum of each country's ten best mercs.
 	app.get(
@@ -110,8 +117,7 @@ export function registerCountryBoardRoutes(app: Hono<AppEnv>): void {
 					400,
 					"Invalid leaderboard query"
 				);
-				const { scope, ...rest } = query;
-				return c.json(yield* readNations(scope, rest), 200, PUBLIC);
+				return c.json(yield* readSharedNations(query), 200, PUBLIC);
 			})
 		)
 	);

@@ -2,10 +2,17 @@ import { env } from "@renown/env/server";
 import type { FriendsProblem, SteamFriendStatus } from "@renown/game-data";
 import { z } from "zod";
 
+import {
+	keepSteamNames,
+	readKeptSteamNames,
+	STEAM_NAME_KEEP_MS,
+} from "./steam-name-store";
+
 // A player's Steam friends, from Steam's Web API. Renown asks Steam only for
 // the signed-in player, keeps the answer in memory for a few minutes and
-// never stores it. The Web API key stays on the server: it is in no log and
-// in no answer.
+// never stores it. The one thing kept in the database is the public name and
+// picture of a merc on a public board (steam-name-store.ts). The Web API key
+// stays on the server: it is in no log and in no answer.
 
 const STEAM_API = "https://api.steampowered.com";
 const STEAM_ID = /^[0-9]{17}$/;
@@ -18,7 +25,7 @@ const PROBLEM_TTL_MS = 30_000;
 /** A friend's name, picture and status are read again after this long. */
 const SUMMARY_TTL_MS = 120_000;
 /** A board shows a name this old while it is read again. */
-const BOARD_SUMMARY_TTL_MS = 21_600_000;
+const BOARD_SUMMARY_TTL_MS = STEAM_NAME_KEEP_MS;
 /** Steam takes this many ids in one GetPlayerSummaries call. */
 const SUMMARY_BATCH = 100;
 /** Above this many remembered entries the old ones are dropped. */
@@ -81,8 +88,12 @@ const friendsOf = new Map<string, { at: number; value: FriendIds }>();
 const summaryOf = new Map<string, { at: number; value: FriendSummary }>();
 /** Accounts Steam answered nothing about, and when. */
 const unknownAt = new Map<string, { at: number; value: null }>();
+/** Accounts Steam did not answer about, because the call failed, and when. */
+const failedAt = new Map<string, { at: number; value: null }>();
 /** Accounts being read again behind a board that is already out. */
 const refreshing = new Set<string>();
+/** Accounts a board waits for now: the next board waits for the same read. */
+const asking = new Map<string, Promise<ReadonlyMap<string, FriendSummary>>>();
 
 /** A clock that was set back must not make an old answer look new. */
 function isFresh(age: number, ttl: number): boolean {
@@ -225,6 +236,10 @@ export async function readSummaries(
 	});
 	const parsed = summariesSchema.safeParse(answer.body);
 	if (!parsed.success) {
+		forget(failedAt);
+		for (const id of missing) {
+			failedAt.set(id, { at: now, value: null });
+		}
 		return found;
 	}
 	forget(summaryOf);
@@ -252,12 +267,77 @@ export async function readSummaries(
 	return found;
 }
 
+/** readSummaries for mercs on a board: their names are kept as well. */
+async function readAndKeep(
+	steamIds: readonly string[],
+	now: number
+): Promise<ReadonlyMap<string, FriendSummary>> {
+	const read = await readSummaries(steamIds, now);
+	keepSteamNames(
+		[...read.values()].map((summary) => ({
+			_id: summary.steamId,
+			at: new Date(summaryOf.get(summary.steamId)?.at ?? now),
+			image: summary.image,
+			name: summary.displayName,
+		}))
+	);
+	return read;
+}
+
+/** Mercs not in memory: from the database, and only the rest from Steam. */
+async function lookUp(
+	steamIds: readonly string[],
+	now: number
+): Promise<ReadonlyMap<string, FriendSummary>> {
+	const kept = new Map<string, FriendSummary>();
+	for (const row of await readKeptSteamNames(steamIds, now)) {
+		const value: FriendSummary = {
+			displayName: row.name,
+			image: steamAvatar(row.image),
+			status: "offline",
+			steamId: row._id,
+		};
+		kept.set(row._id, value);
+		if (!summaryOf.has(row._id)) {
+			// Never new here: whoever shows a status still asks Steam for it.
+			const at = Math.min(row.at.getTime(), now - SUMMARY_TTL_MS);
+			summaryOf.set(row._id, { at, value });
+		}
+	}
+	const unread = steamIds.filter((id) => !kept.has(id));
+	return unread.length > 0
+		? new Map([...kept, ...(await readAndKeep(unread, now))])
+		: kept;
+}
+
+/** lookUp, with one read for all the boards that wait for a merc at once. */
+async function lookUpTogether(
+	steamIds: readonly string[],
+	now: number
+): Promise<ReadonlyMap<string, FriendSummary>> {
+	const fresh = steamIds.filter((id) => !asking.has(id));
+	if (fresh.length > 0) {
+		const read = lookUp(fresh, now).finally(() => {
+			for (const id of fresh) {
+				asking.delete(id);
+			}
+		});
+		for (const id of fresh) {
+			asking.set(id, read);
+		}
+	}
+	const reads = new Set(steamIds.flatMap((id) => asking.get(id) ?? []));
+	const answers = await Promise.all(reads);
+	return new Map(answers.flatMap((answer) => [...answer]));
+}
+
 /**
  * readSummaries for a public board, which shows names and pictures and no
- * status: it does not wait for Steam for a merc whose name is known. One
- * read a while ago is shown as it is and read again behind the answer; only
- * a merc never read is waited for. An account Steam says nothing about is
- * not asked for again at once.
+ * status: it does not wait for Steam for a merc whose name is known, in
+ * memory or in the database. One read a while ago is shown as it is and read
+ * again behind the answer; only a merc never read is waited for. An account
+ * Steam says nothing about, or a call that failed, is not tried again at
+ * once.
  */
 export async function readBoardSummaries(
 	steamIds: readonly string[],
@@ -268,22 +348,30 @@ export async function readBoardSummaries(
 	const old: string[] = [];
 	for (const id of steamIds) {
 		const known = summaryOf.get(id);
+		const failed = failedAt.get(id);
+		const hasFailed = failed && isFresh(now - failed.at, PROBLEM_TTL_MS);
 		if (known && isFresh(now - known.at, BOARD_SUMMARY_TTL_MS)) {
 			found.set(id, known.value);
-			if (!(isFresh(now - known.at, SUMMARY_TTL_MS) || refreshing.has(id))) {
+			const isNew = isFresh(now - known.at, SUMMARY_TTL_MS);
+			if (!(isNew || hasFailed || refreshing.has(id))) {
 				old.push(id);
 			}
 			continue;
 		}
 		const unknown = unknownAt.get(id);
-		if (!(unknown && isFresh(now - unknown.at, SUMMARY_TTL_MS))) {
+		const isUnknown = unknown && isFresh(now - unknown.at, SUMMARY_TTL_MS);
+		if (!(hasFailed || isUnknown)) {
 			missing.push(id);
 		}
 	}
 	refreshBehind(old.slice(0, SUMMARY_BATCH), now);
 	if (missing.length > 0) {
-		for (const [id, summary] of await readSummaries(missing, now)) {
-			found.set(id, summary);
+		const read = await lookUpTogether(missing, now);
+		for (const id of missing) {
+			const summary = read.get(id);
+			if (summary) {
+				found.set(id, summary);
+			}
 		}
 	}
 	return found;
@@ -297,7 +385,7 @@ function refreshBehind(steamIds: readonly string[], now: number): void {
 	for (const id of steamIds) {
 		refreshing.add(id);
 	}
-	void readSummaries(steamIds, now)
+	void readAndKeep(steamIds, now)
 		.catch(() => undefined)
 		.finally(() => {
 			for (const id of steamIds) {
@@ -358,5 +446,7 @@ export function forgetSteamFriends(): void {
 	friendsOf.clear();
 	summaryOf.clear();
 	unknownAt.clear();
+	failedAt.clear();
 	refreshing.clear();
+	asking.clear();
 }

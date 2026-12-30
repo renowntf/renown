@@ -187,16 +187,15 @@ async function readFriends(
 		({ friend }) =>
 			`${friend._id}:${birthdayWeek(friend.birthday, now).year}:${steamId}`
 	);
-	const names = await nameFriends(friends.map(({ friend }) => friend._id));
-	const sent = new Set(
-		(
-			await db
-				.collection<StoredSlice>(BIRTHDAY_CAKE)
-				.find({ _id: { $in: sentIds } })
-				.limit(sentIds.length)
-				.toArray()
-		).map((slice) => slice._id)
-	);
+	const [names, slices] = await Promise.all([
+		nameFriends(friends.map(({ friend }) => friend._id)),
+		db
+			.collection<StoredSlice>(BIRTHDAY_CAKE)
+			.find({ _id: { $in: sentIds } })
+			.limit(sentIds.length)
+			.toArray(),
+	]);
+	const sent = new Set(slices.map((slice) => slice._id));
 	return friends.map(({ friend }, index) => {
 		const summary = names.get(friend._id);
 		return {
@@ -216,14 +215,10 @@ export async function readBirthdayStatus(
 	friends: { ids: readonly string[]; name: FriendNamer },
 	now: Date
 ): Promise<BirthdayStatus> {
-	const stored = await readStored(db, steamId);
-	const friendList = await readFriends(
-		db,
-		steamId,
-		friends.ids,
-		friends.name,
-		now
-	);
+	const [stored, friendList] = await Promise.all([
+		readStored(db, steamId),
+		readFriends(db, steamId, friends.ids, friends.name, now),
+	]);
 	if (!stored) {
 		return {
 			birthday: null,

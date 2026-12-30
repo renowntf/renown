@@ -66,6 +66,10 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 		knownSeasonNumber?: number | null,
 		options: LeaderboardReadOptions = {}
 	) {
+		if (options.only?.length === 0) {
+			// A country or a region without mercs: nobody can be on the board.
+			return [];
+		}
 		const database = yield* Database;
 		// A map board is the Mission board of one map: each merc once, at
 		// their fastest clear of any of its missions.
@@ -129,15 +133,27 @@ export const readLeaderboardEntries = Effect.fn("readLeaderboardEntries")(
 			// A country view, a map board or a Nations read shows no stand-ins.
 			return options.only || options.limit ? [] : defaultBoard(scope);
 		}
-		return yield* entriesWithCountries(
-			yield* withPodiumClasses(
-				yield* withSteamNames(
-					(scope === "career" || scope === "season") && !options.limit
-						? yield* withLevelsNow(entries, scope, season)
-						: entries
-				)
-			)
+		const ranked =
+			(scope === "career" || scope === "season") && !options.limit
+				? yield* withLevelsNow(entries, scope, season)
+				: entries;
+		// The places stand now; what is shown beside them is read side by side.
+		const [named, classed, placed] = yield* Effect.all(
+			[
+				withSteamNames(ranked),
+				withPodiumClasses(ranked),
+				entriesWithCountries(ranked),
+			],
+			{ concurrency: "unbounded" }
 		);
+		return placed.map((entry, index) => {
+			const classId = classed[index]?.classId;
+			return {
+				...entry,
+				displayName: named[index]?.displayName ?? entry.displayName,
+				...(classId === undefined ? {} : { classId }),
+			};
+		});
 	}
 );
 

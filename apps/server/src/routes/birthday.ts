@@ -17,6 +17,7 @@ import {
 	sendCakeSlice,
 	unwrapCakeSlice,
 } from "../birthday-store";
+import type { ApiError } from "../errors";
 import {
 	type AppContext,
 	type AppEnv,
@@ -29,7 +30,7 @@ import {
 	route,
 } from "../http";
 import { Database } from "../services/database";
-import { readFriendIds, readSummaries } from "../steam-friends";
+import { readBoardSummaries, readFriendIds } from "../steam-friends";
 import { requireSteamId } from "../steam-required";
 import { readRenownConfig } from "../store";
 import { requireOwnSite } from "./queue";
@@ -65,11 +66,11 @@ const cakeBodySchema = z
 	.strict();
 const unwrapBodySchema = z.object({ steamId: STEAM_ID }).strict();
 
-/** Steam names for the friends list, with the API's own memory of them. */
+/** Steam names for the friends list. Known ones do not wait for Steam. */
 const nameFriends =
 	(now: number): FriendNamer =>
 	async (steamIds) => {
-		const summaries = await readSummaries(steamIds, now);
+		const summaries = await readBoardSummaries(steamIds, now);
 		return new Map(
 			[...summaries.values()].map((summary) => [
 				summary.steamId,
@@ -94,14 +95,22 @@ const requireMerc = Effect.fnUntraced(function* (c: AppContext) {
 	};
 });
 
-/** The status answer, with friends from Steam when Steam can be asked. */
+/**
+ * The status answer, with friends from Steam when Steam can be asked. What
+ * must be written before the status is read goes in `first`; Steam is asked
+ * for the friends meanwhile.
+ */
 const statusAnswer = Effect.fnUntraced(function* (
 	c: AppContext,
-	steamId: string
+	steamId: string,
+	first: Effect.Effect<void, ApiError> = Effect.void
 ) {
 	const database = yield* Database;
 	const now = yield* Clock.currentTimeMillis;
-	const friends = yield* Effect.promise(() => readFriendIds(steamId, now));
+	const [friends] = yield* Effect.all(
+		[Effect.promise(() => readFriendIds(steamId, now)), first],
+		{ concurrency: "unbounded" }
+	);
 	const status = yield* database
 		.run((db) =>
 			readBirthdayStatus(
@@ -123,10 +132,13 @@ export function registerBirthdayRoutes(app: Hono<AppEnv>): void {
 				const database = yield* Database;
 				const merc = yield* requireMerc(c);
 				const now = new Date(yield* Clock.currentTimeMillis);
-				yield* database
-					.run((db) => repairBirthdayCrate(db, merc.steamId, now))
-					.pipe(orUnavailable(UNAVAILABLE));
-				return yield* statusAnswer(c, merc.steamId);
+				return yield* statusAnswer(
+					c,
+					merc.steamId,
+					database
+						.run((db) => repairBirthdayCrate(db, merc.steamId, now))
+						.pipe(orUnavailable(UNAVAILABLE))
+				);
 			})
 		)
 	);

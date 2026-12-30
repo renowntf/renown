@@ -61,6 +61,10 @@ test("the live matches and the servers' heartbeats have theirs from the start", 
 	expect(made).toContain("renown_server_heartbeats serverId:1");
 });
 
+test("kept Steam names expire by index", async () => {
+	expect(await madeIndexes()).toContain("renown_steam_names at:1");
+});
+
 test("every ranked board has an index in its own order", async () => {
 	const made = await madeIndexes();
 	// The highest value first, and on the Mission board the lowest time; the

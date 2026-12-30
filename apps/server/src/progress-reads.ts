@@ -286,21 +286,28 @@ export async function latestProgressOf(
 /**
  * A merc's progress across every game server they synced from and the site:
  * the newest row, with the XP, stats and tokens added up (mergeServerProgress).
+ * A caller that needs the XP only reads `XP_FIELDS`.
  */
 export async function latestServerProgress(
 	db: Db,
 	steamId: string,
-	seasonNumber?: number | null
+	seasonNumber?: number | null,
+	fields?: typeof XP_FIELDS
 ): Promise<StoredServerProgress | undefined> {
-	return (await latestProgressOf(db, [steamId], seasonNumber)).get(steamId);
+	const found = await latestProgressOf(db, [steamId], seasonNumber, fields);
+	return found.get(steamId);
 }
 
 /** `latestServerProgress` as an Effect for handlers. */
 export const findLatestServerProgress = Effect.fn("findLatestServerProgress")(
-	function* (steamId: string, seasonNumber?: number | null) {
+	function* (
+		steamId: string,
+		seasonNumber?: number | null,
+		fields?: typeof XP_FIELDS
+	) {
 		const database = yield* Database;
 		return yield* database.run((db) =>
-			latestServerProgress(db, steamId, seasonNumber)
+			latestServerProgress(db, steamId, seasonNumber, fields)
 		);
 	}
 );

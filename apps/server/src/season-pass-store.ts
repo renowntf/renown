@@ -27,7 +27,7 @@ import { REWARD_GRANTS, type StoredRewardGrant } from "./birthday-store";
 import { addDutyRerolls, hasRerollRoom } from "./daily-duty-store";
 import { nonNegativeNumber } from "./domain";
 import { insertOnce } from "./lib/mongo-once";
-import { latestServerProgress } from "./progress-reads";
+import { latestServerProgress, XP_FIELDS } from "./progress-reads";
 import { Database } from "./services/database";
 import { seasonInForce } from "./tunables-store";
 
@@ -200,7 +200,12 @@ export async function readSeasonXp(
 	steamId: string,
 	seasonNumber: number
 ): Promise<number> {
-	const progress = await latestServerProgress(db, steamId, seasonNumber);
+	const progress = await latestServerProgress(
+		db,
+		steamId,
+		seasonNumber,
+		XP_FIELDS
+	);
 	return isCurrentSeasonProgress(progress?.seasonNumber, seasonNumber)
 		? Math.floor(nonNegativeNumber(progress?.xp?.season))
 		: 0;
@@ -230,9 +235,11 @@ export async function readSeasonPassState(
 	now: Date
 ): Promise<SeasonPassAnswer> {
 	const { pass, season } = currentSeasonPass(config, now);
-	const xp = steamId ? await readSeasonXp(db, steamId, season.number) : 0;
+	const [xp, claims] = await Promise.all([
+		steamId ? readSeasonXp(db, steamId, season.number) : 0,
+		steamId ? readClaims(db, steamId) : [],
+	]);
 	const progress = passProgress(config, pass, xp);
-	const claims = steamId ? await readClaims(db, steamId) : [];
 	const items: SeasonPassItem[] = [];
 	for (const claim of claims) {
 		if (claim.season && claim.cosmeticId && items.length < ITEMS_MAX) {

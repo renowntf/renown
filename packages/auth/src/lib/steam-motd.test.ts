@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { sleep } from "bun";
 
 mock.module("@renown/db", () => ({ client: {} }));
 mock.module("@renown/env/server", () => ({
@@ -155,6 +156,59 @@ test("a fresh ticket signs a new merc in once, as its own Steam account", async 
 	expect(again.status).toBe(401);
 	expect(sessionCookieOf(again)).toBeUndefined();
 	expect(database.session).toHaveLength(1);
+});
+
+/** Steam's public profile page of the test merc, with this name. */
+function steamProfile(name: string): Response {
+	return new Response(
+		`<profile><steamID64>${STEAM_ID}</steamID64><steamID><![CDATA[${name}]]></steamID></profile>`
+	);
+}
+
+/** Steam that answers only when the test says so. */
+function slowSteam() {
+	const answer = Promise.withResolvers<Response>();
+	globalThis.fetch = Object.assign(() => answer.promise, {
+		preconnect: originalFetch.preconnect,
+	});
+	return answer;
+}
+
+test("a merc with an account signs in without waiting for Steam", async () => {
+	await exchange(await mintTicket());
+	const steam = slowSteam();
+	const response = await exchange(await mintTicket());
+	expect(response.status).toBe(200);
+	expect(sessionCookieOf(response)).toBeTruthy();
+	expect(database.user[0]?.name).toBe("Steam 001214");
+
+	// Steam's answer comes later and still reaches the account.
+	steam.resolve(steamProfile("Example Scout"));
+	await sleep(20);
+	expect(database.user[0]?.name).toBe("Example Scout");
+	expect(database.user).toHaveLength(1);
+});
+
+test("a profile that cannot be saved after the sign-in breaks nothing", async () => {
+	await exchange(await mintTicket());
+	const steam = slowSteam();
+	const response = await exchange(await mintTicket());
+	expect(response.status).toBe(200);
+	// The account is gone by the time Steam answers.
+	database.user.length = 0;
+	steam.resolve(steamProfile("Example Scout"));
+	await sleep(20);
+	expect(database.user).toHaveLength(0);
+});
+
+test("a new account waits for the name Steam gives", async () => {
+	const steam = slowSteam();
+	const signIn = exchange(await mintTicket());
+	await sleep(20);
+	expect(database.session).toHaveLength(0);
+	steam.resolve(steamProfile("Example Medic"));
+	expect((await signIn).status).toBe(200);
+	expect(database.user[0]?.name).toBe("Example Medic");
 });
 
 test("an expired ticket is refused", async () => {

@@ -1,9 +1,21 @@
 import { auth } from "@renown/auth";
 import { Context, Effect, Layer } from "effect";
 
+import { oncePerRequest } from "../request-session";
+
 export type AuthSession = NonNullable<
 	Awaited<ReturnType<typeof auth.api.getSession>>
 >;
+
+/**
+ * The session of a request, read once for its log and its route. A sign-in or
+ * sign-out is a request of its own (/api/auth/*) that Better Auth answers, so
+ * no answer here is older than the request it belongs to.
+ */
+export const readRequestSession = oncePerRequest(
+	async (headers): Promise<AuthSession | null> =>
+		await auth.api.getSession({ headers })
+);
 
 /** Better Auth sessions, read from the cookies of a request. */
 export class Auth extends Context.Service<
@@ -16,8 +28,7 @@ export class Auth extends Context.Service<
 	static readonly layer = Layer.succeed(
 		Auth,
 		Auth.of({
-			session: (headers) =>
-				Effect.promise(() => auth.api.getSession({ headers })),
+			session: (headers) => Effect.promise(() => readRequestSession(headers)),
 		})
 	);
 }

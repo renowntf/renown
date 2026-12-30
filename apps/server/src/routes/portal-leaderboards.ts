@@ -1,6 +1,7 @@
 import { isLevelBoardScope } from "@renown/game-data";
 import { Effect } from "effect";
 import type { Hono } from "hono";
+import type { z } from "zod";
 
 import { type AppEnv, decode, refuse, route } from "../http";
 import {
@@ -9,8 +10,41 @@ import {
 } from "../level-boards-store";
 import { boardMercs, boardView } from "../region-store";
 import { leaderboardQuerySchema } from "../schemas";
+import { sharedRead } from "../shared-read";
 import { readLeaderboardEntries } from "../store";
 import { PUBLIC_BRIEF } from "./portal-headers";
+
+type LeaderboardQuery = z.infer<typeof leaderboardQuerySchema>;
+
+/**
+ * One board's entries. Any board, any scope: with a filter only one country's
+ * or one region's mercs (region-store.ts). Every entry carries `country`.
+ * Requests for the same board at the same moment share the read.
+ */
+const readBoardEntries = sharedRead((query: LeaderboardQuery) =>
+	Effect.gen(function* () {
+		const only = yield* boardMercs(query);
+		if (isLevelBoardScope(query.scope)) {
+			// Class levels, weapon levels and their sums (level-boards-store.ts).
+			const target = { classId: query.class, weaponId: query.weapon };
+			return yield* boardView(
+				yield* readLevelBoardEntries(query.scope, target, only),
+				query
+			);
+		}
+		const filter: Record<string, string> = {};
+		if (query.map) {
+			filter.mapId = query.map;
+		}
+		if (query.mode) {
+			filter.mode = query.mode;
+		}
+		return yield* boardView(
+			yield* readLeaderboardEntries(query.scope, filter, undefined, { only }),
+			query
+		);
+	})
+);
 
 /** Every public leaderboard: records, levels, class and weapon levels. */
 export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
@@ -36,15 +70,10 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 					400,
 					"Invalid leaderboard query"
 				);
-				// Any board, any scope: only one country's or one region's
-				// mercs (region-store.ts). Every entry carries `country`.
-				const only = yield* boardMercs(query);
 				if (query.scope === "map" && !query.map) {
 					return yield* refuse(400, "A map board needs a map");
 				}
 				if (isLevelBoardScope(query.scope)) {
-					// Class levels, weapon levels and their sums
-					// (level-boards-store.ts).
 					const target = { classId: query.class, weaponId: query.weapon };
 					if (!isLevelBoardTarget(query.scope, target)) {
 						return yield* refuse(400, "Invalid leaderboard query");
@@ -52,10 +81,7 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 					return c.json(
 						{
 							...(query.class ? { class: query.class } : {}),
-							entries: yield* boardView(
-								yield* readLevelBoardEntries(query.scope, target, only),
-								query
-							),
+							entries: yield* readBoardEntries(query),
 							...(query.region ? { region: query.region } : {}),
 							scope: query.scope,
 							...(query.weapon ? { weapon: query.weapon } : {}),
@@ -64,22 +90,10 @@ export function registerLeaderboardRoute(app: Hono<AppEnv>): void {
 						PUBLIC_BRIEF
 					);
 				}
-				const filter: Record<string, string> = {};
-				if (query.map) {
-					filter.mapId = query.map;
-				}
-				if (query.mode) {
-					filter.mode = query.mode;
-				}
 				return c.json(
 					{
 						...(query.country ? { country: query.country } : {}),
-						entries: yield* boardView(
-							yield* readLeaderboardEntries(query.scope, filter, undefined, {
-								only,
-							}),
-							query
-						),
+						entries: yield* readBoardEntries(query),
 						...(query.region ? { region: query.region } : {}),
 						scope: query.scope,
 					},

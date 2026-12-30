@@ -7,7 +7,7 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import { z } from "zod";
 
 import { motdDestination, withMotdFlag } from "./steam-openid-verify";
-import { findOrCreateSteamUser, startSession } from "./steam-user";
+import { signInSteamUser } from "./steam-user";
 
 // MOTD sign-in: a merc who opens a Renown page in TF2's MOTD window lands on
 // the site signed in as their own Steam account.
@@ -79,7 +79,7 @@ async function spendTicket(
 	if (!record || typeof record.steamId !== "string") {
 		return null;
 	}
-	await startSession(ctx, await findOrCreateSteamUser(ctx, record.steamId));
+	await signInSteamUser(ctx, record.steamId);
 	return webURL(motdDestination(record));
 }
 

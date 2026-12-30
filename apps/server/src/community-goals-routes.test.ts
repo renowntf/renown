@@ -3,6 +3,7 @@ import {
 	type CommunityGoalDefinition,
 	rotationWeeklyGoal,
 } from "@renown/game-data";
+import type { Db } from "mongodb";
 
 import {
 	counts,
@@ -16,6 +17,7 @@ import {
 } from "./community-goals-fixtures";
 import {
 	database,
+	db,
 	MISSION,
 	request,
 	setClock,
@@ -27,6 +29,10 @@ import {
 // Community goals through the API: tallies from syncs and reading the goals.
 
 useCommunityGoalRoutes(merc, other);
+
+const { forgetCommunityBoards, readCommunityBoard } = await import(
+	"./community-goals-board"
+);
 
 describe("Tallies from syncs", () => {
 	test("each sync adds only what is new; a resent or stale sync adds nothing", async () => {
@@ -198,6 +204,34 @@ describe("Reading the goals", () => {
 		expect(weeklyOf((await goals()).entries).me).toBeNull();
 		const answer = await request("/api/renown/community-goals");
 		expect(await answer.json()).toMatchObject({ needsSteam: true });
+	});
+
+	test("requests at the same moment wait for one board", async () => {
+		const asked: string[] = [];
+		const counted = {
+			collection: (name: string) => {
+				asked.push(name);
+				return database.collection(name);
+			},
+		} as unknown as Db;
+		const goal = rotationWeeklyGoal(WEDNESDAY);
+		const read = () => readCommunityBoard(counted, goal, WEDNESDAY);
+		const [first, second] = await Promise.all([read(), read()]);
+		expect(second).toBe(first);
+		const builds = asked.filter((name) => name === "renown_community_tallies");
+		expect(builds).toHaveLength(1);
+		expect(await read()).toBe(first);
+	});
+
+	test("a board from before a new count is neither joined nor kept", async () => {
+		const goal = rotationWeeklyGoal(WEDNESDAY);
+		const read = () => readCommunityBoard(db, goal, WEDNESDAY);
+		const before = read();
+		// A sync adds its counts while the first board is worked out.
+		forgetCommunityBoards();
+		const after = read();
+		expect(await after).not.toBe(await before);
+		expect(await read()).toBe(await after);
 	});
 
 	test("Admin's goals replace the defaults", async () => {

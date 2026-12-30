@@ -2,7 +2,7 @@ import type { Db } from "mongodb";
 
 import { readServerRows } from "./contract-share";
 import { LEVELS_COLLECTION, levelFiguresOf } from "./levels-store";
-import { mergeServerProgress } from "./progress-reads";
+import { mergeServerProgress, XP_FIELDS } from "./progress-reads";
 import { idsOfServer } from "./renamed-servers";
 
 // One level on every game server (#133): each server keeps its own XP for a
@@ -33,7 +33,7 @@ export async function readXpShare(
 	seasonNumber: number
 ): Promise<XpShare> {
 	const [rows, levels] = await Promise.all([
-		readServerRows(db, steamId, serverId),
+		readServerRows(db, steamId, serverId, XP_FIELDS),
 		db
 			.collection<{ _id: string; servers?: Record<string, unknown> }>(
 				LEVELS_COLLECTION

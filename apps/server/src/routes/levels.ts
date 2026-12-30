@@ -11,6 +11,7 @@ import {
 	route,
 } from "../http";
 import { emptyLevels, readLevels } from "../levels-store";
+import { XP_FIELDS } from "../progress-reads";
 import { Database } from "../services/database";
 import {
 	findLatestServerProgress,
@@ -52,9 +53,11 @@ const levelsOf = Effect.fn("levelsOf")(function* (steamId: string) {
 	const config = yield* readRenownConfig;
 	const values = effectiveTunables(config);
 	const now = new Date(yield* Clock.currentTimeMillis);
-	const latest = yield* findLatestServerProgress(steamId).pipe(
-		orUnavailable(UNAVAILABLE)
-	);
+	const latest = yield* findLatestServerProgress(
+		steamId,
+		undefined,
+		XP_FIELDS
+	).pipe(orUnavailable(UNAVAILABLE));
 	return yield* database
 		.run((db) =>
 			readLevels(

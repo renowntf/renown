@@ -19,6 +19,7 @@ import {
 	type StoredVote,
 } from "./community-goals-model";
 import { isFresh } from "./lib/fresh";
+import { inFlight } from "./lib/in-flight";
 import { isRecord } from "./lib/stored-values";
 import { readBoardSummaries } from "./steam-friends";
 
@@ -111,14 +112,15 @@ export async function workOutFight(
 	until: number,
 	open: boolean
 ): Promise<CommunityFight> {
-	const votes = await readVotes(db, goal.id);
-	const community = (
-		await db
+	const [votes, tallies] = await Promise.all([
+		readVotes(db, goal.id),
+		db
 			.collection<StoredTally>(COMMUNITY_TALLIES)
 			.find(tallyFilter(goal, until, open))
 			.sort({ at: 1 })
-			.toArray()
-	).map((row) => asTally(row, until));
+			.toArray(),
+	]);
+	const community = tallies.map((row) => asTally(row, until));
 	return {
 		state: computeCommunityGoal(goal, community, until, { votes }),
 		votes,
@@ -134,12 +136,14 @@ export async function workOutBoard(
 	fight?: CommunityFight
 ): Promise<CommunityBoard> {
 	const filter = tallyFilter(goal, until, open);
-	const { state, votes } = fight ?? (await workOutFight(db, goal, until, open));
-	const rows = await db
-		.collection<StoredTally>(COMMUNITY_MERC_TALLIES)
-		.find(filter)
-		.limit(MERC_ROW_LIMIT)
-		.toArray();
+	const [{ state, votes }, rows] = await Promise.all([
+		fight ?? workOutFight(db, goal, until, open),
+		db
+			.collection<StoredTally>(COMMUNITY_MERC_TALLIES)
+			.find(filter, { projection: { at: 1, counts: 1, steamId: 1 } })
+			.limit(MERC_ROW_LIMIT)
+			.toArray(),
+	]);
 	const byMerc = new Map<string, CommunityTally[]>();
 	for (const row of rows) {
 		if (typeof row.steamId !== "string") {
@@ -169,13 +173,25 @@ export async function workOutBoard(
 }
 
 const boards = new Map<string, CommunityBoard>();
+const building = inFlight<CommunityBoard>();
+/** How often the kept answers were dropped. */
+let dropped = 0;
 
-/** Drops every kept answer. After counts or votes change, and for tests. */
+/**
+ * Drops every kept answer. After counts or votes change, and for tests. An
+ * answer being worked out now can miss the change: whoever waits for it gets
+ * it, but nobody joins it any more and it is not kept.
+ */
 export function forgetCommunityBoards(): void {
+	dropped += 1;
 	boards.clear();
+	building.forget();
 }
 
-/** The fight as the page shows it, kept for a few seconds. */
+/**
+ * The fight as the page shows it, kept for a few seconds. Requests at the same
+ * moment wait for one answer.
+ */
 export async function readCommunityBoard(
 	db: Db,
 	goal: CommunityGoalDefinition,
@@ -186,12 +202,17 @@ export async function readCommunityBoard(
 	if (kept && isFresh(kept.at, now, BOARD_TTL_MS)) {
 		return kept;
 	}
-	const board = await workOutBoard(db, goal, now, true);
-	if (boards.size > 32) {
-		boards.clear();
-	}
-	boards.set(key, board);
-	return board;
+	return await building.share(key, async () => {
+		const before = dropped;
+		const board = await workOutBoard(db, goal, now, true);
+		if (before === dropped) {
+			if (boards.size > 32) {
+				boards.clear();
+			}
+			boards.set(key, board);
+		}
+		return board;
+	});
 }
 
 export interface CommunityGoalAnswer {
@@ -230,18 +251,22 @@ export async function communityGoalAnswer(
 	now: number
 ): Promise<CommunityGoalAnswer> {
 	const top = board.ranking.slice(0, COMMUNITY_TOP);
-	const names = await readBoardSummaries(
-		top.map((entry) => entry.steamId),
-		now
-	).catch(() => new Map<string, { displayName: string }>());
+	const week = communityWeekAt(goal, now);
+	const [names, vote] = await Promise.all([
+		readBoardSummaries(
+			top.map((entry) => entry.steamId),
+			now
+		).catch(() => new Map<string, { displayName: string }>()),
+		steamId
+			? db
+					.collection<StoredVote>(COMMUNITY_VOTES)
+					.findOne({ _id: communityVoteId(goal.id, week, steamId) })
+			: null,
+	]);
 	let me: CommunityGoalAnswer["me"] = null;
 	if (steamId) {
 		const place = board.ranking.findIndex((entry) => entry.steamId === steamId);
 		const mine = place >= 0 ? board.ranking[place] : undefined;
-		const week = communityWeekAt(goal, now);
-		const vote = await db
-			.collection<StoredVote>(COMMUNITY_VOTES)
-			.findOne({ _id: communityVoteId(goal.id, week, steamId) });
 		me = {
 			bySource: mine?.bySource ?? {},
 			damage: mine?.damage ?? 0,

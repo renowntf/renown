@@ -4,6 +4,7 @@ import type { CreateIndexesOptions, IndexSpecification } from "mongodb";
 import { INVENTORY_LOG, INVENTORY_LOG_DAYS } from "./inventory-log";
 import { LOADOUT_COLLECTION } from "./loadout-store";
 import { Database } from "./services/database";
+import { STEAM_NAME_KEEP_MS, STEAM_NAMES } from "./steam-name-store";
 import { TOKEN_GRANTS } from "./token-grants-model";
 
 /** Collection, index keys and options of each read index. */
@@ -40,6 +41,8 @@ const READ_INDEXES: readonly (readonly [
 	],
 	// A merc's payouts a game server has not answered for (payout-delivery.ts).
 	["renown_payout_deliveries", { steamId: 1 }],
+	// A merc's public Steam name. It goes when no board shows it any more.
+	[STEAM_NAMES, { at: 1 }, { expireAfterSeconds: STEAM_NAME_KEEP_MS / 1000 }],
 	// A merc's tokens from the site (token-grants.ts).
 	[TOKEN_GRANTS, { steamId: 1 }],
 	// Ranked leaderboards.

@@ -70,8 +70,10 @@ export interface BoardFilter {
 export const boardMercs = Effect.fn("boardMercs")(function* (
 	filter: BoardFilter
 ) {
-	const inCountry = yield* countryMercs(filter.country);
-	const inRegion = yield* regionMercs(filter.region);
+	const [inCountry, inRegion] = yield* Effect.all(
+		[countryMercs(filter.country), regionMercs(filter.region)],
+		{ concurrency: "unbounded" }
+	);
 	if (!(inCountry && inRegion)) {
 		return inCountry ?? inRegion;
 	}

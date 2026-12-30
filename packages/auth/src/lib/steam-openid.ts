@@ -24,11 +24,7 @@ import {
 	verifySteamResponse,
 } from "./steam-openid-verify";
 import { isSteamUser } from "./steam-profile";
-import {
-	findOrCreateSteamUser,
-	isSteamStandInEmail,
-	startSession,
-} from "./steam-user";
+import { isSteamStandInEmail, signInSteamUser } from "./steam-user";
 
 /** The state of a sign-in that connects Steam to a signed-in account. */
 const LINK_STATE = "link:";
@@ -125,7 +121,7 @@ async function finishSteamSignIn(ctx: SteamCallbackContext): Promise<never> {
 		throw ctx.redirect(webURL(`/account?steam=${outcome}`));
 	}
 
-	await startSession(ctx, await findOrCreateSteamUser(ctx, steamId));
+	await signInSteamUser(ctx, steamId);
 	throw ctx.redirect(webURL("/?steam=connected"));
 }
 

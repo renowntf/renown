@@ -78,13 +78,13 @@ export async function readCommunityGoals(
 	now: Date
 ): Promise<{ goals: CommunityGoalAnswer[] }> {
 	await settleCommunityGoalsSometimes(db, config, now).catch(() => []);
-	const goals: CommunityGoalAnswer[] = [];
-	for (const goal of currentCommunityGoals(config, now)) {
-		const board = await readCommunityBoard(db, goal, now.getTime());
-		goals.push(
-			await communityGoalAnswer(db, goal, board, steamId, now.getTime())
-		);
-	}
+	const at = now.getTime();
+	const goals = await Promise.all(
+		currentCommunityGoals(config, now).map(async (goal) => {
+			const board = await readCommunityBoard(db, goal, at);
+			return await communityGoalAnswer(db, goal, board, steamId, at);
+		})
+	);
 	return { goals };
 }
 

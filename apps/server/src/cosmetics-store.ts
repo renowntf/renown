@@ -172,10 +172,11 @@ export async function readCosmeticsMe(
 	await repairBirthdayCrate(db, steamId, now);
 	await creditRewardGrantBars(db, steamId, now);
 	await grantEarnedCosmetics(db, steamId, now);
-	return {
-		...meAnswer(steamId, await readWallet(db, steamId)),
-		...(await readMyTaunts(db, steamId)),
-	};
+	const [wallet, taunts] = await Promise.all([
+		readWallet(db, steamId),
+		readMyTaunts(db, steamId),
+	]);
+	return { ...meAnswer(steamId, wallet), ...taunts };
 }
 
 /** Many mercs' looks at once, for lists. Mercs with no wallet wear nothing. */

@@ -58,6 +58,9 @@ export async function grantedItemIds(
 
 // Earned items ---------------------------------------------------------------
 
+/** What of a progress row the earn rules read; the stats come from `total`. */
+const EARN_FIELDS = { contracts: 1, seasonNumber: 1, xp: 1 };
+
 /** The facts the earn rules read, each loaded once and only when needed. */
 class EarnFacts {
 	private readonly cache = new Map<string, Promise<unknown>>();
@@ -86,9 +89,12 @@ class EarnFacts {
 	}
 
 	progress(): Promise<StoredServerProgress[]> {
-		return this.once(
-			"progress",
-			() => this.rows(SERVER_PROGRESS) as Promise<StoredServerProgress[]>
+		return this.once("progress", () =>
+			this.db
+				.collection<StoredServerProgress>(SERVER_PROGRESS)
+				.find({ steamId: this.steamId }, { projection: EARN_FIELDS })
+				.limit(ROW_LIMIT)
+				.toArray()
 		);
 	}
 
@@ -284,6 +290,18 @@ async function ruleMet(
 }
 
 /**
+ * The items whose rule the merc's facts meet, in the order given. The rules
+ * are looked at side by side; each fact is still read once (EarnFacts).
+ */
+async function whatIsMet(
+	items: typeof EARNED_ITEMS,
+	facts: EarnFacts
+): Promise<typeof EARNED_ITEMS> {
+	const met = await Promise.all(items.map(({ rule }) => ruleMet(rule, facts)));
+	return items.filter((_, index) => met[index]);
+}
+
+/**
  * Every item play pays, with its rule: the earned items, and the items on
  * the shelf that play pays too (killstreak sheens, Australium weapons).
  */
@@ -304,13 +322,8 @@ export async function earnedAmong(
 	now: Date
 ): Promise<Set<string>> {
 	const facts = new EarnFacts(db, steamId, now);
-	const earned = new Set<string>();
-	for (const { item, rule } of EARNED_ITEMS) {
-		if (itemIds.has(item.id) && (await ruleMet(rule, facts))) {
-			earned.add(item.id);
-		}
-	}
-	return earned;
+	const asked = EARNED_ITEMS.filter(({ item }) => itemIds.has(item.id));
+	return new Set((await whatIsMet(asked, facts)).map(({ item }) => item.id));
 }
 
 /**
@@ -326,12 +339,10 @@ export async function grantEarnedCosmetics(
 	const wallet = await readWallet(db, steamId);
 	const owned = new Set(wallet?.owned ?? []);
 	const facts = new EarnFacts(db, steamId, now);
-	const due: EarnedItem[] = [];
-	for (const { item, rule } of EARNED_ITEMS) {
-		if (!owned.has(item.id) && (await ruleMet(rule, facts))) {
-			due.push({ id: item.id, rule });
-		}
-	}
+	const missing = EARNED_ITEMS.filter(({ item }) => !owned.has(item.id));
+	const due = (await whatIsMet(missing, facts)).map(
+		({ item, rule }): EarnedItem => ({ id: item.id, rule })
+	);
 	if (due.length === 0) {
 		return [];
 	}

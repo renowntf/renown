@@ -4,7 +4,9 @@ import type {
 	TimerBoard,
 	TimerRanking,
 } from "@renown/game-data";
+import { Effect } from "effect";
 
+import { ApiError } from "./errors";
 import {
 	countries,
 	database,
@@ -21,6 +23,60 @@ import {
 // Example data only: the mercs, countries, servers and dates are made up (harness).
 
 useCountryRoutes();
+
+const { sharedRead } = await import("./shared-read");
+
+describe("Boards asked for at the same moment", () => {
+	test("requests for the same board share one read, and nothing is kept", async () => {
+		const gate = Promise.withResolvers<void>();
+		let reads = 0;
+		const read = sharedRead(({ scope }: { scope: string }) =>
+			Effect.promise(async () => {
+				reads += 1;
+				const mine = reads;
+				await gate.promise;
+				return `${scope} ${mine}`;
+			})
+		);
+		const waiting = Promise.all(
+			["career", "career", "wave"].map((scope) =>
+				Effect.runPromise(read({ scope }))
+			)
+		);
+		gate.resolve();
+		const [first, second, other] = await waiting;
+		expect(second).toBe(first as string);
+		expect(other).toStartWith("wave");
+		expect(reads).toBe(2);
+		expect(await Effect.runPromise(read({ scope: "career" }))).toBe("career 3");
+	});
+
+	test("a refusal goes to everyone who waited, and the next request reads again", async () => {
+		let reads = 0;
+		const read = sharedRead((_query: { scope: string }) =>
+			Effect.suspend(() => {
+				reads += 1;
+				return reads === 1
+					? Effect.fail(new ApiError({ message: "Away", status: 503 }))
+					: Effect.succeed("board");
+			})
+		);
+		const refused = () =>
+			Effect.runPromise(Effect.flip(read({ scope: "career" })));
+		const answers = await Promise.all([refused(), refused()]);
+		expect(answers.map(({ status }) => status)).toEqual([503, 503]);
+		expect(reads).toBe(1);
+		expect(await Effect.runPromise(read({ scope: "career" }))).toBe("board");
+	});
+
+	test("a country without mercs has an empty board", async () => {
+		database.seed("renown_leaderboard_entries", [row(1, 10)]);
+		const board = await json<{ entries: unknown[] }>(
+			"/api/renown/leaderboards?scope=career&country=NZ"
+		);
+		expect(board.entries).toEqual([]);
+	});
+});
 
 describe("Nations board", () => {
 	test("adds up each country's ten best and ranks only countries with three", async () => {

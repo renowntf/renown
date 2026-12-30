@@ -143,6 +143,8 @@ describe("GET /api/renown/mode-records", () => {
 		expect(await nameOn("/api/renown/mode-records?span=all")).toBe(
 			"Steam 265731"
 		);
+		// A failed call is not tried again at once.
+		setSystemTime(new Date(clock + 60_000));
 		globalThis.fetch = (() =>
 			Promise.resolve(
 				Response.json({

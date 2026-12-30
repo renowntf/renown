@@ -8,7 +8,7 @@ import {
 
 import type { StoredServerProgress } from "./domain";
 import { playerProgressionFromProgress } from "./domain";
-import { mergeServerProgress, tokenTotal } from "./progress-reads";
+import { mergeServerProgress, tokenTotal, XP_FIELDS } from "./progress-reads";
 
 // Example data only: the Steam id, servers and XP below are made up.
 
@@ -41,6 +41,39 @@ describe("one level across a merc's game servers (#58, #133)", () => {
 			seasonPassLevel: getCasualProgression(3000).level,
 			spellShards: 4,
 		});
+	});
+
+	test("the XP fields of the rows give the same XP as whole rows", () => {
+		const whole = [
+			{
+				...row("quiet", 3, { career: 200, season: 40 }),
+				contracts: [{ completed: true, id: "example" }],
+				receivedAt: new Date("2026-11-20T12:00:00.000Z"),
+				stats: { robotsKilled: 40 },
+				syncedAt: new Date("2026-11-20T12:00:00.000Z"),
+			},
+			{
+				...row("busy", 4, { career: 3000, season: 900 }),
+				receivedAt: new Date("2026-11-20T12:05:00.000Z"),
+				stats: { robotsKilled: 500 },
+				syncedAt: new Date("2026-11-20T11:00:00.000Z"),
+			},
+		];
+		// As the database answers a read that asks for XP_FIELDS only.
+		const narrow = whole.map(
+			(held) =>
+				Object.fromEntries(
+					Object.entries(held).filter(([key]) => Object.hasOwn(XP_FIELDS, key))
+				) as unknown as StoredServerProgress
+		);
+		expect(narrow[0]).not.toHaveProperty("stats");
+		for (const seasonNumber of [undefined, null, 3, 4]) {
+			const count = { seasonNumber, siteSeasonXp: 5, siteXp: 70 };
+			const wide = mergeServerProgress(whole, count);
+			const slim = mergeServerProgress(narrow, count);
+			expect(slim?.xp).toEqual(wide?.xp);
+			expect(slim?.seasonNumber).toBe(wide?.seasonNumber);
+		}
 	});
 
 	test("a season rollover keeps career XP and starts the season at 0", () => {

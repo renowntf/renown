@@ -114,16 +114,29 @@ export async function refreshSteamProfile(
 	return updatedUser;
 }
 
-/** The account of a Steam ID, made when this is its first sign-in. */
-export async function findOrCreateSteamUser(
+/**
+ * Signs the browser in as the account of a Steam ID, made when this is its
+ * first sign-in. Only a new account waits for Steam, which gives its name. An
+ * account that is there signs in with the name and picture it has, and gets
+ * the ones of today behind the answer. If that fails, or the API stops before
+ * it is done, the next sign-in does it.
+ */
+export async function signInSteamUser(
 	ctx: GenericEndpointContext,
 	steamId: string
-): Promise<SteamUser> {
+): Promise<void> {
 	const existing = await findSteamOwner(ctx, steamId);
-	if (existing) {
-		return refreshSteamProfile(ctx, existing, steamId);
+	if (!existing) {
+		await startSession(
+			ctx,
+			await createSteamUser(ctx.context.internalAdapter, steamId)
+		);
+		return;
 	}
-	return await createSteamUser(ctx.context.internalAdapter, steamId);
+	await startSession(ctx, existing);
+	refreshSteamProfile(ctx, existing, steamId).catch(() => {
+		ctx.context.logger.warn("A Steam profile was not refreshed at sign-in");
+	});
 }
 
 /**
@@ -145,7 +158,7 @@ export async function registerSteamPlayer(
 
 // A merc's first join makes their account twice at about the same moment: the
 // API registers them in the background (registerSteamPlayer) while the join
-// window signs them in (findOrCreateSteamUser). The database keeps one: the
+// window signs them in (signInSteamUser). The database keeps one: the
 // account's Steam ID and the user's address are unique indexes
 // (apps/server/src/account-indexes.ts). A refused maker returns the account
 // the other one made, and removes any user it made itself.

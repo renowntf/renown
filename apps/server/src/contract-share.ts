@@ -125,21 +125,27 @@ export function contractShare(
 	return share;
 }
 
+/** What of a row the contract counts need: not its stats or inventory. */
+const CONTRACT_FIELDS = { contracts: 1, serverId: 1, steamId: 1 } as const;
+
 /**
  * Every server row of one merc, for the site and the sync answer; without
- * those of one server, also what it left under an old id (#222).
+ * those of one server, also what it left under an old id (#222). A row holds
+ * the contracts only, or the `fields` a caller asks for instead.
  */
 export async function readServerRows(
 	db: Db,
 	steamId: string,
-	exceptServerId?: string
+	exceptServerId?: string,
+	fields: Readonly<Record<string, 1>> = CONTRACT_FIELDS
 ): Promise<StoredServerProgress[]> {
 	return db
 		.collection<StoredServerProgress>("renown_server_progress")
 		.find(
 			exceptServerId
 				? { serverId: { $nin: idsOfServer(exceptServerId) }, steamId }
-				: { steamId }
+				: { steamId },
+			{ projection: fields }
 		)
 		.limit(SERVER_ROWS_MAX)
 		.toArray();
