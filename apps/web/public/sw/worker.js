@@ -55,6 +55,10 @@ async function storeShell() {
 	const built = await caches.open(STATIC);
 	const media = await caches.open(MEDIA);
 	let complete = await storeAll(media, CORE);
+	// Most screens name the same files, so they are gathered first and each is
+	// fetched once.
+	const code = new Set();
+	const art = new Set();
 	await Promise.all(
 		SHELL.map(async (path) => {
 			try {
@@ -69,19 +73,26 @@ async function storeShell() {
 				// The built code, so the page renders before it was ever opened,
 				// and the art it names directly (icons, badges, the duck). Resized
 				// images come in many widths, so they are stored as they are seen.
-				const code = filesOf(html, /\/_next\/static\/[^"'\s)\\]+/g);
-				const art = filesOf(html, /\/(?:assets|icons)\/[^"'\s)\\,]+/g);
-				const done = await Promise.all([
-					storeAll(built, code),
-					storeAll(media, art),
-				]);
-				complete = complete && done.every(Boolean);
+				for (const file of filesOf(html, /\/_next\/static\/[^"'\s)\\]+/g)) {
+					code.add(file);
+				}
+				for (const file of filesOf(
+					html,
+					/\/(?:assets|icons)\/[^"'\s)\\,]+/g
+				)) {
+					art.add(file);
+				}
 			} catch {
 				// One screen that cannot be stored must not stop the others.
 				complete = false;
 			}
 		})
 	);
+	const done = await Promise.all([
+		storeAll(built, [...code]),
+		storeAll(media, [...art]),
+	]);
+	complete = complete && done.every(Boolean);
 	// A shell that was cut short is tried again on the next visit.
 	if (complete) {
 		await pages.put(SHELL_MARK, new Response("1"));

@@ -241,6 +241,20 @@ describe("the shell for offline use", () => {
 		await visit();
 		expect(fetched.map((file) => file.url)).toEqual(["/offline-art.json"]);
 	});
+
+	test("a file that many screens name is fetched once", async () => {
+		const { SHELL, STATIC } = startWorker("b");
+		const script = "/_next/static/chunks/shared-1.js";
+		const icon = "/assets/renown/items/banner.webp";
+		for (const path of SHELL) {
+			bodies.set(path, [`<script src="${script}"></script><img src="${icon}">`]);
+		}
+		await fire("message", { data: { build: "b", type: "art" } });
+		const urls = fetched.map((file) => file.url);
+		expect(urls.filter((url) => url === script)).toHaveLength(1);
+		expect(urls.filter((url) => url === icon)).toHaveLength(1);
+		expect(caches.stores.get(STATIC)?.has(`${ORIGIN}${script}`)).toBe(true);
+	});
 });
 
 describe("answers", () => {

@@ -5,6 +5,7 @@ import { imageBuildConfig } from "@renown/config/next-image-build.mjs";
 import type { NextConfig } from "next";
 
 import { AOT_REDIRECTS } from "./src/lib/aot-addresses";
+import { ART_EDGE_RULE } from "./src/lib/art-cache";
 import { dayVersion, isCommit, readBuildStamp } from "./src/lib/build-stamp";
 import { FONT_CACHE_RULE } from "./src/lib/font-cache";
 import { FRAME_HEADERS_RULE } from "./src/lib/frame-headers";
@@ -88,10 +89,16 @@ const nextConfig: NextConfig = {
 	},
 	generateBuildId: () => BUILD_ID,
 	// No other site may frame a page (src/lib/frame-headers.ts), the TF2 fonts
-	// are kept (src/lib/font-cache.ts), and the edge keeps only this build's
-	// resized pictures (src/lib/picture-cache.ts).
+	// are kept (src/lib/font-cache.ts), the edge keeps the art for a minute
+	// (src/lib/art-cache.ts) and only this build's resized pictures
+	// (src/lib/picture-cache.ts).
 	async headers() {
-		return [FRAME_HEADERS_RULE, FONT_CACHE_RULE, ...PICTURE_EDGE_RULES];
+		return [
+			FRAME_HEADERS_RULE,
+			FONT_CACHE_RULE,
+			ART_EDGE_RULE,
+			...PICTURE_EDGE_RULES,
+		];
 	},
 	images: {
 		minimumCacheTTL: PICTURE_CACHE_SECONDS,

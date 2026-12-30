@@ -236,6 +236,10 @@ No visitor needs a hard refresh after a deploy. The work is split:
   (art, icons, models, the manifest) reach browsers with `max-age=0`, hashed
   `/_next/static` files stay a year, and `Clear-Site-Data: "cache"` is sent
   once per browser. The code sends none of these headers.
+- The art in `/assets` stays at the edge for a minute
+  (`apps/web/src/lib/art-cache.ts`, `Cloudflare-CDN-Cache-Control`), so a busy
+  page does not ask the web server about each picture for each visitor. Changed
+  art shows a minute after its deploy at the latest.
 - Resized pictures (`next/image`) have the address
   `/pictures/<hash>/picture.webp?url=...` instead of `/_next/image`, which has
   no file extension and so was never kept at the edge. The hash is of every
