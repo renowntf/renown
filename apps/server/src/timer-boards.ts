@@ -225,6 +225,55 @@ export async function placeOnBoard(
 	return { finishers, place: runsAhead.size + 1 };
 }
 
+type BoardOfPeriod = Omit<TimerBoardKey, "period">;
+
+export function boardKey(board: BoardOfPeriod): string {
+	return `${board.missionId}:${board.track}:${board.category}`;
+}
+
+/**
+ * These boards of one period ranked, by `boardKey`, in one read. Empty when
+ * they hold more than one read looks at: `placeOnBoard` then still knows the
+ * place of a run.
+ */
+export async function readBoards(
+	db: Db,
+	period: string,
+	boards: readonly BoardOfPeriod[]
+): Promise<Map<string, RankedBoard>> {
+	const grouped = new Map<string, StoredTimerPb[]>(
+		boards.map((board) => [boardKey(board), []])
+	);
+	if (grouped.size === 0) {
+		return new Map();
+	}
+	const docs = await db
+		.collection<StoredTimerPb>(TIMER_PBS)
+		.find({
+			category: { $in: [...new Set(boards.map((board) => board.category))] },
+			missionId: { $in: [...new Set(boards.map((board) => board.missionId))] },
+			period,
+		})
+		.limit(PERIOD_SCAN_LIMIT)
+		.toArray();
+	if (docs.length === PERIOD_SCAN_LIMIT) {
+		return new Map();
+	}
+	for (const doc of docs) {
+		grouped.get(boardKey(doc))?.push(doc);
+	}
+	return new Map(
+		boards.map((board) => [
+			boardKey(board),
+			rankBoard(
+				grouped.get(boardKey(board)) ?? [],
+				board.missionId,
+				board.track
+			),
+		])
+	);
+}
+
 /** Every board of one period in the `any` category, ranked. */
 export async function readPeriodBoards(
 	db: Db,

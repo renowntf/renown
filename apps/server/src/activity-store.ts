@@ -133,7 +133,12 @@ export const readActivityServers = Effect.gen(function* () {
 			database.run((db) =>
 				db
 					.collection<StoredServerProgress>("renown_server_progress")
-					.find({ syncedAt: { $gte: cutoff } })
+					// Only what the list shows: a row also holds the merc's whole
+					// inventory, stats and contracts.
+					.find(
+						{ syncedAt: { $gte: cutoff } },
+						{ projection: { map: 1, mode: 1, serverId: 1, steamId: 1 } }
+					)
 					.limit(500)
 					.toArray()
 			),

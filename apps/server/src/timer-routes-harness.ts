@@ -39,12 +39,23 @@ const testEnv = createTestEnv();
  */
 export const staleBests = new Set<string>();
 
+/** How many times the personal bests were queried, for the read counts. */
+export const bestQueries = { count: 0 };
+
 function personalBests() {
 	const collection = refusingDuplicateIds(
 		database.collection("renown_timer_pbs")
 	);
 	return {
 		...collection,
+		countDocuments: (filter: Record<string, unknown>) => {
+			bestQueries.count += 1;
+			return collection.countDocuments(filter);
+		},
+		find: (filter: Record<string, unknown>) => {
+			bestQueries.count += 1;
+			return collection.find(filter);
+		},
 		findOne: async (filter: Record<string, unknown>, options?: unknown) => {
 			const id = filter._id;
 			if (typeof id === "string" && staleBests.delete(id)) {

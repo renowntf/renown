@@ -13,6 +13,7 @@ import {
 import {
 	ada,
 	ben,
+	bestQueries,
 	cy,
 	database,
 	dee,
@@ -188,6 +189,67 @@ describe("Timer ranking and players", () => {
 		// settles it.
 		expect(player.ranking).toMatchObject({ place: 2, records: 1, runs: 1 });
 		expect(player.seasonRanking).toMatchObject({ place: 1, runs: 1 });
+	});
+
+	test("a player page asks no more queries for more personal bests", async () => {
+		const page = async () => {
+			bestQueries.count = 0;
+			const player = await getJson<TimerPlayer>(
+				`/api/renown/timer/players/${ada.steamId}`
+			);
+			return { player, queries: bestQueries.count };
+		};
+		await run(500_000, squadOf(ada));
+		const first = await page();
+		expect(first.player.personalBests).toHaveLength(3);
+
+		for (const [missionId, adaMs, benMs] of [
+			["mvm_example_one", 200_000, 210_000],
+			["mvm_example_two", 220_000, 200_000],
+			["mvm_example_three", 230_000, 220_000],
+		] as const) {
+			const fields = (timeMs: number) => ({
+				missionId,
+				splitsMs: evenSplits(3, timeMs),
+			});
+			// biome-ignore lint/performance/noAwaitInLoops: each run follows the last
+			await run(adaMs, squadOf(ada), fields(adaMs));
+			await run(benMs, squadOf(ben), fields(benMs));
+		}
+		await run(190_000, squadOf(cy, dee), {
+			missionId: "mvm_example_three",
+			splitsMs: evenSplits(3, 190_000),
+		});
+		const later = await page();
+		expect(later.queries).toBe(first.queries);
+		// The same places the boards themselves give: any, solo and stock.
+		const places = (missionId: string) =>
+			Object.fromEntries(
+				later.player.personalBests
+					.filter((pb) => pb.missionId === missionId)
+					.map((pb) => [pb.category, [pb.place, pb.finishers]])
+			);
+		expect(places(MISSION)).toEqual({
+			any: [1, 1],
+			solo: [1, 1],
+			stock: [1, 1],
+		});
+		expect(places("mvm_example_one")).toEqual({
+			any: [1, 2],
+			solo: [1, 2],
+			stock: [1, 2],
+		});
+		expect(places("mvm_example_two")).toEqual({
+			any: [2, 2],
+			solo: [2, 2],
+			stock: [2, 2],
+		});
+		// Cy and Dee's one run is one place and two finishers.
+		expect(places("mvm_example_three")).toEqual({
+			any: [3, 4],
+			solo: [2, 2],
+			stock: [3, 4],
+		});
 	});
 
 	test("a merc with a Renown account and no timed run has a page too", async () => {

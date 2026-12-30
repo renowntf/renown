@@ -14,9 +14,11 @@ import {
 import type { Db } from "mongodb";
 
 import {
+	boardKey,
 	boardRow,
 	placeOnBoard,
 	readBoard,
+	readBoards,
 	readPeriodBoards,
 	readRuns,
 	readStartWaves,
@@ -96,24 +98,32 @@ export async function readTimerPlayer(
 		])
 	);
 	// The wave numbers of each best's splits: Blitz starts at a later wave.
-	const startWaves = await readStartWaves(
-		db,
-		allTime.map((doc) => doc.runId)
-	);
+	const [startWaves, boards] = await Promise.all([
+		readStartWaves(
+			db,
+			allTime.map((doc) => doc.runId)
+		),
+		readBoards(db, TIMER_ALL_TIME, allTime),
+	]);
 	const personalBests = await mapLimited(
 		allTime,
 		PLAYER_READS_AT_ONCE,
 		async (doc): Promise<TimerPersonalBest> => {
-			const standing = await placeOnBoard(
-				db,
-				{
-					category: doc.category,
-					missionId: doc.missionId,
-					period: TIMER_ALL_TIME,
-					track: doc.track,
-				},
-				doc
-			);
+			const board = boards.get(boardKey(doc));
+			const place = board?.places.get(steamId);
+			const standing =
+				board && place !== undefined
+					? { finishers: board.finishers, place }
+					: await placeOnBoard(
+							db,
+							{
+								category: doc.category,
+								missionId: doc.missionId,
+								period: TIMER_ALL_TIME,
+								track: doc.track,
+							},
+							doc
+						);
 			return {
 				bestSegmentsMs: doc.bestSegmentsMs,
 				category: doc.category,

@@ -81,6 +81,40 @@ describe("a 30-merc Expedition server", () => {
 		expect(row).not.toHaveProperty("threat");
 	});
 
+	test("the server list reads no inventory, stats or contracts", async () => {
+		const read: unknown[] = [];
+		const db = {
+			collection: (name: string) => {
+				const collection = database.collection(name);
+				return {
+					...collection,
+					find: (filter: Record<string, unknown>, options?: unknown) => {
+						if (name === "renown_server_progress") {
+							read.push(options);
+						}
+						return collection.find(filter);
+					},
+				};
+			},
+		};
+		await Effect.runPromise(
+			readActivityServers.pipe(
+				Effect.provideService(
+					Database,
+					Database.of({
+						run: (query) =>
+							Effect.promise(() =>
+								query(db as unknown as Parameters<typeof query>[0])
+							),
+					})
+				)
+			)
+		);
+		expect(read).toEqual([
+			{ projection: { map: 1, mode: 1, serverId: 1, steamId: 1 } },
+		]);
+	});
+
 	test("the server list shows where it runs", async () => {
 		await heartbeat();
 		const servers = await Effect.runPromise(

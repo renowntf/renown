@@ -39,6 +39,10 @@ const READ_INDEXES: readonly (readonly [
 	// Ranked leaderboards.
 	// biome-ignore assist/source/useSortedKeys: index key order matters
 	["renown_leaderboard_entries", { scope: 1, value: -1, updatedAt: 1 }],
+	// The Mission board: the lowest time leads, and the older record wins a
+	// tie, which the index above cannot give read backwards.
+	// biome-ignore assist/source/useSortedKeys: index key order matters
+	["renown_leaderboard_entries", { scope: 1, value: 1, updatedAt: 1 }],
 	// A merc's stored loadout, one document per SteamID64.
 	[LOADOUT_COLLECTION, { steamId: 1 }, { unique: true }],
 	// Old lines of the inventory log go by themselves.

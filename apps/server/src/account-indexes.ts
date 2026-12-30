@@ -11,6 +11,10 @@ import { Database } from "./services/database";
 
 // biome-ignore assist/source/useSortedKeys: index key order matters
 const STEAM_ACCOUNT_INDEX = { providerId: 1, accountId: 1 } as const;
+/** The Steam account of a signed-in user (steam-account.ts), read by nearly
+ *  every signed-in route. */
+// biome-ignore assist/source/useSortedKeys: index key order matters
+const USER_ACCOUNT_INDEX = { userId: 1, providerId: 1 } as const;
 
 /** The account indexes, made at start with the other unique indexes, and
  *  those of the account history. */
@@ -29,6 +33,12 @@ export const ensureAccountIndexes = Effect.gen(function* () {
 					.collection("user")
 					.createIndex({ email: 1 }, { name: "email_unique", unique: true })
 			),
+			database.run((db) =>
+				db.collection("account").createIndex(USER_ACCOUNT_INDEX)
+			),
+			// Better Auth finds the session of every signed-in request by its
+			// token and makes no index of its own.
+			database.run((db) => db.collection("session").createIndex({ token: 1 })),
 		],
 		(createIndex) => createIndex,
 		{ concurrency: "unbounded" }
