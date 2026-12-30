@@ -9,15 +9,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { linkTarget } from "@/lib/own-links";
+import { artUrl, cardSizes } from "@/lib/site-art";
 
 import { PageArt } from "./page-art";
-
-const SITE = "https://renown.tf";
-
-/** A renown.tf asset path ("/assets/...") as a full address; anything else as given. */
-function artUrl(src: string) {
-	return src.startsWith("/assets/") ? `${SITE}${src}` : src;
-}
 
 function Go({
 	href,
@@ -173,8 +167,10 @@ export function PicCard({
 					decoding="async"
 					height={180}
 					loading="lazy"
-					src={artUrl(art)}
 					width={320}
+					{...(fit ? {} : cardSizes(art))}
+					// Last, or Safari also loads the original (as in next/image).
+					src={artUrl(art)}
 				/>
 			</span>
 			<span className="fg-card-body">

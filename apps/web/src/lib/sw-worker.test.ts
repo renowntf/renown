@@ -113,7 +113,10 @@ function fakeFetch(input: unknown, init?: { cache?: string }) {
 		: Promise.reject(new TypeError("Failed to fetch"));
 }
 
-function startWorker(build: string) {
+function startWorker(
+	build: string,
+	connection?: { effectiveType?: string; saveData?: boolean }
+) {
 	listeners = new Map();
 	const self = {
 		RENOWN_BUILD: build,
@@ -127,6 +130,7 @@ function startWorker(build: string) {
 			},
 		},
 		location: { origin: ORIGIN },
+		navigator: { connection },
 		skipWaiting: () => undefined,
 	};
 	return loadWorker<{
@@ -247,13 +251,66 @@ describe("the shell for offline use", () => {
 		const script = "/_next/static/chunks/shared-1.js";
 		const icon = "/assets/renown/items/banner.webp";
 		for (const path of SHELL) {
-			bodies.set(path, [`<script src="${script}"></script><img src="${icon}">`]);
+			bodies.set(path, [
+				`<script src="${script}"></script><img src="${icon}">`,
+			]);
 		}
 		await fire("message", { data: { build: "b", type: "art" } });
 		const urls = fetched.map((file) => file.url);
 		expect(urls.filter((url) => url === script)).toHaveLength(1);
 		expect(urls.filter((url) => url === icon)).toHaveLength(1);
 		expect(caches.stores.get(STATIC)?.has(`${ORIGIN}${script}`)).toBe(true);
+	});
+
+	test("a map picture that only a page's data names is not fetched; its small art is", async () => {
+		startWorker("b");
+		const shown = "/assets/tf2/art/red-teleporter.webp";
+		const medal = "/assets/renown/medals/tank-buster.webp";
+		const code = "/_next/static/chunks/map-1.js";
+		const data = JSON.stringify({
+			art: [
+				"/assets/maps/mvm_coaltown.png",
+				"/assets/art/badlands.webp",
+				"/assets/tf2/menu/tough-break.webp",
+				medal,
+			],
+			code,
+		});
+		bodies.set("/season-0", [
+			`<img src="${shown}"><script>self.__next_f.push([1,${JSON.stringify(data)}])</script>`,
+		]);
+		await fire("message", { data: { build: "b", type: "art" } });
+		const urls = fetched.map((file) => file.url);
+		expect(urls).toContain(shown);
+		expect(urls).toContain(medal);
+		expect(urls).toContain(code);
+		expect(
+			urls.filter((url) => /^\/assets\/(?:maps|art|tf2\/menu)\//.test(url))
+		).toEqual([]);
+	});
+
+	test("waits for a better connection when data is saved or the network is slow", async () => {
+		const ask = () => fire("message", { data: { build: "b", type: "art" } });
+		for (const connection of [
+			{ effectiveType: "4g", saveData: true },
+			{ effectiveType: "slow-2g" },
+			{ effectiveType: "2g" },
+			{ effectiveType: "3g", saveData: false },
+		]) {
+			startWorker("b", connection);
+			await ask();
+			expect(fetched).toEqual([]);
+		}
+		// What the visitor opened is still stored.
+		const map = "/assets/maps/seen.webp";
+		const { MEDIA, PAGES } = startWorker("b", { saveData: true });
+		await fire("message", {
+			data: { build: "b", files: [map], type: "store" },
+		});
+		expect(caches.stores.get(MEDIA)?.has(`${ORIGIN}${map}`)).toBe(true);
+		startWorker("b", { effectiveType: "4g", saveData: false });
+		await ask();
+		expect(caches.stores.get(PAGES)?.has(`${ORIGIN}/play`)).toBe(true);
 	});
 });
 
@@ -352,7 +409,9 @@ describe("answers", () => {
 		startWorker("b");
 		const css = "/_next/static/css/60cce002.css";
 		bodies.set(css, [""]);
-		await fire("message", { data: { build: "b", files: [css], type: "store" } });
+		await fire("message", {
+			data: { build: "b", files: [css], type: "store" },
+		});
 		expect(fetched.map((file) => file.url)).toEqual([css]);
 		expect(caches.stores.get("renown-b-static")?.has(`${ORIGIN}${css}`)).toBe(
 			false

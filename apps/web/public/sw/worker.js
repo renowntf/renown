@@ -9,7 +9,8 @@
 // - Pages and art are asked from the network first, built code and art
 //   whose URL names the build come from the stores (routes.js).
 // - After one visit every screen of the portal and its small art are stored,
-//   so they open offline (storeShell, storeArt).
+//   so they open offline (storeShell, storeArt), unless the visitor saves data
+//   or has a slow connection (sparesData).
 //
 // The kill switch (off.js, infra/dokploy/README.md "Caching") replaces this
 // worker with one that removes itself.
@@ -46,6 +47,40 @@ const ART_LIST = "/offline-art.json";
 const ART_LIMIT = 400;
 const ART_BATCH = 8;
 
+/** Any art a page names, in its tags or in the data for its code. */
+const ART = /\/(?:assets|icons)\/[^"'\s)\\,]+/g;
+/** A page's scripts, with the data its code starts from. */
+const SCRIPTS = /<script\b[^>]*>[\s\S]*?<\/script>/g;
+/** The folders of map pictures and backgrounds, up to 3 MB each. */
+const LARGE_ART = /^\/assets\/(?:maps|art|tf2\/(?:art|menu))\//;
+
+/** Connections on which only what the visitor opens is stored. */
+const SLOW_CONNECTIONS = ["slow-2g", "2g", "3g"];
+
+/**
+ * Whether the visitor asked to save data or has a slow connection. A browser
+ * that does not say (Safari, Firefox) counts as a good one.
+ */
+function sparesData() {
+	const connection = self.navigator?.connection;
+	return (
+		connection?.saveData === true ||
+		SLOW_CONNECTIONS.includes(connection?.effectiveType)
+	);
+}
+
+/**
+ * The art of a page to store: what its tags show, and the small art its data
+ * names. The data also names the full-size original of every picture that is
+ * only ever shown resized: with the map pictures that was 24 MB (#781).
+ */
+function artOf(html) {
+	return [
+		...filesOf(html.replace(SCRIPTS, ""), ART),
+		...filesOf(html, ART).filter((file) => !LARGE_ART.test(file)),
+	];
+}
+
 /** Stores every screen of the portal and the built code and art it names. */
 async function storeShell() {
 	const pages = await caches.open(PAGES);
@@ -76,10 +111,7 @@ async function storeShell() {
 				for (const file of filesOf(html, /\/_next\/static\/[^"'\s)\\]+/g)) {
 					code.add(file);
 				}
-				for (const file of filesOf(
-					html,
-					/\/(?:assets|icons)\/[^"'\s)\\,]+/g
-				)) {
+				for (const file of artOf(html)) {
 					art.add(file);
 				}
 			} catch {
@@ -236,7 +268,8 @@ self.addEventListener("message", (event) => {
 	if (data.type === "store" && Array.isArray(data.files)) {
 		event.waitUntil(storeSeen(data.files));
 	}
-	if (data.type === "art") {
+	// Every page asks, so what is skipped here is stored on a later visit.
+	if (data.type === "art" && !sparesData()) {
 		event.waitUntil(Promise.all([storeShell(), storeArt()]));
 	}
 });

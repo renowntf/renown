@@ -5,7 +5,12 @@
 // takes it (static-br-serve.mjs). Everything else goes on to Next as before.
 // Only infra/dokploy/Dockerfile.web uses this.
 
-import { createReadStream, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+	createReadStream,
+	readdirSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { Server } from "node:http";
 import { join, sep } from "node:path";
 import { pipeline } from "node:stream";
@@ -18,7 +23,8 @@ const TYPES = {
 };
 /** Under this a compressed file saves nothing worth a second copy. */
 const SMALL = 1024;
-const TAKES_BR = /(?:^|,)\s*br\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))[\d.]+\s*)?(?:,|$)/i;
+const TAKES_BR =
+	/(?:^|,)\s*br\s*(?:;\s*q=(?!0(?:\.0*)?\s*(?:,|$))[\d.]+\s*)?(?:,|$)/i;
 
 /** What next.config.ts sends on every address (src/lib/frame-headers.ts). */
 export const EVERY_ADDRESS = {
@@ -34,8 +40,8 @@ function typeOf(name) {
 	return name.endsWith(".css") ? TYPES[".css"] : null;
 }
 
-/** @param {string} dir @returns {string[]} */
-const filesIn = (dir) =>
+/** Every file in `dir` and its folders. @param {string} dir @returns {string[]} */
+export const filesIn = (dir) =>
 	readdirSync(dir, { recursive: true, withFileTypes: true })
 		.filter((entry) => entry.isFile())
 		.map((entry) => join(entry.parentPath, entry.name));
@@ -82,15 +88,18 @@ export function brotliFiles(dir) {
 	for (const path of filesIn(dir)) {
 		const type = path.endsWith(".br") ? typeOf(path.slice(0, -3)) : null;
 		if (type) {
-			const name = path.slice(dir.length + 1, -3).split(sep).join("/");
+			const name = path
+				.slice(dir.length + 1, -3)
+				.split(sep)
+				.join("/");
 			found.set(URL_ROOT + name, { path, type });
 		}
 	}
 	return found;
 }
 
-/** @param {string} url */
-function pathOf(url) {
+/** The path a request asks for, decoded; "" when it cannot be. @param {string} url */
+export function pathOf(url) {
 	try {
 		return decodeURIComponent(url.split("?", 1)[0] ?? "");
 	} catch {
@@ -108,7 +117,10 @@ function pathOf(url) {
 export function sendBrotli(req, res, files) {
 	const url = req.url ?? "";
 	if (
-		!(url.startsWith(URL_ROOT) && (req.method === "GET" || req.method === "HEAD")) ||
+		!(
+			url.startsWith(URL_ROOT) &&
+			(req.method === "GET" || req.method === "HEAD")
+		) ||
 		req.headers.range ||
 		!TAKES_BR.test(String(req.headers["accept-encoding"] ?? ""))
 	) {

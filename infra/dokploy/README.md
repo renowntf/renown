@@ -240,6 +240,12 @@ No visitor needs a hard refresh after a deploy. The work is split:
   (`apps/web/src/lib/art-cache.ts`, `Cloudflare-CDN-Cache-Control`), so a busy
   page does not ask the web server about each picture for each visitor. Changed
   art shows a minute after its deploy at the latest.
+- The ETag of every file in `public/` comes from its content
+  (`apps/web/scripts/art-etags.mjs`): the image build writes the list
+  `.next/art-etags.json`, and the server puts the tag on the answer. A browser
+  that comes back after a release gets a 304 for art that did not change. Next's
+  own ETag has the file's time in it, which is new in every build; a file that
+  is not on the list still gets that one.
 - Resized pictures (`next/image`) have the address
   `/pictures/<hash>/picture.webp?url=...` instead of `/_next/image`, which has
   no file extension and so was never kept at the edge. The hash is of every
@@ -267,7 +273,9 @@ No visitor needs a hard refresh after a deploy. The work is split:
   `apps/web/public/sw/`) names its stores `renown-<build id>-*`, asks art
   that keeps its name with `cache: "no-cache"`, deletes every other store
   when it takes over (the first worker's `renown-v1-*` too), and never
-  reloads the open pages it takes over.
+  reloads the open pages it takes over. After a visit it stores the screens
+  that were not opened and their small art, not the large map pictures and
+  backgrounds, and nothing on a connection that saves data or is 3G or slower.
 
 The build id is the build argument `RENOWN_BUILD_ID` (the git commit), read by
 `apps/web/next.config.ts`, which falls back to a random id per build. Set it
