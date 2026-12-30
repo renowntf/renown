@@ -315,8 +315,8 @@ describe("answers", () => {
 		await trim(MEDIA);
 		const left = [...(media?.keys() ?? [])];
 		expect(left).toHaveLength(500);
-		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-build.woff2`);
-		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-secondary.woff2`);
+		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-build-latin.woff2`);
+		expect(left).toContain(`${ORIGIN}/assets/tf2/tf2-secondary-latin.woff2`);
 		expect(left).not.toContain(`${ORIGIN}/assets/art-103.webp`);
 		expect(left).toContain(`${ORIGIN}/assets/art-104.webp`);
 	});

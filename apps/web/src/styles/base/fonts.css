@@ -1,12 +1,43 @@
-/* The two TF2 faces as WOFF2 (a third of the TTF's size), which layout.tsx
-   asks for at the top of every page, so they are usually in before the first
-   paint. The TTFs stay for the share cards (lib/og.tsx). */
+/* The two TF2 faces as WOFF2 (a third of the TTF's size). Each has a small
+   file with plain English and the site's own marks, which layout.tsx asks for
+   at the top of every page, so it is usually in before the first paint. The
+   whole file comes only when a page shows another letter it has, such as an
+   accented or Cyrillic name. tools/tf-fonts-latin.py cuts the small files and
+   prints both unicode-range lines. The TTFs stay for the share cards
+   (lib/og.tsx). */
+@font-face {
+	font-family: "TF2 Build";
+	src:
+		url("/assets/tf2/tf2-build-latin.woff2") format("woff2"),
+		url("/assets/tf2/tf2-build.ttf") format("truetype");
+	font-display: swap;
+	unicode-range:
+		U+20-7E, U+A0, U+A3, U+A9, U+AE, U+B0-B1, U+B7, U+D7, U+2013-2014,
+		U+2018-2019, U+201C-201D, U+2026, U+20AC, U+2122, U+2212;
+}
+
 @font-face {
 	font-family: "TF2 Build";
 	src:
 		url("/assets/tf2/tf2-build.woff2") format("woff2"),
 		url("/assets/tf2/tf2-build.ttf") format("truetype");
 	font-display: swap;
+	unicode-range:
+		U+A1-A2, U+A4-A8, U+AA-AD, U+AF, U+B2-B6, U+B8-D6, U+D8-17F, U+218-21B,
+		U+22C, U+2BC, U+2C6-2C7, U+2D8, U+2DA, U+2DC, U+400-401, U+404, U+406-407,
+		U+410-451, U+454, U+456-457, U+490-491, U+2010, U+201A-201B, U+201E-2021,
+		U+2032-2033, U+2116;
+}
+
+@font-face {
+	font-family: "TF2 Secondary";
+	src:
+		url("/assets/tf2/tf2-secondary-latin.woff2") format("woff2"),
+		url("/assets/tf2/tf2-secondary.ttf") format("truetype");
+	font-display: swap;
+	unicode-range:
+		U+20-7E, U+A0, U+A3, U+A9, U+AE, U+B0-B1, U+B7, U+D7, U+2013-2014,
+		U+2018-2019, U+201C-201D, U+20AC, U+2122, U+2212;
 }
 
 @font-face {
@@ -15,6 +46,10 @@
 		url("/assets/tf2/tf2-secondary.woff2") format("woff2"),
 		url("/assets/tf2/tf2-secondary.ttf") format("truetype");
 	font-display: swap;
+	unicode-range:
+		U+A1-A2, U+A4-A8, U+AA-AD, U+AF, U+B2-B6, U+B8-D6, U+D8-17F, U+218-21B,
+		U+2BC, U+2C6-2C7, U+2DA, U+2DC, U+400-401, U+404, U+406-407, U+410-451,
+		U+454, U+456-457, U+490-491, U+2010, U+201A-201B, U+201E-2021, U+2116;
 }
 
 /* Stand-ins while the two faces load: Arial (Liberation Sans and Arimo are

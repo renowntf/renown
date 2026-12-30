@@ -26,8 +26,8 @@ const PICTURE_ACCEPT =
  * the two TF2 typefaces, the browser asks for the other two by itself.
  */
 const CORE = [
-	"/assets/tf2/tf2-build.woff2",
-	"/assets/tf2/tf2-secondary.woff2",
+	"/assets/tf2/tf2-build-latin.woff2",
+	"/assets/tf2/tf2-secondary-latin.woff2",
 	"/favicon.ico",
 	"/manifest.webmanifest",
 ];

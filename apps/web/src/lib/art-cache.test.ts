@@ -25,6 +25,7 @@ describe("the art's time at the edge", () => {
 			"/sw.js",
 			"/version.json",
 			"/assets/tf2/tf2-build.woff2",
+			"/assets/tf2/tf2-build-latin.woff2",
 			"/assets/tf2/tf2-secondary.woff2",
 		]) {
 			expect(match(path)).toBe(false);

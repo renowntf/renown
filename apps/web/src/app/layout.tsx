@@ -172,14 +172,14 @@ export default function RootLayout({
 				<link
 					as="font"
 					crossOrigin="anonymous"
-					href="/assets/tf2/tf2-build.woff2"
+					href="/assets/tf2/tf2-build-latin.woff2"
 					rel="preload"
 					type="font/woff2"
 				/>
 				<link
 					as="font"
 					crossOrigin="anonymous"
-					href="/assets/tf2/tf2-secondary.woff2"
+					href="/assets/tf2/tf2-secondary-latin.woff2"
 					rel="preload"
 					type="font/woff2"
 				/>

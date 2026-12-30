@@ -14,5 +14,5 @@ export const FONT_CACHE_RULE = {
 			value: "public, max-age=2592000, stale-while-revalidate=2592000",
 		},
 	],
-	source: "/assets/tf2/:font(tf2-build|tf2-secondary).woff2",
+	source: "/assets/tf2/:font(tf2-(?:build|secondary)(?:-latin)?).woff2",
 };
