@@ -188,4 +188,11 @@
 	.lb__strips .gc--strip {
 		display: none;
 	}
+
+	/* "Find a game" with air on both sides of its words. */
+	.lb[data-sheet="false"] .pl-sheet.is-compact
+		.pl-go
+		:is(.rn-btn--xl, .rn-btn--xl:disabled, .pl-connect, .pt-btn--go) {
+		font-size: 15px;
+	}
 }
