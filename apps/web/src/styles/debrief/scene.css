@@ -128,6 +128,16 @@
 	visibility: hidden;
 }
 
+/* A long title takes a second line on its plate before it cuts. */
+.db-scene .sq-plate__name .cos-name__title {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-height: 1.1;
+	text-wrap: balance;
+	white-space: normal;
+}
+
 .db-scene .db-taunt {
 	grid-row: 4;
 }
@@ -184,6 +194,6 @@
 
 	/* Room for the button above the squad: it hid the head under it. */
 	.db-scene:has(.db-taunt) .sq {
-		margin-top: 52px;
+		margin-top: 66px;
 	}
 }

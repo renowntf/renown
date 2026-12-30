@@ -44,8 +44,15 @@
 	.rn-stamp.db-verdict {
 		justify-self: start;
 		max-width: none;
+		margin-bottom: 10px;
 		font-size: 24px;
 		transform: rotate(-5deg);
+	}
+
+	/* The level, the map, the time and the wave share one line. */
+	.db-head__meta {
+		gap: 6px 10px;
+		font-size: 15px;
 	}
 
 	.db-bonus,

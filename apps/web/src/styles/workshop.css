@@ -234,6 +234,17 @@
 	align-items: end;
 }
 
+/* A list is as tall as the typed fields beside it, with the same label. */
+.ws-squad__fields .tf-drop .tf-drop__label {
+	font-size: 16px;
+}
+
+@media (min-width: 761px) {
+	.ws-squad__fields .tf-drop .tf-drop__box {
+		min-height: 40px;
+	}
+}
+
 .ws-check {
 	display: flex;
 	gap: 10px;
@@ -252,6 +263,11 @@
 }
 
 /* ---------- The preview ---------- */
+
+/* Room for the gold frame of the open squad and the count on its corner. */
+.ws .ct-wavebar ul {
+	gap: 12px;
+}
 
 .ws-tile[aria-pressed="true"] {
 	outline: var(--rn-edge-gold);

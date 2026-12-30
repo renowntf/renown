@@ -193,6 +193,17 @@ export function SquadNames({
 			? { "data-light": isLightPaint(color) || undefined, style: { color } }
 			: undefined;
 	};
+	// A light name stands on a dark tag: no comma hangs beside one.
+	const tagged = (member: TimerSquadMember | undefined) =>
+		Boolean(member && paint(member.steamId)?.["data-light"]);
+	const comma = (index: number) =>
+		tagged(finishers[index]) || tagged(finishers[index - 1]) ? (
+			<>
+				<span className="rc-squad__comma">,</span>{" "}
+			</>
+		) : (
+			", "
+		);
 	return (
 		<span className="rc-squad">
 			{faces && looks && finishers.length > 0 ? (
@@ -210,7 +221,7 @@ export function SquadNames({
 					className={member.steamId === you ? "is-you" : undefined}
 					key={member.steamId}
 				>
-					{index > 0 ? ", " : null}
+					{index > 0 ? comma(index) : null}
 					{linked ? (
 						<RecordsLink
 							href={recordsHref({ kind: "player", steamId: member.steamId })}

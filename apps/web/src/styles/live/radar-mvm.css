@@ -227,6 +227,11 @@
 	box-shadow: 0 0 0 1.5px var(--rn-ink);
 }
 
+/* The glow round the bomb is 6px wide. */
+.lv-radar__legend .lv-bomb {
+	margin: 0 5px;
+}
+
 .lv-radar__legend .lv-hatch {
 	width: 16px;
 	height: 16px;

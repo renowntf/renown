@@ -337,7 +337,7 @@ button.lv-tank.is-picked {
 	}
 
 	.lv-radar__key {
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
 	}
 }
 

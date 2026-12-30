@@ -78,6 +78,7 @@
 /* The splits table: a column a wave, scrolled sideways on a long mission. */
 .rc-splits__sheet {
 	overflow-x: auto;
+	overflow-y: hidden;
 }
 
 .rc-splits__sheet td {

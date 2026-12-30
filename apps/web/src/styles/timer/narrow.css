@@ -90,6 +90,9 @@
 	.rc-run .rc-squad {
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
+		/* Room for a hat that stands out of its avatar. */
+		padding: 6px 4px 0;
+		margin: -6px -4px 0;
 		overflow: hidden;
 		-webkit-line-clamp: 2;
 	}

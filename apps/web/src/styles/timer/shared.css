@@ -123,6 +123,7 @@ span.rc-tier {
 .rc-squad [data-light] {
 	display: inline-block;
 	padding: 0.16em 0.42em 0.1em;
+	margin-block: 1px;
 	line-height: 1.1;
 	background-color: #2a2420;
 	border-radius: var(--rn-r-label);
@@ -133,6 +134,16 @@ span.rc-tier {
 	display: inline;
 	padding: 0;
 	background: none;
+}
+
+/* A dark tag parts the names by itself; without its plate the comma stays. */
+.rc-squad__comma {
+	display: none;
+}
+
+.rn-row.is-on .rc-squad__comma,
+.rc-top[data-kind="you"] .rc-squad__comma {
+	display: inline;
 }
 
 .rc-squad em {

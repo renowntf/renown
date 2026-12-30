@@ -284,8 +284,14 @@ export function WaveRecordsBoard({
 									<td className="rc-waverecs__squad">
 										{recordMs ? (
 											<span className="rc-waverecs__vs">
-												<Delta ms={sum - recordMs} /> to the record,{" "}
-												{formatRunTime(recordMs)}
+												{sum === recordMs ? (
+													"The same as the record"
+												) : (
+													<>
+														<Delta ms={sum - recordMs} /> to the record,{" "}
+														{formatRunTime(recordMs)}
+													</>
+												)}
 											</span>
 										) : null}
 									</td>

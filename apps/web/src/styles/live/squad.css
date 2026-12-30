@@ -47,7 +47,6 @@
 	width: auto;
 	min-height: 62px;
 	padding-left: 72px;
-	margin-left: 18px;
 }
 
 /* The class icon from TF2's scoreboard (leaderboard_class_*) sits on the
@@ -207,7 +206,6 @@
 	justify-content: space-between;
 	min-height: 58px;
 	padding: 8px 14px 8px 30px;
-	margin-left: 18px;
 	font-family: var(--rn-label);
 	font-size: 20px;
 	line-height: 1;

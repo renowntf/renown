@@ -16,7 +16,7 @@ import {
 	WORKSHOP_MISSIONS,
 } from "@renown/game-data";
 import Image from "next/image";
-import { useBoardShown, useWayIn } from "../board-gate";
+import { useWayIn } from "../board-gate";
 import { mapHeroImage } from "../playlist-data";
 import { ShareBar } from "../share-bar";
 import { timerMissionId } from "../timer-view";
@@ -105,9 +105,8 @@ export function MatchResultPanel({
 		snapshot.recentRuns.find((entry) => entry.completed) ??
 		snapshot.recentRuns[0];
 	const sharePath = useRunSharePath(run);
-	// A board of one run (board-gate.tsx): no run, no report at all.
-	const shown = useBoardShown("runs", run ? [run] : []);
-	if (!(run && shown)) {
+	// The merc's own run, already here: it waits for no board to open.
+	if (!run) {
 		return null;
 	}
 	const stats = statsOverride ?? snapshot.defaultStats;

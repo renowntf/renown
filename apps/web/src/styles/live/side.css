@@ -13,6 +13,7 @@
 .lv-haul {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+	column-gap: 18px;
 	padding: 6px 24px;
 	margin: 0;
 	color: var(--rn-cream);
@@ -27,17 +28,7 @@
 }
 
 .lv-haul > div {
-	padding: 14px 0 12px 18px;
-	border-left: 2px solid var(--rn-line);
-}
-
-.lv-haul > div:nth-child(odd) {
-	padding-left: 0;
-	border-left: 0;
-}
-
-.lv-haul > div:nth-child(n + 3) {
-	border-top: 2px solid var(--rn-line);
+	padding: 14px 0 12px;
 }
 
 .lv-haul dt {

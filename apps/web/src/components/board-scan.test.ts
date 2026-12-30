@@ -64,7 +64,7 @@ const NOT_A_BOARD = [
 	// their run lines and Top mercs are checked in board-screens.test.tsx.
 	/^components\/portal\/(loadout-view|loadout-view-panels|contracts-view[\w-]*|season-event-view|class-levels|weapon-mastery-view)\.tsx$/,
 	// The run report and its debrief show one run of the merc's own.
-	/^components\/portal\/(run-debrief|run-scoreboard)\.tsx$/,
+	/^components\/portal\/(match-result|run-debrief|run-scoreboard)\.tsx$/,
 	// Runs that do not count: drawn only inside records-board.tsx's <Board>,
 	// for a merc who turned the switch on.
 	/^components\/portal\/records-invalid\.tsx$/,
