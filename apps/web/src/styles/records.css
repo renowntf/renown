@@ -129,14 +129,13 @@
 	translate: 3px 0;
 }
 
-/* You hold this record: a gold edge down the row. */
+/* You hold this record: gold from the left of the row. */
 .rc [data-wr="you"] > .rc-line {
 	background: linear-gradient(
 		90deg,
 		rgba(242, 193, 78, 0.32),
 		rgba(242, 193, 78, 0) 70%
 	);
-	box-shadow: inset 4px 0 0 #d9a227;
 }
 
 .rc-line__track {

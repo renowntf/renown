@@ -54,10 +54,7 @@
 }
 
 .gb-run.is-you {
-	box-shadow:
-		inset 4px 0 0 var(--rn-gauntlet-dark),
-		var(--rn-bevel),
-		var(--rn-drop);
+	--row-fill: linear-gradient(#f8dd85, var(--rn-gold) 60%, #c99a33);
 }
 
 .gb-run .rn-row__name {

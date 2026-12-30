@@ -136,10 +136,6 @@
 	background: rgba(231, 181, 59, 0.2);
 }
 
-.lsb-row.is-you > :first-child {
-	box-shadow: inset 4px 0 0 var(--rn-gold);
-}
-
 .lsb-row.is-down {
 	opacity: 0.6;
 }
@@ -288,7 +284,6 @@
 
 	.lsb-row.is-you {
 		background: rgba(231, 181, 59, 0.2);
-		box-shadow: inset 4px 0 0 var(--rn-gold);
 	}
 
 	.lsb-row > *,

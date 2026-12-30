@@ -36,27 +36,29 @@
 }
 
 .td-line {
-	padding-left: 12px;
+	--td-line-tone: var(--rn-tan-dark);
+	padding: 9px 12px;
 	margin: 0;
 	font-size: 14px;
 	line-height: 1.45;
 	color: var(--rn-cream);
-	border-left: 5px solid var(--rn-tan-dark);
+	background: color-mix(in srgb, var(--td-line-tone) 22%, transparent);
+	border-radius: var(--rn-r-control);
 }
 
 .td-line--confirm {
 	color: #f6d264;
-	border-left-color: var(--rn-gold);
+	--td-line-tone: var(--rn-gold);
 }
 
 .td-line--locked {
 	color: #f3b98b;
-	border-left-color: var(--rn-orange);
+	--td-line-tone: var(--rn-orange);
 }
 
 .td-line--hold,
 .td-line--sent {
-	border-left-color: var(--rn-green);
+	--td-line-tone: var(--rn-green);
 }
 
 .td-act__row {

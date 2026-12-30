@@ -14,6 +14,7 @@ import {
 	DIFFICULTY_LABELS,
 	formatCountdown,
 	mapHeroImage,
+	stampLine,
 } from "../playlist-data";
 import { AotTags } from "./aot-tags";
 import {
@@ -155,7 +156,7 @@ export function Card({
 					<b>
 						<Breakable text={entry.title} />
 					</b>
-					<small>{entry.subtitle}</small>
+					<small>{stampLine(entry)}</small>
 					<AotTags className="jb-card__aot" side={entry.aotSide} size="sm" />
 					<span className="jb-card__foot">
 						{row.level > 0 ? (

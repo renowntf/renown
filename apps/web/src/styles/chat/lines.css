@@ -29,7 +29,6 @@
 /* A line that names the reader. */
 .ch-line[data-named="true"] {
 	background: rgba(231, 181, 59, 0.14);
-	box-shadow: inset 3px 0 0 var(--rn-gold);
 }
 
 .ch-line__face {

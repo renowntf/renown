@@ -1,7 +1,7 @@
 /* ---------- Friends ---------- */
 
 .bd-friend[data-live="true"] {
-	box-shadow: inset 4px 0 0 var(--rn-gold);
+	--row-fill: linear-gradient(#f8dd85, var(--rn-gold) 60%, #c99a33);
 }
 
 .bd-friend__face {

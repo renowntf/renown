@@ -425,3 +425,12 @@ const nameKey = (name: string): string =>
 export function missionHeading(entry: PlaylistEntry): string | null {
 	return nameKey(entry.title) === nameKey(entry.mapLabel) ? null : entry.title;
 }
+
+/** The line under a board stamp's name: what the match asks. A stamp named
+ * after its map does not name the map again. */
+export function stampLine(entry: PlaylistEntry): string {
+	const again = ` · ${entry.mapLabel}`;
+	return missionHeading(entry) === null && entry.subtitle.endsWith(again)
+		? entry.subtitle.slice(0, -again.length)
+		: entry.subtitle;
+}

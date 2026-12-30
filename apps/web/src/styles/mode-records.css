@@ -91,10 +91,7 @@
 }
 
 .mdr-row.is-you {
-	box-shadow:
-		inset 4px 0 0 var(--mdr-accent),
-		var(--rn-bevel),
-		var(--rn-drop);
+	--row-fill: linear-gradient(#f8dd85, var(--rn-gold) 60%, #c99a33);
 }
 
 .mdr-row .rn-row__name {

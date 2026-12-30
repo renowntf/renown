@@ -122,7 +122,6 @@
 
 .ch-compose--muted {
 	background: rgba(184, 56, 59, 0.2);
-	box-shadow: inset 4px 0 0 var(--rn-red);
 }
 
 .ch-compose--muted b {

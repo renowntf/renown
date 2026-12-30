@@ -67,13 +67,6 @@
 	font-size: 13px;
 }
 
-.sv-done__row.is-full {
-	box-shadow:
-		inset 4px 0 0 var(--rn-gold),
-		var(--rn-bevel),
-		var(--rn-drop);
-}
-
 /* On a phone the mark is wider than the count under it, so in the flow it
    would take its width from the name and cut "All cleared · 1 min ago". It
    hangs over the count instead, in a band of its own, and the name sits low

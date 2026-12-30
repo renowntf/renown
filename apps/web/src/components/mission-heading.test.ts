@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { getPlaylistState } from "@renown/game-data";
 
-import { missionHeading } from "./playlist-data";
+import { missionHeading, stampLine } from "./playlist-data";
 
 // Example data only: a fixed day of the schedule.
 const NOW = new Date("2026-12-16T10:30:00.000Z");
@@ -47,5 +47,26 @@ describe("The order sheet's mission name under the photo", () => {
 				title: "Mech Mutilation",
 			})
 		).toBe("Mech Mutilation");
+	});
+});
+
+describe("The line under a board stamp's name", () => {
+	test("a stamp named after its map does not name the map again", () => {
+		for (const id of ["expeditions", "raid", "escort", "gauntlet"] as const) {
+			for (const entry of entries(id)) {
+				expect(stampLine(entry)).not.toContain(entry.mapLabel);
+				expect(stampLine(entry).length).toBeGreaterThan(0);
+			}
+		}
+	});
+
+	test("a mission's stamp still names its map", () => {
+		const named = entries("missions").filter(
+			(entry) => missionHeading(entry) !== null
+		);
+		expect(named.length).toBeGreaterThan(0);
+		for (const entry of named) {
+			expect(stampLine(entry)).toBe(entry.subtitle);
+		}
 	});
 });
