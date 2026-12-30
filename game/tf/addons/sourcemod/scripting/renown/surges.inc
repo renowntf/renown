@@ -57,6 +57,8 @@ float g_RenownSurgeNextAskAt;
 char g_RenownSurgeToldId[RENOWN_SURGE_ID_LENGTH];
 RenownSurgeKind g_RenownSurgeToldKind;
 char g_RenownSurgeWarnedId[RENOWN_SURGE_ID_LENGTH];
+// The connection in each slot that was told of the event on now.
+int g_RenownSurgeHeardUserId[MAXPLAYERS + 1];
 Handle g_RenownSurgeTimer;
 
 // From the mode timers (modes.inc): every 5 seconds on every map.
@@ -226,20 +228,21 @@ void TellRenownSurges()
     {
         strcopy(g_RenownSurgeToldId, sizeof(g_RenownSurgeToldId), g_RenownSurgePlanIds[active]);
         g_RenownSurgeToldKind = g_RenownSurgePlanKinds[active];
+        ForgetRenownSurgeHeard();
         int minutes = (g_RenownSurgePlanEnds[active] - now + 59) / 60;
         if (g_RenownSurgeToldKind == Surge_Overcharge)
         {
-            RenownChatAll("{value}Overcharge Storm{reset} on every server for %d min", minutes);
-            RenownChatAll("Expeditions: 3x charged robots, {xp}1.5x{reset} their XP");
             FormatEx(text, sizeof(text), "OVERCHARGE STORM\n%d min on every server\nExpeditions: 3x charged robots, 1.5x their XP", minutes);
         }
         else
         {
-            RenownChatAll("{value}Double XP Rush{reset} on every server for %d min", minutes);
-            RenownChatAll("{xp}2x XP{reset} from credits");
-            FormatEx(text, sizeof(text), "DOUBLE XP RUSH\n%d min on every server\n2x XP from credits", minutes);
+            FormatEx(text, sizeof(text), "DOUBLE XP RUSH\n%d min on every server\n2x XP from credits, kills and time", minutes);
         }
         ShowRenownAnnouncement(text);
+    }
+    if (active >= 0)
+    {
+        TellRenownSurgeToMercs(g_RenownSurgePlanKinds[active], (g_RenownSurgePlanEnds[active] - now + 59) / 60);
     }
     int next = FindRenownNextSurge(now);
     if (next < 0 || g_RenownSurgePlanStarts[next] - now > RENOWN_SURGE_NOTICE_SECONDS || StrEqual(g_RenownSurgePlanIds[next], g_RenownSurgeWarnedId))
@@ -250,6 +253,48 @@ void TellRenownSurges()
     GetRenownSurgeLabel(g_RenownSurgePlanKinds[next], label, sizeof(label));
     int minutes = (g_RenownSurgePlanStarts[next] - now + 59) / 60;
     RenownChatAll("{value}%s{reset} in %d min on every server%s", label, minutes, g_RenownSurgePlanKinds[next] == Surge_Overcharge ? " (Expeditions)" : "");
+}
+
+// The chat lines of the event on, once for each merc in play: at the start for
+// those on the server, and as they spawn for one who joins later or was still
+// loading the map.
+void TellRenownSurgeToMercs(RenownSurgeKind kind, int minutes)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (!IsRenownPlayer(client) || !IsPlayerAlive(client) || !TakeRenownSurgeHeard(client, GetClientUserId(client)))
+        {
+            continue;
+        }
+        if (kind == Surge_Overcharge)
+        {
+            RenownChat(client, "{value}Overcharge Storm{reset} on every server for %d min", minutes);
+            RenownChat(client, "Expeditions: 3x charged robots, {xp}1.5x{reset} their XP");
+            continue;
+        }
+        RenownChat(client, "{value}Double XP Rush{reset} on every server for %d min", minutes);
+        RenownChat(client, "{xp}2x XP{reset} from credits, kills and time");
+    }
+}
+
+// True the first time for this connection in the event on now.
+bool TakeRenownSurgeHeard(int client, int userId)
+{
+    if (g_RenownSurgeHeardUserId[client] == userId)
+    {
+        return false;
+    }
+    g_RenownSurgeHeardUserId[client] = userId;
+    return true;
+}
+
+// A new event: nobody was told of it yet.
+void ForgetRenownSurgeHeard()
+{
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_RenownSurgeHeardUserId[client] = 0;
+    }
 }
 
 // The menu's line: the event on and its time left, else the next one.

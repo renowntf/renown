@@ -114,8 +114,31 @@ public void RenownTest_SurgePlan()
     }
 }
 
+// Who was told of the event on: each connection once, a late one too.
+// Part of RenownTest_SurgeClaims.
+void TestRenownSurgeHeard()
+{
+    int saved[MAXPLAYERS + 1];
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        saved[client] = g_RenownSurgeHeardUserId[client];
+    }
+    ForgetRenownSurgeHeard();
+    AssertTrue("a merc is told of the event on", TakeRenownSurgeHeard(1, 41));
+    AssertFalse("and not a second time", TakeRenownSurgeHeard(1, 41));
+    AssertTrue("a merc who joins later is told too", TakeRenownSurgeHeard(2, 57));
+    AssertTrue("and the next merc in the first one's slot", TakeRenownSurgeHeard(1, 63));
+    ForgetRenownSurgeHeard();
+    AssertTrue("the next event is told again", TakeRenownSurgeHeard(2, 57));
+    for (int client = 0; client <= MAXPLAYERS; client++)
+    {
+        g_RenownSurgeHeardUserId[client] = saved[client];
+    }
+}
+
 public void RenownTest_SurgeClaims()
 {
+    TestRenownSurgeHeard();
     // Slot 0 is the server's own, never a merc's.
     int client = 0;
     int userId = -7;
