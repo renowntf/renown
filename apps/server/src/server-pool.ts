@@ -144,7 +144,7 @@ interface PoolServer {
 }
 
 /** Is the server free to move: empty, no run, no crew, no order, no hold. */
-function isFree(
+export function isFree(
 	heartbeat: StoredServerHeartbeat,
 	promised: boolean,
 	now: number

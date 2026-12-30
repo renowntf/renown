@@ -1,9 +1,9 @@
 "use client";
 
 // /admin/players: find a merc by Steam ID, profile link or name. Each row
-// shows the account, its role and a chat mute or ban in force, with what
-// staff can do about it. The search sits in the address (?q=), so Back and
-// Forward keep it.
+// shows the account, its role, a chat mute or ban and a Renown Pass in force,
+// with what staff can do about it (a Pass: admins only). The search sits in
+// the address (?q=), so Back and Forward keep it.
 
 import type { AdminPlayer, PlayerLink } from "@renown/game-data";
 import type { Route } from "next";
@@ -27,6 +27,7 @@ import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { RoleTag, useStaff } from "./admin-staff-context";
 import { LoadFailed } from "./admin-wait";
 import { type ModChange, ModRoleSheet } from "./mod-role-sheet";
+import { type PassChange, PassSheet } from "./pass-sheet";
 
 const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
 	discord: "Discord",
@@ -68,6 +69,11 @@ function PlayerRow({
 					<span className="rn-tag rn-tag--red">Banned</span>
 				) : null}
 				<MuteTag mute={chatMute} />
+				{player.pass ? (
+					<span className="rn-tag rn-staff__tag--tan">
+						Pass until {shortWhen(player.pass.until, zone)}
+					</span>
+				) : null}
 			</p>
 			<Facts
 				facts={[
@@ -144,10 +150,12 @@ export function AdminPlayersPage() {
 	const [message, setMessage] = useState("");
 	const [muting, setMuting] = useState<MuteTarget | null>(null);
 	const [change, setChange] = useState<ModChange | null>(null);
+	const [passing, setPassing] = useState<PassChange | null>(null);
 	const done = (words: string) => {
 		setMessage(words);
 		setMuting(null);
 		setChange(null);
+		setPassing(null);
 		reload();
 		desk.refresh();
 	};
@@ -211,6 +219,21 @@ export function AdminPlayersPage() {
 						</a>
 					</>
 				) : null}
+				{me?.role === "admin" && steamId && userId ? (
+					<button
+						className={`rn-btn rn-btn--sm rn-btn--${player.pass ? "red" : "blu"}`}
+						onClick={() =>
+							setPassing({
+								holds: player.pass !== null,
+								name: player.name,
+								steamId,
+							})
+						}
+						type="button"
+					>
+						{player.pass ? "End Pass" : "Give Pass"}
+					</button>
+				) : null}
 				{mayChangeRole ? (
 					<button
 						className={`rn-btn rn-btn--sm rn-btn--${player.role ? "red" : "blu"}`}
@@ -251,6 +274,13 @@ export function AdminPlayersPage() {
 					onClose={() => setMuting(null)}
 					onDone={(_, words) => done(words)}
 					target={muting}
+				/>
+			) : null}
+			{passing ? (
+				<PassSheet
+					change={passing}
+					onClose={() => setPassing(null)}
+					onDone={done}
 				/>
 			) : null}
 			{change ? (

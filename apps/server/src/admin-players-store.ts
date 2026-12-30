@@ -7,13 +7,15 @@ import {
 import type { Db, ObjectId } from "mongodb";
 
 import { CHAT_MUTES, type StoredChatMute } from "./chat/chat-moderation-store";
+import { passUntil } from "./pass-store";
 import { latestServerProgress } from "./progress-reads";
 import { storedUserIds } from "./steam-account";
 
 // The player lookup of the admin portal (routes/admin-portal.ts): a merc by
 // Steam ID or by part of their name, with the ways into the account, the
-// role, a chat mute in force and the newest game a server reported. Never
-// the email address or anything a merc did not show on their profile.
+// role, a Renown Pass, a chat mute in force and the newest game a server
+// reported. Never the email address or anything a merc did not show on their
+// profile.
 
 const STEAM_ID = /^[0-9]{17}$/;
 /** The most mercs one name search answers. */
@@ -94,6 +96,15 @@ async function muteOf(
 	};
 }
 
+async function passOf(
+	db: Db,
+	steamId: string | null,
+	now: number
+): Promise<AdminPlayer["pass"]> {
+	const until = steamId ? await passUntil(db, steamId, new Date(now)) : null;
+	return until ? { until: until.toISOString() } : null;
+}
+
 async function lastGameOf(
 	db: Db,
 	steamId: string | null
@@ -127,6 +138,7 @@ async function playerOf(
 		lastGame: await lastGameOf(db, steamId),
 		links: PLAYER_LINKS.filter((link) => linked.has(link)),
 		name: typeof user.name === "string" ? user.name : "",
+		pass: await passOf(db, steamId, now),
 		role: staffRoleOf(user.role),
 		steamId,
 		userId: String(user._id),
@@ -139,10 +151,11 @@ async function playedOnly(
 	steamId: string,
 	now: number
 ): Promise<AdminPlayer | null> {
-	const [lastGame, chatMute, mute] = await Promise.all([
+	const [lastGame, chatMute, mute, pass] = await Promise.all([
 		lastGameOf(db, steamId),
 		muteOf(db, steamId, now),
 		db.collection<StoredChatMute>(CHAT_MUTES).findOne({ _id: steamId }),
+		passOf(db, steamId, now),
 	]);
 	if (!(lastGame || chatMute)) {
 		return null;
@@ -155,6 +168,7 @@ async function playedOnly(
 		lastGame,
 		links: [],
 		name: mute?.name ?? "",
+		pass,
 		role: null,
 		steamId,
 		userId: null,

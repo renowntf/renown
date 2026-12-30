@@ -1,16 +1,21 @@
+import { PRIVATE_SERVER_ALLOW_MAX } from "@renown/game-data";
 import type { Db } from "mongodb";
 import { z } from "zod";
 
-// Private servers (Renown Plus), off by default. An admin marks a game server
-// private with an allow-list of SteamID64s: the owner and the party they
-// invite. The heartbeat answer carries the flag and the list to the game
+// Private servers, off by default. A private game server has an allow-list of
+// SteamID64s. The heartbeat answer carries the flag and the list to the game
 // server, which turns away everyone else and leaves the server browser. A
 // private server is also left out of the site's live server list and of the
-// queue. The purchase flow is not built: only an admin sets this for now.
+// queue.
+//
+// Two ways lead here. An admin marks a server private (routes/server-access):
+// it stays so until an admin changes it back. A Renown Pass holder opens one
+// (private-server-store.ts): the record then names them as `owner`, and only
+// that claim opens and closes it.
 
 export const SERVER_ACCESS = "renown_server_access";
 /** Most players one private server's list holds. The plugin keeps as many. */
-export const SERVER_ACCESS_ALLOW_MAX = 64;
+export const SERVER_ACCESS_ALLOW_MAX = PRIVATE_SERVER_ALLOW_MAX;
 
 const STEAM_ID64 = /^[0-9]{17}$/;
 
@@ -29,6 +34,8 @@ export const PUBLIC_SERVER_ACCESS: ServerAccess = { allow: [], private: false };
 type StoredServerAccess = {
 	_id: string;
 	allow?: unknown;
+	/** The Pass holder's SteamID64. Null for a record an admin set. */
+	owner?: string | null;
 	private?: unknown;
 	updatedAt?: Date;
 };
@@ -38,11 +45,20 @@ export async function readServerAccess(
 	db: Db,
 	serverId: string
 ): Promise<ServerAccess> {
+	return (await readOwnedAccess(db, serverId)).access;
+}
+
+/** The same, with the Pass holder it is private for, if one opened it. */
+export async function readOwnedAccess(
+	db: Db,
+	serverId: string
+): Promise<{ access: ServerAccess; owner: string | null }> {
 	const stored = await db
 		.collection<StoredServerAccess>(SERVER_ACCESS)
 		.findOne({ _id: serverId });
+	const owner = stored?.owner ?? null;
 	if (stored?.private !== true) {
-		return PUBLIC_SERVER_ACCESS;
+		return { access: PUBLIC_SERVER_ACCESS, owner };
 	}
 	const allow = Array.isArray(stored.allow)
 		? stored.allow.filter(
@@ -51,21 +67,57 @@ export async function readServerAccess(
 			)
 		: [];
 	return {
-		allow: [...new Set(allow)].slice(0, SERVER_ACCESS_ALLOW_MAX),
-		private: true,
+		access: {
+			allow: [...new Set(allow)].slice(0, SERVER_ACCESS_ALLOW_MAX),
+			private: true,
+		},
+		owner,
 	};
+}
+
+/** The server's heartbeat row takes the flag at once. */
+async function flagRow(
+	db: Db,
+	serverId: string,
+	isPrivate: boolean
+): Promise<void> {
+	await db
+		.collection("renown_server_heartbeats")
+		.updateOne({ serverId }, { $set: { private: isPrivate } });
+}
+
+/**
+ * Makes a Pass holder's server public again. A record that is no longer
+ * theirs, such as one an admin set since, stays as it is.
+ */
+export async function releaseServerAccess(
+	db: Db,
+	serverId: string,
+	owner: string,
+	now: Date
+): Promise<void> {
+	const released = await db
+		.collection<StoredServerAccess>(SERVER_ACCESS)
+		.updateOne(
+			{ _id: serverId, owner },
+			{ $set: { ...PUBLIC_SERVER_ACCESS, owner: null, updatedAt: now } }
+		);
+	if (released.matchedCount > 0) {
+		await flagRow(db, serverId, false);
+	}
 }
 
 /**
  * Saves the game server's access. Its heartbeat row takes the flag at once,
  * so the live list and the queue leave a private server out before its next
- * heartbeat.
+ * heartbeat. `owner` is the Pass holder it is private for.
  */
 export async function writeServerAccess(
 	db: Db,
 	serverId: string,
 	access: ServerAccess,
-	now: Date
+	now: Date,
+	owner: string | null = null
 ): Promise<ServerAccess> {
 	const saved: ServerAccess = {
 		allow: access.private ? [...new Set(access.allow)] : [],
@@ -75,11 +127,9 @@ export async function writeServerAccess(
 		.collection<StoredServerAccess>(SERVER_ACCESS)
 		.updateOne(
 			{ _id: serverId },
-			{ $set: { ...saved, updatedAt: now } },
+			{ $set: { ...saved, owner, updatedAt: now } },
 			{ upsert: true }
 		);
-	await db
-		.collection("renown_server_heartbeats")
-		.updateOne({ serverId }, { $set: { private: saved.private } });
+	await flagRow(db, serverId, saved.private);
 	return saved;
 }

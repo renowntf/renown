@@ -21,6 +21,7 @@ import { LinkedAccountsBlock } from "@/components/linked-accounts";
 import Loader from "@/components/loader";
 import { MailSetting } from "@/components/mail-setting";
 import { SoloFrame } from "@/components/portal/solo-frame";
+import { PrivateServerLink } from "@/components/private-server/private-server-link";
 import { PushSetting } from "@/components/push-setting";
 import SteamSignInButton from "@/components/steam-sign-in-button";
 import { TimeZoneSetting } from "@/components/time-zone-setting";
@@ -219,6 +220,7 @@ export default function AccountPage() {
 				{/* A new address is another setting: it starts unconfirmed. */}
 				<MailSetting email={email} key={email} />
 
+				{ways.steamId ? <PrivateServerLink /> : null}
 				<Link className="rn-textlink" href="/account/history">
 					History: XP, bars, items and tokens
 				</Link>

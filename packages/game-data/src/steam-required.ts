@@ -24,6 +24,7 @@ export const STEAM_FEATURES = {
 	matchmaking: "matchmaking settings",
 	party: "parties",
 	picks: "perk picks",
+	"private-server": "private servers",
 	queue: "the queue",
 	rating: "ratings",
 	reroll: "contract rerolls",

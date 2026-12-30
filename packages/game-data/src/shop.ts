@@ -36,11 +36,11 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		badge: "BEST VALUE",
 		description:
-			"Six extra season contract slots, a monthly title, and a cosmetic premium track. No combat power.",
+			"Private servers for you and your friends, six extra season contract slots, a monthly title, and a cosmetic premium track. No combat power.",
 		id: "renown-pass",
 		kind: "subscription",
 		name: "Renown Pass",
-		price: "$9 / month",
+		price: "$4.99 / month",
 		slug: "renown-pass",
 	},
 	{

@@ -199,6 +199,10 @@ The heartbeat answer names the queue's roster for the server: `queued`, every me
 
 **Who of a party is in the server** is `arrivedAt` on each member of the party answer (`GET` and `POST /api/renown/party`): when that member's game client joined the server the queue sent the party to, ISO 8601 UTC, or null. It is stored on the party document for its current match (`arrivals`, `apps/server/src/party-arrivals.ts`), so it lasts the mission, not only the ticket's 45-second hold. The game server's arrival call sets it, for a ticket of that party whose slot on that server is ready and held; a repeated arrival keeps the first time. It goes back to null when the party leaves the queue or is matched again, when the member leaves the party, when the server's live match report shows another run or a won run, and for a member that report no longer lists. Only members of the same party see it. The Play screen's green check reads it, in a party of two or more, never solo.
 
+## Private servers
+
+A Renown Pass holder takes an empty public server out of the queue and picks who may join it. The queue never seats anyone on it until it goes back. Rules, routes and how to test: [private-servers.md](./private-servers.md).
+
 ## Servers on demand
 
 `RENOWN_FLEET` picks where servers come from when players are left over.

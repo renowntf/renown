@@ -40,6 +40,7 @@ export function handleMockStaff(
 			actions: [],
 			applications: mockApplicationsWaiting(),
 			mutes: 0,
+			passes: [],
 			reports: 0,
 			roles: [],
 			runs: [],

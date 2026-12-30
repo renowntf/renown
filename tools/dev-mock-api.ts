@@ -24,6 +24,7 @@
 //   MOCK_LOADOUT=private|closed                   see tools/dev-mock-loadout.ts
 //   MOCK_LAST_RUN=none                            see tools/dev-mock-loadout.ts
 //   MOCK_PASS=open|plus|closed                    see tools/dev-mock-season-pass.ts
+//   MOCK_PRIVATE=none|holder|invited|closed       see tools/dev-mock-private-server.ts
 //   MOCK_XPROMO=live|calendar|closed              see tools/dev-mock-xpromo.ts
 //   MOCK_RATINGS=open|empty|closed                see tools/dev-mock-ratings.ts
 //   MOCK_STATS=open|empty|closed                  see tools/dev-mock-stats.ts
@@ -78,6 +79,7 @@ import { handleMockParty } from "./dev-mock-party";
 import { handleMockPick } from "./dev-mock-pick";
 import { exampleServers, handleMockPortal } from "./dev-mock-portal";
 import { handleMockPostMatch } from "./dev-mock-post-match";
+import { handleMockPrivateServer } from "./dev-mock-private-server";
 import { handleMockProfile } from "./dev-mock-profile";
 import { handleMockQueue } from "./dev-mock-queue";
 import { handleMockRatings } from "./dev-mock-ratings";
@@ -133,6 +135,7 @@ const HANDLERS: readonly Handler[] = [
 	handleMockDailyDuty,
 	handleMockSurges,
 	handleMockSeasonPass,
+	handleMockPrivateServer,
 	handleMockCommunityGoals,
 	handleMockRotation,
 	handleMockBirthday,

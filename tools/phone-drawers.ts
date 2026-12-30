@@ -3,7 +3,8 @@
 // Modifiers, Taunts to the try-on panel, the menu to
 // Matchmaking settings and to a page; the stat picker and the ID card of
 // your own profile; an application sent and one declined; a Workshop item
-// sent and one accepted; and Find a game. The second drawer must stay, stand on
+// sent and one accepted; the list of a private server; and Find a game. The
+// second drawer must stay, stand on
 // the screen, and leave with Back on its own (#175).
 //
 //   bun tools/phone-drawers.ts [folder for pictures]
@@ -251,6 +252,44 @@ const CHECKS: Record<string, (phone: Phone) => Promise<void>> = {
 		await phone.back();
 		await showing(phone, [], "after Back");
 	},
+	"A Pass holder opens a private server, adds a merc and closes it": async (
+		phone
+	) => {
+		await phone.open(new URL("/private", site).toString());
+		await phone.tap(button("Open a private server"), "Open a private server");
+		await phone.until(
+			`document.querySelector('[data-testid="private-join"]')`,
+			"Join, once the server is ready"
+		);
+		same(
+			await phone.read(
+				"document.documentElement.scrollWidth <= window.innerWidth"
+			),
+			true,
+			"nothing wider than the phone"
+		);
+		await phone.tap(button("Add mercs"), "Add mercs");
+		await showing(phone, ["Add mercs"], "from the private server");
+		const field = `document.querySelector('${OPEN} [data-testid="private-steam-id"]')`;
+		// React hears a value typed through the field's own setter.
+		await phone.read(
+			`void (() => { const field = ${field}; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "76561198000000077"); field.dispatchEvent(new Event("input", { bubbles: true })); })()`
+		);
+		await phone.tap(
+			`[...${field}.form.querySelectorAll("button")].find((el) => !el.disabled)`,
+			"Add"
+		);
+		const rows = `document.querySelectorAll('[data-testid="private-list"] > li').length`;
+		await phone.until(`${rows} === 2`, "the merc on the list");
+		await phone.back();
+		await showing(phone, [], "after Back");
+		same(await phone.read("location.pathname"), "/private", "still there");
+		await phone.tap(button("Close server"), "Close server");
+		await phone.until(
+			button("Open a private server"),
+			"the offer to open one again"
+		);
+	},
 	// Last: it leaves the merc in the queue.
 	"With no drawer open, Find a game queues": async (phone) => {
 		const findGame = `[...document.querySelectorAll('[data-testid="queue-button"]')].find((el) => el.getClientRects().length > 0)`;
@@ -282,6 +321,7 @@ function startSite(): ChildProcess[] {
 	return [
 		start([process.execPath, "tools/dev-mock-api.ts"], ".", {
 			MOCK_PLAY: "open",
+			MOCK_PRIVATE: "holder",
 			MOCK_RECORDS: "open",
 			MOCK_SIGNED_IN: "1",
 			MOCK_STAFF: "admin",

@@ -19,6 +19,7 @@ import { ensureMailIndexes } from "./mail/monthly-mail";
 import { ensureMasteryIndexes } from "./mastery-store";
 import { ensureNotificationIndexes } from "./notification-store";
 import { ensurePlayerMissionIndexes } from "./player-mission-store";
+import { ensurePrivateServerIndexes } from "./private-server-store";
 import { ensureRecruitIndexes } from "./recruit-drive";
 import { ensureReviewIndexes } from "./review-queues";
 import { ensureRobotLogIndexes } from "./robot-log-store";
@@ -64,6 +65,7 @@ export const STARTUP_INDEXES = [
 	ensureRecruitIndexes,
 	ensureShowcaseIndexes,
 	ensurePlayerMissionIndexes,
+	ensurePrivateServerIndexes,
 	ensureServiceBadgeIndexes,
 	ensureBirthdayIndexes,
 	ensureDailyDutyIndexes,

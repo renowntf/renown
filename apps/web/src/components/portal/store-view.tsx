@@ -110,7 +110,11 @@ const FRONT_WINDOW = 4;
  * perk only while the season shows it (Renown Plus is not on sale).
  */
 export function passPerks(season: PortalSnapshot["season"]): string[] {
-	const perks = ["6 extra contract slots", "A new title every month"];
+	const perks = [
+		"Private servers",
+		"6 extra contract slots",
+		"A new title every month",
+	];
 	return premiumColumnOf(season) === "hidden"
 		? perks
 		: [...perks, "Premium cosmetic track"];

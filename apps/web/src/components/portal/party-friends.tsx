@@ -177,11 +177,13 @@ function FriendGroup({
 	);
 }
 
-function Problem({
-	party,
+/** Why there is no friends list to show, and a way to ask again. The private
+ * server's picker shows it too. */
+export function FriendsTrouble({
+	onRetry,
 	problem,
 }: {
-	party: PartyState;
+	onRetry: () => void;
 	problem: "error" | "off" | "private" | "unavailable";
 }) {
 	if (problem === "private") {
@@ -211,12 +213,26 @@ function Problem({
 			</b>
 			<button
 				className="rn-btn rn-btn--sm"
-				onClick={party.friends.reload}
+				onClick={onRetry}
 				type="button"
 			>
 				Try again
 			</button>
 		</div>
+	);
+}
+
+/** The list's shape while Steam answers. */
+export function FriendsWait() {
+	return (
+		<SkelFrame className="pt-friend-list" label="Asking Steam for your friends">
+			{["58%", "44%", "51%"].map((width) => (
+				<span className="pt-friend" key={width}>
+					<SkelBar height={40} round width="40px" />
+					<SkelBar height={18} width={width} />
+				</span>
+			))}
+		</SkelFrame>
 	);
 }
 
@@ -380,25 +396,15 @@ export function PartyFriends({
 				status={status}
 			/>
 
-			{problem ? <Problem party={party} problem={problem} /> : null}
+			{problem ? (
+				<FriendsTrouble onRetry={party.friends.reload} problem={problem} />
+			) : null}
 
 			{answer && !answer.problem ? (
 				<FriendsFinder answer={answer} party={party} status={status} />
 			) : null}
 
-			{!answer && loadStatus !== "error" ? (
-				<SkelFrame
-					className="pt-friend-list"
-					label="Asking Steam for your friends"
-				>
-					{["58%", "44%", "51%"].map((width) => (
-						<span className="pt-friend" key={width}>
-							<SkelBar height={40} round width="40px" />
-							<SkelBar height={18} width={width} />
-						</span>
-					))}
-				</SkelFrame>
-			) : null}
+			{!answer && loadStatus !== "error" ? <FriendsWait /> : null}
 		</PartySheet>
 	);
 }

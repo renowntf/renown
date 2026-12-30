@@ -155,6 +155,7 @@ export * from "./playlist-window-bounds";
 export * from "./playlists";
 export * from "./portal";
 export * from "./post-match";
+export * from "./private-server";
 export * from "./profile";
 export * from "./profile-stats";
 export * from "./progression";

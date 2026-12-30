@@ -21,6 +21,7 @@ import {
 	CHAT_REPORTS,
 } from "./chat/chat-moderation-store";
 import { countWaitingSubmissions } from "./creators/submission-store";
+import { readPassMarks } from "./pass-store";
 import { clearSecondStep, readMethods } from "./second-step-store";
 import { storedUserIds } from "./steam-account";
 import { readTimerMarks } from "./timer-invalid";
@@ -226,7 +227,7 @@ export async function resetSecondStep(
  * newest staff actions. */
 export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 	const mutes = db.collection<{ until: Date | null }>(CHAT_MUTES);
-	const [reports, bans, timed, modLog, roles, runs, reviews] =
+	const [reports, bans, timed, modLog, roles, runs, reviews, passes] =
 		await Promise.all([
 			db.collection<{ status: string }>(CHAT_REPORTS).countDocuments({
 				status: "open",
@@ -242,9 +243,11 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 			readRoleLog(db),
 			readTimerMarks(db, STAFF_LOG_MAX),
 			Promise.all([countWaiting(db), countWaitingSubmissions(db)]),
+			readPassMarks(db, STAFF_LOG_MAX),
 		]);
 	const actions: StaffAction[] = [
 		...runs,
+		...passes,
 		...modLog.map((entry) => ({
 			at: entry.at.toISOString(),
 			by: entry.by.name,
@@ -267,6 +270,7 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 		actions: actions.slice(0, STAFF_LOG_MAX),
 		applications: reviews[0],
 		mutes: bans + timed,
+		passes,
 		reports,
 		roles: roles.map(logEntryOf),
 		runs,

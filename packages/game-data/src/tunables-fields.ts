@@ -228,6 +228,10 @@ export interface TunableValues {
 	};
 	/** Daily honours and region Warlords (honors.ts). */
 	honors: HonorRules;
+	privateServers: {
+		/** Public servers that always stay for everyone else. */
+		keepPublic: number;
+	};
 	recruitment: {
 		checkInXp: number;
 		earlyRewards: boolean;

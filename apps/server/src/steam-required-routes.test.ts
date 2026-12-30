@@ -92,6 +92,11 @@ const CALLS: Call[] = [
 		method: "POST",
 		path: "/api/renown/party/create",
 	},
+	{
+		feature: "private-server",
+		method: "GET",
+		path: "/api/renown/private-server",
+	},
 	{ feature: "queue", method: "GET", path: "/api/renown/queue" },
 	{
 		feature: "matchmaking",

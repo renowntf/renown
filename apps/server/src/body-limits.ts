@@ -274,6 +274,17 @@ export const BODY_LIMITS: readonly BodyLimit[] = [
 		path: "/api/renown/admin/player-missions/*",
 	},
 	{
+		error: "The change is too large",
+		maxSize: 2048,
+		path: "/api/renown/admin/players/*",
+	},
+	{
+		// Both lists of a change, each a full server of SteamID64s.
+		error: "The list is too large",
+		maxSize: 4096,
+		path: "/api/renown/private-server/*",
+	},
+	{
 		error: "Interaction is too large",
 		maxSize: 65_536,
 		path: "/api/discord/interactions",

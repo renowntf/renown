@@ -16,7 +16,7 @@ Contracts are data, not one-off Mission code. The active definitions live in the
 | Mastery | Admin-controlled season window | Class + weapon goals with bonus XP. |
 | Team objective | `loop` cadence, reset on completion | Protect an Engineer, earn melee eliminations, or keep a shared escort alive. |
 
-The Renown Pass adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
+The Renown Pass (not on sale yet, see [private-servers.md](./private-servers.md)) adds six extra season contracts. The free board and the core daily/weekly rotation remain playable without a subscription.
 
 ## Definition shape
 

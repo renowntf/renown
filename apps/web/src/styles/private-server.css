@@ -1,0 +1,35 @@
+/* The private server page (/private, components/private-server). Its rows and
+ * the sheet that adds mercs are the party's (styles/party.css). */
+
+.rn-private {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+}
+
+/* What the API refused, in red among the page's own words. */
+.rn-form .rn-private__error {
+	color: var(--rn-red-dark);
+}
+
+/* A new part stands nearer to its own words than to the part above. */
+.rn-private > * + h2 {
+	margin-top: 8px;
+}
+
+.rn-private__buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.rn-form .rn-private__buttons .rn-btn {
+	flex: 1 1 160px;
+	width: auto;
+	min-height: 44px;
+}
+
+.rn-form .rn-private .pt-friend .rn-btn {
+	width: auto;
+	min-height: 44px;
+}
