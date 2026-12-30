@@ -37,7 +37,13 @@ function sheet(order: Partial<Order>, left: readonly StoreGood[] = []) {
 		<OrderSheet
 			acts={null}
 			left={left}
-			order={{ bought: [], refused: [], unsure: [], ...order }}
+			order={{
+				bought: [],
+				reasons: new Map(),
+				refused: [],
+				unsure: [],
+				...order,
+			}}
 		/>
 	).replaceAll("&#x27;", "'");
 }
@@ -54,6 +60,31 @@ describe("the order sheet", () => {
 		expect(html).toContain("Order not placed");
 		expect(html).toContain("it is still in your cart");
 		expect(html).toContain("No bars were spent on it");
+	});
+
+	test("refused with a reason: each reason once, over its goods", () => {
+		const goods = ["a", "b", "c"].map((id) => ({
+			...GOOD,
+			id,
+			name: `Hat ${id}`,
+		}));
+		const html = sheet(
+			{
+				reasons: new Map([
+					["a", "Close your trade first."],
+					["c", "Close your trade first."],
+				]),
+				refused: goods,
+			},
+			goods
+		);
+		expect(html).toContain(
+			"Mann Co. could not complete these orders. Close your trade first. No bars were spent on them"
+		);
+		expect(html.split("Close your trade first.")).toHaveLength(2);
+		expect(html).toContain(
+			"Mann Co. could not complete this order. No bars were spent on it"
+		);
 	});
 
 	test("refused because the merc has it by now", () => {
@@ -82,7 +113,7 @@ describe("an order whose cart was closed while it paid", () => {
 		const left = [...answers];
 		const order = await placeOrder(
 			HATS.slice(0, answers.length),
-			() => Promise.resolve(left.shift() ?? "refused"),
+			() => Promise.resolve(left.shift() ?? "unsure"),
 			() => 0
 		);
 		const shown: Order[] = [];
@@ -99,7 +130,11 @@ describe("an order whose cart was closed while it paid", () => {
 	}
 
 	test("still tells what was refused and what got lost", async () => {
-		const { shown, told } = await report(true, ["bought", "refused", "unsure"]);
+		const { shown, told } = await report(true, [
+			"bought",
+			{ refused: null },
+			"unsure",
+		]);
 		expect(shown).toEqual([]);
 		expect(told).toHaveLength(1);
 		expect(told[0]).toContain("could not complete your order for Hat b.");
@@ -112,12 +147,22 @@ describe("an order whose cart was closed while it paid", () => {
 		expect(told[0]).not.toContain("No bars were spent");
 	});
 
+	test("tells the reason the API gave", async () => {
+		const { told } = await report(true, [
+			{ refused: "Close your trade first." },
+			{ refused: null },
+		]);
+		expect(told).toEqual([
+			"Mann Co. could not complete your order for Hat a. Close your trade first. No bars were spent on it. Mann Co. could not complete your order for Hat b. No bars were spent on it.",
+		]);
+	});
+
 	test("says nothing more when all was sold", async () => {
 		expect((await report(true, ["bought"])).told).toEqual([]);
 	});
 
 	test("an open cart shows the order and no toast", async () => {
-		const { shown, told } = await report(false, ["refused"]);
+		const { shown, told } = await report(false, [{ refused: null }]);
 		expect(shown).toHaveLength(1);
 		expect(told).toEqual([]);
 	});

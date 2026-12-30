@@ -13,7 +13,11 @@
 import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { lockerRefusal, type MeState } from "../cosmetics/me-words";
+import {
+	lockerRefusal,
+	type MeState,
+	refusedWords,
+} from "../cosmetics/me-words";
 import { type BuyAnswer, walletSession } from "../cosmetics/my-cosmetics";
 import type { CosmeticsMe } from "../cosmetics/types";
 import { failPurchaseFx, playPurchaseFx } from "../purchase/purchase-receipt";
@@ -22,7 +26,7 @@ import { cartTotal } from "./store-cart";
 import { StoreActs, StoreClose, StoreDialog } from "./store-dialog";
 import type { StoreGood } from "./store-goods";
 import { openLoadout } from "./store-nav";
-import { type Order, placeOrder, reportOrder } from "./store-order";
+import { byReason, type Order, placeOrder, reportOrder } from "./store-order";
 import { priceWords, StorePrice } from "./store-price";
 import { GoodArt } from "./store-tile";
 
@@ -40,14 +44,27 @@ const ORDER_LINES: Readonly<Record<OrderPart, readonly [string, string]>> = {
 		"You had these already. No bars were spent on them.",
 	],
 	refused: [
-		"Mann Co. could not complete this order. No bars were spent on it, and it is still in your cart.",
-		"Mann Co. could not complete these orders. No bars were spent on them, and they are still in your cart.",
+		"No bars were spent on it, and it is still in your cart.",
+		"No bars were spent on them, and they are still in your cart.",
 	],
 	unsure: [
 		"Mann Co.'s answer got lost. It is still in your cart, and trying again never charges you twice.",
 		"Mann Co.'s answers got lost. They are still in your cart, and trying again never charges you twice.",
 	],
 };
+
+/** The line over goods of one part; a refusal starts with its reason. */
+function orderLine(
+	part: OrderPart,
+	goods: readonly StoreGood[],
+	reason: string | null
+): string {
+	const one = goods.length === 1;
+	const line = ORDER_LINES[part][one ? 0 : 1];
+	return part === "refused"
+		? `${refusedWords(one ? "this order" : "these orders", reason)} ${line}`
+		: line;
+}
 
 function orderTitle(order: Order): string {
 	if (order.bought.length > 0) {
@@ -200,25 +217,30 @@ export function OrderSheet({
 	order: Order;
 }) {
 	const inCart = new Set(left.map((good) => good.id));
-	const parts: [OrderPart, readonly StoreGood[]][] = [
-		["bought", order.bought],
-		["had", order.refused.filter((good) => !inCart.has(good.id))],
-		["refused", order.refused.filter((good) => inCart.has(good.id))],
-		["unsure", order.unsure],
+	const refused = order.refused.filter((good) => inCart.has(good.id));
+	const parts: [OrderPart, readonly StoreGood[], string | null][] = [
+		["bought", order.bought, null],
+		["had", order.refused.filter((good) => !inCart.has(good.id)), null],
+		...byReason(refused, order.reasons).map(
+			([reason, goods]): [OrderPart, readonly StoreGood[], string | null] => [
+				"refused",
+				goods,
+				reason,
+			]
+		),
+		["unsure", order.unsure, null],
 	];
 	return (
 		<div className="mc-cart" data-testid="store-order">
 			<h2>{orderTitle(order)}</h2>
-			{parts.map(([part, goods]) =>
+			{parts.map(([part, goods, reason]) =>
 				goods.length > 0 ? (
-					<Fragment key={part}>
+					<Fragment key={`${part} ${reason ?? ""}`}>
 						{part === "bought" ? (
-							<p className="mc-cart__line">
-								{ORDER_LINES[part][goods.length === 1 ? 0 : 1]}
-							</p>
+							<p className="mc-cart__line">{orderLine(part, goods, reason)}</p>
 						) : (
 							<p className="mc-cart__line mc-cart__line--bad" role="alert">
-								{ORDER_LINES[part][goods.length === 1 ? 0 : 1]}
+								{orderLine(part, goods, reason)}
 							</p>
 						)}
 						<Rows goods={goods} />

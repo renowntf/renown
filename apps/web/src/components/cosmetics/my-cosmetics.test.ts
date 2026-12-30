@@ -17,7 +17,10 @@ let reload: () => void;
 const realFetch = globalThis.fetch;
 
 type Sale = "lost" | "lost unsold" | "refused" | "sold";
+const NOT_ENOUGH = "Not enough bars";
 let sale: Sale = "sold";
+/** What a refused buy answers. */
+let refusal: { body: unknown; status: number };
 /** False while the API does not answer for the wallet. */
 let walletAnswers = true;
 const wallet = { bars: 10, owned: [] as string[] };
@@ -29,7 +32,7 @@ function answer(input: URL, init?: RequestInit): Promise<Response> {
 		const { itemId } = JSON.parse(String(init?.body)) as { itemId: string };
 		if (sale === "refused") {
 			return Promise.resolve(
-				Response.json({ error: "Not enough bars" }, { status: 409 })
+				Response.json(refusal.body, { status: refusal.status })
 			);
 		}
 		if (sale !== "lost unsold") {
@@ -58,6 +61,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
 	sale = "sold";
+	refusal = { body: { error: NOT_ENOUGH }, status: 409 };
 	walletAnswers = true;
 	wallet.bars = 10;
 	wallet.owned = [];
@@ -77,9 +81,26 @@ describe("buyItem", () => {
 		expect(buys).toBe(1);
 	});
 
-	test("refused: it says so", async () => {
+	test("refused: it says so, with the API's reason", async () => {
 		sale = "refused";
-		expect(await buyItem("test-b")).toBe("refused");
+		expect(await buyItem("test-b")).toEqual({ refused: NOT_ENOUGH });
+		refusal = { body: { error: "Try again in a few minutes." }, status: 503 };
+		expect(await buyItem("test-b")).toEqual({
+			refused: "Try again in a few minutes.",
+		});
+	});
+
+	test("refused with no words for a merc: no reason", async () => {
+		sale = "refused";
+		for (const answered of [
+			{ body: { error: "Example fault" }, status: 500 },
+			{ body: { error: { code: 1 } }, status: 409 },
+			{ body: { error: " " }, status: 409 },
+			{ body: null, status: 503 },
+		]) {
+			refusal = answered;
+			expect(await buyItem("test-g")).toEqual({ refused: null });
+		}
 	});
 
 	test("sold with the answer lost: bought, as the wallet shows", async () => {
@@ -89,7 +110,7 @@ describe("buyItem", () => {
 
 	test("never sold and no answer: refused, as the wallet shows", async () => {
 		sale = "lost unsold";
-		expect(await buyItem("test-d")).toBe("refused");
+		expect(await buyItem("test-d")).toEqual({ refused: null });
 	});
 
 	test("no answer and no wallet: unsure, and the next try can still buy", async () => {

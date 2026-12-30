@@ -14,11 +14,20 @@ export function meStateOf(answer: Answer<unknown>): MeState {
 	return answer.status === "steam" ? "steam" : "down";
 }
 
+/** That Mann Co. did not sell `what`, and why when the API said it. */
+export function refusedWords(what: string, reason: string | null): string {
+	const words = `Mann Co. could not complete ${what}.`;
+	if (!reason) {
+		return words;
+	}
+	return `${words} ${reason}${/[.!?]$/.test(reason) ? "" : "."}`;
+}
+
 /** What a buy that did not end in "bought" says about your bars. */
 export function notBoughtWords(answer: Exclude<BuyAnswer, "bought">): string {
-	return answer === "refused"
-		? "Mann Co. could not complete that order. No bars were spent."
-		: "Mann Co.'s answer got lost. Try again: the same item is never charged twice.";
+	return answer === "unsure"
+		? "Mann Co.'s answer got lost. Try again: the same item is never charged twice."
+		: `${refusedWords("that order", answer.refused)} No bars were spent.`;
 }
 
 /** The purse line in place of your bars. */

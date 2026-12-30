@@ -155,6 +155,9 @@ export function shareInFlight<T>(ask: () => Promise<T>): () => Promise<T> {
 
 const askBirthday = shareInFlight(readBirthday);
 
+/** The status as it is after a write: never an answer asked for before it. */
+const readStatus = async () => (await readBirthday()).status;
+
 /** A call's answer: the new status, or what the API said against it. Without
  * its words, trying again may help. */
 export type BirthdaySent =
@@ -174,21 +177,41 @@ export function birthdaySent(httpStatus: number, body: unknown): BirthdaySent {
 }
 
 /**
- * The crate opens once a year, so a failed open is checked: the answer may be
- * lost after the API opened it, or another tab opened it first. When one read
- * of the status says the crate is open, that status is the answer.
+ * What can be done only once is checked when it failed: the answer may be
+ * lost after the API did it, or another tab did it first. When one read of
+ * the status says it is done, that status is the answer.
  */
-export async function openedAnyway(
+async function doneAnyway(
 	sent: BirthdaySent,
 	read: () => Promise<BirthdayStatus | null>,
-	now: Date = new Date()
+	done: (status: BirthdayStatus) => boolean
 ): Promise<BirthdaySent> {
 	if ("status" in sent) {
 		return sent;
 	}
 	const status = await read().catch(() => null);
-	return status && giftState(status, now) === "opened" ? { status } : sent;
+	return status && done(status) ? { status } : sent;
 }
+
+/** The answer to opening the crate, which opens once a year. */
+export const openedAnyway = (
+	sent: BirthdaySent,
+	read: () => Promise<BirthdayStatus | null>,
+	now: Date = new Date()
+): Promise<BirthdaySent> =>
+	doneAnyway(sent, read, (status) => giftState(status, now) === "opened");
+
+/** The answer to sending a friend a slice, which goes once a birthday. */
+export const sliceSentAnyway = (
+	sent: BirthdaySent,
+	read: () => Promise<BirthdayStatus | null>,
+	steamId: string
+): Promise<BirthdaySent> =>
+	doneAnyway(sent, read, (status) =>
+		status.friends.some(
+			(friend) => friend.steamId === steamId && friend.sliceSent
+		)
+	);
 
 /** True when the API did it. */
 async function worked(sent: Promise<BirthdaySent>): Promise<boolean> {
@@ -322,14 +345,17 @@ export function useBirthday(authenticated: boolean): BirthdayState {
 	return {
 		busy,
 		giveSlice: (steamId, wrap) =>
-			run(() => send(`${PATH}/cake`, "POST", { steamId, wrap })),
+			run(async () =>
+				sliceSentAnyway(
+					await send(`${PATH}/cake`, "POST", { steamId, wrap }),
+					readStatus,
+					steamId
+				)
+			),
 		open: () =>
 			worked(
 				run(async () =>
-					openedAnyway(
-						await send(`${PATH}/open`, "POST"),
-						async () => (await readBirthday()).status
-					)
+					openedAnyway(await send(`${PATH}/open`, "POST"), readStatus)
 				)
 			),
 		phase: birthdayPhase({ authenticated, failed, status, steam }),

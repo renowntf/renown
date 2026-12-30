@@ -1,11 +1,18 @@
 // An order at the Mann Co. Store: each good bought in turn, and where the
 // merc reads what came of it. No markup.
 
+import { refusedWords } from "../cosmetics/me-words";
 import type { BuyAnswer } from "../cosmetics/my-cosmetics";
 import type { StoreGood } from "./store-goods";
 
 /** What came of each good of an order. */
-export type Order = Readonly<Record<BuyAnswer, readonly StoreGood[]>>;
+export interface Order {
+	bought: readonly StoreGood[];
+	/** Why a good was refused, by its id, when the API said it. */
+	reasons: ReadonlyMap<string, string>;
+	refused: readonly StoreGood[];
+	unsure: readonly StoreGood[];
+}
 
 /** Names in a toast, before it only counts. */
 const MOST_NAMES = 3;
@@ -21,18 +28,47 @@ export async function placeOrder(
 	session: () => number
 ): Promise<Order | null> {
 	const mine = session();
-	const order: Record<BuyAnswer, StoreGood[]> = {
-		bought: [],
-		refused: [],
-		unsure: [],
+	const reasons = new Map<string, string>();
+	const order = {
+		bought: [] as StoreGood[],
+		reasons,
+		refused: [] as StoreGood[],
+		unsure: [] as StoreGood[],
 	};
 	for (const good of picked) {
-		order[await buy(good.id)].push(good);
+		const answer = await buy(good.id);
+		if (typeof answer === "string") {
+			order[answer].push(good);
+		} else {
+			order.refused.push(good);
+			if (answer.refused) {
+				reasons.set(good.id, answer.refused);
+			}
+		}
 		if (session() !== mine) {
 			return null;
 		}
 	}
 	return order;
+}
+
+/** Refused goods by the reason the API gave, each reason once; null for the
+ * goods it gave none for. */
+export function byReason(
+	goods: readonly StoreGood[],
+	reasons: Order["reasons"]
+): [string | null, StoreGood[]][] {
+	const groups = new Map<string | null, StoreGood[]>();
+	for (const good of goods) {
+		const reason = reasons.get(good.id) ?? null;
+		const group = groups.get(reason);
+		if (group) {
+			group.push(good);
+		} else {
+			groups.set(reason, [good]);
+		}
+	}
+	return [...groups];
 }
 
 function namesOf(goods: readonly StoreGood[]): string {
@@ -42,13 +78,11 @@ function namesOf(goods: readonly StoreGood[]): string {
 }
 
 /** What a merc who left the cart must still hear, or null when all was sold. */
-export function orderNews({ refused, unsure }: Order): string | null {
-	const news: string[] = [];
-	if (refused.length > 0) {
-		news.push(
-			`Mann Co. could not complete your order for ${namesOf(refused)}. No bars were spent on it.`
-		);
-	}
+export function orderNews({ reasons, refused, unsure }: Order): string | null {
+	const news = byReason(refused, reasons).map(
+		([reason, goods]) =>
+			`${refusedWords(`your order for ${namesOf(goods)}`, reason)} No bars were spent on it.`
+	);
 	if (unsure.length > 0) {
 		news.push(
 			`Mann Co.'s answer about ${namesOf(unsure)} got lost. Look in your cart: trying again never charges you twice.`

@@ -44,6 +44,7 @@ During the birthday week each Steam friend who is a merc can send one slice. A c
 - Each slice pays the birthday merc **+100 XP**; the friend gets **+50 XP** for sending it.
 - All eight make a whole cake: **+500 XP**, and the first time, the **Cake Day** nameplate.
 - One merc can send at most 10 slices a day.
+- When the answer to a slice gets lost, the page reads the status once and shows the slice as sent if it was. The crate does the same.
 
 ## Team Fortress's birthday
 

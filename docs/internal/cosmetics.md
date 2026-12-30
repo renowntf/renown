@@ -329,6 +329,7 @@ None of these touch combat.
 Renown keeps every look itself. Nothing here is read from a player's Steam inventory, so there is no Steam call to repeat: Steam is asked only for a name and picture at sign-in and for the friends list.
 
 - **Your own cosmetics:** read once when a page opens and then changed in place by every buy, equip and weapon switch. Your row in a list or the party bar changes with the Locker at once. Coming back to the tab reads them again (at most once in 30 seconds), and so does opening the Store's cart, so bars earned in a match show without a refresh. Signing out forgets them.
+- **A refused buy:** the cart, the Locker and the pose upgrade show the API's own reason (its `error` on a 4xx or a 503). Without one they only say that Mann Co. could not complete the order.
 - **Other mercs:** one request for all the mercs on a page (up to 100 ids). Each look is kept in the browser for 7 days (the newest 300). A kept look draws at once and is asked for again only when it is older than 5 minutes. When the API is down the kept look stays on screen.
 - **In the server:** the plugin reads a merc's look when they join, on every sync tick, and at a spawn or resupply at most every 15 seconds (see In the server).
 

@@ -24,7 +24,7 @@ import {
 	loadingSnapshot,
 	MISSING,
 } from "./cosmetics-answer";
-import { askCosmetics } from "./cosmetics-request";
+import { askCosmetics, type Reply } from "./cosmetics-request";
 import {
 	forgetPicks,
 	picksOnTheirWay,
@@ -35,15 +35,36 @@ import {
 	type Wallet,
 } from "./my-wear";
 import { parseMe, parseMeSteamId, parseMeUpdate } from "./parse-cosmetics";
+import { record } from "./parse-loose";
 import { setLooks } from "./player-looks";
 import type { CosmeticSlot, CosmeticSource, CosmeticsMe } from "./types";
+
+/** A buy that sold nothing: why, when the API said it, else null. */
+export interface BuyRefusal {
+	refused: string | null;
+}
 
 /**
  * How a buy ended. "unsure" when the API's answer got lost and the wallet
  * could not be read after it: the bars may be spent. Buying again is safe,
  * the API never sells a merc the same item twice.
  */
-export type BuyAnswer = "bought" | "refused" | "unsure";
+export type BuyAnswer = "bought" | "unsure" | BuyRefusal;
+
+const REFUSED: BuyRefusal = { refused: null };
+
+/** The API's own words for a merc: a refusal, or a 503 while it is busy. Any
+ * other failure has none. */
+function refusalOf(reply: Reply | null): BuyRefusal {
+	const said =
+		reply &&
+		((reply.status >= 400 && reply.status < 500) || reply.status === 503)
+			? record(reply.answer)?.error
+			: null;
+	return typeof said === "string" && said.trim()
+		? { refused: said.trim() }
+		: REFUSED;
+}
 
 const meStore = new Store<Answer<CosmeticsMe>>(LOADING);
 let meAskedAt = 0;
@@ -238,18 +259,18 @@ export function buyItem(itemId: string): Promise<BuyAnswer> {
 	}
 	const current = meStore.get();
 	if (current.status !== "ready") {
-		return Promise.resolve("refused");
+		return Promise.resolve(REFUSED);
 	}
 	if (current.data.owned.includes(itemId)) {
 		return Promise.resolve("bought");
 	}
 	const source = sourceOf(itemId);
 	if (source?.kind === "earned") {
-		return Promise.resolve("refused");
+		return Promise.resolve(REFUSED);
 	}
 	const price = priceOf(source);
 	if (price !== null && price > current.data.bars) {
-		return Promise.resolve("refused");
+		return Promise.resolve(REFUSED);
 	}
 	const spent = price ?? 0;
 	const asked = session;
@@ -281,11 +302,11 @@ export function buyItem(itemId: string): Promise<BuyAnswer> {
 		// answer got lost after the API had sold it: the API says which.
 		const sure = await loadMe(true);
 		if (reply && reply.status < 500) {
-			return "refused";
+			return refusalOf(reply);
 		}
 		const after = meStore.get();
 		if (sure && after.status === "ready") {
-			return after.data.owned.includes(itemId) ? "bought" : "refused";
+			return after.data.owned.includes(itemId) ? "bought" : refusalOf(reply);
 		}
 		return "unsure";
 	})().finally(() => {
@@ -349,7 +370,7 @@ export function useMyCosmetics(enabled: boolean): {
 	useEffect(() => (enabled ? watchMyCosmetics() : undefined), [enabled]);
 	const buy = useCallback(
 		(itemId: string): Promise<BuyAnswer> =>
-			enabled ? buyItem(itemId) : Promise.resolve("refused"),
+			enabled ? buyItem(itemId) : Promise.resolve(REFUSED),
 		[enabled]
 	);
 	const equip = useCallback(

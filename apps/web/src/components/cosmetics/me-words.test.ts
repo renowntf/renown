@@ -29,9 +29,20 @@ describe("me-words", () => {
 	});
 
 	test("only a refusal says that no bars were spent", () => {
-		expect(notBoughtWords("refused")).toContain("No bars were spent");
+		expect(notBoughtWords({ refused: null })).toBe(
+			"Mann Co. could not complete that order. No bars were spent."
+		);
 		expect(notBoughtWords("unsure")).not.toContain("No bars were spent");
 		expect(notBoughtWords("unsure")).toContain("answer got lost");
+	});
+
+	test("a refusal says why, as whole sentences", () => {
+		expect(notBoughtWords({ refused: "Close your trade first." })).toBe(
+			"Mann Co. could not complete that order. Close your trade first. No bars were spent."
+		);
+		expect(notBoughtWords({ refused: "Not enough bars" })).toBe(
+			"Mann Co. could not complete that order. Not enough bars. No bars were spent."
+		);
 	});
 
 	test("the Collector's Book asks an account without Steam to link it", () => {
