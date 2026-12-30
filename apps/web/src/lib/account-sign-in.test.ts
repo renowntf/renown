@@ -69,6 +69,7 @@ describe("the answer after connecting Steam", () => {
 			"other-steam",
 			"taken",
 			"signin",
+			"confirm",
 			"expired",
 			"failed",
 			"unreachable",

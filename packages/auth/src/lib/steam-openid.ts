@@ -1,4 +1,5 @@
 import { env } from "@renown/env/server";
+import { confirmActions } from "@renown/game-data";
 import type { GenericEndpointContext } from "better-auth";
 import {
 	APIError,
@@ -8,7 +9,9 @@ import {
 } from "better-auth/api";
 import { z } from "zod";
 
+import { isTwoStep } from "./account-join";
 import { ADD_EMAIL_PATH, addEmail } from "./add-email";
+import { takeConfirmation } from "./second-step-store";
 import { linkSteam } from "./steam-link";
 import { steamMotdEndpoints } from "./steam-motd";
 import {
@@ -123,6 +126,23 @@ async function finishSteamSignIn(ctx: SteamCallbackContext): Promise<never> {
 	throw ctx.redirect(webURL("/?steam=connected"));
 }
 
+/** Connecting Steam adds a way in. An account with two-step sign-in confirms
+ *  it first, once per trip to Steam; every other account goes straight on. */
+async function mayConnectSteam(
+	ctx: GenericEndpointContext,
+	{ session, user }: { session: { id: string }; user: { id: string } }
+): Promise<boolean> {
+	return (
+		!(await isTwoStep(ctx, user.id)) ||
+		(await takeConfirmation(
+			ctx,
+			session.id,
+			confirmActions.methods,
+			Date.now()
+		))
+	);
+}
+
 export function steamOpenId() {
 	return {
 		endpoints: {
@@ -139,6 +159,9 @@ export function steamOpenId() {
 						const session = await getSessionFromCtx(ctx);
 						if (!session) {
 							throw ctx.redirect(webURL("/login"));
+						}
+						if (!(await mayConnectSteam(ctx, session))) {
+							throw ctx.redirect(webURL("/account?steam=confirm"));
 						}
 						value = `${LINK_STATE}${session.user.id}`;
 					}

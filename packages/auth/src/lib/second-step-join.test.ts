@@ -11,7 +11,7 @@ import {
 	steamTrip,
 	userIdOf,
 } from "./account-linking-harness";
-import { addApp } from "./second-step-test-kit";
+import { addApp, codeNow, confirm, wait } from "./second-step-test-kit";
 
 installAccountLinkingHarness();
 beforeEach(() => {
@@ -49,6 +49,12 @@ test("a guarded email account that connects Steam keeps its guard", async () => 
 	const steam = (await steamTrip(STEAM_ID)).sessionCookie;
 	const steamUserId = await userIdOf(steam);
 	const app = await addApp(await signUp("merc@example.com"));
+	wait(60_000);
+	await confirm(app.cookie, {
+		action: "methods",
+		code: codeNow(app.secret),
+		method: "app",
+	});
 
 	const linked = await steamTrip(STEAM_ID, {
 		link: true,

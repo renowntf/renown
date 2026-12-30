@@ -20,7 +20,10 @@ import {
 } from "better-auth/api";
 
 import { ADD_EMAIL_PATH } from "./add-email";
-import { reportSecondStep, type SecondStepEventKind } from "./second-step-events";
+import {
+	reportSecondStep,
+	type SecondStepEventKind,
+} from "./second-step-events";
 import {
 	claimAppCode,
 	clearMarks,
@@ -49,11 +52,27 @@ const PASSKEY_SIGN_IN = "/passkey/verify-authentication";
 const PASSKEY_SIGN_IN_OPTIONS = "/passkey/generate-authenticate-options";
 
 /** Routes the site has no use for. The secret is shown once, when made;
- *  codes never go out by email or text; staff work through /admin. */
+ *  codes never go out by email or text; staff work through /admin. A password
+ *  changes through the reset mail, a sign-in email through ADD_EMAIL_PATH and
+ *  linked accounts through /account/links (apps/server account-links.ts).
+ *  Open one again together with the page that needs it. */
 const CLOSED = [
+	"/account-info",
+	"/change-email",
+	"/change-password",
+	"/delete-user",
+	"/delete-user/callback",
+	"/get-access-token",
+	"/list-sessions",
+	"/refresh-token",
+	"/revoke-other-sessions",
+	"/revoke-session",
+	"/revoke-sessions",
 	"/two-factor/get-totp-uri",
 	"/two-factor/send-otp",
 	"/two-factor/verify-otp",
+	"/unlink-account",
+	"/verify-password",
 ];
 
 const on =
@@ -121,7 +140,8 @@ async function waitingUserId(ctx: Context): Promise<string | null> {
 	if (!waiting) {
 		return null;
 	}
-	const found = await ctx.context.internalAdapter.findVerificationValue(waiting);
+	const found =
+		await ctx.context.internalAdapter.findVerificationValue(waiting);
 	return found?.value ?? null;
 }
 
@@ -294,7 +314,7 @@ export const secondStepHooks: Hooks = {
 				REMOVE_PASSKEY
 			),
 		},
-		{ handler: run(gateEmail), matcher: on(ADD_EMAIL_PATH, "/change-email") },
+		{ handler: run(gateEmail), matcher: on(ADD_EMAIL_PATH) },
 		{ handler: run(gateAppCode), matcher: on(VERIFY_APP) },
 		{ handler: run(gateRecoveryCode), matcher: on(VERIFY_CODE) },
 	],

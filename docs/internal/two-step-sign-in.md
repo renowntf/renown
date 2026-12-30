@@ -8,7 +8,8 @@ The words the API and the site share are in `packages/game-data/src/second-step.
 
 - **To open the admin pages** a staff account passes its second step once per sign-in. Steam sign-in alone does not count.
 - **Critical actions** ask again, then stay quiet for 30 minutes on that session. The 30 minutes count from the confirmation and do not slide.
-- **Always asked**: changing a role, changing a game server admin, resetting someone's two-step sign-in, adding or removing one's own methods once one exists, new recovery codes, changing the sign-in email. Each confirmation counts for one named action, once, for two minutes.
+- **Always asked**: changing a role, changing a game server admin, resetting someone's two-step sign-in, adding or removing one's own methods once one exists, new recovery codes, connecting Steam, changing the sign-in email. Each confirmation counts for one named action, once, for two minutes.
+- **Connecting Steam** (`/api/auth/steam?link=1`) uses its confirmation when the trip to Steam starts. The site asks before it leaves; an address opened without one leads to `/account` with the words for it. Accounts without a second step go straight to Steam.
 - **Adding the first method** needs a sign-in from the last hour.
 - **Wrong codes** count. After too many the account waits 15 minutes. A code works once.
 

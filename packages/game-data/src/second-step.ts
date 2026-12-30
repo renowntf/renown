@@ -36,7 +36,7 @@ export const FRESH_SIGN_IN_MS = 60 * 60_000;
 /** The actions that ask every time, each bound to what it changes. */
 export const confirmActions = {
 	email: "email",
-	/** The account's own authenticator, passkeys and recovery codes. */
+	/** The account's own authenticator, passkeys, recovery codes and Steam. */
 	methods: "methods",
 	reset: (userId: string) => `reset:${userId}`,
 	role: (userId: string) => `role:${userId}`,

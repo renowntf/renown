@@ -4,6 +4,8 @@ import { env } from "@renown/env/web";
 import { Button } from "@renown/ui/components/button";
 import { Gamepad2 } from "lucide-react";
 
+import { confirmConnectSteam } from "@/lib/connect-steam";
+
 export function steamSignInUrl(): string {
 	return new URL("/api/auth/steam", env.NEXT_PUBLIC_SERVER_URL).toString();
 }
@@ -17,6 +19,14 @@ export function steamLinkUrl(): string {
 	const url = new URL("/api/auth/steam", env.NEXT_PUBLIC_SERVER_URL);
 	url.searchParams.set("link", "1");
 	return url.toString();
+}
+
+/** Goes to Steam to connect it, once an account with two-step sign-in has
+ *  confirmed. Closing the confirm sheet stays on the page. */
+export async function goConnectSteam(): Promise<void> {
+	if (await confirmConnectSteam()) {
+		window.location.assign(steamLinkUrl());
+	}
 }
 
 export default function SteamSignInButton({
@@ -35,7 +45,7 @@ export default function SteamSignInButton({
 			className={`steam-auth-button ${className ?? ""}`}
 			data-testid={link ? "steam-connect" : "steam-sign-in"}
 			onClick={() =>
-				window.location.assign(link ? steamLinkUrl() : steamSignInUrl())
+				link ? goConnectSteam() : window.location.assign(steamSignInUrl())
 			}
 			type="button"
 		>

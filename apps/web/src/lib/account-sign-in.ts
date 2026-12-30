@@ -43,6 +43,10 @@ const STEAM_OUTCOMES: Readonly<Record<string, SteamOutcomeNote>> = {
 		good: true,
 		text: "This Steam account was already connected.",
 	},
+	confirm: {
+		good: false,
+		text: "Nothing was changed. This account has two-step sign-in, so confirm it's you first: press Connect Steam.",
+	},
 	connected: {
 		good: true,
 		text: "Steam is connected. You can sign in with Steam or with your email, and both lead to this account.",

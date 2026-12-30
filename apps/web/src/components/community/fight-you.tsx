@@ -2,12 +2,34 @@
 // mercs who fought, and the reward they work toward. A guest gets one line
 // and the Steam sign-in, an account without Steam the same with Connect Steam.
 
+import type { MouseEvent } from "react";
+
 import { SkelLines } from "../skeleton-bars";
-import { steamLinkUrl, steamSignInUrl } from "../steam-sign-in-button";
+import {
+	goConnectSteam,
+	steamLinkUrl,
+	steamSignInUrl,
+} from "../steam-sign-in-button";
 import { fmt } from "./community-words";
 import { fightOver, ordinal } from "./fight-facts";
 import { fightStops, nextStop } from "./fight-track";
 import type { CommunityGoalEntry } from "./use-community-goals";
+
+/** A plain click may ask to confirm first; a click that asks for a new tab or
+ * window keeps the browser's own way, and the API asks there. */
+function connectInPlace(event: MouseEvent<HTMLAnchorElement>) {
+	if (
+		event.button !== 0 ||
+		event.metaKey ||
+		event.ctrlKey ||
+		event.shiftKey ||
+		event.altKey
+	) {
+		return;
+	}
+	event.preventDefault();
+	goConnectSteam();
+}
 
 export function FightSignIn({
 	connect = false,
@@ -19,6 +41,7 @@ export function FightSignIn({
 		<a
 			className="rn-btn rn-btn--go rn-btn--xl cf-signin"
 			href={connect ? steamLinkUrl() : steamSignInUrl()}
+			onClick={connect ? connectInPlace : undefined}
 		>
 			{connect ? "Connect Steam" : "Sign in with Steam"}
 		</a>
