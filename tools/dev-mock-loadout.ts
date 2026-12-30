@@ -10,6 +10,7 @@
 //                          (the last run is still there: the plugin has it)
 //   MOCK_LOADOUT=closed    answer 404, as an API from before loadouts does
 //   MOCK_LAST_RUN=none     no `lastRun` in the answer
+//   MOCK_UNUSUAL=1         every class wears an Unusual hat, each its own effect
 //
 // The answer is the TfLoadout of packages/game-data/src/tf-loadout.ts, plus
 // the proposed `lastRun` below.
@@ -70,6 +71,7 @@ import { me } from "./dev-mock-cosmetics-looks";
 
 const mode = process.env.MOCK_LOADOUT ?? "open";
 const lastRunMode = process.env.MOCK_LAST_RUN ?? "open";
+const unusualHats = process.env.MOCK_UNUSUAL === "1";
 
 type MockBuy = { id: string; level: number };
 type MockClassRun = {
@@ -234,6 +236,22 @@ const EXTRAS: Record<number, Partial<TfClassLoadout[number]>> = {
 	15003: { killstreak: 2, quality: 15, sheen: 1, wear: 1 },
 };
 
+/** The most worn effects, one per class, for MOCK_UNUSUAL=1. */
+const HAT_EFFECTS: Record<(typeof CLASSES)[number], number> = {
+	// Scorching Flames, Burning Flames, Sunbeams.
+	scout: 14,
+	soldier: 13,
+	pyro: 17,
+	// Circling TF Logo, Stormy Storm, Orbiting Planets.
+	demoman: 11,
+	heavy: 29,
+	engineer: 32,
+	// Green Energy, Purple Energy, Smoking.
+	medic: 9,
+	sniper: 10,
+	spy: 35,
+};
+
 /** Items left out of the example set: Tomislav's model is pitched up, and
  * the Killer Exclusive is a second hat on the example Soldier. */
 const SKIP = new Set([424, 538]);
@@ -269,7 +287,17 @@ function exampleLoadout(): TfLoadout {
 			if (!position || list.some((item) => item.position === position)) {
 				continue;
 			}
-			list.push({ defindex, position, quality: 6, ...EXTRAS[defindex] });
+			const unusual =
+				unusualHats && position === "head"
+					? { effect: HAT_EFFECTS[classId], quality: 5 }
+					: {};
+			list.push({
+				defindex,
+				position,
+				quality: 6,
+				...EXTRAS[defindex],
+				...unusual,
+			});
 		}
 		classes[classId] = list;
 	}

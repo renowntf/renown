@@ -23,6 +23,7 @@
 //   MOCK_COSMETICS=closed                         see tools/dev-mock-cosmetics.ts
 //   MOCK_LOADOUT=private|closed                   see tools/dev-mock-loadout.ts
 //   MOCK_LAST_RUN=none                            see tools/dev-mock-loadout.ts
+//   MOCK_UNUSUAL=1                                see tools/dev-mock-loadout.ts
 //   MOCK_PASS=open|plus|closed                    see tools/dev-mock-season-pass.ts
 //   MOCK_PRIVATE=none|holder|invited|closed       see tools/dev-mock-private-server.ts
 //   MOCK_XPROMO=live|calendar|closed              see tools/dev-mock-xpromo.ts
