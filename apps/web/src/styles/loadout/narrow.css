@@ -107,7 +107,7 @@
 	}
 
 	.ld-finish {
-		grid-template-columns: 52px minmax(0, 1fr) auto;
+		grid-template-columns: 64px minmax(0, 1fr) auto;
 		gap: 8px;
 		padding: 8px;
 	}
