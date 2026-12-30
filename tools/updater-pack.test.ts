@@ -9,6 +9,7 @@ import {
 	packPath,
 	retiredPaths,
 	smxHasString,
+	withoutRenamedMissions,
 } from "./updater-pack";
 
 const SM = "tf/addons/sourcemod";
@@ -147,6 +148,26 @@ describe("Updater pack", () => {
 				"addons/sourcemod/configs/aot/missions/a.cfg",
 			])
 		).toThrow("still has");
+	});
+
+	test("leaves out a mission's old file when the build has the renamed one", () => {
+		const config = readFileSync(
+			join(
+				import.meta.dir,
+				"../game/tf/addons/sourcemod/configs/renown_mission_files.cfg"
+			),
+			"utf8"
+		);
+		const old = "scripts/population/norm_stellar_smash.pop";
+		const renamed =
+			"scripts/population/mvm_spacepost_rc1b_nor_stellar_smash.pop";
+		const other = "scripts/population/mvm_decoy.pop";
+		expect(withoutRenamedMissions([other, renamed, old], config)).toEqual([
+			other,
+			renamed,
+		]);
+		// Without the new file the old one is the only copy.
+		expect(withoutRenamedMissions([other, old], config)).toEqual([other, old]);
 	});
 
 	test("the repo's retired list passes and names nothing under game/tf", () => {

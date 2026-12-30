@@ -61,6 +61,10 @@ const RETIRABLE = [
 	/^addons\/sourcemod\/configs\/[^/]+\/.*$/,
 ];
 
+// "old name" "new name" of each mission whose file was renamed (#315).
+const MISSION_FILES = "addons/sourcemod/configs/renown_mission_files.cfg";
+const MISSION_RENAME = /^\s*"([^"]+)"\s+"([^"]+)"\s*$/gm;
+
 /** One file of a build: its path under tf/, its size and its CRC32. */
 export interface PackedFile {
 	crc: string;
@@ -130,6 +134,26 @@ export function retiredPaths(
 		}
 	}
 	return paths;
+}
+
+/**
+ * The paths without the missions configs/renown_mission_files.cfg renamed,
+ * when the build has the mission under its new name too. The AOT sources
+ * still bring some under the old name, and servers delete those again after
+ * every update (renown_updater/retire.inc).
+ */
+export function withoutRenamedMissions(
+	paths: readonly string[],
+	config: string
+): string[] {
+	const mission = (name: string) => `scripts/population/${name}.pop`;
+	const shipped = new Set(paths);
+	const old = new Set(
+		[...config.matchAll(MISSION_RENAME)].flatMap(([, from = "", to = ""]) =>
+			from !== to && shipped.has(mission(to)) ? [mission(from)] : []
+		)
+	);
+	return paths.filter((path) => !old.has(path));
 }
 
 /**
@@ -248,7 +272,13 @@ async function main() {
 	const pkg = await packageRoot(options.package);
 	try {
 		const all = listFiles(pkg.root);
-		const paths = all.flatMap((path) => packPath(path) ?? []);
+		const packed = all.flatMap((path) => packPath(path) ?? []);
+		const paths = packed.includes(MISSION_FILES)
+			? withoutRenamedMissions(
+					packed,
+					await readFile(join(pkg.root, "tf", MISSION_FILES), "utf8")
+				)
+			: packed;
 		if (paths.includes(RETIRED)) {
 			retiredPaths(
 				await readFile(join(pkg.root, "tf", RETIRED), "utf8"),

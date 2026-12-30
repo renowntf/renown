@@ -50,10 +50,10 @@
 // hatch's end: every far place passed, and the far end has the most.
 #define RENOWN_EXP_AMBUSH_SHARE 2.5
 
-// A new name for the old renown_expedition_spawn_distance (1500): the
-// servers' generated renown_navgen.cfg holds every setting at the value it
-// had when the file was written, so a new default under the old name would
-// never reach them.
+// A new name for the old renown_expedition_spawn_distance (1500): a settings
+// file a server generated (AutoExecConfig) holds every setting at the value
+// it had when the file was written, so a new default under the old name would
+// not reach that server.
 ConVar g_CvarExpSpawnDistance;
 ConVar g_CvarRandomSpawns;
 

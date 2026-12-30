@@ -23,7 +23,10 @@ void CreateRenownNavGenConVars()
     g_CvarRenownNavGenAllowPlayers = CreateConVar("renown_navgen_allow_players", "0", "Allow missing-nav generation while human players are connected.", FCVAR_PROTECTED, true, 0.0, true, 1.0);
     g_CvarRenownNavGenAuto = CreateConVar("renown_navgen_auto", "0", "Do not automatically generate navigation meshes. Use sm_renown_generate_missing_navs explicitly.", FCVAR_PROTECTED, true, 0.0, true, 1.0);
     g_CvarRenownNavGenKickPlayers = CreateConVar("renown_navgen_kick_players", "0", "Kick human players before an explicitly requested missing-nav generation run.", FCVAR_PROTECTED, true, 0.0, true, 1.0);
-    AutoExecConfig(true, "renown_navgen", "sourcemod");
+    // No AutoExecConfig here: it writes every setting of the plugin into its
+    // file, not only these three, and runs that at each map start. The old
+    // renown_navgen.cfg held new defaults back that way (#394). Servers set
+    // these in renown.cfg (modes.inc).
 }
 
 void RegisterRenownNavCommands()
