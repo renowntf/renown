@@ -184,15 +184,20 @@ describe("two at once", () => {
 	// The rival runs whole, right before each single write of the accept.
 	const rivals: Record<
 		string,
-		{ gain?: { bars?: number; head?: string }; run(id: string, hash: string): Promise<unknown> }
+		{
+			gain?: { bars?: number; head?: string };
+			run(id: string, hash: string): Promise<unknown>;
+		}
 	> = {
 		"a wave pays the giver": {
 			gain: { bars: 5 },
-			run: () => creditBars(db, ada.steamId, 5, "Wave 1", "wave:example:1", now),
+			run: () =>
+				creditBars(db, ada.steamId, 5, "Wave 1", "wave:example:1", now),
 		},
 		"a wave pays the taker": {
 			gain: { bars: 7 },
-			run: () => creditBars(db, ben.steamId, 7, "Wave 1", "wave:example:1", now),
+			run: () =>
+				creditBars(db, ben.steamId, 7, "Wave 1", "wave:example:1", now),
 		},
 		"another accept": { run: accept },
 		"a run banks a head": {
@@ -404,7 +409,8 @@ describe("the rules", () => {
 
 	test("too few missions, a ban or a closed post stops both sides", async () => {
 		await rules({ missions: 4 });
-		const send = () => createOffer(db, ada.steamId, draft(ben, [bars(1)], []), now);
+		const send = () =>
+			createOffer(db, ada.steamId, draft(ben, [bars(1)], []), now);
 		expect(refused(await send())).toBe(
 			"Clear 4 missions to open the trading post. You have cleared 3."
 		);
@@ -439,7 +445,14 @@ describe("the rules", () => {
 			await offered(ada, ben, [bars(1)], [], `example-many-${n}`);
 		}
 		expect(
-			refused(await createOffer(db, ada.steamId, draft(ben, [bars(1)], [], "example-last"), now))
+			refused(
+				await createOffer(
+					db,
+					ada.steamId,
+					draft(ben, [bars(1)], [], "example-last"),
+					now
+				)
+			)
 		).toContain("open offers");
 	});
 

@@ -112,7 +112,11 @@ const words = (value: unknown): string | null =>
 function parseSide(value: unknown): AdminTradeSide | null {
 	const id = isRecord(value) ? words(value.id) : null;
 	return isRecord(value) && id
-		? { gives: parseTradeStacks(value.gives), id, name: words(value.name) ?? id }
+		? {
+				gives: parseTradeStacks(value.gives),
+				id,
+				name: words(value.name) ?? id,
+			}
 		: null;
 }
 
@@ -193,7 +197,12 @@ function parseReport(value: unknown): AdminTradeReport | null {
 	const id = words(value.id);
 	const tradeId = words(value.tradeId);
 	const reason = String(value.reason);
-	return about && by && at && id && tradeId && oneOf(CHAT_REPORT_REASONS, reason)
+	return about &&
+		by &&
+		at &&
+		id &&
+		tradeId &&
+		oneOf(CHAT_REPORT_REASONS, reason)
 		? { about, at, by, id, note: words(value.note) ?? "", reason, tradeId }
 		: null;
 }

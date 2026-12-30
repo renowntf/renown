@@ -98,8 +98,7 @@ export async function removeTradeRecords(
 	const trades = await tradesOf(db).find({ members: steamId }).toArray();
 	if (
 		trades.some(
-			(trade) =>
-				trade.closedAt === null || trade.reversal?.state === "running"
+			(trade) => trade.closedAt === null || trade.reversal?.state === "running"
 		)
 	) {
 		return refusal("A trade of this merc still runs. End it first.");

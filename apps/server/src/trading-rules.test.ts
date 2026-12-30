@@ -5,13 +5,7 @@ import {
 	type TradeRules,
 } from "@renown/game-data";
 
-import {
-	admin,
-	database,
-	request,
-	send,
-	START,
-} from "./chat-routes-harness";
+import { admin, database, request, send, START } from "./chat-routes-harness";
 import { TEST_ORIGIN } from "./test-helpers/route-app";
 import { seedApp, signInStaff, stepLog } from "./test-helpers/staff-session";
 import {

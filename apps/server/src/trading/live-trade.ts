@@ -310,11 +310,7 @@ export async function joinLive(
 			live: {
 				...trade.live,
 				b: { ...trade.live.b, present: true, seenAt: now },
-				system: withSystemLine(
-					trade.live,
-					`${name} came to the counter.`,
-					now
-				),
+				system: withSystemLine(trade.live, `${name} came to the counter.`, now),
 			},
 			status: "open",
 		};

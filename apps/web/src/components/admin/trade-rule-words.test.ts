@@ -10,10 +10,9 @@ import { rulesChangeWords, TRADE_NUMBER_WORDS } from "./trade-rule-words";
 
 describe("The trade rules in words", () => {
 	test("the form has every rule that is a number", () => {
-		expect([
-			...TRADE_NUMBER_WORDS.map(([key]) => String(key)),
-			"blockedItems",
-		].sort()).toEqual(Object.keys(TRADE_RULE_LIMITS).sort());
+		expect(
+			[...TRADE_NUMBER_WORDS.map(([key]) => String(key)), "blockedItems"].sort()
+		).toEqual(Object.keys(TRADE_RULE_LIMITS).sort());
 	});
 
 	test("a change says what it moved, and nothing else", () => {

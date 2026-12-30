@@ -1,4 +1,8 @@
-import { cosmeticItem, parseTradeGoods, tradeStackWords } from "@renown/game-data";
+import {
+	cosmeticItem,
+	parseTradeGoods,
+	tradeStackWords,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { userName, userOfSteamId } from "../staff-users";

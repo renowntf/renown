@@ -132,13 +132,7 @@ describe("an item that comes back from a swap that failed", () => {
 	test("is one that came by a trade, as before", async () => {
 		await dealDone();
 		expect(walletOf(ben).received).toEqual([HAT.id]);
-		const on = await offered(
-			ben,
-			cal,
-			[item(HAT)],
-			[bars(10)],
-			"example-on"
-		);
+		const on = await offered(ben, cal, [item(HAT)], [bars(10)], "example-on");
 		await settling(on._id);
 		await set("renown_cosmetics", cal, { bars: 0 });
 		const over = await driveTrade(db, on._id, now);
@@ -290,7 +284,10 @@ test("everything that moves goods asks for the safe way to write and read", () =
 	for (const entry of asked) {
 		expect(entry).toMatchObject([
 			expect.any(String),
-			{ readPreference: "primary", writeConcern: { journal: true, w: "majority" } },
+			{
+				readPreference: "primary",
+				writeConcern: { journal: true, w: "majority" },
+			},
 		]);
 	}
 	expect(asked).toHaveLength(2);

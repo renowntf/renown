@@ -57,8 +57,7 @@ export async function tradableOwned(
 ): Promise<Set<string>> {
 	const owned = new Set(
 		(wallet?.owned ?? []).filter(
-			(id) =>
-				parseTradeGoods(tradeItemOf(id)) && !wallet?.moving?.includes(id)
+			(id) => parseTradeGoods(tradeItemOf(id)) && !wallet?.moving?.includes(id)
 		)
 	);
 	if (owned.size === 0) {

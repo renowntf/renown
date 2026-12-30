@@ -37,8 +37,7 @@ export function liveHolds(
 	exceptTrade?: string
 ): StoredTradeHold[] {
 	return (wallet?.holds ?? []).filter(
-		(hold) =>
-			hold.trade !== exceptTrade && hold.until.getTime() > now.getTime()
+		(hold) => hold.trade !== exceptTrade && hold.until.getTime() > now.getTime()
 	);
 }
 

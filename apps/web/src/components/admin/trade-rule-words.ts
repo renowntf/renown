@@ -34,7 +34,9 @@ export function rulesChangeWords({
 	from,
 	to,
 }: Pick<TradeRulesChange, "from" | "to">): string[] {
-	const stopped = to.blockedItems.filter((id) => !from.blockedItems.includes(id));
+	const stopped = to.blockedItems.filter(
+		(id) => !from.blockedItems.includes(id)
+	);
 	const freed = from.blockedItems.filter((id) => !to.blockedItems.includes(id));
 	return [
 		...TRADE_KIND_WORDS.flatMap(([key, label]) =>

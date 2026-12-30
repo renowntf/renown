@@ -43,7 +43,9 @@ export function offerView(
 	const status = offerStatus(trade, now);
 	return {
 		closedAt: iso(
-			status === "expired" ? (trade.closedAt ?? trade.expiresAt) : trade.closedAt
+			status === "expired"
+				? (trade.closedAt ?? trade.expiresAt)
+				: trade.closedAt
 		),
 		counterOf: trade.counterOf,
 		createdAt: trade.createdAt.toISOString(),

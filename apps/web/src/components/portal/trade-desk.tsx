@@ -348,9 +348,7 @@ export function LiveDesk({
 								over
 									? undefined
 									: (itemId, many) =>
-											place(
-												takeFromSide(mine, itemId, takenBack(itemId, many))
-											)
+											place(takeFromSide(mine, itemId, takenBack(itemId, many)))
 							}
 							snapshot={snapshot}
 							stacks={mine}

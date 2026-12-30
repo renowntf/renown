@@ -124,7 +124,8 @@ describe("the words of a trade", () => {
 
 	test("only what can be seen is kept, in the order it is written", async () => {
 		const id = await counter();
-		const raw = "Fa\u200bir\u202e tr\u2066ade\u2069\u00ad\ufeff\n\u0007 \u3164ok\u{e0041}?";
+		const raw =
+			"Fa\u200bir\u202e tr\u2066ade\u2069\u00ad\ufeff\n\u0007 \u3164ok\u{e0041}?";
 		const offer = await write(ada, ben, raw);
 		expect(!isRefusal(offer) && offer?.message).toBe("Fair trade ok?");
 		expect(bodies(ben).join()).toContain('"Fair trade ok?"');

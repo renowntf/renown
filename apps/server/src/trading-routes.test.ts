@@ -267,9 +267,9 @@ describe("an offer over the API", () => {
 			});
 			expect(response.status).toBe(404);
 		}
-		expect(parseTradeBoard(await (await request(TRADES)).json())?.offers).toEqual(
-			[]
-		);
+		expect(
+			parseTradeBoard(await (await request(TRADES)).json())?.offers
+		).toEqual([]);
 	});
 
 	test("needs a session, the site's own page, and a body that fits", async () => {
@@ -384,7 +384,8 @@ describe("staff", () => {
 		const rules = { ...DEFAULT_TRADE_RULES, dailyTrades: 3 };
 		expect((await post(`${STAFF}/rules`, rules)).data.rules).toEqual(rules);
 		expect(
-			(await post(`${STAFF}/rules`, { ...rules, dailyBars: -1 })).response.status
+			(await post(`${STAFF}/rules`, { ...rules, dailyBars: -1 })).response
+				.status
 		).toBe(400);
 		const path = `${STAFF}/${offer.id}/reverse`;
 		expect((await post(path, { reason: "" })).response.status).toBe(400);

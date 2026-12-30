@@ -133,10 +133,7 @@ export function TradeReports() {
 		return null;
 	}
 	return (
-		<section
-			aria-labelledby="trade-reports"
-			className="rn-panel admin-section"
-		>
+		<section aria-labelledby="trade-reports" className="rn-panel admin-section">
 			<div className="admin-section__heading">
 				<h2 id="trade-reports">Reports</h2>
 				<p>Your name is kept when you read the words.</p>

@@ -67,7 +67,9 @@ export async function change(
 	db: Db,
 	by: string | null,
 	id: string,
-	plan: (trade: LiveTrade) => Promise<Partial<StoredTrade> | TradeRefusal | null>
+	plan: (
+		trade: LiveTrade
+	) => Promise<Partial<StoredTrade> | TradeRefusal | null>
 ): Promise<LiveAnswer | null> {
 	for (let attempt = 0; attempt < WRITE_TRIES; attempt++) {
 		const trade = await tradesOf(db).findOne({ _id: id });

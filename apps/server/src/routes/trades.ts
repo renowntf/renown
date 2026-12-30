@@ -219,16 +219,18 @@ export function registerTradeRoutes(app: Hono<AppEnv>): void {
 		app.post(
 			`/api/renown/trades/offers/:id/${action}`,
 			route(
-				Effect.fn(`POST /api/renown/trades/offers/:id/${action}`)(function* (c) {
-					const steamId = yield* requireTradeChange(c);
-					const id = c.req.param("id") ?? "";
-					const database = yield* Database;
-					const now = new Date(yield* Clock.currentTimeMillis);
-					const result = yield* database
-						.run((db) => closeOffer(db, steamId, id, action, now))
-						.pipe(orUnavailable(TRADES_UNAVAILABLE));
-					return yield* answerOffer(c, steamId, result, now);
-				})
+				Effect.fn(`POST /api/renown/trades/offers/:id/${action}`)(
+					function* (c) {
+						const steamId = yield* requireTradeChange(c);
+						const id = c.req.param("id") ?? "";
+						const database = yield* Database;
+						const now = new Date(yield* Clock.currentTimeMillis);
+						const result = yield* database
+							.run((db) => closeOffer(db, steamId, id, action, now))
+							.pipe(orUnavailable(TRADES_UNAVAILABLE));
+						return yield* answerOffer(c, steamId, result, now);
+					}
+				)
 			)
 		);
 	}

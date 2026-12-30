@@ -58,11 +58,7 @@ export async function saveBlock(
 	now: Date
 ): Promise<boolean> {
 	const { blocked: before } = await readChoices(db, steamId);
-	if (
-		blocked &&
-		!before.includes(other) &&
-		before.length >= TRADE_BLOCKS_MAX
-	) {
+	if (blocked && !before.includes(other) && before.length >= TRADE_BLOCKS_MAX) {
 		return false;
 	}
 	await upsertOnce(() =>

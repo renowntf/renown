@@ -108,8 +108,8 @@ function TakeBack({
 			title="Take this trade back?"
 		>
 			<p>
-				{trade.a.name} gets back {givesWords(trade.a.gives)}. {trade.b.name} gets
-				back {givesWords(trade.b.gives)}.
+				{trade.a.name} gets back {givesWords(trade.a.gives)}. {trade.b.name}{" "}
+				gets back {givesWords(trade.b.gives)}.
 			</p>
 			<label>
 				Reason

@@ -401,10 +401,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
 	runtime.runFork(memberNumberRounds);
 	// Swaps a restart cut short go on, and offers whose time is up close
 	// (trading/sweep.ts), also while trading is switched off.
-	setTradingOpen(
-		env.RENOWN_TRADING !== "off",
-		env.RENOWN_TRADING === "staff"
-	);
+	setTradingOpen(env.RENOWN_TRADING !== "off", env.RENOWN_TRADING === "staff");
 	runtime.runFork(tradeRounds);
 	runtime.runFork(announcementPushRounds);
 	runtime.runFork(monthlyMailRounds);

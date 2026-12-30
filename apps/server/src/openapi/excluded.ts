@@ -207,7 +207,11 @@ export const EXCLUDED_ROUTES: readonly ExcludedRoute[] = [
 		path: "/api/renown/support/chat/messages",
 		reason: "internal",
 	},
-	{ method: "post", path: "/api/renown/support/chat/person", reason: "internal" },
+	{
+		method: "post",
+		path: "/api/renown/support/chat/person",
+		reason: "internal",
+	},
 	{ method: "get", path: "/api/renown/admin/tickets", reason: "admin" },
 	{ method: "get", path: "/api/renown/admin/tickets/:number", reason: "admin" },
 	{
