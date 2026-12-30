@@ -384,27 +384,29 @@ export function RecordsPlayer({
 				<span>{player.displayName}</span>
 			</nav>
 
-			<div className="lk-hero">
-				<ProfileCard
-					look={lookOf(
-						{
-							avatarUrl: picture,
-							displayName: player.displayName,
-							steamId: player.steamId,
-						},
-						lookAnswer.status === "ready" ? lookAnswer.data : undefined,
-						catalog.status === "ready" ? catalog.data : []
-					)}
-					playEffect
-					size="hero"
+			<div className="ph-face">
+				<div className="lk-hero">
+					<ProfileCard
+						look={lookOf(
+							{
+								avatarUrl: picture,
+								displayName: player.displayName,
+								steamId: player.steamId,
+							},
+							lookAnswer.status === "ready" ? lookAnswer.data : undefined,
+							catalog.status === "ready" ? catalog.data : []
+						)}
+						playEffect
+						size="hero"
+					/>
+				</div>
+				<ProfileHero
+					key={`hero:${player.steamId}`}
+					own={shared.authenticated && shared.mySteamId === player.steamId}
+					player={player}
+					sheet={sheet}
 				/>
 			</div>
-			<ProfileHero
-				key={`hero:${player.steamId}`}
-				own={shared.authenticated && shared.mySteamId === player.steamId}
-				player={player}
-				sheet={sheet}
-			/>
 
 			<header className="rc-dossier">
 				<div className="rc-dossier__who">
