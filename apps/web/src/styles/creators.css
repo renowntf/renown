@@ -336,6 +336,11 @@ a.cr-item:hover {
 }
 
 @media (width < 48rem) {
+	/* A name of nine or ten letters stays on one line beside the picture. */
+	.cr .cr-head h1 {
+		font-size: 34px;
+	}
+
 	.cr-list {
 		grid-template-columns: minmax(0, 1fr);
 	}
