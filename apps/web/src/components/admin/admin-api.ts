@@ -56,12 +56,13 @@ export async function readStaffMe(
 	}
 }
 
-/** A staff read: the parsed answer, or the API's error message. */
+/** A staff read: the parsed answer, or the API's error message and whether it
+ * refused this account. */
 export async function adminRead<T>(
 	path: string,
 	parse: (value: unknown) => T | null,
 	signal?: AbortSignal
-): Promise<{ data: T } | { error: string }> {
+): Promise<{ data: T } | { error: string; refused?: boolean }> {
 	try {
 		const response = await fetch(adminUrl(path), {
 			cache: "no-store",
@@ -80,6 +81,7 @@ export async function adminRead<T>(
 				typeof error === "string"
 					? error
 					: `The API answered ${response.status}`,
+			refused: response.status === 403,
 		};
 	} catch {
 		return { error: "Could not reach the API" };

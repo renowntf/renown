@@ -5,8 +5,9 @@
 // number of chat reports that wait. The number is read once when the bar is
 // drawn, again when the tab comes back into view and after staff cleared
 // something in the portal (admin-desk.tsx), never on a timer; the API decides
-// on every call who may read it, and a refusal shows no number. A phone has
-// no room for it: there the system menu's Admin row is the way in.
+// on every call who may read it. A refusal shows no number and gives the
+// shield a rest (staff-rest.ts). A phone has no room for it: there the system
+// menu's Admin row is the way in.
 
 import { parseAdminOverview, staffRoleOf } from "@renown/game-data";
 import { useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { useEffect, useState } from "react";
 import { adminRead } from "../admin/admin-api";
 import { STAFF_COUNTS_EVENT } from "../admin/admin-desk";
 import { AdminGlyph } from "../admin/admin-glyphs";
+import { restStaff, staffRests } from "../admin/staff-rest";
 
 import "../../styles/notifications.css";
 import "../../styles/shell/staff-door.css";
@@ -27,7 +29,7 @@ function useWaitingReports(enabled: boolean): number {
 		}
 		let controller: AbortController | null = null;
 		const read = () => {
-			if (document.visibilityState !== "visible") {
+			if (document.visibilityState !== "visible" || staffRests()) {
 				return;
 			}
 			controller?.abort();
@@ -35,8 +37,14 @@ function useWaitingReports(enabled: boolean): number {
 			const { signal } = controller;
 			adminRead("/api/renown/admin/overview", parseAdminOverview, signal).then(
 				(answer) => {
-					if (!signal.aborted && "data" in answer) {
+					if (signal.aborted) {
+						return;
+					}
+					if ("data" in answer) {
 						setReports(answer.data.reports);
+					} else if (answer.refused) {
+						setReports(0);
+						restStaff();
 					}
 				}
 			);

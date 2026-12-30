@@ -18,6 +18,7 @@ import {
 } from "react";
 
 import { adminRead } from "./admin-api";
+import { wakeStaff } from "./staff-rest";
 
 /** Said on the window after a count changed, for the shield in the top bar
  *  (components/shell/staff-door.tsx). */
@@ -57,6 +58,9 @@ export function AdminDeskProvider({
 				}
 				if ("data" in answer) {
 					setOverview(answer.data);
+					if (wakeStaff()) {
+						window.dispatchEvent(new Event(STAFF_COUNTS_EVENT));
+					}
 				}
 				setFailed("error" in answer);
 			}
