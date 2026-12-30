@@ -17,6 +17,7 @@ import type { Db } from "mongodb";
 
 import type { StaffMember } from "../admin-access";
 import type { Applicant } from "../applications/application-store";
+import { behindCursor, type ListCursor, listPageOf } from "../lib/list-cursor";
 import { insertOnce } from "../lib/mongo-once";
 import { softly } from "../lib/or-default";
 import { notifyDb } from "../notification-store";
@@ -140,7 +141,10 @@ export async function sendSubmission(
 		return no(last.status === "accepted" ? "accepted" : "pending");
 	}
 	const declinedAt = last?.answeredAt?.getTime();
-	if (declinedAt && now.getTime() < declinedAt + SUBMISSION_WAIT_DAYS * DAY_MS) {
+	if (
+		declinedAt &&
+		now.getTime() < declinedAt + SUBMISSION_WAIT_DAYS * DAY_MS
+	) {
 		return no("waiting");
 	}
 	if (open >= SUBMISSIONS_WAITING_MAX) {
@@ -201,22 +205,41 @@ function staffView(
 export async function readSubmissionQueue(
 	db: Db,
 	staff: StaffMember,
-	show: ReviewShow,
-	limit: number
+	{
+		after = null,
+		limit,
+		show,
+	}: { after?: ListCursor | null; limit: number; show: ReviewShow }
 ): Promise<StaffSubmissionsAnswer> {
 	const list =
 		show === "waiting"
-			? submissions(db).find({ status: "open" }).sort({ sentAt: 1 })
+			? submissions(db)
+					.find({
+						...behindCursor<StoredSubmission>("sentAt", "oldest first", after),
+						status: "open",
+					})
+					.sort({ sentAt: 1, _id: 1 })
 			: submissions(db)
-					.find({ status: { $in: ["accepted", "declined"] } })
-					.sort({ answeredAt: -1 });
-	const [rows, waiting] = await Promise.all([
+					.find({
+						...behindCursor<StoredSubmission>(
+							"answeredAt",
+							"newest first",
+							after
+						),
+						status: { $in: ["accepted", "declined"] },
+					})
+					.sort({ answeredAt: -1, _id: -1 });
+	const [found, waiting] = await Promise.all([
 		list.limit(limit + 1).toArray(),
 		countWaitingSubmissions(db),
 	]);
+	const { next, rows } = listPageOf(found, limit, (row) =>
+		show === "waiting" ? row.sentAt : (row.answeredAt ?? row.sentAt)
+	);
 	return {
-		more: rows.length > limit,
-		submissions: rows.slice(0, limit).map((row) => staffView(staff, row)),
+		more: next !== null,
+		next,
+		submissions: rows.map((row) => staffView(staff, row)),
 		waiting,
 	};
 }

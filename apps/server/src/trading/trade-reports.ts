@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-	type AdminTradeReport,
+	type AdminTradeReports,
 	type AdminTradeWords,
 	CHAT_REPORT_KEEP_DAYS,
 	CHAT_REPORT_RATE_LIMITS,
@@ -11,6 +11,7 @@ import {
 import type { Db } from "mongodb";
 
 import { createRateWindow, takeRatePlaces } from "../chat/chat-rate";
+import { behindCursor, type ListCursor, listPageOf } from "../lib/list-cursor";
 import { upsertOnce } from "../lib/mongo-once";
 import { traderName } from "./names";
 import {
@@ -31,6 +32,7 @@ import { plainLine } from "./trade-words";
 
 const DAY_MS = 86_400_000;
 const VIEW_KEEP_DAYS = 180;
+/** The reports of one page. */
 const REPORTS_SHOWN = 50;
 
 /** Reports per merc, as in live chat. */
@@ -110,14 +112,21 @@ export async function reportTrade(
 	return { ok: true };
 }
 
-/** The open reports, newest first, without the words. */
-export async function tradeReports(db: Db): Promise<AdminTradeReport[]> {
-	const rows = await reportsOf(db)
-		.find({ status: "open" })
-		.sort({ at: -1 })
-		.limit(REPORTS_SHOWN)
+/** A page of the open reports, newest first, without the words. */
+export async function tradeReports(
+	db: Db,
+	after: ListCursor | null = null
+): Promise<AdminTradeReports> {
+	const found = await reportsOf(db)
+		.find({
+			...behindCursor<StoredReport>("at", "newest first", after),
+			status: "open",
+		})
+		.sort({ at: -1, _id: -1 })
+		.limit(REPORTS_SHOWN + 1)
 		.toArray();
-	return await Promise.all(
+	const { next, rows } = listPageOf(found, REPORTS_SHOWN, (row) => row.at);
+	const reports = await Promise.all(
 		rows.map(async (row) => ({
 			about: { id: row.about, name: await traderName(db, row.about) },
 			at: row.at.toISOString(),
@@ -128,6 +137,7 @@ export async function tradeReports(db: Db): Promise<AdminTradeReport[]> {
 			tradeId: row.tradeId,
 		}))
 	);
+	return { next, reports };
 }
 
 /** The words of one report, for a member of staff who is written down. */

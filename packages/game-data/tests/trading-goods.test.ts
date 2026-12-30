@@ -209,9 +209,11 @@ test("the control room reads the changes of the rules and the reports", () => {
 	};
 	expect(
 		parseTradeReports({
+			next: "1700000000000-r_example",
 			reports: [report, { ...report, about: null }, { ...report, reason: "?" }],
 		})
-	).toEqual([report]);
+	).toEqual({ next: "1700000000000-r_example", reports: [report] });
+	expect(parseTradeReports({ reports: [] })?.next).toBeNull();
 	expect(parseTradeReports({ error: "Not found" })).toBeNull();
 
 	expect(

@@ -260,6 +260,63 @@ describe("staff's answer", () => {
 	});
 });
 
+describe("a queue longer than a page", () => {
+	const ROWS = 121;
+	const idOf = (n: number, answered: boolean) =>
+		`765611981${answered ? 1 : 0}${String(n).padStart(7, "0")}-1`;
+
+	/** Two at each moment, so a page can end between them. */
+	const row = (n: number, answered: boolean) => {
+		const at = new Date(START + Math.floor(n / 2) * 1000);
+		const id = idOf(n, answered);
+		return {
+			_id: id,
+			answeredAt: answered ? at : null,
+			answeredBy: answered ? { id: mod.id, name: mod.name } : null,
+			checks: [],
+			image: null,
+			n: 1,
+			name: `Example ${n}`,
+			reason: "",
+			role: "creator",
+			sentAt: at,
+			status: answered ? "accepted" : "open",
+			steamId: id.slice(0, 17),
+			text: TEXT,
+			userId: `example-${n}`,
+			work: null,
+		};
+	};
+
+	async function everyPage(show: string): Promise<string[]> {
+		const seen: string[] = [];
+		let next: string | null = "";
+		while (next !== null && seen.length <= ROWS) {
+			const page: StaffApplicationsAnswer = await queue(
+				`?show=${show}&limit=50&after=${encodeURIComponent(next)}`
+			);
+			seen.push(...page.applications.map((each) => each.id));
+			next = page.next ?? null;
+		}
+		return seen;
+	}
+
+	test("is read to its end, every one once", async () => {
+		const numbers = Array.from({ length: ROWS }, (_, n) => n);
+		database.seed(
+			"renown_applications",
+			numbers.flatMap((n) => [row(ROWS - 1 - n, false), row(n, true)])
+		);
+		signIn(mod, "mod");
+		expect(await everyPage("waiting")).toEqual(
+			numbers.map((n) => idOf(n, false))
+		);
+		expect(await everyPage("answered")).toEqual(
+			numbers.map((n) => idOf(n, true)).reverse()
+		);
+	});
+});
+
 describe("the limits", () => {
 	const PATH = `${QUEUE}/limits`;
 	const limits = { ...DEFAULT_APPLICATION_LIMITS.mod, hours: 60 };

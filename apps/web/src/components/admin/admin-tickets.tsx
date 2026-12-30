@@ -32,6 +32,7 @@ import {
 	type StatusFilter,
 	saveFilters,
 	savedFilters,
+	searchedEverywhere,
 	TICKET_SEARCH_MAX,
 	type TicketFilters,
 } from "./ticket-filters";
@@ -85,7 +86,7 @@ function Filters({
 					value={filters.source}
 				/>
 				<label>
-					Ticket number or Steam ID
+					Ticket, report or Steam ID
 					<input
 						autoComplete="off"
 						className="rn-input"
@@ -145,6 +146,7 @@ export function AdminTickets() {
 		openingFilters(window.location.search, savedFilters())
 	);
 	const query = filterQuery(filters);
+	const everywhere = searchedEverywhere(filters);
 	const readPage = useCallback(
 		(before: string | null, signal: AbortSignal) =>
 			readStaffTickets(query, before, signal),
@@ -190,7 +192,24 @@ export function AdminTickets() {
 				<LoadFailed onRetry={() => void reload()} text={error.text} />
 			) : null}
 			{data || error ? null : <LoadWait />}
-			{data?.tickets.length === 0 ? <Empty>No tickets here.</Empty> : null}
+			{data?.tickets.length === 0 ? (
+				<>
+					<Empty>
+						{everywhere
+							? "No ticket under these filters matches that."
+							: "No tickets here."}
+					</Empty>
+					{everywhere ? (
+						<button
+							className="rn-btn rn-btn--sm rn-staff__more"
+							onClick={() => setFilters(everywhere)}
+							type="button"
+						>
+							Search all tickets
+						</button>
+					) : null}
+				</>
+			) : null}
 			{data && data.tickets.length > 0 ? (
 				<Rows>
 					{data.tickets.map((ticket) => (

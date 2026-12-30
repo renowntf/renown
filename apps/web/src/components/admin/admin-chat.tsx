@@ -4,12 +4,14 @@
 // and bans in force with the form to add one by Steam ID. The rows are in
 // admin-chat-rows.tsx, the log of what staff did in admin-log.tsx.
 
+import { CHAT_MOD_LIST_MAX } from "@renown/game-data";
 import { type FormEvent, useState } from "react";
 
 import { MuteRow, ReportRow } from "./admin-chat-rows";
 import { MuteSheet, type MuteTarget } from "./admin-mute-sheet";
 import { Empty, Rows } from "./admin-rows";
 import { LoadFailed, LoadWait } from "./admin-wait";
+import { ListLimit } from "./list-limit";
 import { useChatMod } from "./use-chat-mod";
 
 const STEAM_ID = /^[0-9]{17}$/;
@@ -47,6 +49,7 @@ export function AdminReports() {
 					))}
 				</Rows>
 			)}
+			<ListLimit max={CHAT_MOD_LIST_MAX} shown={view.reports.length} />
 			{muting ? (
 				<MuteSheet
 					onClose={() => setMuting(null)}
@@ -111,6 +114,7 @@ export function AdminMuted() {
 					))}
 				</Rows>
 			)}
+			<ListLimit max={CHAT_MOD_LIST_MAX} shown={view.mutes.length} />
 			{muting ? (
 				<MuteSheet
 					onClose={() => setMuting(null)}

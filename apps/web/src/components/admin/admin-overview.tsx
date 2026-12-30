@@ -5,7 +5,7 @@
 // and for an admin the enlistment list. A number that is not known yet is
 // not drawn, never a made-up 0.
 
-import type { StaffAction } from "@renown/game-data";
+import { STAFF_ACTIONS_MAX, type StaffAction } from "@renown/game-data";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -210,11 +210,7 @@ function ActionRow({ action }: Readonly<{ action: StaffAction }>) {
 				{action.target ? `${action.label} ${action.target}` : action.label}
 			</p>
 			<Facts
-				facts={[
-					`by ${action.by}`,
-					shortWhen(action.at, zone),
-					action.reason,
-				]}
+				facts={[`by ${action.by}`, shortWhen(action.at, zone), action.reason]}
 			/>
 		</Row>
 	);
@@ -241,6 +237,11 @@ function LatestActions() {
 			) : (
 				<Empty>Nothing yet.</Empty>
 			)}
+			{overview.actions.length >= STAFF_ACTIONS_MAX ? (
+				<p className="admin-section__note rn-staff__more">
+					The newest {STAFF_ACTIONS_MAX}.
+				</p>
+			) : null}
 			<Link
 				className="rn-btn rn-btn--sm rn-staff__more"
 				href={"/admin/moderation/log" as Route}

@@ -4,7 +4,12 @@
 // (GET /api/renown/admin/players): the search of the Players page and of
 // "Add a mod" on the Team page.
 
-import { type AdminPlayer, parseAdminPlayers } from "@renown/game-data";
+import {
+	type AdminPlayer,
+	customLinkName,
+	PLAYER_QUERY_MAX,
+	parseAdminPlayers,
+} from "@renown/game-data";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { adminRead } from "./admin-api";
@@ -17,14 +22,19 @@ export type PlayerSearch =
 	| { status: "idle" }
 	| { status: "loading" }
 	| { error: string; status: "failed" }
-	| { players: AdminPlayer[]; status: "done" };
+	| {
+			/** They asked with a steamcommunity.com/id/ link. */
+			customLink: boolean;
+			players: AdminPlayer[];
+			status: "done";
+	  };
 
 /** What the API looks for: the 17 digits of a steamcommunity.com profile
- *  link, or the text as it was typed. */
+ *  link, or the text as it was typed, as long as the API takes it. */
 export function searchText(typed: string): string {
 	const text = typed.trim();
 	const linked = /steamcommunity\.com\/profiles\/(\d{17})/i.exec(text)?.[1];
-	return linked ?? text;
+	return linked ?? text.slice(0, PLAYER_QUERY_MAX);
 }
 
 /** The players a query finds; idle below two characters. `reload` asks again
@@ -53,7 +63,11 @@ export function usePlayerSearch(query: string) {
 			setSearch(
 				"error" in next
 					? { error: next.error, status: "failed" }
-					: { players: next.data.players, status: "done" }
+					: {
+							customLink: customLinkName(q) !== null,
+							players: next.data.players,
+							status: "done",
+						}
 			);
 		});
 		return () => controller.abort();
@@ -88,7 +102,7 @@ export function PlayerSearchForm({
 						// biome-ignore lint/a11y/noAutofocus: the page is this search
 						autoFocus={autoFocus}
 						className="rn-input"
-						maxLength={120}
+						maxLength={PLAYER_QUERY_MAX}
 						minLength={SEARCH_MIN}
 						name="q"
 						onChange={(event) => setText(event.target.value)}

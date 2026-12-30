@@ -2,8 +2,8 @@
 
 // The moderation answer (GET /api/renown/chat/mod, game-data
 // chat-moderation.ts) for the Reports, Muted and Staff log pages, and the way
-// to act on it: after each action the list and the counts of the side menu
-// are read again.
+// to act on it: one action at a time, and after each, a refused one too, the
+// list and the counts of the side menu are read again.
 
 import type { ChatModAnswer } from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { type ChatResult, readChatMod } from "../chat/chat-api";
 import { useDesk } from "./admin-desk";
 import { useRefreshTurn } from "./admin-refresh";
+import { onePress } from "./one-press";
 
 export interface ChatMod {
 	/** The last read failed; `view` is then the answer from before it. */
@@ -30,6 +31,7 @@ export function useChatMod(): ChatMod {
 	const [view, setView] = useState<ChatModAnswer | null>(null);
 	const [failed, setFailed] = useState(false);
 	const [message, setMessage] = useState("");
+	const [press] = useState(onePress);
 
 	const load = useCallback(async (signal?: AbortSignal) => {
 		const answer = await readChatMod(signal);
@@ -49,20 +51,6 @@ export function useChatMod(): ChatMod {
 		return () => controller.abort();
 	}, [load, turn]);
 
-	const run = async (
-		action: () => Promise<ChatResult<unknown>>,
-		done: string
-	) => {
-		const answer = await action();
-		if (!answer.ok) {
-			setMessage(answer.error);
-			return;
-		}
-		setMessage(done);
-		refresh();
-		await load();
-	};
-
 	return {
 		failed,
 		message,
@@ -70,7 +58,15 @@ export function useChatMod(): ChatMod {
 			setFailed(false);
 			void load();
 		},
-		run: (action, done) => void run(action, done),
+		run: (action, done) =>
+			void press(action, {
+				done,
+				read: () => {
+					refresh();
+					return load();
+				},
+				say: setMessage,
+			}),
 		take: (next, done) => {
 			setView(next);
 			setFailed(false);

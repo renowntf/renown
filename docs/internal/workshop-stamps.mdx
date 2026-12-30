@@ -106,7 +106,7 @@ A **Workshop** page on the site lists every community map and mission:
 | `GET /api/renown/creators` | Every creator, with counts |
 | `GET /api/renown/creators/:steamId` | One creator |
 | `GET`, `POST /api/renown/creators/submissions` | The signed-in merc's own items |
-| `GET /api/renown/admin/creators` | The staff queue |
+| `GET /api/renown/admin/creators` | The staff queue: `?show=waiting` or `answered`, 50 a page. `next` of an answer goes back as `&after=` for the page behind it |
 | `POST /api/renown/admin/creators/:id/answer` | Accept or decline |
 
 The records are in `renown_workshop_submissions`, one document per item and try (`<workshop id>-<n>`), so an item sent twice at once is one record.

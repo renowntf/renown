@@ -17,6 +17,7 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { listCursorOf } from "../lib/list-cursor";
 import { Database } from "../services/database";
 import { adminTradeAnswer, adminTrades } from "../trading/admin-trades";
 import { reverseTrade } from "../trading/reversal";
@@ -43,7 +44,8 @@ import {
 //   GET  /api/renown/admin/trades?merc=<steam id>  { changes, rules, trades }
 //   POST /api/renown/admin/trades/rules            TradeRules -> { rules }
 //   POST /api/renown/admin/trades/:id/reverse      { reason } -> { trade }
-//   GET  /api/renown/admin/trades/reports          { reports }
+//   GET  /api/renown/admin/trades/reports?after=<next>  { next, reports }:
+//                                                  the open ones, a page
 //   POST /api/renown/admin/trades/reports/:id/words  {} -> what was written;
 //                                                  who read it is logged
 //   POST /api/renown/admin/trades/reports/:id/close  {} -> { ok }; who
@@ -164,10 +166,10 @@ export function registerTradeAdminRoutes(app: Hono<AppEnv>): void {
 				yield* requireTradingOpen(c);
 				yield* requireArea(c, "players");
 				const database = yield* Database;
-				const reports = yield* database
-					.run((db) => tradeReports(db))
+				const page = yield* database
+					.run((db) => tradeReports(db, listCursorOf(c.req.query("after"))))
 					.pipe(orUnavailable(TRADES_UNAVAILABLE));
-				return c.json({ reports }, 200, PRIVATE);
+				return c.json(page, 200, PRIVATE);
 			})
 		)
 	);

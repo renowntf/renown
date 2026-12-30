@@ -143,6 +143,8 @@ export interface StaffSubmission extends Submission {
 /** The answer of GET /api/renown/admin/creators. */
 export interface StaffSubmissionsAnswer {
 	more: boolean;
+	/** What the next page is asked with; null on the last one. */
+	next: string | null;
 	submissions: StaffSubmission[];
 	waiting: number;
 }
@@ -253,6 +255,7 @@ export function parseStaffSubmissions(
 	return isRecord(value) && Array.isArray(value.submissions)
 		? {
 				more: value.more === true,
+				next: str(value.next),
 				submissions: value.submissions.flatMap(
 					(entry) => parseStaffSubmission(entry) ?? []
 				),

@@ -31,7 +31,7 @@ function parsePage(value: unknown): ReviewPage<QueueItem> | null {
 				image: entry.face,
 				picture: entry.image,
 			})),
-			more: answer.more,
+			next: answer.next,
 			waiting: answer.waiting,
 		}
 	);

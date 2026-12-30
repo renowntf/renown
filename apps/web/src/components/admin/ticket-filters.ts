@@ -16,7 +16,7 @@ export type StatusFilter = TicketStatus | "active" | "all" | "guided";
 export type SourceFilter = TicketSource | "any";
 
 export interface TicketFilters {
-	/** A ticket number, a Steam ID or a Discord account. */
+	/** A ticket number, a report number, a Steam ID or a Discord account. */
 	q: string;
 	source: SourceFilter;
 	status: StatusFilter;
@@ -61,6 +61,17 @@ export function filterQuery(filters: TicketFilters): string {
 	}
 	const query = params.toString();
 	return query ? `?${query}` : "";
+}
+
+/** The same search over every ticket; null when it already is, or when
+ * nothing is searched. */
+export function searchedEverywhere(
+	filters: TicketFilters
+): TicketFilters | null {
+	const isNarrow = filters.source !== "any" || filters.status !== "all";
+	return filters.q.trim() && isNarrow
+		? { ...filters, source: "any", status: "all" }
+		: null;
 }
 
 /** The filters to open with: a link's own win over the saved ones. */

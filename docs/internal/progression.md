@@ -7,7 +7,7 @@ Moved out of the player guide (docs.renown.tf) on 7 Dec 2026. Not built into the
 Admin sets how seasons change, under Season, Schedule.
 
 - **Manual**: the season, its dates and its end stay as saved until an admin changes them.
-- **Automated (1 month each)**: the saved season is the first of a chain. A new season starts every calendar month on the same day of the month as the saved start date, at 00:00 UTC, and ends the day before the next one. A start day that a month does not have (the 31st in April) falls on that month's last day. Seasons are numbered on from the saved one and named after their month, with TF2's event names for October and December: "Season 4 · Smissmas 2026". Admin shows the season in force and the next three.
+- **Automated**: the saved season is the first of a chain. With an end date of its own ("First season ends") it runs to that date, and the next season starts the day after. Without one it is as long as the others. A new season then starts every calendar month on the same day of the month, at 00:00 UTC, and ends the day before the next one. The tunables "Months a season runs" and "Day of the month a season starts" change both. A start day that a month does not have (the 31st in April) falls on that month's last day. Seasons are numbered on from the saved one and named after their month, with TF2's event names for October and December: "Season 4 · Smissmas 2026". Admin shows the season in force, the date and day the next ones start, and the next three.
 
 The season in force goes to the site (portal snapshot) and to game servers (`GET /api/renown/server-config`, field `season.number`). A new number starts the season over everywhere:
 

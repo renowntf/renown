@@ -23,6 +23,7 @@ import {
 	requireJson,
 	route,
 } from "../http";
+import { listCursorOf } from "../lib/list-cursor";
 import { REVIEW_ANSWER_HELP, reviewAnswerSchema } from "../review-answer";
 import { Database } from "../services/database";
 import { requireOwnSite } from "./queue";
@@ -30,7 +31,8 @@ import { requireOwnSite } from "./queue";
 // The staff side of applications (applications/application-store.ts):
 //
 //   GET  /api/renown/admin/applications              the queue: `show` waiting
-//        (oldest first) or answered (newest first), `limit` up to 200
+//        (oldest first) or answered (newest first), `limit` up to 200,
+//        `after` the `next` of the page before
 //   POST /api/renown/admin/applications/:id/answer   { accept, reason }: once,
 //        with a reason when it is declined. A moderator application needs the
 //        team area, so only an admin answers it. Gives no role.
@@ -42,6 +44,7 @@ const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 const UNAVAILABLE = "Applications are not available right now";
 
 const querySchema = z.object({
+	after: z.string().transform(listCursorOf).optional(),
 	limit: z.coerce.number().int().min(1).max(200).default(50),
 	show: z.enum(REVIEW_SHOWS).default("waiting"),
 });
@@ -73,7 +76,7 @@ export function registerApplicationAdminRoutes(app: Hono<AppEnv>): void {
 		route(
 			Effect.fn("GET /api/renown/admin/applications")(function* (c) {
 				const staff = yield* requireArea(c, "applications");
-				const { limit, show } = yield* decode(
+				const ask = yield* decode(
 					querySchema,
 					c.req.query(),
 					400,
@@ -81,7 +84,7 @@ export function registerApplicationAdminRoutes(app: Hono<AppEnv>): void {
 				);
 				const database = yield* Database;
 				const queue = yield* database
-					.run((db) => readApplicationQueue(db, staff, show, limit))
+					.run((db) => readApplicationQueue(db, staff, ask))
 					.pipe(orUnavailable(UNAVAILABLE));
 				return c.json(queue, 200, PRIVATE);
 			})

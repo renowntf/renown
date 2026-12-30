@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+	type AdminTradeReports,
 	parseAdminOverview,
 	parseTradeReports,
 	parseTradeWords,
@@ -398,7 +399,7 @@ describe("a report", () => {
 		signIn(mod, "mod");
 		const list = parseTradeReports(
 			await (await request(`${STAFF}/reports`)).json()
-		);
+		)?.reports;
 		expect(list).toHaveLength(1);
 		expect(list?.[0]).toMatchObject({
 			about: { id: ada.steamId, name: ada.name },
@@ -422,7 +423,7 @@ describe("a report", () => {
 		expect((await post(`${path}/close`)).response.status).toBe(200);
 		expect(
 			parseTradeReports(await (await request(`${STAFF}/reports`)).json())
-		).toEqual([]);
+		).toEqual({ next: null, reports: [] });
 		// Closed again by another: the staff log keeps who closed it first.
 		signIn(admin, "admin");
 		expect((await post(`${path}/close`)).response.status).toBe(200);
@@ -436,6 +437,33 @@ describe("a report", () => {
 		expect((await post(`${STAFF}/reports/none/words`)).response.status).toBe(
 			404
 		);
+	});
+
+	test("is reached by staff however many wait behind the newest", async () => {
+		// Two at each moment, so a page can end between them.
+		const rows = Array.from({ length: 121 }, (_, n) => ({
+			_id: `o_${1000 + n}:${ben.steamId}`,
+			about: ada.steamId,
+			at: new Date(now.getTime() + Math.floor(n / 2) * 1000),
+			by: ben.steamId,
+			note: "",
+			reason: "abuse",
+			status: "open",
+			tradeId: `o_${1000 + n}`,
+		}));
+		database.seed("renown_trade_reports", rows);
+		signIn(mod, "mod");
+		const seen: string[] = [];
+		let next: string | null = "";
+		while (next !== null && seen.length <= rows.length) {
+			const path = `${STAFF}/reports?after=${encodeURIComponent(next)}`;
+			const page: AdminTradeReports | null = parseTradeReports(
+				await (await request(path)).json()
+			);
+			seen.push(...(page?.reports ?? []).map((each) => each.id));
+			next = page?.next ?? null;
+		}
+		expect(seen).toEqual(rows.map((row) => row._id).reverse());
 	});
 
 	test("is not for mercs to read, and staff see no words without one", async () => {

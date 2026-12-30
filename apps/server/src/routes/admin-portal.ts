@@ -1,4 +1,6 @@
-import { areasOf } from "@renown/game-data";
+import { env } from "@renown/env/server";
+import { areasOf, customLinkName, PLAYER_QUERY_MAX } from "@renown/game-data";
+import { resolveSteamVanity } from "discord/steam-vanity";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
@@ -16,13 +18,14 @@ import { Database } from "../services/database";
 //       Everyone else gets 403, and the site shows its not-found page.
 //   GET /api/renown/admin/overview   staff: open chat reports, mutes in
 //       force and the newest staff actions.
-//   GET /api/renown/admin/players    staff: mercs by Steam ID or by name
-//       (`q`, 2-64 characters).
+//   GET /api/renown/admin/players    staff: mercs by Steam ID, by name or by
+//       a custom profile link, which Steam is asked about (`q`, from 2
+//       characters to PLAYER_QUERY_MAX).
 
 const PRIVATE = { "Cache-Control": "private, no-store" } as const;
 
 const searchSchema = z.object({
-	q: z.string().trim().min(2).max(64),
+	q: z.string().trim().min(2).max(PLAYER_QUERY_MAX),
 });
 
 export function registerAdminPortalRoutes(app: Hono<AppEnv>): void {
@@ -68,8 +71,17 @@ export function registerAdminPortalRoutes(app: Hono<AppEnv>): void {
 				);
 				const database = yield* Database;
 				const now = yield* Clock.currentTimeMillis;
+				const custom = customLinkName(q);
+				const asked = custom
+					? yield* Effect.promise(() =>
+							resolveSteamVanity(custom, env.STEAM_API_KEY, now)
+						)
+					: q;
+				if (asked === null) {
+					return c.json({ players: [] }, 200, PRIVATE);
+				}
 				const players = yield* database
-					.run((db) => searchPlayers(db, q, now))
+					.run((db) => searchPlayers(db, asked, now))
 					.pipe(orUnavailable("Could not search the players"));
 				return c.json({ players }, 200, PRIVATE);
 			})

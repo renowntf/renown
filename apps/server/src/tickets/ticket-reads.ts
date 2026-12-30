@@ -121,7 +121,8 @@ export async function listOwnTickets(
 
 export interface StaffQuery {
 	after?: TicketCursor | null;
-	/** A ticket number, a Steam id or a report id. */
+	/** A ticket number or a report id, which find their ticket whatever the
+	 * other filters say; or a Steam or Discord id, within them. */
 	q?: string;
 	source?: TicketSource;
 	/** "active" is every ticket that is not closed; "guided" the open ones the
@@ -156,20 +157,21 @@ export async function listTickets(
 	db: Db,
 	query: StaffQuery
 ): Promise<TicketPage & { counts: TicketCounts }> {
-	const filter: Filter<StoredTicket> = { ...statusFilter(query.status) };
+	let filter: Filter<StoredTicket> = { ...statusFilter(query.status) };
 	if (query.source) {
 		filter.source = query.source;
 	}
 	let after = query.after ?? null;
 	const q = query.q?.trim().replace(/^#/, "") ?? "";
 	if (/^\d{4,9}$/.test(q)) {
-		filter._id = Number(q);
+		filter = { _id: Number(q) };
 		// One ticket at most: there is no second page.
 		after = null;
 	} else if (/^7656119\d{10}$/.test(q)) {
 		filter.steamId = q;
 	} else if (/^R-[2-9A-Z]{8}$/i.test(q)) {
-		filter.reportId = q.toUpperCase();
+		filter = { reportId: q.toUpperCase() };
+		after = null;
 	} else if (/^\d{17,20}$/.test(q)) {
 		filter.discordUserId = q;
 	} else if (q) {

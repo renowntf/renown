@@ -206,6 +206,7 @@ function queue(params: URLSearchParams): StaffSubmissionsAnswer {
 			: waits().sort((a, b) => a.sentAt.localeCompare(b.sentAt));
 	return {
 		more: false,
+		next: null,
 		submissions: rows.map((entry) => ({
 			...entry,
 			mayAnswer: mayAnswer(entry),

@@ -1,4 +1,8 @@
-import { parseTradeRules, type TradeRules } from "@renown/game-data";
+import {
+	parseTradeRules,
+	TRADE_CHANGES_MAX,
+	type TradeRules,
+} from "@renown/game-data";
 import type { Db } from "mongodb";
 
 import { insertOnce } from "../lib/mongo-once";
@@ -11,7 +15,6 @@ import { TRADE_RULES, TRADE_RULES_LOG } from "./trade-model";
 // request stopped in between, so no change goes missing.
 
 const WRITE_TRIES = 12;
-const CHANGES_SHOWN = 20;
 
 export interface RulesChange {
 	at: Date;
@@ -91,6 +94,6 @@ export async function rulesChanges(db: Db): Promise<RulesChange[]> {
 	return await logOf(db)
 		.find({})
 		.sort({ rev: -1 })
-		.limit(CHANGES_SHOWN)
+		.limit(TRADE_CHANGES_MAX)
 		.toArray();
 }

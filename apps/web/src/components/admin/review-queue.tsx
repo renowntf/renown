@@ -21,12 +21,14 @@ import { type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { TfDropdown } from "@/components/portal/tf-dropdown";
 import { useTimeZone } from "@/lib/time-zone/store";
 
+import { ShowMore } from "../support/support-parts";
 import { adminWrite, shortWhen } from "./admin-api";
 import { useDesk } from "./admin-desk";
 import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { LoadFailed, LoadWait } from "./admin-wait";
+import type { StaffPage } from "./staff-pages";
 import { StaffSheet } from "./staff-sheet";
-import { useAdminRead } from "./use-admin-read";
+import { useStaffPages } from "./use-staff-pages";
 
 /** What every kind of item in a queue has. */
 export interface ReviewItem {
@@ -42,14 +44,13 @@ export interface ReviewItem {
 	steamId: string;
 }
 
-export interface ReviewPage<T extends ReviewItem> {
+export interface ReviewPage<T extends ReviewItem> extends StaffPage {
 	items: T[];
-	more: boolean;
 	waiting: number;
 }
 
-const STEP = 50;
-const MOST = 200;
+/** The rows of one page. */
+const PAGE = 50;
 
 interface Asking<T> {
 	accept: boolean;
@@ -234,11 +235,10 @@ export function ReviewList<T extends ReviewItem>({
 	ReviewQueueProps<T> & { onShow: (show: ReviewShow) => void; show: ReviewShow }
 >) {
 	const desk = useDesk();
-	const [limit, setLimit] = useState(STEP);
 	const [message, setMessage] = useState("");
 	const [asking, setAsking] = useState<Asking<T> | null>(null);
-	const { data, failed, reload } = useAdminRead(
-		`${path}?show=${show}&limit=${limit}`,
+	const { data, failed, reload, showMore } = useStaffPages(
+		`${path}?show=${show}&limit=${PAGE}`,
 		parse
 	);
 	const close = useCallback(() => {
@@ -290,15 +290,9 @@ export function ReviewList<T extends ReviewItem>({
 					))}
 				</Rows>
 			)}
-			{data.more && limit < MOST ? (
-				<button
-					className="rn-btn rn-btn--sm"
-					onClick={() => setLimit(limit + STEP)}
-					type="button"
-				>
-					Show more
-				</button>
-			) : null}
+			{data.next === null ? null : (
+				<ShowMore onMore={showMore} shown={data.items.length} />
+			)}
 			{asking ? (
 				<AnswerSheet
 					acceptNote={acceptNote}

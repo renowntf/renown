@@ -185,6 +185,7 @@ function queue(params: URLSearchParams): StaffApplicationsAnswer {
 			mayAnswer: mayAnswer(entry),
 		})),
 		more: false,
+		next: null,
 		waiting: mockApplicationsWaiting(),
 	};
 }

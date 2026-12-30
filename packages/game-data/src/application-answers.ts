@@ -142,6 +142,8 @@ export interface StaffApplicationsAnswer {
 	applications: StaffApplication[];
 	/** There are more than this answer holds. */
 	more: boolean;
+	/** What the next page is asked with; null on the last one. */
+	next: string | null;
 	/** How many wait, whatever part this is. */
 	waiting: number;
 }
@@ -172,6 +174,7 @@ export function parseStaffApplications(
 					(entry) => parseStaffApplication(entry) ?? []
 				),
 				more: value.more === true,
+				next: str(value.next),
 				waiting: positiveWhole(value.waiting),
 			}
 		: null;

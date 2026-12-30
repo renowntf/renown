@@ -1,13 +1,18 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { PLAYER_QUERY_MAX } from "@renown/game-data";
+import { renderToStaticMarkup } from "react-dom/server";
 
 import type * as SearchModule from "./admin-player-search";
+import type * as PlayersModule from "./admin-players";
 
 let search: typeof SearchModule;
+let players: typeof PlayersModule;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	search = await import("./admin-player-search");
+	players = await import("./admin-players");
 });
 
 describe("What the player search asks for", () => {
@@ -28,5 +33,27 @@ describe("What the player search asks for", () => {
 		expect(search.searchText("https://steamcommunity.com/id/dan")).toBe(
 			"https://steamcommunity.com/id/dan"
 		);
+	});
+
+	test("a text longer than the API takes is cut", () => {
+		const link = `https://steamcommunity.com/id/dan?from=${"x".repeat(200)}`;
+		expect(search.searchText(link)).toBe(link.slice(0, PLAYER_QUERY_MAX));
+	});
+});
+
+describe("A player search that finds nobody", () => {
+	const found = (customLink: boolean) =>
+		renderToStaticMarkup(
+			<players.PlayerResults
+				buttons={() => null}
+				onRetry={() => undefined}
+				search={{ customLink, players: [], status: "done" }}
+			/>
+		);
+
+	test("says which link works after a custom link", () => {
+		expect(found(true)).toContain("steamcommunity.com/profiles/");
+		expect(found(false)).toContain("No merc matches that.");
+		expect(found(false)).not.toContain("profiles");
 	});
 });

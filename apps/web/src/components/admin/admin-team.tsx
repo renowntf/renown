@@ -4,7 +4,11 @@
 // to add a mod, a reset for a lost device, and the role changes. Only an
 // admin opens it, and the API checks that again on every call.
 
-import { type AdminPlayer, parseTeamAnswer } from "@renown/game-data";
+import {
+	type AdminPlayer,
+	parseTeamAnswer,
+	STAFF_ACTIONS_MAX,
+} from "@renown/game-data";
 import { useState } from "react";
 
 import { useDesk } from "./admin-desk";
@@ -14,6 +18,7 @@ import { PlayerResults } from "./admin-players";
 import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { RoleTag, useStaff } from "./admin-staff-context";
 import { LoadFailed, LoadWait } from "./admin-wait";
+import { ListLimit } from "./list-limit";
 import { type ModChange, ModRoleSheet } from "./mod-role-sheet";
 import { ResetStepSheet } from "./reset-step-sheet";
 import { useAdminRead } from "./use-admin-read";
@@ -152,6 +157,7 @@ export function AdminTeamPage() {
 						))}
 					</Rows>
 				)}
+				<ListLimit max={STAFF_ACTIONS_MAX} shown={data.log.length} />
 			</section>
 			{change ? (
 				<ModRoleSheet

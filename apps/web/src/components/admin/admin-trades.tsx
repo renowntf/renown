@@ -5,6 +5,7 @@
 // stands above them, the rules and their changes below.
 
 import {
+	ADMIN_TRADES_MAX,
 	type AdminTrade,
 	canReverseTrade,
 	parseAdminTrades,
@@ -26,6 +27,7 @@ import { useStaff } from "./admin-staff-context";
 import { TradeReports } from "./admin-trade-reports";
 import { TradeRulesChanges, TradeRulesForm } from "./admin-trade-rules";
 import { LoadFailed, LoadWait, Refused } from "./admin-wait";
+import { ListLimit } from "./list-limit";
 import { StaffQuestion } from "./staff-sheet";
 import { useAdminRead } from "./use-admin-read";
 
@@ -235,16 +237,19 @@ export function AdminTradesPage() {
 	let trades: ReactNode = null;
 	if (current && data.trades.length > 0) {
 		trades = (
-			<Rows testId="admin-trades">
-				{data.trades.map((trade) => (
-					<TradeRow
-						key={trade.id}
-						mayTake={mayChange}
-						onTake={() => setTaking(trade)}
-						trade={trade}
-					/>
-				))}
-			</Rows>
+			<>
+				<Rows testId="admin-trades">
+					{data.trades.map((trade) => (
+						<TradeRow
+							key={trade.id}
+							mayTake={mayChange}
+							onTake={() => setTaking(trade)}
+							trade={trade}
+						/>
+					))}
+				</Rows>
+				<ListLimit max={ADMIN_TRADES_MAX} shown={data.trades.length} />
+			</>
 		);
 	} else if (current) {
 		trades = <Empty>No trades here.</Empty>;

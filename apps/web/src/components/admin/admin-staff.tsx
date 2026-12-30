@@ -8,7 +8,12 @@
 // (a mod never gets here: the page and the API are admin only). On a phone
 // the add, edit and ban forms open as a bottom drawer.
 
-import { type StaffAdmin, type StaffAnswer, staffMay } from "@renown/game-data";
+import {
+	STAFF_LOG_MAX,
+	type StaffAdmin,
+	type StaffAnswer,
+	staffMay,
+} from "@renown/game-data";
 import { useCallback, useEffect, useState } from "react";
 
 import type { ChatResult } from "../chat/chat-api";
@@ -17,6 +22,8 @@ import { BanRow, IpBanRow } from "./admin-staff-ban-rows";
 import { StaffAdminForm } from "./admin-staff-forms";
 import { AdminRow, ServerRow, StaffLogRow, YouRow } from "./admin-staff-rows";
 import { LoadFailed, LoadWait } from "./admin-wait";
+import { ListLimit } from "./list-limit";
+import { onePress } from "./one-press";
 import { readStaff } from "./staff-api";
 import { StaffSheet } from "./staff-sheet";
 
@@ -24,11 +31,8 @@ import "../../styles/chat-panel.css";
 import "../../styles/chat-admin.css";
 import "../../styles/staff-admin.css";
 
-/** Log entries shown; the API sends up to 50. */
-const LOG_SHOWN = 30;
-
 type Sheet =
-	| { kind: "admin"; admin: StaffAdmin | null }
+	| { kind: "admin"; admin: StaffAdmin | null; note?: string }
 	| { kind: "ban" }
 	| null;
 
@@ -38,6 +42,7 @@ export function AdminStaff() {
 	const [now, setNow] = useState(() => Date.now());
 	const [sheet, setSheet] = useState<Sheet>(null);
 	const [failed, setFailed] = useState(false);
+	const [press] = useState(onePress);
 
 	const show = useCallback((next: StaffAnswer) => {
 		setView(next);
@@ -72,18 +77,12 @@ export function AdminStaff() {
 		};
 	}, [load]);
 
-	async function run(
-		action: () => Promise<ChatResult<StaffAnswer>>,
-		done: string
-	) {
-		const answer = await action();
-		if (!answer.ok) {
-			setMessage(answer.error);
-			return;
-		}
-		setMessage(done);
-		show(answer.data);
-	}
+	const run = (action: () => Promise<ChatResult<StaffAnswer>>, done: string) =>
+		press(action, {
+			done,
+			read: (data) => (data ? show(data) : load()),
+			say: setMessage,
+		});
 
 	if (!view) {
 		return failed ? <LoadFailed onRetry={() => void load()} /> : <LoadWait />;
@@ -106,6 +105,14 @@ export function AdminStaff() {
 	);
 	const banCount = view.bans.length + ipAlone.length;
 	const close = () => setSheet(null);
+	const openListed = (next: StaffAnswer, admin: StaffAdmin) => {
+		show(next);
+		setSheet({
+			admin,
+			kind: "admin",
+			note: `${admin.name} is on the list already. This is their entry.`,
+		});
+	};
 
 	return (
 		<section
@@ -173,6 +180,7 @@ export function AdminStaff() {
 					<StaffAdminForm
 						admin={sheet.admin}
 						key={sheet.admin?.steamId ?? "new"}
+						note={sheet.note}
 						onCancel={close}
 						onDone={(next, name) => {
 							show(next);
@@ -181,6 +189,7 @@ export function AdminStaff() {
 							);
 							setSheet(null);
 						}}
+						onListed={openListed}
 						servers={view.servers}
 						you={you}
 					/>
@@ -212,6 +221,7 @@ export function AdminStaff() {
 							show(next);
 							setMessage(`${name} is now an admin.`);
 						}}
+						onListed={openListed}
 						servers={view.servers}
 						you={you}
 					/>
@@ -284,11 +294,12 @@ export function AdminStaff() {
 				<p className="admin-chat__empty">Nothing yet.</p>
 			) : (
 				<ul className="admin-chat__list">
-					{view.log.slice(0, LOG_SHOWN).map((entry) => (
+					{view.log.map((entry) => (
 						<StaffLogRow entry={entry} key={entry.id} />
 					))}
 				</ul>
 			)}
+			<ListLimit max={STAFF_LOG_MAX} shown={view.log.length} />
 		</section>
 	);
 }

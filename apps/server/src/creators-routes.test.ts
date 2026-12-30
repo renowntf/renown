@@ -314,6 +314,41 @@ describe("staff answer an item", () => {
 	});
 });
 
+describe("a queue longer than a page", () => {
+	test("is read to its end, every one once", async () => {
+		// Two at each moment, so a page can end between them.
+		const rows = Array.from({ length: 121 }, (_, n) => ({
+			_id: `${9_200_000_000 + n}-1`,
+			answeredAt: null,
+			answeredBy: null,
+			face: null,
+			image: null,
+			missions: null,
+			n: 1,
+			name: ada.name,
+			reason: "",
+			sentAt: new Date(1_700_000_000_000 + Math.floor(n / 2) * 1000),
+			status: "open",
+			steamId: ada.steamId,
+			title: `Example map ${n}`,
+			userId: ada.id,
+			workshopId: String(9_200_000_000 + n),
+		}));
+		database.seed("renown_workshop_submissions", rows.toReversed());
+		signIn(mod, "mod");
+		const seen: string[] = [];
+		let next: string | null = "";
+		while (next !== null && seen.length <= rows.length) {
+			const page: StaffSubmissionsAnswer = await read<StaffSubmissionsAnswer>(
+				`${QUEUE}?limit=50&after=${encodeURIComponent(next)}`
+			);
+			seen.push(...page.submissions.map((each) => each.id));
+			next = page.next ?? null;
+		}
+		expect(seen).toEqual(rows.map((row) => row._id));
+	});
+});
+
 describe("the public creator pages", () => {
 	const [known] = WORKSHOP_CREATORS;
 

@@ -1,15 +1,20 @@
 "use client";
 
-// Admin's season schedule: manual dates, or automated seasons of one month
-// each numbered on from the first. resolveSeason and upcomingSeasons in
-// game-data say which season runs now and which come next.
+// Admin's season schedule: manual dates, or automated seasons numbered on
+// from the first, which runs to its own end date when it has one.
+// resolveSeason and upcomingSeasons in game-data say which season runs now
+// and which come next, with the length and day of the season tunables.
 // The season also holds the pass's premium column switch (Renown Plus):
 // hidden while Plus is not on sale, on the day it is sold.
 
 import {
+	chainStartDate,
+	effectiveTunables,
 	premiumColumnOf,
 	resolveSeason,
 	type SeasonConfig,
+	type SeasonSchedule,
+	seasonScheduleWith,
 	upcomingSeasons,
 } from "@renown/game-data";
 import { type ChangeEvent, type ComponentProps, useCallback } from "react";
@@ -19,7 +24,7 @@ import type { AdminCommunityMaps } from "./admin-community-maps";
 
 const SCHEDULES: DropdownOption<string>[] = [
 	{ label: "Manual", value: "manual" },
-	{ label: "Automated (1 month each)", value: "automated" },
+	{ label: "Automated", value: "automated" },
 ];
 
 const PREMIUM_COLUMNS: DropdownOption<string>[] = [
@@ -50,10 +55,31 @@ function seasonChange(
 	}
 }
 
+/** "every month on day 16 (UTC)": when the seasons after the first start. */
+function everyWords(season: SeasonConfig, schedule: SeasonSchedule): string {
+	const months = schedule.lengthMonths ?? 1;
+	const day =
+		schedule.startDay ||
+		Number((chainStartDate(season) ?? season.startDate).slice(8, 10));
+	const often = months === 1 ? "month" : `${months} months`;
+	return `every ${often} on day ${day} (UTC)`;
+}
+
 export function AdminSeason({ config, setConfig }: SectionProps) {
 	const automated = config.season.mode === "automated";
-	const currentSeason = resolveSeason(config.season);
-	const nextSeasons = upcomingSeasons(config.season);
+	const schedule = seasonScheduleWith(
+		effectiveTunables(config),
+		config.tunables
+	);
+	const now = new Date();
+	const currentSeason = resolveSeason(config.season, now, schedule);
+	const nextSeasons = upcomingSeasons(config.season, now, 3, schedule);
+	const [second] = upcomingSeasons(
+		config.season,
+		new Date(`${config.season.startDate}T00:00:00Z`),
+		1,
+		schedule
+	);
 	const setField = useCallback(
 		(field: string, value: string) => {
 			setConfig((current) => ({
@@ -95,15 +121,12 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					/>
 				</label>
 				<label htmlFor="end-date">
-					End date
+					{automated ? "First season ends" : "End date"}
 					<input
-						disabled={automated}
 						id="end-date"
 						onChange={onFieldChange}
 						type="date"
-						value={
-							(automated ? currentSeason.endDate : config.season.endDate) ?? ""
-						}
+						value={config.season.endDate ?? ""}
 					/>
 				</label>
 				<TfDropdown
@@ -119,13 +142,14 @@ export function AdminSeason({ config, setConfig }: SectionProps) {
 					value={premiumColumnOf(config.season)}
 				/>
 			</div>
-			{automated ? (
+			{automated && second ? (
 				<p className="rn-lede">
-					A new season starts every month on day{" "}
-					{Number(config.season.startDate.slice(8, 10))} (UTC), numbered on from{" "}
-					{config.season.label}. Season levels, season contracts and the season
-					leaderboard start fresh each time. Now: {currentSeason.label},{" "}
-					{currentSeason.startDate} to {currentSeason.endDate}. Next:{" "}
+					The season after {config.season.label} starts on {second.startDate},
+					then a new one starts {everyWords(config.season, schedule)}. Without
+					an end date, the first season is as long as the others. Season levels,
+					season contracts and the season leaderboard start fresh each time.
+					Now: {currentSeason.label}, {currentSeason.startDate} to{" "}
+					{currentSeason.endDate}. Next:{" "}
 					{nextSeasons
 						.map((season) => `${season.label} from ${season.startDate}`)
 						.join("; ")}

@@ -5,10 +5,12 @@
 // page, the timed runs staff marked, the Renown Passes they gave, the
 // settings they saved and the trade reports they closed stand in one list.
 
-import type {
-	ChatModLogEntry,
-	StaffAction,
-	TeamLogEntry,
+import {
+	CHAT_MOD_LIST_MAX,
+	type ChatModLogEntry,
+	STAFF_ACTIONS_MAX,
+	type StaffAction,
+	type TeamLogEntry,
 } from "@renown/game-data";
 
 import { useTimeZone } from "@/lib/time-zone/store";
@@ -134,6 +136,12 @@ export function AdminStaffLog() {
 					))}
 				</Rows>
 			)}
+			{items.length >= STAFF_ACTIONS_MAX ? (
+				<p className="admin-section__note rn-staff__more">
+					At most the newest {CHAT_MOD_LIST_MAX} chat actions and the newest{" "}
+					{STAFF_ACTIONS_MAX} of each other kind are here.
+				</p>
+			) : null}
 		</section>
 	);
 }

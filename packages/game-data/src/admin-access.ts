@@ -48,6 +48,23 @@ export function mayOpen(role: StaffRole | null, area: AdminArea): boolean {
 	return role !== null && AREAS_OF[role].includes(area);
 }
 
+/** The longest text of the player search, on the site and on the API: a
+ * profile link with all its extras. */
+export const PLAYER_QUERY_MAX = 120;
+
+const CUSTOM_LINK =
+	/steamcommunity\.com\/id\/([A-Za-z0-9_-]{2,32})(?:[/?#\s]|$)/i;
+
+/** The name in a custom profile link (steamcommunity.com/id/<name>), or null
+ * for any other text. Only Steam knows whose name it is. */
+export function customLinkName(text: string): string | null {
+	return CUSTOM_LINK.exec(text)?.[1] ?? null;
+}
+
+/** The most staff actions of one kind an answer of the portal lists: the role
+ * changes on the Team page, and each part of the Overview. */
+export const STAFF_ACTIONS_MAX = 20;
+
 /** The answer of GET /api/renown/admin/me. */
 export interface StaffMe {
 	areas: AdminArea[];

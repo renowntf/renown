@@ -9,7 +9,10 @@ import type * as QueueModule from "./review-queue";
 
 const FAILED = "Could not load this. Try again.";
 const nothing = () => undefined;
-const read = { failed: false };
+const read: { failed: boolean; next: string | null } = {
+	failed: false,
+	next: null,
+};
 
 let chat: typeof ChatModule;
 let queue: typeof QueueModule;
@@ -18,17 +21,18 @@ let restore: () => void = nothing;
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
-	const realRead = { ...(await import("./use-admin-read")) };
 	const realMod = { ...(await import("./use-chat-mod")) };
+	const realPages = { ...(await import("./use-staff-pages")) };
 	restore = () => {
-		mock.module("./use-admin-read", () => realRead);
 		mock.module("./use-chat-mod", () => realMod);
+		mock.module("./use-staff-pages", () => realPages);
 	};
-	mock.module("./use-admin-read", () => ({
-		useAdminRead: () => ({
-			data: { items: [], more: false, waiting: 0 },
+	mock.module("./use-staff-pages", () => ({
+		useStaffPages: () => ({
+			data: { items: [], next: read.next, waiting: 0 },
 			failed: read.failed,
 			reload: nothing,
+			showMore: () => Promise.resolve(),
 		}),
 	}));
 	mock.module("./use-chat-mod", () => ({
@@ -89,5 +93,16 @@ describe("A staff list that could not be read again", () => {
 			expect(html).not.toContain(FAILED);
 			expect(html).toContain(old);
 		}
+	});
+});
+
+describe("A queue that goes on", () => {
+	const last = () => pages().at(-1)?.html;
+
+	test("offers the next page until there is none", () => {
+		read.next = "1-example";
+		expect(last()).toContain("Show more");
+		read.next = null;
+		expect(last()).not.toContain("Show more");
 	});
 });

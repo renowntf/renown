@@ -3,6 +3,7 @@ import {
 	CHAT_MOD_ACTION_LABELS,
 	type ChatModAction,
 	hasSecondStep,
+	STAFF_ACTIONS_MAX,
 	type StaffAction,
 	staffRoleOf,
 	TEAM_ACTION_LABELS,
@@ -37,8 +38,6 @@ import { readReportMarks } from "./trading/trade-reports";
 // admin's reset of someone's two-step sign-in is kept there too, with why.
 
 export const STAFF_ROLE_LOG = "renown_staff_role_log";
-/** The most staff actions the Overview and the Team page list. */
-export const STAFF_LOG_MAX = 20;
 const TEAM_MAX = 200;
 
 interface StoredUser {
@@ -84,7 +83,11 @@ function logEntryOf(entry: StoredRoleLog): TeamLogEntry {
 }
 
 async function readRoleLog(db: Db): Promise<StoredRoleLog[]> {
-	return roleLog(db).find({}).sort({ at: -1 }).limit(STAFF_LOG_MAX).toArray();
+	return roleLog(db)
+		.find({})
+		.sort({ at: -1 })
+		.limit(STAFF_ACTIONS_MAX)
+		.toArray();
 }
 
 /** Every admin and mod, admins first, with the role changes. */
@@ -240,15 +243,15 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 				.collection<StoredModLog>(CHAT_MOD_LOG)
 				.find({})
 				.sort({ at: -1 })
-				.limit(STAFF_LOG_MAX)
+				.limit(STAFF_ACTIONS_MAX)
 				.toArray(),
 			readRoleLog(db),
-			readTimerMarks(db, STAFF_LOG_MAX),
+			readTimerMarks(db, STAFF_ACTIONS_MAX),
 			Promise.all([countWaiting(db), countWaitingSubmissions(db)]),
-			readPassMarks(db, STAFF_LOG_MAX),
+			readPassMarks(db, STAFF_ACTIONS_MAX),
 			Promise.all([
-				readConfigMarks(db, STAFF_LOG_MAX),
-				readReportMarks(db, STAFF_LOG_MAX),
+				readConfigMarks(db, STAFF_ACTIONS_MAX),
+				readReportMarks(db, STAFF_ACTIONS_MAX),
 			]).then((lists) => lists.flat()),
 		]);
 	const actions: StaffAction[] = [
@@ -274,7 +277,7 @@ export async function readOverview(db: Db, now: Date): Promise<AdminOverview> {
 	];
 	actions.sort((a, b) => b.at.localeCompare(a.at));
 	return {
-		actions: actions.slice(0, STAFF_LOG_MAX),
+		actions: actions.slice(0, STAFF_ACTIONS_MAX),
 		applications: reviews[0],
 		desk,
 		mutes: bans + timed,

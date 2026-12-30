@@ -1,4 +1,5 @@
 import {
+	ADMIN_TRADES_MAX,
 	type AdminTrade,
 	type AdminTrades,
 	isOneSided,
@@ -14,8 +15,6 @@ import { type StoredTrade, tradesOf } from "./trade-model";
 // Trades as the control room lists them. Staff see what changed hands and
 // why it ended, and which trades were one-sided. What the two mercs wrote to
 // each other shows only for a trade one of them reported (trade-reports.ts).
-
-const TRADES_SHOWN = 50;
 
 export function adminTrade(
 	trade: StoredTrade,
@@ -73,7 +72,7 @@ export async function adminTrades(
 	const trades = await tradesOf(db)
 		.find(merc ? { members: merc } : {})
 		.sort({ createdAt: -1 })
-		.limit(TRADES_SHOWN)
+		.limit(ADMIN_TRADES_MAX)
 		.toArray();
 	const ids = [...new Set(trades.flatMap((trade) => trade.members))];
 	const names = new Map(

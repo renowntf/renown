@@ -26,6 +26,10 @@ export const ADMIN_TRADE_STATUSES = [
 ] as const;
 export type AdminTradeStatus = (typeof ADMIN_TRADE_STATUSES)[number];
 
+/** The most trades one answer lists, and the most changes of the rules. */
+export const ADMIN_TRADES_MAX = 50;
+export const TRADE_CHANGES_MAX = 20;
+
 /** The longest reason staff can give for taking a trade back. */
 export const TRADE_REVERSAL_REASON_MAX = 200;
 
@@ -79,6 +83,13 @@ export interface AdminTradeReport {
 	note: string;
 	reason: ChatReportReason;
 	tradeId: string;
+}
+
+/** A page of the reported trades. */
+export interface AdminTradeReports {
+	/** What the next page is asked with; null on the last one. */
+	next: string | null;
+	reports: AdminTradeReport[];
 }
 
 /** What was written in a reported trade. Each reading is logged. */
@@ -208,9 +219,12 @@ function parseReport(value: unknown): AdminTradeReport | null {
 }
 
 /** Reads GET /api/renown/admin/trades/reports. */
-export function parseTradeReports(value: unknown): AdminTradeReport[] | null {
+export function parseTradeReports(value: unknown): AdminTradeReports | null {
 	return isRecord(value) && Array.isArray(value.reports)
-		? parsedList(value.reports, parseReport)
+		? {
+				next: words(value.next),
+				reports: parsedList(value.reports, parseReport),
+			}
 		: null;
 }
 

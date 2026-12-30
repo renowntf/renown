@@ -18,11 +18,13 @@ import {
 	type StaffServer,
 	type StaffViewer,
 	staffFlags,
+	staffMayChange,
 } from "@renown/game-data";
 import { type FormEvent, useId, useState } from "react";
 
 import { ChatFormNote } from "../chat/chat-mute-form";
-import { saveStaffAdmin } from "./staff-api";
+import { addStaffAdmin } from "./staff-add";
+import { readStaff, saveStaffAdmin } from "./staff-api";
 
 export const STEAM_ID_HELP = "A Steam ID is 17 digits, like 76561198000000000.";
 const FLAG_LETTERS = Object.keys(STAFF_FLAG_LABELS);
@@ -123,16 +125,22 @@ export function ServerChoice({
 
 export function StaffAdminForm({
 	admin,
+	note = "",
 	onCancel,
 	onDone,
+	onListed,
 	servers,
 	you,
 }: {
 	/** The admin to change, or null to add one. */
 	admin: StaffAdmin | null;
+	/** Said under the form when it opens. */
+	note?: string;
 	/** Null when the form is the page's own (no admins yet): no Cancel. */
 	onCancel: (() => void) | null;
 	onDone: (view: StaffAnswer, name: string) => void;
+	/** The admin to add is on the list already: nothing was saved. */
+	onListed: (view: StaffAnswer, admin: StaffAdmin) => void;
 	servers: readonly StaffServer[];
 	you: StaffViewer;
 }) {
@@ -155,7 +163,7 @@ export function StaffAdminForm({
 	const [chosen, setChosen] = useState<string[]>(
 		admin?.servers ?? [STAFF_ALL_SERVERS]
 	);
-	const [message, setMessage] = useState("");
+	const [message, setMessage] = useState(note);
 	const [saving, setSaving] = useState(false);
 
 	function pickRole(next: ServerStaffRole) {
@@ -195,19 +203,39 @@ export function StaffAdminForm({
 			return;
 		}
 		setSaving(true);
-		const answer = await saveStaffAdmin({
+		const request = {
 			flags,
 			immunity: level,
 			name: name.trim(),
 			role,
 			servers: chosen,
 			steamId: id,
+		};
+		if (admin) {
+			const answer = await saveStaffAdmin(request);
+			setSaving(false);
+			if (answer.ok) {
+				onDone(answer.data, request.name);
+			} else {
+				setMessage(answer.error);
+			}
+			return;
+		}
+		const added = await addStaffAdmin(request, {
+			read: readStaff,
+			save: saveStaffAdmin,
 		});
 		setSaving(false);
-		if (answer.ok) {
-			onDone(answer.data, name.trim());
+		if (added.status === "refused") {
+			setMessage(added.error);
+		} else if (added.status === "added") {
+			onDone(added.view, request.name);
+		} else if (staffMayChange(you, added.admin)) {
+			onListed(added.view, added.admin);
 		} else {
-			setMessage(answer.error);
+			setMessage(
+				`${added.admin.name} is on the list already. Only an owner can change them.`
+			);
 		}
 	}
 

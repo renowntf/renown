@@ -1,10 +1,12 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import {
 	confirmActions,
+	PLAYER_QUERY_MAX,
 	parseAdminOverview,
 	parseAdminPlayers,
 	parseTeamAnswer,
 } from "@renown/game-data";
+import { forgetSteamVanity } from "discord/steam-vanity";
 
 import {
 	ada,
@@ -20,6 +22,7 @@ import {
 	signIn,
 	useChatRoutes,
 } from "./chat-routes-harness";
+import { realFetch, testEnv } from "./renown-routes-harness";
 import { seedConfirmation } from "./test-helpers/staff-session";
 
 // The Team page (grant and take back mod, with an audit log), the player
@@ -268,6 +271,69 @@ describe("Admin portal: the player lookup", () => {
 		]);
 		expect(await players("76561198000009556")).toEqual([]);
 		expect((await request("/api/renown/admin/players?q=a")).status).toBe(400);
+	});
+});
+
+describe("Admin portal: the player lookup by a custom link", () => {
+	const LINK = "https://steamcommunity.com/id/example-ada";
+	const names: string[] = [];
+
+	/** Steam knows "example-ada" and nobody else. */
+	function steamAnswers(): void {
+		Object.assign(testEnv, { STEAM_API_KEY: "0123456789abcdef".repeat(2) });
+		globalThis.fetch = ((input: Request | URL | string) => {
+			const url = new URL(String(input instanceof Request ? input.url : input));
+			const name = url.searchParams.get("vanityurl") ?? "";
+			names.push(name);
+			return Promise.resolve(
+				Response.json({
+					response:
+						name === "example-ada"
+							? { steamid: ada.steamId, success: 1 }
+							: { success: 42 },
+				})
+			);
+		}) as typeof fetch;
+	}
+
+	afterEach(() => {
+		Object.assign(testEnv, { STEAM_API_KEY: undefined });
+		globalThis.fetch = realFetch;
+		forgetSteamVanity();
+		names.length = 0;
+	});
+
+	test("Steam says whose link it is", async () => {
+		seedUsers();
+		steamAnswers();
+		signIn(mod, "mod");
+		expect((await players(LINK)).map((player) => player.steamId)).toEqual([
+			ada.steamId,
+		]);
+		const long = `${LINK}/?from=${"x".repeat(200)}`.slice(0, PLAYER_QUERY_MAX);
+		expect(await players(long)).toHaveLength(1);
+		expect(await players("steamcommunity.com/id/example-nobody")).toEqual([]);
+		// The second search asked from memory.
+		expect(names).toEqual(["example-ada", "example-nobody"]);
+	});
+
+	test("nobody is found while Steam cannot be asked", async () => {
+		seedUsers();
+		signIn(mod, "mod");
+		expect(await players(LINK)).toEqual([]);
+	});
+
+	test("Steam is not asked for a merc, or for any other text", async () => {
+		seedUsers();
+		steamAnswers();
+		signIn(mod, "mod");
+		await players(ada.name);
+		signIn(ada);
+		const refused = await request(
+			`/api/renown/admin/players?q=${encodeURIComponent(LINK)}`
+		);
+		expect(refused.status).toBe(403);
+		expect(names).toEqual([]);
 	});
 });
 

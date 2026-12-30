@@ -17,12 +17,18 @@ import { useState } from "react";
 
 import { useTimeZone } from "@/lib/time-zone/store";
 
+import { ShowMore } from "../support/support-parts";
 import { adminAsk, adminWrite, shortWhen } from "./admin-api";
 import { Facts, Row, Rows } from "./admin-rows";
 import { LoadFailed, Refused } from "./admin-wait";
-import { useAdminRead } from "./use-admin-read";
+import { useStaffPages } from "./use-staff-pages";
 
 const PATH = "/api/renown/admin/trades/reports";
+
+function parsePage(value: unknown) {
+	const answer = parseTradeReports(value);
+	return answer && { items: answer.reports, next: answer.next };
+}
 
 /** Everything written in a reported trade, oldest first. */
 function Words({ words }: Readonly<{ words: AdminTradeWords }>) {
@@ -128,8 +134,8 @@ function ReportRow({
 
 /** The open reports; nothing at all when there are none. */
 export function TradeReports() {
-	const { data, failed, reload } = useAdminRead(PATH, parseTradeReports);
-	if (!(failed || data?.length)) {
+	const { data, failed, reload, showMore } = useStaffPages(PATH, parsePage);
+	if (!(failed || data?.items.length)) {
 		return null;
 	}
 	return (
@@ -140,10 +146,13 @@ export function TradeReports() {
 			</div>
 			{failed ? <LoadFailed onRetry={reload} /> : null}
 			<Rows testId="admin-trade-reports">
-				{(data ?? []).map((report) => (
+				{(data?.items ?? []).map((report) => (
 					<ReportRow key={report.id} onClosed={reload} report={report} />
 				))}
 			</Rows>
+			{data?.next ? (
+				<ShowMore onMore={showMore} shown={data.items.length} />
+			) : null}
 		</section>
 	);
 }

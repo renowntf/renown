@@ -1,6 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { filterQuery, NO_FILTERS, openingFilters } from "./ticket-filters";
+import {
+	filterQuery,
+	NO_FILTERS,
+	openingFilters,
+	searchedEverywhere,
+} from "./ticket-filters";
 
 describe("The control room's ticket filters", () => {
 	test("the first visit shows every ticket that is not closed", () => {
@@ -32,6 +37,17 @@ describe("The control room's ticket filters", () => {
 			...NO_FILTERS,
 			q: "1042",
 		});
+	});
+
+	test("a search under a filter can go on over every ticket", () => {
+		const q = "76561198000000000";
+		const everywhere = { q, source: "any", status: "all" } as const;
+		expect(searchedEverywhere({ ...NO_FILTERS, q })).toEqual(everywhere);
+		expect(searchedEverywhere({ q, source: "discord", status: "all" })).toEqual(
+			everywhere
+		);
+		expect(searchedEverywhere(everywhere)).toBeNull();
+		expect(searchedEverywhere({ ...NO_FILTERS, status: "closed" })).toBeNull();
 	});
 
 	test("words the API does not know are left out", () => {

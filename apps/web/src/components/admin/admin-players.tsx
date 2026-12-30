@@ -27,6 +27,7 @@ import { Empty, Facts, Row, Rows, StaffFace } from "./admin-rows";
 import { RoleTag, useStaff } from "./admin-staff-context";
 import { LoadFailed } from "./admin-wait";
 import { type ModChange, ModRoleSheet } from "./mod-role-sheet";
+import { onePress } from "./one-press";
 import { type PassChange, PassSheet } from "./pass-sheet";
 
 const LINK_LABEL: Readonly<Record<PlayerLink, string>> = {
@@ -119,7 +120,13 @@ export function PlayerResults({
 		return <LoadFailed onRetry={onRetry} />;
 	}
 	if (search.players.length === 0) {
-		return <Empty>No merc matches that.</Empty>;
+		return (
+			<Empty>
+				{search.customLink
+					? "No merc found for that link. Paste their steamcommunity.com/profiles/ link or their Steam ID, 17 digits."
+					: "No merc matches that."}
+			</Empty>
+		);
 	}
 	return (
 		<>
@@ -151,21 +158,32 @@ export function AdminPlayersPage() {
 	const [muting, setMuting] = useState<MuteTarget | null>(null);
 	const [change, setChange] = useState<ModChange | null>(null);
 	const [passing, setPassing] = useState<PassChange | null>(null);
+	const [press] = useState(onePress);
+	/** The rows a Lift was pressed on: the next one waits for newer rows. */
+	const [lifted, setLifted] = useState<PlayerSearch | null>(null);
+	const reread = () => {
+		reload();
+		desk.refresh();
+	};
 	const done = (words: string) => {
 		setMessage(words);
 		setMuting(null);
 		setChange(null);
 		setPassing(null);
-		reload();
-		desk.refresh();
+		reread();
 	};
-	const lift = async (player: AdminPlayer, steamId: string) => {
-		const answer = await liftChatMute(steamId);
-		if (answer.ok) {
-			done(`${player.name} can write in chat again.`);
-		} else {
-			setMessage(answer.error);
+	const lift = (player: AdminPlayer, steamId: string) => {
+		if (lifted === search) {
+			return;
 		}
+		void press(() => liftChatMute(steamId), {
+			done: `${player.name} can write in chat again.`,
+			read: () => {
+				setLifted(search);
+				reread();
+			},
+			say: setMessage,
+		});
 	};
 
 	const buttons = (player: AdminPlayer) => {
@@ -180,7 +198,7 @@ export function AdminPlayersPage() {
 				{steamId && player.chatMute ? (
 					<button
 						className="rn-btn rn-btn--sm"
-						onClick={() => void lift(player, steamId)}
+						onClick={() => lift(player, steamId)}
 						type="button"
 					>
 						Lift

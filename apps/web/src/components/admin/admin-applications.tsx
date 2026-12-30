@@ -21,7 +21,7 @@ function parsePage(value: unknown): ReviewPage<StaffApplication> | null {
 	return (
 		answer && {
 			items: answer.applications,
-			more: answer.more,
+			next: answer.next,
 			waiting: answer.waiting,
 		}
 	);

@@ -320,11 +320,16 @@ describe("Tickets", () => {
 			200
 		);
 		expect(all.tickets).toHaveLength(2);
-		const byNumber = await json<{ tickets: { number: number }[] }>(
-			await request("/api/renown/admin/tickets?status=all&q=%231001"),
-			200
-		);
-		expect(byNumber.tickets.map((ticket) => ticket.number)).toEqual([1001]);
+		// A number finds its ticket, closed or not, whatever the filters say.
+		const [first, ...others] = database.documents(TICKETS);
+		database.seed(TICKETS, [{ ...first, reportId: "R-23456789" }, ...others]);
+		for (const q of ["%231001", "1001&source=discord", "r-23456789"]) {
+			const { tickets } = await json<{ tickets: { number: number }[] }>(
+				await request(`/api/renown/admin/tickets?q=${q}`),
+				200
+			);
+			expect(tickets.map((ticket) => ticket.number)).toEqual([1001]);
+		}
 		const bySteam = await json<{ tickets: unknown[] }>(
 			await request(`/api/renown/admin/tickets?status=all&q=${ADA_STEAM}`),
 			200

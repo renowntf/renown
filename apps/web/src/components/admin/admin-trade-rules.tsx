@@ -7,6 +7,7 @@
 import {
 	COSMETIC_CATALOG,
 	isTradableCosmetic,
+	TRADE_CHANGES_MAX,
 	TRADE_RULE_LIMITS,
 	type TradeRuleNumber,
 	type TradeRules,
@@ -18,6 +19,7 @@ import { useTimeZone } from "@/lib/time-zone/store";
 
 import { adminWrite, shortWhen } from "./admin-api";
 import { Facts, Row, Rows } from "./admin-rows";
+import { ListLimit } from "./list-limit";
 import {
 	rulesChangeWords,
 	TRADE_KIND_WORDS,
@@ -226,6 +228,7 @@ export function TradeRulesChanges({
 					</Row>
 				))}
 			</Rows>
+			<ListLimit max={TRADE_CHANGES_MAX} shown={changes.length} />
 		</section>
 	);
 }
