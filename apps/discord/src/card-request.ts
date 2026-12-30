@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type { BoardQuery } from "./data";
 import { siteLink } from "./style";
 
@@ -54,13 +56,19 @@ export function cardQuery(request: CardRequest): URLSearchParams {
 	return params;
 }
 
-/** The picture's address for an embed. */
+/** The picture's address for an embed. `worn` is what the card shows that a
+ *  merc can change with a command: a new look is a new address, so the picture
+ *  after /equip is never the one from before. Only a short hash of it is sent. */
 export function cardUrl(
 	siteUrl: string,
 	request: CardRequest,
-	now: number = Date.now()
+	{ now = Date.now(), worn }: { now?: number; worn?: readonly string[] } = {}
 ): string {
 	const params = cardQuery(request);
-	params.set("v", String(Math.floor(now / CARD_REFRESH_MS)));
+	const age = String(Math.floor(now / CARD_REFRESH_MS));
+	const look = worn
+		? `-${createHash("sha256").update(JSON.stringify(worn)).digest("hex").slice(0, 8)}`
+		: "";
+	params.set("v", `${age}${look}`);
 	return siteLink(siteUrl, `${CARD_PATH}?${params.toString()}`);
 }

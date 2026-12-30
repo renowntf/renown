@@ -6,7 +6,9 @@ import type { OgCardInput } from "./og";
 // words for one card (GET /api/discord/card, apps/discord/src/cards.ts), read
 // and checked here, then drawn in the share card look (og.tsx).
 
-/** The address keys a card is chosen by; anything else is dropped. */
+/** The address keys a card is chosen by; anything else is dropped. The API
+ *  does not read `v`: it changes with the card (card-request.ts), so the copy
+ *  the site keeps of an answer (server-api.ts) never shows an older look. */
 const CARD_KEYS = [
 	"kind",
 	"steam",
@@ -16,6 +18,7 @@ const CARD_KEYS = [
 	"weapon",
 	"mission",
 	"map",
+	"v",
 ] as const;
 
 /** The API path for the card an address asks for, or null without a kind. */

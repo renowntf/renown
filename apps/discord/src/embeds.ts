@@ -61,8 +61,12 @@ function nameWithFlag(
 // Each answers with a picture (cards.ts, drawn by the site) and one short line
 // of text, so the answer still reads where pictures are off.
 
-function card(siteUrl: string, request: CardRequest): Pick<Embed, "image"> {
-	return { image: { url: cardUrl(siteUrl, request) } };
+function card(
+	siteUrl: string,
+	request: CardRequest,
+	worn?: readonly string[]
+): Pick<Embed, "image"> {
+	return { image: { url: cardUrl(siteUrl, request, { worn }) } };
 }
 
 export function rankEmbed(rank: MercRank, siteUrl: string): Embed {
@@ -144,7 +148,9 @@ export function profileEmbed(profile: MercProfile, siteUrl: string): Embed {
 		color: COLORS.blue,
 		description: `${worn}Career level **${formatNumber(profile.careerLevel)}**`,
 		footer: footer(),
-		...card(siteUrl, { kind: "profile", steamId: profile.steamId }),
+		...card(siteUrl, { kind: "profile", steamId: profile.steamId }, [
+			profile.equippedTitle ?? "",
+		]),
 		title: clip(
 			nameWithFlag(profile.displayName, profile.country),
 			EMBED_LIMITS.title

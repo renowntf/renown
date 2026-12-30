@@ -12,7 +12,9 @@ describe("discord cards", () => {
 					"kind=rank&steam=76561198000007001&v=123&token=x&board=season"
 				)
 			)
-		).toBe("/api/discord/card?kind=rank&steam=76561198000007001&board=season");
+		).toBe(
+			"/api/discord/card?kind=rank&steam=76561198000007001&board=season&v=123"
+		);
 		expect(cardApiPath(new URLSearchParams("steam=1"))).toBeNull();
 	});
 

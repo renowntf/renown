@@ -9,6 +9,8 @@ import { plain } from "./style";
 // The bot's picture cards: the address an answer points Discord at, the
 // address read back by the API, and the words each card shows (fake data).
 
+/** The five minute step, then a short hash of the look. */
+const LOOK_VERSION = /^\d+-[0-9a-f]{8}$/;
 const TIER_ART = /^\/assets\/tf2\/casual-tier\d\.png$/;
 /** The rank line names the prestige once and leaves the tier number out. */
 const RANK_LINE = /^Rank [\d,]+(, Prestige [IVX]+)?$/;
@@ -27,7 +29,7 @@ function load(query: string) {
 describe("card addresses", () => {
 	test("ids only, in a fixed order, with a five minute refresh", () => {
 		const now = 1_800_000_000_000;
-		expect(cardUrl(SITE, { kind: "rank", steamId: ada.steamId }, now)).toBe(
+		expect(cardUrl(SITE, { kind: "rank", steamId: ada.steamId }, { now })).toBe(
 			`${SITE}/discord/card?kind=rank&steam=${ada.steamId}&v=${Math.floor(now / CARD_REFRESH_MS)}`
 		);
 		expect(
@@ -37,10 +39,21 @@ describe("card addresses", () => {
 					kind: "board",
 					query: { board: "class", classId: "soldier", country: "SG" },
 				},
-				now
+				{ now }
 			)
 		).toStartWith(
 			`${SITE}/discord/card?kind=board&board=class&country=SG&class=soldier&v=`
+		);
+	});
+
+	test("another look is another address, the same look the same one", () => {
+		const now = 1_800_000_000_000;
+		const address = (worn: string[]) =>
+			cardUrl(SITE, { kind: "locker", steamId: ada.steamId }, { now, worn });
+		expect(address(["a"])).toBe(address(["a"]));
+		expect(new Set([[], ["a"], ["b"], ["a", "b"]].map(address)).size).toBe(4);
+		expect(new URL(address(["a"])).searchParams.get("v")).toMatch(
+			LOOK_VERSION
 		);
 	});
 

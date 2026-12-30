@@ -66,6 +66,24 @@ describe("/locker", () => {
 		expect(embed?.fields).toBeUndefined();
 	});
 
+	test("the picture changes with /equip and /unequip, not five minutes later", async () => {
+		state.owned.set(ada.steamId, [SANTA]);
+		const picture = async () => {
+			const [embed] = embedsOf(
+				await run(command("locker", { player: ada.steamId }))
+			);
+			const v = new URL(embed?.image?.url ?? "").searchParams.get("v");
+			return v?.split("-")[1];
+		};
+		const bare = await picture();
+		await run(command("equip", { item: SANTA }));
+		const dressed = await picture();
+		await run(command("unequip", { slot: "hat" }));
+		expect(bare).toBeString();
+		expect(dressed).not.toBe(bare);
+		expect(await picture()).toBe(bare);
+	});
+
 	test("a merc with nothing worn or earned", async () => {
 		const text = textOf(await run(command("locker", { player: ada.steamId })));
 		expect(text).toContain("Stock look: nothing equipped");

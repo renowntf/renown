@@ -88,7 +88,13 @@ export function lockerEmbed(view: LockerView, siteUrl: string): Embed {
 			EMBED_LIMITS.description
 		),
 		footer: { text: `${earned.length} earned | Renown Locker` },
-		image: { url: cardUrl(siteUrl, { kind: "locker", steamId: view.steamId }) },
+		image: {
+			url: cardUrl(
+				siteUrl,
+				{ kind: "locker", steamId: view.steamId },
+				{ worn: worn.map((item) => item.id) }
+			),
+		},
 		...(art ? { thumbnail: { url: siteLink(siteUrl, art) } } : {}),
 		title: clip(`${plain(view.displayName)}: Locker`, EMBED_LIMITS.title),
 		url: loadoutLink(siteUrl),
