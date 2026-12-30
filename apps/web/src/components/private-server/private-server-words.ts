@@ -7,6 +7,8 @@ import {
 	type PrivateServerView,
 } from "@renown/game-data";
 
+import type { PrivateServerChange } from "./private-server-api";
+
 /** While the game server still has to hear of it: it asks every 30 s. */
 const SOON_MS = 4000;
 const IDLE_MS = 20_000;
@@ -17,6 +19,24 @@ export function askAgainMs(answer: PrivateServerAnswer | null): number {
 		(answer?.server && !answer.server.ready) ||
 		answer?.invited.some((invite) => !invite.ready);
 	return waiting ? SOON_MS : IDLE_MS;
+}
+
+/** Whether an answer shows that a change was made. */
+export function changeMade(
+	change: PrivateServerChange,
+	{ server }: PrivateServerAnswer
+): boolean {
+	const open = server !== null && !server.closing;
+	if (change.path !== "/list") {
+		return change.path === "/open" ? open : !open;
+	}
+	const listed = new Set(server?.allow.map((person) => person.steamId));
+	const { add = [], remove = [] } = change.body;
+	return (
+		open &&
+		add.every((steamId) => listed.has(steamId)) &&
+		!remove.some((steamId) => listed.has(steamId))
+	);
 }
 
 /** A merc by name, or by Steam ID when Renown does not know them. */

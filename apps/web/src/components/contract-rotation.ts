@@ -302,6 +302,27 @@ export function withReroll(
 	};
 }
 
+/** The contract that took the place of `oldId` between two answers of the same
+ * day or week, or null while the old one is still there. */
+export function rerolledTo(
+	before: ContractRotation,
+	after: ContractRotation,
+	oldId: string
+): RotationContract | null {
+	for (const board of ["daily", "weekly"] as const) {
+		const place = before[board].contracts.findIndex(({ id }) => id === oldId);
+		if (place !== -1) {
+			const now = after[board].contracts[place];
+			return now &&
+				now.id !== oldId &&
+				after[board].resetsAt === before[board].resetsAt
+				? now
+				: null;
+		}
+	}
+	return null;
+}
+
 /** Reads POST /api/renown/contracts/track: the ids tracked now. */
 export function parseTrackAnswer(value: unknown): readonly string[] | null {
 	const ids = bag(value)?.tracked;

@@ -3,7 +3,9 @@
 // The support calls of the site: the player's chat and tickets
 // (routes/support-chat.ts, routes/tickets.ts) and the control room's
 // (routes/tickets-admin.ts). Every answer is read by the parsers of
-// game-data tickets.ts, or is the API's own words for why not.
+// game-data tickets.ts, or is the API's own words for why not. A read has a
+// time limit: a page reads one at a time (use-live-read.ts), so one that hangs
+// would hold back every later one.
 
 import {
 	type OwnTicketsAnswer,
@@ -21,6 +23,7 @@ import {
 } from "@renown/game-data";
 
 import { isRecord } from "@/lib/api-read";
+import { limited } from "@/lib/request-limit";
 
 import { ask, type ChatResult } from "../chat/chat-api";
 
@@ -47,7 +50,7 @@ export function readSupportChat(
 ): Promise<ChatResult<SupportChatAnswer>> {
 	return ask(
 		"/api/renown/support/chat",
-		{ signal },
+		{ signal: limited(signal) },
 		parseSupportChat,
 		UNAVAILABLE
 	);
@@ -89,7 +92,7 @@ export function readOwnTickets(
 ): Promise<ChatResult<OwnTicketsAnswer>> {
 	return ask(
 		atPage("/api/renown/tickets", before),
-		{ signal },
+		{ signal: limited(signal) },
 		parseOwnTickets,
 		UNAVAILABLE
 	);
@@ -101,7 +104,7 @@ export function readOwnTicket(
 ): Promise<ChatResult<TicketThread>> {
 	return ask(
 		`/api/renown/tickets/${number}`,
-		{ signal },
+		{ signal: limited(signal) },
 		parseTicketThread,
 		UNAVAILABLE
 	);
@@ -128,7 +131,7 @@ export function readStaffTickets(
 ): Promise<ChatResult<StaffTicketsAnswer>> {
 	return ask(
 		atPage(`/api/renown/admin/tickets${query}`, before),
-		{ signal },
+		{ signal: limited(signal) },
 		parseStaffTickets,
 		"Could not load the tickets"
 	);
@@ -140,7 +143,7 @@ export function readStaffTicket(
 ): Promise<ChatResult<TicketThread<StaffTicket>>> {
 	return ask(
 		`/api/renown/admin/tickets/${number}`,
-		{ signal },
+		{ signal: limited(signal) },
 		parseStaffThread,
 		"Could not load the ticket"
 	);

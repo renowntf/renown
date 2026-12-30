@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { gauntletPickOffer } from "@renown/game-data";
 
 import { askSiteTime } from "../site-clock";
@@ -10,6 +10,7 @@ import {
 	type PickLoad,
 	pickSecondsLeft,
 	readPickAnswer,
+	takeOffer,
 } from "./pick-answer";
 
 // An outage in the middle of a pick never takes the pick off the screen. Only
@@ -100,5 +101,77 @@ describe("the time left on a device whose clock is wrong", () => {
 	test("an open pick keeps its 40 seconds", async () => {
 		expect(await leftWith(12)).toBe(40);
 		expect(await leftWith(-6)).toBe(40);
+	});
+});
+
+describe("a press on a card", () => {
+	const url = "http://localhost:8787/api/renown/pick";
+	const PRESS = { offerId: "rapid_fire", pickId: PICK.pickId };
+	const taken = { ...PICK, chosen: "rapid_fire" };
+
+	/** Presses once; the API answers in turn, null is an answer that is lost. */
+	async function press(...turns: (Response | null)[]) {
+		const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() =>
+			AbortSignal.abort(new DOMException("Too long", "TimeoutError"))
+		);
+		const sent: string[] = [];
+		globalThis.fetch = ((_url: string, init: RequestInit) => {
+			sent.push(init.method ?? "GET");
+			const turn = turns.shift();
+			if (turn) {
+				return Promise.resolve(turn);
+			}
+			return init.signal?.aborted
+				? Promise.reject(init.signal.reason)
+				: new Promise(() => undefined);
+		}) as unknown as typeof fetch;
+		try {
+			const { answer, error } = await takeOffer(url, PRESS);
+			return { error, load: afterAnswer(await openPick(), answer), sent };
+		} finally {
+			timeout.mockRestore();
+		}
+	}
+
+	test("a clear yes locks the pick in", async () => {
+		const { error, load, sent } = await press(Response.json(taken));
+		expect(load).toMatchObject({ pick: { chosen: "rapid_fire" } });
+		expect(error).toBeNull();
+		expect(sent).toEqual(["POST"]);
+	});
+
+	test("a lost answer is not sent again: what was saved is asked for", async () => {
+		const { error, load, sent } = await press(null, Response.json(taken));
+		expect(load).toMatchObject({ pick: { chosen: "rapid_fire" } });
+		expect(error).toBeNull();
+		expect(sent).toEqual(["POST", "GET"]);
+	});
+
+	test("a press that never arrived can be made again", async () => {
+		const { error, load } = await press(null, Response.json(PICK));
+		expect(load).toMatchObject({ kind: "open", pick: { chosen: null } });
+		expect(error).toBe("That did not go through. Try again.");
+	});
+
+	test("no answer at all still gives the cards back", async () => {
+		const { error, load, sent } = await press(null, null);
+		expect(load).toMatchObject({ kind: "open", pick: { chosen: null } });
+		expect(error).toBe("That did not go through. Try again.");
+		expect(sent).toEqual(["POST", "GET"]);
+	});
+
+	test("a second press shows the offer the API took first", async () => {
+		const refused = Response.json({ error: "Taken" }, { status: 409 });
+		const first = { ...PICK, chosen: "phoenix" };
+		const { error, load } = await press(refused, Response.json(first));
+		expect(load).toMatchObject({ pick: { chosen: "phoenix" } });
+		expect(error).toBeNull();
+	});
+
+	test("an answer from before the press never opens a taken pick again", async () => {
+		const locked = await answered(200, taken);
+		expect(afterAnswer(locked, await answered(200, PICK))).toBe(locked);
+		const next = await answered(200, { ...PICK, pickId: "next-pick" });
+		expect(afterAnswer(locked, next)).toBe(next);
 	});
 });

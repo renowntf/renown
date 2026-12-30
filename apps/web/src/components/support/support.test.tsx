@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, spyOn, test } from "bun:test";
 import type {
 	StaffTicket,
 	SupportChatAnswer,
@@ -9,6 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { NoAccountNote as NoAccountNoteType } from "../admin/admin-ticket";
 import type { TicketRow as TicketRowType } from "../admin/admin-tickets";
 import type { TicketRows as TicketRowsType } from "./own-tickets";
+import type * as ApiModule from "./support-api";
 import type {
 	PersonStep as PersonStepType,
 	SupportChatBody as SupportChatBodyType,
@@ -24,6 +25,7 @@ import type { oneAtATime as oneAtATimeType } from "./use-live-read";
 // reaches it as text and nothing else, the words are true for the account,
 // and a change heard twice is read once. Example data only.
 
+let api: typeof ApiModule;
 let NoAccountNote: typeof NoAccountNoteType;
 let PersonStep: typeof PersonStepType;
 let ShowMore: typeof ShowMoreType;
@@ -36,6 +38,7 @@ let oneAtATime: typeof oneAtATimeType;
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	api = await import("./support-api");
 	({ PersonStep, SupportChatBody } = await import("./support-chat"));
 	({ ShowMore, SupportSignIn } = await import("./support-parts"));
 	({ NoAccountNote } = await import("../admin/admin-ticket"));
@@ -240,5 +243,30 @@ describe("Support chat on the page", () => {
 		expect(reads).toBe(3);
 		finish();
 		await later;
+	});
+
+	test("a read without an answer ends, so the next one can start", async () => {
+		const realFetch = globalThis.fetch;
+		const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() =>
+			AbortSignal.abort(new DOMException("Too long", "TimeoutError"))
+		);
+		globalThis.fetch = ((_url: URL, init: RequestInit) =>
+			init.signal?.aborted
+				? Promise.reject(init.signal.reason)
+				: new Promise(() => undefined)) as unknown as typeof fetch;
+		const { signal } = new AbortController();
+		try {
+			const reads = await Promise.all([
+				api.readSupportChat(signal),
+				api.readOwnTickets(null, signal),
+				api.readOwnTicket(1042, signal),
+				api.readStaffTickets("", null, signal),
+				api.readStaffTicket(1042, signal),
+			]);
+			expect(reads.map((read) => read.ok)).toEqual(reads.map(() => false));
+		} finally {
+			timeout.mockRestore();
+			globalThis.fetch = realFetch;
+		}
 	});
 });

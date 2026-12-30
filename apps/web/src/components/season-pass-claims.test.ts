@@ -97,3 +97,38 @@ describe("a round of season pass claims", () => {
 		expect(round).toEqual({ done: 0, kept: [], steam: "season-pass" });
 	});
 });
+
+describe("a claim without an answer", () => {
+	const pass = (claimed: string[]) =>
+		parseSeasonPassState({ claimed, level: 40, seasonId: "season-1", xp: 0 });
+	const lost = () => {
+		throw new DOMException("Too long", "TimeoutError");
+	};
+
+	test("counts when the pass says it went through, and is sent once", async () => {
+		const { last, reads, round, sent } = await claimAll(
+			["hat", "bars"],
+			{ hat: lost },
+			pass(["hat"])
+		);
+		expect(sent).toEqual(["hat"]);
+		expect(reads).toBe(1);
+		expect(last?.claimed).toEqual(["hat"]);
+		expect(round).toEqual({ done: 1, kept: [], steam: null });
+	});
+
+	test("does not count when the pass still offers it", async () => {
+		const { round } = await claimAll(["hat"], { hat: lost }, pass([]));
+		expect(round).toEqual({ done: 0, kept: [], steam: null });
+	});
+
+	test("ends the round when the pass does not answer either", async () => {
+		const round = await claimInTurn(
+			["hat", "bars"],
+			() => Promise.reject(new TypeError("Failed to fetch")),
+			() => undefined,
+			() => Promise.reject(new TypeError("Failed to fetch"))
+		);
+		expect(round).toEqual({ done: 0, kept: [], steam: null });
+	});
+});

@@ -25,6 +25,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { filledText, isRecord } from "@/lib/api-read";
+import { limited } from "@/lib/request-limit";
 
 import { onPresenceChange, usePresenceInGame } from "./presence-push";
 
@@ -258,9 +259,75 @@ export function livePollDelay(
 }
 
 /**
+ * Asks for the match now, again whenever the tab or window comes back into
+ * view or the merc joins or leaves a server, and on the timer of
+ * livePollDelay, until the returned function is called. A request that fails
+ * or gets no answer in time shows nothing new, and the next one still comes.
+ */
+export function followLiveMatch(
+	{ inMatch, watching }: Pick<LiveAskState, "inMatch" | "watching">,
+	show: (match: LiveMatch | null) => void
+): () => void {
+	const controller = new AbortController();
+	let timer: number | undefined;
+	let phase: LiveMatchPhase | null = inMatch ? "wave" : null;
+	let pending = false;
+	async function refresh() {
+		window.clearTimeout(timer);
+		// The tab coming back fires both focus and visibilitychange.
+		if (document.visibilityState === "hidden" || pending) {
+			return;
+		}
+		pending = true;
+		try {
+			const response = await fetch(
+				new URL("/api/renown/live", env.NEXT_PUBLIC_SERVER_URL),
+				{
+					cache: "no-store",
+					credentials: "include",
+					signal: limited(controller.signal),
+				}
+			);
+			if (response.ok) {
+				// An answer cut off halfway throws: it does not say the match
+				// is over.
+				const next = parseLiveMatch(await response.json());
+				phase = next?.phase ?? null;
+				show(next);
+			} else if (response.status < 500) {
+				// Signed out, or an API older than the live board.
+				phase = null;
+				show(null);
+			}
+		} catch {
+			// The page is gone. The error's name does not tell: a browser can
+			// say AbortError for the time limit too.
+			if (controller.signal.aborted) {
+				return;
+			}
+		} finally {
+			pending = false;
+		}
+		timer = window.setTimeout(refresh, livePollDelay(phase, watching));
+	}
+	void refresh();
+	document.addEventListener("visibilitychange", refresh);
+	// Back from TF2: a click on the browser fires focus, not always a
+	// visibility change.
+	window.addEventListener("focus", refresh);
+	const stopPresence = onPresenceChange(() => void refresh());
+	return () => {
+		controller.abort();
+		window.clearTimeout(timer);
+		document.removeEventListener("visibilitychange", refresh);
+		window.removeEventListener("focus", refresh);
+		stopPresence();
+	};
+}
+
+/**
  * The signed-in player's current match, or null. It asks while
- * shouldAskLive says so, again whenever the tab or window comes back into
- * view, and on the timer of livePollDelay. A failed request keeps the last
+ * shouldAskLive says so (followLiveMatch). A failed request keeps the last
  * report on screen, and the board marks it as lost once it is old.
  */
 export function useLiveMatch({
@@ -283,58 +350,8 @@ export function useLiveMatch({
 		if (!ask) {
 			return;
 		}
-		const controller = new AbortController();
-		let timer: number | undefined;
-		let phase: LiveMatchPhase | null = inMatch ? "wave" : null;
-		let pending = false;
-		async function refresh() {
-			window.clearTimeout(timer);
-			// The tab coming back fires both focus and visibilitychange.
-			if (document.visibilityState === "hidden" || pending) {
-				return;
-			}
-			pending = true;
-			try {
-				const response = await fetch(
-					new URL("/api/renown/live", env.NEXT_PUBLIC_SERVER_URL),
-					{
-						cache: "no-store",
-						credentials: "include",
-						signal: controller.signal,
-					}
-				);
-				if (response.ok) {
-					const next = parseLiveMatch(await response.json().catch(() => null));
-					phase = next?.phase ?? null;
-					setMatch(next);
-				} else if (response.status < 500) {
-					// Signed out, or an API older than the live board.
-					phase = null;
-					setMatch(null);
-				}
-			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
-					return;
-				}
-			} finally {
-				pending = false;
-			}
-			timer = window.setTimeout(refresh, livePollDelay(phase, watching));
-		}
-		void refresh();
-		document.addEventListener("visibilitychange", refresh);
-		// Back from TF2: a click on the browser fires focus, not always a
-		// visibility change.
-		window.addEventListener("focus", refresh);
-		const stopPresence = onPresenceChange(() => void refresh());
-		return () => {
-			controller.abort();
-			window.clearTimeout(timer);
-			document.removeEventListener("visibilitychange", refresh);
-			window.removeEventListener("focus", refresh);
-			stopPresence();
-		};
 		// inMatch is read once per run: a match found or lost asks again.
+		return followLiveMatch({ inMatch, watching }, setMatch);
 	}, [ask, inMatch, watching]);
 	return signedIn ? match : null;
 }

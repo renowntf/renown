@@ -12,6 +12,7 @@
 import { env } from "@renown/env/web";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { limited } from "@/lib/request-limit";
 import type { SteamFeature } from "@/lib/steam-required";
 import { askOnTabReturn } from "@/lib/tab-return";
 
@@ -31,7 +32,7 @@ async function readPass(signal?: AbortSignal): Promise<SeasonPassState | null> {
 	const response = await fetch(new URL(PATH, env.NEXT_PUBLIC_SERVER_URL), {
 		cache: "no-store",
 		credentials: "include",
-		signal,
+		signal: limited(signal),
 	});
 	return response.ok ? parseSeasonPassState(await response.json()) : null;
 }
@@ -154,6 +155,7 @@ export function useSeasonPass(
 						credentials: "include",
 						headers: { "Content-Type": "application/json" },
 						method: "POST",
+						signal: limited(),
 					}),
 				setState,
 				readPass

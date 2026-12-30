@@ -12,15 +12,22 @@
 // comes from the game), and right after a reset. A malformed answer never
 // reaches the screen. An API from before the rotation answers 404: the board
 // then says the orders are not posted yet.
+//
+// Every request has a time limit (lib/request-limit.ts): the store is the
+// whole page's, so one that hangs would hold the boards and the buttons of
+// every screen (#946).
 
 import { env } from "@renown/env/web";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+
+import { limited } from "@/lib/request-limit";
 
 import {
 	type ContractRotation,
 	parseRerollAnswer,
 	parseRotation,
 	parseTrackAnswer,
+	rerolledTo,
 	type RotationContract,
 	withReroll,
 	withTracked,
@@ -109,6 +116,7 @@ function load(authenticated: boolean, force = false): Promise<void> {
 	const promise = fetch(new URL(ROTATION_PATH, env.NEXT_PUBLIC_SERVER_URL), {
 		cache: "no-store",
 		credentials: "include",
+		signal: limited(),
 	})
 		.then(async (response) => {
 			if (state.authenticated !== authenticated || changes !== before) {
@@ -143,6 +151,33 @@ function load(authenticated: boolean, force = false): Promise<void> {
 	inFlight = { authenticated, promise };
 	return promise;
 }
+
+/** Sends a change once. Null without an answer in time. */
+async function send(path: string, change: unknown): Promise<Response | null> {
+	try {
+		return await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
+			body: JSON.stringify(change),
+			credentials: "include",
+			headers: { "Content-Type": "application/json" },
+			method: "POST",
+			signal: limited(),
+		});
+	} catch {
+		return null;
+	}
+}
+
+/** Asks for the boards after a change without a clear answer: it may be made
+ * all the same. An ask from before the change says nothing about it. */
+async function askAfterChange(): Promise<void> {
+	changes += 1;
+	inFlight = null;
+	if (state.authenticated !== null) {
+		await load(state.authenticated, true);
+	}
+}
+
+const NO_CONNECTION = "No connection. Try again in a minute.";
 
 async function errorReason(
 	response: Response,
@@ -183,34 +218,48 @@ async function rerollOrder(
 	if (state.rerolling) {
 		return { ok: false, reason: "One reroll at a time." };
 	}
+	const before = state.rotation;
 	setState({ rerolling: contractId });
 	try {
-		const response = await fetch(
-			new URL(REROLL_PATH, env.NEXT_PUBLIC_SERVER_URL),
-			{
-				body: JSON.stringify({ contractId }),
-				credentials: "include",
-				headers: { "Content-Type": "application/json" },
-				method: "POST",
-			}
-		);
-		if (!response.ok) {
+		const response = await send(REROLL_PATH, { contractId });
+		if (response && !response.ok) {
 			return { ok: false, reason: await errorReason(response, REROLL_WORDS) };
 		}
-		const answer = parseRerollAnswer(await response.json().catch(() => null));
-		if (!answer) {
-			return { ok: false, reason: "Could not read the new contract." };
+		const answer = parseRerollAnswer(await response?.json().catch(() => null));
+		if (answer) {
+			changes += 1;
+			if (state.rotation) {
+				setState({ rotation: withReroll(state.rotation, contractId, answer) });
+			}
+			return { contract: answer.contract, ok: true };
 		}
-		changes += 1;
-		if (state.rotation) {
-			setState({ rotation: withReroll(state.rotation, contractId, answer) });
+		await askAfterChange();
+		const contract =
+			before && state.rotation
+				? rerolledTo(before, state.rotation, contractId)
+				: null;
+		if (contract) {
+			return { contract, ok: true };
 		}
-		return { contract: answer.contract, ok: true };
-	} catch {
-		return { ok: false, reason: "No connection. Try again in a minute." };
+		return {
+			ok: false,
+			reason: response ? "Could not read the new contract." : NO_CONNECTION,
+		};
 	} finally {
 		setState({ rerolling: null });
 	}
+}
+
+/** Null when the contract is on neither board. */
+function isTracked(
+	rotation: ContractRotation | null,
+	contractId: string
+): boolean | null {
+	const all = [
+		...(rotation?.daily.contracts ?? []),
+		...(rotation?.weekly.contracts ?? []),
+	];
+	return all.find(({ id }) => id === contractId)?.tracked ?? null;
 }
 
 async function trackOne(
@@ -222,29 +271,26 @@ async function trackOne(
 	}
 	setState({ tracking: contractId });
 	try {
-		const response = await fetch(
-			new URL(TRACK_PATH, env.NEXT_PUBLIC_SERVER_URL),
-			{
-				body: JSON.stringify({ contractId, tracked }),
-				credentials: "include",
-				headers: { "Content-Type": "application/json" },
-				method: "POST",
-			}
-		);
-		if (!response.ok) {
+		const response = await send(TRACK_PATH, { contractId, tracked });
+		if (response && !response.ok) {
 			return { ok: false, reason: await errorReason(response, TRACK_WORDS) };
 		}
-		const ids = parseTrackAnswer(await response.json().catch(() => null));
-		if (!ids) {
-			return { ok: false, reason: TRACK_WORDS.failed };
+		const ids = parseTrackAnswer(await response?.json().catch(() => null));
+		if (ids) {
+			changes += 1;
+			if (state.rotation) {
+				setState({ rotation: withTracked(state.rotation, ids) });
+			}
+			return { ok: true };
 		}
-		changes += 1;
-		if (state.rotation) {
-			setState({ rotation: withTracked(state.rotation, ids) });
+		await askAfterChange();
+		if (isTracked(state.rotation, contractId) === tracked) {
+			return { ok: true };
 		}
-		return { ok: true };
-	} catch {
-		return { ok: false, reason: "No connection. Try again in a minute." };
+		return {
+			ok: false,
+			reason: response ? TRACK_WORDS.failed : NO_CONNECTION,
+		};
 	} finally {
 		setState({ tracking: null });
 	}

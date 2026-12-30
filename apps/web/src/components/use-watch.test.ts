@@ -4,6 +4,7 @@ import {
 	beforeEach,
 	describe,
 	expect,
+	spyOn,
 	test,
 } from "bun:test";
 
@@ -259,5 +260,44 @@ describe("an API that does not answer", () => {
 		await settle();
 		expect(shown).toEqual(["failed", "gone"]);
 		stop();
+	});
+
+	test("a lost request is given up on, and the next one is sent", async () => {
+		const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() =>
+			// A browser can say AbortError for the time limit too.
+			AbortSignal.abort(new DOMException("Too long", "AbortError"))
+		);
+		let asked = 0;
+		Object.defineProperty(page, "fetch", {
+			configurable: true,
+			value: (_url: URL, init: RequestInit) => {
+				asked += 1;
+				return init.signal?.aborted
+					? Promise.reject(init.signal.reason)
+					: new Promise(() => undefined);
+			},
+		});
+		const shown: string[] = [];
+		try {
+			await watch.watchListAsker(
+				() => shown.push("list"),
+				new AbortController().signal,
+				() => shown.push("list failed")
+			)();
+			const stop = watch.followWatchMatch(
+				"ab12",
+				(watched) => shown.push(watched.state),
+				() => () => undefined
+			);
+			await settle();
+			expect(shown).toEqual(["list failed", "failed"]);
+			fire();
+			await settle();
+			expect(asked).toBe(3);
+			stop();
+			expect(timers.size).toBe(0);
+		} finally {
+			timeout.mockRestore();
+		}
 	});
 });

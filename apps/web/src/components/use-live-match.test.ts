@@ -1,4 +1,13 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	type Mock,
+	spyOn,
+	test,
+} from "bun:test";
 import type { LiveMatchPlayer } from "@renown/game-data";
 
 import * as rules from "./portal/live-standing";
@@ -212,5 +221,128 @@ describe("the watch link", () => {
 		expect(read(false)).toBe(false);
 		expect(read(true)).toBeUndefined();
 		expect(read()).toBeUndefined();
+	});
+});
+
+describe("a request that is lost", () => {
+	const page = globalThis as unknown as Record<string, unknown>;
+	const before = ["document", "fetch", "window"].map(
+		(name) => [name, Object.getOwnPropertyDescriptor(page, name)] as const
+	);
+	const put = (name: string, value: unknown) =>
+		Object.defineProperty(page, name, { configurable: true, value });
+	const settle = () => new Promise((done) => setImmediate(done));
+	const ON = answer([{ displayName: "You" }]);
+
+	let timers: Map<number, () => void>;
+	let timeout: Mock<typeof AbortSignal.timeout>;
+
+	/** The API answers each ask in turn; null is an answer that never comes. */
+	function answers(...bodies: (Response | null)[]) {
+		put("fetch", (_url: URL, init: RequestInit) => {
+			const body = bodies.shift();
+			if (body) {
+				return Promise.resolve(body);
+			}
+			return init.signal?.aborted
+				? Promise.reject(init.signal.reason)
+				: new Promise(() => undefined);
+		});
+	}
+
+	/** Follows the match and keeps what it shows. */
+	function follow() {
+		const shown: (string | null)[] = [];
+		const stop = live.followLiveMatch(
+			{ inMatch: false, watching: false },
+			(match) => shown.push(match?.mapId ?? null)
+		);
+		return { shown, stop };
+	}
+
+	/** Fires the one timer that waits, and hears the answer. */
+	async function nextAsk() {
+		expect(timers.size).toBe(1);
+		const [run] = timers.values();
+		timers.clear();
+		run?.();
+		await settle();
+	}
+
+	beforeEach(() => {
+		timers = new Map();
+		let last = 0;
+		put(
+			"document",
+			Object.assign(new EventTarget(), { visibilityState: "visible" })
+		);
+		put(
+			"window",
+			Object.assign(new EventTarget(), {
+				clearTimeout: (id?: number) => timers.delete(id ?? 0),
+				setTimeout: (run: () => void) => {
+					last += 1;
+					timers.set(last, run);
+					return last;
+				},
+			})
+		);
+		timeout = spyOn(AbortSignal, "timeout").mockImplementation(() =>
+			AbortSignal.abort(new DOMException("Too long", "TimeoutError"))
+		);
+	});
+
+	afterEach(() => {
+		timeout.mockRestore();
+		for (const [name, descriptor] of before) {
+			if (descriptor) {
+				Object.defineProperty(page, name, descriptor);
+			} else {
+				delete page[name];
+			}
+		}
+	});
+
+	test("keeps the match on screen, and the next one is still sent", async () => {
+		answers(Response.json(ON), null, Response.json({ match: null }));
+		const { shown, stop } = follow();
+		await settle();
+		await nextAsk();
+		expect(shown).toEqual(["mvm_decoy"]);
+		await nextAsk();
+		expect(shown).toEqual(["mvm_decoy", null]);
+		stop();
+	});
+
+	test("an answer cut off halfway does not end the match", async () => {
+		answers(Response.json(ON), new Response('{"match":'), Response.json(ON));
+		const { shown, stop } = follow();
+		await settle();
+		await nextAsk();
+		expect(shown).toEqual(["mvm_decoy"]);
+		await nextAsk();
+		expect(shown).toEqual(["mvm_decoy", "mvm_decoy"]);
+		stop();
+	});
+
+	test("a time limit that a browser calls an abort is not a closed page", async () => {
+		timeout.mockImplementation(() =>
+			AbortSignal.abort(new DOMException("Too long", "AbortError"))
+		);
+		answers(null, Response.json(ON));
+		const { shown, stop } = follow();
+		await settle();
+		await nextAsk();
+		expect(shown).toEqual(["mvm_decoy"]);
+		stop();
+	});
+
+	test("a closed page asks no more", async () => {
+		answers(null);
+		const { shown, stop } = follow();
+		stop();
+		await settle();
+		expect(shown).toEqual([]);
+		expect(timers.size).toBe(0);
 	});
 });

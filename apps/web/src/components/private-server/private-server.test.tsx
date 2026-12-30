@@ -1,15 +1,26 @@
-import { describe, expect, test } from "bun:test";
-import type {
-	PrivateServerAnswer,
-	PrivateServerView,
-} from "@renown/game-data";
+import { beforeAll, describe, expect, spyOn, test } from "bun:test";
+import type { PrivateServerAnswer, PrivateServerView } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type * as ApiModule from "./private-server-api";
 import { PrivateServerBody } from "./private-server-view";
-import { askAgainMs, goneWords, serverWords } from "./private-server-words";
+import {
+	askAgainMs,
+	changeMade,
+	goneWords,
+	serverWords,
+} from "./private-server-words";
 
 // What /private shows. Example data only: the mercs and the server are made
 // up.
+
+let api: typeof ApiModule;
+
+beforeAll(async () => {
+	// The web env needs an API address to load.
+	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
+	api = await import("./private-server-api");
+}, 30_000);
 
 const HOST = {
 	image: null,
@@ -128,5 +139,70 @@ describe("its words", () => {
 		expect(askAgainMs({ ...NOTHING, server: WAITING })).toBeLessThan(
 			askAgainMs(NOTHING)
 		);
+	});
+});
+
+/** Runs `run` while the API answers in turn; null is an answer that is lost. */
+async function withAnswers<T>(turns: unknown[], run: () => Promise<T>) {
+	const realFetch = globalThis.fetch;
+	const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() =>
+		AbortSignal.abort(new DOMException("Too long", "TimeoutError"))
+	);
+	const sent: string[] = [];
+	globalThis.fetch = ((_url: URL, init: RequestInit) => {
+		sent.push(init.method ?? "GET");
+		const turn = turns.shift();
+		if (turn) {
+			return Promise.resolve(Response.json(turn));
+		}
+		return init.signal?.aborted
+			? Promise.reject(init.signal.reason)
+			: new Promise(() => undefined);
+	}) as unknown as typeof fetch;
+	try {
+		return { result: await run(), sent };
+	} finally {
+		timeout.mockRestore();
+		globalThis.fetch = realFetch;
+	}
+}
+
+describe("a request without an answer", () => {
+	const open = () => api.askPrivateServer({ path: "/open" });
+
+	test("a change is not sent again: the page asks what came of it", async () => {
+		const there = { ...NOTHING, pass: PASS, server: WAITING };
+		const { result, sent } = await withAnswers([null, there], open);
+		expect(result).toMatchObject({ data: { server: WAITING }, ok: true });
+		expect(sent).toEqual(["POST", "GET"]);
+	});
+
+	test("a change that never arrived says so", async () => {
+		const { result } = await withAnswers([null, NOTHING], open);
+		expect(result).toMatchObject({ lost: true, ok: false });
+	});
+
+	test("a read ends too, once", async () => {
+		const { result, sent } = await withAnswers([null], () =>
+			api.askPrivateServer()
+		);
+		expect(result.ok).toBe(false);
+		expect(sent).toEqual(["GET"]);
+	});
+
+	test("what is there now says whether a change was made", () => {
+		const has = { ...NOTHING, server: SERVER };
+		const closing = { ...NOTHING, server: { ...SERVER, closing: true } };
+		const list = (body: { add?: string[]; remove?: string[] }) =>
+			changeMade({ body, path: "/list" }, has);
+		expect(changeMade({ path: "/open" }, has)).toBe(true);
+		expect(changeMade({ path: "/open" }, closing)).toBe(false);
+		expect(changeMade({ path: "/close" }, has)).toBe(false);
+		expect(changeMade({ path: "/close" }, closing)).toBe(true);
+		expect(changeMade({ path: "/close" }, NOTHING)).toBe(true);
+		expect(list({ add: [FRIEND.steamId] })).toBe(true);
+		expect(list({ add: ["76561198000000003"] })).toBe(false);
+		expect(list({ remove: [FRIEND.steamId] })).toBe(false);
+		expect(list({ remove: ["76561198000000003"] })).toBe(true);
 	});
 });

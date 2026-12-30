@@ -13,7 +13,7 @@ import type {
 	RunPickQuality,
 	RunPickSquadMerc,
 } from "@renown/game-data";
-import { parseRunPick, RUN_PICK_QUALITY_NAME } from "@renown/game-data";
+import { RUN_PICK_QUALITY_NAME } from "@renown/game-data";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ClassMark } from "../class-mark";
@@ -25,6 +25,7 @@ import {
 	PICK_DOWN,
 	type PickLoad,
 	pickSecondsLeft,
+	takeOffer,
 } from "./pick-answer";
 
 import "../../styles/pick.css";
@@ -66,7 +67,7 @@ export function PickScreen() {
 		try {
 			answer = await askPick(apiUrl(), signal);
 		} catch {
-			// No connection: the pick on screen stays.
+			// No answer: the pick on screen stays.
 		}
 		if (signal?.aborted) {
 			return;
@@ -111,31 +112,15 @@ export function PickScreen() {
 			}
 			setSending(offer.id);
 			setError(null);
-			try {
-				const response = await fetch(apiUrl(), {
-					body: JSON.stringify({ offerId: offer.id, pickId: pick.pickId }),
-					credentials: "include",
-					headers: { "Content-Type": "application/json" },
-					method: "POST",
-				});
-				const next = response.ok ? parseRunPick(await response.json()) : null;
-				if (next) {
-					setLoad({ kind: "open", pick: next });
-				} else {
-					setError(
-						response.status === 409
-							? "That pick has closed."
-							: "That did not go through. Try again."
-					);
-					await fetchPick();
-				}
-			} catch {
-				setError("That did not go through. Try again.");
-			} finally {
-				setSending(null);
-			}
+			const press = await takeOffer(apiUrl(), {
+				offerId: offer.id,
+				pickId: pick.pickId,
+			});
+			setLoad((current) => afterAnswer(current, press.answer));
+			setError(press.error);
+			setSending(null);
 		},
-		[fetchPick, pick, sending]
+		[pick, sending]
 	);
 
 	// 1, 2, 3 on the keyboard take the matching card.
@@ -235,7 +220,7 @@ export function PickScreen() {
 					</li>
 				))}
 			</ol>
-			{error ? (
+			{error && !chosen ? (
 				<p className="pk-error" role="alert">
 					{error}
 				</p>

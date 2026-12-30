@@ -19,6 +19,8 @@ import {
 } from "@renown/game-data";
 import { useContext, useEffect, useState } from "react";
 
+import { limited } from "@/lib/request-limit";
+
 import { answersInOrder } from "./answers-in-order";
 import { followStream } from "./chat/event-stream";
 import { parseLiveMatch, SETUP_POLL_MS } from "./use-live-match";
@@ -36,7 +38,7 @@ export const LIST_CLOCK_REACH_MS = LIST_POLL_MS + 15_000;
 async function readJson(path: string, signal: AbortSignal): Promise<unknown> {
 	const response = await fetch(new URL(path, env.NEXT_PUBLIC_SERVER_URL), {
 		cache: "no-store",
-		signal,
+		signal: limited(signal),
 	});
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status}`);
@@ -188,7 +190,9 @@ export function followWatchMatch(
 					show(match ? { match, state: "live" } : { state: "gone" });
 				}
 			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
+				// The page is gone. The error's name does not tell: a browser can
+				// say AbortError for the time limit too.
+				if (controller.signal.aborted) {
 					return;
 				}
 				// Refused (a bad address): no such match. Anything else is

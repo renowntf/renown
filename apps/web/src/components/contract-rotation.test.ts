@@ -4,6 +4,7 @@ import {
 	type ContractRotation,
 	parseRotation,
 	parseRotationContract,
+	rerolledTo,
 	type RotationContract,
 	withReroll,
 } from "./contract-rotation";
@@ -35,6 +36,25 @@ const BOARD: ContractRotation = {
 };
 
 const ids = (list: readonly RotationContract[]) => list.map(({ id }) => id);
+
+describe("what became of a reroll without an answer", () => {
+	const after = withReroll(BOARD, "weekly-two", {
+		contract: contract("weekly-new"),
+		rerollsLeft: 2,
+	});
+
+	test("the new contract is the one in the old one's place", () => {
+		expect(rerolledTo(BOARD, after, "weekly-two")?.id).toBe("weekly-new");
+		expect(rerolledTo(BOARD, BOARD, "weekly-two")).toBeNull();
+		expect(rerolledTo(BOARD, after, "daily-one")).toBeNull();
+	});
+
+	test("a new week is not a reroll", () => {
+		const resetsAt = "2026-12-15T00:00:00.000Z";
+		const nextWeek = { ...after, weekly: { ...after.weekly, resetsAt } };
+		expect(rerolledTo(BOARD, nextWeek, "weekly-two")).toBeNull();
+	});
+});
 
 describe("the boards after a reroll", () => {
 	test("a weekly operation takes an item and leaves the free reroll", () => {

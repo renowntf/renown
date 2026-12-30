@@ -10,9 +10,11 @@ import {
 
 import { filledText, isRecord } from "@/lib/api-read";
 import { readWithProgress, saveBlob } from "@/lib/download-file";
+import { limited } from "@/lib/request-limit";
 import { steppedFetch } from "@/lib/second-step";
 import { type SteamFeature, steamRequiredOf } from "@/lib/steam-required";
 
+import { changeMade } from "./mission-play-words";
 import type { SaveAnswer } from "./mission-saver";
 import {
 	parseMissionPlay,
@@ -206,8 +208,12 @@ export type PlayAnswer =
 	/** `feature` is set when the account has no Steam. */
 	| { feature: SteamFeature | null; kind: "problem"; message: string };
 
-/** Reads what the start button shows, or starts or stops the mission and
- * reads it after (apps/server/src/routes/player-mission-play.ts). */
+/**
+ * Reads what the start button shows, or starts or stops the mission and reads
+ * it after (apps/server/src/routes/player-mission-play.ts). A change whose
+ * answer was lost may be made all the same: it is never sent again, what the
+ * button shows now says whether it went through (#946).
+ */
 export async function askMissionPlay(
 	id: string,
 	change?: "start" | "stop"
@@ -220,13 +226,19 @@ export async function askMissionPlay(
 		},
 		stop: { method: "DELETE" },
 	};
-	const reply = await ask(
-		`${SHARED_API}/${id}/play`,
-		change ? inits[change] : {}
-	);
+	const play = (init: RequestInit) =>
+		ask(`${SHARED_API}/${id}/play`, { ...init, signal: limited() });
+	const reply = await play(change ? inits[change] : {});
 	const value = reply?.response.ok ? parseMissionPlay(reply.body) : null;
 	if (value) {
 		return { kind: "answer", value };
+	}
+	if (change && (!reply || reply.response.ok)) {
+		const now = await play({});
+		const shown = now?.response.ok ? parseMissionPlay(now.body) : null;
+		if (shown && changeMade(change, id, shown)) {
+			return { kind: "answer", value: shown };
+		}
 	}
 	if (!change && reply?.response.status === 404) {
 		return { kind: "missing" };

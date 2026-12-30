@@ -2,7 +2,9 @@
 // turn. A reward the API refuses with a reason (409, such as a full pocket for
 // Contract Rerolls) stays on the track and the round goes on past it. Any other
 // failure ends the round, and the pass is asked for again: the season may be
-// over, and the new one's rewards have other names.
+// over, and the new one's rewards have other names. So does a claim without an
+// answer: it may have gone through, so it counts when the pass says so, and it
+// is never sent again by itself (#946).
 
 import { isRecord } from "@/lib/api-read";
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
@@ -41,8 +43,9 @@ export async function claimInTurn(
 	readPass: () => Promise<SeasonPassState | null>
 ): Promise<SeasonPassClaim> {
 	const round: SeasonPassClaim = { done: 0, kept: [], steam: null };
-	try {
-		for (const rewardId of rewardIds) {
+	for (const rewardId of rewardIds) {
+		let next: SeasonPassState | null = null;
+		try {
 			const response = await send(rewardId);
 			round.steam = await steamRequiredIn(response);
 			if (round.steam) {
@@ -53,23 +56,20 @@ export async function claimInTurn(
 				round.kept.push({ reason, rewardId });
 				continue;
 			}
-			const next = response.ok
-				? parseSeasonPassState(await response.json())
-				: null;
-			if (!next) {
-				const now = await readPass();
-				if (now) {
-					onState(now);
-				}
-				break;
-			}
-			onState(next);
-			if (next.claimed.includes(rewardId)) {
+			next = response.ok ? parseSeasonPassState(await response.json()) : null;
+		} catch {
+			// No answer: the reward may be claimed all the same.
+		}
+		const now = next ?? (await readPass().catch(() => null));
+		if (now) {
+			onState(now);
+			if (now.claimed.includes(rewardId)) {
 				round.done++;
 			}
 		}
-	} catch {
-		// The network went: what was claimed stays claimed.
+		if (!next) {
+			break;
+		}
 	}
 	return round;
 }

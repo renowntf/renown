@@ -15,6 +15,16 @@ export function askAgainMs(answer: PlayerMissionPlayAnswer | null): number {
 	return answer?.run?.state === "starting" ? SOON_MS : IDLE_MS;
 }
 
+/** Whether an answer shows that the start or the stop of a mission was made. */
+export function changeMade(
+	change: "start" | "stop",
+	id: string,
+	{ run }: PlayerMissionPlayAnswer
+): boolean {
+	const running = run?.missionId === id && run.state !== "ended";
+	return change === "start" ? running : !running;
+}
+
 export const WORTH_NOTHING = "It pays no XP, no drops and no records.";
 
 /** Where the run is, in one line. */

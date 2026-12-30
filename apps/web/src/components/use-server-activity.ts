@@ -5,7 +5,8 @@
 // `live-counts`, live-servers-key.ts) and whenever the tab comes back into
 // view, so the Play button never points at a stale server. A slow poll stays
 // for what the push leaves out (private servers) and a stream that is down.
-// A request that fails at the network level marks the API as down.
+// A request that fails at the network level marks the API as down. One without
+// an answer in time (lib/request-limit.ts) does not: the next one asks again.
 
 import { env } from "@renown/env/web";
 import {
@@ -14,6 +15,8 @@ import {
 	parseLiveCounts,
 } from "@renown/game-data";
 import { type Dispatch, type SetStateAction, useEffect } from "react";
+
+import { limited } from "@/lib/request-limit";
 
 import { followStream } from "./chat/event-stream";
 import { liveServersChanged, liveServersKey } from "./live-servers-key";
@@ -35,6 +38,62 @@ function withoutServers(current: PortalSnapshot): PortalSnapshot {
 	return current.activity.length > 0 ? { ...current, activity: [] } : current;
 }
 
+/**
+ * Asks for the server list, one ask at a time and never while the page is
+ * hidden. A failed one keeps the list on screen, unless there is no
+ * connection at all. `signal` ends it with the page.
+ */
+export function serverListAsker(
+	{
+		setActivityStatus,
+		setApiDown,
+		setSnapshot,
+	}: Omit<ServerActivityOptions, "networkUp">,
+	signal: AbortSignal
+): () => Promise<void> {
+	let pending = false;
+	return async () => {
+		// The tab coming back fires both focus and visibilitychange.
+		if (document.visibilityState === "hidden" || pending) {
+			return;
+		}
+		pending = true;
+		try {
+			const response = await fetch(
+				new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
+				{ cache: "no-store", signal: limited(signal) }
+			);
+			setApiDown(false);
+			if (!response.ok) {
+				throw new Error(`activity ${response.status}`);
+			}
+			const activity = (await response.json()) as {
+				servers?: PortalSnapshot["activity"];
+			};
+			if (Array.isArray(activity.servers)) {
+				const servers = activity.servers;
+				setSnapshot((current) => ({ ...current, activity: servers }));
+				setActivityStatus("ready");
+			}
+		} catch (error) {
+			// The page is gone. The error's name does not tell: a browser can
+			// say AbortError for the time limit too.
+			if (signal.aborted) {
+				return;
+			}
+			if (error instanceof TypeError) {
+				setApiDown(true);
+				setSnapshot(withoutServers);
+				setActivityStatus("offline");
+				return;
+			}
+			setActivityStatus((status) => (status === "ready" ? status : "error"));
+		} finally {
+			pending = false;
+		}
+	};
+}
+
 export function useServerActivity({
 	networkUp,
 	setActivityStatus,
@@ -49,45 +108,10 @@ export function useServerActivity({
 		}
 		setActivityStatus((status) => (status === "offline" ? "loading" : status));
 		const controller = new AbortController();
-		let pending = false;
-		async function refreshActivity() {
-			// The tab coming back fires both focus and visibilitychange.
-			if (document.visibilityState === "hidden" || pending) {
-				return;
-			}
-			pending = true;
-			try {
-				const response = await fetch(
-					new URL("/api/renown/activity", env.NEXT_PUBLIC_SERVER_URL),
-					{ cache: "no-store", signal: controller.signal }
-				);
-				setApiDown(false);
-				if (!response.ok) {
-					throw new Error(`activity ${response.status}`);
-				}
-				const activity = (await response.json()) as {
-					servers?: PortalSnapshot["activity"];
-				};
-				if (Array.isArray(activity.servers)) {
-					const servers = activity.servers;
-					setSnapshot((current) => ({ ...current, activity: servers }));
-					setActivityStatus("ready");
-				}
-			} catch (error) {
-				if (error instanceof Error && error.name === "AbortError") {
-					return;
-				}
-				if (error instanceof TypeError) {
-					setApiDown(true);
-					setSnapshot(withoutServers);
-					setActivityStatus("offline");
-					return;
-				}
-				setActivityStatus((status) => (status === "ready" ? status : "error"));
-			} finally {
-				pending = false;
-			}
-		}
+		const refreshActivity = serverListAsker(
+			{ setActivityStatus, setApiDown, setSnapshot },
+			controller.signal
+		);
 		void refreshActivity();
 		const interval = window.setInterval(refreshActivity, ACTIVITY_EVERY_MS);
 		// A game server came or went, changed map, or a merc joined or left.

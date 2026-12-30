@@ -7,6 +7,7 @@
 
 import { parseRunPick, type RunPick } from "@renown/game-data";
 
+import { limited } from "@/lib/request-limit";
 import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
 import { askSiteTime, siteTime } from "../site-clock";
 
@@ -52,19 +53,63 @@ export async function readPickAnswer(response: Response): Promise<PickAnswer> {
 		: { kind: "down", message: `This pick could not be read. ${TRYING}` };
 }
 
-/** Asks for the open pick. Throws without a connection. */
+/** Asks for the open pick. Throws without a connection, or without an answer
+ * in time (lib/request-limit.ts). */
 export async function askPick(
 	url: string,
 	signal?: AbortSignal
 ): Promise<PickAnswer> {
 	const hear = askSiteTime();
 	const answer = await readPickAnswer(
-		await fetch(url, { credentials: "include", signal })
+		await fetch(url, { credentials: "include", signal: limited(signal) })
 	);
 	if (answer.kind === "open" && answer.pick.serverTime) {
 		hear(answer.pick.serverTime);
 	}
 	return answer;
+}
+
+/** What a press on a card came to. */
+export interface PickPress {
+	answer: PickAnswer;
+	/** Why the merc has to press again, or null. */
+	error: string | null;
+}
+
+/**
+ * Takes one offer of a pick, once. Without a clear yes it asks what the API
+ * has saved before it answers: a press whose answer was lost may count, and
+ * the cards must not come back open for a pick that is taken (#946). The API
+ * takes one offer per pick, so a second press never adds an upgrade.
+ */
+export async function takeOffer(
+	url: string,
+	offer: { offerId: string; pickId: string }
+): Promise<PickPress> {
+	let error = "That did not go through. Try again.";
+	try {
+		const response = await fetch(url, {
+			body: JSON.stringify(offer),
+			credentials: "include",
+			headers: { "Content-Type": "application/json" },
+			method: "POST",
+			signal: limited(),
+		});
+		const pick = response.ok ? parseRunPick(await response.json()) : null;
+		if (pick) {
+			return { answer: { kind: "open", pick }, error: null };
+		}
+		if (response.status === 409) {
+			error = "That pick has closed.";
+		}
+	} catch {
+		// No answer, or half of one.
+	}
+	const answer = await askPick(url).catch(() => PICK_DOWN);
+	const settled =
+		answer.kind === "open" &&
+		(answer.pick.chosen !== null || answer.pick.pickId !== offer.pickId);
+	return { answer, error: settled ? null : error };
 }
 
 /** Whole seconds to a pick's deadline at a time of the device's clock; null
@@ -80,9 +125,18 @@ export function pickSecondsLeft(
 }
 
 /** What the window shows after an answer: an open pick stays through an
- * outage, as the game still waits for it. */
+ * outage, as the game still waits for it. A taken one stays taken: an answer
+ * that says otherwise was asked for before the press. */
 export function afterAnswer(current: PickLoad, answer: PickAnswer): PickLoad {
-	return answer.kind === "down" && current.kind === "open" ? current : answer;
+	if (current.kind !== "open") {
+		return answer;
+	}
+	const old =
+		answer.kind === "open" &&
+		answer.pick.pickId === current.pick.pickId &&
+		current.pick.chosen !== null &&
+		answer.pick.chosen === null;
+	return old || answer.kind === "down" ? current : answer;
 }
 
 /**
