@@ -48,6 +48,7 @@ import { useSurges } from "./use-surges";
 import { useTauntShop } from "./use-taunt-shop";
 
 import "../../styles/lobby.css";
+import "../../styles/lobby-dust.css";
 import "../../styles/lobby-sheet.css";
 import "../../styles/lobby-dock.css";
 import "../../styles/lobby-surge.css";
@@ -187,7 +188,15 @@ export function LobbyView({
 		>
 			{/* The background: the map the squad stands in. */}
 			<LobbyBackdrop art={art} mapId={entry?.mapId} missionId={entry?.id} />
-			<div aria-hidden="true" className="lb__dust" />
+			<div aria-hidden="true" className="lb__dust">
+				<i />
+				<i />
+				<i />
+				<i />
+				<i />
+				<i />
+				<i />
+			</div>
 
 			{/* On a phone the update stands on the lobby, above the squad; the
 			 * Today list then leaves it out (styles/lobby-today.css). Under it,

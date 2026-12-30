@@ -34,82 +34,6 @@
 	animation: lb-backdrop-in 700ms ease-out backwards;
 }
 
-/* Dust in the lamp light, drifting up and across: the lobby is never still. */
-.lb__dust {
-	position: absolute;
-	inset: 0;
-	z-index: 1;
-	pointer-events: none;
-	background:
-		radial-gradient(
-			2px 2px at 12% 78%,
-			rgba(255, 226, 180, 0.7),
-			transparent 60%
-		),
-		radial-gradient(
-			2px 2px at 31% 42%,
-			rgba(255, 226, 180, 0.5),
-			transparent 60%
-		),
-		radial-gradient(
-			3px 3px at 47% 66%,
-			rgba(255, 226, 180, 0.45),
-			transparent 60%
-		),
-		radial-gradient(
-			2px 2px at 58% 28%,
-			rgba(255, 226, 180, 0.6),
-			transparent 60%
-		),
-		radial-gradient(
-			2px 2px at 69% 58%,
-			rgba(255, 226, 180, 0.5),
-			transparent 60%
-		),
-		radial-gradient(
-			3px 3px at 83% 36%,
-			rgba(255, 226, 180, 0.4),
-			transparent 60%
-		),
-		radial-gradient(
-			2px 2px at 91% 72%,
-			rgba(255, 226, 180, 0.6),
-			transparent 60%
-		);
-	background-size: 100% 100%;
-	animation: lb-dust 26s linear infinite;
-}
-
-@keyframes lb-dust {
-	from {
-		background-position:
-			0 0,
-			0 0,
-			0 0,
-			0 0,
-			0 0,
-			0 0,
-			0 0;
-		opacity: 0.2;
-	}
-
-	50% {
-		opacity: 0.9;
-	}
-
-	to {
-		background-position:
-			40px -120px,
-			-30px -160px,
-			50px -90px,
-			-40px -140px,
-			30px -110px,
-			-50px -150px,
-			20px -130px;
-		opacity: 0.2;
-	}
-}
-
 .lb__backdrop img {
 	object-fit: cover;
 }
@@ -480,8 +404,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.lb__backdrop,
-	.lb__dust {
+	.lb__backdrop {
 		animation: none;
 	}
 }
