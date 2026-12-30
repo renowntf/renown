@@ -192,7 +192,7 @@ export const adminConfigSchema = z
 		if (value.operation.minPlayers > value.operation.maxPlayers) {
 			context.addIssue({
 				code: "custom",
-				message: "minPlayers cannot exceed maxPlayers",
+				message: "Minimum mercs cannot be more than Maximum mercs",
 				path: ["operation", "minPlayers"],
 			});
 		}
@@ -204,7 +204,7 @@ export const adminConfigSchema = z
 			context.addIssue({
 				code: "custom",
 				message:
-					"The enabled AOT route pool must cover the weekly Mission count",
+					"Tick at least as many AOT routes as there are Weekly Missions",
 				path: ["enabledAotRouteIds"],
 			});
 		}
@@ -226,30 +226,47 @@ export const adminConfigSchema = z
 		}
 	});
 
-/** The points or objective problem that makes an admin config invalid. */
-export function adminConfigContractsProblem(
-	input: unknown
-): string | undefined {
-	const parsed = adminConfigSchema.safeParse(input);
-	if (parsed.success) {
-		return undefined;
-	}
-	return parsed.error.issues.find(
+/** What the Playlists page calls its numbers. */
+const FIELD_NAMES: Readonly<Record<string, string>> = {
+	"operation.dailyExpeditionCount": "Daily Expeditions",
+	"operation.maxPlayers": "Maximum mercs",
+	"operation.minPlayers": "Minimum mercs",
+	"operation.weeklyMissionCount": "Weekly Missions",
+};
+
+/** Why an admin config is refused, in words: the rule it breaks, or the
+ * field that is not right. A contract list comes first, then a tunable or a
+ * boss, then the rest in order. */
+export function adminConfigProblem(
+	issues: readonly z.core.$ZodIssue[]
+): string {
+	const contracts = issues.find(
 		(issue) =>
 			issue.code === "custom" &&
 			issue.path.length === 1 &&
 			CONTRACT_LISTS.some((list) => list === issue.path[0])
-	)?.message;
-}
-
-/** The first tunables or boss layer problem of an admin config, in words. */
-export function adminConfigTunablesProblem(input: unknown): string | undefined {
-	const parsed = adminConfigSchema.safeParse(input);
-	if (parsed.success) {
-		return undefined;
-	}
-	const issue = parsed.error.issues.find(
-		(entry) => entry.path[0] === "tunables" || entry.path[0] === "bossOverrides"
 	);
-	return issue ? tunablesIssueMessage(issue) : undefined;
+	if (contracts) {
+		return contracts.message;
+	}
+	const tuned = issues.find(
+		({ path }) => path[0] === "tunables" || path[0] === "bossOverrides"
+	);
+	if (tuned) {
+		return tunablesIssueMessage(tuned);
+	}
+	const [first] = issues;
+	if (!first) {
+		return "Invalid admin configuration";
+	}
+	if (first.code === "custom") {
+		return first.message;
+	}
+	const path = first.path.map(String);
+	if (first.code === "unrecognized_keys") {
+		return `Unknown setting ${[...path, first.keys.join(", ")].join(".")}`;
+	}
+	const field = path.join(".");
+	const name = FIELD_NAMES[field] ?? (field || "The configuration");
+	return `${name} is not right. ${first.message}.`;
 }

@@ -3,8 +3,9 @@
 // The admin's announcements (GET/POST /api/renown/admin/announcements, PATCH
 // and DELETE /:id): what is live, scheduled and ended, a form to write one
 // with a preview of its card and banner strip, and a button to take one
-// down. The section stays away when the answer is missing: an older API, or
-// an account without the admin role.
+// down. What is typed stays in the tab until it is posted
+// (announcement-draft.ts). The section stays away when the answer is missing:
+// an older API, or an account without the admin role.
 
 import { env } from "@renown/env/web";
 import type {
@@ -29,15 +30,23 @@ import { fromZoneInput, toZoneInput, zoneName } from "@/lib/time-zone/format";
 import { useTimeZone } from "@/lib/time-zone/store";
 
 import { formatWhen } from "../admin/admin-api";
+import { useStaff } from "../admin/admin-staff-context";
 import { LoadFailed, LoadWait } from "../admin/admin-wait";
 import { StaffQuestion } from "../admin/staff-sheet";
 import { type DropdownOption, TfDropdown } from "../portal/tf-dropdown";
 import { AnnouncementStrip, SEVERITY_LABELS } from "./announcement-banner";
 import {
+	openForm,
+	readForms,
+	saveForms,
+	withEdit,
+	withOpenForm,
+	withoutForm,
+} from "./announcement-draft";
+import {
 	type AdminAnnouncement,
-	blankForm,
-	editForm,
 	formAfterRefusal,
+	isStarted,
 	parseList,
 	requestOf,
 } from "./announcement-form";
@@ -94,9 +103,17 @@ function shownFrom({ endsAt, startsAt }: Announcement, zone: string): string {
 }
 
 export function AdminAnnouncements() {
+	const staffId = useStaff()?.id ?? null;
+	// Another account on the page starts with its own forms.
+	return <Desk key={staffId} staffId={staffId} />;
+}
+
+function Desk({ staffId }: Readonly<{ staffId: string | null }>) {
 	const zone = useTimeZone();
 	const [list, setList] = useState<AdminAnnouncement[] | null>(null);
-	const [form, setForm] = useState(blankForm);
+	const [forms, setForms] = useState(() => readForms(staffId));
+	useEffect(() => saveForms(staffId, forms), [staffId, forms]);
+	const form = openForm(forms);
 	const { draft, editing } = form;
 	const [message, setMessage] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -153,10 +170,13 @@ export function AdminAnnouncements() {
 		key: K,
 		value: AnnouncementDraft[K]
 	) =>
-		setForm((current) => ({
-			...current,
-			draft: { ...current.draft, [key]: value },
-		}));
+		setForms((current) => {
+			const open = openForm(current);
+			return withOpenForm(current, {
+				...open,
+				draft: { ...open.draft, [key]: value },
+			});
+		});
 	const problem = announcementDraftProblem(draft);
 	const now = new Date();
 	const preview: Announcement = {
@@ -196,7 +216,12 @@ export function AdminAnnouncements() {
 				// Somebody was first: the list and the form show what is saved.
 				const next = response.status === 409 ? await load() : null;
 				if (next) {
-					setForm((current) => formAfterRefusal(current, next, new Date()));
+					setForms((current) =>
+						withOpenForm(
+							current,
+							formAfterRefusal(openForm(current), next, new Date())
+						)
+					);
 				}
 				return false;
 			}
@@ -226,7 +251,7 @@ export function AdminAnnouncements() {
 		const { body, method, path } = requestOf({ ...form, draft: clean });
 		if (await send(method, path, body)) {
 			setMessage(editing ? "Saved." : "Posted. It shows from its start time.");
-			setForm(blankForm());
+			setForms((current) => withoutForm(current, form));
 		}
 	}
 
@@ -235,14 +260,14 @@ export function AdminAnnouncements() {
 			setMessage("Taken down.");
 			// Its open form goes too: Save would put it live again.
 			if (editing?.id === announcement.id) {
-				setForm(blankForm());
+				setForms((current) => withoutForm(current, form));
 			}
 		}
 		setEnding(null);
 	}
 
 	function edit(announcement: AdminAnnouncement) {
-		setForm(editForm(announcement));
+		setForms(withEdit(forms, announcement));
 		setMessage(null);
 	}
 
@@ -316,6 +341,11 @@ export function AdminAnnouncements() {
 
 			<form className="na-admin__form" onSubmit={submit}>
 				<h3>{editing ? "Edit announcement" : "New announcement"}</h3>
+				{editing && isStarted(forms.fresh) ? (
+					<p className="na-admin__none">
+						Your new announcement is kept. It is back here after Save or Cancel.
+					</p>
+				) : null}
 				<label>
 					Title
 					<input
@@ -413,7 +443,7 @@ export function AdminAnnouncements() {
 						<button
 							className="rn-btn rn-btn--sm"
 							onClick={() => {
-								setForm(blankForm());
+								setForms(withoutForm(forms, form));
 								setMessage(null);
 							}}
 							type="button"

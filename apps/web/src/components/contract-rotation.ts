@@ -271,29 +271,32 @@ export function parseRerollAnswer(value: unknown): RerollAnswer | null {
 	};
 }
 
-/** The day after a reroll: the new order in the old one's place, and one
- * reroll fewer (the free one first, then an item). */
+/** The boards after a reroll: the new contract in the old one's place, and one
+ * reroll fewer. An order takes the free one first, then an item; a weekly
+ * operation always takes an item. */
 export function withReroll(
 	rotation: ContractRotation,
 	oldId: string,
 	answer: RerollAnswer
 ): ContractRotation {
-	const { daily } = rotation;
-	const spentFree = daily.freeReroll === true;
+	const { daily, weekly } = rotation;
+	const isWeekly = weekly.contracts.some((contract) => contract.id === oldId);
+	const spentFree = !isWeekly && daily.freeReroll === true;
+	const swap = (contract: RotationContract) =>
+		contract.id === oldId ? answer.contract : contract;
 	return {
 		...rotation,
 		daily: {
 			...daily,
-			contracts: daily.contracts.map((contract) =>
-				contract.id === oldId ? answer.contract : contract
-			),
-			freeReroll: daily.freeReroll === null ? null : false,
+			contracts: daily.contracts.map(swap),
+			freeReroll: spentFree ? false : daily.freeReroll,
 			rerollItems:
 				daily.rerollItems === null || spentFree
 					? daily.rerollItems
 					: Math.max(0, daily.rerollItems - 1),
 			rerollsLeft: answer.rerollsLeft ?? Math.max(0, daily.rerollsLeft - 1),
 		},
+		weekly: { ...weekly, contracts: weekly.contracts.map(swap) },
 	};
 }
 

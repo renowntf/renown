@@ -34,6 +34,12 @@ export function blankForm(): AnnouncementForm {
 	return { draft: BLANK, editing: null, key: crypto.randomUUID() };
 }
 
+/** True once anything in the form was typed or chosen. */
+export function isStarted({ draft }: AnnouncementForm): boolean {
+	const keys = Object.keys(BLANK) as (keyof AnnouncementDraft)[];
+	return keys.some((key) => draft[key] !== BLANK[key]);
+}
+
 export function editForm(announcement: AdminAnnouncement): AnnouncementForm {
 	return {
 		...blankForm(),

@@ -1,28 +1,28 @@
 "use client";
 
 // The contract cards: a daily order with its Reroll button, a weekly
-// operation with its map photo, and the weekly star for finishing them all.
+// operation with its map photo and a Reroll button of its own, and the weekly
+// star for finishing them all.
 // In the ConTracker's drawer each card is one of TF2's contract sticky notes:
 // its colour says whether it is started, not started or complete.
 
 import Image from "next/image";
-import { useEffect, useId, useState } from "react";
 
 import type { ContractRotation, RotationContract } from "../contract-rotation";
 import { mapHeroImage } from "../playlist-data";
 import { NewMark } from "../shell/new-mark";
 import { useMarks } from "../shell/new-marks";
 import { newMarkProps } from "../shell/new-marks-touch";
+import { RerollButton } from "./contract-reroll";
 import { CardBody, DoneStamp, Pay } from "./contract-rotation-parts";
 import {
-	orderRerollBlock,
 	photoMapId,
 	placeOf,
 	type RerollBlock,
 } from "./contract-rotation-rules";
 import { TrackButton } from "./contract-track";
 import { orderThing } from "./new-things";
-import { FIELD_MAP_IMAGE_URL, formatNumber, Glyph, Meter } from "./shared";
+import { FIELD_MAP_IMAGE_URL, Glyph, Meter } from "./shared";
 
 /** The sticky note a card is drawn on, as TF2's contract drawer colours
  * them: green once complete, cream while under way, orange before the first
@@ -39,7 +39,7 @@ export function noteOf(
 
 export function DailyCard({
 	authenticated,
-	block: boardBlock,
+	block,
 	busy,
 	contract,
 	fresh,
@@ -66,28 +66,9 @@ export function DailyCard({
 	/** A Track button waits for its answer. */
 	tracking: boolean;
 }) {
-	const whyId = useId();
 	// New in the drawer since the merc last looked: the game's "!".
 	const isNew = useMarks().fresh.has(orderThing(contract.id));
-	const [confirming, setConfirming] = useState(false);
 	const place = placeOf(contract);
-	const block = orderRerollBlock(boardBlock, contract);
-	// A started order loses its progress: ask once more before throwing it out.
-	useEffect(() => {
-		if (!confirming) {
-			return;
-		}
-		const timer = window.setTimeout(() => setConfirming(false), 5000);
-		return () => window.clearTimeout(timer);
-	}, [confirming]);
-	const press = () => {
-		if (contract.progress > 0 && !confirming) {
-			setConfirming(true);
-			return;
-		}
-		setConfirming(false);
-		onReroll(contract).catch(() => undefined);
-	};
 	const classes = [
 		"rot-card",
 		contract.done ? "is-done" : "",
@@ -121,34 +102,13 @@ export function DailyCard({
 								onTrack={onTrack}
 							/>
 						) : null}
-						<span className="rot-reroll">
-							<button
-								aria-describedby={block ? whyId : undefined}
-								className={`rn-btn rn-btn--sm ${confirming ? "rn-btn--red" : ""}`}
-								data-sound="none"
-								disabled={block !== null || busy}
-								onClick={press}
-								title={
-									block?.long ??
-									(contract.progress > 0
-										? "Swap this order for a new one. Its progress is lost."
-										: "Swap this order for a new one.")
-								}
-								type="button"
-							>
-								{confirming ? "Sure? Reroll" : "Reroll"}
-							</button>
-							{block ? (
-								<small className="rot-reroll__why" id={whyId}>
-									{block.short}
-								</small>
-							) : null}
-							{confirming ? (
-								<small className="rot-reroll__why">
-									Loses {formatNumber(contract.progress)} progress
-								</small>
-							) : null}
-						</span>
+						<RerollButton
+							block={block}
+							busy={busy}
+							contract={contract}
+							onReroll={onReroll}
+							what="order"
+						/>
 					</span>
 				)}
 				{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
@@ -159,19 +119,28 @@ export function DailyCard({
 
 export function WeeklyCard({
 	authenticated,
+	block,
+	busy,
 	contract,
 	fresh,
+	onReroll,
 	onTrack,
 	picked = false,
+	rerolled,
 	tracking,
 }: {
 	authenticated: boolean;
+	/** Why no operation can be rerolled now. */
+	block: RerollBlock | null;
+	busy: boolean;
 	contract: RotationContract;
 	fresh: boolean;
+	onReroll: (contract: RotationContract) => Promise<void>;
 	/** Null signed out: there is no game to show it in. */
 	onTrack: ((contract: RotationContract) => Promise<void>) | null;
 	/** Chosen on the ConTracker's list. */
 	picked?: boolean;
+	rerolled: boolean;
 	/** A Track button waits for its answer. */
 	tracking: boolean;
 }) {
@@ -180,7 +149,7 @@ export function WeeklyCard({
 	const isNew = useMarks().fresh.has(orderThing(contract.id));
 	return (
 		<li
-			className={`rot-card rot-card--weekly ${contract.done ? "is-done" : ""} ${fresh ? "is-fresh" : ""} ${picked ? "is-picked" : ""}`}
+			className={`rot-card rot-card--weekly ${contract.done ? "is-done" : ""} ${fresh ? "is-fresh" : ""} ${rerolled ? "is-new" : ""} ${picked ? "is-picked" : ""}`}
 			data-note={noteOf(contract, authenticated)}
 			id={`contract-${contract.id}`}
 			{...newMarkProps(isNew, orderThing(contract.id))}
@@ -208,15 +177,24 @@ export function WeeklyCard({
 			<CardBody authenticated={authenticated} contract={contract} />
 			<div className="rot-card__foot">
 				<Pay reward={contract.reward} />
-				{onTrack && !contract.done ? (
+				{contract.done ? null : (
 					<span className="rot-card__acts">
-						<TrackButton
-							busy={tracking}
+						{onTrack ? (
+							<TrackButton
+								busy={tracking}
+								contract={contract}
+								onTrack={onTrack}
+							/>
+						) : null}
+						<RerollButton
+							block={block}
+							busy={busy}
 							contract={contract}
-							onTrack={onTrack}
+							onReroll={onReroll}
+							what="operation"
 						/>
 					</span>
-				) : null}
+				)}
 				{contract.done ? <DoneStamp>Complete</DoneStamp> : null}
 			</div>
 		</li>

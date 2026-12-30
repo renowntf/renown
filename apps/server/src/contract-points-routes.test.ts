@@ -122,7 +122,10 @@ describe("Contract points and bonus objectives", () => {
 				[{ ...contractRow, points: 1001 }],
 				"Contract cp-robot-wrangler points must be a whole number from 1 to 1000",
 			],
-			[[{ ...contractRow, points: "2" }], "Invalid admin configuration"],
+			[
+				[{ ...contractRow, points: "2" }],
+				"contracts.0.points is not right. Invalid input: expected number, received string.",
+			],
 		];
 		for (const [contracts, error] of refused) {
 			const response = await postJson("/api/renown/admin/config", {

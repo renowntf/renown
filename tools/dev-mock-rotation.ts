@@ -32,6 +32,7 @@ import {
 	dayStart,
 	replacement,
 	weeklyOperations,
+	weeklyReplacement,
 	weekStart,
 } from "./dev-mock-rotation-board";
 import { type MockContract, STAR_REWARD } from "./dev-mock-rotation-pool";
@@ -50,6 +51,9 @@ interface DayState {
 
 let today: DayState | null = null;
 let trackedIds: string[] | null = null;
+/** Rerolled operations: the new one by the old one's id. The ids carry the
+ * week, so a new week starts without them. */
+const swapped = new Map<string, MockContract>();
 
 function done(contract: MockContract, at: number): MockContract {
 	return {
@@ -103,6 +107,10 @@ function weekBoard(now: number, signedIn: boolean) {
 	const contracts = operations.map((contract, index) => {
 		if (!signedIn) {
 			return contract;
+		}
+		const instead = swapped.get(contract.id);
+		if (instead) {
+			return instead;
 		}
 		const share = mode === "done" ? 1 : (shares[index] ?? 0);
 		if (share >= 1) {
@@ -163,6 +171,34 @@ function track(contractId: string, tracked: boolean, now: number): MockAnswer {
 
 function rerollsLeft(state: DayState): number {
 	return (state.freeReroll ? 1 : 0) + state.rerollItems;
+}
+
+/** Swaps a weekly operation: always for a Contract Reroll, once a week. */
+function rerollOperation(contractId: string, now: number): MockAnswer {
+	const state = dayState(now);
+	const { contracts } = weekBoard(now, true);
+	const old = contracts.find((contract) => contract.id === contractId);
+	if (!old) {
+		return refuse("That operation is not on this week's board.", 404);
+	}
+	if (!isOpen(old)) {
+		return refuse("That operation is already complete.", 409);
+	}
+	if ([...swapped.values()].includes(old)) {
+		return refuse("You rerolled that operation already.", 409);
+	}
+	if (state.rerollItems <= 0) {
+		return refuse("A weekly operation takes a Contract Reroll.", 409);
+	}
+	state.rerollItems -= 1;
+	state.rerolls += 1;
+	const contract = weeklyReplacement(
+		dateKey(weekStart(now)),
+		contracts,
+		state.rerolls
+	);
+	swapped.set(contractId, contract);
+	return ok({ contract, rerollsLeft: rerollsLeft(state) });
 }
 
 function rotation(signedIn: boolean, now: number) {
@@ -232,6 +268,9 @@ export async function handleMockRotation(
 	}
 	if (pathname === "/api/renown/contracts/track") {
 		return track(contractId, body.tracked === true, now);
+	}
+	if (contractId.startsWith("weekly-")) {
+		return rerollOperation(contractId, now);
 	}
 	const state = dayState(now);
 	const index = state.orders.findIndex((contract) => contract.id === contractId);

@@ -10,6 +10,8 @@ import {
 import {
 	ALWAYS_TRACKED_CONTRACTS,
 	battlePassXpForLevel,
+	COLLECTOR_POINTS,
+	type CollectorStanding,
 	DEFAULT_ADMIN_CONFIG,
 	MAX_SERVER_CONTRACTS,
 	passForSeason,
@@ -212,6 +214,22 @@ function ledger() {
 	}[];
 }
 
+/** The merc's Collector points from medals and Smissmas stamps. */
+async function medalPoints(): Promise<number> {
+	const response = await request(
+		`/api/renown/collector/player/${merc.steamId}`
+	);
+	expect(response.status).toBe(200);
+	return ((await response.json()) as CollectorStanding).breakdown.medals;
+}
+
+async function portalStamps(): Promise<unknown> {
+	const response = await request("/api/renown/portal");
+	expect(response.status).toBe(200);
+	return ((await response.json()) as { smissmasStamps?: unknown })
+		.smissmasStamps;
+}
+
 async function useConfig(extra: Record<string, unknown> = {}) {
 	await database.collection("renown_game_config").insertOne({
 		...DEFAULT_ADMIN_CONFIG,
@@ -377,12 +395,17 @@ describe("Smissmas rewards", () => {
 			(reward) => reward.kind !== "stamp"
 		).map((reward) => reward.id);
 		expect(items).toHaveLength(6);
-		expect([...owned()].sort()).toEqual([...items].sort());
+		// 10 stamps and a season grade are Collector level 13, which pays the
+		// titles of levels 5 and 10 in the same sync.
+		const all = [...items, "title-pack-rat", "title-hoarder"].sort();
+		expect([...owned()].sort()).toEqual(all);
 
-		// The same completions again, from a second sync: nothing new.
-		await accepted(finished(SMISSMAS_IDS));
-		expect(ledger()).toHaveLength(10);
-		expect(owned()).toHaveLength(6);
+		// The same completions again, twice: nothing new.
+		for (let again = 0; again < 2; again++) {
+			await accepted(finished(SMISSMAS_IDS));
+			expect(ledger()).toHaveLength(10);
+			expect([...owned()].sort()).toEqual(all);
+		}
 	});
 
 	test("a contract not yet complete pays nothing", async () => {
@@ -391,6 +414,26 @@ describe("Smissmas rewards", () => {
 		]);
 		expect(ledger()).toHaveLength(0);
 		expect(owned()).toHaveLength(0);
+	});
+
+	test("the Collector level counts the stamps, and still does after the holiday", async () => {
+		expect(await medalPoints()).toBe(0);
+		await accepted(finished(SMISSMAS_IDS));
+		const all = SMISSMAS_IDS.length * COLLECTOR_POINTS.medal;
+		expect(await medalPoints()).toBe(all);
+		// The contracts left the board, and no game server reports them.
+		setClock(FEBRUARY);
+		await accepted([]);
+		expect(await medalPoints()).toBe(all);
+	});
+
+	test("the portal hands the signed-in merc the kept stamps", async () => {
+		await accepted(finished(["smissmas-naughty-list"]));
+		setClock(FEBRUARY);
+		await accepted([]);
+		expect(await portalStamps()).toBeUndefined();
+		authSession = { user: merc };
+		expect(await portalStamps()).toEqual(["smissmas-naughty-list"]);
 	});
 
 	test("the Santa hat is owned once, by pass level 10 and by the contract", async () => {

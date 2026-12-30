@@ -67,7 +67,7 @@ The same notifications, sent to a merc's own browsers while renown.tf is closed.
 Same admin role as `/api/renown/admin/config`.
 
 - `GET /api/renown/admin/announcements` answers `{ announcements }`, every one, newest first, also the ones taken down. Each has `updatedAt`, the version a change is made from.
-- `POST /api/renown/admin/announcements` with an `AnnouncementDraft`, checked by `announcementDraftProblem`. A null `startsAt` starts it now; a null `endsAt` runs it until taken down. Answers 201 with `{ announcement }`. An optional `key` (a UUID, one per draft on the page) becomes its id: the same post sent again answers the announcement that is there, and another draft under a used key is refused with 409.
+- `POST /api/renown/admin/announcements` with an `AnnouncementDraft`, checked by `announcementDraftProblem`. A null `startsAt` starts it now; a null `endsAt` runs it until taken down. Answers 201 with `{ announcement }`. An optional `key` (a UUID, one per draft on the page) becomes its id: the same post sent again answers the announcement that is there, and another draft under a used key is refused with 409. The page keeps what is typed, with its key, for the signed-in account in that tab until it is posted. Edit has a form of its own, so a new announcement that is half written waits behind it.
 - `PATCH /api/renown/admin/announcements/:id` with any fields of the draft and the `updatedAt` that was read. The changed draft is checked again. When the announcement was changed or taken down since, nothing is saved: 409 with a message, and the page shows the newest version.
 - `DELETE /api/renown/admin/announcements/:id` takes it down: its end is set to now and the record stays.
 

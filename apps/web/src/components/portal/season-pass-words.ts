@@ -60,16 +60,37 @@ export function claimsClosedLine(source: SeasonPassSource): string | null {
 	}
 }
 
-/** What a round of claims came to: `name` is the first reward asked for. */
+/** The rewards a round left on the track, and why the first one was refused. */
+function keptWords(
+	asked: number,
+	kept: readonly { name: string; reason: string }[]
+): string {
+	const reason = kept[0]?.reason ?? "";
+	return asked === 1
+		? reason
+		: `Still on the track: ${kept.map(({ name }) => name).join(", ")}. ${reason}`;
+}
+
+/**
+ * What a round of claims came to: `name` is the first reward asked for, `kept`
+ * the ones the pass refused.
+ */
 export function claimedWords(
 	done: number,
 	asked: number,
-	name: string
+	name: string,
+	kept: readonly { name: string; reason: string }[] = []
 ): string {
+	const failed = done + kept.length < asked;
+	if (kept.length > 0) {
+		const claimed = done > 0 ? `Claimed ${done} of ${asked} rewards. ` : "";
+		const rest = failed ? " Try the rest again in a moment." : "";
+		return `${claimed}${keptWords(asked, kept)}${rest}`;
+	}
 	if (done === 0) {
 		return "That claim did not go through. Try again in a moment.";
 	}
-	if (done < asked) {
+	if (failed) {
 		return `Claimed ${done} of ${asked} rewards. Try the rest again in a moment.`;
 	}
 	return done === 1 ? `Claimed: ${name}` : `Claimed ${done} rewards`;

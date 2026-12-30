@@ -203,14 +203,11 @@ describe("Support chat on the page", () => {
 		expect(html).toContain("Show more</button>");
 	});
 
-	test("a visitor gets the sign-in step and the way back", () => {
-		const html = renderToStaticMarkup(
-			<SupportSignIn after="Then open the menu." why="Sign in first." />
-		);
+	test("a visitor gets the sign-in step", () => {
+		const html = renderToStaticMarkup(<SupportSignIn why="Sign in first." />);
 		expect(html).toContain("Sign in with Steam");
 		expect(html).toContain('href="/login"');
 		expect(html).toContain('href="/report"');
-		expect(html).toContain("Then open the menu.");
 	});
 
 	test("a ticket's address holds a number", () => {

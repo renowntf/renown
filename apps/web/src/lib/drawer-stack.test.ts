@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { placeDrawer } from "@renown/ui/hooks/use-back";
 import { drawerStack, drawersIn } from "@renown/ui/lib/drawer-stack";
 
 /** One tab as a browser runs it: a step back lands a moment later, after
@@ -125,6 +126,44 @@ describe("Back closes a phone drawer", () => {
 		page.run();
 		expect(page.at()).toBe(0);
 		expect(page.own).toEqual([true]);
+	});
+});
+
+describe("a drawer that waits for an answer", () => {
+	test("Back leaves it open, and closes it once the answer came", () => {
+		const page = tab();
+		let held = true;
+		let open = true;
+		const gone = placeDrawer(
+			page.stack,
+			() => {
+				open = false;
+			},
+			() => held
+		);
+		page.back();
+		page.run();
+		expect([open, page.at(), page.drawers()]).toEqual([true, 1, 1]);
+		held = false;
+		page.back();
+		gone();
+		page.run();
+		expect([open, page.at(), page.drawers()]).toEqual([false, 0, 0]);
+	});
+
+	test("closed by the page after such a Back, its entry goes too", () => {
+		const page = tab();
+		const gone = placeDrawer(
+			page.stack,
+			() => {
+				// The page closes it itself.
+			},
+			() => true
+		);
+		page.back();
+		gone();
+		page.run();
+		expect([page.at(), page.drawers()]).toEqual([0, 0]);
 	});
 });
 

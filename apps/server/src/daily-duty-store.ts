@@ -19,7 +19,7 @@ import {
 	type StoredDailyDuty,
 	validDate,
 } from "./daily-duty-model";
-import { punchDailyDuty } from "./daily-duty-punch";
+import { payOwedPunch, punchDailyDuty } from "./daily-duty-punch";
 import { insertOnce } from "./lib/mongo-once";
 import { whole } from "./lib/stored-values";
 import { Database } from "./services/database";
@@ -41,6 +41,8 @@ import { Database } from "./services/database";
 //   lives on; with none it starts over. The best streak is never lost.
 // - Two punches at once count once: the write only goes through while the
 //   stored last day is still the one the request read.
+// - A punch whose pay failed keeps its day in `unpaidDay`. The next punch or
+//   the next read of the card pays it (payOwedPunch), once.
 //
 // Everything is earned, never sold, and nothing touches combat.
 //
@@ -70,16 +72,32 @@ export async function readDailyDuty(
 	const stored = await db
 		.collection<StoredDailyDuty>(DAILY_DUTY)
 		.findOne({ _id: steamId });
+	// The card shows also when the pay fails again: the next read tries it.
+	await payOwedPunch(db, stored, now, values).catch(() => null);
 	return dutyAnswer(stored, now, values);
 }
 
-/**
- * Puts one Contract Reroll in the merc's pocket, the one the star days fill
- * (the season pass pays them too). False when the pocket is full.
- */
-export async function addDutyReroll(
+/** Whether the merc's pocket takes `amount` more Contract Rerolls. */
+export async function hasRerollRoom(
 	db: Db,
 	steamId: string,
+	amount: number,
+	values: TunableValues = DEFAULT_TUNABLES
+): Promise<boolean> {
+	const stored = await db
+		.collection<StoredDailyDuty>(DAILY_DUTY)
+		.findOne({ _id: steamId });
+	return whole(stored?.rerolls) + amount <= values.dailyDuty.maxRerolls;
+}
+
+/**
+ * Puts Contract Rerolls in the merc's pocket, the one the star days fill (the
+ * season pass pays them too). False, and none added, when they do not all fit.
+ */
+export async function addDutyRerolls(
+	db: Db,
+	steamId: string,
+	amount: number,
 	now: Date,
 	values: TunableValues = DEFAULT_TUNABLES
 ): Promise<boolean> {
@@ -87,8 +105,8 @@ export async function addDutyReroll(
 	const { _id, ...empty } = emptyDuty(steamId, now);
 	await insertOnce(duties, steamId, empty);
 	const added = await duties.updateOne(
-		{ _id: steamId, rerolls: { $lt: values.dailyDuty.maxRerolls } },
-		{ $inc: { rerolls: 1 }, $set: { updatedAt: now } }
+		{ _id: steamId, rerolls: { $lte: values.dailyDuty.maxRerolls - amount } },
+		{ $inc: { rerolls: amount }, $set: { updatedAt: now } }
 	);
 	return added.modifiedCount === 1;
 }

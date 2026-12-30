@@ -52,9 +52,10 @@ import { seasonInForce } from "./tunables-store";
 //   $setOnInsert (as contract-payout-store.ts does), so a reward is struck
 //   once. Its items go into the merc's wallet with $addToSet, so an item the
 //   season pass already paid (the Santa hat at level 10) is never owned
-//   twice. The medal and the stamp have no store of their own (the
-//   Collector store counts map stamps from clears); the document keeps them,
-//   and the site draws both from the completed contract.
+//   twice. The medal and the stamp have no store of their own: the document
+//   keeps them. The Collector level counts the stamps from here, and the
+//   portal answer hands them to the site's Book (`readSmissmasStamps`), so
+//   both still have them once the contracts have left the season board.
 
 export const SMISSMAS_REWARD_LEDGER = "renown_smissmas_rewards";
 
@@ -73,6 +74,9 @@ export interface StoredSmissmasReward {
 	struckAt: Date;
 	year: number;
 }
+
+/** Most ledger documents read for one merc. */
+const LEDGER_LIMIT = 500;
 
 const THEME_OF_PASS: Readonly<Record<BattlePassThemeId, SeasonalThemeId>> = {
 	foundry: "foundry",
@@ -208,9 +212,27 @@ export function syncCheckContracts(
 	];
 }
 
-const SMISSMAS_IDS: ReadonlySet<string> = new Set(
+export const SMISSMAS_IDS: ReadonlySet<string> = new Set(
 	SMISSMAS_CONTRACTS.map((contract) => contract.id)
 );
+
+/**
+ * The Smissmas contracts whose stamp a merc has, from any year. A contract
+ * done in two years is one stamp, as it is one mount in the Book.
+ */
+export async function readSmissmasStamps(
+	db: Db,
+	steamId: string
+): Promise<string[]> {
+	const paid = await db
+		.collection<StoredSmissmasReward>(SMISSMAS_REWARD_LEDGER)
+		.find({ steamId })
+		.limit(LEDGER_LIMIT)
+		.toArray();
+	return [...new Set(paid.map((entry) => entry.contractId))].filter((id) =>
+		SMISSMAS_IDS.has(id)
+	);
+}
 
 /** What one Smissmas contract pays besides its medal. */
 function rewardOf(contractId: string): { items: string[]; stamp: string } {

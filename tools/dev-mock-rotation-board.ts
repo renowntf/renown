@@ -100,6 +100,26 @@ export function weeklyOperations(week: string): MockContract[] {
 		);
 }
 
+/** A new operation for a reroll: one that is not on the board this week. */
+export function weeklyReplacement(
+	week: string,
+	taken: readonly MockContract[],
+	count: number
+): MockContract {
+	const random = mulberry32(`renown-weekly-reroll-${week}-${count}`);
+	const open = WEEKLY_POOL.filter(
+		(template) =>
+			!taken.some((contract) => contract.id.endsWith(`-${template.key}`))
+	);
+	const template = choose(random, open.length > 0 ? open : WEEKLY_POOL);
+	return build(
+		template,
+		random,
+		`weekly-${week}-r${count}-${template.key}`,
+		WEEKLY_BARS
+	);
+}
+
 /** A new order for a reroll: one whose kind is not on the board today. */
 export function replacement(
 	day: string,

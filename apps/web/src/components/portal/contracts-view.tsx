@@ -24,6 +24,7 @@ import {
 	CommunityBossHealth,
 	CommunityGoalBoard,
 } from "../community/community-goal-board";
+import { type PortalRecord, recordFailed } from "../record-state";
 import { NewMark } from "../shell/new-mark";
 import { scopesNew, useMarks } from "../shell/new-marks";
 import { ChargeMasteryBoard } from "./charge-mastery";
@@ -38,6 +39,7 @@ import {
 import { MissionContracts } from "./contracts-view-missions";
 import { SeasonContracts } from "./contracts-view-season";
 import { DailyDutyBoard } from "./daily-duty";
+import { RecordWait } from "./record-wait";
 import { AuthStrip } from "./shared";
 import { useContractsPlace } from "./use-contracts-place";
 import { useOpenTab } from "./use-open-tab";
@@ -46,11 +48,13 @@ import { WeaponMasteryBoard } from "./weapon-mastery";
 export function ContractsView({
 	authenticated,
 	initialTab,
+	record,
 	snapshot,
 }: {
 	authenticated: boolean;
 	/** The tab drawn before the address is read (tests render each one). */
 	initialTab?: ContractsTab;
+	record: PortalRecord;
 	snapshot: PortalSnapshot;
 }) {
 	const [tab, go] = useContractsPlace(initialTab);
@@ -120,6 +124,7 @@ export function ContractsView({
 				>
 					<ContractsPanel
 						authenticated={authenticated}
+						record={record}
 						snapshot={snapshot}
 						tab={tab}
 					/>
@@ -131,13 +136,20 @@ export function ContractsView({
 
 function ContractsPanel({
 	authenticated,
+	record,
 	snapshot,
 	tab,
 }: {
 	authenticated: boolean;
+	record: PortalRecord;
 	snapshot: PortalSnapshot;
 	tab: ContractsTab;
 }) {
+	const counted = authenticated && record.state === "ready";
+	// Stands in for the contracts the snapshot counts, until it holds the
+	// merc's own counts. The other tabs ask the API for their own.
+	const wait =
+		authenticated && !counted ? <RecordWait record={record} /> : null;
 	switch (tab) {
 		case "community":
 			return <CommunityGoalBoard authenticated={authenticated} />;
@@ -152,29 +164,44 @@ function ContractsPanel({
 			);
 		case "missions":
 			return (
-				<MissionContracts authenticated={authenticated} snapshot={snapshot} />
+				wait ?? (
+					<MissionContracts authenticated={authenticated} snapshot={snapshot} />
+				)
 			);
 		case "mastery":
 			return (
 				<>
-					<ClassMasteryBoard
-						authenticated={authenticated}
-						snapshot={snapshot}
-					/>
-					<ChargeMasteryBoard
-						authenticated={authenticated}
-						snapshot={snapshot}
-					/>
+					{wait ?? (
+						<>
+							<ClassMasteryBoard
+								authenticated={authenticated}
+								snapshot={snapshot}
+							/>
+							<ChargeMasteryBoard
+								authenticated={authenticated}
+								snapshot={snapshot}
+							/>
+						</>
+					)}
 					<WeaponMasteryBoard authenticated={authenticated} />
 				</>
 			);
 		case "season":
 			return (
-				<SeasonContracts authenticated={authenticated} snapshot={snapshot} />
+				wait ?? (
+					<SeasonContracts authenticated={authenticated} snapshot={snapshot} />
+				)
 			);
 		default:
 			return (
-				<ConTrackerDesk authenticated={authenticated} snapshot={snapshot} />
+				<>
+					{recordFailed(record.state) ? wait : null}
+					<ConTrackerDesk
+						authenticated={authenticated}
+						counted={counted}
+						snapshot={snapshot}
+					/>
+				</>
 			);
 	}
 }

@@ -235,6 +235,37 @@ describe("a large or one-sided offer", () => {
 		expect(holdings(ada).bars).toBe(40);
 	});
 
+	test("that cannot be made is refused at once, without a wait", async () => {
+		await rules();
+		// Ben has 20 bars. Ada may ask for 50: she is not told what he has.
+		const ask = await offered(ada, ben, [], [bars(50)], "example-short-1");
+		expect(refused(await accept(ben, ask._id, now))).toBe(
+			"You do not have Australium bars free to trade."
+		);
+		expect(tradeRow(ask._id).waitsUntil).toBeNull();
+		expect(told(ada).join()).not.toContain("wants to accept");
+		expect(told(ben).join()).not.toContain("Accept it again");
+	});
+
+	test("does not wait for one merc when the other cannot pay", async () => {
+		await rules();
+		const one = await offered(ada, ben, [bars(30)], [], "example-short-2");
+		expect(refused(await accept(ben, one._id, now))).toBeNull();
+		// Ada passes what a merc gives away in a day, and Cal has only 50 bars.
+		const two = await offered(
+			ada,
+			cal,
+			[bars(70)],
+			[bars(55)],
+			"example-short-3"
+		);
+		expect(refused(await accept(cal, two._id, now))).toBe(
+			"You do not have Australium bars free to trade."
+		);
+		expect(tradeRow(two._id).waitsUntil).toBeNull();
+		expect(told(ada).join()).not.toContain("wants to accept");
+	});
+
 	test("an even swap does not wait", async () => {
 		await rules();
 		const swap = await offered(

@@ -7,6 +7,7 @@ import {
 	isChargeMasteryId,
 	parseShowcaseKey,
 	type RenownAdminConfig,
+	SEASON_CONTRACTS,
 	SERVICE_BADGE_MAX_YEARS,
 	showcaseKey,
 } from "@renown/game-data";
@@ -20,9 +21,13 @@ import {
 } from "./achievement-store";
 import { readCollectorInputs, readCollectorStanding } from "./collector-store";
 import { inventoryFromProgress, type StoredServerProgress } from "./domain";
-import { isRecord } from "./lib/stored-values";
 import { readClassMastery } from "./mastery-store";
 import { readEarlyRewardsOf } from "./recruit-drive";
+import {
+	completedContracts,
+	readPaidSeasonContracts,
+	seasonMedals,
+} from "./season-medals";
 import { readServiceStanding } from "./service-store";
 import { Database } from "./services/database";
 import type { StoredProfile } from "./store";
@@ -237,7 +242,7 @@ export async function readShowcaseOwnership(
 			stamps: new Set(),
 		};
 	}
-	const [achievements, inputs, collector, mastery, early, rows] =
+	const [achievements, inputs, collector, mastery, early, rows, paid] =
 		await Promise.all([
 			readAchievementProgress(
 				db,
@@ -253,6 +258,7 @@ export async function readShowcaseOwnership(
 				.find({ steamId })
 				.limit(PROGRESS_LIMIT)
 				.toArray(),
+			readPaidSeasonContracts(db, steamId),
 		]);
 
 	const coins = new Map<string, number>();
@@ -262,27 +268,24 @@ export async function readShowcaseOwnership(
 		}
 	}
 
-	// Season medals: the badge of every season contract completed.
-	const completed = new Set<string>();
+	// Season medals: the badge of every season contract completed, in any
+	// season (season-medals.ts).
+	const completed = new Set(
+		seasonMedals(paid, rows, rules.seasonIds).map((medal) => medal.contractId)
+	);
 	const spells = new Set<string>();
 	for (const row of rows) {
 		for (const spell of inventoryFromProgress(row).spellTokens) {
 			spells.add(spell);
 		}
-		const contracts = (row as unknown as Record<string, unknown>).contracts;
-		if (Array.isArray(contracts)) {
-			for (const contract of contracts) {
-				if (
-					isRecord(contract) &&
-					contract.completed === true &&
-					typeof contract.id === "string"
-				) {
-					completed.add(contract.id);
-				}
-			}
+		for (const id of completedContracts(row)) {
+			completed.add(id);
 		}
 	}
-	for (const entry of config.seasonContracts) {
+	const offBoard = SEASON_CONTRACTS.filter(
+		(contract) => !rules.seasonIds.has(contract.id)
+	);
+	for (const entry of [...config.seasonContracts, ...offBoard]) {
 		const badge = entry.badge ?? entry.reward?.badge ?? "";
 		if (entry.id && badge && completed.has(entry.id)) {
 			badges.add(badge);

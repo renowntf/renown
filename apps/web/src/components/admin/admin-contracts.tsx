@@ -4,12 +4,17 @@
 // live bonus event, each as JSON in a fold-out of its own, closed on open.
 // Under an open editor one line says whether it reads. The text is an edit
 // of the season like any other: the area's bar saves it, and a text that
-// does not read is never saved.
+// does not read, or an empty list, is never saved.
 
 import type { RenownAdminConfig } from "@renown/game-data";
 
 import { LoadFailed, LoadWait } from "./admin-wait";
-import { EDITORS, editorText, entryCount, jsonProblem } from "./season-changes";
+import {
+	EDITORS,
+	editorProblem,
+	editorText,
+	entryCount,
+} from "./season-changes";
 import { useSeason } from "./season-store";
 
 function Editor({
@@ -22,7 +27,7 @@ function Editor({
 	const { drafts, setDraft } = useSeason();
 	const text = drafts[key] ?? editorText(config, key);
 	const count = entryCount(text);
-	const problem = jsonProblem(text);
+	const problem = editorProblem(key, text);
 	return (
 		<details className="rn-staff__editor motion-details">
 			<summary>

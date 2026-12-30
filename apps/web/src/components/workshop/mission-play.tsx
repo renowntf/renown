@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { type ReactNode, useState } from "react";
 
+import { keepReturnPath } from "@/lib/return-path";
 import { useSession } from "@/lib/use-session";
 
 import { SteamGate } from "../link-steam-panel";
@@ -32,9 +33,9 @@ function Paper({ children }: Readonly<{ children: ReactNode }>) {
 	);
 }
 
-/** Asks before a server is taken or given back. It stays open with the
- * reason when the API refuses. */
-function AskSheet({
+/** Asks before a server is taken or given back. It stays open while the
+ * answer is on its way, and with the reason when the API refuses. */
+export function AskSheet({
 	busy,
 	children,
 	go,
@@ -63,7 +64,12 @@ function AskSheet({
 		}
 	};
 	return (
-		<PartySheet className="ws-play-sheet" label={title} onClose={onClose}>
+		<PartySheet
+			busy={busy}
+			className="ws-play-sheet"
+			label={title}
+			onClose={onClose}
+		>
 			<SheetHead label="Renown server" onClose={onClose}>
 				{title}
 			</SheetHead>
@@ -158,6 +164,26 @@ function Desk({ id, title }: Readonly<{ id: string; title: string }>) {
 	);
 }
 
+export function MissionPlaySignIn() {
+	return (
+		<Paper>
+			<p>
+				Sign in to play this mission with your party on a Renown server.{" "}
+				{WORTH_NOTHING}
+			</p>
+			<div className="ws-actions">
+				<Link
+					className="rn-btn rn-btn--go"
+					href="/login"
+					onClick={keepReturnPath}
+				>
+					Sign in
+				</Link>
+			</div>
+		</Paper>
+	);
+}
+
 export function MissionPlay({ id, title }: { id: string; title: string }) {
 	const session = useSession();
 	if (session.isPending) {
@@ -171,16 +197,6 @@ export function MissionPlay({ id, title }: { id: string; title: string }) {
 	return user ? (
 		<Desk id={id} key={user.id} title={title} />
 	) : (
-		<Paper>
-			<p>
-				Sign in to play this mission with your party on a Renown server.{" "}
-				{WORTH_NOTHING}
-			</p>
-			<div className="ws-actions">
-				<Link className="rn-btn rn-btn--go" href="/login">
-					Sign in
-				</Link>
-			</div>
-		</Paper>
+		<MissionPlaySignIn />
 	);
 }

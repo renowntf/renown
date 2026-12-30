@@ -31,6 +31,11 @@ import { whole } from "./lib/stored-values";
 // Punching the daily duty card (daily-duty-store.ts) and paying the punch:
 // the XP, the day's Australium bars and the star
 // day's items.
+//
+// The write that punches the day also marks its pay as owed (`unpaidDay`), and
+// the mark goes once the pay is written. A punch whose pay failed on the way is
+// paid by the merc's next punch or by the next read of the card. Every grant is
+// keyed by the day, so paying again adds only what is missing.
 
 /** The plugin pays at most this much XP for one grant (birthdays.inc). */
 const XP_GRANT_MAX = 1000;
@@ -168,8 +173,55 @@ function pocketSeen(stored: StoredDailyDuty): Record<string, number | null> {
 }
 
 /**
+ * Pays the punch of `unpaidDay` and takes the mark off. True for the call that
+ * took it off, so what counts a punch counts it once.
+ */
+async function settlePunch(
+	db: Db,
+	steamId: string,
+	unpaidDay: number,
+	punch: DutyPunch,
+	now: Date,
+	values: TunableValues
+): Promise<boolean> {
+	await payPunch(db, steamId, unpaidDay, punch, now, values);
+	const settled = await db
+		.collection<StoredDailyDuty>(DAILY_DUTY)
+		.updateOne({ _id: steamId, unpaidDay }, { $set: { unpaidDay: null } });
+	return settled.modifiedCount === 1;
+}
+
+/**
+ * Pays the last punch of a stored card when its pay is still owed. The punch
+ * when this call settled it, else null.
+ */
+export async function payOwedPunch(
+	db: Db,
+	stored: StoredDailyDuty | null,
+	now: Date,
+	values: TunableValues = DEFAULT_TUNABLES
+): Promise<DutyPunch | null> {
+	if (typeof stored?.unpaidDay !== "number") {
+		return null;
+	}
+	// Nothing changes the streak between a punch and its pay.
+	const day = whole(stored.streak);
+	const punch: DutyPunch = {
+		day,
+		reward: dutyStarOf(day, values),
+		slipsSpent: 0,
+		xp: dutyPunchXpWith(day, values),
+	};
+	const { _id: steamId, unpaidDay } = stored;
+	return (await settlePunch(db, steamId, unpaidDay, punch, now, values))
+		? punch
+		: null;
+}
+
+/**
  * Punches today's card. A second punch the same day changes nothing and
- * returns null. Missed days spend Late Slips first.
+ * returns null, unless the first one was never paid: then it pays it and
+ * returns it. Missed days spend Late Slips first.
  */
 export async function punchDailyDuty(
 	db: Db,
@@ -185,8 +237,10 @@ export async function punchDailyDuty(
 	for (let attempt = 0; attempt < 3; attempt++) {
 		const stored = await duties.findOne({ _id: steamId });
 		const duty = stored ?? emptyDuty(steamId, now);
+		// Before a new punch writes over the day it is for.
+		const owed = await payOwedPunch(db, stored, now, values);
 		if (duty.lastDay === today) {
-			return null;
+			return owed;
 		}
 		const asOf = dutyAsOf(duty, today, values);
 		const streak = asOf.streak + 1;
@@ -208,6 +262,7 @@ export async function punchDailyDuty(
 			slips: Math.min(asOf.slips + pocket.slips, caps.maxSlips),
 			streak,
 			total: whole(duty.total) + 1,
+			unpaidDay: today,
 			updatedAt: now,
 		};
 		if (stored) {
@@ -236,8 +291,9 @@ export async function punchDailyDuty(
 			slipsSpent: asOf.slipsSpent,
 			xp: dutyPunchXpWith(streak, values),
 		};
-		await payPunch(db, steamId, today, punch, now, values);
-		return punch;
+		return (await settlePunch(db, steamId, today, punch, now, values))
+			? punch
+			: null;
 	}
 	return null;
 }

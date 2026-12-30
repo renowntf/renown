@@ -12,12 +12,24 @@ import "../../styles/party.css";
 import "../../styles/admin/sheet.css";
 
 export function StaffSheet({
+	busy = false,
 	children,
 	onClose,
 	title,
-}: Readonly<{ children: ReactNode; onClose: () => void; title: string }>) {
+}: Readonly<{
+	/** The answer is on its way: the sheet stays open to show a refusal. */
+	busy?: boolean;
+	children: ReactNode;
+	onClose: () => void;
+	title: string;
+}>) {
 	return (
-		<PartySheet className="rn-staffsheet" label={title} onClose={onClose}>
+		<PartySheet
+			busy={busy}
+			className="rn-staffsheet"
+			label={title}
+			onClose={onClose}
+		>
 			<h2 className="rn-staffsheet__title">{title}</h2>
 			{/* The drawer stands outside the admin pages, so the fields' own
 			    rules come along with it. */}
@@ -48,7 +60,7 @@ export function StaffQuestion({
 	title: string;
 }>) {
 	return (
-		<StaffSheet onClose={onClose} title={title}>
+		<StaffSheet busy={busy} onClose={onClose} title={title}>
 			{children}
 			<div className="rn-staffsheet__buttons">
 				<button
@@ -59,7 +71,12 @@ export function StaffQuestion({
 				>
 					{act}
 				</button>
-				<button className="rn-btn" onClick={onClose} type="button">
+				<button
+					className="rn-btn"
+					disabled={busy}
+					onClick={onClose}
+					type="button"
+				>
 					{cancel}
 				</button>
 			</div>

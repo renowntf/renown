@@ -1,3 +1,4 @@
+import { emptyAdminListProblem } from "@renown/game-data";
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
@@ -6,7 +7,6 @@ import { logConfigSave } from "../config-log";
 import { readConfigToEdit, saveConfigOver } from "../config-store";
 import {
 	type AppEnv,
-	decode,
 	jsonBody,
 	orUnavailable,
 	refuse,
@@ -14,11 +14,7 @@ import {
 	route,
 } from "../http";
 import { softly } from "../lib/or-default";
-import {
-	adminConfigContractsProblem,
-	adminConfigSchema,
-	adminConfigTunablesProblem,
-} from "../schemas";
+import { adminConfigProblem, adminConfigSchema } from "../schemas";
 import {
 	savedVersion,
 	seasonDatesProblem,
@@ -28,6 +24,7 @@ import {
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
 import { saveTunables } from "../tunables-store";
+import { refuseUnreadTunables } from "../tunables-unread";
 
 const NOT_READ =
 	"The saved settings could not be read, so they are not shown. Nothing was changed.";
@@ -68,22 +65,16 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 				const version = savedVersion(sent);
 				// The answer's own fields come back with the config; they are not saved.
 				const body = withoutSeasonAnswer(sent);
-				// Name a broken bonus objective instead of the generic answer.
-				const contractsProblem = adminConfigContractsProblem(body);
-				if (contractsProblem) {
-					return yield* refuse(400, contractsProblem);
+				const parsed = adminConfigSchema.safeParse(body);
+				if (!parsed.success) {
+					return yield* refuse(400, adminConfigProblem(parsed.error.issues));
 				}
-				// And an out-of-range tunable or a broken boss edit by name.
-				const tunablesProblem = adminConfigTunablesProblem(body);
-				if (tunablesProblem) {
-					return yield* refuse(400, tunablesProblem);
+				const config = parsed.data;
+				// What was sent, not `config`: there a list left out is empty too.
+				const emptyProblem = emptyAdminListProblem(Object(body));
+				if (emptyProblem) {
+					return yield* refuse(400, `${emptyProblem} Nothing was saved.`);
 				}
-				const config = yield* decode(
-					adminConfigSchema,
-					body,
-					400,
-					"Invalid admin configuration"
-				);
 				const datesProblem = seasonDatesProblem(config.season);
 				if (datesProblem) {
 					return yield* refuse(400, datesProblem);
@@ -92,6 +83,7 @@ export function registerAdminRoutes(app: Hono<AppEnv>): void {
 				if (version === undefined) {
 					return yield* refuse(409, CHANGED_SINCE);
 				}
+				yield* refuseUnreadTunables(tunables);
 				// Always later than the version it replaces, so no two are the same.
 				const at = new Date(
 					Math.max(

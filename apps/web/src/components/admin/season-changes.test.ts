@@ -11,6 +11,7 @@ import {
 import {
 	changeCount,
 	changesLine,
+	editorProblem,
 	editorText,
 	entryCount,
 	jsonProblem,
@@ -136,11 +137,38 @@ describe("The contract editors", () => {
 	});
 
 	test("the texts that read go into what is saved", () => {
-		const answer = withDrafts(saved, { seasonContracts: "[]" });
-		expect("config" in answer && answer.config.seasonContracts).toEqual([]);
+		const seasonContracts = saved.seasonContracts.slice(0, 1);
+		const answer = withDrafts(saved, {
+			seasonContracts: JSON.stringify(seasonContracts),
+		});
+		expect("config" in answer && answer.config.seasonContracts).toEqual(
+			seasonContracts
+		);
 		expect("config" in answer && answer.config.contracts).toEqual(
 			saved.contracts
 		);
+	});
+
+	test("an empty list keeps the save back, by its name", () => {
+		expect(editorProblem("seasonContracts", "[]")).toStartWith(
+			"Season contracts: the list is empty."
+		);
+		expect(editorProblem("seasonContracts", "[")).toBe(
+			"Line 1 does not parse."
+		);
+		// No event is running, and no map has a contract: both are fine.
+		expect(editorProblem("featuredEvent", "null")).toBeNull();
+		expect(editorProblem("mapContracts", "{}")).toBeNull();
+		for (const [config, drafts, name] of [
+			[saved, { seasonContracts: "[]" }, "Season contracts"],
+			[{ ...saved, enabledMapIds: [] }, {}, "Maps in rotation"],
+			[{ ...saved, enabledAotRouteIds: [] }, {}, "AOT routes"],
+		] as const) {
+			const answer = withDrafts(config, drafts);
+			const problem = "problem" in answer ? answer.problem : "";
+			expect(problem).toStartWith(`${name}: the list is empty.`);
+			expect(problem).toEndWith("Nothing was saved.");
+		}
 	});
 
 	test("the closed line counts the entries", () => {

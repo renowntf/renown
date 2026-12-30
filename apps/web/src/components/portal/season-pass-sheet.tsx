@@ -126,7 +126,7 @@ function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 		if (ids.length === 0) {
 			return;
 		}
-		const { done, steam: needs } = await claim(ids);
+		const { done, kept, steam: needs } = await claim(ids);
 		if (needs) {
 			return;
 		}
@@ -134,7 +134,16 @@ function PassSheet({ authenticated, snapshot, steamId }: SeasonPassProps) {
 		const words = claimedWords(
 			done,
 			ids.length,
-			first ? itemName(first, seasonOver) : ""
+			first ? itemName(first, seasonOver) : "",
+			kept.map(({ reason, rewardId }) => {
+				const reward = rewards.find((entry) => entry.id === rewardId);
+				return {
+					name: reward
+						? `${itemName(reward, seasonOver)} (level ${reward.level})`
+						: rewardId,
+					reason,
+				};
+			})
 		);
 		if (done > 0) {
 			// Bars and items: the purse, the Store and the Loadout show them.

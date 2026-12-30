@@ -96,9 +96,9 @@ Body `{ "rewardId": "season-4-free-15-contract-reroll" }`. Answers the whole sta
 | 200 | Claimed, or claimed before (claiming twice is harmless). |
 | 400 | No such reward this season. |
 | 403 | A premium reward: the premium column is not open. |
-| 409 | The merc's level is below the reward's, or the account has no Steam sign-in. |
+| 409 | The merc's level is below the reward's, the daily duty pocket has no room for a Contract Reroll, or the account has no Steam sign-in. |
 
-On a claim the server pays the reward: the cosmetic (stamped with the season), the Australium bars, or the Contract Rerolls. It checks the reward against `passForSeason` of the season in force, never against anything the browser sends besides the id.
+On a claim the server pays the reward: the cosmetic (stamped with the season), the Australium bars, or the Contract Rerolls. It checks the reward against `passForSeason` of the season in force, never against anything the browser sends besides the id. A reroll that does not fit in the pocket is refused before the claim is written, so it can be claimed later. "Claim all" goes on past such a reward and names it.
 
 ### Example server
 

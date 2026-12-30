@@ -356,7 +356,9 @@ export function lostWorth(
 	return Math.max(0, tradeWorth(gives) - tradeWorth(gets));
 }
 
-/** What would stop a swap now. The steps check it all again as they write. */
+/** What would stop a swap now. The steps check it all again as they write.
+ * "gave-much" comes last: it only asks for a wait, and nobody waits a day for
+ * a swap that something else stops. */
 export async function swapProblem(
 	db: Db,
 	trade: StoredTrade,
@@ -364,6 +366,7 @@ export async function swapProblem(
 	now: Date
 ): Promise<TradeProblem | null> {
 	const limits = limitsNow(trade, rules, now);
+	let gaveMuch: TradeProblem | null = null;
 	for (const side of ["a", "b"] as const) {
 		const gives = givesOf(trade, side);
 		const steamId = trade[side];
@@ -376,7 +379,9 @@ export async function swapProblem(
 			gives,
 			givesOf(trade, otherSide(side))
 		);
-		if (passed) {
+		if (passed === "gave-much") {
+			gaveMuch ??= { code: passed, itemId: null, side };
+		} else if (passed) {
 			return { code: passed, itemId: null, side };
 		}
 		const problem =
@@ -401,5 +406,5 @@ export async function swapProblem(
 			return problem;
 		}
 	}
-	return null;
+	return gaveMuch;
 }

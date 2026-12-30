@@ -47,7 +47,7 @@ When a season ends, its pages stay in the book. Items that can no longer be earn
 The site reads the book from what the portal already sends. Three gaps are server work:
 
 1. **A found list.** Tokens are spent, so the Tokens page can only show what you hold today. The API should record the first time a player gets each item (item id and date) and keep it. Then a mount stays filled, and the info box can say "First found 3 Dec".
-2. **Past seasons.** Medals are read from this season's contracts. To keep old pages, the found list must hold season items after the season rolls over.
+2. **Past seasons.** Smissmas stamps are kept: the API reads them from `renown_smissmas_rewards`. Season medals are kept too: the API reads them from `renown_bar_ledger`, where each season contract pays once a season under the key `contract:<id>:season-<number>` (`apps/server/src/season-medals.ts`). Season grades are still read from this season's level.
 3. **Seal rewards.** Paying a title, bars and a Collector's item when a chapter fills needs the bar balance and owned items from Cosmetics and items.
 
 In game, the plugin can print one chat line when a mount fills: "New in your Collector's Book: Tank buster (No. 03)".

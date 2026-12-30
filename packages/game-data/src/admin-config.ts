@@ -62,6 +62,36 @@ export interface RenownAdminConfig {
 	tunables?: TunableOverrides;
 }
 
+/** The lists that read as the built-in ones when they are empty, by the name
+ * the Season pages give them. */
+const NEVER_EMPTY = {
+	contracts: "Mission contracts",
+	enabledAotRouteIds: "AOT routes",
+	enabledMapIds: "Maps in rotation",
+	enabledMissionIds: "Missions",
+	masteryContracts: "Mastery contracts",
+	seasonContracts: "Season contracts",
+	seasonPassRewards: "Season pass rewards",
+} as const satisfies Partial<Record<keyof RenownAdminConfig, string>>;
+
+const NO_AOT =
+	" To keep AOT routes out of the rotation, set the rotation pool on Playlists to Stock MvM first.";
+
+/** The list that keeps a config from being saved because it is empty, in
+ * words, or null. A list that is left out is fine. */
+export function emptyAdminListProblem(config: object): string | null {
+	const lists = config as Readonly<Record<string, unknown>>;
+	for (const [key, name] of Object.entries(NEVER_EMPTY)) {
+		const list = lists[key];
+		if (Array.isArray(list) && list.length === 0) {
+			return `${name}: the list is empty. Keep at least one in it, because an empty list brings the built-in list back.${
+				key === "enabledAotRouteIds" ? NO_AOT : ""
+			}`;
+		}
+	}
+	return null;
+}
+
 export const DEFAULT_OPERATION_CONFIG: OperationConfig = {
 	dailyExpeditionCount: 2,
 	maxPlayers: 6,

@@ -50,20 +50,26 @@ export function Face({
 /** The sheet's own way to close, for its Close button: on a phone the
  * drawer slides away first. */
 const SheetClose = createContext<(() => void) | null>(null);
+/** True while the sheet around it must stay open. */
+const SheetBusy = createContext(false);
 
 /**
  * The sheet the friends list, the mission picker, the settings and the menu
  * open in. On a phone it is the site's bottom drawer; on a wider screen a
  * modal sheet on the browser's own dialog, so focus stays inside it, Escape
  * closes it and so does a click on the dimmed page around it. The owner
- * renders it only while it is open.
+ * renders it only while it is open. While `busy` nothing the visitor does
+ * closes it, so the answer to what they sent is never lost.
  */
 export function PartySheet({
+	busy = false,
 	children,
 	className,
 	label,
 	onClose,
 }: {
+	/** What the visitor sent from the sheet is on its way. */
+	busy?: boolean;
 	children: ReactNode;
 	className?: string;
 	label: string;
@@ -77,13 +83,19 @@ export function PartySheet({
 	}, []);
 	if (!phone) {
 		return (
-			<WideSheet className={className} label={label} onClose={onClose}>
-				{children}
+			<WideSheet
+				busy={busy}
+				className={className}
+				label={label}
+				onClose={onClose}
+			>
+				<SheetBusy.Provider value={busy}>{children}</SheetBusy.Provider>
 			</WideSheet>
 		);
 	}
 	return (
 		<Credenza
+			held={busy}
 			onClosed={sheet.onClosed}
 			onOpenChange={sheet.onOpenChange}
 			open={sheet.open}
@@ -91,7 +103,9 @@ export function PartySheet({
 			<CredenzaContent className={`pt-sheet ${className ?? ""}`}>
 				<CredenzaTitle className="sr-only">{label}</CredenzaTitle>
 				<SheetClose.Provider value={sheet.close}>
-					<div className="rn-paper pt-sheet__body">{children}</div>
+					<SheetBusy.Provider value={busy}>
+						<div className="rn-paper pt-sheet__body">{children}</div>
+					</SheetBusy.Provider>
 				</SheetClose.Provider>
 			</CredenzaContent>
 		</Credenza>
@@ -99,11 +113,13 @@ export function PartySheet({
 }
 
 function WideSheet({
+	busy,
 	children,
 	className,
 	label,
 	onClose,
 }: {
+	busy: boolean;
 	children: ReactNode;
 	className?: string;
 	label: string;
@@ -124,20 +140,32 @@ function WideSheet({
 	}, []);
 	return (
 		// biome-ignore lint/a11y/useKeyWithClickEvents: Escape closes a dialog by itself; the click is for the dimmed page around it
+		// biome-ignore lint/a11y/noNoninteractiveElementInteractions: a dialog's own close and cancel events
 		<dialog
 			aria-label={label}
 			className={`pt-sheet ${className ?? ""}`}
+			onCancel={(event) => {
+				if (busy && event.target === ref.current) {
+					event.preventDefault();
+				}
+			}}
 			onClick={(event) => {
-				if (event.target === ref.current) {
+				if (!busy && event.target === ref.current) {
 					close.current();
 				}
 			}}
 			// A stray close event from an earlier mount (React mounts twice in
 			// development) arrives after the sheet is open again: ignore it.
 			onClose={() => {
-				if (!ref.current?.open) {
-					close.current();
+				if (ref.current?.open) {
+					return;
 				}
+				if (busy && ref.current) {
+					// A second Escape closes it whatever onCancel says.
+					ref.current.showModal();
+					return;
+				}
+				close.current();
 			}}
 			ref={ref}
 		>
@@ -160,9 +188,11 @@ export function SheetHead({
 	onClose: () => void;
 }) {
 	const slide = useContext(SheetClose);
+	const busy = useContext(SheetBusy);
 	const close = (
 		<button
 			className="rn-btn rn-btn--sm"
+			disabled={busy}
 			onClick={slide ?? onClose}
 			type="button"
 		>

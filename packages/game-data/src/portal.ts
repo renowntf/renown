@@ -71,6 +71,13 @@ import {
 } from "./tokens";
 import { WORKSHOP_MISSIONS } from "./workshop";
 
+/** A season medal a merc has: the contract that paid it, and its season. */
+export interface SeasonMedal {
+	contractId: string;
+	/** The season's number. The same contract comes back every season. */
+	season: number;
+}
+
 export interface PortalSnapshot {
 	activity: readonly ActivityServer[];
 	aotRoutes: readonly AotRouteDefinition[];
@@ -100,9 +107,19 @@ export interface PortalSnapshot {
 	season: SeasonConfig;
 	seasonalTheme: SeasonalThemeDefinition;
 	seasonContracts: readonly SeasonContractDefinition[];
+	/**
+	 * The season medals the signed-in merc has, of this season and earlier
+	 * ones. Absent for a guest, and while the API cannot read them.
+	 */
+	seasonMedals?: readonly SeasonMedal[];
 	/** The track; premium items only while the season shows that column. */
 	seasonPassRewards: readonly ShownSeasonPassReward[];
 	shopItems: readonly ShopItem[];
+	/**
+	 * The Smissmas contracts whose stamp the signed-in merc has, from any
+	 * year. Absent for a guest, and while the API cannot read them.
+	 */
+	smissmasStamps?: readonly string[];
 	spellShop: readonly SpellShopItem[];
 	spells: readonly SpellDefinition[];
 	today: DailyRotation;

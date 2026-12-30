@@ -184,7 +184,7 @@ function TodayList({
 					</button>
 				</h3>
 				<BoardContracts
-					authenticated={authenticated}
+					authenticated={authenticated && recordReady}
 					limit={3}
 					live={live}
 					snapshot={snapshot}

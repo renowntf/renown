@@ -189,10 +189,7 @@ export function SupportChat() {
 			</p>
 			{isPending ? <SupportWait /> : null}
 			{isPending || session?.user ? null : (
-				<SupportSignIn
-					after="After signing in, open the menu and pick Chat with support."
-					why="Sign in first, so that only you can read the answer."
-				/>
+				<SupportSignIn why="Sign in first, so that only you can read the answer." />
 			)}
 			{/* Another account starts with nothing of the one before. */}
 			{session?.user ? (

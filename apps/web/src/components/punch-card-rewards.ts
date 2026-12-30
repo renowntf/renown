@@ -15,7 +15,8 @@
 //
 // The API never says a banner was used: the game server takes it at the start
 // of the merc's next mission and `bannerPlanted` goes back to false. This
-// device remembers seeing it planted, so it can say the banner flew.
+// device remembers seeing it planted, so it can say the banner flew. It
+// remembers that per account: two mercs can share one browser.
 
 import { env } from "@renown/env/web";
 import { DUTY_MAX_BANNERS, DUTY_MAX_REROLLS } from "@renown/game-data";
@@ -50,8 +51,9 @@ const BANNER_PATH = "/api/renown/daily-duty/banner";
 const PLANTED_POLL_MS = 60_000;
 /** How long "Flown" stays on the pocket after the banner went up. */
 const FLOWN_SHOWN_MS = 3 * 86_400_000;
-const PLANTED_KEY = "renown:banner-planted";
-const FLOWN_KEY = "renown:banner-flown";
+/** With the account's id: when this device saw its banner up, and fly. */
+const PLANTED_KEY = "renown:banner-planted:";
+const FLOWN_KEY = "renown:banner-flown:";
 
 function whole(value: unknown, max: number): number {
 	return typeof value === "number" && Number.isFinite(value) && value > 0
@@ -170,25 +172,32 @@ function writeStore(key: string, at: number | null) {
 }
 
 /**
- * Notes a fresh answer against what this device saw before. Returns when
- * the last banner flew, if that was recently enough to say so.
+ * Notes a fresh answer against what this device saw of the same account
+ * before. Returns when its last banner flew, if that was recently enough to
+ * say so.
  */
-function noteBanner(pocket: StreakPocket, now: number): number | null {
+export function noteBanner(
+	userId: string,
+	pocket: StreakPocket,
+	now: number
+): number | null {
+	const plantedKey = PLANTED_KEY + userId;
+	const flownKey = FLOWN_KEY + userId;
 	if (pocket.bannerPlanted) {
-		if (readStore(PLANTED_KEY) === null) {
-			writeStore(PLANTED_KEY, now);
+		if (readStore(plantedKey) === null) {
+			writeStore(plantedKey, now);
 		}
 		return null;
 	}
-	if (readStore(PLANTED_KEY) !== null) {
+	if (readStore(plantedKey) !== null) {
 		// Seen planted, now down: the game server took it for a mission.
-		writeStore(PLANTED_KEY, null);
-		writeStore(FLOWN_KEY, now);
+		writeStore(plantedKey, null);
+		writeStore(flownKey, now);
 		return now;
 	}
-	const flown = readStore(FLOWN_KEY);
+	const flown = readStore(flownKey);
 	if (flown !== null && now - flown > FLOWN_SHOWN_MS) {
-		writeStore(FLOWN_KEY, null);
+		writeStore(flownKey, null);
 		return null;
 	}
 	return flown;
@@ -197,8 +206,12 @@ function noteBanner(pocket: StreakPocket, now: number): number | null {
 /**
  * The signed-in merc's pocket. `refreshKey` changes when the card changes
  * (a punch can pay a banner or a reroll), so the pocket reads it again.
+ * `userId` is null until the session has answered: nothing is noted then.
  */
-export function useStreakPocket(refreshKey: string): {
+export function useStreakPocket(
+	refreshKey: string,
+	userId: string | null
+): {
 	flownAt: number | null;
 	plant: () => Promise<PlantResult>;
 	planting: boolean;
@@ -213,11 +226,14 @@ export function useStreakPocket(refreshKey: string): {
 	const [asked, setAsked] = useState(0);
 	const plantingRef = useRef(false);
 
-	const take = useCallback((next: StreakPocket) => {
-		setPocket(next);
-		setStatus("ready");
-		setFlownAt(noteBanner(next, Date.now()));
-	}, []);
+	const take = useCallback(
+		(next: StreakPocket) => {
+			setPocket(next);
+			setStatus("ready");
+			setFlownAt(userId ? noteBanner(userId, next, Date.now()) : null);
+		},
+		[userId]
+	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey and asked only trigger a new read
 	useEffect(() => {
@@ -288,8 +304,10 @@ export function useStreakPocket(refreshKey: string): {
 			}
 			const next = parseStreakPocket(await response.json().catch(() => null));
 			// A fresh plant starts a fresh story: no old "Flown" under it.
-			writeStore(FLOWN_KEY, null);
-			writeStore(PLANTED_KEY, Date.now());
+			if (userId) {
+				writeStore(FLOWN_KEY + userId, null);
+				writeStore(PLANTED_KEY + userId, Date.now());
+			}
 			if (next) {
 				take(next);
 			} else {
@@ -302,7 +320,7 @@ export function useStreakPocket(refreshKey: string): {
 			plantingRef.current = false;
 			setPlanting(false);
 		}
-	}, [refresh, take]);
+	}, [refresh, take, userId]);
 
 	return { flownAt, plant, planting, pocket, refresh, status };
 }

@@ -49,19 +49,49 @@ export function useBackState<T>(
 	return [value, set];
 }
 
+/** Gives an open drawer its history entry. Back closes it through `close`.
+ * While `held` says so it stays open instead, with a new entry for the next
+ * Back. Answers what to call when it has closed. */
+export function placeDrawer(
+	stack: Pick<ReturnType<typeof pageDrawers>, "open">,
+	close: () => void,
+	held: () => boolean
+): () => void {
+	const place = (): (() => void) =>
+		stack.open(() => {
+			if (held()) {
+				gone = place();
+			} else {
+				close();
+			}
+		});
+	let gone = place();
+	return () => gone();
+}
+
 /** While `active` (a drawer open on a phone), Back closes it through
- * `close` and the page stays. Closed any other way, its history entry is
- * taken off again. */
-export function useBackCloses(active: boolean, close: () => void): void {
+ * `close` and the page stays. While `held` too, Back leaves it open. Closed
+ * any other way, its history entry is taken off again. */
+export function useBackCloses(
+	active: boolean,
+	close: () => void,
+	held = false
+): void {
 	const shut = useRef(close);
 	shut.current = close;
+	const stays = useRef(held);
+	stays.current = held;
 	useEffect(() => {
 		if (!active) {
 			return;
 		}
 		// The drawer's entry has the page's key, so what the page keeps stays.
 		entryKey();
-		return pageDrawers().open(() => shut.current());
+		return placeDrawer(
+			pageDrawers(),
+			() => shut.current(),
+			() => stays.current
+		);
 	}, [active]);
 }
 

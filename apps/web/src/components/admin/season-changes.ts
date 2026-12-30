@@ -7,6 +7,7 @@ import {
 	adminWorkshopMapOn,
 	adminWorkshopMissionOn,
 	birthdayConfig,
+	emptyAdminListProblem,
 	MAPS,
 	MVM_MISSIONS,
 	type RenownAdminConfig,
@@ -208,8 +209,16 @@ export function jsonProblem(text: string): string | null {
 	}
 }
 
-/** The edited configuration with every editor's text read into it, or the
- *  name of the editor that does not read. */
+/** Why an editor's text cannot be saved: it does not parse, or its list is
+ *  empty. Null when it reads fine. */
+export function editorProblem(key: EditorKey, text: string): string | null {
+	return (
+		jsonProblem(text) ?? emptyAdminListProblem({ [key]: JSON.parse(text) })
+	);
+}
+
+/** The edited configuration with every editor's text read into it, or why it
+ *  cannot be saved: the editor that does not read, or a list that is empty. */
 export function withDrafts(
 	edited: RenownAdminConfig,
 	drafts: EditorDrafts
@@ -225,6 +234,10 @@ export function withDrafts(
 			return { problem: `${label}: ${problem} Nothing was saved.` };
 		}
 		next[key] = JSON.parse(text);
+	}
+	const empty = emptyAdminListProblem(next);
+	if (empty) {
+		return { problem: `${empty} Nothing was saved.` };
 	}
 	return { config: next as unknown as RenownAdminConfig };
 }

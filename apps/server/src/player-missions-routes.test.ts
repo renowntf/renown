@@ -353,6 +353,31 @@ describe("staff", () => {
 		expect((await request(`${SHARED}/${ID}`)).status).toBe(200);
 	});
 
+	test("put back only a page that staff took down", async () => {
+		const back = async () => {
+			const answer = await send("DELETE", TAKEDOWN);
+			const { error } = (await answer.json()) as { error?: string };
+			return [answer.status, error?.includes("did not take this page down")];
+		};
+		session = mod;
+		expect(await back()).toEqual([404, true]);
+		await shareOne();
+		session = ada;
+		await send("DELETE", `${MINE}/${ID}/share`);
+		session = mod;
+		// Its maker stopped sharing it: that is not for staff to undo.
+		expect(await back()).toEqual([404, true]);
+
+		session = ada;
+		await share();
+		session = mod;
+		await send("POST", TAKEDOWN, { reason: "Example reason" });
+		expect((await send("DELETE", TAKEDOWN)).status).toBe(200);
+		// Pressed again: the page is up, and it says there was nothing to do.
+		expect(await back()).toEqual([404, true]);
+		expect((await request(`${SHARED}/${ID}`)).status).toBe(200);
+	});
+
 	test("nobody else can, and a private draft is not theirs to close", async () => {
 		await shareOne();
 		for (const other of [null, ada, ben]) {

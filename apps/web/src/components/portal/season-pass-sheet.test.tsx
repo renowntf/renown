@@ -94,6 +94,16 @@ describe("a pass that has not answered offers no claim", () => {
 		expect(claimedWords(1, 3, "Test Hat")).toContain("Claimed 1 of 3");
 		expect(claimedWords(0, 3, "Test Hat")).toContain("did not go through");
 	});
+
+	test("a refused reward is named, with the reason", () => {
+		const reason = "Your pocket is full.";
+		const kept = [{ name: "Contract Reroll (level 15)", reason }];
+		expect(claimedWords(0, 1, "Contract Reroll", kept)).toBe(reason);
+		expect(claimedWords(2, 3, "Test Hat", kept)).toBe(
+			"Claimed 2 of 3 rewards. Still on the track: Contract Reroll (level 15). Your pocket is full."
+		);
+		expect(claimedWords(1, 4, "Test Hat", kept)).toContain("Try the rest");
+	});
 });
 
 describe("Renown Plus follows the season's premiumColumn switch", () => {

@@ -16,6 +16,8 @@ import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { useSession } from "@/lib/use-session";
+
 import { LinkSteamPanel } from "./link-steam-panel";
 import { goTo } from "./portal/store-nav";
 import { useStreakPocket } from "./punch-card-rewards";
@@ -213,7 +215,7 @@ function ContractRerolls({ rerolls }: { rerolls: number }) {
 				</p>
 				<p className="pc-pocket__line">
 					{rerolls > 0
-						? "Swap a daily order you do not fancy. Your free reroll of the day goes first."
+						? "Swap a daily order or a weekly operation you do not fancy. A daily order takes your free reroll first."
 						: `None held. Day ${REROLL_DAY} of every card pays one.`}
 				</p>
 			</div>
@@ -270,8 +272,10 @@ export function PunchCardPocket({
 	streak: number;
 	today: boolean;
 }) {
+	const { data: session } = useSession();
 	const { flownAt, plant, planting, pocket, refresh, status } = useStreakPocket(
-		`${streak}:${today}`
+		`${streak}:${today}`,
+		session?.user.id ?? null
 	);
 
 	async function onPlant(): Promise<boolean> {

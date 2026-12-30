@@ -40,10 +40,7 @@ function ForPlayer({ children }: Readonly<{ children: ReactNode }>) {
 			{children}
 		</div>
 	) : (
-		<SupportSignIn
-			after="After signing in, open your account and pick Your support tickets."
-			why="Sign in with the account you wrote from to read its tickets."
-		/>
+		<SupportSignIn why="Sign in with the account you wrote from to read its tickets." />
 	);
 }
 

@@ -1,0 +1,67 @@
+import { describe, expect, test } from "bun:test";
+
+import { claimInTurn } from "./season-pass-claims";
+import type { SeasonPassState } from "./season-pass-view";
+
+const FULL = "Your pocket for Contract Rerolls is full.";
+
+/** Claims `ids` from a pass that answers `refusals` for some of them. */
+async function claimAll(
+	ids: readonly string[],
+	refusals: Readonly<Record<string, () => Response>>
+) {
+	const claimed: string[] = [];
+	const sent: string[] = [];
+	const states: SeasonPassState[] = [];
+	const round = await claimInTurn(
+		ids,
+		(rewardId) => {
+			sent.push(rewardId);
+			const refusal = refusals[rewardId];
+			if (refusal) {
+				return Promise.resolve(refusal());
+			}
+			claimed.push(rewardId);
+			return Promise.resolve(
+				Response.json({ claimed, level: 40, seasonId: "season-1", xp: 0 })
+			);
+		},
+		(state) => states.push(state)
+	);
+	return { last: states.at(-1), round, sent };
+}
+
+describe("a round of season pass claims", () => {
+	test("goes on past a refused reward and says which one stays", async () => {
+		const { last, round, sent } = await claimAll(["hat", "reroll", "bars"], {
+			reroll: () => Response.json({ error: FULL }, { status: 409 }),
+		});
+		expect(sent).toEqual(["hat", "reroll", "bars"]);
+		expect(round).toEqual({
+			done: 2,
+			kept: [{ reason: FULL, rewardId: "reroll" }],
+			steam: null,
+		});
+		expect(last?.claimed).toEqual(["hat", "bars"]);
+	});
+
+	test("ends when the pass is not there", async () => {
+		const { round, sent } = await claimAll(["hat", "bars", "title"], {
+			bars: () => Response.json({ error: "Not available" }, { status: 503 }),
+		});
+		expect(sent).toEqual(["hat", "bars"]);
+		expect(round).toEqual({ done: 1, kept: [], steam: null });
+	});
+
+	test("ends when the account needs Steam", async () => {
+		const { round, sent } = await claimAll(["hat", "bars"], {
+			hat: () =>
+				Response.json(
+					{ code: "STEAM_REQUIRED", error: "Link", feature: "season-pass" },
+					{ status: 409 }
+				),
+		});
+		expect(sent).toEqual(["hat"]);
+		expect(round).toEqual({ done: 0, kept: [], steam: "season-pass" });
+	});
+});

@@ -163,7 +163,7 @@ async function errorReason(
 }
 
 const REROLL_WORDS = {
-	conflict: "That order cannot be rerolled now.",
+	conflict: "That contract cannot be rerolled now.",
 	failed: "Could not reroll. Try again in a minute.",
 	signIn: "Sign in again to reroll.",
 };
@@ -199,7 +199,7 @@ async function rerollOrder(
 		}
 		const answer = parseRerollAnswer(await response.json().catch(() => null));
 		if (!answer) {
-			return { ok: false, reason: "Could not read the new order." };
+			return { ok: false, reason: "Could not read the new contract." };
 		}
 		changes += 1;
 		if (state.rotation) {

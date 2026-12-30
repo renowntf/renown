@@ -10,6 +10,7 @@ import {
 	AOT_ROUTES,
 	adminWorkshopMapOn,
 	adminWorkshopMissionOn,
+	emptyAdminListProblem,
 	MAPS,
 	MVM_MISSIONS,
 	WORKSHOP_MAPS,
@@ -168,6 +169,19 @@ function toggleIn(
 	}));
 }
 
+/** Says that a pool has nothing ticked, before the save bar refuses it. */
+function EmptyPool({
+	config,
+	pool,
+}: Readonly<{ config: RenownAdminConfig; pool: PoolKey }>) {
+	const problem = emptyAdminListProblem({ [pool]: config[pool] });
+	return problem ? (
+		<p className="admin-section__note" role="alert">
+			{problem}
+		</p>
+	) : null;
+}
+
 /** /admin/season/maps: the maps in rotation and the Workshop's. */
 export function AdminMapsPage() {
 	return (
@@ -181,6 +195,7 @@ export function AdminMapsPage() {
 							</div>
 							<span>{config.enabledMapIds.length} enabled</span>
 						</div>
+						<EmptyPool config={config} pool="enabledMapIds" />
 						<div className="admin-choice-grid">
 							{MAPS.map((map) => (
 								<Choice
@@ -292,6 +307,8 @@ export function AdminMissionsPage() {
 						</div>
 						<span>{missionsOn(config)} enabled</span>
 					</div>
+					<EmptyPool config={config} pool="enabledMissionIds" />
+					<EmptyPool config={config} pool="enabledAotRouteIds" />
 					{missionMaps(config).map((map) => (
 						<MapMissions
 							config={config}

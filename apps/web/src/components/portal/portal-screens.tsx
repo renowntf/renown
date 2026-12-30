@@ -15,6 +15,7 @@ import { notFound } from "next/navigation";
 import type { ComponentProps } from "react";
 
 import { useAddressClosed } from "../board-gate";
+import type { PortalRecord } from "../record-state";
 import type { PortalTab } from "../shell/shell-tabs";
 import type { useTradeBoard } from "../use-trades";
 import type { ItemsView, TokenInventory } from "./items-view";
@@ -86,6 +87,8 @@ interface PortalScreenProps {
 	onTradePage: ItemsProps["onPageChange"];
 	onTradeTokens: ItemsProps["onTradeTokens"];
 	playlists: readonly PlaylistState[];
+	/** Whether the snapshot holds the visitor's own progress yet. */
+	record: PortalRecord;
 	/** The records screen on show: its path and query. */
 	recordsLocation: string;
 	snapshot: PortalSnapshot;
@@ -128,6 +131,7 @@ function TabScreen({
 	onTradePage,
 	onTradeTokens,
 	playlists,
+	record,
 	recordsLocation,
 	snapshot,
 	steamId,
@@ -217,11 +221,19 @@ function TabScreen({
 			);
 		case "contracts":
 			return (
-				<ContractsView authenticated={authenticated} snapshot={snapshot} />
+				<ContractsView
+					authenticated={authenticated}
+					record={record}
+					snapshot={snapshot}
+				/>
 			);
 		case "season":
 			return (
-				<SeasonEventView authenticated={authenticated} snapshot={snapshot} />
+				<SeasonEventView
+					authenticated={authenticated}
+					record={record}
+					snapshot={snapshot}
+				/>
 			);
 		case "shop":
 			return <LazyStoreView {...store} you={{ ...you, steamId }} />;

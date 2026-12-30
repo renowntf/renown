@@ -30,7 +30,13 @@ import { announceOnce, insertOnce, type RewardTaker } from "./lib/mongo-once";
 import { isRecord } from "./lib/stored-values";
 import { latestServerProgress } from "./progress-reads";
 import { ROBOT_LOG } from "./robot-log-store";
+import {
+	completedContracts,
+	readPaidSeasonContracts,
+	seasonMedals,
+} from "./season-medals";
 import { Database } from "./services/database";
+import { readSmissmasStamps, SMISSMAS_IDS } from "./smissmas-store";
 
 // The Collector level: what a merc's Collector's Book is worth, as a level
 // from 1 to 50, with a title at the milestone levels. The rules and the
@@ -40,7 +46,10 @@ import { Database } from "./services/database";
 // The Book is read from what game servers already report: progress rows
 // (season XP, spell tokens, upgrade tokens, completed contracts), completed
 // runs, the robot log, and the spell loadout (imprints bought). A merc with
-// rows from several game servers gets everything each of them reports.
+// rows from several game servers gets everything each of them reports. The
+// Smissmas stamps come from their ledger (smissmas-store.ts) and the season
+// medals from what their contracts paid (season-medals.ts), which keep them
+// after the holiday and the season.
 //
 // `renown_collector_milestones` holds one document per merc and milestone
 // level, keyed steamId:level. It is written once and never removed, so a
@@ -69,20 +78,6 @@ const IMPRINT_IDS: ReadonlySet<string> = new Set(
 	SPELL_SHOP_ITEMS.map((item) => item.id)
 );
 
-function completedContracts(row: unknown): string[] {
-	const contracts = isRecord(row) ? row.contracts : undefined;
-	if (!Array.isArray(contracts)) {
-		return [];
-	}
-	return contracts.flatMap((contract) =>
-		isRecord(contract) &&
-		contract.completed === true &&
-		typeof contract.id === "string"
-			? [contract.id]
-			: []
-	);
-}
-
 /** The season level a progress row reports, from its season XP. */
 function seasonLevelOf(row: StoredServerProgress): number {
 	const xp = isRecord(row.xp) ? row.xp : undefined;
@@ -96,21 +91,24 @@ export async function readCollectorInputs(
 	steamId: string,
 	rules: AchievementContractRules
 ): Promise<CollectorInputs> {
-	const [rows, clearedRuns, robotDocs, loadout, progress] = await Promise.all([
-		db
-			.collection<StoredServerProgress>("renown_server_progress")
-			.find({ steamId })
-			.limit(PROGRESS_LIMIT)
-			.toArray(),
-		db
-			.collection("renown_run_sessions")
-			.distinct("missionId", { completed: true, steamId }),
-		db.collection(ROBOT_LOG).find({ steamId }).limit(ROBOT_LIMIT).toArray(),
-		db
-			.collection<StoredSpellLoadout>("renown_spell_loadouts")
-			.findOne({ _id: steamId }),
-		latestServerProgress(db, steamId),
-	]);
+	const [rows, clearedRuns, robotDocs, loadout, progress, kept, paid] =
+		await Promise.all([
+			db
+				.collection<StoredServerProgress>("renown_server_progress")
+				.find({ steamId })
+				.limit(PROGRESS_LIMIT)
+				.toArray(),
+			db
+				.collection("renown_run_sessions")
+				.distinct("missionId", { completed: true, steamId }),
+			db.collection(ROBOT_LOG).find({ steamId }).limit(ROBOT_LIMIT).toArray(),
+			db
+				.collection<StoredSpellLoadout>("renown_spell_loadouts")
+				.findOne({ _id: steamId }),
+			latestServerProgress(db, steamId),
+			readSmissmasStamps(db, steamId),
+			readPaidSeasonContracts(db, steamId),
+		]);
 
 	const cleared = new Set<string>();
 	for (const missionId of clearedRuns) {
@@ -138,14 +136,16 @@ export async function readCollectorInputs(
 		}
 		seasonLevel = Math.max(seasonLevel, seasonLevelOf(row));
 	}
-	let medals = 0;
+	// A sync writes its stamps after the Collector level is read, so a contract
+	// it reports complete counts at once, as a season medal does.
+	const stamps = new Set(kept);
 	for (const id of completed) {
 		const mission = rules.missionOf.get(id);
 		if (mission !== undefined) {
 			cleared.add(mission);
 		}
-		if (rules.seasonIds.has(id)) {
-			medals += 1;
+		if (SMISSMAS_IDS.has(id)) {
+			stamps.add(id);
 		}
 	}
 	const imprints = new Set(
@@ -177,7 +177,7 @@ export async function readCollectorInputs(
 		clearedMissionIds: cleared,
 		imprints: imprints.size,
 		logged,
-		medals,
+		medals: stamps.size + seasonMedals(paid, rows, rules.seasonIds).length,
 		seasonLevel,
 		spells: spells.size,
 		tokens,

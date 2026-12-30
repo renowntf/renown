@@ -31,7 +31,11 @@ export function MissionTakedown({ down, id }: { down: boolean; id: string }) {
 		}
 		setDown(why !== null);
 		setReason("");
-		toast.success(why === null ? "The page is back." : "The page is down.");
+		toast.success(
+			why === null
+				? "The page is open again, while its maker shares it."
+				: "The page is down."
+		);
 	}
 
 	function takeDown(event: FormEvent) {

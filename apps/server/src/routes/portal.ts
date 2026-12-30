@@ -10,6 +10,7 @@ import {
 import { Clock, Effect } from "effect";
 import type { Hono } from "hono";
 
+import { achievementContractRules } from "../achievement-store";
 import { bestServerContracts, readServerRows } from "../contract-share";
 import {
 	playerProgressionFromProgress,
@@ -20,10 +21,14 @@ import { type AppEnv, requireSession, route } from "../http";
 import { readClassMastery } from "../mastery-store";
 import { readOwnProgress, xpSeason } from "../own-progress";
 import { mayPlay, playIsOpen, withoutConnectAddress } from "../play-gate";
+import { readSeasonMedals } from "../season-medals";
 import { Auth } from "../services/auth";
 import { BootstrapCache } from "../services/bootstrap-cache";
 import { Database } from "../services/database";
-import { withSeasonHolidayContracts } from "../smissmas-store";
+import {
+	readSmissmasStamps,
+	withSeasonHolidayContracts,
+} from "../smissmas-store";
 import {
 	findSteamIdForUser,
 	readActivityServers,
@@ -39,8 +44,10 @@ import { registerRunRoutes } from "./portal-runs";
 /**
  * The signed-in merc's own reads for the portal, side by side: their progress
  * with all their XP (own-progress.ts), each contract's best count on any of
- * their game servers, and their class mastery ranks. A failed mastery read leaves the ranks out, and
- * the site shows every class unranked.
+ * their game servers, their class mastery ranks, and the season medals and
+ * Smissmas stamps of their Collector's Book. A failed mastery read leaves the
+ * ranks out, and the site shows every class unranked. A failed read of the
+ * medals or the stamps leaves those out.
  */
 const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 	steamId: string | undefined,
@@ -48,7 +55,8 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 	nowMs: number
 ) {
 	const database = yield* Database;
-	const [latest, mastery, contracts] = yield* Effect.all(
+	const { seasonIds } = achievementContractRules(config);
+	const [latest, mastery, contracts, stamps, medals] = yield* Effect.all(
 		[
 			steamId
 				? readOwnProgress(steamId, config, nowMs)
@@ -67,10 +75,24 @@ const readPortalOwn = Effect.fn("readPortalOwn")(function* (
 						)
 						.pipe(Effect.orElseSucceed(() => undefined))
 				: Effect.succeed(undefined),
+			steamId
+				? database
+						.run((db) => readSmissmasStamps(db, steamId))
+						.pipe(Effect.orElseSucceed(() => undefined))
+				: Effect.succeed(undefined),
+			steamId
+				? database
+						.run((db) => readSeasonMedals(db, steamId, seasonIds))
+						.pipe(Effect.orElseSucceed(() => undefined))
+				: Effect.succeed(undefined),
 		],
 		{ concurrency: "unbounded" }
 	);
 	return {
+		book: {
+			...(medals ? { seasonMedals: medals } : {}),
+			...(stamps ? { smissmasStamps: stamps } : {}),
+		},
 		contracts,
 		latest,
 		mastery: mastery ? { classMastery: mastery.classMastery } : {},
@@ -137,7 +159,7 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 				const session = yield* auth.session(c.req.raw.headers);
 				if (session) {
 					const steamId = yield* findSteamIdForUser(session.user.id);
-					const { contracts, latest, mastery } = yield* readPortalOwn(
+					const { book, contracts, latest, mastery } = yield* readPortalOwn(
 						steamId,
 						config,
 						now
@@ -148,6 +170,7 @@ export function registerPortalRoutes(app: Hono<AppEnv>): void {
 					snapshot = {
 						...baseSnapshot,
 						...mastery,
+						...book,
 						defaultStats: latest
 							? playerStatsFromProgress(latest)
 							: baseSnapshot.defaultStats,

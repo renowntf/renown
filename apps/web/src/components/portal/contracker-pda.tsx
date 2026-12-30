@@ -212,6 +212,7 @@ function usePlating(authenticated: boolean, finished: number | null) {
 
 export function ConTracker({
 	authenticated,
+	counted,
 	now,
 	onPick,
 	pickedId,
@@ -221,6 +222,8 @@ export function ConTracker({
 	waiting = false,
 }: {
 	authenticated: boolean;
+	/** The snapshot holds the merc's own progress: the folders count it. */
+	counted: boolean;
 	/** Contracts the merc has finished, all time, or null while not known
 	 * (signed out, or the count has not answered): the plating follows it. */
 	finished?: number | null;
@@ -247,7 +250,7 @@ export function ConTracker({
 		},
 		[onPick]
 	);
-	const folders = useFolders(snapshot, authenticated, rotation, tv);
+	const folders = useFolders(snapshot, counted, rotation, tv);
 	const { folder, pick } = folders;
 	const pickNest = useCallback(
 		(id: string) => {
@@ -270,7 +273,7 @@ export function ConTracker({
 	}
 	const layout = mapLayout(daily.length, weekly.length);
 	const there = folder
-		? nestNeedle(authenticated, folder, folders.picked)
+		? nestNeedle(counted, folder, folders.picked)
 		: needleOf(authenticated, shown);
 	const needle = on ? there : null;
 
@@ -287,7 +290,7 @@ export function ConTracker({
 					<div className="ct-dev__screen" inert={!on} ref={listenForPings}>
 						{folder ? (
 							<NestScreen
-								authenticated={authenticated}
+								counted={counted}
 								folder={folder}
 								onBack={folders.back}
 								onOpen={folders.open}
@@ -337,6 +340,7 @@ export function ConTracker({
 				{on ? (
 					<PickedCard
 						authenticated={authenticated}
+						counted={counted}
 						folder={folder}
 						nest={folders.picked}
 						onOpenChange={setOpen}
@@ -356,6 +360,7 @@ export function ConTracker({
  * folders only has none. */
 function PickedCard({
 	authenticated,
+	counted,
 	folder,
 	nest,
 	onOpenChange,
@@ -364,6 +369,7 @@ function PickedCard({
 	shown,
 }: {
 	authenticated: boolean;
+	counted: boolean;
 	/** The folder on the glass, or null while it shows today's orders. */
 	folder: Folder | null;
 	/** The contract picked in that folder, if it holds any. */
@@ -378,7 +384,13 @@ function PickedCard({
 	if (folder) {
 		if (nest) {
 			({ title } = nest);
-			card = <NestSheet authenticated={authenticated} contract={nest} />;
+			card = (
+				<NestSheet
+					authenticated={authenticated}
+					contract={nest}
+					counted={counted}
+				/>
+			);
 		}
 	} else if (rotation) {
 		({ title } = shown);

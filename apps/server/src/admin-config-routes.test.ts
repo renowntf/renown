@@ -77,6 +77,80 @@ describe("Admin config: the read", () => {
 	});
 });
 
+describe("Admin config: a save that is refused says why", () => {
+	const refused = async (body: object) => {
+		const answer = await save({ ...body, version: null });
+		expect(answer.status).toBe(400);
+		expect(stored()).toBeUndefined();
+		return answer.error;
+	};
+	const rules = (over: object) => ({ operation: { ...operation, ...over } });
+
+	test("the rule it breaks", async () => {
+		expect(await refused(rules({ maxPlayers: 2, minPlayers: 4 }))).toBe(
+			"Minimum mercs cannot be more than Maximum mercs"
+		);
+		const [route] = DEFAULT_ADMIN_CONFIG.enabledAotRouteIds;
+		expect(await refused({ enabledAotRouteIds: [route] })).toBe(
+			"Tick at least as many AOT routes as there are Weekly Missions"
+		);
+	});
+
+	test("the field that is not right, as the page calls it", async () => {
+		// An emptied number field is sent as 0.
+		expect(await refused(rules({ weeklyMissionCount: 0 }))).toStartWith(
+			"Weekly Missions is not right."
+		);
+		expect(await refused({ enabledMapIds: "none" })).toStartWith(
+			"enabledMapIds is not right."
+		);
+		expect(await refused(rules({ luck: 1 }))).toBe(
+			"Unknown setting operation.luck"
+		);
+	});
+
+	test("a list that is empty, which would read as the built-in one", async () => {
+		const lists = {
+			contracts: "Mission contracts",
+			enabledAotRouteIds: "AOT routes",
+			enabledMapIds: "Maps in rotation",
+			enabledMissionIds: "Missions",
+			masteryContracts: "Mastery contracts",
+			seasonContracts: "Season contracts",
+			seasonPassRewards: "Season pass rewards",
+		};
+		for (const [key, name] of Object.entries(lists)) {
+			expect(await refused({ [key]: [] })).toStartWith(
+				`${name}: the list is empty.`
+			);
+		}
+	});
+
+	test("one stored empty before never holds back the rest", async () => {
+		database.seed("renown_game_config", [
+			{
+				_id: "current",
+				...withPlayers(8),
+				enabledMapIds: [],
+				seasonContracts: [],
+				updatedAt: new Date(),
+			},
+		]);
+		const config = await read();
+		expect(config.status).toBe(200);
+		// The page sends back what it read, with its own change.
+		const { status: _status, ...sent } = { ...config, ...withPlayers(7) };
+		const answer = await save(sent);
+		expect(answer.status).toBe(202);
+		expect(stored()).toMatchObject(withPlayers(7));
+		// The built-in maps, next to the season's own.
+		const { enabledMapIds } = stored() as { enabledMapIds: string[] };
+		expect(enabledMapIds).toEqual(
+			expect.arrayContaining([...DEFAULT_ADMIN_CONFIG.enabledMapIds])
+		);
+	});
+});
+
 describe("Admin config: the save", () => {
 	test("two saves from one version: the first stays, the second is refused", async () => {
 		const { version } = await read();

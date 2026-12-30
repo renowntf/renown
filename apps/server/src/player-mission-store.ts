@@ -85,10 +85,7 @@ export async function ownPlayerMissions(
 	db: Db,
 	owner: string
 ): Promise<StoredPlayerMission[]> {
-	return await missionsOf(db)
-		.find({ owner })
-		.sort({ updatedAt: -1 })
-		.toArray();
+	return await missionsOf(db).find({ owner }).sort({ updatedAt: -1 }).toArray();
 }
 
 export async function findOwnPlayerMission(
@@ -257,13 +254,14 @@ export async function takeDownPlayerMission(
 	return true;
 }
 
-/** Staff open a page again that was closed by mistake. */
+/** Staff open a page again that was closed by mistake. False when staff did
+ * not close it. */
 export async function restorePlayerMission(
 	db: Db,
 	id: string
 ): Promise<boolean> {
 	const written = await missionsOf(db).updateOne(
-		{ _id: id },
+		{ _id: id, takenDown: { $ne: null } },
 		{ $set: { takenDown: null } }
 	);
 	return written.matchedCount === 1;

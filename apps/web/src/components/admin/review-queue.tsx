@@ -57,6 +57,77 @@ interface Asking<T> {
 	item: T;
 }
 
+/** The question itself. While the answer is on its way it stays open, so a
+ * refusal is always read. */
+export function AnswerCard({
+	acceptNote,
+	accept,
+	busy,
+	name,
+	onClose,
+	onReason,
+	onSubmit,
+	problem,
+	reason,
+}: Readonly<{
+	accept: boolean;
+	/** What accepting does, and what it does not. */
+	acceptNote: string;
+	busy: boolean;
+	name: string;
+	onClose: () => void;
+	onReason: (reason: string) => void;
+	onSubmit: (event: FormEvent) => void;
+	problem: string | null;
+	reason: string;
+}>) {
+	const verb = accept ? "Accept" : "Decline";
+	return (
+		<StaffSheet busy={busy} onClose={onClose} title={`${verb} ${name}?`}>
+			<form
+				className="rn-staffsheet__form"
+				data-testid="review-answer"
+				onSubmit={onSubmit}
+			>
+				{accept ? <p>{acceptNote}</p> : null}
+				<label>
+					{accept ? "A note (optional, they see it)" : "Reason (they see it)"}
+					<textarea
+						className="rn-input"
+						maxLength={APPLICATION_REASON_MAX}
+						name="reason"
+						onChange={(event) => onReason(event.target.value)}
+						rows={3}
+						value={reason}
+					/>
+				</label>
+				{problem ? (
+					<p className="rn-staffsheet__problem" role="alert">
+						{problem}
+					</p>
+				) : null}
+				<div className="rn-staffsheet__buttons">
+					<button
+						className={`rn-btn rn-btn--${accept ? "blu" : "red"}`}
+						disabled={busy}
+						type="submit"
+					>
+						{verb}
+					</button>
+					<button
+						className="rn-btn"
+						disabled={busy}
+						onClick={onClose}
+						type="button"
+					>
+						Cancel
+					</button>
+				</div>
+			</form>
+		</StaffSheet>
+	);
+}
+
 function AnswerSheet<T extends ReviewItem>({
 	acceptNote,
 	asking,
@@ -64,7 +135,6 @@ function AnswerSheet<T extends ReviewItem>({
 	onDone,
 	path,
 }: Readonly<{
-	/** What accepting does, and what it does not. */
 	acceptNote: string;
 	asking: Asking<T>;
 	onClose: () => void;
@@ -95,45 +165,18 @@ function AnswerSheet<T extends ReviewItem>({
 		}
 		onDone(`${item.name}: ${accept ? "accepted" : "declined"}.`);
 	};
-	const verb = accept ? "Accept" : "Decline";
 	return (
-		<StaffSheet onClose={onClose} title={`${verb} ${item.name}?`}>
-			<form
-				className="rn-staffsheet__form"
-				data-testid="review-answer"
-				onSubmit={submit}
-			>
-				{accept ? <p>{acceptNote}</p> : null}
-				<label>
-					{accept ? "A note (optional, they see it)" : "Reason (they see it)"}
-					<textarea
-						className="rn-input"
-						maxLength={APPLICATION_REASON_MAX}
-						name="reason"
-						onChange={(event) => setReason(event.target.value)}
-						rows={3}
-						value={reason}
-					/>
-				</label>
-				{problem ? (
-					<p className="rn-staffsheet__problem" role="alert">
-						{problem}
-					</p>
-				) : null}
-				<div className="rn-staffsheet__buttons">
-					<button
-						className={`rn-btn rn-btn--${accept ? "blu" : "red"}`}
-						disabled={busy}
-						type="submit"
-					>
-						{verb}
-					</button>
-					<button className="rn-btn" onClick={onClose} type="button">
-						Cancel
-					</button>
-				</div>
-			</form>
-		</StaffSheet>
+		<AnswerCard
+			accept={accept}
+			acceptNote={acceptNote}
+			busy={busy}
+			name={item.name}
+			onClose={onClose}
+			onReason={setReason}
+			onSubmit={submit}
+			problem={problem}
+			reason={reason}
+		/>
 	);
 }
 

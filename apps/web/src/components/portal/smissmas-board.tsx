@@ -20,7 +20,9 @@ import Link from "next/link";
 import { QUALITY_INK, QUALITY_WORDS } from "../cosmetics/types";
 import { useMyCosmetics } from "../cosmetics/use-cosmetics";
 import { objectiveLine } from "../playlist-data";
+import type { RecordState } from "../record-state";
 import { SEASON_UPDATE } from "../season-0/season-update";
+import { SkelBar, SkelFrame } from "../skeleton-bars";
 import { inkStyle, RewardChip, RewardChips } from "./contract-pay";
 import { contractPrizes } from "./contract-prizes";
 import { SeasonUpdateRow } from "./season-update-card";
@@ -44,11 +46,15 @@ const KIND_LABELS: Readonly<Record<SmissmasReward["kind"], string>> = {
 
 export function SmissmasBoard({
 	authenticated,
+	record,
 	snapshot,
 }: {
 	authenticated: boolean;
+	/** Progress shows only once the record is the merc's own. */
+	record: RecordState;
 	snapshot: PortalSnapshot;
 }) {
+	const counted = authenticated && record === "ready";
 	const contracts = snapshot.seasonContracts.filter(isSmissmasContract);
 	// The Locker knows whether the hat is owned (the pass pays it too) and on.
 	const { answer: mine } = useMyCosmetics(authenticated);
@@ -57,7 +63,7 @@ export function SmissmasBoard({
 	}
 	const theme = seasonalThemeById(snapshot.seasonalTheme?.id);
 	const isDone = (contract: (typeof contracts)[number]) =>
-		authenticated && contract.progress >= contract.goal;
+		counted && contract.progress >= contract.goal;
 	const done = new Set(contracts.filter(isDone).map((contract) => contract.id));
 	const listed = new Set(contracts.map((contract) => contract.id));
 	const shelf = SMISSMAS_REWARDS.filter(
@@ -98,7 +104,7 @@ export function SmissmasBoard({
 					>
 						{SEASON_UPDATE.cta}
 					</Link>
-					{authenticated ? (
+					{counted ? (
 						<p className="xm-board__count">
 							<span>
 								<b>{done.size}</b> of {contracts.length} done
@@ -110,12 +116,20 @@ export function SmissmasBoard({
 							</span>
 						</p>
 					) : null}
+					{authenticated && record === "loading" ? (
+						<SkelFrame
+							className="xm-board__count"
+							label="Fetching your progress"
+						>
+							<SkelBar height={22} width="110px" />
+						</SkelFrame>
+					) : null}
 				</div>
 			</header>
 
 			{hatContract ? (
 				<SantaHatFeature
-					progress={authenticated ? hatContract.progress : undefined}
+					progress={counted ? hatContract.progress : undefined}
 					state={hatState}
 				/>
 			) : null}
@@ -134,7 +148,7 @@ export function SmissmasBoard({
 								<b>{contract.title}</b>
 								<span className="xm-slip__goal">{objectiveLine(contract)}</span>
 								<em>{contract.description}</em>
-								{authenticated ? (
+								{counted ? (
 									<span className="xm-slip__meter">
 										<Meter max={contract.goal} value={contract.progress} />
 										<small>
@@ -210,7 +224,7 @@ export function SmissmasBoard({
 						<b>Smissmas stamps</b>
 						<small>{KIND_LABELS.stamp}</small>
 						<i>
-							{authenticated
+							{counted
 								? `${done.size} of ${contracts.length} cancelled`
 								: `${contracts.length} to collect`}
 						</i>

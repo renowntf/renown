@@ -30,7 +30,7 @@ import { HOLD_MS, mapSettled } from "./contracker-map";
 import { ConTracker } from "./contracker-pda";
 import { ClothTag, DrawerFrame, DrawerLedger } from "./contract-drawer";
 import { DailyCard, WeeklyCard, WeeklyStar } from "./contract-rotation-cards";
-import { rerollBlock } from "./contract-rotation-rules";
+import { rerollBlock, weeklyRerollBlock } from "./contract-rotation-rules";
 import { NothingTracked, TrackedFilter } from "./contract-track";
 import { EmptyState } from "./shared";
 import { useContractsDone } from "./use-contracts-done";
@@ -91,9 +91,12 @@ function Status({
 /** The ConTracker on its own: the map lights once the orders answer. */
 export function ConTrackerDesk({
 	authenticated,
+	counted,
 	snapshot,
 }: {
 	authenticated: boolean;
+	/** The snapshot holds the merc's own progress. */
+	counted: boolean;
 	/** What the ConTracker files in its folders beside today's orders. */
 	snapshot: PortalSnapshot;
 }) {
@@ -121,6 +124,7 @@ export function ConTrackerDesk({
 		<div className="ct-desk">
 			<ConTracker
 				authenticated={authenticated}
+				counted={counted}
 				finished={on && shown ? shown.finished : null}
 				now={clock === null ? null : siteTime(clock)}
 				onPick={setPickedId}
@@ -165,7 +169,10 @@ export function ContractDrawerBoard({
 		if (result.ok) {
 			playSound("item-paper");
 			setRerolled(new Set([result.contract.id]));
-			toast.success(`New order: ${result.contract.title}`);
+			const isWeekly = rotation?.weekly.contracts.includes(contract);
+			toast.success(
+				`New ${isWeekly ? "operation" : "order"}: ${result.contract.title}`
+			);
 		} else {
 			playSound("error");
 			toast.error(result.reason);
@@ -205,6 +212,7 @@ export function ContractDrawerBoard({
 
 	const { daily, weekly } = rotation;
 	const block = rerollBlock(authenticated, rotation, zone);
+	const weeklyBlock = weeklyRerollBlock(authenticated, rotation);
 	const weeklyDone = weekly.contracts.filter(
 		(contract) => contract.done
 	).length;
@@ -295,11 +303,15 @@ export function ContractDrawerBoard({
 							{operations.map((contract) => (
 								<WeeklyCard
 									authenticated={authenticated}
+									block={weeklyBlock}
+									busy={rerolling !== null}
 									contract={contract}
 									fresh={fresh.has(contract.id)}
 									key={contract.id}
+									onReroll={swap}
 									onTrack={onTrack}
 									picked={false}
+									rerolled={rerolled.has(contract.id)}
 									tracking={tracking !== null}
 								/>
 							))}

@@ -30,9 +30,9 @@ import { requireOwnSite } from "./queue";
 //
 // Claim answers: 200 claimed (or claimed before), 400 no such reward this
 // season, 403 a premium reward (closed while nobody can have Renown Plus,
-// whatever the season's premiumColumn shows), 409 level too low or
-// no Steam account, 503 while the bar wallets are held for the bars
-// migration (bars-ready.ts). Signed out: 401.
+// whatever the season's premiumColumn shows), 409 level too low, no room in
+// the pocket for a Contract Reroll, or no Steam account, 503 while the bar
+// wallets are held for the bars migration (bars-ready.ts). Signed out: 401.
 
 const PRIVATE = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 const UNAVAILABLE = "The season pass is not available right now";

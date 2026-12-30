@@ -8,6 +8,7 @@ import {
 	test,
 } from "bun:test";
 import {
+	COSMETIC_CATALOG,
 	DEFAULT_SEASON,
 	DEFAULT_TUNABLES,
 	PLUGIN_TUNABLE_FIELDS,
@@ -78,6 +79,7 @@ mock.module("evlog/hono", () => ({
 mock.module("evlog/fs", () => ({ createFsDrain: () => undefined }));
 
 const { default: app } = await import("./index");
+const { UNREAD_BAR_SETTINGS } = await import("./tunables-unread");
 
 const ADMIN = { id: "tunables-admin-1", name: "Example Admin", role: "admin" };
 const merc = {
@@ -170,6 +172,88 @@ describe("Tunables API", () => {
 		expect(config.status).toBe(400);
 		expect(await config.json()).toEqual({
 			error: "Tunable robotTiers.gradeSplit must add up to 100",
+		});
+	});
+
+	test("a bar setting nothing reads is refused by name, never saved", async () => {
+		authSession = { user: ADMIN };
+		const { cosmetics } = DEFAULT_TUNABLES;
+		const priced = COSMETIC_CATALOG.find(
+			({ source }) => source.kind === "bars"
+		);
+		for (const key of UNREAD_BAR_SETTINGS) {
+			const value =
+				key === "prices" ? { [priced?.id ?? ""]: 7 } : cosmetics[key] + 1;
+			const body = {
+				tunables: { cosmetics: { careerLevel: 4, [key]: value } },
+			};
+			for (const page of ["tunables", "config"]) {
+				const answer = await postJson(`/api/renown/admin/${page}`, {
+					...body,
+					...(page === "config" ? { version: null } : {}),
+				});
+				expect([key, page, answer.status]).toEqual([key, page, 400]);
+				expect(await answer.json()).toEqual({
+					error: `Not saved. The game does not use these settings yet: cosmetics.${key}`,
+				});
+			}
+		}
+		expect(database.documents("renown_game_config")).toHaveLength(0);
+	});
+
+	test("an old bar value that is stored blocks no other save", async () => {
+		const sold = COSMETIC_CATALOG.find(({ source }) => source.kind === "bars");
+		const cosmetics = { prices: { [sold?.id ?? ""]: 7 }, wave: 5 };
+		await database
+			.collection("renown_game_config")
+			.insertOne({ _id: "current", tunables: { cosmetics } });
+		authSession = { user: ADMIN };
+		// The Season page sends back everything it read.
+		const saveAll = async (tunables: object) => {
+			const read = await request("/api/renown/admin/config");
+			const config = (await read.json()) as object;
+			return await postJson("/api/renown/admin/config", {
+				...config,
+				tunables,
+			});
+		};
+		const saveOwn = (tunables: object) =>
+			postJson("/api/renown/admin/tunables", { tunables });
+		for (const [save, punchXp] of [
+			[saveAll, 250],
+			[saveOwn, 300],
+		] as const) {
+			const other = { cosmetics, dailyDuty: { punchXp } };
+			expect((await save(other)).status).toBe(202);
+			const higher = { cosmetics: { ...cosmetics, wave: 6 } };
+			expect((await save(higher)).status).toBe(400);
+			expect(database.documents("renown_game_config")[0]).toMatchObject({
+				tunables: other,
+			});
+		}
+		// Back to the default saves, set or left out.
+		const { wave } = DEFAULT_TUNABLES.cosmetics;
+		expect((await saveOwn({ cosmetics: { wave } })).status).toBe(202);
+	});
+
+	test("the bar settings the game reads save, next to unchanged ones", async () => {
+		authSession = { user: ADMIN };
+		const { cosmetics } = DEFAULT_TUNABLES;
+		const read = Object.keys(cosmetics).filter(
+			(key) => !(UNREAD_BAR_SETTINGS as readonly string[]).includes(key)
+		);
+		// Read by routes/game-server-bars.ts. A new setting belongs in one list.
+		expect(read.sort()).toEqual(["careerLevel", "chaosCrystal", "seasonLevel"]);
+		const saved = await postJson("/api/renown/admin/tunables", {
+			tunables: { cosmetics: { ...cosmetics, careerLevel: 4 } },
+		});
+		expect(saved.status).toBe(202);
+		const { changes } = (await saved.json()) as { changes: unknown[] };
+		expect(changes).toHaveLength(1);
+		expect(changes[0]).toMatchObject({
+			key: "cosmetics.careerLevel",
+			new: 4,
+			old: cosmetics.careerLevel,
 		});
 	});
 

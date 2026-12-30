@@ -15,6 +15,7 @@ The site asks for the rotation once when the portal opens, again every minute wh
 ## Rerolls
 
 - Each **Contract Reroll** held gives one more (Mann Co. Catalog, 3 bars; and day 5 of every daily duty card, see Daily duty). The free reroll is spent first.
+- A **weekly operation** can be rerolled once a week. It always takes a Contract Reroll, never the free one, so its button is on only while `rerollItems` is above 0.
 
 ## Pay
 
@@ -144,7 +145,7 @@ The mock picks the orders with a random number seeded by the UTC date, so they c
 ## Open questions for Engineering
 
 1. Pool and goals: which stats and maps rotate, and whether a squad shares orders.
-2. Does a reroll also cover weekly operations?
+2. Answered: a reroll also covers weekly operations, for a Contract Reroll only (see Rerolls).
 3. Is the old contract's progress dropped on reroll (the site assumes yes and warns)?
 4. XP per order and the weekly star's pay.
 5. Does progress count in every mode (Missions, Blitz, Expeditions) or only some?

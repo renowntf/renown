@@ -56,35 +56,63 @@ export interface RerollBlock {
 	short: string;
 }
 
+/** What stops every reroll of this visitor: signed out, or no Steam account. */
+function accountBlock(
+	authenticated: boolean,
+	daily: DailyRotation,
+	what: "operation" | "order"
+): RerollBlock | null {
+	if (!authenticated) {
+		return {
+			long: `Sign in with Steam to reroll an ${what}.`,
+			short: "Sign in to reroll",
+		};
+	}
+	// Signed in, the API leaves the free reroll out only without Steam.
+	return daily.freeReroll === null && daily.rerollsLeft <= 0
+		? {
+				long: `${steamRequiredLine("reroll")}.`,
+				short: "Link Steam to reroll",
+			}
+		: null;
+}
+
 export function rerollBlock(
 	authenticated: boolean,
 	rotation: ContractRotation,
 	zone: string
 ): RerollBlock | null {
-	if (!authenticated) {
-		return {
-			long: "Sign in with Steam to reroll an order.",
-			short: "Sign in to reroll",
-		};
+	const { daily } = rotation;
+	const account = accountBlock(authenticated, daily, "order");
+	if (account || daily.rerollsLeft > 0) {
+		return account;
 	}
-	if (rotation.daily.rerollsLeft <= 0) {
-		// Signed in, the API leaves the free reroll out only without Steam.
-		if (rotation.daily.freeReroll === null) {
-			return {
-				long: `${steamRequiredLine("reroll")}.`,
-				short: "Link Steam to reroll",
-			};
-		}
-		return {
-			long: `Your free reroll comes back at ${zoneTime(rotation.daily.resetsAt, zone)}. A Contract Reroll from daily duty or the season pass gives one more.`,
-			short: "No rerolls left today",
-		};
-	}
-	return null;
+	return {
+		long: `Your free reroll comes back at ${zoneTime(daily.resetsAt, zone)}. A Contract Reroll from daily duty or the season pass gives one more.`,
+		short: "No rerolls left today",
+	};
 }
 
-/** Why one order's button is off: the board's reason, or that this order is
- * itself a reroll. The API swaps each order only once a day. */
+/** Why no weekly operation can be rerolled now. One always takes a Contract
+ * Reroll, never the free reroll of the day. */
+export function weeklyRerollBlock(
+	authenticated: boolean,
+	rotation: ContractRotation
+): RerollBlock | null {
+	const { daily } = rotation;
+	const account = accountBlock(authenticated, daily, "operation");
+	if (account || (daily.rerollItems ?? 0) > 0) {
+		return account;
+	}
+	return {
+		long: "A weekly operation takes a Contract Reroll, not the free one. Daily duty and the season pass give them.",
+		short: "Needs a Contract Reroll",
+	};
+}
+
+/** Why one contract's button is off: the board's reason, or that this contract
+ * is itself a reroll. The API swaps an order once a day, an operation once a
+ * week. */
 export function orderRerollBlock(
 	board: RerollBlock | null,
 	contract: RotationContract
@@ -92,12 +120,17 @@ export function orderRerollBlock(
 	if (board) {
 		return board;
 	}
-	return (parseRotationContractId(contract.id)?.reroll ?? 0) > 0
-		? {
-				long: "You rerolled this order already. Each order can be rerolled once a day.",
-				short: "Rerolled already",
-			}
-		: null;
+	const id = parseRotationContractId(contract.id);
+	if (!id || id.reroll === 0) {
+		return null;
+	}
+	return {
+		long:
+			id.kind === "weekly"
+				? "You rerolled this operation already. Each operation can be rerolled once a week."
+				: "You rerolled this order already. Each order can be rerolled once a day.",
+		short: "Rerolled already",
+	};
 }
 
 /** "2 rerolls left", or the free reroll and the Contract Rerolls held. */

@@ -6,13 +6,15 @@
 // Payouts are the API's: the site asks, the answer is the truth. While there
 // is no answer nothing can be claimed. An account without Steam gets
 // `steam` from the pass answer (`steam: false`), or from a claim answered
-// STEAM_REQUIRED (lib/steam-required.ts); no claim is sent after that.
+// STEAM_REQUIRED (lib/steam-required.ts); no claim is sent after that. How a
+// round of claims goes on is in season-pass-claims.ts.
 
 import { env } from "@renown/env/web";
 import { useCallback, useEffect, useState } from "react";
 
-import { type SteamFeature, steamRequiredIn } from "@/lib/steam-required";
+import type { SteamFeature } from "@/lib/steam-required";
 
+import { claimInTurn, type SeasonPassClaim } from "./season-pass-claims";
 import {
 	parseSeasonPassState,
 	passSteamFeature,
@@ -31,18 +33,13 @@ export type SeasonPassSource =
 	/** Not signed in. */
 	| "signed-out";
 
-export interface SeasonPassClaim {
-	done: number;
-	steam: SteamFeature | null;
-}
-
 export function useSeasonPass(authenticated: boolean): {
 	/** Asks for the pass once more, after it did not load. */
 	again: () => void;
 	busy: boolean;
 	/**
-	 * Claims each reward in turn; answers how many went through, and the
-	 * feature when the account needs Steam to claim.
+	 * Claims each reward in turn; answers how many went through, which ones
+	 * were refused, and the feature when the account needs Steam to claim.
 	 */
 	claim: (rewardIds: readonly string[]) => Promise<SeasonPassClaim>;
 	source: SeasonPassSource;
@@ -95,47 +92,28 @@ export function useSeasonPass(authenticated: boolean): {
 	const claim = useCallback(
 		async (rewardIds: readonly string[]) => {
 			if (rewardIds.length === 0 || steam) {
-				return { done: 0, steam };
+				return { done: 0, kept: [], steam };
 			}
 			if (source !== "api") {
-				return { done: 0, steam: null };
+				return { done: 0, kept: [], steam: null };
 			}
 			setBusy(true);
-			let done = 0;
-			let needs: SteamFeature | null = null;
-			try {
-				for (const rewardId of rewardIds) {
-					const response = await fetch(
-						new URL(`${PATH}/claim`, env.NEXT_PUBLIC_SERVER_URL),
-						{
-							body: JSON.stringify({ rewardId }),
-							credentials: "include",
-							headers: { "Content-Type": "application/json" },
-							method: "POST",
-						}
-					);
-					needs = await steamRequiredIn(response);
-					if (needs) {
-						setSteam(needs);
-						break;
-					}
-					const next = response.ok
-						? parseSeasonPassState(await response.json())
-						: null;
-					if (!next) {
-						break;
-					}
-					setState(next);
-					if (next.claimed.includes(rewardId)) {
-						done++;
-					}
-				}
-			} catch {
-				// The network went: what was claimed stays claimed.
-			} finally {
-				setBusy(false);
+			const round = await claimInTurn(
+				rewardIds,
+				(rewardId) =>
+					fetch(new URL(`${PATH}/claim`, env.NEXT_PUBLIC_SERVER_URL), {
+						body: JSON.stringify({ rewardId }),
+						credentials: "include",
+						headers: { "Content-Type": "application/json" },
+						method: "POST",
+					}),
+				setState
+			);
+			if (round.steam) {
+				setSteam(round.steam);
 			}
-			return { done, steam: needs };
+			setBusy(false);
+			return round;
 		},
 		[source, steam]
 	);

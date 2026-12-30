@@ -3,10 +3,12 @@ import {
 	DUTY_MAX_REROLLS,
 	DUTY_MAX_SLIPS,
 	DUTY_PUNCH_XP,
+	dutyDay,
 	dutyDayBarsWith,
 } from "@renown/game-data";
 import {
 	card,
+	clock,
 	database,
 	merc,
 	nextDay,
@@ -16,10 +18,15 @@ import {
 	setAuthSession,
 	setClock,
 	START,
+	sync,
 	useDailyDutyRoutes,
 } from "./daily-duty-routes-harness";
+import { crash, interruptedDb } from "./test-helpers/interrupted-db";
 
 useDailyDutyRoutes();
+
+// Loaded after the harness has mocked the database and the env.
+const { punchDailyDuty } = await import("./daily-duty-punch");
 
 const EMAIL_ONLY = { id: "duty-email-only", name: "Example Email" };
 
@@ -128,6 +135,88 @@ describe("Punching in", () => {
 		const daily = barGrants("duty-scrap");
 		expect(daily).toHaveLength(2);
 		expect(daily.every((grant) => grant.bars === 1)).toBe(true);
+	});
+});
+
+/** Punches today's card, and the first write to `store` fails. */
+async function punchUnpaid(store: "renown_reward_grants" | "renown_xp_grants") {
+	await expect(
+		punchDailyDuty(
+			interruptedDb(database, store, 1, crash),
+			merc.steamId,
+			"site",
+			new Date(clock)
+		)
+	).rejects.toThrow("Example crash");
+}
+
+describe("A punch whose pay failed", () => {
+	test("the next press pays it, once", async () => {
+		setAuthSession({ user: merc });
+		await punchUnpaid("renown_xp_grants");
+		expect(grants("daily-duty")).toHaveLength(0);
+		const paid = await punch();
+		expect(paid).toMatchObject({ streak: 1, today: true, total: 1 });
+		expect(await punch()).toEqual(paid);
+		expect(grants("daily-duty")).toHaveLength(1);
+		expect(barGrants("duty-scrap")).toHaveLength(1);
+	});
+
+	test("the next read of the card pays only what is missing", async () => {
+		setAuthSession({ user: merc });
+		await punchUnpaid("renown_reward_grants");
+		expect(grants("daily-duty")).toHaveLength(1);
+		expect(barGrants("duty-scrap")).toHaveLength(0);
+		await card();
+		await card();
+		expect(grants("daily-duty")).toHaveLength(1);
+		expect(barGrants("duty-scrap")).toHaveLength(1);
+	});
+
+	test("a cleared wave pays it, and the game says the punch once", async () => {
+		await punchUnpaid("renown_xp_grants");
+		expect((await sync("wave")).dailyDuty.punched).toEqual({
+			day: 1,
+			reward: null,
+		});
+		expect((await sync("wave")).dailyDuty.punched).toBeNull();
+		expect(grants("daily-duty")).toHaveLength(1);
+	});
+
+	test("the next day's punch pays the star day before it too", async () => {
+		setAuthSession({ user: merc });
+		await punchDays(2);
+		nextDay();
+		await punchUnpaid("renown_xp_grants");
+		nextDay();
+		expect(await punch()).toMatchObject({ streak: 4, total: 4 });
+		expect(grants("daily-duty")).toHaveLength(4);
+		expect(barGrants("duty-scrap")).toHaveLength(4);
+		expect(barGrants("duty-star")).toHaveLength(1);
+	});
+
+	test("a card from before the mark is not paid again", async () => {
+		setAuthSession({ user: merc });
+		database.seed("renown_daily_duty", [
+			{
+				_id: merc.steamId,
+				banners: 0,
+				best: 3,
+				boostUntil: null,
+				lastBy: "site",
+				lastDay: dutyDay(new Date(clock)),
+				pendingBoostHours: 0,
+				rerolls: 0,
+				slips: 0,
+				streak: 3,
+				total: 3,
+				updatedAt: new Date(clock),
+			},
+		]);
+		await card();
+		await punch();
+		expect(grants("daily-duty")).toHaveLength(0);
+		expect(rewards()).toHaveLength(0);
 	});
 });
 

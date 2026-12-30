@@ -3,29 +3,43 @@ import {
 	getPortalSnapshot,
 	type PortalSnapshot,
 	withContractProgress,
+	withHolidayContracts,
 	withoutContractProgress,
 	withReportedProgress,
 } from "@renown/game-data";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import type { RecordState } from "../record-state";
 import type { BoardContracts as BoardContractsType } from "./board-contracts";
-import { CONTRACTS_TABS } from "./contracts-place";
+import {
+	type Folder,
+	folderTree,
+	type NestContract,
+} from "./contracker-folders";
+import type { NestSheet as NestSheetType } from "./contracker-nest";
+import { CONTRACTS_TABS, type ContractsTab } from "./contracts-place";
 import type { ContractsView as ContractsViewType } from "./contracts-view";
+import type { SeasonEventView as SeasonEventViewType } from "./season-event-view";
 
 // Home "Today" and the Contracts tab show a merc's own progress and nothing
 // else: none at all to a visitor, 0 on every contract to a new account, and
-// never the sample counts the API once served to everyone (audit R-02). Each
+// never the sample counts the API once served to everyone (audit R-02). A
+// signed-in merc whose record has not loaded sees no count, not a 0. Each
 // test renders the real component from what the site holds after reading
 // the API's answer, or from the site's own copy before any answer came.
 
 let BoardContracts: typeof BoardContractsType;
 let ContractsView: typeof ContractsViewType;
+let NestSheet: typeof NestSheetType;
+let SeasonEventView: typeof SeasonEventViewType;
 
 beforeAll(async () => {
 	// The web env needs an API address to load.
 	process.env.NEXT_PUBLIC_SERVER_URL = "http://localhost:8787";
 	({ BoardContracts } = await import("./board-contracts"));
 	({ ContractsView } = await import("./contracts-view"));
+	({ NestSheet } = await import("./contracker-nest"));
+	({ SeasonEventView } = await import("./season-event-view"));
 	// The Contracts tab pulls in most of the portal: a first, uncached load
 	// can take longer than the 5 s a hook gets by default.
 }, 30_000);
@@ -78,17 +92,63 @@ function today(authenticated: boolean, snapshot: PortalSnapshot): string {
 	);
 }
 
+function recordOf(state: RecordState) {
+	return { retry: () => undefined, state };
+}
+
 /** Every tab of Contracts, one after the other, as one page. */
-function contracts(authenticated: boolean, snapshot: PortalSnapshot): string {
-	return CONTRACTS_TABS.map((tab) =>
-		renderToStaticMarkup(
-			<ContractsView
-				authenticated={authenticated}
-				initialTab={tab}
-				snapshot={snapshot}
-			/>
+function contracts(
+	authenticated: boolean,
+	snapshot: PortalSnapshot,
+	state: RecordState = "ready",
+	tabs: readonly ContractsTab[] = CONTRACTS_TABS
+): string {
+	return tabs
+		.map((tab) =>
+			renderToStaticMarkup(
+				<ContractsView
+					authenticated={authenticated}
+					initialTab={tab}
+					record={recordOf(state)}
+					snapshot={snapshot}
+				/>
+			)
 		)
-	).join("");
+		.join("");
+}
+
+/** The event tab with the Smissmas contracts, as the API sends them. */
+function smissmas(state: RecordState): string {
+	const base = freshAccount();
+	return renderToStaticMarkup(
+		<SeasonEventView
+			authenticated
+			record={recordOf(state)}
+			snapshot={{
+				...base,
+				seasonContracts: withHolidayContracts(
+					base.seasonContracts,
+					"winter",
+					base.season.id
+				),
+			}}
+		/>
+	);
+}
+
+/** The first contract filed in a folder or in one inside it. */
+function firstContract(folder: Folder): NestContract | null {
+	const [first] = folder.contracts;
+	if (first) {
+		return first;
+	}
+	for (const inner of folder.folders) {
+		const found = firstContract(inner);
+		if (found) {
+			return found;
+		}
+	}
+	return null;
 }
 
 function expectNoSample(html: string) {
@@ -158,5 +218,87 @@ describe("Contract progress on Today and Contracts", () => {
 		const counts = shownCounts(today(true, counted));
 		expect(counts[0]).toBe("3");
 		expect(counts.slice(1).filter((count) => count !== "0")).toEqual([]);
+	});
+
+	test("until the record has loaded, Contracts shows no count at all", () => {
+		const fallback = getPortalSnapshot(DATE);
+		const tabs: ContractsTab[] = ["missions", "mastery", "season"];
+		for (const state of ["loading", "error", "offline"] as const) {
+			const html = contracts(true, fallback, state, tabs);
+			expect(shownCounts(html)).toEqual([]);
+			expect(meterValues(html)).toEqual([]);
+		}
+		const waiting = contracts(true, fallback, "loading", tabs);
+		expect(waiting).toContain("Fetching your progress");
+		expect(waiting).not.toContain("Try again");
+	});
+
+	test("a failed load says so on every tab it counts, with another try", () => {
+		const fallback = getPortalSnapshot(DATE);
+		const tabs = ["contracker", "missions", "mastery", "season"] as const;
+		for (const tab of tabs) {
+			const failed = contracts(true, fallback, "error", [tab]);
+			expect(failed).toContain("Could not load your progress");
+			expect(failed).toContain("Try again");
+			const offline = contracts(true, fallback, "offline", [tab]);
+			expect(offline).toContain("No connection");
+		}
+		// A visitor has no progress to miss.
+		expect(contracts(false, signedOut(), "error")).not.toContain(
+			"Could not load your progress"
+		);
+	});
+
+	test("a card in the ConTracker's folders waits for the count too", () => {
+		const root = folderTree(getPortalSnapshot(DATE), false, {
+			done: 0,
+			total: 0,
+		});
+		const contract = firstContract(root);
+		if (!contract) {
+			throw new Error("The folders hold no contract");
+		}
+		const open = { ...contract, locked: false };
+		const sheet = (counted: boolean) =>
+			renderToStaticMarkup(
+				<NestSheet authenticated contract={open} counted={counted} />
+			);
+		expect(sheet(false)).toContain("Your progress has not loaded yet");
+		expect(sheet(true)).not.toContain("Your progress has not loaded yet");
+	});
+});
+
+describe("Smissmas progress on the event tab", () => {
+	test("a loaded record shows how many are done", () => {
+		const html = smissmas("ready");
+		expect(html).toContain("<b>0</b> of ");
+		expect(html).toContain("xm-slip__meter");
+	});
+
+	test("a record on its way or lost shows the contracts with no count", () => {
+		for (const state of ["loading", "error", "offline"] as const) {
+			const html = smissmas(state);
+			expect(html).toContain("Home for Smissmas");
+			expect(html).not.toContain("<b>0</b> of ");
+			expect(html).not.toContain("xm-slip__meter");
+			expect(html).not.toContain(" cancelled");
+		}
+		expect(smissmas("loading")).toContain("Fetching your progress");
+		expect(smissmas("error")).toContain("Could not load your progress");
+		expect(smissmas("error")).toContain("Try again");
+	});
+
+	test("no event is running only once the API has said so", () => {
+		const event = (state: RecordState) =>
+			renderToStaticMarkup(
+				<SeasonEventView
+					authenticated={false}
+					record={recordOf(state)}
+					snapshot={signedOut()}
+				/>
+			);
+		expect(event("ready")).toContain("No holiday event is running");
+		expect(event("loading")).not.toContain("No holiday event is running");
+		expect(event("error")).toContain("Could not load the event");
 	});
 });

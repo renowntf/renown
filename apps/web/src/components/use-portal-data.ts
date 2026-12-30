@@ -64,6 +64,9 @@ export function usePortalData({
 	const [recordFor, setRecordFor] = useState<string | null | undefined>(
 		undefined
 	);
+	/** The last load brought no record. Another one starts with `retry`. */
+	const [failed, setFailed] = useState(false);
+	const [tries, setTries] = useState(0);
 	const [snapshot, setSnapshot] = useState<PortalSnapshot>(() =>
 		getPortalSnapshot(new Date(serverNow ?? Date.now()))
 	);
@@ -123,6 +126,7 @@ export function usePortalData({
 		wasOnline.current = online;
 	}, [online, refetchSession]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: tries only starts a new load
 	useEffect(() => {
 		if (!networkUp) {
 			setActivityStatus("offline");
@@ -133,6 +137,7 @@ export function usePortalData({
 		if (apiDown) {
 			return;
 		}
+		setFailed(false);
 		const controller = new AbortController();
 		async function load() {
 			try {
@@ -145,6 +150,7 @@ export function usePortalData({
 					}
 				);
 				if (!response.ok) {
+					setFailed(true);
 					setActivityStatus((status) =>
 						status === "ready" ? status : "error"
 					);
@@ -174,6 +180,8 @@ export function usePortalData({
 					if (Array.isArray(next.activity)) {
 						setActivityStatus("ready");
 					}
+				} else {
+					setFailed(true);
 				}
 				const leaderboardResponses = await fetchLeaderboards(controller.signal);
 				setSnapshot((current) => {
@@ -209,14 +217,21 @@ export function usePortalData({
 					setActivityStatus("offline");
 					return;
 				}
+				setFailed(true);
 				setActivityStatus((status) => (status === "ready" ? status : "error"));
 			}
 		}
 		void load();
 		return () => controller.abort();
-	}, [sessionUserId, networkUp, apiDown]);
+	}, [sessionUserId, networkUp, apiDown, tries]);
 
 	useServerActivity({ networkUp, setActivityStatus, setApiDown, setSnapshot });
+
+	/** Asks for the record again after a load that brought none. */
+	function retry() {
+		setApiDown(false);
+		setTries((count) => count + 1);
+	}
 
 	/** Drops this player's saved record from the device. */
 	function forgetOnDevice(playerId: string | null) {
@@ -233,10 +248,12 @@ export function usePortalData({
 	return {
 		activityStatus,
 		dataAt,
+		failed,
 		forgetOnDevice,
 		online,
 		ownedSpellItems,
 		recordFor,
+		retry,
 		saved,
 		setOwnedSpellItems,
 		setSnapshot,

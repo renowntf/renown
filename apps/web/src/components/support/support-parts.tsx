@@ -10,6 +10,7 @@ import { type ReactNode, useState } from "react";
 
 import { SkelLines } from "@/components/skeleton-bars";
 import SteamSignInButton from "@/components/steam-sign-in-button";
+import { keepReturnPath } from "@/lib/return-path";
 
 import "../../styles/support.css";
 
@@ -30,20 +31,19 @@ export function SupportSheet({
 	);
 }
 
-/** For a visitor who is not signed in. `after` says how to come back here:
- * signing in ends on Play or the account page. */
-export function SupportSignIn({
-	after,
-	why,
-}: Readonly<{ after: string; why: string }>) {
+/** For a visitor who is not signed in. */
+export function SupportSignIn({ why }: Readonly<{ why: string }>) {
 	return (
 		<div className="sup-signin" data-testid="support-sign-in">
 			<p>{why}</p>
-			<SteamSignInButton label="Sign in with Steam" />
-			<Link className="rn-textlink" href="/login">
-				Sign in with an email
-			</Link>
-			<p>{after}</p>
+			{/* Either way to sign in comes back here (lib/return-path.ts). */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: it only notes the page */}
+			<div className="sup-signin" onClickCapture={keepReturnPath}>
+				<SteamSignInButton label="Sign in with Steam" />
+				<Link className="rn-textlink" href="/login">
+					Sign in with an email
+				</Link>
+			</div>
 			<Link className="rn-textlink" href="/report">
 				Cannot sign in? Send a report without an account
 			</Link>

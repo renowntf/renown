@@ -66,6 +66,8 @@ const PUBLIC = {
 };
 const UNAVAILABLE = "The Mission workshop is not available right now";
 const NOT_FOUND = "There is no such mission";
+const NOT_DOWN =
+	"Staff did not take this page down, or it is back already. Nothing changed.";
 const CHANGED =
 	"This mission was changed somewhere else. Open it again to go on.";
 
@@ -393,7 +395,11 @@ function registerTakedownRoutes(app: Hono<AppEnv>): void {
 					const now = new Date(yield* Clock.currentTimeMillis);
 					const done = yield* database
 						.run((db) =>
-							takeDownPlayerMission(db, { by: { id: by, name }, id, reason }, now)
+							takeDownPlayerMission(
+								db,
+								{ by: { id: by, name }, id, reason },
+								now
+							)
 						)
 						.pipe(orUnavailable(UNAVAILABLE));
 					return done
@@ -417,7 +423,7 @@ function registerTakedownRoutes(app: Hono<AppEnv>): void {
 						.pipe(orUnavailable(UNAVAILABLE));
 					return done
 						? c.json({ takenDown: false }, 200, PRIVATE)
-						: yield* refuse(404, NOT_FOUND, PRIVATE);
+						: yield* refuse(404, NOT_DOWN, PRIVATE);
 				}
 			)
 		)

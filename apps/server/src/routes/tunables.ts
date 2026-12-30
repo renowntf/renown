@@ -42,6 +42,7 @@ import {
 	saveTunables,
 	seasonInForce,
 } from "../tunables-store";
+import { refuseUnreadTunables } from "../tunables-unread";
 
 // Admin tunables (game-data tunables.ts) and the boss layer
 // (tunables-bosses.ts).
@@ -195,6 +196,7 @@ export function registerTunableRoutes(app: Hono<AppEnv>): void {
 					return yield* refuse(400, problem);
 				}
 				const next = yield* decode(saveSchema, body, 400, "Invalid tunables");
+				yield* refuseUnreadTunables(next.tunables);
 				const config = yield* readRenownConfig;
 				const merged: RenownAdminConfig = {
 					...config,

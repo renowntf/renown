@@ -45,6 +45,9 @@ export interface StoredDailyDuty {
 	/** Days in a row ending on `lastDay`. */
 	streak: number;
 	total: number;
+	/** The UTC day of a punch whose pay is still owed, else null. Missing on a
+	 *  card last punched before this field: that punch counts as paid. */
+	unpaidDay?: number | null;
 	updatedAt: Date;
 }
 

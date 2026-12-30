@@ -8,6 +8,7 @@ import {
 	REROLL_SOURCES,
 	rerollBlock,
 	rerollNote,
+	weeklyRerollBlock,
 } from "./contract-rotation-rules";
 
 // Example data only.
@@ -90,6 +91,27 @@ describe("contract rotation rules", () => {
 		// What stops every order comes first.
 		const board = { long: "Sign in.", short: "Sign in to reroll" };
 		expect(orderRerollBlock(board, second)).toBe(board);
+	});
+
+	test("a weekly operation takes a Contract Reroll, never the free one", () => {
+		const board = (over: Partial<DailyRotation>) =>
+			({ daily: daily(over) }) as Parameters<typeof weeklyRerollBlock>[1];
+		const short = (authenticated: boolean, over: Partial<DailyRotation>) =>
+			weeklyRerollBlock(authenticated, board(over))?.short;
+		const held = { freeReroll: false, rerollItems: 1, rerollsLeft: 1 };
+		expect(short(false, held)).toBe("Sign in to reroll");
+		expect(short(true, { rerollsLeft: 0 })).toBe("Link Steam to reroll");
+		expect(
+			short(true, { freeReroll: true, rerollItems: 0, rerollsLeft: 1 })
+		).toBe("Needs a Contract Reroll");
+		expect(weeklyRerollBlock(true, board(held))).toBeNull();
+	});
+
+	test("an operation that is itself a reroll waits for next week", () => {
+		const first = contract({ id: "weekly-2026-12-01-robots" });
+		const second = contract({ id: "weekly-2026-12-01-r1-tanks" });
+		expect(orderRerollBlock(null, first)).toBeNull();
+		expect(orderRerollBlock(null, second)?.long).toContain("once a week");
 	});
 
 	test("the rerolls note counts rerolls or names the free one", () => {

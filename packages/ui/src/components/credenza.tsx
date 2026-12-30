@@ -160,6 +160,7 @@ function Credenza({
 	children,
 	desktop = "dialog",
 	dismiss = true,
+	held = false,
 	onClosed,
 	onOpenChange,
 	open,
@@ -175,6 +176,9 @@ function Credenza({
 	/** For a panel: close on Escape and on a press outside. Off for a surface
 	 * that has its own rules there. */
 	dismiss?: boolean;
+	/** The visitor cannot close it for now: what it sent is on its way. The
+	 * owner still can. */
+	held?: boolean;
 	/** Called once the content has closed and its closing motion is over. */
 	onClosed?: () => void;
 	onOpenChange: (open: boolean) => void;
@@ -184,16 +188,21 @@ function Credenza({
 }) {
 	const mode = credenzaMode(useMediaQuery(query), desktop);
 	const panel = useRef<HTMLDivElement | null>(null);
+	const change = (next: boolean) => {
+		if (next || !held) {
+			onOpenChange(next);
+		}
+	};
 	// On a phone, Back closes the drawer and the page stays.
-	useBackCloses(mode === "drawer" && open, () => onOpenChange(false));
+	useBackCloses(mode === "drawer" && open, () => onOpenChange(false), held);
 	usePanelDismiss({
 		anchor,
-		enabled: mode === "panel" && open && dismiss,
+		enabled: mode === "panel" && open && dismiss && !held,
 		onOpenChange,
 		panel,
 	});
 	useClosedNow(mode === "panel" || mode === "inline", open, onClosed);
-	const state: CredenzaState = { mode, onOpenChange, open, panel };
+	const state: CredenzaState = { mode, onOpenChange: change, open, panel };
 	const complete = (now: boolean) => {
 		if (!now) {
 			onClosed?.();
@@ -203,7 +212,7 @@ function Credenza({
 		return (
 			<State.Provider value={state}>
 				<Drawer.Root
-					onOpenChange={onOpenChange}
+					onOpenChange={change}
 					onOpenChangeComplete={complete}
 					open={open}
 					swipeDirection="down"
@@ -217,7 +226,7 @@ function Credenza({
 		return (
 			<State.Provider value={state}>
 				<Dialog.Root
-					onOpenChange={onOpenChange}
+					onOpenChange={change}
 					onOpenChangeComplete={complete}
 					open={open}
 				>

@@ -9,14 +9,18 @@
 import type { PortalSnapshot } from "@renown/game-data";
 import { isSmissmasContract } from "@renown/game-data";
 
+import { type PortalRecord, recordFailed } from "../record-state";
+import { RecordWait } from "./record-wait";
 import { AuthStrip, EmptyState } from "./shared";
 import { SmissmasBoard } from "./smissmas-board";
 
 export function SeasonEventView({
 	authenticated,
+	record,
 	snapshot,
 }: {
 	authenticated: boolean;
+	record: PortalRecord;
 	snapshot: PortalSnapshot;
 }) {
 	const running = snapshot.seasonContracts.some(isSmissmasContract);
@@ -24,12 +28,31 @@ export function SeasonEventView({
 		<div className="rn-view">
 			{authenticated ? null : <AuthStrip what="track the event's contracts" />}
 			{running ? (
-				<SmissmasBoard authenticated={authenticated} snapshot={snapshot} />
+				<>
+					{authenticated && recordFailed(record.state) ? (
+						<RecordWait record={record} />
+					) : null}
+					<SmissmasBoard
+						authenticated={authenticated}
+						record={record.state}
+						snapshot={snapshot}
+					/>
+				</>
 			) : (
-				<EmptyState title="No holiday event is running">
-					The next one opens here when it starts.
-				</EmptyState>
+				<NoEvent record={record} />
 			)}
 		</div>
+	);
+}
+
+/** Only the API lists the event's contracts, so without its answer nobody can
+ * say that no event is running. */
+function NoEvent({ record }: { record: PortalRecord }) {
+	return record.state === "ready" ? (
+		<EmptyState title="No holiday event is running">
+			The next one opens here when it starts.
+		</EmptyState>
+	) : (
+		<RecordWait record={record} what="the event" />
 	);
 }

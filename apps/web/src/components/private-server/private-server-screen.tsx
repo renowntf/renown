@@ -8,6 +8,7 @@ import Link from "next/link";
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 
+import { keepReturnPath } from "@/lib/return-path";
 import { useAccountTimeZone } from "@/lib/time-zone/account";
 import { useTimeZone } from "@/lib/time-zone/store";
 import { useSession } from "@/lib/use-session";
@@ -49,16 +50,17 @@ function Wait() {
 	);
 }
 
-function SignIn() {
+export function PrivateServerSignIn() {
 	return (
-		<>
+		// Either way to sign in comes back here (lib/return-path.ts).
+		// biome-ignore lint/a11y/noStaticElementInteractions: it only notes the page
+		<div className="rn-private" onClickCapture={keepReturnPath}>
 			<p>Sign in to see the private servers you may join.</p>
 			<SteamSignInButton label="Sign in with Steam" />
 			<Link className="rn-textlink" href="/login">
 				Sign in with an email
 			</Link>
-			<p>After signing in, open your account and pick Private server.</p>
-		</>
+		</div>
 	);
 }
 
@@ -144,7 +146,7 @@ export function PrivateServerScreen() {
 		<Desk key={session.data.user.id} />
 	) : (
 		<Sheet>
-			<SignIn />
+			<PrivateServerSignIn />
 		</Sheet>
 	);
 }

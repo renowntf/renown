@@ -13,9 +13,8 @@ import { gameModeSchema, mapIdSchema, playlistIdSchema } from "./schema-fields";
 // (game-server-schemas.ts) live in their own modules; this one gathers them.
 
 export {
-	adminConfigContractsProblem,
+	adminConfigProblem,
 	adminConfigSchema,
-	adminConfigTunablesProblem,
 } from "./admin-config-schema";
 export {
 	type LiveMatchReport,

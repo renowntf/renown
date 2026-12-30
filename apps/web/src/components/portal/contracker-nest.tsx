@@ -44,7 +44,9 @@ import { Breakable, progressPercent } from "./shared";
  * between regions. */
 export function useFolders(
 	snapshot: PortalSnapshot,
-	authenticated: boolean,
+	/** The snapshot holds the merc's own progress: false signed out, and until
+	 * the record has loaded. */
+	counted: boolean,
 	/** Today's orders, or null while none are posted. */
 	rotation: ContractRotation | null,
 	tv: RefObject<HTMLDivElement | null>
@@ -55,11 +57,11 @@ export function useFolders(
 		const posted = rotation
 			? [...rotation.daily.contracts, ...rotation.weekly.contracts]
 			: [];
-		return folderTree(snapshot, authenticated, {
-			done: authenticated ? posted.filter((entry) => entry.done).length : 0,
+		return folderTree(snapshot, counted, {
+			done: counted ? posted.filter((entry) => entry.done).length : 0,
 			total: posted.length,
 		});
-	}, [authenticated, rotation, snapshot]);
+	}, [counted, rotation, snapshot]);
 	// A path the tree no longer holds (an event that ended): the root.
 	const found = folderAt(tree, asked);
 	const here = found ?? tree;
@@ -85,14 +87,14 @@ export function useFolders(
 }
 
 /** How far along the folder on the glass is, 0 to 100: the picked contract's
- * points, or on a screen of folders how much of them is done. Null (signed
- * out) leaves the needle out. */
+ * points, or on a screen of folders how much of them is done. Null (nothing
+ * counted) leaves the needle out. */
 export function nestNeedle(
-	authenticated: boolean,
+	counted: boolean,
 	folder: Folder,
 	picked: NestContract | null
 ): number | null {
-	if (!authenticated) {
+	if (!counted) {
 		return null;
 	}
 	if (picked) {
@@ -116,12 +118,12 @@ const FOLDER_ICON = (
 );
 
 function FolderKey({
-	authenticated,
+	counted,
 	folder,
 	onOpen,
 	spot,
 }: {
-	authenticated: boolean;
+	counted: boolean;
 	folder: Folder;
 	onOpen: (name: string) => void;
 	spot: MapSpot | undefined;
@@ -143,7 +145,7 @@ function FolderKey({
 			{/* The button is named by these words (WCAG label in name). */}
 			<span className="ct-folder__words">
 				<b className="ct-folder__name">{folder.name}</b>
-				{authenticated ? (
+				{counted ? (
 					<>
 						<span className="ct-folder__long">
 							Completed: {count.completed}
@@ -199,20 +201,14 @@ function NestNode({
 
 /** The strip along the bottom, for the folder on the glass. A wide device
  * only, as on today's orders. */
-function NestStrip({
-	authenticated,
-	folder,
-}: {
-	authenticated: boolean;
-	folder: Folder;
-}) {
+function NestStrip({ counted, folder }: { counted: boolean; folder: Folder }) {
 	const count = folderCount(folder);
 	const { locked } = count;
 	return (
 		<p className="ct-strip">
 			<span>
 				<Star lit />:{" "}
-				{authenticated
+				{counted
 					? `${count.completed}/${count.total} done`
 					: `${count.total} contracts`}
 			</span>
@@ -233,7 +229,7 @@ function NestStrip({
 /** A folder on the glass: the way back and the path, its folders, its
  * contracts as a chain of nodes, and the strip. */
 export function NestScreen({
-	authenticated,
+	counted,
 	folder,
 	onBack,
 	onOpen,
@@ -241,7 +237,7 @@ export function NestScreen({
 	path,
 	shown,
 }: {
-	authenticated: boolean;
+	counted: boolean;
 	folder: Folder;
 	onBack: () => void;
 	onOpen: (name: string) => void;
@@ -269,7 +265,7 @@ export function NestScreen({
 				<Links chains={layout.chains} dashes={layout.dashes} picked={picked} />
 				{folder.folders.map((inner, index) => (
 					<FolderKey
-						authenticated={authenticated}
+						counted={counted}
 						folder={inner}
 						key={inner.name}
 						onOpen={onOpen}
@@ -286,18 +282,15 @@ export function NestScreen({
 					/>
 				))}
 			</div>
-			<NestStrip authenticated={authenticated} folder={folder} />
+			<NestStrip counted={counted} folder={folder} />
 		</>
 	);
 }
 
 /** The card's state, as the game colours it: grey while nobody tracks it or
  * it is locked, orange while it counts for you, green once it is done. */
-function cardState(
-	authenticated: boolean,
-	contract: NestContract
-): string | false {
-	if (!authenticated || contract.locked) {
+function cardState(counted: boolean, contract: NestContract): string | false {
+	if (!counted || contract.locked) {
 		return false;
 	}
 	return contract.done ? "is-done" : "is-live";
@@ -305,7 +298,11 @@ function cardState(
 
 /** How far along the contract is, on the card: why it is shut, the way to
  * have it tracked, or the points bar. */
-function progressRow(authenticated: boolean, contract: NestContract) {
+function progressRow(
+	authenticated: boolean,
+	counted: boolean,
+	contract: NestContract
+) {
 	if (contract.locked) {
 		return (
 			<p className="ct-page__locked">Opens when the rank before it is done</p>
@@ -314,6 +311,9 @@ function progressRow(authenticated: boolean, contract: NestContract) {
 	if (!authenticated) {
 		return <p className="ct-page__locked">Sign in to see your progress</p>;
 	}
+	if (!counted) {
+		return <p className="ct-page__locked">Your progress has not loaded yet</p>;
+	}
 	return <PointsBar goal={contract.goal} value={contract.progress} />;
 }
 
@@ -321,14 +321,16 @@ function progressRow(authenticated: boolean, contract: NestContract) {
 export function NestSheet({
 	authenticated,
 	contract,
+	counted,
 }: {
 	authenticated: boolean;
 	contract: NestContract;
+	counted: boolean;
 }) {
 	return (
 		<section
 			aria-label={contract.title}
-			className={classes("ct-page", cardState(authenticated, contract))}
+			className={classes("ct-page", cardState(counted, contract))}
 		>
 			<p aria-hidden="true" className="ct-page__bar">
 				{contract.title}
@@ -355,7 +357,7 @@ export function NestSheet({
 					<span>{contract.task}</span>
 				</li>
 				<li className="ct-obj ct-obj--bar">
-					{progressRow(authenticated, contract)}
+					{progressRow(authenticated, counted, contract)}
 				</li>
 			</ul>
 			{contract.pay ? (

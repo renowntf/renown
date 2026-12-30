@@ -38,6 +38,7 @@ import { RecordsNav } from "./portal/records-parts";
 import { useAutoConnect } from "./portal/ticket-action";
 import { useSpellShop } from "./portal/use-spell-shop";
 import { useQueueHolds } from "./queue-holds";
+import { portalRecord } from "./record-state";
 import { publishSeasonTheme } from "./season-theme";
 import * as Lazy from "./shell/lazy-overlays";
 import { LoadingScreen } from "./shell/loading-screen";
@@ -425,6 +426,7 @@ export default function RenownPortal({
 								}))
 							}
 							playlists={playlists}
+							record={portalRecord(recordReady, data)}
 							recordsLocation={nav.recordsAt(hydrated, recordsAddress)}
 							snapshot={snapshot}
 							steamId={steamId}

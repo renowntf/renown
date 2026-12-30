@@ -1,12 +1,17 @@
 // The Medals chapter: season medals, Smissmas stamps, season grades and the
 // Years of service medals.
 
-import type { PortalSnapshot } from "@renown/game-data";
+import type {
+	PortalSnapshot,
+	SeasonContractDefinition,
+} from "@renown/game-data";
 import {
 	COLLECTOR_POINTS,
 	getSeasonLevelBadge,
 	isSmissmasContract,
+	SEASON_CONTRACTS,
 	SERVICE_BADGE_YEARS,
+	SMISSMAS_CONTRACTS,
 	SMISSMAS_EMBLEMS,
 	serviceBadge,
 	serviceRecord,
@@ -16,7 +21,7 @@ import { zoneDay } from "@/lib/time-zone/format";
 
 import { gradeBadge } from "../badge-3d/badge-picture";
 import { objectiveLine, progressLine } from "../playlist-data";
-import type { BookChapter, BookItem } from "./collector-book-types";
+import type { BookChapter, BookItem, BookSet } from "./collector-book-types";
 import { formatNumber } from "./shared";
 
 const GRADE_LEVELS = [1, 26, 51, 76] as const;
@@ -29,6 +34,70 @@ function anniversaryOf(since: string, year: number): string {
 	return zoneDay(at, "UTC");
 }
 
+/** A season medal on its mount, for the season `kind` names. */
+function seasonMedal(
+	contract: SeasonContractDefinition,
+	kind: string,
+	number: number,
+	owned: boolean,
+	value: number
+): BookItem {
+	return {
+		badge: contract.badge,
+		detail: `Paid by the season contract "${contract.title}".`,
+		how: `${objectiveLine(contract)} this season.`,
+		id: `medal-${contract.id}`,
+		kind,
+		label: contract.badge,
+		number,
+		owned,
+		progress: { goal: contract.goal, value },
+		points: COLLECTOR_POINTS.medal,
+		progressText: progressLine({ ...contract, progress: value }),
+		sound: "item-medal",
+		tone: "var(--q-unique)",
+	};
+}
+
+/**
+ * The medals a merc has that are not on this season's board, one set a
+ * season, newest first. The API keeps them (`seasonMedals`).
+ */
+function earlierMedals(
+	snapshot: PortalSnapshot,
+	board: readonly SeasonContractDefinition[],
+	firstNumber: number
+): BookSet[] {
+	const onBoard = new Set(board.map((contract) => contract.id));
+	const known = new Map(
+		[...SEASON_CONTRACTS, ...board].map((contract) => [contract.id, contract])
+	);
+	const seasons = new Map<number, SeasonContractDefinition[]>();
+	for (const { contractId, season } of snapshot.seasonMedals ?? []) {
+		const contract = known.get(contractId);
+		const shown = season === snapshot.season.number && onBoard.has(contractId);
+		if (contract && !shown) {
+			seasons.set(season, [...(seasons.get(season) ?? []), contract]);
+		}
+	}
+	let number = firstNumber;
+	return [...seasons]
+		.sort(([a], [b]) => b - a)
+		.map(([season, contracts]) => ({
+			id: `season-medals-${season}`,
+			items: contracts.map((contract) => {
+				number += 1;
+				const kind = `Season ${season} medal`;
+				return {
+					...seasonMedal(contract, kind, number, true, contract.goal),
+					how: `${objectiveLine(contract)} in Season ${season}.`,
+					id: `medal-${contract.id}-season-${season}`,
+				};
+			}),
+			title: `Season ${season} medals`,
+		}));
+}
+
 export function medalsChapter(
 	snapshot: PortalSnapshot,
 	authenticated: boolean,
@@ -38,33 +107,37 @@ export function medalsChapter(
 	const seasonal = snapshot.seasonContracts.filter(
 		(contract) => !isSmissmasContract(contract)
 	);
+	const held = authenticated ? snapshot.seasonMedals : undefined;
+	const kind = `${snapshot.season.label.split(" · ")[0]} medal`;
 	const medals: BookItem[] = seasonal.map((contract) => {
 		number += 1;
-		const value = authenticated
-			? Math.min(contract.progress, contract.goal)
-			: 0;
-		return {
-			badge: contract.badge,
-			detail: `Paid by the season contract "${contract.title}".`,
-			how: `${objectiveLine(contract)} this season.`,
-			id: `medal-${contract.id}`,
-			kind: `${snapshot.season.label.split(" · ")[0]} medal`,
-			label: contract.badge,
-			number,
-			owned: authenticated && contract.progress >= contract.goal,
-			progress: { goal: contract.goal, value },
-			points: COLLECTOR_POINTS.medal,
-			progressText: progressLine(contract),
-			sound: "item-medal",
-			tone: "var(--q-unique)",
-		};
+		const { goal, id } = contract;
+		const progress = authenticated ? Math.min(contract.progress, goal) : 0;
+		const owned = held
+			? held.some(
+					(medal) =>
+						medal.contractId === id && medal.season === snapshot.season.number
+				)
+			: authenticated && progress >= goal;
+		// A full count without the medal is last season's: the merc has not
+		// played since, and the next game starts it over.
+		const value = progress >= goal ? 0 : progress;
+		return seasonMedal(contract, kind, number, owned, owned ? goal : value);
 	});
-	// Smissmas contracts pay their medal and a Smissmas stamp: the stamps
-	// get a set of their own while the season wears Smissmas.
-	const smissmasStamps: BookItem[] = snapshot.seasonContracts
-		.filter(isSmissmasContract)
-		.map((contract) => {
+	// Smissmas contracts pay their medal and a Smissmas stamp. The stamps get
+	// a set of their own: every one while the season wears Smissmas, and after
+	// it the ones the merc has (`smissmasStamps`, kept by the API).
+	const kept = new Set(authenticated ? snapshot.smissmasStamps : []);
+	const holiday = snapshot.seasonContracts.filter(isSmissmasContract);
+	const onBoard = new Set(holiday.map((contract) => contract.id));
+	const earlier = SMISSMAS_CONTRACTS.filter(
+		(contract) => kept.has(contract.id) && !onBoard.has(contract.id)
+	);
+	const smissmasStamps: BookItem[] = [...holiday, ...earlier].map(
+		(contract) => {
 			number += 1;
+			const has = kept.has(contract.id);
+			const progress = has ? contract.goal : contract.progress;
 			return {
 				detail: `Cancelled by the Smissmas contract "${contract.title}". Comes with the ${contract.badge} medal.`,
 				how: `${objectiveLine(contract)} this Smissmas.`,
@@ -72,18 +145,19 @@ export function medalsChapter(
 				kind: "Smissmas stamp",
 				label: contract.badge,
 				number,
-				owned: authenticated && contract.progress >= contract.goal,
+				owned: authenticated && progress >= contract.goal,
 				points: COLLECTOR_POINTS.medal,
 				progress: {
 					goal: contract.goal,
-					value: authenticated ? Math.min(contract.progress, contract.goal) : 0,
+					value: authenticated ? Math.min(progress, contract.goal) : 0,
 				},
-				progressText: progressLine(contract),
+				progressText: progressLine({ ...contract, progress }),
 				smissmas: SMISSMAS_EMBLEMS[contract.id] ?? "snowflake",
 				sound: "item-medal",
 				tone: "var(--q-unique)",
 			};
-		});
+		}
+	);
 	const level = authenticated ? snapshot.progression.seasonLevel : 0;
 	const grades: BookItem[] = GRADE_LEVELS.map((start) => {
 		number += 1;
@@ -161,6 +235,7 @@ export function medalsChapter(
 				: []),
 			{ id: "season-grades", items: grades, title: "Season grades" },
 			{ id: "service-years", items: years, title: "Years of service" },
+			...(authenticated ? earlierMedals(snapshot, seasonal, number) : []),
 		],
 	};
 }
